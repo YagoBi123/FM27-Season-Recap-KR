@@ -23,7 +23,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* Keep each room's existing artwork, dimmed behind the controls. */
-.mgband:not(.mgnoband):not(.mgl) #main > #v6bar.bc-rail {
+.mgband:not(.mgl) #main > #v6bar.bc-rail {
   background:
     linear-gradient(90deg, var(--bc-base), color-mix(in srgb, var(--bc-base) 80%, transparent)) right / 520px 100% no-repeat,
     var(--mgroom, none) right var(--mgy, 55%) / 520px auto no-repeat var(--bc-base);

@@ -131,18 +131,27 @@ namespace SeasonReview
                 var image = new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes));
                 var pixels = Decode(image, maximumSize); // rows bottom-up, as Unity wants them
                 int stride = pixels.Width * 4;
-                var raw = new byte[(stride + 1) * pixels.Height];
-                for (int y = 0; y < pixels.Height; y++)
-                {
-                    int source = (pixels.Height - 1 - y) * stride; // back to top-down for PNG
-                    raw[y * (stride + 1)] = 0; // no filter
-                    Buffer.BlockCopy(pixels.Rgba, source, raw, y * (stride + 1) + 1, stride);
-                }
+                var rows = new byte[stride * pixels.Height];
+                for (int y = 0; y < pixels.Height; y++) // back to top-down for PNG
+                    Buffer.BlockCopy(pixels.Rgba, (pixels.Height - 1 - y) * stride, rows, y * stride, stride);
+                return Png(rows, pixels.Width, pixels.Height);
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>RGBA rows, top row first, as a PNG.</summary>
+        internal static byte[] Png(byte[] rows, int width, int height)
+        {
+            try
+            {
+                int stride = width * 4;
+                var raw = new byte[(stride + 1) * height]; // each row starts with 0: no filter
+                for (int y = 0; y < height; y++) Buffer.BlockCopy(rows, y * stride, raw, y * (stride + 1) + 1, stride);
                 using var output = new MemoryStream();
                 output.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
                 var header = new byte[13];
-                WriteBigEndian(header, 0, pixels.Width);
-                WriteBigEndian(header, 4, pixels.Height);
+                WriteBigEndian(header, 0, width);
+                WriteBigEndian(header, 4, height);
                 header[8] = 8; header[9] = 6; // 8-bit RGBA
                 PngChunk(output, "IHDR", header);
                 using (var packed = new MemoryStream())

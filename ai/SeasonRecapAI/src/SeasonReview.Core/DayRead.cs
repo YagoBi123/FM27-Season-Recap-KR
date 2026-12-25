@@ -108,6 +108,7 @@ namespace SeasonReview
                 p.id = id ?? p.id;
                 p.age = Int(row.Get("Age")) ?? p.age;
                 p.number = Int(row.Get("SquadNumber")) ?? Int(row.Get("SquadNumber.PropertyValue")) ?? p.number;
+                if (p.number <= 0) p.number = null;   // FM gives -1 until a shirt number is chosen
                 p.apps = Int(row.Get("ClubAppearancesThisSeason")) ?? p.apps;
                 p.minutes = Int(row.Get("Minutes.PropertyValue")) ?? p.minutes;
                 p.starts = Math.Min(p.apps, FmStarts(row) ?? p.starts);

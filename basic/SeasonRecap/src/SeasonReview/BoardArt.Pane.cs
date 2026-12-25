@@ -70,7 +70,7 @@ namespace SeasonReview
             /// <summary>Chooses the measures for a pane this wide. foot = a line of help stands at the bottom.</summary>
             internal void Lay(BoardArt art, Kit k, float width, bool foot)
             {
-                _w = width; _foot = foot; _style = k.Wear?.Wear ?? ""; _side = k.Wear?.Wear is "alley" or "arcade" or "jersey" or "najeon" or "groovy" ? 22f : 18f;
+                _w = width; _foot = foot; _style = k.Wear?.Wear ?? ""; _side = k.Wear?.Wear is "alley" or "arcade" or "jersey" or "najeon" or "groovy" or "pure" ? 22f : 18f;
                 _names = new string[_games.Length][];
                 for (int i = 0; i < _games.Length; i++) _names[i] = Lines(art, _games[i].Opp, BoxW - 20f);
                 H = TopPad + (_games.Length > 0 ? BoxH : 0f) + (_games.Length > 0 && _race.Length > 0 ? Gap : 0f) + (_race.Length > 0 ? 41f : 0f) + 14f + (_foot ? FootH - 4f : 0f);
@@ -114,6 +114,14 @@ namespace SeasonReview
                     case "snack": t.Rest = 0xbdb8a8; t.Track = 0xe4dfd0; break;
                     case "bill": t.Cell = k.Bg; t.Today = 0xe2ddd0; t.TodayLine = -1; t.Rest = 0xa8a294; t.Track = 0xddd8ca; break;
                     case "groovy": t.Rest = 0xd3a95c; t.Round = 14f; t.Bar = 0xd9501e; t.Mesh = 0xf0a51f; break;
+                    case "crst": t.Rest = Mix(k.Cell, k.Ink, .42f); t.Round = 3f; break;
+                    case "hanji": t.Rest = 0xb3a68b; t.Track = 0xd8ccb2; t.Bar = 0x17130f; break;
+                    case "pure": t.Rest = 0xc3c8d1; t.Track = 0xdcdfe6; t.Round = 14f; t.Bar = 0x0a6fe0; break;
+                    case "dlab": t.Rest = 0x6a4a92; t.Track = 0x341d52; t.Bar = 0xf7478f; break;
+                    case "metro": t.Rest = 0xaab2bf; t.Track = 0xdde1e8; t.Round = 3f; t.Bar = 0x1f4fd8; break;
+                    case "isle": t.Rest = 0xb8a5bc; t.Track = 0xe6dde8; t.Round = 8f; t.Bar = 0x37003c; break;
+                    case "nova": t.Rest = 0x4a63ff; t.Track = 0x05055c; t.Bar = 0x38d6ff; break;
+                    case "fcut": t.Rest = 0x5b6480; t.Track = 0x31364a; t.Bar = 0x1fe06c; break;
                 }
                 return t;
             }
@@ -181,6 +189,7 @@ namespace SeasonReview
                 if (Any('r')) Row("평점", m.Rate, "0.0"); if (Any('s')) Row("슈팅", m.Shots, "0"); if (Any('x')) Row("xG", m.Xg, "0.00");
                 void Row(string name, float? value, string form)
                 {
+                    if (value == null && today) { y += 20f; return; }   // pane-late-v1: FM counts it some seconds after the goal
                     string said = value is { } v ? v.ToString(form, System.Globalization.CultureInfo.InvariantCulture) : "—"; float under = Line(y, 20f, 14f);
                     art.Text(g, name, 600, 14f, x, under, quiet, -.2f); art.Text(g, said, 700, 14f, right - art.Measure(said, 700, 14f, -.2f), under, k.Ink, -.2f); y += 20f;
                 }

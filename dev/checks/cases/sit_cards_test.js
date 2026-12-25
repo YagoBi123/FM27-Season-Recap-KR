@@ -4,7 +4,7 @@ const fs=require('fs'),L=process.argv[2],src=fs.readFileSync(L+'/mod-infm.js','u
 function grab(name){const i=src.indexOf('  function '+name+'(');if(i<0)throw new Error(name);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}}
 let ok=true;const is=(c,t)=>{if(!c){ok=false;console.log('FAIL',t);}};
 let clock=30,half='1h';const Y={mcMinute:()=>clock,mcHalf:()=>half},cn=s=>String(s||'').trim(),ln=s=>cn(s).split(' ').pop(),boardText=(s,n)=>String(s||'').slice(0,n),boardColour=c=>c||'';
-var MEN={of:null,by:{}},SIT={mid:''};eval(grab('squadMan')+grab('faceOf')+grab('findRow')+grab('stVal')+grab('situationCards'));
+var MEN={of:null,by:{}},SIT={mid:''};eval(grab('squadMan')+grab('faceOf')+grab('picMan')+grab('picSolo')+grab('findRow')+grab('stVal')+grab('situationCards'));
 const mk=()=>{const men=[],opp=[],squad=[];for(let i=0;i<11;i++){men.push({name:'P'+i+' Kim'+i,rating:6.5+i/10,cond:90-i});opp.push({name:'O'+i+' Lee'+i,rating:6.6,cond:88-i});squad.push({name:'P'+i+' Kim'+i,id:100+i,age:22,apps:10,starts:6,goals:i});}
   return {d:{club:'레이턴',division:'리그 원',squad,table:[],recent:[],records:{biggestWin:{gf:4,ga:0}},rivals:['밀월']},m:{date:'2028-03-01',home:'레이턴',away:'번리',mineHome:true,hs:'0',as:'0',comp:'리그 원',hMen:men,aMen:opp,hStats:{TotalShots:4,ExpectedGoals:0.4,FoulsMade:5},aStats:{TotalShots:3,ExpectedGoals:0.3,FoulsMade:6}}};};
 const keys=(d,m)=>situationCards(d,m).map(c=>c.key);

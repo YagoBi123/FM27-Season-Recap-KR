@@ -14,8 +14,8 @@
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .cb{--bgg:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),#5a0f52;--bgr:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),#6b0a22}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .tb{left:20px;top:13px;font-size:14px;font-weight:400;line-height:18px;-webkit-text-stroke:.4px currentColor}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .tb b,#stBoard[data-ovt=arcade][data-ovt] #ovBoard :is(.gold,.red) .tb b{padding:1px 6px;background:#ffe24a;color:#000;font-weight:400}
-#stBoard[data-ovt=arcade][data-ovt] #ovBoard :is(small,u,span,em,.vr em,.p3 span,.lt div,.br small,.lbg b,.kp span,.fm i,.pn>span){font-weight:400}
-#stBoard[data-ovt=arcade][data-ovt] #ovBoard :is(.lt div,.vr>div,.lbf>div,.br){font-weight:400;-webkit-text-stroke:.4px currentColor}
+#stBoard[data-ovt=arcade][data-ovt] #ovBoard :is(small,u,span,em,.vr em,.p3 span,.lt div,.lbg b,.kp span,.fm i,.pn>span){font-weight:400}
+#stBoard[data-ovt=arcade][data-ovt] #ovBoard :is(.lt div,.vr>div,.lbf>div){font-weight:400;-webkit-text-stroke:.4px currentColor}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .dots i,#stBoard[data-ovt=arcade][data-ovt] #ovBoard .dots i.on{width:6px;height:6px}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard.w1 .pn{right:8px;top:8px;bottom:8px;width:130px;clip-path:none;border-left:4px solid #2ee6ff}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .pn .cr{right:31px;top:12px;image-rendering:pixelated}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .pn .cr.wm{display:none}
@@ -38,7 +38,6 @@
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .lt .on :is(span,b,i){color:#ffe24a}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .v2 .ld div{font-size:15px;border:2px solid #5a59d8}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .v2 .ld .on{border-color:#fff}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .lbw p b{font-size:16px}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .lbh b{font-size:17px}
 #stBoard[data-ovt=arcade][data-ovt] #ovBoard .ycs{display:inline-block}
-#stBoard[data-ovt=arcade][data-ovt] #ovBoard .bt{padding:8px}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .bt .bh{height:34px;padding:0 12px}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .bh span{font-size:18px}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .br{padding:0 12px}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .br>b{font-size:18px}#stBoard[data-ovt=arcade][data-ovt] #ovBoard .br.me span{color:#ffe24a}
 #ovCapS[data-ovt=arcade][data-ovt] .cs{gap:14px;min-height:72px;padding:0 20px 0 14px}
 #ovCapS[data-ovt=arcade][data-ovt] .co-av{align-self:center;width:46px!important;height:46px!important;min-height:0;clip-path:none;border:2px solid #fff!important;image-rendering:pixelated}
 #ovCapS[data-ovt=arcade][data-ovt] .bd{padding:10px 0 12px}#ovCapS[data-ovt=arcade][data-ovt] :is(.k,.k>span){letter-spacing:0;font-weight:400}#ovCapS[data-ovt=arcade][data-ovt] .k em{font-weight:400}

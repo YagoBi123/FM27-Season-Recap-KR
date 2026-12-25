@@ -2738,7 +2738,7 @@ function attach(method){
        const val=(v,k)=>v==null?'—':k==='rate'?(v/10).toFixed(1)+'%':fmt(v)+'명';
        const metric=(k,title)=>{
         const t=x[k],diff=t!=null&&a[k]!=null?t-a[k]:null;
-        const delta=diff==null?'비교 불가':diff===0?'변화 없음':(diff>0?'+':'')+(k==='rate'?(diff/10).toFixed(1)+'%p':fmt(diff)+'명');
+        const delta=diff==null?'비교 못 함':diff===0?'변화 없음':(diff>0?'+':'')+(k==='rate'?(diff/10).toFixed(1)+'%p':fmt(diff)+'명');
         return '<div class="wt-stat"><small>'+title+'</small><b>'+val(t,k)+'</b>첫 기록 '+val(a[k],k)+'　'+delta+'</div>'
        };
        const bars=rows.map((v,i)=>{
@@ -4252,7 +4252,8 @@ function attach(method){
       let el=ticket.querySelector('#pt8Day');
       const dd=document.querySelector('.ha-dd strong'),todo=document.querySelector('.ha-todo');
       if(off||!dd||!todo){if(el)el.hidden=true;return}
-      const rows=[...todo.querySelectorAll('.ha-bs,.ha-td>span')].map(e=>(e.classList.contains('ha-bs')?e.title||e.textContent.replace(/^비서\s*/,''):e.textContent).replace(/[.。]$/,'').trim()).filter(Boolean);
+      /* home-ask-v1: the 비서 line may stand in the strip instead */const ask=document.querySelector('.ha-ask:not(.race)>p');
+      const rows=[...(ask?[ask]:[]),...todo.querySelectorAll('.ha-bs,.ha-td>span')].map(e=>(e===ask?e.textContent:e.classList.contains('ha-bs')?e.title||e.textContent.replace(/^비서\s*/,''):e.textContent).replace(/[.。]$/,'').trim()).filter(Boolean);
       const more=+(todo.querySelector('.ha-more')?.textContent||'').replace(/\D/g,'')||0;
       const pass=parseFloat(document.querySelector('.ha-dl')?.style.getPropertyValue('--pass'))||0;
       const key=dd.textContent+'|'+rows.join('|')+'|'+more+'|'+Math.round(pass);

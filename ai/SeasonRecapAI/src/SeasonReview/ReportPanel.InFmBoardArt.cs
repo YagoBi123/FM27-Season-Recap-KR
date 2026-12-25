@@ -39,7 +39,8 @@ namespace SeasonReview
             internal Task<ArtworkPixels[]> CrestJob; internal string CrestMatch;
             internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf;
             internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp;   // the card made last, and what it was made from
-            internal float K, MinuteWide; internal bool Dressed, Themed;
+            internal float K, Zoom, MinuteWide;   // K: panel units a board unit takes on the screen, the card's zoom counted in
+            internal bool Dressed, Themed;
             internal bool On, Settled, Leaving, Said;
             internal DateTime ShownAt, LeftAt, Asked, EnteredAt;
         }
@@ -52,7 +53,7 @@ namespace SeasonReview
         private void MakeArtBoard(VisualElement card)
         {
             ReleaseArtBoard();
-            var a = _artBoard = new ArtBoard();
+            var a = _artBoard = new ArtBoard(); _joinLaid = -1f;
             a.Root = LabBox(card);
             a.Root.Box.style.position = Position.Relative;
             a.Root.Box.style.flexShrink = 0f;
@@ -86,6 +87,14 @@ namespace SeasonReview
             if (_artGoal == null && _voice == null) _artLetters = null;
             FreeArt(a);
         }
+
+        // crisp-v1 (jacob 12-24 18:57 KST '오버레이 글씨들이 좀 흐린거같은데'): the pictures were painted for a card of 100 % and stretched by its zoom
+        // (정보판 105 %, 비서 95 %), and could lie between two pixels. They are painted and laid out at their real size, the zoom is taken back on
+        // the root, and what stands still sits on whole pixels. While a card is pulled its pictures stretch; they are painted anew when it is let go.
+        private static float ArtZoom(ArtBoard a, InFmMover mover) =>
+            LabPart.Still ? (a.Zoom = 1f) : a.Zoom > 0f && mover.Placing ? a.Zoom : (a.Zoom = Mathf.Max(.01f, mover.R3Zoom));
+        /// <summary>The length a picture of it has on the screen, in whole pixels.</summary>
+        private static float ArtPx(float units) { float px = PpPanelScale(); return Mathf.Round(units * px) / px; }
 
         private static void FreeArt(ArtBoard a)
         {
@@ -124,7 +133,12 @@ namespace SeasonReview
 
         private BoardArt.Tone ArtTone(InFmLook look)
         {
-            if (PieceStock("board") && !look.Light && !look.Concept) return _artTones["lab"];
+            if (PieceStock("board") && !look.Light && !look.Concept) return ClubTone() ?? _artTones["lab"];
+            return LookTone(look);
+        }
+        /// <summary>The colours of a look that is worn, whatever the board itself wears.</summary>
+        private BoardArt.Tone LookTone(InFmLook look)
+        {
             string id = look.Id + InFmLook.Rgb(look.Bg) + InFmLook.Rgb(look.Accent);
             if (_artTones.TryGetValue(id, out var tone)) return tone;
             if (_artTones.Count > 24) { var lab = _artTones["lab"]; _artTones.Clear(); _artTones["lab"] = lab; }
@@ -141,6 +155,16 @@ namespace SeasonReview
                 Ours = Ink(accent, 3f), Ours2 = Ink(Color.Lerp(accent, look.Bg, .25f), 2f), Theirs = Ink(look.Muted, 3f)
             };
         }
+        // club-col-v1: null while the setting is off or the club's crest has not been read yet (then the stock purple stands).
+        private BoardArt.Tone ClubTone()
+        {
+            if (!InFmCfg.ClubCol || LiveHub.ClubColorNow is not { } c) return null;
+            int rgb = c.R << 16 | c.G << 8 | c.B;
+            if (_clubTone == null || _clubToneOf != rgb) { _clubTone = Named(BoardArt.OfClub(rgb), "club" + rgb.ToString("x6")); _clubToneOf = rgb; }
+            return _clubTone;
+        }
+        private BoardArt.Tone _clubTone; private int _clubToneOf = -1;
+        private BoardArt.Tone OpenTone(BoardArt.Tone tone) { string id = tone.Id + (NoFace ? "-" : "+"); return _artTones.TryGetValue(id, out var open) ? open : _artTones[id] = tone.Open(NoFace); }
         private static BoardArt.Tone Named(BoardArt.Tone tone, string id) { tone.Id = id; return tone; }
         private readonly Dictionary<string, BoardArt.Tone> _artTones = new() { ["lab"] = new BoardArt.Tone() };
 
@@ -160,7 +184,7 @@ namespace SeasonReview
         private enum ArtTurn { Plain, Wait, Show }
 
         // Called by the 200 ms paint. Wait = keep what is on screen for a moment (a picture is being painted, or the old card is leaving).
-        private ArtTurn StepArtBoard(InfoView d, BoardModel page, float width, bool folded, DateTime now)
+        private ArtTurn StepArtBoard(InfoView d, BoardModel page, float width, bool folded, DateTime now, bool one = false)
         {
             var a = _artBoard;
             if (a == null || a.Broken != null) return ArtTurn.Plain;
@@ -188,8 +212,8 @@ namespace SeasonReview
                     return ArtTurn.Plain;
                 }
                 PumpArtCrests(a, d.MineHome);
-                var tone = ArtTone(d.BoardLook); a.Art = a.Art.Faced(tone.Wear);
-                float k = width / BoardArt.Width, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
+                var tone = ArtTone(d.BoardLook); if (one) tone = OpenTone(tone); a.Art = a.Art.Faced(tone.Wear);
+                float zoom = ArtZoom(a, _mvBoard), k = width / BoardArt.Width * zoom, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
                 string set = tone.Id + "|" + scale.ToString("0.###", CultureInfo.InvariantCulture);
                 string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + card.Stamp;
                 bool still = a.Stamp != stamp; string key = page.Kind is "note" or "strip" ? page.Kind + "|" + page.Main : page.Key;
@@ -207,7 +231,7 @@ namespace SeasonReview
                         foreach (var part in a.Parts) part.Id = null;
                         a.Dressed = false;
                     }
-                    foreach (var one in made.Sheets) if (!a.Sheets.ContainsKey(one.Key)) { a.Sheets[one.Key] = ArtTexture(one.Value); a.Dressed = false; }
+                    foreach (var strip in made.Sheets) if (!a.Sheets.ContainsKey(strip.Key)) { a.Sheets[strip.Key] = ArtTexture(strip.Value); a.Dressed = false; }
                     if (made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
                     {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it
                         DropBandTexture(ref a.UnderTex); a.UnderTex = a.StillTex; a.StillTex = null;
@@ -224,7 +248,7 @@ namespace SeasonReview
                     var have = all ? new HashSet<string>() : new HashSet<string>(a.Sheets.Keys);
                     a.Job = Task.Run(() =>   // System only on this worker
                     {
-                        var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string one in new List<string>(sheets.Keys)) sheets[one] = BoardArt.Lay(sheets[one]);
+                        var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string id in new List<string>(sheets.Keys)) sheets[id] = BoardArt.Lay(sheets[id]);
                         return (stamp, set, scale, still ? BoardArt.Lay(art.Still(card, scale, tone, minute)) : default, BoardArt.Lay(art.Minute(minute, scale, tone)),
                             all ? Array.ConvertAll(new[] { BoardArt.Panel(scale, tone), BoardArt.Ball(scale * 1.5f), BoardArt.Column(tone.Ours, tone.Ours2), BoardArt.Column(tone.Theirs, tone.Theirs),
                                 BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2) }, BoardArt.Lay) : null,   // in the order of Shared
@@ -247,6 +271,7 @@ namespace SeasonReview
                 if (!a.Dressed || a.Worn != card) { a.Dressed = true; a.Worn = card; DressArtBoard(a, card, tone, fresh ? 0f : (float)(now - a.ShownAt).TotalSeconds); }
                 PumpArtFaces(a); PumpArtOwn(a);
                 AnimateArtBoard(now);
+                if (a.Settled && !a.Leaving && !_mvBoard.Placing) a.Root.Sit(zoom);
                 return ArtTurn.Show;
             }
             catch (Exception e) { FailArtBoard(a, e.GetBaseException().Message); return ArtTurn.Plain; }
@@ -276,10 +301,12 @@ namespace SeasonReview
         private static void LayArtBoard(ArtBoard a)
         {
             float k = a.K;
-            a.Root.Box.style.width = BoardArt.Width * k; a.Root.Box.style.height = BoardArt.Height * k;
-            BandRect(a.Under, 0, 0, BoardArt.Width * k, BoardArt.Height * k);
-            BandRect(a.Still, 0, 0, BoardArt.Width * k, BoardArt.Height * k);
-            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY * k, a.MinuteWide * k, BoardArt.MinuteH * k);
+            float wide = ArtPx(BoardArt.Width * k), high = ArtPx(BoardArt.Height * k), zoom = Mathf.Max(.01f, a.Zoom);
+            a.Root.Box.style.width = wide; a.Root.Box.style.height = high; a.Root.Fit(1f / zoom);
+            a.Root.Box.style.marginBottom = BoardArt.Height * k / zoom - high;   // the room it takes among the rows of the card stays that of the zoomed piece
+            BandRect(a.Under, 0, 0, wide, high);
+            BandRect(a.Still, 0, 0, wide, high);
+            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY * k, ArtPx(a.MinuteWide * k), ArtPx(BoardArt.MinuteH * k));
             BandRect(a.Panel.Box, (BoardArt.Width - BoardArt.PanelW) * k, 0, BoardArt.PanelW * k, BoardArt.Height * k);
             BandRect(a.Water.Box, 24f * k, -28f * k, 160f * k, 160f * k);
             BandRect(a.Crest.Box, 60f * k, 20f * k, 64f * k, 64f * k);
@@ -335,7 +362,7 @@ namespace SeasonReview
             box.style.overflow = new StyleEnum<Overflow>(sheet != null ? Overflow.Hidden : Overflow.Visible);
             if (window)
             {
-                slot.Sheet ??= LabBox(box); BandRect(slot.Sheet.Box, 0f, 0f, p.W * k, p.H * k * BoardArt.SheetCells(p)); SetPicture(slot.Sheet.Box, a.Sheets[sheet]);
+                slot.Sheet ??= LabBox(box); BandRect(slot.Sheet.Box, 0f, 0f, ArtPx(p.W * k), ArtPx(p.H * k * BoardArt.SheetCells(p))); SetPicture(slot.Sheet.Box, a.Sheets[sheet]);
             }
             if (slot.Sheet != null) DeskShow(slot.Sheet.Box, window);
             bool ours = p.Look == BoardArt.Look.OurCrest, crest = ours || p.Look == BoardArt.Look.TheirCrest, club = crest || p.Look == BoardArt.Look.Club;
@@ -360,6 +387,19 @@ namespace SeasonReview
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = box.style.borderLeftColor = ink;
         }
 
+        // race-face-v1: "#123" is a player told by his ID, of any club: our own artwork first, then what the face packs gave at the start of
+        // the match (LabFaces). looking: that walk is not over yet.
+        private static ArtworkImage ArtPhoto(string face, out bool looking)
+        {
+            looking = false;
+            if (string.IsNullOrEmpty(face) || face[0] != '#') return LiveHub.FaceByName(face);
+            if (!uint.TryParse(face.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) return null;
+            var art = LiveHub.LastSeasonData?.Artwork; var own = art?.Face(id);
+            if (own != null && !ReferenceEquals(own, art.Kit)) return own;
+            looking = !LabFaces.Looked(id);
+            return LabFaces.Image(id);
+        }
+
         // Photos come through the board's one decode worker, one at a time. A player without a photo keeps the ball (a goal) or the plain figure.
         private void PumpArtFaces(ArtBoard a)
         {
@@ -381,7 +421,8 @@ namespace SeasonReview
                     slot.Drawn = true;
                     continue;
                 }
-                var face = LiveHub.FaceByName(slot.Part.Face);
+                var face = ArtPhoto(slot.Part.Face, out bool looking);
+                if (looking) continue;
                 if (face == null) { slot.Drawn = true; continue; }
                 if (_ipFaces.TryGetValue(face, out var tex) && tex != null)
                 {
@@ -546,7 +587,7 @@ namespace SeasonReview
                 {
                     float cell = BoardArt.Cell(slot.Part, t - slot.Born);
                     slot.Pose.Pose(0f, 0f, cell < 0f ? 0f : 1f);
-                    if (cell >= 0f) slot.Sheet?.Pose(0f, -cell * slot.Part.H * k, 1f);
+                    if (cell >= 0f) slot.Sheet?.Pose(0f, -ArtPx(cell * slot.Part.H * k), 1f);
                     continue;
                 }
                 float grown = BoardArt.Pose(slot.Part, t - slot.Born);
@@ -565,17 +606,22 @@ namespace SeasonReview
         // ---- the card without the Yagobi page --------------------------------------------------------------------------------
 
         // Reads the figures already read for this match; one sample a minute.
-        private void SampleBoardFlow(LiveMatch.Detail m, bool mineHome)
+        private void ReadFlow(LiveMatch.Detail m, bool mineHome, int minute)
         {
-            if (!TryWholeMinute(_deskMinute, out int minute)) { _boardFlow = null; return; }
             double? Of(string key, string other, bool ours)
             {
                 var s = LiveMatch.ReadStat(m.hStats, m.aStats, key, other);
                 return ours == mineHome ? s.HasHome ? s.Home : null : s.HasAway ? s.Away : null;
             }
             _flowBook.Add(m.date + "|" + m.home + "|" + m.away, minute, Of("ExpectedGoals", null, true), Of("ExpectedGoals", null, false),
-                Of("TotalShots", "Shots", true), Of("TotalShots", "Shots", false));
-            if (_boardCount > 0 || !_flowBook.Lately(minute, out var turn)) { _boardFlow = null; return; }
+                Of("TotalShots", "Shots", true), Of("TotalShots", "Shots", false), Of("ShotsOnTarget", null, true), Of("ShotsOnTarget", null, false));
+        }
+
+        private void SampleBoardFlow(LiveMatch.Detail m, bool mineHome)
+        {
+            if (!TryWholeMinute(_deskMinute, out int minute)) { _boardFlow = null; return; }
+            ReadFlow(m, mineHome, minute);
+            if (!_boardOn || _deskQuiet || _boardCount > 0 || !_flowBook.Lately(minute, out var turn)) { _boardFlow = null; return; }
             var p = _boardFlow ??= new BoardModel { Kind = "flow", Key = "flow", Tag = "경기 흐름", Image = "none", Sub = "" };
             string top = "최근 " + turn.Span + "분 · " + (turn.Lean > 0 ? "우리 쪽 흐름" : turn.Lean < 0 ? "상대 쪽 흐름" : "팽팽한 흐름");
             string main = turn.Shots ? "슈팅" : "기대 득점", form = turn.Shots ? "0" : "0.00";

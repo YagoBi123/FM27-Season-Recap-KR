@@ -39,8 +39,6 @@
 #stBoard[data-ovt=manga] #ovBoard :is(.rn>i){box-shadow:0 0 0 3px #111}#stBoard[data-ovt=manga] #ovBoard .rn>i b{box-shadow:0 0 0 3px #111}
 #stBoard[data-ovt=manga] #ovBoard .svr i{border:2px solid #111;background:#fff}#stBoard[data-ovt=manga] #ovBoard .svr i.on{background:#2fa84f}
 #stBoard[data-ovt=manga] #ovBoard .cr:not(.img){box-shadow:0 0 0 2px #111}
-#stBoard[data-ovt=manga] #ovBoard .bt{padding-bottom:7px}#stBoard[data-ovt=manga] #ovBoard .bt .bh{height:38px;padding:0 18px;border-bottom:4px solid #111;font-weight:800}#stBoard[data-ovt=manga] #ovBoard .bt .bh span{font-size:20px}
-#stBoard[data-ovt=manga] #ovBoard .br{padding:0 18px;border-bottom:2px solid #111}#stBoard[data-ovt=manga] #ovBoard .br:last-child{border-bottom:0}#stBoard[data-ovt=manga] #ovBoard .br.me{background:radial-gradient(#ffc9c4 1.5px,transparent 2px) 0 0/6px 6px,#fff}#stBoard[data-ovt=manga] #ovBoard .br u{height:16px;border:2.5px solid #111}#stBoard[data-ovt=manga] #ovBoard .br.out{border-top:3px dashed #111}#stBoard[data-ovt=manga] #ovBoard .br .bf{border:2px solid #111;border-radius:0}
 /* 비서 = a speech bubble on yellow */
 #ovCapS[data-ovt=manga] .cs{gap:0;padding:6px 14px 8px 6px;min-height:72px}
 #ovCapS[data-ovt=manga] .co-av{align-self:center;width:56px!important;height:56px!important;min-height:0;margin:0 0 0 2px;clip-path:none;border:3px solid #111!important}

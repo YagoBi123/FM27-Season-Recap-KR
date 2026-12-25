@@ -15,6 +15,7 @@ namespace SeasonReview
             internal int Rows, Samples, Revision;
             internal bool Pair, Major, Tiles, Away;
             internal string[] Scores;   // half-fm-v1: home, away; only the half-time card has it
+            internal BoardArt.Line1 Line; internal Func<BoardArt.Picture, BoardArt.Picture, BoardArt.Line1> LineOf;   // line-v1: the thin line of the quiet board
             internal BoardPic Pic;      // board-plus-fm-v1: the picture of a card that brings one
             internal readonly BoardRow[] Row = new BoardRow[3];
             internal float[] Values;

@@ -403,7 +403,7 @@
       el('lower',el('sched',table)+(side?el('context',side):''));
   }
 
-  function flow(m) {
+  function flow(m,raced) {   // raced: the xG race already stands in the 왜 block
     const pts=rows(m.r.pts).filter(p=>num(p.t)!=null && +p.t>=0 && +p.t<=150).sort((a,c)=>a.t-c.t);
     if (pts.length<2) return {body:'',interval:''};
     const end=Math.ceil(pts.at(-1).t);
@@ -456,7 +456,7 @@
           el('intervals',cuts.map((at,i)=>el('period',note(i*15+'–'+at+'′')+cell(us[i],'mint')+cell(them[i],'blue'))).join('')));
       }
     }
-    return {body:x || p ? el('flows',x+p):'',interval};
+    return {body:(x && !raced) || p ? el('flows',(raced?'':x)+p):'',interval};
   }
 
   const fields=[['점유율','TotalPossession','%'],['슈팅','TotalShots'],['유효 슈팅','ShotsOnTarget'],
@@ -470,6 +470,150 @@
       el('bars',recent.map((m,i)=>el('group',el('columns',column(values[i][0],'mint')+column(values[i][1],'blue'))+
       team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join('')));
   }
+  // why-a-v1 (jacob 12-24 picked 분석 A): one answer on top of the report. The strongest reason the stored record can prove, the xG race and
+  // three numbers against the opponent and our own season average. A number the match does not hold is left out, never estimated.
+  const em=s=>'<em>'+esc(s)+'</em>';
+  const one=v=>(Math.round(v*10)/10).toString();
+  const short=n=>{ const t=String(n||'').trim().split(/\s+/); return t[t.length-1]||''; };
+  function whyFacts(list,m) {
+    const v=(g,k,them)=>num((them?g.them:g.us)[k]);
+    const past=list.filter(g=>g!==m && g.season===m.season && g.when<m.when && !friendly(g));
+    const usual=k=>{ const a=past.map(g=>v(g,k)).filter(x=>x!=null); return a.length>=3?mean(a):null; };
+    const goals=rows(m.r.ev).filter(e=>(e.k==='goal'||e.k==='og') && num(e.t)!=null).map(e=>({t:Math.round(e.t),us:!!e.home===m.home,who:e.who||'',og:!!e.og||e.k==='og'})).sort((a,c)=>a.t-c.t);
+    const told=goals.length>0 && goals.filter(g=>g.us).length===m.gf && goals.filter(g=>!g.us).length===m.ga;   // the timeline explains the whole score
+    // Shots by minute: only when the trace starts early and ends on FM's own totals.
+    const pts=rows(m.r.pts).filter(p=>num(p.t)!=null && +p.t>=0 && +p.t<=150).sort((a,c)=>a.t-c.t);
+    const side=(p,us)=>num(us===m.home?p.hh:p.ah), fin=pts[pts.length-1];
+    const near=(a,c)=>a!=null && c!=null && Math.abs(a-c)<=1;
+    const traced=pts.length>=10 && pts[0].t<=10 && near(side(fin,true),v(m,'TotalShots')) && near(side(fin,false),v(m,'TotalShots',true));
+    const until=t=>{ let p=null; for(const q of pts) if(+q.t<=t) p=q; return p; };
+    const after=t=>{ const p=traced && until(t); return p?[side(fin,true)-side(p,true),side(fin,false)-side(p,false)]:null; };
+    const half=traced && pts.some(p=>p.hf===2) ? pts.filter(p=>p.hf===1).pop() : traced ? until(45) : null;
+    const second=half?[side(fin,true)-side(half,true),side(fin,false)-side(half,false)]:null, first=half?[side(half,true),side(half,false)]:null;
+    const res=wdl(m), key=!told?null:res==='W'?goals.filter(g=>g.us)[m.ga]:res==='L'?goals.filter(g=>!g.us)[m.gf]:goals[goals.length-1];
+    return {v,past,usual,goals,told,pts,fin,after,first,second,res,key,
+      xg:[v(m,'ExpectedGoals'),v(m,'ExpectedGoals',true)], sot:[v(m,'ShotsOnTarget'),v(m,'ShotsOnTarget',true)], shots:[v(m,'TotalShots'),v(m,'TotalShots',true)]};
+  }
+  function whyReason(m,F) {
+    const out=[], add=(w,html,cells)=>out.push({w,html,cells}), [ux,tx]=F.xg, [us,ts]=F.sot, W=F.res==='W', L=F.res==='L', opp=m.opp;
+    const both=ux!=null && tx!=null && ux+tx>0, red=rows(m.r.ev).filter(e=>e.k==='red' && num(e.t)!=null).sort((a,c)=>a.t-c.t);
+    const mine=F.goals.filter(g=>g.us), theirs=F.goals.filter(g=>!g.us), lead=F.goals[0];
+    const keeper=m.players.slice().sort((a,c)=>(+c.saves||0)-(+a.saves||0))[0], saves=keeper?+keeper.saves||0:0;
+    const cut=red.find(e=>(!!e.home===m.home)===L);
+    if ((W||L) && F.told && cut) {
+      const n=(W?mine:theirs).filter(g=>g.t>cut.t).length;
+      if (n) add(90,W?esc(Y.jos(opp,'이','가'))+' '+Math.round(cut.t)+'분에 한 명 퇴장당했고,<br>'+em('그 뒤에 '+n+'골')+'을 넣었어요.':Math.round(cut.t)+'분에 한 명이 퇴장당했고,<br>'+em('그 뒤에 '+n+'골')+'을 내줬어요.',['after:'+Math.round(cut.t)+':퇴장 뒤 슈팅']);
+    }
+    if (W) {
+      const sub=F.key && m.players.find((p,i)=>i>=11 && p.name && p.name===F.key.who && num(p.on)>0);
+      if (sub) add(85,Math.round(sub.on)+'분에 들어온 '+em(short(sub.name))+'의 골이<br>승부를 갈랐어요.',['after:'+Math.round(sub.on)+':교체 뒤 슈팅']);
+      if (F.told && lead && !lead.us) add(80,'먼저 골을 내줬지만,<br>'+em(mine[0].t+'분부터 '+m.gf+'골')+'을 넣어 뒤집었어요.',['half']);
+      if (saves>=5 && tx!=null && tx-m.ga>=.7) add(75,'골키퍼 '+esc(short(keeper.name))+'의 '+em('선방 '+saves+'번')+'이<br>승리를 지켰어요.',['saves','xg']);
+      if (ux!=null && m.gf-ux>=1.2) add(70,'기대 득점 '+show(ux,2)+'에서 '+em(m.gf+'골')+'을 넣었어요.<br>마무리가 좋았던 경기예요.',['xg','sot']);
+      if (F.second && F.second[0]>=F.first[0]+4 && F.second[0]>=F.first[0]*1.5 && mine.some(g=>g.t>45)) add(66,'전반에 '+F.first[0]+'개였던 슈팅을<br>'+em('후반에 '+F.second[0]+'개')+'로 늘렸어요.',['half','xg']);
+      if (both && ux-tx>=.7) add(50+Math.min(20,(ux-tx)*8),'좋은 기회를 훨씬 많이 만들었어요.<br>기대 득점 '+em(show(ux,2)+' 대 '+show(tx,2)),['xg','shots']);
+      if (m.ga===0 && ts!=null && ts<=2) add(56,'한 골도 내주지 않았어요.<br>상대 유효 슈팅은 '+(ts?em(ts+'개')+'뿐이었어요.':em('하나도')+' 없었어요.'),['sot','xg']);
+    } else if (L) {
+      if (F.told && lead && lead.us) add(82,'먼저 앞섰지만,<br>'+em(theirs[0].t+'분부터 '+m.ga+'골')+'을 내줬어요.',['half']);
+      if (both && ux>=tx && us!=null && us<=3) add(80,'기회는 우리가 더 좋았는데,<br>'+(us?em('골문 안으로 간 슈팅이 '+us+'개')+'뿐이었어요.':em('골문 안으로 간 슈팅이')+' 없었어요.'),['sot','xg']);
+      if (F.key && F.key.t>=85 && m.ga-m.gf===1) add(76,'끝까지 버티던 경기를<br>'+em(F.key.t+'분 실점')+'으로 놓쳤어요.',['xg','sot']);
+      if (both && ux-tx>=.3 && ux-m.gf>=.8) add(72,'기대 득점 '+show(ux,2)+' 대 '+show(tx,2)+', 앞서고도<br>'+em('그 기회를 넣지 못했어요')+'.',['xg','sot']);
+      if (tx!=null && m.ga-tx>=1.2) add(65,'상대가 기대 득점 '+show(tx,2)+'에서 '+em(m.ga+'골')+'을 넣었어요.<br>상대 마무리가 좋았던 경기예요.',['xg','sot']);
+      const n=F.usual('ShotsOnTarget');
+      if (us!=null && n>=3 && us<=n*.6) add(62,(us?em('유효 슈팅이 '+us+'개')+'뿐이었어요.':em('유효 슈팅이')+' 하나도 없었어요.')+'<br>평소에는 '+one(n)+'개예요.',['sot','xg']);
+      if (both && tx-ux>=.7) add(50+Math.min(20,(tx-ux)*8),'상대에게 좋은 기회를 더 많이 내줬어요.<br>기대 득점 '+em(show(ux,2)+' 대 '+show(tx,2)),['xg','shots']);
+    } else {
+      if (F.key && F.key.t>=80) add(80,F.key.us?F.key.t+'분에 나온 '+em('동점골')+'로<br>승점 1점을 챙겼어요.':F.key.t+'분에 '+em('동점골')+'을 내줘서<br>승점 2점을 놓쳤어요.',['xg','sot']);
+      if (saves>=5 && tx!=null && tx-m.ga>=.7) add(74,'골키퍼 '+esc(short(keeper.name))+'의 '+em('선방 '+saves+'번')+'이<br>승점 1점을 지켰어요.',['saves','xg']);
+      if (both && ux-tx>=.5) add(64,'기회는 우리가 더 많았는데,<br>'+em('한 골이 모자랐어요')+'.',['xg','sot']);
+      if (both && tx-ux>=.5) add(64,'상대 기회가 더 많았던 경기에서<br>'+em('승점 1점')+'을 지켰어요.',['xg','sot']);
+    }
+    out.sort((a,c)=>c.w-a.w);
+    return out[0]||{w:0,cells:['xg','sot'],html:(W||L)&&Math.abs(m.gf-m.ga)===1?'기록에서는 큰 차이가 안 보여요.<br>'+em('한 골')+'이 가른 경기예요.':W||L?'기록만으로는 '+em('뚜렷한 이유')+'를<br>찾지 못했어요.':'기록도 결과처럼<br>'+em('팽팽했어요')+'.'};
+  }
+  function whyCells(m,F,first) {
+    const unit=(k,u,t,base,text,tone)=>({k,u,t,base,text,tone:tone??Math.sign(u-t)});
+    const vs=(k,name,dp,s,text)=>{ const u=F.v(m,k), t=F.v(m,k,true); if (u==null || t==null) return null; const n=F.usual(k);
+      return unit(name,show(u,dp,s),show(t,dp,s),n==null?'':'평소 '+(dp?n.toFixed(dp):one(n))+s,text(u,t,n),Math.sign(u-t)); };
+    const usual=(u,n,more,less,same)=>n==null?'':u>=n*1.25?more:u<=n*.75?less:same;
+    const make={
+      xg:()=>F.xg[0]+F.xg[1]>0 ? vs('ExpectedGoals','기대 득점',2,'',(u,t)=>u-t>=.3?'기회의 질은 우리가 앞섰어요.':t-u>=.3?'기회의 질은 상대가 앞섰어요.':'기회의 질은 비슷했어요.') : null,
+      sot:()=>vs('ShotsOnTarget','유효 슈팅',null,'',(u,t,n)=>{ const s=F.shots[0]; return s>=u && s>0?'슈팅 '+s+'개 가운데 '+u+'개가 골문 안으로 갔어요.':usual(u,n,'평소보다 많았어요.','평소보다 적었어요.','평소와 비슷했어요.'); }),
+      shots:()=>vs('TotalShots','슈팅',null,'',(u,t,n)=>usual(u,n,'평소보다 많이 찼어요.','평소보다 적게 찼어요.','평소만큼 찼어요.')||(u>t?'상대보다 많이 찼어요.':u<t?'상대보다 적게 찼어요.':'두 팀이 같았어요.')),
+      poss:()=>vs('TotalPossession','점유율',null,'%',(u,t,n)=>usual(u,n,'평소보다 공을 오래 가졌어요.','평소보다 공을 못 가졌어요.','평소와 비슷했어요.')||(u>t?'공은 우리가 더 오래 가졌어요.':'공은 상대가 더 오래 가졌어요.')),
+      half:()=>F.second?unit('후반 슈팅',F.second[0],F.second[1],'전반 '+F.first[0]+'개',F.second[0]>F.first[0]?'전반 '+F.first[0]+'개에서 '+F.second[0]+'개로 늘었어요.':F.second[0]<F.first[0]?'전반 '+F.first[0]+'개에서 '+F.second[0]+'개로 줄었어요.':'전반과 같았어요.'):null,
+      saves:()=>{ const p=m.players.slice().sort((a,c)=>(+c.saves||0)-(+a.saves||0))[0]; return p && +p.saves>0 ? {k:'선방',u:+p.saves,t:null,base:short(p.name),text:F.sot[1]!=null?'상대 유효 슈팅 '+F.sot[1]+'개를 상대했어요.':'',tone:1} : null; },
+    };
+    const get=id=>{ const a=id.split(':'); if (a[0]!=='after') return make[id] && make[id]();
+      const s=F.after(+a[1]); return s && s[0]+s[1]>0 ? unit(a[2],s[0],s[1],a[1]+'′부터 끝까지',s[0]>s[1]?'그 뒤로 우리가 더 많이 찼어요.':s[0]<s[1]?'그 뒤로 상대가 더 많이 찼어요.':'그 뒤로는 똑같이 찼어요.') : null; };
+    const rest=(F.res==='L' && F.key && F.key.t<80 ? ['after:'+F.key.t+':실점 뒤 슈팅'] : []).concat(['xg','sot','half','shots','poss']);
+    const out=[];
+    for (const id of first.concat(rest)) { const c=out.length<3 && get(id); if (c && !out.some(x=>x.k===c.k)) out.push(c); }
+    return out;
+  }
+  function whyRace(m,F) {
+    const mask=p=>p.tv??p.xv, at=(p,h)=>mask(p)!=null && !(mask(p)&(h?4:8)) ? null : num(h?p.hx:p.ax);
+    const us=F.pts.map(p=>[+p.t,at(p,m.home)]).filter(p=>p[1]!=null), them=F.pts.map(p=>[+p.t,at(p,!m.home)]).filter(p=>p[1]!=null);
+    if (us.length<5 || them.length<5 || us[0][0]>15 || them[0][0]>15) return '';
+    const eu=F.xg[0]??us[us.length-1][1], et=F.xg[1]??them[them.length-1][1], end=Math.max(90,Math.ceil(us[us.length-1][0]),Math.ceil(them[them.length-1][0]));
+    if (!(eu+et>0)) return '';
+    const W=760,H=262,R=96,B=30,T=28,hi=Math.max(.3,eu,et)*1.1,X=t=>8+t/end*(W-8-R),Yv=v=>H-B-Math.min(v,hi)/hi*(H-B-T);
+    const line=(a,last)=>{ let p='M'+X(0)+' '+Yv(0), top=0; for (const [t,v] of a) { if (v<=top) continue; top=v; p+='H'+X(t).toFixed(1)+'V'+Yv(v).toFixed(1); } return p+'H'+X(end).toFixed(1)+(last>top?'V'+Yv(last).toFixed(1):''); };
+    const val=(a,t)=>{ let v=0; for (const [q,x] of a) if (q<=t) v=Math.max(v,x); return v; };
+    const dot=g=>'<circle class="'+(g.us?'us':'op')+'" cx="'+X(Math.min(g.t,end)).toFixed(1)+'" cy="'+Yv(val(g.us?us:them,g.t+1)).toFixed(1)+'" r="8"><title>'+esc(g.t+'′ '+(g.who||(g.us?'우리 골':'상대 골')))+'</title></circle>';
+    let yu=Yv(eu), yt=Yv(et); if (Math.abs(yu-yt)<44) { const mid=(yu+yt)/2, up=yu<=yt; yu=mid+(up?-22:22); yt=mid+(up?22:-22); }
+    const lift=Math.min(0,H-B-24-Math.max(yu,yt)); yu+=lift; yt+=lift;
+    const k=F.key, kx=k?X(Math.min(k.t,end)):0;
+    return '<svg class="md-race" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="누적 기대 득점">'+
+      (k?'<rect class="z" x="'+kx.toFixed(1)+'" y="'+T+'" width="'+(X(end)-kx).toFixed(1)+'" height="'+(H-B-T)+'"/><path class="k" d="M'+kx.toFixed(1)+' '+T+'V'+(H-B)+'"/><text class="k" x="'+Math.max(48,Math.min(W-R-30,kx)).toFixed(1)+'" y="19" text-anchor="middle">'+k.t+'′ '+(F.res==='W'?'결승골':F.res==='L'?'결승 실점':k.us?'동점골':'동점 실점')+'</text>':'')+
+      '<path class="ax" d="M8 '+(H-B)+'H'+X(end)+'"/>'+[0,15,30,45,60,75,90].map(t=>'<text x="'+X(t).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(t?'middle':'start')+'">'+t+'′</text>').join('')+
+      '<path class="op" d="'+line(them,et)+'"/><path class="us" d="'+line(us,eu)+'"/>'+(F.told?F.goals.map(dot).join(''):'')+
+      [['us','우리',yu,eu],['op','상대',yt,et]].map(a=>'<text class="'+a[0]+'" x="'+(X(end)+10).toFixed(1)+'" y="'+(a[2]-3).toFixed(1)+'">'+a[1]+'</text><text class="'+a[0]+'" x="'+(X(end)+10).toFixed(1)+'" y="'+(a[2]+17).toFixed(1)+'">'+show(a[3],2)+'</text>').join('')+'</svg>';
+  }
+  // One question per match, worked out only from the matches before it, so what is asked today is what gets answered after the whistle.
+  function whyAsk(prior) {
+    prior=prior.filter(g=>!friendly(g)); const last=prior[0]; if (prior.length<3) return null;
+    const sot=prior.map(g=>num(g.us.ShotsOnTarget)).filter(x=>x!=null), avg=sot.length>=3?mean(sot):null, ls=num(last.us.ShotsOnTarget);
+    if (avg>=3 && ls!=null && ls<=avg*.6) { const n=Math.round(avg);
+      return {q:'유효 슈팅을 평소만큼 만들까?',hint:'기준 '+n+'개 이상 · 지난 경기 '+ls+'개',end:g=>{ const u=num(g.us.ShotsOnTarget); return u==null?null:[u>=n,u>=n?'평소만큼 만들었어요':'이번에도 모자랐어요','유효 슈팅 '+u+'개']; }}; }
+    const tally=new Map(); prior.slice(0,10).forEach(g=>g.players.forEach(p=>{ if (+p.goals>0) tally.set(p.name,(tally.get(p.name)||0)+ +p.goals); }));
+    const top=[...tally].filter(x=>x[1]>=2 && last.players.some(p=>p.name===x[0] && num(p.rating)>0)).sort((a,c)=>c[1]-a[1])[0];
+    if (top) {
+      const name=top[0], who=short(name), played=prior.map(g=>g.players.find(p=>p.name===name && num(p.rating)>0)).filter(Boolean);
+      const hit=+played[0].goals>0; let n=0; while (played[n] && (+played[n].goals>0)===hit) n++;
+      const end=(yes,no)=>g=>{ const p=g.players.find(x=>x.name===name && num(x.rating)>0); if (!g.players.length) return null; if (!p) return [null,'이 경기에는 나오지 않았어요','']; const ok=+p.goals>0;
+        return [ok,ok?yes:no,(num(p.shots)!=null?'슈팅 '+ +p.shots+'번':'')+(num(p.onTarget)!=null?', 유효 슈팅 '+ +p.onTarget+'번':'')]; };
+      if (n>=2 && n<=12) return hit ? {q:who+', '+(n+1)+'경기 연속 골?',hint:'지금 '+n+'경기 연속',end:end((n+1)+'경기 연속으로 넣었어요','연속 골은 '+n+'경기에서 멈췄어요')}
+        : {q:who+', '+(n+1)+'경기 만에 골을 넣을까?',hint:'최근 '+n+'경기 무득점',end:end('기다리던 골을 넣었어요','이번에도 넣지 못했어요')};
+    }
+    let c=0; while (prior[c] && prior[c].ga>0) c++;
+    if (c>=3) return {q:(c+1)+'경기 만에 무실점?',hint:'최근 '+c+'경기 연속 실점',end:g=>[g.ga===0,g.ga===0?'한 골도 내주지 않았어요':'이번에도 골을 내줬어요',g.gf+'–'+g.ga]};
+    const open=g=>{ const e=rows(g.r.ev).filter(x=>(x.k==='goal'||x.k==='og') && num(x.t)!=null).sort((a,b)=>a.t-b.t)[0]; return e?!!e.home===g.home:null; };
+    const seen=prior.map(open).filter(x=>x!=null); if (seen.length<3) return null;
+    return {q:'먼저 골을 넣을까?',hint:'이번 시즌 '+seen.length+'경기 중 '+seen.filter(Boolean).length+'번',end:g=>{ const o=open(g); return g.gf+g.ga===0?[false,'골이 나오지 않았어요','']:o==null?null:[o,o?'먼저 넣었어요':'먼저 내줬어요','']; }};
+  }
+  function whyLinks(d,list,m) {
+    const box=(small,q,rest)=>'<div class="md-wl"><small>'+esc(small)+'</small><b>'+esc(q)+'</b><span>'+rest+'</span></div>';
+    const told=a=>a?'<em class="'+(a[0]===true?'ok':a[0]===false?'no':'')+'">'+esc(a[1])+'</em>'+(a[2]?' · '+esc(a[2]):''):'';
+    const same=list.filter(g=>g.season===m.season && !friendly(g)), at=same.indexOf(m); if (at<0) return '';
+    const before=whyAsk(same.slice(at+1)), a=before && before.end(m), later=same[at-1], q=whyAsk(same.slice(at)); let next='';
+    if (q && later) { const r=q.end(later); if (r) next=box('그다음 경기에서 확인한 것 · '+later.opp+' · '+md(later.when),q.q,told(r)); }
+    else if (q && at===0) { const g=rows(d.next).find(x=>x.opp && !friendly(x)); if (g && m.season===d.season) next=box('다음 경기에 확인할 것 · '+g.opp+' · '+(g.home?'홈':'원정')+' · '+md(g.date),q.q,esc(q.hint)); }
+    const h=(a?box('이 경기 전에 물은 것',before.q,told(a)):'')+next;
+    return h?el('wlinks',h):'';
+  }
+  function why(d,list,m) {
+    if (friendly(m) || num(m.gf)==null || num(m.ga)==null) return {html:'',race:false};
+    const F=whyFacts(list,m); if (F.xg[0]==null && F.sot[0]==null && F.shots[0]==null && !F.told) return {html:'',race:false};
+    const R=whyReason(m,F), cells=whyCells(m,F,R.cells), race=whyRace(m,F);
+    return {race:!!race, html:'<section class="md-why'+(race?'':' solo')+'"><div class="md-wtop"><div><h3>'+({W:'왜 이겼지?',L:'왜 졌지?',D:'왜 비겼지?'})[F.res]+'</h3><p class="md-wa">'+R.html+'</p></div>'+
+      (race?'<div><strong>기회가 쌓인 흐름</strong>'+note(F.told?'기대 득점 · 동그라미는 골':'기대 득점')+race+'</div>':'')+'</div>'+
+      (cells.length?'<div class="md-wev">'+cells.map(c=>'<div><small>'+esc(c.k)+'</small><b class="'+(c.tone>0?'ok':c.tone<0?'no':'')+'">'+esc(c.u)+(c.t!=null?'<i>상대 '+esc(c.t)+'</i>':'')+'</b>'+(c.base?note(c.base):'')+(c.text?'<p>'+esc(c.text)+'</p>':'')+'</div>').join('')+'</div>':'')+'</section>'+whyLinks(d,list,m)};
+  }
+  // the same one sentence for the 라이벌 room (last meeting)
+  function whyLine(d,date,opp) { const list=archive(d), m=list.find(g=>g.when===day(date) && g.opp===opp); if (!m) return null; const F=whyFacts(list,m);
+    return F.xg[0]==null && F.sot[0]==null && !F.told ? null : {id:m.id,res:F.res,html:whyReason(m,F).html.replace(/<br>/g,' ')}; }
+
   function analysis(d,list) {
     if (!list.length) return Y.modPiece('empty','page',['analysis',d]);
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
@@ -501,7 +645,7 @@
       el('mid',el('vs',m.home?team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo):   // away-order-v1: home side first, as FM and the FT popup
         team(d,m.opp,m.logo)+(num(m.gf)==null||num(m.ga)==null?note('—'):b(+m.ga+' – '+ +m.gf,+m.gf>+m.ga?'mint':+m.gf<+m.ga?'red':'muted'))+team(d,d.club))+scorers)+
       el('meta',outcome+(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
-    const {body,interval}=flow(m);
+    const reason=why(d,list,m), {body,interval}=flow(m,reason.race);
     const trace=rows(r.pts).map(p=>num(p.t)).filter(t=>t!=null && t<=150);
     const end=Math.max(90,...ev.map(e=>Math.ceil(e.t)),trace.length?Math.ceil(Math.max(...trace)):0);
     // Event strip: ours above the line, theirs below. Close marks step up a level so the labels stay readable.
@@ -564,7 +708,7 @@
     const flowrow=body||interval ? el('flowrow',body+interval) : '';
     const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
     const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
-    return el('history',selection+totalStats)+el('sheet',score+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
+    return el('history',selection+totalStats)+el('sheet',score+reason.html+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
   }
 
   // tr-flow-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the season-flow mockup): the season as one story. Every played fixture is a bar, months under them,
@@ -827,5 +971,5 @@
       });
     }
   }
-  Y.mods.match642={render};
+  Y.mods.match642={render,whyLine};
 })(window.YG);

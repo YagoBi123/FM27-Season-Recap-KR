@@ -131,12 +131,84 @@
     var f = F.filter(function (x) { var kv = o.M.k[md + x.kind]; return !C.used[x.key] && !C.kinds[md + x.kind] && freshF(o, x.key, n) && (kv == null || (kv !== n && n - kv >= (KCD[x.kind] || 0))); })[0]; if (!f) return null;
     C.used[f.key] = 1; C.kinds[md + f.kind] = 1; o.M.f[f.key] = n; o.M.k[md + f.kind] = n; return { f: f, o: o, n: n };
   }
+  // coach-tell-v1 (jacob 12-25 '둘 다 만들기'): nine things the 비서 brings up that lead to something to do: a sub that worked in this very situation, how such leads
+  // ended, a man against his old club; how the last meeting and the last match went; whom the side above meets, the next opponent, who is coming back.
+  // The 정보판 shows the figures (board-far-v1 in mod-infm.js), so a line here gives none. Everything needed is gathered once a match; a tick only compares.
+  var TL = { id: '', s: null, said: {} }, TCD = { sub: 3, hold: 4, late: 0, early: 0, come: 3, old: 0, bench: 3, race: 3, next: 2, back: 2 };
+  function tellBase(d, m, mh) {
+    var X = h(), cn = X.cleanName, day = String(m.date || d.gameDate || '').slice(0, 10), foe = cn(mh ? m.away : m.home), is = function (a, b) { return !!a && nk(cn(a)) === nk(cn(b)); }, dist = function (iso) { return Math.round((Date.parse(String(iso).slice(0, 10)) - Date.parse(day)) / 864e5); };
+    var L = []; try { L = (Y.mcThisSeason && Y.mcThisSeason(d)) || []; } catch (e) { L = []; }
+    // only matches whose goals are all on file: the score at any minute can then be told
+    var P = L.filter(function (r) { return r && r.date && String(r.date).slice(0, 10) < day && Array.isArray(r.ev); }).map(function (r) {
+      var home = r.mineHome != null ? !!r.mineHome : is(r.home, d.club), G = r.ev.filter(function (e) { return e && e.k === 'goal' && isFinite(+e.t) && e.t !== null; }).map(function (e) { return { t: +e.t, us: !!e.home === home }; }).sort(function (a, b) { return a.t - b.t; }), us = +(home ? r.hs : r.as), th = +(home ? r.as : r.hs);
+      return { day: String(r.date).slice(0, 10), opp: cn(home ? r.away : r.home), G: G, us: us, th: th, men: (home ? r.hMen : r.aMen) || [], whole: G.filter(function (g) { return g.us; }).length === us && G.length === us + th };
+    }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
+    var T = (d.table || []).filter(function (r) { return r && r.team && +r.pos > 0; }), row = function (n) { return T.filter(function (r) { return is(r.team, n); })[0]; }, me = T.filter(function (r) { return r.mine === true || is(r.team, d.club); })[0];
+    var up = me && T.filter(function (r) { return +r.pos === +me.pos - 1; })[0], g = up && (d.roundFx || []).filter(function (x) { return x && x.d && !x.r && !x.lv && (is(x.h, up.team) || is(x.a, up.team)) && Math.abs(dist(x.d)) <= 3; })[0], meets = g && (is(g.h, up.team) ? g.a : g.h), hard = meets && !is(meets, d.club) && row(meets);
+    var nx = (d.next || []).filter(function (f) { return f && f.date && f.opp && dist(f.date) > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], nr = nx && row(nx.opp);
+    var came = ((d.market && d.market.arrivals) || []).filter(function (a) { return a && a.player && String(a.date || '') <= day; });
+    return { cn: cn, is: is, foe: foe, P: P, met: P.filter(function (r) { return is(r.opp, foe); })[0], last: P[0] && -dist(P[0].day) <= 14 ? P[0] : null, ago: P[0] ? -dist(P[0].day) : 0, sq: d.squad || [],
+      race: m.league !== false && row(foe) && me && up && +me.played >= 5 && +up.points - +me.points <= 3 && +up.points >= +me.points && hard && +hard.pos <= Math.max(3, T.length / 4) && !is(up.team, foe) ? { team: cn(up.team), today: dist(g.d) === 0 } : null,
+      next: nx && dist(nx.date) <= 4 ? { dd: dist(nx.date), home: nx.home, pos: nr && +nr.played >= 5 ? +nr.pos : 0 } : null, dd: nx ? dist(nx.date) : 0, came: came,
+      back: nx && dist(nx.date) <= 8 ? (d.injuries || []).filter(function (x) { return x && x.player && +x.days > 0 && +x.days <= dist(nx.date); }) : [] };
+  }
+  function tellNow(d, m, mh, min, us, ts, S, busy) {
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }), on = men.filter(function (p) { return p.off == null && !p.red && !p.gone; }), bench = (mh ? m.hBench : m.aBench) || [], used = men.filter(function (p) { return p.on != null; }).length, left = 5 - used, diff = us - ts, out = [], cn = S.cn, is = S.is;
+    var who = function (n) { return E(ln(cn(n))); }, jo = function (w, a, b) { return /[가-힣]$/.test(w) ? josa(w, a, b) : w + (/([lmn]|ng|[013678])$/i.test(w) ? a : b); }, ga = function (n) { return jo(who(n), '이', '가'); }, eul = function (n) { return jo(who(n), '을', '를'); };
+    var at = function (r, t) { var v = 0; r.G.forEach(function (g) { if (g.t <= t) v += g.us ? 1 : -1; }); return v; }, sq = function (n) { return S.sq.filter(function (q) { return q && is(q.name, n); })[0]; }, sgn = function (v) { return v > 0 ? 1 : v < 0 ? -1 : 0; };
+    var met = S.foe.length <= 7 ? '지난 ' + E(S.foe) + '전' : '지난 맞대결', add = function (kind, key, say) { out.push({ kind: kind, key: 'tell:' + kind + ':' + key, say: say }); };
+    // the man with the least left in his legs, never the keeper, never one the 비서 has already named today
+    var worn = left > 0 ? on.filter(function (p) { var q = sq(p.name); return p.on == null && +p.cond > 0 && +p.cond < 75 && !(q && q.keeper) && !(busy && busy[p.name]); }).sort(function (a, b) { return a.cond - b.cond; }) : [];
+    if (min >= 55 && min <= 80 && diff <= 0 && left > 0) {
+      S.P.some(function (r) {
+        if (!r.whole) return false; var fin = r.us - r.th, p = r.men.filter(function (p) {
+          if (!p || !p.name || !(+p.on >= 46 && +p.on <= 82)) return false; var was = at(r, +p.on); return sgn(was) === sgn(diff) && was <= diff && sgn(fin) > sgn(was) && !men.some(function (q) { return is(q.name, p.name); }) && bench.some(function (q) { return q && is(q.name, p.name); }); }).sort(function (a, b) { return (+b.goals || 0) - (+a.goals || 0) || (+b.rating || 0) - (+a.rating || 0); })[0]; if (!p) return false;
+        var how = diff < 0 ? (fin > 0 ? '뒤집었어요' : '따라잡았어요') : '이겼어요', when = diff < 0 ? '끌려갈 때' : '비기고 있을 때', N = eul(p.name);
+        add('sub', r.day + nk(p.name), ['전에도 이렇게 ' + when + ' ' + N + ' 넣고 ' + how + '. 오늘도 한번 믿어 볼까요?', '벤치에 ' + ga(p.name) + ' 있어요. 이번 시즌에 이런 경기를 ' + (diff < 0 && fin === 0 ? '따라잡은' : diff < 0 ? '뒤집은' : '이긴') + ' 적이 있죠.', who(p.name) + ' 카드가 통한 적이 있어요. ' + when + ' 들어가서 결국 ' + how + '.']); return true; });
+    }
+    if (min >= 55 && min <= 80 && diff === 1) {
+      var A = S.P.filter(function (r) { return r.whole && at(r, min) === 1; }), lost = A.filter(function (r) { return r.us <= r.th; }).length;
+      if (lost >= 2 && lost * 5 >= A.length * 2) add('hold', '', ['이렇게 앞서다가 놓친 경기가 ' + (lost > 2 ? '꽤 있었어요' : '두 번 있었어요') + '. 물러서지 말고 한 골 더 노려요.', '이번 시즌엔 한 골 차를 자주 못 지켰어요. 너무 일찍 내려앉지 말아요.', '한 골 앞선 이 시간이 늘 고비였어요. 공을 쉽게 내주지 말아요.']);
+    }
+    if (min >= 3 && min <= 25) S.came.some(function (a) {
+      if (a.loan || !is(a.club, S.foe)) return false; var p = on.filter(function (q) { return is(q.name, a.player); })[0]; if (!p) return false;
+      add('old', nk(p.name) + nk(S.foe), [ga(p.name) + ' 오늘 옛 팀을 만났네요. 초반에 욕심내지 않는지 지켜봐 주세요.', who(p.name) + ' 선수한테는 특별한 경기예요. 옛 동료들이 앞에 있어요.', '상대는 ' + who(p.name) + ' 선수를 잘 알아요. 다른 쪽도 같이 쓰는 게 좋아요.']); return true; });
+    var r0 = S.met;
+    if (r0 && r0.whole) {
+      var L = r0.G.filter(function (g) { return !g.us; }), g1 = L[L.length - 1];
+      if (min >= 60 && min <= 80 && left > 0 && g1 && g1.t >= 83 && sgn(at(r0, g1.t)) < sgn(at(r0, g1.t - .01)) && r0.us <= r0.th) add('late', r0.day, [met + '은 끝나기 직전에 무너졌어요. 오늘은 마지막까지 교체 한 장을 남겨 두는 게 좋아요.', met + '은 막판에 골을 먹었어요. 오늘은 끝까지 다리를 아끼는 게 좋아요.', '이 팀은 막판에 강했어요. 마지막 십 분에 쓸 힘을 남겨 둬요.']);
+      if (min >= 3 && min <= 9 && L[0] && L[0].t <= 12 && !ts) add('early', r0.day, [met + '은 시작하자마자 골을 먹었어요. 초반엔 뒤를 단단히 해요.', '이 팀은 지난번에 일찍 넣었어요. 처음 십 분만 조심하면 돼요.', met + '은 초반이 아쉬웠어요. 오늘은 급하게 나가지 말아요.']);
+    }
+    if (S.last && S.last.whole && min >= 30 && min <= 80 && diff < 0 && at(S.last, min) < 0 && at(S.last, min) <= diff && S.last.us >= S.last.th) {
+      var day = S.ago <= 5 ? ['', '하루', '이틀', '사흘', '나흘', '닷새'][S.ago] + ' 전에도' : '지난 경기에도', won = S.last.us > S.last.th ? '뒤집었어요' : '따라잡았어요';
+      add('come', S.last.day, [day + ' 이렇게 끌려가다 ' + won + '. 오늘도 서두르지 않아도 돼요.', '지난 경기가 딱 이랬어요. 그때도 끝내 ' + won + '.', day + ' 이 시간엔 지고 있었어요. 아직 시간은 있어요.']);
+    }
+    if (S.last && S.last.men.length >= 11 && min >= 12 && min <= 40) {
+      var F = men.filter(function (p) { return p.on == null && !S.last.men.some(function (q) { return q && is(q.name, p.name); }); }), p1 = F.filter(function (p) { var q = sq(p.name); return on.indexOf(p) >= 0 && q && +q.apps >= 3 && !q.keeper && !S.came.some(function (a) { return is(a.player, p.name) && String(a.date || '') >= S.last.day; }); })[0];
+      if (p1 && F.length <= 3) add('bench', S.last.day + nk(p1.name), [ga(p1.name) + ' 지난 경기에는 못 뛰었어요. 오늘 보여 줄 게 많을 거예요.', '오늘은 ' + ga(p1.name) + ' 다시 나왔어요. 첫 몇 번의 터치를 봐 주세요.', '지난 경기를 쉰 ' + who(p1.name) + ' 선수, 오늘은 힘이 남아 있을 거예요. 많이 써도 돼요.']);
+    }
+    if (S.race && min >= 25 && min <= 75 && diff <= 1) { var up = S.race.team.length <= 7 ? jo(E(S.race.team), '이', '가') : '바로 위 팀이', wh = S.race.today ? '오늘' : '이번에'; add('race', '', ['바로 위 팀이 ' + wh + ' 어려운 상대를 만나요. 우리가 이기면 따라잡을 기회예요.', up + ' ' + wh + ' 강팀과 붙어요. 이 경기를 꼭 잡고 싶어요.', '위에 있는 팀도 ' + wh + ' 쉽지 않아요. 오늘 이기는 게 두 배로 커요.']); }
+    if (S.next && S.next.pos > 0 && S.next.pos <= 3 && min >= 58 && min <= 80 && diff >= 2 && left > 0 && !(busy && busy['*next'])) {
+      var what = '다음이 ' + (S.next.pos === 1 ? '선두 팀' : '상위 팀') + ' ' + (S.next.home ? '홈 경기' : '원정'), t1 = worn[0] ? who(worn[0].name) : '주전'; add('next', '', [what + (S.next.home ? '예요' : '이에요') + '. 점수가 넉넉하니 ' + t1 + '부터 쉬게 해도 돼요.', '곧 큰 경기가 와요. 여기서 ' + (worn[0] ? eul(worn[0].name) : '주전을') + ' 아껴 두면 어때요?', '오늘은 이 점수면 넉넉해요. ' + t1 + (worn[0] ? ' 선수는' : '은') + ' 다음 경기에 더 필요해요.']);
+    }
+    if (min >= 55 && min <= 80 && worn.length) S.back.some(function (x) {
+      var q = sq(x.player), w = q && q.line != null && worn.filter(function (p) { var z = sq(p.name); return z && z.line === q.line; })[0]; if (!w) return false;
+      add('back', nk(x.player), [ga(x.player) + ' 다음 경기쯤 돌아올 수 있어요. 지친 ' + eul(w.name) + ' 끝까지 쓰지 않아도 돼요.', '같은 자리 ' + ga(x.player) + ' 곧 돌아와요. ' + who(w.name) + ' 선수는 여기서 쉬게 해도 돼요.', who(w.name) + ' 선수가 많이 지쳤어요. ' + ga(x.player) + ' 돌아올 때가 됐으니 무리시키지 말아요.']); return true; });
+    return out;
+  }
   Y.coHist = {
     lastYear: compare,
     // a card for the top strip / note window (pnote shape: tag · t · g · l1 · l2)
     strip: function (d, m, mh, icon) { var r = next(d, m, mh, 's'); if (!r) return null; var s = Array.isArray(r.f.strip) ? pickW(r.o, r.f.kind + ':s', r.f.strip, r.n) : r.f.strip; memSave(r.o); return { tag: s.tag, t: s.t, g: icon ? icon(s.ic) : '', l1: s.l1, l2: s.l2 || '', _mem: r.f.key }; },
     // one 비서 line (plain text; the caller adds the voice)
     say: function (d, m, mh) { var r = next(d, m, mh, 'c'); if (!r) return null; var t = pickW(r.o, r.f.kind, r.f.say, r.n); memSave(r.o); return { key: r.f.key, kind: r.f.kind, text: String(t).replace(/<[^>]+>/g, '') }; },
-    _facts: function (d, m, mh) { C.id = ''; return factsOf(d, m, mh); }, _reset: function () { C.id = ''; }
+    // one line that leads to something to do; busy = men already named today, '*next' when the next match has been spoken of
+    tell: function (d, m, mh, min, us, ts, busy) {
+      if (!h()) return null; var id = h().mcId(m); if (TL.id !== id) { TL.id = id; TL.said = {}; TL.s = null; try { TL.s = tellBase(d, m, mh); } catch (e) { h().diag('tell', e); } } if (!TL.s) return null;
+      var L = tellNow(d, m, mh, min, us, ts, TL.s, busy).filter(function (f) { return !TL.said[f.kind]; }); if (!L.length) return null; var o = memLoad(d), n = memNo(o, id); o.M.k = o.M.k || {};
+      var f = L.filter(function (x) { var v = o.M.k['t' + x.kind]; return v == null || (v !== n && n - v >= (TCD[x.kind] || 0)); })[0]; if (!f) { L.forEach(function (x) { TL.said[x.kind] = 1; }); return null; }
+      TL.said[f.kind] = 1; o.M.k['t' + f.kind] = n; var t = pickW(o, 't' + f.kind, f.say, n); memSave(o); return { key: f.key, kind: f.kind, text: t };
+    },
+    _facts: function (d, m, mh) { C.id = ''; return factsOf(d, m, mh); }, _reset: function () { C.id = ''; TL.id = ''; }
   };
 })();

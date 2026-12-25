@@ -13,8 +13,9 @@
     sot: ['유효 슈팅', 4, 1], chances: ['기회', 3, 2], corners: ['코너킥', 3, 1],
     pass: ['패스', '89%', '81%'], fouls: ['파울', 4, 7]
   };
-  const kinds = { inj: '부상', trf: '이적', rec: '기록', con: '계약' };
-  const defaultSet = ['muk', '', '#0e1117', '#303641', '#f1f3f7', '#a7afbc', '#f2b134'];
+  const kinds = { inj: '부상', trf: '이적', rec: '경기·기록', con: '계약' };
+  const defaultSet = ['muk', '', '#1a0a2a', '#4a2468', '#ffffff', '#cbb9dc', '#ff7aa6'];   // the purple set
+  const lines = ['subcard', 'pktrack', 'notice', 'mcard'];   // line-v1: one thin line each
 
   function style() {
     if (document.getElementById('yg-infm-preview')) return;
@@ -113,7 +114,14 @@
       .ifp-score strong,.ifp-score span{color:var(--ip-ac)}
       .ifp-score strong{background:#0002}
       .ifp-box.ifp-go-live{border-left-color:var(--ip-ac);box-shadow:0 0 0 1px var(--ip-ac),0 4px 15px #04091299}
-      .ifp-go-live .ifp-row strong{font-size:clamp(11px,2.7cqw,23px);font-style:italic}
+      .ifp-line,.ifp-sheet{display:flex;align-items:stretch;gap:5px;flex:auto;min-width:0;padding-right:5px}
+      .ifp-line>*,.ifp-sheet>*{display:flex;align-items:center;white-space:nowrap;min-width:0}
+      .ifp-low{border-top:1px solid color-mix(in srgb,var(--ip-dim) 35%,transparent);padding-left:.6em;flex:0 0 43%!important;font-size:.88em}
+      .ifp-line b{flex:none;font-weight:850;color:var(--ip-text)}.ifp-line span{color:var(--ip-dim);overflow:hidden}
+      .ifp-frame .ifp-tab{flex:none;justify-content:center;background:var(--ip-ac);color:var(--ip-bg);font-weight:900;padding:0 .9em 0 .6em;clip-path:polygon(0 0,100% 0,calc(100% - .5em) 100%,0 100%)}
+      .ifp-line .ifp-tab:not(:first-child){padding:0 1em;margin:auto;clip-path:polygon(.5em 0,100% 0,calc(100% - .5em) 100%,0 100%)}
+      .ifp-sheet{padding:0;gap:0;font-size:clamp(11px,2.7cqw,23px);font-weight:900}.ifp-sheet>span{flex:1;justify-content:center;color:var(--ip-text)}.ifp-sheet>span:last-child{opacity:.55}
+      .ifp-sheet .ifp-tab{flex:0 0 48%;padding:0;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
       @media(max-width:440px){.ifp-head{padding:7px;gap:5px}.ifp-head .ifp-title,.ifp-head .ifp-play{font-size:11px}.ifp-foot{padding:6px 8px;font-size:10px}}
     `;
     document.head.appendChild(el);
@@ -149,9 +157,9 @@
     return ({
       pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
       board: [556, 58, 'tc'], info: [352, 180, 'tr'], cap: [262, 58, 'tc'],
-      mcard: [330, 160, 'tr'], notice: [330, 160, 'tr'], goal: [540, 155, 'tc'],
-      scorer: [470, 175, 'tl'], subcard: [380, 140, 'tr'],
-      recap: [620, 300, 'tc'], pktrack: [516, 155, 'tc']
+      mcard: [470, 74, 'tr'], notice: [400, 74, 'tr'], goal: [860, 165, 'tc'],
+      scorer: [470, 175, 'tl'], subcard: [440, 74, 'tr'],
+      recap: [620, 270, 'tc'], pktrack: [470, 74, 'tc']
     })[id];
   }
 
@@ -160,7 +168,7 @@
     const short = width < 89;
     if (id === 'board' || id === 'cap') {
       const board = id === 'board', strip = board ? row('<b class="ifp-clock">61′</b>', text(short ? '흐름' : '경기 흐름'), cell(p.gsq ? '득점' : short ? '3–1' : '슈팅 3–1')) : '';
-      return strip + (board && !withCap ? '' : '<div class="ifp-caption"><i>비</i><div>' + b(board ? '비서' : '비서 · 61′') + (short ? '체력 확인' : '체력 확인해요') + '</div></div>');
+      return strip + (board && !withCap ? '' : '<div class="ifp-caption">' + (String(Y.coachAv && Y.coachAv('')).indexOf('co-ph') < 0 ? '' : '<i>비</i>') + '<div>' + b(board ? '비서' : '비서 · 61′') + (short ? '체력 확인' : '체력 확인해요') + '</div></div>');
     }
     if (id === 'info') {
       const list = ['xg', 'poss', 'shots', 'sot'];
@@ -184,21 +192,27 @@
     }
     const notice = (p.kinds || []).find(k => Object.hasOwn(kinds,k)) || 'rec';
     const cards = {
-      recap: ['시즌 결산', '버밍엄  2–1  QPR', '전반  1–0', 'MOM  ·  선수 I'],
       goal: ['골 때만', '선수 I · 61′', '도움  선수 F'],
       scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '오늘 1골 · 슈팅 1회 · xG 0.17'],
-      notice: ['알림 때', '선수 B · ' + kinds[notice], {inj:'발목 부상',trf:'영입 완료',rec:'리그 100경기',con:'계약 기간 2년'}[notice]],
-      subcard: ['교체 때', '↑ 선수 L   ↓ 선수 J', p.theirs ? '양 팀' : '우리 팀'],
-      mcard: ['시작 전', '버밍엄  v  QPR', '최근 5경기  3승 2무'],
-      pktrack: ['PK 때', 'BIR   ● ● ●', 'QPR  ● ○ ●'],
+      notice: ['알림 때'], subcard: ['교체 때'], mcard: ['시작 전'], pktrack: ['PK 때'], recap: ['시즌 결산']
     };
+    if (!ghost && lines.includes(id)) {
+      const roomy = width >= 118, field = s => '<strong class="ifp-tab">' + s + '</strong>', say = (low, ...bits) => '<div class="ifp-line">' + bits.join('') + '</div><div class="ifp-line ifp-low">' + low + '</div>';   // under-v1: the small second row
+      if (id === 'pktrack') return say(text('넣으면 이겨요'), text('●●●'), field('3:2'), text('●○●'));
+      if (id === 'subcard') return say(text(roomy ? '▲ 시즌 7.03 ▼ 체력 58%' : '시즌 7.03'), field('70′'), b(short ? '▲ L' : '▲ 선수 L'), roomy ? text('▼ 선수 J') : '');
+      if (id === 'mcard') return say(text('이기면 2위') + (roomy ? text('지난번 1:1') : ''), field('상대'), b('8위'), roomy ? text('승승무승패') : '');
+      return say(text({inj:'3경기 결장',trf:'24세 AMR',rec:'투입 뒤 슈팅 5:1',con:'이번 시즌 18경기'}[notice]), field(kinds[notice]), b('선수 B'), roomy ? text({inj:'2주 결장',trf:'임대 합류',rec:'투입 10분 7.1',con:'4개월 남음'}[notice]) : '');
+    }
+    if (id === 'recap') return row(b('최근 경기'), text('3승 1무 1패')) +
+      [['승','2 : 1','번리','홈'],['무','1 : 1','코번트리','원정'],['승','3 : 0','왓퍼드','홈'],['패','0 : 2','셰필드 U','원정'],['승','2 : 0','QPR','홈']]
+        .slice(0, rows - 1).map(m => row(b(m[0]), cell(m[1] + '  ' + m[2]), text(m[3]))).join('');
     const [when, ...details] = cards[id];
     if(id==='scorer' && !ghost && p.season!==false && rows>3 && width>138) details.push('팀 1위  Stansfield  22골');
     const name = short ? ({pktrack:'PK', notice:'알림', mcard:'경기',subcard:'교체'}[id] || labels[id]) : labels[id];
     const hint = short ? ({subcard:'교체 시', scorer:'직후', notice:'발생 시', goal:'골 때', mcard:'시작 전'}[id] || when) : when;
     if (ghost && width < 59) return row(tag(name));
-    if (playing && id === 'goal') return row('<strong>GOAL</strong>', cell('1–0'), b('61′')) +
-      (rows > 1 ? row(cell('선수 I'), text('도움  선수 F')) : '');
+    if (playing && id === 'goal') return '<div class="ifp-sheet"><span>1</span><strong class="ifp-tab">GOAL</strong><span>0</span></div>' +
+      (rows > 1 ? row(cell(width < 180 ? '선수 I' : '선수 I 61′'), b('11호 골'), ...(width < 180 ? [] : [cell('선수 F'), text('5호 도움')])) : '');
     return row(b(name), when && !playing ? tag(hint) : '') +
       (ghost ? '' : details.slice(0, rows - 1).map(v => row(cell(v))).join(''));
   }
@@ -260,7 +274,7 @@
     const line = Math.ceil(bound(W * .0164, 9, 14) * 1.15 + 1);
     frame.className = 'ifp-frame' + (thin ? ' ifp-thin' : '') + (ui.hover !== false ? ' ifp-hover' : '');
     for (const [i, key] of ['bg','line','text','dim','ac'].entries()) {
-      const value = palette[i + 2];
+      const value = palette[0] === 'muk' ? defaultSet[i + 2] : palette[i + 2];
       frame.style.setProperty('--ip-' + key, /^#[\da-f]{6}$/i.test(value) ? value : defaultSet[i + 2]);
     }
     const cap = theme.cap || palette;
@@ -299,7 +313,7 @@
       const factor = (state.sizes[id] || 1) * (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1);
       const min = summary ? 104 : strip ? W < 360 ? 66 : 97 : W < 360 ? 62 : id === 'pp' ? 80 : id === 'info' ? 75 : ghost ? 74 : 77;
       const w = ghost && tiny ? (W < 360 ? 39 : 62) : Math.min(W - 10, Math.max(ghost ? Math.min(dw*s, W*.19) : dw*s, min) * factor);
-      const minH = summary ? 4 * line + 2 : id === 'pp' ? 52 : id === 'info' ? line + (W < 435 ? 2 : 4) * (line + 3) + 2 : strip ? (id === 'cap' ? 0 : line) + (id === 'cap' || withCap ? line*2 : 0) + 4 : ghost ? 15 : 28;
+      const minH = summary ? 6 * line + 2 : id === 'pp' ? 52 : id === 'info' ? line + (W < 435 ? 2 : 4) * (line + 3) + 2 : strip ? (id === 'cap' ? 0 : line) + (id === 'cap' || withCap ? line*2 : 0) + 4 : ghost ? 15 : lines.includes(id) ? line + 5 : 28;
       const h = ghost && tiny ? pad + 14 : Math.min(H - 10, Math.max(minH, ghost ? Math.min(dh*s, 21) : dh*s) * factor + (strip ? 0 : pad));
       const bottom = place === 'bl' || place === 'bc';
       const head = movedHere ? 14 : 0;

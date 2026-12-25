@@ -217,11 +217,11 @@
           push(node, 0, 1, node.x - a.uw / 2, node.y - a.uh / 2, a.uw, a.uh, bmp(a), { num: on ? j ? 'to' : 'from' : '', box: node.box || sp.h * 1.15 });
         });
       }
-      else if (node.k === 'crest') push(node, 0, 1, node.x - node.d / 2, node.y - node.d / 2, node.d, node.d, o.crest && o.crest[node.side]);
+      else if (node.k === 'crest') push(node, 0, 1, node.x - node.d / 2, node.y - node.d / 2, node.d, node.d, o.crest && o.crest[node.side === 2 ? hot : node.side]);
       else if (node.k === 'mark') (o.marks || []).slice(-3).forEach(function (m, i) {
         push({ k: 's', tr: node.tr, q: node.q }, i, 3, node.x + i * node.step, node.y, spec.art[name].w, spec.art[name].h, art(name), { label: m + '′', lx: node.tx, ls: node.fs * (m.length > 4 ? .62 : m.length > 3 ? .74 : 1), lc: named(spec, node.c, kind, T) });
       });
-      else if (node.k === 'text') push(node, 0, 1, node.x, node.y, 0, 0, null, { label: node.min ? (o.minute || '') + '′' : name === '@head' ? o.head || '' : name, ls: node.fs, lc: named(spec, node.c, kind, T), al: node.al });
+      else if (node.k === 'text') push(node, 0, 1, node.x, node.y, 0, 0, null, { label: node.min ? (o.minute || '') + '′' : name === '@head' ? o.head || '' : name === '@season' ? o.season || '' : name, ls: node.fs, lc: named(spec, node.c, kind, T), al: node.al });
     });
     return out;
   }
@@ -257,11 +257,9 @@
     var at = {}; spec.sprites.forEach(function (s) { at[s[0]] = s; });
     return o.men.map(function (m, i) {
       var name = i ? 'h' : 'm'; if (kind === 2 && at[name + 'c']) name += 'c';
-      var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302, face = { fl: spec.no.fl, fh: spec.no.fl, skew: spec.no.skew };
+      var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302;
       var cell = { m: m, w: w, x: x, y: spec.y, img: bmp(pixels(spec, name, T)), s: at[name], hole: spec.hole[i], tx: spec.text[i], round: spec.round, big: !i, name: css(spec.ink.name), sub: css(spec.ink.sub) };
       if (!m.crest) cell.shirt = bmp(pixels(spec, 'shirt', T));
-      if (!i) cell.no = paint(spec, [[0, 0, 0, spec.no.ink]], line(spec, face, String(m.no), 200, 42), 0, String(m.no).length, kind, T, q, spec.no.skew || 0);
-      if (cell.no) cell.noImg = bmp(cell.no);
       return cell;
     });
   }
@@ -278,7 +276,6 @@
       }
       g.drawImage(c.img, c.s[3], c.s[4]);
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      if (c.noImg) { g.drawImage(c.noImg, x, 43 - c.no.uh / 2, c.no.uw, c.no.uh); x += c.no.uw + 14; }
       g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
       g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
       g.restore();
@@ -338,22 +335,22 @@
     if (Object.keys(stills).length > 60) stills = {};
     crestPair(d, ink).then(function (pair) {
       list.forEach(function (c) {
-        var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), h = Math.round(w * (box.height || 120) / (box.width || 240));
+        var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), only = c.hasAttribute('data-gxn'), first = +c.getAttribute('data-gxn') || 0   /* goal-foe-v1: the settings show one look, ours or against */, h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { var s = SCENES[n]; return Object.assign({ club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
-          var n = 0, run = null, dead = false;
+          var n = first, run = null, dead = false;
           running.push({ stop: function () { dead = true; if (run) run.stop(); } });
-          c.addEventListener('goalfxend', function () { n = (n + 1) % SCENES.length; setTimeout(next, 350); });
+          c.addEventListener('goalfxend', function () { if (!only) n = (n + 1) % SCENES.length; setTimeout(next, only ? 900 : 350); });
           var next = function () { if (!dead && c.isConnected) play(c, id, Object.assign(look(n), { still: true })).then(function (r) { run = r; if (dead) r.stop(); }, function () { }); };
           next(); return;
         }
-        var key = [id, ink.map(Math.round).join('.'), crestOf, w, h, en ? 'en' : ''].join('|');
+        var key = [id, c.getAttribute('data-season') || '', ink.map(Math.round).join('.'), crestOf, w, h, en ? 'en' : '', first].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;
-          return play(c, id, Object.assign(look(0), { at: 3, total: 9 })).then(function () {
+          return play(c, id, Object.assign(look(first), { at: 3, total: 9 })).then(function () {
             var keep = document.createElement('canvas'); keep.width = w; keep.height = h; keep.getContext('2d').drawImage(c, 0, 0); stills[key] = keep;
             return new Promise(function (r) { setTimeout(r, 16); });
           });

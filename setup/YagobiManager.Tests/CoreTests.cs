@@ -104,6 +104,38 @@ namespace YagobiManager.Tests
         public void NoVersionInText() { Assert.Null(Releases.ParseVersion("latest")); }
     }
 
+    public class GoDownTests   // mgr-fresh-v1
+    {
+        private static Version V(string s) => Releases.ParseVersion(s);
+        private static Release R(string v, bool setup = true)
+        {
+            var r = new Release { Tag = "v" + v, Version = V(v) };
+            if (setup) r.Assets.Add(new ReleaseAsset { Name = "Yagobi-Setup-v" + v + ".exe" });
+            return r;
+        }
+
+        [Fact]
+        public void OnlyAnOlderProgramGoesDown()
+        {
+            Assert.True(Releases.WouldGoDown(V("7.1.0"), V("7.1.1")));
+            Assert.False(Releases.WouldGoDown(V("7.1.1"), V("7.1.1")));
+            Assert.False(Releases.WouldGoDown(new Version(7, 1, 1), new Version(7, 1, 1, 0)));   // the DLL's four-part version is the same one
+            Assert.False(Releases.WouldGoDown(V("7.1.1"), V("7.1.0")));
+            Assert.False(Releases.WouldGoDown(V("7.1.1"), null));
+            Assert.False(Releases.WouldGoDown(null, V("7.1.1")));
+        }
+
+        [Fact]
+        public void HandsOverOnlyToAReleaseThatIsNotOlder()
+        {
+            Assert.Equal("v7.1.1", Releases.NotOlder(R("7.1.1"), V("7.1.1")).Tag);
+            Assert.Equal("v7.2.0", Releases.NotOlder(R("7.2.0"), V("7.1.1")).Tag);
+            Assert.Null(Releases.NotOlder(R("7.1.0"), V("7.1.1")));
+            Assert.Null(Releases.NotOlder(R("7.1.1", false), V("7.1.1")));
+            Assert.Null(Releases.NotOlder(null, V("7.1.1")));
+        }
+    }
+
     public class MarkerTests
     {
         [Theory]

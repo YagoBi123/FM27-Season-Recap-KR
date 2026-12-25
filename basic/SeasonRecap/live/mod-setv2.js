@@ -469,7 +469,7 @@
         if(help&&small&&!small.childElementCount){small.textContent=help;n.title=help}
       });
     };
-    rename('data-nstheme','앱 바탕색',window.YG && window.YG.ownUi && window.YG.ownUi() ? '지금 테마는 밝은 화면 하나로만 만들었어요.' : '밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
+    rename('data-nstheme','앱 바탕색',window.YG && window.YG.ownUi && window.YG.ownUi() ? '지금 테마는 화면 색이 하나예요.' : '밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
     rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
     rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용해요.');
@@ -851,7 +851,9 @@
 .sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-rows:56px minmax(0,1fr);background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
 .st-ov .sv2 :is(.sv-away,[hidden],.st-nav,.st-sh,.st-none,.st-hd .cb-kicker){display:none!important}
 .st-ov .sv2 :is(button,summary,input,select,a,[tabindex]):focus-visible,.st-ov .sv2 .st-tog:focus-within{outline:2px solid var(--sv-a)!important;outline-offset:-2px}
-.st-ov .sv2 .sv-mark{box-shadow:inset 3px 0 var(--sv-a);background:color-mix(in srgb,var(--sv-a) 9%,transparent);scroll-margin:20px}
+.st-ov .sv2 .sv-mark{border-radius:0!important;box-shadow:inset 3px 0 var(--sv-a);background:color-mix(in srgb,var(--sv-a) 9%,transparent);scroll-margin:20px}
+.st-ov .sv2 .st-link.sv-mark{padding-inline-start:11px!important}
+.st-ov .sv2 :is(.st-opt,.ifp-host).sv-mark{width:auto!important;max-width:none!important;margin-inline:-11px!important;padding-inline:11px!important}
 .sv2 .sv-icon{height:18px;width:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .st-ov .sv2 .st-hd{background:var(--sv-p);color:inherit;display:flex;align-items:center;gap:24px;padding:0 20px 0 0;border-bottom:1px solid var(--sv-h);margin:0}
 .st-ov .sv2 .st-hd h2{font-weight:600;font-size:14px;line-height:56px;margin:0;padding-left:20px;width:var(--sv-s);color:var(--sv-m);border-right:1px solid var(--sv-h);flex:none}

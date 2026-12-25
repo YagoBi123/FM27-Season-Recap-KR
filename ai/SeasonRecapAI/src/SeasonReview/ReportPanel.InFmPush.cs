@@ -37,6 +37,7 @@ namespace SeasonReview
             public float FrameW, FrameH;
             public bool HasShape, Folded, CompactNotice, NoticeDirty, NoticeOurs;
             public string NoticeSkin;
+            public BoardArt.Line1 Line; public LineView LineView; public bool LineOn; public float LineWide, LineHigh;   // line-v1
             public VisualElement Holder, Card, HeadRow, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
             public Label Title, Sub, TagLbl, FoldLbl;
             public readonly Label[] Lines = new Label[IpMaxLines];
@@ -171,6 +172,7 @@ namespace SeasonReview
                 }
                 bool mvPushOn = (_moveOn || _uiThin) && !_moveBroken;
                 if (mvPushOn && (_mvPush[s].IsClosed(_ipClosedMatch) || (!string.IsNullOrEmpty(slot.Kind) && _ipClosedKinds.Contains(slot.Kind)))) { ClearPushSlot(slot); continue; }
+                if (!StepPushLine(slot, now)) continue;
                 SetPushSlotDisplay(slot, true);
             }
             // pp-side-v1 (PC 12-14): the 'tr' card (match card) moves beside the player board instead of over its header
@@ -286,7 +288,7 @@ namespace SeasonReview
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (!restrict && (_boardOn || FmCaptionOn)) BindInfoPush(root, now);
                 if (_ipObject == null && !_ipPendingAny && items.GetArrayLength() == 0) return;
-                if (_ipObject != null && (_ipBuiltThin != (_uiThin && !_moveBroken) || _ipBuilt720 != (PpPanelScale() < 0.74f)))
+                if (_ipObject != null && (_ipBuiltThin != !_moveBroken || _ipBuilt720 != (PpPanelScale() < 0.74f)))
                     HideInFmPush("thin/scale switch");
 
                 for (int i = 0; i < IpSlotCount; i++) _ipSeenInPush[i] = false;
@@ -419,6 +421,10 @@ namespace SeasonReview
             bool pFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[slot.Index].Folded;
             SetIpDisplay(slot.HeadRow, !_ipBuiltThin || !pFold);
             SetIpDisplay(slot.RowsWrap, !pFold && rn > 0); SetIpDisplay(slot.BodyRow, !pFold && (ln > 0 || slot.ImgEl.style.display == DisplayStyle.Flex));
+            BoardArt.Picture badge = default; string club = "";
+            if (slot.Kind == "card" && LiveMatch.MatchNow is { } match) { bool ready = LineBadges(out var hb, out var ab); badge = !ready ? default : match.mineHome ? ab : hb; club = NoEmoji(ShortClub(match.mineHome ? match.away : match.home)); }
+            var line = LineOf(item, slot.Kind, badge, club);
+            if (line?.Stamp != slot.Line?.Stamp) slot.Line = line;
             SetPushShape(slot, new PushShape(ln, rn), pFold);
         }
 
@@ -584,7 +590,7 @@ namespace SeasonReview
                 var slot = _ipSlots[i];
                 if (slot?.Id == null) continue;
                 if (!topChanged) continue;
-                var look = FamilyLook("top");
+                var look = PushLook(FamilyLook("top"));
                 {
                     bool compact = slot.CompactNotice;
                     var edge = slot.NoticeOurs ? PushEdge(look) : look.OpponentEdge;
@@ -615,11 +621,11 @@ namespace SeasonReview
                 _ipDeferNoticeLook = true;
                 return Set51.Standard;
             }
-            return FamilyLook("top");
+            return PushLook(FamilyLook("top"));
         }
 
         private Color PushEdge(InFmLook look) =>
-            look.Family ? look.Accent : Set51.Club(look.ResolveClubEdge(TryGetOurClubColor()));
+            look.Family ? look.Accent : look.Id == "muk" ? Set51.Edge : Set51.Club(look.ResolveClubEdge(TryGetOurClubColor()));
 
         private void ApplyPushFramePalette(IpSlot slot, InFmLook look, Color edge, bool note)
         {
@@ -662,6 +668,7 @@ namespace SeasonReview
                     slot.TableRows[row].style.borderBottomColor = new StyleColor(look.Divider);
                 }
             }
+            if (slot.LineOn && !slot.Folded) BareFrame(card);
         }
 
         private static Color ResolveLineColor(InFmLook look, string tone) =>
@@ -717,7 +724,7 @@ namespace SeasonReview
                 var (host, docRoot, _) = CreateDocument(OwnName + "InFmPush", 2.6f, out var own);
                 _ipObject = host; _ipSettings = own; _ipRoot = docRoot;
                 _ipTrRight = 24f;
-                _ipBuiltThin = _uiThin && !_moveBroken;
+                _ipBuiltThin = !_moveBroken;
                 _ipBuilt720 = PpPanelScale() < 0.74f;
                 yield return ("push", "CreateDocument");
             }
@@ -764,6 +771,7 @@ namespace SeasonReview
                     head.Add(credit); int si = s;
                     Action<bool> onSlotFold = f => {
                         slot.Folded = f;
+                        if (slot.LineOn) DressPushLine(slot);
                         if (slot.HasShape) LayoutPush(slot, slot.FrameW, slot.FrameH);
                         if (thin) SetIpDisplay(slot.HeadRow, !f);
                         {
@@ -905,7 +913,7 @@ namespace SeasonReview
                 _ipAsstTex = null; _ipAsstPix = null; _ipAsstId = _ipAsstImageKey = null;
             }
             _ipObject = null; _ipSettings = null;
-            for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }
+            for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); if (_ipSlots[i] is { } gone) FreeLine(ref gone.LineView); _ipSlots[i] = null; }
         }
 
         private void LogInFmPushMinute(DateTime now)

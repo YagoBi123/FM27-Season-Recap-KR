@@ -112,3 +112,29 @@ html:not([data-theme="light"]) :is(.pm-post, .pm-cand, .pm-lead, .pm-shelf, .pm-
 html:not([data-theme="light"]) .pm-t.pm-empty :is(b, small) { color: #b4b4b4; }
 html:not([data-theme="light"]) .pm-lg .pm-tabs button:not(.on, [aria-selected="true"], [aria-pressed="true"]) { color: #ededed; }
 html:not([data-theme="light"]) .d642 .d-ohero :is(small, header .d-name) { color: #ededed; }
+
+/* graph-tone-v1: 그래프 색을 뜻 하나에 하나씩. 우리 · 득점 = 강조색, 도움 = 하늘, 상대 = 회청, 좋음 = 초록, 나쁨 = 빨강.
+   강조색은 var(--acc) 라서 먹빛의 다른 색을 골라도 따라간다. */
+html:not([data-theme="light"]) body.v6 .view > .match642 { --md-mint: #5ad79a; --md-red: #ff7d70; --md-gold: var(--acc); }
+html:not([data-theme="light"]) body.v6 .match642 .md-race { --md-mint: var(--acc); --md-blue: #94a3b8; --md-gold: var(--ink); }
+html:not([data-theme="light"]) .d642 { --mt: #5ad79a; --ye: var(--acc); }
+html:not([data-theme="light"]) .d642 .d-ga { color: var(--acc); }
+html:not([data-theme="light"]) .d642 .d-ga strong { color: var(--tone-as, var(--uic8_14_1)); }
+html:not([data-theme="light"]) .d642 :is(.d-owho:not(.d-oshp), .attack) .d-bar i:first-child { background: var(--acc); }
+html:not([data-theme="light"]) .d642 :is(.d-owho, .attack) .d-bar i + i { background: var(--tone-as, var(--uic8_14_1)); }
+/* 강조색이 파란 계열이면 하늘색 도움과 겹쳐 보여서 도움을 밝은 회색으로 */
+html[data-uiink="sky"]:not([data-theme="light"]), html[data-uiink="indigo"]:not([data-theme="light"]) { --tone-as: #d5dbe5; }
+html[data-uiink="sky"]:not([data-theme="light"]) .t3v2 .t3-assists .t3-bar > div, html[data-uiink="indigo"]:not([data-theme="light"]) .t3v2 .t3-assists .t3-bar > div { background: var(--tone-as); }
+
+/* one-ground-v1: 매치센터, 분석실, 기록실에 남아 있던 남색 상자를 테마의 숯색으로 */
+html:not([data-theme="light"]) body.v6 .view > .match642 { --md-panel: var(--panel); --md-edge: var(--line); }
+html:not([data-theme="light"]) body.v6 .match642 table.md-table th { background: var(--bg2) !important; }
+html:not([data-theme="light"]) body.v6 .match642 table.md-table tr:nth-child(even):not(.md-on) { background: var(--soft); }
+html:not([data-theme="light"]) body.v6 .match642 :is(.md-period, .md-group, .md-badge, .md-tie) { background: var(--bg2); }
+html:not([data-theme="light"]) body.v6 .match642 .md-leaders { background: var(--soft); }
+html:not([data-theme="light"]) body.v6 .match642 :is(.md-btn, [data-md-filter]):not(.md-on, :hover) { background: var(--soft); border-color: var(--line); }
+html:not([data-theme="light"]) body.v6 .match642 :is(.md-rail:not(.md-stat .md-rail), .md-initial) { background-color: #3a3a3a; }
+html:not([data-theme="light"]) .d642 { --base: var(--panel); --row: var(--soft); --edge: var(--line); }
+html:not([data-theme="light"]) .d642 .d-title { background: var(--bg2); }
+html:not([data-theme="light"]) .d642 th { background: var(--soft) !important; }
+html:not([data-theme="light"]) .d642 :is(.d-bar, .d-duo) { background-color: #3a3a3a; }

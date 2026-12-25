@@ -52,8 +52,11 @@
   var css = '@keyframes stwHolo{to{background-position:100% 0}}@keyframes stwShut{from{transform:translateY(0)}to{transform:translateY(-101%)}}@keyframes stwBand{from{background-position:0 0}to{background-position:64px 0}}';
   Object.keys(CAP).forEach(function (id) {
     var c = CAP[id], q = '#stRoot[data-cap="' + id + '"] #ovCapS ';
-    css += q + '.cs{background:' + (c[7] ? c[7] + ' padding-box,' : '') + grad(c[0]) + ' padding-box,' + grad(c[2]) + ' border-box;' + c[5] + '}'
-      + q + '.cs,' + q + '.t{color:' + c[1] + '}' + (c[6] ? q + '.t{' + c[6] + '}' : '')
+    // cap-wear-v3: the look is the plate; the box with the round face (12-23) had laid its own dark plate and ring over it
+    css += q + '.cs{height:84px;margin-top:-6px;gap:12px;padding:0 14px;border:2px solid transparent;border-radius:12px;background:' + (c[7] ? c[7] + ' padding-box,' : '') + grad(c[0]) + ' padding-box,' + grad(c[2]) + ' border-box;' + c[5] + '}'
+      + q + '.cs .ph{width:60px;height:60px;margin:0;padding:0;background:none}' + q + '.cs .pn{align-self:stretch;height:auto;padding:0;border:0;border-radius:0;background:none}'
+      + q + '.cs .k em{background:' + c[1] + ';color:' + onCol(c[1]) + ';-webkit-text-fill-color:' + onCol(c[1]) + '}' + q + '.cs.idle .t{opacity:.8}' + q + '.sd b,' + q + '.sd b+u+b{color:inherit}' + q + '.sd span{color:inherit;opacity:.85}' + q + '.ar{border-left-color:currentColor}' + q + '.cvb i,' + q + '.cbar i{background:' + c[4] + '}'
+      + q + '.cs,' + q + '.cs .t{color:' + c[1] + '}' + (c[6] ? q + '.t{' + c[6] + '}' : '')
       + q + '.k,' + q + '.k>span{background:none;-webkit-text-fill-color:' + c[3] + ';color:' + c[3] + '}'
       + q + '.t b,' + q + '.t em,' + q + '.ok{color:' + c[4] + '}'
       // st-wear-v2 (shop audit 12-22 night): the 비서 line got a slanted picture block, a time line and a % ring in the data-lab purple and pink;

@@ -36,15 +36,27 @@ namespace SeasonReview
             internal Texture2D Home, Away;
         }
 
-        private GoalFx _fx;
+        // goal-foe-v1: a second scene for a goal against, only when it is another one than ours.
+        private readonly GoalFx[] _fxTwo = new GoalFx[2]; private int _fxTurn = -1;
+        private int FxSide => _fxTurn >= 0 ? _fxTurn : FoeNow && FoeOwnScene != null ? 1 : 0;
+        private GoalFx _fx { get => _fxTwo[FxSide]; set => _fxTwo[FxSide] = value; }
+        private string FoeOwnScene => _goalTheirs && _foeScene is { } id && id != OurFxId ? id : null;
 
         // Worn on its own (ovgoal-glass …) or as the goal piece of a worn 중계 세트 of the same name.
-        private string GoalFxId => GoalFxArt.Known(string.IsNullOrEmpty(_skinPush.Goal) ? _skinSwitch.Goal : _skinPush.Goal)
+        private string OurFxWord => string.IsNullOrEmpty(_skinPush.Goal) ? _skinSwitch.Goal : _skinPush.Goal;
+        private string GoalFxWord => FoeNow ? _foeWord : OurFxWord;
+        private string GoalFxId => _fxTurn == 1 ? FoeOwnScene : _fxTurn < 0 && FoeNow ? _foeScene : OurFxId;
+        private string OurFxId => GoalFxArt.Known(OurFxWord)
             ?? (string.IsNullOrEmpty(_skinPush.Goal) && string.IsNullOrEmpty(_skinSwitch.Goal)
                 ? GoalFxArt.Known(PieceId("goal")) ?? (_styleFeed || _setsOn ? GoalFxArt.Known(_setsPushId) : null) : null);
-        private bool GoalPlateLook => PieceStock("goal") || GoalFxId != null;
+        private bool GoalPlateLook => PieceStock("goal") || OurFxId != null;
         private bool GoalFxActive => _fx?.Active == true && _igBand?.Lab?.Folded == false;
         private double GoalFxIn => _fx?.Active == true ? (_fx.Live ?? _fx.Next)?.Settle ?? 1.7 : 0;
+
+        private void ReleaseBothFx()
+        {
+            try { for (_fxTurn = 0; _fxTurn < 2; _fxTurn++) ReleaseGoalFx(); } finally { _fxTurn = -1; }
+        }
 
         private void ReleaseGoalFx()
         {
@@ -56,7 +68,20 @@ namespace SeasonReview
         }
 
         // The goal piece's ordinary poll. Loads the worn style, then warms its three looks while nothing is on screen.
+        // A scene of its own for a goal against comes after ours has its three looks, so the two never load at once.
         private void SyncGoalFx()
+        {
+            if (_igMode != IgMode.None) { int side = FxSide; try { _fxTurn = side; SyncOneFx(); } finally { _fxTurn = -1; } return; }
+            try
+            {
+                _fxTurn = 0; SyncOneFx();
+                if (_fx is { Broken: false, Warmed: < 2 }) return;
+                _fxTurn = 1; SyncOneFx();
+            }
+            finally { _fxTurn = -1; }
+        }
+
+        private void SyncOneFx()
         {
             string want = GoalFxId;
             if (want != _fx?.Id && !(_fx?.Active == true && _igMode != IgMode.None))
@@ -78,7 +103,7 @@ namespace SeasonReview
                 if (fx.Root == null) { MakeGoalFxRoot(fx); return; }
                 if (fx.Slots.Count < 64) { for (int i = 0; i < 8; i++) AddFxSlot(fx); return; }
                 int club = GoalFxClub();
-                if (club != fx.WarmClub) { fx.WarmClub = club; fx.Warmed = -1; }
+                if (club != fx.WarmClub) { fx.WarmClub = club; fx.Warmed = _fxTurn == 1 ? 1 : -1; }   // against: only its quiet look
                 if (fx.Warmed >= 2 && !fx.Warming) return;
                 if (!fx.Warming)
                 {
@@ -175,9 +200,9 @@ namespace SeasonReview
         // Called by StartGoalLab once the goal's kind, word and scores are known. False = the data-lab plate plays.
         private bool StartGoalFx(GoalLab g)
         {
+            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if (one.Root != null) SetScorerDisplay(one.Root, false); }
             var fx = _fx;
             if (fx == null) return false;
-            fx.Active = false;
             if (fx.Broken || fx.Art == null || fx.Root == null || fx.Id != GoalFxId || !fx.Art.Has(g.Text) || g.Home < 0 || g.Away < 0) { ShowGoalFx(); return false; }
             bool against = g.Kind == LabKind.Against, cancel = g.Kind == LabKind.Cancel, check = g.Kind == LabKind.Check;
             fx.Warming = false; fx.Live = null; fx.Settled = false; fx.Asked = DateTime.UtcNow;
@@ -185,7 +210,7 @@ namespace SeasonReview
             {
                 Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
                 Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
-                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Minute = _igMinText ?? "",
+                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
                 Club = GoalFxClub(), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
             });
@@ -199,7 +224,7 @@ namespace SeasonReview
             var g = _igBand?.Lab;
             if (g?.Stage == null || _fx?.Root == null) return;
             bool on = GoalFxActive;
-            SetScorerDisplay(g.Stage.Box, !on);
+            SetScorerDisplay(g.Stage.Box, !on && !FoeLineUp);
             SetScorerDisplay(_fx.Root, on && _fx.Live != null);
         }
 
@@ -227,7 +252,7 @@ namespace SeasonReview
                     slot.Text ??= BandLabel(slot.Outer.Box, Color.white);
                     slot.Text.text = item.Label;
                     slot.Text.style.color = new StyleColor(Pc((byte)(item.LabelInk >> 16), (byte)(item.LabelInk >> 8), (byte)item.LabelInk));
-                    slot.Text.style.unityTextAlign = new StyleEnum<TextAnchor>(item.LabelX > 0f ? TextAnchor.MiddleCenter : item.LabelRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                    slot.Text.style.unityTextAlign = new StyleEnum<TextAnchor>(item.LabelX > 0f || item.LabelMid ? TextAnchor.MiddleCenter : item.LabelRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
                     slot.Empty = false;
                 }
                 if (slot.Text != null) SetScorerDisplay(slot.Text, item.Label != null);
@@ -286,7 +311,7 @@ namespace SeasonReview
                 if (item.Label == null) continue;
                 slot.Text.style.fontSize = item.LabelSize * u;
                 if (item.LabelX > 0f) BandRect(slot.Text, (item.LabelX - 70f) * u, 0, 140f * u, item.H * u);
-                else BandRect(slot.Text, (item.LabelRight ? -400f : 0f) * u, -30f * u, 400f * u, 60f * u);
+                else BandRect(slot.Text, (item.LabelRight ? -400f : item.LabelMid ? -200f : 0f) * u, -30f * u, 400f * u, 60f * u);
             }
             fx.Settled = false;
         }

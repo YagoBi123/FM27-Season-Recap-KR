@@ -17,7 +17,7 @@ SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 CLUB_DESIGNS = set()   # jacob 12-10 '7~11 다 없앨까': all GPT club concept skins (라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐) removed
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 14           # 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
+MAX_SKINS = 15           # 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 MAX_CSS_OWN = 72 * 1024  # own-look-v1: "only": "light" 테마 (메뉴 · 홈까지 제 모양인 깔끔 화이트 · 감독 수첩)
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
@@ -111,9 +111,9 @@ def load(d):
         if not isinstance(v, str) or not v.strip(): E.append('%s 가 비어 있어요' % k)
         elif len(v) > mx: E.append('%s 는 %d자 이하 (지금 %d자)' % (k, mx, len(v)))
     modes = s.get('modes')
-    own = s.get('only') == 'light'   # own-look-v1: 밝은 모습 하나만 있는 테마 (야고비가 켜는 동안 밝기를 화이트로 고정)
-    if 'only' in s and not own: E.append('only 는 "light" 만 쓸 수 있어요')
-    if own and (not isinstance(modes, dict) or set(modes) != {'light'}): E.append('"only": "light" 이면 modes 에 "light" 하나만 있어야 해요'); modes = {}
+    own = s.get('only') in ('light', 'dark')   # own-look-v1: 밝은 모습 하나만 있는 테마 (야고비가 켜는 동안 밝기를 화이트로 고정)
+    if 'only' in s and not own: E.append('only 는 "light" 나 "dark" 만 쓸 수 있어요')
+    if own and (not isinstance(modes, dict) or set(modes) != {s['only']}): E.append('"only" 를 쓰면 modes 에 그 밝기 하나만 있어야 해요'); modes = {}
     elif not own and (not isinstance(modes, dict) or 'dark' not in modes): E.append('modes 에 "dark" 가 꼭 있어야 해요 (black · light 는 선택)'); modes = {}
     for m, tk in modes.items():
         if m not in ('dark', 'black', 'light'): E.append('modes 는 dark · black · light 만 (%s?)' % m); continue
@@ -196,7 +196,7 @@ def load(d):
             if n > MAX_TEX: E.append('%s 가 %d KB 보다 커요 (질감은 작게 줄여서)' % (f, MAX_TEX // 1024))
             if open(os.path.join(d, f), 'rb').read(12)[8:12] != b'WEBP': E.append('%s 는 webp 그림이 아니에요' % f)
             if f not in used: W.append('%s 는 skin.css 에서 안 써요' % f)
-        elif f not in ('skin.json', 'skin.css', 'README.md', 'preview.png'): W.append('%s 는 쓰지 않는 파일이에요 (빌드에 안 들어가요)' % f)
+        elif f not in ('skin.json', 'skin.css', 'inks.json', 'ink.css', 'README.md', 'preview.png'): W.append('%s 는 쓰지 않는 파일이에요 (빌드에 안 들어가요)' % f)
     for f in used:
         if not os.path.exists(os.path.join(d, f)): E.append('skin.css 가 부르는 %s 가 폴더에 없어요' % f)
     if tot > MAX_TEX_ALL: E.append('질감 그림 합계가 %d KB 보다 커요' % (MAX_TEX_ALL // 1024))
@@ -371,7 +371,7 @@ def relight(skin, live):
                 out.append(r)
     return '\n'.join(out)
 def slot_vals(skin, mode, slots, rgbs):
-    tok = skin['modes'].get(mode) or (skin['modes'].get('dark') if mode == 'black' else None)
+    tok = skin['modes'].get(mode) or (skin['modes'].get('dark') if mode == 'black' and not skin.get('only') else None)
     if tok is None: return None
     ramp, hm, sat = anchors(mode, tok), hue_map(skin), float(skin.get('saturation', 1.0))
     out = []
@@ -458,11 +458,61 @@ def build_css(skin, live):
     H.append('html[data-uiskin="%s"]{--uiskin-ok:%s}' % (sid, sid))   # 끝 표시: 야고비가 이 값을 보고 파일이 끝까지 읽혔는지 확인
     return '\n'.join(H) + '\n'
 
+# ── 먹빛 색 (ink-v1) ───────────────────────────────────────────
+# 모양은 먹빛 그대로, 색만 다르다. skins/<id>/inks.json (색 값) + skins/<id>/ink.css (모든 색이 같이 쓰는 규칙)
+# → live/v6-uiink-<색>.css. 앱은 html[data-uiink] 로 먹빛 파일 위에 얹는다. 금색(기본)은 파일이 없다.
+def load_inks(skin):
+    p = os.path.join(skin['_dir'], 'inks.json')
+    if not os.path.exists(p): return [], []
+    out, E = [], []
+    for k in json.load(open(p, encoding='utf-8')):
+        s = dict(skin, modes=k['modes'], ink=k['id'], inkName=k['name'], dot=k['dot'])
+        if not ID_RE.match(k['id']): E.append('%s: 색 id 는 영어 소문자 · 숫자 · -' % k['id'])
+        if set(k['modes']) != {'dark', 'black', 'light'}: E.append('%s: dark · black · light 가 다 있어야 해요' % k['id']); continue
+        E += ['%s: %s' % (k['id'], e) for e in mode_errors(s['modes'])]
+        out.append(s)
+    return out, E
+def mode_errors(modes):
+    """the palette rules of load() for a colour set: lightness order, text and accent contrast"""
+    E = []
+    for m, tk in modes.items():
+        c = {k: hex_rgb(tk[k]) for k in TOKENS + ['accent']}
+        order = ['bg', 'bg2', 'panel', 'soft', 'line', 'faint', 'muted', 'ink'] if m != 'light' else ['panel', 'soft', 'bg', 'bg2', 'line', 'faint', 'muted', 'ink']
+        L = [oklab(c[k])[0] * (1 if m != 'light' else -1) for k in order]
+        E += ['%s: %s 와 %s 의 밝기 순서' % (m, order[i], order[i + 1]) for i in range(len(L) - 1) if L[i + 1] < L[i] - 0.004]
+        for fg, bgs, need in (('ink', ('bg', 'panel', 'soft'), 7.0), ('muted', ('bg', 'panel', 'soft'), 4.5), ('faint', ('panel',), 4.5), ('accent', ('panel', 'soft'), 4.5)):
+            E += ['%s: %s 글자와 %s 바탕 대비 %.1f (최소 %.1f)' % (m, fg, b, contrast(c[fg], c[b]), need) for b in bgs if contrast(c[fg], c[b]) < need]
+    return E
+def build_ink(skin, ink, live):
+    sid, iid = skin['id'], ink['ink']; slots, rgbs = scan(live)
+    at = 'html[data-uiskin="%s"][data-uiink="%s"]' % (sid, iid)
+    H = ['/* 먹빛 색 "%s" (%s) — tools/skins.py 가 skins/%s/inks.json 과 ink.css 에서 만든 파일이에요. 여기를 고치지 마세요. */' % (ink['inkName'], iid, sid)]
+    for mode, sel in (('dark', ':not([data-theme])'), ('black', '[data-theme="black"]'), ('light', '[data-theme="light"]')):
+        base = set(slot_vals(skin, mode, slots, rgbs)[0]); vals, tok = slot_vals(ink, mode, slots, rgbs)
+        H.append('%s%s{%s}' % (at, sel, ';'.join(v for v in vals if v not in base)))   # 먹빛과 다른 칸만
+        a = hex_rgb(tok['accent']); onacc = '#ffffff' if contrast(a, (255, 255, 255)) >= contrast(a, (20, 16, 10)) else '#14100a'
+        core = ['--%s:%s' % (k, tok[k]) for k in TOKENS] + ['--draw:%s' % rgb_hex(map_neutral(hex_rgb(DEFAULT_STATUS[mode]['draw']), anchors(mode, tok))), '--acc:%s' % tok['accent'], '--acc-rgb:%d,%d,%d' % a, '--on-acc:%s' % onacc]
+        # 이김 · 짐 · 주의 글자는 먹빛 값 그대로, 이 색 바탕에서 흐릴 때만 조금 밝게(어둡게)
+        for k in STATUS:
+            if k == 'draw': continue
+            c0 = map_chroma(hex_rgb((skin.get('status') or {}).get(k) or DEFAULT_STATUS[mode][k]), hue_map(skin), float(skin.get('saturation', 1.0))); Lc, C, h = lch(c0); c = c0
+            need = 3.0 if k in ('win', 'loss') and mode != 'light' else 4.5   # 바탕으로 쓰는 색은 흰 글자가 얹혀 덜 밝힌다
+            while contrast(c, hex_rgb(tok['soft'])) < need and 0.2 < Lc < 0.9: Lc += 0.01 if mode != 'light' else -0.01; c = from_lch(Lc, C, h)
+            if c != c0: core.append('--%s:%s' % (k, rgb_hex(c)))
+        if mode == 'light': core.append('--acc-t:%s' % tok['accent'])
+        H.append('%s[data-uiink]%s body:not(#uisk){%s}' % (at, sel, ';'.join(core)))
+    css = re.sub(r'/\*.*?\*/', '', open(os.path.join(skin['_dir'], 'ink.css'), encoding='utf-8').read(), flags=re.S)
+    for media, sel, body in parse_css(css):
+        assert not media, 'ink.css 에는 @media 를 쓰지 않아요'
+        H.append(scope(sel, sid).replace('[data-uiskin="%s"]' % sid, '[data-uiskin="%s"][data-uiink="%s"]' % (sid, iid)) + '{' + re.sub(r'\s+', ' ', body).strip() + '}')
+    H.append('%s{--uiink-ok:%s}' % (at, iid))
+    return '\n'.join(H) + '\n'
+
 # ── 고르기 화면 목록 (mod-uiskin.js) ───────────────────────────
 def preview(skin):
     out = {}
     for m in ('dark', 'black', 'light'):
-        t = skin['modes'].get(m) or (skin['modes'].get('dark') if m == 'black' else None)
+        t = skin['modes'].get(m) or (skin['modes'].get('dark') if m == 'black' and not skin.get('only') else None)
         if t: out[m] = [t['bg'], t['panel'], t['soft'], t['line'], t['ink'], t['muted'], (lambda a: a if a != 'club' else '')(t.get('accent') or skin.get('accent', 'club'))]
     return out
 def list_js(skins):
@@ -482,6 +532,8 @@ def all_skins(test=False):
         for e in E: print('  ❌ %s: %s' % (f, e))
         if s: out.append(s)
         else: bad += 1
+        if s:
+            for e in load_inks(s)[1]: print('  ❌ %s 색 %s' % (f, e)); bad += 1
     real = [s for s in out if not s['_dir'].split(os.sep)[-1].startswith('_')]
     if sum(s['id'] not in CLUB_DESIGNS for s in real) > MAX_SKINS:  # catalogue slots (MAX_SKINS); the club design collection is extra
         print('  ❌ 스킨은 %d개까지예요 (지금 %d개)' % (MAX_SKINS, len(real))); bad += 1
@@ -489,11 +541,14 @@ def all_skins(test=False):
 
 def outputs(skins, live):
     o = {}
-    for s in skins: o['v6-uiskin-%s.css' % s['id']] = build_css(s, live)
+    inks = []
+    for s in skins:
+        o['v6-uiskin-%s.css' % s['id']] = build_css(s, live)
+        for k in load_inks(s)[0]: o['v6-uiink-%s.css' % k['ink']] = build_ink(s, k, live); inks.append({'id': k['ink'], 'name': k['inkName'], 'dot': k['dot'], 'pv': preview(k)})
     mj = os.path.join(live, 'mod-uiskin.js')
     if os.path.exists(mj):
         t = open(mj, encoding='utf-8').read(); a, b = t.find(BEGIN), t.find(END)
-        if a >= 0 and b > a: o['mod-uiskin.js'] = t[:a + len(BEGIN)] + 'var SKINS = ' + list_js(skins) + ';' + t[b:]
+        if a >= 0 and b > a: o['mod-uiskin.js'] = t[:a + len(BEGIN)] + 'var SKINS = ' + list_js(skins) + ', INKS = ' + json.dumps(inks, ensure_ascii=False, separators=(',', ':')) + ';' + t[b:]
     return o
 
 def main(a):
@@ -519,7 +574,7 @@ def main(a):
         # ai-only-v1: a skin.json with "editions": ["ai"] (픽셀 타운) is built only into the AI live folder
         sk = [x for x in skins if live == LIVES[0] or 'basic' in (x.get('editions') or ['ai', 'basic'])] if not test else skins
         want = outputs(sk, live)
-        have = {f for f in os.listdir(live) if re.fullmatch(r'v6-uiskin-[a-z0-9-]+\.css', f)}
+        have = {f for f in os.listdir(live) if re.fullmatch(r'v6-ui(skin|ink)-[a-z0-9-]+\.css', f)}
         stale = [f for f, t in want.items() if not os.path.exists(os.path.join(live, f)) or open(os.path.join(live, f), encoding='utf-8').read() != t]
         extra = sorted(have - set(want))
         if cmd == 'build':

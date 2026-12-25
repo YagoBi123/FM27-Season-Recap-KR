@@ -203,5 +203,7 @@
     paint();
   }
   window.addEventListener('yagobi:view', function () { try { if (S.html && S.open && !S.seen && Y.state && Y.state.view !== 'now') { S.seen = true; S.open = false; mark(); } paint(); if (S.html) { setTimeout(paint, 80); setTimeout(paint, 500); } } catch (e) { } });   // left the home after reading it: folded from now on
-  Y.mods.back = { tick: tick, wait: wait, diff: diff, snap: snap, _s: S };
+  // back-v1b: the 지난 이야기 card (mod-lastplay.js, three days or more) has told it already, so the band waits as its chip.
+  function fold() { if (!S.html || !S.open) return; S.open = false; S.seen = true; mark(); S.last = '\u0000'; paint(); }
+  Y.mods.back = { fold: fold, tick: tick, wait: wait, diff: diff, snap: snap, _s: S };
 })();

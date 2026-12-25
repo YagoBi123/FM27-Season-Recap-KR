@@ -354,8 +354,8 @@ namespace SeasonReview
                     CultureInfo.InvariantCulture, out double value) ? A3PlayerRate(value) : null;
             }
             string title = A3UsableName(pitch.Caption) ? pitch.Caption : "선발 배치";
-            if (A3Columns < 3 || lines.Length > 5 || lines.Max(t => t.Length) > 5 ||
-                RxWidth < lines.Length * 290f)
+            if (A3Columns < 2 || lines.Length > 5 || lines.Max(t => t.Length) > 5 ||
+                A3PitchLane(lines.Length) < 92f)
             {
                 var spots = lines.SelectMany(line => line).Take(11).ToArray();
                 A3Table(host, title, new[] { "선수", "평점", "골", "도움" },
@@ -371,84 +371,173 @@ namespace SeasonReview
 
             var card = RxCard(host, title);
             if (RxHasDetail("lineup")) RxAction(card, () => RxDetail("lineup"));
-            // recap-a3-fit5 (jacob 12-23 "포메있는곳도 정신없어": goal badges over the rating, names cut): each spot is
-            // face, name and rating only, with a taller row.
-            // recap-a3-fit6 (PC 12-23: pitch still low, 'Gray'/'Fry' cut under the y): taller spots, bigger faces,
-            // the name line has room for descenders.
-            float height = lines.Max(t => t.Length) == 5 ? 80f : 100f;
-            float fieldHeight = Math.Max(4, lines.Max(t => t.Length)) * height;
-            var field = RxLine(card, fieldHeight);
+            // xi-grass-v1 (jacob 12-24 "좀더 자연스럽게", 시안 A): no box behind a player. One marked pitch, and on it only the
+            // photo in its rating ring, the rating on the ring's edge and the whole name underneath.
+            var lanes = A3Grass(card, lines.Length, lines.Max(t => t.Length), out float height, out float fieldHeight);
             for (int i = 0; i < lines.Length; i++)
-            {
-                var lane = RxStack(field);
-                lane.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
-                lane.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
-                lane.style.backgroundColor = new StyleColor(i % 2 == 0 ? PitchStripeA : PitchStripeB);
-                if (i == lines.Length / 2)
+                for (int j = 0; j < lines[i].Length; j++)
                 {
-                    lane.style.borderLeftColor = new StyleColor(PitchMarking);
-                    lane.style.borderLeftWidth = new StyleFloat(RxUnit(1f));
-                }
-                foreach (var spot in lines[i])
-                {
+                    var spot = lines[i][j];
                     players.TryGetValue(spot.Name, out var p);
-                    var strip = RxLine(lane, height - 2f);
-                    // Attacking right, our left is on top: a man alone in his line keeps his own side.
-                    if (lines[i].Length == 1 && Math.Abs(spot.X - 50f) > 1f)
-                        strip.style.top = new StyleLength(RxUnit(Math.Clamp((spot.X - 50f) / 100f * fieldHeight, (height - fieldHeight) / 2f, (fieldHeight - height) / 2f)));
-                    strip.style.backgroundColor = new StyleColor(p != null && _rcxPlayer == p ?
-                        Color.Lerp(RxSurface.TitleBg, SeasonGold, .14f) : RxSurface.TitleBg);
-                    strip.style.marginRight = new StyleLength(RxUnit(3f));
-                    strip.style.paddingLeft = new StyleLength(RxUnit(3f));
-                    // xi-ring-a3 (jacob 12-22 KST 시안 C + B, PC 2560 check: names cut, words instead of icons): photo inside the
-                    // rating ring, the name gets its own line (surname only), then ⚽ goals · 👟 assists badges and the rating pill.
                     double rv = p != null && RecapRcx.PlayerPage.Rated(p) ? p.AverageRating :
                         double.TryParse(spot.Rating?.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double sv) ? sv : 0.0;
                     int tier = RxRingTier(rv, p != null && p == Rx.Players.Mvp);
-                    var ring = new VisualElement();
-                    float ringSide = RxUnit(58f);
-                    ring.style.width = ring.style.height = new StyleLength(ringSide);
-                    ring.style.flexShrink = new StyleFloat(0f);
-                    ring.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    ring.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-                    ring.style.marginRight = new StyleLength(RxUnit(5f));
-                    var ringTex = RxRingTexture(rv, tier);
-                    if (ringTex != null) SetPicture(ring, ringTex);
-                    else
-                    {
-                        ring.style.borderTopWidth = ring.style.borderBottomWidth = ring.style.borderLeftWidth = ring.style.borderRightWidth = new StyleFloat(RxUnit(3f));
-                        ring.style.borderTopColor = ring.style.borderBottomColor = ring.style.borderLeftColor = ring.style.borderRightColor = new StyleColor(RxRingInk[tier]);
-                        RxRound(ring, ringSide / 2f);
-                    }
-                    strip.Add(ring);
-                    var clip = new VisualElement();
-                    clip.style.width = clip.style.height = new StyleLength(RxUnit(48f));
-                    clip.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
-                    clip.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                    RxRound(clip, RxUnit(24f));
-                    ring.Add(clip);
-                    A3PlayerFace(clip, p, 48f, spot.Portrait, spot.Number, spot.Name);
-                    if (clip.childCount > 0) clip[0].style.marginRight = new StyleLength(0f);
-                    var text = RxStack(strip);
-                    text.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-                    // recap-a3-fit7 (PC 4d08614c: 'Stansfi…' at 18 px): long surnames step down so they stay whole.
-                    string surname = A3ShortName(spot.Name);
-                    RxLabel(RxLine(text, 28f), surname, surname.Length > 11 ? 14f : surname.Length > 8 ? 16f : 18f, TextColor, true);
-                    if (Rating(spot) is string score)
-                    {
-                        var marks = RxLine(text, 24f);
-                        RxXiPill(marks, score + (tier == 5 ? "★" : ""), RxRingInk[tier], new Color(.05f, .1f, .06f), 14f, 20f, 40f);
-                    }
-                    if (p != null) RxAction(strip, () => A3ChooseProfile(p));
+                    var tile = A3GrassSpot(lanes[i], A3ShortName(spot.Name), Rating(spot) is string score ? score + (tier == 5 ? "★" : "") : null,
+                        RxRingInk[tier], RxRingTexture(rv, tier), height, A3PitchLane(lines.Length), p != null && _rcxPlayer == p,
+                        clip => A3PlayerFace(clip, p, 48f, spot.Portrait, spot.Number, spot.Name));
+                    // Attacking right, our left is on top: a man alone in his line keeps his own side.
+                    if (lines[i].Length == 1 && Math.Abs(spot.X - 50f) > 1f)
+                        tile.style.top = new StyleLength(RxUnit(Math.Clamp((spot.X - 50f) / 100f * fieldHeight, (height - fieldHeight) / 2f, (fieldHeight - height) / 2f)));
+                    A3GrassWide(tile, j, lines[i].Length);
+                    if (p != null) RxAction(tile, () => A3ChooseProfile(p));
                 }
+        }
+
+        // The width one line of the formation gets on the pitch (the right column of the chapter's 1.45 : 1.1 grid).
+        private float A3PitchLane(int lines) => ((RxWidth - RxGap) * 1.1f / 2.55f - 2f * A3Pad) / Math.Max(1, lines);
+
+        // The outer men of a line of four or five stand a little further forward, as they do on a real pitch.
+        private void A3GrassWide(VisualElement tile, int index, int count)
+        {
+            if (count >= 4 && (index == 0 || index == count - 1)) tile.style.left = new StyleLength(RxUnit(10f));
+        }
+
+        // xi-grass-v1: one pitch lying on its side (we attack to the right), drawn with plain boxes: no texture, no repaint.
+        // Returns one see-through column per line of the formation.
+        private VisualElement[] A3Grass(VisualElement card, int lines, int deepest, out float height, out float fieldHeight)
+        {
+            height = deepest >= 5 ? 88f : 104f;
+            float full = fieldHeight = Math.Max(4, deepest) * height;
+            var field = RxLine(card, fieldHeight, 2f);
+            field.style.backgroundColor = new StyleColor(PitchStripeA);
+            if (_clip) field.style.overflow = _hidden;
+            RxRound(field, RxUnit(6f));
+            VisualElement Mark(float left, float width)
+            {
+                var mark = new VisualElement { pickingMode = PickingMode.Ignore };
+                mark.style.position = new StyleEnum<Position>(Position.Absolute);
+                mark.style.left = new StyleLength(Length.Percent(left));
+                mark.style.width = new StyleLength(Length.Percent(width));
+                field.Add(mark);
+                return mark;
             }
+            for (int i = 1; i < 10; i += 2)
+            {
+                var stripe = Mark(i * 10f, 10f);
+                stripe.style.top = stripe.style.bottom = new StyleLength(0f);
+                stripe.style.backgroundColor = new StyleColor(PitchStripeB);
+            }
+            var ink = PitchMarking;
+            ink.a = .34f;
+            float edge = Math.Max(1f, RxUnit(1.5f));
+            // sides: which borders are drawn (left, right, top, bottom)
+            void Box(float left, float width, float tall, bool l, bool r, bool ends)
+            {
+                var box = Mark(left, width);
+                box.style.top = box.style.bottom = new StyleLength(RxUnit((full - tall) / 2f));
+                box.style.borderLeftWidth = new StyleFloat(l ? edge : 0f);
+                box.style.borderRightWidth = new StyleFloat(r ? edge : 0f);
+                box.style.borderTopWidth = box.style.borderBottomWidth = new StyleFloat(ends ? edge : 0f);
+                box.style.borderLeftColor = box.style.borderRightColor = box.style.borderTopColor = box.style.borderBottomColor = new StyleColor(ink);
+            }
+            float inner = fieldHeight - 10f;
+            Box(1f, 98f, inner, true, true, true);
+            Box(1f, 49f, inner, false, true, false);
+            Box(1f, 14f, inner * .58f, false, true, true);
+            Box(1f, 5f, inner * .28f, false, true, true);
+            Box(85f, 14f, inner * .58f, true, false, true);
+            Box(94f, 5f, inner * .28f, true, false, true);
+            var circle = Mark(50f, 0f);
+            float across = RxUnit(fieldHeight * .34f);
+            circle.style.width = circle.style.height = new StyleLength(across);
+            circle.style.marginLeft = new StyleLength(-across / 2f);
+            circle.style.top = new StyleLength(RxUnit(fieldHeight * .33f));
+            circle.style.borderLeftWidth = circle.style.borderRightWidth = circle.style.borderTopWidth = circle.style.borderBottomWidth = new StyleFloat(edge);
+            circle.style.borderLeftColor = circle.style.borderRightColor = circle.style.borderTopColor = circle.style.borderBottomColor = new StyleColor(ink);
+            RxRound(circle, across / 2f);
+            var lanes = new VisualElement[lines];
+            for (int i = 0; i < lines; i++)
+            {
+                lanes[i] = RxStack(field);
+                lanes[i].style.alignSelf = new StyleEnum<Align>(Align.Stretch);
+                lanes[i].style.alignItems = new StyleEnum<Align>(Align.Center);
+                lanes[i].style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
+            }
+            return lanes;
+        }
+
+        // One man on the grass: photo in a ring, a pill on the ring's lower edge, the name below. The tile is as wide as the
+        // name needs, so the name is never cut; a long one steps down to 16 and 14 px to stay inside its own line.
+        private VisualElement A3GrassSpot(VisualElement lane, string name, string pill, Color ink, Texture2D ringPicture,
+            float height, float room, bool chosen, Action<VisualElement> face)
+        {
+            bool tight = height < 100f;
+            var tile = new VisualElement();
+            tile.style.flexShrink = new StyleFloat(0f);
+            tile.style.alignItems = new StyleEnum<Align>(Align.Center);
+            tile.style.minWidth = new StyleLength(RxUnit(84f));
+            tile.style.paddingTop = new StyleLength(RxUnit(2f));
+            tile.style.backgroundColor = new StyleColor(chosen ? new Color(1f, .80f, .30f, .24f) : new Color(1f, 1f, 1f, 0f));
+            RxRound(tile, RxUnit(8f));
+            lane.Add(tile);
+            float box = tight ? 50f : 58f;
+            var ring = new VisualElement { pickingMode = PickingMode.Ignore };
+            ring.style.width = ring.style.height = new StyleLength(RxUnit(box));
+            ring.style.flexShrink = new StyleFloat(0f);
+            ring.style.alignItems = new StyleEnum<Align>(Align.Center);
+            ring.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            if (ringPicture != null) SetPicture(ring, ringPicture);
+            else
+            {
+                ring.style.borderTopWidth = ring.style.borderBottomWidth = ring.style.borderLeftWidth = ring.style.borderRightWidth = new StyleFloat(RxUnit(3f));
+                ring.style.borderTopColor = ring.style.borderBottomColor = ring.style.borderLeftColor = ring.style.borderRightColor = new StyleColor(ink);
+                RxRound(ring, RxUnit(box / 2f));
+            }
+            tile.Add(ring);
+            if (face != null)
+            {
+                float photo = box - 10f;
+                var clip = new VisualElement { pickingMode = PickingMode.Ignore };
+                clip.style.width = clip.style.height = new StyleLength(RxUnit(photo));
+                clip.style.flexShrink = new StyleFloat(0f);
+                clip.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                clip.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                clip.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                RxRound(clip, RxUnit(photo / 2f));
+                ring.Add(clip);
+                face(clip);
+                if (clip.childCount > 0) clip[0].style.marginRight = new StyleLength(0f);
+            }
+            if (pill != null)
+            {
+                var under = new VisualElement { pickingMode = PickingMode.Ignore };
+                under.style.position = new StyleEnum<Position>(Position.Absolute);
+                under.style.left = under.style.right = new StyleLength(RxUnit(-24f));
+                under.style.bottom = new StyleLength(RxUnit(-8f));
+                under.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                under.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                ring.Add(under);
+                RxXiPill(under, pill, ink, new Color(.05f, .1f, .06f), 14f, 19f, 40f);
+            }
+            float letters = 0f;
+            foreach (char c in name ?? "") letters += c >= '\u1100' ? .92f : char.IsUpper(c) ? .70f : .58f;
+            float size = letters * 18f <= room ? 18f : letters * 16f <= room ? 16f : 14f;
+            var label = RxLabel(tile, name, size, Color.white, true, 0f);
+            label.style.height = new StyleLength(RxUnit(tight ? 24f : 27f));
+            label.style.marginTop = new StyleLength(RxUnit(7f));
+            label.style.marginBottom = label.style.marginLeft = label.style.marginRight = new StyleLength(0f);
+            label.style.paddingTop = label.style.paddingBottom = new StyleLength(0f);
+            label.style.paddingLeft = label.style.paddingRight = new StyleLength(RxUnit(2f));
+            label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            return tile;
         }
 
         // xi-ring-a3: surname only on the small tiles (Korean or one-word names stay whole) so names stop being cut.
         private static string A3ShortName(string name)
         {
             var n = (name ?? "").Trim();
-            if (n.Length == 0 || n.Any(c => c >= '\uAC00' && c <= '\uD7A3')) return n;
+            // A foreign name written in Hangul ('크리스티안 에릭센') gives its surname too; '김 민수' stays whole.
+            if (n.Length == 0 || n.Length <= 6 && n.Any(c => c >= '\uAC00' && c <= '\uD7A3')) return n;
             var parts = n.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return parts.Length > 1 ? parts[parts.Length - 1] : n;
         }

@@ -497,3 +497,54 @@ body.v6 .match642 .tf-tb .md-grid{max-height:560px;overflow:auto}
 @media (max-width:1100px){body.v6 .match642 .tf-two{grid-template-columns:minmax(0,1fr)}}
 body.v6 .match642.md-trend .tf-gd .md-body>.tf-bars{flex:1 1 220px}
 @media (max-width:1400px){body.v6 .match642 .tf-hero{padding:12px 18px;gap:8px 18px}body.v6 .match642 .tf-hero strong{font-size:22px}body.v6 .match642 .tf-hero>div:not(.tf-say) b{font-size:18px}}
+
+/* why-a-v1: 왜 이겼지? / 왜 졌지? on top of 경기 분석 */
+body.v6 .match642 .md-why{background:var(--md-panel);border:1px solid var(--md-edge);border-radius:9px;padding:calc(var(--pad)*1.25)}
+body.v6 .match642 .md-why em,body.v6 .match642 .md-wl em{font-style:normal;color:var(--md-gold)}
+body.v6 .match642 .md-wtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:calc(var(--gap)*2.4);align-items:center}
+body.v6 .match642 .md-why.solo .md-wtop{grid-template-columns:minmax(0,1fr)}
+body.v6 .match642 .md-why.solo br{display:none}
+body.v6 .match642 .md-why h3{all:unset;display:block;font-size:2.6em;font-weight:900;line-height:1.15;letter-spacing:-.02em;margin-bottom:.28em;color:var(--md-paper)}
+body.v6 .match642 .md-wa{margin:0;font-size:1.5em;font-weight:700;line-height:1.45;color:var(--md-paper)}
+body.v6 .match642 .md-wtop strong+.md-note{margin-left:.6em}
+body.v6 .match642 .md-race{display:block;width:100%;height:auto;margin-top:.3em}
+body.v6 .match642 .md-race text{font:600 15px/1 inherit;font-size:15px;fill:var(--md-muted)}
+body.v6 .match642 .md-race path{fill:none;stroke-width:4}
+body.v6 .match642 .md-race path.ax{stroke:var(--md-edge);stroke-width:2}
+body.v6 .match642 .md-race path.k{stroke:var(--md-gold);stroke-width:2;stroke-dasharray:5 5}
+body.v6 .match642 .md-race rect.z{fill:var(--md-gold);opacity:.09}
+body.v6 .match642 .md-race .us{stroke:var(--md-mint)}body.v6 .match642 .md-race .op{stroke:var(--md-blue)}
+body.v6 .match642 .md-race circle{stroke:var(--md-panel)!important;stroke-width:3}
+body.v6 .match642 .md-race circle.us{fill:var(--md-mint)}body.v6 .match642 .md-race circle.op{fill:var(--md-blue)}
+body.v6 .match642 .md-race text:is(.us,.op,.k){stroke:none;font-weight:800;font-size:17px}
+body.v6 .match642 .md-race text.us{fill:var(--md-mint)}body.v6 .match642 .md-race text.op{fill:var(--md-blue)}body.v6 .match642 .md-race text.k{fill:var(--md-gold)}
+body.v6 .match642 .md-wev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--md-edge);margin-top:var(--pad);padding-top:var(--pad)}
+body.v6 .match642 .md-wev>div{padding:0 1.2em;border-left:1px solid var(--md-edge)}
+body.v6 .match642 .md-wev>div:first-child{padding-left:0;border-left:0}
+body.v6 .match642 .md-wev small{display:block;font-size:1em;font-weight:700;color:var(--md-muted)}
+body.v6 .match642 .md-wev b{display:block;font-size:2.1em;font-weight:900;line-height:1.25}
+body.v6 .match642 .md-wev b i{font-style:normal;font-size:.52em;font-weight:600;color:var(--md-muted);margin-left:.6em}
+body.v6 .match642 :is(.md-wev b,.md-wl em).ok{color:var(--md-mint)}
+body.v6 .match642 :is(.md-wev b,.md-wl em).no{color:var(--md-red)}
+body.v6 .match642 .md-wev p{margin:.25em 0 0;font-size:1em}
+body.v6 .match642 .md-wlinks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--gap)}
+body.v6 .match642 .md-wl{display:grid;gap:.15em;background:var(--md-panel);border:1px solid var(--md-edge);border-radius:9px;padding:.8em var(--pad)}
+body.v6 .match642 .md-wl small{font-size:var(--tiny);color:var(--md-muted)}
+body.v6 .match642 .md-wl b{font-size:1.14em}
+body.v6 .match642 .md-wl span{color:var(--md-muted)}
+@media(max-width:1000px){
+  body.v6 .match642 .md-wtop{grid-template-columns:minmax(0,1fr)}
+  body.v6 .match642 .md-wlinks{grid-auto-flow:row}
+}
+@media(max-width:620px){
+  body.v6 .match642 .md-wev{grid-template-columns:minmax(0,1fr);gap:var(--pad)}
+  body.v6 .match642 .md-wev>div{padding:0;border:0}
+  body.v6 .match642 .md-why h3{font-size:2.1em}
+  body.v6 .match642 .md-wa{font-size:1.25em}
+}
+/* why-a-v1: the page grew taller, so the left column keeps its own height and stays beside it instead of stretching into blanks */
+@media(min-width:1101px){
+  body.v6 .match642.md-analysis>.md-history{align-self:start;position:sticky;top:calc(var(--toph,70px) + 12px)}
+  body.v6 .match642.md-analysis .md-history>:is(.md-select,.md-panel){flex:0 0 auto}
+  body.v6 .match642.md-analysis .md-history>.md-panel:not(.md-select)>.md-body{gap:.7em;justify-content:flex-start}
+}

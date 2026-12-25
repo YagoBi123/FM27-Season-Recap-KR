@@ -129,7 +129,7 @@ function clubVault(Y,d,kind){
    css=document.createElement('style');
    css.textContent=`
 #yInkBar,#yInkBook{--a:#ffc768;--m:#acbfcc;--bg:#191c20;--fg:#f6f1e6;--rule:#4b4940;color:var(--fg);font:600 14px/1.5 system-ui,sans-serif;background:var(--bg);border:1px solid var(--rule);text-align:left;box-sizing:border-box}
-html[data-uiskin="claude-claret"] :is(#yInkBar,#yInkBook){--a:#ffaaa9;--m:#c2c9e0;--bg:#131d32;--rule:#4d495f}
+html[data-uiink]:not([data-theme="light"]) :is(#yInkBar,#yInkBook){--a:var(--acc);--m:var(--muted);--bg:var(--panel);--fg:var(--ink);--rule:var(--line)}
 html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#84351f;--rule:#bea583;--m:#645141;color-scheme:light}
 #yInkBar{display:flex;gap:1em;align-items:center;border-left:4px solid var(--a);padding:.55em 1em;width:100%;margin:0 0 .7em;cursor:pointer;min-height:3.1em}
 #yInkBar:hover{border-color:var(--a)}

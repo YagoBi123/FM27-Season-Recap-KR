@@ -133,7 +133,7 @@ namespace SeasonReview
                 dst.ConditionSeen = m.ConditionSeen; dst.RatingSeen = m.RatingSeen;
                 dst.on = m.on; dst.off = m.off; dst.gone = m.gone;
                 dst.saves = m.saves; dst.tackles = m.tackles; dst.interceptions = m.interceptions;
-                dst.dribbles = m.dribbles; dst.keyPasses = m.keyPasses;
+                dst.dribbles = m.dribbles; dst.shots = m.shots; dst.no = m.no; dst.keyPasses = m.keyPasses;
                 var src = m.x;
                 if (src == null) { dst.x = null; return; }
                 if (_nextExtra == _extras.Count) _extras.Add(null);

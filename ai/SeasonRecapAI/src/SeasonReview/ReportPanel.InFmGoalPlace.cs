@@ -110,10 +110,10 @@ namespace SeasonReview
             return true;
         }
 
-        // The smallest words of the two names are 31 units at PairSize (28 under the free plate); a band with its own lettering (no plate) keeps the older limit.
-        private float GoalLeastZoom => GoalPlateLook ? Mathf.Clamp(12f / ((GoalFxId == null ? 28f : 31f) * PairSize * LabSize * BasePanelScale()), .5f, 1f) : BasePanelScale() < 1f ? 1f : .8f;
+        // The smallest words of the two names are 31 units at PairSize (22 of the sheet itself in the free scene); a band with its own lettering (no plate) keeps the older limit.
+        private float GoalLeastZoom => GoalPlateLook ? Mathf.Clamp(12f / ((OurFxId == null ? 22f : 31f * PairSize) * LabSize * BasePanelScale()), .5f, 1f) : BasePanelScale() < 1f ? 1f : .8f;
 
-        private string GoalSampleLook => GoalFxId + "|" + LabLookId + "|" + SceneWords.English;
+        private string GoalSampleLook => GoalFxId + "|" + LabLookKey() + "|" + SceneWords.English;
 
         private int GoalShownHs => _gtUp ? Mathf.Max(_igHs, 0) + (_igHomeScored && _igHs <= 0 ? 1 : 0) : _igHs;
         private int GoalShownAs => _gtUp ? Mathf.Max(_igAs, 0) + (!_igHomeScored && _igAs <= 0 ? 1 : 0) : _igAs;
@@ -129,9 +129,9 @@ namespace SeasonReview
             bool names = _igMode != IgMode.Var && _pair?.Broken != true; float drop = 0f;
             if (GoalLabOn)
             {   // shop scenes in their own units: the plates' middle is 321, their upper edge depends on the scene
-                float top = GoalFxId switch { "block" => 256f, "brush" => 205f, _ => 190f };
-                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" => 474f, "groovy" => 470f, _ => 466f };
-                float middle = GoalFxId == null ? LabTop + (names ? LabHigh + LabGap + PillHigh * PairSize : LabHigh) / 2f : (names ? (top + row + PairCell * PairSize) / 2f : 321f) - FxTop;
+                float top = GoalFxId switch { "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" => 200f, "fcut" => 150f, "wcup" => 196f, "kleague" => 166f, "news" => 176f, "arena" => 132f, "gift" => 136f, "variety" => 132f, _ => 190f };
+                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "news" => 458f, "gift" => 462f, "variety" => 484f, _ => 466f };
+                float middle = GoalFxId == null ? LabTop + (names ? LabHigh + RowHigh : LabHigh) / 2f : (names ? (top + row + PairCell * PairSize) / 2f : 321f) - FxTop;
                 drop = (middle - LabBoxH / 2f) * v.Lab.U;
             }
             else if (!v.Styled && names) drop = (10f + PairCell * PairSize) / 2f * v.Width / PairWide;   // bands that write the scorer themselves are centred as they are

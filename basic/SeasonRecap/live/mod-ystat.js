@@ -23,12 +23,17 @@
   // formula is seen to change ({p, from: game date when first seen}). A match counts for the entry it comes after.
   function histKey(d) { return 'yagobi.ystathist.' + (d.career || d.club || ''); }
   function loadH(k) { try { var v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  // ys-hist-v3: without mod-ystatcfg.js the formula is known only after Yagobi.exe answers. The first card of each run was drawn before that
+  // and logged FM's plain formula, so later matches were explained with the wrong table. Not said yet = nothing is logged, the last known one is used.
+  function told() { return !!(window.YG_YSTAT || window.YG_YSTAT_CUR || !(window.chrome && window.chrome.webview)); }
+  // Entries that bug left: plain 'stock' (27.1) between two equal 27.2 tables. A real switch back to FM's formula on 27.2 is logged as 'stock272'.
+  function cleanH(H) { var o = []; H.forEach(function (h, i) { var a = o[o.length - 1], b = H[i + 1]; if (h.p === 'stock' && a && b && a.p === b.p && /(16|272)$/.test(a.p)) return; if (a && a.p === h.p) return; o.push(h); }); return o; }
   function presetFor(d, r) {
-    var k = histKey(d), H = loadH(k), cur = preset(), gd = String(d.gameDate || '').slice(0, 10);
+    var k = histKey(d), H = cleanH(loadH(k)), say = told(), cur = !say && H.length && D.tabs[H[H.length - 1].p] ? H[H.length - 1].p : preset(), gd = String(d.gameDate || '').slice(0, 10);
     // yx-hist-v2 (jacob 12-08: a new career of the same club and manager read the OLD career's '1.3 · 후함' entries): entries dated after
     // FM's date come from another timeline (restart, older save) and are dropped
     if (/^\d{4}-\d{2}-\d{2}$/.test(gd)) { var H0 = H.length; H = H.filter(function (h) { return !h.from || h.from <= gd; }); if (H.length !== H0) { try { localStorage.setItem(k, JSON.stringify(H)); } catch (e) { } } }
-    if ((!H.length || H[H.length - 1].p !== cur) && /^\d{4}-\d{2}-\d{2}$/.test(gd)) { H.push({ p: cur, from: gd }); try { localStorage.setItem(k, JSON.stringify(H.slice(-40))); } catch (e) { } }
+    if (say && (!H.length || H[H.length - 1].p !== cur) && /^\d{4}-\d{2}-\d{2}$/.test(gd)) { H.push({ p: cur, from: gd }); try { localStorage.setItem(k, JSON.stringify(H.slice(-40))); } catch (e) { } }
     var md = String(r.date || '').slice(0, 10), hit = null;
     H.forEach(function (h) { if (md && md > h.from) hit = h.p; });
     return hit ? { p: hit, known: true } : { p: cur, known: false };

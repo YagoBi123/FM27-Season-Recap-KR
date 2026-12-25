@@ -1,0 +1,36 @@
+{
+  "id": "claude-fcut",
+  "name": "축구 게임 카드",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "타일 홈과 금색 선수 카드 · 축구 게임 메뉴처럼",
+  "only": "dark",
+  "modes": {
+    "dark": {
+      "bg": "#07090b",
+      "bg2": "#0c0f12",
+      "panel": "#14181c",
+      "soft": "#1e2429",
+      "line": "#2f373e",
+      "faint": "#87929c",
+      "muted": "#aab4bd",
+      "ink": "#ffffff"
+    }
+  },
+  "accent": "#0ee06e",
+  "hues": {
+    "red": "#ff4b55",
+    "orange": "#ff8f3c",
+    "amber": "#f5c84b",
+    "green": "#0ee06e",
+    "teal": "#1fd6b0",
+    "sky": "#4fc3ff",
+    "blue": "#4a9bff",
+    "indigo": "#7f8cff",
+    "purple": "#b07cff",
+    "pink": "#ff6fae"
+  },
+  "saturation": 1.0,
+  "status": { "win": "#0ee06e", "draw": "#aab4bd", "loss": "#ff5c66", "ok": "#0ee06e", "warn": "#f5c84b", "bad": "#ff5c66" },
+  "layout": { "radius": 0.6, "density": 1.0, "font": "", "fontHead": "", "fontNum": "" }
+}

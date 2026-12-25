@@ -189,7 +189,7 @@
       if(!(r.minutes>=450))reasons.push('450분 미만 또는 출전 시간 미상');
       else if(r.minutes<900)holds.push('900분까지 관찰');
       if(r.ageDays>14)reasons.push('14일이 지난 기록 갱신');
-      if(form==null)reasons.push('비교 표본 또는 경기 지표 부족');
+      if(form==null)reasons.push('비교할 경기 수나 경기 지표가 모자라요');
       if(!f)reasons.push('역할 능력치 추가 확인');
       else {
         if(f.coverage<1||f.hi-f.lo>10)holds.push('가려진 역할 능력치 재확인');

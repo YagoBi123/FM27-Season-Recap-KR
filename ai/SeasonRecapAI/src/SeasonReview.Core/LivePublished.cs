@@ -58,6 +58,7 @@ namespace SeasonReview
         public static volatile string Problem;
         public static volatile string Flags;
         internal static volatile int ReadOtherAt, TacAt, PanelAt;
+        internal static volatile bool ReportOpen;   // cup-day-v1: FM's half-time or full-time report (its team talk) is on screen
         internal static string Folder;
         internal static string _statsJson;
         internal static volatile bool _statsRequested;
@@ -112,7 +113,7 @@ namespace SeasonReview
         }
 
         private readonly record struct VersionKey(long Version, bool Report, long Html, long Full, string Problem,
-            string Compat, string Mod, bool Match, string Flags, bool Busy, bool Tactics, bool Panel);
+            string Compat, string Mod, bool Match, string Flags, bool Busy, bool Tactics, bool Panel, bool TeamReport);
 
         // Include time-based flag expiry and compatibility changes, not just the match counter.
         internal static byte[] VersionBody(string compatibility)
@@ -128,7 +129,7 @@ namespace SeasonReview
                 // A stats, past or match publication can advance the counter before a season exists.
                 // Keep the counter intact for the producer. Never advertise an unavailable /api/live.
                 var key = new VersionKey(_json == null ? 0 : _version, _html != null, _htmlVersion, _fullVersion, Problem,
-                    compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000));
+                    compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000), ReportOpen);
                 if (_versionBody != null && _stamp == key) return _versionBody;
 
                 var b = new StringBuilder(256);
@@ -144,6 +145,7 @@ namespace SeasonReview
                 if (key.Busy) b.Append(",\"rb\":1");
                 if (key.Tactics) b.Append(",\"tc\":1");
                 if (key.Panel) b.Append(",\"fp\":1");
+                if (fl != null) b.Append(",\"tr\":").Append(key.TeamReport ? '1' : '0');   // cup-day-v1: 0 also tells the page that this plugin knows
                 _versionBody = Encoding.UTF8.GetBytes(b.Append('}').ToString());
                 _stamp = key;
                 return _versionBody;
@@ -252,7 +254,7 @@ namespace SeasonReview
                 var image = kind switch
                 {
                     "crest" => art.Crest,
-                    "face" => art.Face(id),
+                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? art.Kit,   // fm-face-v2: FM's own face counts at once, not only from the next read
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(division),
                     "comp" => art.Trophy(name),
@@ -268,7 +270,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { png = null; }
-            if (pictures.Count < 400) pictures[key] = png;
+            if (pictures.Count < 400 && (png != null || kind != "face")) pictures[key] = png;   // a missing face may still come (fm-face-v2)
             return png;
         }
     }

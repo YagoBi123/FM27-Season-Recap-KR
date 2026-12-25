@@ -99,6 +99,18 @@ namespace YagobiManager.Core
             return all.Where(r => !r.PreRelease).OrderByDescending(r => r.Version).FirstOrDefault();
         }
 
+        /// <summary>mgr-fresh-v1: installing what this program carries would take the PC to an older version than it has.</summary>
+        public static bool WouldGoDown(Version carried, Version installed)
+        {
+            return carried != null && installed != null && ParseVersion(Show(carried)) < ParseVersion(Show(installed));
+        }
+
+        /// <summary>mgr-fresh-v1: the offered release when it has a setup program and is not older than what is installed, else null.</summary>
+        public static Release NotOlder(Release offered, Version installed)
+        {
+            return offered != null && offered.SetupAsset != null && offered.Version != null && !WouldGoDown(offered.Version, installed) ? offered : null;
+        }
+
         /// <summary>The first lines of the release notes as short bullet points (headings and images left out).</summary>
         public static List<string> Highlights(string body, int max)
         {

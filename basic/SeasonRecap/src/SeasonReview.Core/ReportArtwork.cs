@@ -166,6 +166,8 @@ namespace SeasonReview
         }
         /// <summary>The player's face, or the club kit when the face is missing or could not be found.</summary>
         public ArtworkImage Face(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) && image != null ? image : Kit;
+        /// <summary>The player's face, or null when there is none (no kit in its place).</summary>
+        public ArtworkImage OwnFace(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) ? image : null;
         public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : null;
 
         public static ReportArtwork Load(SeasonData data, string reportFolder, Action<string> warn,
@@ -235,6 +237,13 @@ namespace SeasonReview
                 if (!failed) break;
                 remaining = remaining.Where(id => !artwork._faces.ContainsKey(id)).ToList();
             }
+            // fm-face-v2: no pack has him → the face FM drew itself, once FM has shown it. The rest are what FaceGrab looks out for.
+            FmFaces.Open(data.Career, data.CareerStart);
+            var faceless = portraitIds.Where(id => !artwork._faces.ContainsKey(id)).ToList();
+            int fromGame = 0;
+            foreach (var id in faceless)
+                if (FmFaces.File(id) is { } own && ReadImage(own, warn) is { } image) { artwork._faces[id] = image; fromGame++; }
+            FmFaces.Want(faceless);
             artwork.MvpPortrait = artwork.Face(mvpId);
             artwork.Kit = ReadFile(folder, settings?.Kit, warn);
             var manual = SeasonDetails.Rows(data.Details?.Competitions);
@@ -288,6 +297,7 @@ namespace SeasonReview
             trace?.Invoke($"Artwork: crest {(artwork.Crest != null ? "loaded" : "unavailable")} (club ID {clubId?.ToString() ?? "unknown"}); " +
                 $"portraits {artwork._faces.Count} of {portraitIds.Count} players" +
                 (artwork._faces.Count < portraitIds.Count ? $" (no picture: {string.Join(", ", portraitIds.Where(id => !artwork._faces.ContainsKey(id)).Take(12))})" : "") +
+                (fromGame > 0 ? $", {fromGame} of them FM's own faces" : "") +
                 $", club logos {artwork._crests.Count}, trophies from local packs {localCount}, " +
                 $"drawn trophies for the rest; unpaired: {string.Join(", ", missing)}");
             return artwork;

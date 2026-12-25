@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+
+namespace SeasonReview
+{
+    /// <summary>board-one-v1 (jacob 12-24 11:44 KST picked A '얼굴 옆 두 줄'): 정보판 and 비서 on one plate. The 비서's round picture stands at the left, the
+    /// information card beside it as it is, her words in one row below. Sizes: yagobi/board-biseo-one-1224/SPEC-A.md. x and y are told in units of the
+    /// board, on the whole piece (700 x 146).</summary>
+    internal sealed partial class BoardArt
+    {
+        internal sealed class One
+        {
+            internal const float H = 146f, CardK = .98f, RowY = 103f, RowH = H - RowY, Photo = 110f, PhotoY = 18f, Edge = 16f;
+            internal float PlateX, CardX, TextX, W, PlateW;   // TextX, Edge: in the row, told from the left end of the plate
+            private static One Of(float plate, float card, float text) => new() { PlateX = plate, CardX = card, TextX = text, W = card + CardK * Width, PlateW = card + CardK * Width - plate };
+            private static readonly One Face = Of(54f, 112f, 74f), Alone = Of(0f, 0f, 14f);
+            /// <summary>bare: there is no picture of the 비서 (voice-bare-v1), so the plate is as wide as the card.</summary>
+            internal static One For(bool bare) => bare ? Alone : Face;
+        }
+
+        internal sealed partial class Tone
+        {
+            /// <summary>The same look for a card that lies on the joined plate: no frame of its own and no round corners but those at the top end of the plate.</summary>
+            internal Tone Open(bool bare) { var t = (Tone)MemberwiseClone(); t.Joined = true; t.Alone = bare; t.Id = Id + (bare ? "-" : "+"); return t; }
+            internal bool Joined, Alone;
+        }
+
+        internal sealed partial class Voice
+        {
+            /// <summary>The words stand in the row of the joined plate: one line, without the small pictures and labels, for which there is no room.</summary>
+            internal bool Joined;
+            internal One Place => One.For(Bare);
+            private float RowText(BoardArt art) => Place.TextX + (Bare ? art.Measure(Head, 800, 13f) + 9f : 0f);   // without her picture the row says who speaks
+            private float RowRoom(BoardArt art) => Place.PlateW - RowText(art) - One.Edge;
+            private float RowDots => Turns > 1 ? 10f + DotStep * Turns : 0f;
+
+            private int RowInk(float part) => Urgent ? Skin != null ? Alarm(Skin).Plate : Mix(0xe0267f, 0xa01e9a, part) : Mix(PlateAt(part), Skin == null ? Pink : Skin.Ours, Skin == null ? .12f : .14f);
+
+            /// <summary>The plate under everything: the ground of the card goes on behind the picture, the row has a tint of its own.</summary>
+            internal Picture Ground(float scale)
+            {
+                var c = Canvas.Empty(Place.PlateW, One.H, scale); float round = (Skin == null ? 10f : Skin.Round) * scale, from = (Place.CardX - Place.PlateX) * scale;
+                float Part(int x) => Clamp((x + .5f - from) / (c.W - from));
+                for (int x = 0; x < c.W; x++) { int ink = Skin == null ? Mix(0x160824, 0x241038, Part(x)) : Skin.Plate(Part(x));   // only the row turns to its alarm
+                    for (int y = 0; y < c.H; y++) c.Put(x, y, ink, Corner(x, y, c.W, c.H, round)); }
+                if (Skin != null) Cloth(c, Skin, 26f * One.CardK);
+                int top = (int)Math.Round(One.RowY * scale), line = Math.Max(1, (int)Math.Round(scale));
+                for (int y = top; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Blend(x, y, y < top + line ? Mix(RowInk(Part(x)), White, .1f) : RowInk(Part(x)), 1f);
+                return c.Done();
+            }
+
+            /// <summary>The frame of a theme, over the card and the row. Empty for the plain look.</summary>
+            internal Picture Frame(float scale)
+            {
+                if (Skin == null || Skin.Wear is "" or "bill" or "groovy" or "pure" or "isle") return default;   // these have none, or tear the paper itself
+                var c = Canvas.Empty(Place.PlateW, One.H, scale); c.Clear = true; BoardArt.Edge(c, 0f, Skin, One.H, Place.PlateW); return c.Done();
+            }
+
+            internal Picture RowPortrait(BoardArt art, float scale, Picture photo) { var c = Canvas.Empty(One.Photo, One.Photo, scale); return Round(art, c, One.Photo, 4f, 30f, photo); }
+
+            /// <summary>One row of words, in the middle of the row; the page dots at its right end.</summary>
+            internal Picture RowWords(BoardArt art, float scale)
+            {
+                var (size, rows) = Rows(art); var c = Canvas.Empty(Place.PlateW, One.RowH, scale); c.Clear = true; float x = RowText(art), mid = One.RowH / 2f;
+                if (Bare) art.Text(c, Head, 800, 13f, Place.TextX, mid + .356f * 13f, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : Skin.Light ? Skin.Big : Skin.Head >= 0 ? Skin.Ours : Skin.Tag);
+                foreach (var r in rows[0]) x = art.Text(c, r.Text, Weight, size, x, mid + .356f * size, RunInk(r));
+                for (int i = 0; i < Turns && Turns > 1; i++) c.Disc(RowDotX + DotStep * i, mid, 3f, i == Turn ? Skin == null ? Urgent ? 0xffffff : Pink : White : Mix(RowInk(.9f), White, .35f));
+                return c.Done();
+            }
+            /// <summary>Middle of the first page dot, told from the left end of the plate.</summary>
+            internal float RowDotX => Place.PlateW - One.Edge - DotStep * (Turns - 1) - 3f;
+        }
+    }
+}

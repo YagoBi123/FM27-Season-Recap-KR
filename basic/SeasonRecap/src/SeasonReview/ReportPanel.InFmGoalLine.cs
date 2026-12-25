@@ -121,7 +121,7 @@ namespace SeasonReview
             bool line = state != null && state.m_lowerThirdVisible?.Value == true && state.m_lowerThirdType?.Value == 2;
             // Theirs with that switch off never gets a scene of ours: then only a goal already known to be ours may wait for one.
             bool ours = line && state.m_lowerThirdIsHomeTeam?.Value == _ngHome;   // FM says which side its line is about
-            bool may = _goalTheirs || ours || _ngWindow.Rise >= 0 && !_ngWindow.ScoredAgainst || _igMode is IgMode.Band or IgMode.Moment;
+            bool may = !_goalOurs ? _goalTheirs && line && !ours || _igMode is IgMode.Band or IgMode.Moment : _goalTheirs || ours || _ngWindow.Rise >= 0 && !_ngWindow.ScoredAgainst || _igMode is IgMode.Band or IgMode.Moment;
             bool away = _flGate.Away(ms, line, may, _igPlateUp && _igMode is IgMode.Band or IgMode.Moment or IgMode.Check, _goalPairShown);
             if (line && !_flWas) { _flUp++; _flSeen = false; }
             _flWas = line;

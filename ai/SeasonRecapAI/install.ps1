@@ -190,6 +190,64 @@ function Register-ZipUninstall([string] $Target, [string] $Folder) {
     } catch { }
 }
 
+# mgr-fresh-v1 (PC check 12-24): an update from inside 야고비 or FM runs this script from the zip, which carries no
+# 야고비 설치·관리 program, so the old one stayed and '판 바꾸기' there put the old version back. The new version's
+# setup program is fetched from the same release (size and SHA-256 as GitHub lists them) and takes its place.
+# Only where one is installed and older. Never fails the install: on any problem the old one simply stays.
+function Update-Manager([string] $Version, [string] $Api = 'https://api.github.com/repos/YagoBi123/FM27-Season-Recap-KR/releases/tags/v', [string] $Folder) {
+    if ($FromSetup -or $Version -notmatch '^\d+\.\d+\.\d+$') { return }
+    if (-not $Folder) { $Folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi' }
+    $manager = Join-Path $Folder 'Yagobi-Setup.exe'
+    if (-not (Test-Path -LiteralPath $manager -PathType Leaf)) { return }
+    $part = $manager + '.part'
+    try {
+        $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($manager)
+        if ((New-Object Version ($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart)) -ge [Version] $Version) { return }
+        Write-Host '야고비 설치·관리 프로그램도 새 버전으로 바꾸고 있어요.'
+        $web = New-Object Net.WebClient
+        try {
+            $web.Encoding = [Text.Encoding]::UTF8
+            $web.Headers['User-Agent'] = 'Yagobi-Setup'
+            $name = "Yagobi-Setup-v$Version.exe"
+            $asset = @(($web.DownloadString($Api + $Version) | ConvertFrom-Json).assets | Where-Object { $_.name -eq $name }) | Select-Object -First 1
+            if (-not $asset -or $asset.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { throw '릴리스에서 파일을 확인하지 못했어요' }
+            $sha = $Matches[1]
+            $web.Headers['User-Agent'] = 'Yagobi-Setup'
+            $web.DownloadFile($asset.browser_download_url, $part)
+        }
+        finally { $web.Dispose() }
+        if ((Get-Item -LiteralPath $part).Length -ne [long] $asset.size -or (Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash -ne $sha) { throw '받은 파일이 원본과 달라요' }
+        Move-Item -LiteralPath $part -Destination $manager -Force -ErrorAction Stop
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Yagobi'
+        $old = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($old -and $old.UninstallString -match 'Yagobi-Setup\.exe') { Set-ItemProperty -LiteralPath $key -Name 'DisplayVersion' -Value $Version }
+        Write-Host "야고비 설치·관리 프로그램: v$Version"
+    }
+    catch {
+        Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+        Write-Host ('야고비 설치·관리 프로그램은 예전 버전 그대로예요: ' + $_.Exception.Message)
+    }
+}
+
+# The version this package builds.
+function Get-PackageVersion {
+    try { if ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj') -Raw) -match '<Version>\s*([\d.]+)') { return $Matches[1] } } catch { }
+    return ''
+}
+
+# rh-v2 (PC 12-24): an update from inside 야고비 left no line in 설치 기록. Same tab format as YagobiManager's History.
+function Add-ZipHistory([string] $Edition, [string] $Dir) {
+    $ver = Get-PackageVersion
+    if (-not $ver) { return }
+    if (-not $Dir) { $Dir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Yagobi/setup' }
+    [void] [IO.Directory]::CreateDirectory($Dir)
+    $file = Join-Path $Dir 'history.txt'
+    $lines = @(); if (Test-Path -LiteralPath $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
+    $action = if ($lines.Count) { '업데이트' } else { '설치' }
+    $lines += (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t$ver`t$Edition`t$action`t"
+    [IO.File]::WriteAllLines($file, [string[]] @($lines | Select-Object -Last 40), (New-Object Text.UTF8Encoding($false)))
+}
+
 function Save-GameFolder([string] $Cache, [string] $Folder) {
     # Remembered for Setup's uninstaller (it removes the mod from this folder).
     try { Set-Content -LiteralPath (Join-Path $Cache 'gamedir.txt') -Value $Folder -Encoding UTF8 } catch { }
@@ -680,6 +738,8 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
         $liveTarget = Join-Path $target 'live'
         [void] [IO.Directory]::CreateDirectory($liveTarget)
         foreach ($file in (Get-ChildItem -LiteralPath $live -File)) {
+            # own-live-v1 (PC 12-24): these two ship empty and are filled on the PC (the rating formula in the game, moved records)
+            if ($file.Name -in @('mod-ystatcfg.js', 'mod-unpark.js') -and (Test-Path -LiteralPath (Join-Path $liveTarget $file.Name))) { continue }
             Copy-Item -LiteralPath $file.FullName -Destination $liveTarget -Force
         }
     }
@@ -894,6 +954,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
             try { $made = [bool] (@(Install-Yagobi $folder $sdk $work) | Select-Object -Last 1) } catch { $made = $false; $yagobiError = $_.Exception.Message }
             # The mod is in place, but Yagobi itself was not replaced: say so instead of '설치 완료'.
             if ($yagobiError) { throw $yagobiError }
+            try { Add-ZipHistory 'ai' } catch { }   # rh-v2
             if ($made) { Write-Host '바탕화면과 시작 메뉴에 Yagobi 프로그램을 설치했습니다. FM27을 켜면 자동으로 연결됩니다.' }
             else {
                 try { New-LiveShortcut; Write-Host '바탕화면에 Yagobi 아이콘을 만들었습니다. FM27을 켠 뒤 열면 실시간 대시보드가 나옵니다.' }
@@ -902,6 +963,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
         }
         Mark 'step done'
         Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green
+        Update-Manager (Get-PackageVersion)   # mgr-fresh-v1: last, when everything else is in place
     }
     finally {
         Remove-Item -LiteralPath $work -Force -Recurse -ErrorAction SilentlyContinue

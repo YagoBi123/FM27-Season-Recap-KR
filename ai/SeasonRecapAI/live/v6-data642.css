@@ -156,6 +156,8 @@ body.v6 #view-lobby>.d642-back{background:#212d43;color:#e7efff;border:1px solid
 .d642 .d-rank th:first-child{width:3.9em}
 .d642 .d-rank th:nth-child(2){width:11.6em}
 .d642 .d-rank th:nth-child(3){width:10.5em}
+@media (min-width:1280px){.d642 .d-rank th:nth-child(2){width:15em}.d642 .d-rank th:nth-child(3){width:12.4em}}
+@media (min-width:1700px){.d642 .d-rank th:nth-child(2){width:14.8em}.d642 .d-rank th:nth-child(3){width:12.4em}.d642 .d-rank th button{word-break:keep-all;overflow-wrap:normal;padding-inline:0;font-size:max(11px,.88em)}}
 .d642 .d-rank th:has([data-dsort=pos]){width:6em}
 .d642 .d-rank :is(td,th):nth-child(-n+2){position:sticky;left:0;z-index:1}
 .d642 .d-rank :is(td,th):nth-child(2){left:3.9em}

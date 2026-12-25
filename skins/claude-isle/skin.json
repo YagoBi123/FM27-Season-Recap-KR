@@ -1,0 +1,36 @@
+{
+  "id": "claude-isle",
+  "name": "잉글랜드 중계",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "보라 바탕에 초록 순위 칸, 하얀 순위표 · 잉글랜드 1부 중계 화면",
+  "only": "dark",
+  "modes": {
+    "dark": {
+      "bg": "#2d0032",
+      "bg2": "#360a3c",
+      "panel": "#430f4a",
+      "soft": "#521759",
+      "line": "#74357c",
+      "faint": "#b58fba",
+      "muted": "#dcc6df",
+      "ink": "#ffffff"
+    }
+  },
+  "accent": "#00ff87",
+  "hues": {
+    "red": "#ff3a78",
+    "orange": "#ff8a4c",
+    "amber": "#e6ff1f",
+    "green": "#00ff87",
+    "teal": "#19f0c0",
+    "sky": "#04e8ff",
+    "blue": "#4aa8ff",
+    "indigo": "#8f7bff",
+    "purple": "#c65cff",
+    "pink": "#ff4fa3"
+  },
+  "saturation": 1.0,
+  "status": { "win": "#00ff87", "draw": "#c9b3cd", "loss": "#ff4b83", "ok": "#00ff87", "warn": "#e6ff1f", "bad": "#ff4b83" },
+  "layout": { "radius": 0.8, "density": 1.0, "font": "", "fontHead": "", "fontNum": "" }
+}

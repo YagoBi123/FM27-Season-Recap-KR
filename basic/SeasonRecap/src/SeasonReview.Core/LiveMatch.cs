@@ -193,7 +193,7 @@ namespace SeasonReview
                     var rating = Num(p.Get("TotalRating"));
                     if (rating is double r && r > 0) continue; // played and went off
                     if (Minute(p, "Player.CameOnMinute", "CameOnMinute") != null) continue;
-                    list.Add(new Bench { name = name, no = Whole(p.Get("SquadNumber")), cond = CondOf(p) });
+                    list.Add(new Bench { name = name, no = Shirt(p.Get("SquadNumber")), cond = CondOf(p) });
                     if (list.Count >= 14) break;
                 }
                 return list.Count > 0 ? list : null;
@@ -572,7 +572,7 @@ namespace SeasonReview
                     var sharp = Num(p.Get("Player.Sharpness"));
                     list.Add(new Bench
                     {
-                        name = name, no = Whole(p.Get("Player.SquadNumber")),
+                        name = name, no = Shirt(p.Get("Player.SquadNumber")),
                         cond = CondOf(p, "Player.ConditionString", "Player.Condition"),
                         sharp = sharp is double v && v > 0 ? (int?)Math.Round(v > 100 ? v / 100 : v) : null,
                     });
@@ -625,6 +625,7 @@ namespace SeasonReview
             return double.TryParse(sb.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : null;
         }
 
+        private static int? Shirt(string raw) => Whole(raw) is int n && n > 0 ? n : null;   // -1 = no number chosen yet
         private static int? Whole(string raw) { var n = Num(raw); return n == null ? null : (int?)Math.Round(n.Value); }
 
         private static Dictionary<string, double> StatsOf(GameRecord s, string prefix)
@@ -731,7 +732,7 @@ namespace SeasonReview
             if (men == null) return;
             try
             {
-                LabFaces.Find(men.Where(p => p.id.HasValue).Select(p => p.id.Value));
+                LabFaces.Find(men.Where(p => p.id.HasValue).Select(p => p.id.Value).Concat(LiveHub.RaceIds));   // race-face-v1: the league's top scorers in the same walk
                 foreach (var p in men) p.pf = p.id is uint id && LabFaces.Has(id) ? id : null;
             }
             catch (Exception) { }
@@ -748,7 +749,7 @@ namespace SeasonReview
                 var rating = Num(p.Get("TotalRating"));
                 var man = new Man
                 {
-                    name = name, no = Whole(p.Get("SquadNumber")), id = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
+                    name = name, no = Shirt(p.Get("SquadNumber")), id = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(Math.Floor(r * 10 + 1e-4) / 10, 1) : null,   // rate-floor-v1: dropped, not rounded, as FM shows it
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
                     woodwork = Whole(p.Get("ShotHitWoodwork")),
@@ -1321,6 +1322,9 @@ namespace SeasonReview
                 _leftFtKey = key; return true;
             }
         }
+        /// <summary>moment-here-v1: FM's match screen sent its flags within the last seconds, so it is in front right now.</summary>
+        internal static bool MatchScreenSeen(double seconds) => _flagsSeenAt != default && (DateTime.UtcNow - _flagsSeenAt).TotalSeconds <= seconds;
+        internal static DateTime FlagsSeenAt => _flagsSeenAt;
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
 
         // othergoal: immutable value copies from the latest live read. Never expose mutable FM snapshots.

@@ -15,12 +15,12 @@ namespace SeasonReview
     {
         private sealed class GoalArt
         {
-            internal string Story, Who; internal BoardArt.Kit Kit = GoalKit;
+            internal string Story, Who, SideFor; internal BoardArt.Kit Kit = GoalKit;
             internal BoardArt.Scorer Card; internal BoardArt.Layer[] Layers = Array.Empty<BoardArt.Layer>(); internal BoardArt.Part[] Parts;
             internal readonly List<(string Id, LabPart Pose, Texture2D Tex)> Shown = new();
             internal LabPart Side; internal Texture2D SideTex, BallTex, ManTex;
             internal Task<GoalMade> Job; internal GoalMade Laid; internal Task<(string Story, BoardArt.Picture Picture)> SideJob;
-            internal DateTime Asked, SideAt; internal float Scale, Ends; internal bool Wanted, HasPhoto;
+            internal DateTime Asked, SideAt; internal float Scale, Ends, LaidW, LaidH; internal bool Wanted, HasPhoto;
         }
         private sealed class GoalMade
         {
@@ -42,7 +42,15 @@ namespace SeasonReview
 
         /// <summary>The new card is on, or a few frames from being on: the older one must not flash first.</summary>
         private bool GoalArtOn => _goalArt?.Wanted == true && _artGoal != null;
-        private bool GoalArtFor(FjData fj) => fj?.Story != null && _goalArtBroken == null && GoalKitNow() != null;
+        private bool GoalArtReady => _goalArtBroken == null && GoalKitNow() != null;
+        private bool GoalArtFor(FjData fj) => fj?.Story != null && GoalArtReady;
+        /// <summary>scorer-whole-v1: a goal the page has told nothing about, or told before its last count, gets the same card from what the game knows.</summary>
+        private FjData GoalArtStory(FjData fj, FjCard sent, FjCard shown)
+        {
+            if (!GoalArtReady || _fjView?.Model == null || fj?.Story != null && (ReferenceEquals(sent, shown) || sent == null)) return fj;
+            string own = FjStoryKit.Own(_fjView.Model, shown.Score, _scorerActiveFaceKey, shown.Ast?.Name, ShowScorerSeason() ? FjSeasonCount(shown, fj) : null, fj?.Sea?.Apps);
+            return (fj ?? new FjData { Who = _scorerActiveName }).WithStory(own);
+        }
 
         // The first card of a session cost one frame of 34 ms (PC 12-23), the next ones 3: everything it runs for the first time runs here, a step a
         // frame, when the overlays are built and nothing is happening yet.
@@ -138,8 +146,9 @@ namespace SeasonReview
 
         private void LayGoalArt(float width, float height)
         {
-            var a = _artGoal; float k = Mathf.Min(width / BoardArt.Scorer.W, height / GoalArtHeight);
-            BandRect(a.Root.Box, 0f, 0f, width, height); Round(a.Root.Box, _goalArt.Kit.Round * k);
+            var a = _artGoal; float zoom = ArtZoom(a, _mvScorer), k = Mathf.Min(width / BoardArt.Scorer.W, height / GoalArtHeight) * zoom;
+            _goalArt.LaidW = width; _goalArt.LaidH = height; a.Root.Fit(1f / zoom);
+            BandRect(a.Root.Box, 0f, 0f, ArtPx(width * zoom), ArtPx(height * zoom)); Round(a.Root.Box, _goalArt.Kit.Round * k);
             if (Mathf.Abs(a.K - k) < .0005f) return;
             a.K = k; a.Dressed = false; a.Settled = false; PlaceGoalLayers();
         }
@@ -147,9 +156,9 @@ namespace SeasonReview
         private void PlaceGoalLayers()
         {
             var a = _artGoal; var g = _goalArt; float k = a.K;
-            for (int i = 0; i < g.Shown.Count; i++) { var l = g.Layers[i]; BandRect(g.Shown[i].Pose.Box, l.X * k, l.Y * k, l.W * k, l.H * k); }
-            BandRect(a.Panel.Box, BoardArt.Scorer.SideX * k, 0f, BoardArt.Scorer.SideW * k, GoalArtHeight * k);
-            BandRect(a.Crest.Box, (BoardArt.Scorer.SideX + 78f) * k, (GoalArtHeight / 2f - 76f) * k, 126f * k, 126f * k);
+            for (int i = 0; i < g.Shown.Count; i++) { var l = g.Layers[i]; BandRect(g.Shown[i].Pose.Box, l.X * k, l.Y * k, ArtPx(l.W * k), ArtPx(l.H * k)); }
+            var kit = g.Kit; BandRect(a.Panel.Box, (kit.Shift > 0f ? 0f : BoardArt.Scorer.SideX) * k, 0f, ArtPx(BoardArt.Scorer.SideW * k), ArtPx(GoalArtHeight * k));
+            BandRect(a.Crest.Box, kit.Badge * k, (GoalArtHeight / 2f - 13f - kit.BadgeW / 2f) * k, kit.BadgeW * k, kit.BadgeW * k);
         }
 
         // Every frame the scorer card is up. After the last part stands, only a late photo or a changed figure does anything here.
@@ -166,7 +175,8 @@ namespace SeasonReview
                     a.Art = a.Loading.Result.Faced(g.Kit.Digits); a.Loading = null;
                 }
                 if (a.K <= 0f) { UpdateR3Size(_fjView, true); if (a.K <= 0f) return; }
-                float scale = Mathf.Clamp(a.K * PpPanelScale() * Mathf.Max(.01f, _mvScorer.R3Zoom), .7f, 2.2f);
+                float zoomed = a.Zoom; if (ArtZoom(a, _mvScorer) != zoomed) LayGoalArt(g.LaidW, g.LaidH);   // pulled at the corner
+                float scale = Mathf.Clamp(a.K * PpPanelScale(), .7f, 2.2f), stale = _mvScorer.Placing ? .12f : .004f;
                 if (g.Job != null && g.Job.IsCompleted)
                 {
                     var job = g.Job; g.Job = null;
@@ -175,13 +185,14 @@ namespace SeasonReview
                     if (job.Result.Story == g.Story) { DropLaid(g); g.Laid = job.Result; }
                 }
                 if (g.Laid != null && LayTextures(g.Laid)) { var made = g.Laid; g.Laid = null; ShowGoalArt(made, now); }
-                if (g.Job == null && g.Laid == null && (g.Card == null || g.Card.Stamp != g.Story || Mathf.Abs(g.Scale - scale) > .12f)) AskGoalArt(scale);
+                if (g.Job == null && g.Laid == null && (g.Card == null || g.Card.Stamp != g.Story || Mathf.Abs(g.Scale - scale) > stale)) AskGoalArt(scale);
                 if (g.Card == null) { GoalArtLate(now); return; }
                 PumpArtCrests(a, _fjView == null || !_fjView.AwaySide);
                 PumpGoalSide(now);
                 if (!a.Dressed) { a.Dressed = true; DressParts(a, g.Parts, (float)(now - a.ShownAt).TotalSeconds); g.Ends = BoardArt.Scorer.Ends(g.Layers, g.Parts); }
                 PumpArtFaces(a); PumpArtOwn(a);
                 AnimateGoalArt(now);
+                if (a.Settled && !_mvScorer.Placing && Time.frameCount % 12 == 0) a.Root.Sit(a.Zoom);
             }
             catch (Exception e) { FailGoalArt(e.GetBaseException().Message); }
         }
@@ -196,7 +207,7 @@ namespace SeasonReview
 
         private void AskGoalArt(float scale)
         {
-            var a = _artGoal; var g = _goalArt; var art = a.Art; var kit = g.Kit; string story = g.Story; bool all = g.BallTex == null || Mathf.Abs(g.Scale - scale) > .12f;
+            var a = _artGoal; var g = _goalArt; var art = a.Art; var kit = g.Kit; string story = g.Story; bool all = g.BallTex == null || Mathf.Abs(g.Scale - scale) > .004f;
             var have = all ? new HashSet<string>() : new HashSet<string>(a.Sheets.Keys);
             g.Job = Task.Run(() =>   // System only on this worker
             {
@@ -272,6 +283,8 @@ namespace SeasonReview
             PlaceGoalLayers();
         }
 
+        private static string SideStamp(GoalArt g) => g.Who + "|" + g.Card.Number + (g.Kit.Own ? "|" + g.Card.Minute + "|" + g.Card.Now : "");
+
         // The slanted field: without his photo at once, with it as soon as it is decoded.
         private void PumpGoalSide(DateTime now)
         {
@@ -280,26 +293,29 @@ namespace SeasonReview
             {
                 var job = g.SideJob; g.SideJob = null;
                 if (!job.IsCompletedSuccessfully) { FailGoalArt(job.Exception?.GetBaseException().Message ?? "side"); return; }
-                if (job.Result.Story == g.Who + "|" + g.Card.Number)
+                if (job.Result.Story == SideStamp(g))
                 {
+                    g.SideFor = job.Result.Story;
                     var old = g.SideTex; g.SideTex = ArtTexture(job.Result.Picture); SetPicture(a.Panel.Box, g.SideTex); DropBandTexture(ref old);
                     if (g.SideAt == default) g.SideAt = now;
                     a.Settled = false;
                 }
             }
-            if (g.SideJob != null || g.HasPhoto) return;
+            if (g.SideJob != null) return;
+            string stamp = SideStamp(g); bool other = g.Kit.Own && g.SideTex != null && g.SideFor != stamp;   // the player card says his goals: a corrected count paints it again
+            if (g.HasPhoto && !other) return;
             var image = ResolveLiveHubFace(g.Who).Image; bool photo = image != null;
-            if (!photo && g.SideTex != null) return;
+            if (!photo && g.SideTex != null && !other) return;
             if (photo) try { Plugin.LoadArtworkDecoder(); } catch (Exception) { photo = false; if (g.SideTex != null) { g.HasPhoto = true; return; } }
             g.HasPhoto = photo;
-            string stamp = g.Who + "|" + g.Card.Number, number = g.Card.Number; float height = g.Card.H, scale = g.Scale; var art = a.Art; var kit = g.Kit;
+            string number = g.Card.Number, minute = g.Card.Minute, goals = g.Card.Now, name = g.Card.Name; float height = g.Card.H, scale = g.Scale; var art = a.Art; var kit = g.Kit;
             g.SideJob = Task.Run(() =>   // System and SeasonReview.Core only on this worker
             {
                 BoardArt.Picture face = default;
                 if (photo)   // decoded for Unity, lowest row first; the painter reads from the top
                     using (DiskWrites.Forbid(PanelRead.Reason))
                         try { var p = ArtworkPixels.Decode(image, 512); if (p != null) { face = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(face); } } catch (Exception) { }
-                return (stamp, BoardArt.Lay(art.Side(scale, kit, height, number, face)));
+                return (stamp, BoardArt.Lay(art.Side(scale, kit, height, number, face, minute, goals, name)));
             });
         }
 
@@ -313,9 +329,9 @@ namespace SeasonReview
                 var l = g.Layers[i]; float here = BoardArt.Arrive(l, t), grown = BoardArt.Grown(l, t);
                 g.Shown[i].Pose.Pose(l.Dx * (1f - here) * k, l.Dy * (1f - here) * k, grown > 0f ? here : 0f, grown);
             }
-            a.Panel.Pose(BoardArt.SideIn(side) * k, 0f, side < 0f ? 0f : 1f);
+            float way = g.Kit.Shift > 0f ? -k : k; a.Panel.Pose(BoardArt.SideIn(side) * way, 0f, side < 0f ? 0f : 1f);
             bool badge = !g.HasPhoto && a.CrestTex[0] != null && g.SideAt != default; DeskShow(a.Crest.Box, badge);
-            if (badge) a.Crest.Pose(BoardArt.SideIn(side) * k, 0f, 1f);
+            if (badge) a.Crest.Pose(BoardArt.SideIn(side) * way, 0f, 1f);
             PoseParts(a, t);
             a.Settled = t > g.Ends && side > .7f;
             if (a.Settled) for (int i = 0; i < a.Used; i++) if (t < a.Parts[i].Born + a.Parts[i].Part.At + a.Parts[i].Part.For) a.Settled = false;

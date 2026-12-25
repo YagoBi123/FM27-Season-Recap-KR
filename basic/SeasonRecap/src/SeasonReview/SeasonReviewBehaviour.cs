@@ -127,6 +127,7 @@ namespace SeasonReview
             if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
             if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
                 Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames, average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}");
+            TreeWatch.Minute();   // tree-watch-v1
             _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0;
         }
 
@@ -179,6 +180,7 @@ namespace SeasonReview
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
+                if (FaceGrab.Due() && !LiveMatch.LiveNow && !GameBusy()) FaceGrab.Tick();   // fm-face-v2
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } preparing && !GameBusy())
                 {
@@ -228,6 +230,15 @@ namespace SeasonReview
                 if (_flagReader.Busy) _flagReader.Tick();
                 else if (_reader.Busy && _job == Job.LiveMatch && LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && DateTime.UtcNow >= _nextSideFlags)
                 { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(500); TrySideFlags(); }
+                // recap-wait-v1 (jacob 12-24 photo, 7.1.1: Ctrl+F6 sat on '읽을 차례를 기다리는 중 · 14초' on an empty page): the panel
+                // waited for whatever background read held the one reader (the dashboard's career refresh, past seasons, the league
+                // walk…), which can take tens of seconds. When the player is waiting, such a read is cut short (each of them is read
+                // again later on its own) and the recap goes first. Match reads, reports and season checks are never cut.
+                if (_reader.Busy && _panelUserWaiting && _turns.PanelWaiting && PanelMayCut(_job) && !GameBusy())
+                {
+                    Plugin.L.LogInfo("Panel: cut short a background read (" + _job + ") so the recap goes first.");
+                    DeferActiveRead();
+                }
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -452,10 +463,17 @@ namespace SeasonReview
             answered = requested = 0;
             if (_panelShow == null) return null;
             if (GameBusy()) return "busy";
+            // recap-wait-v1: say what the turn waits for: a match read (never cut) or a background read being stopped
+            if (_panelRead == null && _reader.Busy) return _job is Job.LiveMatch or Job.LiveProbe or Job.LiveTick or Job.LiveFlags or Job.VizHt
+                or Job.WhistleResult or Job.LastFixture ? "wait.match" : PanelMayCut(_job) ? "wait.cut" : "wait";
             if (_panelRead == null || !_panelRead.InFlight) return _panelRead == null ? "wait" : _panelRead.Step;
             if (_panelRead.ReadingGame) { answered = _reader.Answered; requested = _reader.Requested; }
             return _panelRead.Step;
         }
+
+        private static bool PanelMayCut(Job job) => job is Job.LiveHeader or Job.LiveRefresh or Job.LiveStats
+            or Job.LiveTactic or Job.LivePreview or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
+            or Job.LabChunk or Job.StatTypes or Job.VizFm;
 
         internal bool GameBusy()
         {
@@ -1531,6 +1549,7 @@ namespace SeasonReview
                     LiveHub.GameDate is DateTime shown && nowDay.Date >= shown.Date)
                     return TryDayRefresh(bindings, false);
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
+                _longReadAt = Environment.TickCount64;   // enrich-calm-v1
                 LiveHub.RefreshStarted();
                 _bindings = bindings;
                 _job = Job.LiveHeader;

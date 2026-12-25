@@ -10,25 +10,27 @@ object Part(BoardArt.Part p, int cells) => new { look = p.Look.ToString(), p.Ink
 var card = new BoardArt.Duel { Tag = "기대 득점", A = "1.84", B = "0.71", Lean = 1, Us = "우리 팀", Them = "상대 팀", Lines = new BoardArt.Duel.Line[] {
     new() { Name = "점유", A = "58%", B = "42%", Share = 58 }, new() { Name = "슈팅", A = "14", B = "6", Share = 70 }, new() { Name = "유효", A = "6", B = "2", Share = 75 } } };
 const string Say = "{\"g\":\"흐름\",\"p\":[[[\"지금 흐름이 좋아요. \",0],[\"58%\",2],[\"로 공을 더 오래 갖고 있어요.\",0]]]}";
+// LOOK_FACE: a picture for the faces, "<w> <h>\n" and RGBA, to look at the cards with a photo; the pictures of the settings window have none
+BoardArt.Picture face = default; if (Environment.GetEnvironmentVariable("LOOK_FACE") is { Length: > 0 } raw) { var all = File.ReadAllBytes(raw); int nl = Array.IndexOf(all, (byte)10); var wh = System.Text.Encoding.ASCII.GetString(all, 0, nl).Split(' '); face = new BoardArt.Picture { W = int.Parse(wh[0]), H = int.Parse(wh[1]), Rgba = all[(nl + 1)..] }; }
 string scorer = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scorer.json"));
 var o = new Dictionary<string, object>();
-foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy".Split(' '))
+foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji pure dlab metro isle nova fcut".Split(' '))
 {
     bool concept = BoardArt.KitFor(id, 0x1d4fa8) != null && ConceptArt.Known(id);
     var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, 0x1d4fa8) : Look.Tone(id);
     var art = plain.Faced(tone.Wear); var parts = art.Dressed(card, tone, "71′");
-    var say = BoardArt.Voice.Read(Say).Split(art)[0]; say.Skin = id == "muk" ? null : tone; var said = say.Parts(art, "71′");
+    var said0 = BoardArt.Voice.Read(Say); said0.Bare = face.Rgba == null; var say = said0.Split(art)[0]; say.Skin = id == "muk" ? null : tone; var said = say.Parts(art, "71′");
     object goal = null;
     if (id == "muk" || concept)
     {
         var kit = concept ? BoardArt.KitFor(id, 0x1d4fa8) : new BoardArt.Kit(); var c = BoardArt.Scorer.Read(scorer); var own = c.Parts(art, kit);
-        goal = new { h = c.H, side = P(art.Side(Sc, kit, c.H, c.Number, default)), layers = c.Layers(art, Sc, kit).Concat(c.Words(art, Sc, kit)).Select(l => new { l.Id, l.X, l.Y, l.W, l.H, p = P(l.Picture) }),
+        goal = new { h = c.H, sideX = kit.Shift > 0f ? 0f : BoardArt.Scorer.SideX, side = P(art.Side(Sc, kit, c.H, c.Number, face, c.Minute, c.Now, c.Name)), layers = c.Layers(art, Sc, kit).Concat(c.Words(art, Sc, kit)).Select(l => new { l.Id, l.X, l.Y, l.W, l.H, p = P(l.Picture) }),
             sheets = art.Sheets(own, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)), parts = own.Select(p => Part(p, BoardArt.SheetCells(p))) };
     }
     o[id] = new { still = P(art.Still(card, Sc, tone, "71′")), minute = P(art.Minute("71′", Sc, tone)), panel = P(BoardArt.Panel(Sc, tone)), bar = P(BoardArt.Bar(tone.Ours2, tone.Ours)), back = P(BoardArt.Bar(tone.Ours, tone.Ours2)),
         ours = P(BoardArt.Column(tone.Ours, tone.Ours2)), theirs = P(BoardArt.Column(tone.Theirs, tone.Theirs)), ball = P(BoardArt.Ball(Sc)), man = P(BoardArt.Man(Sc, tone)),
         sheets = art.Sheets(parts, Sc, new HashSet<string>(), tone).ToDictionary(v => v.Key, v => P(v.Value)), parts = parts.Select(p => Part(p, BoardArt.SheetCells(p))), goal,
-        photo = P(say.Portrait(art, Sc, default)), plate = P(say.Plate(art, Sc, "71′")), words = P(say.Words(art, Sc, "71′")), voiceSheets = art.Sheets(said, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)),
+        portrait = say.Bare ? null : P(say.Portrait(art, Sc, face)), lead = say.Lead, high = say.H(art), plate = P(say.Plate(art, Sc, "71′")), words = P(say.Words(art, Sc, "71′")), voiceSheets = art.Sheets(said, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)),
         said = said.Select(p => Part(p, BoardArt.SheetCells(p))), head = concept ? Convert.ToBase64String(ConceptArt.Header(id, 0x1d4fa8)) : null, body = concept && ConceptArt.Body(id) is { } b ? Convert.ToBase64String(b) : null };
 }
 File.WriteAllText(args[1], JsonSerializer.Serialize(o, new JsonSerializerOptions { IncludeFields = true }));

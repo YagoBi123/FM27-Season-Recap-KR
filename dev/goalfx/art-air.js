@@ -1,0 +1,72 @@
+// Goal scenes that look like television and streams (jacob 12-25 picked six): wcup 세계 대회 중계, kleague 한국 리그 중계, news 뉴스 속보, arena e스포츠 중계,
+// gift 인터넷 방송 알림, variety 예능 자막. Sold one by one, no set. Same rules as art.js and rows.js.
+// The third kind is a conceded goal, but also a cancelled one and a video check: its drawn words must fit all three.
+{const WH=[[0,0,0,'#fff']],R=(x,X,Y,w,h,c)=>{x.fillStyle=c;x.fillRect(X,Y,w,h)};
+const T=(x,s,X,Y,z,c,al='center',f='P',wt=900)=>{x.font=`${wt} ${z}px ${f}`;x.textAlign=al;x.textBaseline='middle';x.fillStyle=c;x.fillText(s,X,Y)};
+const up=(t,s=.05,d=.3,y=40)=>i=>[['in',t+i*s,0,d,'o',{y,o:0}]];
+
+/* 세계 대회 중계: black pills with slips of colour sliding out from behind, turquoise score tiles, a badge between them */
+{const TQ='#2fe3c8',K='#050507',BAD=x=>{rr(x,936,196,108,254,34,'#fff');rr(x,944,204,92,238,28,K);ball(x,990,268,34);T(x,'WORLD',990,338,21,'#fff');T(x,'STAGE',990,362,21,TQ);[['#ff3b30',958],['#c6f432',980],['#8f7bff',1002]].forEach(([c,X])=>R(x,X,392,20,8,c))};
+const slip=(X,Y,w,h,c)=>x=>rr(x,X,Y,w,h,38,c);
+FX.wcup={fonts:['al','p'],pad:6,tint:[['C','D'],['C','D'],['#5a6070','#3a4050']],
+ word:{fl:'al',fh:'p',gap:.008,gh:-.03,x:250,y:322,w:470,h:124,ops:WH},
+ num:{fl:'al',fh:'al',h:104,w:112,hot:[[0,0,0,K]],dim:[[0,0,0,K,.72]],roll:[1.15,.3]},
+ art:{a1:slip(44,214,300,216,'#ff9a8a'),a2:slip(930,214,306,216,'#a78bff'),b1:x=>rr(x,150,300,420,142,[0,0,0,38],'#e3131b'),b2:x=>rr(x,560,300,300,142,0,'#c6f432'),b3:x=>rr(x,850,300,290,142,[0,0,38,0],'#2f63ff'),
+  g1:slip(44,214,300,216,'#8f96a3'),g2:slip(930,214,306,216,'#6d7480'),d1:x=>rr(x,150,300,990,142,[0,0,38,38],'#a9b0bb'),
+  bar:x=>rr(x,64,214,1152,214,38,K),t:x=>{rr(x,806,214,186,214,0,TQ);rr(x,988,214,186,214,0,TQ)},tc:x=>{rr(x,806,214,186,214,0,'#d5dae2');rr(x,988,214,186,214,0,'#d5dae2')},end:(x,C)=>{x.save();x.beginPath();x.roundRect(64,214,1152,214,38);x.clip();R(x,1174,214,42,214,C);x.restore()},bad:BAD,dash:x=>R(x,989,300,1,1,K),
+  mark:x=>{rr(x,250,140,124,46,14,K);rr(x,250,140,46,46,14,TQ);ball(x,273,163,13)}},
+ nodes:[S(['a1','a1','g1'],[['in',.3,0,.35,'o',{x:60}]]),S(['a2','a2','g2'],[['in',.34,0,.35,'o',{x:-60}]]),S(['b1','b1','d1'],[['in',.4,0,.3,'o',{y:-30}]]),S(['b2','b2',''],[['in',.47,0,.3,'o',{y:-30}]]),S(['b3','b3',''],[['in',.54,0,.3,'o',{y:-30}]]),
+  S('bar',[['wipe',0,0,.34,'o']]),S('end',fade(.3,.2)),{k:'crest',side:2,x:160,y:321,d:140,tr:[['in',.24,0,.4,'b',{s:-1}]]},{k:'word',tr:[['in',.3,.05,.32,'o',{y:80,o:0}]]},S(['t','t','tc'],[['wipe',.55,0,.3,'o']]),...score([0,872,1108,0],322,1,up(.75),{noCrest:1}),S('bad',[['in',.7,0,.36,'b',{s:-1}]]),{k:'mark',n:'mark',x:0,y:0,step:136,tx:84,fs:28,c:'#fff',tr:pop(1.05,.22)}]};
+ROW.wcup={y:470,shape:HOLE.sq(26),ring:['#fff',0],name:'#fff',sub:TQ,no:['al',0,'#fff'],chip:[TQ,K],cell:(g,x,y,X,Y,C,D,m)=>{const c=m?['#e3131b','#c6f432','#2f63ff']:['#ff9a8a','#a78bff','#2fe3c8'];c.forEach((k,i)=>rr(g,x+(X-x)*i/3,y+50,(X-x)/3,Y-y-50,i===0?[0,0,0,26]:i===2?[0,0,26,0]:0,k));rr(g,x,y,X-x,Y-y-9,26,K)}};}
+
+/* 한국 리그 중계: a white board with a blue halo, the club's striped banner on the left, the score on gold cards */
+{const NV='#0b1f4d',GO='#c79a2b',halo=c=>x=>{x.save();x.shadowColor=c;x.shadowBlur=26;rr(x,64,200,1152,246,10,'#fff');x.shadowBlur=12;rr(x,64,200,1152,246,10,'#fff');x.restore()};
+FX.kleague={fonts:['p'],pad:6,tint:[['C','D'],['C','D'],['#5a6780','#39445a']],
+ word:{fl:'p',fh:'p',gap:-.02,gh:-.03,x:318,y:328,w:480,h:120,ops:[[0,0,0,NV]]},
+ num:{fl:'p',fh:'p',h:90,w:100,hot:WH,dim:[[0,0,0,'#8a94ab']],roll:[1.15,.3]},
+ art:{pl:halo('#3f7dff'),plc:halo('#8a94ab'),sh:x=>{x.save();x.beginPath();x.roundRect(64,200,1152,246,10);x.clip();[[300,200,430,200,360,300,420,446,330,446,290,310],[620,200,760,200,640,330,740,446,600,446,540,330],[1010,200,1230,200,1060,310,1230,446,1080,446,950,320]].forEach(p=>poly(x,[0,2,4,6,8,10].map(i=>[p[i],p[i+1]]),'#eef1f6'));x.restore()},
+  ban:(x,C,D)=>{rr(x,92,166,196,314,14,'#0c0f16');x.save();x.beginPath();x.roundRect(98,172,184,302,10);x.clip();R(x,98,172,184,302,C);for(let i=0;i<3;i++)R(x,122+i*56,172,24,302,'rgba(0,0,0,.42)');R(x,98,412,184,62,'rgba(0,0,0,.62)');x.restore()},
+  c0:x=>rr(x,896,232,128,182,12,'#e9edf5'),c1:x=>rr(x,1062,232,128,182,12,'#e9edf5'),h0:x=>{rr(x,896,232,128,182,12,GO);rr(x,902,238,116,170,8,null,'#f0d58a',3)},h1:x=>{rr(x,1062,232,128,182,12,GO);rr(x,1068,238,116,170,8,null,'#f0d58a',3)},dash:x=>{circ(x,1043,306,6,NV);circ(x,1043,340,6,NV)},mark:x=>{rr(x,318,142,122,46,10,NV);ball(x,344,165,13)}},
+ nodes:[S(['pl','pl','plc'],[['in',0,0,.3,'o',{sy:-1}]]),S('sh',[['in',.16,0,.5,'o',{x:60,o:0}]]),S('ban',[['in',.12,0,.42,'b',{y:-220,o:0}]]),{k:'crest',side:2,x:190,y:290,d:140,tr:[['in',.36,0,.36,'b',{s:-1}]]},{k:'text',min:1,x:190,y:444,fs:42,c:'#fff',al:'center',tr:fade(.5,.16)},{k:'word',tr:[['in',.36,.05,.3,'o',{y:50,o:0}]]},S('c0',[['in',.6,0,.32,'b',{sx:-1}]]),S('c1',[['in',.7,0,.32,'b',{sx:-1}]]),S(['h0',''],[['in',1.05,0,.3,'o',{sx:-1}]],{side:0}),S(['h1',''],[['in',1.05,0,.3,'o',{sx:-1}]],{side:1}),{k:'num',side:0,x:960,y:324,tr:fade(.78,.14)},{k:'num',side:1,x:1126,y:324,tr:fade(.86,.14)},S('dash',fade(.8,.14)),{k:'mark',n:'mark',x:0,y:0,step:136,tx:78,fs:28,c:'#fff',tr:pop(1.05,.22)}]};
+ROW.kleague={y:488,shape:HOLE.sq(10),ring:[GO,4],name:NV,sub:'#8a6410',no:['p',0,NV],chip:[NV,'#fff'],cell:(g,x,y,X,Y,C,D,m)=>{rr(g,x,y,X-x,Y-y,10,'#fff');g.save();g.beginPath();g.roundRect(x,y,X-x,Y-y,10);g.clip();R(g,X-(m?44:26),y,m?44:26,Y-y,C);if(m)R(g,X-28,y,12,Y-y,'rgba(0,0,0,.42)');g.restore()}};}
+
+/* 뉴스 속보: the red tab, the big white line, a yellow strip running under it */
+{const YE='#ffd800',RD='#d5001c',NV='#0a1c44',tab=(s,c)=>x=>{R(x,64,176,236,70,c);T(x,s,182,212,s.length>4?33:48,'#fff')};
+FX.news={fonts:['p'],pad:4,tint:[['C','D'],['C','D'],['C','D']],
+ word:{fl:'p',fh:'p',gap:-.02,gh:-.03,x:96,y:316,w:620,h:112,ops:[[0,0,0,'#0c0e14']]},
+ num:{fl:'p',fh:'p',h:76,w:84,hot:[[0,0,0,YE]],dim:WH,roll:[1.1,.3]},
+ art:{k0:tab('속보',RD),e0:tab('BREAKING',RD),k2:tab('속보','#3b4252'),e2:tab('BREAKING','#3b4252'),live:x=>{R(x,300,176,132,70,'#fff');circ(x,330,212,9,RD);T(x,'LIVE',382,213,31,'#0c0e14')},wh:x=>R(x,64,246,1152,140,'#fff'),nv:x=>R(x,756,246,460,140,NV),ye:x=>R(x,64,386,1152,60,YE),clk:x=>R(x,1066,386,150,60,'#0c0e14'),dash:x=>R(x,973,312,26,9,'#fff'),mark:x=>{R(x,446,190,112,44,YE)}},
+ nodes:[S('wh',[['wipe',0,0,.32,'o']]),S(['k0','k0','k2'],[['in',.2,0,.22,'o',{y:70,o:0}]],{lang:'ko'}),S(['e0','e0','e2'],[['in',.2,0,.22,'o',{y:70,o:0}]],{lang:'en'}),S('live',[['wipe',.36,0,.2,'o']]),S('nv',[['wipe',.3,0,.3,'o']]),S('ye',[['wipe',.4,0,.4,'l']]),S('clk',fade(.7,.14)),{k:'word',tr:[['in',.28,.035,.2,'o',{x:40,o:0}]]},{k:'text',n:'@head',x:96,y:417,fs:34,c:'#0c0e14',al:'left',tr:[['in',.7,0,.5,'o',{x:220,o:0}]]},{k:'text',min:1,x:1141,y:417,fs:36,c:YE,al:'center',tr:fade(.8,.14)},...score([812,904,1068,1160],317,80,i=>fade(.62+i*.05,.16)),{k:'mark',n:'mark',x:0,y:0,step:120,tx:56,fs:28,c:'#0c0e14',tr:[['wipe',1.05,.12,.2,'o']]}]};
+ROW.news={y:458,gap:6,shape:HOLE.sq(0),ring:['#fff',0],name:'#fff',sub:YE,no:['p',0,YE],chip:[YE,'#0c0e14'],x:0,cell:(g,x,y,X,Y,C,D,m)=>{R(g,x,y,X-x,Y-y,NV);R(g,x,y,X-x,5,m?RD:'#48608f')}};}
+
+/* e스포츠 중계: the kill call. The crest in a gold ring over a dark plate with pointed ends, both sides at the two wings */
+{const GD='#c8a45a',GL='#f3e2ab',DK='#0a1420',BL='#1b8fd6',RE='#c8343c',plate=(x,g,f)=>{const P=e=>[[150-e,322],[214-e*.6,238-e],[1066+e*.6,238-e],[1130+e,322],[1066+e*.6,406+e],[214-e*.6,406+e]];poly(x,P(8),g);poly(x,P(4),DK);poly(x,P(0),f,g,1.5)};
+const wing=(x,s,c)=>{const m=v=>s?1280-v:v;poly(x,[[30,322],[92,250],[206,250],[142,322],[206,394],[92,394]].map(p=>[m(p[0]),p[1]]),c,GD,3)},ring=(g,g2)=>x=>{x.translate(640,196);x.scale(.8,.8);x.translate(-640,-176);poly(x,[[640,96],[668,120],[612,120]],g);[-1,1].forEach(s=>{poly(x,[[640+s*82,150],[640+s*168,196],[640+s*96,214]],g);poly(x,[[640+s*86,190],[640+s*140,232],[640+s*76,232]],g2)});circ(x,640,176,88,g);circ(x,640,176,81,DK);circ(x,640,176,76,'#14263a',g2,2)};
+FX.arena={fonts:['ci','se'],pad:6,tint:[['C','D'],['C','D'],['C','D']],
+ word:{fl:'ci',fh:'se',gap:.02,gh:.01,x:330,y:334,w:620,h:92,ops:[[5,0,3,'#050a10'],[0,0,0,[GL,'#ff8a5a','#b9c3d1']]]},
+ num:{fl:'ci',fh:'ci',h:62,w:84,hot:[[0,0,0,GL]],dim:[[0,0,0,'#fff',.85]],roll:[1.15,.3]},
+ art:{pl:x=>plate(x,GD,'#101f30'),plr:x=>plate(x,'#e2683c','#2a1218'),plc:x=>plate(x,'#6d7888','#151b24'),w0:x=>wing(x,0,BL),w1:x=>wing(x,1,RE),ring:ring(GD,GL),ringr:ring('#e2683c','#ffc07a'),ringc:ring('#6d7888','#aab4c2'),glow:x=>[150,124,98].forEach(r=>circ(x,640,196,r,'rgba(255,214,120,.16)')),dash:x=>R(x,639,322,1,1,DK),mark:x=>poly(x,[[466,430],[480,412],[572,412],[586,430],[572,448],[480,448]],DK,GD,2.5)},
+ nodes:[S(['glow','glow',''],[['in',.32,0,.3,'o',{s:-1,o:0}],['out',1.2,0,.6,'l',{o:0}]]),S(['pl','plr','plc'],[['in',.1,0,.36,'o',{sx:-1}]]),S('w0',[['in',.34,0,.3,'o',{x:150,o:0}]]),S('w1',[['in',.34,0,.3,'o',{x:-150,o:0}]]),S(['ring','ringr','ringc'],[['in',0,0,.28,'i',{s:1.2,o:0}],['kick',.28,0,.24,'l',{s:-.08}]]),{k:'crest',side:2,x:640,y:196,d:90,tr:[['in',.06,0,.24,'i',{s:1.2,o:0}]]},{k:'word',tr:[['in',.4,.04,.3,'o',{s:.5,o:0}]]},{k:'num',side:0,x:236,y:322,tr:fade(.6,.18)},{k:'num',side:1,x:1044,y:322,tr:fade(.6,.18)},{k:'crest',side:0,x:104,y:322,d:78,tr:fade(.6,.18)},{k:'crest',side:1,x:1176,y:322,d:78,tr:fade(.6,.18)},S('dash',fade(.6,.1)),{k:'mark',n:'mark',x:0,y:0,step:114,tx:60,fs:25,c:GL,tr:pop(1.05,.22)}]};
+ROW.arena={y:470,shape:HOLE.round,ring:[GD,5],name:'#fff',sub:GL,no:['ci',0,GL],chip:[GD,DK],cell:(g,x,y,X,Y,C,D,m)=>{poly(g,[[x+4,y+4],[X-40,y+4],[X-4,(y+Y)/2],[X-40,Y-4],[x+4,Y-4]],DK,m?GD:'#5b6b7e',4);poly(g,[[x+11,y+11],[X-43,y+11],[X-13,(y+Y)/2],[X-43,Y-11],[x+11,Y-11]],null,'rgba(243,226,171,.28)',1.5)}};}
+
+/* 인터넷 방송 알림: a donation alert with the neon green edge, a chat line and hearts of the room flying up */
+{const G='#00ffa3',K='#141517',heart=(x,X,Y,s,c)=>{x.save();x.translate(X,Y);x.scale(s,s);x.beginPath();x.moveTo(0,10);x.bezierCurveTo(-22,-6,-12,-22,0,-10);x.bezierCurveTo(12,-22,22,-6,0,10);x.fillStyle=c;x.fill();x.restore()};
+const card=c=>x=>{rr(x,64,200,1152,246,30,c);rr(x,70,206,1140,234,25,K)},ln=(s,c)=>x=>{rr(x,64,136,404,52,26,K);circ(x,94,162,14,c);T(x,s,120,163,s.length>17?27:30,'#fff','left')};
+FX.gift={fonts:['p'],pad:6,tint:[['C','D'],['C','D'],['#6a707a','D']],
+ word:{fl:'p',fh:'p',gap:-.02,gh:-.03,x:306,y:326,w:500,h:112,ops:[[0,0,0,[G,'#ffe14a','#aab0ba']]]},
+ num:{fl:'p',fh:'p',h:74,w:76,hot:[[0,0,0,[G,'#ffe14a','#fff']]],dim:[[0,0,0,'#7f858f']],roll:[1.1,.3]},
+ art:{c0:card(G),c1:card('#ffe14a'),c2:card('#6a707a'),pic:(x,C)=>{rr(x,94,230,186,186,26,'#24262a');rr(x,94,230,186,186,26,null,C,6)},k0:ln('골 1개를 선물했어요!',G),k1:ln('특별한 골을 선물했어요!','#ffe14a'),k2:ln('채팅창이 술렁여요…','#6a707a'),e0:ln('sent you 1 GOAL!',G),e1:ln('sent a SPECIAL GOAL!','#ffe14a'),e2:ln('chat is buzzing…','#6a707a'),box:x=>rr(x,838,252,346,142,24,'#24262a'),h1:x=>heart(x,0,0,1.5,G),h2:x=>heart(x,40,40,1.1,'#ff5c8a'),h3:x=>heart(x,80,80,1.3,'#ffe14a'),dash:x=>{circ(x,1011,308,5,'#7f858f');circ(x,1011,338,5,'#7f858f')},mark:x=>rr(x,484,141,104,42,21,K)},
+ nodes:[...[0,1,2,3,4,5].map(i=>S(['h1','h2','h3'][i%3],[['in',.9+i*.12,0,.12,'b',{s:-1}],['fly',.9+i*.12,0,1.1,0,{x:(i%2?-30:30),y:-110,g:0,r:0}],['out',1.6+i*.12,0,.4,'l',{o:0}]],{x:1010+(i*53)%170,y:196,only:[0,1]})),S(['c0','c1','c2'],[['in',0,0,.36,'b',{s:-1}]]),S('pic',pop(.24,.3)),{k:'crest',side:2,x:187,y:323,d:140,tr:pop(.3,.3)},S(['k0','k1','k2'],[['in',.3,0,.3,'b',{y:50,o:0}]],{lang:'ko'}),S(['e0','e1','e2'],[['in',.3,0,.3,'b',{y:50,o:0}]],{lang:'en'}),{k:'word',tr:[['in',.36,.05,.26,'b',{s:-1}],['beat',1.2,.06,.3,'l',{y:-16}]]},S('box',pop(.55,.26)),...score([886,962,1060,1136],324,60,i=>pop(.7+i*.05,.2)),{k:'mark',n:'mark',x:0,y:0,step:112,tx:52,fs:25,c:'#fff',tr:pop(1.05,.2)}]};
+ROW.gift={y:462,shape:HOLE.round,ring:[G,5],name:'#fff',sub:G,no:['p',0,G],chip:[G,K],cell:(g,x,y,X,Y,C,D,m)=>{rr(g,x,y,X-x,Y-y,(Y-y)/2,K);if(m)rr(g,x+2.5,y+2.5,X-x-5,Y-y-5,(Y-y)/2-3,null,G,5)}};}
+
+/* 예능 자막: no plate, fat caption letters with three outlines, a hand-lettered line under them */
+{const K='#17120f',cap=(s,f,w)=>x=>{x.save();x.translate(640,436);x.rotate(-.012);rr(x,-w/2,-27,w,54,27,f);x.restore();x.save();x.translate(640,438);x.rotate(-.012);T(x,s,0,0,33,f==='#fff'?K:'#fff','center','"Jua"',400);x.restore()};
+const spark=(X,Y,c)=>x=>{for(let i=0;i<3;i++){const a=(X<640?Math.PI:0)+(i-1)*.5;x.save();x.translate(X+Math.cos(a)*24,Y+Math.sin(a)*24);x.rotate(a);rr(x,0,-9,62-Math.abs(i-1)*16,18,9,K);rr(x,5,-5,52-Math.abs(i-1)*16,10,5,c);x.restore()}},drop=x=>{[[196,228,1],[164,296,.7],[1090,236,.85]].forEach(([X,Y,s])=>{x.save();x.translate(X,Y);x.scale(s,s);x.beginPath();x.moveTo(0,-36);x.bezierCurveTo(26,0,26,26,0,26);x.bezierCurveTo(-26,26,-26,0,0,-36);x.fillStyle='#7fd0ff';x.fill();x.strokeStyle=K;x.lineWidth=6;x.stroke();x.restore()})};
+FX.variety={fonts:['ju'],pad:34,tint:[['C','D'],['C','D'],['C','D']],
+ word:{fl:'ju',fh:'ju',gap:-.03,gh:-.02,x:250,y:304,w:780,h:172,ops:[[17,0,8,K],[17,0,0,K],[10,0,0,'#fff'],[4,0,0,['#e8321f','#c21d86','#3b5b9a']],[0,0,0,['#ffd91f','#ffd91f','#bfe0ff']]]},
+ num:{fl:'ju',fh:'ju',h:46,w:66,hot:[[0,0,0,['#e8321f','#c21d86','#3b5b9a']]],dim:[[0,0,0,K]],roll:[1.1,.3]},
+ art:{s0:spark(196,300,'#ffd91f'),s1:spark(1084,300,'#ffd91f'),drop,k0:cap('골이 터졌습니다!','#e8321f',360),k1:cap('이걸 넣습니다!!','#c21d86',360),k2:cap('어… 잠깐만요?','#3b5b9a',360),e0:cap('AND IT IS IN!','#e8321f',380),e1:cap('WHAT A MOMENT!','#c21d86',340),e2:cap('WAIT, WHAT?','#3b5b9a',400),pl:x=>{rr(x,480,132,320,74,37,K);rr(x,486,138,308,62,31,'#fff')},dash:x=>rr(x,630,165,20,8,4,K),mark:x=>{circ(x,1066,400,37,K);circ(x,1066,400,31,'#fff')}},
+ nodes:[S(['s0','s0',''],[['in',.5,0,.2,'b',{x:60,o:0}],['beat',1.2,0,.5,'l',{x:-10}]]),S(['s1','s1',''],[['in',.5,0,.2,'b',{x:-60,o:0}],['beat',1.2,0,.5,'l',{x:10}]]),{k:'word',tr:[['in',0,.09,.26,'b',{s:-1,r:-14}],['beat',1.3,.08,.3,'l',{y:-18}]]},S(['','','drop'],[['in',.6,0,.3,'o',{y:-30,o:0}]]),S('pl',pop(.5,.26)),...score([526,592,688,754],169,46,i=>pop(.62+i*.04,.18)),S(['k0','k1','k2'],[['in',.8,0,.26,'b',{s:-1}]],{lang:'ko'}),S(['e0','e1','e2'],[['in',.8,0,.26,'b',{s:-1}]],{lang:'en'}),{k:'mark',n:'mark',x:0,y:0,step:62,tx:37,fs:26,c:K,tr:pop(1.05,.2)}]};
+ROW.variety={y:484,shape:HOLE.round,ring:[K,5],name:K,sub:'#c9210f',no:['ju',0,K],chip:['#e8321f','#fff'],cell:(g,x,y,X,Y,C,D,m)=>{rr(g,x,y,X-x,Y-y,(Y-y)/2,K);rr(g,x+6,y+6,X-x-12,Y-y-12,(Y-y)/2-6,m?'#ffd91f':'#fff')}};}
+
+}

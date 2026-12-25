@@ -18,7 +18,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
     'function cn(s){return String(s||"").trim();}function ln(s){return cn(s);}function boardColour(c){return c;}function boardText(v,n){return String(v==null?"":v).slice(0,n);}'+
     'function stVal(m,home,k){var s=home?m.hStats:m.aStats;return s&&s[k]!=null?+s[k]:null;}function findRow(t,n){return (t||[]).find(function(r){return n==="__mine__"?r.mine:r.team===n;})||null;}'+
     'function matchKey(m){return m.date+m.home+m.away;}function ntSpoilHolding(){return false;}function hasWord(){return true;}var CAP={},ALERT={};'+
-    'var MEN={of:null,by:{}};'+cut(src,'squadMan')+cut(src,'faceOf')+cut(src,'boardMoreCards')+cut(src,'capTodo')+'var CAP_TODO='+/var CAP_TODO = (\{[\s\S]*?\});/.exec(src)[1]+';'+
+    'var MEN={of:null,by:{}};'+cut(src,'squadMan')+cut(src,'faceOf')+cut(src,'picMan')+cut(src,'picSolo')+cut(src,'boardMoreCards')+cut(src,'capTodo')+'var CAP_TODO='+/var CAP_TODO = (\{[\s\S]*?\});/.exec(src)[1]+';'+
     'function run(m,d,min,ht){HT=ht?"ht":"";var out=[];boardMoreCards(m,d,true,min,"#1d4ed8","#7a263a",[],out);return out;}';
   const ctx=vm.createContext({}); vm.runInContext(code,ctx);
   const keys=(min,o,ht)=>ctx.run(match(min,o),data,min,ht).map(c=>c.key);

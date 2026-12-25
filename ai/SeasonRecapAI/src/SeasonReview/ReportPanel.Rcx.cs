@@ -199,10 +199,14 @@ namespace SeasonReview
             }
         }
 
+        // keep-set-v1 (PC 12-24): a finished re-read closed an open 보기 설정 and left the first page in its place
+        private bool _a3Reopen;
+
         private void RxPrepare(PanelModel incoming)
         {
-            RxTearDown(false);
             var doc = incoming?.Document;
+            bool settings = _a3Pane == 2 && doc != null && !ReferenceEquals(_rxDocument, doc);
+            RxTearDown(false);
             bool final = doc?.Data?.ReadyForFinalReview == true;
             RxNames[0] = final ? "시즌 결산" : "지금까지";
             RxNames[1] = "순위·대회";
@@ -235,6 +239,7 @@ namespace SeasonReview
                 RcxResetPlayers(); // never carry a PlayerSeason instance across snapshots
                 _rxDocument = doc;
             }
+            _a3Reopen = settings && sameSeason;
             A3MidPrepare(doc?.Data, sameSeason);
 
             // Never write the FM-provided root or another overlay's PanelSettings.
@@ -399,6 +404,8 @@ namespace SeasonReview
                 for (int i = 0; i < _rxViews.Length; ++i) RxDrop(i);
                 RxShow(_rxIndex, false, _a3Offsets[_rxIndex]);
                 if (pane > 0) A3ShowPane(pane, tab);
+                else if (_a3Reopen) A3ShowPane(2);
+                _a3Reopen = false;
             }
             catch (Exception e)
             {

@@ -233,15 +233,19 @@
   }
 
   // cmp-pairs-v1: 아직 안 골랐을 때, 우리 팀에서 같은 자리를 다투는 두 사람을 바로 견줄 수 있게
-  function pairs(M, H, picks) {
-    var esc = H.esc, by = {}, me = picks[0], out = [];
+  // fill3-v1: the pairs as data (선수 비교 opens with the first one already compared, mod-fill3)
+  function pairList(M, picks) {
+    var by = {}, me = picks[0], out = [];
     (M.mine || []).forEach(function (p) { var g = p.groups && p.groups[0]; if (g && p.minutes > 0) (by[g] = by[g] || []).push(p); });
     Object.keys(by).forEach(function (g) {
       var L = by[g].sort(function (a, b) { return b.minutes - a.minutes; });
       if (me) { if (me.groups && me.groups[0] === g) L.filter(function (p) { return p.key !== me.key; }).slice(0, 4).forEach(function (p) { out.push({ g: g, a: me, b: p, gap: 0 }); }); }
       else if (L.length > 1) { var i = L.length > 2 && (g === 'CB' || g === 'FB' || g === 'W' || g === 'CM') ? 1 : 0; out.push({ g: g, a: L[i], b: L[i + 1], gap: (L[i].minutes - L[i + 1].minutes) / L[i].minutes }); }   // 두 명이 뛰는 자리는 2번째와 3번째가 다툰다
     });
-    out = out.filter(function (o) { return o.a && o.b; }).sort(function (x, y) { return x.gap - y.gap; }).slice(0, 6);
+    return out.filter(function (o) { return o.a && o.b; }).sort(function (x, y) { return x.gap - y.gap; }).slice(0, 6);
+  }
+  function pairs(M, H, picks) {
+    var esc = H.esc, out = pairList(M, picks);
     if (!out.length) return '';
     var one = function (p) { return '<span><b>' + esc(H.lastName(p.name)) + '</b><small>' + H.num(p.minutes || 0) + '분' + (p.rating ? ' · 평점 ' + H.num(p.rating, 2) : '') + '</small></span>'; };
     return '<div class="card cmp-pairs"><h3>바로 비교해 볼 만한 두 사람<small>우리 팀 같은 자리 · 출전 시간이 비슷한 순</small></h3><div>' + out.map(function (o) {
@@ -256,6 +260,8 @@
     var esc = H.esc, picks = picksOf(d, M, H), n = picks.length, slots = H.scSlots(d);
     var head = '<div class="cmp-top"><h3>⚖️ 선수 비교 ' + n + '/4</h3>' + picks.map(function (p, j) { return '<span class="cmp-pick" style="border-color:' + COLS[j] + '">' + esc(H.lastName(p.name)) + '<button type="button" data-cmpdel="' + esc(p.key) + '" aria-label="빼기" title="비교에서 빼기">✕</button></span>'; }).join('')
       + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기 · 우리 팀 · 영입 명단 · 스카우트 · 🌍' : '비교 4/4 · 교체할 선수를 찾아보세요') + '" autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
+    var PL = n ? [] : pairList(M, picks);
+    if (PL.length) return head + '<p class="cmp-note" style="margin:0 0 10px;text-align:left">우리 팀에서 출전 시간이 가장 비슷한 두 사람이에요. 다른 선수는 검색칸이나 선수 옆 ⚖️ 버튼으로 담으면 돼요.</p>' + Y.modPiece('fill3', 'cmp', [d, M, H, PL]);
     if (n < 2) return head + '<div class="card cmp-empty"><b>' + (n ? '한 명 더 골라 주세요' : '비교할 선수를 2명 이상 골라 주세요') + '</b>위 검색칸에 이름을 치거나, 선수단 · 스카우팅 · 찾기에서 선수 옆 <b style="display:inline">⚖️</b> 버튼을 누르면 여기로 담겨요.<br>우리 선수끼리, 다른 팀 선수끼리, 섞어서 모두 돼요.</div>' + pairs(M, H, picks);
     var cats = categories(picks), GK = cats === CATG, axes = GK ? AXG : AX;
     var info = picks.map(function (p) { var s = slotOf(H, slots, p), grp = s ? s.group : p.groups[0] || 'CM', ev = H.scEval(d, M, p, grp, null, 'now'), evF = H.scEval(d, M, p, grp, null, 'future'); return { p: p, s: s, grp: grp, ev: ev, evF: evF }; });
