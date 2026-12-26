@@ -19,5 +19,6 @@ prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:P
   | 설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Active
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
+  | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261226-012046.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261226-034307.log
