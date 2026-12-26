@@ -20,6 +20,18 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void What_was_sent_before_the_pitch_is_looked_at_stays_for_its_match()
+        {
+            CastStore.Clear();
+            Assert.True(Post("race|1|A|B|r1", "race", 9)); Assert.True(Post("duel|2|C|D|r1", "duel", 3));
+            CastStore.Keep("2|C|D"); Assert.True(CastStore.Has("duel")); Assert.False(CastStore.Has("race")); Assert.Equal(1, CastStore.Count);
+            Assert.Equal("duel", CastStore.Take().Kind); Assert.False(CastStore.Has("duel"));
+            Assert.True(Post("duel|2|C|D|r1", "duel", 3)); Assert.Equal(0, CastStore.Count);   // once in a match
+            Assert.True(Post("duel|2|C|D|r2", "duel", 3)); Assert.Equal(1, CastStore.Count);   // the same match played again
+            CastStore.Clear();
+        }
+
+        [Fact]
         public void Too_little_or_unknown_is_refused()
         {
             CastStore.Clear();

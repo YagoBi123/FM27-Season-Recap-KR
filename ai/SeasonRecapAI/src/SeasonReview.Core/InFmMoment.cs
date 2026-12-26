@@ -18,8 +18,9 @@ namespace SeasonReview
         internal sealed class Play
         {
             internal string Key, Id; internal int Club, Order;
-            internal long Until;
-            internal double Age => (Environment.TickCount64 - Until + WaitMs) / 1000d;   // seconds since the page asked
+            internal long Until, Born;
+            internal double Age => (Environment.TickCount64 - Born) / 1000d;   // seconds since the page asked
+            internal bool Hero => Marks.Contains("hero");   // wall-title-v1: the poster of a title; the ceremony comes before its wall
             internal Play With;   // moment-pair-v1: the MOM beside a win, on screen for exactly as long
             internal readonly HashSet<string> Marks = new();
             internal readonly Dictionary<string, string> Text = new(), Numbers = new();
@@ -55,6 +56,7 @@ namespace SeasonReview
                 using var doc = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = 6 });
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object) return false;
+                if (root.TryGetProperty("worn", out var worn) && worn.ValueKind == JsonValueKind.String) _worn = Line(worn, 40) ?? "";
                 if (root.TryGetProperty("save", out var save)) _armed = ReadSave(save);
                 if (root.TryGetProperty("wall", out var wall)) return Hang(ReadWall(wall));
                 return !root.TryGetProperty("play", out var play) || Add(ReadPlay(play));
@@ -62,16 +64,21 @@ namespace SeasonReview
             catch (Exception) { return false; }
         }
 
+        // arrange-more-v1: the kinds whose scenes are worn ("save live cup"), so '배치 바꾸기' knows which have a place to show.
+        private static volatile string _worn = "";
+        internal static bool Wears(string kind) => Array.IndexOf(_worn.Split(' '), kind) >= 0;
+
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; _wall = null; }
 
         // moment-boards-v1: the small boards for the dressing-room wall, words only. They wait for FM's team talk of that match and no longer.
         internal sealed class Boards
         {
-            internal string Key; internal int Club; internal long Until;
+            internal string Key, Note; internal int Club; internal long Until;
             internal List<string[]> Talk, Rows, Records; internal string[] Paper, Next;
             internal double Age => (Environment.TickCount64 - Until + WallMs) / 1000d;
         }
         private const long WallMs = 240_000;
+        internal const long CeremonyMs = 600_000;   // the day of a title: the trophy is handed over before the talk
         private static volatile Boards _wall;
         internal static Boards Wall
         {
@@ -88,7 +95,7 @@ namespace SeasonReview
                 Seen.Enqueue(wall.Key);
                 if (Seen.Count > KeepKeys) Seen.Dequeue();
             }
-            wall.Until = Environment.TickCount64 + WallMs;
+            wall.Until = Environment.TickCount64 + (wall.Note != null ? CeremonyMs : WallMs);
             _wall = wall;
             return true;
         }
@@ -98,7 +105,7 @@ namespace SeasonReview
             if (e.ValueKind != JsonValueKind.Object) return null;
             string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
             if (string.IsNullOrEmpty(key)) return null;
-            var wall = new Boards { Key = key, Club = Colour(e), Talk = Table(e, "talk", 3, 4), Rows = Table(e, "rows", 5, 4), Records = Table(e, "recs", 2, 2), Paper = Words(e, "paper", 3), Next = Words(e, "next", 3) };
+            var wall = new Boards { Key = key, Club = Colour(e), Note = e.TryGetProperty("note", out var note) ? Line(note, 12) : null, Talk = Table(e, "talk", 3, 4), Rows = Table(e, "rows", 5, 4), Records = Table(e, "recs", 2, 2), Paper = Words(e, "paper", 3), Next = Words(e, "next", 3) };
             return wall.Talk == null && wall.Rows == null && wall.Records == null && wall.Paper == null && wall.Next == null ? null : wall;
         }
 
@@ -122,10 +129,16 @@ namespace SeasonReview
         internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
 
         /// <summary>moment-here-v1: everything of the match that was left. A title settled on another day (no score) stays.</summary>
-        internal static void ClearMatch() { if (_count == 0) return; lock (Gate) { Waiting.RemoveAll(p => KindOf(p.Key) != "cup" || p.Text.ContainsKey("score")); _count = Waiting.Count; } }
+        internal static void ClearMatch() { if (_count == 0) return; lock (Gate) { Waiting.RemoveAll(p => !p.Hero && (KindOf(p.Key) != "cup" || p.Text.ContainsKey("score"))); _count = Waiting.Count; } }
 
         /// <summary>moment-band-v1: win, cup or mom, from the page's key. moment-more-v1: big = a special win, safe or first place; live = while the match is on.</summary>
         internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", 'x' or 's' => "big", 'k' or 'r' or 'l' => "live", _ => "win" };
+
+        /// <summary>wall-title-v1: the switch a scene belongs to. The title's poster on the wall goes with the title.</summary>
+        internal static string SwitchOf(string key) => key?.StartsWith("c|", StringComparison.Ordinal) == true ? "cup" : KindOf(key);
+
+        /// <summary>A scene that waits for the wall steps back for one that plays now.</summary>
+        internal static void Back(Play play) { lock (Gate) { play.Until = Environment.TickCount64 + CeremonyMs; Waiting.Add(play); _count = Waiting.Count; } }
 
         // The scene that comes first of those waiting: a win or a title before a MOM.
         internal static Play Take()
@@ -145,7 +158,7 @@ namespace SeasonReview
 
         private static bool Add(Play play)
         {
-            if (play == null || InFmCfg.MomentIsOff(KindOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
+            if (play == null || InFmCfg.MomentIsOff(SwitchOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
             if (play.With != null && InFmCfg.MomentIsOff("mom")) play.With = null;
             // He has his own half then: a win that also names him would say it twice.
             if (play.With != null) foreach (var twice in new[] { "mom", "rate", "stats" }) { play.Text.Remove(twice); play.Marks.Remove(twice); }
@@ -155,7 +168,7 @@ namespace SeasonReview
                 Seen.Enqueue(play.Key);
                 if (Seen.Count > KeepKeys) Seen.Dequeue();
                 if (Waiting.Count >= MaxWaiting) return false;
-                play.Until = Environment.TickCount64 + WaitMs;
+                play.Born = Environment.TickCount64; play.Until = play.Born + (play.Hero ? CeremonyMs : WaitMs);
                 Waiting.Add(play);
                 _count = Waiting.Count;
             }

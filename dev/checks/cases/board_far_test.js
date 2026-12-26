@@ -4,8 +4,8 @@ const fs=require('fs'),path=require('path'),R=path.join(__dirname,'../../..'),L=
 function grab(name){const i=src.indexOf('  function '+name+'(');if(i<0)throw new Error(name);let d=0;for(let k=src.indexOf('{',i);k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}}
 let ok=true;const is=(c,t)=>{if(!c){ok=false;console.log('FAIL',t);}};
 let half='',left=null;const Y={state:{},mcHalf:()=>half,dealsLeft:()=>left},cn=s=>String(s||'').trim(),ln=s=>cn(s).split(' ').pop(),boardText=(s,n)=>String(s||'').slice(0,n),matchKey=m=>m.date;
-var MEN={of:null,by:{}};
-eval(['squadMan','faceOf','picMan','picSolo','findRow','boardFarCards','fmForm','fmCond','fmPic','fmCard','boardGroups','boardFmTurn','voiceGroupOfCard'].map(grab).join('\n'));
+var S={lastData:null};var MEN={of:null,by:{}};
+eval(['squadMan','faceOf','picMan','picSolo','findRow','boardFarCards','fmForm','fmCond','fmPic','fmCard','boardGroups','cupOf','cupCut','boardFmTurn','voiceGroupOfCard'].map(grab).join('\n'));
 function pnFaceSpec(){return 'none'}
 const names=['Ryan Allsop','Ethan Laird','Min Kim','Sam Klarer','Lee Buchanan','Alex Bird','Tom Fry','Marc Leonard','Jan Lund','Che Adams','Jay Stansfield'],T={us:'버밍엄',th:'번리',c1:'#1c4fd6',c2:'#7a263a'};
 const clubs=['셰필드 유나이티드','미들즈브러','왓퍼드','코번트리','버밍엄','노리치','헐 시티','스토크','번리','밀월','브리스톨 시티','웨스트 브로미치 앨비언','프레스턴','리즈','맨체스터 시티','맨체스터 유나이티드'];

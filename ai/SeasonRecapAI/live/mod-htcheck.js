@@ -105,7 +105,7 @@
       var strong = false; try { var T9 = d.table || [], cn9 = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, op9 = cn9(mineHome ? m.away : m.home), me9 = T9.filter(function (r) { return r.mine; })[0], or9 = T9.filter(function (r) { return cn9(r.team) === op9; })[0];
         strong = !!(me9 && or9 && ((+me9.pos || 0) - (+or9.pos || 0) >= 8 || (+or9.points || 0) - (+me9.points || 0) >= 15)); } catch (e9) { }
       if (!defFirst && strong && xg && xg.a >= xg.b - 0.1) add('bad', gf + '-' + ga + ' 지는 중 · 강팀 상대', '기회는 밀리지 않아요. 플레이 성향은 그대로 두고 60분쯤 공격 교체 한 장부터. 70분 넘어도 지고 있으면 그때 한 단계 올려요. 강팀 상대로 일찍 올리면 뒷공간을 내줘요.', '교체 · 플레이 성향 (70분 뒤)');
-      else if (ga - gf >= 2) add('bad', gf + '-' + ga + ' · 🧊 버티기', '두 골 이상 차이에요. 플레이 성향은 그대로 두고 골 차부터 지켜요. 일찍 올리면 뒷공간이 열려 더 먹어요 (late-gear-v1 막판 운영표). 한 골 따라가면 그때 한 단계 올려요.', '플레이 성향 그대로 (한 골 따라가면 위로)');
+      else if (ga - gf >= 2) add('bad', gf + '-' + ga + ' · 🧊 버티기', '두 골 이상 차이예요. 플레이 성향은 그대로 두고, 한 골 따라가면 그때 한 단계 올려요. 일찍 올리면 뒷공간이 열려서 더 먹혀요.', '플레이 성향 그대로 (한 골 따라가면 위로)');
       else add('bad', gf + '-' + ga + ' 지는 중', defFirst ? '순서가 중요해요. 후반 첫 15분은 위 수비 정리로 더 안 먹히게 하고, 60분쯤 플레이 성향을 한 단계 올리고 공격 교체를 해요.' : '후반에 플레이 성향을 한 단계 공격적으로 올리고, 60분 전에 공격 교체를 준비해요.', '플레이 성향 (한 단계 위로)'); }
     // ht-one-v1: a level game reads the same rule as the 비서's half-time plan (Y.htDraw)
     if (gf === ga && Y.htDraw && !tips.some(function (x) { return x.c === 'bad'; })) { var hd = Y.htDraw(xg ? xg.a : null, xg ? xg.b : null, sh ? { sh: sh.a, osh: sh.b, sot: on ? on.a : null, osot: on ? on.b : null } : null); add(hd[0] === 'even' ? 'warn' : hd[0], hd[1], hd[2]); }

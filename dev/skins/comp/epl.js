@@ -4,7 +4,7 @@
   var BOLT = '<svg class="is-bt" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h118l60 96h-46l120 164H96L30 150h42z"/><path d="M262 0h138v210l-54-74h40z"/></svg>';
   INK = '#37003c';
   TH.paint = function () { var c = mine(S.data), r = document.documentElement.style, t = c; for (var i = 0; i < 30 && 1.05 / (lum(t) + .05) < 4.6; i++) t = hex(rgb(t).map(function (v) { return v * .93; })); r.setProperty('--is-us', c); r.setProperty('--is-ui', ink(c)); r.setProperty('--is-ut', t); };
-  function cd(n) { var c = code(n); return '<h1 class="k' + (/[가-힣]/.test(c) ? 'h' : 'l') + ' n' + c.length + '" title="' + esc(n) + '">' + esc(c) + '</h1>'; }
+  function cd(n) { var c = code(n); return '<h1 class="k' + (/[가-힣]/.test(c) ? 'h' : 'l') + ' n' + len(c) + '" title="' + esc(n) + '">' + fit(c) + '</h1>'; }
   function team(H, n, home) {
     var r = row(H.T, n), us = n === H.d.club; if (us && H.me) r = H.me;
     return '<div class="is-h ' + (home ? 'l' : 'r') + '">' + BOLT + cd(n) + '<div class="is-in">' + crest(H.d, H.K, n, 'big') + '<p><b>' + esc(n) + '</b><span>' + (r && r.played !== 0 ? r.pos + '위, ' + r.points + '점' : home ? '홈' : '원정') + '</span>' + form(H.K, r) + '</p></div></div>';
@@ -18,7 +18,7 @@
   function fix(H) {
     var R = strip(H, 7); if (!R.length) return '';
     return '<article class="cpx is-fx"><div class="is-gr">' + BOLT + '<h2><button type="button" data-v6tab="matches">경기 일정</button></h2>' + MARK + '</div><div class="is-ls">' + R.map(function (g) {
-      var h = g.home !== '원정', us = H.d.club, A = h ? us : g.opp, B = h ? g.opp : us, one = function (n, r) { return '<b class="' + (n === us ? 'u' : '') + '">' + esc(code(n)) + '</b>' + crest(H.d, H.K, n); };
+      var h = g.home !== '원정', us = H.d.club, A = h ? us : g.opp, B = h ? g.opp : us, one = function (n, r) { var c = code(n); return '<b class="' + (n === us ? 'u' : '') + (len(c) < c.length ? ' sm' : '') + '" title="' + esc(n) + '">' + esc(c) + '</b>' + crest(H.d, H.K, n); };
       return '<button type="button" class="' + (g.on ? 'on' : g.past ? 'p' : 'f') + '" ' + g.attr + '><small>' + g.date + '</small><span class="a">' + one(A) + '</span><strong>' + (g.past ? g.sc.replace('-', ' - ') : g.on ? g.sc : 'VS') + '</strong><span class="b">' + one(B) + '</span></button>'; }).join('') + '</div></article>';
   }
   function rec(H) {

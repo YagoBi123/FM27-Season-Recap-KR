@@ -57,3 +57,4 @@ html[data-comp="sce"] .ug-lv .cpkb{width:auto;margin:0;grid-template:10em/minmax
 html[data-comp=cdr]{--p-gd:#ffd16f;--p-bg:#fff;--p-b2:#f6f2ea;--p-in:#221c35;--p-dm:#5f5873;--p-ac:#c8002a;--p-rl:#221c35;--p-m:#221c35;--p-mi:#fff;--p-hb:#221c35;--p-hi:#fff;--p-hr:0 0 60px 60px/0 0 15px 15px;--p-hp:22px;--p-hx:linear-gradient(#ff0b32,#ff0b32) 0 100%/100% 4px no-repeat}
 html[data-comp=sce]{--p-gd:#ffd16f;--p-bg:#fff;--p-b2:#f7f3ec;--p-in:#0d0b0c;--p-dm:#5e5656;--p-ac:#c60b1e;--p-rl:#0d0b0c;--p-m:#0d0b0c;--p-mi:#fff;--p-hb:#0d0b0c;--p-hi:#fff;--p-hr:0;--p-hp:40px;--p-hx:radial-gradient(circle at 20px 50%,#ff2b07 0 8px,#ffc400 8.500px 11px,transparent 11.500px)}
 html:not([data-comp="cdr"]):not([data-comp="sce"]) .cpkb .cd.n4.h{font-size:2.350em}html:not([data-comp="cdr"]):not([data-comp="sce"]) .cpkb .k-ck.h.c3 b{font-size:2.700em}html[data-comp="cdr"] .cpkb .cd.n4.h{font-size:2.400em}
+.cph.st-end .ug-st .cpkb .cd.h{font-size:2.850em!important}

@@ -38,7 +38,12 @@ const folder = process.argv[2] || 'ai/SeasonRecapAI/live';
   s = await say('상대가 왼쪽으로 계속 들어와요. 그쪽 수비를 한 명 더 붙이고 라인을 조금 내려 봐요. 그다음에 빠르게 역습을 나가면 기회가 와요.');
   assert.ok(s.p.length > 1 && s.p.length <= 3 && words(s).every(w => w.length <= 60), 'a long line turns pages');
 
-  m.period = 'Half Time'; m.time = '45:00';
+  // cap-look-stay-v1 (jacob 12-26 15:33 KST): this line came out in the older look; every word of it has to reach FM in pieces
+  const long = '후반 계획: 두 골 이상 차이야. 플레이 성향은 그대로 두고 골 차부터 지켜. 일찍 올리면 뒷공간이 열려 더 먹어 (막판 운영표). 한 골 따라가면 그때 한 단계 올려 (FM: 전술 › 플레이 성향).';
+  s = await say(long, { k: 'half' });
+  assert.equal(words(s).join(' '), long); assert.ok(JSON.stringify(s).length < 8192);
+
+  m.period = 'Half Time'; m.time = '45:00'; now += 30000;
   s = await say('앞선 채 전반을 마쳤어요.<span class="ht-st"><span class="ht-k"><i>xG</i> <b>0.81</b><u>:</u><b>0.89</b></span></span>', { k: 'half' });
   assert.ok(s, 'the half-time words reach FM'); assert.equal(s.mn, '전반 끝'); assert.equal(s.g, '하프타임'); assert.deepEqual([...s.z.c[0]], ['기대 득점', '0.81', '0.89', 48]);
 

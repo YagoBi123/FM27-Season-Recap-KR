@@ -23,7 +23,7 @@ namespace SeasonReview
         private sealed class VoiceMade { internal string Line, Page; internal BoardArt.Picture Photo, Plate, Words, Man, Ground; internal Dictionary<string, BoardArt.Picture> Sheets; }
 
         private VoiceArt _voice;
-        private string _voiceBroken, _deskCapSay;
+        private string _voiceBroken, _deskCapSay; private int _voiceNotes;
 
         // Called by the 200 ms paint. False = the older line draws. y: room taken by the board above; width: the strip in panel units; tall: zoom of the dock the sizes are told in.
         private bool StepVoice(InfoView d, DateTime now, bool bottom, float y, float width, float tall, bool one = false)
@@ -44,8 +44,13 @@ namespace SeasonReview
                 if (v.Json != json || v.At != at || v.One != one || v.Bare != bare)
                 {
                     v.Json = json; v.At = at; v.One = one; v.Bare = bare; v.Minute = rest ? "" : _deskMinute ?? "";   // the minute it was said, as on the web
-                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json); if (said != null) { said.Joined = one; said.Bare = bare; }
-                    v.Pages = said != null && said.Can(a.Art, v.Minute) ? said.Split(a.Art) : null;
+                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json)?.Fit(a.Art) ?? BoardArt.Voice.Of(_deskCapText)?.Fit(a.Art); v.Minute = a.Art.Known(v.Minute); if (said != null) { said.Joined = one; said.Bare = bare; }
+                    if (!rest && !check && _voiceNotes < 10 && (json == "{}" || !a.Art.Can(_deskCapText)))
+                    {
+                        _voiceNotes++; string rare = ""; foreach (char ch in _deskCapText ?? "") if (!a.Art.Can(ch.ToString())) rare += " U+" + ((int)ch).ToString("X4");
+                        try { Plugin.L.LogInfo("[voice-art] " + (json == "{}" ? "words only" : "letters changed") + rare); } catch (Exception) { }
+                    }
+                    v.Pages = said?.Split(a.Art);
                     if (v.Pages != null) foreach (var p in v.Pages) p.Cloth = InFmLook.Rgb(BoardColor(d.MineHome != p.Theirs ? d.HomeHex : d.AwayHex, P4Rgb(0x7a2a9a)));
                     v.Voice = null; v.TurnAt = rest ? now : check ? _varSince : _deskCapAt; v.Held = false; v.Wear = null;
                 }

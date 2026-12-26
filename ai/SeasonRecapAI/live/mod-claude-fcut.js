@@ -161,10 +161,12 @@
   }
   function starTile(d) {
     var P = (d.squad || []).filter(function (p) { return p && p.name && +p.goals > 0; }).sort(function (a, b) { return b.goals - a.goals || (a.minutes || 0) - (b.minutes || 0); }); if (!P.length) return '';
-    var p = P[0]; return tile('fcx-st', '득점 1위', '<div class="who">' + Y.faceHtml(p.id, p.name, 'face fcx-man', 'me') + '</div><p class="big">' + p.goals + '</p><div class="n"><button type="button" data-pid="' + esc(p.name) + '"' + pid(p.id) + '>' + esc(Y.cleanName(p.name)) + '</button><p>' + P.slice(1, 4).map(function (q) { return '<button type="button" data-pid="' + esc(q.name) + '"' + pid(q.id) + '>' + esc(lastN(Y.cleanName(q.name))) + ' <b>' + q.goals + '</b></button>'; }).join('') + '</p></div>', 'data-v6tab="stats"');
+    var p = P[0]; return tile('fcx-st', '득점 1위', '<div class="who">' + Y.faceHtml(p.id, p.name, 'face fcx-man', 'me') + '</div><p class="big">' + p.goals + '</p><div class="n"><button type="button" data-pid="' + esc(p.name) + '"' + pid(p.id) + '>' + esc(Y.cleanName(p.name)) + '</button><p>' + P.slice(1, 3).map(function (q) { return '<button type="button" data-pid="' + esc(q.name) + '"' + pid(q.id) + '>' + esc(lastN(Y.cleanName(q.name))) + ' <b>' + q.goals + '</b></button>'; }).join('') + '</p></div>', 'data-v6tab="stats"');
   }
   function nextTile(d, K, L, T) {
     var h = L.slice(1, 5).map(function (g) { var o = Y.cleanName(g.opp), r = T.filter(function (x) { return Y.cleanName(x.team) === o; })[0], D = day(g.date); return '<li>' + crest(d, K, o, 'fcx-cn') + '<span><b>' + esc(o) + '</b><small>' + [D ? D.m + '.' + D.d + ' ' + D.w : '', r && r.played !== 0 ? r.pos + '위' : esc(g.comp || '')].filter(Boolean).join(', ') + '</small></span><em class="' + (g.home === false ? '' : 'h') + '">' + (g.home == null ? '' : g.home ? '홈' : '원정') + '</em></li>'; }).join('');
+    var past = !h && (d.recent || []).filter(function (g) { return g && g.opp; }).slice(0, 4).map(function (g) { var o = Y.cleanName(g.opp), D = day(g.date); return '<li>' + crest(d, K, o, 'fcx-cn') + '<span><b>' + esc(o) + '</b><small>' + (D ? D.m + '.' + D.d + ' ' + D.w : '') + '</small></span><em class="h">' + esc(g.gf == null ? '' : g.gf + '-' + g.ga) + '</em></li>'; }).join('');
+    if (past) return tile('fcx-nx', '마지막 경기들', '<ul>' + past + '</ul>', 'data-v6tab="matches"');
     return tile('fcx-nx', '다음 일정', h ? '<ul>' + h + '</ul>' : '<p class="e">아직 정해진 경기가 없어요.</p>', 'data-v6tab="matches"');
   }
   function home(d, K) {

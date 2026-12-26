@@ -1,9 +1,9 @@
   // 라리가: 둥근 조각이 맞물려요. 앞뒤 아홉 경기가 조각 아홉 장이 되고, 경기 중에는 5분마다 조각 하나가 채워져요.
   TH.home = function (H) {
     var R = strip(H, 7);
-    return stage(H, 'ug-st') + (R.length ? '<div class="ug-ms" style="--n:' + R.length + '">' + R.map(function (g) { return '<button type="button" class="' + (g.on ? 'on' : g.past ? 'past' : '') + '" ' + g.attr + '><small>' + g.date + (g.home ? ' ' + g.home : '') + '</small>' + crest(H.d, H.K, g.opp) + '<em>' + esc(g.opp) + '</em><strong>' + (g.sc || g.w) + '</strong></button>'; }).join('') + '</div>' : '')
+    return stage(H, 'ug-st') + (R.length ? '<div class="ug-ms" style="--n:' + R.length + '">' + R.map(function (g) { return '<button type="button" class="' + (g.on ? 'on' : g.past ? 'past' : '') + '" ' + g.attr + '><small>' + g.date + (g.home ? ' ' + g.home : '') + '</small>' + crest(H.d, H.K, g.opp) + '<em' + lng(g.opp) + '>' + esc(g.opp) + '</em><strong>' + (g.sc || g.w) + '</strong></button>'; }).join('') + '</div>' : '')
       + '<div class="cpgr">' + (H.T.length ? panel('cp-tb', '순위', table(H, 5), tblGo, played(H)) : '')
-      + (H.stars.length ? panel('ug-sr', '시즌의 선수', '<div class="g">' + H.stars.map(function (x, i) { return '<button type="button" class="t' + [1, 0, 2][i] + '" ' + open(x[0]) + '>' + face(x[0]) + '<span><strong>' + x[1] + '</strong><small>' + x[2] + '</small></span><b>' + esc(last(x[0].name)) + '</b></button>'; }).join('') + '</div>', 'data-v6tab="stats"') : '') + todo(H) + '</div>';
+      + (H.stars.length ? panel('ug-sr', '시즌의 선수', '<div class="g">' + H.stars.map(function (x, i) { return '<button type="button" class="t' + [1, 0, 2][i] + '" ' + open(x[0]) + '>' + face(x[0]) + '<span><strong>' + x[1] + '</strong><small>' + x[2] + '</small></span>' + sn(x[0], x[3]) + '</button>'; }).join('') + '</div>', 'data-v6tab="stats"') : '') + todo(H) + '</div>';
   };
   TH.big = function (p) {
     return '<div class="ug-pt cp-art"><button type="button" class="cp-big" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기">' + face(p) + '</button><strong>' + rate(p) + '<small>평점</small></strong></div><div class="cp-bd"><h2>' + esc(clean(p.name)) + '</h2><p class="cp-ps">' + who(p) + '</p>' + stats(p) + '<button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button></div>';

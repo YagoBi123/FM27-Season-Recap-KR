@@ -163,6 +163,10 @@ namespace SeasonReview
         {
             var more = InFmMomentStore.Take();
             if (more == null || !MomentWanted(more, now)) return false;
+            if (more.Hero && v.Kind == "win" && !v.Play.Hero) more.With ??= v.Play.With;   // wall-title-v1: the title's poster in place of the plain win
+            else if (v.Play.Hero && InFmMomentStore.KindOf(more.Key) is "win" or "big" && !more.Key.StartsWith("s|", StringComparison.Ordinal)) return true;
+            else if (InFmMomentStore.KindOf(more.Key) is not ("win" or "big" or "mom") || more.Key.StartsWith("s|", StringComparison.Ordinal)) InFmMomentStore.Back(v.Play);   // it hangs after that one has played
+            if (v.Kind == "mom" && InFmMomentStore.KindOf(more.Key) == "win") more.With ??= v.Play;
             if (InFmMomentStore.KindOf(more.Key) == "mom" && v.Fills)
             {
                 if (v.Play.With != null) return false;
@@ -177,7 +181,7 @@ namespace SeasonReview
         private bool MomentWanted(InFmMomentStore.Play play, DateTime now)
         {
             if (!MomentArt.Exists(play.Id)) { Plugin.L.LogWarning("[moment] no scene " + play.Id); return false; }
-            return now >= _momentShutUntil && !InFmCfg.MomentIsOff(MomentKind(play, false));
+            return now >= _momentShutUntil && !InFmCfg.MomentIsOff(InFmMomentStore.SwitchOf(play.Key));
         }
 
         private void MomentGoneLine(MomentView v, double age) { try { Plugin.L.LogInfo(FormattableString.Invariant($"[moment] {v.Kind} gone · after {age:0.0} of {v.Length:0.0} s{(_open ? " · the recap was opened" : "")}")); } catch (Exception) { } }
@@ -218,7 +222,7 @@ namespace SeasonReview
                 PoseMoment(v, (float)age);
                 return;
             }
-            if (!HeardSave(now, armed, match) || goal || _open || _moment?.Playing == true || match.replay == "True" || _momentCount.GoalNear(Seconds(now)) ||
+            if (!HeardSave(now, armed, match) || goal || _open || !Calm(now, CalmShort) || _moment?.Playing == true || match.replay == "True" || _momentCount.GoalNear(Seconds(now)) ||
                 (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap || (now - _momentSaveAt).TotalSeconds < SaveAgain) return;
             _momentSaveAt = now; _momentCount.Shown(Seconds(now), _momentCounted);
             Plugin.L.LogInfo("[moment] save scene for: " + (_momentCounted ? "the count, after " + _momentBusyLine : _momentLine));
@@ -380,7 +384,7 @@ namespace SeasonReview
                 var kinds = v.Kind == "mom" && !v.Marks.Contains("half") ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { "half" } }   // for the dressing-room wall
                     : save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" }, new HashSet<string>(v.Marks) { save ? "pk" : "wide", save ? "pk" : "half" } } : new[] { v.Marks };
                 var done = new HashSet<string>();
-                foreach (var marks in kinds)
+                if (!play.Hero) foreach (var marks in kinds)   // that poster is letters and pictures only
                     foreach (var one in art.Paint(marks, play.Numbers, club)) { if (stop.IsCancellationRequested) return; if (done.Add(one.Key)) Give(one); }
                 v.Art = art;
             }, stop);
@@ -440,6 +444,7 @@ namespace SeasonReview
             v.Stage = LabBox(v.Clip);
             SetScorerDisplay(v.Root, false);
             for (int i = 0; i < MomentTurnBoxes; i++) yield return 0;   // the document has this turn to itself
+            if (v.Play.Hero) yield break;
             foreach (int step in BuildMoment(v, v.Art.Nodes, v.Stage.Box)) yield return step;
         }
 
@@ -504,8 +509,9 @@ namespace SeasonReview
                 else if (n.Kind == 't')
                 {
                     // FM's letters are a little wider than the shop's: .96 leaves room, and the box may stand over by a letter on each side.
-                    float size = Mathf.Min(n.Font, n.W * .96f / MomentArt.Em(v.Play.Text[n.Value])) * u, spare = n.Align == null ? size : 0f;
-                    BandRect(face[0], -spare, bh / 2f - size, bw + spare * 2f, size * 2f);
+                    // Letters that begin or end at an edge have that room on their free side (a season was cut to "2031/…", jacob 12-26).
+                    float size = Mathf.Min(n.Font, n.W * .96f / MomentArt.Em(v.Play.Text[n.Value])) * u, before = n.Align == "l" ? 0f : size, after = n.Align == "r" ? 0f : size;
+                    BandRect(face[0], -before, bh / 2f - size, bw + before + after, size * 2f);
                     face[0].style.fontSize = new StyleLength(size);
                 }
             }

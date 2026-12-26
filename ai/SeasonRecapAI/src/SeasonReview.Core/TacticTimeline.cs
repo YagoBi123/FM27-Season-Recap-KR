@@ -23,7 +23,10 @@ namespace SeasonReview
         internal TacticTimeline(string key, bool home) { Key = key; Home = home; }
 
         internal bool Due(long now) => !Stopped && now >= _next;
-        internal void Started(long now) => _next = now + 30000;
+        internal long Every = 30000;
+        internal void Started(long now) => _next = now + Every;
+        /// <summary>The user has just closed FM's tactics: look soon.</summary>
+        internal void Soon(long now) => _next = Math.Min(_next, now + 1500);
         internal void Timed(double ms) { if (ms > 25) _slow++; }
 
         // Match has a team context of its own. Resolve the actual HomeTeam / AwayTeam object first.

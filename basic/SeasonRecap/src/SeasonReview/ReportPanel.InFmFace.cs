@@ -20,8 +20,8 @@ namespace SeasonReview
         private bool OwnPhoto => _ownFaceTex != null;
         private bool NoFace => Plugin.Overlays ? !OwnPhoto : !(_deskCapPhoto || !_capStood && _ipAsstId != null);
         private string FaceId => Plugin.Overlays ? _ownFace?.Id : _ipAsstId;
-        private ArtworkPixels FacePix => Plugin.Overlays ? OwnPhoto ? _ownFace.Pix : null : _deskCapPhoto ? _ipAsstPix : null;
-        private Texture2D FaceTex => Plugin.Overlays ? _ownFaceTex : _deskCapPhoto ? _ipAsstTex : null;
+        private ArtworkPixels FacePix => Plugin.Overlays ? OwnPhoto ? _ownFace.Pix : null : NoFace ? null : _ipAsstPix;
+        private Texture2D FaceTex => Plugin.Overlays ? _ownFaceTex : NoFace ? null : _ipAsstTex;
         private static string OwnFaceFolder => Path.Combine(BepInEx.Paths.ConfigPath, "야고비 비서 사진");
 
         partial void PumpFace(DateTime now)

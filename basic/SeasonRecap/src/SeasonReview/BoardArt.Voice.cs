@@ -88,14 +88,19 @@ namespace SeasonReview
                 catch (Exception) { return null; }   // the older line takes it
             }
 
-            internal bool Can(BoardArt art, string minute)
+            /// <summary>cap-look-stay-v1: words alone, for a line that came without its pieces or with pieces that cannot be read.</summary>
+            internal static Voice Of(string text) => string.IsNullOrWhiteSpace(text) ? null : new Voice { Stamp = text, _words = new[] { new Run { Text = text } } };
+
+            /// <summary>cap-look-stay-v1 (jacob 12-26 15:33 KST '갑자기이렇게바뀜'): one letter the pack does not have sent the whole line to the older look, with another
+            /// picture and its last row cut. Now only that letter changes. Null = no words are left.</summary>
+            internal Voice Fit(BoardArt art)
             {
-                bool all = art.Can("비서긴급할 일·…%") && art.Can(minute) && art.Can(When) && art.Can(Kind) && art.Can(Todo) && art.Can(RingName);
-                foreach (var r in _words) all &= art.Can(r.Text);
-                foreach (var l in Lines) all &= art.Can(l.Name) && art.Can(l.A) && art.Can(l.B);
-                foreach (var o in _others) foreach (var l in o.Lines) all &= art.Can(l.Name) && art.Can(l.A) && art.Can(l.B);
-                return all;
+                Kind = art.Known(Kind); When = art.Known(When); Todo = art.Known(Todo); RingName = art.Known(RingName); Who = art.Known(Who); bool any = false;
+                for (int i = 0; i < _words.Length; i++) { _words[i].Text = art.Known(_words[i].Text); any |= Has(_words[i].Text.Trim()); }
+                Letters(art); foreach (var o in _others) { o.Who = art.Known(o.Who); o.RingName = art.Known(o.RingName); o.Letters(art); }
+                return any ? this : null;
             }
+            private void Letters(BoardArt art) { foreach (var l in Lines) { l.Name = art.Known(l.Name); l.A = art.Known(l.A); l.B = art.Known(l.B); } }
 
             // ---- where things stand; x and y are told inside the box ----
             private const float Cells = 179f, Bar = 54f, StatGap = 10f, FaceW = 40f, Drained = 44f, Tri = 7f;

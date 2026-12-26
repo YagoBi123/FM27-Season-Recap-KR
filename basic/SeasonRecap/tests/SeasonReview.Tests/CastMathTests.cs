@@ -77,11 +77,11 @@ namespace SeasonReview.Tests
         }
 
         [Theory]
-        [InlineData(0, 0, 0, 0, 14, 330)]            // no scorer card
+        [InlineData(0, 0, 0, 0, 14, 424)]            // no scorer card
         [InlineData(20, 60, 330, 262, 20, 330)]      // folded out: right under it
-        [InlineData(20, 60, 330, 380, 1012, 100)]    // no room under it: top right
-        [InlineData(1100, 60, 330, 262, 14, 330)]    // the user keeps it at the right
-        [InlineData(300, 380, 330, 240, 1012, 100)]  // pulled down to the bottom
+        [InlineData(20, 60, 330, 380, 1070, 100)]    // no room under it: top right
+        [InlineData(1100, 60, 330, 262, 14, 424)]    // the user keeps it at the right
+        [InlineData(300, 380, 330, 240, 1070, 100)]  // pulled down to the bottom
         public void The_way_of_the_goal_never_lies_on_the_scorer_card(float x, float y, float w, float h, float left, float top)
         {
             var path = new CastPath(); path.Seat(x, y, w, h, 1456);
@@ -153,6 +153,196 @@ namespace SeasonReview.Tests
             for (int i = 0; i < 2; i++) Put(ring, ms += 250, x, 30);
             Assert.Equal(tail, CastMath.LongBall(ring, out int from, out int to, out double metres));
             if (tail) { Assert.True(from > to); Assert.Equal(looks * step, metres, 1); }
+        }
+
+        [Fact]
+        public void Numbers_in_one_heap_are_drawn_apart_and_inside()
+        {
+            float[] x = { 100, 104, 106, 104, 140, 200 }, y = { 190, 195, 180, 195, 199, 150 };
+            CastMath.Apart(x, y, 20, 10, 10, 234, 200);
+            for (int i = 0; i < 6; i++) { Assert.InRange(x[i], 10, 234); Assert.InRange(y[i], 10, 200); for (int j = 0; j < i; j++) Assert.True(Math.Sqrt(Math.Pow(x[i] - x[j], 2) + Math.Pow(y[i] - y[j], 2)) > 18.5, i + " " + j); }
+            Assert.Equal(200, x[5]); Assert.Equal(150, y[5]);   // the one alone stays
+        }
+
+        [Fact]
+        public void A_card_that_was_pulled_stays_there_and_on_the_screen()
+        {
+            var grip = new CastGrip(); grip.Read("path 900 100 1 corner 5000 -20 1 nothing 1 2 1 xi x 3 1 race - - 1.2 duel 1 2");
+            Assert.Equal("path 900 100 1 corner 5000 -20 1 race - - 1.2", grip.Write());
+            var path = new CastPath(); var card = new CastGrip.Area { X = 14, Y = 330, W = 372, H = 196 };
+            Assert.True(grip.Shift(path, card, 1456, 818)); Assert.Equal(886, path.Dx); Assert.Equal(-230, path.Dy); Assert.False(grip.Shift(path, card, 1456, 818));
+            var dir = new CastDir(); grip.Shift(dir, new CastGrip.Area { X = 14, Y = 458, W = 372, H = 162 }, 1456, 818); Assert.Equal(1456 - 372, 14 + dir.Dx); Assert.Equal(0, 458 + dir.Dy);
+            grip.Read(""); Assert.True(grip.Shift(path, card, 1456, 818)); Assert.Equal(0, path.Dx);   // back at the first place
+        }
+
+        [Fact]
+        public void One_size_and_one_place_for_the_corner_cards_and_the_lower_left_corner_stays()
+        {
+            var grip = new CastGrip(); var dir = new CastDir(); var xi = new CastXi(); var small = new CastGrip.Area { X = 14, Y = 458, W = 372, H = 162 }; var tall = new CastGrip.Area { X = 14, Y = 346, W = 404, H = 274 };
+            CastGrip.Area Now(CastScene scene, CastGrip.Area first) { grip.Shift(scene, first, 1456, 818); return new CastGrip.Area { X = first.X * scene.Z + scene.Dx, Y = first.Y * scene.Z + scene.Dy, W = first.W * scene.Z, H = first.H * scene.Z }; }
+            var card = Now(dir, small); grip.Seat(dir, card, default, 1456, 818);
+            grip.Plain = true; Assert.Equal(CastGrip.Spot.Pull, grip.At(grip.Strip.X + grip.Strip.W - 8, grip.Strip.Y + 8)); grip.Plain = false; Assert.Equal(CastGrip.Spot.Close, grip.At(grip.Strip.X + grip.Strip.W - 8, grip.Strip.Y + 8));
+            Assert.Equal(CastGrip.Spot.Size, grip.At(grip.Knob.X + 5, grip.Knob.Y + 5)); Assert.False(grip.Knob.Meets(card)); Assert.False(grip.Knob.Meets(grip.Strip));
+            Assert.True(grip.Size(dir, grip.Pulled(dir, card, 1, 386, 458, 386 + 372 * .25f, 458 - 162 * .25f)));   // the corner pulled out by a quarter
+            card = Now(dir, small); Assert.Equal(1.25f, dir.Z, 2); Assert.Equal(14, card.X, 1); Assert.Equal(620, card.Y + card.H, 1);
+            grip.Put(dir, 100, 200, card.H); card = Now(dir, small); Assert.Equal(200, card.Y, 1); float foot = card.Y + card.H;
+            card = Now(xi, tall); Assert.Equal(1.25f, xi.Z, 2); Assert.Equal(100, card.X, 1); Assert.Equal(foot, card.Y + card.H, 1);
+            grip.Size(xi, 9); card = Now(xi, tall); Assert.Equal(CastGrip.Largest, xi.Z, 2); Assert.True(card.Y >= 0 && card.Y + card.H <= 818);
+            grip.Size(xi, .1f); Assert.Equal("corner 100 402.5 0.7", grip.Write());
+            var again = new CastGrip(); again.Read(grip.Write()); Assert.Equal(.7f, again.Zoom("corner"), 2); Assert.Equal(1f, again.Zoom("path"));
+        }
+
+        // ---- cast-tactic-v1 ----
+
+        private static CastMath.Ring Passed(bool mirrored, bool lost = false)
+        {
+            var ring = new CastMath.Ring();
+            void At(long ms, double bx, double by, params (int No, int Side, double X, double Y)[] men)
+            {
+                if (mirrored) { bx = 105 - bx; by = 68 - by; for (int i = 0; i < men.Length; i++) men[i] = (men[i].No, men[i].Side, 105 - men[i].X, 68 - men[i].Y); }
+                Put(ring, ms, bx, by, men);
+            }
+            (int, int, double, double) a = (6, 1, 40, 30), b = (10, 1, 74, 20), d1 = (4, 2, 50, 12), d2 = (5, 2, 55, 40), d3 = (7, 2, 60, 26), d4 = (8, 2, 66, 50), d5 = (3, 2, 86, 20), gk = (1, 2, 102, 34);
+            At(0, 40, 30, a, b, d1, d2, d3, d4, d5, gk); At(250, 40.5, 30, a, b, d1, d2, d3, d4, d5, gk);
+            At(500, 50, 27, a, b, d1, d2, d3, d4, d5, gk); At(750, 60, lost ? 26 : 24, a, b, d1, d2, (7, 2, 60, lost ? 26 : 29), d4, d5, gk);
+            At(1000, 74, 20, a, b, d1, d2, d3, d4, d5, gk); At(1250, 74.5, 20, a, b, d1, d2, d3, d4, d5, gk);
+            return ring;
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_pass_counts_the_men_it_leaves_behind_whichever_way_we_attack(bool mirrored)
+        {
+            var p = CastPlay.Over(Passed(mirrored), !mirrored);
+            Assert.Equal((6, 10, 4), (p.From, p.To, p.Beaten)); Assert.Equal(40.5, p.X0, 3); Assert.Equal(74, p.X1, 3); Assert.Equal(20, p.Y1, 3); Assert.Equal(6, p.Foes.Count); Assert.Equal(4, p.Foes.FindAll(m => m.Hot).Count);
+            Assert.Null(CastPlay.Over(Passed(mirrored), mirrored)); Assert.Null(CastPlay.Over(Passed(mirrored), !mirrored, 5)); Assert.Null(CastPlay.Over(Passed(mirrored, true), !mirrored));   // backwards; too few; they touched it
+        }
+
+        [Theory]
+        [InlineData(3, 1, true, 4, false)]
+        [InlineData(3, 2, false, 4, false)]
+        [InlineData(2, 0, false, 4, false)]
+        [InlineData(3, 1, false, 2, false)]   // not long enough
+        [InlineData(4, 1, true, 4, true)]     // the ball is there too
+        public void More_of_ours_on_one_side(int us, int them, bool told, int looks, bool ball)
+        {
+            var ring = new CastMath.Ring(); var men = new System.Collections.Generic.List<(int, int, double, double)> { (6, 1, 66, ball ? 12 : 36), (2, 2, 90, 34), (1, 2, 103, 34) };
+            for (int i = 0; i < us - (ball ? 1 : 0); i++) men.Add((10 + i, 1, 70 + 6 * i, 4 + 4 * i)); for (int i = 0; i < them; i++) men.Add((20 + i, 2, 82, 8 + 5 * i));
+            var without = men.ToArray(); for (int m = 3; m < without.Length; m++) if (without[m].Item2 == 1) without[m].Item4 = 40;
+            for (int i = 0; i < 6; i++) Put(ring, i * 250, 66, ball ? 12 : 36, i >= 6 - looks - 1 ? men.ToArray() : without);
+            var free = CastPlay.Free(ring, true); Assert.Equal(told, free != null);
+            if (told) { Assert.True(free.Left); Assert.Equal((us, them, ball), (free.Us, free.Them, free.Ball)); }
+        }
+
+        [Theory]
+        [InlineData(10, 26, true, false)]     // won far back, a quick shot
+        [InlineData(10, 26, false, false)]    // it goes in: told as a goal
+        [InlineData(60, 26, true, false)]     // too slow
+        [InlineData(10, 26, true, true)]      // a free kick: the ball lay still
+        public void The_clock_of_a_counter(int looks, double from, bool wide, bool still)
+        {
+            var ring = new CastMath.Ring(); long ms = 0; (int, int, double, double) foe = (5, 2, from - 1, 40), gk = (1, 2, 104, 34);
+            Put(ring, ms, from, 40, foe, gk); Put(ring, ms += 250, from, 40, foe, gk);
+            if (still) for (int i = 0; i < 6; i++) Put(ring, ms += 250, from + 3, 40, (9, 1, from + 3, 40), foe, gk);
+            for (int i = 0; i <= looks; i++) { double x = from + 3 + (84 - from - 3) * i / looks; Put(ring, ms += 250, x, 40, (9, 1, x, 40), foe, gk); }
+            Put(ring, ms += 250, 93, 37, (9, 1, 84, 40), foe, gk); Put(ring, ms += 250, 102, 35, (9, 1, 84, 40), foe, gk); long shot = ms;
+            for (int i = 0; i < 7; i++) Put(ring, ms += 250, wide ? 100 + i % 2 * .3 : 104.4, 35, (9, 1, 84, 40), foe, gk);
+            var b = CastPlay.Counter(ring, true, ms); bool told = wide && !still && looks <= 10;
+            Assert.Equal(told, b != null); if (!told) return;
+            Assert.Equal(2.5, b.Seconds, 2); Assert.Equal(55, b.Metres, 1); Assert.Equal(9, b.Shooter); Assert.Equal(84, b.Way[^1].X, 2); Assert.Null(CastPlay.Counter(ring, true, shot + 500));   // not before it is clear what became of the shot
+        }
+
+        private static System.Collections.Generic.List<(int, string)> Eleven(string places, int first = 1) { var all = new System.Collections.Generic.List<(int, string)>(); foreach (string p in places.Split(' ')) all.Add((first++, p)); return all; }
+
+        [Fact]
+        public void Another_formation_counts_when_it_stays()
+        {
+            var w = new CastPlay.ShapeWatch(); var a = Eleven("GK DR DC DC DL DM DM AMC AMR AML ST"); var b = Eleven("GK MR DC DC DC MC MC MC STC ML STC"); b[10] = (77, "STC");
+            Assert.False(w.Take(a, 50, 0)); Assert.False(w.Take(b, 60, 1000)); Assert.False(w.Take(a, 61, 20000)); Assert.False(w.Take(b, 62, 30000)); Assert.False(w.Take(b.GetRange(0, 10), 63, 50000)); Assert.False(w.Take(b, 63, 80000));
+            Assert.True(w.Take(b, 64, 81000)); Assert.Equal(("4-2-3-1", "3-5-2", 62), (w.From, w.To, w.Minute)); Assert.Equal(11, w.Seats.Count); Assert.Equal(w.Seats[0].X0, w.Seats[0].X1); Assert.Equal(82, w.Seats[10].X0);   // the new man takes the seat of the one who went
+            Assert.False(w.Take(b, 70, 200000));
+        }
+
+        [Fact]
+        public void Ten_minutes_before_and_after_a_change()
+        {
+            FlowBook Until(int last) { var book = new FlowBook(); for (int m = 1; m <= last; m++) book.Add("m", m, m <= 60 ? m * .01 : .6 + (m - 60) * .05, 0, m <= 60 ? m / 10 : 6 + (m - 60) / 3, 0); return book; }
+            var w = new CastPlay.AfterWatch(); w.Note(60, 1, ""); w.Note(60, 3, "공격형"); w.Note(61, 1, "");
+            var at70 = Until(70); Assert.Null(w.Take(69, at70)); var r = w.Take(70, at70);
+            Assert.Equal("공격형으로 바꾼 뒤 10분", r.Title); Assert.Equal((1d, 3d), (r.Shots0.Value, r.Shots1.Value)); Assert.Equal(.1, r.Xg0, 3); Assert.Equal(.5, r.Xg1, 3); Assert.Null(w.Take(71, at70));
+            w.Note(5, 3, "공격형"); Assert.Null(w.Take(15, at70)); w.Note(60, 2, "3-5-2"); Assert.Null(w.Take(80, at70)); w.Note(60, 1, ""); Assert.Null(w.Take(70, new FlowBook()));
+            Assert.Equal("3-4-3으로", "3-4-3" + CastPlay.Ro("3-4-3")); Assert.Equal("로", CastPlay.Ro("3-5-2")); Assert.Equal("공격형", CastPlay.Mind("Attacking")); Assert.Equal("극단적 수비형", CastPlay.Mind("Very Defensive")); Assert.Equal("지배형", CastPlay.Mind("지배형")); Assert.Equal("", CastPlay.Mind("1131965302"));
+            Assert.Equal("4-2-3-1", CastPlay.Digits("4-2-3-1 Wide")); Assert.Equal("", CastPlay.Digits("Custom 11"));
+        }
+
+        [Fact]
+        public void The_new_kinds_are_in_the_settings_and_on_at_first()
+        {
+            foreach (string kind in new[] { "over", "more", "count", "turn", "after" }) { Assert.Contains(kind, CastStore.Kinds.Split(',')); Assert.Contains(kind, CastStore.First.Split(',')); }
+        }
+
+        // Every card with a place says where it is, stays inside its own card and on the screen, whatever its size.
+        [Fact]
+        public void No_word_and_no_picture_leaves_its_card()
+        {
+            CastStore.Show Show(string kind, string title, string sub, params (string A, string B, string C, int On)[] rows) { var s = new CastStore.Show { Kind = kind, Title = title, Sub = sub, Tag = "레이턴 미드필더", Note = "노팅엄 미드필더", Mark = 7 }; foreach (var r in rows) s.Rows.Add(new CastStore.Row { A = r.A, B = r.B, C = r.C, On = r.On, V = 60, W = 1 }); return s; }
+            var path = new CastPath { Path = new CastMath.GoalPath { GoalX = 0, GoalY = 34, Seconds = 9 } };
+            for (int i = 0; i < 6; i++) { path.Path.Touches.Add(new CastMath.Touch { No = i, X = 40 - 6 * i, Y = 30 + i, ToX = 38 - 6 * i, ToY = 31 + i }); path.Names.Add("Yalcouyé-Kristian"); }
+            var tail = new CastTail { Who = "Yalcouyé-Kristian의 긴 패스", Metres = 41 }; tail.Way.Add((10, 10)); tail.Way.Add((50, 40));
+            var far = new CastPlay.Pass { Beaten = 11, X0 = 0, Y0 = 68, X1 = 104, Y1 = 0, Metres = 124 }; for (int i = 0; i < 11; i++) far.Foes.Add(new CastPlay.Dot { X = 105 * (i % 2), Y = i * 6.8, Hot = true });
+            var much = new CastMath.Ring(); for (int i = 0; i < 6; i++) Put(much, i * 250, 70, 60, (2, 1, 70, 60), (3, 1, 80, 67.9), (4, 1, 100, 67), (5, 1, 90, 50), (6, 1, 75, 64), (7, 1, 85, 60));
+            var lost = new CastPlay.Break { Seconds = 9.8, Metres = 84 }; lost.Way.Add(new CastPlay.Dot { X = 1, Y = 67.5 }); lost.Way.Add(new CastPlay.Dot { X = 60, Y = 0 }); lost.Way.Add(new CastPlay.Dot { X = 98, Y = 2 }); lost.Foes.Add(new CastPlay.Dot { X = 105, Y = 68 });
+            var turn = new CastTurn { From = "4-1-2-2-1", To = "3-1-4-1-1", When = "90′" }; for (int i = 0; i < 11; i++) turn.Seats.Add(new CastPlay.Seat { X0 = 6, Y0 = 6 * i, X1 = 88, Y1 = 66 - 6 * i });
+            foreach (var scene in new CastScene[] { new CastDir { Shares = new[] { 100, 0, 0 }, When = "90′" }, path, tail,
+                new CastOver { Pass = far, From = "Yalcouyé-Kristian", To = "Kristiansen-Longname", When = "90′" }, new CastMore { S = CastPlay.Free(much, true), When = "90′" },
+                new CastCount { S = lost, When = "90′" }, turn, new CastAfter { When = "90′", S = new CastPlay.After { Title = "극단적 공격형으로 바꾼 뒤 10분", Shots0 = 0, Shots1 = 14, Xg0 = 0, Xg1 = 2.31 } }, new CastAfter { When = "90′", S = new CastPlay.After { Title = "전술 바꾼 뒤 10분", Xg0 = 1.2 } },
+                new CastTower { S = Show("tower", "", "", ("19", "맨체스터 유나이티드", "+1", 0), ("20", "맨체스터 유나이티드", "101점", 1), ("21", "Wolverhampton", "동점", 0)) },
+                new CastDuel { Face = "a", S = Show("duel", "Kristiansen-Longname", "Yalcouyé", ("10위", "최근 5경기 승리", "9위", 2), ("22", "시즌 골", "4", 1), ("0", "시즌 도움", "0", 0), ("7.0", "평점", "7.7", 2), ("15", "스피드", "14", 1)) },
+                new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "37경기까지 모은 승점", "", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) } })
+            {
+                var k = new CastInk(); k.Begin(1456, 818); scene.Frame(k, new CastTone(), new Flat(), scene.Length * .75f); var b = k.Body; Assert.True(b.W > 0, scene.Kind);
+                Assert.True(b.X >= 0 && b.Y >= 0 && b.X + b.W <= 1456 && b.Y + b.H <= 818, scene.Kind);
+                foreach (var w in k.Words) { Assert.True(w.X >= b.X && w.X + w.W <= b.X + b.W + .5f && w.Y - w.Size / 2 >= b.Y && w.Y + w.Size / 2 <= b.Y + b.H, scene.Kind + ": " + w.Text); Assert.True(CastInk.Em(w.Text) * w.Size <= w.W + .5f, scene.Kind + " cut: " + w.Text); Assert.True(w.Size >= 9, scene.Kind + " small: " + w.Text + " " + w.Size); }
+                foreach (var p in k.Pictures) Assert.True(p.X >= b.X && p.X + p.W <= b.X + b.W && p.Y >= b.Y && p.Y + p.H <= b.Y + b.H, scene.Kind + " picture");
+                Assert.Contains(scene.Place, CastScene.Places);
+            }
+        }
+        private sealed class Flat : ICastEye { public bool Ready => true; public bool Spot(double x, double y, double high, out float sx, out float sy) { sx = (float)x * 12; sy = (float)(y * 8 - high * 5); return true; } public bool Man(int side, int no, out double x, out double y) { x = y = 0; return false; } }
+
+        [Theory]
+        [InlineData(14, 330, 430, 212, false, false)] [InlineData(14, 5, 430, 212, false, true)] [InlineData(14, 140, 290, 280, false, true)] [InlineData(14, 330, 430, 212, true, true)] [InlineData(1166, 300, 290, 300, false, false)]
+        public void The_strip_lies_outside_the_card(float x, float y, float w, float h, bool scorer, bool under)
+        {
+            var grip = new CastGrip(); var card = new CastGrip.Area { X = x, Y = y, W = w, H = h };
+            grip.Seat(new CastDir(), card, scorer ? new CastGrip.Area { X = 14, Y = 60, W = 440, H = 262 } : default, 1456, 818);
+            Assert.False(grip.Strip.Meets(card)); Assert.False(grip.Strip.Meets(grip.Knob)); Assert.Equal(under, grip.Strip.Y > y); Assert.InRange(grip.Strip.X, 0, 1456 - grip.Strip.W);
+            float mid = grip.Strip.Y + 15, right = grip.Strip.X + grip.Strip.W;
+            Assert.Equal(CastGrip.Spot.Close, grip.At(right - 12, mid)); Assert.Equal(CastGrip.Spot.Settings, grip.At(right - 42, mid)); Assert.Equal(CastGrip.Spot.Off, grip.At(right - 110, mid));
+            Assert.Equal(CastGrip.Spot.Pull, grip.At(grip.Strip.X + 20, mid)); Assert.Equal(CastGrip.Spot.Pull, grip.At(x + 50, y + 50)); Assert.Equal(CastGrip.Spot.None, grip.At(700, 700));
+        }
+
+        [Fact]
+        public void The_eleven_without_an_average_say_how_often_they_played()
+        {
+            Assert.True(CastStore.Receive("{\"rat\":{\"Rui Araki\":7.04,\"Bad\":11},\"app\":{\"Vasilije Marković\":0,\"Cupps\":3,\"No\":\"x\"}}"));
+            Assert.Equal(new[] { "Rui Araki" }, CastStore.Ratings.Keys); Assert.Equal(0, CastStore.Games["Vasilije Marković"]); Assert.Equal(3, CastStore.Games["Cupps"]); Assert.Equal(2, CastStore.Games.Count);
+        }
+
+        [Theory]
+        [InlineData("GK,DR,DC,DC,DL,DM,DM,AMC,AMR,AML,ST")] [InlineData("GK,DC,DC,DC,WBL,WBR,MC,MC,MC,ST,ST")] [InlineData("GK,DR,DC,DC,DL,DM,MC,MC,AMR,AML,ST")] [InlineData("GK,DR,DC,DC,DL,MR,MC,MC,ML,ST,ST")]
+        public void The_line_up_keeps_its_size_and_no_two_names_meet(string shape)
+        {
+            var places = shape.Split(','); var seats = CastMath.Seats(places); var xi = new CastXi { Shape = "x" };
+            for (int i = 0; i < 11; i++) xi.Men.Add(new CastXi.Man { Name = "Kristiansen" + (char)('A' + i), Rate = i == 3 ? "첫 출전" : "7.0", No = 30 + i, Deep = seats[i].Deep, Side = seats[i].Side });
+            var k = new CastInk(); k.Begin(1456, 818); xi.Frame(k, new CastTone(), null, 4f);
+            Assert.Equal(274, k.Body.H); Assert.Equal(404, k.Body.W);
+            var names = k.Words.FindAll(w => w.Text.StartsWith("Kristiansen")); Assert.Equal(11, names.Count);
+            for (int i = 0; i < 11; i++)
+            {
+                Assert.InRange(names[i].X, k.Body.X, k.Body.X + k.Body.W - names[i].W); Assert.InRange(names[i].Y, k.Body.Y + 36, k.Body.Y + k.Body.H - 8);
+                for (int j = 0; j < i; j++) Assert.True(Math.Abs(names[i].Y - names[j].Y) > 15 || Math.Abs(names[i].X + names[i].W / 2 - names[j].X - names[j].W / 2) >= (names[i].W + names[j].W) / 2, names[i].Text + names[j].Text);
+            }
         }
     }
 }

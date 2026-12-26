@@ -24,4 +24,4 @@
 :is(.mrcard,.ht-pop)[data-ovt=crst][data-ovt]{--tb:var(--kc);--ti:var(--ki);--tis:var(--ks);--tps:var(--ks);--tpi:var(--ki);--tpa:var(--kg);--tac:var(--kg);--tln:var(--kf);--tc:var(--kd);--tc1:var(--kg);--tc1c:var(--kn);--tp:var(--kd);--tcr:0;--tbr:0;--tbt:var(--kg);--tbtc:var(--kn);--tlow:var(--ki);--tmg:var(--kg);--foef:var(--kf);--hotf:var(--ki);
 --hb:transparent;--hl:2px solid var(--kf);--hi:var(--ki);--hn:var(--ki);--hop:.72;--hk:var(--kg);--hkc:var(--kn);--hr:var(--kg);--hrc:var(--kn);--hs:var(--kg);--hpf:0 0 0 3px var(--ki);--rb:var(--kd);--rbr:0;--rh:var(--ki);--rt0:var(--kt);--rl:var(--kd);--rg:var(--kg);--rf:var(--ki);--rfo:var(--kf)}
 :is(.mrcard,.ht-pop)[data-ovt=crst][data-ovt] :is(.mra-t,.hta-t,.mra-star>b,.mra-tag,.mra-k b,.ht-tag){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif!important;font-weight:800!important}
-:is(.mrcard,.ht-pop)[data-ovt=crst][data-ovt] :is(.mra-gl li,.mra-rts>span,.hta-pl>div,.ftk-ch,.ht-kc span){background:var(--kc)!important}
+:is(.mrcard,.ht-pop)[data-ovt=crst][data-ovt] :is(.mra-gl li>span,.mra-xi,.hta-pl>div,.ftk-ch,.ht-kc span){background:var(--kc)!important}

@@ -221,6 +221,10 @@ namespace SeasonReview
             var oldTable = root["table"]?.Deserialize<List<Row>>(Options) ?? new List<Row>();
             foreach (var row in oldTable)
                 if (row.team != null && row.logo is int logo && logo > 0) d.TeamIds[row.team] = (uint)logo;
+            // crest-first-v1 (jacob 12-26: 파리 생제르맹 stood as '파' for 40 s after the day moved on): this plan reads no club ids for fixtures,
+            // so every opponent outside our table lost his crest until the full read. The ids of the last full read are kept.
+            foreach (var kept in root["crests"]?.Deserialize<Dictionary<string, uint>>(Options) ?? new Dictionary<string, uint>())
+                d.TeamIds.TryAdd(kept.Key, kept.Value);
             bool tableReady = d.Standings.Count >= Math.Max(2, oldTable.Count) &&
                 d.Standings.All(r => r.Position > 0 && r.Points != null) && d.Standings.Select(r => r.Team).Distinct().Count() == d.Standings.Count;
             if (tableReady)

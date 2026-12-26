@@ -221,7 +221,14 @@ namespace SeasonReview
             float y = 0f;
             if (w.Rows != null)
             {
-                Heading(on, "지금 순위", y, u, wide); y += 52f;
+                Heading(on, "지금 순위", y, u, wide);
+                if (w.Note != null)
+                {
+                    float at = 30f + BoardWide("지금 순위") * 23f, span = BoardWide(w.Note) * 20f + 24f;
+                    var pill = Fill(on, at * u, (y + 10f) * u, span * u, 34f * u, Pc(243, 198, 74)); Round(pill, 6f * u);
+                    Say(pill, w.Note, 0f, 17f, span, 20f, Pc(26, 10, 42), u, TextAnchor.MiddleCenter);
+                }
+                y += 52f;
                 foreach (var r in w.Rows)
                 {
                     bool ours = r[3].Length > 0; Color ink = ours ? Color.white : Set51.Text;

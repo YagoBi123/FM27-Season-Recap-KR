@@ -1425,7 +1425,7 @@ namespace SeasonReview
                 && (_igShownAt - _scorerGoalAt).TotalSeconds >= -2;
             bool lead = !_scorerPreviewMode && fresh && !paired && !folded && !_fjView.Compact && !string.IsNullOrEmpty(_scorerMoment?.Word)
                 && ShowMomentCentre(now, corrected);
-            SetScorerDisplay(_scorerCard, !lead);
+            if (lead || resume) SetScorerDisplay(_scorerCard, !lead); else SoftShow(_scorerCard, true);
             _scorerShowing = true;
             if (!resume)
             {
@@ -1468,6 +1468,7 @@ namespace SeasonReview
             if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want);
         }
 
+        private bool _scorerFading;
         private void TickScorerLifetime(DateTime now)
         {
             if (!_scorerShowing || _momentUntil != DateTime.MinValue) return;
@@ -1479,6 +1480,8 @@ namespace SeasonReview
             _scorerAgeTick = now;
             double age = (now - _scorerShownAt).TotalSeconds;
             if (age >= _scorerHold) { DismissInFmScorer(); return; }
+            float left = Math.Clamp((float)(_scorerHold - age) / .25f, 0f, 1f);   // soft-v1: its faces and figures are let go at the end, so it fades just before
+            if (left < 1f || _scorerFading) { _scorerFading = left < 1f; _scorerCard.style.opacity = new StyleFloat(SoftSeen(left)); }
             _scorerShownFrames++;
             TickScorerDetails(now);
         }
@@ -1504,6 +1507,7 @@ namespace SeasonReview
             _scorerResume = _scorerShowing = false; _scorerActiveName = _scorerActiveFaceKey = null;
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _mvScorer.ClearHot();
             if (_scorerCard != null && _scorerCard.style.display != DisplayStyle.None) _scorerCard.style.display = DisplayStyle.None;
+            if (_scorerFading) { _scorerFading = false; if (_scorerCard != null) _scorerCard.style.opacity = new StyleFloat(1f); }
         }
 
         private void BuildInFmScorerQueued()

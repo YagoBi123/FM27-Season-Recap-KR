@@ -895,7 +895,7 @@
     const m=compSet();if(!m||!m.sale())return;
     const q=compQuote(liveShop());
     if(q.own||q.blocked||q.need)return notify(q.blocked||(q.need?fmt(q.need)+' 부족해요.':'이미 갖고 있어요.'));
-    pending={title:'구매 확인',button:'세트 받기',done:'대회 큰 세트를 받았어요. 다음 경기 날부터 바뀌어요.',
+    pending={title:'구매 확인',button:'세트 받기',done:'대회 큰 세트를 받았어요. 이제 다음 경기의 대회에 맞춰 바뀌어요.',
       html:'<p>대회 큰 세트　'+fmt(q.due)+'</p>'+(q.credit?'<p>이미 산 세트 값 '+fmt(q.credit)+'를 뺐어요. 그 세트는 그대로 쓸 수 있지만 따로 환불할 수는 없어요.</p>':'')+'<p>산 뒤 남는 코인　'+fmt(q.wallet-q.due)+'</p><p>이 세트는 환불이 안 돼요.</p>',
       run:()=>{
         const ok=tx(s=>{

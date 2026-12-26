@@ -264,21 +264,21 @@ namespace SeasonReview
         {
             if (_infoCard == null || _infoVisible == on) return;
             if (!on) _mvInfo.ClearHot();
-            DeskShow(_infoCard, _infoVisible = on);
+            SoftShow(_infoCard, _infoVisible = on);
         }
 
         private void SetBoardVisible(bool on)
         {
             if (_boardCard == null || _boardVisible == on) return;
             if (!on) _mvBoard.ClearHot();
-            DeskShow(_boardCard, _boardVisible = on);
+            SoftShow(_boardCard, _boardVisible = on);
         }
 
         private void SetSoloVisible(bool on)
         {
             if (_capCard == null || _capVisible == on) return;
             if (!on) _mvCap.ClearHot();
-            DeskShow(_capCard, _capVisible = on);
+            SoftShow(_capCard, _capVisible = on);
         }
 
         private void HideInFmInfo(string why)

@@ -62,12 +62,12 @@ namespace SeasonReview
         }
 
         // The win and title scenes lie over FM's whole result window. A mouse on its way to a button there must not keep them up,
-        // so those wait only while they are pulled; the thin strips wait for the mouse too.
+        // so those wait only while they are pulled; the thin strips and the small frame of the match wait for the mouse too.
         private void HoldMoment(MomentView v, DateTime now, bool look)
         {
             if (v?.Playing != true) return;
             var mover = MomentMover(v);
-            if (Held(ref _hdMoment, mover, now, look && (v.Save || mover.Placing)) && (now - v.Began).TotalSeconds > v.Length - HoldTail)
+            if (Held(ref _hdMoment, mover, now, look && (v.Save || v.Kind == "live" || mover.Placing)) && (now - v.Began).TotalSeconds > v.Length - HoldTail)
                 v.Began = now.AddSeconds(HoldTail - v.Length);
         }
 

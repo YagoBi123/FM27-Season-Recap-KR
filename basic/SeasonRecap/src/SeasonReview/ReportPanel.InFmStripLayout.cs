@@ -48,6 +48,7 @@ namespace SeasonReview
             private int _stripScreenW, _stripScreenH;
             private bool _stripRest;   // half-time: FM's own bar with its score and buttons is at the top
             private bool _restOwn;   // break-aside-v1: this place was given during a break
+            private bool _stripReport, _reportOwn;   // report-seat-v1: FM's own page of figures is open; pulled while it is
             private bool InBreak => IsStrip && _owner?._deskBreak == true;
             private float _seatX, _seatY;   // free-place-v1: where the strip is drawn; the user's own place (_x, _y) changes by a pull only
             private float _stripRight, _stripUnder;   // _stripUnder: lower edge of the board the last time this was placed
@@ -118,11 +119,12 @@ namespace SeasonReview
             {
                 if (_holder == null || width <= 0 || height <= 0) return;
                 float under = Id == "cap" && _owner?._boardVisible == true ? _owner._mvBoard.StripBounds.yMax : 0f;
-                bool rest = _owner?._deskBreak == true;
-                if (_stripRest == rest && _stripUnder == under && _stripWidth == width && _stripHeight == height && _stripUnit == unit && _stripZoom == _scale &&
+                bool rest = _owner?._deskBreak == true, report = PanelWatch.TeamReport;
+                if (!report) _reportOwn = false;
+                if (_stripRest == rest && _stripReport == report && _stripUnder == under && _stripWidth == width && _stripHeight == height && _stripUnit == unit && _stripZoom == _scale &&
                     _stripBottom == bottom && _stripScreenW == _scaleW && _stripScreenH == _scaleH) return;
                 _stripWidth = _approxW = width; _stripUnder = under;
-                _stripHeight = height; _stripRest = rest;
+                _stripHeight = height; _stripRest = rest; _stripReport = report;
                 _stripUnit = unit;
                 _stripBottom = bottom;
                 _stripScreenW = _scaleW;
@@ -168,7 +170,10 @@ namespace SeasonReview
                 if (_stripRest && free && !held && !_restOwn && y < .055f * sh && x < .64f * sw && x + w > .36f * sw) y = Mathf.Min(.058f * sh, Mathf.Max(0f, sh - h));
                 // ht-seat-v1 (PC 12-23, half-time): it lay over the momentum graph and a player's name. FM's half-time and full-time screens leave the
                 // right part of their head (.60 to .98 of the width, .12 to .28 of the height) empty.
-                if (_stripRest && Id == "cap" && !free && w <= .36f * sw && h <= .14f * sh) { x = .98f * sw - w; y = .2f * sh - h * .5f; }
+                // report-seat-v1 (jacob 12-26, the result page after 0-3): the 비서 he had put on the pitch lay over FM's momentum graph there. His place is for the
+                // pitch: on FM's page of figures it takes this empty part too, unless he pulls it on that page.
+                if (held && _stripReport) _reportOwn = true;
+                if (_stripRest && Id == "cap" && (!free || _stripReport && !_reportOwn) && !held && w <= .36f * sw && h <= .14f * sh) { x = .98f * sw - w; y = .2f * sh - h * .5f; }
                 _seatX = x; _seatY = y;
                 SeatStripButtons(x + w + 26 * _stripUnit * _scale > sw);
                 _holder.style.left = x;

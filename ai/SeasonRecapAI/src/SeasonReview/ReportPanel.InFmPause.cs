@@ -19,6 +19,7 @@ namespace SeasonReview
         private void TickPauseHold(DateTime now)
         {
             bool may = LiveMatch.LiveNow && !_open && !PanelWatch.TeamReport, on = may && LiveMatch.PausedNow(now);
+            Calm(now, 0);
             // They wait as well while they are being arranged or pulled, also when the match runs.
             bool desk = on || may && (_arOn || _mvBoard.Placing || _mvCap.Placing);
             // A long gap (an FM screen stood in front) is not our time to give back.

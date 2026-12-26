@@ -2507,7 +2507,7 @@ namespace SeasonReview
                 else P4HoverStop(_pp4);
             }
             else InvalidateSubPlacement();
-            _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
+            SoftShow(_ppBoard, on);
         }
 
         private void SetPpText(Label label, ref string cache, string value)

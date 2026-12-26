@@ -1204,7 +1204,7 @@ body.v6 #view-now .ltable td.num.neg{color:#ffabb2!important}
 body.v6 #view-now u,.v6 .bfp-ov .bf-tg,.v6 #md-prog :is(.mh,.hl,.ys-pos,.ys-wd){font-size:11px!important}
 body.v6 #view-now .cd-c.r{color:#ffdc8d!important}
 body.v6 .sp-ov .sp-box u{background:#434960!important;color:#fff!important}
-body.v6 .sp-ov .sp-box strong.r.D{color:#fff!important;background:#545d71!important}
+body.v6 .sp-ov .sp-box strong.r.D{color:#fff!important;background:#545d71!important}body.v6 .sp-ov .sp-box strong.r.W{color:#fff!important;background:#12734a!important}body.v6 .sp-ov .sp-box strong.r.L{color:#fff!important;background:#b3263a!important}html[data-theme=light] body.v6 .sp-ov .sp-box :is(.mvp b,.sp-man small){color:#7a5200!important}
 body.v6 #md-prog .fd{background:#50576a!important;color:#fff!important}
 body.v6 #md-prog .fw{background:#166044!important;color:#fff!important}
 body.v6 #md-prog .fl{background:#922e40!important;color:#fff!important}
@@ -2425,3 +2425,99 @@ html[data-theme="light"] #view-trophy .lg-hero .lg-hold em{color:#f3d77a!importa
 /* 비서 알림 창은 밝은 테마에서도 어두운 판이라 글자 변수도 어두운 판 것으로 (자기 판을 가진 테마는 제외) */
 html[data-theme="light"]:is(:not([data-uiskin]),[data-uiskin="claude-classic"]) .co-toast{--ink:#f2f2ee;--text:#f2f2ee;--muted:#b4b4b0;--line:#3a3a37;color:#f2f2ee}
 html[data-theme="light"]:is(:not([data-uiskin]),[data-uiskin="claude-classic"]) .co-toast .ht-pl>i{color:#f3d77a}
+/* soft-v1 (jacob 12-26 '스무스하게만들수있는부분들', '다른것들도'): a room and a window came up within one frame. Opacity only (no layout, nothing moves), once per
+   opening; :where keeps every animation a room or window already has. */
+@keyframes ygSoft { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  :where(html:not(.overlay) .view.on) { animation: ygSoft .16s ease-out; }
+  :where(html:not(.overlay)) :where(.tw-ov, .rw-ov, .diag-ov, .drawer, .pn-ov, .yz-ov, .gc-ov, .pl-ov, .ht-ov, .fm-ov, .ysh-ov, .yq-modal, .ypo-ov, #bdOv, #cpk, #yg-rpost, #ycl-ov) { animation: ygSoft .16s ease-out; }
+}
+
+/* read-v2 (12-26, every room and popup in every theme): words that could not be read */
+html[data-theme=light] body.v6 .yz-chip.g{color:#0d6b3a}
+html[data-theme=light] body.v6 #main .match642 .md-chip.md-top{--c:#0d6b3a}
+html[data-theme=light]:is([data-uiskin=claude-white],[data-uiskin=claude-epl],[data-uiskin=claude-liga],[data-uiskin=claude-bund],[data-uiskin=claude-seri],[data-uiskin=claude-cups],[data-uiskin=claude-road]) #view-trophy .lg-hero .lg-hold :is(em,small){color:#6b4a00!important}
+html[data-theme=light] body.v6 .rv-ev>b{color:#7a5600}
+html[data-theme=light] body.v6 .ol-dates button:not(.on) i.rL{color:#b5322c}html:not([data-theme=light]) body.v6 .ol-dates button:not(.on) i.rL{color:#ff938a}body.v6 .ol-dates button.on i:is(.rW,.rL,.rD){color:inherit}
+html:is([data-uiskin=claude-nova],[data-uiskin=claude-roar]) body.v6 #main .wk-r:is(.W,.D,.L){color:#0b0d12}
+/* long names: the analysis table fits its box, the condition window shows whole names */
+body.v6 .match642 .md-duo:not(.md-solo){grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}body.v6 .match642 .md-men td.md-who b{white-space:normal}body.v6 .match642 .md-men td.md-keys{min-width:7em}
+.cond-box{width:min(960px,94vw)}.cond-box .cdp-n small{white-space:nowrap}
+.jg-pit.jg-pit b{overflow-wrap:normal;word-break:keep-all;max-width:none;font-size:13px}
+.jg-man.jg-man em{white-space:nowrap;font-size:36px;padding-right:10px}.jg-man.jg-man{grid-template-columns:auto minmax(0,1fr) auto}.jg-man.jg-man li{padding-inline:8px;word-break:keep-all}.jg-man.jg-man .jg-face{width:76px;height:88px}
+html:is([data-uiskin=claude-epl],[data-uiskin=claude-liga],[data-uiskin=claude-bund],[data-uiskin=claude-seri],[data-uiskin=claude-cups],[data-uiskin=claude-road]) body.v6 #view-mcard .yz-mc .yz-lbl{color:#ddd2e6}
+body.v6 .ycard.r1.r1.r1 .yc-foot :is(.yc-rar,.yc-sea,.yc-rk){color:#fff;opacity:1}
+html[data-uiskin] body.v6 .rs-top .rs-k{color:#ffd98a!important}
+html[data-theme=light] body.v6 .mpk-sh:not(.ok) u{color:#1d2230}
+body.v6 .pw2-rv>span{min-width:0}body.v6 .pw2-rv>span>small{flex:none}
+body.v6 .opc-nm small{flex:0 1 auto}
+body.v6 .md-leaders .md-pair>:last-child{white-space:nowrap;flex:none}
+body.v6 .md-leaders .md-pair .md-flex{min-width:0;flex:1}body.v6 .md-leaders .md-flex>:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+body.v6 #view-records>.card.myt{max-width:none}
+body.v6 #view-comps .md-flex>.md-note:first-child{flex:none;white-space:nowrap}body.v6 #view-comps .md-pair>:is(.md-mint,.md-red,.md-chip,b):last-child{flex:none;white-space:nowrap}
+body.v6 #view-comps .md-leaders .md-pair>.md-flex:last-child{justify-content:flex-end}
+body.v6 .ns-chip:has(>.ns-inj)>small{display:none}
+body.v6 .fv-opts.n4{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+body.v6 .mlb-two:has(.mlb-tag){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}body.v6 .mlb-two>div{min-width:0}
+body.v6 .ns-chip>.ns-inj{padding:0;font-size:11px}body.v6 .ns-chip:has(>.ns-inj){padding-inline:5px;gap:2px}
+body.v6 :is(#v6rooms,.ach-tabs,.segs) button.on>:is(small,b){opacity:1;color:inherit}
+html:is([data-uiskin=claude-classic],[data-uiskin=claude-nova],[data-uiskin=claude-roar]) body.v6 .d10p-side .d10-btn.p{color:#101218}
+html[data-theme=light] body.v6 .who-h.lv-bad>small{color:#8f1226}
+body.reportmode #yg-back{display:none}
+html[data-uiskin] #view-review#view-review .dh-paper :is(p,span){color:#4a4436!important}html[data-uiskin] #view-review#view-review .dh-path>span.now :is(b,i,small){color:#1b1404!important}
+#view-review#view-review .dh-c>small{white-space:nowrap}
+#view-review#view-review .da-attack .da-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-review#view-review .dh-out>div>span{min-width:5.4em}
+#view-review#view-review .dh-m>.dh-c.pic{flex-grow:1.7}
+#view-review#view-review .dh-k .dh-v{flex:none;white-space:nowrap;font-weight:inherit;color:inherit}#view-review#view-review .dh-k .dh-v i{margin-left:1px}
+#view-review#view-review .dh-art :is(b,i,strong,u),#view-review#view-review .dh-pod>div>div{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+#view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-art{flex-wrap:wrap;overflow:hidden;row-gap:20em;align-content:flex-start}
+#view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-art>*{flex:0 0 auto;max-width:none}
+#view-review#view-review .dh-art .dh-medals{height:100%}
+#view-review#view-review .dh-art:has(.dh-aw) .dh-path{display:none}
+#view-review#view-review .dh-aw>div>small{white-space:nowrap}
+#view-review#view-review .da-hero.dh-honours{grid-template-columns:auto minmax(0,.5fr) minmax(0,1.9fr)}#view-review#view-review .da-hero.dh-players{grid-template-columns:auto minmax(0,.66fr) minmax(0,1.8fr);column-gap:18px}#view-review#view-review .dh-market .dh-k>div{gap:1em .35em;padding:0 8px;font-size:.86em}#view-review#view-review .da-hero.dh-market{grid-template-columns:auto minmax(0,.62fr) minmax(0,1.6fr);column-gap:18px}
+#view-review#view-review .dh-paper{flex:0 0 11em;min-width:0}
+@media(max-width:1899px){#view-review#view-review .dh-home .dh-c:nth-child(3),#view-review#view-review .dh-home .dh-c:nth-child(4){display:none}
+#view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-face.xl{height:min(74%,7.4em)}#view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-art{column-gap:14px}
+#view-review#view-review .dh-club .dh-stand svg{height:60%}#view-review#view-review .dh-pod>div>div b{font-size:2em}#view-review#view-review .dh-sign strong{font-size:1.15em}
+#view-review#view-review .dh-table .dh-t h2{font-size:clamp(1.1em,1.4vw,1.9em)}}
+@media(max-width:1899px){#view-review#view-review :is(.dh-honours,.dh-players) .dh-face.xl{height:min(70%,6.6em)}#view-review#view-review .dh-players .dh-pod>div>div b{font-size:1.8em}#view-review#view-review .dh-medals{gap:12px}#view-review#view-review .dh-medals i:first-child{width:38px}#view-review#view-review .dh-medals b{font-size:1.5em}}
+#view-review#view-review .dh-t>span{white-space:nowrap!important;flex:none}
+#view-review#view-review .dh-home .dh-star>div>span{display:block}
+body.v6 .rv-row .rv-n em{white-space:normal;overflow:visible;word-break:keep-all}
+body.v6 .mlb .mlb-tb{font-size:clamp(12px,.8vw,14px)}
+body.v6 .mlb-two,body.v6 .mlb-two:has(.mlb-tag){grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+body.v6 #v6fmt.v6fmt :is(th,td){padding-inline:4px!important}
+body.v6 .dk-pitch .ycard .yc-ty{font-size:11px;letter-spacing:-.04em}
+body.v6 .md-squad .md-body :is(th,td){padding-inline:5px!important}
+body.v6 .mlb-two,body.v6 .mlb-two:has(.mlb-tag){grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr))}
+body.v6 .mlb .mlb-tb :is(th,td){padding-inline:4px}
+body.v6 .mlb .mlb-tb td:has(>.mlb-hb){min-width:56px!important}
+body.v6 .mlb .mlb-tag{display:block;width:max-content;margin:1px 0 0 auto;font-size:10px;line-height:1.3}
+body.v6 .md-squad .md-body td{font-size:13px}
+body.v6 .md-squad .md-body :is(th,td){padding-inline:3px!important}
+body.v6 .md-squad .md-body td{font-size:12.5px;letter-spacing:-.01em}
+#view-review#view-review .da-book .do-rank td:nth-child(2) *{white-space:nowrap}
+#view-review#view-review .da-book .do-rank :is(td,th){font-size:13px}
+#view-review#view-review .da-book .do-rank .do-form b{padding:1px;font-size:11px;min-width:17px;width:17px}
+body.v6 .md-game .md-flex>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+body.v6 .rv-row .rv-n em{overflow-wrap:normal;font-size:11px}
+body.v6 .rv-row .rv-n{display:block;min-width:0}
+body.v6 .rv-row .rv-n :is(b,em){display:block;margin:0}
+body.v6 .in-row>b{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+#view-review#view-review .dp-ladder>span.me b{color:rgb(from var(--da-gold) calc((135 - (r*.3 + g*.59 + b*.11))*99) calc((135 - (r*.3 + g*.59 + b*.11))*99) calc((135 - (r*.3 + g*.59 + b*.11))*99))}
+.mo-stub{flex-direction:row!important}.mo-stub :is(b,em,u){white-space:nowrap}
+.mompop .yflip{margin:0 8px 28px}
+.mompop .mo-main{width:172px}.mompop .mo-ttl{font-size:18px!important}.mompop .mo-sc{width:max-content}
+.mompop .mo-card:has(.mo-hero:is(.tro,.tab)) .mo-main{width:146px}
+@media(min-width:1061px){.st-ov.st-tabs .sv2 .sv-body .st-card.st-carch{grid-column:2!important}}
+:is(.dk-wage,.dk-legend) .r{background:var(--uin23,#5b6472);opacity:.75}
+.mompop .mo-card.k3 :is(.mo-ttl,.mo-who){color:#1c1300;opacity:1}
+@media(min-width:1100px){.ik-grid:has(>:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr))}}
+body.v6 .bm-kind{color:var(--on-acc,#0b1020)!important}
+body.v6 :is(.mompop,.scb-box) .cb-kicker,html[data-theme=light] .st-ov .sv-nav button[aria-current="page"]{color:var(--ink)!important}
+#view-review#view-review .da-hero.dh-club{grid-template-columns:auto fit-content(48%) minmax(0,1fr)}
+#view-review#view-review .dh-club .dh-stand{flex:0 1 auto;min-width:0}
+#view-review#view-review .dh-club .dh-stand svg{flex:0 1 auto;min-width:0}
+#view-review#view-review .dh-club .dh-stand>div{flex:none}

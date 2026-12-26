@@ -192,3 +192,6 @@ body.v6 #main#main#main .match642{--md-mint:var(--z-win,var(--z-gd2));--md-red:v
 #main>#v6bar>button.v6q{opacity:1}
 html body.v6 .opc.opc.opc.opc{--hero:color-mix(in srgb,var(--z-c1,var(--z-p)) 66%,#000)}html body.v6 .opc.opc.opc .opc-s{color:rgba(255,255,255,.86)}
 .sp-info .rd{color:var(--z-ac)}
+/* read-v2: 검은 상자를 테마 상자 색으로, 이적 장부 상자에 여백 */
+body.v6 #main#main .match642{--md-panel:var(--z-p);--md-edge:var(--z-l)}body.v6 #main#main .match642 .s642{--s-edge:var(--z-l)}body.v6 #main#main .match642 .s642 :is(.s642-goals,.s642-map){background:var(--z-p)}
+body.v6 #main#main .lgx-page .card:not(.lgx-strip){padding:var(--pv,16px) var(--ph,18px);background:var(--z-p)}

@@ -1600,6 +1600,9 @@ namespace SeasonReview
             public List<PromiseRow> promises;
             /// <summary>v5.14.2: rival clubs by name (fierce ones first list), null when the game gave none.</summary>
             public List<string> rivals, rivalsFierce;
+            /// <summary>crest-first-v1: club ids by name for clubs outside our table (cup and European opponents, friendlies, rivals).
+            /// The quick day read keeps this list, so a foreign opponent never waits for the full read to get a crest.</summary>
+            public SortedDictionary<string, uint> crests;
             public List<IssueRow> issues;
             public int? issuePlayers;
             public Crowd crowd;
@@ -2160,9 +2163,24 @@ namespace SeasonReview
             });
             Try(() =>
             {
-                foreach (var g in snap.recent.Concat(snap.next))
-                    if (g.opp != null && d.TeamIds.TryGetValue(g.opp, out var oppId)) g.logo = oppId;
+                foreach (var g in snap.recent.Concat(snap.next).Concat(snap.friendlies ?? new List<Game>()).Append(snap.nextFriendly))
+                    if (g?.opp != null && d.TeamIds.TryGetValue(g.opp, out var oppId)) g.logo = oppId;
             });
+        }
+
+        /// <summary>This season's opponents first (they can be drawn next), then the rest of the names we know; a small list, never more than 160.</summary>
+        internal static SortedDictionary<string, uint> CrestIds(SeasonData d, IEnumerable<string> table)
+        {
+            var skip = new HashSet<string>(table.Where(t => t != null), StringComparer.Ordinal);
+            if (d.Club != null) skip.Add(d.Club);
+            var names = d.Upcoming.Concat(d.UpcomingFriendlies).Concat(d.Matches).Select(m => m.Opponent).Concat(d.RivalsFierce).Concat(d.RivalsOther).Concat(d.TeamIds.Keys);
+            var list = new SortedDictionary<string, uint>(StringComparer.Ordinal);
+            foreach (var name in names)
+            {
+                if (list.Count >= 160) break;
+                if (name != null && !skip.Contains(name) && d.TeamIds.TryGetValue(name, out var id)) list[name] = id;
+            }
+            return list.Count > 0 ? list : null;
         }
 
         private static Game GameOf(MatchResult m, bool played) => new()
@@ -2844,6 +2862,7 @@ namespace SeasonReview
         {
             if (d.TrainingFacilityLabel != null || d.YouthFacilityLabel != null)
                 snap.facilities = new FacilityLabels { training = d.TrainingFacilityLabel, youth = d.YouthFacilityLabel };
+            Try(() => snap.crests = CrestIds(d, snap.table.Select(t => t.team)));
             Try(() => { if (d.RivalsFierce.Count > 0) snap.rivalsFierce = d.RivalsFierce.ToList(); if (d.RivalsOther.Count > 0) snap.rivals = d.RivalsOther.ToList(); });
             Try(() =>
             {

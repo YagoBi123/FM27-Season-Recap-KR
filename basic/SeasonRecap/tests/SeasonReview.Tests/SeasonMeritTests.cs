@@ -219,6 +219,24 @@ namespace SeasonReview.Tests
             Assert.Null(wide.Slots.Single(s => s.Role == "WBL").Id);
         }
 
+        // PC 12-26: Millar, a winger on 75, stood at DM before Solís, a holding midfielder on 59.
+        [Theory]
+        [InlineData("AML", "DM")]
+        [InlineData("AML", "M/AM L")]
+        [InlineData(null, "M/AM L")]
+        [InlineData(null, "AM RL")]
+        [InlineData("LW", "M C")]
+        public void AWingerIsNoHoldingMidfielderWhateverFmCallsHisBestPosition(string used, string best)
+        {
+            var natural = new HashSet<string>();
+            SeasonMerit.Naturals(new PlayerSeason { Position = used, BestPosition = best }, natural, new HashSet<string>());
+            Assert.Contains("AML", natural);
+            Assert.DoesNotContain("DM", natural);
+            var holder = new HashSet<string>();
+            SeasonMerit.Naturals(new PlayerSeason { Position = "DMCR", BestPosition = "M C" }, holder, new HashSet<string>());
+            Assert.Contains("DM", holder);
+        }
+
         [Fact]
         public void PlayersKeepTheirOwnRoleUnlessClearlyBetter()
         {

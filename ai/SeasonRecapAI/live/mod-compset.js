@@ -27,19 +27,19 @@
     var own = q.own, c = M.cfg(), all = on(own), tried = M.tried(), at = String(data().career || '') + '|' + String(data().gameDate || '').slice(0, 10), now = M.now(), sale = M.sale();
     var row = function (id) {
       var C = M.COMP[id], free = !own && (!tried[id] || tried[id] === at), there = M.READY[C[2]];
-      return '<div class="cps-r">' + (Y.mods.compart ? Y.mods.compart.svg(id, 38) : '') + '<span>' + esc(C[0]) + (now === id ? '<em class="f">오늘</em>' : own ? '' : free ? '<em class="f">첫날 무료</em>' : '<em>첫날 지남</em>') + '</span>' + sw('cp-one', id, all && !c.off[id] && there, C[0], !all || !there) + '</div>';
+      return '<div class="cps-r">' + (Y.mods.compart ? Y.mods.compart.svg(id, 38) : '') + '<span>' + esc(C[0]) + (now === id ? '<em class="f">' + (own ? '지금' : '오늘') + '</em>' : own ? '' : free ? '<em class="f">첫날 무료</em>' : '<em>첫날 지남</em>') + '</span>' + sw('cp-one', id, all && !c.off[id] && there, C[0], !all || !there) + '</div>';
     };
-    return '<section class="cps"><div class="cps-top"><div>' + (own ? '' : '<u>첫날만 무료</u>') + '<h2>대회 큰 세트</h2><p>경기 날이 되면 야고비 테마와 오버레이가 그 대회 모습으로 함께 바뀌고, 다음 날 쓰던 모습으로 돌아가요.</p>'
-      + (own ? '' : '<p class="d">사지 않아도 대회마다 첫 경기 날은 통째로 써 볼 수 있어요.</p>') + '</div><div class="cps-pay">'
+    return '<section class="cps"><div class="cps-top"><div>' + (own ? '' : '<u>첫날만 무료</u>') + '<h2>대회 큰 세트</h2><p>한 경기가 끝나면 다음 날부터 야고비 테마와 오버레이가 다음 경기의 대회 모습으로 함께 바뀌어요.</p>'
+      + (own ? '' : '<p class="d">사지 않아도 대회마다 첫 경기 날 하루는 통째로 써 볼 수 있어요.</p>') + '</div><div class="cps-pay">'
       + (own ? '<b class="ys2-mint">갖고 있어요</b>' : '<b>' + fmt(q.due) + '</b>' + (q.credit ? '<small>' + fmt(q.list) + '에서 이미 산 세트 값 ' + fmt(q.credit) + '를 뺐어요</small>' : '')
         + '<button type="button" class="ys2-btn ys2-primary" data-do="cp-buy"' + (q.need || q.blocked || !sale ? ' disabled' : '') + '>세트 받기</button><small>' + (!sale ? '준비 중이에요' : q.blocked ? esc(q.blocked) : q.need ? fmt(q.need) + ' 부족해요' : '산 뒤 ' + fmt(q.wallet - q.due) + ' 남아요') + '</small>') + '</div></div>'
-      + '<div class="cps-main"><div><b>대회에 맞춰 바꾸기</b><p class="d">' + (all ? own ? '경기 날마다 바뀌어요. 경기 중에는 바뀌지 않아요.' : '아직 안 산 동안에는 첫 경기 날에만 바뀌어요.' : own ? '꺼져 있어요. 늘 쓰던 모습 그대로예요.' : '꺼져 있어요. 무료인 첫날에도 안 바뀌어요.') + '</p></div>' + sw('cp-all', '', all, '대회에 맞춰 바꾸기') + '</div>'
+      + '<div class="cps-main"><div><b>대회에 맞춰 바꾸기</b><p class="d">' + (all ? own ? '다음 경기의 대회를 따라 바뀌어요. 경기 중에는 바뀌지 않아요.' : '아직 안 산 동안에는 첫 경기 날에만 바뀌어요.' : own ? '꺼져 있어요. 늘 쓰던 모습 그대로예요.' : '꺼져 있어요. 무료인 첫날에도 안 바뀌어요.') + '</p></div>' + sw('cp-all', '', all, '대회에 맞춰 바꾸기') + '</div>'
       + '<div class="cps-g">' + GROUPS.map(function (g) { var L = of(g[0]), any = L.some(function (k) { return !c.off[k] && M.READY[M.COMP[k][2]]; }); return '<div class="cps-c"><div class="cps-r"><span>' + g[1] + '</span>' + sw('cp-group', g[0], all && any, g[1] + ' 전체', !all || !L.some(function (k) { return M.READY[M.COMP[k][2]]; })) + '</div>' + L.map(row).join('') + '</div>'; }).join('') + '</div>'
       + '<p class="d">그래픽 폴더에 대회 로고와 트로피가 있으면 그것을 먼저 보여 줘요.</p></section>';
   }
   function banner(q) {
     css();
-    return '<button type="button" class="cps-ban" data-do="go" data-val="comp">' + (q.own ? '' : '<u>첫날만 무료</u>') + '<b>대회 큰 세트</b><span>경기 날마다 그 대회 모습으로 바뀌어요. 대회 16개</span><strong>' + (q.own ? '설정 보기' : fmt(q.due)) + '</strong></button>';
+    return '<button type="button" class="cps-ban" data-do="go" data-val="comp">' + (q.own ? '' : '<u>첫날만 무료</u>') + '<b>대회 큰 세트</b><span>다음 경기의 대회 모습으로 바뀌어요. 대회 16개</span><strong>' + (q.own ? '설정 보기' : fmt(q.due)) + '</strong></button>';
   }
   function act(op, val) {
     var c = M.cfg(), own = M.owned(data());

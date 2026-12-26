@@ -43,7 +43,7 @@ namespace SeasonReview
             float W() => Screen.width / PpPanelScale();
             float H() => Screen.height / PpPanelScale();
             float Z(InFmMover m) => m.R3Zoom;
-            return new[]
+            var all = new List<ArPiece>
             {
                 new ArPiece { Id = "board", Name = "정보판", Mover = _mvBoard, Wanted = () => _boardOn || FmCaptionOn && !SoloCaption, Seen = () => _boardVisible,
                     First = () => { var s = BoardSeat(U()); float w = s.Width * Z(_mvBoard); return new Rect(s.X + (s.Width - w) * .5f, s.Y, w, 86f * U() * Z(_mvBoard)); } },
@@ -62,6 +62,31 @@ namespace SeasonReview
                 new ArPiece { Id = "pp", Name = "선수 기록", Mover = _mvPp, Wanted = () => _ppOn && !_ppBroken, Seen = () => _ppVisible,
                     First = () => new Rect(24f * U(), H() * .222f, 340f * U() * Z(_mvPp), H() * .45f) },
             };
+            // arrange-more-v1 (jacob 12-26 "사이즈조절 위치조절 x 다 넣어야해"): what is on screen for two or three seconds could not be caught by hand.
+            void Scene(string id, string name, string kind, InFmMover mover, Func<bool> seen, MomentForm form) => all.Add(new ArPiece { Id = id, Name = name, Mover = mover,
+                Wanted = () => InFmMomentStore.Wears(kind) && !InFmCfg.MomentIsOff(kind) && !_momentBroken, Seen = seen, First = () => MomentSeat(form, Z(mover)) });
+            bool Up(InFmMover mover) => _moment is { Playing: true, Hangs: false } m && ReferenceEquals(MomentMover(m), mover);
+            Scene("mosave", "선방 띠", "save", _mvSave, () => _momentSave?.Playing == true || Up(_mvSave), MomentForm.Thin);
+            Scene("molive", "킥오프 · 퇴장 장면", "live", _mvLive, () => Up(_mvLive), MomentForm.Small);
+            if (InFmCfg.GetStr("ui", "mosize", "m") != "f") Scene("mocup", "우승 장면", "cup", _mvTitle, () => Up(_mvTitle), MomentForm.Band);
+            int note = _noticeOn || _pushOn ? PlaceIndex(InFmCfg.GetStr("notice", "place", "tr")) : -1, card = _mcardOn || _pushOn ? PlaceIndex(InFmCfg.GetStr("mcard", "place", "tr")) : -1;
+            for (int i = 0; i < IpSlotCount; i++)
+            {
+                if (i != note && i != card) continue;
+                int at = i; var mover = _mvPush[i];
+                all.Add(new ArPiece { Id = mover.Id, Name = note == card ? "알림 · 경기 카드" : i == note ? "짧은 알림" : "경기 카드", Mover = mover, Wanted = () => !_ipBroken && !_moveBroken,
+                    Seen = () => _ipSlots[at] is { Visible: true, Id: not null }, First = () => PushSeat(at, Z(mover)) });
+            }
+            return all.ToArray();
+        }
+
+        // Where a notice stands at first; the same numbers as BuildInFmPushSteps.
+        private static Rect PushSeat(int slot, float zoom)
+        {
+            float w = PushCardW * zoom, h = PushCardH * zoom, sw = Screen.width / PpPanelScale(), sh = Screen.height / PpPanelScale();
+            string place = IpPlaceIds[slot];
+            float x = place is "tr" or "br" ? sw - 24f - w : place == "bl" ? 24f : (sw - w) * .5f, y = place == "tr" ? 148f : place == "c" ? 230f : place == "tc" ? 112f : sh - 110f - h;
+            return new Rect(x, y, w, h);
         }
 
         /// <summary>The settings, the 빠른 설정 or the web page asked. False = nothing of ours is drawn inside FM.</summary>
@@ -232,7 +257,7 @@ namespace SeasonReview
                 bool low = r.y < (ArTag + 4f) * _arU;
                 if (low != p.TagLow) { p.TagLow = low; var t = p.Tag.style; t.top = low ? new StyleLength(StyleKeyword.Auto) : new StyleLength((-ArTag - 2f) * _arU); t.bottom = low ? new StyleLength((-ArTag - 2f) * _arU) : new StyleLength(StyleKeyword.Auto); }
             }
-            bool chosen = ReferenceEquals(p, _arSel);
+            bool chosen = !_arCast && ReferenceEquals(p, _arSel);
             int look = (chosen ? 1 : 0) | (p.Live ? 2 : 0);
             if (look != p.Look)
             {
@@ -243,26 +268,35 @@ namespace SeasonReview
                 P4Show(p.Note, !p.Live);
             }
             string say = p.Name + "  " + Mathf.RoundToInt(p.Mover.R3Zoom * 100f) + "%";
-            if (say != p.Said) { p.Said = say; p.Text.text = say; if (chosen) SayArrange(); }
+            if (say != p.Said) { p.Said = say; p.Text.text = say; p.Text.style.width = p.Tag.style.width = Mathf.Max(132f, TagWide(say)) * _arU; if (chosen) SayArrange(); }
         }
+
+        // cast-click-v1: "킥오프 · 퇴장 장면  100%" is longer than the first width of a tag.
+        private static float TagWide(string text) { float em = 0f; foreach (char c in text) em += c >= 0xAC00 ? 1.09f : c is ' ' or '·' ? .53f : .66f; return em * 11.6f + 14f; }
 
         private void SelectArrange(ArPiece p)
         {
-            _arSel = p;
+            _arSel = p; _arCast = false;
             _arSort = true;
             SayArrange();
         }
 
+        // The sample of the broadcast graphics is no piece of this list, but the bar works on it as well while it is the one in hand.
+        private bool _arCast;
+        private void SelectArrangeCast() { if (!_arCast) { _arCast = true; SayArrange(); } }
+        private float ArrangeZoomNow => _arCast ? CastSampleZoom : _arSel.Mover.R3Zoom;
+
         private void SayArrange()
         {
             if (_arName == null || _arSel == null) return;
-            _arName.text = _arSel.Name; _arZoom.text = Mathf.RoundToInt(_arSel.Mover.R3Zoom * 100f) + "%";
+            _arName.text = _arCast ? "중계 그래픽" : _arSel.Name; _arZoom.text = Mathf.RoundToInt(ArrangeZoomNow * 100f) + "%";
         }
 
         // ---- pulling ---------------------------------------------------------------------------------------------------------------
 
         private void BeginArrangePull(ArPiece p, int how)
         {
+            if (CastTakesPress) return;   // cast-move-v2: the sample of the broadcast graphics has its own handles
             SelectArrange(p);
             if (_arPull != 0 || !PanelPointer(out _arPx, out _arPy)) return;
             _arPull = how; _arMoved = false; _arFrom = p.Rect; _arStartZoom = p.Mover.R3Zoom;
@@ -318,7 +352,7 @@ namespace SeasonReview
         private void ZoomArrange(float zoom)
         {
             var p = _arSel; if (p == null) return;
-            p.Mover.SetZoom(zoom);
+            if (_arCast) ZoomCastSample(zoom); else p.Mover.SetZoom(zoom);
             SayArrange();
         }
 
@@ -331,10 +365,10 @@ namespace SeasonReview
             _arBar.style.left = (sw - ArBarW * u) * .5f;
             _arBar.style.backgroundColor = new StyleColor(P4Rgb(0x121C28)); Round(_arBar, 8 * u); P4Border(_arBar, Mathf.Max(1f, u), P4Rgb(0x3A4A5A));
             _arName = QuickLabel(_arBar, u, 16, 8, 130, 34, "", 14.5f, QuickText);
-            ArrangeButton(150, 34, "-", 18, () => ZoomArrange(_arSel.Mover.R3Zoom - .1f));
+            ArrangeButton(150, 34, "-", 18, () => ZoomArrange(ArrangeZoomNow - .1f));
             _arZoom = QuickLabel(_arBar, u, 186, 8, 58, 34, "", 13.5f, QuickMint, true);
-            ArrangeButton(246, 34, "+", 18, () => ZoomArrange(_arSel.Mover.R3Zoom + .1f));
-            ArrangeButton(296, 116, "이것만 처음대로", 12.4f, () => FirstPlaces(_arSel));
+            ArrangeButton(246, 34, "+", 18, () => ZoomArrange(ArrangeZoomNow + .1f));
+            ArrangeButton(296, 116, "이것만 처음대로", 12.4f, () => FirstPlaces(_arSel, _arCast));
             ArrangeButton(420, 110, "모두 처음대로", 12.4f, () => FirstPlaces(null));
             ArrangeButton(538, 92, "되돌리기", 12.4f, UndoArrange);
             ArrangeButton(638, 106, "다 됐어요", 13.4f, () => _arEnd = "done", true);
@@ -370,17 +404,19 @@ namespace SeasonReview
             if (Mathf.Abs(top - _arBarTop) > .5f) { _arBarTop = top; _arBar.style.top = top; }
         }
 
-        private void FirstPlaces(ArPiece one)
+        private void FirstPlaces(ArPiece one, bool cast = false)
         {
             var ids = new List<string>();
-            foreach (var p in _arPieces) if (one == null || ReferenceEquals(p, one)) ids.Add("\"" + p.Id + "\"");
-            string list = "[" + string.Join(",", ids) + "]";
-            _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetSize\":" + list + ",\"resetPlace\":" + list + "}"));
+            foreach (var p in _arPieces) if (!cast && (one == null || ReferenceEquals(p, one))) ids.Add("\"" + p.Id + "\"");
+            string list = "[" + string.Join(",", ids) + "]"; if (cast || one == null) ids.Add("\"cast\"");
+            string places = "[" + string.Join(",", ids) + "]";
+            _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetSize\":" + list + ",\"resetPlace\":" + places + "}"));
         }
 
         /// <summary>Everything as it stood when this was opened.</summary>
         private void UndoArrange()
         {
+            UndoCast();
             bool any = false, pp = false;
             foreach (var p in _arPieces)
             {
@@ -420,7 +456,7 @@ namespace SeasonReview
                 }
                 _x = Edged ? left - _blank.x * seenWidth / (1f - _blank.x - _blank.z) : Mathf.Max(0f, fromLeft ? left : Screen.width / PpPanelScale() - left - seenWidth);
                 _y = Edged ? top - _blank.y * seenHeight / (1f - _blank.y - _blank.w) : Mathf.Max(0f, top);
-                HasCustomPos = true; _restOwn = InBreak;
+                HasCustomPos = true; _restOwn = InBreak; _reportOwn = PanelWatch.TeamReport;
                 if (_holder == null) return;
                 ApplyPlace();
                 if (first) ApplyResize();

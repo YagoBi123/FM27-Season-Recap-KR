@@ -87,7 +87,7 @@
     if (now - S.at > (S.off ? 30000 : 2500)) { S.at = now; send({}, d, m, X); }
     if (!S.on || S.off) return;
     var q = G, min = X.minute(m), us = num(mine ? m.hs : m['as']), them = num(mine ? m['as'] : m.hs), L = X.mem(m), ht = half(m.period), ft = full(m);
-    if (!q.rated) rates(d, m, X, q);
+    rates(d, m, X, q);
     if (!q.inked) { q.inked = 1; inks(d, m, X); }   // a crest needs a moment to load
     if (us == null || them == null || min == null) return;
     if (!ht && !ft && min <= 1 && us + them === 0 && S.on.duel && !q.duel) duel(d, m, X, q);
@@ -99,10 +99,12 @@
   }
 
   function rates(d, m, X, q) {
-    var men = (q.mine ? m.hMen : m.aMen) || [], by = {}, out = {}, n = 0; if (men.length < 11) return;
-    (d.squad || []).forEach(function (p) { if (p && p.name && +p.rating > 0 && +p.apps > 0) by[X.clean(p.name)] = +p.rating; });
-    men.forEach(function (p) { var r = p && p.name && by[X.clean(p.name)]; if (r) { out[p.name] = r; n++; } });
-    q.rated = 1; if (n) post({ rat: out });
+    var men = (q.mine ? m.hMen : m.aMen) || [], by = {}, out = {}, app = {}, n = 0; if (men.length < 11) return;
+    // sent again when the names change: the first eleven here can be the one from before the user's own changes, and the new men then had no average
+    var who = men.map(function (p) { return p && p.name || ''; }).sort().join('|'); if (q.rated === who) return; q.rated = who;
+    (d.squad || []).forEach(function (p) { if (p && p.name && (!by[X.clean(p.name)] || +p.apps > +by[X.clean(p.name)].apps)) by[X.clean(p.name)] = p; });
+    men.forEach(function (p) { var s = p && p.name && by[X.clean(p.name)]; if (!s) return; if (+s.rating > 0 && +s.apps > 0) { out[p.name] = +s.rating; n++; } else if (s.apps != null) app[p.name] = Math.max(0, +s.apps || 0); });
+    if (n) post({ rat: out, app: app });
   }
 
   function swing(d, m, X, q, L, min) {
@@ -125,10 +127,10 @@
     var moved = q.next && now - q.nextAt >= 8000, pt = S.on.point && min >= 70 ? promo(d, X, q, us, them) : null;
     if (moved && (played < 6 || q.tops >= 3 || now - (q.topAt || 0) < 90000)) { q.place = pos; q.order = order; q.next = 0; moved = false; }
     if (moved && S.on.tower && !X.rank()) {
-      var i = P.T.indexOf(P.me), a = Math.max(0, Math.min(i - 2, P.T.length - 6)), first = P.T[0], up = pos < q.place, G2 = X.live(d, m, us + 1, them), then = G2 && G2.me ? G2.me.pos : 0;
+      var i = P.T.indexOf(P.me), a = Math.max(0, Math.min(i - 1, P.T.length - 3)), up = pos < q.place, G2 = X.live(d, m, us + 1, them), then = G2 && G2.me ? G2.me.pos : 0;
       show('tower', q.id + '|' + (++q.tops), {
-        rows: P.T.slice(a, a + 6).map(function (r, n) { var was = q.order.indexOf(r.team) - a; return { a: String(r.pos), b: cut(X.clean(r.team), 14), c: r === first ? r.points + '점' : r.points === first.points ? '0' : String(r.points - first.points), v: was < 0 ? 0 : Math.min(5, was), on: r === P.me ? 1 : 0, ink: r === P.me ? d.color : r === P.op ? inks(d, m, X).them : '' }; }),
-        note: then && then < pos ? '한 골 더 넣으면 ' + then + '위' : up ? q.place + '위에서 ' + pos + '위로 올라왔어요' : q.place + '위에서 ' + pos + '위로 내려갔어요', sub: '지금 다른 경기까지 넣은 순위예요', mark: pt ? 1 : null, wait: 60
+        rows: P.T.slice(a, a + 3).map(function (r, n, R) { var old = function (x) { return q.order.indexOf(x.team); }, was = R.filter(function (x) { return old(x) < old(r); }).length; return { a: String(r.pos), b: cut(X.clean(r.team), /[가-힣]/.test(X.clean(r.team)) ? 10 : 16), c: r === P.me ? r.points + '점' : r.points === P.me.points ? '동점' : (r.points > P.me.points ? '+' : '') + (r.points - P.me.points), w: r === P.me ? q.place - pos : 0, v: was, on: r === P.me ? 1 : 0, ink: r === P.me ? d.color : r === P.op ? inks(d, m, X).them : '' }; }),
+        note: then && then < pos ? '한 골 더 넣으면 ' + then + '위' : up ? q.place + '위에서 ' + pos + '위로 올라왔어요' : q.place + '위에서 ' + pos + '위로 내려갔어요', wait: 60
       }, d, m, X, up ? '지금 이대로면 ' + pos + '위예요.' + (then && then < pos ? ' 한 골이면 ' + then + '위까지 가요.' : '') : pos + '위로 밀렸어요.' + (then && then < pos ? ' 한 골이면 다시 ' + then + '위예요.' : ''), up ? ['현재 ' + pos + '위 ㄷㄷ', '순위표 캡처 떠라'] : ['순위 내려간 거 실화냐', '한 골만 제발']);
       q.topAt = now; q.place = pos; q.order = order; q.next = 0;
     }
@@ -136,7 +138,8 @@
       if (q.ptNext !== pt.k) { q.ptNext = pt.k; q.ptAt = now; if (!moved) return; }
       else if (now - q.ptAt < 8000 && !moved) return;
       q.points[pt.k] = 1; if (/1$/.test(pt.k)) q.points.near = 1;
-      show('point', q.id + '|' + pt.k, { title: pt.title, sub: pt.sub, mark: pt.bad ? 1 : null, wait: 75 }, d, m, X, pt.bad ? '이대로 끝나면 안 돼요. 끝까지 한 골을 노려요.' : /^이대로/.test(pt.sub) ? pt.sub + '이에요. 끝까지 집중해요.' : '한 골이면 돼요. 끝까지 노려요.', pt.bad ? ['제발 한 골만', '여기서 끝낼 수는 없다'] : ['심장 터진다', /^이대로/.test(pt.sub) ? '제발 이대로 끝나라' : '제발 한 골만']);
+      // The trophy of this competition stands in the band: the user's own pack, or the one we drew. None when it is about staying up.
+      X.picture(/^(우승|승격)/.test(pt.title) && d.division ? '/img/trophy/' + encodeURIComponent(d.division) : '').then(function (cup) { show('point', q.id + '|' + pt.k, { title: pt.title, sub: pt.sub, mark: pt.bad ? 1 : null, img: cup ? { p: cup } : null, wait: 75 }, d, m, X, pt.bad ? '이대로 끝나면 안 돼요. 끝까지 한 골을 노려요.' : /^이대로/.test(pt.sub) ? pt.sub + '이에요. 끝까지 집중해요.' : '한 골이면 돼요. 끝까지 노려요.', pt.bad ? ['제발 한 골만', '여기서 끝낼 수는 없다'] : ['심장 터진다', /^이대로/.test(pt.sub) ? '제발 이대로 끝나라' : '제발 한 골만']); });
     }
   }
   function promo(d, X, q, us, them) {
@@ -144,7 +147,13 @@
     return point({ rows: rows, opp: q.opp, us: us, them: them, up: X.up(d), upper: X.upper(d), down: rows.filter(function (r) { return r.zone === 'down'; }).length });
   }
 
+  // FM hands over the trophy after the whistle (jacob 12-26, a picture of our plate over the cup): nothing of ours comes up on a day we are certain of the title or of going up.
+  function party(d, X, q, us, them) {
+    var me = (d.table || []).filter(function (r) { return r.mine; })[0], rows = X.left(d), up = X.upper(d) ? Math.max(1, X.up(d)) : 1, now = rows && range(rows, q.opp, us, them);
+    return now ? now.low <= up : !me || !(me.pos > up);
+  }
   function season(d, m, X, q, us, them) {
+    if (party(d, X, q, us, them)) return;
     var H = X.history(d), today = String(m.date || d.gameDate || '').slice(0, 10), won = function (g) { return g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; }, sort = function (a) { return a.slice().sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); }); }; if (!H) return;
     var cur = sort(H.cur.filter(function (g) { return String(g.date).slice(0, 10) < today; })).map(won), me = (d.table || []).filter(function (r) { return r.mine; })[0];
     if (!me || (+me.played || 0) !== cur.length && (+me.played || 0) !== cur.length + 1) return;   // our own record has gaps: no comparison
@@ -157,9 +166,12 @@
 
   // Today's duel: two men when both have figures of this season, else the two clubs of the table.
   function duel(d, m, X, q) {
-    var ours = ((q.mine ? m.hMen : m.aMen) || []).filter(Boolean), theirs = ((q.mine ? m.aMen : m.hMen) || []).filter(Boolean); if (ours.length < 11 || theirs.length < 11) return;
+    var ours = ((q.mine ? m.hMen : m.aMen) || []).filter(Boolean), theirs = ((q.mine ? m.aMen : m.hMen) || []).filter(Boolean);
+    var K = X.clean, known = [d.scouted, d.scoutSearch, d.scouting].some(function (L) { return (L || []).some(function (p) { return p && p.name && p.club && K(p.club) === K(q.opp); }); });
+    // Nobody of theirs is known: two men can never be compared, and the clubs need no line-ups (FM gives those up to 15 s later, often too late).
+    if ((ours.length < 11 || theirs.length < 11) && known && Date.now() - q.at < 10000) return;
     q.duel = 1;
-    var K = X.clean, sq = {}, fit = null, ln = function (p) { var s = String(p || '').toUpperCase(); return /^GK/.test(s) ? '' : /^(ST|AM|F)|W$|^RW|^LW/.test(s) ? 'F' : /^(D|WB)/.test(s) && !/^DM/.test(s) ? 'D' : 'M'; };
+    var sq = {}, fit = null, ln = function (p) { var s = String(p || '').toUpperCase(); return /^GK/.test(s) ? '' : /^(ST|AM|F)|W$|^RW|^LW/.test(s) ? 'F' : /^(D|WB)/.test(s) && !/^DM/.test(s) ? 'D' : 'M'; };
     (d.squad || []).forEach(function (p) { if (p && p.name) sq[K(p.name)] = p; });
     var S2 = {}; [d.scouted, d.scoutSearch, d.scouting].forEach(function (L) { (L || []).forEach(function (p) { if (p && p.name && p.club && K(p.club) === K(q.opp)) S2[K(p.name)] = p; }); });
     var A = ours.slice(0, 11).map(function (p) { return { p: p, s: sq[K(p.name)] }; }).filter(function (x) { return x.s && ln(x.s.pos); }).sort(function (a, b) { return (+b.s.goals || 0) * 3 + (+b.s.assists || 0) * 2 + (+b.s.rating || 0) - (+a.s.goals || 0) * 3 - (+a.s.assists || 0) * 2 - (+a.s.rating || 0); });
@@ -173,7 +185,7 @@
     if (fit) {
       var u = last(K(fit.a.p.name)), o = last(K(fit.b.p.name));
       Promise.all([X.picture(fit.a.s.id != null ? '/img/face/' + fit.a.s.id : ''), X.picture(fit.b.s.id != null ? '/img/pface/' + fit.b.s.id : '')]).then(function (img) {
-        show('duel', q.id, { title: cut(u, 24), tag: cut(d.club, 16) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: cut(q.opp, 16) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
+        show('duel', q.id, { title: cut(u, 24), tag: short(d.club) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: short(q.opp) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
       });
       return;
     }
@@ -182,7 +194,7 @@
     if (!me || !op || !(me.played > 2)) return;
     var L = clubs(me, op); if (L.length < 3) return;
     Promise.all([X.picture(X.logo(d, m, q.mine ? 'home' : 'away')), X.picture(X.logo(d, m, q.mine ? 'away' : 'home'))]).then(function (img) {
-      show('duel', q.id, { title: cut(d.club, 24), tag: q.mine ? '홈' : '원정', sub: cut(q.opp, 24), note: q.mine ? '원정' : '홈', at: 0, rows: L, img: pics(img), wait: 600 }, d, m, X,
+      show('duel', q.id, { title: short(d.club), tag: q.mine ? '홈' : '원정', sub: short(q.opp), note: q.mine ? '원정' : '홈', at: 0, rows: L, img: pics(img), wait: 600 }, d, m, X,
         op.pos < me.pos ? '우리보다 위에 있는 팀이에요. 이기면 더 값진 승점이에요.' : '순위는 우리가 앞서요. 그래도 방심은 금물이에요.', op.pos < me.pos ? [op.pos + '위 잡으러 가자', '오늘 이기면 대박'] : ['순위는 우리가 위다', '방심만 하지 말자']);
     });
   }
@@ -195,6 +207,11 @@
     else if (kind === 'xi' && a) X.say('오늘 선발은 ' + a + '예요.' + (b ? ' 요즘은 ' + b + ' 쪽 발끝이 제일 좋아요.' : ''), m);
     else if (kind === 'dir') X.say((a === '가운데' ? '가운데로' : a + '으로') + ' 가장 많이 갔어요. 상대가 그쪽을 막으면 반대쪽이 비어요.', m), X.chat([a + '만 파네 ㅋㅋ']);
     else if (kind === 'ring') X.chat(['오늘 ' + a + ' 폼 뭐냐', a + ' ' + b + ' ㄷㄷ']);
+    else if (kind === 'over') X.say(a + '의 패스 하나가 상대 ' + (w[2] || '') + '명을 넘겼어요.', m), X.chat(['방금 ' + a + ' 패스 봤냐', '한 방에 ' + (w[2] || '') + '명 지웠네']);
+    else if (kind === 'more') X.say(b ? a + '에 우리 선수가 더 많아요. 그쪽으로 계속 가면 좋겠어요.' : a + '이 비었어요. 그쪽으로 한 번 보내면 좋겠어요.', m), X.chat([b ? a + '으로 밀어붙여' : a + ' 비었다 ' + a]);
+    else if (kind === 'count') X.chat(['뺏고 ' + a + '초 만에 슛 ㄷㄷ', '이게 역습이지']);
+    else if (kind === 'turn') X.say('상대가 ' + b + (/[036]$/.test(b) ? '으로' : '로') + ' 바꿨어요. 우리 자리도 한번 봐요.', m), X.chat(['상대 전술 바꿨네']);
+    else if (kind === 'after' && a !== '' && b !== '' && a !== b) X.say(+b > +a ? '바꾸기 전 10분은 슈팅 ' + a + '번, 바꾼 뒤 10분은 ' + b + '번이에요. 효과가 있어요.' : '바꾸기 전 10분은 슈팅 ' + a + '번, 바꾼 뒤 10분은 ' + b + '번이에요. 한 번 더 손봐도 좋겠어요.', m);
     else if (kind === 'tail') X.chat([a + ' ' + b + 'm 킥 봤냐']);
   }
 
@@ -206,7 +223,8 @@
   }
   function alike(a, b) { var p = function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); }, x = p(a), y = p(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 110; }
   function show(kind, id, s, d, m, X, say, chat) {
-    s.key = kind + '|' + id; s.kind = kind; Object.keys(s).forEach(function (k) { if (s[k] == null) delete s[k]; });
+    s.key = kind + '|' + id + (m.gcRun ? '|' + m.gcRun : ''); s.kind = kind;   // the same match played again after loading is another one
+    Object.keys(s).forEach(function (k) { if (s[k] == null) delete s[k]; });
     var C = inks(d, m, X); s.us = C.us; s.them = C.them; if (!s.us) delete s.us; if (!s.them) delete s.them;
     var g = G; if (g) (g.say = g.say || {})[kind] = { say: say, chat: chat };   // told once FM says it is on the screen
     send({ show: s }, d, m, X).then(function (j) { if (g && !(j && j.ok)) delete g.say[kind]; });
