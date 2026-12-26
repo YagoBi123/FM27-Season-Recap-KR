@@ -16,13 +16,18 @@ namespace SeasonReview
             internal Man One, Two; internal bool Pair;
             internal Story.Figure[] Cells = Array.Empty<Story.Figure>();
             internal int Goal;             // > 0: so many goals make the round number
-            internal override string Stamp { get { string s = "solo|" + Tag + Say(One) + (Pair ? Say(Two) : "") + "|" + Goal; foreach (var f in Cells) s += "|" + f.Value + f.Name; return s; } }
+            internal override string Stamp { get { string s = "solo|" + Tag + (Large ? "|large" : "") + Say(One) + (Pair ? Say(Two) : "") + "|" + Goal; foreach (var f in Cells) s += "|" + f.Value + f.Name; return s; } }
             private static string Say(Man m) => "|" + m.Name + m.Value + m.Unit + m.No + m.Hot + m.Theirs;
 
-            private const float Text0 = 91f, Gap = 18f;
-            private static readonly float NameLine = Line(34f, 20f, 16f), FigLine = Line(54f, 34f, 32f);
-            private static Strip Fig(Man m, Tone tone) => new() { Size = 32f, Gap = -.8f, Ink = m.Hot ? tone.Say(0xff9d4d) : tone.Big };
-            private static float Wide(BoardArt art, Man m) => Math.Max(Math.Min(132f, art.Measure(m.Name, 700, 16f)), art.Measure(m.Value, 900, 32f, -.8f) + 3f + art.Measure(m.Unit, 800, 14.5f));
+            private const float Gap = 18f;
+            private bool Large => Photo != null && !Pair;   // panel-photo-v1: his photo fills the panel at the right, so the words have the whole plate
+            private float Text0 => Large ? 16f : 91f;
+            private float NameSize => Large ? 18f : 16f;
+            private float FigSize => Large ? 42f : 32f;
+            private float NameLine => Large ? Line(32f, 22f, 18f) : Line(34f, 20f, 16f);
+            private float FigLine => Large ? Line(53f, 42f, 42f) : Line(54f, 34f, 32f);
+            private Strip Fig(Man m, Tone tone) => new() { Size = FigSize, Gap = Large ? -1.6f : -.8f, Ink = m.Hot ? tone.Say(0xff9d4d) : tone.Big };
+            private float Wide(BoardArt art, Man m) => Math.Max(Math.Min(Large ? 180f : 132f, art.Measure(m.Name, 700, NameSize)), art.Measure(m.Value, 900, FigSize, Large ? -1.6f : -.8f) + 3f + art.Measure(m.Unit, 800, 14.5f));
             private float SecondX(BoardArt art) => SetEnd - Wide(art, Two) - 72f;
             private static float CellW(BoardArt art, Story.Figure f) => Math.Max(art.Measure(f.Value, 900, 22f, -.4f), art.Measure(f.Name, 600, 13f));
             private int Fits(BoardArt art, out float left)   // a figure that has no room is left out, the first ones stay
@@ -31,17 +36,18 @@ namespace SeasonReview
                 for (int i = 0; i < Cells.Length; i++) { float w = CellW(art, Cells[i]) + (i > 0 ? 16f : 0f); if (left - w < from) break; left -= w; n++; }
                 return n;
             }
-            private float Dot => Math.Min(18f, 172f / Goal);
-            private float DotStep1 => Math.Min(23f, 222f / Goal);
+            private float DotRoom(BoardArt art) => Math.Min(222f, SetEnd - Text0 - Gap - Math.Min(Large ? 180f : 150f, art.Measure(One.Name, 700, NameSize)));   // clear of a long name
+            private float DotStep1(BoardArt art) => Math.Min(23f, DotRoom(art) / Goal);
+            private float Dot(BoardArt art) => Math.Min(18f, DotStep1(art) * .78f);
 
             private void Say(BoardArt art, Canvas g, Tone tone, Man m, float x, float room)
             {
-                float size = 16f; string name = art.Fit(m.Name, 700, ref size, room); art.Text(g, name, 700, size, x, NameLine, tone.Ink);
-                float end = art.Figure(g, m.Value, Fig(m, tone), x, FigLine); art.Text(g, m.Unit, 800, 14.5f, end + 3f, FigLine, tone.Ink);
+                float size = NameSize; string name = art.Fit(m.Name, 700, ref size, room); art.Text(g, name, 700, size, x, NameLine, tone.Ink);
+                float end = art.Figure(g, m.Value, Fig(m, tone), x, FigLine); art.Text(g, m.Unit, 800, Large ? 17f : 14.5f, end + 3f, FigLine, tone.Ink);
             }
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                float second = Pair ? SecondX(art) : SetEnd; Say(art, g, tone, One, Text0, Pair ? second - 12f - Text0 : 150f);
+                float second = Pair ? SecondX(art) : SetEnd; Say(art, g, tone, One, Text0, Pair ? second - 12f - Text0 : Large ? 190f : 150f);
                 if (Pair) { Say(art, g, tone, Two, second + 72f, SetEnd - second - 72f + 6f); return; }
                 if (Goal > 0) { string left = Num(Goal) + "호 골까지 " + Num(Goal - Have) + "골"; art.Text(g, left, 700, 14f, SetEnd - art.Measure(left, 700, 14f), Line(70f, 17f, 14f), tone.Soft); return; }
                 int n = Fits(art, out float x);
@@ -56,7 +62,7 @@ namespace SeasonReview
             private static Part Face(string id, Man m, float x, int ring, float at) { var p = Portrait(id, m.Who ?? m.Name, x, 30f, 62f, 2.5f, ring, at); p.Shirt = m.No; p.Fill = m.Shirt; return p; }
             internal override Part[] Parts(BoardArt art, Tone tone)
             {
-                var list = new List<Part> { Face("one", One, 16f, One.Theirs ? tone.Theirs : tone.Side3, .1f) };
+                var list = new List<Part>(); if (!Large) list.Add(Face("one", One, 16f, One.Theirs ? tone.Theirs : tone.Side3, .1f));
                 art.Reels(list, "v", One.Value, null, Fig(One, tone), Text0, FigLine, .15f);
                 if (Pair)
                 {
@@ -65,7 +71,7 @@ namespace SeasonReview
                 }
                 else if (Goal > 0)
                 {
-                    float d = Dot, step = DotStep1, x = SetEnd - step * (Goal - 1) - d, edge = Math.Max(1.5f, d * .11f); int off = Mix(tone.Plate(.7f), tone.Theirs, .9f);
+                    float d = Dot(art), step = DotStep1(art), x = SetEnd - step * (Goal - 1) - d, edge = Math.Max(1.5f, d * .11f); int off = Mix(tone.Plate(.7f), tone.Theirs, .9f);
                     for (int i = 0; i < Goal; i++) list.Add(new Part { Id = "d" + i, Look = Look.Dot, Edge = edge, Ink = i < Have ? tone.Side3 : off, Fill = (i < Have ? tone.Side3 : tone.Plate((x + step * i) / Width)) + 1, Move = Move.Pop, X = x + step * i, Y = 49f - d / 2f, W = d, H = d, At = .2f + .6f * i / Goal, For = .25f });
                 }
                 return list.ToArray();
@@ -212,10 +218,11 @@ namespace SeasonReview
                         art.Text(g, club, 600, under, x + (w - art.Measure(club, 600, under)) / 2f, Line(Top + 32f, 17f, under), tone.Ink);
                         int end = c.End == 'w' ? 0x3ddc84 : c.End == 'l' ? 0xff5a5f : 0x8f85a3; g.Box(x, Top + Tall - 4f, w, 4f, end, end); continue;
                     }
-                    float room = w - 17f, size = 13.5f, big = 18f, after = c.After == "" ? 0f : art.Measure(c.After, 800, 18f, -.4f) + 6f;
-                    art.Text(g, art.Fit(c.Over, 600, ref size, room), 600, size, x + 11f, Line(Top + 8f, 18f, size), c.Lit ? tone.Ink : Reads(tone.Soft, ground, tone.Ink));
-                    string said = art.Fit(c.Said, 800, ref big, room - after, 14f); art.Text(g, said, 800, big, x + 11f, Line(Top + 27f, 26f, big), tone.Ink, -.4f);
-                    if (after > 0f) art.Text(g, c.After, 800, 18f, x + 17f + art.Measure(said, 800, big, -.4f), Line(Top + 27f, 26f, 18f), Reads(tone.Mark, ground, tone.Ink), -.4f);
+                    // the club has the whole width; when and where stand on the small line above it
+                    float room = w - 20f, size = 13.5f, big = 18f, small = 13.5f, after = c.After == "" ? 0f : art.Measure(c.After, 800, small);
+                    if (after > 0f) art.Text(g, c.After, 800, small, x + w - 10f - after, Line(Top + 8f, 18f, small), Reads(tone.Mark, ground, tone.Ink));
+                    art.Text(g, art.Fit(c.Over, 600, ref size, room - (after > 0f ? after + 6f : 0f)), 600, size, x + 10f, Line(Top + 8f, 18f, size), c.Lit ? tone.Ink : Reads(tone.Soft, ground, tone.Ink));
+                    string said = art.Fit(c.Said, 800, ref big, room, 14f); art.Text(g, said, 800, big, x + 10f, Line(Top + 29f, 26f, big), tone.Ink, -.4f);
                 }
             }
             internal override Part[] Parts(BoardArt art, Tone tone) => Array.Empty<Part>();

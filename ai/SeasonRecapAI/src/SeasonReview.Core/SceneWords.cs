@@ -28,7 +28,7 @@ namespace SeasonReview
             // moment-more-v1
             ["킥오프"] = "KICK-OFF", ["퇴장"] = "RED CARD", ["교체 골"] = "SUPER SUB", ["순위 변동"] = "TABLE", ["이대로 끝나면"] = "As it stands", ["잔류 확정"] = "SAFE", ["1위 등극"] = "TOP SPOT",
             ["승부차기 승리"] = "WON ON PENS", ["다음 라운드 진출"] = "THROUGH", ["역전승"] = "COMEBACK WIN", ["더비 승리"] = "DERBY WIN", ["상위 팀 격파"] = "GIANT KILLING", ["대승"] = "BIG WIN", ["무실점 승리"] = "CLEAN SHEET",
-            ["리그 경기 기준"] = "League matches", ["기대 득점"] = "xG", ["슈팅"] = "Shots", ["유효 슈팅"] = "On target", ["점유율"] = "Possession", ["골"] = "Goal",
+            ["리그 경기 기준"] = "League matches", ["기대 득점"] = "xG", ["슈팅"] = "Shots", ["유효 슈팅"] = "On target", ["점유율"] = "Possession", ["골"] = "Goal", ["도움"] = "Assist", ["키패스"] = "Key pass", ["태클"] = "Tackle", ["가로채기"] = "Intercept",
             ["리그 투"] = "League Two", ["리그 원"] = "League One", ["챔피언십"] = "Championship", ["프리미어리그"] = "Premier League", ["K리그1"] = "K League 1", ["분데스리가"] = "Bundesliga"
         };
 
@@ -99,6 +99,12 @@ namespace SeasonReview
             if (n is not > 0) return goal ? "Goal" : "Assist";
             int tens = n.Value % 100;
             return n + (tens is >= 11 and <= 13 ? "th" : (n.Value % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" }) + " " + did + " this season";
+        }
+        /// <summary>long-goal-v1: over the plate of a goal hardly anybody scores.</summary>
+        internal static string Chance(double p)
+        {
+            int n = Math.Max(1, (int)Math.Round(p * 100));
+            return English ? "That shot goes in " + n + "% of the time" : "이 슛이 들어갈 확률 " + n + "%";
         }
         internal static string OwnGoal(bool theirs) => English ? "Own goal" : theirs ? "자책골" : "상대 자책골";
 

@@ -245,6 +245,8 @@ namespace SeasonReview
             catch (Exception e) { Compat.Checked = true; Compat.PublishHttp(); Plugin.L.LogWarning("[호환] 검사 실패: " + e.Message); }
         }
 
+        private readonly FmLink _fmLink = new();
+
         private void UpdateCore()
         {
             GameReader.BeginFrame();
@@ -258,6 +260,7 @@ namespace SeasonReview
                 PanelWatch.Tick(); // fm-panel-v1: FM's 경기 설정 window / 전술 조정 dropdown shown in a match (read only, never throws)
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
+                _fmLink.Tick(GameBusy()); // fm-link-v1: what FM shows, and the FM screen the dashboard asked for (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
                 _inboxReader.HoldAutomatic = GameBusy() || _background.Hold;
                 if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); using (LiveAlloc.Measure(LiveAlloc.Inbox)) Compat.Run("inbox", _inboxTick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)

@@ -150,33 +150,11 @@
     const table = el.querySelector('.yroster table.ytable');
     if (youthOrder && table?.tHead && !defaults.has(table)) sort(table.tHead.rows[0].cells[youthOrder.col], youthOrder.step);
   }
-  function contracts(root,d) {
-    const box = root.querySelector('.contract642');
-    if (!box || box.hasAttribute('data-ordered')) return;
-    box.dataset.ordered = '1';
-    const dates = new Map();
-    for (const p of d?.squad || []) {
-      if (p.id != null) dates.set('id:'+p.id,p.contract || '9999');
-      dates.set('name:'+p.name,p.contract || '9999');
-    }
-    const expiry = row => dates.get('id:'+row.dataset.puid) || dates.get('name:'+row.dataset.pid) || '9999';
-    const page = box.querySelector('.decide');
-    if (page) {
-      const rows = Array.from(page.querySelectorAll('.dc-row'));
-      rows.sort((a,b)=>nameOrder.compare(expiry(a),expiry(b)));
-      for (const row of rows) page.append(row);
-    }
-    const timeline = Array.from(box.querySelectorAll('.tl'));
-    const counts = timeline.map(el=>el.querySelectorAll('.chip').length);
-    const peak = Math.max(1,...counts);
-    timeline.forEach((el,i)=>el.style.setProperty('--share',100*counts[i]/peak+'%'));
-  }
   function render(view,d) {
     const root = document.getElementById('view-'+view);
     if (!root) return;
-    if (view === 'desk') contracts(root,d);
     if ((view === 'youth' || view === 'desk') && !root._tables642) {
-      root._tables642 = new MutationObserver(()=>{ if (view === 'desk') contracts(root,Y.state.data); prepare(root); });
+      root._tables642 = new MutationObserver(()=>{ prepare(root); });
       root._tables642.observe(root, {childList:true});
     }
     prepare(root);
@@ -228,5 +206,33 @@
     const {esc}=Y, list=paid.map(p=>'<button type="button" data-pid="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><span>'+esc(p.wageText||money(d,p.wage))+'</span><i style="width:'+Math.round(100*p.wage/paid[0].wage)+'%"></i></button>');
     return '<section class="card"><h3>선수별 주급<small>확인된 '+paid.length+'명 · 주급 높은 순</small></h3><div class="sq-pay">'+list.join('')+'</div></section>';
   }
-  Y.mods.sq642 = {render,sort,season,wages};
+  // deal-one-v1: 선수단 › 계약. H = the few app.js helpers this page needs.
+  const korDay = s => { const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||''); return m ? +m[1]+'년 '+ +m[2]+'월 '+ +m[3]+'일' : '날짜 모름'; };
+  function deals(d, H) {
+    const {esc}=Y, men=(d.squad||[]).filter(p=>p && p.name && !p.loanedIn), now=Date.parse(d.gameDate);
+    if (!men.some(p=>p.contract)) return '<section class="card"><h3>계약</h3><p class="empty">계약 정보를 아직 읽지 못했어요. FM에서 하루를 넘기면 다시 읽어요.</p></section>';
+    const left=p=>p.contract ? Math.round((Date.parse(p.contract)-now)/86400000) : NaN;
+    const due=men.filter(p=>H.warn[p.name] || left(p)<=365), rest=men.filter(p=>!due.includes(p));
+    const wage=p=>p.wageShown!==false && +p.wage>0 ? +p.wage : 0, all=men.reduce((n,p)=>n+wage(p),0);
+    const share=L=>all && L.every(wage) ? Math.round(100*L.reduce((n,p)=>n+wage(p),0)/all) : null;
+    const pool={}, by=(L,key)=>{ const m=new Map(); for (const p of L) { const k=key(p); m.has(k) ? m.get(k).push(p) : m.set(k,[p]); } return m; };
+    due.sort((a,b)=>String(a.contract||'9').localeCompare(String(b.contract||'9')) || (b.minutes||0)-(a.minutes||0));
+    const row=p=>{
+      const w=H.warn[p.name], n=left(p);
+      return '<div class="dc-row" data-pid="'+esc(p.name)+'"'+H.pid(p.id)+'><span class="player">'+H.face(p.id,p.name)+'<span><b>'+esc(p.name)+'</b><em>'+esc([H.pos(p.pos||p.bestPos)||'',p.age?p.age+'세':'',p.apps!=null?p.apps+'경기':''].filter(Boolean).join(' · '))+'</em></span></span>'
+        +'<span class="dl-pay">'+(wage(p)?esc(p.wageText||Y.money(p.wage,d)).replace(/ ?p\/w$/,'<small>/주</small>'):'')+'</span>'
+        +(!H.live && n>=0 && n<=365 ? Y.modPiece('xai','band',[d,p,pool,'',w]) : '')
+        +'<span class="dl-say">'+(w?'<em class="dl-w">'+(w.no?'FM: 재계약을 거부했어요':'FM: 계약이 끝나면 떠날 생각이에요')+'</em>':'')+Y.modPiece('deep','sig',[d,p,!!w])+'</span></div>';
+    };
+    const groups=Array.from(by(due,p=>p.contract||''),([k,L])=>{
+      const n=left(L[0]), s=share(L), over=n<0, tag=!isFinite(n)?'날짜 모름':over?'이미 지났어요':n?'D-'+n:'오늘 끝나요';
+      return '<div class="dl-g '+(n<=183?'soon':'')+'"><b>'+tag+'</b><span>'+korDay(k)+(over?'까지였어요':'까지')+' · '+L.length+'명'+(s!=null?' · 팀 주급의 '+s+'%':'')+'</span></div>'+L.map(row).join('');
+    }).join('');
+    const years=by(rest.filter(p=>p.contract).sort((a,b)=>a.contract.localeCompare(b.contract)),p=>p.contract.slice(0,4));
+    const sum=(name,L,cls)=>{ const s=share(L), n=Math.round(100*L.length/men.length); return '<div class="dl-y '+cls+'"><b>'+name+'</b><span>'+L.length+'명'+(s!=null?' · 주급 '+s+'%':'')+'</span><i style="--n:'+(s==null?n:s)+'%"></i>'; };
+    const later=(due.length?sum('1년 안',due,'now')+'</div>':'')+Array.from(years,([y,L])=>sum(y+'년',L,'')+'<div class="chips">'+L.map(p=>'<button type="button" class="chip fchip" data-pid="'+esc(p.name)+'" title="'+esc(p.name+' · 계약 '+korDay(p.contract)+'까지')+'">'+H.face(p.id,p.name,'face xs')+esc(H.name(p.name))+(p.age?'<em>'+p.age+'</em>':'')+'</button>').join('')+'</div></div>').join('');
+    return '<div class="dl"><section class="card dc-card"><h3>지금 정할 계약<small>'+(due.length?due.length+'명 · 먼저 끝나는 순':'1년 안에 끝나는 계약')+'</small></h3>'+(groups?'<div class="dl-l">'+groups+'</div>':'<p class="empty">1년 안에 끝나는 계약이 없어요. 급하게 정할 선수가 없어요.</p>')+'</section>'
+      +'<section class="card"><h3>언제 몰려 있나<small>'+(all?'막대는 팀 주급에서 차지하는 몫':'막대는 인원 비중')+'</small></h3>'+later+'</section></div>';
+  }
+  Y.mods.sq642 = {render,sort,season,wages,deals};
 })();

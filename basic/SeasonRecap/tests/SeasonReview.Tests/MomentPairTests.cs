@@ -36,5 +36,17 @@ namespace SeasonReview.Tests
         [InlineData("t|cup", "p|1", "card")] [InlineData("p|mom", "p|1", "card")] [InlineData("w|odd", "w|1", "scarf")] [InlineData("w|bad", "p|1", "../x")]
         public void Nothing_else_makes_a_pair(string key, string withKey, string id) =>
             Assert.Null(Sent(key, ",\"with\":{\"key\":\"" + withKey + "\",\"id\":\"" + id + "\"}").With);
+
+        // moment-boards-v1: the words for the dressing-room wall. One odd row and that board stays away, the others hang.
+        [Fact]
+        public void Boards_for_the_wall()
+        {
+            Assert.True(InFmMomentStore.Receive("{\"wall\":{\"key\":\"b|1\",\"club\":\"#1f4fc0\",\"talk\":[[\"칭찬\",\"Iwata\",\"1골\",\"8.4\"],[\"걱정\",\"Laird\",\"퇴장\",\"\"]],\"rows\":[[\"1\",\"A\",\"3점\"]],\"next\":[\"3일 뒤\"]}}"));
+            var wall = InFmMomentStore.Wall;
+            Assert.Equal(2, wall.Talk.Count); Assert.Null(wall.Rows); Assert.Null(wall.Paper); Assert.Single(wall.Next); Assert.Equal(0x1f4fc0, wall.Club);
+            InFmMomentStore.TakeDown(); Assert.Null(InFmMomentStore.Wall);
+            Assert.True(InFmMomentStore.Receive("{\"wall\":{\"key\":\"b|1\",\"next\":[\"3일 뒤\"]}}")); Assert.Null(InFmMomentStore.Wall);   // the same match again
+            Assert.False(InFmMomentStore.Receive("{\"wall\":{\"key\":\"b|2\",\"next\":[\"<b>\"]}}")); Assert.Null(InFmMomentStore.Wall);
+        }
     }
 }

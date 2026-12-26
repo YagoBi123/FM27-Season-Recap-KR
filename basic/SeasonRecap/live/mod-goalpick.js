@@ -8,14 +8,18 @@
   Y.mods = Y.mods || {};
   if (Y.mods.goalpick) return;
   var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
-  var FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|sea|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
+  var FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|sea|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
   var FREE = [['line', '얇은 한 줄'], ['grey', '회색 한 장'], ['club', '상대 팀 색 한 장']];
   // paper, tab, letters, letters on the tab: the four styles of the free scene, then the shop sets
   var PAL = { h: ['#1a0a2a', '#d62f8c', '#ffffff', '#ffffff'], a: ['#101e33', '#ffce59', '#f6f9ff', '#101e33'], c: ['#1b1839', '#cefa69', '#fcfaff', '#1b1839'], e: ['#f3ddbc', '#a22a1b', '#271e18', '#fff5e0'],
     manga: ['#ffffff', '#111111', '#111111', '#ffffff'], arcade: ['#0b0b3a', '#5a55d6', '#ffffff', '#ffffff'], depart: ['#15171a', '#3a3e45', '#ffffff', '#ffc61a'], najeon: ['#1d0a09', '#6d4a20', '#f6ead2', '#f6ead2'],
     jersey: ['#fff6e4', '#8d0b1f', '#2c1015', '#ffffff'], alley: ['#15101c', '#8b2a60', '#f3ecff', '#ffffff'], snack: ['#fbfaf4', '#b1140d', '#1b1b1b', '#ffffff'], bill: ['#f4f1e8', '#d9d4c6', '#161616', '#161616'],
     groovy: ['#fff1cf', '#a3350c', '#4a1d0c', '#fff1cf'], crst: ['#173fa6', '#0f2d7c', '#ffffff', '#ffe08a'], hanji: ['#efe6d2', '#17130f', '#17130f', '#efe6d2'], pure: ['#f5f5f7', '#1d1d1f', '#1d1d1f', '#ffffff'],
-    dlab: ['#1c0e2f', '#5a3a80', '#ffffff', '#ffffff'], metro: ['#ffffff', '#1f4fd8', '#14161a', '#ffffff'], isle: ['#ffffff', '#37003c', '#37003c', '#ffffff'], nova: ['#07077c', '#2f45e0', '#ffffff', '#ffffff'], fcut: ['#12141c', '#0e6b35', '#ffffff', '#ffffff'] };
+    dlab: ['#1c0e2f', '#5a3a80', '#ffffff', '#ffffff'], metro: ['#ffffff', '#1f4fd8', '#14161a', '#ffffff'], isle: ['#ffffff', '#37003c', '#37003c', '#ffffff'], nova: ['#07077c', '#2f45e0', '#ffffff', '#ffffff'], fcut: ['#12141c', '#0e6b35', '#ffffff', '#ffffff'],
+    seri: ['#ffffff', '#0a6fcb', '#0a1a3c', '#ffffff'], liga: ['#ffffff', '#ff4b44', '#1b1210', '#1b1210'], bund: ['#ffffff', '#d20515', '#111111', '#ffffff'], roar: ['#1a100c', '#ff5a00', '#fff4ea', '#1a0a02'],
+    road: ['#ffffff', '#00d65b', '#04120a', '#04120a'], facup: ['#ffffff', '#d71921', '#2a0508', '#ffffff'], lcup: ['#100c08', '#007a50', '#ffffff', '#ffffff'], copa: ['#ffffff', '#221c35', '#221c35', '#ffffff'],
+    pokal: ['#f4f1e8', '#06482e', '#0a1f16', '#ffffff'], coppa: ['#ffffff', '#16233f', '#16233f', '#ffffff'], shield: ['#ffffff', '#0b1b45', '#0b1b45', '#ffffff'], sce: ['#ffffff', '#0d0b0c', '#0d0b0c', '#ffffff'],
+    dsc: ['#f7f2e6', '#0e0e10', '#14110a', '#e8cb86'], sci: ['#fff8e3', '#0a1a3c', '#0a1a3c', '#ffe9ae'] };
   var stage = '';   // the side whose large picture is open
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -127,7 +131,7 @@
       var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null));
       if (!cfg || typeof cfg !== 'object' || j.ok === false || typeof cfg.on !== 'boolean') throw Error('read');   // a profile never saved yet keeps its text settings
       cfg = JSON.parse(JSON.stringify(cfg));
-      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
+      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'arrangeUp', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
       var next = change(cfg); if (!next) return false;
       apply(cfg, next);
       if (/^[a-f0-9]{64}$/i.test(j.cfgTag || '')) cfg.baseCfgTag = j.cfgTag;

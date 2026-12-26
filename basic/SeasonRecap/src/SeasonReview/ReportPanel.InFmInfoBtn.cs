@@ -369,12 +369,12 @@ namespace SeasonReview
                 _closedMatch = null;
                 if (!_loaded) Load();
                 if (!Folded) return;
-                Folded = HasCustomPos = false; _x = _y = -1f;
+                Folded = HasCustomPos = false; _x = _y = NoPlace;
                 if (_holder == null) { _takenOut = true; return; }   // saved once the default place is known
                 ApplyPlace(); ApplyFold(); Save();
             }
             /// <summary>under-chat-v1: to the usual place for now; the saved one stays in the file.</summary>
-            internal void StepOut() { if (_holder == null || _dragging) return; HasCustomPos = false; _x = _y = -1f; ApplyPlace(); }
+            internal void StepOut() { if (_holder == null || _dragging) return; HasCustomPos = false; _x = _y = NoPlace; ApplyPlace(); }
             private void SaveTakenOut() { if (_takenOut) { _takenOut = false; Save(); } }
             private void ForgetAside() => _aside = 0f;   // a new holder
             private void TakeAside()

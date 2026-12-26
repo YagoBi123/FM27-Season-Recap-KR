@@ -5,15 +5,15 @@ namespace SeasonReview
 {
     /// <summary>board-one-v1 (jacob 12-24 11:44 KST picked A '얼굴 옆 두 줄'): 정보판 and 비서 on one plate. The 비서's round picture stands at the left, the
     /// information card beside it as it is, her words in one row below. Sizes: yagobi/board-biseo-one-1224/SPEC-A.md. x and y are told in units of the
-    /// board, on the whole piece (700 x 146).</summary>
+    /// board, on the whole piece (726 x 146; round-140-v1, jacob 12-26 03:43 KST "B. 동그라미를 크게": the ring was 110 on 700. The card and the row keep their width).</summary>
     internal sealed partial class BoardArt
     {
         internal sealed class One
         {
-            internal const float H = 146f, CardK = .98f, RowY = 103f, RowH = H - RowY, Photo = 110f, PhotoY = 18f, Edge = 16f;
+            internal const float H = 146f, CardK = .98f, RowY = 103f, RowH = H - RowY, Photo = 140f, PhotoY = 3f, Edge = 16f;
             internal float PlateX, CardX, TextX, W, PlateW;   // TextX, Edge: in the row, told from the left end of the plate
             private static One Of(float plate, float card, float text) => new() { PlateX = plate, CardX = card, TextX = text, W = card + CardK * Width, PlateW = card + CardK * Width - plate };
-            private static readonly One Face = Of(54f, 112f, 74f), Alone = Of(0f, 0f, 14f);
+            private static readonly One Face = Of(70f, 138f, 84f), Alone = Of(0f, 0f, 14f);
             /// <summary>bare: there is no picture of the 비서 (voice-bare-v1), so the plate is as wide as the card.</summary>
             internal static One For(bool bare) => bare ? Alone : Face;
         }
@@ -52,7 +52,7 @@ namespace SeasonReview
             /// <summary>The frame of a theme, over the card and the row. Empty for the plain look.</summary>
             internal Picture Frame(float scale)
             {
-                if (Skin == null || Skin.Wear is "" or "bill" or "groovy" or "pure" or "isle") return default;   // these have none, or tear the paper itself
+                if (Skin == null || Skin.Wear is "" or "bill" or "groovy" or "pure" or "isle" || CompArt.Of(Skin.Wear) != null) return default;   // these have none, or tear the paper itself
                 var c = Canvas.Empty(Place.PlateW, One.H, scale); c.Clear = true; BoardArt.Edge(c, 0f, Skin, One.H, Place.PlateW); return c.Done();
             }
 

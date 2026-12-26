@@ -104,6 +104,23 @@ namespace SeasonReview
             return c.Done();
         }
 
+        /// <summary>panel-photo-v1: a player on that field. His photo keeps the lean of the field and leaves a stripe of it standing; the head is what stays when it is cut.</summary>
+        internal static Picture PanelPhoto(Picture photo, float scale, Tone tone)
+        {
+            const float stripe = 12f; var c = Canvas.Empty(PanelW, Height, scale); c.Clear = true; float room = PanelW - stripe, fit = Math.Max(room / photo.W, Height / photo.H), ox = stripe + (room - photo.W * fit) / 2f;
+            for (int y = 0; y < c.H; y++)
+            {
+                float edge = (stripe + tone.Slant * (1f - (y + .5f) / c.H)) * scale;
+                for (int x = Math.Max(0, (int)edge - 1); x < c.W; x++)
+                {
+                    float cover = Clamp(x + 1f - edge) * (x > c.W / 2 && !(tone.Joined && y > c.H / 2) ? Corner(x, y, c.W, c.H, tone.Round * scale) : 1f); if (cover <= 0f) continue;
+                    var (rgb, a) = Pixel(photo, ((x + .5f) / scale - ox) / fit - .5f, (y + .5f) / scale / fit - .5f); if (a > 0f) c.Blend(x, y, rgb, a * cover);
+                }
+            }
+            if (tone.Wear != "" && !tone.Joined) Edge(c, Width - PanelW, tone);
+            return c.Done();
+        }
+
         /// <summary>The small white football (24 x 24).</summary>
         internal static Picture Ball(float scale)
         {

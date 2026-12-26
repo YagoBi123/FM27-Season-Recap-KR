@@ -102,7 +102,7 @@ namespace SeasonReview
                 if (age < start || total - age < .8f && !r.Up) return;               // a name in the last moment stays away
                 if (r.Goal != LabGoalKey) { HideGoalPair(); r.Goal = LabGoalKey; }
                 if (r.Bound != _goalPairSerial) BindGoalPair(r, g, now, letters);
-                else if ((_gtUp || _mvGoal.Placing) && unchecked(Environment.TickCount - r.Looked) > 120 && PairOver(r) != r.Over) LayoutGoalPair(r);   // it changes sides while the scene is pulled down
+                else if ((_gtUp || _mvGoal.Placing) && unchecked(Environment.TickCount - r.Looked) > 120 && PairOver(r) != r.Over) { LayoutGoalPair(r); if (_gtUp) EdgeGoal(true); }   // it changes sides while the scene is pulled down
                 AnimateGoalPair(r, now, total - age);
             }
             catch (Exception e) { FailGoalPair(e.GetBaseException().Message); }
@@ -297,14 +297,15 @@ namespace SeasonReview
         {
             var g = _igBand.Lab; float u = r.U = g.U;
             r.Over = PairOver(r);
-            BandRect(r.Root, SheetLeft * u, (r.Over ? LabTop - RowHigh : LabTop + LabHigh) * u, SheetWide * u, RowHigh * u);
-            BandRect(r.Stage.Box, 0, 0, SheetWide * u, RowHigh * u);
-            BandRect(r.Ground.Box, 0, 0, SheetWide * u, RowHigh * u);
+            float extra = g.More, sheet = SheetWide + extra, cut = RowCut + extra * .5f;   // long-goal-v1: the row is as wide as the sheet
+            BandRect(r.Root, (SheetLeft - extra * .5f) * u, (r.Over ? LabTop - RowHigh : LabTop + LabHigh) * u, sheet * u, RowHigh * u);
+            BandRect(r.Stage.Box, 0, 0, sheet * u, RowHigh * u);
+            BandRect(r.Ground.Box, 0, 0, sheet * u, RowHigh * u);
             var ground = r.Ground.Box.style; ground.backgroundColor = new StyleColor(LabInk(g.Look.Main));
             StyleLength round = new StyleLength(SheetRound * u), none = new StyleLength(0f);
             ground.borderTopLeftRadius = ground.borderTopRightRadius = r.Over ? round : none;
             ground.borderBottomLeftRadius = ground.borderBottomRightRadius = r.Over ? none : round;
-            BandRect(r.Split.Box, (RowCut - 1.25f) * u, 14f * u, 2.5f * u, (RowHigh - 28f) * u);
+            BandRect(r.Split.Box, (cut - 1.25f) * u, 14f * u, 2.5f * u, (RowHigh - 28f) * u);
             r.Split.Box.style.backgroundColor = new StyleColor(LabInk(g.Look.Text, .22f));
             bool both = r.Men[1].Who != null;
             SetScorerDisplay(r.Ground.Box, true); SetScorerDisplay(r.Split.Box, both);
@@ -313,7 +314,7 @@ namespace SeasonReview
             for (int i = 0; i < 2; i++)
             {
                 var m = r.Men[i]; bool main = i == 0;
-                m.X = main ? 20f : 628f; m.W = !main ? 536f : both ? 530f : SheetWide - 40f;
+                m.X = main ? 20f : cut + 35f; m.W = !main ? 536f + extra * .5f : both ? 530f + extra * .5f : sheet - 40f;
                 BandRect(m.Part.Box, m.X * u, 0, m.W * u, RowHigh * u);
                 if (m.Who == null) continue;
                 SetScorerDisplay(m.Base, false); SetScorerDisplay(m.Plate, false); SetScorerDisplay(m.Edge, false);

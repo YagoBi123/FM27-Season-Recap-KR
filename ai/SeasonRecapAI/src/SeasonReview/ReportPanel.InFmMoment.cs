@@ -48,13 +48,13 @@ namespace SeasonReview
         private bool _momentBroken; private int _momentErrors;
         private InFmMomentStore.Armed _momentArmed;
 
-        private bool IsInFmMomentShowing => _moment?.Playing == true || _momentSave?.Playing == true;
+        private bool IsInFmMomentShowing => _moment is { Playing: true, Resting: false } || _momentSave?.Playing == true || _boards?.Host != null;
 
         // Every frame. Two reads of plain fields when nothing is worn.
         private void TickInFmMoment()
         {
             var armed = InFmMomentStore.Save;
-            if (_moment == null && _momentSave == null && armed == null && InFmMomentStore.Count == 0) return;
+            if (_moment == null && _momentSave == null && armed == null && _boards == null && InFmMomentStore.Count == 0 && InFmMomentStore.Wall == null) return;
             if (armed != null && InFmCfg.MomentIsOff("save")) armed = null;
             if (_momentBroken) { InFmMomentStore.Clear(); return; }
             var now = DateTime.UtcNow;
@@ -63,12 +63,13 @@ namespace SeasonReview
                 // An FM screen stood in front: the clocks skip that time.
                 double gone = _momentTick == DateTime.MinValue ? 0 : (now - _momentTick).TotalSeconds;
                 if (gone > .4) foreach (var v in new[] { _moment, _momentSave })
-                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing && v.AwayAt == DateTime.MinValue) SetScorerDisplay(v.Root, true); }
+                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing && !v.Resting && v.AwayAt == DateTime.MinValue) SetScorerDisplay(v.Root, true); }
                 _momentTick = now;
                 bool goal = IsInFmGoalShowing;
                 if (goal) _momentGoalAt = now;
                 TickMomentSave(now, armed, goal);
                 TickMomentShow(now, goal);
+                TickBoards(now);
             }
             catch (Exception e)
             {
@@ -81,7 +82,7 @@ namespace SeasonReview
         private void HideInFmMoment(string why)
         {
             if (_moment != null || _momentSave != null) try { Plugin.L.LogInfo("[moment] removed (" + why + ")."); } catch (Exception) { }
-            DropMoment(ref _moment); DropMoment(ref _momentSave);
+            DropMoment(ref _moment); DropMoment(ref _momentSave); DropBoards();
             _momentCom = null; StopMomentFind();
         }
 
@@ -143,8 +144,9 @@ namespace SeasonReview
                 BeginMoment(v, now);
             }
             double age = (now - v.Began).TotalSeconds;
-            if (MindMoment(v)) return;
+            if (MindMoment(v) || TickWall(v, now)) return;
             if (MomentGone(v, now)) { Plugin.L.LogInfo("[moment] " + v.Kind + " ended: the match was left"); EndMoment(now); return; }
+            if (!_open && age >= v.Length && RestMoment(v, now)) return;
             if (_open || age >= v.Length) { EndMoment(now); return; }
             if (goal)
             {
@@ -339,11 +341,14 @@ namespace SeasonReview
                 v.Marks.Add("en");
                 foreach (var key in play.Text.Keys.ToArray()) play.Text[key] = SceneWords.En(play.Text[key]);
             }
-            int club = MomentClub(play.Club);
-            var stop = v.Stop.Token;
+            int club = v.Ink = MomentClub(play.Club);
+            var stop = v.Stop.Token; string comp = CompMark.Now;
             v.Work = Task.Run(() =>   // System and Core only on this worker
             {
                 var art = MomentArt.Load(play.Id);
+                // comp-mark-v1: a save, or a scene the page sent without the logo; and never another competition's beside a set's own name
+                if (!CompMark.Fits(play.Id[..^1], play.Text.TryGetValue("comp", out var said) ? said : comp)) { play.Pictures.Remove("l"); v.Marks.Remove("logo"); }
+                else if (art.Uses("l") && !play.Pictures.ContainsKey("l") && CompMark.File(v.Kind == "cup" ? null : comp) is { } logo) { play.Pictures["l"] = logo; v.Marks.Add("logo"); }
                 void Give((string Key, int W, int H, byte[] Rgba) one)
                 {
                     while (Volatile.Read(ref v.Held) > 4_000_000) { if (stop.IsCancellationRequested) return; Thread.Sleep(4); }
@@ -355,7 +360,8 @@ namespace SeasonReview
                     try { var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320); MomentArt.Bleed(p.Rgba, p.Width, p.Height); Give(("@" + name, p.Width, p.Height, p.Rgba)); }
                     catch (Exception) { }   // a scene without that crest is still a scene
                 }
-                var kinds = save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" }, new HashSet<string>(v.Marks) { save ? "pk" : "wide", save ? "pk" : "half" } } : new[] { v.Marks };
+                var kinds = v.Kind == "mom" && !v.Marks.Contains("half") ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { "half" } }   // for the dressing-room wall
+                    : save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" }, new HashSet<string>(v.Marks) { save ? "pk" : "wide", save ? "pk" : "half" } } : new[] { v.Marks };
                 var done = new HashSet<string>();
                 foreach (var marks in kinds)
                     foreach (var one in art.Paint(marks, play.Numbers, club)) { if (stop.IsCancellationRequested) return; if (done.Add(one.Key)) Give(one); }
@@ -424,7 +430,7 @@ namespace SeasonReview
         {
             foreach (var n in nodes)
             {
-                bool later = v.Save && n.When is "pk" or "!pk" || v.Fills && n.When is "wide" or "!wide" or "half" or "!half";
+                bool later = v.Save && n.When is "pk" or "!pk" || v.Turns && n.When is "wide" or "!wide" or "half" or "!half";
                 if (!later && !MomentArt.Wanted(n.When, v.Marks)) continue;
                 if (n.Kind == 'c' && !v.Pictures.ContainsKey("@" + n.Value) || n.Kind == 'n' && !v.Play.Numbers.ContainsKey(n.Value) ||
                     n.Kind == 't' && !v.Play.Text.ContainsKey(n.Value)) continue;
@@ -490,7 +496,8 @@ namespace SeasonReview
 
         private void BeginMoment(MomentView v, DateTime now)
         {
-            if (MomentTalk) v.Talk = true;
+            if (MomentTalk && !v.Hangs) v.Talk = true;
+            v.Late = MomentTalk;
             PlaceMoment(v);   // the size chosen, the chat window and FM's screen may have changed since it was painted
             v.Began = now; v.Playing = true; _momentCloseAsk = _momentOffAsk = false;
             HoldMoment(v);

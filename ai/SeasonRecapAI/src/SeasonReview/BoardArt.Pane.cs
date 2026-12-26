@@ -122,6 +122,7 @@ namespace SeasonReview
                     case "isle": t.Rest = 0xb8a5bc; t.Track = 0xe6dde8; t.Round = 8f; t.Bar = 0x37003c; break;
                     case "nova": t.Rest = 0x4a63ff; t.Track = 0x05055c; t.Bar = 0x38d6ff; break;
                     case "fcut": t.Rest = 0x5b6480; t.Track = 0x31364a; t.Bar = 0x1fe06c; break;
+                    case var id when CompArt.Of(id) is { } o: t.Rest = Mix(o.Track, o.Theirs, .5f); t.Track = o.Track; t.Round = Math.Min(o.Round, 8f); t.Bar = o.Hot; break;
                 }
                 return t;
             }

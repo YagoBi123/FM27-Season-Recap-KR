@@ -231,7 +231,7 @@
     var tip = '우리 팀 같은 자리 ' + (list === near ? '평점 ±0.3 이내 ' : '전체 ') + list.length + '명 · 주급 25~75% · 현재 ' + pay(+p.wage);
     xaiCss();
     var a0 = Math.min(lo, +p.wage) * 0.8, a1 = Math.max(hi, +p.wage) * 1.1, at = function (v) { return a1 > a0 ? Math.round((v - a0) / (a1 - a0) * 100) : 50; };
-    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 주급 ' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
+    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 ' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
       + (lv === 'low' ? ' · 올려 줘야 할 수도' : lv === 'high' ? ' · 줄일 여지' : '') + (p.age >= 31 ? ' · 짧은 계약 권장' : '') + '</em></span>';
   }
   api.band = function (d, p, cache, hint, warning) {
@@ -249,7 +249,7 @@
       else hint += ' · 팔 때 체크 기준은 재계약 먼저';
     } else if (chip && !warning && p.age >= 31) hint = '';
     // Fable: .dc-row .dc-hint is hidden under 야고비 6 (mod-deep) → the band sits next to it in its own row
-    var go = /^[1-9]\d{0,18}$/.test(p.id) && days>0 ? '<button class="ghost sm" type="button" data-slp-keep="' + p.id + '" data-slp-owner="' + esc(JSON.stringify([d.career,d.club,d.season,d.gameDate])) + '">매각 손익분기 ▸</button>' : '';
+    var go = /^[1-9]\d{0,18}$/.test(p.id) && days>0 ? '<button class="ghost sm" type="button" data-slp-keep="' + p.id + '" data-slp-owner="' + esc(JSON.stringify([d.career,d.club,d.season,d.gameDate])) + '">손익분기 ▸</button>' : '';
     return chip || go ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + go + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
   };
 

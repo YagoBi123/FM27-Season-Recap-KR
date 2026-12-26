@@ -80,7 +80,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('① rating line after ≥3 games (Pricey Star)', has('Pricey Star', /평점 7\.4 → 7\.8/), '');
   ok('① moved club (Mid Two)', has('Mid Two', /다른 FC\(으\)로 이적/), '');
   ok('① small value move (<10%) is not shown (Wing Fair)', !has('Wing Fair', /./), '');
-  ok('① card sits in 오늘 할 일, under 오늘의 답 and above the one-line summary', await pg.evaluate(() => { const a = document.querySelector('#view-scout .sc-anss'), c = document.querySelector('#view-scout .scg-card'), m = document.querySelector('#view-scout .sc-sum'); return !!(a && c && m && (a.compareDocumentPosition(c) & 4) && (c.compareDocumentPosition(m) & 4)); }), '');
+  ok('① card sits in 오늘 할 일, under 오늘의 답 and above the one-line summary', await pg.evaluate(() => { const a = document.querySelector('#view-scout .nsx-paths, #view-scout .sc-anss'), c = document.querySelector('#view-scout .scg-card'), m = document.querySelector('#view-scout .sc-sum'); return !!(a && c && m && (a.compareDocumentPosition(c) & 4) && (c.compareDocumentPosition(m) & 4)); }), '');
   const open1 = await pg.evaluate(() => { const r = document.querySelector('#view-scout .scg-row'); r.click(); return !!document.querySelector('.sc-dt, .modal, .sc-drawer, [class*="sc-dt"]'); });
   ok('① a row opens the player detail', open1, '');
   await pg.evaluate(() => document.querySelectorAll('.modal').forEach(x => x.remove()));

@@ -130,7 +130,7 @@ function css(){if(document.getElementById('dbuy-css'))return;var s = document.cr
     }).join('') : '<p class="dbs-none">지금은 팔 때 신호가 2개 이상인 선수가 없어요. 몸값이 오르는 중이거나 한창 뛰는 선수들이에요.</p>';
     var keep = R.keep.length ? '<p class="dbs-keep"><i>🔒 팔지 마요 · 값 오르는 중</i>' + R.keep.map(function (k) { return '<b data-pid="' + esc(k.p.name) + '">' + esc(lastName(k.p.name)) + '</b> <em>' + k.p.age + '세 · 출전 ' + Math.round(k.sh * 100) + '%' + (k.p.rating ? ' · 평점 ' + num(k.p.rating, 2) : '') + '</em>'; }).join(' · ') + '</p>' : '';
     return '<div class="card dbs"><h3>📈 지금 팔면 제일 비쌀 선수<small>신호 2개 이상 · 팔기 전에 대신할 선수부터 확인</small></h3>' + body + keep
-      + '<p class="dbs-note">ⓘ 신호: 정점 나이 (27~29세, GK 29~31) · 31세 이상 · xG보다 3골 이상 많이 넣음 · 계약 2년 이하 · 덜 뛰는데 몸값 높음 · 산 값보다 50% 넘게 오름. FM이 보여 주는 값만 써요. 파는 건 FM에서 직접 해요.</p></div>';
+      + '<p class="dbs-note">ⓘ 신호: 정점 나이 (27~29세, GK 29~31) · 31세 이상 · xG보다 3골 이상 많이 넣음 · 계약 2년 이하 · 덜 뛰는데 몸값 높음 · 산 값보다 50% 넘게 오름. FM이 보여 주는 값만 써요. 파는 건 FM에서 직접 해요. ' + (window.YG.fmGo ? window.YG.fmGo('screen', 'transfer', 'FM 이적 열기') : '') + '</p></div>';
   }
   function sellTop(d) { try { var R = sellRows(d); return R.rows.filter(function (x) { return x.lab[0] !== 'think'; }).slice(0, 3); } catch (e) { return []; } }
 

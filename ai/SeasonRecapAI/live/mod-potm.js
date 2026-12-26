@@ -353,9 +353,9 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     var n = wins(d, sync(d, false), p);
     return n ? '<span class="pm-chip">이달의 선수 ' + n + '회</span>' : '';
   }
-  function blocked(d) {
+  function blocked(d, asked) {
     return !usable(d) || live(d) || document.hidden || Y.state.mode !== 'live' ||
-      !!document.querySelector('dialog[open],#drawer:not([hidden]),[aria-modal="true"]:not([hidden]),.pms-box,.pm-dialog') || Y.popBusy();
+      !!document.querySelector('dialog[open],#drawer:not([hidden]),[aria-modal="true"]:not([hidden]),.pms-box,.pm-dialog') || Y.popBusy(asked ? 0 : null);   // a press in 기록실 opens it there, only the first showing waits for 홈
   }
   function dismiss(go) {
     if (!dlg) return;
@@ -363,7 +363,7 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     if (go && Y.state.data && !live(Y.state.data)) {
       Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.records = true;
       Y.go('records');
-      var shelf = document.querySelector('#view-records .pm-shelf'); if (shelf) shelf.scrollIntoView({block:'start'});
+      var shelf = document.querySelector('#view-records .pm-cards'); if (shelf) shelf.scrollIntoView({block:'start'});
     }
     Y.potmResume();
   }
@@ -378,8 +378,8 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     };
     if (img.complete && img.naturalWidth) test(); else img.addEventListener('load', test, {once:true});
   }
-  function openPoster(d, a) {
-    if (dlg || blocked(d)) return false;
+  function openPoster(d, a, asked) {
+    if (dlg || blocked(d, asked)) return false;
     var panel = document.createElement('dialog');
     panel.className = 'pm-dialog'; panel.setAttribute('aria-label', (+a.ym.slice(5)) + '월 이달의 선수');
     panel.innerHTML = poster(d, a) + '<button class="pm-x" type="button" aria-label="닫기">×</button>' +
@@ -434,28 +434,20 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     return '<details class="pm-home pm-lead-f"' + (open ? ' open' : '') + '><summary>📊 ' + (+at.slice(5)) + '월 기록 리더</summary>' + stats + '</details>';
   }
   // pm-pair-v1 (jacob 12-16 '이달의선수를 왼쪽끝으로 옮기고 골을 오른쪽으로 … 딱 맞게'): shelf left, ranking right in one row
-  function records(d) { var a = shelf(d, sync(d, false)), b = ranking(d, picked); var none = !a && b; if (none) a = emptyShelf(d); return a && b ? '<div class="pm-pair' + (none ? ' pm-pair0' : '') + '">' + a + b + '</div>' : a + b; }
-  // pm-pair-v2 (PC 230: no award yet → the ranking sat alone, narrow and centred): an empty shelf for this season holds the left side
+  function records(d) { var a = shelf(d, sync(d, false)), b = ranking(d, picked, true); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
   // pm-mvp-v1 (디자인팀 12-22, 2차 19번): a month without an award shows that month's best average rating of ours instead of an
   // empty box (same pick as the 월간 보고: YG.monthMvp). Finished months only; the award trophy keeps its own tile.
-  function mvpTile(d, season, mo) {
-    var blank = '<div class="pm-t pm-empty"><i></i><b>–</b><small>' + mo + '월</small></div>';
+  function mvpOf(d, ym) {
     try {
-      var y = /^\d{4}$/.test(season) ? +season : /^\d{4}/.test(season) ? +season.slice(0, 4) + (mo < 7 ? 1 : 0) : 0, ym = y + '-' + (mo < 10 ? '0' : '') + mo;
-      if (!y || !Y.monthMvp || ym >= day(d).slice(0, 7)) return blank;
+      if (!Y.monthMvp || ym >= day(d).slice(0, 7)) return null;
       var m = (d.months || []).filter(function (x) { return x && x.month === ym; })[0], p = m && Y.monthMvp(m);
-      if (!p || !(p.rating > 0)) return blank;
-      var nm = Y.lastName ? Y.lastName(p.name) : String(p.name).split(' ').pop();
-      return '<div class="pm-t pm-empty pm-mvp" title="' + esc(mo + '월 팀 평점 1위 · ' + p.name + ' · ' + p.apps + '경기' + (p.goals ? ' ' + p.goals + '골' : '') + (p.assists ? ' ' + p.assists + '도움' : '') + ' (공식 상은 아니에요)') + '"><em>' + (+p.rating).toFixed(2) + '</em><b>' + esc(nm) + '</b><small>' + mo + '월</small></div>';
-    } catch (e) { return blank; }
+      return p && p.rating > 0 ? { n: p.name, id: p.id, r: +p.rating, g: p.goals, a: p.assists, c: p.apps } : null;
+    } catch (e) { return null; }
   }
-  function emptyShelf(d) {
-    var season = String(d.season || ''), first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
-    for (var i = 0; i < 12; i++) tiles += mvpTile(d, season, (first + i - 1) % 12 + 1);
-    return '<section class="pm-shelf pm-shelf0"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + (season ? '<h3>' + esc(season) + '</h3>' : '')
-      + '<div class="pm-shelf-row">' + tiles + '</div><p class="pm-no">아직 받은 이달의 선수 상이 없어요. 상을 받으면 그 달 자리에 트로피가 놓여요.' + (tiles.indexOf('pm-mvp') >= 0 ? ' 그 전까지는 그 달 팀 평점 1위를 보여 드려요.' : '') + '</p></section>';
+  function ymOf(season, mo) {
+    var y = /^\d{4}$/.test(season) ? +season : /^\d{4}/.test(season) ? +season.slice(0, 4) + (mo < 7 ? 1 : 0) : 0;
+    return y ? y + '-' + (mo < 10 ? '0' : '') + mo : '';
   }
-
   document.addEventListener('toggle', function (e) {
     if (e.target && e.target.classList && e.target.classList.contains('pm-lead-f')) try { localStorage.setItem('yagobi.pm.leadOpen', e.target.open ? '1' : '0'); } catch (x) { }
   }, true);
@@ -468,7 +460,7 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
       var btn = document.querySelector('.pm-lg [aria-pressed="true"]'); if (btn) btn.focus({preventScroll:true});
     } else if (a && a.club === d.club && el.dataset.pmHide) {
       a.closed = true; saveBook(d, s, []); el.closest('.pm-cand').remove();
-    } else if (a && a.shown.win && el.dataset.pmShow) openPoster(d, a);
+    } else if (a && a.shown.win && el.dataset.pmShow) openPoster(d, a, true);
   });
   function visible() {
     if (!document.hidden && Y.state.data) {
@@ -522,23 +514,42 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
           '</b><small>' + esc([fmtPos642(p.pos), p.stat].filter(Boolean).join(' · ')) + '</small></div>';
       }).join('') + '</div></section>';
   }
+  // pm-cards-v1 (방 점검 12-26, jacob "셋 다"): the season is twelve photo cards with what won each month; older seasons keep the trophy row, folded.
   function shelf(d, s) {
-    var groups = {}, ids = published(d, s);
+    var groups = {}, ids = published(d, s), now = String(d.season || '');
     ids.forEach(function (k) {
       var season = s[k].season || Y.seasonOfDate(k);
       (groups[season] = groups[season] || {})[+k.slice(5)] = k;
     });
-    if (!ids.length) return '';
-    return '<section class="pm-shelf"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + Object.keys(groups).sort().reverse().map(function (season) {
-      var row = groups[season], first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
-      for (var i = 0; i < 12; i++) {
-        var mo = (first + i - 1) % 12 + 1, k = row[mo];
-        tiles += k ? '<button type="button" class="pm-t" data-pm-show="' + k + '" title="' + esc(s[k].win.n + ' 포스터 보기') + '">' +
-          cup() + '<b>' + short(s[k].win) + '</b><small>' + mo + '월</small></button>' :
-          mvpTile(d, season, mo);
-      }
-      return '<h3>' + esc(season) + '</h3><div class="pm-shelf-row">' + tiles + '</div>';
+    if (now) groups[now] = groups[now] || {};
+    var list = Object.keys(groups).sort().reverse(), top = cards(d, s, list[0], groups[list[0]] || {});
+    // a season that has just begun has nothing to show yet: the last one with awards goes first
+    if (!top && list.length > 1) { list.shift(); top = cards(d, s, list[0], groups[list[0]]); }
+    if (!top) return '';
+    return '<section class="card pm-cards">' + top + list.slice(1).filter(function (x) { return Object.keys(groups[x]).length; }).map(function (season) {
+      var row = groups[season];
+      return '<details><summary>' + esc(season) + '<small>' + Object.keys(row).length + '번</small></summary><div class="pm-shelf"' + paint() + '><div class="pm-shelf-row">' + order(season).filter(function (mo) { return row[mo]; }).map(function (mo) {
+        var k = row[mo]; return '<button type="button" class="pm-t" data-pm-show="' + k + '" title="' + esc(s[k].win.n + ' 포스터 보기') + '">' + cup() + '<b>' + short(s[k].win) + '</b><small>' + mo + '월</small></button>'; }).join('') + '</div></div></details>';
     }).join('') + '</section>';
+  }
+  function order(season) { var first = /^\d{4}$/.test(season) ? 1 : 7, out = []; for (var i = 0; i < 12; i++) out.push((first + i - 1) % 12 + 1); return out; }
+  function cards(d, s, season, row) {
+    var cur = usable(d) && !live(d) ? day(d).slice(0, 7) : '', any = 0, tally = {}, soft = 0;
+    var did = function (p) { return p.pos === 'GK' && p.cs ? '무실점 ' + p.cs + '경기' : [p.g ? p.g + '골' : '', p.a ? p.a + '도움' : ''].filter(Boolean).join(' ') || (p.cs ? '무실점 ' + p.cs + '경기' : p.c ? p.c + '경기' : ''); };
+    var face = function (mo, p, tag, note, cls) { any++;
+      return '<' + tag + ' class="' + cls + '">' + photo(p, 'pm-k-f') + '<em>' + mo + '월</em><span><b title="' + esc(p.n) + '">' + short(p) + '</b><strong>' + (+p.r).toFixed(2) + '</strong><small>' + esc(note) + '</small></span></' + tag.split(' ')[0] + '>'; };
+    var h = order(season).map(function (mo) {
+      var k = row[mo], ym = ymOf(season, mo), p;
+      if (k) { p = s[k].win; var n = pmName(p); (tally[n] = tally[n] || [0, p])[0]++; return face(mo, p, 'button type="button" data-pm-show="' + k + '" title="' + esc(p.n + ' 포스터 보기') + '"', did(p), 'win'); }
+      if (ym && ym === cur && (p = (month(d, ym) || {}).win)) return face(mo, p, 'div title="이달 마지막 경기 뒤에 정해져요"', '지금 1위', 'now');
+      if (ym && (p = mvpOf(d, ym))) { soft++; return face(mo, p, 'div title="공식 상이 아니라 그달 팀 평점 1위예요"', '그달 평점 1위', 'mvp'); }
+      return '<div><em>' + mo + '월</em></div>';
+    }).join('');
+    if (!any) return '';
+    var most = Object.keys(tally).filter(function (n) { return tally[n][0] > 1; }).sort(function (a, b) { return tally[b][0] - tally[a][0]; }), hi = most.length ? tally[most[0]][0] : 0;
+    most = most.filter(function (n) { return tally[n][0] === hi; }).map(function (n) { return Y.lastName(n) || n; });
+    var line = hi ? most.slice(0, 3).join(', ') + ' ' + hi + '번' + (most.length > 1 ? '씩' : '') + ' 수상' : Object.keys(tally).length ? '' : soft ? '아직 받은 상이 없어서 그달 팀 평점 1위를 보여 드려요' : '아직 받은 상이 없어요';
+    return '<h3>이달의 선수<small>' + esc([season, line].filter(Boolean).join(' · ')) + '</small></h3><div class="pm-k">' + h + '</div>';
   }
   function leaderHtml(d, ym) {
     var rows = leaders(d, ym);
@@ -549,8 +560,9 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
           p.label + '</small><strong>' + esc(p.value) + (p.key === 'km' ? ' km' : '') + '</strong></div>';
       }).join('') + '</div></section>';
   }
-  function ranking(d, stat) {
+  function ranking(d, stat, auto) {
     var top = lgTop(d, stat), rows = top.rows, keys = ['g', 'a', 'kp', 'tk', 'r'];
+    if (!rows.length && auto) { var first = keys.find(function (k) { return lgTop(d, k).rows.length; }); if (first) { top = lgTop(d, first); rows = top.rows; } }   // room-audit-1226: 빈 항목으로 열리지 않게
     if (!rows.length && !keys.some(function (k) { return lgTop(d, k).rows.length; })) return '';
     var hero = rows.find(function (r) { return r.us; }) || rows[0];
     return '<section class="pm-lg"' + paint() + '><div class="pm-lg-h"><h2>' + top.label + ' <small>' + top.title + '</small></h2><span>' +

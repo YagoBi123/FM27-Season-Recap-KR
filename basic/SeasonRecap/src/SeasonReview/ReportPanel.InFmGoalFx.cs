@@ -109,7 +109,7 @@ namespace SeasonReview
                 {
                     fx.Warming = true;
                     int kind = fx.Warmed + 1;
-                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, Sharp = .75f });
+                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, HomeName = LiveMatch.MatchNow is { } m ? m.mineHome ? m.home : m.away : "", Sharp = .75f });
                     return;
                 }
                 if (!PumpGoalFx(fx)) return;
@@ -160,7 +160,8 @@ namespace SeasonReview
         {
             var art = fx.Art; var have = new HashSet<string>(fx.Pictures.Keys);
             fx.Next = null; fx.Upload.Clear();
-            fx.Painting = Task.Run(() => art.Build(call, have, true));   // System only on this worker
+            string comp = CompMark.Now;
+            fx.Painting = Task.Run(() => { if (art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; } return art.Build(call, have, true); });   // System only on this worker
         }
 
         // True once every picture of the painted scene is on the graphics card.
@@ -210,7 +211,7 @@ namespace SeasonReview
             {
                 Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
                 Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
-                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "",
+                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "", HomeName = _igHomeRaw ?? "", AwayName = _igAwayRaw ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
                 Club = GoalFxClub(), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
             });

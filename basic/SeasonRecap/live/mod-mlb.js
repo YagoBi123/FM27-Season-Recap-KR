@@ -268,9 +268,11 @@ var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:aut
     return out.sort(function (a, b) { return a[1] - b[1]; });
   }
   function pct(d, p, lab) {
-    if (!p || p.keeper) return '';
+    if (!p) return '';
+    var roll = function () { var h = ''; try { h = rolling(d, p, lab ? 360 : 560); } catch (e) { } return h && !lab ? '<div class="pd-sec mlb">' + h + '</div>' : h; };   // pl-stat-v1: in the player window the head has the totals and the 경기 tab the kinds of match, so only the percentiles and the form line stay
+    if (p.keeper) return lab ? '' : roll();
     var all = H.labPlayers(d), me = all.filter(function (x) { return x.p === p || cleanName(x.p.name) === cleanName(p.name); })[0];
-    if (!me || all.length < 4) return lab ? '' : '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>';
+    if (!me || all.length < 4) return lab ? '' : '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>' + roll();
     var ln = LINE(H.posName(p.pos)), same = all.filter(function (x) { return LINE(H.posName(x.p.pos)) === ln; }), pool = same.length >= 6 ? same : all, poolTxt = same.length >= 6 ? { D: '수비수', M: '미드필더', A: '공격수' }[ln] + ' ' + pool.length + '명' : '필드 선수 ' + pool.length + '명';
     var rows = PM.map(function (m) { var v = me.v[m[0]], pc = pctOf(pool.map(function (x) { return x.v[m[0]]; }), v); return { m: m, v: v, p: pc }; }).filter(function (r) { return r.p != null; });
     var grp = function (g) { var L = rows.filter(function (r) { return r.m[2] === g; }); return L.length ? Math.round(L.reduce(function (s, r) { return s + r.p; }, 0) / L.length) : null; };
@@ -281,33 +283,32 @@ var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:aut
       ['키패스/90', st.kp != null ? num(st.kp, 1) : '–', ''], ['평점', p.rating ? num(p.rating, 2) : '–', lr(/평점|rating/i) || (p.rating ? '팀 ' + rankIn(function (x) { return x.rating || 0; }) + '위' : '')]];
     var bigH = '<div class="mlb-big">' + big.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><em class="' + (/리그/.test(b[2]) ? 'hi' : '') + '">' + (b[2] || '&nbsp;') + '</em></div>'; }).join('') + '</div>';
     var gA = grp('a'), gC = grp('c'), gD = grp('d');
-    var gs = '<div class="mlb-gs">' + [['공격', gA], ['창출', gC], ['수비 · 정확도', gD]].map(function (g) { return '<div><small>' + g[0] + '</small><b class="' + (g[1] >= 80 ? 'hi' : '') + '">' + (g[1] == null ? '–' : g[1]) + '</b></div>'; }).join('') + '</div>';
+    var gs = '<div class="mlb-gs">' + [['공격', gA], ['창출', gC], ['수비 · 정확도', gD]].filter(function (g) { return g[1] != null; }).map(function (g) { return '<div><small>' + g[0] + '</small><b class="' + (g[1] >= 80 ? 'hi' : '') + '">' + g[1] + '</b></div>'; }).join('') + '</div>';
     var fmtV = function (r) { return r.m[0] === 'pcp' ? Math.round(r.v) + '%' : num(r.v, r.v < 1 ? 2 : 1); };
     var bars = rows.map(function (r) { return '<div class="mlb-pr"><span>' + r.m[1] + '</span><div class="mlb-tr"><i style="width:' + r.p + '%;opacity:' + (0.25 + 0.75 * r.p / 100).toFixed(2) + '"></i></div><b class="' + (r.p >= 80 ? 'hi' : '') + '">' + r.p + '</b><em>' + fmtV(r) + '</em></div>'; }).join('');
     var sw = rows.filter(function (r) { return r.p >= 80; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 2).map(function (r) { return ['up', r.m[1] + ' 상위 ' + Math.max(1, 100 - r.p) + '%']; })
       .concat(rows.filter(function (r) { return r.p <= 20; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 1).map(function (r) { return ['dn', r.m[1] + ' 하위 ' + Math.max(1, r.p) + '%']; }));
-    var right = ''; try { right = rolling(d, p) + splits(d, p); } catch (e) { right = ''; }
+    var right = ''; if (lab) try { right = roll() + splits(d, p); } catch (e) { right = ''; }
     // 데이터 랩 shows the percentiles and strengths in 선수 백분위 right beside this card, so here only what that one lacks.
     if (lab) return '<div class="card mlb mlb-wrap"><h3>기록 요약 · 상황별<small>' + esc(cleanName(p.name)) + ' · 순위는 ' + esc(poolTxt) + ' 중</small></h3>' + bigH + right + '</div>';
-    return '<div class="pd-sec mlb mlb-wrap"><h3>퍼센타일 카드<small>' + esc(poolTxt) + ' 중 · 90분당 · 막대가 길수록 상위</small></h3>' + bigH
-      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>' + esc(poolTxt) + ' 중 · 99 = 최고</i></div>' + gs + bars
-      + (sw.length ? '<div class="mlb-lb">강점 · 약점</div>' + sw.map(function (x) { return '<div class="mlb-sw"><i style="background:' + (x[0] === 'up' ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"></i>' + esc(x[1]) + '</div>'; }).join('') : '') + '</div>'
-      + '<div>' + right + '</div></div>' + (LR.length ? '<p class="mlb-note">리그 순위는 FM 리그 통계 화면의 상위권에 이름이 있을 때만 보여요.</p>' : '') + '</div>';
+    return '<div class="pd-sec mlb"><h3>팀 안 백분위<small>' + esc(poolTxt) + ' 중 · 90분당 · 99 = 최고</small></h3>' + (rows.length > 3 ? gs : '') + bars
+      + (sw.length && rows.length > 3 ? '<div class="mlb-lb">강점 · 약점</div>' + sw.map(function (x) { return '<div class="mlb-sw"><i style="background:' + (x[0] === 'up' ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"></i>' + esc(x[1]) + '</div>'; }).join('') : '') + '</div>' + roll();
   }
   function myGames(d, p) { var n = cleanName(p.name); return (Y.perfAll(d).games || []).filter(function (g) { return g && !g.multi; }).map(function (g) { var x = (g.ps || []).filter(function (y) { return y.n === n; })[0]; return x ? { g: g, x: x } : null; }).filter(Boolean).reverse(); }
-  function rolling(d, p) {
+  function rolling(d, p, wide) {
     var G = myGames(d, p).filter(function (r) { return r.x.r > 0; }).slice(-24); if (G.length < 6) return '';
     var R = [], i; for (i = 4; i < G.length; i++) { var s = 0; for (var j = i - 4; j <= i; j++) s += G[j].x.r; R.push(s / 5); }
     var team = []; (Y.perfAll(d).games || []).slice(0, 24).forEach(function (g) { (g.ps || []).forEach(function (y) { if (y.r > 0 && (y.m || 90) >= 45) team.push(y.r); }); });
     var tAvg = team.length ? team.reduce(function (a, b) { return a + b; }, 0) / team.length : null;
-    var lo = Math.min.apply(null, R.concat(tAvg != null ? [tAvg] : [])) - 0.15, hi = Math.max.apply(null, R.concat(tAvg != null ? [tAvg] : [])) + 0.15, W = 360, Hh = 112;
+    var lo = Math.min.apply(null, R.concat(tAvg != null ? [tAvg] : [])) - 0.15, hi = Math.max.apply(null, R.concat(tAvg != null ? [tAvg] : [])) + 0.15, W = wide || 360, Hh = 112;
     var x = function (k) { return (24 + k * (W - 34) / Math.max(1, R.length - 1)).toFixed(1); }, y = function (v) { return (8 + (hi - v) * (Hh - 26) / (hi - lo)).toFixed(1); };
     var s2 = ''; [Math.ceil(lo * 2) / 2, Math.floor(hi * 2) / 2].forEach(function (v) { if (v > lo && v < hi) s2 += '<line class="gl" x1="24" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="0" y="' + (+y(v) + 4) + '">' + v.toFixed(1) + '</text>'; });
-    if (tAvg != null) s2 += '<line x1="24" x2="' + W + '" y1="' + y(tAvg) + '" y2="' + y(tAvg) + '" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="' + W + '" y="' + (+y(tAvg) + 13) + '" text-anchor="end">팀 평균 ' + num(tAvg, 2) + '</text>';
+    if (tAvg != null) s2 += '<line x1="24" x2="' + W + '" y1="' + y(tAvg) + '" y2="' + y(tAvg) + '" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="' + W + '" y="' + (+y(tAvg) + (R[R.length - 1] < tAvg ? -5 : 13)) + '" text-anchor="end" style="paint-order:stroke;stroke:var(--panel);stroke-width:5px">팀 평균 ' + num(tAvg, 2) + '</text>';
     s2 += '<polyline points="' + R.map(function (v, k) { return x(k) + ',' + y(v); }).join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="2"/><circle cx="' + x(R.length - 1) + '" cy="' + y(R[R.length - 1]) + '" r="3.5" fill="var(--acc)"/>';
     s2 += '<text x="24" y="' + (Hh - 2) + '">← 이전</text><text x="' + W + '" y="' + (Hh - 2) + '" text-anchor="end">최근</text>';
     var last = R[R.length - 1], prev = R.length > 5 ? R[R.length - 6] : R[0], best = Math.max.apply(null, R);
-    return '<div class="mlb-lb">롤링 평점 <i>5경기 이동 평균 · 최근 ' + G.length + '경기</i></div><svg viewBox="0 0 ' + W + ' ' + Hh + '">' + s2 + '</svg>'
+    var cap = '5경기 이동 평균 · 최근 ' + G.length + '경기';
+    return (wide > 360 ? '<h3>평점 흐름<small>' + cap + '</small></h3>' : '<div class="mlb-lb">롤링 평점 <i>' + cap + '</i></div>') + '<svg viewBox="0 0 ' + W + ' ' + Hh + '">' + s2 + '</svg>'
       + '<div class="mlb-gs" style="margin-top:4px"><div><small>최근 5경기</small><b>' + num(last, 2) + '</b> <span class="' + (last >= prev ? 'up' : 'dn') + '" style="font-size:11.5px;font-weight:700">' + (last >= prev ? '▲' : '▼') + num(Math.abs(last - prev), 2) + '</span></div><div><small>최고 구간</small><b>' + num(best, 2) + '</b></div></div>';
   }
   function splits(d, p) {

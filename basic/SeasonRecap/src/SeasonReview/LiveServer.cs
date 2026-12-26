@@ -171,6 +171,7 @@ namespace SeasonReview
                 case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
                 case "/api/lab/league": return LeagueJson(url, false);
                 case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";
+                case "/api/cast": return CastStore.Status(method == "POST" && CastStore.Receive(body));   // laliga-cast-v1
                 case "/api/feed/moments": return InFmCfg.Moments;
                 case "/api/log": return "{}";
             }
@@ -363,6 +364,13 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", taken ? "{\"ok\":true}" : "{\"ok\":false}");
                         return;
                     }
+                    if (method == "POST" && path == "/api/cast")   // laliga-cast-v1: one broadcast graphic, or the season ratings
+                    {
+                        if (length > CastStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        bool taken = CastStore.Receive(ReadBody(stream, rest, length, CastStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json; charset=utf-8", CastStore.Status(taken));
+                        return;
+                    }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
@@ -522,6 +530,23 @@ namespace SeasonReview
                         // v5.18 Quick Sub: substitutions for the running match; sent on the game's main thread.
                         string body = ReadBody(stream, rest, length);
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Queue(body));
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/fm/open")
+                    {
+                        // fm-link-v1: a player or a screen of FM, opened as a click in FM would (nothing is written to the game).
+                        Send(stream, 200, "application/json; charset=utf-8", FmLinkState.Queue(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/fm/open")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", FmLinkState.Status);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/fm/follow")
+                    {
+                        FmLinkState.Want(!ReadBody(stream, rest, length).Contains("false", StringComparison.Ordinal));
+                        Send(stream, 200, "application/json; charset=utf-8", "{\"ok\":true}");
                         return;
                     }
                     if (method == "POST" && path == "/api/match/pause")
@@ -720,6 +745,7 @@ namespace SeasonReview
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
                         + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") + (PanelWatch.TeamReport ? ",\"tr\":1" : ",\"tr\":0") /* cup-day-v1 */ : "") + "}";   // flag-busy-v1
+                    if (!LiveMatch.LiveNow && FmLinkState.View is string shown) version = version.Substring(0, version.Length - 1) + ",\"fm\":" + shown + "}"; // fm-link-v1
                     if (target == "/api/version?ovck=1")
                     {
                         Volatile.Write(ref _checklistHostAt, Environment.TickCount64);

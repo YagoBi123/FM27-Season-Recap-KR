@@ -10,7 +10,8 @@ from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.boundsPen import BoundsPen
 
 root = pathlib.Path(__file__).resolve().parents[2]
-FACES = {'manga': 'bhs-l', 'arcade': 'g11b', 'najeon': 'nm-l', 'jersey': 'os-l', 'alley': 'tn', 'snack': 'lg', 'bill': 'sm', 'groovy': 'cg', 'hanji': 'nk', 'dlab': 'bs', 'isle': 'fg', 'nova': 'an', 'fcut': 'mt'}   # 출발 안내판, 엠블럼, 깔끔 화이트, 노선도 keep Pretendard
+FACES = {'manga': 'bhs-l', 'arcade': 'g11b', 'najeon': 'nm-l', 'jersey': 'os-l', 'alley': 'tn', 'snack': 'lg', 'bill': 'sm', 'groovy': 'cg', 'hanji': 'nk', 'dlab': 'bs', 'isle': 'fg', 'nova': 'an', 'fcut': 'mt',
+    'liga': 'br', 'road': 'of', 'facup': 'bc', 'copa': 'ao', 'sce': 'ub', 'dsc': 'bo'}   # 출발 안내판, 엠블럼, 깔끔 화이트, 노선도 keep Pretendard; the other sets of a competition share one of these (CompArt.cs, Face)
 UP, TALL, WIDEST = 1000, 712, 720   # units of the pack, height of a figure, widest step of a figure (a digit rolls in a window .74 wide)
 
 def var(n):

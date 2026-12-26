@@ -20,8 +20,8 @@ is(/q\.nx \? '–' : q\.x/.test(rd('mod-wiki.js')),"위키 season table prints '
 is(/var base = function \(p\) \{ return c === 'x' && p\.xa != null \? p\.xa : c === 'r' && p\.rapps \? p\.rapps : p\.apps; \}/.test(rd('mod-rec2.js')),'통산 순위: 경기 column is the basis of 도움 · 평점');
 // A25: the top count groups like the inbox
 {
-  const src=rd('mod-rooms.js'),i=src.indexOf('if (G) { var gSeen = {};'),j=src.indexOf('\n',i);
-  const f=new Function('G','var gP=0;'+src.slice(i,j)+';return gP;');
+  // home-tasks-v1: the count, the 홈 card and the 알림함 share homeTasks() in app.js
+  const f=G=>new Function('checkRows',grab(app,'function homeTasks(d)')+';return homeTasks({}).filter(t=>!t.now).length;')(()=>({now:G.now,pre:G.pre}));
   const pre=[{n:'a',reason:'FM 선발 · 실전 감각 낮음',lv:'w',go:'squad'},{n:'b',reason:'실전 감각 낮음',lv:'w',go:'squad'},{n:'c',reason:'실전 감각 낮음',lv:'w',go:'squad'},{t:'계약'},{t:'훈련'},{ic:'🩹',t:'x'}];
   is(f({now:[{ic:'🩹'}],pre:pre})===3,'three players with one reason count once; a row already in 지금 처리 is not counted twice');
 }

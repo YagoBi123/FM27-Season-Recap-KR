@@ -2,7 +2,7 @@
 @font BHS bhs-k bhs-l
 :is(#stBoard,#ovCapS,#ovScorer)[data-ovt=manga]{--k:#111;--red:#e6202e;--y:#ffd400;--bg:#fff;--ink:#111;--sub:#444;--hot:#e6202e;--hot2:#c30f1d;--foe:#111;
 --hotf:repeating-linear-gradient(115deg,#e6202e 0 5px,#ff6a5e 5px 8px);--foef:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 5px);--colf:repeating-linear-gradient(45deg,#fff 0 4px,#111 4px 5.5px);--tr:#fff;
---tagc:#111;--tagt:#111;--pn:radial-gradient(#ff8a7a 2px,transparent 2.4px) 0 0/9px 9px,#e6202e;--ff:BHS,Pretendard,sans-serif;--fw:400;--cell:#fff;--mine:#ffd400;--lit:#e6202e;--litc:#fff;--ax:#111;--axh:3px;
+--tagc:#111;--tagt:#111;--pn:radial-gradient(#ff8a7a 2px,transparent 2.4px) 0 0/9px 9px,#e6202e;--ff:BHS,YgLatin,Pretendard,sans-serif;--fw:400;--cell:#fff;--mine:#ffd400;--lit:#e6202e;--litc:#fff;--ax:#111;--axh:3px;
 --ph:#dfe4ea;--ring:#111;--hole:#fff;--hd:#ffd400;--hdc:#111;--capb:rgba(17,17,17,.9);--dot:rgba(0,0,0,.28);--upc:#0b7a35;--p3c:#111;--sep:#111;--mec:#c30f1d;
 --cbg:#ffd400;--cbgr:#ff9a8f;--cink:#111;--clab:#111;--ctag:#111;--ctagc:#ffd400;--cb:#c30f1d;--ce:#c30f1d;--dobg:#111;--doc:#ffd400;--ctl:#e6202e;--ctr:#fff;--ccell:#ffef9a;--chole:#fff}
 /* ink frame with a thick lower right edge, like a printed shadow, all inside the box */
@@ -45,7 +45,7 @@
 #ovCapS[data-ovt=manga] .bd{position:relative;margin:0 0 0 20px;padding:4px 16px 6px;background:#fff;border:3px solid #111;border-radius:16px}
 #ovCapS[data-ovt=manga] .bd:before,#ovCapS[data-ovt=manga] .bd:after{content:"";position:absolute;left:-17px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:17px solid #111;border-left:0}#ovCapS[data-ovt=manga] .bd:after{left:-10px;margin-top:-6px;border-width:6px 14px 6px 0;border-right-color:#fff}
 #ovCapS[data-ovt=manga] .t{font-weight:700}
-#ovCapS[data-ovt=manga] :is(.do,.pf,.rg){margin-left:10px}#ovCapS[data-ovt=manga] .do{font-family:BHS,Pretendard;font-weight:400;font-size:16px;line-height:20px}#ovCapS[data-ovt=manga] .do small{font-family:Pretendard}
+#ovCapS[data-ovt=manga] :is(.do,.pf,.rg){margin-left:10px}#ovCapS[data-ovt=manga] .do{font-family:BHS,YgLatin,Pretendard;font-weight:400;font-size:16px;line-height:20px}#ovCapS[data-ovt=manga] .do small{font-family:YgLatin,Pretendard}
 #ovCapS[data-ovt=manga] .tl{left:4px;right:6px;bottom:7px;height:4px;background:none}#ovCapS[data-ovt=manga] :is(.pf,.rg){box-shadow:0 0 0 3px #111}#ovCapS[data-ovt=manga] .pf u{border:2px solid #111;background:#e6202e}
 /* 골 선수 카드 = a page of cuts */
 #ovScorer[data-ovt=manga] .fjl{width:640px;background:#111}
@@ -66,7 +66,7 @@
 #ovCapS[data-ovt=manga] .bd{animation:ovtMgIn .32s steps(5)}#ovCapS[data-ovt=manga] .co-av{animation:none}
 #ovScorer[data-ovt=manga] .fjl:not(.st){animation:ovtMgIn .36s steps(5) both}#ovScorer[data-ovt=manga] .fjl:not(.st) .fl-P b{animation:ovtMgHit .34s cubic-bezier(.2,1.6,.4,1) .3s both}
 /* 팬 채팅 */
-:is(#ovFan,.mrcard,.ht-pop)[data-ovt=manga]{--to:5px solid #111;--k:#111;--ff:BHS,Pretendard,sans-serif;--fw:400;--foe:#111;--ph:#dfe4ea;--ring:#111;--hotf:repeating-linear-gradient(115deg,#e6202e 0 5px,#ff6a5e 5px 8px);--foef:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 5px);
+:is(#ovFan,.mrcard,.ht-pop)[data-ovt=manga]{--to:5px solid #111;--k:#111;--ff:BHS,YgLatin,Pretendard,sans-serif;--fw:400;--foe:#111;--ph:#dfe4ea;--ring:#111;--hotf:repeating-linear-gradient(115deg,#e6202e 0 5px,#ff6a5e 5px 8px);--foef:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 5px);
 --tb:#fff;--ti:#111;--tis:#444;--tpad:0 14px 14px 12px;--thm:0 -14px 0 -12px;--th:#1c9be6;--thc:#111;--tlv:#e6202e;--tlvc:#fff;--tm0:rgba(0,0,0,.22);--tm1:#111;--tbr:2.5px solid #111;--trx:#fff;--trow:2px solid #d4d4d4;--tnm:50%;--tmg:#0b6b34;--tmgc:#fff;--tfoe:repeating-linear-gradient(45deg,#fff 0 5px,#eceff3 5px 7px);--tfoel:#111;--tmo:#111;--tmoc:#fff;
 --tsy:#fff3b0;--tsyl:#111;--tac:#c30f1d;--tdn:#ffd400;--tdnc:#111;--tg:repeating-conic-gradient(from 0deg at 50% 130%,#ffd400 0 4deg,#ffe97a 4deg 8deg);--tgc:#111;--tg0:#dfe4ea;--tg0c:#111;--tgs:none;
 --tp:#fff;--tpi:#111;--tpb:0;--tps:#444;--tpa:#c30f1d;--tln:#111;--tbt:#ffd400;--tbtc:#111;--tc:#fff;--tc1:#ffd400;--tc1c:#111;--tfr:0;--pb:#7db4ff;--pg:#7fdc8f;--po:#ffd9a0;--pr:#ff9a8f;--pc:#111;--prl:inset 0 0 0 2px #111;--tal:#ffd9d4;--talc:#8f0a14;--tlow:#c30f1d;--tf:inset 0 0 0 4px #111,inset -6px -7px 0 #111}

@@ -97,6 +97,7 @@ namespace SeasonReview
                 case "crst": case "hanji": case "pure": case "dlab": case "metro":
                 case "isle": case "nova": case "fcut":
                     canonical = id.Trim().ToLowerInvariant(); return ConceptById(canonical, 0x9a142c);
+                case var worn when CompArt.Of(worn) != null: canonical = worn; return ConceptById(worn, 0);
                 case "night": canonical = "night"; return Night;
                 case "hall": canonical = "hall"; return Hall;
                 case "terrace": canonical = "terrace"; return Terrace;
@@ -195,7 +196,7 @@ namespace SeasonReview
 
         private GameObject _igObject;
         private PanelSettings _igSettings;
-        private VisualElement _igHolder, _igCard, _igBandClip, _igBandInner, _igMainRow;
+        private VisualElement _igHolder, _igCard, _igDrag, _igBandClip, _igBandInner, _igMainRow;
         private Label _igBandHero, _igBandWho, _igBandMeta, _igBandScore, _igMinute, _igSideH, _igSideA;
         private string _igSideHCache, _igSideACache;
         private GoalBandView _igBand;
@@ -662,6 +663,7 @@ namespace SeasonReview
             _skinSwitch = partsOn ? new SkinParts(partScorer, partPp, partTopWord, partGoalWord, partCap, partOther) : default;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, EffectWord(partGoalWord), EffectWord(partTopWord));
+            if (InFmCfg.TakeArrange() is bool arrange) AskArrange(arrange);   // arrange-v1
             InFmPushStore.SetState(IsInFmPushChannelOn() || _boardOn || _boardChat || _scorerChat || _capOn || _scorerOn || _igOn, BuildInFmWordsJson());
             if (wlChanged) { RebuildInFmForSet(); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
@@ -1198,7 +1200,7 @@ namespace SeasonReview
 
             if ((_moveOn || _uiThin) && !_moveBroken)
             {
-                var drag = new VisualElement();
+                var drag = _igDrag = new VisualElement();
                 drag.style.position = Position.Absolute;
                 drag.style.left = new StyleLength(PpPx(6f));
                 drag.style.right = new StyleLength(PpPx(4f));
@@ -1390,7 +1392,7 @@ namespace SeasonReview
             _igObject = null;
             _igSettings = null;
             _mvGoal.Detach();
-            _igHolder = _igCard = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
+            _igHolder = _igCard = _igDrag = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
             _igBandHero = _igBandWho = _igBandMeta = _igBandScore = _igMinute = _igSideH = _igSideA = null;
             _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = null;
             _igRawName = _igRawAssist = _igRawMin = _igGoalPeriod = null;
@@ -1420,7 +1422,7 @@ namespace SeasonReview
             "alley" => "alley", "snack" => "snack", "bill" => "bill", "groovy" => "groovy",
             "crst" => "crst", "hanji" => "hanji", "pure" => "pure", "dlab" => "dlab", "metro" => "metro",
             "isle" => "isle", "nova" => "nova", "fcut" => "fcut",
-            "muk" => "muk", _ => null
+            "muk" => "muk", var worn => CompArt.Of(worn)?.Id
         };
 
         private static string EffectWord(string id) => !string.IsNullOrEmpty(id) && SkinWord(id) == null ? id : null;
@@ -1435,7 +1437,7 @@ namespace SeasonReview
             "folio" => InFmLook.Folio, "orbit" => InFmLook.Orbit,
             "manga" or "arcade" or "depart" or "najeon" or "jersey"
                 or "alley" or "snack" or "bill" or "groovy"
-                or "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" or "fcut" => ConceptLook(PieceId(part)), _ => _igLook
+                or "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" or "fcut" => ConceptLook(PieceId(part)), var worn when CompArt.Of(worn) != null => ConceptLook(worn), _ => _igLook
         };
 
         private string ResolveSkinPart(string part)

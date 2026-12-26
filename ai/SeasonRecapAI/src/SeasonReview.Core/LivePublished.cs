@@ -113,7 +113,7 @@ namespace SeasonReview
         }
 
         private readonly record struct VersionKey(long Version, bool Report, long Html, long Full, string Problem,
-            string Compat, string Mod, bool Match, string Flags, bool Busy, bool Tactics, bool Panel, bool TeamReport);
+            string Compat, string Mod, bool Match, string Flags, bool Busy, bool Tactics, bool Panel, bool TeamReport, string Fm);
 
         // Include time-based flag expiry and compatibility changes, not just the match counter.
         internal static byte[] VersionBody(string compatibility)
@@ -129,7 +129,7 @@ namespace SeasonReview
                 // A stats, past or match publication can advance the counter before a season exists.
                 // Keep the counter intact for the producer. Never advertise an unavailable /api/live.
                 var key = new VersionKey(_json == null ? 0 : _version, _html != null, _htmlVersion, _fullVersion, Problem,
-                    compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000), ReportOpen);
+                    compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000), ReportOpen, live ? null : FmLinkState.View);
                 if (_versionBody != null && _stamp == key) return _versionBody;
 
                 var b = new StringBuilder(256);
@@ -142,6 +142,7 @@ namespace SeasonReview
                 if (key.Version == 0) b.Append(",\"connection\":\"noCareer\"");
                 if (key.Match) b.Append(",\"match\":1");
                 if (fl != null) b.Append(",\"flags\":").Append(fl);
+                if (key.Fm != null) b.Append(",\"fm\":").Append(key.Fm); // fm-link-v1: what FM shows now
                 if (key.Busy) b.Append(",\"rb\":1");
                 if (key.Tactics) b.Append(",\"tc\":1");
                 if (key.Panel) b.Append(",\"fp\":1");

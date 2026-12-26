@@ -38,7 +38,7 @@ namespace SeasonReview
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule, CaptionRow;
             public readonly Label[] CaptionOptions = new Label[3];
-            public Label Look, Group, Page, Status;
+            public Label Look, Group, Page, Status, Arrange;
             public VisualElement Icon;
             public readonly Label[] Chip = new Label[4], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
@@ -146,7 +146,7 @@ namespace SeasonReview
             internal void ResetQuick()
             {
                 ClearHot();
-                _x = _y = -1f;
+                _x = _y = NoPlace;
                 _savedScale = HasCustomPos = false;
             }
             internal void PressQuick(float x, float y)
@@ -329,7 +329,10 @@ namespace SeasonReview
                 Round(option, 5 * u);
                 QuickBind(q, option, () => QuickChange(q, null, -1, where));
             }
-            q.Status = QuickLabel(b, u, 13, 253, 296, 25, QuickMoveHint, 11.8f, QuickMute);
+            q.Status = QuickLabel(b, u, 13, 253, 190, 25, QuickMoveHint, 11.8f, QuickMute);
+            var arrange = q.Arrange = QuickLabel(b, u, 214, 252, 96, 26, "배치 바꾸기", 12f, QuickInk, true);   // arrange-v1
+            arrange.style.backgroundColor = new StyleColor(P4Rgb(0xFFCA64)); Round(arrange, 5 * u);
+            QuickBind(q, arrange, () => { InFmCfg.AskArrange(true); ExpandQuick(q, false); });
         }
 
         private static int QuickHeight(QuickView q) => q.Open ? 171 + 37 * ((QuickPages[q.PageIndex].Count + 1) / 2) + (q.PageIndex == 0 ? 37 : 0) : 37;
@@ -357,7 +360,7 @@ namespace SeasonReview
             int body = QuickHeight(q) - 37;
             q.Box.style.height = QuickHeight(q) * q.U;
             q.Body.style.height = body * q.U;
-            q.Status.style.top = (body - 29) * q.U;
+            q.Status.style.top = (body - 29) * q.U; q.Arrange.style.top = (body - 30) * q.U;
             q.Group.text = QuickPages[q.PageIndex].Title;
             q.Page.text = QuickPages[q.PageIndex].Page;
             for (int i = 0; i < q.Cells.Length; i++)

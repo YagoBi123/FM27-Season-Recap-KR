@@ -1,0 +1,103 @@
+{
+  "id": "claude-bund",
+  "name": "걸개 점수판 중계",
+  "author": "Claude",
+  "version": "1.0.0",
+  "set": "comp",
+  "description": "빨간 벽에 못으로 건 점수판 · 순위도 한 줄로",
+  "only": "light",
+  "modes": {
+    "light": {
+      "bg": "#eceef0",
+      "bg2": "#e0e3e6",
+      "panel": "#ffffff",
+      "soft": "#f5f6f7",
+      "line": "#d3d7db",
+      "faint": "#5c6268",
+      "muted": "#4a4f55",
+      "ink": "#111111",
+      "accent": "#c00413"
+    }
+  },
+  "accent": "#c00413",
+  "hues": {
+    "red": "#e0322b",
+    "orange": "#f07a13",
+    "amber": "#e39a10",
+    "green": "#28a745",
+    "teal": "#2aa9b8",
+    "sky": "#2f9be8",
+    "blue": "#0a72e0",
+    "indigo": "#5a57d6",
+    "purple": "#a550d6",
+    "pink": "#e6325f"
+  },
+  "saturation": 1.0,
+  "status": {
+    "win": "#0f7a4a",
+    "draw": "#75757a",
+    "loss": "#d0021b",
+    "ok": "#0f7a4a",
+    "warn": "#9a5b00",
+    "bad": "#d0021b"
+  },
+  "layout": {
+    "radius": 0,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  },
+  "relight": {
+    "v6-data642.css": [
+      ".d642"
+    ],
+    "v6-match642.css": [
+      ".match642",
+      ".md-panel"
+    ],
+    "v6-shot642.css": [
+      ".match642",
+      ".md-panel",
+      ".shot642"
+    ],
+    "mod-mdposter.js": [
+      ".mp",
+      ".mpk",
+      ".mpk-hero",
+      ".mpk-lad",
+      ".mpk-p",
+      ".mp-ybs",
+      ".fpt-box",
+      ".mpk-go",
+      ".mpk-side",
+      ".mpk-mid",
+      ".mpk-h",
+      ".mp-ov .mp"
+    ],
+    "mod-ybx.js": [
+      ".ybq",
+      ".ybp",
+      ".fpt-box",
+      ".fpt-oc",
+      ".ybx-b"
+    ],
+    "mod-rooms.js": [
+      "#v6tour"
+    ],
+    "mod-fanchat.js": [
+      ".ybp",
+      ".ybq",
+      ".fpt-box",
+      ".fpt-oc",
+      ".fpt-t",
+      ".mp-ybs"
+    ],
+    "mod-seasonpages.js": [
+      ".da-hero",
+      ".dh-t",
+      ".dh-k",
+      ".dh-p"
+    ]
+  }
+}

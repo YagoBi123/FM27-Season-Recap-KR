@@ -7,11 +7,11 @@ table th.order642:focus-visible {outline:2px solid #87c4ff;outline-offset:-2px}
 #view-squad td.sq-min642 {background-image:linear-gradient(90deg,#70dcb3 var(--played),#353e49 var(--played));background-size:calc(100% - 16px) 2px;background-position:center bottom 3px;background-repeat:no-repeat}
 #view-squad td[data-fm-order] {color:#bed4ee;font-weight:650}
 #view-squad td[data-fm-order="0"] {color:#ffcf78}
-#view-desk :is(.value642,.contract642) {display:grid;gap:12px;min-width:0;align-items:start}
-#view-desk .value642 {grid-template-columns:minmax(0,.92fr) repeat(2,minmax(0,1fr))}
+#view-desk .value642 {display:grid;gap:12px;min-width:0;align-items:start}
+#view-desk .value642 {grid-template-columns:repeat(2,minmax(0,1fr))}
 #view-desk .value642>.cols {display:contents!important}
-#view-desk .value642>:is(.kpis,.sell642,.in-c,.xf-sellbox) {grid-column:1/-1}
-#view-desk .value642 :is(.kpis,.card,.cols),#view-desk .contract642 :is(.kpis,.card,.cols) {margin:0;min-width:0}
+#view-desk .value642>:is(.card,.kpis,.sell642,.in-c,.xf-sellbox) {grid-column:1/-1}
+#view-desk .value642 :is(.kpis,.card,.cols) {margin:0;min-width:0}
 #view-desk .value642>:is(.sell642,.xf-sellbox):empty {display:none}
 #view-desk .value642 .dbs-r {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(72px,.38fr) minmax(0,1.65fr) minmax(0,1fr);gap:12px;align-items:center;padding:9px 4px}
 #view-desk .value642 .dbs-who, #view-desk .value642 .dbs-suc, #view-desk .value642 .dbs-why {min-width:0;max-width:none}
@@ -22,13 +22,36 @@ table th.order642:focus-visible {outline:2px solid #87c4ff;outline-offset:-2px}
 #view-desk .value642 .dk-row {padding-block:9px}
 #view-desk .value642 .dk-who {align-items:center;min-width:0}
 #view-desk .value642 :is(.dk-who small,.dbs-who small,.dbs-note,.dk-note) {color:#b8c5d6;font-size:12px}
-#view-desk .contract642>.cols {display:grid!important;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:12px;align-items:start}
-#view-desk .contract642 .tl {display:grid;grid-template-columns:90px minmax(0,1fr);gap:14px;align-items:center;padding-block:10px}
-#view-desk .contract642 .ty {display:grid;grid-template-columns:auto auto;gap:6px;min-width:0;width:auto;align-items:baseline;color:#dde5f0}
-#view-desk .contract642 .ty::after {content:'';grid-column:1/-1;display:block;height:5px;background:linear-gradient(90deg,#81bbfb var(--share,0%),#374051 var(--share,0%));border-radius:5px}
-#view-desk .contract642 .ty span {color:#c2cede;font-size:12px}
-#view-desk .contract642 :is(.dc-row .player b,.dc-row .player em,.dc-hint,.chip,.dk-who small) {white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:100%;height:auto;line-height:1.45}
-#view-desk .contract642 .dc-row {padding-block:10px}
+/* deal-one-v1: 선수단 › 계약 */
+.dl {container-type:inline-size;display:grid;grid-template-columns:minmax(0,2.1fr) minmax(280px,1fr);gap:12px;align-items:start}
+.dl>.card {margin:0;min-width:0}
+.dl-g {display:flex;align-items:baseline;gap:10px;padding:14px 4px 6px;border-bottom:1px solid var(--line)}
+.dl-g:first-child {padding-top:4px}
+.dl-g b {font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--warn,#e0a83a)}
+.dl-g.soon b {color:var(--loss,#ef5350)}
+.dl-g span {font-size:13px;color:var(--muted)}
+.dl .dc-row {grid-template-columns:minmax(150px,1.1fr) 84px minmax(170px,1fr) minmax(180px,1.75fr) 78px;gap:2px 14px;padding:8px 4px;border-radius:0;background:none;border-bottom:1px solid var(--hair,rgba(128,128,128,.16))}
+.dl .dc-row:hover {background:var(--soft)}
+.dl .dc-row:last-child {border-bottom:0}
+.dl .dc-row>.mod-wait,.dl .dc-row .xw-row {display:contents}
+.dl .dl-pay {font-size:15px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dl .dl-pay small {font-size:12px;font-weight:500;color:var(--muted)}
+.dl .dc-row .xw-row .xw-band {grid-column:3;grid-row:1;display:grid;gap:5px;padding:0;border:0;background:none;border-radius:0}
+.dl .xw-band .xw-bar {width:100%;max-width:210px}
+.dl .xw-band em {font-size:12px;font-weight:500;white-space:normal;word-break:keep-all}
+.dl .xw-row button {grid-column:5;grid-row:1;padding:4px 6px!important;white-space:nowrap}
+.dl .dp-sig em {word-break:keep-all}
+.dl .dl-say {grid-column:4;grid-row:1;min-width:0}
+.dl .dl-say .dp-sig {padding:0;margin:0}
+.dl .dl-w {display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--loss,#ef5350)}
+.dl-y {display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--hair,rgba(128,128,128,.16))}
+.dl-y:last-child {border-bottom:0}
+.dl-y>b {font-size:15px}
+.dl-y>span {font-size:13px;color:var(--muted);text-align:right}
+.dl-y>i {grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--muted) var(--n),var(--soft) var(--n))}
+.dl-y.now>i {background:linear-gradient(90deg,var(--acc) var(--n),var(--soft) var(--n))}
+.dl-y .chips {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+@container (max-width:900px) {.dl {grid-template-columns:1fr}}
 #view-youth:has(.yroom-cols) {display:flex;flex-direction:column}
 #view-youth:has(.yroom-cols)>.g61-youth {order:5}
 #view-youth .yroom-cols {display:grid!important;grid-template-columns:minmax(0,1.15fr) repeat(2,minmax(0,1fr))!important;align-items:stretch;gap:12px}
@@ -52,20 +75,18 @@ table th.order642:focus-visible {outline:2px solid #87c4ff;outline-offset:-2px}
 #view-youth .yroom-cols .ytable .player b {white-space:normal;overflow-wrap:anywhere}
 @media(max-width:1500px) {
  #view-desk .value642 .dbs-r {gap:8px;grid-template-columns:minmax(0,1.2fr) minmax(64px,.4fr) minmax(0,1.4fr) minmax(0,1fr)}
- #view-desk .value642 .card,#view-desk .contract642 .card,#view-youth .yroom-cols>.stack>.card {padding:12px}
+ #view-desk .value642 .card,#view-youth .yroom-cols>.stack>.card {padding:12px}
  #view-desk .value642 .dk-row {gap:6px}
- #view-desk .value642 :is(.dk-who small,.dbs-who small,.dbs-note,.dk-note),#view-desk .contract642 .ty span {font-size:11px}
- #view-desk .contract642 .tl {grid-template-columns:80px minmax(0,1fr);gap:8px}
+ #view-desk .value642 :is(.dk-who small,.dbs-who small,.dbs-note,.dk-note) {font-size:11px}
  #view-youth .yroom-cols :is(.yh-face,img.yh-face) {max-width:66px;max-height:76px}
  #view-youth .yroom-cols .ytable :is(th,td) {padding-inline:6px}
 }
 @media(max-width:1060px) {
- #view-desk .value642,#view-desk .contract642>.cols,#view-youth .yroom-cols {grid-template-columns:1fr!important}
+ #view-desk .value642,#view-youth .yroom-cols {grid-template-columns:1fr!important}
  #view-desk .value642 .dbs-r {grid-template-columns:1fr auto}
 }
-#view-desk :is(.value642,.contract642)>.kpis {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important}
-#view-desk :is(.value642,.contract642) h3 {flex-wrap:wrap;height:auto}
-#view-desk :is(.value642,.contract642) h3 small {white-space:normal;word-break:keep-all;line-height:1.4}
+#view-desk .value642 h3 {flex-wrap:wrap;height:auto}
+#view-desk .value642 h3 small {white-space:normal;word-break:keep-all;line-height:1.4}
 #view-desk .value642 .dbs-suc {display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 #view-desk .value642 .dbs-suc button {font-size:11px;padding:3px 5px}
 #view-desk .value642 .dbs-v {text-align:center;justify-self:start}
@@ -78,13 +99,11 @@ table th.order642:focus-visible {outline:2px solid #87c4ff;outline-offset:-2px}
 #view-youth .yroom-cols .yrv-bar {min-width:48px;width:25%;max-width:86px}
 #view-youth .yroom-cols .yrv-n {flex:1}
 #view-youth .yroom-cols .ygrade, #view-youth .yroom-cols .yl>em {font-size:12px}
-html[data-theme=light] :is(#view-squad td[data-fm-order],#view-youth .yroom-cols .ytable td:nth-child(3),#view-desk .contract642 .ty,#view-desk .contract642 .ty span,#view-desk .value642 .dk-who small,#view-desk .value642 .dbs-who small,#view-desk .value642 .dbs-note,#view-desk .value642 .dk-note) {color:#304962}
+html[data-theme=light] :is(#view-squad td[data-fm-order],#view-youth .yroom-cols .ytable td:nth-child(3),#view-desk .value642 .dk-who small,#view-desk .value642 .dbs-who small,#view-desk .value642 .dbs-note,#view-desk .value642 .dk-note) {color:#304962}
 html[data-theme=light] :is(table th.order642[aria-sort],table th.order642:hover,#view-squad th.sorted) {color:#835100}
 
-#view-desk .contract642 .tl:first-of-type .ty::after {background:linear-gradient(90deg,#fe8c8e var(--share,0%),#374051 var(--share,0%))}
-#view-desk :is(.value642,.contract642) :is(.dk-row,.dc-row,.dbs-r,.dbs-keep,.dk-who,.dbs-who) b {max-width:100%;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4;height:auto}
-#view-desk :is(.value642,.contract642) small {font-size:max(11px,.9em)}
-#view-desk .contract642 .dc-row small {font-size:11px!important}
+#view-desk .value642 :is(.dk-row,.dc-row,.dbs-r,.dbs-keep,.dk-who,.dbs-who) b {max-width:100%;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4;height:auto}
+#view-desk .value642 small {font-size:max(11px,.9em)}
 #view-desk .value642 :is(.dbs-who,.dk-who) span {min-width:0;white-space:normal}
 #view-desk .value642 .dbs-r:has(.dbs-who) .dbs-who b {max-width:100%;overflow:visible;text-overflow:clip}
 

@@ -363,6 +363,18 @@ body.v6 .match642 .md-men .md-tag.md-gold{font-size:.75em;font-weight:800;paddin
 body.v6 .match642 .md-sep td{color:var(--md-muted);font-size:.9em;padding-top:.7em;border-bottom-color:var(--md-edge)}
 body.v6 .match642 .md-came td.md-who b{font-weight:500}
 body.v6 .match642 .md-chip{display:inline-block;min-width:2.9em;text-align:center;border-radius:5px;padding:.05em .4em;font-weight:800;border:1px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+/* ys-why-v1: the rating is a button */
+body.v6 .match642 button.md-chip{font:inherit;font-weight:800;min-height:0;line-height:inherit;cursor:pointer}
+body.v6 .match642 button.md-chip:hover,body.v6 .match642 button.md-chip[aria-expanded="true"]{background:color-mix(in srgb,var(--c) 34%,transparent)}
+body.v6 .match642 .md-men .md-why>td{text-align:left;white-space:normal;padding:.2em .8em .9em}
+body.v6 .match642 .md-why .yx-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 2.4em;align-items:start}
+body.v6 .match642 .md-why .yx-wrap>p{grid-column:1/-1}
+body.v6 .match642 .md-men .md-why>td,body.v6 .match642 .md-why .yx-wrap{background:none}
+body.v6 .match642 .md-why{--uic5_14_2:var(--md-mint);--uic1_13_2:var(--md-red);--uic8_13_1:var(--md-blue);background:color-mix(in srgb,var(--md-muted) 9%,transparent)}
+body.v6 .match642 .md-why .p-t{color:var(--md-mint)}
+body.v6 .match642 .md-why .m-t{color:var(--md-red)}
+body.v6 .match642 .md-why .b-t{color:var(--md-blue)}
+body.v6 .match642 .md-why .yx-it em{color:inherit;opacity:.75}
 body.v6 .match642 .md-chip.md-top{--c:#5fe08a}
 body.v6 .match642 .md-chip.md-good{--c:var(--md-mint)}
 body.v6 .match642 .md-chip.md-mid{--c:var(--md-blue)}

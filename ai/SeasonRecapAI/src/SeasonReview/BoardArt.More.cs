@@ -55,9 +55,9 @@ namespace SeasonReview
         internal Part[] Dressed(Card c, Tone tone, string minute)
         {
             var parts = c.Parts(this, tone); float x = DotX(c, tone, minute); if (x < 0f) return parts;
-            var list = new List<Part>(parts); int dim = Mix(tone.Plate(x / Width), tone.Ink, .28f);
+            var list = new List<Part>(parts); int under = tone.Head >= 0 ? tone.Head : tone.Plate(x / Width), text = tone.Head >= 0 ? tone.Tag : tone.Ink, dim = Mix(under, text, tone.Head >= 0 ? .45f : .28f), lit = Contrast(tone.Lit, under) >= 3 ? tone.Lit : text;   // on the title band, where the look has one
             for (int i = 0; i < c.Turns; i++) if (i != c.Turn) list.Add(new Part { Id = "turn" + i, Look = Look.Dot, Ink = dim, Fill = dim + 1, Move = Move.None, X = x + DotStep * i + (i > c.Turn ? 7f : 0f), Y = 14f, W = 5f, H = 5f });
-            list.Add(new Part { Id = "here", Look = Look.Dot, Ink = tone.Lit, Fill = tone.Lit + 1, Move = Move.Glide, X = x + DotStep * c.Turn, Y = 14f, W = 12f, H = 5f, Dx = c.Turn > 0 ? -DotStep : 0f, At = .15f, For = .4f });
+            list.Add(new Part { Id = "here", Look = Look.Dot, Ink = lit, Fill = lit + 1, Move = Move.Glide, X = x + DotStep * c.Turn, Y = 14f, W = 12f, H = 5f, Dx = c.Turn > 0 ? -DotStep : 0f, At = .15f, For = .4f });
             return list.ToArray();
         }
 
@@ -255,14 +255,14 @@ namespace SeasonReview
         /// <summary>One man and his figure.</summary>
         internal sealed class OneMan : View
         {
-            internal Player Man; internal override float X => 310f; internal override string Stamp => "man" + Man.Name + Man.Value + Man.Unit + Man.No;
+            internal Player Man; internal bool Large; internal override float X => Large ? 352f : 310f; internal override string Stamp => "man" + (Large ? "|large|" : "") + Man.Name + Man.Value + Man.Unit + Man.No;
             private static Strip Fig(Tone tone) => new() { Size = 26f, Ink = tone.Big };
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 float size = 14f; string name = art.Fit(Man.Name, 700, ref size, 72f); art.Text(g, name, 700, size, 364f, Line(35.5f, 18f, 14f), tone.Ink);
                 art.Text(g, Man.Unit, 700, 17f, art.Figure(g, Man.Value, Fig(tone), 364f, Line(54.6f, 26f, 26f)) + 1f, Line(54.6f, 26f, 26f), tone.Soft);
             }
-            internal override void Parts(BoardArt art, List<Part> list, Tone tone) { list.Add(Photo("man", Man, 310f, 38f, 46f, tone.Side3, .15f)); art.Reels(list, "v", Man.Value, null, Fig(tone), 364f, Line(54.6f, 26f, 26f), .25f); }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone) { if (!Large) list.Add(Photo("man", Man, 310f, 38f, 46f, tone.Side3, .15f)); art.Reels(list, "v", Man.Value, null, Fig(tone), 364f, Line(54.6f, 26f, 26f), .25f); }
         }
 
         /// <summary>Up to three men and a count on each.</summary>
@@ -335,13 +335,13 @@ namespace SeasonReview
             }
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                Pitch(g, X, tone); Pitch(g, Second, tone); int dim = Mix(tone.Plate(.43f), tone.Theirs, .65f);
+                Pitch(g, X, tone); Pitch(g, Second, tone); int dim = Mix(tone.Plate(.43f), tone.Theirs, tone.Light ? .5f : .75f);
                 foreach (var m in Men(From)) g.Disc(X + m.X, Top + m.Y, 3.6f, dim);
                 g.Stroke(318f, 61f, 329f, 61f, 2.4f, tone.Ink); g.Stroke(325f, 56f, 330f, 61f, 2.4f, tone.Ink); g.Stroke(330f, 61f, 325f, 66f, 2.4f, tone.Ink);
             }
             internal override void Parts(BoardArt art, List<Part> list, Tone tone)
             {
-                var old = Men(From); var now = Men(To); int ink = Mix(tone.Theirs, 0xffffff, .55f);
+                var old = Men(From); var now = Men(To); int ink = Mix(tone.Theirs, tone.Ink, tone.Light ? .35f : .7f);   // the new shape is the strong one on a light ground too
                 for (int i = 0; i < now.Count; i++)
                 {
                     var was = i < old.Count ? old[i] : now[i];
@@ -397,7 +397,7 @@ namespace SeasonReview
             internal struct Row { internal string Name, Score; internal Goal[] Goals; }
             internal Row[] Rows = Array.Empty<Row>(); internal float Now; internal override float X => 226f;
             internal override string Stamp { get { string s = "meeting" + Num(Now); foreach (var r in Rows) { s += "|" + r.Name + r.Score; foreach (var g in r.Goals) s += "," + Num(g.Minute) + g.Ours; } return s; } }
-            private const float Left = 278f, Rail = 114f;
+            private const float Left = 286f, Rail = 106f;
             private static float RowY(int i) => 35.5f + 29f * i;
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {

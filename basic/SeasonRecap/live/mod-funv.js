@@ -150,7 +150,7 @@ var CSS =[
     if (M.st.def >= 75) out.push(['통곡의 벽', '경기당 실점 ' + num(M.apg, 2)]);
     if (M.st.att >= 75) out.push(['공격 축구 신봉자', '경기당 ' + num(M.gpg, 2) + '골']);
     if (M.hit >= 2) out.push(['예언가', '기자회견 예언 적중 ' + M.hit + '번']);
-    if (M.RL >= 3 && M.rw > M.rl) out.push(['더비의 사나이', '라이벌전 ' + M.rw + '승 ' + M.rl + '패']);
+    if (M.RL >= 3 && M.rw > M.rl) out.push(['더비의 강자', '라이벌전 ' + M.rw + '승 ' + M.rl + '패']);
     if (M.tro >= 3) out.push(['우승 청부사', '트로피 ' + M.tro + '개']);
     if (M.promo >= 1) out.push(['승격 전문가', '승격 ' + M.promo + '번']);
     var late = 0; try { mcl(d).forEach(function (r) { var G = goalsOf(d, r); var l = G[G.length - 1]; if (l && l.us && l.t >= 88) late++; }); } catch (e) { } if (late >= 3) out.push(['극장골 장인', '88분 이후 골로 끝난 경기 ' + late + '번']);

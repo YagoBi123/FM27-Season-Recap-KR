@@ -3,7 +3,7 @@
   --a:#ffc25b;--m:#b7c1cb;--s:#383f47;--p:#1c2025;--d:#121519;--t:#f0f3f6;
   position:fixed;inset:0;margin:auto;padding:0;color-scheme:dark;width:min(92vw,2070px);max-width:96vw;max-height:94vh;
   overflow:auto;box-sizing:border-box;background:var(--d);color:var(--t);border:1px solid var(--s);border-radius:18px;
-  font:500 clamp(15px,1.05vw,23px)/1.55 Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all;
+  font:500 clamp(15px,1.05vw,23px)/1.55 YgLatin,Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all;
   text-align:left;box-shadow:0 26px 100px #0008;
 }
 #yg-addon-alerts::backdrop{background:#06080bd6}

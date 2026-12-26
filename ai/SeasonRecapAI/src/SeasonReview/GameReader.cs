@@ -146,6 +146,7 @@ namespace SeasonReview
         private Il2CppSystem.Object _owner;
         private Il2CppSystem.Object _human; // v5.15: the human manager, for the "human" context
         private readonly Dictionary<GameRecord, string> _containerOf = new(); // v5.15 test: player record -> its private node
+        private readonly List<(GameRecord Row, Il2CppSystem.Object Person)> _people = new(); // fm-link-v1: rows that are a player, for FmLink.Remember
         private readonly Dictionary<GameRecord, TypedValue> _payloadOf = new(); // v5.15 test: dropdown row record -> its value
         private readonly List<Bindings.Key> _writeKeys = new(); // v5.15 test: live bindings used for writes, released at cleanup
         private Bindings.ValueChangedCallback _callback; // kept alive while bound
@@ -204,6 +205,7 @@ namespace SeasonReview
             _human = null;
             _containerOf.Clear(); _writesPrepared = false; _writeJobs.Clear(); _writeLines = null;
             _payloadOf.Clear();
+            _people.Clear();
             _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
             _seasonYear = spec.SeasonYear;
             _shortMatchRead = spec.ShortMatchRead;
@@ -943,6 +945,7 @@ namespace SeasonReview
                 work.Records.Add(record);
                 if (itemSpec.OwnerTeamContext) _containerOf[record] = container;
                 if (itemSpec.KeepPayload) _payloadOf[record] = wrapped ?? ReferenceValue(payload);
+                if (itemSpec.PlayerPath is { Length: 0 } && !itemSpec.MatchPlayer && !record.BorrowedMatchRow) _people.Add((record, payload));
                 if (wrapped != null)
                 {
                     record.Values["."] = wrapped.AsString();
@@ -1131,6 +1134,9 @@ namespace SeasonReview
             if (_privateCount > 0) RemoveNode(PrivateRoot);
             var done = _done;
             var result = _result;
+            foreach (var (row, person) in _people)
+                if (MatchLineups.ReadPersonId(row.Get(MatchLineups.PersonId)) is uint personId) FmLink.Remember(personId, person, _people.Count > 200);
+            _people.Clear();
             _league = null;
             _bindings = null;
             _owner = null;

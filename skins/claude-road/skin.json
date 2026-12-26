@@ -1,0 +1,103 @@
+{
+  "id": "claude-road",
+  "name": "초록 물결 중계",
+  "author": "Claude",
+  "version": "1.0.0",
+  "set": "comp",
+  "description": "밝은 초록과 검정 · 휘는 물결 선과 동그라미",
+  "only": "light",
+  "modes": {
+    "light": {
+      "bg": "#eaf7ed",
+      "bg2": "#dff1e4",
+      "panel": "#ffffff",
+      "soft": "#f1f9f3",
+      "line": "#cfe2d5",
+      "faint": "#54695c",
+      "muted": "#3f5648",
+      "ink": "#06140c",
+      "accent": "#007a35"
+    }
+  },
+  "accent": "#007a35",
+  "hues": {
+    "red": "#e0322b",
+    "orange": "#f07a13",
+    "amber": "#e39a10",
+    "green": "#00a848",
+    "teal": "#0f9c6a",
+    "sky": "#2f8f7a",
+    "blue": "#0a72e0",
+    "indigo": "#5a57d6",
+    "purple": "#a550d6",
+    "pink": "#e6325f"
+  },
+  "saturation": 1.0,
+  "status": {
+    "win": "#007a35",
+    "draw": "#75757a",
+    "loss": "#d0021b",
+    "ok": "#007a35",
+    "warn": "#9a5b00",
+    "bad": "#d0021b"
+  },
+  "layout": {
+    "radius": 1.3,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  },
+  "relight": {
+    "v6-data642.css": [
+      ".d642"
+    ],
+    "v6-match642.css": [
+      ".match642",
+      ".md-panel"
+    ],
+    "v6-shot642.css": [
+      ".match642",
+      ".md-panel",
+      ".shot642"
+    ],
+    "mod-mdposter.js": [
+      ".mp",
+      ".mpk",
+      ".mpk-hero",
+      ".mpk-lad",
+      ".mpk-p",
+      ".mp-ybs",
+      ".fpt-box",
+      ".mpk-go",
+      ".mpk-side",
+      ".mpk-mid",
+      ".mpk-h",
+      ".mp-ov .mp"
+    ],
+    "mod-ybx.js": [
+      ".ybq",
+      ".ybp",
+      ".fpt-box",
+      ".fpt-oc",
+      ".ybx-b"
+    ],
+    "mod-rooms.js": [
+      "#v6tour"
+    ],
+    "mod-fanchat.js": [
+      ".ybp",
+      ".ybq",
+      ".fpt-box",
+      ".fpt-oc",
+      ".fpt-t",
+      ".mp-ybs"
+    ],
+    "mod-seasonpages.js": [
+      ".da-hero",
+      ".dh-t",
+      ".dh-k",
+      ".dh-p"
+    ]
+  }
+}

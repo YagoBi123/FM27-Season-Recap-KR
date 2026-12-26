@@ -153,7 +153,7 @@ namespace SeasonReview
             }
 
             var lastPush = InFmPushStore.LastPushUtc;
-            if (lastPush == DateTime.MinValue || (now - lastPush).TotalSeconds > 10.0)
+            if (lastPush == DateTime.MinValue || (now - lastPush).TotalSeconds > 10.0 && !AnyPushHeld())
             {
                 if (_ipPendingAny) { Array.Clear(_ipPending); _ipPendingAny = false; }
                 ClearAllPushSlots(); return;
@@ -320,7 +320,7 @@ namespace SeasonReview
                     var pending = _ipPending[i];
                     if (pending.Id != null && !(pending.Item.TryGetProperty("keep", out var keep) && keep.ValueKind == JsonValueKind.True))
                         _ipPending[i] = default;
-                    if (_ipSlots[i] is not { Id: not null, Keep: false } slot) continue;
+                    if (_ipSlots[i] is not { Id: not null, Keep: false } slot || PushHeld(i)) continue;
                     ClearPushSlot(slot);
                 }
             }

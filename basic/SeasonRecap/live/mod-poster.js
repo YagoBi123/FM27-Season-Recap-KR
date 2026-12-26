@@ -5,7 +5,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var KEY = 'yagobi.poster', W = 310, H = 466, SC = 3.5;
-  var FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+  var FONT = 'YgLatin,"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
   var TFONT = 'Impact,"Arial Narrow","Bahnschrift",sans-serif', HEAVY = '"Arial Black","Segoe UI Black",' + FONT;
   var PATS = [['classic', '① 홈 클래식'], ['pin', '② 핀스트라이프'], ['away', '③ 원정 흰색'], ['yoke', '④ 어깨 띠'], ['fade', '⑤ 그라데이션'], ['stripes', '⑥ 세로 줄무늬'], ['hoops', '⑦ 가로 줄'], ['sash', '⑧ 사선 띠'], ['halves', '⑨ 반반'], ['plain', '⑩ 단색']];
 
@@ -598,16 +598,16 @@
   var PER = 8, CUR = null;
   var FORMAT_LABELS = { base: '원본', port: '4:5', square: '1:1', wide: '1280×720' };
   var CSS = [
-    '#ypo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:44px 16px 12px;background:rgba(6,8,12,.79);backdrop-filter:blur(3px);color:#f5f6fa;color-scheme:dark;font:14px/1.4 "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}',
+    '#ypo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:44px 16px 12px;background:rgba(6,8,12,.79);backdrop-filter:blur(3px);color:#f5f6fa;color-scheme:dark;font:14px/1.4 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}',
     '#ypo,#ypo *{box-sizing:border-box}#ypo .ypo{position:relative;display:flex;flex-direction:column;width:min(1680px,100%);max-height:100%;border-radius:16px;border:1px solid #373b43;background:#1c1f25;box-shadow:0 18px 44px #0005;overflow:hidden}',
-    '#ypo button,#ypo select{appearance:none;font:700 13px/1 "Segoe UI","Malgun Gothic",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;border:1px solid transparent;background:none;color:inherit;height:36px;padding:0 11px;margin:0;cursor:pointer;white-space:nowrap;box-shadow:none}',
+    '#ypo button,#ypo select{appearance:none;font:700 13px/1 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;border:1px solid transparent;background:none;color:inherit;height:36px;padding:0 11px;margin:0;cursor:pointer;white-space:nowrap;box-shadow:none}',
     '#ypo button:disabled{opacity:.42;cursor:default}#ypo :focus-visible{outline:2px solid #ffc456;outline-offset:2px}',
     '#ypo .ypo-p,#ypo select{border-color:#454951;background:#2a2e36}#ypo .ypo-b{padding:0;width:32px;height:32px;color:#c8cdd6;flex:none}',
     '#ypo .ypo-i{font:normal 16px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";display:inline-block;flex:none}',
     '#ypo .ypo-hd,#ypo .ypo-fl,#ypo .ypo-tools,#ypo .ypo-tabs,#ypo .ypo-fz,#ypo .ypo-tt,#ypo .ypo-sum,#ypo .ypo-title,#ypo .ypo-seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
     '#ypo .ypo-hd,#ypo .ypo-fl,#ypo .ypo-tt{justify-content:space-between;flex:none}#ypo .ypo-hd{padding:18px 20px 16px}',
     '#ypo .ypo-title{gap:13px;flex-wrap:nowrap;min-width:0;flex:1 1 244px}#ypo .ypo-title>div{min-width:0}#ypo .ypo-title>.ypo-i{font-size:29px;color:#ffc456}',
-    '#ypo .ypo-title h3,#ypo .ypo-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:inherit;font:700 20px/1.36 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.6px}#ypo .ypo-title b{color:#ffc456}',
+    '#ypo .ypo-title h3,#ypo .ypo-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:inherit;font:700 20px/1.36 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;letter-spacing:-.6px}#ypo .ypo-title b{color:#ffc456}',
     '#ypo .ypo-title small{display:block;color:#c4c9d2;font-size:13px;letter-spacing:0;font-weight:500;margin-top:4px}#ypo .ypo-title i{display:inline-block;width:1px;height:10px;margin:0 10px;background:#626670}',
     '#ypo .ypo-tools{font-size:13px;color:#bbc0ca}#ypo .ypo-tools .ypo-p{color:#f3f5f8}#ypo .ypo-seg{padding:3px;gap:2px;background:#111419;border-radius:8px}#ypo .ypo-seg button{height:30px;padding:0 9px;color:#bec4cd;border-radius:5px}',
     '#ypo .ypo-seg button.on{background:#3b404a;color:#fff}#ypo button.ypo-pri{background:#ffc456;color:#231b0b;min-width:110px}#ypo button:not(:disabled):hover{background:#393e49;color:white}#ypo button.ypo-pri:not(:disabled):hover{background:#ffda90;color:#231b0b}',

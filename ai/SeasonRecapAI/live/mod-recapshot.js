@@ -83,7 +83,7 @@
 
     // ── one chapter, laid out and at rest
     const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
-      '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 "Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
+      '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
     async function draw(S, key, title, look, shape) {
       const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); await readSheets(f);
       const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');

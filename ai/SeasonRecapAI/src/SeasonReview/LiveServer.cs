@@ -307,6 +307,13 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", taken ? "{\"ok\":true}" : "{\"ok\":false}");
                         return;
                     }
+                    if (method == "POST" && path == "/api/cast")   // laliga-cast-v1: one broadcast graphic, or the season ratings
+                    {
+                        if (length > CastStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        bool taken = CastStore.Receive(ReadBody(stream, rest, length, CastStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json; charset=utf-8", CastStore.Status(taken));
+                        return;
+                    }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
@@ -484,6 +491,23 @@ namespace SeasonReview
                     if (method == "GET" && path == "/api/match/tweak")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", TweakWrite.Status);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/fm/open")
+                    {
+                        // fm-link-v1: a player or a screen of FM, opened as a click in FM would (nothing is written to the game).
+                        Send(stream, 200, "application/json; charset=utf-8", FmLinkState.Queue(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/fm/open")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", FmLinkState.Status);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/fm/follow")
+                    {
+                        FmLinkState.Want(!ReadBody(stream, rest, length).Contains("false", StringComparison.Ordinal));
+                        Send(stream, 200, "application/json; charset=utf-8", "{\"ok\":true}");
                         return;
                     }
                     if (method == "POST" && path == "/api/match/pause")

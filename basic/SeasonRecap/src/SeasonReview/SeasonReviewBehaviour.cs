@@ -166,6 +166,8 @@ namespace SeasonReview
             catch (Exception e) { PauseWrite.Done("{\"state\":\"fail\"}"); try { Plugin.L?.LogWarning("pause: " + e.Message); } catch (Exception) { } }
         }
 
+        private readonly FmLink _fmLink = new();
+
         private void UpdateCore()
         {
             GameReader.BeginFrame();
@@ -177,6 +179,7 @@ namespace SeasonReview
                 TacWatch.Tick(); // tac-hide-v1: FM's in-match tactics screen open/closed (listen only, never throws)
                 PanelWatch.Tick(); // fm-panel-v1: FM's 경기 설정 window / 전술 조정 dropdown shown in a match (read only, never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
+                _fmLink.Tick(GameBusy()); // fm-link-v1: what FM shows, and the FM screen the dashboard asked for (never throws)
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe

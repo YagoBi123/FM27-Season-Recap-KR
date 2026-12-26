@@ -30,7 +30,7 @@
     var sea = d.season, year = seaKey(sea), cur = [], seas = Object.create(null);
     (log || []).forEach(function (g) {
       if (!g || !g.season || !g.date || g.club !== d.club || !/^[WDL]$/.test(g.res) || g.lg === false || g.league === false) return;
-      if (/친선|friendl|컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스 리그|플레이오프|play[ -]?off|shield|실드|champions league|europa league|conference league/i.test(g.comp || '')) return;
+      if (/친선|friendl|컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스|유로파|컨퍼런스 리그|플레이오프|play[ -]?off|shield|실드|champions league|europa league|conference league/i.test(g.comp || '')) return;
       if (g.season === sea) cur.push(g);
       else if (seaKey(g.season) < year) (seas[g.season] = seas[g.season] || []).push(g);
     });
@@ -198,6 +198,7 @@
   }
   Y.coHist = {
     lastYear: compare,
+    history: leagueHistory,
     // a card for the top strip / note window (pnote shape: tag · t · g · l1 · l2)
     strip: function (d, m, mh, icon) { var r = next(d, m, mh, 's'); if (!r) return null; var s = Array.isArray(r.f.strip) ? pickW(r.o, r.f.kind + ':s', r.f.strip, r.n) : r.f.strip; memSave(r.o); return { tag: s.tag, t: s.t, g: icon ? icon(s.ic) : '', l1: s.l1, l2: s.l2 || '', _mem: r.f.key }; },
     // one 비서 line (plain text; the caller adds the voice)

@@ -19,7 +19,7 @@ namespace SeasonReview
             (_mvInfo.HasCustomPos || !((IsInFmGoalShowing && _igPlace == _infoPlace) ||
                 (IsInFmScorerShowing && _scorerPlace == _infoPlace) || (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos)));
         private bool BoardVisibleNow => (_boardOn || (FmCaptionOn && !SoloCaption)) && !_ifAside &&
-            !IsInFmGoalShowing && !_pkVisible && !_mvBoard.IsClosed(OverlayMatchKey) &&
+            (!GoalOverBoard() && !CastRests() || _arOn) && !_pkVisible && !_mvBoard.IsClosed(OverlayMatchKey) &&
             BoardGapWidth() >= 180f * DeskUnit;
         private bool SoloVisibleNow => SoloCaption && MayDrawCaption && !_ifAside && !_mvCap.IsClosed(OverlayMatchKey);
         private readonly InFmMover _mvBoard = new("board", false, true), _mvCap = new("cap", false, true);
@@ -47,6 +47,8 @@ namespace SeasonReview
             private float _stripWidth, _stripHeight, _stripUnit, _stripZoom;
             private int _stripScreenW, _stripScreenH;
             private bool _stripRest;   // half-time: FM's own bar with its score and buttons is at the top
+            private bool _restOwn;   // break-aside-v1: this place was given during a break
+            private bool InBreak => IsStrip && _owner?._deskBreak == true;
             private float _seatX, _seatY;   // free-place-v1: where the strip is drawn; the user's own place (_x, _y) changes by a pull only
             private float _stripRight, _stripUnder;   // _stripUnder: lower edge of the board the last time this was placed
 
@@ -161,6 +163,9 @@ namespace SeasonReview
                     if (x < board.xMax && x + w > board.xMin && y < board.yMax && y + h > board.yMin && board.yMax + 4f * _stripUnit + h <= sh) y = board.yMax + 4f * _stripUnit;
                 }
                 if (_stripRest && !free) y = Mathf.Min(Mathf.Max(y, .058f * sh), Mathf.Max(0f, sh - h));   // drawn lower for the break (st-ht-v1 of the web stage)
+                // break-aside-v1 (PC 12-26): at half-time and full time FM's scoreboard moves to the middle of the top edge, under a board the user had put there
+                // for the match. Only then is it drawn just below; its own place is kept and comes back. A place given during a break is left alone.
+                if (_stripRest && free && !held && !_restOwn && y < .055f * sh && x < .64f * sw && x + w > .36f * sw) y = Mathf.Min(.058f * sh, Mathf.Max(0f, sh - h));
                 // ht-seat-v1 (PC 12-23, half-time): it lay over the momentum graph and a player's name. FM's half-time and full-time screens leave the
                 // right part of their head (.60 to .98 of the width, .12 to .28 of the height) empty.
                 if (_stripRest && Id == "cap" && !free && w <= .36f * sw && h <= .14f * sh) { x = .98f * sw - w; y = .2f * sh - h * .5f; }

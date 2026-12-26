@@ -350,9 +350,9 @@ namespace SeasonReview
         }
 
         /// <summary>The slanted field at the right, his photo in it when there is one, and his number. Photo: straight RGBA, top row first.</summary>
-        internal Picture Side(float scale, Kit k, float height, string number, Picture photo, string minute = null, string goals = null, string name = null)
+        internal Picture Side(float scale, Kit k, float height, string number, Picture photo, string minute = null, string goals = null, string name = null, Picture logo = default)
         {
-            if (k.Own) return SideOwn(scale, k, height, number, photo, minute, goals, name);
+            if (k.Own) return SideOwn(scale, k, height, number, photo, minute, goals, name, logo);
             const float w = Scorer.SideW; var c = Canvas.Empty(w, height, scale);
             var back = k.Wear == null ? null : Canvas.Empty(w, height, scale); if (back != null) { back.Fill(k.Side); KitField(back, k); }
             double turn = 200 * Math.PI / 180, sx = Math.Sin(turn), sy = -Math.Cos(turn), run = Math.Abs(w * sx) + Math.Abs(height * sy);
@@ -375,7 +375,7 @@ namespace SeasonReview
                 int line = k.Wear.Wear switch { "manga" or "snack" or "bill" or "hanji" => k.Ink, "depart" => k.Gold, _ => k.Pill }; c.Stroke(Scorer.Slant + 1.5f, 0f, 1.5f, height, 3f, line);
                 Edge(c, Scorer.SideX, k.Wear, height, Scorer.W);
             }
-            if (!string.IsNullOrEmpty(number) && Can(number)) { c.Lean = .21f; Text(c, number, 900, 44f, w - 20f - Measure(number, 900, 44f, -3f), Line(height - 50f, 46f, 44f), photo.Rgba == null && k.Wear?.Wear is "manga" or "jersey" or "snack" or "bill" or "groovy" or "hanji" or "pure" ? k.Low : 0xffffff, -3f); }
+            if (!string.IsNullOrEmpty(number) && Can(number)) { c.Lean = .21f; Text(c, number, 900, 44f, w - 20f - Measure(number, 900, 44f, -3f), Line(height - 50f, 46f, 44f), photo.Rgba == null && k.Wear?.Wear is "manga" or "jersey" or "snack" or "bill" or "groovy" or "hanji" or "pure" or "liga" or "road" or "coppa" or "shield" or "sci" ? k.Low : 0xffffff, -3f); }
             return c.Done();
         }
 

@@ -13,7 +13,7 @@ namespace SeasonReview
 
         internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey" or "alley" or "snack" or "bill" or "groovy"
             or "crst" or "hanji" or "pure" or "dlab" or "metro"
-            or "isle" or "nova" or "fcut";
+            or "isle" or "nova" or "fcut" || CompArt.Of(id) != null;
         // The looks that are cut from the shirt: 유니폼, 엠블럼 and 잉글랜드 중계.
         internal static bool OfClub(string id) => id is "jersey" or "crst" or "isle";
 
@@ -31,6 +31,13 @@ namespace SeasonReview
         internal static byte[] Header(string id, int club)
         {
             var px = new Canvas(HeadW, HeadH);
+            if (CompArt.Of(id) is { } comp)                    // a flat band, its pattern at the right end under the clock's side, the line of its colours below
+            {
+                px.Rect(0, 0, HeadW, HeadH, comp.Head, 1);
+                for (int y = 0; y < HeadH - 6; y++) for (int x = 0; x < 330; x++) px.Rect(HeadW - 330 + x, y, 1, 1, comp.At(x, y, 1, 330, HeadH - 6), .55 * Math.Min(1, x / 150.0));
+                for (int x = 0; x < HeadW; x++) px.Rect(x, HeadH - 6, 1, 6, comp.RuleAt(x, HeadW), 1);
+                return px.Data;
+            }
             switch (id)
             {
                 case "manga":

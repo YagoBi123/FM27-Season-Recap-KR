@@ -23,7 +23,7 @@ function cn(n){try{return Y.cleanName(n);}catch(e){return String(n || '');}}
 function ln(n){try{return Y.lastName(n);}catch(e){var p = String(n || '').split(' ');return p[p.length - 1];}}
 function jo(w,a,b){try{return Y.jos(w,a,b);}catch(e){return w + a;}}
 function isFriendly(c){return /친선|friendly/i.test(String(c || ''));}
-function isLg(m){return m.lg === true || m.league === true ||(m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || ''))&& !/컵|cup|trophy|트로피|shield|플레이오프|play-?off|champions|europa|conference|챔피언스|유로파|컨퍼런스/i.test(String(m.comp || '')));}
+function isLg(m){return m.lg === true || m.league === true ||(m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || ''))&& !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|shield|플레이오프|play-?off|champions|europa|conference|챔피언스|유로파|컨퍼런스/i.test(String(m.comp || '')));}
 function sk(s){try{return Y.seasonSortKey ? Y.seasonSortKey(s):+String(s).slice(0,4);}catch(e){return +String(s).slice(0,4)|| 0;}}
 function dash(s){var m = /^(\d{4})\D?(\d{2,4})?$/.exec(String(s || ''));return m ? m[1]+(m[2]? '–' + String(m[2]).slice(-2):''):String(s || '');}
 function mdy(s){var p = String(s || '').slice(0,10).split('-'); return p.length === 3 ? p[0] + '년 ' + +p[1] + '월 ' + +p[2] + '일' : String(s || ''); }
@@ -38,7 +38,6 @@ function mdy(s){var p = String(s || '').slice(0,10).split('-'); return p.length 
   function keep() { try { localStorage.setItem('yagobi.wiki', JSON.stringify(UI)); } catch (e) { } }
 
   var CSS = [
-    '.wk-wrap{max-width:1180px;margin:0 auto}',
     '.wk-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.wk-bar button,.wk-sp button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}',
     '.wk-bar button.on,.wk-sp button.on{background:rgba(var(--acc-rgb),.16);border-color:rgba(var(--acc-rgb),.55);color:var(--ink);font-weight:700}.wk-bar .wk-copy{margin-left:auto}',
     '.wk-sp{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.wk-sp>b{font-size:13px;color:var(--muted);margin-right:4px}.wk-sp button{padding:3px 9px;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.wk-sp i{font-style:normal;font-size:12px;color:var(--faint);margin:0 2px 0 6px}.wk-sp .wk-nav{font-weight:800;padding:3px 8px}.wk-sp .wk-nav:disabled{opacity:.35;cursor:default}',

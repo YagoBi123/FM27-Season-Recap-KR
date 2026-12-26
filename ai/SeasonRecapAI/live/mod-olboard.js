@@ -664,7 +664,7 @@
   var CSSON = false;
   function css() {
     if (CSSON || typeof document === 'undefined') return; CSSON = true; var s = document.createElement('style'); s.id = 'ol-board-css';
-    s.textContent = '.bd{container-type:inline-size;background:var(--uin39, #f6f6f3);color:var(--uin10, #1d1f22);border-radius:6px;overflow:hidden;box-shadow:0 6px 24px #0007;font:14px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif}'
+    s.textContent = '.bd{container-type:inline-size;background:var(--uin39, #f6f6f3);color:var(--uin10, #1d1f22);border-radius:6px;overflow:hidden;box-shadow:0 6px 24px #0007;font:14px/1.5 YgLatin,"Pretendard","Malgun Gothic",system-ui,sans-serif}'
       + '.bd-top{background:var(--uin11, #23292f);color:#fff;display:flex;align-items:baseline;gap:14px;padding:10px 16px;flex-wrap:wrap}.bd-top b{font:800 19px/1.2 "Anton","Arial Narrow",sans-serif;letter-spacing:.03em}.bd-top b i{font-style:normal;color:var(--uic5_16_1, #8fd16a)}.bd-top span{font-size:13px;color:var(--uin34, #c4ccd3)}.bd-top small{margin-left:auto;font-size:12px;color:var(--uin29, #9aa4ad)}'
       + '.bd-tabs{display:flex;gap:2px;padding:0 12px;background:var(--uin37, #e9ebe6);border-bottom:2px solid var(--uic5_11_1, #2e7d4f);overflow-x:auto}.bd-tabs button{font:700 13px/1 inherit;font-family:inherit;padding:9px 13px;border:0;background:none;color:var(--uin15, #444);cursor:pointer;white-space:nowrap;border-radius:5px 5px 0 0}.bd-tabs button.on{background:var(--uic5_11_1, #2e7d4f);color:#fff}.bd-tabs button:hover:not(.on){background:var(--uin36, #dfe3da)}'
       + '.bd-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.bd-l{min-width:0}'

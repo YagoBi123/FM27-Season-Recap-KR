@@ -100,7 +100,7 @@
   function leagueNext(d) {
     var mine = (d.table || []).filter(function (r) { return r.mine; })[0]; if (!mine) return [];
     var teams = {}; (d.table || []).forEach(function (r) { teams[r.team] = 1; });
-    return (d.next || []).filter(function (g) { return g && g.opp && teams[g.opp] && g.league !== false && !/컵|cup|트로피|trophy|챔피언스|유로파|컨퍼런스|친선|friendly/i.test(g.comp || ''); }).slice(0, 5);
+    return (d.next || []).filter(function (g) { return g && g.opp && teams[g.opp] && g.league !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|트로피|trophy|챔피언스|유로파|컨퍼런스|친선|friendly/i.test(g.comp || ''); }).slice(0, 5);
   }
   function gid(g) { return String(g.date || '').slice(0, 10) + '|' + g.opp; }
   function runWI(d, fx) {

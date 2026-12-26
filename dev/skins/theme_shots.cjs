@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path'), http = require('http');
 const ROOT = path.join(__dirname, '..', '..');
 const LIVES = ['basic/SeasonRecap/live', 'ai/SeasonRecapAI/live'].map(p => path.join(ROOT, p));
-const W = 1440, H = 720, OUT_W = 720, QUALITY = 0.6, MAX_FILE = 460 * 1024;
+const W = 1440, H = 720, OUT_W = 720, QUALITY = 0.6, MAX_FILE = 540 * 1024;
 const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] || ''; };
 const skins = fs.readdirSync(path.join(ROOT, 'skins')).filter(d => /^[a-z]/.test(d) && fs.existsSync(path.join(ROOT, 'skins', d, 'skin.json')))
   .map(d => JSON.parse(fs.readFileSync(path.join(ROOT, 'skins', d, 'skin.json'), 'utf8')));
@@ -71,10 +71,11 @@ function serve(live) {
     await p.evaluate(() => { document.activeElement && document.activeElement.blur(); scrollTo(0, 0); });
     await p.waitForTimeout(400);
     const png = await p.screenshot(); await cx.close();
+    const setW = (skins.filter(s => s.id === id)[0] || {}).set || /nova|isle/.test(id) ? 560 : OUT_W;   // 대회 세트는 여러 장이 한꺼번에 들어와서 조금 작게
     got[m][id] = await conv.evaluate(async ([src, w, h, q]) => {
       const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h;
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, w, h); return c.toDataURL('image/webp', q);
-    }, ['data:image/png;base64,' + png.toString('base64'), OUT_W, Math.round(OUT_W * H / W), QUALITY]);
+    }, ['data:image/png;base64,' + png.toString('base64'), setW, Math.round(setW * H / W), setW < OUT_W ? .45 : QUALITY]);
     if (out) fs.writeFileSync(path.join(out, id + '-' + m + '.webp'), Buffer.from(got[m][id].split(',')[1], 'base64'));
     console.log('찍음', id, m, Math.round(got[m][id].length / 1024) + ' KB');
   };

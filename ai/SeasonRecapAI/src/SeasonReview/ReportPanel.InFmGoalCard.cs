@@ -308,14 +308,14 @@ namespace SeasonReview
             if (!photo && g.SideTex != null && !other) return;
             if (photo) try { Plugin.LoadArtworkDecoder(); } catch (Exception) { photo = false; if (g.SideTex != null) { g.HasPhoto = true; return; } }
             g.HasPhoto = photo;
-            string number = g.Card.Number, minute = g.Card.Minute, goals = g.Card.Now, name = g.Card.Name; float height = g.Card.H, scale = g.Scale; var art = a.Art; var kit = g.Kit;
+            string number = g.Card.Number, minute = g.Card.Minute, goals = g.Card.Now, name = g.Card.Name; float height = g.Card.H, scale = g.Scale; var art = a.Art; var kit = g.Kit; string comp = kit.Own ? CompMark.Now : null;
             g.SideJob = Task.Run(() =>   // System and SeasonReview.Core only on this worker
             {
                 BoardArt.Picture face = default;
                 if (photo)   // decoded for Unity, lowest row first; the painter reads from the top
                     using (DiskWrites.Forbid(PanelRead.Reason))
                         try { var p = ArtworkPixels.Decode(image, 512); if (p != null) { face = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(face); } } catch (Exception) { }
-                return (stamp, BoardArt.Lay(art.Side(scale, kit, height, number, face, minute, goals, name)));
+                return (stamp, BoardArt.Lay(art.Side(scale, kit, height, number, face, minute, goals, name, CompMark.Of(comp))));
             });
         }
 

@@ -323,7 +323,7 @@
       tag('p','', '합계 ' + total + ' · ' + src + ' · ' + (accepted ? '채택' : '미채택')));
     return d;
   }
-  const css = `:host{all:initial;color-scheme:light;font:15px/1.55 "Pretendard","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.02em}
+  const css = `:host{all:initial;color-scheme:light;font:15px/1.55 YgLatin,"Pretendard","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.02em}
 *{box-sizing:border-box}button,select,summary{font:inherit;cursor:pointer;letter-spacing:inherit}button,select{display:inline-flex;gap:8px;align-items:center;justify-content:center;color:inherit;border:1px solid var(--rule);background:none;padding:10px 15px;font-size:14px;font-weight:700;line-height:1.45;border-radius:var(--radius)}
 button:hover,select:hover,summary:hover{background:var(--hover)}button:disabled{cursor:default;opacity:.55}
 button:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #268ae0;outline-offset:3px}

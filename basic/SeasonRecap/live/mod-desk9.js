@@ -3,7 +3,7 @@
    14 장면 카드  → the card pop-up: the match the card came from (minute, score before → after, 경기 리포트)
    15 시즌 세 장면 → 카드 앨범 › 🌟 올해의 순간: three of the season's cards picked as the season cover (+ PNG on request)
    16 감독의 소장품 → the card pop-up: 📌 대표 카드 (진열장 uses it first) + why I keep it
-   17 다음 카드 추적 → 카드 앨범 › 📒 앨범: the season cards a player is closest to (the cardsTick thresholds), one can be tracked
+   17 다음 카드 추적 → now the empty pockets of 📒 카드 책 (mod-cardbook)
    18 듀오 카드   → 🌟 올해의 순간: a goal whose scorer and assister both got a card from that match
    19 복귀 브리핑  → already there: 🌙 오늘 한 판 (FM 끌 때 요약 + 다음에 할 일 → 감독 메모) and ▶ 지난번 여기까지 on 홈 (mod-qol);
                    that line now also names the followed players (mod-qol resume). Nothing here.
@@ -24,9 +24,6 @@
     + '.d9c-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px;max-width:880px}.d9c-s{display:grid;gap:6px;justify-items:center;padding:10px;border-radius:12px;border:1px dashed var(--line);background:var(--soft)}.d9c-s select{width:100%;max-width:260px;font-size:13px}.d9c-s .empty{display:grid;place-items:center;width:150px;height:210px;border-radius:10px;border:1px dashed var(--line);color:var(--muted);font-size:13px;text-align:center}'
     + '.d9c-hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.d9c-hd .tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.d9c-hd .tag.ok{border-color:var(--win);color:var(--win)}'
     + '@media (max-width:760px){.d9c-g{grid-template-columns:1fr}}'
-    // 17 track
-    + '.d9t-l{display:grid;gap:6px;margin-top:10px;max-width:760px}.d9t-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto 64px;gap:10px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font-size:13px}.d9t-r.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}'
-    + '.d9t-r b{font-size:14px}.d9t-r small{display:block;color:var(--muted);font-size:12px}.d9t-bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}.d9t-bar i{display:block;height:100%;background:var(--acc)}.d9t-n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:64px}'
     // 18 duo
     + '.d9d-l{display:grid;gap:8px;margin-top:10px;max-width:880px}.d9d-r{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}.d9d-min{font-size:22px;font-weight:900;color:color-mix(in srgb,var(--acc) 70%,var(--ink));font-variant-numeric:tabular-nums;text-align:center}'
     + '.d9d-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.d9d-p{display:inline-flex;align-items:center;gap:6px}.d9d-p small{display:block;font-size:12px;color:var(--muted)}.d9d-arw{font-weight:900;color:var(--muted)}.d9d-vs{font-size:12px;color:var(--muted)}'
@@ -288,26 +285,6 @@
       }).join('') + '</div>' : '<p class="d9-note">아직 없어요. 경기를 처음부터 본 경기에서 도움 · 득점한 두 선수가 모두 그 경기 카드를 받으면 생겨요.</p>') + '</div>';
   }
 
-  // ═════ 17 다음 카드 추적 (앨범 tab) ═════
-  // The season targets of app.js cardsTick (same numbers, same keys) — the engine still decides; this only shows the distance.
-  var TG = [['fg', 'goals', 1, '시즌 첫 골', '골'], ['g5', 'goals', 5, '5골 돌파', '골'], ['rg10', 'goals', 10, '시즌 10골', '골'], ['rg20', 'goals', 20, '시즌 20골', '골'], ['rg30', 'goals', 30, '시즌 30골', '골'],
-    ['a5', 'assists', 5, '5도움 돌파', '도움'], ['ra10', 'assists', 10, '시즌 10도움', '도움'], ['ra20', 'assists', 20, '시즌 20도움', '도움'],
-    ['m1', 'minutes', 1000, '1000분 돌파', '분'], ['m2', 'minutes', 2500, '2500분 돌파', '분'], ['s25', 'starts', 25, '선발 25경기', '경기'], ['zap', 'apps', 30, '30경기 출전', '경기']];
-  function track(d) {
-    css(); LA.tr = [d];
-    var S = cardsS(d), seen = S.seen || {}, pre = (d.club || '') + '|' + (d.season || '') + '|', s = st(d), ck = d.club + '|' + (d.season || ''), on = s.track[ck] || '';
-    var rows = [];
-    (d.squad || []).forEach(function (p) { if (!p || !p.name || !(p.apps >= 1)) return; var n = cn(p.name);
-      var best = null; TG.forEach(function (t) { var k = t[0] + '|' + pre + n, cur = +p[t[1]] || 0; if (seen[k] || cur >= t[2]) return; if (k === on || cur / t[2] >= 0.5) { var r = { k: k, n: n, p: p, t: t, cur: cur, left: t[2] - cur, pct: cur / t[2] }; if (k === on) rows.push(r); else if (!best || r.pct > best.pct) best = r; } });
-      if (best && best.k !== on && !rows.some(function (r) { return r.n === n; })) rows.push(best); });
-    rows.sort(function (a, b) { return (b.k === on) - (a.k === on) || b.pct - a.pct || a.left - b.left; });
-    rows = rows.slice(0, 6);
-    if (!rows.length) return '';
-    return '<div class="d9 d9-tr"><h3>🎯 다음 카드<small>' + esc(d.season || '') + ' · 선수마다 가장 가까운 시즌 카드 + 추적 중인 것 · 추적은 목표만 표시해요 (카드는 원래 규칙대로 나와요)</small></h3><div class="d9t-l">'
-      + rows.map(function (r) { var o = r.k === on; return '<div class="d9t-r' + (o ? ' on' : '') + '"><span><b>' + esc(r.n) + '</b><small>' + esc(r.t[3]) + ' · ' + r.left + r.t[4] + ' 남음</small></span><span class="d9t-bar" role="img" aria-label="' + Math.round(r.pct * 100) + '%"><i style="width:' + Math.round(r.pct * 100) + '%"></i></span><span class="d9t-n">' + r.cur + '/' + r.t[2] + '</span><button type="button" class="d9-btn' + (o ? ' p' : '') + '" data-d9tr="' + esc(o ? '' : r.k) + '" aria-pressed="' + o + '">' + (o ? '해제' : '추적') + '</button></div>'; }).join('')
-      + '</div></div>';
-  }
-
   // ═════ 20 원정 부진 진단서 (기록실 › 팀 기록) ═════
   var AW = { sel: '' };
   function away(d) {
@@ -350,7 +327,6 @@
     var b;
     if ((b = t.closest('[data-d9pin]'))) { var s = st(d), n = b.getAttribute('data-n'), k = b.getAttribute('data-d9pin'); if (s.pin[n] === k) delete s.pin[n]; else s.pin[n] = k; var taP = b.closest('.d9-cx') && b.closest('.d9-cx').querySelector('textarea[data-d9memo]'); if (taP && taP.value.trim() && taP.value.trim() !== (s.memo[k] || '')) s.memo[k] = taP.value.trim().slice(0, 300); put(d, s); if (LA.cx) redraw('cx', cardx); return; }
     if ((b = t.closest('[data-d9memosave]'))) { var s2 = st(d), k2 = b.getAttribute('data-d9memosave'), ta = document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(k2) : k2) + '"]'); if (!ta) return; var v = ta.value.trim(); if (v) s2.memo[k2] = v.slice(0, 300); else delete s2.memo[k2]; put(d, s2); ok(b, '저장했어요'); return; }
-    if ((b = t.closest('[data-d9tr]'))) { var s3 = st(d), ck = d.club + '|' + (d.season || ''), v3 = b.getAttribute('data-d9tr'); if (v3) s3.track[ck] = v3; else delete s3.track[ck]; put(d, s3); redraw('tr', track); return; }
     if (t.closest('[data-d9sx]') || t.id === 'd9-strip') { var o9 = document.getElementById('d9-strip'); if (o9) o9.remove(); SP.line = null; return; }
     if (t.closest('[data-d9sre]') || t.closest('[data-d9ssave]')) { var inp = document.querySelector('[data-d9sline]'), v9 = inp ? inp.value.trim() : ''; if (SP.c) { SP.line = v9 || null; if (v9) { var s9 = st(SP.d); s9.memo[SP.c.k] = v9; put(SP.d, s9); var ta = document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(SP.c.k) : SP.c.k) + '"]'); if (ta) ta.value = v9; } comicPng(SP.d, SP.c, !!t.closest('[data-d9ssave]')); } return; }
     if ((b = t.closest('[data-d9comic]'))) { var S9 = cardsS(d), c9 = (S9.list || []).filter(function (x) { return x && x.k === b.getAttribute('data-d9comic'); })[0]; if (c9) comicPng(d, c9); return; }
@@ -366,5 +342,5 @@
   });
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = document.getElementById('d9-strip'); if (o) { o.remove(); SP.line = null; e.stopPropagation(); } } else if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-d9sline')) { var b = document.querySelector('[data-d9sre]'); if (b) b.click(); } }, true);
-  Y.mods.desk9 = { _strip: comicPng, cardx: cardx, cover: cover, duo: duo, track: track, away: away, pinOf: pinOf, _goals: goals, _recs: recs };
+  Y.mods.desk9 = { _strip: comicPng, cardx: cardx, cover: cover, duo: duo, away: away, pinOf: pinOf, _goals: goals, _recs: recs };
 })();

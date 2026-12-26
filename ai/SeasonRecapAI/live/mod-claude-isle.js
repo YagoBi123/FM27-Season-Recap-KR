@@ -1,4 +1,4 @@
-/* 잉글랜드 중계 (skins/claude-isle): 위쪽 방 메뉴와 중계 화면 같은 홈. 이 테마를 고른 사람만 불러와요 (mod-rooms.js geminiSkin). isle-v1 */
+/* 잉글랜드 중계 (옛 버전, skins/claude-isle): 위쪽 방 메뉴와 중계 화면 같은 홈. 이 테마를 고른 사람만 불러와요 (mod-rooms.js geminiSkin). isle-v1 */
 (function () {
   'use strict';
   var Y = window.YG, ID = 'claude-isle'; if (!Y || !Y.mods || Y.mods[ID]) return;
@@ -22,11 +22,11 @@
     if ($('v6more')) move('notiBtn', st, $('v6more'));
     [['refresh', '지금 갱신'], ['thqBtn', '테마'], ['yfBtn', '찾기'], ['notiBtn', '설정'], ['v6moreb', '더 보기']].forEach(function (x) { var b = $(x[0]); if (b && !b.getAttribute('aria-label')) b.setAttribute('aria-label', x[1]); });
     if (!$('ixmark')) { var m = document.createElement('i'); m.id = 'ixmark'; m.innerHTML = MARK; top.insertBefore(m, top.firstChild); }
-    document.body.classList.add('isle-shell');
+    document.body.classList.add('isle-shell'); if (!$('cpPaper')) { var l = document.createElement('link'); l.id = 'cpPaper'; l.rel = 'stylesheet'; l.href = '/v6-comp-paper.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }   // 신문의 옷 (대회 테마와 같은 파일)
   }
   function close() {
     if (!Object.keys(HOME).length) return;
-    document.body.classList.remove('isle-shell'); var m = $('ixmark'); if (m) m.remove();
+    document.body.classList.remove('isle-shell'); if ($('cpPaper')) $('cpPaper').remove(); var m = $('ixmark'); if (m) m.remove();
     Object.keys(HOME).reverse().forEach(function (id) { var el = $(id), h = HOME[id]; if (el && h[0]) h[0].insertBefore(el, h[1] && h[1].parentNode === h[0] ? h[1] : null); });
     HOME = {};
   }
@@ -108,9 +108,12 @@
   }
   function xiCard(K) {
     var X = K.xi(); if (!X) return box('ix-xi', '베스트 11', '', '<p class="e">경기를 더 치르면 자리마다 가장 잘한 선수가 서요.</p>', 'data-v6tab="squad@xi"');
-    var ys = X.list.map(function (p) { return p.y; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys) || 1;
+    // 줄이 여섯이면 이름표가 아래 선수 얼굴에 겹쳐요: 가까운 줄부터 합쳐 많아야 다섯 줄, 줄 사이는 똑같이
+    var Z = X.list.map(function (p) { return p.y; }).sort(function (a, b) { return a - b; }).reduce(function (a, y) { var z = a[a.length - 1]; if (z && y - z[z.length - 1] < 4) z.push(y); else a.push([y]); return a; }, []);
+    while (Z.length > 5) { var k = 0, gap = 1e9; for (var i = 0; i < Z.length - 1; i++) { var g = Z[i + 1][0] - Z[i][Z[i].length - 1]; if (g < gap && Z[i].length + Z[i + 1].length < 5) { gap = g; k = i; } } if (gap === 1e9) break; Z.splice(k, 2, Z[k].concat(Z[k + 1])); }
+    var at = function (y) { for (var i = 0; i < Z.length; i++) if (Z[i].indexOf(y) >= 0) return 11 + i / Math.max(1, Z.length - 1) * 77; return 50; };
     return box('ix-xi', '베스트 11', esc(X.form), '<div class="ix-pt"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1h98v98H1zM1 50h98M30 1v14h40V1M30 99V85h40v14"/></svg>' + X.list.map(function (p) {
-      return '<button type="button" style="left:' + p.x.toFixed(1) + '%;top:' + (11 + (p.y - lo) / (hi - lo || 1) * 75).toFixed(1) + '%" ' + (p.attr || 'disabled') + '>' + (p.p ? Y.faceHtml(p.p.id, p.p.name, 'face ix-fs', 'me') : '<i class="face ix-fs"></i>') + '<span>' + (p.p ? esc(K.last(Y.cleanName(p.p.name))) : esc(p.pos)) + (OK(p.r) ? '<u>' + n1(p.r, 1) + '</u>' : '') + '</span></button>';
+      return '<button type="button" style="left:' + p.x.toFixed(1) + '%;top:' + at(p.y).toFixed(1) + '%" ' + (p.attr || 'disabled') + '>' + (p.p ? Y.faceHtml(p.p.id, p.p.name, 'face ix-fs', 'me') : '<i class="face ix-fs"></i>') + '<span>' + (p.p ? esc(K.last(Y.cleanName(p.p.name))) : esc(p.pos)) + (OK(p.r) ? '<u>' + n1(p.r, 1) + '</u>' : '') + '</span></button>';
     }).join('') + '</div>', 'data-v6tab="squad@xi"');
   }
   function todo(K) {

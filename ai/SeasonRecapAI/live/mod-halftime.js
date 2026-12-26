@@ -545,7 +545,9 @@ function isHT(m){
   var ROWS = [['ExpectedGoals', 'xG', 2], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['TotalPossession', '점유율', '%']];
   function figures(C) {
     var f = function (v, k) { return k === 2 ? v.toFixed(2) : Math.round(v) + (k || ''); };
-    return ROWS.map(function (b) { var h = st(C.m, true, b[0]), a = st(C.m, false, b[0]); return h == null || a == null ? '' : '<div class="hw-s"><b class="' + (C.mh ? 'u' : 'o') + '">' + f(h, b[2]) + '</b><span>' + b[1] + '</span><b class="' + (C.mh ? 'o' : 'u') + '">' + f(a, b[2]) + '</b></div>'; }).join('');
+    return ROWS.map(function (b) { var h = st(C.m, true, b[0]), a = st(C.m, false, b[0]); if (h == null || a == null) return '';
+      var top = Math.max(h, a) || 1, one = function (v, c) { return '<b class="' + c + '">' + f(v, b[2]) + '</b>'; }, bar = function (v, c) { return '<i class="' + c + '"><u style="width:' + Math.round(100 * Math.max(0, v) / top) + '%"></u></i>'; }, hc = C.mh ? 'u' : 'o', ac = C.mh ? 'o' : 'u';
+      return '<div class="hw-s">' + one(h, hc) + bar(h, hc) + '<span>' + b[1] + '</span>' + bar(a, ac) + one(a, ac) + '</div>'; }).join('');   // the bars grow from the middle, as on the board's own half-time card
   }
   // xG of both sides as steps on one time axis; a dashed line at each goal with the score after it.
   function chart(C, more) {
@@ -657,7 +659,7 @@ function isHT(m){
       if (r.live === true && r.done === false) ongoing = true;
       return true;
     });
-    var place = null, cup = !league && /컵|cup|trophy|트로피|챔피언스리그|유로파|play-?off|플레이오프|shield|친선|friendly/i.test(comp);
+    var place = null, cup = !league && /컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스리그|유로파|play-?off|플레이오프|shield|친선|friendly/i.test(comp);
     if (!cup && Y.ftPlace) {
       var view = Object.assign({}, d, { liveMatch: Object.assign({}, live, { scores: scores }) });
       try { place = Y.ftPlace(view, m, C.mh, C.us, C.ts); } catch (e) { place = null; }
@@ -721,7 +723,8 @@ function isHT(m){
       // cup-day-v1 (jacob 12-24, 유로파 결승 4-0: this tile only said '승'): what the stored cup results prove comes first
       try { var cr = Y.cup && Y.cup.result(C.d, C.m); cup = cr && { title: '우승', second: '준우승', up: '플레이오프 우승', thru: '다음 라운드 진출', out: '탈락' }[cr.kind] || cup; } catch (e) { }
     }
-    var sub = [dx != null ? 'xG ' + duo(C, C.ux.toFixed(2), C.tx.toFixed(2)) : '', pk && pk.u != null ? '승부차기 ' + duo(C, pk.u, pk.t) : pl ? (pl.mv > 0 ? pl.pos + '위로 올라섰어요' : pl.mv < 0 ? pl.pos + '위로 내려갔어요' : pl.pos + '위예요') : cup].filter(Boolean).join(', ');
+    var won = { '우승': '우승했어요', '플레이오프 우승': '플레이오프에서 우승했어요', '준우승': '준우승이에요' }[cup], under = won ? say : cup; if (won) say = won;   // the day of a final: the cup first, how the match went under it
+    var sub = [dx != null ? 'xG ' + duo(C, C.ux.toFixed(2), C.tx.toFixed(2)) : '', pk && pk.u != null ? '승부차기 ' + duo(C, pk.u, pk.t) : pl ? (pl.mv > 0 ? pl.pos + '위로 올라섰어요' : pl.mv < 0 ? pl.pos + '위로 내려갔어요' : pl.pos + '위예요') : under].filter(Boolean).join(', ');
     var top5 = seasonBox(C), turn = turnCard(C), good = subCard(C), x = chart(C, C.good ? [{ t: C.good.t, l: '교체', tip: C.good.t + '′ ' + last(cleanName(C.good.p.name)) }] : null), use = usualBox(C, B);
     // what today changed: place, the scorer's season total, the run
     var Z = []; if (pl) Z.push(['리그 순위' + (snap.label === '다른 경기 진행 중' ? ' <small>다른 경기 진행 중</small>' : ''), was && was !== pl.pos ? was + '위에서 ' + pl.pos + '위' : pl.pos + '위' + (was ? ' 그대로' : '')]); else if (cup) Z.push([esc(cleanName(C.m.comp || '대회')), cup]);
@@ -1171,7 +1174,7 @@ function isHT(m){
       + '.hw-3{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.hw-3.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.hw-3.n1{grid-template-columns:minmax(0,1fr)}.hw-b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;font-size:19px;line-height:26px;font-weight:840}.hw-b b{font-weight:inherit;min-width:0;overflow-wrap:anywhere}.hw-b small{font-size:13px;font-weight:600;color:var(--su)}.hw-b .hw-t{color:var(--su)}.hw-c p{margin:3px 0 0;font-size:13px;line-height:18px;font-weight:600;color:var(--su);word-break:keep-all}.hw-r{font-variant-numeric:tabular-nums;font-weight:850}.hw-r.g{color:var(--hot)}.hw-r.r{color:var(--wn)}'
       + '.hw-m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:10px}.htf .hw-m{grid-template-columns:repeat(2,minmax(0,1fr))}.hw-f{display:flex;flex-direction:column}'
       + '.hta .ht-pitch{height:302px;margin:0;border:0;border-radius:8px;background:var(--pt)}.hta .ht-pk{gap:2px;font-size:12px;text-shadow:none}.hta .ht-pk .d{width:32px;height:32px;border:0;background:var(--disc);color:#fff;font-size:13px;font-weight:850;letter-spacing:0;font-variant-numeric:tabular-nums}.hta .ht-pk .d.g{background:#c93370}.hta .ht-pk .d.r{background:#b84a12}.hta .ht-pk .d.code{font-size:12px}.hta .ht-pk.ghost .d{background:none;border:2px dashed #ff9d9d}.hta .ht-pk .nm{max-width:104px;font-size:12px;line-height:15px;padding:0;background:none;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hta .hti-cd{width:32px;height:3px;background:#0007}.hta .hti-pl{transform:translateY(-9px)}.hta .ht-shape{font-size:12px}'
-      + '.hw-s{display:grid;grid-template-columns:1fr 84px 1fr;align-items:center;height:24px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}.hw-s b{font-weight:830}.hw-s .o{color:var(--su)}.hw-s span{font-size:13px;font-weight:600;color:var(--su)}'
+      + '.hw-s{display:grid;grid-template-columns:52px minmax(0,1fr) 72px minmax(0,1fr) 52px;align-items:center;height:24px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}.hw-s b{font-weight:830}.hw-s .o{color:var(--su)}.hw-s i{display:flex;height:8px;background:color-mix(in srgb,var(--su) 18%,transparent)}.hw-s i:first-of-type{justify-content:flex-end}.hw-s u{display:block;background:var(--su)}.hw-s i.u u{background:var(--hot)}.hw-s span{font-size:13px;font-weight:600;color:var(--su)}'
       + '.hw-x{display:flex;flex-direction:column;flex:1;margin-top:8px}.hw-xp{position:relative;flex:1;min-height:104px;border-bottom:1px solid color-mix(in srgb,var(--su) 35%,transparent)}.htf .hw-xp{min-height:138px}.hta .hti-xg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.hta .hti-xg path.u{stroke:var(--hot);stroke-width:3.5}.hta .hti-xg path.o{stroke:var(--fo);stroke-width:2.5}.hw-xp>i{position:absolute;top:0;bottom:0;border-left:1px dashed color-mix(in srgb,var(--tx) 32%,transparent)}.hw-xa{position:relative;height:19px;font-size:12px;font-weight:700;color:var(--su)}.hw-xa span{position:absolute;top:3px;transform:translateX(-50%);white-space:nowrap}.hw-xa span:first-child{transform:none}.hw-xa span:last-child{transform:translateX(-100%)}.hw-xa .u{color:var(--hot)}.hw-xa .s{color:var(--tx)}'
       + '.hw-lg{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--su)}.hw-lg i{width:14px;height:3px;border-radius:2px;background:var(--fo)}.hw-lg i.u{background:var(--hot)}.hw-lg i+i,.hw-lg .o{margin-left:8px}.hw-lg span{margin-left:auto}'
       + '.hta-pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hta-pl.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.hta-pl.n1{grid-template-columns:minmax(0,1fr)}.hta-pl>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;padding:7px 12px;border-radius:8px;background:var(--p2);color:var(--tx)}.hta-pl .up{background:var(--p3)}.hta-pl span{font-size:13px;font-weight:650}.hta-pl span small{font-size:12px;color:var(--su)}.hta-pl b{margin-left:auto;font-size:18px;font-weight:850}'

@@ -1,5 +1,6 @@
 {
   "registrations": {
+    "6e58fe8a1a3a2ce1": "zoom button and Ctrl + / − / wheel (main window only)",
     "45e0a639431526ab": "room menu and view actions · document.addEventListener('mouseover', function (e) { va",
     "9342381b1c180521": "room menu and view actions · document.addEventListener('mouseout', function (e) { var",
     "ac65537e0112635d": "room menu and view actions · document.addEventListener('click', function (e) { var z ",
@@ -34,7 +35,7 @@
     "a9e56768414cd9b3": "desktop celebration and help · if (!isOverlay && !isMini) setTimeout(function () { try ",
     "3cd06bb2c96833ef": "desktop celebration and help · if (!isOverlay && !isMini) { setTimeout(function () { tr",
     "15fb34a585907faa": "desktop celebration and help · try { window.addEventListener('storage', function (e) { ",
-    "3116d6de4d535f96": "youth and trophies · document.addEventListener('click', function (e) { var t ",
+    "0ff1fc8732725e17": "youth and trophies · document.addEventListener('click', function (e) { var t ",
     "8ca6cf8c5bc9b4cc": "youth and trophies · (function () { var dragK = null; dragstart var c = e.tar",
     "43c529d09dbc6ed7": "youth and trophies · document.addEventListener('click', function (e) { var t ",
     "484f2212a246a593": "youth and trophies · document.addEventListener('click', function (e) { var t ",
@@ -48,7 +49,7 @@
     "373118c986abad10": "desktop celebration and help · document.addEventListener('click', function (e) { var fq",
     "a76dc790d007afae": "youth and trophies · document.addEventListener('click', function (e) { var t ",
     "e089926001a6e521": "youth and trophies · window.addEventListener('yagobi:view', function () { if ",
-    "c91d9ed45cd800d0": "card collection, desk and diary · setTimeout(function () { try { window.YG = window.YG || ",
+    "af028897c5b5eb79": "card collection, desk and diary · setTimeout(function () { try { window.YG = window.YG || ",
     "863501528a05b13c": "card collection, desk and diary · document.addEventListener('toggle', function (e) { var t",
     "eb4d5f5c08b50369": "card collection, desk and diary · document.addEventListener('click', function (e) { var t ",
     "045b752eb8b446d4": "card collection, desk and diary · click var b = e.target.closest ? e.target.closest('[data",
@@ -164,6 +165,7 @@
     "zeroMute",
     "esArt",
     "checkRows",
+    "tasksSync",
     "sqName",
     "yic",
     "evIc",

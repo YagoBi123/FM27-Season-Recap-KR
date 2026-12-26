@@ -8,7 +8,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, num = Y.num || function (v, n) { return (+v || 0).toFixed(n || 0); };
-  var FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  var FONT = 'YgLatin,"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   var W = 1080, H = 1350, PREV = 0.3;
   var C = { bg: '#0d1424', card: '#172238', card2: '#1d2a44', ink: '#eef2fa', sub: '#a9b5cc', dim: '#7d8aa5', line: '#2a3858', win: '#34c98a', draw: '#9aa6bd', loss: '#f06464', gold: '#ffcf4a' };
   var ST = null;   // the open window: { d, el, pick: [id3, id4], ai }

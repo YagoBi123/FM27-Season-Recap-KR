@@ -28,46 +28,69 @@ namespace SeasonReview
 
         internal struct Pose { internal float X, Y, Turn, ScaleX, ScaleY, Shear, Opacity; }
 
-        private sealed class Sprite { internal string Name; internal int W, H, Colours, At; internal float PadW, PadH, X, Y, Bw, Bh; }
+        private sealed class Sprite { internal string Name; internal byte[] Data; internal int W, H, Colours, At; internal float PadW, PadH, X, Y, Bw, Bh; }
 
         internal string Id; internal float Length, Size; internal bool Foot;
         internal Node[] Nodes;
         private Dictionary<string, Sprite> _sprites;
-        private byte[] _data;
 
         internal static bool Exists(string id) => typeof(MomentArt).Assembly.GetManifestResourceInfo("SeasonReview.infm.moment-" + id + ".bin") != null;
 
         internal static MomentArt Load(string id)
         {
-            using var pack = typeof(MomentArt).Assembly.GetManifestResourceStream("SeasonReview.infm.moment-" + id + ".bin")
-                ?? throw new FileNotFoundException("moment-" + id);
+            using var pack = Open(id);
             return Read(pack);
         }
 
         internal static MomentArt Read(Stream pack)
         {
-            using var plain = new MemoryStream();
-            using (var inflate = new DeflateStream(pack, CompressionMode.Decompress)) inflate.CopyTo(plain);
-            var data = plain.ToArray();
-            if (data.Length < 8 || data[0] != 'M' || data[1] != 'X' || data[2] != '1') throw new InvalidDataException("not a moment pack");
-            int length = data[3] | data[4] << 8 | data[5] << 16, at = 6 + length;
-            using var doc = JsonDocument.Parse(data.AsMemory(6, length));
+            var (data, at) = Unpack(pack);
+            using var doc = Head(data, at);
             var root = doc.RootElement;
             var art = new MomentArt
             {
                 Id = root.GetProperty("id").GetString(), Length = Num(root, "dur", 5f), Size = Num(root, "size", 1f), Foot = Flag(root, "foot"),
-                Nodes = ReadNodes(root.GetProperty("nodes")), _data = data, _sprites = new()
+                Nodes = ReadNodes(root.GetProperty("nodes")), _sprites = Pictures(root, data, at)
             };
+            // pack-share-v1: a picture that the scenes of one competition have in common lies once, in moment-<set>x.bin (dev/momentfx/pack.py).
+            if (root.TryGetProperty("share", out var share) && share.ValueKind == JsonValueKind.Array && share.GetArrayLength() > 1)
+            {
+                var (from, start) = Unpack(Open(share[0].GetString()));
+                using var list = Head(from, start);
+                var shared = Pictures(list.RootElement, from, start);
+                for (int i = 1; i < share.GetArrayLength(); i++) art._sprites[share[i].GetString()] = shared[share[i].GetString()];
+            }
+            return art;
+        }
+
+        private static Stream Open(string id) => typeof(MomentArt).Assembly.GetManifestResourceStream("SeasonReview.infm.moment-" + id + ".bin")
+            ?? throw new FileNotFoundException("moment-" + id);
+
+        // The unpacked bytes, and where the pictures start behind the description.
+        private static (byte[] Data, int At) Unpack(Stream pack)
+        {
+            using var plain = new MemoryStream();
+            using (var inflate = new DeflateStream(pack, CompressionMode.Decompress)) inflate.CopyTo(plain);
+            var data = plain.ToArray();
+            if (data.Length < 8 || data[0] != 'M' || data[1] != 'X' || data[2] != '1') throw new InvalidDataException("not a moment pack");
+            return (data, 6 + (data[3] | data[4] << 8 | data[5] << 16));
+        }
+
+        private static JsonDocument Head(byte[] data, int at) => JsonDocument.Parse(data.AsMemory(6, at - 6));
+
+        private static Dictionary<string, Sprite> Pictures(JsonElement root, byte[] data, int at)
+        {
+            var all = new Dictionary<string, Sprite>();
             foreach (var e in root.GetProperty("sprites").EnumerateArray())
             {
                 float Part(int i) => e.GetArrayLength() > i && e[i].ValueKind == JsonValueKind.Number ? e[i].GetSingle() : 0f;
-                var s = new Sprite { Name = e[0].GetString(), W = (int)Part(1), H = (int)Part(2), X = Part(3), Y = Part(4), Bw = Part(5), Bh = Part(6) };
+                var s = new Sprite { Name = e[0].GetString(), Data = data, W = (int)Part(1), H = (int)Part(2), X = Part(3), Y = Part(4), Bw = Part(5), Bh = Part(6) };
                 s.Colours = data[at++] + 1; s.At = at;
                 at += s.Colours * 6 + s.W * s.H;
                 if (at > data.Length) throw new InvalidDataException("moment pack cut short");
-                art._sprites[s.Name] = s;
+                all[s.Name] = s;
             }
-            return art;
+            return all;
         }
 
         private static Node[] ReadNodes(JsonElement list)
@@ -192,6 +215,14 @@ namespace SeasonReview
             }
         }
 
+        /// <summary>Is there a place for this picture of the match (h, a, u, p, l, t)?</summary>
+        internal bool Uses(string picture) => Uses(Nodes, picture);
+        private static bool Uses(Node[] nodes, string picture)
+        {
+            foreach (var n in nodes) if (n.Kind == 'c' && n.Value == picture || n.Children != null && Uses(n.Children, picture)) return true;
+            return false;
+        }
+
         private static IEnumerable<Node> Used(Node[] nodes, ICollection<string> marks)
         {
             foreach (var n in nodes)
@@ -212,19 +243,20 @@ namespace SeasonReview
                 w = Math.Clamp((int)Math.Ceiling((cropAt + cropWidth) / 1e4 * s.W) - from, 1, s.W - from);
             }
             int cr = club >> 16 & 255, cg = club >> 8 & 255, cb = club & 255;
+            var data = s.Data;
             var ink = new byte[s.Colours * 4];
             for (int i = 0; i < s.Colours; i++)
             {
-                int p = s.At + i * 6; double t = (_data[p + 4] + .66 * _data[p + 5]) / 255.0;
-                ink[i * 4] = Sum(_data[p] + cr * t); ink[i * 4 + 1] = Sum(_data[p + 1] + cg * t); ink[i * 4 + 2] = Sum(_data[p + 2] + cb * t);
-                ink[i * 4 + 3] = _data[p + 3];
+                int p = s.At + i * 6; double t = (data[p + 4] + .66 * data[p + 5]) / 255.0;
+                ink[i * 4] = Sum(data[p] + cr * t); ink[i * 4 + 1] = Sum(data[p + 1] + cg * t); ink[i * 4 + 2] = Sum(data[p + 2] + cb * t);
+                ink[i * 4 + 3] = data[p + 3];
             }
             var rgba = new byte[w * s.H * 4];
             int pixels = s.At + s.Colours * 6;
             for (int y = 0; y < s.H; y++)
                 for (int x = 0, to = (s.H - 1 - y) * w * 4, row = pixels + y * s.W + from; x < w; x++, to += 4)
                 {
-                    int c = _data[row + x] * 4;
+                    int c = data[row + x] * 4;
                     rgba[to] = ink[c]; rgba[to + 1] = ink[c + 1]; rgba[to + 2] = ink[c + 2]; rgba[to + 3] = ink[c + 3];
                 }
             Bleed(rgba, w, s.H);

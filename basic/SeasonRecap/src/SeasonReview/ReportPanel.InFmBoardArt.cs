@@ -37,7 +37,7 @@ namespace SeasonReview
             internal Task<BoardArt> Loading; internal BoardArt Art;
             internal Task<(string Stamp, string SetStamp, float Scale, BoardArt.Picture Still, BoardArt.Picture Minute, BoardArt.Picture[] Set, Dictionary<string, BoardArt.Picture> Sheets)> Job;
             internal Task<ArtworkPixels[]> CrestJob; internal string CrestMatch;
-            internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf;
+            internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf, PhotoKey; internal BoardArt.Tone PhotoTone;
             internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp;   // the card made last, and what it was made from
             internal float K, Zoom, MinuteWide;   // K: panel units a board unit takes on the screen, the card's zoom counted in
             internal bool Dressed, Themed;
@@ -197,7 +197,7 @@ namespace SeasonReview
                     a.Art = done.Result;
                 }
                 if (a.Art == null) return ArtTurn.Plain;
-                var card = page != null && !folded && width / d.Unit >= ArtLeast ? ArtCard(a, d, page) : null;
+                var card = page != null && !folded && width / d.Unit >= ArtLeast ? ArtCard(a, d, page, one) : null;
                 if (card == null)
                 {
                     a.Dressed = false;
@@ -310,12 +310,12 @@ namespace SeasonReview
             BandRect(a.Panel.Box, (BoardArt.Width - BoardArt.PanelW) * k, 0, BoardArt.PanelW * k, BoardArt.Height * k);
             BandRect(a.Water.Box, 24f * k, -28f * k, 160f * k, 160f * k);
             BandRect(a.Crest.Box, 60f * k, 20f * k, 64f * k, 64f * k);
-            BandRect(a.Photo.Box, 22f * k, 0f, 128f * k, BoardArt.Height * k);
+            BandRect(a.Photo.Box, 0f, 0f, BoardArt.PanelW * k, BoardArt.Height * k);
         }
 
         private void DressArtBoard(ArtBoard a, BoardArt.Card card, BoardArt.Tone tone, float age)
         {
-            a.PhotoOf = card.Photo; a.Themed = tone.Wear != "";
+            a.PhotoOf = card.Photo; a.PhotoTone = tone; a.PhotoKey = card.Photo == null ? null : PhotoKey(tone, card.Photo); a.Themed = tone.Wear != "";
             PutArtCrest(a);
             DressParts(a, a.Art.Dressed(card, tone, _deskMinute), age);
             if (a.Sheets.Count > 14 && a.Job == null) DropArtSheets(a, true);
@@ -453,9 +453,10 @@ namespace SeasonReview
             }
             if (a.OwnJob != null) return;
             string want = null; ArtworkImage image = null; int size = 48;
-            if (a.PhotoOf != null && !a.Own.ContainsKey("photo:" + a.PhotoOf))
+            BoardArt.Tone worn = null;
+            if (a.PhotoOf != null && !a.Own.ContainsKey(a.PhotoKey))
             {
-                want = "photo:" + a.PhotoOf; image = LiveHub.FaceByName(a.PhotoOf); size = 256;
+                want = a.PhotoKey; worn = a.PhotoTone; image = ArtPhoto(a.PhotoOf, out _); size = 256;
                 foreach (string old in new List<string>(a.Own.Keys))   // one large photo at a time
                     if (old.StartsWith("photo:", StringComparison.Ordinal)) { var tex = a.Own[old]; a.Own.Remove(old); DropBandTexture(ref tex); }
             }
@@ -471,9 +472,17 @@ namespace SeasonReview
             a.OwnJob = Task.Run(() =>   // System and SeasonReview.Core only on this worker
             {
                 using (DiskWrites.Forbid(PanelRead.Reason))
-                    try { return (want, ArtworkPixels.Decode(image, size)); } catch (Exception) { return (want, (ArtworkPixels)null); }
+                    try
+                    {
+                        var p = ArtworkPixels.Decode(image, size); if (worn == null || p == null) return (want, p);
+                        var face = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(face); var cut = BoardArt.Lay(BoardArt.PanelPhoto(face, 2f, worn));
+                        return (want, new ArtworkPixels(cut.W, cut.H, cut.Rgba));
+                    }
+                    catch (Exception) { return (want, (ArtworkPixels)null); }
             });
         }
+
+        private static string PhotoKey(BoardArt.Tone tone, string who) => "photo:" + tone.Id + "|" + who;
 
         private ArtworkImage ClubBadge(string name)
         {
@@ -543,7 +552,7 @@ namespace SeasonReview
         {
             var badge = a.CrestTex[0];   // always ours: the right end of the board never changes with the card
              bool on = badge != null;
-            Texture2D photo = null; bool face = a.PhotoOf != null && a.Own.TryGetValue("photo:" + a.PhotoOf, out photo) && photo != null;
+            Texture2D photo = null; bool face = a.PhotoOf != null && a.Own.TryGetValue(a.PhotoKey, out photo) && photo != null;
             if (a.Water == null) { if (on) SetPicture(a.Crest.Box, badge); a.Settled = false; return; }   // the scorer card decides itself when its badge shows
             DeskShow(a.Crest.Box, on && !face); DeskShow(a.Water.Box, on && !a.Themed);   // a theme has its own field behind the badge
             DeskShow(a.Photo.Box, face);

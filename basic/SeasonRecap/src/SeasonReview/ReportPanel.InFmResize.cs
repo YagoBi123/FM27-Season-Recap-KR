@@ -254,7 +254,7 @@ namespace SeasonReview
                     try
                     {
                         if (e.button != 0) return;
-                        var bb = box.worldBound; float px = e.position.x, py = e.position.y;
+                        var bb = SeenPart(box.worldBound); float px = e.position.x, py = e.position.y;
                         if (!(px >= bb.xMax - 24f || px <= bb.xMin + 24f || py >= bb.yMax - 24f)) return;
                         VisualElement t = null; try { t = (e.target as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)?.TryCast<VisualElement>(); } catch (Exception) { }
                         for (var q = t; q != null; q = q.parent) foreach (var hnd in _handles) if (hnd != null && q.Pointer == hnd.Pointer) return;   // Fable c73 S-1: wrappers differ, compare native pointers
@@ -374,6 +374,20 @@ namespace SeasonReview
                 hit.RegisterCallback(down, TrickleDown.TrickleDown);
                 _sizeCallbacks.Add(enter); _sizeCallbacks.Add(leave); _sizeCallbacks.Add(down);
                 box.Add(hit);
+                SeatGrip(edge);
+            }
+
+            // The grips stand on what is seen, not on the empty edge of the box.
+            private void SeatGrip(Grip edge)
+            {
+                var hit = _handles[(int)edge];
+                if (hit == null || IsStrip || !_blankSeated) return;
+                var s = hit.style;
+                bool side = edge == Grip.Left || edge == Grip.Right, left = edge == Grip.Left || edge == Grip.Corner && _rightCorner;
+                s.bottom = (side ? 13f : 0f) + _blankIn.w;
+                if (side) s.top = 32f + _blankIn.y;
+                if (edge == Grip.Bottom) { s.left = 18f + _blankIn.x; s.right = 18f + _blankIn.z; }
+                else if (left) s.left = _blankIn.x; else s.right = _blankIn.z;
             }
 
             private void BeginResize(Grip edge, bool caught = false)   // Fable c73 S-2: caught presses (row ends) never count as the double-press size reset
@@ -428,7 +442,7 @@ namespace SeasonReview
                     float dy = cursor.Y - _startCursorY;
                     if (_edge == Grip.Corner)
                     {
-                        float delta = (_rightCorner ? -dx : dx) * (Centred ? 2f : 1f);
+                        float delta = (_rightCorner ? -dx : dx) * (Centred ? 2f / (1f - _blank.x - _blank.z) : 1f / (1f - (_rightCorner ? _blank.x : _blank.z)));
                         float zoom = LimitPp4Zoom(Snap(_startScale * (_startWidth + delta) / _startWidth));
                         if (zoom == _scale) return;
                         _scale = zoom;

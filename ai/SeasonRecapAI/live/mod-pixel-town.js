@@ -4388,7 +4388,7 @@ function attach(method){
  function update({d,key,mode,label,club,col}){
   const rev=key.startsWith('rv-')&&key.slice(3),pages=rev&&Y.reviewChapters(d),ci=rev&&pages.findIndex(p=>p.key===rev);
   const meta=rev?[reviews[rev]??11,pages[ci]?.title||label]:book[key];
-  if(mode!=='room'||!meta){if(host)stop();return false}
+  if(mode!=='room'||!meta||key==='trophy'&&S.trTab&&S.trTab!=='room'){if(host)stop();return false}
   if(!host?.isConnected){
    host=document.createElement('section');host.id='pxStage';host.addEventListener('click',act);
    by('view-now').before(host);signature='';
@@ -4433,7 +4433,7 @@ function attach(method){
   }
   case 'squad@now':
     kind='squad';tools=action('squad@list','선수 수첩')+action('tactic','전술 보드');
-    main=wrap('metrics',data('등록 선수',ps.length,'명')+data('부상 명단',arr(d.injuries).length,'명')+data('포메이션',window.YG.formNow?window.YG.formNow(d):d.formation))+wrap('stars',['goals','assists','minutes'].map((k,i)=>{const p=leaders(k,1)[0];return p?card(p,['득점 ','도움 ','출전 '][i]+p[k]+['골','개','분'][i]):''}).join(''));break;
+    main=wrap('metrics',data('포메이션',window.YG.formNow?window.YG.formNow(d):d.formation))+wrap('stars',['goals','assists','minutes'].map((k,i)=>{const p=leaders(k,1)[0];return p?card(p,['득점 ','도움 ','출전 '][i]+p[k]+['골','개','분'][i]):''}).join(''));break;
   case 'squad@mins':case 'training':case 'deck':{
     const k=key==='deck'?'apps':'minutes',list=leaders(k,5);
     kind=key==='deck'?'album':'minutes';
@@ -6505,7 +6505,7 @@ function attach(method){
             g.drawImage(logo,x+Math.round((w-a)/2),y+Math.round((w-b)/2),a,b)
           }else{
             const name=by('ptBadge')?.querySelector('.pt-monogram')?.textContent||'FC';
-            g.fillStyle=text;g.font='900 13px "Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';
+            g.fillStyle=text;g.font='900 13px YgLatin,"Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';
             g.fillText(name,x+w/2,y+w/2,w-4)
           }
         };
@@ -6667,7 +6667,7 @@ function attach(method){
               g.fillRect(22+4*i+j%3,24+i+Math.floor(j/3),1,1)
           }else{
             g.save();g.transform(1,-.29,0,1,32,25.5);g.textAlign='center';g.textBaseline='middle';
-            g.font='bold 8px "Malgun Gothic",sans-serif';
+            g.font='bold 8px YgLatin,"Malgun Gothic",sans-serif';
             const chars=Array.from(text);let name=text;
             if(g.measureText(name).width>24){
               while(chars.length>1&&g.measureText(chars.join('')+'…').width>24)chars.pop();
@@ -8307,7 +8307,7 @@ function attach(method){
             g.translate(row.park==='large'?320:300,row.park==='small'?360:row.park==='large'?349:347);
           g.transform(1,.044,0,1,0,0);g.fillStyle='#142c42';g.fillRect(-16,2,32,32);
           g.fillStyle=pcfThread(row);g.fillRect(-14,4,28,28);g.fillStyle='#142c42';g.fillRect(-12,6,24,24);
-          g.font='bold 13px "Malgun Gothic", sans-serif';g.textAlign='center';g.textBaseline='middle';
+          g.font='bold 13px YgLatin,"Malgun Gothic", sans-serif';g.textAlign='center';g.textBaseline='middle';
           g.fillStyle='#fff3d0';g.fillText('FC',0,18);g.restore()
         }
         const style=model||(now?cfg:null);
@@ -8946,7 +8946,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
     if(finish==='news')fill(35,470,1210,2,c);
     const text=(s,x,y,size,cl,max,align='left')=>{
       g.fillStyle=cl;g.textAlign=align;g.textBaseline='middle';
-      g.font='bold '+size+'px '+(finish==='news'?'"Batang",serif':'"Malgun Gothic",sans-serif');
+      g.font='bold '+size+'px '+(finish==='news'?'"Batang",serif':'YgLatin,"Malgun Gothic",sans-serif');
       let v=pcfText(s);
       if(g.measureText(v).width>max){while(v.length&&g.measureText(v+'…').width>max)v=v.slice(0,-1);v+='…'}
       g.fillText(v,x,y,max);

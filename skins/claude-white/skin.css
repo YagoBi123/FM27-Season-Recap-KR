@@ -1,11 +1,11 @@
 /* 깔끔 화이트: 하얀 바탕 · 옅은 회색 카드 · 파랑 하나 · 넓은 여백. 반투명 층은 위쪽 메뉴에만 써요. */
 :root{--wx:clamp(20px,3vw,64px);--wf:15px;--wg:16px;--wr:24px;--wsub:#57575c;--wblue:#0066cc;--wbtn:#0071e3;--wease:cubic-bezier(.28,.11,.32,1);--wseg:#ececf0;--club-acc:#0066cc;
- --wi-find:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.2'/%3E%3Cpath d='M15.2 15.2L20 20'/%3E%3C/svg%3E");
- --wi-re:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.4-5.5'/%3E%3Cpath d='M17.6 3v4h-4'/%3E%3C/svg%3E");
- --wi-look:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='%23000'/%3E%3C/svg%3E");
- --wi-set:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 8h9M18.5 8H20M4 16h1.5M11 16h9'/%3E%3Ccircle cx='15.8' cy='8' r='2.5'/%3E%3Ccircle cx='8.2' cy='16' r='2.5'/%3E%3C/svg%3E");
- --wi-more:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5.5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='18.5' cy='12' r='1.7'/%3E%3C/svg%3E");
- --wi-todo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z'/%3E%3Cpath d='M10 20.5h4'/%3E%3C/svg%3E")}
+--wi-find:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.2'/%3E%3Cpath d='M15.2 15.2L20 20'/%3E%3C/svg%3E");
+--wi-re:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.4-5.5'/%3E%3Cpath d='M17.6 3v4h-4'/%3E%3C/svg%3E");
+--wi-look:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='%23000'/%3E%3C/svg%3E");
+--wi-set:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 8h9M18.5 8H20M4 16h1.5M11 16h9'/%3E%3Ccircle cx='15.8' cy='8' r='2.5'/%3E%3Ccircle cx='8.2' cy='16' r='2.5'/%3E%3C/svg%3E");
+--wi-more:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5.5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='18.5' cy='12' r='1.7'/%3E%3C/svg%3E");
+--wi-todo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z'/%3E%3Cpath d='M10 20.5h4'/%3E%3C/svg%3E")}
 @media(min-width:1900px){:root{--wf:17px;--wg:20px;--wr:30px}}
 body:not(#uisk){background:#fff;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 /* ── 위쪽 메뉴 ── */
@@ -64,7 +64,6 @@ body.own-shell .state #gameDate{display:none}}
 #v6sub button{height:32px;margin:0;padding:0 15px;border:0;border-radius:99px;background:transparent;box-shadow:none;color:#3a3a3e;font-size:14px;font-weight:550}
 #v6sub button:hover{color:#1d1d1f;background:rgba(0,0,0,.05)}
 #v6sub button.on{background:#fff;color:#1d1d1f;font-weight:700;box-shadow:0 1px 5px rgba(0,0,0,.14)}
-#v6sub .v6sub-sep{width:1px;height:16px;margin:0 6px;background:#cfcfd5}
 #v6how{margin:0 0 16px;padding:14px 20px;border:0;border-radius:18px;background:#f5f5f7;color:#1d1d1f;font-size:14px}
 #v6how b{color:#1d1d1f}
 /* 홈은 제목 대신 다음 경기가 맨 위예요 */
@@ -269,7 +268,6 @@ body.v6 #main#main .d642 .d-ohero header b{font-size:15px;font-weight:650;color:
 body.v6 #main#main .d642 .d-ohero header button{padding:0;border:0;background:none;font-size:15px;font-weight:550}
 body.v6 #main#main .d642 .d-ohero p{font-size:clamp(23px,1.6vw,34px);font-weight:700;line-height:1.32;letter-spacing:-.04em;word-break:keep-all}
 body.v6 #main#main .d642 .d-ohero div>b{font-weight:700;letter-spacing:-.04em;color:#1a7f43}
-body.v6 #main#main .d642 .d-ohero .d-odn>b{color:#c1001a}
 body.v6 #main#main .d642 .d-oxg i{border-radius:0;background:none;font-size:15px;font-weight:700}
 body.v6 #main#main .d642 .d-oxg i.d-W{color:#1a7f43}body.v6 #main#main .d642 .d-oxg i.d-L{color:#c1001a}body.v6 #main#main .d642 .d-oxg i.d-D{color:#57575c}
 body.v6 #main#main .d642 .d-otrk i{background:#1a7f43;color:#fff;font-weight:700}
@@ -452,8 +450,6 @@ body.v6 #main#main .view .yz-cell b{font-size:15px;font-weight:650;letter-spacin
 body.v6 #main#main .view .yz-mc{border:0;border-radius:var(--wr);box-shadow:none;background:#000}
 body.v6 #main#main .view .yz-mcb{border:0;border-radius:var(--wr);background:#f5f5f7}
 body.v6 #main#main .view .g61-c-shirt,body.v6 #main#main .view .g61-c-shirt>span{border:0;border-radius:20px;background:#fff;box-shadow:none}
-body.v6 #main#main .view .g61-head :is(strong,h3){font-size:20px;font-weight:700;letter-spacing:-.032em}
-body.v6 #main#main .view .g61-head>b:first-child{display:none}
 /* 선수 목록 */
 body.v6 #main#main #view-squad .squad-wrap{padding:8px 14px 14px;background:none}
 body.v6 #main#main #view-squad .squad-wrap td{font-size:15px;border-bottom:1px solid #ececf0}
@@ -560,7 +556,7 @@ body.v6 #main#main .cst .dk-card h4{font-size:19px;font-weight:700;letter-spacin
 .st-infmset .ifs-wrap.ifs-wrap :is(.ifs-top,.ifs-section,.ifs-list){border:0;border-radius:16px;background:#fff}
 /* 방 공통 */
 body.v6 #main .d642{--mt:#1a7f37;--ye:#0066cc;--bl:#0066cc}
-body.v6 .match642{--md-gold:#8a5a00;--md-blue:#0066cc;--md-mint:#1a7f37;--md-red:#c5221f}
+body.v6 .view .match642.match642{--md-gold:#8a5a00;--md-blue:#0066cc;--md-mint:#1a7f37;--md-red:#c5221f}
 body.v6 #main .d642 .d-panel,body.v6 #main .match642 .md-panel{border:0;border-radius:18px;background:#f5f5f7;box-shadow:none}
 body.v6 #main .d642 .d-panel>header{background:none;box-shadow:none;border:0}
 body.v6 #main .d642 .d-panel>header>b{border:0;padding:0;box-shadow:none;font-size:1.12em;font-weight:650;color:#1d1d1f}
@@ -622,7 +618,6 @@ body.v6 #main #view-trophy .tr-stat{background:#f5f5f7;border:0;border-radius:16
 .yz-mc{color:#fff}
 .ol-view .ol-tabs>button{border:0;border-radius:99px;background:#f0f0f3;color:#1d1d1f;box-shadow:none}
 .ol-view .ol-tabs>button.on,.ol-view .ol-tabs>button[aria-selected=true],.ol-view .ol-tabs>button[aria-pressed=true]{background:#1d1d1f;color:#fff}
-.ol-view .ol-tabs .ol-reading-mode small{color:#48484c}
 .opc .opc-s{color:#48484c}
 .ol-view.ol-read .ol-tabs>button>span{color:#5c5c61}.ol-view.ol-read .ol-tabs>button.on>span{color:#e8e8ed}
 :is(#view-review,#view-trophy)[data-recap-stage][data-recap-stage]{--venue-paper:linear-gradient(#f5f5f7,#f5f5f7);--venue-back:linear-gradient(#fff,#fff);--venue-edge:transparent;--venue-rim:transparent;--venue-pin:#0066cc;--venue-radius:18px}
@@ -688,3 +683,7 @@ body.v6 #view-now#view-now .cd-c.r{color:#7a5300!important}
 #view-review#view-review :is(.dh-bump svg,.dh-c,.dh-row>span:not(.me)){background:#e8e8ed}#view-review#view-review .dh-path>span:not(.now){background:#d6d6db}#view-review#view-review :is(.dh-c small,.dh-big u:not(.up)){color:#48484c}#view-review#view-review :is(.dh-row>.me b,.da-hero>.dh-t>span){color:#fff}#view-review#view-review :is(.dh-bump,.dh-stand) :is(small,span){color:#48484c}#view-review#view-review .dh-path .now :is(b,small),#view-review#view-review .dp-ladder .me b{color:#fff}
 .mpk .mpk-z{color:#fff}.ybx-md :is(.ybx-6r,.ybx-mdl,small){color:#48484c;opacity:1}
 body.own-shell #v6tour{display:none}
+/* 전술판, 지난 호 승패, 도움말 단추 */
+html #view-tactic .tl-pitch.tl-pitch{background-image:repeating-linear-gradient(#26794a 0 9%,#216d42 9% 18%)}
+body.v6 .ol-vhead.ol-phd b:is(.rW,.rL,.rD){opacity:1}body.v6 .rL{color:#c5221f}body.v6 .rW{color:#1a7f37}
+body #main>#v6bar>button.v6q{opacity:.9}body .dk-hole.warn i{opacity:1;color:#8a5a00}

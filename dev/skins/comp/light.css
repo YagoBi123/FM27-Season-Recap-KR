@@ -1,0 +1,26 @@
+/* ── 밝은 테마 넷이 같이 쓰는 것: 맨 위와 방 이름 줄은 대회 색, 그 아래 방은 밝은 종이 ── */
+body.v6 #main#main .view .card:not(.v6fmt):not(button){background:var(--z-p);box-shadow:var(--z-sh,none)}
+body.v6 #main#main :is(.cst-card,.md-panel,.d-panel){box-shadow:var(--z-sh,none)}
+body.v6 #main#main .view .card>h3:first-child,body.v6 #main#main .match642 .md-panel>.md-head:first-child,body.v6 #main#main .d642 .d-panel>header:first-child{background:transparent;border-bottom:1px solid var(--z-l)}
+.own-shell #main .cst-card>.cst-hd,body.v6 #main #view-game .mt-title.mt-title,body.v6 #main #view-squad table thead th,body.v6 #main .match642 .md-grid.md-grid th,#view-scout .sce-steps li,body.v6 #view-game .mt-stake{background:var(--z-hd)!important}
+body.v6 #main :is(.ach-tabs,.rv-tabs,.ns-tabs,.dk-ltab,.gr-sw)>button.on.on{background:var(--z-b1)!important;border-color:var(--z-b1)!important;color:var(--z-b1i)!important}body.v6 #main :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on.on *{color:var(--z-b1i)!important}
+
+/* 원래 어두운 바탕을 전제로 한 칸들: 밝은 종이 위에서도 읽히게 글자색을 맞춰요 */
+body.v6 #main :is(.pm-shelf,.pm-lg){--pm-night:var(--z-p2);--pm-ink:var(--z-p2);--pm-gold:var(--z-ax);--pm-sub:var(--z-mu);--pm-deep:var(--z-l);--pm-slate:var(--z-bt);color:var(--z-tx)}
+body.v6 #main .pm-shelf :is(h3,p.pm-no),body.v6 #main .pm-lg :is(h3,h4){color:var(--z-tx)}body.v6 #main .pm-lg .pm-tabs button{color:var(--z-tx)}body.v6 #main .pm-lg :is(li,li b,li span){color:var(--z-tx)}body.v6 #main .pm-lg li :is(i,small){color:var(--z-mu)}
+body.v6 #main#main :is(.jg-next,.j-pv) :is(p,b,span,small,i,h3,h4):not([class^="r"]){color:var(--z-tx)}body.v6 #main#main .jg-next :is(small,.k,.mt){color:var(--z-mu)}
+#main#main #view-scout .ez-scan>div,#main#main #view-scout .ez-scan>div :is(b,span,button:not(.on)){color:var(--z-tx)}#main#main #view-scout .ez-scan .ez-scan-s{color:var(--z-mu)}
+body.v6 #main#main :is(.yu5-stat,.yu5-extra) small,body.v6 #main#main .yk-card .yk-fold,body.v6 #main#main .wd-mrange,body.v6 #main#main .yz-cell.on small{color:var(--z-mu)}body.v6 #main#main .yz-chip.a{background:var(--z-b1);color:var(--z-b1i)}
+#main#main .dk-suc.no>em,body.v6 #main#main#main .lgx-lab b,#main#main .pb-bar .zf-down{color:var(--z-bd2)}body.v6 #main#main .match642 :is(.md-head,.md-meta) .md-note,body.v6 #main#main .match642 .md-meta>b{font-size:12px}
+body.v6 #main#main .match642{--md-mint:var(--z-ax);--md-gold:var(--z-ax);--md-blue:var(--z-mu)}body.v6 #main#main .d642{--ye:var(--z-ax)}body.v6 #main#main .d642 :is(.rl-go,.d-health button,.d-hero button:first-of-type,.d-key strong){color:#fff}body.v6 #main#main .d642 .d-panel>header .d-key strong{color:var(--z-ax)}
+body.v6 #main#main .pm-lg-b li>u{color:var(--z-tx)}body.v6 #main#main .pm-lg-b li.us>u{background:var(--z-ac);color:var(--z-ai)!important}body.v6 #main#main :is(.val,.dk-row) em.good{color:var(--z-gd2)}body.v6 #main#main .match642 .md-on :is(span,b,small,em){color:inherit}
+body.v6 #main#main #view-game .mt2 .mt-top .mt-day,body.v6 #main#main #view-game .mdt.mta .mta-man i{color:#fff}
+body.v6 #main#main .mt-form i:is(.mt-W,.mt-D,.mt-L){color:#fff!important}body.v6 #main#main .mt-form .mt-W{background:var(--z-gd2)!important}body.v6 #main#main .mt-form .mt-D{background:var(--z-mu)!important}body.v6 #main#main .mt-form .mt-L{background:var(--z-lo)!important}#main#main#main #view-scout .ez.ez-scan>div .sc-fresh.sc-fresh{color:var(--z-tx);background:var(--z-bt)}body.v6 #main#main .dk-tag.warn{color:#7a4300}
+/* 시즌 결산 머리판: 밝은 테마에서도 짙은 판에 흰 글자로 */
+#view-review#view-review#view-review .da-hero{--da-gold:#ffd16f;--da-win:#8fe3b0;--da-loss:#ffb3ab;background:var(--z-b1);border:0;border-radius:var(--z-r);color:#fff}#view-review#view-review#view-review .da-hero :is(h2,p,b,strong,small,span,i,u):not(.dh-t>span,.me *,[class^="r"]){color:inherit}#view-review#view-review#view-review .da-hero .dh-k{background:rgba(255,255,255,.09)}
+/* 프리시즌 홈: 흰 이름표의 글자, 이적시장 마감 자물쇠 */
+body.v6 #main#main .pk-pt .p>b{color:var(--z-tx)!important}body.v6 #main#main .pk-pt .p em{color:var(--z-gd2)}body.v6 #main#main .pk-tl svg{color:var(--z-mu);stroke:var(--z-mu)}
+body.v6 #main .dbs-why span{color:#6b4400;background:#fbf0d9}body.v6 #main .dbs-why span:first-child{color:#a3201f;background:#fdeaea}
+html body .sv-nav button,html body .thq-pop button.on,html body .cb-kicker,html body .twx-t small{color:var(--z-tx)}
+/* 기록실 '등번호 계보': 밝은 바탕이라 글자도 진하게 */
+body.v6 #main #view-records .nl-board{--nl-ink:var(--z-tx);--nl-sub:var(--z-mu);--nl-accent:var(--z-gd2);--nl-edge:var(--z-l)}body.v6 #main #view-records .nl-board :is(.nl-stat,.nl-arrow,.nl-more>summary){color:var(--z-tx)}body.v6 #main #view-records .nl-board .nl-shirt{color:var(--z-ai);background:var(--z-ac)}

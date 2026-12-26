@@ -30,6 +30,17 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     if (ci >= 0) { document.querySelectorAll('#v6alerts [data-nfi]')[ci].click(); await new Promise(z => setTimeout(z, 400)); const sp = document.querySelector('.nf-show .yq-resume > span'); wrap = sp ? getComputedStyle(sp).whiteSpace : null; const g = document.querySelector('.nf-show .yq-resume .yq-go'); if (g) { g.click(); await new Promise(z => setTimeout(z, 800)); went = YG.state.view; } }
     return { out, ci, went, wrap };
   });
+  // home-tasks-v1: while the 할 일 card is on 홈 the strip is a button in that card; it unfolds every line in place
+  if (!r.out.length) {
+    const c = await pg.evaluate(async () => {
+      const w = z => new Promise(q => setTimeout(q, z)), b = document.querySelector('#view-now .ha-tasks .hat-n [data-nfall]'); if (!b) return null;
+      b.click(); await w(500);
+      const out = [...document.querySelectorAll('#view-now > .nf')].map(x => ({ t: x.textContent.replace(/\s+/g, ' ').trim().slice(0, 20), shown: x.getBoundingClientRect().height > 8 }));
+      const sp = document.querySelector('#view-now > .nf .yq-resume > span, #view-now > .nf.yq-resume > span'), g = sp && sp.parentNode.querySelector('.yq-go'), wrap = sp ? getComputedStyle(sp).whiteSpace : null;
+      if (g) { g.click(); await w(800); } return { out, ci: sp ? 0 : -1, wrap, went: g ? YG.state.view : null };
+    });
+    if (c) Object.assign(r, c);
+  }
   ok('chips', r.out.length >= 2, 'chips on the strip: ' + JSON.stringify(r.out));
   ok('opens', r.out.every(x => x.shown), 'every chip opens a visible line');
   ok('resume', r.ci >= 0, '지난번 여기까지 is one of the chips');

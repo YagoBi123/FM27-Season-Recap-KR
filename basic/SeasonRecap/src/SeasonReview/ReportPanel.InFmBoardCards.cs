@@ -10,7 +10,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         // Made again only when something it is made from changed; the 200 ms paint asks for it every time.
-        private BoardArt.Card ArtCard(ArtBoard a, InfoView d, BoardModel page)
+        private BoardArt.Card ArtCard(ArtBoard a, InfoView d, BoardModel page, bool one)
         {
             string from = page.Revision.ToString(CultureInfo.InvariantCulture) + "|" + _deskMinute + "|" + _deskHs + ":" + _deskAs + "|" + (d.MineHome ? "h" : "a") + "|" + _boardCount + "/" + _boardIndex;
             if (ReferenceEquals(a.From, page) && a.CardStamp == from) return a.Card;
@@ -18,8 +18,22 @@ namespace SeasonReview
             var card = a.Art.Can(_deskMinute) ? MakeArtCard(a.Art, d, page) : null;
             if (card is BoardArt.Table table) table.Badges = Array.TrueForAll(table.Teams, t => t.Us ? a.CrestTex[0] != null || a.CrestJob != null : HasBadge(a, t.Name));
             else if (card is BoardArt.Grounds grounds) grounds.Badges = Array.TrueForAll(grounds.Games, g => HasBadge(a, g.Home) && HasBadge(a, g.Away));
+            if (card != null) { var tone = ArtTone(d.BoardLook); LargePhoto(a, card, one ? OpenTone(tone) : tone); }
             if (card != null && page.Kind is not ("note" or "strip" or "half") && _boardIndex < _boardCount) { card.Turn = _boardIndex; card.Turns = _boardCount; }
             return a.Card = card;
+        }
+
+        // panel-photo-v1: a card about one man shows him large on the panel, as the goal card does. Without a photo it keeps his shirt at the left and our badge.
+        private static void LargePhoto(ArtBoard a, BoardArt.Card card, BoardArt.Tone tone)
+        {
+            string Seen(string who) => Has(who) && !(a.Own.TryGetValue(PhotoKey(tone, who), out var tried) && tried == null) && ArtPhoto(who, out _)?.Bytes != null ? who : null;
+            switch (card)
+            {
+                case BoardArt.Solo { Pair: false } s: s.Photo = Seen(s.One.Who); break;
+                case BoardArt.Squad { Men: { Length: 1 } } s when s.Cells.Length > 0: s.Photo = Seen(s.Men[0].Who); break;
+                case BoardArt.Story { Booked: true } s: s.Photo = Seen(s.Who); if (s.Photo != null) s.Who = null; break;
+                case BoardArt.Proof { Shows: BoardArt.OneMan m } p: p.Photo = Seen(m.Man.Who); m.Large = p.Photo != null; break;
+            }
         }
 
         private BoardArt.Card MakeArtCard(BoardArt art, InfoView d, BoardModel page)

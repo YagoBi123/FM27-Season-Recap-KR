@@ -164,6 +164,7 @@
     var tempoSeg = '<div class="yb-tempo" title="진행 템포: 경기 뒤 팝업을 한 번에 바꿔요">' + ['fast', 'normal', 'deep'].map(function (k) { return '<button type="button" data-ybtempo="' + k + '" class="' + (tp === k ? 'on' : '') + '" title="' + esc(TEMPO[k].note) + '">' + TEMPO[k].icon + ' ' + TEMPO[k].name + '</button>'; }).join('') + (tp === 'own' ? '<span class="yb-own" title="설정에서 팝업을 직접 바꿨어요">직접</span>' : '') + '</div>';
     // wel-mini-v1 (Yagobi-Lite audit ③, jacob 12-14 card): in a short window (under 860 px tall, e.g. 1203×616) the three pictures pushed
     //   다음 경기 below the fold. There the welcome is one line (the same three steps in words + the three links); '그림으로 보기' opens the pictures.
+    if (welcome() && v6on() && Y.mods.dayhome && d.club && !Y.state.noClub) return '';   // day-v1: the first-day sheet says it
     if (welcome() && v6on() && !state.wOpen && d.club && Y.state && !Y.state.noClub && !Y.state.offline && !Y.state.fails &&
         ((d.status && d.status.played > 0) || (d.squad && d.squad.length))) {
       return '<div class="yb-band yb-intro yb-welcome yw-mini"><div class="yb-hd"><span><b>' + esc(d.club) + '</b> · FM 연결됨</span>' +

@@ -12,7 +12,7 @@
   --mdt-good:var(--ok,#79b88e);
   --mdt-bad:var(--bad,#d27365);
   display:block;container-type:inline-size;width:100%;max-width:1860px;min-width:0;margin-inline:auto;
-  font:400 13px/1.4 Pretendard,"Malgun Gothic",system-ui,sans-serif;color:var(--mdt-fg);
+  font:400 13px/1.4 YgLatin,Pretendard,"Malgun Gothic",system-ui,sans-serif;color:var(--mdt-fg);
   font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere;word-break:keep-all;text-align:left;
 }
 .mdt,.mdt *{box-sizing:border-box}

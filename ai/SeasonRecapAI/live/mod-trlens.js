@@ -237,7 +237,7 @@
     return '<div class="trl-box"><h4>🧑‍🏫 코치 설명<small>' + esc(nm) + ' · ' + p.age + '세' + (r.role ? ' · ' + esc(r.role) : '') + '</small></h4><div class="trl-say"><i>🧑‍🏫</i><span>' + esc(r.why) + (r.alt ? ' 2순위는 ' + esc(focusLabel(r.alt.a)) + ' (' + esc(ko(r.alt.a)) + ' ' + r.alt.v + ').' : '') + '</span></div>'
       + (r.band === 'gk' ? '' : '<p class="trl-ld" style="font-size:12px;color:var(--faint)">' + (r.band === 'u21' && !r.alt ? '2순위로는 <b style="color:var(--muted)">' + esc(pos2(p.pos)) + '</b> (커뮤니티 bob V6 방식)' : '다른 방법 (커뮤니티 bob V6 · 검증 안 됨): 1순위 신속함, 2순위 ' + esc(pos2(p.pos)) + '. 야고비 추천은 위 코치 설명이에요.') + '</p>')
       + (bars ? '<div style="font-size:11.5px;color:var(--faint);margin:0 0 2px">' + (r.band === 'u21' ? '21세 이하 렌즈 · 가속도·주력 먼저' : r.band === 'gk' ? 'GK 렌즈 · 반사 신경·민첩성 1.5배' : '역할 렌즈 · 낮은 순') + '</div>' + bars : '<p class="trl-ld">능력치를 아직 못 읽었어요. 나이 기준으로만 추천해요.</p>')
-      + (r.band === 'gk' ? '' : ageLine) + steps + btn + '</div>';
+      + (r.band === 'gk' ? '' : ageLine) + steps + btn + (window.YG.fmGo ? ' ' + window.YG.fmGo('player', p.id, 'FM에서 이 선수 열기') : '') + '</div>';
   }
   function loadBox(M) {
     var L = M.filter(function (z) { return z.load; }).slice(0, 4).map(function (z) { var t = z.x.t, n = esc(H.cleanName(z.x.p.name)); return '<p class="trl-ld"><b>' + n + '</b> ' + (t.returnMinutes > 0 && t.returnMinutes < 90 ? '복귀 직후 · 다음 경기 ' + t.returnMinutes + '분까지' : '훈련 부하 ' + esc(t.loadText) + ' · 개인 강도 한 단계 낮추기') + '</p>'; }).join('');
@@ -290,7 +290,7 @@
       : UI.ask ? '<span class="trl-apmsg"><b>' + todo.length + '명</b>의 추가 집중 훈련을 추천대로 바꿀까요?</span> <button type="button" class="primary" data-tlall="yes">예, 바꿔요</button> <button type="button" class="ghost" data-tlall="no">아니요</button>'
       : (todo.length ? '<button type="button" class="primary" data-tlall="ask">⚡ 추천 전부 적용 (' + todo.length + '명)</button>' : '') + (A.msg ? ' <span class="trl-apmsg">' + esc(apMsg(A)) + '</span>' : '');
     return '<h3>🔍 선수별 집중 훈련 추천<small>수석 코치 · 나이·역할로 계산 · 보이는 능력치만</small></h3>' + tiles + (bar ? '<div class="trl-apbar">' + bar + '</div>' : '')
-      + '<div class="trl-cols"><div class="trl-list">' + (AP_ON ? '<p class="trl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="trl-path">' + (M.some(function (z) { return !z.ok && (H.state.trTodo || []).some(function (o) { return o.player === z.who && o.focus === z.r.focus; }); }) ? '나이 규칙 대상(🌱)은 위 🌱 줄의 ⚡ 한 번으로 · 그 밖의 선수는 ' : '')) + 'FM에서 바꿔요: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련 · 바뀌면 다음에 새로 읽을 때 ✓가 붙어요.</p>' + chips + '<div class="trl-rows">' + rows + '</div></div>'
+      + '<div class="trl-cols"><div class="trl-list">' + (AP_ON ? '<p class="trl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="trl-path">' + (M.some(function (z) { return !z.ok && (H.state.trTodo || []).some(function (o) { return o.player === z.who && o.focus === z.r.focus; }); }) ? '나이 규칙 대상(🌱)은 위 🌱 줄의 ⚡ 한 번으로 · 그 밖의 선수는 ' : '')) + 'FM에서 바꿔요: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련 · 바뀌면 다음에 새로 읽을 때 ✓가 붙어요. ' + (window.YG.fmGo ? window.YG.fmGo('screen', 'training', 'FM 훈련 열기') : '') + '</p>' + chips + '<div class="trl-rows">' + rows + '</div></div>'
       + '<div class="trl-side">' + side(d, M) + effBox(d, M) + loadBox(M) + '</div></div>' + GUIDE;
   }
   // fam-v1 (jacob 12-11 'ㅇㅇ' to the FM코리아 'ZaZ 새로운 훈련 파일 (연구 정정 포함)' post; source = caiograco Fm-Match-Lab studies

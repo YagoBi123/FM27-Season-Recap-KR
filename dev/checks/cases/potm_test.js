@@ -217,7 +217,7 @@ async function test(page) {
       else p.querySelector('.pm-go').click();
       ok(how+(how==='shelf'?' button → shelf':' only closes'),!dialog() && Y.state.view===(how==='shelf'?'records':'now'));
     }
-    ok('Shelf holds four',document.querySelectorAll('#view-records .pm-shelf-row>button.pm-t').length===4);
+    ok('Shelf holds four',document.querySelectorAll('#view-records .pm-k>button.win').length===4);
     P.screen(d);
     ok('Only once',!dialog());
     const album=Y.loadJson(Y.careerKey(d,'cards'),{}).list||[];
@@ -234,7 +234,7 @@ async function test(page) {
     report.body.innerHTML='<div class="wrap"></div>'; P.embed(report,d); P.embed(report,d);
     ok('Embedded report once',report.querySelectorAll('.pm-recap').length===1 && report.querySelector('.pm-recap').textContent===P.recap(d));
     const rec=P.records(d);
-    ok('Markup',rec.includes('pm-shelf') && rec.includes('pm-lg') && rec.includes('YAGOBI'));
+    ok('Markup',rec.includes('pm-cards') && rec.includes('pm-lg'));
     const rank=pmNote('lgrank'), lead=pmNote('mlead'), cand=pmNote('potmc');
     ok('lgrank',rank && rank.l1.includes('Pointon') && rank.l2.includes('공동 2위'));
     ok('mlead',lead && lead.l1.includes('Devlin') && lead.l2.includes('Pointon'));

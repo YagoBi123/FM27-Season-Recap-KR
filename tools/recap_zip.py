@@ -13,7 +13,7 @@ SKIP_DIRS = {('SeasonRecap', 'live'), ('SeasonRecap', 'examples'), ('SeasonRecap
 SKIP_FILES = {('SeasonRecap', 'preview.html'), ('시작하기.txt',)}
 SKIP_NAMES = {'bin', 'obj'}
 # feed-v1: the overlay kinds update from this ZIP too, and the mod runs these match scripts itself (OverlayFeed.cs)
-FEED = ('index.html', 'mod-feedhost.js', 'mod-feedpart.js', 'mod-ovlean.js', 'mod-infm.js', 'mod-fjcard.js', 'mod-moment.js', 'mod-cupday.js')
+FEED = ('index.html', 'mod-feedhost.js', 'mod-feedpart.js', 'mod-ovlean.js', 'mod-infm.js', 'mod-fjcard.js', 'mod-moment.js', 'mod-bcast.js', 'mod-cupday.js')
 
 START = """FM27 시즌 결산 KR [게임 안 시즌 결산만] v{v}
 Windows 64비트 · Steam판 Football Manager 27

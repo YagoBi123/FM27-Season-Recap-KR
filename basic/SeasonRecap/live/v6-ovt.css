@@ -103,7 +103,7 @@
 #ovScorer[data-ovt] .fjl :is(.fl-n,.fl-w>b,.fl-t>b,.fl-P b){font-family:var(--ff);font-weight:var(--fw,900)}
 #ovScorer[data-ovt] .fjl .fl-w{container-type:inline-size}#ovScorer[data-ovt] .fjl .fl-L .fl-w>b{font-size:clamp(13px,calc(100cqw/(var(--n,12)*var(--nw))),var(--nb))}
 #ovScorer[data-ovt] .fjl .fl-n{color:var(--num,var(--ink))}
-#ovScorer[data-ovt] .fjl .fl-n small{color:var(--tagc);font-family:Pretendard,"Malgun Gothic",sans-serif}
+#ovScorer[data-ovt] .fjl .fl-n small{color:var(--tagc);font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif}
 #ovScorer[data-ovt] .fjl svg circle{stroke:#111;stroke-width:1.4}
 #ovScorer[data-ovt] .fjl .fl-L .fl-b{--a:var(--hot2,var(--hot));--c:var(--cell);--k:var(--sub);width:auto;color:var(--ink)}
 #ovScorer[data-ovt] .fjl :is(.fl-ld .on,.fl-tw .on i,.fl-rw .on i,.fl-co .on u){background:var(--hotf,var(--a))}
@@ -241,7 +241,7 @@ html body .ht-pop[data-ovt] .ht-pk :is(#ovt-x,.d){color:#fff!important;text-shad
 #stBoard[data-ovt] #ovBoard .acr{gap:0}#stBoard[data-ovt] #ovBoard .acr>div{line-height:18px}#stBoard[data-ovt] #ovBoard .acr b{font-size:15px}
 #stBoard[data-ovt] #ovBoard .cls>div{height:56px;padding-top:5px;border-radius:var(--mer,0);background:none;box-shadow:inset 0 0 0 1.5px var(--ax)}#stBoard[data-ovt] #ovBoard .cls>.on{background:var(--mine);box-shadow:none;color:var(--mei,var(--ink))}#stBoard[data-ovt] #ovBoard .cls .on :is(span,em){color:inherit}#stBoard[data-ovt] #ovBoard .cls em{color:var(--ink)}#stBoard[data-ovt] #ovBoard .cls.five span{color:var(--ink)}#stBoard[data-ovt] #ovBoard .cls.five>div{padding-top:4px}#stBoard[data-ovt] #ovBoard .fgs>.hi>b{color:inherit}#stBoard[data-ovt] #ovBoard .fgs>div>b{font-size:27px;line-height:31px;letter-spacing:-.4px}#stBoard[data-ovt] #ovBoard .fgs>.fgt b{font-size:16px;line-height:21px}
 #ovScorer[data-ovt] .fjl .fl-q{--a:var(--hot2,var(--hot));--c:var(--cell);--k:var(--sub);color:var(--ink)}
-#ovScorer[data-ovt] .fjl .fl-q :is(.fl-g h6 b,.fl-k p){font-family:var(--ff)}#ovScorer[data-ovt] .fjl .fl-k p span{font-family:Pretendard,"Malgun Gothic",sans-serif}
+#ovScorer[data-ovt] .fjl .fl-q :is(.fl-g h6 b,.fl-k p){font-family:var(--ff)}#ovScorer[data-ovt] .fjl .fl-k p span{font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif}
 #ovScorer[data-ovt] .fjl .fl-k .on s u{background:var(--hotf,var(--a))}
 html body .ht-pop.hta[data-ovt]{--p0:var(--tb);--p1:var(--rb,var(--tp));--p2:var(--rl);--p3:var(--tc1);--hot:var(--rh);--su:var(--tps);--fo:var(--rfo);--wn:var(--tlow);--on:var(--tbt);--onc:var(--tbtc);--hd:var(--hb);--tab:var(--hk);--tabc:var(--hkc);--tx:var(--tpi)}
 html body .ht-pop[data-ovt] .hta-mv small{color:var(--hi)}html body .ht-pop[data-ovt] .hta-k small{color:var(--hkc)}html body .ht-pop[data-ovt] .hw-b .hw-r.g{color:var(--rg)!important}html body .ht-pop[data-ovt] .hw-b .hw-r.r{color:var(--tlow)!important}html body .ht-pop[data-ovt] .hw-xa .u{color:var(--rh)!important}

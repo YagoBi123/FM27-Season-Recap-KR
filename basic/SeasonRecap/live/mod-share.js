@@ -7,7 +7,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, num = Y.num || function (v, n) { return (+v || 0).toFixed(n || 0); };
-  var FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  var FONT = 'YgLatin,"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   var SIZES = { tall: [1080, 1350], sq: [1080, 1080] };
   var OPTS = [['xg', 'xG · 팀 기록'], ['best', '최고 선수'], ['table', '순위 · 폼'], ['scorers', '득점자']];
 
@@ -254,7 +254,7 @@
       try { draw(cv, d, r, c, pass); } catch (e) { msg.textContent = '카드를 그리지 못했어요.'; try { Y.diag && Y.diag('share draw ' + (e && e.message)); } catch (x) { } }
     };
     var go = function () { paint(); };
-    try { if (document.fonts && document.fonts.load) document.fonts.load('800 40px Pretendard').then(go, go); else go(); } catch (e) { go(); }
+    try { if (document.fonts && document.fonts.load) document.fonts.load('800 40px YgLatin,Pretendard').then(go, go); else go(); } catch (e) { go(); }
     paint();
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); if(opener && opener.isConnected) opener.focus({preventScroll:true}); }, onKey = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);

@@ -28,10 +28,21 @@ scene('islec',{dur:6.4},O=>G(ends(O),[R(0,0,W,H,'#10cbb4',sh(0,.15),{full:1}),pi
 scene('isles',{dur:2.6},O=>G(ends(O),[R(0,0,W,H,'C',sh(0,.15),{full:1}),half('il',X0,820,C=>C,0,0,1),REV(770,0,562,H,.3,.4,pic('po',770,0,562,H,null,x=>{x.save();x.beginPath();x.roundRect(770,0,562,H,[0,0,0,0]);x.clip();x.fillStyle=PO(x,770,0,562,H);x.fillRect(770,0,562,H);shard(x,760,-40,5.6,'#fff',.12);x.restore()},.6),-1),
  PEN((w,l,f)=>LET(w,FN(w,FG),390,360,660,280,-8,[{f:'#fff'}],(i,t)=>rise(t,.15+i*.06,.4,100),{id:'is'+l,f})),
  G(t=>rise(t,.25,.45,160),[CR('p',1050,410,620)],{f:'face'}),S(art('b',x=>ball(x,0,0,170),{box:[-180,-180,360,360]}),t=>{const q=out(seg(t,.2,.45));return{x:lerp(500,0,q),y:lerp(-260,0,q),r:(1-q)*5,o:q>0?1:0}},{x:870,y:180,f:'!face'}),mark(790,560,170,t=>pops(t,.5,.3),em)]));
+// comp-sets-v1: the MOM scenes of the two older sets, for match days of the 대회 큰 세트. In the 6 : 4 window the player stands above his figures.
+const stat3=(x0,dx,yk,yv,fk,fv,ck,cv,a)=>[0,1,2].map(i=>[T('v'+i,x0+i*dx,yv,fv,cv,sh(a+i*.08),{w:dx-14}),T('k'+i,x0+i*dx,yk,fk,ck,sh(a+i*.08),{w:dx-10})]);
+const him=(z,x,y,d,X,Y,cx=x)=>PUT(z,x,y,X,Y,G(t=>rise(t,.2,.5,140),[CR('p',x,y,d)],{f:'face'}),G(t=>rise(t,.2,.5,140),[CR('u',cx,y-20,d*.62)],{f:'!face'}));
+scene('islem',{dur:4},O=>G(ends(O),[R(0,0,W,H,LIME,sh(0,.15),{full:1}),PUT(2.05,640,360,640,360,pic('lm',X0,0,XW,H,sh(0,.25),x=>{x.fillStyle=LIME;x.fillRect(X0,0,XW,H);shard(x,-90,120,5.4,'#8fa000',.22);shard(x,250,-180,6.2,'#8fa000',.16);shard(x,420,260,5,'#8fa000',.2)},.6)),
+ him(1.1,330,400,640,440,35),PUT(1.75,998,360,640,960,half('ir',664,668,C=>C,[44,0,0,0],.05,-1)),
+ PUT(1.9,972,231,640,700,REV(712,62,520,338,.4,.45,[pic('cd',712,62,520,338,null,x=>{x.save();x.beginPath();x.roundRect(712,62,520,338,[0,0,44,0]);x.clip();x.fillStyle='#fff';x.fillRect(712,62,520,338);x.fillStyle=PV;x.fillRect(712,62,520,104);x.restore()},1)]),
+  LET('MOM',FG,838,114,190,56,-2,[{f:'#fff'}],(i,t)=>show(t,.6+i*.05,.25),{id:'im'}),say('b','최우수 선수','BEST PLAYER',1206,116,27,'#fff',sh(.75),'right'),
+  T('last',744,220,66,PV,sh(.75),{al:'l',w:460}),stat3(806,166,290,346,25,54,'#5c3a62',PV,.9)),
+ PUT(1.15,1056,512,985,-215,REV(880,432,352,160,.7,.4,[pic('po',880,432,352,160,null,x=>{x.save();x.beginPath();x.roundRect(880,432,352,160,[0,0,44,0]);x.clip();x.fillStyle=CAST.lg(x,1126,432,986,592,['#ff8a3c','#ff4f6d','#c93bd8']);x.fillRect(880,432,352,160);x.restore()},1)]),
+  say('r','평점','RATING',950,514,29,PV,sh(1)),T('rate',1108,512,96,PV,sh(1),{w:220})),
+ PUT(1.3,790,520,985,70,mark(790,520,126,t=>pops(t,.85,.4),em,'#fff')),G(null,[T('comp',1232,652,30,'#fff',sh(1.1),{al:'r',w:520})],{f:'!half'})]));
 
 /* ---- 유럽 대항전 중계 ---- */
 const NV='#04033f',TE='#4fe0e8',sky=(id,draw)=>[R(0,0,W,H,NV,sh(0,.15),{full:1}),pic(id,X0,0,XW,H,sh(0,.4),x=>{const g=x.createRadialGradient(0,0,0,0,0,1);[[0,'#0a0a86'],[.5,'#06045e'],[1,'#03023a']].forEach(q=>g.addColorStop(...q));x.save();x.beginPath();x.rect(X0,0,XW,H);x.clip();x.save();x.translate(640,330);x.scale(960,650);x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore();draw(x);x.restore()},.85)];
-const three=x=>{lights(x,1262,60,430,14,17,3);lights(x,-68,760,430,-24,17,3);lights(x,742,1010,400,4,17,3)},sb=x=>starball(x,0,0,100);
+const three=x=>{lights(x,1262,60,430,14,17,3);lights(x,-68,760,430,-24,17,3);lights(x,742,1010,400,4,17,3)},sb=x=>{x.fillStyle='#fff';x.fill(star5(0,4,50,0,.16,.52))};
 scene('novaw',{dur:4},O=>G(ends(O),[PUT(1.56,640,360,640,360,sky('nw',three)),PUT(1.65,640,112,640,10,WINS((w,l,f)=>LET(w,FN(w,HI),640,112,700,138,-3,[{f:'#fff'}],(i,t)=>rise(t,.25+i*.08,.5,70),{id:'nw'+l,f}))),PUT(1.2,640,366,640,370,
  REV(140,214,1000,304,.45,.6,pic('p1',140,214,1000,304,null,x=>deep(x,140,214,1000,304,()=>outline(x,400,280,420,12),5))),
  CR('u',265,338,150,t=>pops(t,.75,.35)),CR('o',1015,338,150,t=>pops(t,.8,.35)),DIG('u',540,344,182,'#fff',AN,up(.7,.35,50),'a',52),DIG('o',740,344,182,'#fff',AN,up(.8,.35,50),'a',52),dash(640,348,50,20,'#fff',sh(.85)),
@@ -46,7 +57,13 @@ scene('novac',{dur:6.4},O=>G(ends(O),[sky('nc',x=>{const p=star5(640,330,520,0,.
  REV(340,552,600,136,1,.5,pic('p1',340,552,600,136,null,x=>deep(x,340,552,600,136))),CR('u',412,622,94,sh(1.2,.3)),T('club',480,598,44,'#fff',sh(1.25,.3),{al:'l',w:330}),T('comp',480,650,27,TE,sh(1.35,.3),{al:'l',w:330}),mark(872,622,84,sh(1.4,.3),sb,'#fff')]));
 scene('novas',{dur:2.6},O=>G(ends(O),[R(0,0,W,H,NV,sh(0,.12),{full:1}),pic('ns',X0,0,XW,H,sh(0,.3),x=>deep(x,X0,0,XW,H,()=>{outline(x,360,500,560,10);lights(x,1240,120,760,12,30,5)},16),.8),
  PEN((w,l,f)=>LET(w,FN(w,HI),385,360,660,280,-4,[{f:'#fff'}],(i,t)=>rise(t,.2+i*.07,.45,90),{id:'ns'+l,f})),
- G(t=>rise(t,.25,.45,140),[CR('p',1000,406,628)],{f:'face'}),S(art('b',x=>starball(x,0,0,380),{box:[-196,-196,392,392]}),t=>{const q=out(seg(t,.2,.5));return{x:lerp(420,0,q),r:(1-q)*3,o:q>0?1:0}},{x:790,y:164,f:'!face'})]));
+ G(t=>rise(t,.25,.45,140),[CR('p',1000,406,628)],{f:'face'}),S(art('b',x=>{x.fillStyle='#fff';x.fill(star5(0,15,190,0,.16,.52))},{box:[-196,-196,392,392]}),t=>{const q=out(seg(t,.2,.5));return{x:lerp(420,0,q),r:(1-q)*3,o:q>0?1:0}},{x:790,y:164,f:'!face'})]));
+scene('novam',{dur:4},O=>G(ends(O),[PUT(2.05,640,360,640,360,sky('nm',x=>{outline(x,660,380,560,0);lights(x,1206,520,430,14,17,3)})),PUT(1.2,640,5,640,-367,REV(X0,0,XW,10,.1,.6,[pic('rb',X0,0,XW,10,null,x=>{x.fillStyle=CAST.lg(x,X0,0,1332,0,CAST.RB);x.fillRect(X0,0,XW,10)},.5)])),
+ him(1.35,650,410,620,665,430),
+ PUT(1.5,220,210,358,-105,LET('MOM',AN,200,140,280,130,3,[{f:'#fff'}],(i,t)=>rise(t,.35+i*.08,.45,70),{id:'nm'}),T('last',60,262,62,'#fff',sh(.75),{al:'l',w:330}),say('b','최우수 선수','BEST PLAYER',60,326,29,TE,sh(.85),'left')),
+ PUT(1.35,1089,206,985,-140,REV(962,78,254,256,.55,.45,[pic('wh',962,78,254,256,null,x=>{x.fillStyle='#fff';x.fillRect(962,78,254,256)},.3)]),T('rate',1089,186,124,NV,sh(.9),{w:236}),say('r','평점','RATING',1089,288,30,NV,sh(.95))),
+ PUT(2.3,1013,540,640,876,REV(810,462,406,156,.75,.45,[pic('st',810,462,406,156,null,x=>deep(x,810,462,406,156,()=>{x.fillStyle='#2f45e0';x.fillRect(944,488,2,104);x.fillRect(1080,488,2,104)}))]),stat3(878,135,582,526,25,58,'#dfe4ff','#fff',1)),
+ PUT(1.3,112,618,185,570,mark(112,618,92,t=>pops(t,.9,.4),sb,'#fff')),G(null,[T('comp',176,618,30,'#fff',sh(1.1),{al:'l',w:270})],{f:'!half'})]));
 
 /* ---- 축구 게임 카드 ---- */
 const GN='#1fe06a',flip=(a,d=.6)=>t=>{const q=seg(t,a,d);return{sx:q<=0?.01:Math.max(.02,Math.abs(Math.cos((1-out(q))*Math.PI*1.5))),o:q>0?1:0}};
@@ -68,5 +85,5 @@ scene('fcutc',{dur:6.4},O=>G(ends(O),[R(0,0,W,H,'#1a1206',sh(0,.12),{full:1}),pi
  T('club',640,622,30,'#fff',sh(.9,.3),{w:340}),T('comp',640,682,34,'#fff',sh(1,.3),{w:520})]));
 scene('fcuts',{dur:2.6},O=>G(ends(O),[R(0,0,W,H,'#12092e',sh(0,.12),{full:1}),pic('st',X0,0,XW,H,sh(0,.3),x=>stage(x,X0,0,XW,H,{floor:640,wall:.6,wr:.09,c:1012,pd:.15,sparks:80}),.6),
  PEN((w,l,f)=>LET(w,FN(w,MO),365,390,610,260,-8,[{f:'#fff'}],(i,t)=>rise(t,.25+i*.07,.4,90),{id:'fs'+l,f})),
- G(flip(.15,.5),[S(art('card',x=>navy(x,0,0,100,112),{box:[-1,-1,102,144],k:4.4}),null,{x:738,y:30,w:460,h:649}),CR('p',990,280,390,null,{f:'face'}),S(art('b',x=>starball(x,0,0,250),{box:[-130,-130,260,260]}),null,{x:838,y:170,f:'!face'}),T('gk',968,592,46,'#fff',null,{w:360})],{pv:[968,360]})]));
+ G(flip(.15,.5),[S(art('card',x=>navy(x,0,0,100,112),{box:[-1,-1,102,144],k:4.4}),null,{x:738,y:30,w:460,h:649}),CR('p',990,280,390,null,{f:'face'}),S(art('b',x=>{x.fillStyle='#fff';x.fill(star5(0,10,125,0,.16,.52))},{box:[-130,-130,260,260]}),null,{x:838,y:170,f:'!face'}),T('gk',968,592,46,'#fff',null,{w:360})],{pv:[968,360]})]));
 });

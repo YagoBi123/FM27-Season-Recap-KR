@@ -20,7 +20,7 @@
   function me(d) { return (d.table || []).filter(function (r) { return r.mine; })[0] || null; }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { try { if (window.YG && YG.saveJson) YG.saveJson(k, JSON.parse(v)); } catch (e2) { } } }   /* pr122-k: storage recovery */
-  function isLeague(d, comp, g) { if (g && g.league != null) return !!g.league; var c = String(comp || ''), dv = String(d.division || ''); return !!c && (c === dv || same(c, dv) || /리그$|league$/i.test(c) && !/컵|cup|챔피언스|유로파|컨퍼런스|trophy|트로피/i.test(c)); }
+  function isLeague(d, comp, g) { if (g && g.league != null) return !!g.league; var c = String(comp || ''), dv = String(d.division || ''); return !!c && (c === dv || same(c, dv) || /리그$|league$/i.test(c) && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|챔피언스|유로파|컨퍼런스|trophy|트로피/i.test(c)); }
 
   // ── where we would stand: our points + add, everybody else as the table has them now ──
   function posIf(d, addPts, addGd, addGf) {

@@ -239,6 +239,7 @@ namespace SeasonReview
                     case "isle": Tabs(0x37003c, 0xffffff); d.Slant = 9f; d.Hot = t.Mark; d.Warn = 0xc2134f; break;
                     case "nova": Tabs(0xffffff, 0x0a0a50); d.Warn = 0xd01f5c; break;
                     case "fcut": Tabs(0x1fe06c, 0x07150c); d.Slant = 9f; break;
+                    case var id when CompArt.Of(id) is { } o: Tabs(o.Head, o.Tag); d.Hot = o.Hot; d.Bad = o.Bad; d.Warn = o.Light ? o.Bad : o.Fill; d.WarnInk = o.Light ? 0xffffff : o.FillInk; if (id == "lcup") d.Slant = 9f; break;
                     default:
                         if (t.End >= 0) { d.Tab = t.Side; d.Tab2 = t.Side2; d.TabInk = 0xffffff; }                              // the managed club's colour
                         else if (t.Id == "lab") { d.Tab = Mix(t.Side, t.Side2, .35f); d.Tab2 = t.Side3; d.TabInk = 0xffffff; }   // the stock purple

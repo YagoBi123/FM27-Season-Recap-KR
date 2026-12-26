@@ -247,18 +247,15 @@
   body.v6 #view-club :is(.sh-row > span, .ch6-shl button),
   body.v6 #view-fans :is(.cd-tabs button, .ch6-src b, .fv-opt b, .sns-me > span) { font-size: var(--xl-note); }
   body.v6 #view-fans .ch6-fan { gap: 16px; }
-  body.v6 #view-fans .ch6-fl > div { padding-block: 10px; font-size: var(--xl-body); }
-  body.v6 #view-fans :is(.ch6-src div, .ch6-more summary, .ch6-fl em, .ch6-fl u, .ch6-fk button, .fv-q small, .fv-histc small) { font-size: var(--xl-sub); }
+  body.v6 #view-fans :is(.ch6-src div, .ch6-more summary, .fv-q small, .fv-histc small) { font-size: var(--xl-sub); }
   body.v6 #view-fans .fv-opts .fv-opt small { font-size: 13px !important; }
   body.v6 #view-fans .fv-q b { font-size: 17px; }
 
   /* Fill the unused half of the tracking card. Printed cards and pitch geometry stay untouched. */
-  body.v6 #view-cards .d9t-l { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 660px), 1fr)); gap: 10px 16px; }
-  body.v6 #view-cards .d9t-r { padding: 9px 12px; }
-  body.v6 #view-cards :is(.d9t-r b, .cd-nums b) { font-size: var(--xl-body); }
-  body.v6 #view-cards :is(.d9t-r small, .d9t-r button, .cd-nums small, .cd-set-n span, .cd-set-r small, .cd-set-g span, .cd-set-r > span, .cd-slot > i),
+  body.v6 #view-cards .cd-nums b { font-size: var(--xl-body); }
+  body.v6 #view-cards :is(.cd-nums small, .cd-slot > i),
   body.v6 #view-deck :is(.ds-r small, .ds-r em, .ds-on summary, .ds-on p, .dk-ttl b, .dk-opt em) { font-size: var(--xl-sub); }
-  body.v6 #view-cards :is(.cd-set-nx, .cd-tabs button, .d9t-n, .cd-stps .empty),
+  body.v6 #view-cards .cd-tabs button,
   body.v6 #view-deck :is(.i3-sum span, .i3-more, .rvx-seasons button, .ds-r b, .ds-r strong) { font-size: var(--xl-note); }
   body.v6 #view-deck .ds-r { grid-template-columns: 24px minmax(0, 1fr) 98px 84px 40px; padding-block: 9px; }
 
@@ -332,3 +329,8 @@
 }
 /* qa-tidy4-v1: '클럽하우스' fits the 16px rail (the hidden dot no longer costs a gap) */
 @media (min-width: 2200px) { body.v6 aside.side #v6rooms .sub { gap: 4px; } body.v6 aside.side #v6rooms .sub > span { letter-spacing: -0.02em; } }
+/* small-1226: the last 7.5–11.5 px captions read at 12 px in a wide window */
+@media (min-width: 1500px) {
+  body.v6 #main :is(.yu5-frow small,.yu5-frow .yu5-delta,.yu5-foot span,.dp-hn small,.dp-hc,.dp-hc b,.dp-hm .dp-c,.dp-nm small,.sgr-t small,.sgr-t u,.mlb-note,.lx-k span,.lx-t th,.sfa-opp,.t3-sb,.ho-note,.ho-tg em,.hp-fx em,.yk-sub,.yk-tag,.opc-nm small,.mlb-lb i,.d8r-hd small,.gx7-kpis small,.fm b) { font-size: 12px; }
+  body.v6 #main .dp-c u { font-size: 10px; letter-spacing: -1px; }
+}

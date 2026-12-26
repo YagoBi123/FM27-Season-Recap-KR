@@ -1,0 +1,103 @@
+{
+  "id": "claude-cups",
+  "name": "단판 승부 중계",
+  "author": "Claude",
+  "version": "1.0.0",
+  "set": "comp",
+  "description": "잉글랜드 컵 · 아치와 하얀 띠, 두 팀이 한 판에",
+  "only": "light",
+  "modes": {
+    "light": {
+      "bg": "#fbf0f0",
+      "bg2": "#f5e3e4",
+      "panel": "#ffffff",
+      "soft": "#fdf5f5",
+      "line": "#ead2d4",
+      "faint": "#6f595b",
+      "muted": "#5b4648",
+      "ink": "#2a0508",
+      "accent": "#c4121a"
+    }
+  },
+  "accent": "#c4121a",
+  "hues": {
+    "red": "#e0322b",
+    "orange": "#f07a13",
+    "amber": "#e39a10",
+    "green": "#28a745",
+    "teal": "#2aa9b8",
+    "sky": "#2f9be8",
+    "blue": "#0a72e0",
+    "indigo": "#5a57d6",
+    "purple": "#a550d6",
+    "pink": "#e6325f"
+  },
+  "saturation": 1.0,
+  "status": {
+    "win": "#0f7a4a",
+    "draw": "#75757a",
+    "loss": "#d0021b",
+    "ok": "#0f7a4a",
+    "warn": "#9a5b00",
+    "bad": "#d0021b"
+  },
+  "layout": {
+    "radius": 0,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  },
+  "relight": {
+    "v6-data642.css": [
+      ".d642"
+    ],
+    "v6-match642.css": [
+      ".match642",
+      ".md-panel"
+    ],
+    "v6-shot642.css": [
+      ".match642",
+      ".md-panel",
+      ".shot642"
+    ],
+    "mod-mdposter.js": [
+      ".mp",
+      ".mpk",
+      ".mpk-hero",
+      ".mpk-lad",
+      ".mpk-p",
+      ".mp-ybs",
+      ".fpt-box",
+      ".mpk-go",
+      ".mpk-side",
+      ".mpk-mid",
+      ".mpk-h",
+      ".mp-ov .mp"
+    ],
+    "mod-ybx.js": [
+      ".ybq",
+      ".ybp",
+      ".fpt-box",
+      ".fpt-oc",
+      ".ybx-b"
+    ],
+    "mod-rooms.js": [
+      "#v6tour"
+    ],
+    "mod-fanchat.js": [
+      ".ybp",
+      ".ybq",
+      ".fpt-box",
+      ".fpt-oc",
+      ".fpt-t",
+      ".mp-ybs"
+    ],
+    "mod-seasonpages.js": [
+      ".da-hero",
+      ".dh-t",
+      ".dh-k",
+      ".dh-p"
+    ]
+  }
+}

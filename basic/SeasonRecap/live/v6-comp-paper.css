@@ -1,0 +1,67 @@
+/* ── 신문: 두 쪽 배치와 기사는 그대로, 이름판과 색, 제목 모양, 표만 그 대회처럼 (jacob 12-26 "신문이나 그런것들까지 컨셉에 맞춰서") ── */
+html .np-ov.np-ov .np-spread.np-spread{--np-paper:var(--p-bg);--np-paper2:var(--p-b2,var(--p-bg));--np-ink:var(--p-in);--np-dim:var(--p-dm);--np-acc:var(--p-ac);--np-rule:var(--p-rl);font-family:YgLatin,"Pretendard Variable",Pretendard,sans-serif;color:var(--p-in)}
+html .np-ov.np-ov .np-spread.np-spread .np-page{padding-top:0;background:linear-gradient(var(--p-bg),var(--p-b2,var(--p-bg)))}
+html .np-ov.np-ov .np-spread.np-spread .np-fold{background:var(--p-fo,var(--p-m))}
+html .np-ov.np-ov .np-mast.np-mast{--e:linear-gradient(90deg,transparent,var(--p-m) 26% 74%,transparent);min-height:72px;margin:0 -24px 16px;padding:8px 24px;border:0;background:var(--e),var(--z-art) 50% 42%/cover no-repeat,var(--p-m);color:var(--p-mi)}
+html .np-ov.np-ov .np-mast.np-mast.sm{--e:linear-gradient(90deg,var(--p-m) 55%,transparent)}
+html .np-ov.np-ov .np-mast.np-mast b{background:none;color:var(--p-mi)!important;-webkit-text-fill-color:currentColor;font-weight:900;letter-spacing:-.05em;font-size:38px}html .np-ov.np-ov .np-mast.np-mast.sm b{font-size:26px}
+html .np-ov.np-ov .np-mast.np-mast span{padding:3px 9px;background:var(--p-m);color:var(--p-mi);font:700 12.5px/1.35 YgLatin,"Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.02em}html .np-ov.np-ov .np-mast.np-mast span:last-child{justify-self:end}
+html .np-ov.np-ov .np-mast.np-mast .np-tag{background:var(--p-hb);color:var(--p-hi);border-radius:0;font-weight:850}
+html .np-ov.np-ov .np-h1{color:var(--p-in);font-size:36px;font-weight:900;letter-spacing:-.055em}html .np-ov.np-ov .np-sub{color:var(--p-ac)}
+html .np-ov.np-ov :is(.np-box,.np3-box):has(>h4){border-top:0;padding-top:0}
+html .np-ov.np-ov :is(.np-box,.np3-box)>h4{display:flex;gap:6px;border:0;align-items:center;width:var(--p-hw,100%);max-width:100%;min-height:31px;white-space:nowrap;margin:0 0 10px;padding:4px var(--p-hp,14px);background:var(--p-hx,none),var(--p-hb);color:var(--p-hi);clip-path:var(--p-hc,none);border-radius:var(--p-hr,0);font-size:15.5px;font-weight:850;letter-spacing:-.035em}html .np-ov.np-ov :is(.np-box,.np3-box)>h4 :is(small,span,em){min-width:0;color:inherit;opacity:.86;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html .np-ov.np-ov :is(.np-box,.np3-box) h5{color:var(--p-ac);font-weight:850}
+html .np-ov.np-ov .np-spread :is(b,strong,em,i,span,small,td,button,.np3-k,.np3-kx){font-family:YgLatin,"Pretendard Variable",Pretendard,sans-serif}
+html .np-ov.np-ov :is(.np3-k>b,.np-take strong,.np3-tk>b,.np3-wdl b,.np3-wi b){font-family:var(--z-num)!important;font-variant-numeric:lining-nums;letter-spacing:-.02em}
+html .np-ov.np-ov .np-tbl tr.hd td{background:var(--p-hb);color:var(--p-hi);border:0}html .np-ov.np-ov .np-tbl tr.me{background:var(--p-me,color-mix(in srgb,var(--p-ac) 16%,var(--p-bg)))}html .np-ov.np-ov .np-tbl tr.op{background:color-mix(in srgb,var(--p-in) 9%,var(--p-bg))}
+html .np-ov.np-ov .np-vbtn button{border-color:var(--p-rl);background:transparent;color:var(--p-in)}html .np-ov.np-ov .np-vbtn button:hover{background:var(--p-m);color:var(--p-mi)}html .np-ov.np-ov .np-vbtn button.on{background:var(--p-hb);border-color:var(--p-hb);color:var(--p-hi)}
+html .np-ov.np-ov :is(.np-mf,.np-pf,.np-face,.np-man img){filter:none!important;background:var(--z-ph,#d9dce6)!important;border-color:var(--p-rl)!important}
+html .np-ov.np-ov .np-pitch{background:var(--p-pt,repeating-linear-gradient(color-mix(in srgb,var(--p-ac) 15%,var(--p-bg)) 0 12.500%,color-mix(in srgb,var(--p-ac) 9%,var(--p-bg)) 12.500% 25%))!important;border-color:var(--p-rl)!important}
+html .np-ov.np-ov .np3-wdl b,html .np-ov.np-ov .np3-wi b{color:var(--p-in)}html .np-ov.np-ov :is(.np3-wdl,.np3-wi) .w b,html .np-ov.np-ov .np-take.w strong{color:var(--p-w,#1c7040)}html .np-ov.np-ov :is(.np3-wdl,.np3-wi) .l b,html .np-ov.np-ov :is(.np-take.l strong,.np3-r.hurt>em){color:var(--p-l,#b3261e)}
+html .np-ov.np-ov .np-pitch :is(.np-pg,.np-man b,.np-pn){color:#14203a!important}
+/* 클럽하우스와 시즌 끝의 신문 */
+html body .paper.paper:not(.np2-tab,.np2-dark){background:linear-gradient(var(--p-bg),var(--p-b2,var(--p-bg)))!important;color:var(--p-in)!important;border-color:var(--p-rl);font-family:YgLatin,"Pretendard Variable",Pretendard,sans-serif}
+html body .paper.paper:not(.np2-tab,.np2-dark) :is(.pp-mast,.np2-ears){margin:0 0 12px;padding:12px 16px;border:0;background:linear-gradient(90deg,transparent,var(--p-m) 26% 74%,transparent),var(--z-art) 50% 42%/cover no-repeat,var(--p-m);color:var(--p-mi)}
+html body .paper.paper:not(.np2-tab,.np2-dark) .np2-ears .pp-mast{margin:0;padding:0;background:none}
+html body .paper.paper:not(.np2-tab,.np2-dark) .pp-mast b{font-family:inherit;font-weight:900;letter-spacing:-.05em;color:var(--p-mi)}html body .paper.paper:not(.np2-tab,.np2-dark) .pp-mast span{padding:2px 8px;background:var(--p-m);color:var(--p-mi)}
+html body .paper.paper:not(.np2-tab,.np2-dark) .np2-ear{border:0;background:var(--p-m);color:var(--p-mi)}
+html body .paper.paper:not(.np2-tab,.np2-dark) :is(h2,h3){color:var(--p-in);letter-spacing:-.05em}html body .paper.paper:not(.np2-tab,.np2-dark) :is(.pp-h,.pp-verdict b,.pp-rumors span,.pp-letters em,.np2-mom i){color:var(--p-ac)}
+html body .paper.paper:not(.np2-tab,.np2-dark) :is(.pp-kick,.bk-tabs button.on){background:var(--p-hb)!important;border-color:var(--p-hb)!important;color:var(--p-hi)!important}html body .paper.paper:not(.np2-tab,.np2-dark) blockquote{border-left-color:var(--p-ac)}
+/* 오늘 신문 (클럽하우스 · 가판대 · 경기 뒤): 기사와 사진, 배치는 그대로 두고 이름판, 색, 소제목만 */
+html .jg.jg-daily{background:linear-gradient(var(--p-bg),var(--p-b2,var(--p-bg)));color:var(--p-in)}
+html .jg.jg-daily .jg-mast{align-items:center;min-height:84px;margin:-22px -36px 0;padding:10px 36px;border:0;background:linear-gradient(90deg,transparent,var(--p-m) 26% 74%,transparent),var(--z-art) 50% 42%/cover no-repeat,var(--p-m);color:var(--p-mi)}
+html .jg.jg-daily .jg-mast.s{min-height:62px;background:linear-gradient(90deg,var(--p-m) 60%,transparent),var(--z-art) 50% 42%/cover no-repeat,var(--p-m)}
+html .jg.jg-daily .jg-mast :is(h1,b){color:var(--p-mi);font-family:var(--z-wm,YgLatin),"Pretendard Variable",Pretendard,sans-serif;font-weight:900;letter-spacing:-.045em}
+html .jg.jg-daily .jg-mast>span{justify-self:start;padding:3px 9px;background:var(--p-m);color:var(--p-mi)}html .jg.jg-daily .jg-mast>span:last-child{justify-self:end}
+html .jg.jg-daily .ol-scrapb{border-color:currentColor;background:transparent;color:var(--p-mi)}
+html .jg.jg-daily :is(p,li,h2,h4,b,td,em,blockquote):not(:is(.jg-mast,.jg-score,.jg-next,.jg-h,.jg-pit,.jg-rib,.jg-cpt,.r5,button,a) *){color:var(--p-in)}html .jg.jg-daily :is(small,span,th,cite):not(:is(.jg-mast,.jg-score,.jg-next,.jg-h,.jg-pit,.jg-rib,.jg-cpt,.r5,button,a) *){color:var(--p-dm)}html .jg.jg-daily .s2-btn.s2-btn.s2-btn{color:var(--p-ac)}html .jg.jg-daily :is(.y,.rW)>:is(small,b):not(:is(.jg-mast,.jg-score,.jg-next,.jg-h,.jg-pit,.jg-rib,.jg-cpt,.r5,button,a) *){color:var(--p-w,#1c7040)}html .jg.jg-daily :is(.n,.rL)>:is(small,b):not(:is(.jg-mast,.jg-score,.jg-next,.jg-h,.jg-pit,.jg-rib,.jg-cpt,.r5,button,a) *){color:var(--p-l,#b3261e)}
+html .jg.jg-daily:is(.jg,.x) :is(.jg-kick,.jg-vs .us,.jg-bar>b.us,.jg-man em){color:var(--p-ac)}html .jg.jg-daily .jg-bar u.us{background:var(--p-ac)}html .jg.jg-daily .jg-bar u:not(.us){background:color-mix(in srgb,var(--p-in) 26%,var(--p-bg))}
+html .jg.jg-daily :is(.jg-h1,.jg-by b,.jg-lead,.jg-txt p,.jg-man li b,.jg-man>div b){color:var(--p-in)}
+html .jg.jg-daily :is(.jg-dek,.jg-by,.jg-note,.jg-pho figcaption,.jg-pho figcaption i,.jg-man small,.jg-man li,.jg-man>div span,.jg-vs,.jg-bar>b:not(.us),.jg-bar>span,.ol-iform small,.jg-rate .n i,.jg-rate .n small,.jg-foot){color:var(--p-dm)}
+html .jg.jg-daily.jg-daily.jg-daily .jg-h.jg-h{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;border:0;margin:26px 0 12px;padding:5px var(--p-hp,14px);background:var(--p-hx,none),var(--p-hb);color:var(--p-hi);clip-path:var(--p-hc,none);border-radius:var(--p-hr,0);font-size:19px;letter-spacing:-.035em}html .jg.jg-daily.jg-daily.jg-daily .jg-h small{margin:0;color:inherit;opacity:.86}
+html .jg.jg-daily .jg-rib{background:var(--p-hb);color:var(--p-hi)}html .jg.jg-daily .jg-man{border-top-color:var(--p-hb);background:color-mix(in srgb,var(--p-in) 6%,var(--p-bg))}
+html .jg.jg-daily :is(.jg-by,.jg-man ul,.jg-man li,.jg-vs,.jg-rate td,.ol-iform span){border-color:color-mix(in srgb,var(--p-in) 18%,var(--p-bg))!important}
+html .jg-tabs.jg-tabs button.on{background:var(--p-hb);border-color:var(--p-hb);color:var(--p-hi)}
+/* 전술판과 팔 선수 이유표 */
+#view-tactic .tl-pitch.tl-pitch{background-image:repeating-linear-gradient(#26794a 0 9%,#216d42 9% 18%)}
+html .jg.jg-daily table th{color:var(--p-dm)!important}html .jg.jg-daily :is(.of-links,.jg-sec,section,header:not(.jg-mast),div)>b:not(:is(.jg-pit,.jg-next,.jg-score,.jg-cpt) *){color:var(--p-in)!important}
+html .jg.jg-daily tr.us.us>td{background:var(--p-hb)!important;color:var(--p-hi)!important}html .jg.jg-daily tr.us.us>td *{color:inherit!important}
+/* 시즌 결산(야고비 기본 모양): 첫 띠와 판 제목만 그 대회처럼. 다른 모양(깔끔, 수첩, 중계 등)은 고른 그대로 둔다 */
+#view-review#view-review#view-review#view-review .da-hero{border:0;background:linear-gradient(90deg,var(--p-m) 34%,transparent 62%,var(--p-m) 92%),var(--z-art) 50% 42%/cover no-repeat,var(--p-m);color:var(--p-mi);--da-gold:var(--p-gd,#ffd16f)}
+#view-review#view-review#view-review#view-review .da-hero :is(h2,p,b,strong,small,span,i,u):not(.dh-t>span,.me *,[class^="r"],.dh-row *){color:var(--p-mi)}#view-review#view-review#view-review#view-review .da-hero .dh-t em{color:var(--da-gold)}
+#view-review#view-review#view-review#view-review .da-hero .dh-k{background:color-mix(in srgb,var(--p-m) 82%,var(--p-mi))}#view-review#view-review#view-review .da-medals{background:color-mix(in srgb,var(--p-m) 12%,var(--card))}
+#view-review#view-review#view-review .da-box>header{display:flex;align-items:center;min-height:31px;margin-bottom:9px;padding:4px var(--p-hp,14px);background:var(--p-hx,none),var(--p-hb);clip-path:var(--p-hc,none);border-radius:var(--p-hr,0);color:var(--p-hi)}
+#view-review#view-review#view-review .da-box>header>b{padding:0;border:0;color:inherit}#view-review#view-review#view-review .da-box>header>b::before{display:none}#view-review#view-review#view-review .da-box>header>:not(b,button,select){color:inherit;opacity:.86}
+/* 경기 전 한 장: 첫 띠와 칸 제목, 읽기 쉬운 색 */
+html .mp.mpk.mpk.mpk{--mk-us:var(--p-ac);--mk-gold:var(--p-g2,#8a5a00);--mk-dim:var(--p-dm);--mk-good:var(--p-w,#14693a);--mk-bad:var(--p-l,#b3261e)}
+html .mp.mpk.mpk.mpk .mpk-hero{border:0!important;border-radius:0;background:linear-gradient(90deg,transparent,var(--p-m) 30% 70%,transparent),linear-gradient(90deg,var(--p-m),transparent 9% 91%,var(--p-m)),var(--z-art) 50% 42%/cover no-repeat,var(--p-m)!important;color:var(--p-mi)}html .mp.mpk.mpk.mpk .mpk-hero::before{display:none}
+html .mp.mpk.mpk.mpk .mpk-hero :is(h2,p,b,small,em,.mpk-vs,.mpk-hl,.mp-f>span){color:var(--p-mi)!important}html .mp.mpk.mpk.mpk .mpk-side>div:not(.mpk-crest){padding:8px 12px;background:var(--p-m)}
+html .mp.mpk.mpk.mpk .mpk-crest{border-radius:0;background:var(--p-m);box-shadow:none}html .mp.mpk.mpk.mpk .mpk-hero .mpk-tag{background:var(--p-hb);color:var(--p-hi);clip-path:var(--p-hc,none)}
+html .mp.mpk.mpk.mpk .mpk-p>h3{align-items:center;min-height:32px;padding:4px var(--p-hp,14px);border:0;background:var(--p-hx,none),var(--p-hb);color:var(--p-hi);clip-path:var(--p-hc,none);border-radius:var(--p-hr,0)}html .mp.mpk.mpk.mpk .mpk-p>h3 *{color:inherit!important;opacity:.9}
+html .mp.mpk.mpk.mpk .mpk-z{color:var(--p-bg)}html .mp.mpk.mpk.mpk .mpk-sh.ok>u{color:transparent}
+html .mp :is(.ybx-6r,.ybx-mdl,.fpt-box small,.ybx-st i){color:var(--p-dm)!important}
+/* 경기 전 '기본' 배치: 밝은 대회 테마에서 흰 칸 위에 흐리던 글자 */
+html[data-theme="light"] #main#main .gx7 .gx7-cap .gx7-side:not(.gx7-keeper *),html[data-theme="light"] #main#main .gx7 .gx7-cap .gx7-side :is(b,span):not(.gx7-keeper *){color:var(--ink)}html[data-theme="light"] #view-game .g61-head .g61-tag.g61-tag{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+html[data-theme="light"] #view-game .ybl :is(.wm-yb i,.ybl-b em){color:#0b7a3e!important}#view-game .ph-fm .d.d{background:#4d5563}
+html[data-theme="light"] #main#main .pm-lg .pm-lg-h span{color:var(--muted)}html[data-theme="light"] #view-game .mdt.mta .mta-tabs button.on{color:var(--on-main,#fff)}
+html #main#main #toasts .np-toast .np-tx.np-tx{color:#5c4a24}

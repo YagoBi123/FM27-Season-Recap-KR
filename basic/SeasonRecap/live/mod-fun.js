@@ -37,7 +37,7 @@
   function press(d) { try { return Y.pressAll(d); } catch (e) { return { list: [], st: { n: 0, t: {} } }; } }
   function rival(d) { var r = d.extras && d.extras.rival; return r && r.team ? r.team : ''; }
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
-  function isLeague(m) { return m.league === true || (m.league !== false && /리그|league|division|championship|premier/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield/i.test(String(m.comp || ''))); }
+  function isLeague(m) { return m.league === true || (m.league !== false && /리그|league|division|championship|premier/i.test(String(m.comp || '')) && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield/i.test(String(m.comp || ''))); }
   function perMatch() { var v = 0; try { v = Y.shop && Y.shop.perMatch ? Y.shop.perMatch() : 0; } catch (e) { } return Math.max(300, v || 0); }
   function grant(n, why) { var go = function () { try { if (Y.shop && Y.shop.grant) Y.shop.grant(n, why); } catch (e) { } }; if (Y.shop && Y.shop.grant) go(); else Y.loadMod('fanchat', go); }
   function toast(ic, t, s) { try { Y.toast(ic, t, s, 'club'); } catch (e) { } }

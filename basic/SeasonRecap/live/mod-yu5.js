@@ -39,7 +39,7 @@ css(`
       --yp-h1:color-mix(in srgb,var(--yp-bg) 89%,var(--yp-a));--yp-h2:color-mix(in srgb,var(--yp-bg) 76%,var(--yp-a));
       --yp-h3:color-mix(in srgb,var(--yp-bg) 61%,var(--yp-a));--yp-h4:color-mix(in srgb,var(--yp-bg) 18%,var(--yp-a));
       --yp-h5:color-mix(in srgb,var(--yp-a) 78%,white);
-      font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;
+      font-family:YgLatin,Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;
       font-size:13px;line-height:1.38;min-width:0;color:var(--yp-fg)
     }
     html[data-uiskin="claude-classic"]:not([data-theme="light"]) .yu5-pro{
@@ -152,7 +152,7 @@ const date = day(g.date), opp = clean(g.opp);
     const matches = Array.from(sched.values()).sort((a,b) => a.date.localeCompare(b.date));
     for (let i = matches.length - 1; i >= 0; --i) {
       const t = matches[i];
-      const lg = t.league !== false && !/컵|cup|trophy|shield|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(t.comp || '');
+      const lg = t.league !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(t.comp || '');
       for (const [k,x] of t.line) {
         if (!byId.has(k)) byId.set(k, new Array(matches.length));
         byId.get(k)[i] = x.r;
@@ -837,7 +837,7 @@ const date = day(g.date), opp = clean(g.opp);
     .yu5-training .yu5-tday[aria-current] { box-shadow:inset 0 0 0 1px var(--yp-a); background:color-mix(in srgb,var(--yp-a) 5%,transparent) }
     .yu5-training .yu5-ttrack { display:flex; justify-content:center; align-items:flex-end; height:var(--yu5-bar) }
     .yu5-training .yu5-ttrack i { display:block; width:44%; max-width:52px; position:relative; background:var(--yu5-trfill); font-style:normal }
-    .yu5-training .yu5-ttrack b { position:absolute; inset:auto 0 calc(100% + 4px); background:var(--yp-bg); text-align:center; color:var(--yp-fg); font-size:13px; font-weight:800; line-height:1.3; z-index:2 }
+    .yu5-training .yu5-ttrack b { position:absolute; inset:auto -12px calc(100% + 4px); white-space:nowrap; background:var(--yp-bg); text-align:center; color:var(--yp-fg); font-size:13px; font-weight:800; line-height:1.3; z-index:2 }
     .yu5-training .yu5-trdate { display:block; margin:8px 0 4px; font-size:11px; color:var(--yp-m); font-weight:600 }
     .yu5-training .yu5-tday[aria-current] .yu5-trdate,.yu5-training .yu5-tgame b { color:var(--yp-t) }
     .yu5-training .yu5-tpast .yu5-ttrack i { opacity:.72 }
