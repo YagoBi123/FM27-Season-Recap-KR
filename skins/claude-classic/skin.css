@@ -245,3 +245,13 @@ html[data-theme="light"] #view-now#view-now .ha642 .ha-note { color: var(--muted
 html[data-theme="light"] #view-now#view-now .b1ring { background: conic-gradient(var(--acc) var(--done), var(--line) 0); }
 html[data-theme="light"] #view-now#view-now .b1ring b { background: var(--bg); color: var(--ink); }
 html[data-theme="light"] body.v6 #main#main #view-squad .sqw-n { color: var(--muted); text-shadow: none; }
+/* 밝은 먹빛: 판 제목 띠가 없어졌으니 제목 안 단추와 딱지도 밝은 바탕용 색으로 (title-lite-v1) */
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.sec-title, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mk-sh, .mt-title, .t3-ttl, h2, h3, h4, header) { --bc-btn: var(--soft); }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642, .d642) :is(h2, h3, h4, header, div) { --bc-btn: var(--uin12); }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.sec-title, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mk-sh, .mt-title, .t3-ttl, h2, h3, h4, header) > button:not(.on, .linkbtn, [class*="sel"], [aria-pressed="true"]) { background: var(--bc-btn) !important; border: 1px solid var(--line); }
+html[data-theme="light"] body.v6 #main#main .td-goal small .obj-ok { color: #17633a; }
+html[data-theme="light"] body.v6 #main#main :is(.dlc-head .linkbtn, #view-cards .card > h3 .linkbtn, .yz-c > h3 .yz-chip.a) { color: #8a5a00; }
+html[data-theme="light"] body.v6 #main#main #view-now .card h3 select { background-color: var(--soft) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+html[data-theme="light"] body.v6 #main#main .kpi-riv .rr-r > i.dn { color: #b5322c; }
+html[data-theme="light"] body.v6 #main#main .lgx-lab > b { color: #1f5fae !important; }
+html:not([data-theme="light"]) body.v6 #main#main :is(.d8p-ts, .d8p-li) .rW { color: #5ad79a; }
