@@ -1,4 +1,4 @@
-  | 야고비 설치 프로그램 v7.2.0 · 설치 · 기본판 · Microsoft Windows NT 10.0.26100.0
+  | 야고비 설치 프로그램 v7.3.0 · 설치 · 기본판 · Microsoft Windows NT 10.0.26100.0
   | 게임 폴더: D:\a\_temp\Football Manager 27
 prepare:Active app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
 prepare:Done app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
@@ -11,8 +11,7 @@ prepare:Done app:Done loader:Active firstrun:Pending sdk:Pending mod:Pending fin
   | 이 게임 폴더의 BepInEx가 오래된 버전(be.780)입니다. 이 버전으로는 시즌 결산·Yagobi가 게임 정보를 읽지 못합니다.
   | BepInEx를 be.793으로 바꾸면 해결됩니다. 지금 쓰는 BepInEx는 지우지 않고 BepInEx\backup-be780 폴더에 옮겨 둡니다.
   | (다른 모드도 같은 BepInEx를 씁니다. 대부분 새 버전에서도 그대로 동작합니다.)
-  | #=#=#                                                                          
-  | 받는 중 1%
+  | 받는 중 0%
   | 내려받은 파일을 확인하고 있습니다.
   | BepInEx를 be.793으로 바꿨습니다. (예전 파일: D:\a\_temp\Football Manager 27\BepInEx\backup-be780)
   | FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸립니다. 멈춘 게 아니니 기다려 주세요.
@@ -24,4 +23,4 @@ prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:A
 prepare:Done app:Done loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261225-165824.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261226-012339.log
