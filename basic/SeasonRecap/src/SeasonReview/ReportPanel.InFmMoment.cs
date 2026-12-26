@@ -48,7 +48,7 @@ namespace SeasonReview
         private bool _momentBroken; private int _momentErrors;
         private InFmMomentStore.Armed _momentArmed;
 
-        private bool IsInFmMomentShowing => _moment is { Playing: true, Resting: false } || _momentSave?.Playing == true || _boards?.Host != null;
+        private bool IsInFmMomentShowing => _moment is { Playing: true } || _momentSave?.Playing == true || _boards?.Host != null;
 
         // Every frame. Two reads of plain fields when nothing is worn.
         private void TickInFmMoment()
@@ -63,7 +63,7 @@ namespace SeasonReview
                 // An FM screen stood in front: the clocks skip that time.
                 double gone = _momentTick == DateTime.MinValue ? 0 : (now - _momentTick).TotalSeconds;
                 if (gone > .4) foreach (var v in new[] { _moment, _momentSave })
-                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing && !v.Resting && v.AwayAt == DateTime.MinValue) SetScorerDisplay(v.Root, true); }
+                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing && v.AwayAt == DateTime.MinValue) SetScorerDisplay(v.Root, true); }
                 _momentTick = now;
                 bool goal = IsInFmGoalShowing;
                 if (goal) _momentGoalAt = now;
@@ -92,7 +92,7 @@ namespace SeasonReview
         {
             if (!MomentTalk)
             {
-                if (_moment != null && !MomentFree(_moment)) { Plugin.L.LogInfo("[moment] " + _moment.Kind + " dropped: another FM screen opened"); EndMoment(DateTime.UtcNow); }
+                if (_moment != null && !MomentFree(_moment) && (_moment.Playing || !_moment.Hangs)) { Plugin.L.LogInfo("[moment] " + _moment.Kind + " dropped: another FM screen opened"); EndMoment(DateTime.UtcNow); }
                 InFmMomentStore.ClearMatch();
             }
             if (!MomentTalk) foreach (var v in new[] { _moment, _momentSave }) if (v?.Playing == true) SetScorerDisplay(v.Root, false);
@@ -127,6 +127,7 @@ namespace SeasonReview
                 _moment = StartMoment(play, false, now);
                 return;
             }
+            if (!v.Playing && v.Hangs && InFmMomentStore.Count > 0 && JoinWaiting(v, now)) return;
             if (!v.Playing && MomentTooLate(v)) { Plugin.L.LogInfo("[moment] " + v.Kind + " dropped: the match was left (" + v.Play.Age.ToString("0") + " s)"); EndMoment(now); return; }
             if (!v.Ready)
             {
@@ -137,7 +138,7 @@ namespace SeasonReview
             if (!MateSettled(v, now)) return;
             if (!v.Playing)
             {
-                if ((now - v.Asked).TotalSeconds > 60) { EndMoment(now); return; }   // the moment has passed
+                if (!v.Hangs && (now - v.Asked).TotalSeconds > 60) { EndMoment(now); return; }   // the moment has passed
                 if (goal || _open || !MomentHere(v) || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
                     _ifDelay > 0 && _ifDelay <= 30 && v.Play.Age < _ifDelay ||   // the user's own spoiler delay for goals holds here too
                     (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap) return;
@@ -146,8 +147,7 @@ namespace SeasonReview
             double age = (now - v.Began).TotalSeconds;
             if (MindMoment(v) || TickWall(v, now)) return;
             if (MomentGone(v, now)) { Plugin.L.LogInfo("[moment] " + v.Kind + " ended: the match was left"); EndMoment(now); return; }
-            if (!_open && age >= v.Length && RestMoment(v, now)) return;
-            if (_open || age >= v.Length) { EndMoment(now); return; }
+            if (_open || age >= v.Length) { MomentGoneLine(v, age); EndMoment(now); return; }
             if (goal)
             {
                 // A late goal's plate after all: it goes first. A scene barely begun starts over, one mostly seen ends here.
@@ -158,12 +158,29 @@ namespace SeasonReview
             PoseMoment(v, (float)age);
         }
 
+        // Something else of the match while the win or the MOM waits for the team talk: the two hang together, a title goes first and alone.
+        private bool JoinWaiting(MomentView v, DateTime now)
+        {
+            var more = InFmMomentStore.Take();
+            if (more == null || !MomentWanted(more, now)) return false;
+            if (InFmMomentStore.KindOf(more.Key) == "mom" && v.Fills)
+            {
+                if (v.Play.With != null) return false;
+                foreach (var twice in new[] { "mom", "rate", "stats" }) { v.Play.Text.Remove(twice); v.Play.Marks.Remove(twice); }
+                v.Play.With = more; more = v.Play;
+            }
+            DropMoment(ref _moment);
+            _moment = StartMoment(more, false, now);
+            return true;
+        }
+
         private bool MomentWanted(InFmMomentStore.Play play, DateTime now)
         {
             if (!MomentArt.Exists(play.Id)) { Plugin.L.LogWarning("[moment] no scene " + play.Id); return false; }
             return now >= _momentShutUntil && !InFmCfg.MomentIsOff(MomentKind(play, false));
         }
 
+        private void MomentGoneLine(MomentView v, double age) { try { Plugin.L.LogInfo(FormattableString.Invariant($"[moment] {v.Kind} gone · after {age:0.0} of {v.Length:0.0} s{(_open ? " · the recap was opened" : "")}")); } catch (Exception) { } }
         private void EndMoment(DateTime now) { _momentEndAt = now; DropMoment(ref _moment); }
 
         // ---- save --------------------------------------------------------------------------------------------------------------
@@ -197,7 +214,7 @@ namespace SeasonReview
             {
                 double age = (now - v.Began).TotalSeconds;
                 if (MindMoment(v)) return;
-                if (goal || _open || age >= v.Length) { v.Playing = false; FreeMoment(v); SetScorerDisplay(v.Root, false); _momentEndAt = now; return; }
+                if (goal || _open || age >= v.Length) { MomentGoneLine(v, age); v.Playing = false; FreeMoment(v); SetScorerDisplay(v.Root, false); _momentEndAt = now; return; }
                 PoseMoment(v, (float)age);
                 return;
             }
@@ -497,12 +514,14 @@ namespace SeasonReview
         private void BeginMoment(MomentView v, DateTime now)
         {
             if (MomentTalk && !v.Hangs) v.Talk = true;
-            v.Late = MomentTalk;
             PlaceMoment(v);   // the size chosen, the chat window and FM's screen may have changed since it was painted
             v.Began = now; v.Playing = true; _momentCloseAsk = _momentOffAsk = false;
-            HoldMoment(v);
-            PoseMoment(v, 0f);
-            SetScorerDisplay(v.Root, true);
+            if (!v.Hangs)   // those go straight to the wall
+            {
+                HoldMoment(v);
+                PoseMoment(v, 0f);
+                SetScorerDisplay(v.Root, true);
+            }
             Plugin.L.LogInfo("[moment] " + v.Play.Id + (v.Paired ? " + " + v.Mate.Play.Id : "") + (v.Save ? "" : " · " + v.Play.Key) + " · " + v.Kind + " " + v.Form + " · " + v.Boxes.Count + " boxes, " + v.Pictures.Count + " pictures, ready in " +
                 (now - v.Asked).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s");
         }

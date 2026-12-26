@@ -22,19 +22,20 @@ tree:(x,C)=>{P(x,'M50 0 72 28H62L82 52H68L92 80H8L32 52H18L38 28H28z');x.fillSty
 hammer:x=>{for(const m of[1,-1]){x.save();x.translate(50,54);x.scale(m,1);x.rotate(.68);x.fillStyle=W;x.fillRect(-4.500,-34,9,82);x.beginPath();x.roundRect(-22,-50,44,21,4);x.fill();x.restore()}}}})();
 const clubArt=(x,k,X,Y,s,C)=>{x.save();x.translate(X,Y);x.scale(s/100,s/100);x.lineCap='butt';x.lineJoin='miter';CLUBART[k](x,C);x.restore()};
 
-/* 잉글랜드 중계: the club bar with the crest standing over it, the clock on a purple tab, the score in both colours */
-{const{PV,LIME,shards,crown,bolt,box,clip,PO}=CAST,WH=[[0,0,0,'#fff']],half=(x,X,w,c,r)=>{box(x,X,352,w,64,r,c);clip(x,X,352,w,64,r,()=>shards(x,X,352,w,64,'#fff',1.4,.16))};
+/* 잉글랜드 중계: one block round the middle of the screen (goal-block-v1, jacob's 7.3.0 match 12-26): crest, GOAL! and the clock on the club bar, the score
+   in both colours right under it, as wide as the two names below (238 to 1042). */
+{const{PV,LIME,shards,crown,bolt,box,clip,PO}=CAST,WH=[[0,0,0,'#fff']],half=(x,X,w,c,r)=>{box(x,X,358,w,72,r,c);clip(x,X,358,w,72,r,()=>shards(x,X,358,w,72,'#fff',1.4,.16))};
 FX.isle={fonts:['fg','p'],pad:6,clubs:CLUBS,tint:[['C','D'],['C','D'],['#4a5168','#2b3142']],
- word:{fl:'fg',fh:'p',gap:-.02,gh:-.04,x:640,y:266,w:530,h:96,ops:WH},
+ word:{fl:'fg',fh:'p',gap:-.02,gh:-.04,x:320,y:294,w:640,h:98,ops:WH},
  num:{fl:'fg',fh:'fg',h:52,w:66,hot:WH,dim:[[0,0,0,'#fff',.8]],roll:[1.2,.3]},
- art:{band:(x,C)=>{box(x,64,202,1152,128,[12,12,0,0],C);clip(x,64,202,1152,128,[12,12,0,0],()=>{shards(x,64,202,1152,128,'#fff',1.9,.13);bolt(x,372,202,200,128)})},
-  tab:x=>box(x,330,330,380,86,[0,0,20,20],PV),l:(x,C)=>half(x,768,212,C,[14,0,0,14]),r:(x,C,D)=>half(x,980,212,D,[0,14,14,0]),em:x=>crown(x,980,388,72),...Object.fromEntries(Object.keys(CLUBART).map(k=>['m-'+k,(x,C)=>clubArt(x,k,700,500,88,C)])),
-  sheen:x=>poly(x,[[70,202],[150,202],[110,330],[30,330]],'rgba(255,255,255,.35)'),
-  mark:x=>{box(x,640,146,118,42,0,'#fff');box(x,640,146,8,42,0,LIME);x.fillStyle=PO(x,640,146,8,42);x.fillRect(640,146,8,42)}},
- nodes:[S('band',[['wipe',0,0,.36,'o']]),S('tab',[['in',.28,0,.32,'o',{y:-86,o:0}]]),{k:'text',min:1,x:520,y:383,fs:50,c:'#fff',al:'center',tr:fade(.46,.16)},{k:'code',n:'m-ball',x:92,y:266,w:266,h:74,tr:[['in',.24,0,.36,'o',{x:-70,o:0}]]},{k:'crest',side:2,x:520,y:262,d:176,tr:[['in',.18,0,.42,'b',{s:-1}]]},
-  {k:'word',tr:[['in',.34,.05,.34,'o',{y:70,o:0}]]},S('l',[['wipe',.72,0,.3,'o']]),S('r',[['wipe',.82,0,.3,'o']]),S('em',pop(1,.26)),...score([792,884,1076,1168],384,86,i=>[['in',.95+i*.04,0,.28,'o',{y:26,o:0}]]).slice(0,4),S('sheen',[['in',1.35,0,.01,'l',{o:0}],['in',1.35,0,.6,'l',{x:0}],['out',1.35,0,.6,'l',{x:1060}],['out',1.8,0,.14,'l',{o:0}]]),{k:'mark',n:'mark',x:0,y:0,step:128,tx:64,fs:27,c:PV,tr:[['in',1.05,.12,.24,'o',{y:30,o:0}]]}]};
+ art:{band:(x,C)=>{box(x,64,230,1152,128,12,C);clip(x,64,230,1152,128,12,()=>shards(x,64,230,1152,128,'#fff',1.9,.13))},
+  tab:x=>clip(x,64,230,1152,128,12,()=>poly(x,[[1036,230],[1216,230],[1216,358],[996,358]],PV)),l:(x,C)=>half(x,238,402,C,[0,0,0,12]),r:(x,C,D)=>half(x,640,402,D,[0,0,12,0]),em:x=>crown(x,640,398,72),...Object.fromEntries(Object.keys(CLUBART).map(k=>['m-'+k,(x,C)=>clubArt(x,k,700,500,88,C)])),
+  sheen:x=>poly(x,[[70,230],[150,230],[110,358],[30,358]],'rgba(255,255,255,.35)'),
+  mark:x=>{box(x,453,176,118,42,0,'#fff');x.fillStyle=PO(x,453,176,8,42);x.fillRect(453,176,8,42)}},
+ nodes:[S('band',[['wipe',0,0,.36,'o']]),S('tab',[['in',.28,0,.32,'o',{x:60,o:0}]]),{k:'text',min:1,x:1114,y:294,fs:52,c:'#fff',al:'center',tr:fade(.46,.16)},{k:'crest',side:2,x:176,y:292,d:156,tr:[['in',.18,0,.42,'b',{s:-1}]]},
+  {k:'word',tr:[['in',.34,.05,.34,'o',{y:70,o:0}]]},S('l',[['wipe',.72,0,.3,'o']]),S('r',[['wipe',.82,0,.3,'o']]),S('em',pop(1,.26)),...score([292,470,810,988],394,64,i=>[['in',.95+i*.04,0,.28,'o',{y:26,o:0}]]).slice(0,4),S('sheen',[['in',1.35,0,.01,'l',{o:0}],['in',1.35,0,.6,'l',{x:0}],['out',1.35,0,.6,'l',{x:1060}],['out',1.8,0,.14,'l',{o:0}]]),{k:'mark',n:'mark',x:0,y:0,step:128,tx:64,fs:27,c:PV,tr:[['in',1.05,.12,.24,'o',{y:30,o:0}]]}]};
 
-ROW.isle={y:444,shape:HOLE.sq([0,20,20,0]),ring:['#fff',0],name:'#fff',sub:PV,no:['fg',0,'#fff'],chip:[LIME,PV],x:0,cell:(g,x,y,X,Y,C,D,m)=>{const a=m?C:D;g.fillStyle=a;g.fillRect(x,y+4,X-x,66);shards(g,x,y+4,X-x,66,'#fff',1.6,.13);const f=g.createLinearGradient(x,0,X,0);f.addColorStop(.7,'#fff');f.addColorStop(1,'#e9e4ec');g.fillStyle=f;g.fillRect(x,y+70,X-x,44)}};}
+ROW.isle={y:440,shape:HOLE.sq([0,20,20,0]),ring:['#fff',0],name:'#fff',sub:PV,no:['fg',0,'#fff'],chip:[LIME,PV],x:0,cell:(g,x,y,X,Y,C,D,m)=>{const a=m?C:D;g.fillStyle=a;g.fillRect(x,y+4,X-x,66);shards(g,x,y+4,X-x,66,'#fff',1.6,.13);const f=g.createLinearGradient(x,0,X,0);f.addColorStop(.7,'#fff');f.addColorStop(1,'#e9e4ec');g.fillStyle=f;g.fillRect(x,y+70,X-x,44)}};}
 
 /* 유럽 대항전 중계: the blue bar that ends in the club's colour, the clock inside a white star, the light of the stars behind the score */
 {const{deep,lights,star5,box}=CAST,TE='#5fe8f0',NV='#07077c',WH=[[0,0,0,'#fff']],arrow=(x,w,c)=>poly(x,[[64,204],[64+w,204],[64+w+58,264],[64+w,324],[64,324]],c),panel=(x,k)=>deep(x,330,330,886,100,()=>{lights(x,1160,250,250,12,12,2.2);if(k){x.fillStyle='rgba(20,24,40,.55)';x.fillRect(330,330,886,100)}});

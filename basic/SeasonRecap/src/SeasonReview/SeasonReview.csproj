@@ -5,7 +5,7 @@
     <DefineConstants>$(DefineConstants);INFM_SCORER2</DefineConstants>
     <AssemblyName>SeasonRecapKR</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>7.3.0</Version>
+    <Version>7.3.1</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

@@ -32,10 +32,11 @@ namespace SeasonReview
             // begins and ends with it and shares its ×. In the thin band and over the whole screen the win is alone, as before.
             internal MomentView Mate; internal bool Beside, Half; internal VisualElement Seam;   // Beside: this view is the MOM of another
             internal bool Paired => Mate?.Ready == true && Form == MomentForm.Middle;
-            // moment-wall-v1 (jacob 12-26 "이어서"): what played big over the result window hangs on the dressing-room wall as posters until he leaves.
+            // moment-wall-v1: a win and our MOM hang on the dressing-room wall as posters until he leaves. wall-only-v1 (jacob 12-26 "바로전에 화면 전에
+            // 뜨는거없애자", "어짜피여기있으니까"): they no longer play over FM's result window first, they wait for the team talk out of sight.
             internal bool Hangs => !Title && Kind is "win" or "mom" or "big" && !Title && !Beside;
             internal bool Turns => Fills || Kind == "mom" && !Beside;   // its half arrangement is painted too
-            internal bool Resting, Late, HungMom; internal DateTime HangAt, WallAt, LookAt; internal Rect Talked;   // Resting: played, waiting out of sight. Late: began in the team talk
+            internal bool HungMom; internal DateTime HangAt, WallAt, LookAt; internal Rect Talked;
             internal LabPart[] Posters; internal VisualElement Gate, Plate; internal LabPart Bar; internal int Ink; internal float CardW, CardH, Open = -1f;
             internal bool Fills => Kind == "win" || Kind == "big" && !Title;   // a win, or the special win in its place
         }
@@ -54,18 +55,18 @@ namespace SeasonReview
         // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다": a win came up over FM's tactics page, the match long left behind). A scene of a match
         // belongs to that match's own screens. It starts only there and is thrown away, never kept, the moment they are gone. Only a league
         // title settled by other results on another day has no match to belong to.
-        private const double MomentWinWait = 20, MomentTitleWait = 60, MomentReportWait = 4, MomentBlink = .7;
+        private const double MomentTalkWait = 240, MomentTalkBlink = 3, MomentTitleWait = 60, MomentBlink = .7;
         private static bool MomentFree(MomentView v) => v.Kind == "cup" && !v.Play.Text.ContainsKey("score");
 
         private bool MomentHere(MomentView v)
         {
             if (v.Save || MomentFree(v)) return true;
             if (v.Kind == "live") return !MomentLeft();                      // while the ball is in play
+            if (v.Hangs) return MomentTalk;                                  // its wall, or the thin band under the talk
             if (PanelWatch.TeamReport) { v.OnReport = true; return true; }   // FM's result window
             if (MomentTalk) return true;                                     // its team talk: the thin band
             if (v.OnReport || MomentLeft()) return false;
-            // No result window yet: a title may come in the trophy ceremony, a win waits for the window and then takes the match screen instead.
-            return v.Title ? !LiveMatch.LeftAfterFullTime : v.Play.Age > MomentReportWait && LiveMatch.MatchScreenSeen(2);
+            return !LiveMatch.LeftAfterFullTime;                             // no result window yet: a title may come in the trophy ceremony
         }
 
         // FM itself says that no match is played or watched, or our live read of it has ended.
@@ -76,8 +77,15 @@ namespace SeasonReview
         {
             if (v.Save || MomentFree(v)) return false;
             if (v.Kind == "live") return v.Play.Age > MomentLiveFor + Math.Clamp(_ifDelay, 0, 30) || MomentLeft() || IsFullTimePeriod(LiveMatch.MatchNow?.period);
-            if (v.Play.Age > (v.Title ? MomentTitleWait : MomentWinWait) + Math.Clamp(_ifDelay, 0, 30)) return true;   // his own spoiler delay comes on top
-            return !PanelWatch.TeamReport && !MomentTalk && (MomentLeft() || !v.Title && LiveMatch.LeftAfterFullTime);
+            if (v.Hangs)   // FM changes its screens on the way to the talk: gone only when that takes longer than a blink
+            {
+                if (v.Play.Age > MomentTalkWait) return true;
+                if (PanelWatch.TeamReport || MomentTalk || !MomentLeft() && !LiveMatch.LeftAfterFullTime) { v.AwayAt = DateTime.MinValue; return false; }
+                if (v.AwayAt == DateTime.MinValue) v.AwayAt = DateTime.UtcNow;
+                return (DateTime.UtcNow - v.AwayAt).TotalSeconds > MomentTalkBlink;
+            }
+            if (v.Play.Age > MomentTitleWait + Math.Clamp(_ifDelay, 0, 30)) return true;   // his own spoiler delay comes on top
+            return !PanelWatch.TeamReport && !MomentTalk && MomentLeft();
         }
 
         // While it plays: out of sight at once when its screen goes, over for good unless FM's team talk takes that place.
@@ -193,6 +201,16 @@ namespace SeasonReview
             return v.Title ? MomentForm.Band : MomentForm.Middle;
         }
 
+        // over-line-v1 (12-26): FM's commentary line stands from .772 to .81 of the height; the thin band lay right on it.
+        // It stands above that line now, and above the 비서 line when that one is there.
+        private float LineTop(float sh)
+        {
+            float line = sh * .764f;
+            if (!_capVisible) return line;
+            var cap = _mvCap.StripBounds;
+            return cap.yMax > line - 90f * DeskUnit && cap.yMin < line && cap.yMin > sh * .5f ? cap.yMin - 6f * DeskUnit : line;
+        }
+
         private void PlaceMoment(MomentView v)
         {
             if (PlaceWall(v)) return;
@@ -209,7 +227,7 @@ namespace SeasonReview
             if (v.Fit.width > 0f) { x = v.Fit.x * sw; y = v.Fit.y * sh; cw = v.Fit.width * sw; ch = v.Fit.height * sh; }
             else if (!screen)
             {
-                y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? sh * .812f - ch : v.Form == MomentForm.Small ? (sh - ch) * .3f : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
+                y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? LineTop(sh) - ch : v.Form == MomentForm.Small ? (sh - ch) * .3f : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
                 if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
             }
             BandRect(v.Holder, x, y, cw, ch);
@@ -373,7 +391,7 @@ namespace SeasonReview
 
         private void HoldMoment(MomentView v)   // drag, resize and the kept place; not in the thin band of the team talk
         {
-            if (v.Talk || v.Form == MomentForm.Screen || !_moveOn || _moveBroken) return;
+            if (v.Talk || v.Hangs || v.Form == MomentForm.Screen || !_moveOn || _moveBroken) return;   // Hangs: its card is as large as the screen on the wall and must never take the mouse
             float w = v.Holder.style.width.value.value, x = v.Holder.style.left.value.value, y = v.Holder.style.top.value.value, k = InFmTextK();
             var mover = MomentMover(v);
             mover.AttachHeader(this, v.Card.Box, v.Holder, v.Card.Box, GoalChrome(), false, x * k, y * k, w, null);
@@ -384,6 +402,7 @@ namespace SeasonReview
 
         private void FreeMoment(MomentView v)
         {
+            if (v.Card != null) v.Card.Box.pickingMode = PickingMode.Ignore;   // talk-click-v1: without the drag only the two buttons take the mouse
             if (!v.Moved) return;
             v.Moved = false;
             MomentMover(v).Detach();
@@ -431,7 +450,7 @@ namespace SeasonReview
                 v.Talk = true; FreeMoment(v); PlaceMoment(v);
                 Plugin.L.LogInfo("[moment] " + v.Kind + ": team talk opened, thin band");
             }
-            else if (!v.Resting && v.Form != MomentForm.Wall) { RefitMoment(v, DateTime.UtcNow); if (v.Moved) MomentMover(v).Tick(this, "", true, null); }
+            else if (v.Form != MomentForm.Wall) { RefitMoment(v, DateTime.UtcNow); if (v.Moved) MomentMover(v).Tick(this, "", true, null); }
             return false;
         }
 

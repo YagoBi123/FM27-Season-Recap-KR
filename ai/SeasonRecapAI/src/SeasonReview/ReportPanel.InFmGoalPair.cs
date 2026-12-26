@@ -247,6 +247,7 @@ namespace SeasonReview
         {
             if (r.Pill) { LayoutSheetRow(r); return; }
             SetScorerDisplay(r.Ground.Box, false); SetScorerDisplay(r.Split.Box, false);
+            foreach (var man in r.Men) man.Sub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);   // the sheet's row had put it to the right: after a goal against, our own goal kept that (jacob 12-26)
             var v = _igBand; var spec = r.Art?.Row;
             bool flat = spec == null;
             float w = v.Width, h = v.Height, plate = flat ? w / PairWide : v.Lab.U, u = r.U = plate * PairSize, gap = flat ? 12f : spec.Gap;

@@ -14,8 +14,8 @@ namespace SeasonReview.Tests
         {
             CastStore.Clear();
             Assert.True(Post("t1", "tower", 6)); Assert.True(Post("t1", "tower", 6)); Assert.Equal(1, CastStore.Count);
-            Assert.True(Post("s1", "sky", 9)); Assert.Equal(2, CastStore.Count);
-            Assert.Null(CastStore.Take(s => s.Kind == "race")); Assert.Equal("sky", CastStore.Take(s => s.Kind == "sky").Kind);
+            Assert.True(Post("s1", "race", 9)); Assert.Equal(2, CastStore.Count);
+            Assert.Null(CastStore.Take(s => s.Kind == "duel")); Assert.Equal("race", CastStore.Take(s => s.Kind == "race").Kind);
             var tower = CastStore.Take(); Assert.Equal(6, tower.Rows.Count); Assert.Equal(0xaa2211, tower.Rows[1].Ink); Assert.Equal(0, CastStore.Count); Assert.Null(CastStore.Take());
         }
 
@@ -23,7 +23,7 @@ namespace SeasonReview.Tests
         public void Too_little_or_unknown_is_refused()
         {
             CastStore.Clear();
-            Assert.False(Post("a", "tower", 2)); Assert.False(Post("b", "film", 6)); Assert.False(Post("", "tower", 6)); Assert.False(CastStore.Receive("[1]")); Assert.False(CastStore.Receive("{"));
+            Assert.False(Post("a", "tower", 2)); Assert.False(Post("b", "film", 6)); Assert.False(Post("s", "sky", 9)); Assert.False(Post("", "tower", 6)); Assert.False(CastStore.Receive("[1]")); Assert.False(CastStore.Receive("{"));
             Assert.Equal(0, CastStore.Count);
             Assert.True(Post("c", "duel", 3, ",\"sub\":\"<b>x\"")); Assert.Equal("", CastStore.Take().Sub);   // no markup reaches a label
         }
@@ -33,7 +33,7 @@ namespace SeasonReview.Tests
         {
             string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.First + "\"", before); Assert.Contains("\"ok\":true", before);
             CastStore.Told("path", "a", "9", "4"); Assert.Contains("\"kind\":\"path\",\"w\":[\"a\",\"9\",\"4\"]", CastStore.Status(false));
-            Assert.All(CastStore.First.Split(','), k => Assert.Contains(k, CastStore.Kinds.Split(','))); Assert.False(CastStore.IsOn("board")); Assert.False(CastStore.IsOn("ring")); Assert.False(CastStore.IsOn("tag")); Assert.True(CastStore.IsOn("path"));   // the ring and the tags may miss the man, so they wait for a choice
+            Assert.All(CastStore.First.Split(','), k => Assert.Contains(k, CastStore.Kinds.Split(','))); Assert.False(CastStore.IsOn("board")); Assert.False(CastStore.IsOn("flow")); Assert.False(CastStore.IsOn("ring")); Assert.False(CastStore.IsOn("tag")); Assert.True(CastStore.IsOn("path"));   // the ring and the tags may miss the man, so they wait for a choice
         }
 
         [Fact]

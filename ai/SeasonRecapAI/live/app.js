@@ -5336,6 +5336,7 @@
       upper: function (q) { return !/프리미어|premier league|라리가|la ?liga$|^분데스리가|^bundesliga|세리에 ?a|serie a|리그 ?앙|ligue 1|k ?리그 ?1/i.test(String(q.division || '')); },
       rank: function () { try { return /(^|\s)one-rank(\s|$)/.test(localStorage.getItem('yagobi.moments') || ''); } catch (e) { return false; } },   // the coin shop's own scene tells the same
       history: function (q) { return window.YG.coHist && window.YG.coHist.history ? window.YG.coHist.history(q, recordMatches(q)) : null; },
+      ink: function (q, g, side) { var c = String(sbxCol(X.logo(q, g, side)) || '').match(/\d+/g); return c && c.length === 3 ? '#' + c.map(function (n) { return (+n + 256).toString(16).slice(1); }).join('') : ''; },   // the crest's own colour, once it is read
       logo: function (q, g, side) { return g[side] === q.club && q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : g[side + 'Logo'] != null ? logoSrc(g[side + 'Logo'], g[side]) : ''; },
       picture: function (src) { return new Promise(function (ok) { loadMod('moment', function () { window.YG.mods.moment.picture(src).then(ok); }, function () { ok(null); }); }); },
       say: function (tx, g) { if (tx && !state.addonEv && coachCfg().freq !== 'goal') state.addonEv = { id: mcId(g), at: Date.now(), ev: { id: 'addon', k: 'addon', cls: 'chat', title: '중계 화면', pr: 50, text: coachVoice(tx) } }; },

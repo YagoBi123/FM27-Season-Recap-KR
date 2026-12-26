@@ -122,7 +122,7 @@ namespace SeasonReview
         {
             internal readonly List<Touch> Touches = new();   // the first one first
             internal double GoalX, GoalY, Shot;              // Shot: metres from the last touch to the goal
-            internal double Seconds; internal int Beaten;    // Beaten: opponents behind the ball at the end who stood in front of it at the start
+            internal double Seconds; internal long Net; internal int Beaten;    // Beaten: opponents behind the ball at the end who stood in front of it at the start
             internal int Passes => Touches.Count - 1;
         }
 
@@ -141,7 +141,7 @@ namespace SeasonReview
             // The first look with the ball in the net: later ones only show it lying there.
             var net = ring.Back(at); bool right = net.BallX > Length / 2;
             while (ring.Back(at + 1) is { } earlier && earlier.BallX > Length / 2 == right && (earlier.BallX <= 1.3 || earlier.BallX >= Length - 1.3)) { at++; net = earlier; }
-            var path = new GoalPath { GoalX = right ? Length : 0, GoalY = Math.Clamp(net.BallY, 30.5, 37.5) };
+            var path = new GoalPath { Net = net.Ms, GoalX = right ? Length : 0, GoalY = Math.Clamp(net.BallY, 30.5, 37.5) };
             Touch now = null; int theirs = 0; Look first = null, last = null; long seen = net.Ms;
             for (int i = at + 1; ring.Back(i) is { } l; i++)
             {
@@ -159,11 +159,38 @@ namespace SeasonReview
                 now.X = l.BallX; now.Y = l.BallY; now.From = l.Ms;
             }
             if (path.Touches.Count < 2) return null;
-            var end = path.Touches[^1];
-            path.Shot = Math.Sqrt((end.ToX - path.GoalX) * (end.ToX - path.GoalX) + (end.ToY - Width / 2) * (end.ToY - Width / 2));
+            Measure(path);
             path.Seconds = Math.Max(0, (net.Ms - path.Touches[0].From) / 1000d);
             path.Beaten = Math.Max(0, Ahead(first, right) - Ahead(last, right));
             return path;
+        }
+
+        private static void Measure(GoalPath path)
+        {
+            var end = path.Touches[^1];
+            path.Shot = Math.Sqrt((end.ToX - path.GoalX) * (end.ToX - path.GoalX) + (end.ToY - Width / 2) * (end.ToY - Width / 2));
+        }
+
+        /// <summary>The way must end with the scorer FM names. A header or a first-time shot falls between two looks: then he is added where he came nearest
+        /// to the ball after the last touch. helper: FM's assist, 0 = none or not known; he has to be the man before. False = this is not certainly the way.</summary>
+        internal static bool EndWith(Ring ring, GoalPath path, int scorer, int helper)
+        {
+            var all = path.Touches;
+            if (all[^1].No != scorer)
+            {
+                Look best = null; double near = 4.5;
+                for (int i = 0; ring.Back(i) is { } l && l.Ms >= all[^1].To; i++)
+                {
+                    if (l.Ms > path.Net) continue;
+                    for (int m = 0; m < l.Men; m++)
+                        if (l.Side[m] == 1 && l.No[m] == scorer && Math.Sqrt((l.X[m] - l.BallX) * (l.X[m] - l.BallX) + (l.Y[m] - l.BallY) * (l.Y[m] - l.BallY)) is var d && d < near) { near = d; best = l; }
+                }
+                if (best == null) return false;
+                all.Add(new Touch { No = scorer, X = best.BallX, Y = best.BallY, ToX = best.BallX, ToY = best.BallY, From = best.Ms, To = best.Ms });
+                if (all.Count > MostTouches) { all.RemoveAt(0); path.Seconds = Math.Max(0, (path.Net - all[0].From) / 1000d); }
+                Measure(path);
+            }
+            return helper <= 0 || all[^2].No == helper;
         }
 
         private static int Ahead(Look l, bool right)

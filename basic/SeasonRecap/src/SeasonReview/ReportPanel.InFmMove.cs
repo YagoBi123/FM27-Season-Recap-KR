@@ -362,7 +362,7 @@ namespace SeasonReview {
                     Detach(); if (!_loaded) Load(); if (!HasCustomPos || Id == "pp") UseRight = useRight;
                     _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     ForgetAside(); SaveTakenOut();
-                    header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
+                    header.pickingMode = PickingMode.Position; _header = header; RegisterHover(header, v => _hdrHot = v);
                     // The settings control precedes minimise and close.
                     _gearBtn = MakeBtn(p, "", look, () => _gearAsk = true, 8f);
                     GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // Draw the icon geometrically to support FM fonts.
@@ -669,6 +669,7 @@ namespace SeasonReview {
                 if (Id == "pp" || Id == "subcard") _owner?.InvalidateSubPlacement();
             }
 
+            private VisualElement _header;   // made ready for the drag by AttachHeader
             public void Detach() {
                 // Header and thin grip have independent hover records. Drop just
                 // those owned by this attachment, never another piece on this box.
@@ -678,6 +679,8 @@ namespace SeasonReview {
                 _editStrip?.RemoveFromHierarchy();
                 _editStrip = null; _editSize = null; _readW = _readH = 0;
                 _headerHover = _gripHover = null;
+                // talk-click-v1: only the drag needs the mouse. A card that lived on kept it, and stretched over the dressing room it took every click of FM's.
+                if (_header != null) { try { _header.pickingMode = PickingMode.Ignore; } catch (Exception) { } _header = null; }
                 _blankSeated = false; DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
                 _onTap = null; _stripWidth = _stripHeight = 0;
@@ -756,7 +759,7 @@ namespace SeasonReview {
         }
         private static float PpPanelScale() => BasePanelScale() * InFmTextK();
         /// <summary>fm-text-v2: a 1920-base left edge that centres a piece of panel width w (the mover divides by the text factor).</summary>
-        private static float CentreX(float w) => (1920f - w * InFmTextK()) / 2f;
+        private static float CentreX(float w) => (Screen.width / BasePanelScale() - w * InFmTextK()) / 2f;   // the panel is 1920 wide on a 16:9 screen only
 
         /// <summary>pp-side-v1 (PC 12-14): shifts HT and top-right match cards beside the player board when visible.</summary>
         private float RightBesidePp(float wantRight, float w) {
