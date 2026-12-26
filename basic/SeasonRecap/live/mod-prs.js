@@ -455,7 +455,7 @@ function pc(v){return v == null ? '–':(v >= 0.995 ? '99':v < 0.005 ? '<1': Str
     // 몸 만들기
     var X = RD.X.filter(function (p) { return p.sharp != null; }).sort(function (a, b) { return a.sharp - b.sharp; }).slice(0, 5);
     var c2 = X.length ? '<div class="prs-sh">' + X.map(function (p) { var v = p.sharp / 100; return '<div><b>' + esc(ln(p.name)) + '</b><small>' + esc(fmtPos642(p.pos) || '') + '</small>' + bar(v, v < 0.5 ? 'bad' : v < 0.75 ? 'warn' : 'ok') + '<em>' + p.sharp + '%</em></div>'; }).join('') + '</div>' : '<p class="prs-note">FM이 경기 감각을 알려 주면 주전들 막대가 여기에 떠요</p>';
-    if (RD.low.length) c2 += '<p class="prs-tip">👉 ' + (S.next ? md(S.next.date) + ' ' + esc(cn(S.next.opp)) + '전' : '다음 친선') + ' 선발 추천: <b>' + RD.low.slice(0, 3).map(function (p) { return esc(ln(p.name)); }).join(' · ') + '</b><small> · 90분 가까이 (FM에서 직접)</small></p>';
+    if (RD.low.length) c2 += '<p class="prs-tip">👉 ' + (S.next ? md(S.next.date) + ' ' + esc(cn(S.next.opp)) + '전' : '다음 친선') + ' 선발 추천: <b>' + RD.low.slice(0, 3).map(function (p) { return esc(ln(p.name)); }).join(' · ') + '</b><small> · 90분 가까이 (FM에서 직접)</small> ' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '</p>';
     // 친선 TOP 3
     var top = function (k, lab, f) { var L = S.men.filter(function (m) { return k === 'r' ? m.r != null && m.n >= 1 : m[k] > 0; }).sort(function (a, b) { return k === 'r' ? b.r - a.r : b[k] - a[k] || (b.r || 0) - (a.r || 0); }).slice(0, 3); return '<div class="prs-t3"><small>' + lab + '</small>' + (L.length ? '<b>' + esc(ln(L[0].name)) + '</b><em>' + f(L[0]) + '</em>' + (L.length > 1 ? '<i>' + L.slice(1).map(function (m) { return esc(ln(m.name)) + ' ' + f(m); }).join(' · ') + '</i>' : '') : '<em class="no">–</em>') + '</div>'; };
     var c3 = S.men.some(m=>m.g>0 || m.a>0 || m.r!=null && m.n>=1) ? '<div class="prs-t3s">' + top('g', '득점', function (m) { return m.g; }) + top('a', '도움', function (m) { return m.a; }) + top('r', '평점', function (m) { return n1(m.r); }) + '</div>' : '';
@@ -519,7 +519,7 @@ function pc(v){return v == null ? '–':(v >= 0.995 ? '99':v < 0.005 ? '<1': Str
   // ── ⑪ 1280×720 picture (the headline, our line, chapters' first sentence, 8 경우의 수) ──
   function png(d) {
     var J = PV.j; if (!J) return; var SM = sim(d, J), C = chapters(d, J, SM), S1 = store(d) || { sc: makeScen(d, J, SM) };
-    var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; var g = cv.getContext('2d'), F = '"Pretendard","Malgun Gothic",sans-serif';
+    var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; var g = cv.getContext('2d'), F = 'YgLatin,"Pretendard","Malgun Gothic",sans-serif';
     g.fillStyle = '#121316'; g.fillRect(0, 0, 1280, 720); g.fillStyle = '#c8102e'; g.fillRect(48, 126, 1184, 3);
     var tx = function (t, x, y, sz, col, w, maxW) { g.font = (w || 400) + ' ' + sz + 'px ' + F; g.fillStyle = col; var s = String(t || ''); if (maxW) while (s.length > 4 && g.measureText(s).width > maxW) s = s.slice(0, -2) + '…'; g.fillText(s, x, y); };
     var wrap = function (t, x, y, sz, col, maxW, lines) { g.font = '400 ' + sz + 'px ' + F; g.fillStyle = col; var w = String(t || '').split(' '), line = '', n = 0; for (var i = 0; i < w.length && n < lines; i++) { var tst = line ? line + ' ' + w[i] : w[i]; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y + n * (sz + 7)); n++; line = w[i]; } else line = tst; } if (n < lines && line) g.fillText(line, x, y + n * (sz + 7)); };

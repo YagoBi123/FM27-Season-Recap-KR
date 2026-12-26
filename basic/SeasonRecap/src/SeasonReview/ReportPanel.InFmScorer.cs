@@ -208,7 +208,7 @@ namespace SeasonReview
                     else _scorerLmbWasDown = lmbDown;
                 }
 
-                bool wantPreviewFull = _infmNamed.Contains("scorerpreview");
+                bool wantPreviewFull = _infmNamed.Contains("scorerpreview") || ArrangeSample;
                 bool wantPreviewSparse = !wantPreviewFull && _infmNamed.Contains("scorerpreview-sparse");
                 bool wantPreview = wantPreviewFull || wantPreviewSparse;
 
@@ -280,7 +280,7 @@ namespace SeasonReview
                 {
                     string pk = wantPreviewFull ? "full" : "sparse";
                     if (!_scorerShowing && _scorerBind == null && _scorerPreviewMode && _scorerPreviewKey == pk) return; // × stays closed until switched
-                    bool cycle = wantPreviewFull && _scorerPreviewMode && _scorerPreviewKey == pk &&
+                    bool cycle = wantPreviewFull && !_arOn && _scorerPreviewMode && _scorerPreviewKey == pk &&
                         _scorerShowing && _scorerBind == null && !_fjView.Inside && now >= _scorerPreviewNext;
                     if (!_scorerPreviewMode || _scorerPreviewKey != pk || cycle)
                     {

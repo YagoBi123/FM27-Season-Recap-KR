@@ -5,7 +5,7 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.stwear) return;
-  var MONO = 'Consolas,"D2Coding","Malgun Gothic",monospace';
+  var MONO = 'Consolas,"D2Coding",YgLatin,"Malgun Gothic",monospace';
   // id: [background, ink, edge (2px ring), label colour, strong colour, extra rules for .cs ('' = none), extra rules for .t, pattern over the background]
   var CAP = {
     comic:   ['#ffffff', '#111111', '#111111', '#d61f2c', '#d61f2c', 'border-width:3px', 'font-weight:900', 'radial-gradient(rgba(17,17,17,.13) 1.2px,transparent 1.3px) 0 0/7px 7px'],
@@ -14,7 +14,7 @@
     gold:    ['linear-gradient(135deg,#fde68a,#f59e0b)', '#2a1a00', '#fff3c4', '#7a4a00', '#7a1f00', '', 'font-weight:800'],
     holo:    ['linear-gradient(110deg,#17203f,#3a1f5c,#12403a,#17203f)', '#ffffff', 'linear-gradient(110deg,#7dd3fc,#f0abfc,#86efac)', '#a5f3fc', '#f0abfc', '', ''],
     sticky:  ['linear-gradient(#fef9a8,#fde86a)', '#3f3a0a', '#e7cf45', '#8a6d00', '#b45309', 'border-radius:6px', ''],
-    hand:    ['#fffdf5', '#1e3a8a', '#c9c3ad', '#64748b', '#b91c1c', '', 'font-style:italic;font-family:"Nanum Pen Script","Gowun Dodum","Malgun Gothic",cursive', 'repeating-linear-gradient(transparent 0 21px,rgba(30,58,138,.16) 21px 22px)'],
+    hand:    ['#fffdf5', '#1e3a8a', '#c9c3ad', '#64748b', '#b91c1c', '', 'font-style:italic;font-family:"Nanum Pen Script","Gowun Dodum",YgLatin,"Malgun Gothic",cursive', 'repeating-linear-gradient(transparent 0 21px,rgba(30,58,138,.16) 21px 22px)'],
     chalk:   ['#1f3b2c', '#f0fdf4', '#8a6a44', '#bbf7d0', '#fde68a', 'border-width:4px;border-radius:8px', 'letter-spacing:.2px'],
     team:    ['var(--c1)', '#ffffff', 'rgba(255,255,255,.55)', '#ffffff', '#ffe08a', '', 'text-shadow:0 1px 2px rgba(0,0,0,.45)'],
     pixel:   ['#10142a', '#a5b4fc', '#a5b4fc', '#f0abfc', '#fde68a', 'border-radius:4px;border-width:3px', 'font-family:' + MONO, 'linear-gradient(rgba(165,180,252,.08) 50%,transparent 50%) 0 0/4px 4px'],

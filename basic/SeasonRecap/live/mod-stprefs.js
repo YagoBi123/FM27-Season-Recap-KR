@@ -5,7 +5,7 @@
   const {
     $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, achPopButton,
     applyLook, autoUpdHost, autoUpdOn, autoUpdSet, confirmUnlink, el, esc,
-    fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn,
+    fmPref, fmPrefSet, fmFollowOn, fmFollowSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn,
     hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labOn, labSet,
     lightAllowed, lightSync, linkCard, linkNm, linkOfferOn, linkPost, linkSetMode, loadJson, loadMod, modPiece,
     muted, openBackup, openCoachSettings, openDiag, openFacePack, openHelp, openKeysHelp, openUninstall,
@@ -81,6 +81,10 @@
   // The rows are the same nodes the builder made (same data-* keys and handlers); this only moves them into cards.
   // Anything a card list does not name stays in the room in a last card, so nothing can go missing.
   function ovWhenText(when) { return when === '3d' ? '하이라이트 때만' : '경기 중 계속'; }
+  // chat-size-v1 (GitHub #300: 'an easy size choice would be better than the corner'): the same three sizes and places the 👁 list over FM has
+  var OV_PL = [['br', '오른쪽 아래'], ['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free', '직접']];
+  function ovOptNow(n) { var K = window.YG.ovck, v = K ? String(K.cur(n)) : ''; return /^free/.test(v) ? 'free' : v; }
+  function ovOptPaint(ov) { [].forEach.call(ov.querySelectorAll('[data-ovopt]'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === ovOptNow(b.getAttribute('data-ovopt'))); }); }
   function stTabLay(ov) {
     var Q = function (s) { return ov.querySelector(s); };
     var row = function (s) { if (s.charAt(0) === '^') { var d = Q(s.slice(1)); return d ? d.closest('details.st-fold') : null; } var e = Q(s); return e ? (e.closest('.st-tog, .st-opt, .st-link, details.st-fold, .ns-ingame, .st-subsec') || e) : null; };   // '^sel' = the fold around it
@@ -109,9 +113,9 @@
     var mv = ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="htpop"]', '[data-nskey="ftpop"]', '[data-nskey="gclip"]', '[data-nskey="gcpass"]'].map(row).filter(Boolean), perf = Q('#st-perf');
     var hold = document.createElement('div'); mv.forEach(function (n) { hold.appendChild(n); }); if (perf) { perf.open = true; perf.classList.add('st-flat'); hold.appendChild(perf); }
     lay('match', [
-      card('💬 팬 채팅과 빠른 설정', ['.st-ovr'], 'st-cck'),
-      card('🎛️ 채팅창 모양과 시간', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]']),
-      card('경기 화면 설정', ['[data-addon-layout]', '[data-addon-alerts]', '[data-nscoach]', '[data-stpm="fmjh"]']),
+      card('💬 채팅창', ['[data-stovt="on"]', '[data-ovopt="sz.chat"]', '[data-ovopt="pl.chat"]', '[data-streset]'], 'st-cck'),
+      card('🎛️ 보이는 모양과 때', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]']),
+      card('함께 쓰는 설정', ['[data-stovt="ck"]', '[data-stpm="fmjh"]', '[data-addon-layout]', '[data-addon-alerts]', '[data-nscoach]']),
       card('FM 안 표시', ['#st-infmset'], 'st-cwide')]);
     var fm = Q('#st-fm'); if (fm) fm.appendChild(hold);
     lay('fm', [card('⚽ 야고비 경기 화면', ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="htpop"]', '[data-nskey="ftpop"]', '[data-nskey="gclip"]', '[data-nskey="gcpass"]']),
@@ -130,7 +134,7 @@
     var oc = ovCfg(), hk = hkNow();
     var EX = {"오버레이 버튼 (FM 위)": "팬 채팅에 마우스를 올리면 ⚙ → 눌러서 체크 · 전부 끄기 (다 끄면 FM 점수 옆 👁)", "팬 채팅": "'와 골!!' 같은 팬 반응", "📺 다른 방송 플러그인과 같이 쓰기": "최근 5경기 · 맞대결은 접고 승부 예측은 남겨요", "채팅창 보이는 때": "하이라이트 때만 = 장면이 끝나면 숨었다가 다음 장면에 다시 떠요", "다른 창을 띄웠을 때": "크롬 · 디스코드로 넘어가면 숨고, FM으로 돌아오면 다시 떠요", "🔔 팝업 양": "알맞게 = 경기 결과 · 업적은 팝업, 신문 · 매치데이 프로그램은 한 줄로", "경기 뒤 소식": "'3-1 승 · 순위 5→3 · 업적 1개'가 카드 한 장에", "경기 뒤 팝업 속도": "빠른 = '순위 5→3 · 7호골 · 업적 1개' 한 줄로 끝", "야고비가 경기 중 읽는 양": "가벼움 = 평점 · 순위가 몇 초 늦게 바뀌어요", "비서 자막": "'체력이 떨어졌어요, 교체 어때요?' 같은 한마디", "경기 화면 맨 위에 점수 고정": "긴 기록을 내려 보다가도 '67′ 2-1'이 늘 보여요", "시즌 성장 ▲▼ 보이기": "패스 14 ▲2 · 속도 15 ▼1", "🔍 CA/PA 보기": "선수단 표에 'CA 142 / PA 165' 칸이 생겨요", "자리 적합도 계산": "60 : 40 = 공 잡았을 때 역할을 60%, 수비할 때 역할을 40% 봐요", "야고비 깔기 전 기록 불러오기": "3시즌째에 깔아도 1 · 2시즌 기록이 채워져요"};   // set-ex-v1 (jacob 21:19 KST "예시도 더 명확하게"): one concrete "예)" line
     var exOf = function (t) { return EX[t] ? '<i class="st-ex">예) ' + esc(EX[t]) + '</i>' : ''; };
-    var KW = { '오버레이 버튼 (FM 위)': 'FM 위 켜고 끄기 버튼 오버레이 체크리스트 전부 끄기 한 번에 다 끄기 다시 켜기 숨기기', '팬 채팅': '오버레이 채팅창 팬채팅 채팅 끄기', '경기 뒤 팝업 속도': '템포 흐름', '경기 화면 맨 위에 점수 고정': '전광판 스코어보드', '채팅창 보이는 때': '3d 장면 오버레이', '경기 중 실시간 읽기': 'live 프레임 fps 렉 끊김 버벅 프레임 드랍', '야고비가 경기 중 읽는 양': '성능 fps 프레임 렉 끊김 버벅 느려 프레임 드랍 최적화 사양', '시즌 성장 ▲▼ 보이기': '스쿼드', '🔍 CA/PA 보기': '스쿼드 숨은 능력치 현재능력 잠재능력 ca pa', '같은 커리어의 다른 세이브 알려 주기': '대시보드', '처음 안내 다시 보기': '대시보드 홈 초기화 리셋 처음대로', '팩 개봉 연출': '전광판 애니메이션', '비서 자막': '비서 한마디 말', '화면 테마': '다크모드 라이트 밝게 어둡게 색 테마 다크 모드 라이트 모드', '글자 크기': '글씨 폰트 크기 확대 축소 줌 zoom 글씨 크기 폰트 크기', '글꼴': '폰트 font 글씨체', '🔊 소리': '음소거 볼륨 소리 끄기 효과음 mute', '알림음': '효과음 띵동', '배경 그림': '배경화면 이미지', '🎨 테마': '테마 화면 스킨 꾸미기 skin 먹빛 분석실 색', '구단 색 포인트': '팀 컬러 색상', '색약용 색': '색맹 접근성', '선수 기록 판': '선수 판 평점 체력 컨디션 오버레이 모양 먹빛 중계 그래픽 디자인', '큰 순간만 보기': '조용히 모드 quiet 카드 줄이기 조용히 모드', '채팅창 진하기': '투명도 불투명 유리 배경 반투명', '다른 창을 띄웠을 때': '항상 위 맨 위 숨기기', '🔔 팝업 양': '팝업 끄기 알림 줄이기', '작은 알림 사라지는 시간': '토스트 알림 시간', 'FM 켜면 야고비도 켜기': '자동 실행 시작 같이 켜기 자동 시작 시작프로그램', 'FM 끄면 야고비도 끄기': '자동 종료 같이 끄기', '야고비 창을 맨 위에 고정': '항상 위 핀 pin topmost', 'FM 안 시즌 결산 창': 'ctrl+f6 결산 게임 안', '경기 시작하면 경기 화면 열기': '자동 전환 킥오프 라이브', '실시간 평점 · 선수 기록': '렉 끊김 가볍게', 'Y코인 · 산 물건 모든 세이브에서 쓰기': '코인 상점 공유', '전술 연구실': '전술 tactic', 'AI 고르기': 'gpt chatgpt claude gemini 인공지능 ai 연결', '오류 신고': '버그 신고 에러 bug', '야고비 삭제': '제거 언인스톨 uninstall 지우기', '기록 백업 · 다른 PC로': '백업 복원 이사 옮기기', '단축키 바꾸기': '키 hotkey 핫키', '패치 노트': '업데이트 변경 내역 버전', '도움말 · 자주 묻는 질문': 'faq 도움 사용법', '얼굴 팩 폴더': '페이스팩 face 얼굴', '문제 진단': '안됨 오류 점검', '골 2D 다시 보기': '리플레이 다시보기 replay', '아카데미 · 유스 후보': '아카데미 후보 유스 성장 경로 아카데미 후보 · 유스 성장 경로', '비서 설정': '비서 사진 말투', '📺 다른 방송 플러그인과 같이 쓰기': 'obs 스트리머 방송인' };   // set-words-v1: search words the plainer text dropped
+    var KW = { '오버레이 버튼 (FM 위)': 'FM 위 켜고 끄기 버튼 오버레이 체크리스트 중계 그래픽 길어지는 GOAL 공격 방향 발밑 표시 머리 위 기록 전부 끄기 한 번에 다 끄기 다시 켜기 숨기기', '팬 채팅': '오버레이 채팅창 팬채팅 채팅 끄기', '경기 뒤 팝업 속도': '템포 흐름', '경기 화면 맨 위에 점수 고정': '전광판 스코어보드', '채팅창 보이는 때': '3d 장면 오버레이', '경기 중 실시간 읽기': 'live 프레임 fps 렉 끊김 버벅 프레임 드랍', '야고비가 경기 중 읽는 양': '성능 fps 프레임 렉 끊김 버벅 느려 프레임 드랍 최적화 사양', '시즌 성장 ▲▼ 보이기': '스쿼드', '🔍 CA/PA 보기': '스쿼드 숨은 능력치 현재능력 잠재능력 ca pa', '같은 커리어의 다른 세이브 알려 주기': '대시보드', '처음 안내 다시 보기': '대시보드 홈 초기화 리셋 처음대로', '팩 개봉 연출': '전광판 애니메이션', '비서 자막': '비서 한마디 말', '화면 테마': '다크모드 라이트 밝게 어둡게 색 테마 다크 모드 라이트 모드', '글자 크기': '글씨 폰트 크기 확대 축소 줌 zoom 글씨 크기 폰트 크기', '글꼴': '폰트 font 글씨체', '🔊 소리': '음소거 볼륨 소리 끄기 효과음 mute', '알림음': '효과음 띵동', '배경 그림': '배경화면 이미지', '🎨 테마': '테마 화면 스킨 꾸미기 skin 먹빛 분석실 색', '구단 색 포인트': '팀 컬러 색상', '색약용 색': '색맹 접근성', '선수 기록 판': '선수 판 평점 체력 컨디션 오버레이 모양 먹빛 중계 그래픽 디자인', '큰 순간만 보기': '조용히 모드 quiet 카드 줄이기 조용히 모드', '채팅창 진하기': '투명도 불투명 유리 배경 반투명', '다른 창을 띄웠을 때': '항상 위 맨 위 숨기기', '🔔 팝업 양': '팝업 끄기 알림 줄이기', '작은 알림 사라지는 시간': '토스트 알림 시간', 'FM 켜면 야고비도 켜기': '자동 실행 시작 같이 켜기 자동 시작 시작프로그램', 'FM 끄면 야고비도 끄기': '자동 종료 같이 끄기', '야고비 창을 맨 위에 고정': '항상 위 핀 pin topmost', 'FM 안 시즌 결산 창': 'ctrl+f6 결산 게임 안', '경기 시작하면 경기 화면 열기': '자동 전환 킥오프 라이브', '실시간 평점 · 선수 기록': '렉 끊김 가볍게', 'Y코인 · 산 물건 모든 세이브에서 쓰기': '코인 상점 공유', '전술 연구실': '전술 tactic', 'AI 고르기': 'gpt chatgpt claude gemini 인공지능 ai 연결', '오류 신고': '버그 신고 에러 bug', '야고비 삭제': '제거 언인스톨 uninstall 지우기', '기록 백업 · 다른 PC로': '백업 복원 이사 옮기기', '단축키 바꾸기': '키 hotkey 핫키', '패치 노트': '업데이트 변경 내역 버전', '도움말 · 자주 묻는 질문': 'faq 도움 사용법', '얼굴 팩 폴더': '페이스팩 face 얼굴', '문제 진단': '안됨 오류 점검', '골 2D 다시 보기': '리플레이 다시보기 replay', '아카데미 · 유스 후보': '아카데미 후보 유스 성장 경로 아카데미 후보 · 유스 성장 경로', '비서 설정': '비서 사진 말투', '📺 다른 방송 플러그인과 같이 쓰기': 'obs 스트리머 방송인' };   // set-words-v1: search words the plainer text dropped
     var tog = function (attr, on, ic, t, s, extra) { return '<label class="ns-row st-tog' + (extra || '') + '" title="' + esc(s + (EX[t] ? ' · 예) ' + EX[t] : '')) + '" data-sttxt="' + esc((t + ' ' + s + ' ' + (KW[t] || '')).toLowerCase()) + '"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small>' + exOf(t) + '</span><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><i class="ns-sw"></i></label>'; };
     var row = function (x) { return tog('data-nskey="' + x[0] + '"', popOn(x[0]), x[1], x[2], x[3]); };
     var opt = function (t, s, seg, cls) { return '<div class="st-opt' + (cls ? ' ' + cls : '') + '" data-sttxt="' + esc((t + ' ' + (s || '') + ' ' + (KW[t] || '') + ' ' + String(seg || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ')).toLowerCase()) + '"><span class="st-ol"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + exOf(t) + '</span>' + seg + '</div>'; };
@@ -143,6 +147,12 @@
     var SECS = [['look', '⭐', '기본'], ['match', '⚽', '경기 중'], ['noti', '🔔', '알림 · 소리'], ['fm', '🔗', 'FM과 함께'], ['feat', '🧩', '기능 · 기록'], ['about', '🛟', '도움 · 관리'], ['lab', '🧪', '실험 기능']];
     var V6S = v6On(), SECN = { look: ['자주 바꾸는 것', '화면 · 테마 · 소리'], match: ['경기 화면', '채팅 · 정보판 · 골 · 비서'], noti: ['경기 뒤 알림', '팝업 양 · 작은 알림'], fm: ['경기 화면 · FM 연결', '켜고 끄기 · 끊김 줄이기'], feat: ['기능', '전술 연구실 · 지난 기록'], about: ['도움', '도움말 · 백업 · 진단'], lab: ['실험', '기본 꺼짐'] };   // set-tabs-v1: the tab row is narrow, so short names
     if (V6S) SECS = SECS.map(function (x) { return [x[0], x[1], SECN[x[0]] ? SECN[x[0]][0] : x[2], SECN[x[0]] ? SECN[x[0]][1] : '']; });
+    var ovSizeRows = function () {
+      var two = function (n, opts) { var cur = ovOptNow(n); return '<div class="seg">' + opts.map(function (o) { return '<button type="button" data-ovopt="' + n + '" data-v="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+      return opt('채팅창 크기', '한 번에 바꿔요. 창 모서리를 끌어도 돼요.', two('sz.chat', [['s', '작게'], ['m', '보통'], ['l', '크게']]))
+        + opt('채팅창 자리', '‘직접’을 누르면 FM 위에서 끌어 옮겨요.', two('pl.chat', OV_PL))
+        + opt('크기와 자리 처음대로', '창이 안 보이거나 이상할 때 눌러요.', '<div class="seg"><button type="button" data-streset="1">되돌리기</button></div>');
+    };
     var fold = function (id, t, sub, body, hid) { return '<details class="st-fold"' + (id ? ' id="st-' + id + '"' : '') + (hid ? ' hidden' : '') + '><summary><span class="st-fi">▸</span><b>' + t + '</b><small>' + sub + '</small></summary><div class="st-fbody">' + body + '</div></details>'; };
     var shopOk = !!(window.YG && window.YG.shop);
     var shopAll = false; try { shopAll = localStorage.getItem('yagobi.shopmode') === 'all'; } catch (e) { }
@@ -159,7 +169,7 @@
         + tog('data-recap-auto="1"', !(state.recapDigital ?? state.data?.recapDigital), '🏟️', '리그별 결산 무대', '결산 표지와 커리어에 리그 분위기를 담아요. 끄면 항상 디지털로 보여요.')
         + (v6On() && !own ? tog('data-nsart="1"', (function () { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } })(), '🖼️', '배경 그림', '켜면 화면 뒤에 경기장 · 라커룸 그림이 은은하게 깔려요 · 끄면 그림 없이 더 가벼워요') : '')   // mg-art-v1
         // ui-skin-v1 (jacob 12-08 'FM처럼 스킨'): cards from mod-uiskin.js
-        + opt('글자 크기', window.__yagobiZoom ? '자동 = 창이 크면 글자도 같이 커져요' : '', seg('data-nszoom', (window.__yagobiZoom ? [['auto', '자동']] : []).concat([90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; })), zoomAuto() ? 'auto' : zoomNow()))
+        + opt('글자 크기', window.__yagobiZoom ? '자동 = 창이 크면 글자도 같이 커져요' : '', seg('data-nszoom', (window.__yagobiZoom ? [['auto', '자동']] : []).concat([70, 80, 90, 100, 110, 120, 130].concat(zoomNow()).filter(function (z, i, a) { return a.indexOf(z) === i; }).sort(function (a, b) { return a - b; }).map(function (z) { return [z, z + '%']; })), zoomAuto() ? 'auto' : zoomNow()))
         + opt('🔊 소리', sndLabel(), seg('data-stsnd3', [['on', '복원'], ['off', '🔇 전체 음소거']], sndMode()), 'st-sound')
         + (V6S ? '' : popOpt)
         + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', hotUpdOn() ? '새 버전을 알아서 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로' : 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '')
@@ -179,8 +189,7 @@
         + '<div class="st-grid st-opts st-ovlook">' + opt('채팅창 모양', '작게 고르면 최근 두 줄만 보여요.', seg('data-stov="look" data-v', [['a', '기본'], ['c', '작게']], ovLook()), 'st-wide') + '</div>'
         + '<div class="st-ovr">' + tog('data-stovt="ck"', ovckIs('ck'), '👁', '오버레이 버튼 (FM 위)', '경기 중 FM 점수 옆 「👁 오버레이」 버튼 · 눌러서 띄울 것을 체크해 켜고 꺼요 · 한 번에 다 끄기도', ' st-mini')   /* ov-ck-v1: first, it switches the rest */
         + tog('data-stovt="on"', oc.on, '💬', '팬 채팅', '팬들의 응원과 후원 · 구독 소식이 떠요', ' st-mini')
-        + '<p class="st-ovz">채팅창 크기는 오른쪽 아래 모서리를 끌면 통째로 크게 · 작게, 오른쪽 끝은 가로, 아래 끝은 세로' + (Object.keys(loadJson('yagobi.ovzoom', {}) || {}).length || Object.keys(loadJson('yagobi.ovbox', {}) || {}).length ? ' · <button type="button" class="st-ovzb" data-ovzreset="1">크기 모두 처음대로</button>' : '') + '</p>'   /* ov-rsz-v1 */
-        + '<div class="st-olf"><button type="button" class="ghost sm" data-stmove="1">채팅 옮기기</button><button type="button" class="ghost sm" data-streset="1">처음 자리</button></div></div></div>'
+        + ovSizeRows() + '</div></div>'
         + (v6On() ? '<div class="st-grid st-opts">' + opt('📺 다른 방송 플러그인과 같이 쓰기', '켜면 경기 전 화면에서 방송과 겹치는 숫자를 접어요.', seg('data-stpm="fmjh" data-v', [['auto', '자동'], ['on', '켜기'], ['off', '끄기']], fmjhPref()), 'st-wide') + '</div>' : '')
         + link('data-nscoach="1"', '🧢', '비서 설정', '비서 사진 · 이름 · 말투 · 얼마나 자주 말할지') + '</div>'
         + fold('', '채팅창 보이는 때와 진하기', '3개', '<div class="st-grid st-opts">'
@@ -218,6 +227,7 @@
       + sec('fm', '🔗', 'FM과 함께', '야고비 경기 화면 · FM과 같이 켜고 끄기 · 끊김 줄이기',
         '<div class="st-grid">' + tog('data-nsfm="fmstart"', fmPref('fmstart'), '🚀', 'FM 켜면 야고비도 켜기', 'FM27을 켜면 몇 초 뒤 야고비도 저절로 열려요')
         + tog('data-nsfm="fmquit"', fmPref('fmquit'), '🌙', 'FM 끄면 야고비도 끄기', '켜면 FM을 끌 때 야고비도 같이 꺼져요 · 끄면 계속 볼지 물어봐요')
+        + tog('data-nsfollow="1"', fmFollowOn(), '🔗', 'FM에서 보는 것 따라가기', 'FM에서 선수·팀·경기를 열면 야고비가 위쪽에 그 기록을 보여 줘요 (경기 중에는 쉬어요)')
         + tog('data-stpin="1"', pinOn(), '📍', '야고비 창을 맨 위에 고정', '켜면 야고비가 항상 맨 위 · 경기 중 자동 창 전환은 쉬어요 · 위쪽 📍 버튼과 같아요')
         + '<span class="ns-ingame" hidden>' + tog('data-nsig="1"', false, '🏁', 'FM 안 시즌 결산 창', '켜면 FM 안에서도 시즌 결산을 봐요 (<b class="ns-igkey">Ctrl+F6</b>) · 1월과 시즌 끝엔 저절로 열려요') + '</span></div>'
         // mod-continue fills this block (its own switches) and calls ov.__stRefresh; it keeps the #st-cont id and the .st-sh h3/small it renames.
@@ -480,6 +490,7 @@
       else if (t.getAttribute('data-stlkoffer')) { try { localStorage.setItem('yagobi.linkoffer', t.checked ? '1' : '0'); } catch (er) { } try { linkCard(state.data, $('banner')); } catch (er) { } }
       else if (t.getAttribute('data-lightguard')) { try { localStorage.setItem('yagobi.lightguard', t.checked ? '1' : '0'); state.lightDirty = true; lightSync(); } catch (er) { t.checked = lightAllowed(); } }
       else if (t.getAttribute('data-nsperft')) { var pk = t.getAttribute('data-nsperft'); perfSet(pk + '=' + (t.checked ? 1 : 0), ({ live: '경기 중 Live 전체', pitch: '2D 피치', stats: '실시간 평점 · 선수 기록', table: '실시간 순위표 · 다른 경기' })[pk] + (t.checked ? '를 켰어요' : '를 껐어요')); }
+      else if (t.getAttribute('data-nsfollow')) fmFollowSet(t.checked);
       else if (t.getAttribute('data-nsfm')) fmPrefSet(t.getAttribute('data-nsfm'), t.checked);
       else if (t.getAttribute('data-nsauto')) { autoUpdSet(t.checked); try { var hr = document.querySelector('[data-nshot]'); if (hr && hr.closest('label')) hr.closest('label').hidden = !t.checked; } catch (e) { } }
       else if (t.getAttribute('data-nshot')) hotUpdSet(t.checked);
@@ -538,8 +549,13 @@
       var so = e.target.closest('[data-stov]');
       if (so) { var key = so.getAttribute('data-stov'), raw = so.getAttribute('data-v'); ovSet(key, key === 'op' ? +raw : raw); if (key === 'when' && ov.querySelector('[data-stwhen]')) ov.querySelector('[data-stwhen]').textContent = ovWhenText(raw); [].forEach.call(ov.querySelectorAll('[data-stov="' + key + '"]'), function (b) { b.classList.toggle('on', b === so); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-stwelcome]')) { try { localStorage.setItem('yagobi.welcome', 'show'); } catch (er) { } close(); try { state.userChose = true; showView('now'); window.scrollTo(0, 0); if (window.YG && YG.mods.brief && YG.mods.brief.paint) YG.mods.brief.paint(); } catch (er) { } return; }   // welcome-v1
-      if (e.target.closest('[data-streset]')) { ovResetPlaces(); toast('↺', '처음 위치로 되돌렸어요', '팬 채팅을 오른쪽 아래로 옮겼어요', false); return; }   // grip-v1
-      if (e.target.closest('[data-stmove]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 팬 채팅을 끌어서 옮기고 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 옮길 수 없어요.', false); return; } close(); toast('✥', '위치 조정 견본을 띄웠어요', 'FM 화면 위 점선 상자를 끌어서 옮기고 완료를 누르세요.', false); return; }
+      var oo = e.target.closest('[data-ovopt]');
+      if (oo && window.YG.ovck) {
+        var on = oo.getAttribute('data-ovopt'), ovv = oo.getAttribute('data-v');
+        if (ovv !== 'free') { window.YG.ovck.opt(on, ovv); ovOptPaint(ov); return; }
+      }
+      if (e.target.closest('[data-streset]')) { if (window.YG.ovck) window.YG.ovck.reset(); else ovResetPlaces(); ovOptPaint(ov); toast('↺', '처음 크기와 자리로 되돌렸어요', '팬 채팅을 오른쪽 아래에 보통 크기로 둬요', false); return; }   // grip-v1
+      if (e.target.closest('[data-stmove], [data-ovopt="pl.chat"][data-v="free"]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 팬 채팅을 끌어서 옮기고 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 옮길 수 없어요.', false); return; } close(); toast('✥', '위치 조정 견본을 띄웠어요', 'FM 화면 위 점선 상자를 끌어서 옮기고 완료를 누르세요.', false); return; }
       var tv = e.target.closest('[data-nstacv]');
       if (tv) { tacSet(tv.getAttribute('data-nstacv'), +tv.getAttribute('data-v')); [].forEach.call(ov.querySelectorAll('[data-nstacv="' + tv.getAttribute('data-nstacv') + '"]'), function (b) { b.classList.toggle('on', b === tv); }); return; }
       if (e.target.closest('[data-stkeys]')) { close(); return openKeysHelp(); }

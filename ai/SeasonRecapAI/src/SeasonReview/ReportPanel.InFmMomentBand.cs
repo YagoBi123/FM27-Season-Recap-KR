@@ -12,7 +12,7 @@ namespace SeasonReview
     // of most whistles (26 matches, 12-22 to 12-24), so there every scene becomes the thin band under the talk, clear of FM's own buttons.
     internal sealed partial class ReportPanel
     {
-        private enum MomentForm { Band, Middle, Small, Thin, Screen }
+        private enum MomentForm { Band, Middle, Small, Thin, Screen, Wall }
 
         // Sizes as drawn in the mockup on a 2405 × 1392 screen.
         private const float MomentShort = 3.2f, MomentPair = 4.2f, MateWait = 4f, WinShare = .6f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentLiveFor = 25f;
@@ -32,6 +32,11 @@ namespace SeasonReview
             // begins and ends with it and shares its ×. In the thin band and over the whole screen the win is alone, as before.
             internal MomentView Mate; internal bool Beside, Half; internal VisualElement Seam;   // Beside: this view is the MOM of another
             internal bool Paired => Mate?.Ready == true && Form == MomentForm.Middle;
+            // moment-wall-v1 (jacob 12-26 "이어서"): what played big over the result window hangs on the dressing-room wall as posters until he leaves.
+            internal bool Hangs => !Title && Kind is "win" or "mom" or "big" && !Title && !Beside;
+            internal bool Turns => Fills || Kind == "mom" && !Beside;   // its half arrangement is painted too
+            internal bool Resting, Late, HungMom; internal DateTime HangAt, WallAt, LookAt; internal Rect Talked;   // Resting: played, waiting out of sight. Late: began in the team talk
+            internal LabPart[] Posters; internal VisualElement Gate, Plate; internal LabPart Bar; internal int Ink; internal float CardW, CardH, Open = -1f;
             internal bool Fills => Kind == "win" || Kind == "big" && !Title;   // a win, or the special win in its place
         }
 
@@ -89,7 +94,8 @@ namespace SeasonReview
         private void BuildMomentFrame(MomentView v)
         {
             v.Holder = BandBox(v.Root);
-            v.Card = LabBox(v.Holder);
+            v.Gate = BandBox(v.Holder);   // opens from the middle; the card behind it stands still
+            v.Card = LabBox(v.Gate);
             var card = v.Card.Box;
             v.Clip = BandBox(card);
             if (_clip) v.Clip.style.overflow = _hidden;
@@ -99,6 +105,7 @@ namespace SeasonReview
                 v.Mate.Clip = BandBox(card);
                 if (_clip) v.Mate.Clip.style.overflow = _hidden;
             }
+            v.Bar = LabBox(card); v.Bar.Box.style.backgroundColor = new StyleColor(MomentPill());   // the time that is left
             v.Row = BandBox(card);
             v.Row.style.justifyContent = Justify.Center;
             Color ink = Set51.Text, soft = Set51.Muted;
@@ -129,7 +136,8 @@ namespace SeasonReview
             return c;
         }
 
-        private Button MomentButton(MomentView v, string text, Action press)
+        private Button MomentButton(MomentView v, string text, Action press) => MomentButton(v.Card.Box, v.Kept, text, press);
+        private Button MomentButton(VisualElement on, System.Collections.Generic.List<object> kept, string text, Action press)
         {
             var b = new Button { text = text, pickingMode = PickingMode.Position };
             var s = b.style;
@@ -145,8 +153,8 @@ namespace SeasonReview
             // The press goes down: FM may take the release (pp-btn-v2).
             var down = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ => press()));
             b.RegisterCallback(down, TrickleDown.TrickleDown);
-            v.Kept.Add(down);
-            v.Card.Box.Add(b);
+            kept.Add(down);
+            on.Add(b);
             return b;
         }
 
@@ -187,6 +195,7 @@ namespace SeasonReview
 
         private void PlaceMoment(MomentView v)
         {
+            if (PlaceWall(v)) return;
             v.Form = MomentFormOf(v);
             float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k;
             bool screen = v.Form == MomentForm.Screen, words = v.Form is MomentForm.Band or MomentForm.Thin;
@@ -204,7 +213,7 @@ namespace SeasonReview
                 if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
             }
             BandRect(v.Holder, x, y, cw, ch);
-            BandRect(v.Card.Box, 0f, 0f, cw, ch);
+            OpenGate(v, cw, ch, 1f);
             v.Card.Box.style.backgroundColor = new StyleColor(screen ? Color.clear : Set51.Panel);
             float round = screen ? 0f : 12f * q;
             Round(v.Card.Box, round);
@@ -216,17 +225,14 @@ namespace SeasonReview
             // In a frame the scene fills it; over the whole screen it keeps the size it was drawn for.
             v.Half = v.Paired;
             v.Wide = v.Half || v.Fills && v.Fit.width > 0f && cw > ch * 1.6f;
-            if (v.Fills)
-            {
-                if (v.Wide) v.Marks.Add("wide"); else v.Marks.Remove("wide");
-                if (v.Half) v.Marks.Add("half"); else v.Marks.Remove("half");
-                foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
-            }
+            Arrange(v);
             float u = v.Half ? Mathf.Min(pw / MomentArt.Width, ch / MomentArt.HalfHigh) : Mathf.Min(pw / (v.Wide ? MomentArt.WideWidth : MomentArt.Width), ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
             PlaceMomentArt(v, u, pw, ch, !v.Half && (v.Wide || screen && v.Art.Foot));   // the wide arrangement stands on the lower edge
 
             float unit = screen ? Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f)) / k : q;
             PlaceMomentWords(v, words, q, cw, ch, pw);
+            SetScorerDisplay(v.Bar.Box, v.Form == MomentForm.Middle);
+            BandRect(v.Bar.Box, 0f, ch - 6f * q, cw, 6f * q);
             float side = Mathf.Max((v.Form == MomentForm.Thin ? 28f : 32f) * unit, 22f / k), edge = v.Form == MomentForm.Thin ? (ch - side) / 2f : 12f * unit, font = Mathf.Max(17f * unit, 12f / k);
             float offW = Mathf.Max(96f * unit, font * (MomentArt.Em(v.Off.text) + 1.6f));
             // The big scene keeps its cross near the middle, clear of FM's own button in the top right corner.
@@ -387,9 +393,20 @@ namespace SeasonReview
         // Slides in and out.
         private void PoseMomentCard(MomentView v, float age)
         {
+            if (v.Form == MomentForm.Middle)
+            {
+                float rest = Mathf.Clamp01(1f - age / v.Length);
+                v.Bar.Pose(-(1f - rest) * v.CardW / 2f, 0f, 1f, Mathf.Max(.001f, rest), 0f, 1f);
+            }
             float on = Mathf.Clamp01(age / MomentIn), left = Mathf.Clamp01((v.Length - age) / MomentOut);
             on = 1f - (1f - on) * (1f - on) * (1f - on);
             float seen = Mathf.Min(on, left);
+            if (_clip && v.Form == MomentForm.Middle && v.Fit.width > 0f)   // over FM's result window it opens from the middle and closes again
+            {
+                OpenGate(v, v.CardW, v.CardH, seen);
+                v.Card.Pose(0f, 0f, 1f);
+                return;
+            }
             v.Card.Pose(0f, v.Form is MomentForm.Screen or MomentForm.Middle ? 0f : (1f - on) * v.Holder.style.height.value.value * .15f, seen);
         }
 
@@ -403,17 +420,18 @@ namespace SeasonReview
                 Plugin.L.LogInfo("[moment] " + v.Kind + (off ? " switched off by the user" : " closed (×)"));
                 _momentEndAt = DateTime.UtcNow;
                 if (v.Save) { FreeMoment(v); v.Playing = false; SetScorerDisplay(v.Root, false); return true; }
+                if (v.Form == MomentForm.Wall) DropBoards(true);   // one × for everything on the wall
                 _momentShutUntil = DateTime.UtcNow.AddSeconds(MomentShutFor);   // nothing else of that match comes up
                 InFmMomentStore.ClearPlays();
                 DropMoment(ref _moment);
                 return true;
             }
-            if (MomentTalk && !v.Talk)
+            if (MomentTalk && !v.Talk && !v.Hangs)
             {
                 v.Talk = true; FreeMoment(v); PlaceMoment(v);
                 Plugin.L.LogInfo("[moment] " + v.Kind + ": team talk opened, thin band");
             }
-            else { RefitMoment(v, DateTime.UtcNow); if (v.Moved) MomentMover(v).Tick(this, "", true, null); }
+            else if (!v.Resting && v.Form != MomentForm.Wall) { RefitMoment(v, DateTime.UtcNow); if (v.Moved) MomentMover(v).Tick(this, "", true, null); }
             return false;
         }
 

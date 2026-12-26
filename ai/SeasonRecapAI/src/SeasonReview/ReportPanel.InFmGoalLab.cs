@@ -110,6 +110,7 @@ namespace SeasonReview
             internal int WordW, WordH, GoalW, GoalH, Number, Letter;
             internal float U = 1f, PlateX, PlateW, PlateH, DigitH;
             internal int OldHome = -1, OldAway = -1, Home = -1, Away = -1;
+            internal float More, LongAt = -1f; internal double Chance; internal bool Long;   // long-goal-v1: units the sheet is wider, when it starts to stretch, how likely the shot was
             internal bool Settled, Folded, Keep; internal int Seen;   // Keep: the plate is already up, only its word and colours change
             private readonly float[] _rolled = { float.NaN, float.NaN };
             internal long Serial = -1;
@@ -160,6 +161,7 @@ namespace SeasonReview
             "a" => new() { Deep = 0x0a1628, Main = 0x14294a, Text = 0xffffff, Accent = 0xffd05c, Dim = 0xc3cfe0, Bar = 0xffd05c, Goal = new(GlassMix(club, 0x03060f, .3f), club, 0xffffff, 0xffd05c) },
             "e" => new() { Deep = 0xf7e6cb, Main = 0xecd3ab, Text = 0x1c1a17, Accent = 0xa12a1c, Dim = 0x5e4a36, Bar = 0xa12a1c, Theirs = 0x7d6c58, Goal = new(0x741a10, 0xa12a1c, 0xfff6e6, 0x1c1a17) },
             "c" => new() { Deep = 0x0c0b1f, Main = 0x221c48, Text = 0xffffff, Accent = 0xd2ff5e, Dim = 0xc6c0e6, Bar = 0xd2ff5e, Goal = new(0x9fd32a, 0xc6f53c, 0x12102a, 0xd2ff5e) },
+            _ when CompArt.Of(id) is { } k => new() { Deep = k.Bg2, Main = k.Bg, Text = k.Ink, Accent = k.Hot, Dim = k.Soft, Bar = k.Fill, Theirs = k.Theirs, Goal = new(GlassMix(k.Fill, 0x000000, k.FillInk == 0xffffff ? .2f : 0f), k.Fill, k.FillInk, k.Rule[0]) },   // comp-sets-v1: the colours of the match day
             _ when tone != null => LabClubLook(tone),
             _ => new() { Deep = 0x1a0a2a, Main = 0x2d1342, Text = 0xffffff, Accent = 0xff7aa6, Dim = 0xcbb9dc, Bar = 0xff4a86, Theirs = 0x8b5cc4, Goal = new(0x8a24a0, 0xff4a86, 0xffffff, 0xff7aa6) }
         };
@@ -366,7 +368,7 @@ namespace SeasonReview
         }
 
         // The free plate wears the broadcast look; over another set's band (special goals and VAR only) it wears 방송 유리판.
-        private string LabLookId => PieceStock("goal") && _familyId is "a" or "c" or "e" ? _familyId : "h";
+        private string LabLookId => PieceStock("goal") && _familyId is "a" or "c" or "e" ? _familyId : CompArt.Of(PieceId("goal")) is { } worn ? worn.Id : "h";
         private string LabLookKey() { string id = LabLookId; return id == "a" ? id + GoalFxClub().ToString("x6", CultureInfo.InvariantCulture) : id == "h" ? id + ClubTone()?.Id : id; }
 
         // Everything that carries the look's colours, in small steps. Between goals, or at once when a goal finds the wrong look.
@@ -538,6 +540,7 @@ namespace SeasonReview
             g.Keep = (kind == LabKind.Cancel || g.Kind == LabKind.Check && kind == LabKind.Stands) && unchecked(Environment.TickCount - g.Seen) < 400;
             if (!g.Keep) KeepLabLook();
             g.Kind = kind; g.Marks = marks ?? ""; g.Settled = false;
+            g.Long = false; g.Chance = g.More = 0f; g.LongAt = -1f;
             var n = Regex.Match(word, @"\d+");
             g.Number = n.Success && n.Value.Length < 4 ? int.Parse(n.Value, CultureInfo.InvariantCulture) : 0;
             if (SceneWords.English) word = SceneWords.Big(word);   // scene-lang-v1: everything above was decided on the Korean word
@@ -584,6 +587,32 @@ namespace SeasonReview
             foreach (var box in g.LetterArt) SetPicture(box, art);
         }
 
+        // long-goal-v1 (jacob 12-26 "여섯 가지 다"): a goal of a shot that hardly ever goes in gets more O's, and the chance stands over the sheet.
+        // The figure often comes a moment after the plate: it stretches then.
+        private void PumpLongGoal(GoalLab g, float age, float total)
+        {
+            if (g.Long || g.Kind != LabKind.Goal || g.Folded || _igTheirs || _igMode != IgMode.Band || g.Text != "GOAL" || g.GoalWord == null || total - age < 1.6f) return;
+            if (CastChance(_igHomeScored ? GoalShownHs : GoalShownAs) is not { } chance) return;
+            g.Long = true;
+            int o = CastMath.LongO(chance);
+            if (o < 2) return;
+            string word = g.Text = "G" + new string('O', o) + "AL";
+            int ink = g.Look.Goal.Word; float sharp = Mathf.Clamp(PpPanelScale(), .8f, 1.6f);
+            g.Chance = chance;
+            g.WordJob = Task.Run(() => LabFont.Load()?.Word(word, 1.1f * sharp, ink) ?? default);   // System only on this thread
+        }
+
+        // As wide as the word needs, never past the edge of the screen.
+        private float LongMore(GoalLab g, float word, float room)
+        {
+            if (g.Chance <= 0d || g.Folded || g.WordMap == null || g.WordW == g.GoalW) return 0f;
+            float more = Mathf.Max(0f, word - room);
+            var card = _igCard.worldBound;
+            if (!(card.width > 1f)) return more;
+            float unit = g.U * card.width / _igBand.Width, middle = card.x + card.width * .5f, screen = Screen.width / PpPanelScale();
+            return Mathf.Clamp(2f * Mathf.Min(middle, screen - middle) / unit - SheetWide - 24f, 0f, more);
+        }
+
         private void PumpLabWord(GoalLab g)
         {
             if (g.WordJob?.IsCompleted != true) return;
@@ -595,7 +624,8 @@ namespace SeasonReview
             ShowLabWord(g, art);
             DropBandTexture(ref g.WordArt);
             g.WordArt = art; g.WordMap = map; g.WordW = w; g.WordH = h;
-            LayoutGoalLab();
+            if (g.Chance > 0d) { g.LongAt = Mathf.Max(.42f, (float)(DateTime.UtcNow - _igShownAt).TotalSeconds); BindGoalLab(); if (_pair?.Up == true && _pair.Pill) LayoutGoalPair(_pair); }
+            else LayoutGoalLab();
         }
 
         // Crests, the small label over the word and the folded line. Safe to call again while the card is up.
@@ -611,6 +641,7 @@ namespace SeasonReview
             g.FoldText.text = g.Text + "  " + GoalShownHs + " - " + GoalShownAs;
             string tag = _igMode == IgMode.Check ? "" : moment == null && !cancel && !_igTheirs ? _smChoice is { } m && string.IsNullOrEmpty(m.Word) ? m.Label : "" : moment?.Side ?? "";
             g.TagText.text = tag == moment?.Label ? "" : NoEmoji(SceneWords.Say(tag ?? ""));
+            if (g.Chance > 0d && g.TagText.text.Length == 0) g.TagText.text = SceneWords.Chance(g.Chance);
             LayoutGoalLab();
         }
 
@@ -629,10 +660,13 @@ namespace SeasonReview
             BandRect(g.Stage.Box, 0, 0, w, visible);
             if (g.Digits[1] == null || g.FoldText == null) return;
             // The field never changes its size: a longer word gets smaller letters.
-            const float ph = LabHigh, top = LabTop, pw = LabWide, left = SheetLeft + SheetSide, room = pw - 2f * LabLean - 34f;
+            const float ph = LabHigh, top = LabTop;
+            float pw = LabWide, left = SheetLeft + SheetSide, room = pw - 2f * LabLean - 34f;
             float ch = 111f, ratio = g.WordMap != null ? g.WordW / (float)Math.Max(1, g.WordH) : BandEm(g.Text) * .8f, ww;
             if (g.Text.Length > 0 && g.Text[^1] > 0x1100) ch = 100f;   // Hangul fills its whole box
             ww = ratio * ch;
+            float more = g.More = LongMore(g, ww, room);
+            pw += more; room += more; left -= more * .5f;
             g.PlateH = ph; g.PlateW = pw; g.PlateX = left;
             if (ww > room) { ch *= room / ww; ww = room; }
             foreach (var part in new[] { g.Plate, g.Wings[0], g.Wings[1], g.Tag }) SetScorerDisplay(part.Box, !fold);
@@ -651,12 +685,12 @@ namespace SeasonReview
                 BandRect(g.LetterArt[i], -cut.X * k * u, 0, g.WordW * k * u, ch * u);
             }
             // Home on the left always: crest, score, word, score, crest. The side that scored is bright and has the bar.
-            const float half = SheetWide * .5f;
+            float half = (SheetWide + more) * .5f;
             float dh = g.DigitH = 89f, dw = 79f, wy = (ph - dh) * .5f + 2f;
             for (int i = 0; i < 2; i++)
             {
                 float At(float x, float w) => (i == 0 ? x - w * .5f : half - x - w * .5f) * u;   // x from the outer edge to the piece's middle
-                BandRect(g.Wings[i].Box, (SheetLeft + i * half) * u, top * u, half * u, (ph + 1f) * u);
+                BandRect(g.Wings[i].Box, (SheetLeft - more * .5f + i * half) * u, top * u, half * u, (ph + 1f) * u);
                 BandRect(g.Mark[i].Box, i == 0 ? 0f : (half - SheetSide) * u, (ph - 6f) * u, SheetSide * u, 6f * u);
                 SetScorerDisplay(g.Mark[i].Box, (i == 0) == _igHomeScored && g.Kind != LabKind.Cancel);
                 int value = i == 0 ? g.Home : g.Away, old = i == 0 ? g.OldHome : g.OldAway;
@@ -696,7 +730,7 @@ namespace SeasonReview
                 if (g.Grounds[i] == null) return;
                 float high = LabHigh + (open && !over ? 1f : 0f);   // one unit under the row: no hair of grass between them
                 g.Wings[i].Box.style.height = high * g.U;
-                BandRect(g.Grounds[i].Box, 0, 0, SheetWide * .5f * g.U, high * g.U);
+                BandRect(g.Grounds[i].Box, 0, 0, (SheetWide + g.More) * .5f * g.U, high * g.U);
                 var s = g.Wings[i].Box.style;
                 s.borderTopLeftRadius = i == 0 ? above : none; s.borderBottomLeftRadius = i == 0 ? below : none;
                 s.borderTopRightRadius = i == 1 ? above : none; s.borderBottomRightRadius = i == 1 ? below : none;
@@ -835,12 +869,13 @@ namespace SeasonReview
             if (GoalFxActive) { AnimateGoalFx(age, total); return; }
             if (FoeLineUp) { AnimateFoeLine(age, total); return; }
             var g = _igBand.Lab;
+            PumpLongGoal(g, age, total);
             PumpLabWord(g);
             g.Seen = Environment.TickCount;
             float leave = Mathf.Clamp01(1f - (total - age) / LabLeave);   // 0 until the last half second
             if (_igMode == IgMode.BandPullback) { g.Stage.Pose(0, 0, 1f - Mathf.Clamp01(age / (float)IgBandPullback)); return; }
             float pre = g.Folded ? 0f : LabPre(g.Kind), t = age - pre, u = g.U;
-            bool settled = t > 1.9f && g.WordJob == null, wait = g.Kind == LabKind.Check && !g.Folded;
+            bool settled = t > 1.9f && g.WordJob == null && age > g.LongAt + .6f, wait = g.Kind == LabKind.Check && !g.Folded;
             if (wait) g.Wait.Pose(Mathf.Sin(age * 2.4f) * (g.PlateW * .5f - 112f) * u, 0, LabSeg(age, .5f, .3f) * (1f - leave));   // one small box while the check runs
             if (g.Settled && settled && leave <= 0f) return;   // nothing left to move: no writes until the end
             g.Settled = settled;
@@ -851,14 +886,15 @@ namespace SeasonReview
 
             // In: the field opens from its middle, the sheet goes on to both sides, the letters rise, the score rolls over. Out: the same way back.
             float shut = LabSeg(leave, .5f, .5f), back = LabSeg(leave, 0f, .6f), pop = g.Keep ? 1f : LabOut(LabSeg(age, 0f, .26f));
-            g.Plate.Pose(0, 0, age <= 0f && !g.Keep ? 0f : 1f - shut * shut, pop * (1f - shut * shut * shut), 0f, 1f);
+            float grown = g.More <= 0f ? 1f : LabBack(LabSeg(age, g.LongAt, .5f)), lack = (1f - grown) * g.More;   // units it still has to stretch
+            g.Plate.Pose(0, 0, age <= 0f && !g.Keep ? 0f : 1f - shut * shut, pop * (1f - shut * shut * shut) * (1f - lack / (LabWide + g.More)), 0f, 1f);
             float sheet = (g.Keep ? 1f : LabOut(LabSeg(age, .16f, .38f))) * (1f - back * back * back), faces = (g.Keep ? 1f : LabSeg(age, .34f, .24f)) * (1f - LabSeg(leave, 0f, .3f));
             float roll = LabOut(g.Keep ? LabSeg(t, .25f, .4f) : LabSeg(t, .6f, .45f)), grow = LabOut(g.Keep ? 1f : LabSeg(t, .8f, .35f));
-            float half = SheetWide * .5f * u;
+            float half = (SheetWide + g.More) * .5f * u;
             for (int i = 0; i < 2; i++)
             {
                 bool his = (i == 0) == _igHomeScored; float inner = i == 0 ? 1f : -1f;
-                g.Wings[i].Pose(0, 0, sheet > 0f ? 1f : 0f);
+                g.Wings[i].Pose(inner * lack * .5f * u, 0, sheet > 0f ? 1f : 0f);
                 g.Grounds[i].Pose(inner * (1f - sheet) * half * .5f, 0, 1f, sheet, 0f, 1f);
                 (i == 0 ? g.HomeCrest : g.AwayCrest).Pose(0, 0, faces);
                 g.Digits[i].Pose(0, 0, faces * (his || g.Kind == LabKind.Cancel ? 1f : .5f));

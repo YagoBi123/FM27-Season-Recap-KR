@@ -158,7 +158,7 @@ var H = window.YG_CT(),esc = H.esc,num = H.num,cn = H.cleanName;
   function kpis(d, M, wide) {
     var r = M.T.ra ? M.T.rs / M.T.ra : null, cells = [[M.T.a, '경기'], [M.T.g, '골'], [M.T.x, '도움'], [r ? num(r, 2) : '–', '평균 평점']];
     if (wide) cells.push([M.honours != null ? M.honours : M.p.trophies.length, M.honours != null ? '우승' : '우승 (우리 팀)'], [M.clubs, '클럽']);
-    cells.push([M.tier ? esc(M.tier[2]) : '–', '등급', 'tier']);
+    if (M.tier) cells.push([esc(M.tier[2]), '등급', 'tier']);
     return '<div class="ct-kpis n' + cells.length + '">' + cells.map(function (c) { return '<div class="ct-k' + (c[2] ? ' ' + c[2] : '') + '"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join('') + '</div>';
   }
   function lane(d, M) {
@@ -251,15 +251,16 @@ var H = window.YG_CT(),esc = H.esc,num = H.num,cn = H.cleanName;
     if (!M) return '<div class="pd-sec"><h3>📜 커리어 타임라인</h3><p class="empty">이 선수가 경기에 나서면 타임라인이 시작돼요.</p></div>';
     // A summary only (jacob 12-04: the drawer is a 요약판): numbers, the season bars, the five moments that matter most
     // (two from before 야고비, three of its own), and one button to the whole timeline.
+    var one = M.bars.length < 2 && !M.pre.length;   // pl-stat-v1: in a first season the window's head already has these totals and one bar is no graph
     var PRI = { tier: 9, goals: 8, hat: 7, fgoal: 6, debut: 5, join: 5, apps: 4, r9: 3, card: 2, left: 5 };
     var preTop = M.auto.filter(function (a) { return /🏠|🔁|🔥|💯|⭐/.test(a[1]); }).slice(-2);
     if (preTop.length < 2) preTop = M.auto.slice(-2);
-    var liveTop = M.ev.filter(function (e) { return PRI[e.kind]; }).sort(function (x, y) { return PRI[y.kind] - PRI[x.kind] || String(y.date).localeCompare(String(x.date)); }).slice(0, 3)
+    var liveTop = M.ev.filter(function (e) { return PRI[e.kind]; }).sort(function (x, y) { return PRI[y.kind] - PRI[x.kind] || String(y.date).localeCompare(String(x.date)); }).slice(0, one ? 8 : 3)
       .sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); });
     var rows = liveTop.map(function (e) { return evRow(d, M, e).replace('class="ct-ev"', 'class="ct-ev live"'); }).join('')
       + preTop.slice().reverse().map(function (a) { return '<div class="ct-ev pre"><span class="ct-dt">' + esc(a[0]) + '</span><span class="ct-ic">' + a[1] + '</span><div><div class="ct-et">' + esc(a[2]) + '</div><div class="ct-ed">📼 세이브 이전 · FM 기록</div></div><span></span></div>'; }).join('');
     var nPre = M.pre.length, nEv = M.ev.length;
-    return '<div class="pd-sec ct"><h3>📜 커리어 타임라인<small>' + (nPre ? 'FM ' + nPre + '시즌 · ' : '') + '야고비 장면 ' + nEv + '개</small></h3>' + kpis(d, M, false) + lane(d, M)
+    return '<div class="pd-sec ct"><h3>📜 커리어 타임라인<small>' + (nPre ? 'FM ' + nPre + '시즌 · ' : '') + '야고비 장면 ' + nEv + '개</small></h3>' + (one ? '' : kpis(d, M, false) + lane(d, M))
       + (rows ? '<div class="ct-sec ct-top"><div class="ct-sh"><h4>핵심 순간</h4><span class="ct-note">🎬 야고비 · 📼 FM</span></div><div class="ct-tl">' + rows + '</div></div>' : '')
       + '<button type="button" class="ct-all" data-ctl="' + esc(M.p.k) + '">전체 타임라인 보기 ▸</button></div>';
   }

@@ -52,7 +52,7 @@
       .ifp-foot b{color:#ffd070}
       .ifp-foot span{min-width:0;overflow-wrap:anywhere}
       .ifp-foot span:last-child{margin-left:auto;color:#9fb1c6}
-      .ifp-frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate;background:#112336;container-type:inline-size;font:700 clamp(9px,1.65cqw,14px)/1.15 "Segoe UI","Malgun Gothic","Noto Sans CJK KR",sans-serif;font-variant-numeric:tabular-nums}
+      .ifp-frame{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate;background:#112336;container-type:inline-size;font:700 clamp(9px,1.65cqw,14px)/1.15 "Segoe UI",YgLatin,"Malgun Gothic","Noto Sans CJK KR",sans-serif;font-variant-numeric:tabular-nums}
       .ifp-frame *{margin:0;padding:0;text-transform:none;letter-spacing:0;font-size:inherit;line-height:inherit}
       .ifp-ground,.ifp-ground svg,.ifp-layer,.ifp-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       .ifp-ground{overflow:hidden;background:

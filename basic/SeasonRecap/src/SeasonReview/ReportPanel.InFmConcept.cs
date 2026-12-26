@@ -59,7 +59,7 @@ namespace SeasonReview
             "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon,
             "alley" => Alley, "snack" => Snack, "bill" => Bill, "groovy" => Groovy,
             "crst" => CrstOf(club), "hanji" => Hanji, "pure" => Pure, "dlab" => Dlab, "metro" => Metro,
-            "isle" => IsleOf(club), "nova" => Nova, "fcut" => Fcut, _ => JerseyOf(club)
+            "isle" => IsleOf(club), "nova" => Nova, "fcut" => Fcut, _ when CompArt.Of(id) is { } k => new(id, k.Bg, k.Head, k.Cell, k.Line, k.Ink, k.Soft, k.Dim, k.Hot, k.Mark, k.Bad, k.Round, k.Light), _ => JerseyOf(club)
         };
 
         internal bool Concept => ConceptArt.Known(Id);
@@ -69,26 +69,26 @@ namespace SeasonReview
         {
             "depart" => Hex(0x15171a), "arcade" => Accent,
             "jersey" => ConceptArt.Lum(Pack(Head)) > ConceptArt.PaleClub ? Text : Hex(0xfff6e4),
-            "alley" => Hex(0xffe3f0), "bill" or "crst" or "hanji" or "pure" => Text, "groovy" => Hex(0xffe2a0), "dlab" or "metro" or "nova" or "fcut" => Color.white, "isle" => ConceptArt.Pale(Pack(Head)) ? Text : Color.white, _ => Hex(0xfff8ee)
+            "alley" => Hex(0xffe3f0), "bill" or "crst" or "hanji" or "pure" => Text, "groovy" => Hex(0xffe2a0), "dlab" or "metro" or "nova" or "fcut" => Color.white, "isle" => ConceptArt.Pale(Pack(Head)) ? Text : Color.white, _ when CompArt.Of(Id) is { } k => Hex(k.Tag), _ => Hex(0xfff8ee)
         };
         // A full and a tiring meter. Both stand on Track.
         internal Color Fit => Id switch
         {
             "manga" => Hex(0x1f9140), "arcade" => Hex(0x5dff8a), "depart" => Hex(0xf4f5f7), "najeon" => Hex(0x8fe8d4),
             "alley" => Hex(0x4fdcff), "snack" => Hex(0x1f8a4c), "bill" => Text, "groovy" => Hex(0x1f6f6b),
-            "crst" => Text, "hanji" => Text, "pure" => Hex(0x0a6fe0), "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), "isle" => Text, "nova" => Hex(0x38d6ff), "fcut" => Hex(0x1fe06c), _ => Hex(0x2f8a4e)
+            "crst" => Text, "hanji" => Text, "pure" => Hex(0x0a6fe0), "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), "isle" => Text, "nova" => Hex(0x38d6ff), "fcut" => Hex(0x1fe06c), _ when CompArt.Of(Id) is { } k => Hex(k.Hot), _ => Hex(0x2f8a4e)
         };
         internal Color Tiring => Id switch
         {
             "manga" => Hex(0xe6202e), "arcade" => Hex(0xff5c9e), "depart" => Hex(0xff8a78), "najeon" => Hex(0xff8f7d),
             "alley" => Hex(0xff7a8e), "snack" => Hex(0xc3170f), "bill" => Hex(0xc4161c), "groovy" => Hex(0xc2330f),
-            "crst" => Light ? Hex(0xa11b22) : Hex(0xffb09c), "hanji" => Hex(0xb3261e), "pure" => Hex(0xd1372b), "dlab" => Hex(0xffb07a), "metro" => Hex(0xe2542b), "isle" => Hex(0xe0003c), "nova" => Hex(0xff5f9a), "fcut" => Hex(0xff5a6e), _ => Hex(0xc02a33)
+            "crst" => Light ? Hex(0xa11b22) : Hex(0xffb09c), "hanji" => Hex(0xb3261e), "pure" => Hex(0xd1372b), "dlab" => Hex(0xffb07a), "metro" => Hex(0xe2542b), "isle" => Hex(0xe0003c), "nova" => Hex(0xff5f9a), "fcut" => Hex(0xff5a6e), _ when CompArt.Of(Id) is { } k => Hex(k.Bad), _ => Hex(0xc02a33)
         };
         internal Color TiredRow => Id switch
         {
             "manga" => Hex(0xffe3e1), "arcade" => Hex(0x4a1245), "depart" => Hex(0x3a2422), "najeon" => Hex(0x4c1613),
             "alley" => Hex(0x46172c), "snack" => Hex(0xffd9d0), "bill" => Hex(0xf7ded4), "groovy" => Hex(0xffcfb8),
-            "crst" => Hex(Light ? Tint(Pack(Bg), 0xa11b22, .25) : Tint(Pack(Bg), 0, .4)), "hanji" => Hex(0xe8c9b4), "pure" => Hex(0xfbe0dc), "dlab" => Hex(0x4a2338), "metro" => Hex(0xfde0d6), "isle" => Hex(0xffdfe4), "nova" => Hex(0x3a1070), "fcut" => Hex(0x43202a), _ => Hex(0xf6d3cd)
+            "crst" => Hex(Light ? Tint(Pack(Bg), 0xa11b22, .25) : Tint(Pack(Bg), 0, .4)), "hanji" => Hex(0xe8c9b4), "pure" => Hex(0xfbe0dc), "dlab" => Hex(0x4a2338), "metro" => Hex(0xfde0d6), "isle" => Hex(0xffdfe4), "nova" => Hex(0x3a1070), "fcut" => Hex(0x43202a), _ when CompArt.Of(Id) is { } k => Hex(Tint(k.Bg, k.Bad, k.Light ? .16 : .28)), _ => Hex(0xf6d3cd)
         };
     }
 
@@ -237,6 +237,7 @@ namespace SeasonReview
                     bg = Color.clear;
                     fg = P4Rgb(tier switch { 4 => 0xffe24a, 3 => 0x5dff8a, 2 => 0xffffff, _ => 0xff7fb0 });
                     return;
+                case var id when CompArt.Of(id) is { } k: (back, ink) = tier switch { 4 => (k.Fill, k.FillInk), 3 => k.Light ? (k.Low, 0xffffff) : (k.Hot, k.Low), 2 => (k.Track, k.Ink), _ => (k.Bad, k.Light ? 0xffffff : k.Low) }; break;
                 default:
                     int cloth = InFmLook.Rgb(look.Accent);
                     (back, ink) = tier switch { 4 => (ConceptArt.Mix(cloth, 0x120608, .45), 0xffe08a), 3 => (cloth, 0xffffff), 2 => (0xe6d9b8, 0x2a1a16), _ => (0x5a5046, 0xffffff) };

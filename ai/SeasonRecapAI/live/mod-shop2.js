@@ -7,7 +7,7 @@
 
   const feature={}, slots=['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
   // fm-only-v1: old 중계 items that the new web windows don't wear (jacob 12-22: keep, mark as FM-inside only)
-  function fmOnly(cat,id){ if(id==='base' || /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(id)) return false; if(cat==='ovtop') return true; if(/^(bcast|sprint|folio|orbit)$/.test(id)) return /^(ovset|cap|ovfjc|ovgoal|ovpp|ovother)$/.test(cat); return false; }
+  function fmOnly(cat,id){ if(id==='base' || /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(id)) return false; if(cat==='ovtop') return true; if(/^(bcast|sprint|folio|orbit)$/.test(id)) return /^(ovset|cap|ovfjc|ovgoal|ovpp|ovother)$/.test(cat); return false; }
   const families=['manga','arcade','depart','najeon','jersey','alley','snack','bill','groovy','crst','hanji','pure','dlab','metro','isle','nova','fcut','bcast','sprint','folio','orbit'];
   const split=key=>[key.split('.')[0],key.slice(key.indexOf('.')+1)];
   const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,11 +47,11 @@
 
 
   // The five sets of ovt-v3 come with a win, a title and a save scene of their own: three more scenes in their detail view.
-  const FIVE=/^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/;
+  const FIVE=/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/;
   const art = (function () {
     // Local display models only. Never invoke a legacy preview, trial, wear or save path.
     const slots = ['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
-    const GOAL_FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
+    const GOAL_FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
     // shop-real-v1 (jacob 12-24 "밑에 얘들 왜 안보이지"): items whose card said the same for every design now wear their own live CSS (shSample, markup only).
     const REAL = /^(ovtop|ovpred|ovchat|ovnick|ovbadge|ovfjc|nplate|cback|ntag|jar|cpack|mcst|mcsea|mcft|mclt|mcsay|mctl|mcsub|mxp|mxf|htb|ovng|opn|cer|nxc|scb|engr|ovcard|ovsub|ovrank|ovko|ovwh|ovft)$/, KEEP = /^(ovfjc\.margin|ovchat\.(scarf|group|radio|bus|glass|forum|prog|s27|sidelight))$/;
     const ICON = /^(bmi|tl|q15|big|use)$/, CORNER = /^(frame|dbg)$/;   // the design's own sign: in the middle, or in a corner of a card that already differs
@@ -413,7 +413,7 @@
       else sample=panel(part,look,team,current.name||'기본',current.kind||'경기 기록');
       if(type!=='hero'&&id!=='base'&&!set&&!sets[look]&&(REAL.test(part)&&!KEEP.test(part+'.'+look)||part==='cap'&&/^(neon|gold|holo|comic)$/.test(look))) sample=real(part,look)||sample;
       if(type!=='hero'&&(ICON.test(part)||CORNER.test(part))) sample=signed(sample,part,look,team);
-      const concept=slots.includes(part)&&/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(look);
+      const concept=slots.includes(part)&&/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(look);
       const front=(x,y,s,angle=0)=>put(sample,x,y,s,angle,'s2a-face');
       // goalfx-v1: a bought centre goal scene is shown as itself, on the pitch. mod-goalfx.js paints the canvas after the page is in place.
       if(part==='ovgoal'&&GOAL_FX.test(look)) return '<span class="s2a-art s2a-pitch" aria-hidden="true"><svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" focusable="false">'
@@ -632,6 +632,7 @@
     if (!s || !it || !ledgerOwn(s,key) || id === 'base' || /^(ptdeco|ptknit|pfin|title|engr|use)$/.test(c)) return null;
     if (X.secret(c,id) || /^(trk|dex|engr):/.test(it[4]) || !(it[2] > 0) || (/^s\d\d$/.test(id) && +id.slice(1) !== Z.yy())) return null;
     if (group && group !== key && ledgerOwn(s,group)) return null;
+    if ((s.compLinks || []).some(function(k){ return k === key || k === group; })) return null;   // its price already came off the 대회 큰 세트
     var P = (s.paid || {})[key], keys = [key];
     if (group === key) {
       keys = keys.concat(receiptLinks(s,key));
@@ -692,7 +693,7 @@
   const places={"ovset":["tv","중계 세트"],"ovfjc":["tv","득점 카드 케이스"],"ovpp":["tv","선수 기록판"],"ovtop":["tv","정보창"],"ovgoal":["tv","골 장면"],"ovother":["tv","타 구장 득점"],"fxwin":["tv","승리 장면"],"fxcup":["tv","우승·승격 장면"],"fxmom":["tv","MOM 장면"],"fxsave":["tv","선방 장면"],"fxone":["tv","경기 순간"],"ovrank":["tv","순위 변동"],"ovko":["tv","킥오프"],"ovcard":["tv","경고·퇴장"],"ovsub":["tv","교체 소식"],"ovft":["tv","경기 종료 카드"],"ovwh":["tv","종료 카드 등장"],"sbst":["pitch","매치센터 점수판"],"goal":["pitch","골 알림 띠"],"horn":["pitch","골 소리"],"engr":["pitch","우승 명판"],"ntag":["pitch","시즌 득점 꼬리표"],"mcsay":["pitch","점수판 아래 한마디"],"bmi":["pitch","빅매치 시작"],"flow":["pitch","경기 흐름 선"],"flg":["pitch","그래프 골 표시"],"xgs":["pitch","누적 xG 선"],"q15":["pitch","15분 요약"],"mcst":["pitch","경기 기록 막대"],"mctl":["pitch","타임라인 득점 줄"],"tl":["pitch","타임라인 기호"],"mcsea":["pitch","득점·도움 표"],"mclt":["pitch","우리 팀 순위 줄"],"mxp":["pitch","포메이션 바탕"],"mxf":["pitch","선수 사진 테두리"],"rt":["pitch","평점 색"],"crown":["pitch","최고 평점 표시"],"mcsub":["pitch","교체 제안"],"htb":["pitch","하프타임"],"mcft":["pitch","매치센터 결과"],"bg":["pitch","경기 배경"],"ovchat":["chat","채팅 창 틀"],"ovnick":["chat","내 이름표"],"ovpred":["chat","예측 카드 겉면"],"ovng":["chat","다음 골 카드 겉면"],"ovbadge":["chat","내 순위 배지"],"emote":["chat","응원 문구"],"title":["chat","감독 칭호"],"cap":["user","비서 자막"],"frame":["user","비서 사진 액자"],"voice":["user","비서 문체"],"gpack":["user","득점 대사"],"dth":["book","홈 카드 테마"],"ltb":["book","홈 순위표"],"paper":["book","오늘 신문 미리보기"],"troom":["book","트로피 진열장"],"nplate":["book","감독 명패"],"opn":["book","시즌 첫 일정"],"cer":["book","우승 장면"],"nxc":["book","다음 경기 카드"],"scb":["book","이적 후보 보드"],"album":["cards","시즌 앨범 표지"],"ccase":["cards","앨범 케이스"],"cback":["cards","카드 뒷면"],"cpack":["cards","카드 포장"],"dbg":["cards","시즌 덱 바탕"],"jar":["cards","시즌 보너스 용기"],"big":["box","구단 기념물"],"use":["ticket","한 번 쓰기"],"set":["pitch","화면 코디"]};
 
 
-  const areaNames={home:'상점 홈',tv:'중계',pitch:'경기 화면',chat:'팬 채팅',user:'비서',book:'홈 · 기록',cards:'클럽하우스',calendar:'이번 시즌',ticket:'한 번 쓰기',box:'큰 목표',wish:'찜한 상품',all:'전체 상품',mine:'내 옷장',ledger:'가계부',archive:'보관함'};
+  const areaNames={home:'상점 홈',tv:'중계',pitch:'경기 화면',chat:'팬 채팅',user:'비서',book:'홈 · 기록',cards:'클럽하우스',calendar:'이번 시즌',ticket:'한 번 쓰기',box:'큰 목표',wish:'찜한 상품',all:'전체 상품',comp:'대회 큰 세트',mine:'내 옷장',ledger:'가계부',archive:'보관함'};
   const extras=()=>typeof special!=='undefined'?special:null;
   const town=c=>/^(ptdeco|ptknit|pfin)$/.test(c);
   const valid=k=>k&&k.includes('.')&& !town(split(k)[0]);
@@ -825,7 +826,8 @@
       }
     }
     if(v.view==='list')listing(v);
-    if(v.view==='custom')v.custom=ledgerView(s);
+    if(v.view==='custom')v.custom=ui.group==='comp'?compView():ledgerView(s);
+    if(v.view==='home'||v.view==='list'&&v.group==='tv'&&v.tab==='six'&&!v.q)v.big=compBanner();
     if(v.view==='detail'){
       const i=v.selected=entry(ui.selected);
       if(!i){nav('home');return model();}
@@ -845,7 +847,7 @@
   function notify(msg){if(ui)ui.notice=msg;draw();}
   function nav(group){
     pending=null;quietDemo();
-    ui={view:group==='mine'||group==='home'?group:group==='ledger'?'custom':'list',group,
+    ui={view:group==='mine'||group==='home'?group:group==='ledger'||group==='comp'?'custom':'list',group,
       selected:'',slot:0,current:false,tab:group==='tv'?'six':group==='mine'?'on':'all',
       limit:12,q:'',filter:'all',sort:'type',menu:false,expanded:false,notice:''};
   }
@@ -869,6 +871,49 @@
     else return quit();
     draw();
   }
+  // comp-day-v1: the 대회 큰 세트 page lives in mod-compset.js (read when a page that shows it is opened)
+  let compAsked=false;
+  const compSet=()=>{
+    if(!Y.mods.compset&&!compAsked){compAsked=true;Y.loadMod('compday',()=>Y.loadMod('compart',()=>Y.loadMod('compset',()=>{if(root)draw();})),()=>{compAsked=false;});}
+    return Y.mods.compset;
+  };
+  function compView(){const m=compSet();return m?m.view(compQuote(liveShop())):'<p>불러오는 중이에요.</p>';}
+  function compBanner(){const m=compSet();return m&&m.sale()?m.banner(compQuote(liveShop())):'';}
+  // What was paid for the EPL and Champions League sets (and their single pieces) comes off the price. Those receipts are then tied to the big set.
+  function compQuote(s){
+    const m=Y.mods.compset,unit=X.CUR.per,keys=[];
+    for(const id of ['isle','nova']){
+      const k='ovset.'+id;
+      if(s.own?.[k]&&receiptValue(s,k))keys.push(k);
+      keys.push(...receiptLinks(s,k).filter(x=>receiptValue(s,x)));
+    }
+    const list=m.PRICE,credit=Math.min(list,keys.reduce((v,k)=>v+receiptValue(s,k),0)/unit),due=Math.round(list-credit),wallet=Math.max(0,(s.earned||0)-(s.spent||0))/unit;
+    const own=!!s.own?.['comp.all'],blocked=X.ov||(data()).archive?'읽기 전용이에요':!s.ret4?'장부를 저장하지 못했어요':'';
+    return {list,credit:list-due,due,wallet,own,keys,blocked,need:own?0:Math.max(0,due-wallet),token:JSON.stringify([ledgerStamp(s),due,keys,own,blocked])};
+  }
+  function compBuy(){
+    const m=compSet();if(!m||!m.sale())return;
+    const q=compQuote(liveShop());
+    if(q.own||q.blocked||q.need)return notify(q.blocked||(q.need?fmt(q.need)+' 부족해요.':'이미 갖고 있어요.'));
+    pending={title:'구매 확인',button:'세트 받기',done:'대회 큰 세트를 받았어요. 다음 경기 날부터 바뀌어요.',
+      html:'<p>대회 큰 세트　'+fmt(q.due)+'</p>'+(q.credit?'<p>이미 산 세트 값 '+fmt(q.credit)+'를 뺐어요. 그 세트는 그대로 쓸 수 있지만 따로 환불할 수는 없어요.</p>':'')+'<p>산 뒤 남는 코인　'+fmt(q.wallet-q.due)+'</p><p>이 세트는 환불이 안 돼요.</p>',
+      run:()=>{
+        const ok=tx(s=>{
+          const now=compQuote(s),at=Date.now(),raw=Math.round(now.due*X.CUR.per);
+          if(now.token!==q.token||now.own||now.need||now.blocked)return false;
+          s.spent+=raw;s.own['comp.all']=1;s.paid=s.paid||{};s.paid['comp.all']=[raw,at];s.compLinks=now.keys;
+        });
+        if(ok)m.bought();
+        return ok;
+      }};
+    draw();
+  }
+  // club-stall-v1: the shop front of the ledger (mod-clubstall.js, read when this page is opened)
+  let stallAsked=false;
+  const stall=()=>{
+    if(!Y.mods.clubstall&&!stallAsked){stallAsked=true;Y.loadMod('clubstall',()=>{if(root&&ui.group==='ledger')draw();},()=>{stallAsked=false;});}
+    return Y.mods.clubstall;
+  };
   function ledgerView(s){
     const rows=Object.entries(s.paid||{}).filter(([k,r])=>r&&r[0]>0&&valid(k)).sort((a,b)=>b[1][1]-a[1][1]);
     const first=Object.keys(s.wish||{}).filter(k=>s.wish[k]).map(entry).find(i=>i&&!i.own&&!i.blocked)||
@@ -876,11 +921,11 @@
     const lines=(s.x3?.log||[]).slice(0,10).map(r=>'<p>'+esc(r.nm)+'　'+fmt(r.pr/X.CUR.per)+'</p>').join('');
     const receipt=([k,r])=>{
       const i=entry(k);
-      return '<div class="ys2-row">'+(i?cmd('detail',k,i.name):esc(k))+'<span>'+fmt(r[0]/X.CUR.per)+'</span>'+
+      return '<div class="ys2-row">'+(k==='comp.all'?cmd('go','comp','대회 큰 세트'):i?cmd('detail',k,i.name):esc(k))+'<span>'+fmt(r[0]/X.CUR.per)+'</span>'+
         (refundInfo(k)?cmd('refund',k,'환불 조건 보기'):'')+'</div>';
     };
     const recent=(s.log||[]).filter(r=>r&&!r.pot&&!r.qr).slice(0,10);
-    return '<section class="ys2-books"><h2>가계부</h2><div class="ys2-panel"><h3>남은 코인　'+fmt(X.wallet()/X.CUR.per)+'</h3>'+
+    return '<section class="ys2-books"><h2>구단 매점</h2>'+(stall()?stall().html(s,X.CUR.per):'')+'<div class="ys2-panel"><h3>남은 코인　'+fmt(X.wallet()/X.CUR.per)+'</h3>'+
       '<p>번 코인　'+fmt(s.earned/X.CUR.per)+'　 ·　 쓴 코인　'+fmt(s.spent/X.CUR.per)+'</p>'+
       (first?'<p>'+(first.wish?'찜 목표':'가까운 목표')+'　'+cmd('detail',first.key,first.name)+'　'+fmt(first.due)+(first.need?'　'+fmt(first.need)+' 부족'+(first.matches?' · 약 '+first.matches+'경기':''):'　구매 가능')+'</p>':'')+
       '<p>'+(recent.length<3?'경기가 적어 어림값':'최근 정산 '+recent.length+'경기')+'　경기당 '+fmt(Math.round(X.perMatch()/X.CUR.per))+'</p></div>'+
@@ -892,7 +937,7 @@
   }
   // goal-foe-v1 (jacob 12-24 22:42 KST): one purchase serves our goals and the goals against. The scene for ours is the worn piece, the one against is
   // pieces.goal.against in the FM settings. Without FM only the first can be chosen.
-  const GOAL_FX=/^ovgoal\.(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
+  const GOAL_FX=/^ovgoal\.(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
   const foeOf=c=>{const g=c&&c.pieces&&c.pieces.goal;return g&&g.on===true&&g.theirs!==false?g.against||'line':'';};
   function setFoe(id,said,both){
     Y.loadMod('goalpick',()=>{const p=Y.mods.goalpick;
@@ -1053,6 +1098,8 @@
     if(pending&&op!=='cancel'&&op!=='accept'&&op!=='goalfor')return;
     ui.notice='';const stopping=op==='listen'&&stopDemo;quietDemo();if(stopping)return draw();
     if(op==='close')return quit();
+    if(op==='cp-buy')return compBuy();
+    if(op.startsWith('cp-')){compSet()?.act(op,k);return draw();}
     if(op==='go')nav(k);
     else if(op==='back')return back();
     else if(op==='menu')ui.menu=!ui.menu;
@@ -1154,13 +1201,13 @@ function page(v) {
     clock:'M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M12 6V12L16 14'};
   const groups = {home:'상점 홈', mine:'내 옷장', wish:'찜한 상품', tv:'중계', pitch:'경기 화면',
     chat:'팬 채팅', user:'비서', book:'홈 · 기록', cards:'클럽하우스', calendar:'이번 시즌',
-    ticket:'한 번 쓰기', box:'큰 목표', ledger:'가계부', all:'전체 상품'};
-  const concept = i => !!i && /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(i.id) && /^(ovset|ovfjc|ovpp|ovtop|ovgoal|cap|ovother)$/.test(i.cat);
+    ticket:'한 번 쓰기', box:'큰 목표', ledger:'구단 매점', all:'전체 상품'};
+  const concept = i => !!i && /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(i.id) && /^(ovset|ovfjc|ovpp|ovtop|ovgoal|cap|ovother)$/.test(i.cat);
   // The concept sets dress the fan chat and the full-time window where the older ones had other-ground goals.
-  const labels = ['득점 카드','선수 기록','정보창','골 장면','비서 자막',concept(v.selected || v.hero)?/^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test((v.selected || v.hero).id)?'종료 창':'팬 채팅':'타 구장'];
+  const labels = ['득점 카드','선수 기록','정보창','골 장면','비서 자막',concept(v.selected || v.hero)?/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test((v.selected || v.hero).id)?'종료 창':'팬 채팅':'타 구장'];
   const symbols = ['cards','list','tv','pitch','chat','layers','pitch','cards','shield'];
   if(v.selected && v.selected.cat==='ovset' && FIVE.test(v.selected.id)) labels.push('승리 장면','우승 장면','선방 장면');
-  const six = i => i && (i.six || (i.cat === 'ovset' && /^(folio|sprint|orbit|bcast|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(i.id)));
+  const six = i => i && (i.six || (i.cat === 'ovset' && /^(folio|sprint|orbit|bcast|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(i.id)));
   const part = i => i && /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)$/.test(i.cat);
   const bare = i => i ? String(i.name || '').replace(/ 세트$/,'').replace(/^(폴리오|스프린트|오비트|방송|만화 한 컷|오락실 대전|출발 안내판|나전칠기|유니폼|네온 골목|분식집 메뉴판|영수증|70년대 포스터|엠블럼|먹과 한지|깔끔 화이트|데이터 분석실|노선도) (정보창|득점 카드|선수 기록판|골 띠|비서 자막|타 구장 득점|팬 채팅|경기 종료 창)$/,'$1') : '기본';
   const slot = i => six(i) ? v.slot || 0 : i && i.slot >= 0 ? i.slot : 0;
@@ -1197,7 +1244,7 @@ function page(v) {
       '<label class="ys2-search">'+ico('search')+'<input data-search type="search" autocomplete="off" aria-label="상품명이나 적용 화면 검색" placeholder="상품명이나 적용 화면 검색" value="'+text(v.q)+'">'+(v.q?'':'<kbd>/</kbd>')+'</label>'+
       button('go','mine',ico('hanger')+'내 옷장','ys2-narrow')+
       '<span class="ys2-wide">'+text(v.scope || '이번 커리어')+'</span><strong class="ys2-narrow">'+text(v.team)+'</strong>'+
-      button('go','ledger',coin+fmt(v.wallet),'ys2-wallet','가계부 · '+fmt(v.wallet))+
+      button('go','ledger',coin+fmt(v.wallet),'ys2-wallet','구단 매점 · '+fmt(v.wallet))+
       button('close','','<span class="ys2-wide">닫기</span>'+ico('close'),'ys2-close','상점 닫기')+'</div>'+
       (v.menu?button('menu','','','ys2-shade ys2-narrow','메뉴 닫기'):'')+
       '<nav class="ys2-nav'+(v.menu?' ys2-open':'')+'" aria-label="상점 분류">'+
@@ -1227,7 +1274,7 @@ function page(v) {
       link('go','mine','내 옷장')+'</div>'+(worn.length?worn.slice(0,4).map(x=>button('detail',x.key,
       itemIcon(x)+'<span>'+text(kindWorn(x))+'</span><strong>'+text(bare(x))+'</strong>','ys2-nowrow')).join(''):suggestions()));
     return '<div class="ys2-home ys2-scroll">'+heading('상점 홈','경기마다 모은 Y코인으로 화면을 꾸며 보세요.',link('go','ledger','코인 내역'))+
-      '<div class="ys2-feature">'+feature+installed+'</div><div class="ys2-subtitle"><h3>한 곳만 바꾸기</h3>'+link('go','all','단품 전체')+'</div>'+
+      (v.big||'')+'<div class="ys2-feature">'+feature+installed+'</div><div class="ys2-subtitle"><h3>한 곳만 바꾸기</h3>'+link('go','all','단품 전체')+'</div>'+
       '<div class="ys2-homecards">'+(v.home||[]).map(i=>tile(i,true)).join('')+'</div>'+
       button('go','calendar',ico('calendar')+'<b>'+text(String(v.season||'').replace(/^20/,''))+' 시즌 기획전</b><span>이번 시즌에 고른 디자인은 다음 시즌에도 쓸 수 있어요.</span><strong>둘러보기 '+ico('next')+'</strong>','ys2-season')+'</div>';
   }
@@ -1278,7 +1325,7 @@ function page(v) {
     const empty = !v.items.length;
     const reset = v.group==='wish' && !v.q ? button('go','all','상품 보기','ys2-btn') : button('reset','','필터 지우기','ys2-btn');
     return '<div class="ys2-list">'+heading(v.title||groups[v.group],isTV?'단품을 벗으면 그 자리는 입은 세트를 따라요.':'',
-      isTV?button('off','sets',ico('undo')+'세트와 6칸 전부 벗기','ys2-btn'):'')+tabs()+
+      isTV?button('off','sets',ico('undo')+'세트와 6칸 전부 벗기','ys2-btn'):'')+tabs()+(v.big||'')+
       '<div class="ys2-columns'+(empty?' ys2-empty':'')+'"><div class="ys2-browse">'+filters()+(v.options?panel('ys2-options',v.options):'')+
       '<div class="ys2-scroll ys2-grid'+(big?' ys2-big':'')+'">'+(empty?'<div>'+note(v.group==='wish'&&!v.q?'찜한 상품이 없어요.':'조건에 맞는 상품이 없어요.')+reset+'</div>':
       v.items.map(i=>tile(i)).join(''))+'</div>'+
@@ -1351,7 +1398,7 @@ function page(v) {
         row('쓸 코인',fmt(i.due),'ys2-total')+
         '<div class="ys2-balance"><span>잔액</span><b>'+fmt(v.wallet)+'</b>'+ico('go')+'<strong>'+fmt(v.wallet-i.due)+'</strong></div>'+
         (msg?'<b>'+text(msg)+'</b>':'')+
-        (c.refund?'<div class="ys2-terms">'+note(c.refund)+'<details><summary>환불 조건 보기</summary>'+note(c.help || '환불 기한과 조건은 가계부의 구매 내역에서 확인해요.')+'</details></div>':'');
+        (c.refund?'<div class="ys2-terms">'+note(c.refund)+'<details><summary>환불 조건 보기</summary>'+note(c.help || '환불 기한과 조건은 구단 매점의 구매 내역에서 확인해요.')+'</details></div>':'');
     }
     return '<div class="ys2-veil"><div class="ys2-dialog" role="dialog" aria-modal="true" aria-labelledby="ys2-confirm"'+(i?'':' data-do="generic"')+'>'+
       '<div class="ys2-flex"><h3 id="ys2-confirm">'+text(c.title || (i?'구매 확인':'확인'))+'</h3>'+button('cancel','',ico('close'),'','취소')+'</div>'+
@@ -1524,11 +1571,11 @@ function page(v) {
       const part=i.six?slots[slot]:c;
       const piece=({ovfjc:'scorer', ovpp:'pp', ovtop:'notice|mcard', ovother:'pktrack', ovgoal:'goal', cap:'cap', ovchat:'chat', ovnick:'chat', ovpred:'chat', ovng:'chat', ovbadge:'chat'})[part];
       const chat=piece==='chat';
-      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s[0-9][0-9]|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush)$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
+      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s[0-9][0-9]|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|glass|grass|block|pulse|brush)$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
       const supported=chat||piece&&(i.six||partFamily(i.key)||custom||i.id==='base');
       const show=supported&&panelState(piece);
       i.visible=show===true;
-      i.info=!supported?'이전 창 전용 · 예시만 보기':(chat?'팬 채팅':/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(i.id)&&slots.includes(part)?{ovfjc:'골 선수 카드',ovpp:'선수 기록 판',ovtop:'정보판',ovgoal:'가운데 골 장면',cap:'비서',ovother:/^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(i.id)?'경기 종료 창':'팬 채팅과 경기 종료 창'}[part]:part==='ovtop'?'경기 카드 · 짧은 알림':part==='ovother'?'승부차기':'FM 안 그래픽')+(show===true?' 켜짐':show===false?' 꺼짐 · 예시만 보기':' · 설정에서 표시 여부 확인')+(i.info?' · '+i.info:'');
+      i.info=!supported?'이전 창 전용 · 예시만 보기':(chat?'팬 채팅':/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(i.id)&&slots.includes(part)?{ovfjc:'골 선수 카드',ovpp:'선수 기록 판',ovtop:'정보판',ovgoal:'가운데 골 장면',cap:'비서',ovother:/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(i.id)?'경기 종료 창':'팬 채팅과 경기 종료 창'}[part]:part==='ovtop'?'경기 카드 · 짧은 알림':part==='ovother'?'승부차기':'FM 안 그래픽')+(show===true?' 켜짐':show===false?' 꺼짐 · 예시만 보기':' · 설정에서 표시 여부 확인')+(i.info?' · '+i.info:'');
     }
     if(i.six&&slot>5){i.visible=true;i.info=['이긴 경기가 끝나면 가운데에 3초 나와요.','우승이나 승격이 확정되면 화면 아래에 나와요.','우리 골키퍼가 막으면 얇은 띠로 나와요. FM 해설 자막이 켜져 있어야 해요.'][slot-6]+' 따로 산 장면을 입으면 그 장면이 먼저예요.';}
     if(/^fx/.test(c)){i.location=c==='fxsave'||/^(late|sub|rank)$/.test(i.id)&&c==='fxone'?'FM 경기 화면 아래 얇은 띠':c==='fxcup'||/^(stay|top)$/.test(i.id)&&c==='fxone'?'FM 화면 아래 방송 띠':'FM 경기 화면 가운데';i.info=c==='fxsave'?'FM 해설 자막이 켜져 있어야 나와요.':'FM 안에서만 나와요.';}

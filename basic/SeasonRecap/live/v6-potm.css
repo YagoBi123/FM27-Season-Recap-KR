@@ -11,7 +11,7 @@
   --pm-slate:#222631;
   --pm-sub:#d1d4df;
   color:#fff;
-  font-family:Arial,"Malgun Gothic",sans-serif;
+  font-family:Arial,YgLatin,"Malgun Gothic",sans-serif;
   font-variant-numeric:tabular-nums;
   line-height:1.35;
   letter-spacing:normal;
@@ -169,12 +169,10 @@ dialog.pm-dialog {
   display:grid; grid-template-rows:81px auto auto; align-items:center; justify-items:center; gap:2px;
   width:100%; min-width:0; padding:0 2px 7px; border-radius:7px 7px 0 0; color:white; font-weight:700;
 }
-.pm-shelf-row .pm-t:is(:hover,:focus-visible):not(.pm-empty) { background:#ffffff13 }
+.pm-shelf-row .pm-t:is(:hover,:focus-visible) { background:#ffffff13 }
 .pm-t .pm-cup { display:block; height:78px; width:auto; filter:drop-shadow(0 3px 6px #f7ba371a) }
 .pm-shelf .pm-t b { width:100%; text-align:center; font-size:clamp(10px,1.32cqw,13px); font-weight:800 }
 .pm-shelf .pm-t small { font-size:12px; color:var(--pm-sub) }
-.pm-empty i { width:65%; height:86%; display:block; border:1px dashed #70737e; border-radius:5px }
-.pm-t.pm-empty b,.pm-t.pm-empty small { color:#c1c5d1 }
 
 /* Monthly leaders. They fit one compact line when the home has no candidate board. */
 .pm-lead { padding:16px; container-type:inline-size; max-width:1100px; margin:0 auto }
@@ -293,15 +291,31 @@ dialog.pm-dialog {
 /* pm-pair-v2 (Fable FIX-R2): the row takes the shelf's height (min 320 px); the ranking fits that height and scrolls, so no stretched empty shelf */
 .pm-pair { grid-auto-rows:minmax(320px,auto) }
 .pm-pair > .pm-lg { height:0; min-height:100%; overflow:auto; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.45) transparent }   /* visible thin bar = more rows below (Top 10) */
-.pm-pair > :is(.pm-shelf,.pm-lg) { margin:0; max-width:none }
-.pm-pair .pm-shelf-row { grid-template-columns:repeat(12,minmax(0,1fr)) }
+.pm-pair > :is(.pm-cards,.pm-lg) { margin:0; max-width:none }
 @media (max-width:1500px) { .pm-pair { grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) } }
 @media (max-width:1100px) { .pm-pair { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto } .pm-pair > .pm-lg { height:auto; min-height:0; overflow:visible } }
-.pm-shelf0 .pm-no { margin:12px 0 0; font-size:13px; color:var(--pm-sub) } /* pm-pair-v2 */
-.pm-pair > .pm-shelf0 { display:flex; flex-direction:column; justify-content:center }
-
-/* pm-mvp-v1: 이달의 선수 진열장 빈 달 = 그 달 팀 평점 1위 */
-.pm-shelf-row .pm-t.pm-mvp em{display:grid;place-items:center;width:65%;aspect-ratio:1/1.15;max-height:86%;border:1px solid #70737e;border-radius:5px;background:#ffffff0d;font-style:normal;font-weight:900;font-size:clamp(11px,1.5cqw,16px);color:#e9ecf3;font-variant-numeric:tabular-nums}
-.pm-shelf .pm-t.pm-mvp b{color:#e9ecf3}
-/* pm-pair-v3: no award yet → twelve small places in four columns, the ranking gets the wider side */
-@media (min-width:1101px) { .pm-pair.pm-pair0 { grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) } .pm-pair0 .pm-shelf-row { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+/* pm-cards-v1 (방 점검 12-26): 이달의 선수 = 달마다 사진 카드 */
+.pm-cards { display:flex; flex-direction:column; container-type:inline-size; margin:0 0 16px }
+.pm-k { flex:1; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(164px,1fr); gap:10px }
+.pm-cards .pm-k > * { position:relative; display:block; min-width:0; min-height:0; height:auto; overflow:hidden; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--soft); color:var(--ink); font:inherit; text-align:left; box-shadow:none }
+.pm-cards .pm-k > .win { background:#262626; border-color:transparent; cursor:pointer }
+.pm-k > :is(.now,.mvp) { background:#262626 }
+.pm-cards .pm-k > .now { border:2px dashed var(--acc) }
+.pm-k > .win:is(:hover,:focus-visible) { outline:2px solid var(--acc); outline-offset:1px }
+.pm-k .pm-k-f { position:absolute!important; inset:0; width:100%!important; height:100%!important; border:0!important; border-radius:0!important; object-fit:cover; object-position:50% 12%; margin:0 }
+.pm-k .pm-k-f:not(img) { display:grid; place-items:center; padding-bottom:44px; font-size:34px }
+.pm-k .mvp .pm-k-f { opacity:.55 }
+.pm-k em { position:absolute; left:8px; top:8px; padding:1px 8px; border-radius:4px; background:#141414; color:#fff; font-style:normal; font-size:13px; font-weight:800 }
+.pm-k > div:not(.now,.mvp) em { background:none; color:var(--muted); padding:1px 2px }
+.pm-k > * > span:last-child { position:absolute; inset:auto 0 0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 6px; align-items:baseline; padding:40px 10px 9px; background:linear-gradient(#0d0d0d00,#0d0d0dd9 42%,#0d0d0df2); color:#fff }
+.pm-k span b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:800; color:#fff }
+.pm-k span strong { font-size:17px; font-weight:850; color:#f2b134; font-variant-numeric:tabular-nums }
+.pm-k .mvp strong { color:#fff }
+.pm-k span small { grid-column:1/-1; min-height:18px; font-size:12px; line-height:18px; color:#d0d0d0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pm-cards details { margin-top:10px; border-top:1px solid var(--line) }
+.pm-cards summary { padding:9px 2px 0; cursor:pointer; font-size:14px; font-weight:700 }
+.pm-cards summary small { margin-left:8px; font-size:13px; font-weight:500; color:var(--muted) }
+.pm-cards .pm-shelf { margin:8px 0 0; padding:12px 14px; max-width:none }
+@container (max-width:1000px) { .pm-k span b { grid-column:1/-1 } .pm-k span small { grid-row:2; grid-column:1 } .pm-k span strong { grid-row:2; grid-column:2; font-size:14px } }
+@container (max-width:760px) { .pm-k { gap:7px; grid-auto-rows:minmax(150px,1fr) } .pm-k span b { font-size:14px } .pm-k > * > span:last-child { padding:34px 7px 7px } }
+@container (max-width:560px) { .pm-k { grid-template-columns:repeat(4,minmax(0,1fr)) } }

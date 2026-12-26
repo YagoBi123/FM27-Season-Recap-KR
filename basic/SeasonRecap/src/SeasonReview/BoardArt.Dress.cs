@@ -26,7 +26,7 @@ namespace SeasonReview
             foreach (var face in faces.Values) face._faces = faces;
         }
         /// <summary>The same letters with the figures of a theme; itself when the theme has none of its own.</summary>
-        internal BoardArt Faced(string id) => id == _face || _faces == null ? this : _faces.TryGetValue(id ?? "", out var face) ? face : _faces[""];
+        internal BoardArt Faced(string id) => (id = CompArt.FaceOf(id)) == _face || _faces == null ? this : _faces.TryGetValue(id ?? "", out var face) ? face : _faces[""];
         private Shape Letter(char ch, int weight) => weight == 900 && _own != null && _own._where.ContainsKey(ch) ? _own.Letter(ch) : Letter(ch);
 
         // ---- colours ----
@@ -82,7 +82,8 @@ namespace SeasonReview
                     Side = 0x05024a, Side2 = 0x05024a, Side3 = 0x4fe0e8, Ours = 0x38d6ff, Ours2 = 0x4b6bff, Theirs = 0xb79dff, Track = 0x05055c, Quiet = 0xdfe4ff, Row = 0x1a35ff, Rail = 0x05055c, Mark = 0xffce54 };
                 case "fcut": return new Tone { Wear = id, Round = 0f, Slant = 0f, Bg = 0x12141c, Bg2 = 0x12141c, Lit = 0x1fe06c, Tag = 0x1fe06c, Ink = 0xffffff, Soft = 0xd6dbe6, Num = 0xffffff, Axis = 0x4a5168,
                     Side = 0x1b1046, Side2 = 0x1b1046, Side3 = 0x1fe06c, Ours = 0x1fe06c, Ours2 = 0x1fe06c, Theirs = 0x9aa3b8, Track = 0x31364a, Quiet = 0xd6dbe6, Row = 0x15502f, Rail = 0x31364a, Mark = 0x35d5ff };
-                default: return null;
+                default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = k.Light ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
+                    Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark } : null;
             }
         }
 
@@ -91,7 +92,7 @@ namespace SeasonReview
         {
             "manga" => (0xd0142a, 0xffffff), "arcade" => (0xc41f63, 0xffffff), "depart" => (0xffc61a, 0x15171a), "najeon" => (0x8e1f3a, 0xffffff), "alley" => (0xc01868, 0xffffff),
             "snack" => (0xc3170f, 0xffffff), "bill" => (0x161616, 0xffffff), "groovy" => (0xb43a0e, 0xffffff), "jersey" or "crst" => t.Light ? (0xa11b22, 0xffffff) : (0xfff6e4, 0x7a0f18),
-            "hanji" => (0xa3201a, 0xffffff), "pure" => (0xc4261c, 0xffffff), "dlab" => (0xd12a72, 0xffffff), "metro" => (0xb5300f, 0xffffff), "isle" => (0xc2134f, 0xffffff), "nova" => (0xffffff, 0x0a0a7a), "fcut" => (0x1fe06c, 0x07150c), _ => (0xd4206f, 0xffffff)
+            "hanji" => (0xa3201a, 0xffffff), "pure" => (0xc4261c, 0xffffff), "dlab" => (0xd12a72, 0xffffff), "metro" => (0xb5300f, 0xffffff), "isle" => (0xc2134f, 0xffffff), "nova" => (0xffffff, 0x0a0a7a), "fcut" => (0x1fe06c, 0x07150c), _ when CompArt.Of(t.Wear) is { } k => (k.Fill, k.FillInk), _ => (0xd4206f, 0xffffff)
         };
 
         // ---- what lies on the plate; x0 = where this picture starts on the board (0 the plate, 450 the field at the right) ----
@@ -118,6 +119,7 @@ namespace SeasonReview
                 if (t.Wear == "snack") for (float x = 9f; x < Width; x += 12f) c.Disc(x, band, 2f, 0xffe75e);
                 if (t.Wear == "groovy") { c.Box(0, band, Width, 2f, 0xd9501e, 0xd9501e); c.Box(0, band + 2f, Width, 2f, 0xf0a51f, 0xf0a51f); }
                 if (t.Wear == "isle") Zigs(c, 0f, 0f, Width, band, Zig(t), 1.5f);
+                if (CompArt.Of(t.Wear) is { } k) for (int n = k.Rule.Length, i = 0; i < n; i++) c.Box(Width * i / n, band - 2.5f, Width / n, 2.5f, k.Rule[i], k.Rule[i]);
             }
         }
 
@@ -143,6 +145,7 @@ namespace SeasonReview
                 case "isle": Zigs(c, 0f, 0f, PanelW, Height, Zig(t), 1.1f); break;
                 case "nova": Waves(c, 158f, 112f, 128f, -8f, 5.4f, 1.5f); break;
                 case "fcut": Stage(c, 0f, 0f, PanelW, Height, 78f); break;
+                default: Pattern(c, t.Wear); break;
             }
         }
 
@@ -169,7 +172,7 @@ namespace SeasonReview
                     Neon(c, 9f - x0, 3f, wide - 9f - x0, 3f, 0xff5fab); Neon(c, 9f - x0, tall - 3f, wide - 9f - x0, tall - 3f, 0xff5fab); Neon(c, 3f - x0, 9f, 3f - x0, tall - 9f, 0xff5fab); Neon(c, wide - 3f - x0, 9f, wide - 3f - x0, tall - 9f, 0xff5fab); break;
                 case "snack": Rect(0f, 1.5f, 0x1b1b1b); break;
                 case "groovy": break;
-                case "pure" or "isle": break;
+                case "pure" or "isle": break;   // the sets of a competition have none either
                 case "nova": Rainbow(c, x0, wide, 0f, 3f); break;
                 case "fcut": Rect(0f, 1.6f, 0x2c7c72); break;
                 case "bill":   // the paper is torn off at both ends
@@ -210,6 +213,7 @@ namespace SeasonReview
                     case "isle": k.Cell = 0xf3eef4; k.Old = 0xc3b2c7; k.Gold = 0x37003c; k.Pink = 0x5c3a62; k.Pill = 0x37003c; k.PillInk = 0xffffff; k.Band = t.Tag; k.Mint = 0xb3135f; k.Low = 0x37003c; k.Side = k.Side2 = 0xe4ff1a; k.Own = k.Clear = true; k.Band = -1; k.Shift = 212f; k.Strip = 0x37003c; k.Lamp = 0xe4ff1a; k.Badge = 40f; k.BadgeW = 126f; break;
                     case "nova": k.Cell = 0x0a0a96; k.Old = 0x3a4bd8; k.Gold = 0x4fe0e8; k.Pink = 0x4fe0e8; k.Pill = 0xffffff; k.PillInk = 0x0a0a50; k.Mint = 0xffce54; k.Low = 0x05024a; k.Own = k.Far = true; k.Badge = Scorer.SideX + 78f; k.BadgeW = 126f; break;
                     case "fcut": k.Cell = 0x1e2230; k.Old = 0x4a5168; k.Gold = 0x1fe06c; k.Pink = 0x1fe06c; k.Pill = 0xffcf12; k.PillInk = 0x17130a; k.Mint = 0x35d5ff; k.Low = 0x0b0a24; k.Own = true; k.Shift = 216f; k.Badge = 82f; k.BadgeW = 78f; break;
+                    case var _ when CompArt.Of(id) is { } o: k.Cell = o.Cell; k.Old = Mix(o.Track, o.Theirs, .5f); k.Gold = o.Hot; k.Pink = o.Hot; k.Pill = o.Fill; k.PillInk = o.FillInk; k.Band = o.Tag; k.Mint = o.Mark; k.Low = o.Low; break;
                     case "jersey": k.Cell = Mix(cloth, t.Light ? 0xffffff : 0x000000, t.Light ? .35f : .28f); k.Old = Mix(cloth, t.Light ? 0x000000 : 0xffffff, .32f); k.Pill = t.Num; k.PillInk = t.Light ? 0xffffff : Mix(cloth, 0, .35f); k.Gold = t.Light ? t.Mark : 0xffe08a; k.Low = Mix(cloth, 0, .35f); break;
                 }
                 return Kits[key] = k;
@@ -240,7 +244,16 @@ namespace SeasonReview
                 case "isle": Zigs(c, 0f, 0f, w, h, 0xc9e80a, 1f); break;
                 case "nova": Waves(c, w - 6f, h * .62f, 190f, 14f, 8f, 2.1f); break;
                 case "fcut": Stage(c, 0f, 0f, w, h, h * .84f); break;
+                default: Pattern(c, t.Wear); break;
             }
+        }
+
+        /// <summary>The field of a competition's set (CompArt.cs) over the whole picture.</summary>
+        private static void Pattern(Canvas c, string wear)
+        {
+            if (CompArt.Of(wear) is not { } k) return;
+            double step = 1 / (double)c.S, w = c.W * step, h = c.H * step;
+            for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Blend(x, y, k.At(x * step, y * step, step, w, h), 1f);
         }
 
         // ---- 잉글랜드 중계, 유럽 대항전 중계, 축구 게임 카드 (ovt-v4) ----

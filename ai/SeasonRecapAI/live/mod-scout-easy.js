@@ -65,6 +65,8 @@
     if(!['today','rank','board'].includes(c.tab)||!c.sel||(!c.M.list.length&&c.tab!=='board'))return '<div class="ez">'+(tab==='today'?'<div data-ez-toasts></div>':'')+(['today','rank','board'].includes(tab)?action('more','자세히 ▾'):'')+'</div>'+old;
     try {
       prepare(c);
+      const three=c.tab==='today'?threeWays(c):'';
+      if(three)return three+box('old-today','오늘의 할 일 · 추천 근거와 후보 범위',old,'ez-old');
       const part=c.tab==='today'?today(c):c.tab==='rank'?rankPage(c):boardPage(c);
       const title={today:'오늘의 할 일 · 추천 근거와 후보 범위',rank:'추천 상세 · 저평가, 출전 부족, 복기',board:'자리별 1·2·3순위 · 메모와 결정 기록'}[c.tab];
       return `<div class="ez ez-main" data-ez-page="${c.tab}">${part}</div>`+box('old-'+c.tab,title,old,'ez-old');
@@ -366,13 +368,33 @@
     const list=c.cards.filter(Boolean).map((r,i)=>({p:r.pl,i})), top=Math.max(12,...list.map(x=>x.p.months||0));
     return list.map(({p,i})=>`<div class="ez-ct" style="--pc:${colors[i]}" title="${term(p)} · ${preContract(p)}"><span>${e(p.name)}</span><u><s style="width:${Math.max(0,(p.months||0)/top*100)}%"></s></u><b>${p.months==null?miss:p.months<0?'계약 끝남':p.months+'개월'}</b></div>`).join('')||'<p>비교할 후보가 없어요.</p>';
   }
-  function today(c){
-    const {site,sel}=c, spot=Y.scSlotName(c.d,sel.k), some=c.cards.some(Boolean);
+  // mod-paths.js (살까, 그냥 갈까, 키울까) answers first; the pitch and the three men stand in a fold under it. Without it the page is as before.
+  let pathsOff=false;
+  function threeWays(c){
+    const m=mods.paths;
+    if(pathsOff||!c.site.mine&&!c.pick&&!c.inside.length)return '';
+    if(!m){Y.loadMod('paths',()=>setTimeout(refresh,0),()=>{pathsOff=true;setTimeout(refresh,0);});return '<div data-ez-toasts></div><p class="empty">세 가지 길을 견주는 중이에요.</p>';}
+    let top='';
+    try{top=m.today(c,{money,wage,term,ranges,action,tabBtn});}catch(err){Y.diag('paths',err);pathsOff=true;return '';}
+    const more=c.cards.filter(Boolean).length>1?action('compare','셋을 나란히 비교 ›'):'';
+    return `<div class="ez ez-main" data-ez-page="today">${guideBox()}<div data-ez-toasts></div>${summerBox(c)}</div>${top}<div class="ez ez-main ez-fold5">${box('paths','포메이션과 후보 셋 보기',`<div class="ez-today">
+      <section class="ez-col4 ez-map4">${h4('어디가 비었나','',tabBtn('rank','조건 바꾸기 ›'))}${field(c)}</section>
+      <section class="ez-col4 ez-picks4">${h4('누구를 볼까','',more)}${inside(c)}<div class="ez-choices">${people(c)||'<p>지금 조건에 맞는 추천이 없어요. '+tabBtn('rank','전체 후보 보기 ›')+'</p>'}</div>
+        ${row(action('profile','선수 자세히 · '+last(c.pick?.pl)+' ›'),compareCall(),'ez-pfoot')}${box('profile','선수 자세히 · '+last(c.pick?.pl),profile(c,c.pick),'ez-expanded')}
+        ${h4('남은 계약','짧을수록 데려오기 쉬워요',tabBtn('timing','계약 시점 ›'))}${contracts(c)}</section></div>`)}
+      <section class="ez-news">${h4('지난번 이후')}<div class="ez-news4" data-ez-changes></div></section></div>`;
+  }
+  function guideBox(){
     let was=false;
     try{was=!!localStorage.getItem('yagobi.scout.guide')||!!JSON.parse(localStorage.getItem('yagobi.v6.how')||'{}').easyScout;}catch{}
-    const guide=was&&!ui.guide?'':`<div class="ez-guide4">① 우리 팀 확인　② 후보 비교　③ FM에서 확인 ${action('dismiss','접기')}</div>`;
+    return was&&!ui.guide?'':`<div class="ez-guide4">① 우리 팀 확인　② 후보 비교　③ FM에서 확인 ${action('dismiss','접기')}</div>`;
+  }
+  const summerBox=c=>c.slots.summer?'<div class="ez-summer">다음 시즌 기준　<button type="button" data-ndplan data-nav="nsp@plan">보강 계획에서 보기 ›</button></div>':'';
+  function today(c){
+    const {site,sel}=c, spot=Y.scSlotName(c.d,sel.k), some=c.cards.some(Boolean);
+    const guide=guideBox();
     const base=site.mine?`지금 주전 <b>${last(site.mine)}</b>${site.score==null?'':' '+site.score+'점 ('+grade(site.score)+')'}`:'주전 확인 필요';
-    return hero(c)+guide+'<div data-ez-toasts></div>'+(c.slots.summer?'<div class="ez-summer">다음 시즌 기준　<button type="button" data-ndplan data-nav="nsp@plan">보강 계획에서 보기 ›</button></div>':'')+`<div class="ez-today">
+    return hero(c)+guide+'<div data-ez-toasts></div>'+summerBox(c)+`<div class="ez-today">
       <section class="ez-col4 ez-map4">${h4('어디가 비었나','',tabBtn('rank','조건 바꾸기 ›'))}${field(c)}</section>
       <section class="ez-col4 ez-picks4">${h4('누구를 볼까',base+(some?'<em class="ez-more4"> · 색 숫자는 셋 중 가장 높은 값</em>':''),(c.cards.filter(Boolean).length>1?action('compare','셋을 나란히 비교 ›'):'')+tabBtn('rank',e(sel.k)+' 추천 전체 ›'))}
         ${inside(c)}<div class="ez-choices">${people(c)||'<p>지금 조건에 맞는 추천이 없어요. '+tabBtn('rank','전체 후보 보기 ›')+'</p>'}</div>

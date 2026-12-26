@@ -104,6 +104,7 @@
       '#ovBoard .dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}#ovBoard .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.28)}#ovBoard .dots i.on{width:12px;border-radius:3px;background:var(--gold)}',
       '@keyframes ovbTurn{from{transform:scaleX(0)}to{transform:none}}@keyframes ovbBig{0%,100%{box-shadow:inset 0 0 0 2px var(--gold)}50%{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 22px rgba(246,183,60,.55)}}',
       '#ovBoard .pg{position:absolute!important;left:0;bottom:0;height:3px;width:100%;transform-origin:0 50%;background:var(--gold);opacity:.85;animation:ovbTurn 8s linear both;z-index:2}',
+      '#ovBoard.pz .pg{animation-play-state:paused!important}',
       '#ovBoard .cb.big{animation:ovbBig 1.2s ease-in-out 3}',
       '#ovBoard .fc{flex:none;width:46px;height:46px;margin-left:10px;border-radius:50%;border:2px solid var(--gold);background:#2a3140 center/cover no-repeat;display:grid;place-items:center;font-weight:900;font-size:15px;overflow:hidden}#ovBoard .fc i{width:100%;height:100%;background:center/cover no-repeat}',
       '#ovBoard .kp{display:flex;gap:14px;align-items:center;padding:0 16px 0 0;flex:none}#ovBoard .kp div{text-align:center}#ovBoard .kp b{display:block;font-size:19px;font-weight:800;line-height:22px}#ovBoard .kp b.hi{color:var(--gold)}#ovBoard .kp span{font-size:10px;color:#9aa4b2;font-weight:700;white-space:nowrap}',
@@ -913,13 +914,23 @@
     return capAlone(base.urgent ? Object.assign({}, base, { urgent: false }) : base, card, pinned >= 0 ? pinned : kp, basePg);   // kept until the next line; an urgent one calms down
   }
 
+  // pause-keep-v1 (jacob 12-26): the user stopped FM: the card, the line and their turns stand still, and go on with the time they had left.
+  let heldMs = null, held = false;
+  function holdTurns(now) {
+    const V = Y.ov3, ms = V && V.ovHeld ? V.ovHeld(now) : 0, dt = heldMs == null ? 0 : ms - heldMs;
+    heldMs = ms; held = !!(V && V.ovPaused && V.ovPaused(now));
+    if (!(dt > 0)) return;
+    at += dt; if (base) baseAt += dt;
+    if (pinB) pinB.until += dt; if (pinC) pinC.until += dt;
+  }
+
   function pick(d, now) {
     turnTime();
     const cards = d.cards || [];
     if (d.note && d.note.main) return d.note;
     if (!cards.length) return null;
     if (pinB) { if (now < pinB.until && pinB.n === cards.length && cards[pinB.i]) { index = pinB.i; key = cards[index].key || cards[index].k; at = now; return cards[index]; } pinB = null; }   // dot-back-v1
-    if (d.lead && d.lead !== leadDone) {
+    if (!held && d.lead && d.lead !== leadDone) {
       leadDone = d.lead;
       const want = d.lead.split('|')[0], i = cards.findIndex(c => (c.key || c.k) === want);
       if (i >= 0) { index = i; at = now; key = want; return cards[i]; }
@@ -943,7 +954,7 @@
     // st-seen-v1 (PC 12-22: the stage drew nothing): a stage window with no box yet has an empty outline, so the browser calls the
     // page hidden; waiting to be seen before naming the first box meant it never showed. The stage draws whether or not it is 'seen'.
     if (!host || !mid || (!ST && (document.hidden || !host.firstElementChild))) return clear();
-    const now = Date.now();
+    const now = Date.now(); holdTurns(now);
     const b = read(KEY); if (b[0] !== raw) { raw = b[0]; deck = b[1]; }
     const c = read(CAP); if (c[0] !== capRaw) { capRaw = c[0]; cap = c[1]; }
     const live = deck && deck.mid === mid && Number.isFinite(deck.at) && now - deck.at < STALE && deck.at <= now + 2000 ? deck : null;
@@ -980,12 +991,12 @@
         // that ticks meanwhile does not start them again. 'yagobi.stage.anim' = 'off' (settings) keeps every card still.
         const cid = card ? (card.key || card.k) + '|' + (card.tag || '') : '';
         if (cid !== goId) { goId = cid; goTill = cid && get('yagobi.stage.anim') !== 'off' ? now + 950 : 0; shown = ''; }
-        const going = now < goTill, tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '') + (going ? ' go' : '');
+        const going = now < goTill, tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '') + (going ? ' go' : '') + (held ? ' pz' : '');
         if (box.className !== tc) box.className = tc;
         // board-bar-lite (QA 12-22: the board window cost ~9% of a core, the time line animated width and its running animation-delay made
         // the whole card be written again 2–3 times a second): the line scales instead, and the markup is compared without the delay.
         // The turn's start time is part of the comparison, so the line starts again when the same card begins a new turn.
-        const same = top.replace(/animation-delay:-[\d.]+s/, 'T' + at);
+        const same = top.replace(/animation-delay:-[\d.]+s/, 'T' + Math.round(at - (heldMs || 0)));
         if (same !== shown && (!going || !shown)) { box.innerHTML = top; shown = same; } fitHead(box);
       }
       if (Y.mods.ovstage) Y.mods.ovstage.fit();
@@ -995,7 +1006,7 @@
     if (!card && !say && !guest) return clear();
     // .cx = a short guest card from another module (see extra below), under the board and the caption.
     const html = (card ? cardHtml(card, live) : '') + (say ? capHtml(say) : '') + (guest ? '<div class="cx">' + guest + '</div>' : '');
-    const cls = look() + (card ? ' brd' : '') + (say ? ' cap' : '');
+    const cls = look() + (card ? ' brd' : '') + (say ? ' cap' : '') + (held ? ' pz' : '');
     if (!box || box.parentNode !== host.parentNode) {
       if (box) box.remove();
       box = document.createElement('div'); box.id = 'ovBoard'; shown = '';

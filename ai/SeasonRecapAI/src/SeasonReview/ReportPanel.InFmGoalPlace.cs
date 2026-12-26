@@ -34,6 +34,7 @@ namespace SeasonReview
         {
             if (!_gtOn) return;
             _gtOn = false; InFmCfg.GoalTestUp = false;
+            if (why == "a goal") ArrangeSeesGoal();
             if (_gtUp) DismissInFmGoal("sample " + why);
             try { Plugin.L.LogInfo("[goal-place] closed: " + why); } catch (Exception) { }
             if (_gtBack) { _gtBack = false; if (why == "done") AskOvSettingsBack(); }
@@ -126,16 +127,59 @@ namespace SeasonReview
         {
             var v = _igBand;
             if (v == null || _igHolder == null) return;
+            EdgeGoal();
             bool names = _igMode != IgMode.Var && _pair?.Broken != true; float drop = 0f;
             if (GoalLabOn)
             {   // shop scenes in their own units: the plates' middle is 321, their upper edge depends on the scene
-                float top = GoalFxId switch { "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" => 200f, "fcut" => 150f, "wcup" => 196f, "kleague" => 166f, "news" => 176f, "arena" => 132f, "gift" => 136f, "variety" => 132f, _ => 190f };
-                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "news" => 458f, "gift" => 462f, "variety" => 484f, _ => 466f };
+                float top = GoalUpperEdge(GoalFxId);
+                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "news" => 458f, "gift" => 462f, "variety" => 484f, var comp when CompArt.Of(comp) != null => 462f, _ => 466f };
                 float middle = GoalFxId == null ? LabTop + (names ? LabHigh + RowHigh : LabHigh) / 2f : (names ? (top + row + PairCell * PairSize) / 2f : 321f) - FxTop;
                 drop = (middle - LabBoxH / 2f) * v.Lab.U;
             }
             else if (!v.Styled && names) drop = (10f + PairCell * PairSize) / 2f * v.Width / PairWide;   // bands that write the scorer themselves are centred as they are
             _igHolder.style.paddingBottom = new StyleLength(2f * drop);
+        }
+
+        private static float GoalUpperEdge(string scene) => scene switch
+        {
+            "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" => 200f,
+            "fcut" => 150f, "wcup" => 196f, "kleague" => 166f, "news" => 176f, "arena" => 132f, "gift" => 136f, "variety" => 132f, var comp when CompArt.Of(comp) != null => 132f, _ => 190f
+        };
+
+        // How far the picture of a scene stays off the sides of its 1280 wide space.
+        private static float GoalSideEdge(string scene) => scene switch
+        {
+            "manga" or "pulse" => 20f, "arena" or "chant" => 29f, "brush" => 37f, "wcup" => 44f, "block" => 50f, "grass" or "shutter" => 51f, "variety" => 110f, var comp when CompArt.Of(comp) != null => 43f, _ => 58f
+        };
+
+        // edge-free-v1 (jacob 12-26 "저 오른쪽위 밑으로 올리고싶은데 저기까지 안가"): the box of the scene is wider and higher than what is seen in it, and
+        // it was the box that stopped at the edge of the screen. The mover is told how much of it is empty, so the plate itself reaches the edge.
+        private void EdgeGoal(bool again = false)
+        {
+            var v = _igBand;
+            if (v == null || _igCard == null) return;
+            float side = 0f, right = 0f, top = 0f, bottom = 0f, w = v.Width, h = v.Height;
+            if (GoalLabOn && v.Lab != null && w > 1f && h > 1f)
+            {
+                float u = v.Lab.U; string scene = GoalFxId;
+                if (v.Folded) { h = PpPx(50f); side = right = Mathf.Max(0f, (w - 300f * u) * .5f); }
+                // frame-fit-v1 (PC 12-26): a box pulled wider or higher than its scene has more empty room on the right and below.
+                else if (scene == null) { side = SheetLeft * u; top = LabTop * u; bottom = Mathf.Max(0f, h - (LabTop + LabHigh) * u); }
+                else { side = (GoalSideEdge(scene) - FxLeft) * u; top = scene == "manga" ? 0f : Mathf.Max(0f, GoalUpperEdge(scene) - FxTop) * u; bottom = Mathf.Max(0f, h - LabBoxH * u); }
+                if (!v.Folded) right = side + Mathf.Max(0f, w - LabBoxW * u);
+            }
+            if (!_mvGoal.SetBlank(w, h, side, top, right, bottom) && !again) return;
+            foreach (var on in new[] { _igDrag, _gtFrame })
+            {
+                if (on == null) continue;
+                bool strip = ReferenceEquals(on, _igDrag); var s = on.style;
+                s.left = new StyleLength(side + (strip ? PpPx(6f) : 0f)); s.right = new StyleLength(right + (strip ? PpPx(4f) : 0f));
+                s.top = new StyleLength(top + (strip ? PpPx(2f) : 0f)); if (strip) continue;
+                s.bottom = new StyleLength(bottom);
+                if (!GoalNamed(v)) continue;
+                var names = GoalNamesRect(v, new Rect(0f, 0f, w, h));   // the line round the sample takes the names in too
+                s.top = new StyleLength(Mathf.Min(top, names.yMin)); s.bottom = new StyleLength(Mathf.Min(bottom, h - names.yMax));
+            }
         }
 
         private void ShowGoalSample(DateTime now)
@@ -186,8 +230,8 @@ namespace SeasonReview
                 GoalBarButton(u, 454, 96, "처음 값으로", 12.6f, () => _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetPlace\":[\"goal\"]}")));
                 GoalBarButton(u, 558, 88, "다 됐어요", 12.6f, () => EndGoalTest("done"), true);
             }
-            SetScorerDisplay(_gtBar, true); SetScorerDisplay(_gtFrame, true);
-            _gtFrame.BringToFront(); _mvGoal.HeaderToFront();
+            SetScorerDisplay(_gtBar, !_arOn); SetScorerDisplay(_gtFrame, !_arOn);   // arrange-v1 has its own frames and bar
+            EdgeGoal(true); _gtFrame.BringToFront(); _mvGoal.HeaderToFront();
             _gtTop = -1000f; _gtBar.style.top = new StyleLength(_gtTop);
         }
 

@@ -6,7 +6,7 @@
  *  ② 기자회견: the open press conference as a broadcast stage (question big, answers in one row with their effect),
  *     one stat line, 내 발언 (회견 + 감독 SNS) and the interview style only after 3 answers.
  *  ③ 등번호: a number strip (no 22 identical faces); colour only where the number has a story.
- *  ④ 팬 광장: 팬 온도 (one number) · compact feed with filters · 이주의 팀 line.
+ *  ④ 팬 광장: 팬 온도 (one number) · photo account (mod-clubphoto.js) · 이주의 팀 line.
  * CSS uses the theme variables (--panel --soft --line --ink --muted --acc …) so every skin follows.
  */
 (function () {
@@ -73,11 +73,6 @@
       + '.ch6-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ch6-src div{background:var(--soft);border-radius:7px;padding:6px 8px;font-size:12px;color:var(--muted);min-width:0}.ch6-src b{display:block;color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.ch6-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.ch6-tags span{font-size:12px;color:var(--acc);background:rgba(var(--acc-rgb),.1);padding:2px 8px;border-radius:999px}'
       + '.ch6-more{margin-top:10px}.ch6-more>summary{cursor:pointer;font-size:13px;color:var(--muted)}.ch6-more .card{margin:8px 0 0;border:0;padding:0;background:none}'
-      + '.ch6-feed .sns-me{margin-bottom:8px}.ch6-fk{display:flex;gap:5px;margin:-2px 0 6px}.ch6-fk button{font-size:12px;padding:3px 10px;border-radius:999px}.ch6-fk button.on{border-color:var(--acc);color:var(--acc)}'
-      + '.ch6-feed .ch6-fl>div{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}'
-      + '.ch6-feed .ch6-fl>div:last-child{border-bottom:0}.ch6-feed .ch6-fl b{font-weight:700;margin-right:6px}.ch6-feed .ch6-fl em{font-style:normal;color:var(--faint);font-size:12px;margin-right:6px}'
-      + '.ch6-feed .ch6-fl u{text-decoration:none;color:var(--faint);font-size:12px;white-space:nowrap}.ch6-feed .ch6-fl .mine{color:var(--acc)}'
-      + '.ch6-feed[data-f="fan"] .ch6-fl>div:not([data-k="fan"]),.ch6-feed[data-f="opp"] .ch6-fl>div:not([data-k="opp"]),.ch6-feed[data-f="off"] .ch6-fl>div:not([data-k="off"]),.ch6-feed[data-f="me"] .ch6-fl>div:not([data-k="me"]){display:none}'
       + '.ch6-totw{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ch6-totw span{background:var(--soft);border-radius:6px;padding:4px 8px;font-size:13px}.ch6-totw span b{color:var(--acc);margin-right:4px}'
       + '.ch6-totw button{margin-left:auto;font-size:12px}'
       + '.ch6-vstrip{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);background:var(--soft);border-radius:9px;padding:8px 12px;margin-bottom:10px}.ch6-vstrip b{color:var(--ink);font-size:14px;margin-right:3px}';
@@ -106,7 +101,6 @@
     if (t.closest('.card.paper .bk-tabs button, .card.paper .bk-nav button')) { var h2 = t.closest('[id^="view-"]'); setTimeout(function () { syncToc(h2); }, 30); }
     if ((b = t.closest('[data-ch6docu]'))) { var dv = document.getElementById('ch6Docu'); if (dv) { dv.classList.toggle('on'); if (dv.classList.contains('on')) dv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return; }
     if ((b = t.closest('[data-ch6ai]'))) { var ab = document.getElementById('ch6AiBox'); if (ab) { var on = !ab.classList.contains('on'); ab.classList.toggle('on', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); try { localStorage.setItem('yagobi.v6.aibox', on ? '1' : ''); } catch (x2) { } } return; }
-    if ((b = t.closest('[data-ch6f]'))) { var f = b.closest('.ch6-feed'); if (f) { f.setAttribute('data-f', b.getAttribute('data-ch6f')); [].slice.call(f.querySelectorAll('[data-ch6f]')).forEach(function (x) { x.classList.toggle('on', x === b); }); } return; }
     if ((b = t.closest('[data-ch6copy]'))) { var txt = b.getAttribute('data-ch6copy') || ''; try { navigator.clipboard.writeText(txt); b.querySelector('small').textContent = '복사했어요'; } catch (x3) { } return; }
   });
 

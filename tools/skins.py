@@ -219,7 +219,7 @@ def css_rules(css, sid, own=False):
     for m in re.finditer(r'font-size\s*:\s*([\d.]+)px', body):
         if float(m.group(1)) < 12: E.append('skin.css: 글자 %spx 는 너무 작아요 (12px 이상)' % m.group(1))
     for m in re.finditer(r'url\(\s*["\']?(data:image/svg\+xml[^)]*)\)', body):
-        if len(m.group(1)) > 2048: E.append('skin.css: 무늬 그림 하나는 2KB 이하')
+        if len(m.group(1)) > (4608 if own else 2048): E.append('skin.css: 무늬 그림 하나는 %s 이하' % ('4.5KB' if own else '2KB'))   # comp-set-v1: 대회 테마는 머리 바탕 그림 한 장을 그려요
     for m in re.finditer(r'@keyframes\s+([\w-]+)', body):
         if not m.group(1).startswith(sid.replace('_', '') + '-'): E.append('skin.css: @keyframes 이름은 "%s-" 로 시작 (%s)' % (sid, m.group(1)))
     return E
@@ -517,7 +517,7 @@ def preview(skin):
     return out
 def list_js(skins):
     arr = [{'id': s['id'], 'name': s['name'], 'author': s['author'], 'ver': s['version'], 'desc': s['description'], 'modes': sorted(k for k in s['modes']), 'pv': preview(s),
-            'r': (s.get('layout', {}) or {}).get('radius', 1.0), 'font': (s.get('layout', {}) or {}).get('font', '')} for s in skins]
+            'r': (s.get('layout', {}) or {}).get('radius', 1.0), 'font': (s.get('layout', {}) or {}).get('font', ''), **({'set': s['set']} if s.get('set') else {})} for s in skins]   # comp-set-v1: "set" = 대회 세트 테마 (세트를 가진 사람에게만 목록에 보여요)
     return json.dumps(arr, ensure_ascii=False, separators=(',', ':'))
 BEGIN, END = '/*SKINS:BEGIN*/', '/*SKINS:END*/'
 

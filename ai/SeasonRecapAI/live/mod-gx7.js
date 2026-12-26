@@ -29,7 +29,7 @@ return '<div class="gx7-foot"><span>' + esc(a) + '</span>' + (b ? '<span>' + esc
   --gx-ink:var(--ink,#ededed);--gx-muted:var(--muted,#b4b4b4);--gx-line:var(--hair,var(--line,rgba(255,255,255,.08)));
   --gx-acc:var(--acc,#f2b134);--gx-up:var(--ok,#66b88e);--gx-down:var(--bad,#d17261);
   container-type:inline-size;display:block;width:100%;min-width:0;max-width:100%;
-  font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.4;
+  font-family:YgLatin,Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.4;
   font-variant-numeric:tabular-nums lining-nums;color:var(--gx-ink);text-align:left;letter-spacing:-.2px;
   word-break:keep-all;overflow-wrap:anywhere;
 }
@@ -749,7 +749,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         const q = months.get(key);
         q[g.res]++;
         if (g.lg || (d.division && g.comp === d.division) ||
-            (g.lg !== false && !/컵|cup|trophy|트로피|친선|friendly|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|실드/i.test(g.comp || ''))) {
+            (g.lg !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|친선|friendly|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|실드/i.test(g.comp || ''))) {
           league.push({ q, res: g.res });
         }
       }
@@ -1039,7 +1039,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-finishing .gx2-help{margin:0;cursor:pointer}
 .gx7-finishing .gx2-help p{cursor:default;color:var(--gx-muted);margin:8px 0 0}
 .gx7-finishing .gx2-scat{display:block;margin:auto;width:100%;max-width:430px;height:auto}
-.gx7-finishing .gx2-scat text{font:600 12px Pretendard,system-ui,sans-serif;paint-order:stroke;stroke:var(--gx-panel);stroke-width:3px;stroke-linejoin:round}
+.gx7-finishing .gx2-scat text{font:600 12px YgLatin,Pretendard,system-ui,sans-serif;paint-order:stroke;stroke:var(--gx-panel);stroke-width:3px;stroke-linejoin:round}
 .gx7-finishing .gx2-scat g[data-pid]{cursor:pointer}
 .gx7-finishing .gx2-scat g[data-pid]:hover circle{stroke-width:2px;stroke:var(--gx-ink)}
 .gx7-finishing .gx2-scat .gx2-names{pointer-events:none}

@@ -130,14 +130,19 @@ namespace SeasonReview
         /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
         public static volatile string Flags;
         private static long _flagsSeq;
+        /// <summary>laliga-cast-v1: 1 = FM shows the pitch, 0 = its board of figures between two clips, -1 = not known. GrassAt: when it was read (TickCount64).</summary>
+        public static volatile int Grass = -1;
+        public static long GrassAt;
+        internal static int OnGrass(string overview, string highlight) => overview == "True" || highlight == "False" ? 0 : overview == "False" || highlight == "True" ? 1 : -1;
         public static void PublishFlags(string time, string ovw, string hl, string rep, string play, string com, string ban, string cs, string ms)
         {
             static string B(string v) => v == "True" ? "1" : v == "False" ? "0" : "null";
             static string N(string v) => long.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null";
             string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
+            Grass = OnGrass(ovw, hl); System.Threading.Volatile.Write(ref GrassAt, Environment.TickCount64);
             Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
-            LiveMatch.ObserveFlags(time, play, rep);
+            LiveMatch.ObserveFlags(time, play, rep, ovw);
             Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
                 + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
         }

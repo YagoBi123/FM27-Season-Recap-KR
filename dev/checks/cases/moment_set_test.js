@@ -18,7 +18,7 @@ window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:()=>true,set(){},count:()=>1
     await p.evaluate(() => YG.mods.ovck.toggleMc(document.getElementById('b'))); await p.waitForTimeout(300); await p.click('[data-ovktab="look"]'); await p.waitForTimeout(60); return p; };
   const last = p => p.evaluate(() => posts[posts.length - 1]), on = p => p.$$eval('[data-ovkmo].on', a => a.map(x => x.dataset.ovkmo).join());
   let p = await open(1280, 720, ''); assert.equal(await p.$('[data-ovkmo]'), null); ok('no scene worn: nothing to set');
-  p = await open(1280, 720, 'win-scarf cup-lift'); assert.equal(await on(p), 'cup,mom,save,big,live'); ok('a kind switched off on the scene itself is off here');
+  p = await open(1280, 720, 'win-scarf cup-lift'); assert.equal(await on(p), 'cup,mom,save,big,live,wall'); ok('a kind switched off on the scene itself is off here');
   await p.click('[data-ovkmo="save"]'); await p.waitForTimeout(250); let c = await last(p); assert.deepEqual([c.ui.mooff, c.ui.quick, c.pieces.goal.on, c.on], ['win,save', true, true, true]); ok('switch off: only ui.mooff changes');
   await p.click('[data-ovkmo="win"]'); await p.waitForTimeout(250); assert.equal((await last(p)).ui.mooff, 'save'); ok('switch on again');
   await p.click('[data-ovkmz="s"]'); await p.waitForTimeout(250); c = await last(p); assert.deepEqual([c.ui.mosize, c.ui.mooff], ['s', 'save']); ok('size');

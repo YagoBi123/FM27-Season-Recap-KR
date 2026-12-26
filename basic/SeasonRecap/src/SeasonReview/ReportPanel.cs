@@ -162,7 +162,8 @@ namespace SeasonReview
                 if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
-                if (_moment != null || _momentSave != null) HideInFmMoment("panel off");
+                if (_moment != null || _momentSave != null || _boards != null) HideInFmMoment("panel off");
+                if (_castView != null) HideInFmCast("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -191,7 +192,8 @@ namespace SeasonReview
                 if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
-                if (_moment != null || _momentSave != null) HideInFmMoment("panel off");
+                if (_moment != null || _momentSave != null || _boards != null) HideInFmMoment("panel off");
+                if (_castView != null) HideInFmCast("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -218,6 +220,7 @@ namespace SeasonReview
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
+                    if (_cast != null) DropCast();
                     if (!MomentTalk) { if (_moment != null || InFmMomentStore.Count > 0) MomentAside(); }   // one screen may replace another, or a scene arrive, while it is open
                     else TickInFmMoment();   // moment-band-v1: a scene goes on as a thin band under FM's team talk
                 }
@@ -232,6 +235,7 @@ namespace SeasonReview
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmMoment(); // momentfx-v1: win, title, MOM and save scenes from the coin shop
+                TickInFmCast();   // laliga-cast-v1: broadcast graphics over the match
                 TickInFmInfo();
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 TickVarCheck();   // var-down-v1: a running VAR check takes both off the screen

@@ -10,7 +10,7 @@
     return packs[id] || (packs[id] = fetch('/moment-' + id + '.bin').then(function (r) {
       if (!r.ok) throw new Error('moment ' + id);
       return new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-    }).then(parse).catch(function (e) { delete packs[id]; throw e; }));
+    }).then(parse).then(share).catch(function (e) { delete packs[id]; throw e; }));
   }
   // 'MX1' + json length + json, then per sprite: colour count, rows (r g b a w1 w2), one index byte per pixel.
   function parse(buf) {
@@ -21,6 +21,11 @@
       at += n * 6; a.px = b.subarray(at, at + a.w * a.h); at += a.w * a.h; spec.art[s[0]] = a;
     });
     return spec;
+  }
+  // pack-share-v1: what the scenes of one competition have in common lies once, in moment-<set>x.bin: share = [that pack, picture, picture …].
+  function share(spec) {
+    var take = spec.share; if (!take) return spec;
+    return load(take[0]).then(function (all) { take.slice(1).forEach(function (n) { spec.art[n] = all.art[n]; }); return spec; });
   }
   function paint(a, c, d) {
     var cv = document.createElement('canvas'), out, P = a.pal; cv.width = a.w; cv.height = a.h;
@@ -68,7 +73,7 @@
         for (var i = 0; i < s.length; i++) { var m = spec.art[n.n + s[i]].at; x.drawImage(pic(n.n + s[i]), bx + (i - (s.length - 1) / 2) * n.w + m[3] * n.h, by + m[4] * n.h, m[5] * n.h, m[6] * n.h); }
       } else if (n.k === 't') {
         var line = data.text[n.v]; if (line) {
-          line = String(line); var fs = Math.min(n.fs, n.w / em(line)); x.font = '800 ' + fs + "px Pretendard,P,'Malgun Gothic',sans-serif"; x.fillStyle = n.c; x.textBaseline = 'middle'; x.textAlign = n.al === 'l' ? 'left' : n.al === 'r' ? 'right' : 'center';
+          line = String(line); var fs = Math.min(n.fs, n.w / em(line)); x.font = '800 ' + fs + "px YgLatin,Pretendard,P,'Malgun Gothic',sans-serif"; x.fillStyle = n.c; x.textBaseline = 'middle'; x.textAlign = n.al === 'l' ? 'left' : n.al === 'r' ? 'right' : 'center';
           x.fillText(line, n.al === 'l' ? bx : n.al === 'r' ? bx + n.w : bx + n.w / 2, by + n.h / 2 + fs * .04);
         }
       }
@@ -89,8 +94,8 @@
     crsts: 1.3, hanjis: 1.4, pures: 1.4, dlabs: 1.4, metros: 1.4, isles: 1.4, novas: 1.4, fcuts: 1.5, islew: 2.6, novaw: 2.6, fcutw: 2.7, islec: 4, novac: 4, fcutc: 4, crstw: 2.6, hanjiw: 2.6, purew: 2.6, dlabw: 2.6, metrow: 2.6, crstc: 4, hanjic: 4.4, purec: 4, dlabc: 4, metroc: 4,
     kick: 1.3, red: 1.6, late: 1.6, sub: 1.6, rank: 1.8, stay: 4, top: 3 };
   var MORE = /^(kick|red|late|sub|rank|clean|turn|derby|streak|big|pens|giant|hundred|round|stay|top)$/;   // moment-more-v1
-  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro|isle|nova|fcut)c)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut)s)$/;
-  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)w$/;
+  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)c)$/, MOM = /^(card|stage|mag|(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)m)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)s)$/;
+  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)w$/;
   var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
   function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
@@ -133,10 +138,10 @@
       text.line = club + ', ' + what; text.line2 = what + (year ? ' · ' + year : '');
       (d && d.table || []).filter(function (r) { return r.team && !r.mine; }).slice(0, 5).forEach(function (r, i) { text['r' + i] = r.team; text['p' + i] = String(r.points == null ? '' : r.points); });
     } else if (MOM.test(id)) {
-      num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5' };
+      num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5', v0: '1', k0: '골', v1: '3', k1: '키패스', v2: '5', k2: '태클', comp: lg };
     } else if (SAVE.test(id)) { text = { gk: (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name }; num = {}; if (n === 1) on.pk = 1; }
     else if (id === 'dlabw') { [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['유효 슈팅', '6', '3'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; }); }
-    else if (id === 'islew' || id === 'novaw' || id === 'fcutw') {
+    else if (SETW.test(id) && !/^(crst|hanji|pure|dlab|metro)w$/.test(id)) {
       num = { u: 2, o: 1 }; text.us = club; text.op = '상대 팀'; text.mom = last; text.rate = '8.4'; text.stats = '1골 · 키패스 3';
       text.g0 = last + ' 23′'; text.g1 = 'Hornby 71′'; text.o0 = 'Grant 58′'; text.goals = last + ' 23′, Hornby 71′ / Grant 58′';
       [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; });
@@ -186,7 +191,7 @@
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;
           return load(id).then(function (spec) {
-            show(c, spec, sample(id, 0, d, ink, img, en), AT[id] || 2);
+            show(c, spec, sample(id, 0, d, ink, img, en), AT[id] || (CUP.test(id) ? 4 : MOM.test(id) ? 3 : SAVE.test(id) ? 1.4 : 2.6));
             var keep = document.createElement('canvas'); keep.width = w; keep.height = h; keep.getContext('2d').drawImage(c, 0, 0); stills[key] = keep;
             return new Promise(function (r) { setTimeout(r, 16); });
           });
@@ -194,5 +199,5 @@
       });
     });
   }
-  Y.mods.momentfx = { load: load, parse: parse, show: show, em: em, key: key, shop: shop };
+  Y.mods.momentfx = { load: load, parse: parse, draw: draw, show: show, em: em, key: key, shop: shop };
 })();

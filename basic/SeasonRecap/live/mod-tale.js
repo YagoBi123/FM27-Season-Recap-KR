@@ -28,7 +28,7 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
   function mcl(d) { try { var J = d.clubJoined || ''; return (Y.mcStore(d).list || []).filter(function (r) { return !(J && r && String(r.date || '').slice(0, 10) < J); }); } catch (e) { return []; } }   // club-join-v1
   function legends(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function isFriendly(c) { return (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(c) : /친선|friendl/i.test(String(c || ''))); }
-  function isLeague(m) { return m.league === true || m.lg === true || (m.league !== false && m.lg !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
+  function isLeague(m) { return m.league === true || m.lg === true || (m.league !== false && m.lg !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
   function note(ic, t, s, go) { try { if (Y.onNote) Y.onNote(ic, t, s, go || ''); } catch (e) { } }
   function dt(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }
   function mon(s) { return +String(s || '').slice(5, 7) || 0; }
@@ -161,8 +161,8 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
   // Not who/where (that is the jinx) but WHEN: the season opener, Boxing Day, the last league day, each cup's first tie,
   // the season's first rival game. One result a season, laid side by side across seasons. Two in a row = a tradition,
   // one = 🌱 seed. Only seasons 야고비 saw (FM's past records have no dated results). Worked out from the match log only.
-  function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
-  function isCup(m) { return !isLg(m) && !isFriendly(m.comp) && !/플레이오프|play-?off|슈퍼|super|커뮤니티|community/i.test(String(m.comp || '')) && /컵|cup|trophy|챔피언스|유로파|컨퍼런스|리베르타|아시안/i.test(String(m.comp || '')); }
+  function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
+  function isCup(m) { return !isLg(m) && !isFriendly(m.comp) && !/플레이오프|play-?off|슈퍼|super|커뮤니티|community/i.test(String(m.comp || '')) && /컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|챔피언스|유로파|컨퍼런스|리베르타|아시안/i.test(String(m.comp || '')); }
   function sShort(s) { var m = /^(\d{4})\D?(\d{2,4})?/.exec(String(s || '')); return m ? (m[2] ? m[1].slice(2) + '/' + String(m[2]).slice(-2) : m[1]) : String(s || ''); }
   function md(s) { return String(s || '').slice(5, 10); }
   function isRival(d, opp) { try { var r = Y.rivalOf ? Y.rivalOf(d, opp) : null; return !!(r && r.tier && r.tier !== 'area'); } catch (e) { return false; } }
@@ -482,7 +482,7 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
   function joinData(d) {
     if (!d || !d.clubJoined || !d.clubJoinSea) return null;
     var me = (d.table || []).filter(function (t) { return t && t.mine; })[0]; if (!me || !(+me.played > 0)) return null;
-    var post = []; try { post = (Y.seasonGames(d) || []).filter(function (m) { return m && m.lg !== false && !/컵|cup|트로피|trophy|플레이오프|play-?off|친선|friendly/i.test(m.comp || '') && m.res; }); } catch (e) { return null; }
+    var post = []; try { post = (Y.seasonGames(d) || []).filter(function (m) { return m && m.lg !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|트로피|trophy|플레이오프|play-?off|친선|friendly/i.test(m.comp || '') && m.res; }); } catch (e) { return null; }
     var cnt = function (L) { var o = { p: L.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 }; L.forEach(function (m) { o[m.res === 'W' ? 'w' : m.res === 'D' ? 'd' : 'l']++; o.gf += +m.gf || 0; o.ga += +m.ga || 0; }); o.pts = o.w * 3 + o.d; return o; };
     var B = cnt(post), A = { p: +me.played || 0, w: +me.won || 0, d: +(me.drawn != null ? me.drawn : me.draw) || 0, l: +me.lost || 0, gf: +me.gf || 0, ga: +me.ga || 0 };
     A.pts = me.pts != null ? +me.pts : me.points != null ? +me.points : A.w * 3 + A.d;

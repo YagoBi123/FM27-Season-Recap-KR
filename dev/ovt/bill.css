@@ -1,7 +1,7 @@
 /* 영수증: thermal paper, dashed cuts, bars printed as barcodes, a torn-off stub at the right. One red: the stamp. */
 @font SMO sm
 @font SMOG sm-g
-:is(#stBoard,#ovCapS,#ovScorer,#ovFan,.mrcard,.ht-pop)[data-ovt=bill]{--k:#161616;--w:#f4f1e8;--code:repeating-linear-gradient(90deg,#161616 0 2px,transparent 2px 4px,#161616 4px 7px,transparent 7px 8px,#161616 8px 9px,transparent 9px 12px);--paper:linear-gradient(90deg,rgba(0,0,0,.07),transparent 3% 97%,rgba(0,0,0,.07)),#f4f1e8;--ff:SMO,Pretendard,"Malgun Gothic",sans-serif;--fw:700;--r:2px;--foe:#77736a;--hotf:#161616;--foef:repeating-linear-gradient(115deg,#8a857a 0 1.5px,#e2ddd0 1.5px 5px);--ph:#dcd7ca;--ring:#161616}
+:is(#stBoard,#ovCapS,#ovScorer,#ovFan,.mrcard,.ht-pop)[data-ovt=bill]{--k:#161616;--w:#f4f1e8;--code:repeating-linear-gradient(90deg,#161616 0 2px,transparent 2px 4px,#161616 4px 7px,transparent 7px 8px,#161616 8px 9px,transparent 9px 12px);--paper:linear-gradient(90deg,rgba(0,0,0,.07),transparent 3% 97%,rgba(0,0,0,.07)),#f4f1e8;--ff:SMO,YgLatin,Pretendard,"Malgun Gothic",sans-serif;--fw:700;--r:2px;--foe:#77736a;--hotf:#161616;--foef:repeating-linear-gradient(115deg,#8a857a 0 1.5px,#e2ddd0 1.5px 5px);--ph:#dcd7ca;--ring:#161616}
 :is(#stBoard,#ovCapS,#ovScorer)[data-ovt=bill]{--bg:var(--paper);--ink:#161616;--sub:#55514a;--hot:#161616;--hot2:#161616;--colf:var(--code);--tr:#dcd7ca;
 --tagc:#161616;--tagt:#161616;--pn:transparent;--cell:#e2ddd0;--mei:#f4f1e8;--mine:#161616;--lit:#161616;--litc:#f4f1e8;--ax:#161616;--hole:#f4f1e8;--hd:transparent;--hdc:#161616;--capb:rgba(22,22,22,.95);--upc:#0a5a2c;--mec:#f4f1e8;--dot:#b5b0a4;
 --cbg:var(--paper);--cbgr:linear-gradient(90deg,rgba(0,0,0,.07),transparent 3% 97%,rgba(0,0,0,.07)),#f7ded4;--cink:#161616;--clab:#55514a;--ctag:#161616;--ctagc:#f4f1e8;--cb:#161616;--ce:#161616;--dobg:#161616;--doc:#f4f1e8;--ctl:#161616;--ctr:#d2ccbe;--ccell:#e6e1d5;--chole:#f4f1e8}
@@ -9,11 +9,11 @@
 /* printed in one ink */
 :is(#stBoard,#ovCapS,#ovScorer)[data-ovt=bill] :is(.ph,.fc,.bf,.co-av,.pf i,img[data-p],.lbg em i){filter:grayscale(1) contrast(1.3)}
 #stBoard[data-ovt=bill] #ovBoard .v2{padding:37px 152px 8px 20px}
-#stBoard[data-ovt=bill] #ovBoard .tb{left:18px;right:152px;top:6px;height:26px;border-radius:0;border-bottom:2px dashed var(--k);font-size:14px;font-weight:700}#stBoard[data-ovt=bill] #ovBoard .tb b{font:700 16px/24px SMO,Pretendard,sans-serif;letter-spacing:-.05em}#stBoard[data-ovt=bill] #ovBoard .tb .dots i.on{background:var(--k)}
+#stBoard[data-ovt=bill] #ovBoard .tb{left:18px;right:152px;top:6px;height:26px;border-radius:0;border-bottom:2px dashed var(--k);font-size:14px;font-weight:700}#stBoard[data-ovt=bill] #ovBoard .tb b{font:700 16px/24px SMO,YgLatin,Pretendard,sans-serif;letter-spacing:-.05em}#stBoard[data-ovt=bill] #ovBoard .tb .dots i.on{background:var(--k)}
 /* the stub */
 #stBoard[data-ovt=bill] #ovBoard.w1 .pn{width:134px;clip-path:none;border-left:3px dotted #8d887c}#stBoard[data-ovt=bill] #ovBoard .pn:after{content:"";position:absolute;left:14px;right:14px;bottom:8px;height:14px;background:var(--code)}
 #stBoard[data-ovt=bill] #ovBoard .pn .cr{right:35px;top:18px;width:62px;height:62px;margin:0}#stBoard[data-ovt=bill] #ovBoard .pn .cr.wm{display:none}#stBoard[data-ovt=bill] #ovBoard .pn .ph{right:14px;bottom:27px;width:102px;height:84px;-webkit-mask:none;mask:none}#stBoard[data-ovt=bill] #ovBoard .pn>span{bottom:27px;z-index:2}
-#stBoard[data-ovt=bill] #ovBoard :is(.v2 .tx b,.lbh b){font-weight:800;font-family:Pretendard,"Malgun Gothic",sans-serif}#stBoard[data-ovt=bill] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco){letter-spacing:-.07em}#stBoard[data-ovt=bill] #ovBoard .lbs.xl b{font-size:48px;line-height:52px}#stBoard[data-ovt=bill] #ovBoard :is(.bn b small,.vn .up){letter-spacing:0;font-family:Pretendard,sans-serif}
+#stBoard[data-ovt=bill] #ovBoard :is(.v2 .tx b,.lbh b){font-weight:800;font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif}#stBoard[data-ovt=bill] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco){letter-spacing:-.07em}#stBoard[data-ovt=bill] #ovBoard .lbs.xl b{font-size:48px;line-height:52px}#stBoard[data-ovt=bill] #ovBoard :is(.bn b small,.vn .up){letter-spacing:0;font-family:YgLatin,Pretendard,sans-serif}
 #stBoard[data-ovt=bill] #ovBoard :is(.lbr b,.p3 b,.lbp b,.gb b,.v2 .ld div){letter-spacing:-.05em}
 #stBoard[data-ovt=bill] #ovBoard :is(.vr s,.lbr s,.gb s,.lbp s,.p3 u){height:12px;border-radius:0}#stBoard[data-ovt=bill] #ovBoard :is(.vr s,.gb s){box-shadow:inset 0 0 0 1.5px var(--k)}#stBoard[data-ovt=bill] #ovBoard .p3 u{background:none;border-bottom:2px dotted #8d887c}#stBoard[data-ovt=bill] #ovBoard .p3 u i{background:var(--code)}
 #stBoard[data-ovt=bill] #ovBoard .p3>.fc,#stBoard[data-ovt=bill] #ovBoard .v2 .fc.xl{border:1.5px solid var(--k);border-radius:0}
@@ -21,7 +21,7 @@
 #stBoard[data-ovt=bill] #ovBoard .lbg s{background:repeating-linear-gradient(0deg,#161616 0 3px,transparent 3px 4px)}#stBoard[data-ovt=bill] #ovBoard .lbg s.b{background:repeating-linear-gradient(180deg,#8a857a 0 1.5px,#e2ddd0 1.5px 4px)}#stBoard[data-ovt=bill] #ovBoard .lbg>div{background:repeating-linear-gradient(90deg,#161616 0 6px,transparent 6px 10px) 0 27px/100% 2px no-repeat}
 #stBoard[data-ovt=bill] #ovBoard .lbz u i{background:repeating-linear-gradient(180deg,#8a857a 0 1.5px,#e2ddd0 1.5px 4px)}#stBoard[data-ovt=bill] #ovBoard .lbq .ln{stroke-width:3}#stBoard[data-ovt=bill] #ovBoard .lbq .ar{fill-opacity:.1}
 #stBoard[data-ovt=bill] #ovBoard .lbr{gap:1px}#stBoard[data-ovt=bill] #ovBoard .lbr>div{height:17px;line-height:17px}#stBoard[data-ovt=bill] #ovBoard .lt{gap:0}#stBoard[data-ovt=bill] #ovBoard .lt div{height:17px;line-height:17px}
-#stBoard[data-ovt=bill] #ovBoard :is(.v2 .tx b,.lbh b){font-family:Pretendard,"Malgun Gothic",sans-serif}#stBoard[data-ovt=bill] #ovBoard .p3 b{color:#161616}
+#stBoard[data-ovt=bill] #ovBoard :is(.v2 .tx b,.lbh b){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif}#stBoard[data-ovt=bill] #ovBoard .p3 b{color:#161616}
 #stBoard[data-ovt=bill] #ovBoard .lt .dt{min-width:10px;margin-top:4px;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}#stBoard[data-ovt=bill] #ovBoard .lt .cr{width:16px;height:16px;margin-top:1px}
 /* 비서: a slip between two cuts */
 #ovCapS[data-ovt=bill] .cs{gap:14px;min-height:72px;padding:0 18px 0 16px}#ovCapS[data-ovt=bill] .cs:after{content:"";position:absolute;inset:5px 0;z-index:5;pointer-events:none;border:dashed var(--k);border-width:2px 0}
@@ -33,15 +33,15 @@
 #ovScorer[data-ovt=bill] .fjl .fl-P{left:0;right:auto;width:222px;clip-path:none}#ovScorer[data-ovt=bill] .fjl .fl-P:before{content:"";position:absolute;left:16px;top:14px;width:186px;bottom:74px;border:2px solid var(--k);background:radial-gradient(#b5b0a4 1.1px,transparent 1.4px) 0 0/5px 5px}
 #ovScorer[data-ovt=bill] .fjl .fl-P img[data-p]{left:18px;top:16px;width:186px;height:calc(100% - 90px);object-fit:cover;object-position:50% 0}#ovScorer[data-ovt=bill] .fjl .fl-P span img{left:58px;top:34px;width:102px;height:102px;margin:0}
 #ovScorer[data-ovt=bill] .fjl .fl-P b{left:16px;right:auto;width:186px;bottom:14px;height:52px;background:linear-gradient(90deg,transparent 52px,#f4f1e8 52px 134px,transparent 134px),var(--code);color:var(--k);font-size:40px;line-height:50px;font-style:normal;letter-spacing:-.06em;text-align:center}
-#ovScorer[data-ovt=bill] .fjl .fl-t{padding-bottom:7px;border-bottom:2px dashed var(--k);height:38px}#ovScorer[data-ovt=bill] .fjl .fl-t>b{font-family:Pretendard,sans-serif;font-weight:800;font-size:17px}
+#ovScorer[data-ovt=bill] .fjl .fl-t{padding-bottom:7px;border-bottom:2px dashed var(--k);height:38px}#ovScorer[data-ovt=bill] .fjl .fl-t>b{font-family:YgLatin,Pretendard,sans-serif;font-weight:800;font-size:17px}
 /* a special goal gets the shop's red stamp */
 #ovScorer[data-ovt=bill] .fjl.big .fl-t>b{background:none;color:#c4161c;border:3px solid #c4161c;border-radius:7px;line-height:24px;transform:rotate(-4deg)}
-#ovScorer[data-ovt=bill] .fjl .fl-n{font-size:54px;letter-spacing:-.07em}#ovScorer[data-ovt=bill] .fjl .fl-n small{letter-spacing:0}#ovScorer[data-ovt=bill] .fjl .fl-w>b{font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:800;--nb:31px;--nw:.585;line-height:37px}
+#ovScorer[data-ovt=bill] .fjl .fl-n{font-size:54px;letter-spacing:-.07em}#ovScorer[data-ovt=bill] .fjl .fl-n small{letter-spacing:0}#ovScorer[data-ovt=bill] .fjl .fl-w>b{font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;font-weight:800;--nb:31px;--nw:.585;line-height:37px}
 #stBoard[data-ovt=bill] #ovBoard .gr .tx b{font-size:17px;line-height:21px;letter-spacing:-.4px}
 /* story boxes: columns of the slip between dashed cuts, no boxes */
 #ovScorer[data-ovt=bill] .fjl .fl-L .fl-b{--o:#b5afa0;--c:transparent;gap:0;padding-top:4px;border-top:2px dashed var(--k);border-bottom:2px dashed var(--k)}#ovScorer[data-ovt=bill] .fjl .fl-b>div{padding:6px 6px 8px 10px}#ovScorer[data-ovt=bill] .fjl .fl-b>div:first-child{padding-left:5px}#ovScorer[data-ovt=bill] .fjl .fl-b>div+div{border-left:2px dotted #8d887c}
 #ovScorer[data-ovt=bill] .fjl .fl-L .fl-x[data-x]{--a:#b01218}#ovScorer[data-ovt=bill] .fjl :is(.fl-t>i,.fl-fw,.fl-du) img{filter:grayscale(1) contrast(1.3)}#ovScorer[data-ovt=bill] .fjl .fl-fw img+img{box-shadow:0 0 0 2px var(--w)}
-#ovScorer[data-ovt=bill] .fjl .fl-tl i:last-child u{box-shadow:0 0 0 3px var(--w),0 0 0 5px var(--a)}#ovScorer[data-ovt=bill] .fjl .fl-bg{letter-spacing:0}#ovScorer[data-ovt=bill] .fjl .fl-rg em{font-family:Pretendard,sans-serif}
+#ovScorer[data-ovt=bill] .fjl .fl-tl i:last-child u{box-shadow:0 0 0 3px var(--w),0 0 0 5px var(--a)}#ovScorer[data-ovt=bill] .fjl .fl-bg{letter-spacing:0}#ovScorer[data-ovt=bill] .fjl .fl-rg em{font-family:YgLatin,Pretendard,sans-serif}
 /* motion: the paper feeds out line by line */
 @keyframes ovtBiIn{from{clip-path:inset(0 0 100% 0)}}@keyframes ovtBiX{from{clip-path:inset(0 100% 0 0)}}@keyframes ovtBiY{from{clip-path:inset(100% 0 0 0)}}@keyframes ovtBiHit{from{transform:rotate(-4deg) scale(2.1);opacity:0}}
 #stBoard[data-ovt=bill] #ovBoard.go .cb{animation:ovtBiIn .55s steps(9) both}#stBoard[data-ovt=bill] #ovBoard.go .v2g{animation:ovtBiX .5s steps(12) .45s both}#stBoard[data-ovt=bill] #ovBoard.go :is(.lbg s,.lbz s i){animation:ovtBiY .4s steps(6) .45s both}
@@ -53,14 +53,14 @@
 --tp:transparent;--tpb:0;--tpi:#161616;--tps:#55514a;--tpa:#b01218;--tln:#a8a294;--tbt:#161616;--tbtc:#f4f1e8;--tc:transparent;--tc1:#161616;--tc1c:#f4f1e8;--tfr:0;--tal:#f7ded4;--talc:#8f0f14;--tlow:#b01218}
 body #ovRoot #ovFan[data-ovt=bill] .ovf-h{padding:8px 0 5px!important;min-height:44px!important;border-bottom:2px dashed var(--k)!important}
 body #ovRoot #ovFan[data-ovt=bill] .ovf-pp{border-bottom:2px dashed var(--k)}
-body #ovRoot #ovFan[data-ovt=bill] .fc-m.sys.cc-g .cc-gb{font-family:SMOG,SMO,Pretendard,"Malgun Gothic",sans-serif!important}
+body #ovRoot #ovFan[data-ovt=bill] .fc-m.sys.cc-g .cc-gb{font-family:SMOG,SMO,YgLatin,Pretendard,"Malgun Gothic",sans-serif!important}
 body #ovRoot #ovFan[data-ovt=bill] .ovf-pp .pt b{letter-spacing:-.1em}
 /* 경기 종료 창 */
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill]{--hb:transparent;--hl:3px dashed #161616;--hi:#161616;--hn:#161616;--hop:.7;--hk:#161616;--hkc:#f4f1e8;--hr:#161616;--hrc:#f4f1e8;--hs:#161616;--hpr:0;--hpf:0 0 0 2px #161616;--rb:transparent;--rbr:0;--rh:#161616;--rt0:#dcd7ca;--rl:#e9e4d8;--rg:#0a5a2c;--rf:#161616;--rfo:#a09a8d}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill] :is(.mra-box,.ht-box){border-top:2px dashed #161616!important}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill] :is(.mra-tile,.ftk-t){border:1.5px dotted #55514a!important}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill] :is(.mra-num,.hta-n,.mra-tile .v,.ht-sc .n){letter-spacing:-.08em!important}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill] :is(.mra-ph .mra-f,.hta-ph){filter:grayscale(1) contrast(1.25)}
 :is(#ovt-x,.mrcard)[data-ovt=bill] .mra-tag{background:none!important;color:#c4161c!important;border:4px solid #c4161c;border-radius:9px;padding:2px 15px 4px;transform:rotate(-7deg);margin-bottom:7px}
-:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill] :is(.mra-t,.hta-t){font-family:Pretendard,"Malgun Gothic",sans-serif!important;font-weight:800!important}
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=bill] :is(.mra-t,.hta-t){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif!important;font-weight:800!important}
 /* the two rings of the 홈·원정 card carry their own colours inline */
 #stBoard[data-ovt=bill] #ovBoard .rn>i{--rc:var(--hot)!important}#stBoard[data-ovt=bill] #ovBoard .rn+.rn>i{--rc:var(--foe)!important}
 #ovScorer[data-ovt=bill] .fjl .fl-ic text{fill:#fff}

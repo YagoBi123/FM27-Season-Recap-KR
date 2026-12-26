@@ -36,7 +36,25 @@ namespace SeasonReview
             // when it is played (its id is kept with the title in the career journal).
             ["Ligue1"] = 16, ["리그앙"] = 16, ["프랑스리그앙"] = 16, ["Ligue2"] = 17, ["리그되"] = 17, ["프랑스리그되"] = 17,
             ["Bundesliga"] = 22, ["분데스리가"] = 22, ["독일분데스리가"] = 22,
+            // comp-find-v1: the rest of the competition set, each id read from a logo pack's picture of that id. The German
+            // super cup has no confirmed id, so it waits for the game's own.
+            ["잉글리시프리미어리그"] = 11, ["잉글리쉬프리미어리그"] = 11, ["EPL"] = 11,
+            ["LaLiga"] = 67, ["LaLigaEASports"] = 67, ["SpanishFirstDivision"] = 67, ["라리가"] = 67, ["라리가EA스포츠"] = 67, ["스페인라리가"] = 67,
+            ["SerieA"] = 32, ["SerieAEnilive"] = 32, ["SerieATIM"] = 32, ["ItalianSerieA"] = 32, ["세리에A"] = 32, ["이탈리아세리에A"] = 32,
+            ["CopadelRey"] = 1301422, ["SpanishCup"] = 1301422, ["코파델레이"] = 1301422, ["스페인코파델레이"] = 1301422, ["스페인국왕컵"] = 1301422, ["국왕컵"] = 1301422,
+            ["DFBPokal"] = 1301410, ["GermanCup"] = 1301410, ["DFB포칼"] = 1301410, ["독일컵"] = 1301410, ["독일DFB포칼"] = 1301410,
+            ["CoppaItalia"] = 1301412, ["CoppaItaliaFrecciarossa"] = 1301412, ["ItalianCup"] = 1301412, ["코파이탈리아"] = 1301412, ["이탈리아컵"] = 1301412,
+            ["SupercopadeEspaña"] = 1301423, ["SupercopadeEspana"] = 1301423, ["SpanishSuperCup"] = 1301423,
+            ["수페르코파데에스파냐"] = 1301423, ["스페인슈퍼컵"] = 1301423,
+            ["SupercoppaItaliana"] = 1301414, ["EASportsFCSupercup"] = 1301414, ["ItalianSuperCup"] = 1301414,
+            ["수페르코파이탈리아나"] = 1301414, ["이탈리아슈퍼컵"] = 1301414,
+            ["ChampionsLeague"] = 1301394, ["챔피언스리그"] = 1301394, ["EuropaLeague"] = 1301396, ["유로파리그"] = 1301396,
+            ["ConferenceLeague"] = 31051584, ["컨퍼런스리그"] = 31051584,
         };
+
+        /// <summary>comp-find-v1: the competitions of the big set. Their logos are noted while the packs are read anyway, so a
+        /// competition entered later in the season has its logo without another search.</summary>
+        public static readonly uint[] SetIds = { 11, 67, 22, 32, 1301394, 1301396, 31051584, 1301426, 1301427, 1301422, 1301410, 1301412, 1301428, 1301423, 1301414 };
 
         public static uint? KnownId(string name, string division)
         {
@@ -60,7 +78,7 @@ namespace SeasonReview
         /// <summary>When two packs have the same picture, the one in the folder that sorts last wins (as in FM26/FM27).</summary>
         public static bool ReverseOrder = true;
 
-        private static string Normalize(string name) => string.Concat((name ?? "").Where(char.IsLetterOrDigit));
+        internal static string Normalize(string name) => string.Concat((name ?? "").Where(char.IsLetterOrDigit));
 
         public static Dictionary<uint, string> Locate(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
             CancellationToken cancellation = default)
@@ -171,8 +189,9 @@ namespace SeasonReview
 
         /// <summary>v5.18: competition logos (graphics/pictures/comp/&lt;id&gt;/logo) from the logo packs, for the scoreboards.
         /// Trophy folders are skipped (their comp/&lt;id&gt;/logo maps are trophies); a folder named Competitions may also hold loose &lt;id&gt;.png.</summary>
+        /// <param name="extra">Ids taken when they are met on the way; they never make the search longer.</param>
         public static Dictionary<uint, string> LocateCompLogos(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
-            CancellationToken cancellation = default)
+            CancellationToken cancellation = default, IEnumerable<uint> extra = null)
         {
             var roots = new List<string>();
             string custom = explicitFolder?.Trim().Trim('"');
@@ -188,7 +207,7 @@ namespace SeasonReview
             // comp-logo-big-v1 (jacob 12-08 'EFL 흐리게'): a pack's 250 px logo was found first while another pack had 400–512 px art for the same
             // competition. Every competition folder is read and the biggest picture wins; outside folders named like competitions the
             // search still stops once each id has a logo (face/kit packs are not walked for nothing).
-            var all = ids.ToHashSet();
+            var all = wanted.Concat(extra ?? Array.Empty<uint>()).ToHashSet();
             var area = new Dictionary<uint, long>();
             void Offer(uint id, string file)
             {
@@ -201,16 +220,28 @@ namespace SeasonReview
                 foreach (var folder in Folders(root, false, false, cancellation))
                 {
                     if (folder.TrophyFolder) continue;
-                    bool compFolder = folder.Path.IndexOf("competition", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool compFolder = IsCompFolder(folder.Path);
                     if (wanted.Count == 0 && !compFolder) continue;
-                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target), compFolder ? all : wanted, cancellation))
+                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target), all, cancellation))
                         Offer(id, file);
-                    if (wanted.Count > 0 && compFolder)
-                        foreach (uint id in wanted.ToArray())
+                    if (compFolder)
+                        foreach (uint id in all.Where(id => !found.ContainsKey(id)).ToArray())
                             if (ImagePath(folder.Path, id.ToString(CultureInfo.InvariantCulture)) is string loose) Offer(id, loose);
                 }
             }
             return found;
+        }
+
+        // comp-find-v1: packs call the folder Competitions, comps, Comp Logos, Leagues, 대회 or 리그. A league word counts only as the
+        // folder's own name, because club packs sort their clubs in folders under it.
+        private static readonly string[] CompWords = { "comp", "comps", "대회", "대회로고", "대회 로고" };
+        private static readonly string[] LeagueWords = { "league", "leagues", "league logos", "리그", "리그로고", "리그 로고" };
+        private static bool IsCompFolder(string path)
+        {
+            if (path.IndexOf("competition", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            var parts = path.Replace('\\', '/').ToLowerInvariant().Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Any(part => CompWords.Contains(part) || part.StartsWith("comp logo", StringComparison.Ordinal)) ||
+                parts.Length > 0 && LeagueWords.Contains(parts[^1]);
         }
 
         /// <summary>comp-logo-big-v1: width × height from a PNG/JPEG header (no decode); file length as a fallback.</summary>
@@ -244,7 +275,9 @@ namespace SeasonReview
         {
             var parts = MappingParts(to);
             if (parts == null || parts.Length is < 5 or > 6 || parts[0] != "graphics" || parts[1] != "pictures" ||
-                parts[2] is not ("comp" or "competition") || parts[4] != "logo" || parts.Length == 6 && parts[5] != "normal")
+                parts[2] is not ("comp" or "competition") || parts[4] is not ("logo" or "icon") ||
+                // comp-find-v1: a pack may map only one size; the biggest picture of a folder wins anyway.
+                parts.Length == 6 && parts[5] is not ("normal" or "small" or "large" or "huge" or "icon"))
                 return null;
             return DatabaseId(parts[3]);
         }
@@ -433,7 +466,7 @@ namespace SeasonReview
             {
                 using var reader = XmlReader.Create(config, new XmlReaderSettings
                 {
-                    DtdProcessing = DtdProcessing.Prohibit,
+                    DtdProcessing = DtdProcessing.Ignore,   // a config with a DOCTYPE line is read; what it declares is not
                     MaxCharactersInDocument = maxCharacters,
                 });
                 while (reader.Read())

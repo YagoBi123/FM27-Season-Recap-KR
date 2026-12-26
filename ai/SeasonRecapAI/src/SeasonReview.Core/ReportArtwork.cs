@@ -37,7 +37,7 @@ namespace SeasonReview
 
         /// <summary>
         /// The club's main colour, taken from the most common strong colour of the crest, for the
-        /// drawn shirts on the pitch; a deep red when the crest is missing, colourless or unreadable.
+        /// drawn shirts on the pitch; a slate grey when the crest is missing, colourless or unreadable.
         /// </summary>
         public (byte R, byte G, byte B) ClubColor
         {
@@ -49,7 +49,7 @@ namespace SeasonReview
                     try { if (Crest != null) _clubColor = DominantColor(ArtworkPixels.Decode(Crest, 64)); }
                     catch (Exception) { _clubColor = null; }
                 }
-                return _clubColor ?? ((byte)178, (byte)34, (byte)52);
+                return _clubColor ?? ((byte)94, (byte)99, (byte)105);   // neutral-club-v1: was a deep red, so black and white clubs and saves without a logo pack looked like a red team
             }
         }
 
@@ -109,11 +109,27 @@ namespace SeasonReview
         public ArtworkImage Kit { get; private set; }
         public ArtworkImage MvpPortrait { get; private set; }
         /// <summary>v5.18: the competition's logo from the logo packs (scoreboards); null when no pack has it.</summary>
-        public ArtworkImage CompLogo(string name) =>
-            name != null && _compLogos.TryGetValue(name, out var image) ? image : null;
+        public ArtworkImage CompLogo(string name)
+        {
+            if (name == null) return null;
+            if (_compLogos.TryGetValue(name, out var image)) return image;
+            return CompId(name) is uint id && _logoFiles.TryGetValue(id, out var file) ? ReadImage(file, _ => { }) : null;
+        }
 
-        public ArtworkImage Trophy(string name) =>
-            name != null && _competitions.TryGetValue(name, out var image) ? image : null;
+        public ArtworkImage Trophy(string name)
+        {
+            if (name == null) return null;
+            if (_competitions.TryGetValue(name, out var image)) return image;
+            return CompId(name) is uint id && _trophyFiles.TryGetValue(id, out var file) && ReadImage(file, _ => { }) is { } found
+                ? TrophyImage(found) : null;
+        }
+
+        // comp-find-v1 (jacob 12-26 '로고나 이런것도 알아서 잘 가져오고'): the match may write a competition in another way than the season
+        // data (spaces, 'Premier League' next to '잉글랜드 프리미어리그'), or it was entered after the last read. Then its id finds the picture.
+        private readonly Dictionary<string, uint> _compIds = new(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<uint, string> _logoFiles = new(), _trophyFiles = new();
+        private uint? CompId(string name) =>
+            _compIds.TryGetValue(TrophyPack.Normalize(name), out var id) ? id : TrophyPack.KnownId(name, _division);
 
         // drawn-trophy-v1 (jacob 12-12 '모든대회 트로피나오게', FM코리아: a Europa League win had an empty trophy): every competition
         // without a picture in a pack gets one of our own drawn trophies (original art, no real trophy or logo), by its kind.
@@ -272,10 +288,13 @@ namespace SeasonReview
                     }
                     return (Name: name, Ids: ids.OfType<uint>().Distinct().ToArray());
                 }).ToArray();
-            var files = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
+            foreach (var item in wanted)
+                if (item.Ids.Length > 0) artwork._compIds.TryAdd(TrophyPack.Normalize(item.Name), item.Ids[0]);
+            var files = artwork._trophyFiles = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
             try
             {
-                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation);
+                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation, TrophyPack.SetIds);
+                artwork._logoFiles = logoFiles;
                 foreach (var entry in wanted)
                     foreach (var id in entry.Ids)
                         if (logoFiles.TryGetValue(id, out var file) && ReadImage(file, warn) is { } logo) { artwork._compLogos[entry.Name] = logo; break; }

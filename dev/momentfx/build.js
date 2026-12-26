@@ -1,11 +1,11 @@
 // node dev/momentfx/build.js <folder with the fonts> [ids] : draws the scenes once and writes infm/moment-*.bin for both editions.
-// The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, east-sea-dokdo, big-shoulders-display, figtree, montserrat, hind, anton) as fs/. All OFL.
+// The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, east-sea-dokdo, big-shoulders-display, figtree, montserrat, hind, anton, and for the competition sets bricolage-grotesque, outfit, barlow-condensed, antonio, unbounded, bodoni-moda) as fs/. All OFL.
 // Pack = raw deflate of 'MX1' + 3 byte json length + json + sprites. A sprite = colour count, rows of (r g b a clubTint darkTint), one index byte per pixel.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const fonts = path.resolve(process.argv[2] || '.'), root = path.resolve(__dirname, '../..'), only = (process.argv[3] || '').split(',').filter(Boolean);
-const js = ['kit.js', 'art-win.js', 'art-title.js', 'art-man.js', 'art-sets.js', '../castart.js', 'art-cast.js', 'art-moments.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+const js = require('../comp/pack.cjs').source + ['kit.js', 'art-win.js', 'art-title.js', 'art-man.js', 'art-sets.js', '../castart.js', 'art-cast.js', 'art-moments.js', 'art-comp.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
 const page = `<!doctype html><meta charset=utf8><style>@font-face{font-family:P;src:url(PretendardVariable.woff2);font-weight:45 920}</style>
-<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/east-sea-dokdo/400.css"><link rel=stylesheet href="fs/big-shoulders-display/900.css"><link rel=stylesheet href="fs/figtree/900.css"><link rel=stylesheet href="fs/montserrat/900.css"><link rel=stylesheet href="fs/hind/700.css"><link rel=stylesheet href="fs/anton/400.css"><script>${js}</script>`;
+<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/east-sea-dokdo/400.css"><link rel=stylesheet href="fs/big-shoulders-display/900.css"><link rel=stylesheet href="fs/figtree/900.css"><link rel=stylesheet href="fs/montserrat/900.css"><link rel=stylesheet href="fs/hind/700.css"><link rel=stylesheet href="fs/anton/400.css">${['bricolage-grotesque/800', 'outfit/800', 'barlow-condensed/800', 'barlow-condensed/900', 'antonio/700', 'unbounded/800', 'bodoni-moda/800'].map(f => '<link rel=stylesheet href="fs/' + f + '.css">').join('')}<script>${js}</script>`;
 
 // Up to 255 colours of (r g b a tint1 tint2): median cut, then the mean of every box.
 const key = (px, i) => { let k = 0; for (let j = 0; j < 6; j++) k = k * 64 + (px[i + j] >> 2); return k; };

@@ -61,7 +61,7 @@
     // ── 포스터 ──
     '.paper-xl.poster{background:#efe9dc!important;color:#141414!important;border:0;box-shadow:0 2px 0 rgba(0,0,0,.25);position:relative;overflow:hidden}',
     '.paper-xl.poster h3{display:none}.paper-xl.poster .xl-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;position:relative;margin:0 0 6px}',
-    '.paper-xl.poster .xl-top{flex-wrap:wrap}.paper-xl.poster .xl-top b{white-space:nowrap;font:900 34px/1 "Pretendard",sans-serif;letter-spacing:-1.5px;color:#111;text-shadow:2px 2px 0 rgba(0,0,0,.12)}.paper-xl.poster .xl-top small{font-size:12px;font-weight:800;color:#3b3b3b}',
+    '.paper-xl.poster .xl-top{flex-wrap:wrap}.paper-xl.poster .xl-top b{white-space:nowrap;font:900 34px/1 YgLatin,"Pretendard",sans-serif;letter-spacing:-1.5px;color:#111;text-shadow:2px 2px 0 rgba(0,0,0,.12)}.paper-xl.poster .xl-top small{font-size:12px;font-weight:800;color:#3b3b3b}',
     '.paper-xl.poster .xl-top .xl-ctl{display:flex;gap:6px;align-items:center}.paper-xl.poster .xl-top select,.paper-xl.poster .xl-top button{background:#fff;color:#111;border:1.5px solid #111;border-radius:3px;font-weight:800}',
     '.paper-xl.poster .xl-brush{position:absolute;width:150px;height:44px;pointer-events:none;fill:var(--xl-sec);opacity:.9;z-index:0}',
     '.paper-xl.poster .mx-pitch{background:#d9d4c8 radial-gradient(circle,rgba(0,0,0,.34) 1px,transparent 1.6px) 0 0/6px 6px!important;border:2px solid #111;box-shadow:none;clip-path:polygon(0 1%,4% 0,30% 1%,52% 0,80% 1%,100% 0,99% 30%,100% 60%,99% 100%,70% 99%,40% 100%,10% 99%,0 100%,1% 60%)}',

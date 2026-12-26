@@ -322,6 +322,9 @@ html[data-theme="light"] #view-scout :is(.ez-today,.ez-under,.ez-guide4,.ez-top,
  --blue:#1d5c8c;--green:#1c6b45;--amber:#855400;--red:#a82a33;--orange:#94470a
 }
 html[data-theme="light"] #view-scout .ez .toast{color:var(--ink)}
+/* nsx-light-v1: the new 'three ways' page sits right on the light page, with the old answer folded under it */
+html[data-theme="light"] #view-scout .ez-fold5{--fog:#4b5157;--ink:#1b1d20;--paper:#f7f7f3;--coal:#ecece6;--rule:#c3c6bf;--blue:#1d5c8c;--green:#1c6b45;--amber:#855400;--red:#a82a33;--orange:#94470a;color:var(--ink)}
+html[data-theme="light"] #view-scout .ez .ez-route{background:color-mix(in srgb,var(--blue) 9%,#fff);color:var(--ink)}
 /* ez-co-row-v1 (PC tour T14): a 비서 word docked in this page is one slim row like the other notices, and no longer paints over the app header */
 #view-scout .ez [data-ez-toasts] #toasts>.co-toast{z-index:auto;flex:1 1 65%;min-width:0;padding:4px 34px 4px 8px!important;min-height:34px;border-radius:8px;box-shadow:none;animation:none;margin-bottom:5px;display:flex;align-items:center}
 #view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-box{display:flex;align-items:center;gap:9px;min-width:0;flex:1;padding:0;margin:0}

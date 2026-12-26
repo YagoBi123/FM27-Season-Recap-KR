@@ -580,7 +580,7 @@
   function savePng(d, r) {
     if (!d || !r || r.live || !Y.xb || !Y.xb.pngOf || typeof document === 'undefined') return false;
     var host = document.createElement('div'), sheet = document.createElement('div');
-    var css = '.da-sheet{width:1280px;height:720px;background:#0b1119;color:#fff;font:600 14px "Malgun Gothic",sans-serif;overflow:hidden}.da-curve{padding:4px 18px}.da-curve svg{width:100%;height:52px;display:block}.da-curve .ln{fill:none;stroke-width:2}.da-curve .us{stroke:#ffbd26}.da-curve .them{stroke:#69b0ff}.da-curve .su0,.da-curve .su1{stop-color:#ffbd26}.da-curve .st0,.da-curve .st1{stop-color:#69b0ff}.da-curve .su1,.da-curve .st1{stop-opacity:.2}.da-caption{text-align:center;line-height:80px;font-size:18px}';
+    var css = '.da-sheet{width:1280px;height:720px;background:#0b1119;color:#fff;font:600 14px YgLatin,"Malgun Gothic",sans-serif;overflow:hidden}.da-curve{padding:4px 18px}.da-curve svg{width:100%;height:52px;display:block}.da-curve .ln{fill:none;stroke-width:2}.da-curve .us{stroke:#ffbd26}.da-curve .them{stroke:#69b0ff}.da-curve .su0,.da-curve .su1{stop-color:#ffbd26}.da-curve .st0,.da-curve .st1{stop-color:#69b0ff}.da-curve .su1,.da-curve .st1{stop-opacity:.2}.da-caption{text-align:center;line-height:80px;font-size:18px}';
     function fail() { host.remove(); if (Y.toast) Y.toast('📐', '경기 분석', '이미지를 저장하지 못했어요.'); return false; }
     try {
       host.style.cssText = 'position:fixed;left:-20000px;top:0;pointer-events:none';

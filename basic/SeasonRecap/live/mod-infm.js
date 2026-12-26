@@ -367,10 +367,10 @@
       NT.tfKnown[tk] = 1;
       var ttl = e.inbound ? (x.loan ? '임대 영입 완료' : '이적 영입 완료') : (x.loan ? '임대 이적 완료' : '이적 완료');
       var msg = e.inbound
-        ? ntCn(x.player) + ' · ' + (x.club ? x.club + '에서 ' : '') + (x.loan ? '임대로 합류했어요.' : (x.free || !x.amount ? '자유 계약으로 영입했어요.' : '이적료 ' + (x.fee || '') + '에 영입했어요.'))
+        ? ntCn(x.player) + ' · ' + (x.club ? x.club + '에서 ' : '') + (x.loan ? '임대로 합류했어요.' : (x.free || !x.amount ? '자유 계약으로 영입했어요.' : '이적료 ' + (Y.moneyText ? Y.moneyText(d, x.fee, x.amount) : x.fee || '') + '에 영입했어요.'))
         : ntCn(x.player) + ' · ' + (x.club ? window.YG.ro(x.club) + ' ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
       ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player), { tab: e.inbound ? '영입' : x.loan ? '임대' : '이적', name: ntCn(x.player),
-        note: e.inbound ? [x.club ? x.club + '에서' : '', x.loan ? '임대로 합류' : x.free || !x.amount ? '자유 계약으로 합류' : (x.fee || '') + '에 영입'].filter(Boolean).join(' ')
+        note: e.inbound ? [x.club ? x.club + '에서' : '', x.loan ? '임대로 합류' : x.free || !x.amount ? '자유 계약으로 합류' : (Y.moneyText ? Y.moneyText(d, x.fee, x.amount) : x.fee || '') + '에 영입'].filter(Boolean).join(' ')
           : [x.club ? window.YG.ro(x.club) : '', x.loan ? '임대 떠남' : '이적'].filter(Boolean).join(' '),
         under: e.inbound ? manUnder(d, x.player) : '' });
     });
@@ -407,6 +407,23 @@
         }
       }
     }
+  }
+
+  // pause-keep-v1: while the user has stopped FM, what is on show keeps the time it had left, and nothing new takes its place.
+  var HOLD = { ms: null, on: false };
+  function holdPieces(now) {
+    var V = Y.ov3, ms = V && V.ovHeld ? V.ovHeld(now) : 0, dt = HOLD.ms == null ? 0 : ms - HOLD.ms;
+    HOLD.ms = ms; HOLD.on = !!(V && V.ovPaused && V.ovPaused(now));
+    if (!(dt > 0)) return;
+    if (NT.active) NT.active.until += dt; NT.nextShowAt += dt;
+    if (CAP.item) { CAP.until += dt; CAP.shownAt += dt; CAP.slack = (CAP.slack || 0) + dt; } if (CAP.waitSince) CAP.waitSince += dt;
+    if (ALERT.item) ALERT.until += dt;
+    if (PN.item) PN.until += dt; if (PN.events) PN.events.forEach(function (r) { if (r.until > now - dt) r.until += dt; });
+    if (SCORER_UP.until > now - dt) SCORER_UP.until += dt;
+    if (scorerLease) try {
+      var v = JSON.parse(localStorage.getItem(SCORER_KEY) || 'null');
+      if (v && v.until > now - dt) { v.until += dt; localStorage.setItem(SCORER_KEY, JSON.stringify(v)); }
+    } catch (_) {}
   }
 
   function collectNotices(d, now, out) {
@@ -597,7 +614,8 @@
     if (txt) txt = txt.replace(/^\d{1,3}(?:\+\d+)?['′]\s*,?\s*(?=\S)/, '');   // the caption's own label already says the minute
     // cap-read-v1: the line on show is still being read: it stays, whatever the feed now holds
     var same = at === CAP.lastBeatAt && txt === CAP.lastText;
-    if (capBusy(now, capRead(CAP.lastText)) && (!same || now - at >= 15000)) {
+    var spent = now - at >= 15000 + (same ? CAP.slack || 0 : 0);
+    if ((capBusy(now, capRead(CAP.lastText)) && (!same || spent)) || (HOLD.on && CAP.item && !same)) {
       if (!same && txt && CAP.waitAt !== at) { CAP.waitAt = at; CAP.waitSince = now; }
       CAP.until = Math.max(CAP.until, CAP.shownAt + capRead(CAP.lastText));
       CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
@@ -608,12 +626,12 @@
     if (txt && CAP.dropAt === at && !same) txt = '';
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
-        at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
+        at > now || spent || /승리\s*확률/.test(txt)) {
       CAP.item = null;
       return;
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
-      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt)); CAP.local = ''; CAP.cells = cells; CAP.shownAt = now;
+      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt)); CAP.local = ''; CAP.cells = cells; CAP.shownAt = now; CAP.slack = 0;
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: ovTime('cap', 15, 5, 30), goalPin: !!ev.goal, urgent: false };
     }
@@ -679,7 +697,8 @@
   //   names = our men named in the line, pl = the first of them (id for his face, cond for a tired line)
   // cap-idle-v1: what the resting box says, in the 비서's own tone (the web caption and the in-FM one both read it from here)
   var CAP_IDLE = { calm:'경기를 보고 있어요', fire:'눈 떼지 않고 보고 있어요!', mentor:'옆에서 같이 보고 있어요', short:'관전 중.', cheer:'같이 보고 있어~', joker:'눈 크게 뜨고 보는 중이에요',
-    tsun:'보고는 있어.', vet:'지켜보고 있네.', fm:'보는 중임', mz:'지켜보는 중!', caster:'경기를 지켜보고 있습니다', busan:'내 보고 있다', cold:'관찰 중입니다.', butler:'지켜보고 있사옵니다', idol:'같이 보고 있어요', sage:'지켜보고 있노라' };
+    tsun:'보고는 있어.', vet:'지켜보고 있네.', fm:'보는 중임', mz:'지켜보는 중!', caster:'경기를 지켜보고 있습니다', busan:'내 보고 있다', cold:'관찰 중입니다.', butler:'지켜보고 있사옵니다', idol:'같이 보고 있어요', sage:'지켜보고 있노라',
+    chung:'찬찬히 보고 있어유', jeol:'나가 보고 있응께 걱정 말어', mom:'엄마도 옆에서 보고 있어', army:'경기 감시 중입니다!', dj:'이 밤, 함께 듣고 있어요', sleuth:'현장을 주시하는 중입니다', robot:'관측 모드 작동 중', cat:'창가에서 보고 있다냥', host:'지금 생방송 중입니다!', rookie:'저, 저도 열심히 보고 있어요!' };   // tone10-v1
   function capIdle() { var c = Y.loadJson && Y.loadJson('yagobi.coach', null); return CAP_IDLE[c && c.tone] || CAP_IDLE.calm; }
   function capMore(d, m, item) {
     var more = { idle: capIdle() };
@@ -2375,8 +2394,9 @@
     };
     var place = function (n) { var r = row(n); return r && num(r.pos) > 0 && T.some(function (x) { return num(x.played) >= 3; }) ? num(r.pos) + '위' : ''; };
     var away = function (iso) { return Math.round((Date.parse(String(iso).slice(0,10)) - t0) / 864e5); };
-    // '£42.7M' as the figure and its small unit
-    var cash = function (s) { var g = /^(.*\d)\s*([^\d.,]*)$/.exec(boardText(s,14).replace(/\d{3,}\.\d+/, function (n) { return String(Math.round(+n)); })); return g ? { v:g[1], u:g[2] } : null; };
+    // '£42.7M' as the figure and its small unit (money-text-v1: a bare 10808305 is written short first)
+    var fee1 = function (s, raw) { return Y.moneyText ? Y.moneyText(d, s, raw) : s; };
+    var cash = function (s, raw) { var g = /^(.*\d)\s*([^\d.,]*)$/.exec(boardText(fee1(s, raw),14).replace(/\d{3,}\.\d+/, function (n) { return String(Math.round(+n)); })); return g ? { v:g[1], u:g[2] } : null; };
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && !p.gone && p.off == null && !p.red; }), ht = !!(Y.mcHalf && Y.mcHalf(m) === 'ht');
     var add = function (key, tag, main, sub, pic, fmr) { out.push({ k:'info', key:key, tag:boardText(tag,40), top:'', main:boardText(main,60), sub:boardText(sub,60), c1:teams.c1, c2:teams.c2, pic:pic, fmr:fmr }); };
     var cells = function (key, tag, main, L, more) { add(key, tag, main, '', Object.assign({ t:'cells', L:L }, more), L.slice(0,3).map(function (c) { return { a:'', k:c.a || c.v, b:c.a ? [c.v, c.h].filter(Boolean).join(' ') : c.h || '', on:c.on ? true : undefined }; })); };
@@ -2384,14 +2404,14 @@
     if (!t0 || !foe) return out;
     // ① what the opponent spent and earned in the transfer window
     if (min >= 11 && min <= 45 && !ht) tryIt(function () {
-      var r = ((d.stats && d.stats.transfers) || []).find(function (x) { return x && is(x.team, foe); }), a = r && cash(r.spent), b = r && cash(r.received); if (!a || !b || !(num(r.spentRaw) + num(r.receivedRaw) > 0)) return;
-      var big = num(r.topSigningRaw) > 0 && r.topSigning && r.topSigningFee ? { v:boardText(ln(r.topSigning),16), k:'최고 영입 ' + boardText(r.topSigningFee,12) } : undefined;
+      var r = ((d.stats && d.stats.transfers) || []).find(function (x) { return x && is(x.team, foe); }), a = r && cash(r.spent, r.spentRaw), b = r && cash(r.received, r.receivedRaw); if (!a || !b || !(num(r.spentRaw) + num(r.receivedRaw) > 0)) return;
+      var f1 = num(r.topSigningRaw) > 0 && r.topSigning && cash(r.topSigningFee, r.topSigningRaw), big = f1 ? { v:boardText(ln(r.topSigning),16), k:'최고 영입 ' + f1.v + f1.u } : undefined;
       add('fdeal', '상대 이적시장', '쓴 돈 ' + a.v + a.u + ', 번 돈 ' + b.v + b.u, big ? big.v + ', ' + big.k : '', { t:'figs', foe:1, L:[{ k:'쓴 돈', v:a.v, u:a.u, hi:1 }, { k:'번 돈', v:b.v, u:b.u }], tail:big }, [{ a:'', k:'쓴 돈', b:a.v + a.u, on:true }, { a:'', k:'번 돈', b:b.v + b.u }].concat(big ? [{ a:'', k:big.v, b:big.k }] : []));
     });
     // ② one of ours against the club he came from
     if (min <= 20) tryIt(function () {
       var x = ((d.market && d.market.arrivals) || []).filter(function (a) { return a && a.player && !a.loan && is(a.club, foe) && String(a.date || '') <= day; }).map(function (a) { return { a:a, p:men.find(function (p) { return is(p.name, a.player); }) }; }).filter(function (x) { return x.p; }).sort(function (a, b) { return num(b.a.amount) - num(a.a.amount); })[0]; if (!x) return;
-      var q = squadMan(d, x.p.name) || {}, fee = !x.a.free && num(x.a.amount) > 0 && cash(x.a.fee), g = num(q.goals), n = num(q.apps), from = tn(foe) + '에서 ';
+      var q = squadMan(d, x.p.name) || {}, fee = !x.a.free && num(x.a.amount) > 0 && cash(x.a.fee, x.a.amount), g = num(q.goals), n = num(q.apps), from = tn(foe) + '에서 ';
       if (!fee && !n) return;
       add('fexc', '친정팀 상대', ln(x.p.name), fee ? from + fee.v + fee.u : from + '왔어요', picSolo(d, x.p, fee ? fee.v + fee.u : n, fee ? from + '영입' : '경기, ' + from + '온 선수', [fee && n ? { v:String(n), k:'경기' } : null, g ? { v:String(g), k:'골' } : null, !g && num(q.assists) ? { v:String(num(q.assists)), k:'도움' } : null].filter(Boolean)),
         [fee ? { a:'', k:'이적료', b:fee.v + fee.u, on:true } : null, n ? { a:'', k:'경기', b:String(n) } : null, g ? { a:'', k:'골', b:String(g) } : null].filter(Boolean));
@@ -2428,7 +2448,7 @@
     });
     // ⑦ the last two weeks before the transfer window closes (Y.dealsLeft: about = FM has not told the day yet)
     if (min <= 10 && Y.dealsLeft) tryIt(function () {
-      var w = Y.dealsLeft(d), b = w && cash(d.market && d.market.transferBudget); if (!w || w.days < 0 || w.days > 14) return;
+      var w = Y.dealsLeft(d), b = w && d.market && cash(d.market.transferBudget, d.market.transferBudgetRaw); if (!w || w.days < 0 || w.days > 14) return;
       var L = [w.days ? { k:w.about ? '남은 날(약)' : '남은 날', v:String(w.days), u:'일', hi:1 } : { k:'마감', v:'오늘', u:'', hi:1 }].concat(b ? [{ k:'쓸 수 있는 돈', v:b.v, u:b.u }] : []);
       add('fwin', '이적시장 마감까지', (w.about ? '약 ' : '') + (w.days ? w.days + '일' : '오늘 마감'), b ? '쓸 수 있는 돈 ' + b.v + b.u : '', { t:'figs', L:L, x:[{ v:String(w.in), k:'영입' }, { v:String(w.out), k:'방출' }] }, L.map(function (r, i) { return { a:'', k:r.k, b:r.v + r.u, on:i ? undefined : true }; }));
     });
@@ -2788,7 +2808,7 @@
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
       var slot = styleSlots[m[1]], id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
-      if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(id) ||
+      if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(id) ||
           (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
@@ -2801,7 +2821,7 @@
     try { id = localStorage.getItem('yagobi.ovset'); } catch (e) { return ''; }
     if (id == null && !S.hadSet) return '';
     S.hadSet = true;
-    return /^(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
+    return /^(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
   }
 
   function buildPayload(d, now) {
@@ -2830,6 +2850,17 @@
     return res;
   }
 
+  // arrange-v1: '배치 바꾸기' opened or closed inside FM; the web pieces and the fan chat follow (and the other way round, see mod-ovck.js)
+  function arrangeSeen(on) {
+    if (on === !!S.arr) return;
+    S.arr = on;
+    try {
+      if (!on) { localStorage.removeItem('yagobi.arrange'); return; }
+      if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) return;   // it was started from here
+      localStorage.setItem('yagobi.arrange', String(Date.now()));
+      if (Y.arrangeChat) Y.arrangeChat();
+    } catch (e) { }
+  }
   function sendIfNeeded(d) {
     if (!S.on || S.pushBusy || !d) return;
     if (S.words.length === 1 && hasWord('scorer')) return;
@@ -3175,11 +3206,13 @@
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
     // Fable 611 FIX-1: 1 s only while the lab channel is on; 30 s otherwise (also in a match); an old DLL (404) stops asking this session
     if (S.dead) return;
+    holdPieces(now);
     var gap = S.on || (d && d.liveMatch && d.liveMatch.infm === true && liveMatchOf(d)) ? 900 : 30000;
     // chat-pp-v1: while the chat window shows its 선수 기록 strip (a beat every 2 s) the poll says so, and FM leaves its own board out.
     // The word must keep arriving (the core forgets it after 8 s), so the slow poll comes down to 3 s meanwhile; one last poll says it stopped.
     var cpp = false; try { cpp = cppWant(d, now); } catch (e) { }
     if (cpp || S.cpp) gap = Math.min(gap, cpp ? 3000 : 0);
+    try { if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) gap = Math.min(gap, 900); } catch (e) { }   // arrange-v1: '다 됐어요' in FM ends the web side at once
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.cpp = cpp;
     S.pollBusy = true;
@@ -3200,6 +3233,7 @@
           PN.deck = PN.source = null; PN.calcAt = 0;
         }
         relayChatCaption(S.lastData || d, j && j.capChatUntil);
+        if (inHost && j && typeof j.arrange === 'boolean') arrangeSeen(j.arrange);
         S.cfg = (j && j.cfg) || null;
         if (S.cfg) ovTimeMirror(S.cfg.times);
         S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2

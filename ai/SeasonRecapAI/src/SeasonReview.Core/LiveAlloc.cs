@@ -43,7 +43,7 @@ namespace SeasonReview
                 "/api/ai", "/api/ai/ask", "/api/ai/models", "/api/ai/notes", "/api/ai/setup", "/api/ai/test",
                 "/api/ai/usage", "/api/ai/write", "/api/capa", "/api/career-link", "/api/club", "/api/compat",
                 "/api/continue", "/api/continue/fm", "/api/diag/bundle", "/api/diag/feedback", "/api/diag/feedback/open",
-                "/api/inbox", "/api/inbox/open", "/api/infm", "/api/infm/config", "/api/infm/perf",
+                "/api/fm/follow", "/api/fm/open", "/api/inbox", "/api/inbox/open", "/api/infm", "/api/infm/config", "/api/infm/perf",
                 "/api/infm/push", "/api/ingame", "/api/lab/league", "/api/lab/teams", "/api/log",
                 "/api/match/pause", "/api/match/sub", "/api/match/tweak", "/api/perf", "/api/pitch",
                 "/api/pitch/clips", "/api/plugins", "/api/plugins/toggle", "/api/preview", "/api/preview/book",

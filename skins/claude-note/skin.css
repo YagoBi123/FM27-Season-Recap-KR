@@ -1,5 +1,5 @@
 /* 감독 수첩: 나무 책상 위 가죽 수첩. 크림색 종이, 오른쪽 색 탭 메뉴. 손글씨는 제목과 정해 둔 메모만, 숫자는 앱 글꼴이에요. */
-:root{--npen:#1d3fa8;--nred:#c3272b;--nsub:#585d68;--nln:#d5cdb8;--nf:15px;--ntab:106px;--nhw:"Yg Note",Pretendard,"Malgun Gothic",sans-serif;--nring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='58'%3E%3Crect x='1' y='12' width='34' height='11' rx='5.5' fill='%23000' opacity='.2'/%3E%3Crect x='1' y='9' width='34' height='11' rx='5.5' fill='%235d646b'/%3E%3Crect x='1' y='9' width='34' height='9' rx='4.5' fill='%239aa1a9'/%3E%3Crect x='1' y='10' width='34' height='5' rx='2.5' fill='%23f1f3f5'/%3E%3C/svg%3E");--club-acc:#1d3fa8;
+:root{--npen:#1d3fa8;--nred:#c3272b;--nsub:#585d68;--nln:#d5cdb8;--nf:15px;--ntab:106px;--nhw:"Yg Note",YgLatin,Pretendard,"Malgun Gothic",sans-serif;--nring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='58'%3E%3Crect x='1' y='12' width='34' height='11' rx='5.5' fill='%23000' opacity='.2'/%3E%3Crect x='1' y='9' width='34' height='11' rx='5.5' fill='%235d646b'/%3E%3Crect x='1' y='9' width='34' height='9' rx='4.5' fill='%239aa1a9'/%3E%3Crect x='1' y='10' width='34' height='5' rx='2.5' fill='%23f1f3f5'/%3E%3C/svg%3E");--club-acc:#1d3fa8;
  --wi-find:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.2'/%3E%3Cpath d='M15.2 15.2L20 20'/%3E%3C/svg%3E");
  --wi-re:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.4-5.5'/%3E%3Cpath d='M17.6 3v4h-4'/%3E%3C/svg%3E");
  --wi-look:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='%23000'/%3E%3C/svg%3E");
@@ -94,7 +94,7 @@ body.vw-now.own-shell .content{padding-left:34px}
 .nb .ncal .g.W .sc{border:2.5px solid var(--nred);border-radius:52% 48% 55% 45%/58% 50% 52% 46%;color:var(--nred);transform:rotate(-2deg)}.nb .ncal .g.L .sc{color:var(--npen)}
 .nb .ncal .g em{display:block;font-family:var(--nhw);font-size:1.3em;line-height:1.1;color:#474c57;white-space:nowrap}
 .nb .ncal .g.f{background:#e3edfa;min-height:4.4em;padding:.35em .45em}.nb .ncal .g.f small{display:block;font-size:.92em;color:#474c57}.nb .ncal .g.nx{background:#ffe45e}.nb .ncal .g.nx em{font-size:1.75em;color:var(--nred)}
-.nb .nh{display:flex;align-items:baseline;gap:.5em;font-family:var(--nhw);font-size:2.35em;font-weight:400;line-height:1;letter-spacing:0;color:#23252b}.nb .nh button{padding:0;font-family:inherit;font-size:inherit;line-height:inherit}.nb .nh button:hover{color:var(--npen)}.nb .nh small{font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:.42em;color:var(--nsub)}
+.nb .nh{display:flex;align-items:baseline;gap:.5em;font-family:var(--nhw);font-size:2.35em;font-weight:400;line-height:1;letter-spacing:0;color:#23252b}.nb .nh button{padding:0;font-family:inherit;font-size:inherit;line-height:inherit}.nb .nh button:hover{color:var(--npen)}.nb .nh small{font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;font-size:.42em;color:var(--nsub)}
 .nb .nlo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2em}
 .nb .nch{display:block;width:100%;margin-top:.4em;overflow:visible}.nb .nch path{fill:none}.nb .nch .ax{stroke:#3a4150;stroke-width:2.4}.nb .nch .gl{stroke:var(--nred);stroke-width:2;stroke-dasharray:7 7}.nb .nch .gt{fill:var(--nred);font-size:16px;font-weight:650}.nb .nch .ln{stroke:var(--npen);stroke-width:4.2;stroke-linejoin:round;stroke-linecap:round}.nb .nch circle{fill:var(--npen)}.nb .nch .lt{fill:var(--npen);font-size:23px;font-weight:750}
 .nb .nkv{margin-top:.4em}.nb .nkv div{display:flex;justify-content:space-between;gap:.8em;padding:.22em 0}.nb .nkv dt{color:var(--nsub)}.nb .nkv dd{font-weight:700;text-align:right}.nb .nkv small{font-weight:500;color:var(--nsub)}
@@ -125,7 +125,7 @@ body.vw-now.own-shell .content{padding-left:34px}
 @media(max-width:1180px){.nb{grid-template-columns:minmax(0,1fr);row-gap:2em}body.vw-now.own-shell .content::before{display:block}body.vw-now.own-shell .content{padding-left:46px}.nb::before,.nb::after{display:none}.nb .nmr{grid-column:1}}
 /* 방 공통 */
 body.v6 #main .d642{--mt:#1a7f37;--ye:#1d3fa8;--bl:#1d3fa8}
-body.v6 .match642{--md-gold:#8a5a00;--md-blue:#1d3fa8;--md-mint:#1a7f37;--md-red:#c5221f}
+body.v6 .view .match642.match642{--md-gold:#8a5a00;--md-blue:#1d3fa8;--md-mint:#1a7f37;--md-red:#c5221f}
 body.v6 #main .d642 .d-panel,body.v6 #main .match642 .md-panel{border:0;border-radius:5px;background:#fbf5e6;box-shadow:none}
 body.v6 #main .d642 .d-panel>header{background:none;box-shadow:none;border:0}
 body.v6 #main .d642 .d-panel>header>b{border:0;padding:0;box-shadow:none;font-size:1.12em;font-weight:650;color:#23252b}
@@ -253,3 +253,8 @@ body.own-shell #v6tour{display:none}
 .mtc-chips.mtc-chips .bad{background:#fbe3dc!important;color:#8f1d12!important}
 .mrcard.mrcard .cb-go{background:#1d3fa8;color:#fff!important}
 .mrcard.mrcard{--acc:#8ea6ff;--acc-t:#8ea6ff;--acc-rgb:142,166,255}
+/* 전술판, 지난 호 승패, 도움말 단추 */
+html #view-tactic .tl-pitch.tl-pitch{background-image:repeating-linear-gradient(#2f7a4c 0 9%,#296e44 9% 18%)}
+body.v6 .ol-vhead.ol-phd b:is(.rW,.rL,.rD){opacity:1}body.v6 .rL{color:#c3272b}body.v6 .rW{color:#1a7f37}
+body #main>#v6bar>button.v6q{opacity:.9}body .dk-hole.warn i{opacity:1;color:#8a5a00}
+.sp-info .rd{color:#c3272b}

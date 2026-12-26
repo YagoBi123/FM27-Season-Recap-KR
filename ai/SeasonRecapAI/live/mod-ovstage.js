@@ -16,7 +16,7 @@
   // piece → [x share of the width, y share of the height, anchor: c = its centre sits at x, l = its left edge]
   const DEF = { board: [0.42, 0.006, 'c'], cap: [0.5, 0.71, 'c'], scorer: [0.008, 0.092, 'l'] };
   const IDS = { board: 'stBoard', cap: 'ovCapS', scorer: 'ovScorer' };
-  let root, send, mid = '', alt = false, drag = null, shape = '', hot = '', vis = '', beat = 0, queued = 0, loading = false;
+  let root, send, mid = '', alt = false, key = false, drag = null, shape = '', hot = '', vis = '', beat = 0, queued = 0, loading = false;
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function saved() { try { const v = JSON.parse(get(POS) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
@@ -68,7 +68,7 @@
       'html.ovstage,html.ovstage body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d121c!important}',
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       'html.overlay.ovstage body>#stRoot{display:block!important}',
-      '#stRoot{position:fixed;inset:0;font-family:Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
+      '#stRoot{position:fixed;inset:0;font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
       '#stRoot .stp{position:absolute;max-width:96vw;transform-origin:0 0}',
       // st-resize-v1: the corner mark and the two edge marks show only while Alt is held (drawn inside the outline, so FM keeps every other click)
       '#stRoot.alt .stp::after{content:"";position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-right:3px solid #f6b73c;border-bottom:3px solid #f6b73c;border-radius:0 0 4px 0;pointer-events:none}',
@@ -165,7 +165,9 @@
     window.__ovChat = function (t) {
       const v = String(t || '').split(',').map(Number); chat = v.length === 4 && v.every(isFinite) && v[2] > 0 && v[3] > 0 ? v : null; fit();
     };
-    window.__ovAlt = function (on) { alt = !!on; root.classList.toggle('alt', alt); if (!alt) up(); fit(); };
+    window.__ovAlt = function (on) { key = !!on; frames(); };
+    window.addEventListener('storage', function (e) { if (e.key === 'yagobi.arrange' || e.key === null) frames(); });
+    frames();
   }
 
   function size(el, k) {
@@ -244,6 +246,12 @@
     });
   }
 
+  // arrange-v1: the frames stand without Alt while '배치 바꾸기' is on (yagobi.arrange = when it was pressed; five minutes at most)
+  function frames() {
+    const on = key || Date.now() - (+get('yagobi.arrange') || 0) < 300000;
+    if (on === alt) return;
+    alt = on; root.classList.toggle('alt', alt); if (!alt) up(); fit();
+  }
   function fit() {
     if (!root || !send) return;
     dress(); place();
@@ -353,7 +361,7 @@
   }
 
   function tick(d, post) {
-    send = post; build();
+    send = post; build(); if (alt) frames();
     const m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
     mid = live ? [m.date || '', m.home || '', m.away || ''].join('|') : '';
     const now = Date.now();

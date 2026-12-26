@@ -92,10 +92,12 @@
   // chances vs results, our rank among the league per number, when and where goals come (FM 골 기록 분석, only when d.stats.hub arrived),
   // who scores, our players on the league boards, match sharpness by name, the league as dots, the rank line by round.
   // Only values we really have: everything league-wide comes from the table; nothing is guessed for other clubs (no xG or home/away rank).
+  // The other clubs' form is read after the table. Until every row has it, a rank by form would put us first by mistake.
+  const formIn=all=>all.every(r=>String(r.form||'').length>=Math.min(5,+r.played));
   function overview(d,all,me){
     const per=(r,k)=>+r[k]/+r.played, fpts=r=>String(r.form||'').slice(-5).split('').reduce((t,x)=>t+(x==='W'?3:x==='D'?1:0),0), N=all.length;
     const items=[['경기당 득점',r=>per(r,'gf'),1,v=>v.toFixed(2)],['경기당 실점',r=>per(r,'ga'),-1,v=>v.toFixed(2)],['득실차',r=>+r.gd,1,v=>(v>0?'+':'')+v],['승률',r=>+r.won/+r.played,1,v=>Math.round(v*100)+'%'],['최근 5경기',fpts,1,v=>v+'점']]
-      .filter(x=>all.every(r=>Number.isFinite(x[1](r)))).map(([t,f,dir,show])=>({t,rank:1+all.filter(r=>dir*(f(r)-f(me))>0).length,text:show(f(me))}));
+      .filter(x=>x[1]!==fpts||formIn(all)).filter(x=>all.every(r=>Number.isFinite(x[1](r)))).map(([t,f,dir,show])=>({t,rank:1+all.filter(r=>dir*(f(r)-f(me))>0).length,text:show(f(me))}));
     const tone=r=>r<=Math.ceil(N/3)?'up':r>N-Math.ceil(N/3)?'dn':'mid';
     const best=items.slice().sort((a,b)=>a.rank-b.rank)[0], worst=items.slice().sort((a,b)=>b.rank-a.rank)[0];
     const say=!best?'':best.rank===worst.rank?`모든 숫자가 리그 ${best.rank}위 언저리예요.`:
@@ -193,9 +195,19 @@
     const S=c=>c==='c'?12:c;
     return hero+`<div class="d-oclip"><div class="d-ogrid d-preo">${shown.map((v,i)=>v.replace('<article ',`<article style="--w:${shown.length===3&&i===2?12:S(spans[0][i])};--m:${S(spans[1][i])}" `)).join('')}</div></div>`;
   }
+  // mod-why.js opens this page; until it is read a quiet line stands there, and the earlier page if it cannot be read.
+  let whyOff=false;
+  function why(d,old){
+    const m=Y.mods.why;
+    if(m)try{return m.page(d,old)}catch(err){Y.diag('why',err);return old()}
+    if(whyOff)return old();
+    const again=()=>setTimeout(()=>{if(Y.state.view==='insights'&&Y.state.data)render('insights',Y.state.data)},0);
+    Y.loadMod('why',again,()=>{whyOff=true;again()});
+    return hint('최근 경기를 살펴보는 중이에요.');
+  }
   function insights(d){
     const all=d._tableOld?[]:list(d.table).filter(r=>r.team), me=all.find(r=>r.mine), up=all.filter(r=>/^(up|champion)$/.test(r.zone)).at(-1);
-    if(me && all.length>=6 && !Y.preLeague(d) && all.every(r=>ok(r.played)&&+r.played>0&&ok(r.gf)&&ok(r.ga)&&ok(r.points)))return overview(d,all,me);
+    if(me && all.length>=6 && !Y.preLeague(d) && all.every(r=>ok(r.played)&&+r.played>0&&ok(r.gf)&&ok(r.ga)&&ok(r.points)))return why(d,()=>overview(d,all,me));
     if(me && all.length>=6 && Y.preLeague(d) && (ok(d.media) || list(d.next).length))return preseason(d,all,me);
     const race=all.slice(0,6);
     if(me && !race.includes(me))race[5]=me;
@@ -214,7 +226,7 @@
     if(me && all.length>=6 && !Y.preLeague(d) && all.every(r=>ok(r.played)&&+r.played>0)){
       const per=(r,k)=>+r[k]/+r.played, fpts=r=>String(r.form||'').slice(-5).split('').reduce((t,x)=>t+(x==='W'?3:x==='D'?1:0),0);
       const items=[['경기당 득점',r=>per(r,'gf'),1,v=>v.toFixed(2)],['경기당 실점',r=>per(r,'ga'),-1,v=>v.toFixed(2)],['승률',r=>+r.won/+r.played,1,v=>Math.round(v*100)+'%'],['최근 5경기 승점',fpts,1,v=>v+'점'],['무승부 비율',r=>+r.drawn/+r.played,-1,v=>Math.round(v*100)+'%']]
-        .filter(x=>all.every(r=>Number.isFinite(x[1](r)))).map(([t,f,dir,show])=>({t,rank:1+all.filter(r=>dir*(f(r)-f(me))>0).length,text:show(f(me))}));
+        .filter(x=>x[1]!==fpts||formIn(all)).filter(x=>all.every(r=>Number.isFinite(x[1](r)))).map(([t,f,dir,show])=>({t,rank:1+all.filter(r=>dir*(f(r)-f(me))>0).length,text:show(f(me))}));
       const good=items.filter(x=>x.rank<=Math.ceil(all.length/3)).sort((x,y)=>x.rank-y.rank).slice(0,2), bad=items.filter(x=>x.rank>all.length/2).sort((x,y)=>y.rank-x.rank).slice(0,2);
       const line=(x,cls)=>`<div class="d-dg ${cls}"><b>${e(x.t)}</b><span>${e(x.text)}</span><strong>리그 ${x.rank}위</strong>${bar(all.length+1-x.rank,all.length)}</div>`;
       if(good.length||bad.length)diag=`<section class="d-diag"><header><b>이번 시즌 한 줄 진단</b>${label(me.pos+'위 · '+me.points+'점 · '+all.length+'팀 중')}</header><div><div><small class="d-up">잘하는 것</small>${good.map(x=>line(x,'d-up')).join('')||hint('리그 상위권인 항목이 아직 없어요.')}</div><div><small class="d-dn">못하는 것</small>${bad.map(x=>line(x,'d-dn')).join('')||hint('리그 하위권인 항목이 없어요.')}</div></div></section>`;
@@ -514,7 +526,7 @@
       tiles?'<div class="rl-ys">'+tiles+'</div>':hint('이 구단과 시즌의 기록이 없어요.'),'','rl-year');
     const S=careerSums(d), li=(k,t,s)=>`<button type="button" data-nav="${k}"><b>${e(t)}</b><span title="${e(s)}">${e(s)}</span><i>›</i></button>`;
     const three='<div class="rl-three">'+
-      panel('구단 역사',label('시즌과 트로피'),nums([[rows.length,'시즌'],[S.tro,'트로피'],[rows.filter(r=>!r.live && parseInt(r.position||r.pos,10)===1).length,'리그 1위']])+'<div class="rl-l">'+
+      panel('구단 역사',label('시즌과 트로피'),nums([[rows.length,'시즌'],[S.tro,'커리어 트로피'],[rows.filter(r=>!r.live && parseInt(r.position||r.pos,10)===1).length,'리그 1위']])+'<div class="rl-l">'+
         li('trophy@year','시즌별 기록','순위 그래프 · 시즌끼리 비교')+li('trophy@room','트로피룸',S.last?'최근 우승 '+S.last:'첫 우승을 기다려요')+li('trophy@kits','유니폼 · 매치볼','시즌별 유니폼과 기념 공')+li('trophy@wiki','구단 위키','시즌 · 선수 · 상대 문서')+'</div>')+
       panel('역대 선수',label('우리 팀을 거친 선수'),nums([[S.men?S.men+'명':null,'기록된 선수'],[S.g?S.g.goals+'골':null,S.g?'통산 최다 · '+Y.lastName(S.g.n):''],[S.a?S.a.apps+'경기':null,S.a?'최다 출전 · '+Y.lastName(S.a.n):'']])+'<div class="rl-l">'+
         li('trophy@legend','레전드관','오래 뛴 선수 · 떠난 선수 근황')+li('trophy@stat2','통산 순위','골 · 출전 · 도움 · 평점')+li('club@shirts','등번호 계보','번호를 거쳐 간 선수')+'</div>')+

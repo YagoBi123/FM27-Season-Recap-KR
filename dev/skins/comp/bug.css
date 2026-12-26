@@ -1,0 +1,12 @@
+/* ── 큰 점수판: 칸의 순서와 모양은 대회마다 달라요 (아래 각 대회 부분) ── */
+.kb-st{height:26em;overflow:hidden}.cpkb{display:grid;position:absolute;z-index:3;line-height:1;text-align:center}.cpkb .bt{display:contents}
+.cpkb :is(.k-em,.k-ck,.cr,.cd,.nm,.dg){display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap}
+.cpkb .nm{display:none}.cpkb .k-ck{flex-direction:column}.cpkb .k-ck b{font-family:var(--z-num);font-size:3.6em;font-weight:900;letter-spacing:-.03em}.cpkb .k-ck.h b{font-family:inherit;letter-spacing:-.07em}.cpkb .k-ck small{margin-top:.35em;font-size:1.2em;font-weight:800}
+.cpkb .k-em>*{margin:0!important;padding:0!important;width:5.500em!important;height:5.500em!important;background:none!important}
+.cpkb .cr .cpc{width:4.400em;height:4.400em}.cpkb .none .cr{display:none}
+.cpkb .cd{font-family:var(--z-num);font-size:3.6em;font-weight:900;letter-spacing:-.01em}.cpkb .cd.h{font-family:inherit;letter-spacing:-.08em}
+.cpkb .dg{font-family:var(--z-num);font-size:6em;font-weight:900;letter-spacing:-.04em;font-variant-numeric:lining-nums}.cpkb .dg.d2{letter-spacing:-.07em}.cpkb .dg i{align-self:flex-end;margin:0 0 .75em .15em;font-family:var(--z-kr,Pretendard Variable,Pretendard,sans-serif);font-size:.26em;font-weight:800;letter-spacing:0}
+.kb-ph{position:absolute;z-index:1;right:var(--z-gx);bottom:0;width:26em;height:25em}.kb-ph.lores{height:min(23em,460px)}
+.kb-sc{display:none}.kb-br{position:absolute;z-index:4;left:var(--z-gx);right:var(--z-gx);bottom:0;display:flex;align-items:center;gap:1.300em;height:4.600em}.cph .kb-br .cp{font-size:1.25em;font-weight:850;white-space:nowrap}.cph .kb-br h2{font-size:1.9em;font-weight:900;letter-spacing:-.05em;line-height:1.15;white-space:nowrap}.kb-br p{display:flex;gap:1em;min-width:0;font-size:1.12em;font-weight:700;white-space:nowrap}.cph .kb-br em{font-weight:850}.kb-br .cpbs{margin-left:auto}
+/* 경기 중 */
+.kb-lv{padding-top:1em!important;padding-bottom:.8em!important}.kb-lv .cpkb{position:relative;inset:auto!important}.kb-gl{position:relative;z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em;min-height:2.400em;margin:.7em 0 .3em}.kb-gl p{display:flex;flex-wrap:wrap;gap:.3em .4em;font-size:1.15em;font-weight:700;align-content:center}.kb-gl p.l{justify-content:flex-end}.kb-gl span{padding:.2em .8em;background:var(--z-c1);color:var(--z-c1i)}.kb-gl b{font-weight:900}.kb-gl em{margin-left:.4em;font-weight:650}

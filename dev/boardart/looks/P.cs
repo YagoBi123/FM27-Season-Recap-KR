@@ -3,6 +3,16 @@
 using System; using System.IO; using System.Linq; using System.Collections.Generic; using System.Text.Json; using SeasonReview;
 const float Sc = 2f;
 string infm = args[0];
+// LOOK_FIELDS=<folder>: only the fields of the competitions' sets (CompArt.cs) as <id>-<p|f>.ppm, for the web pieces (dev/ovt/comp.py)
+if (Environment.GetEnvironmentVariable("LOOK_FIELDS") is { Length: > 0 } fields)
+{
+    foreach (string who in CompArt.Ids) foreach (var (name, w, h) in new[] { ("p", 152, 104), ("f", 240, 274) })
+    {
+        using var f = File.Create(Path.Combine(fields, who + "-" + name + ".ppm")); f.Write(System.Text.Encoding.ASCII.GetBytes($"P6\n{w * 2} {h * 2}\n255\n")); var k = CompArt.Of(who);
+        for (int y = 0; y < h * 2; y++) for (int x = 0; x < w * 2; x++) { int c = k.At(x / 2.0, y / 2.0, .5, w, h); f.WriteByte((byte)(c >> 16)); f.WriteByte((byte)(c >> 8)); f.WriteByte((byte)c); }
+    }
+    return;
+}
 var plain = BoardArt.Load(File.OpenRead(Path.Combine(infm, "board-letters.bin"))); plain.AddFigures(File.OpenRead(Path.Combine(infm, "board-figures.bin")));
 object P(BoardArt.Picture p) => p.Rgba == null ? null : new { p.W, p.H, b = Convert.ToBase64String(p.Rgba) };
 object Part(BoardArt.Part p, int cells) => new { look = p.Look.ToString(), p.Ink, p.X, p.Y, p.W, p.H, p.Edge, p.Fill, sheet = BoardArt.SheetKey(p), cells,
@@ -14,7 +24,7 @@ const string Say = "{\"g\":\"흐름\",\"p\":[[[\"지금 흐름이 좋아요. \",
 BoardArt.Picture face = default; if (Environment.GetEnvironmentVariable("LOOK_FACE") is { Length: > 0 } raw) { var all = File.ReadAllBytes(raw); int nl = Array.IndexOf(all, (byte)10); var wh = System.Text.Encoding.ASCII.GetString(all, 0, nl).Split(' '); face = new BoardArt.Picture { W = int.Parse(wh[0]), H = int.Parse(wh[1]), Rgba = all[(nl + 1)..] }; }
 string scorer = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scorer.json"));
 var o = new Dictionary<string, object>();
-foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji pure dlab metro isle nova fcut".Split(' '))
+foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji pure dlab metro isle nova fcut").Split(' '))
 {
     bool concept = BoardArt.KitFor(id, 0x1d4fa8) != null && ConceptArt.Known(id);
     var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, 0x1d4fa8) : Look.Tone(id);

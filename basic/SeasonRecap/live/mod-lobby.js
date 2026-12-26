@@ -19,7 +19,7 @@
   function dateKo(s) { var q = ymd(s); return q ? q.y + '년 ' + q.m + '월 ' + q.d + '일' : ''; }
   function dayOfYear(q) { return Math.round((Date.UTC(2001, q.m - 1, q.d) - Date.UTC(2001, 0, 1)) / 864e5); }
   function ddiff(a, b) { var x = Math.abs(dayOfYear(a) - dayOfYear(b)); return Math.min(x, 365 - x); }   // 12-28 vs 01-02 = 5 days
-  function league(g) { return g.lg != null ? !!g.lg : /리그|league|championship|챔피언십|프리미어|premier|serie|liga|bundesliga/i.test(g.comp || '') && !/컵|cup|trophy|트로피/i.test(g.comp || ''); }
+  function league(g) { return g.lg != null ? !!g.lg : /리그|league|championship|챔피언십|프리미어|premier|serie|liga|bundesliga/i.test(g.comp || '') && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피/i.test(g.comp || ''); }
 
   function model(d) {
     var key = [d.career, d.gameDate, d.club, d.season, d.pastOff, (d.past && (d.past.players || []).length), (d.past && (d.past.jobs || []).length), (d.careerSeasons || []).length, (d.status || {}).played, (d.status || {}).position, !!d.seasonComplete, (d.recent || [])[0] && d.recent[0].date].join('|');   // not per version: in a match the log only changes after full time

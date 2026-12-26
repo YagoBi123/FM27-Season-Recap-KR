@@ -149,6 +149,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.j({'ok': True, 'state': 'queued'})
         if self.path.startswith('/api/log'):
             with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')
+        if self.path.startswith('/api/cast'):   # laliga-cast-v1: everything on, nothing shown yet
+            return self.j({'ok': True, 'on': 'long,dir,path,film,xi,flip,tower,race,duel,point,sky,tail', 'n': 0, 'kind': '', 'w': []})
         return self.j({'ok': True})
     def world(self, players, raw=False):
         try: w = json.load(open(os.path.join(RUN, 'world.json'), encoding='utf-8'))

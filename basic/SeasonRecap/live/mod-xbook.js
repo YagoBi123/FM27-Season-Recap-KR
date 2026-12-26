@@ -318,7 +318,7 @@ function seasonRange(S) {
       + '.xb-more{padding:10px 16px;margin-top:10px}.xb-more summary{cursor:pointer;font-weight:800}.xb-more summary small{color:var(--muted);font-weight:600;margin-left:8px}.xb-more-b{margin-top:10px}'
       + '.xb-ledger.f-s tr[data-w="w"],.xb-ledger.f-w tr[data-w="s"]{display:none}'
       // the one-picture save: fixed dark colours (no page variables inside the picture)
-      + '.xb-shot{width:1280px;box-sizing:border-box;padding:16px;background:#14171c;color:#e9ecf1;font-family:Pretendard,"Malgun Gothic",sans-serif;--muted:#9aa3ad;--line:#2b3138;--ink:#fff;--accent:#e9b44c}.xb-shot .xb-ledger{background:#1b1f25;border:1px solid #2b3138;border-radius:12px;margin:0}'
+      + '.xb-shot{width:1280px;box-sizing:border-box;padding:16px;background:#14171c;color:#e9ecf1;font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;--muted:#9aa3ad;--line:#2b3138;--ink:#fff;--accent:#e9b44c}.xb-shot .xb-ledger{background:#1b1f25;border:1px solid #2b3138;border-radius:12px;margin:0}'
       // image pages
       + '.xb-rcp{display:block;padding:4px 0 0;--muted:var(--mut);--accent:var(--ct)}.xb-rcp .xb-ks{margin:0 0 12px}.xb-rcp .xb-ks div{background:var(--panel)}.xb-rcp .xb-ks small{font-size:15px}.xb-rcp .xb-ks b{font-size:24px}.xb-rcp .xb-t{font-size:20px}.xb-rcp .xb-t th{font-size:15px;padding:8px 10px}.xb-rcp .xb-t td{padding:9px 10px}.xb-rcp .xb-h4{font-size:24px;margin:0 0 8px}.xb-rcp .xb-h4 b{font-size:24px}.xb-rcp .xb-h4 span{font-size:16px}'
       + '.xb-rcp .xb-t td small,.xb-rcp .xb-pa{font-size:15px}.xb-rcp .xb-fn{font-size:15px}.xb-rcp .xb-pr small{display:inline}.xb-rcp .xb-wh td{font-size:16px}.xb-rcp .xb-rt,.xb-rcp .xb-sg{font-size:16px}.xb-rcp .xb-fc{width:30px;height:30px}.xb-rcp .rc-lg{width:22px;height:22px}'

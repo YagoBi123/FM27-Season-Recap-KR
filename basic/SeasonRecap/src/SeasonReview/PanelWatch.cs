@@ -190,6 +190,51 @@ namespace SeasonReview
             }
             catch (Exception) { _reportBox = null; share = default; return false; }   // the scene keeps its usual size
         }
+        // moment-wall-v1: FM's team talk, and how much of the width its panels take; left and right of them is the bare dressing-room wall. By name
+        // first, then by shape. Read only, and asked only while a win or MOM scene waits for the wall.
+        private static VisualElement _talkEl;
+        internal static bool TalkShown => _talkEl != null && Alive(_talkEl) && Shown(_talkEl);
+        private static bool Alive(VisualElement el) { try { return el.panel != null; } catch (Exception) { return false; } }
+        internal static bool TalkBox(out UnityEngine.Rect share)
+        {
+            share = default;
+            try
+            {
+                if (!TalkShown) { _talkEl = null; FindTalk(_doc); for (int i = 0; _talkEl == null && _docs != null && i < _docs.Length && i < 16; i++) FindTalk(_docs[i]?.TryCast<UIDocument>()); }
+                if (_talkEl == null) return false;
+                var full = _talkEl.panel.visualTree.worldBound;
+                if (full.width < 200f || full.height < 200f) return false;
+                float x0 = 1f, y0 = 1f, x1 = 0f, y1 = 0f;
+                var queue = new System.Collections.Generic.Queue<VisualElement>(64); queue.Enqueue(_talkEl);
+                for (int seen = 0; queue.Count > 0 && seen < 600; seen++)
+                {
+                    var el = queue.Dequeue();
+                    if (!Shown(el)) continue;
+                    var at = Share(el, full);
+                    // a panel of the talk: tall, under the top bar, not the backdrop; what is inside it need not be looked at
+                    if (at.width is >= .15f and <= .9f && at.height is >= .3f and <= .9f && at.y >= .06f && at.x >= 0f && at.xMax <= 1f)
+                    { x0 = Math.Min(x0, at.x); y0 = Math.Min(y0, at.y); x1 = Math.Max(x1, at.xMax); y1 = Math.Max(y1, at.yMax); continue; }
+                    for (int i = 0, n = Math.Min(40, el.hierarchy.childCount); i < n; i++) queue.Enqueue(el.hierarchy.ElementAt(i));
+                }
+                share = new UnityEngine.Rect(x0, y0, x1 - x0, y1 - y0);
+                return share.width >= .3f;
+            }
+            catch (Exception) { _talkEl = null; share = default; return false; }
+        }
+        private static void FindTalk(UIDocument doc)
+        {
+            if (doc == null || !doc.isActiveAndEnabled) return;
+            var root = doc.rootVisualElement; if (root == null) return;
+            var full = root.worldBound; if (full.width < 200f) return;
+            var queue = new System.Collections.Generic.Queue<VisualElement>(64); queue.Enqueue(root);
+            for (int seen = 0; queue.Count > 0 && seen < 400; seen++)
+            {
+                var el = queue.Dequeue();
+                if (el != root && !Shown(el)) continue;
+                if ((el.name ?? "").IndexOf("TeamTalk", StringComparison.Ordinal) >= 0) { var at = Share(el, full); if (at.width >= .3f && at.height >= .3f) { _talkEl = el; return; } }
+                for (int i = 0, n = Math.Min(40, el.hierarchy.childCount); i < n; i++) queue.Enqueue(el.hierarchy.ElementAt(i));
+            }
+        }
         private static UnityEngine.Rect Share(VisualElement el, UnityEngine.Rect full)
         {
             var b = el.worldBound;

@@ -57,7 +57,7 @@ namespace SeasonReview
             js.SetValue("__http", new Func<string, string, string, string>((method, url, body) => Http(method, url, body)));
             js.SetValue("__src", new Func<string, bool>(name =>
             {
-                if (name is not ("mod-infm.js" or "mod-fjcard.js" or "mod-moment.js" or "mod-cupday.js" or "mod-coown.js")) return false;   // the rest draws windows
+                if (name is not ("mod-infm.js" or "mod-fjcard.js" or "mod-moment.js" or "mod-bcast.js" or "mod-cupday.js" or "mod-coown.js" or "mod-cotone.js")) return false;   // the rest draws windows
                 var text = Source(name); if (text == null) return false;
                 js.Execute(text, name); return true;
             }));

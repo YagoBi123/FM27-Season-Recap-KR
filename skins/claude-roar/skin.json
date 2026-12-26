@@ -1,0 +1,50 @@
+{
+  "id": "claude-roar",
+  "name": "각진 불꽃 중계",
+  "author": "Claude",
+  "version": "1.0.0",
+  "set": "comp",
+  "description": "검은 밤과 각진 주황 면 · 꺾인 물결 선",
+  "only": "dark",
+  "modes": {
+    "dark": {
+      "bg": "#0b0807",
+      "bg2": "#120b09",
+      "panel": "#1a1210",
+      "soft": "#2a1b15",
+      "line": "#3f2c22",
+      "faint": "#b59d8e",
+      "muted": "#d3beb0",
+      "ink": "#fff4ea"
+    }
+  },
+  "accent": "#ff5a00",
+  "hues": {
+    "red": "#ff8a78",
+    "orange": "#ff7a2a",
+    "amber": "#ffc48a",
+    "green": "#ffa04d",
+    "teal": "#ffb27a",
+    "sky": "#f2c39a",
+    "blue": "#f0c8a4",
+    "indigo": "#e8b894",
+    "purple": "#e0a4b4",
+    "pink": "#ff9aa0"
+  },
+  "saturation": 1.0,
+  "status": {
+    "win": "#ffa04d",
+    "draw": "#d3beb0",
+    "loss": "#ff9a8a",
+    "ok": "#ffa04d",
+    "warn": "#ffc48a",
+    "bad": "#ff9a8a"
+  },
+  "layout": {
+    "radius": 0,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}

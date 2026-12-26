@@ -9,7 +9,7 @@ namespace SeasonReview
     {
         private const float FieldW = 206f;
 
-        private Picture SideOwn(float scale, Kit k, float height, string number, Picture photo, string minute, string goals, string name)
+        private Picture SideOwn(float scale, Kit k, float height, string number, Picture photo, string minute, string goals, string name, Picture logo)
         {
             const float w = Scorer.SideW; var c = Canvas.Empty(w, height, scale); string id = k.Wear.Wear;
             if (id == "nova")
@@ -30,7 +30,8 @@ namespace SeasonReview
             {
                 var back = Canvas.Empty(FieldW, height, scale); back.Fill(k.Side); KitField(back, k); Lay(back, 0f, 0f);
                 if (photo.Rgba != null) { float fit = Math.Max(FieldW * 1.04f / photo.W, height * .8f / photo.H); Face(photo, (FieldW - photo.W * fit) / 2f, height - photo.H * fit, fit, (u, v) => u < FieldW); } else Low();
-                c.Clear = true; Emblem(c, FieldW - 6f, height - 62f, 58f, k.Low); return c.Done();
+                c.Clear = true; bool head = photo.Rgba != null; float cx = head ? FieldW - 36f : FieldW - 6f, cy = head ? 31f : height - 61f, wide = head ? 52f : 66f;   // over his head on the lime field: photo packs print the name along the foot
+                if (logo.Rgba != null) Mark(c, logo, cx, cy, wide); else Emblem(c, cx, cy, wide * .88f, k.Low); return c.Done();
             }
             var stage = Canvas.Empty(FieldW + 8f, height, scale); stage.Fill(k.Low); KitField(stage, k); Lay(stage, 0f, 0f);
             PlayerCard(c, (FieldW + 8f - 160f) / 2f, (height - 227f) / 2f, 160f, photo, number, goals, name); return c.Done();

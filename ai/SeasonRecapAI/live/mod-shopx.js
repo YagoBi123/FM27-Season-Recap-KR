@@ -220,7 +220,7 @@
     if (first && !OV) qtoast('🏆', '각인 아이템이 열렸어요', (kind === 'cup' ? '컵 우승 · 리본 명판' : '리그 우승 · 방패 명판') + ' · 상점 「⚽ 경기 화면」에서 살 수 있어요');
   }
   (function () { var o = Y.shop.trophy; if (typeof o !== 'function' || o.__x) return;
-    Y.shop.trophy = function (name, comp) { var r = o.apply(this, arguments); try { var d = dat(), div = String((d && d.division) || ''), cs = String(comp || name || ''), lg = div && (cs.indexOf(div) >= 0 || div.indexOf(cs) >= 0 || /리그|League|Division|Championship|Liga|Serie|Bundesliga/i.test(cs) && !/컵|Cup|Trophy|Shield|Copa|Coppa|Pokal/i.test(cs)); engrAdd(lg ? 'lg' : 'cup', cs, d); } catch (e) { } return r; }; Y.shop.trophy.__x = 1; })();
+    Y.shop.trophy = function (name, comp) { var r = o.apply(this, arguments); try { var d = dat(), div = String((d && d.division) || ''), cs = String(comp || name || ''), lg = div && (cs.indexOf(div) >= 0 || div.indexOf(cs) >= 0 || /리그|League|Division|Championship|Liga|Serie|Bundesliga/i.test(cs) && !/컵|Cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|Trophy|Shield|Copa|Coppa|Pokal/i.test(cs)); engrAdd(lg ? 'lg' : 'cup', cs, d); } catch (e) { } return r; }; Y.shop.trophy.__x = 1; })();
   function engrLines() { var E = engr(); return E ? E.lines.slice(0, 3) : []; }
   function engrVar() { try { var L = engrLines(), t = L.map(function (l) { return l.s + '   ' + l.comp + ' · ' + (l.k === 'cup' ? '우승' : '우승') + (l.pts ? '   ' + l.pts + '점' : ''); }).join('\\A '); document.documentElement.style.setProperty('--ysk-engr', '"' + t.replace(/"/g, '') + '"'); document.documentElement.style.setProperty('--ysk-engrn', String(Math.max(1, L.length))); } catch (e) { } }
   function engrSample(id) {
@@ -236,7 +236,7 @@
       var a = Y.shop.shop2, r = a && a.refundInfo && a.refundInfo(c + '.' + id);
       return r ? { v: r.amount * PER, keys: r.keys, set: '' } : null;
     }
-    if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
+    if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
     var s = S(), k = c + '.' + id, it = X.item(c, id); if (!s || !it || id === 'base' || !X.own(c, id) || c === 'engr' || c === 'title') return null;
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
     if (/^s\d\d$/.test(id)) { try { var Z3 = Y.shop.__x3; if (!Z3 || +id.slice(1) !== Z3.yy()) return null; } catch (e) { return null; } }   // a past season's edition can't be bought again → no refund

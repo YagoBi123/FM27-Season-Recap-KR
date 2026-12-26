@@ -502,34 +502,34 @@
     const cut=red.find(e=>(!!e.home===m.home)===L);
     if ((W||L) && F.told && cut) {
       const n=(W?mine:theirs).filter(g=>g.t>cut.t).length;
-      if (n) add(90,W?esc(Y.jos(opp,'이','가'))+' '+Math.round(cut.t)+'분에 한 명 퇴장당했고,<br>'+em('그 뒤에 '+n+'골')+'을 넣었어요.':Math.round(cut.t)+'분에 한 명이 퇴장당했고,<br>'+em('그 뒤에 '+n+'골')+'을 내줬어요.',['after:'+Math.round(cut.t)+':퇴장 뒤 슈팅']);
+      if (n) add(90,W?esc(Y.jos(opp,'이','가'))+' '+Math.round(cut.t)+'분에 한 명 퇴장당했고, <br>'+em('그 뒤에 '+n+'골')+'을 넣었어요.':Math.round(cut.t)+'분에 한 명이 퇴장당했고, <br>'+em('그 뒤에 '+n+'골')+'을 내줬어요.',['after:'+Math.round(cut.t)+':퇴장 뒤 슈팅']);
     }
     if (W) {
       const sub=F.key && m.players.find((p,i)=>i>=11 && p.name && p.name===F.key.who && num(p.on)>0);
-      if (sub) add(85,Math.round(sub.on)+'분에 들어온 '+em(short(sub.name))+'의 골이<br>승부를 갈랐어요.',['after:'+Math.round(sub.on)+':교체 뒤 슈팅']);
-      if (F.told && lead && !lead.us) add(80,'먼저 골을 내줬지만,<br>'+em(mine[0].t+'분부터 '+m.gf+'골')+'을 넣어 뒤집었어요.',['half']);
-      if (saves>=5 && tx!=null && tx-m.ga>=.7) add(75,'골키퍼 '+esc(short(keeper.name))+'의 '+em('선방 '+saves+'번')+'이<br>승리를 지켰어요.',['saves','xg']);
-      if (ux!=null && m.gf-ux>=1.2) add(70,'기대 득점 '+show(ux,2)+'에서 '+em(m.gf+'골')+'을 넣었어요.<br>마무리가 좋았던 경기예요.',['xg','sot']);
-      if (F.second && F.second[0]>=F.first[0]+4 && F.second[0]>=F.first[0]*1.5 && mine.some(g=>g.t>45)) add(66,'전반에 '+F.first[0]+'개였던 슈팅을<br>'+em('후반에 '+F.second[0]+'개')+'로 늘렸어요.',['half','xg']);
-      if (both && ux-tx>=.7) add(50+Math.min(20,(ux-tx)*8),'좋은 기회를 훨씬 많이 만들었어요.<br>기대 득점 '+em(show(ux,2)+' 대 '+show(tx,2)),['xg','shots']);
-      if (m.ga===0 && ts!=null && ts<=2) add(56,'한 골도 내주지 않았어요.<br>상대 유효 슈팅은 '+(ts?em(ts+'개')+'뿐이었어요.':em('하나도')+' 없었어요.'),['sot','xg']);
+      if (sub) add(85,Math.round(sub.on)+'분에 들어온 '+em(short(sub.name))+'의 골이 <br>승부를 갈랐어요.',['after:'+Math.round(sub.on)+':교체 뒤 슈팅']);
+      if (F.told && lead && !lead.us) add(80,'먼저 골을 내줬지만, <br>'+em(mine[0].t+'분부터 '+m.gf+'골')+'을 넣어 뒤집었어요.',['half']);
+      if (saves>=5 && tx!=null && tx-m.ga>=.7) add(75,'골키퍼 '+esc(short(keeper.name))+'의 '+em('선방 '+saves+'번')+'이 <br>승리를 지켰어요.',['saves','xg']);
+      if (ux!=null && m.gf-ux>=1.2) add(70,'기대 득점 '+show(ux,2)+'에서 '+em(m.gf+'골')+'을 넣었어요. <br>마무리가 좋았던 경기예요.',['xg','sot']);
+      if (F.second && F.second[0]>=F.first[0]+4 && F.second[0]>=F.first[0]*1.5 && mine.some(g=>g.t>45)) add(66,'전반에 '+F.first[0]+'개였던 슈팅을 <br>'+em('후반에 '+F.second[0]+'개')+'로 늘렸어요.',['half','xg']);
+      if (both && ux-tx>=.7) add(50+Math.min(20,(ux-tx)*8),'좋은 기회를 훨씬 많이 만들었어요. <br>기대 득점 '+em(show(ux,2)+' 대 '+show(tx,2)),['xg','shots']);
+      if (m.ga===0 && ts!=null && ts<=2) add(56,'한 골도 내주지 않았어요. <br>상대 유효 슈팅은 '+(ts?em(ts+'개')+'뿐이었어요.':em('하나도')+' 없었어요.'),['sot','xg']);
     } else if (L) {
-      if (F.told && lead && lead.us) add(82,'먼저 앞섰지만,<br>'+em(theirs[0].t+'분부터 '+m.ga+'골')+'을 내줬어요.',['half']);
-      if (both && ux>=tx && us!=null && us<=3) add(80,'기회는 우리가 더 좋았는데,<br>'+(us?em('골문 안으로 간 슈팅이 '+us+'개')+'뿐이었어요.':em('골문 안으로 간 슈팅이')+' 없었어요.'),['sot','xg']);
-      if (F.key && F.key.t>=85 && m.ga-m.gf===1) add(76,'끝까지 버티던 경기를<br>'+em(F.key.t+'분 실점')+'으로 놓쳤어요.',['xg','sot']);
-      if (both && ux-tx>=.3 && ux-m.gf>=.8) add(72,'기대 득점 '+show(ux,2)+' 대 '+show(tx,2)+', 앞서고도<br>'+em('그 기회를 넣지 못했어요')+'.',['xg','sot']);
-      if (tx!=null && m.ga-tx>=1.2) add(65,'상대가 기대 득점 '+show(tx,2)+'에서 '+em(m.ga+'골')+'을 넣었어요.<br>상대 마무리가 좋았던 경기예요.',['xg','sot']);
+      if (F.told && lead && lead.us) add(82,'먼저 앞섰지만, <br>'+em(theirs[0].t+'분부터 '+m.ga+'골')+'을 내줬어요.',['half']);
+      if (both && ux>=tx && us!=null && us<=3) add(80,'기회는 우리가 더 좋았는데, <br>'+(us?em('골문 안으로 간 슈팅이 '+us+'개')+'뿐이었어요.':em('골문 안으로 간 슈팅이')+' 없었어요.'),['sot','xg']);
+      if (F.key && F.key.t>=85 && m.ga-m.gf===1) add(76,'끝까지 버티던 경기를 <br>'+em(F.key.t+'분 실점')+'으로 놓쳤어요.',['xg','sot']);
+      if (both && ux-tx>=.3 && ux-m.gf>=.8) add(72,'기대 득점 '+show(ux,2)+' 대 '+show(tx,2)+', 앞서고도 <br>'+em('그 기회를 넣지 못했어요')+'.',['xg','sot']);
+      if (tx!=null && m.ga-tx>=1.2) add(65,'상대가 기대 득점 '+show(tx,2)+'에서 '+em(m.ga+'골')+'을 넣었어요. <br>상대 마무리가 좋았던 경기예요.',['xg','sot']);
       const n=F.usual('ShotsOnTarget');
-      if (us!=null && n>=3 && us<=n*.6) add(62,(us?em('유효 슈팅이 '+us+'개')+'뿐이었어요.':em('유효 슈팅이')+' 하나도 없었어요.')+'<br>평소에는 '+one(n)+'개예요.',['sot','xg']);
-      if (both && tx-ux>=.7) add(50+Math.min(20,(tx-ux)*8),'상대에게 좋은 기회를 더 많이 내줬어요.<br>기대 득점 '+em(show(ux,2)+' 대 '+show(tx,2)),['xg','shots']);
+      if (us!=null && n>=3 && us<=n*.6) add(62,(us?em('유효 슈팅이 '+us+'개')+'뿐이었어요.':em('유효 슈팅이')+' 하나도 없었어요.')+' <br>평소에는 '+one(n)+'개예요.',['sot','xg']);
+      if (both && tx-ux>=.7) add(50+Math.min(20,(tx-ux)*8),'상대에게 좋은 기회를 더 많이 내줬어요. <br>기대 득점 '+em(show(ux,2)+' 대 '+show(tx,2)),['xg','shots']);
     } else {
-      if (F.key && F.key.t>=80) add(80,F.key.us?F.key.t+'분에 나온 '+em('동점골')+'로<br>승점 1점을 챙겼어요.':F.key.t+'분에 '+em('동점골')+'을 내줘서<br>승점 2점을 놓쳤어요.',['xg','sot']);
-      if (saves>=5 && tx!=null && tx-m.ga>=.7) add(74,'골키퍼 '+esc(short(keeper.name))+'의 '+em('선방 '+saves+'번')+'이<br>승점 1점을 지켰어요.',['saves','xg']);
-      if (both && ux-tx>=.5) add(64,'기회는 우리가 더 많았는데,<br>'+em('한 골이 모자랐어요')+'.',['xg','sot']);
-      if (both && tx-ux>=.5) add(64,'상대 기회가 더 많았던 경기에서<br>'+em('승점 1점')+'을 지켰어요.',['xg','sot']);
+      if (F.key && F.key.t>=80) add(80,F.key.us?F.key.t+'분에 나온 '+em('동점골')+'로 <br>승점 1점을 챙겼어요.':F.key.t+'분에 '+em('동점골')+'을 내줘서 <br>승점 2점을 놓쳤어요.',['xg','sot']);
+      if (saves>=5 && tx!=null && tx-m.ga>=.7) add(74,'골키퍼 '+esc(short(keeper.name))+'의 '+em('선방 '+saves+'번')+'이 <br>승점 1점을 지켰어요.',['saves','xg']);
+      if (both && ux-tx>=.5) add(64,'기회는 우리가 더 많았는데, <br>'+em('한 골이 모자랐어요')+'.',['xg','sot']);
+      if (both && tx-ux>=.5) add(64,'상대 기회가 더 많았던 경기에서 <br>'+em('승점 1점')+'을 지켰어요.',['xg','sot']);
     }
     out.sort((a,c)=>c.w-a.w);
-    return out[0]||{w:0,cells:['xg','sot'],html:(W||L)&&Math.abs(m.gf-m.ga)===1?'기록에서는 큰 차이가 안 보여요.<br>'+em('한 골')+'이 가른 경기예요.':W||L?'기록만으로는 '+em('뚜렷한 이유')+'를<br>찾지 못했어요.':'기록도 결과처럼<br>'+em('팽팽했어요')+'.'};
+    return out[0]||{w:0,cells:['xg','sot'],html:(W||L)&&Math.abs(m.gf-m.ga)===1?'기록에서는 큰 차이가 안 보여요. <br>'+em('한 골')+'이 가른 경기예요.':W||L?'기록만으로는 '+em('뚜렷한 이유')+'를 <br>찾지 못했어요.':'기록도 결과처럼 <br>'+em('팽팽했어요')+'.'};
   }
   function whyCells(m,F,first) {
     const unit=(k,u,t,base,text,tone)=>({k,u,t,base,text,tone:tone??Math.sign(u-t)});
@@ -687,6 +687,8 @@
       return out.join(' · ');
     }
     const band=x=>x>=8?'top':x>=7?'good':x>=6.5?'mid':'low';
+    // ys-why-v1: a rating with a recorded place opens why it is that number (mod-ystat), under its row
+    const chip=p=>{ const c='class="md-chip md-'+band(+p.rating)+'"', v=show(p.rating,1); return Y.mcBitPos(p)?'<button type="button" '+c+' data-md642="why" data-value="'+esc(p.name)+'" aria-expanded="false" title="왜 이 점수인지 보기">'+v+'</button>':'<b '+c+' title="교체 선수는 자리 기록이 없어 이유를 나눌 수 없어요">'+v+'</b>'; };
     const line=(p,i)=>{
       const came=i>=11, on=num(p.on) ?? (came && num(p.x?.MatchTime)>0 ? +p.x.MatchTime : null), off=num(p.off);
       const mins=came ? (on==null?null:Math.max(0,(off ?? end)-on)) : Math.max(0,(off!=null && off>0 ? off : end));
@@ -695,13 +697,13 @@
       return {p,came,mins,rating:num(p.rating),html:'<tr'+(came?' class="md-came"':'')+'><td>'+(pos?tag(pos.slice(0,3),'pos'):'')+'</td>'+
         '<td class="md-who"><div>'+face(d,p)+b(p.name)+(r.potm && r.potm===p.name?tag('MOM','gold'):'')+'</div></td>'+
         '<td>'+(mins==null?(came?'교체':'—'):Math.min(Math.round(mins),end)+'′')+'</td><td class="md-icons">'+icons+'</td>'+
-        '<td class="md-keys">'+esc(keyOf(p,role))+'</td><td>'+(num(p.rating)>0?'<b class="md-chip md-'+band(+p.rating)+'">'+show(p.rating,1)+'</b>':'')+'</td></tr>'};
+        '<td class="md-keys">'+esc(keyOf(p,role))+'</td><td>'+(num(p.rating)>0?chip(p):'')+'</td></tr>'};
     };
     // A man FM listed who never played (no minute on, no rating, or 0′ without a number) is left out.
     const rated=all.map(line).filter(x=>x.rating>0 && !(x.came && x.mins===0 && !(+x.p.goals||+x.p.assists)));
     const order=(a,c)=>c.rating-a.rating;
     const first=rated.filter(x=>!x.came).sort(order), bench=rated.filter(x=>x.came).sort(order);
-    const players=first.length||bench.length ? panel('선수 평점',note('자리 · 뛴 시간 · 골/도움 · 핵심 기록'),
+    const players=first.length||bench.length ? panel('선수 평점',note('평점을 누르면 왜 그 점수인지 나와요'),
       '<table class="md-men"><thead><tr><th>자리</th><th>선수</th><th>뛴 시간</th><th></th><th>이 선수의 핵심</th><th>평점</th></tr></thead><tbody>'+
       first.map(x=>x.html).join('')+(bench.length?'<tr class="md-sep"><td colspan="6">교체 출전</td></tr>'+bench.map(x=>x.html).join(''):'')+'</tbody></table>','md-squad') : '';
     const duo=el('duo'+(players?'':' md-solo'),players+el('side','<div class="md-shots" hidden></div><div class="s642"></div>'));
@@ -796,6 +798,20 @@
   }
 
 
+  function why642(root,b) {
+    const row=b.closest('tr'), open=root.querySelector('tr.md-why'), same=open && open.previousElementSibling===row, name=b.dataset.value;
+    if (open) { open.previousElementSibling.querySelector('[data-md642="why"]')?.setAttribute('aria-expanded','false'); open.remove(); }
+    root._why=same?'':name;
+    if (same) return;
+    const d=state.data, L=archive(d), m=L.find(g=>g.id===state.mcSel) || L[0], tr=document.createElement('tr');
+    if (!m) return;
+    root._whyId=m.r.id;
+    tr.className='md-why'; tr.innerHTML='<td colspan="6">불러오는 중이에요.</td>';
+    row.after(tr); b.setAttribute('aria-expanded','true');
+    const fail=()=>{ tr.firstChild.textContent='이유를 불러오지 못했어요.'; };
+    Y.loadMod('ystat',()=>{ try { Y.mods.ystat.one(d,m.r,name,h=>{ tr.firstChild.innerHTML='<div class="yx-wrap">'+h+'</div>'; const all=tr.querySelector('.yx-by'); if (all && tr.offsetWidth>=860) all.open=true; }); } catch(_) { fail(); } },fail);
+  }
+
   let identity='', loading=false;
   function render(view,d,force=false) {
     const host=document.getElementById('view-'+view);
@@ -856,6 +872,7 @@
           Y.navGo('trend');
           return;
         }
+        if (command==='why') { why642(root,t); return; }
         if (command==='player') { Y.openPlayer(value); return; }
         if (command==='shots') controls.shots=value==='op'?'op':'us';   // analysis-a-v1: which team's per-shot pitch
         if (command==='day') { controls.day=value; const m=archive(state.data).find(x=>x.when===value); if (m) state.mcSel=m.id; }   // tr-flow-v1
@@ -953,6 +970,10 @@
     const scroll=root.querySelector('.md-select .md-body')?.scrollTop;
     root.innerHTML=html;
     root._markup=html;
+    if (view==='analysis' && root._why) {   // keep the opened reason when the same match is drawn again
+      const id=report?.id, btn=root._whyId===id && [...root.querySelectorAll('[data-md642="why"]')].find(x=>x.dataset.value===root._why);
+      root._why=''; if (btn) why642(root,btn);
+    }
     shots();
     watch();
     const gameList=root.querySelector('.md-select .md-body');

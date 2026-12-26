@@ -82,7 +82,7 @@ function lsGet(k, def) { try { var v = localStorage.getItem('yagobi.deep.' + k);
   function onoff(d, p) {
     css(); var A = onoffAll(d), n = cn(p.name), q = A.rows.filter(function (r) { return r.n === n; })[0];
     var head = '<div class="card dp-card"><h3>➕➖ 온·오프 득실<small>90분당 (득점 − 실점) · 이번 시즌 이 클럽 공식전</small></h3>';
-    if (!A.T.n) return head + '<p class="empty">골 시간까지 남은 경기가 아직 없어요. 경기 중에 야고비를 켜 두면 다음 경기부터 쌓여요.</p></div>';
+    if (!A.T.n || q && q.min >= 270 && !ooEnough(q)) return '';   // pl-stat-v1: nothing to compare with yet, or he hardly ever leaves the pitch (a keeper with 3870 minutes was told to play 270)
     if (!q || !ooEnough(q)) return head + '<p class="empty">' + esc(ln(p.name)) + ' 선수는 아직 ' + (q ? Math.round(q.min) + '분' : '기록이 없어요') + (q ? ' 뛰었어요. 270분 넘게 뛰면 나와요.' : '.') + '</p></div>';
     var rank = A.rows.filter(ooEnough).sort(function (a, b) { return b.diff - a.diff; }), at = rank.indexOf(q) + 1;
     var mx = Math.max(1, Math.abs(q.on), Math.abs(q.off || 0));
@@ -169,7 +169,7 @@ function lsGet(k, def) { try { var v = localStorage.getItem('yagobi.deep.' + k);
     if (cw && days <= 400) { k = 'r'; why.push('FM: 재계약 안 함', '계약 ' + mo + '개월 남음'); why.push(alt ? '대체 ' + ln(alt.name) : '대체자부터 구하기'); why.push('이번 창이 마지막 제값'); }
     else if (p.age >= 31 && share < 0.45) { k = 'r'; why.push(p.age + '세', '선발 ' + Math.round(share * 100) + '%'); if (vt != null && vt < -0.05) why.push('몸값 ' + Math.round(vt * 100) + '%'); why.push('더 내려가기 전'); }
     else if (vt != null && vt <= -0.15 && !core) { k = 'r'; why.push('몸값 ' + Math.round(vt * 100) + '% (6달)', '선발 ' + Math.round(share * 100) + '%'); }
-    else if (core && days <= 400) { k = 'y'; why.push('핵심인데 계약 ' + mo + '개월'); why.push(cw ? 'FM: 떠날 생각' : '재계약 먼저, 안 되면 매각'); }
+    else if (core && days <= 400) { k = 'y'; why.push(mo ? '핵심인데 계약 ' + mo + '개월' : '핵심인데 계약이 곧 끝나요'); why.push(cw ? 'FM: 떠날 생각' : '재계약 먼저, 안 되면 매각'); }
     else if (!core && (p.apps || 0) <= 3 && (p.age || 30) <= 21) { k = 'y'; why.push(p.age + '세 · 출전 ' + (p.apps || 0) + '경기', '임대로 키우기'); }
     else if (!core && (p.apps || 0) <= 3) { k = 'r'; why.push('출전 ' + (p.apps || 0) + '경기'); why.push(alt ? '같은 자리 ' + ln(alt.name) : '자리 없음'); }
     else if (core) { k = 'g'; why.push(p.age >= 30 ? '아직 주전' : '주전'); if (oo && oo.diff >= 0.3) why.push('온·오프 ' + f1(oo.diff)); if (vt != null && vt >= 0.1) why.push('몸값 +' + Math.round(vt * 100) + '%'); if (days > 400) why.push('계약 ' + String(p.contract).slice(0, 4) + '년까지'); }

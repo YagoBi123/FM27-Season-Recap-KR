@@ -588,7 +588,7 @@ add('youth',function(root,d,K){
     add(key,function(root,d,K,Y){
       var find=function(s){return root.querySelector(s);}, arr=function(v){return Array.isArray(v)?v.filter(Boolean):[];};
       var anchor=find({fans:':scope>.cd-tabs',cards:':scope>.cd-top',deck:':scope>.rvx-top',ach:':scope>.ach-tabs'}[key]);
-      if(!anchor)return;
+      if(!anchor||find('[data-fvtab="plaza"].on,[data-cdtab="album"].on'))return;   // the book and the photo account lead their pages
       var e=K.e,n=K.n,L=d.level||{},A=d.achievements||{},hasSum=key==='ach'&&find('.ach-sum'),hasLv=key==='ach'&&find('.lvcard');
       function unit(label,sub,figure){
         return '<div>'+(figure||'')+'<div class="g61-text"><b>'+e(label)+'</b><small>'+e(sub)+'</small></div></div>';

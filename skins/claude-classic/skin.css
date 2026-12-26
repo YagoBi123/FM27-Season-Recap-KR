@@ -138,3 +138,4 @@ html:not([data-theme="light"]) .d642 { --base: var(--panel); --row: var(--soft);
 html:not([data-theme="light"]) .d642 .d-title { background: var(--bg2); }
 html:not([data-theme="light"]) .d642 th { background: var(--soft) !important; }
 html:not([data-theme="light"]) .d642 :is(.d-bar, .d-duo) { background-color: #3a3a3a; }
+html #view-tactic .tl-pitch.tl-pitch{background-image:repeating-linear-gradient(#1f5a3c 0 9%,#1a4f34 9% 18%)}

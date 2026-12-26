@@ -84,7 +84,7 @@
     var css = window.getComputedStyle && window.getComputedStyle(document.body);
     var light = css && document.documentElement.dataset.theme === 'light';
     var size = Math.max(21, Math.ceil(11 * 1050 / (g.canvas && g.canvas.clientWidth || 1050)));
-    var h = size + 16, out = { tags: [], font: '700 ' + size + 'px Pretendard,system-ui,sans-serif',
+    var h = size + 16, out = { tags: [], font: '700 ' + size + 'px YgLatin,Pretendard,system-ui,sans-serif',
       bg: (css && css.getPropertyValue(light ? '--ink' : '--panel').trim()) || '#0d0f12',
       fg: (css && css.getPropertyValue(light ? '--panel' : '--ink').trim()) || '#eef1f4' };
     g.font = out.font;

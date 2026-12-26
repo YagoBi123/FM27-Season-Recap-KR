@@ -1,7 +1,7 @@
 /* 분식집 메뉴판: white acrylic board, a red band across the top, yellow for the photo, plates counted in dots. Red = us, blue = the other side. */
 @font LGU lg
 @font LGUG lg-g
-:is(#stBoard,#ovCapS,#ovScorer,#ovFan,.mrcard,.ht-pop)[data-ovt=snack]{--red:#c3170f;--u:#1d4fa8;--k:#1b1b1b;--dt:radial-gradient(circle at 7px 7px,transparent 0 6px,#fbfaf4 6.6px) 0 0/14px 14px;--ff:LGU,Pretendard,"Malgun Gothic",sans-serif;--fw:900;--r:5px;--foe:#1d4fa8;--hotf:#c3170f;--foef:#1d4fa8;--ph:#ffe75e;--ring:#1b1b1b}
+:is(#stBoard,#ovCapS,#ovScorer,#ovFan,.mrcard,.ht-pop)[data-ovt=snack]{--red:#c3170f;--u:#1d4fa8;--k:#1b1b1b;--dt:radial-gradient(circle at 7px 7px,transparent 0 6px,#fbfaf4 6.6px) 0 0/14px 14px;--ff:LGU,YgLatin,Pretendard,"Malgun Gothic",sans-serif;--fw:900;--r:5px;--foe:#1d4fa8;--hotf:#c3170f;--foef:#1d4fa8;--ph:#ffe75e;--ring:#1b1b1b}
 :is(#stBoard,#ovCapS,#ovScorer)[data-ovt=snack]{--bg:#fbfaf4;--ink:#1b1b1b;--sub:#4c4a43;--hot:#c3170f;--hot2:#b8140c;--colf:#1d4fa8;--tr:#d9d5c8;--num:#c3170f;
 --tagc:#ffe75e;--tagt:#fff;--pn:#ffe75e;--cell:#ebe7da;--mine:#ffe75e;--lit:#c3170f;--litc:#fff;--ax:#a9a59a;--hole:#fbfaf4;--hd:#c3170f;--hdc:#fff;--capb:rgba(27,27,27,.94);--upc:#0b6b34;--mec:#b8140c;--dot:rgba(255,255,255,.45);
 --cbg:#ffe75e;--cbgr:#ffd2c4;--cink:#1b1b1b;--clab:#8f0f08;--ctag:#c3170f;--ctagc:#fff;--cb:#a5120b;--ce:#a5120b;--cok:#0a5a2c;--dobg:#c3170f;--doc:#fff;--ctl:#c3170f;--ctr:#d9c24a;--ccell:#fff;--chole:#fff}
@@ -9,10 +9,10 @@
 #stBoard[data-ovt=snack] #ovBoard.w1 .cb:after{display:block;content:"";inset:0;width:auto;height:auto;opacity:1;z-index:6;pointer-events:none;background:none;border-radius:5px;box-shadow:inset 0 0 0 3px #c9ccd1}
 #ovCapS[data-ovt=snack] .cs:after,#ovScorer[data-ovt=snack] .fjl:after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:5px;box-shadow:inset 0 0 0 3px #c9ccd1}
 #stBoard[data-ovt=snack] #ovBoard .v2{padding:37px 144px 7px 20px}
-#stBoard[data-ovt=snack] #ovBoard .tb{left:3px;right:3px;top:3px;height:29px;border-radius:0;padding:0 16px;background:#c3170f;font-size:15px;font-weight:800;letter-spacing:.02em}#stBoard[data-ovt=snack] #ovBoard .tb b{font:400 19px/30px LGU,Pretendard,sans-serif}#stBoard[data-ovt=snack] #ovBoard .tb .dots i.on{background:#ffe75e}
+#stBoard[data-ovt=snack] #ovBoard .tb{left:3px;right:3px;top:3px;height:29px;border-radius:0;padding:0 16px;background:#c3170f;font-size:15px;font-weight:800;letter-spacing:.02em}#stBoard[data-ovt=snack] #ovBoard .tb b{font:400 19px/30px LGU,YgLatin,Pretendard,sans-serif}#stBoard[data-ovt=snack] #ovBoard .tb .dots i.on{background:#ffe75e}
 #stBoard[data-ovt=snack] #ovBoard .cb.gold .tb{background:#a5120b}#stBoard[data-ovt=snack] #ovBoard .cb.red .tb{background:#1b1b1b}
 #stBoard[data-ovt=snack] #ovBoard.w1 .pn{width:128px;right:3px;top:32px;bottom:3px;height:auto;clip-path:none;border-left:3px solid var(--k)}#stBoard[data-ovt=snack] #ovBoard .pn .cr{right:34px;top:5px;width:56px;height:56px;margin:0}#stBoard[data-ovt=snack] #ovBoard .pn .cr.wm{display:none}#stBoard[data-ovt=snack] #ovBoard .pn .ph{width:125px;-webkit-mask:none;mask:none}
-#stBoard[data-ovt=snack] #ovBoard :is(.v2 .tx b,.lbh b){font-weight:900}#stBoard[data-ovt=snack] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco){letter-spacing:0}#stBoard[data-ovt=snack] #ovBoard .lbs.xl b{font-size:50px;line-height:52px}#stBoard[data-ovt=snack] #ovBoard .bn b small{font-family:Pretendard,sans-serif;font-weight:800}
+#stBoard[data-ovt=snack] #ovBoard :is(.v2 .tx b,.lbh b){font-weight:900}#stBoard[data-ovt=snack] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco){letter-spacing:0}#stBoard[data-ovt=snack] #ovBoard .lbs.xl b{font-size:50px;line-height:52px}#stBoard[data-ovt=snack] #ovBoard .bn b small{font-family:YgLatin,Pretendard,sans-serif;font-weight:800}
 #stBoard[data-ovt=snack] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt=snack] #ovBoard .vs.lb .vn>div:first-child b,#stBoard[data-ovt=snack] #ovBoard .lbc>.lbsco:not(.on){color:#1d4fa8}
 /* every gauge is a row of plates: the holes of one mask */
 #stBoard[data-ovt=snack] #ovBoard :is(.vr s,.lbr s,.gb s,.lbp s,.p3 u){height:12px;border-radius:0;-webkit-mask:radial-gradient(circle at 6px 6px,#000 5.4px,transparent 5.9px) 0 0/12px 12px;mask:radial-gradient(circle at 6px 6px,#000 5.4px,transparent 5.9px) 0 0/12px 12px}#stBoard[data-ovt=snack] #ovBoard .vr s i{border-right:0}
@@ -22,7 +22,7 @@
 #stBoard[data-ovt=snack] #ovBoard .lbt{height:8px;border-radius:4px}#stBoard[data-ovt=snack] #ovBoard .lbt i{top:-3px}
 #stBoard[data-ovt=snack] #ovBoard .cb.red .rn>i b{color:var(--k)}
 #stBoard[data-ovt=snack] #ovBoard .lbr{gap:1px}#stBoard[data-ovt=snack] #ovBoard .lbr>div{height:17px;line-height:17px}#stBoard[data-ovt=snack] #ovBoard .lt{gap:0}#stBoard[data-ovt=snack] #ovBoard .lt div{height:18px;line-height:18px}
-#stBoard[data-ovt=snack] #ovBoard :is(.v2 .tx b,.lbh b){font-family:Pretendard,"Malgun Gothic",sans-serif}
+#stBoard[data-ovt=snack] #ovBoard :is(.v2 .tx b,.lbh b){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif}
 #stBoard[data-ovt=snack] #ovBoard .lt .dt{min-width:10px;margin-top:4px;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}#stBoard[data-ovt=snack] #ovBoard .lt .cr{width:16px;height:16px;margin-top:1px}
 /* 비서: the yellow order strip */
 #ovCapS[data-ovt=snack] .cs{gap:14px;min-height:68px;padding:0 16px 0 14px}#ovCapS[data-ovt=snack] .co-av{align-self:center;width:48px!important;height:48px!important;min-height:0;clip-path:none;border:2px solid var(--k)!important;border-radius:4px!important;background-color:#fff}#ovCapS[data-ovt=snack] .bd{padding:9px 0 12px}#ovCapS[data-ovt=snack] .k{letter-spacing:0}#ovCapS[data-ovt=snack] .k em{border-radius:3px}#ovCapS[data-ovt=snack] .t{font-weight:700}#ovCapS[data-ovt=snack] .t b{font-weight:900}
@@ -32,12 +32,12 @@
 #ovScorer[data-ovt=snack] .fjl .fl-L{width:auto;margin-left:0;margin-right:206px;padding:0 18px 16px 20px;gap:9px;min-height:240px}
 #ovScorer[data-ovt=snack] .fjl .fl-P{left:auto;right:3px;top:47px;bottom:3px;width:203px;clip-path:none;border-left:3px solid var(--k)}#ovScorer[data-ovt=snack] .fjl .fl-P img[data-p]{left:0;width:200px}#ovScorer[data-ovt=snack] .fjl .fl-P span img{left:42px;top:34px;width:116px;height:116px;margin:0}
 #ovScorer[data-ovt=snack] .fjl .fl-P b{left:auto;right:9px;top:9px;bottom:auto;width:62px;height:62px;border-radius:50%;background:var(--u);color:#fff;font-size:36px;line-height:62px;font-style:normal;letter-spacing:0;text-align:center}
-#ovScorer[data-ovt=snack] .fjl .fl-t{height:44px;margin:3px -221px 3px -17px;padding:0 16px;background:#c3170f;color:#fff}#ovScorer[data-ovt=snack] .fjl .fl-t>b{padding:0;background:none;color:#ffe75e;font-family:Pretendard,sans-serif;font-weight:900;font-size:21px}
-#ovScorer[data-ovt=snack] .fjl .fl-n{font-size:56px;letter-spacing:0}#ovScorer[data-ovt=snack] .fjl .fl-n small{color:var(--k)}#ovScorer[data-ovt=snack] .fjl .fl-w>b{font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:900;--nb:32px;--nw:.6;line-height:38px}
+#ovScorer[data-ovt=snack] .fjl .fl-t{height:44px;margin:3px -221px 3px -17px;padding:0 16px;background:#c3170f;color:#fff}#ovScorer[data-ovt=snack] .fjl .fl-t>b{padding:0;background:none;color:#ffe75e;font-family:YgLatin,Pretendard,sans-serif;font-weight:900;font-size:21px}
+#ovScorer[data-ovt=snack] .fjl .fl-n{font-size:56px;letter-spacing:0}#ovScorer[data-ovt=snack] .fjl .fl-n small{color:var(--k)}#ovScorer[data-ovt=snack] .fjl .fl-w>b{font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;font-weight:900;--nb:32px;--nw:.6;line-height:38px}
 #stBoard[data-ovt=snack] #ovBoard .gr .tx b{font-size:17px;line-height:21px;letter-spacing:-.4px}
 /* story boxes: three plates of the menu, ruled in red */
 #ovScorer[data-ovt=snack] .fjl .fl-L .fl-b{--o:#bdb8a8;--c:#f1eee2}#ovScorer[data-ovt=snack] .fjl .fl-b>div{border-top:4px solid #c3170f;border-radius:0 0 5px 5px;padding-top:6px}
-#ovScorer[data-ovt=snack] .fjl .fl-ld i{border-radius:3px 3px 0 0}#ovScorer[data-ovt=snack] .fjl .fl-bg{letter-spacing:0}#ovScorer[data-ovt=snack] .fjl .fl-rg em{font-family:Pretendard,sans-serif}
+#ovScorer[data-ovt=snack] .fjl .fl-ld i{border-radius:3px 3px 0 0}#ovScorer[data-ovt=snack] .fjl .fl-bg{letter-spacing:0}#ovScorer[data-ovt=snack] .fjl .fl-rg em{font-family:YgLatin,Pretendard,sans-serif}
 #ovScorer[data-ovt=snack] .fjl .fl-m b{border-radius:4px}
 /* motion: plates set down one after another */
 @keyframes ovtSnIn{from{transform:translateY(-14px);opacity:0}70%{transform:translateY(2px)}to{transform:none;opacity:1}}@keyframes ovtSnX{from{clip-path:inset(0 100% 0 0)}}@keyframes ovtSnY{from{clip-path:inset(100% 0 0 0)}}@keyframes ovtSnTg{from{transform:scaleX(0)}}
@@ -51,10 +51,10 @@
 body #ovRoot #ovFan[data-ovt=snack] .ovf-h{padding:5px 14px!important;min-height:42px!important}
 body #ovRoot #ovFan[data-ovt=snack] .cc-mr i{background:#d9d5c8}body #ovRoot #ovFan[data-ovt=snack] .cc-mr i{background:#d9d5c8}body #ovRoot #ovFan[data-ovt=snack] .ovf-pp .pl .sb{background:#d9d5c8}body #ovRoot #ovFan[data-ovt=snack] .ovf-pp .pr.n{background:#d9d5c8}
 body #ovRoot #ovFan[data-ovt=snack] .fc-m.sys.cc-g .cc-gb{font-size:27px!important}
-body #ovRoot #ovFan[data-ovt=snack] .fc-m.sys.cc-g .cc-gb{font-family:LGUG,LGU,Pretendard,"Malgun Gothic",sans-serif!important}
+body #ovRoot #ovFan[data-ovt=snack] .fc-m.sys.cc-g .cc-gb{font-family:LGUG,LGU,YgLatin,Pretendard,"Malgun Gothic",sans-serif!important}
 /* 경기 종료 창 */
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=snack]{--to:4px solid #c9ccd1;--hb:#c3170f;--hl:4px solid #1b1b1b;--hi:#fff;--hn:#ffe75e;--hop:1;--hk:#ffe75e;--hkc:#1b1b1b;--hr:#fff;--hrc:#b8140c;--hs:#ffe75e;--hpr:6px;--hpf:0 0 0 4px #1b1b1b;--rb:#fff;--rbr:2px solid #1b1b1b;--rh:#b8140c;--rt0:#d9d5c8;--rl:#f4f1e6;--rg:#0b6b34;--rf:#c3170f;--rfo:#1d4fa8;--tbt:#c3170f;--tbtc:#fff}
-:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=snack] :is(.mra-t,.hta-t,.mra-tag,.mra-k b,.ht-tag){font-family:Pretendard,"Malgun Gothic",sans-serif!important;font-weight:900!important}
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=snack] :is(.mra-t,.hta-t,.mra-tag,.mra-k b,.ht-tag){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif!important;font-weight:900!important}
 /* the two rings of the 홈·원정 card carry their own colours inline */
 #stBoard[data-ovt=snack] #ovBoard .rn>i{--rc:var(--hot)!important}#stBoard[data-ovt=snack] #ovBoard .rn+.rn>i{--rc:var(--foe)!important}
 #stBoard[data-ovt=snack] #ovBoard .psm :is(s,s i){-webkit-mask:none;mask:none;height:8px;border-radius:4px;background:#dedad2}

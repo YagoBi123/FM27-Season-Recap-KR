@@ -56,6 +56,10 @@ namespace SeasonReview
         public static string Flags { get => LivePublished.Flags; set => LivePublished.Flags = value; }
         private static long _flagsSeq;
         [ThreadStatic] private static System.Text.StringBuilder _flagsBuffer;
+        /// <summary>laliga-cast-v1: 1 = FM shows the pitch, 0 = its board of figures between two clips, -1 = not known. GrassAt: when it was read (TickCount64).</summary>
+        public static volatile int Grass = -1;
+        public static long GrassAt;
+        internal static int OnGrass(string overview, string highlight) => overview == "True" || highlight == "False" ? 0 : overview == "False" || highlight == "True" ? 1 : -1;
         public static void PublishFlags(string time, string ovw, string hl, string rep, string play, string com, string ban, string cs, string ms)
         {
             static string B(string v) => v == "True" ? "1" : v == "False" ? "0" : "null";
@@ -67,9 +71,10 @@ namespace SeasonReview
                 else buffer.Append("null");
             }
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
+            Grass = OnGrass(ovw, hl); System.Threading.Volatile.Write(ref GrassAt, Environment.TickCount64);
             bool parsed = long.TryParse(cs, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sl);
             Slice = parsed ? (int)sl : -1;
-            LiveMatch.ObserveFlags(time, play, rep);
+            LiveMatch.ObserveFlags(time, play, rep, ovw);
             var b = _flagsBuffer ??= new System.Text.StringBuilder(256);
             b.Clear().Append("{\"n\":").Append(seq).Append(",\"t\":");
             if (time == null) b.Append("null");

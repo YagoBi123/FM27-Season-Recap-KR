@@ -1715,7 +1715,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   function clashHtml(L, full) {
     if (!L.length) return full ? '<p class="tl-clok">✓ 서로 부딪히는 팀 지침이 없어요</p>' : '';
     if (!full) return '<p class="tl-clash"><button type="button" data-tlclash="1">⚠ 팀 지침 ' + L.length + '곳이 서로 부딪혀요 · 보기</button></p>';
-    return '<div class="tl-clbox"><h4>⚠ 서로 부딪히는 팀 지침 <small>FM에서 직접 고쳐요</small></h4>' + L.map(function (c) { return '<div><b>' + esc(c.h) + '</b><p>' + esc(c.p) + '</p><small>FM: ' + esc(c.fm) + '</small></div>'; }).join('') + '</div>';
+    return '<div class="tl-clbox"><h4>⚠ 서로 부딪히는 팀 지침 <small>FM에서 직접 고쳐요</small> ' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '</h4>' + L.map(function (c) { return '<div><b>' + esc(c.h) + '</b><p>' + esc(c.p) + '</p><small>FM: ' + esc(c.fm) + '</small></div>'; }).join('') + '</div>';
   }
   function meterHtml(L) { return '<div class="t3-mt">' + L.map(function (m) { return '<div title="' + esc(m[4] || '') + '"><span>' + m[0] + '</span><i><u class="' + m[2] + '" style="width:' + Math.round(clamp(m[1] || 0, 3, 100)) + '%"></u></i><b class="' + m[2] + '">' + m[3] + '</b></div>'; }).join('') + '</div>'; }
   function resultMeters(t, E, ti) {
@@ -2176,7 +2176,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var st3 = '<div class="card te-step"><h3><i>3</i>FM에 넣기<button type="button" class="ghost tl-hcfg t3-cfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></h3>'
       + '<button type="button" class="primary te-big" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 넣어요 · FM에서 불러오기만 하면 돼요">FM에 전술 파일 넣기</button>'
       + '<ol class="te-ol"><li>위 버튼을 누르면 FM 전술 폴더에 <b>야고비</b> 파일이 생겨요</li><li>FM <b>전술</b> 화면 → <b>전술 ▸ 전술 불러오기</b>에서 고르기</li><li>파일에 안 들어가는 것(개인 지침 · 세트피스 등)은 <b>옮기는 법</b>을 보고 직접 바꾸기</li></ol>'
-      + '<div class="te-row"><button type="button" class="ghost sm" data-tlguide="1">📋 옮기는 법</button><button type="button" class="ghost sm" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 넣었어요') + '</button><button type="button" class="ghost sm" data-tlsave="1">💾 저장</button>' + (s.prev ? '<button type="button" class="ghost sm" data-tlundo="1">↩ 되돌리기</button>' : '') + '</div>'
+      + '<div class="te-row"><button type="button" class="ghost sm" data-tlguide="1">📋 옮기는 법</button><button type="button" class="ghost sm" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 넣었어요') + '</button><button type="button" class="ghost sm" data-tlsave="1">💾 저장</button>' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '' + (s.prev ? '<button type="button" class="ghost sm" data-tlundo="1">↩ 되돌리기</button>' : '') + '</div>'
       + '<p class="te-fine">✅ = FM에 옮겼다고 표시해요 (그때부터 써 본 결과를 모아요) · 💾 = 야고비 ‘내 전술’에 보관 · ↩ = 바로 전 계획으로</p></div>';
     S.ezp = { head: head, st1: st1, st2: st2, st3: st3 };   // my-tac-v1: the pages take these apart
     return head + '<div class="te-steps">' + st1 + st2 + st3 + '</div>';
@@ -2371,7 +2371,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   var FAM_KO = [['InPossessionShape', '공 소유 시 형태'], ['OutOfPossessionShape', '공 비소유 시 형태'], ['LineOfEngagement', '압박 기준선'], ['PressingTrap', '압박 트랩'], ['BuildUpStrategy', '빌드업'], ['ChanceCreation', '찬스 만들기'], ['PassingStyle', '패스 스타일'], ['PressingIntensity', '압박 강도']];
   function pgNav(pg) {
     return '<div class="tl-pgn" role="tablist">' + PG.map(function (p) { return '<button type="button" role="tab" data-tlpg="' + p[0] + '" class="' + (p[0] === pg ? 'on' : '') + '">' + p[1] + '</button>'; }).join('')
-      + '<span>야고비는 보고 알려 주기만 해요 · FM 전술은 FM에서 바꿔요</span><button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정">⚙️</button></div>';
+      + '<span>야고비는 보고 알려 주기만 해요 · FM 전술은 FM에서 바꿔요</span>' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '<button type="button" class="ghost tl-hcfg" data-tlcfg="1" title="전술 연구실 설정">⚙️</button></div>';
   }
   // ── 내 전술: FM's tactic (or, until it is read, the lab's plan with a plain word saying so) ──
   // tl-slotv-v1 (jacob 12-13 "여기 클릭하면 전술 바꿀수있어야"): FM tells only the tactic in use, so each read is kept under its slot

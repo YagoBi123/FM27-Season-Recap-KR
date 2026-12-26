@@ -170,7 +170,7 @@ namespace SeasonReview
             internal Line[] Lines = Array.Empty<Line>();
             internal override string Stamp { get { string s = "half|" + Tag + "|" + Score[0] + ":" + Score[1] + Away; foreach (var l in Lines) s += "|" + l.Name + l.A + "/" + l.B; return s; } }
 
-            private const float FigW = 36f, NameW = 58f;
+            private const float FigW = 41f, NameW = 56f;
             private Strip Big(int i, Tone tone) { int.TryParse(Score[i], out int own); int.TryParse(Score[1 - i], out int other); return new Strip { Size = 38f, Gap = -1f, Ink = own >= other ? tone.Big : tone.Quiet }; }
             private static Strip Small(bool less, Tone tone) => new() { Size = 18f, Gap = -.5f, Ink = less ? tone.Quiet : tone.Ink };
             private float ScoreW(BoardArt art, int i) => Math.Max(30f, art.Measure(Score[i], 900, 38f, -1f));
@@ -178,7 +178,7 @@ namespace SeasonReview
             private float Left(BoardArt art) => 92f + ScoreW(art, 0);
             private float Right(BoardArt art) => 420f - ScoreW(art, 1);
             private float BarW(BoardArt art) { float name = NameW; foreach (var l in Lines) name = Math.Max(name, art.Measure(l.Name, 700, 13f)); return Math.Max(10f, (Right(art) - Left(art) - name - 2f * FigW - 32f) / 2f); }
-            private float Row(int i) => 61f - (Lines.Length * 24f - 5f) / 2f + i * 24f;
+            private float Row(int i) => 62.5f - (Lines.Length * 23f - 4f) / 2f + i * 23f;   // clear of the title band
             private float FigureX(BoardArt art, string a) => Left(art) + Math.Max(0f, FigW - art.Measure(a, 900, 18f, -.5f));
             private static readonly float ScoreLine = BoardArt.Line(39f, 44f, 38f);
 
@@ -256,28 +256,29 @@ namespace SeasonReview
             internal Story.Figure[] Cells = Array.Empty<Story.Figure>(); internal string Word;   // for one man alone: what stands at his right
             private const float CellX = 214f;
             private bool Alone => Men.Length == 1 && Cells.Length > 0;
+            private bool Large => Alone && Photo != null; private float TextX => Large ? 0f : 54f; private float BarY => Large ? 82f : 79f;   // panel-photo-v1, as in Solo
             private float FigX(BoardArt art, Man m, float x) => m.Lead != null ? x + art.Measure(m.Lead, 700, 12f) + 5f : x;
             internal static int Fitness(float v) => v <= 62f ? 0xff5a5f : v <= 70f ? 0xff9d4d : v <= 80f ? 0xffca52 : 0x4fe09a;
-            internal override string Stamp { get { string s = "squad|" + Tag; foreach (var m in Men) s += "|" + m.Name + m.Value + m.Unit + m.No + m.Ink + m.Lead; foreach (var f in Cells) s += "|" + f.Name + f.Value; return s + Word; } }
+            internal override string Stamp { get { string s = "squad|" + Tag + (Large ? "|large" : ""); foreach (var m in Men) s += "|" + m.Name + m.Value + m.Unit + m.No + m.Ink + m.Lead; foreach (var f in Cells) s += "|" + f.Name + f.Value; return s + Word; } }
 
             // board-fit-v1: "45+2′ 경고" ran into the next man's photo, "체력 100%" off the plate
             private float FigSize(BoardArt art, Man m)
             {
                 float room = Step - 66f - (m.Lead != null ? art.Measure(m.Lead, 700, 12f) + 5f : 0f) - (m.Unit != null ? art.Measure(m.Unit, 700, 13f) + 1f : 0f), wide = art.Measure(m.Value, 900, 19f);
-                return wide <= room ? 19f : Math.Max(13f, (float)Math.Floor(38f * room / wide) / 2f);
+                return Large ? 30f : wide <= room ? 19f : Math.Max(13f, (float)Math.Floor(38f * room / wide) / 2f);
             }
             private Strip Fig(BoardArt art, Man m, Tone tone) => new() { Size = FigSize(art, m), Ink = m.Ink < 0 ? tone.Ink : tone.Say(m.Ink) };
-            private static float FigLine(Man m) => m.Unit != null ? Line(53.3f, 19f, 19f) : Line(54f, 22f, 19f);
+            private float FigLine(Man m) => Large ? Line(50f, 28f, 30f) : m.Unit != null ? Line(53.3f, 19f, 19f) : Line(54f, 22f, 19f);
             private float Step => Alone ? CellX - 16f : (420f + 12f) / Math.Max(1, Men.Length);
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 for (int i = 0; i < Men.Length; i++)
                 {
-                    var m = Men[i]; float x = 16f + i * Step + 54f, w = Step - 12f - 54f;
-                    float size = 14f; string name = art.Fit(m.Name, 700, ref size, w + 7f); art.Text(g, name, 700, size, x, Line(36f, 18f, 14f), tone.Ink);
+                    var m = Men[i]; float x = 16f + i * Step + TextX, w = Step - 12f - TextX;
+                    float size = Large ? 17f : 14f; string name = art.Fit(m.Name, 700, ref size, w + 7f); art.Text(g, name, 700, size, x, Large ? Line(31f, 20f, 17f) : Line(36f, 18f, 14f), tone.Ink);
                     if (m.Lead != null) art.Text(g, m.Lead, 700, 12f, x, FigLine(m), tone.Soft);
                     float end = art.Figure(g, m.Value, Fig(art, m, tone), FigX(art, m, x), FigLine(m)); if (m.Unit != null) art.Text(g, m.Unit, 700, 13f, end + 1f, FigLine(m), tone.Soft);
-                    if (m.Part >= 0f) g.Box(x, 79f, w, 7f, tone.Track, tone.Track);
+                    if (m.Part >= 0f) g.Box(x, BarY, w, 7f, tone.Track, tone.Track);
                 }
                 if (!Alone) return;
                 float at = CellX + 6f;
@@ -297,9 +298,9 @@ namespace SeasonReview
                 for (int i = 0; i < Men.Length; i++)
                 {
                     var m = Men[i]; float x = 16f + i * Step;
-                    var face = Portrait("man" + m.Name, m.Who ?? m.Name, x, 38f, 46f, 2.5f, m.Ink < 0 ? tone.Side3 : m.Ink, .1f + .08f * i); face.Shirt = m.No; face.Fill = m.Shirt; list.Add(face);
-                    art.Reels(list, "v" + m.Name, m.Value, null, Fig(art, m, tone), FigX(art, m, x + 54f), FigLine(m), .15f + .08f * i);
-                    if (m.Part >= 1f) list.Add(new Part { Id = "fit" + m.Name, Look = Look.Plain, Ink = m.Ink < 0 ? tone.Side3 : m.Ink, Move = Move.Right, X = x + 54f, Y = 79f, W = (Step - 66f) * Math.Min(100f, m.Part) / 100f, H = 7f, At = .15f + .08f * i, For = .7f });
+                    var face = Portrait("man" + m.Name, m.Who ?? m.Name, x, 38f, 46f, 2.5f, m.Ink < 0 ? tone.Side3 : m.Ink, .1f + .08f * i); face.Shirt = m.No; face.Fill = m.Shirt; if (!Large) list.Add(face);
+                    art.Reels(list, "v" + m.Name, m.Value, null, Fig(art, m, tone), FigX(art, m, x + TextX), FigLine(m), .15f + .08f * i);
+                    if (m.Part >= 1f) list.Add(new Part { Id = "fit" + m.Name, Look = Look.Plain, Ink = m.Ink < 0 ? tone.Side3 : m.Ink, Move = Move.Right, X = x + TextX, Y = BarY, W = (Step - 12f - TextX) * Math.Min(100f, m.Part) / 100f, H = 7f, At = .15f + .08f * i, For = .7f });
                 }
                 return list.ToArray();
             }

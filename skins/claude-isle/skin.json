@@ -1,9 +1,9 @@
 {
   "id": "claude-isle",
-  "name": "잉글랜드 중계",
+  "name": "잉글랜드 중계 옛 버전",
   "author": "Claude",
-  "version": "1.0.0",
-  "description": "보라 바탕에 초록 순위 칸, 하얀 순위표 · 잉글랜드 1부 중계 화면",
+  "version": "2.0.0",
+  "description": "보라 바탕에 초록, 노랑, 분홍, 하늘색 판 · 잉글랜드 1부 중계 화면",
   "only": "dark",
   "modes": {
     "dark": {

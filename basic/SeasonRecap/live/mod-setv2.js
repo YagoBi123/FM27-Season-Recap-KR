@@ -239,8 +239,10 @@
     const items=many(first,'[data-stovt]');
     const summary=document.createElement('span');
     summary.className='sv-total';summary.setAttribute('aria-live','polite');
-    one(first,'h4').appendChild(summary);
-    css(`.sv2 .sv-total{margin-left:auto;font-size:12px;font-weight:600;color:var(--sv-m)}
+    if(items.length>1)one(first,'h4').appendChild(summary);
+    css(`.st-ov .sv2 .sv-body .st-card>.st-cg>.st-link{width:100%;box-sizing:border-box}.st-ov .sv2 .sv-body .st-card>.st-cg>.st-link>em{margin-left:auto}
+      .st-ov .sv2 .sv-body .st-card[data-sv-owner=web] .st-link{grid-template-columns:minmax(0,1fr) 14px}.st-ov .sv2 .sv-body .st-card[data-sv-owner=web] .st-link>.ns-ic{display:none}
+      .sv2 .sv-total{margin-left:auto;font-size:12px;font-weight:600;color:var(--sv-m)}
       .sv2 .sv-reason{font-weight:600;font-size:12px;line-height:1.5;color:var(--sv-a)}
       .sv2 .st-tog small .ns-igkey{display:inline!important;font:inherit!important}`,'sv2-state');
     const ig=one(root,'[data-nsig]')?.closest('label');
@@ -271,7 +273,7 @@
       .sv2 .sv-result+.sv-result{border-top:1px solid var(--sv-h)}
       .sv2 .sv-result>span{font-size:13px;font-weight:600;color:var(--sv-m);display:flex;align-items:center;gap:10px}
       .sv2 .sv-result>span svg,.sv2 .sv-result:hover>svg{color:var(--sv-a)}
-      .st-ov .sv2 .sv-result:hover{background:var(--sv-x)}.sv2 .sv-back{margin-bottom:14px;position:sticky;top:0;z-index:4;background:var(--sv-p);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+      .st-ov .sv2 .sv-result:hover{background:var(--sv-x)}.st-ov .sv2 button.sv-btn.sv-back{margin-bottom:14px;position:sticky;top:0;z-index:4;background:var(--sv-p);max-width:100%;overflow:hidden;text-overflow:ellipsis}
       .sv2 .sv-find .sv-well:empty{display:none}`,'sv2-results');
     const norm=s=>String(s||'').toLowerCase().replace(/[^가-힣ㄱ-ㅎa-z0-9]/g,'');
     const caption=s=>String(s||'').replace(/^[^가-힣a-z0-9]+/i,'').replace(/\s+/g,' ').trim();
@@ -283,11 +285,12 @@
         [...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1))))dirty=true;
     });
     function scan(){
+      const says=window.YG.find?.words||{};
       const rows=[],seen=new Set();
       const add=(g,name,keys,t,desc,id,inner)=>{
         const k=g+'|'+norm(id||name);
         if(seen.has(k)||!meta[g]||!name||g==='ai'&&api.basic())return;
-        seen.add(k);rows.push({g,name,t,desc,id,inner,words:norm(name+' '+keys+' '+meta[g][0])});
+        seen.add(k);rows.push({g,name,t,desc,id,inner,words:norm(name+' '+keys+' '+meta[g][0]+' '+(says[name]||says[caption(t.dataset.stfull)]||''))});
       };
       for(const n of many(b,'[data-sttxt]')){
         const own=section(n);
@@ -476,7 +479,7 @@
     rename('data-nsig','FM 안 결산과 경기 표시 허용');
     rename('data-nscapa','현재·잠재 능력 공개 범위','기본은 다 끄기예요. 선수단과 이적시장 표시만 바뀌며 추천과 점수에는 쓰지 않아요.');
     rename('data-lightguard','끊길 때 효과 줄이기','끊김이 감지되면 잠시 화면 효과를 줄이에요.');
-    rename('data-nsperf','경기 기록 갱신 빈도','자주 갱신할수록 경기 중 처리할 기록이 늘어나요.');
+    rename('data-nsperf','경기 중 읽는 양','자주 갱신할수록 경기 중 처리할 기록이 늘어나요.');
     rename('data-stovt="on"','팬 채팅','경기 중 팬 반응을 야고비 창에 띄워요.');
     rename('data-stov="op"','채팅창 진하기','채팅창 배경의 진하기를 고릅니다.');
     rename('data-stov="when"','채팅창을 띄울 때','경기 전체 또는 3D 장면에만 표시해요.');
@@ -612,7 +615,7 @@
       }
       if (g === 'screen') {
         var zooms = {auto:'자동'};
-        for (var z = 90; z <= 130; z++) zooms[z] = z + '%';
+        for (var z = 50; z <= 150; z++) zooms[z] = z + '%';
         scalar('zoom', '화면 배율', zooms, '100', function () {
           pick('[data-nszoom]', 'data-nszoom', 100);
           document.body.style.zoom = '';
@@ -848,7 +851,7 @@
   }
   const BASE_STYLE=`
 .sv-open.st-ov{display:flex!important;flex-direction:row!important;padding:0!important;align-items:stretch!important;justify-content:center!important}
-.sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-rows:56px minmax(0,1fr);background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-rows:56px minmax(0,1fr);background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
 .st-ov .sv2 :is(.sv-away,[hidden],.st-nav,.st-sh,.st-none,.st-hd .cb-kicker){display:none!important}
 .st-ov .sv2 :is(button,summary,input,select,a,[tabindex]):focus-visible,.st-ov .sv2 .st-tog:focus-within{outline:2px solid var(--sv-a)!important;outline-offset:-2px}
 .st-ov .sv2 .sv-mark{border-radius:0!important;box-shadow:inset 3px 0 var(--sv-a);background:color-mix(in srgb,var(--sv-a) 9%,transparent);scroll-margin:20px}
@@ -878,7 +881,7 @@
 .sv2 .sv-head{margin-bottom:15px;justify-content:space-between}
 .sv2 .sv-kicker{color:var(--sv-a);letter-spacing:1.6px;font:700 11px Arial;display:flex;align-items:center;gap:8px}
 .sv2 .sv-kicker:before{content:'';width:22px;height:2px;background:currentColor}
-.st-ov .sv2 .sv-head h2{font:bold 26px/1.3 Pretendard,"Malgun Gothic",sans-serif;color:var(--sv-f);letter-spacing:-1px;margin:6px 0 3px}
+.st-ov .sv2 .sv-head h2{font:bold 26px/1.3 YgLatin,Pretendard,"Malgun Gothic",sans-serif;color:var(--sv-f);letter-spacing:-1px;margin:6px 0 3px}
 .st-ov .sv2 .sv-head p,.st-ov .sv2 .sv-tip,.sv2 .sv-well p{margin:0;font-size:13px;color:var(--sv-m);line-height:1.55}
 .st-ov .sv2 button.sv-btn{border:1px solid var(--sv-h);padding:8px 12px;color:var(--sv-f);font-size:12px;flex:none}
 .sv2 .sv-body,.sv2 .sv-duo,.sv2 .sv-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}

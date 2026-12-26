@@ -432,6 +432,9 @@
   }
 
   // P: { d, m, mh, L:{pts,ev}, st (stats for the picked range), efHead, min, shape, flow, xg, tl, watch, right, block }
+  function ownLive(P, over) {
+    var t = null; try { t = Y.ownUi && Y.ownUi() && Y.mods[document.documentElement.getAttribute('data-uiskin')]; return t && t.live ? t.live(P, over) || '' : ''; } catch (e) { return ''; }
+  }
   function desk(P) {
     css();
     var m = P.m, id = [m.date || '', m.home || '', m.away || ''].join('|'), men = noZero(onPitch(Y.mcMarkCopy ? Y.mcMarkCopy(P.mh ? m.hMen : m.aMen) : (P.mh ? m.hMen : m.aMen))), opp = oppMen(P);
@@ -442,6 +445,7 @@
     var us = P.mh ? m.home : m.away, xu = stat({ st: m }, P.mh, 'ExpectedGoals'), xo = stat({ st: m }, !P.mh, 'ExpectedGoals'), x2 = function (v) { return v == null ? '–' : (+v).toFixed(2); }, pre = early ? preBox(P) : '';
     var hero = card('cbflow', 'cb-flow' + (quiet ? ' q' : ''), '<div class="cb-fh"><b class="u">↑ ' + esc(us || '우리 팀') + ' 쪽이 밀어붙인 시간</b>' + (xu != null || xo != null ? '<span class="x"><small>xG</small><b class="' + (P.mh ? 'u' : 'o') + '">' + x2(P.mh ? xu : xo) + '</b><b class="' + (P.mh ? 'o' : 'u') + '">' + x2(P.mh ? xo : xu) + '</b></span>' : '') + '</div>'
       + (quiet ? '<p class="cb-w">흐름 그래프는 기록이 조금 더 모이면 이 자리에 그려져요.</p>' : flow(P)));
+    var own = ownLive(P); if (own) hero = card('cbflow', 'cb-flow cplv', own);   // comp-set-v1: a competition theme draws the board and the flow as one picture of its own
     var V = view(), vb = function (v, t) { return '<button type="button" class="cst-btn' + (V === v ? ' on' : '') + '" aria-pressed="' + (V === v) + '" data-cstview="' + v + '">' + t + '</button>'; }, pt = V === 'pitch' ? pitch(P, men, P.shape) : V === 'opp' ? pitch(P, opp, P.oshape, true) : '';
     var mid = '<div class="cst-hd"><b>' + (V === 'opp' ? '상대 선수' : '우리 선수') + '</b><small>' + (V === 'opp' ? esc((P.mh ? m.away : m.home) || '')  : esc([(function () { try { return Y.liveShape && Y.liveShape(P.d); } catch (e) { return null; } })() /* cast-shape-v1 (PC 12-23 M5: 큰 경기장 said 4-2-3-1, the season's most used, while 3+3 · 기본 · 하프타임 said today's 4-3-3) */ || P.d.formation || '', rated.length ? '평균 ' + (rated.reduce(function (a, p) { return a + (+p.rating); }, 0) / rated.length).toFixed(1) : '', '교체 ' + subs + '명'].filter(Boolean).join(' · ')) + (pt ? ' · 얼굴 둘레가 체력' : '')) + '</small><div class="r">' + vb('pitch', '경기장') + vb('list', '표') + (opp.length ? vb('opp', '상대 ' + opp.length + '명') : '') + '</div></div>'
       + (V === 'opp' && opp.length && !pt ? '<div class="cb-rows cst-opp">' + oppRows(P, opp) + '</div>' : pt || '<div class="cb-rows cst-men">' + menRows(P, men, id) + '</div>')
@@ -458,7 +462,7 @@
     var Q = { d: d, m: r, st: r, mh: mh, L: { ev: ev }, min: 96 };
     var goals = ev.filter(function (e) { return e.k === 'goal'; }).sort(function (a, b) { return a.t - b.t; });
     var sc = goals.length ? '<div class="cft-sc">' + goals.map(function (e) { var us = !!e.home === mh; return '<span class="' + (us ? 'us' : 'op') + '">⚽ ' + esc(last(e.who || '')) + ' ' + Math.round(e.t) + "'" + (e.ast ? '<small>도움 ' + esc(last(e.ast)) + '</small>' : '') + '</span>'; }).join('') + '</div>' : '';
-    var hasSt = !!(r.hStats || r.aStats), top = (P.board || '') + (ev.length ? '<div class="cst-top">' + evLine(Q) + '</div>' : '')
+    var hasSt = !!(r.hStats || r.aStats), own = ownLive(Q, true), top = (own ? '<div class="cb-flow cplv">' + own + '</div>' : P.board || '') + (ev.length ? '<div class="cst-top">' + evLine(Q) + '</div>' : '')
       + (P.wait ? '<div class="cft-wait"><u></u>FM에서 최종 기록을 받는 중이에요<small>지금 숫자와 평점은 경기 끝날 때의 마지막 값이에요 · 비서 평가와 평소 대비는 도착하면 이 자리에서 바로 채워져요</small></div>' : '')
       + (hasSt ? strip(Q, false, null) : '');
     // players: best first, the men who went off last

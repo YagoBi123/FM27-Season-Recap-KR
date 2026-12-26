@@ -68,7 +68,7 @@
   var WTRY = 0;
   function seasonList(d) { var W = Y.mods.wiki; if (!W || !W._ || !W._.seasons) return null; try { return W._.seasons(d) || []; } catch (e) { return []; } }
   function sk(s) { var m = /^(\d{4})/.exec(String(s.s || '')); return m ? +m[1] : 0; }
-  function lg(m) { return m.lg != null ? !!m.lg : !/컵|cup|trophy|트로피|플레이오프|play-?off/i.test(m.comp || ''); }
+  function lg(m) { return m.lg != null ? !!m.lg : !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|플레이오프|play-?off/i.test(m.comp || ''); }
   function sStats(d, s, L) {
     var M = (s.M || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }), G = M.filter(lg);
     var w = s.w, dr = s.dr, lo = s.l; if (w == null && G.length) { w = G.filter(function (m) { return m.res === 'W'; }).length; dr = G.filter(function (m) { return m.res === 'D'; }).length; lo = G.length - w - dr; }

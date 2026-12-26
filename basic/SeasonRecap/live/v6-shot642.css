@@ -113,12 +113,11 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 @media(max-width:1140px){
   body.v6 .match642 .md-deck{display:flex;flex-direction:column}
   .s642 .s642-field{min-height:190px;aspect-ratio:2}
-  .s642 .s642-side{flex-wrap:wrap}
   body.v6 .match642 .md-deck .md-graphics{order:2}
 }
 .s642 .s642-field .s642-dot:focus-visible{outline-offset:1px}
 .gmd-tl .mtc-ev.s642-link>b small{font-size:11px!important;opacity:1!important;color:#c5d1e1}
-.s642 .s642-side b{overflow-wrap:anywhere;min-width:0}
+.s642 .s642-side b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s642 .s642-side span{flex:1 0 100%;margin:0}
 .s642 .s642-map .s642-foot{flex-wrap:wrap}
 .s642 .s642-row{overflow-wrap:anywhere}
 .s642 .s642-row span[hidden]{display:none}
@@ -186,7 +185,7 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 .s642 .s642-rate i{display:block;flex:1;height:.42em;border-radius:.4em;background:#354353}
 .s642 .s642-rate i i{background:var(--label)}
 .s642 .s642-foot:empty{display:none}
-.s642 .s642-map:has(.s642-brief) .s642-side{flex-wrap:wrap}
+.s642 .s642-side{flex-wrap:wrap}
 .s642 .s642-map:has(.s642-brief+.s642-brief) .s642-team{margin-block:auto}
 body.v6 .match642 .md-deck .md-intervals:has(>.md-period:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .s642 .s642-count{font-size:var(--s-font);color:var(--s-muted)}

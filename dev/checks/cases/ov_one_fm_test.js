@@ -88,7 +88,7 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(layout,/MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive/);
   assert.match(layout,/SoloCaption => FmCaptionOn && \(_capWhere == "solo" \|\| _deskBreak && !_mvBoard\.Folded && !_mvBoard\.IsClosed\(OverlayMatchKey\)\)/);   // ht-seat-v2: in a break it leaves the board
   assert.match(layout,/BoardVisibleNow => \(_boardOn \|\| \(FmCaptionOn && !SoloCaption\)\) && !_ifAside/);
-  assert.match(layout,/!IsInFmGoalShowing && !_pkVisible && !_mvBoard.IsClosed/);
+  assert.match(layout,/!IsInFmGoalShowing && !CastRests\(\) && !_pkVisible && !_mvBoard.IsClosed/);
   assert.match(desk,/if \(_boardVisible && !BoardVisibleNow\) SetBoardVisible\(false\)/);
   assert.match(desk,/if \(_capVisible && !SoloVisibleNow\) SetSoloVisible\(false\)/);
   assert.match(layout,/Mathf.Max\(0f, _scaleW \* \.41f - 16f\)/);

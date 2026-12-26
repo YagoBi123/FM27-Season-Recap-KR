@@ -177,6 +177,13 @@
     return { w: w, h: h, px: px, x: (l0 - L.left) * L.s - pad, uw: w / q, uh: h / q };
   }
 
+  // club-goal-v1: a pack may hold clubs, [code, drawing, how the name begins, …]: the code stands by the crest, the drawing for the O of GOAL!. Same as Club() in GoalFxArt.cs.
+  function clubOf(spec, name) {
+    var k = String(name || '').toLowerCase().replace(/[^a-z가-힣]/g, ''), hit = k && (spec.clubs || []).filter(function (c) { return c.slice(2).some(function (v) { return k.indexOf(v) === 0; }); })[0];
+    if (hit) return { code: hit[0], art: hit[1] };
+    return { code: /^[a-z]{3}/.test(k) ? k.replace(/^(afc|fc)(?=...)/, '').slice(0, 3).toUpperCase() : '', art: '' };
+  }
+
   // Everything the scene shows, placed. o: {kind, word, home, away, oldHome, oldAway, marks, club, second, minute, crest:[img,img]}
   function stage(spec, o, q) {
     var kind = KIND[o.kind] || 0, T = tints(spec, kind, o.club, o.second), out = [], word = spec.word, C = {}, hot = o.home !== o.oldHome ? 0 : 1;
@@ -190,6 +197,11 @@
       if (node.only && node.only.indexOf(kind) < 0 || node.lang && node.lang !== (o.en ? 'en' : 'ko')) return;
       var a, i, n = o.word.length, name = Array.isArray(node.n) ? node.n[kind] : node.n;
       if (node.k === 's') { if (node.side != null) name = node.n[(node.side === hot) ? 0 : 1]; if (!name) return; push(node, 0, 1, node.x, node.y, node.w || spec.art[name].w, node.h || spec.art[name].h, art(name)); }
+      else if (node.k === 'code') {
+        var tag = clubOf(spec, (o.names || [])[hot]).code, cl = tag && line(spec, Object.assign({}, word, { gap: word.gap || 0 }), tag, node.w, node.h);
+        if (cl) { a = paint(spec, word.ops, cl, 0, tag.length, kind, T, q, word.skew || 0); push(node, 0, 1, node.x + (node.w - a.uw) / 2, node.y - a.uh / 2, a.uw, a.uh, bmp(a)); }
+        else push(node, 0, 1, node.x + (node.w - spec.art[name].w) / 2, node.y - spec.art[name].h / 2, spec.art[name].w, spec.art[name].h, art(name));
+      }
       else if (node.k === 'word') {
         if (node.cells) {
           var cw = Math.min(node.cells.max, (node.cells.w - 8 * (n - 1)) / n), x0 = node.cells.x + (node.cells.w - (cw + 8) * n + 8) / 2, S = line(spec, face, o.word, 1e6, mh).s;
@@ -204,7 +216,10 @@
         if (node.whole) { a = paint(spec, word.ops, L, 0, n, kind, T, q, word.skew || 0, word.pix && word.pix[hangul ? 1 : 0]); push(node, 0, 1, px + a.x, py - spec.pad, a.uw, a.uh, bmp(a)); return; }
         var made = []; for (i = 0; i < n; i++) if (L.list[i]) { a = paint(spec, word.ops, L, i, i + 1, kind, T, q, word.skew || 0, word.pix && word.pix[hangul ? 1 : 0]); made.push([i, a]); }
         if (node.rev) made.reverse();
-        made.forEach(function (m) { push(node, m[0], n, px + m[1].x, py - spec.pad, m[1].uw, m[1].uh, bmp(m[1])); });
+        made.forEach(function (m) {
+          if (spec.clubs && goalWord && m[0] === 1) { var pic = 'm-' + (clubOf(spec, (o.names || [])[hot]).art || 'ball'), s = spec.art[pic], z = L.h * .95 / Math.max(s.w, s.h), l = L.list[1]; return push(node, 1, n, px + ((l.x0 + l.x1) / 2 - L.left) * L.s - s.w * z / 2, py + (L.h - s.h * z) / 2, s.w * z, s.h * z, art(pic)); }
+          push(node, m[0], n, px + m[1].x, py - spec.pad, m[1].uw, m[1].uh, bmp(m[1]));
+        });
         if (node.shadow) made.forEach(function (m) { out.splice(0, 0, { node: { k: 's', tr: node.shadow }, i: m[0], n: n, x: px + m[1].x + spec.pad, y: word.floor - 9, w: m[1].uw - spec.pad * 2 + 24, h: 30, img: art('shadow') }); });
       }
       else if (node.k === 'num') {
@@ -244,7 +259,7 @@
       g.translate(x + e.w / 2 + p.x, y + ox + p.y); g.rotate(p.r * Math.PI / 180); g.scale(p.sx, p.sy);
       var img = e.img; if (e.show >= 0) { var pool = list.filter(function (z) { return z.node === e.node; }); img = pool[(e.show * 3 + e.i * 5 + 1) % pool.length].img; }
       if (img) g.drawImage(img, -e.w / 2, -ox, e.w, e.h);
-      if (e.label) { g.font = '900 ' + e.ls + 'px Pretendard, sans-serif'; g.textBaseline = 'middle'; g.textAlign = e.al || (e.lx != null ? 'center' : 'left'); g.fillStyle = 'rgb(' + e.lc.join() + ')'; g.fillText(e.label, e.lx != null ? -e.w / 2 + e.lx : 0, 2); }
+      if (e.label) { g.font = '900 ' + e.ls + 'px YgLatin,Pretendard, sans-serif'; g.textBaseline = 'middle'; g.textAlign = e.al || (e.lx != null ? 'center' : 'left'); g.fillStyle = 'rgb(' + e.lc.join() + ')'; g.fillText(e.label, e.lx != null ? -e.w / 2 + e.lx : 0, 2); }
       g.restore();
     });
     g.restore();
@@ -272,12 +287,12 @@
       if (c.m.crest) { s = d * .78; g.drawImage(c.m.crest, b[0] + (b[2] - s) / 2, b[1] + (d - s) / 2, s, s); }
       else {
         s = d * .94; g.drawImage(c.shirt, b[0] + (b[2] - s) / 2, b[1] + (d - s * .82) / 2 + d * .02, s, s * .82);
-        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + s * .32 + 'px Pretendard, sans-serif'; g.fillText(c.m.no, b[0] + b[2] / 2, b[1] + d * .47);
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + s * .32 + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.no, b[0] + b[2] / 2, b[1] + d * .47);
       }
       g.drawImage(c.img, c.s[3], c.s[4]);
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
-      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
+      g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
+      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
       g.restore();
     });
   }
@@ -338,7 +353,7 @@
         var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), only = c.hasAttribute('data-gxn'), first = +c.getAttribute('data-gxn') || 0   /* goal-foe-v1: the settings show one look, ours or against */, h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ names: [d && d.club || '', ''], season: c.getAttribute('data-season') || '', club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
           var n = first, run = null, dead = false;
           running.push({ stop: function () { dead = true; if (run) run.stop(); } });

@@ -1,0 +1,612 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    // laliga-cast-v1 (jacob 12-26 "여섯 가지 다", "일곱 가지", "우선 다 만들어보고 별로면 그것만빼고"): broadcast graphics over the match. The scenes are drawn
+    // in SeasonReview.Core/CastScenes; this decides when one is on and puts it on the screen.
+    // One lead at a time (jacob "위에 정보창이랑 겹치는건없는건가", "서로의 시너지가나게"): a goal, a win or a dressing-room picture of ours goes first, then the
+    // graphic of the moment; the 정보판 rests for the big ones (CastRests). View only. All switched off = one comparison a frame.
+    internal sealed partial class ReportPanel
+    {
+        private const float CastWide = 1456f, CastHigh = 818f;
+        private const double CastGap = 70;   // seconds between two of the small ones on the grass
+
+        private sealed class CastView
+        {
+            internal GameObject Host; internal PanelSettings Own;
+            internal VisualElement Root, Canvas, PictureLayer, WordLayer;
+            internal Il2CppSystem.Action<MeshGenerationContext> Draw;
+            internal readonly List<VisualElement> Boxes = new(); internal readonly List<Texture2D> Shown = new();
+            internal readonly List<Label> Labels = new(); internal readonly List<CastInk.Word> Written = new();
+            internal int PicturesUp, WordsUp; internal float U = 1f, K; internal bool Failed;
+        }
+
+        // The pitch as the scenes ask for it, in units of CastInk.
+        private sealed class CastEye : ICastEye
+        {
+            internal CastFeed Feed; internal bool Live = true;   // Live: the camera shows the play the places are of (not a replay)
+            public bool Ready => Live && Feed.Ready;
+            public bool Spot(double x, double y, double high, out float sx, out float sy) { bool ok = Feed.Spot(x, y, high, out var at); sx = at.x; sy = at.y; return ok; }
+            public bool Man(int side, int no, out double x, out double y) { x = y = 0; return Live && Feed.Now(side, no, out x, out y); }
+        }
+
+        private readonly CastFeed _castFeed = new();
+        private readonly CastMath.ShotChance _castChance = new();
+        private readonly CastInk _castInk = new(), _castMateInk = new();
+        private readonly CastEye _castEye = new();
+        private CastView _castView;
+        private CastScene _cast, _castMate;                    // the lead, and the promotion line that may stand over the table tower
+        private CastTone _castTone;
+        private readonly Dictionary<string, Texture2D> _castPictures = new();
+        private readonly List<Texture2D> _castOwned = new();
+        private Task<List<(string Key, ArtworkPixels Pixels)>> _castDecode;
+        private CastStore.Show _castDecoding;
+        private string _castSet, _castMatch;
+        private HashSet<string> _castOn = new();
+        private bool _castAny, _castGrassOn, _castBroken, _castStill, _castXiDone, _castFlipShown, _castGoalHid, _castScorerHid;
+        private DateTime _castNextSet, _castNextLook, _castAt, _castMateAt, _castGrassFree, _castNextPath, _castGoalGone;
+        private int _castDirs, _castRings, _castTags, _castTails, _castErrors, _castLogs;
+        private readonly HashSet<string> _castSaid = new();
+        private long _castTicks; private int _castFrames;
+        private Func<int, int?> _castLane;
+        private LiveMatch.Detail _castDetail;
+        // the goal that is told now
+        private long _castGoalKey = -1; private int _castGoalKick; private bool _castGoalOurs, _castFilmDone, _castPathDone;
+        private CastFilm _castFilm; private CastPath _castPath;
+
+        /// <summary>How likely the shot of our n-th goal was; null = not known, or the long GOAL is switched off.</summary>
+        private double? CastChance(int goal) => _castAny && _castOn.Contains("long") ? _castChance.Of(goal) : null;
+
+        /// <summary>The 정보판 makes room: for a big graphic always, for the table or the flow graph only while it shows the same.</summary>
+        private bool CastRests()
+        {
+            if (_cast == null) return false;
+            string rests = _cast.Rests;
+            if (rests.Length == 0) return false;
+            return rests == "all" || _boardIndex >= 0 && _boardIndex < _boardCount && _boardCards?[_boardIndex]?.Kind == rests;
+        }
+
+        private void TickInFmCast()
+        {
+            var now = DateTime.UtcNow;
+            if (now >= _castNextSet) { _castNextSet = now.AddSeconds(1); ReadCastSet(); }
+            if (!_castAny || _castBroken) { if (_cast != null || _castView != null) HideInFmCast("off"); return; }
+            var m = LiveMatch.MatchNow;
+            if (m == null) { if (_castMatch != null) LeaveCastMatch(); return; }
+            try
+            {
+                string key = m.date + "|" + m.home + "|" + m.away;
+                if (key != _castMatch) { LeaveCastMatch(); _castMatch = key; }
+                _castDetail = m; _castEye.Feed = _castFeed;
+                if (_castGrassOn) _castFeed.Tick(now, m, _castLane ??= CastLaneOf);
+                bool look = now >= _castNextLook;
+                if (look)
+                {
+                    _castNextLook = now.AddMilliseconds(250);
+                    if (_castOn.Contains("long")) FeedCastChance(m);
+                }
+                NoteCastGoal(now, m);
+                bool away = IsInFmMomentShowing || _open || _pkVisible || R3KickHold() && _cast is not CastXi;
+                if (_cast != null && (away || IsInFmGoalShowing && _cast is not CastBoard || !IsInFmGoalShowing && _cast is CastBoard)) DropCast();
+                if (_cast != null && CastNeedsGrass(_cast.Kind) && !CastOnGrass(m)) DropCast();   // FM went to its board of figures: at once
+                if (_cast == null && look && !away) PickCast(now, m);
+                if (_cast != null) StepCast(now);
+            }
+            catch (Exception e)
+            {
+                DropCast();
+                if (_castErrors++ < 3) Plugin.L.LogWarning("[cast] " + e.GetBaseException().Message);
+                if (_castErrors >= 6) { _castBroken = true; Plugin.L.LogWarning("[cast] off until FM starts again."); }
+            }
+        }
+
+        // On the pitch only: these lie on the grass or tell of the play. The others belong to the breaks.
+        private static bool CastNeedsGrass(string kind) => kind is not ("duel" or "sky" or "race" or "board");
+        /// <summary>FM shows the pitch, not its board of figures between two clips: the flags read a few times a second, or the last full read when they are old.</summary>
+        private static bool CastOnGrass(LiveMatch.Detail m)
+        {
+            int on = Environment.TickCount64 - System.Threading.Volatile.Read(ref LiveHub.GrassAt) < 3000 ? LiveHub.Grass : -1;
+            if (on < 0) on = LiveHub.OnGrass(m.overview, m.highlight);
+            return FirstMinuteNumber(m.time ?? "") >= 90 ? on == 1 : on != 0;   // at 90 the result page can be up before the match is told to be over
+        }
+
+        private void ReadCastSet()
+        {
+            string set = InFmCfg.GetStr("ui", "cast", CastStore.First);
+            if (set == _castSet) return;
+            _castSet = set; _castOn = new HashSet<string>();
+            foreach (string kind in set.Split(',')) if (Array.IndexOf(CastKinds, kind.Trim()) >= 0) _castOn.Add(kind.Trim());
+            _castAny = _castOn.Count > 0;
+            _castGrassOn = _castOn.Overlaps(CastGrass);
+            if (!_castGrassOn) _castFeed.Reset();
+            if (_cast != null && !_castOn.Contains(_cast.Kind)) DropCast();
+        }
+        private static readonly string[] CastKinds = CastStore.Kinds.Split(','), CastGrass = { "dir", "ring", "path", "film", "xi", "tag", "tail" };
+
+        private void LeaveCastMatch()
+        {
+            HideInFmCast("match over");
+            _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null;
+            _castDirs = _castRings = _castTags = _castTails = 0; _castXiDone = _castFlipShown = false; _castSaid.Clear(); _castGrassFree = default;
+            _castFeed.Reset(); CastStore.Clear();
+        }
+
+        /// <summary>FM's own screen is in front, or the panel goes: nothing of this stays, and what was on is over.</summary>
+        private void HideInFmCast(string why)
+        {
+            DropCast();
+            var v = _castView; _castView = null;
+            if (v == null) return;
+            if (v.Canvas != null) Try(() => v.Canvas.generateVisualContent = null);
+            try { if (v.Host != null) UnityEngine.Object.Destroy(v.Host); } catch (Exception) { }
+            try { if (v.Own != null) UnityEngine.Object.Destroy(v.Own); } catch (Exception) { }
+            Plugin.L.LogInfo("[cast] removed (" + why + ").");
+        }
+
+        private void DropCast()
+        {
+            if (_castGoalHid) { _castGoalHid = false; SetScorerDisplay(_igHolder, true); }
+            if (_castScorerHid) { _castScorerHid = false; if (_scorerHolder != null) Try(() => _scorerHolder.style.visibility = Visibility.Visible); }
+            if (_cast != null && _castLogs < 60 && _castFrames > 0)
+            {
+                _castLogs++;
+                Plugin.L.LogInfo(FormattableString.Invariant($"[cast] {_cast.Kind} · {(DateTime.UtcNow - _castAt).TotalSeconds:0.0} s · {_castFrames} frames · {_castTicks * 1000d / System.Diagnostics.Stopwatch.Frequency / _castFrames:0.000} ms each · camera {_castEye.Ready == true} · grass {LiveHub.Grass}"));
+            }
+            _cast = null; _castMate = null; _castDecoding = null; _castTicks = 0; _castFrames = 0;
+            if (_castView != null) SetScorerDisplay(_castView.Root, false);
+            _castPictures.Clear();
+            foreach (var one in _castOwned) { var tex = one; DropBandTexture(ref tex); }
+            _castOwned.Clear();
+        }
+
+        // ---- what the match says ----
+
+        private int? CastLaneOf(int no) => CastMan(no) is { } man ? CastMath.LaneOf(CastPlace(man)) : null;
+        private static string CastPlace(LiveMatch.Man man) => man.x != null && man.x.TryGetValue("Position", out double at) && at > 0 ? PpMatchPos((int)at) : null;
+        private List<LiveMatch.Man> CastOurs => _castDetail == null ? null : _castDetail.mineHome ? _castDetail.hMen : _castDetail.aMen;
+        private LiveMatch.Man CastMan(int no) { if (CastOurs is { } men) foreach (var man in men) if (man?.no == no) return man; return null; }
+        private static bool CastPlays(LiveMatch.Man man) => man?.no is > 0 && man.gone != true && man.off == null && man.red != true;
+        private static string CastName(string name) { string last = LastPersonToken(name ?? ""); return last.Length > 1 ? last : name ?? ""; }
+
+        private void FeedCastChance(LiveMatch.Detail m)
+        {
+            var shots = LiveMatch.ReadStat(m.hStats, m.aStats, "TotalShots", "Shots"); var xg = LiveMatch.ReadStat(m.hStats, m.aStats, "ExpectedGoals", decimals: 2);
+            if ((m.mineHome ? shots.HasHome && xg.HasHome : shots.HasAway && xg.HasAway) && Whole(m.mineHome ? m.hs : m.@as) is >= 0 and var goals)
+                _castChance.Read(_castMatch, m.mineHome ? shots.Home : shots.Away, m.mineHome ? xg.Home : xg.Away, goals, Environment.TickCount64 / 1000d);
+        }
+
+        // Follows our GOAL scene: the way into the net is read while the last seconds are still kept, and told once the scene is over.
+        private void NoteCastGoal(DateTime now, LiveMatch.Detail m)
+        {
+            if (IsInFmGoalShowing && _igMode is IgMode.Band or IgMode.Moment)
+            {
+                if (_castGoalKey != LabGoalKey)
+                {
+                    _castGoalKey = LabGoalKey; _castGoalOurs = !_igTheirs; _castGoalKick = KickWatch.Last; _castNextPath = now.AddSeconds(.5);
+                    _castFilm = null; _castPath = null; _castFilmDone = _castPathDone = false;
+                }
+                _castGoalGone = now;
+                if (_castPath == null && _castGoalOurs && now >= _castNextPath && _castOn.Contains("path"))
+                {
+                    _castNextPath = now.AddSeconds(1);
+                    if (CastMath.PathOf(_castFeed.Ring) is { } path)
+                    {
+                        var scene = new CastPath { Path = path };
+                        foreach (var touch in path.Touches) scene.Names.Add(CastMan(touch.No) is { } man ? CastName(man.name) : touch.No.ToString(CultureInfo.InvariantCulture));
+                        _castPath = scene;
+                    }
+                }
+                if (_goalPair is { Scorer.Name.Length: > 0 } g && _castGoalOurs && !g.Theirs) _castFilm = MakeCastFilm(g);
+            }
+            else if (IsInFmGoalShowing) { _castFilm = null; _castPath = null; }   // looked at again, or taken back
+        }
+
+        private CastFilm MakeCastFilm(GoalPair g)
+        {
+            bool own = g.Kind == GoalPair.GoalKind.Own;
+            string min = g.Minute?.Trim().TrimEnd('\'', '′') ?? "", season = own ? SceneWords.OwnGoal(false) : g.Kind == GoalPair.GoalKind.Penalty ? SceneWords.Say("페널티") : SceneWords.Season(true, g.Scorer.SeasonGoals);
+            return new CastFilm
+            {
+                Name = CastName(g.Scorer.Name), No = own ? 0 : g.Scorer.No ?? 0, OursHome = _castDetail.mineHome,
+                Over = min.Length > 0 && season.Length > 0 ? min + "′  " + season : min.Length > 0 ? min + "′" : season,
+                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? "도움 " + CastName(helper) : "",
+                Hs = ScoreText(GoalShownHs), As = ScoreText(GoalShownAs),
+            };
+        }
+
+        // ---- who is on now ----
+
+        private void PickCast(DateTime now, LiveMatch.Detail m)
+        {
+            if (IsInFmGoalShowing)
+            {
+                if (_igMode == IgMode.Band && _castOn.Contains("board") && _igSteps == null && (now - _igShownAt).TotalSeconds is >= 0 and < 1.5) StartCastBoard(now, m);
+                return;
+            }
+            bool half = IsHalfTimePeriod(m.period), over = m.done || IsFullTimePeriod(m.period), play = !half && !over, replay = GoalReplay;
+            // The goal goes on: the film picture, then the way it came. Play that starts again ends both.
+            if (_castGoalKey >= 0 && (now - _castGoalGone).TotalSeconds < 12 && KickWatch.Last == _castGoalKick && play && CastOnGrass(m))
+            {
+                if (!_castFilmDone) { _castFilmDone = true; if (_castFilm != null && _castOn.Contains("film")) { if (replay) _castFilm.No = 0; CastCrests(m, out _castFilm.Home, out _castFilm.Away); StartCast(_castFilm, now); return; } }
+                if (!_castPathDone) { _castPathDone = true; if (_castPath != null && CastPathIsHis()) { StartCast(_castPath, now); return; } }
+            }
+            if (CastStore.Count > 0 && CastStore.Take(s => _castOn.Contains(s.Kind) && CastFits(s, half, over) && (!CastNeedsGrass(s.Kind) || CastOnGrass(m))) is { } show) { StartCastShow(show, now, m); return; }
+            if (!play || replay || !_castGrassOn || !CastOnGrass(m)) return;
+            int minute = FirstMinuteNumber(m.time ?? "");
+            if (!_castXiDone && _castOn.Contains("xi"))
+            {
+                bool kicked = KickWatch.Last != 0 && unchecked((uint)(Environment.TickCount - KickWatch.Last)) is > 2000 and < 25000 && (_castFeed.Ready || unchecked((uint)(Environment.TickCount - KickWatch.Last)) > 12000);   // on the grass if the camera is known in time
+                if (minute > 2) _castXiDone = true;
+                else if (kicked) { _castXiDone = true; if (MakeCastXi() is { } xi) { CastCrests(m, out string h, out string a); xi.Crest = m.mineHome ? h : a; StartCast(xi, now); return; } }
+            }
+            if (minute < 3 || !_castFeed.Moving || InFmStatsHeld || IsInFmScorerShowing || now < _castGrassFree || (now - _castGoalGone).TotalSeconds < 45) return;
+            if (_castOn.Contains("dir") && CastDirDue(minute) && MakeCastDir(m, minute) is { } dir) { _castFlipShown = false; StartCast(dir, now); return; }
+            _castEye.Live = true;
+            if (!_castEye.Ready) return;   // the small ones live on the grass only
+            if (_castOn.Contains("tail") && _castTails < 7 && MakeCastTail() is { } tail) { _castTails++; StartCast(tail, now); return; }
+            var ball = _castFeed.Ring.Back(0);
+            if (ball == null) return;
+            if (_castOn.Contains("ring") && _castRings < 6 && _castRings <= _castTags && MakeCastRing(ball) is { } ring) { _castRings++; StartCast(ring, now); return; }
+            if (_castOn.Contains("tag") && _castTags < 5 && minute >= 20 && MakeCastTag(ball) is { } tag) { _castTags++; StartCast(tag, now); }
+            else if (_castTags < _castRings && !_castOn.Contains("tag")) _castTags = _castRings;
+        }
+
+        private bool CastFits(CastStore.Show s, bool half, bool over) => s.Kind switch
+        {
+            "sky" => half || over,
+            "race" => over,
+            "tower" or "point" => !half && !over && !IsInFmScorerShowing,   // the scorer card stands in the same column
+            _ => !half && !over,
+        };
+
+        private bool CastPathIsHis()
+        {
+            if (_goalPair is not { Theirs: false } g || g.Kind == GoalPair.GoalKind.Own) return _goalPair == null;
+            return g.Scorer?.No is not { } no || _castPath.Path.Touches[^1].No == no;   // the last man seen on the ball is somebody else: the way is not certain
+        }
+
+        // Three times a match at most, and once more right after the swing of the match was shown.
+        private bool CastDirDue(int minute)
+        {
+            int slot = minute is >= 30 and < 36 ? 1 : minute is >= 58 and < 64 ? 2 : minute is >= 76 and < 82 ? 4 : 0;
+            if (_castFlipShown && (_castDirs & 8) == 0) slot = 8;
+            if (slot == 0 || (_castDirs & slot) != 0) return false;
+            _castDirs |= slot;
+            return true;
+        }
+
+        private CastDir MakeCastDir(LiveMatch.Detail m, int minute)
+        {
+            if (_castFeed.Attack == 0 || _castFeed.LeftLow == 0 || CastOurs is not { } men) return null;
+            double left = 0, centre = 0, right = 0;
+            foreach (var man in men)
+                if (man?.x != null && man.x.TryGetValue("OpenPlayFinalThirdPasses", out double n) && n > 0)
+                    switch (CastMath.LaneOf(CastPlace(man))) { case -1: left += n; break; case 0: centre += n; break; case 1: right += n; break; }
+            return CastMath.Shares(left, centre, right) is { } shares ? new CastDir { Shares = shares, Attack = _castFeed.Attack, LeftLow = _castFeed.LeftLow, When = minute + "′" } : null;
+        }
+
+        private CastXi MakeCastXi()
+        {
+            var men = CastOurs?.FindAll(man => CastPlays(man) && man.on == null);
+            if (men?.Count != 11) return null;
+            var places = men.ConvertAll(CastPlace);
+            if (places.Exists(string.IsNullOrEmpty)) return null;
+            var seats = CastMath.Seats(places); var rate = CastStore.Ratings;
+            int way = _castFeed.Attack != 0 ? _castFeed.Attack : 1, low = _castFeed.LeftLow != 0 ? _castFeed.LeftLow : way;
+            var xi = new CastXi { Shape = CastMath.Formation(places) }; CastXi.Man best = null; double top = 0;
+            for (int i = 0; i < 11; i++)
+            {
+                double r = 0; rate?.TryGetValue(men[i].name ?? "", out r);
+                var man = new CastXi.Man { Name = CastName(men[i].name), No = men[i].no ?? 0, Rate = r > 0 ? r.ToString("0.0", CultureInfo.InvariantCulture) : "", Face = CastFace(men[i].name),
+                    X = way > 0 ? seats[i].Deep : CastMath.Length - seats[i].Deep, Y = low > 0 ? seats[i].Side : CastMath.Width - seats[i].Side };
+                if (r > top) { top = r; best = man; }
+                xi.Men.Add(man);
+            }
+            if (best != null) best.Best = true;
+            xi.Men.Sort((a, b) => a.Y.CompareTo(b.Y));
+            return xi;
+        }
+
+        // The one figure of a man that is worth a ring; each is told once in a match.
+        private CastRing MakeCastRing(CastMath.Look ball)
+        {
+            int at = ball.Nearest(1, ball.BallX, ball.BallY, out double metres);
+            if (at < 0 || metres > 3 || CastMan(ball.No[at]) is not { } man || !CastPlays(man) || !CastSeen(ball.X[at], ball.Y[at])) return null;
+            double most = 0; foreach (var one in CastOurs) if (one?.km is { } km && km > most) most = km;
+            foreach (var (on, label, value) in new[]
+            {
+                (man.goals >= 2, "오늘 넣은 골", man.goals + "골"),
+                (man.rating >= 8, "오늘 평점", (man.rating ?? 0).ToString("0.0", CultureInfo.InvariantCulture)),
+                (man.km >= 4 && man.km >= most, "거리 1위", (man.km ?? 0).ToString("0.0", CultureInfo.InvariantCulture) + "km"),
+                (man.shots >= 4, "오늘 슈팅", man.shots + "번"),
+                (man.keyPasses >= 3, "오늘 키패스", man.keyPasses + "번"),
+                (man.tackles >= 4, "오늘 태클", man.tackles + "번"),
+                (man.passes >= 40 && man.passesOk >= man.passes * .92, "패스 성공", man.passesOk + "/" + man.passes),
+            })
+                if (on && _castSaid.Add(man.no + label)) return new CastRing { No = man.no ?? 0, Name = CastName(man.name), Label = label, Value = value, Face = CastFace(man.name) };
+            return null;
+        }
+
+        private CastTag MakeCastTag(CastMath.Look ball)
+        {
+            var near = new List<(double Far, LiveMatch.Man Man)>();
+            for (int i = 0; i < ball.Men; i++)
+            {
+                if (ball.Side[i] != 1 || CastMan(ball.No[i]) is not { } man || !CastPlays(man) || !CastSeen(ball.X[i], ball.Y[i])) continue;
+                double far = Math.Abs(ball.X[i] - ball.BallX) + Math.Abs(ball.Y[i] - ball.BallY);
+                if (far < 34) near.Add((far, man));
+            }
+            if (near.Count < 2) return null;
+            near.Sort((a, b) => a.Far.CompareTo(b.Far));
+            var tag = new CastTag(); int hot = -1; double most = 0;
+            foreach (var (_, man) in near)
+            {
+                if (tag.Men.Count == 3) break;
+                var (line, worth) = man.goals > 0 ? ("오늘 " + man.goals + "골", 9d) : man.shots >= 3 ? ("슈팅 " + man.shots + "번", man.shots.Value) : man.keyPasses >= 2 ? ("키패스 " + man.keyPasses + "번", man.keyPasses.Value + 1d)
+                    : man.tackles >= 3 ? ("태클 " + man.tackles + "번", man.tackles.Value - .5) : man.rating > 0 ? ("평점 " + man.rating.Value.ToString("0.0", CultureInfo.InvariantCulture), man.rating.Value - 6d) : (null, 0d);
+                if (line == null) continue;
+                if (worth > most) { most = worth; hot = tag.Men.Count; }
+                tag.Men.Add(new CastTag.Man { No = man.no ?? 0, Name = CastName(man.name), Line = line });
+            }
+            if (tag.Men.Count < 2) return null;
+            tag.Men[hot < 0 ? 0 : hot].Hot = true;
+            return tag;
+        }
+
+        private CastTail MakeCastTail()
+        {
+            var ring = _castFeed.Ring;
+            if (!CastMath.LongBall(ring, out int from, out int to, out double metres)) return null;
+            var first = ring.Back(from); var last = ring.Back(to);
+            int at = first.Nearest(1, first.BallX, first.BallY, out double mine); first.Nearest(2, first.BallX, first.BallY, out double his);
+            if (at < 0 || mine > 3 || his < mine || CastMan(first.No[at]) is not { } man || !CastSeen(last.BallX, last.BallY)) return null;
+            int goal = _castFeed.Attack; double gx = goal > 0 ? CastMath.Length : 0;
+            bool shot = goal != 0 && Math.Abs(last.BallX - gx) < 6 && Math.Abs(last.BallY - CastMath.Width / 2) < 10;
+            var tail = new CastTail { Who = CastName(man.name) + (shot ? "의 슛" : "의 긴 패스"), Metres = (int)Math.Round(metres), High = shot ? 0 : Math.Min(3, metres * .06) };
+            for (int i = from; i >= to; i--) tail.Way.Add((ring.Back(i).BallX, ring.Back(i).BallY));
+            return tail;
+        }
+
+        // Well inside the picture, away from FM's bars and our plates.
+        private bool CastSeen(double x, double y) => _castFeed.Aim(1f, 1f) && _castFeed.Spot(x, y, 0, out var at) && at.x is > .06f and < .9f && at.y is > .2f and < .74f;
+
+        private void StartCastBoard(DateTime now, LiveMatch.Detail m)
+        {
+            CastCrests(m, out string h, out string a);
+            bool home = _igHomeScored;
+            var board = new CastBoard { Theirs = _igTheirs, Crest = home ? h : a, Hs = ScoreText(GoalShownHs), As = ScoreText(GoalShownAs), Length = Math.Max(2f, (float)GoalTotalNow()),
+                Club = BandRgb(DarkenForContrast(BoardColor(home ? m.hcol ?? m.HomePrimary : m.acol ?? m.AwayPrimary, Pc(20, 58, 148)), .25f)) };
+            NameCastBoard(board);
+            StartCast(board, _igShownAt > now ? now : _igShownAt);
+            _castGoalHid = true; SetScorerDisplay(_igHolder, false);   // one GOAL at a time: this look stands in for the one in the middle
+        }
+
+        // The scorer may be known a moment after the goal.
+        private void NameCastBoard(CastBoard board)
+        {
+            if (_goalPair is not { Scorer.Name.Length: > 0 } g) return;
+            board.Name = CastName(g.Scorer.Name);
+            string min = g.Minute?.Trim().TrimEnd('\'', '′') ?? ""; board.When = min.Length > 0 ? min + "′" : "";
+        }
+
+        private void StartCastShow(CastStore.Show s, DateTime now, LiveMatch.Detail m)
+        {
+            CastScene scene = s.Kind switch
+            {
+                "flip" => new CastFlip { S = s }, "tower" => new CastTower { S = s }, "race" => new CastRace { S = s },
+                "duel" => new CastDuel { S = s }, "point" => new CastPoint { S = s }, _ => new CastSky { S = s },
+            };
+            if (scene is CastFlip) _castFlipShown = true;
+            StartCast(scene, now);
+            if (scene is CastDuel duel) { duel.Face = CastFace(s.Title); if (s.Pictures.Count > 0) DecodeCast(s); }
+            if (s.Us >= 0) _castTone.Us = CastInk.Seen(s.Us, _castTone.Us);
+            if (s.Them >= 0) _castTone.Them = CastInk.Seen(s.Them, _castTone.Them);
+            // The promotion line and the tower tell the same moment: together, the line over the tower.
+            if (scene is CastTower && s.Mark > 0 && _castOn.Contains("point") && CastStore.Take(other => other.Kind == "point") is { } point) { _castMate = new CastPoint { S = point, Length = scene.Length }; _castMateAt = now; }
+        }
+
+        private void DecodeCast(CastStore.Show s)
+        {
+            LivePictureDecoder();
+            _castDecoding = s;
+            var pictures = new List<KeyValuePair<string, byte[]>>(s.Pictures);
+            _castDecode = Task.Run(() =>   // System and Core only on this worker
+            {
+                var done = new List<(string, ArtworkPixels)>();
+                foreach (var (key, bytes) in pictures)
+                    try { if (ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320) is { } p) done.Add((key, p)); } catch (Exception) { }   // the shirt number stands in
+                return done;
+            });
+        }
+
+        private void TakeCastPictures()
+        {
+            if (_castDecode is not { IsCompleted: true } done) return;
+            _castDecode = null;
+            if (!done.IsCompletedSuccessfully || _cast is not CastDuel duel || duel.S != _castDecoding) return;
+            foreach (var (key, p) in done.Result)
+            {
+                if (BakeLabPixels(p.Width, p.Height, p.Rgba) is not { } tex) continue;
+                string name = (duel.S.At == 0 ? "#" : "@") + key;   // 0 = two clubs: a crest keeps its shape
+                _castOwned.Add(tex); _castPictures[name] = tex;
+                if (key == "p") duel.Face ??= name; else duel.Foe = name;
+            }
+            _castStill = false;
+        }
+
+        // A picture that is there already; nothing is loaded for these graphics.
+        private string CastFace(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            if (!TryLookupCachedScorerFace(name, name, out var tex)) _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(name, _ppBuiltFour), out tex);
+            if (tex == null) return null;
+            _castPictures[name] = tex;
+            return name;
+        }
+
+        private void CastCrests(LiveMatch.Detail m, out string home, out string away)
+        {
+            Texture2D h = null, a = null;
+            if (LiveMatch.CardNow is { } c)
+            {
+                if (_ppHomeRaw == c.Home && _ppAwayRaw == c.Away && (_ppCrestDate ?? "") == (m.date ?? "")) { h = _ppCrestTex[0]; a = _ppCrestTex[1]; }
+                if (_scorerHomeRaw == c.Home && _scorerAwayRaw == c.Away) { h ??= _scorerHomeLogo; a ??= _scorerAwayLogo; }
+                if (_igHomeRaw == c.Home && _igAwayRaw == c.Away) { GoalCrests(out var gh, out var ga); h ??= gh; a ??= ga; }
+            }
+            home = away = null;
+            if (h != null) _castPictures[home = "#h"] = h;
+            if (a != null) _castPictures[away = "#a"] = a;
+        }
+
+        // ---- on the screen ----
+
+        private void StartCast(CastScene scene, DateTime now)
+        {
+            _cast = scene; _castAt = now; _castMate = null; _castStill = false; _castTicks = 0; _castFrames = 0;
+            _castTone = CastToneNow();
+            _castView ??= BuildCast();
+            SizeCast(_castView);
+            SetScorerDisplay(_castView.Root, true);
+            if (scene.Grass) _castGrassFree = now.AddSeconds(scene.Length + CastGap);
+            CastStore.Told(scene.Kind, CastWords(scene));
+            if (scene is CastFilm && _scorerHolder != null) { _castScorerHid = true; Try(() => _scorerHolder.style.visibility = Visibility.Hidden); }   // the name stands large enough
+        }
+
+        // What the 비서 and the chat need to go on with the story; the page's own graphics carry their lines themselves.
+        private static string[] CastWords(CastScene scene)
+        {
+            switch (scene)
+            {
+                case CastPath p: return new[] { p.Names[0], Math.Max(1, (int)Math.Round(p.Path.Seconds)).ToString(CultureInfo.InvariantCulture), p.Path.Passes.ToString(CultureInfo.InvariantCulture) };
+                case CastXi x: return new[] { x.Shape ?? "", x.Men.Find(m => m.Best)?.Name ?? "" };
+                case CastDir d: int most = d.Shares[0] >= d.Shares[1] && d.Shares[0] >= d.Shares[2] ? 0 : d.Shares[2] >= d.Shares[1] ? 2 : 1; return new[] { most == 0 ? "왼쪽" : most == 1 ? "가운데" : "오른쪽" };
+                case CastRing r: return new[] { r.Name, r.Value };
+                case CastTail t: return new[] { t.Who.Split('의')[0], t.Metres.ToString(CultureInfo.InvariantCulture) };
+                default: return Array.Empty<string>();
+            }
+        }
+
+        private CastTone CastToneNow()
+        {
+            var look = LabLookOf(LabLookId, GoalFxClub(), ClubTone()); var m = _castDetail;
+            var c = new CastTone { Deep = look.Deep, Main = look.Main, Text = look.Text, Accent = look.Accent, Dim = look.Dim, From = look.Goal.Deep, To = look.Goal.Main, On = look.Goal.Word };
+            c.Us = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.hcol : m.acol, TryGetOurClubColor() ?? Pc(63, 134, 255))), c.Us);
+            c.Them = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.acol : m.hcol, Pc(192, 80, 106))), c.Them);
+            return c;
+        }
+
+        private CastView BuildCast()
+        {
+            var v = new CastView();
+            var (host, root, _) = CreateDocument(OwnName + "InFmCast", 2.3f, out var own);   // over the panels, under GOAL, chat and the win scenes
+            v.Host = host; v.Own = own; root.pickingMode = PickingMode.Ignore;
+            v.Root = BandBox(root); v.Canvas = BandBox(v.Root); v.PictureLayer = BandBox(v.Root); v.WordLayer = BandBox(v.Root);
+            v.Draw = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(new Action<MeshGenerationContext>(ctx => PaintCast(v, ctx)));
+            v.Canvas.generateVisualContent = v.Draw;
+            return v;
+        }
+
+        // The scenes are 16:9; a wider or taller screen gets more room at the right or the bottom, never larger letters.
+        private void SizeCast(CastView v)
+        {
+            float k = PpPanelScale(), w = Screen.width / k, h = Screen.height / k;
+            v.K = k; v.U = Mathf.Min(w / CastWide, h / CastHigh);
+            BandRect(v.Root, 0, 0, w, h); BandRect(v.Canvas, 0, 0, w, h); BandRect(v.PictureLayer, 0, 0, w, h); BandRect(v.WordLayer, 0, 0, w, h);
+        }
+
+        private void StepCast(DateTime now)
+        {
+            var v = _castView; var scene = _cast;
+            float t = (float)(now - _castAt).TotalSeconds;
+            // pause-keep-v1: a graphic waits just before its way out while the match is stopped, and the score board as long as the GOAL under it
+            float stay = scene.Length - CastScene.Leave - .3f;
+            if (t > stay && stay > 0f && (_pauseHold || scene is CastBoard && now < _hdGoal.Until)) { t = stay; _castAt = now.AddSeconds(-stay); }
+            if (t >= scene.Length || v.Failed) { bool failed = v.Failed; DropCast(); if (failed) { _castBroken = true; Plugin.L.LogWarning("[cast] drawing failed, off until FM starts again."); } return; }
+            if (scene is CastBoard board) { string was = board.Name + board.When; NameCastBoard(board); if (was != board.Name + board.When) _castStill = false; }
+            TakeCastPictures();
+            bool moves = scene.Grass || t < scene.Still || t > scene.Length - CastScene.Leave || _castMate != null;
+            if (!moves && _castStill) return;
+            _castStill = !moves;
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            _castEye.Live = !GoalReplay;
+            float w = Screen.width / v.K / v.U, h = Screen.height / v.K / v.U;
+            if (scene.Grass && !_castFeed.Aim(w, h)) _castEye.Live = false;
+            _castInk.Begin(w, h); scene.Frame(_castInk, _castTone, _castEye, t);
+            if (_castMate != null) { _castMateInk.Begin(w, h); _castMate.Frame(_castMateInk, _castTone, _castEye, (float)(now - _castMateAt).TotalSeconds); _castInk.Join(_castMateInk); }
+            PlaceCastPictures(v); PlaceCastWords(v);
+            v.Canvas.MarkDirtyRepaint();
+            _castTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start; _castFrames++;
+        }
+
+        // Called by the engine when the canvas is drawn anew. Never throws into it.
+        private void PaintCast(CastView v, MeshGenerationContext ctx)
+        {
+            try
+            {
+                if (_cast == null) return;
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                var p = ctx.painter2D; var ink = _castInk; float u = v.U;
+                foreach (var s in ink.Shapes)
+                {
+                    var color = new Color((s.Rgb >> 16 & 255) / 255f, (s.Rgb >> 8 & 255) / 255f, (s.Rgb & 255) / 255f, s.A);
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(ink.Points[s.From] * u, ink.Points[s.From + 1] * u));
+                    for (int i = 1; i < s.Count; i++) p.LineTo(new Vector2(ink.Points[s.From + i * 2] * u, ink.Points[s.From + i * 2 + 1] * u));
+                    if (s.Closed) p.ClosePath();
+                    if (s.Wide > 0f) { p.strokeColor = color; p.lineWidth = s.Wide * u; p.Stroke(); } else { p.fillColor = color; p.Fill(); }
+                }
+                _castTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
+            }
+            catch (Exception) { v.Failed = true; }
+        }
+
+        private void PlaceCastPictures(CastView v)
+        {
+            int n = 0; float u = v.U;
+            foreach (var one in _castInk.Pictures)
+            {
+                if (!_castPictures.TryGetValue(one.Key, out var tex) || tex == null) continue;
+                if (n == v.Boxes.Count) { var made = BandBox(v.PictureLayer); if (_clip) made.style.overflow = _hidden; v.Boxes.Add(made); v.Shown.Add(null); }
+                var box = v.Boxes[n];
+                if (!ReferenceEquals(v.Shown[n], tex))
+                {
+                    if (one.Key[0] is '#') { ClearFaceFit(box); SetPicture(box, tex); } else SetFacePicture(box, tex);
+                    v.Shown[n] = tex;
+                }
+                BandRect(box, one.X * u, one.Y * u, one.W * u, one.H * u); Round(box, one.Round * u);
+                box.style.opacity = new StyleFloat(one.A);
+                SetScorerDisplay(box, true); n++;
+            }
+            for (int i = n; i < v.PicturesUp; i++) SetScorerDisplay(v.Boxes[i], false);
+            v.PicturesUp = n;
+        }
+
+        // Only what changed is written: text is the dear part of a label.
+        private void PlaceCastWords(CastView v)
+        {
+            var words = _castInk.Words; float u = v.U, least = 11.5f / v.K;
+            for (int i = 0; i < words.Count; i++)
+            {
+                var w = words[i];
+                if (i == v.Labels.Count) { v.Labels.Add(BandLabel(v.WordLayer, Color.white)); v.Written.Add(new CastInk.Word { Rgb = -1, Align = 9 }); }
+                var label = v.Labels[i]; var was = v.Written[i];
+                if (was.Text != w.Text) label.text = w.Text;
+                if (was.Size != w.Size) label.style.fontSize = Mathf.Max(least, w.Size * u);
+                if (was.Rgb != w.Rgb) label.style.color = new StyleColor(LabInk(w.Rgb));
+                if (was.A != w.A) label.style.opacity = new StyleFloat(w.A);
+                if (was.Align != w.Align) label.style.unityTextAlign = new StyleEnum<TextAnchor>(w.Align < 0 ? TextAnchor.MiddleLeft : w.Align == 0 ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight);
+                if (was.X != w.X || was.Y != w.Y || was.W != w.W || was.Size != w.Size) BandRect(label, w.X * u, (w.Y - w.Size) * u, w.W * u, 2f * w.Size * u);
+                v.Written[i] = w;
+                SetScorerDisplay(label, true);
+            }
+            for (int i = words.Count; i < v.WordsUp; i++) SetScorerDisplay(v.Labels[i], false);
+            v.WordsUp = words.Count;
+        }
+    }
+}

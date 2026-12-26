@@ -182,7 +182,7 @@ namespace SeasonReview
             var match = scorer ? LiveMatch.MatchNow : null;
             InFmFjStore.Configure(scorer, match == null ? null : match.date + "|" + match.home + "|" + match.away);
             if (!on) SpoilSeconds = -1;
-            string state = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson +
+            string state = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"arrange\":" + (InFmCfg.ArrangeUp ? "true" : "false") + ",\"cfg\":" + InFmCfg.ClientFlagsJson +
                 InFmCfg.PanelStatusField + "}";
             lock (CaptionGate)
             {
@@ -254,6 +254,11 @@ namespace SeasonReview
         internal static bool? TakeGoalTest() { lock (Gate) { var ask = _goalTest; _goalTest = null; return ask; } }
         internal static void AskGoalTest(bool on) { lock (Gate) _goalTest = on; InFmPushStore.PollAsked = true; }
         internal static volatile bool GoalTestUp;
+        // arrange-v1: '배치 바꾸기', asked for and reported the same way
+        private static bool? _arrange;
+        internal static bool? TakeArrange() { lock (Gate) { var ask = _arrange; _arrange = null; return ask; } }
+        internal static void AskArrange(bool on) { lock (Gate) _arrange = on; InFmPushStore.PollAsked = true; }
+        internal static volatile bool ArrangeUp;
 
         // The UI request is transient. Even inactive cards may already have a file.
         internal static void ResetSavedSize(string id)
@@ -814,8 +819,8 @@ namespace SeasonReview
                     {
                         var tokens = System.IO.File.ReadAllText(fp).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (tokens.Length < 2) continue;
-                        if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && x >= 0 &&
-                            float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && y >= 0)
+                        if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
+                            float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && (x >= 0 && y >= 0 || Array.IndexOf(tokens, InFmSizeState.OutMark) > 1))
                         {
                             if (!first) sb.Append(',');
                             first = false;
@@ -829,7 +834,7 @@ namespace SeasonReview
                     catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
                 }
             lock (Gate) { foreach (string id in SizeResets) scales[id] = 1; foreach (var set in SizeSets) scales[set.Key] = set.Value; }
-            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false");
+            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrangeUp\":").Append(ArrangeUp ? "true" : "false");
             // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
             string txt = "";
             try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
@@ -863,6 +868,8 @@ namespace SeasonReview
                 fields.Remove("resetPlace");
                 fields.Remove("setSize");
                 fields.Remove("testGoal");
+                fields.Remove("arrange");
+                fields.Remove("arrangeUp");
                 if (fields.TryGetValue("goallook", out var look))
                     fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
                 if (fields.TryGetValue("setchat", out var chat))
@@ -879,6 +886,8 @@ namespace SeasonReview
                     lock (Gate) SizeSets["goal"] = Math.Clamp(size, 50f, 200f) / 100f;
                 if (doc.RootElement.TryGetProperty("testGoal", out var sample) && sample.ValueKind is JsonValueKind.True or JsonValueKind.False)
                     lock (Gate) _goalTest = sample.ValueKind == JsonValueKind.True;
+                if (doc.RootElement.TryGetProperty("arrange", out var place) && place.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    lock (Gate) _arrange = place.ValueKind == JsonValueKind.True;
                 if (doc.RootElement.TryGetProperty("resetPlace", out var rp))
                 {
                     // A single edit keeps the original string contract. Several changes

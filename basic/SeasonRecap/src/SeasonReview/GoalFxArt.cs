@@ -16,7 +16,8 @@ namespace SeasonReview
         internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
             "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea",
             "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut",
-            "wcup", "kleague", "news", "arena", "gift", "variety" };
+            "wcup", "kleague", "news", "arena", "gift", "variety",
+            "seri", "liga", "bund", "roar", "road", "facup", "lcup", "copa", "pokal", "coppa", "shield", "sce", "dsc", "sci" };   // comp-sets-v1
         internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
         internal static string Known(string id) => id == null ? null : Array.IndexOf(Ids, id) >= 0 ? id : SeasonOf(id).Length > 0 ? "sea" : null;
         // A season's goal scene is sold as s28 and says 28/29 on its ribbon. All seasons share one pack.
@@ -25,7 +26,7 @@ namespace SeasonReview
 
         internal enum Ease : byte { Line, Out, In, Back, Step }
         internal enum Move : byte { In, Out, Kick, Beat, Shake, Fly, Wipe, Drain }
-        internal enum Part : byte { Sprite, Word, Number, Crest, Mark, Text }
+        internal enum Part : byte { Sprite, Word, Number, Crest, Mark, Text, Code }
 
         internal struct Track
         {
@@ -37,7 +38,7 @@ namespace SeasonReview
         internal sealed class Node
         {
             internal Part Part; internal string[] Name; internal Track[] Tracks, Shadow;
-            internal float X, Y, W, H, D, Step, TextX, FontSize, Quant, AltTurn, AltRise, Box, FlapAt, FlapStop;
+            internal float X, Y, W, H, D, Step, TextX, FontSize, Quant, CodeW, CodeH, AltTurn, AltRise, Box, FlapAt, FlapStop;
             internal float CellX, CellW, CellMax, CellH;
             internal int Side = -1, Only = 7;
             internal string Lang; internal bool Whole, Reverse, FromRight, Minute, AlignRight, AlignMid, Flap, Cells;
@@ -67,7 +68,8 @@ namespace SeasonReview
 
         internal sealed class Call
         {
-            internal int Kind, Home, Away, OldHome, OldAway, Club; internal bool English; internal string Word = "", Head = "", Season = "", Minute = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal int Kind, Home, Away, OldHome, OldAway, Club; internal bool English; internal string Word = "", Head = "", Season = "", Minute = "", HomeName = "", AwayName = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal BoardArt.Picture Logo; internal string LogoOf;   // comp-mark-v1: stands where our emblem (the sprite em) stands
         }
 
         internal sealed class Scene
@@ -79,9 +81,10 @@ namespace SeasonReview
         internal Track[] Stage; internal Node[] Nodes; internal Face Word, Num; internal RowSpec Row;
         private readonly Dictionary<string, Sprite> _sprites = new();
         private readonly Dictionary<string, Font> _fonts = new();
-        private string[][] _tint; private byte[] _raw; private int _palette; private float _pad;
+        private string[][] _tint, _clubs = Array.Empty<string[]>(); private byte[] _raw; private int _palette; private float _pad;
 
         private GoalFxArt(string id) { Id = id; }
+        internal bool HasMark => _sprites.ContainsKey("em");
 
         // ---- reading ----
 
@@ -126,6 +129,7 @@ namespace SeasonReview
             }
             if (at > b.Length) return null;
             art._tint = root.GetProperty("tint").EnumerateArray().Select(Names).ToArray();
+            if (root.TryGetProperty("clubs", out var clubs)) art._clubs = clubs.EnumerateArray().Select(Names).ToArray();
             if (row) art.Row = RowOf(root);
             else
             {
@@ -201,9 +205,9 @@ namespace SeasonReview
         {
             var n = new Node
             {
-                Part = e.GetProperty("k").GetString() switch { "word" => Part.Word, "num" => Part.Number, "crest" => Part.Crest, "mark" => Part.Mark, "text" => Part.Text, _ => Part.Sprite },
+                Part = e.GetProperty("k").GetString() switch { "word" => Part.Word, "num" => Part.Number, "crest" => Part.Crest, "mark" => Part.Mark, "text" => Part.Text, "code" => Part.Code, _ => Part.Sprite },
                 Name = Names(e, "n"), Tracks = Tracks(e, "tr"), Shadow = Flag(e, "shadow") ? Tracks(e, "shadow") : null,
-                X = Num1(e, "x"), Y = Num1(e, "y"), D = Num1(e, "d"), Step = Num1(e, "step"), TextX = Num1(e, "tx"), FontSize = Num1(e, "fs"), Quant = Num1(e, "q"), Box = Num1(e, "box"),
+                X = Num1(e, "x"), Y = Num1(e, "y"), D = Num1(e, "d"), Step = Num1(e, "step"), TextX = Num1(e, "tx"), FontSize = Num1(e, "fs"), Quant = Num1(e, "q"), CodeW = Num1(e, "w"), CodeH = Num1(e, "h"), Box = Num1(e, "box"),
                 Side = (int)Num1(e, "side", -1f), Whole = Flag(e, "whole"), Lang = e.TryGetProperty("lang", out var lang) ? lang.GetString() : null, Reverse = Flag(e, "rev"), FromRight = Flag(e, "wr"), Minute = Flag(e, "min"), InkName = Names(e, "c"),
                 AlignRight = e.TryGetProperty("al", out var al) && al.GetString() == "right", AlignMid = al.ValueKind == JsonValueKind.String && al.GetString() == "center"
             };
@@ -525,6 +529,17 @@ namespace SeasonReview
         // ---- the scene ----
 
         // `have` = pictures already on the graphics card: they are named, not painted again.
+        // club-goal-v1: a pack may hold clubs, [code, drawing, how the name begins, ...]: the code stands by the crest, the drawing for the O of GOAL!. Same as clubOf() in mod-goalfx.js.
+        internal (string Code, string Art) Club(string name)
+        {
+            string k = new((name ?? "").ToLowerInvariant().Where(c => c is >= 'a' and <= 'z' or >= '\uac00' and <= '\ud7a3').ToArray());
+            if (k.Length == 0) return ("", "");
+            foreach (var c in _clubs) for (int i = 2; i < c.Length; i++) if (k.StartsWith(c[i], StringComparison.Ordinal)) return (c[0], c[1]);
+            if (k.Length < 3 || k[0] > 'z' || k[1] > 'z' || k[2] > 'z') return ("", "");
+            foreach (var start in new[] { "afc", "fc" }) if (k.Length >= start.Length + 3 && k.StartsWith(start, StringComparison.Ordinal)) { k = k.Substring(start.Length); break; }
+            return (k.Substring(0, 3).ToUpperInvariant(), "");
+        }
+
         internal Scene Build(Call call, ISet<string> have, bool flip)
         {
             var scene = new Scene { Call = call };
@@ -566,7 +581,26 @@ namespace SeasonReview
                     case Part.Sprite:
                     {
                         string name = node.Side >= 0 ? node.Name[node.Side == hot ? 0 : 1] : At(node.Name, kind);
+                        if (name == "em" && call.Logo.Rgba != null)
+                        {
+                            var place = _sprites[name]; int size = Math.Max(place.W, place.H); string key = "em@" + call.LogoOf;
+                            if (!have.Contains(key)) scene.Art[key] = (size * 2, size * 2, BoardArt.Fit(call.Logo, size * 2, size * 2, flip));
+                            Put(node, 0, 1, node.X + (place.W - size) / 2f, node.Y + (place.H - size) / 2f, size, size, key);
+                            break;
+                        }
                         if (!string.IsNullOrEmpty(name)) Put(node, 0, 1, node.X, node.Y, _sprites[name].W, _sprites[name].H, Art(name));
+                        break;
+                    }
+                    case Part.Code:
+                    {
+                        string code = Club(hot == 0 ? call.HomeName : call.AwayName).Code, name = At(node.Name, kind);
+                        if (Has(code) && Measure(word, code, word.Gap, node.CodeW, node.CodeH) is { } tag && Paint(word.Ops, tag, 0, code.Length, kind, c, d, q, word.Skew, word.PixLatin, flip) is { } a)
+                        {
+                            string key = "c" + look + code;
+                            scene.Art[key] = (a.W, a.H, a.Rgba);
+                            Put(node, 0, 1, node.X + (node.CodeW - a.Uw) / 2f, node.Y - a.Uh / 2f, a.Uw, a.Uh, key);
+                        }
+                        else Put(node, 0, 1, node.X + (node.CodeW - _sprites[name].W) / 2f, node.Y - _sprites[name].H / 2f, _sprites[name].W, _sprites[name].H, Art(name));
                         break;
                     }
                     case Part.Word:
@@ -598,6 +632,13 @@ namespace SeasonReview
                         for (int k = 0; k < n; k++)
                         {
                             int i = node.Reverse ? n - 1 - k : k;
+                            if (_clubs.Length > 0 && i == 1 && call.Word == "GOAL!" && line.List[1] is { } o)
+                            {
+                                string pic = "m-" + (Club(hot == 0 ? call.HomeName : call.AwayName).Art is { Length: > 0 } own ? own : "ball");
+                                var s = _sprites[pic]; float z = line.H * .95f / Math.Max(s.W, s.H);
+                                Put(node, 1, n, px + ((o.X0 + o.X1) / 2f - line.Left) * line.S - s.W * z / 2f, py + (line.H - s.H * z) / 2f, s.W * z, s.H * z, Art(pic));
+                                continue;
+                            }
                             if (line.List[i] != null) PutWord(node, i, n, i, i + 1, "w" + i + look + call.Word, (x, _) => (px + x, py - _pad));
                         }
                         break;

@@ -50,6 +50,24 @@
     ['led', '📟 전광판', '#060606', '#3a2a10', '#ffe8b0', '#ffcf73', '#ffb000', false]
   ];
 
+  // comp-sets-v1: looks that only a match day puts on; known for the preview, never offered in the list above.
+  var DAY_SETS = [
+    ['seri', '이탈리아 리그', '#ffffff', '#c2d6ea', '#0a1a3c', '#43536f', '#0a6fcb', false],
+    ['liga', '스페인 리그', '#ffffff', '#e6d2cc', '#1b1210', '#55453f', '#d02a24', false],
+    ['bund', '독일 리그', '#ffffff', '#cfcfcf', '#111111', '#474747', '#c00413', false],
+    ['roar', '유로파', '#1a100c', '#5a3a2a', '#fff4ea', '#e6cdbd', '#ff8a3c', false],
+    ['road', '컨퍼런스', '#ffffff', '#c4dccd', '#04120a', '#3a4c41', '#04803a', false],
+    ['facup', '잉글랜드 FA컵', '#ffffff', '#e6cccc', '#2a0508', '#5e3c3f', '#c4121a', false],
+    ['lcup', '잉글랜드 리그컵', '#100c08', '#4a3f33', '#ffffff', '#dcd4c8', '#ffd21f', false],
+    ['copa', '스페인 국왕컵', '#ffffff', '#d0cbdc', '#221c35', '#524b66', '#d9002a', false],
+    ['pokal', '독일 포칼', '#f4f1e8', '#c9c6b4', '#0a1f16', '#3e5047', '#6516e8', false],
+    ['coppa', '이탈리아 컵', '#ffffff', '#cbd2df', '#16233f', '#46516a', '#d32f27', false],
+    ['shield', '커뮤니티 실드', '#ffffff', '#c6cfdf', '#0b1b45', '#445070', '#c74b00', false],
+    ['sce', '스페인 슈퍼컵', '#ffffff', '#d0cccc', '#0d0b0c', '#4a4546', '#cf2000', false],
+    ['dsc', '독일 슈퍼컵', '#f7f2e6', '#cfc3a4', '#14110a', '#524a38', '#8a6418', false],
+    ['sci', '이탈리아 슈퍼컵', '#fff8e3', '#dccb98', '#0a1a3c', '#47506a', '#c4202b', false]
+  ];
+
   // Grouping is presentation only. Config and preview lookups still use the stable piece IDs.
   var PIECE_GROUPS = [
     { title: '경기 중', items: [
@@ -297,7 +315,7 @@
     try {
       String(localStorage.getItem('yagobi.ovparts') || '').split(/\s+/).forEach(function (word) {
         var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(m[2]) ||
+        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(m[2]) ||
           (m[1] !== 'cap' && X && X.item && m[2] !== 'base' && X.item(m[1], m[2])) ||
           (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
           (m[1] === 'ovtop' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s\d\d)$/.test(m[2])))) {
@@ -517,7 +535,7 @@
     if (raw && raw.ui && typeof raw.ui.quick === 'boolean') base.ui.quick = raw.ui.quick;
     txtLooks = {};
     String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
-      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.exec(word);
+      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.exec(word);
       if (m) txtLooks[m[1]] = m[2];
     });
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
@@ -586,6 +604,7 @@
 
   function setPalette(id) {
     for (var i = 0; i < SETS.length; i++) if (SETS[i][0] === id) return SETS[i];
+    for (var j = 0; j < DAY_SETS.length; j++) if (DAY_SETS[j][0] === id) return DAY_SETS[j];
     return SETS[0];
   }
 
@@ -734,7 +753,7 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
+    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'board') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">61′</span><span>경기 흐름</span></div><div style="font-size:11.5px">최근 슈팅 3–1</div></div>';

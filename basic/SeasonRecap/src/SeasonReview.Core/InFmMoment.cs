@@ -56,12 +56,68 @@ namespace SeasonReview
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object) return false;
                 if (root.TryGetProperty("save", out var save)) _armed = ReadSave(save);
+                if (root.TryGetProperty("wall", out var wall)) return Hang(ReadWall(wall));
                 return !root.TryGetProperty("play", out var play) || Add(ReadPlay(play));
             }
             catch (Exception) { return false; }
         }
 
-        internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; }
+        internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; _wall = null; }
+
+        // moment-boards-v1: the small boards for the dressing-room wall, words only. They wait for FM's team talk of that match and no longer.
+        internal sealed class Boards
+        {
+            internal string Key; internal int Club; internal long Until;
+            internal List<string[]> Talk, Rows, Records; internal string[] Paper, Next;
+            internal double Age => (Environment.TickCount64 - Until + WallMs) / 1000d;
+        }
+        private const long WallMs = 240_000;
+        private static volatile Boards _wall;
+        internal static Boards Wall
+        {
+            get { var w = _wall; if (w != null && Environment.TickCount64 > w.Until) { _wall = null; return null; } return w; }
+        }
+        internal static void TakeDown() => _wall = null;
+
+        private static bool Hang(Boards wall)
+        {
+            if (wall == null || InFmCfg.MomentIsOff("wall")) return false;
+            lock (Gate)
+            {
+                if (Seen.Contains(wall.Key)) return true;
+                Seen.Enqueue(wall.Key);
+                if (Seen.Count > KeepKeys) Seen.Dequeue();
+            }
+            wall.Until = Environment.TickCount64 + WallMs;
+            _wall = wall;
+            return true;
+        }
+
+        private static Boards ReadWall(JsonElement e)
+        {
+            if (e.ValueKind != JsonValueKind.Object) return null;
+            string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
+            if (string.IsNullOrEmpty(key)) return null;
+            var wall = new Boards { Key = key, Club = Colour(e), Talk = Table(e, "talk", 3, 4), Rows = Table(e, "rows", 5, 4), Records = Table(e, "recs", 2, 2), Paper = Words(e, "paper", 3), Next = Words(e, "next", 3) };
+            return wall.Talk == null && wall.Rows == null && wall.Records == null && wall.Paper == null && wall.Next == null ? null : wall;
+        }
+
+        // Rows of exactly `wide` short texts; one row that is not so and the whole board stays away.
+        private static List<string[]> Table(JsonElement e, string name, int most, int wide)
+        {
+            if (!e.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return null;
+            var rows = new List<string[]>();
+            foreach (var one in list.EnumerateArray()) { if (rows.Count == most) break; if (Cells(one, wide) is not { } row || row.Length != wide) return null; rows.Add(row); }
+            return rows.Count == 0 ? null : rows;
+        }
+        private static string[] Words(JsonElement e, string name, int most) => e.TryGetProperty(name, out var list) && Cells(list, most) is { Length: > 0 } words ? words : null;
+        private static string[] Cells(JsonElement list, int most)
+        {
+            if (list.ValueKind != JsonValueKind.Array) return null;
+            var cells = new List<string>();
+            foreach (var one in list.EnumerateArray()) { if (cells.Count == most) break; if (Line(one, 80) is not { } text) return null; cells.Add(text); }
+            return cells.ToArray();
+        }
 
         internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
 
