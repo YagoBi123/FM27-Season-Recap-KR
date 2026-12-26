@@ -80,6 +80,8 @@ namespace SeasonReview
             if (target.IndexOf("cpp=1", StringComparison.Ordinal) >= 0) Interlocked.Exchange(ref _chatPpMs, Environment.TickCount64);
             else if (target.IndexOf("cpp=0", StringComparison.Ordinal) >= 0) Interlocked.Exchange(ref _chatPpMs, 0);
         }
+        /// <summary>cap-face-early-v1: the picture of the 비서 FM holds now, empty = none yet. Main thread writes, the page's poll reads.</summary>
+        internal static volatile string CapFace = "";
         internal static string MarkPolled()
         {
             long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now);
@@ -96,6 +98,7 @@ namespace SeasonReview
                 }
             }
             if (until != 0) st = "{\"capChatUntil\":" + until.ToString(CultureInfo.InvariantCulture) + "," + st.Substring(1);
+            st = "{\"face\":" + JsonSerializer.Serialize(CapFace) + "," + st.Substring(1);
             var ng = NativeGoalFresh();
             return ng == null ? st : "{\"ngWho\":" + JsonSerializer.Serialize(ng) + "," + st.Substring(1);
         }
@@ -266,7 +269,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "mocup", "mowin", "mosave", "molive" };
+        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "cast", "mocup", "mowin", "mosave", "molive" };
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -501,6 +504,32 @@ namespace SeasonReview
                         string now = ui.TryGetValue("mooff", out var kept) && kept.ValueKind == JsonValueKind.String ? kept.GetString() ?? "" : "";
                         if (Array.IndexOf(now.Split(','), kind) >= 0) return;
                         ui["mooff"] = JsonSerializer.SerializeToElement(now.Length == 0 ? kind : now + "," + kind);
+                        fields["ui"] = JsonSerializer.SerializeToElement(ui);
+                        WriteConfig(path, fields);
+                    }
+                }
+                catch (Exception) { }   // an unreadable file is left as it is
+            });
+        }
+
+        /// <summary>cast-move-v1: "다음부터 안 뜨게" on a broadcast graphic takes its kind out of ui.cast, the list the settings write.</summary>
+        internal static void QueueCastOff(string kind)
+        {
+            string Without(string list) { var left = System.Linq.Enumerable.Where(list.Split(','), k => k.Length > 0 && k != kind); string all = string.Join(",", left); return all.Length == 0 ? "none" : all; }
+            lock (Gate) _vals["ui.cast"] = Without(_vals.TryGetValue("ui.cast", out var was) && !string.IsNullOrEmpty(was) ? was : CastStore.First);   // from now on, whatever becomes of the file
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    lock (SaveGate)
+                    {
+                        string path = JsonPath; if (path == null) return;
+                        using var doc = JsonDocument.Parse(ReadCurrentConfig(path));
+                        var fields = QuickObject(doc.RootElement);
+                        if (!fields.ContainsKey("on")) return;   // a file without the main switch would change what the other pieces do
+                        var ui = QuickChild(fields, "ui");
+                        string now = ui.TryGetValue("cast", out var kept) && kept.ValueKind == JsonValueKind.String && kept.GetString() is { Length: > 0 } list ? list : CastStore.First;
+                        ui["cast"] = JsonSerializer.SerializeToElement(Without(now));
                         fields["ui"] = JsonSerializer.SerializeToElement(ui);
                         WriteConfig(path, fields);
                     }

@@ -23,6 +23,8 @@ namespace SeasonReview
             var v = _igBand; var card = _igCard.worldBound;
             if (v == null || it.width < 1f || !(card.width > 1f && card.height > 1f) || !_mvGoal.SeenRect(out var plate)) return false;
             float gap = 6f * DeskUnit;
+            // long-goal-v1: a word with more O's makes the plate wider than its own box.
+            if (GoalLabOn && GoalFxId == null && v.Lab.More > 0f) { float more = v.Lab.More * .5f * v.Lab.U * card.width / v.Width; plate.xMin -= more; plate.xMax += more; }
             // A special goal and the VAR scenes have a small tag above the plate.
             if (_igMode != IgMode.Band) plate.yMin = card.yMin;
             if (Meet(plate, it, gap)) return true;
@@ -49,7 +51,7 @@ namespace SeasonReview
             var r = _pair; float k = card.width / v.Width, x, y, w, h, u;
             if (GoalLabOn && (r?.Pill ?? GoalFxId == null))
             {
-                u = v.Lab.U; x = SheetLeft; w = SheetWide; h = RowHigh; y = r?.Over == true ? LabTop - RowHigh : LabTop + LabHigh;
+                u = v.Lab.U; x = SheetLeft - v.Lab.More * .5f; w = SheetWide + v.Lab.More; h = RowHigh; y = r?.Over == true ? LabTop - RowHigh : LabTop + LabHigh;
             }
             else
             {

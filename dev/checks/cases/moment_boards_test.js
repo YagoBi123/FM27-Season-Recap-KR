@@ -33,4 +33,6 @@ is('comeback', front({ us: 3, them: 2, low: [0, 2] })[1], '뒤집고 웃었다')
 is('draws', [front({ us: 0, them: 0 })[1], front({ us: 2, them: 2 })[2]], ['끝내 안 열린 골문', 'QPR과 2 대 2로 비겼다']);
 is('defeats', [front({ us: 0, them: 1 })[1], front({ us: 0, them: 4 })[1]], ['고개 숙였다', '무너졌다']);
 is('penalties', [front({ us: 1, them: 1, pen: 'W' })[1], front({ us: 1, them: 1, pen: 'L' })[1]], ['승부차기 끝에 웃었다', '승부차기에서 울었다']);
+is('the day of a title', front({ us: 3, them: 0, won: '프리미어 리그', goals: [G('A', 1), G('A', 2), G('A', 3)] }), ['버밍엄', '프리미어 리그 우승', 'QPR을 3 대 0으로 꺾고 우승을 확정했다']);
+is('settled without a win', [front({ us: 1, them: 1, won: '프리미어리그', up: true })[2], front({ us: 0, them: 1, won: '라리가' })[2]], ['QPR전 무승부로 승격을 확정했다', 'QPR전에서 졌지만 우승을 확정했다']);
 console.log('ALL PASS ' + n);

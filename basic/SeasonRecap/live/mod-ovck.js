@@ -323,7 +323,7 @@
       if (v.resets.length) payload.resetPlace = v.resets.length === 1 ? v.resets[0] : v.resets;
       if (v.rsz) {
         payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'].concat(MO_ID);
-        payload.resetPlace = payload.resetSize.concat('quick');   // free-place-v1: '처음 자리 · 크기' put back the sizes only; a piece may stand anywhere now, so its place goes back too
+        payload.resetPlace = payload.resetSize.concat('quick', 'cast');   // free-place-v1: '처음 자리 · 크기' put back the sizes only; a piece may stand anywhere now, so its place goes back too
       } else if (v.rszMo) payload.resetSize = MO_ID;
       else if (v.rszGoal) payload.resetSize = ['goal'];
       if (v.goalSize) payload.setSize = { goal: v.goalSize };
@@ -748,20 +748,21 @@
       var on = off.indexOf(r[0]) < 0; return '<button type="button" data-ovkmo="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ovk-o"><span>크기</span><div>' + [['s', '작게'], ['m', '보통'], ['f', '전체 화면']].map(function (r) {
       return '<button type="button" data-ovkmz="' + r[0] + '" class="' + (size === r[0] ? 'on' : '') + '" aria-pressed="' + (size === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
-      '<p class="ovk-note">승리와 MOM은 경기가 끝난 뒤 FM 라커룸(팀 대화) 벽에 걸려요. 우승은 경기 끝에 한 번 크게 나와요. 라커룸 판은 말 걸어 볼 선수, 순위, 다음 경기, 신문이에요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
+      '<p class="ovk-note">승리와 MOM은 경기가 끝난 뒤 FM 라커룸(팀 대화) 벽에 걸려요. 우승은 경기 끝에 한 번 크게 나와요. 라커룸 판은 말 걸어 볼 선수, 순위, 다음 경기, 신문이에요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮기고 모서리로 크기를 바꿔요. 잠깐 뜨는 것은 배치 바꾸기에서 미리 맞추세요. X를 누르면 바로 닫혀요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
   // laliga-cast-v1 (jacob 12-26 "우선 만들어보고 별로면 그것만빼고"): ui.cast = the broadcast graphics that are on, each with its own switch. Unset = CAST_FIRST (CastStore.First).
   var CAST = [['골', [['long', '길어지는 GOAL'], ['board', '점수판에서 터지는 골'], ['film', '영화 화면'], ['path', '골이 된 길']]],
     ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록'], ['tail', '공 꼬리']]],
-    ['경기 흐름', [['flow', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '승격 포인트']]],
-    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,race,duel,point,tail';
+    ['경기 흐름', [['flow', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '우승·승격 포인트']]],
+    ['전술', [['over', '상대를 넘긴 패스'], ['more', '수적 우위'], ['count', '역습 시계'], ['turn', '상대가 바꿨다'], ['after', '전술 바꾼 뒤']]],
+    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after';
   function castOn(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(',').filter(function (k) { return k && k !== 'none'; }); }
   function castHtml(v) {
     var on = castOn(v), no = canFm() ? '' : ' disabled';
     return '<h4 class="ovk-sh">중계 그래픽<small>' + on.length + '개 켜짐</small></h4>' + CAST.map(function (g) {
       return '<div class="ovk-o"><span>' + g[0] + '</span><div>' + g[1].map(function (r) { var is = on.indexOf(r[0]) >= 0; return '<button type="button" data-ovkcast="' + r[0] + '" class="' + (is ? 'on' : '') + '" aria-pressed="' + is + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>';
-    }).join('') + '<p class="ovk-note">경기 중에 그 순간이 오면 FM 위에 잠깐 떠요. 한 번에 하나만 나와요. ' + (on.indexOf('board') >= 0 ? '점수판에서 터지는 골이 켜져 있어서 우리 골 때 가운데 GOAL은 쉬어요.' : '점수판에서 터지는 골을 켜면 가운데 GOAL 대신 나와요.') + '</p>' +
+    }).join('') + '<p class="ovk-note">경기 중에 그 순간이 오면 FM 위에 잠깐 떠요. 한 번에 하나만 나와요. 카드에 마우스를 올리면 끌어서 옮기고, 모서리로 크기를 바꾸고, ✕로 닫을 수 있어요. ' + (on.indexOf('board') >= 0 ? '점수판에서 터지는 골이 켜져 있어서 우리 골 때 가운데 GOAL은 쉬어요.' : '점수판에서 터지는 골을 켜면 가운데 GOAL 대신 나와요.') + '</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkcast="all"' + no + '>↺ 처음 상태로</button><button type="button" data-ovkcast="none"' + no + '>모두 끄기</button></div>';
   }
   // goal-foe-v1: our goals and goals against, each with its own scene (mod-goalpick.js)
@@ -784,7 +785,7 @@
   function placeHtml(v) {
     var ar = arranging();
     var h = '<div class="ovk-ft ovk-ar"><button type="button" data-ovkar="1" class="' + (ar ? 'on' : '') + '" aria-pressed="' + ar + '" title="켜 둔 오버레이가 모두 테두리와 함께 떠요. 끌어서 옮기고 모서리로 크기를 바꿔요">' + (ar ? '✓ 배치 끝내기' : '✥ 배치 바꾸기') + '</button><button type="button" data-ovkrs="1" title="옮긴 자리와 바꾼 크기를 처음으로 되돌려요">↺ 처음 자리 · 크기</button></div>' +
-      '<p class="ovk-note">' + (ar ? 'FM 화면에서 상자를 끌어 옮기고 모서리로 크기를 바꾼 뒤 다 됐어요를 누르세요.' : '누르면 켜 둔 오버레이와 팬 채팅이 모두 테두리와 함께 떠요. 골 장면과 골 선수 카드도 견본으로 떠서, 다 맞출 때까지 안 사라져요.') + '</p>';
+      '<p class="ovk-note">' + (ar ? 'FM 화면에서 상자를 끌어 옮기고 모서리로 크기를 바꾼 뒤 다 됐어요를 누르세요.' : '누르면 켜 둔 오버레이와 팬 채팅이 모두 테두리와 함께 떠요. 골 장면과 골 선수 카드도 견본으로 떠서, 다 맞출 때까지 안 사라져요. 선방 띠처럼 잠깐 뜨는 장면과 알림은 자리 상자로 나와요.') + '</p>';
     // dodge-v1: mod-ovstage moves a covered piece aside; the choice is kept on this PC
     var dg = stageGet('yagobi.stage.dodge') !== 'off';
     if (lookMode(v) !== 'fm') h += '<div class="ovk-o ovk-dg"><span>겹칠 때</span><div>' + [['on', '빈자리로 비키기'], ['off', '그대로 두기']].map(function (r) {

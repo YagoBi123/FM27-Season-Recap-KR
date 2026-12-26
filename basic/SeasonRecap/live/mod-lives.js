@@ -104,7 +104,8 @@
     return { rows: rows, L: L, me: me };
   }
 
-  var CSS = '.lv{container-type:inline-size;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}'
+  // div.lv: the menu button of 매치센터 also wears .lv while a match is on, and this sheet squeezed it to its padding
+  var CSS = 'div.lv{container-type:inline-size;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}'
     + '.lv-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:10px}'
     + '.lv-box{padding:11px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-width:0}'
     + '.lv-box em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}.lv-box b{font-size:24px;font-weight:800;line-height:1.15}.lv-box span{display:block;font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'

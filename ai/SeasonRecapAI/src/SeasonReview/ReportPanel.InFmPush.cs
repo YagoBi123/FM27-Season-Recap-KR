@@ -138,6 +138,7 @@ namespace SeasonReview
         {
             PumpPushFaceUpload();
             PumpAssistantFaceUpload();
+            InFmPushStore.CapFace = _ipAsstTex != null ? _ipAsstId ?? "" : "";
             if (InFmPushStore.TryTakeParsed(ref _ipSeenSeq, out string raw, out var parsed))
             {
                 // Pending items clone their element before the document expires.
@@ -557,6 +558,7 @@ namespace SeasonReview
             if (tex == null) return;
             if (_ipAsstTex != null) try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { }
             _ipAsstTex = tex; _ipAsstPix = pix; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
+            try { Plugin.L.LogInfo("[cap-face] picture ready " + pix?.Width + "x" + pix?.Height + (LiveMatch.LiveNow ? " in a match" : " before a match")); } catch (Exception) { }
             _ipCapFaceTicks += Stopwatch.GetTimestamp() - t0;
         }
 
@@ -861,7 +863,7 @@ namespace SeasonReview
             slot.Visible = show;
             if (!show) for (int i = 0; i < IpSlotCount; i++)
                 if (ReferenceEquals(_ipSlots[i], slot)) _mvPush[i].ClearHot();
-            slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None);
+            SoftShow(slot.Holder, show);
         }
         private static void SetIpDisplay(VisualElement el, bool show) { if (el == null) return; var want = show ? DisplayStyle.Flex : DisplayStyle.None; if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want); }
 

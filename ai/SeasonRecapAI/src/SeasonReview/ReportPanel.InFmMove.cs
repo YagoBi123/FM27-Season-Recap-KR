@@ -353,6 +353,7 @@ namespace SeasonReview {
                 EndResize(false); _savedScale = false;
                 try { ResetDimensions(true); } catch (Exception ex) { FailResize(ex); }
                 ClearHot(); _x = _y = NoPlace; _loaded = HasCustomPos = Folded = _restOwn = false;
+                _owner?.ReseatMoment(this);
             }
             public void ClearHot() { UndockEdit(); EndResize(true); _hdrHot = _btnHot = _dragging = _lmbWas = false; }   // Fable S-2
 
@@ -893,7 +894,7 @@ namespace SeasonReview {
             InFmPerf.SetEnabled(lab && InFmExtraOn("perf"));   // Fable P-1: lab testers only, never for ordinary users (PC 1e5: AnyInFmActive flicker kept resetting the table to "첫 1분")
             _resizeOn = InFmExtraOn("resize");
             _mvSub.CheckSizeReset(); _mvPk.CheckSizeReset();
-            _mvTitle.CheckPlaceReset(); _mvWin.CheckPlaceReset(); _mvSave.CheckPlaceReset();
+            _mvTitle.CheckPlaceReset(); _mvWin.CheckPlaceReset(); _mvSave.CheckPlaceReset(); _mvLive.CheckPlaceReset();
             _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
             _mvBoard.CheckPlaceReset(); _mvCap.CheckPlaceReset();
             _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset();

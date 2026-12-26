@@ -3,7 +3,7 @@ const fs=require('fs'),L=process.argv[2],src=fs.readFileSync(L+'/mod-infm.js','u
 function grab(name){const i=src.indexOf('  function '+name+'(');if(i<0)throw new Error(name);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}}
 let ok=true;const is=(c,t)=>{if(!c){ok=false;console.log('FAIL',t);}};
 let clock=1;const Y={mcMinute:()=>clock},cn=s=>String(s||'').trim(),ln=s=>cn(s).split(' ').pop(),boardText=(s,n)=>String(s||'').slice(0,n);
-var BOOT=null,BOOTQ=null;var S={lastData:{}};eval(grab('bootKeep')+grab('bootCard'));
+var BOOT=null,BOOTQ=null;var S={lastData:{}};eval(grab('cupOf')+grab('bootKeep')+grab('bootCard'));
 const m={date:'2027-03-01',home:'첼시',away:'레이턴 오리엔트',mineHome:false,aMen:[{name:'Che Adams',goals:1,id:'x'}]},d={club:'레이턴 오리엔트',squad:[{name:'Che Adams',id:12}]};
 const g=[{rk:1,n:'Haaland',team:'MCI',v:20},{rk:2,n:'Dowman',team:'ARS',v:17},{rk:2,n:'Roque',team:'BHA',v:17},{rk:2,n:'Che Adams',team:'LEY',v:17,me:true},{rk:5,n:'Isak',team:'LIV',v:15}];
 is(bootCard(d,m,'#111111','#222222')===null,'no card before a goal');

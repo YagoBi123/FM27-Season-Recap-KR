@@ -54,9 +54,13 @@ namespace SeasonReview
             }
             catch (Exception) { return ""; }
         }
-        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, @"^#[ro]\d{4}-\d\d-\d\d$");
+        /// <summary>"#r2026-07-13" / "#o…": the same club started again. "#c1a2b3c" (cid-club-v2): a new game of ANOTHER club that FM still
+        /// gave the last save's name and start (PC 12-26: a new 서울 이랜드 game after Birmingham), so the season journal, which is
+        /// kept per name and start only, is not shared.</summary>
+        internal const string GenPattern = @"#(?:[ro]\d{4}-\d\d-\d\d|c[0-9a-f]{6})";
+        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, "^" + GenPattern + "$");
         /// <summary>cid-gen-v1: a name without its restart generation.</summary>
-        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, @"#[ro]\d{4}-\d\d-\d\d$", "");
+        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, GenPattern + "$", "");
         /// <summary>Records + trophy room join; achievements, level and Y코인 start fresh (the default).</summary>
         public const string Trophies = "trophies";
         /// <summary>Achievements and level join too (shown as earned in the other save; never Y코인).</summary>

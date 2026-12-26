@@ -62,6 +62,9 @@ namespace SeasonReview
         public static int AddPastOpponents(SeasonData data)
         {
             int added = 0;
+            // crest-first-v1: rivals from another division have a name only; the country list knows their id
+            foreach (var name in data.RivalsFierce.Concat(data.RivalsOther))
+                if (name != null && !data.TeamIds.ContainsKey(name) && TryGet(name, out var rival)) { data.TeamIds[name] = rival; added++; }
             foreach (var season in data.PastSeasons)
             {
                 foreach (var name in season.Opponents?.Keys ?? Enumerable.Empty<string>())

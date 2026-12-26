@@ -819,6 +819,16 @@
   function compare(d, g, P) {
     const me = P.me, op = P.op, rows = P.T || [];
     const paired = !P.cup && me && op && me.played > 0 && op.played > 0;
+    // No shared table (a cup, another league): our own latest matches instead of one line in an empty box.
+    const ours = paired ? [] : (d.recent || []).filter(r => r && !r.friendly && /^[WDL]$/.test(r.res) && fin(r.gf) != null && fin(r.ga) != null);
+    if (ours.length > 2) {
+      const line = (name, list) => {
+        const n = k => list.filter(r => r.res === k).length, per = k => (list.reduce((s, r) => s + r[k], 0) / list.length).toFixed(1);
+        return [name + ' ' + list.length + '경기', [[n('W'), '승'], [n('D'), '무'], [n('L'), '패']].filter(x => x[0]).map(x => x[0] + x[1]).join(' '), per('gf'), per('ga')];
+      };
+      const sets = [['최근', ours.slice(0, 5)], ['이 대회', ours.filter(r => r.comp === g.comp)], ['홈', ours.filter(r => r.home === true)], ['원정', ours.filter(r => r.home === false)]];
+      return card('', '우리 기록', P.cup ? '상대와는 리그가 달라요' : '상대 기록은 없어요', table(['경기', '성적', '평균 득점', '평균 실점'], sets.filter(s => s[1].length).map(s => line(s[0], s[1])), [2, 3]));
+    }
     if (!paired) return card('', '전력 비교', '', div('mt-empty', P.cup ? '컵 경기는 리그 기록을 나란히 놓지 않아요.' : '같은 리그의 두 팀 기록이 있을 때 비교해요.'));
     const body = div('mta-cmp');
     body.append(div('mta-cmp-h', node('b', '', P.club), node('b', '', g.opp)));

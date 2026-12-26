@@ -127,7 +127,7 @@
   var KCD = { h2h: 4, pvs: 5, pclub: 5, lastyr: 12, run: 8, pace: 12, pbest: 6, promo: 8 };
   // md = 's' (strip) or 'c' (비서): the kind's rest is kept per place, a fact is used once in either place
   function next(d, m, mh, md) {
-    if (!h()) return null; var F = factsOf(d, m, mh); if (!F.length) return null; var o = memLoad(d), n = memNo(o, h().mcId(m)); o.M.k = o.M.k || {};
+    if (!h()) return null; var F = factsOf(d, m, mh); if (Y.cupDay && Y.cupDay(d, m)) F = F.filter(function (x) { return !/^(lastyr|pace|promo)$/.test(x.kind); }); if (!F.length) return null; var o = memLoad(d), n = memNo(o, h().mcId(m)); o.M.k = o.M.k || {};
     var f = F.filter(function (x) { var kv = o.M.k[md + x.kind]; return !C.used[x.key] && !C.kinds[md + x.kind] && freshF(o, x.key, n) && (kv == null || (kv !== n && n - kv >= (KCD[x.kind] || 0))); })[0]; if (!f) return null;
     C.used[f.key] = 1; C.kinds[md + f.kind] = 1; o.M.f[f.key] = n; o.M.k[md + f.kind] = n; return { f: f, o: o, n: n };
   }
@@ -144,8 +144,9 @@
       return { day: String(r.date).slice(0, 10), opp: cn(home ? r.away : r.home), G: G, us: us, th: th, men: (home ? r.hMen : r.aMen) || [], whole: G.filter(function (g) { return g.us; }).length === us && G.length === us + th };
     }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
     var T = (d.table || []).filter(function (r) { return r && r.team && +r.pos > 0; }), row = function (n) { return T.filter(function (r) { return is(r.team, n); })[0]; }, me = T.filter(function (r) { return r.mine === true || is(r.team, d.club); })[0];
+    if (Y.cupDay && Y.cupDay(d, m)) me = null;   // cup-talk-v1: whom our league rivals meet is no story of a cup night
     var up = me && T.filter(function (r) { return +r.pos === +me.pos - 1; })[0], g = up && (d.roundFx || []).filter(function (x) { return x && x.d && !x.r && !x.lv && (is(x.h, up.team) || is(x.a, up.team)) && Math.abs(dist(x.d)) <= 3; })[0], meets = g && (is(g.h, up.team) ? g.a : g.h), hard = meets && !is(meets, d.club) && row(meets);
-    var nx = (d.next || []).filter(function (f) { return f && f.date && f.opp && dist(f.date) > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], nr = nx && row(nx.opp);
+    var nx = (d.next || []).filter(function (f) { return f && f.date && f.opp && dist(f.date) > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0], nr = nx && (!Y.cupDay || !Y.cupDay(d, m)) && row(nx.opp);
     var came = ((d.market && d.market.arrivals) || []).filter(function (a) { return a && a.player && String(a.date || '') <= day; });
     return { cn: cn, is: is, foe: foe, P: P, met: P.filter(function (r) { return is(r.opp, foe); })[0], last: P[0] && -dist(P[0].day) <= 14 ? P[0] : null, ago: P[0] ? -dist(P[0].day) : 0, sq: d.squad || [],
       race: m.league !== false && row(foe) && me && up && +me.played >= 5 && +up.points - +me.points <= 3 && +up.points >= +me.points && hard && +hard.pos <= Math.max(3, T.length / 4) && !is(up.team, foe) ? { team: cn(up.team), today: dist(g.d) === 0 } : null,

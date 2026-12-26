@@ -748,7 +748,7 @@ namespace SeasonReview {
         private void SetPkVisible(bool on) {
             if (_pkCard == null || _pkVisible == on) return;
             _pkVisible = on; if (!on) _mvPk.ClearHot();
-            _pkCard.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            SoftShow(_pkCard, on);
         }
 
         private void SetPkText(Label lbl, ref string cache, string val) {

@@ -267,7 +267,7 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { EnsureDecoder(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" || kind == "trophy" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" || kind == "trophy" ? 240 : kind == "complogo" ? 360 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
                 }
             }
             catch (Exception) { png = null; }

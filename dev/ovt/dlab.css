@@ -26,4 +26,4 @@
 :is(.mrcard,.ht-pop)[data-ovt=dlab]{--tb:#1c0e2f;--ti:#fff;--tis:#d6c8ea;--tps:#d6c8ea;--tpi:#fff;--tpa:#ff6fa8;--tac:#ff6fa8;--tln:#6a4a92;--tc:#341d52;--tc1:#f7478f;--tc1c:#1c0e2f;--tp:#341d52;--tcr:0;--tbr:0;--tbt:#f7478f;--tbtc:#1c0e2f;--tlow:#ffb3cf;--tmg:#ffd21f;--foef:#9d86c4;--hotf:#f7478f;
 --hb:transparent;--hl:2px solid #6a4a92;--hi:#fff;--hn:#fff;--hop:.72;--hk:#f7478f;--hkc:#1c0e2f;--hr:#f7478f;--hrc:#1c0e2f;--hs:#ff6fa8;--hpf:0 0 0 3px #f7478f;--rb:#341d52;--rbr:0;--rh:#fff;--rt0:#523273;--rl:#341d52;--rg:#ffd21f;--rf:#f7478f;--rfo:#9d86c4}
 :is(.mrcard,.ht-pop)[data-ovt=dlab] :is(.mra-t,.hta-t,.mra-star>b,.mra-tag,.mra-k b,.ht-tag){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif!important;font-weight:800!important}
-:is(.mrcard,.ht-pop)[data-ovt=dlab] :is(.mra-gl li,.mra-rts>span,.hta-pl>div,.ftk-ch,.ht-kc span){background:#1c0e2f!important}
+:is(.mrcard,.ht-pop)[data-ovt=dlab] :is(.mra-gl li>span,.mra-xi,.hta-pl>div,.ftk-ch,.ht-kc span){background:#1c0e2f!important}

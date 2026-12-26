@@ -429,7 +429,7 @@ function art(k){var A = Y.d8art;return A && A[k]? A[k]:'';}
   function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : /^(D|RB|LB|CB|WB|LWB|RWB)/.test(pos) ? 'D' : 'A'; }
   function cc(v) { return v == null ? '' : v <= 72 ? 'lo' : v < 80 ? 'mid' : ''; }
   function pc(v) { return v == null ? '–' : Math.round(v) + '%'; }
-  function fitPitch(h, marker) {
+  function fitPitch(h, marker, fm) {   // fm: FM's own lanes, kept as they are
       // One lane per chip, preserving left/right order. Split malformed bands of >5 only.
       var lanes = {}, dots = [], rows = [], k = 0, xy = /left:([\d.]+)%;top:(\d+)px/g;
       h.replace(xy, function (_, x, y) { var p = { x: +x }; dots.push(p); (lanes[y] = lanes[y] || []).push(p); });
@@ -438,9 +438,10 @@ function art(k){var A = Y.d8art;return A && A[k]? A[k]:'';}
         while (r.length) rows.push(r.splice(0, 5));
       });
       rows.forEach(function (r, i) {
+        var gap = 100; r.forEach(function (p, j) { if (j) gap = Math.min(gap, p.x - r[j - 1].x); });
         r.forEach(function (p, j) {
-          var n = r.length, x = n === 1 ? Math.max(20, Math.min(80, p.x)) : n === 2 ? (j ? Math.min(81, Math.max(69, p.x)) : Math.max(19, Math.min(31, p.x))) : (j + .5) * 100 / n;
-          p.css = 'left:' + x.toFixed(2) + '%;top:' + (rows.length < 2 ? 50 : 14 + 72 * i / (rows.length - 1)).toFixed(2) + '%;--lane:' + Math.min(38, 100 / n).toFixed(2) + '%';
+          var n = r.length, x = fm ? Math.max(11, Math.min(89, p.x)) : n === 1 ? Math.max(20, Math.min(80, p.x)) : n === 2 ? (j ? Math.min(81, Math.max(69, p.x)) : Math.max(19, Math.min(31, p.x))) : (j + .5) * 100 / n;
+          p.css = 'left:' + x.toFixed(2) + '%;top:' + (rows.length < 2 ? 50 : 14 + 72 * i / (rows.length - 1)).toFixed(2) + '%;--lane:' + Math.min(38, fm ? gap : 100 / n).toFixed(2) + '%';
         });
       });
       return h.replace(/★<\/i>/g, '</i>').replace(marker, 'class="mx-pitch shp-p" style="--pitch-h:' + Math.max(260, 74 * (rows.length - 1)) + 'px"').replace(xy, function () { return dots[k++].css; });

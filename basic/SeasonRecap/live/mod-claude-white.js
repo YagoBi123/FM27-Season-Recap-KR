@@ -154,6 +154,8 @@
   }
   function nextCard(d, K, L) {
     var h = L.slice(1, 5).map(function (g) { return '<li>' + crest(d, K, Y.cleanName(g.opp), 'wl') + '<b>' + esc(Y.cleanName(g.opp)) + '</b><span>' + esc(md(g.date)) + (g.home == null ? '' : g.home ? ' 홈' : ' 원정') + '</span></li>'; }).join('');
+    var past = !h && (d.recent || []).filter(function (g) { return g && g.opp; }).slice(0, 4).map(function (g) { return '<li>' + crest(d, K, Y.cleanName(g.opp), 'wl') + '<b>' + esc(Y.cleanName(g.opp)) + '</b><span>' + esc(md(g.date)) + (g.gf == null ? '' : ' ' + g.gf + '-' + g.ga) + '</span></li>'; }).join('');
+    if (past) return card('nx', '마지막 경기들', '', '<ul>' + past + '</ul>', 'data-v6tab="matches"');
     return card('nx', '그다음', '', h ? '<ul>' + h + '</ul>' : '<p class="wh-em">아직 정해진 경기가 없어요.</p>', 'data-v6tab="matches"');
   }
   function menCard(d) {

@@ -60,3 +60,5 @@ html[data-comp=dfb]{--p-bg:#fbfffc;--p-b2:#e7f3ec;--p-in:#062f20;--p-dm:#46655a;
 html[data-comp=dsc]{--p-bg:#fffdf6;--p-b2:#f3e8cf;--p-in:#14110a;--p-dm:#62573f;--p-ac:#8a5a00;--p-rl:#b98f3e;--p-m:#0e0e10;--p-mi:#f3dfae;--p-hb:#0e0e10;--p-hi:#f3dfae;--p-hx:linear-gradient(#d8b26a,#d8b26a) 0 3px/100% 1px no-repeat,linear-gradient(#d8b26a,#d8b26a) 0 calc(100% - 3px)/100% 1px no-repeat;--p-hp:16px}
 html:not([data-comp="dfb"]):not([data-comp="dsc"]) .ud-st .cpkb .k-ck.h.c3 b{font-size:2.900em}html[data-comp="dsc"] .cpkb .k-ck.h.c3 b{font-size:3.800em}
 html[data-comp="dsc"] .ud-st .kb-br h2{min-width:0;overflow:hidden;text-overflow:ellipsis}html[data-comp="dsc"] .ud-st .kb-br :is(p,.cpbs){flex:none}
+.sb .nm>u{grid-column:1}.sb .nm>strong{grid-area:1/2}.sb .nm>b{grid-area:2/1/3/-1}
+.ud-me .cp-ph>strong{display:none}

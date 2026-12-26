@@ -15,29 +15,24 @@ namespace SeasonReview
         internal readonly List<Shape> Shapes = new(256);
         internal readonly List<Word> Words = new(64);
         internal readonly List<Picture> Pictures = new(16);
-        internal float A = 1f, W = 1456f, H = 818f;
+        internal float A = 1f, W = 1456f, H = 818f, Z = 1f, Dx, Dy;   // everything drawn from now on is Z times as large and then lies Dx, Dy further right and down
+        internal CastGrip.Area Body;   // the card of this frame before it is moved; W 0 = none that could be pulled
         private int _from;
 
-        internal void Begin(float w, float h) { Points.Clear(); Shapes.Clear(); Words.Clear(); Pictures.Clear(); A = 1f; W = w; H = h; }
-
-        /// <summary>Puts another frame on top of this one.</summary>
-        internal void Join(CastInk top)
-        {
-            int at = Points.Count;
-            Points.AddRange(top.Points); Words.AddRange(top.Words); Pictures.AddRange(top.Pictures);
-            foreach (var one in top.Shapes) { var shape = one; shape.From += at; Shapes.Add(shape); }
-        }
+        internal void Begin(float w, float h) { Points.Clear(); Shapes.Clear(); Words.Clear(); Pictures.Clear(); A = 1f; W = w; H = h; Lay(1f, 0f, 0f); Body = default; }
+        internal void Lay(float z, float dx, float dy) { Z = z; Dx = dx; Dy = dy; }
+        internal void Card(float x, float y, float w, float h) => Body = new CastGrip.Area { X = x, Y = y, W = w, H = h };
 
         // ---- shapes ----
         internal void Start() => _from = Points.Count;
-        internal void To(float x, float y) { Points.Add(x); Points.Add(y); }
+        internal void To(float x, float y) { Points.Add(x * Z + Dx); Points.Add(y * Z + Dy); }
         internal void Fill(int rgb, float a) => End(rgb, a, 0f, true);
         internal void Stroke(int rgb, float a, float wide, bool closed = false) => End(rgb, a, wide, closed);
         private void End(int rgb, float a, float wide, bool closed)
         {
             int n = (Points.Count - _from) / 2; a *= A;
             if (n < 2 || wide <= 0f && n < 3 || !(a > .004f)) { Points.RemoveRange(_from, Points.Count - _from); return; }
-            Shapes.Add(new Shape { From = _from, Count = n, Rgb = rgb, A = Math.Min(1f, a), Wide = wide, Closed = closed });
+            Shapes.Add(new Shape { From = _from, Count = n, Rgb = rgb, A = Math.Min(1f, a), Wide = wide * Z, Closed = closed });
         }
 
         internal void Line(float x0, float y0, float x1, float y1, int rgb, float a, float wide) { Start(); To(x0, y0); To(x1, y1); Stroke(rgb, a, wide); }
@@ -56,6 +51,14 @@ namespace SeasonReview
             for (int i = 0; i <= 5; i++) { double t = (quarter + i / 5.0) * Math.PI / 2; To(x + r * (float)Math.Cos(t), y + r * (float)Math.Sin(t)); }
         }
 
+        /// <summary>A field with round corners: the head of a card (foot = the lower two are round as well).</summary>
+        internal void Band(float x, float y, float w, float h, float round, bool foot, int from, int to, float a = 1f)
+        {
+            if (w <= 2 * round) return;
+            float low = foot ? round : 0f;
+            Box(x, y, round + 1f, h, round, 0, 0, low, from, a); Box(x + w - round - 1f, y, round + 1f, h, 0, round, low, 0, to, a); Field(x + round, y, w - 2 * round, h, 0, 0, from, to, a);
+        }
+
         /// <summary>The bright field of the plates: one colour running into the other, its ends slanted by lean units (0 = straight).</summary>
         internal void Field(float x, float y, float w, float h, float leanL, float leanR, int from, int to, float a = 1f)
         {
@@ -70,7 +73,7 @@ namespace SeasonReview
             }
         }
 
-        internal void Dot(float x, float y, float r, int rgb, float a) { Start(); for (int i = 0; i < 20; i++) { double t = i * Math.PI / 10; To(x + r * (float)Math.Cos(t), y + r * (float)Math.Sin(t)); } Fill(rgb, a); }
+        internal void Dot(float x, float y, float r, int rgb, float a) { int n = r > 18 ? 40 : 20; Start(); for (int i = 0; i < n; i++) { double t = i * 2 * Math.PI / n; To(x + r * (float)Math.Cos(t), y + r * (float)Math.Sin(t)); } Fill(rgb, a); }
 
         // ---- words and pictures ----
         internal void Say(string text, float x, float y, float w, float size, int rgb, float a = 1f, int align = -1)
@@ -79,20 +82,20 @@ namespace SeasonReview
             if (string.IsNullOrEmpty(text) || !(a > .004f)) return;
             float wide = Em(text) * size;
             if (wide > w && w > 0) size *= w / wide;   // smaller, never cut
-            Words.Add(new Word { Text = text, X = x, Y = y, W = w, Size = size, Rgb = rgb, A = Math.Min(1f, a), Align = align });
+            Words.Add(new Word { Text = text, X = x * Z + Dx, Y = y * Z + Dy, W = w * Z, Size = size * Z, Rgb = rgb, A = Math.Min(1f, a), Align = align });
         }
         internal void Show(string key, float x, float y, float w, float h, float round, float a = 1f)
         {
             a *= A;
-            if (key != null && a > .004f) Pictures.Add(new Picture { Key = key, X = x, Y = y, W = w, H = h, Round = round, A = Math.Min(1f, a) });
+            if (key != null && a > .004f) Pictures.Add(new Picture { Key = key, X = x * Z + Dx, Y = y * Z + Dy, W = w * Z, H = h * Z, Round = round * Z, A = Math.Min(1f, a) });
         }
 
-        /// <summary>How wide a bold line is, in letter heights: a little more than FM's font needs.</summary>
+        /// <summary>How wide a bold line is, in letter heights: a little more than FM's font needs. Measured on jacob's screen 12-26: a Korean letter 1.08, the space between two words .52.</summary>
         internal static float Em(string text)
         {
             float w = 0f;   // the same widths as BandEm: FM's own letters are wider than a browser's, and a label that is too narrow is cut
             foreach (char c in text ?? "")
-                w += c >= 0x2e80 ? 1.03f : c is ' ' ? .34f : c is '.' or ',' or ':' or '\'' or '′' or 'i' or 'l' or 'I' or 'j' or 't' or 'f' or '-' or '/' ? .39f : c is 'M' or 'W' or 'm' or 'w' or '%' ? .97f : c is >= 'A' and <= 'Z' ? .76f : .63f;
+                w += c >= 0x2e80 ? 1.09f : c is ' ' ? .53f : c is '.' or ',' or ':' or '\'' or '′' or 'i' or 'l' or 'I' or 'j' or 't' or 'f' or '-' or '/' ? .39f : c is 'M' or 'W' or 'm' or 'w' or '%' ? .97f : c is >= 'A' and <= 'Z' ? .76f : .63f;
             return w;
         }
 
@@ -111,6 +114,15 @@ namespace SeasonReview
             if (rgb < 0) return none;
             float light = (.299f * (rgb >> 16 & 255) + .587f * (rgb >> 8 & 255) + .114f * (rgb & 255)) / 255f;
             return light < .32f ? Mix(rgb, 0xffffff, (.32f - light) / (1f - light) * .9f) : light > .92f ? Mix(rgb, 0x808890, .15f) : rgb;
+        }
+        /// <summary>The same colour as clear as a shirt (jacob 12-26: Leyton came out as brick, Leeds as mustard). Greys stay grey.</summary>
+        internal static int Vivid(int rgb)
+        {
+            float r = (rgb >> 16 & 255) / 255f, g = (rgb >> 8 & 255) / 255f, b = (rgb & 255) / 255f, most = Math.Max(r, Math.Max(g, b)), least = Math.Min(r, Math.Min(g, b));
+            if (most - least < .16f * most || most < .02f) return rgb;
+            float s = (most - least) / most, full = Math.Min(1f, s * 1.45f), v = Math.Clamp(most * 1.25f, .62f, .92f);
+            int One(float c) => (int)(v * (1f - full * (most - c) / (most - least)) * 255f + .5f);
+            return One(r) << 16 | One(g) << 8 | One(b);
         }
     }
 

@@ -79,7 +79,7 @@ namespace SeasonReview
             if (v.Kind == "live") return v.Play.Age > MomentLiveFor + Math.Clamp(_ifDelay, 0, 30) || MomentLeft() || IsFullTimePeriod(LiveMatch.MatchNow?.period);
             if (v.Hangs)   // FM changes its screens on the way to the talk: gone only when that takes longer than a blink
             {
-                if (v.Play.Age > MomentTalkWait) return true;
+                if (v.Play.Age > (v.Play.Hero ? InFmMomentStore.CeremonyMs / 1000d : MomentTalkWait)) return true;
                 if (PanelWatch.TeamReport || MomentTalk || !MomentLeft() && !LiveMatch.LeftAfterFullTime) { v.AwayAt = DateTime.MinValue; return false; }
                 if (v.AwayAt == DateTime.MinValue) v.AwayAt = DateTime.UtcNow;
                 return (DateTime.UtcNow - v.AwayAt).TotalSeconds > MomentTalkBlink;
@@ -211,16 +211,37 @@ namespace SeasonReview
             return cap.yMax > line - 90f * DeskUnit && cap.yMin < line && cap.yMin > sh * .5f ? cap.yMin - 6f * DeskUnit : line;
         }
 
+        private static (float W, float H, float Pic) MomentShape(MomentForm form) => form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), MomentForm.Small => (480f, 270f, 480f), _ => (800f, 450f, 800f) };
+        private static float MomentUnit(float wide)
+        {
+            float small = InFmCfg.GetStr("ui", "mosize", "m") == "s" ? .78f : 1f, k = PpPanelScale();
+            return Mathf.Min(Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f) * small) / k, Screen.width / k * .94f / wide);
+        }
+
+        /// <summary>arrange-more-v1: the first place of a scene of the match, for its frame in '배치 바꾸기'.</summary>
+        private Rect MomentSeat(MomentForm form, float zoom)
+        {
+            var (w, h, _) = MomentShape(form);
+            float q = MomentUnit(w), sw = Screen.width / PpPanelScale(), sh = Screen.height / PpPanelScale(); w *= q; h *= q;
+            return new Rect((sw - w) / 2f, form == MomentForm.Thin ? LineTop(sh) - h : form == MomentForm.Small ? (sh - h) * .3f : sh - h - 40f * q, w * zoom, h * zoom);
+        }
+
+        // Its place was given back or undone while it is on screen: seated anew.
+        private void ReseatMoment(InFmMover mover)
+        {
+            foreach (var v in new[] { _moment, _momentSave })
+                if (v is { Playing: true, Moved: true } && ReferenceEquals(MomentMover(v), mover)) { FreeMoment(v); PlaceMoment(v); HoldMoment(v); }
+        }
+
         private void PlaceMoment(MomentView v)
         {
             if (PlaceWall(v)) return;
             v.Form = MomentFormOf(v);
             float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k;
             bool screen = v.Form == MomentForm.Screen, words = v.Form is MomentForm.Band or MomentForm.Thin;
-            var (w, h, pic) = v.Form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), MomentForm.Small => (480f, 270f, 480f), _ => (800f, 450f, 800f) };
+            var (w, h, pic) = MomentShape(v.Form);
             // One unit of the mockup. The small lines keep about twelve real pixels, whatever the size chosen.
-            float small = InFmCfg.GetStr("ui", "mosize", "m") == "s" ? .78f : 1f;
-            float q = Mathf.Min(Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f) * small) / k, sw * .94f / w);
+            float q = MomentUnit(w);
             BandRect(v.Root, 0f, 0f, sw, sh);
             float cw = screen ? sw : w * q, ch = screen ? sh : h * q, x = (sw - cw) / 2f, y = 0f;
             v.Fit = MomentFit(v);
@@ -435,7 +456,7 @@ namespace SeasonReview
             if (_momentOffAsk || _momentCloseAsk)
             {
                 bool off = _momentOffAsk; _momentOffAsk = _momentCloseAsk = false;
-                if (off) InFmCfg.QueueMomentOff(v.Kind);
+                if (off) InFmCfg.QueueMomentOff(v.Save ? v.Kind : InFmMomentStore.SwitchOf(v.Play.Key));
                 Plugin.L.LogInfo("[moment] " + v.Kind + (off ? " switched off by the user" : " closed (×)"));
                 _momentEndAt = DateTime.UtcNow;
                 if (v.Save) { FreeMoment(v); v.Playing = false; SetScorerDisplay(v.Root, false); return true; }

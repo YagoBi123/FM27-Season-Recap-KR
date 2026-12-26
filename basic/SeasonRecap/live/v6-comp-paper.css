@@ -47,7 +47,7 @@ html .jg-tabs.jg-tabs button.on{background:var(--p-hb);border-color:var(--p-hb);
 html .jg.jg-daily table th{color:var(--p-dm)!important}html .jg.jg-daily :is(.of-links,.jg-sec,section,header:not(.jg-mast),div)>b:not(:is(.jg-pit,.jg-next,.jg-score,.jg-cpt) *){color:var(--p-in)!important}
 html .jg.jg-daily tr.us.us>td{background:var(--p-hb)!important;color:var(--p-hi)!important}html .jg.jg-daily tr.us.us>td *{color:inherit!important}
 /* 시즌 결산(야고비 기본 모양): 첫 띠와 판 제목만 그 대회처럼. 다른 모양(깔끔, 수첩, 중계 등)은 고른 그대로 둔다 */
-#view-review#view-review#view-review#view-review .da-hero{border:0;background:linear-gradient(90deg,var(--p-m) 34%,transparent 62%,var(--p-m) 92%),var(--z-art) 50% 42%/cover no-repeat,var(--p-m);color:var(--p-mi);--da-gold:var(--p-gd,#ffd16f)}
+#view-review#view-review#view-review#view-review .da-hero{border:0;background:linear-gradient(90deg,var(--p-m) 34%,color-mix(in srgb,var(--p-m) 86%,transparent) 62%,var(--p-m) 92%),var(--z-art) 50% 42%/cover no-repeat,var(--p-m);color:var(--p-mi);--da-gold:var(--p-gd,#ffd16f)}
 #view-review#view-review#view-review#view-review .da-hero :is(h2,p,b,strong,small,span,i,u):not(.dh-t>span,.me *,[class^="r"],.dh-row *){color:var(--p-mi)}#view-review#view-review#view-review#view-review .da-hero .dh-t em{color:var(--da-gold)}
 #view-review#view-review#view-review#view-review .da-hero .dh-k{background:color-mix(in srgb,var(--p-m) 82%,var(--p-mi))}#view-review#view-review#view-review .da-medals{background:color-mix(in srgb,var(--p-m) 12%,var(--card))}
 #view-review#view-review#view-review .da-box>header{display:flex;align-items:center;min-height:31px;margin-bottom:9px;padding:4px var(--p-hp,14px);background:var(--p-hx,none),var(--p-hb);clip-path:var(--p-hc,none);border-radius:var(--p-hr,0);color:var(--p-hi)}
@@ -65,3 +65,5 @@ html[data-theme="light"] #main#main .gx7 .gx7-cap .gx7-side:not(.gx7-keeper *),h
 html[data-theme="light"] #view-game .ybl :is(.wm-yb i,.ybl-b em){color:#0b7a3e!important}#view-game .ph-fm .d.d{background:#4d5563}
 html[data-theme="light"] #main#main .pm-lg .pm-lg-h span{color:var(--muted)}html[data-theme="light"] #view-game .mdt.mta .mta-tabs button.on{color:var(--on-main,#fff)}
 html #main#main #toasts .np-toast .np-tx.np-tx{color:#5c4a24}
+html .jg.jg-daily .jg-rate .mom td{background:color-mix(in srgb,var(--p-ac) 22%,var(--p-bg))}
+html[data-uiskin=claude-liga] #view-review#view-review#view-review#view-review .da-hero{--p-m:#1f1210;--p-mi:#fff;--p-gd:#ffd16f}

@@ -324,5 +324,27 @@ namespace SeasonReview
             /// <summary>For our n-th goal of the match; null = not known (yet).</summary>
             internal double? Of(int goal) => _known.TryGetValue(goal, out double c) ? c : null;
         }
+
+        /// <summary>Pushes points that lie nearer than gap to each other apart, inside the box. The others stay where they are.</summary>
+        internal static void Apart(float[] x, float[] y, float gap, float left, float top, float right, float foot)
+        {
+            int n = x.Length;
+            for (int round = 0; round < 60; round++)
+            {
+                bool any = false;
+                for (int i = 0; i < n; i++) { x[i] = Math.Clamp(x[i], left, right); y[i] = Math.Clamp(y[i], top, foot); }
+                for (int i = 0; i < n; i++)
+                    for (int j = i + 1; j < n; j++)
+                    {
+                        float dx = x[j] - x[i], dy = y[j] - y[i], far = (float)Math.Sqrt(dx * dx + dy * dy);
+                        if (far >= gap - .3f) continue;
+                        any = true;
+                        if (far < .5f) { double turn = (i * 5 + j) * 2.4; dx = (float)Math.Cos(turn); dy = (float)Math.Sin(turn); far = 1f; }
+                        float by = (gap - Math.Min(far, gap)) / 2f / far; x[i] -= dx * by; y[i] -= dy * by; x[j] += dx * by; y[j] += dy * by;
+                    }
+                if (!any) return;
+            }
+            for (int i = 0; i < n; i++) { x[i] = Math.Clamp(x[i], left, right); y[i] = Math.Clamp(y[i], top, foot); }
+        }
     }
 }

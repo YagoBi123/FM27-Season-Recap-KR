@@ -213,6 +213,7 @@ namespace SeasonReview
                 long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
                 using var scaleFrame = BeginInFmScaleFrame();
+                TickSoft();   // soft-v1
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
                 if (InFmStepAside() || wasAside)
                 {
@@ -1345,16 +1346,16 @@ namespace SeasonReview
 
         /// <summary>True / false when the font asset can / cannot draw '한' (loading the glyph if it may);
         /// null when this game build cannot tell.</summary>
-        private static bool? CanDrawHangul(object fontAsset, bool searchFallbacks)
+        private static bool? CanDrawHangul(object fontAsset, bool searchFallbacks, char letter = '한')
         {
             if (fontAsset == null) return null;
             try
             {
                 var type = fontAsset.GetType();
                 var byChar = type.GetMethod("HasCharacter", new[] { typeof(char), typeof(bool), typeof(bool) });
-                if (byChar != null) return (bool)byChar.Invoke(fontAsset, new object[] { '한', searchFallbacks, true });
+                if (byChar != null) return (bool)byChar.Invoke(fontAsset, new object[] { letter, searchFallbacks, true });
                 var byCode = type.GetMethod("HasCharacter", new[] { typeof(int), typeof(bool), typeof(bool) });
-                if (byCode != null) return (bool)byCode.Invoke(fontAsset, new object[] { (int)'한', searchFallbacks, true });
+                if (byCode != null) return (bool)byCode.Invoke(fontAsset, new object[] { (int)letter, searchFallbacks, true });
             }
             catch (Exception) { /* unknown */ }
             return null;
@@ -1384,11 +1385,11 @@ namespace SeasonReview
         /// <summary>font-file-v1: Malgun Gothic straight from its Windows file. Asking Unity for an installed font by name took
         /// 0.04-2.3 s in one frame (53 logged steps, 10 of them about 1 s or more). Null when this game build or PC cannot;
         /// the by-name way follows then.</summary>
-        private static UnityEngine.Object FileFontAsset()
+        private static UnityEngine.Object FileFontAsset(string name = "malgun.ttf", char letter = '한', int atlas = 1024)
         {
             try
             {
-                string file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "malgun.ttf");
+                string file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), name);
                 if (!System.IO.File.Exists(file)) return null;
                 var type = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
                            ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
@@ -1402,10 +1403,10 @@ namespace SeasonReview
                 if (make == null) return null;
                 // The same numbers CreateFontAsset(Font) uses, so the text looks the same.
                 var mode = Enum.Parse(make.GetParameters()[4].ParameterType, "SDFAA");
-                var asset = make.Invoke(null, new object[] { file, 0, 90, 9, mode, 1024, 1024 }) as UnityEngine.Object;
+                var asset = make.Invoke(null, new object[] { file, 0, 90, 9, mode, atlas, atlas }) as UnityEngine.Object;
                 if (asset == null) return null;
                 asset.hideFlags = HideFlags.HideAndDontSave;
-                if (CanDrawHangul(asset, false) == true) return asset;
+                if (CanDrawHangul(asset, false, letter) == true) return asset;
                 UnityEngine.Object.Destroy(asset);
             }
             catch (Exception e) { Plugin.L.LogDebug("Panel: font file unavailable: " + e.Message); }
@@ -2624,18 +2625,57 @@ namespace SeasonReview
             return text;
         }
 
-        internal static string NoEmoji(string text)
+        internal static bool HasLatinExtra(string text) { foreach (char c in text ?? "") if (c >= '\u0100' && c <= '\u024F') return true; return false; }
+
+        // latin-font-v1 (jacob's match 12-26, 'Marković' stood there as 'Markovic'): Malgun Gothic has no ć, ş or ő. Segoe UI, whose letters
+        // Malgun uses for its own Latin, is hung under the panel's font once, from its Windows file, and only when a name needs it.
+        // Any step that this game build lacks leaves the plain letters.
+        private static UnityEngine.Object _latinUnder, _latinFont; private static int _latinTries;
+        private bool LatinReady => _haveFont && _latinUnder != null && _latinUnder == _font.fontAsset;
+        private void LearnLatin()
+        {
+            if (_latinTries >= 3 || !_haveFont || LatinReady) return;
+            _latinTries++;
+            var clock = System.Diagnostics.Stopwatch.StartNew(); string how = "no font asset";
+            try
+            {
+                UnityEngine.Object asset = _font.fontAsset;
+                if (asset != null)
+                {
+                    bool can = CanDrawHangul(asset, true, 'ć') == true; how = "already there";
+                    if (!can)
+                    {
+                        how = "not added";
+                        if (_latinFont == null) _latinFont = FileFontAsset("segoeui.ttf", 'ć', 512);
+                        var table = _latinFont == null ? null : asset.GetType().GetProperty("fallbackFontAssetTable");
+                        if (table != null)
+                        {
+                            var list = table.GetValue(asset);
+                            if (list == null) { list = Activator.CreateInstance(table.PropertyType); table.SetValue(asset, list); list = table.GetValue(asset); }
+                            list?.GetType().GetMethod("Add")?.Invoke(list, new object[] { _latinFont });
+                            can = CanDrawHangul(asset, true, 'ć') == true; if (can) how = "added";
+                        }
+                    }
+                    if (can) _latinUnder = asset;
+                }
+            }
+            catch (Exception e) { how = e.GetBaseException().Message; }
+            Plugin.L.LogInfo("[font] letters such as ć: " + how + ", " + clock.ElapsedMilliseconds + " ms");
+        }
+
+        internal static string NoEmoji(string text) => NoEmoji(text, false);
+        internal static string NoEmoji(string text, bool latin)
         {
             if (string.IsNullOrEmpty(text)) return "";
             text = NameEntities(text);
             bool any = false;
-            foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
+            foreach (char c in text) if (GlyphOut(c) || (!latin && c >= '\u0100' && c <= '\u024F')) { any = true; break; }
             if (!any) return text;
             var sb = new System.Text.StringBuilder(text.Length);
             foreach (char c in text)
             {
                 if (GlyphOut(c)) continue;
-                if (c >= '\u0100' && c <= '\u024F') { sb.Append(Plain(c)); continue; }
+                if (!latin && c >= '\u0100' && c <= '\u024F') { sb.Append(Plain(c)); continue; }
                 sb.Append(c);
             }
             return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();

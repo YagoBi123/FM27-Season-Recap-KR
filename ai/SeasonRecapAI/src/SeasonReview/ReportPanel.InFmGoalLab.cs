@@ -591,7 +591,7 @@ namespace SeasonReview
         // The figure often comes a moment after the plate: it stretches then.
         private void PumpLongGoal(GoalLab g, float age, float total)
         {
-            if (g.Long || g.Kind != LabKind.Goal || g.Folded || _igTheirs || _igMode != IgMode.Band || g.Text != "GOAL" || g.GoalWord == null || total - age < 1.6f) return;
+            if (_gtUp || g.Long || g.Kind != LabKind.Goal || g.Folded || _igTheirs || _igMode != IgMode.Band || g.Text != "GOAL" || g.GoalWord == null || total - age < 1.6f) return;
             if (CastChance(_igHomeScored ? GoalShownHs : GoalShownAs) is not { } chance) return;
             g.Long = true;
             int o = CastMath.LongO(chance);

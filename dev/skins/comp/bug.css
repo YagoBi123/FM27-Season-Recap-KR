@@ -6,6 +6,8 @@
 .cpkb .cr .cpc{width:4.400em;height:4.400em}.cpkb .none .cr{display:none}
 .cpkb .cd{font-family:var(--z-num);font-size:3.6em;font-weight:900;letter-spacing:-.01em}.cpkb .cd.h{font-family:inherit;letter-spacing:-.08em}
 .cpkb .dg{font-family:var(--z-num);font-size:6em;font-weight:900;letter-spacing:-.04em;font-variant-numeric:lining-nums}.cpkb .dg.d2{letter-spacing:-.07em}.cpkb .dg i{align-self:flex-end;margin:0 0 .75em .15em;font-family:var(--z-kr,Pretendard Variable,Pretendard,sans-serif);font-size:.26em;font-weight:800;letter-spacing:0}
+/* 유럽 대회와 컵: 순위 대신 홈, 원정 또는 1차전 점수 */
+.cpkb.cpkb .dg.cpha b{font-family:var(--z-kr,Pretendard Variable,Pretendard,sans-serif);font-size:.44em;font-weight:850;letter-spacing:-.05em}.cpkb.cpkb .dg.cpleg{flex-direction:column}.cpkb.cpkb .dg.cpleg b{font-size:.8em}.cpkb.cpkb .dg.cpleg i{align-self:center;margin:.1em 0 0;font-size:.24em}
 .kb-ph{position:absolute;z-index:1;right:var(--z-gx);bottom:0;width:26em;height:25em}.kb-ph.lores{height:min(23em,460px)}
 .kb-sc{display:none}.kb-br{position:absolute;z-index:4;left:var(--z-gx);right:var(--z-gx);bottom:0;display:flex;align-items:center;gap:1.300em;height:4.600em}.cph .kb-br .cp{font-size:1.25em;font-weight:850;white-space:nowrap}.cph .kb-br h2{font-size:1.9em;font-weight:900;letter-spacing:-.05em;line-height:1.15;white-space:nowrap}.kb-br p{display:flex;gap:1em;min-width:0;font-size:1.12em;font-weight:700;white-space:nowrap}.cph .kb-br em{font-weight:850}.kb-br .cpbs{margin-left:auto}
 /* 경기 중 */

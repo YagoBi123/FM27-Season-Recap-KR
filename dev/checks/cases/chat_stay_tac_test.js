@@ -1,4 +1,4 @@
-// chat-stay-v2: with FM's 전술 screen open during live play (the version answer says tc) the fan chat over the game stays
+// chat-tac-off-v1 (jacob 12-26, reverses chat-stay-v2): with FM's 전술 screen open during live play (the version answer says tc) the fan chat steps aside in the default mode too, and comes back
 // chat-stay-3d-v1 (#344): with 보이는 때 = '하이라이트 때만' (third argument 3d) it steps aside there and comes back after
 // usage: node chat_stay_tac_test.js <live dir> <port> [3d]
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
@@ -13,4 +13,4 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const before = await has(); console.log('before', before);
   let tc = false; await ov.route('**/api/version*', async r => { const resp = await r.fetch(); let j; try { j = await resp.json(); } catch (e) { return r.fulfill({ response: resp }); } if (tc) j.tc = 1; r.fulfill({ response: resp, body: JSON.stringify(j) }); });
   await sleep(1500); tc = true; const seen = []; for (let i = 0; i < 14; i++) { await sleep(500); seen.push(await has()); }
-  console.log('tactics open 7 s', seen.join(','), 'tacOn', await ov.evaluate(() => !!YG.state.fmTcAt)); tc = false; await sleep(2500); const back = await has(); const ok = (D3 ? before && seen.slice(-4).every(x => !x) : seen.every(Boolean)) && !!back && !errs.length; console.log('back', back, ok ? 'OK chat-stay-tac' : 'FAIL chat-stay-tac', errs.join(' | ')); process.exitCode = ok ? 0 : 1; await b.close(); srv.kill(); })();
+  console.log('tactics open 7 s', seen.join(','), 'tacOn', await ov.evaluate(() => !!YG.state.fmTcAt)); tc = false; await sleep(2500); const back = await has(); const ok = before && seen.slice(-4).every(x => !x) && !!back && !errs.length; console.log('back', back, ok ? 'OK chat-stay-tac' : 'FAIL chat-stay-tac', errs.join(' | ')); process.exitCode = ok ? 0 : 1; await b.close(); srv.kill(); })();

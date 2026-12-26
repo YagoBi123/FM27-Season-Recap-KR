@@ -588,17 +588,20 @@
   }
   function plog(t) { try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[pnote] ' + t }); } catch (e) { } }
   function choose(c, now, ev, key) { var k = choose0(c, now, ev, key); if (k) plog('show ' + (k._id || '?') + ' ' + c.min + '′ ' + (BMODE ? 'board' : 'note') + (ev ? ' on ' + ev.k : '') + ' · ' + String(k.t || '').replace(/<[^>]*>/g, '').slice(0, 40)); return k; }
+  // notes that live on our league's table, its scorers, our next league match or another cup
+  var LG_NOTE = { race: 1, proj: 1, mini: 1, oppform: 1, form: 1, posflow: 1, teamrace: 1, lgrank: 1, goalobj: 1, next: 1, nextg: 1, cup: 1, xgtop: 1 };
   function choose0(c, now, ev, turnKey) {
     syncExtra();
-    var off = cfg().off, fjOn = !!(H.fj && H.fj()), ok = function (k) { return !off[k.cat] && !(BMODE && (BX[k.id] || k.cat === 'player')) && (!k.fj || fjOn) && !(fjOn && FJ_SKIP[k.id]); }, tryK = function (k, key) { if (!ok(k) || S.shown[key || k.id]) return null; var r = null; try { r = k.make(c); } catch (e) { r = null; } if (r && BMODE && !r.l1) r = null;   /* board-v1: picture-only cards (rank lists) have no line to show */
-      if (!r) return null;
+    var off = cfg().off, fjOn = !!(H.fj && H.fj()), cup = Y.cupDay ? Y.cupDay(c.d, c.m) : null, lg = function (r) { return !!(cup && r && Y.lgTalk([r.tag, r.t, r.l1, r.l2].join(' '), cup.name)); },   // cup-talk-v1: a cup night has no league notes
+      ok = function (k) { return !(cup && LG_NOTE[k.id]) && !off[k.cat] && !(BMODE && (BX[k.id] || k.cat === 'player')) && (!k.fj || fjOn) && !(fjOn && FJ_SKIP[k.id]); }, tryK = function (k, key) { if (!ok(k) || S.shown[key || k.id]) return null; var r = null; try { r = k.make(c); } catch (e) { r = null; } if (r && BMODE && !r.l1) r = null;   /* board-v1: picture-only cards (rank lists) have no line to show */
+      if (!r || lg(r)) return null;
       r._id = k.id; r._cat = k.cat;
       if (ev && ev.goal) { r.goal = ev.goal; r.goalMin = ev.goalMin; }
       r.them = k.cat === 'opp' || !!(ev && ev.k === 'goal_them');
       r._col = r.them ? c.T.col : c.U.col;
       r._opp = c.T.col;
       S.shown[key || k.id] = 1;
-      if (SIDE[k.id] && r.s === undefined) { try { r.s = SIDE[k.id](c, r); } catch (e) { r.s = null; } }
+      if (SIDE[k.id] && r.s === undefined) { try { r.s = SIDE[k.id](c, r); } catch (e) { r.s = null; } if (cup && r.s && (/^(h2h|clean|tally|topg|next)$/.test(k.id) || Y.lgTalk(r.s.join(' '), cup.name))) r.s = null; }
       return r;
     };
     var resume = pendingTurn;
@@ -615,7 +618,7 @@
             (ev.k === 'yellow' ? p.yellow === true || p.yellow === 1 : +p.on > 0 && +p.on <= c.min));
         })) return null;
       }
-      if (book && book.card) try { var hit = book.card(c,ev,S,H,off,fjOn); if (hit) return hit; } catch (_) {}
+      if (book && book.card) try { var hit = book.card(c,ev,S,H,off,fjOn); if (hit && !lg(hit)) return hit; } catch (_) {}
     }
     if (ev) { c.ev = ev; for (var i = 0; i < CARDS.length; i++) { var k = CARDS[i]; if (k.sit && k.sit.indexOf(ev.k) >= 0) { var r = tryK(k, k.id + ':' + (ev.name || '') + ':' + c.min); if (r) return r; } } c.ev = null; return null; }
     // Only an owner that can hold this turn supplies a key. Preserve the exact
@@ -641,7 +644,7 @@
     if (!pnScore(c.m)) return book && book.card ? book.card(c,null,S,H,off,fjOn) : null;
     if (resume && resume.random) return deal(resume.list, true);
     if (!resume) { var mine = myCard(c); if (mine) return mine; }   // my-card-v1
-    if (!resume && book && book.card) try { var line = book.card(c,null,S,H,off,fjOn); if (line) return line; } catch (_) {}
+    if (!resume && book && book.card) try { var line = book.card(c,null,S,H,off,fjOn); if (line && !lg(line)) return line; } catch (_) {}
     var timed = resume ? resume.list : CARDS.filter(function (k) { return k.at && c.min >= k.at[0] && c.min <= k.at[1]; });
     var immediate = deal(timed, false);
     if (immediate || pendingTurn) return immediate;

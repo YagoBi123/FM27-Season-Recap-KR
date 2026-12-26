@@ -44,6 +44,7 @@ namespace SeasonReview
             PlaceMoment(v);
             if (v.Form != MomentForm.Wall)
             {
+                if (v.Play.Hero) { Plugin.L.LogInfo("[moment] no free wall for the title's poster"); EndMoment(now); return true; }   // its scene has played
                 Plugin.L.LogInfo("[moment] " + v.Kind + ": no free wall in the team talk" + (seen ? "" : " (its panels were not found)") + ", thin band");
                 v.Began = now;
                 SetScorerDisplay(v.Root, true);
@@ -84,7 +85,7 @@ namespace SeasonReview
             if (!v.Talk || !v.Hangs || v.Stage == null || !PanelWatch.TalkBox(out var talk)) { if (v.Form == MomentForm.Wall) v.Form = MomentForm.Thin; return false; }
             var room = new WallRoom(talk); float sw = room.W, sh = room.H, q = room.Q, gap = room.Gap, k = PpPanelScale();
             v.Half = true;
-            float tall = PosterH / PosterW, first = v.Kind != "mom" && ShowsScore(v.Art.Nodes, v.Marks) ? WinTall : tall;
+            float tall = PosterH / PosterW, first = v.Kind != "mom" && !v.Play.Hero && ShowsScore(v.Art.Nodes, v.Marks) ? WinTall : tall;
             bool Spot(bool atRight, float below, out Rect at, float high) => WallSpot(room, atRight, high, below, out at);
             float top = PosterTop * q;
             bool mom = v.Mate?.Ready == true;
@@ -164,17 +165,17 @@ namespace SeasonReview
             }
             v.Posters[0].Box.Add(v.Clip);
             if (v.Mate != null) v.Posters[1].Box.Add(v.Mate.Clip);
-            if (v.Kind == "mom" || ShowsScore(v.Art.Nodes, v.Marks)) return;
+            if (v.Kind == "mom" || !v.Play.Hero && ShowsScore(v.Art.Nodes, v.Marks)) return;
             // The score under a win that has none of its own: our club's colour, both crests, who won.
             v.Plate = BandBox(v.Posters[0].Box);
-            v.Plate.style.backgroundColor = new StyleColor(Pc((byte)(v.Ink >> 16), (byte)(v.Ink >> 8), (byte)v.Ink));
+            v.Plate.style.backgroundColor = new StyleColor(v.Play.Hero ? Set51.Panel : Pc((byte)(v.Ink >> 16), (byte)(v.Ink >> 8), (byte)v.Ink));
             var n = v.Play.Numbers; var t = v.Play.Text;
             bool home = n.ContainsKey("h") && n.ContainsKey("a");
             string a = home ? "h" : "u", b = home ? "a" : "o";
             var score = v.Score = BandLabel(v.Plate, Color.white); score.text = n.TryGetValue(a, out var us) && n.TryGetValue(b, out var them) ? us + " : " + them : "";
             string Of(string key) => t.TryGetValue(key, out var text) ? text : "";
             string who = Of("tag") is { Length: > 0 } tag ? SceneWords.Say(tag) : Of("win"), comp = Of("comp");
-            var line = v.Line = BandLabel(v.Plate, Color.white); line.text = who.Length == 0 ? comp : comp.Length == 0 ? who : who + " · " + comp;
+            var line = v.Line = BandLabel(v.Plate, Color.white); line.text = v.Play.Hero ? Of("year") : who.Length == 0 ? comp : comp.Length == 0 ? who : who + " · " + comp;
             for (int c = 0; c < 2; c++)
             {
                 var crest = v.Crests[c] = BandBox(v.Plate);
@@ -192,7 +193,8 @@ namespace SeasonReview
             float art = plate ? h - PosterScore * s : h;
             Round(scene.Clip, 0f);
             BandRect(scene.Clip, edge, edge, w, art);
-            PlaceMomentArt(scene, win ? Mathf.Min(w / MomentArt.Width, art / MomentArt.HalfHigh) : Mathf.Min(w / MomentArt.MateWidth, art / MomentArt.MateHigh), w, art, false);
+            if (win && v.Play.Hero) HeroPoster(v, s, w, art);
+            else PlaceMomentArt(scene, win ? Mathf.Min(w / MomentArt.Width, art / MomentArt.HalfHigh) : Mathf.Min(w / MomentArt.MateWidth, art / MomentArt.MateHigh), w, art, false);
             if (!plate) return;
             float ph = PosterScore * s, size = 50f * s, small = 21f * s, half = MomentArt.Em(v.Score.text) * size / 2f + 44f * s, mid = 50f * s;
             BandRect(v.Plate, edge, edge + art, w, ph);
@@ -209,6 +211,25 @@ namespace SeasonReview
                 float fit = 52f * s / Mathf.Max(px.W, px.H), cw = px.W * fit, ch = px.H * fit;
                 BandRect(crest, w / 2f + (c == 0 ? -half : half) - cw / 2f, mid - ch / 2f, cw, ch);
             }
+        }
+
+        // wall-title-v1 (jacob 12-26, the wall on the day the league was won): the trophy, what was won and by whom, on our colour. Lengths as in Hang.
+        private void HeroPoster(MomentView v, float s, float w, float h)
+        {
+            if (v.Sheet == null) v.Sheet = BandBox(v.Clip);
+            var on = v.Sheet; on.Clear(); BandRect(on, 0f, 0f, w, h);
+            on.style.backgroundColor = new StyleColor(Pc((byte)(v.Ink >> 16), (byte)(v.Ink >> 8), (byte)v.Ink));
+            float wide = w / s, high = h / s; bool trophy = v.Pictures.ContainsKey("@t"); string top = trophy ? "@t" : "@u";
+            void Show(string key, float x, float y, float box, float tall)
+            {
+                if (!v.Pictures.TryGetValue(key, out var picture) || !v.Sizes.TryGetValue(key, out var px)) return;
+                float fit = Mathf.Min(box / px.W, tall / px.H); var one = BandBox(on);
+                BandRect(one, (x - px.W * fit / 2f) * s, (y - px.H * fit / 2f) * s, px.W * fit * s, px.H * fit * s); SetPicture(one, picture);
+            }
+            Show(top, wide / 2f, 14f + (high - 134f) / 2f, wide * .62f, high - 134f);
+            string Of(string key) => v.Play.Text.TryGetValue(key, out var text) ? text : "";
+            Say(on, SceneWords.Say(Of("tag")), 14f, high - 78f, wide - 28f, 62f, Color.white, s, TextAnchor.MiddleCenter);
+            Say(on, Of("comp"), 14f, high - 26f, wide - 28f, 25f, Color.white, s, TextAnchor.MiddleCenter);
         }
 
         private static void PoseWall(MomentView v, float age)
@@ -249,6 +270,6 @@ namespace SeasonReview
             BandRect(v.Card.Box, -side, 0f, w, h);
         }
 
-        private sealed partial class MomentView { internal bool Cut; internal float Rested = -1f; internal int CloseOn; internal readonly VisualElement[] Pegs = new VisualElement[4], Crests = new VisualElement[2]; internal Label Score, Line; }
+        private sealed partial class MomentView { internal bool Cut; internal float Rested = -1f; internal int CloseOn; internal readonly VisualElement[] Pegs = new VisualElement[4], Crests = new VisualElement[2]; internal Label Score, Line; internal VisualElement Sheet; }
     }
 }

@@ -1299,13 +1299,20 @@ namespace SeasonReview
         private static string TimelineKey(Detail d) => d.home + "|" + d.away + "|" + d.date;
         private static bool Same(TacticTimeline t, Detail d) =>
             t != null && d != null && t.Home == d.mineHome && t.Key == TimelineKey(d);
+        // cast-tactic-v1: '전술 바꾼 뒤' needs to know when the user changed how we play. One look every two minutes and one after FM's tactics are closed;
+        // what is found then goes to that graphic only (CastChanges). The page gets it as before, only with the file.
+        private static bool CastAsks => CastStore.IsOn("after");
+        internal static TacticTimeline.Change[] CastChanges => _timeline is { Stopped: false, Via: not null } t && Same(t, _last?.match) ? t.Entries : null;
+        internal static void TimelineSoon() => _timeline?.Soon(Environment.TickCount64);
         private static void AttachTimeline(Detail d)
         {
             if (d.date == null) return; // missing metadata cannot re-arm a stopped match
             if (!Same(_timeline, d)) ResetTimeline();
-            if (!System.IO.File.Exists(TimelineFlag)) return;
+            bool file = System.IO.File.Exists(TimelineFlag);
+            if (!file && !CastAsks) return;
             _timeline ??= new TacticTimeline(TimelineKey(d), d.mineHome);
-            d.tacTl = _timeline.Entries;
+            _timeline.Every = file ? 30000 : 120000;
+            if (file) d.tacTl = _timeline.Entries;
         }
 
         // The finished fixture can arrive after ClearMatch. Never reuse the data under another key.
@@ -1318,9 +1325,10 @@ namespace SeasonReview
             var t = _timeline;
             if (t == null || !t.Due(Environment.TickCount64)) return null;
             var d = _last?.match;
-            if (!Same(t, d) || d.tacTl == null || !d.live || d.done || d.replay == "True" || VizFm.IsFullTime(d.period)
+            if (!Same(t, d) || !d.live || d.done || d.replay == "True" || VizFm.IsFullTime(d.period)
                 || TacticTimeline.Minute(d.matchClock) is not int min) return null;
-            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return null; }
+            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; if (!CastAsks) return null; }
+            else if (d.tacTl == null) return null;
             minute = min;
             return t;
         }
@@ -1329,7 +1337,7 @@ namespace SeasonReview
         {
             var d = _last?.match;
             if (t != _timeline || !Same(t, d) || !LiveNow || !d.live || d.done) return 0;
-            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return 0; }
+            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return CastAsks ? t.Take(raw, minute) : 0; }
             int added = t.Take(raw, minute);
             if (added != 0)
             {

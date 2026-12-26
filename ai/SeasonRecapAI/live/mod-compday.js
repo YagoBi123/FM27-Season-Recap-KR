@@ -1,5 +1,7 @@
 /* comp-day-v1 (jacob 12-25 23:43 KST "Epl+챔스는 그 경기전에 바뀌게하는건어때" · "다 한세트로 하면 야고비도바뀌고 오버레이도바뀌고", 12-26 00:06 picked "첫 경기 날만 무료"
    and "첫날만 무료라고 넣자"): on a match day of a competition the app theme and every overlay wear that competition's look, and go back the next day.
+   comp-next-v1 (jacob 12-26 14:18 KST "다음경기가 챔스면 그떄부터 자동으루바뀌게하자"): for a man who has the set, the look of the NEXT match goes on the day after the last one,
+   and stays until that match day is over. The free first day of the others is still the match day alone, so no free day is spent early.
    How: the user's own choice is never touched. What the overlays read (KEYS) is swapped while the day lasts and the own values wait in yagobi.comp.base;
    the theme goes through YG.compTheme (app.js UISK.auto). mod-fanchat.js writes the shop's choice into the base while a day look is on (ovKeep).
    Rules: only when the date reaches the match day, never while a match is being played, never for a competition whose name is not certain.
@@ -59,6 +61,14 @@
     if (/^(이탈리아|italian)?(세리에a|seriea)(tim|enilive)?$/.test(c)) return is('ita') ? 'seri' : '';
     return '';
   }
+  // Whose look it is: today's match (also when it is over, so its result and paper keep their look), else the next one. {comp, date, today}
+  // null = no next match is known, or a friendly comes first.
+  function target(d) {
+    var D = day(d.gameDate), c = today(d), F = day(d.nextFriendly && d.nextFriendly.date); if (!D) return null; if (c) return { comp: c, date: D, today: 1 };
+    var g = (d.next || []).filter(function (x) { return x && day(x.date) >= D; }).sort(function (a, b) { return day(a.date) < day(b.date) ? -1 : day(a.date) > day(b.date) ? 1 : 0; })[0];
+    if (!g || !g.comp || g.friendly || F && F >= D && F <= day(g.date) || (d.recent || []).some(function (x) { return x && x.friendly && day(x.date) === D; })) return null;
+    return { comp: g.comp, date: day(g.date), today: 0 };
+  }
   // Today's match: the live one, one still to come today, or one already played today (the look stays until the date moves on).
   function today(d) {
     var D = day(d.gameDate), m = d.liveMatch && d.liveMatch.match, at = function (g) { return g && !g.friendly && day(g.date) === D && g.comp; };
@@ -72,12 +82,12 @@
   function cfg() { var c = obj('yagobi.comp.cfg'); c.off = c.off && typeof c.off === 'object' ? c.off : {}; return c; }
   // mod-fanchat.js mirrors the coin book here: {sh: one book for every career, k: {'*' or career: 1}}
   function owned(d) { var o = obj('yagobi.comp.own'); return !!(o.k && o.k[o.sh ? '*' : String(d && d.career || '')]); }
-  function place(d) { return String(d.career || '') + '|' + day(d.gameDate); }
-  // '' = the user's own look; else {id, trial}. at = career|day
+  function place(d, t) { t = t || target(d); return String(d.career || '') + '|' + (t ? t.date : day(d.gameDate)); }
+  // '' = the user's own look; else {id, trial}. at = career|day of the match, early = the match is on a later day
   function pick(o) {
     var c = o.cfg, id = o.id; if (!id || !COMP[id] || !o.ready[COMP[id][2]] || c.on === 0 || c.off[id] || o.skip === o.at) return null;
     if (o.owned) return c.on === 1 ? { id: id, trial: 0 } : null;
-    var was = o.tried[id]; return !was || was === o.at ? { id: id, trial: 1 } : null;
+    if (o.early) return null; var was = o.tried[id]; return !was || was === o.at ? { id: id, trial: 1 } : null;
   }
 
   // ---- changing ----
@@ -102,18 +112,21 @@
     var base = obj('yagobi.comp.base'); KEYS.forEach(function (k) { put(k, base[k] == null ? null : base[k]); });
     put('yagobi.comp.now', null); put('yagobi.comp.base', null); theme(''); told(); return true;
   }
-  // 원래대로: back at once, and not again today
+  // 원래대로: back at once, and not again for this match
   function undo(d) { d = d || Y.state && Y.state.data || {}; put('yagobi.comp.skip', place(d)); undress(); bar(null); }
 
   function tick(d) {
     if (!d || !d.club || !day(d.gameDate)) return '';
-    var now = obj('yagobi.comp.now'), at = place(d), m = d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
+    var now = obj('yagobi.comp.now'), t = target(d), at = place(d, t), m = d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
     if (now.id && !SHOWN) { SHOWN = now.id; theme(now.id); }   // the app was opened again on the same day
     if (live) return now.id || '';                             // never during a match, neither on nor off
-    var c = cfg(), P = pick({ id: idOf(today(d), d), at: at, cfg: c, owned: owned(d), ready: READY, skip: get('yagobi.comp.skip'), tried: obj('yagobi.comp.tried') });
+    // a read without the fixture list is no news: the look of a match still to come stays
+    if (!t && now.id && !(d.next || []).length && !d.nextFriendly && now.at >= at && now.at.split('|')[0] === String(d.career || '') && cfg().on === 1) return now.id;
+    var c = cfg(), P = pick({ id: t ? idOf(t.comp, d) : '', early: t && !t.today, at: at, cfg: c, owned: owned(d), ready: READY, skip: get('yagobi.comp.skip'), tried: obj('yagobi.comp.tried') });
     if (!P) { if (now.id) { undress(); bar(null); } SHOWN = ''; return ''; }
     if (now.id === P.id && now.at === at) return P.id;
-    dress(P.id, at, P.trial); SHOWN = P.id; bar(P); return P.id;
+    if (now.id === P.id && !P.trial) { put('yagobi.comp.now', JSON.stringify({ id: P.id, at: at, trial: 0 })); return P.id; }   // the next match is in the same competition: nothing to change or to tell
+    P.early = !t.today; dress(P.id, at, P.trial); SHOWN = P.id; bar(P); return P.id;
   }
   var SHOWN = '';
 
@@ -127,16 +140,18 @@
     if (!document.getElementById('cdayCss')) { var s = document.createElement('style'); s.id = 'cdayCss'; s.textContent = CSS; document.head.appendChild(s); }
     var el = document.createElement('section'); el.id = 'cday'; el.className = 'cday'; el.setAttribute('role', 'status');
     el.innerHTML = '<div><b></b>' + (P.trial ? '<u>첫날만 무료</u>' : '') + '<p></p></div><button type="button" data-cday="back">원래대로</button>' + (P.trial ? '<button type="button" class="p" data-cday="shop">코인샵</button>' : '');
-    el.querySelector('b').textContent = '오늘은 ' + COMP[P.id][0] + ' 날';
-    el.querySelector('p').textContent = P.trial ? '오늘 하루 이 대회 모습을 통째로 써 봐요.' : '내일은 쓰던 모습으로 돌아가요.';
+    el.querySelector('b').textContent = P.early ? '다음 경기는 ' + COMP[P.id][0] : '오늘은 ' + COMP[P.id][0] + ' 날';
+    el.querySelector('p').textContent = P.trial ? '오늘 하루 이 대회 모습을 통째로 써 봐요.' : '경기 날까지 이 대회 모습이에요.';
     el.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-cday]'); if (!b) return;
       if (b.getAttribute('data-cday') === 'back') undo(); else { bar(null); try { Y.loadMod('fanchat', function () { Y.shop.open('comp'); }); } catch (er) { } }
     });
     document.body.appendChild(el); bar.t = setTimeout(function () { el.remove(); }, 15000);
   }
-  Y.mods.compday = { tick: tick, undo: undo, COMP: COMP, READY: READY, cfg: cfg, owned: owned, tried: function () { return obj('yagobi.comp.tried'); }, now: function () { return obj('yagobi.comp.now').id || ''; },
+  // the overlay set of a match already played, for its result window ('' = as worn now)
+  function setOf(g, d) { var id = obj('yagobi.comp.now').id && owned(d) && g && idOf(g.comp, d), c = cfg(); return id && c.on === 1 && !c.off[id] && READY[COMP[id][2]] ? COMP[id][2] : ''; }
+  Y.mods.compday = { tick: tick, setOf: setOf, undo: undo, COMP: COMP, READY: READY, cfg: cfg, owned: owned, tried: function () { return obj('yagobi.comp.tried'); }, now: function () { return obj('yagobi.comp.now').id || ''; },
     sale: function () { return Object.keys(COMP).every(function (k) { return READY[COMP[k][2]]; }); },   // sold only when all sixteen looks are in the build
     set: function (c) { put('yagobi.comp.cfg', JSON.stringify(c)); put('yagobi.comp.skip', null); return tick(Y.state && Y.state.data); },
-    _t: { idOf: idOf, country: country, today: today, pick: pick, KEYS: KEYS } };
+    _t: { idOf: idOf, country: country, today: today, target: target, pick: pick, KEYS: KEYS } };
 })();

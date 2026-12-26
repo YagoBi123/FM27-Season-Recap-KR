@@ -146,13 +146,15 @@ namespace SeasonReview.Tests
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
 
-        [Fact]
-        public void ARestartOfTheSameClubAndNameFilesUnderItsOwnGeneration()
+        [Theory]
+        [InlineData("#r2026-07-13")]
+        [InlineData("#c1a2b3c")]   // cid-club-v2: a new game of another club under the last save's name
+        public void ARestartOfTheSameClubAndNameFilesUnderItsOwnGeneration(string gen)
         {
             // cid-gen-v1 (jacob 12-08: a new 브래드퍼드 career with the same manager name got the same save name and start, and the
             // mod wrote its league positions into the old career's files). Old files stay as they are.
             var dir = Path.Combine(Path.GetTempPath(), "yagobi-gen-" + Guid.NewGuid().ToString("N"));
-            const string save = "\"Gen Test - Bradford\"", start = "잉글랜드 - 2026년/7월/1일", gen = "#r2026-07-13";
+            const string save = "\"Gen Test - Bradford\"", start = "잉글랜드 - 2026년/7월/1일";
             try
             {
                 Directory.CreateDirectory(dir);

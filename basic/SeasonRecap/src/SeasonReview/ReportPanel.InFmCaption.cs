@@ -83,7 +83,7 @@ namespace SeasonReview
             _deskCapPriority = priority;
             _deskCapGoal = DeskFlag(item, "goalPin");
             _deskCapPhoto = JsonStr(item, "img") == "face:assistant";
-            _deskCapSay = item.TryGetProperty("say", out var say) && say.ValueKind == JsonValueKind.Object && say.GetRawText() is { Length: <= 4096 } raw ? raw : null;
+            _deskCapSay = item.TryGetProperty("say", out var say) && say.ValueKind == JsonValueKind.Object && say.GetRawText() is { Length: <= 8192 } raw ? raw : "{}";   // cap-look-stay-v1: without pieces the words alone are painted, in the same look
             string next = DeskString(item, "nx");
             _deskCapText = next.Length > 0 && !text.Contains(next, StringComparison.Ordinal) ? text + " · " + next : text;
             return true;
@@ -105,7 +105,7 @@ namespace SeasonReview
         private static double CapRead(string text)
         {
             int len = text?.Length ?? 0, letters = 0;
-            if (len > 46) return Math.Min(3, (len + 39) / 40) * 5;
+            if (len > 46) return Math.Min(5, (len + 39) / 40) * 5;
             for (int i = 0; i < len; i++) if (!char.IsWhiteSpace(text[i])) letters++;
             return letters <= 24 ? 4 : 6;
         }
@@ -185,8 +185,8 @@ namespace SeasonReview
             var ink = EnsureContrast(edge, body.Cell, 4.5f, body.Light);
             var band = d.Band.style;
             band.width = width;
-            band.minHeight = d.CaptionMin = (attached ? 48 : 58) * u;
-            d.CaptionLine = (attached ? 18 : 21) * u;
+            band.minHeight = d.CaptionMin = (attached ? 52 : 58) * u;
+            d.CaptionLine = (attached ? 20 : 22) * u;
             // cast-glass-v1: under the board the line is part of the same dark panel (one hairline
             // between them, rounded bottom); the left bar stays for a lone caption and for urgent ones.
             bool joined = attached && !urgent;
@@ -252,7 +252,7 @@ namespace SeasonReview
             d.Message.Set(line);
             int n = 1;
             foreach (char ch in line) if (ch == '\n') n++;
-            float h = d.CaptionMin + (n - 1) * 18 * d.Unit;
+            float h = d.CaptionMin + (n - 1) * d.CaptionLine + (n > 1 ? 6 * d.Unit : 0);   // the last of three rows was cut at the bottom
             if (d.CaptionHeight != h)
             {
                 d.CaptionHeight = h;

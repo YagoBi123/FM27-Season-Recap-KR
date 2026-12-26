@@ -14,8 +14,8 @@ namespace SeasonReview
         private const int MaxWaiting = 3, KeepKeys = 40, MaxRows = 60;
 
         /// <summary>All graphics, in the order of the settings. "board" is the goal on the scoreboard: a look to choose instead of the big GOAL, so it is off at first.</summary>
-        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,race,duel,point,tag,tail";
-        internal const string First = "long,dir,path,film,xi,tower,race,duel,point,tail";
+        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,race,duel,point,tag,tail,over,more,count,turn,after";
+        internal const string First = "long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after";
 
         internal sealed class Row { internal string A = "", B = "", C = ""; internal double V, W; internal int On, Ink = -1; }
 
@@ -30,11 +30,13 @@ namespace SeasonReview
         private static readonly List<Show> Waiting = new();
         private static readonly Queue<string> Seen = new();
         private static volatile int _count;
-        private static volatile Dictionary<string, double> _ratings;
+        private static volatile Dictionary<string, double> _ratings, _games;
 
         internal static int Count => _count;
         /// <summary>Season average by the name FM's match row has. Null = the page sent none.</summary>
         internal static Dictionary<string, double> Ratings => _ratings;
+        /// <summary>Matches this season of our men who have no average (0 = today is the first).</summary>
+        internal static Dictionary<string, double> Games => _games;
 
         internal static bool Receive(string body)
         {
@@ -45,9 +47,14 @@ namespace SeasonReview
                 if (root.ValueKind != JsonValueKind.Object) return false;
                 if (root.TryGetProperty("rat", out var rat) && rat.ValueKind == JsonValueKind.Object)
                 {
-                    var all = new Dictionary<string, double>(StringComparer.Ordinal);
-                    foreach (var one in rat.EnumerateObject()) if (all.Count < 60 && one.Name.Length <= 60 && one.Value.TryGetDouble(out double r) && r is > 0 and <= 10) all[one.Name] = r;
-                    _ratings = all;
+                    Dictionary<string, double> Read(JsonElement from, double least, double most)
+                    {
+                        var all = new Dictionary<string, double>(StringComparer.Ordinal);
+                        foreach (var one in from.EnumerateObject()) if (all.Count < 90 && one.Name.Length <= 60 && one.Value.ValueKind == JsonValueKind.Number && one.Value.TryGetDouble(out double r) && r >= least && r <= most) all[one.Name] = r;
+                        return all;
+                    }
+                    _games = root.TryGetProperty("app", out var app) && app.ValueKind == JsonValueKind.Object ? Read(app, 0, 99) : null;
+                    _ratings = Read(rat, .1, 10);
                 }
                 return !root.TryGetProperty("show", out var show) || Add(Read(show));
             }
@@ -61,6 +68,10 @@ namespace SeasonReview
         /// <summary>The answer to every post: taken or not, the graphics that are switched on, and the one shown last.</summary>
         internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = InFmCfg.GetStr("ui", "cast", First), n = _told, kind = _kind, w = _words }); }
         internal static bool IsOn(string kind) => Array.IndexOf(InFmCfg.GetStr("ui", "cast", First).Split(','), kind) >= 0;
+
+        /// <summary>Another match: what waits for an older one goes. What the page sent for this one stays, also when it came before FM's pitch was looked at.</summary>
+        internal static void Keep(string match) { lock (Gate) { Waiting.RemoveAll(s => s.Key.IndexOf(match, StringComparison.Ordinal) < 0); _count = Waiting.Count; } }
+        internal static bool Has(string kind) { if (_count == 0) return false; lock (Gate) return Waiting.Exists(s => s.Kind == kind); }
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } }
 

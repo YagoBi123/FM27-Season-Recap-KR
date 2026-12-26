@@ -586,7 +586,7 @@ body.v6 #main > #view-squad[data-sqt=now] > .kpis>.kpi>strong{color:#1d1d1f;lett
 .pm-shelf,.pm-pair>.pm-lg,.pm-lg{background:#f5f5f7;box-shadow:none}
 .pm-lg .pm-lg-h{background:none}.pm-lg .pm-lg-h h2{transform:none;font-weight:700;color:#1d1d1f}.pm-lg .pm-lg-h span{color:#48484c}
 .pm-lg .pm-tabs{background:none}.pm-lg .pm-tabs button{color:#48484c;border-radius:99px}.pm-lg .pm-tabs button[aria-pressed="true"]{background:#1d1d1f;color:#fff}
-.pm-lg .pm-lg-b li u,.pm-lg .pm-lg-b li:not(.us)>b,.pm-lg-art>strong{color:#1d1d1f}.pm-lg .pm-lg-b li.us{background:#fff;box-shadow:none;border-radius:10px}.pm-lg .pm-lg-b li.us u{color:#fff}
+.pm-lg .pm-lg-b li u,.pm-lg .pm-lg-b li:not(.us)>b{color:#1d1d1f}.pm-lg .pm-lg-b li.us{background:#fff;box-shadow:none;border-radius:10px}.pm-lg .pm-lg-b li.us u{color:#fff}
 .pm-shelf :is(.pm-t.pm-empty b,.pm-t.pm-empty small,.pm-t.pm-mvp b){color:#5c5c61}.pm-shelf-row .pm-t.pm-mvp em{color:#1d1d1f;background:#fff;border-color:#d6d6db;border-radius:12px}.pm-empty i{border-color:#b9b9bf;border-radius:12px}
 #view-scout .ez-scan{--paper:#f5f5f7;--ink:#1d1d1f;--fog:#48484c;--rule:#d6d6db}
 #view-scout .ez-scan :is(.ez-scan-w,.ez-scan-f){background:#f5f5f7;border:0;border-radius:16px;color:#1d1d1f;padding:10px 16px}

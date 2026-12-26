@@ -859,6 +859,51 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
+  // snug-v1 (jacob 12-26 '모든방 다 검수해' · names ending in '…'): text that does not fit its one line is first made a little smaller, then a
+  // player goes by surname and a club by its short name, and only then may it take a second line. The full text stays in the tooltip.
+  // Only what was just drawn is looked at, before it is painted; nothing runs on a timer.
+  (function () {
+    if (!window.MutationObserver || !window.WeakMap || !on()) return;
+    var W = new WeakMap(), K = { d: null, l: [] }, Q = [], q = 0, main = $('main') || document.querySelector('main');
+    function names() {   // the players and clubs on screen, long names first
+      var d = S.data || {}; if (K.d === d.squad && K.l.length) return K.l;
+      var o = { 'UEFA Champions League': '챔피언스리그', 'UEFA Europa League': '유로파리그', 'UEFA Conference League': '컨퍼런스리그' }, cl = function (n) { n = Y.cleanName ? Y.cleanName(n || '') : String(n || ''); if (!n || o[n]) return; var w = n.split(' '); if (!/[가-힣]/.test(n) || w.length < 2) return; o[n] = /^맨체스터 유/.test(n) ? '맨유' : /^맨체스터 시/.test(n) ? '맨시티' : w[0].length >= 2 && !/^(FC|AS|AC|SC|CF|파리|레알|레드불)$/.test(w[0]) ? w[0] : ''; if (!o[n]) delete o[n]; };
+      (d.squad || []).forEach(function (p) { var n = Y.cleanName ? Y.cleanName(p && p.name || '') : p && p.name || '', w = n.split(' '); if (w.length > 1 && !/[가-힣]/.test(n)) o[n] = w[w.length - 1]; });
+      (d.table || []).forEach(function (r) { cl(r && r.team); }); (d.next || []).concat(d.recent || []).forEach(function (g) { cl(g && g.opp); });
+      K.d = d.squad; K.l = Object.keys(o).sort(function (a, b) { return b.length - a.length; }).map(function (k) { return [k, o[k]]; }); return K.l;
+    }
+    function over(e) { return e.scrollWidth > e.clientWidth + 1; }
+    function smaller(e, k, w) { var f = parseFloat(getComputedStyle(e).fontSize), r = e.clientWidth / e.scrollWidth, m = f < 13 || w ? 11 : 12, n = Math.floor(f * r * 10 - 1) / 10; if (r < k && (w || n < 14) || r < .5 || n < m) return false; e.style.setProperty('font-size', n + 'px', 'important'); return !over(e); }
+    function fix(e) {
+      var c = getComputedStyle(e); if (c.textOverflow !== 'ellipsis' || c.overflowX === 'visible' || !/nowrap|pre$/.test(c.whiteSpace)) return;
+      var full = e.textContent.trim(); if (!full || full.length > 90 || W.get(e) === full) return;
+      var f0 = e.style.fontSize; if (smaller(e, .86)) { W.set(e, full); return; }
+      var hit = 0, t, w = document.createTreeWalker(e, 4); while (t = w.nextNode()) { var s = t.data; names().forEach(function (n) { if (s.indexOf(n[0]) >= 0) { s = s.split(n[0]).join(n[1]); hit = 1; } }); if (s !== t.data) t.data = s; }
+      if (hit && !e.title && !(e.parentElement && e.parentElement.title)) e.title = full;
+      if (over(e) && !smaller(e, .8)) { e.style.fontSize = f0; if (!/[\s-]/.test(e.textContent.trim())) { smaller(e, .6, 1) || over(e) && smaller(e, .6, 1); if (!e.title) e.title = full; W.set(e, e.textContent.trim()); return; } var h = e.offsetHeight, p = e.parentElement; e.style.whiteSpace = 'normal'; e.style.wordBreak = 'keep-all'; e.style.overflowWrap = 'normal'; for (var i = 0, bad = e.offsetHeight > h * 2.4 || over(e) || !!p && (function (a, b) { return a.top < b.top - 1 || a.bottom > b.bottom + 1; })(e.getBoundingClientRect(), p.getBoundingClientRect()); p && i < 3 && !bad; i++, p = p.parentElement) if (p.scrollHeight > p.clientHeight + 2 && p.clientHeight && /hidden|clip/.test(getComputedStyle(p).overflowY)) bad = true; if (bad) { e.style.whiteSpace = ''; e.style.wordBreak = ''; smaller(e, .6, 1) || over(e) && smaller(e, .6, 1); if (!e.title) e.title = full; } }
+      W.set(e, e.textContent.trim());
+    }
+    function run() {
+      q = 0; var L = Q; Q = []; if (document.hidden) return;
+      // Only the room on screen: the others stay in the page, and to go through all of them cost 0.2 s at every change of room.
+      if (main && L.indexOf(main) >= 0) L = L.filter(function (r) { return !main.contains(r); }).concat([].filter.call(main.children, function (x) { return !x.classList.contains('view') || x.classList.contains('on'); }));
+      var top = new Set(L); L = L.filter(function (r) { for (var p = r.parentElement; p; p = p.parentElement) if (top.has(p)) return false; return r.isConnected; });
+      var cut = [], T = [], moves = [];   // first everything is read, then written: one layout, not one per name
+      L.forEach(function (r) {
+        if (!r.offsetWidth) return; if (over(r)) cut.push(r);
+        for (var a = r.getElementsByTagName('*'), k = 0, n = a.length; k < n; k++) { var x = a[k], w; if (x.firstChild && x.childElementCount < 4 && (w = x.clientWidth) && x.scrollWidth > w + 1) cut.push(x); }
+        T.push.apply(T, r.querySelectorAll('svg text.nm,svg.in-svg text'));
+      });
+      T.forEach(function (t) { try { var vb = t.ownerSVGElement.viewBox.baseVal, bb = t.getBBox(), dx = vb && vb.width ? Math.min(0, vb.x + vb.width - 1 - bb.x - bb.width) || Math.max(0, vb.x + 1 - bb.x) : 0; if (Math.abs(dx) > 1 && bb.width < vb.width && !t.getAttribute('transform')) moves.push([t, dx]); } catch (x) { } });
+      cut.forEach(fix); moves.forEach(function (m) { m[0].setAttribute('transform', 'translate(' + m[1].toFixed(1) + ' 0)'); });   // a chart label stays inside its chart
+      M.takeRecords();
+    }
+    function ask(r) { if (Q.indexOf(r) < 0) Q.push(r); if (!q) q = requestAnimationFrame(run); }
+    var M = new MutationObserver(function (m) { m.forEach(function (x) { if (x.target !== document.body) ask(x.target); else [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 1 && n.id !== 'toasts') { ask(n); setTimeout(function () { ask(n); }, 700); } }); }); });
+    M.observe(document.body, { childList: true }); [main, $('drawer')].forEach(function (x) { if (x) { M.observe(x, { childList: true, subtree: true }); ask(x); } });
+    var rz = 0; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { W = new WeakMap(); [main, $('drawer')].forEach(function (x) { if (x) ask(x); }); }, 200); });
+    window.addEventListener('yagobi:view', function () { if (main) ask(main); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (main) ask(main); });
+  })();
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); sync13(d); fixture(d); }, draw: draw, open: openRoom, on: on, more: more, norm: norm, curKey: curKey, flat: flat };
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }

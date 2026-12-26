@@ -35,7 +35,8 @@ namespace SeasonReview
 
         private static readonly Regex PositionText = new(
             @"(?<![\p{L}0-9])(?<bands>(?:GK|SW|WB|DM|AM|ST|D|M|F)(?:/(?:GK|SW|WB|DM|AM|ST|D|M|F))*)" +
-            @"(?:\s*\((?<natural>[LRC]{1,3})\)|(?<slot>CL|CR|LC|RC|L|R|C))?(?![\p{L}0-9])",
+            // FM's short string has no brackets ("AM RL"); without this a winger was read as a central man (PC 12-26: Millar at DM)
+            @"(?:\s*\((?<natural>[LRC]{1,3})\)|\s+(?<natural>[LRC]{1,3})|(?<slot>CL|CR|LC|RC|L|R|C))?(?![\p{L}0-9])",
             RegexOptions.CultureInvariant);
 
         // Match complete labels only: LW must not eat LWB, and DCL is a
@@ -123,7 +124,7 @@ namespace SeasonReview
 
         // Other listed roles, and roles only next to a listed one, stay open to him, but only when he
         // is clearly better than the men of that role (a winger is no holding midfielder on points alone).
-        private const int SecondRole = 15, NextToRole = 30;
+        private const int SecondRole = 20, NextToRole = 35;
         private static readonly string[] Wide = { "AML", "AMR", "ML", "MR" };
 
         // Where he really plays (match role and best position) and the same job one line up or down.
@@ -132,8 +133,13 @@ namespace SeasonReview
             Positions(source, listed, false);
             var own = new HashSet<string>(StringComparer.Ordinal);
             Positions(new PlayerSeason { Position = source.Position, BestPosition = source.BestPosition }, own, false);
+            // The role he mostly starts in outweighs FM's best position: a man used on the wing is no holding midfielder by nature.
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            Positions(new PlayerSeason { Position = source.Position }, used, false);
+            bool wing = used.Overlaps(Wide) || own.Overlaps(Wide) || used.Count == 0 && !own.Contains("DM") && listed.Overlaps(Wide);
             foreach (string role in own)
             {
+                if (role == "DM" && used.Overlaps(Wide)) continue;
                 natural.Add(role);
                 switch (role)
                 {
@@ -147,7 +153,7 @@ namespace SeasonReview
                     case "AMR": natural.Add("MR"); break;
                     case "DM": case "AMC": natural.Add("MC"); break;
                     // a winger who can also play inside is still no holding midfielder (PC 12-24: Millar, LW 76, at DM before a CDM on 64)
-                    case "MC": if (!own.Overlaps(Wide)) natural.Add("DM"); natural.Add("AMC"); break;
+                    case "MC": if (!wing) natural.Add("DM"); natural.Add("AMC"); break;
                 }
             }
         }

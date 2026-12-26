@@ -36,6 +36,23 @@ namespace SeasonReview
         /// <summary>False when a letter is not in the pack; the caller then keeps the plain board.</summary>
         internal bool Can(string text) { foreach (char ch in text ?? "") if (!_where.ContainsKey(ch)) return false; return true; }
 
+        /// <summary>cap-look-stay-v1: the text in letters the pack has: a mark gets its nearest one ('›' → '→'), a rare accent its plain letter, the rest goes.</summary>
+        internal string Known(string text)
+        {
+            if (string.IsNullOrEmpty(text) || Can(text)) return text ?? "";
+            var said = new System.Text.StringBuilder(text.Length);
+            foreach (char ch in text)
+            {
+                if (_where.ContainsKey(ch)) { said.Append(ch); continue; }
+                char near = ch switch { '›' or '▸' or '▶' or '»' or '⇒' => '→', '‹' or '◀' => '←', '▴' => '▲', '▾' => '▼', '「' or '〈' or '『' => '‘', '」' or '〉' or '』' => '’',
+                    '‐' or '‑' or '―' => '-', '″' or '〃' => '"', '⋯' => '…', '～' => '~', '≈' => '~', '\u00a0' or '\u2009' or '\u202f' or '\u3000' or '\t' or '\n' or '\r' => ' ', _ => '\0' };
+                if (near == '\0' && ch >= 'À' && !char.IsSurrogate(ch) && (ch < '\u2000' || ch >= '\u1e00' && ch < '\u2000'))
+                    try { near = ch.ToString().Normalize(System.Text.NormalizationForm.FormD)[0]; } catch (Exception) { }
+                if (near != '\0' && near != ch && _where.ContainsKey(near)) said.Append(near);
+            }
+            return said.ToString();
+        }
+
         private Shape Letter(char ch)
         {
             lock (_shapes)
