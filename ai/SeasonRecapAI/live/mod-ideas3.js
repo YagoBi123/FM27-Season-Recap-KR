@@ -262,7 +262,7 @@
       html += '<section class="dy-month"><div class="dy-mhead"><b>' + m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월</b>' + record + '</div>' + rows.join('') + '</section>';
     });
     missing.forEach(function (e) { html += row(d, '', [e], false); });
-    return '<div class="dy-list i3dy">' + (html || '<p class="empty">표시할 날짜별 기록이 없습니다.</p>') + '</div>';
+    return '<div class="dy-list i3dy">' + (html || '<p class="empty">아직 날짜별 기록이 없어요.</p>') + '</div>';
   };
 })(window.YG);
 
