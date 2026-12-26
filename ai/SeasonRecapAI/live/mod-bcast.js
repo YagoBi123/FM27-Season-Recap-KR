@@ -1,5 +1,5 @@
 /* laliga-cast-v1 (jacob 12-26 "일곱 가지", "서로의 시너지가나게"): WHEN the broadcast graphics that need the page's figures come, and with what in them:
-   흐름이 뒤집힌 순간 (flip), 추격 순위 탑 (tower), 기록 선 (race), 오늘의 맞대결 (duel), 승격 포인트 (point), 슈팅 스카이라인 (sky). The pictures are drawn inside FM
+   흐름이 뒤집힌 순간 (flow), 추격 순위 탑 (tower), 기록 선 (race), 오늘의 맞대결 (duel), 승격 포인트 (point). The pictures are drawn inside FM
    (ReportPanel.InFmCast.cs), which also has the last word on the moment. What was shown is taken up by the 비서 (one line) and the fan chat (two).
    A figure that is not known = no graphic. No forecast and no win % anywhere. Loaded by app.js during our match only; writes nothing to a save. */
 (function () {
@@ -55,17 +55,6 @@
     if (o.down > 0 && now.high > n - o.down && range(o.rows, o.opp, 1, 0).high <= n - o.down) return { title: '강등 위기', sub: '이대로 끝나면 강등이에요', k: 'down', bad: 1 };
     return null;
   }
-  // Shots in five-minute bins of the first half; added time belongs to the last one.
-  function sky(pts, ev, mine) {
-    var B = []; for (var i = 0; i < 9; i++) B.push({ a: (i + 1) * 5 + '′', v: 0, w: 0, on: 0 });
-    var bin = function (t) { return Math.min(8, Math.max(0, Math.ceil(t / 5) - 1)); }, was = null, u = mine ? 'hh' : 'ah', o = mine ? 'ah' : 'hh';
-    (pts || []).forEach(function (p) {
-      if (!p || p.hf === 2) return;
-      var b = B[bin(p.t)]; b.w += Math.max(0, (+p[u] || 0) - (was ? +was[u] || 0 : 0)); b.v += Math.max(0, (+p[o] || 0) - (was ? +was[o] || 0 : 0)); was = p;
-    });
-    (ev || []).forEach(function (e) { if (e && (e.k === 'goal' || e.k === 'og') && e.t != null && e.hf !== 2 && e.t <= 50) B[bin(e.t)].on |= !!e.home === mine ? 1 : 2; });
-    return { rows: B, us: was ? +was[u] || 0 : 0, them: was ? +was[o] || 0 : 0 };
-  }
   // The points of this season against the same number of matches in earlier ones. seas: [{season, pts:[3, 0, 1 …]}], cur: the same for this season.
   function race(cur, seas, prev) {
     var n = cur.length, sum = function (a) { return a.slice(0, n).reduce(function (t, x) { return t + x; }, 0); }; if (n < 5) return null;
@@ -99,19 +88,12 @@
     if (!S.on || S.off) return;
     var q = G, min = X.minute(m), us = num(mine ? m.hs : m['as']), them = num(mine ? m['as'] : m.hs), L = X.mem(m), ht = half(m.period), ft = full(m);
     if (!q.rated) rates(d, m, X, q);
+    if (!q.inked) { q.inked = 1; inks(d, m, X); }   // a crest needs a moment to load
     if (us == null || them == null || min == null) return;
     if (!ht && !ft && min <= 1 && us + them === 0 && S.on.duel && !q.duel) duel(d, m, X, q);
     if (!ht && !ft && L) {
-      if (S.on.flip && min >= 21 && q.flips < 2 && min - (q.flipAt || -99) >= 20 && q.swayAt !== min) { q.swayAt = min; swing(d, m, X, q, L, min); }
+      if (S.on.flow && min >= 21 && q.flips < 2 && min - (q.flipAt || -99) >= 20 && q.swayAt !== min) { q.swayAt = min; swing(d, m, X, q, L, min); }
       if (min >= 5 && X.league(d, m)) table(d, m, X, q, us, them, min);
-    }
-    if (ht && !q.sky && S.on.sky && L) {
-      var k = sky(L.pts, L.ev, mine); q.sky = 1;
-      if (k.us + k.them >= 4) {
-        var top = k.rows.slice().sort(function (a, b) { return b.w - a.w; })[0];
-        show('sky', id, { title: '전반 슈팅, 5분마다', sub: cut(q.opp, 20) + ' ' + k.them + '번, ' + cut(d.club, 20) + ' ' + k.us + '번', rows: k.rows, wait: 60 }, d, m, X,
-          top.w >= 3 ? top.a.replace('′', '분') + '까지 5분 동안에만 ' + top.w + '번 때렸어요.' : k.us > k.them ? '전반 슈팅은 우리가 ' + (k.us - k.them) + '번 더 많았어요.' : '', k.us > k.them ? ['막판에 건물 올라간 거 봐라', '슈팅은 우리가 더 많음'] : ['슈팅 더 때려야 된다', '후반엔 우리 건물도 올리자']);
-      }
     }
     if (ft && !q.race && S.on.race && X.league(d, m)) { q.race = 1; season(d, m, X, q, us, them); }
   }
@@ -126,8 +108,9 @@
   function swing(d, m, X, q, L, min) {
     var rows = sway(L.pts, q.mine, min), f = flip(rows); if (!f) return;
     q.flips++; q.flipAt = min;
-    var u = f.to > 0, vals = rows.map(function (r) { return { v: Math.max(-9.5, Math.min(9.5, r.v)), a: r.t % 15 === 0 ? r.t + '′' : '' }; });
-    show('flip', q.id + '|' + q.flips, { title: u ? '흐름이 넘어왔어요' : '흐름이 넘어갔어요', sub: short(d.club), note: short(q.opp), at: f.at, rows: vals, wait: 60 }, d, m, X,
+    var u = f.to > 0, vals = rows.map(function (r) { return { v: Math.max(-9.5, Math.min(9.5, r.v)), a: r.t % 30 === 0 || r.t === 45 || r.t === 15 || r.t === 75 ? r.t + '′' : '', on: 0 }; });
+    (L.ev || []).forEach(function (e) { var r = e && e.k === 'goal' && e.t != null && vals[Math.min(vals.length, Math.max(1, Math.ceil(e.t / 3))) - 1]; if (r) r.on |= !!e.home === q.mine ? 1 : 2; });
+    show('flow', q.id + '|' + q.flips, { title: u ? '흐름이 넘어왔어요' : '흐름이 넘어갔어요', sub: short(d.club), note: short(q.opp), at: f.at, rows: vals, wait: 60 }, d, m, X,
       u ? rows[f.at].t + '분쯤부터 흐름이 우리 쪽이에요. 지금 밀어붙여요.' : rows[f.at].t + '분쯤부터 상대가 더 위협적이에요. 한 번 끊어 가요.', u ? ['분위기 넘어왔다', '지금 넣어야 돼'] : ['분위기 넘어갔다 정신 차리자', '여기서 버텨야 된다']);
   }
   function short(n) { var w = String(n || '').trim(); return cut(/^[A-Za-z]/.test(w) ? w.split(' ')[0].toUpperCase().slice(0, 9) : w.split(' ')[0], 9); }
@@ -144,7 +127,7 @@
     if (moved && S.on.tower && !X.rank()) {
       var i = P.T.indexOf(P.me), a = Math.max(0, Math.min(i - 2, P.T.length - 6)), first = P.T[0], up = pos < q.place, G2 = X.live(d, m, us + 1, them), then = G2 && G2.me ? G2.me.pos : 0;
       show('tower', q.id + '|' + (++q.tops), {
-        rows: P.T.slice(a, a + 6).map(function (r, n) { var was = q.order.indexOf(r.team) - a; return { a: String(r.pos), b: cut(X.clean(r.team), 14), c: r === first ? r.points + '점' : r.points === first.points ? '0' : String(r.points - first.points), v: was < 0 ? 0 : Math.min(5, was), on: r === P.me ? 1 : 0, ink: r === P.me ? d.color : r === P.op ? (q.mine ? m.acol : m.hcol) || '' : '' }; }),
+        rows: P.T.slice(a, a + 6).map(function (r, n) { var was = q.order.indexOf(r.team) - a; return { a: String(r.pos), b: cut(X.clean(r.team), 14), c: r === first ? r.points + '점' : r.points === first.points ? '0' : String(r.points - first.points), v: was < 0 ? 0 : Math.min(5, was), on: r === P.me ? 1 : 0, ink: r === P.me ? d.color : r === P.op ? inks(d, m, X).them : '' }; }),
         note: then && then < pos ? '한 골 더 넣으면 ' + then + '위' : up ? q.place + '위에서 ' + pos + '위로 올라왔어요' : q.place + '위에서 ' + pos + '위로 내려갔어요', sub: '지금 다른 경기까지 넣은 순위예요', mark: pt ? 1 : null, wait: 60
       }, d, m, X, up ? '지금 이대로면 ' + pos + '위예요.' + (then && then < pos ? ' 한 골이면 ' + then + '위까지 가요.' : '') : pos + '위로 밀렸어요.' + (then && then < pos ? ' 한 골이면 다시 ' + then + '위예요.' : ''), up ? ['현재 ' + pos + '위 ㄷㄷ', '순위표 캡처 떠라'] : ['순위 내려간 거 실화냐', '한 골만 제발']);
       q.topAt = now; q.place = pos; q.order = order; q.next = 0;
@@ -190,7 +173,7 @@
     if (fit) {
       var u = last(K(fit.a.p.name)), o = last(K(fit.b.p.name));
       Promise.all([X.picture(fit.a.s.id != null ? '/img/face/' + fit.a.s.id : ''), X.picture(fit.b.s.id != null ? '/img/pface/' + fit.b.s.id : '')]).then(function (img) {
-        show('duel', q.id, { title: cut(u, 24), tag: cut(d.club, 16) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: cut(q.opp, 16) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), rows: fit.rows, img: pics(img), wait: 40 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
+        show('duel', q.id, { title: cut(u, 24), tag: cut(d.club, 16) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: cut(q.opp, 16) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
       });
       return;
     }
@@ -199,7 +182,7 @@
     if (!me || !op || !(me.played > 2)) return;
     var L = clubs(me, op); if (L.length < 3) return;
     Promise.all([X.picture(X.logo(d, m, q.mine ? 'home' : 'away')), X.picture(X.logo(d, m, q.mine ? 'away' : 'home'))]).then(function (img) {
-      show('duel', q.id, { title: cut(d.club, 24), tag: q.mine ? '홈' : '원정', sub: cut(q.opp, 24), note: q.mine ? '원정' : '홈', at: 0, rows: L, img: pics(img), wait: 40 }, d, m, X,
+      show('duel', q.id, { title: cut(d.club, 24), tag: q.mine ? '홈' : '원정', sub: cut(q.opp, 24), note: q.mine ? '원정' : '홈', at: 0, rows: L, img: pics(img), wait: 600 }, d, m, X,
         op.pos < me.pos ? '우리보다 위에 있는 팀이에요. 이기면 더 값진 승점이에요.' : '순위는 우리가 앞서요. 그래도 방심은 금물이에요.', op.pos < me.pos ? [op.pos + '위 잡으러 가자', '오늘 이기면 대박'] : ['순위는 우리가 위다', '방심만 하지 말자']);
     });
   }
@@ -216,9 +199,15 @@
   }
 
   // ---- sending: one after the other, so a tower and its promotion line arrive in that order ----
+  // The two colours: FM's, or the crest's when FM names none (12-26: Ipswich came out pink beside a red Leyton); never two alike.
+  function inks(d, m, X) {
+    var home = !G || G.mine, of = function (side) { return m[side === 'home' ? 'hcol' : 'acol'] || X.ink && X.ink(d, m, side) || ''; }, us = of(home ? 'home' : 'away'), them = of(home ? 'away' : 'home');
+    return { us: us, them: us && them && alike(us, them) ? alike(us, '#aab4c6') ? '#3f4a63' : '#aab4c6' : them };
+  }
+  function alike(a, b) { var p = function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); }, x = p(a), y = p(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 110; }
   function show(kind, id, s, d, m, X, say, chat) {
     s.key = kind + '|' + id; s.kind = kind; Object.keys(s).forEach(function (k) { if (s[k] == null) delete s[k]; });
-    s.us = G && G.mine ? m.hcol : m.acol; s.them = G && G.mine ? m.acol : m.hcol; if (!s.us) delete s.us; if (!s.them) delete s.them;
+    var C = inks(d, m, X); s.us = C.us; s.them = C.them; if (!s.us) delete s.us; if (!s.them) delete s.them;
     var g = G; if (g) (g.say = g.say || {})[kind] = { say: say, chat: chat };   // told once FM says it is on the screen
     send({ show: s }, d, m, X).then(function (j) { if (g && !(j && j.ok)) delete g.say[kind]; });
   }
@@ -237,5 +226,5 @@
       S.n = j.n || 0; return j;
     });
   }
-  Y.mods.bcast = { tick: tick, _t: { sway: sway, flip: flip, range: range, point: point, sky: sky, race: race, compare: compare, clubs: clubs, josa: josa }, _s: S, _g: function () { return G; } };
+  Y.mods.bcast = { tick: tick, _t: { sway: sway, flip: flip, range: range, point: point, inks: inks, race: race, compare: compare, clubs: clubs, josa: josa }, _s: S, _g: function () { return G; } };
 })();

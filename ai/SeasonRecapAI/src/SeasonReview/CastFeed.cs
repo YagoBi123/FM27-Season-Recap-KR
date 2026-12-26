@@ -19,6 +19,7 @@ namespace SeasonReview
         private readonly Dictionary<int, int> _kits = new();       // shirt colour → + ours, − theirs
         private FM.Match.Simulation.Match2DSimulation _sim;
         private FM.Match.MatchPlaybackController _ctl;
+        private FM.Match.Match _match;
         private Camera _cam;
         private DateTime _next, _nextFind, _nextCam, _quietUntil;
         private int _misses, _fails, _said, _camera;
@@ -29,6 +30,19 @@ namespace SeasonReview
 
         /// <summary>The camera is known and has been looking at the ball.</summary>
         internal bool Ready => Fit.Good && _cam != null && _seen > .6;
+        /// <summary>FM draws the stadium, not the flat picture behind its dressing room.</summary>
+        internal bool Stadium => _cam != null;
+        /// <summary>Seconds until FM leaves the clip it plays now (four slices a second); -1 = not known.</summary>
+        internal double ClipLeft()
+        {
+            try
+            {
+                if (_match == null || _match.WasCollected) return -1;
+                int now = _match.CurrentTimeSlice; var clip = _match.m_highlightTimes; int end = clip.ChosenHighlightEndTimeSlice;
+                return clip.ChosenHighlightStartTimeSlice <= now && now < end ? (end - now) / 4d : -1;
+            }
+            catch (Exception) { _match = null; return -1; }
+        }
         internal bool Moving => Environment.TickCount64 - _movedAt < 1200;
         internal int Camera => _camera;   // changes with every cut to another camera
         /// <summary>+1 = we attack towards x = 105, −1 = towards 0, 0 = not known.</summary>
@@ -38,7 +52,7 @@ namespace SeasonReview
 
         internal void Reset()
         {
-            _sim = null; _ctl = null; _cam = null; _started = false; _misses = 0; _nextFind = DateTime.MinValue;
+            _sim = null; _ctl = null; _match = null; _cam = null; _started = false; _misses = 0; _nextFind = DateTime.MinValue;
             _kits.Clear(); _bodies.Clear(); _nextBodies = 0; Turned();
         }
 
@@ -59,7 +73,7 @@ namespace SeasonReview
                     _nextFind = now.AddSeconds(Math.Min(16, 2 << Math.Min(3, _misses)));
                     _sim = UnityEngine.Object.FindObjectOfType<FM.Match.Simulation.Match2DSimulation>();
                     if (_sim == null) { _misses++; return; }
-                    _ctl = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>();
+                    _ctl = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>(); _match = UnityEngine.Object.FindObjectOfType<FM.Match.Match>();
                     _misses = 0;
                     return;   // the search was enough for this frame
                 }

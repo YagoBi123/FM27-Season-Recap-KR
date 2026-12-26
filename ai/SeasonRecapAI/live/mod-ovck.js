@@ -748,14 +748,14 @@
       var on = off.indexOf(r[0]) < 0; return '<button type="button" data-ovkmo="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ovk-o"><span>크기</span><div>' + [['s', '작게'], ['m', '보통'], ['f', '전체 화면']].map(function (r) {
       return '<button type="button" data-ovkmz="' + r[0] + '" class="' + (size === r[0] ? 'on' : '') + '" aria-pressed="' + (size === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
-      '<p class="ovk-note">경기가 끝나면 한 번만 나와요. 이긴 날 우리 선수가 MOM이면 승리와 MOM이 나란히 나오고, 라커룸에서는 벽에 걸려요. 라커룸 판은 말 걸어 볼 선수, 순위, 다음 경기, 신문이에요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
+      '<p class="ovk-note">승리와 MOM은 경기가 끝난 뒤 FM 라커룸(팀 대화) 벽에 걸려요. 우승은 경기 끝에 한 번 크게 나와요. 라커룸 판은 말 걸어 볼 선수, 순위, 다음 경기, 신문이에요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
   // laliga-cast-v1 (jacob 12-26 "우선 만들어보고 별로면 그것만빼고"): ui.cast = the broadcast graphics that are on, each with its own switch. Unset = CAST_FIRST (CastStore.First).
   var CAST = [['골', [['long', '길어지는 GOAL'], ['board', '점수판에서 터지는 골'], ['film', '영화 화면'], ['path', '골이 된 길']]],
     ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록'], ['tail', '공 꼬리']]],
-    ['경기 흐름', [['flip', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '승격 포인트']]],
-    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['sky', '슈팅 스카이라인'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,flip,tower,race,duel,point,sky,tail';
+    ['경기 흐름', [['flow', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '승격 포인트']]],
+    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,race,duel,point,tail';
   function castOn(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(',').filter(function (k) { return k && k !== 'none'; }); }
   function castHtml(v) {
     var on = castOn(v), no = canFm() ? '' : ' disabled';

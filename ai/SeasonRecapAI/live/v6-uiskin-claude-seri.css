@@ -1834,8 +1834,8 @@ html[data-uiskin="claude-seri"] body.v6 #main#main .lv-badge small{color:inherit
 html[data-uiskin="claude-seri"] body.v6 #main#main .xc-pick .xc-add,
 html[data-uiskin="claude-seri"] body.v6 #main#main .ch6-fk .ghost{color:var(--z-tx)}
 
-html[data-uiskin="claude-seri"] body.v6 .celebrate.celebrate .mrcard .mra-hero.mra-hero{background:var(--z-hero)!important}
-html[data-uiskin="claude-seri"][data-theme="light"] body.v6 .celebrate.celebrate .mrcard .mra-hero.mra-hero{background:linear-gradient(100deg,color-mix(in srgb,var(--z-tx) 78%,var(--z-ac)),color-mix(in srgb,var(--z-tx) 92%,#000) 70%)!important}
+html[data-uiskin="claude-seri"] body.v6 .celebrate.celebrate .mrcard:not([data-ovt]) .mra-hero.mra-hero{background:var(--z-hero)!important}
+html[data-uiskin="claude-seri"][data-theme="light"] body.v6 .celebrate.celebrate .mrcard:not([data-ovt]) .mra-hero.mra-hero{background:linear-gradient(100deg,color-mix(in srgb,var(--z-tx) 78%,var(--z-ac)),color-mix(in srgb,var(--z-tx) 92%,#000) 70%)!important}
 html[data-uiskin="claude-seri"] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-nm{letter-spacing:-.05em!important}
 html[data-uiskin="claude-seri"] body.v6 .opc.opc.opc.opc .opc-hd{background:var(--z-c1)}html[data-uiskin="claude-seri"] body.v6 .opc.opc.opc.opc .opc-hd :is(h4,.opc-all){color:var(--z-c1i)}
 html[data-uiskin="claude-seri"] body.v6 #main#main #view-rival .rv-tabs button[data-rvtab].on.on{color:var(--z-b1i)!important}

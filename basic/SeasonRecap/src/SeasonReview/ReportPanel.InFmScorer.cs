@@ -1500,6 +1500,7 @@ namespace SeasonReview
                 _fjView.Model = null;
                 if (_fjView.Details != null) _fjView.Details.Bound = null;
             }
+            if (_scorerShowing) try { Plugin.L.LogInfo(FormattableString.Invariant($"[scorer] gone · after {(DateTime.UtcNow - _scorerShownAt).TotalSeconds:0.0} of {_scorerHold:0.0} s")); } catch (Exception) { }
             _scorerResume = _scorerShowing = false; _scorerActiveName = _scorerActiveFaceKey = null;
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _mvScorer.ClearHot();
             if (_scorerCard != null && _scorerCard.style.display != DisplayStyle.None) _scorerCard.style.display = DisplayStyle.None;
@@ -1580,7 +1581,7 @@ namespace SeasonReview
             _scorerFoldLbl = GoalLabel("득점", tagFs, look.Text, bold: true);
             _scorerFoldLbl.style.flexShrink = 1f; _scorerFoldLbl.style.minWidth = 0f;
             grip.Add(_scorerFoldLbl);
-            var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
+            var spacer = _fjView.GripGap = new VisualElement { pickingMode = PickingMode.Ignore };
             spacer.style.flexGrow = 1f; grip.Add(spacer);
             _scorerCard.Add(grip);
             grip.style.position = Position.Absolute;
@@ -1646,7 +1647,7 @@ namespace SeasonReview
             public FjPalette Palette;
             public FjEasy Model;
             public Button Mode;
-            public VisualElement Root, Main, Small, Header, Grip, PhotoBox, Face, HomeLogo, AwayLogo;
+            public VisualElement Root, Main, Small, Header, Grip, GripGap, PhotoBox, Face, HomeLogo, AwayLogo;
             public VisualElement SmallCoin, SmallFace, More;
             public Label Comp, Minute, Home, Score, Away, Shirt, FullName, How, Ribbon, Record;
             public Label SmallShirt, SmallName, SmallAssist, SmallScore, Hint, Toggle;
@@ -2239,7 +2240,11 @@ namespace SeasonReview
             float foldH = Mathf.Max(PpPx(32), 24f / PpPanelScale());
             _scorerCard.style.width = v.Width;
             _scorerCard.style.height = folded ? foldH : v.Height;
-            v.Grip.style.width = folded ? v.Width : Mathf.Max(0, v.Width - 64 * v.LayoutK);
+            v.Grip.style.width = folded || art ? v.Width : Mathf.Max(0, v.Width - 64 * v.LayoutK);   // the drawn card has no mode button to leave room for
+            // grip-photo-v1 (jacob 12-26, the buttons lay on "도움 Kristiansen"): a card with the photo at the left has its words up to the right edge, so there the buttons stand over the photo
+            bool overPhoto = art && !folded && _goalArt?.Kit?.Shift > 0f;
+            if (v.GripGap != null) v.GripGap.style.flexGrow = overPhoto ? 0f : 1f;
+            v.Grip.style.paddingLeft = overPhoto ? 0f : PpPx(12);
             v.Grip.style.height = folded ? foldH : head;
             var bg = folded && v.Style == "b" ? FjRgb(0x092641) : v.Palette.Ink(FjPlate);
             if (!folded) bg.a = 0f;

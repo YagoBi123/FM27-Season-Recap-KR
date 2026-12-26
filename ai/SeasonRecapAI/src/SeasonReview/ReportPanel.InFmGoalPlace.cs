@@ -132,7 +132,7 @@ namespace SeasonReview
             if (GoalLabOn)
             {   // shop scenes in their own units: the plates' middle is 321, their upper edge depends on the scene
                 float top = GoalUpperEdge(GoalFxId);
-                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "news" => 458f, "gift" => 462f, "variety" => 484f, var comp when CompArt.Of(comp) != null => 462f, _ => 466f };
+                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "isle" => 440f, "news" => 458f, "gift" => 462f, "variety" => 484f, var comp when CompArt.Of(comp) != null => 462f, _ => 466f };
                 float middle = GoalFxId == null ? LabTop + (names ? LabHigh + RowHigh : LabHigh) / 2f : (names ? (top + row + PairCell * PairSize) / 2f : 321f) - FxTop;
                 drop = (middle - LabBoxH / 2f) * v.Lab.U;
             }
@@ -142,7 +142,7 @@ namespace SeasonReview
 
         private static float GoalUpperEdge(string scene) => scene switch
         {
-            "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" => 200f,
+            "block" => 256f, "brush" => 205f, "isle" => 214f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" or "nova" => 200f,
             "fcut" => 150f, "wcup" => 196f, "kleague" => 166f, "news" => 176f, "arena" => 132f, "gift" => 136f, "variety" => 132f, var comp when CompArt.Of(comp) != null => 132f, _ => 190f
         };
 

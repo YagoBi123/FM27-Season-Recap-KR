@@ -156,11 +156,40 @@ namespace SeasonReview
             var box = BandBox(on); BandRect(box, x, y, w, h); box.style.backgroundColor = new StyleColor(color); return box;
         }
 
-        // One line, middle at y; smaller letters before anything is cut.
+        // board-fit-v1 (jacob 12-26 "...도 고치고"): how wide FM's own bold letters really are, measured on his screen. MomentArt.Em is the shop's
+        // font: Korean came out a sixth wider than that, and the ends became dots.
+        private static float BoardWide(string line)
+        {
+            float w = 0f;
+            foreach (char c in line)
+                w += c >= 0x1100 ? 1.08f : c is ' ' or '\u00b7' ? .52f : c is '.' or ',' or '\'' or ':' ? .36f : c is '%' or 'M' or 'W' or 'm' or 'w' ? .96f : c is >= 'A' and <= 'Z' ? .74f : .62f;
+            return w;
+        }
+
+        // The words on two lines, as even as they go; null = one word only.
+        private static (string, string)? Halves(string text)
+        {
+            int best = -1; float least = float.MaxValue;
+            for (int i = text.IndexOf(' '); i > 0; i = text.IndexOf(' ', i + 1))
+            {
+                float wide = Mathf.Max(BoardWide(text[..i]), BoardWide(text[(i + 1)..]));
+                if (wide < least) { least = wide; best = i; }
+            }
+            return best < 0 ? null : (text[..best], text[(best + 1)..]);
+        }
+
+        // Middle at y. Too long: smaller letters down to two thirds, then two lines; nothing is cut.
         private Label Say(VisualElement on, string text, float x, float y, float w, float size, Color ink, float u, TextAnchor align = TextAnchor.MiddleLeft)
         {
+            float fit = w / Mathf.Max(1f, BoardWide(text));
+            if (fit < size * .68f && Halves(text) is var (one, two))
+            {
+                float half = Mathf.Min(size * .74f, w / Mathf.Max(1f, Mathf.Max(BoardWide(one), BoardWide(two))));
+                Say(on, one, x, y - half * .6f, w, half, ink, u, align);
+                return Say(on, two, x, y + half * .6f, w, half, ink, u, align);
+            }
             var label = BandLabel(on, ink, align); label.text = text;
-            size = Mathf.Min(size, w * .97f / Mathf.Max(1f, MomentArt.Em(text)));
+            size = Mathf.Min(size, fit);
             label.style.fontSize = new StyleLength(size * u);
             BandRect(label, x * u, (y - size) * u, w * u, size * 2f * u);
             return label;
@@ -200,7 +229,7 @@ namespace SeasonReview
                     float move = r[3].Length > 1 ? 52f : 0f, name = wide - 64f - 18f - 72f - move;
                     Say(on, r[0], 18f, y + 26f, 40f, 24f, ink, u);
                     Say(on, r[1], 64f, y + 26f, name, 24f, ink, u);
-                    if (move > 0f) Say(on, r[3], 64f + Mathf.Min(name, MomentArt.Em(r[1]) * 25f + 8f), y + 26f, move, 20f, ink, u);
+                    if (move > 0f) Say(on, r[3], 64f + Mathf.Min(name, BoardWide(r[1]) * 24f + 8f), y + 26f, move, 20f, ink, u);
                     Say(on, r[2], wide - 90f, y + 26f, 72f, 24f, ink, u, TextAnchor.MiddleRight);
                     y += 53f;
                 }
@@ -222,14 +251,14 @@ namespace SeasonReview
             Say(on, "경기 속보", 18f, 27f, 150f, 21f, ink, u); Say(on, "1면", wide - 68f, 27f, 50f, 21f, ink, u, TextAnchor.MiddleRight);
             Fill(on, 18f * u, 45f * u, (wide - 36f) * u, Mathf.Max(2f, 3f * u), ink);
             float room = wide - 36f, size = 39f; int heads = Mathf.Min(2, w.Paper.Length);
-            for (int i = 0; i < heads; i++) size = Mathf.Min(size, room * .97f / Mathf.Max(1f, MomentArt.Em(w.Paper[i])));
+            for (int i = 0; i < heads; i++) size = Mathf.Min(size, room / Mathf.Max(1f, BoardWide(w.Paper[i])));
             for (int i = 0; i < heads; i++) Say(on, w.Paper[i], 18f, 84f + 45f * i, room, size, ink, u);
             if (w.Paper.Length < 3) return;
             string line = ""; float y = 176f; int lines = 0;
             foreach (var word in w.Paper[2].Split(' '))
             {
                 string more = line.Length == 0 ? word : line + " " + word;
-                if (line.Length > 0 && lines < 2 && MomentArt.Em(more) * 21f > room * .97f) { Say(on, line, 18f, y, room, 21f, Pc(74, 67, 53), u); y += 31f; lines++; more = word; }
+                if (line.Length > 0 && lines < 2 && BoardWide(more) * 21f > room) { Say(on, line, 18f, y, room, 21f, Pc(74, 67, 53), u); y += 31f; lines++; more = word; }
                 line = more;
             }
             Say(on, line, 18f, y, room, 21f, Pc(74, 67, 53), u);
@@ -239,13 +268,18 @@ namespace SeasonReview
         {
             const float Lead = 150f, Pad = 34f; int n = w.Next.Length;
             Say(on, "다음 경기", Pad, 36f, Lead - 20f, 27f, Set51.Gold, u);
-            float each = 0f, room = wide - 2f * Pad - Lead; foreach (var t in w.Next) each += MomentArt.Em(t);
-            float size = Mathf.Min(27f, (room - 60f * (n - 1)) / Mathf.Max(1f, each * 1.03f)), gap = n > 1 ? Mathf.Min(260f, (room - each * size * 1.03f) / (n - 1)) : 0f, x = Pad + Lead;
+            float each = 0f, room = wide - 2f * Pad - Lead; foreach (var t in w.Next) each += BoardWide(t);
+            float one = (room - 60f * (n - 1)) / Mathf.Max(1f, each), size = Mathf.Min(27f, one);
+            bool twice = size < 20f;   // two lines in each part, then
+            if (twice) { each = 0f; foreach (var t in w.Next) each += Halves(t) is var (a, b) ? Mathf.Max(BoardWide(a), BoardWide(b)) : BoardWide(t); size = Mathf.Min(22f, (room - 60f * (n - 1)) / Mathf.Max(1f, each)); }
+            float gap = n > 1 ? Mathf.Min(260f, (room - each * size) / (n - 1)) : 0f, x = Pad + Lead;
             for (int i = 0; i < n; i++)
             {
-                float w1 = MomentArt.Em(w.Next[i]) * size * 1.03f;
+                var cut = twice ? Halves(w.Next[i]) : null;
+                float w1 = (cut is var (top, foot) ? Mathf.Max(BoardWide(top), BoardWide(foot)) : BoardWide(w.Next[i])) * size;
                 if (i > 0) Fill(on, (x - gap / 2f) * u, 18f * u, Mathf.Max(1f, 2f * u), 36f * u, new Color(1f, 1f, 1f, .2f));
-                Say(on, w.Next[i], x, 36f, w1 + 8f, size, Set51.Text, u);
+                if (cut is var (first, second)) { Say(on, first, x, 23f, w1 + 8f, size, Set51.Text, u); Say(on, second, x, 49f, w1 + 8f, size, Set51.Text, u); }
+                else Say(on, w.Next[i], x, 36f, w1 + 8f, size, Set51.Text, u);
                 x += w1 + gap;
             }
         }

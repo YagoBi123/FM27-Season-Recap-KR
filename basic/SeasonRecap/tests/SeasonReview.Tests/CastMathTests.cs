@@ -61,6 +61,35 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void A_first_time_shot_between_two_looks_still_ends_with_the_scorer()
+        {
+            var ring = new CastMath.Ring();
+            (int, int, double, double) a = (8, 1, 80, 12), b = (3, 1, 98, 14), s = (7, 1, 97, 40), gk = (1, 2, 104, 30);
+            Put(ring, 0, 80, 12, a, b, s, gk); Put(ring, 1000, 98, 14, a, b, s, gk);        // the cross
+            Put(ring, 1500, 97.5, 36.5, a, b, s, gk);                                       // 3.5 m from him, already on its way in
+            Put(ring, 1750, 104.5, 35, a, b, s, gk);
+            var path = CastMath.PathOf(ring);
+            Assert.Equal(new[] { 8, 3 }, path.Touches.ConvertAll(t => t.No));
+            Assert.True(CastMath.EndWith(ring, path, 7, 3));
+            Assert.Equal(new[] { 8, 3, 7 }, path.Touches.ConvertAll(t => t.No)); Assert.InRange(path.Shot, 7, 9);
+            Assert.False(CastMath.EndWith(ring, path, 7, 8));                               // FM names another helper: not told
+            Assert.False(CastMath.EndWith(ring, CastMath.PathOf(ring), 11, 0));             // the scorer was never near the ball
+        }
+
+        [Theory]
+        [InlineData(0, 0, 0, 0, 14, 330)]            // no scorer card
+        [InlineData(20, 60, 330, 262, 20, 330)]      // folded out: right under it
+        [InlineData(20, 60, 330, 380, 1012, 100)]    // no room under it: top right
+        [InlineData(1100, 60, 330, 262, 14, 330)]    // the user keeps it at the right
+        [InlineData(300, 380, 330, 240, 1012, 100)]  // pulled down to the bottom
+        public void The_way_of_the_goal_never_lies_on_the_scorer_card(float x, float y, float w, float h, float left, float top)
+        {
+            var path = new CastPath(); path.Seat(x, y, w, h, 1456);
+            Assert.Equal(left, path.X, 1); Assert.Equal(top, path.Y, 1);
+            Assert.True(path.Y + CastPath.High <= 624.5);
+        }
+
+        [Fact]
         public void No_goal_or_a_goal_of_one_man_has_no_path()
         {
             var ring = new CastMath.Ring();

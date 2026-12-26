@@ -14,15 +14,15 @@ namespace SeasonReview
         private const int MaxWaiting = 3, KeepKeys = 40, MaxRows = 60;
 
         /// <summary>All graphics, in the order of the settings. "board" is the goal on the scoreboard: a look to choose instead of the big GOAL, so it is off at first.</summary>
-        internal const string Kinds = "long,dir,ring,path,film,xi,board,flip,tower,race,duel,point,sky,tag,tail";
-        internal const string First = "long,dir,path,film,xi,flip,tower,race,duel,point,sky,tail";
+        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,race,duel,point,tag,tail";
+        internal const string First = "long,dir,path,film,xi,tower,race,duel,point,tail";
 
         internal sealed class Row { internal string A = "", B = "", C = ""; internal double V, W; internal int On, Ink = -1; }
 
         internal sealed class Show
         {
             internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN;
-            internal readonly List<Row> Rows = new(); internal long Until;
+            internal readonly List<Row> Rows = new(); internal long Until; internal bool Twice;
             internal readonly Dictionary<string, byte[]> Pictures = new();
         }
 
@@ -80,6 +80,17 @@ namespace SeasonReview
             }
         }
 
+        /// <summary>A graphic that was pushed out right after it came waits for its moment once more.</summary>
+        internal static void Again(Show show)
+        {
+            lock (Gate)
+            {
+                if (show.Twice || Waiting.Count >= MaxWaiting) return;
+                show.Twice = true; show.Until = Math.Max(show.Until, Environment.TickCount64 + 30000);
+                Waiting.Insert(0, show); _count = Waiting.Count;
+            }
+        }
+
         private static bool Add(Show show)
         {
             if (show == null || !IsOn(show.Kind)) return false;
@@ -98,16 +109,16 @@ namespace SeasonReview
             if (e.ValueKind != JsonValueKind.Object) return null;
             var s = new Show { Key = Text(e, "key", 160), Kind = Text(e, "kind", 8), Title = Text(e, "title", 60), Sub = Text(e, "sub", 80), Note = Text(e, "note", 80), Tag = Text(e, "tag", 40),
                 Us = Colour(e, "us"), Them = Colour(e, "them") };
-            if (s.Key.Length == 0 || s.Kind is not ("flip" or "tower" or "race" or "duel" or "point" or "sky")) return null;
+            if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point")) return null;
             s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN);
-            s.Until = Environment.TickCount64 + (long)(Math.Clamp(Number(e, "wait", 25), 1, 90) * 1000);
+            s.Until = Environment.TickCount64 + (long)(Math.Clamp(Number(e, "wait", 25), 1, 600) * 1000);
             if (e.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
                 foreach (var r in rows.EnumerateArray())
                 {
                     if (s.Rows.Count >= MaxRows || r.ValueKind != JsonValueKind.Object) break;
                     s.Rows.Add(new Row { A = Text(r, "a", 24), B = Text(r, "b", 24), C = Text(r, "c", 24), V = Number(r, "v", 0), W = Number(r, "w", 0), On = (int)Math.Clamp(Number(r, "on", 0), 0, 255), Ink = Colour(r, "ink") });
                 }
-            int least = s.Kind switch { "flip" => 6, "tower" => 3, "race" => 2, "duel" => 3, "sky" => 6, _ => 0 };
+            int least = s.Kind switch { "flow" => 6, "tower" => 3, "race" => 2, "duel" => 3, _ => 0 };
             if (s.Rows.Count < least || s.Kind == "point" && s.Title.Length == 0) return null;
             if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object)
                 foreach (var one in img.EnumerateObject())

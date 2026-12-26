@@ -250,7 +250,7 @@ namespace SeasonReview
         private static string ScorerDetailPath()
         {
             var dir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return string.IsNullOrEmpty(dir) ? null : System.IO.Path.Combine(dir, "Yagobi", "yagobi.fj.detail");
+            return string.IsNullOrEmpty(dir) ? null : System.IO.Path.Combine(dir, "Yagobi", "yagobi.fj.open");   // open-first-v1: a new name, because "0" in the old file was only the closed card everybody started with
         }
 
         private bool ScorerDetailPreference
@@ -259,11 +259,11 @@ namespace SeasonReview
             {
                 if (!_scorerDetailPreference.HasValue)
                 {
-                    _scorerDetailPreference = false;
+                    _scorerDetailPreference = true;   // open-first-v1 (jacob 12-26 "펼쳐있는걸 디폴트로해줘"): open until the user folds it
                     try
                     {
                         string path = ScorerDetailPath();
-                        if (path != null && File.Exists(path)) _scorerDetailPreference = File.ReadAllText(path) == "1";
+                        if (path != null && File.Exists(path)) _scorerDetailPreference = File.ReadAllText(path) != "0";
                     }
                     catch (Exception) { }
                 }

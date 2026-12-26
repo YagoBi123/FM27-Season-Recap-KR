@@ -60,22 +60,14 @@ namespace SeasonReview
         internal void Field(float x, float y, float w, float h, float leanL, float leanR, int from, int to, float a = 1f)
         {
             if (w <= 1f || h <= 1f) return;
-            int steps = Math.Clamp((int)(w / 13f), 8, 44);
-            for (int i = 0; i < steps; i++)   // each piece reaches to the right end, so no seam shows between two
+            int far = Math.Max(Math.Abs((from >> 16 & 255) - (to >> 16 & 255)), Math.Max(Math.Abs((from >> 8 & 255) - (to >> 8 & 255)), Math.Abs((from & 255) - (to & 255))));
+            int steps = Math.Clamp(Math.Min(far / 2, (int)(w / 2f)), 2, 72);   // two shades a step: the eye sees no stripes
+            for (int i = 0; i < steps; i++)   // each piece reaches under the next one, so no seam shows between two
             {
-                float q = i / (float)steps, l = x + w * q, slant = leanL + (leanR - leanL) * q;
-                Start(); To(l + slant, y); To(x + w + Math.Min(0, leanR) + Math.Max(0, leanR), y); To(x + w, y + h); To(l, y + h);
+                float q = i / (float)steps, r = Math.Min(1f, (i + 2) / (float)steps), l = x + w * q, slant = leanL + (leanR - leanL) * q;
+                Start(); To(l + slant, y); To(x + w * r + leanL + (leanR - leanL) * r, y); To(x + w * r, y + h); To(l, y + h);
                 Fill(Mix(from, to, i / (steps - 1f)), a);
             }
-        }
-
-        /// <summary>What lies between a small closed line and a big one with as many points: one outline with a cut, so it needs no fill rule.</summary>
-        internal void Between(float[] inner, float[] outer, int n, int rgb, float a)
-        {
-            Start();
-            for (int i = 0; i <= n; i++) To(outer[i % n * 2], outer[i % n * 2 + 1]);
-            for (int i = n; i >= 0; i--) To(inner[i % n * 2], inner[i % n * 2 + 1]);
-            Fill(rgb, a);
         }
 
         internal void Dot(float x, float y, float r, int rgb, float a) { Start(); for (int i = 0; i < 20; i++) { double t = i * Math.PI / 10; To(x + r * (float)Math.Cos(t), y + r * (float)Math.Sin(t)); } Fill(rgb, a); }
@@ -128,18 +120,9 @@ namespace SeasonReview
     /// <summary>Where a place of the pitch is on the screen (units of CastInk), and where the men are now.</summary>
     internal interface ICastEye
     {
-        /// <summary>FM's camera is followed. False = the flat little pitch.</summary>
+        /// <summary>FM's camera is followed.</summary>
         bool Ready { get; }
         bool Spot(double x, double y, double high, out float sx, out float sy);
         bool Man(int side, int no, out double x, out double y);
-    }
-
-    /// <summary>The little pitch a graphic is drawn on when the camera is not known.</summary>
-    internal sealed class CastFlat : ICastEye
-    {
-        internal float X, Y, W, H; internal ICastEye Real;
-        public bool Ready => false;
-        public bool Spot(double x, double y, double high, out float sx, out float sy) { sx = X + (float)(x / CastMath.Length) * W; sy = Y + (float)(y / CastMath.Width) * H - (float)high * .5f; return true; }
-        public bool Man(int side, int no, out double x, out double y) { x = y = 0; return Real != null && Real.Man(side, no, out x, out y); }
     }
 }

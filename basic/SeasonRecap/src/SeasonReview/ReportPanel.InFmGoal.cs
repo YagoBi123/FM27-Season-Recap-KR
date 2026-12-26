@@ -878,6 +878,9 @@ namespace SeasonReview
                 _igNextLook = DateTime.MinValue;
                 return false;
             }
+            // name-first-v1 (jacob 12-26, a hat-trick came up as GOAL! and started again as 해트트릭! half a second later): our plate waits up to 0.7 s
+            // for the scorer, so a special goal is special from the first frame.
+            if (_igBind == GoalBind.Names && !_igTheirs && !_igHasIncident && (now - _igShownAt).TotalSeconds < .7) return false;
             // goal-both-v1 Fable FIX-1: a band bind after the card shows no longer closes the band.
             if (!TryInFmWork(InFmWork.Goal)) return _igBind == GoalBind.Refresh;
             if (_igBind == GoalBind.Header)
@@ -1212,7 +1215,7 @@ namespace SeasonReview
                 card.Add(drag);
                 yield return ("goal", "BandDrag");
                 _mvGoal.AttachHeader(this, drag, holder, card, GoalChrome(), false,
-                    CentreX(w), (1080f - h * InFmTextK()) * 0.5f, w, FoldGoalBand);
+                    CentreX(w), (Screen.height / BasePanelScale() - h * InFmTextK()) * 0.5f, w, FoldGoalBand);
             }
             else
             {

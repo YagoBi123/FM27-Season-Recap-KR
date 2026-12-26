@@ -14,7 +14,7 @@
   var COMPW = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)w$/, COMPC = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)c$/, COMPS = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)s$/, COMPM = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)m$/;
   // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title plays in full.
   // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다"): a scene of a match is decided while FM still shows that match, or not at all.
-  var SHORT = 3.2, PAIR = 4.2, SETTLE = 650, NAMED = 2000, LATE = 45000, RIVALS = 5000;
+  var SHORT = 3.2, SETTLE = 650, NAMED = 2000, LATE = 45000, RIVALS = 5000;
   var S = null, busyTill = 0, post = send;
   function day(x) { return String(x || '').slice(0, 10); }
   function num(x) { if (x == null || x === '') return null; var n = parseInt(x, 10); return isNaN(n) ? null : n; }
@@ -394,7 +394,7 @@
     var log = X.log ? X.log(d, s.day) : [], pen = !o.league && o.pens;
     B.talk = talkMen(men, X.clean);
     B.recs = records({ men: men, was: s.squad, log: log, us: o.us, them: o.them, lose: pen === 'L' }, X.clean);
-    var T = X.table ? X.table(d, m, o.mine, o.us, o.them, o.league && !o.inc) : null;
+    var T = X.table && o.league ? X.table(d, m, o.mine, o.us, o.them, !o.inc) : null;   // a cup night has no league table (jacob 12-26 "챔스인데 지금순위나오는거이상함")
     if (T && T.rows.length) { var me = T.rows.map(function (r) { return !!r.mine; }).indexOf(true), n = B.recs.length ? 3 : 5, from = Math.max(0, Math.min(me - (n >> 1), T.rows.length - n));
       if (me >= 0) B.rows = T.rows.slice(from, from + n).map(function (r, i) { return [String(from + i + 1), short(r.team), r.points + '점', r.mine ? T.was && T.was !== me + 1 ? (T.was > me + 1 ? '▲ ' : '▼ ') + Math.abs(T.was - me - 1) : '-' : '']; }); }
     var ev = (X.ev && X.ev(m) || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && e.t != null; }).sort(function (a, b) { return a.t - b.t; }).map(function (e) { return { who: e.who, at: +e.t, tx: e.tx, own: !!e.og || e.k === 'og', ours: !!e.home === o.mine }; });
@@ -478,7 +478,7 @@
     });
   }
   function play(key, id, order, body, pics, short, refused, pair) {
-    var now = Date.now(), len = (pair ? PAIR : short ? SHORT : LEN[id] || (COMPC.test(id) ? 6.4 : 5)) * 1000 + 500; busyTill = Math.max(busyTill, now + 1500) + len;
+    var now = Date.now(), len = /^[wpx]\|/.test(key) ? 0 : (short ? SHORT : LEN[id] || (COMPC.test(id) ? 6.4 : 5)) * 1000 + 500; if (len) busyTill = Math.max(busyTill, now + 1500) + len;   // wall-only-v1: a win and the MOM wait for FM's team talk, nothing waits for them
     Promise.all([packed(key, id, order, body, pics), pair && packed(pair.key, pair.id, 2, pair.body, pair.pics)]).then(function (p) {
       if (p[1]) p[0].with = p[1];   // both parts in one post: they start and end together
       post({ play: p[0] }, function () { busyTill -= len; if (refused) refused(); });   // switched off in FM: nothing to wait for
