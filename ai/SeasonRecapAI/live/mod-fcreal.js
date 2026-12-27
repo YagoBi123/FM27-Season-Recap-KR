@@ -194,7 +194,7 @@
     if ((k.place || 0) < 1 && min >= 12) add(3, 'place', function () { var kk = s.mh ? 'home' : 'away', full = s.mh && fullHome(d), t = pickT(C, kk, function (x) { return x[2] !== 'full' || full; }); return t && run(C, A, kk, t, { o: D.oShort }, 'live'); });
     if (D.nx && !k.next && min >= 75 && (s.us || 0) - (s.ts || 0) >= 2) add(4, 'next', function () { return sayNext(C, A, D.nx); });
     // 가
-    if ((k.talk || 0) < 4) add(5, 'talk', function () { var t = pickT(C, 'talk', function (x) { return p || x[1].every(function (st) { return st[1].indexOf('{p}') < 0; }); }); return t && run(C, A, 'talk', t, { p: p, o: D.oShort }); });
+    if ((k.talk || 0) < 4) add(5, 'talk', function () { var t = pickT(C, 'talk', function (x) { return p && !(x[0] === 't1' && Y.fcGoalMan && !Y.fcGoalMan(s, p)) || x[1].every(function (st) { return st[1].indexOf('{p}') < 0; }); }); return t && run(C, A, 'talk', t, { p: p, o: D.oShort }); });
     if ((k.late || 0) < 2 && min >= 10 && min <= 80) add(3, 'late', function () { var t = pickT(C, 'late'), sn = scorers(C); return t && run(C, A, 'late', t, { sc: scoreWord(s), th: (s.us || 0) > (s.ts || 0) ? (sn.length ? '오 ' + sn[sn.length - 1] + ' 골 놓쳤네 ㅠ' : '오 좋은데?') : (s.us || 0) < (s.ts || 0) ? '아직 시간 있다 가자' : '딱 맞춰 왔네' }, 'newb'); });
     if (!k.food && min >= 15) add(2, 'food', function () { var t = pickT(C, 'food'); return t && run(C, A, 'food', t, null, 'joke'); });
     if (!k.typo && min >= 5) add(1.5, 'typo', function () { var t = pickT(C, 'typo'); return t && run(C, A, 'typo', t); });
