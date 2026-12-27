@@ -93,9 +93,9 @@ namespace SeasonReview
         /// <summary>How wide a bold line is, in letter heights: a little more than FM's font needs. Measured on jacob's screen 12-26: a Korean letter 1.08, the space between two words .52.</summary>
         internal static float Em(string text)
         {
-            float w = 0f;   // the same widths as BandEm: FM's own letters are wider than a browser's, and a label that is too narrow is cut
+            float w = 0f;   // the same widths as BandEm: FM's own letters are wider than a browser's, and a label that is too narrow is cut; the hyphen measured on jacob's screen (5-1-2-2 ended in dots)
             foreach (char c in text ?? "")
-                w += c >= 0x2e80 ? 1.09f : c is ' ' ? .53f : c is '.' or ',' or ':' or '\'' or '′' or 'i' or 'l' or 'I' or 'j' or 't' or 'f' or '-' or '/' ? .39f : c is 'M' or 'W' or 'm' or 'w' or '%' ? .97f : c is >= 'A' and <= 'Z' ? .76f : .63f;
+                w += c >= 0x2e80 ? 1.09f : c is ' ' ? .53f : c is '.' or ',' or ':' or '\'' or '′' or 'i' or 'l' or 'I' or 'j' or 't' or 'f' or '/' ? .39f : c is '-' ? .54f : c is 'M' or 'W' or 'm' or 'w' or '%' ? .97f : c is >= 'A' and <= 'Z' ? .76f : .63f;
             return w;
         }
 

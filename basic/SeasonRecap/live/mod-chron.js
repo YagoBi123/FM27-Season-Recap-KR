@@ -564,7 +564,7 @@
     return '<section class="cyr-card cyr-detail">' + yh('선택한 시즌',ytag(r))
       + '<strong>' + yt([r.season,r.division].filter(Boolean).join('　·　')) + '</strong>'
       + '<div class="cyr-main">' + (r.pos ? '<b>' + r.pos + '위</b>' : '') + '<div><strong>' + yt(r.result) + '</strong><span>' + yt([r.club,r.played != null ? r.played + '경기' : '',r.points != null ? '승점 ' + r.points : ''].filter(Boolean).join(' · ')) + '</span></div></div>'
-      + '<span>' + yt(prior || (r.n ? '저장된 경기만 집계해요.' : '남아 있는 기록만 보여 드려요.')) + '</span>'
+      + '<span>' + yt(prior || (r.n ? '저장된 경기만 세어요.' : '남아 있는 기록만 보여 드려요.')) + '</span>'
       + '<div class="cyr-actions"><button type="button" data-yropen="' + yt(r.id) + '">시즌 결산 열기　›</button>'
       + (rows.length > 1 ? '<button type="button" data-yrpick="' + (next ? i+1 : i-1) + '">' + (next ? '다음' : '이전') + ' 시즌　›</button>' : '') + '</div></section>';
   }
@@ -580,8 +580,8 @@
     return '<section class="cyr-card cyr-club">' + yh('구단 통산 기록',rg('v:trophy@stat2','통산 순위  ›'))
       + '<strong>' + yt(r.club || '구단 모름') + '<small>기록된 시즌</small></strong>'
       + '<div class="cyr-stats">' + items.map(function (s) { return '<span>' + s[0] + '<b>' + s[1] + '</b></span>'; }).join('') + '</div>'
-      + '<span>' + (n ? '저장한 공식전 ' + n + '경기　·　' + sum('w') + '승　' + sum('dr') + '무　' + sum('loss') + '패' : '공식전을 저장하면 승·무·패를 집계해요.') + '</span>'
-      + '<div class="cyr-links">' + rg('v:trophy@room','트로피룸') + rg('v:wiki','구단 위키') + rg('v:diary','다이어리') + rg('v:mcard','감독 카드') + '</div></section>';
+      + '<span>' + (n ? '저장한 공식전 ' + n + '경기　·　' + sum('w') + '승　' + sum('dr') + '무　' + sum('loss') + '패' : '공식전을 저장하면 승·무·패를 세어요.') + '</span>'
+      + '<div class="cyr-links">' + rg('v:trophy@room','트로피룸') + rg('v:wiki','구단 위키') + rg('v:diary','다이어리') + rg('v:mcard','감독 커리어') + '</div></section>';
   }
   function yearTable(rows,sel) {
     return '<section class="cyr-card cyr-list">' + yh('모든 시즌','<small>행을 누르면 그 시즌 결산이 열려요.</small>')
@@ -606,7 +606,7 @@
       if (wrap && activeYear.rows === rows) centerYear(wrap,rows,sel);
     });
     return '<div class="cyr-wrap"><div class="cyr-title"><h2>시즌별 기록</h2><span>' + yt(rows[sel].club) + '</span>'
-      + '<details><summary>기록 범위 보기</summary><p>설치 전에는 FM에 남은 기록만 보여요. 야고비가 모은 경기는 저장된 공식전만 집계해요. 출처가 불확실하면 요약으로 표시해요.</p></details></div>'
+      + '<details><summary>기록 범위 보기</summary><p>설치 전에는 FM에 남은 기록만 보여요. 야고비가 모은 경기는 저장된 공식전만 세어요. 출처가 불확실하면 요약으로 표시해요.</p></details></div>'
       + '<div class="cyr-grid">' + yearGrid(rows,sel) + '</div><div class="cyr-foot">설치 전에는 FM에 남은 자료만 볼 수 있어요. 야고비가 모은 경기의 자세한 기록은 저장한 구간만 보여요.</div></div>';
   }
   function yearGrid(rows,i) {

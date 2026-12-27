@@ -30,7 +30,8 @@ namespace SeasonReview
         private readonly Action<string> _warn;
         private readonly Action<SeasonData> _readDetails;
         private readonly Action<SeasonData, CancellationToken> _prepareDetails;
-        private Task<(SeasonData Data, Exception Error)> _preparation;
+        private readonly Func<double, string> _knownMoney;   // review-aside-v1: with it the document is made on the worker too
+        private Task<(SeasonData Data, ReviewDraft Draft, Exception Error)> _preparation;
         private CancellationTokenSource _cancel;
         private Strings _loaded;
         private bool _abandoned;
@@ -40,7 +41,7 @@ namespace SeasonReview
         /// <param name="show">Receives the finished model, or a message model when there is no report.</param>
         public PanelRead(Func<Spec, Action<GameRecord>, bool> startRead, Func<Strings> strings, Func<double, string> money,
             string version, Action<PanelModel> show, Action<string> warn, Action<SeasonData> readDetails = null,
-            Action<SeasonData, CancellationToken> prepareDetails = null)
+            Action<SeasonData, CancellationToken> prepareDetails = null, Func<double, string> knownMoney = null)
         {
             _startRead = startRead;
             _strings = strings;
@@ -50,6 +51,7 @@ namespace SeasonReview
             _warn = warn ?? (_ => { });
             _readDetails = readDetails;
             _prepareDetails = prepareDetails;
+            _knownMoney = knownMoney;
         }
 
         /// <summary>True from <see cref="Start"/> until the last continuation has run: the reader is working for the panel.</summary>
@@ -72,13 +74,25 @@ namespace SeasonReview
             if (_abandoned || _preparation == null || !_preparation.IsCompleted) return;
             ReadOnly("prepare", () =>
             {
-                var (data, error) = _preparation.GetAwaiter().GetResult();
+                var (data, draft, error) = _preparation.GetAwaiter().GetResult();
+                if (error == null && draft?.Ask(_money) == true)
+                {
+                    _preparation = Task.Run(() =>
+                    {
+                        using (DiskWrites.Forbid(Reason))
+                        {
+                            try { return (data, draft.Write(), (Exception)null); }
+                            catch (Exception again) { return (null, null, again); }
+                        }
+                    });
+                    return;
+                }
                 _preparation = null;
                 _cancel?.Dispose();
                 _cancel = null;
                 InFlight = false;
                 if (error != null) throw error;
-                Show(data);
+                Show(data, draft);
             });
         }
 
@@ -116,7 +130,8 @@ namespace SeasonReview
             {
                 _cancel = new CancellationTokenSource();
                 var cancellation = _cancel.Token;
-                _preparation = Task.Run<(SeasonData, Exception)>(() =>
+                var text = _loaded;
+                _preparation = Task.Run<(SeasonData, ReviewDraft, Exception)>(() =>
                 {
                     using (DiskWrites.Forbid(Reason))
                     {
@@ -127,9 +142,9 @@ namespace SeasonReview
                             cancellation.ThrowIfCancellationRequested();
                             var prepared = SeasonDataBuilder.Build(raw, _warn);
                             _prepareDetails(prepared, cancellation);
-                            return (prepared, null);
+                            return (prepared, _knownMoney == null ? null : new ReviewDraft(prepared, text, _knownMoney, _version), null);
                         }
-                        catch (Exception error) { return (null, error); }
+                        catch (Exception error) { return (null, null, error); }
                     }
                 });
                 InFlight = true;
@@ -142,10 +157,11 @@ namespace SeasonReview
             Show(data);
         });
 
-        private void Show(SeasonData data)
+        private void Show(SeasonData data, ReviewDraft draft = null)
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            var document = ReportBuilder.Build(data, _loaded, _money, _version);
+            draft?.Finish(_money);
+            var document = draft?.Document ?? ReportBuilder.Build(data, _loaded, _money, _version);
             LiveHub.Publish(data, document, "panel", _money);
             var model = PanelModelBuilder.Build(document, _loaded);
             FirstUse.NoteGameThread(start, "panel");

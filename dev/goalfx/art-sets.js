@@ -1,4 +1,4 @@
-// The goal scenes and scorer cells of the five shop sets of 12-24: crst 엠블럼, hanji 먹과 한지, pure 깔끔 화이트, dlab 데이터 분석실, metro 노선도.
+// The goal scenes and scorer cells of four shop sets of 12-24: crst 엠블럼, hanji 먹과 한지, dlab 데이터 분석실, metro 노선도.
 // Loaded after art.js and rows.js, same rules as there.
 const arcs=(x,X,Y,rs,c,w)=>rs.forEach(r=>circ(x,X,Y,r,null,c,w));
 
@@ -29,18 +29,6 @@ FX.hanji={fonts:['dk','se'],pad:6,tint:[['C','D'],['C','D'],['#46536e','D']],
  nodes:[S('paper',[['wipe',0,0,.34,'o']]),S(['ink','ink','grey'],[['wipe',.24,0,.3,'o']]),{k:'word',whole:1,tr:[['wipe',.48,0,.46,'o']]},...score([876,946,1052,1138],300,60,i=>fade(.78+i*.05,.2)),S(['s0','s1','s2'],[['in',1.45,0,.16,'i',{s:.9,o:0}],['kick',1.61,0,.2,'l',{s:-.06}]],{lang:'ko'}),S(['e0','e1','e2'],[['in',1.45,0,.16,'i',{s:.9,o:0}],['kick',1.61,0,.2,'l',{s:-.06}]],{lang:'en'}),{k:'mark',n:'mark',x:0,y:0,step:134,tx:76,fs:28,c:INK,tr:[['in',1.05,.14,.24,'o',{o:0,y:14}]]}]};
 ROW.hanji={y:466,shape:HOLE.sq(3),ring:[INK,3],name:INK,sub:RED,no:['se',0,INK],chip:[RED,PAP],cell:(g,x,y,X,Y,C,D,m)=>{paper(g,x,y,X-x,Y-y);g.fillStyle=INK;for(let i=0;i<4;i++)g.fillRect(x+(m?160:140)+i*3,Y-16+i*2.4,X-x-(m?190:166)-rnd(i+(m?1:7))*46,2.6)}};}
 
-/* 깔끔 화이트: a black dot opens into a long pill, a blue ring closes round the ball */
-{const B='#2f8fff',K='#0a0a0c';
-FX.pure={fonts:['p'],pad:4,tint:[['C','D'],['C','D'],['C','D']],
- word:{fl:'p',fh:'p',gap:-.025,gh:-.035,x:320,y:322,w:456,h:114,ops:[[0,0,0,['#fff','#fff','#d4d4da']]]},
- num:{fl:'p',fh:'p',h:84,w:72,hot:[[0,0,0,['#fff','#fff','#fff']]],dim:[[0,0,0,'#8e8e93']],roll:[1.15,.3]},
- art:{cap0:x=>{x.beginPath();x.arc(187,323,123,Math.PI/2,Math.PI*1.5);x.lineTo(188,200);x.lineTo(188,446);x.closePath();x.fillStyle=K;x.fill()},cap1:x=>{x.beginPath();x.arc(1093,323,123,-Math.PI/2,Math.PI/2);x.lineTo(1092,446);x.lineTo(1092,200);x.closePath();x.fillStyle=K;x.fill()},mid:x=>{x.fillStyle=K;x.fillRect(186,200,908,246)},
-  rail:x=>circ(x,190,323,82,null,'#2c2c31',15),ring:x=>{x.beginPath();x.arc(190,323,82,-Math.PI/2,Math.PI*1.18);x.strokeStyle=B;x.lineWidth=15;x.lineCap='round';x.stroke()},ring2:x=>{x.beginPath();x.arc(190,323,82,-Math.PI/2,Math.PI*1.18);x.strokeStyle='#8e8e93';x.lineWidth=15;x.lineCap='round';x.stroke()},ring3:x=>circ(x,190,323,82,null,'#ffcf4a',15),
-  ball:x=>ball(x,190,323,50),dash:x=>{circ(x,1000,306,7,'#8e8e93');circ(x,1000,340,7,'#8e8e93')},mark:x=>{rr(x,322,140,122,46,23,K);circ(x,346,163,9,'#ffcf4a')}},
- nodes:[S('cap0',[['in',0,0,.12,'o',{o:0}],['in',.1,0,.42,'o',{x:453}]]),S('cap1',[['in',0,0,.12,'o',{o:0}],['in',.1,0,.42,'o',{x:-453}]]),S('mid',[['in',.1,0,.42,'o',{sx:-1}]]),S('rail',fade(.4,.2)),S(['ring','ring3','ring2'],[['in',.44,0,.7,'o',{r:-250,o:0}]]),S('ball',[['in',.42,0,.34,'b',{s:-1}]]),
-  {k:'word',tr:[['in',.4,.05,.34,'o',{y:26,o:0}]]},...score([856,936,1056,1136],322,60,i=>[['in',.62+i*.05,0,.3,'o',{y:22,o:0}]]),{k:'mark',n:'mark',x:0,y:0,step:134,tx:76,fs:28,c:'#fff',tr:[['in',1,.14,.24,'o',{o:0,y:16}]]}]};
-ROW.pure={y:466,shape:HOLE.round,ring:['#fff',0],name:'#1d1d1f',sub:'#0060cc',no:['p',0,'#1d1d1f'],chip:['#0a6fe0','#fff'],cell:(g,x,y,X,Y)=>rr(g,x,y,X-x,Y-y,(Y-y)/2,'#f5f5f7')};}
-
 /* 데이터 분석실: deep purple, the ball runs across the pitch board into the goal and the cells it crossed light up */
 {const V='#1c0e2f',PK='#ff6fa8',CELL=[[250,'#54255c'],[288,'#8a2f70'],[326,'#c24084']],pit=x=>{x.strokeStyle='#8d79ab';x.lineWidth=2.5;x.strokeRect(92,240,272,166);x.beginPath();x.moveTo(182,240);x.lineTo(182,406);x.stroke();x.strokeRect(312,282,52,82);x.strokeRect(343,304,21,38);circ(x,182,323,24,null,'#8d79ab',2.5)};
 FX.dlab={fonts:['bs','bh'],pad:4,tint:[['C','D'],['C','D'],['C','D']],
@@ -63,3 +51,4 @@ FX.metro={fonts:['p'],pad:4,tint:[[BL,GN],['#c43a10',GN],['#8a1f3f',GN]],
 ROW.metro={y:466,shape:HOLE.round,ring:['C',8],name:'#0f1420',sub:'C',no:['p',0,'C'],chip:[GN,'#fff'],tint:[[BL,GN],['#c43a10',GN],['#8a1f3f',GN]],cell:(g,x,y,X,Y,C,D,m)=>{rr(g,x,y,X-x,Y-y,4,'#fff');g.fillStyle=C;g.fillRect(x+(m?152:136),Y-18,X-x-(m?152:136),9);circ(g,X-40,Y-13.5,8,'#fff',C,5)}};}
 
 ROW.crst={y:466,shape:HOLE.sq(4),ring:['#fff',0],name:'#fff',sub:'#ffe08a',no:['p',0,'#ffe08a'],chip:['#ffe08a','#14161b'],cell:(g,x,y,X,Y,C,D,m)=>{rr(g,x,y,X-x,Y-y,6,m?C:'#1b2236');if(m)rr(g,x,y,X-x,Y-y,6,'rgba(0,0,0,.24)');g.save();g.beginPath();g.roundRect(x,y,X-x,Y-y,6);g.clip();arcs(g,X-60,y+62,[84,62],'rgba(255,255,255,.13)',7);g.restore()}};
+

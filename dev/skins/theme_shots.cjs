@@ -71,7 +71,7 @@ function serve(live) {
     await p.evaluate(() => { document.activeElement && document.activeElement.blur(); scrollTo(0, 0); });
     await p.waitForTimeout(400);
     const png = await p.screenshot(); await cx.close();
-    const setW = (skins.filter(s => s.id === id)[0] || {}).set || /nova|isle/.test(id) ? 560 : OUT_W;   // 대회 세트는 여러 장이 한꺼번에 들어와서 조금 작게
+    const setW = id === 'claude-term' ? 440 : (skins.filter(s => s.id === id)[0] || {}).set || /nova|isle/.test(id) ? 560 : OUT_W;   // 대회 세트는 여러 장이 한꺼번에 들어와서 조금 작게
     got[m][id] = await conv.evaluate(async ([src, w, h, q]) => {
       const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h;
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, w, h); return c.toDataURL('image/webp', q);

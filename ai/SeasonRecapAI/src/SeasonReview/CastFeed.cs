@@ -33,13 +33,16 @@ namespace SeasonReview
         /// <summary>FM draws the stadium, not the flat picture behind its dressing room.</summary>
         internal bool Stadium => _cam != null;
         /// <summary>Seconds until FM leaves the clip it plays now (four slices a second); -1 = not known.</summary>
-        internal double ClipLeft()
+        internal double ClipLeft() => ClipLeft(out _);
+        /// <summary>start: where the clip begins that FM has chosen, also when it does not run yet or no more; -1 = not known.</summary>
+        internal double ClipLeft(out int start)
         {
+            start = -1;
             try
             {
                 if (_match == null || _match.WasCollected) return -1;
-                int now = _match.CurrentTimeSlice; var clip = _match.m_highlightTimes; int end = clip.ChosenHighlightEndTimeSlice;
-                return clip.ChosenHighlightStartTimeSlice <= now && now < end ? (end - now) / 4d : -1;
+                int now = _match.CurrentTimeSlice; var clip = _match.m_highlightTimes; int end = clip.ChosenHighlightEndTimeSlice; start = clip.ChosenHighlightStartTimeSlice;
+                return start <= now && now < end ? (end - now) / 4d : -1;
             }
             catch (Exception) { _match = null; return -1; }
         }
@@ -109,7 +112,7 @@ namespace SeasonReview
                 look.Side[n] = SideOf(p.PrimaryColour, no, match);
                 _index[n] = i; _entity[n] = p.EntityIndex; sum += at.x * (i + 3) + at.y * (i + 7); n++;
             }
-            var b = ball.Position; look.BallX = b.x * CastMath.Length; look.BallY = b.y * CastMath.Width; look.Men = n; look.Ms = Environment.TickCount64;
+            var b = ball.Position; look.BallX = b.x * CastMath.Length; look.BallY = b.y * CastMath.Width; look.Men = n; look.Ms = Environment.TickCount64; look.Slice = SliceNow();
             sum += b.x * 101 + b.y * 211;
             if (sum.Equals(_last)) return;   // the picture stands still: the looks before it stay the newest
             _last = sum; _movedAt = look.Ms;
@@ -133,6 +136,8 @@ namespace SeasonReview
                 Plugin.L.LogInfo(FormattableString.Invariant($"[cast] camera {(Ready ? "followed" : "lost")}: {(_cam != null ? _cam.name : "none")}, men {n}, off {Fit.Off:0.00} m, ball in view {_seen:0.00}"));
             }
         }
+
+        private int SliceNow() { try { return _match == null || _match.WasCollected ? -1 : _match.CurrentTimeSlice; } catch (Exception) { return -1; } }
 
         // Which side a shirt belongs to: the numbers only one team has decide, colour by colour.
         private int SideOf(Color shirt, int no, LiveMatch.Detail match)

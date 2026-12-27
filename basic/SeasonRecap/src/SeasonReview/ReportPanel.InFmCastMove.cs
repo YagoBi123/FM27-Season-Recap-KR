@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     // cast-move-v1 (jacob 12-26 "이것도 움직이거나", "끌수있게해줘"): a card of the broadcast graphics is pulled with the mouse, closed (×) or switched off for good.
-    // Its corner makes it larger or smaller (jacob 12-26 "사이즈조절 위치조절 x 다 넣어야해"). It stays while the mouse is over it, and a few seconds more after a pull. What lies on the grass, the film picture and the goal on the scoreboard have no such card.
+    // Its corner makes it larger or smaller (jacob 12-26 "사이즈조절 위치조절 x 다 넣어야해"). It stays while the mouse is over it, and a few seconds more after a pull. What lies on the grass and the goal on the scoreboard have no such card, and the film picture has only its ×.
     internal sealed partial class ReportPanel
     {
         private const double CastRestMouse = 45;   // a mouse that was left lying on a card holds it no longer than this
@@ -17,7 +17,7 @@ namespace SeasonReview
         private VisualElement _castGrab; private EventCallback<PointerDownEvent> _castTap; private bool _castTapped; private DateTime _castPressAt;
         private bool _castPlacesRead, _castHot, _castPulling, _castPulled, _castDown, _castMoved, _castSizing, _castSample;
         private CastGrip.Spot _castSpot;
-        private DateTime _castHeld, _castMouseAt; private string _castOffSaid;
+        private DateTime _castHeld, _castMouseAt; private string _castOffSaid; private bool _castOffGone;
         private float _castMx, _castMy, _castGx, _castGy, _castFromZ;
         private int _castSaves;
         private System.Collections.Generic.Dictionary<string, double> _castNames;
@@ -44,7 +44,7 @@ namespace SeasonReview
         private void LetCastGo()
         {
             if (_castPulled) KeepCastPlace();
-            _castHot = _castPulling = _castPulled = _castMoved = _castSizing = false; _castSpot = CastGrip.Spot.None; _castHeld = default; _castOffSaid = null; _castTapped = false;
+            _castHot = _castPulling = _castPulled = _castMoved = _castSizing = false; _castSpot = CastGrip.Spot.None; _castHeld = default; _castOffSaid = null; _castOffGone = false; _castTapped = false; _castGrip.Less = 0;
             _castDown = true;   // a button that is down now was not pressed on this card
             _castMx = _castMy = float.NaN; _castGrip.Card = _castGrip.Strip = _castGrip.Knob = default;
             CastGrabs(false);
@@ -116,11 +116,12 @@ namespace SeasonReview
         /// <summary>The mouse on the card, once a frame while one is up. False = it was closed.</summary>
         private bool MindCastMouse(CastView v, CastScene scene, DateTime now)
         {
+            if (scene is CastFilm film) { MindCastFilm(v, film, now); return true; }
             if (_castGrip.Card.W <= 0) return true;
-            if (_castOffSaid != null) { if (now < _castHeld) return true; DropCast(); return false; }
             bool have = CastPointer(v, out float x, out float y) && (_castSample || !_arOn); if (!have) x = y = float.NaN;
             bool down = have && IsDown(VkLButton), press = have && (_castTapped || down && !_castDown); _castDown = down || !have; _castTapped = false;
             if (press) _castPressAt = now;
+            if (_castOffSaid != null) return MindCastSaid(scene, have ? _castGrip.At(x, y, true) : CastGrip.Spot.None, press, now);
             if (have && (x != _castMx || y != _castMy)) { _castMoved |= !float.IsNaN(_castMx); _castMx = x; _castMy = y; _castMouseAt = now; }
             var spot = have ? _castGrip.At(x, y) : CastGrip.Spot.None;
             if (!_castHot && !_castSample && !_castGrip.Card.Has(x, y)) spot = CastGrip.Spot.None;   // the strip is there only once the mouse is on the card
@@ -159,9 +160,38 @@ namespace SeasonReview
                 case CastGrip.Spot.Settings: _castHeld = default; OpenOverlayList(); return true;
                 case CastGrip.Spot.Off:
                     Plugin.L.LogInfo("[cast] " + scene.Kind + " switched off by the user");
-                    InFmCfg.QueueCastOff(scene.Kind); _castOffSaid = "이제 안 떠요. 오버레이 설정에서 다시 켜요."; _castHeld = now.AddSeconds(2.6); _castStill = false; return true;
+                    InFmCfg.QueueCastOff(scene.Kind); _castOffSaid = "껐어요. 다음부터 안 나와요."; _castOffGone = true; _castHeld = now.AddSeconds(6); _castStill = false; return true;
+                case CastGrip.Spot.Less:
+                    bool less = _castGrip.Less != 2; Plugin.L.LogInfo("[cast] " + scene.Kind + (less ? " once a match from now on" : " as often as before"));
+                    InFmCfg.QueueCastLess(scene.Kind, less); _castGrip.Less = less ? 2 : 1;
+                    if (less) { _castOffSaid = "이제 한 경기에 한 번만 나와요."; _castHeld = now.AddSeconds(6); }
+                    _castStill = false; return true;
             }
             return true;
+        }
+
+        // cast-amount-v1: what the strip says after 그만 보기 (the card is gone at once) or 덜 보기, with 되돌리기 for six seconds.
+        private bool MindCastSaid(CastScene scene, CastGrip.Spot spot, bool press, DateTime now)
+        {
+            if (spot != _castSpot) { _castSpot = spot; _castStill = false; }
+            if (press && spot == CastGrip.Spot.Undo)
+            {
+                bool gone = _castOffGone; Plugin.L.LogInfo("[cast] " + scene.Kind + " taken back");
+                if (gone) { InFmCfg.QueueCastOn(scene.Kind); DropCast(); return false; }
+                InFmCfg.QueueCastLess(scene.Kind, false); _castGrip.Less = 1; _castOffSaid = null; _castHeld = now.AddSeconds(3); _castStill = false; return true;
+            }
+            if (now < _castHeld) return true;
+            DropCast(); return false;
+        }
+
+        // film-stay-v1 (jacob 12-26 "오른쪽위 X놓고 끌수있게하고"): the × closes the picture for this goal. Nothing else of it takes the mouse.
+        private void MindCastFilm(CastView v, CastFilm film, DateTime now)
+        {
+            bool have = CastPointer(v, out float x, out float y), down = have && IsDown(VkLButton), press = have && (_castTapped || down && !_castDown); _castDown = down || !have; _castTapped = false;
+            float w = Screen.width / v.K / v.U, h = Screen.height / v.K / v.U, half = CastFilm.CloseBox / 2, left = w - CastFilm.CloseIn - half, top = CastFilm.CloseY - half;
+            bool on = have && !_castLeaving && (now - _castAt).TotalSeconds > .9 && x >= left && x <= left + half * 2 && y >= top && y <= top + half * 2;
+            if (on != film.Hot) { film.Hot = on; _castStill = false; }
+            if (on && press && !ChatOver(left / w, top / h, half * 2 / w, half * 2 / h)) LeaveCastFilm(now, "closed (×)");
         }
 
         private bool CastPointer(CastView v, out float x, out float y)
@@ -174,16 +204,31 @@ namespace SeasonReview
         // Draws the scene where it was put.
         private void DrawCast(CastInk ink, CastScene scene, float w, float h, float t)
         {
-            ink.Begin(w, h); scene.Frame(ink, _castTone, _castEye, t);
+            ink.Begin(w, h); if (_castOffGone) return;
+            scene.Frame(ink, _castTone, _castEye, t);
             if (ink.Body.W > 0 && _castGrip.Shift(scene, ink.Body, w, h)) { ink.Begin(w, h); scene.Frame(ink, _castTone, _castEye, t); }
         }
 
         // The strip over the card, and an unseen plate under the mouse, so that a press does not go through to FM.
         private void HoldCast(CastView v, CastScene scene, float w, float h)
         {
+            if (scene is CastFilm)
+            {
+                _castGrab ??= CastPlate(v.Root); float side = CastFilm.CloseBox * v.U;
+                BandRect(_castGrab, (w - CastFilm.CloseIn) * v.U - side / 2, CastFilm.CloseY * v.U - side / 2, side, side);
+                CastGrabs(!_castLeaving);
+                return;
+            }
+            if (_castOffGone)
+            {
+                var only = _castGrip.Strip; _castGrip.Draw(_castInk, _castTone, scene, _castSpot, _castOffSaid);
+                if (_castGrab != null) { BandRect(_castGrab, only.X * v.U, only.Y * v.U, only.W * v.U, only.H * v.U); CastGrabs(true); }
+                return;
+            }
             var body = _castInk.Body;
             if (body.W <= 0) { _castGrip.Card = default; _castGrip.Strip = _castGrip.Knob = default; CastGrabs(false); return; }
             body.X = body.X * scene.Z + scene.Dx; body.Y = body.Y * scene.Z + scene.Dy; body.W *= scene.Z; body.H *= scene.Z;
+            if (_castGrip.Less == 0 && !_castSample && CastAmount.Often(scene.Kind)) _castGrip.Less = CastAmount.IsLess(_castLess, scene.Kind) ? 2 : 1;
             _castGrip.Seat(scene, body, CastScorerArea(v), w, h);
             if (_castHot || _castOffSaid != null) _castGrip.Draw(_castInk, _castTone, scene, _castSpot, _castOffSaid);
             if (_castGrab == null) { _castGrab = CastPlate(v.Root); }

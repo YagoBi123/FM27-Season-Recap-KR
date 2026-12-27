@@ -16,11 +16,26 @@ namespace SeasonReview
             if (ReferenceEquals(a.From, page) && a.CardStamp == from) return a.Card;
             a.From = page; a.CardStamp = from;
             var card = a.Art.Can(_deskMinute) ? MakeArtCard(a.Art, d, page) : null;
+            if (card == null && a.PlainNotes < 10) { a.PlainNotes++; NotePlain(a.Art, page); }
             if (card is BoardArt.Table table) table.Badges = Array.TrueForAll(table.Teams, t => t.Us ? a.CrestTex[0] != null || a.CrestJob != null : HasBadge(a, t.Name));
             else if (card is BoardArt.Grounds grounds) grounds.Badges = Array.TrueForAll(grounds.Games, g => HasBadge(a, g.Home) && HasBadge(a, g.Away));
             if (card != null) { var tone = ArtTone(d.BoardLook); LargePhoto(a, card, one ? OpenTone(tone) : tone); }
             if (card != null && page.Kind is not ("note" or "strip" or "half") && _boardIndex < _boardCount) { card.Turn = _boardIndex; card.Turns = _boardCount; }
             return a.Card = card;
+        }
+
+        // Says why a card is the plain one, with the letters the pack lacks, so that the log can tell.
+        private void NotePlain(BoardArt art, BoardModel page)
+        {
+            string all = _deskMinute + page.Tag + page.Top + page.Main + page.Sub + page.A + page.B, rare = "";
+            for (int i = 0; i < page.Rows; i++) all += page.Row[i].A + page.Row[i].K + page.Row[i].B;
+            if (page.Pic is { } p)
+            {
+                all += p.Big + p.Unit + string.Concat(p.Words); foreach (var c in p.Plates) all += c.Over + c.Said + c.After;
+                foreach (var m in p.Men) all += m.Name + m.Value + m.Unit; foreach (var m in p.Some) all += m.Name + m.Value + m.Unit; foreach (var r in p.Rails) all += r.Name + r.Value;
+            }
+            foreach (char ch in all) if (rare.Length < 40 && !art.Whole(ch.ToString())) rare += " U+" + ((int)ch).ToString("X4");
+            try { Plugin.L.LogInfo("[board-art] plain card: " + page.Key + rare); } catch (Exception) { }
         }
 
         // panel-photo-v1: a card about one man shows him large on the panel, as the goal card does. Without a photo it keeps his shirt at the left and our badge.
@@ -185,7 +200,8 @@ namespace SeasonReview
             for (int i = 0; i < games.Length; i++)
             {
                 var row = page.Row[i];
-                games[i] = new BoardArt.Grounds.Game { Home = row.A, Score = row.K.Replace(" – ", " : "), Away = row.B, Lit = row.Mark,
+                string[] brief = Has(row.More) ? row.More.Split('|') : null; if (brief is not { Length: 2 } || !Has(brief[0]) || !Has(brief[1])) brief = null;
+                games[i] = new BoardArt.Grounds.Game { Home = row.A, SayHome = brief?[0], SayAway = brief?[1], Score = row.K.Replace(" – ", " : "), Away = row.B, Lit = row.Mark,
                     Ink = InFmLook.Rgb(BoardColor(row.C1, ArtInk(0x8b5cc4))), Ink2 = InFmLook.Rgb(BoardColor(row.C2, ArtInk(0x8b5cc4))) };
             }
             // "다른 경기장 · 순위 경쟁": the place is the headline, the rest stands under it.

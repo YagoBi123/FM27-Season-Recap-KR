@@ -241,7 +241,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "cast", "mocup", "mowin", "mosave", "molive" };
+        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "cast", "mocup", "mowin", "mosave", "molive", "morank" };
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -546,11 +546,16 @@ namespace SeasonReview
             });
         }
 
-        /// <summary>cast-move-v1: "다음부터 안 뜨게" on a broadcast graphic takes its kind out of ui.cast, the list the settings write.</summary>
-        internal static void QueueCastOff(string kind)
+        /// <summary>cast-move-v1: "그만 보기" on a broadcast graphic takes its kind out of ui.cast, the list the settings write; its 되돌리기 puts it back.</summary>
+        internal static void QueueCastOff(string kind) => ChangeUi("cast", list => CastAmount.Without(CastStore.Full(list), kind, "none"));
+        internal static void QueueCastOn(string kind) => ChangeUi("cast", list => CastAmount.With(CastAmount.Without(CastStore.Full(list), "none", ""), kind));
+        /// <summary>cast-amount-v1: ui.castless = the graphics that come once a match at most ("덜 보기").</summary>
+        internal static void QueueCastLess(string kind, bool on) => ChangeUi("castless", list => on ? CastAmount.With(list, kind) : CastAmount.Without(list, kind, ""));
+
+        // One list of the "ui" part: at once for us, then in the file.
+        private static void ChangeUi(string key, Func<string, string> change)
         {
-            string Without(string list) { var left = System.Linq.Enumerable.Where(list.Split(','), k => k.Length > 0 && k != kind); string all = string.Join(",", left); return all.Length == 0 ? "none" : all; }
-            lock (Gate) _vals["ui.cast"] = Without(_vals.TryGetValue("ui.cast", out var was) && !string.IsNullOrEmpty(was) ? was : CastStore.First);   // from now on, whatever becomes of the file
+            lock (Gate) _vals["ui." + key] = change(_vals.TryGetValue("ui." + key, out var was) ? was ?? "" : "");   // from now on, whatever becomes of the file
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 try
@@ -562,8 +567,7 @@ namespace SeasonReview
                         var fields = QuickObject(doc.RootElement);
                         if (!fields.ContainsKey("on")) return;   // a file without the main switch would change what the other pieces do
                         var ui = QuickChild(fields, "ui");
-                        string now = ui.TryGetValue("cast", out var kept) && kept.ValueKind == JsonValueKind.String && kept.GetString() is { Length: > 0 } list ? list : CastStore.First;
-                        ui["cast"] = JsonSerializer.SerializeToElement(Without(now));
+                        ui[key] = JsonSerializer.SerializeToElement(change(ui.TryGetValue(key, out var kept) && kept.ValueKind == JsonValueKind.String ? kept.GetString() ?? "" : ""));
                         fields["ui"] = JsonSerializer.SerializeToElement(ui);
                         WriteConfig(path, fields);
                     }

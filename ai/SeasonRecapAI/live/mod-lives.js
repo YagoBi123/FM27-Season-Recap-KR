@@ -70,7 +70,7 @@
     if (!todo.length || ST.busy || !Y.records || !Y.records.saves) return;
     ST.busy = true; ST.left = todo.length;
     var step = function () {
-      var id = todo.shift(); if (id == null) { ST.busy = false; ST.left = 0; repaint(); return; }
+      var id = todo.shift(); if (id == null) { ST.busy = false; ST.left = 0; if (Y.mods.mgrlife) Y.mods.mgrlife.redraw(); else repaint(); return; }
       ST.done['p' + id] = 1; var q = null;
       var next = function () { ST.left = todo.length; setTimeout(step, 30); };
       try {
@@ -158,15 +158,6 @@
       + '<p class="lv-note">' + E(note) + '</p></div>';
   }
 
-  // mgr-one-v1: the best marks and the stamp count in short, for 기록실 › 감독 커리어 (mod-funv.js). Kept careers only from their saved line; the store is not read here.
-  function brief(d) {
-    var R = model(d).rows, S = stampModel(d, false), top = function (k, f) { var b = null; R.forEach(function (r) { if (r[k] && (!b || f(r[k]) > f(b))) b = r[k]; }); return b; };
-    var r = top('run', function (x) { return x.v; }), g = top('big', function (x) { return x.m * 100 + x.gf; }), s = top('stay', function (x) { return x.v; });
-    var L = [r && [r.v + '연승', '최다 연승 · ' + r.c], g && [g.gf + '-' + g.ga, '가장 큰 승리 · ' + g.opp + '전'], s && [s.v + '시즌', '가장 오래 맡은 팀 · ' + s.c]].filter(Boolean);
-    return (L.length ? '<h3>경기 최고 기록<small>' + (R.length > 1 ? '커리어 ' + R.length + '개를 통틀어' : '야고비가 지켜본 경기에서') + '</small></h3><div class="mo-b">' + L.map(function (x) { return '<div><b>' + E(x[0]) + '</b><small>' + E(x[1]) + '</small></div>'; }).join('') + '</div>' : '')
-      + '<h3>원정 도장판</h3><p class="mo-p">' + (S.n ? '도장 ' + S.seen.length + '곳 · 이겨 본 곳 ' + S.seen.filter(function (x) { return x.w > 0; }).length + '곳' + (S.league ? ' · 이번 리그 ' + S.league + '곳 중 ' + S.lgSeen + '곳 방문' : '') : '첫 원정을 치르면 여기에 도장이 찍혀요.') + '</p>';
-  }
-
   // ── 원정 도장판 ──
   function stampModel(d, clubOnly) {
     var M = model(d), L = M.L.filter(function (g) { return g.home === false && g.opp && (!clubOnly || !g.club || g.club === d.club); });
@@ -221,5 +212,5 @@
     var b = e.target.closest && e.target.closest('[data-lvclub]'); if (!b) return;
     ST.club = b.getAttribute('data-lvclub') === 'all' ? 'all' : ''; repaint();
   });
-  Y.mods.lives = { brief: brief, html: livesHtml, stamps: stampsHtml, sum: sum, stampModel: stampModel, repaint: repaint };
+  Y.mods.lives = { model: model, gather: gather, html: livesHtml, stamps: stampsHtml, sum: sum, stampModel: stampModel, repaint: repaint };
 })();

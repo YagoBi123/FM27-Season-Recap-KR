@@ -155,7 +155,7 @@
     }).join('');
     var F = R.list.filter(function (x) { return x.first; });
     return '<div class="card xf-card xf-sell"><h3>📉 빠지면 얼마나 약해지나<small>연구실 전술 ' + esc(R.form) + ' 기준 · 주전 한 명씩 빼고 11명을 다시 짜 봐요 · 팀 적합도 ' + Math.round(R.team) + '</small></h3>'
-      + '<div class="xf-sr h"><span>주전</span><span>팀 적합도</span><span></span><span>대신 뛸 우리 선수</span><span>대체 후보 (스카우팅 목록 · 유스)</span></div>' + rows
+      + '<div class="xf-sr h"><span>주전</span><span>팀 적합도</span><span class="xf-sb"></span><span>대신 뛸 우리 선수</span><span>대체 후보 (스카우팅 목록 · 유스)</span></div>' + rows
       + (R.list.length > 5 ? '<button type="button" class="xf-lk" data-xfsellall="1">' + (UI.sellAll ? '접기' : '11명 모두 보기') + '</button>' : '')
       + (F.length ? '<p class="xf-sw">⚠️ ' + F.map(function (x) { return ln(x.n); }).join(' · ') + ': 빠지면 팀 적합도가 크게 떨어지고 대체 후보가 없어요. 팔기 전에 이 자리 후보부터 찾아요.</p>' : '')
       + '<p class="xf-note">능력치(보이는 값)로만 계산해요 · 결정과 협상은 FM에서 · 받은 편지함의 제의 살펴보기에도 같은 숫자가 나와요</p></div>';
@@ -257,5 +257,7 @@
     document.head.appendChild(c);
   }
   Y.xfer = { addSource: function (fn) { if (typeof fn === 'function') sources.push(fn); }, holes: function () { return S0.d ? holes(S0.d) : []; }, focus: function (k) { if (six()) return goNeed(k); UI.need = k; Y.navGo('xfer'); paint(); } };
-  Y.mods.xfer = { tick: tick, paint: paint, sell: sell };
+  // tabs-49-v1: 스카우팅 › 내 명단 closes with who got away and what changed (its stages are the board itself)
+  function log(d) { css(); var A = after(d), row = function (h) { return '<div class="xf-log xf-2c">' + h + '</div>'; }; return A[2] ? row(A[1] + A[2]) : ''; }
+  Y.mods.xfer = { tick: tick, paint: paint, sell: sell, log: log };
 })();

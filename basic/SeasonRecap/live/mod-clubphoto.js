@@ -72,7 +72,7 @@
     var L = FEED = build(d), sns = H.sns || [];
     var subs = 0; try { subs = window.yagobiChannel ? window.yagobiChannel.subs() : 0; } catch (e) { }
     var top = '<div class="cph-r">' + mine(d) + '<div><b>' + esc(d.club || '우리 구단') + ' 공식</b><small>게시물 ' + L.length + (subs ? ' · 팔로워 ' + subs.toLocaleString('ko-KR') : '') + '</small></div>' + (L.length ? '<button type="button" class="ghost" data-cphsave>그림 저장</button>' : '') + '</div>';
-    if (!L.length) return '<div class="cph-w" style="--cc:' + color(d) + '">' + top + '<div class="card"><p class="empty">첫 경기를 치르면 구단 계정에 사진이 올라와요.</p></div></div>';
+    if (!L.length) return '<div class="cph-w" style="--cc:' + color(d) + '">' + top + '<div class="cph-r">첫 경기를 치르면 구단 계정에 사진이 올라와요.</div></div>';
     var on = L.filter(function (x) { return x.id === UI.id; })[0] || L.filter(function (x) { return x.sc; })[0] || L[0], newest = L.filter(function (x) { return x.sc; })[0];
     var talk = on.m ? sns.filter(function (x) { return x.match === on.m && x.icon !== '📢'; }) : [];
     var rows = talk.filter(function (x) { return x.mine; }).concat(talk.filter(function (x) { return !x.mine; })).slice(0, 4).map(function (x) { return '<p' + (x.mine ? ' class="me"' : '') + '><b>' + esc(x.who) + '</b><span>' + esc(x.text) + '</span></p>'; });

@@ -1,0 +1,36 @@
+{
+  "id": "claude-term",
+  "name": "데이터 터미널",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "검정과 호박색 표 · 한 화면에 숫자를 가장 많이",
+  "only": "dark",
+  "modes": {
+    "dark": {
+      "bg": "#0a0a0a",
+      "bg2": "#110e08",
+      "panel": "#0f0d09",
+      "soft": "#1d170c",
+      "line": "#3a2c14",
+      "faint": "#988b73",
+      "muted": "#b7a98f",
+      "ink": "#f1e6d3"
+    }
+  },
+  "accent": "#ffa726",
+  "hues": {
+    "red": "#ff6a5c",
+    "orange": "#ff9a45",
+    "amber": "#ffc561",
+    "green": "#4ddb8a",
+    "teal": "#5fd6bd",
+    "sky": "#63c8ff",
+    "blue": "#7ab4ff",
+    "indigo": "#a3aaff",
+    "purple": "#c3a0f5",
+    "pink": "#ff93b5"
+  },
+  "saturation": 1.0,
+  "status": { "win": "#4ddb8a", "draw": "#b7a98f", "loss": "#ff6a5c", "ok": "#4ddb8a", "warn": "#ffc561", "bad": "#ff6a5c" },
+  "layout": { "radius": 0, "density": 1.0, "font": "", "fontHead": "", "fontNum": "" }
+}

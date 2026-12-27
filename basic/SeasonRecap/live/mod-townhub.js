@@ -266,7 +266,7 @@ function analytics(){
  const v=summary(list);
  const pane=(n,a)=>{const t=summary(a);return block(n,a.length?'<div class="yform">'+a.slice(0,10).map(x=>'<i class="'+x.res+'" title="'+esc(x.opp+' '+x.gf+'–'+x.ga)+'">'+({W:'승',L:'패',D:'무'})[x.res]+'</i>').join('')+'</div>'+row('경기당 득점',(t.gf/a.length).toFixed(2))+row('경기당 실점',(t.ga/a.length).toFixed(2))+row('무실점',a.filter(x=>x.ga===0).length+'경기')+row('2실점 이상',a.filter(x=>x.ga>=2).length+'경기'):empty('기록 없음'),form(a))};
  const top=Math.max(1,...list.flatMap(x=>[x.gf,x.ga]));
- return over('데이터 분석실',m.season+' · 확인된 공식전만 집계 · 최근 순',options('comp',[[0,'모든 대회'],...comps.map((s,i)=>[i+1,s])],sel.comp||0,'대회'))+
+ return over('데이터 분석실',m.season+' · 확인된 공식전만 셈 · 최근 순',options('comp',[[0,'모든 대회'],...comps.map((s,i)=>[i+1,s])],sel.comp||0,'대회'))+
  line(metric('전적',form(list),list.length+'경기'),metric('득점',list.length?v.gf:'—','무득점 '+list.filter(x=>x.gf===0).length+'경기'),metric('실점',list.length?v.ga:'—','장소 미확인 '+list.filter(x=>x.home==null).length+'경기'))+
  grid(pane('홈',list.filter(x=>x.home===true)),pane('원정',list.filter(x=>x.home===false)))+
  block('최근 12경기',list.slice(0,12).map(x=>'<div class="ybar"><small>'+x.date.slice(5)+'</small><b>'+esc(x.opp)+'</b><i><u style="width:'+100*x.gf/top+'%"></u></i><strong>'+x.gf+' – '+x.ga+'</strong><i><u style="width:'+100*x.ga/top+'%"></u></i></div>').join('')||empty('공식전 결과가 없어요.'),'민트 득점　/　주황 실점')+make('go:lab','야고비 데이터 랩 ↗')
@@ -932,7 +932,7 @@ function broadcast20(){
  }
  return grid(block('킥오프 프리뷰',nx?intro20(m.club+'　×　'+nx.opp,day(nx.date)+' · '+(nx.comp||'예정 경기'))+row('우리 팀 최근 5경기',form(a.slice(0,5)))+row('맞대결',form(past))+make('tab:tactics','전술 준비'):empty('상대 발표 대기')),
  block('경기 후 리포트',game?options('air',a.map((x,i)=>[i,x.date+' · '+x.opp]),sel.air||0,'경기 선택')+intro20(game.gf+'  –  '+game.ga+'　'+({W:'승리',D:'무승부',L:'패배'})[game.res],game.opp+' · '+game.comp)+row('실점',game.ga?game.ga+'골':'무실점')+make('replay20:'+a.indexOf(game),'결과 영상 ▶'):empty('공식전 대기')))+
- block('시즌 어워즈',awards.length?line(...awards):empty('집계 가능한 선수 기록 대기'),'공개된 현재 선수단 · 평점은 5경기 이상')+
+ block('시즌 어워즈',awards.length?line(...awards):empty('선수 기록을 기다리는 중'),'공개된 현재 선수단 · 평점은 5경기 이상')+
  line(make('tab:stats','대회별 분석'),make('door:10','영화관으로'),make('tab:film','시즌 다큐 ▶','gold'))
 }
 function cinema20(){
@@ -1177,7 +1177,7 @@ function dashboard20(){
  return over('내 대시보드','카드를 끌어서 순서를 바꾸거나 목록에서 다른 항목을 고르세요.',line(options('layout',[['auto','자동'],['compact','노트북'],['desk','데스크톱'],['wide','와이드']],W().layout,'대시보드 배치'),make('side20','보조 화면 열기')))+tiles20()+
  grid(block('포지션별 비교',options('comparePos',Object.entries(roles),k,'선수 포지션')+(u&&v?line(select('x1',u),select('x2',v))+row('선수',u.name,v.name)+[['나이','age'],['출전','apps'],['골','goals'],['도움','assists']].map(([t,n])=>row(t,fmt(u.sq[n]),fmt(v.sq[n]))).join('')+row('평점',rating(u.sq),rating(v.sq))+line(make('who:'+u.id,'첫 선수 기록'),make('need:'+k,'영입 비교')):empty('같은 포지션 두 명의 기록이 필요해요.'))),
  block('세대교체와 계약',roleKeys.map(key=>{const l=ages.filter(x=>role(x)===key),young=l.filter(x=>x.age<=23).length,old=l.filter(x=>x.age>=30).length,exp=m.exp.filter(x=>role(x)===key).length;
- return '<div class="age20"><b>'+key+'</b><i><u style="width:'+young*100/(l.length||1)+'%"></u><em style="width:'+old*100/(l.length||1)+'%"></em></i><span>'+young+' / '+old+' / '+exp+'명</span>'+make('need:'+key,old>young||exp?'후계자 검토':'후보 보기')+'</div>'}).join('')+empty('왼쪽부터 23세 이하, 30세 이상, 180일 이내 만료예요. 나이 미확인 선수는 연령 집계에서 제외해요.'),'30세 이상 '+group.length+'명'))+
+ return '<div class="age20"><b>'+key+'</b><i><u style="width:'+young*100/(l.length||1)+'%"></u><em style="width:'+old*100/(l.length||1)+'%"></em></i><span>'+young+' / '+old+' / '+exp+'명</span>'+make('need:'+key,old>young||exp?'후계자 검토':'후보 보기')+'</div>'}).join('')+empty('왼쪽부터 23세 이하, 30세 이상, 180일 이내 만료예요. 나이를 모르는 선수는 나이 계산에서 빼요.'),'30세 이상 '+group.length+'명'))+
  block('계약 달력',m.exp.slice().sort((a,b)=>String(a.contract).localeCompare(String(b.contract))).map(x=>row(x.name,pos(x),day(x.contract),Math.round((Date.parse(day(x.contract))-Date.parse(m.today))/86400000)+'일 남음')).join('')||empty('180일 내 만료되는 계약이 없어요.'))
 }
 function change20(){

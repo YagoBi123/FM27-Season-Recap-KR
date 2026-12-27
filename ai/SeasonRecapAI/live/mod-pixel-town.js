@@ -779,8 +779,8 @@ function attach(method){
       }
       function sync(d,mode,live){
        if(mode!=='map')close();
-       if(S.view==='stand'&&pending){
-        const shell=by('view-stand'),sel=q=>shell?.querySelector(q);
+       if(S.view==='story'&&pending){
+        const shell=by('view-story'),sel=q=>shell?.querySelector(q);
         if(!sel('[data-olmode]'))return;
         const k=pending;pending='';
         const book=sel('[data-olbook]');
@@ -2148,7 +2148,7 @@ function attach(method){
        ['구단 상점','매장 직원','club@shirts','등번호 계보','cards','선수 앨범'],
        ['구단 박물관','학예사','trophy','트로피룸','recap','결산 공유하기'],
        ['축구 방송국','진행자','predict','시즌 전망','lab','데이터 랩'],
-       ['감독 자택','수석 코치','mcard','감독 카드','diary','다이어리'],
+       ['감독 자택','수석 코치','mcard','감독 커리어','diary','다이어리'],
        ['재무 사무실','재무 담당자','market','이적시장 한눈에','desk@ledger','이적 장부']
       ];
       let roomIndex=-1,answer=0,shopArt=null;
@@ -3892,6 +3892,7 @@ function attach(method){
       overview=false;
       if(key==='training-site')go('training');
       else if(key==='intake')go('youth');
+      else if(key==='office')go('office');
       else if(key==='hall')go(t.dataset.to);
       else if(key==='game'||key==='today')go(key==='today'?'now':'game');
       else if(houses.includes(key))openRoom(key);
@@ -4172,7 +4173,7 @@ function attach(method){
         root.toggleAttribute('data-dusk8',dusk);root.dataset.dusk8=dusk?(gap===0?'today':'eve'):'';if(!dusk)root.removeAttribute('data-dusk8');
         std8.note=dusk?(gap===0?'오늘 홈 경기':'내일 홈 경기'):''
       }
-      std8(stadium);race8(d);road8(d);
+      std8(stadium);award8(d);race8(d);road8(d);
       return !!(info.opp||match)
     }
     /* pt-live-v1 (roadmap 4 · 경기 중 마을): stadium scoreboard + one short firework on our goal while the town stays frozen.
@@ -4190,6 +4191,23 @@ function attach(method){
         el.dataset.goal=x.score;el.removeAttribute('data-boom');void el.offsetWidth;el.setAttribute('data-boom','');
         clearTimeout(live8.t);live8.t=setTimeout(()=>el.removeAttribute('data-boom'),2600)
       }
+    }
+    /* pt-award-v1 (office-v1): club memories kept by 감독실 hang on their building's sign. Real FM dates only; nothing is drawn without them. */
+    function award8(d){
+      const places=root?.querySelector('.pt-places');if(!places)return;
+      const v=Y.loadJson(Y.careerKey(d,'officeaw'),null),list=v&&v.club===d.club&&Array.isArray(v.list)?v.list.slice():[],today=day(d.gameDate),gap=x=>(Date.parse(today)-Date.parse(day(x)))/864e5;
+      const signed=(d.market?.arrivals||[]).filter(x=>x?.player&&x.date&&gap(x.date)>=0&&gap(x.date)<=14)[0],nx=(d.next||[])[0];
+      if(signed)list.push({id:'signing',title:'새 선수 · '+clean(signed.player),at:day(signed.date)});
+      let rival='';try{rival=nx?.opp&&-gap(nx.date)<=7&&Y.isRivalOpp&&Y.isRivalOpp(d,nx.opp)?nx.opp:''}catch(e){}
+      if(rival)list.push({id:'derby',title:'더비 주간 · '+clean(nx.opp),at:day(nx.date)});
+      const key=JSON.stringify(list);
+      if(places.dataset.award8===key)return;places.dataset.award8=key;
+      places.querySelectorAll('.pt-award8').forEach(e=>e.remove());
+      for(const [id,pin] of [['youthDebut','academy'],['youthThree','sq'],['promotion','rc'],['signing','buy']]){
+        const a=list.find(x=>x.id===id),at=a&&places.querySelector('.pt-pin.pt-'+pin);if(!at)continue;
+        const i=document.createElement('i');i.className='pt-award8 a-'+id;i.title=a.title+' · '+a.at;i.setAttribute('aria-label',i.title);at.append(i)
+      }
+      const plate=by('pt8Std');if(plate)plate.toggleAttribute('data-derby',!!rival);
     }
     /* pt-std-v1: the stadium gets a plain name plate like every other building (Fable 27 S-1); click passes to the hotspot under it */
     function std8(stadium){
@@ -4271,7 +4289,7 @@ function attach(method){
       root=document.createElement('section');root.id='pt';root.setAttribute('aria-label','픽셀 타운');
       root.innerHTML='<div id="ptWorld" aria-hidden="true"></div><div id="pcHome" aria-hidden="true"></div>'+
         '<div id="ptHud">'+button('tools','<span id="ptBadge"></span><span class="pt-owner"><strong id="ptClub"></strong><span id="ptRank"></span><span id="h9Byline"><span id="h9League"></span><b id="h9Rank"></b><b id="h9Pts"></b></span></span><b class="pt-brand">YAGOBI</b>','pt-id pt-frame','오늘 요약과 기존 메뉴 열기')+'<span id="q11Recent" hidden></span>'+
-        '<div class="pt-right"><div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구" title="설정과 도구" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
+        '<div class="pt-right">'+button('office','감독실','pt-office8','감독실 열기')+'<div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구" title="설정과 도구" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
         '<div id="ptMenu" class="pt-frame" hidden><strong id="ptStatus"></strong>'+button('theme','🎨 테마 바꾸기')+button('report','🐞 오류 신고')+button('coins','마을 꾸미기 · 사진관')+button('tools','오늘 요약 · 전체 도구')+button('world','연동 점검')+'<button type="button" data-pt="world" data-to="years">시즌 타임머신</button>'+button('city','도시 배경')+button('settings','설정')+button('face-style','선수 얼굴 표시')+button('facepack','사진 폴더 연결')+button('refresh','지금 갱신')+button('sound','효과음 전환')+button('help','도움말')+button('restore','이전 테마로')+'</div>'+
         '<div class="pt-places">'+city.html()+world.markup()+'<button id="ptStars" data-pt="honours" title="1부 리그 우승 기록" hidden></button>'+button('game','','pt-hit pt-pitch','경기장으로')+button('rec','','pt-hit pt-hall','박물관으로')+
         button('game','<i aria-hidden="true" class="g6-stub"><i class="g6-mark g6-ball"></i></i><span id="ptStage"></span><strong id="ptOpp"></strong><span id="ptFixture"></span><span id="ptKick"></span>','pt-match')+
@@ -4354,7 +4372,7 @@ function attach(method){
  'tactic':[0,'전술 보드','기록된 라인업'],'desk@check':[3,'메디컬 센터','부상자'],'desk@alert':[7,'계약 관리','계약 만료순'],'desk@value':[5,'급여 명세서','주급 현황'],'training':[1,'훈련장','출전 부담'],'youth':[2,'아카데미','유소년 선수'],
  'scout':[4,'스카우트 본부','포지션별 인원'],'market':[5,'이적 사무실','구단 재정'],'nsp':[6,'보강 계획','자리별 준비'],'desk@ledger':[7,'이적 장부','거래 내역'],'xfer':[12,'이적 일지','새로 온 선수'],
  'lobby':[8,'구단 박물관','시즌 기록'],'predict':[9,'순위 예측실','리그 현황'],'stats':[8,'선수 기록실','득점 · 도움'],'records':[7,'팀 기록실','시즌 최고 기록'],'rival':[10,'라이벌 관중석','순위 경쟁'],'lab':[9,'분석 컴퓨터','경기당 기록'],
- 'trophy':[8,'트로피룸','트로피 진열장'],'recap':[11,'시즌 상영관','최근 경기'],'diary':[7,'감독 일지','구단 소식'],'mcard':[14,'감독 카드','감독 프로필'],
+ 'trophy':[8,'트로피룸','트로피 진열장'],'recap':[11,'시즌 상영관','최근 경기'],'diary':[7,'감독 일지','구단 소식'],'mcard':[14,'감독 커리어','감독 프로필'],
  'story':[12,'구단 인쇄소','헤드라인'],'stand':[15,'가판대','구단 소식'],'club':[13,'기자회견장','다음 상대'],'fans':[10,'홈 응원석','서포터스 반응'],'club@shirts':[14,'유니폼 보관실','등번호순'],
  'cards':[14,'카드 가게','선수 앨범'],'deck':[14,'시즌 덱','최다 출전'],'ach':[8,'업적 보관실','수집 현황'],'bingo':[15,'시즌 빙고','이번 시즌 목표'],
  'matches':[6,'원정 노선도','다음 일정'],'comps':[11,'대회 안내소','참가 대회']
@@ -4450,7 +4468,7 @@ function attach(method){
   case 'desk@value':case 'market':
     kind='finance';main=wrap('metrics',(key==='market'?data('영입 지출',m.paid)+data('방출 수입',m.received)+data('순지출',m.net):data('주급 합계',m.wages)+data('주급 예산',m.wageBudget)))+
      (m.budgetRaw>0&&m.wagesRaw>=0?wrap('wage','<b>주급 예산 사용률</b><span><i style="width:'+Math.min(100,m.wagesRaw/m.budgetRaw*100)+'%"></i></span>'+tag(Math.round(m.wagesRaw/m.budgetRaw*100)+'%')):'');
-    tools=action('desk@ledger','이적 장부')+action('desk@value','주급 관리');break;
+    tools=action('desk@ledger','이적 장부')+action('desk@alert','계약 · 주급');break;
   case 'scout':case 'nsp':
     kind=key;main=wrap('depth',[1,2,3,4].map(i=>'<div>'+data(roles[i],group(i).length,'명')+wrap('dots',group(i).slice(0,14).map(p=>'<i title="'+esc(clean(p.name))+'"></i>').join(''))+'</div>').join(''));
     tools=action('nsp','보강 계획')+action('desk@alert','계약 관리');break;
@@ -9644,7 +9662,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       });
       if(n)overview=false;
       if(root.dataset.zoom!==body.style.zoom){root.dataset.zoom=body.style.zoom;fit();if(stickPut)stickPut();}
-      const mode=n?'room':overview||d.archive?'summary':'map';
+      const mode=n?'room':overview||d.archive||key==='office'?'summary':'map';
       const owner11=mode==='map'?townScope(d):'';
       if(owner11!==visitOwner11){visitOwner11=owner11;visitRed11=!!(owner11&&assets9.corridor?.naturalWidth)}
       // deco10 · leave actors in their starting poses until wakeTown grants a real input.

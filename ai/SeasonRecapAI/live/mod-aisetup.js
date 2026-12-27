@@ -148,7 +148,7 @@
     if (+u.dayLimit > 0 && u.today && +u.today.tok >= +u.dayLimit) reached.push('일간');
     if (+u.monthLimit > 0 && u.month && +u.month.tok >= +u.monthLimit) reached.push('월간');
     var warning = reached.length ? '<p role="status" class="lv-why">' + reached.join(' · ') + ' 토큰 한도에 다 왔어요. 새 요청 전에 사용량과 한도를 확인하세요.</p>' : '';
-    return warning + levelHtml(u) + '<h4>사용량　<small>이 PC에서 집계한 토큰 수 · PC 날짜 기준</small></h4><div class="as-ks">' + k('오늘', u.today) + k('이번 달', u.month) + k('누적', u.all) + '</div>'
+    return warning + levelHtml(u) + '<h4>사용량　<small>이 PC에서 센 토큰 수 · PC 날짜 기준</small></h4><div class="as-ks">' + k('오늘', u.today) + k('이번 달', u.month) + k('누적', u.all) + '</div>'
       + '<div class="as-bars" title="최근 14일 토큰">' + (u.days || []).map(function (d) { return '<i style="height:' + Math.max(2, Math.round(d.tok / max * 100)) + '%" title="' + esc(d.day + ' · ' + num(d.tok)) + '"></i>'; }).join('') + '</div>'
       + '<h4>토큰 한도 <small>새 요청 전에 확인해요. 빈칸 또는 0은 제한 없음</small></h4><div class="as-lims">' + lim('dayLimit', '일간') + lim('monthLimit', '월간') + '</div>'
       + '<h4>예상 비용 <small>100만 토큰당 단가 · 입력과 출력을 모두 적어야 양쪽이 계산돼요.</small></h4><div class="as-lims"><label class="as-f"><span>입력</span><input type="number" min="0" step="0.01" data-as-price="priceIn" value="' + (u.priceIn || '') + '" placeholder="예: 3"></label><label class="as-f"><span>출력</span><input type="number" min="0" step="0.01" data-as-price="priceOut" value="' + (u.priceOut || '') + '" placeholder="예: 15"></label><label class="as-f"><span>단위</span><select data-as-cur><option' + (u.currency !== '₩' ? ' selected' : '') + '>$</option><option' + (u.currency === '₩' ? ' selected' : '') + '>₩</option></select></label></div>'

@@ -249,6 +249,7 @@ namespace SeasonReview
             if (Config.Bind("Artwork", "FmFaces", true,
                 "Players no face pack has: keep a small copy of the face FM itself shows for them (read only, never during a match). false = the shirt.").Value)
                 FmFaces.Root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "fmfaces");
+                GoalPhotos.Root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "goals");
             LiveHub.Trace = text => L.LogInfo(text);
             TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;

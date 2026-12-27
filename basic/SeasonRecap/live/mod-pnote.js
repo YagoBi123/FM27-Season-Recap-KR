@@ -171,52 +171,11 @@
   }
   function fji() { return ''; }
 
-  // subform-v1. Keep only the first useful snapshot once a substitute reaches 10'.
-  // A starter's MatchTime can mean a booking. Like mcMarkMt, never infer "on" from that.
-  function sfOn() { return (H.loadJson('yagobi.overlay', {}) || {}).subform !== false && !((H.loadJson('yagobi.pnote', {}) || {}).off || {}).sit; }
   function sfNumber(v) {
     if (typeof v !== 'number' && !(typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim()))) return null;
     return isFinite(+v) && +v >= 0 ? +v : null;
   }
   function sfCount(v) { var n = sfNumber(v); return n != null && n <= 999 && n === Math.floor(n) ? n : null; }
-  function sfStats(p) {
-    var r = sfNumber(p.rating), sh = sfCount(p.shots), tk = sfCount(p.tackles), pa = sfCount(p.passes), ok = sfCount(p.passesOk);
-    var stats = [], zero = [];
-    function add(label, n, v) { if (n != null) (n ? stats : zero).push([label, v == null ? String(n) : v]); }
-    add('슛', sh); add('태클', tk);
-    add('패스', pa, pa && ok != null && ok <= pa ? ok + '/' + pa : null);
-    // sub-zero-v1 (jacob PC 12-23 83', a midfielder's row read '슛 0'): a figure of 0 says nothing about a man who just came on, so
-    // it is left out; a row may be the rating alone. Without a rating a 0 fills in only to reach two figures.
-    r = r >= 1 && r <= 10 ? num(r) : null;
-    if (r != null) stats = stats.slice(0, 2).concat([['평점', f1(r)]]);
-    else stats = stats.concat(zero);
-    return (r != null ? stats.length < 1 : stats.length < 2) ? null : { items: stats, tone: r >= 7 ? 'good' : r != null && r < 6.5 ? 'low' : '' };
-  }
-  function sfFeed(m, men, min, now) {
-    if (!sfOn()) { S.sf = null; return; }
-    if (m.replay === true || m.replay === 'True') return;
-    var f = S.sf;
-    if (!f || f.id !== S.id) f = S.sf = { id: S.id, ready: [], seen: Object.create(null), complete: false, next: 0 };
-    if (!Array.isArray(men) || !men.length || m._menOld != null || !min || min < 1) return;
-    var k = 0;
-    men.forEach(function (p) {
-      if (!p || !p.name) return;
-      var n = p.name, came = ++k > 11 || p._cameOn === true, a = f.seen[n];
-      if (!a) a = f.seen[n] = { at: f.complete && (came || men.length === 11) ? min : null };
-      if (a.done || p.red || p.gone || p._mtOff || sfNumber(p.off) != null) return;
-      var on = p.on != null ? sfNumber(p.on) : came && p.x ? sfNumber(p.x.MatchTime) : null;
-      // Only use first sight as a fallback after a complete XI, never a mid-match cold start.
-      if (on == null && p.on == null) on = a.at;
-      if (!(on > 0)) return;
-      on = Math.round(on);
-      var elapsed = min - on;
-      if (elapsed < 10 || elapsed > 15 || a.pending) return;
-      var row = sfStats(p); if (!row) return;
-      row.name = n; row.on = on; row.elapsed = elapsed; row.readyAt = now + 15000;
-      a.pending = 1; f.ready.push(row);
-    });
-    if (k >= 11) f.complete = true;
-  }
   // potm-v1: the normal timed pool owns the per-match keys, category switches and event priority.
   // Keep only our side's numbers in the existing 40 s buffer, only while a last-match card is pending.
   function pmSnapshot(m, mh, men) {
@@ -283,44 +242,6 @@
     return { tag: '이달의 선수', t: '이달의 선수 후보 · ' + mo, g: pmPicture(kind, q), l1: E(ln(q.n)) + ' <em>' + E(q.stat) + '</em>',
       l2: (+q.c) + '경기 · 평균 평점 ' + f2(+q.r) };
   }
-  function sfTake(m, mh, min, now, compact) {
-    var f = S.sf;
-    if (!f || f.id !== S.id || !f.ready.length || now < f.next || now < f.ready[0].readyAt || (S.goalAt && now - S.goalAt < 25000) || m._menOld != null) return null;
-    if (!sfOn() || m.replay === true || m.replay === 'True') return null;
-    var sp = H.spoilSc(m, 1); if (sp.wait || sp.ft) return null;
-    if (S.q.some(function (e) { return e.goal || /^red/.test(e.k) && now - e.at >= 15000; })) return null;
-    var men = (mh ? m.hMen : m.aMen) || [], rows = [], saved = H.loadJson('yagobi.pnote.sf', {}) || {};
-    var used = saved.id === S.id && Array.isArray(saved.names) ? saved.names : [];
-    f.ready = f.ready.filter(function (r) {
-      var a = f.seen[r.name], key = H.cleanName(r.name);
-      if (a.done || used.indexOf(key) >= 0 || S.shown['fjs:' + r.name] || S.shown[key] || min - r.on > 18) return false;
-      if (rows.length >= (compact ? 1 : 2) || now < r.readyAt || min < r.on + r.elapsed) return true;
-      var p = men.filter(function (q) { return q && q.name === r.name; })[0];
-      if (!p) return true;
-      if (p.red || p.gone || p._mtOff || sfNumber(p.off) != null) return false;
-      if (p.on != null && Math.round(+p.on) !== r.on) { a.pending = 0; return false; }
-      // sub-now-v1 (jacob PC 12-22, 74': '56′ 투입 Doumbia · 10분' = figures and minutes from 66′): a note that waited its turn says the
-      // minutes played and the figures as they are when it is shown
-      try { var fresh = sfStats(p), el = min - r.on; if (fresh && el >= r.elapsed && el <= 40) { r.items = fresh.items; r.tone = fresh.tone; r.elapsed = el; } } catch (e) { }
-      a.done = true; used.push(key); rows.push(r);
-      S.shown['fjs:' + r.name] = S.shown[key] = 1;
-      return false;
-    });
-    if (!rows.length) return null;
-    f.next = now + 12000;
-    H.saveJson('yagobi.pnote.sf', { id: S.id, names: used.slice(-20) });
-    // Keep an expired sub_in from describing the same substitution on the next clip.
-    S.q = S.q.filter(function (e) { return e.k !== 'sub_in' || !rows.some(function (r) { return e.name === r.name; }); });
-    var same = rows.length === 2 && ln(rows[0].name) === ln(rows[1].name);
-    var title = '', lines = rows.map(function (r) {
-      r.label = same ? H.cleanName(r.name) : ln(r.name);
-      if ((compact || rows.length > 1) && r.items.length > 2) r.items.splice(1, 1);
-      var who = r.on + '′ 투입 ' + E(r.label);
-      if (compact) title = who;
-      return (compact ? '' : who + ' · ') + r.elapsed + '분 · ' + r.items.map(function (z) { return z.join(' '); }).join(' · ') + (r.tone === 'good' ? ' ▲' : r.tone === 'low' ? ' ▼' : '');
-    });
-    return { id: 'subform', sfAt: now, kind: 'sit', tag: '교체 효과', t: title, l1: lines[0], l2: lines[1] || '', sf: rows };
-  }
 
   // Keep the original order, event priorities, minute windows and shuffle. A disabled
   // category, a feed tick or a match with no card request cannot load this file.
@@ -360,13 +281,6 @@
 
   var CARDS = [
     // ── 상황 카드 ──
-    { id: 'race', cat: 'sit', sit: ['goal_us'], make: function (c) {
-      var b = (((c.d.stats || {}).league) || []).filter(function (x) { return x && /득점|골|goal/i.test(x.title || ''); })[0], who = c.ev && c.ev.name; if (!b || !who) return null;
-      var rows = b.rows || [], k = H.cleanName(who), at = -1; rows.forEach(function (r, i) { if (at < 0 && H.cleanName(r.name) === k) at = i; }); if (at < 0) return null;
-      if (rows.length <2 || rows.some(function (r) {return !r || !r.name || sfCount(r.value)==null;})) return null;var top=rows.slice(0,3),R=top.map(function (r,i) {return {n:i + 1,name:ln(r.name),v:r.value,me:H.cleanName(r.name)===k};});if (at >2) R[2]={n:at + 1,name:ln(who),v:rows[at].value,me:1};
-      var gap = at === 0 && rows[1] ? (rows[0].value - rows[1].value) : rows[0] ? rows[0].value - rows[at].value : 0;
-      return { tag: '리그', t: '득점왕 레이스', g: face(c, who) + rank(R), l1: '<em>' + E(ln(who)) + '</em> ' + rows[at].value + '골 · 리그 ' + (at + 1) + '위', l2: at === 0 ? '2위와 ' + gap + '골 차' : '1위와 ' + gap + '골 차' };
-    } },
     { id: 'tally', cat: 'sit', sit: ['goal_us'], make: function (c) {
       var who = c.ev && c.ev.name, p = who && sq(c, who); if (!p || sfCount(p.goals) == null || !isCount(c.ev.today) || !c.ev.today || c.ev.today > c.sc.us) return null; var n = +p.goals + c.ev.today;
       var G = games(c).slice(0, 10).reverse(), k = H.cleanName(who), per = G.map(function (g) { var x = (g.ps || []).filter(function (q) { return H.cleanName(q.n) === k; })[0]; return x ? sfCount(x.g) : null; }); if (per.slice(-4).some(function (v) { return v == null; })) per = []; var td = c.ev.today, l5 = per.slice(-4).reduce(function (t, v) { return t + v; }, 0) + td;   /* tally-today-v1 (jacob's photo 12-09 'Powell 3호 · 최근 5경기 0골'): today's goal counts, 5 bars = the last 4 games + today, with a label */
@@ -494,16 +408,14 @@
     // sit-cards-v1 ⑪ added time: what this season's games have brought after the 90th minute, for and against
     { id: 'addedg', cat: 'sit', at: [90, 99], make: function (c) { var F = goalsT(c, 1).filter(function (t) { return t >= 90; }).length, A = goalsT(c, 0).filter(function (t) { return t >= 90; }).length; if (F + A < 2) return null;
       return { tag: '추가 시간', t: '90분 뒤', g: icon('⏱'), l1: '90분 뒤 득점 <em>' + F + '골</em>', l2: '90분 뒤 실점 ' + A + '골 · 이번 시즌' }; } },
-    { id: 'lateconc', cat: 'sit', at: [80, 89], make: function (c) { if (c.sc.us <= c.sc.th) return null; var G = goalsT(c, 0), n = G.filter(function (t) { return t >= 80; }).length; if (G.length < 5 || n < 3) return null;
-      return { tag: '주의보', t: '막판 실점', g: icon('⏳'), l1: '80분 이후 실점 <em>' + n + '골</em>', l2: '본 경기 실점 ' + G.length + '골 중 · 끝까지 집중' }; } },
     { id: 'lgrank', cat: 'season', at: [12, 48], make: function (c) { return pmCard(c, 'lgrank'); } },
     { id: 'mlead', cat: 'season', at: [31, 68], make: function (c) { return pmCard(c, 'mlead'); } },
     { id: 'potmc', cat: 'race', at: [54, 89], make: function (c) { return pmCard(c, 'potmc'); } },
     rare('mem1', 'mem'), rare('mem2', 'mem'),
     rare('board', 'mood'),   /* bd-short-v1: FM's sentences → one short line */
-    rare('cup', 'cup'),
     rare('style', 'cup'),   /* style-word-v1: the bare axis number (30) read like a percentage */
-    rare('nextg', 'season'),   /* card-new-v1 (audit 12-09) */
+    // today-first-v1 (jacob 12-26, 8 s after we conceded in the league: 'EFL 컵 · 홈 · 브라이턴 · 3일 뒤'): no note tells of another day's match while the ball is in play.
+    // The next matches are a card of the break (mod-infm.js 'fnext'); the 비서 names the next one after the whistle.
     rare('paper', 'cup'),
     rare('crowd', 'season'),
     rare('pnote', 'player'),
@@ -589,7 +501,7 @@
   function plog(t) { try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[pnote] ' + t }); } catch (e) { } }
   function choose(c, now, ev, key) { var k = choose0(c, now, ev, key); if (k) plog('show ' + (k._id || '?') + ' ' + c.min + '′ ' + (BMODE ? 'board' : 'note') + (ev ? ' on ' + ev.k : '') + ' · ' + String(k.t || '').replace(/<[^>]*>/g, '').slice(0, 40)); return k; }
   // notes that live on our league's table, its scorers, our next league match or another cup
-  var LG_NOTE = { race: 1, proj: 1, mini: 1, oppform: 1, form: 1, posflow: 1, teamrace: 1, lgrank: 1, goalobj: 1, next: 1, nextg: 1, cup: 1, xgtop: 1 };
+  var LG_NOTE = { race: 1, proj: 1, mini: 1, oppform: 1, form: 1, posflow: 1, teamrace: 1, lgrank: 1, goalobj: 1, next: 1, xgtop: 1 };
   function choose0(c, now, ev, turnKey) {
     syncExtra();
     var off = cfg().off, fjOn = !!(H.fj && H.fj()), cup = Y.cupDay ? Y.cupDay(c.d, c.m) : null, lg = function (r) { return !!(cup && r && Y.lgTalk([r.tag, r.t, r.l1, r.l2].join(' '), cup.name)); },   // cup-talk-v1: a cup night has no league notes
@@ -737,7 +649,6 @@
     var men = (mh ? m.hMen : m.aMen) || [], snap = { t: now, r: {}, c: {}, g: {} };
     men.forEach(function (p) { if (p && p.name) { if (p.rating > 0) snap.r[p.name] = +p.rating; if (p.cond != null) snap.c[p.name] = Math.round(p.cond); snap.g[p.name] = p.goals | 0; } });
     if (S.pmWatch === S.id && !(S.shown.mlead && S.shown.potmc)) snap.pm = pmSnapshot(m, mh, men);
-    sfFeed(m, men, min, now);
     S.buf.push(snap); while (S.buf.length && now - S.buf[0].t > 40000) S.buf.shift();
     var ss = { t: now, min: min, us: pickStats(mh ? m.hStats : m.aStats), th: pickStats(mh ? m.aStats : m.hStats) };
     if (min != null && min >= 1 && now - (S.tsAt || 0) > 30000) { S.tsAt = now; try { var TS = H.loadJson('yagobi.pnote.ts', {}) || {}; TS[S.id] = { min: Math.min(min, 90), s: ss.us }; var tk = Object.keys(TS); while (tk.length > 12) delete TS[tk.shift()]; H.saveJson('yagobi.pnote.ts', TS); } catch (e) { } }
@@ -799,7 +710,6 @@
       if (due) { feed(d, m, mh, now, min); S.feedAt = now; }
     } catch (e) { return null; }
     trimEvents(min, now, m, mh);  // even between feeds the FM clock may jump forward
-    if (mode === 'subform' || mode === 'subform1') return S.id === H.mcId(m) ? sfTake(m, mh, min, now, mode === 'subform1') : null;
     if (mode === 'feed') return null;
     if (!S.facts) { try { S.facts = buildFacts(d, m, mh); S.factsFor = S.id; } catch (e) { S.facts = {}; } }
     var c = ctxOf(d, m, mh, min), k = null, kind = 'rand';

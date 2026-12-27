@@ -3,17 +3,17 @@
   "name": "유럽 대항전 중계",
   "author": "Claude",
   "version": "1.0.0",
-  "description": "남색 별 무대와 무지개 띠 · 큰 경기 전 중계처럼",
+  "description": "깊은 남색 밤 경기장과 가는 별 · 큰 경기 전 중계처럼",
   "only": "dark",
   "modes": {
     "dark": {
-      "bg": "#03023a",
-      "bg2": "#05055e",
-      "panel": "#0b0b9c",
-      "soft": "#1520b8",
-      "line": "#3443d0",
-      "faint": "#a3b0ff",
-      "muted": "#c3ccff",
+      "bg": "#060a2c",
+      "bg2": "#090e38",
+      "panel": "#0c1240",
+      "soft": "#141b56",
+      "line": "#262e6b",
+      "faint": "#8f9ad8",
+      "muted": "#a9b3e6",
       "ink": "#ffffff"
     }
   },

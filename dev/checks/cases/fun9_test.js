@@ -33,7 +33,7 @@ let pass = 0, n = 0; const ok = (c, m) => { n++; if (c) pass++; console.log((c ?
     now.slice(0, 20).forEach(c => S.list.unshift(Object.assign({}, c, { k: c.k + 'old', sea: '2027/28', date: '2028-03-11' }))); sp.forEach(c => c.date = '2028-10-07'); sp[1].date = '2028-10-21'; S.nw = [{ at: 'x', gd: '2028-10-21', opp: '스톡포트', sc: '3-1', k: [sp[1].k], up: [] }]; YG.saveJson(k, S); window.__new = sp[1].k;
     const X = YG.shop.__x, s = X && X.shop(); if (s) { s.ach = s.ach || {}; s.ach.hm = {}; s.ach.hm[String(d.season).slice(0, 9)] = [{ k: 'late', ic: '⏱️', nm: '극장골', x: 3, gd: '2028-10-21', opp: '스톡포트', n: 1 }]; X.save && X.save(); } YG.navGo('ach'); });
   await sleep(500); await p.evaluate(() => YG.navGo('cards')); await sleep(900); await p.evaluate(() => document.querySelector('[data-cdtab="album"]').click()); await see('#view-cards .cbk'); await sleep(700);
-  ok(await p.evaluate(() => { const c = document.querySelector('#view-cards .cbk-p.r .ycard[data-ycard]'); return !!c && c.getAttribute('data-ycard') === __new; }) && await cnt('#view-cards .cbk-n') === 1, 'B2 새 카드가 오른쪽 첫 칸에 꽂혀요');
+  ok(await p.evaluate(() => { const c = document.querySelector('#view-cards .cbk-p.r .yfc[data-ycard]'); return !!c && c.getAttribute('data-ycard') === __new; }) && await cnt('#view-cards .cbk-n') === 1, 'B2 새 카드가 오른쪽 첫 칸에 꽂혀요');
   ok(await cnt('#view-cards .cbk-e') >= 1 && /남음/.test(await q('#view-cards .cbk-e')), 'B3 빈 칸이 다음 카드를 알려 줘요 "' + await q('#view-cards .cbk-e') + '"');
   ok(await cnt('#view-cards [data-bksea]') === 2 && /극장골/.test(await q('#view-cards .cbk-f')), 'B4 지난 시즌 책갈피와 업적 도장');
   ok(await cnt('#view-cards .cd-nums, #view-cards .cd-set, #view-cards .d9-tr') === 0, 'B5 예전 숫자 줄 · 세트 상자 · 추적 상자는 없어요');
@@ -41,7 +41,7 @@ let pass = 0, n = 0; const ok = (c, m) => { n++; if (c) pass++; console.log((c ?
   ok(await p.evaluate(f => document.querySelector('#view-cards .cbk-p.l').textContent !== f, first), 'B6 장이 넘어가요 "' + (await q('#view-cards .cbk-f')).slice(0, 12) + '"');
   await p.evaluate(() => document.querySelectorAll('#view-cards [data-bksea]')[1].click()); await sleep(500);
   ok(/2027\/28/.test(await q('#view-cards .cbk-p.l')) && await cnt('#view-cards .cbk-e') === 0, 'B7 지난 시즌 책에는 빈 칸이 없어요');
-  await p.evaluate(() => document.querySelector('#view-cards .cbk .ycard[data-ycard]').click()); await sleep(600); ok(await cnt('.yc-ov') === 1, 'B8 카드를 누르면 상세가 열려요'); await p.keyboard.press('Escape');
+  await p.evaluate(() => document.querySelector('#view-cards .cbk .yfc[data-ycard]').click()); await sleep(600); ok(await cnt('.yc-ov') === 1, 'B8 카드를 누르면 상세가 열려요'); await p.keyboard.press('Escape');
 
   const cov = await p.evaluate(async () => { const X = YG.shop.__x, s = X.shop(), f = [X, ...Object.values(X)].find(o => o && typeof o === 'object' && typeof o.apply === 'function'), bg = () => getComputedStyle(document.querySelector('#view-cards .cbk-c')).backgroundImage, was = bg(); s.own['album.leather'] = 1; s.eq.album = 'leather'; f.apply(); await new Promise(r => setTimeout(r, 400)); const now = bg(); s.eq.album = 'base'; f.apply(); return { was, now, cls: !!now }; });
   ok(cov.now !== cov.was && /90, 53, 32/.test(cov.now), 'B9 상점에서 산 앨범 표지가 책 표지가 돼요');

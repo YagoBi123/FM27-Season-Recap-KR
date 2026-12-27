@@ -130,8 +130,9 @@ namespace SeasonReview
                     if (leagues.Length == 1) card.League = leagues[0];
                 }
                 var entry = new Entry { Card = card };
-                card.Group = Positions(p, entry.Eligible);
-                Naturals(p, entry.Natural, entry.Listed);
+                var placed = Placed(p);
+                card.Group = Positions(placed, entry.Eligible);
+                Naturals(placed, entry.Natural, entry.Listed);
                 entries.Add(entry);
             }
             var names = entries.GroupBy(p => p.Card.Name, StringComparer.OrdinalIgnoreCase)

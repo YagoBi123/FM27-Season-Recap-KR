@@ -69,7 +69,7 @@ namespace SeasonReview
             public GameRecord GameRecord;
             public Il2CppSystem.Object TeamContext;
             public ListSpec List; // null for plain values
-            public int Deadline;
+            public int Deadline, Turn;
             public bool Expanding;
         }
 
@@ -330,7 +330,7 @@ namespace SeasonReview
                 try
                 {
                     var key = r.Key;
-                    answered = Answer(r, _bindings.Get(ref key));
+                    answered = Answer(r, QuietLook.Get(_bindings, ref key, _frames >= r.Deadline || (++r.Turn & 15) == 0));
                 }
                 catch (Exception) { /* not ready yet */ }
                 if (r.Expanding) continue; // the list's values may still belong to this subscription
@@ -672,7 +672,7 @@ namespace SeasonReview
                 request.Path = resultPath;
                 request.GameRecord = scope.GameRecord;
                 request.List = list;
-                request.Deadline = _frames + _requestFrames;
+                request.Deadline = _frames + _requestFrames; request.Turn = 0;
                 request.TeamContext = scope.TeamContext;
                 _open.Enqueue(request);
                 _requested++;
@@ -1016,6 +1016,7 @@ namespace SeasonReview
             _callback = null;
             _result = null;
             _cleaningUp = false;
+            QuietLook.Report();
 
             try { done?.Invoke(result); }
             catch (Exception e) { Plugin.L.LogWarning($"Result handler failed: {e}"); }

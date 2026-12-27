@@ -127,6 +127,22 @@ namespace SeasonReview
         private const int SecondRole = 20, NextToRole = 35;
         private static readonly string[] Wide = { "AML", "AMR", "ML", "MR" };
 
+        // The slot read from the season's line-ups can be wrong: Millar, 'M/AM (L)' in FM, is read as 'DMCL' (app.js sqPosFit has the
+        // same rule for the squad pages). A slot FM's own positions do not know is left out; without such a text it stays as read.
+        internal static PlayerSeason Placed(PlayerSeason source)
+        {
+            var slot = new HashSet<string>(StringComparer.Ordinal);
+            var own = new HashSet<string>(StringComparer.Ordinal);
+            Positions(new PlayerSeason { Position = source.Position }, slot, false);
+            Positions(new PlayerSeason { BestPosition = source.BestPosition, Positions = source.Positions }, own);
+            if (slot.Count == 0 || own.Count == 0 || slot.Overlaps(own) || slot.Overlaps(Wide)) return source;
+            return new PlayerSeason
+            {
+                BestPosition = source.BestPosition, Positions = source.Positions, Positions2 = source.Positions2,
+                PositionLine = source.PositionLine
+            };
+        }
+
         // Where he really plays (match role and best position) and the same job one line up or down.
         internal static void Naturals(PlayerSeason source, HashSet<string> natural, HashSet<string> listed)
         {

@@ -1431,6 +1431,7 @@ namespace SeasonReview
             {
                 _scorerShownAt = lead ? _momentUntil : now;
                 _scorerHold = Math.Clamp(InFmCfg.GetInt("scorer", "hold", (int)GoalPresentation.Hold(true)), 5, 30);   // card-full-v1: 15 s for every look; the user may choose
+                if (!_scorerPreviewMode) _scorerHold = GoalPresentation.Many(_scorerHold, c.MineHome ? _scorerHs : _scorerAs);
                 _scorerFillWait = _scorerMoment == null && fj?.Card == null && !_scorerPreviewMode; _scorerReplayExtra = 0; _scorerAgeTick = now;
             }
             if (lead)

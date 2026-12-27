@@ -64,9 +64,10 @@ namespace SeasonReview
             };
             // arrange-more-v1 (jacob 12-26 "사이즈조절 위치조절 x 다 넣어야해"): what is on screen for two or three seconds could not be caught by hand.
             void Scene(string id, string name, string kind, InFmMover mover, Func<bool> seen, MomentForm form) => all.Add(new ArPiece { Id = id, Name = name, Mover = mover,
-                Wanted = () => InFmMomentStore.Wears(kind) && !InFmCfg.MomentIsOff(kind) && !_momentBroken, Seen = seen, First = () => MomentSeat(form, Z(mover)) });
+                Wanted = () => InFmMomentStore.Wears(kind) && !InFmCfg.MomentIsOff(kind == "rank" ? "live" : kind) && !_momentBroken, Seen = seen, First = () => MomentSeat(form, Z(mover)) });
             bool Up(InFmMover mover) => _moment is { Playing: true, Hangs: false } m && ReferenceEquals(MomentMover(m), mover);
             Scene("mosave", "선방 띠", "save", _mvSave, () => _momentSave?.Playing == true || Up(_mvSave), MomentForm.Thin);
+            Scene("morank", "순위 변동 장면", "rank", _mvRank, () => Up(_mvRank), MomentForm.Card);
             Scene("molive", "킥오프 · 퇴장 장면", "live", _mvLive, () => Up(_mvLive), MomentForm.Small);
             if (InFmCfg.GetStr("ui", "mosize", "m") != "f") Scene("mocup", "우승 장면", "cup", _mvTitle, () => Up(_mvTitle), MomentForm.Band);
             int note = _noticeOn || _pushOn ? PlaceIndex(InFmCfg.GetStr("notice", "place", "tr")) : -1, card = _mcardOn || _pushOn ? PlaceIndex(InFmCfg.GetStr("mcard", "place", "tr")) : -1;

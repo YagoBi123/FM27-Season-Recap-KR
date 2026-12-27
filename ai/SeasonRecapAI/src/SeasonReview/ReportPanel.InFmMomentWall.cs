@@ -106,6 +106,8 @@ namespace SeasonReview
             Hang(v, v, 0, one, q);
             if (mom) Hang(v, v.Mate, 1, two, q);
 
+            HangPhoto(v, room, atLeft, one, mom ? two : default);
+
             // One × for both, on the last poster; "장면 끄기" beside it only under the mouse.
             var last = v.Posters[mom ? 1 : 0].Box; var on = mom ? two : one;
             if (v.CloseOn != (mom ? 2 : 1)) { v.CloseOn = mom ? 2 : 1; last.Add(v.Off); last.Add(v.Close); }
@@ -116,6 +118,26 @@ namespace SeasonReview
             if (v.Hover != null) v.Hover.Box = last;
             v.PanelW = Screen.width; v.PanelH = Screen.height;
             return true;
+        }
+
+        // goal-photo-v1: FM's own picture of the goal, on paper like the posters, under one of them where the wall is still free.
+        private void HangPhoto(MomentView v, WallRoom room, bool atLeft, Rect win, Rect mom)
+        {
+            if (!v.Pictures.TryGetValue("@photo", out var picture) || !v.Sizes.TryGetValue("@photo", out var px)) return;
+            float inner = PosterW - 2f * PosterEdge, high = (inner * px.H / px.W + 2f * PosterEdge) / PosterW, gap = 2f * room.Gap;
+            bool free = WallSpot(room, !atLeft, high, (mom.height > 0f && mom.x > room.W / 2f != atLeft ? mom.yMax : win.yMax) + gap, out var at)
+                || WallSpot(room, atLeft, high, (mom.height > 0f && mom.x > room.W / 2f == atLeft ? mom.yMax + gap : PosterTop * room.Q), out at);
+            if (v.Photo == null)
+            {
+                if (!free) return;
+                v.Photo = BandBox(v.Card.Box); v.Photo.style.backgroundColor = new StyleColor(Pc(203, 198, 186));
+                v.PhotoArt = BandBox(v.Photo); SetPicture(v.PhotoArt, picture);
+            }
+            SetScorerDisplay(v.Photo, free);
+            if (!free) return;
+            float edge = PosterEdge * at.width / PosterW;
+            BandRect(v.Photo, at.x, at.y, at.width, at.height);
+            BandRect(v.PhotoArt, edge, edge, at.width - 2f * edge, at.height - 2f * edge);
         }
 
         // The bare wall left and right of the talk, in panel units; Q = one unit of the mockup (2405 × 1392).
@@ -270,6 +292,6 @@ namespace SeasonReview
             BandRect(v.Card.Box, -side, 0f, w, h);
         }
 
-        private sealed partial class MomentView { internal bool Cut; internal float Rested = -1f; internal int CloseOn; internal readonly VisualElement[] Pegs = new VisualElement[4], Crests = new VisualElement[2]; internal Label Score, Line; internal VisualElement Sheet; }
+        private sealed partial class MomentView { internal bool Cut; internal float Rested = -1f; internal int CloseOn; internal readonly VisualElement[] Pegs = new VisualElement[4], Crests = new VisualElement[2]; internal Label Score, Line; internal VisualElement Photo, PhotoArt; internal VisualElement Sheet; }
     }
 }

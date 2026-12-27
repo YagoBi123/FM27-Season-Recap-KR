@@ -40,6 +40,34 @@ namespace SeasonReview.Tests
             Assert.NotEmpty(shown.Tabs);
         }
 
+        // review-aside-v1
+        [Fact]
+        public void TheDocumentIsMadeOnAWorkerAndFmOnlyWritesNewAmounts()
+        {
+            int gameThread = Environment.CurrentManagedThreadId, asked = 0;
+            var known = new System.Collections.Concurrent.ConcurrentDictionary<double, string>();
+            string Fm(double pounds) { Assert.Equal(gameThread, Environment.CurrentManagedThreadId); asked++; return known[pounds] = "FM " + pounds; }
+            for (int round = 0; round < 2; round++)
+            {
+                Action<GameRecord> continuation = null; PanelModel shown = null; asked = 0;
+                var panel = new PanelRead((spec, done) => { continuation = done; return true; }, TestData.English, Fm, "test", model => shown = model, _ => { },
+                    prepareDetails: (_, _) => { }, knownMoney: pounds => known.TryGetValue(pounds, out var text) ? text : null);
+                panel.Start(); continuation(TestData.Season()); continuation(TestData.Season());
+                Assert.True(SpinWait.SpinUntil(() => { panel.Tick(); return shown != null; }, TimeSpan.FromSeconds(5)));
+                Assert.False(panel.InFlight);
+                if (round == 0) Assert.True(asked > 0);
+            }
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            var draft = new ReviewDraft(data, TestData.English(), _ => null, "test");
+            Assert.NotEmpty(draft.Missing);
+            Assert.False(draft.Ask(_ => null));   // FM keeps an amount to itself: made here as before, nothing waits
+            draft.Finish(TestData.Money);
+            Assert.Empty(draft.Missing);
+            Func<ReportDocument, string> page = doc => HtmlRenderer.Render(doc, interactive: true);
+            var direct = ReportBuilder.Build(SeasonDataBuilder.Build(TestData.Season(), _ => { }), TestData.English(), TestData.Money, "test");
+            Assert.Equal(page(direct), page(draft.Document));   // made twice from the same data: the same review
+        }
+
         [Fact]
         public void ClosingThePanelCancelsBackgroundPreparation()
         {

@@ -64,7 +64,7 @@ body.v6 #main .d642 .d-health{background:var(--z-dp);border-color:var(--z-l)}
 body.v6 #main .rcare.v6-lead{background:var(--z-p2);border-color:var(--z-bl)}
 body.v6 #main .jg-next{background:var(--z-hero)}
 body.v6 #main .pm-lg{--pm-gold:var(--z-c3);--pm-ink:var(--z-p);--pm-night:var(--z-dp);--pm-deep:var(--z-hl)}
-body.v6 #main .rv-tabs button.on{background:var(--z-hb);border-color:var(--z-hb);color:var(--z-hi);text-decoration:none}
+body.v6 #main .rv-tabs button.on{background:var(--z-b1);border-color:var(--z-b1);color:var(--z-b1i);text-decoration:none}
 body.v6 #main .rv-tabs button.on *{color:var(--z-hi)}
 /* ── 모든 방: 판 머리는 하얀 띠, 부제는 연보라 ── */
 body.v6 #main .view .card:not(.v6fmt){border-color:var(--z-l);border-radius:var(--z-r)}
@@ -95,7 +95,7 @@ body.v6 #main#main #view-lobby .d-panel>header{margin:-7px -9px 7px}
 /* ── 경기 중 ── */
 body.v6 #main#main :is(.cbig,.cft,.cst-body){--us:var(--z-ac);--op:var(--z-lo);--op2:var(--z-lo);--g:var(--z-c3)}
 body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh{background:var(--z-hero)!important;border:0}
-body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-main .sbh-sc>u{text-decoration:none;min-width:1.05em;padding:.02em .16em .05em;border-radius:var(--z-r);background:var(--z-hb)!important;color:var(--z-hi)!important;text-align:center;line-height:1!important;text-shadow:none}
+body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-main .sbh-sc>u{text-decoration:none;min-width:1.05em;padding:.02em .16em .05em;border-radius:var(--z-r);background:var(--z-b1)!important;color:var(--z-b1i)!important;text-align:center;line-height:1!important;text-shadow:none}
 body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-clk{padding:3px 14px!important;border-radius:var(--z-r);background:var(--z-ac)!important;color:var(--z-ai)!important;font-size:18px!important}
 body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-clk *{color:var(--z-ai)!important}
 body.v6 #main#main .cb-flow{background:var(--z-dp)!important;border-radius:0 0 var(--z-r) var(--z-r)}
@@ -108,7 +108,7 @@ body.v6 #main#main .cst-card>.cst-hd button.on{background:var(--z-o2);color:var(
 body.v6 #main#main .cst-duo i{background:var(--z-hl2)}
 body.v6 #main#main .cst-duo i.me{background:var(--z-ac)}
 body.v6 #main#main .cbp-w{background:var(--z-pit)}
-body.v6 #main#main :is(.dk-ltab,.gr-sw)>button.on{background:var(--z-hb);border-color:var(--z-hb);color:var(--z-hi)}
+body.v6 #main#main :is(.dk-ltab,.gr-sw)>button.on{background:var(--z-b1);border-color:var(--z-b1);color:var(--z-b1i)}
 body.v6 #main#main .gm-rr.mine{background:var(--z-hl);box-shadow:inset 0 0 0 1px var(--z-ac)}
 /* 하프타임 · 경기 끝 창 */
 .hti.hti{--p0:var(--z-p0,var(--bg));--p1:var(--card);--p2:var(--z-p2,var(--soft));--p3:var(--z-p3,var(--soft));--hot:var(--z-ac);--su:var(--muted);--fo:var(--z-lo);--on:var(--z-ac);--onc:var(--z-ai);--hd:var(--z-hero);--tab:var(--z-c3);--tabc:var(--z-ai);--pt:var(--z-pit);--tx:var(--text)}
@@ -118,7 +118,7 @@ body.v6 #main#main .view .d642 select{background:var(--z-bt);color:var(--z-bi);b
 body.v6 #main#main .d642 .d-panel>header:first-child select{background:var(--z-hb2);color:var(--z-hi);border-color:var(--z-hl2)}
 body.v6 #main#main .view .card>h3:first-child button:is(.on,[aria-pressed=true]) *{color:var(--z-oi)}
 body.v6 #main#main .view .card>h3:first-child .sfa-chips button.on{color:var(--z-oi)!important}
-body.v6 #main .view :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on{background:var(--z-hb);border-color:var(--z-hb);color:var(--z-hi);text-decoration:none}
+body.v6 #main .view :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on{background:var(--z-b1);border-color:var(--z-b1);color:var(--z-b1i);text-decoration:none}
 body.v6 #main .view :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on *{color:var(--z-hi)}
 body.v6 #main#main .view .f3-b>h4:first-child{margin:-14px -16px 12px;padding:8px 16px;border:0;border-radius:var(--z-r) var(--z-r) 0 0;background:var(--z-hbg);color:var(--z-hi);font-size:16px;font-weight:800}
 body.v6 #main#main .view .f3-b>h4:first-child :is(small,span,em){color:var(--z-hs)}
@@ -127,7 +127,7 @@ body.v6 #main#main #view-insights .d-ogrid{margin-inline:0;gap:12px}
 body.v6 #main#main .d642 .d-panel>header .d-key{color:var(--z-gd2);font-weight:800}
 body.v6 #main#main .d642 .d-panel>header .d-key strong{color:var(--z-c3)}
 body.v6 #main#main .match642 table.md-fx tr.md-on td{background-color:var(--z-hl)!important}
-body.v6 #main#main #view-rival .rv-tabs>button.on{background:var(--z-hb)!important;border-color:var(--z-hb)!important;color:var(--z-hi)!important}
+body.v6 #main#main #view-rival .rv-tabs>button.on{background:var(--z-b1)!important;border-color:var(--z-b1)!important;color:var(--z-b1i)!important}
 /* 홈 가운데 두 판 머리 */
 /* 선수 창 */
 #drawer#drawer .dp-hero{border:0;background:var(--z-hero)}

@@ -35,12 +35,19 @@
     ['groovy', '70년대 포스터', '#fff1cf', '#4a1d0c', '#4a1d0c', '#6b3a20', '#a3350c', false],
     ['crst', '엠블럼', '#173fa6', '#3560cf', '#ffffff', '#d3deff', '#ffe08a', false],
     ['hanji', '먹과 한지', '#efe6d2', '#17130f', '#17130f', '#554b3e', '#a3201a', false],
-    ['pure', '깔끔 화이트', '#f5f5f7', '#d2d5dc', '#1d1d1f', '#5c5c61', '#0060cc', false],
+    ['pure', '깔끔 화이트', '#ffffff', '#dcdce0', '#1d1d1f', '#5f5f65', '#0066cc', false],
     ['dlab', '데이터 분석실', '#1c0e2f', '#5a3a80', '#ffffff', '#d6c8ea', '#ff6fa8', false],
     ['metro', '노선도', '#ffffff', '#c4cad4', '#14161a', '#4b515a', '#1f4fd8', false],
-    ['isle', '잉글랜드 중계', '#ffffff', '#d8ccda', '#37003c', '#5c3a62', '#b3135f', false],
-    ['nova', '유럽 대항전 중계', '#07077c', '#2f45e0', '#ffffff', '#dfe4ff', '#4fe0e8', false],
-    ['fcut', '축구 게임 카드', '#12141c', '#31364a', '#ffffff', '#d6dbe6', '#1fe06c', false],
+    ['isle', '잉글랜드 중계', '#37003c', '#7d5183', '#ffffff', '#dcc8df', '#00ff85', false],
+    ['nova', '유럽 대항전 중계', '#0b1354', '#4f5aa0', '#ffffff', '#c3ccf5', '#9fd8ff', false],
+    ['fcut', '축구 게임 카드', '#14181b', '#323b42', '#ffffff', '#b6c0c7', '#0fe06a', false],
+    ['term', '데이터 터미널', '#0a0a0a', '#4a391b', '#f1e6d3', '#d9c7a4', '#ffa726', false],
+    ['note', '감독 수첩', '#fffcf0', '#ddd3b8', '#23252b', '#5f5948', '#a3272b', false],
+    ['pixel', '픽셀 타운', '#14253a', '#3a4d62', '#f3ead6', '#c6c0a9', '#ffc94d', false],
+    ['medal', '결승 무대', '#0d1f17', '#3d493c', '#fff3cf', '#c8c0a0', '#e2b85a', false],
+    ['debut', '개막전', '#fffaf0', '#dad8d4', '#16233f', '#5e636d', '#b93515', false],
+    ['duel', '라이벌전', '#ffffff', '#dadadb', '#15161b', '#5f6169', '#a3142a', false],
+    ['frost', '겨울 경기', '#ffffff', '#d8dcdf', '#0d2238', '#52667c', '#0a5fa8', false],
     ['terrace', '🧣 테라스', '#17101a', '#4c3f52', '#fbefe8', '#d9c6c9', '#f2b632', false],
     ['paper', '📰 1면 헤드라인', '#efe9dc', '#16130f', '#16130f', '#4e463c', '#b80d29', false],
     ['day', '⛅ 토요일 3시', '#f8fafc', '#cdd6e2', '#0f1b2d', '#4a5a72', '#b0122f', false],
@@ -52,20 +59,20 @@
 
   // comp-sets-v1: looks that only a match day puts on; known for the preview, never offered in the list above.
   var DAY_SETS = [
-    ['seri', '이탈리아 리그', '#ffffff', '#c2d6ea', '#0a1a3c', '#43536f', '#0a6fcb', false],
-    ['liga', '스페인 리그', '#ffffff', '#e6d2cc', '#1b1210', '#55453f', '#d02a24', false],
-    ['bund', '독일 리그', '#ffffff', '#cfcfcf', '#111111', '#474747', '#c00413', false],
-    ['roar', '유로파', '#1a100c', '#5a3a2a', '#fff4ea', '#e6cdbd', '#ff8a3c', false],
-    ['road', '컨퍼런스', '#ffffff', '#c4dccd', '#04120a', '#3a4c41', '#04803a', false],
-    ['facup', '잉글랜드 FA컵', '#ffffff', '#e6cccc', '#2a0508', '#5e3c3f', '#c4121a', false],
-    ['lcup', '잉글랜드 리그컵', '#100c08', '#4a3f33', '#ffffff', '#dcd4c8', '#ffd21f', false],
-    ['copa', '스페인 국왕컵', '#ffffff', '#d0cbdc', '#221c35', '#524b66', '#d9002a', false],
-    ['pokal', '독일 포칼', '#f4f1e8', '#c9c6b4', '#0a1f16', '#3e5047', '#6516e8', false],
-    ['coppa', '이탈리아 컵', '#ffffff', '#cbd2df', '#16233f', '#46516a', '#d32f27', false],
-    ['shield', '커뮤니티 실드', '#ffffff', '#c6cfdf', '#0b1b45', '#445070', '#c74b00', false],
-    ['sce', '스페인 슈퍼컵', '#ffffff', '#d0cccc', '#0d0b0c', '#4a4546', '#cf2000', false],
-    ['dsc', '독일 슈퍼컵', '#f7f2e6', '#cfc3a4', '#14110a', '#524a38', '#8a6418', false],
-    ['sci', '이탈리아 슈퍼컵', '#fff8e3', '#dccb98', '#0a1a3c', '#47506a', '#c4202b', false]
+    ['seri', '이탈리아 리그', '#ffffff', '#d8dae0', '#0a1a3c', '#566684', '#0560b4', false],
+    ['liga', '스페인 리그', '#ffffff', '#dbd9d9', '#1b1210', '#75605a', '#c02018', false],
+    ['bund', '독일 리그', '#ffffff', '#d9d9d9', '#141414', '#66635f', '#b90914', false],
+    ['roar', '유로파', '#17100c', '#453e38', '#fff4ea', '#c0aa9c', '#ff9a55', false],
+    ['road', '컨퍼런스', '#ffffff', '#d7dbda', '#062015', '#516c5b', '#007636', false],
+    ['facup', '잉글랜드 FA컵', '#fbf7f1', '#dad2cd', '#2b0f10', '#725753', '#8e1118', false],
+    ['lcup', '잉글랜드 리그컵', '#ffffff', '#d8dad9', '#0b1a12', '#53675c', '#c11a12', false],
+    ['copa', '스페인 국왕컵', '#ffffff', '#dcdbdf', '#221c35', '#676078', '#b0122f', false],
+    ['pokal', '독일 포칼', '#ffffff', '#d8dbda', '#0a1f16', '#55655a', '#5a14cc', false],
+    ['coppa', '이탈리아 컵', '#ffffff', '#dadce0', '#16233f', '#5d6880', '#0e6b3a', false],
+    ['shield', '커뮤니티 실드', '#ffffff', '#d8dbe1', '#0b1b45', '#5a6788', '#af4803', false],
+    ['sce', '스페인 슈퍼컵', '#ffffff', '#dad9d9', '#15110f', '#6d625c', '#bb2206', false],
+    ['dsc', '독일 슈퍼컵', '#ffffff', '#d9d9d8', '#14110a', '#6d6450', '#846017', false],
+    ['sci', '이탈리아 슈퍼컵', '#ffffff', '#d8dae0', '#0a1a3c', '#5f6476', '#7d6225', false]
   ];
 
   // Grouping is presentation only. Config and preview lookups still use the stable piece IDs.
@@ -315,9 +322,9 @@
     try {
       String(localStorage.getItem('yagobi.ovparts') || '').split(/\s+/).forEach(function (word) {
         var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(m[2]) ||
+        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(m[2]) ||
           (m[1] !== 'cap' && X && X.item && m[2] !== 'base' && X.item(m[1], m[2])) ||
-          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
+          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
           (m[1] === 'ovtop' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s\d\d)$/.test(m[2])))) {
           if (m[2] !== 'sea' || !worn[m[1]]) worn[m[1]] = m[2];
         }
@@ -535,7 +542,7 @@
     if (raw && raw.ui && typeof raw.ui.quick === 'boolean') base.ui.quick = raw.ui.quick;
     txtLooks = {};
     String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
-      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.exec(word);
+      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.exec(word);
       if (m) txtLooks[m[1]] = m[2];
     });
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
@@ -753,7 +760,7 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
+    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'board') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">61′</span><span>경기 흐름</span></div><div style="font-size:11.5px">최근 슈팅 3–1</div></div>';

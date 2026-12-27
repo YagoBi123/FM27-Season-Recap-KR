@@ -366,7 +366,7 @@ namespace SeasonReview
             foreach (char ch in text ?? "")
             {
                 float advance = ch == ' ' ? .34f : ch >= 0x2e80 ? 1.03f :
-                    ch is 'i' or 'l' or 'I' or 't' or 'f' or '.' or '-' or '′' ? .39f :
+                    ch is 'i' or 'l' or 'I' or 't' or 'f' or '.' or '′' ? .39f : ch is '-' ? .54f :
                     ch is 'W' or 'M' or 'w' or 'm' ? .97f : ch is >= 'A' and <= 'Z' ? .76f : .63f;
                 em += advance;
             }

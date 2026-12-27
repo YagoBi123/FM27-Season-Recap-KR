@@ -58,6 +58,7 @@ namespace SeasonReview
             On(@"^감독 통산 (\d+)승$", m => m.Groups[1].Value + " WINS AS MANAGER"),
             On(@"^(\d+)연승$", m => m.Groups[1].Value + " WINS IN A ROW"),
             On(@"^(\d+)위$", Nth),
+            On(@"^(\d+)위에서$", m => "from No. " + m.Groups[1].Value),
             On(@"^(\d+)위 → (\d+)위$", m => "No. " + m.Groups[1].Value + " → No. " + m.Groups[2].Value),
             On(@"^(\d+)위를 (\d+ : \d+)로 이겼어요$", m => "Beat No. " + m.Groups[1].Value + ", " + m.Groups[2].Value),
             On(@"^(\d+ : \d+)에서 (\d+ : \d+)로$", m => "From " + m.Groups[1].Value + " to " + m.Groups[2].Value),

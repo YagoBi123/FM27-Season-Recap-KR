@@ -26,6 +26,7 @@ namespace SeasonReview
         private static long _clipId;
         private static readonly List<string> Clips = new List<string>();
         private static readonly List<long> ClipIds = new List<long>();
+        private static readonly List<(char Side, int Goals)> ClipGoals = new List<(char, int)>();   // beside Clips: whose goal and their goals after it
         private static readonly List<string> Pal = new List<string>();
         private static FM.Match.Simulation.Match2DSimulation _sim;
         private static DateTime _lastAsk = DateTime.MinValue;
@@ -34,10 +35,14 @@ namespace SeasonReview
         private static string _match, _run, _runJson, _note = "아직 안 읽음";
         private static double _lastSig = double.NaN;
         private static bool _inMouth;
+        // The ball can be in the net before the score has risen here (PC 12-27: Bird, 33'; the picture came 19 s later, from the replay).
+        private const double Late = 1.2;
+        private static DateTime _missedAt = DateTime.MinValue; private static int _missedFrame; private static string _missedSeen; private static bool _missedRight;
         private static bool _rev;
         private struct Pending { public DateTime At; public char Side; public string Hs, As, Min; }
         private static readonly List<Pending> Waiting = new List<Pending>();
         private static Pending _cut;
+        private static string _photo;   // goal-photo-v1: the picture of the goal being cut
         private static int _mouthFrame = -1;
         private static readonly StringBuilder Buf = new StringBuilder(256);
         private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
@@ -48,6 +53,7 @@ namespace SeasonReview
         {
             try
             {
+                GoalShot.Tick();
                 if (!On) { if (_sim != null) _sim = null; return; }
                 var now = DateTime.UtcNow;
                 // Watchdog (Fable 12-11): the page asks every 8 s while it follows our match. 야고비 closed or frozen → stop reading after 30 s.
@@ -94,24 +100,52 @@ namespace SeasonReview
                 _hs = h; _as = a; Waiting.Clear(); _cutAt = DateTime.MaxValue;
                 _lastSig = double.NaN; _inMouth = false; _mouthFrame = -1;
                 _sim = null; _nextFind = DateTime.MinValue; _misses = 0;
+                _downAt[0] = _downAt[1] = DateTime.MaxValue; GoneIds.Clear(); _missedAt = DateTime.MinValue;
+                GoalPhotos.NewMatch();
                 lock (Gate)
                 {
                     _match = key; _run = run;
                     _runJson = ",\"gcRun\":\"" + run + "\",\"gcStart\":" + start.ToString(CultureInfo.InvariantCulture)
                         + ",\"gcFirst\":" + (_clipId + 1).ToString(CultureInfo.InvariantCulture);
-                    Clips.Clear(); ClipIds.Clear(); _n = 0; Pal.Clear(); PalKeys.Clear();
+                    Clips.Clear(); ClipIds.Clear(); ClipGoals.Clear(); _n = 0; Pal.Clear(); PalKeys.Clear();
                     ShotTrack.Reset();
                 }
                 return;
             }
             if (h > _hs && _hs >= 0) QueueGoal(new Pending { At = now, Side = 'h', Hs = hs, As = @as, Min = min });
             if (a > _as && _as >= 0) QueueGoal(new Pending { At = now, Side = 'a', Hs = hs, As = @as, Min = min });
+            Fall(0, _hs, h, now); Fall(1, _as, a, now);
             if (h >= 0) _hs = h; if (a >= 0) _as = a;
+            if (_downAt[0] <= now) CallOff('h', _hs);
+            if (_downAt[1] <= now) CallOff('a', _as);
             Waiting.RemoveAll(p => (now - p.At).TotalSeconds > 120);   // not shown in the highlights: no clip
+        }
+
+        // goal-photo-v2 (PC 12-27, 80': our goal was called off, its place in the queue stayed, and the opponents' next goal was photographed as
+        // ours for the front page). FM takes the point back within seconds. Three seconds at the lower score = called off, not one odd reading.
+        private static readonly DateTime[] _downAt = { DateTime.MaxValue, DateTime.MaxValue };
+        private static readonly List<long> GoneIds = new List<long>();
+        private static void Fall(int side, int before, int after, DateTime now)
+        {
+            if (after < 0 || after == before) return;
+            _downAt[side] = after < before ? now.AddSeconds(3) : DateTime.MaxValue;
+        }
+        private static int Ours(Pending p) => Goals(p.Side == 'h' ? p.Hs : p.As);
+        private static void CallOff(char side, int left)
+        {
+            _downAt[side == 'h' ? 0 : 1] = DateTime.MaxValue;
+            Waiting.RemoveAll(p => p.Side == side && Ours(p) > left);
+            if (_cutAt != DateTime.MaxValue && _cut.Side == side && Ours(_cut) > left) { _cutAt = DateTime.MaxValue; _photo = null; }
+            lock (Gate)
+                for (int i = Clips.Count - 1; i >= 0; i--)
+                    if (ClipGoals[i].Side == side && ClipGoals[i].Goals > left) { GoneIds.Add(ClipIds[i]); Clips.RemoveAt(i); ClipIds.RemoveAt(i); ClipGoals.RemoveAt(i); }
+            ShotTrack.CallOff(side);
+            if (LiveMatch.MatchNow is { } on && on.mineHome == (side == 'h')) GoalPhotos.CallOff(left);
         }
 
         private static void QueueGoal(Pending goal)
         {
+            Waiting.RemoveAll(p => p.Side == goal.Side && Ours(p) >= Ours(goal));   // an odd reading went down and up again: one goal, one place
             Waiting.Add(goal);
             ShotTrack.Rise(goal);
         }
@@ -146,13 +180,33 @@ namespace SeasonReview
             catch (Exception) { ShotTrack.Break(); }
             // A goal: the ball in a goal mouth (2D places run 0..1, x along the pitch). Cut 1.5 s later so the net shows.
             bool mouth = (bp.x <= 0.012 || bp.x >= 0.988) && bp.y >= 0.40 && bp.y <= 0.60;
-            if (mouth && !_inMouth && Waiting.Count > 0 && _cutAt == DateTime.MaxValue)
+            int next = mouth && !_inMouth && _cutAt == DateTime.MaxValue ? Next(frame, bp.x > 0.5f) : -1;
+            int into = _n - 1;
+            if (next >= 0) _missedAt = DateTime.MinValue;
+            else if (mouth && !_inMouth && _cutAt == DateTime.MaxValue) { _missedAt = now; _missedFrame = into; _missedSeen = frame; _missedRight = bp.x > 0.5f; }
+            else if (_cutAt == DateTime.MaxValue && Waiting.Count > 0 && (now - _missedAt).TotalSeconds <= Late)
             {
-                _cut = Waiting[0]; Waiting.RemoveAt(0);
-                _mouthFrame = _n - 1;
+                next = Next(_missedSeen, _missedRight);
+                if (next >= 0 && Waiting[next].At < _missedAt) next = -1;   // that goal was waiting already and was not this one
+                if (next >= 0) { into = _missedFrame; _missedAt = DateTime.MinValue; }
+            }
+            if (next >= 0)
+            {
+                _cut = Waiting[next]; Waiting.RemoveAt(next);
+                _mouthFrame = into;
+                _photo = LiveMatch.MatchNow is { } on && on.mineHome == (_cut.Side == 'h') ? GoalShot.Take(_match, _run, _cut.Side, _cut.Hs, _cut.As, _cut.Min) : null;
                 _cutAt = now.AddMilliseconds(1500);
             }
             _inMouth = mouth;
+        }
+
+        // The first goal waiting whose point still stands and whose side attacks the end the ball is in now; the end is asked of the players' places.
+        private static int Next(string frame, bool right)
+        {
+            if (Waiting.Count == 0) return -1;
+            char side = '\0';
+            try { side = ShotTrack.Attacks(frame, LiveMatch.MatchNow, right); } catch (Exception) { }   // not known = as before
+            return Waiting.FindIndex(p => Ours(p) <= (p.Side == 'h' ? _hs : _as) && (side == '\0' || side == p.Side));
         }
 
         private static void Cut()
@@ -168,6 +222,7 @@ namespace SeasonReview
                 int goalFrame = _mouthFrame - (_n - count);
                 if (goalFrame >= 0 && goalFrame < count)
                     sb.Append(",\"goalFrame\":").Append(goalFrame.ToString(CultureInfo.InvariantCulture));
+                if (_photo != null) sb.Append(",\"pho\":\"").Append(_photo).Append('"');
                 sb.Append(",\"m\":\"").Append(Esc(_match)).Append("\",\"side\":\"").Append(_cut.Side)
                   .Append("\",\"hs\":\"").Append(Esc(_cut.Hs)).Append("\",\"as\":\"").Append(Esc(_cut.As))
                   .Append("\",\"min\":\"").Append(Esc(_cut.Min)).Append("\",\"rev\":").Append(_rev ? '1' : '0')
@@ -182,8 +237,8 @@ namespace SeasonReview
                     sb.Append("[").Append((Times[k] - t0).ToString(CultureInfo.InvariantCulture)).Append(",\"").Append(Frames[k]).Append("\"]");
                 }
                 sb.Append("]}");
-                Clips.Add(sb.ToString()); ClipIds.Add(id);
-                while (Clips.Count > KeepClips) { Clips.RemoveAt(0); ClipIds.RemoveAt(0); }
+                Clips.Add(sb.ToString()); ClipIds.Add(id); ClipGoals.Add((_cut.Side, Ours(_cut)));
+                while (Clips.Count > KeepClips) { Clips.RemoveAt(0); ClipIds.RemoveAt(0); ClipGoals.RemoveAt(0); }
             }
             Plugin.L.LogInfo("Yagobi goal clip #" + _clipId + " kept (" + sb.Length + " chars).");
         }
@@ -198,12 +253,14 @@ namespace SeasonReview
                 {
                     if (part.StartsWith("since=", StringComparison.Ordinal)) long.TryParse(part.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out since);
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
+                    else if (part == "pho=1") GoalShot.On = true; else if (part == "pho=0") GoalShot.On = false;
                 }
             var sb = new StringBuilder(1024);
             sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture));
             lock (Gate)
             {
                 if (_runJson != null) sb.Append(_runJson).Append(",\"m\":\"").Append(Esc(_match)).Append('"');
+                if (GoneIds.Count > 0) sb.Append(",\"gone\":[").Append(string.Join(",", GoneIds)).Append(']');
                 sb.Append(",\"max\":").Append(_clipId.ToString(CultureInfo.InvariantCulture)).Append(",\"clips\":[");
                 bool first = true;
                 for (int i = 0; i < Clips.Count; i++)
@@ -223,6 +280,10 @@ namespace SeasonReview
             try { return ShotTrack.Json(); }
             catch (Exception) { return "{\"shotList\":[],\"confidence\":[]}"; }
         }
+
+        /// <summary>cast-tale-v1: the shots of one man that were seen today, oldest first, as his side attacks to the right. no 0 = whoever of that side had the newest one. The newest has to be
+        /// from least to most ms ago. Null = none, or nobody asks for the clips (the page's switch is off).</summary>
+        internal static CastPlay.Tries Tried(bool home, int no, int least, int most) { try { return ShotTrack.Of(home ? 'h' : 'a', no, least, most); } catch (Exception) { return null; } }
 
         // shotmap-v1. Read the same packed string as the clip player. No new simulation
         // fields or per-frame collections. Work in metres; undo a leftward attack on output.
@@ -250,6 +311,30 @@ namespace SeasonReview
 
             public static void Break() { _prev = null; _flight = default; _dx = _dy = 0; }
             public static void Reset() { Break(); _count = 0; _home = _away = default; }
+
+            public static void CallOff(char side) { if (side == 'h') _home = default; else _away = default; }
+
+            /// <summary>Whose attack a ball in this goal is: of the two kits with most men the one standing further from it. 0 = not clear.</summary>
+            public static char Attacks(string frame, LiveMatch.Detail m, bool right)
+            {
+                if (m == null) return '\0';
+                Span<int> men = stackalloc int[36], votes = stackalloc int[36]; Span<double> deep = stackalloc double[36];
+                men.Clear(); votes.Clear(); deep.Clear();
+                for (int i = 4; i + 7 <= frame.Length; i += 7)
+                {
+                    int k = Digit(frame[i]), n = Pair(frame, i + 1); double x = X(frame, i + 3);
+                    men[k]++; deep[k] += right ? Length - x : x;
+                    bool h = Wears(m.hMen, n), a = Wears(m.aMen, n);
+                    if (h != a) votes[k] += h ? 1 : -1;
+                }
+                int one = 0, two = -1;
+                for (int k = 1; k < 36; k++) if (men[k] > men[one]) one = k;
+                for (int k = 0; k < 36; k++) if (k != one && (two < 0 || men[k] > men[two])) two = k;
+                if (men[one] < 5 || men[two] < 5) return '\0';
+                double gap = deep[one] / men[one] - deep[two] / men[two]; int vote = votes[one] - votes[two];
+                if (Math.Abs(gap) < 2 || Math.Abs(vote) < 2) return '\0';
+                return gap > 0 == vote > 0 ? 'h' : 'a';
+            }
 
             private static int Minute(string clock)
             {
@@ -460,6 +545,19 @@ namespace SeasonReview
 
             private static int Q(double p, double size, bool right) =>
                 (int)Math.Round(Math.Clamp(right ? p / size : 1 - p / size, 0, 1) * 1000);
+
+            public static CastPlay.Tries Of(char side, int no, int least, int most)
+            {
+                lock (Gate)
+                {
+                    int last = -1; for (int i = 0; i < _count; i++) if (Rows[i].Side == side && (no == 0 || Rows[i].No == no) && (last < 0 || Rows[i].At > Rows[last].At)) last = i;
+                    if (last < 0) return null; double ago = (DateTime.UtcNow - Rows[last].At).TotalMilliseconds; if (ago < least || ago > most) return null;
+                    var found = new CastPlay.Tries { No = Rows[last].No, Ms = Rows[last].At.Ticks }; var rows = new List<Shot>(); for (int i = 0; i < _count; i++) if (Rows[i].Side == side && Rows[i].No == found.No) rows.Add(Rows[i]);
+                    rows.Sort((a, b) => a.At.CompareTo(b.At));   // a full list is no longer in order
+                    foreach (var s in rows) found.All.Add(new CastPlay.Try { X = s.Right ? s.X : Length - s.X, Y = s.Right ? s.Y : Width - s.Y, EndX = s.Right ? s.EndX : Length - s.EndX, EndY = s.Right ? s.EndY : Width - s.EndY, Result = s.Result, Min = s.Min });
+                    return found;
+                }
+            }
 
             public static string Json()
             {

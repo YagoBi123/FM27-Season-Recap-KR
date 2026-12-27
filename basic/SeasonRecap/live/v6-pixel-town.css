@@ -442,10 +442,10 @@ html.ypt200 body #main #view-squad .initials[data-px-face]:not([hidden]){color:t
 html.ypt200 body .initials[hidden],html.ypt200 body img[hidden]{display:none!important}
 html.ypt200 body #main #view-squad table tr[data-pid]:hover>td{background:var(--soft)!important;color:var(--ink)!important}
 html.ypt200 body #main :is(.rc-lr.me,.rc-lr.me span,.rc-lr.me b){background:#ffdf82!important;color:#331d39!important;text-shadow:none}
-html.ypt200 body #main :is(.rvx-top,.rvx-k,.lb-grid>*,.ch6-nums>*,.yroom-kpis .ykpi,.mk-strip>*,.rvx-grid>*,.yk-row>*,.trn-ks>*,.ch6-press,.rv-tabs button,.cd-set,.lab-cards>*,.yd-card,.sgr-bar,.tr-hero,.yrv,.ch6-fan .card,.pc-block,.lb-btn,.rc-ctl button,.sq-now2>*,.yintake-b,.yz-c,.rvx-hero,.ys-p,.md-go6, .mk-t, .glcard,.dp-kpi,.cd-pack,.story-bar button){border-radius:1px!important}
+html.ypt200 body #main :is(.rvx-top,.rvx-k,.lb-grid>*,.ch6-nums>*,.yroom-kpis .ykpi,.mk-strip>*,.rvx-grid>*,.yk-row>*,.trn-ks>*,.rv-tabs button,.cd-set,.lab-cards>*,.yd-card,.sgr-bar,.tr-hero,.yrv,.ch6-fan .card,.pc-block,.lb-btn,.rc-ctl button,.sq-now2>*,.yintake-b,.yz-c,.rvx-hero,.ys-p,.md-go6, .mk-t, .glcard,.dp-kpi,.cd-pack,.story-bar button){border-radius:1px!important}
 html.ypt200 body[data-px-page="desk@ledger"] #view-desk .lgx-strip,html.ypt200 body[data-px-page=market] #view-market .mk-strip{border-bottom:3px double var(--acc)}
 html.ypt200 body[data-px-page=training] #view-training .trn-week,html.ypt200 body[data-px-page=youth] #view-youth .yroom-kpis{border-left:4px solid #65bb8f;padding-left:12px}
-html.ypt200 body[data-px-page=story] #view-story .ch6-bar,html.ypt200 body[data-px-page=stand] #view-stand .ol-vhead{border-block:3px double var(--line);padding-block:9px}
+html.ypt200 body[data-px-page=story] #view-story .ch6-bar,html.ypt200 body[data-px-page=story] #view-stand .ol-vhead{border-block:3px double var(--line);padding-block:9px}
 html.ypt200 body[data-px-page=cards] #view-cards .cd-set,html.ypt200 body[data-px-page=deck] #view-deck .dk-gbar{border-left:4px solid #eba15f!important}
 html.ypt200 body[data-px-page=lab] #view-lab .lab-deck{background:repeating-linear-gradient(0deg,#68b5af0b 0 1px,transparent 1px 5px),var(--panel)}
 html.ypt200 body[data-px-page=lab] #view-lab .lab-deck h3{color:var(--ok)}
@@ -3685,6 +3685,8 @@ html.ypt200 body[data-pt=map] #pt[data-home9=red] #ptBus{width:6%;left:40%;botto
 html.ypt200 #ptCoins.pc-mini .mc-good canvas[data-good$="10"]{image-rendering:pixelated;filter:none}
 html.ypt200 #ptCoins.pc-mini .mc-grid button.mc-good b{white-space:normal;word-break:keep-all}
 /* quiet11 HUD · 명판 / 다음 경기 / 본부 / 하단 메뉴. 지도에만 적용한다. */
+html.ypt200 body:not([data-pt=map]) #ptHud .pt-office8,
+html.ypt200 #pt[data-scenery] #ptHud .pt-office8,
 html.ypt200 body:not([data-pt=map]) #ptHud #ycenter,
 html.ypt200 #pt[data-scenery] #ptHud #ycenter{display:none!important}
 html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
@@ -3756,7 +3758,7 @@ html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
   display:flex;justify-content:center;align-items:center;height:100%;border:0;
   min-height:0;font:600 var(--qh-14)/1.1 var(--pt-data);font-family:var(--pt-data)!important
  }
- & #ptHud .pt-right #ycenter{
+ & #ptHud .pt-right :is(#ycenter,.pt-office8){
   gap:calc(8 * var(--qh-u));padding:0 calc(12 * var(--qh-u));letter-spacing:-.04em
  }
  & #ptHud #q11News{
@@ -3879,7 +3881,7 @@ html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
  @media(max-width:1080px),(max-height:575px){
   & #ptHud #h9League,& #ptHud #ptDate{display:none}
   & #ptHud #h9League:not(:empty)+b{border:0;padding:0}
-  & #ptHud .pt-right #ycenter{padding:0 8px;gap:4px}
+  & #ptHud .pt-right :is(#ycenter,.pt-office8){padding:0 8px;gap:4px}
   & #ptHud #ptMenuButton{border-left:1px solid var(--qh-seam)}
   & .pt-places button.pt-match:is([data-event6],[data-rail7]){
    --qh-gutter:calc(17 * var(--qh-u));--qh-action:27px;
@@ -3893,7 +3895,7 @@ html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
  @media(max-width:812px){
   & #ptHud .pt-id{gap:6px;padding-inline:7px}
   & #ptHud #ptWin button{width:23px}
-  & #ptHud .pt-right #ycenter{padding:0 6px;gap:3px}
+  & #ptHud .pt-right :is(#ycenter,.pt-office8){padding:0 6px;gap:3px}
   & #ptHud #q11News{margin-left:0}
   & #ptHud #q11News::before{display:none}
  }
@@ -4037,7 +4039,7 @@ html.ypt200 body[data-pt=map] #pt #pt8Day>b{grid-row:1/3;font:800 max(22px,calc(
 html.ypt200 body[data-pt=map] #pt #pt8Day>span{display:grid;min-width:0}
 html.ypt200 body[data-pt=map] #pt #pt8Day em{font-style:normal;font-weight:800;color:#ffe69c}
 html.ypt200 body[data-pt=map] #pt #pt8Day i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4ead4}
-html.ypt200 body[data-pt=map] #pt #pt8Day u{grid-column:2;height:max(4px,calc(5 * var(--qh-u,1px)));margin-top:max(4px,calc(5 * var(--qh-u,1px)));background:#0b1624;box-shadow:inset 0 0 0 1px #3a5470;display:block}
+html.ypt200 body[data-pt=map] #pt #pt8Day u{grid-column:2;height:max(2px,calc(2 * var(--qh-u,1px)));margin-top:max(4px,calc(5 * var(--qh-u,1px)));background:#0b1624;box-shadow:inset 0 0 0 1px #3a5470;display:block}
 html.ypt200 body[data-pt=map] #pt #pt8Day u[hidden]{display:none}
 html.ypt200 body[data-pt=map] #pt #pt8Day s{display:block;height:100%;background:linear-gradient(90deg,#e0a54c,#ffcf5a)}
 /* pt-lab-v1: 분석실 gets a name plate on the clock-tower hall (top-left); hidden on the red-corridor town where that hall is not drawn */
@@ -4091,7 +4093,7 @@ html.ypt200 body[data-pt=map] #pt .pt-places :is(button.pt-pin:is(.pt-sq,.pt-aca
  background:#e9c37c;clip-path:polygon(0 0,100% 0,66% 50%,50% 100%,34% 50%);border:0;filter:none}
 /* B HUD 판: 같은 금테 프레임 */
 html.ypt200 body[data-pt=map] #pt :is(#ptHud .pt-id,.pt-places .pt-match,#pt8Day,#pt8Race,#q11Recent){
- border-radius:0!important;box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 7px 0 6px #05091299!important}
+ border-radius:0!important;box-shadow:0 0 0 2px #0a1420,0 0 0 3px #b79a5e,0 3px 0 3px #05091266!important}
 html.ypt200 body[data-pt=map] #pt .pt-places .pt-match #pt8Day{top:calc(100% + 12px)}
 html.ypt200 body[data-pt=map] #pt #ptHud #q11Recent{top:calc(100% + 12px)!important}
 html.ypt200 body[data-pt=map] #pt #pt8Race>b,html.ypt200 body[data-pt=map] #pt #pt8Day em{font-family:PT11,var(--pt-data)!important;font-weight:400!important;letter-spacing:.02em}
@@ -4099,10 +4101,10 @@ html.ypt200 body[data-pt=map] #pt #pt8Race>b,html.ypt200 body[data-pt=map] #pt #
 html.ypt200 body[data-pt=map] #pt #ptDock{border-radius:0!important;background:linear-gradient(#21405a,#152c40 55%,#10233a)!important;
  box-shadow:inset 0 2px #5a7f92,inset 0 -3px #0b1828,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 8px 0 6px #05091299!important}
 html.ypt200 body[data-pt=map] #pt #ptDock :is(.pt-go,.pc-shop-entry) span{font-family:PT11,var(--pt-data)!important;font-weight:400!important;letter-spacing:.02em}
-html.ypt200 body[data-pt=map] #pt #ptDock .pt-go.sel{background:linear-gradient(#ffe6a4,#e9b765)!important;color:#1d1a2a!important;box-shadow:inset 0 2px #fff6d6,inset 0 -4px #b07a36!important}
+html.ypt200 body[data-pt=map] #pt #ptDock .pt-go.sel{background:#e9dcbd!important;color:#1d1a2a!important;box-shadow:none!important}
 /* E 알림: 픽셀 말풍선 */
 html.ypt200 body[data-pt=map] #toasts :is(.toast,.np-toast,.co-toast){border-radius:0!important;border:0!important;background:#173247!important;
- box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 7px 0 6px #05091299!important}
+ box-shadow:0 0 0 2px #0a1420,0 0 0 3px #b79a5e,0 3px 0 3px #05091266!important}
 html.ypt200 body[data-pt=map] #toasts .toast b{font-family:PT11,var(--pt-data)!important;font-weight:400!important;font-size:1.15em!important}
 html.ypt200 body[data-pt=map] #toasts .tf-pill{border-radius:0!important;font-family:PT11,var(--pt-data)!important;font-weight:400!important}
 /* pt-look-v1 ② room cards: same gold frame (box-shadow only, no layout change) + PT11 on fixed card titles */
@@ -4115,8 +4117,8 @@ html.ypt200 body[data-pt=room] #main .card>h3 :is(small,em,i,u,button){font-fami
 html.ypt200 body[data-pt=room] #main #pxStage{border-radius:0!important;box-shadow:inset 0 2px #ffffff12,0 0 0 1px #0a1420,0 0 0 3px #b8935a,0 0 0 4px #0a1420,3px 5px 0 3px #05091270!important}
 html.ypt200 body[data-pt=room] #main .sc-empty{border-radius:0!important;box-shadow:0 0 0 1px #0a1420,0 0 0 3px #b8935a,0 0 0 4px #0a1420!important}
 /* pt-look-v1: 구단 본부 + date read as one framed plate */
-html.ypt200 body[data-pt=map] #pt #ptHud .pt-right:has(>#ycenter){box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 7px 0 6px #05091299}
-html.ypt200 body[data-pt=map] #pt #ptHud .pt-right:has(>#ycenter) :is(#ycenter,.pt-date){box-shadow:none!important;border-radius:0!important}
+html.ypt200 body[data-pt=map] #pt #ptHud .pt-right:has(>#ycenter){box-shadow:0 0 0 2px #0a1420,0 0 0 3px #b79a5e,0 3px 0 3px #05091266}
+html.ypt200 body[data-pt=map] #pt #ptHud .pt-right:has(>#ycenter) :is(#ycenter,.pt-office8,.pt-date){box-shadow:none!important;border-radius:0!important}
 /* pt-dusk-v1 (roadmap 2 · 노을빛 경기 날 = jacob's 12-19 A '노을빛 광장' look): home match eve and day, light setting 자동 only. One CSS wash over the painting, no new art, no animation. */
 html.ypt200 body[data-pt=map] #pt[data-dusk8] #ptWorld::before{
  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:soft-light;
@@ -4167,3 +4169,11 @@ html.ypt200 body[data-pt=map] #pt[data-home9=red] .pt-places #pt8Live{display:no
  100%{opacity:0;transform:scale(2.6)}
 }
 @media (prefers-reduced-motion:reduce){html.ypt200 body[data-pt=map] #pt #pt8Live[data-boom] i{animation:none}}
+/* pt-award-v1: a framed photo, a small shirt and a promotion banner on the building signs */
+html.ypt200 #pt .pt-pin .pt-award8{position:absolute;right:-14px;top:-18px;width:24px;height:24px;border:3px solid #ffd687;background:#7fb8d6 linear-gradient(#3f7a3f,#3f7a3f) 0 100%/100% 7px no-repeat;box-shadow:0 0 0 2px #101927}
+html.ypt200 #pt .pt-pin .pt-award8.a-youthDebut:before{content:"";position:absolute;left:6px;top:4px;width:6px;height:6px;background:#e9b98c;box-shadow:0 6px 0 0 #f4f4f4,-2px 6px 0 0 #f4f4f4,2px 6px 0 0 #f4f4f4}
+html.ypt200 #pt .pt-pin .pt-award8:is(.a-youthThree,.a-signing){border:0;width:26px;height:22px;box-shadow:none;background:#ffd687;clip-path:polygon(0 0,30% 0,38% 18%,62% 18%,70% 0,100% 0,100% 40%,80% 40%,80% 100%,20% 100%,20% 40%,0 40%)}
+html.ypt200 #pt .pt-pin .pt-award8.a-promotion{border:0;width:16px;height:34px;right:-10px;top:-26px;box-shadow:none;background:linear-gradient(#ffd687 0 6px,#c8402f 6px 12px,#ffd687 12px 15px,#c8402f 15px);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+html.ypt200 #pt .pt-pin .pt-award8.a-signing{background:#a2ffe0}
+html.ypt200 #pt #pt8Std[data-derby]:before,html.ypt200 #pt #pt8Std[data-derby]:after{content:"";position:absolute;bottom:100%;left:8px;width:16px;height:22px;border:0;margin:0;transform:none;background:linear-gradient(90deg,#101927 0 3px,transparent 3px),linear-gradient(#ffd687 0 6px,#c8402f 6px 12px,transparent 12px)}
+html.ypt200 #pt #pt8Std[data-derby]:after{left:auto;right:8px}

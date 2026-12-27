@@ -10,13 +10,15 @@ namespace SeasonReview
     /// Units of CastInk.</summary>
     internal sealed class CastGrip
     {
-        internal enum Spot { None, Pull, Off, Settings, Close, Size }
+        internal enum Spot { None, Pull, Off, Settings, Close, Size, Less, Undo }
         internal struct Area { internal float X, Y, W, H; internal bool Has(float x, float y, float by = 0f) => W > 0 && x >= X - by && x <= X + W + by && y >= Y - by && y <= Y + H + by; internal bool Meets(Area o) => W > 0 && o.W > 0 && X < o.X + o.W && o.X < X + W && Y < o.Y + o.H && o.Y < Y + H; }
 
         internal bool Plain;   // the sample of '배치 바꾸기': pulled and sized only, so no buttons that would do nothing
 
-        internal const float High = 30, Gap = 2, Least = 300;
-        private const float Button = 24, OffWide = 128, Grab = 28;
+        internal int Less;   // the button 덜 보기: 0 = none (it comes once a match anyway), 1 = there, 2 = chosen
+
+        internal const float High = 30, Gap = 2, Least = 330;
+        private const float Button = 24, OffWide = 76, LessWide = 66, UndoWide = 76, Grab = 28;
         internal const float Smallest = .7f, Largest = 1.6f;
         internal Area Card, Strip, Knob;   // Knob: pulled, it makes the card larger or smaller
         private readonly Dictionary<string, (float X, float Y, float Z)> _places = new();   // X, Y NaN = the first place, only the size is another one
@@ -81,8 +83,10 @@ namespace SeasonReview
             if (Knob.X + Grab > wide) Knob.X = card.X + card.W - Grab;
         }
 
-        internal Spot At(float x, float y)
+        /// <summary>said: the strip holds words and 되돌리기 only.</summary>
+        internal Spot At(float x, float y, bool said = false)
         {
+            if (said) return Strip.Has(x, y) && x >= Strip.X + Strip.W - 3 - UndoWide ? Spot.Undo : Spot.None;
             if (Knob.Has(x, y)) return Spot.Size;
             if (Strip.Has(x, y))
             {
@@ -91,6 +95,7 @@ namespace SeasonReview
                 if (x >= right - Button) return Spot.Close;
                 if (x >= right - 2 * Button - 3 && x <= right - Button - 3) return Spot.Settings;
                 if (x >= right - 2 * Button - 6 - OffWide && x <= right - 2 * Button - 6) return Spot.Off;
+                if (Less > 0 && x >= right - 2 * Button - 9 - OffWide - LessWide && x <= right - 2 * Button - 9 - OffWide) return Spot.Less;
                 return Spot.Pull;
             }
             return Card.Has(x, y) ? Spot.Pull : Spot.None;
@@ -101,9 +106,9 @@ namespace SeasonReview
         {
             const int back = 0x0e1f26, ink = 0xffffff; float y = Strip.Y, mid = y + High / 2, right = Strip.X + Strip.W - 3;
             k.Box(Strip.X, y, Strip.W, High, 5, back);
-            if (said != null) { k.Say(said, Strip.X + 10, mid, Strip.W - 20, 14, ink); return; }
+            if (said != null) { k.Say(said, Strip.X + 10, mid, Strip.W - UndoWide - 20, 14, ink); Press(right - UndoWide, UndoWide, Spot.Undo); k.Say("되돌리기", right - UndoWide + 4, mid, UndoWide - 8, 13.5f, ink, 1, 0); return; }
             for (int i = 0; i < 6; i++) k.Dot(Strip.X + 11 + i % 2 * 6, mid - 6 + i / 2 * 6, 1.7f, 0xa1ffd9, 1);
-            k.Say(hot == Spot.Size ? "크기 " + (int)Math.Round(scene.Z * 100) + "%" : "끌어서 옮기기", Strip.X + 26, mid, Plain ? Strip.W - 36 : right - 2 * Button - OffWide - 14 - Strip.X - 26, 13.5f, 0xa1ffd9);
+            k.Say(hot == Spot.Size ? "크기 " + (int)Math.Round(scene.Z * 100) + "%" : "끌어서 옮기기", Strip.X + 26, mid, Plain ? Strip.W - 36 : right - 2 * Button - OffWide - (Less > 0 ? LessWide + 3 : 0) - 14 - Strip.X - 26, 13.5f, 0xa1ffd9);
             if (!Plain) Buttons();
             // the knob: an arrow with two heads, towards the corner that moves
             float nx = Knob.X, ny = Knob.Y, m = Grab / 2, up = scene.Low ? -1 : 1; bool on = hot == Spot.Size; int mark = on ? 0x2a1500 : ink;
@@ -112,13 +117,14 @@ namespace SeasonReview
             k.Line(nx + m - 5, ny + m - up * 5, nx + m + 5, ny + m + up * 5, mark, 1, 2.4f); Head(1); Head(-1);
             void Buttons()
             {
-                Press(right - 2 * Button - 6 - OffWide, OffWide, Spot.Off); k.Say("다음부터 안 뜨게", right - 2 * Button - 2 - OffWide, mid, OffWide - 8, 13.5f, ink, 1, 0);
+                Press(right - 2 * Button - 6 - OffWide, OffWide, Spot.Off); k.Say("그만 보기", right - 2 * Button - 2 - OffWide, mid, OffWide - 8, 13.5f, ink, 1, 0);
+                if (Less > 0) { float lx = right - 2 * Button - 9 - OffWide - LessWide; Press(lx, LessWide, Spot.Less, Less == 2); k.Say("덜 보기", lx + 4, mid, LessWide - 8, 13.5f, Less == 2 ? 0x1a1405 : ink, 1, 0); }
                 float gx = right - 2 * Button - 3; Press(gx, Button, Spot.Settings);
                 for (int i = 0; i < 3; i++) { float at = mid - 5 + i * 5; k.Box(gx + 5, at - .8f, 14, 1.6f, 0, ink); k.Dot(gx + (i == 1 ? 15 : 9), at, 2.3f, ink, 1); }
                 float cx = right - Button; Press(cx, Button, Spot.Close);
                 k.Line(cx + 7.5f, mid - 4.5f, cx + 16.5f, mid + 4.5f, ink, 1, 2); k.Line(cx + 16.5f, mid - 4.5f, cx + 7.5f, mid + 4.5f, ink, 1, 2);
             }
-            void Press(float x, float w, Spot what) { k.Box(x, mid - 12, w, 24, 4, c.Accent, .85f); k.Box(x + 1, mid - 11, w - 2, 22, 3, hot == what ? 0x3a4650 : 0x0d0f14); }
+            void Press(float x, float w, Spot what, bool on = false) { k.Box(x, mid - 12, w, 24, 4, c.Accent, .85f); k.Box(x + 1, mid - 11, w - 2, 22, 3, on ? 0xffca64 : hot == what ? 0x3a4650 : 0x0d0f14); }
         }
     }
 }

@@ -75,18 +75,20 @@ namespace SeasonReview
         }
         private void Oval(float u, float v, float rx, float ry) { k.Start(); for (int i = 0; i < 20; i++) { double t = i * Math.PI / 10; k.To(u + rx * (float)Math.Cos(t), v + ry * (float)Math.Sin(t)); } }
 
+        private float Within(float u, float half) => Math.Clamp(u, _x + half, Math.Max(_x + half, _x + _w - half));   // a man in the corner stays on the card
+
         /// <summary>A man: a ball on the grass with a white edge.</summary>
         internal void Pin(double x, double y, float r, int rgb, float a = 1f) => PinAt(U(x, y), V(y), Near(y) * r, rgb, a);
         internal void PinAt(float u, float v, float q, int rgb, float a = 1f, string text = null, int ink = 0xffffff)
         {
-            Oval(u, v, q * .95f, q * .38f); k.Fill(Shade, .9f * a * _a); k.Dot(u, v - q * 1.05f, q + 1.4f, 0xffffff, a * _a); k.Dot(u, v - q * 1.05f, q, rgb, a * _a);
+            u = Within(u, q + 2); Oval(u, v, q * .95f, q * .38f); k.Fill(Shade, .9f * a * _a); k.Dot(u, v - q * 1.05f, q + 1.4f, 0xffffff, a * _a); k.Dot(u, v - q * 1.05f, q, rgb, a * _a);
             if (text != null) k.Say(text, u - q, v - q * 1.05f, 2 * q, q * 1.15f, ink, a * _a, 0);
         }
 
         /// <summary>His picture standing on the grass, z units large; the middle of it.</summary>
         internal float FaceAt(string face, float u, float v, float z, int edge, float a)
         {
-            float cy = v - z * .56f; Oval(u, v, z * .5f, z * .18f); k.Fill(Shade, .9f * a * _a);
+            u = Within(u, z / 2 + 3); float cy = v - z * .56f; Oval(u, v, z * .5f, z * .18f); k.Fill(Shade, .9f * a * _a);
             k.Dot(u, cy, z / 2 + 2.2f, edge, a * _a); k.Dot(u, cy, z / 2, 0x55606a, a * _a); k.Show(face, u - z / 2, cy - z / 2, z, z, z / 2, a * _a); return cy;
         }
 

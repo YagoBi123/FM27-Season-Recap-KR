@@ -1,0 +1,76 @@
+using System;
+using System.IO;
+using System.Linq;
+using Xunit;
+
+namespace SeasonReview.Tests
+{
+    /// <summary>goal-photo-v1: FM's own screen at our goals, one folder per save.</summary>
+    [Collection("fm-faces")]
+    public class GoalPhotosTests
+    {
+        private static byte[] Picture(int w, int h)
+        {
+            var rows = new byte[w * h * 4];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = (y * w + x) * 4;
+                    rows[i] = (byte)(x * 255 / w); rows[i + 1] = (byte)(y * 255 / h); rows[i + 2] = (byte)((x / 9 + y / 7) % 2 * 180); rows[i + 3] = 255;
+                }
+            return rows;
+        }
+
+        [Theory]
+        [InlineData(64, 48, false)]
+        [InlineData(150, 91, true)]   // sides that are no multiple of 16
+        public void TheJpegLooksLikeThePicture(int w, int h, bool flip)
+        {
+            var rows = Picture(w, h);
+            var jpg = JpegWriter.Encode(rows, w, h, 92, flip);
+            var back = StbImageSharp.ImageResult.FromMemory(jpg, StbImageSharp.ColorComponents.RedGreenBlueAlpha);
+            Assert.Equal((w, h), (back.Width, back.Height));
+            double off = 0;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    off += Math.Abs(back.Data[(y * w + x) * 4 + 1] - rows[((flip ? h - 1 - y : y) * w + x) * 4 + 1]);
+            Assert.True(off / (w * h) < 12, "green is off by " + off / (w * h));
+        }
+
+        [Fact]
+        public void PicturesAreKeptPerSaveAndOnlyOurNamesAreRead()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                GoalPhotos.Root = null; FmFaces.Root = root; FmFaces.Open("A", "2026-07-13");
+                Assert.Null(GoalPhotos.Name("H|A|2027-04-18", "r", "h", "2", "1", "55:12"));
+                GoalPhotos.Root = root;
+                string one = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "2", "1", "55:12"), two = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "3", "1", "55:40");
+                Assert.NotEqual(one, two);
+                Assert.Contains("/20270418-55-", one);
+                Assert.True(GoalPhotos.Save(one, Picture(160, 90), 160, 90) > 500);
+                Assert.NotNull(GoalPhotos.Read(one));
+                Assert.Null(GoalPhotos.Read(two));
+                Assert.Equal(0, GoalPhotos.Save(two, new byte[160 * 90 * 4], 160, 90));   // a black screen is no picture
+                GoalPhotos.NewMatch(); Assert.Null(GoalPhotos.Best(1));
+                GoalPhotos.Note(one, 2); GoalPhotos.Note(two, 3);
+                Assert.Equal(one, GoalPhotos.Best(1));   // the winner; the second has no file
+                Assert.Equal(one, GoalPhotos.Best(GoalPhotos.Lost(new System.Collections.Generic.Dictionary<string, string> { ["h"] = "1", ["a"] = "3" })));
+                Assert.Equal(-9, GoalPhotos.Lost(new System.Collections.Generic.Dictionary<string, string> { ["no"] = "9" }));
+                string off = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "4", "1", "80:08"), late = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "5", "1", "81");
+                GoalPhotos.Note(off, 4); GoalPhotos.Note(late, 5);
+                Assert.True(GoalPhotos.Save(off, Picture(160, 90), 160, 90) > 500);
+                GoalPhotos.CallOff(3);   // goal-photo-v2: offside, our score is 3 again
+                Assert.Null(GoalPhotos.Read(off)); Assert.NotNull(GoalPhotos.Read(one)); Assert.Equal(one, GoalPhotos.Best(2));
+                Assert.Equal(0, GoalPhotos.Save(late, Picture(160, 90), 160, 90));   // it was still being written
+                GoalPhotos.Note(off, 4); Assert.True(GoalPhotos.Save(off, Picture(160, 90), 160, 90) > 500);   // the next one counts
+                foreach (var bad in new[] { null, "", "x.jpg", "../../a.jpg", one.Replace("/", "\\"), one.Substring(0, 17) + "../a.jpg", one.Replace(".jpg", ".png") }) Assert.Null(GoalPhotos.File(bad));
+                FmFaces.Open("B", "2026-07-13");
+                Assert.NotEqual(one.Split('/')[0], GoalPhotos.Name("H|A|2027-04-18", "r", "h", "2", "1", "55")!.Split('/')[0]);
+                Assert.NotNull(GoalPhotos.Read(one));   // another save's older report still finds its picture
+            }
+            finally { GoalPhotos.Root = null; FmFaces.Root = null; FmFaces.Open(null, null); if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+    }
+}

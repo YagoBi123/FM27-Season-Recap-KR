@@ -171,6 +171,7 @@ namespace SeasonReview
                 case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
                 case "/api/lab/league": return LeagueJson(url, false);
                 case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";
+                case "/api/cast/ball": return BallTalk.Ask(Environment.TickCount64);   // ball-chat-v1
                 case "/api/cast": return CastStore.Status(method == "POST" && CastStore.Receive(body));   // laliga-cast-v1
                 case "/api/feed/moments": return InFmCfg.Moments;
                 case "/api/log": return "{}";
@@ -364,6 +365,7 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", taken ? "{\"ok\":true}" : "{\"ok\":false}");
                         return;
                     }
+                    if (method == "GET" && path == "/api/cast/ball") { Send(stream, 200, "application/json; charset=utf-8", BallTalk.Ask(Environment.TickCount64)); return; }   // ball-chat-v1: a kept line of text, 0 Unity/FM calls
                     if (method == "POST" && path == "/api/cast")   // laliga-cast-v1: one broadcast graphic, or the season ratings
                     {
                         if (length > CastStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
@@ -413,6 +415,11 @@ namespace SeasonReview
                         }
                         // rc-poll-v1: ?lite=1 = state only, without the (up to 300-row) list the page already has
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/faces")   // face-more-v1: FM's own faces that came since the page last asked
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", FmFaces.News(target));
                         return;
                     }
                     if (method == "GET" && path == "/api/lab/faces")   // lab-face-v1: which of these players have a face in the packs
@@ -557,6 +564,27 @@ namespace SeasonReview
                     if (method == "GET" && path == "/api/match/pause")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Status);
+                        return;
+                    }
+                    if (path == "/api/inbox/open")
+                    {
+                        // "FM에서 처리하기": open this message in FM's own inbox (same as clicking it there). GET = result.
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? InboxRead.AskOpen(ReadBody(stream, rest, length)) : InboxRead.OpenStatus);
+                        return;
+                    }
+                    if (path == "/api/inbox" && (method == "GET" || method == "POST"))
+                    {
+                        // v5.19 받은 편지함: FM's inbox read into Yagobi (read only). GET returns the last read and asks for a
+                        // new one when it is a few seconds old; POST always asks.
+                        if (method == "POST") ReadBody(stream, rest, length);
+                        InboxRead.Ask(method == "POST");
+                        Send(stream, 200, "application/json; charset=utf-8", InboxRead.Status);
+                        return;
+                    }
+                    if (path == "/api/office/control" && (method == "GET" || method == "POST"))
+                    {
+                        // office-v1 감독실: FM control. The host (FmControl) owns permission, the lock and the checks; the page only asks.
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? OfficeHost.Post(ReadBody(stream, rest, length)) : OfficeHost.Status());
                         return;
                     }
                     if (method == "GET" && path == "/api/match/sub")
@@ -808,6 +836,13 @@ namespace SeasonReview
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("comp", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture, cache: true);
+                return;
+            }
+            if (path.StartsWith("/img/goal/", StringComparison.Ordinal))   // goal-photo-v1: FM's own screen at one of our goals
+            {
+                var photo = GoalPhotos.Read(path.Substring("/img/goal/".Length));
+                if (photo == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/jpeg", photo, cache: true);
                 return;
             }
             if (path.StartsWith("/img/pface/", StringComparison.Ordinal))   // lab-face-v1: another club's player, straight from the face pack

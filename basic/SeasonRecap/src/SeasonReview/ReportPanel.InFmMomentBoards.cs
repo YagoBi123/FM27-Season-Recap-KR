@@ -18,6 +18,19 @@ namespace SeasonReview
             internal HoverSet Hover; internal Rect Talked; internal string Plan; internal DateTime LookAt, UpAt, AwayAt = DateTime.MinValue; internal float Q; internal bool Still;
         }
 
+        // comp-lux-v1: the boards wear the overlay set of the match, a paper or cloth of one colour with fine lines and one accent; without a set the stock purple.
+        private sealed class WallWear { internal string Id = ""; internal bool Plain; internal Color Panel, Line, Text, Muted, Accent, Chip, ChipInk, Good, Bad; }
+        private WallWear _wall = new();
+
+        private WallWear WallLook()
+        {
+            string id = PieceStock("goal") ? "" : PieceId("goal") ?? "";
+            if (CompArt.Of(id) is { } k) return new() { Id = id, Plain = true, Panel = LabInk(k.Bg), Line = LabInk(k.Line), Text = LabInk(k.Ink), Muted = LabInk(k.Soft), Accent = LabInk(k.Hot), Chip = LabInk(k.Fill), ChipInk = LabInk(k.FillInk), Good = LabInk(k.Mark), Bad = LabInk(k.Bad) };
+            if (id == "isle") return new() { Id = id, Plain = true, Panel = LabInk(0x37003c), Line = LabInk(0x7d5183), Text = Color.white, Muted = LabInk(0xdcc8df), Accent = LabInk(0x00ff85), Chip = LabInk(0x00ff85), ChipInk = LabInk(0x37003c), Good = LabInk(0x00ff85), Bad = LabInk(0xff7aa8) };
+            if (id == "nova") return new() { Id = id, Plain = true, Panel = LabInk(0x0b1354), Line = LabInk(0x4f5aa0), Text = Color.white, Muted = LabInk(0xc3ccf5), Accent = LabInk(0x9fd8ff), Chip = Color.white, ChipInk = LabInk(0x070c33), Good = LabInk(0x9fd8ff), Bad = LabInk(0xff9ac4) };
+            return new() { Panel = Set51.Panel, Line = new Color(1f, 1f, 1f, .11f), Text = Set51.Text, Muted = Set51.Muted, Accent = Set51.Gold, Chip = Pc(243, 198, 74), ChipInk = Pc(26, 10, 42), Good = Pc(36, 128, 76), Bad = Pc(196, 54, 68) };
+        }
+
         private BoardView _boards; private bool _boardCloseAsk, _boardOffAsk;
 
         private void TickBoards(DateTime now)
@@ -110,7 +123,8 @@ namespace SeasonReview
                 var at = new Rect(talk.x * room.W, talk.yMax * room.H + 18f * q, talk.width * room.W, 82f * q);
                 if (at.yMax <= room.H - 6f * q && !ChatOver(at.x / room.W, at.y / room.H, at.width / room.W, at.height / room.H)) plan.Add(('n', at));
             }
-            string sign = Screen.width + "x" + Screen.height + (m != null ? "m" : "");
+            _wall = WallLook();
+            string sign = _wall.Id + Screen.width + "x" + Screen.height + (m != null ? "m" : "");
             foreach (var (kind, at) in plan) sign += "|" + kind + Mathf.RoundToInt(at.x * k / 4f) + "," + Mathf.RoundToInt(at.y * k / 4f) + "," + Mathf.RoundToInt(at.width * k / 4f);
             if (sign == v.Plan) return;
             v.Plan = sign; v.Q = q;
@@ -127,9 +141,9 @@ namespace SeasonReview
                 var part = LabBox(v.Root); v.Parts.Add(part);
                 float edge = (kind == 'n' ? 5f : PosterEdge) * q;
                 BandRect(part.Box, at.x, at.y, at.width, at.height);
-                Fill(part.Box, 0f, 0f, at.width, at.height, Pc(203, 198, 186));
+                Fill(part.Box, 0f, 0f, at.width, at.height, _wall.Plain ? _wall.Line : Pc(203, 198, 186));
                 if (kind != 'n') for (int peg = 0; peg < 2; peg++) Round(Fill(part.Box, peg == 0 ? 22f * q : at.width - 37f * q, -11f * q, 15f * q, 22f * q, Pc(43, 45, 51)), 3f * q);
-                var sheet = Fill(part.Box, edge, edge, at.width - 2f * edge, at.height - 2f * edge, kind == 'p' ? Pc(241, 237, 226) : Set51.Panel);
+                var sheet = Fill(part.Box, edge, edge, at.width - 2f * edge, at.height - 2f * edge, kind == 'p' ? Pc(241, 237, 226) : _wall.Panel);
                 float u = kind == 'n' ? q : at.width / PosterW, wide = (at.width - 2f * edge) / u;
                 if (kind == 't') TalkBoard(sheet, w, u, wide); else if (kind == 'r') TableBoard(sheet, w, u, wide); else if (kind == 'p') PaperBoard(sheet, w, u, wide); else NextLine(sheet, w, u, wide);
             }
@@ -195,8 +209,8 @@ namespace SeasonReview
             return label;
         }
 
-        private void Heading(VisualElement on, string text, float y, float u, float wide) => Say(on, text, 18f, y + 27f, wide - 90f, 23f, Set51.Gold, u);
-        private static void Rule(VisualElement on, float y, float u, float wide) => Fill(on, 0f, y * u, wide * u, Mathf.Max(1f, u), new Color(1f, 1f, 1f, .11f));
+        private void Heading(VisualElement on, string text, float y, float u, float wide) => Say(on, text, 18f, y + 27f, wide - 90f, 23f, _wall.Accent, u);
+        private void Rule(VisualElement on, float y, float u, float wide) => Fill(on, 0f, y * u, wide * u, Mathf.Max(1f, u), _wall.Line);
 
         private void TalkBoard(VisualElement on, InFmMomentStore.Boards w, float u, float wide)
         {
@@ -206,12 +220,16 @@ namespace SeasonReview
             {
                 Rule(on, y, u, wide);
                 var (back, ink) = r[0] == "칭찬" ? (Pc(36, 128, 76), Color.white) : r[0] == "격려" ? (Pc(243, 198, 74), Pc(26, 10, 42)) : (Pc(196, 54, 68), Color.white);
-                var tag = Fill(on, 18f * u, (y + 23f) * u, 56f * u, 34f * u, back); Round(tag, 6f * u);
-                Say(tag, r[0], 0f, 17f, 56f, 20f, ink, u, TextAnchor.MiddleCenter);
+                if (_wall.Plain) Say(on, r[0], 18f, y + 40f, 60f, 22f, r[0] == "칭찬" ? _wall.Good : r[0] == "격려" ? _wall.Muted : _wall.Bad, u);   // a word in its colour, no plate
+                else
+                {
+                    var tag = Fill(on, 18f * u, (y + 23f) * u, 56f * u, 34f * u, back); Round(tag, 6f * u);
+                    Say(tag, r[0], 0f, 17f, 56f, 20f, ink, u, TextAnchor.MiddleCenter);
+                }
                 float figure = r[3].Length == 0 ? 0f : 76f, room = wide - 87f - 18f - figure;
-                Say(on, r[1], 87f, y + 27f, room, 25f, Set51.Text, u);
-                Say(on, r[2], 87f, y + 57f, room, 20f, Set51.Muted, u);
-                if (figure > 0f) Say(on, r[3], wide - 18f - figure, y + 40f, figure, 29f, Set51.Text, u, TextAnchor.MiddleRight);
+                Say(on, r[1], 87f, y + 27f, room, 25f, _wall.Text, u);
+                Say(on, r[2], 87f, y + 57f, room, 20f, _wall.Muted, u);
+                if (figure > 0f) Say(on, r[3], wide - 18f - figure, y + 40f, figure, 29f, _wall.Text, u, TextAnchor.MiddleRight);
                 y += 80f;
             }
         }
@@ -225,13 +243,13 @@ namespace SeasonReview
                 if (w.Note != null)
                 {
                     float at = 30f + BoardWide("지금 순위") * 23f, span = BoardWide(w.Note) * 20f + 24f;
-                    var pill = Fill(on, at * u, (y + 10f) * u, span * u, 34f * u, Pc(243, 198, 74)); Round(pill, 6f * u);
-                    Say(pill, w.Note, 0f, 17f, span, 20f, Pc(26, 10, 42), u, TextAnchor.MiddleCenter);
+                    var pill = Fill(on, at * u, (y + 10f) * u, span * u, 34f * u, _wall.Chip); Round(pill, 6f * u);
+                    Say(pill, w.Note, 0f, 17f, span, 20f, _wall.ChipInk, u, TextAnchor.MiddleCenter);
                 }
                 y += 52f;
                 foreach (var r in w.Rows)
                 {
-                    bool ours = r[3].Length > 0; Color ink = ours ? Color.white : Set51.Text;
+                    bool ours = r[3].Length > 0; Color ink = ours ? Color.white : _wall.Text;
                     if (ours) { int c = MomentClub(w.Club); Fill(on, 0f, y * u, wide * u, 53f * u, Pc((byte)(c >> 16), (byte)(c >> 8), (byte)c)); } else Rule(on, y, u, wide);
                     float move = r[3].Length > 1 ? 52f : 0f, name = wide - 64f - 18f - 72f - move;
                     Say(on, r[0], 18f, y + 26f, 40f, 24f, ink, u);
@@ -246,8 +264,8 @@ namespace SeasonReview
             foreach (var r in w.Records)
             {
                 Rule(on, y, u, wide);
-                Say(on, r[0], 18f, y + 26f, 44f, 29f, Pc(243, 198, 74), u);
-                Say(on, r[1], 64f, y + 26f, wide - 82f, 24f, Set51.Text, u);
+                Say(on, r[0], 18f, y + 26f, 44f, 29f, _wall.Plain ? _wall.Accent : _wall.Chip, u);
+                Say(on, r[1], 64f, y + 26f, wide - 82f, 24f, _wall.Text, u);
                 y += 53f;
             }
         }
@@ -274,7 +292,7 @@ namespace SeasonReview
         private void NextLine(VisualElement on, InFmMomentStore.Boards w, float u, float wide)
         {
             const float Lead = 150f, Pad = 34f; int n = w.Next.Length;
-            Say(on, "다음 경기", Pad, 36f, Lead - 20f, 27f, Set51.Gold, u);
+            Say(on, "다음 경기", Pad, 36f, Lead - 20f, 27f, _wall.Accent, u);
             float each = 0f, room = wide - 2f * Pad - Lead; foreach (var t in w.Next) each += BoardWide(t);
             float one = (room - 60f * (n - 1)) / Mathf.Max(1f, each), size = Mathf.Min(27f, one);
             bool twice = size < 20f;   // two lines in each part, then
@@ -284,9 +302,9 @@ namespace SeasonReview
             {
                 var cut = twice ? Halves(w.Next[i]) : null;
                 float w1 = (cut is var (top, foot) ? Mathf.Max(BoardWide(top), BoardWide(foot)) : BoardWide(w.Next[i])) * size;
-                if (i > 0) Fill(on, (x - gap / 2f) * u, 18f * u, Mathf.Max(1f, 2f * u), 36f * u, new Color(1f, 1f, 1f, .2f));
-                if (cut is var (first, second)) { Say(on, first, x, 23f, w1 + 8f, size, Set51.Text, u); Say(on, second, x, 49f, w1 + 8f, size, Set51.Text, u); }
-                else Say(on, w.Next[i], x, 36f, w1 + 8f, size, Set51.Text, u);
+                if (i > 0) Fill(on, (x - gap / 2f) * u, 18f * u, Mathf.Max(1f, 2f * u), 36f * u, _wall.Plain ? _wall.Line : new Color(1f, 1f, 1f, .2f));
+                if (cut is var (first, second)) { Say(on, first, x, 23f, w1 + 8f, size, _wall.Text, u); Say(on, second, x, 49f, w1 + 8f, size, _wall.Text, u); }
+                else Say(on, w.Next[i], x, 36f, w1 + 8f, size, _wall.Text, u);
                 x += w1 + gap;
             }
         }

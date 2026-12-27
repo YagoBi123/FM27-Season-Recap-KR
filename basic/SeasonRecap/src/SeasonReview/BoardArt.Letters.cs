@@ -33,24 +33,34 @@ namespace SeasonReview
             return art;
         }
 
-        /// <summary>False when a letter is not in the pack; the caller then keeps the plain board.</summary>
-        internal bool Can(string text) { foreach (char ch in text ?? "") if (!_where.ContainsKey(ch)) return false; return true; }
+        /// <summary>False when the pack cannot tell the text; the caller then keeps the plain board. rare-letter-v1: one rare letter in a name no longer turns a whole
+        /// card plain: it is drawn as its nearest one (Near) or left out, as long as at least three in four letters are there.</summary>
+        internal bool Can(string text) { int lost = 0; foreach (char ch in text ?? "") if (!_where.ContainsKey(ch) && Near(ch) == '\0') lost++; return lost == 0 || lost * 4 <= text.Length; }
+        /// <summary>True only when every letter itself is in the pack.</summary>
+        internal bool Whole(string text) { foreach (char ch in text ?? "") if (!_where.ContainsKey(ch)) return false; return true; }
 
         /// <summary>cap-look-stay-v1: the text in letters the pack has: a mark gets its nearest one ('›' → '→'), a rare accent its plain letter, the rest goes.</summary>
         internal string Known(string text)
         {
-            if (string.IsNullOrEmpty(text) || Can(text)) return text ?? "";
+            if (string.IsNullOrEmpty(text) || Whole(text)) return text ?? "";
             var said = new System.Text.StringBuilder(text.Length);
             foreach (char ch in text)
             {
                 if (_where.ContainsKey(ch)) { said.Append(ch); continue; }
+                char near = Near(ch); if (near != '\0') said.Append(near);
+            }
+            return said.ToString();
+        }
+
+        /// <summary>The letter of the pack that comes nearest to one it lacks, '\0' = none. A rare syllable loses its last sound.</summary>
+        private char Near(char ch)
+        {
                 char near = ch switch { '›' or '▸' or '▶' or '»' or '⇒' => '→', '‹' or '◀' => '←', '▴' => '▲', '▾' => '▼', '「' or '〈' or '『' => '‘', '」' or '〉' or '』' => '’',
                     '‐' or '‑' or '―' => '-', '″' or '〃' => '"', '⋯' => '…', '～' => '~', '≈' => '~', '\u00a0' or '\u2009' or '\u202f' or '\u3000' or '\t' or '\n' or '\r' => ' ', _ => '\0' };
                 if (near == '\0' && ch >= 'À' && !char.IsSurrogate(ch) && (ch < '\u2000' || ch >= '\u1e00' && ch < '\u2000'))
                     try { near = ch.ToString().Normalize(System.Text.NormalizationForm.FormD)[0]; } catch (Exception) { }
-                if (near != '\0' && near != ch && _where.ContainsKey(near)) said.Append(near);
-            }
-            return said.ToString();
+                if (ch is >= '가' and <= '힣') near = (char)(ch - (ch - '가') % 28);
+                return near != ch && _where.ContainsKey(near) ? near : '\0';
         }
 
         private Shape Letter(char ch)
@@ -58,7 +68,7 @@ namespace SeasonReview
             lock (_shapes)
             {
                 if (_shapes.TryGetValue(ch, out var s)) return s;
-                if (!_where.TryGetValue(ch, out int at)) return null;
+                if (!_where.TryGetValue(ch, out int at) && !_where.TryGetValue(Near(ch), out at)) return null;
                 var b = _pack; int U16() { int v = b[at] | b[at + 1] << 8; at += 2; return v; }
                 int Var() { int v = 0, k = 0, c; do { c = b[at++]; v |= (c & 127) << k; k += 7; } while (c > 127); return (v & 1) == 0 ? v >> 1 : -((v + 1) >> 1); }
                 U16(); s = new Shape { Wide6 = U16() / _up, Wide8 = U16() / _up }; int contours = b[at++];

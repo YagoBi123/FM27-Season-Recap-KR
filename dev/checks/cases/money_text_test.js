@@ -15,7 +15,7 @@ for(const [n,d] of [['£',gb],['원',kr]]){const h=leagueWindowCard({...d,stats:
 // the board
 let half='';const Y={state:{},mcHalf:()=>half,dealsLeft:()=>({days:5,in:3,out:2}),moneyText},cn=cleanName,ln=s=>cn(s).split(' ').pop(),boardText=(s,n)=>String(s||'').slice(0,n),matchKey=m=>m.date;var MEN={of:null,by:{}};
 function pnFaceSpec(){return 'none'}
-eval(['squadMan','faceOf','picMan','picSolo','findRow','boardFarCards'].map(n=>grab(infm,n)).join('\n'));
+eval(['squadMan','faceOf','picMan','picSolo','findRow','boardClub','boardFarCards'].map(n=>grab(infm,n)).join('\n'));
 const T={us:'버밍엄',th:'번리',c1:'#1c4fd6',c2:'#7a263a'},m={date:'2027-01-26',home:'버밍엄',away:'번리',mineHome:true,hs:0,as:0,live:true,hMen:[{name:'Jan Lund',number:9}],aMen:[]},out={};
 for(const [n,d] of [['gb',gb],['kr',kr]]){const D={club:'버밍엄',gameDate:'2027-01-26',squad:[{name:'Jan Lund',id:5,apps:28,goals:8}],table:[{team:'버밍엄',pos:5,played:20},{team:'번리',pos:9,played:20}],stats:{transfers:tr},market:{...d.market,arrivals:[{player:'Jan Lund',club:'번리',fee:'6000000',amount:6e6,date:'2026-07-10'}]}};
   if(n==='gb')D.market.transferBudget='£12,400,000';

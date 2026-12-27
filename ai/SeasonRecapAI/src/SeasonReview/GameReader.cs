@@ -70,7 +70,7 @@ namespace SeasonReview
             public GameRecord GameRecord;
             public Il2CppSystem.Object TeamContext;
             public ListSpec List; // null for plain values
-            public int Deadline;
+            public int Deadline, Turn;
             public bool Expanding;
         }
 
@@ -387,7 +387,7 @@ namespace SeasonReview
                 try
                 {
                     var key = r.Key;
-                    answered = Answer(r, _bindings.Get(ref key));
+                    answered = Answer(r, QuietLook.Get(_bindings, ref key, _frames >= r.Deadline || (++r.Turn & 15) == 0));
                 }
                 catch (Exception) { /* not ready yet */ }
                 if (r.Expanding) continue; // the list's values may still belong to this subscription
@@ -754,7 +754,7 @@ namespace SeasonReview
                 request.Path = resultPath;
                 request.GameRecord = scope.GameRecord;
                 request.List = list;
-                request.Deadline = _frames + _requestFrames;
+                request.Deadline = _frames + _requestFrames; request.Turn = 0;
                 request.TeamContext = scope.TeamContext;
                 _open.Enqueue(request);
                 _requested++;
@@ -1145,6 +1145,7 @@ namespace SeasonReview
             _result = null;
             _cleaningUp = false;
 
+            QuietLook.Report();
             // A completion handler can start another read. Detach before invoking
             // it and recycle only our own buffer, including cancel/exception paths.
             var buffer = _matchBuffer;

@@ -118,7 +118,7 @@ namespace SeasonReview
                     var rail = Rail(art, l);
                     art.Text(g, l.A, 700, 13f, rail.X - 8f - art.Measure(l.A, 700, 13f), Line(y, 17f, 13f), tone.Ink);
                     art.Text(g, l.B, 700, 13f, rail.X + rail.W + 8f, Line(y, 17f, 13f), tone.Ink);
-                    if (Turned) g.Box(rail.X, y + 2.5f, rail.W, 12f, tone.Ours, tone.Ours2); else g.Box(rail.X, y + 2.5f, rail.W, 12f, tone.Theirs, tone.Theirs);
+                    float thick = Thick(tone); y += 8.5f - thick / 2f; if (Turned) g.Box(rail.X, y, rail.W, thick, tone.Ours, tone.Ours2); else g.Box(rail.X, y, rail.W, thick, tone.Theirs, tone.Theirs);
                 }
             }
             // "지난 대결 2–1 · 승무승": words as they are, results as little coloured squares.
@@ -141,6 +141,7 @@ namespace SeasonReview
             }
             private static Strip Fig(float size, bool quiet, Tone tone) => new() { Size = size, Gap = -2f, Ink = quiet ? tone.Quiet : tone.Big };
             private float Row(int i) => 61f - (Lines.Length * 24f - 7f) / 2f + i * 24f;
+            private static float Thick(Tone tone) => tone.Fine ? 5f : 12f;
 
             internal override Part[] Parts(BoardArt art, Tone tone)
             {
@@ -152,9 +153,9 @@ namespace SeasonReview
                 for (int i = 0; i < Lines.Length; i++)
                 {
                     if (Lines[i].Side > 0) { list.Add(Crest("side" + Lines[i].Side, Lines[i].Side == 1, LinesX(art), Row(i) - 1.5f, 20f)); continue; }
-                    var rail = Rail(art, Lines[i]); float w = rail.W * Math.Max(0f, Math.Min(100f, Lines[i].Share)) / 100f, y = Row(i) + 2.5f; if (w < 1f) continue;
-                    list.Add(new Part { Id = "gap" + i, Look = Look.Plain, Ink = tone.Plate(.5f), Move = Move.Right, X = rail.X, Y = y, W = w, H = 12f, At = .1f + .08f * i, For = .7f });
-                    if (w > 3f) list.Add(new Part { Id = "bar" + i, Look = Turned ? Look.Plain : Look.Bar, Ink = tone.Theirs, Move = Move.Right, X = rail.X, Y = y, W = w - 2f, H = 12f, At = .1f + .08f * i, For = .7f });
+                    var rail = Rail(art, Lines[i]); float w = rail.W * Math.Max(0f, Math.Min(100f, Lines[i].Share)) / 100f, thick = Thick(tone), y = Row(i) + 8.5f - thick / 2f; if (w < 1f) continue;
+                    list.Add(new Part { Id = "gap" + i, Look = Look.Plain, Ink = tone.Plate(.5f), Move = Move.Right, X = rail.X, Y = y, W = w, H = thick, At = .1f + .08f * i, For = .7f });
+                    if (w > 3f) list.Add(new Part { Id = "bar" + i, Look = Turned ? Look.Plain : Look.Bar, Ink = tone.Theirs, Move = Move.Right, X = rail.X, Y = y, W = w - 2f, H = thick, At = .1f + .08f * i, For = .7f });
                 }
                 return list.ToArray();
             }
@@ -426,10 +427,10 @@ namespace SeasonReview
         /// <summary>다른 경기장: up to three games, the ones that touch our place lit.</summary>
         internal sealed class Grounds : Card
         {
-            internal struct Game { internal string Home, Score, Away; internal bool Lit; internal int Ink, Ink2; }
+            internal struct Game { internal string Home, Score, Away, SayHome, SayAway; internal bool Lit; internal int Ink, Ink2; }
             internal string Head = "다른 경기장", Sub = "";
             internal Game[] Games = Array.Empty<Game>(); internal bool Badges = true;   // as in the table
-            internal override string Stamp { get { string s = "grounds|" + Badges + Tag + "|" + Head + "|" + Sub; foreach (var g in Games) s += "|" + g.Home + g.Score + g.Away + g.Lit; return s; } }
+            internal override string Stamp { get { string s = "grounds|" + Badges + Tag + "|" + Head + "|" + Sub; foreach (var g in Games) s += "|" + g.Home + g.Score + g.Away + g.Lit + g.SayHome + g.SayAway; return s; } }
 
             private const float X = 158f, Right = 436f, Middle = 297f;
             private float Top => 61f - Games.Length * 11f;
@@ -443,7 +444,7 @@ namespace SeasonReview
                     var m = Games[i]; float y = Top + 22f * i, line = Line(y, 22f, 13f), w = art.Measure(m.Score, 900, 13f), edge = Badges ? 30f : 8f, side = Middle - X - w / 2f - 8f - edge;
                     if (m.Lit) g.Box(X, y, Right - X, 22f, tone.Row, tone.Row);
                     art.Text(g, m.Score, 900, 13f, Middle - w / 2f, line, tone.Ink);
-                    float one = 13f, two = 13f; string home = art.Fit(m.Home, 700, ref one, side), away = art.Fit(m.Away, 700, ref two, side);
+                    float one = 13f, two = 13f; string home = art.Fit(m.SayHome ?? m.Home, 700, ref one, side), away = art.Fit(m.SayAway ?? m.Away, 700, ref two, side);
                     art.Text(g, home, 700, one, X + edge, line, tone.Ink);
                     art.Text(g, away, 700, two, Right - edge - art.Measure(away, 700, two), line, tone.Ink);
                 }

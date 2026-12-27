@@ -243,6 +243,13 @@
         var f = k === 'board' ? 'rot' : 'hold', p = cfg.pieces[k] = Object.assign({}, cfg.pieces[k]);
         if (op.time[k] == null) delete p[f]; else p[f] = op.time[k];
       });
+      // ov-studio-v1: single fields by path ([['pieces.scorer.season', false], …]); undefined takes the field out again
+      if (op.put) op.put.forEach(function (one) {
+        var at = one[0].split('.'), last = at.pop(), o = cfg;
+        at.forEach(function (n) { o[n] = obj(o[n]) ? o[n] : {}; o = o[n]; });
+        if (one[1] === undefined) delete o[last]; else o[last] = one[1];
+        if (one[0] === 'goallook') view.style = true;
+      });
       if (op.mo) cfg.ui = Object.assign({}, cfg.ui, op.mo);
       if (op.moReset) { view.rszMo = true; MO_ID.forEach(function (k) { if (view.resets.indexOf(k) < 0) view.resets.push(k); }); }
       if (op.goal) { edited = true; Y.mods.goalpick.apply(cfg, op.goal); }   // goal-foe-v1
@@ -475,49 +482,120 @@
       return '<button type="button" data-ovkmode="' + r[0] + '" class="' + (m === r[0] ? 'on' : '') + '" aria-pressed="' + (m === r[0]) + '" title="' + r[2] + '"' + no + '>' + r[1] + '</button>';
     }).join('') + '</div><small>' + (!canFm() ? need() + ' · 지금은 팬 채팅만' : m === 'mix' ? '조각마다 따로 골랐어요' : '') + '</small></div>';
   }
-  // ov-pre-v1 (jacob 12-24 09:26 KST "A+b"): 가볍게 / 기본 / 풍부하게 set every match piece at once: what shows, how often the board turns, how much
-  // the 비서 and the fans say. Nothing outside the match (경기 카드, 짧은 알림, 결산), no place, size, theme or window choice is touched.
-  // What the user had made by hand is kept as '내 설정' and comes back with one press. Never picked by itself.
+  // ov-pre-v1 (jacob 12-24 09:26 KST "A+b"), ov-amount-v1 (jacob 12-26 22:46 KST, card "A. 적게, 보통, 많이"): 적게 / 보통 / 많이 set everything a match shows
+  // at once, and each of six groups can have its own amount. A level is a flat list of values, so that what is saved can be compared with it.
+  // No place, size, look or window choice is touched. What the user had before is kept and comes back with one press. Never picked by itself.
   var PRE = [
-    ['lite', '가볍게', '경기에 집중', { rot: 12, chat: false, freq: 'goal', more: false, pp: 'chat' }, '채팅 없이 조용하게, 골 때만 크게'],
-    ['std', '기본', '처음 모습', { rot: 8, chat: true, freq: 'normal', more: false, pp: 'chat' }, '정보판 · 비서 · 팬 채팅을 알맞게'],
-    ['rich', '풍부하게', '전부 다', { rot: 5, chat: true, freq: 'chatty', more: true, pp: 'solo' }, '선수 기록 · 교체 카드까지, 비서도 자주']];
-  var MINE = 'yagobi.ovpre.mine', ASK = 'yagobi.ovpre.ask';
+    ['lite', '적게', '꼭 필요한 것만', 'low', '골과 꼭 필요한 것만. 장면 그래픽은 한 경기에 4번까지'],
+    ['std', '보통', '알맞게', 'mid', '팬 채팅과 장면 그래픽을 알맞게. 한 경기에 10번까지'],
+    ['rich', '많이', '전부 다', 'high', '선수 기록과 교체 카드까지 모두. 한 경기에 20번까지']];
+  var GRP = [['goal', '골 순간'], ['shot', '슛과 선수'], ['flow', '흐름과 전술'], ['board', '정보판과 비서'], ['chat', '팬 채팅'], ['season', '경기 앞뒤와 시즌']], LEV = [['off', '끄기'], ['low', '적게'], ['mid', '보통'], ['high', '많이']];
+  // Which group a broadcast graphic is in: the same lists as CastAmount.cs. Without a name here it belongs to 흐름과 전술.
+  var CASTG = { goal: 'long,board,film,path,ghost,hard', shot: 'free,wall,sprint,again,dribble,score,open,chase,mouth,keeper,one,tail,pen,offside,bat,miss,clutch,pull,cross', season: 'duel,race' };
+  function castGrp(k) { return ['goal', 'shot', 'season'].filter(function (g) { return (',' + CASTG[g] + ',').indexOf(',' + k + ',') >= 0; })[0] || 'flow'; }
+  function castOf(g) { var out = []; CAST.forEach(function (r) { r[1].forEach(function (x) { if (castGrp(x[0]) === g) out.push(x[0]); }); }); return out; }
+  function pickOf(g, list) { list = String(list).split(','); return castOf(g).filter(function (k) { return list.indexOf(k) >= 0; }).join(','); }
+  var CASTL = {
+    goal: ['', 'long,path', 'long,film,path,hard', 'long,film,path,ghost,hard'],
+    shot: ['', 'free,again,one,pen,clutch', 'free,again,one,pen,clutch,wall,open,mouth,score,keeper,bat,miss,offside', CASTG.shot],
+    flow: ['', 'point,turn', 'xi,point,turn,tower,combo,count,back,best,after', 'xi,dir,point,turn,tower,combo,count,back,best,after,siege,over,more'],
+    season: ['', 'duel', 'duel,race', 'duel,race'] };
+  var CAPS = { shot: [0, 3, 6, 12], flow: [0, 1, 4, 8] };
+  function want(g, l) {
+    var i = l === 'off' ? 0 : l === 'low' ? 1 : l === 'mid' ? 2 : 3, o = {};
+    if (CASTL[g]) o['c_' + g] = pickOf(g, CASTL[g][i]);
+    if (CAPS[g]) o['m_' + g] = CAPS[g][i];
+    if (g === 'goal') { o.goal = o.scorer = i > 0; }
+    if (g === 'board') { o.board = o.cap = i > 0; o.subcard = o.pktrack = i > 2; o.infoAt = i ? 'chat' : 'off'; o.ppAt = i > 2 ? 'solo' : i ? 'chat' : 'off'; if (i) { o.rot = [0, 12, 8, 5][i]; o.freq = ['', 'goal', 'normal', 'chatty'][i]; } }
+    if (g === 'chat') { o.chat = i > 0; if (i) { o.ovn = ['', '10', '17', '24'][i]; o.fcball = i > 1; } }
+    if (g === 'season') { o.notice = i > 0; o.mcard = i > 1; o.mooff = i > 1 ? '' : MO.map(function (r) { return r[0]; }).filter(function (k) { return !i || !/^(cup|mom|win)$/.test(k); }).sort().join(','); }
+    return o;
+  }
+  // the whole choice of 적게: no fan chat, as before
+  function preWant(l) { return GRP.reduce(function (o, g) { return Object.assign(o, want(g[0], l === 'low' && g[0] === 'chat' ? 'off' : l)); }, {}); }
+  var MINE = 'yagobi.ovpre.mine', ASK = 'yagobi.ovpre.ask', LASTPRE = 'yagobi.ovpre.last', FMS = ['board', 'cap', 'scorer', 'goal', 'subcard', 'pktrack', 'mcard', 'notice'];
   function coachFreq(to) {
     var c = saved('yagobi.coach'); c = obj(c) ? c : {};
     if (to && to !== c.freq) { c.freq = to; store('yagobi.coach', c); }
     return ['off', 'goal', 'normal', 'often', 'chatty'].indexOf(c.freq) >= 0 ? c.freq : 'normal';
   }
-  // the whole choice in one flat object: pieces in FM's file, the board's turn, the fan chat, where the two record boards sit, how much the 비서 says
+  function capOf(v, g) { var m = new RegExp('(?:^|,)' + g + ':(\\d+)').exec(v.cfg && v.cfg.ui && v.cfg.ui.castmax || ''); return m ? +m[1] : null; }
+  // the whole choice in one flat object: pieces in FM's file, graphics and their caps, the board's turn, the fan chat, where the two record boards sit, how much the 비서 says
   function preNow(v) {
-    var o = { rot: timeOf(v, TIMES[0]), chat: web(v, 'on'), freq: coachFreq(), infoAt: recAt(v, 'info'), ppAt: recAt(v, 'pp') };
-    ['board', 'cap', 'scorer', 'goal', 'subcard', 'pktrack'].forEach(function (k) { o[k] = inFm(v, k); });
+    var o = { rot: timeOf(v, TIMES[0]), chat: web(v, 'on'), freq: coachFreq(), infoAt: recAt(v, 'info'), ppAt: recAt(v, 'pp'), ovn: K().cur('ovn'), fcball: popIs('fcball'), mooff: moOff(v).sort().join(',') }, on = castOn(v).join(',');
+    FMS.forEach(function (k) { o[k] = inFm(v, k); });
+    Object.keys(CASTL).forEach(function (g) { o['c_' + g] = pickOf(g, on); }); Object.keys(CAPS).forEach(function (g) { o['m_' + g] = capOf(v, g); });
     return o;
   }
-  function preWant(p) {
-    return { rot: p.rot, chat: p.chat, freq: p.freq, infoAt: 'chat', ppAt: p.pp, board: true, cap: true, scorer: true, goal: true, subcard: p.more, pktrack: p.more };
+  // The two lines of the chat's small look have no number of lines to choose; a scoreboard GOAL is a look and no amount.
+  function same(a, b) { return Object.keys(a).every(function (k) { return a[k] === b[k] || k === 'ovn' && b[k] === '2' || k === 'c_goal' && a[k] && a[k] === b[k].replace(/,?board\b/, '').replace(/^,/, ''); }); }
+  function levelOf(now, g) { var l = LEV.filter(function (r) { return same(want(g, r[0]), now); })[0]; return l ? l[0] : ''; }
+  // [id, how many groups are other than that amount]: exactly it, or the last pick with one or two groups changed; ['', 0] = made by hand
+  function preNear(v) {
+    if (!canFm()) return ['', 0];
+    var now = preNow(v), last = stageGet(LASTPRE), all = PRE.map(function (r) { return [r[0], GRP.filter(function (g) { return !same(want(g[0], r[3] === 'low' && g[0] === 'chat' ? 'off' : r[3]), now); }).length]; });
+    return all.filter(function (r) { return !r[1]; })[0] || all.filter(function (r) { return r[0] === last && r[1] < 3; })[0] || ['', 0];
   }
-  function same(a, b) { return Object.keys(a).every(function (k) { return a[k] === b[k]; }); }
-  function preOf(v) {
-    if (!canFm()) return '';
-    var now = preNow(v), hit = PRE.filter(function (r) { return same(preWant(r[3]), now); })[0];
-    return hit ? hit[0] : '';
-  }
+  function preOf(v) { var n = preNear(v); return n[1] ? '' : n[0]; }
+  // w = the whole choice, or only the values of one group. A choice kept before ov-amount-v1 has no graphics in it: those become as they were then, all of them and no cap.
   function preSet(v, w) {
-    var fm = { info: w.infoAt === 'solo', pp: w.ppAt === 'solo' }, c = fcGet();
-    ['board', 'cap', 'scorer', 'goal', 'subcard', 'pktrack'].forEach(function (k) { fm[k] = !!w[k]; });
-    c.rec = w.infoAt === 'chat'; c.pp = w.ppAt === 'chat'; store('yagobi.fanchat', c);
-    coachFreq(w.freq);
-    schedule({ fm: fm, master: true, web: { on: !!w.chat }, time: { board: w.rot === TIMES[0][5] ? null : w.rot }, prev: null }, true);
-    timeMirror(current());
+    var fm = {}, c = fcGet(), mo = {}, op = { fm: fm }, old = own(w, 'rot') && own(w, 'goal') && !own(w, 'c_goal'), cast = castOn(v), has = false, caps = {}, any = false;
+    FMS.forEach(function (k) { if (own(w, k)) { fm[k] = !!w[k]; any = any || fm[k]; } });
+    if (own(w, 'infoAt')) { fm.info = w.infoAt === 'solo'; fm.pp = w.ppAt === 'solo'; c.rec = w.infoAt === 'chat'; c.pp = w.ppAt === 'chat'; store('yagobi.fanchat', c); any = any || fm.info || fm.pp; }
+    if (w.freq) coachFreq(w.freq);
+    Object.keys(CASTL).forEach(function (g) { if (own(w, 'c_' + g)) { has = true; cast = cast.filter(function (k) { return castGrp(k) !== g || g === 'goal' && k === 'board' && w.c_goal; }).concat(w['c_' + g].split(',').filter(Boolean)); if (w['c_' + g]) any = true; } });
+    if (has) mo.cast = castText(cast);
+    Object.keys(CAPS).forEach(function (g) { var n = own(w, 'm_' + g) ? w['m_' + g] : capOf(v, g); if (own(w, 'm_' + g)) caps.on = 1; if (n != null) caps[g] = g + ':' + n; });
+    if (caps.on) mo.castmax = [caps.shot, caps.flow].filter(Boolean).join(',');
+    if (old) { mo.cast = CAST_FIRST + ',v2'; mo.castmax = ''; }
+    if (own(w, 'mooff')) mo.mooff = w.mooff;
+    if (own(w, 'rot')) op.time = { board: w.rot === TIMES[0][5] ? null : w.rot };
+    if (own(w, 'fcball')) popSet('fcball', w.fcball);
+    if (own(w, 'ovn') && w.ovn !== '2' && w.ovn !== K().cur('ovn')) K().opt('ovn', w.ovn);
+    if (own(w, 'chat')) op.web = { on: !!w.chat };
+    if (Object.keys(mo).length) op.mo = mo;
+    if (any) { op.master = true; op.prev = null; }
+    schedule(op, true); if (op.time) timeMirror(current());
   }
+  function castText(list) { list = list.filter(function (k, i) { return k !== 'v2' && k !== 'none' && list.indexOf(k) === i; }); return list.length ? list.join(',') + ',v2' : 'none'; }
+  // Things outside FM's file: a key of their own ('off' = off), the chat that follows the ball in the chat's own settings
+  function popIs(k) { return k === 'fcball' ? fcGet().ball !== false : stageGet('yagobi.pop.' + k) !== 'off'; }
+  function popSet(k, on) { if (k === 'fcball') { var c = fcGet(); if (on) delete c.ball; else c.ball = false; store('yagobi.fanchat', c); return; } try { if (on) localStorage.removeItem('yagobi.pop.' + k); else localStorage.setItem('yagobi.pop.' + k, 'off'); } catch (e) { } }
   function prePick(v, id) {
     if (!canFm()) return;
     var mine = saved(MINE), hit = PRE.filter(function (r) { return r[0] === id; })[0];
-    if (id === 'mine') { if (obj(mine)) preSet(v, mine); return; }
+    if (id === 'mine') { if (obj(mine)) { stageDel([LASTPRE]); preSet(v, mine); } return; }
     if (!hit) return;
-    if (!preOf(v) && total(v)) store(MINE, preNow(v));   // made by hand: kept, so one press brings it back
+    // Made by hand: kept, so one press brings it back. One amount with a small change on it does not push out what was there before.
+    var near = preNear(v), was = obj(mine) && !own(mine, 'c_goal') && preOld(v);
+    if (total(v) && !was && (!near[0] || near[1] && !obj(mine))) store(MINE, preNow(v));
+    try { localStorage.setItem(LASTPRE, id); } catch (e) { }
     preSet(v, preWant(hit[3]));
+  }
+  // One of the three of before ov-amount-v1, untouched: then what was kept as '내 설정' is still the user's own.
+  function preOld(v) {
+    var now = preNow(v);
+    return [[12, false, 'goal', false, 'chat'], [8, true, 'normal', false, 'chat'], [5, true, 'chatty', true, 'solo']].some(function (p) {
+      return same({ rot: p[0], chat: p[1], freq: p[2], infoAt: 'chat', ppAt: p[4], board: true, cap: true, scorer: true, goal: true, subcard: p[3], pktrack: p[3] }, now); });
+  }
+  function grpSet(v, g, l) {   // l = an amount, or 'all': every single one of the group, but not the scoreboard GOAL, which is a look instead of the big one
+    if (!canFm()) return;
+    var w = want(g, l === 'all' ? 'high' : l);
+    if (l === 'all' && CASTL[g]) w['c_' + g] = castOf(g).filter(function (k) { return k !== 'board'; }).join(',');
+    preSet(v, w);
+  }
+  // One graphic on or off. The first one switched on again in a group that is off gets the smallest amount: with none left it would never come.
+  function castFlip(v, k, on) {
+    var cl = castOn(v).filter(function (x) { return x !== k; }), g = castGrp(k), mo = { cast: castText(on ? cl.concat(k) : cl) };
+    if (on && k !== 'pen' && capOf(v, g) === 0) mo.castmax = String(v.cfg.ui.castmax).replace(g + ':0', g + ':' + CAPS[g][1]);
+    return mo;
+  }
+  function lessOf(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.castless || '').split(',').filter(Boolean); }
+  // What the strip on a card in FM does as well: 'off' = not any more, 'less' = once a match, 'on' = as often as before
+  function castHow(v, k, to) {
+    if (!canFm()) return;
+    var L = lessOf(v).filter(function (x) { return x !== k; }), mo = castFlip(v, k, to !== 'off');
+    mo.castless = (to === 'less' ? L.concat(k) : L).join(','); schedule({ mo: mo }, true);
   }
   function preBtns(cur, attr, no) {
     return PRE.map(function (r) {
@@ -525,10 +603,10 @@
         '><i aria-hidden="true"><u></u><u></u><u></u></i><b>' + r[1] + '</b><small>' + r[2] + '</small></button>'; }).join('');
   }
   function preHtml(v) {
-    var cur = preOf(v), mine = saved(MINE), isMine = obj(mine) && canFm() && same(mine, preNow(v)), no = !canFm() ? ' disabled' : '';
+    var near = preNear(v), cur = near[0], mine = saved(MINE), isMine = obj(mine) && canFm() && same(mine, preNow(v)), no = !canFm() ? ' disabled' : '';
     return '<div class="ovk-pre" role="group" aria-label="한 번에 고르기">' + preBtns(cur, 'data-ovkpre', no) + '</div><p class="ovk-note ovk-prn">' +
-      (!canFm() ? need() + ' · 그때 고를 수 있어요' : cur ? PRE.filter(function (r) { return r[0] === cur; })[0][4] : '내 설정으로 보는 중') +
-      (obj(mine) && !isMine && cur ? '<button type="button" data-ovkpre="mine">↺ 내 설정으로</button>' : '') + '</p>';
+      (!canFm() ? need() + ' · 그때 고를 수 있어요' : cur ? near[1] ? near[1] + '가지를 따로 바꿨어요' : PRE.filter(function (r) { return r[0] === cur; })[0][4] : '쓰던 설정으로 보는 중') +
+      (obj(mine) && !isMine && cur ? '<button type="button" data-ovkpre="mine">↺ 쓰던 설정으로</button>' : '') + '</p>';
   }
   // ov-pre-ask-v1 (same pick, "b"): a brand-new install is asked once, over FM at its first match. No answer in a minute = the first look stays.
   function askWaits() { return stageGet(ASK) === '1'; }
@@ -551,10 +629,10 @@
   // ov-set-real-v1 (12-23, after jacob's "누르면 어떤식으로 바뀌는지 보여주는 화면"): under the map the piece the pointer is on is shown as it
   // really looks: photographs of the real web pieces (mod-ovckart.js, read once when first needed), the worn concept theme's own
   // pictures (mod-ovtart*.js, the shop's), and a drawing only where no photograph exists yet (pieces only FM draws).
-  var artAsk = {}, THEMED = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/, TPART = { scorer: 'ovfjc', board: 'ovtop', cap: 'cap', on: 'ovother', pp: 'ovpp' };
+  var artAsk = {}, THEMED = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|term|duel|frost|medal|debut|note|pixel)$/, TPART = { scorer: 'ovfjc', board: 'ovtop', cap: 'cap', on: 'ovother', pp: 'ovpp' };
   function artLoad(name) {
     if (artAsk[name] || !Y.loadMod) return; artAsk[name] = 1;
-    Y.loadMod(name, function () { var pv = document.querySelector('.ovk-pv .ovk-tell'); if (pv && S.hk) pv.innerHTML = tellHtml(current(), S.hk); }, function () { artAsk[name] = 0; });
+    Y.loadMod(name, function () { var pv = document.querySelector('.ovk-pv .ovk-tell'); if (pv && S.hk) pv.innerHTML = tellHtml(current(), S.hk); else if (pop) mcDraw(); }, function () { artAsk[name] = 0; });
   }
   function themeId() { var id = stageGet('yagobi.ovset'); return THEMED.test(id) ? id : ''; }
   function picOf(v, k) {
@@ -563,7 +641,7 @@
     if (th && part && !(own(REC, k) && at !== 'solo')) {
       var set = Y.ovtArt && Y.ovtArt[th];
       if (set && set[part]) return [set[part], th];
-      if (!set) artLoad(/^(isle|nova|fcut)$/.test(th) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(th) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(th) ? 'ovtart2' : 'ovtart');
+      if (!set) artLoad(/^(term|duel|frost|medal|debut|note|pixel)$/.test(th) ? 'ovtart' + (/^(term|note|pixel)$/.test(th) ? 5 : /^(medal|debut)$/.test(th) ? 7 : 6) : /^(isle|nova|fcut)$/.test(th) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(th) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(th) ? 'ovtart2' : 'ovtart');
     }
     var A = Y.ovckArt; if (!A) { artLoad('ovckart'); return null; }
     var n = k === 'on' ? 'chat' : k === 'info' ? (at === 'solo' ? '' : 'rec') : k === 'pp' ? (at === 'solo' ? '' : 'pp') : k;
@@ -718,23 +796,8 @@
   }
   // ov-set-shop-v1 (12-23, coordinator's call after jacob's "더 쉽고 쓰기편하게"): the coin-shop overlay themes and scenes the user owns are
   // picked here too. The shop module does the wearing (same rules, nothing bought here); it lives in the main window only.
-  var WEARS = [['fxwin', '승리 장면'], ['fxcup', '우승 · 승격 장면'], ['fxmom', 'MOM 장면'], ['fxsave', '선방 장면']], shopAsk = 0;
   function shopMod() { return !isOv && Y.shop && Y.shop.__x && Y.mods.shop2 && Y.mods.shop2.mine ? Y.mods.shop2 : null; }
-  function wearHtml() {
-    var m = shopMod(), h = '<h4 class="ovk-sh">상점에서 산 장면<small>가진 것 중에서 골라요</small></h4>';
-    if (!m) {
-      if (!isOv && Y.shop && Y.shop.__x && Y.loadMod && !shopAsk) { shopAsk = 1; Y.loadMod('shop2', function () { shopAsk = 2; redraw(); }, function () { shopAsk = 3; redraw(); }); }
-      return h + '<p class="ovk-note">' + (isOv ? '야고비 창의 👁 오버레이 설정에서 고를 수 있어요' : shopAsk === 1 ? '불러오는 중…' : '경기 화면이 열리면 고를 수 있어요') + '</p>';
-    }
-    var all = m.mine(WEARS.map(function (r) { return r[0]; }));
-    WEARS.forEach(function (r) {
-      var rows = all[r[0]] || []; if (!rows.length) return;
-      h += '<div class="ovk-o ovk-wr"><span>' + r[1] + '</span><div>' + rows.map(function (it) {
-        return '<button type="button" data-ovkwear="' + esc(it.key) + '" class="' + (it.wear ? 'on' : '') + '" aria-pressed="' + !!it.wear + '">' + esc(it.name) + '</button>'; }).join('') +
-        (rows.length < 2 ? '<em>아직 산 것이 없어요</em>' : '') + '</div></div>';
-    });
-    return h + '<div class="ovk-ft"><button type="button" data-ovkshop="1">🛒 코인 상점에서 더 보기</button></div>';
-  }
+  function wearHtml() { return '<h4 class="ovk-sh">상점에서 산 장면</h4><p class="ovk-note">야고비 창의 👁 오버레이 설정에서 고를 수 있어요</p>'; }
   // moment-band-v1 (jacob 12-24 "너무 전체화면으로나오고 · x자도없고 · 끌수도없고"): ui.mooff = the kinds that stay away (the same field "장면 끄기"
   // on a scene writes), ui.mosize = s / m / f. Shown once a scene is worn.
   var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '선방'], ['big', '특별한 승리'], ['live', '경기 중 순간'], ['wall', '라커룸 판']], MO_ID = ['mocup', 'mowin', 'mosave', 'molive'];   // big, live: moment-more-v1
@@ -752,12 +815,19 @@
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
   // laliga-cast-v1 (jacob 12-26 "우선 만들어보고 별로면 그것만빼고"): ui.cast = the broadcast graphics that are on, each with its own switch. Unset = CAST_FIRST (CastStore.First).
-  var CAST = [['골', [['long', '길어지는 GOAL'], ['board', '점수판에서 터지는 골'], ['film', '영화 화면'], ['path', '골이 된 길']]],
-    ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록'], ['tail', '공 꼬리']]],
-    ['경기 흐름', [['flow', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '우승·승격 포인트']]],
-    ['전술', [['over', '상대를 넘긴 패스'], ['more', '수적 우위'], ['count', '역습 시계'], ['turn', '상대가 바꿨다'], ['after', '전술 바꾼 뒤']]],
-    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after';
-  function castOn(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(',').filter(function (k) { return k && k !== 'none'; }); }
+  var CAST = [['골', [['long', '길어지는 GOAL'], ['board', '점수판에서 터지는 골'], ['film', '영화 화면'], ['path', '골이 된 길'], ['ghost', '골 넣은 움직임'], ['hard', '골 난이도']]],
+    ['슛', [['wall', '슛 앞에 선 수비'], ['open', '노마크 거리'], ['mouth', '골문 어디로'], ['miss', '얼마나 빗나갔나'], ['bat', '오늘 이 선수의 슛'], ['again', '위에서 다시 보기'], ['free', '프리킥 거리와 벽'], ['one', '골키퍼와 1대1']]],
+    ['선수', [['tail', '긴 패스'], ['sprint', '전력 질주'], ['dribble', '몇 명 제쳤나'], ['chase', '따라붙는 간격'], ['keeper', '골키퍼가 나온 거리'], ['clutch', '1 대 3을 막았다'], ['pull', '누가 끌고 갔나'], ['score', '맞대결 중간 점수']]],
+    ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록']]],
+    ['경기 흐름', [['combo', '패스 콤보'], ['siege', '몰아붙인 시간'], ['back', '바로 되찾기'], ['best', '오늘 최고 기록 띠'], ['flow', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '우승·승격 포인트']]],
+    ['전술', [['over', '상대를 넘긴 패스'], ['more', '수적 우위'], ['count', '역습 시계'], ['turn', '상대가 바꿨다'], ['after', '전술 바꾼 뒤'], ['offside', '오프사이드 선'], ['cross', '크로스가 떨어진 자리'], ['pen', '페널티킥 차기 직전']]],
+    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
+  // A list saved before cast-scenes-v1 (no v2 in it) has the new ones on as well, as CastStore.Full does.
+  function castOn(v) {
+    var L = String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(','), none = L.indexOf('none') >= 0;
+    if (!none && L.indexOf('v2') < 0) CAST_LATER.split(',').forEach(function (k) { if (L.indexOf(k) < 0) L.push(k); });
+    return L.filter(function (k) { return k && k !== 'none' && k !== 'v2'; });
+  }
   function castHtml(v) {
     var on = castOn(v), no = canFm() ? '' : ' disabled';
     return '<h4 class="ovk-sh">중계 그래픽<small>' + on.length + '개 켜짐</small></h4>' + CAST.map(function (g) {
@@ -840,14 +910,14 @@
     [].forEach.call(pv.querySelectorAll('.ovk-map button'), function (b) { b.classList.toggle('hl', b.getAttribute('data-ovkm') === k); });
     var p = pv.querySelector('.ovk-tell'); if (p) p.innerHTML = tellHtml(current(), k);
   }
-  function listHtml(where) {
+  function listHtml() {
     var v = current(), n = total(v), blocked = loading || (v.prev && v.prev.fm && !canFm());
     var status = S.msg || (loading ? '불러오는 중…' : '누르면 바로 바뀌어요');
     var back = !n || (v.prev && !v.prev.version && !K().count());
-    var tb = tab(), nar = where !== 'ov' && window.innerWidth < 1070;
-    var h = '<div class="ovk-w' + (nar ? ' nar' : '') + (where === 'ov' ? '' : ' ovk-wmc') + '"><nav class="ovk-nav" aria-label="오버레이 설정">' + TABS.map(function (r) {
+    var tb = tab();
+    var h = '<div class="ovk-w"><nav class="ovk-nav" aria-label="오버레이 설정">' + TABS.map(function (r) {
       return '<button type="button" data-ovktab="' + r[0] + '" class="' + (tb === r[0] ? 'on' : '') + '" aria-pressed="' + (tb === r[0]) + '">' + r[1] + '</button>'; }).join('') + '</nav>' +
-      '<div class="ovk ovk-a ' + (where === 'ov' ? 'ovk-ov' + (gearOn() ? ' ovk-g8' : '') : 'ovk-mc') + '"><div class="ovk-h"><div>' +
+      '<div class="ovk ovk-a ovk-ov' + (gearOn() ? ' ovk-g8' : '') + '"><div class="ovk-h"><div>' +
       '<b>👁 오버레이 설정</b><small><span role="status">' + esc(status) + '</span></small></div>' +
       '<button type="button" class="ovk-x" data-ovkx="1" aria-label="닫기">✕</button></div>';
     if (tb !== 'on') return h + (tb === 'time' ? timeHtml(v) : tb === 'look' ? lookHtml(v) : placeHtml(v)) + '</div>' + previewHtml(v) + '</div>';
@@ -865,13 +935,12 @@
       (back ? '<button type="button" class="ovk-on" data-ovkall="on"' + (blocked ? ' disabled title="경기 중 FM 연결 필요"' : '') + '>다시 켜기</button>' :
       '<button type="button" class="ovk-off" data-ovkall="off"' + (loading ? ' disabled' : '') + '>전부 끄기</button>') + '</div>' +
       '<div class="ovk-f"><span></span>' +
-      (where === 'ov' ? '<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' + (gearOn() ? '👁 버튼 늘 띄우기' : '채팅에서 열기') + '</button>' :
-      '<button type="button" data-ovkset="1">설정 › 경기 중</button>') + '</div>';
+      '<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' + (gearOn() ? '👁 버튼 늘 띄우기' : '채팅에서 열기') + '</button></div>';
     return h + '</div>' + previewHtml(v) + '</div>';
   }
   function act(t) {
     if (!t || t.disabled) return false;
-    var c = K(), v = current(), el, got = tab() === 'look' && Y.mods.goalpick && Y.mods.goalpick.press(t, v.cfg);
+    var c = K(), v = current(), el, got = (pop || tab() === 'look') && Y.mods.goalpick && Y.mods.goalpick.press(t, v.cfg);
     if (got) {
       if (got.shop) { close(); Y.mods.goalpick.openShop(); return false; }
       if (got.goal && canFm()) {
@@ -891,7 +960,7 @@
       if (canFm()) { var mk = el.getAttribute('data-ovkmo'), ml = moOff(v); ml = ml.indexOf(mk) < 0 ? ml.concat(mk) : ml.filter(function (x) { return x !== mk; }); schedule({ mo: { mooff: ml.join(',') } }, true); }
     }
     else if ((el = t.closest('[data-ovkcast]'))) {
-      if (canFm()) { var ck = el.getAttribute('data-ovkcast'), cl = castOn(v); schedule({ mo: { cast: ck === 'all' ? CAST_FIRST : ck === 'none' ? 'none' : (cl.indexOf(ck) < 0 ? cl.concat(ck) : cl.filter(function (x) { return x !== ck; })).join(',') || 'none' } }, true); }
+      if (canFm()) { var ck = el.getAttribute('data-ovkcast'), cl = castOn(v); schedule({ mo: ck === 'all' ? { cast: CAST_FIRST + ',v2', castmax: '', castless: '' } : ck === 'none' ? { cast: 'none' } : castFlip(v, ck, cl.indexOf(ck) < 0) }, true); }
     }
     else if ((el = t.closest('[data-ovkmz]'))) { if (canFm()) schedule({ mo: { mosize: el.getAttribute('data-ovkmz') } }, true); }
     else if (t.closest('[data-ovkmr]')) { if (canFm()) schedule({ moReset: true }, true); }
@@ -1009,8 +1078,7 @@
     lst = host.querySelector('.ovk');
     if (lst) {
       var pill = host.querySelector('.ovk-pill'), mx = isOv ? +window.__ovMax : parseInt(host.style.maxHeight, 10);
-      var wrap = host.querySelector('.ovk-w.nar'), above = wrap ? wrap.offsetHeight - lst.offsetHeight : 0;   // ov-set-show-v1: the menu and the picture sit above the list in a small window
-      if (mx >= 160) lst.style.maxHeight = Math.max(140, Math.min(640, mx - (pill ? pill.offsetHeight : 0) - 4) - above) + 'px';
+      if (mx >= 160) lst.style.maxHeight = Math.max(140, Math.min(640, mx - (pill ? pill.offsetHeight : 0) - 4)) + 'px';
       lst.scrollTop = top;
       var btn = query && host.querySelector(query);
       if (btn) btn.focus({ preventScroll: true });
@@ -1028,32 +1096,21 @@
       }
     }
   }
-  function place() {
-    if (!pop) return;
-    var r = anchor ? anchor.getBoundingClientRect() : { right: window.innerWidth - 8, bottom: 2 };
-    var top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 652));
-    var pw = window.innerWidth < 1070 ? 372 : 1040;
-    pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) + 'px';
-    pop.style.top = Math.round(top) + 'px';
-    pop.style.maxHeight = Math.max(160, window.innerHeight - top - 8) + 'px';
-  }
-  function mcDraw() { if (pop) { place(); paint(pop, listHtml('mc')); } }
-  function toggleMc(btn) {
-    css(); if (pop) { close(); return; }
-    anchor = btn; pop = document.createElement('div'); pop.className = 'ovk-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '경기 화면에 띄우는 것'); document.body.appendChild(pop); S.det = ''; begin(); mcDraw();
-    if (btn) btn.classList.add('on');
-    pop.addEventListener('click', function (e) { if (act(e.target, 'mc')) mcDraw(); });
-    pop.addEventListener('mouseover', function (e) { flashAt(e.target); });
-    pop.addEventListener('mouseleave', function () { S.fk = ''; });
+  function mcDraw() { var m = Y.mods.ovstudio; if (pop && m) m.draw(pop); }
+  function toggleMc(btn, piece) {
+    if (pop) { close(); return; }
+    anchor = btn && btn.classList ? btn : null; pop = document.createElement('div'); pop.className = 'ovs'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', '경기 화면 설정');
+    pop.innerHTML = '<div class="ovs-w"></div>'; document.body.appendChild(pop); S.det = ''; S.msg = ''; begin();
+    if (anchor) anchor.classList.add('on');
+    Y.loadMod('ovstudio', function () { if (pop) Y.mods.ovstudio.open(pop, piece); }, function () { close(); });
   }
   function close() {
     S.fk = '';
     if (isOv) { S.open = false; S.sent = ''; return; }
-    if (pop) { pop.remove(); pop = null; } if (anchor) { anchor.classList.remove('on'); anchor = null; }
+    if (pop) { try { Y.mods.ovstudio.stop(); } catch (e) { } pop.remove(); pop = null; } if (anchor) { anchor.classList.remove('on'); if (anchor.isConnected) anchor.focus({ preventScroll: true }); anchor = null; }
   }
   if (!isOv) {
-    document.addEventListener('pointerdown', function (e) { if (pop && !pop.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); }, true);
-    document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') close(); });
+    document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
     window.addEventListener('resize', function () { if (pop) mcDraw(); });
     window.addEventListener('storage', function (e) { if (pop && (e.key === 'yagobi.overlay')) mcDraw(); });   // the FM button changed something
   }
@@ -1078,7 +1135,7 @@
     if (asking && !canFm()) { asking = false; if (!loading && Date.now() - (S.askTry || 0) > 5000) { S.askTry = Date.now(); begin(); } }
     if (asking && !S.askAt) S.askAt = Date.now();
     if (asking && Date.now() - S.askAt > 60000) { askDone(); asking = false; }
-    var html = asking ? askHtml() : pillHtml() + (S.open ? listHtml('ov') : '');
+    var html = asking ? askHtml() : pillHtml() + (S.open ? listHtml() : '');
     if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until opened
     if (root.__h !== html) { root.__h = html; paint(root, html); }
     // gear-head-v1 (PC 225 G1: the checklist showed no title and no ✕): with no 👁 button above it, the list wears its own header (sticky while it scrolls), and the page never scrolls the window itself
@@ -1170,9 +1227,7 @@
       ".ovk-gp{margin:0 12px 12px}" +
       ".ovk-w .ovk-pl{padding-top:2px;padding-bottom:2px;border:0}.ovk-w .ovk-pl .ovk-o>span{flex:none;width:98px;white-space:nowrap}.ovk-w .ovk-wr{grid-template-columns:118px 1fr;margin:0 12px 5px;align-items:flex-start}.ovk-w .ovk-wr>span{flex:none;width:118px;padding-top:5px;white-space:nowrap}.ovk-w .ovk-wr>div{display:flex;flex-wrap:wrap;gap:4px}.ovk-w .ovk-wr em{font-style:normal;font-size:11.5px;color:var(--muted);align-self:center;margin-left:4px}.ovk-th{display:flex;align-items:center;gap:8px;margin:10px 12px 8px;color:var(--muted);font-size:12px}.ovk-th .ovk-tr{margin-left:auto}.ovk-w .ovk-tr{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 11px;border:1px solid #3a414b;border-radius:7px;color:var(--ink);font-size:12px;font-weight:700}.ovk-tr:hover{border-color:var(--accent)}.ovk-tr[disabled]{opacity:.45;cursor:default}" +
       ".ovk-pc{display:inline-flex;flex:none;border:1px solid #3a414b;border-radius:7px;overflow:hidden}.ovk-w .ovk-pc button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 10px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}.ovk-w .ovk-pc button+button{border-left:1px solid #3a414b}.ovk-w .ovk-pc button.on{background:var(--accent);color:#17130a}.ovk-w .ovk-pc button[disabled]{opacity:.45;cursor:default}.ovk-w .ovk-pc button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}" +
-      ".ovk-tm{display:grid;grid-template-columns:118px minmax(60px,1fr) auto 44px;align-items:center;gap:10px;margin:0 12px 6px;padding:9px 11px;background:#1b1f26;border-radius:8px}.ovk-tn b{display:block;font-size:13.5px}.ovk-tn small{display:block;margin-top:1px;font-size:11px;color:var(--muted)}.ovk-w .ovk-gz{grid-template-columns:118px minmax(60px,1fr) 52px}.ovk-w.nar .ovk-gz{grid-template-columns:1fr 52px}.ovk-tm input{width:100%;margin:0;accent-color:var(--accent);cursor:pointer}.ovk-tm input[disabled]{opacity:.45;cursor:default}.ovk-tm output{text-align:right;font-size:14px;font-weight:800;color:var(--accent);white-space:nowrap}" +
-      ".ovk-w.nar{flex-direction:column;width:372px}.ovk-w.nar .ovk-nav{flex-direction:row;width:auto;padding:0;border-right:0;border-bottom:1px solid var(--line)}.ovk-w.nar .ovk-nav button{flex:1 1 0;text-align:center;padding:9px 2px;border-left:0;border-bottom:3px solid transparent;font-size:12.5px}.ovk-w.nar .ovk-nav button.on{border-bottom-color:var(--accent)}.ovk-w.nar .ovk-pv{display:block;order:1;width:auto;padding:8px 10px;border-left:0;border-bottom:1px solid var(--line)}.ovk-w.nar>.ovk{order:2}.ovk-w.nar .ovk-pv>b,.ovk-w.nar .ovk-pv>.ovk-note,.ovk-w.nar .ovk-tl{display:none}.ovk-w.nar .ovk-pv .ovk-map{height:120px}.ovk-w.nar .ovk-tell{min-height:0;margin-top:6px;padding:6px 8px}.ovk-w.nar .ovk-map i{display:none}.ovk-w.nar .ovk-pic{min-height:0;padding:5px}.ovk-w.nar .ovk-pic img{max-height:84px}.ovk-w.nar .ovk-pic.sk{display:none}.ovk-w.nar .ovk-map s{display:none}.ovk-w.nar .ovk-tm{grid-template-columns:1fr auto 44px}.ovk-w.nar .ovk-tm input{grid-column:1/-1;grid-row:2}" +
-      "[data-theme=\"light\"] .ovk-wmc{--panel:#fbfcff;--ink:#1e2736;--muted:#48576b;--line:#ccd6e4;--accent:#f2b134;background:#eef2f7;border-color:#acbcd3}[data-theme=\"light\"] .ovk-wmc .ovk-nav,[data-theme=\"light\"] .ovk-wmc .ovk-pv{background:#e6ebf2}[data-theme=\"light\"] .ovk-wmc .ovk-nav button.on{background:#fff1c9;color:#7a5200}[data-theme=\"light\"] .ovk-wmc .ovk-tm{background:#eef2f7}[data-theme=\"light\"] .ovk-wmc .ovk-tm output{color:#8a5a00}[data-theme=\"light\"] .ovk-wmc .ovk-tl u{background:#d5dde8}[data-theme=\"light\"] .ovk-wmc :is(.ovk-pc,.ovk-tr){border-color:#acbcd3}" +
+      ".ovk-tm{display:grid;grid-template-columns:118px minmax(60px,1fr) auto 44px;align-items:center;gap:10px;margin:0 12px 6px;padding:9px 11px;background:#1b1f26;border-radius:8px}.ovk-tn b{display:block;font-size:13.5px}.ovk-tn small{display:block;margin-top:1px;font-size:11px;color:var(--muted)}.ovk-w .ovk-gz{grid-template-columns:118px minmax(60px,1fr) 52px}.ovk-tm input{width:100%;margin:0;accent-color:var(--accent);cursor:pointer}.ovk-tm input[disabled]{opacity:.45;cursor:default}.ovk-tm output{text-align:right;font-size:14px;font-weight:800;color:var(--accent);white-space:nowrap}" +
       ".ovk{--accent:#f5ba31;--muted:#a2aebd;--line:#2a3039;--panel:#15181d;--ink:#e9edf2;box-sizing:border-box;width:372px;max-height:640px;transition:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#535e6d var(--panel);overscroll-behavior:contain;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.25;border:1px solid #3a414b;border-radius:9px}",
       ".ovk *{box-sizing:border-box}.ovk button{font:inherit;cursor:pointer;color:inherit;padding:0;border:0;background:transparent;min-height:0}.ovk button:disabled{cursor:default;opacity:.52}.ovk button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}",
       ".ovk-h,.ovk-all,.ovk-f,.ovk-fold,.ovk-rw,.ovk-r,.ovk-bx{display:flex;align-items:center}",
@@ -1220,9 +1275,6 @@
       ".ovk-ft{display:flex;gap:6px;padding:9px 11px 8px;border-top:1px solid var(--line)}.ovk .ovk-ft button{flex:1;height:30px;border:1px solid #4a5462;border-radius:6px;font-size:12.5px;font-weight:700;white-space:nowrap}.ovk .ovk-ft button:enabled:hover{border-color:var(--accent)}",
       ".ovk .ovk-ft .ovk-off{color:#ff908b;border-color:#8c383a}.ovk .ovk-ft .ovk-on:enabled{background:#173a2e;color:#8fe6c3;border-color:#397e66}",
       ".ovk-a .ovk-f{border-top:0;height:24px;padding-bottom:4px}.ovk-a .ovk-f span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ovk-a .ovk-f button{flex:none}",
-      "[data-theme=\"light\"] .ovk-mc :is(.ovk-r,.ovk-swb):not(.on) .ovk-sw{background:#c3cddb}[data-theme=\"light\"] .ovk-mc :is(.ovk-r,.ovk-swb):not(.on) .ovk-sw:after{background:#fff}[data-theme=\"light\"] .ovk-mc .ovk-wf{border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-mode button,[data-theme=\"light\"] .ovk-mc .ovk-ft button{border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-ft .ovk-off{color:#b3261e}[data-theme=\"light\"] .ovk-mc .ovk-ft .ovk-on:enabled{background:#dff4ea;color:#14613f}",
-      ".ovk-pop{position:fixed;z-index:9990;border-radius:9px;box-shadow:0 14px 36px rgba(0,0,0,.5);max-width:calc(100vw - 16px);overflow:hidden}.ovk-pop .ovk{max-width:100%}",
-      "[data-theme=\"light\"] .ovk-mc{--panel:#fbfcff;--ink:#1e2736;--muted:#48576b;--line:#ccd6e4;--accent:#f2b134;border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-h em{color:#825400}",
       "html.ypt200 .ovk :is(.ovk-tag,.ovk-bx,.ovk-fold,.ovk-st){border-radius:1px!important;font-family:var(--pt-font)!important}",
       "html.overlay:has(#ovRoot.ckwin),html.overlay:has(#ovRoot.ckwin) body{overflow:hidden}html.overlay #ovRoot.ckwin{display:inline-block;position:absolute;left:0;top:0;width:max-content;max-width:none;background:transparent;padding:0}",
       "html.overlay #ovRoot.ckwin .ovk-pill{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:8px;border:1px solid #f5c96b;background:#15181d;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}",
@@ -1239,7 +1291,12 @@
     begin();
     var n = 0, t = setInterval(function () { if (loading && ++n < 40) return; clearInterval(t); done({ can: function (k) { return k === 'on' || canFm(); }, on: function (k) { return checked(current(), k); }, flip: function (k) { toggleRow(current(), k); } }); }, 100);
   }
-  Y.mods.ovck = { quick: quick, migrate: migrate, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
+  // ov-studio-v1: what the settings window of the main page (mod-ovstudio.js) builds on; the list over FM does not load it
+  var core = { S: S, FM: FM, IDS: IDS, DET: DET, MAP: MAP, REC: REC, TWIN: TWIN, TIMES: TIMES, PACE: PACE, PRE: PRE, CAST: CAST, MO: MO, LOOKS: LOOKS, PL: PL, CAST_FIRST: CAST_FIRST, MINE: MINE,
+    K: K, act: act, begin: begin, current: current, schedule: schedule, canFm: canFm, need: need, piece: piece, checked: checked, inFm: inFm, web: web, side: side, recAt: recAt, capOne: capOne, capSplit: capSplit, lookMode: lookMode, lookId: lookId,
+    timeOf: timeOf, timeMirror: timeMirror, paceAll: paceAll, preOf: preOf, preNow: preNow, same: same, obj: obj, saved: saved, store: store, stageGet: stageGet, stageDel: stageDel, castOn: castOn, castGrp: castGrp, castOf: castOf, castHow: castHow, lessOf: lessOf, capOf: capOf, GRP: GRP, LEV: LEV, grpSet: grpSet, levelOf: levelOf, preNear: preNear, popSet: popSet, popIs: popIs, moOff: moOff, moSize: moSize, goalZoom: goalZoom,
+    picOf: picOf, artLoad: artLoad, themeId: themeId, shopMod: shopMod, total: total, arranging: arranging, moved: function () { return base && base.moved || []; }, loading: function () { return loading; }, close: close };
+  Y.mods.ovck = { core: core, quick: quick, migrate: migrate, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
   // The main page can relay a click during lazy loading. Consume it once the module is ready.
   if (isOv) {
     var pending = saved('yagobi.ovckask');

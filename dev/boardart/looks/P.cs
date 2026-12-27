@@ -24,7 +24,7 @@ const string Say = "{\"g\":\"흐름\",\"p\":[[[\"지금 흐름이 좋아요. \",
 BoardArt.Picture face = default; if (Environment.GetEnvironmentVariable("LOOK_FACE") is { Length: > 0 } raw) { var all = File.ReadAllBytes(raw); int nl = Array.IndexOf(all, (byte)10); var wh = System.Text.Encoding.ASCII.GetString(all, 0, nl).Split(' '); face = new BoardArt.Picture { W = int.Parse(wh[0]), H = int.Parse(wh[1]), Rgba = all[(nl + 1)..] }; }
 string scorer = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scorer.json"));
 var o = new Dictionary<string, object>();
-foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji pure dlab metro isle nova fcut").Split(' '))
+foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji dlab metro isle nova pure fcut term note pixel duel frost medal debut").Split(' '))
 {
     bool concept = BoardArt.KitFor(id, 0x1d4fa8) != null && ConceptArt.Known(id);
     var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, 0x1d4fa8) : Look.Tone(id);

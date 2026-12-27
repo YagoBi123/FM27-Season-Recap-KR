@@ -6,15 +6,15 @@
   "description": "FM 스킨처럼 어두운 판 · 얇은 선 · 촘촘한 표, 읽기 편한 기본기",
   "modes": {
     "dark": {
-      "bg": "#121212",
-      "bg2": "#161616",
-      "panel": "#1c1c1c",
-      "soft": "#242424",
-      "line": "#2e2e2e",
-      "faint": "#8a8a8a",
-      "muted": "#b4b4b4",
-      "ink": "#ededed",
-      "accent": "#f2b134"
+      "bg": "#171614",
+      "bg2": "#171614",
+      "panel": "#1f1e1c",
+      "soft": "#282623",
+      "line": "#34312c",
+      "faint": "#928d84",
+      "muted": "#b6b1a7",
+      "ink": "#f1ede4",
+      "accent": "#e3b04b"
     },
     "black": {
       "bg": "#080808",

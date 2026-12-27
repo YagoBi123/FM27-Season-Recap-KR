@@ -249,10 +249,7 @@ namespace SeasonReview
                     _expect[pair.In] = off.Slot; _expect[pair.Out] = on.Slot;
                 }
                 else if (on.Slot <= 10) { _lines.Add(pair.In + ": 이미 뛰는 중"); continue; }
-                var data = new Record();
-                data.InsertOrAssign(First, Wrap(Entry(First, off.Person, off.Slot)));
-                data.InsertOrAssign(Second, Wrap(Entry(Second, on.Person, on.Slot)));
-                Send(_events, _target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
+                SendSwap(_events, _target, off.Person, off.Slot, on.Person, on.Slot);
                 _sent++;
                 _lines.Add(pair.Out + " ↔ " + pair.In + (pair.Swap ? " 자리 바꿈 보냄" : " 보냄") + " (" + off.Slot + "↔" + on.Slot + ")");
                 // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
@@ -299,6 +296,15 @@ namespace SeasonReview
             if (ok == 0 && _sent > 0) _lines.Add("FM 교체 대기 · 다음 경기 중단 때 들어가요");
             Finish(ok > 0 ? "sent" : _sent > 0 ? "pending" : "unchanged", ok, ",\"sent\":" + _sent);
             _nextWatch = System.DateTime.UtcNow;
+        }
+
+        /// <summary>FM's own "swap players" event: the two men with their team-selection slots.</summary>
+        internal static void SendSwap(EventSubsystem events, SI.Interop.InteropReference target, Il2CppSystem.Object off, int offSlot, Il2CppSystem.Object on, int onSlot)
+        {
+            var data = new Record();
+            data.InsertOrAssign(First, Wrap(Entry(First, off, offSlot)));
+            data.InsertOrAssign(Second, Wrap(Entry(Second, on, onSlot)));
+            Send(events, target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
         }
 
         private static Record Entry(uint id, Il2CppSystem.Object person, int slot)

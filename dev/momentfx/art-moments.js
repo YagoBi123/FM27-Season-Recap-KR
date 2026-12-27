@@ -1,4 +1,4 @@
-// Sixteen match moments. In play: kick, red (small, in the middle), late, sub, rank (the thin band, seen 135 x 76). At the whistle, in the place
+// Sixteen match moments. In play: kick, red (small, in the middle), late, sub (the thin band, seen 135 x 76), rank (a card of its own). At the whistle, in the place
 // of the win scene: clean, turn, derby, streak, big, pens, giant, hundred, round. In the title band, seen 320 x 180: stay, top.
 // Texts from the page: us, op (the two clubs), comp, line, name, min, note. Numbers: u, o (ours, theirs), n. Pictures: u ours, o theirs.
 MAKERS.push(()=>{
@@ -35,11 +35,37 @@ scene('sub',{dur:3},O=>{const lamp=(x,i)=>{const m=document.createElement('canva
  S(art('up',x=>poly(x,[[0,-86],[92,16],[38,16],[38,86],[-38,86],[-38,16],[-92,16]],'#4dff88'),{box:[-96,-90,192,180]}),t=>rise(t,.36,.3,90),{x:985-96,y:120}),
  letters('교체 카드 적중','SUPER SUB',985,400,500,110,WH,.5,{gap:-3}),T('name',985,515,60,'#4dff88',t=>rise(t,.75),{w:500})])});
 
-/* 순위 변동: the old place rolls away, the new one rolls in, the arrow says which way */
-scene('rank',{dur:3},O=>G(ends(O),[R(0,0,W,H,'#0b5d3b',t=>show(t,0,.15),{full:1,f:'!down'}),R(0,0,W,H,'#6b1f2a',t=>show(t,0,.15),{full:1,f:'down'}),
- [['!down',1],['down',-1]].map(([f,s])=>G(null,[0,1,2].map(i=>S(art('ch'+s,x=>{poly(x,[[0,-s*70],[130,s*40],[130,s*100],[0,-s*10],[-130,s*100],[-130,s*40]],WH)},{box:[-136,-106,272,212]}),t=>{const q=(t*1.1+i/3)%1;return{y:s*(150-q*300),o:Math.sin(q*Math.PI)}},{x:270-136,y:360-106})),{f})),
- CUT(440,130,560,460,null,[[['!down',1],['down',-1]].map(([f,s])=>G(null,[NUM('o',720,360,440,WH,t=>{const q=io(seg(t,.55,.4));return{y:-s*-460*q,o:q<1?1:0}},{st:'rk',step:56}),NUM('n',720,360,440,WH,t=>{const q=io(seg(t,.55,.4));return{y:-s*460*(1-q),o:q>0?1:0}},{st:'rk',step:56})],{f}))]),
- SAY(S(art('wi',x=>tx(x,'위',0,0,P(190),WH),{box:[-110,-110,220,220]}),t=>show(t,.2),{x:1050-110,y:420-110}),S(art('pos',x=>tx(x,'POS',0,0,P(110),WH),{box:[-130,-70,260,140]}),t=>show(t,.2),{x:1110-130,y:460-70}))]));
+/* 순위 변동 (rank-cast-v1, jacob 12-26 "리그느낌더나게, 리그 로고나 팀로고 그런것도나오게", picked "A. 중계 순위표"): the card of the league's own coverage, with its
+   colour and pattern, its logo (or our emblem) and our crest. Marks epl, liga, bund, seri = whose look; none of them = the club's colour and no pattern.
+   two, otwo = the new, the old place has two figures. Drawn on 372 x 209 (u = one pixel of that). Seen about 440 x 248. */
+scene('rank',{dur:3.2},O=>{const u=1280/372,DK='#1b1210',DN='#b3263a',UP='#0f7a3c',ROLL=.6,q=t=>io(seg(t,ROLL,.45));
+ const slant=(x,c)=>poly(x,[[-2,-2],[234*u,-2],[234*u*.72,H+2],[-2,H+2]],c);
+ const LG={
+  epl:['#2b0a3d',x=>{poly(x,[[.25*W,H],[.62*W,0],[W,0],[W,H]],'#3d1457');poly(x,[[.52*W,H],[.86*W,0],[W,0],[W,H*.35],[.8*W,H]],'#00e58a');poly(x,[[.8*W,H],[W,H*.35],[W,H*.75],[.92*W,H]],'#ff2d78')}],
+  liga:['#ff4b44',x=>{const s=24*u,c=['#ff6a5e','#ffc52e','#ff8f86','#1f57d6','#ff6a5e','#ffd9d2'];for(let i=6;i*s<W;i++)for(let j=0;j*s<H;j++){const n=(i*7+j*11+i*j*3)%6,k=(i*3+j*5)%4;x.save();x.translate(i*s+s/2,j*s+s/2);x.rotate(k*Math.PI/2);x.beginPath();x.moveTo(-s/2,-s/2);x.arc(-s/2,-s/2,s+.4,0,Math.PI/2);x.closePath();x.fillStyle=c[n];x.fill();x.restore()}}],
+  bund:['#d20515',x=>{for(let i=6;i*22*u<W;i++){x.fillStyle='#a30310';x.fillRect(i*22*u,0,2.4*u,H);x.fillStyle='#e5263a';x.fillRect(i*22*u+2.4*u,0,1.4*u,H)}}],
+  seri:['#0a6fcb',x=>{const p=(c,...l)=>poly(x,l.map(([a,b])=>[a*W,b*H]),c);x.fillStyle='#0878d8';x.fillRect(0,0,W,H);p('#094c9e',[.3,0],[.55,0],[.5,.6],[.12,1]);p('#2ba7ff',[.55,0],[.85,0],[.5,.6]);p('#58beff',[1,0],[1,.7],[.5,.6],[.85,0]);p('#094c9e',[.5,.6],[1,.7],[1,1],[.35,1])}]};
+ const IDL=Object.keys(LG),EM=IDL.map(l=>CMP.pic('rank'+l,-3,-3,106,106,CMP.EMB[l])),none=kids=>IDL.reduceRight((k,l)=>[G(null,k,{f:'!'+l})],kids);
+ const field=(n,draw)=>S(art(n,draw,{box:[0,0,W,H],k:.5}),null,{x:0,y:0,w:W,h:H});
+ const ink=make=>[G(null,make(WH),{f:'!liga'}),G(null,make(DK),{f:'liga'})];
+ const Y1=108*u,at1=14*u+92,at2=14*u+184,fig=(v,mark,pose)=>c=>[['!'+mark,at1],[mark,at2]].map(([f,x])=>G(null,[NUM(v,x,Y1,92*u,c,pose,{st:'rk',step:58})],{f}));
+ const roll=[['!down',1],['down',-1]].map(([f,s])=>G(null,[...ink(fig('o','otwo',t=>({y:-s*320*q(t),o:q(t)<1?1:0}))),...ink(fig('n','two',t=>({y:s*320*(1-q(t)),o:q(t)>0?1:0})))],{f}));
+ const unit=c=>[['!otwo',0],['otwo',1]].map(([f,a])=>G(null,[['!two',0],['two',1]].map(([g,b])=>G(a===b?null:t=>({x:184*(a-b)*(1-q(t))}),SAY(
+   S(art('wi'+c,x=>tx(x,'위',0,0,P(40*u),c,'left'),{box:[-6,-90,160,180]}),null,{x:14*u+190+184*b-6,y:416-90}),
+   S(art('pos'+c,x=>tx(x,'POS',0,0,P(25*u),c,'left'),{box:[-6,-60,220,120]}),null,{x:14*u+194+184*b-6,y:444-60})),{f:g})),{f}));
+ const chip=[['!down',UP,1],['down',DN,-1]].map(([f,c,s])=>G(null,[S(art('arr'+s,x=>poly(x,[[0,-s*5*u],[6*u,s*5*u],[-6*u,s*5*u]],c),{box:[-24,-20,48,40]}),null,{x:27*u-24,y:175*u-20}),NUM('d',44*u,175.4*u,17*u,c,null,{st:'rd',step:58})],{f}));
+ const words=c=>[G(null,[T('comp',62*u,30*u,17*u,c,null,{al:'l',w:146*u})],{f:'logo'}),
+  G(null,[...IDL.map(l=>G(null,[T('comp',62*u,30*u,17*u,c,null,{al:'l',w:146*u})],{f:l})),...none([T('comp',14*u,30*u,17*u,c,null,{al:'l',w:194*u})])],{f:'!logo'}),
+  T('from',64*u,175.5*u,17*u,c,t=>rise(t,ROLL+.35,.25,24),{al:'l',w:100*u})];
+ return G(ends(O),[G(t=>show(t,0,.2),[
+  ...IDL.map(l=>G(null,[field('f'+l,x=>{x.fillStyle=LG[l][0];x.fillRect(0,0,W,H);LG[l][1](x);slant(x,LG[l][0])})],{f:l})),
+  ...none([field('fc',(x,C,D)=>{x.fillStyle=C;x.fillRect(0,0,W,H);slant(x,D)})]),
+  G(t=>rise(t,.1,.35,40),[CR('u',287*u,103*u,118*u)]),
+  G(null,[S(art('tile',x=>rr(x,0,0,40*u,40*u,8*u,WH),{box:[0,0,40*u,40*u],k:.8}),null,{x:14*u,y:10*u}),CR('l',34*u,30*u,33*u)],{f:'logo'}),
+  G(null,IDL.map((l,i)=>S(art('e'+l,x=>x.drawImage(EM[i],0,0,106,106),{box:[0,0,106,106],k:1.6}),null,{x:14*u,y:10*u,w:40*u,h:40*u,f:l})),{f:'!logo'}),
+  ...ink(words),
+  CUT(0,57*u,186*u,97*u,null,roll),...ink(unit),
+  G(t=>pops(t,ROLL+.3,.25,1.2),[S(art('chip',x=>rr(x,0,0,44*u,23*u,5*u,WH),{box:[0,0,44*u,23*u],k:.8}),null,{x:14*u,y:163.5*u}),...chip],{pv:[36*u,175*u]})])])});
 
 /* 무실점: a big nought is the net, the ball bounces off it */
 wideWin('clean',{dur:4},1,[1.06],O=>{const HIT=.72,X=340,Y=350;return G(ends(O),[bg('#0c2f2a'),PUT(1.08,340,350,335,545,S(art('zero',x=>{x.save();x.beginPath();x.ellipse(X,Y,250,300,0,0,TAU);x.ellipse(X,Y,112,164,0,0,TAU,true);x.clip();x.fillStyle='#e9fff4';x.fillRect(0,0,700,720);x.strokeStyle='#8fbfae';x.lineWidth=3;x.beginPath();for(let i=-20;i<40;i++){x.moveTo(i*34-300,0);x.lineTo(i*34+300,720);x.moveTo(i*34+300,0);x.lineTo(i*34-300,720)}x.stroke();x.restore()},{box:[80,40,520,620]}),t=>{const h=t-HIT;return{s:Math.max(.01,pop(t,.05,.4,1.2)),x:h>0?-Math.sin(h*30)*16*Math.exp(-h*6):0}},{pv:[X,Y]}),

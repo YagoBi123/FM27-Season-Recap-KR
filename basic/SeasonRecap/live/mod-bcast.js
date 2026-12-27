@@ -84,6 +84,7 @@
     if (!d || !d.club || !m || m.home !== d.club && m.away !== d.club || !m.live) { G = null; return; }
     var id = X.id(m), mine = m.home === d.club;
     if (!G || G.id !== id || G.run !== (m.gcRun || '')) G = { id: id, run: m.gcRun || '', mine: mine, opp: mine ? m.away : m.home, flips: 0, tops: 0, points: {}, place: 0, at: now };
+    if (wants.length) wants.splice(0).forEach(want);
     if (now - S.at > (S.off ? 30000 : 2500)) { S.at = now; send({}, d, m, X); }
     if (!S.on || S.off) return;
     var q = G, min = X.minute(m), us = num(mine ? m.hs : m['as']), them = num(mine ? m['as'] : m.hs), L = X.mem(m), ht = half(m.period), ft = full(m);
@@ -104,7 +105,12 @@
     var who = men.map(function (p) { return p && p.name || ''; }).sort().join('|'); if (q.rated === who) return; q.rated = who;
     (d.squad || []).forEach(function (p) { if (p && p.name && (!by[X.clean(p.name)] || +p.apps > +by[X.clean(p.name)].apps)) by[X.clean(p.name)] = p; });
     men.forEach(function (p) { var s = p && p.name && by[X.clean(p.name)]; if (!s) return; if (+s.rating > 0 && +s.apps > 0) { out[p.name] = +s.rating; n++; } else if (s.apps != null) app[p.name] = Math.max(0, +s.apps || 0); });
-    if (n) post({ rat: out, app: app });
+    if (!n) return;
+    // penalty-card-v1: who takes them well, and the penalties our men scored this season
+    var pen = {}, pg = {}, from = String(d.season || '').slice(0, 4) + '-07-01';
+    men.forEach(function (p) { var s = p && p.name && by[X.clean(p.name)], v = s && s.attrs && s.attrs.PenaltyTaking; if (+v > 0) pen[p.name] = Math.min(20, +v); });
+    try { (Y.mcStore(d).list || []).forEach(function (r) { if (!r || String(r.date) < from) return; var h = r.mineHome != null ? !!r.mineHome : r.home === d.club; (r.ev || []).forEach(function (e) { if (!e || e.k !== 'goal' || !e.pen || !!e.home !== h || !e.who) return; var g = men.filter(function (p) { return p && X.clean(p.name) === X.clean(e.who); })[0]; if (g) pg[g.name] = (pg[g.name] || 0) + 1; }); }); } catch (_) { }
+    post({ rat: out, app: app, pen: pen, peng: pg });
   }
 
   function swing(d, m, X, q, L, min) {
@@ -128,10 +134,11 @@
     if (moved && (played < 6 || q.tops >= 3 || now - (q.topAt || 0) < 90000)) { q.place = pos; q.order = order; q.next = 0; moved = false; }
     if (moved && S.on.tower && !X.rank()) {
       var i = P.T.indexOf(P.me), a = Math.max(0, Math.min(i - 1, P.T.length - 3)), up = pos < q.place, G2 = X.live(d, m, us + 1, them), then = G2 && G2.me ? G2.me.pos : 0;
-      show('tower', q.id + '|' + (++q.tops), {
-        rows: P.T.slice(a, a + 3).map(function (r, n, R) { var old = function (x) { return q.order.indexOf(x.team); }, was = R.filter(function (x) { return old(x) < old(r); }).length; return { a: String(r.pos), b: cut(X.clean(r.team), /[가-힣]/.test(X.clean(r.team)) ? 10 : 16), c: r === P.me ? r.points + '점' : r.points === P.me.points ? '동점' : (r.points > P.me.points ? '+' : '') + (r.points - P.me.points), w: r === P.me ? q.place - pos : 0, v: was, on: r === P.me ? 1 : 0, ink: r === P.me ? d.color : r === P.op ? inks(d, m, X).them : '' }; }),
+      var three = P.T.slice(a, a + 3), key = q.id + '|' + (++q.tops), body = {
+        rows: three.map(function (r, n, R) { var old = function (x) { return q.order.indexOf(x.team); }, was = R.filter(function (x) { return old(x) < old(r); }).length; return { a: String(r.pos), b: cut(X.clean(r.team), /[가-힣]/.test(X.clean(r.team)) ? 10 : 16), c: r === P.me ? r.points + '점' : r.points === P.me.points ? '동점' : (r.points > P.me.points ? '+' : '') + (r.points - P.me.points), w: r === P.me ? q.place - pos : 0, v: was, on: r === P.me ? 1 : 0, ink: r === P.me ? d.color : r === P.op ? inks(d, m, X).them : '' }; }),
         note: then && then < pos ? '한 골 더 넣으면 ' + then + '위' : up ? q.place + '위에서 ' + pos + '위로 올라왔어요' : q.place + '위에서 ' + pos + '위로 내려갔어요', wait: 60
-      }, d, m, X, up ? '지금 이대로면 ' + pos + '위예요.' + (then && then < pos ? ' 한 골이면 ' + then + '위까지 가요.' : '') : pos + '위로 밀렸어요.' + (then && then < pos ? ' 한 골이면 다시 ' + then + '위예요.' : ''), up ? ['현재 ' + pos + '위 ㄷㄷ', '순위표 캡처 떠라'] : ['순위 내려간 거 실화냐', '한 골만 제발']);
+      };
+      dressed(d, X, q, body, three.map(function (r) { return X.crest(d, r.team); })).then(function (b) { show('tower', key, b, d, m, X, up ? '지금 이대로면 ' + pos + '위예요.' + (then && then < pos ? ' 한 골이면 ' + then + '위까지 가요.' : '') : pos + '위로 밀렸어요.' + (then && then < pos ? ' 한 골이면 다시 ' + then + '위예요.' : ''), up ? ['현재 ' + pos + '위 ㄷㄷ', '순위표 캡처 떠라'] : ['순위 내려간 거 실화냐', '한 골만 제발']); });
       q.topAt = now; q.place = pos; q.order = order; q.next = 0;
     }
     if (pt && !q.points[pt.k]) {
@@ -139,8 +146,16 @@
       else if (now - q.ptAt < 8000 && !moved) return;
       q.points[pt.k] = 1; if (/1$/.test(pt.k)) q.points.near = 1;
       // The trophy of this competition stands in the band: the user's own pack, or the one we drew. None when it is about staying up.
-      X.picture(/^(우승|승격)/.test(pt.title) && d.division ? '/img/trophy/' + encodeURIComponent(d.division) : '').then(function (cup) { show('point', q.id + '|' + pt.k, { title: pt.title, sub: pt.sub, mark: pt.bad ? 1 : null, img: cup ? { p: cup } : null, wait: 75 }, d, m, X, pt.bad ? '이대로 끝나면 안 돼요. 끝까지 한 골을 노려요.' : /^이대로/.test(pt.sub) ? pt.sub + '이에요. 끝까지 집중해요.' : '한 골이면 돼요. 끝까지 노려요.', pt.bad ? ['제발 한 골만', '여기서 끝낼 수는 없다'] : ['심장 터진다', /^이대로/.test(pt.sub) ? '제발 이대로 끝나라' : '제발 한 골만']); });
+      dressed(d, X, q, { title: pt.title, sub: pt.sub, mark: pt.bad ? 1 : null, wait: 75 }, { u: X.crest(d, d.club), p: /^(우승|승격)/.test(pt.title) && d.division ? '/img/trophy/' + encodeURIComponent(d.division) : '' }).then(function (b) { show('point', q.id + '|' + pt.k, b, d, m, X, pt.bad ? '이대로 끝나면 안 돼요. 끝까지 한 골을 노려요.' : /^이대로/.test(pt.sub) ? pt.sub + '이에요. 끝까지 집중해요.' : '한 골이면 돼요. 끝까지 노려요.', pt.bad ? ['제발 한 골만', '여기서 끝낼 수는 없다'] : ['심장 터진다', /^이대로/.test(pt.sub) ? '제발 이대로 끝나라' : '제발 한 골만']); });
     }
+  }
+  // cast-league-v1 (jacob 12-26 "리그 로고나 그런것도나오고 팀로고 그런것도나오게"): the look and the emblem of the league and the pictures of the card. One after the other, so a tower stays before its point.
+  function dressed(d, X, q, body, src) {
+    var names = Object.keys(src), job = Promise.all([q.lig = q.lig || X.lig(d), q.dressing].concat(names.map(function (k) { return X.picture(src[k], k === 'p' ? 256 : 128); }))).then(function (got) {
+      var img = {}, L = got[0] || {}; names.forEach(function (k, i) { if (got[i + 2]) img[k] = got[i + 2]; }); if (L.img) img.l = L.img;
+      body.lg = L.id || null; body.tag = L.name || null; body.img = Object.keys(img).length ? img : null; return body;
+    });
+    q.dressing = job; return job;
   }
   function promo(d, X, q, us, them) {
     var rows = X.left(d); if (!rows) return null;
@@ -202,18 +217,52 @@
 
   // ---- FM showed one of its own: the 비서 and the chat go on with its story ----
   function told(kind, w, d, m, X) {
-    var a = w[0] || '', b = w[1] || '';
-    if (kind === 'path') X.say(josa(a, '이', '가') + ' 시작한 공이 ' + b + '초 만에 골이 됐어요. 패스가 좋았어요.', m), X.chat(['패스 ' + (w[2] || '') + '번에 끝 ㄷㄷ', a + ' 첫 패스 미쳤다', '교과서네 교과서']);
-    else if (kind === 'xi' && a) X.say('오늘 선발은 ' + a + '예요.' + (b ? ' 요즘은 ' + b + ' 쪽 발끝이 제일 좋아요.' : ''), m);
-    else if (kind === 'dir') X.say((a === '가운데' ? '가운데로' : a + '으로') + ' 가장 많이 갔어요. 상대가 그쪽을 막으면 반대쪽이 비어요.', m), X.chat([a + '만 파네 ㅋㅋ']);
+    // three-roles-v1 (jacob 12-26 "겹치는거는 정리하고"): the graphic shows the scene, the 정보판 has the figures, the 비서 says what to do. So nothing here repeats a figure that is on the card,
+    // and she keeps quiet where she speaks on her own (the shape they changed to, the line-up, the ones of castUp).
+    var a = w[0] || '', b = w[1] || '', c = w[2] || '';
+    if (kind === 'path') X.say(josa(a, '이', '가') + ' 시작한 공이 골이 됐어요. 지금처럼 짧게 이어 가요.', m), X.chat(['패스 ' + c + '번에 끝 ㄷㄷ', a + ' 첫 패스 미쳤다', '교과서네 교과서']);
+    else if (kind === 'dir') X.say(a === '가운데' ? '가운데로 많이 가고 있어요. 거기서 한 번 더 빠르게 이어 봐요.' : a + '으로 많이 가고 있어요. 그쪽에서 한 번 더 빠르게 올려 봐요.', m), X.chat([a + '만 파네 ㅋㅋ']);
     else if (kind === 'ring') X.chat(['오늘 ' + a + ' 폼 뭐냐', a + ' ' + b + ' ㄷㄷ']);
-    else if (kind === 'over') X.say(a + '의 패스 하나가 상대 ' + (w[2] || '') + '명을 넘겼어요.', m), X.chat(['방금 ' + a + ' 패스 봤냐', '한 방에 ' + (w[2] || '') + '명 지웠네']);
+    else if (kind === 'over') X.chat(['방금 ' + a + ' 패스 봤냐', '한 방에 ' + c + '명 지웠네']);
     else if (kind === 'more') X.say(b ? a + '에 우리 선수가 더 많아요. 그쪽으로 계속 가면 좋겠어요.' : a + '이 비었어요. 그쪽으로 한 번 보내면 좋겠어요.', m), X.chat([b ? a + '으로 밀어붙여' : a + ' 비었다 ' + a]);
     else if (kind === 'count') X.chat(['뺏고 ' + a + '초 만에 슛 ㄷㄷ', '이게 역습이지']);
-    else if (kind === 'turn') X.say('상대가 ' + b + (/[036]$/.test(b) ? '으로' : '로') + ' 바꿨어요. 우리 자리도 한번 봐요.', m), X.chat(['상대 전술 바꿨네']);
-    else if (kind === 'after' && a !== '' && b !== '' && a !== b) X.say(+b > +a ? '바꾸기 전 10분은 슈팅 ' + a + '번, 바꾼 뒤 10분은 ' + b + '번이에요. 효과가 있어요.' : '바꾸기 전 10분은 슈팅 ' + a + '번, 바꾼 뒤 10분은 ' + b + '번이에요. 한 번 더 손봐도 좋겠어요.', m);
-    else if (kind === 'tail') X.chat([a + ' ' + b + 'm 킥 봤냐']);
+    else if (kind === 'turn') X.chat(['상대 전술 바꿨네']);
+    else if (kind === 'after' && a !== '' && b !== '' && a !== b) X.say(+b > +a ? '바꾼 게 효과가 있어요. 이대로 가요.' : '바꾼 뒤에 슈팅이 줄었어요. 한 번 더 손봐도 좋겠어요.', m);
+    else if (LINES[kind]) { var L = LINES[kind](a, b, c); if (L && L.length) X.chat(L); }
   }
+  // cast-scenes-v1: what the fans say to the new ones. None before a free kick: nobody knows how it ends.
+  var LINES = {
+    tail: function (a, b, c) { return c ? [a + ' ' + b + 'm 킥 봤냐', a + ' 배달 정확하네'] : [a + ' 거기서 때리네 ㄷㄷ']; },
+    wall: function (a, b, c) { return c ? [a + ' 앞에 벽 세웠네 ㅋㅋ', '수비 좋다'] : ['앞에 ' + b + '명인데 때리네 ㅋㅋ', '저걸 어떻게 뚫어']; },
+    sprint: function (a) { return [a + ' 미친 듯이 뛰네', a + ' 스피드 뭐냐']; },
+    dribble: function (a, b) { return [a + ' ' + b + '명 제꼈다 ㄷㄷ', a + ' 발재간 봐라']; },
+    again: function (a) { return a ? ['아 ' + a + ' 아깝다', '저건 넣어야지'] : null; },
+    open: function (a) { return [a + ' 완전 혼자였네', '아무도 안 붙음 ㅋㅋ']; },
+    mouth: function (a) { return ['아 그쪽 말고', a + ' 반대로 찼으면 골인데']; },
+    back: function (a) { return ['뺏기고 ' + a + '초 만에 다시 뺏음 ㅋㅋ', '압박 좋다']; },
+    keeper: function (a) { return [a + ' 거기까지 나왔어? ㄷㄷ', '골키퍼가 수비수네']; },
+    combo: function () { return ['패스 계속 돌아간다', '뺏어 봐라 ㅋㅋ']; },
+    siege: function () { return ['계속 몰아붙인다', '이러다 들어간다']; },
+    chase: function (a) { return [a + ' 달려!!', '따라온다 따라온다']; },
+    one: function (a) { return [a + ' 1대1!!', '제발 넣어라']; },
+    ghost: function (a) { return [a + ' 움직임 봐라', '저걸 저렇게 파고드네']; },
+    hard: function (a, b) { return +b >= 85 ? [a + ' 저걸 넣네 ㄷㄷ', '올해의 골 아니냐'] : [a + ' 쉬운 골 아니었다']; },
+    score: function (a, b, c) { return +b > +c ? [a + ' 맞대결 이기고 있네'] : +b < +c ? [a + ' 좀 밀리는데', a + ' 힘내라'] : ['맞대결 팽팽하네']; },
+    // cast-tale-v1
+    offside: function (a, b) { return b ? ['깃발 올라갔다 ㅋㅋ', '라인 잘 맞췄네'] : ['아 ' + a + ' 조금만 늦게 뛰지', '저걸 오프사이드에 걸리네']; },
+    bat: function (a, b, c) { return c ? [a + ' 결국 넣었다!!', '계속 때리더니 ㅋㅋ'] : [a + ' 오늘 계속 때리네', a + ' 하나만 들어가자']; },
+    miss: function (a) { return ['아 조금만 안쪽으로', a + ' 아깝다 진짜']; },
+    clutch: function (a, b) { return b === '1' ? [a + ' 저걸 혼자 막네 ㄷㄷ', a + ' 오늘 밥값 했다'] : [a + ' 살렸다 ㄷㄷ', '수비 집중력 뭐냐']; },
+    pull: function (a, b) { return [a + ' 혼자 다 끌고 다니네', b + ' 완전 비었잖아']; },
+    cross: function (a, b) { return b ? ['크로스가 다 ' + b + '이네'] : null; }
+  };
+
+  // three-link-v1 (jacob 12-26 "ㅇㅇ 셋이 더욱더 시너지가 나게", 21 to 25): the 정보판 and the 비서 ask what the graphics have just shown, and tell what the next one should go on with.
+  // castUp(kind): {at, w} of its last time in this match, else null. castWant('more', 'L' | 'R') the side she advised, ('foe', shirt number) the man of theirs we watch, ('mark', '시즌 10호', name) the record his next goal makes.
+  Y.castUp = function (kind) { return G && G.up && G.up[kind] || null; };
+  Y.castWant = function (k, v, name) { var o = { k: k, v: String(v == null ? '' : v).slice(0, 24), n: String(name || '').slice(0, 60) }; if (!G) { wants.push(o); if (wants.length > 4) wants.shift(); return; } want(o); };
+  var wants = [];
+  function want(o) { o.m = G.id + '|' + G.run; if ((G.want = G.want || {})[o.k] === o.v + o.n) return; G.want[o.k] = o.v + o.n; post({ want: o }); }
 
   // ---- sending: one after the other, so a tower and its promotion line arrive in that order ----
   // The two colours: FM's, or the crest's when FM names none (12-26: Ipswich came out pink beside a red Leyton); never two alike.
@@ -222,6 +271,14 @@
     return { us: us, them: us && them && alike(us, them) ? alike(us, '#aab4c6') ? '#3f4a63' : '#aab4c6' : them };
   }
   function alike(a, b) { var p = function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); }, x = p(a), y = p(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 110; }
+  // ov-amount-v1: what came in the last match and when, for '지난 경기에 나온 것' of the settings window. Two of our windows can hear of the same one.
+  function seen(kind, m, X) {
+    try {
+      var k = 'yagobi.cast.log', id = G.id + '|' + G.run, L = JSON.parse(localStorage.getItem(k) || 'null'), min = X.minute(m) || 0; if (!L || L.id !== id) L = { id: id, opp: G.opp, L: [] };
+      if (L.L.some(function (x) { return x[0] === kind && Math.abs(x[1] - min) < 2; }) || L.L.length > 59) return;
+      L.L.push([kind, min]); localStorage.setItem(k, JSON.stringify(L));
+    } catch (e) { }
+  }
   function show(kind, id, s, d, m, X, say, chat) {
     s.key = kind + '|' + id + (m.gcRun ? '|' + m.gcRun : ''); s.kind = kind;   // the same match played again after loading is another one
     Object.keys(s).forEach(function (k) { if (s[k] == null) delete s[k]; });
@@ -238,6 +295,8 @@
       if (!j || j.on == null) { S.on = null; S.off = 1; return j; }
       S.on = {}; String(j.on).split(',').forEach(function (k) { if (k) S.on[k] = 1; }); S.off = Object.keys(S.on).some(function (k) { return k !== 'none' && k !== 'long'; }) ? 0 : 1;
       if (S.n != null && j.n > S.n && j.kind) {
+        if (G) (G.up = G.up || {})[j.kind] = { at: Date.now(), w: j.w || [] };
+        if (G) seen(j.kind, m, X);
         var q = G && G.say && G.say[j.kind];
         if (q) { delete G.say[j.kind]; if (q.say) X.say(q.say, m); if (q.chat) X.chat(q.chat); } else told(j.kind, j.w || [], d, m, X);
       }

@@ -5,11 +5,15 @@
    How: the user's own choice is never touched. What the overlays read (KEYS) is swapped while the day lasts and the own values wait in yagobi.comp.base;
    the theme goes through YG.compTheme (app.js UISK.auto). mod-fanchat.js writes the shop's choice into the base while a day look is on (ovKeep).
    Rules: only when the date reaches the match day, never while a match is being played, never for a competition whose name is not certain.
+   occasion-v1 (jacob 12-26 15:05 KST "전부 이대로 만들기"): three more reasons for a look, all overlays only (the app theme stays the user's): one match of any set for free
+   (once per set, trialStart), 라이벌전 on the day of a match against a rival, 겨울 경기 on a match day in December and January. A single competition can be bought too.
+   occasion-sets-v2 (jacob 12-26 18:13 KST "둘 다 하기"): 결승 무대 on the day of a cup final and 개막전 on the day of the first league match of a season.
+   Which one wins: the free match, the cup final, the season's first league match, the rival, a competition the user owns, winter, the free first day of a competition.
    Main window only. Reads the match data, writes only its own keys and KEYS. Tests: dev/checks/cases/comp_day_test.js. */
 (function () {
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {}; if (Y.mods.compday) return;
-  var KEYS = ['yagobi.ovset', 'yagobi.ovparts', 'yagobi.moments'], SLOT = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-/;
+  var KEYS = ['yagobi.ovset', 'yagobi.ovparts', 'yagobi.moments'], SLOT = /^(lv[23]-)?(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-/, CHAT = /^(lv[23]-)?ovchat-/;
   // id: [name, group, overlay set, theme, data-comp]. A look is worn only when its set is in READY (its files are in this build).
   var COMP = {
     epl: ['프리미어리그', 'lg', 'isle', 'claude-epl', ''], liga: ['라리가', 'lg', 'liga', 'claude-liga', ''], bund: ['분데스리가', 'lg', 'bund', 'claude-bund', ''], seri: ['세리에A', 'lg', 'seri', 'claude-seri', ''],
@@ -61,6 +65,8 @@
     if (/^(이탈리아|italian)?(세리에a|seriea)(tim|enilive)?$/.test(c)) return is('ita') ? 'seri' : '';
     return '';
   }
+  // rank-cast-v1: whose colours a league's own card wears; '' = none of ours
+  function look(comp, d) { var id = idOf(comp, d); return COMP[id] && COMP[id][1] === 'lg' ? id : ''; }
   // Whose look it is: today's match (also when it is over, so its result and paper keep their look), else the next one. {comp, date, today}
   // null = no next match is known, or a friendly comes first.
   function target(d) {
@@ -81,7 +87,10 @@
   // cfg: {on: undefined | 1 | 0, off: {id: 1}}. Never decided = off for the set's own use, but the one free day of each competition still shows.
   function cfg() { var c = obj('yagobi.comp.cfg'); c.off = c.off && typeof c.off === 'object' ? c.off : {}; return c; }
   // mod-fanchat.js mirrors the coin book here: {sh: one book for every career, k: {'*' or career: 1}}
-  function owned(d) { var o = obj('yagobi.comp.own'); return !!(o.k && o.k[o.sh ? '*' : String(d && d.career || '')]); }
+  // o = the single ones in the same book: competitions by id, and the sets duel, frost, medal and debut
+  function owned(d, id) { var o = obj('yagobi.comp.own'), k = o.sh ? '*' : String(d && d.career || ''); return !!(o.k && o.k[k]) || !!id && has(o, k, id); }
+  function has(o, k, id) { return !!(o.o && (' ' + (o.o[k] || '') + ' ').indexOf(' ' + id + ' ') >= 0); }
+  function single(d, id) { var o = obj('yagobi.comp.own'); return has(o, o.sh ? '*' : String(d && d.career || ''), id); }
   function place(d, t) { t = t || target(d); return String(d.career || '') + '|' + (t ? t.date : day(d.gameDate)); }
   // '' = the user's own look; else {id, trial}. at = career|day of the match, early = the match is on a later day
   function pick(o) {
@@ -90,43 +99,93 @@
     if (o.early) return null; var was = o.tried[id]; return !was || was === o.at ? { id: id, trial: 1 } : null;
   }
 
+  // ---- the occasions ---- (ids @medal, @debut, @duel, @frost, @try: no competition, no theme)
+  var OCC = { duel: '라이벌전', frost: '겨울 경기', medal: '결승 무대', debut: '개막전' };
+  function rival(d, opp) {
+    if (!opp) return false; try { if (Y.rivalOf) { var r = Y.rivalOf(d, opp); return !!r && r.tier !== 'area'; } } catch (e) { }
+    return (d.rivalsFierce || []).concat(d.rivals || []).indexOf(opp) >= 0;
+  }
+  function foe(d) { var D = day(d.gameDate), at = function (g) { return g && !g.friendly && day(g.date) === D && g.opp; }, g = (d.next || []).filter(at)[0] || (d.recent || []).filter(at)[0]; return g ? g.opp : ''; }
+  // Today's match with its round, from whichever read has it
+  function games(d) { var D = day(d.gameDate), m = d.liveMatch && d.liveMatch.match; return (d.next || []).concat(d.recent || [], m && (m.mineHome != null || m.live) ? m : []).filter(function (g) { return g && !g.friendly && day(g.date) === D; }); }
+  function league(d, g) { var c = squash(g.comp); return g.league === true || !!c && c === squash(d.division); }
+  function final(d) {
+    return games(d).some(function (g) { var t = String(g.stage || ''); return !league(d, g) && /결승|\bfinal\b/i.test(t) && !/준결승|준준결승|8강|4강|1\s*\/|semi|quarter|final (stage|phase|round)|결승\s*(토너먼트|라운드|진출)/i.test(t); });
+  }
+  // The season's first league match: today's is a league one, and our league count stood at 0 before it. No count in the read = not certain = no.
+  function opener(d) {
+    var L = games(d).filter(function (g) { return league(d, g); }); if (!L.length) return false;
+    var row = (d.table || []).filter(function (r) { return r && r.mine; })[0], R = (d.chart || {}).rounds, n = d.status && d.status.played != null ? +d.status.played : row && row.played != null ? +row.played : Array.isArray(R) ? R.filter(function (r) { return r && r.res; }).length : NaN;
+    return n === 0 || n === 1 && (L.some(function (g) { return (d.recent || []).indexOf(g) >= 0; }) || !!(d.liveMatch && L.indexOf(d.liveMatch.match) >= 0));   // 1 = today's own result
+  }
+  function occasion(d, id) {
+    var c = cfg(); if (!single(d, id) || (c.occ || {})[id] === 0 || !today(d)) return false;
+    if (id === 'medal') return final(d); if (id === 'debut') return opener(d);
+    return id === 'duel' ? rival(d, foe(d)) : /^\d{4}-(12|01)-/.test(day(d.gameDate));
+  }
+  // The free match: {set, name, career, at}. at = the day of the next match not played yet; the look ends when the date passes it.
+  function ahead(d) {
+    var D = day(d.gameDate), done = (d.recent || []).some(function (g) { return g && day(g.date) === D; });
+    return (d.next || []).concat(d.nextFriendly || []).map(function (g) { return g && day(g.date); }).filter(function (x) { return x && (done ? x > D : x >= D); }).sort()[0] || '';
+  }
+  function trial(d) {
+    var t = obj('yagobi.comp.try'), D = day(d.gameDate); if (!t.set) return null;
+    if (t.career !== String(d.career || '') || t.at && D > t.at) { put('yagobi.comp.try', null); return null; }
+    if (!t.at || D < t.at) { var a = ahead(d); if (a && a !== t.at) { t.at = a; put('yagobi.comp.try', JSON.stringify(t)); } }
+    return t;
+  }
+  function trialUsed(set) { return !!obj('yagobi.comp.trydone')[set]; }
+  function trialStart(set, name) {
+    var d = Y.state && Y.state.data; if (!d || !day(d.gameDate) || d.archive || !/^[a-z]{2,10}$/.test(set) || trialUsed(set)) return false;
+    var done = obj('yagobi.comp.trydone'); done[set] = day(d.gameDate); put('yagobi.comp.trydone', JSON.stringify(done));
+    put('yagobi.comp.try', JSON.stringify({ set: set, name: name, career: String(d.career || ''), at: ahead(d) })); tick(d); return true;
+  }
+
   // ---- changing ----
   function theme(id) { var c = id && COMP[id]; try { if (Y.compTheme) Y.compTheme(c ? c[3] : '', c ? c[4] : ''); } catch (e) { } }
   function told() { try { if (Y.mods.infmset && Y.mods.infmset.wornChanged) Y.mods.infmset.wornChanged(); } catch (e) { } }
+  function setFor(id) { return COMP[id] ? COMP[id][2] : id === '@try' ? obj('yagobi.comp.try').set || '' : String(id).slice(1); }
   function dress(id, at, trial) {
-    var set = COMP[id][2], now = obj('yagobi.comp.now'), base = now.id ? obj('yagobi.comp.base') : {};
+    var set = setFor(id), now = obj('yagobi.comp.now'), base = now.id ? obj('yagobi.comp.base') : {};
     if (!now.id) KEYS.forEach(function (k) { base[k] = get(k); });
     put('yagobi.comp.base', JSON.stringify(base));   // the own values are safe before anything changes
     put('yagobi.comp.now', JSON.stringify({ id: id, at: at, trial: trial ? 1 : 0 }));
     if (trial) { var t = obj('yagobi.comp.tried'); t[id] = at; put('yagobi.comp.tried', JSON.stringify(t)); }
     put('yagobi.ovset', set);
-    put('yagobi.ovparts', String(base['yagobi.ovparts'] || '').split(/\s+/).filter(function (w) { return w && !SLOT.test(w); }).join(' '));
+    put('yagobi.ovparts', String(base['yagobi.ovparts'] || '').split(/\s+/).filter(function (w) { return w && !SLOT.test(w) && !(CHAT.test(w) && dressesChat(set)); }).join(' '));
     var one = String(base['yagobi.moments'] || '').split(/\s+/).filter(function (w) { return /^one-/.test(w); });   // the single moments the user bought stay
     var mom = MOM[set] || (/(?:^|\s)(mom-\S+)/.exec(base['yagobi.moments'] || '') || [])[1];
-    put('yagobi.moments', ['win-' + set + 'w', 'cup-' + set + 'c', 'save-' + set + 's'].concat(mom || [], one).join(' '));
+    if (SCENES.test(set)) put('yagobi.moments', ['win-' + set + 'w', 'cup-' + set + 'c', 'save-' + set + 's'].concat(mom || [], one).join(' ')); else put('yagobi.moments', base['yagobi.moments'] == null ? null : base['yagobi.moments']);
     theme(id); told();
   }
-  var MOM = {}; Object.keys(COMP).forEach(function (k) { var s = COMP[k][2]; MOM[s] = 'mom-' + s + 'm'; });
+  // set-takes-all-v1: the same places as when a set is put on by hand (mod-fanchat.js ysCovers)
+  function dressesChat(set) { return !SCENES.test(set) && !/^(bcast|sprint|folio|orbit)$/.test(set); }
+  var MOM = {}; Object.keys(COMP).forEach(function (k) { var s = COMP[k][2]; MOM[s] = 'mom-' + s + 'm'; }); ['duel', 'frost', 'medal', 'debut'].forEach(function (s) { MOM[s] = 'mom-' + s + 'm'; });
+  var SCENES = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/;   // the sets with their own win, title and save scenes
   function undress() {
     if (!obj('yagobi.comp.now').id) return false;
     var base = obj('yagobi.comp.base'); KEYS.forEach(function (k) { put(k, base[k] == null ? null : base[k]); });
     put('yagobi.comp.now', null); put('yagobi.comp.base', null); theme(''); told(); return true;
   }
   // 원래대로: back at once, and not again for this match
-  function undo(d) { d = d || Y.state && Y.state.data || {}; put('yagobi.comp.skip', place(d)); undress(); bar(null); }
+  function undo(d) { d = d || Y.state && Y.state.data || {}; if (obj('yagobi.comp.now').id === '@try') put('yagobi.comp.try', null); else put('yagobi.comp.skip', place(d)); undress(); bar(null); }
 
   function tick(d) {
     if (!d || !d.club || !day(d.gameDate)) return '';
     var now = obj('yagobi.comp.now'), t = target(d), at = place(d, t), m = d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
     if (now.id && !SHOWN) { SHOWN = now.id; theme(now.id); }   // the app was opened again on the same day
-    if (live) return now.id || '';                             // never during a match, neither on nor off
+    if (live) { if (now.id === '@try') trial(d); return now.id || ''; }                             // never during a match, neither on nor off
     // a read without the fixture list is no news: the look of a match still to come stays
-    if (!t && now.id && !(d.next || []).length && !d.nextFriendly && now.at >= at && now.at.split('|')[0] === String(d.career || '') && cfg().on === 1) return now.id;
-    var c = cfg(), P = pick({ id: t ? idOf(t.comp, d) : '', early: t && !t.today, at: at, cfg: c, owned: owned(d), ready: READY, skip: get('yagobi.comp.skip'), tried: obj('yagobi.comp.tried') });
+    if (!t && now.id && !(d.next || []).length && !d.nextFriendly && now.at >= at && now.at.split('|')[0] === String(d.career || '') && now.id !== '@try' && (now.id.charAt(0) === '@' || cfg().on === 1)) return now.id;
+    var c = cfg(), W = trial(d), free = get('yagobi.comp.skip') !== at, cid = t ? idOf(t.comp, d) : '', P = W ? { id: '@try' } : null;
+    if (!P && free) ['medal', 'debut', 'duel'].some(function (k) { if (occasion(d, k)) P = { id: '@' + k }; return P; });
+    if (W) at = String(d.career || '') + '|' + (W.at || at);
+    if (!P) P = pick({ id: cid, early: t && !t.today, at: at, cfg: c, owned: owned(d, cid), ready: READY, skip: get('yagobi.comp.skip'), tried: obj('yagobi.comp.tried') });
+    if ((!P || P.trial) && free && occasion(d, 'frost')) P = { id: '@frost' };
     if (!P) { if (now.id) { undress(); bar(null); } SHOWN = ''; return ''; }
-    if (now.id === P.id && now.at === at) return P.id;
-    if (now.id === P.id && !P.trial) { put('yagobi.comp.now', JSON.stringify({ id: P.id, at: at, trial: 0 })); return P.id; }   // the next match is in the same competition: nothing to change or to tell
-    P.early = !t.today; dress(P.id, at, P.trial); SHOWN = P.id; bar(P); return P.id;
+    if (now.id === P.id && now.at === at && (P.id !== '@try' || get('yagobi.ovset') === W.set)) return P.id;
+    if (now.id === P.id && !P.trial && (P.id !== '@try' || get('yagobi.ovset') === W.set)) { put('yagobi.comp.now', JSON.stringify({ id: P.id, at: at, trial: 0 })); return P.id; }   // the next match is in the same competition: nothing to change or to tell
+    P.early = t && !t.today; dress(P.id, at, P.trial); SHOWN = P.id; bar(P); return P.id;
   }
   var SHOWN = '';
 
@@ -140,8 +199,13 @@
     if (!document.getElementById('cdayCss')) { var s = document.createElement('style'); s.id = 'cdayCss'; s.textContent = CSS; document.head.appendChild(s); }
     var el = document.createElement('section'); el.id = 'cday'; el.className = 'cday'; el.setAttribute('role', 'status');
     el.innerHTML = '<div><b></b>' + (P.trial ? '<u>첫날만 무료</u>' : '') + '<p></p></div><button type="button" data-cday="back">원래대로</button>' + (P.trial ? '<button type="button" class="p" data-cday="shop">코인샵</button>' : '');
-    el.querySelector('b').textContent = P.early ? '다음 경기는 ' + COMP[P.id][0] : '오늘은 ' + COMP[P.id][0] + ' 날';
-    el.querySelector('p').textContent = P.trial ? '오늘 하루 이 대회 모습을 통째로 써 봐요.' : '경기 날까지 이 대회 모습이에요.';
+    var C0 = COMP[P.id], T0 = P.id === '@try' && obj('yagobi.comp.try');
+    if (!C0) {
+      el.querySelector('b').textContent = T0 ? T0.name + ' 써 보는 중' : { '@medal': '오늘은 결승', '@debut': '오늘은 개막전', '@duel': '오늘은 라이벌전' }[P.id] || '오늘은 겨울 경기';
+      el.querySelector('p').textContent = T0 ? '다음 한 경기가 끝나면 쓰던 모습으로 돌아와요.' : '경기 날까지 이 모습이고 내일 쓰던 모습으로 돌아와요.';
+    }
+    if (C0) el.querySelector('b').textContent = P.early ? '다음 경기는 ' + COMP[P.id][0] : '오늘은 ' + COMP[P.id][0] + ' 날';
+    if (C0) el.querySelector('p').textContent = P.trial ? '오늘 하루 이 대회 모습을 통째로 써 봐요.' : '경기 날까지 이 대회 모습이에요.';
     el.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-cday]'); if (!b) return;
       if (b.getAttribute('data-cday') === 'back') undo(); else { bar(null); try { Y.loadMod('fanchat', function () { Y.shop.open('comp'); }); } catch (er) { } }
@@ -149,8 +213,12 @@
     document.body.appendChild(el); bar.t = setTimeout(function () { el.remove(); }, 15000);
   }
   // the overlay set of a match already played, for its result window ('' = as worn now)
-  function setOf(g, d) { var id = obj('yagobi.comp.now').id && owned(d) && g && idOf(g.comp, d), c = cfg(); return id && c.on === 1 && !c.off[id] && READY[COMP[id][2]] ? COMP[id][2] : ''; }
-  Y.mods.compday = { tick: tick, setOf: setOf, undo: undo, COMP: COMP, READY: READY, cfg: cfg, owned: owned, tried: function () { return obj('yagobi.comp.tried'); }, now: function () { return obj('yagobi.comp.now').id || ''; },
+  function setOf(g, d) {
+    var w = obj('yagobi.comp.now'), id = w.id && g && idOf(g.comp, d), c = cfg(); if (String(w.id).charAt(0) === '@' && g && day(g.date) === String(w.at).split('|')[1]) return setFor(w.id);
+    if (!owned(d, id)) id = ''; return id && c.on === 1 && !c.off[id] && READY[COMP[id][2]] ? COMP[id][2] : '';
+  }
+  Y.mods.compday = { tick: tick, setOf: setOf, look: look, undo: undo, COMP: COMP, READY: READY, cfg: cfg, owned: owned, tried: function () { return obj('yagobi.comp.tried'); }, now: function () { var id = obj('yagobi.comp.now').id || ''; return COMP[id] ? id : ''; }, wearing: function () { return obj('yagobi.comp.now').id || ''; },
+    single: single, OCC: OCC, trialStart: trialStart, trialUsed: trialUsed, trialNow: function () { var d = Y.state && Y.state.data, t = d && trial(d); return t ? t.set : ''; }, trialEnd: function () { put('yagobi.comp.try', null); return tick(Y.state && Y.state.data); },
     sale: function () { return Object.keys(COMP).every(function (k) { return READY[COMP[k][2]]; }); },   // sold only when all sixteen looks are in the build
     set: function (c) { put('yagobi.comp.cfg', JSON.stringify(c)); put('yagobi.comp.skip', null); return tick(Y.state && Y.state.data); },
     _t: { idOf: idOf, country: country, today: today, target: target, pick: pick, KEYS: KEYS } };

@@ -78,7 +78,7 @@ namespace SeasonReview
         private DateTime _popupVerifiedUntil;
         private sealed record CompletedPanel(string Key, string Season, DateTime GameDate, PanelModel Model, bool Prepared = false);
         private sealed record PreparedPopup(string Key, DateTime Date, PanelModel Model);
-        private sealed record PreparingReport(Job Job, string Key, GameRecord Raw, string Folder, Task<SeasonData> Work);
+        private sealed record PreparingReport(Job Job, string Key, GameRecord Raw, string Folder, Task<ReviewDraft> Work);
         private sealed record SavingReport(Job Job, string Key, Task<string> Work);
         private PreparingReport _preparingReport;
         private SavingReport _savingReport;
@@ -103,7 +103,13 @@ namespace SeasonReview
         private Action<PanelModel> _panelShow;
         private bool _panelUserWaiting;   // recap-fast-v1: the player is looking at '불러오는 중' (not a quiet pre-read)
 
-        public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
+        public SeasonController(Il2CppSystem.Object owner)
+        {
+            _owner = owner;
+            _inboxTick = _inboxReader.Tick;
+            _otherWrites = () => _subWriter.Busy;
+            _officeTick = () => OfficeHost.Tick(_otherWrites);
+        }
         internal MonoBehaviour CaptureHost => _owner as MonoBehaviour;
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
@@ -139,6 +145,9 @@ namespace SeasonReview
         }
 
         private readonly SubWriter _subWriter = new();
+        private readonly InboxReader _inboxReader = new();
+        private readonly Action _inboxTick, _officeTick;
+        private readonly Func<bool> _otherWrites;
         private int _compatFrames;
 
         /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
@@ -180,6 +189,9 @@ namespace SeasonReview
                 PanelWatch.Tick(); // fm-panel-v1: FM's 경기 설정 window / 전술 조정 dropdown shown in a match (read only, never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _fmLink.Tick(GameBusy()); // fm-link-v1: what FM shows, and the FM screen the dashboard asked for (never throws)
+                Compat.Run("office", _officeTick);   // office-v1 감독실: FM control, only while its page is open
+                _inboxReader.HoldAutomatic = GameBusy();
+                if (!_subWriter.Busy) Compat.Run("inbox", _inboxTick);   // 받은 편지함 (read only), only when a page asked
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
@@ -617,7 +629,8 @@ namespace SeasonReview
                         NoteMonthRead(data);
                         (_panelShow ?? show)(model);
                     }, message => Plugin.L.LogWarning(message),
-                    prepareDetails: (data, cancellation) => ReadDetails(data, panelFolder, cancellation));
+                    prepareDetails: (data, cancellation) => ReadDetails(data, panelFolder, cancellation), knownMoney: KnownMoney);
+                CheckMoneyCache();
                 _panelRead.Start();
             }
             catch (Exception e)
@@ -2079,6 +2092,7 @@ namespace SeasonReview
             var key = job is Job.AchievementCheck or Job.LiveRefresh ? SeasonEnd.KeyOf(raw) : _seasonKey ?? SeasonEnd.KeyOf(raw);
             var folder = Plugin.ReportFolder();
             PublishLeagueContext(raw, folder);
+            CheckMoneyCache();
             _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
             {
                 FirstUse.Rehearse(raw, Plugin.LoadStrings, Plugin.Version);   // first-read-v1
@@ -2087,7 +2101,7 @@ namespace SeasonReview
                 if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
                     || SeasonEnd.KeyOf(raw) != key)) return null;
                 ReadDetails(data, folder, CancellationToken.None);
-                return data;
+                return new ReviewDraft(data, Plugin.LoadStrings(), KnownMoney, Plugin.Version);   // review-aside-v1
             }));
         }
 
@@ -2113,7 +2127,8 @@ namespace SeasonReview
             _preparingReport = null;
             try
             {
-                var data = pending.Work.GetAwaiter().GetResult();
+                var draft = pending.Work.GetAwaiter().GetResult();
+                var data = draft?.Data;
                 if (data == null)
                 {
                     _nextSameDayCheck = DateTime.UtcNow.AddSeconds(30);
@@ -2121,9 +2136,11 @@ namespace SeasonReview
                     return;
                 }
                 long buildStart = System.Diagnostics.Stopwatch.GetTimestamp();
-                var strings = Plugin.LoadStrings();
+                if (draft.Ask(Money)) { _preparingReport = pending with { Work = Task.Run(draft.Write) }; return; }
+                draft.Finish(Money);
+                var strings = draft.Strings;
                 NoteMonthRead(data);
-                var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
+                var document = draft.Document;
                 if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
                 FirstUse.NoteGameThread(buildStart, pending.Job.ToString());
                 if (ReferenceEquals(LiveHub.LastSeasonData, data))
@@ -2241,6 +2258,17 @@ namespace SeasonReview
         private static int _mainThreadId = -1;
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<double, string> MoneyCache =
             new System.Collections.Concurrent.ConcurrentDictionary<double, string>();
+
+        /// <summary>review-aside-v1: the amount as FM wrote it before, or null. Any thread.</summary>
+        internal static string KnownMoney(double pounds) => MoneyCache.TryGetValue(pounds, out var kept) ? kept : null;
+
+        /// <summary>Game thread, before a review is made: another currency chosen in FM makes the kept texts wrong.</summary>
+        private static void CheckMoneyCache()
+        {
+            const double Sample = 1_234_567;
+            string before = KnownMoney(Sample);
+            if (Money(Sample) is var now && before != null && before != now) { MoneyCache.Clear(); Money(Sample); }
+        }
 
         /// <summary>Call from Unity's main thread (Awake/Update) so <see cref="Money"/> knows where it may call FM.</summary>
         internal static void MarkMainThread()

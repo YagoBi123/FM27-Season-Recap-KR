@@ -1051,6 +1051,7 @@ namespace SeasonReview
                     det.hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents);
                     det.aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents);
                 }
+                OneRate(det);
                 if (live && !done) { int sl = LiveHub.Slice, lc = LiveHub.LeadCur; if (sl >= 0) det.cs = sl; if (lc >= 0) det.lcs = lc; }
                 // Optional display fields are requested on the full fixture read only.
                 if (f.Get("Competition.Name") != null) {
@@ -1475,7 +1476,16 @@ namespace SeasonReview
                 && (m.hMen != null || m.aMen != null)) play.ShotResult = m;
             if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
             else { _ftDetail.done |= m.done; _ftDetail.homeWon |= m.homeWon; _ftDetail.awayWon |= m.awayWon; _ftDetail.mscore = m.mscore ?? _ftDetail.mscore; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; }
+            OneRate(_ftDetail);
             _ftAt = DateTime.UtcNow;
+        }
+        // mom-rate-v1: FM keeps the man of the match's mark twice, and the two can differ by .1. The one in his own line is what FM's lists show.
+        private static void OneRate(Detail m)
+        {
+            if (string.IsNullOrWhiteSpace(m?.potm)) return;
+            foreach (var men in new[] { m.hMen, m.aMen })
+                if (men != null) foreach (var man in men)
+                    if (man != null && man.rating is > 0 && string.Equals(man.name, m.potm, StringComparison.OrdinalIgnoreCase)) { m.potmRating = man.rating; return; }
         }
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
         /// period, whether we are home, and the game's scorer text; null with no live match. Read only.</summary>

@@ -49,7 +49,11 @@ namespace SeasonReview
                     {
                         if (++count > MaxAsk) break;
                         if (!uint.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0) continue;
-                        if (Files.TryGetValue(id, out var file)) { if (file.Length > 0) have.Add(id); }
+                        if (Files.TryGetValue(id, out var file))
+                        {
+                            if (file.Length > 0 || FmFaces.File(id) != null) have.Add(id);
+                            else if (FmFaces.Other(id) && !match) busy = true;   // face-more-v1: no pack has him, FM may
+                        }
                         else if (!match && Files.Count + Wanted.Count < MaxIds) Wanted[id] = 1;
                     }
                 if (!match && !Wanted.IsEmpty)
@@ -96,16 +100,18 @@ namespace SeasonReview
             return true;
         }
 
-        internal static bool Has(uint id) => Files.TryGetValue(id, out var file) && file.Length > 0;
+        internal static bool Has(uint id) => Files.TryGetValue(id, out var file) && (file.Length > 0 || FmFaces.File(id) != null);
+        /// <summary>Another save: its newgens have the IDs of the last one's.</summary>
+        internal static void OtherSave() { Pictures.Clear(); Images.Clear(); }
         internal static bool Looked(uint id) => Files.ContainsKey(id);
 
         /// <summary>The photo of a man <see cref="Find"/> was asked for, or null while it is looked for and when no pack has it.</summary>
         internal static ArtworkImage Image(uint id)
         {
             if (Images.TryGetValue(id, out var image)) return image;
-            if (!Files.TryGetValue(id, out var file) || file.Length == 0) return null;
-            image = ReportArtwork.PackImage(file);
-            if (image == null) { Files[id] = ""; return null; }
+            if (!Files.TryGetValue(id, out var file)) return null;
+            if (file.Length > 0 && (image = ReportArtwork.PackImage(file)) == null) Files[id] = "";
+            if (image == null && (image = FmFaces.Image(id)) == null) return null;
             if (Images.Count >= MaxPictures) Images.Clear();
             return Images[id] = image;
         }
@@ -129,6 +135,7 @@ namespace SeasonReview
                     {
                         Files[id] = found.TryGetValue(id, out var file) && !string.IsNullOrEmpty(file) ? file : "";
                         Wanted.TryRemove(id, out _);
+                        if (Files[id].Length == 0) FmFaces.Other(id);   // face-more-v1: FM's own face, once no match is on
                     }
                 }
             }
@@ -139,8 +146,9 @@ namespace SeasonReview
         /// <summary>GET /img/pface/{id}: the face as a small PNG, or null when no pack has it (or it was never asked for).</summary>
         public static byte[] Png(uint id)
         {
-            if (!Files.TryGetValue(id, out var file) || file.Length == 0) return null;
             if (Pictures.TryGetValue(id, out var cached)) return cached;
+            if (!Files.TryGetValue(id, out var file)) return null;
+            if (file.Length == 0 && (file = FmFaces.File(id)) == null) return null;
             byte[] png = null;
             try
             {

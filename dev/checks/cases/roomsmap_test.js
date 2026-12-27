@@ -6,8 +6,8 @@ const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'roomsmap-')), SRV = path.reso
 const BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8'));
 fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, speed: 5, start: 5, club: BASE.club }));
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (id, c, t) => { if (!c) bad++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
-const OLD = { trophy: 'trophy@room', 'trophy@cmp': 'trophy@year', 'trophy@gone': 'trophy@legend', 'trophy@wall': 'ach', pledge: 'ach', yach: 'ach', desk: 'desk@check', 'squad@list': 'squad@list' };
-const FIND = { '여름 계획': '보강 계획', '시즌 리캡': '공유하기', '클럽 위키': '구단 위키', '스쿼드 플랜': '뎁스 · 나이', '감독 인생': '내 모든 커리어', '이적 일기': '영입 진행 · 일지' };
+const OLD = { trophy: 'trophy@room', 'trophy@cmp': 'trophy@year', 'trophy@gone': 'trophy@legend', 'trophy@wall': 'ach', pledge: 'ach', yach: 'ach', desk: 'desk@check', 'squad@list': 'squad@list', stand: 'story', 'desk@value': 'desk@alert', xfer: 'scout', 'trophy@stat2': 'trophy@legend', 'trophy@chron': 'mcard', 'trophy@book': 'mcard', 'trophy@lives': 'mcard' };
+const FIND = { '여름 계획': '보강 계획', '시즌 리캡': '시즌 결산', '클럽 위키': '구단 위키', '스쿼드 플랜': '뎁스 · 나이', '감독 인생': '감독 커리어', '이적 일기': '스카우팅', '가판대': '신문', '통산 순위': '레전드관', '팔 선수': '계약 · 주급' };
 (async () => {
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' }); await sleep(1500); const b = await chromium.launch();
   try {
@@ -21,7 +21,7 @@ const FIND = { '여름 계획': '보강 계획', '시즌 리캡': '공유하기'
     const old = []; for (const k in OLD) { const c = await go(k); if (c !== OLD[k]) old.push(k + '→' + c); }
     ok('old', !old.length, '옛 주소 ' + Object.keys(OLD).length + '개 ' + old.join(', '));
     await p.evaluate(() => document.querySelector('#yfBtn').click()); await sleep(900);
-    const f = []; for (const q in FIND) { await p.keyboard.press('Control+A'); await p.keyboard.type(q); await sleep(300); if (!(await p.evaluate(t => document.body.innerText.includes(t), FIND[q] + '\n') || await p.getByText(FIND[q], { exact: true }).count())) f.push(q); }
+    const f = []; for (const q in FIND) { await p.keyboard.press('Control+A'); await p.keyboard.type(q); await sleep(700); if (!(await p.evaluate(t => [...document.querySelectorAll('[class*="yf-"]')].some(e => e.offsetWidth && e.innerText.replace(/\s+/g, ' ').includes('▦ ' + t + ' ')), FIND[q]))) f.push(q); }
     ok('find', !f.length, '옛 이름으로 찾기 ' + f.join(', '));
     ok('errors', !er.length, er.slice(0, 3).join(' | '));
   } finally { await b.close(); srv.kill(); fs.rmSync(RUN, { recursive: true, force: true }); }

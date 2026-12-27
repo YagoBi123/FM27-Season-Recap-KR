@@ -1276,7 +1276,7 @@ function render(...args){
 function draw20(top=0,a='',k=''){
  stop20();
  dispose();dispose=()=>{};
- skin100();archive=null;const body=sel.arc?draw30():(tab==='hero'?'<div class="brief200"><div><small>먹빛　·　'+esc(m.today)+'</small><h2>'+esc(m.next[0]?m.next[0].opp+'전 준비':'감독 브리핑')+'</h2><p>'+esc(form(m.games.slice(0,5)))+'　·　계약 점검 '+m.exp.length+'명　·　부상 표시 '+m.health.length+'명</p></div>'+make('arc:desk3','먹빛 홈 열기 ↗','gold')+'</div>':'')+({hero:person,house,film})[tab]()+block('야고비 바로가기',line(...[['rival','라이벌'],['tactic','전술'],['scout','영입 비교'],['lab','데이터 분석'],['story','구단 신문'],['trophy@chron','감독 연대기']].map(([k,v])=>make('go:'+k,v+' ↗'))));
+ skin100();archive=null;const body=sel.arc?draw30():(tab==='hero'?'<div class="brief200"><div><small>먹빛　·　'+esc(m.today)+'</small><h2>'+esc(m.next[0]?m.next[0].opp+'전 준비':'감독 브리핑')+'</h2><p>'+esc(form(m.games.slice(0,5)))+'　·　계약 점검 '+m.exp.length+'명　·　부상 표시 '+m.health.length+'명</p></div>'+make('arc:desk3','먹빛 홈 열기 ↗','gold')+'</div>':'')+({hero:person,house,film})[tab]()+block('야고비 바로가기',line(...[['rival','라이벌'],['tactic','전술'],['scout','영입 비교'],['lab','데이터 분석'],['story','구단 신문'],['mcard','감독 커리어']].map(([k,v])=>make('go:'+k,v+' ↗'))));
  hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
  $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice;
