@@ -772,6 +772,15 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "application/octet-stream", inm);
                 return;
             }
+            // goal-bar-v1: a competition's goal bar as a film for the previews, /goalbar/<id>-<goal 0..2>-<english 0|1>-<size in %>-<still 0|1>
+            if (path.StartsWith("/goalbar/", StringComparison.Ordinal))
+            {
+                var ask = System.Text.RegularExpressions.Regex.Match(path, "^/goalbar/([a-z]{3,6})-([0-2])-([01])-([1-9][0-9])-([01])$"); byte[] film = null;
+                try { if (ask.Success) film = GoalBarFilm.Make(ask.Groups[1].Value, ask.Groups[2].Value[0] - '0', ask.Groups[3].Value == "1", int.Parse(ask.Groups[4].Value, System.Globalization.CultureInfo.InvariantCulture) / 100f, ask.Groups[5].Value == "1"); } catch (Exception) { film = null; }
+                if (film == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "application/octet-stream", film);
+                return;
+            }
             // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
             // so every v6 rule was missing on the PC (white unstyled buttons on 홈 and 매치센터); the dev mock server served them.
             if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
