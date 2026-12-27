@@ -11,26 +11,29 @@ namespace SeasonReview
     internal static class CastStore
     {
         internal const int MaxBodyBytes = 1_200_000;
-        private const int MaxWaiting = 3, KeepKeys = 40, MaxRows = 60;
+        private const int MaxWaiting = 3, KeepKeys = 40, MaxRows = 60, MaxPictures = 16;
+        private const string PictureKeys = "polu" + CastList.Keys;   // two faces, the league, our crest, the crest of each row
 
         /// <summary>All graphics, in the order of the settings. "board" is the goal on the scoreboard: a look to choose instead of the big GOAL, so it is off at first.</summary>
-        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,race,duel,point,tag,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,lead,run,race,duel,point,tag,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
         /// <summary>What came later than the switches: whoever has saved a list before (no "v2" in it) gets the new ones on as well, once; all switched off stays off.</summary>
-        internal const string Later = "free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal const string Later = "lead,run,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
         internal static string Full(string list)
         {
-            if (string.IsNullOrEmpty(list)) list = First; var has = new List<string>(list.Split(',')); if (has.Contains("none") || has.Contains("v2")) return list;
-            foreach (string kind in Later.Split(',')) if (!has.Contains(kind)) has.Add(kind); has.Add("v2"); return string.Join(",", has);
+            if (string.IsNullOrEmpty(list)) list = First; var has = new List<string>(list.Split(',')); if (has.Contains("none") || has.Contains("v3")) return list;
+            if (has.Contains("v2")) { if (has.Contains("film")) foreach (string late in new[] { "lead", "run" }) if (!has.Contains(late)) has.Add(late); has.Add("v3"); return string.Join(",", has); }   // cast-lead-v1: who has the film after a goal gets the ranking after it as well, and the way through a cup (cast-run-v1); 적게 stays as short as it is
+            foreach (string kind in Later.Split(',')) if (!has.Contains(kind)) has.Add(kind); has.Add("v2"); has.Add("v3"); return string.Join(",", has);
         }
         internal static string On() => Full(InFmCfg.GetStr("ui", "cast", First));
-        internal const string First = "long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal const string First = "long,dir,path,film,xi,tower,lead,run,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
 
-        internal sealed class Row { internal string A = "", B = "", C = ""; internal double V, W; internal int On, Ink = -1; }
+        internal sealed class Row { internal string A = "", B = "", C = ""; internal double V, W, X = double.NaN; internal int On, Ink = -1; }
 
         internal sealed class Show
         {
             internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = "", League = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN;
-            internal readonly List<Row> Rows = new(); internal long Until; internal bool Twice;
+            internal readonly List<Row> Rows = new(); internal long Until; internal bool Twice, Goal;   // Goal: it belongs to the goal that has just been scored
+            internal string Held = "another graphic was on";   // lead-why-v1: what kept it waiting when it was looked at last
             internal readonly Dictionary<string, byte[]> Pictures = new();
         }
 
@@ -50,6 +53,9 @@ namespace SeasonReview
         internal static Dictionary<string, double> Pens => _pens;
         internal static Dictionary<string, double> PenGoals => _penGoals;
 
+        /// <summary>Which competition the page takes this match for (the ids of live/mod-compday.js); "" = none of the sixteen, or not told yet.</summary>
+        internal static string CompOf(string match) => _comp is { } c && match is { Length: > 0 } && c[0].StartsWith(match, StringComparison.Ordinal) ? c[1] : "";
+        private static volatile string[] _comp;
         internal static bool Receive(string body)
         {
             try
@@ -71,6 +77,7 @@ namespace SeasonReview
                     _ratings = Read(rat, .1, 10);
                 }
                 if (root.TryGetProperty("want", out var want) && want.ValueKind == JsonValueKind.Object) Wish(Text(want, "k", 8), Text(want, "v", 24), Text(want, "n", 60), Text(want, "m", 200));
+                if (root.TryGetProperty("comp", out var comp) && comp.ValueKind == JsonValueKind.Object) _comp = new[] { Text(comp, "m", 200), Text(comp, "id", 8) };   // cast-enter-v1
                 return !root.TryGetProperty("show", out var show) || Add(Read(show));
             }
             catch (Exception) { return false; }
@@ -98,11 +105,11 @@ namespace SeasonReview
         internal static void Told(string kind, params string[] words) { lock (Gate) { _told++; _kind = kind; _words = words; } }
 
         /// <summary>The answer to every post: taken or not, the graphics that are switched on, and the one shown last.</summary>
-        internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = On().Replace(",v2", ""), n = _told, kind = _kind, w = _words }); }
+        internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = On().Replace(",v2", "").Replace(",v3", ""), n = _told, kind = _kind, w = _words }); }
         internal static bool IsOn(string kind) => Array.IndexOf(On().Split(','), kind) >= 0;
 
         /// <summary>Another match: what waits for an older one goes. What the page sent for this one stays, also when it came before FM's pitch was looked at.</summary>
-        internal static void Keep(string match) { if (_wishFor.IndexOf(match, StringComparison.Ordinal) < 0) NoWants(); lock (Gate) { Waiting.RemoveAll(s => s.Key.IndexOf(match, StringComparison.Ordinal) < 0); _count = Waiting.Count; } }
+        internal static void Keep(string match) { if (_wishFor.IndexOf(match, StringComparison.Ordinal) < 0) NoWants(); lock (Gate) { Lose(s => s.Key.IndexOf(match, StringComparison.Ordinal) < 0, "the match was left"); _count = Waiting.Count; } }
         internal static bool Has(string kind) { if (_count == 0) return false; lock (Gate) return Waiting.Exists(s => s.Kind == kind); }
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } }
@@ -114,13 +121,25 @@ namespace SeasonReview
             lock (Gate)
             {
                 long now = Environment.TickCount64;
-                Waiting.RemoveAll(s => now > s.Until);
+                Lose(s => now > s.Until, "its time ran out");
                 int at = fits == null ? 0 : Waiting.FindIndex(fits);
                 var first = at >= 0 && at < Waiting.Count ? Waiting[at] : null;
                 if (first != null) Waiting.RemoveAt(at);
                 _count = Waiting.Count;
                 return first;
             }
+        }
+
+        /// <summary>Another goal, or this one was taken back: what still waits for it is old.</summary>
+        internal static void DropGoal() { if (_count == 0) return; lock (Gate) { Lose(s => s.Goal, "another goal, or this one was taken back"); _count = Waiting.Count; } }
+
+        // lead-why-v1: a graphic of a goal that waited and never came is told once, for the log.
+        private static volatile string _lost;
+        internal static string TakeLost() { if (_lost == null) return null; lock (Gate) { string s = _lost; _lost = null; return s; } }
+        private static void Lose(Predicate<Show> which, string why)
+        {
+            foreach (var s in Waiting) if (s.Goal && which(s)) _lost = (_lost == null ? "" : _lost + " / ") + "no " + s.Kind + " after our goal: " + why + " · it waited for: " + s.Held;
+            Waiting.RemoveAll(which);
         }
 
         /// <summary>A graphic that was pushed out right after it came waits for its moment once more.</summary>
@@ -152,20 +171,20 @@ namespace SeasonReview
             if (e.ValueKind != JsonValueKind.Object) return null;
             var s = new Show { Key = Text(e, "key", 160), Kind = Text(e, "kind", 8), Title = Text(e, "title", 60), Sub = Text(e, "sub", 80), Note = Text(e, "note", 80), Tag = Text(e, "tag", 40), League = Text(e, "lg", 8),
                 Us = Colour(e, "us"), Them = Colour(e, "them") };
-            if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point")) return null;
-            s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN);
+            if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point" or "lead" or "run")) return null;
+            s.Goal = Number(e, "goal", 0) == 1; s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN);
             s.Until = Environment.TickCount64 + (long)(Math.Clamp(Number(e, "wait", 25), 1, 600) * 1000);
             if (e.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
                 foreach (var r in rows.EnumerateArray())
                 {
                     if (s.Rows.Count >= MaxRows || r.ValueKind != JsonValueKind.Object) break;
-                    s.Rows.Add(new Row { A = Text(r, "a", 24), B = Text(r, "b", 24), C = Text(r, "c", 24), V = Number(r, "v", 0), W = Number(r, "w", 0), On = (int)Math.Clamp(Number(r, "on", 0), 0, 255), Ink = Colour(r, "ink") });
+                    s.Rows.Add(new Row { A = Text(r, "a", 24), B = Text(r, "b", 24), C = Text(r, "c", 24), V = Number(r, "v", 0), W = Number(r, "w", 0), X = Number(r, "x", double.NaN), On = (int)Math.Clamp(Number(r, "on", 0), 0, 255), Ink = Colour(r, "ink") });
                 }
-            int least = s.Kind switch { "flow" => 6, "tower" => 3, "race" => 2, "duel" => 3, _ => 0 };
+            int least = s.Kind switch { "flow" => 6, "tower" or "lead" => 3, "race" => 2, "duel" => 3, "run" => 2, _ => 0 };
             if (s.Rows.Count < least || s.Kind == "point" && s.Title.Length == 0) return null;
             if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object)
                 foreach (var one in img.EnumerateObject())
-                    if (s.Pictures.Count < 5 && one.Name is "p" or "o" or "l" or "u" or "0" or "1" or "2" && one.Value.ValueKind == JsonValueKind.String && one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) s.Pictures[one.Name] = bytes;
+                    if (s.Pictures.Count < MaxPictures && one.Name.Length == 1 && PictureKeys.Contains(one.Name[0]) && one.Value.ValueKind == JsonValueKind.String && one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) s.Pictures[one.Name] = bytes;
             return s;
         }
 

@@ -48,13 +48,13 @@ namespace Yagobi
 
         public static bool HotChosen { get { try { return File.Exists(HotFile); } catch (Exception) { return false; } } }
 
-        /// <summary>The game folder has the FM-켠-채 loader (AI edition, core\current.txt).</summary>
+        /// <summary>The game folder has the FM-켠-채 loader (core\current.txt).</summary>
         public static bool HotLoader(UpdateInfo info)
         {
             try
             {
-                if (info?.GameDir == null || info.Edition != "AI") return false;
-                string plugin = Path.Combine(info.GameDir, "BepInEx", "plugins", "SeasonRecapAI");
+                if (info?.GameDir == null || info.Edition == null) return false;
+                string plugin = Path.Combine(info.GameDir, "BepInEx", "plugins", info.Edition == "AI" ? "SeasonRecapAI" : "SeasonRecapKR");
                 return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !Updater.OnePiece(plugin);
             }
             catch (Exception) { return false; }
@@ -197,7 +197,19 @@ namespace Yagobi
             // Older than two days: not news any more.
             DateTime when;
             if (DateTime.TryParseExact(at, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out when) && (DateTime.Now - when).TotalDays > 2) return null;
+            // A failed try is old news once another version came in (by hand, or a later update).
+            if (result != "ok" && Replaced(Get(last, "from"))) return null;
             return new[] { result, Get(last, "from"), Get(last, "to"), Get(last, "error"), Get(last, "hot") };
+        }
+
+        private static bool Replaced(string from)
+        {
+            try
+            {
+                bool ai; string have, dir = Updater.GameDir(); Version a, b;
+                return dir != null && Updater.Installed(dir, out ai, out have) && Version.TryParse(have ?? "", out a) && Version.TryParse(from, out b) && a != b;
+            }
+            catch (Exception) { return false; }
         }
 
         public static void MarkShown()

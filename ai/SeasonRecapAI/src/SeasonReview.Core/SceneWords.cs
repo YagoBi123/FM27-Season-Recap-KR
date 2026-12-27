@@ -27,7 +27,7 @@ namespace SeasonReview
             ["오늘 최우수 선수"] = "Man of the match", ["골문을 지켰어요"] = "Kept it out", ["페널티를 막았어요"] = "Penalty saved",
             // moment-more-v1
             ["킥오프"] = "KICK-OFF", ["퇴장"] = "RED CARD", ["교체 골"] = "SUPER SUB", ["순위 변동"] = "TABLE", ["이대로 끝나면"] = "As it stands", ["잔류 확정"] = "SAFE", ["1위 등극"] = "TOP SPOT",
-            ["승부차기 승리"] = "WON ON PENS", ["다음 라운드 진출"] = "THROUGH", ["역전승"] = "COMEBACK WIN", ["더비 승리"] = "DERBY WIN", ["상위 팀 격파"] = "GIANT KILLING", ["대승"] = "BIG WIN", ["무실점 승리"] = "CLEAN SHEET",
+            ["승부차기 승리"] = "WON ON PENS", ["다음 라운드 진출"] = "THROUGH", ["역전승"] = "COMEBACK WIN", ["더비 승리"] = "DERBY WIN", ["상위 팀 격파"] = "GIANT KILLING", ["대승"] = "BIG WIN", ["무실점 승리"] = "CLEAN SHEET", ["징크스 탈출"] = "JINX BROKEN", ["원정 승리"] = "AWAY WIN",
             ["리그 경기 기준"] = "League matches", ["기대 득점"] = "xG", ["슈팅"] = "Shots", ["유효 슈팅"] = "On target", ["점유율"] = "Possession", ["골"] = "Goal", ["도움"] = "Assist", ["키패스"] = "Key pass", ["태클"] = "Tackle", ["가로채기"] = "Intercept",
             ["리그 투"] = "League Two", ["리그 원"] = "League One", ["챔피언십"] = "Championship", ["프리미어리그"] = "Premier League", ["K리그1"] = "K League 1", ["분데스리가"] = "Bundesliga"
         };
@@ -56,6 +56,9 @@ namespace SeasonReview
             On(@"^(.+) \(자책골?\)$", m => m.Groups[1].Value + " (OG)"),
             On(@"^(.+) 득점$", m => m.Groups[1].Value + " SCORE"),
             On(@"^감독 통산 (\d+)승$", m => m.Groups[1].Value + " WINS AS MANAGER"),
+            On(@"^홈 무패 (\d+)경기$", m => m.Groups[1].Value + " UNBEATEN AT HOME"),
+            On(@"^경기 공은 (.+)에게$", m => "The match ball goes to " + m.Groups[1].Value),
+            On(@"^(\d+)경기 만에 이겼어요$", m => "First win in " + m.Groups[1].Value + " meetings"),
             On(@"^(\d+)연승$", m => m.Groups[1].Value + " WINS IN A ROW"),
             On(@"^(\d+)위$", Nth),
             On(@"^(\d+)위에서$", m => "from No. " + m.Groups[1].Value),

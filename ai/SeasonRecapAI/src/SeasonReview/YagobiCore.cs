@@ -62,7 +62,7 @@ namespace SeasonReview
         /// <summary>The dashboard server answers (or is switched off in the config): the loader's health check after a start.</summary>
         public static bool Healthy()
         {
-            try { return LiveServer.Running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value; }
+            try { return LiveServer.Running || LiveServer.Waiting || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value; }
             catch (Exception) { return false; }
         }
 
@@ -83,6 +83,7 @@ namespace SeasonReview
             try { LiveServer.Stop(); } catch (Exception e) { problem = (problem == null ? "" : problem + "; ") + "server: " + e.Message; }
             try { UpdateNotice.Stop(); } catch (Exception) { }
             try { Plugin.Unhook(); } catch (Exception) { }
+            try { KickWatch.Stop(); } catch (Exception) { }
             try { LiveHub.Release(); } catch (Exception) { }
             try { Diagnostics.Note("야고비 본체 " + Plugin.Version + " 멈춤 (FM 켠 채 업데이트)"); Diagnostics.Stop(); } catch (Exception) { }
             return problem;

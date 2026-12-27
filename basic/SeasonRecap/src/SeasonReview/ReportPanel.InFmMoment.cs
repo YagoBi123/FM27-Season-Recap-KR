@@ -12,7 +12,7 @@ namespace SeasonReview
 {
     // momentfx-v1 (jacob 12-22 "ㅇㅇ 다만들어바" + "나오는 타이밍도 잘 만들어" + "연장이나 승부차기같은 변수도생각하고" + "1,2차전있는경우도생각하고"):
     // the win, title/promotion, MOM and save scenes bought in the coin shop, played over FM (where and how big: ReportPanel.InFmMomentBand.cs).
-    // Win, title and MOM: the page decides (live/mod-moment.js) and posts one scene. Save: the page only says which scene is worn and who
+    // Win, title and MOM: the page decides (live/mod-moment.js) and posts one scene. Save (penalties only): the page only says which scene is worn and who
     // our keeper is; FM's own commentary line starts it. Nothing worn = no document, no pictures, no walk through FM's screens.
     // One thing at a time: a goal plate always comes first and a scene starts .6 s after it has gone.
     internal sealed partial class ReportPanel
@@ -222,14 +222,22 @@ namespace SeasonReview
                 PoseMoment(v, (float)age);
                 return;
             }
-            if (!HeardSave(now, armed, match) || goal || _open || !Calm(now, CalmShort) || _moment?.Playing == true || match.replay == "True" || _momentCount.GoalNear(Seconds(now)) ||
+            if (!HeardSave(now, armed, match) || !PenaltyNow(now, match) || goal || _open || !Calm(now, CalmShort) || _moment?.Playing == true || match.replay == "True" || _momentCount.GoalNear(Seconds(now)) ||
                 (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap || (now - _momentSaveAt).TotalSeconds < SaveAgain) return;
-            _momentSaveAt = now; _momentCount.Shown(Seconds(now), _momentCounted);
+            _momentSaveAt = now; _momentCount.Shown(Seconds(now), _momentCounted); _momentSpot.Over(Seconds(now));
             Plugin.L.LogInfo("[moment] save scene for: " + (_momentCounted ? "the count, after " + _momentBusyLine : _momentLine));
-            v.Marks.Remove("pk");
-            if ((now - _momentSpotAt).TotalSeconds < 15 || IsShootoutPeriod(match.period)) v.Marks.Add("pk");
+            v.Marks.Add("pk");
             foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
             BeginMoment(v, now);
+        }
+
+        private readonly PenaltyWatch _momentSpot = new();
+        private bool PenaltyNow(DateTime now, LiveMatch.Detail match) => _momentSpot.Open(Seconds(now)) || IsShootoutPeriod(match.period);
+        /// <summary>save-pen-v1: the ball lies on the penalty spot (the places the match graphics have read anyway).</summary>
+        private void NoteMomentSpot(DateTime now)
+        {
+            if (_momentArmed == null || CastPlay.Spot(_castFeed.Ring) is not { } pen) return;
+            if (pen.Ours) _momentSpot.Over(Seconds(now)); else _momentSpot.Foe(Seconds(now));
         }
 
         private static bool IsShootoutPeriod(string p) => p != null &&
@@ -237,7 +245,7 @@ namespace SeasonReview
 
         // ---- FM's commentary line (read only) ----------------------------------------------------------------------------------
 
-        private VisualElement _momentCom; private DateTime _momentComAt = DateTime.MinValue, _momentFindAt = DateTime.MinValue, _momentSpotAt = DateTime.MinValue, _momentShotAt = DateTime.MinValue;
+        private VisualElement _momentCom; private DateTime _momentComAt = DateTime.MinValue, _momentFindAt = DateTime.MinValue, _momentShotAt = DateTime.MinValue;
         private string _momentLine = ""; private IEnumerator<bool> _momentFind; private int _momentSaves, _momentMisses;
         private readonly Stack<VisualElement> _momentLabels = new(40);
 
@@ -280,7 +288,7 @@ namespace SeasonReview
             finally { _momentLabels.Clear(); }
             if (buffer.Slice(0, length).SequenceEqual(_momentLine.AsSpan())) return false;
             string old = _momentLine, line = _momentLine = new string(buffer.Slice(0, length));
-            if (SaveLine.Penalty(line)) _momentSpotAt = now;
+            _momentSpot.Line(line, Seconds(now));
             if (old.Length > 0 && line.Contains(old, StringComparison.Ordinal) && SaveLine.By(old, armed.Keeper)) return false;
             bool save = SaveLine.By(line, armed.Keeper), held = !save && (now - _momentShotAt).TotalSeconds < 5 && SaveLine.Holds(line, armed.Keeper);
             // Every line with our keeper in it, so a wording that is still missing can be read from the log.
@@ -291,7 +299,7 @@ namespace SeasonReview
             return save || held;
         }
 
-        private readonly SaveCount _momentCount = new(); private DateTime _momentCountAt = DateTime.MinValue; private bool _momentCounted; private string _momentBusyLine;
+        private readonly SaveCount _momentCount = new(); private DateTime _momentCountAt = DateTime.MinValue; private bool _momentCounted; private string _momentBusyLine; private int _momentTheirs;
         private static double Seconds(DateTime at) => at.Ticks / (double)TimeSpan.TicksPerSecond;
 
         // FM's running totals as the one-second read already has them; no read of its own.
@@ -302,6 +310,8 @@ namespace SeasonReview
             if (match.replay == "True") return;   // a replay may show an earlier score
             var shots = LiveMatch.ReadStat(match.hStats, match.aStats, "ShotsOnTarget");
             if (!(match.mineHome ? shots.HasAway : shots.HasHome) || !int.TryParse(match.mineHome ? match.@as : match.hs, out int goals)) return;
+            if (goals > _momentTheirs) _momentSpot.Over(Seconds(now));
+            _momentTheirs = goals;
             int onTarget = (int)(match.mineHome ? shots.Away : shots.Home);
             if (_momentCount.Read(match.date + "|" + match.home + "|" + match.away, onTarget, goals, Seconds(now)))
                 Plugin.L.LogInfo("[moment] shots on target against us " + onTarget + ", goals " + goals + " at " + match.time);
@@ -362,7 +372,7 @@ namespace SeasonReview
                 v.Marks.Add("en");
                 foreach (var key in play.Text.Keys.ToArray()) play.Text[key] = SceneWords.En(play.Text[key]);
             }
-            int club = v.Ink = MomentClub(play.Club);
+            int club = v.Ink = MomentClub(play.Club, play.Id);
             var stop = v.Stop.Token; string comp = CompMark.Now;
             v.Work = Task.Run(() =>   // System and Core only on this worker
             {
@@ -381,9 +391,6 @@ namespace SeasonReview
                     try { var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320); MomentArt.Bleed(p.Rgba, p.Width, p.Height); Give(("@" + name, p.Width, p.Height, p.Rgba)); }
                     catch (Exception) { }   // a scene without that crest is still a scene
                 }
-                if (!save && v.Hangs && !play.Marks.Contains("half") && GoalPhotos.Read(GoalPhotos.Best(GoalPhotos.Lost(play.Numbers))) is { } shot)   // goal-photo-v1: hangs under the win on the dressing-room wall
-                    try { var p = ArtworkPixels.Decode(new ArtworkImage("image/jpeg", new Lazy<byte[]>(() => shot)), 704); Give(("@photo", p.Width, p.Height, p.Rgba)); }
-                    catch (Exception) { }
                 var kinds = v.Kind == "mom" && !v.Marks.Contains("half") ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { "half" } }   // for the dressing-room wall
                     : save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" }, new HashSet<string>(v.Marks) { save ? "pk" : "wide", save ? "pk" : "half" } } : new[] { v.Marks };
                 var done = new HashSet<string>();
@@ -395,9 +402,10 @@ namespace SeasonReview
         }
 
         // The same rule as the goal scenes: the colour is brought down until white letters read on it, and a white or grey club gets our red.
-        private int MomentClub(int club)
+        private int MomentClub(int club, string scene = null)
         {
             var c = club >= 0 ? (Color)Pc((byte)(club >> 16), (byte)(club >> 8), (byte)club) : TryGetOurClubColor() ?? Pc(213, 18, 46);
+            if (scene?.Length == 5 && CompArt.Dyed(scene.Substring(0, 4))) return CompArt.Yarn(BandRgb(c));
             float top = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), low = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
             if (top - low < .12f && top > .35f) c = Pc(213, 18, 46);
             else if (c.r > .7f && c.g > c.r * .6f && c.b < c.g * .6f) c.g *= .72f;

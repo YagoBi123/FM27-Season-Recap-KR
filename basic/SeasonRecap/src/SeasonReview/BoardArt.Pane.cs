@@ -118,8 +118,6 @@ namespace SeasonReview
                     case "hanji": t.Rest = 0xb3a68b; t.Track = 0xd8ccb2; t.Bar = 0x17130f; break;
                     case "dlab": t.Rest = 0x6a4a92; t.Track = 0x341d52; t.Bar = 0xf7478f; break;
                     case "metro": t.Rest = 0xaab2bf; t.Track = 0xdde1e8; t.Round = 3f; t.Bar = 0x1f4fd8; break;
-                    case "isle": t.Rest = 0x8f6a94; t.Track = 0x57215e; t.Round = 8f; t.Bar = 0x00ff85; break;
-                    case "nova": t.Rest = 0x5d68b4; t.Track = 0x1d2768; t.Bar = 0x9fd8ff; break;
                     case var id when CompArt.Of(id) is { } o: t.Rest = Mix(o.Track, o.Theirs, .5f); t.Track = o.Track; t.Round = Math.Min(o.Round, 8f); t.Bar = o.Hot; break;
                 }
                 return t;

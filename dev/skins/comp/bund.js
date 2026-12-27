@@ -2,7 +2,7 @@
   function rail(H, T) {
     return '<div class="ud-rl" style="--n:' + T.length + '">' + T.map(function (r, i) { var o = r.mine; return '<button type="button" class="ud-p' + (o ? ' us' : '') + ' z-' + esc(r.zone || 'no') + '" ' + tblGo + ' title="' + esc((r.pos || i + 1) + '위 ' + r.team + (H.K.zone && H.K.zone(r.zone) ? '\n' + H.K.zone(r.zone) : '')) + '">' + crest(H.d, H.K, r.team) + '<b>' + r.points + '</b><em>' + (r.pos || i + 1) + '</em></button>'; }).join('') + '</div>';
   }
-  LUX = { '': ['b', '|stx', 'bund'], dfb: ['t', 'stx', 'dfb'], dsc: ['d', '|stx', 'dsc'] };
+  LUX = { '': ['b', 'Gsfx', 'bund'], dfb: ['p', 'Bosx', 'dfb'], dsc: ['b', 'Wsfx', 'dsc'] };
   TH.big = function (p) {
     return '<button type="button" class="cp-ph cp-big" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기"><strong>' + (p.number || '') + '</strong>' + face(p) + '</button><div class="cp-bd"><h2>' + esc(clean(p.name)) + '</h2><p class="cp-ps">' + who(p) + '</p>' + stats(p) + '<button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button></div>';
   };

@@ -292,6 +292,19 @@
     var g = (d.next || []).filter(function (x) { return x && x.opp && day(x.date) > o.day && key(x.comp) === key(o.comp); }).sort(function (a, b) { return day(a.date).localeCompare(day(b.date)); })[0], n = g ? Math.round((Date.parse(day(g.date)) - Date.parse(o.day)) / 864e5) : 0;
     return n > 0 && n <= 60 ? { g: g, days: n, leg2: o.leg === 1 && key(cn(g.opp)) === key(o.opp) } : null;
   }
+  // cast-run-v1 (jacob 12-27 "45번과 47번"): the steps of the broadcast card 여기까지 온 길. Only ties we won and whose stage FM names; null = nothing certain to show.
+  function road(d, m) {
+    var o = on(d, m); if (!o || o.group || o.playoff) return null;
+    var P = o.leg === 2 && firstLeg(o) ? o.prev.slice(0, -1) : o.prev, now = o.final ? '결승' : o.semi ? '준결승' : stg(o.stage); if (!now || /조별|리그/.test(now)) return null;
+    var won = ties(P, UEFA.test(o.comp)).filter(function (x) { return !x.group && stg(x.st || x.stage) && x.f + x.pen / 2 > x.a; });
+    if (!won.length) return null;
+    var short = function (s) { return s === '플레이오프' ? 'PO' : s; }, L = won.slice(-3).map(function (x) { return { a: short(stg(x.st || x.stage)), b: x.f + '-' + x.a, c: x.pen ? '승부차기' : x.two ? '합계' : '', on: 0 }; });
+    if (L.some(function (x) { return x.a === short(now); })) return null;   // a replay, or a stage that came twice: no straight way
+    L.push({ a: now, b: '', c: o.leg === 1 ? '1차전' : o.leg === 2 ? '2차전' : '', on: 1 });
+    // what still lies ahead is certain only from the last sixteen on
+    if (now === '16강') L.push({ a: '8강', on: 2 }); if (/^(16강|8강)$/.test(now)) L.push({ a: '준결승', on: 2 }); if (now !== '결승') L.push({ a: '결승', on: 2 });
+    return { rows: L.slice(-6), name: o.name, comp: o.comp };
+  }
   // 정보판: h = the board's own helpers { text, ln, man, solo }. The shapes are the ones both boards already draw.
   function cards(d, m, t, h) {
     var o = on(d, m), out = []; if (!o) return out;
@@ -371,6 +384,6 @@
   // On neutral ground nobody is at home: such a line is not said.
   function venueWord(t) { return /원정|(^|[^가-힣A-Za-z])(우리\s*)?홈(\s|에서|이|은|팬|관중|경기|구장|$)|안방/.test(String(t || '').replace(/<[^>]*>/g, '')); }
 
-  Y.cup = { fact: fact, on: on, cards: cards, kick: kick, lines: lines, result: result, board: board, say: say, talk: talk, facts: facts, venueWord: venueWord, short: shortComp, _t: { readStage: readStage, mustBeFinal: mustBeFinal, ties: ties, ro: ro, stg: stg } };
+  Y.cup = { fact: fact, on: on, road: road, cards: cards, kick: kick, lines: lines, result: result, board: board, say: say, talk: talk, facts: facts, venueWord: venueWord, short: shortComp, _t: { readStage: readStage, mustBeFinal: mustBeFinal, ties: ties, ro: ro, stg: stg } };
   (Y.mods = Y.mods || {}).cupday = Y.cup;
 })();

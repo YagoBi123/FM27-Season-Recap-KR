@@ -132,7 +132,7 @@ namespace SeasonReview
             if (GoalLabOn)
             {   // shop scenes in their own units: the plates' middle is 321, their upper edge depends on the scene
                 float top = GoalUpperEdge(GoalFxId);
-                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "news" => 458f, "gift" => 462f, "variety" => 484f, "dragon" => 474f, "space" => 468f, "trophy" => 462f, "isle" or "nova" => 414f, var comp when CompArt.Of(comp) != null => 414f, _ => 466f };
+                float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, "wcup" or "arena" => 470f, "kleague" => 488f, "news" => 458f, "gift" => 462f, "variety" => 484f, "dragon" => 474f, "space" => 468f, "trophy" => 462f, "marquee" or "stained" => 470f, "dancheong" or "origami" or "scratch" or "thunder" or "cake" => 468f, "isle" or "facup" or "shield" => 440f, "copa" => 434f, "bund" or "dsc" => 420f, "nova" or "roar" or "road" or "seri" or "coppa" or "sci" or "lcup" => 404f, "liga" or "sce" or "pokal" => 414f, var comp when CompArt.Of(comp) != null => 414f, _ => 466f };
                 float middle = GoalFxId == null ? LabTop + (names ? LabHigh + RowHigh : LabHigh) / 2f : (names ? (top + row + PairCell * PairSize) / 2f : 321f) - FxTop;
                 drop = (middle - LabBoxH / 2f) * v.Lab.U;
             }
@@ -143,13 +143,13 @@ namespace SeasonReview
         private static float GoalUpperEdge(string scene) => scene switch
         {
             "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "dlab" or "metro" => 200f, "isle" or "nova" => 162f,
-            "wcup" => 196f, "kleague" => 166f, "news" => 176f, "arena" => 132f, "gift" => 136f, "variety" => 132f, "dragon" => 118f, "space" => 160f, "trophy" => 126f, var comp when CompArt.Of(comp) != null => 162f, _ => 190f
+            "wcup" => 196f, "kleague" => 166f, "news" => 176f, "arena" => 132f, "gift" => 136f, "variety" => 132f, "dragon" => 118f, "space" => 160f, "trophy" => 126f, "marquee" => 133f, "dancheong" => 132f, "wave" => 180f, "stained" => 180f, "origami" => 140f, "scratch" => 183f, "thunder" => 134f, "blossom" => 150f, "cake" => 130f, var comp when CompArt.Of(comp) != null => 162f, _ => 190f
         };
 
         // How far the picture of a scene stays off the sides of its 1280 wide space.
         private static float GoalSideEdge(string scene) => scene switch
         {
-            "manga" or "pulse" => 20f, "arena" or "chant" => 29f, "brush" => 37f, "wcup" => 44f, "block" => 50f, "grass" or "shutter" => 51f, "variety" => 110f, "dragon" or "space" => 20f, "trophy" => 55f, "isle" or "nova" => 66f, var comp when CompArt.Of(comp) != null => 66f, _ => 58f
+            "manga" or "pulse" => 20f, "arena" or "chant" => 29f, "brush" => 37f, "wcup" => 44f, "block" => 50f, "grass" or "shutter" => 51f, "variety" => 110f, "dragon" or "space" => 20f, "trophy" => 55f, "seri" or "coppa" or "sci" => 46f, "pokal" => 48f, "dancheong" or "thunder" or "cake" => 30f, "isle" or "nova" => 66f, var comp when CompArt.Of(comp) != null => 66f, _ => 58f
         };
 
         // edge-free-v1 (jacob 12-26 "저 오른쪽위 밑으로 올리고싶은데 저기까지 안가"): the box of the scene is wider and higher than what is seen in it, and

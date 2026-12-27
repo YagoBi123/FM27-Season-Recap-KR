@@ -1116,8 +1116,9 @@
       BOOT = { mid:[m.date || '', m.home || '', m.away || ''].join('|'), min:min, g:g, lg:card.rank.league || '', pre:/^\d{4}-\d\d-\d\d$/.test(sd) && /^\d{4}-\d\d-\d\d$/.test(md) && sd < md };
     } catch (_) {}
   }
+  function leadOn() { try { return /(^|,)lead(,|$)/.test(localStorage.getItem('yagobi.cast.on') || ''); } catch (_) { return false; } }
   function bootCard(d, m, c1, c2) {
-    if (cupOf(d, m)) return null;   // cup-talk-v1
+    if (cupOf(d, m) || leadOn()) return null;   // cup-talk-v1; cast-lead-v1: the graphic after our goal tells it
     var mid = [m.date || '', m.home || '', m.away || ''].join('|'), min = Y.mcMinute ? +Y.mcMinute(m) : NaN, src = null;
     if (!Number.isFinite(min)) return null;
     if (BOOT && BOOT.mid === mid && min >= BOOT.min && min - BOOT.min <= 4) src = BOOT;
@@ -2682,7 +2683,7 @@
   function castCut(cards, m) {
     if (!Y.castAgo) return cards;
     var off = {}, up = function (kind, n, keys) { var a = Y.castAgo(m, kind); if (a != null && a < n) keys.forEach(function (k) { off[k] = 1; }); };
-    up('turn', 6, ['oshape']); up('after', 15, ['tac']); up('duel', 999, ['kick']); up('tower', 3, ['rank']); up('point', 3, ['rank','clinch']);
+    up('turn', 6, ['oshape']); up('after', 15, ['tac']); up('duel', 999, ['kick']); up('tower', 3, ['rank']); up('run', 999, ['cuproad']); up('point', 3, ['rank','clinch']);
     var left = cards.filter(function (c) { return !off[c.key || c.k]; }); return left.length ? left : cards;
   }
   function boardRest(cards, min, m, mh, at) {
@@ -2911,8 +2912,8 @@
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
       var slot = styleSlots[m[1]], id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
-      if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(id) ||
-          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|s\d\d|glass|grass|block|pulse|brush)$/.test(id)) ||
+      if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(id) ||
+          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|marquee|dancheong|wave|stained|origami|scratch|thunder|blossom|cake|s\d\d|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
     S.partsRaw = raw;
@@ -2924,7 +2925,7 @@
     try { id = localStorage.getItem('yagobi.ovset'); } catch (e) { return ''; }
     if (id == null && !S.hadSet) return '';
     S.hadSet = true;
-    return /^(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
+    return /^(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
   }
 
   function buildPayload(d, now) {
@@ -2962,6 +2963,21 @@
       if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) return;   // it was started from here
       localStorage.setItem('yagobi.arrange', String(Date.now()));
       if (Y.arrangeChat) Y.arrangeChat();
+    } catch (e) { }
+  }
+  // rec-out-v1: 경기 기록 or 선수 기록 was switched on in '모든 오버레이 설정' inside FM, so it leaves the chat (what recSet of mod-ovck.js does for '따로'); false = back,
+  // but only what was taken out here. One turn is said on several polls.
+  function recSeen(r) {
+    if (!r || typeof r !== 'object' || r.n === S.recN) return;
+    S.recN = r.n; S.recTook = S.recTook || {};
+    try {
+      var c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}') || {}, put = false;
+      [['pp', 'pp'], ['info', 'rec']].forEach(function (p) {
+        var apart = r[p[0]], inChat = c[p[1]] !== false;
+        if (apart === true && inChat) { c[p[1]] = false; S.recTook[p[0]] = put = true; }
+        else if (apart === false && !inChat && S.recTook[p[0]]) { c[p[1]] = true; S.recTook[p[0]] = false; put = true; }
+      });
+      if (put) localStorage.setItem('yagobi.fanchat', JSON.stringify(c));
     } catch (e) { }
   }
   function sendIfNeeded(d) {
@@ -3337,6 +3353,7 @@
         }
         relayChatCaption(S.lastData || d, j && j.capChatUntil);
         if (inHost && j && typeof j.arrange === 'boolean') arrangeSeen(j.arrange);
+        if (inHost && j) recSeen(j.rec);
         S.fmFace = j && typeof j.face === 'string' ? j.face : null;
         S.cfg = (j && j.cfg) || null;
         if (S.cfg) ovTimeMirror(S.cfg.times);

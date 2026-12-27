@@ -46,7 +46,7 @@
       // the file and then reported it as damaged.
       var f = this.files && this.files[0], out = $('bkIn'); if (!f) return; this.value = '';
       out.className = 'diag-out'; out.textContent = '⏳ 여는 중…';
-      loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.fromFile(f, out); else { out.className = 'diag-out bad'; out.textContent = '백업 기능을 불러오지 못했어요. 야고비를 다시 켜 주세요.'; } });
+      loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.fromFile(f, out); else if (!(window.YG&&window.YG.selfReopen&&window.YG.selfReopen())) { out.className = 'diag-out bad'; out.textContent = '백업 기능을 불러오지 못했어요. 야고비를 다시 켜 주세요.'; } });
     };
   }
 

@@ -13,3 +13,4 @@ html #view-tactic .tl-pitch.tl-pitch{background-image:repeating-linear-gradient(
 body.v6 #main#main#main>#view-squad>.kpis{background:var(--panel)!important;border:1px solid #b79a5e;border-radius:0}
 body.v6 #main#main #view-squad .sqw-c{background:var(--soft)!important}
 body.v6 #main#main#main>.view :is(h2,h3,h4,b,header,small,summary,.sec-title,.sc-h,.mk-sh,.wr-h,.g61-head,.md-head,.cyr-head,.yu5-head,.gx7-cap,.yk-h,.mt-title){--bc-edge:#b79a5e;--bc-base:var(--panel)}
+html[data-theme="light"] .mrcard.fe:not([data-ovt]){--ink:#fff4dc;--panel:#2c1d45}

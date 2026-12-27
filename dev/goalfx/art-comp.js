@@ -1,10 +1,10 @@
-// The goal scenes and scorer cells of the 대회 큰 세트. comp-lux-v1: one plain plate on the competition's deep ground with its fine symbol, the crests and the
+// The goal scenes and scorer cells of the smaller occasions and of the app theme sets; the 16 leagues and cups are in art-league.js. comp-lux-v1: one plain plate on the competition's deep ground with its fine symbol, the crests and the
 // score at both ends, the word in the middle, a small emblem over it (the user's own folder logo when there is one). No club tint: a competition keeps
 // its own colours whoever scores. Looks come from dev/comp (CMP.K, lib8.js).
 {const{K,EMB,IDS,CL,pic:svg}=CMP,PX=66,PY=214,PW=1148,PH=190,MID=PY+PH/2;
 const FN={'Bricolage Grotesque':'bg',Outfit:'of',Antonio:'ao',Unbounded:'ub','Bodoni Moda':'bo',Anton:'al','Big Shoulders Display':'bs',Montserrat:'mo',Figtree:'fg',P:'p'},FLAT_=/^(Unbounded|Montserrat|Figtree|Outfit|Bricolage Grotesque|P)$/;
 const shade=draw=>x=>{draw(x);x.globalCompositeOperation='source-in';x.fillStyle='rgba(20,22,30,.62)';x.fillRect(-100,-300,1600,1100);x.globalCompositeOperation='source-over'};
-for(const set in IDS){const c=K[IDS[set]],l=c.lx,fl=FN[c.f]||(c.fw===900?'b9':'b8'),low=FLAT_.test(c.f),k=1/2;
+for(const set of ['duel','frost','medal','debut','pure','fcut','term','note','pixel']){const c=K[IDS[set]],l=c.lx,fl=FN[c.f]||(c.fw===900?'b9':'b8'),low=FLAT_.test(c.f),k=1/2;
  const ground=svg('goal-'+set,0,0,PW*k,PH*k,()=>CL(c.pl(0,0,PW*k,PH*k,'#000'),c.back(PW*k,PH*k)+(l.ac===l.g?'':`<rect x="0" y="${PH*k-2}" width="${PW*k}" height="2" fill="${l.ac}"/>`)));   // half size: svg() doubles its pixels
  const emb=c.plain?null:svg(set+'emb',-3,-3,106,106,()=>EMB[c.id]()),draw=x=>x.drawImage(ground,PX,PY,PW,PH),up=(a,i=0,y=26)=>[['in',a,i,.34,'o',{y,o:0}]];
  FX[set]={fonts:[...new Set([fl,'p'])],pad:6,tint:[['C','D'],['C','D'],['#4a5168','#2b3142']],

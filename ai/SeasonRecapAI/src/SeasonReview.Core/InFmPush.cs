@@ -65,7 +65,29 @@ namespace SeasonReview
         // board (the same numbers twice). Nothing saved changes: the piece stays on in the config and comes back within 8 s of the
         // last poll that said so (chat hidden, strip switched off, page gone).
         private static long _chatPpMs;
-        internal static bool ChatPp { get { long at = Interlocked.Read(ref _chatPpMs); return at != 0 && Environment.TickCount64 - at < 8000; } }
+        internal static bool ChatPp { get { long at = Interlocked.Read(ref _chatPpMs), now = Environment.TickCount64; return at != 0 && now - at < 8000 && now >= Interlocked.Read(ref _ppOwnUntil); } }
+        // rec-out-v1 (PC 12-27: '선수 기록' switched on in 모든 오버레이 설정 did not come, because the chat carries it and FM stood down): whoever switches 경기 기록 or
+        // 선수 기록 on there takes it out of the chat, as '따로' does in the settings page (jacob 12-23 14:28 KST). Where the chat has it is the page's
+        // own setting, so the page is told on its polls for half a minute; until its strip is gone FM does not stand down. false = put back what was taken out.
+        private static long _ppOwnUntil, _recTurn, _recAt;
+        private static bool? _recPp, _recInfo;
+        internal static void AskRec(string id, bool apart)
+        {
+            long now = Environment.TickCount64;
+            lock (CaptionGate)
+            {
+                if (now - _recAt >= 30000) _recPp = _recInfo = null;
+                if (id == "pp") { _recPp = apart; Interlocked.Exchange(ref _ppOwnUntil, apart ? now + 20000 : 0); } else if (id == "info") _recInfo = apart; else return;
+                _recAt = now; _recTurn = Math.Max(_recTurn + 1, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());   // new after FM was started again as well
+            }
+        }
+        // CaptionGate held.
+        private static string RecField(long now)
+        {
+            if (_recTurn == 0 || now - _recAt >= 30000) return "";
+            string Of(string id, bool? apart) => apart is bool b ? ",\"" + id + "\":" + (b ? "true" : "false") : "";
+            return "\"rec\":{\"n\":" + _recTurn.ToString(CultureInfo.InvariantCulture) + Of("pp", _recPp) + Of("info", _recInfo) + "},";
+        }
         internal static void MarkWebHost(string target)
         {
             if (target == null) return;
@@ -86,11 +108,11 @@ namespace SeasonReview
         {
             long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now);
             if (was == 0 || now - was >= 10000) PollAsked = true;
-            string st;
+            string st, rec;
             long until = 0;
             lock (CaptionGate)
             {
-                st = _stateJson;
+                st = _stateJson; rec = RecField(now);
                 if (_chatCaption)
                 {
                     until = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2200;
@@ -98,7 +120,7 @@ namespace SeasonReview
                 }
             }
             if (until != 0) st = "{\"capChatUntil\":" + until.ToString(CultureInfo.InvariantCulture) + "," + st.Substring(1);
-            st = "{\"face\":" + JsonSerializer.Serialize(CapFace) + "," + st.Substring(1);
+            st = "{" + rec + "\"face\":" + JsonSerializer.Serialize(CapFace) + "," + st.Substring(1);
             var ng = NativeGoalFresh();
             return ng == null ? st : "{\"ngWho\":" + JsonSerializer.Serialize(ng) + "," + st.Substring(1);
         }
@@ -271,6 +293,17 @@ namespace SeasonReview
         }
         private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "cast", "mocup", "mowin", "mosave", "molive", "morank" };
 
+        // together-v1 (jacob 12-27 "교체퇴장부상도 하나로"): the substitution, the red card (with kick-off) and the short notices (an injury) are one piece with one place, one
+        // size and one opacity. Whoever asks for one of them asks for all; the notices have a mover for each corner of the settings.
+        internal static string NoticeId => "push-" + (GetStr("notice", "place", "tr") is "tc" or "tr" or "bl" or "br" or "c" ? GetStr("notice", "place", "tr") : "tc");
+        internal static bool IsTogether(string id) => id is "subcard" or "molive" || id == NoticeId;
+        private static HashSet<string> Whole(IEnumerable<string> ids)
+        {
+            var all = new HashSet<string>(ids, StringComparer.Ordinal);
+            foreach (string id in all) if (IsTogether(id)) { all.UnionWith(new[] { "subcard", "molive", NoticeId }); break; }
+            return all;
+        }
+
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
         internal static bool TakePlaceReset(string id) { lock (Gate) return PlaceResets.Remove(id); }
@@ -281,6 +314,21 @@ namespace SeasonReview
         // goal-place-v1: one-time requests of the settings, never written to the file. setSize {"goal": 120} in percent; testGoal true / false.
         private static readonly Dictionary<string, float> SizeSets = new();
         internal static float? TakeSizeSet(string id) { lock (Gate) return SizeSets.Remove(id, out float to) ? to : null; }
+        // see-v1: how much of a piece is seen, asked for the same way. setAlpha {"board": 80, …} in percent.
+        private static readonly Dictionary<string, float> SeeSets = new();
+        internal static float? TakeSee(string id) { lock (Gate) return SeeSets.Remove(id, out float to) ? to : null; }
+        // In the file at once, for a piece that is not up before FM closes; the piece itself takes it with its next look.
+        private static void KeepSee(string id, float see)
+        {
+            lock (Gate) SeeSets[id] = see;
+            try
+            {
+                string path = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id)), was = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : null;
+                string next = id == "cast" ? InFmSizeState.CastSee(was, see) : InFmSizeState.WithSee(was, see);
+                if (next == null) System.IO.File.Delete(path); else if (next != was) System.IO.File.WriteAllText(path, next);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+        }
         private static bool? _goalTest;
         internal static bool? TakeGoalTest() { lock (Gate) { var ask = _goalTest; _goalTest = null; return ask; } }
         internal static void AskGoalTest(bool on) { lock (Gate) _goalTest = on; InFmPushStore.PollAsked = true; }
@@ -450,10 +498,14 @@ namespace SeasonReview
         internal static bool QueueQuickPiece(string id, bool on, string[] legacyOn = null) =>
             Array.IndexOf(QuickIds, id) >= 0 && QueueQuick(id, on, legacyOn);
 
+        /// <summary>pause-all-v1: several pieces with one switch, also when the folded panel itself is switched off.</summary>
+        internal static bool QueuePieces(string[] ids, bool on, string[] legacyOn = null) =>
+            Array.TrueForAll(ids, id => Array.IndexOf(QuickIds, id) >= 0) && QueueQuick(string.Join(",", ids), on, legacyOn, null, true);
+
         internal static bool QueueQuickCaption(string where, string[] legacyOn = null) =>
             (where is "board" or "one" or "chat" or "solo") && QueueQuick("cap", null, legacyOn, where);
 
-        private static bool QueueQuick(string id, bool? on, string[] legacyOn, string where = null)
+        private static bool QueueQuick(string id, bool? on, string[] legacyOn, string where = null, bool any = false)
         {
             if (Interlocked.CompareExchange(ref _quickBusy, 1, 0) != 0) return false;
             _quickError = "";
@@ -469,7 +521,7 @@ namespace SeasonReview
                         lock (SaveGate)
                         {
                             if (!string.IsNullOrEmpty(folder) && folder == ConfigFolder)
-                                error = SaveQuick(id, on, seed, where);
+                                error = SaveQuick(id, on, seed, where, any);
                         }
                     }
                     catch (Exception) { } // Bad JSON, oversize, locked file or missing folder. Leave the last good file intact.
@@ -481,35 +533,37 @@ namespace SeasonReview
         }
 
         /// <summary>moment-band-v1: ui.mooff = the coin-shop scenes switched off (win, cup, mom, save, big, live), written by "장면 끄기" on a scene and by the settings.</summary>
-        internal static bool MomentIsOff(string kind) => Array.IndexOf(GetStr("ui", "mooff", "").Split(','), kind) >= 0;
+        internal static bool MomentIsOff(string kind) => OffList.Has(GetStr("ui", "mooff", ""), kind);
+        internal static void QueueMomentOff(string kind) => QueueMoment(kind, false);
+        internal static void QueueMoment(string kind, bool on) => ChangeUi("mooff", list => OffList.With(list, kind, on));
 
-        internal static void QueueMomentOff(string kind)
+        /// <summary>pause-all-v1: ui.mooff as it is saved. "live" is kick-off, red card and a new place in the league at once, the word older versions and the
+        /// settings page know; "kick" and "rank" are its two halves.</summary>
+        internal static class OffList
         {
-            lock (Gate)   // from now on, whatever becomes of the file
+            internal static bool Has(string list, string kind) => CastAmount.IsLess(list, kind) || kind is "kick" or "rank" && CastAmount.IsLess(list, "live");
+            internal static string With(string list, string kind, bool on)
             {
-                string now = _vals.TryGetValue("ui.mooff", out var was) ? was : "";
-                if (Array.IndexOf(now.Split(','), kind) < 0) _vals["ui.mooff"] = now.Length == 0 ? kind : now + "," + kind;
-            }
-            _ = System.Threading.Tasks.Task.Run(() =>
-            {
-                try
+                if (Has(list, kind) != on) return list ?? "";
+                if (!on)
                 {
-                    lock (SaveGate)
-                    {
-                        string path = JsonPath; if (path == null) return;
-                        using var doc = JsonDocument.Parse(ReadCurrentConfig(path));
-                        var fields = QuickObject(doc.RootElement);
-                        if (!fields.ContainsKey("on")) return;   // a file without the main switch would change what the other pieces do
-                        var ui = QuickChild(fields, "ui");
-                        string now = ui.TryGetValue("mooff", out var kept) && kept.ValueKind == JsonValueKind.String ? kept.GetString() ?? "" : "";
-                        if (Array.IndexOf(now.Split(','), kind) >= 0) return;
-                        ui["mooff"] = JsonSerializer.SerializeToElement(now.Length == 0 ? kind : now + "," + kind);
-                        fields["ui"] = JsonSerializer.SerializeToElement(ui);
-                        WriteConfig(path, fields);
-                    }
+                    string more = CastAmount.With(list, kind);
+                    return Has(more, "kick") && Has(more, "rank") ? CastAmount.With(Bare(more), "live") : more;
                 }
-                catch (Exception) { }   // an unreadable file is left as it is
-            });
+                bool other = kind is "kick" or "rank" && Has(list, kind == "kick" ? "rank" : "kick");
+                string left = kind is "kick" or "rank" or "live" ? Bare(list) : CastAmount.Without(list, kind, "");
+                return other ? CastAmount.With(left, kind == "kick" ? "rank" : "kick") : left;
+            }
+            private static string Bare(string list) { foreach (string one in new[] { "live", "kick", "rank" }) list = CastAmount.Without(list, one, ""); return list; }
+        }
+
+        /// <summary>pause-all-v1: all broadcast graphics off or on. What was chosen before is kept in ui.castwas and comes back.</summary>
+        internal static void QueueCastAll(bool on)
+        {
+            string now = GetStr("ui", "cast", ""), was = on ? GetStr("ui", "castwas", "") : now;
+            if (on == (now != "none")) return;
+            if (!on) ChangeUi("castwas", _ => was);
+            ChangeUi("cast", _ => !on ? "none" : was is "" or "none" ? CastStore.First : was);
         }
 
         /// <summary>cast-move-v1: "그만 보기" on a broadcast graphic takes its kind out of ui.cast, the list the settings write; its 되돌리기 puts it back.</summary>
@@ -616,7 +670,7 @@ namespace SeasonReview
         }
 
         // SaveGate spans the entire read, change and replace, shared with HTTP saves.
-        private static string SaveQuick(string id, bool? on, string[] seed, string where)
+        private static string SaveQuick(string id, bool? on, string[] seed, string where, bool any)
         {
             string path = JsonPath;
             int lab = ReadQuickSwitch(System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"), out var words);
@@ -626,7 +680,7 @@ namespace SeasonReview
             using var doc = JsonDocument.Parse(raw);
             var fields = QuickObject(doc.RootElement);
             var ui = QuickChild(fields, "ui");
-            if (ui.TryGetValue("quick", out var quick) && quick.ValueKind != JsonValueKind.True)
+            if (!any && ui.TryGetValue("quick", out var quick) && quick.ValueKind != JsonValueKind.True)
                 return "빠른 패널이 꺼져 있어요";
             bool hasMaster = fields.TryGetValue("on", out var master);
             if (hasMaster && master.ValueKind != JsonValueKind.True) return "FM 안 표시가 꺼져 있어요";
@@ -642,12 +696,13 @@ namespace SeasonReview
 
             bool setPiece = on.HasValue || where != null;
             if (setPiece)
-            {
-                var pc = QuickChild(pieces, id);
-                if (where != null) pc["where"] = JsonSerializer.SerializeToElement(where);
-                else pc["on"] = JsonSerializer.SerializeToElement(on.Value);
-                pieces[id] = JsonSerializer.SerializeToElement(pc);
-            }
+                foreach (string one in id.Split(','))
+                {
+                    var pc = QuickChild(pieces, one);
+                    if (where != null) pc["where"] = JsonSerializer.SerializeToElement(where);
+                    else pc["on"] = JsonSerializer.SerializeToElement(on.Value);
+                    pieces[one] = JsonSerializer.SerializeToElement(pc);
+                }
             else
             {
                 fields["goallook"] = JsonSerializer.SerializeToElement(id);
@@ -807,7 +862,7 @@ namespace SeasonReview
             var sb = new System.Text.StringBuilder("{\"startFm\":").Append(JsonSerializer.Serialize(StartInFm)).Append(",\"cfg\":");
             sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim())
                 .Append(",\"cfgTag\":\"").Append(ConfigTag(raw)).Append("\",\"moved\":[");
-            var scales = new Dictionary<string, float>();
+            var scales = new Dictionary<string, float>(); var seen = new Dictionary<string, float>();
             bool first = true;
             if (!string.IsNullOrEmpty(ConfigFolder))
                 foreach (string id in KnownPlaceIds)
@@ -818,6 +873,9 @@ namespace SeasonReview
                     {
                         var tokens = System.IO.File.ReadAllText(fp).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (tokens.Length < 2) continue;
+                        float see = InFmSizeState.ReadSee(tokens);
+                        if (id == "cast") { var grip = new CastGrip(); grip.Read(string.Join(" ", tokens)); see = grip.See; }
+                        if (see < 1f) seen[id] = see;
                         if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
                             float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && (x >= 0 && y >= 0 || Array.IndexOf(tokens, InFmSizeState.OutMark) > 1))
                         {
@@ -832,8 +890,8 @@ namespace SeasonReview
                     }
                     catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
                 }
-            lock (Gate) { foreach (string id in SizeResets) scales[id] = 1; foreach (var set in SizeSets) scales[set.Key] = set.Value; }
-            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrangeUp\":").Append(ArrangeUp ? "true" : "false");
+            lock (Gate) { foreach (string id in SizeResets) scales[id] = 1; foreach (var set in SizeSets) scales[set.Key] = set.Value; foreach (var set in SeeSets) seen[set.Key] = set.Value; }
+            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"alphas\":").Append(JsonSerializer.Serialize(seen)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrangeUp\":").Append(ArrangeUp ? "true" : "false");
             // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
             string txt = "";
             try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
@@ -866,6 +924,8 @@ namespace SeasonReview
                 fields.Remove("resetSize");
                 fields.Remove("resetPlace");
                 fields.Remove("setSize");
+                fields.Remove("setAlpha");
+                fields.Remove("alphas");
                 fields.Remove("testGoal");
                 fields.Remove("arrange");
                 fields.Remove("arrangeUp");
@@ -877,12 +937,28 @@ namespace SeasonReview
                     fields["clubcol"] = JsonSerializer.SerializeToElement(clubField.ValueKind == JsonValueKind.True);
                 if (fields.Count > 0 && !WriteConfig(path, fields)) return "{\"ok\":false}";
                 if (doc.RootElement.TryGetProperty("resetSize", out var sizes) && sizes.ValueKind == JsonValueKind.Array)
-                    lock (Gate) foreach (var item in sizes.EnumerateArray())
-                        if (item.ValueKind == JsonValueKind.String && Array.IndexOf(KnownPlaceIds, item.GetString()) >= 0)
-                            SizeResets.Add(item.GetString());
+                {
+                    var ids = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var item in sizes.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.String && Array.IndexOf(KnownPlaceIds, item.GetString()) >= 0) ids.Add(item.GetString());
+                    ids = Whole(ids);
+                    lock (Gate) SizeResets.UnionWith(ids);
+                }
                 if (doc.RootElement.TryGetProperty("setSize", out var picked) && picked.ValueKind == JsonValueKind.Object &&
                     picked.TryGetProperty("goal", out var percent) && percent.ValueKind == JsonValueKind.Number && percent.TryGetSingle(out float size) && float.IsFinite(size))
                     lock (Gate) SizeSets["goal"] = Math.Clamp(size, 50f, 200f) / 100f;
+                if (doc.RootElement.TryGetProperty("setAlpha", out var alphas) && alphas.ValueKind == JsonValueKind.Object)
+                {
+                    var asked = new Dictionary<string, float>(StringComparer.Ordinal); float? both = null;
+                    foreach (var one in alphas.EnumerateObject())
+                        if (Array.IndexOf(KnownPlaceIds, one.Name) >= 0 && one.Value.ValueKind == JsonValueKind.Number && one.Value.TryGetSingle(out float part))
+                        {
+                            asked[one.Name] = InFmSizeState.SeeStep(part / 100f);
+                            if (IsTogether(one.Name)) both = asked[one.Name];
+                        }
+                    if (both is float same) foreach (string id in KnownPlaceIds) if (IsTogether(id) || id.StartsWith("push-", StringComparison.Ordinal)) asked[id] = same;   // the corners of the notices share one value already
+                    foreach (var one in asked) KeepSee(one.Key, one.Value);
+                }
                 if (doc.RootElement.TryGetProperty("testGoal", out var sample) && sample.ValueKind is JsonValueKind.True or JsonValueKind.False)
                     lock (Gate) _goalTest = sample.ValueKind == JsonValueKind.True;
                 if (doc.RootElement.TryGetProperty("arrange", out var place) && place.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -896,11 +972,15 @@ namespace SeasonReview
                     else if (rp.ValueKind == JsonValueKind.Array)
                         foreach (var item in rp.EnumerateArray())
                             if (item.ValueKind == JsonValueKind.String) resetIds.Add((item.GetString() ?? "").Trim().ToLowerInvariant());
-                    foreach (string rid in resetIds)
+                    foreach (string rid in Whole(resetIds))
                     {
                         if (Array.IndexOf(KnownPlaceIds, rid) < 0) continue;
                         string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
-                        if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
+                        if (System.IO.File.Exists(fp))
+                        {
+                            string rest = rid == "quick" ? null : InFmSizeState.AfterReset(rid, System.IO.File.ReadAllText(fp));   // see-v1: another place is no reason to be whole again
+                            if (rest == null) System.IO.File.Delete(fp); else System.IO.File.WriteAllText(fp, rest);
+                        }
                         if (rid == "quick")
                         {
                             Interlocked.Increment(ref _quickPlaceTicket);

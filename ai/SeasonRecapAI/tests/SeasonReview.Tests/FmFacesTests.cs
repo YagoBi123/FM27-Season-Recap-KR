@@ -103,7 +103,9 @@ namespace SeasonReview.Tests
                 foreach (var id in new uint[] { 2002000003, 2002000001, 2002000002, 12081410 }) { Assert.Equal(id, FmFaces.Next(x => true)); FmFaces.Taken(id); }
                 Assert.Equal(0u, FmFaces.Next(x => true));
 
-                Assert.False(FmFaces.Other(12081410));        // a real player of another club: FM has no face for him
+                Assert.True(FmFaces.Other(12081410));         // a real player of another club: FM may ship his photo
+                Assert.Equal(12081410u, FmFaces.Next(FmFaces.IsReal, keep: true)); FmFaces.None(12081410);
+                Assert.False(FmFaces.Other(12081410));
                 Assert.True(FmFaces.Other(2002000009));
                 Assert.Equal(0u, FmFaces.Next(x => false));   // the plugin never met him: let go, and not asked for again at once
                 Assert.False(FmFaces.Wants(2002000009));
@@ -111,6 +113,56 @@ namespace SeasonReview.Tests
                 FmFaces.Want(new uint[] { 2002000004 });      // one of ours whom nobody read yet stays in the line
                 Assert.Equal(0u, FmFaces.Next(x => false));
                 Assert.True(FmFaces.Wants(2002000004));
+            }
+            finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
+        [Fact]
+        public void ARealPlayersPhotoAndAClubsCrestServeEverySave()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                var png = ArtworkPixels.Png(new byte[4 * 4 * 4], 4, 4);
+                FmFaces.Root = root;
+                FmFaces.Open("A", "2026-07-13");
+                FmFaces.Want(new uint[] { 2000381279 });
+                FmFaces.Taken(2000381279);
+                FmFaces.Save(FmFaces.Folder, 2000381279, png);
+                FmFaces.Open("B", "2026-07-13");
+                Assert.NotNull(FmFaces.Image(2000381279));
+                FmFaces.Want(new uint[] { 2000381279 });
+                Assert.False(FmFaces.Wants(2000381279));
+
+                var art = new ReportArtwork();
+                FmLogos.Want(new uint[] { 66034891, 2000554389 });
+                Assert.Equal(66034891u, FmLogos.Next());
+                Assert.Equal(2000554389u, FmLogos.Next());
+                Assert.False(FmLogos.Any);
+                Assert.Null(art.ClubLogo(66034891));
+                FmLogos.Save(66034891, png);
+                Assert.NotNull(art.ClubLogo(66034891));
+                Assert.Null(art.ClubLogo(2000554389));     // FM only has a stand-in badge for it
+                FmLogos.Want(new uint[] { 66034891, 2000554389 });
+                Assert.False(FmLogos.Any);                  // asked for once
+            }
+            finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
+        [Fact]
+        public void OldPhotosMakeRoom()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                string photos = Path.Combine(root, "photos");
+                Directory.CreateDirectory(photos);
+                for (int i = 1; i <= 2001; i++) File.WriteAllBytes(Path.Combine(photos, i + ".png"), new byte[1]);
+                File.SetLastWriteTimeUtc(Path.Combine(photos, "7.png"), new DateTime(2026, 1, 1));
+                FmFaces.Root = root;
+                FmFaces.Open("A", "2026-07-13");
+                Assert.Equal(1000, Directory.GetFiles(photos).Length);
+                Assert.Null(FmFaces.File(7));
             }
             finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
         }
@@ -125,11 +177,11 @@ namespace SeasonReview.Tests
                 FmFaces.Open("A", "2026-07-13");
                 int n = System.Text.Json.JsonDocument.Parse(FmFaces.News(null)).RootElement.GetProperty("n").GetInt32();
                 FmFaces.Want(new uint[] { 12081410, 2002000001, 2002000002 });
-                Assert.Equal("{\"n\":" + n + ",\"ids\":[],\"left\":2}", FmFaces.News("/api/faces?n=" + n));   // the real player is not waited for
+                Assert.Equal("{\"n\":" + n + ",\"ids\":[],\"left\":3}", FmFaces.News("/api/faces?n=" + n));
                 FmFaces.Taken(2002000001);
                 FmFaces.Save(FmFaces.Folder, 2002000001, ArtworkPixels.Png(new byte[4 * 4 * 4], 4, 4));
-                Assert.Equal("{\"n\":" + (n + 1) + ",\"ids\":[2002000001],\"left\":1}", FmFaces.News("/api/faces?n=" + n));
-                Assert.EndsWith("2002000001],\"left\":1}", FmFaces.News("/api/faces?n=99999"));   // FM was started again since
+                Assert.Equal("{\"n\":" + (n + 1) + ",\"ids\":[2002000001],\"left\":2}", FmFaces.News("/api/faces?n=" + n));
+                Assert.EndsWith("2002000001],\"left\":2}", FmFaces.News("/api/faces?n=99999"));   // FM was started again since
             }
             finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
         }

@@ -60,6 +60,12 @@ PERF = [];
 const others = [['FA컵 8강', mk({ comp: 'FA컵', stage: '8강', road: [g('2031-01-11', '왓포드', 3, 0, true, '3라운드'), g('2031-02-01', '리즈', 1, 0, false, '4라운드'), g('2031-03-01', '번리', 2, 1, true, '5라운드')] })], ['리그컵', mk({ comp: '카라바오컵', stage: '3라운드', road: [] })],
   ['유로파 조별', mk({ comp: 'UEFA 유로파리그', stage: '리그 페이즈', road: ROAD.slice(0, 3) })], ['컨퍼런스', mk({ comp: 'UEFA 컨퍼런스리그', stage: '16강' })], ['결승', mk({ comp: 'FA컵', stage: '결승', road: ROAD.slice(0, 2) })], ['모르는 컵', mk({ comp: 'Some Cup', stage: '', road: [] })]];
 for (const [t, e] of others) { show(t, e); is(F.cupDay(e.d, e.m), 'a cup: ' + t); }
+// cast-run-v1: 여기까지 온 길
+{ const way = e => { const r = C.road(e.d, e.m); return r && r.rows.map(x => [x.a, x.b, x.c, x.on].join(':')).join(' '); }, E = (stage, road, o) => mk(Object.assign({ comp: 'FA컵', stage, road }, o)), W = [g('2031-01-11', '왓포드', 3, 0, true, '3라운드'), g('2031-02-01', '리즈', 1, 1, false, '4라운드', { penWin: true }), g('2031-03-01', '번리', 2, 1, true, '5라운드')];
+  is(way(mk({ later: [LG, { date: '2031-05-07', comp: CL, opp: '파리 생제르맹', home: false, league: false, leg2: true }] })) === '16강:3-2:합계:0 8강:3-1:합계:0 준결승::1차전:1 결승:::2', 'road: Europe, two legs', way(mk()));
+  is(way(others[0][1]) === '3라운드:3-0::0 4라운드:1-0::0 5라운드:2-1::0 8강:::1 준결승:::2 결승:::2', 'road: FA cup', way(others[0][1])); is(/4라운드:1-1:승부차기:0/.test(way(E('8강', W))), 'road: penalties');
+  is(way(E('결승', W)) === '3라운드:3-0::0 4라운드:1-1:승부차기:0 5라운드:2-1::0 결승:::1', 'road: the final is today', way(E('결승', W))); is(way(E('4라운드', W.slice(0, 1))) === '3라운드:3-0::0 4라운드:::1 결승:::2', 'road: an early round promises nothing between', way(E('4라운드', W.slice(0, 1))));
+  is(way(E('3라운드', [])) === null && way(others[2][1]) === null && way(E('', W)) === null, 'road: none in the first match, the league stage or an unknown stage'); is(way(E('5라운드', [g('2031-03-01', '번리', 1, 1, true, '5라운드', { penWin: true })])) === null, 'road: never the same stage twice'); is(C.road(q.d, Object.assign({}, q.m, { comp: DIV })) === null, 'road: no league match'); }
 is(F.cupDay(...Object.values(mk({ comp: '친선 경기' })).slice(0, 2)) === null, 'a friendly is as before');
 for (const [t, e] of [['챔스', q]].concat(others)) {
   const o = F.cupDay(e.d, e.m), txt = cards(e).map(c => [c.tag, c.main, c.sub].join(' ')).concat(C.kick(e.d, e.m));

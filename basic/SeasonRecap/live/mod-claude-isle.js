@@ -36,7 +36,7 @@
   function day(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? { m: +m[2], d: +m[3], w: '일월화수목금토'[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] } : null; }
   function md(s) { var x = day(s); return x ? x.m + '월 ' + x.d + '일' : ''; }
   function josa(w, a, b) { var c = String(w || '').charCodeAt(String(w || '').length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : a); }
-  function crest(d, K, name, cls) { return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>') : K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
+  function crest(d, K, name, cls) { return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>') : K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
   function dots(K, row) { var F = K.form(row); return F.f ? '<span class="ix-f" role="img" aria-label="최근 ' + F.f.split('').map(function (c) { return RES[c]; }).join(' ') + '">' + F.f.split('').map(function (c, i) { return '<i class="' + c + '" title="' + esc(F.tips[i] || RES[c]) + '">' + RES[c] + '</i>'; }).join('') + '</span>' : ''; }
   function ftOver(m) { return !!(m && (m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')))); }
   var box = function (cls, t, sub, body, go) { return '<article class="ix ' + cls + '"><h2>' + (go ? '<button type="button" ' + go + '>' + t + '</button>' : '<b>' + t + '</b>') + (sub ? '<small>' + sub + '</small>' : '') + '</h2>' + body + '</article>'; };
@@ -64,7 +64,7 @@
   var LAST = {};   // 다시 그릴 때 색이 깜빡이지 않게 마지막 두 색을 들고 있어요
   document.addEventListener('load', function (e) {
     var im = e.target; if (!im || !im.classList || !im.classList.contains('ix-cr')) return; var p = im.closest('.ix-s'), H = im.closest('.ix-hero'), d = S.data || {}, o; if (!p || !H) return;
-    o = im.getAttribute('src') === '/img/crest' && HEX.test(d.color || '') ? parseInt(d.color.slice(1), 16) : null; o = o === null ? main(im) : deep([o >> 16, o >> 8 & 255, o & 255]); if (!o) return;
+    o = /^\/img\/crest/.test(im.getAttribute('src')) && HEX.test(d.color || '') ? parseInt(d.color.slice(1), 16) : null; o = o === null ? main(im) : deep([o >> 16, o >> 8 & 255, o & 255]); if (!o) return;
     p = p.classList.contains('l') ? '--us' : '--op'; LAST[p] = o; H.style.setProperty(p, o);
   }, true);
   function side(d, K, nm, row, cls, cap) { return '<div class="ix-s ' + cls + '">' + crest(d, K, nm, 'ix-cr') + '<b title="' + esc(nm) + '">' + esc(nm) + '</b><span>' + (row && row.pos && row.played !== 0 ? row.pos + '위, ' + row.points + '점' : esc(cap || '')) + '</span>' + (row ? dots(K, row) : '') + '</div>'; }

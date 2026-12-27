@@ -7,8 +7,8 @@ namespace SeasonReview
     internal sealed class FilmStay
     {
         internal const double Longest = 45, LongestReplay = 90, OffFor = 1.2, KickFor = .5;   // seconds; no sign at all may keep his name over the match for longer
-        // Between the goal, the celebration and the replay FM says "no pitch" for 0.6 s to more than 1.2 s although it never leaves it (PC 12-27: Bird 33', Miller 74').
-        private const double Early = 20, OffEarly = 2.5, OffReplay = 5;
+        // Between the goal, the celebration and the replay FM says "no pitch" for 0.6 s to more than 1.2 s although it never leaves it (PC 12-27: Bird 33', Miller 74'; Bird 19' for longer than 2.5 s, and the replays went on for two minutes).
+        private const double Early = 30, OffEarly = 5, OffReplay = 5;
         private double _off, _kick; private int _clip, _minute;
         /// <summary>Seconds it has been up; the time FM stands still is not counted.</summary>
         internal double Up { get; private set; }

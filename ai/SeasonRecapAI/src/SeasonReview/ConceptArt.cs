@@ -13,9 +13,9 @@ namespace SeasonReview
 
         internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey" or "alley" or "snack" or "bill" or "groovy"
             or "crst" or "hanji" or "dlab" or "metro"
-            or "isle" or "nova" || CompArt.Of(id) != null;
+            || CompArt.Of(id) != null;
         // The looks that are cut from the shirt: 유니폼, 엠블럼 and 잉글랜드 중계.
-        internal static bool OfClub(string id) => id is "jersey" or "crst" or "isle";
+        internal static bool OfClub(string id) => id is "jersey" or "crst" || CompArt.Dyed(id) || CompArt.Cast(id);
 
         // 엠블럼: the club colour, taken down until white letters read on it at 6 to 1; a pale one stays and takes dark letters.
         internal static bool Pale(int club) => Lum(club) > .35;
@@ -31,9 +31,16 @@ namespace SeasonReview
         internal static byte[] Header(string id, int club)
         {
             var px = new Canvas(HeadW, HeadH);
+            if (id == "knit")                                  // the club's yarn from end to end, a row of cream under it
+            {
+                int yarn = CompArt.Dye(club).Head;
+                for (int y = 0; y < HeadH; y++) for (int x = 0; x < HeadW; x++) px.Rect(x, y, 1, 1, Mix(y < HeadH - 8 ? yarn : CompArt.Cream, 0, CompArt.Stitch(x, y, 12, 10.5) * .7), 1);
+                return px.Data;
+            }
+            if (CompArt.Dyed(id)) CompArt.Dye(club);
             if (CompArt.Of(id) is { } comp)                    // a flat band, its pattern at the right end under the clock's side, the line of its colours below
             {
-                px.Rect(0, 0, HeadW, HeadH, comp.Head, 1);
+                for (int x = 0; x < HeadW; x++) px.Rect(x, 0, 1, HeadH, comp.HeadAt(x, HeadW), 1); if ((comp.Band != null && id != "nova" || id == "copa")) return px.Data;
                 for (int y = 0; y < HeadH - 4; y++) for (int x = 0; x < 330; x++) px.Rect(HeadW - 330 + x, y, 1, 1, comp.At(x, y, 1, 330, HeadH - 4), .55 * Math.Min(1, x / 150.0));
                 for (int x = 0; x < HeadW; x++) px.Rect(x, HeadH - 4, 1, 4, comp.RuleAt(x, HeadW), 1);
                 return px.Data;
@@ -148,14 +155,6 @@ namespace SeasonReview
                     px.Rect(400, 38, 290, 8, 0xffffff, 1);
                     for (int i = 0; i < 4; i++) { px.Disc(420 + i * 78, 42, 14, 0xffffff, 1); px.Disc(420 + i * 78, 42, 8, 0x1f4fd8, 1); }
                     break;
-                case "isle":                                   // deep purple, the green lightning before the clock
-                    px.Rect(0, 0, HeadW, HeadH, 0x2a002e, 1);
-                    for (int y = 0; y < HeadH; y++) { double at = HeadW - 214 - y * .33 + (y < HeadH / 2 ? 0 : 26); px.Rect((int)at, y, 7, 1, 0x00ff85, 1); if (y == HeadH / 2) px.Rect((int)at - 26, y - 3, 32, 6, 0x00ff85, 1); }
-                    break;
-                case "nova":                                   // midnight blue, five fine outlines of a star at the end
-                    for (int x = 0; x < HeadW; x++) px.Rect(x, 0, 1, HeadH, Mix(0x070c33, 0x142080, Math.Max(0, x - 420) / 420.0), 1);
-                    for (int i = 0; i < Light.Length; i++) px.Star(HeadW - 90, HeadH - 6, 150 - i * 11, 0, 1.4, Mix(0x101a66, Light[i], .7));
-                    break;
             }
             return px.Data;
         }
@@ -191,8 +190,6 @@ namespace SeasonReview
                 default: return null;
             }
         }
-
-        private static readonly int[] Light = { 0x8ea2ff, 0x7fd4ff, 0xdfe6ff, 0xb79cff, 0x6f86ff };
 
         // Korean paper: a warm ground with a few long fibres, always in the same places.
         private static void Paper(Canvas px, int w, int h)
@@ -288,20 +285,6 @@ namespace SeasonReview
                     Run(x + side * w, a, x + side * w, b);
                     double lx = x + side * w, ly = b;
                     for (int i = 1; i <= 24; i++) { double t = i / 24.0, s = 1 - t, qx = s * s * (x + side * w) + 2 * s * t * (x + side * w) + t * t * x, qy = s * s * b + 2 * s * t * (y + r * .72) + t * t * (y + r); Run(lx, ly, qx, qy); lx = qx; ly = qy; }
-                }
-            }
-
-            // The outline of a star with round corners.
-            internal void Star(double x, double y, double r, double turn, double thick, int rgb)
-            {
-                var p = new double[20]; for (int i = 0; i < 10; i++) { double g = (turn - 90 + i * 36) * Math.PI / 180, q = i % 2 == 1 ? r * .52 : r; p[i * 2] = x + Math.Cos(g) * q; p[i * 2 + 1] = y + Math.Sin(g) * q; }
-                void Run(double x0, double y0, double x1, double y1) { int n = (int)(Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) * 1.5) + 1; for (int i = 0; i <= n; i++) { double a = x0 + (x1 - x0) * i / n, b = y0 + (y1 - y0) * i / n; if (a > -4 && b > -4 && a < _w + 4 && b < _h + 4) Disc(a, b, thick / 2, rgb, 1); } }
-                double lx = 0, ly = 0;
-                for (int i = 0; i <= 10; i++)
-                {
-                    int o = i % 10 * 2, b = (i + 9) % 10 * 2, e = (i + 1) % 10 * 2; double f = i % 2 == 1 ? .22 : .16, sx = p[o] + (p[b] - p[o]) * f, sy = p[o + 1] + (p[b + 1] - p[o + 1]) * f, ex = p[o] + (p[e] - p[o]) * f, ey = p[o + 1] + (p[e + 1] - p[o + 1]) * f;
-                    if (i > 0) Run(lx, ly, sx, sy); lx = sx; ly = sy; if (i == 10) break;
-                    for (int k = 1; k <= 6; k++) { double t = k / 6.0, s = 1 - t, qx = s * s * sx + 2 * s * t * p[o] + t * t * ex, qy = s * s * sy + 2 * s * t * p[o + 1] + t * t * ey; Run(lx, ly, qx, qy); lx = qx; ly = qy; }
                 }
             }
 

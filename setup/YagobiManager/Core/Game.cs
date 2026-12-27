@@ -298,7 +298,7 @@ namespace YagobiManager.Core
                 if (dll == null) return Edition.None;
                 try
                 {
-                    string hot = dll == ai ? HotCoreVersion(Path.GetDirectoryName(ai)) : null;   // hot-v1: the loader's own number is not 야고비's
+                    string hot = HotCoreVersion(Path.GetDirectoryName(dll));   // hot-v1: the loader's own number is not 야고비's
                     version = Releases.ParseVersion(hot ?? FileVersionInfo.GetVersionInfo(dll).FileVersion);
                 }
                 catch (Exception) { }
@@ -312,20 +312,20 @@ namespace YagobiManager.Core
         }
 
         /// <summary>hot-v1 (FM 켠 채 업데이트): the loader is installed when core\current.txt exists.</summary>
-        public static bool HasHotLoader(string gameDir)
+        public static bool HasHotLoader(string gameDir, Edition edition)
         {
-            try { string plugin = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI"); return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !OnePiece(plugin); }
+            try { string plugin = Path.Combine(gameDir, "BepInEx", "plugins", Editions.PluginFolder(edition)); return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !OnePiece(plugin); }
             catch (Exception) { return false; }
         }
 
-        /// <summary>hot-v1: SeasonRecapAI.dll is a one-piece plugin (product "SeasonRecapAI", an older or prebuilt install),
+        /// <summary>hot-v1: the plugin dll is a one-piece plugin (its product has the folder's name, an older or prebuilt install),
         /// not the loader ("YagobiLoader"): a core folder left from an earlier hot install means nothing then.</summary>
         internal static bool OnePiece(string pluginFolder)
         {
             try
             {
-                string dll = Path.Combine(pluginFolder, "SeasonRecapAI.dll");
-                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == "SeasonRecapAI";
+                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // SeasonRecapAI or SeasonRecapKR
+                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == name;
             }
             catch (Exception) { return false; }
         }

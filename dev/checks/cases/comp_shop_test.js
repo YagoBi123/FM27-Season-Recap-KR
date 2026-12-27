@@ -12,8 +12,8 @@ const fit = p => p.evaluate(() => { const bad = [], box = document.querySelector
   try {
     const rich = { earned: 90000000, spent: 0, own: { 'ovset.isle': 1, 'ovgoal.nova': 1 }, paid: { 'ovset.isle': [15000000, 5], 'ovgoal.nova': [3400000, 6] }, eq: {} };
     // not all looks in the build: nothing is offered
-    let p = await fixture(b, { shop: rich }); await p.evaluate(() => new Promise(r => YG.loadMod('compday', () => { YG.mods.compday.READY.sci = 0; r(); }))); await open(p, ''); await p.waitForFunction(() => YG.mods.compset); assert.equal(await p.locator('.cps-ban').count(), 0); await open(p, 'comp'); await p.waitForSelector('.cps'); assert.ok(await p.locator(sel('cp-buy', 'all')).isDisabled()); await p.close();
-    p = await fixture(b, { shop: rich, width: 1920, height: 1080 }); await ready(p); await open(p, ''); await p.waitForSelector('.cps-ban'); assert.match(await p.locator('.cps-ban').innerText(), /첫날만 무료[\s\S]*26,600 Y/); if (OUT) await p.screenshot({ path: OUT + '/shop-home.png' });
+    let p = await fixture(b, { shop: rich }); await p.evaluate(() => new Promise(r => YG.loadMod('compday', () => { YG.mods.compday.READY.sci = 0; r(); }))); await open(p, 'comp'); await p.waitForSelector('.cps'); assert.ok(await p.locator(sel('cp-buy', 'all')).isDisabled()); await p.close();
+    p = await fixture(b, { shop: rich, width: 1920, height: 1080 }); await ready(p); await open(p, 'ovset'); await tap(p, 'tab', 'comp'); await p.waitForSelector('.cps');   // shop-room-v1: a line of its own in the menu instead of a banner
     await open(p, 'comp'); await p.waitForSelector('.cps');
     assert.match(await p.locator('.cps-pay').innerText(), /26,600 Y[\s\S]*18,400 Y/); assert.deepEqual(await fit(p), []); if (OUT) await p.screenshot({ path: OUT + '/comp-1920.png' });
     await tap(p, 'cp-all'); await p.locator(sel('cp-one', 'ucl')).click(); assert.deepEqual((await book(p)).cfg.off, { ucl: 1 }); await p.locator(sel('cp-group', 'cup')).click(); assert.equal(Object.keys((await book(p)).cfg.off).length, 6);

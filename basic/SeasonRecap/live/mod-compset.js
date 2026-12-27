@@ -16,12 +16,12 @@
 
   var CSS = '#ys2 .cps{display:grid;gap:16px;max-width:1560px;padding-top:18px}#ys2 .cps h2{margin:0;font-size:1.7em}#ys2 .cps p{margin:0;line-height:1.55}#ys2 .cps small,#ys2 .cps .d{color:var(--sub);font-size:.92em}'
     + '#ys2 .cps-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 32px;flex-wrap:wrap}#ys2 .cps-top>div:first-child{flex:1 1 420px;display:grid;gap:8px}#ys2 .cps-pay{display:grid;gap:6px;justify-items:end;text-align:right}#ys2 .cps-pay b{font-size:1.6em}#ys2 .cps-pay .ys2-btn{min-width:180px}'
-    + '#ys2 .cps u,#ys2 .cps-ban u{text-decoration:none;justify-self:start;background:#1b7f3b;color:#fff;font-weight:800;font-size:.86em;border-radius:6px;padding:3px 10px;white-space:nowrap}'
+    + '#ys2 .cps u{text-decoration:none;justify-self:start;background:#1b7f3b;color:#fff;font-weight:800;font-size:.86em;border-radius:6px;padding:3px 10px;white-space:nowrap}'
     + '#ys2 .cps-main{display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:12px;background:var(--plate,#20262d)}#ys2 .cps-main>div{flex:1;min-width:0}#ys2 .cps-main b{font-size:1.12em}'
     + '#ys2 .cps-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;align-items:start}#ys2 .cps-c{border-radius:12px;background:var(--plate,#20262d);padding:6px 16px 10px}#ys2 .cps-r{display:flex;align-items:center;gap:10px;min-height:54px;border-top:1px solid var(--rule,#ffffff1f)}#ys2 .cps-r:first-child{border:0;font-weight:800}'
     + '#ys2 .cps-r>span{flex:1;min-width:0}#ys2 .cps-r em{display:block;color:var(--sub);font-weight:500;font-size:.8em;line-height:1.3}#ys2 .cps-r em.f{color:var(--mint);font-weight:700}#ys2 .cps-r svg{flex:none}#ys2 .cps-b{flex:none;min-height:34px;padding:0 10px;border:1px solid #8a6a33;color:var(--gold);font-weight:800;white-space:nowrap}#ys2 .cps-b:disabled{border-color:#4a4f55;background:none;color:var(--sub)}'
     + '#ys2 .cps-sw{flex:none;position:relative;width:46px;height:26px;border-radius:13px;border:1px solid #8b929a;background:transparent;padding:0;cursor:pointer}#ys2 .cps-sw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#8b929a;transition:left .12s}#ys2 .cps-sw[aria-checked=true]{background:#1b7f3b;border-color:#1b7f3b}#ys2 .cps-sw[aria-checked=true] i{left:23px;background:#fff}#ys2 .cps-sw:disabled{opacity:.45;cursor:default}'
-    + '#ys2 .cps-ban{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;width:100%;text-align:left;border-radius:12px;padding:12px 16px;margin:0 0 12px;background:var(--plate,#20262d);border:1px solid var(--rule,#ffffff24)}#ys2 .cps-ban b{font-size:1.15em}#ys2 .cps-ban span{flex:1 1 260px;color:var(--sub)}#ys2 .cps-ban strong{white-space:nowrap}'
+    + ''
     + '@media(max-width:760px){#ys2 .cps-pay{justify-items:start;text-align:left}}@media(prefers-reduced-motion:reduce){#ys2 .cps-sw i{transition:none}}';
   function css() { if (document.getElementById('cpsCss')) return; var s = document.createElement('style'); s.id = 'cpsCss'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -41,10 +41,6 @@
       + '<div class="cps-g">' + GROUPS.map(function (g) { var L = of(g[0]), any = L.some(function (k) { return !c.off[k] && M.READY[M.COMP[k][2]]; }); return '<div class="cps-c"><div class="cps-r"><span>' + g[1] + '</span>' + sw('cp-group', g[0], all && any, g[1] + ' 전체', !all || !L.some(function (k) { return M.READY[M.COMP[k][2]]; })) + '</div>' + L.map(row).join('') + '</div>'; }).join('') + '</div>'
       + '<p class="d">그래픽 폴더에 대회 로고와 트로피가 있으면 그것을 먼저 보여 줘요.</p></section>';
   }
-  function banner(q) {
-    css();
-    return '<button type="button" class="cps-ban" data-do="go" data-val="comp">' + (q.own ? '' : '<u>첫날만 무료</u>') + '<b>대회 큰 세트</b><span>다음 경기의 대회 모습으로 바뀌어요. 16개를 하나씩 살 수도 있어요.</span><strong>' + (q.own ? '설정 보기' : fmt(q.due)) + '</strong></button>';
-  }
   function act(op, val) {
     var c = M.cfg(), own = Object.keys(M.COMP).some(function (k) { return M.owned(data(), k); });
     if (op === 'cp-all') c.on = on(own) ? 0 : 1;
@@ -53,5 +49,5 @@
     else return;
     M.set(c);
   }
-  Y.mods.compset = { PRICE: PRICE, ONE: ONE, SET: SET, view: view, banner: banner, act: act, sale: M.sale, bought: function () { var c = M.cfg(); c.on = 1; M.set(c); } };
+  Y.mods.compset = { PRICE: PRICE, ONE: ONE, SET: SET, view: view, act: act, sale: M.sale, bought: function () { var c = M.cfg(); c.on = 1; M.set(c); } };
 })();

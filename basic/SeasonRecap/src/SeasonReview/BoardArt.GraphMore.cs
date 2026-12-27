@@ -23,6 +23,8 @@ namespace SeasonReview
                     foreach (var it in g.Items) h += 26f + WrapGuess(it.Text, 15f, w, 3).Length * 22f + 12f;
                     return Math.Max(60f, h);
                 }
+                case "awards": return AwardsHigh;
+                case "fun": return FunHigh(g.Fun);
                 case "meters": return 96f;
                 case "lanes": return Math.Max(60f, g.Items.Length * GLane + 26f);
                 case "dotrow": return 150f;
@@ -73,6 +75,8 @@ namespace SeasonReview
                 case "hbars": case "stack": GBars(c, k, g, x, y, w, h, slots, GRow); break;
                 case "names": GNames(c, k, g, x, y, w, slots); break;
                 case "notes": GNotes(c, k, g, x, y, w); break;
+                case "fun": PageFun(c, k, g.Fun, x, y, w, GraphLook, slots); break;
+                case "awards": PageAwards(c, k, g.Awards, x, y, w, GraphLook, slots); break;
                 case "meters": GMeters(c, k, g, x, y, w); break;
                 case "lanes": GLanes(c, k, g, x, y, w, slots); break;
                 case "dotrow": GDotRow(c, k, g, x, y, w, h, slots); break;
@@ -241,7 +245,7 @@ namespace SeasonReview
             {
                 int fill = Mix(k.Page, GGold, .10f);
                 c.Box(X(b.From), py, X(b.To) - X(b.From), ph, fill, fill);
-                Say(c, b.Label ?? "", 600, 13, (X(b.From) + X(b.To)) / 2, py + ph - 22, 20, GGold, 1);
+                Say(c, b.Label ?? "", 600, 13, (X(b.From) + X(b.To)) / 2, y + 3, 20, GGold, 1);   // above the plot: faces near zero minutes hid it at the foot (PC 12-27)
             }
             for (int i = 0; i <= 2; i++)
             {
@@ -288,7 +292,7 @@ namespace SeasonReview
                 foreach (bool left in new[] { dx > px + pw - 120, dx <= px + pw - 120 })
                 {
                     float lx0 = left ? dx - rr - 6 - tw : dx + rr + 6, box0 = lx0 - 2, box1 = lx0 + tw + 2;
-                    bool clash = false;
+                    bool clash = lx0 < x || lx0 + tw > x + w;
                     foreach (var t in taken) if (box0 < t.X1 && box1 > t.X0 && dy - 10 < t.Y1 && dy + 10 > t.Y0) { clash = true; break; }
                     foreach (var o in g.Items)
                     {
@@ -303,6 +307,15 @@ namespace SeasonReview
                 }
             }
         }
+
+        /// <summary>The surname as it is read: van Dijk, Mac Allister, St. Juste. For show only, never for matching.</summary>
+        internal static string Surname(string name)
+        {
+            var w = (name ?? "").Trim().Split(' '); int i = w.Length - 1;
+            while (i > 1 && Array.IndexOf(Particles, w[i - 1].ToLowerInvariant()) >= 0) i--;
+            return string.Join(" ", w, i, w.Length - i);
+        }
+        private static readonly string[] Particles = { "van", "von", "de", "der", "den", "del", "della", "di", "da", "do", "dos", "das", "du", "la", "le", "el", "al", "ter", "ten", "bin", "ben", "abu", "san", "mac", "mc", "st", "st." };
 
         // faces grouped by year (contracts): a head with a count, a line, then faces with names
         private void GGroups(Canvas c, Ink k, GChart g, float x, float y, float w, List<Slot> slots)
@@ -320,8 +333,10 @@ namespace SeasonReview
                 {
                     float fx = cx + (j % per) * cell + cell / 2, fy = y + 52 + (j / per) * GFace + 28;
                     GBadge(c, k, fx, fy, 26, names[j], null, names[j], lit ? GHot : GBar, slots);
-                    string last = names[j].Contains(' ') ? names[j].Substring(names[j].LastIndexOf(' ') + 1) : names[j];
-                    Say(c, last, 600, 12, fx, fy + 30, 18, k.Text, 1, cell - 4);
+                    string last = Surname(names[j]);
+                    int cut = Measure(last, 600, 12) > cell - 4 ? last.LastIndexOfAny(new[] { '-', ' ' }) : -1;   // Oxlade- / Chamberlain
+                    if (cut > 0) { Say(c, last.Substring(0, cut + 1).Trim(), 600, 11, fx, fy + 28, 14, k.Text, 1, cell - 2); Say(c, last.Substring(cut + 1), 600, 11, fx, fy + 40, 14, k.Text, 1, cell - 2); }
+                    else Say(c, last, 600, 12, fx, fy + 30, 18, k.Text, 1, cell - 2);
                 }
             }
         }

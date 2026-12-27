@@ -177,6 +177,7 @@ namespace SeasonReview
         public static void PublishStats(string json, DateTime? gameDate)
         {
             if (string.IsNullOrEmpty(json)) return;
+            json = SeasonClose.Stats(json, LastSeasonData);   // close-v1
             lock (Gate)
             {
                 _statsJson = json;
@@ -325,6 +326,7 @@ namespace SeasonReview
                     if (++_shortReads <= 3)
                     {
                         Trace?.Invoke("Yagobi: a read came back with " + played + " matches instead of " + _lastPlayed + "; kept the last one.");
+                        RequestTableRefresh();   // FM was still turning the page (the season's last match): ask again soon, not at the next long read
                         return;
                     }
                     // Three short reads in a row: the game really has fewer now (a match removed, a reload).
@@ -356,6 +358,8 @@ namespace SeasonReview
                     { _statsJson = null; _statsDate = null; _statsRequested = true; _facesByName = null; _seasonByName = null; _posByName = null; }
                     _statsClub = data.Club;
                     _scorerClubLong = data.ClubLongName;
+                    // The numbers may have come before the first full read of a save: they are this finished season's too (close-v1).
+                    if (_statsJson != null && _statsDate?.Date == data.Date?.Date && SeasonClose.NumbersOf(data) == null) SeasonClose.Stats(_statsJson, data);
                     _published = DateTime.UtcNow;
                     if (divisionChanged || !ReferenceEquals(_art, data.Artwork))
                     {
@@ -2889,7 +2893,7 @@ namespace SeasonReview
                 var best = home.OrderByDescending(m => m.Attendance).FirstOrDefault();
                 snap.crowd = new Crowd
                 {
-                    average = d.AverageAttendance ?? (home.Count > 0 ? Math.Round(home.Average(m => m.Attendance.Value)) : (double?)null),
+                    average = d.HomeCrowd ?? (home.Count > 0 ? Math.Round(home.Average(m => m.Attendance.Value)) : (double?)null),
                     expected = d.ExpectedAttendance, homeGames = home.Count,
                     best = best?.Attendance, bestOpp = best?.Opponent, bestDate = Day(best?.Date),
                     last = home.OrderByDescending(m => m.Date ?? DateTime.MinValue).FirstOrDefault()?.Attendance,

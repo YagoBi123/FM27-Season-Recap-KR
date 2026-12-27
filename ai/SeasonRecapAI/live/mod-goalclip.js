@@ -59,8 +59,8 @@
   function put(c) { return tx('readwrite', function (s) { s.put(c); }); }
   function prune() {
     return tx('readwrite', function (s) {
-      var rq = s.index('at').openCursor(null, 'prev'), n = 0;
-      rq.onsuccess = function () { var cur = rq.result; if (!cur) return; var v = cur.value; if (!v.pin && !v.gom && ++n > KEEP) { cur.delete(); var I = idx(); if (I[v.mk]) { I[v.mk]--; if (I[v.mk] <= 0) delete I[v.mk]; idxSet(I); } } cur.continue(); };
+      var rq = s.index('at').openCursor(null, 'prev'), n = [0, 0];   // mvp-clip-v1: goals we let in no longer push ours of the same season out
+      rq.onsuccess = function () { var cur = rq.result; if (!cur) return; var v = cur.value; var us = v.mine === (v.side === 'h') ? 1 : 0; if (!v.pin && !v.gom && ++n[us] > (us ? KEEP : 100)) { cur.delete(); var I = idx(); if (I[v.mk]) { I[v.mk]--; if (I[v.mk] <= 0) delete I[v.mk]; idxSet(I); } } cur.continue(); };
     });
   }
 

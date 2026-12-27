@@ -106,7 +106,30 @@ namespace SeasonReview
 
         // ── Keys ───────────────────────────────────────────────────────────
 
-        /// <summary>Call once per frame.</summary>
+        /// <summary>hot-v1: the in-game review is open (someone is reading it): the core is not swapped then.</summary>
+        public bool Showing => _open;
+
+        /// <summary>hot-v1: everything this panel put in the game goes (the core is being swapped out).</summary>
+        public void Shutdown()
+        {
+            StopNativeGoal();
+            DropQuick();
+            try { HideInFmPk("shutdown"); } catch (Exception) { }
+            try { HideInFmMoment("shutdown"); } catch (Exception) { }
+            try { HideInFmCast("shutdown"); } catch (Exception) { }
+            try { if (_open) Close(); } catch (Exception) { }
+            try { HideToast(); } catch (Exception) { }
+            try { HideInFmGoal("shutdown"); } catch (Exception) { }
+            try { ShowFmBottom("shutdown"); } catch (Exception) { }   // fm-bottom-v1
+            try { HideInFmInfo("shutdown"); } catch (Exception) { }
+            try { HideInFmScorer("shutdown"); } catch (Exception) { }
+            ResetSub();
+            try { HideInFmPp("shutdown"); } catch (Exception) { }
+            try { HideInFmPush("shutdown"); } catch (Exception) { }
+            try { HideInFmMonth("shutdown"); } catch (Exception) { }
+            try { Teardown(); } catch (Exception) { }
+        }
+
         // Separate active-frame cost from the minute line, which sums document work across many turns.
         private long _kickSampleUntil, _kickSamplePeak;
         private int _kickSamples, _kickOver;
@@ -247,6 +270,7 @@ namespace SeasonReview
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
                     MeasurePush();
                 else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
+                TickTogether();   // together-v1: a red card, a substitution and an injury at once stand under each other
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
                 if (_asideRestoring) RestoreAsideRoot();
                 }

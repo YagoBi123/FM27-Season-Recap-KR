@@ -37,7 +37,7 @@
   // ── 공통 조각 ──
   var pid = function () { return ''; };
   function day(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? { y: +m[1], m: +m[2], d: +m[3], w: '일월화수목금토'[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] } : null; }
-  function crest(d, K, name, cls) { cls = 'cpc ' + (cls || ''); return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>') : K && K.logo && K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
+  function crest(d, K, name, cls) { cls = 'cpc ' + (cls || ''); return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>') : K && K.logo && K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
   function face(p, cls) { return Y.faceHtml(p.id, p.name, 'face cpm ' + (cls || ''), 'me'); }
   function ftOver(m) { return !!(m && (m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')))); }
   // FM 자리 표기를 짧은 표기로: D (C) → CB, AM (L) → LW
@@ -146,10 +146,10 @@
     [['이사회', B.overall], ['팬', F.overall]].forEach(function (x) { if (!x[1]) return; var g = Y.boardGist ? Y.boardGist(x[1]) || x[1] : x[1]; V.push([x[0], g, /불만|나쁨|위태|불안/.test(g)]); });
     return V.length ? '<dl class="cpd">' + V.map(function (x) { return '<div' + (String(x[1]).length > 9 ? ' class="w"' : '') + '><dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="bad"' : '') + ' title="' + esc(x[1]) + '">' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' : '';
   }
-  var todo = function (H, cls) { return panel('cp-td ' + (cls || ''), '오늘 볼 것', todoList(H) + money(H.d), 'data-bfall="1"', H.K.rows.length ? H.K.rows.length + '건' : ''); };
+  var todo = function (H, cls) { return panel('cp-td ' + (cls || ''), '오늘 볼 것', todoList(H, 3 + (H.td || 0) + Math.round((H.xr || 0) * .8)) + money(H.d), 'data-bfall="1"', H.K.rows.length ? H.K.rows.length + '건' : ''); };
   function home(d, K) {
-    font(); pid = K.pid; var H = model(d, K);
-    return '<div class="cph st-' + H.st + ' n' + H.big.length + (H.ko ? ' ko' : '') + (H.T.length ? '' : ' notb') + (H.star ? '' : ' nost') + '">' + TH.home(H)
+    font(); pid = K.pid; var H = model(d, K), fs = Math.max(12.4, Math.min(innerWidth * .01, (innerHeight - 84) / 51, 25)); H.xr = Math.max(0, Math.min(6, Math.floor((innerHeight - 84 - fs * 53) / (fs * 2.5))));   // 세로로 남는 만큼 줄을 늘려요
+    return '<div style="--xr:' + H.xr + '" class="cph st-' + H.st + ' n' + H.big.length + (H.ko ? ' ko' : '') + (H.T.length ? '' : ' notb') + (H.star ? '' : ' nost') + '">' + TH.home(H)
       + '<p class="cp-mr"><button type="button" data-ownmore="' + (K.more ? 0 : 1) + '">' + (K.more ? '홈 카드 접기' : '홈 카드 더 보기') + '</button></p></div>';
   }
 
@@ -275,8 +275,8 @@
       return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '리그 ' + r.pos + '위' : '', dg: H.leg ? H.leg[us ? 0 : 1] : ho, u: H.leg ? '1차전' : '', k: H.leg ? 'cpleg' : 'cpha' };
     }
     return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '승점 ' + r.points : '', dg: p ? r.pos : '–', u: p ? '위' : '' }; }
-  // ── 홈: 맨 위 큰 화면은 대회마다 짜임이 다르고 (lux/hero.js 에서 쓰는 것만 붙어요), 아래 세 칸은 같이 써요 ──
-  var HERO = {}, MO = {}, LUX = {};   // LUX[대회] = [짜임, 아래 칸 순서]
+  // ── 홈: 맨 위 큰 화면은 대회마다 짜임이 다르고 (lux/bug.js, lux/bugs.css 에서 쓰는 것만 붙어요), 아래 세 칸은 같이 써요 ──
+  var BG = {}, MO = {}, LUX = {}, LOW = {};   // LUX[대회] = [짜임, 크게 보여 줄 내용(큰 글자, feat.js) + 기록이 모자랄 때의 아래 칸 순서]
   // 대회마다 하나뿐인 무늬: 가는 선이나 같은 색의 큰 면
   function mot(i) { return '<svg class="cx-ln" viewBox="0 0 1600 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">' + i + '</svg>'; }
   function rep(n, f) { for (var s = '', i = 0; i < n; i++) s += f(i); return s; }
@@ -284,35 +284,37 @@
     var t = n ? team2(H, n) : { n: '', cr: '', none: 1, dg: H.me ? H.me.points : '', u: H.me ? '점' : '' }, r = n && (n === H.d.club ? H.me : row(H.T, n)); var big = !n && H.me && H.big1; t.sh = n ? code(n) : big ? H.me.points + '점' : H.me ? '승점' : ''; t.row = r;
     t.ps = r && r.played !== 0 ? '리그 ' + r.pos + '위' : big ? '승점' : ''; t.ha = !n || !H.opp || fin(H.nx) || H.nx && H.nx.home == null ? '' : n === H.d.club === !H.away ? '홈' : '원정'; t.ln = [t.n !== t.sh ? t.n : '', t.ps].filter(Boolean).join(', ') ; return t;
   }
-  function heroOf(H) {   // 큰 화면에 쓰는 값: a 는 왼쪽(홈), b 는 오른쪽
-    var us = side1(H, H.d.club), op = side1(H, H.opp), lv = H.st === 'live', s = H.star, E = H; E.a = H.away && H.opp ? op : us; E.b = E.a === us ? op : us;
-    if (lv) { E.a.dg = H.big[0]; E.b.dg = H.big[2]; [E.a, E.b].forEach(function (t) { t.u = t.k = ''; }); }
-    E.ck = lv ? H.mid ? H.big.join('') : (H.over ? '종료' : H.dt.split(' ')[0]) : H.big.join(''); E.h1 = '<h1' + (/[가-힣]/.test(E.ck) ? '' : ' class="cx-n"') + '>' + esc(E.ck) + '</h1>';
-    E.em = '<span class="cx-em">' + (TH.em || pack('complogo', H.cn, 'lg')) + '</span>'; E.cn = esc(H.comp || String(H.d.division || ''));
-    E.dtl = '<p class="cx-dt">' + esc(lv && !H.mid ? H.over ? '' : H.dt.split(' ').slice(1).join(' ') : H.over && lv ? '경기 종료' : H.dt) + (H.win ? '<em>' + esc(H.win) + '</em>' : '') + '</p>'; E.bt = btns(H);
-    E.pl = s ? '<button type="button" class="cx-pl" ' + open(s) + ' aria-label="' + esc(clean(s.name)) + ' 선수 창 열기">' + face(s) + '</button>' : '';
-    E.cap = s ? '<div class="cx-cap"><strong>' + (s.goals || (+s.rating > 0 ? n1(s.rating, 1) : s.number || '')) + '</strong><b>' + esc(last(s.name)) + '</b><small>' + (s.goals ? '시즌 골' : +s.rating > 0 ? '시즌 평점' : '등번호') + '</small></div>' : '';
+  function heroOf(H) {   // 큰 점수판에 쓰는 값: a 는 왼쪽(홈), b 는 오른쪽
+    var us = side1(H, H.d.club), op = side1(H, H.opp), lv = H.st === 'live', E = H; E.a = H.away && H.opp ? op : us; E.b = E.a === us ? op : us;
+    if (lv) { E.a.dg = H.big[0]; E.b.dg = H.big[2]; }
+    E.ck = lv ? H.over ? '종료' : H.dt.split(' ')[0] : H.big.join(''); E.cn = esc(H.comp || String(H.d.division || ''));
+    [E.a, E.b].forEach(function (t) {   // 큰 숫자: 경기 중에는 점수, 2차전이면 1차전 점수, 아니면 리그 순위
+      var p = t.row && t.row.played !== 0 && t.row.pos; t.v = lv || H.leg || t.none ? t.dg : p || ''; t.vu = lv || H.leg ? '' : t.none ? t.u : p ? '위' : ''; });
     return E;
   }
-  function val(t) { return '<strong class="' + (t.k || '') + '">' + t.dg + (t.u ? '<small>' + t.u + '</small>' : '') + '</strong>'; }
-  function nm(t, x) { return '<h2 title="' + esc(t.n) + '">' + (x ? esc(t.n || t.sh) : fit(t.sh)) + '</h2>'; }
+  // 대회마다 실제 중계 점수판의 짜임을 따라 자리만 달라요 (lux/bugs.css). 표시, 시계, 이름, 숫자가 모두 같은 조각이에요
+  function cxBug(H, k) {
+    var no = H.a.v === '' && H.b.v === '', tm = function (t, c) { return '<div class="tm ' + c + '">' + t.cr + '<h2 title="' + esc(t.n) + '">' + fit(t.sh) + '</h2></div>'; }, nu = function (t, c) { return '<strong class="nu ' + c + '">' + (no ? '' : t.v === '' ? '–' : t.v) + (t.vu ? '<small>' + t.vu + '</small>' : '') + '</strong>'; };
+    return '<div class="bug b-' + k + ' kb-two' + (no ? ' no' : '') + (/\d\d/.test(H.a.v + ' ' + H.b.v) ? ' n2' : '') + '" style="' + pair(H.d, (H.a.us ? H.b : H.a).cr, H.given, !!H.a.us) + '">' + (BG[k] ? BG[k]() : '') + tm(H.a, 'l') + nu(H.a, 'l') + '<span class="em">' + (TH.em || pack('complogo', H.cn, 'lg')) + '</span><h1 class="ck' + (/[가-힣]/.test(H.ck) ? '' : ' cx-n') + '">' + esc(H.ck) + '</h1>' + nu(H.b, 'r') + tm(H.b, 'r') + '</div>';
+  }
+  function cxFoot(H, t, c) { return '<div class="fo ' + c + '">' + (t.none ? '' : '<b>' + esc(t.n) + '</b><small>' + [t.ha, t.row && t.row.played !== 0 ? t.row.pos + '위 ' + t.row.points + '점' : ''].filter(Boolean).join(', ') + '</small>' + form(H.K, t.row)) + '</div>'; }
   function cxStrip(H, n) {
     var R = strip(H, n); return R.length > 1 ? '<div class="cx-ms">' + R.map(function (g) { return '<button type="button" class="' + (g.on ? 'on' : g.past ? 'p r' + g.res : '') + '" ' + g.attr + '><small><span>' + g.date + (g.no ? ' · ' + esc(g.no) : '') + '</span><span>' + g.home + '</span></small><span>' + crest(H.d, H.K, g.opp) + '<b' + lng(g.opp) + '>' + esc(g.opp) + '</b><strong' + (/[가-힣]/.test(g.sc) && !/위/.test(g.sc) ? ' class="k"' : '') + '>' + g.sc + '</strong></span></button>'; }).join('') + '</div>' : '';
   }
-  function cxStars(H, n) { return H.stars.length ? panel('cx-sr', '시즌의 선수', '<div class="g">' + H.stars.slice(0, n || 3).map(function (x) { return '<button type="button" ' + open(x[0]) + '><i>' + face(x[0]) + '</i><strong>' + x[1] + '<small>' + x[2] + '</small></strong>' + sn(x[0], x[3]) + '</button>'; }).join('') + '</div>', 'data-v6tab="stats"') : ''; }
-  function cxRec(H) {
-    var e = H.euro; return e && e.n ? panel('cx-rc', TH.recName || '유럽에서 지금까지', '<div class="g"><strong>' + e.w + '<small>승</small></strong><strong>' + e.d + '<small>무</small></strong><strong>' + e.l + '<small>패</small></strong></div><dl class="cpd"><div><dt>골, 실점</dt><dd>' + e.gf + ', ' + e.ga + '</dd></div>' + (H.me ? '<div><dt>리그 순위</dt><dd>' + H.me.pos + '위</dd></div>' : '') + (e.goal ? '<div><dt>구단 목표</dt><dd title="' + esc(e.goal) + '">' + esc(e.gs || e.goal) + '</dd></div>' : '') + '</dl>', 'data-v6tab="comps"', e.n + '경기') : '';
-  }
+  function cxStars(H, n) { return H.stars.length ? panel('cx-sr' + (H.xr > 1 ? ' ro' : ''), '시즌의 선수', '<div class="g">' + H.stars.slice(0, n || (TH.wide && !H.xr ? 2 : 3)).map(function (x) { return '<button type="button" ' + open(x[0]) + '><i>' + face(x[0]) + '</i><strong>' + x[1] + '<small>' + x[2] + '</small></strong>' + sn(x[0], x[3]) + '</button>'; }).join('') + '</div>', 'data-v6tab="stats"') : ''; }
   function cxRail(H) { return H.T.length ? '<div class="cx-rail" style="--n:' + H.T.length + '">' + H.T.map(function (r, i) { return '<button type="button" class="' + (r.mine ? 'me' : '') + '" ' + tblGo + ' title="' + esc((r.pos || i + 1) + '위 ' + r.team + (H.K.zone && H.K.zone(r.zone) ? '\n' + H.K.zone(r.zone) : '')) + '"><small>' + (r.pos || i + 1) + '</small>' + crest(H.d, H.K, r.team) + '<b>' + r.points + '</b></button>'; }).join('') + '</div>' : ''; }
-  var cxTable = function (H) { return H.T.length ? panel('cp-tb', '순위', table(H, 5), tblGo, played(H)) : ''; };
+  var cxTable = function (H) { return H.T.length ? panel('cp-tb', '순위', table(H, 5 + H.xr), tblGo, played(H)) : ''; };
   var lux = function () { return LUX[document.documentElement.getAttribute('data-comp')] || LUX['']; };
-  function cxHero(H) { var L = lux(); H.mid = /[tdhnw]/.test(L[0]); H.big1 = H.mid || L[0] === 's'; heroOf(H); return '<section class="cx cx-' + L[0] + (L[0] === 'f' ? ' cx-p' : '') + (H.live ? ' cx-lv' : '') + '">' + (MO[L[2] || ''] || '') + HERO[L[0]](H) + '</section>'; }
+  function cxHero(H) {
+    var L = lux(), lv = H.st === 'live'; heroOf(H);
+    return '<section class="cx cx-' + L[0] + (lv ? ' cx-lv' : '') + '">' + (/[snf]/.test(L[0]) ? '<img class="cx-sky" src="/np-stad.webp" alt="">' : '') + (MO[L[2] || ''] || '') + '<p class="cx-tp"><b>' + H.cn + '</b>' + esc(lv ? H.over ? '경기 종료' : H.dt.split(' ').slice(1).join(' ') : H.dt) + (H.leg && !lv ? ', 1차전 점수' : '') + '</p>'
+      + cxBug(H, L[0]) + '<div class="cx-un">' + cxFoot(H, H.a, 'l') + '<div class="bt">' + (H.win ? '<em>' + esc(H.win) + '</em>' : '') + btns(H) + '</div>' + cxFoot(H, H.b, 'r') + '</div></section>';
+  }
   TH.home = function (H) {
-    var L = lux(), h = cxHero(H);
-    var P = { r: cxRec, t: cxTable, s: cxStars, y: function (H) { return cxStars(H, 2); }, x: todo, w: TH.wide }, B = L[1].replace('|', '');
-    if (B[0] === 'r' && !(H.euro && H.euro.n)) B = 't' + B.slice(1);
-    return h + (L[0] === 'w' ? '' : cxStrip(H, L[3] || 7)) + (/\|/.test(L[1]) ? cxRail(H) : '')
-      + '<div class="cpgr cx-g">' + B.split('').map(function (k) { return P[k](H); }).join('') + '</div>';
+    var L = lux(), h = cxHero(H), f = FEAT[L[1].charAt(0)](H); h += cxStrip(H, L[3] || 7); if (f) { H.td = Math.max(0, 2 - Math.round(H.xr * .8)); return h + '<div class="cpgr cx-g cx-f">' + f + todo(H) + '</div>'; }
+    var P = { t: cxTable, s: cxStars, x: todo, w: TH.wide }, B = L[1].slice(1), C = B.split('').map(function (k) { return (P[k] || LOW[k])(H); });
+    if (B.indexOf('t') < 0) { var z = C.indexOf(''); if (z >= 0) C[z] = cxTable(H); }   // 그 칸에 보여 줄 기록이 아직 없으면 순위표
+    return h + '<div class="cpgr cx-g">' + C.join('') + '</div>';
   };
   // 경기 흐름: 위는 홈, 아래는 원정. 가운데 실선에 골 넣은 때를 점으로 찍고 이름을 붙여요
   function cxFlow(V) {
@@ -324,23 +326,76 @@
   // 경기 중 맨 위: 홈과 같은 큰 화면에 진짜 점수와 시계, 그 아래 골 넣은 선수
   TH.live = function (V) {
     var m = V.m, given = V.mh ? m.acol : m.hcol, own = V.mh ? m.hcol : m.acol, d = HEX.test(V.d.color || '') || !HEX.test(own || '') ? V.d : Object.assign({}, V.d, { color: own }), op = V.mh ? V.a : V.h, sc = V.goals.filter(function (g) { return g.us && g.p; }).pop();
-    var H = { d: V.d, K: V.K, T: [], me: null, nx: null, st: 'live', live: 1, over: V.over, opp: op, away: !V.mh, comp: m.comp || '', cn: m.comp || '', big: [String(V.hs), '-', String(V.as)], dt: V.over ? '' : V.clock ? V.clock.replace("'", '분') + ' ' + V.per : V.per, win: '', btn: [], stars: [], star: sc ? sc.p : (V.d.squad || []).filter(function (p) { return p && p.name && +p.goals > 0; }).sort(function (a, b) { return b.goals - a.goals; })[0] };
+    var H = { d: V.d, K: V.K, T: [], me: null, nx: null, st: 'live', live: 1, given: HEX.test(given || '') ? given : '', over: V.over, opp: op, away: !V.mh, comp: m.comp || '', cn: m.comp || '', big: [String(V.hs), '-', String(V.as)], dt: V.over ? '' : V.clock ? V.clock.replace("'", '분') + ' ' + V.per : V.per, win: '', btn: [], stars: [], star: sc ? sc.p : (V.d.squad || []).filter(function (p) { return p && p.name && +p.goals > 0; }).sort(function (a, b) { return b.goals - a.goals; })[0] };
     return '<div class="cx-st" style="' + pair(d, crest(V.d, V.K, op, 'big'), HEX.test(given || '') ? given : '', V.mh) + '">' + cxHero(H) + cxFlow(V) + '</div>';
   };
-  HERO.n = function (H) {
-    var one = function (t, c) { return '<div class="cx-tm ' + c + '">' + t.cr + nm(t, 1) + '<p>' + t.ps + form(H.K, t.row) + '</p></div>'; }, sc = H.leg;
-    return '<img class="cx-sky" src="/np-stad.webp" alt=""><svg class="cx-star" viewBox="-110 -110 220 220" aria-hidden="true">' + ['#8ea2ff', '#7fd4ff', '#dfe6ff', '#b79cff', '#6f86ff'].map(function (c, i) { return '<path transform="scale(' + (1 - i * .07) + ')" stroke="' + c + '" d="' + SP + '"/>'; }).join('') + '</svg>'
-      + one(H.a, 'l') + '<div class="cx-mid">' + mark(H) + '<small>' + H.cn + '</small>' + H.h1 + H.dtl + (sc ? '<div class="cx-leg"><b>' + H.a.dg + '</b><i>' + (H.leg ? '1차전' : '') + '</i><b>' + H.b.dg + '</b></div>' : '') + '</div>' + one(H.b, 'r') + H.bt;
+
+  var ROAD = { eu: ['리그 페이즈', '플레이오프', '16강', '8강', '4강', '결승'], fa: ['3라운드', '4라운드', '5라운드', '8강', '4강', '결승'], lc: ['2라운드', '3라운드', '4라운드', '8강', '4강', '결승'], cdr: ['1라운드', '2라운드', '32강', '16강', '8강', '4강', '결승'], dfb: ['1라운드', '2라운드', '16강', '8강', '4강', '결승'], cit: ['1라운드', '2라운드', '16강', '8강', '4강', '결승'] };
+  function step(s, eu) {
+    s = String(s || ''); var m;
+    if (/준준결승|8강|quarter/i.test(s)) return '8강'; if (/준결승|4강|semi/i.test(s)) return '4강'; if (/결승|\bfinal\b/i.test(s)) return '결승'; if (/16강|last 16|round of 16/i.test(s)) return '16강'; if (/32강|round of 32/i.test(s)) return '32강';
+    if (/플레이오프|play-?off/i.test(s)) return '플레이오프'; if (m = /(\d)\s*(라운드|회전)|(\d)(st|nd|rd|th) round/i.exec(s)) return (m[1] || m[3]) + '라운드'; return eu && /차전|페이즈|phase|league|matchday/i.test(s) ? '리그 페이즈' : '';
+  }
+  LOW.o = function (H) {
+    var e = H.euro, eu = !!TH.euro, N = ROAD[eu ? 'eu' : document.documentElement.getAttribute('data-comp') || 'fa']; if (!e || !N) return '';
+    var at = -1, S = N.map(function () { return []; }), J = null; e.games.forEach(function (g) { var i = N.indexOf(step(g.stage, eu)); if (i < 0 && !eu && /^3라운드$/.test(step(g.stage))) i = 2; if (i < 0) { if (!g.past && !J) J = g; return; } S[i].push(g); at = Math.max(at, i); });
+    // 마지막 단계를 이겼고 그 단계에 남은 경기가 없으면 지금은 다음 단계예요. 단계 이름 없이 온 다음 경기도 거기에 놓아요
+    if (at >= 0 && at < N.length - 1 && S[at].length && S[at].every(function (g) { return g.past; }) && (J || S[at][S[at].length - 1].res === 'W')) { at++; if (J) S[at].push(J); } if (at < 0) return '';
+    var sc = function (g) { return g.gf + '-' + g.ga; };
+    return panel('cx-ro', '결승까지 가는 길', '<ol>' + N.map(function (n, i) {
+      var G = S[i], P = G.filter(function (g) { return g.past; }), nx = G.filter(function (g) { return !g.past; })[0], D = nx && day(nx.date), now = i === at, t = '';
+      if (eu && !i && P.length) { var c = function (r) { return P.filter(function (g) { return g.res === r; }).length; }; t = c('W') + '승 ' + c('D') + '무 ' + c('L') + '패' + (nx ? ', 다음 ' + esc(clean(nx.opp)) : ''); }
+      else if (P.length) t = esc(clean(P[0].opp)) + ' ' + P.map(sc).join(', ') + (nx ? ', ' + (P.length + 1) + '차전 ' + D.m + '월 ' + D.d + '일' : '');
+      else if (nx) t = esc(clean(nx.opp)) + ', ' + D.m + '월 ' + D.d + '일' + (nx.home == null ? '' : nx.home ? ' 홈' : ' 원정');
+      return '<li class="' + (now ? 'on' : i < at ? 'p' : '') + '"><b>' + n + '</b><span>' + (t || (now ? '상대를 기다려요' : '')) + '</span></li>'; }).join('') + '</ol>', 'data-v6tab="comps"', e.n ? e.w + '승 ' + e.d + '무 ' + e.l + '패' : '');
   };
-  var SP = 'M-4.9 -90.7Q0 -100 4.9 -90.7L23.8 -54.8Q30.6 -42.1 44.8 -39.6L84.8 -32.7Q95.1 -30.9 87.8 -23.4L59.5 5.7Q49.5 16.1 51.5 30.3L57.3 70.5Q58.8 80.9 49.4 76.3L12.9 58.4Q0 52-12.9 58.4L-49.4 76.3Q-58.8 80.9 -57.3 70.5L-51.5 30.3Q-49.5 16.1 -59.5 5.7L-87.8 -23.4Q-95.1 -30.9 -84.8 -32.7L-44.8 -39.6Q-30.6 -42.1 -23.8 -54.8z';
+  var FEAT = {};
+  function feat(k, t, s, body, go) { return '<article class="cpx cx-z z' + k + '"><h2>' + (go ? '<button type="button" ' + go + '>' + t + '</button>' : '<b>' + t + '</b>') + (s ? '<small>' + s + '</small>' : '') + '</h2>' + body + '</article>'; }
+  function sec(t, s, body) { return '<section><h3>' + t + (s ? '<small>' + s + '</small>' : '') + '</h3>' + body + '</section>'; }
+  function bar(v, c) { return '<u class="b ' + (c || '') + '"><i style="width:' + Math.max(0, Math.min(100, v)).toFixed(1) + '%"></i></u>'; }
+  function big(L) { return '<div class="n">' + L.map(function (x) { return '<div><strong>' + x[0] + '</strong><small>' + x[1] + '</small></div>'; }).join('') + '</div>'; }
+  function pic(p, x) { return '<button type="button" class="w" ' + open(p) + '><i>' + face(p) + '</i><b title="' + esc(clean(p.name)) + '">' + esc(last(p.name)) + (x ? '<small>' + x + '</small>' : '') + '</b></button>'; }
+  function d10(g) { return String(g && g.date || '').slice(0, 10); }
+  function mans(H) { return (H.d.squad || []).filter(function (p) { return p && p.name; }); }
+  function manOf(H, n) { var c = clean(n); return mans(H).filter(function (p) { return clean(p.name) === c; })[0] || null; }
+  function stat(H, p) { var L = (H.d.stats || {}).players || []; return (L.filter(function (x) { return x && (x.id != null && p.id != null ? x.id === p.id : x.name === p.name); })[0] || {}).s || {}; }
+  function per90(v, p) { return OK(v) && +p.minutes >= 180 ? +v * 90 / p.minutes : null; }
+  // 경기 기록 하나를 우리 쪽에서 본 모습: 골 넣은 때와 사람, 선수, 팀 숫자
+  function ours(H, r) {
+    if (!r || r.hs == null) return null; var h = r.mineHome != null ? !!r.mineHome : r.home === H.d.club, G = (r.ev || []).filter(function (e) { return e && H.K.evKind(e.k) === 'goal' && OK(e.t); }).map(function (e) { return { t: +e.t, tx: e.tx || e.t, who: e.og ? '' : e.who || '', og: e.og, us: !!e.home === h }; }).sort(function (a, b) { return a.t - b.t; }), gf = +(h ? r.hs : r['as']), ga = +(h ? r['as'] : r.hs);
+    return { date: d10(r), opp: clean(h ? r.away : r.home), home: h, gf: gf, ga: ga, G: G, full: G.length === gf + ga, men: (h ? r.hMen : r.aMen) || [], st: (h ? r.hStats : r.aStats) || {}, comp: r.comp || '', best: r.potm };
+  }
+  function season(H) { if (H.zs) return H.zs; var on = {}; H.K.games().forEach(function (g) { on[d10(g) + clean(g.opp)] = g; }); return H.zs = H.K.recs().map(function (r) { return ours(H, r); }).filter(function (m) { return m && on[m.date + m.opp]; }); }   // 이번 시즌 경기만
+  function recOf(H, g) { return ours(H, H.K.lastRec(g)); }
+  function tally(L) { var by = {}; L.forEach(function (m) { if (m.full) m.G.forEach(function (g) { if (g.us && g.who) by[clean(g.who)] = (by[clean(g.who)] || 0) + 1; }); else m.men.forEach(function (p) { if (+p.goals > 0) by[clean(p.name)] = (by[clean(p.name)] || 0) + +p.goals; }); }); return Object.keys(by).map(function (n) { return [n, by[n]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
+  // 단계 이름 없이 온 다음 컵 경기: 지난 단계를 이겼으면 그다음 단계예요
+  function stepOf(g, P) { var s = step(g.stage), N = ROAD[document.documentElement.getAttribute('data-comp') || 'fa'] || [], z = P[P.length - 1], i = z ? N.indexOf(step(z.stage)) : -1; return s || (i >= 0 && z.res === 'W' && N[i + 1]) || ''; }
+  function mins(p) { return p.rating == null && p.on == null && p.off == null ? 0 : Math.max(0, (OK(p.off) ? +p.off : 90) - (OK(p.on) ? +p.on : 0)); }
+  function recent(H, days, name) { var c = clean(name), t = H.K.today; return season(H).reduce(function (s, m) { if (!t || H.K.between(m.date, t) > days) return s; var p = m.men.filter(function (x) { return clean(x.name) === c; })[0]; return s + (p ? mins(p) : 0); }, 0); }
+  var KO = { GK: '골키퍼', CB: '중앙 수비', LB: '왼쪽 수비', RB: '오른쪽 수비', LWB: '왼쪽 윙백', RWB: '오른쪽 윙백', CDM: '수비형 미드필더', CM: '중앙 미드필더', LM: '왼쪽 미드필더', RM: '오른쪽 미드필더', CAM: '공격형 미드필더', LW: '왼쪽 윙', RW: '오른쪽 윙', ST: '공격수', CF: '공격수' };
+  var ZG = { LB: 1, RB: 1, LWB: 1, RWB: 1, CB: 2, CDM: 3, CM: 3, CAM: 4, LM: 5, RM: 5, LW: 5, RW: 5, ST: 6, CF: 6, GK: 7 };
+  // 자주 뛴 선발마다 같은 자리의 후보 한 명 (다치지 않은 선수, 많이 뛴 순)
+  function pairs(H) {
+    var X = H.K.xi && H.K.xi(), A = X && X.list ? X.list.filter(function (s) { return s.p; }) : [], used = {}, S = mans(H); A.forEach(function (a) { used[a.p.name] = 1; });
+    return A.map(function (a) { var p = manOf(H, a.p.name) || a.p, k = short(a.pos || p.pos), c = S.filter(function (q) { return !used[q.name] && !q.injured && !q.onLoan && ZG[short(q.pos)] === ZG[k]; }).sort(function (x, y) { return (short(y.pos) === k) - (short(x.pos) === k) || (+y.minutes || 0) - (+x.minutes || 0); })[0] || null; if (c) used[c.name] = 1; return { k: k, ko: KO[k] || k, p: p, q: c }; });
+  }
+  FEAT.N = function (H) {
+    var e = H.euro; if (!e || !e.n) return ''; var P = e.games.filter(function (g) { return g.past; }).slice(-5), F = e.games.filter(function (g) { return !g.past; }).slice(0, 5 - P.length), num = function (m, k) { return m && OK(m.st[k]) && +m.st[k] > 0 ? +m.st[k] : null; }; if (P.length + F.length < 3 || !P.some(function (g) { return recOf(H, g); })) return '';
+    var seen = {}, L = P.map(function (g) { var m = recOf(H, g), s = tally(m ? [m] : []), G = m && m.full ? m.G.filter(function (x) { return x.us; }).map(function (x) { return esc(x.og ? '상대 자책골' : last(x.who) || '우리 골') + ' ' + x.tx + '′'; }) : s.map(function (x) { return esc(last(x[0])) + (x[1] > 1 ? ' ' + x[1] + '골' : ''); }), pos = num(m, 'TotalPossession'), sh = num(m, 'TotalShots'), xg = num(m, 'ExpectedGoals'), b = m && m.men.filter(function (p) { return +p.rating > 0; }).sort(function (x, y) { return y.rating - x.rating; })[0]; seen[step(g.stage, 1)] = 1;
+      return '<button type="button" ' + (H.K.lastRec(g) && H.K.lastRec(g).id ? 'data-mcsel="' + esc(H.K.lastRec(g).id) + '"' : 'data-v6tab="comps"') + '><small>' + esc(stg(g.stage) || day(g.date).m + '월 ' + day(g.date).d + '일') + (g.home == null || fin(g) ? '' : g.home ? ' 홈' : ' 원정') + '</small>' + crest(H.d, H.K, clean(g.opp), 'l') + '<b>' + esc(clean(g.opp)) + '</b><strong class="' + (g.res === 'L' ? 'x' : '') + '">' + g.gf + '-' + g.ga + '</strong><p>' + (G.length > 3 ? G.slice(0, 2).join('<br>') + '<br>그 밖에 ' + (G.length - 2) + '골' : G.join('<br>') || (+g.gf ? '' : '골이 없었어요')) + '</p>' + (pos || sh || xg ? '<dl>' + [['점유율', pos && Math.round(pos) + '%'], ['슈팅', sh], ['기대 득점', xg && n1(xg, 1)]].map(function (x) { return x[1] ? '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>' : ''; }).join('') + '</dl>' : '') + (b ? '<em>' + esc(last(b.name)) + '<b>' + n1(b.rating, 1) + '</b></em>' : '') + '</button>'; });
+    F.forEach(function (g) { var D = day(g.date); L.push('<button type="button" class="f" data-v6tab="comps"><small>' + esc(stg(g.stage) || '다음 경기') + (g.home == null || fin(g) ? '' : g.home ? ' 홈' : ' 원정') + '</small>' + crest(H.d, H.K, clean(g.opp), 'l') + '<b>' + esc(clean(g.opp)) + '</b><strong>' + D.m + '.' + D.d + '</strong></button>'); });
+    return feat('N', '유럽의 밤, 경기마다', e.n + '경기 ' + e.w + '승 ' + e.d + '무 ' + e.l + '패, ' + e.gf + '골 ' + e.ga + '실점', '<div class="g" style="--n:' + L.length + '">' + L.join('') + '</div>', 'data-v6tab="comps"');
+  };
+  MO.nova = (function () {   // 둥글게 꺾인 별 모서리를 따라 겹치는 무지개 빛 줄
+    var l = function (d, x, y, a) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')">' + rep(8, function (i) { return '<path opacity="' + (1 - i * .09).toFixed(2) + '" transform="translate(0 ' + (i * -17) + ')" stroke-width="' + (3 - i * .2).toFixed(1) + '" d="' + d + '"/>'; }) + '</g>'; }, c = 'M-150 74L-12-12Q0-20 12-12L150 74';
+    return mot('<defs><linearGradient id="cxr"><stop stop-color="#19e0ff"/><stop offset=".35" stop-color="#ff1fb4"/><stop offset=".55" stop-color="#ffe14a"/><stop offset=".75" stop-color="#19f0ff"/><stop offset="1" stop-color="#2a5bff"/></linearGradient></defs><g fill="none" stroke="url(#cxr)">' + l(c, 100, 330, 78) + l(c, 1500, 90, -102) + '</g>');
+  })();
   // ── 이 테마의 모양 ──
   TH.fonts = { nova: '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' };
   // 챔피언스리그: 밤 경기장, 가운데 하얀 별 안의 시계, 양 끝이 구단 색으로 물드는 푸른 띠, 별 모서리를 따라 도는 무지개 빛.
   TH.euro = /챔피언스|champions/i;
   var STAR = '<svg class="nv-s" viewBox="0 0 200 190" aria-hidden="true"><path d="M91.200 13.300Q100 -4 108.800 13.300L125.500 51.500Q129.300 60 138.500 61L180.500 65.400Q199.500 67.500 185.300 80.300L153.900 108.600Q147 114.800 149 123.900L158 165Q162 183.700 145.500 174L109 152.600Q100 147.500 91 152.600L54.500 174Q38 183.700 42 165L51 123.900Q53 114.800 46.100 108.600L14.700 80.300Q.5 67.500 19.500 65.400L61.500 61Q70.700 60 74.500 51.500z"/></svg>';
-  // 가운데 큰 표시: 그래픽 폴더의 대회 로고, 없으면 별
-  function mark(H) { var u = '/img/complogo/' + encodeURIComponent(H.cn || ''); return (!H.cn || MISS[u] || H.st === 'live' ? '' : '<span class="nv-lg"><img class="cp-pk nv-li" src="' + u + '" alt="' + esc(H.cn) + '"></span>') + STAR; }
-  LUX = { '': ['n', 'rsx', '', 6] };
+  LUX = { '': ['n', 'Nosx', 'nova', 6] };
   TH.big = function (p) {
     return STAR + (p.number ? '<i class="no">' + p.number + '</i>' : '') + '<button type="button" class="cp-big" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기">' + face(p) + '</button><div class="nm"><div><h2>' + esc(clean(p.name)) + '</h2><p>' + who(p) + '</p></div><strong>' + rate(p) + '<small>평점</small></strong></div>' + stats(p) + '<button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button>';
   };

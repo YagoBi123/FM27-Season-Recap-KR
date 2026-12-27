@@ -141,6 +141,7 @@ namespace YagobiManager.Engine
         public static bool CloseApp(string folder)
         {
             bool any = false;
+            NoteWindow();
             foreach (var p in Process.GetProcessesByName("Yagobi"))
             {
                 try
@@ -157,6 +158,37 @@ namespace YagobiManager.Engine
             }
             return any;
         }
+
+        /// <summary>quiet-start-v1: how the Yagobi window was before this program closed it: front, shown, min or hidden (in the tray).</summary>
+        private static string _window;
+
+        private static void NoteWindow()
+        {
+            if (_window != null) return;
+            try
+            {
+                var list = Process.GetProcessesByName("Yagobi");
+                if (list.Length == 0) return;
+                uint front;
+                GetWindowThreadProcessId(GetForegroundWindow(), out front);
+                bool ours = list.Any(p => p.Id == front);
+                foreach (var p in list) p.Dispose();
+                string note = Path.Combine(Game.LocalAppData, "Yagobi", "window-state.txt");
+                string kept = File.Exists(note) ? File.ReadAllText(note).Trim() : "";
+                _window = kept == "hidden" || kept == "min" ? kept : ours ? "front" : "shown";
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Opens Yagobi again after an update nobody watches, the way it was: it never comes up over the game by itself.</summary>
+        public static void ReopenApp()
+        {
+            try { File.WriteAllText(Path.Combine(Game.LocalAppData, "Yagobi", "reopen.txt"), DateTime.UtcNow.Ticks + "|" + (_window ?? "shown")); } catch (Exception) { }
+            StartOutside(AppExe);
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
         /// <summary>Starts a program through Explorer, so it is not a child of this one (nor of FM27 for Steam).</summary>
         public static void StartOutside(string file, string args = null)

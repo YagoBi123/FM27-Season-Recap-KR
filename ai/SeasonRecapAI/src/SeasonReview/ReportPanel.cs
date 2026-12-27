@@ -270,6 +270,7 @@ namespace SeasonReview
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
                     MeasurePush();
                 else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
+                TickTogether();   // together-v1: a red card, a substitution and an injury at once stand under each other
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
                 if (_asideRestoring) RestoreAsideRoot();
                 }

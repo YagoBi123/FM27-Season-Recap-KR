@@ -184,7 +184,7 @@ namespace SeasonReview
         public ArtworkImage Face(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) && image != null ? image : Kit;
         /// <summary>The player's face, or null when there is none (no kit in its place).</summary>
         public ArtworkImage OwnFace(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) ? image : null;
-        public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : null;
+        public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : id is uint club ? FmLogos.Image(club) : null;   // fm-photo-v1: no pack has it, FM may
 
         public static ReportArtwork Load(SeasonData data, string reportFolder, Action<string> warn,
             ArtworkFolders locations = null, Action<string> trace = null, CancellationToken cancellation = default)
@@ -200,11 +200,13 @@ namespace SeasonReview
             artwork.Crest = ReadFile(folder, settings?.Crest, warn);
             uint? clubId = data.ClubArtworkId ?? knownClub;
             var deals = data.Arrivals.Concat(data.Departures).ToArray();
-            foreach (var entry in TrophyPack.LocateCrests(deals.Select(d => d.OtherClubId)
+            var clubIds = deals.Select(d => d.OtherClubId)
                 .Concat(data.TeamIds.Values.Select(id => (uint?)id))
                 .Concat(new[] { clubId, knownClub }).OfType<uint>()
-                .Concat(SeasonHistory.JournalClubIds(data, reportFolder, warn)).Distinct(), gameFolders, locations?.LogoPack, cancellation, clubId, trace))
+                .Concat(SeasonHistory.JournalClubIds(data, reportFolder, warn)).Distinct().ToArray();
+            foreach (var entry in TrophyPack.LocateCrests(clubIds, gameFolders, locations?.LogoPack, cancellation, clubId, trace))
                 if (ReadImage(entry.Value, warn) is { } image) artwork._crests.Add(entry.Key, image);
+            FmLogos.Want(clubIds.Where(id => !artwork._crests.ContainsKey(id)));
             if (artwork.Crest == null)
             {
                 foreach (var id in new[] { clubId, knownClub }.OfType<uint>().Distinct())

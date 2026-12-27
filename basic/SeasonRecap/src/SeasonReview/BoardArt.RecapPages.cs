@@ -10,7 +10,7 @@ namespace SeasonReview
     /// System only (runs on a worker).</summary>
     internal sealed partial class BoardArt
     {
-        internal enum BoxKind { Table, Line, Ladder, Results, Pairs, Stack, Notes, Bars, Paper, Turns, Streak, Shelf, Meters, Lines, Scatter, Side, Days, Cards }
+        internal enum BoxKind { Table, Line, Ladder, Results, Pairs, Stack, Notes, Bars, Paper, Turns, Streak, Shelf, Meters, Lines, Scatter, Side, Days, Cards, Awards, Fun }
 
         internal sealed class PageBox
         {
@@ -42,6 +42,8 @@ namespace SeasonReview
             // Table rows may start with a player's face instead of a club badge: a disc with the shirt number or first letter
             internal string[] Faces; internal string[] FaceTags;
             // Cards (recap-draw-v8): the best-XI notes; rows of card indexes, each row with its number of places
+            internal Award[] Awards = Array.Empty<Award>();             // award-show-v1: the trophy cabinet
+            internal FunBox Fun;                                        // season-fun-v1: the squad board, the tiers, the manager's card
             internal XiCard[] Cards = Array.Empty<XiCard>(); internal (int[] Cards, int Places)[] CardRows = Array.Empty<(int[], int)>();
             // Turns (chapter 5): the games that turned the season, side by side
             internal (string Team, string Note, string Score, char Outcome, string Where)[] Turns = Array.Empty<(string, string, string, char, string)>();
@@ -141,6 +143,8 @@ namespace SeasonReview
                 case BoxKind.Streak:
                     return 54f + (b.Pairs.Length + b.PairsBelow.Length) * PageRow + (b.Chips.Length > 0 ? 36f : 0f) + (b.Share >= 0f ? 22f : 0f) +
                         b.Ranges.Length * 30f + 8f;
+                case BoxKind.Awards: return AwardsHigh;
+                case BoxKind.Fun: return 54f + FunHigh(b.Fun) + 12f;
                 case BoxKind.Shelf: return 54f + 76f + 30f + 8f;
                 case BoxKind.Meters: return 54f + b.Meters.Length * 32f + 8f;
                 default: { float h = 0f; foreach (var k in b.Kids) h += BoxHeight(k, w) + PageGap; return Math.Max(0f, h - PageGap); }
@@ -346,6 +350,7 @@ namespace SeasonReview
         // ---------- boxes ----------
         private void PageBoxAt(Canvas c, Ink k, PageBox b, float x, float y, float w, float h, PageLook look, List<Slot> slots)
         {
+            if (b.Kind == BoxKind.Awards) { PageAwards(c, k, b.Awards, x, y, w, look, slots); return; }
             if (b.Kind == BoxKind.Stack)
             {
                 for (int i = 0; i < b.Kids.Length; i++)
@@ -427,6 +432,7 @@ namespace SeasonReview
                 case BoxKind.Lines: PageLines(c, k, b, x + 12, top, inner, slots); break;
                 case BoxKind.Scatter: PageScatter(c, k, b, x + 12, top, inner, look); break;
                 case BoxKind.Days: PageDays(c, k, b, x + 12, top, inner, slots); break;
+                case BoxKind.Fun: PageFun(c, k, b.Fun, x + 12, top, inner, look, slots); break;
                 case BoxKind.Cards: PageCards(c, k, b, x + 12, top, inner, look, slots); break;
                 case BoxKind.Pairs:
                     for (int i = 0; i < b.Pairs.Length; i++)

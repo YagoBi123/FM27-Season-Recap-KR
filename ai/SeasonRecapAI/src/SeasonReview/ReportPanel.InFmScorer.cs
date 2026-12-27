@@ -365,7 +365,7 @@ namespace SeasonReview
         private void ShowScorerPreviewSample(
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) raw, bool sparse)
         {
-            string sampleWho = !sparse ? "Mamadou Doumbia" :
+            string sampleWho = !sparse ? "득점 선수" :
                 LiveHub.LastSeasonData?.Players is { Count: > 0 } pls && !string.IsNullOrWhiteSpace(pls[0]?.Name)
                 ? pls[0].Name.Trim() : "Brad Marshall";
             int at = sparse ? 34 : _scorerPreviewHat ? 56 : 12;
@@ -2296,8 +2296,8 @@ namespace SeasonReview
 
         // scorerpreview alternates the two released goals, using only these
         // fixtures. scorerpreview-sparse keeps its original name-only probe.
-        private const string PreviewStory = "{\"m\":\"12′\",\"h\":\"선제골 · 오른발\",\"a\":\"도움 Koné\",\"af\":\"H. Koné\",\"big\":0,\"pre\":\"시즌\",\"n\":7,\"was\":6,\"u\":\"호 골\",\"name\":\"Mamadou Doumbia\",\"who\":\"Mamadou Doumbia\",\"sub\":\"득점 선두와 4골 차\",\"no\":\"11\",\"t\":[],\"b\":[[\"팀 순위\",\"5 → 3위\",\"climb\",[5,4,3]],[\"이번 시즌\",\"10골까지 3골\",\"ring\",70,\"7\"],[\"최근 5경기\",\"모두 4골\",\"ball\",[1,1,0,1,1]]],\"w\":null,\"d\":[[\"오늘 슈팅 \",0],[\"1\",1],[\" · 기대 득점 \",0],[\"0.40\",1]]}";
-        private const string PreviewStoryHat = "{\"m\":\"56′\",\"h\":\"해트트릭\",\"a\":\"도움 Koné\",\"af\":\"H. Koné\",\"big\":1,\"pre\":\"시즌\",\"n\":9,\"was\":8,\"u\":\"호 골\",\"name\":\"Mamadou Doumbia\",\"who\":\"Mamadou Doumbia\",\"sub\":\"득점 선두와 2골 차\",\"no\":\"11\",\"t\":[],\"b\":[],\"w\":{\"k\":\"hat\",\"t\":[[\"첫 골부터 \",0],[\"44분\",1]],\"n\":\"오늘 3골\",\"p\":[\"steps\",[[\"12′\",\"0 - 1\"],[\"34′\",\"0 - 2\"],[\"56′\",\"0 - 3\"]]]},\"d\":[[\"오늘 슈팅 \",0],[\"4\",1],[\" · 기대 득점 \",0],[\"1.21\",1]]}";
+        private const string PreviewStory = "{\"m\":\"12′\",\"h\":\"선제골 · 오른발\",\"a\":\"도움 선수\",\"af\":\"도움 선수\",\"big\":0,\"pre\":\"시즌\",\"n\":7,\"was\":6,\"u\":\"호 골\",\"name\":\"득점 선수\",\"who\":\"득점 선수\",\"sub\":\"득점 선두와 4골 차\",\"no\":\"11\",\"t\":[],\"b\":[[\"팀 순위\",\"5 → 3위\",\"climb\",[5,4,3]],[\"이번 시즌\",\"10골까지 3골\",\"ring\",70,\"7\"],[\"최근 5경기\",\"모두 4골\",\"ball\",[1,1,0,1,1]]],\"w\":null,\"d\":[[\"오늘 슈팅 \",0],[\"1\",1],[\" · 기대 득점 \",0],[\"0.40\",1]]}";
+        private const string PreviewStoryHat = "{\"m\":\"56′\",\"h\":\"해트트릭\",\"a\":\"도움 선수\",\"af\":\"도움 선수\",\"big\":1,\"pre\":\"시즌\",\"n\":9,\"was\":8,\"u\":\"호 골\",\"name\":\"득점 선수\",\"who\":\"득점 선수\",\"sub\":\"득점 선두와 2골 차\",\"no\":\"11\",\"t\":[],\"b\":[],\"w\":{\"k\":\"hat\",\"t\":[[\"첫 골부터 \",0],[\"44분\",1]],\"n\":\"오늘 3골\",\"p\":[\"steps\",[[\"12′\",\"0 - 1\"],[\"34′\",\"0 - 2\"],[\"56′\",\"0 - 3\"]]]},\"d\":[[\"오늘 슈팅 \",0],[\"4\",1],[\" · 기대 득점 \",0],[\"1.21\",1]]}";
 
         private static FjCard PreviewScorerFj(bool hat)
         {
@@ -2305,18 +2305,18 @@ namespace SeasonReview
             string minute = hat ? "56" : "12";
             return new FjCard {
                 V = 2, Col = "#161616", Wm = goals, Form = new[] { 1, 1, 0, 1, today },
-                Score = new FjScore { Home = "블랙번", Away = "레이턴 오리엔트", Hs = 0, As = today,
+                Score = new FjScore { Home = "상대 팀", Away = "우리 팀", Hs = 0, As = today,
                     Min = minute, Side = "a", Comp = "챔피언십" },
-                Who = new FjWho { First = "Mamadou", Last = "DOUMBIA", FaceKey = "Mamadou Doumbia" },
-                Ast = new FjAst { Name = "H. Koné" },
+                Who = new FjWho { First = "", Last = "득점 선수", FaceKey = "득점 선수" },
+                Ast = new FjAst { Name = "도움 선수" },
                 Easy = new FjEasy {
-                    Name = "Mamadou Doumbia", Number = "11", How = minute + "′ 오른발 · 도움 Koné",
+                    Name = "득점 선수", Number = "11", How = minute + "′ 오른발 · 도움 선수",
                     Tags = hat ? new[] { "4경기 5골" } : new[] { "선제골" },
                     Ribbon = hat ? "⚽⚽⚽ 해트트릭 · 오늘 12′ 34′ 56′" : "",
-                    Record = hat ? "해트트릭" : "이번 시즌 블랙번 상대 첫 골",
+                    Record = hat ? "해트트릭" : "이번 시즌 이 팀 상대 첫 골",
                     Tiles = new FjTile[] {
                         new() { Label = "시즌 골", Value = FjNum(goals), Sub = hat ? "9경기 · 경기당 1.00" : "9경기 · 경기당 0.78" },
-                        new() { Label = "팀 득점", Value = "1위", Sub = "2위 Koné 6골" },
+                        new() { Label = "팀 득점", Value = "1위", Sub = "2위 6골" },
                         hat ? new FjTile { Label = "오늘", Value = "3골", Sub = "슈팅 4 · xG 1.21 · 평점 9.2" }
                             : new FjTile { Label = "리그 득점", Value = "4위", Sub = "1위와 4골 차" }
                     },
@@ -2325,7 +2325,7 @@ namespace SeasonReview
                         new() { G = 0, Sh = 1, Xg = .47, R = 7.0 }, new() { G = 1, Sh = 3, Xg = .92, R = 7.3 },
                         new() { G = today, Sh = hat ? 4 : 1, Xg = hat ? 1.21 : .4, R = hat ? 9.2 : 7.4 }
                     },
-                    Race = new FjEasyRace { Left = "시즌 " + FjNum(goals) + "골", Right = "득점왕 1위 Wright 11골", Pct = goals / 11d }
+                    Race = new FjEasyRace { Left = "시즌 " + FjNum(goals) + "골", Right = "득점왕 1위 11골", Pct = goals / 11d }
                 }
             };
         }

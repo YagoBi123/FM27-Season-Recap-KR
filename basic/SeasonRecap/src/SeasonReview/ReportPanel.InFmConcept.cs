@@ -33,10 +33,6 @@ namespace SeasonReview
             0xffffff, 0xd6c8ea, 0xbfaed8, 0xff6fa8, 0xd6c8ea, 0xffb07a, 0f, false);
         private static readonly InFmLook Metro = new("metro", 0xffffff, 0x1f4fd8, 0xeef1f6, 0xc4cad4,
             0x14161a, 0x4b515a, 0x4b515a, 0x1f4fd8, 0x00794a, 0xb5300f, 4f, true);
-        private static readonly InFmLook Nova = new("nova", 0x0b1354, 0x070c33, 0x141d66, 0x4f5aa0,
-            0xffffff, 0xc3ccf5, 0xb6c1f2, 0x9fd8ff, 0xb79cff, 0xffa8bc, 0f, false);
-        private static readonly InFmLook Isle = new("isle", 0x37003c, 0x37003c, 0x4a1750, 0x7d5183,
-            0xffffff, 0xdcc8df, 0xc9b0cd, 0x00ff85, 0xe4ff1a, 0xff9db3, 8f, false);
         private static int Tint(int a, int b, double t) => ConceptArt.Mix(a, b, t);
         // 엠블럼: Head keeps the club colour as it came, which is how a change of club is seen.
         private static InFmLook CrstOf(int club)
@@ -55,7 +51,7 @@ namespace SeasonReview
             "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon,
             "alley" => Alley, "snack" => Snack, "bill" => Bill, "groovy" => Groovy,
             "crst" => CrstOf(club), "hanji" => Hanji, "dlab" => Dlab, "metro" => Metro,
-            "isle" => Isle, "nova" => Nova, _ when CompArt.Of(id) is { } k => new(id, k.Bg, k.Head, k.Cell, k.Line, k.Ink, k.Soft, k.Dim, k.Hot, k.Mark, k.Bad, k.Round, k.Light), _ => JerseyOf(club)
+            _ when CompArt.Of(id, club) is { } k => new(id, k.Bg, k.Head, k.Cell, k.Line, k.Ink, k.Soft, k.Dim, k.Hot, k.Mark, k.Bad, k.Round, k.Light), _ => JerseyOf(club)
         };
 
         internal bool Concept => ConceptArt.Known(Id);
@@ -65,26 +61,26 @@ namespace SeasonReview
         {
             "depart" => Hex(0x15171a), "arcade" => Accent,
             "jersey" => ConceptArt.Lum(Pack(Head)) > ConceptArt.PaleClub ? Text : Hex(0xfff6e4),
-            "alley" => Hex(0xffe3f0), "bill" or "crst" or "hanji" => Text, "groovy" => Hex(0xffe2a0), "dlab" or "metro" or "nova" or "isle" => Color.white, _ when CompArt.Of(Id) is { } k => Hex(k.Tag), _ => Hex(0xfff8ee)
+            "alley" => Hex(0xffe3f0), "bill" or "crst" or "hanji" => Text, "groovy" => Hex(0xffe2a0), "dlab" or "metro" => Color.white, _ when CompArt.Of(Id) is { } k => Hex(k.Tag), _ => Hex(0xfff8ee)
         };
         // A full and a tiring meter. Both stand on Track.
         internal Color Fit => Id switch
         {
             "manga" => Hex(0x1f9140), "arcade" => Hex(0x5dff8a), "depart" => Hex(0xf4f5f7), "najeon" => Hex(0x8fe8d4),
             "alley" => Hex(0x4fdcff), "snack" => Hex(0x1f8a4c), "bill" => Text, "groovy" => Hex(0x1f6f6b),
-            "crst" => Text, "hanji" => Text, "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), "isle" => Hex(0x00ff85), "nova" => Hex(0x9fd8ff), _ when CompArt.Of(Id) is { } k => Hex(k.Hot), _ => Hex(0x2f8a4e)
+            "crst" => Text, "hanji" => Text, "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), _ when CompArt.Of(Id) is { } k => Hex(k.Hot), _ => Hex(0x2f8a4e)
         };
         internal Color Tiring => Id switch
         {
             "manga" => Hex(0xe6202e), "arcade" => Hex(0xff5c9e), "depart" => Hex(0xff8a78), "najeon" => Hex(0xff8f7d),
             "alley" => Hex(0xff7a8e), "snack" => Hex(0xc3170f), "bill" => Hex(0xc4161c), "groovy" => Hex(0xc2330f),
-            "crst" => Light ? Hex(0xa11b22) : Hex(0xffb09c), "hanji" => Hex(0xb3261e), "dlab" => Hex(0xffb07a), "metro" => Hex(0xe2542b), "isle" => Hex(0xff6f92), "nova" => Hex(0xff7fae), _ when CompArt.Of(Id) is { } k => Hex(k.Bad), _ => Hex(0xc02a33)
+            "crst" => Light ? Hex(0xa11b22) : Hex(0xffb09c), "hanji" => Hex(0xb3261e), "dlab" => Hex(0xffb07a), "metro" => Hex(0xe2542b), _ when CompArt.Of(Id) is { } k => Hex(k.Bad), _ => Hex(0xc02a33)
         };
         internal Color TiredRow => Id switch
         {
             "manga" => Hex(0xffe3e1), "arcade" => Hex(0x4a1245), "depart" => Hex(0x3a2422), "najeon" => Hex(0x4c1613),
             "alley" => Hex(0x46172c), "snack" => Hex(0xffd9d0), "bill" => Hex(0xf7ded4), "groovy" => Hex(0xffcfb8),
-            "crst" => Hex(Light ? Tint(Pack(Bg), 0xa11b22, .25) : Tint(Pack(Bg), 0, .4)), "hanji" => Hex(0xe8c9b4), "dlab" => Hex(0x4a2338), "metro" => Hex(0xfde0d6), "isle" => Hex(0x661645), "nova" => Hex(0x3a1760), _ when CompArt.Of(Id) is { } k => Hex(Tint(k.Bg, k.Bad, k.Light ? .16 : .28)), _ => Hex(0xf6d3cd)
+            "crst" => Hex(Light ? Tint(Pack(Bg), 0xa11b22, .25) : Tint(Pack(Bg), 0, .4)), "hanji" => Hex(0xe8c9b4), "dlab" => Hex(0x4a2338), "metro" => Hex(0xfde0d6), _ when CompArt.Of(Id) is { } k => Hex(Tint(k.Bg, k.Bad, k.Light ? .16 : .28)), _ => Hex(0xf6d3cd)
         };
     }
 
@@ -101,6 +97,9 @@ namespace SeasonReview
             if (club != _jerseyClub || id != _jerseyId) { _jerseyClub = club; _jerseyId = id; _jerseyLook = InFmLook.ConceptById(id, club); }
             return _jerseyLook;
         }
+
+        // What a set cut from the shirt is dyed with: 유니폼 carries it as its accent, the others ask the match.
+        private static int ClothOf(InFmLook look) => look.Id is "crst" || CompArt.Dyed(look.Id) || CompArt.Cast(look.Id) ? InFmLook.Rgb(Set51.Club(Pc(154, 20, 44))) : InFmLook.Rgb(look.Accent);
 
         private static bool P4Meter => true;   // pp-why-v1: a bar and the per cent in every look; the ring stays on the 포메이션 tab
 
@@ -225,8 +224,6 @@ namespace SeasonReview
                 case "hanji": (back, ink) = tier switch { 4 => (0xb3261e, 0xfff4e2), 3 => (0x17130f, 0xffffff), 2 => (0xd8ccb2, 0x17130f), _ => (0x6a5f50, 0xffffff) }; break;
                 case "dlab": (back, ink) = tier switch { 4 => (0xf7478f, 0x1c0e2f), 3 => (0x9c2f74, 0xffffff), 2 => (0x3d2460, 0xffffff), _ => (0xffb07a, 0x2a1206) }; break;
                 case "metro": (back, ink) = tier switch { 4 => (0x1f4fd8, 0xffffff), 3 => (0x00794a, 0xffffff), 2 => (0xdde1e8, 0x14161a), _ => (0xb5300f, 0xffffff) }; break;
-                case "isle": (back, ink) = tier switch { 4 => (0x00ff85, 0x37003c), 3 => (0xffffff, 0x37003c), 2 => (0x57215e, 0xffffff), _ => (0xff86a5, 0x37003c) }; break;
-                case "nova": (back, ink) = tier switch { 4 => (0xffffff, 0x070c33), 3 => (0x9fd8ff, 0x070c33), 2 => (0x2a378f, 0xffffff), _ => (0xff9db8, 0x2a0014) }; break;
                 case "arcade":
                     bg = Color.clear;
                     fg = P4Rgb(tier switch { 4 => 0xffe24a, 3 => 0x5dff8a, 2 => 0xffffff, _ => 0xff7fb0 });

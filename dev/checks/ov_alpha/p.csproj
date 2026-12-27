@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><AssemblyName>SeasonReview.Tests</AssemblyName><Ed Condition="'$(Ed)'==''">ai/SeasonRecapAI</Ed></PropertyGroup>
+<ItemGroup><ProjectReference Include="../../../$(Ed)/src/SeasonReview.Core/SeasonReview.Core.csproj" /></ItemGroup></Project>

@@ -1330,7 +1330,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       ['🤾 롱 스로인', function (a) { return a.LongThrows == null || a.LongThrows < 13 ? null : a.LongThrows; }, 2, '롱 스로인 13+', '']];
     return cornerHtml(E, t) + '<div class="tl-sets">' + B.map(function (b) {
       var L = pick(b[1], b[2]);
-      return '<div class="tl-set"><h4>' + b[0] + '<small>' + esc(b[3]) + '</small></h4>' + (L.length ? L.map(function (x, i) { return '<div class="tl-p sm">' + face(x.pl, 'face') + '<span><b>' + (b[2] === 3 && /페널티/.test(b[0]) ? (i + 1) + '. ' : '') + esc(x.pl.name) + (xi[x.pl.key] ? ' <em class="tl-xi">주전</em>' : '') + '</b></span><strong class="' + lv((x.v - 1) / 19 * 100) + '">' + x.v.toFixed(1) + '</strong></div>'; }).join('') : '<p class="empty">선수 없음</p>') + (b[4] ? '<p class="tl-foot">' + esc(b[4]) + '</p>' : '') + '</div>';
+      return '<div class="tl-set"><h4>' + b[0] + '<small>' + esc(b[3]) + '</small></h4>' + (L.length ? L.map(function (x, i) { return '<div class="tl-p sm">' + face(x.pl, 'face') + '<span><b>' + (b[2] === 3 && /페널티/.test(b[0]) ? (i + 1) + '. ' : '') + esc(x.pl.name) + (xi[x.pl.key] ? ' <em class="tl-xi">주전</em>' : '') + '</b></span><strong class="' + lv((x.v - 1) / 19 * 100) + '">' + x.v.toFixed(1) + '</strong></div>'; }).join('') : '<p class="empty">선수가 없어요.</p>') + (b[4] ? '<p class="tl-foot">' + esc(b[4]) + '</p>' : '') + '</div>';
     }).join('') + '</div><p class="tl-foot">🔥 커뮤니티에서는 니어 포스트 코너가 엔진에서 골이 잘 난다는 이야기가 많아요 (검증된 수치는 아니에요).</p>';
   }
   // 📊 report card: the matches played while a tactic was marked "쓰는 중" (the manager marks it; FM's own tactic is not read)

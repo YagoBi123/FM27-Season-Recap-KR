@@ -1,5 +1,5 @@
   // 잉글랜드 컵 (FA컵, 리그컵, 커뮤니티 실드): 단판 승부라 두 팀을 한 판에 마주 세우고, 이번 컵에서 지나온 길을 보여 줘요.
-  LUX = { '': ['d', 'stx', 'fa'], lc: ['t', 'stx', 'lc'], shield: ['h', 'stx', ''] };
+  LUX = { '': ['f', 'Aosx', 'fa'], lc: ['k', 'Cosx', 'lc'], shield: ['f', 'Sfsx', 'shield'] };
   TH.big = function (p) {
     return '<button type="button" class="cp-big cp-art" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기">' + face(p) + '<strong>' + rate(p) + '</strong></button><div class="cp-bd"><h2>' + esc(clean(p.name)) + '<small>' + who(p) + '</small></h2>' + stats(p) + '<button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button></div>';
   };

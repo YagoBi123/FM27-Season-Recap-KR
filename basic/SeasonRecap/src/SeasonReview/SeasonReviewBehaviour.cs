@@ -8,22 +8,39 @@ using UnityEngine;
 namespace SeasonReview
 {
     /// <summary>
-    /// Unity component that only forwards Update to <see cref="SeasonController"/>. Kept
-    /// minimal: methods on an injected component must use game-compatible parameter types,
-    /// and the controller's callbacks take plain C# types.
+    /// Forwards Update to <see cref="SeasonController"/>.
+    /// hot-v1: what used to be the injected Unity component. The loader's own component (the only type it ever
+    /// injects into the game, so a new core never clashes with an old one) calls <see cref="Update"/> every frame.
+    /// The owner object holds the game-side subscriptions of this core and nothing else.
     /// </summary>
-    public class SeasonReviewBehaviour : MonoBehaviour
+    internal sealed class SeasonReviewBehaviour
     {
         private SeasonController _controller;
         private ReportPanel _panel;
         private bool _panelCreated;
 
-        public SeasonReviewBehaviour(IntPtr ptr) : base(ptr) { }
+        private readonly Il2CppSystem.Object _owner = new Il2CppSystem.Object();
 
-        private void Update()
+        /// <summary>Null when this core may be swapped now, else why not (in a match, a read or a write under way…).</summary>
+        public string SwapBlocker()
+        {
+            if (Plugin.RecapOnly) return "야고비 프로그램이 없는 판은 FM27을 켤 때 바뀌어요";   // the ZIP updater installs with FM closed
+            if (_panel != null && _panel.Showing) return "결산 창이 열려 있어요";
+            return _controller?.SwapBlocker();
+        }
+
+        /// <summary>Everything this core holds in the game goes; nothing runs on afterwards. Main thread.</summary>
+        public void Shutdown()
+        {
+            try { _panel?.Shutdown(); } catch (Exception) { }
+            try { _controller?.Shutdown(); } catch (Exception) { }
+            _panel = null; _controller = null; _panelCreated = true; // never comes back in this core
+        }
+
+        public void Update()
         {
             SeasonController.MarkMainThread(); // money-thread-v1
-            _controller ??= new SeasonController(this);
+            _controller ??= new SeasonController(_owner);
             _controller.Update();
 
             // The in-game panel is an extra: it has its own error handling and never throws here.
@@ -110,7 +127,38 @@ namespace SeasonReview
             _otherWrites = () => _subWriter.Busy;
             _officeTick = () => OfficeHost.Tick(_otherWrites);
         }
-        internal MonoBehaviour CaptureHost => _owner as MonoBehaviour;
+
+        /// <summary>hot-v1: why this core should not be swapped right now (null = it may).</summary>
+        public string SwapBlocker()
+        {
+            if (LiveMatch.LiveNow) return "경기 중";
+            if (_dayWork != null || _dayForRetry != null || _preparingReport != null || _savingReport != null || _panelRead?.InFlight == true) return "리포트를 만드는 중";
+            if (_subWriter.Busy || _inboxReader.Busy || OfficeHost.Busy) return "FM에 일을 보내는 중";
+            if (_reader.Busy || _flagReader.Busy || _lab?.Working == true) return "읽는 중";
+            return null;
+        }
+
+        /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
+        public void Shutdown()
+        {
+            LiveServer.CurrentLeague = null;
+            try { _reader.Cancel(); } catch (Exception) { }
+            try { _flagReader.Cancel(); } catch (Exception) { }
+            try { GameReader.DropDay(GameReader.TryGetBindings()); } catch (Exception) { }
+            OfficeHost.Shutdown();
+            _bindings = null; _job = Job.None;
+        }
+
+        /// <summary>The loader's component (hot-v1: the core has none of its own); only the PNG capture borrows it.</summary>
+        internal MonoBehaviour CaptureHost
+        {
+            get
+            {
+                foreach (var one in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>())
+                    if (one.GetIl2CppType().Name == "YagobiHost") return one;
+                return null;
+            }
+        }
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
@@ -2085,6 +2133,8 @@ namespace SeasonReview
             }
         }
 
+        private int _thinReads;
+
         private void OnFullRead(GameRecord raw, Job job)
         {
             _job = Job.None;
@@ -2098,6 +2148,12 @@ namespace SeasonReview
                 FirstUse.Rehearse(raw, Plugin.LoadStrings, Plugin.Version);   // first-read-v1
                 var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
                 if (job == Job.SeasonReport && (!data.ReadyForFinalReview || SeasonEnd.KeyOf(raw) != key)) return null;
+                // thin-read-v1 (PC 12-27: the review of June 2 was saved without a single transfer): the one saved review waits for a whole read, but not for ever.
+                if (job == Job.SeasonReport && data.Unavailable.Any(s => s is "transfers" or "players" or "matches" or "league" or "finances") && ++_thinReads <= 6)
+                {
+                    Plugin.L.LogWarning("The final review waits for a whole read; missing: " + string.Join(", ", data.Unavailable));
+                    return null;
+                }
                 if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
                     || SeasonEnd.KeyOf(raw) != key)) return null;
                 ReadDetails(data, folder, CancellationToken.None);
@@ -2117,6 +2173,7 @@ namespace SeasonReview
                     {
                         _reported ??= new ReportedSeasons(Plugin.StatePath());
                         _reported.Add(saved.Key);
+                        _thinReads = 0;
                     }
                     Plugin.L.LogInfo("Season review written: " + path);
                 }

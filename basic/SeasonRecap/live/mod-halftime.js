@@ -1348,6 +1348,7 @@ html body.own-shell .ht-ov {background:rgba(0,0,0,.34)}
 
   Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick,
     talkRec: function (d, m) { try { if (H.pre) return null; var P = freshPlan(ctx(d, m)); return tone(P.team); } catch (e) { return null; } },   // ht-voice-v1: the team talk the popup would pick, for the 결정 3줄
+    look: function (d, m) { var w = [H.ft, H.tab]; H.ft = true; H.tab = 0; css(); try { return html(ctx(d, m)); } finally { H.ft = w[0]; H.tab = w[1]; } },   // shop-room-v1: the report as the shop shows it, nothing is opened
     open: open, ftOpen: ftOpen, isFT: isFT, openPre: function () { }, close: close, isHT: isHT, isPre: isPre, _H: H,
     // shared with 🧩 전술판 (mod-board.js)
     _kit: { whenPlaying: whenPlaying, ctx: ctx, crCtx: crCtx, crPlan: crPlan, layout: layout, minute: minute, pauseFM: pauseFM, hostMsg: hostMsg, tweakSend: tweakSend, TWEAKS: TWEAKS, TWS: TWS, ICO_BALL: ICO_BALL, ICO_BOOT: ICO_BOOT } };

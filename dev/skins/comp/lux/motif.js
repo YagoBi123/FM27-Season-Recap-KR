@@ -1,8 +1,8 @@
 // 대회마다 하나뿐인 무늬. //#열쇠 로 나뉘고, 그 대회를 쓰는 테마에만 붙어요 (lux/home.js 의 mot, rep)
 //#uel
-  MO.uel = mot('<path fill="#c94400" d="M1080-20h540v460h-690l130-210z"/><path fill="#a83700" d="M1360-20h260v460h-150l50-240z"/><path fill="none" stroke="#ff7a2b" stroke-width="1.6" opacity=".6" d="M640 330l90-46 70 40 90-52 80 46 90-54 40 24"/>');
+  MO.uel = mot('<path fill="#c94400" d="M1080-20h540v460h-690l130-210z"/><path fill="#a83700" d="M1360-20h260v460h-150l50-240z"/>');
 //#liga
-  MO.liga = mot('<g fill="#d23a33"><path d="M940 0a420 420 0 0 1 420 420H940z"/><path d="M1360 0h260v420a420 420 0 0 1-260-420z"/></g><path fill="#f5b32c" d="M1360 0h210a210 210 0 0 1-210 210z"/>');
+  MO.liga = mot('<path fill="#ed3d36" d="M1060 0h180v140h-180zM1240 140h180v140h-180zM1420 0h200v140h-200zM1060 280h180v140h-180zM1420 280h200v140h-200z"/>');
 //#bund
   MO.bund = mot('<g stroke="#9d0711" stroke-width="2">' + rep(17,function (i) { return '<path d="M' + (i*100) + ' 0v420"/>'; }) + '</g>');
 //#seri
@@ -10,9 +10,9 @@
 //#lc
   MO.lc = mot('<g fill="#0c6a4a">' + rep(8,function (r) { return rep(30,function (c) { return '<circle cx="' + (c*56+(r%2)*28) + '" cy="' + (r*56+20) + '" r="' + (2+c*.22) + '"/>'; }); }) + '</g>');
 //#cdr
-  MO.cdr = mot('<g fill="none" stroke="#d9ab4a" stroke-width="1.5">' + rep(4,function (i) { return '<circle cx="800" cy="-60" r="' + (250+i*34) + '" opacity="' + (.8-i*.16) + '"/>'; }) + '</g><circle cx="800" cy="-60" r="224" fill="#8e0f2c"/>');
+  MO.cdr = mot('<g fill="none" stroke="#17163d" stroke-width="30"><circle cx="1390" cy="210" r="270"/><circle cx="210" cy="210" r="270"/></g>');
 //#dfb
-  MO.dfb = mot('<g fill="none" stroke="#1f7a55" stroke-width="1.6">' + rep(9,function (i) { return '<path d="M' + (-40+i*4) + ' ' + (40+i*44) + 'q400 ' + (-50+i*6) + ' 820 6t860 -20"/>'; }) + '</g>');
+  MO.dfb = mot('<g fill="#012023" opacity=".75">' + rep(9,function (r) { return rep(34,function (c) { var q=Math.sin(c*.33+r*.5)*.5+.5; return '<circle cx="' + (c*48+(r%2)*24) + '" cy="' + (r*48+18) + '" r="' + (2+q*15).toFixed(1) + '"/>'; }); }) + '</g>');
 //#cit
   MO.cit = mot('<g fill="none" stroke-width="1.6"><g stroke="#16834a">' + rep(3,function (i) { return '<circle cx="800" cy="185" r="' + (660+i*11) + '"/>'; }) + '</g><g stroke="#c8343a">' + rep(3,function (i) { return '<circle cx="800" cy="185" r="' + (701+i*11) + '"/>'; }) + '</g></g>');
 //#shield
@@ -28,4 +28,7 @@
 //#fa
   MO.fa = '<svg class="cx-ln" viewBox="0 0 1600 470" preserveAspectRatio="xMidYMin slice" opacity=".3" aria-hidden="true"><g fill="none" stroke="#f2dfcf"><path stroke-width="1.6" d="M40 520C300-60 1300-60 1560 520M75 520C322-20 1278-20 1525 520"/><path stroke-width="1" d="M75 520L55 489L104 464L88 432L138 412L126 379L177 365L169 330L220 321L217 285L267 282L268 245L318 247L322 210L371 216L380 179L427 189L440 152L486 166L502 130L546 148L567 112L608 133L632 99L672 123L699 90L736 117L766 86L800 115L834 86L864 117L901 90L928 123L968 99L992 133L1033 112L1054 148L1098 130L1114 166L1160 152L1173 189L1220 179L1229 216L1278 210L1282 247L1332 245L1333 282L1383 285L1380 321L1431 330L1423 365L1474 379L1462 412L1512 432L1496 464L1545 489L1525 520"/></g></svg>';
 //#nova
-  var SP = 'M-4.9 -90.7Q0 -100 4.9 -90.7L23.8 -54.8Q30.6 -42.1 44.8 -39.6L84.8 -32.7Q95.1 -30.9 87.8 -23.4L59.5 5.7Q49.5 16.1 51.5 30.3L57.3 70.5Q58.8 80.9 49.4 76.3L12.9 58.4Q0 52-12.9 58.4L-49.4 76.3Q-58.8 80.9 -57.3 70.5L-51.5 30.3Q-49.5 16.1 -59.5 5.7L-87.8 -23.4Q-95.1 -30.9 -84.8 -32.7L-44.8 -39.6Q-30.6 -42.1 -23.8 -54.8z';
+  MO.nova = (function () {   // 둥글게 꺾인 별 모서리를 따라 겹치는 무지개 빛 줄
+    var l = function (d, x, y, a) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + a + ')">' + rep(8, function (i) { return '<path opacity="' + (1 - i * .09).toFixed(2) + '" transform="translate(0 ' + (i * -17) + ')" stroke-width="' + (3 - i * .2).toFixed(1) + '" d="' + d + '"/>'; }) + '</g>'; }, c = 'M-150 74L-12-12Q0-20 12-12L150 74';
+    return mot('<defs><linearGradient id="cxr"><stop stop-color="#19e0ff"/><stop offset=".35" stop-color="#ff1fb4"/><stop offset=".55" stop-color="#ffe14a"/><stop offset=".75" stop-color="#19f0ff"/><stop offset="1" stop-color="#2a5bff"/></linearGradient></defs><g fill="none" stroke="url(#cxr)">' + l(c, 100, 330, 78) + l(c, 1500, 90, -102) + '</g>');
+  })();

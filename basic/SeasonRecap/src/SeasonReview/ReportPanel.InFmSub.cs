@@ -175,7 +175,7 @@ namespace SeasonReview
 
             // Only the six-second card samples geometry. No scene walk, allocations,
             // scoreboard lookup or changes to PP, the other notices or saved offsets.
-            Span<SubBounds> blocked = stackalloc SubBounds[IpSlotCount + 6];
+            Span<SubBounds> blocked = stackalloc SubBounds[IpSlotCount + 7];
             int n = 0;
             if (_ppVisible)
             {
@@ -190,6 +190,7 @@ namespace SeasonReview
             if (_capVisible) blocked[n++] = SubObstacle(_infoObject, _capCard, root);
             foreach (var slot in _ipSlots)
                 if (slot?.Visible == true) blocked[n++] = SubObstacle(_ipObject, slot.Card, root);
+            if (LiveSceneUp is { } scene) blocked[n++] = SubObstacle(scene.Host, scene.Holder, root);
 
             float px = root.H / Mathf.Max(1, Screen.height);
             float top = Mathf.Max(106f * _subUnit, 106f * px);

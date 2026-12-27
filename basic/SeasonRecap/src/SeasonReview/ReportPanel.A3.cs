@@ -305,6 +305,13 @@ namespace SeasonReview
             row.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
         }
 
+        /// <summary>Another club's crest from the save's logo pack, by the name the table or the fixture list gives it; null without one.</summary>
+        private ArtworkImage A3ClubLogo(string club)
+        {
+            if (Rx?.Data == null || string.IsNullOrWhiteSpace(club)) return null;
+            return Rx.Doc.Artwork is { } logos && ClubIdOf(Rx.Data, club.Trim()) is uint id ? logos.ClubLogo(id) : null;
+        }
+
         private void A3Badge(VisualElement row, string club, float size = 24f)
         {
             if (!A3Layout.Known(club)) return;
@@ -318,6 +325,8 @@ namespace SeasonReview
                 row.Add(picture);
                 return;
             }
+            // crest-fold-v1 (PC 12-27): the tables under '모든 기록' showed first letters where the pictures above had the real crests
+            if (!home && A3ClubLogo(club) is { } logo && Picture(logo, side, side) is { } crest) { row.Add(crest); return; }
             Color bg = Color.Lerp(TitleBg, TextColor, .14f);
             if (home && art != null)
             {

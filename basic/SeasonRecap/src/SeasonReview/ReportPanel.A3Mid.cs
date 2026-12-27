@@ -25,14 +25,14 @@ namespace SeasonReview
         private int A3Turn(int direction) => Math.Clamp(_rxIndex + Math.Sign(direction), 0, A3Count - 1);
         private int A3Icon(int page) => _a3Mid ? A3MidIcons[page] : page;
 
-        private static readonly int[] A3MidIcons = { 0, 2, 6, 3 };
-        private static readonly string[] A3MidNames = { "전반기 한눈에", "전반기 선수", "후반기 전망", "이적시장 준비" };
+        private static readonly int[] A3MidIcons = { 0, 6, 3, 1 };
+        private static readonly string[] A3MidNames = { "전반기", "후반기", "겨울 이적시장", "표 더 보기" };
         private static readonly string[][] A3MidParts =
         {
-            new[] { "now", "timeline", "league" },
-            new[] { "players", "lineup", "injuries", "youth" },
-            new[] { "league", "timeline" },
-            new[] { "transfers", "finances", "players" }
+            new[] { "now", "timeline", "league", "players", "lineup" },
+            new[] { "league", "timeline", "injuries" },
+            new[] { "transfers", "finances", "players" },
+            new[] { "now", "timeline", "league", "players", "lineup", "injuries", "youth", "transfers", "finances" }
         };
 
         // Called by RxPrepare for every new or refreshed document, before the first view is drawn.
@@ -55,18 +55,19 @@ namespace SeasonReview
         private void A3MidButton(VisualElement host, bool rail)
         {
             if (Rx?.Data == null || !_a3Mid && !MidRecap.Offered(Rx.Data)) return;
-            RxButton(rail ? RxLine(host, RxRow, RxGap) : host, _a3Mid ? "시즌 결산 7장" : "전반기 결산 4장", () => A3MidSwitch(!_a3Mid), false, rail ? 1f : 0f);
+            RxButton(rail ? RxLine(host, RxRow, RxGap) : host, _a3Mid ? "시즌 결산 7장" : "중간 결산", () => A3MidSwitch(!_a3Mid), false, rail ? 1f : 0f);
         }
 
         private void A3MidChapter(VisualElement host, int index)
         {
             _a3MidMain = null;
+            if (A3MidPainted(host, index)) return;   // mid-cast-v1: the page as one picture; the boxes below stand in when it cannot be painted
             switch (index)
             {
                 case 0: A3MidHome(host); break;
-                case 1: A3MidPlayers(host); break;
-                case 2: A3MidAhead(host); break;
-                case 3: A3MidMarket(host); break;
+                case 1: A3MidAhead(host); break;
+                case 2: A3MidMarket(host); break;
+                case 3: A3MidTables(host); break;
             }
             // Title and band only: say why, instead of an empty page.
             if (host.childCount <= 2)
@@ -83,7 +84,7 @@ namespace SeasonReview
         }
 
         private void A3MidHero(int chapter, string headline, string sub, PlayerSeason face = null) =>
-            _a3Hero = new A3HeroText { Chapter = chapter, Tag = chapter + "/" + MidRecap.Chapters + "  " + A3MidNames[chapter - 1],
+            _a3Hero = new A3HeroText { Chapter = chapter, Tag = A3MidNames[_rxIndex],
                 Headline = headline, Sub = sub, Face = face };
 
         // ---- shared pieces -------------------------------------------------------------------------

@@ -15,17 +15,18 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool _a3PaintBroken;
-        private int _a3Paint;   // 0 = the ordinary chapter, 1 = Yagobi app look, 2 = clean white look, 3 = 데이터 그래픽; for this session, like 간격
-        private static readonly string[] A3PaintNames = { "지금 모양", "야고비 앱", "깔끔 화이트", "데이터 그래픽" };
+        private int _a3Paint;   // 0 = the ordinary chapter, 1 = Yagobi app look, 2 = clean white look, 3 = 데이터 그래픽, 4 = 중계 그래픽; for this session, like 간격
+        private static readonly string[] A3PaintNames = { "지금 모양", "야고비 앱", "깔끔 화이트", "데이터 그래픽", "중계 그래픽" };
 
         // recap-draw-v7: which painted look the pick means, and the page colour under the picture while it paints
-        private BoardArt.PageLook A3PageLook => _a3Paint == 2 ? BoardArt.PageLook.Clean : _a3Paint == 3 ? BoardArt.PageLook.Graph : BoardArt.PageLook.App;
+        private BoardArt.PageLook A3PageLook => _a3Paint == 2 ? BoardArt.PageLook.Clean : _a3Paint == 3 ? BoardArt.PageLook.Graph : _a3Paint == 4 ? BoardArt.PageLook.Cast : BoardArt.PageLook.App;
         private static Color A3PageBack(BoardArt.PageLook look) =>
-            look == BoardArt.PageLook.Clean ? Color.white : look == BoardArt.PageLook.Graph ? new Color(.082f, .051f, .122f) : new Color(.047f, .078f, .075f);
+            look == BoardArt.PageLook.Clean ? Color.white : look == BoardArt.PageLook.Graph ? new Color(.082f, .051f, .122f) : look == BoardArt.PageLook.Cast ? new Color(.078f, .039f, .133f) : new Color(.047f, .078f, .075f);
 
         private sealed class A3PaintJob
         {
             internal Task<BoardArt> Letters;
+            internal RxBindings Bind;   // click-late-v1: the chapter it was made in; its boxes are placed frames later, when _rxBinding is gone
             internal Task<(BoardArt.Picture Picture, List<BoardArt.Slot> Slots)> Job;
             internal BoardArt.PageOne Data;
             internal BoardArt.Page Page;      // recap-draw-v2: a recorded chapter (2–7) in place of page one
@@ -54,6 +55,7 @@ namespace SeasonReview
             if (_a3Paint == 1) _palette = PanelPalette.RecapApp;
             else if (_a3Paint == 2) _palette = PanelPalette.RecapClean;
             else if (_a3Paint == 3) _palette = PanelPalette.RecapGraph;
+            else if (_a3Paint == 4) _palette = PanelPalette.RecapCast;
         }
 
         private void A3PaintOptions(VisualElement page)
@@ -80,7 +82,7 @@ namespace SeasonReview
             image.style.position = new StyleEnum<Position>(Position.Relative);
             image.style.backgroundColor = new StyleColor(A3PageBack(look));
             host.Add(image);
-            _a3Paints.Add(new A3PaintJob { Letters = ArtLetters(), Data = data, Look = look, Image = image, Width = width, Scale = scale });
+            _a3Paints.Add(new A3PaintJob { Bind = _rxBinding, Letters = ArtLetters(), Data = data, Look = look, Image = image, Width = width, Scale = scale });
             return true;
         }
 
@@ -89,6 +91,7 @@ namespace SeasonReview
 
         private void A3PaintTick()
         {
+            A3FilmTick();   // mvp-clip-v1
             if (_a3Keep.Count > 0) A3KeepFlush();   // parts the rebuilt chapter did not take back
             if (_a3Paints.Count == 0) return;
             foreach (var j in _a3Paints) if (j.Image.panel == null) { A3DropPaint(); return; }   // another chapter or pane: the pictures go
@@ -137,7 +140,11 @@ namespace SeasonReview
         private void A3PaintSlots(A3PaintJob p)
         {
             float k = p.Width / (p.Graph != null ? p.Graph.Width : p.Part != null ? 1552f : 1600f);   // v10: chapter 3's app-layout picture is a kept part 1600 wide
-            foreach (var slot in p.Slots) A3PaintSlot(p.Image, slot, k, p);
+            // click-late-v1 (PC 12-27: the MVP film, 전체 보기 and row clicks of a painted chapter did nothing the first time)
+            var before = _rxBinding;
+            _rxBinding = before ?? p.Bind;
+            try { foreach (var slot in p.Slots) A3PaintSlot(p.Image, slot, k, p); }
+            finally { _rxBinding = before; }
         }
 
         private void A3PaintSlot(VisualElement image, BoardArt.Slot slot, float k, A3PaintJob job)
@@ -170,10 +177,20 @@ namespace SeasonReview
                     bool ours = string.Equals(slot.Id, Rx.Cover.Club, StringComparison.OrdinalIgnoreCase);
                     if (ours) { A3Badge(box, slot.Id, side); return; }
                     // v12: another club's logo from the save's logo pack (the same one the league table rows use); none → the drawn initial
-                    if (Rx.Doc.Artwork is { } logos && slot.Id != null && Rx.Data.TeamIds.TryGetValue(slot.Id, out var club) &&
-                        logos.ClubLogo(club) is { } logo && Picture(logo, slot.W * k, slot.H * k) is { } logoPic) { box.Add(logoPic); return; }
+                    if (A3ClubLogo(slot.Id) is { } logo && Picture(logo, slot.W * k, slot.H * k) is { } logoPic) { box.Add(logoPic); return; }
                     box.RemoveFromHierarchy();
                     return;
+                case "card": case "cup": case "clublogo": case "cut": case "cutdim":   // cast-look-v1
+                    box.pickingMode = PickingMode.Ignore;
+                    if (!A3AirSlot(box, slot, k)) box.RemoveFromHierarchy();
+                    return;
+                case "shot":   // mid-look-v1: the goal picture of the half-season's one match, cut to the box from its middle
+                {
+                    box.pickingMode = PickingMode.Ignore;
+                    float round = 14f * k; box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = new StyleLength(round);
+                    if (A3Shot(slot.Id) is { } shot && Picture(shot, slot.W * k, slot.H * k, Math.Clamp((int)(slot.W * k * _rxPixelsPerUnit), 256, 1280), true) is { } goal) box.Add(goal); else box.RemoveFromHierarchy();
+                    return;
+                }
                 case "act":   // recap-draw-v2: 전체 보기 and row clicks of a recorded chapter
                 {
                     var acts = job.Actions;
@@ -189,6 +206,14 @@ namespace SeasonReview
                     else box.RemoveFromHierarchy();
                     return;
                 }
+                case "award":   // award-show-v1: the trophies of the player awards
+                {
+                    box.pickingMode = PickingMode.Ignore;
+                    if (A3Trophy(slot.Id) is { } cup && Picture(cup, slot.W * k, slot.H * k, 512, false) is { } stands) box.Add(stands);
+                    else box.RemoveFromHierarchy();
+                    return;
+                }
+                case "film": A3FilmSlot(box, slot, k); return;   // mvp-clip-v1
                 case "go":
                     if (int.TryParse(slot.Id, out int chapter)) RxAction(box, () => RxOpen(chapter));
                     return;
@@ -210,6 +235,7 @@ namespace SeasonReview
         /// redraws the chapter); what the rebuild does not take back goes at the next frame.</summary>
         private void A3DropPaint(bool keep = false)
         {
+            A3DropFilm();
             foreach (var p in _a3Paints)
             {
                 if (p.Old != null) DropBandTexture(ref p.Old);

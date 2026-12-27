@@ -15,8 +15,8 @@ namespace SeasonReview
     {
         internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
             "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea",
-            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut", "term", "duel", "frost", "medal", "debut", "note", "pixel",
-            "wcup", "kleague", "news", "arena", "gift", "variety", "dragon", "space", "trophy",
+            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut", "term", "duel", "frost", "medal", "debut", "note", "pixel", "knit", "docu", "tifo", "tick",
+            "wcup", "kleague", "news", "arena", "gift", "variety", "dragon", "space", "trophy", "marquee", "dancheong", "wave", "stained", "origami", "scratch", "thunder", "blossom", "cake",
             "seri", "liga", "bund", "roar", "road", "facup", "lcup", "copa", "pokal", "coppa", "shield", "sce", "dsc", "sci" };   // comp-sets-v1
         internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
         internal static string Known(string id) => id == null ? null : Array.IndexOf(Ids, id) >= 0 ? id : SeasonOf(id).Length > 0 ? "sea" : null;
@@ -81,7 +81,7 @@ namespace SeasonReview
         internal Track[] Stage; internal Node[] Nodes; internal Face Word, Num; internal RowSpec Row;
         private readonly Dictionary<string, Sprite> _sprites = new();
         private readonly Dictionary<string, Font> _fonts = new();
-        private string[][] _tint, _clubs = Array.Empty<string[]>(); private byte[] _raw; private int _palette; private float _pad;
+        private string[][] _tint, _clubs = Array.Empty<string[]>(); private byte[] _raw; private int _palette; private float _pad; private string _say;
 
         private GoalFxArt(string id) { Id = id; }
         internal bool HasMark => _sprites.ContainsKey("em");
@@ -115,7 +115,7 @@ namespace SeasonReview
             int length = b[3] | b[4] << 8 | b[5] << 16, at = 6 + length;
             using var doc = JsonDocument.Parse(new ReadOnlyMemory<byte>(b, 6, length));
             var root = doc.RootElement;
-            var art = new GoalFxArt(id) { _raw = b, _pad = Num1(root, "pad") };
+            var art = new GoalFxArt(id) { _raw = b, _pad = Num1(root, "pad"), _say = root.TryGetProperty("say", out var say) ? say.GetString() : null };
             int colours = b[at++] + 1;
             art._palette = at; at += colours * 6;
             foreach (var s in root.GetProperty("sprites").EnumerateArray())
@@ -417,7 +417,7 @@ namespace SeasonReview
                     for (int x = Math.Max(0, (int)MathF.Floor(off) - 1); x < Math.Min(w, off + l.W * scale + 2f); x++)
                     {
                         float v = l.Font.Sample(l.G, (x + .5f - off) / gs - .5f, (yy - basey + l.Top * scale) / gs - .5f);
-                        v = Clamp((v - .5f) * (.8f + .6f * gs) + .5f);   // enlarged edges stay crisp
+                        v = Clamp((v - .5f) * Math.Max(1f, .8f + .6f * gs) + .5f);   // enlarged edges stay crisp
                         if (v > a[y * w + x]) a[y * w + x] = v;
                     }
                 }
@@ -548,9 +548,10 @@ namespace SeasonReview
             int hot = call.Home != call.OldHome ? 0 : 1, kind = call.Kind;
             float q = call.Sharp;
             var word = Word;
-            bool hangul = call.Word.Length > 1 && IsHangul(call.Word[^2]);
+            string said = call.Word == "GOAL!" && _say != null ? _say : call.Word;   // comp-look-v1: GOL and TOR where that is what they shout
+            bool hangul = said.Length > 1 && IsHangul(said[^2]);
             float gap = hangul ? word.HangulGap : word.Gap, tall = word.H * (kind == 2 ? .8f : 1f);
-            var line = Measure(word, call.Word, gap, word.W, tall);
+            var line = Measure(word, said, gap, word.W, tall);
 
             string Art(string name)
             {
@@ -606,24 +607,24 @@ namespace SeasonReview
                     case Part.Word:
                     {
                         if (line == null) break;
-                        int n = call.Word.Length;
+                        int n = said.Length;
                         if (node.Cells)
                         {
                             float cw = Math.Min(node.CellMax, (node.CellW - 8f * (n - 1)) / n), x0 = node.CellX + (node.CellW - (cw + 8f) * n + 8f) / 2f;
                             var box = new Node { Tracks = Array.Empty<Track>() };
                             for (int i = 0; i < n; i++) Put(box, i, n, x0 + i * (cw + 8f), node.Y - node.CellH / 2f, cw, node.CellH, Art("cell"));
-                            float s = Measure(word, call.Word, gap, 1e6f, tall).S;
+                            float s = Measure(word, said, gap, 1e6f, tall).S;
                             foreach (var l in line.List) if (l != null) s = Math.Min(s, Math.Min((cw - 12f) / (l.X1 - l.X0), tall / l.H));
                             line.S = s; line.H = (line.Up + line.Low) * s;
                             for (int i = 0; i < n; i++)
                             {
                                 float mid = x0 + i * (cw + 8f) + cw / 2f;
-                                PutWord(node, i, n, i, i + 1, "w" + i + look + call.Word, (_, uw) => (mid - uw / 2f, node.Y - line.H / 2f - _pad));
+                                PutWord(node, i, n, i, i + 1, "w" + i + look + said, (_, uw) => (mid - uw / 2f, node.Y - line.H / 2f - _pad));
                             }
                             break;
                         }
                         float px = word.X + (word.W - line.W) / 2f, py = word.Floor > 0f ? word.Floor - line.H : word.Y - line.H / 2f;
-                        if (node.Whole) { PutWord(node, 0, 1, 0, n, "w" + look + call.Word, (x, _) => (px + x, py - _pad)); break; }
+                        if (node.Whole) { PutWord(node, 0, 1, 0, n, "w" + look + said, (x, _) => (px + x, py - _pad)); break; }
                         if (node.Shadow != null)
                         {
                             var under = new Node { Tracks = node.Shadow };
@@ -639,7 +640,7 @@ namespace SeasonReview
                                 Put(node, 1, n, px + ((o.X0 + o.X1) / 2f - line.Left) * line.S - s.W * z / 2f, py + (line.H - s.H * z) / 2f, s.W * z, s.H * z, Art(pic));
                                 continue;
                             }
-                            if (line.List[i] != null) PutWord(node, i, n, i, i + 1, "w" + i + look + call.Word, (x, _) => (px + x, py - _pad));
+                            if (line.List[i] != null) PutWord(node, i, n, i, i + 1, "w" + i + look + said, (x, _) => (px + x, py - _pad));
                         }
                         break;
                     }

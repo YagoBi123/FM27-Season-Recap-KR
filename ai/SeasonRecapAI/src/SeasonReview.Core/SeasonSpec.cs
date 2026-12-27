@@ -877,6 +877,9 @@ namespace SeasonReview
             var financeItem = new Spec().Value("Name", "DisplayValue", "PropertyValue");
             spec.List(Club + ".IncomeBreakdownThisSeason", financeItem, 40, IncomeBreakdown);
             spec.List(Club + ".ExpenditureBreakdownThisSeason", financeItem, 40, ExpenditureBreakdown);
+            // close-v1: a finished season is FM's "last season" once the next one has begun (weeks before its name changes).
+            spec.List(Club + ".IncomeBreakdownLastSeason", financeItem, 40, IncomeBreakdown + "LastSeason");
+            spec.List(Club + ".ExpenditureBreakdownLastSeason", financeItem, 40, ExpenditureBreakdown + "LastSeason");
             foreach (var who in new[] { "Board", "Supporter" })
             {
                 spec.List(Confidence + "." + who + "FeedbackHighlights", asDelivered, 12, who + "Highlights");

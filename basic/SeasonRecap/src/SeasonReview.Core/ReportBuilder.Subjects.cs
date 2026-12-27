@@ -125,11 +125,11 @@ namespace SeasonReview
             var a = squad.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).FirstOrDefault();
             int regular = Math.Max(5, _d.CompetitiveMatches / 3);
             var r = squad.Where(p => p.Appearances >= regular && p.AverageRating > 0).OrderByDescending(p => p.AverageRating).FirstOrDefault();
-            var best = TransferVerdicts().Where(v => v.Player != null && v.Grade >= 2).OrderByDescending(v => v.Grade).ThenByDescending(v => v.Player.AverageRating).FirstOrDefault();
+            var best = BestSigning.Of(_d);
             if (g != null) people.Items.Add((_s.Get("subj.p.goals"), _s.Format("subj.p.goals.value", ("name", g.Name), ("n", N(g.Goals)))));
             if (a != null) people.Items.Add((_s.Get("subj.p.assists"), _s.Format("subj.p.assists.value", ("name", a.Name), ("n", N(a.Assists)))));
             if (r != null) people.Items.Add((_s.Get("subj.p.rating"), _s.Format("subj.p.rating.value", ("name", r.Name), ("rating", r.AverageRating.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", _s.Get("format.decimal"))))));
-            if (best != null) people.Items.Add((_s.Get("subj.p.signing"), _s.Format("subj.p.rating.value", ("name", best.Player.Name), ("rating", best.Player.AverageRating.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", _s.Get("format.decimal"))))));
+            if (best.Player != null) people.Items.Add((_s.Get("subj.p.signing"), _s.Format("subj.p.rating.value", ("name", best.Player.Name), ("rating", best.Player.AverageRating.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", _s.Get("format.decimal"))))));
             if (people.Items.Count > 0) section.Add(people);
             section.Add(new Note { Text = _s.Get("subj.note") });
         }

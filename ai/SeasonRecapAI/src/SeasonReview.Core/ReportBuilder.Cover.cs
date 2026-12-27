@@ -84,9 +84,9 @@ namespace SeasonReview
 
             if (!_d.Unavailable.Contains("transfers"))
             {
-                var hit = TransferVerdicts().Where(v => v.Grade >= 3).OrderByDescending(v => v.Grade).ThenByDescending(v => v.Deal.Fee).FirstOrDefault();
-                if (hit != null)
-                    Add("💸", "signing", hit.Player.Name, _s.Get("verdict.grade." + hit.Grade), "transfers", _d.Artwork?.Face(hit.Player.PersonId));
+                var hit = BestSigning.Of(_d);
+                if (hit.Player != null)
+                    Add("💸", "signing", hit.Player.Name, Rating(hit.Player), "transfers", _d.Artwork?.Face(hit.Player.PersonId));
             }
 
             if (teasers.Items.Count == 0 && teasers.Room == null) return;

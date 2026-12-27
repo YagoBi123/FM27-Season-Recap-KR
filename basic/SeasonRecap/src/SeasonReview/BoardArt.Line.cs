@@ -235,9 +235,7 @@ namespace SeasonReview
                     case "hanji": Tabs(0x17130f, 0xefe6d2); d.Slant = 12f; d.Hot = 0xa3201a; d.Warn = 0xb3261e; break;
                     case "dlab": Tabs(0xa8327a, 0xffffff); break;
                     case "metro": Tabs(0x1f4fd8, 0xffffff); d.Warn = 0xb5300f; break;
-                    case "isle": Tabs(0x00ff85, 0x37003c); d.Slant = 9f; d.Hot = t.Mark; d.Warn = 0xc2134f; break;
-                    case "nova": Tabs(0xffffff, 0x070c33); d.Warn = 0xd01f5c; break;
-                    case var id when CompArt.Of(id) is { } o: Tabs(o.Head, o.Tag); d.Hot = o.Hot; d.Bad = o.Bad; d.Warn = o.Light ? o.Bad : o.Fill; d.WarnInk = o.Light ? 0xffffff : o.FillInk; if (id == "lcup") d.Slant = 9f; break;
+                    case var id when CompArt.Of(id) is { } o: Tabs(o.Head, o.Tag); d.Hot = o.Hot; d.Bad = o.Bad; d.Warn = o.Light ? o.Bad : o.Fill; d.WarnInk = o.Light ? 0xffffff : o.FillInk; if (o.Band != null) { d.Tab = o.Band[0]; d.Tab2 = o.Band[1]; } if (id is "isle" or "seri" or "coppa" or "sci") d.Slant = 9f; break;
                     default:
                         if (t.End >= 0) { d.Tab = t.Side; d.Tab2 = t.Side2; d.TabInk = 0xffffff; }                              // the managed club's colour
                         else if (t.Id == "lab") { d.Tab = Mix(t.Side, t.Side2, .35f); d.Tab2 = t.Side3; d.TabInk = 0xffffff; }   // the stock purple

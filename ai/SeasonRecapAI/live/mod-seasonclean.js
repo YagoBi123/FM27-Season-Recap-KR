@@ -93,7 +93,8 @@
 
     function home({ S, me, st, done, T, sq, G, crest, by, rated, from, drop }) {
       const pos = me.pos, pred = Number.isInteger(S.media) && S.media > 0 ? S.media : null, left = st.remaining > 0 ? st.remaining : 0;
-      const head = !(pos > 0) ? E(S.club) + '.<br>' + wrap('지금까지의 기록.') : wrap(pos + '위.') + '<br>' + (!pred ? E(S.club) + '.' : pred > pos ? '모두가 ' + pred + '위라 했을 때.' : pred < pos ? '예상은 ' + pred + '위였다.' : '예상한 그대로.');
+      const fa = H.fate ? H.fate(S) : null;
+      const head = fa ? wrap(fa.word + '.') + '<br>' + (!pred ? E(S.club) + '.' : fa.k === 'champ' && pred > 1 || pred > pos ? '모두가 ' + pred + '위라 했을 때.' : pred < pos ? '예상은 ' + pred + '위였다.' : '예상한 그대로.') : !(pos > 0) ? E(S.club) + '.<br>' + wrap('지금까지의 기록.') : wrap(pos + '위.') + '<br>' + (!pred ? E(S.club) + '.' : pred > pos ? '모두가 ' + pred + '위라 했을 때.' : pred < pos ? '예상은 ' + pred + '위였다.' : '예상한 그대로.');
       const up = T.find(t => t.pos === pos - 1), dn = T.find(t => t.pos === pos + 1), gap = up && ok(up.points) && ok(me.points) ? up.points - me.points : null;
       const pace = me.played && ok(me.points) ? me.points / me.played : null, proj = pace != null ? Math.round(pace * (me.played + left)) : null;
       const sub = done ? E(S.club) + '의 시즌이 끝났어요. ' + run(me) + ', 승점 ' + N(me.points) + '점.' : gap != null && left ? up.pos + '위까지 ' + (gap ? '단 ' + gap + '점' : '승점 동률') + '. 남은 경기는 ' + left + '번이에요.' : run(me) + ', 승점 ' + N(me.points) + '점이에요.';
@@ -117,7 +118,7 @@
       const goal = ok(me.gf) && ok(me.ga) && me.played ? '<div class="kvs"><div>' + big(N(me.gf), '골') + '<p>넣은 골<br>경기당 ' + N(me.gf / me.played, '골', 2) + '</p></div><div>' + big(N(me.ga), '골', 'dim') + '<p>내준 골<br>경기당 ' + N(me.ga / me.played, '골', 2) + '</p></div></div><div class="ksplit"><i style="flex:' + me.gf + '"></i><i style="flex:' + me.ga + '"></i></div>' : '';
       const g1 = by('goals')[0], a1 = by('assists')[0];
       return {
-        head, sub, link: link('table', '순위표 보기'), pre: crest(S.club, me.logo, 'xl'),
+        head, sub, link: link('table', '순위표 보기'), pre: (fa ? fa.cup('kh-cup') : '') + crest(S.club, me.logo, 'xl'),
         art: cast(mid(rated), p => N(+p.rating, '', 2)), band,
         tiles: [
           star ? tile(4, '올해의 선수', '', '<div class="kstar"' + person(star) + '><div><b>' + nm(star) + '</b><p>' + E(posKo(star.pos)) + '<br>' + N(star.apps) + '경기 ' + N(star.goals) + '골 ' + N(star.assists) + '도움</p>' + big(N(+star.rating, '', 2), '', 'g') + '<p>평균 평점</p></div>' + face(star) + '</div>', 'star') : '',
@@ -136,7 +137,7 @@
       const P0 = R.map(r => r.pos), hi = Math.min(...P0), lo = Math.max(...P0), last = R[R.length - 1];
       let band = '';
       if (R.length > 2) {
-        const i1 = P0.indexOf(hi), i2 = P0.lastIndexOf(lo), marks = [{ i: R.length - 1, t: '지금 ' + last.pos + '위', c: 'now' }];
+        const i1 = P0.indexOf(hi), i2 = P0.lastIndexOf(lo), marks = [{ i: R.length - 1, t: (done ? '마지막 ' : '지금 ') + last.pos + '위', c: 'now' }];
         if (i1 !== R.length - 1) marks.push({ i: i1, t: R[i1].round + 'R ' + hi + '위' }); if (i2 !== R.length - 1 && i2 !== i1) marks.push({ i: i2, t: R[i2].round + 'R ' + lo + '위', c: 'lo' });
         band = '<div class="kduo"><div>' + big(hi, '위', 'g xl') + '<p>이번 시즌 가장 높이 오른 순위예요. ' + (P0.filter(p => p === hi).length > 1 ? P0.filter(p => p === hi).length + '번의 라운드를 이 자리에서 마쳤어요.' : R[i1].round + '라운드에 올랐어요.') + '</p></div><dl>' + [['최고', hi + '위'], ['최저', lo + '위'], ['평균', N(P0.reduce((a, b) => a + b, 0) / P0.length, '위', 1)], ['6위 안에 있던 라운드', P0.filter(p => p <= 6).length + ' / ' + P0.length]].map(a => '<div><dt>' + a[0] + '</dt><dd>' + a[1] + '</dd></div>').join('') + '</dl></div>' +
           line(P0, v => 10 + (v - hi) / Math.max(1, lo - hi) * 76, { id: 'r', marks, c: 'rank' }) + '<div class="kx"><span>' + R[0].round + 'R</span><span>' + last.round + 'R</span></div>';
@@ -213,7 +214,7 @@
       const band = po.length ? '<div class="kq"><p class="g">“' + E(po[0]) + '”</p>' + po.slice(1, 3).map(t => '<p>“' + E(t) + '”</p>').join('') + '<small>팬들의 한마디</small></div>' : '';
       const seats = Array.from({ length: 6 }, (_, r) => { const d = 'd="M' + (62 - r * 11) + ' ' + (150 - r * 24) + 'Q200 ' + (200 - r * 24) + ' ' + (338 + r * 11) + ' ' + (150 - r * 24) + '"', w = Math.round(Math.max(0, Math.min(1, pct * 6 / 100 - r)) * 100); return '<path class="o" ' + d + '/>' + (w ? '<path ' + d + ' pathLength="100" stroke-dasharray="' + w + ' 200"/>' : ''); }).join('');
       return {
-        head: ok(c.average) ? '매 경기 ' + wrap(N(+c.average) + '명.') + '<br>' + (dif > 0 ? '예상보다 많이 왔다.' : pct >= 90 ? '빈자리가 없다.' : '함께한 사람들.') : '팬과 구단.', sub: E(f.text || info.summary || ''), link: '<button type="button" class="klink" data-da-detail>신문과 칼럼 전문 ›</button>',
+        head: ok(c.average) ? '매 경기 ' + wrap(N(+c.average) + '명.') + '<br>' + (dif > 0 ? '예상보다 많이 왔다.' : pct >= 100 ? '빈자리가 없다.' : pct >= 90 ? '빈자리가 거의 없다.' : '함께한 사람들.') : '팬과 구단.', sub: E(f.text || info.summary || ''), link: '<button type="button" class="klink" data-da-detail>신문과 칼럼 전문 ›</button>',
         art: pct != null ? '<div class="kstand"><svg viewBox="0 0 400 200" aria-hidden="true">' + seats + '</svg><div>' + big(pct, '%') + '<span>' + (c.capacity ? '좌석 점유율' : '가장 많이 온 날 대비') + (dif ? ' · 예상보다 ' + N(Math.abs(Math.round(dif))) + '명 ' + (dif > 0 ? '많아요' : '적어요') : '') + '</span></div></div>' : '', band,
         tiles: [ok(f.mood) ? tile(4, '팬 온도', f.label || '', '<div class="kmood">' + big(N(f.mood), '점', 'g') + '<div class="kbarr"><i style="width:' + f.mood + '%"></i></div><p>' + (f.trends || []).map(t => '#' + E(t)).join(' ') + '</p></div>') : '',
           from(8, '홈 관중', '관중석 숫자.', 'crowd'), from(6, '이사회와 서포터'), from(6, '감독의 약속'), from(8, '선수단 분위기'), from(4, '팬 한마디'), from(12, '신문 헤드라인') || from(12, done && S.paper?.masthead || '시즌 신문')]
@@ -321,7 +322,7 @@
           bigW ? { k: at(bigW), t: '가장 크게<br>웃은 날.', a: art(bigW), c: 'club' } : null,
           wild && wild.gf + wild.ga > 3 ? { k: at(wild), t: '한 경기에<br>' + (wild.gf + wild.ga) + '골.', a: art(wild), c: 'w' } : null,
           L.n > 2 ? { k: span(L), t: '승리가 없던<br>' + L.n + '경기.', a: run2(L), c: 'b' } : null]),
-        say: say([jo(f.o, '과의', '와의') + ' 첫 경기에서 ' + word[f.r] + '.', W.n > 2 ? span(W) + ' <em class="g">' + W.n + '경기를 내리 이겼다.</em>' : '', L.n > 2 ? mon(L.a.d) + '에는 ' + L.n + '경기 동안 승리가 없었다.' : '', U.n > W.n && U.n > 3 ? '그래도 ' + U.n + '경기를 지지 않고 버텼다.' : '', me.pos > 0 ? done ? '그렇게 ' + me.pos + '위로 시즌을 마쳤다.' : '그리고 지금, <em class="g">' + me.pos + '위에 서 있다.</em>' : '']),
+        say: say([jo(f.o, '과의', '와의') + ' 첫 경기에서 ' + word[f.r] + '.', W.n > 2 ? span(W) + ' <em class="g">' + W.n + '경기를 내리 이겼다.</em>' : '', L.n > 2 ? span(L) + ' ' + L.n + '경기 동안 승리가 없었다.' : '', U.n > W.n && U.n > 3 ? '그래도 ' + U.n + '경기를 지지 않고 버텼다.' : '', me.pos > 0 ? done ? '그렇게 ' + me.pos + '위로 시즌을 마쳤다.' : '그리고 지금, <em class="g">' + me.pos + '위에 서 있다.</em>' : '']),
         more: group('한 걸음 물러나 보면.', [
           h ? tile(7, '전반기와 후반기', '경기당 승점', '<div class="khalf">' + h.map((l, i) => '<div class="' + (ppg(l) >= ppg(h[1 - i]) ? 'up' : '') + '">' + big(N(ppg(l), '', 2), '') + '<i><u style="width:' + ppg(l) / 3 * 100 + '%"></u></i><p>' + (i ? '후반기 ' : '전반기 ') + l.length + '경기<br>' + wdl(l) + ' · ' + l.reduce((n, g) => n + g.gf, 0) + '득점 ' + l.reduce((n, g) => n + g.ga, 0) + '실점</p></div>').join('') + '</div>') : '',
           goals.length > 1 ? tile(5, '목표와 결과', done ? '시즌 종료' : '진행 중', goals.map(a => '<div class="kgoal"><span>' + E(a[0]) + '<b>' + E(a[1]) + '</b></span><b>' + E(a[2]) + '</b></div>').join('')) : '',
@@ -477,7 +478,7 @@ body.da-open.kn-on #view-review{display:block!important;padding:0!important;heig
 #view-review .kn-nav .da-tools details>div{border:0;border-radius:18px;padding:8px;background:#fff;box-shadow:0 12px 44px #0000002e,0 0 0 1px #0000000f}#view-review .kn-nav .da-tools details button{text-align:left;border-radius:11px;padding:10px 14px}
 .kn .g{color:transparent;background:linear-gradient(95deg,var(--ga),var(--gb));-webkit-background-clip:text;background-clip:text;font-style:normal;padding-right:.04em}
 .kh{text-align:center;padding:clamp(34px,3.6vw,76px) var(--g) 0;overflow:hidden}
-.kh .kc.xl{margin:0 auto 20px}.kh-k{font-size:1.18em;font-weight:600;color:var(--sub)}
+.kh .kc.xl{margin:0 auto 20px}.kh-cup{display:block;height:clamp(150px,13vw,260px);width:auto;margin:-14px auto 14px;filter:drop-shadow(0 12px 18px #0003)}.kh-cup+.kc.xl{display:none}.kh-k{font-size:1.18em;font-weight:600;color:var(--sub)}
 .kh h1{font-size:clamp(46px,6.1vw,132px);font-weight:700;letter-spacing:-.055em;line-height:1.08;margin:10px 0 18px;color:var(--ink)}
 .kh-s{font-size:clamp(18px,1.36vw,29px);font-weight:500;color:var(--sub);letter-spacing:-.025em;max-width:42em;margin:0 auto!important}
 .kh-a{display:flex;justify-content:center;align-items:center;gap:26px;margin-top:26px}
@@ -570,14 +571,14 @@ body.da-open.kn-on #view-review{display:block!important;padding:0!important;heig
 #view-review .rv-wait{padding:30vh 0;text-align:center;color:#6a6a6f}
 .rv-looks{max-width:2080px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;margin:auto;padding:clamp(28px,4.6vh,80px) clamp(24px,4vw,72px) 40px;text-align:center;color:#1d1d1f;letter-spacing:-.014em;font-family:YgLatin,"Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
 .rv-looks header h1{font-size:clamp(34px,3.4vw,72px);font-weight:700;letter-spacing:-.05em;line-height:1.15;margin:0;color:#1d1d1f}.rv-looks header p{font-size:clamp(16px,1.15vw,24px);color:#6a6a6f;font-weight:500;margin:10px 0 clamp(24px,3.6vh,52px)}
-.rv-looks>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,2.2vw,48px)}
-@media(min-width:1440px){#view-review .rv-looks>div{grid-template-columns:repeat(8,1fr)}#view-review .rv-looks button{grid-column:span 2!important}#view-review .rv-looks button:nth-child(5):nth-last-child(3){grid-column:2/span 2!important}}
+.rv-looks>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,2.2vw,48px);align-items:start}
+@media(min-width:1440px){#view-review .rv-looks>div{grid-template-columns:repeat(10,1fr);column-gap:clamp(16px,1.5vw,36px)}#view-review .rv-looks button{grid-column:span 2!important}#view-review .rv-looks button:nth-child(6):nth-last-child(4){grid-column:2/span 2!important}}
 #view-review .rv-looks button{all:unset;box-sizing:border-box;cursor:pointer;display:block;text-align:center;border-radius:28px}#view-review .rv-looks button:focus-visible{outline:4px solid #0a84ff;outline-offset:8px}
 .rv-shot{display:block;position:relative;overflow:hidden;border-radius:22px;box-shadow:0 0 0 1px #00000014,0 24px 60px #00000024;background:#fff;transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s;contain:strict;width:100%}
 #view-review .rv-looks button:hover .rv-shot{transform:translateY(-6px) scale(1.012);box-shadow:0 0 0 3px #0a84ff,0 34px 80px #00000033}
 .rv-shot>span{display:flex;flex-direction:column;position:absolute;left:0;top:0;transform-origin:0 0;text-align:left;pointer-events:none;overflow:hidden}
 .rv-shot.now,.rv-shot.now>span{background:var(--da-bg);color:var(--da-text)}.rv-shot.now>span{padding:26px}
-.rv-looks button>b{display:block;font-size:clamp(21px,1.6vw,34px);font-weight:680;letter-spacing:-.04em;margin-top:clamp(16px,2.2vh,30px)}.rv-looks button>b i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:-.01em;color:#0066cc;background:#e8f1fb;border-radius:99px;padding:.35em .85em;margin-left:.7em;vertical-align:middle}.rv-looks button>small{font-size:clamp(15px,1vw,20px);color:#6a6a6f;display:block;margin-top:4px}.rv-tip{color:#6a6a6f;font-size:clamp(14px,.85vw,17px);margin:clamp(20px,3.4vh,44px) 0 0}
+.rv-looks button>b{display:block;font-size:clamp(21px,1.6vw,34px);font-weight:680;letter-spacing:-.04em;margin-top:clamp(16px,2.2vh,30px)}.rv-looks button>b i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:-.01em;color:#0066cc;background:#e8f1fb;border-radius:99px;padding:.35em .85em;margin-left:.7em;vertical-align:middle}.rv-looks button>small{font-size:clamp(15px,1vw,20px);color:#6a6a6f;display:block;margin-top:4px}.rv-looks button>em{font-style:normal;font-size:clamp(14px,.92vw,18px);font-weight:700;color:#1d1d1f;display:block;margin-top:5px}.rv-tip{color:#6a6a6f;font-size:clamp(14px,.85vw,17px);margin:clamp(20px,3.4vh,44px) 0 0}
 /* ── scenes: one thought a screen. Everything moves on transform and opacity only, tied to the scroll by the browser itself */
 .kpin{background:#000;color:#f5f5f7;--sub:#a1a1a6;--ga:color-mix(in oklab,var(--club) 38%,#ff6482);--gb:#ffb340}.kpin>div{display:grid;grid-template-columns:repeat(var(--n),1fr);padding:clamp(50px,5vw,110px) var(--g);text-align:center}
 .kpin .ks b{display:inline-block;font-size:min(7vw,calc(var(--f)*.86vw/var(--n)));font-weight:700;letter-spacing:-.06em;line-height:1;white-space:nowrap}.kpin .ks b small{font-size:.36em;letter-spacing:-.03em;margin-left:.1em}.kpin .ks p{color:var(--sub);font-size:clamp(17px,1.2vw,25px);font-weight:500;margin-top:14px;padding:0 10px}

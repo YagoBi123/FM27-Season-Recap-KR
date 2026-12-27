@@ -1107,7 +1107,7 @@ body.v6 #view-now .nx-card .mx-p.empty{opacity:1!important}
 /* polish642 */
 body.v6 #view-now .ltable td.num.pos{color:#88dfb0!important}
 body.v6 #view-now .ltable td.num.neg{color:#ffabb2!important}
-body.v6 #view-now u,.v6 .bfp-ov .bf-tg,.v6 #md-prog :is(.mh,.hl,.ys-pos,.ys-wd){font-size:11px!important}
+body.v6 #view-now u,.v6 #md-prog :is(.mh,.hl,.ys-pos,.ys-wd){font-size:11px!important}
 body.v6 #view-now .cd-c.r{color:#ffdc8d!important}
 body.v6 .sp-ov .sp-box u{background:#434960!important;color:#fff!important}
 body.v6 .sp-ov .sp-box strong.r.D{color:#fff!important;background:#545d71!important}body.v6 .sp-ov .sp-box strong.r.W{color:#fff!important;background:#12734a!important}body.v6 .sp-ov .sp-box strong.r.L{color:#fff!important;background:#b3263a!important}html[data-theme=light] body.v6 .sp-ov .sp-box :is(.mvp b,.sp-man small){color:#7a5200!important}
@@ -1930,7 +1930,7 @@ body.v6 .match642 .md-wdl :is(b,i){display:inline-block;min-width:2.6em;text-ali
 body.v6 .match642 .md-mon>summary>.md-note:last-child{min-width:8.4em;text-align:right;font-variant-numeric:tabular-nums}
 body.v6 .match642 .md-past table.md-table.md-fxp{table-layout:fixed}
 body.v6 .match642 .md-rk{flex:0 1 9.5em;min-width:0}body.v6 .match642 .md-rk~b{min-width:3.2em;text-align:right}
-body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-template-columns:24px 150px minmax(0,1fr) auto!important}
+body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-template-columns:24px clamp(130px,28%,215px) minmax(0,1fr) auto!important}
 #view-squad .sqw-n{z-index:1;text-shadow:0 0 3px #17181b,0 1px 2px #17181b;color:rgba(255,255,255,.72)}
 body.v6 #view-now .card.ha-last .hl-sc b>i{font-size:.72em;vertical-align:.1em}
 body.v6 table.fmt-lg td.ps,body.v6 .r2-t td.r2-rk{text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
@@ -2030,15 +2030,15 @@ html[data-uiskin=claude-note] body.v6 .rs-top .rs-k,html[data-uiskin=pixel-town]
 html[data-uiskin=pixel-town][data-theme=light] body.v6 :is(.cb-card p,.cb-card em,.pd-rt span,.sv-club small){color:#f0e4f8!important}
 html[data-uiskin=pixel-town][data-theme=light] body.v6 .fm-top :is(h3,button){color:#301d39!important}
 html[data-theme=light] body.v6 .co-try .co-b p{color:var(--ink)}
-html[data-theme=light] body.v6 :is(.cdp-m.good,.cdp-s i.ok){color:#12714a}
-html[data-theme=light] body.v6 .cdp-s i.warn,html[data-theme=light] body.v6 .mgm>b{color:#8a5a00}
+
+html[data-theme=light] body.v6 .mgm>b{color:#8a5a00}
 html[data-theme=light] body.v6 .ybet span{color:#0d7a43}
 html[data-theme=light] body.v6 .cst-cn.cst-c.wa{color:#8a5a00}
 html[data-theme=light] body.v6 #view-now h3 small .md-dd{color:inherit}
 body.v6 :is(.diag-go:not(.ghost),.fb-send,.fb-send kbd,.rw-next){color:var(--on-acc,#fff)!important}
 /* the goal map's grass stays dark in every theme, so its words stay light (the relit theme files turned them dark) */
 #main#main .d642 .d-opitch text{fill:#fff!important}#main#main .d642 .d-opitch .post{fill:#f2ede6!important}
-html[data-uiskin=claude-note] body.v6 :is(.bm-kind,.bk-tabs .on,.cb-kicker,.cb-go){color:#fff}
+html[data-uiskin=claude-note] body.v6 :is(.bm-kind,.bk-tabs .on,.cb-kicker:not(.cb-ach *),.cb-go){color:#fff}
 body.v6 .co-how a{color:var(--acc-t,var(--acc))}
 dialog.da-match form button{padding:5px 12px;border:1px solid currentColor;border-radius:7px;background:none;color:inherit;font-weight:700}
 html[data-uiskin=claude-white] body.v6 #view-records .nl-board{--nl-ink:#1d1d1f;--nl-sub:#57575c;--nl-accent:#0b6b50;--nl-edge:#dcdce0}
@@ -2078,18 +2078,13 @@ body.v6 .match642.md-analysis .md-shots .md-head strong{white-space:nowrap;flex:
 /* the small buttons keep their look but take a click a little outside their edge */
 :is(.hf-btn,.cd-more,.cyr-head button){position:relative}:is(.hf-btn,.cd-more,.cyr-head button)::after{content:"";position:absolute;inset:-5px -4px}
 /* night-1223: shared popups: urgent rows first, less empty space, nothing cut */
-body.v6 .bfp-box .card.brief{display:flex;flex-direction:column}body.v6 .bfp-box .gl-top3{order:3;margin:14px 0 0}
-body.v6 .bfp-box .bf-row{grid-template-columns:24px 128px minmax(0,1fr) 148px;align-items:center;padding-block:10px}body.v6 .bfp-box .bf-row>.bf-where{justify-content:flex-end;margin:0;flex-wrap:wrap}
-body.v6 .bfp-box .bf-prom+.bf-pgrp,body.v6 .bfp-box .bf-proms+.bf-pgrp>.bf-pg:not(.past){display:none}
-.cond-box.nol .cdp-r{grid-template-columns:minmax(0,1.4fr) 170px minmax(0,1.3fr)}.cond-box.nol.cs .cdp-r{grid-template-columns:minmax(0,1.3fr) 104px 96px minmax(0,1.5fr)}.cond-box.nol.nom .cdp-r{grid-template-columns:minmax(0,1.4fr) minmax(0,1.3fr)}.cond-box.nol.nom.cs .cdp-r{grid-template-columns:minmax(0,1.3fr) 104px minmax(0,1.5fr)}.cond-box.nol .cdp-l,.cond-box.nol .cdp-h>:nth-last-child(2){display:none}
-.cdp-m{white-space:nowrap}
 .yn-goalset{align-items:center}.yn-goalset span{color:var(--muted);font-size:13px}
 html:not([data-theme=light]) .yn-side textarea{background:var(--bg2,#0d1117);color:var(--ink)}
 .yc-box{align-items:start}.yc-big{position:sticky;top:0}.yc-back{display:flex;flex-direction:column}.yc-back>*{flex:none}.yc-back>.cb-kicker{align-self:flex-start}.yc-back>.yc-facts{order:1;margin-top:10px}.yc-back>.yc-how{order:2}.yc-back>.d9-cx{order:3}
 @media(min-width:900px){.lp-box{width:min(980px,94vw)}.lp-body{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:start}.lp-body>:is(h4,.lp-none){grid-column:1/-1}}
 .cc-chips{flex-wrap:wrap;overflow:visible}
 .ct-bars{justify-content:center}
-body.v6 .bfp-box .bf-row>.bf-v{grid-column:3;grid-row:1}body.v6 .bfp-box .bf-row>.bf-where{grid-column:4;grid-row:1}
+
 .mon-box .mon-table tbody th{color:inherit}
 .dk-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px;font-size:14px;color:var(--muted)}.dk-line b{font-size:16px;color:var(--ink)}.dk-line b+button{margin-left:-2px}.dk-line b:not(:first-child){margin-left:14px;color:var(--warn,#e0a83a)}
 .trn-split .trl-fam .trl-famr{display:grid;gap:0}.trn-split .trl-fam .trl-famr>span{display:grid;grid-template-columns:auto 1fr;gap:0 8px;padding:7px 2px;border-radius:0;background:none;border-bottom:1px solid var(--hair,rgba(128,128,128,.16))}.trn-split .trl-fam .trl-famr>span small{font-size:12px;text-align:right}.trn-split .trl-fam .trl-famr>span:has(i){grid-template-columns:auto auto 1fr}.trn-split .trl-wk{margin-top:12px}
@@ -2358,7 +2353,7 @@ html[data-theme=light] body.v6 .ol-dates button:not(.on) i.rL{color:#b5322c}html
 html:is([data-uiskin=claude-nova],[data-uiskin=claude-roar]) body.v6 #main .wk-r:is(.W,.D,.L){color:#0b0d12}
 /* long names: the analysis table fits its box, the condition window shows whole names */
 body.v6 .match642 .md-duo:not(.md-solo){grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}body.v6 .match642 .md-men td.md-who b{white-space:normal}body.v6 .match642 .md-men td.md-keys{min-width:7em}
-.cond-box{width:min(960px,94vw)}.cond-box .cdp-n small{white-space:nowrap}
+
 .jg-pit.jg-pit b{overflow-wrap:normal;word-break:keep-all;max-width:none;font-size:13px}
 .jg-man.jg-man em{white-space:nowrap;font-size:36px;padding-right:10px}.jg-man.jg-man{grid-template-columns:auto minmax(0,1fr) auto}.jg-man.jg-man li{padding-inline:8px;word-break:keep-all}.jg-man.jg-man .jg-face{width:76px;height:88px}
 html:is([data-uiskin=claude-epl],[data-uiskin=claude-liga],[data-uiskin=claude-bund],[data-uiskin=claude-seri],[data-uiskin=claude-cups],[data-uiskin=claude-road]) body.v6 #view-mcard .yz-mc .yz-lbl{color:#ddd2e6}
@@ -2437,3 +2432,20 @@ body.v6 :is(.mompop,.scb-box) .cb-kicker,html[data-theme=light] .st-ov .sv-nav b
 #view-review#view-review .dh-club .dh-stand{flex:0 1 auto;min-width:0}
 #view-review#view-review .dh-club .dh-stand svg{flex:0 1 auto;min-width:0}
 #view-review#view-review .dh-club .dh-stand>div{flex:none}
+
+/* low-paper-v1: in a laptop window the paper itself starts higher; slimmer rows, nothing hidden */
+@media (max-height:820px) and (min-width:1100px){
+body.v6 #view-story .ch6-bar{padding-block:5px;margin-bottom:6px}
+body.v6 #view-stand .jg-v .ol-vhead{padding-block:4px;margin-bottom:6px}
+body.v6 #view-stand .jg-v .ol-row{margin-bottom:8px}
+body.v6 #view-stand .jg-v .ol-card{min-height:0;padding-block:6px}
+body.v6 #view-stand .jg-v .jg-tabs{margin-bottom:8px}
+body.v6 #view-stand .jg-v .jg-tabs button{padding-block:6px}
+}
+html[data-theme=light] body.v6 #main .sq-st.bad{background:#8f1226;color:#fff!important}html[data-theme=light] body.v6 #main .rcare .rc-l em.r{color:#8f1226}
+body.v6 #view-squad .rcare .rc-l b{overflow:hidden;text-overflow:ellipsis}body.v6 .yq-sec>span+span{margin-left:8px;font-weight:600}
+/* popup-check-1227: 이름이 한 글자로 잘리던 '비싼 벤치' 줄은 두 줄로 */
+body.v6 #main .in-row[data-pid]:has(>small+.in-bd){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}body.v6 #main .in-row[data-pid]:has(>small+.in-bd)>small{grid-row:2;grid-column:1;white-space:normal}body.v6 #main .in-row[data-pid]:has(>small+.in-bd)>.in-bd{grid-row:1/3;grid-column:2;align-self:center}
+body.v6 #view-now .ha-xi h3 .xi-form{max-width:118px}body.v6 .wk-a+small{display:inline-block}
+/* 전술판과 공약 창은 밝은 테마에서도 늘 어두운 바탕이라, 글자 색도 어두운 창 것을 쓴다 */
+html[data-theme=light] body.v6 :is(#bdOv,.pl-ov){--bg:#171614;--bg2:#171614;--panel:rgba(255,255,255,.045);--soft:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--faint:#a39d93;--muted:#c3bdb3;--ink:#f1ede4;--hair:rgba(255,255,255,.08);--ok:#66b88e;--warn:#e7b563;--bad:#e08474;--acc:#e3b04b;--acc-rgb:227,176,75;--on-acc:#14100a;color:var(--ink)}

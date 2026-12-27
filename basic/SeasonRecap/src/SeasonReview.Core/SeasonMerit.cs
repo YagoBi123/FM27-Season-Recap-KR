@@ -54,6 +54,8 @@ namespace SeasonReview
         internal static SeasonMerit For(SeasonData data, string statsJson = null)
         {
             if (data == null) return new SeasonMerit { Pending = true };
+            string kept = SeasonClose.NumbersOf(data);   // close-v1: one set of numbers for a finished season, whoever asks
+            if (kept != null) statsJson = kept;
             var cache = Reports.GetValue(data, _ => new Cache());
             lock (cache)
             {
@@ -61,7 +63,7 @@ namespace SeasonReview
                     return cache.Plain ??= Build(data, null);
                 if (cache.Detailed == null || cache.Stats != statsJson)
                 {
-                    cache.Detailed = Build(data, statsJson);
+                    cache.Detailed = Build(data, statsJson, kept != null);
                     cache.Stats = statsJson;
                 }
                 return cache.Detailed;
@@ -93,7 +95,7 @@ namespace SeasonReview
         private static int? Count(int? value) => value >= 0 ? value : null;
         private static bool Same(string a, string b) => Text(a) != null && string.Equals(Text(a), Text(b), StringComparison.OrdinalIgnoreCase);
 
-        private static SeasonMerit Build(SeasonData d, string stats)
+        private static SeasonMerit Build(SeasonData d, string stats, bool finished = false)
         {
             if (d.Unavailable.Contains("players"))
                 return new SeasonMerit { Pending = !d.ReadyForFinalReview, Shapes = Compare(d, Array.Empty<Entry>()) };
@@ -137,7 +139,7 @@ namespace SeasonReview
             }
             var names = entries.GroupBy(p => p.Card.Name, StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            ReadStats(d, entries, names, stats);
+            ReadStats(d, entries, names, stats, finished);
             if (!d.Unavailable.Contains("awards"))
             {
                 foreach (var a in d.Awards.Where(a => a != null && Text(a.Name) != null && Text(a.Recipient) != null &&
@@ -168,7 +170,7 @@ namespace SeasonReview
         // Advanced data is optional. Only the already-published squad records
         // from this club on this game day are comparable. League leaderboards
         // contain a truncated top-N and can't establish a population percentile.
-        private static void ReadStats(SeasonData d, List<Entry> entries, Dictionary<string, Entry> names, string json)
+        private static void ReadStats(SeasonData d, List<Entry> entries, Dictionary<string, Entry> names, string json, bool finished)
         {
             if (json == null || d.Date == null || Text(d.Club) == null) return;
             try
@@ -177,7 +179,7 @@ namespace SeasonReview
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object ||
                     !root.TryGetProperty("date", out var day) || day.ValueKind != JsonValueKind.String ||
-                    day.GetString() != d.Date.Value.ToString("yyyy-MM-dd", Invariant) ||
+                    !finished && day.GetString() != d.Date.Value.ToString("yyyy-MM-dd", Invariant) ||
                     !root.TryGetProperty("club", out var club) || club.ValueKind != JsonValueKind.String ||
                     !Same(d.Club, club.GetString()) || !root.TryGetProperty("players", out var list) ||
                     list.ValueKind != JsonValueKind.Array) return;

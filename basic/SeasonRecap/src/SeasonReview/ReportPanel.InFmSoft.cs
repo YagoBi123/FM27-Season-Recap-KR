@@ -25,8 +25,18 @@ namespace SeasonReview
             }
             one.On = on;
             if (!on) return;
-            box.style.opacity = new StyleFloat(SoftSeen(one.At));
+            box.style.opacity = new StyleFloat(SoftSeen(one.At) * SeeOf(box));
             box.style.display = DisplayStyle.Flex;
+        }
+
+        private bool Fades(VisualElement box) => _softs.Exists(s => ReferenceEquals(s.Box, box));
+
+        // see-v1: the player board and a notice fade on the very box their mover holds; every other piece fades inside it.
+        private float SeeOf(VisualElement box)
+        {
+            if (ReferenceEquals(box, _ppBoard)) return _mvPp.See;
+            for (int i = 0; i < _ipSlots.Length; i++) if (ReferenceEquals(box, _ipSlots[i]?.Holder)) return _mvPush[i].See;
+            return 1f;
         }
 
         private static float SoftSeen(float at) => at * at * (3f - 2f * at);
@@ -46,7 +56,7 @@ namespace SeasonReview
                 try
                 {
                     if (done && !one.On) one.Box.style.display = DisplayStyle.None;
-                    one.Box.style.opacity = new StyleFloat(done ? 1f : SoftSeen(one.At));
+                    one.Box.style.opacity = new StyleFloat((done ? 1f : SoftSeen(one.At)) * SeeOf(one.Box));
                 }
                 catch (Exception) { done = true; }   // its document is gone
                 if (done) _softs.RemoveAt(i);

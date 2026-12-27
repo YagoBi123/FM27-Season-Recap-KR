@@ -131,8 +131,8 @@ namespace SeasonReview.Tests
         public void No_goal_or_a_goal_of_one_man_has_no_path()
         {
             var ring = new CastMath.Ring();
-            Put(ring, 0, 50, 30, (8, 1, 50, 30)); Assert.Null(CastMath.PathOf(ring));
-            Put(ring, 250, 104.5, 34, (8, 1, 95, 30)); Assert.Null(CastMath.PathOf(ring));
+            Put(ring, 0, 50, 30, (8, 1, 50, 30)); Assert.Null(CastMath.PathOf(ring)); Assert.Equal(0, CastMath.NetOf(ring)); Assert.StartsWith("the ball was not seen in the net, 1 looks", CastMath.WhyNoPath(ring, null, 8, 0));
+            Put(ring, 250, 104.5, 34, (8, 1, 95, 30)); Assert.Null(CastMath.PathOf(ring)); Assert.Equal(1, CastMath.NetOf(ring)); Assert.StartsWith("fewer than two of ours", CastMath.WhyNoPath(ring, null, 8, 0));
         }
 
         [Fact]
@@ -226,8 +226,8 @@ namespace SeasonReview.Tests
             grip.Put(dir, 100, 200, card.H); card = Now(dir, small); Assert.Equal(200, card.Y, 1); float foot = card.Y + card.H;
             card = Now(xi, tall); Assert.Equal(1.25f, xi.Z, 2); Assert.Equal(100, card.X, 1); Assert.Equal(foot, card.Y + card.H, 1);
             grip.Size(xi, 9); card = Now(xi, tall); Assert.Equal(CastGrip.Largest, xi.Z, 2); Assert.True(card.Y >= 0 && card.Y + card.H <= 818);
-            grip.Size(xi, .1f); Assert.Equal("corner 100 402.5 0.7", grip.Write());
-            var again = new CastGrip(); again.Read(grip.Write()); Assert.Equal(.7f, again.Zoom("corner"), 2); Assert.Equal(1f, again.Zoom("path"));
+            grip.Size(xi, .1f); Assert.StartsWith("corner 100 402.5 0.7", grip.Write());   // cast-one-v1: one size for every graphic
+            var again = new CastGrip(); again.Read(grip.Write()); Assert.Equal(.7f, again.Zoom("corner"), 2); Assert.Equal(.7f, again.Zoom("path"), 2);
         }
 
         // ---- cast-tactic-v1 ----
@@ -345,7 +345,8 @@ namespace SeasonReview.Tests
             foreach (var scene in new CastScene[] { new CastDir { Shares = new[] { 100, 0, 0 }, When = "90′" }, path, tail,
                 new CastOver { Pass = far, From = "Yalcouyé-Kristian", To = "Kristiansen-Longname", When = "90′" }, new CastMore { S = CastPlay.Free(much, true), When = "90′" },
                 new CastCount { S = lost, When = "90′" }, turn, new CastAfter { When = "90′", S = new CastPlay.After { Title = "극단적 공격형으로 바꾼 뒤 10분", Shots0 = 0, Shots1 = 14, Xg0 = 0, Xg1 = 2.31 } }, new CastAfter { When = "90′", S = new CastPlay.After { Title = "전술 바꾼 뒤 10분", Xg0 = 1.2 } },
-                new CastTower { S = Show("tower", "", "", ("19", "맨체스터 유나이티드", "+1", 0), ("20", "맨체스터 유나이티드", "101점", 1), ("21", "Wolverhampton", "동점", 0)) },
+                new CastTower { S = Show("tower", "", "", ("19", "맨체스터 유나이티드", "19", 0), ("20", "맨체스터 유나이티드", "23", 1), ("21", "Wolverhampton", "20", 0)) },
+                new CastLead(Show("lead", "Yalcouyé-Kristian", "Kristiansen", ("1", "Kristiansen-Longname", "1", 0), ("19", "Yalcouyé-Kristian-Lon", "23", 1), ("20", "Wolverhampton", "19", 0))) { Face = "a" },
                 new CastDuel { Face = "a", S = Show("duel", "Kristiansen-Longname", "Yalcouyé", ("10위", "최근 5경기 승리", "9위", 2), ("22", "시즌 골", "4", 1), ("0", "시즌 도움", "0", 0), ("7.0", "평점", "7.7", 2), ("15", "스피드", "14", 1)) },
                 new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "37경기까지 모은 승점", "", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) } })
             foreach (string league in scene is CastTable ? new[] { "", "epl", "liga", "bund", "seri" } : new[] { "" })
@@ -358,6 +359,18 @@ namespace SeasonReview.Tests
                 foreach (var p in k.Pictures) Assert.True(p.X >= b.X && p.X + p.W <= b.X + b.W && p.Y >= b.Y && p.Y + p.H <= b.Y + b.H, scene.Kind + " picture");
                 Assert.Contains(scene.Place, CastScene.Places);
             }
+        }
+
+        // cast-lead-v1 (jacob 12-27 "골수가 올라가면서 애니메이션으로 위로 올라가게")
+        [Fact]
+        public void Our_row_counts_first_and_then_passes_the_others()
+        {
+            var s = new CastStore.Show { Kind = "lead" }; foreach (var (a, c, b, w, x, v, on) in new[] { ("1", "1", "가", 26d, 26d, 0d, 0), ("2", "4", "나", 20, 19, 3, 1), ("3", "2", "다", 19, 19, 1, 0), ("4", "3", "라", 19, 19, 2, 0) }) s.Rows.Add(new CastStore.Row { A = a, C = c, B = b, W = w, X = x, V = v, On = on });
+            CastInk At(float t) { var k = new CastInk(); k.Begin(1456, 818); new CastLead(s).Frame(k, new CastTone(), null, t); return k; }
+            float Y(CastInk k, string text) => k.Words.Find(w => w.Text == text).Y;
+            var early = At(.8f); Assert.Contains(early.Words, w => w.Text == "4"); Assert.True(Y(early, "나") > Y(early, "라")); Assert.DoesNotContain(early.Words, w => w.Text == "20");
+            var counted = At(1.62f); Assert.Contains(counted.Words, w => w.Text == "20"); Assert.True(Y(counted, "나") > Y(counted, "라"));
+            var late = At(4); Assert.True(Y(late, "나") > Y(late, "가") && Y(late, "나") < Y(late, "다")); Assert.Contains(late.Words, w => w.Text == "2" && w.Size == 14);   // two places up
         }
         private sealed class Flat : ICastEye { public bool Ready => true; public bool Spot(double x, double y, double high, out float sx, out float sy) { sx = (float)x * 12; sy = (float)(y * 8 - high * 5); return true; } public bool Man(int side, int no, out double x, out double y) { x = y = 0; return false; } }
 

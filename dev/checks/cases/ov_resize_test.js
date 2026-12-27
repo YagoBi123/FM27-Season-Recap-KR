@@ -73,6 +73,9 @@ const { chromium } = require('playwright');
   await p.evaluate(() => window.__ovAlt(false));
   assert.equal(await p.evaluate(() => sent.filter(m => m.indexOf('ov:hot:') === 0).pop()), 'ov:hot:');
   ok('Alt up: every click back to FM');
+  // see-v1: one opacity for the window, told only when it changes; whole while Alt is held
+  const see = v => p.evaluate(v => { sent.length = 0; v ? localStorage.setItem('yagobi.stage.op', v) : localStorage.removeItem('yagobi.stage.op'); for (let i = 0; i < 3; i++) window.dispatchEvent(new StorageEvent('storage', { key: 'yagobi.stage.op' })); return sent.filter(m => /^ov:op:/.test(m)).join(); }, v);
+  assert.equal(await see('60'), 'ov:op:60'); assert.equal(await see('5'), 'ov:op:40'); assert.equal(await see(''), 'ov:op:100'); assert.equal(await see(''), ''); ok('투명도 of the window: once per change, 40 to 100');
   // 11 settings: one button puts places and sizes back, in the window pieces and (resetSize) inside FM
   const ck = fs.readFileSync(path.join(live, 'mod-ovck.js'), 'utf8');
   assert.ok(ck.includes("stageDel(['yagobi.stage.pos', 'yagobi.stage.size']); if (canFm()) schedule({ rsz: true }, true);"));

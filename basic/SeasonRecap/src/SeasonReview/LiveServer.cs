@@ -117,9 +117,12 @@ namespace SeasonReview
         // FM): the FM that is going away can hold the port a little longer, and the one try at load was the only one. The port is
         // asked again every 3 s for two minutes on a worker (System.* only), and the server starts the moment it is free.
         private static int _bindTry;
+        /// <summary>The port is still held (by the FM27 going away) and is being asked again: not a failed start (hot-v1, YagobiCore.Healthy).</summary>
+        internal static bool Waiting { get; private set; }
         private static void RetryBind()
         {
             int gen = Interlocked.Increment(ref _bindTry);
+            Waiting = true;
             var t = new Thread(() =>
             {
                 for (int i = 1; i <= 40; i++)
@@ -131,12 +134,13 @@ namespace SeasonReview
                     catch (Exception) { try { l?.Stop(); } catch (Exception) { } continue; }
                     if (_running || gen != Volatile.Read(ref _bindTry)) { try { l.Stop(); } catch (Exception) { } return; }
                     _listener = l;
-                    _running = true;
+                    _running = true; Waiting = false;
                     new Thread(Loop) { IsBackground = true, Name = "Yagobi" }.Start();
                     Plugin.L.LogInfo("Yagobi ready: " + Url + " (the port was busy for " + (i * 3) + " s)");
                     AutoOpen();
                     return;
                 }
+                Waiting = false;
                 Plugin.L.LogWarning("Yagobi gave up on port " + _port + " after 2 minutes: another program keeps it");
             }) { IsBackground = true, Name = "Yagobi-port" };
             t.Start();
@@ -227,7 +231,7 @@ namespace SeasonReview
             Interlocked.Exchange(ref _checklistHostAt, 0);
             Interlocked.Exchange(ref _checklistAsk, 0);
             _running = false;
-            Interlocked.Increment(ref _bindTry);   // port-retry-v1: a waiting retry ends here
+            Waiting = false; Interlocked.Increment(ref _bindTry);   // port-retry-v1: a waiting retry ends here
             try { _listener?.Stop(); } catch (Exception) { }
         }
 
@@ -366,6 +370,24 @@ namespace SeasonReview
                         return;
                     }
                     if (method == "GET" && path == "/api/cast/ball") { Send(stream, 200, "application/json; charset=utf-8", BallTalk.Ask(Environment.TickCount64)); return; }   // ball-chat-v1: a kept line of text, 0 Unity/FM calls
+                    if (method == "POST" && path == "/api/goal/keep")   // photo-card-v1: the goal pictures that became cards; file names only
+                    {
+                        if (length > GoalPhotos.MaxHeldBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", GoalPhotos.Hold(ReadBody(stream, rest, length, GoalPhotos.MaxHeldBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/recap/book")   // mid-look-v1: this season's matches from the page's archive, kept in memory
+                    {
+                        if (length > MidBook.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", MidBook.Receive(ReadBody(stream, rest, length, MidBook.MaxBodyBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/recap/fun")   // season-fun-v1: what only the page knows of the finished season, kept in memory
+                    {
+                        if (length > RecapFun.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", RecapFun.Receive(ReadBody(stream, rest, length, RecapFun.MaxBodyBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/cast")   // laliga-cast-v1: one broadcast graphic, or the season ratings
                     {
                         if (length > CastStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
@@ -907,7 +929,7 @@ namespace SeasonReview
             string etag = null;
             try
             {
-                string folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                string folder = Plugin.Folder;
                 string file = folder == null ? null : Path.Combine(folder, "live", name);
                 if (file != null && File.Exists(file))
                 {

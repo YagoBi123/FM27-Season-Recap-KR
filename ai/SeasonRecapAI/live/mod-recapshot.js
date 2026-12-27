@@ -27,7 +27,7 @@
       // nothing moves in a picture, and what a look still has to read is counted, so the picture waits for it
       const mm = w.matchMedia.bind(w), get = w.fetch.bind(w); w.matchMedia = q => /reduced-motion:\s*reduce/.test(q) ? { matches: true } : mm(q);
       w.fetch = (...a) => { f.busy++; return get(...a).finally(() => setTimeout(() => f.busy--, 30)); };
-      w.YG = { mods: {} };
+      w.YG = { mods: {}, mvpLine: window.YG.mvpLine, mvpPos: window.YG.mvpPos, mvpKind: window.YG.mvpKind, mvpStats: window.YG.mvpStats };
       return f;
     }
     function script(f, name) {
@@ -42,8 +42,29 @@
       await script(f, f.look.mod); f.kit = f.w.YG.mods[f.look.mod](H);
     }
 
+    async function deepOf(f) {   // the look's own page is drawn by one shared file (mod-seasondeep.js)
+      if (f.deep) return f.deep; const H = T.tools(() => { f.again = true; }); H.state = Object.create(H.state); H.load = () => { }; H.hold = p => { f.busy++; p.finally(() => setTimeout(() => f.busy--, 60)); };
+      for (const m of ['seasondata', 'seasonsum', 'seasondeep']) await script(f, m); H.data = f.w.YG.mods.seasondata(H); H.sum = f.w.YG.mods.seasonsum(H); return f.deep = f.w.YG.mods.seasondeep(H);
+    }
+
+    async function growOf(f) {   // 선수 성장, one file for every look (mod-seasongrow.js); drawn with the figures as they stand on the screen
+      if (f.grow) return f.grow; const H = T.tools(() => { f.again = true; }); H.load = () => { };
+      for (const m of ['seasondata', 'seasonsum', 'seasongrow']) await script(f, m); H.data = f.w.YG.mods.seasondata(H); H.sum = f.w.YG.mods.seasonsum(H); return f.grow = f.w.YG.mods.seasongrow(H);
+    }
+
+    async function awardOf(f) {   // the ceremony (mod-awards.js), every award open
+      if (f.award) return f.award; const H = T.tools(() => { f.again = true; }); H.load = () => { };
+      for (const m of ['seasondata', 'seasonsum', 'seasongrow', 'seasondeep', 'awardart', 'awards']) await script(f, m); H.data = f.w.YG.mods.seasondata(H); H.sum = f.w.YG.mods.seasonsum(H); H.grow = f.w.YG.mods.seasongrow(H); H.deeper = f.w.YG.mods.seasondeep(H); return f.award = f.w.YG.mods.awards(H);
+    }
+
+    async function funOf(f, key) {   // 올해의 팀, 티어표, 감독 카드 (mod-seasonfun.js), as they stand on the screen
+      const k = key === 'honours' ? 'mgr' : 'team'; if (f.fun) return f.fun(k); const H = T.tools(() => { f.again = true; }); H.load = () => { };
+      for (const m of ['seasondata', 'seasonsum', 'seasongrow', 'seasondeep', 'mgrcard', 'seasonfun']) await script(f, m); H.data = f.w.YG.mods.seasondata(H); H.sum = f.w.YG.mods.seasonsum(H); H.grow = f.w.YG.mods.seasongrow(H); H.deeper = f.w.YG.mods.seasondeep(H);
+      const F = f.w.YG.mods.seasonfun(H); f.funCss = F.css; f.fun = k => ({ page: (S, look, info, w) => F.page(S, look, info, w, k), run: (v, look) => F.run(v, look) }); return f.fun(k);
+    }
+
     // ── only the rules this page uses, with the window's own size already filled in
-    const px = f => s => s.replace(/(-?[\d.]+)[dsl]?v(h|w|min|max)\b/g, (m, n, u) => +(n * ({ h: f.vh, w: f.vw, min: Math.min(f.vh, f.vw), max: Math.max(f.vh, f.vw) })[u] / 100).toFixed(2) + 'px');
+    const px = f => s => s.replace(/"data:[^"]*"|(-?[\d.]+)[dsl]?v(h|w|min|max)\b/g, (m, n, u) => !u ? m : +(n * ({ h: f.vh, w: f.vw, min: Math.min(f.vh, f.vw), max: Math.max(f.vh, f.vw) })[u] / 100).toFixed(2) + 'px');
     // read from the sheets' own text: the browser's copy of a rule loses a shorthand with var() in it (the letters filled with a gradient went missing)
     let sheets = null; const TOK = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)"']*\)|[{};]/g;
     function parse(t) {
@@ -60,6 +81,10 @@
         sheets = [];
         for (const q of document.styleSheets) { if (q.disabled) continue; const n = q.ownerNode; let t = ''; try { t = n?.localName === 'style' && n.textContent || q.href && await (await fetch(q.href)).text() || ''; } catch (e) { } if (!t.trim()) try { t = [...q.cssRules].map(r => r.cssText).join('\n'); } catch (e) { } sheets.push({ id: n?.id || '', on: q.media.mediaText, L: parse(t) }); }
       }
+      if (f.deep && !sheets.some(q => q.id === 'rvLookCss-deep')) sheets.push({ id: 'rvLookCss-deep', on: '', L: parse(f.deep.css) });
+      if (f.grow && !sheets.some(q => q.id === 'rvLookCss-grow')) sheets.push({ id: 'rvLookCss-grow', on: '', L: parse(f.grow.css) });
+      if (f.award && !sheets.some(q => q.id === 'rvLookCss-award')) sheets.push({ id: 'rvLookCss-award', on: '', L: parse(f.award.css) });
+      if (f.funCss && !sheets.some(q => q.id === 'rvLookCss-fun')) sheets.push({ id: 'rvLookCss-fun', on: '', L: parse(f.funCss) });
       if (f.kit?.css && !sheets.some(q => q.id === 'rvLookCss-' + f.look.id)) sheets.push({ id: 'rvLookCss-' + f.look.id, on: '', L: parse(f.kit.css) });
     }
     function rulesOf(f, extra) {
@@ -81,16 +106,23 @@
       const css = out.join('\n'); return font.filter(b => css.includes((/font-family:\s*["']?([^"';]+)/.exec(b) || [, '\n\n'])[1].trim())).map(b => '@font-face{' + b + '}').join('\n') + '\n' + css + '\n' + extra;
     }
 
+    // big-pic-v1: a page names the pictures it lies on (data-mga); each is a sheet of its own, read here so that a saved picture has them too
+    async function artOf(f) {
+      const L = new Set([...f.v.querySelectorAll('[data-mga]')].flatMap(e => e.dataset.mga.split(' ')));
+      await Promise.all([...L].filter(n => !sheets.some(q => q.id === 'mga-' + n)).map(async n => { try { const r = await fetch('/v6-art-' + n + '.css?b=' + encodeURIComponent(T.tag)); if (r.ok) sheets.push({ id: 'mga-' + n, on: '', L: parse(await r.text()) }); } catch (e) { } }));
+    }
+
     // ── one chapter, laid out and at rest
     const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
       '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
     async function draw(S, key, title, look, shape) {
-      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); await readSheets(f);
+      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null; await readSheets(f);
+      if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep'); }
       const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');
       const paint = () => {
         f.again = false; const v = f.v;
-        v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (f.kit ? T.page(S, key, f.kit) : T.page(S, key));
-        if (f.kit) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
+        v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (deep ? T.page(S, key, f.kit, deep) : f.kit ? T.page(S, key, f.kit) : T.page(S, key));
+        if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
         v.querySelectorAll('img[loading]').forEach(i => i.removeAttribute('loading'));   // the page is off screen, a lazy picture would never come
         // '누르면 …' says nothing on a picture
@@ -98,7 +130,7 @@
         hint.forEach(n => { n.data = n.data.split(/(?<=[.。])\s+|\s*·\s*/).filter(t => !/누르면|눌러|카드 열기|제목으로 정렬/.test(t)).join(' '); const q = n.parentElement; if (!q.textContent.trim() && !q.querySelector('img,svg')) q.style.display = 'none'; });
         f.busy++; T.images(v, () => f.busy--);
       };
-      paint(); sty.textContent = px(f)(rulesOf(f, extra)); paint();   // a look measures itself, so it is drawn again once its styles are there
+      paint(); await artOf(f); sty.textContent = px(f)(rulesOf(f, extra)); paint();   // a look measures itself, so it is drawn again once its styles are there
       const end = Date.now() + 6000;
       while (Date.now() < end) {
         await wait(40); if (T.stop()) return null; if (f.again) { paint(); continue; }
@@ -134,7 +166,7 @@
         const s = c.getAttribute('style'); if (s && /v[hwm]|url\(/.test(s)) c.setAttribute('style', await cssIn(px(f)(s)));
       }));
       root.querySelectorAll('head,script').forEach(e => e.remove());
-      const css = (await face(f.look.font)) + (await cssIn(f.d.querySelector('style').textContent)).replace(/:root\b/g, 'html') + '\nhtml{display:block;width:' + W + 'px;height:' + H + 'px;overflow:hidden}body{display:block}';
+      const css = (await face(f.look.font || f.deep && ['recapbold', 'YgHeavy', '700 900'])) + (await cssIn(f.d.querySelector('style').textContent)).replace(/:root\b/g, 'html') + '\nhtml{display:block;width:' + W + 'px;height:' + H + 'px;overflow:hidden}body{display:block}';
       const xml = new XMLSerializer().serializeToString(root).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" style="font-size:' + cs(f.d.documentElement).fontSize + '" width="' + Math.round(W * k) + '" height="' + Math.round(H * k) + '" viewBox="0 0 ' + W + ' ' + H + '"><style>' + css.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style><foreignObject width="' + W + '" height="' + H + '">' + xml + '</foreignObject></svg>';
       const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();

@@ -61,7 +61,7 @@
     today: ['오늘 할 일과 다음 경기를 한눈에', '순위 경쟁 · 내 자리 온도계 · 시즌 흐름', '클럽하우스 소식은 맨 위 한 줄로만'],
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 결과: 일정표 · 달력 · 지난 경기', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수', '라이벌: 더비와 상대 전적'],
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간 · 선수 비교', '전술 · 뎁스 · 계약 · 주급 · 훈련 · 아카데미'],
-    buy: ['한눈에: 예산 · 이적시장 기간 · 우리 거래', '스카우팅: 후보 찾기 · 선수 비교 · 내 명단과 스카우팅 일지', '보강 계획: 채울 자리 · 이적 장부: 사고판 기록과 성적표'],
+    buy: ['한눈에: 예산 · 이적시장 기간 · 우리 거래', '스카우팅: 후보 찾기 · 선수 비교 · 내 명단', '보강 계획 · 이적 장부: 사고판 기록'],
     data: ['선수 지표: 우리 팀 · 리그 TOP', '팀 지표: 시즌 기록 · 시즌 흐름', '데이터 랩 · 시즌 전망'],
     rec: ['시즌 결산: 읽던 곳부터 이어 보기 · 공유하기', '구단 역사 · 역대 선수: 시즌 기록 · 트로피 · 위키 · 레전드', '감독 커리어: 감독 점수 · 걸어온 시즌 · 다이어리'],
     play: ['신문 · 기자회견 · 팬 광장: 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
@@ -277,12 +277,12 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   // 선택한 Gemini 스킨만 그린다.
   var ownLoadAt = {};
   // own-look-v1: themes with their own menu and 홈 (mod-<id>.js); they take no photos, title bands or club tint.
-  function ownUi() { var r = document.documentElement, u = r.getAttribute('data-uiskin') || ''; return (/^claude-(white|note|epl|liga|bund|seri|road|cups)$/.test(u) && r.getAttribute('data-theme') === 'light' || /^claude-(isle|fcut|nova|roar|term)$/.test(u) && !r.getAttribute('data-theme')) && !document.body.classList.contains('mini'); }   // fcut, nova, roar are dark (no data-theme)
+  function ownUi() { var r = document.documentElement, u = r.getAttribute('data-uiskin') || ''; return (/^claude-(white|note|epl|liga|bund|seri|road|cups)$/.test(u) && r.getAttribute('data-theme') === 'light' || /^claude-(isle|fcut|nova|roar|term|docu)$/.test(u) && !r.getAttribute('data-theme')) && !document.body.classList.contains('mini'); }   // fcut, nova, roar are dark (no data-theme)
   Y.ownUi = ownUi;
   function ownSkin(room, key, live) {
     var uid = document.documentElement.getAttribute('data-uiskin') || '';
     var isGem = on() && ownUi();
-    Object.keys(Y.mods || {}).forEach(function (k) { if (/^claude-(white|note|epl|isle|fcut|nova|liga|bund|seri|roar|road|cups|term)$/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
+    Object.keys(Y.mods || {}).forEach(function (k) { if (/^claude-(white|note|epl|isle|fcut|nova|liga|bund|seri|roar|road|cups|term|docu)$/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
     if (!isGem || !room) return;
     var api = Y.mods && Y.mods[uid];
     if (api && api.paint) { api.paint(ROOMS, room, key, live); return; }

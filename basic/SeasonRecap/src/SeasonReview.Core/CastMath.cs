@@ -165,6 +165,27 @@ namespace SeasonReview
             return path;
         }
 
+        /// <summary>path-why-v1: which goal the last looks had the ball in: +1 = the one at x = 105, −1 = the one at 0, 0 = none. After a goal of ours it is the one we attack.</summary>
+        internal static int NetOf(Ring ring)
+        {
+            for (int i = 0; i < ring.Count; i++) if (ring.Back(i) is { } l && (l.BallX <= 1.3 || l.BallX >= Length - 1.3) && l.BallY is > 27 and < 41) return l.BallX > Length / 2 ? 1 : -1;
+            return 0;
+        }
+
+        /// <summary>path-why-v1: in words for the log, why a goal has no way to show. path: what PathOf found, before EndWith.</summary>
+        internal static string WhyNoPath(Ring ring, GoalPath path, int scorer, int helper)
+        {
+            double seen = ring.Count > 1 ? (ring.Back(0).Ms - ring.Back(ring.Count - 1).Ms) / 1000d : 0; string looks = FormattableString.Invariant($"{ring.Count} looks over {seen:0.0} s");
+            if (path == null)
+            {
+                if (NetOf(ring) == 0) return "the ball was not seen in the net, " + looks;
+                int sides = 0; for (int i = 0; i < ring.Back(0).Men; i++) if (ring.Back(0).Side[i] == 1) sides++;
+                return "fewer than two of ours on the way, " + looks + ", ours known " + sides;
+            }
+            var way = new string[path.Touches.Count]; for (int i = 0; i < way.Length; i++) way[i] = path.Touches[i].No.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return FormattableString.Invariant($"the way {string.Join(" > ", way)} does not end with FM's {helper} > {scorer}, ") + looks;
+        }
+
         private static void Measure(GoalPath path)
         {
             var end = path.Touches[^1];

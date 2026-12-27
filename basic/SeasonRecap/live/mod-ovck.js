@@ -60,14 +60,14 @@
       if (j && Array.isArray(j.startFm)) START = j.startFm;
       if (!obj(raw) || j.ok === false || (raw.pieces != null && !obj(raw.pieces)) || (raw.ui != null && !obj(raw.ui))) throw Error('read');
       var cfg = copy(raw), txt = String(j.txt || '').trim().toLowerCase(), words = txt.split(/[\s,]+/);
-      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'arrangeUp', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
+      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'arrangeUp', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'alphas', 'setAlpha', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
       // A valid empty on-disk profile carries its tag. An empty response without one may be a connection failure.
       if (!Object.keys(cfg).length && !/^(1|on)$/.test(words[0]) && !/^[a-f0-9]{64}$/i.test(j.cfgTag || '')) throw Error('read');
       var locked = /^(0|off)$/.test(words[0]);
       var styleBase = null;
       if (typeof cfg.on !== 'boolean' && !locked) { styleBase = copy(cfg); seedTxt(cfg, words); }
       if (cfg.pieces) IDS.forEach(function (k) { if (own(cfg.pieces, k) && !obj(cfg.pieces[k])) throw Error('read'); });
-      return { cfg: cfg, styleBase: styleBase, tag: j.cfgTag, locked: locked, moved: Array.isArray(j.moved) ? j.moved : [], sizes: obj(j.sizes) ? j.sizes : {}, testGoal: j.testGoal === true };
+      return { cfg: cfg, styleBase: styleBase, tag: j.cfgTag, locked: locked, moved: Array.isArray(j.moved) ? j.moved : [], sizes: obj(j.sizes) ? j.sizes : {}, sees: percents(j.alphas), testGoal: j.testGoal === true };
     });
   }
   // First piece save on legacy TXT-only setups retains the same effective options as the editor.
@@ -234,6 +234,7 @@
       if (own(op, 'testGoal')) view.testGoal = !!op.testGoal;
       if (own(op, 'arrange')) view.arrange = !!op.arrange;
       if (op.goalSize) view.goalSize = op.goalSize;
+      if (op.see) view.see = Object.assign(view.see || {}, op.see);
       if (op.goalReset) { view.rszGoal = true; view.goalSize = 0; if (view.resets.indexOf('goal') < 0) view.resets.push('goal'); }   // size-all-v1: 'first size' for the in-FM pieces too
       if (!cfg) return;
       if (op.style) { applyLook(cfg, op.style); view.style = true; }
@@ -334,6 +335,7 @@
       } else if (v.rszMo) payload.resetSize = MO_ID;
       else if (v.rszGoal) payload.resetSize = ['goal'];
       if (v.goalSize) payload.setSize = { goal: v.goalSize };
+      if (v.see) payload.setAlpha = v.see;
       if (typeof v.testGoal === 'boolean') payload.testGoal = v.testGoal;
       if (typeof v.arrange === 'boolean') payload.arrange = v.arrange;
       if (/^[a-f0-9]{64}$/i.test(fresh.tag || '')) payload.baseCfgTag = fresh.tag;
@@ -356,7 +358,7 @@
           if (!j || j.ok === false) { posted = false; throw Error('save'); }
           base = { cfg: !styleOnly && obj(j.cfg) ? j.cfg : v.cfg, tag: j.cfgTag, locked: false,
             moved: Array.isArray(j.moved) ? j.moved : fresh.moved.filter(function (k) { return v.resets.indexOf(k) < 0; }),
-            sizes: obj(j.sizes) ? j.sizes : fresh.sizes || {}, testGoal: typeof j.testGoal === 'boolean' ? j.testGoal : !!fresh.testGoal };
+            sizes: obj(j.sizes) ? j.sizes : fresh.sizes || {}, sees: obj(j.alphas) ? percents(j.alphas) : Object.assign({}, fresh.sees, v.see), testGoal: typeof j.testGoal === 'boolean' ? j.testGoal : !!fresh.testGoal };
           goalMirror();
           writeWeb(v.web);
           if (flight.some(function (op) { return own(op, 'prev'); })) store(PREV, v.prev);
@@ -491,14 +493,14 @@
     ['rich', '많이', '전부 다', 'high', '선수 기록과 교체 카드까지 모두. 한 경기에 20번까지']];
   var GRP = [['goal', '골 순간'], ['shot', '슛과 선수'], ['flow', '흐름과 전술'], ['board', '정보판과 비서'], ['chat', '팬 채팅'], ['season', '경기 앞뒤와 시즌']], LEV = [['off', '끄기'], ['low', '적게'], ['mid', '보통'], ['high', '많이']];
   // Which group a broadcast graphic is in: the same lists as CastAmount.cs. Without a name here it belongs to 흐름과 전술.
-  var CASTG = { goal: 'long,board,film,path,ghost,hard', shot: 'free,wall,sprint,again,dribble,score,open,chase,mouth,keeper,one,tail,pen,offside,bat,miss,clutch,pull,cross', season: 'duel,race' };
+  var CASTG = { goal: 'long,board,film,path,ghost,hard,lead', shot: 'free,wall,sprint,again,dribble,score,open,chase,mouth,keeper,one,tail,pen,offside,bat,miss,clutch,pull,cross', season: 'duel,race' };
   function castGrp(k) { return ['goal', 'shot', 'season'].filter(function (g) { return (',' + CASTG[g] + ',').indexOf(',' + k + ',') >= 0; })[0] || 'flow'; }
   function castOf(g) { var out = []; CAST.forEach(function (r) { r[1].forEach(function (x) { if (castGrp(x[0]) === g) out.push(x[0]); }); }); return out; }
   function pickOf(g, list) { list = String(list).split(','); return castOf(g).filter(function (k) { return list.indexOf(k) >= 0; }).join(','); }
   var CASTL = {
-    goal: ['', 'long,path', 'long,film,path,hard', 'long,film,path,ghost,hard'],
+    goal: ['', 'long,path', 'long,film,path,hard,lead', 'long,film,path,ghost,hard,lead'],
     shot: ['', 'free,again,one,pen,clutch', 'free,again,one,pen,clutch,wall,open,mouth,score,keeper,bat,miss,offside', CASTG.shot],
-    flow: ['', 'point,turn', 'xi,point,turn,tower,combo,count,back,best,after', 'xi,dir,point,turn,tower,combo,count,back,best,after,siege,over,more'],
+    flow: ['', 'point,turn', 'xi,point,turn,tower,run,combo,count,back,best,after', 'xi,dir,point,turn,tower,run,combo,count,back,best,after,siege,over,more'],
     season: ['', 'duel', 'duel,race', 'duel,race'] };
   var CAPS = { shot: [0, 3, 6, 12], flow: [0, 1, 4, 8] };
   function want(g, l) {
@@ -547,7 +549,7 @@
     if (has) mo.cast = castText(cast);
     Object.keys(CAPS).forEach(function (g) { var n = own(w, 'm_' + g) ? w['m_' + g] : capOf(v, g); if (own(w, 'm_' + g)) caps.on = 1; if (n != null) caps[g] = g + ':' + n; });
     if (caps.on) mo.castmax = [caps.shot, caps.flow].filter(Boolean).join(',');
-    if (old) { mo.cast = CAST_FIRST + ',v2'; mo.castmax = ''; }
+    if (old) { mo.cast = CAST_FIRST + ',v2,v3'; mo.castmax = ''; }
     if (own(w, 'mooff')) mo.mooff = w.mooff;
     if (own(w, 'rot')) op.time = { board: w.rot === TIMES[0][5] ? null : w.rot };
     if (own(w, 'fcball')) popSet('fcball', w.fcball);
@@ -557,7 +559,7 @@
     if (any) { op.master = true; op.prev = null; }
     schedule(op, true); if (op.time) timeMirror(current());
   }
-  function castText(list) { list = list.filter(function (k, i) { return k !== 'v2' && k !== 'none' && list.indexOf(k) === i; }); return list.length ? list.join(',') + ',v2' : 'none'; }
+  function castText(list) { list = list.filter(function (k, i) { return k !== 'v2' && k !== 'v3' && k !== 'none' && list.indexOf(k) === i; }); return list.length ? list.join(',') + ',v2,v3' : 'none'; }
   // Things outside FM's file: a key of their own ('off' = off), the chat that follows the ball in the chat's own settings
   function popIs(k) { return k === 'fcball' ? fcGet().ball !== false : stageGet('yagobi.pop.' + k) !== 'off'; }
   function popSet(k, on) { if (k === 'fcball') { var c = fcGet(); if (on) delete c.ball; else c.ball = false; store('yagobi.fanchat', c); return; } try { if (on) localStorage.removeItem('yagobi.pop.' + k); else localStorage.setItem('yagobi.pop.' + k, 'off'); } catch (e) { } }
@@ -629,7 +631,7 @@
   // ov-set-real-v1 (12-23, after jacob's "누르면 어떤식으로 바뀌는지 보여주는 화면"): under the map the piece the pointer is on is shown as it
   // really looks: photographs of the real web pieces (mod-ovckart.js, read once when first needed), the worn concept theme's own
   // pictures (mod-ovtart*.js, the shop's), and a drawing only where no photograph exists yet (pieces only FM draws).
-  var artAsk = {}, THEMED = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|term|duel|frost|medal|debut|note|pixel)$/, TPART = { scorer: 'ovfjc', board: 'ovtop', cap: 'cap', on: 'ovother', pp: 'ovpp' };
+  var artAsk = {}, THEMED = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/, TPART = { scorer: 'ovfjc', board: 'ovtop', cap: 'cap', on: 'ovother', pp: 'ovpp' };
   function artLoad(name) {
     if (artAsk[name] || !Y.loadMod) return; artAsk[name] = 1;
     Y.loadMod(name, function () { var pv = document.querySelector('.ovk-pv .ovk-tell'); if (pv && S.hk) pv.innerHTML = tellHtml(current(), S.hk); else if (pop) mcDraw(); }, function () { artAsk[name] = 0; });
@@ -641,7 +643,7 @@
     if (th && part && !(own(REC, k) && at !== 'solo')) {
       var set = Y.ovtArt && Y.ovtArt[th];
       if (set && set[part]) return [set[part], th];
-      if (!set) artLoad(/^(term|duel|frost|medal|debut|note|pixel)$/.test(th) ? 'ovtart' + (/^(term|note|pixel)$/.test(th) ? 5 : /^(medal|debut)$/.test(th) ? 7 : 6) : /^(isle|nova|fcut)$/.test(th) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(th) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(th) ? 'ovtart2' : 'ovtart');
+      if (!set) artLoad(/^(term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(th) ? 'ovtart' + (/^(docu|tifo|tick)$/.test(th) ? 8 : /^(term|note|pixel|knit)$/.test(th) ? 5 : /^(medal|debut)$/.test(th) ? 7 : 6) : /^(isle|nova|fcut)$/.test(th) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(th) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(th) ? 'ovtart2' : 'ovtart');
     }
     var A = Y.ovckArt; if (!A) { artLoad('ovckart'); return null; }
     var n = k === 'on' ? 'chat' : k === 'info' ? (at === 'solo' ? '' : 'rec') : k === 'pp' ? (at === 'solo' ? '' : 'pp') : k;
@@ -800,8 +802,11 @@
   function wearHtml() { return '<h4 class="ovk-sh">상점에서 산 장면</h4><p class="ovk-note">야고비 창의 👁 오버레이 설정에서 고를 수 있어요</p>'; }
   // moment-band-v1 (jacob 12-24 "너무 전체화면으로나오고 · x자도없고 · 끌수도없고"): ui.mooff = the kinds that stay away (the same field "장면 끄기"
   // on a scene writes), ui.mosize = s / m / f. Shown once a scene is worn.
-  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '선방'], ['big', '특별한 승리'], ['live', '경기 중 순간'], ['wall', '라커룸 판']], MO_ID = ['mocup', 'mowin', 'mosave', 'molive'];   // big, live: moment-more-v1
-  function moOff(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.mooff || '').split(',').filter(Boolean); }
+  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '페널티킥 선방'], ['big', '특별한 승리'], ['kick', '킥오프 · 퇴장'], ['rank', '순위 변동'], ['wall', '라커룸 판']], MO_ID = ['mocup', 'mowin', 'mosave', 'morank'];   // big, kick, rank: moment-more-v1; pause-all-v1: 'live' in a saved list = kick and rank
+  function moOff(v) {
+    var L = String(v.cfg && v.cfg.ui && v.cfg.ui.mooff || '').split(',').filter(Boolean), old = L.indexOf('live') >= 0;
+    return old ? L.filter(function (k) { return k !== 'live' && k !== 'kick' && k !== 'rank'; }).concat('kick', 'rank') : L;
+  }
   function moSize(v) { var z = v.cfg && v.cfg.ui && v.cfg.ui.mosize; return z === 's' || z === 'f' ? z : 'm'; }
   function momentHtml(v) {
     var worn = ''; try { worn = localStorage.getItem('yagobi.moments') || ''; } catch (e) { }
@@ -811,22 +816,50 @@
       var on = off.indexOf(r[0]) < 0; return '<button type="button" data-ovkmo="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ovk-o"><span>크기</span><div>' + [['s', '작게'], ['m', '보통'], ['f', '전체 화면']].map(function (r) {
       return '<button type="button" data-ovkmz="' + r[0] + '" class="' + (size === r[0] ? 'on' : '') + '" aria-pressed="' + (size === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
-      '<p class="ovk-note">승리와 MOM은 경기가 끝난 뒤 FM 라커룸(팀 대화) 벽에 걸려요. 우승은 경기 끝에 한 번 크게 나와요. 라커룸 판은 말 걸어 볼 선수, 순위, 다음 경기, 신문이에요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮기고 모서리로 크기를 바꿔요. 잠깐 뜨는 것은 배치 바꾸기에서 미리 맞추세요. X를 누르면 바로 닫혀요.</p>' +
+      '<p class="ovk-note">승리와 MOM은 경기가 끝난 뒤 FM 라커룸(팀 대화) 벽에 걸려요. 우승은 경기 끝에 한 번 크게 나와요. 라커룸 판은 말 걸어 볼 선수, 순위, 다음 경기, 신문이에요. ' + (size === 'f' ? '선방, 킥오프, 퇴장, 순위 변동은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮기고 모서리로 크기를 바꿔요. 잠깐 뜨는 것은 배치 바꾸기에서 미리 맞추세요. X를 누르면 바로 닫혀요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
   // laliga-cast-v1 (jacob 12-26 "우선 만들어보고 별로면 그것만빼고"): ui.cast = the broadcast graphics that are on, each with its own switch. Unset = CAST_FIRST (CastStore.First).
-  var CAST = [['골', [['long', '길어지는 GOAL'], ['board', '점수판에서 터지는 골'], ['film', '영화 화면'], ['path', '골이 된 길'], ['ghost', '골 넣은 움직임'], ['hard', '골 난이도']]],
+  var CAST = [['골', [['long', '길어지는 GOAL'], ['board', '점수판에서 터지는 골'], ['film', '영화 화면'], ['path', '골이 된 길'], ['ghost', '골 넣은 움직임'], ['hard', '골 난이도'], ['lead', '득점 순위']]],
     ['슛', [['wall', '슛 앞에 선 수비'], ['open', '노마크 거리'], ['mouth', '골문 어디로'], ['miss', '얼마나 빗나갔나'], ['bat', '오늘 이 선수의 슛'], ['again', '위에서 다시 보기'], ['free', '프리킥 거리와 벽'], ['one', '골키퍼와 1대1']]],
     ['선수', [['tail', '긴 패스'], ['sprint', '전력 질주'], ['dribble', '몇 명 제쳤나'], ['chase', '따라붙는 간격'], ['keeper', '골키퍼가 나온 거리'], ['clutch', '1 대 3을 막았다'], ['pull', '누가 끌고 갔나'], ['score', '맞대결 중간 점수']]],
     ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록']]],
-    ['경기 흐름', [['combo', '패스 콤보'], ['siege', '몰아붙인 시간'], ['back', '바로 되찾기'], ['best', '오늘 최고 기록 띠'], ['flow', '흐름 뒤집힘'], ['tower', '추격 순위 탑'], ['point', '우승·승격 포인트']]],
+    ['경기 흐름', [['combo', '패스 콤보'], ['siege', '몰아붙인 시간'], ['back', '바로 되찾기'], ['best', '오늘 최고 기록 띠'], ['flow', '흐름 뒤집힘'], ['tower', '실시간 순위'], ['run', '컵에서 여기까지 온 길'], ['point', '우승·승격 포인트']]],
     ['전술', [['over', '상대를 넘긴 패스'], ['more', '수적 우위'], ['count', '역습 시계'], ['turn', '상대가 바꿨다'], ['after', '전술 바꾼 뒤'], ['offside', '오프사이드 선'], ['cross', '크로스가 떨어진 자리'], ['pen', '페널티킥 차기 직전']]],
-    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
+    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,lead,run,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = 'lead,run,' + CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
   // A list saved before cast-scenes-v1 (no v2 in it) has the new ones on as well, as CastStore.Full does.
   function castOn(v) {
     var L = String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(','), none = L.indexOf('none') >= 0;
     if (!none && L.indexOf('v2') < 0) CAST_LATER.split(',').forEach(function (k) { if (L.indexOf(k) < 0) L.push(k); });
-    return L.filter(function (k) { return k && k !== 'none' && k !== 'v2'; });
+    else if (!none && L.indexOf('v3') < 0 && L.indexOf('film') >= 0) ['lead', 'run'].forEach(function (k) { if (L.indexOf(k) < 0) L.push(k); });   // cast-lead-v1, cast-run-v1
+    return L.filter(function (k) { return k && k !== 'none' && k !== 'v2' && k !== 'v3'; });
+  }
+  // see-v1 (FM코리아 12-27): every piece can be made see-through, like the fan chat. A piece inside FM keeps its value beside its place and size (one-shot
+  // setAlpha {id: percent}, reported back as alphas); the pieces of the Yagobi window share that window's one value.
+  var SEE = [['40', '아주 연하게'], ['60', '연하게'], ['80', '보통'], ['100', '진하게']], SEE_WEB = 'yagobi.stage.op';
+  function percents(a) { var o = {}; if (obj(a)) Object.keys(a).forEach(function (k) { o[k] = Math.round(a[k] * 100); }); return o; }
+  function seeIds(v, k) {   // null = it has none of its own (the fan chat, and what is drawn in it)
+    if (k === 'cap' && capOne(v)) k = 'board';
+    if (TWIN.indexOf(k) >= 0 && side(v, k) === 'web') return stageGet(k === 'cap' ? 'yagobi.stage.cap' : 'yagobi.stage.where') === 'chat' ? null : [SEE_WEB];
+    if (own(REC, k)) return recAt(v, k) === 'solo' ? [k] : null;
+    if (k === 'mo') return moSize(v) === 'f' ? null : ['mosave', 'morank', 'mocup'];
+    if (k === 'subcard' || k === 'notice' || k === 'mcard') return ['subcard', 'molive'].concat(['tc', 'tr', 'bl', 'br', 'c'].map(function (p) { return 'push-' + p; }));   // together-v1: one piece inside FM (InFmCfg.IsTogether)
+    return k === 'on' || k === 'recap' ? null : [k];
+  }
+  function seeOne(v, id) { return id === SEE_WEB ? +stageGet(id) || 100 : v.see && v.see[id] || base && base.sees && base.sees[id] || 100; }
+  function seeOf(v, k) { var L = (seeIds(v, k) || []).map(function (id) { return seeOne(v, id); }); return L.every(function (n) { return n === L[0]; }) ? L[0] || 100 : 0; }   // 0 = several of them, not alike
+  function seeSet(v, k, n) {
+    var L = seeIds(v, k), m = {}; if (!L) return;
+    if (L[0] === SEE_WEB) { try { if (n < 100) localStorage.setItem(SEE_WEB, String(n)); else localStorage.removeItem(SEE_WEB); } catch (e) { } return; }
+    if (canFm()) { L.forEach(function (id) { m[id] = n; }); schedule({ see: m }, true); }
+  }
+  function seeHtml(v) {
+    var L = [], rows = IDS.concat('cast').map(function (k) {
+      var ids = (k === 'cast' ? castOn(v).length : checked(v, k)) && seeIds(v, k); if (!ids || L.indexOf(ids[0]) >= 0) return ''; L.push(ids[0]);
+      var web = ids[0] === SEE_WEB, now = seeOf(v, k);
+      return '<div class="ovk-o"><span>' + (web ? '야고비 창' : k === 'cast' ? '중계 그래픽' : ids[0] === 'subcard' ? '교체 · 퇴장 · 알림' : name(k)) + '</span><div>' + SEE.map(function (r) { var on = now === +r[0];
+        return '<button type="button" data-ovksee="' + k + '" data-v="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (web || canFm() ? '' : ' disabled') + '>' + r[1] + '</button>'; }).join('') + '</div></div>'; }).join('');
+    return rows ? '<h4 class="ovk-sh">투명도<small>연할수록 FM 화면이 비쳐요</small></h4><div class="ovk-d ovk-pl">' + rows + '</div>' : '';
   }
   function castHtml(v) {
     var on = castOn(v), no = canFm() ? '' : ' disabled';
@@ -864,7 +897,7 @@
     ['cap'].concat(IDS.filter(function (k) { return k !== 'cap' && k !== 'goal' && FM[k][1].length > 1; })).forEach(function (k) {
       var d = fmDetail(v, k, true); if (d) h += d.replace('<div class="ovk-d">', '<div class="ovk-d ovk-pl">').replace(/<span>(자리|보이기)<\/span>/, '<span>' + (k === 'cap' ? '비서 말' : name(k)) + '</span>');
     });
-    return h;
+    return h + seeHtml(v);
   }
   var GZ_MIN = 50;   // the smallest GOAL the slider asks for; the core may stop higher (small screens) and reports what it kept
   function goalZoom() { var n = S.gz || Math.round((+(base && base.sizes && base.sizes.goal) || 1) * 100); return Math.max(GZ_MIN, Math.min(200, Math.round(n / 5) * 5)); }
@@ -955,12 +988,13 @@
       TIMES.forEach(function (r) { tm[r[0]] = pa === 'reset' ? null : r[6][+pa]; }); setTime(tm);
     }
     else if ((el = t.closest('[data-ovktp]'))) { var one = {}; one[el.getAttribute('data-ovktp')] = +el.getAttribute('data-v'); setTime(one); }
+    else if ((el = t.closest('[data-ovksee]'))) seeSet(v, el.getAttribute('data-ovksee'), +el.getAttribute('data-v'));
     else if ((el = t.closest('[data-ovklang]'))) schedule({ lang: el.getAttribute('data-ovklang') }, true);
     else if ((el = t.closest('[data-ovkmo]'))) {
       if (canFm()) { var mk = el.getAttribute('data-ovkmo'), ml = moOff(v); ml = ml.indexOf(mk) < 0 ? ml.concat(mk) : ml.filter(function (x) { return x !== mk; }); schedule({ mo: { mooff: ml.join(',') } }, true); }
     }
     else if ((el = t.closest('[data-ovkcast]'))) {
-      if (canFm()) { var ck = el.getAttribute('data-ovkcast'), cl = castOn(v); schedule({ mo: ck === 'all' ? { cast: CAST_FIRST + ',v2', castmax: '', castless: '' } : ck === 'none' ? { cast: 'none' } : castFlip(v, ck, cl.indexOf(ck) < 0) }, true); }
+      if (canFm()) { var ck = el.getAttribute('data-ovkcast'), cl = castOn(v); schedule({ mo: ck === 'all' ? { cast: CAST_FIRST + ',v2,v3', castmax: '', castless: '' } : ck === 'none' ? { cast: 'none' } : castFlip(v, ck, cl.indexOf(ck) < 0) }, true); }
     }
     else if ((el = t.closest('[data-ovkmz]'))) { if (canFm()) schedule({ mo: { mosize: el.getAttribute('data-ovkmz') } }, true); }
     else if (t.closest('[data-ovkmr]')) { if (canFm()) schedule({ moReset: true }, true); }
@@ -1294,8 +1328,8 @@
   // ov-studio-v1: what the settings window of the main page (mod-ovstudio.js) builds on; the list over FM does not load it
   var core = { S: S, FM: FM, IDS: IDS, DET: DET, MAP: MAP, REC: REC, TWIN: TWIN, TIMES: TIMES, PACE: PACE, PRE: PRE, CAST: CAST, MO: MO, LOOKS: LOOKS, PL: PL, CAST_FIRST: CAST_FIRST, MINE: MINE,
     K: K, act: act, begin: begin, current: current, schedule: schedule, canFm: canFm, need: need, piece: piece, checked: checked, inFm: inFm, web: web, side: side, recAt: recAt, capOne: capOne, capSplit: capSplit, lookMode: lookMode, lookId: lookId,
-    timeOf: timeOf, timeMirror: timeMirror, paceAll: paceAll, preOf: preOf, preNow: preNow, same: same, obj: obj, saved: saved, store: store, stageGet: stageGet, stageDel: stageDel, castOn: castOn, castGrp: castGrp, castOf: castOf, castHow: castHow, lessOf: lessOf, capOf: capOf, GRP: GRP, LEV: LEV, grpSet: grpSet, levelOf: levelOf, preNear: preNear, popSet: popSet, popIs: popIs, moOff: moOff, moSize: moSize, goalZoom: goalZoom,
-    picOf: picOf, artLoad: artLoad, themeId: themeId, shopMod: shopMod, total: total, arranging: arranging, moved: function () { return base && base.moved || []; }, loading: function () { return loading; }, close: close };
+    timeOf: timeOf, timeMirror: timeMirror, paceAll: paceAll, preOf: preOf, preNow: preNow, same: same, obj: obj, saved: saved, store: store, stageGet: stageGet, stageDel: stageDel, castOn: castOn, castGrp: castGrp, castOf: castOf, castHow: castHow, lessOf: lessOf, capOf: capOf, GRP: GRP, LEV: LEV, grpSet: grpSet, levelOf: levelOf, preNear: preNear, popSet: popSet, popIs: popIs, moOff: moOff, moSize: moSize, goalZoom: goalZoom, SEE: SEE, seeIds: seeIds, seeOf: seeOf,
+    picOf: picOf, artLoad: artLoad, themeId: themeId, shopMod: shopMod, total: total, arranging: arranging, moved: function () { return base && base.moved || []; }, sees: function (v) { return Object.assign({}, base && base.sees, v.see); }, loading: function () { return loading; }, close: close };
   Y.mods.ovck = { core: core, quick: quick, migrate: migrate, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
   // The main page can relay a click during lazy loading. Consume it once the module is ready.
   if (isOv) {

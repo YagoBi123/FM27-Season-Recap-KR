@@ -48,6 +48,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     ok('special: only what is worn', W({ low: [0, 1], derby: true }, { derby: 1 }) === 'derby' && W({ low: [0, 1] }, { clean: 1 }) === '');
     ok('special: giant', W({ place: 14, oppPlace: 2 }) === 'giant' && W({ place: 7, oppPlace: 2 }) === '' && W({ place: 14, oppPlace: 2, played: 3 }) === '' && W({ place: 14, oppPlace: 0 }) === '');
     ok('special: numbers', W({ us: 5 }) === 'big' && W({ us: 4 }) === '' && W({ run: 3 }) === 'streak' && W({ run: 4 }) === '' && W({ run: 10 }) === 'streak' && W({ wins: 200 }) === 'hundred' && W({ wins: 0 }) === '' && W({ them: 0 }) === 'clean');
+    const more = {}; 'jinx hat fort train'.split(' ').forEach(k => more[k] = 1);   // shop-room-v1: a hat-trick, five more unbeaten at home, an old jinx, a win away
+    ok('special: hat-trick, home run, jinx, away', W({ goals: 3 }, more) === 'hat' && W({ goals: 2 }, more) === '' && W({ homeRun: 10 }, more) === 'fort' && W({ homeRun: 7 }, more) === '' && W({ winless: 3 }, more) === 'jinx' && W({ winless: 2 }, more) === '' && W({ away: true }, more) === 'train');
     const wo = T.worn('win-scarf one-kick one-late xx-a'); ok('worn read', wo.win === 'scarf' && wo.one.kick && wo.one.late && !wo.xx);
     ok('upper league', T.upper('리그 원') === '챔피언십' && T.upper('스코틀랜드 챔피언십') === '' && T.upper('세리에 B') === '');
     return R;
@@ -77,11 +79,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
       return got.filter(g => g.play && !g.no && g.play.key[0] !== 'c').map(g => g.play);   // the title's poster for the wall is looked at by itself
     }
     const live = (h, a, min, p) => ({ live: true, hs: h, as: a, time: min + ':10', period: p || 'SecondHalf' }), done = (h, a, min, p, more) => Object.assign({ live: false, done: true, hs: h, as: a, time: min + ':10', period: p || 'FullTime' }, more);
-    const say = L => L.map(p => p.id + ':' + (p.text.sub || '') + (p.on.length ? '[' + p.on + ']' : '') + (p.num.h != null ? p.num.h + '-' + p.num.a : '') + (p.with ? ' + ' + p.with.id : '')).join(' ');
+    const say = L => L.map(p => p.id + ':' + (p.text.sub || '') + (k => k.length ? '[' + k + ']' : '')(p.on.filter(x => x !== 'cup')) + (p.num.h != null ? p.num.h + '-' + p.num.a : '') + (p.with ? ' + ' + p.with.id : '')).join(' ');
     const run = async (name, o, want) => { if ((skipped = count++ % parts !== part)) return; o.n = name; const s = say(await match(o)); out.push([name, s === want, s === want ? s : 'got "' + s + '" want "' + want + '"']); };
     const first = { date: '2027-10-06', comp: 'EFL 컵', opp: OPP, home: false, league: false, gf: 1, ga: 2 };
     await run('a win and our MOM in one post', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', { potm: 'Alex Swan', potmRating: 8.5 }) }] }, 'scarf:2-1 + card');
-    out.push(['the boards for the dressing room come once', (w => w.length === 1 && w[0].talk[0][1] === 'Swan' && w[0].rows.length >= 3 && w[0].rows.some(r => r[3]) && w[0].rows.every(r => r.length === 4 && r.every(x => typeof x === 'string')) && w[0].paper.length === 3)(got.filter(g => g.wall).map(g => g.wall)), JSON.stringify(got.filter(g => g.wall))]);
+    const walls = () => got.filter(g => g.wall).map(g => g.wall);
+    out.push(['the sheet for the dressing room comes once', (w => w.length === 1 && w[0].man[1] === 'Swan' && w[0].man.length === 4 && w[0].score.join() === '2,1' && w[0].line === '승리 · 밀월전' && !w[0].title && w[0].cells.length <= 3 && w[0].cells.every(r => r.length === 4 && r[1] !== 'Swan' && r.every(x => typeof x === 'string')))(walls()), JSON.stringify(walls()).slice(0, 700)]);
     out.push(['the MOM part has his words', got.some(g => g.play && g.play.with && g.play.with.key[0] === 'p' && g.play.with.text.name === 'Alex Swan' && g.play.with.text.rate === '8.4'), JSON.stringify(got.filter(g => g.play).map(g => g.play.with))]);
     const star = { potm: 'Alex Swan', potmRating: 8.4 }, cupday = { comp: 'FA컵', stage: '결승', steps: [{ m: live(2, 0, 88) }, { m: done(2, 0, 94, 'FullTime', star) }] };
     await run('draw with our MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 1, 88) }, { m: done(1, 1, 94, 'FullTime', star) }] }, 'card:');
@@ -94,13 +97,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     await duo('MOM not worn: the win alone', { worn: 'win-scarf', end: 900, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'scarf:2-1');
     const hero = () => got.filter(g => g.play && g.play.key[0] === 'c').map(g => g.play);
     if (!skipped) { await match(cupday); const h = hero(); out.push(['the title hangs on the wall with our MOM', h.length === 1 && h[0].id === 'lift' && h[0].on.includes('hero') && h[0].num.u === '2' && h[0].num.o === '0' && h[0].text.tag === '우승' && h[0].text.comp === 'FA컵' && !!h[0].with && h[0].with.text.name === 'Alex Swan', JSON.stringify(h).slice(0, 600)]);
-      const w = got.filter(g => g.wall).map(g => g.wall)[0]; out.push(['the front page is the title', !!w && w.paper[1] === 'FA컵 우승' && /확정했다$/.test(w.paper[2]) && !w.rows, JSON.stringify(w && w.paper)]); }
+      const w = walls()[0]; out.push(['the sheet says the title', !!w && w.line === '우승 확정 · 밀월전' && w.comp === 'FA컵' && w.title === '1', JSON.stringify(w).slice(0, 700)]); }
     refuse = ['w']; await run('win switched off: MOM', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'card:');
     refuse = ['t']; await run('title switched off: win and MOM', cupday, 'scarf:2-0 + card');
     refuse = ['t', 'w']; await run('title and win switched off: MOM', cupday, 'card:'); refuse = [];
     await run('win not worn: MOM', { worn: 'mom-card', league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'card:');
     await run('league draw, their MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 1, 88) }, { m: done(1, 1, 94, 'FullTime', { potm: 'Away Man', potmRating: 9 }) }] }, '');
-    out.push(['a draw has its boards too', got.filter(g => g.wall).length === 1, JSON.stringify(got.filter(g => g.wall))]);
+    out.push(['a draw has its sheet too', walls().length === 1 && walls()[0].line === '무승부 · 밀월전' && walls()[0].man[0] === '우리 팀 최고 평점', JSON.stringify(walls()).slice(0, 700)]);
     await run('goal chalked off at the whistle', { league: 1, comp: base.division, end: 1900, steps: [{ m: live(2, 1, 93) }, { m: done(2, 1, 95), wait: 500 }, { m: done(1, 1, 95) }] }, '');
     await run('cup level at 90, still playing', { steps: [{ m: live(1, 1, 88) }, { m: live(1, 1, 91, 'FullTime') }, { m: live(1, 1, 97, 'ExtraTimeFirstHalf') }] }, '');
     await run('cup win at FullTime, before done', { steps: [{ m: live(2, 1, 88) }, { m: live(2, 1, 94, 'FullTime') }] }, 'scarf:2-1');
@@ -122,13 +125,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     // moment-here-v1: nothing of a match comes up once its screens are gone
     const wonLater = { recent: [{ date: DAY, opp: OPP, league: true, gf: 4, ga: 1 }] };
     await run('left at 57, FM says won later: nothing', { league: 1, comp: base.division, end: 2600, steps: [{ m: live(1, 0, 57) }, { m: null }, { m: null, wait: 3200, x: wonLater }, { m: null, x: wonLater }] }, '');
-    await run('one lost read is not leaving', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: null }, { m: done(2, 1, 94) }] }, 'scarf:2-1');
+    const cupTie = () => out.push(['a cup win says so, a league win does not', got.filter(g => g.play).every(g => g.play.on.includes('cup') === !now.league), JSON.stringify(got.filter(g => g.play).map(g => g.play.on))]);
+    await run('a cup win', { steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94) }] }, 'scarf:2-1'); cupTie();
+    await run('one lost read is not leaving', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: null }, { m: done(2, 1, 94) }] }, 'scarf:2-1'); cupTie();
     await run('level cup tie, left before FM settled it: nothing', { steps: [{ m: live(1, 1, 88) }, { m: live(1, 1, 94, 'FullTime') }, { m: null, wait: 3200 }, { m: null, x: { recent: [{ date: DAY, comp: 'EFL 컵', opp: OPP, league: false, gf: 1, ga: 1, penWin: true }] } }] }, '');
     const T0 = (mine, next, played) => base.table.map((r, i) => Object.assign({}, r, { mine: r.team === base.club })).sort((a, b) => b.mine - a.mine).map((r, i) => Object.assign(r, { pos: i + 1, points: i ? next - i : mine, played: played == null ? 44 : played, zone: i < 2 ? 'up' : i < 6 ? 'playoff' : '' }));
     const tb = (a, b, p) => ({ table: T0(a, b, p), chart: null, status: { position: 1 } });
     const lad = tb(90, 87);
-    await run('title sealed at the whistle', { league: 1, comp: base.division, base: lad, steps: [{ m: live(1, 0, 88) }, { m: done(1, 0, 94) }] }, 'lift:');
-    if (!skipped) out.push(['the table says the title is settled', got.some(g => g.wall && g.wall.note === '우승 확정' && g.wall.rows.length > 0 && / 우승$/.test(g.wall.paper[1])), JSON.stringify(got.filter(g => g.wall))]);
+    await run('title sealed at the whistle', { league: 1, comp: base.division, base: lad, end: 4600, steps: [{ m: live(1, 0, 88) }, { m: done(1, 0, 94) }] }, 'lift:');
+    if (!skipped) out.push(['the sheet says the title is settled', walls().some(w => w.line === '우승 확정 · 밀월전' && w.title === '1' && !w.comp), JSON.stringify(walls()).slice(0, 700)]);
     await run('title needs a rival to slip: win waits', { league: 1, comp: base.division, base: tb(90, 91), end: 1900, steps: [{ m: live(1, 0, 88) }, { m: done(1, 0, 94) }] }, '');
     await run('… and comes as the title when they do', { league: 1, comp: base.division, base: tb(90, 91), steps: [{ m: live(1, 0, 88) }, { m: done(1, 0, 94), wait: 1700 }, { m: done(1, 0, 94), x: tb(93, 90, 45) }] }, 'lift:');
     await run('settled on a day off', { base: tb(90, 91, 44), steps: [{ m: null }, { m: null, x: tb(94, 91, 45) }] }, 'lift:');
