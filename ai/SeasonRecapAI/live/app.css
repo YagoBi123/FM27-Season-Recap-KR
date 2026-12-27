@@ -2042,7 +2042,7 @@ body.tinymode main { padding: 6px 8px; }
 /* Book / paper pages */
 .book .bk-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
 .book .bk-tabs button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-weight: 800; font-size: 13px; cursor: pointer; }
-.book .bk-tabs button.on { background: var(--acc); border-color: var(--acc-t, var(--acc)); color: var(--uin7, #0b1020); }
+.book .bk-tabs button.on { background: var(--acc); border-color: var(--acc-t, var(--acc)); color: var(--on-acc, var(--uin7, #0b1020)); }
 .book .bk-page { display: none; animation: bkIn .3s ease; } .book .bk-page.on { display: block; }
 @keyframes bkIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 .book .bk-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(var(--uin24r, 127, 127, 127), .35); }
