@@ -409,7 +409,11 @@
   //   asks for one, the rooms first move into the free space on the left, and there are more steps, so nothing lies over a room at any width.
   function hdFit() {
     var b = document.body, r = $('v6rooms'), st = r && r.parentNode && r.closest('header.top') && document.querySelector('header.top .state'), sh = (b.className.match(/[a-z]+-shell/) || [''])[0], tx = $('liveText'), gd = $('gameDate');
-    if (st && !isOverlay && hdFit.on !== r) { hdFit.on = r; if (hdFit.mo) hdFit.mo.disconnect(); try { hdFit.mo = new MutationObserver(function (m) { if (m.some(function (x) { return !x.target.closest || !x.target.closest('#v6morep'); })) hdFit.key = ''; }); [r, st].forEach(function (x) { hdFit.mo.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-n'] }); }); } catch (e) { } }
+    if (st && !isOverlay && hdFit.on !== r) { hdFit.on = r; if (hdFit.mo) hdFit.mo.disconnect(); try { hdFit.mo = new MutationObserver(function (m) {
+      if (!m.some(function (x) { return !x.target.closest || !x.target.closest('#v6morep'); })) return;
+      var sig = r.textContent + '|' + st.textContent; [r, st].forEach(function (x) { [].forEach.call(x.querySelectorAll('*'), function (k) { sig += '|' + (k.getAttribute('class') || '') + (k.hidden ? '-' : '') + (k.getAttribute('data-n') || ''); }); });
+      if (sig !== hdFit.sig) { hdFit.sig = sig; hdFit.key = ''; }   // the same words written again need no new measure (it cost 1 % of a core in a match)
+    }); [r, st].forEach(function (x) { hdFit.mo.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-n'] }); }); } catch (e) { } }
     var key = st && !isOverlay ? [window.innerWidth, document.documentElement.getAttribute('data-uiskin'), sh, b.classList.contains('lt-keep'), tx ? tx.textContent.length : 0, gd ? gd.textContent.length : 0].join('|') : '';
     if (key === (hdFit.key || '')) return; hdFit.key = key;
     var lv = 0, set = function (n) { for (var i = 1; i < 8; i++) b.classList.toggle('hd' + i, i <= n); }; if (!key) { set(0); return; } b.classList.add('hdm'); set(0);   // hdm: no transition while measuring (with Windows animations off every size came one step late)

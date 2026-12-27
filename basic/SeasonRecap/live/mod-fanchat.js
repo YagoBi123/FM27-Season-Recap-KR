@@ -4496,7 +4496,7 @@
       var at = document.getElementById('yqBell'); if (!at || at.parentNode !== st) { at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; }); } st.insertBefore(b, at); }   // never right of ─ ☐ ✕ (bell-ins-v2)
     if (b.hidden) b.hidden = false; var n = ybOpenN(), k = ybKey(d), seen = ''; try { seen = localStorage.getItem('yagobi.ybseen') || ''; } catch (e) { }
     var nx = d && (d.next || [])[0], dot = !!(k && seen !== k && nx && nx.league && !n);
-    var ne = b.querySelector('.ybd-n'), de = b.querySelector('.ybd-dot'); ne.hidden = !n; ne.textContent = n; de.hidden = !dot;
+    var ne = b.querySelector('.ybd-n'), de = b.querySelector('.ybd-dot'); if (ne.hidden !== !n) ne.hidden = !n; if (ne.textContent !== '' + n) ne.textContent = n; if (de.hidden === dot) de.hidden = !dot;   // written only when changed: a change in the top line makes it measured again
     b.title = 'YagoBet · 우리 경기 · 다른 경기 · 스코어 6 · 기록' + (n ? ' · 진행 중 ' + n + '장' : '') + (dot ? ' · 새로 걸 수 있는 경기가 있어요' : ''); }
   Y.ybGo = function () { var d = Y.state && Y.state.data, lm = d && d.liveMatch && d.liveMatch.match; ybSeen(d); var live = !!(lm && lm.live && !lm.done && C && !C.over && !C.rep);   // Fable: the full-time screen is not 'live'
     if (!live) { try { Y.state.gxView = 'yb'; Y.state.gxFor = '*'; } catch (e) { } }
