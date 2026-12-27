@@ -442,7 +442,7 @@ namespace SeasonReview
             if (!v.Moved) return;
             v.Moved = false;
             MomentMover(v).Detach();
-            try { v.Holder.style.scale = new StyleScale(new Scale(Vector3.one)); v.Holder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
+            try { v.Holder.style.opacity = new StyleFloat(1f); v.Holder.style.scale = new StyleScale(new Scale(Vector3.one)); v.Holder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
         }
 
         // Slides in and out.

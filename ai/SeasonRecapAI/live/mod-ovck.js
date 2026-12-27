@@ -60,14 +60,14 @@
       if (j && Array.isArray(j.startFm)) START = j.startFm;
       if (!obj(raw) || j.ok === false || (raw.pieces != null && !obj(raw.pieces)) || (raw.ui != null && !obj(raw.ui))) throw Error('read');
       var cfg = copy(raw), txt = String(j.txt || '').trim().toLowerCase(), words = txt.split(/[\s,]+/);
-      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'arrangeUp', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
+      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'arrangeUp', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'alphas', 'setAlpha', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
       // A valid empty on-disk profile carries its tag. An empty response without one may be a connection failure.
       if (!Object.keys(cfg).length && !/^(1|on)$/.test(words[0]) && !/^[a-f0-9]{64}$/i.test(j.cfgTag || '')) throw Error('read');
       var locked = /^(0|off)$/.test(words[0]);
       var styleBase = null;
       if (typeof cfg.on !== 'boolean' && !locked) { styleBase = copy(cfg); seedTxt(cfg, words); }
       if (cfg.pieces) IDS.forEach(function (k) { if (own(cfg.pieces, k) && !obj(cfg.pieces[k])) throw Error('read'); });
-      return { cfg: cfg, styleBase: styleBase, tag: j.cfgTag, locked: locked, moved: Array.isArray(j.moved) ? j.moved : [], sizes: obj(j.sizes) ? j.sizes : {}, testGoal: j.testGoal === true };
+      return { cfg: cfg, styleBase: styleBase, tag: j.cfgTag, locked: locked, moved: Array.isArray(j.moved) ? j.moved : [], sizes: obj(j.sizes) ? j.sizes : {}, sees: percents(j.alphas), testGoal: j.testGoal === true };
     });
   }
   // First piece save on legacy TXT-only setups retains the same effective options as the editor.
@@ -234,6 +234,7 @@
       if (own(op, 'testGoal')) view.testGoal = !!op.testGoal;
       if (own(op, 'arrange')) view.arrange = !!op.arrange;
       if (op.goalSize) view.goalSize = op.goalSize;
+      if (op.see) view.see = Object.assign(view.see || {}, op.see);
       if (op.goalReset) { view.rszGoal = true; view.goalSize = 0; if (view.resets.indexOf('goal') < 0) view.resets.push('goal'); }   // size-all-v1: 'first size' for the in-FM pieces too
       if (!cfg) return;
       if (op.style) { applyLook(cfg, op.style); view.style = true; }
@@ -334,6 +335,7 @@
       } else if (v.rszMo) payload.resetSize = MO_ID;
       else if (v.rszGoal) payload.resetSize = ['goal'];
       if (v.goalSize) payload.setSize = { goal: v.goalSize };
+      if (v.see) payload.setAlpha = v.see;
       if (typeof v.testGoal === 'boolean') payload.testGoal = v.testGoal;
       if (typeof v.arrange === 'boolean') payload.arrange = v.arrange;
       if (/^[a-f0-9]{64}$/i.test(fresh.tag || '')) payload.baseCfgTag = fresh.tag;
@@ -356,7 +358,7 @@
           if (!j || j.ok === false) { posted = false; throw Error('save'); }
           base = { cfg: !styleOnly && obj(j.cfg) ? j.cfg : v.cfg, tag: j.cfgTag, locked: false,
             moved: Array.isArray(j.moved) ? j.moved : fresh.moved.filter(function (k) { return v.resets.indexOf(k) < 0; }),
-            sizes: obj(j.sizes) ? j.sizes : fresh.sizes || {}, testGoal: typeof j.testGoal === 'boolean' ? j.testGoal : !!fresh.testGoal };
+            sizes: obj(j.sizes) ? j.sizes : fresh.sizes || {}, sees: obj(j.alphas) ? percents(j.alphas) : Object.assign({}, fresh.sees, v.see), testGoal: typeof j.testGoal === 'boolean' ? j.testGoal : !!fresh.testGoal };
           goalMirror();
           writeWeb(v.web);
           if (flight.some(function (op) { return own(op, 'prev'); })) store(PREV, v.prev);
@@ -828,6 +830,33 @@
     if (!none && L.indexOf('v2') < 0) CAST_LATER.split(',').forEach(function (k) { if (L.indexOf(k) < 0) L.push(k); });
     return L.filter(function (k) { return k && k !== 'none' && k !== 'v2'; });
   }
+  // see-v1 (FM코리아 12-27): every piece can be made see-through, like the fan chat. A piece inside FM keeps its value beside its place and size (one-shot
+  // setAlpha {id: percent}, reported back as alphas); the pieces of the Yagobi window share that window's one value.
+  var SEE = [['40', '아주 연하게'], ['60', '연하게'], ['80', '보통'], ['100', '진하게']], SEE_WEB = 'yagobi.stage.op';
+  function percents(a) { var o = {}; if (obj(a)) Object.keys(a).forEach(function (k) { o[k] = Math.round(a[k] * 100); }); return o; }
+  function seeIds(v, k) {   // null = it has none of its own (the fan chat, and what is drawn in it)
+    if (k === 'cap' && capOne(v)) k = 'board';
+    if (TWIN.indexOf(k) >= 0 && side(v, k) === 'web') return stageGet(k === 'cap' ? 'yagobi.stage.cap' : 'yagobi.stage.where') === 'chat' ? null : [SEE_WEB];
+    if (own(REC, k)) return recAt(v, k) === 'solo' ? [k] : null;
+    if (k === 'mo') return moSize(v) === 'f' ? null : ['mosave', 'morank', 'molive', 'mocup'];
+    if (k === 'notice' || k === 'mcard') return ['tc', 'tr', 'bl', 'br', 'c'].map(function (p) { return 'push-' + p; });
+    return k === 'on' || k === 'recap' ? null : [k];
+  }
+  function seeOne(v, id) { return id === SEE_WEB ? +stageGet(id) || 100 : v.see && v.see[id] || base && base.sees && base.sees[id] || 100; }
+  function seeOf(v, k) { var L = (seeIds(v, k) || []).map(function (id) { return seeOne(v, id); }); return L.every(function (n) { return n === L[0]; }) ? L[0] || 100 : 0; }   // 0 = several of them, not alike
+  function seeSet(v, k, n) {
+    var L = seeIds(v, k), m = {}; if (!L) return;
+    if (L[0] === SEE_WEB) { try { if (n < 100) localStorage.setItem(SEE_WEB, String(n)); else localStorage.removeItem(SEE_WEB); } catch (e) { } return; }
+    if (canFm()) { L.forEach(function (id) { m[id] = n; }); schedule({ see: m }, true); }
+  }
+  function seeHtml(v) {
+    var L = [], rows = IDS.concat('cast').map(function (k) {
+      var ids = (k === 'cast' ? castOn(v).length : checked(v, k)) && seeIds(v, k); if (!ids || L.indexOf(ids[0]) >= 0) return ''; L.push(ids[0]);
+      var web = ids[0] === SEE_WEB, now = seeOf(v, k);
+      return '<div class="ovk-o"><span>' + (web ? '야고비 창' : k === 'cast' ? '중계 그래픽' : /^push/.test(ids[0]) ? '알림 · 경기 카드' : name(k)) + '</span><div>' + SEE.map(function (r) { var on = now === +r[0];
+        return '<button type="button" data-ovksee="' + k + '" data-v="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (web || canFm() ? '' : ' disabled') + '>' + r[1] + '</button>'; }).join('') + '</div></div>'; }).join('');
+    return rows ? '<h4 class="ovk-sh">투명도<small>연할수록 FM 화면이 비쳐요</small></h4><div class="ovk-d ovk-pl">' + rows + '</div>' : '';
+  }
   function castHtml(v) {
     var on = castOn(v), no = canFm() ? '' : ' disabled';
     return '<h4 class="ovk-sh">중계 그래픽<small>' + on.length + '개 켜짐</small></h4>' + CAST.map(function (g) {
@@ -864,7 +893,7 @@
     ['cap'].concat(IDS.filter(function (k) { return k !== 'cap' && k !== 'goal' && FM[k][1].length > 1; })).forEach(function (k) {
       var d = fmDetail(v, k, true); if (d) h += d.replace('<div class="ovk-d">', '<div class="ovk-d ovk-pl">').replace(/<span>(자리|보이기)<\/span>/, '<span>' + (k === 'cap' ? '비서 말' : name(k)) + '</span>');
     });
-    return h;
+    return h + seeHtml(v);
   }
   var GZ_MIN = 50;   // the smallest GOAL the slider asks for; the core may stop higher (small screens) and reports what it kept
   function goalZoom() { var n = S.gz || Math.round((+(base && base.sizes && base.sizes.goal) || 1) * 100); return Math.max(GZ_MIN, Math.min(200, Math.round(n / 5) * 5)); }
@@ -955,6 +984,7 @@
       TIMES.forEach(function (r) { tm[r[0]] = pa === 'reset' ? null : r[6][+pa]; }); setTime(tm);
     }
     else if ((el = t.closest('[data-ovktp]'))) { var one = {}; one[el.getAttribute('data-ovktp')] = +el.getAttribute('data-v'); setTime(one); }
+    else if ((el = t.closest('[data-ovksee]'))) seeSet(v, el.getAttribute('data-ovksee'), +el.getAttribute('data-v'));
     else if ((el = t.closest('[data-ovklang]'))) schedule({ lang: el.getAttribute('data-ovklang') }, true);
     else if ((el = t.closest('[data-ovkmo]'))) {
       if (canFm()) { var mk = el.getAttribute('data-ovkmo'), ml = moOff(v); ml = ml.indexOf(mk) < 0 ? ml.concat(mk) : ml.filter(function (x) { return x !== mk; }); schedule({ mo: { mooff: ml.join(',') } }, true); }
@@ -1294,8 +1324,8 @@
   // ov-studio-v1: what the settings window of the main page (mod-ovstudio.js) builds on; the list over FM does not load it
   var core = { S: S, FM: FM, IDS: IDS, DET: DET, MAP: MAP, REC: REC, TWIN: TWIN, TIMES: TIMES, PACE: PACE, PRE: PRE, CAST: CAST, MO: MO, LOOKS: LOOKS, PL: PL, CAST_FIRST: CAST_FIRST, MINE: MINE,
     K: K, act: act, begin: begin, current: current, schedule: schedule, canFm: canFm, need: need, piece: piece, checked: checked, inFm: inFm, web: web, side: side, recAt: recAt, capOne: capOne, capSplit: capSplit, lookMode: lookMode, lookId: lookId,
-    timeOf: timeOf, timeMirror: timeMirror, paceAll: paceAll, preOf: preOf, preNow: preNow, same: same, obj: obj, saved: saved, store: store, stageGet: stageGet, stageDel: stageDel, castOn: castOn, castGrp: castGrp, castOf: castOf, castHow: castHow, lessOf: lessOf, capOf: capOf, GRP: GRP, LEV: LEV, grpSet: grpSet, levelOf: levelOf, preNear: preNear, popSet: popSet, popIs: popIs, moOff: moOff, moSize: moSize, goalZoom: goalZoom,
-    picOf: picOf, artLoad: artLoad, themeId: themeId, shopMod: shopMod, total: total, arranging: arranging, moved: function () { return base && base.moved || []; }, loading: function () { return loading; }, close: close };
+    timeOf: timeOf, timeMirror: timeMirror, paceAll: paceAll, preOf: preOf, preNow: preNow, same: same, obj: obj, saved: saved, store: store, stageGet: stageGet, stageDel: stageDel, castOn: castOn, castGrp: castGrp, castOf: castOf, castHow: castHow, lessOf: lessOf, capOf: capOf, GRP: GRP, LEV: LEV, grpSet: grpSet, levelOf: levelOf, preNear: preNear, popSet: popSet, popIs: popIs, moOff: moOff, moSize: moSize, goalZoom: goalZoom, SEE: SEE, seeIds: seeIds, seeOf: seeOf,
+    picOf: picOf, artLoad: artLoad, themeId: themeId, shopMod: shopMod, total: total, arranging: arranging, moved: function () { return base && base.moved || []; }, sees: function (v) { return Object.assign({}, base && base.sees, v.see); }, loading: function () { return loading; }, close: close };
   Y.mods.ovck = { core: core, quick: quick, migrate: migrate, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
   // The main page can relay a click during lazy loading. Consume it once the module is ready.
   if (isOv) {

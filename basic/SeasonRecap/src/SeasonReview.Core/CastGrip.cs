@@ -21,21 +21,24 @@ namespace SeasonReview
         private const float Button = 24, OffWide = 76, LessWide = 66, UndoWide = 76, Grab = 28;
         internal const float Smallest = .7f, Largest = 1.6f;
         internal Area Card, Strip, Knob;   // Knob: pulled, it makes the card larger or smaller
+        internal float See = 1f;   // see-v1: how much of the graphics is seen; in the file as one more place, "see - - 0.8", that older versions pass over
         private readonly Dictionary<string, (float X, float Y, float Z)> _places = new();   // X, Y NaN = the first place, only the size is another one
 
         // ---- the places, one line in one file: "corner 14 620 1.2 path - - .9": left edge, the edge that stays (foot or top), size ----
         internal void Read(string text)
         {
-            _places.Clear();
+            _places.Clear(); See = 1f;
             var w = (text ?? "").Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             for (int i = 0; i + 3 < w.Length; i += 4)
-                if (Array.IndexOf(CastScene.Places, w[i]) >= 0 && Num(w[i + 3]) is var z && float.IsFinite(z)) _places[w[i]] = Num(w[i + 1]) is var x && Num(w[i + 2]) is var y && float.IsFinite(x + y) ? (x, y, z) : (float.NaN, float.NaN, z);
+                if (w[i] == "see") See = InFmSizeState.SeeStep(Num(w[i + 3]));
+                else if (Array.IndexOf(CastScene.Places, w[i]) >= 0 && Num(w[i + 3]) is var z && float.IsFinite(z)) _places[w[i]] = Num(w[i + 1]) is var x && Num(w[i + 2]) is var y && float.IsFinite(x + y) ? (x, y, z) : (float.NaN, float.NaN, z);
         }
         private static float Num(string text) => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && Math.Abs(v) < 1e5f ? v : float.NaN;
         internal string Write()
         {
             var sb = new StringBuilder();
             foreach (var one in _places) { var p = one.Value; sb.Append(sb.Length > 0 ? " " : "").Append(one.Key).Append(float.IsNaN(p.X) ? " - -" : FormattableString.Invariant($" {p.X:0.#} {p.Y:0.#}")).Append(FormattableString.Invariant($" {p.Z:0.##}")); }
+            if (See < 1f) sb.Append(sb.Length > 0 ? " " : "").Append(FormattableString.Invariant($"see - - {See:0.##}"));
             return sb.ToString();
         }
         internal float Zoom(string place) => _places.TryGetValue(place, out var p) ? Math.Clamp(p.Z, Smallest, Largest) : 1f;

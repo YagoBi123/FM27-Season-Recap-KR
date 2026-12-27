@@ -231,6 +231,7 @@ namespace SeasonReview {
                         _fitResize = false;
                     }
                     _owner = owner; _scaleHost = host; _scaleBox = box; _rightCorner = right;
+                    if (!same) ApplySee();
                     if (host == null || box == null || _resizeFailed) return;
                     if (!_loaded) Load();
                     _scale = LimitPp4Zoom(_scale);
@@ -325,6 +326,7 @@ namespace SeasonReview {
             public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
             internal void CheckSizeReset()
             {
+                if (InFmCfg.TakeSee(Id) is float see) SetSee(see);
                 if (!InFmCfg.TakeSizeReset(Id)) return;
                 EndResize(false);
                 _hasClick = false;
@@ -691,11 +693,11 @@ namespace SeasonReview {
 
             private void Load() {
                 _loaded = true;
-                _size.ResetSizes(); _size.Compact = false;
+                _size.ResetSizes(); _size.Compact = false; _size.See = 1f;
                 try {
                     if (!File.Exists(PlacePath)) return;
-                    _savedScale = true;
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    _savedScale = !InFmSizeState.OnlySee(w);
                     if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w)) File.WriteAllText(PlacePath, string.Join(" ", w));
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && float.IsFinite(x) && float.IsFinite(y) && (x >= 0f && y >= 0f || Array.IndexOf(w, InFmSizeState.OutMark) > 1)) {
@@ -704,6 +706,27 @@ namespace SeasonReview {
                     _size.Read(w, Id == "scorer");
                     for (int i = 2; i < w.Length; i++) if (w[i] == "min") Folded = true; else if (w[i] == InFmSizeState.RestMark) _restOwn = true;
                 } catch (Exception) { }
+            }
+
+            // see-v1: how much of the piece is seen. On the holder, outside everything that fades in and out by itself, so the two multiply.
+            internal float See { get { if (!_loaded) Load(); return _size.See; } }
+            internal void SetSee(float see)
+            {
+                see = InFmSizeState.SeeStep(see);
+                bool same = See == see;
+                _size.See = see; ApplySee();
+                if (same) return;
+                try
+                {
+                    string was = File.Exists(PlacePath) ? File.ReadAllText(PlacePath) : null, next = InFmSizeState.WithSee(was, see);
+                    if (next == null) File.Delete(PlacePath); else if (next != was) File.WriteAllText(PlacePath, next);
+                }
+                catch (Exception) { }
+            }
+            internal void ApplySee()
+            {
+                if (_scaleHost == null || _owner?.Fades(_scaleHost) == true) return;   // a fade under way takes the new value with its next step
+                try { _scaleHost.style.opacity = new StyleFloat(See); } catch (Exception) { }
             }
 
             internal void SaveMonthScale() { if (_size.Changed) Save(); }

@@ -27,11 +27,24 @@ namespace SeasonReview
         // Asked once a second: the places from the file, and '처음 자리 · 크기' of the settings.
         private void ReadCastPlaces()
         {
-            if (InFmCfg.TakePlaceReset("cast")) { _castGrip.Read(""); _castPlacesRead = true; _castStill = false; if (_castSample) SayArrange(); }
-            if (_castPlacesRead) return;
-            _castPlacesRead = true;
-            try { if (File.Exists(CastPlaceFile)) _castGrip.Read(File.ReadAllText(CastPlaceFile)); } catch (Exception) { }
+            if (InFmCfg.TakePlaceReset("cast")) { float kept = _castGrip.See; _castGrip.Read(""); _castGrip.See = kept; _castPlacesRead = true; _castStill = false; if (_castSample) SayArrange(); }
+            if (!_castPlacesRead)
+            {
+                _castPlacesRead = true;
+                try { if (File.Exists(CastPlaceFile)) _castGrip.Read(File.ReadAllText(CastPlaceFile)); } catch (Exception) { }
+            }
+            if (InFmCfg.TakeSee("cast") is float see) SetCastSee(see);
         }
+
+        // see-v1: on the root of the graphics; what fades in and out by itself lies inside it.
+        private void SetCastSee(float see)
+        {
+            see = InFmSizeState.SeeStep(see);
+            bool same = _castGrip.See == see;
+            _castGrip.See = see; DimCast();
+            if (!same) KeepCastPlace();
+        }
+        private void DimCast() { if (_castView != null) _castView.Root.style.opacity = new StyleFloat(_castGrip.See); }
 
         private void KeepCastPlace()
         {
@@ -111,7 +124,7 @@ namespace SeasonReview
             else if (v.Host != null && v.Host.GetComponent(Il2CppType.Of<UIDocument>())?.TryCast<UIDocument>() is { } document) document.sortingOrder += by * 100f;
             v.Raised = up;
         }
-        private void UndoCast() { if (!_castSample || _castWas == null || _castWas == _castGrip.Write()) return; _castGrip.Read(_castWas); _castStill = false; KeepCastPlace(); SayArrange(); }
+        private void UndoCast() { if (!_castSample || _castWas == null || _castWas == _castGrip.Write()) return; _castGrip.Read(_castWas); DimCast(); _castStill = false; KeepCastPlace(); SayArrange(); }
 
         /// <summary>The mouse on the card, once a frame while one is up. False = it was closed.</summary>
         private bool MindCastMouse(CastView v, CastScene scene, DateTime now)

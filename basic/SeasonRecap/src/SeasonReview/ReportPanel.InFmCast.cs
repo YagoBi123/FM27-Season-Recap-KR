@@ -640,7 +640,7 @@ namespace SeasonReview
             _castTone = CastToneNow();
             _castView ??= BuildCast();
             SizeCast(_castView); SeatCastPath();
-            SetScorerDisplay(_castView.Root, true);
+            SetScorerDisplay(_castView.Root, true); DimCast();
             if (scene.Grass) _castGrassFree = now.AddSeconds(scene.Length + CastGap);
             if (!_castSample) CastStore.Told(scene.Kind, CastWords(scene));
             if (scene is CastFilm) { _castFeed.ClipLeft(out int clip); _castFilmStay.Start(clip, FirstMinuteNumber(_castDetail?.time ?? "")); _castFilmLook = now; _castFilmWhy = null; }

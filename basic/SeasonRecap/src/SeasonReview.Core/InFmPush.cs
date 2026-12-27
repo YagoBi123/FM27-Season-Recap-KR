@@ -253,6 +253,21 @@ namespace SeasonReview
         // goal-place-v1: one-time requests of the settings, never written to the file. setSize {"goal": 120} in percent; testGoal true / false.
         private static readonly Dictionary<string, float> SizeSets = new();
         internal static float? TakeSizeSet(string id) { lock (Gate) return SizeSets.Remove(id, out float to) ? to : null; }
+        // see-v1: how much of a piece is seen, asked for the same way. setAlpha {"board": 80, …} in percent.
+        private static readonly Dictionary<string, float> SeeSets = new();
+        internal static float? TakeSee(string id) { lock (Gate) return SeeSets.Remove(id, out float to) ? to : null; }
+        // In the file at once, for a piece that is not up before FM closes; the piece itself takes it with its next look.
+        private static void KeepSee(string id, float see)
+        {
+            lock (Gate) SeeSets[id] = see;
+            try
+            {
+                string path = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id)), was = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : null;
+                string next = id == "cast" ? InFmSizeState.CastSee(was, see) : InFmSizeState.WithSee(was, see);
+                if (next == null) System.IO.File.Delete(path); else if (next != was) System.IO.File.WriteAllText(path, next);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+        }
         private static bool? _goalTest;
         internal static bool? TakeGoalTest() { lock (Gate) { var ask = _goalTest; _goalTest = null; return ask; } }
         internal static void AskGoalTest(bool on) { lock (Gate) _goalTest = on; InFmPushStore.PollAsked = true; }
@@ -841,7 +856,7 @@ namespace SeasonReview
             var sb = new System.Text.StringBuilder("{\"startFm\":").Append(JsonSerializer.Serialize(StartInFm)).Append(",\"cfg\":");
             sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim())
                 .Append(",\"cfgTag\":\"").Append(ConfigTag(raw)).Append("\",\"moved\":[");
-            var scales = new Dictionary<string, float>();
+            var scales = new Dictionary<string, float>(); var seen = new Dictionary<string, float>();
             bool first = true;
             if (!string.IsNullOrEmpty(ConfigFolder))
                 foreach (string id in KnownPlaceIds)
@@ -852,6 +867,9 @@ namespace SeasonReview
                     {
                         var tokens = System.IO.File.ReadAllText(fp).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (tokens.Length < 2) continue;
+                        float see = InFmSizeState.ReadSee(tokens);
+                        if (id == "cast") { var grip = new CastGrip(); grip.Read(string.Join(" ", tokens)); see = grip.See; }
+                        if (see < 1f) seen[id] = see;
                         if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
                             float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && (x >= 0 && y >= 0 || Array.IndexOf(tokens, InFmSizeState.OutMark) > 1))
                         {
@@ -866,8 +884,8 @@ namespace SeasonReview
                     }
                     catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
                 }
-            lock (Gate) { foreach (string id in SizeResets) scales[id] = 1; foreach (var set in SizeSets) scales[set.Key] = set.Value; }
-            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrangeUp\":").Append(ArrangeUp ? "true" : "false");
+            lock (Gate) { foreach (string id in SizeResets) scales[id] = 1; foreach (var set in SizeSets) scales[set.Key] = set.Value; foreach (var set in SeeSets) seen[set.Key] = set.Value; }
+            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"alphas\":").Append(JsonSerializer.Serialize(seen)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrangeUp\":").Append(ArrangeUp ? "true" : "false");
             // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
             string txt = "";
             try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
@@ -900,6 +918,8 @@ namespace SeasonReview
                 fields.Remove("resetSize");
                 fields.Remove("resetPlace");
                 fields.Remove("setSize");
+                fields.Remove("setAlpha");
+                fields.Remove("alphas");
                 fields.Remove("testGoal");
                 fields.Remove("arrange");
                 fields.Remove("arrangeUp");
@@ -917,6 +937,10 @@ namespace SeasonReview
                 if (doc.RootElement.TryGetProperty("setSize", out var picked) && picked.ValueKind == JsonValueKind.Object &&
                     picked.TryGetProperty("goal", out var percent) && percent.ValueKind == JsonValueKind.Number && percent.TryGetSingle(out float size) && float.IsFinite(size))
                     lock (Gate) SizeSets["goal"] = Math.Clamp(size, 50f, 200f) / 100f;
+                if (doc.RootElement.TryGetProperty("setAlpha", out var alphas) && alphas.ValueKind == JsonValueKind.Object)
+                    foreach (var one in alphas.EnumerateObject())
+                        if (Array.IndexOf(KnownPlaceIds, one.Name) >= 0 && one.Value.ValueKind == JsonValueKind.Number && one.Value.TryGetSingle(out float part))
+                            KeepSee(one.Name, InFmSizeState.SeeStep(part / 100f));
                 if (doc.RootElement.TryGetProperty("testGoal", out var sample) && sample.ValueKind is JsonValueKind.True or JsonValueKind.False)
                     lock (Gate) _goalTest = sample.ValueKind == JsonValueKind.True;
                 if (doc.RootElement.TryGetProperty("arrange", out var place) && place.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -934,7 +958,11 @@ namespace SeasonReview
                     {
                         if (Array.IndexOf(KnownPlaceIds, rid) < 0) continue;
                         string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
-                        if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
+                        if (System.IO.File.Exists(fp))
+                        {
+                            string rest = rid == "quick" ? null : InFmSizeState.AfterReset(rid, System.IO.File.ReadAllText(fp));   // see-v1: another place is no reason to be whole again
+                            if (rest == null) System.IO.File.Delete(fp); else System.IO.File.WriteAllText(fp, rest);
+                        }
                         if (rid == "quick")
                         {
                             Interlocked.Increment(ref _quickPlaceTicket);

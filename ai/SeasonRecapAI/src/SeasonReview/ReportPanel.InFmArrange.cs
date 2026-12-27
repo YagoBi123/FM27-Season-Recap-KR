@@ -14,7 +14,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const double ArrangeIdle = 300;      // left alone this long, it puts itself away
-        private const float ArBarW = 760f, ArBarH = 74f, ArTag = 20f;
+        private const float ArBarW = 760f, ArBarH = 86f, ArTag = 20f;
 
         private sealed class ArPiece
         {
@@ -28,7 +28,7 @@ namespace SeasonReview
         private DateTime _arUntil, _arRealUntil;
         private GameObject _arObject; private PanelSettings _arSettings;
         private VisualElement _arRoot, _arBar, _arLineX, _arLineY;
-        private Label _arName, _arZoom, _arHint;
+        private Label _arName, _arZoom, _arSee, _arHint;
         private ArPiece[] _arPieces; private ArPiece _arSel;
         private float _arU = 1f, _arK, _arPx, _arPy, _arStartZoom, _arBarTop = -1f, _arAx, _arAy;
         private int _arW, _arH, _arPull;             // _arPull: 0 none, 1 moving, 2 sizing
@@ -140,7 +140,7 @@ namespace SeasonReview
             try { if (_arObject != null) UnityEngine.Object.Destroy(_arObject); } catch (Exception) { }
             try { if (_arSettings != null) UnityEngine.Object.Destroy(_arSettings); } catch (Exception) { }
             _arObject = null; _arSettings = null; _arRoot = _arBar = _arLineX = _arLineY = null;
-            _arName = _arZoom = _arHint = null; _arPieces = null; _arSel = null; _arEvents.Clear(); _arBarTop = -1f;
+            _arName = _arZoom = _arSee = _arHint = null; _arPieces = null; _arSel = null; _arEvents.Clear(); _arBarTop = -1f;
             try { Plugin.L.LogInfo("[arrange] closed: " + why); } catch (Exception) { }
             if (back && why == "done") AskOvSettingsBack();
         }
@@ -290,7 +290,7 @@ namespace SeasonReview
         private void SayArrange()
         {
             if (_arName == null || _arSel == null) return;
-            _arName.text = _arCast ? "중계 그래픽" : _arSel.Name; _arZoom.text = Mathf.RoundToInt(ArrangeZoomNow * 100f) + "%";
+            _arName.text = _arCast ? "중계 그래픽" : _arSel.Name; _arZoom.text = Mathf.RoundToInt(ArrangeZoomNow * 100f) + "%"; _arSee.text = Mathf.RoundToInt(ArrangeSeeNow * 100f) + "%";
         }
 
         // ---- pulling ---------------------------------------------------------------------------------------------------------------
@@ -357,6 +357,19 @@ namespace SeasonReview
             SayArrange();
         }
 
+        // see-v1: the notices share one value; which corner they use can change.
+        private float ArrangeSeeNow => _arCast ? _castGrip.See : _arSel.Mover.See;
+        private static bool IsNotice(ArPiece p) => p.Id.StartsWith("push-", StringComparison.Ordinal);
+        private void DimArrange(float by)
+        {
+            if (_arSel == null) return;
+            float see = ArrangeSeeNow + by;
+            if (_arCast) SetCastSee(see);
+            else if (IsNotice(_arSel)) foreach (var mover in _mvPush) mover.SetSee(see);
+            else _arSel.Mover.SetSee(see);
+            SayArrange();
+        }
+
         // ---- the bar ---------------------------------------------------------------------------------------------------------------
 
         private void MakeArrangeBar(float sw, float sh)
@@ -373,12 +386,17 @@ namespace SeasonReview
             ArrangeButton(420, 110, "모두 처음대로", 12.4f, () => FirstPlaces(null));
             ArrangeButton(538, 92, "되돌리기", 12.4f, UndoArrange);
             ArrangeButton(638, 106, "다 됐어요", 13.4f, () => _arEnd = "done", true);
-            _arHint = QuickLabel(_arBar, u, 16, 46, ArBarW - 32, 22, "상자를 끌어 옮기고, 노란 모서리로 크기를 바꿔요. 진한 상자는 지금 안 떠 있는 창의 자리예요.", 11.8f, QuickMute);
+            QuickLabel(_arBar, u, 16, 46, 130, 32, "진하기", 12.4f, QuickMute);
+            ArrangeButton(150, 34, "-", 18, () => DimArrange(-.1f), y: 46);
+            _arSee = QuickLabel(_arBar, u, 186, 46, 58, 32, "", 13.5f, QuickMint, true);
+            ArrangeButton(246, 34, "+", 18, () => DimArrange(.1f), y: 46);
+            _arHint = QuickLabel(_arBar, u, 296, 45, ArBarW - 312, 17, "상자를 끌어 옮기고, 노란 모서리로 크기를 바꿔요.", 11.6f, QuickMute);
+            QuickLabel(_arBar, u, 296, 62, ArBarW - 312, 17, "진하기를 낮추면 FM 화면이 비쳐요. 진한 상자는 지금 안 떠 있는 창의 자리예요.", 11.6f, QuickMute);
         }
 
-        private void ArrangeButton(float x, float w, string text, float font, Action act, bool main = false)
+        private void ArrangeButton(float x, float w, string text, float font, Action act, bool main = false, float y = 9)
         {
-            var b = QuickLabel(_arBar, _arU, x, 9, w, 32, text, font, main ? QuickInk : QuickText, true);
+            var b = QuickLabel(_arBar, _arU, x, y, w, 32, text, font, main ? QuickInk : QuickText, true);
             b.style.backgroundColor = new StyleColor(P4Rgb(main ? 0xFFCA64 : 0x273644)); Round(b, 5 * _arU);
             b.pickingMode = PickingMode.Position;
             ArrangePress(b, act);
@@ -411,7 +429,9 @@ namespace SeasonReview
             foreach (var p in _arPieces) if (!cast && (one == null || ReferenceEquals(p, one))) ids.Add("\"" + p.Id + "\"");
             string list = "[" + string.Join(",", ids) + "]"; if (cast || one == null) ids.Add("\"cast\"");
             string places = "[" + string.Join(",", ids) + "]";
-            _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetSize\":" + list + ",\"resetPlace\":" + places + "}"));
+            if (ids.Exists(x => x.StartsWith("\"push-", StringComparison.Ordinal))) foreach (var mover in _mvPush) if (!ids.Contains("\"" + mover.Id + "\"")) ids.Add("\"" + mover.Id + "\"");
+            string whole = "{" + string.Join(",", ids.ConvertAll(x => x + ":100")) + "}";
+            _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetSize\":" + list + ",\"resetPlace\":" + places + ",\"setAlpha\":" + whole + "}"));
         }
 
         /// <summary>Everything as it stood when this was opened.</summary>
@@ -423,12 +443,14 @@ namespace SeasonReview
             {
                 if (p.Mover.ReadPlace() == p.Was) continue;
                 p.Mover.WritePlace(p.Was); any = true; pp |= p.Id == "pp";
+                if (IsNotice(p)) foreach (var mover in _mvPush) mover.SetSee(p.Mover.See);
             }
             if (!any) return;
             // Drawn again from their files: one short rebuild, only on this press.
             ResetInFmMoveViews(); DropSubView();
             if (pp) HideInFmPp("arrange undo");
-            foreach (var p in _arPieces) p.Mover.HasSavedCustomPos();
+            foreach (var p in _arPieces) { p.Mover.HasSavedCustomPos(); p.Mover.ApplySee(); }
+            SayArrange();
         }
 
         private sealed partial class InFmMover
