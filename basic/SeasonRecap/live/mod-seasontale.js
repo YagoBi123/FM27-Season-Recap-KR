@@ -178,7 +178,8 @@
     const B = [], add = (k, h) => h && B.push('<div class="b"><small>' + e(k) + '</small>' + h + '</div>'), names = (L, f) => L.length ? '<ul' + (L.length > 6 ? ' class="two"' : '') + '>' + L.map(x => '<li>' + e(sur(x.n)) + (f ? ' <i>' + f(x) + '</i>' : '') + '</li>').join('') + '</ul>' : '', big = t => '<h3>' + e(t) + '</h3>';
     const by = i => (a, b) => b.r[i] - a.r[i] || b.r[0] - a.r[0], E = episodes(d), st = d.status || {}, cs = (d.cupRuns || []).filter(c => c.status === 'winner').map(c => c.name), M = d.market || {};
     let G = [], ph = []; await new Promise(ok => Y.loadMod('goalbook', ok, ok)); if (Y.mods.goalbook) { try { G = await Y.mods.goalbook.ofSeason(d); } catch (_) { } ph = Y.mods.goalbook.photos(d).filter(x => Y.mods.goalbook._.seasonOf(x.d) === s0); }
-    const shot = x => x && B.push('<figure><img src="/img/goal/' + e(x.n) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"><figcaption>' + e(kd(x.d) + (x.w ? ', ' + x.w : '')) + '</figcaption></figure>'), pics = ph.filter(x => !G[0] || x.n !== G[0].pho).slice().reverse(), step = Math.max(1, Math.floor(pics.length / 3));
+    await new Promise(ok => Y.loadMod('photocard', ok, ok)); const PC = Y.mods.photocard, one = PC ? PC.credit(d) : '', kept = one ? PC.puzzle(d, s0).n : '';   // puzzle-v1: the season's picture closes the credits, so it is not shown before
+    const shot = x => x && B.push('<figure><img src="/img/goal/' + e(x.n) + '" alt="" loading="lazy" onerror="this.parentNode.remove()"><figcaption>' + e(kd(x.d) + (x.w ? ', ' + x.w : '')) + '</figcaption></figure>'), pics = ph.filter(x => x.n !== kept && (!G[0] || x.n !== G[0].pho)).slice().reverse(), step = Math.max(1, Math.floor(pics.length / 3));
     if (st.position) add(d.division || '리그', big(st.position + '위') + (st.points != null ? '<p>승점 ' + st.points + '점</p>' : ''));
     if (cs.length || st.position === 1) add('들어 올린 것', big((st.position === 1 ? [d.division] : []).concat(cs).join(', ')));
     add('골', names(all.filter(p => p.r[1] > 0).sort(by(1)), p => p.r[1])); shot(pics[0]);
@@ -192,6 +193,7 @@
     const L2 = (L, k) => L.filter(x => x.player).map(x => ({ n: x.player, c: x.club, l: x.loan })), came = L2(M.arrivals || []), left = L2(M.departures || []);
     add('새로 온 선수', names(came, x => e(x.c || '')) ); add('떠난 선수', left.length ? names(left, x => e((x.c || '') + (x.l ? ' 임대' : ''))) + '<p>그동안 고마웠어요</p>' : '');
     add('이번 시즌을 함께 뛴 모든 선수', names(most, p => p.r[0]));
+    if (one) B.push(one);
     if (d.manager) add('감독', big(d.manager));
     const v = open('<div class="sty-roll" tabindex="0"><div class="in"><div class="b h"><small>' + e(d.club + ' ' + s0) + '</small><h2>함께한 사람들</h2></div>' + B.join('') + '<div class="b h"><h2>다음 시즌에 계속</h2></div></div></div><button type="button" class="sty-skip" data-stx>닫기</button>', '시즌 엔딩 크레딧', 'dark roll');
     const r = v.el.firstChild; let y = 0, was = 0, hold = 0, raf = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

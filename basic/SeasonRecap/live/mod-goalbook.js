@@ -197,5 +197,5 @@
 @media(max-width:900px){.gb-3,.gb-3.n2{grid-template-columns:minmax(0,1fr)}.gb-row{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}`;
     document.head.appendChild(s);
   }
-  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, _: { move, pick, meaning, why, seasonOf } };
+  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, _: { move, pick, meaning, why, seasonOf, eventOf, min } };
 })();

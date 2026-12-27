@@ -7814,7 +7814,7 @@
     if (cOf('다음 경기')) { var nxv = cOf('다음 경기'), cut = nxv.indexOf('</b>'); T.push(tile('', '다음 경기', cut > 0 ? nxv.slice(0, cut + 4) : nxv, cut > 0 ? plain(nxv.slice(cut + 4)).replace(/^[\s·]+/, '') : '')); }
     return '<div class="cb-card mrcard mra res-' + kind + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button>' + hero
       + '<div class="mra-b"><div hidden>' + mcScoreHtml(d, g, res) + '</div>'
-      + (function () { var tl = (T.length ? '<div class="mra-tiles n' + T.length + '">' + T.join('') + '</div>' : '') + fvMatchHtml(d, g); return rcH ? '<div class="mra-mid">' + rcH + (tl ? '<div class="mra-rcol">' + tl + '</div>' : '') + '</div>' : tl; })()
+      + (function () { var tl = (T.length ? '<div class="mra-tiles n' + T.length + '">' + T.join('') + '</div>' : '') + modPiece('photocard', 'fresh', [d, g]) + fvMatchHtml(d, g); return rcH ? '<div class="mra-mid">' + rcH + (tl ? '<div class="mra-rcol">' + tl + '</div>' : '') + '</div>' : tl; })()
       + '<div class="mra-pic" hidden><div data-ftcard hidden></div></div></div>'   /* mra-foot-v1 (1920x1080 user view 12-25): the button row is the card's own foot, so a long match record scrolls above it and never pushes it out */
       + '<div class="mra-btn"><button type="button" class="cb-go" data-mra-mc>매치센터에서 자세히 보기 →</button><button type="button" class="mra-b2" data-mra-story>감독실에서 이어 보기</button><button type="button" class="mra-b2 mr-paper">📰 경기 후 신문</button><button type="button" class="mra-b2" data-mra-pic>그림 저장</button>' + (function () { try { var lmR = d.liveMatch && d.liveMatch.match; return lmR && mcIsFT(lmR) ? '<button type="button" class="mra-b2" data-mra-rep title="포메이션, 누적 xG, 흐름을 한 창에서">📊 경기 리포트</button>' : ''; } catch (eR) { return ''; } })()   /* ft-one-pop-v1: the full-time report no longer opens by itself beside this card; it opens from here while FM still holds the match */ + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '</div></div>';
   }
@@ -7860,7 +7860,7 @@
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
-  function ftParts(h) { return ['mr-pos', 'mr-odds', 'mr-rev', 'fv-block', 'mr-coin', 'mr-mt', 'mra-stats', 'mra-rt', 'mra-gl', 'mra-fl'].filter(function (c) { return h.indexOf('class="' + c) >= 0 || h.indexOf(' ' + c + '"') >= 0 || h.indexOf(' ' + c + ' ') >= 0; }).length; }   /* ft-pop-a-v1: the new card carries these names beside its own */
+  function ftParts(h) { return ['mr-pos', 'mr-odds', 'mr-rev', 'fv-block', 'mr-coin', 'mr-mt', 'mra-stats', 'mra-rt', 'mra-gl', 'mra-fl', 'mr-pc'].filter(function (c) { return h.indexOf('class="' + c) >= 0 || h.indexOf(' ' + c + '"') >= 0 || h.indexOf(' ' + c + ' ') >= 0; }).length; }   /* ft-pop-a-v1: the new card carries these names beside its own */
   function ftLateSet(prev, g, box) { if (!box) return; var c = box.querySelector('.mrcard'); state.ftLate = { prev: prev, g: g, box: box, at: Date.now(), t: 0, n: c ? ftParts(c.outerHTML) : 0 }; }
   function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 10) { state.ftLate = null; return; }
     if (Date.now() - L.t < 10000) return; L.t = Date.now();
@@ -13363,8 +13363,8 @@
     if (c.t === 'bye' && S) return byeHtml(c, S, opt);
     var T = CARD_T[c.t] || CARD_T.base, rar = T.rar, LV = S ? clvInfo(c, S) : null, pctR = S ? clvPct(S, c.club, rar) : '', fam = cardFam(c.t), small = opt && opt.small, P = prtOf(c);
     var rem = sh3Has('rem', c.k), base = c.t === 'base', med = base && S ? medalsOf(S, c).reduce(function (n, x) { return n + x.n; }, 0) : 0, lt = loanTag(c.n);
-    var look = base ? (c.ovr >= 75 ? 'go' : c.ovr >= 65 ? 'si' : 'br') : c.t === 'shame' ? 'gy' : rar >= 5 ? 'bk' : fam === 'club' && rar < 3 ? 'fu' : YF_FAM[fam] || 'si';
-    var kind = (base ? med ? '훈장 ' + med + '개' : '기본' : T.ko.replace(/ 카드$/, '')) + (lt === 'now' && base ? ' · 임대' : ''), sea = rem ? '리마스터' : String(c.sea || '').replace(/^20(\d\d)\s*\/\s*(\d\d)$/, '$1/$2');
+    var look = opt && opt.look ? opt.look : base ? (c.ovr >= 75 ? 'go' : c.ovr >= 65 ? 'si' : 'br') : c.t === 'shame' ? 'gy' : rar >= 5 ? 'bk' : fam === 'club' && rar < 3 ? 'fu' : YF_FAM[fam] || 'si';
+    var kind = opt && opt.kind ? opt.kind : (base ? med ? '훈장 ' + med + '개' : '기본' : T.ko.replace(/ 카드$/, '')) + (lt === 'now' && base ? ' · 임대' : ''), sea = rem ? '리마스터' : String(c.sea || '').replace(/^20(\d\d)\s*\/\s*(\d\d)$/, '$1/$2');
     var ma = c.n && c.sea ? mgrAwards(state.data || {}).filter(function (x) { return x.n === c.n && x.sea === c.sea && x.club === c.club; })[0] : null;
     var lab = c.kp ? ['DIV', 'HAN', 'KIC', 'REF', 'SPD', 'POS'] : ['PAC', 'SHO', 'PAS', 'DRI', 'DEF', 'PHY'], nw = opt && opt.nw && opt.nw[c.k];
     return '<div class="yfc ykc-' + look + '' + (small ? ' sm' : '') + (rem ? ' ysk-rem' : '') + '" data-ycard="' + esc(c.k) + '" title="' + esc(T.ko + ' · ' + c.n + '\n얻은 이유: ' + (c.note || T.how || '') + '\n조건: ' + (T.how || '') + '\n희귀도: ' + RAR[rar][0] + (pctR ? ' · 이 세이브 카드의 ' + pctR : '') + (LV && LV.lv ? '\n레벨: ' + CLV_NAME[LV.lv] + ' · 경험치 ' + num(LV.xp) + (LV.next ? ' / ' + num(LV.next) : '') + (LV.n > 1 ? '\n같은 카드 ' + LV.n + '번 받음' : '') : '') + (c.date ? '\n받은 날: ' + ymd(c.date) : '')) + '">'

@@ -366,6 +366,12 @@ namespace SeasonReview
                         return;
                     }
                     if (method == "GET" && path == "/api/cast/ball") { Send(stream, 200, "application/json; charset=utf-8", BallTalk.Ask(Environment.TickCount64)); return; }   // ball-chat-v1: a kept line of text, 0 Unity/FM calls
+                    if (method == "POST" && path == "/api/goal/keep")   // photo-card-v1: the goal pictures that became cards; file names only
+                    {
+                        if (length > GoalPhotos.MaxHeldBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", GoalPhotos.Hold(ReadBody(stream, rest, length, GoalPhotos.MaxHeldBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/cast")   // laliga-cast-v1: one broadcast graphic, or the season ratings
                     {
                         if (length > CastStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
