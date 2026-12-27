@@ -5778,7 +5778,7 @@
   // pop-door-v1 (jacob 12-26 "갑자기 들어옴"): a big window opens by itself only over 홈 or 매치센터. In any other room it waits; nothing covers a page he is reading.
   function popDoor() { return !document.hidden && state.mode === 'live' && (state.view === 'now' || state.view === 'game'); }
   function popBusy(skip) { try { if (skip !== 0 && !popDoor()) return true; if (celebrating || (!state.pmHeld && celebrateQueue.length) || matchJust()) return true; var L = document.querySelectorAll(POP_BUSY); for (var i = 0; i < L.length; i++) if (!(skip && L[i].matches(skip))) return true; } catch (e) { } return false; }
-  function popOn(k) { if (k === 'ach') return achPopOn(); try { return localStorage.getItem('yagobi.pop.' + k) !== 'off'; } catch (e) { return true; } }
+  function popOn(k) { if (k === 'ach') return achPopOn(); if (k === 'gfilm') { try { return localStorage.getItem('yagobi.pop.gfilm') === 'on'; } catch (e) { return false; } } try { return localStorage.getItem('yagobi.pop.' + k) !== 'off'; } catch (e) { return true; } }
   function toastInboxOnly(view) {
     return (v6On() || window.__v6no2d) && /^(cards|deck|yach|ach|fans|diary|trophy)$/.test(String(view || '').split('@')[0]);
   }
