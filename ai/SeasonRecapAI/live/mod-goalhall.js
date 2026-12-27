@@ -2,7 +2,7 @@
  *   기록실의 '골 극장'을 누를 때만 읽는다. 왼쪽 큰 화면에서 골이 재생되고(FM 영상, 없으면 2D 기록, 없으면 사진) 끝나면 다음 골로 이어진다.
  *   오른쪽은 경기별 목록(골마다 공이 간 길을 그린 작은 경기장), 아래는 그 골의 사실 네 칸과 지금 고른 골들의 자리.
  *   사실은 경기 기록(mcStore)과 2D 기록(mod-goalclip)에서만 읽는다. 모르는 것은 적지 않는다.
- *   공 길은 골마다 한 번만 셈해 careerKey 'gpath'에 몇십 글자로 남긴다: 2D 기록은 최근 150골만 남지만 그림은 남는다.
+ *   공 길은 골마다 한 번만 셈해 careerKey 'gpath2'에 몇십 글자로 남긴다: 2D 기록은 최근 150골만 남지만 그림은 남는다.
  * 움직이는 것은 큰 화면 하나뿐. 창을 닫으면 아무것도 돌지 않는다. FM에 보내는 것 없음. */
 (function () {
   'use strict';
@@ -14,13 +14,13 @@
   // ── the ball's way to the goal ───────────────────────────────
   // Metres seen from above with the goal we attack at the top: x 0..68 from the left, y = distance from the goal line.
   const up = (goalX, x, y) => goalX ? [y * 68, (1 - x) * 105] : [(1 - y) * 68, x * 105];
-  function way(G, clip) {
-    const C = G.decode(clip), M = H.move(G, clip), T = G.teams(C); if (!M || !T) return null;
+  function way(G, clip, no) {
+    const C = G.decode(clip), M = H.move(G, clip, no), T = G.teams(C); if (!M || !T) return null;
     const g = M.g, goalX = C.fr[g].bx < .5 ? 0 : 1, runs = M.R.map(r => [up(goalX, r.a.x, r.a.y), up(goalX, r.b.x, r.b.y)]);
     if (!runs.length) return null;
     const P = []; runs.slice(-4).forEach(([a, b]) => { P.push(a); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 4) P.push(b); });
     const shot = P[P.length - 1], end = up(goalX, C.fr[g].bx, C.fr[g].by), dist = Math.hypot(shot[0] - 34, shot[1]); if (dist > 60) return null;
-    return { p: P.slice(-5).map(q => q.map(r1)), x: r1(clamp(end[0], 30.6, 37.4)), n: M.passes, m: Math.round(dist), who: M.R[M.R.length - 1].n };
+    return { p: P.slice(-5).map(q => q.map(r1)), x: r1(clamp(end[0], 30.6, 37.4)), n: M.passes, m: M.sure ? Math.round(dist) : 0, who: M.sure ? no : 0 };
   }
   const pathKey = g => g.n || g.uid;
 
@@ -40,15 +40,16 @@
     if (now + ag === 1) return [t <= 5 ? t + '분 만에 선제골' : '선제골', 0];
     if (now === ag) return ['동점골', 0];
     if (now === ag + 1) return ['앞서가는 골', 0];
-    if (g.w2 && g.w2.p[g.w2.p.length - 1][1] > 16.5) return ['박스 밖 ' + g.w2.m + 'm', 0];
+    if (g.w2 && g.w2.m && g.w2.p[g.w2.p.length - 1][1] > 16.5) return ['박스 밖 ' + g.w2.m + 'm', 0];
     if (g.w2 && g.w2.n >= 6) return ['패스 ' + g.w2.n + '번', 0];
     return ['', 0];
   }
   const recs = d => { try { return Y.mcStore(d).list || []; } catch (_) { return []; } };
   const mkey = (h, a, d) => day(d) + '|' + nm(h) + '|' + nm(a);
+  const whole = (d, w) => { const L = w ? (d.squad || []).filter(p => p && sur(p.name) === w) : []; return L.length === 1 ? nm(L[0].name) : w || ''; };   // an old goal knows the surname only: the same man must not count twice
   function make(d, x, R, W) {   // x: a kept picture { n, d, side, t, hs, as, h, a, w, p } or a 2D record in the same shape
     const r = R.get(mkey(x.h, x.a, x.d)) || null, v = H.eventOf(r, x), own = x.side === 'h';
-    const g = { n: x.n || '', uid: x.uid || '', d: day(x.d), h: x.h, a: x.a, hs: +x.hs, as: +x.as, side: x.side, r, v, min: v && (v.tx || v.t) || x.t, who: v && v.who ? sur(v.who) : x.w || '', full: v && v.who ? nm(v.who) : x.w || '', ast: v ? v.ast ? sur(v.ast) : '' : x.p || '', opp: own ? x.a : x.h, home: own, comp: r && r.comp || '', season: H.seasonOf(day(x.d)) };
+    const g = { n: x.n || '', uid: x.uid || '', d: day(x.d), h: x.h, a: x.a, hs: +x.hs, as: +x.as, side: x.side, r, v, min: v && (v.tx || v.t) || x.t, who: v && v.who ? sur(v.who) : x.w || '', full: v && v.who ? nm(v.who) : whole(d, x.w), ast: v ? v.ast ? sur(v.ast) : '' : x.p || '', opp: own ? x.a : x.h, home: own, comp: r && r.comp || '', season: H.seasonOf(day(x.d)) };
     g.mk = mkey(x.h, x.a, x.d); g.key = pathKey(g); g.w2 = W[g.key] && W[g.key].p ? W[g.key] : null; [g.tag, g.top] = label(g); return g;
   }
   const order = L => L.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : a.mk < b.mk ? -1 : a.mk > b.mk ? 1 : a.hs + a.as - b.hs - b.as);
@@ -56,7 +57,8 @@
 
   // ── small drawings ───────────────────────────────────────────
   const GRASS = '<rect x="-90" y="-3" width="248" height="90" fill="#2c7a40"/><rect x="-90" y="-3" width="248" height="3" fill="#1d5530"/><g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".32"><path d="M-90 0H158M13.85 0V16.5H54.15V0M24.85 0V5.5H43.15V0M26.7 16.5A9.15 9.15 0 0 0 41.3 16.5M0 0V60M68 0V60"/></g><rect x="30.34" y="-1.8" width="7.32" height="1.8" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-width=".4"/>';
-  const line = (w, big) => { const P = w.p, z = P[P.length - 1]; return (P.length > 1 ? '<path d="M' + P.map(p => p.join(' ')).join('L') + '" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".6" stroke-dasharray="1.6 1.1"/>' + P.slice(0, -1).map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1" fill="#fff"/>').join('') : '') + '<path d="M' + z.join(' ') + 'L' + w.x + ' -.9" stroke="#ffe14a" stroke-width="1.1" stroke-linecap="round"/><circle cx="' + z[0] + '" cy="' + z[1] + '" r="' + (big ? 2 : 1.7) + '" fill="#ffe14a"/>'; };
+  // The scorer's touch not found (his number is not known any more): only the way of the ball is drawn, no spot is claimed.
+  const line = (w, big) => { const P = w.p, z = P[P.length - 1]; if (!w.who) return '<path d="M' + P.concat([[w.x, -.9]]).map(p => p.join(' ')).join('L') + '" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".7" stroke-dasharray="1.6 1.1"/><circle cx="' + w.x + '" cy="-.9" r="1.1" fill="#ffe14a"/>'; return (P.length > 1 ? '<path d="M' + P.map(p => p.join(' ')).join('L') + '" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".6" stroke-dasharray="1.6 1.1"/>' + P.slice(0, -1).map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1" fill="#fff"/>').join('') : '') + '<path d="M' + z.join(' ') + 'L' + w.x + ' -.9" stroke="#ffe14a" stroke-width="1.1" stroke-linecap="round"/><circle cx="' + z[0] + '" cy="' + z[1] + '" r="' + (big ? 2 : 1.7) + '" fill="#ffe14a"/>'; };
   const svg = (h, body, whole) => '<svg viewBox="0 -3 68 ' + (h + 3) + '" preserveAspectRatio="xMidYMin ' + (whole ? 'meet' : 'slice') + '" aria-hidden="true">' + GRASS + body + '</svg>';
   const small = g => g.w2 ? svg(32, line(g.w2)) : g.n ? '<img src="' + B.src(g.n) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '';
   const face = (g, d) => { const p = (d.squad || []).find(q => q && q.id != null && nm(q.name) === g.full); return '<span class="gh-f">' + e((g.who || '골').slice(0, 2)) + (p ? '<img src="/img/face/' + p.id + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>'; };
@@ -65,7 +67,7 @@
   // ── the big 2D: the goal at the top, the view follows the ball ─
   function stage2d(cv, G, clip, g) {
     const C = G.decode(clip), c = cv.getContext('2d'), M = H.move(G, clip), T = G.teams(C), W = cv.width, Hh = cv.height, k = Hh / 42, wide = W / k;
-    const f0 = C.fr.find(f => M && f.t === M.t) || C.fr[C.fr.length - 1], goalX = f0.bx < .5 ? 0 : 1, end = C.fr[C.fr.length - 1].t, shotBy = g.w2 && T ? T.scorer + ':' + g.w2.who : '';
+    const f0 = C.fr.find(f => M && f.t === M.t) || C.fr[C.fr.length - 1], goalX = f0.bx < .5 ? 0 : 1, end = C.fr[C.fr.length - 1].t, shotBy = g.w2 && g.w2.who && T ? T.scorer + ':' + g.w2.who : '';
     const depth = t => { const A = C.fr.filter(f => Math.abs(f.t - t) <= 1300); return A.length ? A.reduce((s, f) => s + up(goalX, f.bx, f.by)[1], 0) / A.length : 0; };
     const font = getComputedStyle(cv).fontFamily;
     return { end, draw(t) {
@@ -91,7 +93,7 @@
   function open(d, name) {
     if (S) shut(); css(); const from = document.activeElement, el = document.createElement('div'); el.className = 'gb-ov gh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '골 극장');
     el.innerHTML = '<div class="gb-box gh-box"><header><b>골 극장</b><span data-ghn></span><div class="gh-fil"></div><button type="button" data-ghx aria-label="닫기">✕</button></header><div class="gh-g"><div class="gh-l"><div class="gh-st"></div><div class="gh-ct"></div><div class="gh-bt"><div class="gh-facts"></div><div class="gh-map"></div></div></div><div class="gh-r" tabindex="0" aria-label="골 목록"></div></div></div>';
-    document.body.appendChild(el); const W = U.loadJson(U.careerKey(d, 'gpath'), {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r]));
+    document.body.appendChild(el); const W = U.loadJson(U.careerKey(d, 'gpath2'), {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r]));
     S = { d, el, from, W, R, who: '', comp: '', top: false, all: order(B.photos(d).map(x => make(d, x, R, W))) }; const me = S;
     const now = S.all.filter(g => g.season === d.season).length; S.season = now ? d.season : S.all[0] ? S.all[0].season : '';
     const at = name && S.all.find(g => g.n === name); if (at) S.season = at.season;
@@ -104,19 +106,19 @@
   async function scan(me) {
     const G = me.G; if (!G) return; const I = G.idx(), had = new Set(me.all.map(g => g.mk + '|' + g.hs + '-' + g.as)), club = nm(me.d.club); let ch = false, seen = 0;
     for (const mk of Object.keys(I).sort().reverse()) {
-      const [, h, a] = mk.split('|'); if (h !== club && a !== club && !me.all.some(g => g.mk === mk)) continue;
+      const [on, h, a] = mk.split('|'); if (day(me.d.gameDate) && on > day(me.d.gameDate)) continue; if (h !== club && a !== club && !me.all.some(g => g.mk === mk)) continue;
       const mine = me.all.filter(g => g.mk === mk), known = mine.length >= I[mk] && mine.every(g => g.key in me.W); if (known) continue;
       let L = []; try { L = await G.byMatch(mk, me.d, me.R.get(mk)); } catch (_) { } if (S !== me) return;
       for (const x of L) {
         if (x.mine !== (x.side === 'h') || !x.clip) continue;
         let g = mine.find(q => q.side === x.side && q.hs === +x.hs && q.as === +x.as);
         if (!g) { if (had.has(mk + '|' + x.hs + '-' + x.as)) continue; g = make(me.d, { uid: x.uid, d: x.date, side: x.side, t: x.min, hs: x.hs, as: x.as, h: x.home, a: x.away }, me.R, me.W); if (Y.isFriendlyComp && Y.isFriendlyComp(g.comp)) continue; me.all.push(g); ch = true; }
-        if (!(g.key in me.W)) { let w = null; try { w = way(G, x.clip); } catch (_) { } me.W[g.key] = w || 0; g.w2 = w; [g.tag, g.top] = label(g); ch = true; }
+        if (!(g.key in me.W) && !g.w2) { let w = null; try { w = way(G, x.clip, H.shirt(me.d, g.v)); } catch (_) { } if (g.v || !w) me.W[g.key] = w || 0; g.w2 = w; [g.tag, g.top] = label(g); ch = true; }
       }
       if (ch && ++seen % 6 === 0) { refresh(me); await new Promise(r => setTimeout(r, 0)); if (S !== me) return; }
     }
     if (!ch) return; refresh(me); if (!me.cur) play(me.show[0]);
-    const live = new Set(me.all.map(g => g.key)), ks = Object.keys(me.W).filter(k => live.has(k)).slice(-KEEP), out = {}; ks.forEach(k => out[k] = me.W[k]); U.saveJson(U.careerKey(me.d, 'gpath'), out);
+    const live = new Set(me.all.map(g => g.key)), ks = Object.keys(me.W).filter(k => live.has(k)).slice(-KEEP), out = {}; ks.forEach(k => out[k] = me.W[k]); U.saveJson(U.careerKey(me.d, 'gpath2'), out);
   }
   function refresh(me) { order(me.all); if (!me.season && me.all[0]) me.season = me.all[0].season; const r = $('.gh-r'), y = r.scrollTop; filters(); list(); r.scrollTop = y; if (me.cur) facts(me.cur); }
 
@@ -131,19 +133,19 @@
   }
   function list() {
     S.show = S.all.filter(g => inScope(g) && (!S.top || g.top) && (!S.who || g.full === S.who)); const m = new Map(); S.show.forEach(g => { if (!m.has(g.mk)) m.set(g.mk, []); m.get(g.mk).push(g); });
-    $('[data-ghn]').textContent = (S.season ? S.season + ' 시즌 ' : '모든 시즌 ') + S.show.length + '골';
+    $('[data-ghn]').textContent = (S.season ? S.season + ' 시즌, ' : '모든 시즌, ') + '담긴 골 ' + S.show.length + '개';
     $('.gh-r').innerHTML = S.show.length ? [...m.values()].map(L => { const g = L[0]; return '<section><h4>' + badge(g.comp) + '<b>' + e(g.opp) + '</b><small>' + e(md(g.d) + (g.home ? ' 홈' : ' 원정')) + '</small><em>' + full(g) + '</em></h4>' + L.map(row).join('') + '</section>'; }).join('') : '<p class="gh-no">여기에 맞는 골이 아직 없어요.</p>';
     map();
   }
   const row = g => '<button type="button" class="gh-i" data-ghg="' + e(g.key) + '"' + (S.cur && S.cur.key === g.key ? ' aria-current="true"' : '') + '><i class="gh-p">' + small(g) + '</i>' + face(g, S.d) + '<span><b>' + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><small>' + e(g.ast ? '도움 ' + g.ast : score(g)) + '</small></span>' + (g.tag ? '<u' + (g.top ? ' class="on"' : '') + '>' + e(g.tag) + '</u>' : '') + '</button>';
   function map() {
-    const box = $('.gh-map'), L = S.show.filter(g => g.w2), c = S.cur && S.cur.w2 ? S.cur : null; box.hidden = !L.length; if (box.hidden) return;
+    const box = $('.gh-map'), L = S.show.filter(g => g.w2 && g.w2.who), c = S.cur && S.cur.w2 && S.cur.w2.who ? S.cur : null; box.hidden = !L.length; if (box.hidden) return;
     const deep = Math.max(...L.map(g => g.w2.p[g.w2.p.length - 1][1]));
     box.innerHTML = svg(clamp(deep + 3, 24, 48), L.filter(g => g !== c).map(g => { const z = g.w2.p[g.w2.p.length - 1]; return '<g data-ghg="' + e(g.key) + '"><title>' + e((g.who || '우리 골') + ' ' + md(g.d) + ' ' + g.opp) + '</title><circle cx="' + z[0] + '" cy="' + z[1] + '" r="2.2" fill="transparent"/><circle cx="' + z[0] + '" cy="' + z[1] + '" r="1" fill="#fff"/></g>'; }).join('') + (c ? line({ ...c.w2, p: c.w2.p.slice(-1) }, 1) : ''), true) + '<p>골을 넣은 자리 ' + L.length + '곳, 점을 누르면 재생해요</p>';
   }
   function facts(g) {
-    const F = []; if (g.tag) F.push([g.tag, '어떤 골']); if (g.ast) F.push([g.ast, '도움']); if (g.w2) { F.push([g.w2.m + 'm', '골대까지 거리']); if (g.w2.n) F.push(['패스 ' + g.w2.n + '번', '골이 나오기까지']); }
-    if (F.length < 4 && g.r && g.r.stage) F.push([g.r.stage, g.comp]); if (F.length < 4 && full(g)) F.push([full(g), '경기 결과']); if (F.length < 4 && g.who) { const n = S.all.filter(x => x.full === g.full && x.season === g.season && (x.d < g.d || x.d === g.d && x.hs + x.as <= g.hs + g.as)).length; F.push([n + '번째', '골 극장에 남은 ' + g.season + ' 시즌 골']); }
+    const F = []; if (g.tag) F.push([g.tag, '어떤 골']); if (g.ast) F.push([g.ast, '도움']); if (g.w2) { if (g.w2.m && !g.tag.includes('m')) F.push([g.w2.m + 'm', '골대까지 거리']); if (g.w2.n && !g.tag.startsWith('패스')) F.push(['패스 ' + g.w2.n + '번', '골이 나오기까지']); }
+    if (F.length < 4 && g.r && g.r.stage) F.push([g.r.stage, g.comp]); if (F.length < 4 && full(g)) F.push([full(g), '경기 결과']);
     $('.gh-facts').innerHTML = F.slice(0, 4).map(([a, b]) => '<div><b>' + e(a) + '</b><span>' + e(b) + '</span></div>').join('');
   }
 
@@ -233,10 +235,10 @@
   }
   // The four latest goals in the record room: a drawing of the goal in place of the far picture, where the 2D record is there.
   async function fill(d, box) {
-    const m = await lib('goalclip'), G = m && m._; if (!G) return; const k = U.careerKey(d, 'gpath'), W = U.loadJson(k, {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r])), all = B.photos(d); let ch = false; css();
+    const m = await lib('goalclip'), G = m && m._; if (!G) return; const k = U.careerKey(d, 'gpath2'), W = U.loadJson(k, {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r])), all = B.photos(d); let ch = false; css();
     for (const b of box.querySelectorAll('[data-gbp]')) {
       const x = all.find(q => q.n === b.dataset.gbp); if (!x) continue; const mk = mkey(x.h, x.a, x.d);
-      if (!(x.n in W) && G.idx()[mk]) { const c = (await G.byMatch(mk, d, R.get(mk))).find(z => z.clip && z.clip.pho === x.n || z.side === x.side && +z.hs === +x.hs && +z.as === +x.as); if (c && c.clip) { let w = null; try { w = way(G, c.clip); } catch (_) { } W[x.n] = w || 0; ch = true; } }
+      if (!(x.n in W) && G.idx()[mk]) { const c = (await G.byMatch(mk, d, R.get(mk))).find(z => z.clip && z.clip.pho === x.n || z.side === x.side && +z.hs === +x.hs && +z.as === +x.as); if (c && c.clip) { let w = null; try { w = way(G, c.clip, H.shirt(d, H.eventOf(R.get(mk), x))); } catch (_) { } W[x.n] = w || 0; ch = true; } }
       const g = make(d, x, R, W), img = b.querySelector('img'), sm = b.querySelector('small'); if (g.w2 && img) img.outerHTML = '<i class="gh-pn">' + svg(35, line(g.w2)) + '</i>'; if (g.tag && sm) sm.textContent = g.tag + ' · ' + sm.textContent;
     }
     if (ch) { const now = U.loadJson(k, {}) || {}; U.saveJson(k, { ...W, ...now }); }
