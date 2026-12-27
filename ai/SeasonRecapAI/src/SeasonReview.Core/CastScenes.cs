@@ -227,7 +227,7 @@ namespace SeasonReview
             k.Say(Over, px, low + 448, 700, 27, c.Accent, b); k.Say(Name, px, low + 524, 900, 108, 0xffffff, b); k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, b);
             float cx = k.W - 330, cy = k.H - 84;
             k.Show(Home, cx, cy - 24, 48, 48, 0, b); k.Show(Away, cx + 198, cy - 24, 48, 48, 0, b);
-            k.Say(Hs, cx + 52, cy, 56, 48, OursHome ? 0xffffff : 0xb9b2c4, b, 0); k.Say(":", cx + 110, cy, 24, 32, 0xb9b2c4, b, 0); k.Say(As, cx + 138, cy, 56, 48, OursHome ? 0xb9b2c4 : 0xffffff, b, 0);
+            k.Say(Hs, cx + 52, cy, 56, 48, OursHome ? 0xffffff : 0xb9b2c4, b, 0); k.Say("-", cx + 110, cy, 24, 40, 0xb9b2c4, b, 0); k.Say(As, cx + 138, cy, 56, 48, OursHome ? 0xb9b2c4 : 0xffffff, b, 0);
         }
     }
 
