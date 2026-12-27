@@ -6,12 +6,13 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     // moment-wall-v1 (jacob 12-25 "지금방식이나 b 좋아", "더 다듬어바"; 12-26 "바로전에 화면 전에 뜨는거없애자"): when FM's team talk opens, a win and our MOM hang
-    // on the dressing-room wall as two posters, the win at the left, the MOM at the right, until he leaves. Only where the talk leaves the wall free: its panels are measured (skins differ), and without room for a poster
+    // on the dressing-room wall as posters. wall-sheet-v1 (jacob 12-27 "위한장 + 아래한줄"): one after the other in the place of the sheet (ReportPanel.InFmMomentBoards.cs),
+    // each for about three seconds, and then the sheet takes that place. The poster of a title comes last and stays, it is the sheet of that day. Only where the talk leaves the wall free: its panels are measured (skins differ), and without room for a poster
     // the thin band below the talk comes as before. The fan chat and the app's other small windows are never covered. Nothing moves once the
     // scene has come to rest, so the posters cost no work while they hang.
     internal sealed partial class ReportPanel
     {
-        private const float PosterW = 352f, PosterH = 442f, PosterWide = 380f, PosterEdge = 6f, PosterTop = 136f, PosterScore = 140f, PosterDrop = .35f;
+        private const float PosterW = 352f, PosterH = 442f, PosterWide = 380f, PosterEdge = 6f, PosterTop = 136f, PosterScore = 140f, PosterDrop = .35f, PosterFor = 3.4f, PosterOut = .25f;
         private const double WallWait = 1.5, WallFor = 300;
 
         // True = this turn belongs to the wall (or to the wait for it).
@@ -26,7 +27,7 @@ namespace SeasonReview
                 if (there != (v.AwayAt == DateTime.MinValue)) { v.AwayAt = there ? DateTime.MinValue : now; SetScorerDisplay(v.Root, there); }
                 if (!there) { if (now >= v.LookAt) v.LookAt = now.AddMilliseconds(250); return true; }
                 LookAtWall(v, now);
-                PoseWall(v, (float)(now - v.WallAt).TotalSeconds);
+                if (v.Form == MomentForm.Wall && !PoseWall(v, (float)(now - v.WallAt).TotalSeconds)) { Plugin.L.LogInfo("[moment] the posters make room for the sheet"); EndMoment(now); }
                 return true;
             }
             if (v.Talk) return false;   // the thin band, there was no room
@@ -50,7 +51,7 @@ namespace SeasonReview
                 SetScorerDisplay(v.Root, true);
                 return false;
             }
-            v.WallAt = now; v.LookAt = default;
+            v.WallAt = now; v.LookAt = default; v.Turn = v.Play.Hero && v.HungMom ? 1 : 0;
             PoseWall(v, 0f);
             SetScorerDisplay(v.Root, true);
             Plugin.L.LogInfo("[moment] " + v.Play.Id + (v.HungMom ? " + " + v.Mate.Play.Id : "") + " on the dressing-room wall, talk " + v.Talked);
@@ -92,7 +93,7 @@ namespace SeasonReview
             if (!Spot(false, top, out var one, first) && !Spot(true, top, out one, first)) { if (v.Form == MomentForm.Wall) v.Form = MomentForm.Thin; return false; }
             var two = default(Rect);
             bool atLeft = one.x < sw / 2f;
-            if (mom) mom = atLeft ? Spot(true, top, out two, tall) || Spot(false, one.yMax + 2f * gap, out two, tall) : Spot(true, one.yMax + 2f * gap, out two, tall);
+            if (mom) mom = Spot(!atLeft, top, out two, tall);   // the same place, in turn
 
             v.Form = MomentForm.Wall; v.Talked = talk; v.HungMom = mom; v.Fit = default; v.Wide = v.Fills; v.Half = true;
             BandRect(v.Root, 0f, 0f, sw, sh); BandRect(v.Holder, 0f, 0f, sw, sh);
@@ -101,43 +102,27 @@ namespace SeasonReview
             v.Card.Pose(0f, 0f, 1f);
             foreach (var other in new[] { v.Row, v.Figure, v.Crest, v.Seam, v.Bar.Box }) if (other != null) SetScorerDisplay(other, false);
             if (v.Posters == null) BuildPosters(v);
-            SetScorerDisplay(v.Posters[1].Box, mom);
+            for (int i = 0; i < 2; i++) SetScorerDisplay(v.Posters[i].Box, i == v.Turn && (i == 0 || mom));
             Arrange(v);
             Hang(v, v, 0, one, q);
             if (mom) Hang(v, v.Mate, 1, two, q);
 
-            HangPhoto(v, room, atLeft, one, mom ? two : default);
-
-            // One × for both, on the last poster; "장면 끄기" beside it only under the mouse.
-            var last = v.Posters[mom ? 1 : 0].Box; var on = mom ? two : one;
-            if (v.CloseOn != (mom ? 2 : 1)) { v.CloseOn = mom ? 2 : 1; last.Add(v.Off); last.Add(v.Close); }
-            float side = Mathf.Max(30f * q, 22f / k), font = Mathf.Max(17f * q, 12f / k), edge = (PosterEdge + 8f) * q, offW = Mathf.Min(Mathf.Max(96f * q, font * (MomentArt.Em(v.Off.text) + 1.6f)), on.width - side - 3f * edge);
-            BandRect(v.Close, on.width - edge - side, edge, side, side);
-            BandRect(v.Off, on.width - edge - side - 8f * q - offW, edge, offW, side);
-            v.Close.style.fontSize = new StyleLength(side * .72f); v.Off.style.fontSize = new StyleLength(font);
-            if (v.Hover != null) v.Hover.Box = last;
+            v.CloseOn = 0; SeatClose(v, v.Turn);
             v.PanelW = Screen.width; v.PanelH = Screen.height;
             return true;
         }
 
-        // goal-photo-v1: FM's own picture of the goal, on paper like the posters, under one of them where the wall is still free.
-        private void HangPhoto(MomentView v, WallRoom room, bool atLeft, Rect win, Rect mom)
+        // The × lies on the poster that is seen; "장면 끄기" beside it only under the mouse.
+        private void SeatClose(MomentView v, int i)
         {
-            if (!v.Pictures.TryGetValue("@photo", out var picture) || !v.Sizes.TryGetValue("@photo", out var px)) return;
-            float inner = PosterW - 2f * PosterEdge, high = (inner * px.H / px.W + 2f * PosterEdge) / PosterW, gap = 2f * room.Gap;
-            bool free = WallSpot(room, !atLeft, high, (mom.height > 0f && mom.x > room.W / 2f != atLeft ? mom.yMax : win.yMax) + gap, out var at)
-                || WallSpot(room, atLeft, high, (mom.height > 0f && mom.x > room.W / 2f == atLeft ? mom.yMax + gap : PosterTop * room.Q), out at);
-            if (v.Photo == null)
-            {
-                if (!free) return;
-                v.Photo = BandBox(v.Card.Box); v.Photo.style.backgroundColor = new StyleColor(Pc(203, 198, 186));
-                v.PhotoArt = BandBox(v.Photo); SetPicture(v.PhotoArt, picture);
-            }
-            SetScorerDisplay(v.Photo, free);
-            if (!free) return;
-            float edge = PosterEdge * at.width / PosterW;
-            BandRect(v.Photo, at.x, at.y, at.width, at.height);
-            BandRect(v.PhotoArt, edge, edge, at.width - 2f * edge, at.height - 2f * edge);
+            if (v.CloseOn == i + 1) return;
+            var on = v.Posters[i].Box; float q = on.style.width.value.value / PosterW, k = PpPanelScale(), wide = on.style.width.value.value;
+            v.CloseOn = i + 1; on.Add(v.Off); on.Add(v.Close);
+            float side = Mathf.Max(30f * q, 22f / k), font = Mathf.Max(17f * q, 12f / k), edge = (PosterEdge + 8f) * q, offW = Mathf.Min(Mathf.Max(96f * q, font * (MomentArt.Em(v.Off.text) + 1.6f)), wide - side - 3f * edge);
+            BandRect(v.Close, wide - edge - side, edge, side, side);
+            BandRect(v.Off, wide - edge - side - 8f * q - offW, edge, offW, side);
+            v.Close.style.fontSize = new StyleLength(side * .72f); v.Off.style.fontSize = new StyleLength(font);
+            if (v.Hover != null) v.Hover.Box = on;
         }
 
         // The bare wall left and right of the talk, in panel units; Q = one unit of the mockup (2405 × 1392).
@@ -152,9 +137,9 @@ namespace SeasonReview
         }
 
         // A place on one side for something `tall` times as high as it is wide: down the wall in small steps until the chat is not in the way.
-        private bool WallSpot(WallRoom room, bool atRight, float tall, float below, out Rect at)
+        private bool WallSpot(WallRoom room, bool atRight, float tall, float below, out Rect at, float wide = 0f)
         {
-            float w = room.Wide(atRight), h = w * tall, free = (atRight ? 1f - room.Talk.xMax : room.Talk.x) * room.W;
+            float w = wide > 0f ? wide : room.Wide(atRight), h = w * tall, free = (atRight ? 1f - room.Talk.xMax : room.Talk.x) * room.W;
             at = default;
             if (w * room.Px < 180f) return false;
             float x = (atRight ? room.Talk.xMax * room.W : 0f) + (free - w) / 2f;
@@ -254,18 +239,21 @@ namespace SeasonReview
             Say(on, Of("comp"), 14f, high - 26f, wide - 28f, 25f, Color.white, s, TextAnchor.MiddleCenter);
         }
 
-        private static void PoseWall(MomentView v, float age)
+        // One poster at a time: the win, then the MOM; a title's poster comes after the MOM and stays. False = all of them have been seen.
+        private bool PoseWall(MomentView v, float age)
         {
-            for (int i = 0; i < 2; i++)
+            int turns = v.HungMom ? 2 : 1, i = v.Play.Hero && v.HungMom ? 1 : 0; float begun = 0f;
+            for (int n = 0; ; n++, i = 1 - i)
             {
-                if (i == 1 && !v.HungMom) continue;
-                float on = Mathf.Clamp01((age - .15f * i) / PosterDrop), eased = 1f - (1f - on) * (1f - on) * (1f - on);
-                v.Posters[i].Pose(0f, (1f - eased) * -26f * v.Posters[i].Box.style.width.value.value / PosterW, on);
-                var scene = i == 0 ? v : v.Mate;
-                float at = Mathf.Min(age, scene.Art.Length - 1f);   // it plays once, then hangs there finished
-                if (scene.Rested == at) continue;
-                scene.Rested = at;
-                PoseMomentArt(scene, at);
+                var scene = i == 0 ? v : v.Mate; bool stays = v.Play.Hero && i == 0; float last = Mathf.Min(scene.Art.Length, PosterFor), at = age - begun;
+                if (!stays && at >= last) { begun += last; if (n + 1 < turns) continue; return false; }
+                if (v.Turn != i) { v.Turn = i; for (int k = 0; k < 2; k++) SetScorerDisplay(v.Posters[k].Box, k == i); }
+                SeatClose(v, i);
+                float on = Mathf.Clamp01(at / PosterDrop), eased = 1f - (1f - on) * (1f - on) * (1f - on);
+                v.Posters[i].Pose(0f, (1f - eased) * -26f * v.Posters[i].Box.style.width.value.value / PosterW, stays ? on : Mathf.Min(on, Mathf.Clamp01((last - at) / PosterOut)));
+                float moment = Mathf.Min(at, scene.Art.Length - 1f);   // it plays once
+                if (scene.Rested != moment) { scene.Rested = moment; PoseMomentArt(scene, moment); }
+                return true;
             }
         }
 
@@ -292,6 +280,6 @@ namespace SeasonReview
             BandRect(v.Card.Box, -side, 0f, w, h);
         }
 
-        private sealed partial class MomentView { internal bool Cut; internal float Rested = -1f; internal int CloseOn; internal readonly VisualElement[] Pegs = new VisualElement[4], Crests = new VisualElement[2]; internal Label Score, Line; internal VisualElement Photo, PhotoArt; internal VisualElement Sheet; }
+        private sealed partial class MomentView { internal bool Cut; internal float Rested = -1f; internal int CloseOn, Turn; internal readonly VisualElement[] Pegs = new VisualElement[4], Crests = new VisualElement[2]; internal Label Score, Line; internal VisualElement Sheet; }
     }
 }

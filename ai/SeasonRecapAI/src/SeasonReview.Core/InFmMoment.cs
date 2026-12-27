@@ -70,12 +70,13 @@ namespace SeasonReview
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; _wall = null; }
 
-        // moment-boards-v1: the small boards for the dressing-room wall, words only. They wait for FM's team talk of that match and no longer.
+        // wall-sheet-v1 (jacob 12-27 "위한장 + 아래한줄"): the dressing room after a match: one sheet (result, man of the day) and one line under FM's
+        // talk (Cells: label, name, reason, figure). It waits for FM's team talk of that match and no longer.
         internal sealed class Boards
         {
-            internal string Key, Note; internal int Club; internal long Until;
-            internal List<string[]> Talk, Rows, Records; internal string[] Paper, Next;
-            internal double Age => (Environment.TickCount64 - Until + WallMs) / 1000d;
+            internal string Key, Line, Comp; internal int Club, Us, Them; internal long Until; internal bool Title;   // Title: the day of a title or a promotion
+            internal string[] Man; internal List<string[]> Cells; internal byte[] Face, Crest;                        // Man: label, name, rating, figures
+            internal double Age => (Environment.TickCount64 - Until + (Title ? CeremonyMs : WallMs)) / 1000d;
         }
         private const long WallMs = 240_000;
         internal const long CeremonyMs = 600_000;   // the day of a title: the trophy is handed over before the talk
@@ -95,7 +96,7 @@ namespace SeasonReview
                 Seen.Enqueue(wall.Key);
                 if (Seen.Count > KeepKeys) Seen.Dequeue();
             }
-            wall.Until = Environment.TickCount64 + (wall.Note != null ? CeremonyMs : WallMs);
+            wall.Until = Environment.TickCount64 + (wall.Title ? CeremonyMs : WallMs);
             _wall = wall;
             return true;
         }
@@ -105,9 +106,16 @@ namespace SeasonReview
             if (e.ValueKind != JsonValueKind.Object) return null;
             string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
             if (string.IsNullOrEmpty(key)) return null;
-            var wall = new Boards { Key = key, Club = Colour(e), Note = e.TryGetProperty("note", out var note) ? Line(note, 12) : null, Talk = Table(e, "talk", 3, 4), Rows = Table(e, "rows", 5, 4), Records = Table(e, "recs", 2, 2), Paper = Words(e, "paper", 3), Next = Words(e, "next", 3) };
-            return wall.Talk == null && wall.Rows == null && wall.Records == null && wall.Paper == null && wall.Next == null ? null : wall;
+            var wall = new Boards { Key = key, Club = Colour(e), Line = One(e, "line", 60), Comp = One(e, "comp", 40), Title = One(e, "title", 12).Length > 0, Cells = Table(e, "cells", 3, 4), Man = Words(e, "man", 4) };
+            if (wall.Man is not { Length: 4 } || wall.Man[1].Length == 0) wall.Man = null;
+            if (Words(e, "score", 2) is not { Length: 2 } score || !Goals(score[0], out wall.Us) || !Goals(score[1], out wall.Them)) return null;
+            if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object) { wall.Face = Picture(img, "p"); wall.Crest = Picture(img, "u"); }
+            return wall;
         }
+        private static bool Goals(string text, out int goals) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out goals) && goals < 100;
+        private static string One(JsonElement e, string name, int max) => e.TryGetProperty(name, out var v) ? Line(v, max) ?? "" : "";
+        private static byte[] Picture(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000 ? bytes : null;
 
         // Rows of exactly `wide` short texts; one row that is not so and the whole board stays away.
         private static List<string[]> Table(JsonElement e, string name, int most, int wide)

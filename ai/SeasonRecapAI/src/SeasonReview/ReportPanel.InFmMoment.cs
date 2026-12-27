@@ -391,9 +391,6 @@ namespace SeasonReview
                     try { var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320); MomentArt.Bleed(p.Rgba, p.Width, p.Height); Give(("@" + name, p.Width, p.Height, p.Rgba)); }
                     catch (Exception) { }   // a scene without that crest is still a scene
                 }
-                if (!save && v.Hangs && !play.Marks.Contains("half") && GoalPhotos.Read(GoalPhotos.Best(GoalPhotos.Lost(play.Numbers))) is { } shot)   // goal-photo-v1: hangs under the win on the dressing-room wall
-                    try { var p = ArtworkPixels.Decode(new ArtworkImage("image/jpeg", new Lazy<byte[]>(() => shot)), 704); Give(("@photo", p.Width, p.Height, p.Rgba)); }
-                    catch (Exception) { }
                 var kinds = v.Kind == "mom" && !v.Marks.Contains("half") ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { "half" } }   // for the dressing-room wall
                     : save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" }, new HashSet<string>(v.Marks) { save ? "pk" : "wide", save ? "pk" : "half" } } : new[] { v.Marks };
                 var done = new HashSet<string>();

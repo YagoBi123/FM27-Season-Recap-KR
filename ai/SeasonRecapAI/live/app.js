@@ -5298,13 +5298,7 @@
       place: function (q, m, mh, us, them) { try { var p = flPlace(q, m, mh, us, them); return p && p.pos || 0; } catch (e) { return 0; } },
       league: function (q, comp) { try { return window.YG.mods.compday.look(comp, q); } catch (e) { return ''; } },   // rank-cast-v1
       derby: function (q, opp) { var r = rivalOf(q, opp); return !!r && r.tier !== 'area'; },
-      // moment-boards-v1: the league table with this match in it, the matches before that day, a side's last league results, a short club name
-      table: function (q, m, mh, us, them, add) { try {
-        var T = (q.table || []).filter(function (r) { return r && r.team; }), me = T.filter(function (r) { return r.mine; })[0], P = add ? liveProj(q, m, us, them) : null; if (add && !P) return null;
-        return { rows: (P ? P.T : T).filter(function (r) { return r && r.team && r.points != null; }), was: P && me && +me.played ? +me.pos || 0 : 0 };
-      } catch (e) { return null; } },
-      log: function (q, day) { return recordMatches(q).filter(function (g) { return g && g.date && g.res && String(g.date).slice(0, 10) < day; }); },
-      form: function (q, team, day) { var n = function (x) { return cleanName(x || ''); }, k = n(team); return (q.formFx || []).filter(function (x) { return x && x.d && !x.lv && x.hs != null && x['as'] != null && String(x.d).slice(0, 10) <= day && (n(x.h) === k || n(x.a) === k); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).slice(-5).map(function (x) { var h = n(x.h) === k, a = h ? +x.hs : +x['as'], b = h ? +x['as'] : +x.hs; return a > b ? 'W' : a < b ? 'L' : 'D'; }); },
+      // wall-sheet-v1: a short club name
       short: function (q, team) { var w = cleanName(String(team || '')), f = w.split(' ')[0]; return w.length <= 6 || f.length < 2 || (q.table || []).some(function (r) { var o = cleanName(String(r && r.team || '')); return o !== w && o.split(' ')[0] === f; }) ? w : f; },
       wins: function (q, day) {   // before that day: wins in a row in every competition, and the manager's league wins as FM counts them
         var row = 0, L = recordMatches(q).filter(function (g) { return g && g.date && String(g.date).slice(0, 10) < day; }); for (var i = L.length - 1; i >= 0 && L[i].res === 'W'; i--) row++;
