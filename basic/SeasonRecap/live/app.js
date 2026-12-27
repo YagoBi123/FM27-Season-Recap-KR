@@ -416,14 +416,17 @@
     }); [r, st].forEach(function (x) { hdFit.mo.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-n'] }); }); } catch (e) { } }
     var key = st && !isOverlay ? [window.innerWidth, document.documentElement.getAttribute('data-uiskin'), sh, b.classList.contains('lt-keep'), tx ? tx.textContent.length : 0, gd ? gd.textContent.length : 0].join('|') : '';
     if (key === (hdFit.key || '')) return; hdFit.key = key;
-    var lv = 0, set = function (n) { for (var i = 1; i < 8; i++) b.classList.toggle('hd' + i, i <= n); }; if (!key) { set(0); return; } b.classList.add('hdm'); set(0);   // hdm: no transition while measuring (with Windows animations off every size came one step late)
+    var lv = 0, set = function (n) { for (var i = 1; i < 8; i++) b.classList.toggle('hd' + i, i <= n); }; if (!key) { set(0); hdFit.lv = 0; return; }
     var over = function () {
       var R = r.getBoundingClientRect().right, L = 1e9; [].forEach.call(r.children, function (x) { var q = x.getBoundingClientRect(); if (q.width) R = Math.max(R, q.right); });
       var F = 0; [].forEach.call(st.children, function (x) { var q = x.getBoundingClientRect(); if (q.width > 1) { L = Math.min(L, q.left); F = Math.max(F, q.right); } });
       var c = $('club'), w = c && c.clientWidth, g = lv < 6 && w && c.scrollWidth > w + 1 && w < 110;   // the club name keeps a readable length, too
       return R && (L < R + 8 || F > window.innerWidth || g);
     };
-    while (lv < 7 && over()) set(++lv); void st.offsetWidth; b.classList.remove('hdm');
+    if (hdFit.lv !== 0 || over()) {   // a line that is long enough already is only looked at: a class on the page costs a new style for all of it
+      b.classList.add('hdm'); set(0);   // hdm: no transition while measuring (with Windows animations off every size came one step late)
+      while (lv < 7 && over()) set(++lv); void st.offsetWidth; b.classList.remove('hdm'); hdFit.lv = lv;
+    }
     if (!hdFit.re) { hdFit.re = 1; setTimeout(function () { hdFit.key = ''; hdFit(); hdFit.re = 0; }, 500); }   // once more when the new width has settled
   }
   function setLive(kind) {
