@@ -4280,7 +4280,7 @@ function attach(method){
       if(el.dataset.k===key)return;el.dataset.k=key;
       el.querySelector('b').textContent=dd.textContent.trim();
       el.querySelector('em').textContent=rows.length?'오늘 볼 것 '+(rows.length+more):'오늘 볼 것 없음';
-      el.querySelector('i').textContent=rows.slice(0,2).join(' · ');
+      el.querySelector('i').textContent=rows.length>1&&(rows[0]+rows[1]).length<16?rows[0]+' · '+rows[1]:rows[0]||'';
       el.querySelector('s').style.width=Math.max(0,Math.min(100,pass)).toFixed(1)+'%';
       el.querySelector('u').hidden=!pass
     }

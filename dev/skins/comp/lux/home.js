@@ -1,5 +1,5 @@
   // ── 홈: 맨 위 큰 화면은 대회마다 짜임이 다르고 (lux/hero.js 에서 쓰는 것만 붙어요), 아래 세 칸은 같이 써요 ──
-  var HERO = {}, MO = {}, LUX = {};   // LUX[대회] = [짜임, 아래 칸 순서]
+  var HERO = {}, MO = {}, LUX = {}, LOW = {};   // LUX[대회] = [짜임, 아래 칸 순서]
   // 대회마다 하나뿐인 무늬: 가는 선이나 같은 색의 큰 면
   function mot(i) { return '<svg class="cx-ln" viewBox="0 0 1600 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">' + i + '</svg>'; }
   function rep(n, f) { for (var s = '', i = 0; i < n; i++) s += f(i); return s; }
@@ -22,20 +22,17 @@
   function cxStrip(H, n) {
     var R = strip(H, n); return R.length > 1 ? '<div class="cx-ms">' + R.map(function (g) { return '<button type="button" class="' + (g.on ? 'on' : g.past ? 'p r' + g.res : '') + '" ' + g.attr + '><small><span>' + g.date + (g.no ? ' · ' + esc(g.no) : '') + '</span><span>' + g.home + '</span></small><span>' + crest(H.d, H.K, g.opp) + '<b' + lng(g.opp) + '>' + esc(g.opp) + '</b><strong' + (/[가-힣]/.test(g.sc) && !/위/.test(g.sc) ? ' class="k"' : '') + '>' + g.sc + '</strong></span></button>'; }).join('') + '</div>' : '';
   }
-  function cxStars(H, n) { return H.stars.length ? panel('cx-sr', '시즌의 선수', '<div class="g">' + H.stars.slice(0, n || 3).map(function (x) { return '<button type="button" ' + open(x[0]) + '><i>' + face(x[0]) + '</i><strong>' + x[1] + '<small>' + x[2] + '</small></strong>' + sn(x[0], x[3]) + '</button>'; }).join('') + '</div>', 'data-v6tab="stats"') : ''; }
-  function cxRec(H) {
-    var e = H.euro; return e && e.n ? panel('cx-rc', TH.recName || '유럽에서 지금까지', '<div class="g"><strong>' + e.w + '<small>승</small></strong><strong>' + e.d + '<small>무</small></strong><strong>' + e.l + '<small>패</small></strong></div><dl class="cpd"><div><dt>골, 실점</dt><dd>' + e.gf + ', ' + e.ga + '</dd></div>' + (H.me ? '<div><dt>리그 순위</dt><dd>' + H.me.pos + '위</dd></div>' : '') + (e.goal ? '<div><dt>구단 목표</dt><dd title="' + esc(e.goal) + '">' + esc(e.gs || e.goal) + '</dd></div>' : '') + '</dl>', 'data-v6tab="comps"', e.n + '경기') : '';
-  }
+  function cxStars(H, n) { return H.stars.length ? panel('cx-sr' + (H.xr > 1 ? ' ro' : ''), '시즌의 선수', '<div class="g">' + H.stars.slice(0, n || (TH.wide && !H.xr ? 2 : 3)).map(function (x) { return '<button type="button" ' + open(x[0]) + '><i>' + face(x[0]) + '</i><strong>' + x[1] + '<small>' + x[2] + '</small></strong>' + sn(x[0], x[3]) + '</button>'; }).join('') + '</div>', 'data-v6tab="stats"') : ''; }
   function cxRail(H) { return H.T.length ? '<div class="cx-rail" style="--n:' + H.T.length + '">' + H.T.map(function (r, i) { return '<button type="button" class="' + (r.mine ? 'me' : '') + '" ' + tblGo + ' title="' + esc((r.pos || i + 1) + '위 ' + r.team + (H.K.zone && H.K.zone(r.zone) ? '\n' + H.K.zone(r.zone) : '')) + '"><small>' + (r.pos || i + 1) + '</small>' + crest(H.d, H.K, r.team) + '<b>' + r.points + '</b></button>'; }).join('') + '</div>' : ''; }
-  var cxTable = function (H) { return H.T.length ? panel('cp-tb', '순위', table(H, 5), tblGo, played(H)) : ''; };
+  var cxTable = function (H) { return H.T.length ? panel('cp-tb', '순위', table(H, 5 + H.xr), tblGo, played(H)) : ''; };
   var lux = function () { return LUX[document.documentElement.getAttribute('data-comp')] || LUX['']; };
   function cxHero(H) { var L = lux(); H.mid = /[tdhnw]/.test(L[0]); H.big1 = H.mid || L[0] === 's'; heroOf(H); return '<section class="cx cx-' + L[0] + (L[0] === 'f' ? ' cx-p' : '') + (H.live ? ' cx-lv' : '') + '">' + (MO[L[2] || ''] || '') + HERO[L[0]](H) + '</section>'; }
   TH.home = function (H) {
-    var L = lux(), h = cxHero(H);
-    var P = { r: cxRec, t: cxTable, s: cxStars, y: function (H) { return cxStars(H, 2); }, x: todo, w: TH.wide }, B = L[1].replace('|', '');
-    if (B[0] === 'r' && !(H.euro && H.euro.n)) B = 't' + B.slice(1);
-    return h + (L[0] === 'w' ? '' : cxStrip(H, L[3] || 7)) + (/\|/.test(L[1]) ? cxRail(H) : '')
-      + '<div class="cpgr cx-g">' + B.split('').map(function (k) { return P[k](H); }).join('') + '</div>';
+    var L = lux(), h = cxHero(H), g = /\|/.test(L[1]) ? LOW.g(H) : ''; if (/cx-gb/.test(g)) H.xr = 0;   // 골 막대 줄이 남는 높이를 이미 썼어요
+    var P = { t: cxTable, s: cxStars, x: todo, w: TH.wide }, B = L[1].replace('|', ''), C = B.split('').map(function (k) { return (P[k] || LOW[k])(H); });
+    if (B.indexOf('t') < 0) { var z = C.indexOf(''); if (z >= 0) C[z] = cxTable(H); }   // 그 칸에 보여 줄 기록이 아직 없으면 순위표
+    return h + (L[0] === 'w' ? '' : cxStrip(H, L[3] || 7)) + g
+      + '<div class="cpgr cx-g">' + C.join('') + '</div>';
   };
   // 경기 흐름: 위는 홈, 아래는 원정. 가운데 실선에 골 넣은 때를 점으로 찍고 이름을 붙여요
   function cxFlow(V) {

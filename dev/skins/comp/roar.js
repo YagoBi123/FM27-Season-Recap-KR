@@ -1,6 +1,6 @@
   // 유로파 '각진 불꽃': 각진 주황 면과 꺾인 물결 선. 경기 중에는 그 물결이 진짜 경기 흐름이 돼요.
   TH.euro = /유로파|europa/i;
-  LUX = { '': ['p', 'rsx', 'uel', 6] };
+  LUX = { '': ['p', 'qsx', 'uel', 6] };
   TH.big = function (p) {
     return '<div class="uv-rt"><b>' + rate(p) + '</b><small>시즌 평점</small></div><div class="uv-me"><h2>' + esc(clean(p.name)) + '<small>' + [p.number ? p.number + '번' : '', esc(Q.K.pos(p))].filter(Boolean).join(', ') + '</small></h2>' + stats(p) + '</div><button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button>';
   };

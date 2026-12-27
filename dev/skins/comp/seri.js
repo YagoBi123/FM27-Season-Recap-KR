@@ -1,5 +1,5 @@
   // 세리에A: 깎은 보석 같은 푸른 면 앞에 선수가 서고, 판은 모두 아래로 좁아져요. 선발 11명은 한 줄로 선 카드예요.
-  LUX = { '': ['c', 'stx', 'seri'], cit: ['d', 'stx', 'cit'], sci: ['c', 'stx', 'sci'] };
+  LUX = { '': ['c', 'ptx', 'seri'], cit: ['d', 'pox', 'cit'], sci: ['c', 'pfx', 'sci'] };
   TH.big = function (p) {
     return '<button type="button" class="cp-big cp-art" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기">' + face(p) + '</button><div class="cp-bd"><h2>' + esc(clean(p.name)) + '<small>' + who(p) + '</small></h2>' + stats(p) + '</div><div class="cp-rt"><strong>' + rate(p) + '</strong><small>시즌 평점</small><button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button></div>';
   };

@@ -1,6 +1,6 @@
   // 컨퍼런스 '초록 물결': 부드럽게 휘는 물결 위에 경기가 동그라미로 놓이고, 경기 중에는 90분 시계가 돼요.
   TH.euro = /컨퍼런스|conference/i;
-  LUX = { '': ['w', 'tsx', 'ecl', 6] };
+  LUX = { '': ['w', 'osx', 'ecl', 6] };
   TH.big = function (p) {
     var r = +p.rating > 0 && +p.apps > 0 ? Math.max(0, Math.min(1, (p.rating - 5) / 4)) : 0, c = 2 * Math.PI * 46;
     return '<div class="uc-pt"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="z"/><circle cx="50" cy="50" r="46" class="v" stroke-dasharray="' + (c * r).toFixed(1) + ' 400" transform="rotate(-90 50 50)"/></svg><button type="button" class="cp-big" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기">' + face(p) + '</button><strong>' + rate(p) + '<small>평점</small></strong></div><h2>' + esc(clean(p.name)) + '</h2><p class="cp-ps">' + [p.number ? p.number + '번' : '', esc(Q.K.pos(p))].filter(Boolean).join(', ') + '</p>' + stats(p) + '<button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button>';

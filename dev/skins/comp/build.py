@@ -20,9 +20,13 @@ def cut(f, keys):   # lux 파일에서 고른 구역만 (//#열쇠 또는 /*#열
 COL = json.loads(rd('lux/colours.json')); FIRST = {'roar': 'uel', 'road': 'ecl', 'cups': 'fa'}   # 테마를 그냥 골라 쓸 때의 대회
 def lux(k):   # 이 테마의 대회마다 (이름, 짜임, 무늬)
     L = re.search(r'^  LUX = \{(.*)\};', rd(k + '.js'), re.M); return [(a or FIRST.get(k, k), b, c or a or FIRST.get(k, k)) for a, b, c in re.findall(r"'?(\w*)'?: \['(\w)', '[|\w]+', '(\w*)'", L.group(1))] if L else []
+def low(s, K): return re.sub(r'^/\*@(\w)\*/(.*\n)', lambda m: m.group(2) if m.group(1) in K else '', s, flags=re.M)   # /*@열쇠*/ 줄은 그 칸을 쓰는 테마에만
 def luxcss(k):   # 색 + 같이 쓰는 옷 + 이 테마가 쓰는 짜임
     C = lux(k); K = {'p' if b == 'f' else b for _, b, _ in C}
-    return '\n'.join(('html:root%s{%s}' % ('' if i == 0 else '[data-comp="%s"]' % c, COL[c])) for i, (c, _, _) in enumerate(C)) + '\n' + rd('lux/home.css').rstrip('\n') + '\n' + cut('hero.css', K)
+    return '\n'.join(('html:root%s{%s}' % ('' if i == 0 else '[data-comp="%s"]' % c, COL[c])) for i, (c, _, _) in enumerate(C)) + '\n' + low(rd('lux/home.css'), lowk(k)).rstrip('\n') + '\n' + cut('hero.css', K)
+
+def lowk(k):   # 이 테마의 아래 칸에 쓰는 조각 ('|' 는 골 막대 줄 g)
+    L = re.search(r'^  LUX = \{(.*)\};', rd(k + '.js'), re.M); return set(''.join(re.findall(r"\['\w', '([|\w]+)'", L.group(1)))).union('g' if '|' in L.group(1) else '') if L else set()
 
 def art(m): return '--z-art:url("data:image/svg+xml,%s")' % ART[m.group(1)].replace('%', '%25').replace('#', '%23').replace('<', '%3C').replace('>', '%3E').replace('(', '%28').replace(')', '%29')
 
@@ -35,7 +39,7 @@ def out():
         t = rd(k + '.js').rstrip('\n')
         t = "  TH.fonts = { %s };\n" % ', '.join("%s: '%s'" % (a, base64.b64encode(open(os.path.join(H, 'fonts', b + '.woff2'), 'rb').read()).decode()) for a, b in (x.split(':') for x in f.split())) + t
         core = rd('core.js'); core = re.sub(r' */\*<대회\*/\n.*? */\*대회>\*/\n\n?', '', core, flags=re.S) if k in PLAIN else re.sub(r' */\*(?:<대회|대회>)\*/\n', '', core)
-        C = lux(k); core = core.replace('@@LUX@@', rd('lux/home.js').rstrip('\n') + '\n' + cut('hero.js', {'p' if b == 'f' else b for _, b, _ in C}) + '\n' + cut('motif.js', {c for _, _, c in C}))
+        C = lux(k); core = core.replace('@@LUX@@', rd('lux/home.js').rstrip('\n') + '\n' + cut('hero.js', {'p' if b == 'f' else b for _, b, _ in C}) + '\n' + cut('low.js', lowk(k)) + '\n' + cut('motif.js', {c for _, _, c in C}))
         js = core.replace('@@THEME@@', t).replace('@@ID@@', 'claude-' + k).replace('@@KEY@@', k).replace('@@MODE@@', mode).replace('@@NAME@@', name)
         for e in ('ai/SeasonRecapAI', 'basic/SeasonRecap'): yield os.path.join(R, e, 'live', 'mod-claude-%s.js' % k), js
         light = mode == 'light'

@@ -1,6 +1,6 @@
 // 대회마다 하나뿐인 무늬. //#열쇠 로 나뉘고, 그 대회를 쓰는 테마에만 붙어요 (lux/home.js 의 mot, rep)
 //#uel
-  MO.uel = mot('<path fill="#c94400" d="M1080-20h540v460h-690l130-210z"/><path fill="#a83700" d="M1360-20h260v460h-150l50-240z"/><path fill="none" stroke="#ff7a2b" stroke-width="1.6" opacity=".6" d="M640 330l90-46 70 40 90-52 80 46 90-54 40 24"/>');
+  MO.uel = mot('<path fill="#c94400" d="M1080-20h540v460h-690l130-210z"/><path fill="#a83700" d="M1360-20h260v460h-150l50-240z"/>');
 //#liga
   MO.liga = mot('<g fill="#d23a33"><path d="M940 0a420 420 0 0 1 420 420H940z"/><path d="M1360 0h260v420a420 420 0 0 1-260-420z"/></g><path fill="#f5b32c" d="M1360 0h210a210 210 0 0 1-210 210z"/>');
 //#bund

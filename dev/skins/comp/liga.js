@@ -1,5 +1,5 @@
   // 라리가: 둥근 조각이 맞물려요. 앞뒤 아홉 경기가 조각 아홉 장이 되고, 경기 중에는 5분마다 조각 하나가 채워져요.
-  LUX = { '': ['f', 'tsx', 'liga'], cdr: ['d', 'tsx', 'cdr'], sce: ['p', 'tsx', 'sce'] };
+  LUX = { '': ['f', 'tkx', 'liga'], cdr: ['d', 'okx', 'cdr'], sce: ['p', 'fkx', 'sce'] };
   TH.big = function (p) {
     return '<div class="ug-pt cp-art"><button type="button" class="cp-big" ' + open(p) + ' aria-label="' + esc(clean(p.name)) + ' 선수 창 열기">' + face(p) + '</button><strong>' + rate(p) + '<small>평점</small></strong></div><div class="cp-bd"><h2>' + esc(clean(p.name)) + '</h2><p class="cp-ps">' + who(p) + '</p>' + stats(p) + '<button type="button" class="cpb on" ' + open(p) + '>선수 창 열기</button></div>';
   };
