@@ -119,7 +119,7 @@ namespace SeasonReview
                 measured = true;
                 image.UnregisterCallback(fit, TrickleDown.NoTrickleDown);
                 float top = image.worldBound.yMin - view.contentContainer.worldBound.yMin;
-                float room = view.contentViewport.layout.height - top - (index == 2 ? 8f : RxUnit(RxRow) + RxGap + 8f);
+                float room = view.contentViewport.layout.height - top - (index == 2 || index >= 10 ? 8f : RxUnit(RxRow) + RxGap + 8f);
                 float h = image.layout.height;
                 if (room > 100f) _a3Room[key] = room;
                 if (h > room + 1f && room > 100f)

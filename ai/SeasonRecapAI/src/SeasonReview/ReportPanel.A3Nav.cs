@@ -400,7 +400,7 @@ namespace SeasonReview
                 lead.style.fontSize = new StyleLength(Math.Max(18f / _rxPixelsPerUnit, RxType(18f)));
             }
             // recap-a3-fit4 (PC check e22490be R1): a finished season is not a '중간' recap even before the final one opens.
-            string status = _a3Mid ? "전반기 결산" : Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete && A3LeagueOver ? "시즌 종료" : A3LeagueOver ? "리그 종료" : "중간 결산";
+            string status = _a3Mid ? "중간 결산" : Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete && A3LeagueOver ? "시즌 종료" : A3LeagueOver ? "리그 종료" : "중간 결산";
             // recap-draw-v11 (12-23 photo: '시즌 종료 2027.05.03' read as the season's end date next to '최종 결산은 6월 1일부터'): the date is when the record was read
             RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd") + (Rx.Data.Date.HasValue ? " 기준" : ""), 14f, SeasonGold, true, 0f);
             if (A3PartsNow.Any(RxHasDetail))

@@ -123,6 +123,17 @@ namespace SeasonReview
                     return true;
                 }
             }
+            else if (slot.Kind is "cut" or "cutdim")   // mid-cast-v1: the face on a man's card, cut to the card's window
+            {
+                var player = Rx.Data.Players.FirstOrDefault(x => x != null && string.Equals(x.Name, slot.Id, StringComparison.Ordinal));
+                if (player == null || Rx.Doc.Artwork?.Face(player.PersonId) is not { } face || face == Rx.Doc.Artwork.Kit) return false;
+                float side = w * .8f;   // the whole width of the head shows, eyes near the middle
+                shown = Picture(face, side, side, sharp, false);
+                if (shown == null) return false;
+                shown.style.marginLeft = new StyleLength((w - side) / 2f);
+                shown.style.marginTop = new StyleLength(-side * .1f);
+                if (slot.Kind == "cutdim") shown.style.opacity = new StyleFloat(.5f);
+            }
             else if (slot.Kind == "cup")
             {
                 box.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);

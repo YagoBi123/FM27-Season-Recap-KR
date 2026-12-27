@@ -175,7 +175,7 @@ namespace SeasonReview
                         logos.ClubLogo(club) is { } logo && Picture(logo, slot.W * k, slot.H * k) is { } logoPic) { box.Add(logoPic); return; }
                     box.RemoveFromHierarchy();
                     return;
-                case "card": case "cup": case "clublogo":   // cast-look-v1
+                case "card": case "cup": case "clublogo": case "cut": case "cutdim":   // cast-look-v1
                     box.pickingMode = PickingMode.Ignore;
                     if (!A3AirSlot(box, slot, k)) box.RemoveFromHierarchy();
                     return;

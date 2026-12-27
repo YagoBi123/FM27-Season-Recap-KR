@@ -16,6 +16,7 @@ namespace SeasonReview
             internal GChart Big; internal readonly List<GChart[]> Rows = new();
             internal PageLook Look = PageLook.Graph;   // v10: the app's layout in all three looks, each in its own colours
             internal string Face;                       // v10: a player's face in place of the crest (chapter 3)
+            internal MidPage Mid;                        // mid-cast-v1: a page of the half-season recap
             internal AirPage Air;                       // cast-look-v1: chapter 1 of 중계 그래픽 has its own plates
             internal string Crest, Right; internal int Ground = 0x7a1230;   // cast-look-v1: our crest when Club holds a player, the photo's ground
             internal float Width = 1600f;               // v15: a wider page for a wide window; the small charts then share rows
@@ -115,12 +116,13 @@ namespace SeasonReview
             return rows;
         }
 
-        internal static float GraphHeight(GPage p) { if (p.Look == PageLook.Cast) return AirHeight(p); float y = GHeroOf(p); foreach (var (row, w) in GRows(p)) y += GGap + GRowHeight(row, w); return y + 30f; }
+        internal static float GraphHeight(GPage p) { if (p.Mid != null) return MidHeight; if (p.Look == PageLook.Cast) return AirHeight(p); float y = GHeroOf(p); foreach (var (row, w) in GRows(p)) y += GGap + GRowHeight(row, w); return y + 30f; }
 
         internal Picture DrawGraph(GPage p, float scale, List<Slot> slots)
         {
             GraphColours(p.Look);
             var c = Canvas.Empty(p.Width, GraphHeight(p), scale); var k = InkOf(p.Look);
+            if (p.Mid != null) { DrawMid(c, p, slots); return c.Done(); }
             if (p.Look == PageLook.Cast) { DrawAir(c, k, p, slots); return c.Done(); }
             c.Fill(k.Page);
             GraphHero(c, k, p, slots);
