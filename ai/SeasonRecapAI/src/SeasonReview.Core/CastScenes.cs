@@ -219,12 +219,12 @@ namespace SeasonReview
         internal override float Still => 1f; internal override string Rests => "all";
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            float e = Ease(t, 0, .5f), b = Ease(t, .4f, .5f), top = 88 * e, foot = 150 * e, px = 84 + 24 * (1 - b);
+            float e = Ease(t, 0, .5f), b = Ease(t, .4f, .5f), top = 88 * e, foot = 150 * e, px = 84 + 24 * (1 - b), low = k.H - 818;   // film-clear-v1: the three lines end above FM's commentary bar, which lies 8 to 38 over the lower black bar
             k.Box(0, 0, k.W, k.H, 0, 0x05030a, .38f * e);
             k.Box(0, 0, k.W, top, 0, 0, 1); k.Box(0, k.H - foot, k.W, foot, 0, 0, 1);
             float mx = k.W - CloseIn, my = CloseY - 88 * (1 - e); int line = Hot ? 0xffffff : 0xcfc8d8;
             k.Dot(mx, my, 20, 0xffffff, (Hot ? .3f : .13f) * b); k.Line(mx - 7, my - 7, mx + 7, my + 7, line, b, 2.6f); k.Line(mx + 7, my - 7, mx - 7, my + 7, line, b, 2.6f);
-            k.Say(Over, px, 470, 700, 27, c.Accent, b); k.Say(Name, px, 546, 900, 108, 0xffffff, b); k.Say(Under, px, 624, 700, 27, 0xf1ecf6, b);
+            k.Say(Over, px, low + 448, 700, 27, c.Accent, b); k.Say(Name, px, low + 524, 900, 108, 0xffffff, b); k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, b);
             float cx = k.W - 330, cy = k.H - 84;
             k.Show(Home, cx, cy - 24, 48, 48, 0, b); k.Show(Away, cx + 198, cy - 24, 48, 48, 0, b);
             k.Say(Hs, cx + 52, cy, 56, 48, OursHome ? 0xffffff : 0xb9b2c4, b, 0); k.Say(":", cx + 110, cy, 24, 32, 0xb9b2c4, b, 0); k.Say(As, cx + 138, cy, 56, 48, OursHome ? 0xb9b2c4 : 0xffffff, b, 0);
