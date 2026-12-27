@@ -9,7 +9,9 @@ THEMES = {   # 열쇠: (이름, 밝기, 숫자 글꼴)
     'cups': ('단판 승부 중계', 'light', 'fa:bar8 lc:bar9 shield:figt'),
     'roar': ('각진 불꽃 중계', 'dark', 'roar:antn'), 'nova': ('유럽 대항전 중계', 'dark', 'nova:mont'), 'road': ('초록 물결 중계', 'light', 'road:outf'),
     'term': ('데이터 터미널', 'dark', 'term:bar8'),   # 대회와 상관없는 테마: 대회 그림 조각은 빼고 만들어요
+    'docu': ('구단 다큐', 'dark', 'docu:bar7'),   # 위와 같아요
 }
+PLAIN = {'term', 'docu'}   # 대회와 상관없는 테마
 OC = 'polygon(var(--o) 0,calc(100% - var(--o)) 0,100% var(--o),100% calc(100% - var(--o)),calc(100% - var(--o)) 100%,var(--o) 100%,0 calc(100% - var(--o)),0 var(--o))'   # 모서리를 깎은 판: 크기 --o 는 판마다 달라서 이름표가 아니라 그 자리에 풀어 써요
 
 def cut(f, keys):   # lux 파일에서 고른 구역만 (//#열쇠 또는 /*#열쇠*/ 로 시작해요)
@@ -32,7 +34,7 @@ def out():
         if not os.path.exists(os.path.join(H, k + '.js')): continue
         t = rd(k + '.js').rstrip('\n')
         t = "  TH.fonts = { %s };\n" % ', '.join("%s: '%s'" % (a, base64.b64encode(open(os.path.join(H, 'fonts', b + '.woff2'), 'rb').read()).decode()) for a, b in (x.split(':') for x in f.split())) + t
-        core = rd('core.js'); core = re.sub(r' */\*<대회\*/\n.*? */\*대회>\*/\n\n?', '', core, flags=re.S) if k == 'term' else re.sub(r' */\*(?:<대회|대회>)\*/\n', '', core)
+        core = rd('core.js'); core = re.sub(r' */\*<대회\*/\n.*? */\*대회>\*/\n\n?', '', core, flags=re.S) if k in PLAIN else re.sub(r' */\*(?:<대회|대회>)\*/\n', '', core)
         C = lux(k); core = core.replace('@@LUX@@', rd('lux/home.js').rstrip('\n') + '\n' + cut('hero.js', {'p' if b == 'f' else b for _, b, _ in C}) + '\n' + cut('motif.js', {c for _, _, c in C}))
         js = core.replace('@@THEME@@', t).replace('@@ID@@', 'claude-' + k).replace('@@KEY@@', k).replace('@@MODE@@', mode).replace('@@NAME@@', name)
         for e in ('ai/SeasonRecapAI', 'basic/SeasonRecap'): yield os.path.join(R, e, 'live', 'mod-claude-%s.js' % k), js

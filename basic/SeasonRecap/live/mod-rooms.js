@@ -277,12 +277,12 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   // 선택한 Gemini 스킨만 그린다.
   var ownLoadAt = {};
   // own-look-v1: themes with their own menu and 홈 (mod-<id>.js); they take no photos, title bands or club tint.
-  function ownUi() { var r = document.documentElement, u = r.getAttribute('data-uiskin') || ''; return (/^claude-(white|note|epl|liga|bund|seri|road|cups)$/.test(u) && r.getAttribute('data-theme') === 'light' || /^claude-(isle|fcut|nova|roar|term)$/.test(u) && !r.getAttribute('data-theme')) && !document.body.classList.contains('mini'); }   // fcut, nova, roar are dark (no data-theme)
+  function ownUi() { var r = document.documentElement, u = r.getAttribute('data-uiskin') || ''; return (/^claude-(white|note|epl|liga|bund|seri|road|cups)$/.test(u) && r.getAttribute('data-theme') === 'light' || /^claude-(isle|fcut|nova|roar|term|docu)$/.test(u) && !r.getAttribute('data-theme')) && !document.body.classList.contains('mini'); }   // fcut, nova, roar are dark (no data-theme)
   Y.ownUi = ownUi;
   function ownSkin(room, key, live) {
     var uid = document.documentElement.getAttribute('data-uiskin') || '';
     var isGem = on() && ownUi();
-    Object.keys(Y.mods || {}).forEach(function (k) { if (/^claude-(white|note|epl|isle|fcut|nova|liga|bund|seri|roar|road|cups|term)$/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
+    Object.keys(Y.mods || {}).forEach(function (k) { if (/^claude-(white|note|epl|isle|fcut|nova|liga|bund|seri|roar|road|cups|term|docu)$/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
     if (!isGem || !room) return;
     var api = Y.mods && Y.mods[uid];
     if (api && api.paint) { api.paint(ROOMS, room, key, live); return; }

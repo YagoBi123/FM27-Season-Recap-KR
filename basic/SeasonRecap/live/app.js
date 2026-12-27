@@ -3265,7 +3265,7 @@
     return /^(M[LR]|[LR]M)$|^M \([LR]/i.test(t) ? 'M' : { GK: 'GK', RB: 'D', CB: 'D', LB: 'D', CDM: 'M', CM: 'M', CAM: 'M' }[dkKey(p)] || 'ST';
   }
   // own-squad-v1: themes listed here also draw the top of 선수단 › 한눈에 (선발 11 and the picked man) in their own file; the cards below stay as they are.
-  var SQ_OWN = { 'claude-epl': 1, 'claude-fcut': 1, 'claude-nova': 1, 'claude-liga': 1, 'claude-bund': 1, 'claude-seri': 1, 'claude-roar': 1, 'claude-road': 1, 'claude-cups': 1, 'claude-term': 1 };
+  var SQ_OWN = { 'claude-epl': 1, 'claude-fcut': 1, 'claude-nova': 1, 'claude-liga': 1, 'claude-bund': 1, 'claude-seri': 1, 'claude-roar': 1, 'claude-road': 1, 'claude-cups': 1, 'claude-term': 1, 'claude-docu': 1 };
   function sqOwn(d, players, n) {
     var id = uiSkinWant(); if (!SQ_OWN[id] || !uiSkinOwn() || !d.club || state.noClub) return '';
     var m = window.YG && window.YG.mods && window.YG.mods[id];
@@ -5834,7 +5834,7 @@
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   // own-look-v1 (jacob 12-23 '1번은 완전 애플꺼처럼'): a theme listed here is drawn as one light look with its own menu and 홈 (mod-<id>.js); 밝기 is fixed to 화이트 while it is on.
-  var UISK_OWN = { 'claude-white': 'light', 'claude-note': 'light', 'claude-epl': 'light', 'claude-isle': 'dark', 'claude-fcut': 'dark', 'claude-nova': 'dark', 'claude-liga': 'light', 'claude-bund': 'light', 'claude-seri': 'light', 'claude-roar': 'dark', 'claude-road': 'light', 'claude-cups': 'light', 'claude-term': 'dark' };   // isle-v1 · fcut-nova-v1: one dark look each · comp-set-v1: the five competition themes
+  var UISK_OWN = { 'claude-white': 'light', 'claude-note': 'light', 'claude-epl': 'light', 'claude-isle': 'dark', 'claude-fcut': 'dark', 'claude-nova': 'dark', 'claude-liga': 'light', 'claude-bund': 'light', 'claude-seri': 'light', 'claude-roar': 'dark', 'claude-road': 'light', 'claude-cups': 'light', 'claude-term': 'dark', 'claude-docu': 'dark' };   // isle-v1 · fcut-nova-v1: one dark look each · comp-set-v1: the five competition themes
   function uiSkinOwn() { var w = uiSkinWant(); return !!UISK_OWN[w] && UISK.fail !== w; }
   function themeNow() { if (UISK && uiSkinOwn()) return UISK_OWN[uiSkinWant()]; try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
   // fit-v1 (jacob 12-08 14:26–14:29 KST '큰화면들은 양쪽가로를 다 줄여서 … 모두 디폴트화면으로 보게'): under 야고비 6 the 글자 크기 default is 자동 —
@@ -18607,7 +18607,7 @@
       var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = localStorage.getItem('yagobi.uiskin.prev') || ''; } catch (e) { }
       var m = window.YG.mods.uiskin, all = m && m.list ? m.list() : [];
       var nm = function (id) { if (id === 'default') return '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
-      var ids = ['claude-classic', 'pixel-town', 'claude-white', 'claude-note', 'claude-epl', 'claude-isle', 'claude-fcut', 'claude-term', 'claude-nova', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+      var ids = ['claude-classic', 'pixel-town', 'claude-white', 'claude-note', 'claude-epl', 'claude-isle', 'claude-fcut', 'claude-term', 'claude-docu', 'claude-nova', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
       ids = ids.filter(function (id) { return nm(id); }).slice(0, 11);
       var p = document.createElement('div'); p.id = 'thqPop'; p.className = 'thq-pop'; p.setAttribute('role', 'menu');
       p.innerHTML = '<b>화면 테마</b>' + ids.map(function (id) { return '<button type="button" role="menuitem" data-thq="' + esc(id) + '"' + (id === cur ? ' class="on" aria-current="true"' : '') + '>' + (id === cur ? '✓ ' : '') + esc(nm(id)) + '</button>'; }).join('') + '<button type="button" role="menuitem" class="all" data-thq="*">전체 테마 · 색 고르기 →</button>';
