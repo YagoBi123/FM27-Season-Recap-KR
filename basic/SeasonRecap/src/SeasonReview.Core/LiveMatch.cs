@@ -1649,7 +1649,7 @@ namespace SeasonReview
                 || raw.IndexOf("레드", StringComparison.Ordinal) >= 0;
         }
 
-        private static bool IsUnknownNumericIncident(string raw)
+        internal static bool IsUnknownNumericIncident(string raw)
         {
             string t = raw.Trim();
             if (t.Length == 0 || t == "1" || t == "6" || t == "7" || t == "8" || t == "38") return false;

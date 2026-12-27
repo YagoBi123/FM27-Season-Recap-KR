@@ -197,14 +197,14 @@ namespace SeasonReview
                 Say = at == "full" ? BarSay("경기 종료", "FULL TIME") : at == "extra" ? BarSay("연장 전반 종료", "HALF TIME") : BarSay("전반 종료", "HALF TIME"), FootX = .05f, FootW = .9f, FootAt = 1.5f
             };
             var goals = new List<(string Who, bool Ours, int At, StringBuilder When)>();
-            foreach (var (list, home) in new[] { (m.hInc, true), (m.aInc, false) })
-                if (list != null) foreach (var i in list)
-                {
-                    int kind = LiveMatch.GoalIncidentKind(i?.type); if (kind == 0 || string.IsNullOrWhiteSpace(i.p)) continue;
-                    string who = BarName(i.p) + (kind == 2 ? BarSay(" (자책)", " (OG)") : ""), when = FormatMinute(i.time); int minute = FirstMinuteNumber(i.time);
-                    int same = goals.FindIndex(g => g.Who == who); if (same >= 0) { goals[same].When.Append(' ').Append(when); continue; }
-                    goals.Add((who, home == m.mineHome, minute, new StringBuilder(who + "  " + when)));
-                }
+            var named = LiveGoals.Of(m, out int missing);
+            foreach (var g in named)   // goal-rows-v1: under the side that got the goal, own goals too
+            {
+                string who = BarName(g.Who) + (g.Own ? BarSay(" (자책)", " (OG)") : ""), when = FormatMinute(g.Time);
+                int same = goals.FindIndex(x => x.Who == who && x.Ours == (g.Home == m.mineHome)); if (same >= 0) { goals[same].When.Append(' ').Append(when); continue; }
+                goals.Add((who, g.Home == m.mineHome, FirstMinuteNumber(g.Time), new StringBuilder(who + "  " + when)));
+            }
+            if (missing > 0 || named.Exists(g => g.Own)) Plugin.L.LogInfo("[bar] " + missing + " goal(s) without a name, " + m.hs + "-" + m.@as + " " + LiveGoals.Unknown(m));
             if (goals.Count == 0) return show;
             goals.Sort((a, b) => a.At.CompareTo(b.At));
             var texts = goals.Select(g => (Text: g.When.ToString(), g.Ours)).ToList();
