@@ -258,7 +258,8 @@
       if (!chance(0.5)) return null;
       var lg2 = lastGoal(), evs = M.goals.map(function (g) { return g.t; }).concat(M.conc.map(function (c) { return c.t; }), M.bigU, M.bigT), lastEv = evs.length ? Math.max.apply(null, evs) : 0;
       V.d = dU; V.us = s.us || 0; V.ts = s.ts || 0; var on = onPitch(C).sort(function (a, b) { return b.rating - a.rating; }), h1left = 45 - mn;
-      if (lg2 && dU >= 1 && mn - lg2.t >= 15 && !M.conc.some(function (c) { return c.t > lg2.t; })) { V.t = lg2.t; V.n = mn - lg2.t; F.push(['i-lead', '{t}분부터 {n}분째 앞서는 중', '리드 잡은 지 {n}분 됐다', '{n}분째 웃으면서 본다', '앞선 지 {n}분 기분 좋다']); }
+      var ld = M.goals.filter(function (g) { return g.kind === 'open' || g.kind === 'lead' || g.kind === 'turn'; }).pop();   // lead-since-v1: the goal that took the lead, not the last one
+      if (ld && dU >= 1 && mn - ld.t >= 15) { V.t = ld.t; V.n = mn - ld.t; F.push(['i-lead', '{t}분부터 {n}분째 앞서는 중', '리드 잡은 지 {n}분 됐다', '{n}분째 웃으면서 본다', '앞선 지 {n}분 기분 좋다']); }
       if (mn >= 25 && mn - lastEv >= 22 && !s.paused) { V.n = mn - lastEv; F.push(['i-quiet', '{n}분째 큰 장면이 없네', '조용한 지 {n}분 됐다', '{n}분째 잔잔하다 한 방 기다린다', '조용한 {n}분 폭풍 전야 같다', '{n}분 동안 숨 고르는 중']); }
       if (M.redU && mn - M.redU.t >= 10 && dU >= 0) { V.n = mn - M.redU.t; F.push(['i-ten', '10명으로 {n}분째 버틴다', '한 명 없이 {n}분 대단하다', '10명으로 {n}분 박수 친다']); }
       var tired = mn >= 62 ? on.filter(function (p) { return p.cond != null && p.cond <= 58 && p._ps !== 'GK'; })[0] : null; if (tired) { V.pt = last(tired.name); F.push(['i-tired', '{pt} 다리 무거워 보인다', '{pt} 많이 뛰었다 오늘', '{pt} 끝까지 힘내라', '{pt} 오늘 진짜 다 쏟는다']); }
@@ -302,7 +303,9 @@
     M.conc.forEach(function (c) { L.push([c.t, 'c', '실점 · ' + c.us + '-' + c.ts, 3]); });
     M.bigU.forEach(function (t) { L.push([t, 'b', '큰 찬스 놓침', 1]); }); M.bigT.forEach(function (t) { L.push([t, 'b', '위기 넘김', 1]); });
     if (M.redU) L.push([M.redU.t, 'r', '우리 퇴장', 2]); if (M.redT) L.push([M.redT.t, 'r', '상대 퇴장', 2]);
-    L = L.filter(function (e) { return e[0] > 0 && e[0] <= 50; }).sort(function (a, b) { return b[3] - a[3] || a[0] - b[0]; }).slice(0, 3).sort(function (a, b) { return a[0] - b[0]; });
+    L = L.filter(function (e) { return e[0] > 0 && e[0] <= 50; }).sort(function (a, b) { return b[3] - a[3] || a[0] - b[0]; });
+    var all = L.filter(function (e) { return e[3] === 3; }).length;   // recap-all-v1: every goal of the half (three of five were shown), other moments only fill up to three
+    L = L.slice(0, Math.min(8, Math.max(3, all))).sort(function (a, b) { return a[0] - b[0]; });
     return L;
   }
   Y.fcStory = { note: note, line: line, cancel: cancel, recap: recap, _M: function () { return M; }, _store: function (C) { return store(C); }, _save: save };

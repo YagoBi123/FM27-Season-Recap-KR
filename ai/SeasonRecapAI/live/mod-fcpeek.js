@@ -109,7 +109,7 @@
   // every beat of the room; true = the room waits
   function step(C, A, now) {
     var P = C.peek; if (!P) return false; P.esc = A.esc;
-    var over = C.over || C.so, cut = over || !A.on() || !A.live(P.rid) || C.q.some(function (j) { return j.at <= now && (j.sys === 'conc' || j.sys === 'goal' && (j.x && j.x.gn) !== P.gn); });
+    var over = C.over || C.so, cut = over || P.dip || !A.on() || !A.live(P.rid) || C.q.some(function (j) { return j.at <= now && (j.sys === 'conc' || j.sys === 'goal' && (j.x && j.x.gn) !== P.gn); });
     if (!P.on) {
       if (cut) { C.peek = null; return false; } if (now < P.at) return false;
       if (C.spW || (C.snap && (C.snap.us || 0) !== P.gn) || now > P.at + 20000) { if (now > P.at + 20000 || !C.spW) C.peek = null; return false; }

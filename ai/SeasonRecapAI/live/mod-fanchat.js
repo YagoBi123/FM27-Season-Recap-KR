@@ -1813,6 +1813,16 @@
     });
     return scoped;
   }
+  // goal-first-v1 (PC 로마전 12-28, 60′ and 73′: '이야 진짜 세 골 넣었어' stood above the goal's own row): what fans say about a goal waits for its row (8 s at most).
+  function goalFirst(now) {
+    var gs = C.prev && C.prev.fanGoals, moved = 0; if (!gs) return;
+    C.q.forEach(function (j) {
+      if (j.at > now || j.sys) return;
+      var g = goalRecord(reactionId(j));
+      if (g && !g.row && !g.cut && g.meta && now - g.meta.at < 8000) { j.at = now + 600; moved = 1; }
+    });
+    if (moved) C.q.sort(function (a, b) { return a.at - b.at; });
+  }
   function chatReply(j) {
     if (j.re) {
       var parent = C.msgs.slice().reverse().find(function (x) { return x.who && x.who.nick === j.re; });
@@ -1989,6 +1999,24 @@
       var vn = vh.side === 'us' ? s.us : s.ts, vp = vh.side === 'us' ? P.us : P.ts;
       if (now - vh.at > 45000 || (vh.seen && vn < vh.n)) C.varHold = null;
       else if (vn === vh.n && vp === vh.n - 1) { vh.seen = 1; if (vh.side === 'us') s.us = P.us; else s.ts = P.ts; C.spW = 1; }
+    }
+    // goal-lost-v1 (PC 로마전 12-28, 55′: they scored while our cancelled goal was still being settled; the row never came and the chat went 5-0 → 6-1):
+    //   app.js settles the cancelled goal first and counts the new one a read later. Asked in between, cancelledGoal() took the new goal for a
+    //   cancelled one and every line of it was dropped for good. The chat now waits until app.js has counted it (10 s at most).
+    var GS = Y.state && Y.state.gs;
+    if (!C.spW && GS && GS.id === C.id && ((s.us > P.us && s.us > GS.u) || (s.ts > P.ts && s.ts > GS.t))) {
+      if (!C.gsWait) C.gsWait = now;
+      if (now - C.gsWait < 10000) { s.us = Math.min(s.us, P.us); s.ts = Math.min(s.ts, P.ts); C.spW = 1; }
+    } else if (!C.spW) C.gsWait = 0;
+    // dip-hush-v1 (same match, 49′): FM took our goal off at once, app.js waits up to 40 s before it says so, and the room went on shouting '6-0'.
+    //   The cheers still waiting go the moment the score drops; whether the goal is really off is still said only by app.js.
+    if (!C.spW && s.us <= P.us && s.ts <= P.ts && s.us + s.ts === P.us + P.ts - 1) {
+      var dipG = P.fanGoals && P.fanGoals[s.us < P.us ? 'us' + P.us : 'them' + P.ts];
+      if (dipG && !dipG.cut && !dipG.dip) {
+        dipG.dip = 1; C.q = C.q.filter(function (j) { return j.sys || reactionId(j) !== dipG.rid; });
+        if (C.bigX && C.bigX.rid === dipG.rid) { C.bigTo = 0; C.bigSit = ''; C.bigX = null; }
+        if (C.peek && C.peek.rid === dipG.rid) C.peek.dip = 1;
+      }
     }
     if (s.us > P.us) for (var nGoal = P.us + 1; nGoal <= s.us; nGoal++) startGoal(true,nGoal);
     // gs-sus-v1 (PC 6.0.28 볼턴전: '볼턴 0-1' posted for our offside goal FM read on the wrong side): same hold as app.js gsTrack.
@@ -2445,6 +2473,7 @@
         return order(a) - order(b) || a.at - b.at;
       });
     }
+    goalFirst(now);
     // qa522r-v1: ⚽/😣 cards never wait behind a backlog; a stale backlog is trimmed to the newest lines
     for (var qi = 0; qi < C.q.length; qi++) { var qj = C.q[qi]; if (qj.at <= now && (qj.sys === 'goal' || qj.sys === 'conc')) { C.q.splice(qi, 1); qi--; emit(qj); if (qj.sys === 'goal' && /ysk-(flow|sbst|ntag|ln)-/.test(document.body.className)) { try { var sbG = document.getElementById('sbSlim'); if (sbG) { sbG.classList.add('ysk-goalnow'); setTimeout(function () { sbG.classList.remove('ysk-goalnow'); }, 6000);   /* shop9-v1: 점수판 · N호 태그 moments too */
       if (/ysk-ntag-/.test(document.body.className)) setTimeout(function () { try { [].slice.call(sbG.querySelectorAll('.sbh-sl em'), -1).forEach(function (em) { var n = +((/(\d+)\s*호/.exec(em.textContent) || [])[1] || 0); if (n && (n % 10 === 0 || n === 25 || n === 15)) em.classList.add('ys-ms'); }); } catch (e) { } }, 1500); } } catch (e) { } } }   /* flow-v6: a goal lets the flow line move for 6 s */ }
@@ -2465,7 +2494,7 @@
       else if (now - (C.staffAt || 0) > rint(40000, 80000)) { C.staffAt = now; var r0 = Math.random(), lastW = C.msgs.slice(-4).filter(function (m) { return m.who && !m.who.staff; }).pop();
         if (r0 < 0.4) staffSay('bj', chance(0.4) ? 'joke' : chance(0.45) ? 'promo' : 'idle', {}, 0); else if (r0 < 0.65 && lastW) staffSay('bj', 'read', { n: lastW.who.nick }, 600); else if (r0 < 0.85) { var nw = someone(); if (nw) staffSay('mgr', 'greet', { n: nw.nick }, 0); } else if (s.min > 10 && s.min < 80 && !C.seen.poll2) { C.seen.poll2 = 1; poll(0); } else staffSay('mgr', 'notice', {}, 0); }
       else if (chance(0.05) && cfg().don) donate('idle', {}, 0);
-      else if (chance(0.04)) { var sw = pickChatter('jjin'); if (sw) C.q.push({ at: now, subMsg: chance(0.3) ? 1 : rint(2, 36), who: sw, tpl: '', x: {} }); }
+      else if (chance(0.04)) { var sw = pickChatter('jjin'); if (sw && !(C.subSaid || (C.subSaid = {}))[sw.nick]) { C.subSaid[sw.nick] = 1; C.q.push({ at: now, subMsg: sw.sub > 0 ? sw.sub : 1, who: sw, tpl: '', x: {} }); if (!(sw.sub > 0)) sw.sub = 1; } }   /* sub-same-v1 (PC 로마전 12-28: '101개월' badge next to '첫 구독'): the notice says the badge's own months, once a match */
       else if (shTitle() && chance(0.07)) { var tw = someone(); if (tw) C.q.push({ at: now, who: tw, tpl: rnd(SH_TL), x: {} }); }
       else if (C.prev && C.prev.coAsk && reactCoach(c)) { out++; }
       else if (Y.chatLive && chance(0.2) && (function () { try { var rp = Y.chatLive.talk(C); if (rp) { chatReply(rp); return true; } } catch (e) { } return false; })()) { }   // chatlive-v1: @replies
@@ -2483,6 +2512,7 @@
   function emit(j) {
     var rid = reactionId(j);
     if (!rid) return emitLine(j);
+    if (j.sys === 'goal' || j.sys === 'conc') { var gr = goalRecord(rid); if (gr) gr.row = 1; }   // goal-first-v1
     return goalJobs(rid,function () { return emitLine(j); });
   }
   // talk2: the real words, after token expansion. Keep the room's seen map on hand-off.
