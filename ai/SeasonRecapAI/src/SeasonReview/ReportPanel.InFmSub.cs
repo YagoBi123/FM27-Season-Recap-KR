@@ -99,6 +99,7 @@ namespace SeasonReview
             }
         }
 
+        private DateTime _subAskedAt;
         private void LookSub()
         {
             var d = LiveMatch.MatchNow;
@@ -111,6 +112,7 @@ namespace SeasonReview
             int clock = d.time == null ? -1 : FirstMinuteNumber(d.time);
             _subHome.Read(d.hMen, true, d.mineHome || both, ht || _subHt, clock, d.hInc, _subQueue);
             _subAway.Read(d.aMen, false, !d.mineHome || both, ht || _subHt, clock, d.aInc, _subQueue);
+            if ((_subHome.Waiting || _subAway.Waiting) && (DateTime.UtcNow - _subAskedAt).TotalSeconds >= 2.5) { _subAskedAt = DateTime.UtcNow; LiveMatch.ReadWanted = true; }   // sub-soon-v1: not one more read in 10 to 30 s, now
             _subHt = ht || (_subHt && FirstMinuteNumber(d.time) is 45 or 46);
             if (!both)
             {
@@ -123,7 +125,12 @@ namespace SeasonReview
                 for (int i = 0; i < _subQueue.Count; ++i)
                 {
                     var q = _subQueue[i]; if (!q.Due(d)) continue;
-                    if (_barsOn) { _subQueue.RemoveAt(i); SubBar(d, q); break; }   // bar-moments-v1: all of them at once, in the competition's look
+                    if (_barsOn)
+                    {
+                        _subQueue.RemoveAt(i--); bool late = q.Late(d); Plugin.L.LogInfo("[sub] " + (q.Home ? "home " : "away ") + q.Minute + ", " + q.Pairs.Count + " on, known at " + d.time + (late ? ": too late for a bar" : ""));
+                        if (late) continue;
+                        SubBar(d, q); break;
+                    }   // bar-moments-v1: all of them at once, in the competition's look
                     var pair = q.Pairs[0];
                     q.Pairs.RemoveAt(0);
                     if (q.Pairs.Count == 0) _subQueue.RemoveAt(i);
