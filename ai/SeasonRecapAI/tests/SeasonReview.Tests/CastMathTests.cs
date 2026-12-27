@@ -76,9 +76,20 @@ namespace SeasonReview.Tests
             Assert.False(At(88, 33, 1)); Assert.False(At(93, 34, 1)); Assert.False(At(100, 35, 1));                 // struck: wait and see
             for (int i = 0; i < 5; i++) Assert.False(At(103, 40, 2)); Assert.True(At(103, 40, 2)); Assert.Equal("offU", Kind());
             Assert.False(At(60, 34, 2)); Assert.False(At(18, 34, 2));                                               // too soon after the last word
-            now += 20000; Assert.False(At(50, 34, 2)); Assert.False(At(40, 34, 2)); Assert.True(At(17, 34, 2)); Assert.Equal("nearT", Kind());
+            now += 20000; Assert.False(At(50, 34, 2)); Assert.False(At(40, 34, 2)); Assert.False(At(28, 34, 2)); Assert.True(At(17, 34, 2)); Assert.Equal("nearT", Kind());
             Assert.False(At(12, 34, 2)); Assert.False(At(5, 34.5, 2)); Assert.False(At(0.1, 35, 2)); for (int i = 0; i < 20; i++) Assert.False(At(0.1, 35, 2)); Assert.Equal("nearT", Kind());   // in the net
             Assert.False(BallTalk.Feed(ring, 0, now)); BallTalk.Clear();
+        }
+
+        [Fact]
+        public void Between_two_clips_nothing_is_told()
+        {
+            long now = 500000; int slice = 0; var ring = new CastMath.Ring(); BallTalk.Clear(); BallTalk.Ask(now);
+            for (int i = 0; i < 60; i++) { double x = i % 2 == 0 ? 92 : 70; ring.Next().Slice = slice += 45; Put(ring, now += 250, x, 34, (9, 1, x, 34.5), (1, 2, 104, 34)); Assert.False(BallTalk.Feed(ring, 1, now)); }
+            Assert.False(CastMath.Fresh(ring, now - 1000)); Assert.True(CastMath.Fresh(ring, now));
+            // a ball that is in the air already when a clip begins: nobody knows from where
+            var late = new CastMath.Ring(); long ms = 0; for (int i = 0; i < 9; i++) Put(late, ms += 250, 20 + 5 * i, 30, (9, 1, 20, 30)); Put(late, ms += 250, 61, 30, (8, 1, 61, 30)); Put(late, ms += 250, 61.5, 30, (8, 1, 61, 30));
+            Assert.False(CastMath.LongBall(late, out _, out _, out _));
         }
 
         [Fact]

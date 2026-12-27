@@ -106,7 +106,7 @@ namespace SeasonReview
             bool high = now.BallX > CastMath.Length / 2; double spot = high ? CastMath.Length - 11 : 11, mid = CastMath.Width / 2, line = high ? CastMath.Length : 0;
             for (int i = 0; ; i++)   // it has lain there for half a second
             {
-                if (ring.Back(i) is not { } l || Far(l.BallX, l.BallY, spot, mid) > 1.1) return null;
+                if (ring.Back(i) is not { } l || Far(l.BallX, l.BallY, spot, mid) > 1.1 || i > 0 && ring.Back(i - 1).Cut) return null;
                 if (now.Ms - l.Ms >= 500) break;
             }
             int man = -1, keeper = -1, inside = 0; double near = 14, back = 3;
@@ -149,7 +149,7 @@ namespace SeasonReview
                 if (X(l.BallX, right) >= 103.7 && Math.Abs(l.BallY - CastMath.Width / 2) < 4.2) return null;   // in the net, or as good as
                 if (Near(l) && ring.Back(i + 1) is { } before && !Near(before)) { at = i; break; }
             }
-            if (at < 0 || now - ring.Back(at).Ms < 1500) return null;
+            if (at < 0 || now - ring.Back(at).Ms < 1500 || !CastMath.Fresh(ring, ring.Back(at).Ms)) return null;
             int shot = -1, man = -1;
             for (int i = at + 1; ring.Back(i) is { } l && ring.Back(at).Ms - l.Ms <= 2000; i++) { if (!Joined(l, ring.Back(i - 1))) return null; int side = Holder(l, out man); if (side == 2) return null; if (side == 1) { shot = i; break; } }
             if (shot < 0) return null;

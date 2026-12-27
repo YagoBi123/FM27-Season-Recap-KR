@@ -37,7 +37,7 @@ namespace SeasonReview
                     if (_castLine is not { } line) return null; _castLine = null; if (at - _castLineSeen > 10000) return null;
                     return _castLineSide == 2 ? new CastOffside { S = line, Theirs = true, Name = CastFoeName(m, line.No), When = when } : CastHim(new CastOffside { S = line, When = when }, line.No);
                 case "bat": return GoalClip.Tried(m.mineHome, 0, 1500, 9000) is { All: { Count: >= 3 } all } today && all[^1].Result != 'g' && today.Ms != _castBatMs ? CastBatOf(today) : null;
-                case "miss": return CastPlay.Missed(ring, right, at) is { } wide ? CastHim(new CastWide { S = wide, When = when }, wide.No) : null;
+                case "miss": return CastPlay.Missed(ring, right, at) is { } wide && CastMath.Fresh(ring, wide.Ms) ? CastHim(new CastWide { S = wide, When = when }, wide.No) : null;
                 case "clutch": return CastPlay.Stopped(ring, right, CastKeeperNo()) is { } held ? new CastHeld { S = held, Name = held.No + "번 " + CastWho(held.No), When = when } : null;
                 case "pull": return CastPlay.Drew(ring, right) is { } pull ? CastHim(new CastPull { S = pull, To = CastWho(pull.To), When = when }, pull.From) : null;
                 default: return null;

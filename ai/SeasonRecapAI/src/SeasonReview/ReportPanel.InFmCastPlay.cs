@@ -132,9 +132,9 @@ namespace SeasonReview
         {
             if (_castScenesUp >= CastSceneMost && CastAmount.Cap(_castCaps, "shot") < 0) return null;   // the total of 적게, 보통 and 많이 goes first
             var ring = _castFeed.Ring; long at = Environment.TickCount64; string side = CastStore.WantSide; int foe = CastStore.WantFoe;
-            CastPlay.Shot shot = null; bool looked = false; CastPlay.Shot Shot() { if (!looked) { looked = true; shot = CastPlay.Struck(ring, right, at) is { Goal: false } s ? s : null; } return shot; }
+            CastPlay.Shot shot = null; bool looked = false; CastPlay.Shot Shot() { if (!looked) { looked = true; shot = CastPlay.Struck(ring, right, at) is { Goal: false } s && CastMath.Fresh(ring, s.Ms) ? s : null; } return shot; }
             // 23. the man of theirs the 비서 named before the kick-off: his shot comes before everything else
-            if (foe > 0 && CastMayCome("wall") && CastPlay.Struck(ring, right, at, 2) is { Goal: false, Block: >= 2 } his && his.No == foe && once("foe")) return new CastWall { S = his, Theirs = true, Name = CastFoeName(m, foe), When = when };
+            if (foe > 0 && CastMayCome("wall") && CastPlay.Struck(ring, right, at, 2) is { Goal: false, Block: >= 2 } his && his.No == foe && CastMath.Fresh(ring, his.Ms) && once("foe")) return new CastWall { S = his, Theirs = true, Name = CastFoeName(m, foe), When = when };
             // 22. the side the 비서 advised
             if (side.Length > 0 && _castOn.Contains("more") && _castFeed.Moving && lasts && CastPlay.Free(ring, right) is { } there && there.Left == (side == "L") && once("more")) { CastStore.SideDone(); return new CastMore { S = there, When = when, Best = "비서가 말한 쪽" }; }
             var order = new List<string>(); foreach (string kind in CastSceneKinds) if (CastMayCome(kind)) order.Add(kind);
@@ -156,9 +156,9 @@ namespace SeasonReview
                     case "mouth": if (Shot() is { In: true } i) scene = CastHim(new CastMouth { S = i, When = when }, i.No); break;
                     case "again": if (Shot() is { Metres: <= 20 } r && CastPlay.Copy(ring, right, r) is { } reel) scene = new CastAgain(reel) { Name = name(r.No), When = when }; break;
                     case "sprint":
-                        if (_castRun is { } run && at - run.Ms < 3000) { _castRun = null; var s = CastHim(new CastSprint { S = run, When = when }, run.No); if (_castTopRun.Beaten(run.Metres, 1)) (s.Best, s.Was) = ("오늘 가장 긴 질주", "전 " + Math.Round(_castTopRun.Before).ToString("0", CultureInfo.InvariantCulture) + "m"); scene = s; }
+                        if (_castRun is { } run && at - run.Ms < 3000 && CastMath.Fresh(ring, run.Ms)) { _castRun = null; var s = CastHim(new CastSprint { S = run, When = when }, run.No); if (_castTopRun.Beaten(run.Metres, 1)) (s.Best, s.Was) = ("오늘 가장 긴 질주", "전 " + Math.Round(_castTopRun.Before).ToString("0", CultureInfo.InvariantCulture) + "m"); scene = s; }
                         break;
-                    case "dribble": if (_castSolo is { } solo && at - solo.Ms < 3000) { _castSolo = null; _castSolos.TryGetValue(solo.No, out int turn); scene = CastHim(new CastDribble { S = solo, Turn = turn, When = when }, solo.No); } break;
+                    case "dribble": if (_castSolo is { } solo && at - solo.Ms < 3000 && CastMath.Fresh(ring, solo.Ms)) { _castSolo = null; _castSolos.TryGetValue(solo.No, out int turn); scene = CastHim(new CastDribble { S = solo, Turn = turn, When = when }, solo.No); } break;
                     case "back": if (CastPlay.Regain(ring, right) is { } back) scene = new CastBack { S = back, When = when }; break;
                     case "keeper": if (CastKeeperNo() is > 0 and var no && CastPlay.Sweeper(ring, right, no) is { } far) scene = CastHim(new CastKeeper { S = far, When = when }, no); break;
                     case "over": if (_castFeed.Moving && lasts && CastPlay.Over(ring, right) is { } pass) scene = new CastOver { Pass = pass, From = name(pass.From), To = name(pass.To), When = when }; break;
