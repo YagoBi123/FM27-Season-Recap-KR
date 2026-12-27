@@ -17,12 +17,13 @@ namespace SeasonReview
     ///    game (a read like any other of ours) and the same picture is asked for by the same name, "newgen_ID", so a man nobody has opened
     ///    in FM gets his face too;
     /// 2. a face drawn live in 3D: only copied after FM drew it for its own screen, because drawing one is heavy.
-    /// Main thread, never in a match (the caller checks), one man at a time and one new man a second at most, nothing at all while no face is
-    /// missing. PNG packing and the file run on a worker with plain bytes only.
+    /// Main thread, never in a match (the caller checks), one man at a time, nothing at all while no face is
+    /// missing. face-more-v1: three a second instead of one in two (the steps of one man stay in frames of their own), and one a second as soon as
+    /// one step was slow. PNG packing and the file run on a worker with plain bytes only.
     /// </summary>
     internal static class FaceGrab
     {
-        private const int Size = 192;
+        private const int Size = 192, Step = 50;
         private const string Root = "YagobiFace";
         private static long _next, _nextFind;
         private static bool _off, _saidMode;
@@ -46,11 +47,11 @@ namespace SeasonReview
 
         internal static bool Due()
         {
-            if (_off || (_id == 0 && !FmFaces.Any)) return false;
+            if (_off) return false;
             long now = Environment.TickCount64;
             if (now < _next) return false;
-            _next = now + (_id == 0 ? 1000 : 50);
-            return true;
+            _next = now + (_id == 0 ? 1000 : Step);
+            return _id != 0 || FmFaces.Any;
         }
 
         internal static void Tick()
@@ -72,7 +73,9 @@ namespace SeasonReview
                 Plugin.L.LogWarning("[fm-face] off: " + e.GetType().Name + ": " + e.Message);
                 try { Drop(); } catch (Exception) { }
             }
-            _worst = Math.Max(_worst, (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency);
+            double took = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+            _worst = Math.Max(_worst, took);
+            if (took > 6) _next = Environment.TickCount64 + 1000;   // a slow PC, or FM is busy
         }
 
         // ---- 1. ready-made pictures ----
@@ -83,6 +86,7 @@ namespace SeasonReview
             if (b == null) return;
             uint id = FmFaces.Next(i => FmLink.Person(i) != null);
             if (id == 0) { Sum(); return; }
+            _next = Environment.TickCount64 + Step;
             _id = id; _folder = FmFaces.Folder; _until = Environment.TickCount64 + 3000;
             _owner ??= new Il2CppSystem.Object();
             _callback ??= (Action<Bindings.Key, TypedValue>)((_, _) => { });
@@ -159,7 +163,7 @@ namespace SeasonReview
             var load = _load; _load = null;
             Let();
             load?.Release();
-            _next = Environment.TickCount64 + 1000;
+            _next = Environment.TickCount64 + 200;
         }
 
         /// <summary>One line whenever everybody who can be asked about has been, so a log with no face in it still says why.</summary>

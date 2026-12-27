@@ -106,7 +106,7 @@
   // 그림 쓰는 자리가 화면에 실제로 있을 때만 불러와요 (방마다 미리 다 부르지 않음)
   var SEL = [['home1', '.card.bmcard'], ['pitch2', '.lg-head.lg-ban'], ['empty2', '.card.sc-empty'], ['arch2', '.card.tr-hero'], ['arch1', '#view-trophy .cabinet'],
     ['conf', '.rc-page.land'], ['paper1', '.card.paper .book,.ol-sheet'], ['tiers', '.badge.bronze,.badge.silver,.badge.gold'], ['trophy2', '.card.lvcard'],
-    ['terr', '.ch6-fan .card.v6-lead'], ['media', '.ch6-press'], ['ht2', '.hts2'], ['tunnel', '#overlay:not([hidden]) .overlay-card'], ['shop2', '#ysk-shop'], ['shop1', '#ysk-shop']];
+    ['terr', '.ch6-fan .card.v6-lead'], ['ht2', '.hts2'], ['tunnel', '#overlay:not([hidden]) .overlay-card'], ['shop2', '#ysk-shop'], ['shop1', '#ysk-shop']];
   function scan() { if (A.on !== true) return; if (!LOAD.cup && document.body.style.getPropertyValue('--mgbm') && document.querySelector('.card.bmcard')) need('cup'); for (var i = 0; i < SEL.length; i++) if (!LOAD[SEL[i][0]] && document.querySelector(SEL[i][1])) need(SEL[i][0]); }
   function today() { try { var d = Y.state.data, r = d && d.recent && d.recent[0]; return r && r.date && r.date === d.gameDate ? r.res : ''; } catch (e) { return ''; } }
   function live() { try { var m = Y.state.data.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
@@ -187,6 +187,6 @@
   }
   window.addEventListener('yagobi:uiskin', function () { A.look = ''; if (A.on) setTimeout(look, 120); });
   window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.art') return; try { if (A.kind) ov(A.kind); else if (A.room !== null) { A.look = ''; room(Y.art._key, A.room); } } catch (x) { } });
-  Y.art = { room: function (key, rk) { Y.art._key = key; try { room(key, rk); } catch (e) { } }, ov: function (k) { try { ov(k); } catch (e) { } }, redo: function () { A.look = ''; A.on = null; try { room(Y.art._key, A.room); } catch (e) { } } };
+  Y.art = { pic: function (n) { try { if (localStorage.getItem('yagobi.art') !== 'off') need(n); } catch (e) { } }, room: function (key, rk) { Y.art._key = key; try { room(key, rk); } catch (e) { } }, ov: function (k) { try { ov(k); } catch (e) { } }, redo: function () { A.look = ''; A.on = null; try { room(Y.art._key, A.room); } catch (e) { } } };
   if (Y.artWant) { var w = Y.artWant; Y.artWant = null; w(); }
 })();

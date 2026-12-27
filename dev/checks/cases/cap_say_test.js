@@ -38,6 +38,14 @@ const folder = process.argv[2] || 'ai/SeasonRecapAI/live';
   s = await say('상대가 왼쪽으로 계속 들어와요. 그쪽 수비를 한 명 더 붙이고 라인을 조금 내려 봐요. 그다음에 빠르게 역습을 나가면 기회가 와요.');
   assert.ok(s.p.length > 1 && s.p.length <= 3 && words(s).every(w => w.length <= 60), 'a long line turns pages');
 
+  // cap-stop-v1: a picture that was the only end of a sentence leaves a full stop; one after a full stop, or at the very end, leaves nothing
+  s = await say('내가 끝까지 응원할게 📣 반대편으로 한 번 돌려 보자.');
+  assert.equal(words(s).join(' '), '내가 끝까지 응원할게. 반대편으로 한 번 돌려 보자.');
+  s = await say('좋아요! 🎉 이대로 가요 💪');
+  assert.equal(words(s).join(' ').replace(/\s+/g, ' ').trim(), '좋아요! 이대로 가요');
+  s = await say('한 골 따라가면 그때 ⚡ 따라갈 때로 가요.');
+  assert.equal(words(s).join(' ').replace(/\s+/g, ' '), '한 골 따라가면 그때 따라갈 때로 가요.', 'a sentence that goes on gets no full stop');
+
   // cap-look-stay-v1 (jacob 12-26 15:33 KST): this line came out in the older look; every word of it has to reach FM in pieces
   const long = '후반 계획: 두 골 이상 차이야. 플레이 성향은 그대로 두고 골 차부터 지켜. 일찍 올리면 뒷공간이 열려 더 먹어 (막판 운영표). 한 골 따라가면 그때 한 단계 올려 (FM: 전술 › 플레이 성향).';
   s = await say(long, { k: 'half' });

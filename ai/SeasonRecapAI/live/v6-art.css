@@ -32,7 +32,6 @@ body.mgart .card.lvcard{background:linear-gradient(90deg,rgba(var(--mgc),.97) 0,
 /* ⑪ 클럽하우스: 팬 광장 (머플러, 팀 색) · 미디어 */
 body.mgart .ch6-fan .card.v6-lead{background:linear-gradient(90deg,rgba(var(--mgc),.97) 0,rgba(var(--mgc),.84) 50%,rgba(var(--mgc),.18) 100%),var(--mgt-terr,var(--mga-terr)) right 0 top 35%/50% auto no-repeat,rgb(var(--mgc))!important}
 body.mgart.mgl .ch6-fan .card.v6-lead{background:linear-gradient(90deg,rgb(var(--mgc)) 0,rgb(var(--mgc)) 50%,rgba(var(--mgc),.72) 62%,rgba(var(--mgc),.55) 100%),var(--mgt-terr,var(--mga-terr)) right 0 top 35%/50% auto no-repeat,rgb(var(--mgc))!important}
-body.mgart .ch6-press{background:linear-gradient(90deg,rgba(var(--mgc),.93) 0,rgba(var(--mgc),.6) 100%),var(--mga-media) center 45%/cover,rgb(var(--mgc))!important}
 /* ⑫ 상점 */
 body.mgart #ysk-shop .sh-hd{background:linear-gradient(90deg,rgba(var(--mgp),.95) 0,rgba(var(--mgp),.72) 30%,rgba(var(--mgp),.38) 100%),var(--mga-shop2) center 40%/cover,rgb(var(--mgp))!important}
 body.mgart #ysk-shop .sh-dealrow{background-image:linear-gradient(rgba(var(--mgp),.66),rgba(var(--mgp),.85)),var(--mga-shop1)!important;background-size:cover!important}

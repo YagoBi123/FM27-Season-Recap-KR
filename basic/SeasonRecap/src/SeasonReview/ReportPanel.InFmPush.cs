@@ -136,10 +136,9 @@ namespace SeasonReview
 
         private void LookInFmPush(DateTime now)
         {
-            PumpPushFaceUpload();
-            PumpAssistantFaceUpload();
+            using (TimeHitch("push", "faces")) { PumpPushFaceUpload(); PumpAssistantFaceUpload(); }
             InFmPushStore.CapFace = _ipAsstTex != null ? _ipAsstId ?? "" : "";
-            if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) ParseInFmPushBody(now, raw);
+            if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) using (TimeHitch("push", "message")) ParseInFmPushBody(now, raw);
 
 
 

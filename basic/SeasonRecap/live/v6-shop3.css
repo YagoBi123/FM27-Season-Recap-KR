@@ -1,8 +1,8 @@
 /* 코인샵 3차 (sh3-v1, 6.0.9) · looks bought in the shop's 한 번 쓰기 / 큰 목표, drawn by app.js from 'yagobi.sh3'. Loaded only once something was bought. All static. */
 /* 🎴 카드 리마스터: a fixed chrome sheen + "/25" */
-.ycard.ysk-rem{box-shadow:0 0 0 1px #e5e7eb,0 0 0 3px #6b7280,0 6px 18px rgba(0,0,0,.45)}
-.ycard .yc-chrome{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.28) 30%,rgba(186,230,253,.18) 38%,transparent 50%,rgba(255,255,255,.14) 70%,transparent 82%);mix-blend-mode:screen}
-.ycard .yc-remx{position:absolute;z-index:4;right:6px;top:34%;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.04em;color:#111827;background:linear-gradient(90deg,#f3f4f6,#cbd5e1,#f3f4f6);border-radius:3px;padding:0 4px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.yfc.ysk-rem{box-shadow:0 0 0 1px #e5e7eb,0 0 0 3px #6b7280,0 6px 18px rgba(0,0,0,.45)}
+.yfc .ykc-sh{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.28) 30%,rgba(186,230,253,.18) 38%,transparent 50%,rgba(255,255,255,.14) 70%,transparent 82%);mix-blend-mode:screen}
+
 /* 🏅 업적 금박 각인 */
 .badge.ysk-gild{border-color:#d4af37!important;background:linear-gradient(160deg,rgba(212,175,55,.22),rgba(212,175,55,.04) 60%)!important;box-shadow:inset 0 0 0 1px rgba(245,210,122,.55)}
 .badge.ysk-gild b{color:#f5d27a!important}

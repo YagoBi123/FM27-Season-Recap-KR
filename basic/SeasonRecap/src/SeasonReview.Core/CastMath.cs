@@ -85,7 +85,7 @@ namespace SeasonReview
         internal sealed class Look
         {
             internal const int Most = 24;
-            internal long Ms; internal double BallX, BallY; internal int Men;
+            internal long Ms; internal double BallX, BallY; internal int Men, Slice = -1;   // Slice: FM's own clock of the match, four a second; -1 = not known
             internal readonly int[] No = new int[Most], Side = new int[Most];
             internal readonly double[] X = new double[Most], Y = new double[Most];
 

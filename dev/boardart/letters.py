@@ -14,7 +14,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 root = pathlib.Path(__file__).resolve().parents[2]
 ks = [bytes((a, b)).decode('euc-kr') for a in range(0xB0, 0xC9) for b in range(0xA1, 0xFF)]
-chars = [chr(c) for c in range(0x20, 0x7F)] + [chr(c) for c in range(0xA1, 0x180)] + ks + list('ŞşȘșȚțƠơƯưẞ–—‘’“”…′·•▲▼△▽↑↓→←−×%힣')
+# rare-letter-v1 (12-27): syllables foreign names and spoken words use beyond those (no last sound, or n l m ng), single jamo (ㅋㅋ ㅠㅠ), Vietnamese letters, money signs
+more = [chr(c) for c in range(0xAC00, 0xD7A4) if (c - 0xAC00) % 28 in (0, 4, 8, 16, 21)] + [chr(c) for c in range(0x3131, 0x3164)] + [chr(c) for c in range(0x1EA0, 0x1EFA)] + list('₺₤₹₽₴₫₦₱₪')
+chars = [chr(c) for c in range(0x20, 0x7F)] + [chr(c) for c in range(0xA1, 0x180)] + ks + more + list('ŞşȘșȚțƠơƯưẞ–—‘’“”…′·•▲▼△▽↑↓→←−×%힣€₩')
 UP = 1000   # units of the pack
 
 def load(w):

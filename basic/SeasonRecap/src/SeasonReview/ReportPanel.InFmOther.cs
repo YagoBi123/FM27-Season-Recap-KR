@@ -68,6 +68,7 @@ namespace SeasonReview
             // What the page tells about the one man of a card: "자리|AMC;평점|7.1;경고|1장". One string, so rows stay comparable.
             private static string RowMore(JsonElement r)
             {
+                if (JsonStr(r, "s") is { Length: > 2 and <= 60 } brief) return brief;   // far-short-v1: "맨유|토트넘", a game elsewhere
                 string s = JsonStr(r, "pos") is { Length: > 0 and <= 8 } pos ? "자리|" + pos : "";
                 if (!r.TryGetProperty("x", out var list) || list.ValueKind != JsonValueKind.Array) return s;
                 int n = 0;

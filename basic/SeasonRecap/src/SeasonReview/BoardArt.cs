@@ -34,7 +34,7 @@ namespace SeasonReview
                 Track = 0x3a1f55, Quiet = 0xdccbec, Row = 0x501c4c, Mid = -1, Chip = -1, Rail = 0x2f1846,
                 Head = -1, Num = -1, Mark = 0xffc84a, End = -1;   // End: the panel's last colour where it is not Side3; Head: a band behind the name of the card; Num: large figures (-1 = Ink); Mark: the colour of "here". Mid: a third plate colour at 58%; Chip: field under the minute
             internal float Round = 8f, Slant = 36f;
-            internal string Wear = ""; internal bool Light;   // the overlay theme (BoardArt.Dress.cs); a pale plate
+            internal string Wear = ""; internal bool Light, Fine;   // the overlay theme (BoardArt.Dress.cs); a pale plate; thin bars and the accent for the word that counts
             internal int Big => Num < 0 ? Ink : Num;
             /// <summary>A colour that was chosen for a dark plate, dark enough to read on a pale one; on a coloured shirt lighter until it reads (4 to 1).</summary>
             internal int Say(int ink)

@@ -434,7 +434,8 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     return '<details class="pm-home pm-lead-f"' + (open ? ' open' : '') + '><summary>📊 ' + (+at.slice(5)) + '월 기록 리더</summary>' + stats + '</details>';
   }
   // pm-pair-v1 (jacob 12-16 '이달의선수를 왼쪽끝으로 옮기고 골을 오른쪽으로 … 딱 맞게'): shelf left, ranking right in one row
-  function records(d) { var a = shelf(d, sync(d, false)), b = ranking(d, picked, true); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
+  function records(d) { var a = shelf(d, sync(d, false)); if (document.body.classList.contains('v6')) return a;   // tabs-49-v1: the league's top ten is 분석실 › 선수 지표 › 리그 TOP
+    var b = ranking(d, picked, true); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
   // pm-mvp-v1 (디자인팀 12-22, 2차 19번): a month without an award shows that month's best average rating of ours instead of an
   // empty box (same pick as the 월간 보고: YG.monthMvp). Finished months only; the award trophy keeps its own tile.
   function mvpOf(d, ym) {

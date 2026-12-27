@@ -1181,7 +1181,7 @@ namespace SeasonReview
                 var image = kind switch
                 {
                     "crest" => art.Crest,
-                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? art.Kit,   // fm-face-v2: FM's own face counts at once, not only from the next read
+                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? (id is uint man && FmFaces.IsNewgen(man) ? null : art.Kit),   // fm-face-v2: FM's own face counts at once. face-more-v1: no kit for a newgen, it was kept as his picture and his face never got in
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
                     "comp" => art.Trophy(name),
@@ -1198,6 +1198,7 @@ namespace SeasonReview
             }
             catch (Exception) { png = null; }
             if (Pictures.Count < 400 && (png != null || kind != "face")) Pictures[key] = png;   // a missing face may still come (fm-face-v2)
+            if (png == null && kind == "face" && id is uint shown) FmFaces.First(shown);
             return png;
         }
     }

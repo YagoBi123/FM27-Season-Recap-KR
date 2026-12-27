@@ -4,7 +4,6 @@ body.v6 #main#main :is(.cst-card,.md-panel,.d-panel){box-shadow:var(--z-sh,none)
 body.v6 #main#main .view .card>h3:first-child,body.v6 #main#main .match642 .md-panel>.md-head:first-child,body.v6 #main#main .d642 .d-panel>header:first-child{background:transparent;border-bottom:1px solid var(--z-l)}
 .own-shell #main .cst-card>.cst-hd,body.v6 #main #view-game .mt-title.mt-title,body.v6 #main #view-squad table thead th,body.v6 #main .match642 .md-grid.md-grid th,#view-scout .sce-steps li,body.v6 #view-game .mt-stake{background:var(--z-hd)!important}
 body.v6 #main :is(.ach-tabs,.rv-tabs,.ns-tabs,.dk-ltab,.gr-sw)>button.on.on{background:var(--z-b1)!important;border-color:var(--z-b1)!important;color:var(--z-b1i)!important}body.v6 #main :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on.on *{color:var(--z-b1i)!important}
-
 /* 원래 어두운 바탕을 전제로 한 칸들: 밝은 종이 위에서도 읽히게 글자색을 맞춰요 */
 body.v6 #main :is(.pm-shelf,.pm-lg){--pm-night:var(--z-p2);--pm-ink:var(--z-p2);--pm-gold:var(--z-ax);--pm-sub:var(--z-mu);--pm-deep:var(--z-l);--pm-slate:var(--z-bt);color:var(--z-tx)}
 body.v6 #main .pm-shelf :is(h3,p.pm-no),body.v6 #main .pm-lg :is(h3,h4){color:var(--z-tx)}body.v6 #main .pm-lg .pm-tabs button{color:var(--z-tx)}body.v6 #main .pm-lg :is(li,li b,li span){color:var(--z-tx)}body.v6 #main .pm-lg li :is(i,small){color:var(--z-mu)}

@@ -21,7 +21,11 @@ namespace SeasonReview
         private static volatile string _folder;
         private static readonly ConcurrentDictionary<uint, byte> Wanted = new();
         private static readonly ConcurrentDictionary<uint, string> Kept = new();
-        private static readonly ConcurrentQueue<uint> Order = new();   // the wanted, our own men first
+        private static readonly ConcurrentQueue<uint> Shown = new(), Order = new(), Late = new();   // the wanted: on the page now, newgens (our own men first), real players
+        private static readonly ConcurrentDictionary<uint, long> Unread = new();   // men of other clubs the plugin never met, and when that was seen
+        private static readonly ConcurrentQueue<uint> Came = new();   // the faces kept since FM was started, in order
+        private const byte Ours = 1, Front = 2, Stranger = 3;
+        private const int MaxWithOthers = 1200;   // about 60 MB a save
         private static readonly ConcurrentDictionary<uint, byte> Without = new();   // FM has no face for them either
         private static readonly object Gate = new();
 
@@ -51,7 +55,7 @@ namespace SeasonReview
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
                 _folder = folder;
-                foreach (var id in TestIds(root)) if (!Kept.ContainsKey(id) && Wanted.TryAdd(id, 1)) Order.Enqueue(id);
+                foreach (var id in TestIds(root)) if (!Kept.ContainsKey(id) && Wanted.TryAdd(id, Ours)) Order.Enqueue(id);
             }
         }
 
@@ -77,26 +81,59 @@ namespace SeasonReview
             return ids;
         }
 
-        private static void Forget() { Wanted.Clear(); Kept.Clear(); Order.Clear(); Without.Clear(); }
+        private static void Forget() { Wanted.Clear(); Kept.Clear(); Shown.Clear(); Order.Clear(); Late.Clear(); Without.Clear(); Unread.Clear(); LabFaces.OtherSave(); }
 
         /// <summary>Players no face pack has.</summary>
         internal static void Want(IEnumerable<uint> ids)
         {
             if (_folder == null) return;
             foreach (var id in ids)
-                if (id != 0 && !Kept.ContainsKey(id) && !Without.ContainsKey(id) && Wanted.Count < MaxWanted && Wanted.TryAdd(id, 1)) Order.Enqueue(id);
+                if (id != 0 && !Kept.ContainsKey(id) && !Without.ContainsKey(id) && Wanted.Count < MaxWanted && Wanted.TryAdd(id, Ours)) (IsNewgen(id) ? Order : Late).Enqueue(id);
         }
 
-        /// <summary>The next wanted man who can be asked about now; the others go to the back. 0 = nobody among the first few.</summary>
+        /// <summary>FM gives every man it makes itself an ID from two thousand million up. A smaller one is a real player: FM has no face for him.</summary>
+        internal static bool IsNewgen(uint id) => id >= 2_000_000_000;
+
+        /// <summary>face-more-v1: he is on the page right now without a picture, so he goes before the rest.</summary>
+        internal static void First(uint id) { if (Wanted.TryUpdate(id, Front, Ours)) Shown.Enqueue(id); }
+
+        /// <summary>face-more-v1: a newgen of another club the page shows. True while his face may still come.</summary>
+        internal static bool Other(uint id)
+        {
+            if (_folder == null || !IsNewgen(id) || Kept.ContainsKey(id) || Without.ContainsKey(id)) return false;
+            if (Unread.TryGetValue(id, out long since) && Environment.TickCount64 - since < 300_000) return false;
+            if (Wanted.ContainsKey(id)) { First(id); return true; }
+            if (Kept.Count + Wanted.Count >= MaxWithOthers || !Wanted.TryAdd(id, Stranger)) return false;
+            Shown.Enqueue(id);
+            return true;
+        }
+
+        /// <summary>The next wanted man who can be asked about now: those on the page, then newgens, then real players. The others go to the back
+        /// (a man of another club is let go: he comes again when the page shows him again). 0 = nobody among the first few.</summary>
         internal static uint Next(Func<uint, bool> can)
         {
-            for (int i = Math.Min(16, Order.Count); i > 0 && Order.TryDequeue(out var id); i--)
-            {
-                if (!Wanted.ContainsKey(id)) continue;
-                if (can(id)) return id;
-                Order.Enqueue(id);
-            }
+            foreach (var line in new[] { Shown, Order, Late })
+                for (int i = Math.Min(16, line.Count); i > 0 && line.TryDequeue(out var id); i--)
+                {
+                    if (!Wanted.TryGetValue(id, out byte how) || (line != Shown && how != Ours)) continue;   // done, or moved to the front
+                    if (can(id)) return id;
+                    if (how == Stranger) { Unread[id] = Environment.TickCount64; Taken(id); }
+                    else line.Enqueue(id);
+                }
             return 0;
+        }
+
+        /// <summary>GET /api/faces?n=3 → {"n":5,"ids":[the faces that came after the third],"left":12}: the page puts them in at once.</summary>
+        internal static string News(string target)
+        {
+            int since = 0, at = target?.IndexOf("n=", StringComparison.Ordinal) ?? -1;
+            if (at >= 0) int.TryParse(target.Substring(at + 2).Split('&')[0], NumberStyles.None, CultureInfo.InvariantCulture, out since);
+            var came = Came.ToArray();
+            if (since > came.Length) since = 0;   // FM was started again
+            int left = 0;
+            foreach (var man in Wanted) if (IsNewgen(man.Key)) left++;
+            return "{\"n\":" + came.Length.ToString(CultureInfo.InvariantCulture) + ",\"ids\":[" + string.Join(",", new ArraySegment<uint>(came, since, came.Length - since)) +
+                "],\"left\":" + left.ToString(CultureInfo.InvariantCulture) + "}";
         }
 
         /// <summary>FM shows no face for him either (a real player without a photo): the shirt stays, and he is not asked about again.</summary>
@@ -118,7 +155,7 @@ namespace SeasonReview
                 string file = Path.Combine(folder, id.ToString(CultureInfo.InvariantCulture) + ".png"), temp = file + ".tmp";
                 System.IO.File.WriteAllBytes(temp, png);
                 System.IO.File.Move(temp, file, true);
-                lock (Gate) if (folder == _folder) Kept[id] = file;
+                lock (Gate) if (folder == _folder) { Kept[id] = file; Came.Enqueue(id); }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }

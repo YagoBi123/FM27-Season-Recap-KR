@@ -136,13 +136,12 @@ namespace SeasonReview
 
         private void LookInFmPush(DateTime now)
         {
-            PumpPushFaceUpload();
-            PumpAssistantFaceUpload();
+            using (TimeHitch("push", "faces")) { PumpPushFaceUpload(); PumpAssistantFaceUpload(); }
             InFmPushStore.CapFace = _ipAsstTex != null ? _ipAsstId ?? "" : "";
             if (InFmPushStore.TryTakeParsed(ref _ipSeenSeq, out string raw, out var parsed))
             {
                 // Pending items clone their element before the document expires.
-                using (parsed) ParseInFmPushBody(now, raw, parsed);
+                using (TimeHitch("push", "message")) using (parsed) ParseInFmPushBody(now, raw, parsed);
             }
             if (!_ipWarm && (_pushOn || _mcardOn || _noticeOn) && LiveMatch.CardNow.HasValue)
             {

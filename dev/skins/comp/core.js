@@ -21,7 +21,7 @@
   function papers() { if ($('cpPaper')) return; var l = document.createElement('link'); l.id = 'cpPaper'; l.rel = 'stylesheet'; l.href = '/v6-comp-paper.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }   // 신문의 옷 (모든 대회 테마가 같이 써요)
   function paint(rooms, room, key) {
     var top = document.querySelector('header.top'), st = top && top.querySelector('.state'), B = document.body; if (!st) return;
-    font(); papers(); if (TH.paint) TH.paint(); move('v6rooms', top, st);
+    font(); if (!TH.plain) papers(); if (TH.paint) TH.paint(); move('v6rooms', top, st);
     if ($('v6more')) move('notiBtn', st, $('v6more'));
     [['refresh', '지금 갱신'], ['thqBtn', '테마'], ['yfBtn', '찾기'], ['notiBtn', '설정'], ['v6moreb', '더 보기']].forEach(function (x) { var b = $(x[0]); if (b && !b.getAttribute('aria-label')) b.setAttribute('aria-label', x[1]); });
     B.classList.add(SH); if ('@@MODE@@' === 'light') B.classList.add('own-shell');
@@ -110,7 +110,7 @@
     H.cn = K.live ? K.live.comp || '' : nx && nx.comp || ''; H.ko = /[가-힣]/.test(H.big[0]); H.or = H.opp ? row(T, H.opp) : null;
     return H;
   }
-  function btns(H) { return '<div class="cpbs">' + H.btn.map(function (b, i) { return '<button type="button" class="cpb' + (b[2] ? ' on' : '') + '" ' + b[1] + '>' + b[0] + '</button>'; }).join('') + '</div>'; }
+  function btns(H) { return !H.btn.length ? '' : '<div class="cpbs">' + H.btn.map(function (b, i) { return '<button type="button" class="cpb' + (b[2] ? ' on' : '') + '" ' + b[1] + '>' + b[0] + '</button>'; }).join('') + '</div>'; }
   // 지난 경기와 다음 경기 한 줄 (유럽 테마는 그 대회 경기만)
   function strip(H, n) {
     var d = H.d, K = H.K, eu = H.euro && H.euro.games.length > 2, past, next;
@@ -224,6 +224,7 @@
   // 작은 얼굴 사진은 크게 늘리지 않아요 (흐려 보여서)
   document.addEventListener('load', function (e) { var i = e.target, w; if (i && i.tagName === 'IMG' && i.classList.contains('cpm') && i.naturalHeight < 400 && (w = i.closest('.cp-big'))) w.classList.add('lores'); }, true);
 
+  /*<대회*/
   // 여러 테마가 같이 쓰는 큰 조각
   // 그래픽 폴더에 대회 로고나 트로피가 있으면 그것부터 보여 줘요 (없으면 자리를 비우고, 다시 묻지 않아요)
   var MISS = {}, CID = { cups: 'fa', roar: 'uel', road: 'ecl' };
@@ -236,7 +237,6 @@
   document.addEventListener('error', function (e) { var i = e.target; if (i && i.tagName === 'IMG' && i.classList.contains('cp-pk')) { MISS[i.getAttribute('src')] = 1; if (i.classList.contains('lg')) i.outerHTML = drawn(); else i.remove(); } }, true);
   // 가운데 로고가 흰색이면 하얀 빛 대신 푸른 바탕을 깔아요 (진한 로고도 흰 로고도 읽히게)
   document.addEventListener('load', function (e) { var i = e.target, x, q, l = 0, a = 0; if (!i || !i.classList || !i.classList.contains('nv-li')) return; try { x = document.createElement('canvas'); x.width = x.height = 32; x = x.getContext('2d'); x.drawImage(i, 0, 0, 32, 32); q = x.getImageData(0, 0, 32, 32).data; for (var k = 0; k < q.length; k += 4) { a += q[k + 3]; l += q[k + 3] * (q[k] * .3 + q[k + 1] * .59 + q[k + 2] * .11); } i.parentNode.classList.toggle('wt', a > 0 && l / a > 190); } catch (er) { } }, true);
-  function hero(H) { return '<div class="cp-tx"><b class="cp">' + pack('complogo', H.cn, 'lg') + esc(H.comp) + '</b><h1>' + H.big.join('') + '</h1><h2>' + esc(H.title) + '</h2><p>' + esc(H.dt) + (H.win ? '<br>' + esc(H.win) : '') + '</p>' + btns(H) + pack('comp', H.cn, 'tr') + '</div>' + (H.star ? '<button type="button" class="cp-big" ' + open(H.star) + ' aria-label="' + esc(clean(H.star.name)) + ' 선수 창 열기">' + face(H.star) + '</button>' : ''); }
   var who = function (p) { return [p.number ? p.number + '번' : '', esc(Q.K.pos(p))].filter(Boolean).join(', '); };
   function subs(cls) { return panel('cp-sb ' + cls, '교체 선수', '<div class="g">' + Q.sub.slice(0, 8).map(function (p) { return man(p, 'sb', '<i>' + face(p) + '</i><b>' + esc(last(p.name)) + '</b><small>' + esc(short(Q.K.pos(p))) + ' ' + rate(p) + '</small>' + tag(p)); }).join('') + '</div>', '', side()); }
   function flags(V, cls) { return V.marks(12).map(function (c) { return '<span class="' + cls + ' ' + (c.us ? 'u' : 'o') + (c.t > 60 ? ' cp-lf' : '') + '" style="left:' + Math.min(99, Math.min(90, c.t > 60 ? c.z : c.t) / .9).toFixed(1) + '%"><b>' + c.L.map(function (g) { return g.t + '\' ' + esc(g.who); }).join(', ') + '</b></span>'; }).join(''); }
@@ -270,34 +270,14 @@
     var c = given || m && crestCol(m[1].replace(/&amp;/g, '&'), function (v) { [].forEach.call(document.querySelectorAll('.is-two,.kb-two'), function (e) { e.style.cssText = put(v); }); });
     return put(c);
   }
-  var ko = function (c) { return /[가-힣]/.test(c); };
-  function bug(o) {
-    var one = function (t, k) { var c = t.code || code(t.n); return '<div class="bt ' + k + (t.us ? ' us' : '') + (t.none ? ' none' : '') + '"><span class="cr">' + (t.cr || '') + '</span><b class="cd n' + len(c) + (ko(c) ? ' h' : '') + '" title="' + esc(t.n) + '">' + fit(c) + '</b><span class="nm"><b>' + esc(t.n) + '</b>' + (t.sub ? '<small>' + t.sub + '</small>' : '') + '</span><strong class="dg d' + String(t.dg).length + (t.k ? ' ' + t.k : '') + '">' + (t.k ? '<b>' + t.dg + '</b>' : t.dg) + (t.u ? '<i>' + t.u + '</i>' : '') + '</strong></div>'; };
-    return '<div class="cpkb"><span class="k-em">' + (pack('complogo', o.cn, 'lg') || drawn()) + '</span><div class="k-ck' + (ko(o.ck) ? ' h' : '') + ' c' + o.ck.length + '"><b>' + esc(o.ck) + '</b>' + (o.per ? '<small>' + esc(o.per) + '</small>' : '') + '</div>' + one(o.a, 'l') + one(o.b, 'r') + '</div>';
-  }
   function team2(H, n) { var us = n === H.d.club, r = us ? H.me : row(H.T, n), p = r && r.played !== 0;
     if (H.st === 'next' && (!H.lg || !(H.me && H.or && H.me.played !== 0))) {
       var ho = fin(H.nx) ? '결승' : H.nx.home == null ? '중립' : us === !H.away ? '홈' : '원정';
       return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '리그 ' + r.pos + '위' : '', dg: H.leg ? H.leg[us ? 0 : 1] : ho, u: H.leg ? '1차전' : '', k: H.leg ? 'cpleg' : 'cpha' };
     }
     return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '승점 ' + r.points : '', dg: p ? r.pos : '–', u: p ? '위' : '' }; }
-  // 홈 맨 위: 점수판 + 그 대회의 바탕 + 선수 + 안내 줄. 상대가 없으면 (시즌 끝, 대기) 오른쪽 칸에 승점을 보여 줘요
-  function stage(H, cls, x) {
-    var d = H.d, lv = H.st === 'live', us = team2(H, d.club), op = H.opp ? team2(H, H.opp) : { none: 1, n: '승점', code: '승점', cr: '', dg: H.me ? H.me.points : '–' }, s = H.star, a = H.away ? op : us, b = H.away ? us : op;
-    if (lv) { a.dg = H.big[0]; b.dg = H.big[2]; a.u = b.u = ''; }
-    var st = H.opp ? pair(d, op.cr, '', !H.away) : vars(mine(d), mine(d));
-    return '<section class="cp-st kb-st kb-two ' + cls + '" style="' + st + '">' + (x || '') + (s ? '<button type="button" class="cp-big kb-ph" ' + open(s) + ' aria-label="' + esc(clean(s.name)) + ' 선수 창 열기">' + face(s) + '</button><div class="kb-sc"><small>' + (s.number ? s.number + '번' : '우리 선수') + '</small><b>' + esc(last(s.name)) + '</b><strong>' + (s.goals ? s.goals + '<i>골</i>' : rateOf(s)) + '</strong><em>' + (s.assists ? s.assists + '도움' : '') + '</em></div>' : '')
-      + bug({ cn: H.cn, ck: lv ? H.dt.split(' ')[0] : H.big.join(''), a: a, b: b })
-      + '<div class="kb-br"><b class="cp"><span>' + esc(H.stg ? H.comp.slice(0, -H.stg.length).trim() : H.comp) + '</span>' + (H.stg ? ' ' + esc(H.stg) : '') + '</b><h2>' + esc(H.title) + '</h2><p><span>' + esc(H.dt) + '</span>' + (H.win ? '<em>' + esc(H.win) + '</em>' : '') + '</p>' + btns(H) + '</div></section>';
-  }
-  var rateOf = function (p) { return +p.rating > 0 ? n1(p.rating, 1) + '<i>평점</i>' : ''; };
-  // 경기 중 맨 위: 같은 점수판에 진짜 점수와 시계, 그 아래 골 넣은 선수
-  function stageL(V, cls, body, x) {
-    var m = V.m, t = function (h) { return { n: h ? V.h : V.a, us: h === V.mh, cr: crest(V.d, V.K, h ? V.h : V.a, 'big'), dg: h ? V.hs : V.as }; }, a = t(true), b = t(false), given = V.mh ? m.acol : m.hcol, own = V.mh ? m.hcol : m.acol, d = HEX.test(V.d.color || '') || !HEX.test(own || '') ? V.d : Object.assign({}, V.d, { color: own });
-    var gl = function (h) { return '<p class="' + (h ? 'l' : 'r') + '">' + V.goals.filter(function (g) { return g.home === h; }).slice(-4).map(function (g) { return '<span><b>' + esc(g.who) + '</b> ' + g.t + '\'' + (g.n ? '<em>시즌 ' + g.n + '호</em>' : '') + '</span>'; }).join('') + '</p>'; };
-    return '<div class="cp-st kb-lv kb-two ' + cls + '" style="' + pair(d, (V.mh ? b : a).cr, HEX.test(given || '') ? given : '', V.mh) + '">' + (x || '') + bug({ cn: m.comp || '', ck: V.clock || V.per, per: V.clock ? V.per : '', a: a, b: b }) + '<div class="kb-gl">' + gl(true) + gl(false) + '</div>' + body + '</div>';
-  }
-
+@@LUX@@
+  /*대회>*/
   // ── 이 테마의 모양 ──
 @@THEME@@
   Y.mods[ID] = { paint: paint, close: close, home: home, squad: squad, live: live };

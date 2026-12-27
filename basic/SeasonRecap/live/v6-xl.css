@@ -169,18 +169,9 @@
   body.v6 #view-stats table td,
   body.v6 #view-records .recs td { font-size: var(--xl-note); padding-block: 6px; }
   body.v6 #view-predict :is(.fmt-n,.big span,.big em,.pv6-me .zb small,.gxp-key,.gxp-stage,.gxp-note,.gx7-pace .gx7-foot,.pb-lg,.mlb-lb,.mlb-note) { font-size: var(--xl-sub); }
-  body.v6 #view-predict #pv6me .dist { height: 86px; }
-  body.v6 #view-predict #pv6me .dist span { font-size: 13px; }
-  body.v6 #view-predict #pv6me .zb { font-size: var(--xl-note); grid-template-columns: 194px minmax(0,1fr) 92px; }
-  body.v6 #view-predict .pv6-me .zb .bar { height: 13px; }
+
   body.v6 #view-predict .gxp-plot { min-height: 228px; }
-  body.v6 #view-predict .pv6-bars .pb-r {
-    grid-template-columns: 26px minmax(120px,204px) 40px 64px minmax(0,1fr); font-size: var(--xl-note);
-  }
-  body.v6 #view-predict .pv6-bars .pb-r > small { font-size: var(--xl-sub); }
-  body.v6 #view-predict .pv6-bars .pb-r > b { font-size: var(--xl-body); }
-  body.v6 #view-predict .pv6-bars .pb-bar { height: 25px; }
-  body.v6 #view-predict .pv6-bars .pb-bar s { line-height: 25px; font-size: 13px; }
+
   body.v6 #view-stats :is(.toolbar button,.lead .lrow,.lead .who b,.lead .lp) { font-size: var(--xl-note); }
   body.v6 #view-stats .card:has(> p.empty:only-child) { max-width: 1100px; }
   body.v6 #view-records :is(.pm-tabs button,.pm-no,.pm-lg-h span,.sfa-empty,.sfa-row .lab,.kpi span,.recs .rate b) { font-size: var(--xl-note); }
@@ -238,10 +229,8 @@
   body.v6 #view-story .ch6-go button { font-size: var(--xl-note); }
 
   /* Press, kit history and fan columns. Keep the press notice close to the archive below. */
-  body.v6 #view-club:has(.ch6-press.empty) { max-width: 1160px; }
-  body.v6 #view-club :is(.ch6-press.empty, p.empty, .pc-opts button, .pc-done .pc-ans, .sh-row b) { font-size: var(--xl-body); }
+  body.v6 #view-club :is(p.empty, .sh-row b) { font-size: var(--xl-body); }
   body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 { font-size: var(--xl-body) !important; min-height: 30px; }
-  body.v6 #view-club .ch6-press.empty b { font-size: var(--xl-title); }
   body.v6 #view-club :is(.pc-ai summary, .pc-opts button > span, .sh-row small, .ch6-shl small) { font-size: var(--xl-sub); }
   body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 small { font-size: var(--xl-sub) !important; }
   body.v6 #view-club :is(.sh-row > span, .ch6-shl button),

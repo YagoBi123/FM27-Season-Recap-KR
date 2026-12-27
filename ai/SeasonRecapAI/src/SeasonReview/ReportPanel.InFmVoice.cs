@@ -45,9 +45,9 @@ namespace SeasonReview
                 {
                     v.Json = json; v.At = at; v.One = one; v.Bare = bare; v.Minute = rest ? "" : _deskMinute ?? "";   // the minute it was said, as on the web
                     var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json)?.Fit(a.Art) ?? BoardArt.Voice.Of(_deskCapText)?.Fit(a.Art); v.Minute = a.Art.Known(v.Minute); if (said != null) { said.Joined = one; said.Bare = bare; }
-                    if (!rest && !check && _voiceNotes < 10 && (json == "{}" || !a.Art.Can(_deskCapText)))
+                    if (!rest && !check && _voiceNotes < 10 && (json == "{}" || !a.Art.Whole(_deskCapText)))
                     {
-                        _voiceNotes++; string rare = ""; foreach (char ch in _deskCapText ?? "") if (!a.Art.Can(ch.ToString())) rare += " U+" + ((int)ch).ToString("X4");
+                        _voiceNotes++; string rare = ""; foreach (char ch in _deskCapText ?? "") if (!a.Art.Whole(ch.ToString())) rare += " U+" + ((int)ch).ToString("X4");
                         try { Plugin.L.LogInfo("[voice-art] " + (json == "{}" ? "words only" : "letters changed") + rare); } catch (Exception) { }
                     }
                     v.Pages = said?.Split(a.Art);
@@ -67,9 +67,10 @@ namespace SeasonReview
                 string line = scale.ToString("0.###", CultureInfo.InvariantCulture) + "|" + v.Wear + "|" + (bare ? "bare" : FaceId + "|" + (pix != null)) + "|" + (one ? "" : v.Minute + "|" + v.At.Ticks + "|") + say.Shows, words = say.Stamp + "|" + line, stands = one ? "one" : v.At.Ticks + "|" + say.Shows;
                 if (v.Job?.IsCompleted == true)
                 {
-                    var job = v.Job; v.Job = null;
-                    if (!job.IsCompletedSuccessfully) { FailVoice(job.Exception?.GetBaseException().Message ?? "painting stopped"); return false; }
-                    if (job.Result.Line == line && (job.Result.Sheets != null || v.LineShown == line)) Take(job.Result);
+                    var job = v.Job;
+                    if (!job.IsCompletedSuccessfully) { v.Job = null; FailVoice(job.Exception?.GetBaseException().Message ?? "painting stopped"); return false; }
+                    var made = job.Result; bool fits = made.Line == line && (made.Sheets != null || v.LineShown == line);
+                    if (!fits || RaiseArt(a, Pictures(null, made.Sheets, made.Photo, made.Plate, made.Ground, made.Man, made.Words), now)) { v.Job = null; if (fits) Take(made); DropRaised(a); }   // art-spread-v1
                 }
                 if (v.PageShown != words && v.Job == null)
                 {
@@ -86,7 +87,7 @@ namespace SeasonReview
                         return made;
                     });
                 }
-                if (v.Job != null) _deskNextPaint = now.AddMilliseconds(40);
+                if (v.Job != null) _deskNextPaint = now.AddMilliseconds(v.Job.IsCompleted ? 12 : 40);
                 d.CaptionWidth = wide * k / zoom / tall; d.CaptionHeight = h * k / zoom / tall; d.FullCaption = null;
                 if (d.CaptionShown) DeskShow(d.Band, d.CaptionShown = false);
                 if (one) { d.CaptionWidth = 0f; d.CaptionHeight = 0f; }
@@ -127,11 +128,11 @@ namespace SeasonReview
                         Swap(ref v.PhotoTex, made.Photo, v.Photo.Box);
                         if (made.Plate.Rgba != null) { Swap(ref v.PlateTex, made.Plate, v.Plate); DeskShow(v.Plate, true); } else DeskShow(v.Plate, false);
                         if (made.Ground.Rgba != null) Swap(ref v.GroundTex, made.Ground, v.Ground.Box);
-                        if (made.Man.Rgba != null) a.Set[(int)Shared.Man] = ArtTexture(made.Man);
+                        if (made.Man.Rgba != null) a.Set[(int)Shared.Man] = RaisedArt(a, made.Man);
                         // The box comes in once. After that a new line only changes what is in it; a late photo or a new size plays nothing.
                         if (!v.On) v.EnterAt = now;
                         v.PageAt = now; if (!v.On || v.Line != stands) { v.Line = stands; v.ShownAt = now; }
-                        DropArtSheets(a, false); foreach (var strip in made.Sheets) a.Sheets[strip.Key] = ArtTexture(strip.Value);
+                        DropArtSheets(a, false); foreach (var strip in made.Sheets) a.Sheets[strip.Key] = RaisedArt(a, strip.Value);
                         foreach (var part in a.Parts) part.Id = null;   // dressed again on the new strips; what has already grown stands grown
                         v.LineShown = made.Line; a.K = 0f;
                     }
@@ -141,7 +142,7 @@ namespace SeasonReview
             }
             catch (Exception e) { FailVoice(e.GetBaseException().Message); return false; }
 
-            void Swap(ref Texture2D slot, BoardArt.Picture made, VisualElement place) { var old = slot; slot = ArtTexture(made); SetPicture(place, slot); DropBandTexture(ref old); }
+            void Swap(ref Texture2D slot, BoardArt.Picture made, VisualElement place) { var old = slot; slot = RaisedArt(_voice.Art, made); SetPicture(place, slot); DropBandTexture(ref old); }
         }
 
         /// <summary>A press on a page dot of the 비서's line. False = the press was not on one.</summary>

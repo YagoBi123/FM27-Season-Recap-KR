@@ -110,7 +110,7 @@ function sample(){
   return {earned:8870000,spent:4620000,own,paid,eq:{ovset:'sprint',ovtop:'folio',ovchat:'glass',album:'cream'},wish:{'ovset.folio':1,'cap.hand':1},log:[648,660,610].map(total=>({total:total*1000}))};
 }
 const sel=(op,k)=>'#ys2 [data-do="'+op+'"]'+(k===undefined?'':'[data-val="'+k+'"]');
-const tap=async(p,op,k)=>{const target=p.locator(sel(op,k)+':visible').first();if(op==='go'&&!(await target.count()))await p.locator(sel('menu')+':visible').first().click();await target.click({timeout:3000});};
+const tap=async(p,op,k)=>{await p.locator(sel(op,k)+':visible').first().click({timeout:3000});};
 async function open(p,key=''){
   const t=await p.evaluate(key=>{const t=performance.now();YG.shop.open(key);return t;},key);
   await p.waitForFunction(()=>document.querySelector('#ys2 .ys2-frame')&&document.querySelector('#ysShopStyle')?.sheet,null,{timeout:3000});
@@ -260,9 +260,12 @@ async function shots(b,width,height){
     }
   }
   await shot('01');
-  await tap(p,'go','tv');
+  await tap(p,'go','sets');
   assert.match(await p.locator('#ys2').innerText(),/약 \d+경기/);
   await shot('02');
+  await tap(p,'tab','pack');await shot('02b');await tap(p,'tab','comp');await p.waitForSelector('#ys2 .cps');await shot('02c');
+  await tap(p,'go','screen');await shot('02d');
+  await tap(p,'go','sets');await tap(p,'tab','old');
   await tap(p,'detail','ovset.folio');await shot('03');
   await tap(p,'buy','ovset.folio');
   const text=await p.locator('.ys2-dialog').innerText();
@@ -356,18 +359,29 @@ async function wardrobe(b){
   start.eq.pfin='matte';start.own['pfin.matte']=1;start.looks={normal:{album:'cream'}};start.x3={q:{paper:1}};
   const p=await fixture(b,{shop:start});await open(p);
   const before=await shop(p);
-  await tap(p,'go','tv');await tap(p,'off','sets');
+  await tap(p,'go','mine');await tap(p,'off','tv');
   let s=await shop(p);
   assert.equal(s.eq.ovset,'base');assert.equal(s.eq.ovtop,'base');assert.equal(s.eq.album,'cream');
   await tap(p,'undo');assert.deepEqual((await shop(p)).eq,before.eq);
   await tap(p,'go','mine');await tap(p,'pick','ovtop.folio');
   assert.equal((await shop(p)).eq.ovset,'sprint');
-  await tap(p,'off','all');await tap(p,'accept');
+  // take-off-v1: one press takes everything off, at once, and it can be taken back
+  await tap(p,'off','all');
   s=await shop(p);
   assert.equal(s.eq.ovset,'base');assert.equal(s.eq.album,'base');assert.equal(s.eq.ovchat,'base');
   assert.equal(s.eq.pfin,'matte');assert.deepEqual(s.own,before.own);assert.deepEqual(s.looks,before.looks);assert.deepEqual(s.x3.q,before.x3.q);
-  await tap(p,'undo');assert.equal((await shop(p)).eq.album,'cream');
-  await clean(p);console.log('PASS set-only and global off, restore, override and town preservation');
+  await tap(p,'undo');s=await shop(p);assert.equal(s.eq.album,'cream');assert.equal(s.eq.ovset,'sprint');
+  // one piece off and back
+  await tap(p,'pick','album.cream');assert.equal((await shop(p)).eq.album,'base');await tap(p,'undo');assert.equal((await shop(p)).eq.album,'cream');
+  // saved outfits from the wardrobe itself, and the way back from one
+  await tap(p,'sp-save','b');await tap(p,'pick','album.cream');await tap(p,'sp-load','b');assert.equal((await shop(p)).eq.album,'cream');await tap(p,'undo');assert.equal((await shop(p)).eq.album,'base');
+  await tap(p,'sp-load','b');
+  // front page: 다 벗기, close, open again, 다시 입기
+  const worn=(await shop(p)).eq;await tap(p,'go','home');await tap(p,'off','all');assert.equal((await shop(p)).eq.ovset,'base');
+  assert.equal(await p.locator('#ys2 .ys2-now [data-do="off"]').count(),0);
+  await tap(p,'close');await open(p);await tap(p,'rewear');assert.deepEqual((await shop(p)).eq,worn);assert(!(await shop(p)).shop2Bare);
+  assert.deepEqual((await shop(p)).own,before.own);
+  await clean(p);console.log('PASS set-only and global off, undo, saved outfits, 다시 입기, override and town preservation');
 }
 async function money(b){
   const p=await fixture(b,{shop:sample()});
@@ -382,7 +396,7 @@ async function money(b){
   const s=await shop(p);
   assert.equal(s.earned-s.spent,1400000);
   assert.equal(s.paid['ovset.folio'][0],2850000);assert.deepEqual(s.paid['ovtop.folio'],[750000,11]);
-  assert.equal(s.own['ovtop.folio'],1);assert.equal(s.eq.ovset,'folio');assert.equal(s.eq.ovtop,'folio');
+  assert.equal(s.own['ovtop.folio'],1);assert.equal(s.eq.ovset,'folio');assert.equal(s.eq.ovtop,'base','a bought set replaces the single piece; it stays owned');
   assert(!s.wish['ovset.folio']&&s.wish['cap.hand']);assert.equal(s.paid['album.cream'][0],250000);
   assert.equal(await p.evaluate(()=>YG.shop.shop2.price('album.cream')),300);
   assert.equal(await p.evaluate(()=>YG.shop.shop2.refundInfo('ovset.folio').amount),1800);
@@ -431,6 +445,91 @@ async function ret5(b){
   const three=await shop(p);assert.equal(three.earned-three.spent,3000000+due,'a stale copy cannot trigger the wave again');
   await clean(p);console.log('PASS ret5: 19 items, '+due/1000+' Y back once, non-buyers untouched');
 }
+// ret6 (12-26): 21 goods with no place left. What was paid comes back in full, a gift or a prize is not paid out, nothing else moves.
+async function ret6(b){
+  const own={'q15.card':1,'bg.snow':1,'mcsea.wall':1,'engr.cup':1,'album.cream':1},paid={'q15.card':[900000,1],'bg.snow':[1440000,2],'mcsea.wall':[300000,3],'album.cream':[250000,4]};
+  const p=await fixture(b,{shop:{earned:9000000,spent:6000000,own,paid,eq:{bg:'snow',album:'cream'}}});
+  const one=await shop(p);
+  assert.equal(one.ret6.v,2640000);assert.equal(one.earned-one.spent,3000000+2640000);assert(one.own['album.cream']&&one.eq.album==='cream');assert(!one.own['bg.snow']&&one.eq.bg!=='snow');
+  await open(p);await p.locator('[data-search]').fill('눈 내리는');assert.equal(await p.locator(sel('pick','bg.snow')).count(),0);
+  await p.reload();await p.evaluate(()=>YG.shop.__x.ensure());assert.equal((await shop(p)).earned-(await shop(p)).spent,5640000,'once');
+  await clean(p);console.log('PASS ret6');
+}
+// ret7 (12-26 "둘 다 하기"): the goal show, the season jar and the match centre result card are shown nowhere any more: 26 goods, paid back in full
+async function ret7(b){
+  const own={'goal.fire':1,'jar.pig':1,'album.cream':1},probe=await fixture(b,{shop:{earned:1000000,spent:0}});
+  const items=await probe.evaluate(()=>{const X=YG.shop.__x,o=[];['goal','jar','mcft'].forEach(c=>{const g=X.cat(c);(g?g.items:[]).forEach(i=>{if(i[0]!=='base')o.push([c+'.'+i[0],i[6]||i[2]]);});});return o;});
+  assert.equal(items.length,26,'26 goods '+items.length);await clean(probe);
+  const paid={'album.cream':[250000,1]};let due=0;for(const k in own)if(k!=='album.cream')delete own[k];
+  items.forEach(([k,price],i)=>{own[k]=1;paid[k]=[Math.round(price*(i%2?.8:1)/1000)*1000,10+i];due+=paid[k][0];});
+  const p=await fixture(b,{shop:{earned:900000000,spent:600000000,own,paid,eq:{goal:items[0][0].slice(5),album:'cream'}}}),one=await shop(p);
+  assert.equal(one.ret7.n,26);assert.equal(one.ret7.v,due);assert.equal(one.earned-one.spent,300000000+due,'every coin back');
+  assert(one.own['album.cream']&&one.eq.album==='cream'&&!Object.keys(one.own).some(k=>/^(goal|jar|mcft)\./.test(k))&&!one.eq.goal);
+  await p.reload();await p.evaluate(()=>YG.shop.__x.ensure());assert.equal((await shop(p)).earned-(await shop(p)).spent,300000000+due,'once');
+  await clean(p);console.log('PASS ret7 '+due/1000+' Y back once');
+}
+// set-takes-all-v1 (jacob 12-26 "글구 계별쓰다가 모음쓰면 다 그걸로 바뀌게해줘"): a set takes the place of every single piece it draws; undo brings the exact mix back
+async function setAll(b){
+  const mix={ovset:'crst',ovgoal:'manga',ovtop:'arcade',cap:'gold',fxwin:'scarf',fxmom:'card',ovchat:'glass',album:'cream'},own={'fxone.kick':1};
+  for(const c in mix)own[c+'.'+mix[c]]=1;for(const id of ['pure','isle','manga','folio'])own['ovset.'+id]=1;
+  const p=await fixture(b,{shop:{earned:99000000,own,eq:{...mix}}}),L=k=>p.evaluate(k=>localStorage.getItem(k),k);await open(p,'ovset:pure');
+  assert.match(await p.locator('#ys2 .ys2-changes').innerText(),/정보창[^]*골 장면[^]*승리 장면[^]*팬 채팅 창 틀[^]*그대로 둬요/);
+  if(out)await p.screenshot({path:path.join(out,'setall-detail.png')});
+  await tap(p,'pick','ovset.pure');let e=(await shop(p)).eq;
+  for(const c of ['ovgoal','ovtop','cap','fxwin'])assert.equal(e[c],'base',c);assert.deepEqual([e.ovset,e.ovchat,e.fxmom,e.album],['pure','glass','base','cream'],'what the set does not draw stays');
+  assert.equal(await L('yagobi.ovparts'),'ovchat-glass');assert.match(await L('yagobi.moments'),/win-purew cup-purec save-pures/);
+  assert.match(await p.locator('#ys2 .ys2-notice').innerText(),/모두 이 세트로/);if(out)await p.screenshot({path:path.join(out,'setall-done.png')});
+  await tap(p,'undo');assert.deepEqual((await shop(p)).eq,mix,'undo: the same mix');
+  // a set with a MOM scene of its own, one that dresses the chat, and one of the first four
+  const wear=k=>p.evaluate(k=>YG.mods.shop2.wear(k),k),put=()=>p.evaluate(m=>YG.shop.__x.shop2Tx(s=>{s.eq={...m};}),mix);
+  await wear('ovset.isle');e=(await shop(p)).eq;assert.deepEqual([e.fxmom,e.ovchat],['base','glass']);assert.match(await L('yagobi.moments'),/mom-islem/);
+  await put();await wear('ovset.manga');e=(await shop(p)).eq;assert.deepEqual([e.ovchat,e.fxwin,e.ovgoal],['base','scarf','base']);
+  await put();await wear('ovset.folio');e=(await shop(p)).eq;assert.deepEqual([e.ovchat,e.ovtop],['glass','base']);
+  // a single piece still goes on top of a worn set, and one press makes it all the set again
+  await wear('ovgoal.manga');assert.equal((await shop(p)).eq.ovgoal,'manga');await open(p,'ovset:folio');await tap(p,'unify','ovset.folio');e=(await shop(p)).eq;assert.deepEqual([e.ovset,e.ovgoal],['folio','base']);
+  // the settings page inside 야고비 (mod-infmset.js) wears by the same rule; the undo of the settings window puts back without it
+  await put();assert.equal(await p.evaluate(()=>YG.shop.wearOverlay('ovset','isle')),true);e=(await shop(p)).eq;assert.equal(e.ovgoal,'base');
+  await put();await p.evaluate(()=>YG.mods.shop2.wear('ovset.isle',true));assert.equal((await shop(p)).eq.ovgoal,'manga');
+  // buying a set
+  await put();await open(p,'ovset:metro');await tap(p,'buy','ovset.metro');if(out)await p.screenshot({path:path.join(out,'setall-buy.png')});await tap(p,'accept');e=(await shop(p)).eq;assert.deepEqual([e.ovset,e.ovgoal,e.fxwin,e.ovchat],['metro','base','base','glass']);
+  const after=(await shop(p)).own;assert(Object.keys(own).every(k=>after[k]),'nothing owned is lost');
+  await clean(p);console.log('PASS setAll');
+}
+// shop-tabs-v1: every good on sale stands in exactly one tab or inside its set; bundles, goal scenes in turn, days, the free match
+async function tabs(b){
+  const p=await fixture(b,{shop:{earned:99000000},data:{next:[{date:'2027-10-23',opp:'York City',home:true,comp:'EFL League One'}]}});await open(p);
+  const seen=[];
+  for(const g of ['sets','moments','screen','club']){
+    await tap(p,'go',g);
+    for(const t of await p.locator('#ys2 [data-do="tab"]').evaluateAll(a=>a.map(n=>n.dataset.val))){
+      await tap(p,'tab',t);if(t==='comp')continue;
+      while(await p.locator(sel('more')).count())await tap(p,'more');
+      seen.push(...await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val)));
+    }
+  }
+  assert.equal(new Set(seen).size,seen.length,'no good in two tabs');
+  const missing=await p.evaluate(seen=>{const X=YG.shop.__x,o=[];X.SHOP.forEach(g=>g.items.forEach(i=>{const k=g.cat+'.'+i[0];if(i[0]!=='base'&&!X.hide[g.cat]&&!X.hideIt[k]&&!/^(title|ptdeco|ptknit|pfin)\./.test(k)&&!/^s\d\d$/.test(i[0])&&!seen.includes(k))o.push(k);}));return o;},seen);
+  assert(missing.every(k=>/^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)\./.test(k)),'only set pieces are folded '+missing.filter(k=>!/^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)\./.test(k)));
+  assert(!seen.some(k=>/^use\.(paper|chant|evt)$/.test(k)));
+  await p.locator('[data-search]').fill('ovpp.manga');assert.equal(await p.locator(sel('pick','ovpp.manga')).count(),1,'search still finds a piece');
+  // a bundle: 20 % off, four pieces worn; then two owned goal scenes take turns
+  await open(p,'set:mbbrush');await tap(p,'buy','set.mbbrush');await tap(p,'accept');
+  let s=await shop(p);assert.equal(s.spent,6800000);assert.deepEqual([s.eq.ovgoal,s.eq.fxwin,s.eq.fxmom,s.eq.fxsave],['brush','stamp','mag','glove']);
+  await open(p,'ovgoal:news');await tap(p,'buy','ovgoal.news');await tap(p,'accept');
+  await tap(p,'go','moments');await tap(p,'turn','');s=await shop(p);assert.deepEqual([...s.turn].sort(),['brush','news']);
+  const goal=()=>p.evaluate(async()=>{const d=YG.state.data,F=YG.mods.fanchat,m=d.liveMatch={match:{date:d.gameDate,home:d.club,away:'York City',mineHome:true,live:true,hs:0,as:0}},now=Date.now;F.tick(d);m.match.as=1;F.tick(d);Date.now=()=>now()+20000;F.tick(d);const a=YG.shop.__x.shop().eq.ovgoal;Date.now=now;m.match.hs=1;F.tick(d);const b=YG.shop.__x.shop().eq.ovgoal;Date.now=()=>now()+20000;F.tick(d);Date.now=now;return [a,b,YG.shop.__x.shop().eq.ovgoal];});
+  const was=(await shop(p)).eq.ovgoal,after=await goal();assert.equal(after[0],was,'a goal against changes nothing');assert.equal(after[1],was,'not while the scene is on');assert.notEqual(after[2],was,'the next one after our goal');
+  await p.evaluate(()=>{YG.state.data.liveMatch={match:{live:false}};});
+  await open(p);await tap(p,'go','moments');await tap(p,'turn','');assert.equal((await shop(p)).turn,undefined);
+  // 라이벌전: bought without being put on, with its own switch; one free match of another set, once
+  const eq=(await shop(p)).eq;await open(p,'ovset:duel');await p.waitForFunction(()=>YG.mods.compday&&YG.mods.compset);await tap(p,'buy','ovset.duel');await tap(p,'accept');
+  s=await shop(p);assert(s.own['ovset.duel']);assert.deepEqual(s.eq,eq,'bought, not worn');await tap(p,'day','duel');assert.equal(await p.evaluate(()=>YG.mods.compday.cfg().occ.duel),0);
+  await open(p,'ovset:frost');await tap(p,'tryone','frost');await tap(p,'accept');assert.equal(await p.evaluate(()=>localStorage.getItem('yagobi.ovset')),'frost');
+  await tap(p,'tryone','frost');assert.notEqual(await p.evaluate(()=>localStorage.getItem('yagobi.ovset')),'frost');assert(await p.locator(sel('tryone','frost')).isDisabled(),'once per set');
+  // it plays by itself until a click
+  await open(p);const first=p.locator('#ys2 .ys2-hero '+'[data-do="play"]');await first.click();await p.waitForTimeout(2900);assert.equal(await p.locator('.ys2-scenes [aria-pressed="true"]').getAttribute('data-val'),'1');
+  await clean(p);console.log('PASS tabs, bundles, turns, days, one free match');
+}
 async function town(b){
   const p=await fixture(b,{shop:{earned:999000000}});await open(p);await p.waitForFunction(()=>!!YG.mods.shop10);
   const ok=await p.evaluate(()=>{
@@ -453,7 +552,7 @@ async function searchTest(b){
   const keys=await p.locator('.ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val));
   assert(keys.some(k=>k.startsWith('ovfjc.'))&&keys.some(k=>k.startsWith('ccase.')),JSON.stringify(keys));
   await p.locator('[data-search]').fill('album.index');await tap(p,'wish','album.index');
-  assert((await shop(p)).wish['album.index']);await tap(p,'go','wish');
+  assert((await shop(p)).wish['album.index']);await tap(p,'go','mine');await tap(p,'tab','wish');
   await tap(p,'detail','album.index');await tap(p,'wish','album.index');assert(!(await shop(p)).wish['album.index']);
   await open(p,'horn:tap');await p.evaluate(()=>{YG.muted=()=>true;YG.shop.__x.demo=()=>{throw Error('muted sound');};});
   await tap(p,'listen','tap');await clean(p);console.log('PASS aliases / wishlist / muted audition');
@@ -463,7 +562,7 @@ async function searchTest(b){
 async function moments(b){
   const K={fxwin:['win',7],fxcup:['cup',7],fxmom:['mom',3],fxsave:['save',3]};
   for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
-    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');await tap(p,'tab','scene');
+    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','moments');await tap(p,'tab','win');
     await p.waitForFunction(()=>document.querySelectorAll('#ys2 canvas[data-mo]').length>=6,null,{timeout:4000});
     const seen=await p.evaluate(()=>YG.shop.__x.SHOP.filter(g=>/^fx/.test(g.cat)).map(g=>g.items.length-1));assert.deepEqual(seen,[7,7,3,3,15]);   // fxone has no base row
     await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-mo]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,c.height>>2,c.width>>1,c.height>>1).data.some(v=>v)),null,{timeout:9000});
@@ -492,13 +591,13 @@ async function moments(b){
 }
 // goalfx-v1: the bought centre goal scenes show themselves, sell once, reach FM's wardrobe list and refund like any item.
 async function goalfx(b){
-  const air=['wcup','kleague','news','arena','gift','variety'],fx=['glass','pulse','grass','block','brush','net','flood','mosaic','smoke','shutter','chant',...air];   // goal-air-v1: six more, 2,500 Y
+  const air=['wcup','kleague','news','arena','gift','variety','dragon','space','trophy'],fx=['glass','pulse','grass','block','brush','net','flood','mosaic','smoke','shutter','chant',...air];   // goal-air-v1: six more, 2,500 Y
   for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
-    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await p.locator('[data-search]').fill('골 장면');
-    await tap(p,'more');await p.waitForFunction(n=>document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]').length>=n,fx.length,{timeout:4000});
+    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);const shelf=async()=>{await tap(p,'go','moments');while(await p.locator(sel('more')).count())await tap(p,'more');};await shelf();
+    await p.waitForFunction(n=>document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]').length>=n,fx.length,{timeout:4000});
     const lit=()=>p.evaluate(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].map(c=>{
       if(!c.width||!c.height)return 0;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]>200)n++;return n/(d.length/64);}));
-    await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,c.height>>1,40,1).data.some(v=>v)),null,{timeout:9000});
+    await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,(c.height>>1)-14,60,28).data.some(v=>v)),null,{timeout:9000});
     for(const v of await lit())assert(v>.05&&v<.9,'every tile shows its scene '+v);
     if(out)await p.screenshot({path:path.join(out,'goalfx-'+w+'.png')});
     if(w===1280){await clean(p);continue;}
@@ -508,12 +607,12 @@ async function goalfx(b){
       const pic=()=>live.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let a=0;for(let i=0;i<d.length;i+=97)a=(a*31+d[i])|0;return a;});
       await p.waitForTimeout(500);const one=await pic();await p.waitForTimeout(250);assert.notEqual(await pic(),one,id+' moves in the big preview');
       if(out){await p.waitForTimeout(1300);await p.screenshot({path:path.join(out,'goalfx-'+id+'-'+w+'.png')});}
-      await tap(p,'close');await open(p);await p.locator('[data-search]').fill('골 장면');await tap(p,'more');
+      await tap(p,'close');await open(p);await shelf();
     }
     await clean(p);
   }
   const p=await fixture(b,{shop:{earned:99000000}});await open(p);
-  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000,net:800,flood:800,mosaic:1800,smoke:1800,shutter:800,chant:800};for(const id of air)price[id]=2500;
+  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000,net:800,flood:800,mosaic:1800,smoke:1800,shutter:800,chant:800};for(const id of air)price[id]=id==='trophy'?3000:2500;
   for(const id of fx){
     const k='ovgoal.'+id,before=await shop(p);await open(p,'ovgoal:'+id);
     assert(/^FM 가운데 골 장면이 바뀌어요/.test(await p.evaluate(k=>YG.shop.__x.txt[k],k)));
@@ -526,14 +625,14 @@ async function goalfx(b){
   await clean(p);console.log('PASS goalfx: 17 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
 // ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y; 12-23 four more at the same prices): the concept sets stand first, show their own pictures, and FM/web get their words.
-const fresh=['isle','nova','fcut','crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
+const fresh=['note','pixel','medal','debut','duel','frost','term','isle','nova','fcut','crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
 const concepts=['alley','snack','bill','groovy','manga','arcade','depart','najeon','jersey'], goalY={manga:2000,arcade:2000,depart:2500,najeon:4900,jersey:2500,alley:2000,snack:2000,bill:2000,groovy:2000};
 async function ovt(b){
   for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]]){
-    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');
+    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','sets');
     await p.waitForFunction(()=>YG.ovtArt&&document.querySelectorAll('#ys2 .ys2-grid image[href^="data:image/webp"]').length>=27,null,{timeout:5000});
     const row=(await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val.slice(6))));
-    assert.deepEqual(row.slice(0,8).sort(),[...fresh].sort(),'the newest eight first');assert(row.slice(8,9).every(id=>concepts.includes(id)),'then the nine '+row);
+    assert.deepEqual(row.slice(0,12).sort(),fresh.slice(0,12).sort(),'the newest twelve first '+row);
     assert(await contrast(p)>=4.5);
     if(out)await p.screenshot({path:path.join(out,'ovt-shelf-'+w+'.png')});
     for(const id of w===1920?[...fresh,...concepts]:['najeon','alley','crst','dlab']){
@@ -548,7 +647,7 @@ async function ovt(b){
   const words=()=>p.evaluate(()=>[localStorage.getItem('yagobi.ovset'),localStorage.getItem('yagobi.ovparts')||'']);
   for(const id of [...fresh,...concepts]){
     const k='ovset.'+id,before=await shop(p);await open(p,'ovset:'+id);await tap(p,'buy',k);await tap(p,'accept');
-    const s=await shop(p);assert.equal(s.spent-before.spent,fresh.includes(id)?15000000:9000000,k);assert.equal(s.eq.ovset,id);assert.equal((await words())[0],id,'overlays read the worn set');
+    const s=await shop(p);assert.equal(s.spent-before.spent,fresh.includes(id)&&!/^(duel|frost|medal|debut)$/.test(id)?15000000:9000000,k);if(/^(duel|frost|medal|debut)$/.test(id)){assert.equal(s.eq.ovset||'base',before.eq.ovset||'base',id+' waits for its day');await tap(p,'pick',k);assert.equal((await shop(p)).eq.ovset,id);}else assert.equal(s.eq.ovset,id);assert.equal((await words())[0],id,'overlays read the worn set');
   }
   await clean(p);
   for(const id of ['manga','alley']){
@@ -569,7 +668,7 @@ async function ovt(b){
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,mineWear,toggleEvery,wardrobe,money,ret5,town,searchTest,goalfx,ovt,moments,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,mineWear,toggleEvery,wardrobe,money,ret5,ret6,ret7,setAll,tabs,town,searchTest,goalfx,ovt,moments,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

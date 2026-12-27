@@ -16,6 +16,8 @@ namespace SeasonReview
         {
             public string Id, Title, Sender, SenderTeam, Body, Deadline, Task, Time, Age, Tag, Response;
             public bool Read, Important, Respond, Responded;
+            /// <summary>In FM's own 업무 list. CanRespond alone only says that an answer is possible (2027-04-26: five of those, one 업무).</summary>
+            public bool Must;
             public List<Act> Acts = new();
         }
 
@@ -84,11 +86,11 @@ namespace SeasonReview
 
         public static void Publish(string json) { lock (Gate) { _last = json; _done = DateTime.UtcNow; } }
 
-        public static string Json(string state, string date, string source, IList<Item> items, IList<string> lines)
+        public static string Json(string state, string date, string source, IList<Item> items, IList<string> lines, bool tasks = false)
         {
             var sb = new StringBuilder("{");
             sb.Append("\"state\":").Append(Q(state)).Append(",\"date\":").Append(Q(date)).Append(",\"source\":").Append(Q(source))
-              .Append(",\"at\":").Append(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Append(",\"items\":[");
+              .Append(",\"at\":").Append(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Append(",\"tasks\":").Append(tasks ? "true" : "false").Append(",\"items\":[");
             for (int i = 0; items != null && i < items.Count; i++)
             {
                 var it = items[i];
@@ -101,7 +103,7 @@ namespace SeasonReview
                   .Append(",\"response\":").Append(Q(Cut(it.Response, 400)))
                   .Append(",\"read\":").Append(it.Read ? "true" : "false").Append(",\"important\":").Append(it.Important ? "true" : "false")
                   .Append(",\"respond\":").Append(it.Respond ? "true" : "false").Append(",\"responded\":").Append(it.Responded ? "true" : "false")
-                  .Append(",\"stop\":").Append(c.Stop ? "true" : "false").Append(",\"why\":").Append(Q(c.Why)).Append(",\"acts\":[");
+                  .Append(",\"must\":").Append(it.Must ? "true" : "false").Append(",\"stop\":").Append(c.Stop ? "true" : "false").Append(",\"why\":").Append(Q(c.Why)).Append(",\"acts\":[");
                 for (int k = 0; k < it.Acts.Count; k++)
                 {
                     var a = it.Acts[k];

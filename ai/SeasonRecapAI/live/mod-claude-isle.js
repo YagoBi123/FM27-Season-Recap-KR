@@ -51,7 +51,22 @@
     if (up.length) return '이기면 ' + (+me.pos - up.length) + '위까지';
     return near ? '이기면 ' + near.pos + '위와 ' + (near.points - p) + '점 차' : '';
   }
-  var SHARD = '<svg class="ix-sh" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 0h330l-92 150h74L150 360H0z"/><path class="b" d="M0 0h190l-70 116h58L62 360H0z"/><path class="c" d="M1000 0H690l70 130h-66l116 230h190z"/><path class="d" d="M1000 0H828l56 104h-52l96 256h72z"/></svg>';
+  var SHARD = '<svg class="ix-sh" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 0H395L350 175h45L330 360H0z"/><path class="c" d="M1000 0H670l-41 187h50L605 360h395z"/><path class="y" d="M391 0H681L640 181h50L612 360H318L359 191h-50z"/><path class="z" d="M399 0H673L629 187h50L604 360H327L371 185h-50z"/></svg>';
+  // 번개 양쪽은 두 구단의 색. 우리 색은 FM 이 준 색, 상대 색은 구단 그림에서 가장 진하게 쓰인 색이고, 흰 글씨가 읽힐 만큼 어둡게 눌러요
+  var COL = {}, HEX = /^#[0-9a-f]{6}$/i;
+  function deep(c) { var L = function () { var l = c.map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; }; for (var i = 0; i < 40 && 1.05 / (L() + .05) < 5.6; i++) c = c.map(function (v) { return v * .94; }); return 'rgb(' + c.map(Math.round).join(' ') + ')'; }
+  function main(im) {
+    var k = im.getAttribute('src'), B = {}, b, q, x; if (COL[k]) return COL[k];
+    try { x = document.createElement('canvas'); x.width = x.height = 28; x = x.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 28, 28); q = x.getImageData(0, 0, 28, 28).data; } catch (e) { return ''; }
+    for (var i = 0; i < q.length; i += 4) { if (q[i + 3] < 200) continue; var mx = Math.max(q[i], q[i + 1], q[i + 2]), mn = Math.min(q[i], q[i + 1], q[i + 2]), g = [q[i] >> 5, q[i + 1] >> 5, q[i + 2] >> 5].join(), o = B[g] = B[g] || [0, 0, 0, 0, 0]; o[0] += q[i]; o[1] += q[i + 1]; o[2] += q[i + 2]; o[3]++; o[4] += .12 + (mx - mn) / 255; if (!b || o[4] > b[4]) b = o; }
+    return b ? COL[k] = deep([b[0] / b[3], b[1] / b[3], b[2] / b[3]]) : '';
+  }
+  var LAST = {};   // 다시 그릴 때 색이 깜빡이지 않게 마지막 두 색을 들고 있어요
+  document.addEventListener('load', function (e) {
+    var im = e.target; if (!im || !im.classList || !im.classList.contains('ix-cr')) return; var p = im.closest('.ix-s'), H = im.closest('.ix-hero'), d = S.data || {}, o; if (!p || !H) return;
+    o = im.getAttribute('src') === '/img/crest' && HEX.test(d.color || '') ? parseInt(d.color.slice(1), 16) : null; o = o === null ? main(im) : deep([o >> 16, o >> 8 & 255, o & 255]); if (!o) return;
+    p = p.classList.contains('l') ? '--us' : '--op'; LAST[p] = o; H.style.setProperty(p, o);
+  }, true);
   function side(d, K, nm, row, cls, cap) { return '<div class="ix-s ' + cls + '">' + crest(d, K, nm, 'ix-cr') + '<b title="' + esc(nm) + '">' + esc(nm) + '</b><span>' + (row && row.pos && row.played !== 0 ? row.pos + '위, ' + row.points + '점' : esc(cap || '')) + '</span>' + (row ? dots(K, row) : '') + '</div>'; }
   function duo(R) {   // 왼쪽이 홈. [이름, 홈 값, 원정 값, 숫자 홈, 숫자 원정]
     return '<dl class="ix-duo">' + R.map(function (r) { var a = +r[3], b = +r[4], w = a + b > 0 ? 100 * a / (a + b) : 50; return '<div><dd>' + r[1] + '</dd><dt>' + r[0] + '</dt><dd>' + r[2] + '</dd><u><i style="width:' + w.toFixed(1) + '%"></i></u></div>'; }).join('') + '</dl>';
@@ -153,7 +168,7 @@
     var T = d._tableOld ? [] : (d.table || []).filter(function (r) { return r && r.team && OK(r.points); }).slice().sort(function (a, b) { return a.pos - b.pos; }), me = T.filter(function (r) { return r.mine; })[0] || null, s = d.status || {}, L = K.nextOf() || [];
     var end = !!(d.seasonComplete || d.phase === 'review' || (s.remaining != null && s.remaining !== '' && +s.remaining === 0 && +(me && me.played != null ? me.played : s.played) > 0)), min = Math.min(5, Math.max(1, Math.round((s.played || 0) * .15)));
     var st = star(d, 'goals', '득점 1위', '골', 'lime', String, function (p) { return +p.goals > 0; }) + star(d, 'assists', '도움 1위', '도움', 'pink', String, function (p) { return +p.assists > 0; }) + star(d, 'rating', '평점 1위', '', 'sun', function (v) { return n1(v, 2); }, function (p) { return +p.rating > 0 && (+p.apps || 0) >= min; }), mo = money(d);   // no man has played yet = 예산 · 이사회 stand in the row of the leaders
-    return '<div class="ih' + (T.length ? '' : ' notb') + (T.length > 20 ? ' t24' : '') + '" style="--us:' + (/^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#7a2cff') + '">' + table(d, K, T) + '<div class="ih-m"><div class="r1">' + hero(d, K, T, me, L[0] || null) + '</div><div class="r2' + (st ? '' : ' z') + '">' + posCard(d, K, me, s, end) + (st || mo)
+    return '<div class="ih' + (T.length ? '' : ' notb') + (T.length > 20 ? ' t24' : '') + '" style="--us:' + (LAST['--us'] || '#4b1258') + ';--op:' + (LAST['--op'] || '#4b1258') + '">' + table(d, K, T) + '<div class="ih-m"><div class="r1">' + hero(d, K, T, me, L[0] || null) + '</div><div class="r2' + (st ? '' : ' z') + '">' + posCard(d, K, me, s, end) + (st || mo)
       + '</div><div class="r3">' + xiCard(K) + todo(d, K) + fixtures(d, K, L, T) + '</div><div class="r4">' + lastBar(d, K) + (st ? mo : '') + '</div></div>'
       + '<p class="ix-mr"><button type="button" data-ownmore="' + (K.more ? 0 : 1) + '">' + (K.more ? '홈 카드 접기' : '홈 카드 더 보기') + '</button></p></div>';
   }

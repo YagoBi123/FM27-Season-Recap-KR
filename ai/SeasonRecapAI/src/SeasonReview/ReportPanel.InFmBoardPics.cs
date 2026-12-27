@@ -34,7 +34,7 @@ namespace SeasonReview
                 if (!card.TryGetProperty("pic", out var p) || p.ValueKind != JsonValueKind.Object) return null;
                 try
                 {
-                    var c = new BoardPic { Kind = JsonStr(p, "t") ?? "", Big = JsonStr(p, "big"), Unit = DeskString(p, "bu") };
+                    var c = new BoardPic { Kind = JsonStr(p, "t") ?? "", Big = JsonStr(p, "big") is { } big ? PlainSpaces(big) : null, Unit = DeskString(p, "bu") };
                     switch (c.Kind)
                     {
                         case "crew": case "man": case "tally": case "ace": c.Men = List(p, "L", 3, e => new Man(DeskString(e, "n"), JsonStr(e, "w"), DeskString(e, "v"), DeskString(e, "u"), (int)Of(e, "no"), Of(e, "p"))); if (c.Men.Length == 0) return null; break;

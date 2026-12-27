@@ -161,6 +161,8 @@ namespace SeasonReview
             "a" => new() { Deep = 0x0a1628, Main = 0x14294a, Text = 0xffffff, Accent = 0xffd05c, Dim = 0xc3cfe0, Bar = 0xffd05c, Goal = new(GlassMix(club, 0x03060f, .3f), club, 0xffffff, 0xffd05c) },
             "e" => new() { Deep = 0xf7e6cb, Main = 0xecd3ab, Text = 0x1c1a17, Accent = 0xa12a1c, Dim = 0x5e4a36, Bar = 0xa12a1c, Theirs = 0x7d6c58, Goal = new(0x741a10, 0xa12a1c, 0xfff6e6, 0x1c1a17) },
             "c" => new() { Deep = 0x0c0b1f, Main = 0x221c48, Text = 0xffffff, Accent = 0xd2ff5e, Dim = 0xc6c0e6, Bar = 0xd2ff5e, Goal = new(0x9fd32a, 0xc6f53c, 0x12102a, 0xd2ff5e) },
+            "isle" => new() { Deep = 0x37003c, Main = 0x37003c, Text = 0xffffff, Accent = 0x00ff85, Dim = 0xdcc8df, Bar = 0x00ff85, Theirs = 0xa883ae, Goal = new(0x00ff85, 0x00ff85, 0x37003c, 0x00ff85) },   // comp-lux-v1
+            "nova" => new() { Deep = 0x070c33, Main = 0x0b1354, Text = 0xffffff, Accent = 0x9fd8ff, Dim = 0xc3ccf5, Bar = 0xffffff, Theirs = 0x7380c9, Goal = new(0xffffff, 0xffffff, 0x070c33, 0x9fd8ff) },
             _ when CompArt.Of(id) is { } k => new() { Deep = k.Bg2, Main = k.Bg, Text = k.Ink, Accent = k.Hot, Dim = k.Soft, Bar = k.Fill, Theirs = k.Theirs, Goal = new(GlassMix(k.Fill, 0x000000, k.FillInk == 0xffffff ? .2f : 0f), k.Fill, k.FillInk, k.Rule[0]) },   // comp-sets-v1: the colours of the match day
             _ when tone != null => LabClubLook(tone),
             _ => new() { Deep = 0x1a0a2a, Main = 0x2d1342, Text = 0xffffff, Accent = 0xff7aa6, Dim = 0xcbb9dc, Bar = 0xff4a86, Theirs = 0x8b5cc4, Goal = new(0x8a24a0, 0xff4a86, 0xffffff, 0xff7aa6) }
@@ -184,7 +186,7 @@ namespace SeasonReview
             _ => new(0xc98a12, 0xffc93c, 0x2a1500, 0xffc93c)
         };
 
-        private static Color LabInk(int rgb, float a = 1f) => new(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
+        private static Color LabInk(int rgb, float a = 1f) => new() { r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, b = (rgb & 255) / 255f, a = a };
         private static int LabOn(int ground) => RelLum(LabInk(ground)) > .3f ? 0x1a0c05 : 0xffffff;   // words on a small filled label
 
         // The field with the word: one flat leaning shape, its colour runs from Deep on the left to Main on the right.
@@ -368,7 +370,7 @@ namespace SeasonReview
         }
 
         // The free plate wears the broadcast look; over another set's band (special goals and VAR only) it wears 방송 유리판.
-        private string LabLookId => PieceStock("goal") && _familyId is "a" or "c" or "e" ? _familyId : CompArt.Of(PieceId("goal")) is { } worn ? worn.Id : "h";
+        private string LabLookId => PieceStock("goal") && _familyId is "a" or "c" or "e" ? _familyId : PieceId("goal") is "isle" or "nova" ? PieceId("goal") : CompArt.Of(PieceId("goal")) is { } worn ? worn.Id : "h";
         private string LabLookKey() { string id = LabLookId; return id == "a" ? id + GoalFxClub().ToString("x6", CultureInfo.InvariantCulture) : id == "h" ? id + ClubTone()?.Id : id; }
 
         // Everything that carries the look's colours, in small steps. Between goals, or at once when a goal finds the wrong look.

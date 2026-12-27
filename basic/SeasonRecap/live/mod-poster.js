@@ -595,7 +595,7 @@
   }
 
   // A1 window. Indices always refer to the original list, including across filters and pages.
-  var PER = 8, CUR = null;
+  var PER = 8, CUR = null, BIG_AREA = 470000;   // CSS px²: 559 × 840 for 원본
   var FORMAT_LABELS = { base: '원본', port: '4:5', square: '1:1', wide: '1280×720' };
   var CSS = [
     '#ypo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:44px 16px 12px;background:rgba(6,8,12,.79);backdrop-filter:blur(3px);color:#f5f6fa;color-scheme:dark;font:14px/1.4 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}',
@@ -619,7 +619,7 @@
     '#ypo .ypo-fz{flex-wrap:nowrap;justify-content:safe center;gap:14px}#ypo .ypo-fz .ypo-pv{flex:none}#ypo button.ypo-nav{height:56px;font-size:24px;padding:0;width:34px;flex:none}#ypo .ypo-pages{display:flex;align-items:center;gap:4px;font-size:13px}#ypo .ypo-pages button{font-size:22px}',
     '#ypo .ypo-side{position:absolute;z-index:1;top:8px;right:8px;width:min(284px,96%);max-height:calc(100% - 16px);padding:16px;overflow:auto;border:1px solid #525661;box-shadow:0 8px 38px #000b;border-radius:12px;background:#23262d}#ypo .ypo-side b{display:block;font-size:13px;color:#d6dbe3;margin:12px 0 5px}#ypo .ypo-side small{display:block;font-size:12px;color:#c0c6d0;margin-top:7px}#ypo .ypo-side select{appearance:auto;width:100%;margin-top:7px}#ypo .ypo-side .ypo-b{position:absolute;top:9px;right:10px}',
     '#ypo .ypo-status{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;background:#f5f6fa;border-radius:8px;padding:10px 16px;color:#101218;pointer-events:none}#ypo .ypo-status:empty{display:none}',
-    '#ypo .ypo-dense .ypo-hd{padding-block:10px}#ypo .ypo-dense .ypo-tabs button{height:41px}#ypo .ypo-dense .ypo-grid{gap:10px}#ypo .ypo-dense .ypo-bd{padding-block:12px}#ypo .ypo-dense .ypo-tt{padding-top:4px}',
+    '#ypo .ypo-solo{width:min(1080px,100%)}#ypo .ypo-dense .ypo-hd{padding-block:10px}#ypo .ypo-dense .ypo-tabs button{height:41px}#ypo .ypo-dense .ypo-grid{gap:10px}#ypo .ypo-dense .ypo-bd{padding-block:12px}#ypo .ypo-dense .ypo-tt{padding-top:4px}',
     '@media(min-width:1550px){#ypo .ypo-hd{padding:22px 25px 20px}#ypo .ypo-fl{padding-inline:25px}#ypo .ypo-title h3{font-size:23px}#ypo .ypo-title small,#ypo .ypo-sum{font-size:14px}#ypo .ypo-grid{gap:18px}#ypo .ypo-bd{padding:24px 24px 17px}#ypo .ypo-tabs button{height:55px}#ypo .ypo-tools{gap:11px}}',
     '@media(max-width:1320px){#ypo .ypo-tools{gap:6px}#ypo .ypo-sum{gap:12px}}',
     '@media(max-width:1240px){#ypo{padding-inline:10px}#ypo .ypo-bd,#ypo .ypo-hd,#ypo .ypo-fl{padding-inline:12px}#ypo .ypo-grid{gap:8px}}',
@@ -780,7 +780,8 @@
     if (c.fi != null) {
       var box = body.querySelector('.ypo-pv'), dimsNow = dims(c.fmt), nav = body.querySelector('.ypo-nav');
       var room = aw - (nav ? 2 * (nav.offsetWidth + parseFloat(getComputedStyle(box.parentElement).columnGap)) : 0);
-      var w = Math.max(1, Math.floor(Math.min(room, ah * dimsNow[0] / dimsNow[1], dimsNow[0])));
+      // poster-size-v1 (jacob 12-27 "왜케크게나와"): one poster used to fill the whole window height. Every save size now gets the same area.
+      var ratio = dimsNow[0] / dimsNow[1], w = Math.max(1, Math.floor(Math.min(room, ah * ratio, Math.sqrt(BIG_AREA * ratio))));
       box.style.width = w + 'px'; box.style.aspectRatio = dimsNow.join(' / ');
       if (!c.layoutKey) { c.layoutKey = 'big'; canvasInto(box, full(c, c.fi), c, ++c.revision); }
       return;
@@ -804,7 +805,7 @@
     var old = document.activeElement, focus = old && el.contains(old) && Array.from(old.attributes).find(function (a) { return a.name.indexOf('data-ypo') === 0; });
     if (c.ro) c.ro.disconnect();
     c.layoutKey = '';
-    el.className = 'ypo' + (ids.length > 5 ? ' ypo-dense' : '');
+    el.className = 'ypo' + (ids.length > 5 ? ' ypo-dense' : '') + (grid ? '' : ' ypo-solo');
     el.innerHTML = head(c) + (grid ? filterRow(c) : '') + '<div class="ypo-bd">' +
       (grid ? '<div class="ypo-grid">' + ids.map(function (i) { return tile(c, i); }).join('') + '</div>' : big(c)) +
       '</div>' + (c.side ? side() : '') + '<div class="ypo-status" role="status"></div>';

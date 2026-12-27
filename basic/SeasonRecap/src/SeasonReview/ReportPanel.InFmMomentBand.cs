@@ -12,7 +12,7 @@ namespace SeasonReview
     // of most whistles (26 matches, 12-22 to 12-24), so there every scene becomes the thin band under the talk, clear of FM's own buttons.
     internal sealed partial class ReportPanel
     {
-        private enum MomentForm { Band, Middle, Small, Thin, Screen, Wall }
+        private enum MomentForm { Band, Middle, Small, Card, Thin, Screen, Wall }
 
         // Sizes as drawn in the mockup on a 2405 × 1392 screen.
         private const float MomentShort = 3.2f, MomentPair = 4.2f, MateWait = 4f, WinShare = .6f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentLiveFor = 25f;
@@ -26,7 +26,9 @@ namespace SeasonReview
             internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, Mate?.Ready == true ? MomentPair : MomentShort);
             internal bool Title, OnReport; internal DateTime AwayAt = DateTime.MinValue;   // Title: a title, safety or first place
             // moment-more-v1: while the ball is in play a scene stays small: kick-off and a red card in a small frame, the rest in the thin band.
-            internal bool Strip => Kind == "live" && Play.Key[0] == 'l';
+            internal bool Strip => Kind == "live" && Play.Key[0] == 'l' && !League;
+            // rank-cast-v1 (jacob 12-26 "리그느낌더나게", picked "A. 중계 순위표"): our place in the league is a card of that league's coverage, low at the left.
+            internal bool League => Play.Id == "rank";
             internal bool Wide; internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
             // moment-pair-v1 (jacob 12-25 "승리랑 mom동시에나오게하는건어떄", picked "승리를 더 크게"): the MOM stands beside a win in the same frame, 6 : 4,
             // begins and ends with it and shares its ×. In the thin band and over the whole screen the win is alone, as before.
@@ -41,13 +43,13 @@ namespace SeasonReview
             internal bool Fills => Kind == "win" || Kind == "big" && !Title;   // a win, or the special win in its place
         }
 
-        private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true }, _mvLive = new("molive") { OnlyThis = true };
+        private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true }, _mvLive = new("molive") { OnlyThis = true }, _mvRank = new("morank") { OnlyThis = true };
         private bool _momentCloseAsk, _momentOffAsk;
         private DateTime _momentShutUntil = DateTime.MinValue;
 
         private static string MomentKind(InFmMomentStore.Play play, bool save) =>
             save ? "save" : InFmMomentStore.KindOf(play.Key);
-        private InFmMover MomentMover(MomentView v) => v.Save || v.Strip ? _mvSave : v.Kind == "live" ? _mvLive : v.Title ? _mvTitle : _mvWin;
+        private InFmMover MomentMover(MomentView v) => v.Save || v.Strip ? _mvSave : v.League ? _mvRank : v.Kind == "live" ? _mvLive : v.Title ? _mvTitle : _mvWin;
 
         /// <summary>FM's team talk is what the pieces stepped aside for: a scene may stay, as a thin band below it.</summary>
         private bool MomentTalk => _ifAside && !TacWatch.On && !PanelWatch.On && _fmModalOpenWhy?.Contains("talk", StringComparison.OrdinalIgnoreCase) == true;
@@ -76,7 +78,7 @@ namespace SeasonReview
         private bool MomentTooLate(MomentView v)
         {
             if (v.Save || MomentFree(v)) return false;
-            if (v.Kind == "live") return v.Play.Age > MomentLiveFor + Math.Clamp(_ifDelay, 0, 30) || MomentLeft() || IsFullTimePeriod(LiveMatch.MatchNow?.period);
+            if (v.Kind == "live") return v.Play.Age > MomentLiveFor + Math.Clamp(_ifDelay, 0, 30) + FilmWait || MomentLeft() || IsFullTimePeriod(LiveMatch.MatchNow?.period);
             if (v.Hangs)   // FM changes its screens on the way to the talk: gone only when that takes longer than a blink
             {
                 if (v.Play.Age > (v.Play.Hero ? InFmMomentStore.CeremonyMs / 1000d : MomentTalkWait)) return true;
@@ -196,6 +198,7 @@ namespace SeasonReview
         {
             if (v.Talk) return MomentForm.Thin;
             if (v.Save || v.Strip) return MomentForm.Thin;   // the match goes on under it, whatever the size chosen
+            if (v.League) return MomentForm.Card;
             if (v.Kind == "live") return MomentForm.Small;
             if (InFmCfg.GetStr("ui", "mosize", "m") == "f") return MomentForm.Screen;
             return v.Title ? MomentForm.Band : MomentForm.Middle;
@@ -211,11 +214,21 @@ namespace SeasonReview
             return cap.yMax > line - 90f * DeskUnit && cap.yMin < line && cap.yMin > sh * .5f ? cap.yMin - 6f * DeskUnit : line;
         }
 
-        private static (float W, float H, float Pic) MomentShape(MomentForm form) => form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), MomentForm.Small => (480f, 270f, 480f), _ => (800f, 450f, 800f) };
+        private static (float W, float H, float Pic) MomentShape(MomentForm form) => form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), MomentForm.Small => (480f, 270f, 480f), MomentForm.Card => (440f, 247.5f, 440f), _ => (800f, 450f, 800f) };
         private static float MomentUnit(float wide)
         {
             float small = InFmCfg.GetStr("ui", "mosize", "m") == "s" ? .78f : 1f, k = PpPanelScale();
             return Mathf.Min(Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f) * small) / k, Screen.width / k * .94f / wide);
+        }
+
+        // Low at the left, above FM's line; beside our own 선수 기록 when that board reaches down there.
+        private float CardLeft(float y, float w, float h, float q, float sw)
+        {
+            float x = 24f * q;
+            if (!_ppVisible || _ppBoard == null) return x;
+            Rect p = _ppBoard.worldBound;
+            if (p.height <= 0f || p.yMax < y || p.yMin > y + h || p.xMax < x || p.xMin > x + w) return x;
+            return p.xMax + 12f * q + w <= sw ? p.xMax + 12f * q : x;
         }
 
         /// <summary>arrange-more-v1: the first place of a scene of the match, for its frame in '배치 바꾸기'.</summary>
@@ -223,6 +236,7 @@ namespace SeasonReview
         {
             var (w, h, _) = MomentShape(form);
             float q = MomentUnit(w), sw = Screen.width / PpPanelScale(), sh = Screen.height / PpPanelScale(); w *= q; h *= q;
+            if (form == MomentForm.Card) return new Rect(CardLeft(LineTop(sh) - h - 8f * q, w, h, q, sw), LineTop(sh) - h - 8f * q, w * zoom, h * zoom);
             return new Rect((sw - w) / 2f, form == MomentForm.Thin ? LineTop(sh) - h : form == MomentForm.Small ? (sh - h) * .3f : sh - h - 40f * q, w * zoom, h * zoom);
         }
 
@@ -249,12 +263,13 @@ namespace SeasonReview
             else if (!screen)
             {
                 y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? LineTop(sh) - ch : v.Form == MomentForm.Small ? (sh - ch) * .3f : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
+                if (v.Form == MomentForm.Card) { y = LineTop(sh) - ch - 8f * q; x = CardLeft(y, cw, ch, q, sw); }
                 if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
             }
             BandRect(v.Holder, x, y, cw, ch);
             OpenGate(v, cw, ch, 1f);
             v.Card.Box.style.backgroundColor = new StyleColor(screen ? Color.clear : Set51.Panel);
-            float round = screen ? 0f : 12f * q;
+            float round = screen ? 0f : (v.Form == MomentForm.Card ? v.Marks.Contains("bund") ? 0f : v.Marks.Contains("seri") ? 4f : v.Marks.Contains("liga") ? 14f : 10f : 12f) * q;
             Round(v.Card.Box, round);
             v.Clip.style.borderTopLeftRadius = v.Clip.style.borderBottomLeftRadius = new StyleLength(round);
             v.Clip.style.borderTopRightRadius = v.Clip.style.borderBottomRightRadius = new StyleLength(words ? 0f : round);

@@ -134,7 +134,7 @@
   // coach-tell-v1 (jacob 12-25 '둘 다 만들기'): nine things the 비서 brings up that lead to something to do: a sub that worked in this very situation, how such leads
   // ended, a man against his old club; how the last meeting and the last match went; whom the side above meets, the next opponent, who is coming back.
   // The 정보판 shows the figures (board-far-v1 in mod-infm.js), so a line here gives none. Everything needed is gathered once a match; a tick only compares.
-  var TL = { id: '', s: null, said: {} }, TCD = { sub: 3, hold: 4, late: 0, early: 0, come: 3, old: 0, bench: 3, race: 3, next: 2, back: 2 };
+  var TL = { id: '', s: null, said: {} }, TCD = { sub: 3, hold: 4, late: 0, early: 0, come: 3, old: 0, bench: 3, race: 3, next: 2, back: 2, habit: 5, foesub: 0, catch2: 1 };
   function tellBase(d, m, mh) {
     var X = h(), cn = X.cleanName, day = String(m.date || d.gameDate || '').slice(0, 10), foe = cn(mh ? m.away : m.home), is = function (a, b) { return !!a && nk(cn(a)) === nk(cn(b)); }, dist = function (iso) { return Math.round((Date.parse(String(iso).slice(0, 10)) - Date.parse(day)) / 864e5); };
     var L = []; try { L = (Y.mcThisSeason && Y.mcThisSeason(d)) || []; } catch (e) { L = []; }
@@ -205,11 +205,12 @@
     // one 비서 line (plain text; the caller adds the voice)
     say: function (d, m, mh) { var r = next(d, m, mh, 'c'); if (!r) return null; var t = pickW(r.o, r.f.kind, r.f.say, r.n); memSave(r.o); return { key: r.f.key, kind: r.f.kind, text: String(t).replace(/<[^>]+>/g, '') }; },
     // one line that leads to something to do; busy = men already named today, '*next' when the next match has been spoken of
-    tell: function (d, m, mh, min, us, ts, busy) {
+    tell: function (d, m, mh, min, us, ts, busy, quiet) {
       if (!h()) return null; var id = h().mcId(m); if (TL.id !== id) { TL.id = id; TL.said = {}; TL.s = null; try { TL.s = tellBase(d, m, mh); } catch (e) { h().diag('tell', e); } } if (!TL.s) return null;
-      var L = tellNow(d, m, mh, min, us, ts, TL.s, busy).filter(function (f) { return !TL.said[f.kind]; }); if (!L.length) return null; var o = memLoad(d), n = memNo(o, id); o.M.k = o.M.k || {};
+      var R = []; try { if (Y.relay) R = Y.relay.tells(d, m, mh, min, us, ts, quiet || 0); } catch (e) { h().diag('relay', e); }   // one-story-v2: what belongs to this very moment comes first, the look back last
+      var late = function (f) { return /^(habit|catch)/.test(f.kind); }, L = R.filter(function (f) { return !late(f); }).concat(tellNow(d, m, mh, min, us, ts, TL.s, busy), R.filter(late)).filter(function (f) { return !TL.said[f.kind]; }); if (!L.length) return null; var o = memLoad(d), n = memNo(o, id); o.M.k = o.M.k || {};
       var f = L.filter(function (x) { var v = o.M.k['t' + x.kind]; return v == null || (v !== n && n - v >= (TCD[x.kind] || 0)); })[0]; if (!f) { L.forEach(function (x) { TL.said[x.kind] = 1; }); return null; }
-      TL.said[f.kind] = 1; o.M.k['t' + f.kind] = n; var t = pickW(o, 't' + f.kind, f.say, n); memSave(o); return { key: f.key, kind: f.kind, text: t };
+      TL.said[f.kind] = 1; o.M.k['t' + f.kind] = n; var t = pickW(o, 't' + f.kind, f.say, n); memSave(o); return { key: f.key, kind: f.kind, title: f.title, text: t };
     },
     _facts: function (d, m, mh) { C.id = ''; return factsOf(d, m, mh); }, _reset: function () { C.id = ''; TL.id = ''; }
   };

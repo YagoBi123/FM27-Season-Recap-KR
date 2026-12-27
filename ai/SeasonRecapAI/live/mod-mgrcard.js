@@ -121,7 +121,7 @@
   }
   function mini(d) {
     css(); var R = subjects(d); if (R.t == null) return '<p class="mgc-note">리그 경기를 몇 번 더 치르면 여섯 과목 점수를 매겨요.</p>';
-    return '<div class="mgm"><b>' + R.t + ' · ' + esc(R.g) + '</b>' + SUB.map(function (x) { var v = R.S[x[0]].v; return v == null ? '' : '<u>' + x[1] + ' ' + x[2] + '<em>' + v + '</em></u>'; }).join('') + '<button type="button" class="mgm-go" data-nav="trophy@chron">자세히 ›</button></div>';
+    return '<div class="mgm"><b>' + R.t + ' · ' + esc(R.g) + '</b>' + SUB.map(function (x) { var v = R.S[x[0]].v; return v == null ? '' : '<u>' + x[1] + ' ' + x[2] + '<em>' + v + '</em></u>'; }).join('') + '<button type="button" class="mgm-go" data-nav="mcard">자세히 ›</button></div>';
   }
   // the recap image page: tiles in the recap's own style (rc-n)
   function page(d) {
@@ -197,5 +197,7 @@
   function chronicle(d) {
     return card(d) + (M.matchOnNow() ? '' : Y.modPiece('medals', 'profile', [d]));
   }
-  Y.mods.mgrcard = { card: chronicle, mini: mini, page: page, grow: grow, subjects: subjects, hall, cardChange };
+  // career-one-v1: 감독 커리어 needs the subjects first, so a page that came before this file is drawn from here
+  function hold(d, x) { return Y.modPiece('mgrlife', 'page', [d, x]); }
+  Y.mods.mgrcard = { hold: hold, past: keep, SUB: SUB, card: chronicle, mini: mini, page: page, grow: grow, subjects: subjects, hall, cardChange };
 })();

@@ -107,6 +107,13 @@
       + '<p class="in-note">' + (a0 && b0 ? (mv > 0 ? '시즌 초반 예측 ' + a0 + '위 → 지금 ' + b0 + '위. 기대치를 ' + mv + '계단 끌어올렸어요.' : mv < 0 ? '시즌 초반 예측 ' + a0 + '위 → 지금 ' + b0 + '위. 기대치가 ' + (-mv) + '계단 내려갔어요.' : '예측 최종 순위가 ' + b0 + '위에서 흔들림 없이 유지되고 있어요.') : '') + '</p>'
       + '<div class="in-two">' + tb + stakeBox(d) + '</div></div>';
   }
+  // foresee-v1: the games that moved our odds most, in short
+  function turns(d) {
+    css(); var h = H.oddsHistory(d); if (h.length < 2) return ''; var t = {}; (d.table || []).forEach(function (r) { if (r.zone) t[r.zone] = 1; });
+    var keys = Object.keys(t).filter(function (k) { return h.some(function (x) { return x.z && x.z[k] > 0.001; }); }); if (!keys.length) return '';
+    var z = pickZone(h, keys), L = swings(d, h, z).filter(function (w) { return w.g; }).sort(function (a, b) { return Math.abs(b.dv) - Math.abs(a.dv); }).slice(0, 4); if (!L.length) return '';
+    return '<section class="card"><h3>시즌 전망을 바꾼 경기<small>' + esc(H.zoneLabel(z)) + ' 확률이 크게 움직였어요</small></h3>' + L.map(function (w) { var g = w.g, up = (w.dv > 0) !== (z === 'down'); return '<div class="fsee-c"><span>' + (+String(g.date).slice(5, 7)) + '.' + (+String(g.date).slice(8, 10)) + '</span><b>' + esc(g.opp) + ' ' + g.gf + '-' + g.ga + '</b><strong class="' + (up ? 'up' : 'dn') + '">' + (w.dv > 0 ? '+' : '−') + Math.abs(Math.round(w.dv * 100)) + '%p</strong></div>'; }).join('') + '</section>';
+  }
   // 다음 경기에 걸린 것: the same simulation with that game already won, drawn or lost. Worked out after the screen is drawn,
   // once per table + fixture, with fewer runs (3 × 3000), so opening the screen never waits for it.
   function stakeKey(d, g) { return (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|') + '#' + g.date + g.opp; }
@@ -367,5 +374,5 @@
     if ((b = e.target.closest('[data-inzone]'))) { O.zone = b.getAttribute('data-inzone'); var c = b.closest('[data-inout]'); if (c) { var t = document.createElement('div'); t.innerHTML = outlook(d); c.replaceWith(t.firstChild); } return; }
     if ((b = e.target.closest('[data-inped]')) || (b = e.target.closest('[data-inpmore]'))) { if (b.hasAttribute('data-inped')) { PG.ed = b.getAttribute('data-inped'); PG.n = 12; } else PG.n += 12; var w = b.closest('[data-inpapers]'); if (w) { var t2 = document.createElement('div'); t2.innerHTML = papers(d); w.replaceWith(t2.firstChild); } return; }
   });
-  Y.mods.insight = { outlook: outlook, injuries: injuries, forms: forms, papers: papers, open: open, wagemap: wagemap, situ: situ };
+  Y.mods.insight = { outlook: outlook, turns: turns, injuries: injuries, forms: forms, papers: papers, open: open, wagemap: wagemap, situ: situ };
 })();

@@ -70,7 +70,7 @@ namespace SeasonReview
             /// <summary>Chooses the measures for a pane this wide. foot = a line of help stands at the bottom.</summary>
             internal void Lay(BoardArt art, Kit k, float width, bool foot)
             {
-                _w = width; _foot = foot; _style = k.Wear?.Wear ?? ""; _side = k.Wear?.Wear is "alley" or "arcade" or "jersey" or "najeon" or "groovy" or "pure" ? 22f : 18f;
+                _w = width; _foot = foot; _style = k.Wear?.Wear ?? ""; _side = k.Wear?.Wear is "alley" or "arcade" or "jersey" or "najeon" or "groovy" ? 22f : 18f;
                 _names = new string[_games.Length][];
                 for (int i = 0; i < _games.Length; i++) _names[i] = Lines(art, _games[i].Opp, BoxW - 20f);
                 H = TopPad + (_games.Length > 0 ? BoxH : 0f) + (_games.Length > 0 && _race.Length > 0 ? Gap : 0f) + (_race.Length > 0 ? 41f : 0f) + 14f + (_foot ? FootH - 4f : 0f);
@@ -116,12 +116,10 @@ namespace SeasonReview
                     case "groovy": t.Rest = 0xd3a95c; t.Round = 14f; t.Bar = 0xd9501e; t.Mesh = 0xf0a51f; break;
                     case "crst": t.Rest = Mix(k.Cell, k.Ink, .42f); t.Round = 3f; break;
                     case "hanji": t.Rest = 0xb3a68b; t.Track = 0xd8ccb2; t.Bar = 0x17130f; break;
-                    case "pure": t.Rest = 0xc3c8d1; t.Track = 0xdcdfe6; t.Round = 14f; t.Bar = 0x0a6fe0; break;
                     case "dlab": t.Rest = 0x6a4a92; t.Track = 0x341d52; t.Bar = 0xf7478f; break;
                     case "metro": t.Rest = 0xaab2bf; t.Track = 0xdde1e8; t.Round = 3f; t.Bar = 0x1f4fd8; break;
-                    case "isle": t.Rest = 0xb8a5bc; t.Track = 0xe6dde8; t.Round = 8f; t.Bar = 0x37003c; break;
-                    case "nova": t.Rest = 0x4a63ff; t.Track = 0x05055c; t.Bar = 0x38d6ff; break;
-                    case "fcut": t.Rest = 0x5b6480; t.Track = 0x31364a; t.Bar = 0x1fe06c; break;
+                    case "isle": t.Rest = 0x8f6a94; t.Track = 0x57215e; t.Round = 8f; t.Bar = 0x00ff85; break;
+                    case "nova": t.Rest = 0x5d68b4; t.Track = 0x1d2768; t.Bar = 0x9fd8ff; break;
                     case var id when CompArt.Of(id) is { } o: t.Rest = Mix(o.Track, o.Theirs, .5f); t.Track = o.Track; t.Round = Math.Min(o.Round, 8f); t.Bar = o.Hot; break;
                 }
                 return t;

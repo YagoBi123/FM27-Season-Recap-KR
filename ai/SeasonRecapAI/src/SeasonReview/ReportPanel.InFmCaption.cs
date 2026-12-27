@@ -48,7 +48,12 @@ namespace SeasonReview
             item.TryGetProperty(prop, out var field) && field.ValueKind == JsonValueKind.True;
 
         private static string DeskString(JsonElement item, string prop) =>
-            NoEmoji(PlainPushText(JsonStr(item, prop) ?? "")).Trim();
+            NoEmoji(PlainPushText(PlainSpaces(JsonStr(item, prop) ?? ""))).Trim();
+
+        // money-space-v1 (jacob 12-27, 7.3.2: the 정보판 turned into the plain card and left the 비서 for one card): FM writes 51.23억 원 with a
+        // no-break space. The drawn letters have none, so every card with an amount of FM's own fell back to the plain one.
+        private static string PlainSpaces(string s) => s.IndexOf('\u00a0') < 0 && s.IndexOf('\u202f') < 0 && s.IndexOf('\u2009') < 0 ? s
+            : s.Replace('\u00a0', ' ').Replace('\u202f', ' ').Replace('\u2009', ' ');
 
         private static double DeskLife(JsonElement item, double seconds)
         {

@@ -24,10 +24,18 @@ table th.order642:focus-visible {outline:2px solid #87c4ff;outline-offset:-2px}
 #view-desk .value642 :is(.dk-who small,.dbs-who small,.dbs-note,.dk-note) {color:#b8c5d6;font-size:12px}
 /* deal-one-v1: 선수단 › 계약 */
 .dl {container-type:inline-size;display:grid;grid-template-columns:minmax(0,2.1fr) minmax(280px,1fr);gap:12px;align-items:start}
-.dl>.card {margin:0;min-width:0}
+.dl>.card,.dl-r>.card {margin:0;min-width:0}
+.dl-r {display:grid;gap:12px;min-width:0}
+.dl-r .dk-legend {display:grid;gap:4px}
+.dl-m>summary {cursor:pointer;padding:12px 4px;font-weight:700;color:var(--muted)}
+.dl-m>summary:hover {color:var(--ink)}
+.dl .dl-sell {display:block;font-style:normal;font-weight:800;color:var(--warn,#e0a83a)}
+.dl .dl-sell+small {display:block;color:var(--muted);line-height:1.4;word-break:keep-all}
+.contract642+.value642 {margin-top:12px}
 .dl-g {display:flex;align-items:baseline;gap:10px;padding:14px 4px 6px;border-bottom:1px solid var(--line)}
 .dl-g:first-child {padding-top:4px}
 .dl-g b {font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--warn,#e0a83a)}
+.dl-g.next b {font-size:15px;color:inherit}
 .dl-g.soon b {color:var(--loss,#ef5350)}
 .dl-g span {font-size:13px;color:var(--muted)}
 .dl .dc-row {grid-template-columns:minmax(150px,1.1fr) 84px minmax(170px,1fr) minmax(180px,1.75fr) 78px;gap:2px 14px;padding:8px 4px;border-radius:0;background:none;border-bottom:1px solid var(--hair,rgba(128,128,128,.16))}
@@ -141,8 +149,8 @@ html[data-theme=light] :is(table th.order642[aria-sort],table th.order642:hover,
 #drawerCard .rt.big:is(.r0,.r6) {background:#793e38!important}
 #drawerCard .rt.big.r65 {background:#675018!important}
 #drawerCard .rt.big:is(.r8,.r9) {background:#255595!important}
-:is(#view-squad,#view-desk,#view-youth,#drawerCard) :is(.lr-e small,.ct-col b,.ct-col em,.ycard .yc-prn,.ycard .yc-kind,.ycard .yc-rar,.ycard .yc-sea,.ycard .yc-ed1,.ycard .yc-rk,.pga u,.ygp-g small,.ygp-leg,.ygp-side h5 small,.cc2-ovr small,td>small) {font-size:11px!important}
-:is(#view-squad,#view-desk,#view-youth,#drawerCard) .ycard :is(.yc-pos,.yc-ovr,.yc-kind,.yc-sea,.yc-rar,.yc-name,.yc-rk,.yc-prn) {color:#fff!important;background:#182032!important;text-shadow:none;opacity:1}
+
+
 html:not([data-theme=light]) :is(#view-youth,#view-squad,#view-desk,#drawerCard) :is(.up,.yr2-b.up,.yd-pace.p-fast,.yd-act.good,.d10g-chip.ok small,.d10g-msg .ok,.dbs-keep i) {color:#8be8b6!important}
 html:not([data-theme=light]) :is(#view-youth,#view-squad,#view-desk,#drawerCard) :is(.down,.dk-suc.no em,.yg-p em,.dk-tag.bad,.dp-sig.r b,.exp.soon,.yc2-chip.bad,.yc2-chip.bad b,.ypl-ch.gap,.yu5-down) {color:#ffacae!important}
 html:not([data-theme=light]) :is(#view-youth,#view-squad,#view-desk,#drawerCard) :is(.tz-pick.on small,.xw-band em,.in-bd.y,.rm-q small,.rm-q em) {color:#d4ddea!important}
@@ -187,8 +195,8 @@ html:not([data-theme=light]) #view-youth table th:not([aria-sort]) {color:#c9d4e
 #view-youth .succ-next>span {color:#162135!important;text-shadow:none}
 #view-squad .rm-q>b,#view-squad .pp.empty {opacity:1!important}
 #view-squad .pp.empty>b {color:#fff!important;background:#18432f;border-radius:3px;padding:1px 4px}
-#view-squad .ycard .yc-st {background:#182032!important}
-#view-squad .ycard .yc-st :is(b,i) {color:#fff!important;opacity:1}
+
+
 .intake-ov .ik-front {background:var(--panel)!important}
 .intake-ov .ik-grid:has(>.ik-card:last-child:nth-child(-n+3)) {grid-template-columns:repeat(auto-fit,minmax(170px,218px));justify-content:center}
 

@@ -94,8 +94,8 @@ namespace SeasonReview
                 case "orbit": canonical = "orbit"; return Orbit;
                 case "manga": case "arcade": case "depart": case "najeon": case "jersey":
                 case "alley": case "snack": case "bill": case "groovy":
-                case "crst": case "hanji": case "pure": case "dlab": case "metro":
-                case "isle": case "nova": case "fcut":
+                case "crst": case "hanji": case "dlab": case "metro":
+                case "isle": case "nova":
                     canonical = id.Trim().ToLowerInvariant(); return ConceptById(canonical, 0x9a142c);
                 case var worn when CompArt.Of(worn) != null: canonical = worn; return ConceptById(worn, 0);
                 case "night": canonical = "night"; return Night;
@@ -880,7 +880,9 @@ namespace SeasonReview
             }
             // name-first-v1 (jacob 12-26, a hat-trick came up as GOAL! and started again as 해트트릭! half a second later): our plate waits up to 0.7 s
             // for the scorer, so a special goal is special from the first frame.
-            if (_igBind == GoalBind.Names && !_igTheirs && !_igHasIncident && (now - _igShownAt).TotalSeconds < .7) return false;
+            // name-first-v2: FM's popup names him 0.3-0.5 s before the count of his goals is there (7.3.2 log, three plates started twice); from our second
+            // goal on the plate waits for the count as well, within the same 0.7 s. A first goal cannot be a hat-trick and comes at once.
+            if (_igBind == GoalBind.Names && !_igTheirs && (!_igHasIncident || !GoalCountIn) && (now - _igShownAt).TotalSeconds < .7) return false;
             // goal-both-v1 Fable FIX-1: a band bind after the card shows no longer closes the band.
             if (!TryInFmWork(InFmWork.Goal)) return _igBind == GoalBind.Refresh;
             if (_igBind == GoalBind.Header)
@@ -923,6 +925,15 @@ namespace SeasonReview
             }
             _igBind = GoalBind.None;
             return true;
+        }
+
+        private bool GoalCountIn
+        {
+            get
+            {
+                int ours = _igHomeScored ? _igHs : _igAs;
+                return ours < 2 || _igBandOwnGoal || ConfirmedGoalsToday(_igHomeScored, ours, _igRawName, _goalVerdict?.Feed?.Tdy?.G) != null;
+            }
         }
 
         private void RefreshInFmGoalDetails(DateTime now, GoalVerdict verdict)
@@ -1423,8 +1434,8 @@ namespace SeasonReview
             "bcast" => "bcast", "sprint" => "sprint", "folio" => "folio", "orbit" => "orbit",
             "manga" => "manga", "arcade" => "arcade", "depart" => "depart", "najeon" => "najeon", "jersey" => "jersey",
             "alley" => "alley", "snack" => "snack", "bill" => "bill", "groovy" => "groovy",
-            "crst" => "crst", "hanji" => "hanji", "pure" => "pure", "dlab" => "dlab", "metro" => "metro",
-            "isle" => "isle", "nova" => "nova", "fcut" => "fcut",
+            "crst" => "crst", "hanji" => "hanji", "dlab" => "dlab", "metro" => "metro",
+            "isle" => "isle", "nova" => "nova",
             "muk" => "muk", var worn => CompArt.Of(worn)?.Id
         };
 
@@ -1440,7 +1451,7 @@ namespace SeasonReview
             "folio" => InFmLook.Folio, "orbit" => InFmLook.Orbit,
             "manga" or "arcade" or "depart" or "najeon" or "jersey"
                 or "alley" or "snack" or "bill" or "groovy"
-                or "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" or "fcut" => ConceptLook(PieceId(part)), var worn when CompArt.Of(worn) != null => ConceptLook(worn), _ => _igLook
+                or "crst" or "hanji" or "dlab" or "metro" or "isle" or "nova" => ConceptLook(PieceId(part)), var worn when CompArt.Of(worn) != null => ConceptLook(worn), _ => _igLook
         };
 
         private string ResolveSkinPart(string part)

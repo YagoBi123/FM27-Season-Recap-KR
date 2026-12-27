@@ -4,6 +4,10 @@ using Xunit;
 
 namespace SeasonReview.Tests
 {
+    // The folder of FM's faces is one for the whole program, and every report read opens it too: these tests run on their own.
+    [CollectionDefinition("fm-faces", DisableParallelization = true)]
+    public class FmFacesCollection { }
+
     /// <summary>fm-face-v2: FM's own faces are kept per save and used only for the players no face pack has.</summary>
     [Collection("fm-faces")]
     public class FmFacesTests
@@ -82,6 +86,50 @@ namespace SeasonReview.Tests
                 FmFaces.Open("A", "2026-07-13");
                 FmFaces.Want(new uint[] { 3 });
                 Assert.Equal(7u, FmFaces.Next(id => true));   // before the others
+            }
+            finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
+        [Fact]
+        public void TheOnesOnThePageFirstThenNewgensThenRealPlayers()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                FmFaces.Root = root;
+                FmFaces.Open("A", "2026-07-13");
+                FmFaces.Want(new uint[] { 12081410, 2002000001, 2002000002, 2002000003 });
+                FmFaces.First(2002000003); FmFaces.First(2002000003);
+                foreach (var id in new uint[] { 2002000003, 2002000001, 2002000002, 12081410 }) { Assert.Equal(id, FmFaces.Next(x => true)); FmFaces.Taken(id); }
+                Assert.Equal(0u, FmFaces.Next(x => true));
+
+                Assert.False(FmFaces.Other(12081410));        // a real player of another club: FM has no face for him
+                Assert.True(FmFaces.Other(2002000009));
+                Assert.Equal(0u, FmFaces.Next(x => false));   // the plugin never met him: let go, and not asked for again at once
+                Assert.False(FmFaces.Wants(2002000009));
+                Assert.False(FmFaces.Other(2002000009));
+                FmFaces.Want(new uint[] { 2002000004 });      // one of ours whom nobody read yet stays in the line
+                Assert.Equal(0u, FmFaces.Next(x => false));
+                Assert.True(FmFaces.Wants(2002000004));
+            }
+            finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
+        [Fact]
+        public void ThePageHearsWhichFacesCame()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                FmFaces.Root = root;
+                FmFaces.Open("A", "2026-07-13");
+                int n = System.Text.Json.JsonDocument.Parse(FmFaces.News(null)).RootElement.GetProperty("n").GetInt32();
+                FmFaces.Want(new uint[] { 12081410, 2002000001, 2002000002 });
+                Assert.Equal("{\"n\":" + n + ",\"ids\":[],\"left\":2}", FmFaces.News("/api/faces?n=" + n));   // the real player is not waited for
+                FmFaces.Taken(2002000001);
+                FmFaces.Save(FmFaces.Folder, 2002000001, ArtworkPixels.Png(new byte[4 * 4 * 4], 4, 4));
+                Assert.Equal("{\"n\":" + (n + 1) + ",\"ids\":[2002000001],\"left\":1}", FmFaces.News("/api/faces?n=" + n));
+                Assert.EndsWith("2002000001],\"left\":1}", FmFaces.News("/api/faces?n=99999"));   // FM was started again since
             }
             finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
         }

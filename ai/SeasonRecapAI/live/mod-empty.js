@@ -40,9 +40,9 @@
   }
   function page(kind, d) {
     var k = K[kind]; if (!k) return ''; css();
-    var nx = next(d, kind === 'stamps'), L = (nx ? [nx] : []).concat(k[2]);
+    var nx = next(d, kind === 'stamps'), go = nx ? k[4] : k[4].filter(function (b) { return b[0] !== 'game' || k[4].length < 2; }), L = (nx ? [nx] : []).concat(k[2]);
     return '<div class="em1" data-em="' + kind + '"><div class="em1-g"><div><h2>' + k[0] + '</h2><p>' + k[1] + '</p><ol>' + L.map(function (x) { return '<li>' + E(x) + '</li>'; }).join('') + '</ol><div class="em1-b">'
-      + k[4].map(function (b) { return '<button type="button" data-emgo="' + b[0] + '">' + b[1] + ' ›</button>'; }).join('') + '</div></div>'
+      + go.map(function (b) { return '<button type="button" data-emgo="' + b[0] + '">' + b[1] + ' ›</button>'; }).join('') + '</div></div>'
       + '<div class="em1-r"><small>채워지면 이런 것이 나와요</small><div class="em1-o" aria-hidden="true">' + k[3].map(function (o) { return '<div><b>' + o[0] + '</b><svg viewBox="0 0 400 180" fill="none" stroke="currentColor" stroke-width="3">' + P[o[1]] + '</svg></div>'; }).join('') + '</div></div></div></div>';
   }
   // season-over-v1 (PC tour 12-24 H20): 매치센터 after the last match. The same frame, but the right side is the real season, not an outline.

@@ -171,7 +171,7 @@
     }
     function card(c) {
       const tone = c.lg ? 'gold' : colors[c.kc] || 'blue';
-      const status = c.lg && Y.preLeague(d)?'개막 전':c.lg && c.me ? [num(c.me.pos)>0?+c.me.pos+'위':'',num(c.me.points)!=null?+c.me.points+'점':''].filter(Boolean).join(' · ')||'순위 집계 전' :
+      const status = c.lg && Y.preLeague(d)?'개막 전':c.lg && c.me ? [num(c.me.pos)>0?+c.me.pos+'위':'',num(c.me.points)!=null?+c.me.points+'점':''].filter(Boolean).join(' · ')||'순위 나오기 전' :
         ({out:'탈락',pre:'시작 전',wait:'대진 대기',alive:'진행 중',old:c.outcome||'종료',win:'우승',done:'종료'})[c.st];
       const logo = '<span class="md-badge">'+esc(c.name.split(' ')[0].slice(0,3))+(c.img?'<img src="'+esc(c.img)+'" alt="" onerror="this.hidden=true">':'')+'</span>';
       const waiting=!c.lg && c.st==='pre' && !c.next;
@@ -199,7 +199,7 @@
     const span = current ? Array.from({length:Math.min(10,+tail.round)},(_,i)=>Math.max(1,+tail.round-9)+i) : [];
     const pts = span.map(n=>num((rounds.find(g=>+g.round===n)||{}).points));
     if (!current && !(num(me.played)>0) && !me.form) return '';
-    const info = diff==null ? note('순위 집계 전') : tag(other.pos+'위와 '+Math.abs(diff)+'점 차','gold');
+    const info = diff==null ? note('순위 나오기 전') : tag(other.pos+'위와 '+Math.abs(diff)+'점 차','gold');
     return panel('누적 승점',info,pair(b(d.club+(num(me.points)!=null?' · '+me.points+'점':''),'mint') + (other && num(other.points)!=null?note(other.team+' · '+other.points+'점'):'')) +
       (pts.filter(p=>p!=null).length>=2 ? plot([pts],['mint'],span.map(n=>n+'R'),false,null) +
         (pts.includes(null)?note('점선은 기록이 없는 구간이에요.'):'') :
@@ -710,7 +710,7 @@
     const flowrow=body||interval ? el('flowrow',body+interval) : '';
     const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
     const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
-    return el('history',selection+totalStats)+el('sheet',score+reason.html+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
+    return el('history',selection+totalStats)+el('sheet',(friendly(m)?'':Y.modPiece('seasontale','line',[d,m.when,m.opp]))+score+reason.html+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
   }
 
   // tr-flow-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the season-flow mockup): the season as one story. Every played fixture is a bar, months under them,

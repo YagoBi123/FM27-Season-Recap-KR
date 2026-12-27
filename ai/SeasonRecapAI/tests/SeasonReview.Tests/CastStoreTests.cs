@@ -43,9 +43,17 @@ namespace SeasonReview.Tests
         [Fact]
         public void The_answer_names_what_is_on_and_what_was_shown()
         {
-            string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.First + "\"", before); Assert.Contains("\"ok\":true", before);
+            string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.On().Replace(",v2", "") + "\"", before); Assert.Contains("\"ok\":true", before);
             CastStore.Told("path", "a", "9", "4"); Assert.Contains("\"kind\":\"path\",\"w\":[\"a\",\"9\",\"4\"]", CastStore.Status(false));
             Assert.All(CastStore.First.Split(','), k => Assert.Contains(k, CastStore.Kinds.Split(','))); Assert.False(CastStore.IsOn("board")); Assert.False(CastStore.IsOn("flow")); Assert.False(CastStore.IsOn("ring")); Assert.False(CastStore.IsOn("tag")); Assert.True(CastStore.IsOn("path"));   // the ring and the tags may miss the man, so they wait for a choice
+        }
+
+        [Fact]
+        public void The_league_and_its_five_pictures_come_with_a_tower()
+        {
+            string pic = System.Convert.ToBase64String(new byte[90]), all = string.Join(",", new[] { "0", "1", "2", "l", "x", "u", "p" }.Select(k => "\"" + k + "\":\"" + pic + "\""));
+            Assert.True(Post("lg", "tower", 3, ",\"lg\":\"epl\",\"img\":{" + all + "}")); var s = CastStore.Take();
+            Assert.Equal("epl", s.League); Assert.Equal(new[] { "0", "1", "2", "l", "u" }, s.Pictures.Keys.ToArray());
         }
 
         [Fact]

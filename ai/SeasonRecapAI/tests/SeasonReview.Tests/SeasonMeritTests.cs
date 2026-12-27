@@ -237,6 +237,26 @@ namespace SeasonReview.Tests
             Assert.Contains("DM", holder);
         }
 
+        // The real case (PC 12-23 to 12-26): the season's line-ups give the left winger Millar the slot 'DMCL', FM itself says 'M/AM (L)'.
+        [Fact]
+        public void ALineupSlotFmDoesNotKnowGivesNoRole()
+        {
+            var d = Snapshot();
+            foreach (string role in "GK DL DC DC DR".Split(' ')) Add(d, role);
+            var iwata = Add(d, "DMCR", 7.6); iwata.BestPosition = iwata.Positions = "DM, M (C)";
+            var solis = Add(d, "DMCL", 6.7); solis.BestPosition = solis.Positions = "DM";
+            var bird = Add(d, "DMCR", 7.0); bird.BestPosition = bird.Positions = "AM (C)";
+            var millar = Add(d, "DMCL", 7.3); millar.BestPosition = "AM (L)"; millar.Positions = "M/AM (L)";
+            var gray = Add(d, "AML", 7.4); gray.BestPosition = gray.Positions = "AM (RL)";
+            Add(d, "AMR"); Add(d, "STC");
+            var pivots = SeasonMerit.For(d).Shapes.Single(s => s.Name == "4-2-3-1").Slots.Where(s => s.Role == "DM").ToArray();
+            Assert.Equal(new[] { iwata.PersonId.ToString(), solis.PersonId.ToString() }.OrderBy(x => x), pivots.Select(s => s.Id).OrderBy(x => x));
+            Assert.All(pivots, s => Assert.DoesNotContain(millar.PersonId.ToString(), s.Candidates));
+            // A right back read on the left (Laird). No position text from FM: the slot stays as read.
+            Assert.Null(SeasonMerit.Placed(new PlayerSeason { Position = "DL", BestPosition = "D/WB (R)" }).Position);
+            Assert.Equal("DMCL", SeasonMerit.Placed(new PlayerSeason { Position = "DMCL" }).Position);
+        }
+
         [Fact]
         public void PlayersKeepTheirOwnRoleUnlessClearlyBetter()
         {

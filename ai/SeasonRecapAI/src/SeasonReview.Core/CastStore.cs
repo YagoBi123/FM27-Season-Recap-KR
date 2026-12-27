@@ -14,14 +14,22 @@ namespace SeasonReview
         private const int MaxWaiting = 3, KeepKeys = 40, MaxRows = 60;
 
         /// <summary>All graphics, in the order of the settings. "board" is the goal on the scoreboard: a look to choose instead of the big GOAL, so it is off at first.</summary>
-        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,race,duel,point,tag,tail,over,more,count,turn,after";
-        internal const string First = "long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after";
+        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,race,duel,point,tag,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        /// <summary>What came later than the switches: whoever has saved a list before (no "v2" in it) gets the new ones on as well, once; all switched off stays off.</summary>
+        internal const string Later = "free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal static string Full(string list)
+        {
+            if (string.IsNullOrEmpty(list)) list = First; var has = new List<string>(list.Split(',')); if (has.Contains("none") || has.Contains("v2")) return list;
+            foreach (string kind in Later.Split(',')) if (!has.Contains(kind)) has.Add(kind); has.Add("v2"); return string.Join(",", has);
+        }
+        internal static string On() => Full(InFmCfg.GetStr("ui", "cast", First));
+        internal const string First = "long,dir,path,film,xi,tower,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
 
         internal sealed class Row { internal string A = "", B = "", C = ""; internal double V, W; internal int On, Ink = -1; }
 
         internal sealed class Show
         {
-            internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN;
+            internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = "", League = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN;
             internal readonly List<Row> Rows = new(); internal long Until; internal bool Twice;
             internal readonly Dictionary<string, byte[]> Pictures = new();
         }
@@ -30,13 +38,17 @@ namespace SeasonReview
         private static readonly List<Show> Waiting = new();
         private static readonly Queue<string> Seen = new();
         private static volatile int _count;
-        private static volatile Dictionary<string, double> _ratings, _games;
+        private static volatile Dictionary<string, double> _ratings, _games, _pens, _penGoals;
 
         internal static int Count => _count;
         /// <summary>Season average by the name FM's match row has. Null = the page sent none.</summary>
         internal static Dictionary<string, double> Ratings => _ratings;
         /// <summary>Matches this season of our men who have no average (0 = today is the first).</summary>
         internal static Dictionary<string, double> Games => _games;
+
+        /// <summary>penalty-card-v1: how well our men take penalties (1 to 20), and the ones they scored this season.</summary>
+        internal static Dictionary<string, double> Pens => _pens;
+        internal static Dictionary<string, double> PenGoals => _penGoals;
 
         internal static bool Receive(string body)
         {
@@ -54,23 +66,43 @@ namespace SeasonReview
                         return all;
                     }
                     _games = root.TryGetProperty("app", out var app) && app.ValueKind == JsonValueKind.Object ? Read(app, 0, 99) : null;
+                    _pens = root.TryGetProperty("pen", out var pen) && pen.ValueKind == JsonValueKind.Object ? Read(pen, 1, 20) : null;
+                    _penGoals = root.TryGetProperty("peng", out var peng) && peng.ValueKind == JsonValueKind.Object ? Read(peng, 1, 60) : null;
                     _ratings = Read(rat, .1, 10);
                 }
+                if (root.TryGetProperty("want", out var want) && want.ValueKind == JsonValueKind.Object) Wish(Text(want, "k", 8), Text(want, "v", 24), Text(want, "n", 60), Text(want, "m", 200));
                 return !root.TryGetProperty("show", out var show) || Add(Read(show));
             }
             catch (Exception) { return false; }
         }
+
+        // cast-scenes-v1: what the 비서 or the 정보판 has just spoken of, so that the next graphic goes on with it. "more" L or R: the side he advised, for ten minutes of the clock;
+        // "foe" a shirt number: the man of theirs we watch today; "mark" a record and whose goal makes it.
+        private static volatile string _side = "", _mark = "", _marker = "", _wishFor = ""; private static long _sideTill; private static volatile int _foe;
+        private static void Wish(string kind, string value, string name, string match)
+        {
+            if (match != _wishFor) { NoWants(); _wishFor = match; }
+            if (kind == "more") { _side = value is "L" or "R" ? value : ""; System.Threading.Volatile.Write(ref _sideTill, Environment.TickCount64 + 600000); }
+            else if (kind == "foe") _foe = int.TryParse(value, out int no) && no is > 0 and < 100 ? no : 0;
+            else if (kind == "mark") { _marker = name; _mark = value; }
+        }
+        internal static string WantSide => _side.Length > 0 && Environment.TickCount64 < System.Threading.Volatile.Read(ref _sideTill) ? _side : "";
+        internal static int WantFoe => _foe;
+        internal static void SideDone() => _side = "";
+        /// <summary>The record this goal has made; told once. "" = none.</summary>
+        internal static string TakeMark(string scorer) { if (_mark.Length == 0 || _marker.Length == 0 || !string.Equals(_marker, scorer, StringComparison.OrdinalIgnoreCase)) return ""; string m = _mark; _mark = ""; return m; }
+        internal static void NoWants() { _side = _mark = _marker = ""; _foe = 0; }
 
         // What was shown last, for the 비서 and the chat to go on with (live/mod-bcast.js asks every few seconds).
         private static int _told; private static string _kind = ""; private static string[] _words = Array.Empty<string>();
         internal static void Told(string kind, params string[] words) { lock (Gate) { _told++; _kind = kind; _words = words; } }
 
         /// <summary>The answer to every post: taken or not, the graphics that are switched on, and the one shown last.</summary>
-        internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = InFmCfg.GetStr("ui", "cast", First), n = _told, kind = _kind, w = _words }); }
-        internal static bool IsOn(string kind) => Array.IndexOf(InFmCfg.GetStr("ui", "cast", First).Split(','), kind) >= 0;
+        internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = On().Replace(",v2", ""), n = _told, kind = _kind, w = _words }); }
+        internal static bool IsOn(string kind) => Array.IndexOf(On().Split(','), kind) >= 0;
 
         /// <summary>Another match: what waits for an older one goes. What the page sent for this one stays, also when it came before FM's pitch was looked at.</summary>
-        internal static void Keep(string match) { lock (Gate) { Waiting.RemoveAll(s => s.Key.IndexOf(match, StringComparison.Ordinal) < 0); _count = Waiting.Count; } }
+        internal static void Keep(string match) { if (_wishFor.IndexOf(match, StringComparison.Ordinal) < 0) NoWants(); lock (Gate) { Waiting.RemoveAll(s => s.Key.IndexOf(match, StringComparison.Ordinal) < 0); _count = Waiting.Count; } }
         internal static bool Has(string kind) { if (_count == 0) return false; lock (Gate) return Waiting.Exists(s => s.Kind == kind); }
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } }
@@ -118,7 +150,7 @@ namespace SeasonReview
         private static Show Read(JsonElement e)
         {
             if (e.ValueKind != JsonValueKind.Object) return null;
-            var s = new Show { Key = Text(e, "key", 160), Kind = Text(e, "kind", 8), Title = Text(e, "title", 60), Sub = Text(e, "sub", 80), Note = Text(e, "note", 80), Tag = Text(e, "tag", 40),
+            var s = new Show { Key = Text(e, "key", 160), Kind = Text(e, "kind", 8), Title = Text(e, "title", 60), Sub = Text(e, "sub", 80), Note = Text(e, "note", 80), Tag = Text(e, "tag", 40), League = Text(e, "lg", 8),
                 Us = Colour(e, "us"), Them = Colour(e, "them") };
             if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point")) return null;
             s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN);
@@ -133,7 +165,7 @@ namespace SeasonReview
             if (s.Rows.Count < least || s.Kind == "point" && s.Title.Length == 0) return null;
             if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object)
                 foreach (var one in img.EnumerateObject())
-                    if (s.Pictures.Count < 2 && one.Name is "p" or "o" && one.Value.ValueKind == JsonValueKind.String && one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) s.Pictures[one.Name] = bytes;
+                    if (s.Pictures.Count < 5 && one.Name is "p" or "o" or "l" or "u" or "0" or "1" or "2" && one.Value.ValueKind == JsonValueKind.String && one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) s.Pictures[one.Name] = bytes;
             return s;
         }
 

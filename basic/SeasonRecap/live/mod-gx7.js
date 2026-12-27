@@ -1794,7 +1794,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           (data.club && data.club !== d.club) || (data.season && data.season !== d.season) ||
           (data.date && ((d.gameDate && data.date > d.gameDate) ||
             (Array.isArray(d.recent) && d.recent.some(function (g) { return g && g.date > data.date; })))))
-        return blank('같은 경기까지 집계된 선수별 슈팅 기록을 기다립니다.');
+        return blank('같은 경기까지의 선수별 슈팅 기록을 기다리고 있어요.');
       var shotsById = byId(data.players);
       byId(d.squad).forEach(function (p, id) {
         if (!p || !p.name || !whole(p.minutes) || +p.minutes < 450 || !whole(p.goals)) return;
@@ -1973,7 +1973,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       var played = whole(mine.played) ? +mine.played : (whole(s.played) ? +s.played : 0);
       var left = me && whole(me.left) ? +me.left : (whole(s.remaining) ? +s.remaining : -1);
       var now = me && whole(me.points) ? +me.points : whole(mine.points) ? +mine.points : whole(s.points) ? +s.points : null;
-      if (!played || played < 0 || left < 0 || now == null) return me && targets && targets.length ? null : blank('리그 경기 수와 승점이 집계되면 페이스를 표시해요.');
+      if (!played || played < 0 || left < 0 || now == null) return me && targets && targets.length ? null : blank('리그 경기 수와 승점이 들어오면 페이스를 보여 줘요.');
       var fromStatus = whole(s.points) && now === +s.points && played === +s.played;
       var ppg = now / played, limit = now + 3*left;
       var published = fromStatus && left === +s.remaining && whole(s.pace) && +s.pace >= now && +s.pace <= limit;

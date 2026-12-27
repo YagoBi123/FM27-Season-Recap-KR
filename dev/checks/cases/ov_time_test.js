@@ -1,4 +1,4 @@
-// ov-time-v1 + ov-set-wide-v1: the 👁 settings window (left menu · page · live picture) and the per-piece times.
+// ov-time-v1 + ov-set-wide-v1: the 👁 list over FM (left menu · page · live picture) and the per-piece times. The main page's window: ov_studio_test.js.
 // usage: node dev/checks/cases/ov_time_test.js [live dir]
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const live = path.resolve(process.argv[2] || 'ai/SeasonRecapAI/live');
@@ -13,10 +13,10 @@ const web={on:true};window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:k=>!!web
 (async () => {
   const b = await chromium.launch(); let n = 0; const ok = s => console.log('ok ' + (++n) + ' ' + s);
   const open = async (w, pre) => { const p = await b.newPage({ viewport: { width: w, height: 720 } });
-    await p.route('http://ck.test/', r => r.fulfill({ contentType: 'text/html', body: PAGE })); await p.goto('http://ck.test/');
+    await p.route('http://ck.test/**', r => r.fulfill({ contentType: 'text/html', body: PAGE })); await p.goto('http://ck.test/?overlay=1&ck=1');
     await p.addScriptTag({ content: fs.readFileSync(path.join(live, 'mod-ovck.js'), 'utf8') });
     if (pre) await p.evaluate(pre);
-    await p.evaluate(() => YG.mods.ovck.toggleMc(document.getElementById('b'))); await p.waitForTimeout(300); return p; };
+    await p.evaluate(() => { YG.ovRedraw = () => YG.mods.ovck.ovTick(true, () => {}); YG.ovRedraw(); document.dispatchEvent(new Event('x')); window.dispatchEvent(new StorageEvent('storage', { key: 'yagobi.ovckask', newValue: JSON.stringify({ quick: true, at: Date.now() }) })); }); await p.waitForTimeout(300); return p; };
   const last = p => p.evaluate(() => posts[posts.length - 1]);
   let p = await open(1280);
   // 1 wide layout: menu, page, picture; nothing spills
@@ -55,33 +55,15 @@ const web={on:true};window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:k=>!!web
   // 8 테마 · 장면: scene language saved as pieces.goal.lang; the style chips are here
   await p.click('[data-ovktab="look"]'); await p.waitForTimeout(50); assert.equal((await p.$$('[data-ovkst]')).length, 4);   // style-4-v1
   await p.click('[data-ovklang="en"]'); await p.waitForTimeout(400); c = await last(p); assert.equal(c.pieces.goal.lang, 'en'); assert.equal(c.pieces.goal.hold, 10); ok('장면 글자 English saved, time kept');
-  // 8b ov-set-shop-v1: owned shop themes / scenes are listed and worn through the shop module (stubbed here; the real one is in shop2_test mineWear)
-  await p.evaluate(() => { window.worn = []; YG.shop = { __x: {}, open() { window.shopOpened = 1; } };
-    YG.mods.shop2 = { mine: cs => Object.fromEntries(cs.map(c => [c, c === 'ovset' ? [{ key: 'ovset.base', name: '먹빛', wear: !worn.length }, { key: 'ovset.terrace', name: '테라스', wear: !!worn.length }] : [{ key: c + '.base', name: '기본', wear: true }]])), wear: k => { worn.push(k); return true; } }; });
-  await p.click('[data-ovktab="time"]'); await p.click('[data-ovktab="look"]'); await p.waitForTimeout(50);
-  // style-4-v1: the owned theme sits in the style row (base theme = the styles themselves), scenes stay below
-  assert.equal((await p.$$('[data-ovkwear]')).length, 5);   // goal-foe-v1: the goal scenes moved to their own picker (goal_foe_test)
-  assert.ok(await p.$('.ovk-st [data-ovkwear="ovset.terrace"]')); assert.equal(await p.$('[data-ovkwear="ovset.base"]'), null);
-  assert.equal(await p.$eval('[data-ovkst="h"]', e => e.className), 'on');
-  await p.click('[data-ovkwear="ovset.terrace"]'); await p.waitForTimeout(50);
-  assert.deepEqual(await p.evaluate(() => worn), ['ovset.terrace']); assert.equal(await p.$eval('[data-ovkwear="ovset.terrace"]', e => e.className), 'th on');
-  assert.equal(await p.$eval('[data-ovkst="h"]', e => e.className), ''); assert.match(await p.$eval('.ovk-stn', e => e.textContent), /테마를 벗고/);
-  await p.click('[data-ovkst="a"]'); await p.waitForTimeout(500); c = await last(p); assert.equal(c.goallook, 'a'); assert.deepEqual(await p.evaluate(() => worn), ['ovset.terrace', 'ovset.base']);
-  await p.evaluate(() => { worn.length = 0; }); await p.click('[data-ovktab="time"]'); await p.click('[data-ovktab="look"]'); await p.waitForTimeout(50); assert.equal(await p.$eval('[data-ovkst="a"]', e => e.className), 'on'); ok('상점에서 산 테마 · 장면: listed, worn by the shop module');
   // 9 자리 · 크기: reset button and place choices live here
   await p.click('[data-ovktab="place"]'); await p.waitForTimeout(50); assert.ok(await p.$('[data-ovkrs]')); assert.ok(await p.$('[data-ovkcap="solo"]')); assert.ok(await p.$('[data-ovkpl="scorer"]')); ok('자리 · 크기 page');
   // 10 the page chosen is remembered
   assert.equal(await p.evaluate(() => localStorage.getItem('yagobi.ovcktab')), 'place'); ok('last page remembered');
   await p.close();
-  // 11 a small window: menu on top, no picture, 372 wide, nothing spills sideways
-  p = await open(900); await p.click('[data-ovktab="time"]'); await p.waitForTimeout(50);
-  const w = await p.$eval('.ovk-w', e => [e.getBoundingClientRect().width, e.querySelector('.ovk').scrollWidth - e.querySelector('.ovk').clientWidth]);
-  assert.equal(w[0], 372); assert.ok(w[1] <= 0); assert.equal(await p.$eval('.ovk-pv', e => getComputedStyle(e).display), 'block');
-  const bt = await p.$eval('.ovk-w', e => e.getBoundingClientRect().bottom); assert.ok(bt <= 720, 'bottom ' + bt); ok('small window: 372 wide, menu on top, picture kept, inside the screen');
   // 12 the web pieces read the times: source contracts
   const im = fs.readFileSync(path.join(live, 'mod-infm.js'), 'utf8'), cb = fs.readFileSync(path.join(live, 'mod-chatboard.js'), 'utf8'), is = fs.readFileSync(path.join(live, 'mod-infmset.js'), 'utf8');
   assert.ok(im.includes("CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt))")); assert.ok(im.includes("function scorerMs() { return ovTime('scorer', 15, 5, 30) * 1000; }")); assert.ok(!im.includes('SCORER_MS'));
-  assert.ok(im.includes("ttl: ovTime('notice', 6, 3, 20)")); assert.ok(im.includes("ttl: ovTime('mcard', 20, 8, 40)")); assert.ok(cb.includes("localStorage.getItem('yagobi.ovtime')")); assert.ok(!/const TURN = 8000/.test(cb));
+  assert.ok(im.includes("ovTime('notice', bits && bits.under ? 8 : 6, 3, 20)")); assert.ok(im.includes("ttl: ovTime('mcard', 20, 8, 40)")); assert.ok(cb.includes("localStorage.getItem('yagobi.ovtime')")); assert.ok(!/const TURN = 8000/.test(cb));
   assert.ok(is.includes('Number.isInteger(s.hold) && s.hold >= 3 && s.hold <= 20')); ok('pieces read the times (비서 · 골 선수 · 알림 · 경기 카드 · 정보판)');
   // 15 ov-set-real-v1: the piece under the pointer is shown as it really looks (a photograph read once, on demand); the worn concept
   // theme brings its own picture; a piece only FM draws says its picture is an example; 시간 plays the board's two cards in one fixed box

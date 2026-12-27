@@ -36,9 +36,10 @@ namespace SeasonReview
             internal readonly Color[] Club = new Color[2];
             internal Task<BoardArt> Loading; internal BoardArt Art;
             internal Task<(string Stamp, string SetStamp, float Scale, BoardArt.Picture Still, BoardArt.Picture Minute, BoardArt.Picture[] Set, Dictionary<string, BoardArt.Picture> Sheets)> Job;
+            internal readonly Dictionary<byte[], Texture2D> Raised = new();   // textures of a finished job that are not all there yet (art-spread-v1)
             internal Task<ArtworkPixels[]> CrestJob; internal string CrestMatch;
             internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf, PhotoKey; internal BoardArt.Tone PhotoTone;
-            internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp;   // the card made last, and what it was made from
+            internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp; internal int PlainNotes;   // the card made last, and what it was made from
             internal float K, Zoom, MinuteWide;   // K: panel units a board unit takes on the screen, the card's zoom counted in
             internal bool Dressed, Themed;
             internal bool On, Settled, Leaving, Said;
@@ -100,7 +101,7 @@ namespace SeasonReview
         {
             if (a == null) return;
             foreach (var part in a.Parts) try { part.Pose.Box.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
-            DropBandTexture(ref a.UnderTex); DropBandTexture(ref a.StillTex); DropBandTexture(ref a.MinuteTex); DropArtSet(a); DropArtOwn(a, null); DropArtSheets(a, false);
+            DropBandTexture(ref a.UnderTex); DropBandTexture(ref a.StillTex); DropBandTexture(ref a.MinuteTex); DropArtSet(a); DropArtOwn(a, null); DropArtSheets(a, false); DropRaised(a);
             for (int i = 0; i < 2; i++) DropBandTexture(ref a.CrestTex[i]);
         }
 
@@ -110,6 +111,23 @@ namespace SeasonReview
             if (keepUsed) for (int i = 0; i < a.Used; i++) if ((BoardArt.SheetKey(a.Parts[i].Part) ?? BoardArt.ShirtKey(a.Parts[i].Part)) is { } key) used.Add(key);
             foreach (string key in new List<string>(a.Sheets.Keys)) { if (used.Contains(key)) continue; var tex = a.Sheets[key]; a.Sheets.Remove(key); DropBandTexture(ref tex); }
         }
+
+        // art-spread-v1: a new size or look brings ten pictures and more, and handing them to the graphics card in one frame was a hitch of 14 to 30 ms at the
+        // kick-off and at a new card (PC 12-26). A few go up in each turn; the screen changes once all of them are there.
+        private const double RaiseMs = 2.5;
+        private bool RaiseArt(ArtBoard a, IEnumerable<BoardArt.Picture> made, DateTime now)
+        {
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            foreach (var one in made)
+            {
+                if (one.Rgba == null || a.Raised.ContainsKey(one.Rgba)) continue;
+                if ((System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000d / System.Diagnostics.Stopwatch.Frequency > RaiseMs) { _deskNextPaint = now.AddMilliseconds(12); return false; }
+                a.Raised[one.Rgba] = ArtTexture(one);
+            }
+            return true;
+        }
+        private Texture2D RaisedArt(ArtBoard a, BoardArt.Picture made) => a.Raised.Remove(made.Rgba, out var tex) ? tex : ArtTexture(made);
+        private static void DropRaised(ArtBoard a) { foreach (var one in a.Raised.Values) { var tex = one; DropBandTexture(ref tex); } a.Raised.Clear(); }
 
         private static void DropArtSet(ArtBoard a) { for (int i = 0; i < a.Set.Length; i++) DropBandTexture(ref a.Set[i]); }
 
@@ -127,6 +145,7 @@ namespace SeasonReview
         {
             if (a.Broken != null) return;
             a.Broken = why; a.Job = null; a.On = false;
+            try { DropRaised(a); } catch (Exception) { }
             try { DeskShow(a.Root.Box, false); } catch (Exception) { }
             try { Plugin.L.LogWarning("[board-art] off, the plain card stays: " + why); } catch (Exception) { }
         }
@@ -220,18 +239,20 @@ namespace SeasonReview
                 if (a.Job != null)
                 {
                     if (!a.Job.IsCompleted) return Late(a, now);
-                    var job = a.Job; a.Job = null;
+                    var job = a.Job;
                     if (!job.IsCompletedSuccessfully) { FailArtBoard(a, job.Exception?.GetBaseException().Message ?? "painting stopped"); return ArtTurn.Plain; }
                     var made = job.Result;
+                    if (!RaiseArt(a, Pictures(made.Set, made.Sheets, made.Still, made.Minute), now)) return a.On && !a.Leaving ? ArtTurn.Show : (now - a.Asked).TotalSeconds > 1.2 ? ArtTurn.Plain : ArtTurn.Wait;
+                    a.Job = null;
                     if (made.Set != null)
                     {
                         DropArtSet(a); DropArtSheets(a, false);   // another size or look
-                        for (int i = 0; i < made.Set.Length; i++) a.Set[i] = ArtTexture(made.Set[i]);
+                        for (int i = 0; i < made.Set.Length; i++) a.Set[i] = RaisedArt(a, made.Set[i]);
                         a.SetStamp = made.SetStamp; SetPicture(a.Panel.Box, a.Set[(int)Shared.Panel]);
                         foreach (var part in a.Parts) part.Id = null;
                         a.Dressed = false;
                     }
-                    foreach (var strip in made.Sheets) if (!a.Sheets.ContainsKey(strip.Key)) { a.Sheets[strip.Key] = ArtTexture(strip.Value); a.Dressed = false; }
+                    foreach (var strip in made.Sheets) if (!a.Sheets.ContainsKey(strip.Key)) { a.Sheets[strip.Key] = RaisedArt(a, strip.Value); a.Dressed = false; }
                     if (made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
                     {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it
                         DropBandTexture(ref a.UnderTex); a.UnderTex = a.StillTex; a.StillTex = null;
@@ -239,6 +260,7 @@ namespace SeasonReview
                     }
                     if (made.Still.Rgba != null) { Swap(ref a.StillTex, made.Still, a.Still); a.Stamp = made.Stamp; }
                     if (made.Minute.Rgba != null) { Swap(ref a.MinuteTex, made.Minute, a.Minute); a.MinuteWide = made.Minute.W / made.Scale; a.K = 0f; }
+                    DropRaised(a);   // a strip that is there already
                     still = a.Stamp != stamp;
                 }
                 if (still || a.MinuteText != minute || a.SetStamp != set)
@@ -278,10 +300,17 @@ namespace SeasonReview
 
             void Swap(ref Texture2D slot, BoardArt.Picture made, VisualElement place)
             {
-                var old = slot; slot = ArtTexture(made);
+                var old = slot; slot = RaisedArt(a, made);
                 SetPicture(place, slot);
                 DropBandTexture(ref old);
             }
+        }
+
+        private static IEnumerable<BoardArt.Picture> Pictures(BoardArt.Picture[] set, Dictionary<string, BoardArt.Picture> sheets, params BoardArt.Picture[] more)
+        {
+            if (set != null) foreach (var one in set) yield return one;
+            if (sheets != null) foreach (var one in sheets.Values) yield return one;
+            foreach (var one in more) yield return one;
         }
 
         // A worker that takes longer than this means a busy PC: the plain card takes the turn and the picture is ready for the next one.

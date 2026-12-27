@@ -1,4 +1,4 @@
-// ov-pre-v1 / ov-pre-ask-v1: 가볍게 · 기본 · 풍부하게 set every match piece at once, hand-made settings come back with one press,
+// ov-pre-v1 / ov-pre-ask-v1: 적게 · 보통 · 많이 set every match piece at once, hand-made settings come back with one press,
 // and a brand-new install is asked once over FM. usage: node dev/checks/cases/ov_pre_test.js [live dir] [picture dir]
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const live = path.resolve(process.argv[2] || 'ai/SeasonRecapAI/live'), pics = process.argv[3];
@@ -21,44 +21,45 @@ async function open(b, o) {
   await p.evaluate(ls => { for (const k in ls) localStorage.setItem(k, ls[k]); }, Object.assign({ 'yagobi.ovOne.v1': '1', 'yagobi.ovOne.info2': '1', 'yagobi.ovOne.board3': '1', 'yagobi.overlay': '{"on":true}' }, o.ls));
   await p.addScriptTag({ content: 'window.YG={mods:{},state:{data:{}}};window.sent=[];window.chrome={webview:{}};' +
     'var state={data:{}},isOverlay=' + !!o.ov + ';function loadJson(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}function saveJson(k,v){localStorage.setItem(k,JSON.stringify(v))}' +
-    'function ovCfg(){return loadJson("yagobi.overlay",{})}function ovSet(k,v){var c=ovCfg();c[k]=v;saveJson("yagobi.overlay",c)}function overlayHostTick(){}function hostMessage(){}function ovChatLines(){return 24}function $(i){return document.getElementById(i)}function esc(s){return String(s)}\n' + bridge });
+    'function ovCfg(){return loadJson("yagobi.overlay",{})}function ovSet(k,v){var c=ovCfg();c[k]=v;saveJson("yagobi.overlay",c)}function overlayHostTick(){}function hostMessage(){}function ovLook(){return ""}function ovChatLines(fc){return +fc.ovn>=3?+fc.ovn:24}function $(i){return document.getElementById(i)}function esc(s){return String(s)}\n' + bridge });
   await p.waitForFunction(() => YG.ovck);
   await p.evaluate(() => { YG.ovck.is = k => k === 'on' ? loadJson('yagobi.overlay', {}).on === true : true; YG.ovck.set = (k, v) => ovSet(k, v); YG.ovRedraw = () => YG.mods.ovck.ovTick(true, m => sent.push(m)); });
   await p.addScriptTag({ content: src('mod-ovck.js') });
+  await p.evaluate(src => { YG.loadMod = (name, done) => { if (src[name] && !YG.mods[name]) (0, eval)(src[name]); if (src[name] && done) done(); }; }, { ovstudio: src('mod-ovstudio.js') });
   p.S = S; p.ls = k => p.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return localStorage.getItem(k); } }, k);
-  p.say = () => p.evaluate(() => (document.querySelector('.ovk-pre .on b') || {}).textContent || '');
+  p.say = () => p.evaluate(() => (document.querySelector('.ovs-am.on strong') || { childNodes: [{}] }).childNodes[0].textContent || '');
   p.pick = async id => { const was = S.posts; await p.click('[data-ovkpre="' + id + '"]'); while (S.posts === was) await p.waitForTimeout(20); await p.waitForFunction(() => /저장했어요/.test(document.body.textContent)); };
-  p.snap = async name => { if (pics) await (await p.$(o.ov ? '#ovRoot' : '.ovk-pop')).screenshot({ path: path.join(pics, name + '.png') }); };
+  p.snap = async name => { if (pics) await (await p.$(o.ov ? '#ovRoot' : '.ovs-w')).screenshot({ path: path.join(pics, name + '.png') }); };
   return p;
 }
 (async () => {
   const b = await chromium.launch();
   const settings = async () => {
-    const p = await open(b, { ls: { 'yagobi.coach': '{"tone":"calm"}' }, moved: ['goal'] });
+    const hand = { on: true, pieces: Object.assign(on(), { scorer: { on: false }, mcard: { on: true, hold: 33 } }), goallook: 'a' };
+    const p = await open(b, { cfg: hand, ls: { 'yagobi.coach': '{"tone":"calm"}' }, moved: ['goal'] });
     await p.evaluate(() => YG.mods.ovck.toggleMc()); await p.waitForSelector('[data-ovkpre="lite"]:enabled');
-    assert.equal(await p.say(), '기본'); await p.snap('set-std'); assert.equal(await p.evaluate(() => localStorage.getItem('yagobi.stage.goal')), 'moved');
-    await p.pick('lite'); assert.equal(await p.say(), '가볍게'); await p.snap('set-lite');
+    assert.equal(await p.say(), ''); await p.snap('set-first'); assert.equal(await p.evaluate(() => localStorage.getItem('yagobi.stage.goal')), 'moved');
+    await p.pick('lite'); assert.equal(await p.say(), '적게'); await p.snap('set-lite');
     assert.equal(p.S.cfg.pieces.board.rot, 12); assert.equal((await p.ls('yagobi.overlay')).on, false); assert.deepEqual(await p.ls('yagobi.coach'), { tone: 'calm', freq: 'goal' });
-    assert.equal((await p.ls('yagobi.ovtime')).board, 12); assert.equal(await p.ls('yagobi.ovpre.mine'), null);
-    await p.pick('rich'); assert.equal(await p.say(), '풍부하게'); const c = p.S.cfg.pieces;
+    assert.equal((await p.ls('yagobi.ovtime')).board, 12); assert.equal((await p.ls('yagobi.ovpre.mine')).scorer, false);
+    await p.pick('rich'); assert.equal(await p.say(), '많이'); const c = p.S.cfg.pieces;
     assert.ok(c.subcard.on && c.pktrack.on && c.pp.on && !c.info.on && c.board.rot === 5); assert.equal((await p.ls('yagobi.overlay')).on, true); assert.equal((await p.ls('yagobi.fanchat')).pp, false);
-    await p.pick('std'); assert.equal(await p.say(), '기본'); assert.ok(!('rot' in p.S.cfg.pieces.board) && !p.S.cfg.pieces.subcard.on && !p.S.cfg.pieces.pp.on);
+    await p.pick('std'); assert.equal(await p.say(), '보통'); assert.ok(!('rot' in p.S.cfg.pieces.board) && !p.S.cfg.pieces.subcard.on && !p.S.cfg.pieces.pp.on);
     ok('three buttons: pieces, turn, chat, 비서, record board; the lit one is what is really set');
     // hand-made: kept, and back with one press; untouched things stay
-    await p.click('[data-ovkm="scorer"].ovk-swb'); await p.waitForFunction(() => /저장했어요/.test(document.body.textContent)); await p.waitForTimeout(600);
-    assert.equal(await p.say(), ''); assert.ok(await p.evaluate(() => /내 설정으로 보는 중/.test(document.body.textContent)));
-    p.S.cfg.pieces.mcard = { on: true, hold: 33 }; p.S.cfg.goallook = 'a'; p.S.v++;
-    await p.pick('rich'); assert.equal((await p.ls('yagobi.ovpre.mine')).scorer, false); await p.snap('set-rich-mine');
+    await p.click('.ovs-gn[data-ovsopen="goal"]'); await p.click('[data-ovkm="scorer"]'); await p.waitForFunction(() => /저장했어요/.test(document.body.textContent)); await p.waitForTimeout(600);
+    await p.click('.ovs-hd [data-ovsopen=""]'); assert.equal(await p.say(), '보통'); assert.match(await p.textContent('.ovs-am.on'), /하나 바꿈/); assert.equal((await p.ls('yagobi.ovpre.mine')).scorer, false);
+    await p.pick('rich'); assert.equal((await p.ls('yagobi.ovpre.mine')).scorer, false); assert.equal(p.S.cfg.pieces.scorer.on, true); await p.snap('set-rich-mine');
     await p.pick('mine'); assert.equal(p.S.cfg.pieces.scorer.on, false); assert.equal(p.S.cfg.pieces.subcard.on, false); assert.equal(await p.say(), '');
     assert.deepEqual(p.S.cfg.pieces.mcard, { on: true, hold: 33 }); assert.equal(p.S.cfg.goallook, 'a');
-    ok('내 설정 comes back; cards outside the match and the style untouched');
-    await p.click('[data-ovktab="place"]'); await p.click('[data-ovkdg="off"]'); assert.equal(await p.evaluate(() => localStorage.getItem('yagobi.stage.dodge')), 'off'); await p.snap('set-place');
+    ok('쓰던 설정 comes back; cards outside the match and the style untouched');
+    await p.click('[data-ovstab="place"]'); await p.click('.ovs-cn[data-ovssel="board"]'); if (!await p.$('[data-ovkdg]')) await p.click('[data-ovkpc="board"][data-v="web"]'); await p.click('[data-ovkdg="off"]'); assert.equal(await p.evaluate(() => localStorage.getItem('yagobi.stage.dodge')), 'off'); await p.snap('set-place');
     await p.click('[data-ovkdg="on"]'); assert.equal(await p.ls('yagobi.stage.dodge'), null);
     ok('겹칠 때: 비키기 / 그대로');
   };
   const small = async () => {
     const p = await open(b, { w: 900 }); await p.evaluate(() => YG.mods.ovck.toggleMc()); await p.waitForSelector('[data-ovkpre="lite"]:enabled'); await p.snap('set-narrow');
-    const cut = await p.evaluate(() => [].filter.call(document.querySelectorAll('.ovk-pre *,.ovk-prn,.ovk-at,.ovk-at button'), e => e.scrollWidth > e.clientWidth + 1).map(e => e.className + e.textContent)); assert.deepEqual(cut, []);
+    const cut = await p.evaluate(() => [].filter.call(document.querySelectorAll('.ovs-h button,.ovs-h h2,.ovs-seg button'), e => e.scrollWidth > e.clientWidth + 1).map(e => e.className + e.textContent)); assert.deepEqual(cut, []);
     ok('narrow window: nothing cut');
   };
   const ask = async () => {

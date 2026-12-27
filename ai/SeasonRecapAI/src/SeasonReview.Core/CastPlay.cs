@@ -8,7 +8,7 @@ namespace SeasonReview
     // cast-tactic-v1 (jacob 12-26 "경기중 라리가식 전술오버레이 시안 더 가져와바", card "추천 다섯 가지"): what the tactical graphics tell, read from the looks that are kept
     // anyway (CastMath.Ring), the positions in FM's match rows and the totals of the match. System only. Nothing certain = nothing told.
     // Places come out as CastPitch has them: metres, ours attack to the right, our left side at y = 0.
-    internal static class CastPlay
+    internal static partial class CastPlay
     {
         private const double Reach = 2.2, Clear = .25;
 
@@ -95,6 +95,34 @@ namespace SeasonReview
         }
 
         // ---- 3. from the ball won to the shot ----
+
+        internal sealed class Penalty { internal bool Ours; internal int Kicker, Keeper; internal long Ms; }
+
+        /// <summary>penalty-card-v1: the ball lies on the penalty spot, one man stands behind it, the keeper is on his line and the box is empty but for them.
+        /// The same places say it in every camera and in FM's own order of things, so no word of FM has to be read.</summary>
+        internal static Penalty Spot(CastMath.Ring ring)
+        {
+            if (ring.Back(0) is not { } now) return null;
+            bool high = now.BallX > CastMath.Length / 2; double spot = high ? CastMath.Length - 11 : 11, mid = CastMath.Width / 2, line = high ? CastMath.Length : 0;
+            for (int i = 0; ; i++)   // it has lain there for half a second
+            {
+                if (ring.Back(i) is not { } l || Far(l.BallX, l.BallY, spot, mid) > 1.1) return null;
+                if (now.Ms - l.Ms >= 500) break;
+            }
+            int man = -1, keeper = -1, inside = 0; double near = 14, back = 3;
+            for (int m = 0; m < now.Men; m++)
+            {
+                double fromLine = Math.Abs(now.X[m] - line), side = Math.Abs(now.Y[m] - mid), far = Far(now.X[m], now.Y[m], spot, mid);
+                if (fromLine < back && side < 4.5) { back = fromLine; keeper = m; continue; }
+                if (fromLine < 16 && side < 19.6) inside++;
+                if (far < near && fromLine > 10 && side < 9) { near = far; man = m; }
+            }
+            if (man < 0 || keeper < 0 || inside > 1 || now.Side[man] == 0 || now.Side[man] == now.Side[keeper]) return null;
+            return new Penalty { Ours = now.Side[man] == 1, Kicker = now.No[man], Keeper = now.No[keeper], Ms = now.Ms };
+        }
+
+        /// <summary>It has been taken: the ball is off the spot.</summary>
+        internal static bool Kicked(CastMath.Ring ring) => ring.Back(0) is not { } l || Math.Min(Far(l.BallX, l.BallY, 11, CastMath.Width / 2), Far(l.BallX, l.BallY, CastMath.Length - 11, CastMath.Width / 2)) > 1.6;
 
         internal sealed class Break { internal double Seconds, Metres; internal int Shooter; internal long Ms; internal readonly List<Dot> Way = new(), Foes = new(); }   // Way: where the ball was, the shot last
 

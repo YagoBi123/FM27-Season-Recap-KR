@@ -122,9 +122,9 @@ function lsGet(k, def) { try { var v = localStorage.getItem('yagobi.deep.' + k);
     var rows = Object.keys(hp).map(function (n) { return hp[n]; }).filter(function (q) { return inSq[cn(q.n)] && q.c >= 1; }).sort(function (a, b) { return b.m - a.m; }).slice(0, 18);
     return { G: G, rows: rows, inj: injSpans(d), sq: inSq };
   }
-  function grass(d) {
-    css(); var all = lsGet('heat', 'season') === 'season', H = grassData(d, all), G = H.G;
-    var seg = '<span class="dp-seg"><button type="button" data-dpheat="10" class="' + (all ? '' : 'on') + '">최근 10경기</button><button type="button" data-dpheat="season" class="' + (all ? 'on' : '') + '">시즌 전체</button></span>';
+  function grass(d, whole) {   // whole: the 선수단 폼 card carries the length switch itself
+    css(); var all = whole || lsGet('heat', 'season') === 'season', H = grassData(d, all), G = H.G;
+    var seg = whole ? '' : '<span class="dp-seg"><button type="button" data-dpheat="10" class="' + (all ? '' : 'on') + '">최근 10경기</button><button type="button" data-dpheat="season" class="' + (all ? 'on' : '') + '">시즌 전체</button></span>';
     if (G.length < 2 || !H.rows.length) return '<div class="dp-hh">' + seg + '</div><p class="empty">경기가 두 번 이상 쌓이면 선수별 평점이 색으로 나와요.</p>';
     var oppS = function (o) { o = String(o || ''); var k = G.length > 12 ? 2 : 3; return o.length > k + 1 ? o.slice(0, k) : o; };
     var nar = G.length > 20 ? 2 : G.length > 12 ? 1 : 0, cols = 'grid-template-columns:minmax(104px,140px) 44px repeat(' + G.length + ',minmax(' + [34, 28, 16][nar] + 'px,1fr))';   // 평균은 이름 바로 옆: 경기가 많아 옆으로 밀어도 늘 보인다
@@ -147,12 +147,13 @@ function lsGet(k, def) { try { var v = localStorage.getItem('yagobi.deep.' + k);
     css(); var open = lsGet('fold', '1') === '1', A = null, top = null;
     try { A = onoffAll(d); top = A.rows.filter(ooEnough).sort(function (a, b) { return b.diff - a.diff; })[0]; } catch (e) { }
     var sum = top ? '있을 때 가장 강한 선수 <b>' + esc(ln(top.n)) + ' ' + f1(top.diff) + '</b>' : '평점 히트맵 · 온·오프 득실';
+    if (document.body.classList.contains('v6')) return '<details class="card dp-fold"' + (open ? ' open' : '') + ' data-dpfold="1"><summary><b>온·오프 득실</b><span>' + (top ? sum : '') + '</span><small>뛸 때와 빠졌을 때 · 90분당 득실</small></summary>' + onoffTop(d) + '</details>';   // tabs-49-v1: the season's ratings are in 선수단 폼
     return '<details class="card dp-fold"' + (open ? ' open' : '') + ' data-dpfold="1"><summary><b>📋 시즌 한눈에</b><span>' + sum + '</span><small>평점 히트맵 · 온·오프 득실</small></summary>'
       + '<div class="dp-fg"><div class="dp-fl"><h4>🌡️ 평점 히트맵<small>누가 꾸준하고, 언제 쉬었고, 어디가 부상 공백인지</small></h4>' + grass(d) + '</div>'
       + '<div class="dp-fr"><h4>➕➖ 온·오프 득실<small>뛸 때 vs 빠졌을 때 · 90분당 득실</small></h4>' + onoffTop(d) + '</div></div></details>';
   }
   // 클럽하우스 › 이주의 팀: the heat map moved to 선수단 (one place); this line points there
-  function heatMoved() { css(); return '<p class="dp-moved"><span>🌡️ 평점 히트맵은 <b>' + (document.body.classList.contains('v6') ? '선수단 › 선수 › 📋 목록 아래 시즌 한눈에' : '선수단 › 스쿼드 › 📋 시즌 한눈에') + '</b>로 옮겼어요</span><button type="button" class="dp-go" ' + (document.body.classList.contains('v6') ? 'data-nav="squad@list"' : 'data-go="squad"') + '>선수단에서 보기 →</button></p>'; }   // moved-slim-v1 (jacob 12-10 사진): one line, not a whole card; readable button on every skin
+  function heatMoved() { css(); return '<p class="dp-moved"><span>🌡️ 평점 히트맵은 <b>' + (document.body.classList.contains('v6') ? '선수단 › 선수 목록 › 선수단 폼의 시즌 전체' : '선수단 › 스쿼드 › 📋 시즌 한눈에') + '</b>로 옮겼어요</span><button type="button" class="dp-go" ' + (document.body.classList.contains('v6') ? 'data-nav="squad@list"' : 'data-go="squad"') + '>선수단에서 보기 →</button></p>'; }   // moved-slim-v1 (jacob 12-10 사진): one line, not a whole card; readable button on every skin
 
   // ════ 💹 팔 타이밍 (계약 센터 줄마다) ════
   function grp(p) { var s = String((Y.posName ? Y.posName(p.pos) : p.pos) || p.pos || ''); return /GK|골키퍼/.test(s) ? 'G' : /^(D|CB|LB|RB|WB|SW)|수비|풀백|센터백|윙백/.test(s) ? 'D' : /ST|CF|공격수|스트라이커/.test(s) ? 'A' : 'M'; }

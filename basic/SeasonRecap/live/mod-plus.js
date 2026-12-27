@@ -144,7 +144,7 @@
     var B = WI.base, R = WI.res.me;
     var rows = fx.map(function (g) {
       var p = WI.pick[gid(g)] || '', md = String(g.date || '').slice(5, 10).replace('-', '.');
-      return '<div class="ypl-wr"><small>' + esc(md) + '</small><b title="' + esc(g.opp) + '">' + (g.home ? '' : '@ ') + esc(g.opp) + ' <small>' + (g.home ? '홈' : '원정') + '</small></b><div class="ypl-seg" role="group" aria-label="' + esc(g.opp) + '전 결과 고르기">'
+      return '<div class="ypl-wr"><small>' + esc(md) + '</small><b title="' + esc(g.opp) + '">' + (g.home || WI.split ? '' : '@ ') + esc(g.opp) + ' <small>' + (g.home ? '홈' : '원정') + '</small></b><div class="ypl-seg" role="group" aria-label="' + esc(g.opp) + '전 결과 고르기">'
         + [['W', '승'], ['D', '무'], ['L', '패']].map(function (x) { return '<button type="button" data-yplwi="' + esc(gid(g)) + '" data-r="' + x[0] + '" class="' + (p === x[0] ? 'on' : '') + '" aria-pressed="' + (p === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
     }).join('');
     var zs = zoneList(R || B).map(function (z) {
@@ -154,7 +154,7 @@
     var k = function (lab, v, dv) { return '<div class="ypl-k"><small>' + lab + '</small><b>' + v + '</b>' + (anyPick ? dv : '') + '</div>'; };
     var res = '<div class="ypl-res">' + k('가장 유력한 순위', R ? R.likely + '위' : '–', R && B ? delta(R.likely, B.likely, false, true, 'rank') : '')
       + k('시즌 끝 기대 승점', R ? Math.round(R.exp) : '–', R && B ? delta(R.exp, B.exp, false, false, true) : '') + (zs ? '<div class="ypl-zs">' + zs + '</div>' : '') + '</div>';
-    var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션 · 세로 줄 = 고르기 전' : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
+    var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션' + (WI.split ? '' : ' · 세로 줄 = 고르기 전') : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
     var race = ''; if (Y.mods.desk8) { try { race = Y.mods.desk8.race(d, WI.pick, fx, gid); } catch (e) { } } else if (!WI.d8) { WI.d8 = 1; Y.loadMod('desk8', wiPaint); }   // desk8-v1 ⑧: 승격 경우의 수 (남은 6경기 이하)
     if (WI.split) { WI.race = race ? '<div class="card ypl-racec">' + race + '</div>' : ''; return '<div class="ypl-wi ypl-wi1"><div>' + rows + acts + '</div></div>'; }   // outlook-v1: results show in 우리 팀 시즌 전망 above, 경우의 수 in its own slot below
     return '<div class="ypl-wi"><div>' + rows + acts + '</div>' + res + '</div>' + race;
@@ -168,7 +168,7 @@
   function whatif(d, split) {
     css(); if (!d || !d.table || !d.table.length) return '';
     WI.split = !!split;
-    return '<div class="card ypl-wicard' + (split ? ' ypl-wis' : '') + '" id="ypl-wi"><h3>🎚 만약에 계산기<small>' + (split ? '다음 리그 경기 결과를 고르면 위 시즌 전망이 바로 바뀌어요 · 게임에는 아무것도 안 보내요' : '다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요') + '</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
+    return '<div class="card ypl-wicard' + (split ? ' ypl-wis' : '') + '" id="ypl-wi"><h3>' + (split ? '만약에' : '🎚 만약에 계산기') + '<small>' + (split ? '결과를 고르면 위 전망이 바로 바뀌어요' : '다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요') + '</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
   }
   function wiPaint() { var b = $('ypl-wib'), d = Y.state && Y.state.data; if (!b || !d) return; clearTimeout(WI.t); WI.t = setTimeout(function () { try { b.innerHTML = wiBody(d); wiSync(); } catch (e) { } }, 0); }
 

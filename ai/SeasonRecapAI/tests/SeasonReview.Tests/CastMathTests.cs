@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace SeasonReview.Tests
@@ -41,6 +42,43 @@ namespace SeasonReview.Tests
             var l = ring.Next(); l.Ms = ms; l.BallX = bx; l.BallY = by; l.Men = men.Length;
             for (int i = 0; i < men.Length; i++) (l.No[i], l.Side[i], l.X[i], l.Y[i]) = men[i];
             ring.Take();
+        }
+
+        // ---- penalty-card-v1 / ball-chat-v1 ----
+        private static CastMath.Ring OnTheSpot(bool high, bool crowded, bool keeper = true, int looks = 4)
+        {
+            var ring = new CastMath.Ring(); double X(double fromLine) => high ? 105 - fromLine : fromLine; int us = high ? 1 : 2, them = 3 - us;
+            var men = new System.Collections.Generic.List<(int, int, double, double)> { (9, us, X(14), 33), (6, us, X(20), 30), (4, them, X(19), 38), (8, them, X(21), 34) };
+            if (keeper) men.Add((1, them, X(.5), 34)); if (crowded) { men.Add((5, them, X(8), 30)); men.Add((7, us, X(9), 39)); }
+            for (int i = 0; i < looks; i++) Put(ring, i * 250, X(11), 34.1, men.ToArray());
+            return ring;
+        }
+
+        [Theory]
+        [InlineData(true)] [InlineData(false)]
+        public void A_penalty_is_seen_from_the_places_alone(bool high)
+        {
+            var pen = CastPlay.Spot(OnTheSpot(high, false)); Assert.NotNull(pen);
+            Assert.Equal(high, pen.Ours); Assert.Equal(9, pen.Kicker); Assert.Equal(1, pen.Keeper); Assert.False(CastPlay.Kicked(OnTheSpot(high, false)));
+            Assert.Null(CastPlay.Spot(OnTheSpot(high, true)));             // open play: the box is full
+            Assert.Null(CastPlay.Spot(OnTheSpot(high, false, false)));     // no keeper on the line
+            Assert.Null(CastPlay.Spot(OnTheSpot(high, false, true, 2)));   // the ball only passed over the spot
+            var ring = OnTheSpot(high, false); Put(ring, 1000, high ? 100 : 5, 36); Assert.True(CastPlay.Kicked(ring)); Assert.Null(CastPlay.Spot(ring));
+        }
+
+        [Fact]
+        public void The_chat_hears_an_attack_a_miss_and_nothing_of_a_goal()
+        {
+            long now = 1000000; string Kind() { string j = BallTalk.Ask(now); int at = j.IndexOf("\"k\":\""); return at < 0 ? "" : j.Substring(at + 5, j.IndexOf('"', at + 5) - at - 5); }
+            var ring = new CastMath.Ring(); BallTalk.Clear(); Assert.False(BallTalk.Wanted(now)); BallTalk.Ask(now); Assert.True(BallTalk.Wanted(now)); Assert.False(BallTalk.Wanted(now + 5000));
+            bool At(double x, double y, int side) { now += 250; Put(ring, now, x, y, (9, side, x - .5, y), (4, 3 - side, x + 6, y), (1, 2, 104, 34)); return BallTalk.Feed(ring, 1, now); }
+            Assert.False(At(60, 30, 1)); Assert.False(At(80, 30, 1)); Assert.True(At(87, 32, 1)); Assert.Equal("nearU", Kind());
+            Assert.False(At(88, 33, 1)); Assert.False(At(93, 34, 1)); Assert.False(At(100, 35, 1));                 // struck: wait and see
+            for (int i = 0; i < 5; i++) Assert.False(At(103, 40, 2)); Assert.True(At(103, 40, 2)); Assert.Equal("offU", Kind());
+            Assert.False(At(60, 34, 2)); Assert.False(At(18, 34, 2));                                               // too soon after the last word
+            now += 20000; Assert.False(At(50, 34, 2)); Assert.False(At(40, 34, 2)); Assert.True(At(17, 34, 2)); Assert.Equal("nearT", Kind());
+            Assert.False(At(12, 34, 2)); Assert.False(At(5, 34.5, 2)); Assert.False(At(0.1, 35, 2)); for (int i = 0; i < 20; i++) Assert.False(At(0.1, 35, 2)); Assert.Equal("nearT", Kind());   // in the net
+            Assert.False(BallTalk.Feed(ring, 0, now)); BallTalk.Clear();
         }
 
         [Fact]
@@ -282,6 +320,16 @@ namespace SeasonReview.Tests
             foreach (string kind in new[] { "over", "more", "count", "turn", "after" }) { Assert.Contains(kind, CastStore.Kinds.Split(',')); Assert.Contains(kind, CastStore.First.Split(',')); }
         }
 
+        // jacob 12-27, a picture of "상대가 바꿨어요" with "5-1-2…": a digit with its hyphen takes 1.10 to 1.14 em on his screen.
+        [Theory] [InlineData("4-1-2-2-1", "5-1-2-2")] [InlineData("5-1-2-1-1", "4-1-2-1-2")] [InlineData("3-1-4-1-1", "4-1-2-2-1")]
+        public void Both_formations_stand_there_whole(string from, string to)
+        {
+            var turn = new CastTurn { From = from, To = to }; for (int i = 0; i < 11; i++) turn.Seats.Add(new CastPlay.Seat { X0 = 6 * i, Y0 = 6 * i, X1 = 6 * i, Y1 = 6 * i });
+            var k = new CastInk(); k.Begin(1456, 818); turn.Frame(k, new CastTone(), new Flat(), 3); var a = k.Words.Find(w => w.Text == "전에는 " + from); var b = k.Words.Find(w => w.Text == to);
+            Assert.True(b.W >= b.Size * (1.14f * (to.Length / 2) + .63f), to + " " + b.W); Assert.True(a.W >= a.Size * (1.14f * (from.Length / 2) + .63f + CastInk.Em("전에는 ")), from + " " + a.W);
+            Assert.True(b.X + b.W <= a.X && b.Size >= 20 && a.Size >= 13, b.Size + " " + a.Size);
+        }
+
         // Every card with a place says where it is, stays inside its own card and on the screen, whatever its size.
         [Fact]
         public void No_word_and_no_picture_leaves_its_card()
@@ -289,7 +337,7 @@ namespace SeasonReview.Tests
             CastStore.Show Show(string kind, string title, string sub, params (string A, string B, string C, int On)[] rows) { var s = new CastStore.Show { Kind = kind, Title = title, Sub = sub, Tag = "레이턴 미드필더", Note = "노팅엄 미드필더", Mark = 7 }; foreach (var r in rows) s.Rows.Add(new CastStore.Row { A = r.A, B = r.B, C = r.C, On = r.On, V = 60, W = 1 }); return s; }
             var path = new CastPath { Path = new CastMath.GoalPath { GoalX = 0, GoalY = 34, Seconds = 9 } };
             for (int i = 0; i < 6; i++) { path.Path.Touches.Add(new CastMath.Touch { No = i, X = 40 - 6 * i, Y = 30 + i, ToX = 38 - 6 * i, ToY = 31 + i }); path.Names.Add("Yalcouyé-Kristian"); }
-            var tail = new CastTail { Who = "Yalcouyé-Kristian의 긴 패스", Metres = 41 }; tail.Way.Add((10, 10)); tail.Way.Add((50, 40));
+            var tail = new CastTail { From = "Yalcouyé-Kristian", To = "Kristiansen-Longname", Metres = 41 }; tail.Way.Add((10, 10)); tail.Way.Add((50, 40));
             var far = new CastPlay.Pass { Beaten = 11, X0 = 0, Y0 = 68, X1 = 104, Y1 = 0, Metres = 124 }; for (int i = 0; i < 11; i++) far.Foes.Add(new CastPlay.Dot { X = 105 * (i % 2), Y = i * 6.8, Hot = true });
             var much = new CastMath.Ring(); for (int i = 0; i < 6; i++) Put(much, i * 250, 70, 60, (2, 1, 70, 60), (3, 1, 80, 67.9), (4, 1, 100, 67), (5, 1, 90, 50), (6, 1, 75, 64), (7, 1, 85, 60));
             var lost = new CastPlay.Break { Seconds = 9.8, Metres = 84 }; lost.Way.Add(new CastPlay.Dot { X = 1, Y = 67.5 }); lost.Way.Add(new CastPlay.Dot { X = 60, Y = 0 }); lost.Way.Add(new CastPlay.Dot { X = 98, Y = 2 }); lost.Foes.Add(new CastPlay.Dot { X = 105, Y = 68 });
@@ -300,10 +348,13 @@ namespace SeasonReview.Tests
                 new CastTower { S = Show("tower", "", "", ("19", "맨체스터 유나이티드", "+1", 0), ("20", "맨체스터 유나이티드", "101점", 1), ("21", "Wolverhampton", "동점", 0)) },
                 new CastDuel { Face = "a", S = Show("duel", "Kristiansen-Longname", "Yalcouyé", ("10위", "최근 5경기 승리", "9위", 2), ("22", "시즌 골", "4", 1), ("0", "시즌 도움", "0", 0), ("7.0", "평점", "7.7", 2), ("15", "스피드", "14", 1)) },
                 new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "37경기까지 모은 승점", "", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) } })
+            foreach (string league in scene is CastTable ? new[] { "", "epl", "liga", "bund", "seri" } : new[] { "" })
             {
+                if (scene is CastTable table) { table.S.League = league; if (league.Length > 0) foreach (string key in new[] { "#l", "#u", "#0", "#1", "#2" }) table.Has.Add(key); }
                 var k = new CastInk(); k.Begin(1456, 818); scene.Frame(k, new CastTone(), new Flat(), scene.Length * .75f); var b = k.Body; Assert.True(b.W > 0, scene.Kind);
                 Assert.True(b.X >= 0 && b.Y >= 0 && b.X + b.W <= 1456 && b.Y + b.H <= 818, scene.Kind);
                 foreach (var w in k.Words) { Assert.True(w.X >= b.X && w.X + w.W <= b.X + b.W + .5f && w.Y - w.Size / 2 >= b.Y && w.Y + w.Size / 2 <= b.Y + b.H, scene.Kind + ": " + w.Text); Assert.True(CastInk.Em(w.Text) * w.Size <= w.W + .5f, scene.Kind + " cut: " + w.Text); Assert.True(w.Size >= 9, scene.Kind + " small: " + w.Text + " " + w.Size); }
+                if (scene is CastTable) foreach (var s in k.Shapes) for (int i = 0; i < s.Count; i++) { float x = k.Points[s.From + 2 * i], y = k.Points[s.From + 2 * i + 1]; Assert.True(x >= b.X - .01f && x <= b.X + b.W + .01f && y >= b.Y - .01f && y <= b.Y + b.H + .01f, scene.Kind + " " + league + " pattern"); }
                 foreach (var p in k.Pictures) Assert.True(p.X >= b.X && p.X + p.W <= b.X + b.W && p.Y >= b.Y && p.Y + p.H <= b.Y + b.H, scene.Kind + " picture");
                 Assert.Contains(scene.Place, CastScene.Places);
             }
@@ -344,5 +395,17 @@ namespace SeasonReview.Tests
                 for (int j = 0; j < i; j++) Assert.True(Math.Abs(names[i].Y - names[j].Y) > 15 || Math.Abs(names[i].X + names[i].W / 2 - names[j].X - names[j].W / 2) >= (names[i].W + names[j].W) / 2, names[i].Text + names[j].Text);
             }
         }
+
+        // jacob 12-27: at 1080p a long name was 9.6 high. Now a long one takes the room beside short ones, or gives its first half as a letter.
+        [Fact]
+        public void The_names_of_a_row_can_be_read()
+        {
+            var at = new List<float> { 80, 170, 262, 354 }; var says = CastXi.Named(new List<string> { "Alexander-Arnold", "Saliba", "Van Dijk", "Calafiori" }, at, 18, 414, out float size); Assert.True(size >= 12, size.ToString()); Assert.Equal("A-Arnold", says[0]);
+            says = CastXi.Named(new List<string> { "Li", "Alexander-Arnold", "Bo" }, new List<float> { 80, 216, 352 }, 18, 414, out size); Assert.Equal("Alexander-Arnold", says[1]); Assert.True(size >= 12);
+            says = CastXi.Named(new List<string> { "한지우", "이든" }, new List<float> { 150, 280 }, 18, 414, out size); Assert.Equal(13.5f, size);
+        }
+
+        [Fact]
+        public void The_scorer_card_is_shorter_when_we_score_many() { Assert.Equal(15, GoalPresentation.Many(15, 3)); Assert.Equal(8, GoalPresentation.Many(15, 4)); Assert.Equal(8, GoalPresentation.Many(15, 9)); Assert.Equal(20, GoalPresentation.Many(20, 6)); Assert.Equal(5, GoalPresentation.Many(5, 6)); }
     }
 }

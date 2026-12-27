@@ -6,7 +6,7 @@ function grab(name) { const i = src.indexOf('  function ' + name + '('); if (i <
 let bad = 0, n = 0; const is = (c, t) => { n++; if (!c) { bad++; console.log('FAIL ' + t); } };
 const S = { lastData: {} }, Y = {}, cn = s => String(s || '').trim(), matchKey = m => m.date, boardText = (s, k) => String(s || '').slice(0, k);
 let REST = {};
-eval(['boardGroups', 'cupOf', 'cupCut', 'fmCond', 'boardFmTurn', 'boardRest'].map(grab).join('\n'));
+eval(['boardGroups', 'cupOf', 'cupCut', 'fmCond', 'boardFmTurn', 'castCut', 'boardRest'].map(grab).join('\n'));
 const card = (key, main, o) => Object.assign({ k: 'star', key, main: main || key }, o), m = { date: 'a' }, keys = L => L.map(c => c.key);
 const early = ['fdeal', 'frank', 'source', 'flast', 'star', 'tilt', 'tackle', 'def', 'threat', 'h2h', 'cost', 'formula', 'venue', 'xi'];
 const deck = (min, pos, o) => [card('stat', 'x' + min), card('flow', 'y' + min), card('rank', pos), card('other', '타구장', { rows: [{ a: 'A', k: '1-0', b: 'B', on: 1 }] })].concat((o || early).map(k => card(k)));

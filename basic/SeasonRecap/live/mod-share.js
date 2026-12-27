@@ -79,7 +79,7 @@
     var p = pot || men.slice().sort(function (a, b) { return b.rating - a.rating; })[0], line = [];
     if (p.goals) line.push(p.goals + '골'); if (p.assists) line.push(p.assists + '도움'); if (p.keyPasses) line.push('키패스 ' + p.keyPasses);
     if (!line.length && p.tackles) line.push('태클 ' + p.tackles); if (!line.length && p.saves) line.push('선방 ' + p.saves);
-    return { name: p.name, rating: pot && r.potmRating ? +r.potmRating : +p.rating, line: line.join(' · '), potm: !!pot };
+    return { name: p.name, rating: +p.rating, line: line.join(' · '), potm: !!pot };
   }
   // League table move for our latest league match (the game's round chart), form of the last five, any run.
   function tableBits(d, r) {

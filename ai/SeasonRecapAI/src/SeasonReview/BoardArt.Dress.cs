@@ -66,24 +66,20 @@ namespace SeasonReview
                 }
                 case "hanji": return new Tone { Wear = id, Light = true, Round = 2f, Slant = 0f, Bg = 0xefe6d2, Bg2 = 0xefe6d2, Lit = 0xa3201a, Tag = 0x17130f, Ink = 0x17130f, Soft = 0x554b3e, Num = 0x17130f, Axis = 0x8f826d,
                     Side = 0xefe6d2, Side2 = 0xefe6d2, Side3 = 0xb3261e, Ours = 0x17130f, Ours2 = 0x17130f, Theirs = 0x94866f, Track = 0xd8ccb2, Quiet = 0x554b3e, Row = 0xdccfb3, Rail = 0xdccfb3, Mark = 0xb3261e };
-                case "pure": return new Tone { Wear = id, Light = true, Round = 22f, Slant = 0f, Bg = 0xf5f5f7, Bg2 = 0xf5f5f7, Lit = 0x0060cc, Tag = 0x0060cc, Ink = 0x1d1d1f, Soft = 0x5c5c61, Num = 0x1d1d1f, Axis = 0xaeb2ba,
-                    Side = 0xf5f5f7, Side2 = 0xf5f5f7, Side3 = 0x0a6fe0, Ours = 0x0a6fe0, Ours2 = 0x0a6fe0, Theirs = 0x8e8e93, Track = 0xdcdfe6, Quiet = 0x5c5c61, Row = 0xdde9f8, Rail = 0xdcdfe6, Mark = 0x0060cc };
                 case "dlab": return new Tone { Wear = id, Round = 0f, Slant = 0f, Bg = 0x1c0e2f, Bg2 = 0x1c0e2f, Lit = 0xff6fa8, Tag = 0xffffff, Ink = 0xffffff, Soft = 0xd6c8ea, Num = 0xffffff, Axis = 0x6a4a92,
                     Side = 0x2a163f, Side2 = 0x2a163f, Side3 = 0xf7478f, Ours = 0xf7478f, Ours2 = 0xf7478f, Theirs = 0x9d86c4, Track = 0x341d52, Quiet = 0xd6c8ea, Row = 0x5c1f4c, Rail = 0x341d52, Mark = 0xffd21f };
                 case "metro": return new Tone { Wear = id, Light = true, Round = 4f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Lit = 0x1f4fd8, Tag = 0x14161a, Ink = 0x14161a, Soft = 0x4b515a, Num = 0x14161a, Axis = 0x9aa2ae,
                     Side = 0x1f4fd8, Side2 = 0x1f4fd8, Side3 = 0xffffff, Ours = 0x1f4fd8, Ours2 = 0x1f4fd8, Theirs = 0x8a1f3f, Track = 0xdde1e8, Quiet = 0x4b515a, Row = 0xdbe5ff, Rail = 0xdde1e8, Mark = 0x00794a };
-                case "isle":   // 잉글랜드 중계: white sheet, purple ink, the club's colour on the title band
+                case "isle":   // 잉글랜드 중계 (comp-lux-v1, jacob 12-26 '과감하게'): purple plate, green lightning, the club's colour on the field
                 {
-                    bool pale = ConceptArt.Pale(cloth); int club = ConceptArt.Badge(cloth), on = pale ? 0x37003c : 0xffffff, ours = pale ? 0x37003c : club;
-                    return new Tone { Wear = id, Light = true, Round = 10f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = club, Lit = on, Tag = on, Ink = 0x37003c, Soft = 0x5c3a62, Num = 0x37003c, Axis = 0xb3a0b7,
-                        Side = club, Side2 = club, Side3 = 0xff4f6d, Ours = ours, Ours2 = ours, Theirs = 0xa58fab, Track = 0xe6dde8, Quiet = 0x5c3a62, Row = 0xe4ff1a, Rail = 0xe6dde8, Mark = 0xb3135f };
+                    int club = ConceptArt.Badge(cloth);
+                    return new Tone { Wear = id, Round = 10f, Slant = 0f, Fine = true, Bg = 0x37003c, Bg2 = 0x37003c, Lit = 0x00ff85, Tag = 0xffffff, Ink = 0xffffff, Soft = 0xdcc8df, Num = 0xffffff, Axis = 0x7d5183,
+                        Side = club, Side2 = club, Side3 = 0x00ff85, Ours = 0x00ff85, Ours2 = 0x00ff85, Theirs = 0xa883ae, Track = 0x57215e, Quiet = 0xdcc8df, Row = 0x64286c, Rail = 0x57215e, Mark = 0xe4ff1a };
                 }
-                case "nova": return new Tone { Wear = id, Round = 0f, Slant = 0f, Bg = 0x0d0fb4, Bg2 = 0x07077c, Lit = 0x4fe0e8, Tag = 0x4fe0e8, Ink = 0xffffff, Soft = 0xdfe4ff, Num = 0xffffff, Axis = 0x4a63ff,
-                    Side = 0x05024a, Side2 = 0x05024a, Side3 = 0x4fe0e8, Ours = 0x38d6ff, Ours2 = 0x4b6bff, Theirs = 0xb79dff, Track = 0x05055c, Quiet = 0xdfe4ff, Row = 0x1a35ff, Rail = 0x05055c, Mark = 0xffce54 };
-                case "fcut": return new Tone { Wear = id, Round = 0f, Slant = 0f, Bg = 0x12141c, Bg2 = 0x12141c, Lit = 0x1fe06c, Tag = 0x1fe06c, Ink = 0xffffff, Soft = 0xd6dbe6, Num = 0xffffff, Axis = 0x4a5168,
-                    Side = 0x1b1046, Side2 = 0x1b1046, Side3 = 0x1fe06c, Ours = 0x1fe06c, Ours2 = 0x1fe06c, Theirs = 0x9aa3b8, Track = 0x31364a, Quiet = 0xd6dbe6, Row = 0x15502f, Rail = 0x31364a, Mark = 0x35d5ff };
+                case "nova": return new Tone { Wear = id, Round = 0f, Slant = 0f, Fine = true, Bg = 0x0b1354, Bg2 = 0x070c33, Lit = 0x9fd8ff, Tag = 0xffffff, Ink = 0xffffff, Soft = 0xc3ccf5, Num = 0xffffff, Axis = 0x4f5aa0,
+                    Side = 0x101a78, Side2 = 0x101a78, Side3 = 0x9fd8ff, Ours = 0x9fd8ff, Ours2 = 0x9fd8ff, Theirs = 0x7380c9, Track = 0x1d2768, Quiet = 0xc3ccf5, Row = 0x223091, Rail = 0x1d2768, Mark = 0x9fd8ff };
                 default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = k.Light ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
-                    Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark } : null;
+                    Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark, Fine = true } : null;
             }
         }
 
@@ -92,7 +88,7 @@ namespace SeasonReview
         {
             "manga" => (0xd0142a, 0xffffff), "arcade" => (0xc41f63, 0xffffff), "depart" => (0xffc61a, 0x15171a), "najeon" => (0x8e1f3a, 0xffffff), "alley" => (0xc01868, 0xffffff),
             "snack" => (0xc3170f, 0xffffff), "bill" => (0x161616, 0xffffff), "groovy" => (0xb43a0e, 0xffffff), "jersey" or "crst" => t.Light ? (0xa11b22, 0xffffff) : (0xfff6e4, 0x7a0f18),
-            "hanji" => (0xa3201a, 0xffffff), "pure" => (0xc4261c, 0xffffff), "dlab" => (0xd12a72, 0xffffff), "metro" => (0xb5300f, 0xffffff), "isle" => (0xc2134f, 0xffffff), "nova" => (0xffffff, 0x0a0a7a), "fcut" => (0x1fe06c, 0x07150c), _ when CompArt.Of(t.Wear) is { } k => (k.Fill, k.FillInk), _ => (0xd4206f, 0xffffff)
+            "hanji" => (0xa3201a, 0xffffff), "dlab" => (0xd12a72, 0xffffff), "metro" => (0xb5300f, 0xffffff), "isle" => (0xc2134f, 0xffffff), "nova" => (0xffffff, 0x070c33), _ when CompArt.Of(t.Wear) is { } k => (k.Fill, k.FillInk), _ => (0xd4206f, 0xffffff)
         };
 
         // ---- what lies on the plate; x0 = where this picture starts on the board (0 the plate, 450 the field at the right) ----
@@ -110,7 +106,7 @@ namespace SeasonReview
                 case "najeon": break;
                 case "crst": { int line = Mix(t.Bg, t.Light ? 0x000000 : 0xffffff, .09f); float r = Height > 100f ? 112f : 64f; Badge(c, 392f, 46f, r, 4f, line); Badge(c, 392f, 46f, r * .7f, 2.5f, line); break; }
                 case "hanji": Fibres(c); break;
-                case "nova": Star(c, 404f, 40f, Height > 100f ? 210f : 150f, 14f, 1.2f, 0x2f55ff, .5f); break;
+                case "nova": break;
             }
             if (t.Head >= 0)
             {
@@ -118,7 +114,6 @@ namespace SeasonReview
                 if (t.Wear == "manga") c.Box(0, band, Width, 2.5f, 0x111111, 0x111111);
                 if (t.Wear == "snack") for (float x = 9f; x < Width; x += 12f) c.Disc(x, band, 2f, 0xffe75e);
                 if (t.Wear == "groovy") { c.Box(0, band, Width, 2f, 0xd9501e, 0xd9501e); c.Box(0, band + 2f, Width, 2f, 0xf0a51f, 0xf0a51f); }
-                if (t.Wear == "isle") Zigs(c, 0f, 0f, Width, band, Zig(t), 1.5f);
                 if (CompArt.Of(t.Wear) is { } k) for (int n = k.Rule.Length, i = 0; i < n; i++) c.Box(Width * i / n, band - 2.5f, Width / n, 2.5f, k.Rule[i], k.Rule[i]);
             }
         }
@@ -137,14 +132,12 @@ namespace SeasonReview
                 case "snack": c.Box(0, 0, 3f, Height, 0x1b1b1b, 0x1b1b1b); for (float x = 13f; x < PanelW; x += 14f) for (float y = 8f; y < Height; y += 14f) c.Disc(x, y, 1.6f, 0xf5d233); break;
                 case "crst": { int line = Mix(t.Bg, t.Light ? 0x000000 : 0xffffff, .14f); for (int i = 0; i < 4; i++) Badge(c, 92f, 50f, 126f - 25f * i, 3f, line); break; }
                 case "hanji": Fibres(c); Brush(c, 6f, 80f, 160f, 30f, Mix(t.Bg, t.Ink, .3f)); break;
-                case "pure": c.Disc(92f, 52f, 41f, 0xe1e5ed); break;
                 case "dlab": Heat(c, 0f, 0f, PanelW, Height, 25f, 26f); break;
                 case "metro": c.Box(0, 49f, PanelW, 6f, 0xffffff, 0xffffff); foreach (float x in new[] { 16f, 138f }) { c.Disc(x, 52f, 10f, 0xffffff); c.Disc(x, 52f, 5.5f, 0x1f4fd8); } c.Disc(92f, 52f, 40f, 0xffffff); break;
                 case "bill": for (float y = 6f; y < Height; y += 8f) c.Box(0, y, 1.5f, 4f, t.Ink, t.Ink); Code(c, 16f, 88f, 118f, 9f, t.Ink); break;
                 case "groovy": { int[] ring = { 0x4a1d0c, 0xd9501e, 0xf0a51f, 0xfff1cf, 0x1f6f6b }; for (int i = 0; i < ring.Length; i++) c.Disc(92f, 52f, 78f - 9f * i, ring[i]); c.Disc(92f, 52f, 36f, 0xfff1cf); break; }
-                case "isle": Zigs(c, 0f, 0f, PanelW, Height, Zig(t), 1.1f); break;
-                case "nova": Waves(c, 158f, 112f, 128f, -8f, 5.4f, 1.5f); break;
-                case "fcut": Stage(c, 0f, 0f, PanelW, Height, 78f); break;
+                case "isle": Bolt(c, 0f, 34f, Height, t.Bg, t.Side3, 3f, true); break;
+                case "nova": Glow(c, 92f, 52f, 96f); Waves(c, 92f, 56f, 62f, 1f); break;
                 default: Pattern(c, t.Wear); break;
             }
         }
@@ -172,9 +165,8 @@ namespace SeasonReview
                     Neon(c, 9f - x0, 3f, wide - 9f - x0, 3f, 0xff5fab); Neon(c, 9f - x0, tall - 3f, wide - 9f - x0, tall - 3f, 0xff5fab); Neon(c, 3f - x0, 9f, 3f - x0, tall - 9f, 0xff5fab); Neon(c, wide - 3f - x0, 9f, wide - 3f - x0, tall - 9f, 0xff5fab); break;
                 case "snack": Rect(0f, 1.5f, 0x1b1b1b); break;
                 case "groovy": break;
-                case "pure" or "isle": break;   // the sets of a competition have none either
-                case "nova": Rainbow(c, x0, wide, 0f, 3f); break;
-                case "fcut": Rect(0f, 1.6f, 0x2c7c72); break;
+                case "isle" or "nova": break;   // the sets of a competition have none either
+                case "pixel": Rect(0f, 1.6f, 0xb79a5e); break;
                 case "bill":   // the paper is torn off at both ends
                     for (int x = 0; x < c.W; x++)
                     {
@@ -207,12 +199,10 @@ namespace SeasonReview
                     case "groovy": k.Cell = 0xf7dc9f; k.Old = 0xd6b06a; k.Gold = 0xb43a0e; k.Pink = 0x4a1d0c; k.Pill = 0xf0a51f; k.PillInk = 0x4a1d0c; k.Band = 0xffe2a0; k.Mint = 0x17605c; k.Low = 0x4a1d0c; break;
                     case "crst": k.Cell = t.Light ? Mix(t.Bg, 0xffffff, .3f) : Mix(t.Bg, 0x000000, .28f); k.Old = Mix(t.Bg, t.Ink, .34f); k.Pink = t.Lit; k.Pill = t.Lit; k.PillInk = t.Light ? 0xffffff : 0x10224f; k.Gold = t.Lit; k.Low = Mix(t.Bg, 0, .4f); break;
                     case "hanji": k.Cell = 0xe4d9c0; k.Old = 0xb3a68b; k.Gold = 0xa3201a; k.Pink = 0x17130f; k.Pill = 0xb3261e; k.PillInk = 0xfff4e2; k.Mint = 0xa3201a; k.Low = 0x17130f; break;
-                    case "pure": k.Cell = 0xffffff; k.Old = 0xc3c8d1; k.Gold = 0x0060cc; k.Pink = 0x0060cc; k.Pill = 0x0a6fe0; k.PillInk = 0xffffff; k.Mint = 0x0060cc; k.Low = 0x1d1d1f; break;
                     case "dlab": k.Cell = 0x341d52; k.Old = 0x6a4a92; k.Gold = 0xff6fa8; k.Pink = 0xff6fa8; k.Pill = 0xf7478f; k.PillInk = 0x1c0e2f; k.Mint = 0xffd21f; k.Low = 0x1c0e2f; break;
                     case "metro": k.Cell = 0xeef1f6; k.Old = 0xaab2bf; k.Gold = 0x1f4fd8; k.Pink = 0x14161a; k.Pill = 0x1f4fd8; k.PillInk = 0xffffff; k.Mint = 0x00794a; k.Low = 0xffffff; break;
-                    case "isle": k.Cell = 0xf3eef4; k.Old = 0xc3b2c7; k.Gold = 0x37003c; k.Pink = 0x5c3a62; k.Pill = 0x37003c; k.PillInk = 0xffffff; k.Band = t.Tag; k.Mint = 0xb3135f; k.Low = 0x37003c; k.Side = k.Side2 = 0xe4ff1a; k.Own = k.Clear = true; k.Band = -1; k.Shift = 212f; k.Strip = 0x37003c; k.Lamp = 0xe4ff1a; k.Badge = 40f; k.BadgeW = 126f; break;
-                    case "nova": k.Cell = 0x0a0a96; k.Old = 0x3a4bd8; k.Gold = 0x4fe0e8; k.Pink = 0x4fe0e8; k.Pill = 0xffffff; k.PillInk = 0x0a0a50; k.Mint = 0xffce54; k.Low = 0x05024a; k.Own = k.Far = true; k.Badge = Scorer.SideX + 78f; k.BadgeW = 126f; break;
-                    case "fcut": k.Cell = 0x1e2230; k.Old = 0x4a5168; k.Gold = 0x1fe06c; k.Pink = 0x1fe06c; k.Pill = 0xffcf12; k.PillInk = 0x17130a; k.Mint = 0x35d5ff; k.Low = 0x0b0a24; k.Own = true; k.Shift = 216f; k.Badge = 82f; k.BadgeW = 78f; break;
+                    case "isle": k.Cell = 0x481450; k.Old = 0x7d5183; k.Gold = 0x00ff85; k.Pink = 0xdcc8df; k.Pill = 0x00ff85; k.PillInk = 0x37003c; k.Mint = 0xe4ff1a; k.Low = ConceptArt.Pale(t.Side) ? 0x37003c : 0xffffff; k.Own = k.Clear = true; k.Shift = 212f; k.Badge = 10f; k.BadgeW = 60f; break;
+                    case "nova": k.Cell = 0x141d6b; k.Old = 0x4a56a6; k.Gold = 0xffffff; k.Pink = 0xc3ccf5; k.Pill = 0xffffff; k.PillInk = 0x070c33; k.Mint = 0x9fd8ff; k.Low = 0x070c33; k.Own = k.Far = true; k.Badge = Scorer.SideX + 78f; k.BadgeW = 126f; break;
                     case var _ when CompArt.Of(id) is { } o: k.Cell = o.Cell; k.Old = Mix(o.Track, o.Theirs, .5f); k.Gold = o.Hot; k.Pink = o.Hot; k.Pill = o.Fill; k.PillInk = o.FillInk; k.Band = o.Tag; k.Mint = o.Mark; k.Low = o.Low; break;
                     case "jersey": k.Cell = Mix(cloth, t.Light ? 0xffffff : 0x000000, t.Light ? .35f : .28f); k.Old = Mix(cloth, t.Light ? 0x000000 : 0xffffff, .32f); k.Pill = t.Num; k.PillInk = t.Light ? 0xffffff : Mix(cloth, 0, .35f); k.Gold = t.Light ? t.Mark : 0xffe08a; k.Low = Mix(cloth, 0, .35f); break;
                 }
@@ -236,14 +226,12 @@ namespace SeasonReview
                 case "snack": for (float x = 11f; x < w; x += 18f) for (float y = 11f; y < h; y += 18f) c.Disc(x, y, 2.4f, 0xf0c81e); break;
                 case "crst": { int line = Mix(t.Bg, t.Light ? 0x000000 : 0xffffff, .13f); for (int i = 0; i < 5; i++) Badge(c, w * .56f, h * .46f, 210f - 38f * i, 4f, line); break; }
                 case "hanji": Fibres(c); Brush(c, 22f, h * .55f, w + 10f, 92f, Mix(t.Bg, t.Ink, .26f)); break;
-                case "pure": c.Disc(w * .54f, h * .46f, 92f, 0xe1e5ed); break;
                 case "dlab": Heat(c, 0f, 0f, w, h, 35f, 34f); break;
                 case "metro": c.Box(0, h * .5f - 5f, w, 10f, 0xffffff, 0xffffff); foreach (float x in new[] { 34f, w - 34f }) { c.Disc(x, h * .5f, 16f, 0xffffff); c.Disc(x, h * .5f, 9f, 0x1f4fd8); } break;
                 case "bill": Code(c, 96f, 22f, 124f, 26f, t.Ink); Code(c, 40f, h - 92f, 90f, 22f, t.Ink); break;
                 case "groovy": { int[] ring = { 0x4a1d0c, 0xd9501e, 0xf0a51f, 0xfff1cf, 0x1f6f6b }; for (int i = 0; i < ring.Length; i++) c.Disc(w * .58f, h * .43f, 112f - 9f * i, ring[i]); c.Disc(w * .58f, h * .43f, 70f, 0xfff1cf); break; }
-                case "isle": Zigs(c, 0f, 0f, w, h, 0xc9e80a, 1f); break;
-                case "nova": Waves(c, w - 6f, h * .62f, 190f, 14f, 8f, 2.1f); break;
-                case "fcut": Stage(c, 0f, 0f, w, h, h * .84f); break;
+                case "isle": break;
+                case "nova": Glow(c, w * .5f, h * .5f, 190f); Waves(c, w * .5f, h * .56f, 150f, 1.2f); break;
                 default: Pattern(c, t.Wear); break;
             }
         }
@@ -257,16 +245,12 @@ namespace SeasonReview
         }
 
         // ---- 잉글랜드 중계, 유럽 대항전 중계, 축구 게임 카드 (ovt-v4) ----
-        private static int Zig(Tone t) => Mix(t.Head, ConceptArt.Pale(t.Head) ? 0x000000 : 0xffffff, ConceptArt.Pale(t.Head) ? .12f : .16f);
-        private static readonly float[] Bolt = { 0, 0, 36, 0, 86, 62, 68, 60, 122, 128, 78, 128, 22, 58, 42, 60 };
-        // Slanted pieces like the hair of a mane, three across a strip.
-        private static void Zigs(Canvas c, float left, float top, float wide, float tall, int ink, float k)
+        /// <summary>The lightning of 잉글랜드 중계: one steep seam with a step in the middle, x its middle. The plate lies on one side of it, the club's colour on the other.</summary>
+        private static void Bolt(Canvas c, float left, float x, float tall, int plate, int line, float thick, bool plateLeft)
         {
-            foreach (var (x, y, s, a) in new[] { (-.12f, -.1f, 110f, 1f), (.3f, -.35f, 92f, .8f), (.62f, .18f, 110f, .7f) })
-            {
-                float z = tall / s * k; var p = new float[Bolt.Length]; for (int i = 0; i < p.Length; i += 2) { p[i] = left + wide * x + Bolt[i] * z; p[i + 1] = top + tall * y + Bolt[i + 1] * z; }
-                Poly(c, p, ink, a, left, top, left + wide, top + tall);
-            }
+            float lean = tall * .16f, step = tall * .15f, mid = tall * .5f, w = c.W / c.S; float[] seam = { x + lean, 0f, x - step * .5f, mid, x + step * .5f, mid, x - lean, tall };
+            var p = new float[12]; float far = plateLeft ? left - 1f : w + 1f; p[0] = far; p[1] = 0f; Array.Copy(seam, 0, p, 2, 8); p[10] = far; p[11] = tall; Poly(c, p, plate, 1f, 0f, 0f, w, tall);
+            Poly(c, new[] { seam[0] - thick, 0f, seam[0] + thick, 0f, seam[2] + thick * 1.6f, mid - thick * .5f, seam[4] + thick, mid - thick * .5f, seam[6] + thick, tall, seam[6] - thick, tall, seam[4] - thick * 1.6f, mid + thick * .5f, seam[2] - thick, mid + thick * .5f }, line, 1f, 0f, 0f, w, tall);
         }
         // A filled outline inside a frame, soft at its edges.
         private static void Poly(Canvas c, float[] p, int ink, float a, float l, float t, float r, float b, Canvas from = null, float fx = 0f, float fy = 0f)   // from: a picture in place of the one colour
@@ -315,22 +299,12 @@ namespace SeasonReview
             for (int j = Math.Max(0, (int)(Math.Min(y0, y1) - r - 1)); j < Math.Min(c.H, Math.Max(y0, y1) + r + 1); j++) for (int i = Math.Max(0, (int)(Math.Min(x0, x1) - r - 1)); i < Math.Min(c.W, Math.Max(x0, x1) + r + 1); i++)
             { float t = ((i + .5f - x0) * dx + (j + .5f - y0) * dy) / len; if (t < 0f || t >= 1f) continue; float u = i + .5f - x0 - dx * t, v = j + .5f - y0 - dy * t; c.Blend(i, j, ink, a * Clamp(r + .5f - (float)Math.Sqrt(u * u + v * v))); }
         }
-        private static readonly int[] Beams = { 0x5a49c8, 0xc9b8ff, 0x6a35d8, 0xb79dff, 0xff3f8e, 0xffce54, 0x8dff7a, 0x45ffd2, 0x35d5ff, 0x2f8dff, 0x1e55f0, 0x1536b8 };
-        // Lines of light in the shape of a star, one inside the other.
-        private static void Waves(Canvas c, float cx, float cy, float r, float turn, float step, float thick) { for (int i = 0; i < Beams.Length; i++) Star(c, cx, cy, r - i * step, turn, thick * (i is >= 4 and <= 9 ? 1f : .7f), Beams[i], 1f); }
-        private static readonly int[] Bow = { 0xff7a4a, 0xffd84a, 0x37e6a4, 0x27d8ff, 0x4b6bff };
-        private static void Rainbow(Canvas c, float x0, float wide, float top, float thick)
+        private static readonly int[] Beams = { 0x8ea2ff, 0x7fd4ff, 0xdfe6ff, 0xb79cff, 0x6f86ff };
+        // Five fine outlines of a star, one inside the other, and the light behind them.
+        private static void Waves(Canvas c, float cx, float cy, float r, float thick) { for (int i = 0; i < Beams.Length; i++) Star(c, cx, cy, r * (1f - .07f * i), 0f, thick, Beams[i], .62f); }
+        private static void Glow(Canvas c, float cx, float cy, float r)
         {
-            for (float x = Math.Max(0f, -x0); x < Math.Min(c.W / c.S, wide - x0); x += 3f) { float u = Clamp((x + x0) / wide) * 3.999f; int i = (int)u, ink = Mix(Bow[i], Bow[i + 1], u - i); c.Box(x, top, 3f, thick, ink, ink); }
-        }
-        // The stage where a player card is turned over: purple light from behind, streaks flying out of it, grass in front.
-        private static void Stage(Canvas c, float left, float top, float wide, float tall, float floor)
-        {
-            float cx = left + wide * .56f, cy = top + tall * .46f, far = Math.Max(wide, tall) * .62f;
-            for (int j = 0; j < c.H; j++) for (int i = 0; i < c.W; i++) { float x = (i + .5f) / c.S - cx, y = (j + .5f) / c.S - cy; c.Blend(i, j, Mix(0x7a45d8, 0x150c3a, Clamp((float)Math.Sqrt(x * x + y * y) / far)), 1f); }
-            for (int i = 0; i < 26; i++) { double g = i * 2.399; float q = far * (.45f + i * 37 % 23 / 23f * .8f), len = far * (.1f + i * 17 % 11 / 11f * .16f); float x = cx + (float)Math.Cos(g) * q, y = cy + (float)Math.Sin(g) * q; Thin(c, x, y, x + (float)Math.Cos(g) * len, y + (float)Math.Sin(g) * len, i % 3 == 0 ? 2f : 1.2f, i % 4 == 0 ? 0xffffff : 0xb79dff, .75f); }
-            for (float y = floor; y < top + tall; y += 1f) c.Box(left, y, wide, 1f, 0x1c7a36, 0x1c7a36);
-            for (int i = -4; i <= 4; i += 2) Poly(c, new[] { cx + i * wide * .1f, floor, cx + (i + 1) * wide * .1f, floor, cx + (i + 1) * wide * .22f, top + tall, cx + i * wide * .22f, top + tall }, 0x2f9a48, 1f, left, floor, left + wide, top + tall);
+            for (int j = 0; j < c.H; j++) for (int i = 0; i < c.W; i++) { float x = (i + .5f) / c.S - cx, y = (j + .5f) / c.S - cy, q = Clamp((float)Math.Sqrt(x * x + y * y) / r); c.Blend(i, j, q < .5f ? Mix(0x1c2fb4, 0x101a78, q * 2f) : Mix(0x101a78, 0x0a1150, q * 2f - 1f), 1f); }
         }
 
         // The lines of a badge: flat top, straight sides, a point below. r = half its height.

@@ -136,7 +136,7 @@
         }
       }
     }
-    if (!all && !view.caption) view.caption = '구간 집계 중 · 전체 기록을 보여요';
+    if (!all && !view.caption) view.caption = '구간 기록을 모으는 중 · 전체 기록을 보여요';
     return view;
   }
   Y.mods = Y.mods || {}; Y.mods.efseg = { select: select, segmentDesk: segmentDesk };

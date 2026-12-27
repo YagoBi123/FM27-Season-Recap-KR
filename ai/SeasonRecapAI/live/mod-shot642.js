@@ -319,6 +319,9 @@
     }
     panel.innerHTML='<div class="s642-h"><strong>득점 장면</strong><span>홈 – 원정</span></div>'+
       '<div class="s642-rows'+(ctx.old?' gc-list':'')+'">'+(rows||e(r.scorers))+'</div>';
+    if(Y.goalPhos?.(d,r.date).length) Y.loadMod('goalbook',()=>{   // goal-photo-v1
+      if(slot._s642===ctx && !panel.querySelector('.gb-rep')) panel.insertAdjacentHTML('beforeend',Y.mods.goalbook?.thumbs(d,r.date,r)||'');
+    });
     if(ctx.old && clips.length){
       panel.classList.add('gc-strip');
       Y.mods.clip642.gaps?.(panel.lastChild,d,r,clips);

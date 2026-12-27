@@ -6,11 +6,11 @@
   const one = (n, s) => n.querySelector(s);
   const many = (n, s) => Array.from(n.querySelectorAll(s));
   const meta = {
-    home: ['설정 홈', 'SETTINGS', '팬 채팅은 별도 창에, 경기 정보와 비서 자막은 FM 안에 표시돼요.'],
+    home: ['설정 홈', 'SETTINGS', '경기 화면에 띄우는 것은 오버레이 설정 창 하나에서 바꿔요.'],
     basic: ['기본', 'GENERAL', '앱 시작과 업데이트, 경기 화면, 결산과 기록을 관리해요.'],
     screen: ['화면', 'DISPLAY', '테마와 화면 배율을 고르고 글꼴과 색상 표시를 조정해요.'],
-    web: ['팬 채팅', 'OVERLAY　/　CHAT', '팬들의 반응과 후원 · 구독 소식을 FM 위 채팅창에 표시해요.'],
-    fm: ['FM 안 그래픽', 'OVERLAY　/　IN-GAME', '경기 화면 안에 직접 표시해요. 전체를 꺼도 항목별 선택과 배치는 남아요.'],
+    web: ['오버레이', 'OVERLAY', '모양, 켜고 끄기, 시간과 자리는 오버레이 설정 창에서 그림을 보며 바꿔요.'],
+    fm: ['FM 안 세부 설정', 'OVERLAY　/　IN-GAME', '선수 기록 칸 순서, 창 동작, 성능 부담처럼 가끔 만지는 것들이에요.'],
     noti: ['알림 · 소리', 'NOTIFICATIONS', '큰 팝업과 오른쪽 아래 작은 알림을 따로 고릅니다.'],
     ai: ['AI', 'AI SETTINGS', '연결할 AI와 자동으로 작성할 글의 범위를 따로 고릅니다.'],
     advanced: ['고급', 'ADVANCED', '성능, 세부 표시와 실험 기능이에요. 필요한 항목만 펼쳐 보세요.']
@@ -40,7 +40,7 @@
       '<g fill="none" stroke="#a1b8ac" opacity=".45"><path d="M39 12h412v140H39zM245 12v140M39 43h56v78H39M451 43h-56v78h56M39 63h23v38H39M451 63h-23v38h23"/><circle cx="245" cy="82" r="26"/></g>'+
       [[70,84],[128,51],[142,104],[113,127],[107,22],[193,69],[203,122],[231,39],[226,88],[259,130],[281,71],[422,74],[363,41],[353,120],[351,75],[379,137],[324,51],[294,96],[306,133],[260,59],[272,111],[217,114]].map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+(i<11?'#e5b95e':'#d6dfdf')+'" stroke="#17221f"/>').join('')+
       '<circle cx="226" cy="88" r="7" fill="none" stroke="#f2b134"/><circle cx="234" cy="85" r="2" fill="#fff"/>'+
-      (fm?'<rect x="2" y="2" width="486" height="160" fill="none" stroke="#eab146" stroke-width="2"/><rect x="14" y="130" width="462" height="23" fill="#151918"/><text x="23" y="146" fill="#d5dfd7" font-size="11">FM 선수 줄</text><path d="M106 141h348" stroke="#435749" stroke-width="11" stroke-dasharray="26 6"/>'+marker(365,16,'경기 기록')+marker(245,16,'정보판')+marker(245,56,'비서 자막'):marker(367,114,'팬 채팅'))+
+      (fm?'<rect x="2" y="2" width="486" height="160" fill="none" stroke="#eab146" stroke-width="2"/><rect x="14" y="130" width="462" height="23" fill="#151918"/><text x="23" y="146" fill="#d5dfd7" font-size="11">FM 선수 줄</text><path d="M106 141h348" stroke="#435749" stroke-width="11" stroke-dasharray="26 6"/>'+marker(365,16,'경기 기록')+marker(245,16,'정보판')+marker(245,56,'비서 말')+marker(365,88,'팬 채팅')+marker(14,40,'득점 카드'):marker(367,114,'팬 채팅'))+
       '<rect x="12" y="10" width="69" height="20" fill="#111915"/><text x="22" y="24" fill="#d0dbd3" font-size="11">배치 예시</text></svg>';
   }
   function section(el) { return el && el.closest('[data-sv-owner]'); }
@@ -81,8 +81,17 @@
       fold.classList.add('st-flat');
       one(fold,'summary small').textContent='표시 항목 · 위치 · 크기';
     }
+    // ov-studio-v1: one window for everything over the match. The rows that are in it too stay here folded (search and 추천값 still find them).
     const quick = Q('.st-cck');
-    if (quick) quick.classList.add('sv-first');
+    if (quick) {
+      quick.classList.add('sv-first','sv-wide');
+      const d=document.createElement('details'),g=one(quick,'.st-cg');d.className='sv-same';d.innerHTML='<summary>팬 채팅만 여기서 바꾸기</summary>';
+      one(quick,'h4').textContent='경기 화면에 띄우는 것';
+      const b=document.createElement('div');b.className='sv-ovs';
+      b.innerHTML='<button type="button" data-sv-ovs>'+icon('web')+'오버레이 설정 열기</button><p>팬 채팅, 정보판, 비서 말, 골 장면을 그림에서 눌러 바꿔요.</p><button type="button" class="sv-ovs2" data-sv-go="fm">FM 안 세부 설정 ›</button>';
+      g.replaceWith(b,d);d.appendChild(g);
+      ['op','when'].forEach(n=>{const x=container(Q('[data-stov="'+n+'"]'));if(x)g.appendChild(x)});
+    }
     mark(Q('#st-perf')?.closest('.st-card'),'advanced')?.classList.add('sv-perf');
     card('feat','ai','연결과 사용량',[Q('[data-aisetup]')],true);
     const act=Q('[data-nstac="on"]');
@@ -106,7 +115,7 @@
     css(BASE_STYLE,'sv2-style');
     arrange(ov);
     const nav=document.createElement('nav');nav.className='sv-nav';nav.setAttribute('aria-label','설정 메뉴');
-    nav.innerHTML=Object.keys(meta).map(k=>'<button type="button" data-sv-go="'+k+'">'+icon(k)+meta[k][0]+'</button>').join('')+
+    nav.innerHTML=Object.keys(meta).filter(k=>k!=='fm').map(k=>'<button type="button" data-sv-go="'+k+'">'+icon(k)+meta[k][0]+'</button>').join('')+
       '<button type="button" data-sv-help>'+icon('right')+'도움과 관리</button>';
     one(root,'.st-body').prepend(nav);
     const hd=one(root,'.st-hd');
@@ -121,8 +130,8 @@
     const title=document.createElement('div');title.className='sv-head';
     title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'추천값으로 되돌리기</button>';
     const home=document.createElement('div');home.className='sv-home';
-    const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
-    home.innerHTML='<div class="sv-duo">'+hero('web','팬들의 반응을 별도 창에 띄웁니다.','팬 채팅의 크기, 위치와 보이는 때를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시해요.','정보판, 경기 기록, 비서 자막, 선수 기록과 득점 카드 등을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
+    const hero=(k,tag,desc)=>'<button type="button" data-sv-ovs class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+'<span class="sv-pics">'+pitch(true)+'</span>'+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
+    home.innerHTML=hero('web','경기 화면에 띄우는 것을 한 창에서 바꿔요.','팬 채팅, 정보판, 비서 말, 골 장면을 그림에서 눌러 바꿔요.')+'<h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
@@ -132,7 +141,7 @@
         ['noti','noti','경기 뒤 팝업','#st-pops','알림별로 보기'],
         ['screen','screen','화면 테마','#uiskPick','테마 선택'],
         ['basic','reset','자동 업데이트','[data-nsauto]',hooks.autoUpdOn()?'켬':'끔'],
-        ['fm','cap','정보판 · 경기 기록 · 비서','#st-infmset','FM 안 그래픽'],
+        ['fm','cap','선수 기록 칸 · 창 동작','#st-infmset','FM 안 세부 설정'],
         ['ai','ai','AI 연결','[data-aisetup]','연결과 사용량'],
         ['basic','basic','FM과 앱 실행','[data-nsfm]','기본'],
         ['basic','right','단축키','[data-stkeys]','조정과 숨김'],
@@ -141,8 +150,7 @@
       const list=one(home,'.sv-links');
       list.innerHTML=opts.map(o=>'<button type="button">'+icon(o[1])+'<b>'+o[2]+'</b><span>'+esc(o[4]||'열기')+'</span>'+icon('right')+'</button>').join('');
       many(list,'button').forEach((btn,i)=>btn.onclick=()=>jump(opts[i][3],opts[i][0]));
-      one(home,'[data-sv-status="web"]').textContent=one(root,'[data-stovt="on"]')?.checked?'켬':'끔';
-      one(home,'[data-sv-status="fm"]').textContent='10개 항목';
+      one(home,'[data-sv-status="web"]').textContent=one(root,'[data-stovt="on"]')?.checked?'팬 채팅 켬':'팬 채팅 끔';
     }
     function refresh() {
       if(!ov.isConnected)return;
@@ -161,7 +169,7 @@
       one(title,'h2').textContent=meta[k][0];one(title,'p').textContent=meta[k][2];one(title,'.sv-kicker').textContent=meta[k][1];
       home.hidden=k!=='home'; b.hidden=!home.hidden;
       root.dataset.svPage=k;
-      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===k?'page':'false'));
+      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===(k==='fm'?'web':k)?'page':'false'));
       many(b,'[data-sv-owner]').forEach(x=>x.classList.toggle('sv-away',x.dataset.svOwner!==k));
       const fold=one(root,'#st-infmset');
       if(fold)fold.open=k==='fm';
@@ -186,6 +194,7 @@
     root.addEventListener('click',e=>{
       const t=e.target.closest('[data-sv-go]');
       if(t)go(t.dataset.svGo,true);
+      if(e.target.closest('[data-sv-ovs]')){one(root,'.tw-x').click();Y.loadMod('ovck',()=>Y.mods.ovck.toggleMc());}
       if(e.target.closest('[data-sv-help]'))jump('[data-nshelp]','basic');
     });
     nav.addEventListener('keydown',e=>{
@@ -610,6 +619,7 @@
         popup('htpop', '하프타임 리포트', true);
         popup('ftpop', '경기 종료 리포트', true);
         popup('gclip', '골 2D 다시 보기', true);
+        popup('gshot', '골 순간 사진', true);
         popup('gcpass', '패스 순간 연출', true);
         scalar('linkoffer', '같은 커리어의 다른 세이브 안내', {0:'끔',1:'켬'}, '1', function () { mark('[data-stlkoffer]', true); });
       }
@@ -886,6 +896,7 @@
 .st-ov .sv2 button.sv-btn{border:1px solid var(--sv-h);padding:8px 12px;color:var(--sv-f);font-size:12px;flex:none}
 .sv2 .sv-body,.sv2 .sv-duo,.sv2 .sv-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .st-ov .sv2 .sv-well,.st-ov .sv2 button.sv-hero,.sv2 .sv-result{background:var(--sv-p);border:1px solid var(--sv-h);border-radius:4px;overflow:hidden}
+.sv2 .sv-pics{display:block;height:300px;overflow:hidden}.sv2 .sv-pics>svg{width:100%;height:100%;object-fit:contain;background:#1c2925}.sv2 .sv-ovs{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:14px 0 12px}.sv2 .sv-ovs p{flex:1 1 260px;margin:0;color:var(--muted)}.st-ov .sv2 .sv-ovs button{font:inherit;cursor:pointer}.st-ov .sv2 .sv-ovs [data-sv-ovs]{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:0;border-radius:6px;background:var(--sv-a);color:#17130a;font-weight:800}.st-ov .sv2 .sv-ovs2{padding:9px 13px;border:1px solid var(--sv-h);border-radius:6px;background:none;color:inherit;font-weight:700}.sv2 .sv-same{border-top:1px solid var(--sv-h)}.sv2 .sv-same>summary{padding:12px 0;cursor:pointer;font-weight:700}
 .st-ov .sv2 button.sv-hero{display:block;min-width:0;padding:0;width:100%;text-align:left}
 .st-ov .sv2 button.sv-hero:hover{border-color:var(--sv-a)}
 .sv2 .sv-pitch{width:100%;display:block;max-height:258px;background:#1c2925}

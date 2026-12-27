@@ -353,7 +353,8 @@
     const cols=[['rank','순위'],['name','선수'],['team','구단']];
     if(positions)cols.push(['pos','포지션']);
     /* stv-cols-v1: only metric columns that have a value on this page (plus the ranked/sorted one), so the table is not a wall of — */
-    const vis=boards.map((_,j)=>j).filter(j=>j===ci || by===String(j) || shown.some(p=>p.vs[j]));
+    const vis=boards.map((_,j)=>j).filter(j=>j===ci || by===String(j) || shown.filter(p=>p.vs[j]).length>1)
+      .filter((j,n)=>j===ci||by===String(j)||n<6);   /* six columns fit without scrolling sideways; 선수 상세 shows the rest */
     vis.forEach(j=>cols.push([String(j),boards[j].short]));
     const head=cols.map(([k,t])=>`<th scope="col" ${by===k?'aria-sort="'+(dir===1?'ascending':'descending')+'"':''}>
       <button data-dsort="${k}" title="${e(boards[k]?.title||t)}">${e(t).replace('/','/<wbr>')}${by===k?(dir===1?' ↑':' ↓'):''}</button></th>`).join('');
@@ -516,7 +517,7 @@
     const st=d.status||{}, pre=Y.preLeague(d);
     const resume=panel('시즌 결산',label((same&&Y.state.rvSeason&&Y.state.rvSeason!=='live'?'읽던 보관 결산':d.season+(d.seasonComplete?' 종료':' 진행 중'))),
       nums([[pre?'개막 전':st.position?st.position+'위':null,d.division||'리그'],[!pre&&count(st.points)?st.points+'점':null,st.played+'경기'],[`${idx+1} / ${chapters.length}`,(same?'읽던 곳 · ':'첫 장 · ')+(chapters[idx]?.title||'')]])+
-      `<div class="rl-b"><button class="rl-go" data-book="${e(same && Y.state.rvSeason || 'live')}" data-ch="${e(chapters[idx]?.key||'home')}">${same?'이어서 읽기':'결산 읽기'} ›</button>${go('recap','공유하기')}</div>`,'','rl-res');
+      `<div class="rl-b"><button class="rl-go" data-book="${e(same && Y.state.rvSeason || 'live')}" data-ch="${e(chapters[idx]?.key||'home')}">${same?'이어서 읽기':'결산 읽기'} ›</button>${go('recap','공유하기')}<button type="button" data-stale="list">회차 목록 ›</button>${Y.reviewFinal(d)?'<button type="button" data-stale="credits">엔딩 크레딧 ›</button>':''}</div>`,'','rl-res');
     const MAX=12, tiles=history.slice(0,MAX).reverse().map(r=>{
       const snap=snapshots.find(x=>x.season===r.season && (x.club||d.club)===(r.club||d.club)), id=r.live?'live':snap?.id||'past|'+(r.club||'')+'|'+r.season;
       const out=r.live?r.outcome:(r.trophies||r.outcome||'');
@@ -529,10 +530,10 @@
       panel('구단 역사',label('시즌과 트로피'),nums([[rows.length,'시즌'],[S.tro,'커리어 트로피'],[rows.filter(r=>!r.live && parseInt(r.position||r.pos,10)===1).length,'리그 1위']])+'<div class="rl-l">'+
         li('trophy@year','시즌별 기록','순위 그래프 · 시즌끼리 비교')+li('trophy@room','트로피룸',S.last?'최근 우승 '+S.last:'첫 우승을 기다려요')+li('trophy@kits','유니폼 · 매치볼','시즌별 유니폼과 기념 공')+li('trophy@wiki','구단 위키','시즌 · 선수 · 상대 문서')+'</div>')+
       panel('역대 선수',label('우리 팀을 거친 선수'),nums([[S.men?S.men+'명':null,'기록된 선수'],[S.g?S.g.goals+'골':null,S.g?'통산 최다 · '+Y.lastName(S.g.n):''],[S.a?S.a.apps+'경기':null,S.a?'최다 출전 · '+Y.lastName(S.a.n):'']])+'<div class="rl-l">'+
-        li('trophy@legend','레전드관','오래 뛴 선수 · 떠난 선수 근황')+li('trophy@stat2','통산 순위','골 · 출전 · 도움 · 평점')+li('club@shirts','등번호 계보','번호를 거쳐 간 선수')+'</div>')+
+        li('trophy@legend','레전드관','통산 순위 · 떠난 선수 근황')+li('club@shirts','등번호 계보','번호를 거쳐 간 선수')+'</div>')+
       panel('감독 커리어',label('내 이야기'),nums([[S.G||null,'리그 경기'],[S.G?Math.round(S.W*100/S.G)+'%':null,'승률'],[S.ups||null,'승격']])+'<div class="rl-l">'+
-        li('mcard','감독 카드','시즌마다 한 장')+li('trophy@chron','감독 연대기','책으로 보기 포함')+li('diary','다이어리','경기마다 남는 일지와 메모')+li('trophy@stamps','원정 도장판','다녀온 경기장')+li('trophy@lives','내 모든 커리어','다른 세이브까지 한 줄씩')+'</div>')+'</div>';
-    return '<div class="d-grid rl-top">'+hero+resume+'</div>'+year+three+museum(d,{...q,club:q.fclub})+health(d,rows,snapshots);
+        li('mcard','감독 커리어','감독 점수 · 걸어온 시즌 · 다른 세이브')+li('diary','다이어리','경기마다 남는 일지와 메모')+li('trophy@stamps','원정 도장판','다녀온 경기장')+'</div>')+'</div>';
+    return '<div class="d-grid rl-top">'+hero+resume+'</div>'+year+(Y.goalPhos?.(d).length?window.YG.modPiece('goalbook','album',[d]):'')+three+museum(d,{...q,club:q.fclub})+health(d,rows,snapshots);
   }
   function render(view,d){
     const root=document.getElementById('view-'+view), q=state(d);
@@ -577,9 +578,10 @@
       root.addEventListener('compositionend',ev=>{root._d642Ime=null;if(root.contains(ev.target))root.oninput(ev)});
     }
     root.onclick=ev=>{
-      const b=ev.target.closest('[data-deck],[data-more],[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive],[data-bkopen]');
+      const b=ev.target.closest('[data-deck],[data-more],[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive],[data-bkopen],[data-stale]');
       if(!b)return;
       const a=b.dataset;
+      if(a.stale)return Y.loadMod('seasontale',()=>Y.mods.seasontale[a.stale](Y.state.data));   // season-tale-v1
       if(a.bkopen!=null)return document.getElementById('backupBtn')?.click();
       if(a.book)return Y.reviewOpen(a.ch||'home',a.book);
       if(a.archive!=null)return Y.loadMod('lobby',()=>{

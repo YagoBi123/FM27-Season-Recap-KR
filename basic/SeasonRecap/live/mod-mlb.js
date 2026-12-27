@@ -268,8 +268,9 @@ var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:aut
     return out.sort(function (a, b) { return a[1] - b[1]; });
   }
   function pct(d, p, lab) {
+    var one = lab === 'one'; if (one) lab = false;   // pd-one-v1: the season chart of 경기 is on the same tab, so no second rating line
     if (!p) return '';
-    var roll = function () { var h = ''; try { h = rolling(d, p, lab ? 360 : 560); } catch (e) { } return h && !lab ? '<div class="pd-sec mlb">' + h + '</div>' : h; };   // pl-stat-v1: in the player window the head has the totals and the 경기 tab the kinds of match, so only the percentiles and the form line stay
+    var roll = function () { if (one) return ''; var h = ''; try { h = rolling(d, p, lab ? 360 : 560); } catch (e) { } return h && !lab ? '<div class="pd-sec mlb">' + h + '</div>' : h; };   // pl-stat-v1: in the player window the head has the totals and the 경기 tab the kinds of match, so only the percentiles and the form line stay
     if (p.keeper) return lab ? '' : roll();
     var all = H.labPlayers(d), me = all.filter(function (x) { return x.p === p || cleanName(x.p.name) === cleanName(p.name); })[0];
     if (!me || all.length < 4) return lab ? '' : '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>' + roll();

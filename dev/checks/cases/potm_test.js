@@ -225,16 +225,14 @@ async function test(page) {
     ok('Recap line',P.recap(d)==='이달의 선수: 8월 Detourbet · 9월 Aznar · 10월 Pointon · 11월 Swan');
     ok('Player detail chip',P.chip(d,d.squad[0]).includes('1회'));
     const view=document.getElementById('view-records');
-    view.querySelector('[data-pm-rank="r"]').click();
-    ok('Five rank tabs',view.querySelectorAll('[data-pm-rank]').length===5 && view.querySelector('.pm-lg li u').textContent==='7.95');
-    view.querySelector('[data-pm-rank="kp"]').click();
+    ok('Rank lives in 리그 TOP only (tabs-49-v1)',!view.querySelector('[data-pm-rank]'));
     view.querySelector('[data-pm-show="2027-11"]').click();
     ok('Reopen from shelf',!!dialog()); dialog().querySelector('.pm-x').click();
     const report=document.implementation.createHTMLDocument('recap');
     report.body.innerHTML='<div class="wrap"></div>'; P.embed(report,d); P.embed(report,d);
     ok('Embedded report once',report.querySelectorAll('.pm-recap').length===1 && report.querySelector('.pm-recap').textContent===P.recap(d));
     const rec=P.records(d);
-    ok('Markup',rec.includes('pm-cards') && rec.includes('pm-lg'));
+    ok('Markup',rec.includes('pm-cards') && !rec.includes('pm-lg'));
     const rank=pmNote('lgrank'), lead=pmNote('mlead'), cand=pmNote('potmc');
     ok('lgrank',rank && rank.l1.includes('Pointon') && rank.l2.includes('공동 2위'));
     ok('mlead',lead && lead.l1.includes('Devlin') && lead.l2.includes('Pointon'));

@@ -3,7 +3,7 @@ using System;
 namespace SeasonReview
 {
     /// <summary>comp-sets-v1 (jacob 12-25 '큰 세트로 하나', 12-26 '이대로 만들기'): the overlays of a match day in 14 competitions. One line of colours per competition and one
-    /// pattern for its field; every painter (the boards, the scorer card, the player board, the settings) reads them here. The Premier League and the Champions League
+    /// fine symbol on its deep ground (comp-lux-v1, 12-26 '전부 이대로 만들기'; the same symbols as dev/comp/lib8.js); every painter (the boards, the scorer card, the player board, the settings) reads them here. The Premier League and the Champions League
     /// are the sets isle and nova. No official badge, ball or typeface. System only: the pictures are made on a worker.</summary>
     internal sealed class CompArt
     {
@@ -14,34 +14,56 @@ namespace SeasonReview
 
         private static readonly CompArt[] All =
         {
-            new() { Id = "seri", Face = "fcut", Round = 3f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0a6fcb, Tag = 0xffffff, Cell = 0xeaf2fb, Line = 0xc2d6ea, Ink = 0x0a1a3c, Soft = 0x43536f, Dim = 0x52617c, Hot = 0x0a6fcb, Mark = 0x007a3c, Bad = 0xc4202b,
-                Fill = 0x0a6fcb, FillInk = 0xffffff, Track = 0xd8e4f0, Row = 0xd6e9fb, Theirs = 0x8a97ab, Low = 0x0a1a3c, Side = 0x0878d8, Rule = new[] { 0x009246, 0xffffff, 0xce2b37 } },
-            new() { Id = "liga", Face = "liga", Round = 12f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xff4b44, Tag = 0x1b1210, Cell = 0xfaf1ee, Line = 0xe6d2cc, Ink = 0x1b1210, Soft = 0x55453f, Dim = 0x655550, Hot = 0xd02a24, Mark = 0x1f57d6, Bad = 0x9a1f1a,
-                Fill = 0xff4b44, FillInk = 0x1b1210, Track = 0xeadfda, Row = 0xffe0dc, Theirs = 0x8f827c, Low = 0x1b1210, Side = 0xff4b44, Rule = new[] { 0xffc52e, 0x1f57d6, 0x7a2bff, 0x00b8a9 } },
-            new() { Id = "bund", Face = "dlab", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xd20515, Tag = 0xffffff, Cell = 0xf1f1f1, Line = 0xcfcfcf, Ink = 0x111111, Soft = 0x474747, Dim = 0x575757, Hot = 0xc00413, Mark = 0x1f5f9e, Bad = 0xa8000c,
-                Fill = 0xd20515, FillInk = 0xffffff, Track = 0xdedede, Row = 0xfbdcdf, Theirs = 0x8a8a8a, Low = 0x111111, Side = 0xd20515, Rule = new[] { 0x111111 } },
-            new() { Id = "roar", Face = "nova", Light = false, Round = 0f, Bg = 0x1a100c, Bg2 = 0x2b1c16, Head = 0xff5a00, Tag = 0x1a0a02, Cell = 0x33211a, Line = 0x5a3a2a, Ink = 0xfff4ea, Soft = 0xe6cdbd, Dim = 0xc7a995, Hot = 0xff8a3c, Mark = 0xffd0a0, Bad = 0xff9a8a,
-                Fill = 0xff5a00, FillInk = 0x1a0a02, Track = 0x44291d, Row = 0x5c2810, Theirs = 0xa08a7c, Low = 0x0b0807, Side = 0x0b0807, Rule = new[] { 0x7a2700 } },
-            new() { Id = "road", Face = "road", Round = 18f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x00d65b, Tag = 0x04120a, Cell = 0xecf6f0, Line = 0xc4dccd, Ink = 0x04120a, Soft = 0x3a4c41, Dim = 0x4a5c51, Hot = 0x04803a, Mark = 0x0a5fa8, Bad = 0xb3261e,
-                Fill = 0x00d65b, FillInk = 0x04120a, Track = 0xdbe8e0, Row = 0xc9f5da, Theirs = 0x82918a, Low = 0x04120a, Side = 0x00d65b, Rule = new[] { 0x04120a } },
-            new() { Id = "facup", Face = "facup", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xd71921, Tag = 0xffffff, Cell = 0xf8eeee, Line = 0xe6cccc, Ink = 0x2a0508, Soft = 0x5e3c3f, Dim = 0x6b494c, Hot = 0xc4121a, Mark = 0x1c4f8f, Bad = 0x8a0a10,
-                Fill = 0xd71921, FillInk = 0xffffff, Track = 0xeddcdc, Row = 0xfbdcdd, Theirs = 0x96807f, Low = 0x7e0a10, Side = 0xd71921, Rule = new[] { 0x7e0a10 } },
-            new() { Id = "lcup", Face = "facup", Light = false, Round = 2f, Bg = 0x100c08, Bg2 = 0x1c1610, Head = 0x007a50, Tag = 0xffffff, Cell = 0x241d16, Line = 0x4a3f33, Ink = 0xffffff, Soft = 0xdcd4c8, Dim = 0xb9afa1, Hot = 0xffd21f, Mark = 0x4fe0a8, Bad = 0xff9080,
-                Fill = 0xe2231a, FillInk = 0xffffff, Track = 0x3a3026, Row = 0x5a1a12, Theirs = 0x9a9084, Low = 0x100c08, Side = 0x008f5e, Rule = new[] { 0xffd21f } },
-            new() { Id = "copa", Face = "copa", Round = 14f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x221c35, Tag = 0xffffff, Cell = 0xf1eff5, Line = 0xd0cbdc, Ink = 0x221c35, Soft = 0x524b66, Dim = 0x5f5874, Hot = 0xd9002a, Mark = 0x8a6410, Bad = 0x8e1230,
-                Fill = 0xd9002a, FillInk = 0xffffff, Track = 0xe2deea, Row = 0xfbd9e0, Theirs = 0x8f89a0, Low = 0x221c35, Side = 0x221c35, Rule = new[] { 0xe9b949 } },
-            new() { Id = "pokal", Face = "nova", Round = 0f, Bg = 0xf4f1e8, Bg2 = 0xf4f1e8, Head = 0x06482e, Tag = 0xffffff, Cell = 0xe8e5d8, Line = 0xc9c6b4, Ink = 0x0a1f16, Soft = 0x3e5047, Dim = 0x4c5d54, Hot = 0x6516e8, Mark = 0x06703e, Bad = 0xb3121f,
-                Fill = 0x6d20f0, FillInk = 0xffffff, Track = 0xdbd8c9, Row = 0xe2d5fb, Theirs = 0x87907f, Low = 0x0a1f16, Side = 0x0b7a45, Rule = new[] { 0x111111, 0xd21020, 0xd9a02b } },
-            new() { Id = "coppa", Face = "dlab", Round = 6f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x16233f, Tag = 0xffffff, Cell = 0xeef1f6, Line = 0xcbd2df, Ink = 0x16233f, Soft = 0x46516a, Dim = 0x535e77, Hot = 0xd32f27, Mark = 0x137a37, Bad = 0xa81f18,
-                Fill = 0xd32f27, FillInk = 0xffffff, Track = 0xdde2ea, Row = 0xfde9c2, Theirs = 0x8a93a5, Low = 0x16233f, Side = 0xffffff, Rule = new[] { 0x1fa04a, 0xfab80a, 0xe53a33 } },
-            new() { Id = "shield", Face = "isle", Round = 6f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0b1b45, Tag = 0xffffff, Cell = 0xeaeef6, Line = 0xc6cfdf, Ink = 0x0b1b45, Soft = 0x445070, Dim = 0x525e7e, Hot = 0xc74b00, Mark = 0x0a6fa8, Bad = 0xb3261e,
-                Fill = 0xff7a1a, FillInk = 0x0b1b45, Track = 0xdbe1ed, Row = 0xffe6cf, Theirs = 0x8791a8, Low = 0x0b1b45, Side = 0xe6ebf4, Rule = new[] { 0x6cc5f2, 0xffd21f, 0xff7a1a } },
-            new() { Id = "sce", Face = "sce", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0d0b0c, Tag = 0xffffff, Cell = 0xf2f0f0, Line = 0xd0cccc, Ink = 0x0d0b0c, Soft = 0x4a4546, Dim = 0x585354, Hot = 0xcf2000, Mark = 0x8a6400, Bad = 0xa01000,
-                Fill = 0xe02200, FillInk = 0xffffff, Track = 0xe0dddd, Row = 0xffdcd4, Theirs = 0x8c8787, Low = 0x0d0b0c, Side = 0x0d0b0c, Rule = new[] { 0xff2b07, 0xffc400, 0xff2b07 } },
-            new() { Id = "dsc", Face = "dsc", Round = 2f, Bg = 0xf7f2e6, Bg2 = 0xf7f2e6, Head = 0x0e0e10, Tag = 0xe8cb86, Cell = 0xece5d3, Line = 0xcfc3a4, Ink = 0x14110a, Soft = 0x524a38, Dim = 0x5f5743, Hot = 0x8a6418, Mark = 0xa3121d, Bad = 0xa3121d,
-                Fill = 0xd8b56a, FillInk = 0x14110a, Track = 0xddd5c0, Row = 0xefdcae, Theirs = 0x8b8472, Low = 0x0e0e10, Side = 0x0e0e10, Rule = new[] { 0xd8b56a } },
-            new() { Id = "sci", Face = "fcut", Round = 3f, Bg = 0xfff8e3, Bg2 = 0xfff8e3, Head = 0x0a1a3c, Tag = 0xffe9ae, Cell = 0xf7ecca, Line = 0xdccb98, Ink = 0x0a1a3c, Soft = 0x47506a, Dim = 0x555d73, Hot = 0xc4202b, Mark = 0x1a4fc0, Bad = 0xa5161f,
-                Fill = 0xe9c467, FillInk = 0x0a1a3c, Track = 0xeadfbe, Row = 0xf6dd9c, Theirs = 0x8b8a80, Low = 0x0a1a3c, Side = 0xe9c467, Rule = new[] { 0x009246, 0xffffff, 0xce2b37 } }
+            new() { Id = "seri", Face = "fcut", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0a3f8c, Tag = 0xffffff, Cell = 0xf4f5f6, Line = 0xd8dae0, Ink = 0x0a1a3c, Soft = 0x566684, Dim = 0x566684, Hot = 0x0560b4, Mark = 0x00753c, Bad = 0xc4202b,
+                Fill = 0x0560b4, FillInk = 0xffffff, Track = 0xe2e4e8, Row = 0xdeeaf5, Theirs = 0x8e96a5, Low = 0x0a3f8c, Side = 0x0a3f8c, Rule = new[] { 0x0a62bd } },
+            new() { Id = "liga", Face = "liga", Round = 10f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xe5463e, Tag = 0x1b1210, Cell = 0xf5f4f4, Line = 0xdbd9d9, Ink = 0x1b1210, Soft = 0x75605a, Dim = 0x75605a, Hot = 0xc02018, Mark = 0x1f57d6, Bad = 0x9a1f1a,
+                Fill = 0xc02018, FillInk = 0xffffff, Track = 0xe4e3e2, Row = 0xf7e2e1, Theirs = 0x969291, Low = 0x1b1210, Side = 0xe5463e, Rule = new[] { 0x1b1210 } },
+            new() { Id = "bund", Face = "dlab", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xb90914, Tag = 0xffffff, Cell = 0xf4f4f4, Line = 0xd9d9d9, Ink = 0x141414, Soft = 0x66635f, Dim = 0x66635f, Hot = 0xb90914, Mark = 0x1f5f9e, Bad = 0xa8000c,
+                Fill = 0xb90914, FillInk = 0xffffff, Track = 0xe3e3e3, Row = 0xf6dfe0, Theirs = 0x939393, Low = 0xb90914, Side = 0xb90914, Rule = new[] { 0x141414 } },
+            new() { Id = "roar", Face = "nova", Light = false, Round = 0f, Bg = 0x17100c, Bg2 = 0x17100c, Head = 0x120c09, Tag = 0xfff4ea, Cell = 0x251e19, Line = 0x453e38, Ink = 0xfff4ea, Soft = 0xc0aa9c, Dim = 0xc0aa9c, Hot = 0xff9a55, Mark = 0xffd0a0, Bad = 0xff9a8a,
+                Fill = 0xff9a55, FillInk = 0x17100c, Track = 0x3c3430, Row = 0x4f311e, Theirs = 0x978d86, Low = 0x120c09, Side = 0x120c09, Rule = new[] { 0xff5a00 } },
+            new() { Id = "road", Face = "road", Round = 14f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x06281a, Tag = 0xffffff, Cell = 0xf4f5f4, Line = 0xd7dbda, Ink = 0x062015, Soft = 0x516c5b, Dim = 0x516c5b, Hot = 0x007636, Mark = 0x0a5fa8, Bad = 0xb3261e,
+                Fill = 0x007a38, FillInk = 0xffffff, Track = 0xe1e4e3, Row = 0xdeeee5, Theirs = 0x8c9893, Low = 0x06281a, Side = 0x06281a, Rule = new[] { 0x00a848 } },
+            new() { Id = "facup", Face = "facup", Round = 0f, Bg = 0xfbf7f1, Bg2 = 0xfbf7f1, Head = 0x850f16, Tag = 0xfbf4ea, Cell = 0xf2ede7, Line = 0xdad2cd, Ink = 0x2b0f10, Soft = 0x725753, Dim = 0x725753, Hot = 0x8e1118, Mark = 0x1c4f8f, Bad = 0x8a0a10,
+                Fill = 0x8e1118, FillInk = 0xffffff, Track = 0xe2dbd6, Row = 0xedd9d5, Theirs = 0x9b8c8a, Low = 0x850f16, Side = 0x850f16, Rule = new[] { 0xfbf4ea } },
+            new() { Id = "lcup", Face = "facup", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x064a34, Tag = 0xffffff, Cell = 0xf4f5f4, Line = 0xd8dad9, Ink = 0x0b1a12, Soft = 0x53675c, Dim = 0x53675c, Hot = 0xc11a12, Mark = 0x26694e, Bad = 0x855549,
+                Fill = 0xc11a12, FillInk = 0xffffff, Track = 0xe2e4e3, Row = 0xf7e1e0, Theirs = 0x8f9692, Low = 0x064a34, Side = 0x064a34, Rule = new[] { 0xe2231a } },
+            new() { Id = "copa", Face = "copa", Round = 8f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x221c35, Tag = 0xffffff, Cell = 0xf5f5f6, Line = 0xdcdbdf, Ink = 0x221c35, Soft = 0x676078, Dim = 0x676078, Hot = 0xb0122f, Mark = 0x805d14, Bad = 0x8e1230,
+                Fill = 0xb0122f, FillInk = 0xffffff, Track = 0xe4e4e7, Row = 0xf5e0e4, Theirs = 0x9997a2, Low = 0x221c35, Side = 0x221c35, Rule = new[] { 0xd9ab4a } },
+            new() { Id = "pokal", Face = "nova", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x07351f, Tag = 0xf4f1e8, Cell = 0xf4f5f5, Line = 0xd8dbda, Ink = 0x0a1f16, Soft = 0x55655a, Dim = 0x55655a, Hot = 0x5a14cc, Mark = 0x06703e, Bad = 0xb3121f,
+                Fill = 0x5a14cc, FillInk = 0xffffff, Track = 0xe2e4e3, Row = 0xeae0f8, Theirs = 0x8e9894, Low = 0x07351f, Side = 0x07351f, Rule = new[] { 0x8f55ff } },
+            new() { Id = "coppa", Face = "dlab", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x16233f, Tag = 0xffffff, Cell = 0xf5f5f6, Line = 0xdadce0, Ink = 0x16233f, Soft = 0x5d6880, Dim = 0x5d6880, Hot = 0x0e6b3a, Mark = 0x137637, Bad = 0xa81f18,
+                Fill = 0x0e6b3a, FillInk = 0xffffff, Track = 0xe3e5e8, Row = 0xe0ece5, Theirs = 0x949aa7, Low = 0x16233f, Side = 0x16233f, Rule = new[] { 0x2aa263 } },
+            new() { Id = "shield", Face = "isle", Round = 6f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0c1a40, Tag = 0xffffff, Cell = 0xf4f5f7, Line = 0xd8dbe1, Ink = 0x0b1b45, Soft = 0x5a6788, Dim = 0x5a6788, Hot = 0xaf4803, Mark = 0x0a6ba3, Bad = 0xb3261e,
+                Fill = 0xb84a00, FillInk = 0xffffff, Track = 0xe2e4e9, Row = 0xf6e7de, Theirs = 0x8f96a9, Low = 0x0c1a40, Side = 0x0c1a40, Rule = new[] { 0xff7a1a } },
+            new() { Id = "sce", Face = "sce", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0f0d0d, Tag = 0xffffff, Cell = 0xf4f4f4, Line = 0xdad9d9, Ink = 0x15110f, Soft = 0x6d625c, Dim = 0x6d625c, Hot = 0xbb2206, Mark = 0x846001, Bad = 0xa01000,
+                Fill = 0xbb2206, FillInk = 0xffffff, Track = 0xe3e2e2, Row = 0xf6e2df, Theirs = 0x939291, Low = 0x0f0d0d, Side = 0x0f0d0d, Rule = new[] { 0xd92a0c } },
+            new() { Id = "dsc", Face = "dsc", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0e0e10, Tag = 0xf7efdc, Cell = 0xf4f4f4, Line = 0xd9d9d8, Ink = 0x14110a, Soft = 0x6d6450, Dim = 0x6d6450, Hot = 0x846017, Mark = 0xa3121d, Bad = 0xa3121d,
+                Fill = 0x8a6418, FillInk = 0xffffff, Track = 0xe3e2e2, Row = 0xf0ebe1, Theirs = 0x93928e, Low = 0x0e0e10, Side = 0x0e0e10, Rule = new[] { 0xc9a45c } },
+            new() { Id = "sci", Face = "fcut", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xdcc38a, Tag = 0x0a1a3c, Cell = 0xf4f5f6, Line = 0xd8dae0, Ink = 0x0a1a3c, Soft = 0x5f6476, Dim = 0x5f6476, Hot = 0x7d6225, Mark = 0x1a4fc0, Bad = 0xa5161f,
+                Fill = 0x8a6a22, FillInk = 0xffffff, Track = 0xe2e4e8, Row = 0xf0ece2, Theirs = 0x8e96a5, Low = 0x0a1a3c, Side = 0xdcc38a, Rule = new[] { 0x0a1a3c } },
+            // term-set-v1 (jacob 12-26): no competition, the shop set that goes with the theme claude-term
+            new() { Id = "term", Face = "facup", Light = false, Round = 0f, Bg = 0x0a0a0a, Bg2 = 0x0a0a0a, Head = 0x241a09, Tag = 0xffa726, Cell = 0x1d170c, Line = 0x4a391b, Ink = 0xf1e6d3, Soft = 0xd9c7a4, Dim = 0xb7a98f, Hot = 0xffa726, Mark = 0x4ddb8a, Bad = 0xff6a5c,
+                Fill = 0xffa726, FillInk = 0x0a0a0a, Track = 0x33240a, Row = 0x33240a, Theirs = 0xcfc3ab, Low = 0x0a0a0a, Side = 0x0a0a0a, Rule = new[] { 0xffa726 } },
+            // the sets that go with the app themes without a competition (comp-lux-v1): 화이트, 축구 게임 카드, 감독 수첩, 픽셀 타운; flat grounds, no symbol
+            new() { Id = "pure", Face = "pure", Round = 8f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xf2f2f4, Tag = 0x1d1d1f, Cell = 0xf6f6f7, Line = 0xdcdce0, Ink = 0x1d1d1f, Soft = 0x5f5f65, Dim = 0x5f5f65, Hot = 0x0066cc, Mark = 0x0066cc, Bad = 0xc4261c,
+                Fill = 0x1d1d1f, FillInk = 0xffffff, Track = 0xe4e4e8, Row = 0xe3eefa, Theirs = 0x939399, Low = 0x1d1d1f, Side = 0xf2f2f4, Rule = new[] { 0xd0d0d6 } },
+            new() { Id = "fcut", Face = "fcut", Light = false, Round = 4f, Bg = 0x14181b, Bg2 = 0x14181b, Head = 0x0d1113, Tag = 0xffffff, Cell = 0x1d2327, Line = 0x323b42, Ink = 0xffffff, Soft = 0xb6c0c7, Dim = 0xb6c0c7, Hot = 0x0fe06a, Mark = 0x0fe06a, Bad = 0xff7a7a,
+                Fill = 0x0fe06a, FillInk = 0x07150c, Track = 0x2c353b, Row = 0x14432b, Theirs = 0x8b979f, Low = 0x0d1113, Side = 0x0d1113, Rule = new[] { 0x0fe06a } },
+            new() { Id = "note", Face = "note", Round = 3f, Bg = 0xfffcf0, Bg2 = 0xfffcf0, Head = 0x33271f, Tag = 0xfbf3dc, Cell = 0xf7f1df, Line = 0xddd3b8, Ink = 0x23252b, Soft = 0x5f5948, Dim = 0x5f5948, Hot = 0xa3272b, Mark = 0x1f5f8a, Bad = 0xa3272b,
+                Fill = 0xa3272b, FillInk = 0xffffff, Track = 0xe6dec8, Row = 0xf3dfd2, Theirs = 0x958d79, Low = 0x33271f, Side = 0x33271f, Rule = new[] { 0xa3272b } },
+            new() { Id = "pixel", Face = "pixel", Light = false, Round = 0f, Bg = 0x14253a, Bg2 = 0x14253a, Head = 0x101d2c, Tag = 0xf3ead6, Cell = 0x1b2f48, Line = 0x3a4d62, Ink = 0xf3ead6, Soft = 0xc6c0a9, Dim = 0xc6c0a9, Hot = 0xffc94d, Mark = 0x8fd6a0, Bad = 0xff9a86,
+                Fill = 0xffc94d, FillInk = 0x101d2c, Track = 0x2a3d54, Row = 0x3a3d3a, Theirs = 0x8e9aa6, Low = 0x101d2c, Side = 0x101d2c, Rule = new[] { 0xb79a5e } },
+            // occasion-sets-v1 (jacob 12-26): 라이벌전 and 겨울 경기, no competition either; mod-compday.js puts them on by itself on their days
+            new() { Id = "duel", Face = "nova", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x6f1020, Tag = 0xffffff, Cell = 0xf4f5f5, Line = 0xdadadb, Ink = 0x15161b, Soft = 0x5f6169, Dim = 0x5f6169, Hot = 0xa3142a, Mark = 0x1f4fa0, Bad = 0x9c0c20,
+                Fill = 0xa3142a, FillInk = 0xffffff, Track = 0xe3e3e4, Row = 0xf3e0e3, Theirs = 0x939496, Low = 0x6f1020, Side = 0x6f1020, Rule = new[] { 0xc4122b } },
+            new() { Id = "frost", Face = "road", Round = 10f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0c2444, Tag = 0xffffff, Cell = 0xf4f5f6, Line = 0xd8dcdf, Ink = 0x0d2238, Soft = 0x52667c, Dim = 0x52667c, Hot = 0x0a5fa8, Mark = 0x0a6a4e, Bad = 0xb3261e,
+                Fill = 0x0a5fa8, FillInk = 0xffffff, Track = 0xe2e4e7, Row = 0xdfeaf4, Theirs = 0x9099a3, Low = 0x0c2444, Side = 0x0c2444, Rule = new[] { 0x5fa6d8 } },
+            // occasion-sets-v2 (jacob 12-26): 결승 무대 and 개막전
+            new() { Id = "medal", Face = "facup", Light = false, Round = 0f, Bg = 0x0d1f17, Bg2 = 0x0d1f17, Head = 0x0a2419, Tag = 0xfff3cf, Cell = 0x1c2c22, Line = 0x3d493c, Ink = 0xfff3cf, Soft = 0xc8c0a0, Dim = 0xc8c0a0, Hot = 0xe2b85a, Mark = 0x8fe0b4, Bad = 0xff947f,
+                Fill = 0xe2b85a, FillInk = 0x0d1f17, Track = 0x344134, Row = 0x404427, Theirs = 0x92947c, Low = 0x0a2419, Side = 0x0a2419, Rule = new[] { 0xe2b85a } },
+            new() { Id = "debut", Face = "liga", Round = 8f, Bg = 0xfffaf0, Bg2 = 0xfffaf0, Head = 0xf2bf55, Tag = 0x16233f, Cell = 0xf5f0e8, Line = 0xdad8d4, Ink = 0x16233f, Soft = 0x5e636d, Dim = 0x5e636d, Hot = 0xb93515, Mark = 0x1c5fb4, Bad = 0xa3240f,
+                Fill = 0xb93515, FillInk = 0xffffff, Track = 0xe3e0db, Row = 0xf6e0d4, Theirs = 0x94979f, Low = 0x16233f, Side = 0xf2bf55, Rule = new[] { 0xe8562f } }
         };
 
         internal static System.Collections.Generic.IEnumerable<string> Ids { get { foreach (var k in All) yield return k.Id; } }
@@ -52,79 +74,97 @@ namespace SeasonReview
         internal int RuleAt(float x, float w) => Rule[Math.Clamp((int)(x / w * Rule.Length), 0, Rule.Length - 1)];
 
         private static int Mix(int a, int b, double t) => ConceptArt.Mix(a, b, t);
-        private static readonly int[] Blue = { 0x0878d8, 0x0a8bf0, 0x2ba7ff, 0x094c9e, 0x0a8bf0, 0x58beff, 0x0878d8, 0x094c9e }, Gold = { 0xe9c467, 0xffe9ae, 0xd9ac45, 0xbf861e, 0xf3d684, 0xffe9ae, 0xe0b452, 0xbf861e };
 
-        /// <summary>The colour of the field at a point; w and h are its size. Hard edges: At() takes four samples.</summary>
+        // 1600 x 420 units that cover any field, as in dev/comp/lib8.js; Lean = the part that stays in a narrow one, 0 its left and 1 its right end.
+        private const double UnitsW = 1600, UnitsH = 420;
+        private double Lean => Id switch { "roar" => .7, "liga" or "sce" or "dsc" => 1, "duel" => .82, "frost" or "debut" => .95, _ => .5 };
+
+        private static readonly int[] Ours = { 1, 0, 2, 1, 0, 1, 2, 0, 3, 1, 1, 2, 0, 3, 2 }, Yours = { 0, 1, 0, 2, 1, 0, 0, 1, 0, 0, 2, 0, 1, 0, 1 };
+
+        /// <summary>The colour of the field at a point; w and h are its size. One symbol in fine lines or in a tone of the ground. Hard edges: At() takes four samples.</summary>
         private int Point(double x, double y, double w, double h)
         {
-            double u = x - w / 2, v = y - h / 2, r = Math.Sqrt(u * u + v * v), at0 = w * .605;   // at0: where the crest sits on the wide panel (92 of 152)
+            double s = Math.Max(w / UnitsW, h / UnitsH), lean = Lean, a = (x - (w - UnitsW * s) * lean) / s, b = (y - (h - UnitsH * s) / 2) / s, fine = Math.Max(1.7, 1.1 / s);   // fine: a line is never thinner than a point of the screen
+            if (w > h && lean == .5) a -= (w * .605 - w / 2) / s;   // the wide panel: round the crest, which sits at 92 of 152
+            double Far(double cx, double cy) => Math.Sqrt((a - cx) * (a - cx) + (b - cy) * (b - cy));
+            bool Ring(double r, double at) => Math.Abs(r - at) < fine / 2;
             switch (Id)
             {
-                case "seri": case "sci":        // cut stone: two fans of facets that meet on a slant
+                case "seri": case "sci":        // cut stone: three facets, a tone apart
                 {
-                    var tone = Id == "seri" ? Blue : Gold; bool low = y > h * .62 - x * .16;
-                    double turn = low ? Math.Atan2(y - h * 1.5, x - w * .3) : Math.Atan2(y + h * .55, x - w * .72); int i = (int)Math.Floor((turn + 7) * (low ? 3.1 : 3.6));
-                    return tone[(i * 5 + (low ? 3 : 0)) & 7];
+                    double one = 640 - (b + 10) * 150 / 440, two = 970 + (b + 10) * 160 / 440; bool blue = Id == "seri";
+                    return a < one ? blue ? 0x0c479b : 0xd3b678 : a < two ? blue ? 0x1259b8 : 0xe6d2a0 : blue ? 0x0e4da6 : 0xd3b678;
                 }
-                case "liga":                    // quarter circles that fit into each other
+                case "liga":                    // quarter circles, one small one in yellow
+                    if (a > 1360 && b < 210 && Far(1360, 0) < 210) return 0xf5b32c;
+                    return a >= 940 && a <= 1360 && Far(940, 420) < 420 || a > 1360 && Far(1780, 0) > 420 ? 0xd23a33 : Side;
+                case "bund": return (a % 100 + 100) % 100 < fine * 1.2 ? 0x9d0711 : Side;   // the boards of a stand
+                case "roar":                    // a slanted light from the right, one thin broken line
                 {
-                    double s = Math.Max(26, h / 4); int i = (int)Math.Floor(x / s), j = (int)Math.Floor(y / s), n = (i * 7 + j * 11 + i * j * 3) & 15; double a = x - i * s, b = y - j * s;
-                    double cx = (n & 1) == 0 ? 0 : s, cy = (n & 2) == 0 ? 0 : s; bool inside = (a - cx) * (a - cx) + (b - cy) * (b - cy) < s * s;
-                    return inside ? n switch { 3 => 0xffc52e, 7 => 0x1f57d6, 12 => 0xffd9d2, 14 => 0xffc52e, _ => (n & 4) == 0 ? 0xff6a5e : 0xff8f86 } : (n & 8) == 0 ? 0xff4b44 : 0xf23d36;
-                }
-                case "bund":                    // the boards of a stand
-                {
-                    double s = Math.Max(24, w / 7), a = x % s; return a < 2.2 ? 0xa30310 : y < 5 || y > h - 5 ? 0x8d0210 : a is > 2.2 and < 3.6 ? 0xe5263a : 0xd20515;
-                }
-                case "roar":                    // a lit facet, broken lines running over it
-                {
-                    double edge = w * .52 - (y - h / 2) * .35; bool lit = x > edge, deep = x > w * .84 + (y - h / 2) * .5; double p = x % 30, zig = Math.Abs(p - 15) * .6, l = (y + zig + 40) % 15;
-                    if (l < 1.8) return lit ? 0xff8a3c : 0x7a2700; return deep ? 0x7a2700 : lit ? 0xc23f00 : 0x0b0807;
+                    double edge = 1080 - (b + 20) * 150 / 460, zig = 330 - Math.Abs((a + 40) % 180 - 90) * .5;
+                    if (Math.Abs(b - zig) < fine * .6 && a > 620 && a < 1120) return 0xb9500f; return a > 1420 - b * .5 ? 0xa83700 : a > edge ? 0xc94400 : Side;
                 }
                 case "road":                    // a bundle of lines that bends across
                 {
-                    double at = y - h * .5 - Math.Sin(x / w * 4.4 + .4) * h * .24 - (x - w / 2) * .12, l = at / Math.Max(9, h * .085); int i = (int)Math.Floor(l);
-                    return i is >= -3 and <= 2 && l - i < .56 ? 0x04120a : at > 0 ? 0x00d65b : 0x2be57c;
+                    double mid = 215 + 105 * Math.Sin(a / 1600 * 5.6 + 2.5), gap = 20 + 9 * Math.Sin(a / 1600 * 4 + .6), l = (b - mid) / gap; int i = (int)Math.Round(l); return Math.Abs(i) <= 5 && Math.Abs(l - i) * gap < fine / 2 ? 0x059a49 : Side;
                 }
                 case "facup":                   // the lattice arch over the ground
                 {
-                    double cy = h * 1.18, a = h * 1.02, q = Math.Sqrt(u * u * .55 + (y - cy) * (y - cy)), t = q - a, band = Math.Max(10, h * .13);
-                    if (Math.Abs(t) < 1.5 || Math.Abs(t + band) < 1.5) return 0xffffff;
-                    if (t < 0 && t > -band) { double k = Math.Atan2(y - cy, u * .74) * a / band * 1.15 + 80, f = k - Math.Floor(k), g = -t / band; return Math.Abs(f - g) < .11 || Math.Abs(1 - f - g) < .11 ? 0xffc9cc : 0xc0141c; }
-                    return t > 0 ? 0xd71921 : 0xa80f17;
+                    double q = Math.Sqrt((a - 800) * (a - 800) * .62 + (b - 640) * (b - 640)), t = q - 560, band = 46;
+                    if (Math.Abs(t) < fine * .7 || Math.Abs(t + band) < fine * .7) return 0xc98c86; if (t > 0 || t < -band) return Side;
+                    double k = Math.Atan2(b - 640, (a - 800) * .787) * 560 / band * .72 + 80, f = k - Math.Floor(k), g = -t / band; return Math.Min(Math.Abs(f - g), Math.Abs(1 - f - g)) * band < fine * .5 ? 0xb4686a : Side;
                 }
-                case "lcup":                    // a slanted cut, yellow on its edge, dots on the green
+                case "lcup":                    // dots that grow towards the right
                 {
-                    double cut = x - w * .66 + (y - h / 2) * .42; if (Math.Abs(cut) < 3.2) return 0xffd21f; if (cut > 0) return 0xe2231a;
-                    double s = 11, a = x % s - s / 2, b = y % s - s / 2, size = 3.6 * Math.Clamp(y / h, .15, 1); return a * a + b * b < size * size ? 0x00a970 : 0x008f5e;
+                    int r = (int)Math.Floor((b + 8) / 56), c = (int)Math.Floor((a - (r & 1) * 28 + 28) / 56); return Far(c * 56 + (r & 1) * 28, r * 56 + 20) < Math.Max(2 + c * .3, fine) ? 0x0c6a4a : Side;
                 }
-                case "copa":                    // circles over each other
+                case "copa":                    // a deep red disc above, gold rings round it
                 {
-                    double s = h * .62; bool a = Math.Sqrt((x - w * .12) * (x - w * .12) + (y - h * .9) * (y - h * .9)) < s, b = Math.Sqrt((x - w * .95) * (x - w * .95) + (y - h * .1) * (y - h * .1)) < s * .95;
-                    double gx = w > h ? at0 : w * .55, g = Math.Sqrt((x - gx) * (x - gx) + (y - h * .55) * (y - h * .55)); if (Math.Abs(g - h * .56) < 1.6) return 0xe9b949;
-                    return a && g < h * .56 ? 0xff0b32 : a ? 0xc80a2c : b ? 0x8e1230 : g < h * .56 ? 0x322a4d : 0x221c35;
+                    double r = Far(800, -60); if (r < 224) return 0x8e0f2c; for (int i = 0; i < 4; i++) if (Ring(r, 250 + i * 34)) return Mix(Side, 0xd9ab4a, .8 - i * .16); return Side;
                 }
-                case "pokal":                   // torn paper on scratched green, the three colours at the foot
+                case "pokal":                   // brushed lines
                 {
-                    double foot = Math.Max(6, h * .07); if (y > h - foot) return x < w / 3 ? 0x111111 : x < w * 2 / 3 ? 0xd21020 : 0xd9a02b;
-                    double rough = 5 * Math.Sin(y * .31) + 3 * Math.Sin(y * .83 + 1) + 2 * Math.Sin(y * 1.7), tear = x - w * .6 - rough + (y - h / 2) * .3; if (tear > 0) return tear < 3 ? 0xf4f1e8 : 0x7a2bff;
-                    double l = (x * .5 + y + 3 * Math.Sin(x * .05)) % 23; return l < 1.4 ? 0x2f9a63 : l is > 9 and < 10 ? 0x06482e : 0x0b7a45;
+                    double l = (b - 40 - 22 * Math.Sin(a / 260 + b * .002)) / 44; return Math.Abs(l - Math.Round(l)) * 44 < fine / 2 ? 0x1f7a55 : Side;
                 }
-                case "coppa":                   // green and red come to a point at the foot
+                case "coppa":                   // three green rings, three red ones
                 {
-                    double left = w * (.4 - .34 * y / h) - x, right = x - w * (.6 + .34 * y / h); if (left > 0) return left < 3 ? 0xfab80a : 0x1fa04a; if (right > 0) return right < 3 ? 0xfab80a : 0xe53a33; return 0xffffff;
+                    double r = Far(800, 185); for (int i = 0; i < 3; i++) { if (Ring(r, 240 + i * 14)) return 0x259057; if (Ring(r, 292 + i * 14)) return 0xb74a54; } return Side;
                 }
-                case "shield":                  // chevrons, and the silver plate with its spokes
+                case "shield":                  // the plate and its spokes
                 {
-                    double at = x + Math.Abs(v) * .72, s = Math.Max(9, w * .055), px = w > h ? at0 : w * .78, k = (at - w * (w > h ? .1 : .3)) / s; if (k < 0) return 0x0b1b45; if (k < 1) return 0x6cc5f2; if (k < 2) return 0xffd21f; if (k < 3) return 0xff7a1a;
-                    double q = Math.Sqrt((x - px) * (x - px) + v * v), a = h * .4; if (q > a) return 0xe6ebf4; if (q > a - 3) return 0x9fabc4; double t = Math.Atan2(v, x - px) * 8 / Math.PI + 16; return q < a * .3 ? 0xffffff : (int)t % 2 == 0 ? 0xcfd8e8 : 0xf4f7fc;
+                    double r = Far(800, 180); if (Ring(r, 205) || Ring(r, 330)) return 0x7480a0; if (r < 205 || r > 330) return Side;
+                    double k = (Math.Atan2(b - 180, a - 800) - (r - 205) * .0008) * 12 / Math.PI; return Math.Abs(k - Math.Round(k)) * r * Math.PI / 12 < fine / 2 ? 0x56638a : Side;
                 }
-                case "sce":                     // one large disc, the two colours on its rim
-                { double a = h * .44; if (w > h) r = Math.Sqrt((x - at0) * (x - at0) + v * v); return r < a ? 0xff2b07 : r < a + 4 ? 0x0d0b0c : r < a + 8 ? 0xffc400 : r < a + 12 ? 0xc6000b : 0x0d0b0c; }
-                case "dsc":                     // fine gold lines, and the wave in three colours
+                case "sce": { double r = Far(1384, 210); return r < 188 ? 0xd92a0c : Ring(r, 204) ? 0xe8b321 : Side; }   // one large disc with a gold rim
+                case "dsc":                     // fine gold lines that rise at the right
                 {
-                    double wave = y - h * .74 - Math.Sin(x / w * 5) * h * .1; if (wave > 0) { double b = Math.Max(5, h * .07); if (wave < b) return 0x2a2a2e; if (wave < b * 2) return 0xb3121f; if (wave < b * 3) return 0xd8b56a; return 0x0e0e10; }
-                    double l = (y + Math.Sin(x / w * 3.2 + 1) * h * .3 + x * .1 + h) % 9; return l < 1 ? Mix(0x0e0e10, 0xd8b56a, .25 + .6 * x / w) : 0x0e0e10;
+                    double at = (a - 1250 - 330 * Math.Pow(Math.Clamp(1 - b / 440, 0, 1), 1.6)) / 26; int i = (int)Math.Round(at); return i is >= 0 and < 8 && Math.Abs(at - i) * 26 < fine / 2 ? 0x9a7f4a : Side;
+                }
+                case "term":                    // the shots of a match in a low tone: ours stand on the line, theirs hang under it
+                {
+                    double step = Math.Max(8, w / 15), p = x % step, line = Math.Floor(h * .6); int i = (int)(x / step), up = Ours[i % Ours.Length], down = Yours[i % Yours.Length];
+                    if (y >= line && y < line + 1) return 0x4a391b; if (p > step * .7) return Side;
+                    return y < line && y > line - h * .14 * up ? 0x3a2a10 : y > line && y < line + 1 + h * .1 * down ? 0x241f17 : Side;
+                }
+                case "duel":                    // two halves on one jagged seam
+                {
+                    double seam = b < 92 ? 1010 - (b + 20) * 70 / 112 : b < 126 ? 940 + (b - 92) * 70 / 34 : b < 230 ? 1010 - (b - 126) * 84 / 104 : b < 268 ? 926 + (b - 230) * 62 / 38 : 988 - (b - 268) * 92 / 172;
+                    return Math.Abs(a - seam) < fine ? 0xe9e6e1 : a > seam ? 0x17294f : Side;
+                }
+                case "frost":                   // one large crystal, one small
+                {
+                    foreach (var (cx, cy, r) in new[] { (1330.0, 170.0, 205.0), (1060.0, 372.0, 64.0) })
+                    {
+                        double q = Far(cx, cy); if (q > r) continue; double turn = Math.Atan2(b - cy, a - cx) + Math.PI / 2 + (r < 100 ? -.244 : 0), part = Math.PI / 3, near = turn - Math.Round(turn / part) * part, along = Math.Cos(near) * q, off = Math.Abs(Math.Sin(near) * q);
+                        if (off < fine / 2 || off < r * .2 && (Math.Abs(along - r * .42 - off * .7) < fine * .6 || Math.Abs(along - r * .68 - off * .75) < fine * .6)) return 0x5a86b0;
+                    }
+                    return Side;
+                }
+                case "medal":                   // floodlights, a tone above the ground
+                    foreach (var (top, foot) in new[] { (180.0, 520.0), (620.0, 330.0), (1000.0, 1270.0), (1440.0, 1080.0) }) if (Math.Abs(a - top - (foot - top) * (b + 10) / 440) < 14 + 136 * (b + 10) / 440) return 0x133c2b; return Side;
+                case "debut":                   // the summer sun, its rays a tone deeper
+                {
+                    double r = Far(1240, 470); if (r < 250) return 0xe8562f; double k = (Math.Atan2(b - 470, a - 1240) + Math.PI) * 9 / Math.PI - .25; return b < 470 && k - Math.Floor(k) < .5 ? 0xe9b03f : Side;
                 }
             }
             return Side;

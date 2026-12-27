@@ -482,7 +482,8 @@ namespace SeasonReview
             }
             if (q.Parked) { q.Parked = false; q.GearHidden = false; PlaceQuick(q); P4Show(q.Box, true); }
             // win-gear-v1 (jacob 12-19 '창마다 sliders (칩 없앰)'): while an in-FM window with sliders is up, the folded chip hides; it is the way back only when none is.
-            bool hide = !q.Open && !_mvQuick.QuickHeld && unchecked(Environment.TickCount - _gearSeenAt) < 1500;
+            // film-quiet-v1 (jacob 12-27): and while the film picture of a goal is up, as long as it is folded.
+            bool hide = !q.Open && !_mvQuick.QuickHeld && (_cast is CastFilm || unchecked(Environment.TickCount - _gearSeenAt) < 1500);
             if (hide != q.GearHidden) { q.GearHidden = hide; P4Show(q.Box, !hide); }
             if (hide) return;
             if (q.HadPp != (_ppVisible && _ppBuiltFour) || q.AtBreak != QuickBreak()) PlaceQuick(q);
