@@ -88,3 +88,4 @@ body #ovRoot #ovFan[data-ovt=manga] .ovf-castg .fc-m.sys.cc-g:is(.cc-k-conc,.cc-
 #stBoard[data-ovt=manga] #ovBoard .bn b small{-webkit-text-stroke:0;color:#111}
 /* 판 */
 #ovScorer[data-ovt=manga] .fjl .fl-q{--o:#a9a497;--c:#ffd400;padding:10px 16px 17px 14px;margin:0 6px 0 4px;background:#fff;color:#111;border-top:0}#ovScorer[data-ovt=manga] .fjl .fl-q .fl-g>div{border:2.5px solid #111;background:#fff}#ovScorer[data-ovt=manga] .fjl .fl-q .fl-g>.on{background:#ffd400;box-shadow:none}#ovScorer[data-ovt=manga] .fjl .fl-q .fl-g h6:not(.z){color:#c30f1d}#ovScorer[data-ovt=manga] .fjl .fl-q .fl-g .on :is(i,h6 em){color:#111}#ovScorer[data-ovt=manga] .fjl .fl-q .fl-k s{background:#ddd9cd}
+.mrcard.fe[data-ovt=manga]{--fel:#d81f2c}

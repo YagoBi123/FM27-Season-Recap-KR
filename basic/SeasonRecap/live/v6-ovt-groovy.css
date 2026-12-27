@@ -53,3 +53,4 @@ html body .ht-pop[data-ovt=groovy][data-ovt] #ovt-x,html body #htOv .ht-pop[data
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy][data-ovt] :is(.mra-sr b,.ht-sb>b,.hta-p strong){font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif!important}
 #stBoard[data-ovt=groovy][data-ovt] #ovBoard .rn>i{--rc:var(--hot)!important}#stBoard[data-ovt=groovy][data-ovt] #ovBoard .rn+.rn>i{--rc:var(--foe)!important}
 #ovScorer[data-ovt=groovy][data-ovt] .fjl .fl-q{--o:#d3a95c;padding:12px 26px 20px;border-top:0}#ovScorer[data-ovt=groovy][data-ovt] .fjl .fl-q .fl-g>div{border-radius:14px}#ovScorer[data-ovt=groovy][data-ovt] .fjl .fl-q :is(s,s u){border-radius:8px}
+.mrcard.fe[data-ovt=groovy][data-ovt]{--fel:#ffe9b8;--fep:#fff1cf}

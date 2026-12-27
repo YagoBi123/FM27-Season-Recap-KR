@@ -81,3 +81,4 @@ body #ovRoot #ovFan[data-ovt=arcade] .ovf-pp :is(.pr,.pt b){-webkit-text-stroke:
 #ovCapS[data-ovt=arcade] .k{margin-bottom:4px}#ovCapS[data-ovt=arcade] .bd{padding:7px 0 12px}
 /* 판 */
 #ovScorer[data-ovt=arcade] .fjl .fl-q{--o:#5d5cc4;padding:12px 22px 20px;border-top-color:#3b3aa8}#ovScorer[data-ovt=arcade] .fjl .fl-q .fl-k p span{font-family:G14;font-weight:400}#ovScorer[data-ovt=arcade] .fjl .fl-q .fl-g :is(span,i,p){font-weight:400}#ovScorer[data-ovt=arcade] .fjl .fl-q .fl-g h6 b{font-size:28px}
+.mrcard.fe[data-ovt=arcade]{--fel:#1b1a70}

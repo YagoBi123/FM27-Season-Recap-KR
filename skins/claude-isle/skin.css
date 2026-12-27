@@ -435,3 +435,4 @@ body.v6 #main :is(.wk-r.W,.wk-r.D){color:#37003c}
 body.v6 #main#main .match642{--md-panel:#430f4a;--md-edge:#642a6d}body.v6 #main#main .match642 .s642{--s-edge:#642a6d}body.v6 #main#main .match642 .s642 :is(.s642-goals,.s642-map){background:#430f4a}
 body.v6 #main#main .match642 .md-score .md-meta .md-note{color:#fff}
 body.v6 #main#main .lgx-page .card:not(.lgx-strip){padding:16px 18px;border-radius:8px;background:#430f4a}
+.mrcard.fe:not([data-ovt]) .mra-hero{background:var(--ip)}
