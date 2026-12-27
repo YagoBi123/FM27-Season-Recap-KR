@@ -46,6 +46,30 @@ MORE['knit'] = """:is(.mrcard,.ht-pop)[data-ovt=knit]{--hk:#f3ead8;--hkc:@@nh@@;
 #ovScorer[data-ovt=knit] .fjl .fl-P:after{content:"";position:absolute;z-index:2;inset:auto 0 0;width:auto;height:62px;border-radius:0;opacity:1;clip-path:none;background:@@s4@@,@@nk@@}#ovScorer[data-ovt=knit] .fjl .fl-P b{z-index:3}
 @container (max-width:520px){#stBoard[data-ovt=knit]{--pn:radial-gradient(circle at 50px 54px,#fbf6ec 35.5px,transparent 36.5px),@@s4@@,@@b16@@}}
 """.replace('@@s4@@', stitches(4)).replace('@@s7@@', stitches(7)).replace('@@b16@@', bars(16)).replace('@@nk@@', YARN['nk']).replace('@@nh@@', YARN['nh'])
+# 카드 섹션 and 입장권 (card-ticket-v1): dyed in the same yarn. cards() is the stand: small square cards, some a tone off, over two slanted colours
+def cards(a, b):
+    size, n = 8, 10; r = lambda i, j: (i * 73 + j * 151 + i * j * 17) % 11
+    body = ''.join('<path fill="%s" fill-opacity="%s" d="M%g %gh8v8h-8z"/>' % ('#000' if r(i, j) < 3 else '#fff', ('.08', '.15', '.21')[r(i, j)] if r(i, j) < 3 else '.12', i * size, j * size) for i in range(n) for j in range(n) if r(i, j) < 3 or r(i, j) > 8)
+    body += '<path stroke="#0d0e12" d="%s"/>' % ''.join('M0 %gH80M%g 0V80' % (k * size + .5, k * size + .5) for k in range(n))
+    tile = svg(80, 80, body).replace("preserveAspectRatio='none'", "width='80' height='80'")
+    return '%s,repeating-linear-gradient(142deg,%s 0 %gpx,#f4f2ec %gpx %gpx)' % (tile, YARN['nk'], a, a, a + b)
+def patch(x, y, r, c): return 'linear-gradient(%s,%s) %gpx %gpx/%gpx %gpx no-repeat,' % (c, c, x, y, r, r)
+def holes(c): return 'radial-gradient(circle at 4px 4.5px,%s 2px,transparent 2.6px) 0 0/9px 9px repeat-y,' % c
+OWN['tifo'] = dict(face='facup', light=False, round='6', bg='#15171d', head='#15171d', tag='#f4f2ec', ink='#f6f4ee', soft='#c9ccd4', cell='#242830', line='#3a3f4a', hot='#f2c230', theirs='#9298a6', track='#444957', row='#343845', mark='#8fd6a0', bad='#ff9a86',
+                   fill='#f2c230', fillink='#15171d', low='#0d0e12', rule=['3a3f4a'], num='#f6f4ee', side='#15171d', pn=patch(42, 18, 68, '#15171d') + cards(30, 24), fd=cards(40, 32))
+MORE['tifo'] = """:is(#stBoard,#ovCapS,#ovScorer)[data-ovt=tifo]{--rl:@@nk@@}#ovScorer[data-ovt=tifo] .fjl .fl-P:after{content:"";position:absolute;z-index:2;inset:auto 0 0 auto;width:84px;height:56px;border-radius:0;opacity:1;clip-path:none;background:#15171d}#ovScorer[data-ovt=tifo] .fjl .fl-P b{z-index:3}
+@container (max-width:520px){#stBoard[data-ovt=tifo]{--pn:@@small@@}}
+""".replace('@@nk@@', YARN['nk']).replace('@@small@@', patch(20, 26, 56, '#15171d') + cards(30, 24))
+OWN['tick'] = dict(face='facup', light=True, round='4', bg='#f6f0e4', head='#f6f0e4', tag='#1a1917', ink='#1a1917', soft='#5b554c', cell='#fffdf8', line='#cfc5b0', hot=YARN['nh'], theirs='#857c6c', track='#d9cfbb', row=YARN['nr'], mark='#1f6a48', bad='#9c1f18',
+                   fill=YARN['nh'], fillink='#ffffff', low='#1a1917', rule=['cfc5b0'], num='#1a1917', side=YARN['nk'], pn=patch(42, 18, 68, '#f6f0e4') + holes('#f6f0e4') + YARN['nk'], fd=holes('#f6f0e4') + YARN['nk'])
+MORE['tick'] = """#ovScorer[data-ovt=tick] .fjl .fl-P{clip-path:none;width:212px}#ovScorer[data-ovt=tick] .fjl .fl-P b{color:#fff;top:10px;bottom:auto}:is(.mrcard,.ht-pop)[data-ovt=tick]{--hb:@@h@@@@nk@@;--hi:#fff;--hn:#fff;--hk:#f6f0e4;--hkc:#1a1917;--hr:#f6f0e4;--hrc:#1a1917;--hs:#fff}
+@container (max-width:520px){#stBoard[data-ovt=tick]{--pn:@@small@@}}
+""".replace('@@h@@', 'radial-gradient(circle at 4.5px 100%,#f6f0e4 2.2px,transparent 2.8px) 0 100%/9px 5px repeat-x,').replace('@@small@@', patch(20, 26, 56, '#f6f0e4') + holes('#f6f0e4') + YARN['nk']).replace('@@nk@@', YARN['nk'])
+# 구단 다큐 (docu-set-v1): the newspaper's own night photographs, the ones the theme claude-docu shows
+MORE['docu'] = """#stBoard[data-ovt=docu]{--pn:linear-gradient(90deg,#0d0c0f,rgba(13,12,15,.15) 55%),url(/np-stad.webp) 62% 40%/auto 190%}#ovScorer[data-ovt=docu] .fjl .fl-P{clip-path:none;background:linear-gradient(90deg,#0d0c0f,rgba(13,12,15,0) 45%),linear-gradient(transparent 60%,rgba(13,12,15,.75)),url(/np-stad.webp) 66% 50%/auto 100%}
+#ovScorer[data-ovt=docu] .fjl .fl-P:after{content:"";position:absolute;z-index:2;inset:auto 0 0;width:auto;height:96px;border-radius:0;opacity:1;clip-path:none;background:linear-gradient(transparent,rgba(13,12,15,.88))}#ovScorer[data-ovt=docu] .fjl .fl-P b{z-index:3}
+:is(.mrcard,.ht-pop)[data-ovt=docu]{--hb:linear-gradient(90deg,rgba(13,12,15,.9) 20%,rgba(13,12,15,.35)),linear-gradient(transparent 50%,#0d0c0f),url(/np-stad.webp) 50% 45%/cover}
+"""
 only = sys.argv[2:]   # ids, or none for all
 TPL = (here / 'comp.tpl.css').read_text()
 def web(f):
@@ -69,5 +93,5 @@ for i, v in sets():
     chip = v['fill'] != v['head']; v['chip'], v['chipink'] = (v['fill'], v['fillink']) if chip else (v['low'], '#ffffff'); v['old'] = '#' + mix(v['track'][1:], v['theirs'][1:], .5)
     v.setdefault('num', v['ink'] if light else v['hot']); v['warnbar'] = v['bad']; v['disc'], v['hotink'] = (v['ink'], '#fff') if light else (v['head'], v['head']); v['capbg'] = v['head'] if light else v['bg']; v['capink'] = v['tag'] if light else v['ink']; v['edge'] = ';box-shadow:inset 0 0 0 2px %s' % v['frame'] if 'frame' in v else ''
     css = re.sub(r'@@(\w+)@@', lambda q: v[q.group(1)], TPL); css += MORE.get(i, '')
-    if i == 'knit': css = re.sub('|'.join(YARN.values()), lambda q: 'var(--%s,%s)' % ({x: k for k, x in YARN.items()}[q.group()], q.group()), css)
+    if i in ('knit', 'tifo', 'tick'): css = re.sub('|'.join(YARN.values()), lambda q: 'var(--%s,%s)' % ({x: k for k, x in YARN.items()}[q.group()], q.group()), css)
     (here / (i + '.css')).write_text(css); print(i, len(css))

@@ -24,7 +24,7 @@ const result = '<div class="cb-card mrcard mra res-W"><button type="button" clas
       if (/face/.test(u.pathname)) return r.fulfill({ contentType: 'image/svg+xml', body: man });
       if (/^\/c\d/.test(u.pathname)) return r.fulfill({ contentType: 'image/svg+xml', body: u.pathname[2] === '1' ? shield(club, '#a7e8cf') : u.pathname[2] === '2' ? shield('#b5402b', '#a7e8cf') : shield('#c98a2b', '#a7e8cf') });
       if (u.pathname === '/hangul.woff2') return process.env.FONT ? r.fulfill({ body: fs.readFileSync(process.env.FONT) }) : r.abort();
-      return fs.existsSync(f) && /\.(js|css)$/.test(f) ? r.fulfill({ contentType: /css$/.test(f) ? 'text/css' : 'text/javascript;charset=utf-8', body: fs.readFileSync(f) }) : r.abort();
+      return fs.existsSync(f) && /\.(js|css|webp)$/.test(f) ? r.fulfill({ contentType: /webp$/.test(f) ? 'image/webp' : /css$/.test(f) ? 'text/css' : 'text/javascript;charset=utf-8', body: fs.readFileSync(f) }) : r.abort();
     });
     await p.goto('http://shots.test/' + (view === 'stage' ? '?overlay=1&st=1' : ''));
     await p.evaluate(c => { window.YG = { mods: {}, state: {} }; document.body.style.setProperty('--ys-club', c); if (!/st=1/.test(location.search)) document.documentElement.className = ''; }, club);
