@@ -7,8 +7,8 @@ using UnityEngine;
 namespace SeasonReview
 {
     /// <summary>
-    /// goal-photo-v1: FM's match camera draws once more into a small picture at the moment our goal goes in. Only the camera's own view, so no
-    /// overlay of ours, no menu and no score is on it. Nothing is shown and nothing in the game changes. The work is spread out: one frame draws,
+    /// goal-photo-v1: the picture FM's match camera has just drawn is copied small (MatchEye) at the moment our goal goes in. Only the camera's own view, so no
+    /// overlay of ours, no menu and no score is on it. Nothing is shown and nothing in the game changes. The work is spread out: one frame copies,
     /// the graphics card gets a few frames to finish, then the picture is read in four strips, and the file is written on a worker. Main thread
     /// only up to that. Two slow pictures in a session (over 25 ms in one step) and it stays off until FM is started again.
     /// </summary>
@@ -19,7 +19,7 @@ namespace SeasonReview
         /// <summary>The page's switch (설정 › 경기 중 › 골 순간 사진).</summary>
         internal static volatile bool On;
         private static bool _off;
-        private static int _slow, _taken, _strip, _wait;
+        private static int _slow, _taken, _strip, _wait, _ticket, _asked;
         private static string _name;
         private static RenderTexture _rt;
         private static Texture2D _cpu;
@@ -38,9 +38,8 @@ namespace SeasonReview
                 var cam = Eye();
                 if (cam == null) return null;   // the 2D view: the page draws the goal from its clip instead
                 _rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                var before = cam.targetTexture;
-                try { cam.targetTexture = _rt; cam.Render(); }
-                finally { cam.targetTexture = before; }
+                _ticket = MatchEye.Ask(cam, _rt); _asked = 0;
+                if (_ticket == 0) { RenderTexture.ReleaseTemporary(_rt); _rt = null; return null; }
                 _draw = Since(start); _read = 0; _strip = 0; _wait = Rest;
                 _rows = new byte[W * H * 4];
                 _name = name;
@@ -53,7 +52,14 @@ namespace SeasonReview
         /// <summary>Every frame while our match is live; nothing to do = one comparison.</summary>
         internal static void Tick()
         {
-            if (_name == null || --_wait > 0) return;
+            if (_name == null) return;
+            if (_ticket != 0)
+            {
+                if (MatchEye.Done(_ticket)) _ticket = 0;
+                else if (++_asked > 30) { MatchEye.Forget(_ticket); _ticket = 0; Free(); Plugin.L.LogInfo("[goal-photo] FM drew no match picture; none kept"); }
+                return;
+            }
+            if (--_wait > 0) return;
             long start = Stopwatch.GetTimestamp();
             var active = RenderTexture.active;
             try

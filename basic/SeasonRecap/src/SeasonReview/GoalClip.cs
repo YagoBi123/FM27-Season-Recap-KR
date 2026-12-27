@@ -55,6 +55,7 @@ namespace SeasonReview
             {
                 GoalShot.Tick();
                 GoalFilm.Tick();
+                MatchEye.Tick();
                 if (!On) { if (_sim != null) _sim = null; return; }
                 var now = DateTime.UtcNow;
                 // Watchdog (Fable 12-11): the page asks every 8 s while it follows our match. 야고비 closed or frozen → stop reading after 30 s.
@@ -176,7 +177,7 @@ namespace SeasonReview
             _lastSig = sig;
             _note = "ok";
             string frame = sb.ToString();
-            if (GoalFilm.On) GoalFilm.Near(OurEnd(frame, bp.x > 0.5f));
+            if (GoalFilm.On) GoalFilm.Near(OurEnd(frame, bp.x > 0.5f, bp.x < 0.33f || bp.x > 0.67f));
             lock (Gate) { int k = _n++ % Ring; Frames[k] = frame; Times[k] = Clock.ElapsedMilliseconds; }
             try { ShotTrack.Sample(frame, now, _rev, LiveMatch.MatchNow); }
             catch (Exception) { ShotTrack.Break(); }
@@ -203,13 +204,13 @@ namespace SeasonReview
             _inMouth = mouth;
         }
 
-        // goal-film-v1: is this the end we attack? Not known = yes.
-        private static bool OurEnd(string frame, bool right)
+        // goal-film-v1: is this the end we attack? Not known = only near a goal (PC 12-28: a whole half was filmed).
+        private static bool OurEnd(string frame, bool right, bool near)
         {
-            if (LiveMatch.MatchNow is not { } on) return true;
+            if (LiveMatch.MatchNow is not { } on) return near;
             char side = '\0';
             try { side = ShotTrack.Attacks(frame, on, right); } catch (Exception) { }
-            return side == '\0' || side == (on.mineHome ? 'h' : 'a');
+            return side == '\0' ? near : side == (on.mineHome ? 'h' : 'a');
         }
 
         // The first goal waiting whose point still stands and whose side attacks the end the ball is in now; the end is asked of the players' places.
