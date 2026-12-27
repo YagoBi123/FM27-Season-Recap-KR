@@ -7,8 +7,6 @@ namespace SeasonReview
     /// in live/mod-chatboard.js; a change belongs in both. The crest at the right stays where it is on every one of them.</summary>
     internal sealed partial class BoardArt
     {
-        private const float SetEnd = 436f;   // where the panel begins to lean in
-
         /// <summary>One man: his face at the left, his name over one large figure. At the right up to three more figures, or a second man, or the goals up to a round number.</summary>
         internal sealed class Solo : Card
         {
@@ -28,15 +26,15 @@ namespace SeasonReview
             private float FigLine => Large ? Line(53f, 42f, 42f) : Line(54f, 34f, 32f);
             private Strip Fig(Man m, Tone tone) => new() { Size = FigSize, Gap = Large ? -1.6f : -.8f, Ink = m.Hot ? tone.Say(0xff9d4d) : tone.Big };
             private float Wide(BoardArt art, Man m) => Math.Max(Math.Min(Large ? 180f : 132f, art.Measure(m.Name, 700, NameSize)), art.Measure(m.Value, 900, FigSize, Large ? -1.6f : -.8f) + 3f + art.Measure(m.Unit, 800, 14.5f));
-            private float SecondX(BoardArt art) => SetEnd - Wide(art, Two) - 72f;
+            private float SecondX(BoardArt art) => End - Wide(art, Two) - 72f;
             private static float CellW(BoardArt art, Story.Figure f) => Math.Max(art.Measure(f.Value, 900, 22f, -.4f), art.Measure(f.Name, 600, 13f));
             private int Fits(BoardArt art, out float left)   // a figure that has no room is left out, the first ones stay
             {
-                float from = Text0 + Wide(art, One) + Gap; int n = 0; left = SetEnd;
+                float from = Text0 + Wide(art, One) + Gap; int n = 0; left = End;
                 for (int i = 0; i < Cells.Length; i++) { float w = CellW(art, Cells[i]) + (i > 0 ? 16f : 0f); if (left - w < from) break; left -= w; n++; }
                 return n;
             }
-            private float DotRoom(BoardArt art) => Math.Min(222f, SetEnd - Text0 - Gap - Math.Min(Large ? 180f : 150f, art.Measure(One.Name, 700, NameSize)));   // clear of a long name
+            private float DotRoom(BoardArt art) => Math.Min(222f, End - Text0 - Gap - Math.Min(Large ? 180f : 150f, art.Measure(One.Name, 700, NameSize)));   // clear of a long name
             private float DotStep1(BoardArt art) => Math.Min(23f, DotRoom(art) / Goal);
             private float Dot(BoardArt art) => Math.Min(18f, DotStep1(art) * .78f);
 
@@ -47,9 +45,9 @@ namespace SeasonReview
             }
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                float second = Pair ? SecondX(art) : SetEnd; Say(art, g, tone, One, Text0, Pair ? second - 12f - Text0 : Large ? 190f : 150f);
-                if (Pair) { Say(art, g, tone, Two, second + 72f, SetEnd - second - 72f + 6f); return; }
-                if (Goal > 0) { string left = Num(Goal) + "호 골까지 " + Num(Goal - Have) + "골"; art.Text(g, left, 700, 14f, SetEnd - art.Measure(left, 700, 14f), Line(70f, 17f, 14f), tone.Soft); return; }
+                float second = Pair ? SecondX(art) : End; Say(art, g, tone, One, Text0, Pair ? second - 12f - Text0 : Large ? 190f : 150f);
+                if (Pair) { Say(art, g, tone, Two, second + 72f, End - second - 72f + 6f); return; }
+                if (Goal > 0) { string left = Num(Goal) + "호 골까지 " + Num(Goal - Have) + "골"; art.Text(g, left, 700, 14f, End - art.Measure(left, 700, 14f), Line(70f, 17f, 14f), tone.Soft); return; }
                 int n = Fits(art, out float x);
                 for (int i = 0; i < n; i++)
                 {
@@ -71,7 +69,7 @@ namespace SeasonReview
                 }
                 else if (Goal > 0)
                 {
-                    float d = Dot(art), step = DotStep1(art), x = SetEnd - step * (Goal - 1) - d, edge = Math.Max(1.5f, d * .11f); int off = Mix(tone.Plate(.7f), tone.Theirs, .9f);
+                    float d = Dot(art), step = DotStep1(art), x = End - step * (Goal - 1) - d, edge = Math.Max(1.5f, d * .11f); int off = Mix(tone.Plate(.7f), tone.Theirs, .9f);
                     for (int i = 0; i < Goal; i++) list.Add(new Part { Id = "d" + i, Look = Look.Dot, Edge = edge, Ink = i < Have ? tone.Side3 : off, Fill = (i < Have ? tone.Side3 : tone.Plate((x + step * i) / Width)) + 1, Move = Move.Pop, X = x + step * i, Y = 49f - d / 2f, W = d, H = d, At = .2f + .6f * i / Goal, For = .25f });
                 }
                 return list.ToArray();
@@ -84,16 +82,16 @@ namespace SeasonReview
             internal struct Man { internal string Name, Who, Value, Unit, No; internal bool Lit; internal int Shirt; }
             internal Man[] Men = Array.Empty<Man>(); internal bool Theirs;
             internal override string Stamp { get { string s = "trio|" + Tag + Theirs; foreach (var m in Men) s += "|" + m.Name + m.Value + m.Unit + m.No + m.Lit; return s; } }
-            private const float Left = 10f, Top = 31f, Tall = 66f, Text0 = 67f;
-            private float Cell => Men.Length == 2 ? 215.9f : 142.6f; private float Step => Cell + 4f; private float Room => Cell - 71.6f;
-            private static readonly float FigLine = Line(Top + 28f, 28f, 28f);
+            private const float Left = 10f, RowY = 31f, High = 66f, Text0 = 67f; internal override float Top => RowY; internal override float Foot => RowY + High;
+            private float Cell => Men.Length == 2 ? (End - 436f) / 2f + 215.9f : (End - 436f) / 3f + 142.6f; private float Step => Cell + 4f; private float Room => Cell - 71.6f;
+            private static readonly float FigLine = Line(RowY + 28f, 28f, 28f);
             private static Strip Fig(Tone tone) => new() { Size = 28f, Gap = -1f, Ink = tone.Big };
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 for (int i = 0; i < Men.Length; i++)
                 {
-                    var m = Men[i]; float x = Left + Step * i; if (m.Lit) g.Box(x, Top, Cell, Tall, tone.Row, tone.Row);
-                    float size = 14f; string name = art.Fit(m.Name, 700, ref size, Room); art.Text(g, name, 700, size, x + Text0, Line(Top + 9f, 18f, size), tone.Ink);
+                    var m = Men[i]; float x = Left + Step * i; if (m.Lit) g.Box(x, RowY, Cell, High, tone.Row, tone.Row);
+                    float size = 14f; string name = art.Fit(m.Name, 700, ref size, Room); art.Text(g, name, 700, size, x + Text0, Line(RowY + 9f, 18f, size), tone.Ink);
                     float end = art.Figure(g, m.Value, Fig(tone), x + Text0, FigLine), unit = 14f; string said = art.Fit(m.Unit, 800, ref unit, x + Cell - end - 2f);
                     art.Text(g, said, 800, unit, end + 2f, FigLine, tone.Soft);
                 }
@@ -104,7 +102,7 @@ namespace SeasonReview
                 for (int i = 0; i < Men.Length; i++)
                 {
                     var m = Men[i]; float x = Left + Step * i, at = .1f + .1f * i;
-                    var face = Portrait("man" + i, m.Who ?? m.Name, x + 9f, Top + 8f, 50f, 2.5f, Theirs ? tone.Theirs : tone.Side3, at); face.Shirt = m.No; face.Fill = m.Shirt; list.Add(face);
+                    var face = Portrait("man" + i, m.Who ?? m.Name, x + 9f, RowY + 8f, 50f, 2.5f, Theirs ? tone.Theirs : tone.Side3, at); face.Shirt = m.No; face.Fill = m.Shirt; list.Add(face);
                     art.Reels(list, "v" + i, m.Value, null, Fig(tone), x + Text0, FigLine, at);
                 }
                 return list.ToArray();
@@ -121,7 +119,7 @@ namespace SeasonReview
             private float RowY(int i) => 61f - (Rows.Length * 33f - 7f) / 2f + 33f * i;
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                float all = SetEnd - X;
+                float all = End - X;
                 for (int i = 0; i < Rows.Length; i++)
                 {
                     var r = Rows[i]; float y = RowY(i), said = art.Measure(r.Said, 800, 15f) + 18f, rest = art.Measure(r.Rest, 700, 15f) + 18f, w = Math.Max(said, Math.Min(all - rest - 3f, (all - 3f) * Math.Max(0f, Math.Min(100f, r.Part)) / 100f));
@@ -169,12 +167,13 @@ namespace SeasonReview
         {
             internal struct Row { internal string Name; internal int Part; }
             internal Row[] Rows = Array.Empty<Row>();
+            internal override float Top => 25f; internal override float Foot => 95f;   // three rows need air below the name of the card
             internal override string Stamp { get { string s = "ways|" + Tag; foreach (var r in Rows) s += "|" + r.Name + r.Part; return s; } }
             private float NameW(BoardArt art) { float w = 72f; foreach (var r in Rows) w = Math.Max(w, art.Measure(r.Name, 700, 15f)); return Math.Min(120f, w); }
             private static Strip Fig(Tone tone) => new() { Size = 18f, Gap = -.3f, Ink = tone.Ink };
             private float RowY(int i) => 61f - (Rows.Length * 23f - 3f) / 2f + 23f * i;
-            private static float FigX(BoardArt art, Row r) => SetEnd - art.Measure(Num(r.Part) + "%", 900, 18f, -.3f);
-            private float Bar(BoardArt art, out float x) { x = 16f + NameW(art) + 14f; return SetEnd - 54f - x; }
+            private float FigX(BoardArt art, Row r) => End - art.Measure(Num(r.Part) + "%", 900, 18f, -.3f);
+            private float Bar(BoardArt art, out float x) { x = 16f + NameW(art) + 14f; return End - 54f - x; }
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 float w = Bar(art, out float x);
@@ -203,26 +202,26 @@ namespace SeasonReview
             internal struct Cell { internal string Over, Said, After; internal bool Lit; internal char End; }   // End: w, d, l
             internal Cell[] Cells = Array.Empty<Cell>(); internal bool Five;
             internal override string Stamp { get { string s = "plates|" + Tag + Five; foreach (var c in Cells) s += "|" + c.Over + "/" + c.Said + "/" + c.After + c.Lit + c.End; return s; } }
-            private const float Left = 12f, Right = 440f, Top = 30f, Tall = 62f;
+            private const float Left = 12f, RowY = 30f, High = 62f; private float Right => End + 4f;
             private static int Reads(int ink, int ground, int other) => Contrast(ink, ground) >= 4.5 ? ink : other;
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 int n = Math.Max(1, Cells.Length); float gap = Five ? 5f : 7f, w = (Right - Left - gap * (n - 1)) / n;
                 for (int i = 0; i < Cells.Length; i++)
                 {
-                    var c = Cells[i]; float x = Left + (w + gap) * i; int ground = c.Lit ? tone.Row : tone.Track; g.Box(x, Top, w, Tall, ground, ground);
+                    var c = Cells[i]; float x = Left + (w + gap) * i; int ground = c.Lit ? tone.Row : tone.Track; g.Box(x, RowY, w, High, ground, ground);
                     if (Five)
                     {
                         float under = 13f; string club = art.Fit(c.Over, 600, ref under, w - 6f);
-                        art.Text(g, c.Said, 900, 21f, x + (w - art.Measure(c.Said, 900, 21f, -.3f)) / 2f, Line(Top + 6f, 26f, 21f), tone.Ink, -.3f);
-                        art.Text(g, club, 600, under, x + (w - art.Measure(club, 600, under)) / 2f, Line(Top + 32f, 17f, under), tone.Ink);
-                        int end = c.End == 'w' ? 0x3ddc84 : c.End == 'l' ? 0xff5a5f : 0x8f85a3; g.Box(x, Top + Tall - 4f, w, 4f, end, end); continue;
+                        art.Text(g, c.Said, 900, 21f, x + (w - art.Measure(c.Said, 900, 21f, -.3f)) / 2f, Line(RowY + 6f, 26f, 21f), tone.Ink, -.3f);
+                        art.Text(g, club, 600, under, x + (w - art.Measure(club, 600, under)) / 2f, Line(RowY + 32f, 17f, under), tone.Ink);
+                        int end = c.End == 'w' ? 0x3ddc84 : c.End == 'l' ? 0xff5a5f : 0x8f85a3; g.Box(x, RowY + High - 4f, w, 4f, end, end); continue;
                     }
                     // the club has the whole width; when and where stand on the small line above it
                     float room = w - 20f, size = 13.5f, big = 18f, small = 13.5f, after = c.After == "" ? 0f : art.Measure(c.After, 800, small);
-                    if (after > 0f) art.Text(g, c.After, 800, small, x + w - 10f - after, Line(Top + 8f, 18f, small), Reads(tone.Mark, ground, tone.Ink));
-                    art.Text(g, art.Fit(c.Over, 600, ref size, room - (after > 0f ? after + 6f : 0f)), 600, size, x + 10f, Line(Top + 8f, 18f, size), c.Lit ? tone.Ink : Reads(tone.Soft, ground, tone.Ink));
-                    string said = art.Fit(c.Said, 800, ref big, room, 14f); art.Text(g, said, 800, big, x + 10f, Line(Top + 29f, 26f, big), tone.Ink, -.4f);
+                    if (after > 0f) art.Text(g, c.After, 800, small, x + w - 10f - after, Line(RowY + 8f, 18f, small), Reads(tone.Mark, ground, tone.Ink));
+                    art.Text(g, art.Fit(c.Over, 600, ref size, room - (after > 0f ? after + 6f : 0f)), 600, size, x + 10f, Line(RowY + 8f, 18f, size), c.Lit ? tone.Ink : Reads(tone.Soft, ground, tone.Ink));
+                    string said = art.Fit(c.Said, 800, ref big, room, 14f); art.Text(g, said, 800, big, x + 10f, Line(RowY + 29f, 26f, big), tone.Ink, -.4f);
                 }
             }
             internal override Part[] Parts(BoardArt art, Tone tone) => Array.Empty<Part>();
@@ -233,6 +232,7 @@ namespace SeasonReview
         {
             internal struct Sum { internal string Name, Value, Unit; }
             internal Sum[] Rows = Array.Empty<Sum>(); internal bool Theirs; internal string Tail = "", TailName = ""; internal Story.Figure[] Cells = Array.Empty<Story.Figure>();
+            internal override float Top => 26f;
             internal override string Stamp { get { string s = "sums|" + Tag + Theirs + "|" + Tail + TailName; foreach (var r in Rows) s += "|" + r.Name + r.Value + r.Unit; foreach (var f in Cells) s += "|" + f.Value + f.Name; return s; } }
             private const float Gap = 16f; private static readonly float FigLine = Line(52f, 36f, 32f);
             private static Strip Fig(Tone tone, int i) => new() { Size = 32f, Gap = -1f, Ink = i == 0 ? tone.Say(0xffc84a) : tone.Big };
@@ -249,11 +249,11 @@ namespace SeasonReview
                 }
                 if (Tail != "")
                 {
-                    float size = 17f, room = SetEnd - x; if (room < 60f) return;
-                    string said = art.Fit(Tail, 800, ref size, room, 13f); art.Text(g, said, 800, size, SetEnd - art.Measure(said, 800, size, -.4f), Line(40f, 23f, size), tone.Ink, -.4f);
-                    float low = 14f; string more = art.Fit(TailName, 600, ref low, room); art.Text(g, more, 600, low, SetEnd - art.Measure(more, 600, low), Line(63f, 18f, low), tone.Soft); return;
+                    float size = 17f, room = End - x; if (room < 60f) return;
+                    string said = art.Fit(Tail, 800, ref size, room, 13f); art.Text(g, said, 800, size, End - art.Measure(said, 800, size, -.4f), Line(40f, 23f, size), tone.Ink, -.4f);
+                    float low = 14f; string more = art.Fit(TailName, 600, ref low, room); art.Text(g, more, 600, low, End - art.Measure(more, 600, low), Line(63f, 18f, low), tone.Soft); return;
                 }
-                float right = SetEnd;
+                float right = End;
                 for (int i = Cells.Length - 1; i >= 0; i--)
                 {
                     var f = Cells[i]; float w = Math.Max(art.Measure(f.Value, 900, 22f, -.4f), art.Measure(f.Name, 600, 13f)); if (right - w < x) return;
@@ -280,16 +280,16 @@ namespace SeasonReview
             private static float FigW(BoardArt art, string s) => art.Measure(s, 900, 42f, -1.6f);
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                art.Figure(g, A, Fig(tone), 69f, FigLine); art.Figure(g, B, Fig(tone), 383f - FigW(art, B), FigLine);
-                string mid = CardsA + CardsB > 0 ? "노란 카드" : "아직 카드 없음"; art.Text(g, mid, 600, 14f, 226f - art.Measure(mid, 600, 14f) / 2f, Line(52.5f, 17f, 14f), tone.Soft);
+                art.Figure(g, A, Fig(tone), 69f, FigLine); art.Figure(g, B, Fig(tone), (End - 53f) - FigW(art, B), FigLine);
+                string mid = CardsA + CardsB > 0 ? "노란 카드" : "아직 카드 없음"; art.Text(g, mid, 600, 14f, (16f + End) / 2f - art.Measure(mid, 600, 14f) / 2f, Line(52.5f, 17f, 14f), tone.Soft);
                 if (CardsA > Most) art.Text(g, Num(CardsA), 800, 16f, 69f + FigW(art, A) + 28f, Line(51f, 20f, 16f), tone.Ink);
-                if (CardsB > Most) art.Text(g, Num(CardsB), 800, 16f, 383f - FigW(art, B) - 28f - art.Measure(Num(CardsB), 800, 16f), Line(51f, 20f, 16f), tone.Ink);
+                if (CardsB > Most) art.Text(g, Num(CardsB), 800, 16f, (End - 53f) - FigW(art, B) - 28f - art.Measure(Num(CardsB), 800, 16f), Line(51f, 20f, 16f), tone.Ink);
             }
             internal override Part[] Parts(BoardArt art, Tone tone)
             {
-                var list = new List<Part> { Crest("us", true, 16f, 40f, 42f), Crest("them", false, 394f, 40f, 42f) };
-                art.Reels(list, "a", A, null, Fig(tone), 69f, FigLine, .1f); art.Reels(list, "b", B, null, Fig(tone), 383f - FigW(art, B), FigLine, .1f);
-                Cards("ya", CardsA, 69f + FigW(art, A) + 11f, 1f); Cards("yb", CardsB, 383f - FigW(art, B) - 11f - 13f, -1f);
+                var list = new List<Part> { Crest("us", true, 16f, 40f, 42f), Crest("them", false, End - 42f, 40f, 42f) };
+                art.Reels(list, "a", A, null, Fig(tone), 69f, FigLine, .1f); art.Reels(list, "b", B, null, Fig(tone), (End - 53f) - FigW(art, B), FigLine, .1f);
+                Cards("ya", CardsA, 69f + FigW(art, A) + 11f, 1f); Cards("yb", CardsB, (End - 53f) - FigW(art, B) - 11f - 13f, -1f);
                 return list.ToArray();
                 void Cards(string id, int n, float x, float way) { for (int i = 0; i < (n > Most ? 1 : n); i++) list.Add(new Part { Id = id + i, Look = Look.Plain, Ink = tone.Light ? 0xe0a800 : Yellow, Move = Move.Pop, X = x + way * 17f * i, Y = 51f, W = 13f, H = 20f, At = .3f + .08f * i, For = .3f }); }
             }
@@ -304,7 +304,7 @@ namespace SeasonReview
             private static Strip Fig(Tone tone) => new() { Size = 42f, Gap = -1.6f, Ink = tone.Big };
             private static Strip Big1(Tone tone) => new() { Size = 46f, Gap = -1.4f, Ink = tone.Big };
             private static float W(BoardArt art, string s) => art.Measure(s, 900, 46f, -1.4f);
-            private float ScoreX(BoardArt art) => SetEnd - W(art, Score[0]) - W(art, Score[1]) - 26f;
+            private float ScoreX(BoardArt art) => End - W(art, Score[0]) - W(art, Score[1]) - 26f;
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 art.Figure(g, Left, Fig(tone), 16f, BigLine); art.Text(g, Under1, 600, 13f, 16f, Line(75f, 16f, 13f), tone.Soft);
@@ -312,12 +312,12 @@ namespace SeasonReview
                 string head = art.Fit(Head, 800, ref size, room), warn = art.Fit(Warn, 700, ref low, room);
                 art.Text(g, head, 800, size, x, warn == "" ? Line(47.5f, 27f, size) : Line(38.5f, 27f, size), tone.Ink, -.4f);
                 if (warn != "") art.Text(g, warn, 700, low, x, Line(65.5f, 18f, low), tone.Say(0xff9d4d));
-                art.Figure(g, Score[0], Big1(tone), right, ScoreLine); art.Text(g, ":", 800, 30f, right + W(art, Score[0]) + 8f, Line(34f, 50f, 30f), tone.Ink); art.Figure(g, Score[1], Big1(tone), SetEnd - W(art, Score[1]), ScoreLine);
+                art.Figure(g, Score[0], Big1(tone), right, ScoreLine); art.Text(g, ":", 800, 30f, right + W(art, Score[0]) + 8f, Line(34f, 50f, 30f), tone.Ink); art.Figure(g, Score[1], Big1(tone), End - W(art, Score[1]), ScoreLine);
             }
             internal override Part[] Parts(BoardArt art, Tone tone)
             {
                 var list = new List<Part>(); float right = ScoreX(art); art.Reels(list, "l", Left, null, Fig(tone), 16f, BigLine, .1f);
-                art.Reels(list, "h", Score[0], Score[0], Big1(tone), right, ScoreLine, 0f); art.Reels(list, "w", Score[1], Score[1], Big1(tone), SetEnd - W(art, Score[1]), ScoreLine, 0f);
+                art.Reels(list, "h", Score[0], Score[0], Big1(tone), right, ScoreLine, 0f); art.Reels(list, "w", Score[1], Score[1], Big1(tone), End - W(art, Score[1]), ScoreLine, 0f);
                 return list.ToArray();
             }
         }

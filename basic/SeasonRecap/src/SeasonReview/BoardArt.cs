@@ -85,6 +85,7 @@ namespace SeasonReview
                 if (round > 0f) c.Put(x, y, tone.Plate((x + .5f) / c.W), round);
             }
             if (tone.Wear != "") { Cloth(c, tone); if (!tone.Joined) Edge(c, 0f, tone); }
+            if (tone.Tall) Hem(c, tone, 0f);
             return c;
         }
 
@@ -104,6 +105,7 @@ namespace SeasonReview
                 }
             }
             if (tone.Wear != "") { Field(c, tone); if (!tone.Joined) Edge(c, Width - PanelW, tone); }
+            if (tone.Tall) Hem(c, tone, Width - PanelW);
             return c.Done();
         }
 
@@ -121,6 +123,7 @@ namespace SeasonReview
                 }
             }
             if (tone.Wear != "" && !tone.Joined) Edge(c, Width - PanelW, tone);
+            if (tone.Tall) Hem(c, tone, Width - PanelW);
             return c.Done();
         }
 

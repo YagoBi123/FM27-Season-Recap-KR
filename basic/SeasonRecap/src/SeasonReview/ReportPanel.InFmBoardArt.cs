@@ -41,7 +41,7 @@ namespace SeasonReview
             internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf, PhotoKey; internal BoardArt.Tone PhotoTone;
             internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp; internal int PlainNotes;   // the card made last, and what it was made from
             internal float K, Zoom, MinuteWide;   // K: panel units a board unit takes on the screen, the card's zoom counted in
-            internal bool Dressed, Themed;
+            internal bool Dressed, Themed, Tall;   // Tall: on the plate shared with the 비서 (board-tall-v1)
             internal bool On, Settled, Leaving, Said;
             internal DateTime ShownAt, LeftAt, Asked, EnteredAt;
         }
@@ -234,7 +234,7 @@ namespace SeasonReview
                 var tone = ArtTone(d.BoardLook); if (one) tone = OpenTone(tone); a.Art = a.Art.Faced(tone.Wear);
                 float zoom = ArtZoom(a, _mvBoard), k = width / BoardArt.Width * zoom, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
                 string set = tone.Id + "|" + scale.ToString("0.###", CultureInfo.InvariantCulture);
-                string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + card.Stamp;
+                string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + (card.Tall ? card.K.ToString("0.##", CultureInfo.InvariantCulture) + "|" : "") + card.Stamp;
                 bool still = a.Stamp != stamp; string key = page.Kind is "note" or "strip" ? page.Kind + "|" + page.Main : page.Key;
                 if (a.Job != null)
                 {
@@ -289,7 +289,7 @@ namespace SeasonReview
                     foreach (var part in a.Parts) part.Id = null;
                     DeskShow(a.Root.Box, true);
                 }
-                if (a.K != k) { a.K = k; a.Dressed = false; LayArtBoard(a); }
+                if (a.K != k || a.Tall != tone.Tall) { a.K = k; a.Tall = tone.Tall; a.Dressed = false; LayArtBoard(a); }
                 if (!a.Dressed || a.Worn != card) { a.Dressed = true; a.Worn = card; DressArtBoard(a, card, tone, fresh ? 0f : (float)(now - a.ShownAt).TotalSeconds); }
                 PumpArtFaces(a); PumpArtOwn(a);
                 AnimateArtBoard(now);
@@ -335,7 +335,7 @@ namespace SeasonReview
             a.Root.Box.style.marginBottom = BoardArt.Height * k / zoom - high;   // the room it takes among the rows of the card stays that of the zoomed piece
             BandRect(a.Under, 0, 0, wide, high);
             BandRect(a.Still, 0, 0, wide, high);
-            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY * k, ArtPx(a.MinuteWide * k), ArtPx(BoardArt.MinuteH * k));
+            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY(a.Tall) * k, ArtPx(a.MinuteWide * k), ArtPx(BoardArt.MinuteH(a.Tall) * k));
             BandRect(a.Panel.Box, (BoardArt.Width - BoardArt.PanelW) * k, 0, BoardArt.PanelW * k, BoardArt.Height * k);
             BandRect(a.Water.Box, 24f * k, -28f * k, 160f * k, 160f * k);
             BandRect(a.Crest.Box, 60f * k, 20f * k, 64f * k, 64f * k);
@@ -583,7 +583,8 @@ namespace SeasonReview
              bool on = badge != null;
             Texture2D photo = null; bool face = a.PhotoOf != null && a.Own.TryGetValue(a.PhotoKey, out photo) && photo != null;
             if (a.Water == null) { if (on) SetPicture(a.Crest.Box, badge); a.Settled = false; return; }   // the scorer card decides itself when its badge shows
-            DeskShow(a.Crest.Box, on && !face); DeskShow(a.Water.Box, on && !a.Themed);   // a theme has its own field behind the badge
+            DeskShow(a.Panel.Box, !a.Tall || a.PhotoOf != null);
+            DeskShow(a.Crest.Box, on && !face && (!a.Tall || a.PhotoOf != null)); DeskShow(a.Water.Box, on && !a.Themed);   // a theme has its own field behind the badge
             DeskShow(a.Photo.Box, face);
             if (face) SetFacePicture(a.Photo.Box, photo);
             if (on) { SetPicture(a.Crest.Box, badge); SetPicture(a.Water.Box, badge); }
