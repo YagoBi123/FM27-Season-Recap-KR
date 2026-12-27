@@ -126,7 +126,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             except Exception: return self.j({'ok': False, 'why': 'notyet'})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
-            return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
+            return self.j(dict({'noClub': True, 'team': None, 'date': c.get('gdate')}, **({'n': c['ncn'] if c['ncn'] >= 0 else int(time.time() * 5)} if 'ncn' in c else {})) if c.get('noclub') else {'noClub': False})
         if p == '/api/office/control' and c.get('office'): return self.office(c, None)   # office-v1: dev/office/host answers as the plugin
         if p == '/api/inbox':   # office-v1: FM's inbox (run dir/inbox.json; none = not read yet)
             try: return self.j(json.load(open(os.path.join(RUN, 'inbox.json'), encoding='utf-8')))

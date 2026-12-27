@@ -12,6 +12,7 @@ const read = c => { const t = s => [...c.querySelectorAll(s)].map(x => x.textCon
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = [], log = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('request', q => { if (/\/api\/log/.test(q.url())) log.push(q.postData() || ''); });
   await pg.addInitScript("localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.comp.cfg','{\"on\":0}');");
+  await pg.addInitScript('(() => { const n = Date.now.bind(Date); Date.now = () => n() + (window.__skew || 0); })();');
   await pg.addInitScript('window.__read=' + read); await pg.goto('http://127.0.0.1:' + PORT + '/'); await pg.waitForFunction(() => window.YG && YG.state && YG.state.data, null, { timeout: 20000 }); await sleep(2000);
   const dbg = async () => { if (process.env.DBG) console.log(await pg.evaluate(() => { const s = YG.state, f = x => x && [x.id, x.m && [x.m.live, x.m.done, x.m.hs, (x.m.hMen || []).length, (x.m.hMen || []).filter(p => p.rating).length]]; return JSON.stringify([f(s.mcFinal), f(s.mcSeenLive), f(s.mcS.fin), s.mcLiveMem && s.mcLiveMem.L && s.mcLiveMem.L.id, Object.keys(localStorage).filter(k => /perf/.test(k)), YG.state.data.version, YG.state.rbVer, YG.state.data.gameDate, (YG.state.data.liveMatch.match||{}).hs]); })); };
   // (bump 2e9: the mock's version must not fall when the match ends, that would read as FM started again)
@@ -24,6 +25,12 @@ const read = c => { const t = s => [...c.querySelectorAll(s)].map(x => x.textCon
   ok('the match just followed is kept', !log.some(x => /kept final .* dropped/.test(x)), log.filter(x => /kept final|result read/.test(x)).map(x => x.slice(0, 90)));
   const night = await pg.evaluate(() => { const b = document.createElement('div'), d = YG.state.data, c = YG.ftLook(b, d, d.recent[0]); return c && window.__read(c); });
   ok('before FM hands over its report: who scored and when, ratings on the pitch, the flow', night && night.goals.length === 3 && /^12′/.test(night.goals[0]) && night.pitch && night.men.length >= 11 && night.tabs.length >= 2 && night.star, night);
+  // the Hull night (12-28): left at 88', no end from FM, no report, and '무직' over it from one empty answer of an hour before
+  const hull = await pg.evaluate(() => { const S = YG.state, d = S.data, k = [S.mcFinal, S.mcS.fin], b = document.createElement('div'); S.mcFinal = null; delete S.mcS.fin; const c = YG.ftLook(b, d, d.recent[0]), r = c && window.__read(c); S.mcFinal = k[0]; if (k[1]) S.mcS.fin = k[1]; return r; });
+  ok('match left in the 88th minute: the same from the last live read', hull && hull.pitch && hull.goals.length === 3 && hull.tabs.length >= 2 && hull.star, hull);
+  const club = async (o, n) => { ctl(Object.assign({ mode: 'idle', bump: 2e9 + 4, noclub: 1, patch: { recent: [won, old], next: NX.slice(1) } }, o)); for (let i = 0; i < n; i++) { await pg.evaluate(() => { window.__skew = (window.__skew || 0) + 100000; }); await sleep(5400); } return pg.evaluate(() => [!!YG.state.noClub, !!document.getElementById('yg-noclub'), (YG.state.data.next || []).length]); };
+  const c1 = await club({ gdate: D }, 3), c2 = await club({ gdate: '2027-10-25', ncn: 7 }, 3), c3 = await club({ gdate: '2027-10-25', ncn: -1 }, 4);
+  ok('no 무직 on the day he managed a match', !c1[0] && !c1[1] && c1[2] > 0, c1); ok('one old empty answer is counted once', !c2[0], c2); ok('a real sacking still shows', c3[0] && c3[1], c3);
   const R = await pg.evaluate(() => {
     const d = YG.state.data, S = YG.state, me = d.squad.map(p => p.name), lu = d.lineup.map(x => x.name), rest = me.filter(n => !lu.includes(n)), out = {}, P = YG.perfAll(d), k0 = JSON.stringify(P.games || []);
     S.mcLiveMem = S.mcFinal = S.mcSeenLive = null; const st = S.mcS; if (st) { delete st.fin; delete st.live; st.list.length = 0; }

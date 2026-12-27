@@ -364,8 +364,23 @@ namespace SeasonReview
         // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
         private static string _noClubJson = "{\"noClub\":false}";
         public static string NoClubJson => _noClubJson;
+        private static int _noClubRun, _noClubRetryLogs;
+        private static int _noClubSeq;   // nc-played-v1: one number per answer from the game, so the page does not count the same miss twice
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
+            // nc-retry-v1 (jacob 12-28 Leyton 3-2 Hull): one header read came back with no season and no team while FM was saving, and was taken for a
+            // sacking for the whole match (faces and scorers cleared, '무직'). Once a club has been read, an empty answer is asked again after a
+            // few seconds; only the fourth in a row counts.
+            if (on) lock (Gate)
+            {
+                if (string.IsNullOrWhiteSpace(team) && _statsClub != null && ++_noClubRun < 4)
+                {
+                    _refreshRequested = true;
+                    if (_noClubRetryLogs < 12) { _noClubRetryLogs++; Trace?.Invoke("[noclub] empty answer #" + _noClubRun.ToString(System.Globalization.CultureInfo.InvariantCulture) + ": asked again, club kept"); }
+                    return;
+                }
+            }
+            else _noClubRun = 0;
             // noclub-same-v1 (jacob 12-19 Leyton–Luton: every in-FM photo gone for the whole match): FM can miss the league season for
             // one read on match day ('club 레이턴 오리엔트' = the same club as the last full read). Such a blip keeps this club's faces,
             // season numbers, positions and scorer boards; only no club, another club or no full read yet clears them.
@@ -375,7 +390,7 @@ namespace SeasonReview
                 if (same) { if (_noClubKeepLogs < 6) { _noClubKeepLogs++; Trace?.Invoke("[noclub] same club '" + team + "': faces and boards kept"); } }
                 else { LabResults = null; ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
             }
-            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
+            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + ",\"n\":" + (++_noClubSeq).ToString(System.Globalization.CultureInfo.InvariantCulture) + "}" : "{\"noClub\":false}";
             if (on) PiProbe.Owner(null, null);
             _noClubJson = j;
         }

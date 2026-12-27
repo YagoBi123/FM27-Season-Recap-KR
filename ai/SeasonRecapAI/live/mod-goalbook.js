@@ -18,6 +18,8 @@
   const games = d => { try { return Y.mcStore(d).list || []; } catch (_) { return []; } };
   const nm = s => Y.cleanName(s || '');
   const gameOf = (d, x) => games(d).find(r => day(r.date) === day(x.d || x.date) && nm(r.home) === nm(x.h || x.home) && nm(r.away) === nm(x.a || x.away));
+  // The match just followed, until FM's report files it: its goals already have names (jacob 12-28: '15′ 우리 골' three times under the 3-2). Shown, not saved.
+  const followed = x => { const K = Y.state && Y.state.mcLiveMem && Y.state.mcLiveMem.L, q = String(K && K.id || '').split('|'); return q.length > 2 && day(q[0]) === day(x.d || x.date) && nm(q[1]) === nm(x.h || x.home) && nm(q[2]) === nm(x.a || x.away) ? K : null; };
   function eventOf(r, x) {
     const L = (r && r.ev || []).filter(v => v && (v.k === 'goal' || v.k === 'og') && !!v.home === (x.side === 'h'));
     const by = L.filter(v => { const s = /^(\d+)\s*[-–:]\s*(\d+)$/.exec(v.sc || ''); return s && +s[1] === +x.hs && +s[2] === +x.as; });
@@ -34,7 +36,7 @@
     if (!Array.isArray(L)) return [];
     L.forEach(x => { if (x.w != null) return; const r = gameOf(d, x), v = eventOf(r, x); if (v && v.who) { x.w = sur(v.who); if (v.ast) x.p = sur(v.ast); ch = true; } });
     if (ch) save(d, 'gshot', L);
-    return L.slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (parseInt(min(b.t), 10) || 0) - (parseInt(min(a.t), 10) || 0)));
+    return L.map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? { ...x, w: sur(v.who), p: v.ast ? sur(v.ast) : x.p } : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (parseInt(min(b.t), 10) || 0) - (parseInt(min(a.t), 10) || 0)));
   }
   const line = x => (min(x.t) ? min(x.t) + '′ ' : '') + (x.w ? x.w : '우리 골');
   const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="골 장면 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';

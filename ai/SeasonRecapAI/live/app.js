@@ -722,7 +722,8 @@
   function ncTick() {
     // no-club-v5 (PC 12-11 Venezia 경질: the full old-club dashboard stayed): no document.hidden gate (behind a full-screen FM the
     // page counts as hidden, so the check never ran while the game was played) and a faster confirm below
-    if (isOverlay || Date.now() - NC.at < 30000) return; var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lv && lv.live && !lv.done) return; NC.at = Date.now();
+    if (isOverlay || Date.now() - NC.at < 30000) return; var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lv && lv.live && !lv.done) { NC.miss = NC.first = 0; return; } NC.at = Date.now();   // nc-played-v1: a match of ours starts the count again
+   
     fetch('/api/club', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var was = !!state.noClub;
 
       // season, which also happens with a club in pre-season or while a save loads; a club name in the answer means the manager has a club
@@ -736,16 +737,24 @@
       // nc-load-v2 (Fable): the rule is for turning the view ON only (a view already on stays while the answer stays); a save without a
       // club opened after an FM restart has no version yet, so a real game date counts too, with a 6 min hold instead of 90 s.
       var ncY = j && j.date ? +String(j.date).slice(0, 4) : 0, ncV = state.seenVersion > 0; if (nc0 && !was && (!state.data || (!ncV && !(ncY >= 1950)))) nc0 = false;
+      // nc-played-v1 (jacob 12-28 레이턴 3-2 헐: '무직' over the match he had just managed): the club played on the day FM's answer is about, so he has one;
+      // and an answer FM was not asked again for (same n) is the old miss, not a second one.
+      if (nc0 && ncPlayed(j)) nc0 = false; var ncN = j && j.n; if (nc0 && ncN != null && ncN === NC.n) { NC.at = Date.now() - 15000; return; } NC.n = nc0 ? ncN : null;
       NC.miss = nc0 ? (NC.miss || 0) + 1 : 0; NC.first = nc0 ? (NC.first || Date.now()) : 0;
       // nc-hold-v1 (jacob 12-22 Leyton: home flipped to '맡은 클럽이 없어요' for a minute mid-career): FM can give no season and no team name
       // for ~10 s while it processes a day; 3 quick misses were enough. Now the miss must also last 90 s (a real sacking stays for days).
-      var ncOk = nc0 && NC.miss >= 3 && Date.now() - NC.first >= (was || ncV ? 90000 : 360000); if (nc0 && !ncOk) NC.at = Date.now() - 15000;
+      var ncOk = nc0 && NC.miss >= (ncN != null ? 2 : 3) && Date.now() - NC.first >= (was || ncV ? 90000 : 360000); if (nc0 && !ncOk) NC.at = Date.now() - 15000;
       state.noClub = ncOk ? j : (nc0 && was ? state.noClub : null); ncBar();
       if(was!==!!state.noClub&&state.data){for(const k of ['lab','desk','scout'])state.dirty[k]=true;if(/^(lab|desk|scout)$/.test(state.view))render(false);}
       // no-club-v2 (버밍엄 2/15 경질, 12-06): the moment the club goes: one quiet notice, and the screens drop the old next match
       if (!was && state.noClub && state.data) { var D = state.data, ck = careerKey(D, 'noclub'), seen = loadJson(ck, ''), nm = cleanName(D.club || ''); if (seen !== (D.club || '')) { saveJson(ck, D.club || ''); try { if (window.YG && YG.onNote) YG.toast('🧳', (nm ? jos(nm, '을 ', '를 ') : '클럽을 ') + '떠났어요', '지금은 맡은 클럽이 없어요. 기록 · Y코인 · 업적 · 카드는 이 커리어에 그대로 있고, 새 클럽을 맡으면 거기서 이어져요.', 'now'); } catch (e) { } }
         if (D.next && D.next.length) { D.next = []; try { render(false); } catch (e) { } } }
       if (was && !state.noClub && state.data) { try { saveJson(careerKey(state.data, 'noclub'), ''); } catch (e) { } state.seenVersion = 0; } }).catch(function () { });   // nc-load-v1: read again, the next matches were taken off while the no-club view was on ('일정 미정' on a match day)
+  }
+  function ncPlayed(j) {
+    var D = state.data, D10 = function (x) { x = String(x || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ''; }, c = D && D.club, jd = D10(j && j.date) || D10(D && D.gameDate); if (!c || !jd) return false;
+    var sl = state.mcSeenLive && Date.now() - (state.mcSeenLive.at || 0) < 1800000 ? state.mcSeenLive.id : '', lm = D.lastMatch, q = String(sl).split('|');
+    return [D10(D.recent && D.recent[0] && D.recent[0].date), lm && lm.done && (lm.home === c || lm.away === c) ? D10(lm.date) : '', q[1] === c || q[2] === c ? D10(q[0]) : ''].some(function (x) { return x && x >= jd; });
   }
   function ncBar() {
     var b = document.getElementById('yg-noclub'), j = state.noClub;
