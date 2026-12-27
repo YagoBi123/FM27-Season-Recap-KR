@@ -579,7 +579,7 @@
     const sk = scopeKey(scope), P = prefs || {}, rows = new Map(); if (!sk || !Array.isArray(messages)) return [];
     messages.forEach(m => {
       if (scopeKey(m && m.scope) !== sk || !validMessage(m) || !(Number.isSafeInteger(m.revision) && m.revision > 0)) return; if (m.type === 'story' && P.stories !== true) return;
-      const key = m.channel + '|' + m.id, had = rows.get(key); if (had && had.revision >= m.revision) return; const tag = key + '|' + m.revision, unread = !(phone.read || []).includes(tag);
+      const key = m.channel + '|' + m.id, had = rows.get(key); if (had && had.revision >= m.revision) return; const tag = key + '|' + m.revision, unread = !(phone.read || []).includes(tag) && !(m.seen === true && !m.required);   // FM 에서 이미 읽은 것은 새 메시지로 세지 않는다
       const late = !!(m.due && now && m.due < now);
       rows.set(key, { key, stamp: tag, channel: m.channel, text: m.text, type: m.type, label: TYPE[m.type], source: m.sourceId || null, from: m.from || '', work: m.work || null, to: m.to || null, at: m.at || '', due: m.due || '', late, revision: m.revision, required: m.required, unread, notify: unread && !(phone.sent || []).includes(tag) && (m.required || !P.quiet) });
     });
