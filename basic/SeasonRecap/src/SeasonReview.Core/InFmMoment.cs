@@ -284,6 +284,23 @@ namespace SeasonReview
         }
     }
 
+    // save-pen-v1 (jacob 12-27 13:17 KST "ㅇㅇㅇㅇㅇ 페널트킥만남기자"): the save scene is for a penalty only. A penalty against us is on from FM's line about it,
+    // or from the ball on the spot with their man behind it, until it is saved, scored, missed or simply long gone. One thread, no FM objects.
+    internal sealed class PenaltyWatch
+    {
+        private const double Stay = 30, Quiet = 40, None = double.MinValue;
+        private double _until = None, _quiet = None;
+        internal void Line(string line, double now)
+        {
+            if (SaveLine.Missed(line)) { if (Open(now) || SaveLine.Penalty(line)) Over(now); }   // an ordinary shot wide says nothing
+            else if (now >= _quiet && SaveLine.Penalty(line)) _until = now + Stay;
+        }
+        internal void Foe(double now) { _until = now + Stay; _quiet = None; }
+        /// <summary>Ours, a goal, or the scene has been shown: FM goes on talking about the penalty, and none of that opens it again.</summary>
+        internal void Over(double now) { _until = None; _quiet = now + Quiet; }
+        internal bool Open(double now) => now < _until;
+    }
+
     internal static class SaveLine
     {
         private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸냅]|쳐\s*[냈내낸냅]|튕겨\s*[냈내낸냅]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -309,6 +326,8 @@ namespace SeasonReview
         internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
 
         internal static bool Penalty(string line) => line != null && Spot.IsMatch(line);
+        private static readonly Regex Off = new(@"실축|빗나|벗어나|벗어납|놓칩|놓쳤|놓치|크로스바|골대를|골대에|\b(?:miss(?:es|ed)?|wide|over the bar|hits? the (?:post|bar))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool Missed(string line) => line != null && Off.IsMatch(line) && !Saved.IsMatch(line);
 
         internal static bool By(string line, string[] keeper)
         {

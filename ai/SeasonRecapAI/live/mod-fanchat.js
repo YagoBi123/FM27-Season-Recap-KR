@@ -34,7 +34,10 @@
     ['ret6', {}, null, '보일 곳이 없거나 입어도 거의 같던 꾸미기', OUT6, 'paid'],
     // shop-tidy-9 (jacob 12-26 18:13 KST card "둘 다 하기"): GOAL 연출 19 played only on the old scoreboard, which no layout shows any more (127 times in one
     //   goal, never seen), 시즌 저금통 4 dressed a box of the old shop, 경기 끝 결과 카드 3 a card the big pitch replaced. All 26 leave, full refund.
-    ['ret7', { goal: 1, jar: 1, mcft: 1 }, null, '지금 화면에 나올 곳이 없던 꾸미기']];
+    ['ret7', { goal: 1, jar: 1, mcft: 1 }, null, '지금 화면에 나올 곳이 없던 꾸미기'],
+    // save-pen-v1 (jacob 12-27 13:17 KST "페널트킥만남기자"): the save scene now plays for a penalty only. Whoever bought one gets the coins back and keeps it
+    //   (the item kept is the item itself, paid 0 from then on, so it is never paid back twice).
+    ['ret8', {}, { 'fxsave.glove': 'glove', 'fxsave.shut': 'shut', 'fxsave.octo': 'octo' }, '페널티킥을 막았을 때만 나오게 바뀐 선방 장면', null, 'paid']];
   RET_WAVES.slice(1).forEach(function (w) { Object.keys(w[1]).forEach(function (c) { RETIRE[c] = 1; }); });
 
   // ── settings ──
@@ -472,12 +475,12 @@
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
       if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
-      else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
+      else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.ret8 && !ms.ret8) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
       else if (os && ms && (os.rev || 0) > (ms.rev || 0)) {
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
         // on top of the newer copy (before: spent was copied and earned kept → a win paid by the other window could be saved over)
         var dE = FC_B ? (ms.earned || 0) - FC_B.e : null, dS = FC_B ? (ms.spent || 0) - FC_B.s : null;
-        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
+        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
       }
       if (os && os.goods && FC.shop) FC.shop.goods = gdJoin(mg, os.goods); } catch (e) { } }
@@ -511,7 +514,7 @@
     var dAp = Math.max(0, (MA.paid || 0) - B.ap - dup), dE = (ms.earned || 0) - B.e - dup, dS = (ms.spent || 0) - B.s;
     N.earned = (N.earned || 0) + dE; N.spent = Math.max(0, (N.spent || 0) + dS); NA.paid = (NA.paid || 0) + dAp;
     Object.keys(ms.pot || {}).forEach(function (k) { var d = (ms.pot[k] || 0) - (B.pot[k] || 0); if (d > 0) { N.pot = N.pot || {}; N.pot[k] = (N.pot[k] || 0) + d; } });
-    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
+    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
     if (ms.ttLog && ms.ttLog.length) { var TL = (N.ttLog || []).slice(), tk = {}; TL.forEach(function (q) { if (q) tk[q.id + '|' + (q.at || 0)] = 1; }); ms.ttLog.forEach(function (q) { if (q && !tk[q.id + '|' + (q.at || 0)]) TL.push(q); }); TL.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); N.ttLog = TL.slice(0, 100); }   // both windows' slips
     FC.shop = N; fcBase(os);   // coin-2win-v2: a merge that is not saved at once (the shop only opened) must not count the other window's pay as this window's own the next time
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
@@ -3534,6 +3537,7 @@
       if (W[5] === 'paid' && !(pay > 0 && P)) return;
       if (renew && !it) names.push('팀 로고 채팅 꾸미기');
       var keep = !R[c] && RI[k] ? RI[k] : '', kk = keep ? c + '.' + keep : '';   // a folded look-alike → the kept item, free (and not sellable back: paid 0)
+      if (keep === id) { s.paid[k] = [0, now]; n++; v += pay; if (it && names.length < 4) names.push(it[1]); return; }   // save-pen-v1: stays owned and worn
       pay += lvBack(c, id, k);
       if (keep) { if (!s.own[kk]) { s.own[kk] = 1; s.paid = s.paid || {}; s.paid[kk] = [0, now]; } if (s.eq && s.eq[c] === id) s.eq[c] = keep; mg++;
         try { var LX = s.lvx && s.lvx.sk; if (LX && LX[k]) { if (!LX[kk]) { LX[kk] = LX[k]; LX[kk].buy = 1; LX[kk].brs = {}; LX[kk].br = ''; } delete LX[k]; } } catch (e) { } }
@@ -3545,7 +3549,7 @@
     s[W[0]] = { n: n, v: v, at: now, names: names, seen: n ? 0 : 1, why: W[3], mg: mg };
     if (n) { s.rlog = s.rlog || []; s.rlog.unshift({ k: 'retire', v: v, at: now, n: n, full: 1, why: W[3] });   /* ret-why-v1: the new shop's 정리 내역 prints why, not the key 'retire' */ if (s.rlog.length > 30) s.rlog.length = 30;
       if (renew) { Object.assign(s.rlog[0], { wave: W[0], key: 'ovchat.crest', why: W[3], names: names }); return; }
-      try { if (Y.onNote) Y.onNote('🪙', '상점 정리 · 산 값 그대로 돌려받았어요', n + '개 · +' + Math.round(v / CUR.per).toLocaleString('ko-KR') + ' ' + CUR.name + ' (' + W[3] + '를 정리했어요)'); } catch (e) { } }
+      try { if (Y.onNote) Y.onNote('🪙', '상점 정리 · 산 값 그대로 돌려받았어요', n + '개 · +' + Math.round(v / CUR.per).toLocaleString('ko-KR') + ' ' + CUR.name + ' (' + W[3] + (W[0] === 'ret8' ? ', 그대로 쓸 수 있어요)' : '를 정리했어요)')); } catch (e) { } }
     if (renew) return;   // caller commits the wave and the wallet together
     s.rev = now; try { fcSave(true); } catch (e) { }   // shop-tidy-v2b: the other window must not save its older copy over the refund
   }
@@ -5595,7 +5599,7 @@
       var chatty = ovt && !/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(id);
       labels = ovt ? old.slice(0, 5).concat(chatty ? '팬 채팅' : '경기 종료 창') : old;   // the first nine concept themes dress the whole fan chat in the last slot, those of ovt-v3 and ovt-v4 only the full-time window
       shCat('ovset').items.push([id, name + ' 세트', YS_PRICES[id][0] * CUR.per, '📺']);
-      SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. ' + (chatty || !ovt ? '' : '승리 · 우승 · 선방 장면도 세트에 맞춰 같이 나와요. ') + '앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 세트를 입으면 그 자리에 입던 단품은 벗고 모두 세트 모습이 돼요. 환불은 세트 전체에 적용돼요.';
+      SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. ' + (chatty || !ovt ? '' : '승리 · 우승 · 페널티킥 선방 장면도 세트에 맞춰 같이 나와요. ') + '앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 세트를 입으면 그 자리에 입던 단품은 벗고 모두 세트 모습이 돼요. 환불은 세트 전체에 적용돼요.';
       YS_PARTS.forEach(function (c, i) {
         var g = shCat(c);
         if (!g) {
@@ -5620,8 +5624,8 @@
       ['cast', '황금 주조', 6000, '🪙', '녹인 금을 부어 우승 글자를 떠내요.'], ['parade', '퍼레이드', 7900, '🎉', '지붕 없는 버스가 꽃가루 거리를 지나가요.'], ['peak', '정상에 깃발', 6000, '⛰️', '산 정상에 우리 팀 깃발을 꽂아요.']]],
     ['fxmom', '🌟 MOM 장면', '우리 선수가 MOM으로 뽑히면 한 번 나와요. 이긴 날에는 승리 장면 옆에 나란히 나오고, 우승 장면이 나온 경기에는 쉬어요. 사진이 없는 선수는 유니폼으로 보여요.', [
       ['card', '카드 뒤집기', 2500, '🃏', '카드가 빙글 돌아 오늘의 주인공을 보여 줘요.'], ['stage', '무대 주인공', 2500, '🎭', '막이 열리고 조명이 한 선수를 비춰요.'], ['mag', '잡지 표지', 2500, '📰', '카메라가 터지고 잡지 표지가 완성돼요.']]],
-    ['fxsave', '🧤 선방 장면', '우리 골키퍼가 막으면 바로 한 번 나와요. 페널티킥 선방도 포함해요.', [
-      ['glove', '철벽 장갑', 1500, '🧤', '커다란 장갑이 공을 덥석 잡아요.'], ['shut', '골문 셔터', 1500, '🚪', '골문 셔터가 쾅 내려와요.'], ['octo', '문어 골키퍼', 1500, '🐙', '문어 골키퍼가 다리를 뻗어 막아요.']]]
+    ['fxsave', '🧤 페널티킥 선방 장면', '우리 골키퍼가 페널티킥을 막으면 바로 나와요. 승부차기에서도 나와요.', [
+      ['glove', '철벽 장갑', 500, '🧤', '커다란 장갑이 공을 덥석 잡아요.'], ['shut', '골문 셔터', 500, '🚪', '골문 셔터가 쾅 내려와요.'], ['octo', '문어 골키퍼', 500, '🐙', '문어 골키퍼가 다리를 뻗어 막아요.']]]
   ].forEach(function (g) {
     SHOP.push({ cat: g[0], name: g[1], note: g[2], items: [['base', '없음', 0, '⚽']].concat(g[3].map(function (r) { SH4_TXT[g[0] + '.' + r[0]] = r[4] + ' ' + g[2]; var it = [r[0], r[1], r[2] * CUR.per, r[3]]; it.shop2New = true; return it; })) });
   });

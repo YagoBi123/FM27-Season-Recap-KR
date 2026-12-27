@@ -469,6 +469,17 @@ async function ret7(b){
   await clean(p);console.log('PASS ret7 '+due/1000+' Y back once');
 }
 // set-takes-all-v1 (jacob 12-26 "글구 계별쓰다가 모음쓰면 다 그걸로 바뀌게해줘"): a set takes the place of every single piece it draws; undo brings the exact mix back
+// ret8 (12-27 "페널트킥만남기자"): a save scene plays for a penalty only now. Its price comes back once, and it stays owned and worn
+async function ret8(b){
+  const own={'fxsave.glove':1,'fxsave.octo':1,'fxwin.fire':1,'album.cream':1},paid={'fxsave.glove':[1200000,5,'mbbrush'],'fxsave.octo':[1500000,6],'fxwin.fire':[3000000,7],'album.cream':[250000,1]};
+  const p=await fixture(b,{shop:{earned:9000000,spent:6000000,own,paid,eq:{fxsave:'octo',fxwin:'fire'}}}),s=await shop(p);
+  assert.equal(s.ret8.n,2);assert.equal(s.earned-s.spent,3000000+2700000,'what was paid, no more');
+  assert(s.own['fxsave.glove']&&s.own['fxsave.octo']&&s.eq.fxsave==='octo'&&s.eq.fxwin==='fire');assert.deepEqual([s.paid['fxsave.glove'][0],s.paid['fxsave.octo'][0],s.paid['fxwin.fire'][0]],[0,0,3000000]);
+  await p.reload();await p.evaluate(()=>YG.shop.__x.ensure());assert.equal((await shop(p)).earned-(await shop(p)).spent,5700000,'once');
+  await open(p,'fxsave:shut');await tap(p,'buy','fxsave.shut');await tap(p,'accept');
+  await p.reload();await p.evaluate(()=>YG.shop.__x.ensure());const z=await shop(p);assert.equal(z.earned-z.spent,5200000,'bought later at 500 Y: nothing comes back');assert.equal(z.paid['fxsave.shut'][0],500000);
+  await clean(p);console.log('PASS ret8 2,700 Y back once, still worn');
+}
 async function setAll(b){
   const mix={ovset:'crst',ovgoal:'manga',ovtop:'arcade',cap:'gold',fxwin:'scarf',fxmom:'card',ovchat:'glass',album:'cream'},own={'fxone.kick':1};
   for(const c in mix)own[c+'.'+mix[c]]=1;for(const id of ['pure','isle','manga','folio'])own['ovset.'+id]=1;
@@ -514,7 +525,7 @@ async function tabs(b){
   await p.locator('[data-search]').fill('ovpp.manga');assert.equal(await p.locator(sel('pick','ovpp.manga')).count(),1,'search still finds a piece');
   // a bundle: 20 % off, four pieces worn; then two owned goal scenes take turns
   await open(p,'set:mbbrush');await tap(p,'buy','set.mbbrush');await tap(p,'accept');
-  let s=await shop(p);assert.equal(s.spent,6800000);assert.deepEqual([s.eq.ovgoal,s.eq.fxwin,s.eq.fxmom,s.eq.fxsave],['brush','stamp','mag','glove']);
+  let s=await shop(p);assert.equal(s.spent,6000000);assert.deepEqual([s.eq.ovgoal,s.eq.fxwin,s.eq.fxmom,s.eq.fxsave],['brush','stamp','mag','glove']);
   await open(p,'ovgoal:news');await tap(p,'buy','ovgoal.news');await tap(p,'accept');
   await tap(p,'go','moments');await tap(p,'turn','');s=await shop(p);assert.deepEqual([...s.turn].sort(),['brush','news']);
   const goal=()=>p.evaluate(async()=>{const d=YG.state.data,F=YG.mods.fanchat,m=d.liveMatch={match:{date:d.gameDate,home:d.club,away:'York City',mineHome:true,live:true,hs:0,as:0}},now=Date.now;F.tick(d);m.match.as=1;F.tick(d);Date.now=()=>now()+20000;F.tick(d);const a=YG.shop.__x.shop().eq.ovgoal;Date.now=now;m.match.hs=1;F.tick(d);const b=YG.shop.__x.shop().eq.ovgoal;Date.now=()=>now()+20000;F.tick(d);Date.now=now;return [a,b,YG.shop.__x.shop().eq.ovgoal];});
@@ -668,7 +679,7 @@ async function ovt(b){
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,mineWear,toggleEvery,wardrobe,money,ret5,ret6,ret7,setAll,tabs,town,searchTest,goalfx,ovt,moments,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,mineWear,toggleEvery,wardrobe,money,ret5,ret6,ret7,ret8,setAll,tabs,town,searchTest,goalfx,ovt,moments,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

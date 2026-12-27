@@ -147,7 +147,7 @@
       (d && d.table || []).filter(function (r) { return r.team && !r.mine; }).slice(0, 5).forEach(function (r, i) { text['r' + i] = r.team; text['p' + i] = String(r.points == null ? '' : r.points); });
     } else if (MOM.test(id)) {
       num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5', v0: '1', k0: '골', v1: '3', k1: '키패스', v2: '5', k2: '태클', comp: lg };
-    } else if (SAVE.test(id)) { text = { gk: (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name }; num = {}; if (n === 1) on.pk = 1; }
+    } else if (SAVE.test(id)) { text = { gk: (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name }; num = {}; on.pk = 1; }   // save-pen-v1: penalties only
     else if (id === 'dlabw') { [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['유효 슈팅', '6', '3'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; }); }
     else if (SETW.test(id) && !/^(crst|hanji|dlab|metro)w$/.test(id)) {
       num = { u: 2, o: 1 }; text.us = club; text.op = '상대 팀'; text.mom = last; text.rate = '8.4'; text.stats = '1골 · 키패스 3';

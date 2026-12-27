@@ -802,7 +802,7 @@
   function wearHtml() { return '<h4 class="ovk-sh">상점에서 산 장면</h4><p class="ovk-note">야고비 창의 👁 오버레이 설정에서 고를 수 있어요</p>'; }
   // moment-band-v1 (jacob 12-24 "너무 전체화면으로나오고 · x자도없고 · 끌수도없고"): ui.mooff = the kinds that stay away (the same field "장면 끄기"
   // on a scene writes), ui.mosize = s / m / f. Shown once a scene is worn.
-  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '선방'], ['big', '특별한 승리'], ['live', '경기 중 순간'], ['wall', '라커룸 판']], MO_ID = ['mocup', 'mowin', 'mosave', 'molive'];   // big, live: moment-more-v1
+  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '페널티킥 선방'], ['big', '특별한 승리'], ['live', '경기 중 순간'], ['wall', '라커룸 판']], MO_ID = ['mocup', 'mowin', 'mosave', 'molive'];   // big, live: moment-more-v1
   function moOff(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.mooff || '').split(',').filter(Boolean); }
   function moSize(v) { var z = v.cfg && v.cfg.ui && v.cfg.ui.mosize; return z === 's' || z === 'f' ? z : 'm'; }
   function momentHtml(v) {

@@ -113,7 +113,7 @@ namespace SeasonReview
                 if (_cast != null && (away || IsInFmGoalShowing && _cast is not CastBoard || !IsInFmGoalShowing && _cast is CastBoard)) CutCast(now);
                 if (_cast is { Grass: true } && !CastOnGrass(m)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
                 if (look && chat) { if (m.done || GoalReplay || _pkVisible || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
-                if (look) NoteCastPenalty(now, m, away);
+                if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
                 if (_cast == null && look && !away) PickCast(now, m);
                 if (look) SeatCastPath();
                 if (_cast != null) StepCast(now);

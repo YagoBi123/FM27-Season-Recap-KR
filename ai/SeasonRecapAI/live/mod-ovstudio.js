@@ -57,7 +57,7 @@
   var HINT = { goal: '골 장면, 득점 카드, 골이 된 길, 골 난이도', shot: '오프사이드 선, 전력 질주, 골문 어디로, 긴 패스', flow: '패스 콤보, 역습 시계, 상대가 바꿨다, 순위 변화', board: '순위와 기록, 비서의 한마디, 선수 기록', chat: '응원, 후원, 공을 보고 떠드는 말', season: '맞대결, 승리 장면, 시즌 오프닝, 떠나는 선수' };
   var MORE = { goal: ['goal', 'scorer'], board: ['board', 'cap', 'info', 'pp', 'subcard', 'pktrack'], chat: ['on'], season: ['mcard', 'notice', 'recap'] };
   var POPS = { goal: [['gshot', '골 순간 사진', '우리 골 순간의 FM 화면을 한 장 남겨요']], chat: [['fcball', '공 따라 외치기', '공이 골문에 가까워지면 채팅이 먼저 들썩여요']], season: [['opening', '시즌 오프닝', '첫 공식 경기 전에 한 번 나와요'], ['bye', '떠나는 선수에게', '오래 뛴 선수가 떠난 날 함께한 기록을 보여요']] };
-  var MOTX = { cup: '우승이나 승격이 정해지면 나와요', mom: '경기 뒤 우리 MOM을 크게 보여요', win: '이기면 나와요', save: '큰 선방 뒤에 띠로 나와요', big: '더비나 역전승처럼 특별한 승리에 나와요', live: '경기 중 큰 순간에 나와요', wall: '라커룸에 신문과 사진을 걸어요' };
+  var MOTX = { cup: '우승이나 승격이 정해지면 나와요', mom: '경기 뒤 우리 MOM을 크게 보여요', win: '이기면 나와요', save: '페널티킥을 막으면 띠로 나와요', big: '더비나 역전승처럼 특별한 승리에 나와요', live: '경기 중 큰 순간에 나와요', wall: '라커룸에 신문과 사진을 걸어요' };
   function popOn(k) { return C.popIs(k); }
   function castName(k) { var n = k; C.CAST.forEach(function (g) { g[1].forEach(function (r) { if (r[0] === k) n = r[1]; }); }); return n; }
   // every single thing of a group: [id, name, line, on, press, picture, part, no]
@@ -120,7 +120,7 @@
     all = true; var h = '';
     if (look === 'set') h = setLooks(v);
     else if (look === 'goal') h = goalLooks(v) + sec('장면 글자', '', seg([['ko', '한국어'], ['en', 'English']], field(v, 'pieces.goal.lang', 'ko'), function (x) { return 'data-ovklang="' + x + '"'; }, !C.canFm()));
-    else if (look === 'mo') h = [['fxwin', '승리'], ['fxcup', '우승과 승격'], ['fxmom', 'MOM'], ['fxsave', '선방']].map(function (r) { return sec(r[1], more(r[0]), momentLooks(r[0])); }).join('');
+    else if (look === 'mo') h = [['fxwin', '승리'], ['fxcup', '우승과 승격'], ['fxmom', 'MOM'], ['fxsave', '페널티킥 선방']].map(function (r) { return sec(r[1], more(r[0]), momentLooks(r[0])); }).join('');
     else if (look === 'on') h = lookRow('ovchat') || sec('모양', more('ovchat'), '<p>상점에서 채팅 모양을 고르면 여기에서 바꿔 입을 수 있어요.</p>');
     else h = ['board', 'cap', 'scorer', 'pp'].map(function (k) { return oneLook(k).replace('이 조각만 따로', P[k][0]); }).join('') || sec('한 조각씩', '', '<p>상점에서 조각 하나만 산 것이 있으면 여기에서 따로 입힐 수 있어요. 지금은 세트 모습 그대로예요.</p>');
     return '<div class="ovs-lk"><nav>' + LOOKT.map(function (r) { return '<button type="button" data-ovslook="' + r[0] + '" class="' + (look === r[0] ? 'on' : '') + '" aria-pressed="' + (look === r[0]) + '"><b>' + r[1] + '</b><small>' + r[2] + '</small></button>'; }).join('') + '</nav><div class="ovs-sc">' + h + '</div></div>';
