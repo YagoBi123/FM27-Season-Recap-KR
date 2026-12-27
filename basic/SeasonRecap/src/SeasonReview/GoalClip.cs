@@ -54,6 +54,7 @@ namespace SeasonReview
             try
             {
                 GoalShot.Tick();
+                GoalFilm.Tick();
                 if (!On) { if (_sim != null) _sim = null; return; }
                 var now = DateTime.UtcNow;
                 // Watchdog (Fable 12-11): the page asks every 8 s while it follows our match. 야고비 closed or frozen → stop reading after 30 s.
@@ -175,6 +176,7 @@ namespace SeasonReview
             _lastSig = sig;
             _note = "ok";
             string frame = sb.ToString();
+            if (GoalFilm.On) GoalFilm.Near(OurEnd(frame, bp.x > 0.5f));
             lock (Gate) { int k = _n++ % Ring; Frames[k] = frame; Times[k] = Clock.ElapsedMilliseconds; }
             try { ShotTrack.Sample(frame, now, _rev, LiveMatch.MatchNow); }
             catch (Exception) { ShotTrack.Break(); }
@@ -195,9 +197,19 @@ namespace SeasonReview
                 _cut = Waiting[next]; Waiting.RemoveAt(next);
                 _mouthFrame = into;
                 _photo = LiveMatch.MatchNow is { } on && on.mineHome == (_cut.Side == 'h') ? GoalShot.Take(_match, _run, _cut.Side, _cut.Hs, _cut.As, _cut.Min) : null;
+                GoalFilm.Goal(_photo);
                 _cutAt = now.AddMilliseconds(1500);
             }
             _inMouth = mouth;
+        }
+
+        // goal-film-v1: is this the end we attack? Not known = yes.
+        private static bool OurEnd(string frame, bool right)
+        {
+            if (LiveMatch.MatchNow is not { } on) return true;
+            char side = '\0';
+            try { side = ShotTrack.Attacks(frame, on, right); } catch (Exception) { }
+            return side == '\0' || side == (on.mineHome ? 'h' : 'a');
         }
 
         // The first goal waiting whose point still stands and whose side attacks the end the ball is in now; the end is asked of the players' places.
@@ -254,6 +266,7 @@ namespace SeasonReview
                     if (part.StartsWith("since=", StringComparison.Ordinal)) long.TryParse(part.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out since);
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
                     else if (part == "pho=1") GoalShot.On = true; else if (part == "pho=0") GoalShot.On = false;
+                    else if (part == "film=1") GoalFilm.On = true; else if (part == "film=0") GoalFilm.On = false;
                 }
             var sb = new StringBuilder(1024);
             sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture));
