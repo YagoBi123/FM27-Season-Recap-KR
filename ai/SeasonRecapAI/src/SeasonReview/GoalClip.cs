@@ -278,7 +278,7 @@ namespace SeasonReview
                     if (part.StartsWith("since=", StringComparison.Ordinal)) long.TryParse(part.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out since);
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
                     else if (part == "pho=1") GoalShot.On = true; else if (part == "pho=0") GoalShot.On = false;
-                    else if (part == "film=1") GoalFilm.On = true; else if (part == "film=0") GoalFilm.On = false;
+                    else if (part.StartsWith("film=")) GoalFilm.On = GoalFilm.Offered && part == "film=1";
                 }
             var sb = new StringBuilder(1024);
             sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture));

@@ -18,7 +18,9 @@ namespace SeasonReview
     internal static class GoalFilm
     {
         private const int W = 960, H = 540, Slots = 72, StepMs = 70, AfterMs = 2200, GapMs = 700, RestMs = 3000, FreshMs = 300;
-        /// <summary>The page's switch (설정 › 경기 중 › 골 장면 영상).</summary>
+        /// <summary>film-out-v1 (PC 12-28: FM went down while the first version recorded). Not offered to anyone until the new way has been seen in many matches.</summary>
+        internal static bool Offered => false;
+        /// <summary>The page asks for it.</summary>
         internal static volatile bool On;
         private static bool _off, _ready;
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
