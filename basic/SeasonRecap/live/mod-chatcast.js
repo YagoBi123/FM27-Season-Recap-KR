@@ -118,7 +118,7 @@
   function plateNow(r, a) {
     if (a < 1500) r.html = r.html.replace(/cc-pl( go)?/, 'cc-pl go').replace(/--t:[^;]*;/, '--t:' + -a + 'ms;'); else r.html = r.html.replace('cc-pl go', 'cc-pl');
     if (a > KEEP) return '';
-    if (held !== r.at) { var all = document.querySelectorAll('.ov-fan .ovf-rl .cc-pl'), e = all[all.length - 1], l = e && e.closest('.ovf-list'); if (a < 1500 || !l || e.getBoundingClientRect().top > l.getBoundingClientRect().top + 90) return ''; held = r.at; }
+    if (held !== r.at) { var all = document.querySelectorAll('.ov-fan .ovf-rl .cc-pl'), e = all[all.length - 1], l = e && e.closest('.ovf-list'); if (!l || e.getBoundingClientRect().top > l.getBoundingClientRect().top + 150) return ''; held = r.at; }
     var h = r.html; r.html = ''; return '<div class="ovf-castg">' + h + '</div>';
   }
   function goal(rows) {
