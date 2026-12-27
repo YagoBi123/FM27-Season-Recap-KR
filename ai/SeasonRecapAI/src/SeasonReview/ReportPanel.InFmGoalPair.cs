@@ -98,7 +98,7 @@ namespace SeasonReview
                     r.Art = done.IsCompletedSuccessfully ? done.Result : null;
                     if (r.Art == null) { FailGoalPair(done.Exception?.GetBaseException().Message ?? "no art"); return; }
                 }
-                float start = _igMode == IgMode.Check ? scene ? 1.2f : .5f : _igMode != IgMode.Moment ? lab ? scene ? 1.2f : 1.05f : .7f : scene ? 1.6f : LabPre(v.Lab.Kind) + 1.05f;
+                float start = scene && _fx.Live.Bar is { } bar ? bar.Settle - .35f : _igMode == IgMode.Check ? scene ? 1.2f : .5f : _igMode != IgMode.Moment ? lab ? scene ? 1.2f : 1.05f : .7f : scene ? 1.6f : LabPre(v.Lab.Kind) + 1.05f;
                 if (age < start || total - age < .8f && !r.Up) return;               // a name in the last moment stays away
                 if (r.Goal != LabGoalKey) { HideGoalPair(); r.Goal = LabGoalKey; }
                 if (r.Bound != _goalPairSerial) BindGoalPair(r, g, now, letters);
