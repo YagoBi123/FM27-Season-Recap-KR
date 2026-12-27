@@ -22036,8 +22036,8 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // qa522-v1: half time 2+ goals down: honest, not cheery ({gap} = goals behind).
   COACH_LINES.halfLb = { caster: '전반 종료! {gap}골 차, 무거운 45분이었습니다. 후반엔 한 골부터입니다!', busan: '전반 {gap}골 차다… 마 정신 차리자. 한 골부터 따라가재이.', cold: '전반 평가: {gap}골 열세. 역전 확률 낮음. 첫 득점과 추가 실점 방지가 우선입니다.', butler: '주인님, 전반은 {gap}골 차로 크게 밀렸사옵니다. 한 골부터 차근차근 따라가시지요.', idol: '전반은 많이 힘들었어요 ㅠ {gap}골 차… 그래도 한 골씩 가요.', sage: '{gap}골을 잃었으나 아직 45분이 남았느니라. 한 걸음씩 가거라.', calm: '전반은 {gap}골 차로 크게 밀렸어요. 후반엔 한 골부터 따라가요.', fire: '{gap}골 차! 이대로 끝낼 순 없어요. 첫 골부터 빨리 갑시다!', mentor: '{gap}골 차예요. 무리하게 다 뒤집으려 말고, 한 골부터 만들어요.', short: '전반 {gap}골 열세. 첫 골 우선.', cheer: '전반은 많이 힘들었다 ㅠ {gap}골 차… 그래도 한 골씩만 따라가자.', joker: '전반은… 못 본 걸로 할게요. {gap}골 차라 농담할 때가 아니네요. 한 골부터요.', tsun: '{gap}골 차라니, 할 말이 없네요. …한 골부터 넣어요. 그다음 얘기해요.', vet: '{gap}골 차라… 이런 날도 있어. 한 골 넣으면 경기장 공기가 바뀌네.', fm: '{gap}골 차, 솔직히 망겜이에요. 전술 화면 열고 한 골부터 노려요.', mz: '{gap}골 차 실화냐… 일단 한 골만 가보자고.' };
   // VAR lines (the score went back down). Other tones fall back to calm and pass through coachVoice.
-  COACH_LINES.varus = { calm: ['VAR로 골이 취소됐어요. {us}-{ts}. 아쉽지만 흐름은 우리 쪽이에요.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, VAR로 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, VAR 이기 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['VAR일세. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['VAR 판독으로 득점 취소. 현재 {us}-{ts}.'], short: ['VAR 골 취소. {us}-{ts}.'], caster: ['아~ VAR! 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
-  COACH_LINES.varthem = { calm: ['VAR로 상대 골이 취소됐어요. {us}-{ts}. 다시 집중해요.', '살았어요, 상대 골 취소예요. {us}-{ts}. 같은 장면 다시 안 나오게 해요.'], cheer: ['휴, 상대 골 취소됐어! 😮‍💨 {us}-{ts}. 이번엔 진짜 집중하자!', '살았다! VAR로 상대 골 취소야. {us}-{ts}. 방금 그 자리 꼭 막자!'], busan: ['휴, 살았다. VAR가 살맀네. {us}-{ts}. 정신 차리라!'], vet: ['운이 따랐어. {us}-{ts}. 같은 실수는 두 번 하지 말게.'], fire: ['살았어요! {us}-{ts}. 이번엔 진짜 막아야 해요!'], cold: ['VAR 판독으로 상대 득점 취소. 현재 {us}-{ts}.'], short: ['상대 골 VAR 취소. {us}-{ts}.'], caster: ['VAR! 상대의 골이 취소됩니다! {us}-{ts}!'] };
+  COACH_LINES.varus = { calm: ['골이 취소됐어요. {us}-{ts}. 아쉽지만 흐름은 우리 쪽이에요.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, 골 취소가 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['골이 취소됐네. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['득점 취소. 현재 {us}-{ts}.'], short: ['골 취소. {us}-{ts}.'], caster: ['아~ 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
+  COACH_LINES.varthem = { calm: ['상대 골이 취소됐어요. {us}-{ts}. 다시 집중해요.', '살았어요, 상대 골 취소예요. {us}-{ts}. 같은 장면 다시 안 나오게 해요.'], cheer: ['휴, 상대 골 취소됐어! 😮‍💨 {us}-{ts}. 이번엔 진짜 집중하자!', '살았다! 상대 골 취소야. {us}-{ts}. 방금 그 자리 꼭 막자!'], busan: ['휴, 살았다. 골 취소됐다. {us}-{ts}. 정신 차리라!'], vet: ['운이 따랐어. {us}-{ts}. 같은 실수는 두 번 하지 말게.'], fire: ['살았어요! {us}-{ts}. 이번엔 진짜 막아야 해요!'], cold: ['상대 득점 취소. 현재 {us}-{ts}.'], short: ['상대 골 취소. {us}-{ts}.'], caster: ['상대의 골이 취소됩니다! {us}-{ts}!'] };
   // co-say-v1 (jacob 12-23 '비서 말투나 대사 이런거도 더 다듬고 만들어바'): more half-time and full-time lines, each in its own voice. They say
   //   only what the score itself tells (ahead, level, one goal behind; won, drew, lost)
   var COACH_LINES_MORE = {
@@ -23597,7 +23597,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       else if (us > cur.us) ev = { k: us - ts >= 2 ? 'lead2' : 'goal', cls: 'goal' };
       else if (rev && rev !== cur.retracted && rev.us === us && rev.ts === ts && rev.n === (rev.ours ? cur.us : cur.ts)) {
         cur.retracted = rev; cur.t2Lead = us - ts;
-        ev = { k: rev.ours ? 'varus' : 'varthem', cls: rev.ours ? 'bad' : 'goal', title: 'VAR' };
+        ev = { k: rev.ours ? 'varus' : 'varthem', cls: rev.ours ? 'bad' : 'goal', title: '골 취소' };
       }
       else if (ts > cur.ts) ev = { k: 'conceded', cls: 'bad' };
       else if (follow) ev = coFollowEvent(follow.item, follow.after, min, c);
@@ -24617,7 +24617,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (!cut || !dipNext) G.them = menOf(mh ? m.aMen : m.hMen);
       G.u = u; G.t = t; G.chAt = Date.now();
       if (held) G.ikt = gwIncKeys(m, !mh);
-      G.cur = held ? null : { at: G.chAt, id: id, ours: !cut, mean: 'VAR · 골 취소',
+      G.cur = held ? null : { at: G.chAt, id: id, ours: !cut, mean: '골 취소',
         min: mn0 != null ? mn0 + "'" : '', home: cleanName(m.home), away: cleanName(m.away),
         hs: sc0[0], as: sc0[1], p0: null, p1: null, who: cut ? '우리 골이 취소됐어요' : '상대 골이 취소됐어요',
         n: 0, today: 0, var: 1, fr: isFriendlyComp(m.comp),
@@ -26345,7 +26345,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var row = { m: Math.max(0, Math.round(+min || 0)), k: String(ev.k || ''), c: String(ev.cls || ''), cat: coCatOf(ev), lbl: coCatLbl(ev), tone: ev.tone != null ? coToneNorm(ev.tone) : null, nx: coNxOf(ev), t: t.slice(0, 160) };
     COLOG.L.unshift(row); if (COLOG.L.length > 40) COLOG.L.length = 40;
     try { sessionStorage.setItem('yagobi.colog', JSON.stringify({ id: id, L: COLOG.L })); } catch (e) { } } catch (e) { } }
-  var CO_KT = { goal: ['골', 'g'], lead2: ['골', 'g'], conceded: ['실점', 'b'], varus: ['VAR', ''], varthem: ['VAR', ''], tired: ['교체', 'w'], sub: ['교체', 'w'], subs: ['교체', 'w'], press: ['흐름', ''], ontop: ['흐름', ''], half: ['하프', ''], ht: ['하프', ''], red: ['퇴장', 'b'], redthem: ['퇴장', 'g'], yellow: ['경고', 'w'] };
+  var CO_KT = { goal: ['골', 'g'], lead2: ['골', 'g'], conceded: ['실점', 'b'], varus: ['취소', ''], varthem: ['취소', ''], tired: ['교체', 'w'], sub: ['교체', 'w'], subs: ['교체', 'w'], press: ['흐름', ''], ontop: ['흐름', ''], half: ['하프', ''], ht: ['하프', ''], red: ['퇴장', 'b'], redthem: ['퇴장', 'g'], yellow: ['경고', 'w'] };
   function coLogHtml(m) { coLoad(mcId(m));
     var L = COLOG.L, bsv = bsvOn();
     return '<h4><span>🎙 오늘 비서가 한 말</span><small>경기 화면 자막은 15초 뒤 사라져요</small></h4>' + (L.length ? '<div class="dk-col-l">' + L.map(function (x) {

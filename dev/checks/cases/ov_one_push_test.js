@@ -66,7 +66,7 @@ async function run() {
   say('이전 경기');feed.id='old';await next();assert(!get('cap'));
   say('잘못된 득점',{goal:{id,ours:true,n:2,cancelled:true}});await next();assert(!get('cap'));
   goal={at:now,min:'64′',var:true,hs:1,as:1};await next();
-  assert.match(get('strip').sub,/VAR/);assert.equal(get('strip').goalPin,false);
+  assert.match(get('strip').sub,/득점 취소/);assert.equal(get('strip').goalPin,false);
   held=true;await next();assert(!get('strip'),'respect spoiler delay');
   held=false;other={race:'우승',nk:{id:'othergoal',tag:'타구장',l1:'East 2–1 West'}};
   await next();assert.equal(get('note').sub,'우승 경쟁');assert(get('note').major);
