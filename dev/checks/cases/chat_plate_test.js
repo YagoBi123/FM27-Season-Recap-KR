@@ -16,11 +16,12 @@ ctl({ start: 1, speed: 60 });
   const wait = async (k, ms) => { for (let i = 0; i < ms / 250; i++) { const r = await rows(); if (r.some(x => x.k === k)) return r; await sleep(250); } return rows(); };
   await o.waitForSelector('.ov-fan', { timeout: 30000 }).catch(() => { }); await sleep(1500); ctl({ start: 10 });   // the goal comes only once both windows are up
   let r = await wait('goal', 45000); if (SHOT) for (const d of [150, 250, 300, 400]) { await sleep(d); await o.screenshot({ path: SHOT + '/go' + d + '.png' }); }
-  const box = () => o.evaluate(() => Math.round(document.querySelector('.ov-fan').getBoundingClientRect().height)), h0 = await box(); let twice = 0, gone = 0, jump = 0, pin = 0, first = null; const t0 = Date.now();
-  while (Date.now() - t0 < 5200) { r = await rows(); if (r.length > 1) twice++; const see = await o.evaluate(() => { const e = document.querySelector('.ov-fan .cc-pl'); if (!e) return 0; const l = e.closest('.ovf-list'), R = e.getBoundingClientRect(); return !l ? 2 : R.bottom > l.getBoundingClientRect().top + 6 ? 1 : 0; }); if (!see) gone++; if (see === 2) pin++; if (Math.abs(await box() - h0) > 2) jump++; if (r[0]) first = r[0]; await sleep(120); }
+  const box = () => o.evaluate(() => Math.round(document.querySelector('.ov-fan').getBoundingClientRect().height)), h0 = await box(); let twice = 0, gone = 0, jump = 0, pin = 0, end = 0, seenAt = 0, first = null;   // end: its 8 s are over, counted from the goal and not from when it is first drawn; only a gap it comes back from is a miss
+  const t0 = Date.now();
+  while (Date.now() - t0 < 5200) { r = await rows(); if (r.length > 1) twice++; const see = await o.evaluate(() => { const e = document.querySelector('.ov-fan .cc-pl'); if (!e) return 0; const l = e.closest('.ovf-list'), R = e.getBoundingClientRect(); return !l ? 2 : R.bottom > l.getBoundingClientRect().top + 6 ? 1 : 0; }); if (!see) end++; else { gone += end; end = 0; seenAt = Date.now() - t0; } if (see === 2) pin++; if (Math.abs(await box() - h0) > 2) jump++; if (r[0]) first = r[0]; await sleep(120); }
   if (SHOT) { await o.screenshot({ path: SHOT + '/goal.png' }); await p.screenshot({ path: SHOT + '/main.png' }); } r = first ? [first] : [];
   ok('A1', first && first.k === 'goal' && /GOAL/.test(first.t.replace(/ /g, '')) && /12'/.test(first.t) && !twice, '우리 골이 판 하나로 한 번만: ' + JSON.stringify(first));
-  ok('A2', !gone && !jump, '채팅이 몰려도 판이 바로 사라지지 않고 상자 크기도 그대로 (안 보임 ' + gone + ', 크기 변함 ' + jump + ', 맨 위에 머묾 ' + pin + ')');
+  ok('A2', !gone && !jump && seenAt > 3000, '채팅이 몰려도 판이 바로 사라지지 않고 상자 크기도 그대로 (안 보임 ' + gone + ', 크기 변함 ' + jump + ', 맨 위에 머묾 ' + pin + ')');
   ok('A3', first && first.up && !first.cut && first.w <= first.box + 1, '한 줄로 나란히, 글자 잘림 없음');
   const s0 = [((first && first.t.match(/GOAL (.+?) 12'/)) || [])[1] || '?'], told = await p.evaluate(n => document.body.innerText.indexOf(n) >= 0, s0[0]);
   ok('A4', told && r[0] && r[0].t.indexOf(s0[0]) >= 0, '넣은 선수 이름: ' + s0[0]); await o.evaluate(() => 1);
