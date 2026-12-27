@@ -32,7 +32,9 @@ def under(a, b):
     im = Image.new('RGBA', (max(a.width, b.width), a.height + b.height)); im.alpha_composite(a, (0, 0)); im.alpha_composite(b, (0, a.height)); return im
 grid([under(pam(i + '-head').resize((420, 42)), pam(i + '-body')) for i in of('-head')], 3, 'fm-pp')
 grid([pam(i + e) for i in of('-a') for e in ('-a', '-b')], 2, 'fm-other')
-grid([pam(i + '-still') for i in of('-still')], 1, 'fm-top')
+def top(i):   # the end piece lies at the right, as InFmPush places it; the big figures and the bars' own colour are moving layers and not in here
+    a, b = pam(i + '-still'), pam(i + '-panel'); a.alpha_composite(b, (a.width - b.width, 0)); return a
+grid([top(i) for i in of('-still')], 1, 'fm-top')
 def scorer(i, side):
     s = pam(i + side); parts = sorted(n for n in names if n.startswith(i + '-l')); im = Image.new('RGBA', (1240, s.height), (0, 0, 0, 0)); im.alpha_composite(s, (0, 0))
     for n in parts:

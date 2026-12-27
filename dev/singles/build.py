@@ -71,6 +71,10 @@ def layer(l):
     for shape in svg.shapes():
         rings = [r for r in flat(shape.as_path())]
         if not rings: continue
+        if len(rings) == 2:   # a thin turned circle now and then comes back with its hole turning the same way as its rim, and would be painted full
+            a, b = rings; box = lambda r: (min(q[0] for q in r), min(q[1] for q in r), max(q[0] for q in r), max(q[1] for q in r)); A, C = box(a), box(b)
+            turn = lambda r: sum(r[i - 1][0] * r[i][1] - r[i][0] * r[i - 1][1] for i in range(len(r)))
+            if A[0] < C[0] and A[1] < C[1] and A[2] > C[2] and A[3] > C[3] and turn(a) * turn(b) > 0: rings[1] = b[::-1]
         a = max(0, min(255, round(shape.opacity * shape.fill_opacity * 255))); fill = shape.fill or 'black'
         if fill.startswith('url'):
             g = grads[re.search(r'#([^)]+)', fill)[1]]; m = g.gradientTransform; p, q = m.map_point(Point(g.x1, g.y1)), m.map_point(Point(g.x2, g.y2)); s = stops[g.id]
