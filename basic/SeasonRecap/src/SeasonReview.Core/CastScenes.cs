@@ -550,7 +550,7 @@ namespace SeasonReview
         private static string Count(int n) => n switch { 0 => "없음", 1 => "하나", 2 => "둘", 3 => "셋", 4 => "넷", 5 => "다섯", _ => n + "명" };
     }
 
-    /// <summary>18. 역습 시계: the way of the ball from where it was won to the shot.</summary>
+    /// <summary>18. 역습 시계: where the ball was won, its way forward and the shot. counter-clear-v1 (jacob 12-27 "머라는지모르겠는뎈ㅋㅋ"): one plain line with an arrow, two words on the grass, the shot in gold, only the part of the pitch it needs.</summary>
     internal sealed class CastCount : CastPlate
     {
         internal CastPlay.Break S;
@@ -558,18 +558,43 @@ namespace SeasonReview
         internal int Seconds => Math.Max(1, (int)Math.Round(S.Seconds));
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            const int ink = 0x7fe0ff; var (p, _, _, e, _) = Open(k, c, Seconds + "초", "만에 슛", "뺏고 바로 슛까지", M(S.Metres) + " 전진", t); int foe = Foe(c), n = S.Way.Count - 1; var a = S.Way[0]; var z = S.Way[n]; float run = Seg(t, .4f, 1.3f) * n, shot = Ease(t, 1.7f, .35f);
-            p.Disc(a.X, a.Y, 13, ink, .45f, ink);
-            S.Foes.Sort((m, d) => m.Y.CompareTo(d.Y)); foreach (var m in S.Foes) p.Pin(m.X, m.Y, 7, foe, e);
+            const int ink = 0x7fe0ff; double from = CastMath.Length; foreach (var d in S.Way) from = Math.Min(from, d.X);
+            var (p, _, _, e, _) = Open(k, c, Seconds + "초", "만에 슛", "뺏고 바로 슛까지", M(S.Metres) + " 전진", t, from - 16); int foe = Mix(Foe(c), 0x2b7a3e, .3f), n = S.Way.Count - 1; var a = S.Way[0]; var z = S.Way[n];
+            // the ball and the shot in the units of the card, to keep the words off them
+            var at = new List<(float U, float V)>(); foreach (var d in S.Way) at.Add((p.U(d.X, d.Y), p.V(d.Y))); float gu = p.U(CastMath.Length, 34), gv = p.V(34) - 4, all = 0; var (zu, zv) = at[n]; for (int i = 0; i < n; i++) all += Gap(at[i], at[i + 1]);
+            S.Foes.Sort((m, d) => m.Y.CompareTo(d.Y)); foreach (var m in S.Foes) if (m.X > from - 14) p.Pin(m.X, m.Y, 5.5f, foe, e);
+            p.Disc(a.X, a.Y, 12, ink, .4f, ink);
+            float run = Ease(t, .4f, 1.3f) * all; var tip = at[0];
             for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < n && i < run; i++)
+            {
+                float left = run; k.Start(); k.To(at[0].U, at[0].V);
+                for (int i = 0; i < n && left > 0; i++) { float leg = Math.Max(.1f, Gap(at[i], at[i + 1])), q = Math.Min(1, left / leg); tip = (at[i].U + (at[i + 1].U - at[i].U) * q, at[i].V + (at[i + 1].V - at[i].V) * q); k.To(tip.U, tip.V); left -= leg; }
+                k.Stroke(pass == 0 ? CastPitch.Shade : ink, e, pass == 0 ? 8 : 5);
+            }
+            k.Dot(at[0].U, at[0].V, 5, 0xffffff, e); if (t < 1.75f) k.Dot(tip.U, tip.V, 4.5f, 0xffffff, e);
+            float shot = Ease(t, 1.75f, .35f);
+            if (shot > 0)
+            {
+                float su = zu + (gu - zu) * shot, sv = zv + (gv - zv) * shot, far = Gap((zu, zv), (su, sv)), du = (gu - zu) / Math.Max(1, Gap((zu, zv), (gu, gv))), dv = (gv - zv) / Math.Max(1, Gap((zu, zv), (gu, gv)));
+                k.Line(zu, zv, su, sv, CastPitch.Shade, e, 7); k.Line(zu, zv, su, sv, Gold, e, 4);
+                if (far > 14) { k.Start(); k.To(su + du * 5, sv + dv * 5); k.To(su - du * 9 - dv * 7, sv - dv * 9 + du * 7); k.To(su - du * 9 + dv * 7, sv - dv * 9 - du * 7); k.Fill(Gold, e); }
+            }
+            p.Pin(z.X, z.Y, 8.5f, c.To, Ease(t, 1.5f, .3f));
+            Word("여기서 뺏음", at[0], 17, Ease(t, .3f, .3f)); Word("슛", (zu, zv - 8), 21, Ease(t, 1.6f, .3f));
+
+            static float Gap((float U, float V) i, (float U, float V) j) => (float)Math.Sqrt((i.U - j.U) * (i.U - j.U) + (i.V - j.V) * (i.V - j.V));
+            // Under the place, over it or beside it: the first where no part of the ball's way runs through the word.
+            void Word(string text, (float U, float V) by, float off, float show)
+            {
+                float w = Em(text) * 14 + 12, side = w / 2 + 14, best = float.MaxValue; var spot = (by.U, V: by.V + off);
+                foreach (var one in new[] { (by.U, V: by.V + off), (by.U, V: by.V - off), (U: by.U - side, by.V), (U: by.U + side, by.V) })
                 {
-                    var g = S.Way[i]; var h = S.Way[i + 1]; float q = Math.Min(1, run - i), wide = 3 + 3f * i / Math.Max(1, n - 1); double hx = g.X + (h.X - g.X) * q, hy = g.Y + (h.Y - g.Y) * q;
-                    if (pass == 0) p.Way(1, wide + 2.4f, CastPitch.Shade, false, (g.X, g.Y), (hx, hy)); else { p.Way(1, wide, ink, false, (g.X, g.Y), (hx, hy)); k.Dot(p.U(hx, hy), p.V(hy), wide / 2, ink, e); }
+                    float hit = one.V - 10 < p.V(0) - 7 || one.V + 10 > p.Foot - 1 || one.U - w / 2 < p.Left + 3 || one.U + w / 2 > p.Right - 3 ? 60 : 0;
+                    for (int i = 0; i <= n; i++) { var q = at[i]; var r = i < n ? at[i + 1] : (U: gu, V: gv); for (int j = 0; j <= 20; j++) { float u = q.U + (r.U - q.U) * j / 20, v = q.V + (r.V - q.V) * j / 20; if (Math.Abs(u - one.U) < w / 2 + 3 && Math.Abs(v - one.V) < 13) hit++; } }
+                    if (hit < best) { best = hit; spot = one; }
                 }
-            if (shot > 0) p.Way(1, 3.4f, c.To, false, (z.X, z.Y), (z.X + (CastMath.Length - z.X) * shot, z.Y + (34 - z.Y) * shot));
-            p.Pin(z.X, z.Y, 8.5f, c.To, Ease(t, 1.3f, .3f));
-            float u = p.U(a.X, a.Y), v = p.V(a.Y); p.Tell("여기서 뺏음", u, v + 20 > p.Foot - 11 ? v - 18 : v + 19, 14, 0xffffff, Ease(t, .3f, .3f));
+                p.Tell(text, spot.U, spot.V, 14, 0xffffff, show);
+            }
         }
     }
 
