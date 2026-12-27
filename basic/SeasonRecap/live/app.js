@@ -20489,7 +20489,7 @@
   // side, it replaces what we worked out ourselves, so the names are right even when the app was opened mid-match.
   // Numbers not seen yet (penalty goal, own goal, red card) are learned from a match where they can mean only one
   // thing: the count has to fit the score exactly and the player's own goal tally has to agree. Kept in "yagobi.inctypes".
-  var MC_INC_FIXED = { '1': 'goal', '38': 'yellow', '6': 'inj', '7': 'so', '8': 'so' };
+  var MC_INC_FIXED = { '1': 'goal', '2': 'og', '38': 'yellow', '6': 'inj', '7': 'so', '8': 'so' };
   function mcIncLearned() { return state.incTypes || (state.incTypes = loadJson('yagobi.inctypes', {})); }
   function mcIncLearn(t, kind) { var L = mcIncLearned(); t = String(t); if (MC_INC_FIXED[t] || L[t]) return; L[t] = kind; saveJson('yagobi.inctypes', L); try { incLog('type ' + t + ' = ' + kind); } catch (e) { } }
   // ng-void-v1 (PC kit9 m3: VAR took back a 10′ goal; the 지난 경기 / FT list then kept it and lost the real 67′ one). A goal the
@@ -20502,7 +20502,7 @@
       // A sending-off: the player is shown a red card in the players' list and has one event of an unknown kind.
       men.forEach(function (p) { if (!p.red) return; var un = inc.filter(function (i) { return i.p === p.name && !known(i) && /^\d+$/.test(String(i.type)); }); if (un.length === 1) mcIncLearn(un[0].type, 'red'); });
       // Goals the plain goal events do not account for: one unknown kind, exactly as many as are missing.
-      var plain = inc.filter(function (i) { return mcIncKind(i.type) === 'goal'; }).length, need = score - plain; if (need <= 0) return;
+      var plain = inc.filter(function (i) { var k = mcIncKind(i.type); return k === 'goal' || k === 'og'; }).length, need = score - plain; if (need <= 0) return;
       var by = {}; inc.forEach(function (i) { if (i.p && !known(i) && /^\d+$/.test(String(i.type))) (by[i.type] = by[i.type] || []).push(i); });
       var fit = Object.keys(by).filter(function (t) { return by[t].length === need; }); if (fit.length !== 1) return;
       var rows = by[fit[0]], tally = function (list, n) { var q = list.filter(function (p) { return p.name === n; })[0]; return q ? (+q.goals || 0) : null; };

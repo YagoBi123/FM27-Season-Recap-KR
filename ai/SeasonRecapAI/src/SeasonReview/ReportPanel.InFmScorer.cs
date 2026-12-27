@@ -438,7 +438,7 @@ namespace SeasonReview
             int ours = c.MineHome ? hs : @as, opposing = c.MineHome ? @as : hs;
             int prior = c.MineHome ? _scorerHs : _scorerAs, priorOpp = c.MineHome ? _scorerAs : _scorerHs;
             int dipMin = LiveMatch.ClockSeconds(c.Min); dipMin = dipMin < 0 ? -1 : dipMin / 60;
-            if (_scorerDip.Hold(now, _scorerHs, _scorerAs, hs, @as, dipMin)) return;   // dip-guard-v1
+            if (_scorerDip.Hold(now, _scorerHs, _scorerAs, hs, @as, dipMin, OffSaid)) return;   // dip-guard-v1
             if ((hs > _scorerHs || @as > _scorerAs) && _scorerDip.QuietRestore(now, hs, @as, dipMin))
             {
                 try { Plugin.L.LogInfo($"[infm-scorer] restore {_scorerHs}-{_scorerAs} → {hs}-{@as} (dip, no card)"); } catch (Exception) { }
@@ -673,12 +673,12 @@ namespace SeasonReview
             private int _hs = -1, _as = -1, _looks, _dropHs = -1, _dropAs = -1, _dropMin = -1;
             private DateTime _seenAt, _dropAt;
             internal void Clear() { _looks = 0; _hs = _as = _dropHs = _dropAs = -1; }
-            internal bool Hold(DateTime now, int curHs, int curAs, int hs, int @as, int min)
+            internal bool Hold(DateTime now, int curHs, int curAs, int hs, int @as, int min, bool sure = false)
             {
                 if (curHs < 0 || curAs < 0 || (hs >= curHs && @as >= curAs)) { _looks = 0; return false; }
-                if (_looks == 0 || hs != _hs || @as != _as) { _hs = hs; _as = @as; _seenAt = now; _looks = 1; return true; }
+                if (!sure && (_looks == 0 || hs != _hs || @as != _as)) { _hs = hs; _as = @as; _seenAt = now; _looks = 1; return true; }
                 _looks++;
-                if ((now - _seenAt).TotalSeconds < 1.5) return true;
+                if (!sure && (now - _seenAt).TotalSeconds < 1.5) return true;   // sure: FM's caption says the goal is off
                 _looks = 0; _dropHs = curHs; _dropAs = curAs; _dropAt = now; _dropMin = min;
                 return false;
             }

@@ -748,7 +748,7 @@ namespace SeasonReview
             int ours = c.MineHome ? hs : @as, prior = c.MineHome ? _igHs : _igAs;
             int opposing = c.MineHome ? @as : hs, previousOpp = c.MineHome ? _igAs : _igHs;
             int dipMin = LiveMatch.ClockSeconds(c.Min); dipMin = dipMin < 0 ? -1 : dipMin / 60;
-            if (_igDip.Hold(now, _igHs, _igAs, hs, @as, dipMin)) return;   // dip-guard-v1: one-look dips never show VAR
+            if (_igDip.Hold(now, _igHs, _igAs, hs, @as, dipMin, OffSaid)) return;   // dip-guard-v1: one-look dips never show VAR
             if ((ours > prior || opposing > previousOpp) && _igDip.QuietRestore(now, hs, @as, dipMin))
             {
                 _igHs = hs; _igAs = @as;
@@ -757,6 +757,7 @@ namespace SeasonReview
                 if (_goalTheirs) _igTheirCounts.ScorerDelta(opposing, _scorerMenBuf, 0, theirs: true);
                 return;
             }
+            bool told = OffShown;
             if (ours > prior) { _igBeforeOur = prior; _igBeforeTheir = previousOpp; }
             _igHs = hs;
             _igAs = @as;
@@ -769,6 +770,7 @@ namespace SeasonReview
             {
                 bool against = ours == prior;
                 if (!(against ? _goalTheirs : _goalOurs)) { if (_igMode != IgMode.None) DismissInFmGoal("goal taken back"); return; }
+                if (told && against == (_offHome != c.MineHome)) { if (_igMode != IgMode.Var && _igMode != IgMode.None) DismissInFmGoal("goal taken back"); return; }   // off-now-v1
                 ShowInFmVar(now, hs, @as, c.Min, c.Period, against);
                 return;
             }

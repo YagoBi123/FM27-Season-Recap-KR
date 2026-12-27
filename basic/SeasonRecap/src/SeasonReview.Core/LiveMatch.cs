@@ -1548,7 +1548,7 @@ namespace SeasonReview
             if (len <= 0) return 0;
             bool digits = true;
             for (int i = s; i < e; i++) if (!char.IsDigit(raw[i])) { digits = false; break; }
-            if (digits) return len == 1 && raw[s] == '1' ? 1 : 0;
+            if (digits) return len != 1 ? 0 : raw[s] == '1' ? 1 : raw[s] == '2' ? 2 : 0;   // FM's own numbers; 2 seen in a match 12-28 (N. Mendes 22')
 
             if (raw.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0
                 || raw.IndexOf("saved", StringComparison.OrdinalIgnoreCase) >= 0
@@ -1652,7 +1652,7 @@ namespace SeasonReview
         internal static bool IsUnknownNumericIncident(string raw)
         {
             string t = raw.Trim();
-            if (t.Length == 0 || t == "1" || t == "6" || t == "7" || t == "8" || t == "38") return false;
+            if (t.Length == 0 || t == "1" || t == "2" || t == "6" || t == "7" || t == "8" || t == "38") return false;
             for (int i = 0; i < t.Length; i++) if (!char.IsDigit(t[i])) return false;
             return true;
         }
