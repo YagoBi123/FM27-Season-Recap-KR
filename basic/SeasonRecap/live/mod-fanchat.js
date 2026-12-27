@@ -1912,7 +1912,7 @@
     P.varRev = (P.varRev || 0) + 1; // invalidate append-only views, including followers
     highlight('📺', ours ? 'VAR · 골 취소' : 'VAR · 상대 골 취소');
     FEED_AT = 0;
-    emit({sys:'mod', tpl:'📺 VAR 판독 · ' + (ours ? '우리 골 취소' : '상대 골 취소!') + ' (' + us + '-' + ts + ')', x:{raw:1}});
+    emit({sys:'mod', tpl:'🚫 득점 취소 · ' + (ours ? '우리 골' : '상대 골!') + ' (' + us + '-' + ts + ')', x:{raw:1}});
     stSave(true); paint(); try { pxPinPaint(); } catch (eP) { }
   }
 

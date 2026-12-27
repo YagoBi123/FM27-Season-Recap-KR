@@ -600,9 +600,26 @@
   // line that waited more than 6 s is dropped, never shown late.
   function capRead(t) { var n = String(t || '').replace(/\s/g, '').length, len = String(t || '').length; return len <= 46 ? (n <= 24 ? 4000 : 6000) : Math.min(5, Math.ceil(len / 40)) * 5000; }
   function capBusy(now, ms) { return !!(CAP.item && CAP.local !== 'full' && CAP.shownAt && now - CAP.shownAt >= 0 && now - CAP.shownAt < ms); }
+  // void-replay-v1 (PC 맨시티 1-3 파리 12-28: FM showed the goal that did not count once more, and the 비서 only said '경기를 보고 있어요'): nothing is said during a replay, so
+  // the line about the cancelled goal never came up, or went at once. That one line stays while FM shows the scene again. It carries its own score, nothing is read from the replay.
+  var VOID = { mid:'', at:0, end:0, txt:'' };
+  function voidLine(d, now, out) {
+    var m = liveMatchOf(d, true); if (!m || ntSpoilHolding(d)) return false;
+    var mid = [m.date || '', m.home || '', m.away || ''].join('|'), fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev, at = fd && +fd.at;
+    if (ev && fd.id === mid && /^(varus|varthem)$/.test(ev.k) && typeof ev.text === 'string' && ev.text.trim() && at !== VOID.at && at <= now && now - at < 60000) VOID = { mid:mid, at:at, end:at + 90000, txt:ev.text.trim() };
+    if (VOID.mid !== mid || !(VOID.end > now)) return false;
+    if (CAP.mid !== matchKey(m) || CAP.lastText !== VOID.txt || !CAP.item) {
+      CAP.mid = matchKey(m); CAP.lastText = VOID.txt; CAP.lastBeatAt = VOID.at; CAP.shownAt = now; CAP.goal = null; CAP.cells = null; CAP.local = ''; CAP.slack = CAP.waitAt = CAP.dropAt = 0; ALERT.item = null;
+      CAP.item = { id:'cap', kind:'caption', title:(Y.coachName && Y.coachName()) || '비서', sub:VOID.txt, ours:true, ttl:ovTime('cap', 15, 5, 30), goalPin:false, urgent:false };
+    }
+    if (CAP.until !== VOID.end) { CAP.until = VOID.end; if (S.on) S.varDirty = true; }   // the same words again, with their longer time
+    CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none'; out.push(CAP.item);
+    return true;
+  }
   function collectCaption(d, now, out) {
     if ((!hasWord('cap') && !hasWord('capchat')) || !d || d.archive) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
+    if (!m && voidLine(d, now, out)) return;
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
     // cap-more-v1: the web caption (word capchat) also says the half-time line the 비서 already makes, and one closing line.
@@ -844,7 +861,7 @@
       else if (S.capOnAt !== 0) { S.capOnAt = 0; localStorage.removeItem('yagobi.capchat.on'); }
     } catch (_) {}
     if (!S.on || !hasWord('capchat') || hasWord('cap')) { clearChatCaption(); return; }
-    var now = Date.now(), m = liveMatchOf(d), out = [];
+    var now = Date.now(), m = liveMatchOf(d, true), out = [];   // void-replay-v1: a replay too, collectCaption decides
     if (!m || !Number.isSafeInteger(lease) || lease <= now || ntSpoilHolding(d)) {
       clearChatCaption(); return;
     }
@@ -2937,7 +2954,7 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     if (!hasWord('capchat')) collectCaption(d, now, items);
-    if (m) items.forEach(function (it) { if (it.id === 'cap') try { it.say = capSay(d, m, it); } catch (_) { delete it.say; } });
+    var cm = m || liveMatchOf(d, true); if (cm) items.forEach(function (it) { if (it.id === 'cap') try { it.say = capSay(d, cm, it); } catch (_) { delete it.say; } });
     stageWant(m, now);
     if (m && boardWord()) {
       collectStrip(d, m, now, items);
@@ -3395,7 +3412,7 @@
 
   function tick(d) {
     S.lastData = d;
-    if (chatValue && !liveMatchOf(d)) clearChatCaption();
+    if (chatValue && !liveMatchOf(d, true)) clearChatCaption();
     if (S.on && fjWanted()) fjTick(d);
     if (S.varDirty) sendIfNeeded(d);
     if (!d || !d.liveMatch || !d.liveMatch.match || d.liveMatch.match.done || !d.liveMatch.match.live) S.race87 = null;

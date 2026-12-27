@@ -305,7 +305,9 @@ namespace SeasonReview
                 if (_castPathWay == null && !_castPathDone && _castGoalOurs && now >= _castNextPath && _castOn.Contains("path"))
                 {
                     _castNextPath = now.AddSeconds(1);
-                    if (_goalPair is { Theirs: false, Scorer.No: > 0 } told && told.Kind != GoalPair.GoalKind.Own)
+                    var told = _goalPair is { Theirs: false, Scorer.No: > 0 } one && one.Kind != GoalPair.GoalKind.Own ? one : null;
+                    if (told != null && !SameScorer(CastMan(told.Scorer.No.Value)?.name, told.Scorer.Name)) _castPathWhy = "the scorer is not one of our men";   // cast-name-v1: an own goal not yet known as one, by a man with the same shirt number
+                    else if (told != null)
                     {
                         var path = CastMath.PathOf(_castFeed.Ring); string whyNot = CastMath.WhyNoPath(_castFeed.Ring, path, told.Scorer.No.Value, told.Assist?.No ?? 0);
                         // Told only when it ends with FM's own scorer and, when FM names one, his helper.
@@ -315,7 +317,8 @@ namespace SeasonReview
                         {
                             var scene = new CastPath { Path = path };
                             foreach (var touch in path.Touches) scene.Names.Add(CastMan(touch.No) is { } man ? CastName(man.name) : touch.No.ToString(CultureInfo.InvariantCulture));   // the pictures: when it comes on, for a card before it drops them
-                            _castPathWay = scene;
+                            if (scene.Names.Exists(string.IsNullOrWhiteSpace)) { _castPathWhy = "a man on the way has no name"; if ((now - _igShownAt).TotalSeconds > 4) _castPathDone = true; }   // cast-name-v1
+                            else _castPathWay = scene;
                         }
                     }
                     else _castPathWhy = _goalPair is { Scorer.No: > 0 } ? "an own goal" : "FM's scorer has no number";

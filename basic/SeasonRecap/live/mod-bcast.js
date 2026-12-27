@@ -312,6 +312,8 @@
     // three-roles-v1 (jacob 12-26 "겹치는거는 정리하고"): the graphic shows the scene, the 정보판 has the figures, the 비서 says what to do. So nothing here repeats a figure that is on the card,
     // and she keeps quiet where she speaks on her own (the shape they changed to, the line-up, the ones of castUp).
     var a = w[0] || '', b = w[1] || '', c = w[2] || '';
+    // cast-name-v1 (PC 맨시티 1-3 파리 12-28: "가 시작한 공이 골이 됐어"): these lines are about a man, so without his name nothing is said; and the way of an own goal is nobody's good work.
+    if (!a.trim() && NAMED.test(kind) || kind === 'path' && X.own && X.own(d, m)) return;
     if (kind === 'path') X.say(josa(a, '이', '가') + ' 시작한 공이 골이 됐어요. 지금처럼 짧게 이어 가요.', m), X.chat(['패스 ' + c + '번에 끝 ㄷㄷ', a + ' 첫 패스 미쳤다', '교과서네 교과서']);
     else if (kind === 'dir') X.say(a === '가운데' ? '가운데로 많이 가고 있어요. 거기서 한 번 더 빠르게 이어 봐요.' : a + '으로 많이 가고 있어요. 그쪽에서 한 번 더 빠르게 올려 봐요.', m), X.chat([a + '만 파네 ㅋㅋ']);
     else if (kind === 'ring') X.chat(['오늘 ' + a + ' 폼 뭐냐', a + ' ' + b + ' ㄷㄷ']);
@@ -322,6 +324,7 @@
     else if (kind === 'after' && a !== '' && b !== '' && a !== b) X.say(+b > +a ? '바꾼 게 효과가 있어요. 이대로 가요.' : '바꾼 뒤에 슈팅이 줄었어요. 한 번 더 손봐도 좋겠어요.', m);
     else if (LINES[kind]) { var L = LINES[kind](a, b, c); if (L && L.length) X.chat(L); }
   }
+  var NAMED = /^(path|dir|ring|over|more|tail|wall|sprint|dribble|open|keeper|chase|one|ghost|hard|score|bat)$/;
   // cast-scenes-v1: what the fans say to the new ones. None before a free kick: nobody knows how it ends.
   var LINES = {
     tail: function (a, b, c) { return c ? [a + ' ' + b + 'm 킥 봤냐', a + ' 배달 정확하네'] : [a + ' 거기서 때리네 ㄷㄷ']; },

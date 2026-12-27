@@ -5398,6 +5398,7 @@
       // cast-enter-v1 and cast-run-v1: which of the sixteen competitions this match belongs to ('' = none), and our way through its cup
       comp: function (q, g) { return new Promise(function (ok) { loadMod('compday', ok, ok); }).then(function () { var M = window.YG.mods.compday; return M ? M._t.idOf(g.comp, q) : ''; }); },
       road: function (q, g) { return new Promise(function (ok) { loadMod('cupday', ok, ok); }).then(function () { return window.YG.cup ? window.YG.cup.road(q, g) : null; }); },
+      own: function (q, g) { var h = mnMineHome(q, g), o = gwIncGoal(g, h, +(h ? g.hs : g.as) || 0); return !!(o && o.og); },   // cast-name-v1: the last goal of ours was an own goal of theirs
       say: function (tx, g) { if (tx && !state.addonEv && coachCfg().freq !== 'goal') state.addonEv = { id: mcId(g), at: Date.now(), ev: { id: 'addon', k: 'addon', cls: 'chat', title: '중계 화면', pr: 50, text: coachVoice(tx) } }; },
       chat: function (L) { try { if (window.YG.fcCast) window.YG.fcCast(L); } catch (e) { } }
     };
@@ -22113,7 +22114,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // qa522-v1: half time 2+ goals down: honest, not cheery ({gap} = goals behind).
   COACH_LINES.halfLb = { caster: '전반 종료! {gap}골 차, 무거운 45분이었습니다. 후반엔 한 골부터입니다!', busan: '전반 {gap}골 차다… 마 정신 차리자. 한 골부터 따라가재이.', cold: '전반 평가: {gap}골 열세. 역전 확률 낮음. 첫 득점과 추가 실점 방지가 우선입니다.', butler: '주인님, 전반은 {gap}골 차로 크게 밀렸사옵니다. 한 골부터 차근차근 따라가시지요.', idol: '전반은 많이 힘들었어요 ㅠ {gap}골 차… 그래도 한 골씩 가요.', sage: '{gap}골을 잃었으나 아직 45분이 남았느니라. 한 걸음씩 가거라.', calm: '전반은 {gap}골 차로 크게 밀렸어요. 후반엔 한 골부터 따라가요.', fire: '{gap}골 차! 이대로 끝낼 순 없어요. 첫 골부터 빨리 갑시다!', mentor: '{gap}골 차예요. 무리하게 다 뒤집으려 말고, 한 골부터 만들어요.', short: '전반 {gap}골 열세. 첫 골 우선.', cheer: '전반은 많이 힘들었다 ㅠ {gap}골 차… 그래도 한 골씩만 따라가자.', joker: '전반은… 못 본 걸로 할게요. {gap}골 차라 농담할 때가 아니네요. 한 골부터요.', tsun: '{gap}골 차라니, 할 말이 없네요. …한 골부터 넣어요. 그다음 얘기해요.', vet: '{gap}골 차라… 이런 날도 있어. 한 골 넣으면 경기장 공기가 바뀌네.', fm: '{gap}골 차, 솔직히 망겜이에요. 전술 화면 열고 한 골부터 노려요.', mz: '{gap}골 차 실화냐… 일단 한 골만 가보자고.' };
   // VAR lines (the score went back down). Other tones fall back to calm and pass through coachVoice.
-  COACH_LINES.varus = { calm: ['골이 취소됐어요. {us}-{ts}. 아쉽지만 흐름은 우리 쪽이에요.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, 골 취소가 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['골이 취소됐네. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['득점 취소. 현재 {us}-{ts}.'], short: ['골 취소. {us}-{ts}.'], caster: ['아~ 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
+  COACH_LINES.varus = { calm: ['골이 취소됐어요. 점수는 그대로 {us}-{ts}. 아쉽지만 다시 만들어 봐요.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, 골 취소가 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['골이 취소됐네. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['득점 취소. 현재 {us}-{ts}.'], short: ['골 취소. {us}-{ts}.'], caster: ['아~ 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
   COACH_LINES.varthem = { calm: ['상대 골이 취소됐어요. {us}-{ts}. 다시 집중해요.', '살았어요, 상대 골 취소예요. {us}-{ts}. 같은 장면 다시 안 나오게 해요.'], cheer: ['휴, 상대 골 취소됐어! 😮‍💨 {us}-{ts}. 이번엔 진짜 집중하자!', '살았다! 상대 골 취소야. {us}-{ts}. 방금 그 자리 꼭 막자!'], busan: ['휴, 살았다. 골 취소됐다. {us}-{ts}. 정신 차리라!'], vet: ['운이 따랐어. {us}-{ts}. 같은 실수는 두 번 하지 말게.'], fire: ['살았어요! {us}-{ts}. 이번엔 진짜 막아야 해요!'], cold: ['상대 득점 취소. 현재 {us}-{ts}.'], short: ['상대 골 취소. {us}-{ts}.'], caster: ['상대의 골이 취소됩니다! {us}-{ts}!'] };
   // co-say-v1 (jacob 12-23 '비서 말투나 대사 이런거도 더 다듬고 만들어바'): more half-time and full-time lines, each in its own voice. They say
   //   only what the score itself tells (ahead, level, one goal behind; won, drew, lost)
@@ -22198,7 +22199,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   function bsvSync() { try { document.documentElement.classList.toggle('bsv-on', bsvOn()); } catch (e) { } }
   bsvSync();
-  var BSV_CAT_EXT = { goal: '⚽ 득점', lead2: '⚽ 득점', conceded: '🚨 실점', red: '🟥 퇴장', redthem: '🟥 상대 퇴장', inj: '🚑 부상', tired: '🔁 교체 신호', sub: '🔁 교체 신호', subs: '🔁 교체 신호', yellow: '🟨 경고', varus: '📺 VAR', varthem: '📺 VAR', half: '⏱ 하프타임', ht: '⏱ 하프타임' };
+  var BSV_CAT_EXT = { goal: '⚽ 득점', lead2: '⚽ 득점', conceded: '🚨 실점', red: '🟥 퇴장', redthem: '🟥 상대 퇴장', inj: '🚑 부상', tired: '🔁 교체 신호', sub: '🔁 교체 신호', subs: '🔁 교체 신호', yellow: '🟨 경고', varus: '🚫 득점 취소', varthem: '🚫 득점 취소', half: '⏱ 하프타임', ht: '⏱ 하프타임' };
   var BSV_TONE_LBL = { g: '⚽ 득점', r: '🚨 실점·퇴장·부상', y: '🔋 체력·교체', o: '📈 흐름·상대' };
   function coToneNorm(t) { t = String(t || '').trim().toLowerCase(); return /^(g|r|y|o)$/.test(t) ? t : ''; }
   function coToneOf(ev) {
@@ -23670,7 +23671,10 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     if (min >= 40 && min <= 46 && !coachSecondHalfOn(m)) { var b0 = {}, bc = 0; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p.body) { b0[p.name] = p.body; bc++; } }); if (bc) cur.bodyHT = b0; }
     if (c.freq !== 'off' && c.where.live) {
       // talk2-advice-v1 (jacob 12-18 '조언도'): 3-goal lead keeps its rest-the-starters advice
-      if (us > cur.us && us - ts >= 3) ev = { k: 'lead2', cls: 'goal', text: coachWrap({ text: us + '-' + ts + '. 점수에 여유가 있네요. 주전은 쉬게 하고 벤치 선수에게 기회를 주죠.', short: us + '-' + ts + '. 주전 휴식.' }, min) };
+      // own-goal-say-v1 (PC 12-28, our only goal was an own goal of Paris): nobody of ours is praised for it, and no name of theirs is cheered
+      var og = us > cur.us && gwIncGoal(m, mh, us);
+      if (og && og.og) ev = { k: us - ts >= 2 ? 'lead2' : 'goal', cls: 'goal', title: '상대 자책골', text: coachVoice('상대 자책골이에요. ' + (mh ? us + '-' + ts : ts + '-' + us) + '. 운도 따랐으니 이 기회를 살려 봐요.'), short: '상대 자책골. ' + (mh ? us + '-' + ts : ts + '-' + us) + '.' };
+      else if (us > cur.us && us - ts >= 3) ev = { k: 'lead2', cls: 'goal', text: coachWrap({ text: us + '-' + ts + '. 점수에 여유가 있네요. 주전은 쉬게 하고 벤치 선수에게 기회를 주죠.', short: us + '-' + ts + '. 주전 휴식.' }, min) };
       else if (us > cur.us) ev = { k: us - ts >= 2 ? 'lead2' : 'goal', cls: 'goal' };
       else if (rev && rev !== cur.retracted && rev.us === us && rev.ts === ts && rev.n === (rev.ours ? cur.us : cur.ts)) {
         cur.retracted = rev; cur.t2Lead = us - ts;
