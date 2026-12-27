@@ -1930,7 +1930,7 @@ body.v6 .match642 .md-wdl :is(b,i){display:inline-block;min-width:2.6em;text-ali
 body.v6 .match642 .md-mon>summary>.md-note:last-child{min-width:8.4em;text-align:right;font-variant-numeric:tabular-nums}
 body.v6 .match642 .md-past table.md-table.md-fxp{table-layout:fixed}
 body.v6 .match642 .md-rk{flex:0 1 9.5em;min-width:0}body.v6 .match642 .md-rk~b{min-width:3.2em;text-align:right}
-body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-template-columns:24px 150px minmax(0,1fr) auto!important}
+body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-template-columns:24px clamp(130px,28%,215px) minmax(0,1fr) auto!important}
 #view-squad .sqw-n{z-index:1;text-shadow:0 0 3px #17181b,0 1px 2px #17181b;color:rgba(255,255,255,.72)}
 body.v6 #view-now .card.ha-last .hl-sc b>i{font-size:.72em;vertical-align:.1em}
 body.v6 table.fmt-lg td.ps,body.v6 .r2-t td.r2-rk{text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
@@ -2447,3 +2447,10 @@ body.v6 #view-stand .jg-v .ol-card{min-height:0;padding-block:6px}
 body.v6 #view-stand .jg-v .jg-tabs{margin-bottom:8px}
 body.v6 #view-stand .jg-v .jg-tabs button{padding-block:6px}
 }
+html[data-theme=light] body.v6 #main .sq-st.bad{background:#8f1226;color:#fff!important}html[data-theme=light] body.v6 #main .rcare .rc-l em.r{color:#8f1226}
+body.v6 #view-squad .rcare .rc-l b{overflow:hidden;text-overflow:ellipsis}body.v6 .yq-sec>span+span{margin-left:8px;font-weight:600}
+/* popup-check-1227: 이름이 한 글자로 잘리던 '비싼 벤치' 줄은 두 줄로 */
+body.v6 #main .in-row[data-pid]:has(>small+.in-bd){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}body.v6 #main .in-row[data-pid]:has(>small+.in-bd)>small{grid-row:2;grid-column:1;white-space:normal}body.v6 #main .in-row[data-pid]:has(>small+.in-bd)>.in-bd{grid-row:1/3;grid-column:2;align-self:center}
+body.v6 #view-now .ha-xi h3 .xi-form{max-width:118px}body.v6 .wk-a+small{display:inline-block}
+/* 전술판과 공약 창은 밝은 테마에서도 늘 어두운 바탕이라, 글자 색도 어두운 창 것을 쓴다 */
+html[data-theme=light] body.v6 :is(#bdOv,.pl-ov){--bg:#171614;--bg2:#171614;--panel:rgba(255,255,255,.045);--soft:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--faint:#a39d93;--muted:#c3bdb3;--ink:#f1ede4;--hair:rgba(255,255,255,.08);--ok:#66b88e;--warn:#e7b563;--bad:#e08474;--acc:#e3b04b;--acc-rgb:227,176,75;--on-acc:#14100a;color:var(--ink)}

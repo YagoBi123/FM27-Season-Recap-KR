@@ -11239,7 +11239,7 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 .gm-race .gm-rr { grid-template-columns: 20px 22px 18px minmax(0, 1fr) 32px 24px 44px 28px 26px; gap: 5px; }
 .gm-race .gm-rr .gr-wdl { color: var(--muted); font-weight: 600; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
 /* who-pop-v1 (jacob 12-08 '이거 누르면 팝업뜨게해줘 누구인지'): every man of a 'N명' line, one per row */
-.who-box { width: min(460px, 94vw); max-height: 80vh; overflow: auto; }
+.who-box { width: min(620px, 94vw); max-height: 80vh; overflow: auto; }
 .who-box .who-h { margin: 0 44px 10px 0; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .who-box .who-h small { font-size: 12px; font-weight: 600; color: var(--muted); }
 .who-box .who-h.lv-bad small { color: var(--uic1_14_2, #f87171); } .who-box .who-h.lv-warn small { color: var(--uic3_16_2, #eab308); }
@@ -11249,7 +11249,7 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 .who-box .who-list .bf-inj .face, .who-box .who-list .bf-inj .initials { margin-left: -4px; }
 .who-box .who-ft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .bf-k[data-bfwho], .bf-more[data-bfwho] { cursor: pointer; } .bf-k[data-bfwho]:hover, .bf-more[data-bfwho]:hover { text-decoration: underline; text-underline-offset: 3px; }
-.who-box .who-list .bf-inj .who-pos { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--hair); border-radius: 5px; padding: 0 5px; margin-left: 2px; }
+.who-box .who-list .bf-inj .who-pos { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--hair); border-radius: 5px; padding: 0 5px; margin-left: 2px; } .who-box .who-list .bf-inj :is(.who-pos, em) { white-space: nowrap; } .who-box .who-list .bf-inj em + em { margin-left: 16px; min-width: 88px; }
 /* al-slim-v1 (jacob 12-08 17:16 KST "너무 가린다": a big donation card filled the overlay chat. The fan chat module gives the high donation
    tiers a tall card (min-height 74–190px, column layout) and that min-height beat the bar's max-height): inside the overlay every alert
    kind (any donation tier, subscription, achievement) is one slim line. */

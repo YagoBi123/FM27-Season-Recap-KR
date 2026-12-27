@@ -1609,14 +1609,17 @@ html[data-uiskin="claude-isle"] body.v6 #main .rv-tabs button.on *{color:#37003c
 html[data-uiskin="claude-isle"] body.v6 #main .view .card:not(.v6fmt){border-color:#642a6d;border-radius:8px}
 html[data-uiskin="claude-isle"] body.v6 #main#main .view .card>h3:first-child{--pv:16px;--ph:18px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:42px;margin:calc(var(--pv)*-1) calc(var(--ph)*-1) 14px;padding:6px var(--ph);border:0;border-radius:7px 7px 0 0;background:#4b1258;color:#fff;font-size:17px;font-weight:900;letter-spacing:-.04em;box-shadow:none}
 @media(max-width:1500px){html[data-uiskin="claude-isle"] body.v6 #main#main .view :is(.value642,.yroom-cols>.stack) .card>h3:first-child{--pv:12px;--ph:12px}}
-html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper:not(.np2-tab,.np2-dark) :is(p,li,td,.pp-lead,.pp-body,.pp-end,.np2-n,.np2-g,.np2-x,.np2-x b,.np2-g b){color:#f3eaf4}html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper:not(.np2-tab,.np2-dark) :is(.pp-sub,
+html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper:not(.np2-tab,.np2-dark) :is(.ofs,
+html[data-uiskin="claude-isle"] .bk-page,
+html[data-uiskin="claude-isle"] .bk-page :is(b,strong,h2,h3,h4,h5,h6,span,i,div),
+html[data-uiskin="claude-isle"] .bk-nav :is(button,span)):not(.ofs-flag,.ofs-flag *,.jg *,[class*=pitch] *,.pl *,.pr-bd *,.rn *){color:#f3eaf4}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper:not(.np2-tab,.np2-dark) :is(p,li,td,.pp-lead,.pp-body,.pp-end,.np2-n,.np2-g,.np2-x,.np2-x b,.np2-g b){color:#f3eaf4}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper:not(.np2-tab,.np2-dark) :is(.pp-sub,
 html[data-uiskin="claude-isle"] .pp-by,
 html[data-uiskin="claude-isle"] cite,
 html[data-uiskin="claude-isle"] .np2-k2 small,
 html[data-uiskin="claude-isle"] .np2-fm small,
 html[data-uiskin="claude-isle"] .np2-ha,
 html[data-uiskin="claude-isle"] .np2-ha span,
-html[data-uiskin="claude-isle"] small,
+html[data-uiskin="claude-isle"] small:not(.r small),
 html[data-uiskin="claude-isle"] em,
 html[data-uiskin="claude-isle"] .pp-letters b,
 html[data-uiskin="claude-isle"] [class*=pp-grades] span,
@@ -1630,7 +1633,7 @@ html[data-uiskin="claude-isle"] .np2-ha b,
 html[data-uiskin="claude-isle"] .np2-tb span,
 html[data-uiskin="claude-isle"] .np2-g small,
 html[data-uiskin="claude-isle"] .np2-x small,
-html[data-uiskin="claude-isle"] .bk-tabs button:not(.on)){color:#dcc6df}html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper:not(.np2-tab,.np2-dark) .pp-news span{color:#04f58a}html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper:not(.np2-tab,.np2-dark) .rel i{color:#ffd166}html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper .np2-tools :is(.np2-pick,.pp-zoom){background:#5a1d63;border-color:#7d3f87;color:#fff}html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper .np2-pick button:not(.on){background:none;color:#dcc6df}html[data-uiskin="claude-isle"] body.v6 #main#main#main#main .view .card.paper .np2-pick button.on{background:#fff;color:#37003c}
+html[data-uiskin="claude-isle"] .bk-tabs button:not(.on)){color:#dcc6df}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper:not(.np2-tab,.np2-dark) .pp-news span{color:#04f58a}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper:not(.np2-tab,.np2-dark) .rel i{color:#ffd166}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper .np2-tools :is(.np2-pick,.pp-zoom){background:#5a1d63;border-color:#7d3f87;color:#fff}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper .np2-pick button:not(.on){background:none;color:#dcc6df}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper .np2-pick button.on{background:#fff;color:#37003c}html[data-uiskin="claude-isle"] body.v6 :is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov):is(#main,.pp-ov) .card.paper:not(.np2-tab,.np2-dark) .rn :is(b,small){color:#2c2620}
 html[data-uiskin="claude-isle"] body.v6 #main#main .view .card:is(.ylist,.yregulars)>h3:first-child{--pv:12px;--ph:14px}
 html[data-uiskin="claude-isle"] body.v6 #main#main .view .card.rt3>h3:first-child{--pv:14px}
 html[data-uiskin="claude-isle"] body.v6 #main#main .view .card.rv>h3:first-child{--pv:0px}

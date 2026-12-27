@@ -31223,7 +31223,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var br = box.getBoundingClientRect(), w = br.width, H = window.innerHeight, cap = w >= 900 ? 860 : w >= 560 ? 720 : 0, cs = getComputedStyle(box);
     var room = H - Math.max(20, br.top) - 20, own = cs.overflow === 'hidden' || /flex|grid/.test(cs.display);   // a window that lays out its own scrolling list keeps it
     box.classList.add('pf');
-    if (own) { var mh = parseFloat(cs.maxHeight); if (cs.overflow !== 'hidden' && mh > 0) box.style.height = Math.min(mh, room) + 'px'; }   // e.g. 찾기: always its full height, the list scrolls
+    if (own) { var mh = parseFloat(cs.maxHeight); if (cs.overflow !== 'hidden' && mh > 0 && /px$/.test(cs.maxHeight)) box.style.height = Math.min(mh, room) + 'px'; }   // e.g. 찾기: always its full height, the list scrolls
     else if (cap) { var hh = Math.min(cap, H - 40) + 'px', shrt = br.height < cap * .85 && !box.querySelector('[role=tab],[class*=tabs]'); box.classList.add('pf-fix'); if (shrt) { box.classList.add('pf-short'); box.style.maxHeight = hh; } else box.style.height = hh; }   // pf-short-v1: a short window without tabs keeps its own height (빅매치 특집 was half empty)
     var g = document.createElement('i'); g.className = 'pf-grip'; g.title = '끌어서 옮기기'; box.insertBefore(g, box.firstChild);
     var k = pfKind(ov), xy = pfXY()[k]; if (xy) pfClamp(box, +xy[0] || 0, +xy[1] || 0);
