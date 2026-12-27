@@ -499,12 +499,14 @@
       im.src = src;
     });
   }
+  var before = Promise.resolve();   // a title and the win after it reach FM in the order they were asked for, whichever pictures were read first
   function play(key, id, order, body, pics, short, refused, pair) {
     var now = Date.now(), len = /^[wpxc]\|/.test(key) ? 0 : (short ? SHORT : LEN[id] || (COMPC.test(id) ? 6.4 : 5)) * 1000 + 500; if (len) busyTill = Math.max(busyTill, now + 1500) + len;   // wall-only-v1: a win and the MOM wait for FM's team talk, nothing waits for them
-    Promise.all([packed(key, id, order, body, pics), pair && packed(pair.key, pair.id, 2, pair.body, pair.pics)]).then(function (p) {
+    var mine = Promise.all([packed(key, id, order, body, pics), pair && packed(pair.key, pair.id, 2, pair.body, pair.pics)]), ahead = before;
+    before = mine.then(function (p) { return ahead.then(function () { return p; }); }).then(function (p) {
       if (p[1]) p[0].with = p[1];   // both parts in one post: they start and end together
       post({ play: p[0] }, function () { busyTill -= len; if (refused) refused(); });   // switched off in FM: nothing to wait for
-    });
+    }).catch(function () { });
   }
   function packed(key, id, order, body, pics) {
     var names = Object.keys(pics || {}).filter(function (k) { return pics[k]; });
