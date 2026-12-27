@@ -75,7 +75,7 @@ internal static class Program
         var way = Show("run", "여기까지 온 길", "", "우리 컵", "", ("3라운드", "2-1", "", 0, 0), ("4라운드", "3-0", "", 0, 0), ("5라운드", "1-1", "승부차기", 0, 0), ("8강", "", "", 0, 1), ("준결승", "", "", 0, 2), ("결승", "", "", 0, 2)); yield return new CastRun { S = way };
         yield return new CastPoint { S = Show("point", "우승 포인트", "한 골 더 넣으면 우승 확정", "", "") };
         yield return new CastDuel { S = Show("duel", "윤태오", "Miller", "우리 공격수", "상대 수비수", ("14", "시즌 골", "2", 0, 1), ("7.4", "평점", "7.1", 0, 1), ("16", "스피드", "13", 0, 1), ("11", "몸싸움", "16", 0, 2)) };
-        yield return new CastRace { S = Show("race", "30경기까지 모은 승점", "", "", "", ("", "올해 우리", "", 61, 1), ("", "작년 우리", "", 52, 0), ("", "우리 최고 시즌", "", 58, 0)) };
+        yield return new CastRace { S = Show("race", "작년보다 9점 많아요", "30경기까지", "리그", "", ("", "올해 우리", "", 61, 1), ("", "작년 우리", "", 52, 0), ("", "우리 최고 시즌", "", 58, 0)) };
         var flow = Show("flow", "흐름이 넘어왔어요", "우리", "", "상대"); for (int i = 0; i < 20; i++) flow.Rows.Add(new CastStore.Row { V = i < 11 ? -2 - 2 * Math.Sin(i * .5) : 1 + (i - 11) * .5, A = i % 10 == 4 ? (i + 1) * 3 + "′" : "" }); flow.At = 11; yield return new CastFlip { S = flow };
     }
 

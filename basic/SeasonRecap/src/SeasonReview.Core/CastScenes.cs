@@ -366,31 +366,34 @@ namespace SeasonReview
         }
     }
 
-    /// <summary>10. 따라잡아야 할 기록 선. Rows: B = name, V = points, On = this season; Mark = the line, Tag = its words.
-    /// race-small-v1 (jacob 12-26, a wide plate over FM's half-time figures: "가려"): one small card in the empty left end of the head strip of FM's result page, beside the crests.</summary>
-    internal sealed class CastRace : CastScene
+    /// <summary>10. 승점 비교. Title = what it comes to, Sub = after how many matches, Tag = the league. Rows: B = name, V = points, On = this season.
+    /// race-small-v1 (jacob 12-26, a wide plate over FM's half-time figures: "가려"): one small card in the empty left end of the head strip of FM's result page, beside the crests.
+    /// race-clear-v1 (jacob 12-27 "이거 디자인도 좀 고치자", "기본 보라로하고 리그 로고든 머든 나오는게좋을거같아"): always the first purple, the logo of the league on a light tile, every figure in one column.</summary>
+    internal sealed class CastRace : CastTable
     {
-        internal const float X = 34, Y = 98, Wide = 446, High = 112;   // the club's name begins at 530, the line-ups under 224
-        internal CastStore.Show S;
+        internal const float X = 34, Y = 98, Wide = 446, High = 122;   // the club's name begins at 530, the line-ups under 224
+        private const float Tile = 82, Top = 32, Row = 28;
+        private static readonly CastTone Purple = new();
         internal CastRace() { Kind = "race"; Length = 9f; }
         internal override string Place => "race"; internal override bool Low => false;
-        internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
+        internal override void Draw(CastInk k, CastTone worn, ICastEye eye, float t)
         {
-            const float x0 = X + 132, row = 25; int n = Math.Min(3, S.Rows.Count); float e = Ease(t, 0, .4f), run = Ease(t, .3f, 1.5f), h = High - (3 - n) * row; double most = double.IsNaN(S.Mark) ? 1 : S.Mark;
+            var c = Purple; int n = Math.Min(3, S.Rows.Count), back = Mix(c.Deep, c.Main, .5f); float e = Ease(t, 0, .4f), run = Ease(t, .3f, 1.4f), h = High - (3 - n) * Row, x = X + Tile, w = Wide - Tile; double most = 1;
             foreach (var r in S.Rows) most = Math.Max(most, r.V);
-            float At(double v) => x0 + (float)(v / (most * 1.05)) * (X + Wide - 12 - x0);
-            k.Card(X, Y, Wide, h); Plate(k, c, X, Y, Wide, h, e, 10); k.Say(S.Title, X + 14, Y + 17, 240, 18, c.Text, e);
+            k.Card(X, Y, Wide, h); k.Box(X, Y, Tile, h, 10, 0, 0, 10, 0xf6f2fa, e); k.Box(x, Y + Top - 1, w, h - Top + 1, 0, 0, 10, 0, back, e);
+            k.Field(x, Y, w - 10, Top, 0, 0, c.From, c.To, e); k.Box(X + Wide - 11, Y, 11, Top, 0, 10, 0, 0, c.To, e);
+            // the logo of the league; our crest where there is none, the first letter where there is neither
+            Crest(k, Has.Contains("#l") ? "#l" : "#u", S.Tag, c.From, X + Tile / 2, Y + h / 2, 62, e, t);
+            float side = Math.Min(130, Em(S.Sub) * 14.5f + 2); k.Say(S.Title, x + 12, Y + Top / 2, w - side - 32, 18, c.On, e); k.Say(S.Sub, X + Wide - 12 - side, Y + Top / 2, side, 14.5f, c.On, e, 1);
+            const float bar = X + Tile + 116, end = X + Wide - 72;
             for (int i = 0; i < n; i++)
             {
-                var r = S.Rows[i]; float top = Y + 34 + i * row, x = At(r.V * run); bool us = r.On == 1, inside = x - x0 > 64;
-                float end = inside ? x - 6 : x + 62; if (!double.IsNaN(S.Mark) && At(S.Mark) is var line && end > line - 6 && end - 56 < line + 6) end = line - x0 > 70 ? line - 8 : line + 64;   // never under the yellow line (jacob 12-26, a picture)
-                k.Say(r.B, X + 14, top + 10, 110, 16, us ? c.Text : c.Dim, e);
-                if (us) k.Field(x0, top, x - x0, 21, 0, 0, c.From, c.To, e); else k.Box(x0, top, x - x0, 21, 3, Mix(c.Main, 0xffffff, .42f), e);
-                k.Say((int)Math.Round(r.V * run) + "점", end - 56, top + 10, 56, 16, 0xffffff, e * Seg(t, .6f, .3f), 1);
+                var r = S.Rows[i]; bool us = r.On == 1; float cy = Y + Top + 3 + Row * i + Row / 2, tall = us ? 18 : 11, len = (float)(r.V / most) * (end - bar) * run;
+                k.Say(r.B, x + 12, cy, 100, us ? 17 : 15.5f, us ? c.Text : c.Dim, e);
+                k.Box(bar, cy - tall / 2, end - bar, tall, 3, Mix(back, c.Text, .09f), e);
+                if (us) k.Field(bar, cy - tall / 2, len, tall, 0, 0, c.From, c.To, e); else k.Box(bar, cy - tall / 2, len, tall, 3, Mix(back, c.Text, .42f), e);
+                k.Say((int)Math.Round(r.V * run) + "점", X + Wide - 66, cy, 54, us ? 21 : 17, us ? c.Text : c.Dim, e, 1);
             }
-            if (double.IsNaN(S.Mark)) return;
-            float b = Ease(t, 1f, .4f), mx = At(S.Mark), w = Em(S.Tag) * 15 + 20;
-            k.Line(mx, Y + 28, mx, Y + h - 6, 0xffd84d, b, 3); k.Box(X + Wide - 10 - w, Y + 5, w, 24, 6, 0xffd84d, b); k.Say(S.Tag, X + Wide - 10 - w + 4, Y + 17, w - 8, 15, 0x2a1500, b, 0);
         }
     }
 

@@ -428,7 +428,7 @@ namespace SeasonReview.Tests
                 new CastTower { S = Show("tower", "", "", ("19", "맨체스터 유나이티드", "19", 0), ("20", "맨체스터 유나이티드", "23", 1), ("21", "Wolverhampton", "20", 0)) },
                 new CastLead(Show("lead", "Yalcouyé-Kristian", "Kristiansen", ("1", "Kristiansen-Longname", "1", 0), ("19", "Yalcouyé-Kristian-Lon", "23", 1), ("20", "Wolverhampton", "19", 0))) { Face = "a" },
                 new CastDuel { Face = "a", S = Show("duel", "Kristiansen-Longname", "Yalcouyé", ("10위", "최근 5경기 승리", "9위", 2), ("22", "시즌 골", "4", 1), ("0", "시즌 도움", "0", 0), ("7.0", "평점", "7.7", 2), ("15", "스피드", "14", 1)) },
-                new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "37경기까지 모은 승점", "", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) } })
+                new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "최고 시즌보다 100점 적어요", "46경기까지", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) }, new CastRace { S = Show("race", "작년과 승점이 같아요", "5경기까지", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0)) } })
             foreach (string league in scene is CastTable ? new[] { "", "epl", "liga", "bund", "seri" } : new[] { "" })
             {
                 if (scene is CastTable table) { table.S.League = league; if (league.Length > 0) foreach (string key in new[] { "#l", "#u", "#0", "#1", "#2" }) table.Has.Add(key); }

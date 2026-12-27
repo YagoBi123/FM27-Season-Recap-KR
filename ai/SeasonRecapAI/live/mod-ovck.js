@@ -826,7 +826,7 @@
     ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록']]],
     ['경기 흐름', [['combo', '패스 콤보'], ['siege', '몰아붙인 시간'], ['back', '바로 되찾기'], ['best', '오늘 최고 기록 띠'], ['flow', '흐름 뒤집힘'], ['tower', '실시간 순위'], ['run', '컵에서 여기까지 온 길'], ['point', '우승·승격 포인트']]],
     ['전술', [['over', '상대를 넘긴 패스'], ['more', '수적 우위'], ['count', '역습 시계'], ['turn', '상대가 바꿨다'], ['after', '전술 바꾼 뒤'], ['offside', '오프사이드 선'], ['cross', '크로스가 떨어진 자리'], ['pen', '페널티킥 차기 직전']]],
-    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '기록 선']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,lead,run,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = 'lead,run,' + CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
+    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '승점 비교']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,lead,run,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = 'lead,run,' + CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
   // A list saved before cast-scenes-v1 (no v2 in it) has the new ones on as well, as CastStore.Full does.
   function castOn(v) {
     var L = String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(','), none = L.indexOf('none') >= 0;

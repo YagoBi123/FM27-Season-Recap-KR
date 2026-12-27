@@ -1,5 +1,5 @@
 /* laliga-cast-v1 (jacob 12-26 "일곱 가지", "서로의 시너지가나게"): WHEN the broadcast graphics that need the page's figures come, and with what in them:
-   흐름이 뒤집힌 순간 (flow), 실시간 순위 (tower), 득점 순위 (lead), 기록 선 (race), 오늘의 맞대결 (duel), 승격 포인트 (point). The pictures are drawn inside FM
+   흐름이 뒤집힌 순간 (flow), 실시간 순위 (tower), 득점 순위 (lead), 승점 비교 (race), 오늘의 맞대결 (duel), 승격 포인트 (point). The pictures are drawn inside FM
    (ReportPanel.InFmCast.cs), which also has the last word on the moment. What was shown is taken up by the 비서 (one line) and the fan chat (two).
    A figure that is not known = no graphic. No forecast and no win % anywhere. Loaded by app.js during our match only; writes nothing to a save. */
 (function () {
@@ -55,13 +55,19 @@
     if (o.down > 0 && now.high > n - o.down && range(o.rows, o.opp, 1, 0).high <= n - o.down) return { title: '강등 위기', sub: '이대로 끝나면 강등이에요', k: 'down', bad: 1 };
     return null;
   }
-  // The points of this season against the same number of matches in earlier ones. seas: [{season, pts:[3, 0, 1 …]}], cur: the same for this season.
-  function race(cur, seas, prev) {
+  // The league most of these matches were in.
+  function mostly(games) {
+    var by = {}, best = ''; games.forEach(function (g) { var k = String(g.comp || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f가-힣]/g, ''); if (k) by[k] = (by[k] || 0) + 1; });
+    Object.keys(by).forEach(function (k) { if (!best || by[k] > by[best]) best = k; }); return best;
+  }
+  // The points of this season against the same number of matches in earlier ones. seas: [{season, lg, pts:[3, 0, 1 …]}], cur: the same for this season.
+  // same-league-v1 (jacob 12-27 "최고시즌은 하위리그고", "그러면 다르니까"): only seasons in the league we play in now; a season whose league is not known is left out.
+  function race(cur, seas, prev, lg) {
     var n = cur.length, sum = function (a) { return a.slice(0, n).reduce(function (t, x) { return t + x; }, 0); }; if (n < 5) return null;
-    var full = seas.filter(function (s) { return s.pts.length >= n; }), ly = full.filter(function (s) { return s.season === prev; })[0]; if (!ly) return null;
-    var rows = [{ b: '올해 우리', v: sum(cur), on: 1 }, { b: '작년 우리', v: sum(ly.pts) }], best = full.filter(function (s) { return s !== ly; }).sort(function (a, b) { return sum(b.pts) - sum(a.pts); })[0];
-    if (best) rows.push({ b: '우리 최고 시즌', v: Math.max(sum(best.pts), rows[1].v) });
-    return { n: n, rows: rows, d: rows[0].v - rows[1].v };
+    var full = seas.filter(function (s) { return lg && s.lg === lg && s.pts.length >= n; }), ly = full.filter(function (s) { return s.season === prev; })[0], best = full.slice().sort(function (a, b) { return sum(b.pts) - sum(a.pts); })[0]; if (!best) return null;
+    var rows = [{ b: '올해 우리', v: sum(cur), on: 1 }]; if (ly) rows.push({ b: '작년 우리', v: sum(ly.pts) });
+    if (!ly || sum(best.pts) > sum(ly.pts)) rows.push({ b: '우리 최고 시즌', v: sum(best.pts) });   // last year was the best: said once
+    var d = rows[0].v - rows[1].v; return { n: n, rows: rows, d: d, last: !!ly, title: (ly ? '작년' : '최고 시즌') + (d ? '보다 ' + Math.abs(d) + '점 ' + (d > 0 ? '많아요' : '적어요') : '과 승점이 같아요') };
   }
   // Two men side by side: only figures both have. a, b: {goals, assists, rating, attrs}
   var ATTR = { D: [['Strength', '몸싸움'], ['Pace', '스피드'], ['JumpingReach', '점프']], M: [['Passing', '패스'], ['Stamina', '체력'], ['Tackling', '태클']], F: [['Pace', '스피드'], ['Strength', '몸싸움'], ['Dribbling', '드리블']] };
@@ -237,13 +243,13 @@
   function season(d, m, X, q, us, them) {
     if (party(d, X, q, us, them)) return;
     var H = X.history(d), today = String(m.date || d.gameDate || '').slice(0, 10), won = function (g) { return g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; }, sort = function (a) { return a.slice().sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); }); }; if (!H) return;
-    var cur = sort(H.cur.filter(function (g) { return String(g.date).slice(0, 10) < today; })).map(won), me = (d.table || []).filter(function (r) { return r.mine; })[0];
+    var cur = sort(H.cur.filter(function (g) { return String(g.date).slice(0, 10) < today; })), lg = mostly(cur), me = (d.table || []).filter(function (r) { return r.mine; })[0];
     if (!me || (+me.played || 0) !== cur.length && (+me.played || 0) !== cur.length + 1) return;   // our own record has gaps: no comparison
-    cur.push(us > them ? 3 : us === them ? 1 : 0);
+    cur = cur.map(won); cur.push(us > them ? 3 : us === them ? 1 : 0);
     var yr = function (s) { return +(/\d{4}/.exec(String(s || '')) || [0])[0]; }, keys = Object.keys(H.seas), prev = keys.filter(function (s) { return yr(s) === yr(d.season) - 1; })[0];
-    var r = race(cur, keys.map(function (s) { return { season: s, pts: sort(H.seas[s]).map(won) }; }), prev); if (!r) return;
-    var end = (d.seasonLines || []).filter(function (l) { return l && l.season === prev && l.club === d.club && l.points > 0; })[0];
-    show('race', q.id, { title: r.n + '경기까지 모은 승점', rows: r.rows, mark: end ? end.points : null, tag: end ? '작년 최종 ' + end.points + '점' : '', wait: 90 }, d, m, X, '', r.d > 0 ? ['작년보다 승점 ' + r.d + '점 많음', '올해는 다르다'] : r.d < 0 ? ['작년 이맘때보다 ' + -r.d + '점 모자라네', '다음 경기 꼭 이기자'] : ['작년이랑 똑같네 ㅋㅋ']);
+    var r = race(cur, keys.map(function (s) { return { season: s, lg: mostly(H.seas[s]), pts: sort(H.seas[s]).map(won) }; }), prev, lg); if (!r) return;
+    var talk = !r.last ? null : r.d > 0 ? ['작년보다 승점 ' + r.d + '점 많음', '올해는 다르다'] : r.d < 0 ? ['작년 이맘때보다 ' + -r.d + '점 모자라네', '다음 경기 꼭 이기자'] : ['작년이랑 똑같네 ㅋㅋ'];
+    dressed(d, X, q, { title: r.title, sub: r.n + '경기까지', rows: r.rows, wait: 90 }, { u: X.crest(d, d.club) }).then(function (b) { show('race', q.id, b, d, m, X, '', talk); });
   }
 
   // Today's duel: two men when both have figures of this season, else the two clubs of the table.
