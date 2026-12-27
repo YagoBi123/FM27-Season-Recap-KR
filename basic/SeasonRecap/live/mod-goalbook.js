@@ -125,9 +125,13 @@
     const C = G.decode(c), T = G.teams(C); if (!T || C.fr.length < 6) return null;
     let g = C.fr.findIndex((f, i) => i > 2 && (f.bx <= .012 || f.bx >= .988) && f.by >= .4 && f.by <= .6); if (g < 0) g = C.fr.length - 1;
     const goal = { x: C.fr[g].bx < .5 ? 0 : 1, y: .5 }, shot = no ? shotOf(C, T, g, no) : null; let R = touches(C, T, g);
-    if (shot) { R = R.filter(r => r.i <= shot.i); const l = R[R.length - 1]; if (l && l.n === no) l.b = shot.b; else R.push({ n: no, a: shot.b, b: shot.b, i: shot.i }); }
-    const last = R.length ? R[R.length - 1] : null;
-    return { passes: Math.max(0, R.length - 1), dist: shot ? Math.round(metres(last.b, goal)) : null, sure: !!shot, t: C.fr[g].t, g, R };
+    if (shot) { R = R.filter(r => r.i <= shot.i); const l = R[R.length - 1]; if (l && l.n === no) { l.b = shot.b; l.j = shot.i; } else R.push({ n: no, a: shot.b, b: shot.b, i: shot.i }); }
+    // A ball lying still for a second and a half is a free kick, a corner or a spot kick: the goal starts there, not with the play before it.
+    const F = C.fr; let dead = -1;
+    for (let j = shot ? shot.i : g - 1; j > 0 && dead < 0; j--) { let k = j; while (k > 0 && metres({ x: F[k - 1].bx, y: F[k - 1].by }, { x: F[j].bx, y: F[j].by }) <= .4) k--; if (F[j].t - F[k].t >= 1500) dead = j; }
+    if (dead >= 0) { const b = { x: F[dead].bx, y: F[dead].by }, S = R.filter(r => (r.j || r.i) >= dead - 1); if (S.length) R = S; if (R[0] && metres(R[0].a, b) > 4 && R[0].i <= dead) R[0].a = b; }
+    const last = R.length ? R[R.length - 1] : null, fk = !!shot && dead >= 0 && R.length === 1 && metres(last.b, { x: F[dead].bx, y: F[dead].by }) <= 3 && metres(last.b, goal) > 16.5;
+    return { passes: Math.max(0, R.length - 1), dist: shot ? Math.round(metres(last.b, goal)) : null, sure: !!shot, fk, t: C.fr[g].t, g, R };
   }
   // Who had the ball on the way to the goal, one entry a man: { n, a: where he got it, b: where he let it go }.
   // A ball that only flies past a man is not his touch, and a defender or keeper takes it away only by keeping it (goal-hall-v1: the keeper beside the shot used to wipe the whole move).
@@ -136,7 +140,7 @@
     who.forEach((p, i) => {
       if (!p) return; if (p.k !== T.scorer) { const q = who[i - 1]; held = q && q.k === p.k ? held + 1 : 1; if (held >= 3) R = []; return; } held = 0;
       const same = q => q && q.k === p.k && q.n === p.n, at = { x: F[i].bx, y: F[i].by }, l = R[R.length - 1]; if (!same(who[i - 1]) && !same(who[i + 1]) && !turned(i)) return;
-      if (l && l.n === p.n) l.b = at; else R.push({ n: p.n, a: at, b: at, i });
+      if (l && l.n === p.n) { l.b = at; l.j = i; } else R.push({ n: p.n, a: at, b: at, i });
     });
     return R;
   }
