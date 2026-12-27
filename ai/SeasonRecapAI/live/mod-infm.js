@@ -2901,22 +2901,23 @@
   // erase a user's set= or part.*= choices. After removal send a reset, even on retry.
   var styleSlots = { ovfjc: 'scorer', ovpp: 'pp', ovtop: 'top', ovgoal: 'goal', cap: 'cap', ovother: 'other' };
   function readOvParts() {
-    var raw;
-    try { raw = localStorage.getItem('yagobi.ovparts'); } catch (e) { return null; }
-    if (raw == null && !S.hadParts) return null;
+    var raw, deco = '', one = Y.single || function () { return ''; };   // singles-v1: a single piece goes to FM under its own word; the 비서 frame goes along
+    try { raw = localStorage.getItem('yagobi.ovparts'); deco = one('frame', localStorage.getItem('yagobi.coframe')); } catch (e) { return null; }
+    if (raw == null && !deco && !S.hadParts) return null;
     S.hadParts = true;
     raw = raw || '';
-    if (S.partsRaw === raw) return S.parts;
-    var out = { goal: '', top: '', scorer: '', pp: '', cap: '', other: '' }, tok = raw.split(/\s+/);
+    if (S.partsRaw === raw + '|' + deco) return S.parts;
+    var out = { goal: '', top: '', scorer: '', pp: '', cap: '', other: '', frame: deco }, tok = raw.split(/\s+/);
     for (var i = 0; i < tok.length; i++) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
-      var slot = styleSlots[m[1]], id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
+      var slot = styleSlots[m[1]], own = one(m[1], m[2]); if (own) { out[slot] = own; continue; }
+      var id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
       if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(id) ||
           (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|marquee|dancheong|wave|stained|origami|scratch|thunder|blossom|cake|s\d\d|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
-    S.partsRaw = raw;
+    S.partsRaw = raw + '|' + deco;
     return (S.parts = out);
   }
 

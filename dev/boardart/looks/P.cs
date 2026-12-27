@@ -1,6 +1,7 @@
 // Paints the 정보판, the 비서, the scorer card and the records box in every overlay theme with the game's own painters, for looks.js.
 // dotnet run -- <infm folder> <out.json>
 using System; using System.IO; using System.Linq; using System.Collections.Generic; using System.Text.Json; using SeasonReview;
+using Single = SeasonReview.Single;
 const float Sc = 2f; int Shirt = Convert.ToInt32(Environment.GetEnvironmentVariable("LOOK_CLUB") ?? "1d4fa8", 16);   // the club that the sets cut from the shirt are shown in
 string infm = args[0];
 // LOOK_FIELDS=<folder>: only the fields of the competitions' sets (CompArt.cs) as <id>-<p|f>.ppm, for the web pieces (dev/ovt/comp.py)
@@ -23,6 +24,35 @@ const string Say = "{\"g\":\"흐름\",\"p\":[[[\"지금 흐름이 좋아요. \",
 // LOOK_FACE: a picture for the faces, "<w> <h>\n" and RGBA, to look at the cards with a photo; the pictures of the settings window have none
 BoardArt.Picture face = default; if (Environment.GetEnvironmentVariable("LOOK_FACE") is { Length: > 0 } raw) { var all = File.ReadAllBytes(raw); int nl = Array.IndexOf(all, (byte)10); var wh = System.Text.Encoding.ASCII.GetString(all, 0, nl).Split(' '); face = new BoardArt.Picture { W = int.Parse(wh[0]), H = int.Parse(wh[1]), Rgba = all[(nl + 1)..] }; }
 string scorer = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scorer.json"));
+Single.Source = () => File.OpenRead(Path.Combine(infm, "singles.bin"));
+// LOOK_SINGLES=<folder>: the coin shop's single pieces (Singles.cs) as <id>-<what>.pam, for dev/singles/sheet.py
+if (Environment.GetEnvironmentVariable("LOOK_SINGLES") is { Length: > 0 } singles)
+{
+    float sc = float.Parse(Environment.GetEnvironmentVariable("LOOK_SCALE") ?? "2", System.Globalization.CultureInfo.InvariantCulture); var clock = System.Diagnostics.Stopwatch.StartNew();
+    void Save(string name, BoardArt.Picture p) { if (p.Rgba == null) return; using var f = File.Create(Path.Combine(singles, name + ".pam")); f.Write(System.Text.Encoding.ASCII.GetBytes($"P7\nWIDTH {p.W}\nHEIGHT {p.H}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n")); f.Write(p.Rgba); }
+    BoardArt.Voice Say1(string json, BoardArt.Tone tone, Single deco, int page, bool joined = false, BoardArt.Tone row = null) { var v = BoardArt.Voice.Read(json); v.Joined = joined; v.Skin = tone; var all = v.Split(plain); var p = all[Math.Min(page, all.Length - 1)]; p.Skin = tone; p.Deco = deco; p.Row = row; return p; }
+    void Voice(string id, BoardArt.Tone tone, Single deco, string json, string which, int page = 0) { var p = Say1(json, tone, deco, page); var art = plain.Faced(tone?.Wear ?? ""); Save(id + "-photo" + which, p.Portrait(art, sc, face)); Save(id + "-plate" + which, p.Plate(art, sc, "71′")); Save(id + "-words" + which, p.Words(art, sc, "71′")); }
+    const string Man = "{\"g\":\"교체\",\"p\":[[[\"설영우\",1],[\" 체력이 \",0],[\"58%\",2],[\"예요. 오른쪽을 바꿔 줄 때예요.\",0]]],\"z\":{\"t\":\"man\",\"n\":\"설영우\",\"nm\":\"설영우\",\"no\":22,\"st\":[[\"58%\",\"체력\"],[\"6.4\",\"평점\"]]}}";
+    foreach (string id in Single.Ids.OrderBy(v => v))
+    {
+        var one = Single.Of(id); var tone = one.Is == Single.Kind.Frame ? null : BoardArt.Wear(id, Shirt); var art = plain.Faced(tone?.Wear ?? ""); clock.Restart();
+        switch (one.Is)
+        {
+            case Single.Kind.Frame: Voice(id, null, one, Say, ""); break;
+            case Single.Kind.Cap: Voice(id, tone, null, Say, ""); Voice(id, tone, null, Man, "2"); break;
+            case Single.Kind.Pp: Save(id + "-head", new BoardArt.Picture { W = 840, H = 84, Rgba = ConceptArt.Header(id, Shirt) }); Save(id + "-body", new BoardArt.Picture { W = 420, H = 256, Rgba = ConceptArt.Body(id) }); break;
+            case Single.Kind.Other:
+                Save(id + "-a", BoardArt.Line1.Note("90′", false, "레딩 1 : 2 루턴", "역전골").For(tone).Paint(art, sc, tone)); Save(id + "-b", BoardArt.Line1.Note("교체", false, "설영우", "60분 출전").Below("*체력 58%*|평점 6.4").For(tone).Paint(art, sc, tone)); break;
+            case Single.Kind.Top: Save(id + "-still", art.Still(card, sc, tone, "71′")); Save(id + "-panel", BoardArt.Panel(sc, tone)); break;
+            case Single.Kind.Fjc:
+                var kit = BoardArt.KitFor(id, Shirt); var c = BoardArt.Scorer.Read(scorer); Save(id + "-side", art.Side(sc, kit, c.H, c.Number, face, c.Minute, c.Now, c.Name)); Save(id + "-sidebare", art.Side(sc, kit, c.H, c.Number, default, c.Minute, c.Now, c.Name)); int n = 0;
+                foreach (var l in c.Layers(art, sc, kit).Concat(c.Words(art, sc, kit))) Save(id + "-l" + (n++).ToString("00") + "_" + (int)l.X + "_" + (int)l.Y, l.Picture); break;
+        }
+        if (clock.ElapsedMilliseconds > 60) Console.WriteLine(id + " " + clock.ElapsedMilliseconds + " ms");
+    }
+    var joint = Say1(Say, null, null, 0, true, BoardArt.Wear("xcat", Shirt)); Save("joined-ground", joint.Ground(sc)); Save("joined-words", joint.RowWords(plain, sc));
+    return;
+}
 var o = new Dictionary<string, object>();
 foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji dlab metro isle nova pure fcut term note pixel knit docu tifo tick duel frost medal debut").Split(' '))
 {

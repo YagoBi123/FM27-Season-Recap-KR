@@ -280,6 +280,7 @@ namespace SeasonReview
                 bool hasParts = root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object;
                 var parts = hasParts ? new SkinParts(JsonStr(pt, "scorer"), JsonStr(pt, "pp"), JsonStr(pt, "top"),
                                                       JsonStr(pt, "goal"), JsonStr(pt, "cap"), JsonStr(pt, "other")) : default;
+                if (hasParts) _frameWorn = JsonStr(pt, "frame") ?? "";   // singles-v1: the frame of the 비서 picture
                 ApplyWornStyles(JsonStr(root, "set"), hasParts, parts);
 
                 // Keep the released cards and their original expiry. Do not clone

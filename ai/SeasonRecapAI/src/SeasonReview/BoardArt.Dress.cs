@@ -72,7 +72,7 @@ namespace SeasonReview
                 case "metro": return new Tone { Wear = id, Light = true, Round = 4f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Lit = 0x1f4fd8, Tag = 0x14161a, Ink = 0x14161a, Soft = 0x4b515a, Num = 0x14161a, Axis = 0x9aa2ae,
                     Side = 0x1f4fd8, Side2 = 0x1f4fd8, Side3 = 0xffffff, Ours = 0x1f4fd8, Ours2 = 0x1f4fd8, Theirs = 0x8a1f3f, Track = 0xdde1e8, Quiet = 0x4b515a, Row = 0xdbe5ff, Rail = 0xdde1e8, Mark = 0x00794a };
                 default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = k.Num >= 0 ? k.Num : id is "docu" or "tifo" || k.Light && id != "knit" ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
-                    Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark, Fine = true } : null;
+                    Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark, Fine = true }.Alike(Single.Of(id)) : null;
             }
         }
 
@@ -88,6 +88,7 @@ namespace SeasonReview
         private static void Cloth(Canvas c, Tone t, float band = 26f)
         {
             float Width = c.W / c.S, Height = c.H / c.S;   // this plate
+            if (t.One != null) { Under(c, t.One); return; }
             switch (t.Wear)
             {
                 case "arcade": for (float y = 0; y < Height; y += 4f) c.Wash(0, y, Width, 2f, 0xffffff, .045f); break;
@@ -111,9 +112,23 @@ namespace SeasonReview
             }
         }
 
+        /// <summary>singles-v1: the ground of a single piece from the coin shop. A line and the scorer card keep its size, on any other plate it is laid out until it covers it, from the right end.</summary>
+        private static void Under(Canvas c, Single one)
+        {
+            var (x, y, w, h) = one.Is switch { Single.Kind.Cap => (0.0, 18.0, 624.0, 76.0), Single.Kind.Pp => (0, 0, 420, 256), Single.Kind.Other => (0, 0, 640, 74), Single.Kind.Fjc => (0, 0, 620, 310), _ => (0, 0, 600, 104) };
+            if (one.Is is Single.Kind.Other && c.W <= w * c.S + 1) { one.Paint(false, c.W, c.H, c.S, 0, 0, c.Blend); return; }
+            if (one.Is is Single.Kind.Fjc && c.H <= h * c.S + 1) { one.Paint(false, c.W, c.H, (double)c.W / w, 0, 0, c.Blend); return; }
+            if (one.Is is Single.Kind.Cap && c.H <= h * c.S)
+            {   // the whole height of the drawing; what is left at the left end, behind her picture, is its mirror
+                double fit = c.H / h; int gap = Math.Max(0, (int)Math.Ceiling(c.W - w * fit)); one.Paint(false, c.W, c.H, fit, c.W - (x + w) * fit, -y * fit, c.Blend);
+                for (int v = 0; v < c.H; v++) for (int u = 0; u < gap && 2 * gap - u < c.W; u++) Array.Copy(c.Px, (v * c.W + 2 * gap - u) * 4, c.Px, (v * c.W + u) * 4, 3);
+                return;
+            }
+            double k = Math.Max(c.W / w, c.H / h); one.Paint(false, c.W, c.H, k, c.W - (x + w) * k, -y * k, c.Blend);
+        }
         private static void Field(Canvas c, Tone t)
         {
-            const float X = Width - PanelW;
+            const float X = Width - PanelW; if (t.One is { Is: Single.Kind.Top } own) { own.Paint(true, c.W, c.H, c.S, 0, 0, c.Blend); return; }
             switch (t.Wear)
             {
                 case "manga": Rays(c, 92f, 62f, 0xffd400, 0xffe97a); Dots(c, 0f, 0f, 0xe6202e, 2.6f, 7f, 46f); c.Box(0, 0, 3f, Height, 0x111111, 0x111111); break;
@@ -194,7 +209,7 @@ namespace SeasonReview
                     case "hanji": k.Cell = 0xe4d9c0; k.Old = 0xb3a68b; k.Gold = 0xa3201a; k.Pink = 0x17130f; k.Pill = 0xb3261e; k.PillInk = 0xfff4e2; k.Mint = 0xa3201a; k.Low = 0x17130f; break;
                     case "dlab": k.Cell = 0x341d52; k.Old = 0x6a4a92; k.Gold = 0xff6fa8; k.Pink = 0xff6fa8; k.Pill = 0xf7478f; k.PillInk = 0x1c0e2f; k.Mint = 0xffd21f; k.Low = 0x1c0e2f; break;
                     case "metro": k.Cell = 0xeef1f6; k.Old = 0xaab2bf; k.Gold = 0x1f4fd8; k.Pink = 0x14161a; k.Pill = 0x1f4fd8; k.PillInk = 0xffffff; k.Mint = 0x00794a; k.Low = 0xffffff; break;
-                    case var _ when CompArt.Of(id) is { } o: k.Cell = o.Cell; k.Old = Mix(o.Track, o.Theirs, .5f); k.Gold = o.Hot; k.Pink = o.Hot; k.Pill = o.Fill; k.PillInk = o.FillInk; k.Band = o.Edge == null ? o.Tag : -1; k.Mint = o.Mark; k.Low = o.Low;
+                    case var _ when CompArt.Of(id) is { } o: k.Cell = o.Cell; k.Old = Mix(o.Track, o.Theirs, .5f); k.Gold = o.Hot; k.Pink = o.Hot; k.Pill = o.Fill; k.PillInk = o.FillInk; k.Band = o.Edge == null && t.One == null ? o.Tag : -1; k.Mint = o.Mark; k.Low = t.One != null && Light(o.Low) > .45f ? 0x14161a : o.Low;
                         if (o.Num >= 0) k.Gold = o.Num; if (o.Edge == null) break;   // comp-look-v1: his photo on the colour of the club at the left, the edge and the figures of the competition
                         k.Side = k.Side2 = id == "nova" ? 0x0a14d0 : ConceptArt.Badge(cloth); k.Low = ConceptArt.Pale(k.Side) ? 0x14161a : 0xffffff; k.Own = k.Clear = true; k.Shift = 212f; k.Badge = 10f; k.BadgeW = 60f; break;
                     case "jersey": k.Cell = Mix(cloth, t.Light ? 0xffffff : 0x000000, t.Light ? .35f : .28f); k.Old = Mix(cloth, t.Light ? 0x000000 : 0xffffff, .32f); k.Pill = t.Num; k.PillInk = t.Light ? 0xffffff : Mix(cloth, 0, .35f); k.Gold = t.Light ? t.Mark : 0xffe08a; k.Low = Mix(cloth, 0, .35f); break;
@@ -207,7 +222,7 @@ namespace SeasonReview
         // Behind his photo, and what is seen when there is none.
         private static void KitField(Canvas c, Kit k)
         {
-            float w = c.W / c.S, h = c.H / c.S; var t = k.Wear;
+            float w = c.W / c.S, h = c.H / c.S; var t = k.Wear; if (t.One is { Is: Single.Kind.Fjc } own) { own.Paint(true, c.W, c.H, c.S, 0, 0, c.Blend); return; }
             switch (t.Wear)
             {
                 case "manga": Rays(c, w * .56f, h * .46f, 0xffd400, 0xffe97a); Dots(c, 0f, 0f, 0xe6202e, 3.4f, 9f, w * .7f); break;

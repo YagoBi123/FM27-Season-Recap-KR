@@ -151,15 +151,15 @@
     window.addEventListener('resize', fit);
     window.addEventListener('storage', function (e) { if (e.key === POS || e.key === SIZE || e.key === 'yagobi.stage.want' || e.key === 'yagobi.stage.dodge' || e.key === SEE) fit(); });
     // st-wear-v1 (jacob 12-22 15:25 KST "웹 창에 다시 입히기"): coin-shop looks bought for the old web windows dress these pieces again.
-    // mod-stwear.js (the 37 looks) is fetched only while one of them is worn; nothing loads for everyone else.
+    // mod-stwear.js (the coin shop's single looks) is fetched only while one of them is worn; nothing loads for everyone else.
     let worn = null;
     const wear = function () {
-      let v = ''; try { v = localStorage.getItem('yagobi.ovparts') || ''; } catch (e) { }
+      let v = ''; try { v = localStorage.getItem('yagobi.ovparts') || ''; const f = localStorage.getItem('yagobi.coframe'); if (f && f !== 'base') v += ' frame-' + f; } catch (e) { }
       if (v === worn) return; worn = v;
       if (Y.mods.stwear) Y.mods.stwear.apply(root, v);
-      else if (/(^| )(cap|ovfjc|ovgoal)-/.test(v) && Y.loadMod) Y.loadMod('stwear', function () { try { Y.mods.stwear.apply(root, worn); fit(); } catch (e) { } });
+      else if (/(^| )(cap|ovfjc|ovgoal|frame)-/.test(v) && Y.loadMod) Y.loadMod('stwear', function () { try { Y.mods.stwear.apply(root, worn); fit(); } catch (e) { } });
     };
-    wear(); window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovparts') { wear(); fit(); } });
+    wear(); window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovparts' || e.key === 'yagobi.coframe') { wear(); fit(); } });
     // Alt held anywhere over FM: the host tells the page, the pieces show a dashed frame and take the mouse.
     // dodge-v1: Yagobi.exe names the fan chat window's place in shares of FM's picture ('' = not shown)
     window.__ovChat = function (t) {

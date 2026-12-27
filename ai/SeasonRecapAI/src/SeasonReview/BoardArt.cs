@@ -54,6 +54,9 @@ namespace SeasonReview
                 return .2126 * One(ink >> 16) + .7152 * One(ink >> 8) + .0722 * One(ink);
             }
             internal string Id = "lab";
+            /// <summary>singles-v1: the single piece from the coin shop these colours belong to; it brings its own drawing and has no title band.</summary>
+            internal Single One;
+            internal Tone Alike(Single one) { One = one; if (one != null) { Head = -1; Tag = Lit = one.Look.Soft; Lit = one.Look.Hot; } return this; }
             /// <summary>The same look without its title band.</summary>
             internal Tone Bare() { if (Head < 0) return this; var t = (Tone)MemberwiseClone(); t.Head = -1; return t; }
 

@@ -31,6 +31,10 @@ namespace SeasonReview
         internal static byte[] Header(string id, int club)
         {
             var px = new Canvas(HeadW, HeadH);
+            if (Single.Of(id) is { } one)                      // a single piece from the coin shop paints its own band
+            {
+                px.Rect(0, 0, HeadW, HeadH, one.Look.Head, 1); if (one.Is == Single.Kind.Pp) one.Paint(true, HeadW, HeadH, 1, 0, 0, (x, y, ink, a) => px.Rect(x, y, 1, 1, ink, a)); return px.Data;
+            }
             if (id == "knit")                                  // the club's yarn from end to end, a row of cream under it
             {
                 int yarn = CompArt.Dye(club).Head;
@@ -163,6 +167,7 @@ namespace SeasonReview
         internal static byte[] Body(string id)
         {
             var px = new Canvas(BodyW, BodyH);
+            if (Single.Of(id) is { } one) { if (one.Is != Single.Kind.Pp) return null; px.Rect(0, 0, BodyW, BodyH, one.Look.Bg, 1); one.Paint(false, BodyW, BodyH, 1, 0, 0, (x, y, ink, a) => px.Rect(x, y, 1, 1, ink, a)); return px.Data; }
             switch (id)
             {
                 case "arcade":

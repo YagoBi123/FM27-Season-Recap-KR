@@ -34,7 +34,9 @@ namespace SeasonReview
             private float RowRoom(BoardArt art) => Place.PlateW - RowText(art) - One.Edge;
             private float RowDots => Turns > 1 ? 10f + DotStep * Turns : 0f;
 
-            private int RowInk(float part) => Urgent ? Skin != null ? Alarm(Skin).Plate : Mix(0xe0267f, 0xa01e9a, part) : Mix(PlateAt(part), Skin == null ? Pink : Skin.Ours, Skin == null ? .12f : .14f);
+            /// <summary>singles-v1: a single 비서 piece dresses her row, whatever the card above it wears.</summary>
+            internal Tone Row;
+            private int RowInk(float part) => Row != null && !Urgent ? Row.Bg : Urgent ? Skin != null ? Alarm(Skin).Plate : Mix(0xe0267f, 0xa01e9a, part) : Mix(PlateAt(part), Skin == null ? Pink : Skin.Ours, Skin == null ? .12f : .14f);
 
             /// <summary>The plate under everything: the ground of the card goes on behind the picture, the row has a tint of its own.</summary>
             internal Picture Ground(float scale)
@@ -46,6 +48,11 @@ namespace SeasonReview
                 if (Skin != null) Cloth(c, Skin, 26f * One.CardK);
                 int top = (int)Math.Round(One.RowY * scale), line = Math.Max(1, (int)Math.Round(scale));
                 for (int y = top; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Blend(x, y, y < top + line ? Mix(RowInk(Part(x)), White, .1f) : RowInk(Part(x)), 1f);
+                if (Row?.One != null && !Urgent)
+                {
+                    var strip = Canvas.Empty(Place.PlateW, One.RowH, scale); strip.Fill(Row.Bg); Cloth(strip, Row);
+                    for (int y = top; y < c.H && y - top < strip.H; y++) for (int x = 0; x < c.W; x++) { int i = ((y - top) * strip.W + x) * 4; c.Blend(x, y, strip.Px[i] << 16 | strip.Px[i + 1] << 8 | strip.Px[i + 2], 1f); }
+                }
                 return c.Done();
             }
 
@@ -56,11 +63,12 @@ namespace SeasonReview
                 var c = Canvas.Empty(Place.PlateW, One.H, scale); c.Clear = true; BoardArt.Edge(c, 0f, Skin, One.H, Place.PlateW); return c.Done();
             }
 
-            internal Picture RowPortrait(BoardArt art, float scale, Picture photo) { var c = Canvas.Empty(One.Photo, One.Photo, scale); return Round(art, c, One.Photo, 4f, 30f, photo); }
+            internal Picture RowPortrait(BoardArt art, float scale, Picture photo) { var c = Canvas.Empty(One.Photo, One.Photo, scale); if (Deco != null) return Framed(art, c, One.Photo, photo); return Round(art, c, One.Photo, 4f, 30f, photo); }
 
             /// <summary>One row of words, in the middle of the row; the page dots at its right end.</summary>
             internal Picture RowWords(BoardArt art, float scale)
             {
+                if (Row != null) { var own = (Voice)MemberwiseClone(); own.Skin = Row; own.Row = null; return own.RowWords(art, scale); }
                 var (size, rows) = Rows(art); var c = Canvas.Empty(Place.PlateW, One.RowH, scale); c.Clear = true; float x = RowText(art), mid = One.RowH / 2f;
                 if (Bare) art.Text(c, Head, 800, 13f, Place.TextX, mid + .356f * 13f, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : Skin.Light ? Skin.Big : Skin.Head >= 0 ? Skin.Ours : Skin.Tag);
                 foreach (var r in rows[0]) x = art.Text(c, r.Text, Weight, size, x, mid + .356f * size, RunInk(r));

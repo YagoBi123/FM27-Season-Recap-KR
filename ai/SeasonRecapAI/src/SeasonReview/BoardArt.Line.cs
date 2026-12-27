@@ -16,6 +16,10 @@ namespace SeasonReview
             internal struct Bit { internal What What; internal string Text; internal float Size, Gap; internal int Weight; internal Tint Tint; internal bool Gives, End; internal Picture Crest; }
 
             internal string Kind = "", Tab = ""; internal bool Warn, Calm; internal float Least = 260f, Most = 640f;
+            private float _tail;
+            /// <summary>singles-v1: room at the right end for the drawing of a single piece.</summary>
+            internal Line1 For(Tone tone) { float tail = tone?.One is { Is: Single.Kind.Other } one ? one.TailW + 6f : 0f; if (tail != _tail) { _tail = tail; _laid = false; } return this; }
+            private float Last => After + _tail;
             internal readonly List<Bit> Bits = new();
             /// <summary>under-v1 (jacob 12-25 00:33 KST "B로 전부"): the small second row; empty = the thin line alone. Parts stand 16 apart.</summary>
             internal readonly List<Bit> Under = new();
@@ -93,7 +97,7 @@ namespace SeasonReview
             internal float W(BoardArt art)
             {
                 if (_laid) return _w;
-                float Sum() { float s = Start(art) + After; foreach (var b in Bits) s += b.Gap + Wide(art, b); return s; }
+                float Sum() { float s = Start(art) + Last; foreach (var b in Bits) s += b.Gap + Wide(art, b); return s; }
                 float over = Sum() - Most;
                 for (int i = Bits.Count - 1; over > 0f && i >= 0; i--)
                 {
@@ -125,8 +129,9 @@ namespace SeasonReview
                     Slab(c, 0f, tab, 0f, d.Slant, Warn ? d.Warn : d.Tab, Warn ? d.Warn : d.Tab2);
                     art.Text(c, Tab, 850, 18f, (tab - d.Slant * .8f - art.Measure(Tab, 850, 18f)) / 2f, Line(0f, H, 18f), Warn ? d.WarnInk : d.TabInk);
                 }
+                if (_tail > 0f) t.One.Paint(true, c.W, c.H, scale, (w - _tail) * scale, 0, c.Blend);
                 LowRow(art, c, w, t.Ink, d.Soft, d.Hot, d.Bad, Mix(t.Plate(.5f), d.Soft, .3f), t.Wear == "bill");
-                float at = Start(art), end = w - After; foreach (var b in Bits) if (b.End) end -= b.Gap + Wide(art, b);
+                float at = Start(art), end = w - Last; foreach (var b in Bits) if (b.End) end -= b.Gap + Wide(art, b);
                 bool right = false;
                 foreach (var b in Bits)
                 {
