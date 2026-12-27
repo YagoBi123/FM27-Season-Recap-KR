@@ -146,7 +146,7 @@ namespace SeasonReview
                 switch (kind)
                 {
                     case "count":
-                        if (CastPlay.Counter(ring, right, at) is { } won) { var c = new CastCount { S = won, When = when }; if (_castTopBreak.Beaten(won.Seconds, 1, true)) (c.Best, c.Was) = ("오늘 가장 빠른 역습", "전 " + Math.Max(1, Math.Round(_castTopBreak.Before)).ToString("0", CultureInfo.InvariantCulture) + "초"); scene = c; }
+                        if (CastPlay.Counter(ring, right, at) is { } won) { var c = new CastCount { S = won, When = when }; if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] counter at {when}: {won.Seconds:0.0} s, {won.Metres:0} m forward, the ball went {won.Run:0} m over {won.Way.Count} corners")); if (_castTopBreak.Beaten(won.Seconds, 1, true)) (c.Best, c.Was) = ("오늘 가장 빠른 역습", "전 " + Math.Max(1, Math.Round(_castTopBreak.Before)).ToString("0", CultureInfo.InvariantCulture) + "초"); scene = c; }
                         break;
                     case "score":
                         if (_castDuelNew && _castDuelGo.Ours + _castDuelGo.Theirs >= 2) { _castDuelNew = false; scene = new CastScore { Ours = CastWho(_castDuelGo.Us), Theirs = _castDuelNames.Them ?? "", Face = CastFace(CastMan(_castDuelGo.Us)?.name), FoeNo = _castDuelGo.Them, A = _castDuelGo.Ours, B = _castDuelGo.Theirs, Us = _castDuelOurs }; }

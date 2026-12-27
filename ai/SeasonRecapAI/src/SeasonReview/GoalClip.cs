@@ -220,6 +220,9 @@ namespace SeasonReview
                 long id = ++_clipId;
                 sb.Append("{\"id\":").Append(id.ToString(CultureInfo.InvariantCulture)).Append(_runJson);
                 int goalFrame = _mouthFrame - (_n - count);
+                // one-play-v1: before the clip FM may have run the match fast, without a pause in the picture. What lies before the last jump of the ball is another moment.
+                for (int j = Math.Min(goalFrame, count - 12); j > 0; j--)
+                    if (Jump(Frames[(_n - count + j - 1) % Ring], Frames[(_n - count + j) % Ring])) { count -= j; goalFrame -= j; break; }
                 if (goalFrame >= 0 && goalFrame < count)
                     sb.Append(",\"goalFrame\":").Append(goalFrame.ToString(CultureInfo.InvariantCulture));
                 if (_photo != null) sb.Append(",\"pho\":\"").Append(_photo).Append('"');
@@ -241,6 +244,14 @@ namespace SeasonReview
                 while (Clips.Count > KeepClips) { Clips.RemoveAt(0); ClipIds.RemoveAt(0); ClipGoals.RemoveAt(0); }
             }
             Plugin.L.LogInfo("Yagobi goal clip #" + _clipId + " kept (" + sb.Length + " chars).");
+        }
+
+        // More than 16 m between two frames, as ShotTrack has it: no ball goes that far in a quarter of a second.
+        private static bool Jump(string a, string b)
+        {
+            static int At(string f, int i) => 36 * B36.IndexOf(f[i]) + B36.IndexOf(f[i + 1]);
+            double x = (At(b, 0) - At(a, 0)) * .105, y = (At(b, 2) - At(a, 2)) * .068;
+            return x * x + y * y > 256;
         }
 
         /// <summary>/api/pitch/clips?since=N&amp;on=0|1 — the clips after id N of the match on now.</summary>

@@ -86,6 +86,7 @@ namespace SeasonReview
         {
             internal const int Most = 24;
             internal long Ms; internal double BallX, BallY; internal int Men, Slice = -1;   // Slice: FM's own clock of the match, four a second; -1 = not known
+            internal bool Cut;   // one-play-v1: this look does not go on from the one before it
             internal readonly int[] No = new int[Most], Side = new int[Most];
             internal readonly double[] X = new double[Most], Y = new double[Most];
 
@@ -110,11 +111,36 @@ namespace SeasonReview
             private int _n;
             internal int Count => Math.Min(_n, Keep);
             internal Look Next() => _looks[_n % Keep] ??= new Look();
-            internal void Take() => _n++;
+            internal void Take() { _n++; if (Back(0) is { } now) now.Cut = Back(1) is { } was && !GoesOn(was, now); }
             internal void Clear() => _n = 0;
             /// <summary>0 = the newest.</summary>
             internal Look Back(int i) => i < 0 || i >= Count ? null : _looks[(_n - 1 - i) % Keep];
         }
+
+        /// <summary>one-play-v1 (jacob 12-27, 72': the ball "went" 700 m in six seconds): between two clips FM runs the match many times faster, and the picture jumps to the next clip without a pause.
+        /// Two looks belong to one play only when FM's clock went on at the pace of a clip and neither the ball nor the men are further away than they can have gone.</summary>
+        internal static bool GoesOn(Look was, Look now)
+        {
+            double t = (now.Ms - was.Ms) / 1000d; if (t <= 0) return false;
+            if (was.Slice >= 0 && now.Slice >= 0)
+            {
+                int gone = now.Slice - was.Slice; if (gone < 0 || gone > 1 + 8 * t) return false;   // back to an earlier moment, or more than twice as fast
+                t = Math.Max(t, gone / 4d);
+            }
+            if (Way(was.BallX, was.BallY, now.BallX, now.BallY) > 45 * t + 5) return false;
+            int far = 0;
+            for (int i = 0; i < now.Men; i++)
+            {
+                int j = i < was.Men && was.No[i] == now.No[i] && was.Side[i] == now.Side[i] ? i : -1;
+                for (int k = 0; j < 0 && k < was.Men; k++) if (was.No[k] == now.No[i] && was.Side[k] == now.Side[i]) j = k;
+                if (j >= 0 && Way(was.X[j], was.Y[j], now.X[i], now.Y[i]) > 12 * t + 2 && ++far >= 4) return false;
+            }
+            return true;
+        }
+        private static double Way(double ax, double ay, double bx, double by) => Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+
+        /// <summary>Seconds of the match between two looks: by FM's clock where it is known, since a clip can run faster than real time.</summary>
+        internal static double Seconds(Look from, Look to) => from.Slice >= 0 && to.Slice > from.Slice ? (to.Slice - from.Slice) / 4d : (to.Ms - from.Ms) / 1000d;
 
         internal sealed class Touch { internal int No; internal double X, Y, ToX, ToY; internal long From, To; }
 
@@ -140,12 +166,12 @@ namespace SeasonReview
             if (at < 0) return null;
             // The first look with the ball in the net: later ones only show it lying there.
             var net = ring.Back(at); bool right = net.BallX > Length / 2;
-            while (ring.Back(at + 1) is { } earlier && earlier.BallX > Length / 2 == right && (earlier.BallX <= 1.3 || earlier.BallX >= Length - 1.3)) { at++; net = earlier; }
+            while (!ring.Back(at).Cut && ring.Back(at + 1) is { } earlier && earlier.BallX > Length / 2 == right && (earlier.BallX <= 1.3 || earlier.BallX >= Length - 1.3)) { at++; net = earlier; }
             var path = new GoalPath { Net = net.Ms, GoalX = right ? Length : 0, GoalY = Math.Clamp(net.BallY, 30.5, 37.5) };
             Touch now = null; int theirs = 0; Look first = null, last = null; long seen = net.Ms;
             for (int i = at + 1; ring.Back(i) is { } l; i++)
             {
-                if (seen - l.Ms > Loose) break;
+                if (seen - l.Ms > Loose || ring.Back(i - 1).Cut) break;
                 int us = l.Nearest(1, l.BallX, l.BallY, out double mine), them = l.Nearest(2, l.BallX, l.BallY, out double his);
                 if (them >= 0 && his <= Reach && his + Clear < mine) { if (++theirs >= 2 && path.Touches.Count > 0) break; continue; }
                 if (us < 0 || mine > Reach || mine + Clear > his) continue;
@@ -290,7 +316,7 @@ namespace SeasonReview
         {
             const double Fast = 3.4, Least = 26;   // metres in one look (0.25 s); metres in all
             from = to = 0; metres = 0;
-            double Step(int i) => ring.Back(i + 1) is { } a && ring.Back(i) is { } b && b.Ms - a.Ms < 600 ? Math.Sqrt((b.BallX - a.BallX) * (b.BallX - a.BallX) + (b.BallY - a.BallY) * (b.BallY - a.BallY)) : -1;
+            double Step(int i) => ring.Back(i + 1) is { } a && ring.Back(i) is { Cut: false } b && b.Ms - a.Ms < 600 ? Math.Sqrt((b.BallX - a.BallX) * (b.BallX - a.BallX) + (b.BallY - a.BallY) * (b.BallY - a.BallY)) : -1;
             if (Step(0) is < 0 or >= Fast) return false;           // still on its way, or a gap
             to = 1; while (to < 4 && Step(to) is >= 0 and < Fast) to++;   // it came down within the last second
             from = to;

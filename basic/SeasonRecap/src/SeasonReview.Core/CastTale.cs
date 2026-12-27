@@ -81,6 +81,7 @@ namespace SeasonReview
             if (Struck(ring, right, now) is not { } s) return null; double off = Math.Abs(s.EndY - Mid) - Post; if (off is < .3 or > 2.2) return null;
             double far = 0; for (int i = s.Kicked - 1; i >= 0 && ring.Back(i) is { } l && l.Ms - ring.Back(s.Reached).Ms < 1500; i--)
             {
+                if (l.Cut) break;
                 double x = Of(l.BallX, CastMath.Length, right), y = Of(l.BallY, CastMath.Width, right); if (x < far - 2) return null; far = Math.Max(far, x);   // it came back: a save, a post, a leg
                 if (x < CastMath.Length - .5 && Math.Abs(s.Y + (s.EndY - s.Y) * (x - s.X) / Math.Max(1, CastMath.Length - s.X) - y) > .9) return null;   // not a straight way
             }
@@ -118,7 +119,7 @@ namespace SeasonReview
         internal static Pull Drew(CastMath.Ring ring, bool right)
         {
             const double Around = 7, Room = 5; if (ring.Back(0) is not { } now || Holder(now, out int to) != 1) return null; int who = now.No[to], got = 0;
-            while (ring.Back(got + 1) is { } l && Holder(l, out int at) == 1 && l.No[at] == who) if (++got > 6) return null;
+            while (!ring.Back(got).Cut && ring.Back(got + 1) is { } l && Holder(l, out int at) == 1 && l.No[at] == who) if (++got > 6) return null;
             if (got < 1) return null; var end = ring.Back(got);
             for (int i = got + 1; ring.Back(i) is { } l; i++)
             {

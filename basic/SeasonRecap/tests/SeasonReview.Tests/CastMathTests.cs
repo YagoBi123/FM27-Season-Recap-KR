@@ -291,6 +291,69 @@ namespace SeasonReview.Tests
             Assert.Equal(2.5, b.Seconds, 2); Assert.Equal(55, b.Metres, 1); Assert.Equal(9, b.Shooter); Assert.Equal(84, b.Way[^1].X, 2); Assert.Null(CastPlay.Counter(ring, true, shot + 500));   // not before it is clear what became of the shot
         }
 
+        // one-play-v1: the corners of the line jacob saw at 72' on 12-27, read off his picture. 700 m of ball in six seconds: FM ran the match fast between two clips.
+        private static readonly (double X, double Y)[] Seen72 = { (52, 35), (77, 56), (35, 58), (55, 66), (59, 65), (65, 22), (50, .3), (60, .3), (43, 29), (73, 29), (105, 8), (104, .5), (105, 67), (105, 34), (100, 28), (78, 45), (62, 62), (19, 62), (13, 56), (6, 35), (10, 18), (45, 59), (52, 67), (89, 52) };
+
+        private static CastMath.Ring Counted((double X, double Y)[] way, int slices, int step = 250)
+        {
+            var ring = new CastMath.Ring(); long ms = 0; int slice = 100; (int, int, double, double) gk = (1, 2, 104, 34);
+            void Look(double x, double y, params (int, int, double, double)[] men) { ring.Next().Slice = slices > 0 ? slice += slices : -1; Put(ring, ms += step, x, y, men); }
+            for (int i = 0; i < 3; i++) Look(way[0].X, way[0].Y, (5, 2, way[0].X, way[0].Y), gk);
+            foreach (var (x, y) in way) Look(x, y, (9, 1, x, y), gk);
+            var (zx, zy) = way[^1]; Look((zx + 101) / 2, (zy + 35) / 2, (9, 1, zx, zy), gk); for (int i = 0; i < 8; i++) Look(101 + i % 2 * .3, 35, (9, 1, zx, zy), gk);
+            return ring;
+        }
+
+        [Theory]
+        [InlineData(0)]     // FM's clock is not known: the places alone say it
+        [InlineData(1)]     // the clock stands behind
+        [InlineData(20)]    // it ran fast
+        public void The_line_across_the_whole_pitch_is_not_told(int slices)
+        {
+            var ring = Counted(Seen72, slices); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
+        }
+
+        private static (double X, double Y)[] Straight(params (double X, double Y)[] corners)
+        {
+            var all = new System.Collections.Generic.List<(double, double)>(); for (int i = 0; i + 1 < corners.Length; i++) for (int j = 0; j < 5; j++) all.Add((corners[i].X + (corners[i + 1].X - corners[i].X) * j / 5, corners[i].Y + (corners[i + 1].Y - corners[i].Y) * j / 5)); all.Add(corners[^1]); return all.ToArray();
+        }
+
+        [Fact]
+        public void A_counter_is_told_by_its_corners_and_by_FMs_clock()
+        {
+            var way = Straight((40, 40), (62, 24), (89, 40)); var ring = Counted(way, 1); var b = CastPlay.Counter(ring, true, ring.Back(0).Ms);
+            Assert.Equal(3, b.Way.Count); Assert.Equal((62d, 24d), (b.Way[1].X, b.Way[1].Y)); Assert.Equal(2.5, b.Seconds, 2); Assert.InRange(b.Run, 58, 59);
+            ring = Counted(way, 2); Assert.Equal(5, CastPlay.Counter(ring, true, ring.Back(0).Ms).Seconds, 2);   // a clip at twice the speed took twice as long in the match
+            ring = Counted(way, 6); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));                   // no clip runs like that
+        }
+
+        [Fact]
+        public void A_way_that_goes_round_about_or_out_is_no_counter()
+        {
+            foreach (var way in new[] { Straight((40, 40), (62, 24), (47, 30), (66, 40), (89, 40)), Straight((40, 40), (62, 67.95), (89, 40)) })
+            { var ring = Counted(way, 1); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms)); }
+        }
+
+        [Fact]
+        public void Another_moment_is_seen_by_the_clock_the_ball_or_the_men()
+        {
+            CastMath.Look L(long ms, int slice, double ball, double men) { var l = new CastMath.Look { Ms = ms, Slice = slice, BallX = ball, BallY = 30, Men = 6 }; for (int i = 0; i < 6; i++) (l.No[i], l.Side[i], l.X[i], l.Y[i]) = (i + 1, 1 + i % 2, men + i * 5, 10 * i); return l; }
+            var was = L(0, 100, 40, 20);
+            Assert.True(CastMath.GoesOn(was, L(250, 101, 48, 21))); Assert.True(CastMath.GoesOn(was, L(250, 103, 48, 24))); Assert.True(CastMath.GoesOn(was, L(250, 100, 41, 20))); Assert.True(CastMath.GoesOn(was, L(250, -1, 48, 21)));
+            Assert.False(CastMath.GoesOn(was, L(250, 106, 41, 21))); Assert.False(CastMath.GoesOn(was, L(250, 90, 41, 21))); Assert.False(CastMath.GoesOn(was, L(250, 101, 60, 21))); Assert.False(CastMath.GoesOn(was, L(250, 101, 41, 30)));
+        }
+
+        [Fact]
+        public void The_way_of_a_goal_stops_where_another_moment_begins()
+        {
+            CastMath.GoalPath Goal(int jump)
+            {
+                var ring = new CastMath.Ring(); long ms = 0; int slice = 10; void Look(double x, double y, int no, double mx, double my, int on = 1) { ring.Next().Slice = slice += on; Put(ring, ms += 250, x, y, (no, 1, mx, my), (3, 2, 30, 5)); }
+                Look(60, 20, 4, 60, 20); Look(61, 20, 4, 61, 20); Look(70, 26, 8, 70, 26, jump); Look(71, 26, 8, 71, 26); Look(82, 30, 9, 82, 30); Look(83, 30, 9, 83, 30); Look(94, 32, 9, 84, 30); Look(104.5, 34, 9, 85, 30); return CastMath.PathOf(ring);
+            }
+            Assert.Equal(3, Goal(1).Touches.Count); Assert.Equal(2, Goal(40).Touches.Count);
+        }
+
         private static System.Collections.Generic.List<(int, string)> Eleven(string places, int first = 1) { var all = new System.Collections.Generic.List<(int, string)>(); foreach (string p in places.Split(' ')) all.Add((first++, p)); return all; }
 
         [Fact]
