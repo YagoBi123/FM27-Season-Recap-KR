@@ -2140,7 +2140,7 @@
     } catch (_) { }
     try {
       var past = Y.coHist && Y.coHist.lastYear && window.YG_COH && Y.coHist.lastYear(d, window.YG_COH().recordMatches(d) || []);
-      if (past && past.before && past.now && past.before.points != null && past.now.points != null) s.year = past;
+      if (past && past.same && past.before && past.now && past.before.points != null && past.now.points != null) s.year = past;
     } catch (_) { }
     var played = 0, now = false;
     (d.seasonLines || []).forEach(function (l) { played += +l.played || 0; if (l.season === d.season && l.club === d.club) now = true; });

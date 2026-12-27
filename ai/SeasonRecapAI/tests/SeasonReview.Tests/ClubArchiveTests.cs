@@ -60,7 +60,7 @@ namespace SeasonReview.Tests
             var room = ClubArchive.Build(d);
             (string, string) Said(string season) => room.AgainstLast(room.Seasons.Single(s => s.Season == season));
             Assert.Equal(("6계단 상승", "승점 +13 · 득실차 +16"), Said("2028/29"));
-            Assert.Equal(("리그가 바뀌었어요", "승점 -24 · 득실차 -41"), Said("2027/28"));
+            Assert.Equal(("리그가 바뀌었어요", null), Said("2027/28"));
             Assert.Equal((null, null), Said("2026/27")); // the season before was at another club
             Assert.Equal((null, null), Said("2030/31")); // still running, and 2029/30 is not known
             room.Seasons.Single(s => s.Season == "2028/29").Won--; // another number of matches: the place only
