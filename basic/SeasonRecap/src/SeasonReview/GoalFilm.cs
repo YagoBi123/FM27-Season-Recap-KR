@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace SeasonReview
 {
@@ -17,7 +18,7 @@ namespace SeasonReview
     /// </summary>
     internal static class GoalFilm
     {
-        private const int W = 960, H = 540, Slots = 72, StepMs = 70, AfterMs = 2200, GapMs = 700;
+        private const int W = 960, H = 540, Slots = 72, StepMs = 70, AfterMs = 2200, GapMs = 700, SettleMs = 600, RestMs = 3000, FreshMs = 300;
         /// <summary>The page's switch (설정 › 경기 중 › 골 장면 영상).</summary>
         internal static volatile bool On;
         private static bool _off, _ready;
@@ -33,17 +34,20 @@ namespace SeasonReview
         private static long _first;
         private static Task _work = Task.CompletedTask;
         private static int _waiting;
+        // film-calm-v1 (PC 12-28 07:14, FM went down as half-time opened, "Render Graph Execution error" while one camera was drawn by itself): only the camera of the moving match draws, never one FM
+        // has just put up; nothing is drawn while FM's team report is open, and the pictures are given back later, two a frame.
+        private static int _eye, _scenes; private static long _eyeAt, _giveAt, _sceneAt, _freshTo;
         // What it costs: the game's own frame time with and without the camera drawing twice.
         private static double _with, _without, _draw; private static int _withN, _withoutN, _drawn;
 
         /// <summary>Something is left to read or to give back; the behaviour then calls Idle after the match too.</summary>
-        internal static bool Busy => _name != null || Ring.Count > 0 || Free.Count > 0;
+        internal static bool Busy => _name != null || _asked || Ring.Count > 0 || Free.Count > 0;
 
         /// <summary>Four times a second while the match picture moves; ours = the ball is in the half we attack.</summary>
         internal static void Near(bool ours)
         {
             long now = Clock.ElapsedMilliseconds;
-            _movesTo = now + 600;
+            _movesTo = now + 600; _freshTo = now + FreshMs;   // read four times a second
             if (ours) _rollTo = now + 600;
         }
 
@@ -57,12 +61,14 @@ namespace SeasonReview
 
         internal static void Tick()
         {
-            if (_off) return;
+            if (_off) { if (Busy) Give(); return; }
             try
             {
                 long now = Clock.ElapsedMilliseconds;
-                if (!On && _name == null) { if (Busy) Release(); return; }
-                bool roll = _name != null ? now < _endAt : now < _rollTo;
+                if (!On && _name == null) { if (Busy) Give(); return; }
+                _giveAt = now + RestMs;
+                if (PanelWatch.TeamReport) { _rollTo = 0; if (_name != null && _endAt > now) _endAt = now; }
+                bool roll = now < _freshTo && now < (_name != null ? _endAt : _rollTo);
                 Weigh(now, roll);
                 if (_off) return;
                 if (roll && now >= _next) { _next = now + StepMs; Shoot(now); }
@@ -74,7 +80,7 @@ namespace SeasonReview
         /// <summary>No match on: finish the last goal, then give the graphics memory back.</summary>
         internal static void Idle()
         {
-            try { _endAt = 0; if (_name != null) Drain(Clock.ElapsedMilliseconds); else Release(); }
+            try { _endAt = 0; if (_name != null && !_off) Drain(Clock.ElapsedMilliseconds); else Give(); }
             catch (Exception e) { Quit(e.GetType().Name + ": " + e.Message); }
         }
 
@@ -87,7 +93,10 @@ namespace SeasonReview
             }
             if (_name == null && now - _last > GapMs) while (Ring.Count > 0) Free.Push(Ring.Dequeue().Picture);   // another highlight: not part of this move
             var cam = GoalShot.Eye();
-            if (cam == null) return;   // the 2D view
+            if (cam == null) { _eye = 0; return; }   // the 2D view
+            if (!Calm(cam, now)) return;
+            if (cam.GetInstanceID() is var id && id != _eye) { _eye = id; _eyeAt = now; }
+            if (now - _eyeAt < SettleMs) return;   // a camera FM has just put up
             RenderTexture slot;
             if (Free.Count > 0) slot = Free.Pop();
             else if (Ring.Count + (_asked ? 1 : 0) < Slots) { slot = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { hideFlags = HideFlags.HideAndDontSave }; slot.Create(); }
@@ -100,6 +109,15 @@ namespace SeasonReview
             finally { cam.targetTexture = before; RenderTexture.ReleaseTemporary(view); }
             _draw += (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency; _drawn++;
             Ring.Enqueue((slot, now)); _last = now;
+        }
+
+        // FM is not putting a scene up or taking one away (the dressing room, the next highlight's stadium), and draws this camera itself.
+        private static bool Calm(Camera cam, long now)
+        {
+            int count = SceneManager.sceneCount; bool whole = cam.gameObject.scene.isLoaded;
+            for (int i = 0; whole && i < count; i++) whole = SceneManager.GetSceneAt(i).isLoaded;
+            if (!whole || count != _scenes) { _scenes = count; _sceneAt = now; }
+            return now - _sceneAt >= SettleMs;
         }
 
         // The data of a finished request lives for one frame, so this is asked every frame.
@@ -154,20 +172,34 @@ namespace SeasonReview
             if (with > without * 1.15 && with > 12) Quit("it slows FM down here; " + Cost());
         }
 
-        private static void Release()
+        // Three seconds after the last use, two pictures a frame, and never one the card is still reading.
+        private static void Give()
         {
-            while (Ring.Count > 0) Free.Push(Ring.Dequeue().Picture);
-            while (Free.Count > 0) { var picture = Free.Pop(); if (picture != null) { picture.Release(); UnityEngine.Object.Destroy(picture); } }
-            if (_drawn > 0) Plugin.L.LogInfo("[goal-film] match over; " + Cost());
-            _with = _without = _draw = 0; _withN = _withoutN = _drawn = 0;
+            try
+            {
+                if (_asked)
+                {
+                    if (!_ask.done) return;
+                    _asked = false; Free.Push(_reading.Picture); _reading = default;
+                }
+                if (Clock.ElapsedMilliseconds < _giveAt) return;
+                for (int i = 0; i < 2 && Ring.Count + Free.Count > 0; i++)
+                {
+                    var picture = Free.Count > 0 ? Free.Pop() : Ring.Dequeue().Picture;
+                    if (picture != null) { picture.Release(); UnityEngine.Object.Destroy(picture); }
+                }
+                if (Busy) return;
+                if (_drawn > 0) Plugin.L.LogInfo("[goal-film] match over; " + Cost());
+                _with = _without = _draw = 0; _withN = _withoutN = _drawn = 0; _eye = 0;
+            }
+            catch (Exception) { _asked = false; _reading = default; Ring.Clear(); Free.Clear(); }
         }
 
         private static void Quit(string why)
         {
             _off = true;   // until FM starts again; the picture and the 2D replay go on
             Plugin.L.LogWarning("[goal-film] off: " + why);
-            _name = null; _film = null; _asked = false;
-            try { if (_reading.Picture != null) Free.Push(_reading.Picture); _reading = default; Release(); } catch (Exception) { }
+            _name = null; _film = null; _giveAt = Clock.ElapsedMilliseconds + RestMs;   // Give takes the pictures back
         }
     }
 }
