@@ -301,6 +301,10 @@
     const full=goals.length===+r.hs + +r.as;
     if(!full) clips.forEach(c=>{ if(c.evIndex==null) goals.push({v:{},c}); });
     if((goals.length || r.scorers) && Number.isFinite(+r.hs) && Number.isFinite(+r.as)) fillGoals(goals,d,r,home);
+    // goal-film-v1: a goal with a film opens the film (its window has the 2D too)
+    let films=[]; try { films=JSON.parse(localStorage.getItem('yagobi.gfilms')||'[]'); } catch(_) {}
+    const pics=Array.isArray(films) && films.length ? (Y.goalPhos?.(d,r.date)||[]).filter(x=>films.includes(x.n)) : [];
+    const filmOf=(h,sc)=>sc && h!=null ? pics.findLast(x=>(x.side==='h')===h && x.hs+'-'+x.as===sc.replace('–','-'))?.n : '';
     const t=g=>{ const n=parseFloat(g.v.t??g.c?.minute);return Number.isFinite(n)?n:999; };
     const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c,left})=>{
       const h=v.home??c?.home, ours=h===home;
@@ -311,10 +315,11 @@
       const who=v.who || c?.who || (h==null?'득점':h?r.home:r.away);
       const tag=v.og||v.k==='og'?' (자책)':v.pen?' (PK)':'';
       const sc=v.sc || (c?c.hs+'–'+c.as:'');
-      const attr=c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
+      const film=filmOf(h,sc);
+      const attr=film?'button type="button" data-s642film="'+e(film)+'" title="골 영상 보기"':c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
         (ctx.old?' data-gcplay="'+e(c.uid)+'"':''):'div';
       return '<'+attr+' class="s642-row'+(c&&ctx.old?' gc-b':'')+(ours?' us':'')+'">'+
-        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':clips.length?'<em class="s642-nc" title="FM이 이 골을 2D 화면으로 보여 주지 않아서 다시 볼 장면이 없어요">장면 없음</em>':'')+'</'+(c?'button':'div')+'>';
+        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(film?'<em>▶ 영상</em>':c?'<em>▶ 2D</em>':clips.length?'<em class="s642-nc" title="FM이 이 골을 2D 화면으로 보여 주지 않아서 다시 볼 장면이 없어요">장면 없음</em>':'')+'</'+(film||c?'button':'div')+'>';
     }).join('');
     const panel=slot.querySelector('.s642-goals');
     if (!rows && !r.scorers){
@@ -406,9 +411,11 @@
     }
     slot._s642=ctx;
     slot.onclick=event=>{
-      const b=event.target.closest('button[data-layer],button[data-s642],button[data-expand]');
+      const b=event.target.closest('button[data-layer],button[data-s642],button[data-s642film],button[data-expand]');
       if (!b) return;
       event.stopPropagation();
+      const film=b.dataset.s642film;
+      if(film) return Y.loadMod('goalbook',()=>Y.mods.goalbook.open(d,film));
       const key=b.dataset.expand;
       if(key){
         if(!ctx.expanded.delete(key)) {ctx.expanded.add(key);ctx.visible=true;}

@@ -26,6 +26,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; co
   ok(z.viz && z.rows.length === 2 && z.rows.every(x => x.startsWith('BUTTON')) && !z.map, 'B 자세한 기록이 와도 득점 장면이 남아요 ' + JSON.stringify(z)); ok(z.top === a.top, 'C 같은 자리예요 ' + a.top + ' ' + z.top);
   ok(z.dots.some(x => x.startsWith('g:74′ · Parker')) && !z.help, 'D 골 자리가 새 지도에도 나와요');
   await p.evaluate(() => { window.played = ''; YG.mods.clip642.play = async (d, r, u) => { played = u; return true; }; }); await p.click('#tt button.s642-row.us'); ok(await p.evaluate(() => played) === 'u2', 'E 누르면 그 골이 재생돼요');
+  await p.evaluate(() => { const d = YG.state.data; YG.saveJson(YG.careerKey(d, 'gshot'), [{ n: 'f1.jpg', d: R.date, side: 'a', t: '74', hs: 1, as: 1, h: R.home, a: R.away }]); localStorage.setItem('yagobi.gfilms', '["f1.jpg"]'); drawIt(); }); await sleep(900);
+  const f = await see(); ok(f.rows[0].endsWith('▶ 2D') && f.rows[1].endsWith('▶ 영상'), 'H 영상이 있는 골만 ▶ 영상 ' + f.rows.join(' / ')); await p.click('#tt [data-s642film]'); await p.waitForSelector('.gb-big', { timeout: 4000 }).catch(() => { }); ok(await p.evaluate(() => /74|Parker/.test((document.querySelector('.gb-big header') || {}).textContent || '')), 'I 누르면 그 골의 영상 창이 열려요'); await p.keyboard.press('Escape');
   await p.click('#tt [data-vzteam="op"]'); await sleep(200); const o = await see(); ok(o.help === true && !o.dots.some(x => x.startsWith('g:')), 'F 자리를 모르는 골에는 점을 지어내지 않아요');
   await p.evaluate(() => { R.hs = R.as = 0; R.ev = []; drawIt(); }); await sleep(500); ok(await p.evaluate(() => { const s = document.querySelector('#tt .s642'); return !s || s.offsetHeight === 0; }), 'G 0-0 경기에는 빈 상자가 없어요');
   ok(!errs.length, 'Z 화면 오류 없음 ' + errs.slice(0, 3).join(' | '));
