@@ -1306,22 +1306,27 @@ namespace SeasonReview
             return result;
         }
 
+        private static string _held;   // whose notes the file holds (save-shelf-v1)
         private static Book Load(string key)
+        {
+            _held = null;
+            if (File == null) return new Book { Key = key };
+            var book = Read(File); _held = book?.Key;
+            if (book?.Key != key) book = Read(SaveShelf.Side(File, key));
+            return book?.Key == key ? book : new Book { Key = key };
+        }
+
+        private static Book Read(string path)
         {
             try
             {
-                if (File != null && System.IO.File.Exists(File))
-                {
-                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
-                    if (book != null && book.Key == key && book.Teams != null)
-                    {
-                        book.Teams = new Dictionary<string, Team>(book.Teams, StringComparer.Ordinal);
-                        return book;
-                    }
-                }
+                if (!System.IO.File.Exists(path)) return null;
+                var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(path), Options);
+                if (book?.Teams == null) return null;
+                book.Teams = new Dictionary<string, Team>(book.Teams, StringComparer.Ordinal);
+                return book;
             }
-            catch (Exception) { }
-            return new Book { Key = key };
+            catch (Exception) { return null; }
         }
 
         private static void Save()
@@ -1331,6 +1336,7 @@ namespace SeasonReview
                 if (File == null) return;
                 string temp = File + ".tmp";
                 System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                SaveShelf.MakeRoom(File, _held, _book.Key); _held = _book.Key;
                 System.IO.File.Copy(temp, File, true);
                 System.IO.File.Delete(temp);
             }
@@ -1492,22 +1498,27 @@ namespace SeasonReview
             _lastMatch = LatestMatch(d, today.Date.AddDays(1));
         }
 
+        private static string _held;   // whose notes the file holds (save-shelf-v1)
         private static Book Load(string key)
+        {
+            _held = null;
+            if (File == null) return new Book { Key = key };
+            var book = Read(File); _held = book?.Key;
+            if (book?.Key != key) book = Read(SaveShelf.Side(File, key));
+            return book?.Key == key ? book : new Book { Key = key };
+        }
+
+        private static Book Read(string path)
         {
             try
             {
-                if (File != null && System.IO.File.Exists(File))
-                {
-                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
-                    if (book != null && book.Key == key && book.Months != null)
-                    {
-                        book.Months = new Dictionary<string, Start>(book.Months, StringComparer.Ordinal);
-                        return book;
-                    }
-                }
+                if (!System.IO.File.Exists(path)) return null;
+                var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(path), Options);
+                if (book?.Months == null) return null;
+                book.Months = new Dictionary<string, Start>(book.Months, StringComparer.Ordinal);
+                return book;
             }
-            catch (Exception) { }
-            return new Book { Key = key };
+            catch (Exception) { return null; }
         }
 
         private static void Save()
@@ -1517,6 +1528,7 @@ namespace SeasonReview
                 if (File == null) return;
                 string temp = File + ".tmp";
                 System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                SaveShelf.MakeRoom(File, _held, _book.Key); _held = _book.Key;
                 System.IO.File.Copy(temp, File, true);
                 System.IO.File.Delete(temp);
             }
