@@ -991,11 +991,15 @@ namespace SeasonReview
             if (cancelled) BindBandPlayer(null);
         }
 
+        // off-word-v1 (PC 12-28): FM only takes the goal back, a flag for offside looks the same. VAR is named only at the end of a check we saw.
+        private bool _offByVar;
+        private string OffWord => _offByVar ? "VAR" : SceneWords.Say("정정");
         private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin, string period, bool theirs = false)
         {
             // void-plate-v1 (PC match 3, 12-23: an own goal ruled out 4 s later, our GOAL plate just went away and nothing said why): the plate
             // that is still up turns into the call too. It used to be pulled off without a word.
             string word = _igMode is IgMode.Check or IgMode.Band or IgMode.Moment ? "골 취소" : "득점 취소";   // goal-var-v1: the end of a check we showed
+            _offByVar = _igMode == IgMode.Check;
             GoalPlateGone("goal taken back");
             _smSerial = -1; _smSource = null; _smChoice = null;
             SetGoalSide((LiveMatch.MatchNow?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true) != theirs, theirs);

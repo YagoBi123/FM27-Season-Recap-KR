@@ -15,7 +15,7 @@ namespace SeasonReview
 
         private static readonly Dictionary<string, string> Words = new()
         {
-            ["GOAL!"] = "GOAL!", ["실점"] = "CONCEDED", ["득점 취소"] = "NO GOAL", ["골 취소"] = "NO GOAL", ["골 인정"] = "GOAL STANDS", ["VAR 확인 중"] = "VAR CHECK", ["판정을 기다려요"] = "Waiting for the call", ["골 도착"] = "GOAL IN", ["득점"] = "GOAL", ["기록 정정"] = "CORRECTED",
+            ["GOAL!"] = "GOAL!", ["실점"] = "CONCEDED", ["득점 취소"] = "NO GOAL", ["골 취소"] = "NO GOAL", ["정정"] = "OFF", ["골 인정"] = "GOAL STANDS", ["VAR 확인 중"] = "VAR CHECK", ["판정을 기다려요"] = "Waiting for the call", ["골 도착"] = "GOAL IN", ["득점"] = "GOAL", ["기록 정정"] = "CORRECTED",
             ["경기 기록 정정"] = "MATCH RECORD CORRECTED", ["자책골"] = "OWN GOAL", ["페널티"] = "PEN", ["지금까지 1위"] = "LEADER SO FAR",
             ["포트트릭"] = "4 GOALS", ["도움 해트트릭"] = "3 ASSISTS", ["극장골"] = "LATE DRAMA", ["역전골"] = "COMEBACK", ["멀티골"] = "BRACE",
             ["구단 첫 골"] = "FIRST GOAL", ["구단 기록"] = "CLUB RECORD", ["개인 최다골"] = "NEW BEST", ["프리킥 골"] = "FREE-KICK GOAL",

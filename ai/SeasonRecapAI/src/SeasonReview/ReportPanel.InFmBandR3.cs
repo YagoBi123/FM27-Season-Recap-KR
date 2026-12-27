@@ -214,7 +214,7 @@ namespace SeasonReview
             s.Announcement = cancel ? _igBandHeroCache ?? SceneWords.Say("득점 취소") :
                 special && !s.Theirs ? SceneWords.Say((_igHomeScored ? s.HomeName : s.AwayName) + " 득점") : s.Scorer;
             // Layout writes the fitted strings once, also on fold/edge resize.
-            s.Reason.text = cancel ? "VAR" : s.Theirs ? SceneWords.Say("실점") : special ? SceneWords.Say("자책골") : _igBandMetaCache ?? "";
+            s.Reason.text = cancel ? OffWord : s.Theirs ? SceneWords.Say("실점") : special ? SceneWords.Say("자책골") : _igBandMetaCache ?? "";
             bool ground = s.Style == "g";
             if (ground)
                 s.GroundAssist = !_igHasIncident || special || string.IsNullOrWhiteSpace(_igRawAssist)
@@ -672,7 +672,7 @@ namespace SeasonReview
                 Round(s.Reason, (d ? 18 : 4)*u);
                 _igMinute.style.backgroundColor = new StyleColor(Color.clear);
                 BandBorder(_igMinute, Color.clear, 0, 0, 0, 0, 0);
-                BandCopy(s.Reason, "VAR", .08f*w, mid - .30f*height, .14f*w, .60f*height, 28*u, min, reverse, center);
+                BandCopy(s.Reason, OffWord, .08f*w, mid - .30f*height, .14f*w, .60f*height, 28*u, min, reverse, center);
                 BandCopy(_igMinute, _igMinText, .24f*w, top + .06f*height, .14f*w, .44f*height, 28*u, min, standard, left);
                 BandCopy(_igBandWho, s.Announcement, .39f*w, top + .06f*height, .30f*w, .44f*height, 31*u, min, standard, left);
                 BandCopy(_igSideH, s.HomeName, .24f*w, mid, .21f*w, .44f*height, 20*u, min, standard, left, true);
@@ -759,7 +759,7 @@ namespace SeasonReview
                     FitTheirBandName(s.Announcement, .47f*w, size);
                     return;
                 }
-                BandCopy(s.Reason, s.Cancel ? "VAR" : SceneWords.Say("자책골"), w * .12f, rowTop, .23f * w, h * .44f, (d ? 22 : 44) * u, min, ink, center);
+                BandCopy(s.Reason, s.Cancel ? OffWord : SceneWords.Say("자책골"), w * .12f, rowTop, .23f * w, h * .44f, (d ? 22 : 44) * u, min, ink, center);
                 BandCopy(_igMinute, _igMinText, .35f * w, rowTop, .145f * w, h * .44f, size, min, standard, center);
                 BandCopy(_igBandWho, s.Announcement, .51f * w, rowTop, .39f * w, h * .44f, size, min, standard, left, true);
                 return;
