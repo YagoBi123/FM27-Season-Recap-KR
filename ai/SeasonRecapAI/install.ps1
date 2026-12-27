@@ -822,6 +822,34 @@ function Set-CoreState([string] $Folder, [string] $Version, [bool] $Stage) {
     [IO.File]::WriteAllText($currentFile, $Version, $utf8)
 }
 
+# two-installs-v1 (jacob 12-27): the button pressed while Yagobi was already updating by itself started a second installer, which
+# stopped with a red "install.lock is used by another process". The later one now waits for the first to finish.
+function Open-InstallLock([string] $Path, [int] $Seconds = 900) {
+    $script:WaitedForInstall = $false
+    $until = [DateTime]::UtcNow.AddSeconds($Seconds)
+    while ($true) {
+        try { return [IO.File]::Open($Path, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch {
+            $e = $_.Exception.GetBaseException()
+            # 32 / 33: the file is open in, or locked by, another process. Anything else is a real error.
+            if (-not ($e -is [IO.IOException]) -or (($e.HResult -band 0xFFFF) -ne 32 -and ($e.HResult -band 0xFFFF) -ne 33)) { throw }
+            if ([DateTime]::UtcNow -ge $until) { throw '다른 야고비 설치가 아직 끝나지 않았습니다. 잠시 뒤 다시 실행해 주세요.' }
+            if (-not $script:WaitedForInstall) { $script:WaitedForInstall = $true; Write-Host '다른 야고비 설치가 진행 중입니다. 끝날 때까지 기다립니다.' }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
+# The install we waited for put in this very version (or, with $Stage, prepared it): nothing is left to do.
+function Test-SameCore([string] $Folder, [string] $Version, [bool] $Stage) {
+    if (-not $script:WaitedForInstall -or -not (Test-HotLoader $Folder)) { return $false }
+    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core'
+    if (-not (Test-Path -LiteralPath (Join-Path $core "$Version/YagobiCore.bin") -PathType Leaf)) { return $false }
+    $next = Join-Path $core 'next.txt'
+    if (Test-Path -LiteralPath $next -PathType Leaf) { return ($Stage -and (Get-Content -LiteralPath $next -Raw).Trim() -eq $Version) }
+    return (Get-Content -LiteralPath (Join-Path $core 'current.txt') -Raw).Trim() -eq $Version
+}
+
 function Invoke-Build([string] $Dotnet, [string] $Project, [string] $Folder, [string[]] $Extra) {
     & $Dotnet build $Project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$Folder" '-p:DeployToGame=true' @Extra | Out-Host
     $code = $LASTEXITCODE
@@ -861,9 +889,10 @@ function Install-CoreStaged([string] $RequestedGame) {
     if ($missing.Count -gt 0) { Mark 'noloader'; return 3 }
     $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SeasonRecapKR'
     [void] [IO.Directory]::CreateDirectory($cache)
-    $lock = [IO.File]::Open((Join-Path $cache 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $lock = Open-InstallLock (Join-Path $cache 'install.lock')
     $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
     try {
+        if (Test-SameCore $folder (Get-CoreVersion) $true) { Mark 'step done'; Write-Host '다른 설치가 같은 버전을 이미 준비했습니다.' -ForegroundColor Green; return 0 }
         [void] [IO.Directory]::CreateDirectory($work)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Mark 'step build'
@@ -898,10 +927,15 @@ function Install-SeasonRecap([string] $RequestedGame) {
 
     $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SeasonRecapKR'
     [void] [IO.Directory]::CreateDirectory($cache)
-    $lock = [IO.File]::Open((Join-Path $cache 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $lock = Open-InstallLock (Join-Path $cache 'install.lock')
     $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
     $hotBuilt = $false
     try {
+        if (Test-SameCore $folder (Get-CoreVersion) $false) {
+            Mark 'step done'
+            Write-Host '다른 설치가 같은 버전을 이미 끝냈습니다. 더 할 일이 없습니다.' -ForegroundColor Green
+            return
+        }
         [void] [IO.Directory]::CreateDirectory($work)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Update-OldLoader $folder $work

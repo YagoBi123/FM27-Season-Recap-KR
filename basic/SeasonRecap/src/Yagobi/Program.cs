@@ -2239,8 +2239,19 @@ namespace Yagobi
         private async void StartUpdate(bool again)
         {
             if (_updateBusy || _update == null || _update.ZipUrl == null || (!again && !_update.Newer)) return;
+            // two-installs-v1 (jacob 12-27): the quiet update is already downloading or installing. The press joins it; it used to open
+            // the zip installer in a console beside it, and that one stopped with "install.lock is used by another process".
+            if (_autoBusy)
+            {
+                YLog.Write("업데이트 누름: 이미 진행 중인 자동 업데이트에 합침");
+                if (again || _updateState == "applying") return;
+                if (AutoUpdate.GameRunning()) { _wantNow = true; SetUpdate("available", "눌렀어요 · 새 버전을 준비하고 있어요", 0); return; }
+                _joinNow = true;
+                SetUpdate("downloading", "v" + _update.Latest + " 받는 중…", 0);
+                return;
+            }
             // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
-            if (!again && _update.SetupUrl != null && !_autoBusy)
+            if (!again && _update.SetupUrl != null)
             {
                 if (AutoUpdate.GameRunning())
                 {
@@ -2295,7 +2306,7 @@ namespace Yagobi
         }
 
         // ── auto-update-v1 ──
-        private bool _autoBusy, _autoOff;
+        private bool _autoBusy, _autoOff, _joinNow;   // _joinNow: 업데이트 pressed while the quiet download ran (two-installs-v1)
         private bool _wantNow, _fmWasOn; private int _fmGoneTries;   // upd-wait-v1
 
         /// <summary>Downloads the setup program in the background; applies it right away when FM27 is closed and the
@@ -2304,7 +2315,7 @@ namespace Yagobi
         {
             if (_autoBusy || info == null || info.SetupUrl == null || !info.Newer || info.TestBuild) return;
             if (!now && !_wantNow && (!AutoUpdate.Enabled || AutoUpdate.GaveUp(info.Latest))) return;
-            _autoBusy = true;
+            _autoBusy = true; _joinNow = false;
             string exe = null;
             try
             {
@@ -2321,10 +2332,11 @@ namespace Yagobi
             {
                 YLog.Write("[경고] 자동 업데이트 받기 실패: " + error.Message);
                 _autoBusy = false;
-                if (now) SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
+                if (now || _joinNow) SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
                 return;
             }
             _autoBusy = false;
+            if (_joinNow) { _joinNow = false; now = true; }
             if (exe == null || IsDisposed) return;
             if (OnPage && !now)   // off-view-v1 (Fable): never install + restart under someone reading records with FM off
             {

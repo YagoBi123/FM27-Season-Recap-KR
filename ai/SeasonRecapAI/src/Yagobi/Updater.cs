@@ -226,6 +226,7 @@ namespace Yagobi
             string parent = Path.Combine(Settings.Folder, "update");
             if (Directory.Exists(parent))
                 foreach (var old in Directory.GetDirectories(parent))
+                    if (!Path.GetFileName(old).Equals("rollback", StringComparison.OrdinalIgnoreCase))   // the quiet update's copy for going back
                     try { Directory.Delete(old, true); } catch (Exception) { /* still in use: left for next time */ }
             string work = Path.Combine(parent, info.Latest + "-" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(work);
