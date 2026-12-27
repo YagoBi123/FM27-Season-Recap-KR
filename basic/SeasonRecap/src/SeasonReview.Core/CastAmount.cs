@@ -10,11 +10,11 @@ namespace SeasonReview
     internal static class CastAmount
     {
         private static readonly string[] Shot = { "free", "wall", "sprint", "again", "dribble", "score", "open", "chase", "mouth", "keeper", "one", "tail", "offside", "bat", "miss", "clutch", "pull", "cross" };
-        private static readonly string[] Free = { "long", "path", "film", "ghost", "hard", "board", "best", "race", "duel", "pen" };
+        private static readonly string[] Free = { "long", "path", "film", "ghost", "hard", "board", "best", "race", "duel", "pen", "lead" };
         /// <summary>"shot", "flow" or "" for what is not counted. A kind nobody has named here counts as flow.</summary>
         internal static string Group(string kind) => Array.IndexOf(Free, kind) >= 0 ? "" : Array.IndexOf(Shot, kind) >= 0 ? "shot" : "flow";
         /// <summary>It can come more than once in a match, so that 덜 보기 means something.</summary>
-        internal static bool Often(string kind) => kind is not ("xi" or "duel" or "race" or "board" or "film" or "cross");
+        internal static bool Often(string kind) => kind is not ("xi" or "duel" or "race" or "board" or "film" or "cross" or "run");
 
         /// <summary>The cap of a group, or -1 = none.</summary>
         internal static int Cap(string caps, string group)

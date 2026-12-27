@@ -88,7 +88,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
     const d = JSON.parse(JSON.stringify(YG.data())); YG.mods.goalclip.tick(d); const idle = seen.length;
     localStorage.setItem('yagobi.pop.gclip', 'off'); d.liveMatch = { match: { live: true, done: false, home: d.club, away: '위건', date: '2029-04-21' } }; YG.mods.goalclip.tick(d); YG.mods.goalclip.tick(d);
     localStorage.removeItem('yagobi.pop.gclip'); YG.mods.goalclip.tick(d); await new Promise(r => setTimeout(r, 50)); window.fetch = f0; return { idle, seen }; });
-  ok('gc-tick', tq.idle === 0 && tq.seen.filter(u => /on=0/.test(u)).length === 1 && tq.seen.some(u => /on=1&since=0/.test(u)), 'polling follows the switch ' + JSON.stringify(tq.seen));
+  ok('gc-tick', tq.idle === 0 && tq.seen.filter(u => /on=0/.test(u)).length === 1 && tq.seen.some(u => /on=1(&pho=\d)?&since=0/.test(u)), 'polling follows the switch ' + JSON.stringify(tq.seen));
   // settings switch present
   ok('gc-set', await pg.evaluate(() => new Promise(ok => { try { YG.openSettings('match'); } catch (e) { } setTimeout(() => ok(!!document.querySelector('[data-nskey="gclip"]') || /골 2D 다시 보기/.test(document.body.innerHTML)), 1500); })), '설정 › 경기 중 switch');
   ok('errors', errs.length === 0, errs.slice(0, 3).join(' | ') || 'no page errors');

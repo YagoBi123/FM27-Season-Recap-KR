@@ -3,6 +3,7 @@
  *   live/v6-art-theme-dark.css · v6-art-theme-light.css 두 파일(두 판 같은 파일)로 만든다.
  *
  *   node dev/skins/theme_shots.cjs                 전부 다시 찍기 (약 2분). 테마 모양이나 홈을 바꾼 뒤 한 번 돌린다.
+ *   node dev/skins/theme_shots.cjs --only claude-docu   한 테마만 다시 찍고 나머지 그림은 그대로 둔다
  *   node dev/skins/theme_shots.cjs --out /tmp/x    찍은 그림을 .webp 로도 남긴다 (눈으로 볼 때)
  *   node dev/skins/theme_shots.cjs --check         모든 테마의 그림이 있는지만 본다 (찍지 않음)
  *
@@ -56,9 +57,10 @@ function serve(live) {
 
 (async () => {
   const { chromium } = require('playwright');
-  const srv = await serve(LIVES[0]), url = 'http://127.0.0.1:' + srv.address().port + '/', b = await chromium.launch(), got = { dark: {}, light: {} }, out = arg('--out');
+  const srv = await serve(LIVES[0]), url = 'http://127.0.0.1:' + srv.address().port + '/', b = await chromium.launch(), got = { dark: {}, light: {} }, out = arg('--out'), only = arg('--only');
+  if (only) for (const m of ['dark', 'light']) { const old = fs.readFileSync(path.join(LIVES[0], fileOf(m)), 'utf8'); for (const s of skins) { const k = s.only || m, x = new RegExp('--ths-' + s.id + '-' + k[0] + ':url\\("([^"]+)"').exec(old); if (x) got[k][s.id] = x[1]; } }
   if (out) fs.mkdirSync(out, { recursive: true });
-  const jobs = []; for (const s of skins) for (const m of modesOf(s)) jobs.push([s.id, m, s.skin || s.id, s.ink || '']);
+  const jobs = []; for (const s of skins) if (!only || s.id === only) for (const m of modesOf(s)) jobs.push([s.id, m, s.skin || s.id, s.ink || '']);
   const conv = await b.newPage();
   const one = async ([id, m, skin, ink]) => {
     const cx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, reducedMotion: 'reduce' });
@@ -71,7 +73,7 @@ function serve(live) {
     await p.evaluate(() => { document.activeElement && document.activeElement.blur(); scrollTo(0, 0); });
     await p.waitForTimeout(400);
     const png = await p.screenshot(); await cx.close();
-    const setW = id === 'claude-term' ? 440 : (skins.filter(s => s.id === id)[0] || {}).set || /nova|isle/.test(id) ? 560 : OUT_W;   // 대회 세트는 여러 장이 한꺼번에 들어와서 조금 작게
+    const setW = /^claude-(term|docu)$/.test(id) ? 440 : (skins.filter(s => s.id === id)[0] || {}).set || /nova|isle/.test(id) ? 560 : OUT_W;   // 대회 세트는 여러 장이 한꺼번에 들어와서 조금 작게
     got[m][id] = await conv.evaluate(async ([src, w, h, q]) => {
       const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h;
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, w, h); return c.toDataURL('image/webp', q);

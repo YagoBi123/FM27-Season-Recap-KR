@@ -10,16 +10,19 @@ namespace SeasonReview
     // arrange-v1 (jacob 12-26 "오버레이 사이즈조절이랑 위치조절도 더 편하게만들어바"): '배치 바꾸기'. One press puts a frame round every overlay that is drawn
     // inside FM. A frame is pulled from anywhere, its yellow corner makes the piece bigger or smaller, and one bar has −, +, back to the first
     // place, undo and done. Nothing runs out of time meanwhile: GOAL and the 골 선수 카드 come up as samples, and a piece that is not on screen now
-    // shows its place as a plate. Places go through the same movers and files as a pull in the match. Nothing here reaches FM.
+    // is drawn as a light sample (ReportPanel.InFmArrangeBar.cs). Places go through the same movers and files as a pull in the match. Nothing here reaches FM.
+    // pause-all-v1 (jacob 12-27 "모든 오버레이설정누르면 모든 오버레이뜨고 거기서"): opened from a button that is there while FM is paused, with the pieces that are
+    // switched off as well, and only with those that really come up on the match screen. Others are arranged on their own screen of FM.
     internal sealed partial class ReportPanel
     {
         private const double ArrangeIdle = 300;      // left alone this long, it puts itself away
-        private const float ArBarW = 760f, ArBarH = 74f, ArTag = 20f;
+        private const float ArBarW = 960f, ArTag = 20f;
 
         private sealed class ArPiece
         {
-            public string Id, Name, Was; public InFmMover Mover; public Func<bool> Wanted, Seen; public Func<Rect> First;
-            public VisualElement Frame, Corner, Tag; public Label Text, Note;
+            public string Id, Name, Was; public InFmMover Mover; public Func<bool> Wanted, Seen, On; public Func<Rect> First; public Action<bool> Switch;
+            public bool Group, WasOn, IsOn; public string[] WasAlso;   // Group: 교체 · 퇴장 · 부상, three movers with one place
+            public VisualElement Frame, Corner, Tag, Sample; public Label Text, Chip; public float SampleW, SampleK, SampleSee, Aside;
             public Rect Rect = new(-1f, -1f, 0f, 0f), Drawn; public float Side; public bool Live, Up, TagLow; public string Said; public int Look = -1;
             public bool Right => Mover.UseRight && Id != "pp";   // measured from the right edge: it grows to the left
         }
@@ -28,7 +31,7 @@ namespace SeasonReview
         private DateTime _arUntil, _arRealUntil;
         private GameObject _arObject; private PanelSettings _arSettings;
         private VisualElement _arRoot, _arBar, _arLineX, _arLineY;
-        private Label _arName, _arZoom, _arHint;
+        private Label _arName, _arZoom, _arSee, _arHint, _arLap;
         private ArPiece[] _arPieces; private ArPiece _arSel;
         private float _arU = 1f, _arK, _arPx, _arPy, _arStartZoom, _arBarTop = -1f, _arAx, _arAy;
         private int _arW, _arH, _arPull;             // _arPull: 0 none, 1 moving, 2 sizing
@@ -45,39 +48,43 @@ namespace SeasonReview
             float Z(InFmMover m) => m.R3Zoom;
             var all = new List<ArPiece>
             {
-                new ArPiece { Id = "board", Name = "정보판", Mover = _mvBoard, Wanted = () => _boardOn || FmCaptionOn && !SoloCaption, Seen = () => _boardVisible,
+                new ArPiece { Id = "board", Name = "정보판", Mover = _mvBoard, Wanted = () => _boardOn || FmCaptionOn && !SoloCaption, Seen = () => _boardVisible, On = () => _boardOn, Switch = Pieces("board"),
                     First = () => { var s = BoardSeat(U()); float w = s.Width * Z(_mvBoard); return new Rect(s.X + (s.Width - w) * .5f, s.Y, w, 86f * U() * Z(_mvBoard)); } },
-                new ArPiece { Id = "cap", Name = "비서", Mover = _mvCap, Wanted = () => SoloCaption, Seen = () => _capVisible,
-                    First = () => { float w = 470f * U() * Z(_mvCap), h = 72f * U() * Z(_mvCap); return new Rect((W() - w) * .5f, H() * .75f - h - 8f * U(), w, h); } },
-                new ArPiece { Id = "goal", Name = "GOAL", Mover = _mvGoal, Wanted = () => _igOn && !_igBroken, Seen = () => IsInFmGoalShowing && _igCard != null,
+                new ArPiece { Id = "goal", Name = "GOAL", Mover = _mvGoal, Wanted = () => _igOn && !_igBroken, Seen = () => IsInFmGoalShowing && _igCard != null, On = () => _igOn, Switch = Pieces("goal"),
                     First = () => { float w = 640f * U() * Z(_mvGoal), h = 230f * U() * Z(_mvGoal); return new Rect((W() - w) * .5f, (H() - h) * .5f, w, h); } },
-                new ArPiece { Id = "scorer", Name = "골 선수 카드", Mover = _mvScorer, Wanted = () => _scorerOn && !_scorerBroken, Seen = () => _scorerShowing,
+                new ArPiece { Id = "scorer", Name = "골 선수 카드", Mover = _mvScorer, Wanted = () => _scorerOn && !_scorerBroken, Seen = () => _scorerShowing, On = () => _scorerOn, Switch = Pieces("scorer"),
                     First = () => new Rect(24f * U(), H() * .12f, 470f * U() * Z(_mvScorer), 150f * U() * Z(_mvScorer)) },
-                new ArPiece { Id = "subcard", Name = "교체 카드", Mover = _mvSub, Wanted = () => _subcardOn && !_subBroken, Seen = () => _subVisible,
-                    First = () => { float w = 330f * U() * Z(_mvSub); return new Rect(W() - 24f * U() - w, 148f * U(), w, 92f * U() * Z(_mvSub)); } },
-                new ArPiece { Id = "pktrack", Name = "승부차기", Mover = _mvPk, Wanted = () => _pktrackOn && !_pkBroken, Seen = () => _pkVisible,
-                    First = () => { float w = PpPx(PkBaseW1080) * Z(_mvPk); return new Rect((W() - w) * .5f, PpPx(PkTopY1080), w, PpPx(PkBaseH1080) * Z(_mvPk)); } },
-                new ArPiece { Id = "info", Name = "경기 기록", Mover = _mvInfo, Wanted = () => _infoOn, Seen = () => _infoVisible,
+                new ArPiece { Id = "info", Name = "경기 기록", Mover = _mvInfo, Wanted = () => _infoOn, Seen = () => _infoVisible, On = () => _infoOn, Switch = Apart("info"),
                     First = () => { float w = 352f * U() * Z(_mvInfo); return new Rect(W() - 24f * U() - w, 106f * U(), w, 250f * U() * Z(_mvInfo)); } },
-                new ArPiece { Id = "pp", Name = "선수 기록", Mover = _mvPp, Wanted = () => _ppOn && !_ppBroken, Seen = () => _ppVisible,
+                new ArPiece { Id = "pp", Name = "선수 기록", Mover = _mvPp, Wanted = () => _ppOn && !_ppBroken, Seen = () => _ppVisible, On = () => _ppOn, Switch = Apart("pp"),
                     First = () => new Rect(24f * U(), H() * .222f, 340f * U() * Z(_mvPp), H() * .45f) },
+                // together-v1 (jacob 12-27 "교체퇴장부상도 하나로"): the kick-off is drawn by the same scene as the red card
+                new ArPiece { Id = "subcard", Name = "교체 · 퇴장 · 부상", Group = true, Mover = _mvSub, Seen = () => _subVisible,
+                    Wanted = () => _subcardOn && !_subBroken || (_noticeOn || _pushOn) && !_ipBroken || SceneOn("live", "kick"),
+                    On = () => _subcardOn || _noticeOn || SceneOn("live", "kick"), Switch = on => { Pieces("subcard", "notice")(on); InFmCfg.QueueMoment("kick", on); },
+                    First = () => { float w = 330f * U() * Z(_mvSub); return new Rect(W() - 24f * U() - w, 148f * U(), w, 92f * U() * Z(_mvSub)); } },
+                new ArPiece { Id = "pktrack", Name = "승부차기", Mover = _mvPk, Wanted = () => _pktrackOn && !_pkBroken, Seen = () => _pkVisible, On = () => _pktrackOn, Switch = Pieces("pktrack"),
+                    First = () => { float w = PpPx(PkBaseW1080) * Z(_mvPk); return new Rect((W() - w) * .5f, PpPx(PkTopY1080), w, PpPx(PkBaseH1080) * Z(_mvPk)); } },
             };
+            if (SoloCaption || !_capOn && _capWhere == "solo")   // elsewhere it lies in the board or in the chat
+                all.Insert(1, new ArPiece { Id = "cap", Name = "비서", Mover = _mvCap, Wanted = () => SoloCaption, Seen = () => _capVisible, On = () => _capOn, Switch = Pieces("cap"),
+                    First = () => { float w = 470f * U() * Z(_mvCap), h = 72f * U() * Z(_mvCap); return new Rect((W() - w) * .5f, H() * .75f - h - 8f * U(), w, h); } });
             // arrange-more-v1 (jacob 12-26 "사이즈조절 위치조절 x 다 넣어야해"): what is on screen for two or three seconds could not be caught by hand.
-            void Scene(string id, string name, string kind, InFmMover mover, Func<bool> seen, MomentForm form) => all.Add(new ArPiece { Id = id, Name = name, Mover = mover,
-                Wanted = () => InFmMomentStore.Wears(kind) && !InFmCfg.MomentIsOff(kind == "rank" ? "live" : kind) && !_momentBroken, Seen = seen, First = () => MomentSeat(form, Z(mover)) });
+            void Scene(string id, string name, string kind, InFmMover mover, Func<bool> seen, MomentForm form)
+            {
+                if (InFmMomentStore.Wears(kind)) all.Add(new ArPiece { Id = id, Name = name, Mover = mover, Seen = seen, First = () => MomentSeat(form, Z(mover)),
+                    Wanted = () => SceneOn(kind, kind), On = () => SceneOn(kind, kind), Switch = on => InFmCfg.QueueMoment(kind, on) });
+            }
             bool Up(InFmMover mover) => _moment is { Playing: true, Hangs: false } m && ReferenceEquals(MomentMover(m), mover);
             Scene("mosave", "선방 띠", "save", _mvSave, () => _momentSave?.Playing == true || Up(_mvSave), MomentForm.Thin);
-            Scene("morank", "순위 변동 장면", "rank", _mvRank, () => Up(_mvRank), MomentForm.Card);
-            Scene("molive", "킥오프 · 퇴장 장면", "live", _mvLive, () => Up(_mvLive), MomentForm.Small);
+            Scene("morank", "순위 변동", "rank", _mvRank, () => Up(_mvRank), MomentForm.Card);
             if (InFmCfg.GetStr("ui", "mosize", "m") != "f") Scene("mocup", "우승 장면", "cup", _mvTitle, () => Up(_mvTitle), MomentForm.Band);
-            int note = _noticeOn || _pushOn ? PlaceIndex(InFmCfg.GetStr("notice", "place", "tr")) : -1, card = _mcardOn || _pushOn ? PlaceIndex(InFmCfg.GetStr("mcard", "place", "tr")) : -1;
-            for (int i = 0; i < IpSlotCount; i++)
-            {
-                if (i != note && i != card) continue;
-                int at = i; var mover = _mvPush[i];
-                all.Add(new ArPiece { Id = mover.Id, Name = note == card ? "알림 · 경기 카드" : i == note ? "짧은 알림" : "경기 카드", Mover = mover, Wanted = () => !_ipBroken && !_moveBroken,
-                    Seen = () => _ipSlots[at] is { Visible: true, Id: not null }, First = () => PushSeat(at, Z(mover)) });
-            }
+            int card = PlaceIndex(InFmCfg.GetStr("mcard", "place", "tr"));
+            if (card != _noticeSlot)   // in the corner of the notices it is part of their piece
+                all.Add(new ArPiece { Id = _mvPush[card].Id, Name = "경기 카드", Mover = _mvPush[card], Wanted = () => (_mcardOn || _pushOn) && !_ipBroken && !_moveBroken, On = () => _mcardOn, Switch = Pieces("mcard"),
+                    Seen = () => _ipSlots[card] is { Visible: true, Id: not null }, First = () => PushSeat(card, Z(_mvPush[card])) });
+            // Each on the screen of FM where it comes up: a title on the result page, everything else in the match.
+            all.RemoveAll(p => _arStage == 1 || _arStage == 2 != (p.Id == "mocup"));
             return all.ToArray();
         }
 
@@ -88,6 +95,41 @@ namespace SeasonReview
             string place = IpPlaceIds[slot];
             float x = place is "tr" or "br" ? sw - 24f - w : place == "bl" ? 24f : (sw - w) * .5f, y = place == "tr" ? 148f : place == "c" ? 230f : place == "tc" ? 112f : sh - 110f - h;
             return new Rect(x, y, w, h);
+        }
+
+        private bool SceneOn(string kind, string part) => InFmMomentStore.Wears(kind) && !InFmCfg.MomentIsOff(part) && !_momentBroken;
+        private Action<bool> Pieces(params string[] ids) => on => _arTodo.Enqueue((ids, on));
+
+        // rec-out-v1: the chat carries 경기 기록 and 선수 기록 until they are taken out. Switched off again here, or undone, the chat has it as before.
+        private readonly HashSet<string> _arApart = new();
+        private Action<bool> Apart(string id) => on =>
+        {
+            Pieces(id)(on);
+            if (on ? _arApart.Add(id) : _arApart.Remove(id)) InFmPushStore.AskRec(id, on);
+        };
+
+        // The file of the settings takes one change after the other.
+        private readonly Queue<(string[] Ids, bool On)> _arTodo = new();
+        private void SwitchPieces()
+        {
+            if (InFmCfg.QuickBusy) return;
+            var (ids, on) = _arTodo.Dequeue(); string[] seed = null;
+            if (!InFmCfg.HasJson)
+            {
+                var now = new List<string>();
+                foreach (var (id, _) in QuickItems) if (QuickResolved(id)) now.Add(id);
+                seed = now.ToArray();
+            }
+            InFmCfg.QueuePieces(ids, on, seed);
+        }
+
+        // own-screen-v1 (jacob 12-27 "경기화면나오는애들만보이게하자"): 0 = the match; 1 = the teams stand ready, only 맞대결 is there; 2 = the result page, 순위 경쟁 and 우승.
+        private int _arStage;
+        private int ArrangeStage()
+        {
+            var m = LiveMatch.MatchNow; if (m == null) return 0;
+            if (CastBefore(m)) return _castFeed.Stadium && _castPick.Contains("duel") && !_castBroken ? 1 : 0;
+            return (m.done || IsFullTimePeriod(m.period)) && (_castPick.Contains("race") && !_castBroken || SceneOn("cup", "cup")) ? 2 : 0;
         }
 
         /// <summary>The settings, the 빠른 설정 or the web page asked. False = nothing of ours is drawn inside FM.</summary>
@@ -103,15 +145,18 @@ namespace SeasonReview
 
         private void StartArrange()
         {
-            var all = ArrangePieces();
-            var list = new List<ArPiece>();
-            foreach (var p in all) if (p.Wanted()) list.Add(p);
-            if (list.Count == 0) { Plugin.L.LogInfo("[arrange] nothing is drawn inside FM"); return; }
+            _arStage = ArrangeStage(); _arApart.Clear();
+            var list = ArrangePieces();
+            if (_arStage != 1 && list.Length == 0) { Plugin.L.LogInfo("[arrange] nothing is drawn inside FM"); return; }   // all switched off: opened, so that they can be switched on
             _arK = PpPanelScale(); _arW = Screen.width; _arH = Screen.height;
             float sw = _arW / _arK, sh = _arH / _arK;
-            _arU = Mathf.Min(Mathf.Clamp(_arH / 819f, .8f, 1.45f) / _arK, (sw - 12f) / ArBarW);
-            _arPieces = list.ToArray();
-            foreach (var p in _arPieces) { p.Mover.HasSavedCustomPos(); p.Was = p.Mover.ReadPlace(); }
+            _arU = Mathf.Min(Mathf.Clamp(_arH / 819f, 1.04f, 1.45f) / _arK, (sw - 12f) / ArBarW);
+            _arPieces = list; _arCastWas = _castAny;
+            foreach (var p in _arPieces)
+            {
+                p.Mover.HasSavedCustomPos(); p.Was = p.Mover.ReadPlace(); p.IsOn = p.WasOn = p.On();
+                if (p.Group) p.WasAlso = Array.ConvertAll(Together(), m => m.ReadPlace());
+            }
             var (host, root, _) = CreateDocument(OwnName + "InFmArrange", 3.2f, out _arSettings);
             _arObject = host; _arRoot = root; root.pickingMode = PickingMode.Ignore;
             float line = Mathf.Max(1f, 1.5f / _arK);
@@ -126,7 +171,7 @@ namespace SeasonReview
             _activeResize?.CancelDrag();
             if (_gtUp) { SetScorerDisplay(_gtBar, false); SetScorerDisplay(_gtFrame, false); }
             foreach (var p in _arPieces) p.Mover.ClearHot();
-            SelectArrange(_arPieces[0]);
+            if (Array.Find(_arPieces, p => p.Wanted()) is { } first) SelectArrange(first); else if (_castAny || list.Length == 0) SelectArrangeCast(); else SelectArrange(list[0]);
             Plugin.L.LogInfo("[arrange] open · " + string.Join(" ", Array.ConvertAll(_arPieces, p => p.Id)));
         }
 
@@ -140,18 +185,19 @@ namespace SeasonReview
             try { if (_arObject != null) UnityEngine.Object.Destroy(_arObject); } catch (Exception) { }
             try { if (_arSettings != null) UnityEngine.Object.Destroy(_arSettings); } catch (Exception) { }
             _arObject = null; _arSettings = null; _arRoot = _arBar = _arLineX = _arLineY = null;
-            _arName = _arZoom = _arHint = null; _arPieces = null; _arSel = null; _arEvents.Clear(); _arBarTop = -1f;
+            _arName = _arZoom = _arSee = _arHint = _arLap = null; _arChip = null; _arSwitch = _arKnob = null; _arPieces = null; _arSel = null; _arCast = _arRaise = false; _arStage = 0; _arEvents.Clear(); _arBarTop = -1f;
             try { Plugin.L.LogInfo("[arrange] closed: " + why); } catch (Exception) { }
             if (back && why == "done") AskOvSettingsBack();
         }
 
         /// <summary>The 골 선수 카드 comes up as a sample. A real goal has the card for itself for a while.</summary>
-        private bool ArrangeSample => _arOn && DateTime.UtcNow >= _arRealUntil;
+        private bool ArrangeSample => _arOn && _arStage == 0 && DateTime.UtcNow >= _arRealUntil;
         private void ArrangeSeesGoal() { if (_arOn) _arRealUntil = DateTime.UtcNow.AddSeconds(45); }
 
         // Every frame while it is open; one field read otherwise.
         private void TickArrange(DateTime now)
         {
+            if (_arTodo.Count > 0) SwitchPieces();
             if (!_arOn) return;
             try { RunArrange(now); }
             catch (Exception e) { EndArrange("error: " + e.GetBaseException().Message); }
@@ -163,7 +209,8 @@ namespace SeasonReview
             if (_open) { EndArrange("recap opened"); return; }
             if (_arW != Screen.width || _arH != Screen.height || !Mathf.Approximately(_arK, PpPanelScale())) { EndArrange("screen changed"); return; }
             if (now >= _arUntil) { EndArrange("left alone"); return; }
-            if (!_gtOn && _igOn && !_igBroken && _igMode == IgMode.None && now >= _arRealUntil) AskGoalTest(true);
+            if (_arStage != 0 && ArrangeStage() != _arStage) { EndArrange("FM went on"); return; }
+            if (_arStage == 0 && !_gtOn && _igOn && !_igBroken && _igMode == IgMode.None && now >= _arRealUntil) AskGoalTest(true);
             else if (_gtOn) _gtUntil = now.AddSeconds(GoalTestLife);
 
             bool focus = GameHasFocus(), down = focus && IsDown(VkLButton), have = PanelPointer(out float px, out float py);
@@ -176,7 +223,7 @@ namespace SeasonReview
             }
             foreach (var p in _arPieces) DrawArrangeFrame(p);
             if (_arSort && _arPull == 0) SortArrange();
-            PlaceArrangeBar();
+            WatchArrange(); PlaceArrangeBar(); PlaceLap();
         }
 
         // The larger ones underneath: a small piece that lies inside the GOAL scene can always be taken.
@@ -186,7 +233,8 @@ namespace SeasonReview
             var order = (ArPiece[])_arPieces.Clone();
             Array.Sort(order, (a, b) => (b.Rect.width * b.Rect.height).CompareTo(a.Rect.width * a.Rect.height));
             foreach (var p in order) { p.Frame.BringToFront(); p.Corner.BringToFront(); }
-            _arBar.BringToFront();
+            if (_arRaise && !_arCast && _arSel != null) { _arSel.Frame.BringToFront(); _arSel.Corner.BringToFront(); }   // picked by its name: over what lies on it
+            _arLap.BringToFront(); _arBar.BringToFront();
         }
 
         private bool PanelPointer(out float x, out float y)
@@ -205,9 +253,7 @@ namespace SeasonReview
             float u = _arU;
             p.Frame = new VisualElement { pickingMode = PickingMode.Position };
             p.Frame.style.position = Position.Absolute; Round(p.Frame, 6f * u);
-            p.Note = QuickLabel(p.Frame, u, 0, 0, 10, 10, p.Name + " 자리", 13.5f, QuickText, true);
-            p.Note.style.left = p.Note.style.top = p.Note.style.right = p.Note.style.bottom = new StyleLength(0f);
-            p.Note.style.width = p.Note.style.height = new StyleLength(StyleKeyword.Auto);
+            MakeSample(p);
             p.Tag = QuickBox(p.Frame, u, 0, -ArTag - 2f, 132, ArTag); Round(p.Tag, 4f * u);
             p.Text = QuickLabel(p.Tag, u, 0, 0, 132, ArTag, p.Name, 11.6f, QuickInk, true);
             p.Side = Mathf.Max(18f * u, 16f / _arK);
@@ -216,6 +262,7 @@ namespace SeasonReview
             p.Corner.style.backgroundColor = new StyleColor(P4Rgb(0xFFCA64)); Round(p.Corner, 4f * u); P4Border(p.Corner, Mathf.Max(1f, 1.5f / _arK), QuickInk);
             ArrangePress(p.Corner, () => BeginArrangePull(p, 2));
             ArrangePress(p.Frame, () => BeginArrangePull(p, 1));
+            P4Show(p.Frame, false); P4Show(p.Corner, false);   // as p.Up says: a piece that is switched off is never drawn, not at the corner of the screen either
             _arRoot.Add(p.Frame); _arRoot.Add(p.Corner);   // beside the frame, not in it: a press on the corner never reaches the frame
         }
 
@@ -238,16 +285,34 @@ namespace SeasonReview
             // The names under the plate are part of the scene: inside the frame, and a handle like the rest of it.
             if (p.Live) return p.Id == "goal" ? GoalWithNames(p.Drawn) : p.Drawn;
             var r = p.First(); float sw = _arW / _arK, sh = _arH / _arK;
-            float x = r.x, y = r.y;
-            if (p.Mover.HasSavedCustomPos()) { x = p.Right ? sw - p.Mover.PosX - r.width : p.Mover.SeenLeft(r.width); y = p.Mover.SeenTop(r.height); }
-            return new Rect(Mathf.Clamp(x, 0f, Mathf.Max(0f, sw - r.width)), Mathf.Clamp(y, 0f, Mathf.Max(0f, sh - r.height)), r.width, r.height);
+            float x = r.x, y = r.y; bool put = p.Mover.HasSavedCustomPos();
+            if (put) { x = p.Right ? sw - p.Mover.PosX - r.width : p.Mover.SeenLeft(r.width); y = p.Mover.SeenTop(r.height); }
+            r = new Rect(Mathf.Clamp(x, 0f, Mathf.Max(0f, sw - r.width)), Mathf.Clamp(y, 0f, Mathf.Max(0f, sh - r.height)), r.width, r.height);
+            if (put || p.Id is "board" or "goal" or "scorer" or "info" or "pp") return r;
+            if (_arPull == 0) p.Aside = SampleAside(p, r);   // while something is pulled the others stay
+            r.y = Mathf.Clamp(r.y + p.Aside, 0f, Mathf.Max(0f, sh - r.height)); return r;
+        }
+
+        // sample-clear-v1: what only comes for a moment looks for a free place in the match (교체), or has the place of a piece that goes meanwhile (승부차기 the one of
+        // the 정보판). As a sample beside all others it stands clear of them until it is put somewhere, with room for both names.
+        private float SampleAside(ArPiece p, Rect r)
+        {
+            Span<InFmTogether.Box> there = stackalloc InFmTogether.Box[16]; int n = 0; bool later = false;
+            foreach (var o in _arPieces)
+            {
+                if (ReferenceEquals(o, p)) { later = true; continue; }
+                if (!o.Up || o.Rect.width <= 0f || n >= 15 || later && !o.Live && !o.Mover.HasSavedCustomPos()) continue;   // of two that look for a place the first in the list has it
+                there[n++] = new InFmTogether.Box(o.Rect.x, o.Rect.y, o.Rect.width, o.Rect.height);
+            }
+            if (_castSample && CastSampleRect(out var c)) there[n++] = new InFmTogether.Box(c.x, c.y, c.width, c.height);
+            return InFmTogether.Clear(new InFmTogether.Box(r.x, r.y, r.width, r.height), there.Slice(0, n), (2f * ArTag + 8f) * _arU, _arH / _arK);
         }
 
         private void DrawArrangeFrame(ArPiece p)
         {
             bool wanted = p.Wanted();
             if (wanted != p.Up) { p.Up = wanted; P4Show(p.Frame, wanted); P4Show(p.Corner, wanted); }
-            if (!wanted) { if (ReferenceEquals(p, _arSel)) { _arPull = 0; SelectArrange(Array.Find(_arPieces, x => x.Wanted()) ?? p); } return; }
+            if (!wanted) { if (ReferenceEquals(p, _arSel) && _arPull != 0) { _arPull = 0; P4Show(_arLineX, false); P4Show(_arLineY, false); } return; }   // its name in the bar still switches it on
             var r = ArrangeRect(p);
             if (Mathf.Abs(r.x - p.Rect.x) > .4f || Mathf.Abs(r.y - p.Rect.y) > .4f || Mathf.Abs(r.width - p.Rect.width) > .4f || Mathf.Abs(r.height - p.Rect.height) > .4f)
             {
@@ -264,10 +329,10 @@ namespace SeasonReview
             {
                 p.Look = look; var tone = P4Rgb(chosen ? 0xFFCA64 : 0x79F0C9);
                 P4Border(p.Frame, Mathf.Max(1f, (chosen ? 3f : 2f) / _arK), tone); p.Tag.style.backgroundColor = new StyleColor(tone);
-                // A plate stands for a piece that is not on screen. A live one keeps its picture; the thin film only takes the mouse.
-                p.Frame.style.backgroundColor = new StyleColor(p.Live ? new Color(0f, 0f, 0f, .01f) : new Color(.07f, .11f, .16f, .82f));
-                P4Show(p.Note, !p.Live);
+                p.Frame.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, .01f));   // the thin film only takes the mouse
+                P4Show(p.Sample, !p.Live);   // a piece that is on screen keeps its own picture
             }
+            if (!p.Live) FitSample(p);
             string say = p.Name + "  " + Mathf.RoundToInt(p.Mover.R3Zoom * 100f) + "%";
             if (say != p.Said) { p.Said = say; p.Text.text = say; p.Text.style.width = p.Tag.style.width = Mathf.Max(132f, TagWide(say)) * _arU; if (chosen) SayArrange(); }
         }
@@ -275,22 +340,24 @@ namespace SeasonReview
         // cast-click-v1: "킥오프 · 퇴장 장면  100%" is longer than the first width of a tag.
         private static float TagWide(string text) { float em = 0f; foreach (char c in text) em += c >= 0xAC00 ? 1.09f : c is ' ' or '·' ? .53f : .66f; return em * 11.6f + 14f; }
 
-        private void SelectArrange(ArPiece p)
+        private bool _arRaise;   // picked by its name or with 겹침, not on the screen
+        private void SelectArrange(ArPiece p, bool raise = false)
         {
-            _arSel = p; _arCast = false;
+            _arSel = p; _arCast = false; _arRaise = raise;
             _arSort = true;
             SayArrange();
         }
 
         // The sample of the broadcast graphics is no piece of this list, but the bar works on it as well while it is the one in hand.
         private bool _arCast;
-        private void SelectArrangeCast() { if (!_arCast) { _arCast = true; SayArrange(); } }
+        private void SelectArrangeCast() { if (!_arCast) { _arCast = true; _arRaise = false; SayArrange(); } }
         private float ArrangeZoomNow => _arCast ? CastSampleZoom : _arSel.Mover.R3Zoom;
 
         private void SayArrange()
         {
-            if (_arName == null || _arSel == null) return;
-            _arName.text = _arCast ? "중계 그래픽" : _arSel.Name; _arZoom.text = Mathf.RoundToInt(ArrangeZoomNow * 100f) + "%";
+            if (_arName == null || _arSel == null && !_arCast) return;
+            _arName.text = _arCast ? "중계 그래픽" : _arSel.Name; _arZoom.text = Mathf.RoundToInt(ArrangeZoomNow * 100f) + "%"; _arSee.text = Mathf.RoundToInt(ArrangeSeeNow * 100f) + "%";
+            PaintArrangeBar();
         }
 
         // ---- pulling ---------------------------------------------------------------------------------------------------------------
@@ -298,7 +365,7 @@ namespace SeasonReview
         private void BeginArrangePull(ArPiece p, int how)
         {
             if (CastTakesPress) return;   // cast-move-v2: the sample of the broadcast graphics has its own handles
-            SelectArrange(p);
+            SelectArrange(p, _arRaise && ReferenceEquals(p, _arSel));
             if (_arPull != 0 || !PanelPointer(out _arPx, out _arPy)) return;
             _arPull = how; _arMoved = false; _arFrom = p.Rect; _arStartZoom = p.Mover.R3Zoom;
             bool middle = p.Mover.GrowsFromMiddle;
@@ -309,6 +376,7 @@ namespace SeasonReview
         private void FinishArrangePull()
         {
             if (_arMoved && _arPull == 1) _arSel.Mover.KeepPlace();   // a size is kept by the mover itself
+            if (_arMoved && _arSel.Group) ShareTogether(_arSel.Mover);
             _arPull = 0; _arSort = true; P4Show(_arLineX, false); P4Show(_arLineY, false);
         }
 
@@ -352,43 +420,32 @@ namespace SeasonReview
 
         private void ZoomArrange(float zoom)
         {
-            var p = _arSel; if (p == null) return;
-            if (_arCast) ZoomCastSample(zoom); else p.Mover.SetZoom(zoom);
+            var p = _arSel; if (p == null && !_arCast) return;
+            if (_arCast) ZoomCastSample(zoom); else { p.Mover.SetZoom(zoom); if (p.Group && _arPull == 0) ShareTogether(p.Mover); }
             SayArrange();
         }
 
-        // ---- the bar ---------------------------------------------------------------------------------------------------------------
-
-        private void MakeArrangeBar(float sw, float sh)
+        // see-v1: the notices share one value; which corner they use can change. together-v1: with the substitution and the red card.
+        private void DimTogether(float see) { foreach (var mover in _mvPush) mover.SetSee(see); _mvSub.SetSee(see); _mvLive.SetSee(see); }
+        private float ArrangeSeeNow => _arCast ? _castGrip.See : _arSel.Mover.See;
+        private static bool IsNotice(ArPiece p) => p.Id.StartsWith("push-", StringComparison.Ordinal);
+        private void DimArrange(float by)
         {
-            float u = _arU;
-            _arBar = QuickBox(_arRoot, u, 0, 0, ArBarW, ArBarH); _arBar.pickingMode = PickingMode.Position;
-            _arBar.style.left = (sw - ArBarW * u) * .5f;
-            _arBar.style.backgroundColor = new StyleColor(P4Rgb(0x121C28)); Round(_arBar, 8 * u); P4Border(_arBar, Mathf.Max(1f, u), P4Rgb(0x3A4A5A));
-            _arName = QuickLabel(_arBar, u, 16, 8, 130, 34, "", 14.5f, QuickText);
-            ArrangeButton(150, 34, "-", 18, () => ZoomArrange(ArrangeZoomNow - .1f));
-            _arZoom = QuickLabel(_arBar, u, 186, 8, 58, 34, "", 13.5f, QuickMint, true);
-            ArrangeButton(246, 34, "+", 18, () => ZoomArrange(ArrangeZoomNow + .1f));
-            ArrangeButton(296, 116, "이것만 처음대로", 12.4f, () => FirstPlaces(_arSel, _arCast));
-            ArrangeButton(420, 110, "모두 처음대로", 12.4f, () => FirstPlaces(null));
-            ArrangeButton(538, 92, "되돌리기", 12.4f, UndoArrange);
-            ArrangeButton(638, 106, "다 됐어요", 13.4f, () => _arEnd = "done", true);
-            _arHint = QuickLabel(_arBar, u, 16, 46, ArBarW - 32, 22, "상자를 끌어 옮기고, 노란 모서리로 크기를 바꿔요. 진한 상자는 지금 안 떠 있는 창의 자리예요.", 11.8f, QuickMute);
+            if (_arSel == null && !_arCast) return;
+            float see = ArrangeSeeNow + by;
+            if (_arCast) SetCastSee(see);
+            else if (IsNotice(_arSel) || _arSel.Group) DimTogether(see);
+            else _arSel.Mover.SetSee(see);
+            SayArrange();
         }
 
-        private void ArrangeButton(float x, float w, string text, float font, Action act, bool main = false)
-        {
-            var b = QuickLabel(_arBar, _arU, x, 9, w, 32, text, font, main ? QuickInk : QuickText, true);
-            b.style.backgroundColor = new StyleColor(P4Rgb(main ? 0xFFCA64 : 0x273644)); Round(b, 5 * _arU);
-            b.pickingMode = PickingMode.Position;
-            ArrangePress(b, act);
-        }
+        // ---- the bar: ReportPanel.InFmArrangeBar.cs ---------------------------------------------------------------------------------
 
         // At the bottom of the screen while nothing stands there; otherwise where it covers the least, and never over the piece in hand if that can be helped.
         private void PlaceArrangeBar()
         {
-            if (_arPull != 0 || _arSel == null) return;
-            float sw = _arW / _arK, sh = _arH / _arK, w = ArBarW * _arU, h = ArBarH * _arU, gap = 8f * _arU, left = (sw - w) * .5f;
+            if (_arPull != 0) return;
+            float sw = _arW / _arK, sh = _arH / _arK, w = ArBarW * _arU, h = _arBarH * _arU, gap = 8f * _arU, left = (sw - w) * .5f;
             float top = 0f, best = float.MaxValue;
             for (int i = 0; i < 5; i++)
             {
@@ -399,6 +456,11 @@ namespace SeasonReview
                     var r = p.Rect;
                     float wide = Mathf.Min(r.xMax, left + w) - Mathf.Max(r.xMin, left), high = Mathf.Min(r.yMax, y + h + gap) - Mathf.Max(r.yMin, y - gap);
                     if (wide > 0f && high > 0f) cost += wide * high * (ReferenceEquals(p, _arSel) ? 20f : 1f);
+                }
+                if (_castSample && _arCast && CastSampleRect(out var c))
+                {
+                    float wide = Mathf.Min(c.xMax, left + w) - Mathf.Max(c.xMin, left), high = Mathf.Min(c.yMax, y + h + gap) - Mathf.Max(c.yMin, y - gap);
+                    if (wide > 0f && high > 0f) cost += wide * high * 20f;
                 }
                 if (cost < best) { best = cost; top = y; }
             }
@@ -411,24 +473,36 @@ namespace SeasonReview
             foreach (var p in _arPieces) if (!cast && (one == null || ReferenceEquals(p, one))) ids.Add("\"" + p.Id + "\"");
             string list = "[" + string.Join(",", ids) + "]"; if (cast || one == null) ids.Add("\"cast\"");
             string places = "[" + string.Join(",", ids) + "]";
-            _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetSize\":" + list + ",\"resetPlace\":" + places + "}"));
+            if (ids.Exists(x => x.StartsWith("\"push-", StringComparison.Ordinal))) foreach (var mover in _mvPush) if (!ids.Contains("\"" + mover.Id + "\"")) ids.Add("\"" + mover.Id + "\"");
+            string whole = "{" + string.Join(",", ids.ConvertAll(x => x + ":100")) + "}";
+            _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetSize\":" + list + ",\"resetPlace\":" + places + ",\"setAlpha\":" + whole + "}"));
         }
 
         /// <summary>Everything as it stood when this was opened.</summary>
         private void UndoArrange()
         {
-            UndoCast();
+            UndoCast(); if (_arCastWas != _castAny) InFmCfg.QueueCastAll(_arCastWas);
             bool any = false, pp = false;
             foreach (var p in _arPieces)
             {
-                if (p.Mover.ReadPlace() == p.Was) continue;
-                p.Mover.WritePlace(p.Was); any = true; pp |= p.Id == "pp";
+                if (p.On() != p.WasOn) p.Switch(p.WasOn);
+                if (p.Group)
+                {
+                    var all = Together();
+                    for (int i = 0; i < all.Length; i++) if (all[i].ReadPlace() != p.WasAlso[i]) { all[i].WritePlace(p.WasAlso[i]); any = true; }
+                }
+                else if (p.Mover.ReadPlace() != p.Was)
+                {
+                    p.Mover.WritePlace(p.Was); any = true; pp |= p.Id == "pp";
+                    if (IsNotice(p)) DimTogether(p.Mover.See);
+                }
             }
             if (!any) return;
             // Drawn again from their files: one short rebuild, only on this press.
             ResetInFmMoveViews(); DropSubView();
             if (pp) HideInFmPp("arrange undo");
-            foreach (var p in _arPieces) p.Mover.HasSavedCustomPos();
+            foreach (var p in _arPieces) { p.Mover.HasSavedCustomPos(); p.Mover.ApplySee(); }
+            _mvLive.ApplySee(); NoticeMover.ApplySee(); SayArrange();
         }
 
         private sealed partial class InFmMover

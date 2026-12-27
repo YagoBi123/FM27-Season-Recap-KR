@@ -68,7 +68,7 @@ namespace SeasonReview
             image.style.position = new StyleEnum<Position>(Position.Relative);
             image.style.backgroundColor = new StyleColor(A3PageBack(look));
             host.Add(image);
-            _a3Paints.Add(new A3PaintJob { Letters = ArtLetters(), Page = rec.Page, Actions = rec.Actions.ToArray(), Look = look, Image = image, Width = width, Scale = scale });
+            _a3Paints.Add(new A3PaintJob { Bind = _rxBinding, Letters = ArtLetters(), Page = rec.Page, Actions = rec.Actions.ToArray(), Look = look, Image = image, Width = width, Scale = scale });
             return true;
         }
 
@@ -109,7 +109,7 @@ namespace SeasonReview
             if (host.childCount > 0) image.style.marginTop = new StyleLength(RxUnit(RxGap));
             host.Add(image);
             string key = A3PartKey(page);
-            var job = new A3PaintJob { Letters = ArtLetters(), Page = page, Look = look, Image = image, Width = width, Scale = scale, Part = part, Key = key };
+            var job = new A3PaintJob { Bind = _rxBinding, Letters = ArtLetters(), Page = page, Look = look, Image = image, Width = width, Scale = scale, Part = part, Key = key };
             var kept = _a3Keep.FirstOrDefault(j => j.Part == part && j.Look == look && Math.Abs(j.Width - width) < .5f && j.Texture != null);
             if (kept != null)
             {
@@ -135,6 +135,11 @@ namespace SeasonReview
                 {
                     b.Append("||").Append(box.Kind).Append(box.Title).Append(box.Hint);
                     foreach (var c in box.Cards) b.Append('|').Append(c.Face).Append(c.Chip).Append(c.Info).Append(c.Score).Append(c.Text).Append(string.Join("/", c.Why)).Append(c.Long);
+                    if (box.Fun is { } fun)
+                    {
+                        foreach (var m in fun.Men.Concat(fun.Rows.SelectMany(q => q.Men.Prepend(new BoardArt.FunMan { Name = "#" + q.Tier + q.Say + q.Fact })))) b.Append('|').Append(m.Name).Append(m.Mark).Append(m.Spot).Append(m.Line).Append(m.At);
+                        foreach (var q in fun.Pairs) b.Append('|').Append(q.A).Append(q.B).Append(q.N).Append(q.Say);
+                    }
                     foreach (var (cards, places) in box.CardRows) b.Append('#').Append(string.Join(",", cards)).Append(':').Append(places);
                 }
             return b.ToString();

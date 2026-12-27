@@ -27,11 +27,24 @@ namespace SeasonReview
         // Asked once a second: the places from the file, and '처음 자리 · 크기' of the settings.
         private void ReadCastPlaces()
         {
-            if (InFmCfg.TakePlaceReset("cast")) { _castGrip.Read(""); _castPlacesRead = true; _castStill = false; if (_castSample) SayArrange(); }
-            if (_castPlacesRead) return;
-            _castPlacesRead = true;
-            try { if (File.Exists(CastPlaceFile)) _castGrip.Read(File.ReadAllText(CastPlaceFile)); } catch (Exception) { }
+            if (InFmCfg.TakePlaceReset("cast")) { float kept = _castGrip.See; _castGrip.Read(""); _castGrip.See = kept; _castPlacesRead = true; _castStill = false; if (_castSample) SayArrange(); }
+            if (!_castPlacesRead)
+            {
+                _castPlacesRead = true;
+                try { if (File.Exists(CastPlaceFile)) _castGrip.Read(File.ReadAllText(CastPlaceFile)); } catch (Exception) { }
+            }
+            if (InFmCfg.TakeSee("cast") is float see) SetCastSee(see);
         }
+
+        // see-v1: on the root of the graphics; what fades in and out by itself lies inside it.
+        private void SetCastSee(float see)
+        {
+            see = InFmSizeState.SeeStep(see);
+            bool same = _castGrip.See == see;
+            _castGrip.See = see; DimCast();
+            if (!same) KeepCastPlace();
+        }
+        private void DimCast() { if (_castView != null) _castView.Root.style.opacity = new StyleFloat(_castGrip.See); }
 
         private void KeepCastPlace()
         {
@@ -80,18 +93,36 @@ namespace SeasonReview
         private bool StepCastSample(DateTime now)
         {
             if (!_arOn) { _castSampleOff = false; if (_castSample) { DropCast(); _castSample = _castGrip.Plain = false; RaiseCast(false); } return false; }
+            if (_arStage == 2 && !_castPick.Contains("race")) return true;   // only the title scene is there
             if (_castSampleOff) return true;   // it could not be shown: the frames of the others go on without it
             if (_open || IsInFmMomentShowing) { if (_cast != null) DropCast(); return true; }
             if (!_castSample || _cast == null)
             {
                 DropCast(); _castSample = _castGrip.Plain = true; _castWas = _castGrip.Write();
-                StartCast(new CastDir { Shares = new[] { 43, 17, 40 }, When = "예시" }, now);
+                StartCast(CastSampleNow(), now);
                 _castAt = now.AddSeconds(-3); RaiseCast(true);   // over the frames, so that its knob can be taken
             }
             _castHeld = now.AddSeconds(1); StepCast(now);
             return true;
         }
         private string _castWas; private bool _castSampleOff;
+
+        // One card stands in for all of them. 맞대결 and 순위 경쟁 have places of their own, on the screens of FM where they come up (ArrangeStage).
+        private CastScene CastSampleNow()
+        {
+            CastStore.Show Show(string title, string sub, string tag, string note, double mark, int at, params (string A, string B, string C, double V, int On)[] rows)
+            {
+                var s = new CastStore.Show { Title = title, Sub = sub, Tag = tag, Note = note, Mark = mark, At = at };
+                foreach (var r in rows) s.Rows.Add(new CastStore.Row { A = r.A, B = r.B, C = r.C, V = r.V, On = r.On });
+                return s;
+            }
+            return _arStage switch
+            {
+                1 => new CastDuel { S = Show("우리 선수", "상대 선수", "예시", "예시", 9, 4, ("7.2", "평점", "6.9", 0, 1), ("12", "골", "3", 0, 1), ("2.4", "슈팅", "0.6", 0, 1), ("81%", "패스", "88%", 0, 2)) },
+                2 => new CastRace { S = Show("순위 경쟁 (예시)", "", "우승선 82점", "", 82, -1, ("", "우리 팀", "", 61, 1), ("", "앞 팀", "", 64, 0), ("", "뒤 팀", "", 58, 0)) },
+                _ => new CastDir { Shares = new[] { 43, 17, 40 }, When = "예시" }
+            };
+        }
 
         // The bar of '배치 바꾸기' works on the sample while that is the one in hand.
         private float CastSampleZoom => _cast == null ? 1f : _castGrip.Zoom(_cast.Place);
@@ -111,7 +142,7 @@ namespace SeasonReview
             else if (v.Host != null && v.Host.GetComponent(Il2CppType.Of<UIDocument>())?.TryCast<UIDocument>() is { } document) document.sortingOrder += by * 100f;
             v.Raised = up;
         }
-        private void UndoCast() { if (!_castSample || _castWas == null || _castWas == _castGrip.Write()) return; _castGrip.Read(_castWas); _castStill = false; KeepCastPlace(); SayArrange(); }
+        private void UndoCast() { if (!_castSample || _castWas == null || _castWas == _castGrip.Write()) return; _castGrip.Read(_castWas); DimCast(); _castStill = false; KeepCastPlace(); SayArrange(); }
 
         /// <summary>The mouse on the card, once a frame while one is up. False = it was closed.</summary>
         private bool MindCastMouse(CastView v, CastScene scene, DateTime now)

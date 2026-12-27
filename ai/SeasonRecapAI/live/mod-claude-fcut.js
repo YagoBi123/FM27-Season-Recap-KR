@@ -82,7 +82,7 @@
   function day(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? { y: +m[1], m: +m[2], d: +m[3], w: '일월화수목금토'[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] } : null; }
   function ymd(s) { var x = day(s); return x ? x.y + '년 ' + x.m + '월 ' + x.d + '일' : ''; }
   function md(s) { var x = day(s); return x ? x.m + '월 ' + x.d + '일' : ''; }
-  function crest(d, K, name, cls) { return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>') : K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
+  function crest(d, K, name, cls) { return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>') : K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
   function ftOver(m) { return !!(m && (m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')))); }
   function wide(s) { var w = 0; String(s || '').split('').forEach(function (c) { w += /[가-힣一-龥]/.test(c) ? 1 : /[A-Z]/.test(c) ? .72 : .58; }); return w; }
   // FM 자리 표기를 카드의 짧은 표기로: D (C) → CB, AM (L) → LW

@@ -51,7 +51,7 @@
     // 🛒 영입: this season's arrivals with five games or more, rating + share of the games (TransferVerdicts' points)
     var judged = [];
     ((d.market && d.market.arrivals) || []).forEach(function (a) {
-      var p = (a.id != null && by['#' + a.id]) || by[cn(a.player)]; if (!p || (+p.apps || 0) < 5) return;
+      var p = (a.id != null && by['#' + a.id]) || by[cn(a.player)]; if (!p || (+p.apps || 0) < 5 || judged.some(function (x) { return x.p === p; })) return;
       var r = +p.rating || 0, sh = Math.min(1, (+p.apps || 0) / games), pts = (r >= 7.2 ? 3 : r >= 6.95 ? 2 : r >= 6.7 ? 1 : 0) + (sh >= 0.6 ? 3 : sh >= 0.4 ? 2 : sh >= 0.2 ? 1 : 0);
       var g = pts >= 5 ? 4 : pts >= 4 ? 3 : pts >= 2 ? 2 : 1; judged.push({ a: a, p: p, g: g, r: r });
     });
@@ -86,8 +86,8 @@
     var sq = R.sq, top = function (k) { return sq.filter(function (p) { return (+p[k] || 0) > 0; }).sort(function (a, b) { return (+b[k] || 0) - (+a[k] || 0); })[0]; };
     var g = top('goals'), a = top('assists'), up = null;
     sq.forEach(function (p) { var x = null; try { x = M.seasonGrowth(d, p); } catch (e) { } if (x && x.sum > 0 && (!up || x.sum > up.s)) up = { p: p, s: x.sum }; });
-    var bb = R.judged.slice().sort(function (x, y) { return y.g - x.g || y.r - x.r; })[0];
-    return [['⚽', '최다 골', g ? ln(g.name) + ' ' + g.goals + '골' : '–'], ['🎯', '최다 도움', a ? ln(a.name) + ' ' + a.assists + '도움' : '–'], ['📈', '가장 많이 큼', up ? ln(up.p.name) + ' +' + up.s : '–'], ['💰', '최고 영입', bb && bb.g >= 2 ? ln(bb.p.name) + ' · 평점 ' + num(bb.r, 2) : '–']];
+    var bb = (Y.bestSignings ? Y.bestSignings(d) : [])[0];
+    return [['⚽', '최다 골', g ? ln(g.name) + ' ' + g.goals + '골' : '–'], ['🎯', '최다 도움', a ? ln(a.name) + ' ' + a.assists + '도움' : '–'], ['📈', '가장 많이 큼', up ? ln(up.p.name) + ' +' + up.s : '–'], ['💰', '최고 영입', bb && bb.score >= 2 ? ln(bb.p.name) + ' · 평점 ' + num(bb.p.rating, 2) : '–']];
   }
   function say(R) {
     var L = SUB.filter(function (x) { return R.S[x[0]].v != null; }).map(function (x) { return { n: x[2], v: R.S[x[0]].v }; }); if (!L.length) return '';

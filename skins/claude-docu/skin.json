@@ -1,0 +1,49 @@
+{
+  "id": "claude-docu",
+  "name": "구단 다큐",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "시즌이 다큐 한 편 · 경기가 한 화씩 쌓이는 어두운 화면",
+  "only": "dark",
+  "modes": {
+    "dark": {
+      "bg": "#0d0c0f",
+      "bg2": "#131116",
+      "panel": "#1b181d",
+      "soft": "#26222a",
+      "line": "#37323b",
+      "faint": "#968f94",
+      "muted": "#b9b3ae",
+      "ink": "#f5f2ee"
+    }
+  },
+  "accent": "#ff8d84",
+  "hues": {
+    "red": "#ff9b92",
+    "orange": "#ffab7a",
+    "amber": "#f3c987",
+    "green": "#7ee2a4",
+    "teal": "#86d9c8",
+    "sky": "#93cdf0",
+    "blue": "#9dbcf5",
+    "indigo": "#b4b5f5",
+    "purple": "#cdb0f0",
+    "pink": "#ffa9c0"
+  },
+  "saturation": 1.0,
+  "status": {
+    "win": "#7ee2a4",
+    "draw": "#b9b3ae",
+    "loss": "#ff9b92",
+    "ok": "#7ee2a4",
+    "warn": "#f3c987",
+    "bad": "#ff9b92"
+  },
+  "layout": {
+    "radius": 0.5,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}

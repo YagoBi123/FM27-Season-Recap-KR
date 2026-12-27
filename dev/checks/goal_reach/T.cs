@@ -9,7 +9,7 @@ partial class M{
  string Id="goal"; bool UseRight=false; float EventTop=>0f; float _x,_y,_defX,_defY; static float PpPanelScale()=>MathF.Sqrt(Screen.width/1920f*Screen.height/1080f)*.8f;
  static void Main(){int bad=0,n=0;
   foreach(var (sw,sh) in new[]{(1920,1080),(2560,1440),(3440,1440),(3840,2160),(1920,1200)})
-  foreach(var sc in new[]{"glass","manga","pulse","block","variety","crst","seri",null})
+  foreach(var sc in new[]{"glass","manga","pulse","block","variety","marquee","dancheong","wave","stained","origami","scratch","thunder","blossom","cake","crst","seri",null})
   foreach(var zoom in new[]{.6f,1f,1.25f,1.6f}){
    Screen.width=sw;Screen.height=sh; float k=PpPanelScale(),u=.7237f,w=1240*u*zoom,h=300*u*zoom;
    float side=sc==null?26:GoalSideEdge(sc)-20,top=sc==null?112:sc=="manga"?0:MathF.Max(0,GoalUpperEdge(sc)-143),bot=sc==null?54:0;

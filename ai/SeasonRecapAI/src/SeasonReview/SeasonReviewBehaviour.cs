@@ -2056,6 +2056,8 @@ namespace SeasonReview
             }
         }
 
+        private int _thinReads;
+
         private void OnFullRead(GameRecord raw, Job job)
         {
             _job = Job.None;
@@ -2069,6 +2071,12 @@ namespace SeasonReview
                 FirstUse.Rehearse(raw, Plugin.LoadStrings, Plugin.Version);   // first-read-v1
                 var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
                 if (job == Job.SeasonReport && (!data.ReadyForFinalReview || SeasonEnd.KeyOf(raw) != key)) return null;
+                // thin-read-v1 (PC 12-27: the review of June 2 was saved without a single transfer): the one saved review waits for a whole read, but not for ever.
+                if (job == Job.SeasonReport && data.Unavailable.Any(s => s is "transfers" or "players" or "matches" or "league" or "finances") && ++_thinReads <= 6)
+                {
+                    Plugin.L.LogWarning("The final review waits for a whole read; missing: " + string.Join(", ", data.Unavailable));
+                    return null;
+                }
                 if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
                     || SeasonEnd.KeyOf(raw) != key)) return null;
                 ReadDetails(data, folder, CancellationToken.None);
@@ -2088,6 +2096,7 @@ namespace SeasonReview
                     {
                         _reported ??= new ReportedSeasons(Plugin.StatePath());
                         _reported.Add(saved.Key);
+                        _thinReads = 0;
                     }
                     Plugin.L.LogInfo("Season review written: " + path);
                 }

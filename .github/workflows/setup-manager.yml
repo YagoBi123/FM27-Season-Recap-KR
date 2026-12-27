@@ -18,6 +18,7 @@ on:
       - 'basic/SeasonRecap/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/YagobiLoader/**'
+      - 'basic/SeasonRecap/src/YagobiLoader/**'
       - 'dev/checks/loader_proxy.ps1'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
@@ -43,17 +44,22 @@ jobs:
       # and install.ps1's core state files.
       - name: FM 켠 채 업데이트 로더 시험
         shell: bash
-        run: bash ai/SeasonRecapAI/src/YagobiLoader/Tests/run.sh "$RUNNER_TEMP/yfakes"
+        run: |
+          # both editions ship the same switch; the tests run once
+          cmp ai/SeasonRecapAI/src/YagobiLoader/CoreSwitch.cs basic/SeasonRecap/src/YagobiLoader/CoreSwitch.cs
+          bash ai/SeasonRecapAI/src/YagobiLoader/Tests/run.sh "$RUNNER_TEMP/yfakes"
 
       - name: FM 켠 채 업데이트 설치 스크립트 시험
         shell: pwsh
         run: |
-          . ./ai/SeasonRecapAI/install.ps1
-          $g = Join-Path $env:RUNNER_TEMP 'hotgame'; $c = Join-Path $g 'BepInEx/plugins/SeasonRecapAI/core'
+          $fail = 0; function Check($n, $ok) { if ($ok) { "OK   $n" } else { "FAIL $n"; $script:fail++ } }
+          foreach ($edition in @(@('ai/SeasonRecapAI', 'SeasonRecapAI'), @('basic/SeasonRecap', 'SeasonRecapKR'))) {
+          $edition[1]
+          . "./$($edition[0])/install.ps1"
+          $g = Join-Path $env:RUNNER_TEMP "hotgame-$($edition[1])"; $c = Join-Path $g "BepInEx/plugins/$($edition[1])/core"
           New-Item -ItemType Directory -Force (Join-Path $c '6.0.1'), (Join-Path $c '6.0.2') | Out-Null
           'x' | Set-Content (Join-Path $c '6.0.2/YagobiCore.bin'); '6.0.1' | Set-Content (Join-Path $c 'current.txt') -NoNewline
           "6.0.2`n9.9.9" | Set-Content (Join-Path $c 'bad.txt')
-          $fail = 0; function Check($n, $ok) { if ($ok) { "OK   $n" } else { "FAIL $n"; $script:fail++ } }
           Check 'loader found' (Test-HotLoader $g)
           Set-CoreState $g '6.0.2' $true
           Check 'staged: next.txt' ((Get-Content (Join-Path $c 'next.txt') -Raw).Trim() -eq '6.0.2')
@@ -68,6 +74,7 @@ jobs:
           Clear-HotState $g
           Check 'prebuilt: core folder cleared' (-not (Test-Path $c))
           Check 'prebuilt: no loader any more' (-not (Test-HotLoader $g))
+          }
           if ($fail) { exit 1 }
 
       # ver-proxy-v1: BepInEx's start file as winhttp.dll or version.dll (stand-in files; also in the PowerShell 5.1 that users have).

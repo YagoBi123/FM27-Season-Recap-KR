@@ -16,7 +16,7 @@ namespace YagobiLoader
     /// FM27 runs. No BepInEx or Unity in here (the CI runs it with test cores); <see cref="LoaderPlugin"/> feeds it
     /// the game's frames.
     ///
-    /// Folder: BepInEx/plugins/SeasonRecapAI/core/
+    /// Folder: BepInEx/plugins/SeasonRecapAI (basic edition: SeasonRecapKR)/core/
     ///   &lt;dir&gt;/YagobiCore.bin (+ live/, lang/)   one folder per version
     ///   current.txt   the folder running now        previous.txt   the one before (where a failure goes back to)
     ///   next.txt      a newer folder waiting (written last by the installer, so a half copy is never taken)
@@ -89,16 +89,16 @@ namespace YagobiLoader
             public Func<bool> Healthy;
         }
 
-        /// <summary>Each core gets a load context of its own; StbImageSharp (beside the loader) is shared through it.</summary>
+        /// <summary>Each core gets a load context of its own; the libraries beside the loader are shared through it.</summary>
         private sealed class CoreContext : AssemblyLoadContext
         {
             private readonly string _folder;
             public CoreContext(string name, string folder) : base(name, isCollectible: false) { _folder = folder; }
             protected override Assembly Load(AssemblyName name)
             {
-                if (name.Name == "StbImageSharp")
+                if (name.Name is "StbImageSharp" or "Jint" or "Acornima")   // the last two: only the basic edition's overlay kinds
                 {
-                    var file = Path.Combine(_folder, "StbImageSharp.dll");
+                    var file = Path.Combine(_folder, name.Name + ".dll");
                     if (File.Exists(file)) return LoadFromAssemblyPath(file);
                 }
                 return null; // everything else (BepInEx, the game's interop) from the default context

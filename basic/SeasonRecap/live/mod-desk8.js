@@ -366,7 +366,7 @@ function art(k){var A = Y.d8art;return A && A[k]? A[k]:'';}
   function opening(d, g) {
     css(); var H = !!g.home, me = d.club || '우리', xi = xiSpots(d), last = xi ? 2 : 1, i = Math.min(OP.i, last), img = '';
     var myRow = (d.table || []).filter(function (r) { return r.mine; })[0], opRow = (d.table || []).filter(function (r) { return cn(r.team) === cn(g.opp); })[0];
-    var crest = d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="logo"></i>', opLogo = ''; try { opLogo = Y.clubLogo(g.logo); } catch (e) { }
+    var crest = d.hasCrest ? '<img src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="logo"></i>', opLogo = ''; try { opLogo = Y.clubLogo(g.logo); } catch (e) { }
     var day = String(g.date || '').slice(5, 10).replace('-', '.'), home = H ? me : g.opp, away = H ? g.opp : me;
     var team = function (mine) { var r = mine ? myRow : opRow; return '<div>' + (mine ? crest : opLogo) + '<b>' + esc(mine ? me : g.opp) + '</b><small>' + (r ? r.pos + '위 · ' + r.points + '점' : '') + '</small></div>'; };
     var scene = '';

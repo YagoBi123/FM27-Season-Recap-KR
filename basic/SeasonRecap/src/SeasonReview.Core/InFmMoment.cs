@@ -70,12 +70,13 @@ namespace SeasonReview
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; _wall = null; }
 
-        // moment-boards-v1: the small boards for the dressing-room wall, words only. They wait for FM's team talk of that match and no longer.
+        // wall-sheet-v1 (jacob 12-27 "위한장 + 아래한줄"): the dressing room after a match: one sheet (result, man of the day) and one line under FM's
+        // talk (Cells: label, name, reason, figure). It waits for FM's team talk of that match and no longer.
         internal sealed class Boards
         {
-            internal string Key, Note; internal int Club; internal long Until;
-            internal List<string[]> Talk, Rows, Records; internal string[] Paper, Next;
-            internal double Age => (Environment.TickCount64 - Until + WallMs) / 1000d;
+            internal string Key, Line, Comp; internal int Club, Us, Them; internal long Until; internal bool Title;   // Title: the day of a title or a promotion
+            internal string[] Man; internal List<string[]> Cells; internal byte[] Face, Crest;                        // Man: label, name, rating, figures
+            internal double Age => (Environment.TickCount64 - Until + (Title ? CeremonyMs : WallMs)) / 1000d;
         }
         private const long WallMs = 240_000;
         internal const long CeremonyMs = 600_000;   // the day of a title: the trophy is handed over before the talk
@@ -95,7 +96,7 @@ namespace SeasonReview
                 Seen.Enqueue(wall.Key);
                 if (Seen.Count > KeepKeys) Seen.Dequeue();
             }
-            wall.Until = Environment.TickCount64 + (wall.Note != null ? CeremonyMs : WallMs);
+            wall.Until = Environment.TickCount64 + (wall.Title ? CeremonyMs : WallMs);
             _wall = wall;
             return true;
         }
@@ -105,9 +106,16 @@ namespace SeasonReview
             if (e.ValueKind != JsonValueKind.Object) return null;
             string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
             if (string.IsNullOrEmpty(key)) return null;
-            var wall = new Boards { Key = key, Club = Colour(e), Note = e.TryGetProperty("note", out var note) ? Line(note, 12) : null, Talk = Table(e, "talk", 3, 4), Rows = Table(e, "rows", 5, 4), Records = Table(e, "recs", 2, 2), Paper = Words(e, "paper", 3), Next = Words(e, "next", 3) };
-            return wall.Talk == null && wall.Rows == null && wall.Records == null && wall.Paper == null && wall.Next == null ? null : wall;
+            var wall = new Boards { Key = key, Club = Colour(e), Line = One(e, "line", 60), Comp = One(e, "comp", 40), Title = One(e, "title", 12).Length > 0, Cells = Table(e, "cells", 3, 4), Man = Words(e, "man", 4) };
+            if (wall.Man is not { Length: 4 } || wall.Man[1].Length == 0) wall.Man = null;
+            if (Words(e, "score", 2) is not { Length: 2 } score || !Goals(score[0], out wall.Us) || !Goals(score[1], out wall.Them)) return null;
+            if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object) { wall.Face = Picture(img, "p"); wall.Crest = Picture(img, "u"); }
+            return wall;
         }
+        private static bool Goals(string text, out int goals) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out goals) && goals < 100;
+        private static string One(JsonElement e, string name, int max) => e.TryGetProperty(name, out var v) ? Line(v, max) ?? "" : "";
+        private static byte[] Picture(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000 ? bytes : null;
 
         // Rows of exactly `wide` short texts; one row that is not so and the whole board stays away.
         private static List<string[]> Table(JsonElement e, string name, int most, int wide)
@@ -134,8 +142,9 @@ namespace SeasonReview
         /// <summary>moment-band-v1: win, cup or mom, from the page's key. moment-more-v1: big = a special win, safe or first place; live = while the match is on.</summary>
         internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", 'x' or 's' => "big", 'k' or 'r' or 'l' => "live", _ => "win" };
 
-        /// <summary>wall-title-v1: the switch a scene belongs to. The title's poster on the wall goes with the title.</summary>
-        internal static string SwitchOf(string key) => key?.StartsWith("c|", StringComparison.Ordinal) == true ? "cup" : KindOf(key);
+        /// <summary>wall-title-v1: the switch a scene belongs to. The title's poster on the wall goes with the title. pause-all-v1: of what comes while the match is on,
+        /// kick-off and a red card belong to '교체 · 퇴장 · 부상' (kick), a new place in the league is a piece of its own (rank).</summary>
+        internal static string SwitchOf(string key) => key?.StartsWith("c|", StringComparison.Ordinal) == true ? "cup" : KindOf(key) is var kind && kind != "live" ? kind : key[0] == 'l' ? "rank" : "kick";
 
         /// <summary>A scene that waits for the wall steps back for one that plays now.</summary>
         internal static void Back(Play play) { lock (Gate) { play.Until = Environment.TickCount64 + CeremonyMs; Waiting.Add(play); _count = Waiting.Count; } }
@@ -284,6 +293,23 @@ namespace SeasonReview
         }
     }
 
+    // save-pen-v1 (jacob 12-27 13:17 KST "ㅇㅇㅇㅇㅇ 페널트킥만남기자"): the save scene is for a penalty only. A penalty against us is on from FM's line about it,
+    // or from the ball on the spot with their man behind it, until it is saved, scored, missed or simply long gone. One thread, no FM objects.
+    internal sealed class PenaltyWatch
+    {
+        private const double Stay = 30, Quiet = 40, None = double.MinValue;
+        private double _until = None, _quiet = None;
+        internal void Line(string line, double now)
+        {
+            if (SaveLine.Missed(line)) { if (Open(now) || SaveLine.Penalty(line)) Over(now); }   // an ordinary shot wide says nothing
+            else if (now >= _quiet && SaveLine.Penalty(line)) _until = now + Stay;
+        }
+        internal void Foe(double now) { _until = now + Stay; _quiet = None; }
+        /// <summary>Ours, a goal, or the scene has been shown: FM goes on talking about the penalty, and none of that opens it again.</summary>
+        internal void Over(double now) { _until = None; _quiet = now + Quiet; }
+        internal bool Open(double now) => now < _until;
+    }
+
     internal static class SaveLine
     {
         private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸냅]|쳐\s*[냈내낸냅]|튕겨\s*[냈내낸냅]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -309,6 +335,8 @@ namespace SeasonReview
         internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
 
         internal static bool Penalty(string line) => line != null && Spot.IsMatch(line);
+        private static readonly Regex Off = new(@"실축|빗나|벗어나|벗어납|놓칩|놓쳤|놓치|크로스바|골대를|골대에|\b(?:miss(?:es|ed)?|wide|over the bar|hits? the (?:post|bar))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool Missed(string line) => line != null && Off.IsMatch(line) && !Saved.IsMatch(line);
 
         internal static bool By(string line, string[] keeper)
         {

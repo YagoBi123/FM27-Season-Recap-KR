@@ -38,11 +38,15 @@
     ['pure', '깔끔 화이트', '#ffffff', '#dcdce0', '#1d1d1f', '#5f5f65', '#0066cc', false],
     ['dlab', '데이터 분석실', '#1c0e2f', '#5a3a80', '#ffffff', '#d6c8ea', '#ff6fa8', false],
     ['metro', '노선도', '#ffffff', '#c4cad4', '#14161a', '#4b515a', '#1f4fd8', false],
-    ['isle', '잉글랜드 중계', '#37003c', '#7d5183', '#ffffff', '#dcc8df', '#00ff85', false],
-    ['nova', '유럽 대항전 중계', '#0b1354', '#4f5aa0', '#ffffff', '#c3ccf5', '#9fd8ff', false],
+    ['isle', '잉글랜드 중계', '#f5f1f8', '#d9cbe0', '#2a0a33', '#65506e', '#6a1fc0', false],
+    ['nova', '유럽 대항전 중계', '#070c47', '#3546b4', '#ffffff', '#b4c0f5', '#7ff0ff', false],
     ['fcut', '축구 게임 카드', '#14181b', '#323b42', '#ffffff', '#b6c0c7', '#0fe06a', false],
     ['term', '데이터 터미널', '#0a0a0a', '#4a391b', '#f1e6d3', '#d9c7a4', '#ffa726', false],
     ['note', '감독 수첩', '#fffcf0', '#ddd3b8', '#23252b', '#5f5948', '#a3272b', false],
+    ['docu', '구단 다큐', '#0d0c0f', '#322d35', '#f5f2ee', '#c6c0bb', '#ff8d84', false],
+    ['tifo', '카드 섹션', '#15171d', '#3a3f4a', '#f6f4ee', '#c9ccd4', '#f2c230', false],
+    ['tick', '입장권', '#f6f0e4', '#cfc5b0', '#1a1917', '#5b554c', '#a80e24', false],
+    ['knit', '응원 머플러', '#fbf6ec', '#dccfb6', '#2a1a17', '#5c4d46', '#a80e24', false],
     ['pixel', '픽셀 타운', '#14253a', '#3a4d62', '#f3ead6', '#c6c0a9', '#ffc94d', false],
     ['medal', '결승 무대', '#0d1f17', '#3d493c', '#fff3cf', '#c8c0a0', '#e2b85a', false],
     ['debut', '개막전', '#fffaf0', '#dad8d4', '#16233f', '#5e636d', '#b93515', false],
@@ -59,20 +63,20 @@
 
   // comp-sets-v1: looks that only a match day puts on; known for the preview, never offered in the list above.
   var DAY_SETS = [
-    ['seri', '이탈리아 리그', '#ffffff', '#d8dae0', '#0a1a3c', '#566684', '#0560b4', false],
-    ['liga', '스페인 리그', '#ffffff', '#dbd9d9', '#1b1210', '#75605a', '#c02018', false],
-    ['bund', '독일 리그', '#ffffff', '#d9d9d9', '#141414', '#66635f', '#b90914', false],
-    ['roar', '유로파', '#17100c', '#453e38', '#fff4ea', '#c0aa9c', '#ff9a55', false],
-    ['road', '컨퍼런스', '#ffffff', '#d7dbda', '#062015', '#516c5b', '#007636', false],
-    ['facup', '잉글랜드 FA컵', '#fbf7f1', '#dad2cd', '#2b0f10', '#725753', '#8e1118', false],
-    ['lcup', '잉글랜드 리그컵', '#ffffff', '#d8dad9', '#0b1a12', '#53675c', '#c11a12', false],
-    ['copa', '스페인 국왕컵', '#ffffff', '#dcdbdf', '#221c35', '#676078', '#b0122f', false],
-    ['pokal', '독일 포칼', '#ffffff', '#d8dbda', '#0a1f16', '#55655a', '#5a14cc', false],
-    ['coppa', '이탈리아 컵', '#ffffff', '#dadce0', '#16233f', '#5d6880', '#0e6b3a', false],
-    ['shield', '커뮤니티 실드', '#ffffff', '#d8dbe1', '#0b1b45', '#5a6788', '#af4803', false],
-    ['sce', '스페인 슈퍼컵', '#ffffff', '#dad9d9', '#15110f', '#6d625c', '#bb2206', false],
-    ['dsc', '독일 슈퍼컵', '#ffffff', '#d9d9d8', '#14110a', '#6d6450', '#846017', false],
-    ['sci', '이탈리아 슈퍼컵', '#ffffff', '#d8dae0', '#0a1a3c', '#5f6476', '#7d6225', false]
+    ['seri', '이탈리아 리그', '#ffffff', '#d3deec', '#0a1a3c', '#53627f', '#1a4fd0', false],
+    ['liga', '스페인 리그', '#ffffff', '#dedadb', '#0f0e1c', '#625e6b', '#cf2a23', false],
+    ['bund', '독일 리그', '#ececee', '#c4c5c8', '#141414', '#58595c', '#bd0010', false],
+    ['roar', '유로파', '#1a1a1b', '#444446', '#ffffff', '#c6c6c6', '#ff8a3c', false],
+    ['road', '컨퍼런스', '#1a1d1b', '#424a45', '#ffffff', '#c2ccc6', '#2bea5e', false],
+    ['facup', '잉글랜드 FA컵', '#f6f7f8', '#cfd7db', '#1a1416', '#5d5558', '#b00d27', false],
+    ['lcup', '잉글랜드 리그컵', '#ffffff', '#d2ddd6', '#0a1a33', '#53675c', '#0b6b3a', false],
+    ['copa', '스페인 국왕컵', '#ffffff', '#dcd6de', '#17163d', '#625c74', '#c4001f', false],
+    ['pokal', '독일 포칼', '#f4faf6', '#c4d9ce', '#00251e', '#48655b', '#034c43', false],
+    ['coppa', '이탈리아 컵', '#ffffff', '#d6dbe1', '#16233f', '#56627a', '#00713a', false],
+    ['shield', '커뮤니티 실드', '#ffffff', '#d3dae7', '#0b1b45', '#546184', '#af4803', false],
+    ['sce', '스페인 슈퍼컵', '#ffffff', '#ddd3ca', '#15110f', '#6a5f59', '#b00a1b', false],
+    ['dsc', '독일 슈퍼컵', '#14110a', '#4a4029', '#f7efdc', '#cfc2a4', '#d8b56a', false],
+    ['sci', '이탈리아 슈퍼컵', '#ffffff', '#ddd4ba', '#0a1a3c', '#5a5f71', '#7d6225', false]
   ];
 
   // Grouping is presentation only. Config and preview lookups still use the stable piece IDs.
@@ -322,9 +326,9 @@
     try {
       String(localStorage.getItem('yagobi.ovparts') || '').split(/\s+/).forEach(function (word) {
         var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(m[2]) ||
+        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(m[2]) ||
           (m[1] !== 'cap' && X && X.item && m[2] !== 'base' && X.item(m[1], m[2])) ||
-          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
+          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|marquee|dancheong|wave|stained|origami|scratch|thunder|blossom|cake|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
           (m[1] === 'ovtop' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s\d\d)$/.test(m[2])))) {
           if (m[2] !== 'sea' || !worn[m[1]]) worn[m[1]] = m[2];
         }
@@ -542,7 +546,7 @@
     if (raw && raw.ui && typeof raw.ui.quick === 'boolean') base.ui.quick = raw.ui.quick;
     txtLooks = {};
     String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
-      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.exec(word);
+      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.exec(word);
       if (m) txtLooks[m[1]] = m[2];
     });
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
@@ -760,7 +764,7 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
+    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'board') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">61′</span><span>경기 흐름</span></div><div style="font-size:11.5px">최근 슈팅 3–1</div></div>';

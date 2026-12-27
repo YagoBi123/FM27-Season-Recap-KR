@@ -365,6 +365,18 @@ namespace SeasonReview
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
         public bool YouthPreviewValid;
         public double? AverageAttendance, ExpectedAttendance;
+        /// <summary>crowd-end-v1 (PC 12-27): after the season FM's average is empty and gives its guess for the year (24,452 for both). Then the mean of our own home
+        /// league games counts; while the season runs FM's figure stays.</summary>
+        public double? HomeCrowd
+        {
+            get
+            {
+                if (AverageAttendance is double fm && fm > 0 && !SeasonComplete && fm != ExpectedAttendance) return fm;
+                var seen = Matches.Where(m => m != null && m.Home && !m.Friendly && m.Attendance > 0).ToArray(); var league = seen.Where(m => m.League).ToArray();
+                if (league.Length >= 3) seen = league;
+                return seen.Length >= 3 ? Math.Round(seen.Average(m => (double)m.Attendance.Value)) : AverageAttendance;
+            }
+        }
         /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
         public string StadiumName, StadiumYear;
         public int? StadiumCapacity, SeasonTicketHolders;
@@ -430,6 +442,10 @@ namespace SeasonReview
                 if (string.IsNullOrEmpty(data.Club)) throw new InvalidOperationException("club name missing");
             });
 
+            Section("matches", () => BuildMatches(r, data));
+            try { r = SeasonClose.Settle(r, data, warn); }   // close-v1
+            catch (Exception e) { warn("[close] " + e.GetType().Name + ": " + e.Message); }
+
             Section("media", () =>
             {
                 // Only the prediction screen's own value; no value means no sentence.
@@ -438,7 +454,6 @@ namespace SeasonReview
                         data.MediaPrediction = Positive(Int(row.Get("MediaExpectedPosition")));
             });
             data.Unavailable.Remove("media"); // optional: never shown as "data unavailable"
-            Section("matches", () => BuildMatches(r, data));
             if (data.DivisionRead != null && _lgFallWarned != data.DivisionRead + ">" + data.Division)
             {
                 _lgFallWarned = data.DivisionRead + ">" + data.Division;
@@ -535,6 +550,8 @@ namespace SeasonReview
                 ? $"League table: no row for the club in {Describe(r)}; league record calculated from results"
                 : $"League table: the club's row shows {ownPlayed} matches but {leagueMatches.Count} were played ({Describe(r)}); league record calculated from results");
             data.LeagueFromFixtures = true;
+            // The last matches are played but the table does not have them yet: the place it shows is not the final one.
+            if (own != null && data.LeagueFixturesRemaining == 0) { data.LeaguePosition = null; data.LeaguePositionText = null; }
             data.Total = Tally(leagueMatches);
             data.PointsFromTable = null;
             data.LeagueSize = leagueMatches.Select(m => m.Opponent).Distinct().Count() + 1;
@@ -552,7 +569,7 @@ namespace SeasonReview
 
         // Stages from both table sources: the division's current stages, and the stages of
         // the season (read through the division object, one level deeper).
-        private static IEnumerable<GameRecord> TableStages(GameRecord r)
+        internal static IEnumerable<GameRecord> TableStages(GameRecord r)
         {
             var seasonStages = Nested(r, SeasonSpec.AllStages, SeasonSpec.AllStages);
             return r.Items(SeasonSpec.Stages).Concat(seasonStages).Concat(SubStages(seasonStages));
@@ -1595,12 +1612,13 @@ namespace SeasonReview
             data.PreviousExpenditure = Number(r.Get(SeasonSpec.Club + ".TotalExpenditureLastSeason"));
             data.ProjectedProfit = ProjectionValue(r, SeasonSpec.Club + ".ProjectionProfitLoss.ProjectionEndOfSeasonOne");
             data.WeeklyWages = Number(r.Get(SeasonSpec.Club + ".CurrentWageSpending"));
-            data.WeeklyWageBudget = Number(r.Get(SeasonSpec.Club + ".WageBudget"));
+            double? Budget(string key) => Number(r.Get(key)) is double n && n >= 0 ? n : null;   // -1 = no wage budget set (it was shown as -1838원)
+            data.WeeklyWageBudget = Budget(SeasonSpec.Club + ".WageBudget");
             data.TransferBudget = Number(r.Get(SeasonSpec.Club + ".TransferBudget"));
             data.TransferBudgetStart = Number(r.Get(SeasonSpec.Club + ".OriginalTransferBudget"));
             data.TransferBudgetNext = Number(r.Get(SeasonSpec.Club + ".TransferBudgetNextSeason"));
             data.WageBudgetRemaining = Number(r.Get(SeasonSpec.Club + ".RemainingWageBudget"));
-            data.WageBudgetNext = Number(r.Get(SeasonSpec.Club + ".WageBudgetNextSeason"));
+            data.WageBudgetNext = Budget(SeasonSpec.Club + ".WageBudgetNextSeason");
             data.TransferSpend = Number(r.Get(SeasonSpec.Club + ".TransferExpenditureThisSeason"));
             data.TransferPolicy = Text(r.Get(SeasonSpec.Club + ".TransferPolicy"));
             data.LoanedOutCount = Number(r.Get(SeasonSpec.Club + ".PlayersOutOnLoanCount")) is double loans ? (int?)Math.Round(loans) : null;

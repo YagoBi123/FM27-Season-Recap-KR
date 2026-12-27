@@ -13,7 +13,7 @@ namespace SeasonReview
         internal static int? SeasonCrowd(SeasonData d)
         {
             if (d == null) return null;
-            if (d.AverageAttendance is double a && a > 0) return (int)Math.Round(a);
+            if (d.HomeCrowd is double a && a > 0) return (int)Math.Round(a);
             var home = d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance is int n && n > 0).ToList();
             return home.Count >= 3 ? (int)Math.Round(home.Average(m => (double)m.Attendance.Value)) : (int?)null;
         }

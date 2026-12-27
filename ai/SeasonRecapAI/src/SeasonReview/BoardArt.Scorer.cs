@@ -101,7 +101,7 @@ namespace SeasonReview
             internal static float Ends(Layer[] layers, Part[] parts) { float t = InPlate; foreach (var l in layers) t = Math.Max(t, l.At + l.For); foreach (var p in parts) t = Math.Max(t, p.At + p.For); return t; }
 
             private int Gold(Kit k) => WideKind == "race" ? k.Mint : WideKind == "duo" ? k.Pink : k.Gold;
-            internal Strip Count(Kit k) => new() { Size = 64f, Gap = -3f, Ink = k.Ink };
+            internal Strip Count(Kit k) => new() { Size = 64f, Gap = -3f, Ink = CompArt.Cast(k.Wear?.Wear) ? k.Gold : k.Ink };
             private float CountX(BoardArt art) => Left + art.Measure(Pre, 700, 15f, -.3f) + 8f;
 
             // ---- layers: pictures that come in as a whole ----------------------------------------------------------------------

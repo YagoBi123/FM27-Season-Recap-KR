@@ -36,7 +36,7 @@ async function open(b, opts) {
     const M = {};
     function loadMod(n, done, failed) { if (M[n] === true) { done && done(); return true; } if (!M[n]) { M[n] = []; const s = document.createElement('script'); s.src = '/mod-' + n + '.js'; s.onload = () => { const q = M[n]; M[n] = true; q.forEach(x => x[0] && x[0]()); }; s.onerror = () => { const q = M[n]; delete M[n]; q.forEach(x => x[1] && x[1]()); }; document.head.appendChild(s); } M[n].push([done, failed]); return false; }
     const web = { on: true };
-    window.YG = { state: { data: d }, mods: {}, loadMod, careerKey: (d, w) => 'yagobi.' + w + '.' + d.career, records: { get: k => localStorage.getItem(k), set: (k, r) => { localStorage.setItem(k, r); return true; } },
+    window.YG = { state: { data: d }, mods: {}, loadMod, ourCast: () => ({ id: '', gk: 'GK', men: [9, 8, 18, 14, 11].map(no => ({ real: false, full: 'P', n: 'P', no, g: 0, a: 0 })) }), jos: (w, a, b) => w + b, careerKey: (d, w) => 'yagobi.' + w + '.' + d.career, records: { get: k => localStorage.getItem(k), set: (k, r) => { localStorage.setItem(k, r); return true; } },
       loadJson: (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } }, saveJson: (k, v) => { localStorage.setItem(k, JSON.stringify(v)); return true; },
       esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), num: n => String(n), toast() { }, onNote() { }, diag: (k, e) => errs.push(k + e), rerender() { },
       ovck: { rows: ['on'], lines: () => 8, is: k => !!web[k], set: (k, v) => { web[k] = v; }, count: () => 1, allOff() { }, back() { }, flash() { }, cur: () => 'm', opt() { }, reset() { }, moveAll() { }, prev: () => null, settings() { } } };

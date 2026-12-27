@@ -9,7 +9,7 @@ namespace SeasonReview
     /// Photos and crests are not painted: Slots says where the panel lays FM's own pictures.</summary>
     internal sealed partial class BoardArt
     {
-        internal enum PageLook { App, Clean, Graph }
+        internal enum PageLook { App, Clean, Graph, Cast }
         internal sealed class Slot { internal string Kind, Id; internal float X, Y, W, H; }
 
         /// <summary>What page 1 says. Every figure comes from SeasonData on the real panel.</summary>
@@ -91,7 +91,7 @@ namespace SeasonReview
             GradeS = 0xffb81c, GradeA2 = 0xe2dcf0, GradeB2 = 0xff9a7a
         };
 
-        private static Ink InkOf(PageLook look) => look == PageLook.App ? AppInk() : look == PageLook.Clean ? CleanInk() : GraphInk();
+        private static Ink InkOf(PageLook look) => look == PageLook.App ? AppInk() : look == PageLook.Clean ? CleanInk() : look == PageLook.Cast ? AirInk() : GraphInk();
 
         internal static float PageHeight(PageLook look) => look == PageLook.Clean ? 3150f : 1930f;
 
@@ -107,7 +107,11 @@ namespace SeasonReview
         // ---------- small tools ----------
         private void Say(Canvas c, string text, int weight, float size, float x, float top, float lineH, int ink, int align = 0, float room = 0f)
         {
-            if (room > 0f) text = Cut(text, weight, size, room);
+            if (room > 0f && Measure(text, weight, size) is var wide && wide > room)   // a whole name in smaller letters reads better than half of one
+            {
+                size = Math.Max(size * .74f, size * room / wide * .995f);
+                text = Cut(text, weight, size, room);
+            }
             float w = Measure(text, weight, size);
             float left = align == 1 ? x - w / 2f : align == 2 ? x - w : x;
             Text(c, text, weight, size, left, Line(top, lineH, size), ink);
@@ -544,7 +548,7 @@ namespace SeasonReview
             {
                 var m = d.Months[i]; float x = 26 + i * cmw;
                 Plate(c, x + 3, 1676, cmw - 6, 40, 10, Mix(0xfff4e8, 0xf0973a, .1f + .8f * m.Pts / cbest));
-                Say(c, m.Month + " " + m.Pts + "점", 700, 15, x + cmw / 2, 1676, 40, m.Pts * 2 >= cbest ? 0xffffff : k.Text, 1);
+                Say(c, m.Month + " " + m.Pts + "점", 700, 15, x + cmw / 2, 1676, 40, k.Text, 1);
             }
             void Card(float x, float y, float w, float h, string title, string hint)
             {

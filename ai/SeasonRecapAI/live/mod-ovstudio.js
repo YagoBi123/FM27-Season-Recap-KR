@@ -17,7 +17,7 @@
     mcard: ['경기 카드', '경기 전에 상대의 최근 흐름을 짚어줘요.', ''], notice: ['짧은 알림', '부상, 이적, 기록, 계약 소식을 짧게 알려줘요.', ''], recap: ['결산 최근 경기', '시즌 결산에서 최근 다섯 경기를 보여줘요.', '']
   };
   var MAIN = ['on', 'board', 'cap', 'scorer', 'goal', 'info', 'pp', 'cast'], RARE = ['mo', 'subcard', 'pktrack', 'mcard', 'notice', 'recap'];
-  var LS = ['yagobi.overlay', 'yagobi.fanchat', 'yagobi.ovzoom', 'yagobi.board.keep', 'yagobi.stage.cap', 'yagobi.stage.where', 'yagobi.stage.dodge', 'yagobi.coach', 'yagobi.ovckprev', 'yagobi.boardchat.look', 'yagobi.ovpre.mine', 'yagobi.ovpre.last'].concat(['gshot', 'opening', 'bye'].map(function (k) { return 'yagobi.pop.' + k; }));
+  var LS = ['yagobi.overlay', 'yagobi.fanchat', 'yagobi.ovzoom', 'yagobi.board.keep', 'yagobi.stage.cap', 'yagobi.stage.where', 'yagobi.stage.dodge', 'yagobi.stage.op', 'yagobi.coach', 'yagobi.ovckprev', 'yagobi.boardchat.look', 'yagobi.ovpre.mine', 'yagobi.ovpre.last'].concat(['gshot', 'opening', 'bye'].map(function (k) { return 'yagobi.pop.' + k; }));
   var WEARS = ['ovset', 'ovgoal', 'ovchat', 'ovtop', 'cap', 'ovfjc', 'ovpp', 'ovother', 'fxwin', 'fxcup', 'fxmom', 'fxsave'];
 
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -51,13 +51,13 @@
     offside: '취소된 장면에서 얼마나 앞섰는지 보여요', bat: '같은 선수의 앞선 슛 결과를 모아 보여요', miss: '골대를 얼마나 벗어났는지 보여요', cross: '하프타임에 크로스가 간 곳을 모아 보여요', tail: '긴 패스의 거리와 두 선수를 보여요', sprint: '30m 넘게 달린 거리와 속도를 보여요', dribble: '공을 몰고 제친 상대를 차례로 보여요',
     chase: '뒤쫓는 상대와의 거리를 바로 보여요', pull: '상대를 끌고 동료를 비워 준 선수를 보여요', score: '오늘의 맞대결 두 선수의 점수를 세요', keeper: '골키퍼가 멀리 나와 끊으면 보여요', clutch: '적은 수로 막아 낸 순간을 보여요',
     xi: '킥오프 뒤 선발과 대형을 보여요', dir: '어느 쪽으로 많이 갔는지 보여요', ring: '공을 가진 선수 발밑에 기록을 띄워요', tag: '선수 머리 위에 기록을 띄워요', combo: '이어진 패스를 하나씩 세요', siege: '상대 진영에서 공을 지킨 시간을 재요', back: '공을 뺏기고 5초 안에 되찾으면 보여요', best: '새 기록이 나오면 카드 위에 금색 띠를 달아요',
-    flow: '경기 흐름이 넘어간 순간을 보여요', tower: '경기 중 우리 순위가 바뀌면 보여요', point: '한 골로 우승이나 승격이 정해질 때 알려요', over: '패스 하나로 상대 몇 명을 넘겼는지 보여요', more: '우리 선수가 더 많은 쪽을 보여요', count: '공을 뺏고 슛까지 몇 초인지 보여요', turn: '상대 대형이 바뀐 모양을 보여요', after: '바꾸기 전과 뒤 10분을 비교해요',
+    flow: '경기 흐름이 넘어간 순간을 보여요', tower: '경기 중 우리 순위가 바뀌면 보여요', lead: '우리가 골을 넣으면 득점 순위를 보여요', run: '컵 경기에서 우리가 이겨 온 길을 보여요', point: '한 골로 우승이나 승격이 정해질 때 알려요', over: '패스 하나로 상대 몇 명을 넘겼는지 보여요', more: '우리 선수가 더 많은 쪽을 보여요', count: '공을 뺏고 슛까지 몇 초인지 보여요', turn: '상대 대형이 바뀐 모양을 보여요', after: '바꾸기 전과 뒤 10분을 비교해요',
     duel: '킥오프 전에 두 선수나 두 팀을 비교해요', race: '경기 뒤 작년과 승점을 비교해요' };
-  var PART = { shot: [['shot', '슛', 'wall,open,mouth,again,one,free,pen,offside,bat,miss,cross'], ['man', '선수', 'tail,sprint,dribble,chase,pull,score'], ['back', '수비와 골키퍼', 'keeper,clutch']], flow: [['flow', '흐름', 'combo,siege,back,best,flow,tower,point,xi,ring,tag'], ['tac', '전술', 'dir,over,more,count,turn,after']] };
+  var PART = { shot: [['shot', '슛', 'wall,open,mouth,again,one,free,pen,offside,bat,miss,cross'], ['man', '선수', 'tail,sprint,dribble,chase,pull,score'], ['back', '수비와 골키퍼', 'keeper,clutch']], flow: [['flow', '흐름', 'combo,siege,back,best,flow,tower,run,point,xi,ring,tag'], ['tac', '전술', 'dir,over,more,count,turn,after']] };
   var HINT = { goal: '골 장면, 득점 카드, 골이 된 길, 골 난이도', shot: '오프사이드 선, 전력 질주, 골문 어디로, 긴 패스', flow: '패스 콤보, 역습 시계, 상대가 바꿨다, 순위 변화', board: '순위와 기록, 비서의 한마디, 선수 기록', chat: '응원, 후원, 공을 보고 떠드는 말', season: '맞대결, 승리 장면, 시즌 오프닝, 떠나는 선수' };
   var MORE = { goal: ['goal', 'scorer'], board: ['board', 'cap', 'info', 'pp', 'subcard', 'pktrack'], chat: ['on'], season: ['mcard', 'notice', 'recap'] };
   var POPS = { goal: [['gshot', '골 순간 사진', '우리 골 순간의 FM 화면을 한 장 남겨요']], chat: [['fcball', '공 따라 외치기', '공이 골문에 가까워지면 채팅이 먼저 들썩여요']], season: [['opening', '시즌 오프닝', '첫 공식 경기 전에 한 번 나와요'], ['bye', '떠나는 선수에게', '오래 뛴 선수가 떠난 날 함께한 기록을 보여요']] };
-  var MOTX = { cup: '우승이나 승격이 정해지면 나와요', mom: '경기 뒤 우리 MOM을 크게 보여요', win: '이기면 나와요', save: '큰 선방 뒤에 띠로 나와요', big: '더비나 역전승처럼 특별한 승리에 나와요', live: '경기 중 큰 순간에 나와요', wall: '라커룸에 신문과 사진을 걸어요' };
+  var MOTX = { cup: '우승이나 승격이 정해지면 나와요', mom: '경기 뒤 우리 MOM을 크게 보여요', win: '이기면 나와요', save: '페널티킥을 막으면 띠로 나와요', big: '더비나 역전승처럼 특별한 승리에 나와요', live: '경기 중 큰 순간에 나와요', wall: '라커룸에 신문과 사진을 걸어요' };
   function popOn(k) { return C.popIs(k); }
   function castName(k) { var n = k; C.CAST.forEach(function (g) { g[1].forEach(function (r) { if (r[0] === k) n = r[1]; }); }); return n; }
   // every single thing of a group: [id, name, line, on, press, picture, part, no]
@@ -120,7 +120,7 @@
     all = true; var h = '';
     if (look === 'set') h = setLooks(v);
     else if (look === 'goal') h = goalLooks(v) + sec('장면 글자', '', seg([['ko', '한국어'], ['en', 'English']], field(v, 'pieces.goal.lang', 'ko'), function (x) { return 'data-ovklang="' + x + '"'; }, !C.canFm()));
-    else if (look === 'mo') h = [['fxwin', '승리'], ['fxcup', '우승과 승격'], ['fxmom', 'MOM'], ['fxsave', '선방']].map(function (r) { return sec(r[1], more(r[0]), momentLooks(r[0])); }).join('');
+    else if (look === 'mo') h = [['fxwin', '승리'], ['fxcup', '우승과 승격'], ['fxmom', 'MOM'], ['fxsave', '페널티킥 선방']].map(function (r) { return sec(r[1], more(r[0]), momentLooks(r[0])); }).join('');
     else if (look === 'on') h = lookRow('ovchat') || sec('모양', more('ovchat'), '<p>상점에서 채팅 모양을 고르면 여기에서 바꿔 입을 수 있어요.</p>');
     else h = ['board', 'cap', 'scorer', 'pp'].map(function (k) { return oneLook(k).replace('이 조각만 따로', P[k][0]); }).join('') || sec('한 조각씩', '', '<p>상점에서 조각 하나만 산 것이 있으면 여기에서 따로 입힐 수 있어요. 지금은 세트 모습 그대로예요.</p>');
     return '<div class="ovs-lk"><nav>' + LOOKT.map(function (r) { return '<button type="button" data-ovslook="' + r[0] + '" class="' + (look === r[0] ? 'on' : '') + '" aria-pressed="' + (look === r[0]) + '"><b>' + r[1] + '</b><small>' + r[2] + '</small></button>'; }).join('') + '</nav><div class="ovs-sc">' + h + '</div></div>';
@@ -163,7 +163,7 @@
   }
   function setArt(id, part) {
     var a = Y.ovtArt && Y.ovtArt[id];
-    if (!a && !asked[id] && /^[a-z]+$/.test(id) && !/^(base|muk)$/.test(id)) { asked[id] = 1; C.artLoad(/^(medal|debut)$/.test(id) ? 'ovtart7' : /^(duel|frost)$/.test(id) ? 'ovtart6' : /^(term|note|pixel)$/.test(id) ? 'ovtart5' : /^(isle|nova|fcut)$/.test(id) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro)$/.test(id) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(id) ? 'ovtart2' : /^(manga|arcade|depart|najeon|jersey)$/.test(id) ? 'ovtart' : 'ovckart'); }
+    if (!a && !asked[id] && /^[a-z]+$/.test(id) && !/^(base|muk)$/.test(id)) { asked[id] = 1; C.artLoad(/^(docu|tifo|tick)$/.test(id) ? 'ovtart8' : /^(medal|debut)$/.test(id) ? 'ovtart7' : /^(duel|frost)$/.test(id) ? 'ovtart6' : /^(term|note|pixel|knit)$/.test(id) ? 'ovtart5' : /^(isle|nova|fcut)$/.test(id) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro)$/.test(id) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(id) ? 'ovtart2' : /^(manga|arcade|depart|najeon|jersey)$/.test(id) ? 'ovtart' : 'ovckart'); }
     return '<i class="ovs-art">' + (a && a[part || 'ovtop'] ? '<img alt="" src="' + esc(a[part || 'ovtop']) + '">' : '<u></u>') + '</i>';
   }
   // the look of all pieces together: four free styles, the sets that are owned, the newest sets of the shop
@@ -202,7 +202,7 @@
     var opt = function (n, rows) { return seg(rows, c.cur(n), function (x) { return 'data-ovko="' + n + '" data-v="' + x + '"'; }); };
     if (k === 'on') {
       h = sec('자리', '그림에서 끌어도 돼요', opt('pl.chat', C.DET.on[1][0][2].map(function (r) { return [r[0], r[1].replace('가운데', '중간')]; }))) + sec('크기', '', opt('sz.chat', [['s', '작게'], ['m', '보통'], ['l', '크게']])) +
-        sec('채팅 줄', '', c.cur('ovn') === '2' ? '<p>최근 두 줄만 보여요.</p>' : opt('ovn', C.DET.on[1][1][2])) + sec('진하기', '', opt('op', C.DET.all[1][0][2])) + sec('보이는 때', '', opt('when', C.DET.all[1][1][2])) +
+        sec('채팅 줄', '', c.cur('ovn') === '2' ? '<p>최근 두 줄만 보여요.</p>' : opt('ovn', C.DET.on[1][1][2])) + sec('투명도', '연할수록 FM 화면이 비쳐요', opt('op', C.DET.all[1][0][2])) + sec('보이는 때', '', opt('when', C.DET.all[1][1][2])) +
         '<div class="ovs-more2">' + go('chat', '비서 사진과 말투, 조건 알림 ›') + '</div>';
     } else if (k === 'board') {
       var keep = C.stageGet('yagobi.board.keep') === 'on', sq = field(v, 'pieces.board.gsq', false) === true;
@@ -225,7 +225,7 @@
       var at = C.recAt(v, k), pc = 'pieces.pp.';
       h = sec('자리', '', seg([['chat', '채팅 위', '팬 채팅이 켜져 있을 때 채팅 위에 보여요'], ['solo', 'FM 안에 따로']], at, function (x) { return 'data-ovkrec="' + k + '" data-v="' + x + '"'; }, no && at !== 'solo')) +
         (at === 'chat' && !C.checked(v, 'on') ? '<p>팬 채팅이 꺼져 있어서 지금은 안 보여요.</p>' : '') + (k === 'info' && at === 'solo' ? place(v, k) : '');
-      if (k === 'pp') h = h + (at === 'solo' ? sec('크기', '', scale(v, k)) + sec('바탕 진하기', '', seg([[1, '연하게'], [2, '보통'], [3, '진하게']], field(v, pc + 'alpha', 2), put(pc + 'alpha'), no)) +
+      if (k === 'pp') h = h + (at === 'solo' ? sec('크기', '', scale(v, k)) +
         sec('순서', '', seg([['pos', '포지션순'], ['rat', '평점순']], field(v, pc + 'sort', 'pos'), put(pc + 'sort'), no)) +
         sec('지친 선수 빨간색', '', seg([[0, '끔'], [60, '60%'], [65, '65%'], [70, '70%'], [75, '75%']], field(v, pc + 'tired', 70), put(pc + 'tired'), no)) +
         '<section class="ovs-fl">' + [['team', '팀 기록 한 줄', true], ['hurt', '접은 판에 다친 선수', true], ['cards', '접은 판에 카드 받은 선수', true], ['bench', '후보도 펼쳐 두기', false]].map(function (r) { var x = field(v, pc + r[0], r[2]) === true; return flip(r[1], '', toggle(pc + r[0], x), x, no); }).join('') + '</section>' +
@@ -238,10 +238,20 @@
     } else if (k === 'subcard') h = '<section class="ovs-fl">' + flip('상대 교체도 보기', '', toggle('pieces.subcard.theirs', field(v, 'pieces.subcard.theirs', true)), field(v, 'pieces.subcard.theirs', true), no) + '</section>';
     else if (k === 'notice') { var kinds = field(v, 'pieces.notice.kinds', ['inj', 'trf', 'rec', 'con']); h = sec('알릴 소식', '', chips([['inj', '부상'], ['trf', '이적'], ['rec', '경기 · 기록'], ['con', '계약']], function (x) { return kinds.indexOf(x) >= 0; }, function (x) { return put('pieces.notice.kinds')(kinds.indexOf(x) >= 0 ? kinds.filter(function (y) { return y !== x; }) : kinds.concat(x)); }, no)) + time(v, k) + place(v, k); }
     else h = time(v, k) + place(v, k);
+    h = see(v, k, h);
     var play = k === 'goal' || k === 'scorer' || k === 'cap', ar = C.arranging();
     return '<header><div><h3>' + d[0] + '</h3>' + sw(v, k, on) + '</div><p>' + (locked(k) ? 'FM이 켜져 있어야 바꿀 수 있어요. 지금은 팬 채팅만 돼요.' : d[1]) + '</p></header><div class="ovs-sc">' + h + '</div>' +
       '<footer>' + (play ? '<button type="button" class="ovs-go" data-ovsplay="1">' + (playing() ? '■ 멈추기' : '▶ 골 넣어 보기') + '</button>' : '') +
       (k === 'recap' || k === 'cast' && no ? '' : '<button type="button" class="ovs-b' + (play ? '' : ' wide') + '" data-ovkar="1" title="켜 둔 것이 모두 테두리와 함께 FM 화면에 떠요. 끌어서 옮기고 모서리로 크기를 바꿔요">' + (ar ? '맞추기 끝내기' : 'FM 화면에서 맞추기') + '</button>') + '</footer>';
+  }
+  // see-v1: how much of the piece is seen, right after its size and place
+  function see(v, k, h) {
+    var ids = C.seeIds(v, k); if (!ids) return h;
+    var now = C.seeOf(v, k), web = ids[0] === 'yagobi.stage.op', known = !now || C.SEE.some(function (r) { return +r[0] === now; });
+    var one = sec('투명도', web ? '야고비 창에 뜬 것이 함께 바뀌어요' : ids[0] === 'subcard' ? '교체, 퇴장, 짧은 알림, 경기 카드가 함께 바뀌어요' : k === 'cap' && ids[0] === 'board' ? '정보판과 함께 바뀌어요' : known ? '연할수록 FM 화면이 비쳐요' : '지금 진하기 ' + now + '%',
+      seg(C.SEE, now, function (x) { return 'data-ovksee="' + k + '" data-v="' + x + '"'; }, !web && !C.canFm()));
+    var at = Math.max(h.lastIndexOf('<h4>크기'), h.lastIndexOf('<h4>자리')); at = at < 0 ? -1 : h.indexOf('</section>', at);
+    return at < 0 ? h + one : h.slice(0, at + 10) + one + h.slice(at + 10);
   }
   function dodge(v) { return C.lookMode(v) === 'fm' ? '' : sec('다른 것과 겹칠 때', '', seg([['on', '빈자리로 비키기'], ['off', '그대로 두기']], C.stageGet('yagobi.stage.dodge') === 'off' ? 'off' : 'on', function (x) { return 'data-ovkdg="' + x + '"'; })); }
   function go(to, name) { return '<button type="button" class="ovs-ln" data-ovsset="' + to + '">' + name + '</button>'; }
@@ -297,7 +307,7 @@
     MAIN.concat(RARE).forEach(function (k) {
       var pick = sel === k, on = isOn(v, k); if (k === 'recap' || k === 'goal' && sel === 'mo' || !pick && (!on || k === 'cast' || RARE.indexOf(k) >= 0 || own(C.REC, k) && C.recAt(v, k) !== 'solo')) return;
       var b = box(v, k); if (!b) return;
-      h += '<div class="ovs-p p-' + k + (pick ? ' sel' : '') + (on ? '' : ' off') + (canDrag(v, k) ? ' mv' : '') + '" role="button" tabindex="0" aria-label="' + P[k][0] + ' 고르기" data-ovssel="' + k + '" style="left:' + b[0].toFixed(2) + '%;top:' + b[1].toFixed(2) + '%;width:' + b[2].toFixed(2) + '%;height:' + b[3].toFixed(2) + '%">' + face(v, k) + (pick ? '<em>' + P[k][0] + (on ? '' : ' · 꺼짐') + '</em>' : '') + '</div>';
+      h += '<div class="ovs-p p-' + k + (pick ? ' sel' : '') + (on ? '' : ' off') + (canDrag(v, k) ? ' mv' : '') + '" role="button" tabindex="0" aria-label="' + P[k][0] + ' 고르기" data-ovssel="' + k + '" style="left:' + b[0].toFixed(2) + '%;top:' + b[1].toFixed(2) + '%;width:' + b[2].toFixed(2) + '%;height:' + b[3].toFixed(2) + '%' + (C.seeOf(v, k) % 100 ? ';--see:' + C.seeOf(v, k) / 100 : '') + '">' + face(v, k) + (pick ? '<em>' + P[k][0] + (on ? '' : ' · 꺼짐') + '</em>' : '') + '</div>';
     });
     return h + '</div>';
   }
@@ -343,14 +353,15 @@
     var v = C.current(), m = shop(), worn = {}, ls = {};
     if (m) try { var a = m.mine(WEARS); Object.keys(a).forEach(function (c) { a[c].forEach(function (r) { if (r.wear) worn[c] = r.key; }); }); } catch (e) { }
     LS.forEach(function (k) { ls[k] = get(k); });
-    return { cfg: v.cfg ? flat(JSON.parse(JSON.stringify(v.cfg)), '', {}) : null, ls: ls, worn: worn, z: C.goalZoom(), on: C.web(v, 'on') };
+    return { cfg: v.cfg ? flat(JSON.parse(JSON.stringify(v.cfg)), '', {}) : null, ls: ls, worn: worn, z: C.goalZoom(), see: C.sees(v), on: C.web(v, 'on') };
   }
   function remember(a) {
-    var b = snap(), step = { put: [], ls: [], worn: [], z: a.z !== b.z ? a.z : 0, on: a.on !== b.on ? a.on : null };
+    var b = snap(), step = { put: [], ls: [], worn: [], z: a.z !== b.z ? a.z : 0, see: null, on: a.on !== b.on ? a.on : null };
     if (a.cfg && b.cfg) Object.keys(Object.assign({}, a.cfg, b.cfg)).forEach(function (k) { if (JSON.stringify(a.cfg[k]) !== JSON.stringify(b.cfg[k])) step.put.push([k, a.cfg[k]]); });
+    Object.keys(b.see).forEach(function (k) { if ((a.see[k] || 100) !== b.see[k]) { step.see = step.see || {}; step.see[k] = a.see[k] || 100; } });
     LS.forEach(function (k) { if (a.ls[k] !== b.ls[k]) step.ls.push([k, a.ls[k]]); });
     Object.keys(a.worn).forEach(function (c) { if (a.worn[c] !== b.worn[c]) step.worn.push(a.worn[c]); });
-    if (step.put.length || step.ls.length || step.worn.length || step.z || step.on !== null) { undo.push(step); if (undo.length > 20) undo.shift(); }
+    if (step.put.length || step.ls.length || step.worn.length || step.z || step.see || step.on !== null) { undo.push(step); if (undo.length > 20) undo.shift(); }
   }
   function back() {
     var s = undo.pop(), m = shop(); if (!s) return;
@@ -358,16 +369,16 @@
     if (m) s.worn.forEach(function (k) { m.wear(k, true); });
     if (s.on !== null || s.ls.length) C.K().set('on', s.on !== null ? s.on : C.K().is('on'));   // the chat window hears of it
     s.ls.forEach(function (r) { if (r[0] === 'yagobi.ovckprev') C.store(r[0], r[1] == null ? null : JSON.parse(r[1])); });
-    if (C.canFm()) { var op = {}; if (s.put.length) op.put = s.put; if (s.z) op.goalSize = s.z; if (op.put || op.goalSize) { C.schedule(op, true); C.timeMirror(C.current()); } }
+    if (C.canFm()) { var op = {}; if (s.put.length) op.put = s.put; if (s.z) op.goalSize = s.z; if (s.see) op.see = s.see; if (op.put || op.goalSize || op.see) { C.schedule(op, true); C.timeMirror(C.current()); } }
   }
   function first() {   // on/off, times, places and sizes as on the first day; looks that were bought stay on
     var v = C.current(), o = C.S;
     if (C.preOf(v) !== 'std') { var b = document.createElement('i'); b.setAttribute('data-ovkpre', 'std'); C.act(b); }
     var tm = {}, f = []; C.TIMES.forEach(function (r) { tm[r[0]] = null; });
     ['scorer.place', 'scorer.place7', 'scorer.scale', 'scorer.season', 'info.place', 'mcard.place', 'notice.place', 'notice.kinds', 'subcard.theirs', 'board.gsq', 'board.gstrip', 'board.table', 'pp.scale', 'pp.alpha', 'pp.sort', 'pp.tired', 'pp.team', 'pp.hurt', 'pp.cards', 'pp.bench'].forEach(function (k) { f.push(['pieces.' + k, undefined]); });
-    o.gz = 100;
-    C.schedule({ put: f, time: tm, mo: { castless: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true }, true);
-    C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge']);
+    o.gz = 100; var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
+    C.schedule({ put: f, time: tm, mo: { castless: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true, see: whole }, true);
+    C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op']);
   }
   function toShop(key) { var c = key.split('.')[0]; C.close(); try { Y.shop.open(key.indexOf('.') > 0 ? key : c); } catch (e) { } }
   function toSet(k) { C.close(); try { Y.openSettings(k === 'fm' ? 'infmset' : 'match'); } catch (e) { } }

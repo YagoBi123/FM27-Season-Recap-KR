@@ -37,6 +37,28 @@ namespace SeasonReview.Tests
             Assert.True(off / (w * h) < 12, "green is off by " + off / (w * h));
         }
 
+        /// <summary>photo-card-v1: a picture that became a card outlives the oldest-first clean-up.</summary>
+        [Fact]
+        public void ACardsPictureStaysWhenTheOldestGo()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                FmFaces.Root = root; FmFaces.Open("B", "2026-07-13"); GoalPhotos.Root = root;
+                string card = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "2", "1", "55:12"), loose = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "3", "1", "60:12"), last = GoalPhotos.Name("H|A|2027-04-25", "r", "h", "1", "0", "5:12");
+                Assert.True(GoalPhotos.Save(card, Picture(160, 90), 160, 90) > 0); Assert.True(GoalPhotos.Save(loose, Picture(160, 90), 160, 90) > 0);
+                Assert.False(GoalPhotos.Hold(null)); Assert.False(GoalPhotos.Hold("../../windows/win.ini\nx.jpg"));
+                Assert.True(GoalPhotos.Hold("../" + card + "\n" + card + "\r\n"));
+                string folder = Path.Combine(root, card.Split('/')[0]);
+                Assert.Equal(new[] { card.Split('/')[1] }, File.ReadAllLines(Path.Combine(folder, "cards.txt")));
+                foreach (var f in Directory.GetFiles(folder, "*.jpg")) File.SetLastWriteTimeUtc(f, new DateTime(2020, 1, 1));
+                for (int i = 0; i < GoalPhotos.Keep; i++) File.WriteAllBytes(Path.Combine(folder, "20270501-1-" + i.ToString("x8") + ".jpg"), new byte[1]);
+                Assert.True(GoalPhotos.Save(last, Picture(160, 90), 160, 90) > 0);
+                Assert.NotNull(GoalPhotos.Read(card)); Assert.Null(GoalPhotos.Read(loose)); Assert.NotNull(GoalPhotos.Read(last));
+            }
+            finally { GoalPhotos.Root = null; FmFaces.Root = null; if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+
         [Fact]
         public void PicturesAreKeptPerSaveAndOnlyOurNamesAreRead()
         {

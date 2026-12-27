@@ -1,9 +1,9 @@
-// The goal scenes and scorer cells of 잉글랜드 중계 (isle); the other broadcast sets are drawn in art-comp.js. Same rules as art.js and rows.js.
+// The club drawings of 잉글랜드 중계 (isle); its scene is in art-league.js.
 
-// What stands in for the O of GOAL!, by club: our own small drawings of what a town or a ground is known for, never a badge. Purple on the
-// green of the plate, C for the lines cut into them. A club that is not listed gets the ball and the first three letters of its name.
+// What stands in for the O of GOAL!, by club: our own small drawings of what a town or a ground is known for, never a badge. White on the
+// club's colour, C for the lines cut into them. A club that is not listed gets the ball and the first three letters of its name.
 const CLUBS=[['MCI','moon','mancity','manchestercity','맨시티','맨체스터시티','맨체스터c'],['MUN','fork','manutd','manunited','manchesterunited','manufc','맨유','맨체스터유나이티드','맨체스터u'],['ARS','cannon','arsenal','아스널','아스날'],['AVL','','astonvilla','애스턴','아스톤'],['BHA','wave','brighton','브라이튼'],['BOU','cherry','bournemouth','afcbournemouth','본머스','afc본머스'],['BRE','bee','brentford','브렌트포드','브렌트퍼드'],['CHE','','chelsea','첼시'],['COV','','coventry','코번트리','코벤트리'],['CRY','','crystalpalace','크리스탈','크리스털'],['EVE','tower','everton','에버턴','에버튼'],['FUL','house','fulham','풀럼','풀햄'],['HUL','paw','hull','헐'],['IPS','shoe','ipswich','입스위치'],['LEE','rose','leeds','리즈'],['LIV','','liverpool','리버풀'],['NEW','stripe','newcastle','뉴캐슬'],['NFO','tree','nott','노팅엄','노팅험'],['SUN','stripe','sunderland','선덜랜드'],['TOT','','tottenham','spurs','토트넘'],['WHU','hammer','westham','웨스트햄'],['WBA','','westbrom','웨스트브롬','웨스트브로미치'],['WOL','','wolv','울버햄','울브스'],['BIR','globe','birmingham','버밍엄','버밍험'],['BLB','rose','blackburn','블랙번'],['POR','moon','portsmouth','포츠머스'],['BUR','','burnley','번리'],['LEI','','leicester','레스터'],['SOU','','southampton','사우샘프턴','사우스햄튼','사우샘프톤'],['SHU','','sheffieldunited','sheffutd','sheffieldutd','셰필드유나이티드'],['SHW','','sheffieldwed','sheffwed','셰필드웬즈데이'],['NOR','','norwich','노리치'],['QPR','','qpr','queenspark','퀸즈파크','퀸스파크'],['BRA','','bradford','브래드퍼드','브래드포드']];
-const CLUBART=(()=>{const T=Math.PI*2,W='#37003c',P=(x,d,c=W,w)=>{const p=new Path2D(d);if(w){x.lineWidth=w;x.strokeStyle=c;x.stroke(p)}else{x.fillStyle=c;x.fill(p)}},O=(x,a,b,r,c=W)=>{x.beginPath();x.arc(a,b,r,0,T);x.fillStyle=c;x.fill()},disc=(x,f)=>{x.save();x.beginPath();x.arc(50,50,47,0,T);x.fillStyle=W;x.fill();x.clip();f();x.restore()};
+const CLUBART=(()=>{const T=Math.PI*2,W='#fff',P=(x,d,c=W,w)=>{const p=new Path2D(d);if(w){x.lineWidth=w;x.strokeStyle=c;x.stroke(p)}else{x.fillStyle=c;x.fill(p)}},O=(x,a,b,r,c=W)=>{x.beginPath();x.arc(a,b,r,0,T);x.fillStyle=c;x.fill()},disc=(x,f)=>{x.save();x.beginPath();x.arc(50,50,47,0,T);x.fillStyle=W;x.fill();x.clip();f();x.restore()};
 return{ball:x=>ball(x,50,50,46),
 moon:(x,C)=>{disc(x,()=>{x.globalAlpha=.34;O(x,34,34,11,C);O(x,66,28,6,C);O(x,62,62,14,C);O(x,30,68,7,C);O(x,80,48,5,C);O(x,46,84,6,C);x.globalAlpha=.2;P(x,'M50 0A50 50 0 0 1 50 100A64 64 0 0 0 50 0z',C)})},
 globe:(x,C)=>{disc(x,()=>{for(const d of['M50 0V100','M0 50H100','M8 26H92','M8 74H92','M50 3C18 26 18 74 50 97','M50 3C82 26 82 74 50 97'])P(x,d,C,5)})},
@@ -21,17 +21,3 @@ stripe:(x,C)=>{disc(x,()=>{x.fillStyle=C;for(const a of[15,43,71])x.fillRect(a,0
 tree:(x,C)=>{P(x,'M50 0 72 28H62L82 52H68L92 80H8L32 52H18L38 28H28z');x.fillStyle=W;x.fillRect(43,78,14,20);P(x,'M50 24V80M50 50 38 40M50 62 64 50',C,3.500)},
 hammer:x=>{for(const m of[1,-1]){x.save();x.translate(50,54);x.scale(m,1);x.rotate(.68);x.fillStyle=W;x.fillRect(-4.500,-34,9,82);x.beginPath();x.roundRect(-22,-50,44,21,4);x.fill();x.restore()}}}})();
 const clubArt=(x,k,X,Y,s,C)=>{x.save();x.translate(X,Y);x.scale(s/100,s/100);x.lineCap='butt';x.lineJoin='miter';CLUBART[k](x,C);x.restore()};
-
-/* 잉글랜드 중계 (epl-bolt-v1, jacob 12-26 "2 과감하게"): GOAL! on green, a flash of lightning, the score on purple. */
-{const PV='#37003c',GR='#00ff85',X=66,Y=214,W=1148,H=190,M=Y+H/2,clip=(x,f)=>{x.save();x.beginPath();x.roundRect(X,Y,W,H,16);x.clip();f();x.restore()};
-FX.isle={fonts:['fg','p'],pad:6,clubs:CLUBS,tint:[['C','D'],['C','D'],['#4a5168','#2b3142']],
- word:{fl:'fg',fh:'p',gap:-.02,gh:-.04,x:104,y:M,w:530,h:104,ops:[[0,0,0,[PV,PV,'#fff']]]},
- num:{fl:'fg',fh:'fg',h:78,w:92,hot:[[0,0,0,[GR,GR,'#fff']]],dim:[[0,0,0,'#fff',.88]],roll:[1.2,.3]},
- art:{band:x=>clip(x,()=>{x.fillStyle=PV;x.fillRect(X,Y,W,H)}),flash:x=>clip(x,()=>poly(x,[[X,Y],[764,Y],[694,M+10],[742,M-6],[656,Y+H],[X,Y+H]],GR)),
-  shade:x=>clip(x,()=>{x.fillStyle='rgba(20,22,30,.62)';x.fillRect(X,Y,W,H)}),...Object.fromEntries(Object.keys(CLUBART).map(k=>['m-'+k,x=>clubArt(x,k,700,500,88,GR)])),dash:x=>rr(x,978,M-5,22,9,2,'#fff'),mark:x=>rr(x,453,162,120,44,8,'#fff')},
- nodes:[S('band',[['wipe',0,0,.42,'o']]),S('flash',[['wipe',.08,0,.36,'o']]),{...S('shade',fade(.1,.2)),only:[2]},
-  {k:'word',tr:[['in',.28,.05,.34,'o',{y:44,o:0}]]},{k:'crest',side:0,x:838,y:M,d:104,tr:[['in',.4,0,.34,'o',{y:26,o:0}]]},{k:'crest',side:1,x:1140,y:M,d:104,tr:[['in',.46,0,.34,'o',{y:26,o:0}]]},
-  {k:'num',side:0,x:938,y:M,tr:[['in',.54,0,.34,'o',{y:26,o:0}]]},{k:'num',side:1,x:1040,y:M,tr:[['in',.6,0,.34,'o',{y:26,o:0}]]},S('dash',fade(.66,.2)),
-  {k:'mark',n:'mark',x:0,y:0,step:128,tx:60,fs:26,c:PV,tr:[['in',1.05,.1,.26,'o',{y:16,o:0}]]}]};
-ROW.isle={y:Y+H+10,gap:10,shape:HOLE.sq(10),ring:[PV,0],name:'#fff',sub:GR,no:['fg',0,'#fff'],chip:[GR,PV],cell:(g,x,y,X,Y)=>rr(g,x,y,X-x,Y-y,16,PV)};}
-

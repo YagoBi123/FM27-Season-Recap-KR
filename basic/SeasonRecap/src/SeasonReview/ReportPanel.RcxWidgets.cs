@@ -125,6 +125,7 @@ namespace SeasonReview
         }
 
         private RxBindings _rxBinding;
+        private bool _rxLoose;
         private Action _rxPending;
         private void RxQueue(Action action) => _rxPending = action;
         private void RxKeep(object callback) => _rxBinding?.Roots.Add(callback);
@@ -132,7 +133,8 @@ namespace SeasonReview
         private void RxAction(VisualElement element, Action click)
         {
             var group = _rxBinding;
-            if (group == null || element == null || click == null) return;
+            if (group == null) { if (!_rxLoose) { _rxLoose = true; Plugin.L.LogWarning("Recap: a button was made outside a chapter and cannot be pressed"); } return; }
+            if (element == null || click == null) return;
             var callback = DelegateSupport.ConvertDelegate<EventCallback<PointerUpEvent>>(
                 new Action<PointerUpEvent>(e =>
                 {

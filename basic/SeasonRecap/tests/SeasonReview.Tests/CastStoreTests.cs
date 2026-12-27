@@ -43,18 +43,44 @@ namespace SeasonReview.Tests
         [Fact]
         public void The_answer_names_what_is_on_and_what_was_shown()
         {
-            string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.On().Replace(",v2", "") + "\"", before); Assert.Contains("\"ok\":true", before);
+            string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.On().Replace(",v2", "").Replace(",v3", "") + "\"", before); Assert.Contains("\"ok\":true", before);
             CastStore.Told("path", "a", "9", "4"); Assert.Contains("\"kind\":\"path\",\"w\":[\"a\",\"9\",\"4\"]", CastStore.Status(false));
             Assert.All(CastStore.First.Split(','), k => Assert.Contains(k, CastStore.Kinds.Split(','))); Assert.False(CastStore.IsOn("board")); Assert.False(CastStore.IsOn("flow")); Assert.False(CastStore.IsOn("ring")); Assert.False(CastStore.IsOn("tag")); Assert.True(CastStore.IsOn("path"));   // the ring and the tags may miss the man, so they wait for a choice
         }
 
         [Fact]
-        public void The_league_and_its_five_pictures_come_with_a_tower()
+        public void The_league_and_its_pictures_come_with_a_tower()
         {
             string pic = System.Convert.ToBase64String(new byte[90]), all = string.Join(",", new[] { "0", "1", "2", "l", "x", "u", "p" }.Select(k => "\"" + k + "\":\"" + pic + "\""));
             Assert.True(Post("lg", "tower", 3, ",\"lg\":\"epl\",\"img\":{" + all + "}")); var s = CastStore.Take();
-            Assert.Equal("epl", s.League); Assert.Equal(new[] { "0", "1", "2", "l", "u" }, s.Pictures.Keys.ToArray());
+            Assert.Equal("epl", s.League); Assert.Equal(new[] { "0", "1", "2", "l", "u", "p" }, s.Pictures.Keys.ToArray());
         }
+
+        // cast-lead-v1
+        [Fact]
+        public void The_scorers_come_with_what_they_had_before_and_go_with_another_goal()
+        {
+            CastStore.Clear(); string pic = System.Convert.ToBase64String(new byte[90]), all = string.Join(",", "0123456789abpoul".Select(k => "\"" + k + "\":\"" + pic + "\""));
+            Assert.True(CastStore.Receive("{\"show\":{\"key\":\"lead|1\",\"kind\":\"lead\",\"goal\":1,\"rows\":[{\"a\":\"1\",\"c\":\"2\",\"b\":\"가\",\"w\":9,\"x\":8,\"v\":1,\"on\":1},{\"a\":\"2\",\"b\":\"나\",\"w\":8,\"v\":0},{\"a\":\"3\",\"b\":\"다\",\"w\":7,\"v\":2}],\"img\":{" + all + "}}}"));
+            Assert.True(Post("t9", "tower", 3)); CastStore.DropGoal(); Assert.False(CastStore.Has("lead")); Assert.True(CastStore.Has("tower")); CastStore.Clear();
+            Assert.True(CastStore.Receive("{\"show\":{\"key\":\"lead|2\",\"kind\":\"lead\",\"goal\":1,\"rows\":[{\"a\":\"1\",\"w\":9,\"x\":8},{\"a\":\"2\"},{\"a\":\"3\"}],\"img\":{" + all + "}}}"));
+            var s = CastStore.Take(); Assert.True(s.Goal); Assert.Equal(8, s.Rows[0].X); Assert.True(double.IsNaN(s.Rows[1].X)); Assert.Equal(16, s.Pictures.Count);
+        }
+
+        // lead-why-v1
+        [Fact]
+        public void A_graphic_of_a_goal_that_never_came_says_what_it_waited_for()
+        {
+            CastStore.Clear(); CastStore.TakeLost(); string rows = ",\"rows\":[{\"a\":\"1\"},{\"a\":\"2\"},{\"a\":\"3\"}]}}";
+            Assert.True(CastStore.Receive("{\"show\":{\"key\":\"lead|m|why1\",\"kind\":\"lead\",\"goal\":1" + rows)); Assert.Null(CastStore.Take(s => { s.Held = "the scorer card to go"; return false; })); Assert.Null(CastStore.TakeLost());
+            CastStore.DropGoal(); string lost = CastStore.TakeLost(); Assert.Contains("no lead", lost); Assert.Contains("another goal", lost); Assert.Contains("the scorer card to go", lost); Assert.Null(CastStore.TakeLost());
+            Assert.True(CastStore.Receive("{\"show\":{\"key\":\"tower|m|why2\",\"kind\":\"tower\"" + rows)); CastStore.Keep("another match"); Assert.Null(CastStore.TakeLost()); Assert.False(CastStore.Has("tower"));   // not of a goal: nothing to tell
+            Assert.True(CastStore.Receive("{\"show\":{\"key\":\"lead|m|why3\",\"kind\":\"lead\",\"goal\":1" + rows)); Assert.NotNull(CastStore.Take()); Assert.Null(CastStore.TakeLost());
+        }
+
+        [Theory]
+        [InlineData("path,film,v2", true)] [InlineData("long,path,v2", false)] [InlineData("path,film,v2,v3", false)] [InlineData("none", false)] [InlineData("path", true)] [InlineData("", true)]
+        public void The_ranking_after_a_goal_comes_on_once_for_who_has_the_film(string saved, bool on) { string full = CastStore.Full(saved); Assert.Equal(on, full.Split(',').Contains("lead")); Assert.Equal(full, CastStore.Full(full)); }
 
         [Fact]
         public void Ratings_out_of_range_are_left_out()

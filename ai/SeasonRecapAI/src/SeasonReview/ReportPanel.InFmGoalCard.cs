@@ -37,7 +37,7 @@ namespace SeasonReview
         private BoardArt.Kit GoalKitNow()
         {
             if (PieceStock("scorer")) return !FamilyLook("scorer").Light && string.IsNullOrEmpty(R3Style("scorer")) ? GoalKit : null;
-            var look = PieceLook("scorer"); return look.Concept ? BoardArt.KitFor(look.Id, InFmLook.Rgb(look.Accent)) : null;
+            var look = PieceLook("scorer"); return look.Concept ? BoardArt.KitFor(look.Id, ClothOf(look)) : null;
         }
 
         /// <summary>The new card is on, or a few frames from being on: the older one must not flash first.</summary>

@@ -155,7 +155,7 @@ body.v6 #main#main > #v6bar.bc-rail > :is(.v6lay, .v6ovck) { align-self: center;
 body.v6 #v6how#v6how { background: none; border-bottom: 1px solid var(--line); border-radius: 0; margin-bottom: 14px; }
 /* 판 제목: 색 띠 없이 */
 body.v6 #main#main#main > .view :is(h2, h3, h4, b, header, small, summary, .t3-ttl, .sec-title, .sc-h, .mk-sh, .wr-h, .lb-k, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mt-title) { --bc-edge: transparent; --bc-base: transparent; --bc-label: var(--ink); --bc-sub: var(--muted); }
-html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642, .d642) :is(h2, h3, h4, b, header, small, div) { --bc-label: #f1ede4; --bc-sub: #b6b1a7; }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642, #view-lobby .d642) :is(h2, h3, h4, b, header, small, div) { --bc-label: #f1ede4; --bc-sub: #b6b1a7; }
 body.v6 #main#main#main > .view :is(.card:not(.paper) > :is(h3, h4:first-child), .d-panel > header, .md-head, .g61-head, .gx7-cap, .yu5-head, .mt-title, .yk-h, .cyr-head) { padding-left: 4px !important; box-shadow: inset 0 -1px var(--line); }
 body.v6 #main#main#main > .view :is(.card:not(.paper) > :is(h3, h4:first-child), .yu5-head, .gx7-cap)::before { content: none; }
 html[data-theme="light"] #main#main .gx7-side, html[data-theme="light"] #main#main .gx7-side * { color: var(--muted) !important; }
@@ -245,3 +245,20 @@ html[data-theme="light"] #view-now#view-now .ha642 .ha-note { color: var(--muted
 html[data-theme="light"] #view-now#view-now .b1ring { background: conic-gradient(var(--acc) var(--done), var(--line) 0); }
 html[data-theme="light"] #view-now#view-now .b1ring b { background: var(--bg); color: var(--ink); }
 html[data-theme="light"] body.v6 #main#main #view-squad .sqw-n { color: var(--muted); text-shadow: none; }
+/* 밝은 먹빛: 판 제목 띠가 없어졌으니 제목 안 단추와 딱지도 밝은 바탕용 색으로 (title-lite-v1) */
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.sec-title, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mk-sh, .mt-title, .t3-ttl, h2, h3, h4, header) { --bc-btn: var(--soft); }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642, #view-lobby .d642) :is(h2, h3, h4, header, div) { --bc-btn: var(--uin12); }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.sec-title, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mk-sh, .mt-title, .t3-ttl, h2, h3, h4, header) > button:not(.on, .linkbtn, [class*="sel"], [aria-pressed="true"]) { background: var(--bc-btn) !important; border: 1px solid var(--line); }
+html[data-theme="light"] body.v6 #main#main .td-goal small .obj-ok { color: #17633a; }
+html[data-theme="light"] body.v6 #main#main :is(.dlc-head .linkbtn, #view-cards .card > h3 .linkbtn, .yz-c > h3 .yz-chip.a) { color: #8a5a00; }
+html[data-theme="light"] body.v6 #main#main #view-now .card h3 select { background-color: var(--soft) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+html[data-theme="light"] body.v6 #main#main .kpi-riv .rr-r > i.dn { color: #b5322c; }
+html[data-theme="light"] body.v6 #main#main .lgx-lab > b { color: #1f5fae !important; }
+html:not([data-theme="light"]) body.v6 #main#main :is(.d8p-ts, .d8p-li) .rW { color: #5ad79a; }
+/* 밝은 먹빛: 밝은 판 위에 남아 있던 밝은 글씨 (popup-check-1227) */
+html[data-theme="light"] #view-now#view-now .ha-top3 :is(.t3-ttl, .t3-tt) { color: var(--ink); }
+html[data-theme="light"] #view-now#view-now .ha-top3 .t3-sw button { background: var(--soft); color: var(--muted); }
+html[data-theme="light"] #view-now#view-now .ha-top3 .t3-sw button:is(.on, [aria-pressed="true"]) { background: var(--acc); color: var(--on-acc); }
+html[data-theme="light"] body.v6 #main#main .match642 .sty-line { color: var(--ink); }
+html[data-theme="light"] body.v6 #main#main .match642 .sty-line b { color: #8a5a00; }
+html[data-theme="light"] body.v6 #main#main #view-market .yk-fold { color: var(--muted); }

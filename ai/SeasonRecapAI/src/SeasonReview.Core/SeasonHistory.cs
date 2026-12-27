@@ -382,7 +382,7 @@ namespace SeasonReview
                 HomePlayed = home.Count,
                 HomeWon = home.Count(m => m.Outcome == 'W'),
                 HomeDrawn = home.Count(m => m.Outcome == 'D'),
-                Attendance = data.AverageAttendance is double crowd && crowd > 0 ? (int)Math.Round(crowd) : (int?)null,
+                Attendance = data.HomeCrowd is double crowd && crowd > 0 ? (int)Math.Round(crowd) : (int?)null,
                 HomeLost = home.Count(m => m.Outcome == 'L'),
                 HomeFor = home.Sum(m => m.GoalsFor),
                 HomeAgainst = home.Sum(m => m.GoalsAgainst),

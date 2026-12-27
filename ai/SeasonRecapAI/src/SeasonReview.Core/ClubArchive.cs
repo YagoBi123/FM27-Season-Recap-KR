@@ -69,7 +69,7 @@ namespace SeasonReview
                 Fill(now, SeasonHistory.Snapshot(d));
                 now.Open = !d.SeasonComplete;
                 if (now.Open && now.Played == 0) now.Position = null;
-                now.Crowd ??= d.AverageAttendance is { } crowd && crowd > 0 ? (int)Math.Round((double)crowd) : null;
+                now.Crowd ??= d.HomeCrowd is { } crowd && crowd > 0 ? (int)Math.Round((double)crowd) : null;
             }
             room.Seasons = rows.Values.OrderByDescending(s => s.Season, StringComparer.Ordinal).ThenBy(s => s.Club, StringComparer.Ordinal).ToList();
             room.Players = AllTime(d);

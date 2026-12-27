@@ -1,4 +1,4 @@
-/* season-sum-v1 · what the three broadcast-style looks of the 시즌 결산 share (mod-seasontile.js, mod-seasoncard.js, mod-seasonair.js):
+/* season-sum-v1 · what the broadcast-style looks of the 시즌 결산 share (mod-seasontile.js, mod-seasoncard.js, mod-seasonair.js, mod-seasonstudio.js):
    the season worked out once as plain figures, the pieces they draw with, the page frame and the '모든 기록' panels.
    The league reads and sums come from mod-seasondata.js. Every tile is designed at one size and drawn as large as its place allows:
    inside a tile write 24u instead of 24px. A figure that is not known leaves its tile out and the others take the room. No chances or odds here. */
@@ -15,7 +15,9 @@
 
     // ── sizes: about how wide a line of heavy letters runs, in em
     const em = t => [...String(t)].reduce((n, c) => n + (c > '⿿' ? .86 : /[ .,:'’il|1]/.test(c) ? (c === '1' ? .45 : .26) : /[A-ZmwMW%£€]/.test(c) ? .72 : /[-−–]/.test(c) ? .45 : .59), 0);
-    const fit = (t, z, w) => Math.floor(Math.min(z, w / Math.max(.5, em(t)))), clip = (t, w, z) => { t = String(t || ''); z *= 1.06; if (em(t) * z <= w) return t; while (t.length > 2 && em(t + '…') * z > w) t = t.slice(0, -1); return t.trim() + '…'; };
+    const fit = (t, z, w) => Math.floor(Math.min(z, w / Math.max(.5, em(t)))), clip = (t, w, z) => { t = String(t || ''); z *= 1.06; if (em(t) * z <= w) return t; const all = t; while (t.length > 2 && em(t + '…') * z > w) t = t.slice(0, -1); const at = Math.max(all.slice(0, t.length + 1).search(/ · (?!.* · )/), all.slice(0, t.length + 1).search(/[.!?](?= )(?!.*[.!?] )/) + 1); return at > t.length * .4 ? all.slice(0, at) : t.trim() + '…'; };   // a whole part or sentence that fits reads better than a cut word
+    // a name keeps every letter: first smaller, and only past that cut (html, so never inside an svg text)
+    const nm = (t, w, z, min = .62) => { t = String(t || ''); const q = w / Math.max(1, (em(t) - .2 * (t.match(/[frtjI]/g) || []).length) * z * 1.02); return q >= 1 ? E(t) : '<bdi style="font-size:' + Math.max(min, q).toFixed(3) + 'em">' + E(q >= min ? t : clip(t, w / min, z)) + '</bdi>'; };
     const U = s => s.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))');
 
     // ── the season as figures
@@ -44,7 +46,7 @@
       const c = { S, key, info, me, us, st, done, left, T, sq, F, X, V, G, R, n, by, rated, min, months, best, win: run(g => g.r === 'W'), un: run(g => g.r !== 'L'), W, L, cs: G.length ? R.filter(g => !g.ga).length : null, cups, champ, all, pred, gap, pos: n ? me.pos : null, div: short(S.division), club: S.club || '', season: S.season || '' };
       c.hi = V ? Math.min(...V) : null; c.lo = V ? Math.max(...V) : null; c.hiAt = V ? V.indexOf(c.hi) : 0; c.loAt = V ? V.indexOf(c.lo) : 0; c.when = i => R[i]?.d ? mon(R[i].d) + '월' : i + 1 + '라운드';
       c.vs = gap == null ? '' : gap ? '예상보다 ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상한 순위 그대로'; c.tag = gap == null ? '' : gap ? '예상 ' + pred + '위, ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상 순위 그대로';
-      c.trip = !V || c.hi === c.lo ? '' : c.loAt < c.hiAt ? c.lo + '위에서 ' + c.hi + '위까지' : c.hi + '위에서 ' + c.lo + '위까지'; c.road = !V ? '' : done ? '마지막은 ' + me.pos + '위' : '지금은 ' + me.pos + '위';
+      c.fate = H.fate ? H.fate(S) : null; c.trip = !V || c.hi === c.lo ? '' : c.loAt < c.hiAt ? c.lo + '위에서 ' + c.hi + '위까지' : c.hi + '위에서 ' + c.lo + '위까지'; c.road = !V ? '' : done ? '마지막은 ' + me.pos + '위' : '지금은 ' + me.pos + '위';
       c.goal = by('goals')[0]; c.help = by('assists')[0]; c.goals = by('goals'); c.helps = by('assists');
       c.who = nm => nm ? sq.find(p => same(p.name, nm)) : null; c.mvp = c.who(((S.clubAwards || []).find(x => x && x.name === '시즌 MVP') || {}).winner); if (!(c.mvp?.apps > 0)) c.mvp = rated[0]; c.stars = c.mvp && rated.length ? [c.mvp].concat(rated.filter(p => p !== c.mvp)).slice(0, 5) : rated.slice(0, 5);
       // money
@@ -116,7 +118,7 @@
       return { page, run };
     }
     const game = g => ' data-da-game="' + g.i + '" tabindex="0" role="button"', who = p => p && p.id != null || p?.apps != null ? person(p) : '';
-    return { E, N, ok, sum, cut, num, sn, em, fit, clip, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName };
+    return { E, N, ok, sum, cut, num, sn, em, fit, clip, nm, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName, read };
   };
   const CSS = `BODY{background:var(--y-bg)!important;background-image:none!important}
 BODY :is(header.top,#v6rooms,#v6bar,aside.side,.v6bar,#rsubs,#v6news,#v6alerts,#v6how,.foot,.rail,.v6crumb){display:none!important}
@@ -127,7 +129,7 @@ html BODY :is(#pt,#pxStage){display:none!important}
 .ss,.ss-nav,.ss-end{font-family:YgLatin,"Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;color:var(--y-ink);line-height:1.35;letter-spacing:-.01em;word-break:keep-all;font-variant-numeric:normal}
 .ss-g :is(b,h1,.zq-id,.zq-tag,.zq-q,.zq-sy p,.zq-fan p,svg text){font-family:YgHeavy,YgLatin,"Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif}
 .ss *,.ss-nav *,.ss-end *{box-sizing:border-box}.ss :is(h1,h2,h3,p,ul,li){margin:0;padding:0}.ss ul{list-style:none}.ss :is(i,em){font-style:normal}.ss svg{display:block;overflow:visible;flex:none}.ss svg text{font-family:inherit;letter-spacing:-.02em}
-article.ss{position:relative;margin:0 auto;padding:0 40px 34px;zoom:var(--z)}
+article.ss,.ss-nav{max-width:100%}article.ss{position:relative;margin:0 auto;padding:0 40px 34px;zoom:var(--z)}
 .ss-g{display:flex;flex-direction:column;gap:var(--y-gap,16px);height:var(--h)}.ss-g.few{height:min(var(--h),620px)}
 .ss :is(.zq-r,.zq-c){display:flex;gap:var(--y-gap,16px);flex:var(--f) 1 0;min-width:0;min-height:0}.ss .zq-c{flex-direction:column}
 .ss .zq-t{position:relative;flex:var(--f) 1 0;min-width:0;min-height:0;overflow:hidden;padding:var(--y-pad,26px 30px);container-type:size}.ss .zq-b{height:100%;display:flex;flex-direction:column;font-size:calc(20*var(--u))}
@@ -146,7 +148,7 @@ article.ss{position:relative;margin:0 auto;padding:0 40px 34px;zoom:var(--z)}
 #view-review .ss-nav .da-tools details>div{background:var(--y-card);border:1px solid var(--y-ln);border-radius:12px;padding:6px;box-shadow:0 12px 30px #0005}#view-review .ss-nav .da-tools details button{display:block;width:100%;text-align:left;border-radius:8px;padding:9px 12px;height:auto;color:var(--y-ink)}#view-review .ss-nav .da-tools details button:hover{background:var(--y-tint)}
 .ss-end{padding:10px 20px 44px;text-align:center}#view-review .ss-end button{font:inherit;font-weight:700;background:none;border:0;box-shadow:none;color:var(--y-ink);cursor:pointer;min-height:0;padding:8px 14px}#view-review .ss-end .n{font-size:26px;color:var(--y-link)}#view-review .ss-end button:hover{text-decoration:underline}.ss-end p{color:var(--y-sub);margin:0}
 .ss.mini{padding-top:40px}
-@media (max-width:1400px){.ss-nav strong{display:none}#view-review .ss-nav{gap:10px}#view-review .ss-nav .ch{gap:0}#view-review .ss-nav .ch button{padding:0 8px}#view-review .ss-nav .da-tools :is(summary,select,.da-look,.da-one){padding:6px 9px}}
+@media (max-width:1540px){.ss-nav strong{display:none}#view-review .ss-nav{gap:10px}#view-review .ss-nav .ch{gap:0}#view-review .ss-nav .ch button{padding:0 8px}#view-review .ss-nav .da-tools :is(summary,select,.da-look,.da-one){padding:6px 9px}}
 @media (max-width:1179px){#view-review .ss-nav{height:112px;flex-wrap:wrap;row-gap:0;padding-top:10px}.ss-nav .ch{order:3;width:100%}}
 .ss-all{margin-top:34px;font-size:16px}
 .ss-all{--da-text:var(--y-ink);--da-dim:var(--y-sub);--da-gold:var(--y-gold,#ffd16f);--da-win:var(--y-ac2);--da-loss:var(--y-loss);--da-soft:var(--y-tint);--da-edge:var(--y-ln);--da-card:var(--y-bg);--da-bg:var(--y-bg);--blue:var(--y-link);--good:var(--y-ac2);--bad:var(--y-loss);--ga:var(--y-ac2);--gb:var(--y-ac);--t:var(--y-bg)}.ss h2{font-size:28px;font-weight:800;color:var(--y-ink)}

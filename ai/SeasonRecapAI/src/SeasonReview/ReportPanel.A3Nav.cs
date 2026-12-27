@@ -116,18 +116,18 @@ namespace SeasonReview
             side.Add(main);
         }
 
-        // look-top-v1 (jacob 12-24 "여기서 보기설정 들어가야 결산모양 바꿀수있는데 그거는 여기위로뺴자"): the four looks sit in the top
+        // look-top-v1 (jacob 12-24 "여기서 보기설정 들어가야 결산모양 바꿀수있는데 그거는 여기위로뺴자"): the looks sit in the top
         // bar as one group, the picked one lit; one press repaints. A narrow bar gets the short names and no "결산 모양" label,
         // so the bar never runs over at 125/150% or on a small window.
-        private static readonly string[] A3PaintShort = { "지금", "앱", "화이트", "그래픽" };
+        private static readonly string[] A3PaintShort = { "지금", "앱", "화이트", "그래픽", "중계" };
 
         private void A3LookKeys(VisualElement main)
         {
             // The bar's letters are 14–20 px (A3 sizing, 16 × scale ≤ 1.25); with 20 px the whole bar (title, this group, 구단 역사,
-            // 보기 설정, 닫기) needs ≈1520 px with the label, ≈1430 px without, ≈1180 px with the short names. The header is built
+            // 보기 설정, 닫기) needs ≈1650 px with the label, ≈1560 px without, ≈1235 px with the short names (cast-look-v1: five looks). The header is built
             // before the panel's own layout is known, so the screen's pixel width decides, with ~10% to spare.
             float px = Math.Max(1f, Screen.width);
-            bool full = px >= 1580f, label = px >= 1700f;
+            bool full = px >= 1720f, label = px >= 1820f;
             var group = new VisualElement();
             group.style.flexDirection = _rowDirection;
             group.style.alignItems = new StyleEnum<Align>(Align.Center);
@@ -400,7 +400,7 @@ namespace SeasonReview
                 lead.style.fontSize = new StyleLength(Math.Max(18f / _rxPixelsPerUnit, RxType(18f)));
             }
             // recap-a3-fit4 (PC check e22490be R1): a finished season is not a '중간' recap even before the final one opens.
-            string status = _a3Mid ? "전반기 결산" : Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete && A3LeagueOver ? "시즌 종료" : A3LeagueOver ? "리그 종료" : "중간 결산";
+            string status = _a3Mid ? "중간 결산" : Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete && A3LeagueOver ? "시즌 종료" : A3LeagueOver ? "리그 종료" : "중간 결산";
             // recap-draw-v11 (12-23 photo: '시즌 종료 2027.05.03' read as the season's end date next to '최종 결산은 6월 1일부터'): the date is when the record was read
             RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd") + (Rx.Data.Date.HasValue ? " 기준" : ""), 14f, SeasonGold, true, 0f);
             if (A3PartsNow.Any(RxHasDetail))

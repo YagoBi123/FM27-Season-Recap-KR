@@ -109,7 +109,7 @@ namespace SeasonReview.Tests
         public void The_new_ones_are_on_for_whoever_saved_a_list_before()
         {
             Assert.All(CastStore.Later.Split(','), k => { Assert.Contains(k, CastStore.Kinds.Split(',')); Assert.Contains(k, CastStore.First.Split(',')); Assert.True(k.Length <= 8); });
-            Assert.Equal("path," + CastStore.Later + ",v2", CastStore.Full("path")); Assert.Equal("none", CastStore.Full("none")); Assert.Equal("path,v2", CastStore.Full("path,v2")); Assert.Equal(CastStore.First + ",v2", CastStore.Full(""));
+            Assert.Equal("path," + CastStore.Later + ",v2,v3", CastStore.Full("path")); Assert.Equal("none", CastStore.Full("none")); Assert.Equal("path,v2,v3", CastStore.Full("path,v2")); Assert.Equal(CastStore.First + ",v2,v3", CastStore.Full(""));
         }
 
         [Fact]

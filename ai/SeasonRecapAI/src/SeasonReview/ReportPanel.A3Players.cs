@@ -192,6 +192,8 @@ namespace SeasonReview
                     page.GradeNote = review.Book.Pending ? "진행 중" : null;
                 });
 
+                A3PaintPart(host, "team", area => A3FunTeam(area, review));   // season-fun-v1
+
                 // recap-a3-fit5 (jacob 12-23 "실제자리를 빼고 포메를 키우든가"): no 실제 자리 box here; the XI gets its room.
                 A3Grid(host,
                     (1.45f, area => A3Roster(area, squad, review)),
@@ -200,6 +202,7 @@ namespace SeasonReview
                         A3ElevenModes(area, review);
                         if (A3Columns >= 3) A3PlayerSummary(area, active, p);
                     }));
+                A3PaintPart(host, "tier", area => A3FunTier(area, review));   // season-fun-v1
                 A3PaintPart(host, "xi", area => A3XiNotes(area, review));   // xi-note-infm-v1; recap-draw-v8 paints the cards: the app's note under each best-XI player
             }
             else if (review.Loans.Length > 0) A3StatStrip(host, grades,

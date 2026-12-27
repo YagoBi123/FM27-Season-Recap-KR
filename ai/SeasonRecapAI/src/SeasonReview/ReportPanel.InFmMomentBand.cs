@@ -237,7 +237,8 @@ namespace SeasonReview
             var (w, h, _) = MomentShape(form);
             float q = MomentUnit(w), sw = Screen.width / PpPanelScale(), sh = Screen.height / PpPanelScale(); w *= q; h *= q;
             if (form == MomentForm.Card) return new Rect(CardLeft(LineTop(sh) - h - 8f * q, w, h, q, sw), LineTop(sh) - h - 8f * q, w * zoom, h * zoom);
-            return new Rect((sw - w) / 2f, form == MomentForm.Thin ? LineTop(sh) - h : form == MomentForm.Small ? (sh - h) * .3f : sh - h - 40f * q, w * zoom, h * zoom);
+            if (form == MomentForm.Small) return new Rect(sw - 24f * DeskUnit - w * zoom, 148f * DeskUnit, w * zoom, h * zoom);   // together-v1: where the substitutions and the notices stand
+            return new Rect((sw - w) / 2f, form == MomentForm.Thin ? LineTop(sh) - h : sh - h - 40f * q, w * zoom, h * zoom);
         }
 
         // Its place was given back or undone while it is on screen: seated anew.
@@ -262,7 +263,8 @@ namespace SeasonReview
             if (v.Fit.width > 0f) { x = v.Fit.x * sw; y = v.Fit.y * sh; cw = v.Fit.width * sw; ch = v.Fit.height * sh; }
             else if (!screen)
             {
-                y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? LineTop(sh) - ch : v.Form == MomentForm.Small ? (sh - ch) * .3f : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
+                y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? LineTop(sh) - ch : v.Form == MomentForm.Small ? 148f * DeskUnit : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
+                if (v.Form == MomentForm.Small && !_mvLive.HasSavedCustomPos()) (x, y) = LiveSeat(cw * _mvLive.R3Zoom, ch * _mvLive.R3Zoom, sw, sh);
                 if (v.Form == MomentForm.Card) { y = LineTop(sh) - ch - 8f * q; x = CardLeft(y, cw, ch, q, sw); }
                 if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
             }
@@ -442,7 +444,7 @@ namespace SeasonReview
             if (!v.Moved) return;
             v.Moved = false;
             MomentMover(v).Detach();
-            try { v.Holder.style.scale = new StyleScale(new Scale(Vector3.one)); v.Holder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
+            try { v.Holder.style.opacity = new StyleFloat(1f); v.Holder.style.scale = new StyleScale(new Scale(Vector3.one)); v.Holder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
         }
 
         // Slides in and out.

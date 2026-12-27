@@ -32,6 +32,7 @@ namespace SeasonReview
                 try { ServiceQuick(quickLive); } catch (Exception ex) { QuickFailure(ex); }
             SampleInFmSpoiler(start);
             TickPauseHold(start);   // pause-keep-v1
+            try { TickPauseAll(); } catch (Exception ex) { PauseAllFailed(ex); }   // pause-all-v1: one field read while FM runs
             TickInFmHold(start);   // hold-v1: what the user is adjusting does not run out of time
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
             {

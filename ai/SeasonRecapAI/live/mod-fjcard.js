@@ -450,7 +450,7 @@
         // Do not renumber a table with missing rows or substitute a season total.
         if (!r || !fjName(r.name) || v==null) { why('row '+(r?(fjName(r.name)?'v='+String(r.value??r.text).slice(0,8):'noname'):'null'),b); rows.length=0; break; }
         const t=cn(r.club || r.team || ''), team=code(r)||teamOf(t);
-        rows.push({n:cn(r.name),team,v,id:r.id,place:r.rk ?? r.rank,tie:r.tie,
+        rows.push({n:cn(r.name),team,v,id:r.id,club:t,logo:r.logo,place:r.rk ?? r.rank,tie:r.tie,
           ours:r.mine===true || !!(club && t===club) || !!(us && us===team),free:!t&&!team});
       }
       if (rows.length) {
@@ -467,6 +467,7 @@
     }
     rows.sort((x,y)=>y.v-x.v);
     if (!rows.length) { why('none',{key:'n='+boards.length}); if (!assist) why('titles '+boards.map(x=>String(x?.title||x?.titleLong||'-').slice(0,8)).join('/').slice(0,90),{key:''}); return []; }
+    if (rank.all) rank.all[assist?'a':'g']=rows;   // cast-lead-v1: every row there is, not only the top
     const norm=n=>cn(n).toLowerCase().replace(/\./g,' ').replace(/\s+/g,' ').trim();
     const who=norm(player), last=ln(who), id=fjOne(d.squad,'name',cn(player))?.id;
     // LiveStats supplies unranked rows. If a scoped source has explicit ranks,
@@ -2453,7 +2454,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     // cannot be true yet is not said at all; it comes with the next look of the card. Older matches keep their '—' for a figure nobody has.
     if (out.g) { const q=out.g[out.g.length-1]; if (q.g>0) { if (q.s!=null && q.s<q.g) q.s=null; if (q.x!=null && q.x<=0) q.x=null; } }
     const now=rank?.now, r=now?.three, best=r && Math.max(...r.filter(q=>!q[3]).map(q=>q[2]));
-    if (!solo && r?.length>=2) out.k={h:'득점왕 순위',e:now.place===1?(now.tie?'공동 선두':'단독 선두'):'1위와 '+(best-now.v)+'골 차',r};
+    if (!solo && r?.length>=2 && !(leadOn() && !rank.cup)) out.k={h:'득점왕 순위',e:now.place===1?(now.tie?'공동 선두':'단독 선두'):'1위와 '+(best-now.v)+'골 차',r};
     else if (!solo && team.length>=2 && team.some(q=>q.me)) {
       const me=team.find(q=>q.me), r=raceThree(team,me,me.v,1), top=Math.max(...team.filter(q=>!q.me).map(q=>q.v));
       for (const q of r) { const t=team.find(x=>x.n===q[1]); if (t) q[0]=t.pos; if (q[3] && q[0]>3) q[4]=0; }
@@ -2496,7 +2497,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     const sub=race?[mv===total?'':'리그 '+mv+'골',e.rankLive && mv<best?'득점 '+place+'위':'',mv<best?'득점 선두와 '+(best-mv)+'골 차':mv===best?'득점 공동 선두':'득점 선두'].filter(Boolean).slice(-2).join(' · '):
       headTeam?'팀 득점 '+mine.pos+'위'+(first && first.v>mine.v?' · 1위 '+esc(ln(first.n))+' '+first.v+'골':''):esc(s.home)+' '+esc(s.hs)+' : '+esc(s.as)+' '+esc(s.away);
     const men=list(s.side==='h'?m.hMen:m.aMen), live=fjOne(men,'name',cn(e.name),player?.id);
-    const facts={d,sh,m,e,s,X,k:cn(e.name),total:total||today,today,minute,shots,on,xg,live,men,player,mine,first,headTeam,place:race && e.rankLive?place:0,leagueGoals:mv,board,crest:logo(s.side==='h'?m.awayLogo:m.homeLogo),face:n=>faceOf(n,'fjl-b'),logo}, boxes=storyBoxes(facts), wides=wideStory(facts);
+    const facts={d,sh,m,e,s,X,k:cn(e.name),total:total||today,today,minute,shots,on,xg,live,men,player,mine,first,headTeam,place:race && e.rankLive?place:0,leagueGoals:mv,board,crest:logo(s.side==='h'?m.awayLogo:m.homeLogo),face:n=>faceOf(n,'fjl-b'),logo}, boxes=storyBoxes(facts), wides=wideStory(facts).filter(w=>w.kind!=='race' || card.rank?.cup || !leadOn());
     const box=b=>'<div data-k="'+b.kind+'"><span>'+b.label+'</span>'+b.pic+'<b'+(fjUnits(b.value)>13?' class="s"':'')+'>'+b.value+'</b></div>';
     if (all===true) return {boxes:boxes.map(b=>({...b,html:box(b)})),wides};
     // the pane under the page's card already shows the last matches and the race: those boxes give their place to another story
@@ -2562,5 +2563,22 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       return Array.isArray(g) && g.length>=3 ? {g,league:rank.league||'',pre:!!(bd && date && bd<date)} : null;
     } catch (e) { return null; }
   }
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, glass, glassLease, glassLab, labLease, labModel, moment, goalModel, data, mom, race: raceRows, _leaders: leaders, _milestone: milestone };
+  // cast-lead-v1: the scorers of the league as they were before this match, for the ranking after a goal of ours (mod-bcast.js). Null when a league match of ours
+  // came after they were read: then today's goals would be put on top of an old figure. pre = they are from a day before this one for certain.
+  let leadNo='';   // lead-why-v1: why there was no board, for the log
+  function leadRows(d, m) {
+    const no=why=>{ leadNo=why; return null; };
+    try {
+      leadNo=''; if (!m || !d || !d.stats) return no('no statistics read yet');
+      const bd=fjDay(d.stats.date), date=fjDay(m.date)||fjDay(d.gameDate); if (!bd || !date || bd>date) return no('statistics of '+(d.stats.date||'no day')+', match of '+(m.date||d.gameDate||'no day'));
+      if (list(d.recent).some(g=>{ const day=g && fjDay(g.date); return day && day>bd && day<date; })) return no('statistics of '+d.stats.date+' are older than our last league match');
+      const boards=boardsFor(d,''), rank={all:{}}, keep=r7Why; if (!boards.length) return no('no league boards in the statistics'); r7Why=[];
+      try { r7Board(d,boards,false,'',rank,null); } finally { r7Why=keep; }
+      const g=rank.all.g;
+      return g && g.length>=3?{g:g.map(r=>({n:r.n,club:r.club,logo:r.logo,v:r.v,id:r.id,ours:r.ours})),pre:bd<date}:no('the board of the scorers has '+(g?g.length:0)+' names');
+    } catch (e) { return no('reading the board failed: '+(e && e.message)); }
+  }
+  // The graphic after the goal tells the league's scorers; while it is on, the card before it does not (the same thing twice, jacob 12-26 "겹치는거는 정리하고").
+  const leadOn=()=>{ try { return /(^|,)lead(,|$)/.test(localStorage.getItem('yagobi.cast.on')||''); } catch (e) { return false; } };
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { leads: leadRows, leadWhy: ()=>leadNo, leadOn, goal, calm, easyCard, glass, glassLease, glassLab, labLease, labModel, moment, goalModel, data, mom, race: raceRows, _leaders: leaders, _milestone: milestone };
 })();

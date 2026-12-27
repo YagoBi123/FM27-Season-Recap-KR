@@ -277,7 +277,7 @@
           // ways-v1 (jacob 12-07 "넷 다 실제 게임 상황이라도 하고 만들어봐"): four ways to live with FM's 3D clips, compared in real matches
           + opt('3D 장면 때 야고비는' + '<i class="yg-lab">🧪 비교 중</i>', '창 바꾸기 = 장면 땐 FM만 · 장면 창 = FM 화면이 야고비 안에 · 옆 띠 = 장면 때 오른쪽 띠로 접힘 · 나란히 = 경기 내내 오른쪽 칸 · 위 "창 자동 전환"을 켰을 때만', seg('data-nsway', [['swap', '창 바꾸기'], ['pip', '장면 창'], ['strip', '옆 띠'], ['side', '나란히']], winWayNow()), ' st-labw st-way'))
         + tog('data-nslab="scf"', labOn('scf'), '🧑‍💼', '비서 추천 조건을 FM 선수 검색에 넣기' + '<i class="yg-lab">🧪 실험</i>', 'AI 영입 추천의 검색 조건을 FM 검색 화면에 자동으로 넣어요 · 기본 꺼짐 · 응답이 없으면 8초 뒤 멈추고 안내로 돌아가요', ' st-labw')
-        + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw')
+        + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 바꾸면 화면이 한 번 새로 열려요', ' st-labw')
         + '</div>'
         + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>'
         + ysLabHtml(opt, seg)));   // 🧪 Yagobi Stat (#152/#157/#210) sits in the folded lab with the other experiments
@@ -480,7 +480,7 @@
     ov.addEventListener('change', function (e) {
       var t = e.target; if (!t.getAttribute) return;
       if (t.getAttribute('data-nslab') === 'scf') { labSet(t.checked, 'scf'); toast('🧑‍💼', t.checked ? 'FM 검색 조건 넣기(베타)를 켰어요' : 'FM 검색 조건 넣기(베타)를 껐어요', t.checked ? '비서 추천 화면에 버튼이 생겨요' : '조건은 안내로만 보여 드려요'); }
-      else if (t.getAttribute('data-nslab') === 'cont') { labSet(t.checked, 'cont'); toast('▶', t.checked ? '야고비 진행(베타)을 켰어요' : '야고비 진행(베타)을 껐어요', '야고비를 다시 켜면 적용돼요'); }
+      else if (t.getAttribute('data-nslab') === 'cont') { labSet(t.checked, 'cont'); var re9 = !!(window.YG && window.YG.applyReopen && window.YG.applyReopen()); toast('▶', t.checked ? '야고비 진행(베타)을 켰어요' : '야고비 진행(베타)을 껐어요', re9 ? '적용하려고 화면을 한 번 새로 열어요' : '야고비를 다시 켜면 적용돼요'); }
       else if (t.getAttribute('data-nslab')) { labSet(t.checked); labSync(); toast('🧪', t.checked ? '경기 중 FM 조작(베타)을 켰어요' : '경기 중 FM 조작(베타)을 껐어요', '다음 경기부터 적용돼요'); }
       else if (t.getAttribute('data-nssw')) { winSwSet(t.checked); }
       else if (t.getAttribute('data-stovt')) { var ok0 = t.getAttribute('data-stovt'); if (ok0 === 'on') ovckSet(ok0, t.checked); else ovSet(ok0, t.checked);
@@ -609,7 +609,7 @@
       var fb = e.target.closest('[data-nsfont]'), fs = e.target.closest('[data-nsfontset]');
       if (fb || fs) {
         var val = fb ? fb.getAttribute('data-nsfont') : '', msg = ov.querySelector('.ns-fmsg');
-        if (fs) { var nm0 = fontClean(ov.querySelector('.ns-fcustom input').value); if (!nm0) { if (msg) msg.textContent = '글꼴 이름을 적어 주세요.'; return; } if (!fontHas(nm0) && fontHas.ask !== nm0) { fontHas.ask = nm0; if (msg) msg.textContent = '“' + nm0 + '” 글꼴이 아직 안 보여요. 글꼴 파일을 오른쪽 클릭 → \'모든 사용자용으로 설치\' 하고 야고비를 껐다 켜 주세요 · 이름은 Windows 설정 › 글꼴에 나오는 이름 그대로 · 그래도 쓰려면 적용을 한 번 더'; return; } fontHas.ask = ''; val = 'custom:' + nm0; if (msg) msg.textContent = '적용했어요.'; }   // font-find-v1 (FM코리아 12-11): new fonts show only after a restart; never a dead end
+        if (fs) { var nm0 = fontClean(ov.querySelector('.ns-fcustom input').value); if (!nm0) { if (msg) msg.textContent = '글꼴 이름을 적어 주세요.'; return; } if (!fontHas(nm0) && fontHas.ask !== nm0) { fontHas.ask = nm0; if (msg) msg.textContent = '“' + nm0 + '” 글꼴이 아직 안 보여요. 글꼴 파일을 오른쪽 클릭 → \'모든 사용자용으로 설치\' 한 뒤 아래 단추로 야고비를 새로 열어 주세요 · 이름은 Windows 설정 › 글꼴에 나오는 이름 그대로 · 그래도 쓰려면 적용을 한 번 더'; try { var rb9 = document.createElement('button'); rb9.type = 'button'; rb9.className = 'ghost tiny'; rb9.style.marginLeft = '8px'; rb9.textContent = '야고비 새로 열기'; rb9.title = '경기 중에는 열리지 않아요'; rb9.onclick = function () { rb9.disabled = true; hostMessage('app:restart'); }; msg.appendChild(rb9); } catch (e) { } return; } fontHas.ask = ''; val = 'custom:' + nm0; if (msg) msg.textContent = '적용했어요.'; }   // font-find-v1 (FM코리아 12-11): new fonts show only after a restart; never a dead end
         else if (msg) msg.textContent = '';
         try { localStorage.setItem('yagobi.font', val); } catch (er) { }
         applyLook();

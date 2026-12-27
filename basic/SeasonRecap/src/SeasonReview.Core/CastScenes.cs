@@ -32,11 +32,14 @@ namespace SeasonReview
         internal virtual string Rests => "";
         internal abstract void Draw(CastInk k, CastTone c, ICastEye eye, float t);
 
+        internal float Rest => Still + (Slides && Enter.Way != CastEnter.Way.None ? CastEnter.Late : 0f);
+        internal CastEnter.Look Enter;   // cast-enter-v1: the way in of the competition being played
         internal void Frame(CastInk k, CastTone c, ICastEye eye, float t)
         {
             float q = Seg(t, Length - Leave, Leave); k.A = 1f - q * q * (3f - 2f * q);
             // soft-v1: a card goes out to the side it came from, slowly at first
-            k.Lay(Z, Dx - (Slides ? 28f * q * q * Z : 0f), Dy); Draw(k, c, eye, t); if (Best.Length > 0 && k.Body.W > 0) Ribbon(k, t); k.Lay(1f, 0f, 0f); k.A = 1f;
+            k.Lay(Z, Dx - (Slides ? 28f * q * q * Z : 0f), Dy); bool own = Slides && Enter.Way != CastEnter.Way.None; Draw(k, c, eye, own ? Math.Max(CastEnter.Ahead, t - CastEnter.Late) : t); if (Best.Length > 0 && k.Body.W > 0) Ribbon(k, t); k.Lay(1f, 0f, 0f); k.A = 1f;
+            if (own && t < CastEnter.Takes && k.Body.W > 0) { var b = k.Body; CastEnter.Apply(k, Enter, t, b.X * Z + Dx, b.Y * Z + Dy, b.W * Z, b.H * Z, Z); k.Lay(1f, 0f, 0f); }
         }
 
         // cast-best-v1 (jacob 12-26 "29가지 다", 16 and 24): a gold ribbon on top of the card: the best of today, or the record this goal has just made.
@@ -360,45 +363,6 @@ namespace SeasonReview
             if (Has.Contains(key)) { k.Show(key, cx - size / 2, cy - size / 2, size, size, 0, a); return; }
             a *= Seg(t, .5f, .2f); k.Dot(cx, cy, size * .46f, 0xffffff, a); k.Dot(cx, cy, size * .4f, Mix(rgb < 0 ? 0x5b6472 : rgb, 0x000000, .3f), a);   // not at once: the crest may be on its way
             k.Say(name.Length > 0 ? name.Substring(0, 1) : "", cx - size * .4f, cy, size * .8f, size * .46f, 0xffffff, a, 0);
-        }
-    }
-
-    /// <summary>9. 추격 순위 탑, now "중계 순위표": the league at the head, then our line and the one above and below it. Rows: A = place, B = club, C = points (ours)
-    /// or how many more or fewer than ours, On = ours, Ink = club colour, V = row it had before (0 …), W of ours = places moved (up +). Tag = the name of the league.</summary>
-    internal sealed class CastTower : CastTable
-    {
-        internal const float Wide = 352;
-        internal CastTower() { Kind = "tower"; Length = 7f; }
-        internal override string Rests => "rank";
-        internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
-        {
-            const float head = 44, row = 35, more = 9, side = 104; var l = CastLeague.Of(S.League, c); int n = Math.Min(4, S.Rows.Count), us = Math.Max(0, S.Rows.FindIndex(r => r.On == 1)); bool foot = S.Note.Length > 0;
-            float e = Ease(t, 0, .35f), m = Ease(t, .9f, .6f), h = head + n * row + more + (foot ? 33 : 8), x = 14 - 40 * (1 - e), y = 620 - h, top = y + head;
-            k.Card(14, y, Wide, h); k.Box(x, y, Wide, h, l.Round, l.Back, e);
-            if (l.Head == l.HeadTo) k.Box(x, y, Wide, head, l.Round, l.Round, 0, 0, l.Head, e); else k.Band(x, y, Wide, head, l.Round, false, l.Head, l.HeadTo, e);
-            l.Field(k, x + Wide - side, y, side, head, 0, l.Round, 0, e);
-            bool logo = Has.Contains("#l"); float at0 = x + (logo ? 53 : 14), room = x + Wide - side + 12 - at0; const string what = "실시간 순위"; if (l.Head != l.HeadTo) room += side - 24;   // no pattern: the whole head is free
-            if (logo) k.Show("#l", x + 8, y + 4, 36, 36, 0, e);
-            float tail = Em(what) * 14, name = Math.Min(Em(S.Tag) * 17, room - tail - 9);
-            if (S.Tag.Length > 0) k.Say(S.Tag, at0, y + head / 2, name, 17, l.Tag, e); else name = -9;
-            k.Say(what, at0 + name + 9, y + head / 2, tail, 14, l.Tag, e);
-            float Now(int i) => Math.Min((float)S.Rows[i].V, n - 1) + (i - Math.Min((float)S.Rows[i].V, n - 1)) * m; float ours = Now(us);
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < n; i++)
-                {
-                    var r = S.Rows[i]; bool me = i == us; if (me != (pass == 1)) continue;   // ours on top when two change places
-                    float at = top + Now(i) * row + (me ? 0 : more * Clamp(Now(i) - ours, 0, 1)), mid = at + (me ? row + more : row) / 2, size = me ? 19 : 17; int ink = me ? l.RowInk : l.Ink;
-                    float a = me ? e : e * Clamp((Math.Abs(mid - (top + ours * row + (row + more) / 2)) - 14) / 18, 0, 1);   // words lie over every shape: a line that ours passes is gone for that moment
-                    if (!me) { } else if (l.Row == l.RowTo) k.Box(x, at, Wide, row + more, 0, l.Row, e); else k.Band(x, at, Wide, row + more, 0, false, l.Row, l.RowTo, e);
-                    k.Say(r.A, x + 4, mid, 30, me ? 22 : 17, ink, a, 0); Crest(k, "#" + i, r.B, r.Ink, x + 56, mid, me ? 36 : 27, a, t);
-                    float value = Em(r.C) * size + 4, moved = me && r.W != 0 ? 47 : 0, wide = Wide - 83 - value - moved - 22; k.Say(r.B, x + 83, mid, wide, size, ink, a); k.Say(r.C, x + Wide - 14 - value, mid, value, size, me ? ink : l.Dim, a, 1);
-                    if (moved > 0)
-                    {
-                        float b = Ease(t, 1.5f, .3f), bx = x + 83 + Math.Min(Em(r.B) * size, wide) + 8; bool up = r.W > 0; int mark = up ? 0x0f7a3c : 0xb3263a;
-                        k.Box(bx, mid - 10, 39, 20, 5, 0xffffff, b); k.Start(); k.To(bx + 6, mid + (up ? 5 : -5)); k.To(bx + 12, mid + (up ? -5 : 5)); k.To(bx + 18, mid + (up ? 5 : -5)); k.Fill(mark, b); k.Say(Math.Abs((int)r.W).ToString(), bx + 18, mid, 19, 14, mark, b, 0);
-                    }
-                }
-            if (foot) k.Say(S.Note, x + 14, y + h - 17, Wide - 28, 15.5f, l.Hot, Ease(t, 1.6f, .4f));
         }
     }
 

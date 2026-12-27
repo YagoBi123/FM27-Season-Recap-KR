@@ -17,53 +17,86 @@ namespace SeasonReview
 
         internal int Less;   // the button 덜 보기: 0 = none (it comes once a match anyway), 1 = there, 2 = chosen
 
-        internal const float High = 30, Gap = 2, Least = 330;
+        internal const float High = 30, Gap = 2, Least = 330, PlainLeast = 130;
         private const float Button = 24, OffWide = 76, LessWide = 66, UndoWide = 76, Grab = 28;
         internal const float Smallest = .7f, Largest = 1.6f;
         internal Area Card, Strip, Knob;   // Knob: pulled, it makes the card larger or smaller
+        internal float See = 1f;   // see-v1: how much of the graphics is seen; in the file as one more place, "see - - 0.8", that older versions pass over
         private readonly Dictionary<string, (float X, float Y, float Z)> _places = new();   // X, Y NaN = the first place, only the size is another one
 
         // ---- the places, one line in one file: "corner 14 620 1.2 path - - .9": left edge, the edge that stays (foot or top), size ----
         internal void Read(string text)
         {
-            _places.Clear();
+            _places.Clear(); See = 1f;
             var w = (text ?? "").Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             for (int i = 0; i + 3 < w.Length; i += 4)
-                if (Array.IndexOf(CastScene.Places, w[i]) >= 0 && Num(w[i + 3]) is var z && float.IsFinite(z)) _places[w[i]] = Num(w[i + 1]) is var x && Num(w[i + 2]) is var y && float.IsFinite(x + y) ? (x, y, z) : (float.NaN, float.NaN, z);
+                if (w[i] == "see") See = InFmSizeState.SeeStep(Num(w[i + 3]));
+                else if (Array.IndexOf(CastScene.Places, w[i]) >= 0 && Num(w[i + 3]) is var z && float.IsFinite(z)) _places[w[i]] = Num(w[i + 1]) is var x && Num(w[i + 2]) is var y && float.IsFinite(x + y) ? (x, y, z) : (float.NaN, float.NaN, z);
         }
         private static float Num(string text) => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && Math.Abs(v) < 1e5f ? v : float.NaN;
         internal string Write()
         {
             var sb = new StringBuilder();
             foreach (var one in _places) { var p = one.Value; sb.Append(sb.Length > 0 ? " " : "").Append(one.Key).Append(float.IsNaN(p.X) ? " - -" : FormattableString.Invariant($" {p.X:0.#} {p.Y:0.#}")).Append(FormattableString.Invariant($" {p.Z:0.##}")); }
+            if (See < 1f) sb.Append(sb.Length > 0 ? " " : "").Append(FormattableString.Invariant($"see - - {See:0.##}"));
             return sb.ToString();
         }
+        // cast-one-v1 (jacob 12-27 "라리가식얘들은 하나로모아"): all of them have one size, and the small card and the way of a goal, never up together, one place.
+        // A file with places of their own keeps them until one of the two is pulled.
+        private bool Own(string place) => _places.TryGetValue(place, out var p) && float.IsFinite(p.X);
+        private bool Shares(CastScene scene) => scene.Place == "path" && !Own("path") && Own("corner");
+        /// <summary>The foot of the card stays, not its top.</summary>
+        internal bool Low(CastScene scene) => scene.Low || Shares(scene);
+        /// <summary>The scorer card: the way of a goal never lies on it when it stands where the small cards were put. W 0 = none is up.</summary>
+        internal Area Keep;
         internal float Zoom(string place) => _places.TryGetValue(place, out var p) ? Math.Clamp(p.Z, Smallest, Largest) : 1f;
         /// <summary>The card stands there now (its left and top edge, and how high it is).</summary>
-        internal void Put(CastScene scene, float x, float y, float high) => _places[scene.Place] = (x, scene.Low ? y + high : y, Zoom(scene.Place));
+        internal void Put(CastScene scene, float x, float y, float high)
+        {
+            float zoom = Zoom(scene.Place);
+            if (scene.Place is "corner" or "path") { _places["corner"] = (x, y + high, zoom); _places["path"] = (float.NaN, float.NaN, zoom); }
+            else _places[scene.Place] = (x, scene.Low ? y + high : y, zoom);
+        }
         /// <summary>True = another size than before. Steps of 5 %.</summary>
         internal bool Size(CastScene scene, float zoom)
         {
             zoom = (float)Math.Round(Math.Clamp(zoom, Smallest, Largest) * 20) / 20f;
             if (Math.Abs(zoom - Zoom(scene.Place)) < .01f) return false;
-            _places[scene.Place] = _places.TryGetValue(scene.Place, out var p) ? (p.X, p.Y, zoom) : (float.NaN, float.NaN, zoom); return true;
+            foreach (string place in CastScene.Places) _places[place] = _places.TryGetValue(place, out var p) ? (p.X, p.Y, zoom) : (float.NaN, float.NaN, zoom);
+            return true;
         }
         /// <summary>The size for a mouse that took the knob at (gx, gy) and is at (x, y) now: how far it stands from the corner that stays.</summary>
         internal float Pulled(CastScene scene, Area card, float zoom, float gx, float gy, float x, float y)
         {
-            float cx = card.X, cy = scene.Low ? card.Y + card.H : card.Y, ax = gx - cx, ay = gy - cy, far = ax * ax + ay * ay;
+            float cx = card.X, cy = Low(scene) ? card.Y + card.H : card.Y, ax = gx - cx, ay = gy - cy, far = ax * ax + ay * ay;
             return far < 1 ? zoom : zoom * ((x - cx) * ax + (y - cy) * ay) / far;
         }
 
         /// <summary>How large this card is drawn and how far from its first place: where it was put, and always wholly on the screen. True = other than before.</summary>
         internal bool Shift(CastScene scene, Area first, float wide, float high)
         {
-            var at = _places.TryGetValue(scene.Place, out var p) ? p : (X: float.NaN, Y: float.NaN, Z: 1f);
+            var at = _places.TryGetValue(scene.Place, out var p) ? p : (X: float.NaN, Y: float.NaN, Z: 1f); bool shares = Shares(scene), low = Low(scene);
+            if (shares) { var corner = _places["corner"]; at = (corner.X, corner.Y, at.Z); }
             float z = Math.Min(Math.Clamp(at.Z, Smallest, Largest), Math.Min(wide / first.W, high / first.H)), h = first.H * z;
-            float x = float.IsNaN(at.X) ? first.X : at.X, edge = float.IsNaN(at.Y) ? scene.Low ? first.Y + first.H : first.Y : at.Y, y = scene.Low ? edge - h : edge;
+            float x = float.IsNaN(at.X) ? first.X : at.X, edge = float.IsNaN(at.Y) ? low ? first.Y + first.H : first.Y : at.Y, y = low ? edge - h : edge;
+            if (shares) (x, y) = Beside(In(x, wide - first.W * z), In(y, high - h), first.W * z, h, wide, high);
             float dx = In(x, wide - first.W * z) - first.X * z, dy = In(y, high - h) - first.Y * z;
             if (Math.Abs(dx - scene.Dx) < .05f && Math.Abs(dy - scene.Dy) < .05f && Math.Abs(z - scene.Z) < .001f) return false;
             scene.Dx = dx; scene.Dy = dy; scene.Z = z; return true;
+        }
+        // Off the scorer card: above it, under it, or at its side, whichever is nearest and has room.
+        private (float X, float Y) Beside(float x, float y, float w, float h, float wide, float high)
+        {
+            const float room = 8; var me = new Area { X = x, Y = y, W = w, H = h };
+            if (!me.Meets(Keep)) return (x, y);
+            var best = (x, y); float least = float.MaxValue;
+            void Try(float tx, float ty)
+            {
+                if (tx < 0 || ty < 0 || tx + w > wide || ty + h > high || Math.Abs(tx - x) + Math.Abs(ty - y) is var far && far >= least) return;
+                least = far; best = (tx, ty);
+            }
+            Try(x, Keep.Y - room - h); Try(x, Keep.Y + Keep.H + room); Try(Keep.X + Keep.W + room, y); Try(Keep.X - room - w, y);
+            return best;
         }
         private static float In(float v, float most) => Math.Clamp(v, 0f, Math.Max(0f, most));
 
@@ -73,13 +106,13 @@ namespace SeasonReview
         internal void Seat(CastScene scene, Area card, Area keep, float wide, float high)
         {
             Card = card;
-            float w = Math.Max(card.W, Least);
+            float w = Math.Max(card.W, Plain ? PlainLeast : Least);   // Least: room for the buttons, which the sample has not
             Strip = new Area { X = In(card.X, wide - w), Y = card.Y - Gap - High, W = w, H = High };
             var under = Strip; under.Y = card.Y + card.H + Gap;
             if ((Strip.Y < 0 || Strip.Meets(keep) || Strip.Meets(Bench)) && under.Y + High <= high) Strip = under;
             else if (Strip.Y < 0) Strip.Y = 0;
             // Outside the card at the corner that moves; no room there = inside it.
-            Knob = new Area { X = card.X + card.W + Gap, Y = scene.Low ? card.Y : card.Y + card.H - Grab, W = Grab, H = Grab };
+            Knob = new Area { X = card.X + card.W + Gap, Y = Low(scene) ? card.Y : card.Y + card.H - Grab, W = Grab, H = Grab };
             if (Knob.X + Grab > wide) Knob.X = card.X + card.W - Grab;
         }
 
@@ -111,7 +144,7 @@ namespace SeasonReview
             k.Say(hot == Spot.Size ? "크기 " + (int)Math.Round(scene.Z * 100) + "%" : "끌어서 옮기기", Strip.X + 26, mid, Plain ? Strip.W - 36 : right - 2 * Button - OffWide - (Less > 0 ? LessWide + 3 : 0) - 14 - Strip.X - 26, 13.5f, 0xa1ffd9);
             if (!Plain) Buttons();
             // the knob: an arrow with two heads, towards the corner that moves
-            float nx = Knob.X, ny = Knob.Y, m = Grab / 2, up = scene.Low ? -1 : 1; bool on = hot == Spot.Size; int mark = on ? 0x2a1500 : ink;
+            float nx = Knob.X, ny = Knob.Y, m = Grab / 2, up = Low(scene) ? -1 : 1; bool on = hot == Spot.Size; int mark = on ? 0x2a1500 : ink;
             k.Box(nx, ny, Grab, Grab, 6, on ? 0xffca64 : c.Accent); if (!on) k.Box(nx + 1.5f, ny + 1.5f, Grab - 3, Grab - 3, 5, back);
             void Head(float sx) { k.Start(); k.To(nx + m + sx * 7.5f, ny + m + up * sx * 7.5f); k.To(nx + m + sx * 7.5f - sx * 7, ny + m + up * sx * 7.5f); k.To(nx + m + sx * 7.5f, ny + m + up * sx * .5f); k.Fill(mark, 1); }
             k.Line(nx + m - 5, ny + m - up * 5, nx + m + 5, ny + m + up * 5, mark, 1, 2.4f); Head(1); Head(-1);

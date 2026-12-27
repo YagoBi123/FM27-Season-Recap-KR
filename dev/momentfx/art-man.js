@@ -4,6 +4,7 @@ const shirt=(X,Y,s,pose)=>G(pose,[S(art('shirt',(x,C,D)=>{const body=()=>{x.begi
   T('shirt',X,Y-88*s,31*s,'#fff',null,{w:200*s}),NUM('no',X,Y+35*s,178*s,'#fff',null,{st:'o',step:60,draw:(x,i)=>tx(x,String(i),0,0,P(100),'#fff','center','rgba(0,0,0,.45)',7),box:[-38,-50,76,100]})],{pv:[X,Y],f:'!face'});
 const face=(X,Y,d,pose)=>CR('p',X,Y,d,pose,{f:'face'});
 const RATE=(X,Y,s,c,pose)=>T('rate',X,Y,s,c,pose,{w:s*2.4});
+globalThis.MEN={shirt,face,RATE};   // art-shelf.js draws its MOM scenes with the same man
 
 /* card flip */
 scene('card',{dur:5,size:.9},O=>{

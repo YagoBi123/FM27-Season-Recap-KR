@@ -12,10 +12,10 @@ namespace SeasonReview.Tests
             return (most, null);
         }
 
-        [Fact] public void It_stays_until_the_pitch_goes() => Assert.Equal((31.0, "the pitch is gone"), Run(t => (false, false, t < 30, false, 100, 40, 30)));
-        [Fact] public void Soon_after_the_goal_it_waits_longer() => Assert.Equal((10.25, "the pitch is gone"), Run(t => (false, false, t < 8, false, 100, 40, 30)));
+        [Fact] public void It_stays_until_the_pitch_goes() => Assert.Equal((41.0, "the pitch is gone"), Run(t => (false, false, t < 40, false, 100, 40, 30)));
+        [Fact] public void Soon_after_the_goal_it_waits_longer() => Assert.Equal((12.75, "the pitch is gone"), Run(t => (false, false, t < 8, false, 100, 40, 30)));
         [Fact] public void In_the_replay_longer_still() => Assert.Equal((12.75, "the pitch is gone"), Run(t => (false, true, t < 8, false, 100, 40, 30)));
-        [Fact] public void The_short_gap_before_the_replay_does_not_end_it() => Assert.Equal((31.0, "the pitch is gone"), Run(t => (false, t is >= 19 and < 30, t is < 18 or >= 18.75 and < 30, false, 100, 40, 30)));
+        [Fact] public void The_short_gap_before_the_replay_does_not_end_it() => Assert.Equal((34.75, "the pitch is gone"), Run(t => (false, t is >= 19 and < 30, t is < 18 or >= 18.75 and < 30, false, 100, 40, 30)));
         [Fact] public void A_blink_of_the_flags_does_not_end_it() => Assert.Equal(FilmStay.Longest, Run(t => (false, false, t != 5, false, 100, 40, 30)).Up);
         [Fact] public void Without_any_sign_it_goes_after_the_safety_time() => Assert.Equal((FilmStay.Longest, "safety time"), Run(_ => (false, false, true, false, -1, -1, -1)));
         [Fact] public void A_long_replay_of_the_goal_keeps_it_to_its_end() => Assert.Equal((66, "safety time"), Run(t => (false, t is >= 11 and < 66, true, false, 100, 40, 30)));

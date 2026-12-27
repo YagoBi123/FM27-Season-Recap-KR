@@ -259,7 +259,7 @@
     css();
     var esc = H.esc, picks = picksOf(d, M, H), n = picks.length, slots = H.scSlots(d);
     var head = '<div class="cmp-top"><h3>⚖️ 선수 비교 ' + n + '/4</h3>' + picks.map(function (p, j) { return '<span class="cmp-pick" style="border-color:' + COLS[j] + '">' + esc(H.lastName(p.name)) + '<button type="button" data-cmpdel="' + esc(p.key) + '" aria-label="빼기" title="비교에서 빼기">✕</button></span>'; }).join('')
-      + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기 · 우리 팀 · 영입 명단 · 스카우트 · 🌍' : '비교 4/4 · 교체할 선수를 찾아보세요') + '" autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
+      + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기' : '비교 4/4 · 교체할 선수를 찾아보세요') + '" autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
     var PL = n ? [] : pairList(M, picks);
     if (PL.length) return head + '<p class="cmp-note" style="margin:0 0 10px;text-align:left">우리 팀에서 출전 시간이 가장 비슷한 두 사람이에요. 다른 선수는 검색칸이나 선수 옆 ⚖️ 버튼으로 담으면 돼요.</p>' + Y.modPiece('fill3', 'cmp', [d, M, H, PL]);
     if (n < 2) return head + '<div class="card cmp-empty"><b>' + (n ? '한 명 더 골라 주세요' : '비교할 선수를 2명 이상 골라 주세요') + '</b>위 검색칸에 이름을 치거나, 선수단 · 스카우팅 · 찾기에서 선수 옆 <b style="display:inline">⚖️</b> 버튼을 누르면 여기로 담겨요.<br>우리 선수끼리, 다른 팀 선수끼리, 섞어서 모두 돼요.</div>' + pairs(M, H, picks);

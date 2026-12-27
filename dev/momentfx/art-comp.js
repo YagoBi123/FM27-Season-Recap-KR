@@ -1,4 +1,4 @@
-// The win, title, save and MOM scenes of the 대회 큰 세트 and of the five calm sets (no emblem): one look per competition from dev/comp (CMP.K, lib8.js), one plan for all of them.
+// The win, title, save and MOM scenes of the smaller occasions and of the five calm sets (no emblem); the 16 leagues and cups are in art-league.js: one look per competition from dev/comp (CMP.K, lib8.js), one plan for all of them.
 // Ids: set + w, c, s or m. comp-lux-v1: words, crests and figures stand straight on one deep ground with the competition's own fine symbol; hairlines
 // instead of plates. Places are scene units (1280 x 720); PUT gives the place in the 6 : 4 window that a win and the MOM share.
 // The logo and the trophy of the user's FM graphics come first (marks logo, tro); without them our own emblem and trophy stand in the same place.
@@ -7,7 +7,7 @@ const{K,EMB,EN,IDS,pic:svg,own}=CMP,X0=-52,XW=1384;
 const fam=(f,w)=>s=>`${w} ${s}px "${f}", P`,PB=s=>`850 ${s}px P`;
 const TALL={Anton:1.12,Antonio:1.06,'Barlow Condensed':1.1,'Big Shoulders Display':1.1,'Bodoni Moda':1,Unbounded:.74,Montserrat:.88,Figtree:.92,Outfit:.94,'Bricolage Grotesque':.94};   // figures of one size to the eye
 const ADV={Montserrat:68,'Bricolage Grotesque':60,Anton:46,Outfit:64,'Barlow Condensed':46,Antonio:43,'Big Shoulders Display':48,Figtree:62,Unbounded:80,'Bodoni Moda':62};
-for(const set in IDS){
+for(const set of ['duel','frost','medal','debut','pure','fcut','term','note','pixel']){
 const c=K[IDS[set]],x_=c.lx,C_=x_.al==='c',Fl=fam(c.f,c.fw),FT=w=>/[가-힣]/.test(w)?PB:Fl,big=TALL[c.f]||1;
 // medal and debut say what the day is (mark day, mod-moment.js); worn on another day it is a plain win
 const DAYW={medal:['결승 승리','WE WON IT'],debut:['첫 승!','OFF TO A WIN']}[set],SAYW=DAYW?f=>[G(null,[WINS(f)],{f:'!day'}),G(null,SAY([f(DAYW[0],'k')].flat(9),[f(DAYW[1],'e')].flat(9)),{f:'day'})]:WINS;

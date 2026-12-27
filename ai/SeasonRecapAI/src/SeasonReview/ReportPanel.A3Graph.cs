@@ -31,6 +31,7 @@ namespace SeasonReview
             if (page == null) return false;
             var look = A3PageLook;
             page.Look = look;
+            if (look == BoardArt.PageLook.Cast) { page.Ground = A3AirGround(); page.Crest = Rx.Cover.Club ?? Rx.Data.Club; page.Right = A3AirRight(); if (index == 0) page.Air = A3AirOne(page, A3GraphRead()); }
             float width = A3GraphWidth(page, index), scale = Mathf.Clamp(width * _rxPixelsPerUnit / page.Width, .6f, 2.4f);
             var image = new VisualElement { pickingMode = PickingMode.Ignore };
             image.style.width = new StyleLength(width);
@@ -39,7 +40,7 @@ namespace SeasonReview
             image.style.alignSelf = new StyleEnum<Align>(Align.Center);   // v11: a page narrower than the panel sits in the middle
             image.style.position = new StyleEnum<Position>(Position.Relative);
             host.Add(image);
-            var job = new A3PaintJob { Letters = ArtLetters(), Graph = page, Look = look, Image = image, Width = width, Scale = scale };
+            var job = new A3PaintJob { Bind = _rxBinding, Letters = ArtLetters(), Graph = page, Look = look, Image = image, Width = width, Scale = scale };
             A3GraphRefit(job, page, index);
             if (index == 2)
             {
@@ -118,7 +119,7 @@ namespace SeasonReview
                 measured = true;
                 image.UnregisterCallback(fit, TrickleDown.NoTrickleDown);
                 float top = image.worldBound.yMin - view.contentContainer.worldBound.yMin;
-                float room = view.contentViewport.layout.height - top - (index == 2 ? 8f : RxUnit(RxRow) + RxGap + 8f);
+                float room = view.contentViewport.layout.height - top - (index == 2 || index >= 10 ? 8f : RxUnit(RxRow) + RxGap + 8f);
                 float h = image.layout.height;
                 if (room > 100f) _a3Room[key] = room;
                 if (h > room + 1f && room > 100f)
@@ -156,11 +157,12 @@ namespace SeasonReview
             if (_a3GraphSize == 1)
                 for (float pw = 1600f; pw <= 2800f; pw += 200f)
                     if (Fit(pw) >= full / pw) return full;   // page.Width stays at this pw
+            bool wide = page.Rows.Any(r => r.Any(g => g.Kind == "awards"));   // award-wide-v1: with letters just as big, the page of the awards takes the wider layout, so its sides are not empty
             float bestS = 0f, bestW = 1600f;
             for (float pw = 1600f; pw <= 2800f; pw += 200f)
             {
                 float s = Math.Min(full / pw, Fit(pw));
-                if (s > bestS * 1.02f) { bestS = s; bestW = pw; }
+                if (s > bestS * (wide ? .999f : 1.02f)) { bestS = s; bestW = pw; }
             }
             page.Width = bestW;
             float least = .5f / Math.Max(.01f, _rxPixelsPerUnit);   // a very small window scrolls rather than shrinking letters below ~6.5 px
@@ -481,7 +483,7 @@ namespace SeasonReview
                 if (vs.Length > 1 && vs.All(m => m.Outcome == 'W')) beatAll++;   // same rule as the app: '만날 때마다' needs more than one meeting
                 if (vs.Length > 1 && vs.All(m => m.Outcome == 'L')) lostAll++;
             }
-            var gridChart = new BoardArt.GChart { Kind = "grid", Title = $"{beatAll}팀은 만날 때마다 이겼고, {lostAll}팀에게는 만날 때마다 졌다", Sub = "왼쪽부터 지금 순위 순서. 밝은 칸이 이긴 경기", Grid = grid.ToArray() };
+            var gridChart = new BoardArt.GChart { Kind = "grid", Title = beatAll > 0 && lostAll > 0 ? $"{beatAll}팀은 만날 때마다 이겼고, {lostAll}팀에게는 만날 때마다 졌다" : beatAll > 0 ? $"{beatAll}팀은 만날 때마다 이겼다" : lostAll > 0 ? $"{lostAll}팀에게는 만날 때마다 졌다" : "만난 팀마다 남긴 점수", Sub = "왼쪽부터 지금 순위 순서. 밝은 칸이 이긴 경기", Grid = grid.ToArray() };
             if (matched * 2 < games.Length) gridChart.Empty = "경기 기록의 상대 이름을 순위표와 맞추지 못해 비워 뒀어요.";
             p.Rows.Add(new[] { gridChart });
 

@@ -179,8 +179,9 @@ namespace SeasonReview
         // Read while the last seconds are still kept. Only when the shot was the scorer's own.
         private void NoteCastGoalShot(GoalPair g)
         {
-            var now = DateTime.UtcNow; if (_castGoalScene != null || now < _castNextShot || !_castOn.Contains("hard") && !_castOn.Contains("ghost") || _castFeed.Attack is var way && way == 0) return;
-            _castNextShot = now.AddSeconds(.5); if (CastPlay.Struck(_castFeed.Ring, way > 0, Environment.TickCount64, 1, 700) is not { } shot || shot.No != g.Scorer.No) return;
+            var now = DateTime.UtcNow; if (_castGoalScene != null || now < _castNextShot || !_castOn.Contains("hard") && !_castOn.Contains("ghost")) return;
+            _castNextShot = now.AddSeconds(.5); int way = _castFeed.Attack; if (way == 0) way = CastMath.NetOf(_castFeed.Ring); if (way == 0) return;   // path-why-v1: in the first minutes the sides are not told apart yet, but the ball lies in the goal we attack
+            if (CastPlay.Struck(_castFeed.Ring, way > 0, Environment.TickCount64, 1, 700) is not { } shot || shot.No != g.Scorer.No) return;
             _castGoalScene = new CastHard { Name = CastWho(shot.No), Block = shot.Block, Metres = shot.Metres };
             if (CastPlay.Ghosts(_castFeed.Ring, way > 0, shot) is { } run) { _castGoalRun = new CastGhost { S = run, Name = _castGoalScene.Name }; _castGoalRun.Foes.AddRange(shot.Foes); }
         }

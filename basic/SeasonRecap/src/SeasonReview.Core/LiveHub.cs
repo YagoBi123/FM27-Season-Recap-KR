@@ -307,6 +307,7 @@ namespace SeasonReview
         public static void PublishStats(string json, DateTime? gameDate)
         {
             if (string.IsNullOrEmpty(json)) return;
+            json = SeasonClose.Stats(json, LastSeasonData);   // close-v1
             lock (Gate)
             {
                 _statsJson = json;
@@ -328,6 +329,13 @@ namespace SeasonReview
             }
         }
         public static string Html { get { lock (Gate) return _html; } }
+
+        /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
+        public static void Release()
+        {
+            lock (Gate) { ClearScorerBoards(); _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; _meritSnapshot = null; _meritWire = null; }
+            Pictures.Clear();
+        }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 
         public static void Touch() { lock (Gate) _clientSeen = DateTime.UtcNow; }
@@ -450,6 +458,7 @@ namespace SeasonReview
                     if (++_shortReads <= 3)
                     {
                         Trace?.Invoke("Yagobi: a read came back with " + played + " matches instead of " + _lastPlayed + "; kept the last one.");
+                        RequestTableRefresh();   // FM was still turning the page (the season's last match): ask again soon, not at the next long read
                         return;
                     }
                     // Three short reads in a row: the game really has fewer now (a match removed, a reload).
@@ -480,6 +489,8 @@ namespace SeasonReview
                     { _statsJson = null; _statsDate = null; _statsRequested = true; _facesByName = null; _seasonByName = null; _posByName = null; }
                     _statsClub = data.Club;
                     _scorerClubLong = data.ClubLongName;
+                    // The numbers may have come before the first full read of a save: they are this finished season's too (close-v1).
+                    if (_statsJson != null && _statsDate?.Date == data.Date?.Date && SeasonClose.NumbersOf(data) == null) SeasonClose.Stats(_statsJson, data);
                     _published = DateTime.UtcNow;
                     if (!ReferenceEquals(_art, data.Artwork))
                     {
@@ -1181,7 +1192,7 @@ namespace SeasonReview
                 var image = kind switch
                 {
                     "crest" => art.Crest,
-                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? (id is uint man && FmFaces.IsNewgen(man) ? null : art.Kit),   // fm-face-v2: FM's own face counts at once. face-more-v1: no kit for a newgen, it was kept as his picture and his face never got in
+                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? (id is uint man && (FmFaces.IsNewgen(man) || FmFaces.Wants(man)) ? null : art.Kit),   // fm-face-v2: FM's own face counts at once. face-more-v1: no kit for a newgen, it was kept as his picture and his face never got in
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
                     "comp" => art.Trophy(name),
@@ -1197,7 +1208,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { png = null; }
-            if (Pictures.Count < 400 && (png != null || kind != "face")) Pictures[key] = png;   // a missing face may still come (fm-face-v2)
+            if (Pictures.Count < 400 && (png != null || kind is not ("face" or "club"))) Pictures[key] = png;   // a missing face or crest may still come (fm-face-v2, fm-photo-v1)
             if (png == null && kind == "face" && id is uint shown) FmFaces.First(shown);
             return png;
         }
@@ -3105,7 +3116,7 @@ namespace SeasonReview
                 var best = home.OrderByDescending(m => m.Attendance).FirstOrDefault();
                 snap.crowd = new Crowd
                 {
-                    average = d.AverageAttendance ?? (home.Count > 0 ? Math.Round(home.Average(m => m.Attendance.Value)) : (double?)null),
+                    average = d.HomeCrowd ?? (home.Count > 0 ? Math.Round(home.Average(m => m.Attendance.Value)) : (double?)null),
                     expected = d.ExpectedAttendance, homeGames = home.Count,
                     best = best?.Attendance, bestOpp = best?.Opponent, bestDate = Day(best?.Date),
                     last = home.OrderByDescending(m => m.Date ?? DateTime.MinValue).FirstOrDefault()?.Attendance,

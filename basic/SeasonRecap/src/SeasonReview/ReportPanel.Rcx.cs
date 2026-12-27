@@ -573,7 +573,7 @@ namespace SeasonReview
             _rxStage.Clear();
             // recap-draw-v14 (PC 12-23: chapter 3 came back as faces only): leaving a painted chapter frees its pictures, so the kept view
             // of the chapter just left has none. A painted chapter is built again; only ordinary ones come back from the cache.
-            if (refresh || !_a3Mid && (_a3Paint != 0 || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch))
+            if (refresh || _a3Mid && index < 3 || !_a3Mid && (_a3Paint != 0 || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch))
                 RxDrop(index);
 
             var cached = _rxViews[index];

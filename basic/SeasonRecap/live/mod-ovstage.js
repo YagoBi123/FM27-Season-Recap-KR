@@ -9,14 +9,14 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovstage) return;
-  const POS = 'yagobi.stage.pos', ALIVE = 'yagobi.stage.at', SIZE = 'yagobi.stage.size';
+  const POS = 'yagobi.stage.pos', ALIVE = 'yagobi.stage.at', SIZE = 'yagobi.stage.size', SEE = 'yagobi.stage.op';
   // piece → [narrowest width its cards are laid out at (before the scale), widest width seen on screen]; the scale runs 0.7–1.6.
   // The board's cards are built for 600 and their two team names meet the middle figures under 420 (board thread, 12-22).
   const LIM = { board: [420, 960], cap: [320, 960], scorer: [300, 820] }, ZMIN = 0.7, ZMAX = 1.6, EDGE = 14;
   // piece → [x share of the width, y share of the height, anchor: c = its centre sits at x, l = its left edge]
   const DEF = { board: [0.42, 0.006, 'c'], cap: [0.5, 0.71, 'c'], scorer: [0.008, 0.092, 'l'] };
   const IDS = { board: 'stBoard', cap: 'ovCapS', scorer: 'ovScorer' };
-  let root, send, mid = '', alt = false, key = false, drag = null, shape = '', hot = '', vis = '', beat = 0, queued = 0, loading = false;
+  let root, send, op = 0, mid = '', alt = false, key = false, drag = null, shape = '', hot = '', vis = '', beat = 0, queued = 0, loading = false;
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function saved() { try { const v = JSON.parse(get(POS) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
@@ -149,7 +149,7 @@
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('resize', fit);
-    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === SIZE || e.key === 'yagobi.stage.want' || e.key === 'yagobi.stage.dodge') fit(); });
+    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === SIZE || e.key === 'yagobi.stage.want' || e.key === 'yagobi.stage.dodge' || e.key === SEE) fit(); });
     // st-wear-v1 (jacob 12-22 15:25 KST "웹 창에 다시 입히기"): coin-shop looks bought for the old web windows dress these pieces again.
     // mod-stwear.js (the 37 looks) is fetched only while one of them is worn; nothing loads for everyone else.
     let worn = null;
@@ -288,7 +288,10 @@
     } else {
       const sh = small ? '' : 'ov:shape:' + boxes.join(';');
       if (sh && sh !== shape) { shape = sh; send(sh); }
-      if (vis !== 'show') { vis = 'show'; send('ov:op:100'); send('ov:show:800x600'); }
+      // see-v1: the pieces share this one window, so they share how much of it is seen; whole while they are being moved
+      const to = alt ? 100 : Math.max(40, Math.min(100, +get(SEE) || 100));
+      if (vis !== 'show' || op !== to) send('ov:op:' + (op = to));
+      if (vis !== 'show') { vis = 'show'; send('ov:show:800x600'); }
     }
     const hm = 'ov:hot:' + hots.join(';'); if (hm !== hot) { hot = hm; send(hm); }
     // st-seen-v1 · st-diag-v1: one line for Yagobi.log (the main window passes it on). It starts with 'N box · show|hide' (web-host-v2
@@ -383,5 +386,5 @@
     fit();
   }
 
-  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; setTimeout(function () { queued = 0; fit(); }, 0); } },   /* st-seen-v1: not requestAnimationFrame, which never runs while the page counts as hidden */     reset: function () { vis = ''; shape = ''; hot = ''; } };
+  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; setTimeout(function () { queued = 0; fit(); }, 0); } },   /* st-seen-v1: not requestAnimationFrame, which never runs while the page counts as hidden */     reset: function () { vis = ''; op = 0; shape = ''; hot = ''; } };
 })(window.YG);

@@ -119,9 +119,9 @@
   }
   // ── 팝업 위쪽 띠: 상자 종류 → 그림
   // 빅매치 · 레벨 · 데이터 카드 창은 이미 자기 색 머리(금색 · 트로피 · 보라)가 있어서 그대로 둬요
-  var POP = { 'cs-box': 'dugout', 'scb-box': 'tunnel', 'cond-box': 'physio', 'bfp-box': 'home1', 'in-c': 'data',
+  var POP = { 'cs-box': 'dugout', 'scb-box': 'tunnel', 'in-c': 'data',
     'np-box': 'press', 'pp-box-ov': 'press', 'pp-wait-b': 'press', 'sc-box': 'scout2', 'pvx-box': 'dress', 'mon-box': 'pitch2', 'lgp-box': 'pitch2', 'fmo-box': 'gloom', 'cc-box': 'lounge',
-    'ct-box': 'board', 'sr-box': 'conf', 'yc-box': 'pack', 'who-box': 'home2' };
+    'ct-box': 'board', 'sr-box': 'conf', 'yc-box': 'pack' };
   // 그림에서 위 띠에 보일 높이 (그림 높이 대비 · 음수 px 로 바꿔 씀: 상자 키가 제각각이라 % 는 못 써요)
   var POPY = { dugout: .32, tunnel: .3, physio: .28, home1: .5, data: .18, press: .2, scout2: .3, dress: .22, pitch2: .42, gloom: .35, lounge: .12, board: .2, conf: .35, pack: .3, home2: .5 };
   function pop(box) {

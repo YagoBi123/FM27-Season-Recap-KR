@@ -1,11 +1,13 @@
 // node dev/momentfx/build.js <folder with the fonts> [ids] : draws the scenes once and writes infm/moment-*.bin for both editions.
-// The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, east-sea-dokdo, big-shoulders-display, figtree, montserrat, hind, anton, and for the competition sets bricolage-grotesque, outfit, barlow-condensed, antonio, unbounded, bodoni-moda) as fs/. All OFL.
+// Afterwards python3 dev/pack.py makes the packs smaller without changing what is in them.
+// The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, east-sea-dokdo, big-shoulders-display, figtree, montserrat, hind, anton, and for the competition sets bricolage-grotesque, outfit, barlow-condensed, antonio, unbounded, bodoni-moda, sofia-sans-semi-condensed) as fs/. All OFL.
 // Pack = raw deflate of 'MX1' + 3 byte json length + json + sprites. A sprite = colour count, rows of (r g b a clubTint darkTint), one index byte per pixel.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const fonts = path.resolve(process.argv[2] || '.'), root = path.resolve(__dirname, '../..'), only = (process.argv[3] || '').split(',').filter(Boolean);
-const js = require('../comp/pack.cjs').source + ['kit.js', 'art-win.js', 'art-title.js', 'art-man.js', 'art-sets.js', '../castart.js', 'art-cast.js', 'art-moments.js', 'art-comp.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+const NP = 'const NP=' + JSON.stringify(Object.fromEntries(['stad'].map(n => [n, 'data:image/webp;base64,' + fs.readFileSync(path.join(root, 'ai/SeasonRecapAI/live/np-' + n + '.webp')).toString('base64')]))) + ';\n';   // the night photo of 구단 다큐
+const js = NP + require('../comp/pack.cjs').source + ['kit.js', 'art-win.js', 'art-title.js', 'art-man.js', 'art-sets.js', '../castart.js', 'art-cast.js', 'art-moments.js', 'art-comp.js', 'art-league.js', '../knit.js', 'art-knit.js', '../trio.js', 'art-trio.js', 'art-shelf.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
 const page = `<!doctype html><meta charset=utf8><style>@font-face{font-family:P;src:url(PretendardVariable.woff2);font-weight:45 920}</style>
-<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/east-sea-dokdo/400.css"><link rel=stylesheet href="fs/big-shoulders-display/900.css"><link rel=stylesheet href="fs/figtree/900.css"><link rel=stylesheet href="fs/montserrat/900.css"><link rel=stylesheet href="fs/hind/700.css"><link rel=stylesheet href="fs/anton/400.css">${['bricolage-grotesque/800', 'outfit/800', 'barlow-condensed/800', 'barlow-condensed/900', 'antonio/700', 'unbounded/800', 'bodoni-moda/800'].map(f => '<link rel=stylesheet href="fs/' + f + '.css">').join('')}<script>${js}</script>`;
+<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/east-sea-dokdo/400.css"><link rel=stylesheet href="fs/big-shoulders-display/900.css"><link rel=stylesheet href="fs/figtree/900.css"><link rel=stylesheet href="fs/montserrat/900.css"><link rel=stylesheet href="fs/hind/700.css"><link rel=stylesheet href="fs/anton/400.css">${['bricolage-grotesque/800', 'outfit/800', 'barlow-condensed/800', 'barlow-condensed/900', 'antonio/700', 'unbounded/800', 'bodoni-moda/800', 'sofia-sans-semi-condensed/900'].map(f => '<link rel=stylesheet href="fs/' + f + '.css">').join('')}<script>${js}</script>`;
 
 // Up to 255 colours of (r g b a tint1 tint2): median cut, then the mean of every box.
 const key = (px, i) => { let k = 0; for (let j = 0; j < 6; j++) k = k * 64 + (px[i + j] >> 2); return k; };
@@ -26,6 +28,12 @@ function palette(px) {
   const rows = [[0, 0, 0, 0, 0, 0]], map = new Map();
   boxes.forEach(b => { const n = b.reduce((x, e) => x + e.n, 0); rows.push([0, 1, 2, 3, 4, 5].map(c => Math.round(b.reduce((x, e) => x + e.v[c] * e.n, 0) / n))); b.forEach(e => map.set(e.k, rows.length - 1)); });
   return { rows, at: i => px[i + 3] < 3 ? 0 : map.get(key(px, i)) };
+}
+
+// Letters and other pictures of one colour keep 16 steps of cover (weight-1227): no eye sees the difference, and the pack is smaller.
+function steps(rows) {
+  const n = rows.length - 1, last = rows[n], one = rows.slice(1).every(r => [0, 1, 2, 4, 5].every(c => Math.abs(r[c] - rows[1][c]) < 14)); if (!one || n < 19) return null;
+  const out = [rows[0]], at = new Map(); return { map: rows.map((r, i) => { const a = i ? Math.round(r[3] / 17) * 17 : 0; if (!a) return 0; if (!at.has(a)) { at.set(a, out.length); out.push([last[0], last[1], last[2], a, last[4], last[5]]); } return at.get(a); }), rows: out };
 }
 
 // Runs in the page: turns a scene into nodes with key lists and lists the sprites it uses.
@@ -91,7 +99,7 @@ function compile(id) {
   for (const id of ids) {
     if (only.length && !only.includes(id)) continue;
     const r = await p.evaluate(id => compile(id), id), parts = []; let gpu = 0;
-    for (const s of r.sprites) { const px = Buffer.from(s.px, 'base64'), pal = palette(px), idx = Buffer.alloc(px.length / 6); for (let i = 0; i < idx.length; i++) idx[i] = pal.at(i * 6); parts.push(Buffer.from([pal.rows.length - 1]), Buffer.from(pal.rows.flat()), idx); gpu += s.pw * s.ph * 4; }
+    for (const s of r.sprites) { const px = Buffer.from(s.px, 'base64'), pal = palette(px), idx = Buffer.alloc(px.length / 6); for (let i = 0; i < idx.length; i++) idx[i] = pal.at(i * 6); const few = steps(pal.rows); if (few) { for (let i = 0; i < idx.length; i++) idx[i] = few.map[idx[i]]; pal.rows = few.rows; } parts.push(Buffer.from([pal.rows.length - 1]), Buffer.from(pal.rows.flat()), idx); gpu += s.pw * s.ph * 4; }
     // Digits carry where their picture lies around the middle of the figure.
     const json = Buffer.from(JSON.stringify({ ...r.spec, sprites: r.sprites.map(s => s.digit ? [s.name, s.pw, s.ph, s.bx, s.by, Math.round(s.w * 10) / 10, Math.round(s.h * 10) / 10] : [s.name, s.pw, s.ph]) })), head = Buffer.alloc(6); head.write('MX1'); head.writeUIntLE(json.length, 3, 3);
     const z = zlib.deflateRawSync(Buffer.concat([head, json, ...parts]), { level: 9 });

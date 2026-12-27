@@ -267,7 +267,7 @@ add('squad',function(root,d,K,Y){
   var r=ordered.map(function(p){return [p,log.series(p)]}).filter(function(a){return a[1].some(Boolean)}).slice(0,5);
   var heat=r.length?'<div class="g61-hm" style="--cols61:'+count+'"><b>선수</b>'+log.games.map(function(g){return '<span title="'+K.e(g.opp||'')+'">'+K.e(String(g.date||'').slice(5,10).replace('-','.'))+'</span>'}).join('')+r.map(function(a){return name(a[0])+a[1].map(function(x){return K.heat(x)}).join('')}).join('')+'</div>':'';
   var side=heat?K.panel(2,'경기별 평점','기록 '+count+'경기 · 이전 → 최근',heat):'';
-  var dist=mood.some(Boolean)?K.bars(mood,labels,'b'):K.empty('사기 기록 없음');
+  var dist=mood.some(Boolean)?K.bars(mood,labels,'b'):K.empty('아직 사기 기록이 없어요.');
   if(heat&&mood.some(Boolean)){
     dist='<div class="g61-moods">'+mood.map(function(x,i){
       return '<div><span>'+labels[i]+'</span><b>'+x+'</b>'+K.bar(100*x/all.length,'b')+'</div>';

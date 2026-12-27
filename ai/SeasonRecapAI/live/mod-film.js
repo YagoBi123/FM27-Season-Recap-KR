@@ -12,7 +12,7 @@
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_FM) return;
   var H = window.YG_FM(), IN = window.YG_IN ? window.YG_IN() : null, esc = H.esc, num = H.num;
-  var CSS = '.fm-ov{position:fixed;inset:0;z-index:9000;background:rgba(var(--uin5r, 5, 8, 14), .96);display:flex;align-items:center;justify-content:center;padding:18px}.fm-box{width:min(1180px,100%);max-height:100%;overflow:auto;display:grid;gap:10px}'
+  var CSS = '.fm-ov{position:fixed;inset:0;z-index:9000;background:rgba(var(--uin5r, 5, 8, 14), .96);display:flex;align-items:center;justify-content:center;padding:18px}.fm-box{width:min(1180px,100%);max-height:100%;overflow:auto;display:grid;gap:10px;padding:18px;box-sizing:border-box}'
     + '.fm-top{display:flex;align-items:center;gap:10px;color:var(--uin38, #e8edf5)}.fm-top h3{margin:0;font-size:18px;flex:1}.fm-top button{font:inherit;font-size:13px;font-weight:750;padding:6px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--uin38, #e8edf5);cursor:pointer}'
     + '.fm-stage{position:relative;border-radius:16px;padding:26px 30px;min-height:420px;background:radial-gradient(120% 140% at 0 0,var(--uin11, #2a1f3d) 0,var(--uin9, #141a28) 55%,var(--uin7, #0e131d) 100%);color:var(--uin39, #f2f5fa);border:1px solid rgba(255,255,255,.1);overflow:hidden;container-type:inline-size}'
     + '.fm-k{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--uin31, #a9b3c4)}.fm-k b{font-size:12px;font-weight:850;padding:2px 8px;border-radius:6px;background:rgba(var(--uic1_13_2r, 229, 96, 79), .2);color:var(--uic1_15_1, #ff8a78)}'

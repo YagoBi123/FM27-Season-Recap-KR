@@ -4,14 +4,14 @@
    the aggregate; a title counts the moment nobody can catch us, and takes the place of that day's win scene.
    One scene a match (jacob 12-24 "한경기에 하나씩이 좋을거같은데"): title, else a special win, else win, else MOM if he is ours. One that is not worn or is switched off passes its turn on.
    A win and the MOM share that one scene, 6 : 4 (moment-pair-v1, jacob 12-25 "승리랑 mom동시에나오게하는건어떄", picked "승리를 더 크게").
-   Anything unknown = no scene. Loaded by app.js only while such an item is worn. Nothing here writes to a save. */
+   Anything unknown = no scene. Loaded by app.js while such an item is worn, and during a match for the dressing-room sheet (boards), which is everyone's. Nothing here writes to a save. */
 (function () {
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
   var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6,
-    crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, islec: 6.4, novac: 6.4, fcutc: 6.4, termc: 6.4, duelc: 6.4, frostc: 6.4, medalc: 6.4, debutc: 6.4, stay: 6.4, top: 5 };
+    crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, islec: 6.4, novac: 6.4, fcutc: 6.4, termc: 6.4, duelc: 6.4, frostc: 6.4, medalc: 6.4, debutc: 6.4, balcony: 6.4, mural: 7, ring: 6.6, plane: 6.6, stay: 6.4, top: 5 };
   // comp-sets-v1: the scenes of a competition's own set, <set>w|c|s|m (dev/momentfx/art-comp.js)
-  var COMPW = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)w$/, COMPC = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)c$/, COMPS = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)s$/, COMPM = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)m$/;
+  var COMPW = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)w$/, COMPC = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)c$/, COMPS = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)s$/, COMPM = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)m$/;
   // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title plays in full.
   // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다"): a scene of a match is decided while FM still shows that match, or not at all.
   var SHORT = 3.2, SETTLE = 650, NAMED = 2000, LATE = 45000, RIVALS = 5000;
@@ -83,12 +83,24 @@
   function groupStage(st) { return /그룹|조별|리그\s*(페이즈|스테이지)|예선 리그|group|league (phase|stage)/i.test(st); }
   // moment-more-v1 (jacob 12-24 "새경기순서들좋다 더 찾아보고"): the special win of the day, the rarest one that is worn. It takes the place of the win scene.
   // o: {us, them, sub, thru, knock, low:[us,them] at our deepest deficit, derby, place, oppPlace, played, wins (league wins with this one), run (wins in a row with this one)}
-  var RARE = ['pens', 'round', 'turn', 'derby', 'giant', 'hundred', 'big', 'streak', 'clean'];
+  // shop-shelf-v1 (jacob 12-27 "제품들 더 많이만들어바"): goals (the most by one of ours), winless (meetings without a win right before this one),
+  // homeRun (home matches unbeaten with this one, 0 when it was not at home), away.
+  var RARE = ['pens', 'round', 'jinx', 'turn', 'derby', 'giant', 'hat', 'hundred', 'fort', 'big', 'streak', 'clean', 'train'];
   function special(o, one) {
     var yes = { pens: /^승부차기/.test(o.sub || ''), round: !!(o.thru || o.knock), turn: !!o.low && o.us > o.them, derby: !!o.derby && o.us > o.them,
       giant: o.us > o.them && o.oppPlace > 0 && o.place - o.oppPlace >= 6 && o.played >= 8, hundred: o.wins >= 100 && o.wins % 100 === 0,
-      big: o.us - o.them >= 4, streak: o.run === 3 || o.run >= 5 && o.run % 5 === 0, clean: o.them === 0 && o.us > 0 };
+      big: o.us - o.them >= 4, streak: o.run === 3 || o.run >= 5 && o.run % 5 === 0, clean: o.them === 0 && o.us > 0,
+      jinx: o.winless >= 3 && o.us > o.them, hat: o.goals >= 3, fort: o.homeRun >= 5 && o.homeRun % 5 === 0, train: !!o.away && o.us > o.them };
     return RARE.filter(function (k) { return one[k] && yes[k]; })[0] || '';
+  }
+  // How many of our last meetings with them, right before this one, we did not win. A first win ever counts them all.
+  function barren(log, opp, clean) { var L = (log || []).filter(function (g) { return g && g.opp && g.res && clean(g.opp) === opp; }), n = 0; for (var i = L.length - 1; i >= 0 && L[i].res !== 'W'; i--) n++; return n; }
+  function homeRun(log) { var L = (log || []).filter(function (g) { return g && g.home === true && g.res; }), n = 0; for (var i = L.length - 1; i >= 0 && L[i].res !== 'L'; i--) n++; return n; }
+  // Our scorer with the most goals, own goals left out.
+  function top3(ev, mine, clean) {
+    var by = {}, best = { n: 0, who: '' };
+    (ev || []).forEach(function (e) { if (!e || e.k !== 'goal' || e.og || !e.who || !!e.home !== mine) return; var k = clean(e.who); by[k] = (by[k] || 0) + 1; if (by[k] > best.n) best = { n: by[k], who: k.split(' ').pop() }; });
+    return best;
   }
   function upper(div) {
     var t = /스코틀|scot|아일랜드|ireland/i.test(String(div || '')) ? '' : String(div || ''), L = [[/리그\s*투|league two/i, '리그 원'], [/리그\s*원|league one/i, '챔피언십'], [/챔피언십|championship/i, '프리미어리그'], [/내셔널|national league/i, '리그 투'], [/k\s*리그\s*2|k league 2/i, 'K리그1'], [/2\.\s*분데스|2\.\s*bundes/i, '분데스리가']];
@@ -127,7 +139,7 @@
       if (m.live && !m.done && (!S.game || S.game.id !== id)) {
         var opp = X.clean(m.home === d.club ? m.away : m.home), next = (d.nextRaw || d.next || []).filter(function (g) { return g && X.clean(g.opp || '') === opp; });
         var fx = next.filter(function (g) { return day(g.date) === day0; })[0] || null, me = (d.table || []).filter(function (r) { return r.mine; })[0];
-        S.game = { id: id, day: day0, squad: tally(d, X), opp: opp, fx: fx, played: me ? +me.played || 0 : null, place: me && me.pos || 0,
+        S.game = { id: id, day: day0, opp: opp, fx: fx, played: me ? +me.played || 0 : null, place: me && me.pos || 0,
           later: !!fx && next.some(function (g) { return g.leg2 && g.comp === fx.comp && day(g.date) > day0; }) };
       }
       if (S.game && S.game.id === id) {
@@ -188,9 +200,9 @@
     s.told = true;
     if (once('m|' + S.who + '|' + s.id)) return;
     s.pair = best || null;
-    try { boards(d, m, s, { us: us, them: them, mine: mine, league: league, v: v, kind: kind, comp: comp, inc: inc, pens: pens && pens.w || '' }, X); } catch (e) { }
-    var H = { club: d.color, num: { h: mine ? us : them, a: mine ? them : us }, text: { home: m.home, away: m.away, club: d.club, win: d.club + (v.thru ? ' 진출' : ' 승리'), comp: comp, sub: v.sub || '' }, on: (v.thru ? ['thru'] : []).concat(theDay(w.win) ? ['day'] : []) };
-    var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line;
+    try { boards(d, s, { us: us, them: them, mine: mine, league: league, v: v, kind: kind, comp: comp, inc: inc, pens: pens && pens.w || '' }, X); } catch (e) { }
+    var H = { club: d.color, num: { h: mine ? us : them, a: mine ? them : us }, text: { home: m.home, away: m.away, club: d.club, win: d.club + (v.thru ? ' 진출' : ' 승리'), comp: comp, sub: v.sub || '' }, on: (v.thru ? ['thru'] : []).concat(theDay(w.win) ? ['day'] : [], league || groupStage(st) ? [] : ['cup']) };
+    var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line; if (w.win === 'docuw') { var ep = episode(d, s); if (ep) H.text.epw = (d.season ? d.season + ', ' : '') + ep + ' 끝'; }
     var turns = [], next = function () { var f = turns.shift(); if (f) f(); else why(X, (v.win ? 'won' : 'not won') + ', worn: ' + X.worn()); };   // a scene switched off in FM is refused: the next one has its turn
     if (kind && w.cup) turns.push(function () { title(d, w, X, kind, comp, line, next); hero(d, w, X, kind, comp, s, us, them, s.pair); if (w.mom && !s.pair) mom(d, w, X, s, 0); });
     else if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
@@ -250,13 +262,17 @@
     var opp = rows.filter(function (r) { return !r.mine && r.team && X.clean(r.team) === s.opp; })[0] || {}, knock = !o.league && !kind && o.leg !== 1 && !!o.st && !groupStage(o.st) && /라운드|\d+\s*강|준결승|준준|round|quarter|semi|last \d|1\s*\/|play-?\s?off|플레이오프/i.test(o.st);
     var run = X.wins ? X.wins(d, s.day) : null, f = { us: o.us, them: o.them, sub: v.sub, thru: v.thru, knock: knock, low: s.low, derby: X.derby && X.derby(d, s.opp), place: s.place, oppPlace: o.league ? +opp.pos || 0 : 0, played: s.played || 0,
       wins: o.league && run && run.league != null ? run.league + (o.inc ? 0 : 1) : 0, run: run ? run.row + 1 : 0 };
+    var past = X.log ? X.log(d, s.day).filter(function (g) { return !g.club || g.club === d.club; }) : [], home = m.home === d.club, neutral = isFinal(o.st), hat = top3(X.ev && X.ev(m), home, X.clean);
+    f.winless = barren(past, s.opp, X.clean); f.homeRun = home && !neutral ? homeRun(past) + 1 : 0; f.away = !home && !neutral; f.goals = hat.n;
     var id = special(f, one); if (!id) return false;
     var on = [], more = { pens: ['승부차기 승리', v.sub.replace(/^승부차기\s*/, '')], round: ['다음 라운드 진출', o.comp + (v.sub ? ' · ' + v.sub : '')], turn: ['역전승', s.low ? s.low[0] + ' : ' + s.low[1] + '에서 ' + o.us + ' : ' + o.them + '로' : ''], derby: ['더비 승리', ''],
-      giant: ['상위 팀 격파', opp.pos + '위를 ' + o.us + ' : ' + o.them + '로 이겼어요'], hundred: ['감독 통산 ' + f.wins + '승', ''], big: ['대승', ''], streak: [f.run + '연승', ''], clean: ['무실점 승리', ''] }[id];
+      giant: ['상위 팀 격파', opp.pos + '위를 ' + o.us + ' : ' + o.them + '로 이겼어요'], hundred: ['감독 통산 ' + f.wins + '승', ''], big: ['대승', ''], streak: [f.run + '연승', ''], clean: ['무실점 승리', ''],
+      jinx: ['징크스 탈출', (f.winless + 1) + '경기 만에 이겼어요'], hat: ['해트트릭', '경기 공은 ' + hat.who + '에게'], fort: ['홈 무패 ' + f.homeRun + '경기', ''], train: ['원정 승리', ''] }[id];
     text.tag = more[0]; text.score = score; text.sub = more[1] || o.comp; if (more[1]) text.note = more[1];
     if (id === 'giant') text.oprank = opp.pos + '위';
     if (id === 'hundred') { nums.n = f.wins; text.name = '리그 경기 기준'; }
     if (id === 'streak') { nums.n = f.run; for (var i = 1; i <= Math.min(10, f.run); i++) on.push('k' + i); }
+    if (id === 'fort') nums.n = f.homeRun;
     if (id === 'clean') { var gk = keepers(m.home === d.club ? m.hMen : m.aMen, d.squad, [], X.clean)[0]; if (gk) text.name = gk; }
     play('x|' + s.id, id, 0, { club: d.color, num: nums, text: text, on: on }, pics, true, refused, s.pair);
     return true;
@@ -318,6 +334,14 @@
     if (b === undefined) { if (tries < 5) setTimeout(function () { if (S && S.game === s) mom(X.data() || d, w, X, s, tries + 1); }, 1500); return; }
     if (b) play(b.key, b.id, 2, b.body, b.pics, true);
   }
+  // docu-ep-v1: 구단 다큐 calls every official match of the season an episode, counted as its theme does (mod-claude-docu.js done()): the ones before today plus this one.
+  function episode(d, s) {
+    var FR = /친선|friendly/i, day0 = s ? s.day : '', seen = {}, cup = 0, me = (d.table || []).filter(function (r) { return r.mine; })[0]; if (s && FR.test(s.m && s.m.comp || s.fx && s.fx.comp || '')) return '';
+    var F = (Array.isArray(d.fixtures) ? d.fixtures : []).filter(function (g) { return g && g.gf != null && g.ga != null && !FR.test(g.c || '') && day(g.date) !== day0; }).length;
+    var add = function (g, c) { var k = day(g && g.date); if (k && k !== day0 && g.gf != null && !seen[k] && !FR.test(c || '')) { seen[k] = 1; cup++; } };
+    (d.cupRuns || []).forEach(function (r) { (r && r.games || []).forEach(function (g) { if (g) add(g, g.comp); }); }); (d.recent || []).forEach(function (g) { if (g && g.league === false) add(g, g.comp); });
+    var n = Math.max(F, (s && s.played != null ? s.played : +(me && me.played) || 0) + cup) + (s ? 1 : 0); return n > 0 ? n + '화' : '';
+  }
   // undefined = FM has not named him yet, null = he is not ours.
   function momBody(d, w, X, s) {
     var m = s.m, men = (m.home === d.club ? m.hMen : m.aMen) || [], who = X.clean(m.potm || ''), p = who && men.filter(function (q) { return q && X.clean(q.name) === who; })[0];
@@ -325,92 +349,57 @@
     var rate = p && (+p.rating > 0 ? p.rating : m.potmRating); if (!p || !rate) return null;   // mom-rate-v1 (jacob 12-26: 8.5 on the poster, 8.4 in FM's list and on our board): his own line first, as everywhere else
     var words = who.split(' '), last = words.pop(), st = manStats(p), t = { name: who, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: (+rate).toFixed(1), stats: st.join(' · ') };
     st.forEach(function (x, i) { t['s' + i] = x; });
+    if (w.mom === 'docum') { var ep = episode(d, s); if (ep) t.epm = ep + ' 주연'; }
     var own = COMPM.test(w.mom), cup = own ? m.comp || s.fx && s.fx.comp || '' : '';
     if (own) { manList(p).forEach(function (x, i) { t['v' + i] = String(x[0]); t['k' + i] = (x[1] || x[2]).trim(); }); if (cup) t.comp = cup; }
     var sq = (d.squad || []).filter(function (q) { return q && X.clean(q.name) === who; })[0] || {}, no = num(p.no != null ? p.no : sq.number);
     return { key: 'p|' + s.id, id: w.mom, body: { club: d.color, num: no == null ? {} : { no: no }, text: t }, pics: { p: sq.id != null ? '/img/face/' + sq.id : '', u: X.crest(d), l: cup ? '/img/complogo/' + encodeURIComponent(cup) : '' } };
   }
 
-  // ---- the dressing-room wall (moment-boards-v1) ----
-  // jacob 12-26 "빈자리들에 들어갈거 더 있을거같은데", picked 말 걸어 볼 선수, 다음 경기 한 줄, 신문 1면 and 순위 + 오늘 나온 기록: small boards that hang beside FM's
-  // team talk, win or not. Sent once when the match is settled; where they fit is decided in FM (ReportPanel.InFmMomentBoards.cs). Only what
-  // the page really read: a line without its numbers is left out, and so is a board without lines.
-  function tally(d, X) { var T = {}; (d.squad || []).forEach(function (p) { if (p && p.name) T[X.clean(p.name)] = { g: +p.goals || 0, a: +p.assists || 0, n: +p.apps || 0 }; }); return T; }
-  function jos(w, a, b) { var c = String(w || '').charCodeAt(String(w || '').length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 ? a : b : /[aeiouy]$/i.test(w) ? b : a); }
-  function talkMen(men, clean) {
-    var L = (men || []).filter(function (p) { return p && p.name; }), last = function (p) { return clean(p.name).split(' ').pop(); }, used = [], out = [], R = L.filter(function (p) { return +p.rating >= 3 && +p.rating <= 10; }).sort(function (a, b) { return b.rating - a.rating; });
-    var put = function (k, p, why, fig) { if (!p || used.indexOf(p) >= 0) return false; used.push(p); out.push([k, last(p), why, fig]); return true; };
-    var top = R[0]; if (top && +top.rating >= 7) put('칭찬', top, manStats(top).slice(0, 2).join(' · ') || '오늘 팀 최고 평점', (+top.rating).toFixed(1));
-    // Encouragement: he tried and it did not come off; else the lowest mark, when it was a poor one.
-    var tried = R.filter(function (p) { return !(p.goals > 0) && +p.shots >= 3 && +p.rating < 7 && !p.red; }).sort(function (a, b) { return b.shots - a.shots; })[0], low = R.filter(function (p) { return !p.red; }).pop();
-    if (tried && tried !== top) put('격려', tried, '슈팅 ' + tried.shots + '개, 골 없음', (+tried.rating).toFixed(1));
-    else if (low && low !== top && +low.rating < 6.5) put('격려', low, '오늘 팀 최저 평점', (+low.rating).toFixed(1));
-    var red = L.filter(function (p) { return p.red; })[0];
-    if (red) put('걱정', red, '퇴장당했어요', '');
-    else { var T = tired(L).filter(function (p) { return used.indexOf(p) < 0; })[0]; if (T) put('걱정', T, +T.cond < 60 ? '많이 지쳤어요' : '지쳤어요', Math.round(T.cond) + '%'); }
+  // ---- the dressing room after a match (wall-sheet-v1) ----
+  // jacob 12-27 "위한장 + 아래한줄": one sheet with the man of the day and the result, one line under FM's team talk with whom to praise, whom to lift and
+  // the next match, win or not. Sent once when the match is settled; FM paints and hangs it (BoardArt.Wall.cs, ReportPanel.InFmMomentBoards.cs).
+  // Only what the page really read: a part without its figures is left out.
+  function last(p, clean) { return clean(p.name).split(' ').pop(); }
+  // Two at most, the man on the sheet (skip) is not said again: the best of the others, then a red card, one who tried in vain, the worst mark, or a tired man.
+  function talkMen(men, clean, skip) {
+    var L = (men || []).filter(function (p) { return p && p.name && p !== skip; }), out = [], R = L.filter(function (p) { return +p.rating >= 3 && +p.rating <= 10; }).sort(function (a, b) { return b.rating - a.rating; }), mark = function (p) { return (+p.rating).toFixed(1); };
+    var top = R[0], worst = R[R.length - 1], red = L.filter(function (p) { return p.red; })[0]; if (!top || +top.rating < 7 || top.red) top = null;
+    if (top) out.push(['칭찬', last(top, clean), manStats(top).slice(0, 2).join(' · ') || (skip && +skip.rating > 0 && R.length > 1 && +top.rating <= +skip.rating ? '팀에서 두 번째로 높은 평점' : '팀에서 가장 높은 평점'), mark(top)]);
+    var tried = R.filter(function (p) { return p !== top && !(p.goals > 0) && +p.shots >= 3 && +p.rating < 7; }).sort(function (a, b) { return b.shots - a.shots; })[0], T = tired(L).filter(function (p) { return p !== top; })[0];
+    if (red) out.push(['걱정', last(red, clean), '퇴장당했어요', '']);
+    else if (tried) out.push(['격려', last(tried, clean), '슈팅 ' + tried.shots + '개, 골 없음', mark(tried)]);
+    else if (worst && worst !== top && +worst.rating < 6.5) out.push(['격려', last(worst, clean), '오늘 팀 최저 평점', mark(worst)]);
+    else if (T) out.push(['걱정', last(T, clean), +T.cond < 60 ? '많이 지쳤어요' : '지쳤어요', Math.round(T.cond) + '%']);
     return out;
   }
   // Who is worn out, the most tired first. Those who went off early have rested by now.
   function tired(men) { return (men || []).filter(function (p) { return p && p.name && +p.cond > 0 && +p.cond < 70 && !p.gone && p.off == null; }).sort(function (a, b) { return a.cond - b.cond; }); }
-  // o: {men, was: counts before the match, log: earlier matches oldest first, us, them, home, lose}
-  function records(o, clean) {
-    var out = [], put = function (w, n, t) { out.push([w, String(n), t]); }, was = o.was || {};
-    (o.men || []).forEach(function (p) {
-      var b = p && p.name && was[clean(p.name)]; if (!b) return;
-      var n = clean(p.name).split(' ').pop(), g = +p.goals || 0, a = +p.assists || 0;
-      if (g >= 3) put(9, g, n + ' 한 경기 ' + g + '골');
-      if (g > 0) { var all = b.g + g, step = [50, 40, 30, 25, 20, 15, 10, 5].filter(function (x) { return b.g < x && all >= x; })[0]; if (step) put(4 + step / 10, all, n + ' 시즌 ' + all + '호 골'); else if (!b.g && b.n >= 5) put(3, 1, n + ' 시즌 첫 골'); }
-      if (a > 0) { var as = b.a + a, st = [30, 20, 15, 10, 5].filter(function (x) { return b.a < x && as >= x; })[0]; if (st) put(3.5 + st / 10, as, n + ' 시즌 ' + as + '호 도움'); }
+  // The man on the sheet: FM's own man of the match when he is ours, else our best mark, said as what it is (as in the window after the match).
+  function sheetMan(men, potm, late, lost, clean) {
+    var L = (men || []).filter(function (p) { return p && p.name; }), pm = potm && L.filter(function (p) { return clean(p.name) === clean(potm); })[0], p = pm || L.filter(function (q) { return +q.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; })[0], r = p && (+p.rating > 0 ? +p.rating : pm ? +late : 0);
+    return r > 0 ? { p: p, words: [pm ? '오늘의 선수' : lost ? '그래도 잘한 선수' : '우리 팀 최고 평점', last(p, clean), r.toFixed(1), manStats(p).join(' · ')] } : null;
+  }
+  // o: {us, them, pen:'W'|'L', won:'cup'|'up', thru, low}
+  function resultWord(o) {
+    if (o.won) return (o.won === 'up' ? '승격' : '우승') + ' 확정';
+    if (o.pen) return '승부차기 ' + (o.pen === 'W' ? '승리' : '패배');
+    if (o.us > o.them) return o.low ? '역전승' : o.them ? '승리' : '무실점 승리';
+    return o.thru ? '다음 라운드 진출' : o.us === o.them ? '무승부' : '패배';
+  }
+  function boards(d, s, o, X, tries) {
+    var m = s.m, clean = X.clean, men = (o.mine ? m.hMen : m.aMen) || [], short = function (t) { return X.short ? X.short(d, t) : t; }, up = o.kind === 'up' || o.kind === 'playoff';
+    if (o.us == null || o.them == null) return;
+    if (!m.potm && (tries || 0) < 2) { setTimeout(function () { if (S && S.game === s) boards(X.data() || d, s, o, X, (tries || 0) + 1); }, 1000); return; }   // FM names him a moment after the whistle
+    var man = sheetMan(men, m.potm, m.potmRating, o.us < o.them, clean), cells = talkMen(men, clean, man && man.p), sq = man && (d.squad || []).filter(function (q) { return q && clean(q.name) === clean(man.p.name); })[0];
+    var nx = (d.nextRaw || d.next || []).filter(function (g) { return g && g.opp && day(g.date) > s.day; }).sort(function (a, b) { return day(a.date) < day(b.date) ? -1 : 1; })[0];
+    if (nx) { var days = Math.round((Date.parse(day(nx.date)) - Date.parse(s.day)) / 864e5); cells.push(['다음 경기', short(nx.opp) + ' ' + (nx.home ? '홈' : '원정'), (days === 1 ? '내일' : days + '일 뒤') + (nx.league === false && nx.comp ? ' · ' + nx.comp : ''), '']); }
+    var text = function (t, n) { return String(t == null ? '' : t).replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n); };
+    Promise.all([picture(sq && sq.id != null ? '/img/face/' + sq.id : '', 512), picture(sides(d, m, X).u)]).then(function (got) {
+      var img = {}; if (got[0]) img.p = got[0]; if (got[1]) img.u = got[1];
+      post({ wall: { key: 'b|' + s.id, club: d.color || '', score: [String(o.us), String(o.them)], line: text(resultWord({ us: o.us, them: o.them, pen: !o.league && o.pens, won: o.kind ? up ? 'up' : 'cup' : '', thru: o.v && o.v.thru, low: s.low }) + ' · ' + short(o.mine ? m.away : m.home) + '전', 60),
+        comp: o.league ? '' : text(o.comp, 40), title: o.kind ? '1' : '', man: man ? man.words.map(function (t) { return text(t, 80); }) : [], cells: cells.map(function (r) { return r.map(function (t) { return text(t, 80); }); }), img: img } });
     });
-    var run = function (now, f) { if (!now) return 0; var L = o.log || [], n = 1; for (var i = L.length - 1; i >= 0 && f(L[i]); i--) n++; return n; }, sc = function (g) { return g.gf != null && g.ga != null; };
-    var w = run(o.us > o.them && !o.lose, function (g) { return g.res === 'W'; }), u = run(!o.lose && o.us >= o.them, function (g) { return g.res === 'W' || g.res === 'D'; }), c = run(o.them === 0, function (g) { return sc(g) && +g.ga === 0; }), s = run(o.us > 0, function (g) { return sc(g) && +g.gf > 0; });
-    if (w >= 3) put(5 + w / 4, w, '연승'); if (u >= 5 && u > w) put(4 + u / 6, u, '경기 연속 무패'); if (c >= 2) put(4 + c, c, '경기 연속 무실점'); if (s >= 8) put(3 + s / 8, s, '경기 연속 득점');
-    return out.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 2).map(function (x) { return [x[1], x[2]]; });
-  }
-  // The front page: two short lines and what happened. o: {club, opp, us, them, goals:[{who, at, tx, ours, own}] in order, low, pen:'W'|'L', out, thru}
-  function front(o, clean) {
-    var c = o.club, p = o.opp, sc = o.us + ' 대 ' + o.them, say = function (a, b) { return a + ' 대 ' + b + (/[036]$/.test(b) ? '으로' : '로'); }, ro = say(o.us, o.them), G = (o.goals || []).filter(function (g) { return g.ours; }), full = (o.goals || []).length === o.us + o.them, nm = function (g) { return g && g.who && !g.own ? clean(g.who).split(' ').pop() : ''; };
-    if (o.won) {   // the day of a title or a promotion: that is the news, whatever the score
-      var what = o.up ? '승격' : '우승';
-      return [c, o.won + ' ' + what, o.pen === 'W' ? jos(p, '을', '를') + ' 승부차기 끝에 꺾고 ' + jos(what, '을', '를') + ' 확정했다' : o.us > o.them ? jos(p, '을', '를') + ' ' + ro + ' 꺾고 ' + jos(what, '을', '를') + ' 확정했다' : p + (o.us === o.them ? '전 무승부로 ' : '전에서 졌지만 ') + jos(what, '을', '를') + ' 확정했다'];
-    }
-    if (o.pen === 'W') return [c, '승부차기 끝에 웃었다', ro + ' 비긴 뒤 승부차기에서 ' + jos(p, '을', '를') + ' 이겼다'];
-    if (o.pen === 'L') return [c, '승부차기에서 울었다', ro + ' 비긴 뒤 승부차기에서 ' + p + '에 졌다'];
-    if (o.us > o.them) {
-      var key = full ? G[o.them] : null, w = nm(key), at = key && (key.tx || key.at), by = {}, best = ''; G.forEach(function (g) { var n = nm(g); if (n) { by[n] = (by[n] || 0) + 1; if (by[n] >= 3) best = n; } });   // the goal that put us out of reach
-      var end = jos(p, '을', '를') + ' ' + ro + ' 꺾었다';
-      if (best) return [best, by[best] + '골 폭발', jos(c, '이', '가') + ' ' + end];
-      if (o.low) return [c, '뒤집고 웃었다', say(o.low[0], o.low[1]) + ' 끌려가다 ' + end];
-      if (o.us - o.them >= 3) return [c, '골 잔치', end];
-      if (w && key.at >= 85) return [w + ' 극장골', c + ' 웃었다', at + '분 결승골로 ' + end];
-      if (w && o.us === 1) return [w + ' 한 방', c + ' 웃었다', at + '분 결승골을 끝까지 지켜 ' + end];
-      if (w) return [w + ' 결승골', c + ' 웃었다', at + '분 결승골로 ' + end];
-      return [c, p + '전 승리', end];
-    }
-    if (o.us === o.them) return o.us ? [c, p + '전 ' + sc, jos(p, '과', '와') + ' ' + ro + ' 비겼다'] : [c, '끝내 안 열린 골문', jos(p, '과', '와') + ' 0 대 0으로 비겼다'];
-    if (o.them - o.us >= 3) return [c, '무너졌다', p + '에 ' + ro + ' 크게 졌다'];
-    return [c, '고개 숙였다', p + '에 ' + ro + ' 졌다'];
-  }
-  function boards(d, m, s, o, X) {
-    var men = ((o.mine ? m.hMen : m.aMen) || []), B = {}, opp = o.mine ? m.away : m.home, short = function (t) { return X.short ? X.short(d, t) : t; };
-    var log = X.log ? X.log(d, s.day) : [], pen = !o.league && o.pens, rise = o.kind === 'up' || o.kind === 'playoff', won = !o.kind ? '' : rise ? upper(d.division) || '상위 리그' : o.kind === 'cup' ? o.comp : d.division || '리그';
-    B.talk = talkMen(men, X.clean);
-    B.recs = records({ men: men, was: s.squad, log: log, us: o.us, them: o.them, lose: pen === 'L' }, X.clean);
-    var T = X.table && o.league ? X.table(d, m, o.mine, o.us, o.them, !o.inc) : null;   // a cup night has no league table (jacob 12-26 "챔스인데 지금순위나오는거이상함")
-    if (T && T.rows.length) { var me = T.rows.map(function (r) { return !!r.mine; }).indexOf(true), n = B.recs.length ? 3 : 5, from = Math.max(0, Math.min(me - (n >> 1), T.rows.length - n));
-      if (me >= 0) B.rows = T.rows.slice(from, from + n).map(function (r, i) { return [String(from + i + 1), short(r.team), r.points + '점', r.mine ? T.was && T.was !== me + 1 ? (T.was > me + 1 ? '▲ ' : '▼ ') + Math.abs(T.was - me - 1) : '-' : '']; }); }
-    var ev = (X.ev && X.ev(m) || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && e.t != null; }).sort(function (a, b) { return a.t - b.t; }).map(function (e) { return { who: e.who, at: +e.t, tx: e.tx, own: !!e.og || e.k === 'og', ours: !!e.home === o.mine }; });
-    if (won && B.rows) B.note = rise ? '승격 확정' : '우승 확정';
-    B.paper = front({ club: short(d.club), opp: short(opp), us: o.us, them: o.them, goals: ev, low: s.low, pen: pen, won: won, up: rise }, X.clean);
-    var from0 = Date.parse(s.day), nx = (d.nextRaw || d.next || []).filter(function (g) { return g && g.opp && day(g.date) > s.day; }).sort(function (a, b) { return day(a.date) < day(b.date) ? -1 : 1; })[0];
-    if (nx) {
-      var days = Math.round((Date.parse(day(nx.date)) - from0) / 864e5), F = X.form ? X.form(d, nx.opp, s.day) : null, T2 = tired(men).slice(0, 2);
-      B.next = [(days === 1 ? '내일' : days + '일 뒤') + ' · ' + short(nx.opp) + ' ' + (nx.home ? '홈' : '원정')];
-      if (F && F.length >= 3) { var c = function (k) { return F.filter(function (x) { return x === k; }).length; }; B.next.push('상대 최근 리그 ' + F.length + '경기 ' + c('W') + '승 ' + c('D') + '무 ' + c('L') + '패'); }
-      if (days <= 4 && T2.length) B.next.push('쉬게 해 줄 선수 ' + T2.map(function (p) { return X.clean(p.name).split(' ').pop() + ' ' + Math.round(p.cond) + '%'; }).join(' · '));
-    }
-    Object.keys(B).forEach(function (k) { if (!B[k] || !B[k].length) delete B[k]; });
-    if (Object.keys(B).length) post({ wall: Object.assign({ key: 'b|' + s.id, club: d.color || '' }, B) });
   }
 
   // ---- titles and promotions ----
@@ -427,16 +416,18 @@
   // hangs in the dressing room in place of the plain win, our MOM beside it. FM draws it itself (ReportPanel.InFmMomentWall.cs, HeroPoster).
   function hero(d, w, X, kind, comp, s, us, them, pair) {
     if (us == null || them == null) return;
+    var ep = epc(d, w, s);
     var up = kind === 'up' || kind === 'playoff', nm = kind === 'cup' ? comp : d.division || '리그', year = String(d.season || ''), pics = sides(d, s.m, X);
     var own = '/img/comp/' + encodeURIComponent(nm), drawn = '/img/trophy/' + encodeURIComponent(nm);
     (up || !COMPC.test(w.cup) ? Promise.resolve(null) : picture(own)).then(function (got) {   // his own picture of it, else ours
       if (!up) pics.t = got ? own : drawn;
-      play('c|' + s.id, w.cup, 1, { club: d.color, on: up ? ['hero', 'up'] : ['hero'], num: { u: us, o: them }, text: { tag: up ? '승격' : '우승', comp: up && upper(nm) || nm, year: year } }, pics, true, null, pair);
+      play('c|' + s.id, w.cup, 1, { club: d.color, on: up ? ['hero', 'up'] : ['hero'], num: { u: us, o: them }, text: { tag: up ? '승격' : '우승', comp: up && upper(nm) || nm, year: year, epc: ep } }, pics, true, null, pair);
     });
   }
+  function epc(d, w, s) { var e = w.cup === 'docuc' ? episode(d, s) : ''; return e ? (d.season ? d.season + ', ' : '') + e : ''; }
   function title(d, w, X, kind, comp, score, refused) {
     mark(d, kind, comp);
-    var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year, score: score || '' };
+    var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year, score: score || '', epc: epc(d, w, S && S.game && S.game.told && score ? S.game : null) };
     t.upper = up ? to || '상위 리그' : '';
     var what = up ? t.upper + ' 승격' : nm + ' 우승';
     t.line = d.club + ', ' + what; t.line2 = what + (year ? ' · ' + year : '');
@@ -529,7 +520,9 @@
     // The result window comes after the scenes: how long it still has to wait, 20 s at most.
     wait: function () { return Math.max(0, Math.min(20000, busyTill - Date.now())); },
     picture: picture,   // laliga-cast-v1: a face or a crest as a small PNG
+    // A match that is not told yet, or whose sheet is still waiting for FM to name its man: not to be put away.
+    busy: function () { var s = S && S.game; return !!(s && s.m && (!s.told || Date.now() - s.over < 8000)); },
     off: function () { if (S && S.save) post({ save: null }); S = null; },
-    _t: { over: over, settledCup: settledCup, leg: leg, isFinal: isFinal, verdict: verdict, clinch: clinch, keepers: keepers, lowest: lowest, drops: drops, special: special, worn: wornOf, upper: upper, stats: manStats, talk: talkMen, records: records, front: front, hook: function (f) { post = f || send; }, reset: function () { S = null; busyTill = 0; told = ''; } }
+    _t: { over: over, settledCup: settledCup, leg: leg, isFinal: isFinal, verdict: verdict, clinch: clinch, keepers: keepers, lowest: lowest, drops: drops, special: special, barren: barren, homeRun: homeRun, top3: top3, worn: wornOf, upper: upper, stats: manStats, talk: talkMen, man: sheetMan, word: resultWord, hook: function (f) { post = f || send; }, reset: function () { S = null; busyTill = 0; told = ''; } }
   };
 })();

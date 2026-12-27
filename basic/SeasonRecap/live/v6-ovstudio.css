@@ -25,7 +25,7 @@
 .ovs-ln2{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-opacity:.3;pointer-events:none}.ovs-ln2 path{vector-effect:non-scaling-stroke;stroke-width:1.5}
 .ovs-p{position:absolute;cursor:pointer;border-radius:7px;transition:opacity .15s}
 .ovs-p.mv{cursor:grab}.ovs-p.go{cursor:grabbing;opacity:.85;z-index:5}
-.ovs-p>img,.ovs-p>canvas,.ovs-p .gpk-art,.ovs-p .gpk-art>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.ovs-p>:not(em){opacity:var(--see,1)}.ovs-p>img,.ovs-p>canvas,.ovs-p .gpk-art,.ovs-p .gpk-art>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .ovs-p.p-on{overflow:visible}.ovs-p.p-on>img{object-fit:fill;border-radius:7px}
 .ovs-p:hover{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .ovs-p.sel{box-shadow:0 0 0 3px var(--sg);z-index:3}.ovs-p.off>:not(em){opacity:.35}

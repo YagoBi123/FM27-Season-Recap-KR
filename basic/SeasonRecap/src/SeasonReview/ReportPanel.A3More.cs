@@ -210,7 +210,7 @@ namespace SeasonReview
             var helper = lead.Helpers.FirstOrDefault();
             var rated = Rx.Players.Rows.Where(p => p.Appearances >= 5 && p.AverageRating is > 0 and <= 10 &&
                     A3Layout.Known(p.Name) && !A3Layout.Known(p.YouthTeam))
-                .OrderByDescending(p => p.AverageRating).FirstOrDefault();
+                .OrderByDescending(p => Math.Round(p.AverageRating, 2)).ThenByDescending(p => p.Appearances).FirstOrDefault();   // equal as shown: who played more, as in the app
             if (scorer == null && helper == null) return null;
             string headline = scorer != null ? $"득점 1위 {scorer.Name} {scorer.Goals}골" : $"도움 1위 {helper.Name} {helper.Assists}개";
             string sub = A3Join(scorer != null && helper != null ? $"도움 1위 {helper.Name} {helper.Assists}개" : null,
@@ -255,7 +255,7 @@ namespace SeasonReview
             var d = Rx.Data;
             var gates = A3OfficialMatches().Where(g => g.Home && g.Attendance > 0).ToArray();
             double? average = gates.Length > 0 ? gates.Average(g => g.Attendance.Value) :
-                d.AverageAttendance > 0 ? d.AverageAttendance : null;
+                d.HomeCrowd > 0 ? d.HomeCrowd : null;
             string board = A3Layout.Known(d.Board?.Overall) && d.Board.Overall.Length <= 14 ? "이사회 " + d.Board.Overall : null;
             string fans = A3Layout.Known(d.Supporters?.Overall) && d.Supporters.Overall.Length <= 14 ? "팬 " + d.Supporters.Overall : null;
             if (average is double avg)
@@ -377,7 +377,7 @@ namespace SeasonReview
                 var linesR = new[] { race.Bands.Promotion, race.Bands.Playoff, race.Bands.Relegation };
                 A3RecAdd(host, new BoardArt.PageBox
                 {
-                    Kind = BoardArt.BoxKind.Ladder, Title = "승점 사다리", Hint = "엠블럼 높이 = 승점",
+                    Kind = BoardArt.BoxKind.Ladder, Title = "승점 사다리", Hint = "높이 있을수록 승점이 많아요",
                     Clubs = table.Select(t => (t.Team, (hi - t.Points.Value) / spanR, t.IsOurs)).ToArray(),
                     Guides = linesR.Select((l, i) => (l, i)).Where(x => x.l > 0 && x.l <= table.Length)
                         .Select(x => ((hi - table[x.l - 1].Points.Value) / spanR, x.i)).ToArray(),
@@ -386,7 +386,7 @@ namespace SeasonReview
                 });
                 return;
             }
-            var card = RxCard(host, "승점 사다리", host.childCount == 0 ? 0f : RxGap, "엠블럼 높이 = 승점");
+            var card = RxCard(host, "승점 사다리", host.childCount == 0 ? 0f : RxGap, "높이 있을수록 승점이 많아요");
             var plot = RxLine(card, A3Columns <= 2 ? 190f : 240f);
             plot.style.position = new StyleEnum<Position>(Position.Relative);
             plot.style.alignItems = new StyleEnum<Align>(Align.FlexStart);

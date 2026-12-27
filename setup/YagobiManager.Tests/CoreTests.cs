@@ -405,7 +405,7 @@ namespace YagobiManager.Tests
         public void OnlyOurDlls(string name, bool ours) => Assert.Equal(ours, Game.IsOurModFile(name));
     }
 
-    // hot-v1: SeasonRecapAI.dll is the loader; the 야고비 version is the core's (waiting one first, unless marked bad).
+    // hot-v1: the plugin dll is the loader in both editions; the 야고비 version is the core's (waiting one first, unless marked bad).
     public class HotCoreVersionTests
     {
         private static string Plugin(params (string name, string text)[] files)
@@ -434,18 +434,21 @@ namespace YagobiManager.Tests
         [Fact]
         public void MissingCoreFileIgnored() => Assert.Null(Game.HotCoreVersion(Plugin(("current.txt", "6.0.1"))));
 
-        [Fact]
-        public void InstalledEditionReadsCore()
+        [Theory]
+        [InlineData(Edition.Ai, "SeasonRecapAI")]
+        [InlineData(Edition.Basic, "SeasonRecapKR")]
+        public void InstalledEditionReadsCore(Edition edition, string name)
         {
             string game = Path.Combine(Path.GetTempPath(), "yhg-" + Guid.NewGuid().ToString("N"));
-            string plugin = Path.Combine(game, "BepInEx", "plugins", "SeasonRecapAI");
+            string plugin = Path.Combine(game, "BepInEx", "plugins", name);
             Directory.CreateDirectory(Path.Combine(plugin, "core", "6.0.3"));
-            File.WriteAllText(Path.Combine(plugin, "SeasonRecapAI.dll"), "loader");
+            File.WriteAllText(Path.Combine(plugin, name + ".dll"), "loader");
             File.WriteAllText(Path.Combine(plugin, "core", "current.txt"), "6.0.3");
             File.WriteAllText(Path.Combine(plugin, "core", "6.0.3", "YagobiCore.bin"), "x");
-            Assert.Equal(Edition.Ai, Game.InstalledEdition(game, out var v));
+            Assert.Equal(edition, Game.InstalledEdition(game, out var v));
             Assert.Equal("6.0.3", v?.ToString(3));
-            Assert.True(Game.HasHotLoader(game));
+            Assert.True(Game.HasHotLoader(game, edition));
+            Assert.False(Game.HasHotLoader(game, edition == Edition.Ai ? Edition.Basic : Edition.Ai));
         }
     }
 }

@@ -1970,8 +1970,7 @@ namespace SeasonReview
             Give("joker", joker, ("subs", N(joker == null ? 0 : joker.Appearances - (joker.Starts ?? 0))), ("points", N(joker == null ? 0 : joker.Goals + joker.Assists)));
             if (!_d.Unavailable.Contains("transfers"))
             {
-                var signed = new HashSet<uint>(_d.Arrivals.Where(t => t.PersonId != null).Select(t => t.PersonId.Value));
-                var signing = rated.Where(p => p.PersonId is uint id && signed.Contains(id)).OrderByDescending(p => p.AverageRating).FirstOrDefault();
+                var signing = BestSigning.Of(_d).Player;
                 Give("signing", signing, ("rating", signing == null ? "-" : _s.Decimal(signing.AverageRating)));
             }
             if (_d.PreviousPlayers != null && _d.PreviousPlayers.Count > 0)

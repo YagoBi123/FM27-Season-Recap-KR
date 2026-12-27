@@ -58,6 +58,8 @@ namespace SeasonReview
                 ("업적 점수", Rx.Data.BadgeScore?.ToString(), "시즌 누적"),
                 ("트로피", trophies.Length > 0 ? trophies.Length.ToString() : null, "수상 내역"));
 
+            A3AwardShow(host);
+            A3FunBoss(host);   // season-fun-v1
             A3EndTurns(host);
             A3Grid(host,
                 (1.95f, p => A3RunChart(p, record)),
@@ -462,7 +464,7 @@ namespace SeasonReview
             var high = gates.OrderByDescending(g => g.Attendance).FirstOrDefault();
             var low = gates.OrderBy(g => g.Attendance).FirstOrDefault();
             string average = gates.Length > 0 ? gates.Average(g => g.Attendance.Value).ToString("N0") :
-                d.AverageAttendance > 0 ? d.AverageAttendance?.ToString("N0") : null;
+                d.HomeCrowd > 0 ? d.HomeCrowd?.ToString("N0") : null;
             A3Stats(host,
                 ("홈 평균 관중", average, count ?? "구단 기록"),
                 ("최다 관중", high?.Attendance?.ToString("N0"), high?.Opponent),

@@ -23,10 +23,10 @@
 
   // ══ catalogue (v8 prices ×0.7 like the other new items tonight, Y as shown: 일반 150 · 희귀 450 · 영웅 1,500 · 전설 4,900) · group = where it shows (shop-mark-v1) ══
   var CATS = [
-    { cat: 'htb', grp: 'match', after: 'mom', name: '⏸ 하프타임 보드', note: '하프타임 창 머리 · 열릴 때 한 줄이 그려지고 그다음엔 가만히 있어요', items: [['base', '기본', 0, '⏸'], ['chalk', '분필 칠판', 450, '🟩'], ['wb', '라커룸 화이트보드', 1500, '⬜'], ['tab', '전술 태블릿', 4900, '📱']] },
+    { cat: 'htb', grp: 'match', after: 'mom', name: '⏸ 하프타임 보드', note: '하프타임 창 머리 · 열릴 때 한 줄이 그려지고 그다음엔 가만히 있어요', items: [['base', '기본', 0, '⏸'], ['chalk', '분필 칠판', 450, '🟩'], ['wb', '라커룸 화이트보드', 1500, '⬜'], ['tab', '전술 태블릿', 4900, '📱'], ['note', '감독 공책', 900, '📓']] },
     { cat: 'opn', grp: 'dash', after: 'nplate', name: '🎬 시즌 개막', note: '새 시즌 첫 리그 경기 날 홈에서 딱 한 번 · 눌러서 닫기', items: [['base', '없음', 0, '🎬'], ['light', '조명 점등', 1500, '💡'], ['film', '필름 카운트다운', 1500, '🎞️'], ['press', '윤전기 신문', 4900, '🗞️']] },
     { cat: 'cer', grp: 'dash', after: 'opn', name: '🏆 우승 세리머니', note: '우승이 처음 기록되는 그 순간에만 · 눌러서 닫기', items: [['base', '없음', 0, '🏆'], ['stamp', '금빛 스탬프', 450, '🔖'], ['ribbon', '리본 커튼', 1500, '🎀'], ['bus', '퍼레이드 버스', 4900, '🚌']] },
-    { cat: 'nxc', grp: 'dash', after: 'cer', name: '📅 다음 경기 카드', note: '홈 › 경기 날 카드 모양 · ● 0', items: [['base', '기본', 0, '📅'], ['ticket', '경기 티켓', 450, '🎫'], ['prog', '매치데이 프로그램', 1500, '📖']] },
+    { cat: 'nxc', grp: 'dash', after: 'cer', name: '📅 다음 경기 카드', note: '홈 › 경기 날 카드 모양 · ● 0', items: [['base', '기본', 0, '📅'], ['ticket', '경기 티켓', 450, '🎫'], ['prog', '매치데이 프로그램', 1500, '📖'], ['board', '원정 탑승권', 900, '🛫']] },
     { cat: 'scb', grp: 'dash', after: 'nxc', name: '🗂 스카우팅 보드', note: '이적시장 › 후보 풀 모양 · ● 0', items: [['base', '기본', 0, '🗂'], ['cork', '코르크 보드', 450, '📌'], ['file', '스카우트 파일', 1500, '📁']] },
     { cat: 'pfin', grp: 'col', after: 'cpack', name: '📸 포스터 마감', note: '영입 · 작별 포스터의 종이와 마감 · 좋은 영입이든 아쉬운 영입이든 모양은 같아요', items: [['base', '기본', 0, '📸'], ['matte', '매트 인쇄', 150, '📄'], ['news', '신문 1면', 450, '📰'], ['prog', '매치데이 프로그램', 1500, '📖'], ['holo', '홀로 포일 테두리', 4900, '🌈']] }
   ];

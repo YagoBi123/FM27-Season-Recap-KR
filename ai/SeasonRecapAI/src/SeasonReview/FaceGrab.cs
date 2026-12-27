@@ -17,23 +17,27 @@ namespace SeasonReview
     ///    game (a read like any other of ours) and the same picture is asked for by the same name, "newgen_ID", so a man nobody has opened
     ///    in FM gets his face too;
     /// 2. a face drawn live in 3D: only copied after FM drew it for its own screen, because drawing one is heavy.
+    /// fm-photo-v1 (12-27): before either, the photos of real players FM ships for the leagues it has a licence for ("person_ID", about 16,000), and the
+    /// club crests of those leagues ("club_ID", 1,150) for the clubs no logo pack has. FM finds both by name alone; nothing is read from the save.
     /// Main thread, never in a match (the caller checks), one man at a time, nothing at all while no face is
     /// missing. face-more-v1: three a second instead of one in two (the steps of one man stay in frames of their own), and one a second as soon as
     /// one step was slow. PNG packing and the file run on a worker with plain bytes only.
     /// </summary>
     internal static class FaceGrab
     {
-        private const int Size = 192, Step = 50;
+        private const int Size = 192, LogoSize = 256, Step = 50;
         private const string Root = "YagobiFace";
         private static long _next, _nextFind;
         private static bool _off, _saidMode;
-        private static int _logged, _copied, _none, _failed, _sums;
+        private static int _logged, _copied, _photos, _logos, _none, _failed, _sums;
         private static string _sum;
         private static double _worst;   // the longest step on the main thread, ms (for the log)
         private static FM.UI.NewGenPortraitManager _manager;
 
         // the man being asked about
         private static uint _id;
+        private static bool _logo, _photo;   // _id is a club; the picture asked for is one FM ships
+        private static ResourcesSubsystem _shelf;
         private static string _folder;
         private static long _until;
         private static Bindings _boxIn;
@@ -51,7 +55,7 @@ namespace SeasonReview
             long now = Environment.TickCount64;
             if (now < _next) return false;
             _next = now + (_id == 0 ? 1000 : Step);
-            return _id != 0 || FmFaces.Any;
+            return _id != 0 || FmFaces.Any || FmLogos.Any;
         }
 
         internal static void Tick()
@@ -64,7 +68,12 @@ namespace SeasonReview
                 {
                     bool ready = FM.UI.NewGenPortraitResourceProvider.UsesPregeneratedPortraits;
                     if (!_saidMode) { _saidMode = true; Plugin.L.LogInfo("[fm-face] FM uses " + (ready ? "ready-made pictures" : "faces drawn live: only those FM has shown")); }
-                    if (ready) Ask(); else Drawn();
+                    uint id = !FmFaces.Any ? 0 : ready ? FmFaces.Next(i => FmFaces.IsReal(i) || FmLink.Person(i) != null) : FmFaces.Next(FmFaces.IsReal, keep: true);
+                    if (id == 0) { if (!Logo() && ready) Sum(); }
+                    else if (FmFaces.IsReal(id) && Ships("person_", id)) { _photo = true; _folder = FmFaces.Folder; }
+                    else if (!ready || FmLink.Person(id) == null) { _none++; FmFaces.None(id); }
+                    else Ask(id);
+                    if (!ready && _id == 0) Drawn();
                 }
             }
             catch (Exception e)
@@ -78,14 +87,34 @@ namespace SeasonReview
             if (took > 6) _next = Environment.TickCount64 + 1000;   // a slow PC, or FM is busy
         }
 
+        // ---- the pictures FM ships ----
+
+        /// <summary>Asks FM for one of its own pictures by name; false when it has none by that name.</summary>
+        private static bool Ships(string kind, uint id)
+        {
+            if (_shelf == null && (!GameSubsystems.TryGet<ResourcesSubsystem>(out _shelf) || _shelf == null)) return false;
+            var name = (Il2CppSystem.String)(kind + id.ToString(CultureInfo.InvariantCulture));
+            if (!_shelf.ResourceExists(name, null)) return false;
+            _id = id; _until = Environment.TickCount64 + 10000; _next = Environment.TickCount64 + Step;
+            _load = ResourcesSubsystem.LoadAssetAsync<Texture2D>(name, (ResourcesSubsystem.LoadComplete<Texture2D>)null, null);
+            return true;
+        }
+
+        /// <summary>The next club no logo pack has. True while there are any.</summary>
+        private static bool Logo()
+        {
+            uint id = FmLogos.Next();
+            if (id == 0) return false;
+            if (Ships("club_", id)) _logo = true; else _next = Environment.TickCount64 + Step;   // no licence: FM paints a stand-in badge
+            return true;
+        }
+
         // ---- 1. ready-made pictures ----
 
-        private static void Ask()
+        private static void Ask(uint id)
         {
             var b = GameReader.TryGetBindings();
             if (b == null) return;
-            uint id = FmFaces.Next(i => FmLink.Person(i) != null);
-            if (id == 0) { Sum(); return; }
             _next = Environment.TickCount64 + Step;
             _id = id; _folder = FmFaces.Folder; _until = Environment.TickCount64 + 3000;
             _owner ??= new Il2CppSystem.Object();
@@ -134,13 +163,18 @@ namespace SeasonReview
             var texture = _load.Result;
             if (texture == null || texture.Pointer == ResourcesSubsystem.s_fallbackTexture?.Pointer) { Fail("no picture"); return; }
             uint id = _id; string folder = _folder;
-            var rows = Copy(texture);
+            var rows = Copy(texture, _logo ? LogoSize : Size);
             if (rows == null) { Fail("empty picture"); return; }
-            Keep(folder, id, rows, texture);
+            if (_logo)
+            {
+                _logos++;
+                Task.Run(() => { var png = ArtworkPixels.Png(rows, LogoSize, LogoSize); if (png != null) FmLogos.Save(id, png); });
+            }
+            else { if (_photo) _photos++; Keep(folder, id, rows, texture); }
             Drop();
         }
 
-        private static void Fail(string why) { _failed++; Say(_id + ": " + why); FmFaces.None(_id); Drop(); }
+        private static void Fail(string why) { _failed++; Say((_logo ? "club " : "") + _id + ": " + why); if (!_logo) FmFaces.None(_id); Drop(); }
 
         private static TypedValue Value(Bindings b, int i) => Keys[i].IsValid() ? b.Get(ref Keys[i]) : null;
 
@@ -159,7 +193,7 @@ namespace SeasonReview
 
         private static void Drop()
         {
-            _id = 0; _folder = null;
+            _id = 0; _folder = null; _logo = _photo = false;
             var load = _load; _load = null;
             Let();
             load?.Release();
@@ -169,7 +203,7 @@ namespace SeasonReview
         /// <summary>One line whenever everybody who can be asked about has been, so a log with no face in it still says why.</summary>
         private static void Sum()
         {
-            string line = "kept " + _copied + ", no face in FM either " + _none + ", failed " + _failed + ", not read yet " + FmFaces.Waiting;
+            string line = "kept " + _copied + " (" + _photos + " photos FM ships), club crests " + _logos + ", no face in FM either " + _none + ", failed " + _failed + ", not read yet " + FmFaces.Waiting;
             if (line == _sum || _sums >= 20) return;
             _sum = line; _sums++;
             Plugin.L.LogInfo("[fm-face] " + line + ", longest step " + _worst.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
@@ -212,7 +246,7 @@ namespace SeasonReview
                 string folder = FmFaces.Folder;
                 if (texture == null) continue;
                 if (folder == null) return;
-                var rows = Copy(texture);
+                var rows = Copy(texture, Size);
                 if (rows == null) FmFaces.None(id); else Keep(folder, id, rows, texture);
                 return;   // one a second
             }
@@ -232,27 +266,27 @@ namespace SeasonReview
             return false;
         }
 
-        /// <summary>FM's texture as Size×Size RGBA, top row first (through the GPU: it need not be readable).</summary>
-        private static byte[] Copy(Texture source)
+        /// <summary>FM's texture as size×size RGBA, top row first (through the GPU: it need not be readable).</summary>
+        private static byte[] Copy(Texture source, int size)
         {
             RenderTexture rt = null, previous = RenderTexture.active;
             Texture2D cpu = null;
             try
             {
-                rt = RenderTexture.GetTemporary(Size, Size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 Graphics.Blit(source, rt);
                 RenderTexture.active = rt;
-                cpu = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
-                cpu.ReadPixels(new Rect(0, 0, Size, Size), 0, 0, false);
+                cpu = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                cpu.ReadPixels(new Rect(0, 0, size, size), 0, 0, false);
                 var pixels = cpu.GetPixels32();
-                if (pixels == null || pixels.Length < Size * Size) return null;
-                var raw = new byte[Size * Size * 4];
+                if (pixels == null || pixels.Length < size * size) return null;
+                var raw = new byte[size * size * 4];
                 Marshal.Copy(IntPtr.Add(pixels.Pointer, 4 * IntPtr.Size), raw, 0, raw.Length);   // Il2Cpp array: 4 header words, then the bytes
                 var rows = new byte[raw.Length];
-                int stride = Size * 4, solid = 0;
-                for (int y = 0; y < Size; y++) Buffer.BlockCopy(raw, (Size - 1 - y) * stride, rows, y * stride, stride);
+                int stride = size * 4, solid = 0;
+                for (int y = 0; y < size; y++) Buffer.BlockCopy(raw, (size - 1 - y) * stride, rows, y * stride, stride);
                 for (int i = 3; i < rows.Length; i += 4) if (rows[i] > 40) solid++;
-                return solid > Size * Size / 10 ? rows : null;   // an empty picture is no face
+                return solid > size * size / 10 ? rows : null;   // an empty picture is no face
             }
             finally
             {

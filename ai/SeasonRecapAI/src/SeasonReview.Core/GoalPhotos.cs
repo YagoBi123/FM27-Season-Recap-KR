@@ -59,10 +59,32 @@ namespace SeasonReview
                 System.IO.File.WriteAllBytes(temp, jpg);
                 System.IO.File.Move(temp, file, true);
                 if (IsGone(name)) { System.IO.File.Delete(file); return 0; }   // called off while it was being written
-                foreach (var old in new DirectoryInfo(folder).GetFiles("*.jpg").OrderByDescending(f => f.LastWriteTimeUtc).Skip(Keep)) old.Delete();
+                var held = Held(folder);
+                foreach (var old in new DirectoryInfo(folder).GetFiles("*.jpg").Where(f => !held.Contains(f.Name)).OrderByDescending(f => f.LastWriteTimeUtc).Skip(Keep)) old.Delete();
                 return jpg.Length;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
+        }
+
+        internal const int MaxHeld = 600, MaxHeldBytes = 48 * 1024;
+        /// <summary>photo-card-v1: the pictures that became cards, one name a line. They stay when the oldest are let go. The page sends its whole list; false = nothing taken.</summary>
+        internal static bool Hold(string names)
+        {
+            var lines = (names ?? "").Split('\n').Select(n => n.Trim()).Where(n => File(n) != null).Distinct().ToArray();
+            if (lines.Length == 0) return false;
+            foreach (var save in lines.TakeLast(MaxHeld).GroupBy(n => n.Substring(0, n.IndexOf('/'))))
+                try
+                {
+                    string folder = Path.Combine(Root, save.Key);
+                    if (Directory.Exists(folder)) System.IO.File.WriteAllLines(Path.Combine(folder, "cards.txt"), save.Select(n => n.Substring(n.IndexOf('/') + 1)));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+            return true;
+        }
+        private static System.Collections.Generic.HashSet<string> Held(string folder)
+        {
+            string list = Path.Combine(folder, "cards.txt");
+            return System.IO.File.Exists(list) ? System.IO.File.ReadLines(list).Take(MaxHeld).ToHashSet() : new System.Collections.Generic.HashSet<string>();
         }
 
         // This match's pictures, for the dressing-room wall right after it: name and our goals after it. Emptied at the next kick-off.

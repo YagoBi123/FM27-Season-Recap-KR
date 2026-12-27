@@ -92,16 +92,25 @@
   // a second leg on aggregate, a shoot-out … A MOM is shown with the shirt, because most players have no photo.
   var AT = { scarf: 3, stamp: 3, fire: 3.2, bus: 2.8, flag: 2.8, magnet: 3.6, drum: 3.2, lift: 4, grave: 5.2, table: 4.6, star: 4.4, cast: 4.6, parade: 3.6, peak: 4.4, card: 3.4, stage: 3.6, mag: 3.4, glove: 1.4, shut: 1.5, octo: 1.6,
     crsts: 1.3, hanjis: 1.4, pures: 1.4, dlabs: 1.4, metros: 1.4, isles: 1.4, novas: 1.4, fcuts: 1.4, terms: 1.4, termw: 2.6, termc: 4, islew: 2.6, novaw: 2.6, fcutw: 2.6, islec: 4, novac: 4, fcutc: 4, crstw: 2.6, hanjiw: 2.6, purew: 2.6, dlabw: 2.6, metrow: 2.6, crstc: 4, hanjic: 4.4, purec: 4, dlabc: 4, metroc: 4,
+    phones: 3, cannon: 1.2, deliver: 3, bell: 2.6, balcony: 3.4, mural: 4, ring: 3.4, plane: 3.4, frame: 3, throne: 3, astro: 3.2, jumbo: 3, hat: 3, fort: 3, jinx: 3, train: 3,
     kick: 1.3, red: 1.6, late: 1.6, sub: 1.6, rank: 1.8, stay: 4, top: 3 };
-  var MORE = /^(kick|red|late|sub|rank|clean|turn|derby|streak|big|pens|giant|hundred|round|stay|top)$/;   // moment-more-v1
-  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)c)$/, MOM = /^(card|stage|mag|(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)m)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)s)$/;
-  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)w$/;
+  var MORE = /^(kick|red|late|sub|rank|clean|turn|derby|streak|big|pens|giant|hundred|round|stay|top|hat|fort|jinx|train)$/;   // moment-more-v1
+  var CUP = /^(lift|grave|table|star|cast|parade|peak|balcony|mural|ring|plane|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)c)$/, MOM = /^(card|stage|mag|frame|throne|astro|jumbo|(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)m)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)s)$/;
+  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)w$/;
   var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
   function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
     if (top - low < 31 && top > 89) c = [213, 18, 46]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
     function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
     for (var i = 0; i < 16 && lum() > .25; i++) c = c.map(function (v) { return v * .86; });
+    return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('');
+  }
+  // 응원 머플러 is dyed as CompArt.Yarn() says: cream reads on it, a white or grey club knits in charcoal, a yellow one in amber
+  function knitInk(hex) {
+    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), i;
+    if (top - Math.min.apply(0, c) < 31 && top > 89) c = [45, 52, 64]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
+    function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
+    for (i = 0; i < 30 && .878 / (lum() + .05) < 5; i++) c = c.map(function (v) { return v * .94; });
     return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('');
   }
   function shield(col) {
@@ -126,35 +135,41 @@
       .then(function (r) { var them = shield('#78869c'); return { h: r[0], u: r[0], a: them, o: them, t: r[1], p: null, lg: r[2], ur: rim(r[0]) }; }));
   }
   function sample(id, n, d, ink, img, en) {
-    var club = d && d.club || '우리 팀', lg = d && d.division || (en ? 'League' : '리그'), year = d && d.season || '', men = d && d.squad || [], man = men.filter(function (p) { return p && p.name && !p.keeper; })[0] || { name: 'Alex Swan', number: 9 };
-    var words = String(man.name).split(' '), last = words.pop(), text = { home: club, away: '상대 팀', club: club, win: club + ' 승리', comp: lg, year: year }, on = {}, num = { h: 2, a: 1 };
+    var club = d && d.club || '우리 팀', lg = d && d.division || (en ? 'League' : '리그'), year = d && d.season || '', ours = Y.ourCast(d, en), man = { name: ours.men[0].full, number: ours.men[0].no }, foe = en ? 'Opponent' : '상대 선수';
+    var last = ours.men[0].n, words = ours.men[0].real ? man.name.split(' ').slice(0, -1) : [], text = { home: club, away: '상대 팀', club: club, win: club + ' 승리', comp: lg, year: year }, on = {}, num = { h: 2, a: 1 };
     if (MORE.test(id)) {
       text = { us: club, op: '상대 팀', comp: lg, name: man.name, min: '90+3′' }; num = { u: 2, o: 1, n: man.number || 9 };
       if (id === 'kick') num = {};
-      else if (id === 'red') { text.min = '71′'; text.name = n ? 'Rory Grant' : man.name; text.note = (n ? '상대 팀' : club) + ' · 10명'; if (n) on.them = 1; }
+      else if (id === 'red') { text.min = '71′'; text.name = n ? foe : man.name; text.note = (n ? '상대 팀' : club) + ' · 10명'; if (n) on.them = 1; }
       else if (id === 'rank') { var look = ''; try { look = Y.mods.compday.look(d && d.division, d); } catch (e) { } num = n ? { o: 2, n: 4, d: 2 } : { o: 3, n: 2, d: 1 }; text.from = num.o + '위에서'; if (n) on.down = 1; if (look) on[look] = 1; }
-      else if (id === 'clean') { num = { u: 2, o: 0 }; text.name = (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name; }
+      else if (id === 'clean') { num = { u: 2, o: 0 }; text.name = ours.gk; }
       else if (id === 'turn') { num = { u: 3, o: 2 }; text.note = '0 : 2에서 3 : 2로'; }
       else if (id === 'streak') { num.n = 5; for (var k0 = 1; k0 < 6; k0++) on['k' + k0] = 1; }
       else if (id === 'big') num = { u: 5, o: 0 };
       else if (id === 'pens') text.note = '4 - 3';
       else if (id === 'giant') { text.oprank = '2위'; text.note = '2위를 2 : 1로 이겼어요'; }
       else if (id === 'hundred') { num.n = 100; text.name = '리그 경기 기준'; }
+      else if (id === 'hat') { num = { u: 4, o: 1 }; text.note = '경기 공은 ' + last + '에게'; }
+      else if (id === 'fort') num.n = 10;
+      else if (id === 'jinx') text.note = '6경기 만에 이겼어요';
+      else if (id === 'train') num = { u: 2, o: 1 };
       else if (id === 'round') text.note = en ? 'Cup' : '컵 대회';
     } else if (CUP.test(id)) {
       var up = n === 1, what = up ? '상위 리그 승격' : lg + ' 우승'; if (up) { on.up = 1; text.upper = '상위 리그'; }
-      text.line = club + ', ' + what; text.line2 = what + (year ? ' · ' + year : '');
+      if (id === 'docuc') text.epc = (year ? year + ', ' : '') + '46화'; text.line = club + ', ' + what; text.line2 = what + (year ? ' · ' + year : '');
       (d && d.table || []).filter(function (r) { return r.team && !r.mine; }).slice(0, 5).forEach(function (r, i) { text['r' + i] = r.team; text['p' + i] = String(r.points == null ? '' : r.points); });
     } else if (MOM.test(id)) {
       num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5', v0: '1', k0: '골', v1: '3', k1: '키패스', v2: '5', k2: '태클', comp: lg };
-    } else if (SAVE.test(id)) { text = { gk: (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name }; num = {}; if (n === 1) on.pk = 1; }
+      if (id === 'docum') text.epm = '25화 주연';
+    } else if (SAVE.test(id)) { text = { gk: ours.gk }; num = {}; on.pk = 1; }   // save-pen-v1: penalties only
     else if (id === 'dlabw') { [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['유효 슈팅', '6', '3'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; }); }
     else if (SETW.test(id) && !/^(crst|hanji|dlab|metro)w$/.test(id)) {
-      num = { u: 2, o: 1 }; text.us = club; text.op = '상대 팀'; text.mom = last; text.rate = '8.4'; text.stats = '1골 · 키패스 3';
-      text.g0 = last + ' 23′'; text.g1 = 'Hornby 71′'; text.o0 = 'Grant 58′';
+      num = { u: 2, o: 1 }; if (id === 'docuw') text.epw = (year ? year + ', ' : '') + '25화 끝'; text.us = club; text.op = '상대 팀'; text.mom = last; text.rate = '8.4'; text.stats = '1골 · 키패스 3';
+      text.g0 = last + ' 23′'; text.g1 = ours.men[1].n + ' 71′'; text.o0 = foe + ' 58′';
       [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; });
     }
-    else if (id === 'metrow') { text.g0 = last; text.g0m = '23′'; text.g1 = 'Hornby'; text.g1m = '71′'; }
+    else if (id === 'metrow') { text.g0 = last; text.g0m = '23′'; text.g1 = ours.men[1].n; text.g1m = '71′'; }
+    if (id === 'deliver' && (n === 2 || n === 3)) on.cup = 1;   // no league points in a cup tie
     if (n === 0 && /^(medal|debut)w$/.test(id)) on.day = 1;   // the day itself has its own words
     if (/w$/.test(id) && SETW.test(id)) { if (n === 1) { on.thru = 1; text.win = club + ' 진출'; } }
     else if (MORE.test(id) || CUP.test(id) || MOM.test(id) || SAVE.test(id)) { }
@@ -164,12 +179,12 @@
     if (en) { on.en = 1; for (var q in text) if (typeof text[q] === 'string') text[q] = EN.reduce(function (t, r) { return t.replace(r[0], r[1]); }, text[q]); }
     var all = {}; for (var k in img) all[k] = up && k === 't' ? null : img[k];
     if (id === 'rank') { all.u = img.ur; all.l = img.lg; }
-    return { club: ink, on: on, text: text, num: num, img: all };
+    return { club: /^(knit|tifo|tick)/.test(id) ? knitInk(d && d.color) : ink, on: on, text: text, num: num, img: all };
   }
   // The sample lines in English. FM says the real ones itself (SceneWords.cs).
   var EN = [[/^(\d+)위에서$/, 'from No. $1'], [/^상대 팀$/, 'Away'], [/^우리 팀/, 'Home'], [/^상위 리그$/, 'THE NEXT DIVISION'], [/상위 리그 승격/, 'Up to the next division'], [/(^|, )(.+) 우승/, '$1$2 champions'], [/ 승리$/, ' WIN'], [/ 진출$/, ' GO THROUGH'],
     [/^1차전$/, 'FIRST LEG'], [/^합계/, 'AGG'], [/^승부차기/, 'PENS'], [/1골/, '1 goal'], [/키패스 3/, '3 key passes'], [/태클 5/, '5 tackles'],
-    [/^기대 득점$/, 'xG'], [/^슈팅$/, 'Shots'], [/^유효 슈팅$/, 'On target'], [/^점유율$/, 'Possession'], [/^(\d+ : \d+)에서 (\d+ : \d+)로$/, 'From $1 to $2'], [/ · 10명$/, ' · 10 men'], [/^상대 팀 · /, 'Away · '], [/^(\d+)위를 (\d+ : \d+)로 이겼어요$/, 'Beat No. $1, $2'], [/^2위$/, '2ND'], [/^4위$/, '4TH'], [/^리그 경기 기준$/, 'League matches']];
+    [/^기대 득점$/, 'xG'], [/^슈팅$/, 'Shots'], [/^유효 슈팅$/, 'On target'], [/^점유율$/, 'Possession'], [/^(\d+ : \d+)에서 (\d+ : \d+)로$/, 'From $1 to $2'], [/ · 10명$/, ' · 10 men'], [/^상대 팀 · /, 'Away · '], [/^(\d+)위를 (\d+ : \d+)로 이겼어요$/, 'Beat No. $1, $2'], [/^경기 공은 (.+)에게$/, 'The match ball goes to $1'], [/^(\d+)경기 만에 이겼어요$/, 'First win in $1 meetings'], [/^2위$/, '2ND'], [/^4위$/, '4TH'], [/^리그 경기 기준$/, 'League matches']];
   function cases(id) { return MORE.test(id) ? id === 'red' || id === 'rank' ? 2 : 1 : SETW.test(id) || CUP.test(id) || SAVE.test(id) ? 2 : MOM.test(id) ? 1 : 4; }
   function shop(root, d, en) {
     running.forEach(function (r) { r.dead = true; }); running = [];
@@ -194,7 +209,7 @@
           }).catch(function () { });
           return;
         }
-        var key = [id, ink, picsOf, w, h, en ? 'en' : ''].join('|');
+        var key = [id, ink, picsOf, Y.ourCast(d, en).id, w, h, en ? 'en' : ''].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;

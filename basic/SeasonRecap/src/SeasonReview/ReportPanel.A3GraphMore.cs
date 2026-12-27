@@ -12,11 +12,7 @@ namespace SeasonReview
     {
         private bool _a3GraphTop;   // chapter 3: the picture is the top of the page, so A3Players leaves its hero part out
 
-        private static string A3Last(string name)
-        {
-            var n = name?.Trim() ?? ""; int i = n.LastIndexOf(' ');
-            return i > 0 && i < n.Length - 1 ? n.Substring(i + 1) : n;
-        }
+        private static string A3Last(string name) => BoardArt.Surname(name);
 
         private static BoardArt.GItem A3GI(string label, string note, float a, string text, int ink = 1, string face = null, string crest = null, float b = 0f) =>
             new BoardArt.GItem { Label = label, Note = note, A = a, B = b, Text = text, Ink = ink, Face = face, Crest = crest };
@@ -263,6 +259,8 @@ namespace SeasonReview
             }
             if (leads.Count > 0 && row.Count < 2) row.Add(new BoardArt.GChart { Kind = "names", Title = "부문마다 가장 앞선 이름", Sub = "이번 시즌 우리 팀 기록", Items = leads.ToArray() });
             if (row.Count > 0) page.Rows.Add(row.ToArray());
+            if (A3FunManager() is { } boss) page.Rows.Insert(0, new[] { new BoardArt.GChart { Kind = "fun", Title = "감독 카드", Sub = "점수는 감독 성적표와 같아요", Fun = boss } });   // season-fun-v1
+            if (A3Awards() is { Length: > 0 } show) page.Rows.Insert(0, new[] { new BoardArt.GChart { Kind = "awards", Title = "시즌 시상식", Sub = "이번 시즌 우리 팀에서 상을 받은 선수들", Awards = show } });
             var gates = A3OfficialMatches();
             var nums = new List<(string, string, string)>();
             var peak = gates.Where(m => m.GoalsFor > 0).OrderByDescending(m => m.GoalsFor - m.GoalsAgainst).ThenByDescending(m => m.GoalsFor).FirstOrDefault();
@@ -282,7 +280,7 @@ namespace SeasonReview
             var d = Rx.Data;
             var gates = A3OfficialMatches().Where(g => g.Home && g.Attendance > 0).ToArray();
             // v11: FM's own average first, the same number as the chapter's headline sentence (the game list gave 24,453 beside 24,452)
-            double avg = Math.Round(d.AverageAttendance is double fm && fm > 0 ? fm : gates.Length > 0 ? gates.Average(g => g.Attendance.Value) : 0);
+            double avg = Math.Round(d.HomeCrowd is double fm && fm > 0 ? fm : gates.Length > 0 ? gates.Average(g => g.Attendance.Value) : 0);
             if (avg <= 0) return null;
             var page = A3GraphPage((Rx.Cover.League ?? d.Division) + (gates.Length > 0 ? " · 홈 " + gates.Length + "경기" : ""));
             var blocks = Rx.Doc.Sections.SelectMany(s => s.Blocks).ToArray();

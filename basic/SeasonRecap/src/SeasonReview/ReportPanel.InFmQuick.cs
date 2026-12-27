@@ -37,7 +37,7 @@ namespace SeasonReview
             public GameObject Host;
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule, CaptionRow;
-            public readonly Label[] CaptionOptions = new Label[3];
+            public readonly Label[] CaptionOptions = new Label[4];
             public Label Look, Group, Page, Status, Arrange;
             public VisualElement Icon;
             public readonly Label[] Chip = new Label[4], Names = new Label[6], State = new Label[6];
