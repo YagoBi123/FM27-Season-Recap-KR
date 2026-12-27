@@ -30,7 +30,7 @@ namespace SeasonReview
         internal GoalBar(string id, string plate = null) { Id = id; Plate = plate; _s = SceneOf(id); if (plate != null) _s = PlateOf(plate, _s); W = _s.W; H = _s.H; }
 
         // The plain quiet look, for a plate without a scene of its own: no big entrance, no beams, little colour.
-        private Scene PlateOf(string plate, Scene s) { s.From = Quiet; s.Grey = .72f; s.Beat = null; return s; }
+        private Scene PlateOf(string plate, Scene s) { if (plate == "stands") return s; s.From = Quiet; s.Grey = .72f; s.Beat = null; return s; }
 
         // ---- the clock ----
 

@@ -34,6 +34,7 @@ namespace SeasonReview
             internal bool Active, Settled, Broken, Warming; internal int Warmed = -1, WarmClub = -1;
             internal DateTime Asked;
             internal Texture2D Home, Away;
+            internal byte[] BarBack; internal Task BarJob; internal float BarNext, BarOn = -1f, BarStep; internal bool BarRests;   // goal-bar-v1: the picture being painted while the last one is shown
         }
 
         // goal-foe-v1: a second scene for a goal against, only when it is another one than ours.
@@ -109,11 +110,11 @@ namespace SeasonReview
                 {
                     fx.Warming = true;
                     int kind = fx.Warmed + 1;
-                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, HomeName = LiveMatch.MatchNow is { } m ? m.mineHome ? m.home : m.away : "", Sharp = .75f });
+                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, HomeName = LiveMatch.MatchNow is { } m ? m.mineHome ? m.home : m.away : "", Sharp = fx.Art.IsBar ? GoalFxSharp() : .75f, Plate = kind == 2 ? "against" : null, Warm = true });
                     return;
                 }
                 if (!PumpGoalFx(fx)) return;
-                fx.Next = null; fx.Warming = false; fx.Warmed++;
+                fx.Next = null; fx.Warming = false; fx.Warmed = fx.Art.IsBar ? 2 : fx.Warmed + 1;   // a bar has one box for all its looks
                 DropFxWords(fx, null);
             }
             catch (Exception e) { FailGoalFx(e.GetBaseException().Message); }
@@ -162,7 +163,9 @@ namespace SeasonReview
             var art = fx.Art; var have = new HashSet<string>(fx.Pictures.Keys);
             fx.Next = null; fx.Upload.Clear();
             string comp = CompMark.Now;
-            fx.Painting = Task.Run(() => { if (art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; } return art.Build(call, have, true); });   // System only on this worker
+            if (art.IsBar && fx.BarJob?.IsCompleted != false) call.Into = fx.BarBack;
+            fx.BarBack = null; fx.BarJob = null; fx.BarOn = -1f; fx.BarRests = false;
+            fx.Painting = Task.Run(() => { if (art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; if (art.IsBar) call.Parts = CompMark.Parts(art.Id, comp); } return art.Build(call, have, true); });   // System only on this worker
         }
 
         // True once every picture of the painted scene is on the graphics card.
@@ -177,6 +180,7 @@ namespace SeasonReview
                 foreach (var key in fx.Next.Art.Keys) if (!fx.Pictures.ContainsKey(key)) fx.Upload.Enqueue(key);
             }
             if (fx.Next == null) return false;
+            if (fx.Next.Bar != null && fx.Next.BarPx != null) { ShowBar(fx, fx.Next, fx.Next.BarPx); fx.BarBack = fx.Next.BarPx; fx.Next.BarPx = null; fx.Next.Art.Clear(); return true; }
             for (int count = 0, bytes = 0; fx.Upload.Count > 0 && count < FxTurnCount && bytes < FxTurnBytes; count++)
             {
                 string key = fx.Upload.Dequeue();
@@ -214,12 +218,15 @@ namespace SeasonReview
                 Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
                 English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "", HomeName = _igHomeRaw ?? "", AwayName = _igAwayRaw ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
-                Club = GoalFxClub(fx.Id), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
+                Club = GoalFxClub(fx.Id), Sharp = GoalFxSharp(),
+                Plate = against ? "against" : cancel ? "cancel" : check ? "check" : g.Kind == LabKind.Stands ? "stands" : null
             });
             fx.Active = true;
             ShowGoalFx();
             return true;
         }
+
+        private static float GoalFxSharp() => Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f);
 
         private void ShowGoalFx()
         {
@@ -345,6 +352,7 @@ namespace SeasonReview
                 _igShownAt = DateTime.UtcNow; age = 0f; total = (float)GoalTotalNow();   // the clock starts with the first picture
             }
             var scene = fx.Live;
+            if (scene.Bar != null) { AnimateGoalBar(fx, scene, age, total); return; }
             float u = _igBand.Lab.U, leave = _igMode == IgMode.BandPullback ? 1f - Mathf.Clamp01(age / (float)IgBandPullback) : Mathf.Clamp01((total - age) / .2f);
             if (_igMode == IgMode.BandPullback) { fx.Stage.Pose(0, 0, leave); return; }
             if (fx.Settled && leave >= 1f) return;   // nothing left to move: no writes until the end
@@ -364,6 +372,52 @@ namespace SeasonReview
                 SetPicture(slot.Inner.Box, flap < 0 ? slot.Own : slot.Pool[(flap * 3 + item.I * 5 + 1) % slot.Pool.Length]);
             }
             fx.Settled = age > scene.Settle;
+        }
+
+        // ---- goal-bar-v1: one picture for the whole bar ----
+
+        // The same texture for every frame: only its pixels change, nothing is made or thrown away while it plays.
+        private void ShowBar(GoalFx fx, GoalFxArt.Scene scene, byte[] px)
+        {
+            if (fx.Pictures.TryGetValue("bar", out var tex) && tex != null && (tex.width != scene.BarW || tex.height != scene.BarH)) { fx.Pictures.Remove("bar"); DropBandTexture(ref tex); }
+            if (tex == null)
+            {
+                tex = BakeLabPixels(scene.BarW, scene.BarH, px, keep: true) ?? throw new Exception("no texture");
+                fx.Pictures["bar"] = tex; return;
+            }
+            UploadPixels(tex, px);
+            _applyPixels.Invoke(tex, _applyPixels.GetParameters().Length == 0 ? null : new object[] { false, false });
+        }
+
+        // A worker paints the next picture while this one is shown. When it is late, the last picture simply stays a frame longer: FM never waits.
+        private void AnimateGoalBar(GoalFx fx, GoalFxArt.Scene scene, float age, float total)
+        {
+            if (_igMode == IgMode.BandPullback) { fx.Stage.Pose(0, 0, 1f - Mathf.Clamp01(age / (float)IgBandPullback)); return; }
+            float u = _igBand.Lab.U;
+            if (fx.BarJob?.IsCompleted == true)
+            {
+                var job = fx.BarJob; fx.BarJob = null;
+                if (!job.IsCompletedSuccessfully) { FailGoalFx(job.Exception?.GetBaseException().Message ?? "painting stopped"); return; }
+                ShowBar(fx, scene, fx.BarBack); fx.BarOn = fx.BarNext; fx.Settled = false;
+            }
+            if (!fx.Settled)
+            {
+                float at = fx.BarOn < 0f ? scene.Bar.Clock(0f, total) : fx.BarOn;
+                fx.Stage.Pose(0, 0, 1f); fx.Slots[0].Outer.Pose(0, 0, 1f); fx.Slots[0].Inner.Pose(0, 0, 1f);
+                for (int i = 1; i < scene.Items.Count; i++)
+                {
+                    var slot = fx.Slots[i]; if (slot.Empty) { slot.Outer.Hide(); continue; }
+                    var c = fx.Art.BarCrest(scene, scene.Items[i], at); slot.Outer.Pose(c.X * u, c.Y * u, c.O, c.S); slot.Inner.Pose(0, 0, 1f);
+                }
+                fx.Settled = true;   // until the next picture
+            }
+            bool rests = scene.Bar.Resting(age, total);
+            if (fx.BarJob != null || rests && fx.BarRests) return;   // it stands still: no painting, no writes until it closes
+            if (_uploadPointer == null && age - fx.BarStep < .045f && age >= fx.BarStep) return;   // the slow way of handing pixels over: fewer pictures
+            fx.BarRests = rests; fx.BarStep = age;
+            float next = fx.BarNext = scene.Bar.Clock(Mathf.Min(age + Mathf.Clamp(Time.unscaledDeltaTime, .004f, .05f), total), total);
+            var into = fx.BarBack ??= new byte[scene.BarW * scene.BarH * 4]; var bar = scene.Bar; int w = scene.BarW, h = scene.BarH;
+            fx.BarJob = Task.Run(() => bar.Paint(into, w, h, next, true));   // System only on this worker
         }
     }
 }
