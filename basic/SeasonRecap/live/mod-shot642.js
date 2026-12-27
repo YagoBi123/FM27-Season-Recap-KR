@@ -167,6 +167,11 @@
     const toggle=(k,title,on)=>'<button type="button" data-layer="'+k+'" aria-pressed="'+on+'">'+title+'</button>';
     const choices=all.some(a=>a.x!=null)?toggle('n','슈팅',mode==='n')+toggle('x','xG',mode==='x'):'';
     const field=slot.querySelector('.s642-map');
+    if (ctx.only) {   // the shot map beside it draws the shots
+      field.hidden=true;
+      slot.classList.add('s642-no-map');
+      return;
+    }
     // Keep the live handover and diagnostics. Past totals already appear in team stats.
     const pending=ctx.until>Date.now(), mismatch=Object.values(ctx.rejected).some(count);
     if (!all.length && !ctx.positions.length && !pending && !mismatch) {
@@ -374,12 +379,12 @@
       else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있어요.</div>';
     }
   }
-  function mount(slot,d,r,old=false){
+  function mount(slot,d,r,old=false,only=false){
     if (!loaded) {
       const token=slot._s642wait=++seq;
       ready.then(ok=>{
         if (!slot.isConnected || slot._s642wait!==token) return;
-        if(ok) mount(slot,d,r,old);
+        if(ok) mount(slot,d,r,old,only);
         else slot.textContent='슈팅 지도 스타일을 불러오지 못했어요.';
       });
       return;
@@ -390,7 +395,7 @@
     const prev=slot._s642;
     const same=prev && prev.d.career===d.career && prev.d.club===d.club && key(prev.r)===key(r) && prev.r.gcRun===r.gcRun;
     const mode=same && prev.mode==='x' && areas.us.concat(areas.op).some(a=>a?.x!=null)?'x':'n';
-    const ctx={d,r,home,old,id:++seq,areas,totals,rejected,expanded:same?prev.expanded:new Set(),clips:[],mode,visible:same?prev.visible:true};
+    const ctx={d,r,home,old,only,id:++seq,areas,totals,rejected,expanded:same?prev.expanded:new Set(),clips:[],mode,visible:same?prev.visible:true};
     if(prev?.expiry)clearTimeout(prev.expiry);
     if(!areas.us.some(Boolean) || !areas.op.some(Boolean)){
       ctx.until=waitUntil(d,r,home);
@@ -423,18 +428,26 @@
       Y.loadMod('clip642',async()=>{
         if(!slot.isConnected || slot._s642!==ctx) return;
         const clips=await Y.mods.clip642.list(d,r);
-        if(clips.length && slot.isConnected && slot._s642===ctx){ ctx.clips=clips; paint(slot,ctx); }
+        if(clips.length && slot.isConnected && slot._s642===ctx){ ctx.clips=clips; paint(slot,ctx); keepSpots(r,ctx.positions); }
       });
     }
   }
-  function legacy(d,r,narrow){
+  // goal-spot-v1: where the ball left the scorer, for the shot map of a goal its own scenes missed. A net-only point is no shot spot.
+  const spots=new Map();
+  function keepSpots(r,positions){
+    const L=positions.filter(c=>c.tx!=null && c.trace!=='net').map(c=>({home:c.home,no:+c.shirtNo||0,x:c.x,y:c.y,tx:c.tx,ty:c.ty,t:parseInt(c.minute,10)||0}));
+    if(!L.length || JSON.stringify(spots.get(key(r)))===JSON.stringify(L)) return;
+    spots.set(key(r),L);
+    Y.mods.viz?.goalSpots?.(r);
+  }
+  function legacy(d,r,narrow,only=false){
     if(!r || !d.club || r.live || !r.date || r.done===false) return '';
     const id='s642old'+(++seq);
     queueMicrotask(()=>{
       const slot=document.getElementById(id);
-      if(slot) mount(slot,d,r,true);
+      if(slot) mount(slot,d,r,true,only);
     });
     return '<div id="'+id+'" class="s642 s642-old'+(narrow?' s642-game':'')+'"></div>';
   }
-  Y.mods.shot642={mount,legacy};
+  Y.mods.shot642={mount,legacy,spots:r=>spots.get(key(r))||[]};
 })(window.YG);
