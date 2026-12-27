@@ -57,7 +57,7 @@ namespace SeasonReview
         // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다": a win came up over FM's tactics page, the match long left behind). A scene of a match
         // belongs to that match's own screens. It starts only there and is thrown away, never kept, the moment they are gone. Only a league
         // title settled by other results on another day has no match to belong to.
-        private const double MomentTalkWait = 240, MomentTalkBlink = 3, MomentTitleWait = 60, MomentBlink = .7;
+        private const double MomentTalkWait = 240, MomentTalkBlink = 3, MomentReportWait = 90, MomentTitleWait = 60, MomentBlink = .7;
         private static bool MomentFree(MomentView v) => v.Kind == "cup" && !v.Play.Text.ContainsKey("score");
 
         private bool MomentHere(MomentView v)
@@ -87,7 +87,7 @@ namespace SeasonReview
                 if (v.Play.Age > wait && (DateTime.UtcNow - v.ReportAt).TotalSeconds > wait) return true;
                 if (PanelWatch.TeamReport || MomentTalk || !MomentLeft() && !LiveMatch.LeftAfterFullTime) { v.AwayAt = DateTime.MinValue; return false; }
                 if (v.AwayAt == DateTime.MinValue) v.AwayAt = DateTime.UtcNow;
-                return (DateTime.UtcNow - v.AwayAt).TotalSeconds > MomentTalkBlink;
+                return (DateTime.UtcNow - v.AwayAt).TotalSeconds > (v.ReportAt == default ? MomentReportWait : MomentTalkBlink);   // FM's result window can come up to a minute after the whistle (PC 12-28, 55 s)
             }
             if (v.Play.Age > MomentTitleWait + Math.Clamp(_ifDelay, 0, 30)) return true;   // his own spoiler delay comes on top
             return !PanelWatch.TeamReport && !MomentTalk && MomentLeft();
