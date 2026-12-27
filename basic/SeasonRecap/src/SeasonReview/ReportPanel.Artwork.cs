@@ -263,7 +263,7 @@ namespace SeasonReview
             });
         }
 
-        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true)
+        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true, bool keep = false)
         {
             if (!_textureApisChecked)
             {
@@ -288,7 +288,7 @@ namespace SeasonReview
                     texture = (Texture2D)Activator.CreateInstance(typeof(Texture2D),
                         pixels.Width, pixels.Height, TextureFormat.RGBA32, false);
                     UploadPixels(texture, pixels.Rgba);
-                    _applyPixels.Invoke(texture, _applyPixels.GetParameters().Length == 0 ? null : new object[] { false, true });
+                    _applyPixels.Invoke(texture, _applyPixels.GetParameters().Length == 0 ? null : new object[] { false, !keep });
                     return texture;
                 }
                 catch (Exception e)

@@ -5,6 +5,7 @@
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
   var OX = 20, OY = 143, W = 1240, H = 300, packs = {}, fonts = {};
+  var BARS = 'nova roar road isle facup lcup shield liga copa sce seri coppa sci bund pokal dsc'.split(' ');   // same list as GoalBar.Ids
   var KIND = { goal: 0, special: 1, calm: 2 };
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function ease(e, p) {
@@ -177,20 +178,12 @@
     return { w: w, h: h, px: px, x: (l0 - L.left) * L.s - pad, uw: w / q, uh: h / q };
   }
 
-  // club-goal-v1: a pack may hold clubs, [code, drawing, how the name begins, …]: the code stands by the crest, the drawing for the O of GOAL!. Same as Club() in GoalFxArt.cs.
-  function clubOf(spec, name) {
-    var k = String(name || '').toLowerCase().replace(/[^a-z가-힣]/g, ''), hit = k && (spec.clubs || []).filter(function (c) { return c.slice(2).some(function (v) { return k.indexOf(v) === 0; }); })[0];
-    if (hit) return { code: hit[0], art: hit[1] };
-    return { code: /^[a-z]{3}/.test(k) ? k.replace(/^(afc|fc)(?=...)/, '').slice(0, 3).toUpperCase() : '', art: '' };
-  }
-
   // Everything the scene shows, placed. o: {kind, word, home, away, oldHome, oldAway, marks, club, second, minute, crest:[img,img]}
   function stage(spec, o, q) {
     var kind = KIND[o.kind] || 0, T = tints(spec, kind, o.club, o.second), out = [], word = spec.word, C = {}, hot = o.home !== o.oldHome ? 0 : 1;
     function bmp(p) { if (!p) return null; var c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.px, p.w, p.h), 0, 0); return c; }
     function art(name) { return C[name] || (C[name] = bmp(pixels(spec, name, T))); }
     function push(node, i, n, x, y, w, h, img, more) { out.push(Object.assign({ node: node, i: i, n: n, x: x, y: y, w: w, h: h, img: img }, more || {})); }
-    var goalWord = o.word === 'GOAL!'; if (goalWord && spec.say) o = Object.assign({}, o, { word: spec.say });   // comp-look-v1: GOL and TOR where that is what they shout
     var hangul = o.word.length > 1 && o.word.charCodeAt(o.word.length - 2) > 0x1100;
     var face = Object.assign({}, word, { gap: hangul ? word.gh || 0 : word.gap || 0 });
     var mh = word.h * (kind === 2 ? .8 : 1), L = line(spec, face, o.word, word.w, mh);
@@ -198,11 +191,6 @@
       if (node.only && node.only.indexOf(kind) < 0 || node.lang && node.lang !== (o.en ? 'en' : 'ko')) return;
       var a, i, n = o.word.length, name = Array.isArray(node.n) ? node.n[kind] : node.n;
       if (node.k === 's') { if (node.side != null) name = node.n[(node.side === hot) ? 0 : 1]; if (!name) return; push(node, 0, 1, node.x, node.y, node.w || spec.art[name].w, node.h || spec.art[name].h, art(name)); }
-      else if (node.k === 'code') {
-        var tag = clubOf(spec, (o.names || [])[hot]).code, cl = tag && line(spec, Object.assign({}, word, { gap: word.gap || 0 }), tag, node.w, node.h);
-        if (cl) { a = paint(spec, word.ops, cl, 0, tag.length, kind, T, q, word.skew || 0); push(node, 0, 1, node.x + (node.w - a.uw) / 2, node.y - a.uh / 2, a.uw, a.uh, bmp(a)); }
-        else push(node, 0, 1, node.x + (node.w - spec.art[name].w) / 2, node.y - spec.art[name].h / 2, spec.art[name].w, spec.art[name].h, art(name));
-      }
       else if (node.k === 'word') {
         if (node.cells) {
           var cw = Math.min(node.cells.max, (node.cells.w - 8 * (n - 1)) / n), x0 = node.cells.x + (node.cells.w - (cw + 8) * n + 8) / 2, S = line(spec, face, o.word, 1e6, mh).s;
@@ -218,7 +206,6 @@
         var made = []; for (i = 0; i < n; i++) if (L.list[i]) { a = paint(spec, word.ops, L, i, i + 1, kind, T, q, word.skew || 0, word.pix && word.pix[hangul ? 1 : 0]); made.push([i, a]); }
         if (node.rev) made.reverse();
         made.forEach(function (m) {
-          if (spec.clubs && goalWord && m[0] === 1) { var pic = 'm-' + (clubOf(spec, (o.names || [])[hot]).art || 'ball'), s = spec.art[pic], z = L.h * .95 / Math.max(s.w, s.h), l = L.list[1]; return push(node, 1, n, px + ((l.x0 + l.x1) / 2 - L.left) * L.s - s.w * z / 2, py + (L.h - s.h * z) / 2, s.w * z, s.h * z, art(pic)); }
           push(node, m[0], n, px + m[1].x, py - spec.pad, m[1].uw, m[1].uh, bmp(m[1]));
         });
         if (node.shadow) made.forEach(function (m) { out.splice(0, 0, { node: { k: 's', tr: node.shadow }, i: m[0], n: n, x: px + m[1].x + spec.pad, y: word.floor - 9, w: m[1].uw - spec.pad * 2 + 24, h: 30, img: art('shadow') }); });
@@ -297,8 +284,55 @@
       g.restore();
     });
   }
+  // goal-bar-v1: the 16 leagues and cups are one bar that FM paints anew for every frame. The page asks for that very film (GoalBarFilm.cs) and only shows it.
+  var films = {};
+  function film(id, goal, en, w, still) {
+    var key = [id, goal, en ? 1 : 0, w, still ? 1 : 0].join('-');
+    return films[key] || (films[key] = fetch('/goalbar/' + key).then(function (r) { if (!r.ok) throw new Error('goalbar ' + id); return r.arrayBuffer(); }).then(function (buf) {
+      var len = new DataView(buf).getInt32(3, true), f = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 7, len))); f.pack = new Uint8Array(buf, 7 + len); if (still) delete films[key]; return f;
+    }).catch(function (e) { delete films[key]; throw e; }));
+  }
+  // The frames in turn, unpacked a few ahead: next() puts one more on r.c, false while it is still on its way.
+  function reel(f) {
+    var size = f.w * f.h * 4, c = document.createElement('canvas'), g, from = new Response(f.pack).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader(), px = new ImageData(f.w, f.h), at = 0, ready = [], held = 0, busy = false, r = { n: -1, c: c };
+    c.width = f.w; c.height = f.h; g = c.getContext('2d');
+    function fill() {
+      if (busy || held > size * 4) return; busy = true;
+      r.more = from.read().then(function (v) { busy = false; if (v.done) { held = Infinity; return; } ready.push(v.value); held += v.value.length; if (held < size) return fill() || r.more; fill(); }, function () { held = Infinity; });
+    }
+    r.next = function () {
+      if (held < size) { fill(); return false; }
+      while (at < size) { var top = ready[0]; if (!top) return false; var m = Math.min(top.length, size - at); px.data.set(m < top.length ? top.subarray(0, m) : top, at); at += m; held -= m; if (m < top.length) ready[0] = top.subarray(m); else ready.shift(); }
+      at = 0; r.n++; g.putImageData(px, 0, 0); fill(); return true;
+    };
+    r.stop = function () { held = Infinity; ready = []; from.cancel().catch(function () { }); };
+    return r;
+  }
+  function playBar(canvas, id, o, row) {
+    var still = o.at != null, w = still ? 40 : 70;
+    return film(id, KIND[o.kind] || 0, o.en, w, still).then(function (f) {
+      var g = canvas.getContext('2d'), pair = row && pairOf(row, o, 1.2), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, roll = reel(f), t0 = 0, dead = false, b = f.box, late = f.settle - .35 - 1.2, total = f.n / f.rate;
+      function show(t) {
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, (canvas.width - 1280 * z) / 2, (canvas.height / z / 2 - (pair ? 384 : b[1] + b[3] / 2)) * z);
+        g.drawImage(roll.c, b[0], b[1], b[2], b[3]);
+        var c = f.crests[roll.n] || []; for (var i = 0; i < 2; i++) { var img = o.crest && o.crest[i], d = c[i * 4 + 2]; if (img && c[i * 4 + 3] > .01) { g.globalAlpha = c[i * 4 + 3]; g.drawImage(img, c[i * 4] - d / 2, c[i * 4 + 1] - d / 2, d, d); g.globalAlpha = 1; } }
+        if (pair) drawPair(g, pair, t - late, still ? 99 : total - late);
+      }
+      function first() { return roll.next() ? null : roll.more.then(first); }
+      function step(now) {
+        if (dead || !canvas.isConnected) { roll.stop(); return; }
+        t0 = t0 || now; var t = (now - t0) / 1000, want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
+        while (roll.n < want && roll.next()) moved = true;
+        if (moved) show(roll.n / f.rate);
+        if (t < total) return void requestAnimationFrame(step);
+        roll.stop(); if (o.loop) { roll = reel(f); t0 = 0; requestAnimationFrame(step); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); canvas.dispatchEvent(new Event('goalfxend')); }
+      }
+      return Promise.resolve(first()).then(function () { if (still) { show(9); roll.stop(); } else requestAnimationFrame(step); return { stop: function () { dead = true; }, at: show }; });
+    });
+  }
   // Plays one scene on a canvas. Stops by itself when the canvas leaves the page.
   function play(canvas, id, o) {
+    if (BARS.indexOf(id) >= 0) return load('row-' + id).catch(function () { return null; }).then(function (row) { return playBar(canvas, id, o, o.men && row); });
     return Promise.all([load(id), o.men ? load('row-' + id).catch(function () { return null; }) : null]).then(function (both) {
       var spec = both[0], pair = both[1] && pairOf(both[1], o, 1.2), g = canvas.getContext('2d'), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = Math.max(settle(spec, list), pair ? 1.8 : 0), total = o.total || rest + 2.6, dead = false;
       function step(now) {
@@ -353,7 +387,7 @@
   }
   // Tiles show one still picture, painted once and kept. Only the big preview moves: goal, special goal, conceded, and again.
   function shop(root, d, en) {
-    running.forEach(function (r) { r.stop(); }); running = [];
+    running.forEach(function (r) { r.stop(); }); running = []; films = {};
     var ours = Y.ourCast(d, en), ink = clubInk(d && d.color), yarn = knitInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var list = [].slice.call(root.querySelectorAll('canvas[data-gx]'));
     if (Object.keys(stills).length > 60) stills = {};
@@ -362,7 +396,7 @@
         var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), only = c.hasAttribute('data-gxn'), first = +c.getAttribute('data-gxn') || 0   /* goal-foe-v1: the settings show one look, ours or against */, h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { var s = SCENES[n]; return Object.assign({ names: [d && d.club || '', ''], season: c.getAttribute('data-season') || '', club: /^(knit|tifo|tick)$/.test(id) ? yarn : ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m, i) { return { no: s.kind !== 'calm' ? ours.men[i].no : m[0], name: s.kind !== 'calm' && ours.men[i].real ? ours.men[i].n : en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: /^(knit|tifo|tick)$/.test(id) ? yarn : ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m, i) { return { no: s.kind !== 'calm' ? ours.men[i].no : m[0], name: s.kind !== 'calm' && ours.men[i].real ? ours.men[i].n : en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
           var n = first, run = null, dead = false;
           running.push({ stop: function () { dead = true; if (run) run.stop(); } });

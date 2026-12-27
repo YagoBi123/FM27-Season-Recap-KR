@@ -48,8 +48,10 @@ namespace SeasonReview
         internal (float X, float Y, float D, float O) CrestAt(int side, float at)
         {
             if (_s.Crests != null) return _s.Crests(side, at);
-            float p = OC(P(at, 2.12f, .35f)), h = _s.ScoreH; return (W * .63f + (side == 0 ? -1 : 1) * h * (2.05f + (1f - p) * .6f), H * _s.ScoreY, h * 1.08f, p * (1f - P(at, 3.98f, .2f)));
+            float p = OC(P(at, 2.12f, .35f)), h = _s.ScoreH; return (W * .63f + (side == 0 ? -1 : 1) * h * ((Two(side) ? 2.37f : 2.05f) + (1f - p) * .6f), H * _s.ScoreY, h * 1.08f, p * (1f - P(at, 3.98f, .2f)));
         }
+
+        private bool Two(int side) => side == 0 ? Home > 9 || OldHome > 9 : Away > 9 || OldAway > 9;   // two figures need more room
 
         // ---- moving ----
 
@@ -125,7 +127,7 @@ namespace SeasonReview
             t = at; c = at < Rest ? at - _s.From : at;
             g.Begin(w, h, w / W, into);
             f = 1f - P(t, 3.98f, .2f); m = IO(P(t, 1.45f, .48f)); u = Cl(t - .3f, 0f, 1.3f) * _s.Push; tt = t + Cl(t - .3f, 0f, 1.25f) * _s.Rush;
-            float Open(float d, float l) => t < Rest + .02f ? OC(P(c, d, l)) : 1f - IC(P(t, 4.32f - d * 1.5f, .24f));
+            float Open(float d, float l) => t < Rest + .02f ? OC(P(c, d, l)) : 1f - IC(P(t, 4.26f - d * 1.5f, .24f));
             _s.Behind?.Invoke();
             for (int i = 0; i < _s.Sweep.Length; i++) { float q = Open(i * .075f, .3f); if (q > 0f) Shutter(q, _s.Sweep[i]); }
             float p = _s.Cover?.Invoke() ?? Open(_s.Sweep.Length * .075f, .32f);
@@ -175,7 +177,7 @@ namespace SeasonReview
             g.Save(); g.Alpha *= p;
             for (int side = 0; side < 2; side++)
             {
-                int now = side == 0 ? Home : Away, old = side == 0 ? OldHome : OldAway; float x = cx + (side == 0 ? -1f : 1f) * (now > 9 || old > 9 ? .92f : .82f) * h;
+                int now = side == 0 ? Home : Away, old = side == 0 ? OldHome : OldAway; float x = cx + (side == 0 ? -1f : 1f) * (Two(side) ? .92f : .82f) * h;
                 void Figure(int v, float y)
                 {
                     string s = v.ToString(System.Globalization.CultureInfo.InvariantCulture); float k = Math.Min(1f, h * 1.06f / Wide(font, s));
@@ -186,7 +188,7 @@ namespace SeasonReview
             }
             g.Rect(cx - h * .24f * p, cy - h * .065f, h * .48f * p, h * .13f, col);
             // the minutes of a hat-trick, at the free end of the line
-            int skip = Math.Max(0, Marks.Length - 3), count = Marks.Length - skip; float wide = 50f, left = Math.Max(cx + h * 2.72f, W - 22f - count * (wide + 5f));
+            int skip = Math.Max(0, Marks.Length - 3), count = Marks.Length - skip; float wide = 50f, left = Math.Max(cx + h * (Two(1) ? 3.04f : 2.72f), W - 22f - count * (wide + 5f));
             for (int i = 0; i < count; i++)
             {
                 float q = OC(P(t, 2.6f + i * .09f, .26f)), x = left + i * (wide + 5f); if (q <= 0f) continue;

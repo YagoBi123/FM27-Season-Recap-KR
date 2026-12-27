@@ -36,6 +36,27 @@ namespace SeasonReview
             try { return LiveHub.Picture("complogo", null, comp.Trim()); } catch (Exception) { return null; }
         }
 
+        private static byte[] _partsOf; private static string _partsFor; private static System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> _parts;
+
+        /// <summary>goal-bar-v1: the logo in the flat parts a goal bar moves, or null when this file is not one we can take apart. Worked out once per logo, on a worker.</summary>
+        internal static System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> Parts(string set, string comp)
+        {
+            if (File(comp) is not { } png) return null;
+            lock (Gate)
+            {
+                if (ReferenceEquals(png, _partsOf) && set == _partsFor) return _parts;
+                System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> made = null;
+                try
+                {
+                    Plugin.LoadArtworkDecoder();
+                    var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => png)), 1024);
+                    if (p != null) { var pic = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(pic); made = GoalBarLogo.Parts(set, pic.W, pic.H, pic.Rgba); }
+                }
+                catch (Exception) { made = null; }
+                _partsOf = png; _partsFor = set; return _parts = made;
+            }
+        }
+
         /// <summary>The logo cut to what is drawn on it, top row first, with a thin rim so that it stands on a light and on a dark ground. No picture = Rgba null.</summary>
         internal static BoardArt.Picture Of(string comp)
         {
