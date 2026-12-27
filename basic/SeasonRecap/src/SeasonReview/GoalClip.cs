@@ -176,6 +176,7 @@ namespace SeasonReview
             _lastSig = sig;
             _note = "ok";
             string frame = sb.ToString();
+            GoalShot.Look();
             if (GoalFilm.On) GoalFilm.Near(OurEnd(frame, bp.x > 0.5f));
             lock (Gate) { int k = _n++ % Ring; Frames[k] = frame; Times[k] = Clock.ElapsedMilliseconds; }
             try { ShotTrack.Sample(frame, now, _rev, LiveMatch.MatchNow); }

@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
 
 namespace SeasonReview
 {
@@ -18,7 +17,7 @@ namespace SeasonReview
     /// </summary>
     internal static class GoalFilm
     {
-        private const int W = 960, H = 540, Slots = 72, StepMs = 70, AfterMs = 2200, GapMs = 700, SettleMs = 600, RestMs = 3000, FreshMs = 300;
+        private const int W = 960, H = 540, Slots = 72, StepMs = 70, AfterMs = 2200, GapMs = 700, RestMs = 3000, FreshMs = 300;
         /// <summary>The page's switch (설정 › 경기 중 › 골 장면 영상).</summary>
         internal static volatile bool On;
         private static bool _off, _ready;
@@ -36,7 +35,7 @@ namespace SeasonReview
         private static int _waiting;
         // film-calm-v1 (PC 12-28 07:14, FM went down as half-time opened, "Render Graph Execution error" while one camera was drawn by itself): only the camera of the moving match draws, never one FM
         // has just put up; nothing is drawn while FM's team report is open, and the pictures are given back later, two a frame.
-        private static int _eye, _scenes; private static long _eyeAt, _giveAt, _sceneAt, _freshTo;
+        private static long _giveAt, _freshTo;
         // What it costs: the game's own frame time with and without the camera drawing twice.
         private static double _with, _without, _draw; private static int _withN, _withoutN, _drawn;
 
@@ -92,11 +91,8 @@ namespace SeasonReview
                 _ready = true;
             }
             if (_name == null && now - _last > GapMs) while (Ring.Count > 0) Free.Push(Ring.Dequeue().Picture);   // another highlight: not part of this move
-            var cam = GoalShot.Eye();
-            if (cam == null) { _eye = 0; return; }   // the 2D view
-            if (!Calm(cam, now)) return;
-            if (cam.GetInstanceID() is var id && id != _eye) { _eye = id; _eyeAt = now; }
-            if (now - _eyeAt < SettleMs) return;   // a camera FM has just put up
+            var cam = GoalShot.Calm();
+            if (cam == null) return;   // the 2D view, or FM is changing scenes
             RenderTexture slot;
             if (Free.Count > 0) slot = Free.Pop();
             else if (Ring.Count + (_asked ? 1 : 0) < Slots) { slot = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { hideFlags = HideFlags.HideAndDontSave }; slot.Create(); }
@@ -109,15 +105,6 @@ namespace SeasonReview
             finally { cam.targetTexture = before; RenderTexture.ReleaseTemporary(view); }
             _draw += (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency; _drawn++;
             Ring.Enqueue((slot, now)); _last = now;
-        }
-
-        // FM is not putting a scene up or taking one away (the dressing room, the next highlight's stadium), and draws this camera itself.
-        private static bool Calm(Camera cam, long now)
-        {
-            int count = SceneManager.sceneCount; bool whole = cam.gameObject.scene.isLoaded;
-            for (int i = 0; whole && i < count; i++) whole = SceneManager.GetSceneAt(i).isLoaded;
-            if (!whole || count != _scenes) { _scenes = count; _sceneAt = now; }
-            return now - _sceneAt >= SettleMs;
         }
 
         // The data of a finished request lives for one frame, so this is asked every frame.
@@ -190,7 +177,7 @@ namespace SeasonReview
                 }
                 if (Busy) return;
                 if (_drawn > 0) Plugin.L.LogInfo("[goal-film] match over; " + Cost());
-                _with = _without = _draw = 0; _withN = _withoutN = _drawn = 0; _eye = 0;
+                _with = _without = _draw = 0; _withN = _withoutN = _drawn = 0;
             }
             catch (Exception) { _asked = false; _reading = default; Ring.Clear(); Free.Clear(); }
         }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SeasonReview
 {
@@ -25,6 +26,9 @@ namespace SeasonReview
         private static Texture2D _cpu;
         private static byte[] _rows;
         private static double _draw, _read;
+        // photo-calm-v1: a camera drawn by itself while FM changes scenes takes the whole game down (PC 12-28, the goal film at half-time).
+        private const int SettleMs = 600, LostMs = 1500;
+        private static int _eye, _scenes; private static long _eyeAt, _sceneAt, _lookAt;
 
         /// <summary>The picture's name for the clip, or null when none is taken.</summary>
         internal static string Take(string match, string run, char side, string hs, string @as, string min)
@@ -35,8 +39,8 @@ namespace SeasonReview
             long start = Stopwatch.GetTimestamp();
             try
             {
-                var cam = Eye();
-                if (cam == null) return null;   // the 2D view: the page draws the goal from its clip instead
+                var cam = Calm();
+                if (cam == null) return null;   // the 2D view, or FM is changing scenes: the page draws the goal from its clip instead
                 _rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 var before = cam.targetTexture;
                 try { cam.targetTexture = _rt; cam.Render(); }
@@ -83,6 +87,29 @@ namespace SeasonReview
         }
 
         private static double Since(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+
+        /// <summary>A sample of the moving match: how long the picture has been standing is kept up. Never throws.</summary>
+        internal static void Look()
+        {
+            if (_off || !On) return;
+            try { Calm(); } catch (Exception e) { Quit(e); }
+        }
+
+        /// <summary>The match camera while it is safe to draw it: no scene is coming or going, FM's team report is closed, and it has been the same
+        /// camera for a while. Asked at every sample of the moving match, so that the time is known when a goal goes in.</summary>
+        internal static Camera Calm()
+        {
+            long now = Environment.TickCount64;
+            if (now - _lookAt > LostMs) _eye = 0;   // nobody looked for a while
+            _lookAt = now;
+            var cam = PanelWatch.TeamReport ? null : Eye();
+            if (cam == null) { _eye = 0; return null; }
+            int count = SceneManager.sceneCount; bool whole = cam.gameObject.scene.isLoaded;
+            for (int i = 0; whole && i < count; i++) whole = SceneManager.GetSceneAt(i).isLoaded;
+            if (!whole || count != _scenes) { _scenes = count; _sceneAt = now; }
+            if (cam.GetInstanceID() is var id && id != _eye) { _eye = id; _eyeAt = now; }
+            return now - Math.Max(_sceneAt, _eyeAt) >= SettleMs ? cam : null;
+        }
 
         // The camera that draws the 3D match straight to the screen, as the broadcast graphics pick it (CastFeed).
         internal static Camera Eye()
