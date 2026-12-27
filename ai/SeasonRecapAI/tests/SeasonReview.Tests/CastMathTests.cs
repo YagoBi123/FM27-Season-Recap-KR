@@ -313,6 +313,23 @@ namespace SeasonReview.Tests
             var ring = Counted(Seen72, slices); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
         }
 
+        // jacob 12-28: "1초 만에 슛, 44m 전진", the corners of the line on his picture: 150 m of ball in one second.
+        private static readonly (double X, double Y)[] SeenOneSecond = { (37, 26), (60, 11), (79, 61), (56, 24), (80.5, 33) };
+
+        [Theory]
+        [InlineData(0, 250)] [InlineData(1, 250)] [InlineData(2, 250)] [InlineData(3, 250)] [InlineData(20, 250)] [InlineData(0, 400)] [InlineData(3, 400)]
+        public void The_shot_after_one_second_is_not_told(int slices, int step)
+        {
+            var ring = Counted(SeenOneSecond, slices, step); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
+        }
+
+        [Fact]
+        public void Time_and_distance_of_a_counter_fit_together()
+        {
+            CastPlay.Break Told(double from, int looks) { var way = new (double, double)[looks + 1]; for (int i = 0; i <= looks; i++) way[i] = (from + (88 - from) * i / looks, 34); var ring = Counted(way, 1); return CastPlay.Counter(ring, true, ring.Back(0).Ms); }
+            Assert.Null(Told(58, 5)); Assert.Null(Told(28, 9)); Assert.NotNull(Told(44, 10)); Assert.NotNull(Told(58, 9));   // 30 m in 1.25 s and 60 m in 2.25 s are not played by men
+        }
+
         private static (double X, double Y)[] Straight(params (double X, double Y)[] corners)
         {
             var all = new System.Collections.Generic.List<(double, double)>(); for (int i = 0; i + 1 < corners.Length; i++) for (int j = 0; j < 5; j++) all.Add((corners[i].X + (corners[i + 1].X - corners[i].X) * j / 5, corners[i].Y + (corners[i + 1].Y - corners[i].Y) * j / 5)); all.Add(corners[^1]); return all.ToArray();

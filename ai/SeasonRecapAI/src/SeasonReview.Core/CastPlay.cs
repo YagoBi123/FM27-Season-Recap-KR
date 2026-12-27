@@ -165,7 +165,7 @@ namespace SeasonReview
             if (!won) return null;
             var first = ring.Back(start); double fx = X(first.BallX, right);
             var b = new Break { Seconds = CastMath.Seconds(first, kick), Metres = sx - fx, Shooter = kick.No[man], Ms = kick.Ms };
-            if (b.Seconds > 10 || b.Seconds < 1 || b.Metres < 25) return null;
+            if (b.Seconds > 10 || b.Seconds < 2 || b.Metres < 25) return null;
             if (ring.Back(start - 4) is { } soon && Far(first.BallX, first.BallY, soon.BallX, soon.BallY) < .8) return null;   // a ball that lies still is a free kick, not a ball won
             var all = new List<Dot>(); double top = fx;
             for (int i = start; i >= shot; i--)
@@ -174,7 +174,7 @@ namespace SeasonReview
                 if (y is < .1 or > CastMath.Width - .1 || top - x > 12) return null;   // it went out, or back a long way: not straight to the shot
                 if (all.Count > 0) b.Run += Far(all[^1].X, all[^1].Y, x, y); all.Add(new Dot { X = x, Y = y });
             }
-            if (b.Run > 1.7 * Far(fx, all[0].Y, sx, sy) + 6 || b.Run / b.Seconds > 30) return null;   // round about, or faster than a ball goes
+            if (b.Run > 1.7 * Far(fx, all[0].Y, sx, sy) + 6 || b.Run / b.Seconds > 25) return null;   // round about, or faster than a ball goes from man to man
             Plain(all, 0, all.Count - 1, 2.5, b.Way);
             b.Foes.AddRange(Men(kick, 2, right));
             return b;
