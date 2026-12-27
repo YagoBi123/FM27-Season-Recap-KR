@@ -401,5 +401,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, still: still, photo: photo } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
 })();
