@@ -110,10 +110,10 @@ namespace SeasonReview
                 // They kick off, or FM's page of the break comes up under a card of the match: it goes out softly.
                 bool gone = _cast is CastDuel ? !CastBefore(m) : _cast is not (null or CastRace or CastBoard or { Break: true }) && (CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period));
                 if (gone && _castAt > now.AddSeconds(CastScene.Leave - _cast.Length)) _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
-                bool away = IsInFmMomentShowing || _open || _pkVisible || R3KickHold() && _cast is not (CastXi or CastDuel);
+                bool away = IsInFmMomentShowing || _open || _pkVisible || BarUp || R3KickHold() && _cast is not (CastXi or CastDuel);
                 if (_cast != null && (away || IsInFmGoalShowing && _cast is not (CastBoard or CastLead { WithGoal: true }) || !IsInFmGoalShowing && _cast is CastBoard or CastLead { WithGoal: true })) CutCast(now);
                 if (_cast is { Grass: true } && !CastOnGrass(m)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
-                if (look && chat) { if (CastOver(m) || GoalReplay || _pkVisible || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
+                if (look && chat) { if (CastOver(m) || GoalReplay || PkUp || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
                 if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
                 if (_cast == null && look && !away) PickCast(now, m);
                 if (look) SeatCastPath();

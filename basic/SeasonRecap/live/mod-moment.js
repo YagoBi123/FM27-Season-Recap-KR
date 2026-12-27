@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
-  var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6,
+  var LEN = { bar: 9.1, scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6,
     crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, islec: 6.4, novac: 6.4, fcutc: 6.4, termc: 6.4, duelc: 6.4, frostc: 6.4, medalc: 6.4, debutc: 6.4, balcony: 6.4, mural: 7, ring: 6.6, plane: 6.6, stay: 6.4, top: 5 };
   // comp-sets-v1: the scenes of a competition's own set, <set>w|c|s|m (dev/momentfx/art-comp.js)
   var COMPW = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)w$/, COMPC = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)c$/, COMPS = /^(seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)s$/, COMPM = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)m$/;
@@ -188,6 +188,7 @@
       var me = (d.table || []).filter(function (r) { return r.mine; })[0], inc = !!me && s.played != null && (+me.played || 0) > s.played, sim = X.sane(d, inc ? 0 : 1) ? X.sim(d) || [] : [];
       kind = clinch(sim, X.cut(d), s.opp, us, them, inc);
       if (kind && has(d, kind)) kind = '';
+      s.pts = me && me.points != null ? +me.points + (inc ? 0 : us > them ? 3 : us === them ? 1 : 0) : null;
       // It may be settled today by the other results: the win waits for them a little, so the day has one scene, not two.
       if (!kind && w.cup && now - s.over < RIVALS) { var may = clinch(sim, X.cut(d), s.opp, us, them, inc, !inc); if (may && !has(d, may)) return; }
     } else if (v.win && (isFinal(st) || X.final && X.final(d, m)) && L !== 1) {
@@ -205,7 +206,7 @@
     var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line; if (w.win === 'docuw') { var ep = episode(d, s); if (ep) H.text.epw = (d.season ? d.season + ', ' : '') + ep + ' 끝'; }
     var turns = [], next = function () { var f = turns.shift(); if (f) f(); else why(X, (v.win ? 'won' : 'not won') + ', worn: ' + X.worn()); };   // a scene switched off in FM is refused: the next one has its turn
     if (kind && w.cup) turns.push(function () { title(d, w, X, kind, comp, line, next); hero(d, w, X, kind, comp, s, us, them, s.pair); if (w.mom && !s.pair) mom(d, w, X, s, 0); });
-    else if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
+    else if (kind) title(d, w, X, kind, comp, line);   // no scene worn: FM tells it in the competition's bar (ReportPanel.InFmBar.cs) or refuses; the win below has its turn all the same
     turns.push(function () { if (!moment(d, w, X, s, v, kind, { us: us, them: them, league: league, st: st, sim: sim, inc: inc, comp: comp, leg: L }, next)) next(); });   // a special win goes before the plain one, never with it
     if (v.win && w.win) turns.push(function () { var pics = extras(d, w.win, m, X, H, mine, league && s) || { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }; play('w|' + s.id, w.win, 0, H, pics, true, next, s.pair); });
     if (w.mom) turns.push(function () { mom(d, w, X, s, 0); });
@@ -429,10 +430,11 @@
     mark(d, kind, comp);
     var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year, score: score || '', epc: epc(d, w, S && S.game && S.game.told && score ? S.game : null) };
     t.upper = up ? to || '상위 리그' : '';
-    var what = up ? t.upper + ' 승격' : nm + ' 우승';
+    var what = up ? t.upper + ' 승격' : nm + ' 우승', id = w.cup || 'bar';
+    if (kind !== 'cup' && score && S && S.game && S.game.pts != null) t.pts = String(S.game.pts);
     t.line = d.club + ', ' + what; t.line2 = what + (year ? ' · ' + year : '');
     if (kind !== 'cup') (d.table || []).filter(function (r) { return r.team && !r.mine; }).sort(function (a, b) { return (b.points || 0) - (a.points || 0); }).slice(0, 5).forEach(function (r, i) { t['r' + i] = r.team; t['p' + i] = String(r.points == null ? '' : r.points); });
-    play('t|' + S.who + '|' + tag(d, kind, comp), w.cup, 0, { club: d.color, on: up ? ['up'] : [], num: {}, text: t }, { u: X.crest(d), t: up ? '' : (COMPC.test(w.cup) ? '/img/comp/' : '/img/trophy/') + encodeURIComponent(nm), l: (/^(isle|nova)c$/.test(w.cup) || COMPC.test(w.cup)) && nm ? '/img/complogo/' + encodeURIComponent(nm) : '' }, false, refused);
+    play('t|' + S.who + '|' + tag(d, kind, comp), id, 0, { club: d.color, on: up ? ['up'] : [], num: {}, text: t }, { u: X.crest(d), t: up ? '' : (COMPC.test(id) ? '/img/comp/' : '/img/trophy/') + encodeURIComponent(nm), l: (/^(isle|nova)c$/.test(w.cup) || COMPC.test(w.cup)) && nm ? '/img/complogo/' + encodeURIComponent(nm) : '' }, false, refused);
   }
   // Settled on a day without our match, or a cup the final whistle did not name: once, and never for something older than this visit.
   function laterTitle(d, w, X, quiet) {
@@ -444,12 +446,12 @@
     T.forEach(function (t) {
       if (S.trophies[t.key]) return; S.trophies[t.key] = 1;
       var lg = norm(t.name) === norm(d.division), same = load(seenKey(d)).some(function (k) { var c = /\|cup:(.+)$/.exec(k); return c && k.indexOf((d.season || '') + '|') === 0 && (norm(t.name).indexOf(c[1]) >= 0 || c[1].indexOf(norm(t.name)) >= 0); });
-      if (quiet || !w.cup || lg || same) return;
+      if (quiet || lg || same) return;
       var o = S.game && S.game.m, now = d.liveMatch && d.liveMatch.match;   // only while its match is still on the screen; the score ties it to that match in FM
       if (!o || !now || !(now.live || now.done)) { mark(d, 'cup', t.name); return; }
       S.game.cup = true;
       title(d, w, X, 'cup', t.name, o.home + ' ' + num(o.hs) + ' : ' + num(o['as']) + ' ' + o.away);
-      var ours = o.home === d.club; hero(d, w, X, 'cup', t.name, S.game, num(ours ? o.hs : o['as']), num(ours ? o['as'] : o.hs), S.game.pair);
+      var ours = o.home === d.club; if (w.cup) hero(d, w, X, 'cup', t.name, S.game, num(ours ? o.hs : o['as']), num(ours ? o['as'] : o.hs), S.game.pair);
     });
   }
 

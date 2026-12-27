@@ -36,6 +36,8 @@ namespace SeasonReview
         private static volatile int _count;
 
         internal static int Count => _count;
+        /// <summary>bar-moments-v1: a competition's bar look is worn in FM, so a title without a bought scene (id "bar") is told there.</summary>
+        internal static volatile bool Bars;
         private static readonly Regex Name = new("^[a-z]{2,10}$", RegexOptions.CultureInvariant);
 
         internal static Armed Save
@@ -167,7 +169,7 @@ namespace SeasonReview
 
         private static bool Add(Play play)
         {
-            if (play == null || InFmCfg.MomentIsOff(SwitchOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
+            if (play == null || play.Id == "bar" && !Bars || InFmCfg.MomentIsOff(SwitchOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
             if (play.With != null && InFmCfg.MomentIsOff("mom")) play.With = null;
             // He has his own half then: a win that also names him would say it twice.
             if (play.With != null) foreach (var twice in new[] { "mom", "rate", "stats" }) { play.Text.Remove(twice); play.Marks.Remove(twice); }

@@ -90,6 +90,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     await run('draw with our MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 1, 88) }, { m: done(1, 1, 94, 'FullTime', star) }] }, 'card:');
     await run('defeat with our MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 2, 88) }, { m: done(1, 2, 94, 'FullTime', star) }] }, 'card:');
     await run('a title keeps win and MOM away', cupday, 'lift:');
+    await run('no title scene worn: FM is asked for the bar, the win keeps its turn', Object.assign({}, cupday, { worn: 'win-scarf' }), 'scarf:2-0 bar:');
+    refuse = ['t']; await run('no title scene worn and no bar in FM: the win alone', Object.assign({}, cupday, { worn: 'win-scarf' }), 'scarf:2-0'); refuse = [];
     const duo = (name, o, want) => run(name, Object.assign({ league: 1, comp: base.division }, o), want);
     await duo('FM names our MOM a second late', { steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94), wait: 900 }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'scarf:2-1 + card');
     await duo('FM names him too late: the win alone', { end: 900, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94), wait: 2700 }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'scarf:2-1');

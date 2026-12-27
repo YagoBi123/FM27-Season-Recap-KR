@@ -123,6 +123,7 @@ namespace SeasonReview
                 for (int i = 0; i < _subQueue.Count; ++i)
                 {
                     var q = _subQueue[i]; if (!q.Due(d)) continue;
+                    if (_barsOn) { _subQueue.RemoveAt(i); SubBar(d, q); break; }   // bar-moments-v1: all of them at once, in the competition's look
                     var pair = q.Pairs[0];
                     q.Pairs.RemoveAt(0);
                     if (q.Pairs.Count == 0) _subQueue.RemoveAt(i);

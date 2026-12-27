@@ -31,7 +31,7 @@ namespace SeasonReview
             internal readonly Dictionary<string, Texture2D> Pictures = new();
             internal readonly List<FxSlot> Slots = new();
             internal VisualElement Root; internal LabPart Stage;
-            internal bool Active, Settled, Broken, Warming; internal int Warmed = -1, WarmClub = -1;
+            internal bool Active, Settled, Broken, Warming, Held; internal int Warmed = -1, WarmClub = -1;
             internal DateTime Asked;
             internal Texture2D Home, Away;
             internal BarPlay Bar;   // goal-bar-v1: a competition's bar, one repainted picture instead of the slots
@@ -206,20 +206,23 @@ namespace SeasonReview
         // Called by StartGoalLab once the goal's kind, word and scores are known. False = the data-lab plate plays.
         private bool StartGoalFx(GoalLab g)
         {
-            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if (one.Root != null) SetScorerDisplay(one.Root, false); }
             var fx = _fx;
+            // The call of a check takes the bar over as it stands: the check's last picture stays until the first one of the call is painted.
+            bool held = fx is { Active: true, Live.Bar.Plate: "check", Broken: false } && g.Kind is LabKind.Stands or LabKind.Cancel;
+            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if ((!held || one != fx) && one.Root != null) SetScorerDisplay(one.Root, false); }
             if (fx == null) return false;
             if (fx.Broken || fx.Art == null || fx.Root == null || fx.Id != GoalFxId || !fx.Art.Has(g.Text) || g.Home < 0 || g.Away < 0) { ShowGoalFx(); return false; }
             bool against = g.Kind == LabKind.Against, cancel = g.Kind == LabKind.Cancel, check = g.Kind == LabKind.Check;
-            fx.Warming = false; fx.Live = null; fx.Settled = false; fx.Asked = DateTime.UtcNow;
+            fx.Warming = false; fx.Live = null; fx.Settled = false; fx.Held = held; fx.Asked = DateTime.UtcNow;
             PaintGoalFx(fx, new GoalFxArt.Call
             {
                 Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
-                Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Side = _igHomeScored ? 0 : 1, Word = g.Text,
+                Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Side = _igHomeScored ? 0 : 1, Word = check && fx.Art.IsBar ? SceneWords.English ? "CHECK" : "확인 중" : g.Text,
                 English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "", HomeName = _igHomeRaw ?? "", AwayName = _igAwayRaw ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
                 Club = GoalFxClub(fx.Id), Sharp = GoalFxSharp(),
-                Plate = against ? "against" : cancel ? "cancel" : check ? "check" : g.Kind == LabKind.Stands ? "stands" : null
+                Plate = against ? "against" : cancel ? "cancel" : check ? "check" : g.Kind == LabKind.Stands ? "stands" : g.Kind == LabKind.Hat && fx.Art.IsBar ? "hat" : null,
+                Doubt = _igHomeScored ? 0 : 1, Held = held
             });
             fx.Active = true;
             ShowGoalFx();
@@ -234,12 +237,12 @@ namespace SeasonReview
             if (g?.Stage == null || _fx?.Root == null) return;
             bool on = GoalFxActive;
             SetScorerDisplay(g.Stage.Box, !on && !FoeLineUp);
-            SetScorerDisplay(_fx.Root, on && _fx.Live != null);
+            SetScorerDisplay(_fx.Root, on && (_fx.Live != null || _fx.Held));
         }
 
         private void DressGoalFx(GoalFx fx)
         {
-            var scene = fx.Live = fx.Next; fx.Next = null;
+            var scene = fx.Live = fx.Next; fx.Next = null; fx.Held = false;
             if (fx.Bar != null) { BindGoalFxCrests(); LayoutGoalFx(); return; }
             while (fx.Slots.Count < scene.Items.Count) AddFxSlot(fx);
             for (int i = 0; i < fx.Slots.Count; i++)

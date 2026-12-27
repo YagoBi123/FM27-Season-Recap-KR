@@ -59,7 +59,7 @@ namespace SeasonReview {
             try {
                 _pkFrames++;
                 var m = LiveMatch.MatchNow;
-                if (m == null && (_pkVisible || _pkEnded) && LiveMatch.FullTimeNow is { } ft &&
+                if (m == null && (PkUp || _pkEnded) && LiveMatch.FullTimeNow is { } ft &&
                     ft.date == _pkDate && ft.home == _pkHome && ft.away == _pkAway) m = ft;
                 if (m == null) {
                     if (_pkObject != null || _pkSteps != null) HideInFmPk("no live match");
@@ -237,7 +237,7 @@ namespace SeasonReview {
                 || p.Equals("Pens", StringComparison.OrdinalIgnoreCase) || p.Contains("승부", StringComparison.Ordinal);
             bool marked = PkNumbers(p, out int bh, out int ba) || PkNumbers(m.mscore, out bh, out ba);
             if (!pk && !(marked && Whole(m.hs) >= 0 && Whole(m.hs) == Whole(m.@as))
-                && !(now != default && _pkVisible && (m.done || IsFullTimePeriod(p)))) return false;
+                && !(now != default && PkUp && (m.done || IsFullTimePeriod(p)))) return false;
             bool track = now != default, live = !m.done && !IsFullTimePeriod(p);
             string source = marked ? "score" : "inc";
             int sh = PkSingle(m.hs), sa = PkSingle(m.@as);
@@ -313,6 +313,7 @@ namespace SeasonReview {
                 _pkEnded = true; _pkEndAt = now;
             }
 
+            if (PensBar(now, m)) { SetPkVisible(false); return; }   // bar-moments-v1
             if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
             if (_pkCard == null) return;
 

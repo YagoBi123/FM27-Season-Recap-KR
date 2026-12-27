@@ -80,7 +80,7 @@ namespace SeasonReview
             bool rests = scene.Bar.Resting(age, total);
             if (p.Job != null || p.Back == null || rests && p.Rests) return;   // it stands still: no painting, no writes until it closes
             // Once everything is in place only the pattern drifts: half as many pictures. The slow way of handing pixels over also gets fewer.
-            float wait = _uploadPointer == null ? .045f : age > scene.Settle && total - age > .6f ? .03f : 0f; if (age - p.Step < wait && age >= p.Step) return;
+            float wait = _uploadPointer == null ? .045f : age > scene.Settle && total - age > .6f ? .03f : 0f; wait = Mathf.Max(wait, scene.Bar.Calm(age)); if (age - p.Step < wait && age >= p.Step) return;
             p.Rests = rests; p.Step = age;
             float next = p.Next = scene.Bar.Clock(Mathf.Min(age + Mathf.Clamp(Time.unscaledDeltaTime, .004f, .05f), total), total);
             var into = p.Back; var bar = scene.Bar; int w = scene.BarW, h = scene.BarH;

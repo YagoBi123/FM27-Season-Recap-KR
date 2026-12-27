@@ -14,7 +14,7 @@ namespace SeasonReview
         private const double CalmGap = 60, CalmShort = 25, CalmBoard = 3, CalmMost = 20;
         private DateTime _calmBusy;
 
-        private bool PieceUp => IsInFmGoalShowing || IsInFmScorerShowing || _cast != null || IsInFmMomentShowing || _pkVisible;
+        private bool PieceUp => IsInFmGoalShowing || IsInFmScorerShowing || _cast != null || IsInFmMomentShowing || _pkVisible || BarUp;
 
         /// <summary>No piece has been up for so many seconds. Called every frame of a match by TickPauseHold.</summary>
         private bool Calm(DateTime now, double seconds)

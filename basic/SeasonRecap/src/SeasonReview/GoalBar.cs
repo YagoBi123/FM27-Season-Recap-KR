@@ -29,9 +29,6 @@ namespace SeasonReview
         /// <summary>plate: null for a goal of ours. Every other plate of a competition starts from its goal scene (PlateOf) and changes what it needs.</summary>
         internal GoalBar(string id, string plate = null) { Id = id; Plate = plate; _s = SceneOf(id); if (plate != null) _s = PlateOf(plate, _s); W = _s.W; H = _s.H; }
 
-        // The plain quiet look, for a plate without a scene of its own: no big entrance, no beams, little colour.
-        private Scene PlateOf(string plate, Scene s) { if (plate == "stands") return s; s.From = Quiet; s.Grey = .72f; s.Beat = null; return s; }
-
         // ---- the clock ----
 
         private const float Rest = 3.92f, Closing = .55f, Quiet = 1.3f;
@@ -40,14 +37,14 @@ namespace SeasonReview
         /// <summary>Seconds since the start into the scene's own time. The moves run out softly and rest; the last half second closes the bar.</summary>
         internal float Clock(float age, float total)
         {
-            float left = total - age; if (left < Closing) return Rest + .03f + (4.5f - Rest - .03f) * Math.Clamp(1f - left / Closing, 0f, 1f);
+            _age = age; _total = total; float left = total - age; if (left < Closing) return Rest + .03f + (4.5f - Rest - .03f) * Math.Clamp(1f - left / Closing, 0f, 1f);
             float a = age + _s.From; return a <= 3.3f ? a : 3.3f + .62f * (1f - MathF.Exp(-(a - 3.3f) / .62f));
         }
-        internal bool Resting(float age, float total) => total - age >= Closing && age + _s.From > 6.4f;
+        internal bool Resting(float age, float total) => !_s.Lives && total - age >= Closing && age + _s.From > 6.4f && age > Settle;
         /// <summary>Where a club's crest stands at this time: its middle and its side in units of the bar, and how much of it is to be seen. The crests are the game's own pictures and lie over the bar.</summary>
         internal (float X, float Y, float D, float O) CrestAt(int side, float at)
         {
-            if (_s.Crests != null) return _s.Crests(side, at);
+            if (_s.Crests != null) { _t = at; return _s.Crests(side, at); }
             float p = OC(P(at, 2.12f, .35f)), h = _s.ScoreH; return (W * .63f + (side == 0 ? -1 : 1) * h * ((Two(side) ? 2.37f : 2.05f) + (1f - p) * .6f), H * _s.ScoreY, h * 1.08f, p * (1f - P(at, 3.98f, .2f)));
         }
 
@@ -101,8 +98,10 @@ namespace SeasonReview
             internal float W, H, Push = 1.9f, Rush = 2f, Late = 1.76f, Step = .11f, WordY = .36f, ScoreY = .785f, ScoreH = 47f;
             internal int Back, Ink = 0xffffff; internal int[] Sweep = Array.Empty<int>(); internal char Open; internal Type Font, Figures; internal float[] X; internal bool Inward, Outward;
             internal float From, Done = 2.9f, Grey;   // From: the scene's time at the start; Done: when it is complete; Grey: how much colour is taken out
+            internal Action Bare;    // in place of the whole bar
             internal Action Words;   // in place of the word and the score
             internal Func<int, float, (float X, float Y, float D, float O)> Crests;
+            internal bool Lives; internal Func<int, Line> Lines;   // Lives: never at rest, something on it always moves
             internal string[] Needs = Array.Empty<string>();
             internal char Shut; internal Func<float> Cover; internal Action Behind, Front;   // where a competition opens in its own way
             internal Action Under, Hero, Side; internal Action<float> Beat; internal Action<Letter> Move;
@@ -128,6 +127,7 @@ namespace SeasonReview
             g.Begin(w, h, w / W, into);
             f = 1f - P(t, 3.98f, .2f); m = IO(P(t, 1.45f, .48f)); u = Cl(t - .3f, 0f, 1.3f) * _s.Push; tt = t + Cl(t - .3f, 0f, 1.25f) * _s.Rush;
             float Open(float d, float l) => t < Rest + .02f ? OC(P(c, d, l)) : 1f - IC(P(t, 4.26f - d * 1.5f, .24f));
+            if (_s.Bare != null) { _s.Bare(); g.Finish(flip, 0f); return; }
             _s.Behind?.Invoke();
             for (int i = 0; i < _s.Sweep.Length; i++) { float q = Open(i * .075f, .3f); if (q > 0f) Shutter(q, _s.Sweep[i]); }
             float p = _s.Cover?.Invoke() ?? Open(_s.Sweep.Length * .075f, .32f);

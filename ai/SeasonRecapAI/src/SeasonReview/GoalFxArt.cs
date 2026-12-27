@@ -70,7 +70,7 @@ namespace SeasonReview
         {
             internal int Kind, Home, Away, OldHome, OldAway, Club, Side = 1; internal bool English; internal string Word = "", Head = "", Season = "", Minute = "", HomeName = "", AwayName = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
             internal BoardArt.Picture Logo; internal string LogoOf;   // comp-mark-v1: stands where our emblem (the sprite em) stands
-            internal string Plate; internal Dictionary<string, GoalBarInk.Shape> Parts; internal byte[] Into; internal bool Warm;   // goal-bar-v1: which plate of the competition, its logo in flat parts, memory to paint in, a rehearsal
+            internal string Plate; internal Dictionary<string, GoalBarInk.Shape> Parts; internal byte[] Into; internal bool Warm; internal int Doubt; internal bool Held; internal Action<GoalBar> Set;   // goal-bar-v1: Doubt = the side a check is about, Held = the bar of the check is still up; which plate of the competition, its logo in flat parts, memory to paint in, a rehearsal
         }
 
         internal sealed class Scene
@@ -89,6 +89,8 @@ namespace SeasonReview
         internal bool HasMark => IsBar || _sprites.ContainsKey("em");
         internal bool IsBar { get; private set; }
         private float _barY, _barZ;
+        /// <summary>How large one unit of a bar is in the scene's 1280 wide space.</summary>
+        internal float BarScale => _barZ;
 
         // ---- reading ----
 
@@ -362,12 +364,15 @@ namespace SeasonReview
         private readonly Dictionary<(string, char), GoalBar.Glyph?> _barLetters = new();
         internal GoalBar.Glyph? BarLetter(string face, char c)
         {
+            lock (_barLetters)   // the goal's bar and another one may be painted at the same time
+            {
             if (_barLetters.TryGetValue((face, c), out var made)) return made;
             if (_fonts.TryGetValue(face, out var font) && font.Map.TryGetValue(c, out var g))
             {
                 float e = g.Em; made = new GoalBar.Glyph(font.Shape(g), g.Adv / e, g.Ox / e, g.Top / e, g.W / e, g.H / e);
             }
             return _barLetters[(face, c)] = made;
+            }
         }
 
         private sealed class Letter { internal Font Font; internal Glyph G; internal float X, Top, W, H, X0, X1; }
@@ -558,8 +563,9 @@ namespace SeasonReview
             var bar = new GoalBar(Id, call.Plate)
             {
                 Letters = BarLetter, Word = call.Word == "GOAL!" ? "GOAL" : call.Word, Home = call.Home, Away = call.Away, OldHome = call.OldHome, OldAway = call.OldAway, Marks = call.Marks,
-                Logo = call.Parts, Whole = call.Parts != null ? null : call.Logo.Rgba != null ? ShapeOf(call.Logo) : _ownMark
+                Doubt = call.Doubt, Fresh = !call.Held, More = call.Plate == "check" ? "VAR" : "", Logo = call.Parts, Whole = call.Parts != null ? null : call.Logo.Rgba != null ? ShapeOf(call.Logo) : _ownMark
             };
+            call.Set?.Invoke(bar);
             float w = bar.Width * _barZ, h = bar.Height * _barZ, x = 640f - w / 2f, y = _barY - h, q = Math.Min(call.Sharp, 1240f / w);
             var scene = new Scene { Call = call, Bar = bar, Settle = bar.Settle, BarW = (int)MathF.Round(w * q), BarH = (int)MathF.Round(h * q) };
             int size = scene.BarW * scene.BarH * 4; scene.BarPx = call.Into?.Length == size ? call.Into : new byte[size];
@@ -568,7 +574,7 @@ namespace SeasonReview
             var still = new Node { Tracks = Array.Empty<Track>() }; scene.Items.Add(new Item { Node = still, N = 1, X = x, Y = y, W = w, H = h, Key = "bar" });
             for (int side = 0; side < 2; side++)
             {
-                var c = bar.CrestAt(side, 3.5f);
+                var c = bar.CrestSeat(side);
                 scene.Items.Add(new Item { Node = new Node { Part = Part.Crest, Tracks = Array.Empty<Track>() }, N = 1, Side = side, X = x + (c.X - c.D / 2f) * _barZ, Y = y + (c.Y - c.D / 2f) * _barZ, W = c.D * _barZ, H = c.D * _barZ });
             }
             return scene;
