@@ -137,6 +137,8 @@ namespace SeasonReview
             }
             return true;
         }
+        /// <summary>No other moment of the match has begun since then: what was read there belongs to the play that is on the screen, and to the minute on the clock.</summary>
+        internal static bool Fresh(Ring ring, long ms) { for (int i = 0; ring.Back(i) is { } l && l.Ms > ms; i++) if (l.Cut) return false; return true; }
         private static double Way(double ax, double ay, double bx, double by) => Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
         /// <summary>Seconds of the match between two looks: by FM's clock where it is known, since a clip can run faster than real time.</summary>
@@ -186,7 +188,7 @@ namespace SeasonReview
             }
             if (path.Touches.Count < 2) return null;
             Measure(path);
-            path.Seconds = Math.Max(0, (net.Ms - path.Touches[0].From) / 1000d);
+            path.Seconds = Math.Max(0, Seconds(first, net));
             path.Beaten = Math.Max(0, Ahead(first, right) - Ahead(last, right));
             return path;
         }
@@ -321,7 +323,7 @@ namespace SeasonReview
             to = 1; while (to < 4 && Step(to) is >= 0 and < Fast) to++;   // it came down within the last second
             from = to;
             while (Step(from) is >= Fast and < 14) from++;         // 14 m in a quarter of a second is a jump of the picture
-            if (from - to < 3 || Step(from) >= 14) return false;
+            if (from - to < 3 || Step(from) is < 0 or >= 14) return false;   // where it was kicked has to be seen, not only a ball that is in the air already when a clip begins
             var first = ring.Back(from); var last = ring.Back(to);
             metres = Math.Sqrt((last.BallX - first.BallX) * (last.BallX - first.BallX) + (last.BallY - first.BallY) * (last.BallY - first.BallY));
             double way = 0; for (int i = to; i < from; i++) way += Step(i);

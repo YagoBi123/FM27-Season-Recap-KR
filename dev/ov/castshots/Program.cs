@@ -33,7 +33,7 @@ internal static class Program
         yield return new CastSprint { S = run, Name = "윤태오", When = "58′", Best = "오늘 가장 긴 질주", Was = "전 34m" };
         var solo = new CastPlay.Solo(); solo.Way.AddRange(new[] { D(58, 22), D(66, 26), D(74, 30), D(83, 33) }); foreach (var (no, x, y) in new[] { (4, 63d, 23d), (6, 71d, 31d), (3, 79d, 30d) }) { solo.Who.Add(no); solo.Beaten.Add(D(x, y, true)); }
         yield return new CastDribble { S = solo, Name = "서도윤", Turn = 2, When = "58′" };
-        var back = new CastPlay.Back { Seconds = 3, X = 78, Y = 28, Metres = 27, Men = 3 }; back.Ours.AddRange(new[] { D(76, 27, true), D(80, 31, true), D(79, 24, true), D(66, 40) }); back.Foes.AddRange(new[] { D(82, 28), D(88, 36) }); yield return new CastBack { S = back, When = "31′" };
+        var back = new CastPlay.Back { Seconds = 3, X0 = 66, Y0 = 20, X = 78, Y = 28, Metres = 27, Men = 3 }; back.Ours.AddRange(new[] { D(76, 27, true), D(80, 31, true), D(79, 24, true), D(66, 40) }); back.Foes.AddRange(new[] { D(82, 28), D(88, 36) }); yield return new CastBack { S = back, When = "31′" };
         var sweep = new CastPlay.Out { X = 23, Y = 30, Metres = 23 }; sweep.Foes.AddRange(new[] { D(26, 33), D(38, 24) }); yield return new CastKeeper { S = sweep, Name = "한지우", When = "39′" };
         var ghost = new CastGhost { S = run, Name = "윤태오", When = "67′" }; ghost.Foes.AddRange(new[] { D(84, 38), D(88, 30), D(92, 36) }); yield return ghost;
         var reel = new CastPlay.Reel { Metres = 17, No = 9 };

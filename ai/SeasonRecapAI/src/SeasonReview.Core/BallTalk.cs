@@ -29,6 +29,7 @@ namespace SeasonReview
         internal static bool Feed(CastMath.Ring ring, int attack, long now)
         {
             if (ring.Back(0) is not { } l || now - l.Ms > 1200) { _scare = 0; return false; }   // the picture stands still
+            if (l.Cut) { _scare = _side = 0; return false; }   // one-play-v1: FM runs on to another moment, and between two clips every look is one
             if (now < _until) { _side = Zone(l, attack); return false; }
             if (now - _penAt > 60000 && CastPlay.Spot(ring) is { } pen) { _penAt = now; return Tell(pen.Ours ? "penU" : "penT", now); }
             if (attack == 0) { _side = 0; return false; }

@@ -495,6 +495,12 @@ namespace SeasonReview
         {
             var (x, y, e, at) = Head(k, c, big, cap, title, sub, t); var p = new CastPitch(k, x, y + Top, Wide, High - Top, e, Math.Clamp(from, 0, 58)); p.Ground(10); return (p, x, y, e, at);
         }
+        /// <summary>Which men are whose, at the right end of the second line.</summary>
+        protected static void Sides(CastInk k, CastTone c, float x, float y, float e, int foe)
+        {
+            float at = x + Wide - 11 - 2 * 51 + 6; One(0xffffff, "우리"); One(foe, "상대");
+            void One(int rgb, string who) { k.Dot(at, y + 37, 6.4f, rgb == 0xffffff ? 0x1c0b2e : 0xffffff, e); k.Dot(at, y + 37, 5, rgb, e); k.Say(who, at + 10, y + 37, 36, 14.5f, c.On, e); at += 51; }
+        }
         protected static string M(double metres) => Math.Round(metres).ToString("0", CultureInfo.InvariantCulture) + "m";
 
         /// <summary>An arrow between two words: FM's font may have none.</summary>
