@@ -2437,3 +2437,13 @@ body.v6 :is(.mompop,.scb-box) .cb-kicker,html[data-theme=light] .st-ov .sv-nav b
 #view-review#view-review .dh-club .dh-stand{flex:0 1 auto;min-width:0}
 #view-review#view-review .dh-club .dh-stand svg{flex:0 1 auto;min-width:0}
 #view-review#view-review .dh-club .dh-stand>div{flex:none}
+
+/* low-paper-v1: in a laptop window the paper itself starts higher; slimmer rows, nothing hidden */
+@media (max-height:820px) and (min-width:1100px){
+body.v6 #view-story .ch6-bar{padding-block:5px;margin-bottom:6px}
+body.v6 #view-stand .jg-v .ol-vhead{padding-block:4px;margin-bottom:6px}
+body.v6 #view-stand .jg-v .ol-row{margin-bottom:8px}
+body.v6 #view-stand .jg-v .ol-card{min-height:0;padding-block:6px}
+body.v6 #view-stand .jg-v .jg-tabs{margin-bottom:8px}
+body.v6 #view-stand .jg-v .jg-tabs button{padding-block:6px}
+}
