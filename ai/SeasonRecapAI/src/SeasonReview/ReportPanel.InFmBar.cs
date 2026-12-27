@@ -43,6 +43,10 @@ namespace SeasonReview
         private bool BarUp => _barPlaying;
         private bool PkUp => _pkVisible || BarIs("pens");
         private bool BellOn => _barsOn && _igOn && !InFmCfg.MomentIsOff("bell");
+        // Subs, sendings-off and the shoot-out belong to the look he wears: they have their own switch and do not ask for the older small cards, which are off for many (PC 12-28).
+        private bool LowOn => _barsOn && !InFmCfg.MomentIsOff("change");
+        private bool SubsOn => _barsOn ? LowOn : _subcardOn;
+        private bool PensOn => _pktrackOn || _barsOn && !InFmCfg.MomentIsOff("pens");
         private bool KickWorn => InFmMomentStore.Wears("live") && !InFmCfg.MomentIsOff("kick");   // a kick-off or red card scene of the coin shop keeps its place
         private InFmMover BarMover(BarShow s) => s.Kind == "pens" ? _mvBarPens : s.Middle ? _mvBarMid : _mvBarLow;
 
@@ -130,7 +134,7 @@ namespace SeasonReview
                     var told = (side == 0 ? m.hInc : m.aInc)?.LastOrDefault(i => i?.p == p.name && LiveMatch.IsRedIncidentForSide(i, men));
                     if (told != null && !BarSeen(m, told)) continue;   // FM's picture has not come to it yet
                     _barReds.Add(side + p.name);
-                    if (!first && _subcardOn && !KickWorn && m.replay != "True") WantBar(RedBar(m, side, p.name, FormatMinute(told?.time ?? CardMinute(m.time, m.period)), 11 - off));
+                    if (!first && LowOn && !KickWorn && m.replay != "True") WantBar(RedBar(m, side, p.name, BarMinute(told?.time ?? CardMinute(m.time, m.period)), 11 - off));
                     off++;
                 }
             }
@@ -153,12 +157,12 @@ namespace SeasonReview
 
         private static string BarSay(string korean, string english) => SceneWords.English ? english : korean;
         private static string BarName(string name) => NoEmoji(FtName(name));
+        private static string BarMinute(string raw) => FormatMinute(raw).Replace('′', '\'');   // the painter's face has no prime
         private static int BarGoals(string raw) => Math.Max(0, Whole(raw));
 
         private BarShow KickBar(LiveMatch.Detail m)
         {
-            int home = BarKit(m.HomePrimary, 0xc8142b), away = BarKit(m.AwayPrimary, 0x7d1128);
-            var show = new BarShow { Kind = "kick", Plate = "kickoff", Wait = 900, Lines = new[] { NoEmoji(m.home), NoEmoji(m.away) }, Set = b => { b.HomeColour = home; b.AwayColour = away; } };
+            var show = new BarShow { Kind = "kick", Plate = "kickoff", Wait = 900, Lines = new[] { NoEmoji(m.home), NoEmoji(m.away) }, Set = b => { var (home, away) = BarTones(m.mineHome); b.HomeColour = home; b.AwayColour = away; } };
             if (m.SecondLeg && m.AggHome is int h && m.AggAway is int a)
             {
                 show.FootX = .27f; show.FootW = .46f; show.FootAt = 2.5f; show.Accent = true;
@@ -167,11 +171,21 @@ namespace SeasonReview
             }
             return show;
         }
-        // White letters or dark ones, the bar chooses; only a colour in between is brought down so that one of them reads.
-        private static int BarKit(string raw, int other)
+        // FM gives no club colours with a match, so each crest tells its own; a crest without a colour is slate. Two alike: the other side takes a neutral one, ours stays.
+        private readonly int[] _barTone = { -1, -1 }; private bool _barTonesRead;
+        private (int, int) BarTones(bool mineHome)
         {
-            var c = BoardColor(raw, Pc((byte)(other >> 16), (byte)(other >> 8), (byte)other)); int rgb = BandRgb(c);
-            return GoalBar.InkOn(rgb) != 0xffffff ? rgb : BandRgb(DarkenForContrast(c, .18f));
+            int ours = _barTone[mineHome ? 0 : 1], theirs = _barTone[mineHome ? 1 : 0]; if (ours < 0) ours = 0x3f4a63; if (theirs < 0) theirs = 0x5e6369;
+            theirs = Convert.ToInt32(LiveMatch.ApartColour("#" + ours.ToString("x6"), "#" + theirs.ToString("x6")).Substring(1), 16);
+            return mineHome ? (BarKit(ours), BarKit(theirs)) : (BarKit(theirs), BarKit(ours));
+        }
+        // White letters or dark ones, the bar chooses; only a colour in between is brought down so that one of them reads. Runs on the painter's worker: plain numbers only.
+        private static int BarKit(int rgb)
+        {
+            if (GoalBar.InkOn(rgb) != 0xffffff) return rgb;
+            static float Lin(int v) { float q = v / 255f; return q <= .03928f ? q / 12.92f : MathF.Pow((q + .055f) / 1.055f, 2.4f); }
+            for (int i = 0; i < 24 && .2126f * Lin(rgb >> 16) + .7152f * Lin(rgb >> 8 & 255) + .0722f * Lin(rgb & 255) > .18f; i++) rgb = (int)((rgb >> 16) * .94f) << 16 | (int)((rgb >> 8 & 255) * .94f) << 8 | (int)((rgb & 255) * .94f);
+            return rgb;
         }
 
         private BarShow BellBar(LiveMatch.Detail m, string at)
@@ -205,7 +219,7 @@ namespace SeasonReview
         /// <summary>All who changed at once; the ordinary card is not shown then.</summary>
         private void SubBar(LiveMatch.Detail d, SubBatch q)
         {
-            int n = Math.Min(5, q.Pairs.Count); bool ours = q.Home == d.mineHome; string club = NoEmoji(ShortClub(q.Home ? d.home : d.away)), minute = FormatMinute(ScoreText(q.Minute));
+            int n = Math.Min(5, q.Pairs.Count); bool ours = q.Home == d.mineHome; string club = NoEmoji(ShortClub(q.Home ? d.home : d.away)), minute = BarMinute(ScoreText(q.Minute));
             if (n > 1)
             {
                 var lines = new string[1 + 2 * n]; lines[0] = BarSay(club + " " + (n switch { 2 => "두", 3 => "세", 4 => "네", _ => "다섯" }) + " 명 교체", club + ", " + n + " changes");
@@ -265,7 +279,7 @@ namespace SeasonReview
         /// <summary>True when the bar tells the shoot-out, so that the small card stays away.</summary>
         private bool PensBar(DateTime now, LiveMatch.Detail m)
         {
-            if (!_barsOn) return false; if (_barPensShut) return true;   // closed by hand
+            if (!_barsOn || InFmCfg.MomentIsOff("pens")) return false; if (_barPensShut) return true;   // closed by hand
             if (!_barPensTold)
             {
                 if (_pkEnded) return false;   // nothing of it was seen
@@ -290,8 +304,8 @@ namespace SeasonReview
                 int won = m.homeWon != m.awayWon ? m.homeWon ? 0 : 1 : _pkSpoilPh == _pkSpoilPa ? -1 : _pkSpoilPh > _pkSpoilPa ? 0 : 1;
                 if (won >= 0)
                 {
-                    bar.WonBy = won; bar.Winner = won == 0 == m.mineHome ? BarSay("이겼다!", "WINNERS") : BarSay("졌다", "LOST");
-                    bar.More = BarSay("승부차기 ", "Shoot-out ") + ScoreText(_pkSpoilPh) + " - " + ScoreText(_pkSpoilPa); bar.WonAt = age + .9f;
+                    bar.WonBy = m.mineHome ? 0 : 1; bar.Winner = won == bar.WonBy ? BarSay("이겼다!", "WINNERS") : BarSay("졌다", "LOST");   // told from our side: our crest, our kicks first
+                    bar.More = BarSay("승부차기 ", "Shoot-out ") + ScoreText(m.mineHome ? _pkSpoilPh : _pkSpoilPa) + " - " + ScoreText(m.mineHome ? _pkSpoilPa : _pkSpoilPh); bar.WonAt = age + .9f;
                 }
                 _barLength = age + (won >= 0 ? 6f : 2.5f);
             }
@@ -309,6 +323,7 @@ namespace SeasonReview
             {
                 _barQueue.RemoveAll(b => (now - b.Asked).TotalSeconds > b.Wait + b.Delay);
                 if (_barQueue.Count == 0 || _barArt == null || R3KickHold() || (now - _barEnded).TotalSeconds < .35) return;
+                if (_barQueue[0].Kind == "kick" && !_barTonesRead && (now - _barQueue[0].Asked).TotalSeconds < 6) return;   // its colours come from the crests
                 if (_barHost == null) { MakeBarHost(); return; }   // the document has this turn to itself
                 _barNow = _barQueue[0]; _barQueue.RemoveAt(0); _barMade = null; PaintBar(_barNow);
             }
@@ -341,7 +356,7 @@ namespace SeasonReview
 
         private void BarSwitch(string kind)
         {
-            if (kind == "title") InFmCfg.QueueMomentOff("cup"); else if (kind is "kick" or "half" or "full") InFmCfg.QueueMomentOff("bell"); else Pieces(kind == "pens" ? "pktrack" : "subcard")(false);
+            if (kind == "title") InFmCfg.QueueMomentOff("cup"); else if (kind is "kick" or "half" or "full") InFmCfg.QueueMomentOff("bell"); else InFmCfg.QueueMomentOff(kind == "pens" ? "pens" : "change");
         }
 
         private bool BarMayBegin(BarShow show, DateTime now, out bool drop)
@@ -391,8 +406,8 @@ namespace SeasonReview
         {
             if (_barClubJob?.IsCompleted == true)
             {
-                var done = _barClubJob; _barClubJob = null; if (!done.IsCompletedSuccessfully) return;
-                for (int i = 0; i < 2; i++) if (done.Result[i] is { } p && _barClub[i] == null) _barClub[i] = UploadPicture(_barClubArt[i], p, null);
+                var done = _barClubJob; _barClubJob = null; _barTonesRead = true; if (!done.IsCompletedSuccessfully) return;
+                for (int i = 0; i < 2; i++) if (done.Result[i] is { } p && _barClub[i] == null) { _barTone[i] = ReportArtwork.DominantColor(p) is (byte r, byte g, byte b) ? r << 16 | g << 8 | b : -1; _barClub[i] = UploadPicture(_barClubArt[i], p, null); }
                 if (_barPlaying && _barNow != null) DressBarCrests(_barNow);
                 return;
             }
@@ -405,7 +420,7 @@ namespace SeasonReview
             bool h = _barClub[0] == null, a = _barClub[1] == null; _barClubJob = Task.Run(() => new[] { h ? BarPixels(both[0], 200) : null, a ? BarPixels(both[1], 200) : null });
         }
         private int _barLookClub;
-        private void DropBarClubs() { _barClubJob = null; _barClubOf = null; _barClubArt = null; _barLookClub = 0; if (_barPlay != null) _barPlay.Club[0] = _barPlay.Club[1] = null; for (int i = 0; i < 2; i++) if (_barClub[i] != null) DropBandTexture(ref _barClub[i]); }
+        private void DropBarClubs() { _barTone[0] = _barTone[1] = -1; _barTonesRead = false; _barClubJob = null; _barClubOf = null; _barClubArt = null; _barLookClub = 0; if (_barPlay != null) _barPlay.Club[0] = _barPlay.Club[1] = null; for (int i = 0; i < 2; i++) if (_barClub[i] != null) DropBandTexture(ref _barClub[i]); }
 
         // ---- on the screen -------------------------------------------------------------------------------------------------------
 
@@ -551,8 +566,8 @@ namespace SeasonReview
         /// seconds already, and comes back when nothing of ours has followed. A yellow card is FM's alone.</summary>
         private bool FmLineForBar(long ms, int kind, bool ours)
         {
-            if (kind != _barLineKind) { _barLineKind = kind; _barLineSince = ms; if (kind == 3 && _barsOn && _subcardOn) LiveMatch.ReadWanted = true; }
-            if (!_barsOn || !_subcardOn || kind is not (1 or 3)) return false;
+            if (kind != _barLineKind) { _barLineKind = kind; _barLineSince = ms; if (kind == 3 && LowOn) LiveMatch.ReadWanted = true; }
+            if (!LowOn || kind is not (1 or 3)) return false;
             if (kind == 1) return BarIs("red");
             if (!_subTheirs && !ours) return false;
             return BarIs("sub") || ms - _barLineSince < 3500 || _barNow?.Kind == "sub" || _barQueue.Exists(b => b.Kind == "sub");

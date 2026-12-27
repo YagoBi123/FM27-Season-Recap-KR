@@ -53,7 +53,7 @@ namespace SeasonReview {
 
         private void TickInFmPk() {
             var now = DateTime.UtcNow;
-            if (!_pktrackOn) { if (_pkObject != null || _pkSteps != null) HideInFmPk("off"); return; }
+            if (!PensOn) { if (_pkObject != null || _pkSteps != null) HideInFmPk("off"); return; }
             if (!CanRunInFmPiece("pktrack", now, ref _pkBroken, ref _pkErrMatch, ref _pkErrCount, ref _pkRetryAt)) return;
             long t0 = Stopwatch.GetTimestamp();
             try {

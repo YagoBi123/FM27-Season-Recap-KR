@@ -246,13 +246,13 @@ namespace SeasonReview
             s.Lines = i => { float w = W * .37f; return new Line(i == 0 ? w / 2f - 4f : W - w / 2f + 4f, H * .845f, 30f, w - 58f, P(_age, 2.1f, .3f) * Closed, 0, InkOn(i == 0 ? HomeColour : AwayColour)); };
         }
 
-        /// <summary>Half and full time: logo, the word, and the score that counts up to what it is.</summary>
+        /// <summary>Half and full time: logo, the word, and the score as it stands: it never shows another one on the way.</summary>
         private void Whistle(Scene s)
         {
             s.H = 170f; s.Words = () =>
             {
                 Gather(Word, W * (Id == "facup" ? .38f : .335f), W * (Id == "facup" ? .595f : .57f), H / 2f, 36f, _age - .45f, _s.Ink, f);
-                float a = P(_age, .55f, .3f) * f, p = P(_age, .8f, .75f); string hs = Num((int)MathF.Floor(Home * p + .001f)), aw = Num((int)MathF.Floor(Away * p + .001f));
+                float a = P(_age, .55f, .3f) * f; string hs = Num(Home), aw = Num(Away);
                 Tally(W * (Id == "isle" ? .785f : .805f), H / 2f, 58f, hs, hs, aw, aw, 1f, a, _s.Ink);
             };
             s.Crests = (side, at) => Crest(W * (Id == "isle" ? .785f : .805f) + (side == 0 ? -1f : 1f) * (118f + 24f * Roomy), H / 2f, Roomy > 0f ? 54f : 62f, P(_age, .55f, .3f));

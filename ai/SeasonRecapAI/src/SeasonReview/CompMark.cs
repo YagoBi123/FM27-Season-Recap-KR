@@ -36,12 +36,15 @@ namespace SeasonReview
             try { return LiveHub.Picture("complogo", null, comp.Trim()); } catch (Exception) { return null; }
         }
 
+        // These two looks are worn in any competition, but only their own emblem comes apart; another one lost most of itself (PC 12-28: the EFL's).
+        private static bool TakesApart(string set, string comp) => set is not ("nova" or "isle") ||
+            comp != null && Regex.IsMatch(Regex.Replace(comp.ToLowerInvariant(), "[^\\p{L}\\p{N}]", ""), set == "nova" ? "^(uefa|유럽|유러피언)?(챔피언스리그|championsleague)" : "^(잉글랜드|잉글리시|english|england)?(프리미어리그|premierleague)$");
         private static byte[] _partsOf; private static string _partsFor; private static System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> _parts;
 
         /// <summary>goal-bar-v1: the logo in the flat parts a goal bar moves, or null when this file is not one we can take apart. Worked out once per logo, on a worker.</summary>
         internal static System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> Parts(string set, string comp)
         {
-            if (File(comp) is not { } png) return null;
+            if (!TakesApart(set, comp) || File(comp) is not { } png) return null;
             lock (Gate)
             {
                 if (ReferenceEquals(png, _partsOf) && set == _partsFor) return _parts;

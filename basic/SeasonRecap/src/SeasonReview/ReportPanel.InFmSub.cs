@@ -47,11 +47,11 @@ namespace SeasonReview
 
         private void TickInFmSub()
         {
-            if (_subBroken || (!_subcardOn && _subH == null && _subActive == null && _subObject == null)) return;
+            if (_subBroken || (!SubsOn && _subH == null && _subActive == null && _subObject == null)) return;
             var now = DateTime.UtcNow; long start = Stopwatch.GetTimestamp();
             try
             {
-                if (!_subcardOn) { ResetSub(); return; }
+                if (!SubsOn) { ResetSub(); return; }
                 if (now >= _subNext) { _subNext = now.AddMilliseconds(500); LookSub(); }
                 if (_subActive == null) return;
                 if (_open || _ifAside || (_subEnd != default && now >= _subEnd)) { CloseSub(); return; }

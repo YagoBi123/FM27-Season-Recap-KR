@@ -81,7 +81,7 @@ namespace SeasonReview
             if (InFmCfg.GetStr("ui", "mosize", "m") != "f") Scene("mocup", "우승 장면", "cup", _mvTitle, () => Up(_mvTitle), MomentForm.Band);
             if (_barsOn)   // bar-moments-v1
             {
-                all.Add(new ArPiece { Id = "barlow", Name = "교체 · 퇴장 띠", Mover = _mvBarLow, Wanted = () => _subcardOn, Seen = () => BarIs("sub") || BarIs("red"), On = () => _subcardOn, Switch = Pieces("subcard"), First = () => BarFirst("sub", 600f, 136f, _mvBarLow) });
+                all.Add(new ArPiece { Id = "barlow", Name = "교체 · 퇴장 띠", Mover = _mvBarLow, Wanted = () => LowOn, Seen = () => BarIs("sub") || BarIs("red"), On = () => LowOn, Switch = on => InFmCfg.QueueMoment("change", on), First = () => BarFirst("sub", 600f, 136f, _mvBarLow) });
                 all.Add(new ArPiece { Id = "barmid", Name = "경기 시작 · 종료 띠", Mover = _mvBarMid, Wanted = () => BellOn, Seen = () => BarUp && _barNow?.Middle == true, On = () => !InFmCfg.MomentIsOff("bell"), Switch = on => InFmCfg.QueueMoment("bell", on), First = () => BarFirst("half", 860f, 170f, _mvBarMid) });
             }
             int card = PlaceIndex(InFmCfg.GetStr("mcard", "place", "tr"));

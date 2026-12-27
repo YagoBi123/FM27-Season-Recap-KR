@@ -388,7 +388,7 @@ namespace SeasonReview
         {
             bool channel = IsInFmPushChannelOn();
             if (!channel && !_igOn && !_scorerOn && !_ppOn && !DeskEnabled &&
-                !_subcardOn && !_pktrackOn && !_recapOn) return;
+                !_subcardOn && !_pktrackOn && !_recapOn && !_barsOn) return;
             int pushed = channel ? InFmPushStore.SpoilSeconds : -1;
             _ifDelay = _hasSwitchDelay || pushed < 0 ? _switchDelay : pushed;
             var m = LiveMatch.MatchNow;

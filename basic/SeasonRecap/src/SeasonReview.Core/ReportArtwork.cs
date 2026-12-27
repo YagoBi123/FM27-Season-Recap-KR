@@ -53,7 +53,7 @@ namespace SeasonReview
             }
         }
 
-        private static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
+        internal static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
         {
             if (pixels?.Rgba == null) return null;
             // Buckets of hue (24 × 15°) for strong, mid-bright pixels, weighted by how vivid they are.
