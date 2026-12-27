@@ -1,7 +1,7 @@
 // Paints the 정보판, the 비서, the scorer card and the records box in every overlay theme with the game's own painters, for looks.js.
 // dotnet run -- <infm folder> <out.json>
 using System; using System.IO; using System.Linq; using System.Collections.Generic; using System.Text.Json; using SeasonReview;
-const float Sc = 2f;
+const float Sc = 2f; int Shirt = Convert.ToInt32(Environment.GetEnvironmentVariable("LOOK_CLUB") ?? "1d4fa8", 16);   // the club that the sets cut from the shirt are shown in
 string infm = args[0];
 // LOOK_FIELDS=<folder>: only the fields of the competitions' sets (CompArt.cs) as <id>-<p|f>.ppm, for the web pieces (dev/ovt/comp.py)
 if (Environment.GetEnvironmentVariable("LOOK_FIELDS") is { Length: > 0 } fields)
@@ -24,16 +24,16 @@ const string Say = "{\"g\":\"흐름\",\"p\":[[[\"지금 흐름이 좋아요. \",
 BoardArt.Picture face = default; if (Environment.GetEnvironmentVariable("LOOK_FACE") is { Length: > 0 } raw) { var all = File.ReadAllBytes(raw); int nl = Array.IndexOf(all, (byte)10); var wh = System.Text.Encoding.ASCII.GetString(all, 0, nl).Split(' '); face = new BoardArt.Picture { W = int.Parse(wh[0]), H = int.Parse(wh[1]), Rgba = all[(nl + 1)..] }; }
 string scorer = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scorer.json"));
 var o = new Dictionary<string, object>();
-foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji dlab metro isle nova pure fcut term note pixel duel frost medal debut").Split(' '))
+foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji dlab metro isle nova pure fcut term note pixel knit duel frost medal debut").Split(' '))
 {
-    bool concept = BoardArt.KitFor(id, 0x1d4fa8) != null && ConceptArt.Known(id);
-    var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, 0x1d4fa8) : Look.Tone(id);
+    bool concept = BoardArt.KitFor(id, Shirt) != null && ConceptArt.Known(id);
+    var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, Shirt) : Look.Tone(id);
     var art = plain.Faced(tone.Wear); var parts = art.Dressed(card, tone, "71′");
     var said0 = BoardArt.Voice.Read(Say); said0.Bare = face.Rgba == null; var say = said0.Split(art)[0]; say.Skin = id == "muk" ? null : tone; var said = say.Parts(art, "71′");
     object goal = null;
     if (id == "muk" || concept)
     {
-        var kit = concept ? BoardArt.KitFor(id, 0x1d4fa8) : new BoardArt.Kit(); var c = BoardArt.Scorer.Read(scorer); var own = c.Parts(art, kit);
+        var kit = concept ? BoardArt.KitFor(id, Shirt) : new BoardArt.Kit(); var c = BoardArt.Scorer.Read(scorer); var own = c.Parts(art, kit);
         goal = new { h = c.H, sideX = kit.Shift > 0f ? 0f : BoardArt.Scorer.SideX, side = P(art.Side(Sc, kit, c.H, c.Number, face, c.Minute, c.Now, c.Name)), layers = c.Layers(art, Sc, kit).Concat(c.Words(art, Sc, kit)).Select(l => new { l.Id, l.X, l.Y, l.W, l.H, p = P(l.Picture) }),
             sheets = art.Sheets(own, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)), parts = own.Select(p => Part(p, BoardArt.SheetCells(p))) };
     }
@@ -41,7 +41,7 @@ foreach (string id in (Environment.GetEnvironmentVariable("LOOK_IDS") ?? "muk bc
         ours = P(BoardArt.Column(tone.Ours, tone.Ours2)), theirs = P(BoardArt.Column(tone.Theirs, tone.Theirs)), ball = P(BoardArt.Ball(Sc)), man = P(BoardArt.Man(Sc, tone)),
         sheets = art.Sheets(parts, Sc, new HashSet<string>(), tone).ToDictionary(v => v.Key, v => P(v.Value)), parts = parts.Select(p => Part(p, BoardArt.SheetCells(p))), goal,
         portrait = say.Bare ? null : P(say.Portrait(art, Sc, face)), lead = say.Lead, high = say.H(art), plate = P(say.Plate(art, Sc, "71′")), words = P(say.Words(art, Sc, "71′")), voiceSheets = art.Sheets(said, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)),
-        said = said.Select(p => Part(p, BoardArt.SheetCells(p))), head = concept ? Convert.ToBase64String(ConceptArt.Header(id, 0x1d4fa8)) : null, body = concept && ConceptArt.Body(id) is { } b ? Convert.ToBase64String(b) : null };
+        said = said.Select(p => Part(p, BoardArt.SheetCells(p))), head = concept ? Convert.ToBase64String(ConceptArt.Header(id, Shirt)) : null, body = concept && ConceptArt.Body(id) is { } b ? Convert.ToBase64String(b) : null };
 }
 File.WriteAllText(args[1], JsonSerializer.Serialize(o, new JsonSerializerOptions { IncludeFields = true }));
 

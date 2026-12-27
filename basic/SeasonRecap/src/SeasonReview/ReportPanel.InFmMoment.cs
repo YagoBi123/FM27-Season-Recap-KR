@@ -372,7 +372,7 @@ namespace SeasonReview
                 v.Marks.Add("en");
                 foreach (var key in play.Text.Keys.ToArray()) play.Text[key] = SceneWords.En(play.Text[key]);
             }
-            int club = v.Ink = MomentClub(play.Club);
+            int club = v.Ink = MomentClub(play.Club, play.Id);
             var stop = v.Stop.Token; string comp = CompMark.Now;
             v.Work = Task.Run(() =>   // System and Core only on this worker
             {
@@ -405,9 +405,10 @@ namespace SeasonReview
         }
 
         // The same rule as the goal scenes: the colour is brought down until white letters read on it, and a white or grey club gets our red.
-        private int MomentClub(int club)
+        private int MomentClub(int club, string scene = null)
         {
             var c = club >= 0 ? (Color)Pc((byte)(club >> 16), (byte)(club >> 8), (byte)club) : TryGetOurClubColor() ?? Pc(213, 18, 46);
+            if (scene?.StartsWith("knit", StringComparison.Ordinal) == true) return CompArt.Yarn(BandRgb(c));
             float top = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), low = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
             if (top - low < .12f && top > .35f) c = Pc(213, 18, 46);
             else if (c.r > .7f && c.g > c.r * .6f && c.b < c.g * .6f) c.g *= .72f;

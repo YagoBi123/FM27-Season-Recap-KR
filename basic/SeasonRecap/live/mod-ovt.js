@@ -5,7 +5,7 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovt) return;
-  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' }, PLAIN = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/;
+  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' }, PLAIN = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/;
   function sheet(name) {
     const id = 'ovtCss-' + name; if (document.getElementById(id)) return;
     const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
@@ -14,7 +14,7 @@
     l.onload = function () { try { if (Y.mods.ovstage) Y.mods.ovstage.fit(); } catch (e) { } };
     document.head.appendChild(l);
   }
-  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey' || id === 'crst' || id === 'isle') club(); return id; }
+  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey' || id === 'crst' || id === 'isle' || id === 'knit') club(); return id; }
   // 유니폼: the cloth takes the club's own colour. A dark or middle colour is taken down until cream letters read on it (4.8 : 1);
   // a light one (yellow, white, sky) keeps its colour and takes dark letters. --jt is the same colour as ink on the cream parts.
   function lum(c) { return [.2126, .7152, .0722].reduce(function (s, w, i) { const v = c[i] / 255; return s + w * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
@@ -31,6 +31,10 @@
     // 엠블럼: the plate itself is the club's colour, white letters at 6 : 1 or dark ones on a light club; --kl draws the big badge line in it
     const k = light ? c : down(c, .125), to = function (v, w, t) { return css(v.map(function (x) { return Math.round(x + (w - x) * t); })); };
     Object.assign(set, { '--kc': css(k), '--kd': light ? to(k, 0, .12) : to(k, 0, .3), '--kl': light ? to(k, 0, .1) : to(k, 255, .13), '--ki': light ? '#15171c' : '#fff', '--ks': light ? '#2b2f38' : to(k, 255, .84), '--kn': light ? '#fff' : '#10224f', '--kg': light ? '#15171c' : '#ffe08a', '--kf': light ? to(k, 0, .48) : to(k, 255, .5), '--kt': light ? to(k, 0, .16) : to(k, 0, .42) });
+    // 응원 머플러: the yarn, as CompArt.Yarn() and Dye() in FM: cream reads on it, a white or grey club knits in charcoal, a yellow one in amber
+    const hi = Math.max.apply(0, c), dye = function (v, on, q) { for (let i = 0; i < 30 && (lum(on) + .05) / (lum(v) + .05) < 5; i++) v = v.map(function (x) { return Math.round(x * q); }); return v; };
+    const nk = hi - Math.min.apply(0, c) < 31 && hi > 89 ? [45, 52, 64] : dye(c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6 ? [c[0], Math.floor(c[1] * .72), c[2]] : c, [243, 234, 216], .94), nh = dye(nk, [240, 230, 211], .95);
+    Object.assign(set, { '--nk': css(nk), '--nh': css(nh), '--nl': to(nk, 0, .45), '--nr': css([251, 246, 236].map(function (x, i) { return Math.round(x + (nh[i] - x) * .15); })) });
     Object.keys(set).forEach(function (k) { b.setProperty(k, set[k]); });
   }
   function sync() {

@@ -94,14 +94,22 @@
     crsts: 1.3, hanjis: 1.4, pures: 1.4, dlabs: 1.4, metros: 1.4, isles: 1.4, novas: 1.4, fcuts: 1.4, terms: 1.4, termw: 2.6, termc: 4, islew: 2.6, novaw: 2.6, fcutw: 2.6, islec: 4, novac: 4, fcutc: 4, crstw: 2.6, hanjiw: 2.6, purew: 2.6, dlabw: 2.6, metrow: 2.6, crstc: 4, hanjic: 4.4, purec: 4, dlabc: 4, metroc: 4,
     kick: 1.3, red: 1.6, late: 1.6, sub: 1.6, rank: 1.8, stay: 4, top: 3 };
   var MORE = /^(kick|red|late|sub|rank|clean|turn|derby|streak|big|pens|giant|hundred|round|stay|top)$/;   // moment-more-v1
-  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)c)$/, MOM = /^(card|stage|mag|(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)m)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)s)$/;
-  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)w$/;
+  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)c)$/, MOM = /^(card|stage|mag|(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit)m)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)s)$/;
+  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)w$/;
   var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
   function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
     if (top - low < 31 && top > 89) c = [213, 18, 46]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
     function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
     for (var i = 0; i < 16 && lum() > .25; i++) c = c.map(function (v) { return v * .86; });
+    return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('');
+  }
+  // 응원 머플러 is dyed as CompArt.Yarn() says: cream reads on it, a white or grey club knits in charcoal, a yellow one in amber
+  function knitInk(hex) {
+    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), i;
+    if (top - Math.min.apply(0, c) < 31 && top > 89) c = [45, 52, 64]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
+    function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
+    for (i = 0; i < 30 && .878 / (lum() + .05) < 5; i++) c = c.map(function (v) { return v * .94; });
     return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('');
   }
   function shield(col) {
@@ -164,7 +172,7 @@
     if (en) { on.en = 1; for (var q in text) if (typeof text[q] === 'string') text[q] = EN.reduce(function (t, r) { return t.replace(r[0], r[1]); }, text[q]); }
     var all = {}; for (var k in img) all[k] = up && k === 't' ? null : img[k];
     if (id === 'rank') { all.u = img.ur; all.l = img.lg; }
-    return { club: ink, on: on, text: text, num: num, img: all };
+    return { club: /^knit/.test(id) ? knitInk(d && d.color) : ink, on: on, text: text, num: num, img: all };
   }
   // The sample lines in English. FM says the real ones itself (SceneWords.cs).
   var EN = [[/^(\d+)위에서$/, 'from No. $1'], [/^상대 팀$/, 'Away'], [/^우리 팀/, 'Home'], [/^상위 리그$/, 'THE NEXT DIVISION'], [/상위 리그 승격/, 'Up to the next division'], [/(^|, )(.+) 우승/, '$1$2 champions'], [/ 승리$/, ' WIN'], [/ 진출$/, ' GO THROUGH'],

@@ -55,7 +55,7 @@ namespace SeasonReview
             "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon,
             "alley" => Alley, "snack" => Snack, "bill" => Bill, "groovy" => Groovy,
             "crst" => CrstOf(club), "hanji" => Hanji, "dlab" => Dlab, "metro" => Metro,
-            "isle" => Isle, "nova" => Nova, _ when CompArt.Of(id) is { } k => new(id, k.Bg, k.Head, k.Cell, k.Line, k.Ink, k.Soft, k.Dim, k.Hot, k.Mark, k.Bad, k.Round, k.Light), _ => JerseyOf(club)
+            "isle" => Isle, "nova" => Nova, _ when (id == "knit" && club != 0 ? CompArt.Dye(club) : CompArt.Of(id)) is { } k => new(id, k.Bg, k.Head, k.Cell, k.Line, k.Ink, k.Soft, k.Dim, k.Hot, k.Mark, k.Bad, k.Round, k.Light), _ => JerseyOf(club)
         };
 
         internal bool Concept => ConceptArt.Known(Id);
@@ -101,6 +101,9 @@ namespace SeasonReview
             if (club != _jerseyClub || id != _jerseyId) { _jerseyClub = club; _jerseyId = id; _jerseyLook = InFmLook.ConceptById(id, club); }
             return _jerseyLook;
         }
+
+        // What a set cut from the shirt is dyed with: 유니폼 carries it as its accent, the others ask the match.
+        private static int ClothOf(InFmLook look) => look.Id is "crst" or "isle" or "knit" ? InFmLook.Rgb(Set51.Club(Pc(154, 20, 44))) : InFmLook.Rgb(look.Accent);
 
         private static bool P4Meter => true;   // pp-why-v1: a bar and the per cent in every look; the ring stays on the 포메이션 tab
 

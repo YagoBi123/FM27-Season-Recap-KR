@@ -158,10 +158,10 @@ namespace SeasonReview
         /// <summary>The colours of a look that is worn, whatever the board itself wears.</summary>
         private BoardArt.Tone LookTone(InFmLook look)
         {
-            string id = look.Id + InFmLook.Rgb(look.Bg) + InFmLook.Rgb(look.Accent);
+            string id = look.Id + InFmLook.Rgb(look.Bg) + (look.Concept ? ClothOf(look) : InFmLook.Rgb(look.Accent));
             if (_artTones.TryGetValue(id, out var tone)) return tone;
             if (_artTones.Count > 24) { var lab = _artTones["lab"]; _artTones.Clear(); _artTones["lab"] = lab; }
-            if (look.Concept) return _artTones[id] = Named(BoardArt.Wear(look.Id, InFmLook.Rgb(look.Accent)), id);
+            if (look.Concept) return _artTones[id] = Named(BoardArt.Wear(look.Id, ClothOf(look)), id);
             int Ink(Color c, float least) { c.a = 1f; return InFmLook.Rgb(EnsureContrast(c, look.Bg, least, look.Light)); }
             Color accent = look.Accent; accent.a = 1f;
             Color deep = Color.Lerp(accent, Color.black, .5f);

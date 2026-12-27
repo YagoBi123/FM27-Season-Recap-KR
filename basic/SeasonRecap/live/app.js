@@ -1404,7 +1404,7 @@
   function compDayTick(d) {
     var M = window.YG.mods.compday; if (M) { M.tick(d); return; }
     var D = String(d.gameDate || '').slice(0, 10), on = null; try { on = JSON.parse(localStorage.getItem('yagobi.comp.cfg') || '{}').on; } catch (e) { }
-    if (localStorage.getItem('yagobi.comp.now') || localStorage.getItem('yagobi.comp.try') || /\b(duel|frost|medal|debut|note|pixel)\b/.test(localStorage.getItem('yagobi.comp.own') || '') || on !== 0 && D && (on === 1 && (d.next || []).length || (d.next || []).slice(0, 3).concat((d.recent || []).slice(0, 2)).some(function (g) { return g && String(g.date).slice(0, 10) === D; }))) loadMod('compday', function () { window.YG.mods.compday.tick(state.data); });
+    if (localStorage.getItem('yagobi.comp.now') || localStorage.getItem('yagobi.comp.try') || /\b(duel|frost|medal|debut|note|pixel|knit)\b/.test(localStorage.getItem('yagobi.comp.own') || '') || on !== 0 && D && (on === 1 && (d.next || []).length || (d.next || []).slice(0, 3).concat((d.recent || []).slice(0, 2)).some(function (g) { return g && String(g.date).slice(0, 10) === D; }))) loadMod('compday', function () { window.YG.mods.compday.tick(state.data); });
   }
   function navShop() { loadMod('fanchat', function () { try { window.YG.shop.open(''); } catch (e) { toast('🛍', '상점을 열지 못했어요', '야고비를 다시 켜 보세요'); } }); }
   // Y코인 업적 (the coin achievements, kept by the fan-chat module) as a 야고비 screen
@@ -25207,13 +25207,13 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // ovt-v1: the five concept themes name themselves on pieces that can be drawn again at any time (chat, stage)
     if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) { if (state.ysOvt) { if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else loadMod('ovt'); } return; }
     // Unworn and reset slots inherit e74e803d's native 먹빛 DOM, including the 96 counters.
-    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(raw) ? raw : '';
+    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(raw) ? raw : '';
     var wear = Object.create(null), active = false, old = false, ovt = false;
     var legacy = [];
     parts.split(/\s+/).forEach(function (word) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(m[2]))) legacy.push(word);
-      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(m[2]) ? m[2] : '';
+      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(m[2]))) legacy.push(word);
+      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(m[2]) ? m[2] : '';
     });
     state.ysLegacy = legacy.join(" ");
     Object.keys(ysSlots).forEach(function (key) {
@@ -25246,7 +25246,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (!el || isOverlay) return;
       var m = /(?:^| )ovother-([a-z0-9]+)/.exec(localStorage.getItem('yagobi.ovparts') || ''), id = m ? m[1] : localStorage.getItem('yagobi.ovset') || '';
       if (g && !m) try { id = YG.mods.compday.setOf(g, state.data) || id; } catch (e) { }   // comp-next-v1: a result keeps the look of its own competition
-      if (!/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(id)) return;
+      if (!/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(id)) return;
       document.body.style.setProperty('--ys-club', state.data && state.data.color || '');
       el.setAttribute('data-ovt', id);
       loadMod('ovt', function () { try { YG.mods.ovt.need(id); } catch (e) { } });

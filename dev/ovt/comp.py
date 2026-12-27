@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The web overlays of the competition sets and the calm sets (comp-sets-v1, comp-lux-v1): dev/ovt/<id>.css from one template (comp.tpl.css), the colours and the field patterns of CompArt.cs.
-usage: comp.py <folder with <id>-p.ppm and <id>-f.ppm>   (LOOK_FIELDS=<folder> dotnet run --project dev/boardart/looks -- x x); then node dev/ovt/build.cjs"""
+usage: comp.py <folder with <id>-p.ppm and <id>-f.ppm> [ids]   (LOOK_FIELDS=<folder> dotnet run --project dev/boardart/looks -- x x); then node dev/ovt/build.cjs"""
 import base64, io, pathlib, re, sys
 from PIL import Image
 here = pathlib.Path(__file__).resolve().parent; src = pathlib.Path(sys.argv[1])
 cs = (here.parents[1] / 'basic/SeasonRecap/src/SeasonReview/CompArt.cs').read_text()
-FACE = {'fcut': 'mt', 'liga': 'br', 'dlab': 'bs', 'nova': 'an', 'road': 'of', 'facup': 'bc', 'copa': 'ao', 'isle': 'fg', 'sce': 'ub', 'dsc': 'bo'}
+FACE = {'manga': 'bhs-l', 'fcut': 'mt', 'liga': 'br', 'dlab': 'bs', 'nova': 'an', 'road': 'of', 'facup': 'bc', 'copa': 'ao', 'isle': 'fg', 'sce': 'ub', 'dsc': 'bo'}
 MORE = {'term': '.ht-pop[data-ovt=term] .ht-pk .d{border-radius:0}\n'}   # a set's own lines after the shared ones
 # The two sets drawn by hand inside FM (BoardArt.Dress.cs): their colours, and their field as a small drawing over the club's colour or a glow.
 def svg(w, h, body): return "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + '%g %g' % (w, h) + "' preserveAspectRatio='none'%3E" + body.replace('<', '%3C').replace('>', '%3E').replace('#', '%23').replace('"', "'") + '%3C/svg%3E")'
@@ -31,6 +31,22 @@ MORE['isle'] = """#ovScorer[data-ovt=isle] .fjl .fl-L{margin-left:212px;width:au
 """.replace('@@seam@@', bolt(206, 274, 179, False, 4))
 MORE['nova'] = """#ovScorer[data-ovt=nova] .fjl .fl-P{clip-path:none;-webkit-mask:linear-gradient(90deg,transparent,#000 40%);mask:linear-gradient(90deg,transparent,#000 40%)}
 """
+# 응원 머플러 (knit-set-v1, CompArt.Dye): the club's yarn comes from the page (mod-ovt.js club()), so its colours are names here; YARN = name: the red it is drawn in before the page has said.
+YARN = {'nk': '#b5101f', 'nh': '#b51020', 'nl': '#630811', 'nr': '#f0d3cd'}
+def stitches(rows, w=7, h=6):
+    """one column of V stitches, rows of them on top of each other; laid side by side it is knitted cloth"""
+    d = ''.join('M0 %gL%g %gL%g %g' % (y, w / 2, y + h * .65, w, y) for y in (h * (k - .5) for k in range(rows + 2)))
+    return "url(\"data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' width='%g' height='%g'%%3E%%3Cpath fill='none' stroke='%%23000' stroke-opacity='.2' stroke-width='1.3' d='%s'/%%3E%%3C/svg%%3E\")" % (w, h * rows, d)
+def bars(w): return 'repeating-linear-gradient(90deg,%s 0 %gpx,#f3ead8 %gpx %gpx)' % (YARN['nk'], w, w, 2 * w)
+OWN['knit'] = dict(face='manga', light=True, round='6', bg='#fbf6ec', head=YARN['nk'], tag='#ffffff', ink='#2a1a17', soft='#5c4d46', cell='#f0e6d3', line='#dccfb6', hot=YARN['nh'], theirs='#857c72', track='#e4dac6', row=YARN['nr'], mark='#1f6a48', bad='#9c1f18',
+                   fill=YARN['nh'], fillink='#ffffff', low=YARN['nl'], rule=['f3ead8'], num=YARN['nh'], side=YARN['nk'], pn='radial-gradient(circle at 76px 52px,#fbf6ec 42.5px,transparent 43.5px),' + stitches(4) + ',' + bars(25),
+                   fd='linear-gradient(#f3ead8,#f3ead8) 0 100%/100% 65px no-repeat,' + stitches(4) + ',' + bars(41))
+MORE['knit'] = """:is(.mrcard,.ht-pop)[data-ovt=knit]{--hk:#f3ead8;--hkc:@@nh@@;--hr:#f3ead8;--hrc:@@nh@@}
+:is(#stBoard,#ovCapS)[data-ovt=knit]{--bg:linear-gradient(#f3ead8,#f3ead8) 0 23px/100% 1px no-repeat,@@s4@@ 0 0 repeat-x,linear-gradient(@@nk@@ 24px,#fbf6ec 24px)}#ovScorer[data-ovt=knit]{--bg:linear-gradient(#f3ead8,#f3ead8) 0 42px/100% 1px no-repeat,@@s7@@ 0 0 repeat-x,linear-gradient(@@nk@@ 43px,#fbf6ec 43px)}
+#ovScorer[data-ovt=knit] .fjl .fl-P:after{content:"";position:absolute;z-index:2;inset:auto 0 0;width:auto;height:62px;border-radius:0;opacity:1;clip-path:none;background:@@s4@@,@@nk@@}#ovScorer[data-ovt=knit] .fjl .fl-P b{z-index:3}
+@container (max-width:520px){#stBoard[data-ovt=knit]{--pn:radial-gradient(circle at 50px 54px,#fbf6ec 35.5px,transparent 36.5px),@@s4@@,@@b16@@}}
+""".replace('@@s4@@', stitches(4)).replace('@@s7@@', stitches(7)).replace('@@b16@@', bars(16)).replace('@@nk@@', YARN['nk']).replace('@@nh@@', YARN['nh'])
+only = sys.argv[2:]   # ids, or none for all
 TPL = (here / 'comp.tpl.css').read_text()
 def web(f):
     im = Image.open(src / f).convert('RGB'); a, b = io.BytesIO(), io.BytesIO(); im.save(a, 'WEBP', quality=72, method=6); im.quantize(16).convert('RGB').save(b, 'WEBP', lossless=True, method=6)   # flat shapes: few colours often weigh less
@@ -39,16 +55,19 @@ def lum(h):
     r = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]; r = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in r]; return .2126 * r[0] + .7152 * r[1] + .0722 * r[2]
 def mix(a, b, t): return ''.join('%02x' % round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t) for i in (0, 2, 4))
 def sets():
-    for m in re.finditer(r'new\(\) \{ Id = "(\w+)"(.*?)Rule = new\[\] \{([^}]*)\}', cs, re.S):
+    for m in () if only and set(only) <= set(OWN) else re.finditer(r'new\(\) \{ Id = "(\w+)"(.*?)Rule = new\[\] \{([^}]*)\}', cs, re.S):
         i, body, rule = m.groups(); v = {k.lower(): '#' + x for k, x in re.findall(r'(\w+) = 0x([0-9a-f]{6})', body)}
         v.update(face=re.search(r'Face = "(\w+)"', body).group(1), light='Light = false' not in body, round=re.search(r'Round = (\d+)f', body).group(1), rule=re.findall(r'0x([0-9a-f]{6})', rule))
         v['pn'], v['fd'] = web(i + '-p.ppm') + ' 50%/cover no-repeat', web(i + '-f.ppm') + ' 50%/cover no-repeat'; yield i, v
     yield from OWN.items()
 for i, v in sets():
+    if only and i not in only: continue
     light, n, f = v['light'], len(v['rule']), FACE.get(v['face']); v['id'] = i; v['r2'] = str(min(8, int(v['round'])))
     v['rule'] = 'linear-gradient(90deg,' + ','.join('#%s %g%% %g%%' % (c, 100 * k / n, 100 * (k + 1) / n) for k, c in enumerate(v['rule'])) + ')' if n > 1 else 'linear-gradient(#%s,#%s)' % (v['rule'][0], v['rule'][0])
     con = lambda a, b: (max(lum(a[1:]), lum(b[1:])) + .05) / (min(lum(a[1:]), lum(b[1:])) + .05); side = v.get('side', v['bg']); v['no'] = next(c for c in (v['tag'], '#ffffff', v['low'], '#111111') if con(c, side) >= 4.5)   # the shirt number on the field
     v['font'] = '@font SC-%s %s\n' % (i, f) if f else ''; v['ff'] = 'SC-%s,' % i if f else ''; v['rowfig'] = '14' if f == 'ub' else '16' if f in ('mt', 'fg', 'of', 'bo', None) else '18'; v['rowwide'] = '42' if f == 'ub' else '38'
     chip = v['fill'] != v['head']; v['chip'], v['chipink'] = (v['fill'], v['fillink']) if chip else (v['low'], '#ffffff'); v['old'] = '#' + mix(v['track'][1:], v['theirs'][1:], .5)
     v.setdefault('num', v['ink'] if light else v['hot']); v['warnbar'] = v['bad']; v['disc'], v['hotink'] = (v['ink'], '#fff') if light else (v['head'], v['head']); v['capbg'] = v['head'] if light else v['bg']; v['capink'] = v['tag'] if light else v['ink']; v['edge'] = ';box-shadow:inset 0 0 0 2px %s' % v['frame'] if 'frame' in v else ''
-    css = re.sub(r'@@(\w+)@@', lambda q: v[q.group(1)], TPL); css += MORE.get(i, ''); (here / (i + '.css')).write_text(css); print(i, len(css))
+    css = re.sub(r'@@(\w+)@@', lambda q: v[q.group(1)], TPL); css += MORE.get(i, '')
+    if i == 'knit': css = re.sub('|'.join(YARN.values()), lambda q: 'var(--%s,%s)' % ({x: k for k, x in YARN.items()}[q.group()], q.group()), css)
+    (here / (i + '.css')).write_text(css); print(i, len(css))

@@ -3588,8 +3588,10 @@
     // occasion-sets-v2 (jacob 12-26 18:13 KST "둘 다 하기"): a cup final and the first league match of a season
     medal: [9000, 2000], debut: [9000, 2000],
     // comp-lux-v1 (jacob 12-26 23:24 KST "전부 이대로 만들기"): go with the themes claude-note and pixel-town
-    note: [15000, 3400], pixel: [15000, 3400] };
-  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
+    note: [15000, 3400], pixel: [15000, 3400],
+    // knit-set-v1 (jacob 12-27 13:30 KST "머플러 한 벌만 먼저"): one knitted scarf in the club's colour
+    knit: [15000, 3400] };
+  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
   function ysComplete(s, id) { return YS_PARTS.every(function (c) { return !!s.own[c + '.' + id]; }); }
   function ysPaid(s, k) {
     var p = s.own[k] && s.paid && s.paid[k];
@@ -3634,7 +3636,7 @@
   }
   // set-takes-all-v1 (jacob 12-26 18:18 KST "글구 계별쓰다가 모음쓰면 다 그걸로 바뀌게해줘"): what a set draws. Putting a set on takes off the single pieces
   // in these places, so nothing of another look stays mixed in. mod-shop2.js uses the same list, mod-compday.js follows it for the day looks.
-  var SCENE_SET = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/;
+  var SCENE_SET = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/;
   function ysCovers(id) {
     if (!id || id === 'base' || id === 'muk') return [];
     var c = YS_PARTS.slice();
@@ -3642,7 +3644,7 @@
     else if (!/^(bcast|sprint|folio|orbit)$/.test(id)) c.push('ovchat');   // these dress the fan chat window too
     return c;
   }
-  var MOM_SET = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel)$/;   // sets with a MOM scene of their own
+  var MOM_SET = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit)$/;   // sets with a MOM scene of their own
   function ysSolo(eq, id) { return ysCovers(id).filter(function (c) { if (!eq[c] || eq[c] === 'base') return false; eq[c] = 'base'; return true; }); }
   function ysWear(c, id) {
     if (IS_OV || (c !== 'ovset' && YS_PARTS.indexOf(c) < 0) || !fcEnsure()) return false;
@@ -3801,7 +3803,7 @@
   function ovGet(k) { var b = ovDay(); return b ? b[k] == null ? null : b[k] : localStorage.getItem(k); }
   function ovPut(k, v) { var b = ovDay(); if (b) { b[k] = v; localStorage.setItem('yagobi.comp.base', JSON.stringify(b)); DAY_UNDO = 1; } else if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
   // the 대회 큰 세트 (comp.all), single competitions (comp.epl …) and 라이벌전, 겨울 경기 as mod-compday.js reads it, per book
-  function compOwn() { try { var d = Y.state && Y.state.data, s = shop(); if (IS_OV || !d || !s || d.archive) return; var was = localStorage.getItem('yagobi.comp.own'), W = s.own || {}, has = !!W['comp.all'], one = Object.keys(W).map(function (k) { var m = /^comp\.(?!all$)([a-z]+)$|^ovset\.(duel|frost|medal|debut|note|pixel|isle|nova)$/.exec(k), i = m && (m[1] || m[2]); return W[k] && i ? i === 'isle' ? 'epl' : i === 'nova' ? 'ucl' : i : ''; }).filter(Boolean).sort().join(' '); if (!was && !has && !one) return;
+  function compOwn() { try { var d = Y.state && Y.state.data, s = shop(); if (IS_OV || !d || !s || d.archive) return; var was = localStorage.getItem('yagobi.comp.own'), W = s.own || {}, has = !!W['comp.all'], one = Object.keys(W).map(function (k) { var m = /^comp\.(?!all$)([a-z]+)$|^ovset\.(duel|frost|medal|debut|note|pixel|knit|isle|nova)$/.exec(k), i = m && (m[1] || m[2]); return W[k] && i ? i === 'isle' ? 'epl' : i === 'nova' ? 'ucl' : i : ''; }).filter(Boolean).sort().join(' '); if (!was && !has && !one) return;
     var o = JSON.parse(was || '{}') || {}, k = shopShared() ? '*' : String(d.career || ''); o.sh = shopShared() ? 1 : 0; o.k = o.k || {}; if (has) o.k[k] = 1; else delete o.k[k]; if (one) (o.o = o.o || {})[k] = one; else if (o.o) delete o.o[k]; var t = JSON.stringify(o); if (t !== was) localStorage.setItem('yagobi.comp.own', t); } catch (e) { } }
   // goal-turn-v1 (jacob 12-26 15:05 KST "전부 이대로 만들기"): the owned goal scenes the user picked (shop().turn) take turns, one step after each goal of ours.
   // The step waits until the scene of this goal is over. Wearing a scene that is not in the list, or none, stops it. Free.
@@ -3856,7 +3858,7 @@
       try {   // momentfx-v1: what app.js reads. Only owned scenes, never one that is only tried on.
         var fxw = [['fxwin', 'win'], ['fxcup', 'cup'], ['fxmom', 'mom'], ['fxsave', 'save']].filter(function (x) { var v = eq[x[0]]; return v && v !== 'base' && shItem(x[0], v) && shOwn(x[0], v); }).map(function (x) { return x[1] + '-' + eq[x[0]]; });
         // moment-more-v1: a worn set brings its own win, title and save scene where none is picked, and the single moments are worn side by side
-        var fxs = eq.ovset; if (/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(fxs || '') && shOwn('ovset', fxs)) [['win', 'w'], ['cup', 'c'], ['save', 's']].concat(MOM_SET.test(fxs) ? [['mom', 'm']] : []).forEach(function (x) { if (!fxw.some(function (w) { return w.indexOf(x[0] + '-') === 0; })) fxw.push(x[0] + '-' + fxs + x[1]); });
+        var fxs = eq.ovset; if (/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(fxs || '') && shOwn('ovset', fxs)) [['win', 'w'], ['cup', 'c'], ['save', 's']].concat(MOM_SET.test(fxs) ? [['mom', 'm']] : []).forEach(function (x) { if (!fxw.some(function (w) { return w.indexOf(x[0] + '-') === 0; })) fxw.push(x[0] + '-' + fxs + x[1]); });
         shCat('fxone').items.forEach(function (it) { if (it[2] && shOwn('fxone', it[0]) && !((shop() || {}).shop2Off || {})['fxone.' + it[0]]) fxw.push('one-' + it[0]); });
         fxw = fxw.join(' ');
         if ((ovGet('yagobi.moments') || '') !== fxw) ovPut('yagobi.moments', fxw || null);
@@ -5258,6 +5260,7 @@
       "frost":{"bg":"#FFFFFF","head":"#0C2444","cell":"#F4F5F6","line":"#D8DCDF","text":"#0D2238","dim":"#52667C","muted":"#52667C","accent":"#0A5FA8","assist":"#0A6A4E","warn":"#B3261E","radius":"10px"},
       "term":{"bg":"#0A0A0A","head":"#241A09","cell":"#1D170C","line":"#4A391B","text":"#F1E6D3","dim":"#D9C7A4","muted":"#D9C7A4","accent":"#FFA726","assist":"#4DDB8A","warn":"#FF6A5C","radius":"0px"},
       "note":{"bg":"#FFFCF0","head":"#33271F","cell":"#F7F1DF","line":"#DDD3B8","text":"#23252B","dim":"#5F5948","muted":"#5F5948","accent":"#A3272B","assist":"#1F5F8A","warn":"#A3272B","radius":"3px"},
+      "knit":{"bg":"#FBF6EC","head":"#A80E24","cell":"#F0E6D3","line":"#DCCFB6","text":"#2A1A17","dim":"#5C4D46","muted":"#5C4D46","accent":"#A80E24","assist":"#1F5F8A","warn":"#A3240F","radius":"4px"},
       "pixel":{"bg":"#14253A","head":"#101D2C","cell":"#1B2F48","line":"#3A4D62","text":"#F3EAD6","dim":"#C6C0A9","muted":"#C6C0A9","accent":"#FFC94D","assist":"#8FD6A0","warn":"#FF9A86","radius":"0px"},
       "orbit":{"bg":"#1B162C","head":"#271F3E","cell":"#31264B","line":"#493A67","text":"#FAF8FF","dim":"#D8D0E7","muted":"#ADA0C9","accent":"#66F0CD","assist":"#C5A7FF","warn":"#FF907C","radius":"14px"}
     };
@@ -5585,18 +5588,19 @@
   (function () {
     var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼', alley: '네온 골목', snack: '분식집 메뉴판', bill: '영수증', groovy: '70년대 포스터',
       crst: '엠블럼', hanji: '먹과 한지', pure: '깔끔 화이트', dlab: '데이터 분석실', metro: '노선도',
-      isle: '잉글랜드 중계', nova: '유럽 대항전 중계', fcut: '축구 게임 카드', term: '데이터 터미널', duel: '라이벌전', frost: '겨울 경기', medal: '결승 무대', debut: '개막전', note: '감독 수첩', pixel: '픽셀 타운' };
+      isle: '잉글랜드 중계', nova: '유럽 대항전 중계', fcut: '축구 게임 카드', term: '데이터 터미널', duel: '라이벌전', frost: '겨울 경기', medal: '결승 무대', debut: '개막전', note: '감독 수첩', pixel: '픽셀 타운', knit: '응원 머플러' };
     var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ', alley: '밤 벽돌 골목에 켜진 네온 간판이에요. 그래프도 빛나는 관이에요. ', snack: '흰 아크릴판에 빨간 시트 글씨를 붙인 메뉴판이에요. ', bill: '감열지에 까만 글씨와 바코드가 찍힌 영수증이에요. ', groovy: '크림색 종이에 주황, 갈색 둥근 줄무늬를 두른 옛날 포스터예요. ',
       crst: '판 전체가 우리 팀 색이고 큰 엠블럼 무늬가 깔려요. 팀을 옮기면 같이 바뀌어요. ', hanji: '한지에 먹으로 긋고 붉은 도장을 찍어요. ', pure: '하얀 판에 글자는 크게, 색은 파랑 하나예요. 깔끔 화이트 테마와 한 벌이에요. ', dlab: '짙은 보라에 분홍, 진한 칸으로 읽는 분석 방송이에요. ', metro: '경기 기록이 지하철 노선이 돼요. 골은 역 하나, 승리는 종착역이에요. ',
       isle: '짙은 보라 판에 형광 초록 번개가 지나가고, 번개 너머는 우리 팀 색이에요. 골은 초록 띠에 크게 나와요. ', nova: '한밤의 짙은 파랑 판에 가는 선으로 그린 별 하나가 떠 있어요. 숫자는 희고 크게 나와요. ', fcut: '거의 검은 판에 형광 초록 하나만 써요. 숫자는 크고 굵게, 나머지는 차분하게 나와요. 축구 게임 카드 테마와 한 벌이에요. ', term: '검은 판에 호박색 숫자가 큼직하게 서는 데이터 화면이에요. 데이터 터미널 테마와 한 벌이에요. ',
       duel: '짙은 빨강과 남색이 번개 금 하나를 사이에 두고 만나요. 사 두면 라이벌과 만나는 날에만 저절로 바뀌고 다음 날 돌아와요. ', frost: '겨울밤 남색 판에 가는 선으로 그린 눈꽃이 있어요. 사 두면 12월과 1월 경기 날에 저절로 바뀌고 다음 날 돌아와요. ',
       medal: '짙은 초록 판에 조명 줄기가 은은하게 비치고, 숫자는 금색이에요. 사 두면 컵 결승 날에만 저절로 바뀌고 다음 날 돌아와요. ', debut: '해가 뜨는 노란 판에 남색 글자예요. 사 두면 시즌 첫 리그 경기 날에만 저절로 바뀌고 다음 날 돌아와요. ',
-      note: '크림색 종이에 짙은 갈색 표지, 붉은 펜 하나로 쓴 수첩이에요. 감독 수첩 테마와 한 벌이에요. ', pixel: '짙은 남색 판에 가는 금테를 두르고 숫자는 금색이에요. 픽셀 타운 테마와 한 벌이에요. ' };
+      note: '크림색 종이에 짙은 갈색 표지, 붉은 펜 하나로 쓴 수첩이에요. 감독 수첩 테마와 한 벌이에요. ', pixel: '짙은 남색 판에 가는 금테를 두르고 숫자는 금색이에요. 픽셀 타운 테마와 한 벌이에요. ',
+      knit: '우리 팀 색 실로 짠 머플러예요. 글자와 점수도 뜨개 무늬로 나와요. 팀을 옮기면 같이 바뀌어요. ' };
     var labels = ['득점 카드', '선수 기록 판', '정보창', 'GOAL 띠', '비서 자막', '타 구장 득점'];
     var icons = ['🃏', '📋', '📊', '⚽', '🗨️', '🏟️'], old = labels;
     Object.keys(sets).forEach(function (id) {
       var name = sets[id], ovt = !!about[id];
-      var chatty = ovt && !/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/.test(id);
+      var chatty = ovt && !/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/.test(id);
       labels = ovt ? old.slice(0, 5).concat(chatty ? '팬 채팅' : '경기 종료 창') : old;   // the first nine concept themes dress the whole fan chat in the last slot, those of ovt-v3 and ovt-v4 only the full-time window
       shCat('ovset').items.push([id, name + ' 세트', YS_PRICES[id][0] * CUR.per, '📺']);
       SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. ' + (chatty || !ovt ? '' : '승리 · 우승 · 페널티킥 선방 장면도 세트에 맞춰 같이 나와요. ') + '앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 세트를 입으면 그 자리에 입던 단품은 벗고 모두 세트 모습이 돼요. 환불은 세트 전체에 적용돼요.';

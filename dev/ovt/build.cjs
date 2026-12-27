@@ -6,7 +6,7 @@ const dirs = process.argv.length > 2 ? process.argv.slice(2) : ['ai/SeasonRecapA
 const tight = s => s.replace(/\[data-ovt=(\w+)\]/g, '[data-ovt=$1][data-ovt]').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n+/g, '\n').trim() + '\n';
 const face = (name, file, range) => '@font-face{font-family:' + name + ';font-display:swap;src:url(data:font/woff2;base64,' + fs.readFileSync(path.join(here, 'fonts', file + '.woff2')).toString('base64') + ') format("woff2")' + (range ? ';unicode-range:' + range : '') + '}';
 const LAT = 'U+0-24FF,U+25A0-27FF', KO = 'U+3000-D7FF';
-const COMP = ['note', 'pixel', 'seri', 'liga', 'bund', 'roar', 'road', 'facup', 'lcup', 'copa', 'pokal', 'coppa', 'shield', 'sce', 'dsc', 'sci', 'term', 'duel', 'frost', 'medal', 'debut'];   // comp.py
+const COMP = ['note', 'pixel', 'knit', 'seri', 'liga', 'bund', 'roar', 'road', 'facup', 'lcup', 'copa', 'pokal', 'coppa', 'shield', 'sce', 'dsc', 'sci', 'term', 'duel', 'frost', 'medal', 'debut'];   // comp.py
 const out = { 'v6-ovt.css': '/* made by dev/ovt/build.cjs */\n' + tight(fs.readFileSync(path.join(here, 'skeleton.css'), 'utf8')) };
 for (const id of ['manga', 'arcade', 'depart', 'najeon', 'jersey', 'alley', 'snack', 'bill', 'groovy', 'crst', 'hanji', 'pure', 'dlab', 'metro', 'isle', 'nova', 'fcut', ...COMP]) {
   const f = path.join(here, id + '.css'); if (!fs.existsSync(f)) continue;

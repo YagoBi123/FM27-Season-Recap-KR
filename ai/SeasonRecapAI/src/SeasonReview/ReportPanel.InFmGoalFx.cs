@@ -102,7 +102,7 @@ namespace SeasonReview
                 if (fx.Art == null || _igBand?.Lab?.Ready != true || _igMode != IgMode.None) return;
                 if (fx.Root == null) { MakeGoalFxRoot(fx); return; }
                 if (fx.Slots.Count < 64) { for (int i = 0; i < 8; i++) AddFxSlot(fx); return; }
-                int club = GoalFxClub();
+                int club = GoalFxClub(fx.Id);
                 if (club != fx.WarmClub) { fx.WarmClub = club; fx.Warmed = _fxTurn == 1 ? 1 : -1; }   // against: only its quiet look
                 if (fx.Warmed >= 2 && !fx.Warming) return;
                 if (!fx.Warming)
@@ -145,11 +145,12 @@ namespace SeasonReview
         }
 
         // White letters lie on the club colour in most styles, so it is brought down until they read. A white or grey club gets our red.
-        private int GoalFxClub()
+        private int GoalFxClub(string scene = null)
         {
             var d = LiveMatch.MatchNow;
             bool home = d?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
             var c = BoardColor(home ? d?.HomePrimary : d?.AwayPrimary, TryGetOurClubColor() ?? Pc(213, 18, 46));
+            if (scene == "knit") return CompArt.Yarn(BandRgb(c));
             float top = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), low = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
             if (top - low < .12f && top > .35f) c = Pc(213, 18, 46);
             else if (c.r > .7f && c.g > c.r * .6f && c.b < c.g * .6f) c.g *= .72f;   // yellow brought down turns olive, amber stays warm
@@ -213,7 +214,7 @@ namespace SeasonReview
                 Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
                 English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "", HomeName = _igHomeRaw ?? "", AwayName = _igAwayRaw ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
-                Club = GoalFxClub(), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
+                Club = GoalFxClub(fx.Id), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
             });
             fx.Active = true;
             ShowGoalFx();

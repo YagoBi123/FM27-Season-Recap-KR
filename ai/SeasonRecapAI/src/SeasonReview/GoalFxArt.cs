@@ -15,7 +15,7 @@ namespace SeasonReview
     {
         internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
             "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea",
-            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut", "term", "duel", "frost", "medal", "debut", "note", "pixel",
+            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut", "term", "duel", "frost", "medal", "debut", "note", "pixel", "knit",
             "wcup", "kleague", "news", "arena", "gift", "variety", "dragon", "space", "trophy",
             "seri", "liga", "bund", "roar", "road", "facup", "lcup", "copa", "pokal", "coppa", "shield", "sce", "dsc", "sci" };   // comp-sets-v1
         internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own

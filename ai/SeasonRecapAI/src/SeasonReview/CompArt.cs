@@ -66,8 +66,34 @@ namespace SeasonReview
                 Fill = 0xb93515, FillInk = 0xffffff, Track = 0xe3e0db, Row = 0xf6e0d4, Theirs = 0x94979f, Low = 0x16233f, Side = 0xf2bf55, Rule = new[] { 0xe8562f } }
         };
 
+        // knit-set-v1 (jacob 12-27 '머플러 한 벌만 먼저'): 응원 머플러, a scarf in the yarn of the managed club and in cream. Its one line of colours is dyed again when the club changes.
+        internal const int Cream = 0xf3ead8;
+        private static int _club = -1; private static CompArt _knit = Dye(0xd5122e);
+        /// <summary>The club's colour as yarn: cream letters always read on it. A white or grey club knits in charcoal, a yellow one in amber (the same rule as knitInk in live/mod-momentfx.js).</summary>
+        internal static int Yarn(int club)
+        {
+            int r = club >> 16 & 255, g = club >> 8 & 255, b = club & 255, top = Math.Max(r, Math.Max(g, b));
+            if (top - Math.Min(r, Math.Min(g, b)) < 31 && top > 89) return 0x2d3440;
+            int c = r > 178 && g > r * .6 && b < g * .6 ? r << 16 | (int)(g * .72) << 8 | b : club;
+            for (int i = 0; i < 30 && ConceptArt.Contrast(c, Cream) < 5; i++) c = Mix(c, 0, .06); return c;
+        }
+        internal static CompArt Dye(int club)
+        {
+            if (club == _club && _knit != null) return _knit;
+            int yarn = Yarn(club), hot = yarn; for (int i = 0; i < 30 && ConceptArt.Contrast(hot, 0xf0e6d3) < 5; i++) hot = Mix(hot, 0, .05);
+            var k = new CompArt { Id = "knit", Face = "manga", Round = 6f, Bg = 0xfbf6ec, Bg2 = 0xfbf6ec, Head = yarn, Tag = 0xffffff, Cell = 0xf0e6d3, Line = 0xdccfb6, Ink = 0x2a1a17, Soft = 0x5c4d46, Dim = 0x5c4d46, Hot = hot, Mark = 0x1f6a48, Bad = 0x9c1f18,
+                Fill = hot, FillInk = 0xffffff, Track = 0xe4dac6, Row = Mix(0xfbf6ec, hot, .15), Theirs = 0x857c72, Low = Mix(yarn, 0, .45), Side = yarn, Rule = new[] { Cream } };
+            _club = club; return _knit = k;
+        }
+        /// <summary>How dark a point of knitted cloth is: rows of V stitches, wide x tall each.</summary>
+        internal static double Stitch(double x, double y, double wide, double tall)
+        {
+            double u = Math.Abs(x / wide - Math.Floor(x / wide) - .5), v = y / tall - (.5 - u) * 1.3; v -= Math.Floor(v);
+            return v < .2 ? .3 : u < .06 || u > .45 ? .2 : v < .55 ? 0 : .07;
+        }
+
         internal static System.Collections.Generic.IEnumerable<string> Ids { get { foreach (var k in All) yield return k.Id; } }
-        internal static CompArt Of(string id) { foreach (var k in All) if (k.Id == id) return k; return null; }
+        internal static CompArt Of(string id) { if (id == "knit") return _knit; foreach (var k in All) if (k.Id == id) return k; return null; }
         /// <summary>The theme whose figures it shares in infm/board-figures.bin; any other name comes back as it is.</summary>
         internal static string FaceOf(string id) => Of(id)?.Face ?? id;
         /// <summary>The line under a title band at x of w.</summary>
@@ -90,6 +116,10 @@ namespace SeasonReview
             bool Ring(double r, double at) => Math.Abs(r - at) < fine / 2;
             switch (Id)
             {
+                case "knit":                    // bars of both yarns
+                {
+                    double bar = Math.Min(42, w / 6); return Mix((int)Math.Floor(x / bar) % 2 == 0 ? Side : Cream, 0, Stitch(x, y, 7, 6) * .8);
+                }
                 case "seri": case "sci":        // cut stone: three facets, a tone apart
                 {
                     double one = 640 - (b + 10) * 150 / 440, two = 970 + (b + 10) * 160 / 440; bool blue = Id == "seri";

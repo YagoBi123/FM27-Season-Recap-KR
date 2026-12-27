@@ -161,7 +161,7 @@
   // set-takes-all-v1: the same places as when a set is put on by hand (mod-fanchat.js ysCovers)
   function dressesChat(set) { return !SCENES.test(set) && !/^(bcast|sprint|folio|orbit)$/.test(set); }
   var MOM = {}; Object.keys(COMP).forEach(function (k) { var s = COMP[k][2]; MOM[s] = 'mom-' + s + 'm'; }); ['duel', 'frost', 'medal', 'debut'].forEach(function (s) { MOM[s] = 'mom-' + s + 'm'; });
-  var SCENES = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel)$/;   // the sets with their own win, title and save scenes
+  var SCENES = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/;   // the sets with their own win, title and save scenes
   function undress() {
     if (!obj('yagobi.comp.now').id) return false;
     var base = obj('yagobi.comp.base'); KEYS.forEach(function (k) { put(k, base[k] == null ? null : base[k]); });
