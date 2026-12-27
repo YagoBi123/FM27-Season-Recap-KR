@@ -129,7 +129,7 @@ namespace SeasonReview
         {
             var m = LiveMatch.MatchNow; if (m == null) return 0;
             if (CastBefore(m)) return _castFeed.Stadium && _castPick.Contains("duel") && !_castBroken ? 1 : 0;
-            return (m.done || IsFullTimePeriod(m.period)) && (_castPick.Contains("race") && !_castBroken || SceneOn("cup", "cup")) ? 2 : 0;
+            return (CastOver(m) || IsFullTimePeriod(m.period)) && (_castPick.Contains("race") && !_castBroken || SceneOn("cup", "cup")) ? 2 : 0;
         }
 
         /// <summary>The settings, the 빠른 설정 or the web page asked. False = nothing of ours is drawn inside FM.</summary>

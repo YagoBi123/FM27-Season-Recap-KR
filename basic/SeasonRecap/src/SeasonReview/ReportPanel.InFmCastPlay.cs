@@ -50,7 +50,7 @@ namespace SeasonReview
         // Four times a second while FM shows the pitch: what has to be counted along, and the graphics that run with the ball.
         private void NoteCastPlay(DateTime now, LiveMatch.Detail m)
         {
-            bool play = CastOnGrass(m) && !GoalReplay && !IsHalfTimePeriod(m.period) && !IsFullTimePeriod(m.period) && !m.done; int way = _castFeed.Attack; var ring = _castFeed.Ring; bool right = way > 0;
+            bool play = CastOnGrass(m) && !GoalReplay && !IsHalfTimePeriod(m.period) && !IsFullTimePeriod(m.period) && !CastOver(m); int way = _castFeed.Attack; var ring = _castFeed.Ring; bool right = way > 0;
             if (play && way != 0) NoteCastTale(m, right, _castFeed.Moving);
             if (play && way != 0 && _castFeed.Moving)
             {

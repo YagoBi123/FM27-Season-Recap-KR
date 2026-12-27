@@ -108,12 +108,12 @@ namespace SeasonReview
                 if (look && !CastOnGrass(m)) _castGrassSince = now;
                 if (StepCastSample(now)) return;
                 // They kick off, or FM's page of the break comes up under a card of the match: it goes out softly.
-                bool gone = _cast is CastDuel ? !CastBefore(m) : _cast is not (null or CastRace or CastBoard or { Break: true }) && (m.done || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period));
+                bool gone = _cast is CastDuel ? !CastBefore(m) : _cast is not (null or CastRace or CastBoard or { Break: true }) && (CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period));
                 if (gone && _castAt > now.AddSeconds(CastScene.Leave - _cast.Length)) _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
                 bool away = IsInFmMomentShowing || _open || _pkVisible || R3KickHold() && _cast is not (CastXi or CastDuel);
                 if (_cast != null && (away || IsInFmGoalShowing && _cast is not (CastBoard or CastLead { WithGoal: true }) || !IsInFmGoalShowing && _cast is CastBoard or CastLead { WithGoal: true })) CutCast(now);
                 if (_cast is { Grass: true } && !CastOnGrass(m)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
-                if (look && chat) { if (m.done || GoalReplay || _pkVisible || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
+                if (look && chat) { if (CastOver(m) || GoalReplay || _pkVisible || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
                 if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
                 if (_cast == null && look && !away) PickCast(now, m);
                 if (look) SeatCastPath();
@@ -152,7 +152,7 @@ namespace SeasonReview
                 Plugin.L.LogInfo(FormattableString.Invariant($"[cast] penalty card stood {stood:0.0} s before the kick{(_castPenShort >= 2 ? "; too short, off until FM starts again" : "")}"));
                 CutCast(now);
             }
-            if (!_castOn.Contains("pen") || _castPenShort >= 2 || _cast is CastPen || away || IsInFmGoalShowing || GoalReplay || m.done || !CastOnGrass(m)) { _castPen = null; return; }
+            if (!_castOn.Contains("pen") || _castPenShort >= 2 || _cast is CastPen || away || IsInFmGoalShowing || GoalReplay || CastOver(m) || !CastOnGrass(m)) { _castPen = null; return; }
             int minute = FirstMinuteNumber(m.time ?? ""); if (minute < 0 || Math.Abs(minute - _castPenMinute) < 3 || (m.period ?? "").IndexOf("enal", StringComparison.Ordinal) >= 0) return;   // the shoot-out has its own board
             if (CastPlay.Spot(_castFeed.Ring) is not { } pen) return;
             _castPenMinute = minute; _castPen = pen;
@@ -180,6 +180,9 @@ namespace SeasonReview
             return card;
         }
 
+        // done-gate-v2 (PC 12-28): a match read for the first time in the middle (Yagobi changed with FM open, a save opened in a match) can say "done"
+        // to its end. While FM names a half that is being played, it is not over: the same rule as the GOAL scene.
+        private static bool CastOver(LiveMatch.Detail m) => m.done && !MatchEnd.Running(m.period);
         private static bool CastBefore(LiveMatch.Detail m) => string.Equals(m.period, "KickOff", StringComparison.OrdinalIgnoreCase) && !R3KickHold();
         /// <summary>FM shows the pitch long enough for this graphic (jacob 12-26 "뜨자마자 없어져서"): by the end of its clip, or, when that is not known, whether the pitch has stayed for a while.</summary>
         private bool CastLasts(double seconds, DateTime now, double steady = 1) => _castFeed.ClipLeft() is >= 0 and var left ? left >= seconds : (now - _castGrassSince).TotalSeconds >= steady;
@@ -350,7 +353,7 @@ namespace SeasonReview
                 }
                 return;
             }
-            bool half = IsHalfTimePeriod(m.period), over = m.done || IsFullTimePeriod(m.period), play = !half && !over, replay = GoalReplay;
+            bool half = IsHalfTimePeriod(m.period), over = CastOver(m) || IsFullTimePeriod(m.period), play = !half && !over, replay = GoalReplay;
             // The goal goes on: the film picture, then the way it came. Play that starts again ends both.
             if (_castGoalKey >= 0 && (now - _castGoalGone).TotalSeconds < 12 && KickWatch.Last == _castGoalKick && play)
             {
@@ -393,7 +396,7 @@ namespace SeasonReview
         // goal have their moment. Seconds left for them; 0 = not now: a goal of theirs, too short, or the scorer card or the plate stands where they go. Then they come after it, as before.
         private double LeadLeft(DateTime now, LiveMatch.Detail m)
         {
-            if (!_castGoalOurs || _igMode != IgMode.Band || _igSteps != null || m.done || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) || _goalPair is not { Theirs: false } g || g.Kind == GoalPair.GoalKind.Own) return 0;
+            if (!_castGoalOurs || _igMode != IgMode.Band || _igSteps != null || CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) || _goalPair is not { Theirs: false } g || g.Kind == GoalPair.GoalKind.Own) return 0;
             double age = (now - _igShownAt).TotalSeconds, left = GoalTotalNow() - age - .2;
             if (age < .9 || left < CastLead.Shortest || _igCard == null) return 0;
             float k = PpPanelScale(), u = Mathf.Min(Screen.width / k / CastWide, Screen.height / k / CastHigh);
@@ -446,7 +449,7 @@ namespace SeasonReview
             if (_castTacOpen && !open && after) LiveMatch.TimelineSoon();   // the user has just closed the tactics
             _castTacOpen = open;
             int minute = FirstMinuteNumber(m.time ?? "");
-            if (open || minute < 0 || m.done || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period)) return;
+            if (open || minute < 0 || CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period)) return;
             if (after)
             {
                 var shots = LiveMatch.ReadStat(m.hStats, m.aStats, "TotalShots", "Shots"); var xg = LiveMatch.ReadStat(m.hStats, m.aStats, "ExpectedGoals", decimals: 2);
@@ -785,7 +788,7 @@ namespace SeasonReview
                 _castFilmLook = now;
                 bool runs = _castFeed.ClipLeft(out int clip) >= 0; var ball = _castFeed.Ring.Back(0);
                 double x = ball == null ? 0 : ball.BallX - CastMath.Length / 2, y = ball == null ? 0 : ball.BallY - CastMath.Width / 2, spot = ball == null ? -1 : Math.Sqrt(x * x + y * y);
-                _castFilmWhy = m.done || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""));
+                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""));
             }
             return (now - _castAt).TotalSeconds > _cast.Length - CastScene.Leave - .3f ? _castFilmWhy : null;   // his name can be read first
         }
