@@ -68,7 +68,7 @@ namespace SeasonReview
 
         internal sealed class Call
         {
-            internal int Kind, Home, Away, OldHome, OldAway, Club; internal bool English; internal string Word = "", Head = "", Season = "", Minute = "", HomeName = "", AwayName = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal int Kind, Home, Away, OldHome, OldAway, Club, Side = 1; internal bool English; internal string Word = "", Head = "", Season = "", Minute = "", HomeName = "", AwayName = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
             internal BoardArt.Picture Logo; internal string LogoOf;   // comp-mark-v1: stands where our emblem (the sprite em) stands
         }
 
@@ -545,7 +545,7 @@ namespace SeasonReview
             var scene = new Scene { Call = call };
             var (c, d) = Tint(call.Kind, call.Club);
             string tint = "#" + c.ToString("x6") + d.ToString("x6"), look = tint + "/" + call.Kind + "/" + call.Sharp.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-            int hot = call.Home != call.OldHome ? 0 : 1, kind = call.Kind;
+            int hot = call.Home != call.OldHome ? 0 : call.Away != call.OldAway ? 1 : call.Side, kind = call.Kind;   // var-crest-v1: during a VAR check no score moves, the scorers' side tells the crest
             float q = call.Sharp;
             var word = Word;
             string said = call.Word == "GOAL!" && _say != null ? _say : call.Word;   // comp-look-v1: GOL and TOR where that is what they shout

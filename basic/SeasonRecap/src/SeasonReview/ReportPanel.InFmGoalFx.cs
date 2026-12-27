@@ -211,7 +211,7 @@ namespace SeasonReview
             PaintGoalFx(fx, new GoalFxArt.Call
             {
                 Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
-                Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
+                Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Side = _igHomeScored ? 0 : 1, Word = g.Text,
                 English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "", HomeName = _igHomeRaw ?? "", AwayName = _igAwayRaw ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
                 Club = GoalFxClub(fx.Id), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
