@@ -2247,9 +2247,18 @@ body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-meta .ls2.pz{right:164p
 #view-game .cb-flow .cb-w{margin:4px 14px 6px}#view-game .cb-flow .cst-t4>div{padding-block:6px}
 }
 /* hd-fit-v1: the top line of themes with rooms in it drops the least needed part first (app.js hdFit) */
-html body.hd1 header.top .state>:is(#gameDate#gameDate#gameDate,#fxsea#fxsea#fxsea){display:none!important}
-html body.hd2 header.top .state #liveText#liveText small{display:none!important}
-html body.hd3 header.top .state #liveText#liveText#liveText{display:none!important}
+html body.hdm.hdm.hdm header.top :is(*,*::before,*::after),html body.hdm.hdm.hdm header.top{transition:none!important}
+html[data-uiskin] body.hd1.hd1.hd1 header.top{grid-template-columns:minmax(0,1fr) auto auto}
+html[data-uiskin=claude-isle] body.hd1.hd1.hd1 header.top{grid-template-columns:auto minmax(0,1fr) auto auto}
+html[data-uiskin=claude-docu] body.hd1.hd1.hd1 header.top{grid-template-columns:auto minmax(0,1fr) auto}
+html body.hd2 header.top .state>:is(#gameDate#gameDate#gameDate,#fxsea#fxsea#fxsea){display:none!important}
+html body.hd3 header.top .state #liveText#liveText small{display:none!important}
+html body.hd4 header.top .state #liveText#liveText#liveText{display:none!important}
+html body.hd5 header.top #phoneOn#phoneOn span{display:none}
+html[data-uiskin] body.hd5.hd5.hd5 #v6rooms#v6rooms .sub{padding-inline:clamp(5px,.55vw,12px)}
+html[data-uiskin] body.hd6.hd6.hd6 header.top .who{display:none}
+html body.hd7 header.top .state>:is(#thqBtn#thqBtn#thqBtn,#zmBtn#zmBtn#zmBtn,#refresh#refresh#refresh){display:none!important}
+html[data-uiskin] body.hd7.hd7.hd7 #v6rooms#v6rooms .sub{padding-inline:4px;font-size:13px}
 /* home-tasks-v1 (jacob 12-26 '둘 다'): 홈 맨 위 오늘 할 일 = 이름 · 까닭 · 단추, 한 곳에만 */
 #view-now .ha-tasks{margin:0 0 10px;padding:11px 14px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
 #view-now .ha-tasks[hidden]{display:none}

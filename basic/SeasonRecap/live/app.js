@@ -405,16 +405,21 @@
   // ── connection ─────────────────────────────────────────────
   // hd-fit-v1 (PC 12-25: 'FM이 기다려요 · N분째' lay over 클럽하우스 and the date): themes that put the rooms in the top line have one shared line. When it is
   //   too short, the season/date goes first, then the minutes, then the words (the dot and its tip stay). Measured only when something in the line changed.
+  // hd-fit-v2 (jacob 12-28 '휴대폰이랑 이거 겹친다'): LIVE, a count or the window buttons made the line longer without a new measure. Any change in the line now
+  //   asks for one, the rooms first move into the free space on the left, and there are more steps, so nothing lies over a room at any width.
   function hdFit() {
     var b = document.body, r = $('v6rooms'), st = r && r.parentNode && r.closest('header.top') && document.querySelector('header.top .state'), sh = (b.className.match(/[a-z]+-shell/) || [''])[0], tx = $('liveText'), gd = $('gameDate');
+    if (st && !isOverlay && hdFit.on !== r) { hdFit.on = r; if (hdFit.mo) hdFit.mo.disconnect(); try { hdFit.mo = new MutationObserver(function (m) { if (m.some(function (x) { return !x.target.closest || !x.target.closest('#v6morep'); })) hdFit.key = ''; }); [r, st].forEach(function (x) { hdFit.mo.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-n'] }); }); } catch (e) { } }
     var key = st && !isOverlay ? [window.innerWidth, document.documentElement.getAttribute('data-uiskin'), sh, b.classList.contains('lt-keep'), tx ? tx.textContent.length : 0, gd ? gd.textContent.length : 0].join('|') : '';
     if (key === (hdFit.key || '')) return; hdFit.key = key;
-    var lv = 0, set = function (n) { for (var i = 1; i < 4; i++) b.classList.toggle('hd' + i, i <= n); }; set(0); if (!key) return;
+    var lv = 0, set = function (n) { for (var i = 1; i < 8; i++) b.classList.toggle('hd' + i, i <= n); }; if (!key) { set(0); return; } b.classList.add('hdm'); set(0);   // hdm: no transition while measuring (with Windows animations off every size came one step late)
     var over = function () {
       var R = r.getBoundingClientRect().right, L = 1e9; [].forEach.call(r.children, function (x) { var q = x.getBoundingClientRect(); if (q.width) R = Math.max(R, q.right); });
-      [].forEach.call(st.children, function (x) { var q = x.getBoundingClientRect(); if (q.width > 1) L = Math.min(L, q.left); }); return R && L < R + 8;
+      var F = 0; [].forEach.call(st.children, function (x) { var q = x.getBoundingClientRect(); if (q.width > 1) { L = Math.min(L, q.left); F = Math.max(F, q.right); } });
+      var c = $('club'), w = c && c.clientWidth, g = lv < 6 && w && c.scrollWidth > w + 1 && w < 110;   // the club name keeps a readable length, too
+      return R && (L < R + 8 || F > window.innerWidth || g);
     };
-    while (lv < 3 && over()) set(++lv);
+    while (lv < 7 && over()) set(++lv); void st.offsetWidth; b.classList.remove('hdm');
     if (!hdFit.re) { hdFit.re = 1; setTimeout(function () { hdFit.key = ''; hdFit(); hdFit.re = 0; }, 500); }   // once more when the new width has settled
   }
   function setLive(kind) {
@@ -18817,14 +18822,14 @@
         var b = $('fbBtn'), on = ov && b && !b.hidden && !!document.querySelector(SEL) && !document.querySelector('.st-ov.pf-on');   // st-nolift-v1 (PC tour T19): the full-window 설정 has its own header (the copy covered the season text) and its own 오류 신고 row
         if (!on) { if (fl && !fl.hidden && !fl.classList.contains('on')) fl.hidden = true; return; }
         if (!fl) {
-          fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.title = b.title; fl.innerHTML = b.innerHTML;
+          fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.style.transition = 'none'; fl.title = b.title; fl.innerHTML = b.innerHTML;
           fl.onclick = function () { var me = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(me); }); };
           document.body.appendChild(fl);
         }
         var r = b.getBoundingClientRect();
         var sp = b.querySelector('span'), cs = getComputedStyle(b); fl.classList.toggle('fb-icon', !!sp && getComputedStyle(sp).display === 'none'); fl.style.padding = cs.padding;
         if (r.width) { fl.style.top = Math.round(r.top) + 'px'; fl.style.left = Math.round(r.left) + 'px'; fl.style.right = 'auto'; }
-        else { var bl = $('yqBell'), br = bl && bl.getBoundingClientRect();   // fb-bell-v1 (sweep 12-12: under 6 the button lives in ⋯, so the copy fell on top of 🔔 알림): sit just left of the bar's buttons
+        else { var bl = [$('yqBell'), $('notiBtn'), $('phoneOn')].filter(function (x) { return x && x.offsetWidth; })[0], br = bl && bl.getBoundingClientRect();   // fb-bell-v1 (sweep 12-12: under 6 the button lives in ⋯, so the copy fell on top of 🔔 알림): sit just left of the bar's buttons
           if (br && br.width) { var row = bl.parentElement, rr = row && row.getBoundingClientRect(), lx = br.left; if (rr && rr.width && rr.width < innerWidth * .6) Array.prototype.forEach.call(row.children, function (k) { var q = k.getBoundingClientRect(); if (q.width > 1) lx = Math.min(lx, q.left); }); fl.style.top = Math.round(br.top + (br.height - 30) / 2) + 'px'; fl.style.right = Math.round(innerWidth - lx + 8) + 'px'; fl.style.left = 'auto'; }
           else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; } }
           // fb-gap-v1 (review7 12-22: in the 7 bar 🔔 sits mid-row, so 'left of the bell' was on top of the 다음 경기 chip): take the widest
@@ -18839,6 +18844,10 @@
         fl.hidden = false;
         // fb-nav-v1 (12-26: at 1827 px the copy touched the last room name): too close to a room tab → the icon alone
         if (!r.width) try { var fn = fl.getBoundingClientRect(); if (Array.prototype.some.call(document.querySelectorAll('#v6rooms button'), function (k) { var q = k.getBoundingClientRect(), t = parseFloat(getComputedStyle(k).paddingRight) || 0; return q.width && q.bottom > fn.top && q.top < fn.bottom && q.left < fn.right && q.right - t > fn.left - 14; })) fl.classList.add('fb-icon'); } catch (e) { }
+        // hd-fit-v2 (jacob 12-28 '휴대폰이랑 이거 겹친다'): still on a room name, a button or the club name, or outside the window → just under the line, at the right
+        if (!r.width) try { var hd = document.querySelector('header.top'), hr = hd.getBoundingClientRect(), f1 = fl.getBoundingClientRect(), touch = f1.left < 0 || f1.right > innerWidth;
+          if (!touch && f1.top < hr.bottom) touch = Array.prototype.some.call(hd.querySelectorAll('.state>*,.who,#v6rooms button'), function (k) { var q = k.getBoundingClientRect(), c = q.width && getComputedStyle(k), room = c && k.closest('#v6rooms'), a = room ? parseFloat(c.paddingLeft) || 0 : 0, z = room ? parseFloat(c.paddingRight) || 0 : 0; return q.width > 1 && q.bottom > f1.top && q.top < f1.bottom && q.left + a < f1.right + 6 && q.right - z > f1.left - 6; });
+          if (touch) { fl.style.top = Math.round(hr.bottom + 8) + 'px'; fl.style.right = Math.max(14, Math.round(innerWidth - hd.querySelector('.state').getBoundingClientRect().right)) + 'px'; fl.style.left = 'auto'; } } catch (e) { }
         // fb-pop-v1 (Fable 12-12: the copy sat on the 경기 전 한 장 popup's top edge / drag handle): when it touches the open popup's box it moves
         // inside that box's top-right corner (the close-button check below still moves it left of a ✕)
         try { var ovl = document.querySelector('.mp-ov, .np-ov, .tw-ov, .rw-ov, .intake-ov, .diag-ov'), pb = ovl && ovl.firstElementChild, pr = pb && pb.getBoundingClientRect(), f0 = fl.getBoundingClientRect();
