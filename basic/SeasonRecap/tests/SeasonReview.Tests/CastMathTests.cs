@@ -323,6 +323,16 @@ namespace SeasonReview.Tests
             var ring = Counted(SeenOneSecond, slices, step); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
         }
 
+        // jacob 12-28, 19': "3초 만에 슛, 27m 전진", read off his picture the same way.
+        private static readonly (double X, double Y)[] SeenThreeSeconds = { (58.4, 36.6), (65.7, 54.9), (53.4, 53.3), (4.1, 15.4), (43.1, 17.1), (57.6, 33.2), (99.6, 24.9), (67.1, 1.3), (63.8, 13.1), (84.8, 1.3) };
+
+        [Theory]
+        [InlineData(0, 250)] [InlineData(1, 250)] [InlineData(2, 250)] [InlineData(3, 250)] [InlineData(20, 250)] [InlineData(0, 350)] [InlineData(3, 350)]
+        public void The_shot_after_three_seconds_is_not_told(int slices, int step)
+        {
+            var ring = Counted(SeenThreeSeconds, slices, step); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
+        }
+
         [Fact]
         public void Time_and_distance_of_a_counter_fit_together()
         {
