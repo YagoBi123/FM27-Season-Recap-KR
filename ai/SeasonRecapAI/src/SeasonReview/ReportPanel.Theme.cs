@@ -84,6 +84,15 @@ namespace SeasonReview
             AccentColor = H(0xff4f64), NoticeColor = H(0xffb81c), Gold = H(0xff4f64),
         };
 
+        /// <summary>cast-look-v1 (jacob 12-27): 중계 그래픽, dark plates of purple with pink for ours.</summary>
+        public static readonly PanelPalette RecapCast = new PanelPalette
+        {
+            BoxBg = H(0x200f33), TitleBg = H(0x2c1745), TileBg = H(0x2c1745), TabBg = H(0x200f33), TabActiveBg = H(0x5a2468),
+            PagingActionBg = H(0xff4f86), CloseBg = H(0x2c1745), HeadRowBg = H(0x2c1745), AltRowBg = H(0x261340),
+            HighlightBg = H(0x45193f), CardBorder = H(0x47305f), TextColor = H(0xffffff), DimColor = H(0xcbbcdc),
+            AccentColor = H(0xff8db1), NoticeColor = H(0xffc857), Gold = H(0xff8db1),
+        };
+
         /// <summary>Dark surfaces in the club's hue with a bright accent of the same hue; black, white
         /// and grey clubs get neutral greys so they never turn an odd colour.</summary>
         public static PanelPalette Club(byte r, byte g, byte b)

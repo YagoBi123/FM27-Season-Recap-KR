@@ -15,13 +15,13 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool _a3PaintBroken;
-        private int _a3Paint;   // 0 = the ordinary chapter, 1 = Yagobi app look, 2 = clean white look, 3 = 데이터 그래픽; for this session, like 간격
-        private static readonly string[] A3PaintNames = { "지금 모양", "야고비 앱", "깔끔 화이트", "데이터 그래픽" };
+        private int _a3Paint;   // 0 = the ordinary chapter, 1 = Yagobi app look, 2 = clean white look, 3 = 데이터 그래픽, 4 = 중계 그래픽; for this session, like 간격
+        private static readonly string[] A3PaintNames = { "지금 모양", "야고비 앱", "깔끔 화이트", "데이터 그래픽", "중계 그래픽" };
 
         // recap-draw-v7: which painted look the pick means, and the page colour under the picture while it paints
-        private BoardArt.PageLook A3PageLook => _a3Paint == 2 ? BoardArt.PageLook.Clean : _a3Paint == 3 ? BoardArt.PageLook.Graph : BoardArt.PageLook.App;
+        private BoardArt.PageLook A3PageLook => _a3Paint == 2 ? BoardArt.PageLook.Clean : _a3Paint == 3 ? BoardArt.PageLook.Graph : _a3Paint == 4 ? BoardArt.PageLook.Cast : BoardArt.PageLook.App;
         private static Color A3PageBack(BoardArt.PageLook look) =>
-            look == BoardArt.PageLook.Clean ? Color.white : look == BoardArt.PageLook.Graph ? new Color(.082f, .051f, .122f) : new Color(.047f, .078f, .075f);
+            look == BoardArt.PageLook.Clean ? Color.white : look == BoardArt.PageLook.Graph ? new Color(.082f, .051f, .122f) : look == BoardArt.PageLook.Cast ? new Color(.078f, .039f, .133f) : new Color(.047f, .078f, .075f);
 
         private sealed class A3PaintJob
         {
@@ -54,6 +54,7 @@ namespace SeasonReview
             if (_a3Paint == 1) _palette = PanelPalette.RecapApp;
             else if (_a3Paint == 2) _palette = PanelPalette.RecapClean;
             else if (_a3Paint == 3) _palette = PanelPalette.RecapGraph;
+            else if (_a3Paint == 4) _palette = PanelPalette.RecapCast;
         }
 
         private void A3PaintOptions(VisualElement page)
@@ -173,6 +174,10 @@ namespace SeasonReview
                     if (Rx.Doc.Artwork is { } logos && slot.Id != null && Rx.Data.TeamIds.TryGetValue(slot.Id, out var club) &&
                         logos.ClubLogo(club) is { } logo && Picture(logo, slot.W * k, slot.H * k) is { } logoPic) { box.Add(logoPic); return; }
                     box.RemoveFromHierarchy();
+                    return;
+                case "card": case "cup": case "clublogo":   // cast-look-v1
+                    box.pickingMode = PickingMode.Ignore;
+                    if (!A3AirSlot(box, slot, k)) box.RemoveFromHierarchy();
                     return;
                 case "act":   // recap-draw-v2: 전체 보기 and row clicks of a recorded chapter
                 {

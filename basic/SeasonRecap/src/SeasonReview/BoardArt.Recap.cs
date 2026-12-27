@@ -9,7 +9,7 @@ namespace SeasonReview
     /// Photos and crests are not painted: Slots says where the panel lays FM's own pictures.</summary>
     internal sealed partial class BoardArt
     {
-        internal enum PageLook { App, Clean, Graph }
+        internal enum PageLook { App, Clean, Graph, Cast }
         internal sealed class Slot { internal string Kind, Id; internal float X, Y, W, H; }
 
         /// <summary>What page 1 says. Every figure comes from SeasonData on the real panel.</summary>
@@ -91,7 +91,7 @@ namespace SeasonReview
             GradeS = 0xffb81c, GradeA2 = 0xe2dcf0, GradeB2 = 0xff9a7a
         };
 
-        private static Ink InkOf(PageLook look) => look == PageLook.App ? AppInk() : look == PageLook.Clean ? CleanInk() : GraphInk();
+        private static Ink InkOf(PageLook look) => look == PageLook.App ? AppInk() : look == PageLook.Clean ? CleanInk() : look == PageLook.Cast ? AirInk() : GraphInk();
 
         internal static float PageHeight(PageLook look) => look == PageLook.Clean ? 3150f : 1930f;
 

@@ -16,6 +16,8 @@ namespace SeasonReview
             internal GChart Big; internal readonly List<GChart[]> Rows = new();
             internal PageLook Look = PageLook.Graph;   // v10: the app's layout in all three looks, each in its own colours
             internal string Face;                       // v10: a player's face in place of the crest (chapter 3)
+            internal AirPage Air;                       // cast-look-v1: chapter 1 of 중계 그래픽 has its own plates
+            internal string Crest, Right; internal int Ground = 0x7a1230;   // cast-look-v1: our crest when Club holds a player, the photo's ground
             internal float Width = 1600f;               // v15: a wider page for a wide window; the small charts then share rows
         }
 
@@ -59,6 +61,7 @@ namespace SeasonReview
         {
             if (look == PageLook.App) (GHot, GGold, GVio, GDim, GBar, GPale, GLow, GOnPale, GOnHot, GZone) = (0xe2bc6e, 0x90e1bf, 0x8fb8d8, 0x2f4a46, 0x4f6b66, 0xcfe3dc, 0x22392f, 0x0c1413, 0x0c1413, 0x4d5a36);
             else if (look == PageLook.Clean) (GHot, GGold, GVio, GDim, GBar, GPale, GLow, GOnPale, GOnHot, GZone) = (0x0a6fd6, 0xf0973a, 0x8e7cc3, 0xd8d8de, 0xc3c3ca, 0xbcd6f2, 0xeeeef2, 0x1d1d1f, 0xffffff, 0xf7e3bf);
+            else if (look == PageLook.Cast) (GHot, GGold, GVio, GDim, GBar, GPale, GLow, GOnPale, GOnHot, GZone) = (0xff6a9a, 0xffc857, 0xb58cff, 0x553a72, 0x7d60a0, 0xdccbf5, 0x3a2153, 0x200f33, 0x200f33, 0x6a4a52);
             else (GHot, GGold, GVio, GDim, GBar, GPale, GLow, GOnPale, GOnHot, GZone) = (0xff4f64, 0xffb81c, 0xa48df0, 0x4a3d5e, 0x6b5a87, 0xc9b8f5, 0x3b2f4e, 0x150d1f, 0xffffff, 0x6b5627);
         }
         private const float GHero = 660f, GGap = 40f;
@@ -112,12 +115,13 @@ namespace SeasonReview
             return rows;
         }
 
-        internal static float GraphHeight(GPage p) { float y = GHeroOf(p); foreach (var (row, w) in GRows(p)) y += GGap + GRowHeight(row, w); return y + 30f; }
+        internal static float GraphHeight(GPage p) { if (p.Look == PageLook.Cast) return AirHeight(p); float y = GHeroOf(p); foreach (var (row, w) in GRows(p)) y += GGap + GRowHeight(row, w); return y + 30f; }
 
         internal Picture DrawGraph(GPage p, float scale, List<Slot> slots)
         {
             GraphColours(p.Look);
             var c = Canvas.Empty(p.Width, GraphHeight(p), scale); var k = InkOf(p.Look);
+            if (p.Look == PageLook.Cast) { DrawAir(c, k, p, slots); return c.Done(); }
             c.Fill(k.Page);
             GraphHero(c, k, p, slots);
             if (p.Big != null) GraphBig(c, k, p.Big, GLeftOf(p) + 50f, 28f, p.Width - GLeftOf(p) - 74f, GHeroOf(p) - 60f, slots);
@@ -263,7 +267,7 @@ namespace SeasonReview
             float lane = w / n;
             for (int i = 0; i < n; i++)
             {
-                float bh = Math.Max(3f, (h - 30) * g.V[i] / max), bx = x + i * lane + lane * .18f, bw = lane * .64f;
+                float bh = Math.Max(3f, (h - 48) * g.V[i] / max), bx = x + i * lane + lane * .18f, bw = lane * .64f;
                 bool ours = i == g.Lit, up = g.Up > 0 && i < g.Up, down = g.Down > 0 && i >= g.Down - 1;
                 Plate(c, bx, y + h - 30 - bh, bw, bh, 2, ours ? GHot : up ? Mix(k.Page, GGold, .55f) : down ? Mix(k.Page, GHot, .35f) : GBar);
                 Say(c, g.V[i].ToString("0"), ours ? 800 : 600, ours ? 16 : 12, bx + bw / 2, y + h - 30 - bh - (ours ? 24 : 19), ours ? 22 : 18, ours ? GHot : k.Soft, 1);
@@ -271,7 +275,7 @@ namespace SeasonReview
             }
             foreach (var (at, label) in g.Guides)
             {
-                float gy = y + h - 30 - (h - 30) * at / max;
+                float gy = y + h - 30 - (h - 48) * at / max;
                 for (float dx = 0; dx < w; dx += 10) HLine(c, x + dx, gy, 5, Mix(k.Page, k.Soft, .55f));
                 Say(c, label, 600, 13, x + w, gy - 20, 18, k.Soft, 2, w * .5f);
             }
@@ -296,7 +300,7 @@ namespace SeasonReview
         }
 
         // ---------- the small charts: no box, a sentence for a title ----------
-        private void GraphSmall(Canvas c, Ink k, GChart g, float x, float y, float w, List<Slot> slots)
+        private void GraphSmall(Canvas c, Ink k, GChart g, float x, float y, float w, List<Slot> slots, float drop = 0f)
         {
             Say(c, g.Title ?? "", 800, 22, x, y, 32, k.Text, 0, w);
             Say(c, g.Sub ?? "", 600, 14, x, y + 32, 22, k.Soft, 0, w);
@@ -308,7 +312,7 @@ namespace SeasonReview
                 Say(c, text, 600, 14, lx, y + 6, 22, k.Soft, 2, 200); c.Disc(lx - tw - 10, y + 17, 5, col);
                 lx -= tw + 30;
             }
-            float top = y + 64, h = GPlotHeight(g, w);
+            float top = y + 64 + drop, h = GPlotHeight(g, w);   // drop: a short chart sits in the middle of its plate (cast-look-v1)
             if (!string.IsNullOrEmpty(g.Empty)) { Say(c, g.Empty, 600, 15, x, top + 10, 24, k.Faint, 0, w); return; }
             switch (g.Kind)
             {
@@ -488,8 +492,9 @@ namespace SeasonReview
                 Say(c, label, 700, 15, x, cy - 22, 22, k.Text, 0, 145);
                 Say(c, note ?? "", 600, 13, x, cy, 20, k.Soft, 0, 145);
                 if (b >= 0) c.Stroke(X(a), cy, X(b), cy, 4, Mix(k.Page, k.Soft, .4f));
-                c.Disc(X(a), cy, 7.5f, GHot); Say(c, a.ToString("0.00"), 700, 13, X(a), cy - 30, 20, k.Text, 1);
-                if (b >= 0) { c.Disc(X(b), cy, 7.5f, GVio); Say(c, b.ToString("0.00"), 700, 13, X(b), cy - 30, 20, k.Text, 1); }
+                c.Disc(X(a), cy, 7.5f, GHot); float push = b >= 0 ? Math.Max(0f, 17f - Math.Abs(X(a) - X(b)) / 2f) * (a >= b ? 1f : -1f) : 0f;   // two close numbers move apart
+                Say(c, a.ToString("0.00"), 700, 13, X(a) + push, cy - 30, 20, k.Text, 1);
+                if (b >= 0) { c.Disc(X(b), cy, 7.5f, GVio); Say(c, b.ToString("0.00"), 700, 13, X(b) - push, cy - 30, 20, k.Text, 1); }
             }
         }
 

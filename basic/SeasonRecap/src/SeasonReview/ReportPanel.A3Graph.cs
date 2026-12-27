@@ -31,6 +31,7 @@ namespace SeasonReview
             if (page == null) return false;
             var look = A3PageLook;
             page.Look = look;
+            if (look == BoardArt.PageLook.Cast) { page.Ground = A3AirGround(); page.Crest = Rx.Cover.Club ?? Rx.Data.Club; page.Right = A3AirRight(); if (index == 0) page.Air = A3AirOne(page, A3GraphRead()); }
             float width = A3GraphWidth(page, index), scale = Mathf.Clamp(width * _rxPixelsPerUnit / page.Width, .6f, 2.4f);
             var image = new VisualElement { pickingMode = PickingMode.Ignore };
             image.style.width = new StyleLength(width);
