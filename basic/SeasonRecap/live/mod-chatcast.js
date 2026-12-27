@@ -114,15 +114,27 @@
   // the freshest goal row of the feed, as a banner above the lines (~7 s); '' when there is none
   // cast-plate-v1: the plate stands in the list, in its place. When a burst of lines carries it out at the top within its first 8 s, it stays there,
   // on top of the lines, and is not in the list as well: it is never to be seen twice, and never gone at once.
-  var KEEP = 8000, held = 0;
+  var KEEP = 8000, held = 0, cur = null, seen = 0, eye = null;
+  // cast-plate-v1b: between two draws many lines can come at once and push it out. The list is watched while it is fresh, so it moves to the top before the next picture.
+  function watch() {
+    var fan = document.querySelector('.ov-fan'), box = fan && fan.parentElement; if (!box || eye && eye.box === box) return;
+    if (eye) eye.disconnect(); eye = new MutationObserver(stay); eye.box = box; eye.observe(box, { childList: true, subtree: true });
+  }
+  function stay() {
+    if (!cur || Date.now() - cur.at > KEEP) { if (eye) eye.disconnect(); eye = cur = null; return; }
+    var fan = eye.box.querySelector('.ov-fan'), row = fan && fan.querySelector('.ovf-alrow'); if (!row || fan.querySelector('.ovf-castg,.ovf-al')) return;
+    var all = row.querySelectorAll('.ovf-rl>.cc-pl'), e = all[all.length - 1];
+    if (e) { seen = cur.at; var strip = e.parentElement; if (strip.getBoundingClientRect().bottom - e.getBoundingClientRect().top <= strip.parentElement.getBoundingClientRect().height) return; e.remove(); } else if (seen !== cur.at) return;   // its turn has not come yet
+    held = cur.at; row.classList.add('ovf-gbr'); row.insertAdjacentHTML('beforebegin', '<div class="ovf-castg">' + cur.html + '</div>');
+  }
   function plateNow(r, a) {
     if (a < 1500) r.html = r.html.replace(/cc-pl( go)?/, 'cc-pl go').replace(/--t:[^;]*;/, '--t:' + -a + 'ms;'); else r.html = r.html.replace('cc-pl go', 'cc-pl');
     if (a > KEEP) return '';
-    if (held !== r.at) { var all = document.querySelectorAll('.ov-fan .ovf-rl .cc-pl'), e = all[all.length - 1], l = e && e.closest('.ovf-list'); if (!l || e.getBoundingClientRect().top > l.getBoundingClientRect().top + 150) return ''; held = r.at; }
+    if (held !== r.at) { cur = { at: r.at, html: r.html }; watch(); var all = document.querySelectorAll('.ov-fan .ovf-rl .cc-pl'), e = all[all.length - 1], l = e && e.closest('.ovf-list'); if (a < 1500 || !l || e.getBoundingClientRect().top > l.getBoundingClientRect().top + 150) return ''; held = r.at; cur = null; }
     var h = r.html; r.html = ''; return '<div class="ovf-castg">' + h + '</div>';
   }
   function goal(rows) {
-    var now = Date.now(); for (var i = (rows || []).length - 1; i >= 0; i--) { var r = rows[i], a = now - (r.at || 0); if (a > KEEP) break; if (r.html && r.html.indexOf(' cc-pl') > 0) return plateNow(r, a);
+    cur = null; var now = Date.now(); for (var i = (rows || []).length - 1; i >= 0; i--) { var r = rows[i], a = now - (r.at || 0); if (a > KEEP) break; if (r.html && r.html.indexOf(' cc-pl') > 0) return plateNow(r, a);
       if (a < 7000 && r.html && r.html.indexOf(' cc-g') > 0) return '<div class="ovf-castg">' + (a < 900 ? r.html.replace(' cc-g', ' cc-g cc-in') : r.html) + '</div>'; }
     return '';
   }
