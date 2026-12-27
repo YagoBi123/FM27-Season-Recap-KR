@@ -20512,6 +20512,13 @@
     });
   }
   function mcIncRaw(t) { t = String(t || ''); return MC_INC_FIXED[t] || mcIncLearned()[t] || ''; }
+  // og-side-v1 (PC 맨시티 1-1 PSG 12-28: Mendes' own goal came as a plain goal in our list, and the fans cheered his celebration): a man who is on the
+  //   other side's sheet and not on this side's cannot have scored for it, whatever kind FM gave the record.
+  function mcIncOg(lm, i, home) {
+    if (mcIncRaw(i.type) === 'og' || mcIncKind(i.type) === 'og') return true;
+    var on = function (a, b) { return (a || []).concat(b || []).some(function (p) { return p && p.name === i.p; }); };
+    return !!i.p && (home ? on(lm.aMen, lm.aBench) && !on(lm.hMen, lm.hBench) : on(lm.hMen, lm.hBench) && !on(lm.aMen, lm.aBench));
+  }
   function mcGoalTag(e) { return e && e.og ? ' <small class="gt">(자책)</small>' : e && e.pen ? ' <small class="gt">(PK)</small>' : ''; }
   function mcIncKind(t) { t = String(t || ''); if (/^\d+$/.test(t)) { var k = MC_INC_FIXED[t] || mcIncLearned()[t] || ''; return k === 'pen' ? 'goal' : k === 'goal' || k === 'yellow' || k === 'red' || k === 'og' ? k : ''; } /* the game's own numbers: 1 = goal, 38 = yellow card, 6 = injury (seen in the real game); the others are left alone until they are known */ return /own|자책/i.test(t) ? 'og' : /pen.*miss|실축/i.test(t) ? '' : /goal|골|득점|pen/i.test(t) ? 'goal' : /second.*yellow|red|퇴장|레드/i.test(t) ? 'red' : /yellow|경고|옐로/i.test(t) ? 'yellow' : /sub|교체/i.test(t) ? 'sub' : ''; }
   // v5.19.0 (spoiler gate): FM works a match out ahead of what its screen plays, and its incident list has a goal
@@ -20641,10 +20648,10 @@
       var goals = inc.filter(function (i) { var k = mcIncKind(i.type); return (k === 'goal' || k === 'og') && i.p && !mcIncVoid(L, i, x[1]); });
       if (!state.incSeen) { state.incSeen = 1; try { diagNote('inc types ' + inc.slice(0, 6).map(function (i) { return i.type + '@' + i.time; }).join(' | ')); } catch (e) { } }
       if (!goals.length || goals.length !== x[2]) return;
-      sig += (x[1] ? 'h' : 'a') + goals.map(function (i) { return (mcIncTx(i) || mcIncMin(i)) + i.p + (i.p2 || '') + mcIncRaw(i.type); }).join(',');
+      sig += (x[1] ? 'h' : 'a') + goals.map(function (i) { return (mcIncTx(i) || mcIncMin(i)) + i.p + (i.p2 || '') + mcIncRaw(i.type) + (mcIncOg(lm, i, x[1]) ? 'o' : ''); }).join(',');
       if (L.incSig && L.incSig[x[1] ? 'h' : 'a'] === sig) return;
       var was = L.ev.filter(function (e) { return e.k === 'goal' && !!e.home === x[1]; });
-      L.ev = L.ev.filter(function (e) { return !(e.k === 'goal' && !!e.home === x[1]); }).concat(goals.map(function (i, n) { var raw = mcIncRaw(i.type); return { t: mcIncMin(i), tx: mcStopTx(i, was[n]), k: 'goal', home: x[1], who: i.p, ast: raw !== 'og' && i.p2 && i.p2 !== i.p ? i.p2 : undefined, inc: 1, og: raw === 'og' || undefined, pen: raw === 'pen' || undefined }; }));
+      L.ev = L.ev.filter(function (e) { return !(e.k === 'goal' && !!e.home === x[1]); }).concat(goals.map(function (i, n) { var raw = mcIncOg(lm, i, x[1]) ? 'og' : mcIncRaw(i.type); return { t: mcIncMin(i), tx: mcStopTx(i, was[n]), k: 'goal', home: x[1], who: i.p, ast: raw !== 'og' && i.p2 && i.p2 !== i.p ? i.p2 : undefined, inc: 1, og: raw === 'og' || undefined, pen: raw === 'pen' || undefined }; }));
       (L.incSig = L.incSig || {})[x[1] ? 'h' : 'a'] = sig; changed = true;
     });
     if (changed) {
@@ -24530,7 +24537,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (theirs || (!ours && x[1])) { seen[q] = 1; out.push(Object.assign({ _og: 1 }, i)); } }); }); return out; }
   function gwIncGoal(m, mh, n, gone) { try { var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).concat(gwOgFor(m, mh)).sort(function (a, b) { return (mcIncMin(a) || 0) - (mcIncMin(b) || 0); });
       (gone || []).forEach(function (v) { for (var x = 0; x < inc.length; x++) if (!inc[x]._og && cleanName(inc[x].p || '') === v.who && (v.ab != null ? mcIncAbs(inc[x]) === v.ab : mcIncMin(inc[x]) === v.mn)) { inc.splice(x, 1); break; } });   // void-keep-v1   // og-v1 (jacob 12-14 '자책골도안나온다'): the other side's own goal counts for this side (FM files it under the player's own team)
-      if (inc.length !== n) return null; var i = inc[n - 1], mn = mcIncMin(i); return { who: i.p ? cleanName(i.p) : '', ast: i._og ? '' : i.p2 ? cleanName(i.p2) : '', og: i._og ? 1 : 0,
+      if (inc.length !== n) return null; var i = inc[n - 1], mn = mcIncMin(i), og = i._og || mcIncOg(m, i, !!mh); return { who: i.p ? cleanName(i.p) : '', ast: og ? '' : i.p2 ? cleanName(i.p2) : '', og: og ? 1 : 0,
         goalType: mcIncRaw(i.type) === 'pen' ? 'PK' : i.goalType || i.shotType || i.type,
         foot: i.foot, min: mn != null ? (mcIncTx(i) || mn) + "'" : '', mn: mn, ab: mcIncAbs(i) }; } catch (e) { return null; } }   /* goal-ctx-v1: FM's second name on a goal = the assist */
   function gwCtx(d, m, mh, who, ast, today) {

@@ -747,7 +747,7 @@
       var P = Y.chatCast && Y.chatCast.plate, sc = /^(\d+)-(\d+)$/.exec(x.sc || ''), d = Y.state.data || {}, m = (d.liveMatch || {}).match; if (!P || !sc || !m || !C.snap || C.id !== [m.date, m.home, m.away].join('|')) return '';
       var mh = !!C.snap.mh, own = k === 'goal', n = own ? x.gn : x.against, S = Y.state.mcS || (Y.mcStore && Y.mcStore(d)), L = S && S.live && S.live.id === C.id ? S.live : null;
       var ev = ((L && L.ev) || []).filter(function (e) { return e && e.k === 'goal' && !!e.home === (own ? mh : !mh); }), e = ev.length === (own ? C.snap.us : C.snap.ts) ? ev[n - 1] : null;
-      if (e && e.who) { x.who1 = last(e.who); x.ast1 = own && e.ast && e.ast !== e.who ? last(e.ast) : ''; }   // a later goal or a new read never takes the name away again
+      if (e && e.og) { x.who1 = own ? '상대 자책골' : '자책골'; x.ast1 = ''; } else if (e && e.who) { x.who1 = last(e.who); x.ast1 = own && e.ast && e.ast !== e.who ? last(e.ast) : ''; }   // a later goal or a new read never takes the name away again
       var min = goalMin(own ? 'us' : 'them', n) || x.min1 || x.gm; x.min1 = min; var CD = Y.mods && Y.mods.compday; if (!CD && !castPlate.ask) { castPlate.ask = 1; Y.loadMod('compday'); }
       return P({ kind: k, who: x.who1 || (own ? C.ctx.cs : C.ctx.os) || '', ast: x.ast1 || '', min: min, h: mh ? sc[1] : sc[2], a: mh ? sc[2] : sc[1], hl: Y.logoSrc && Y.logoSrc(m.homeLogo, m.home), al: Y.logoSrc && Y.logoSrc(m.awayLogo, m.away), roll: own === mh ? 'h' : 'a', comp: CD ? CD._t.idOf(m.comp, d) : '', at: x.at });
     } catch (e2) { return ''; }
@@ -1350,10 +1350,10 @@
         var ev = {k:k,t:t,p:name,a:bfName(i.p2)};
         if (k === 'goal' || !k && /^\d+$/.test(i.type) && !/^(6|7|8|38)$/.test(i.type)) k = ev.k = m2Tag(m,ev) || k;
         if (!k) return;
-        if (k === 'og' && name) {
+        if (/^(goal|og)$/.test(k) && name) {
           var u = s.men.some(function (p) { return p && bfName(p.name) === name; });
           var v = s.them.some(function (p) { return p && bfName(p.name) === name; });
-          if (u !== v) n = u ? 1 : 0;
+          if (u !== v && (k === 'og' || n === (u ? 1 : 0))) { n = u ? 1 : 0; k = ev.k = 'og'; }   // og-side-v1: a plain goal by a man of the other side is his own goal
         }
         var id = [n,k,t,name].join('|'), fresh = !A.seen[id]; A.seen[id] = 1;
         if (k === 'inj' && name && fresh) A.hurt[n+'#'+name] = t != null ? t : s.min;
@@ -1749,11 +1749,12 @@
     var men = (mh ? m.hMen : m.aMen) || [], them = (mh ? m.aMen : m.hMen) || [];
     var me = (d.table || []).filter(function (r) { return r.mine; })[0], live = (d.liveMatch && d.liveMatch.table || []).filter(function (r) { return r.mine; })[0];
     var rated = men.filter(function (p) { return p.rating != null && p.rating > 0; }), best = rated.slice().sort(function (a, b) { return b.rating - a.rating; })[0];
-    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], ours = ev.filter(function (e) { return e.k === 'goal' && !!e.home === !!mh; }), lg = ours[ours.length - 1];
+    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], ours = ev.filter(function (e) { return e.k === 'goal' && !!e.home === !!mh; }), lg = ours[ours.length - 1], lgOg = !!(lg && lg.og);
+    if (lgOg) lg = Object.assign({}, lg, { who: '', ast: '' });   // og-side-v1: their own goal has no scorer of ours, so nobody is cheered by name
     var gsq = lg && lg.who ? (d.squad || []).filter(function (p) { return p.name === lg.who; })[0] : null, gm = lg && lg.who ? men.filter(function (p) { return p.name === lg.who; })[0] : null;
     var rp = rated.length ? rnd(rated) : null;
     var ng = mh ? m.hs : m['as'];
-    var scorerOK = !!lg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
+    var scorerOK = !!lg && !lgOg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
       scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK, t3Scorer: scorerOK && lg.who,
       gsOK: !!(scorerOK && gsq && gm && t2Score(gsq.goals) && t2Score(gm.goals) && +gm.goals > 0),
@@ -1762,7 +1763,7 @@
       xg: st(mh, 'ExpectedGoals'), oxg: st(!mh, 'ExpectedGoals'), poss: st(mh, 'TotalPossession'), sh: st(mh, 'TotalShots') || 0, osh: st(!mh, 'TotalShots') || 0,
       pos: (live && live.pos) || (me && me.pos) || (d.status && d.status.position), f: (function () { try { return (Y.liveShape && Y.liveShape(d)) || ''; } catch (e) { return ''; } })(),   /* live-shape-v1: the shape on the pitch now, never d.formation (FM's most-used line-up) */ form: String((d.status || {}).form || '').slice(-5),
       off: st(mh, 'Offsides'), ooff: st(!mh, 'Offsides'), wd: st(mh, 'ShotHitWoodwork'), owd: st(!mh, 'ShotHitWoodwork'),   // fan-var-v1
-      men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: +(gsq && gsq.goals) + +(gm && gm.goals),
+      men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh && !e.og) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: +(gsq && gsq.goals) + +(gm && gm.goals),
       pl: (function () { var lo = rated.filter(function (p) { return !(+p.goals) && !(+p.assists) && p.rating < 6.8 && last(p.name) !== (lg && lg.who ? last(lg.who) : ''); }); return lo.length ? last(rnd(lo).name) : ''; })(), ph: best ? last(best.name) : '',   // qa522b-v1
       p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh,
       so: so, per: per, cup: CUP.test(String(m.comp || '') + ' ' + String(m.stage || '')),
