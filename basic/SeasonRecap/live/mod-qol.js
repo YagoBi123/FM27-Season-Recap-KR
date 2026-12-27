@@ -338,8 +338,9 @@
     (d.recent || []).forEach(function (r) { if (r && r.date) rk[r.date + '|' + r.opp] = r; });
     if (gd0) SS.games = SS.games.filter(function (g) { if (g.date < gd0 || rk[g.k]) return true; if (g.league && SS.ranks.length > 1) SS.ranks.pop(); return false; });
     SS.games.forEach(function (g) { var r = rk[g.k]; if (r && (r.gf !== g.gf || r.ga !== g.ga)) { g.gf = r.gf; g.ga = r.ga; g.res = r.res; } });
-    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga, league: !!(st.position && r.league) }); if (st.position && r.league) SS.ranks.push(+st.position); });
+    (d.recent || []).forEach(function (r) { if (!r || !r.date || !SS.start.gd || r.date < SS.start.gd.slice(0, 10)) return; var k = r.date + '|' + r.opp; if (SS.games.some(function (g) { return g.k === k; })) return; SS.games.push({ k: k, date: r.date, opp: r.opp, comp: r.comp, home: r.home, res: r.res, gf: r.gf, ga: r.ga, logo: r.logo, league: !!(st.position && r.league) }); if (st.position && r.league) SS.ranks.push(+st.position); });
     SS.games.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    sessPics(d);
     // keep where this sitting ended, for "지난번 여기까지" next time
     if (SS.start.gd && d.gameDate && d.gameDate !== SS.start.gd) lset(ck(d, 'lastrun'), { cid: d.career || '', club: d.club || '', gd: d.gameDate, pos: +st.position || 0, at: Date.now(), next: (d.next || [])[0] || null, inj: (d.injuries || []).length, games: SS.games.length });
   }
@@ -413,6 +414,19 @@
     out = out.filter(function (x) { return have.indexOf(x[1]) < 0; }).slice(0, 3);
     return out.length ? '<div class="yq-sug"><small>추천 · 누르면 할 일에 들어가요</small>' + out.map(function (x) { return '<button type="button" data-yqsug="' + esc(x[1]) + '"><i>' + x[0] + '</i>' + esc(x[1]) + '<em>' + esc(x[2]) + '</em></button>'; }).join('') + '</div>' : '';
   }
+  // sess-pics-v1 (PC 12-28): FM hands out the crests and faces, and this window opens when FM is gone. The few it needs are kept while FM is on.
+  function sessPics(d) {
+    if (!SS.games.length || !window.URL || !window.fetch) return;
+    var now = Date.now(), n = SS.games.length + '|' + (d.next && d.next[0] ? d.next[0].opp : ''); if (SS.picFor === n && (SS.picAll || now - SS.picAt < 60000)) return;
+    SS.picFor = n; SS.picAt = now; var S = { games: SS.games, from: SS.start.gd }, M = sessMen(d, S), nx = (d.next || [])[0], last = SS.games.slice(-6), old = SS.pic || {}, keep = SS.pic = {};
+    SS.picAll = last.every(function (g) { return M.byDate[String(g.date).slice(0, 10)]; });   // the report of a match can come a little after its result
+    var h = last.map(function (g) { return gameCard(d, g, M); }).join('') + (nx ? logoImg(nx.logo) : '') + (M.star && Y.faceHtml ? Y.faceHtml(M.star.id, M.star.name, 'face lg', 'me') : '');
+    h.replace(/src="(\/img\/[^"]+)"/g, function (m, u) {
+      if (keep[u]) return m; if (old[u]) { keep[u] = old[u]; return m; } keep[u] = 0;
+      fetch(u).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b && b.size && keep === SS.pic) keep[u] = URL.createObjectURL(b); }).catch(function () { }); return m; });
+    Object.keys(old).forEach(function (u) { if (old[u] && !keep[u]) URL.revokeObjectURL(old[u]); });
+  }
+  function sessKept(h) { return h.replace(/src="(\/img\/[^"]+)"/g, function (m, u) { return SS.pic && SS.pic[u] ? 'src="' + SS.pic[u] + '"' : m; }); }
   function sessOpen(d, why) {
     var S = sessSummary(d); if (!S) return;
     var old = document.getElementById('yqSess'); if (old) old.remove();
@@ -425,7 +439,7 @@
     var dots = S.games.map(function (g) { return '<i class="yq-dot ' + (g.res || '') + '"></i>'; }).join('');
     var cn = Y.cleanName || function (x) { return x; };
     var ov = document.createElement('div'); ov.id = 'yqSess'; ov.className = 'yq-modal'; ov.setAttribute('data-cid', String(d.career || d.club || ''));
-    ov.innerHTML = '<div class="yq-mbox yq-ss">'
+    ov.innerHTML = sessKept('<div class="yq-mbox yq-ss">'
       // hero
       + '<div class="yq-hero"><svg class="yq-moon" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="yqMn" cx=".35" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--uin39, #fff6d6)"/><stop offset="1" style="stop-color:var(--uic3_17_1, #f2c14e)"/></radialGradient></defs><path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#yqMn)"/></svg>'
       + crest + '<div class="yq-hw"><small>🌙 오늘 한 판 · ' + h + (why ? ' · ' + esc(why) : '') + '</small><b>' + esc(d.club || '') + '</b><span>' + md(S.from) + ' → ' + md(S.to) + (days ? ' <em>+' + days + '일</em>' : '') + '</span></div>'
@@ -448,7 +462,7 @@
       + '<div class="yq-g2"><div class="yq-cd"><h4>📝 다음에 할 일 <small>감독 메모에 저장</small></h4>' + (todo.length ? todo.map(function (n) { return '<div class="yq-li"><i class="yq-lic">☐</i><span><b>' + esc(String(n.text).slice(0, 60)) + '</b></span></div>'; }).join('') : '') + sugHtml(d, todo) + '<form class="yq-add2" data-yqnote><input type="text" maxlength="200" placeholder="다음에 할 일 적기 (예: 캠벨 화요일 쉬게)"><button type="submit">추가</button></form></div>'
       + '<div class="yq-cd yq-nx"><h4>▶ 다음에 켜면</h4>' + (nx ? '<div class="yq-nxm" style="--cc:' + compCol(nx.comp) + '">' + logoImg(nx.logo, 'yq-gl') + '<span><small><i class="yq-cc">' + esc(compShort(nx.comp)) + '</i> ' + md(nx.date) + ' · ' + (nx.home ? '홈' : '원정') + '</small><b>vs ' + esc(nx.opp) + '</b></span>' + (Y.daysBetween && d.gameDate ? '<u>D-' + Math.max(0, Y.daysBetween(String(d.gameDate).slice(0, 10), nx.date)) + '</u>' : '') + '</div>' : '')
       + '<div class="yq-say"><b>지난번 여기까지</b> 대시보드 맨 위에 한 번 보여줘요' + (todo.length ? ' · 할 일 ' + todo.length + '개' : '') + '</div>'
-      + '<label class="yq-ck"><input type="checkbox" data-yqsoff' + (sessOn() ? '' : ' checked') + '> FM을 끌 때 이 요약 안 보기</label></div></div></div>';
+      + '<label class="yq-ck"><input type="checkbox" data-yqsoff' + (sessOn() ? '' : ' checked') + '> FM을 끌 때 이 요약 안 보기</label></div></div></div>');
     document.body.appendChild(ov);
   }
   function sessOn() { try { return localStorage.getItem('yagobi.qol.sess') !== 'off'; } catch (e) { return true; } }
