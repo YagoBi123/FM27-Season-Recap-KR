@@ -11,7 +11,7 @@ namespace SeasonReview
 {
     /// <summary>
     /// goal-film-v1 (jacob 12-28 "영상으로나오던지"): our goal as a film of FM's own 3D view, from about five seconds before the ball goes in to
-    /// two after. Only while the highlight is moving and the ball is in the half we attack, the match camera draws 14 small pictures a second into a ring that
+    /// two after. Only while the highlight is moving and the ball is in the half we attack, 14 pictures a second of what the match camera has drawn (MatchEye) are copied small into a ring that
     /// stays on the graphics card; nothing is read back until a goal. Then the ring is read without waiting for the card, one picture at a time, and
     /// written on a worker (GoalPhotos.SaveFilm). The page turns it into an mp4 after the match. Off by itself when it costs the game frames.
     /// </summary>
@@ -35,14 +35,14 @@ namespace SeasonReview
         private static long _first;
         private static Task _work = Task.CompletedTask;
         private static int _waiting;
-        // film-calm-v1 (PC 12-28 07:14, FM went down as half-time opened, "Render Graph Execution error" while one camera was drawn by itself): only the camera of the moving match draws, never one FM
-        // has just put up; nothing is drawn while FM's team report is open, and the pictures are given back later, two a frame.
+        // film-calm-v1: no pictures of a camera FM has just put up or while FM's team report is open; they are given back later, two a frame.
         private static long _giveAt, _freshTo;
-        // What it costs: the game's own frame time with and without the camera drawing twice.
-        private static double _with, _without, _draw; private static int _withN, _withoutN, _drawn;
+        private static RenderTexture _drawing; private static int _ticket, _tries, _lost; private static long _drawingAt;
+        // What it costs: the game's own frame time with and without the copies.
+        private static double _with, _without; private static int _withN, _withoutN, _drawn;
 
         /// <summary>Something is left to read or to give back; the behaviour then calls Idle after the match too.</summary>
-        internal static bool Busy => _name != null || _asked || Ring.Count > 0 || Free.Count > 0;
+        internal static bool Busy => _name != null || _asked || _drawing != null || Ring.Count > 0 || Free.Count > 0;
 
         /// <summary>Four times a second while the match picture moves; ours = the ball is in the half we attack.</summary>
         internal static void Near(bool ours)
@@ -71,8 +71,9 @@ namespace SeasonReview
                 if (PanelWatch.TeamReport) { _rollTo = 0; if (_name != null && _endAt > now) _endAt = now; }
                 bool roll = now < _freshTo && now < (_name != null ? _endAt : _rollTo);
                 Weigh(now, roll);
+                if (!_off) Collect();
                 if (_off) return;
-                if (roll && now >= _next) { _next = now + StepMs; Shoot(now); }
+                if (roll && _drawing == null && now >= _next) { _next = now + StepMs; Shoot(now); }
                 if (_name != null) Drain(now);
             }
             catch (Exception e) { Quit(e.GetType().Name + ": " + e.Message); }
@@ -100,13 +101,19 @@ namespace SeasonReview
             else if (Ring.Count + (_asked ? 1 : 0) < Slots) { slot = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { hideFlags = HideFlags.HideAndDontSave }; slot.Create(); }
             else if (_name == null) slot = Ring.Dequeue().Picture;
             else return;   // the card is behind: one picture less
-            long start = Stopwatch.GetTimestamp();
-            var view = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            var before = cam.targetTexture;
-            try { cam.targetTexture = view; cam.Render(); Graphics.CopyTexture(view, slot); }
-            finally { cam.targetTexture = before; RenderTexture.ReleaseTemporary(view); }
-            _draw += (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency; _drawn++;
-            Ring.Enqueue((slot, now)); _last = now;
+            int ticket = MatchEye.Ask(cam, slot);
+            if (ticket == 0) { Free.Push(slot); if (MatchEye.Broken) Quit("FM's picture cannot be copied here"); return; }
+            _drawing = slot; _ticket = ticket; _drawingAt = now; _tries = 0;
+        }
+
+        // The copy is made while FM draws the frame, so it is there in a later one. FM gone to another screen = no picture.
+        private static void Collect()
+        {
+            if (_drawing == null) return;
+            if (MatchEye.Done(_ticket)) { Ring.Enqueue((_drawing, _drawingAt)); _last = _drawingAt; _drawn++; _lost = 0; }
+            else if (++_tries < 4) return;
+            else { MatchEye.Forget(_ticket); Free.Push(_drawing); if (++_lost >= 40) { _drawing = null; Quit("FM hands over no picture"); return; } }
+            _drawing = null;
         }
 
         // The data of a finished request lives for one frame, so this is asked every frame.
@@ -148,7 +155,7 @@ namespace SeasonReview
             }, TaskScheduler.Default);
         }
 
-        private static string Cost() => FormattableString.Invariant($"drawing {(_drawn > 0 ? _draw / _drawn : 0):0.0} ms each, frame {(_withN > 0 ? _with / _withN : 0):0.00} ms with ({_withN}), {(_withoutN > 0 ? _without / _withoutN : 0):0.00} ms without ({_withoutN})");
+        private static string Cost() => FormattableString.Invariant($"{_drawn} copies, {MatchEye.Cost:0.00} ms at most, frame {(_withN > 0 ? _with / _withN : 0):0.00} ms with ({_withN}), {(_withoutN > 0 ? _without / _withoutN : 0):0.00} ms without ({_withoutN})");
 
         private static void Weigh(long now, bool roll)
         {
@@ -166,6 +173,8 @@ namespace SeasonReview
         {
             try
             {
+                Collect();
+                if (_drawing != null) return;
                 if (_asked)
                 {
                     if (!_ask.done) return;
@@ -179,9 +188,9 @@ namespace SeasonReview
                 }
                 if (Busy) return;
                 if (_drawn > 0) Plugin.L.LogInfo("[goal-film] match over; " + Cost());
-                _with = _without = _draw = 0; _withN = _withoutN = _drawn = 0;
+                _with = _without = 0; _withN = _withoutN = _drawn = 0;
             }
-            catch (Exception) { _asked = false; _reading = default; Ring.Clear(); Free.Clear(); }
+            catch (Exception) { _asked = false; _reading = default; _drawing = null; Ring.Clear(); Free.Clear(); }
         }
 
         private static void Quit(string why)

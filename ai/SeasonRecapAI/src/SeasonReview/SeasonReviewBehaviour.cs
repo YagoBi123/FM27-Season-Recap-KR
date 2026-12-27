@@ -273,7 +273,7 @@ namespace SeasonReview
                 {
                     long p0 = MatchPerf.Start(); using (LiveAlloc.Measure(LiveAlloc.Pitch)) { Compat.Run("pitch2d", PitchTick); Compat.Run("goalclip", ClipTick); } MatchPerf.Stop(MatchPerf.PitchK, p0);   // gclip-v1: 골 2D clips (cost counted with the 2D read)
                     if (MatchPerf.LeadOn) { long l0 = MatchPerf.Start(); HighlightLead.Tick(); MatchPerf.Stop(MatchPerf.LeadK, l0); } else HighlightLead.Off();
-                } else if (GoalFilm.Busy) GoalFilm.Idle();   // goal-film-v1: the last goal is finished, then the graphics memory given back
+                } else if (GoalFilm.Busy || MatchEye.Hung) { GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1: the last goal is finished, then the graphics memory given back
                 Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
                 if (!Compat.Checked) CompatCheckTick();
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag

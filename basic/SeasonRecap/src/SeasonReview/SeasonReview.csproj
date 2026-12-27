@@ -52,6 +52,8 @@
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Common.dll" />
 
     <GameReference Include="$(BepInExDir)/interop/Il2Cppmscorlib.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Unity.RenderPipelines.Core.Runtime.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Il2CppSystem.Core.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
     <!-- In-game panel (UI Toolkit; the text modules only for font and alignment types). -->
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.UIElementsModule.dll" />
