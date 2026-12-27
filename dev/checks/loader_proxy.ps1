@@ -92,6 +92,27 @@ foreach ($ed in @(@('ai', 'SeasonRecapAI', 'SeasonRecapAI'), @('basic', 'SeasonR
         Check "$e old loader ($tag): old one in the backup folder" ((Same (Join-Path $back $c[0]) $old) -and (Has (Join-Path $back 'core')))
     }
 
+    # two-installs-v1: a second installer waits for the first instead of stopping on install.lock.
+    $lockFile = Join-Path $root "$e-install.lock"
+    $l = Open-InstallLock $lockFile; Check "$e lock: free, taken at once" (($null -ne $l) -and -not $script:WaitedForInstall); $l.Dispose()
+    $flag = Join-Path $root "$e-held.txt"
+    $job = Start-Job -ArgumentList $lockFile, $flag { param($f, $h) $x = [IO.File]::Open($f, 'OpenOrCreate', 'ReadWrite', 'None'); [IO.File]::WriteAllText($h, '1'); Start-Sleep -Seconds 3; $x.Dispose() }
+    for ($i = 0; $i -lt 300 -and -not (Has $flag); $i++) { Start-Sleep -Milliseconds 100 }
+    $m = Threw { (Open-InstallLock $lockFile 1).Dispose() }
+    Check "$e lock: held too long, a plain message ($m)" ($m -like '*다른 야고비 설치*')
+    $l = Open-InstallLock $lockFile 60 6> $null; Check "$e lock: held by another process, waits and gets it" (($null -ne $l) -and $script:WaitedForInstall); $l.Dispose()
+    Remove-Job $job -Force
+    $m = Threw { Open-InstallLock (Join-Path $root 'no-such-folder/install.lock') 60 }
+    Check "$e lock: any other error is not waited for" (($m -ne '') -and -not $script:WaitedForInstall)
+    $g = Game-With "$e-same" $new $null '793'; $core = Join-Path $g "BepInEx/plugins/$($ed[2])/core"
+    Txt (Join-Path $g $mod) 'loader'; Txt (Join-Path $core '9.9.9/YagobiCore.bin') 'c'; Txt (Join-Path $core 'current.txt') '9.9.9'
+    $script:WaitedForInstall = $false; Check "$e same version, no wait: installs again (repair)" (-not (Test-SameCore $g '9.9.9' $false))
+    $script:WaitedForInstall = $true
+    Check "$e same version after a wait: nothing left to do" ((Test-SameCore $g '9.9.9' $false) -and (Test-SameCore $g '9.9.9' $true))
+    Check "$e another version after a wait: installs" (-not (Test-SameCore $g '9.9.8' $false))
+    Txt (Join-Path $core 'current.txt') '9.9.8'; Txt (Join-Path $core 'next.txt') '9.9.9'
+    Check "$e prepared with FM on: enough for preparing, not for installing" ((Test-SameCore $g '9.9.9' $true) -and -not (Test-SameCore $g '9.9.9' $false))
+
     # uninstall.ps1: only its functions are taken (running it would remove 야고비 from this PC).
     $ErrorActionPreference = 'SilentlyContinue'
     $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo "$e/$($ed[1])/uninstall.ps1"), [ref] $null, [ref] $null)
