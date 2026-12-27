@@ -31,6 +31,7 @@ namespace SeasonReview
             internal MidTask[] Tasks = Array.Empty<MidTask>(); internal int Pick; internal string TaskHead;
             internal string RoadHead; internal MidRoad[] Roads = Array.Empty<MidRoad>();
             internal (string Label, string Value, string Note, int Tone)[] Money = Array.Empty<(string, string, string, int)>();
+            internal MidCore Core;   // mid-look-v1: what the picked look shows in the middle; null = the pitch
             internal string GamesHead; internal (string When, int Rank, string Team, int Tier)[] Games = Array.Empty<(string, int, string, int)>();
         }
         internal sealed class MidMan { internal string Name, Face, Letter, Big, Note; internal int Tone; }
@@ -39,34 +40,31 @@ namespace SeasonReview
         internal sealed class MidRoad { internal string Name, Note, Big, Side, Face, Letter; internal int Tone; }
 
         private const float MTop = 91f, MMain = 542f, MLow = MTop + MMain + 16f, MFoot = 248f, MLeft = 400f, MRight = 418f;
-        private const int MidGround = 0x081024, MidPlate = 0x0e1c40, MidTile = 0x17295a, MidLine = 0x2b4374, MidSoft = 0xb9c8e6, MidInk = 0x0b1733;
+        private const int MidInk = 0x0b1733;   // the letters on a man's white card
         internal const float MidHeight = MLow + MFoot + CM;
-
-        private static int MidTone(int tone) => tone switch { 1 => 0x58d3ff, 2 => 0x8fe3ba, 3 => 0xff9a90, 4 => 0xffd05a, 5 => MidSoft, _ => 0xffffff };
-        private static int MidTier(int tier) => tier == 0 ? 0xe2564c : tier == 1 ? 0xe0a92e : tier == 2 ? 0x2ea36c : 0x5a6b8f;
 
         private void DrawMid(Canvas c, GPage p, List<Slot> slots)
         {
-            var d = p.Mid; float w = p.Width, x = CM, r = w - CM;
+            MidColours(p.Look); var d = p.Mid; float w = p.Width, x = CM, r = w - CM;
             c.Fill(MidGround);
-            GradPlate(c, x, CM, r - x, 66f, 12f, 0x1c46c9, 0x19a5dc, true);
+            GradPlate(c, x, CM, r - x, 66f, 12f, MidBarA, MidBarB, true);
             slots.Add(new Slot { Kind = "crest", Id = p.Club, X = x + 26f, Y = CM + 11f, W = 44f, H = 44f });
             float rw = Math.Min(w * .4f, Measure(d.Right ?? "", 700, 21));
-            Say(c, d.Title ?? "", 800, 30, x + 88f, CM, 66f, 0xffffff, 0, r - x - rw - 150f);
-            Say(c, d.Right ?? "", 700, 21, r - 30f, CM, 66f, 0xffffff, 2, w * .4f);
+            Say(c, d.Title ?? "", 800, 30, x + 88f, CM, 66f, MidBarText, 0, r - x - rw - 150f);
+            Say(c, d.Right ?? "", 700, 21, r - 30f, CM, 66f, MidBarText, 2, w * .4f);
             if (d.Kind == 0) MidFirst(c, d, x, r, slots); else if (d.Kind == 1) MidSecond(c, d, x, r, slots); else MidWinter(c, d, x, r, slots);
         }
 
         // ---------- 전반기 ----------
         private void MidFirst(Canvas c, MidPage d, float x, float r, List<Slot> slots)
         {
-            GradPlate(c, x, MTop, MLeft, 330f, 14f, 0x1f56d8, 0x0f2f86, false);
-            Say(c, d.PlaceHead ?? "", 700, 21, x + 32f, MTop + 24f, 30f, 0xffffff, 0, MLeft - 60f);
+            GradPlate(c, x, MTop, MLeft, 330f, 14f, MidPlaceA, MidPlaceB, false);
+            Say(c, d.PlaceHead ?? "", 700, 21, x + 32f, MTop + 24f, 30f, MidPlaceText, 0, MLeft - 60f);
             string digits = (d.Place ?? "").TrimEnd('위'); float size = digits.Length > 1 ? 170f : 200f;
             float dw = Measure(digits, 800, size);
-            Say(c, digits, 800, size, x + 26f, MTop + 56f, 206f, 0xffffff);
-            if (digits.Length > 0) Say(c, "위", 800, 76, x + 34f + dw, MTop + 146f, 100f, 0xffffff);
-            Say(c, d.PlaceNote ?? "", 600, 20, x + 32f, MTop + 278f, 30f, 0xffffff, 0, MLeft - 60f);
+            Say(c, digits, 800, size, x + 26f, MTop + 56f, 206f, MidPlaceText);
+            if (digits.Length > 0) Say(c, "위", 800, 76, x + 34f + dw, MTop + 146f, 100f, MidPlaceText);
+            Say(c, d.PlaceNote ?? "", 600, 20, x + 32f, MTop + 278f, 30f, MidPlaceText, 0, MLeft - 60f);
             float my = MTop + 346f;
             Plate(c, x, my, MLeft, 196f, 14f, MidPlate);
             if (d.Mvp is { } m)
@@ -75,28 +73,28 @@ namespace SeasonReview
                 Say(c, d.MvpHead ?? "", 600, 20, x + MLeft - 32f, my + 20f, 28f, MidSoft, 2);
                 Say(c, m.Big ?? "", 800, 58, x + MLeft - 32f, my + 44f, 72f, MidTone(4), 2);
                 float nw = Math.Min(180f, Measure(m.Note ?? "", 700, 20));
-                Say(c, m.Name ?? "", 800, 29, x + 32f, my + 128f, 44f, 0xffffff, 0, MLeft - 80f - nw);
-                Say(c, m.Note ?? "", 700, 20, x + MLeft - 32f, my + 134f, 32f, 0xffffff, 2, 180f);
+                Say(c, m.Name ?? "", 800, 29, x + 32f, my + 128f, 44f, MidText, 0, MLeft - 80f - nw);
+                Say(c, m.Note ?? "", 700, 20, x + MLeft - 32f, my + 134f, 32f, MidText, 2, 180f);
             }
-            MidPitch(c, d, x + MLeft + 16f, MTop, r - MRight - 16f - (x + MLeft + 16f), slots);
+            MidCentre(c, d, x + MLeft + 16f, MTop, r - MRight - 16f - (x + MLeft + 16f), slots);
 
             float tx = r - MRight; int n = Math.Max(1, d.Rows.Length); float rh = (MMain - 56f) / n;
             Plate(c, tx, MTop, MRight, MMain, 14f, MidPlate);
-            Say(c, "지금", 700, 19, tx + 28f, MTop, 56f, 0xffffff); Say(c, "견줄 숫자", 700, 19, r - 28f, MTop, 56f, MidSoft, 2);
+            Say(c, "지금", 700, 19, tx + 28f, MTop, 56f, MidText); Say(c, "견줄 숫자", 700, 19, r - 28f, MTop, 56f, MidSoft, 2);
             for (int i = 0; i < d.Rows.Length; i++)
             {
                 var (value, label, other, tone) = d.Rows[i]; float y = MTop + 56f + rh * i;
                 HLine(c, tx + 28f, y, MRight - 56f, MidLine);
                 Say(c, value, 800, Math.Min(39f, 39f * 116f / Math.Max(1f, Measure(value, 800, 39))), tx + 28f, y, rh, MidTone(tone));
-                Say(c, label, 700, 20, tx + 154f, y, rh, 0xffffff, 0, 116f); Say(c, other, 600, 20, r - 28f, y, rh, MidSoft, 2, 122f);
+                Say(c, label, 700, 20, tx + 154f, y, rh, MidText, 0, 116f); Say(c, other, 600, 20, r - 28f, y, rh, MidSoft, 2, 122f);
             }
             float needX = tx, gx = r - x - MRight - 16f;
             Plate(c, x, MLow, gx, MFoot, 14f, MidPlate);
             MidRun(c, d, x, gx);
-            Plate(c, needX, MLow, MRight, MFoot, 14f, 0xf3f5fa);
-            Say(c, d.NeedHead ?? "", 700, 21, needX + 28f, MLow + 22f, 30f, MidInk, 0, MRight - 56f);
-            Say(c, d.Need ?? "", 800, 78, needX + 25f, MLow + 52f, 96f, MidInk);
-            Say(c, d.NeedNote ?? "", 600, 19, needX + 28f, MLow + 152f, 28f, 0x2c3a5c, 0, MRight - 56f);
+            Plate(c, needX, MLow, MRight, MFoot, 14f, MidNeed);
+            Say(c, d.NeedHead ?? "", 700, 21, needX + 28f, MLow + 22f, 30f, MidNeedText, 0, MRight - 56f);
+            Say(c, d.Need ?? "", 800, 78, needX + 25f, MLow + 52f, 96f, MidNeedText);
+            Say(c, d.NeedNote ?? "", 600, 19, needX + 28f, MLow + 152f, 28f, MidNeedSoft, 0, MRight - 56f);
             float cell = (MRight - 56f + 4f) / Math.Max(1, d.Tiers.Length);
             for (int i = 0; i < d.Tiers.Length; i++) Plate(c, needX + 28f + i * cell, MLow + 194f, Math.Max(2f, cell - 4f), 28f, Math.Min(5f, cell * .25f), MidTier(d.Tiers[i]));
         }
@@ -104,7 +102,7 @@ namespace SeasonReview
         // Every league game: the bar is its goal difference, the line our place after it.
         private void MidRun(Canvas c, MidPage d, float x, float w)
         {
-            Say(c, d.Goals.Length + "경기", 800, 29, x + 32f, MLow + 22f, 40f, 0xffffff);
+            Say(c, d.Goals.Length + "경기", 800, 29, x + 32f, MLow + 22f, 40f, MidText);
             Say(c, "막대는 골 차", 600, 19, x + 32f, MLow + 68f, 28f, MidSoft); if (d.Way.Length > 2) Say(c, "선은 순위", 600, 19, x + 32f, MLow + 96f, 28f, MidSoft);
             int n = d.Goals.Length; if (n == 0) return;
             float left = x + 200f, step = (w - 236f) / n, zero = MLow + 152f; float X(int i) => left + step * i + step / 2f; int most = 1;
@@ -113,18 +111,18 @@ namespace SeasonReview
             for (int i = 0; i < n; i++)
             {
                 int g = d.Goals[i];
-                if (g == 0) Plate(c, X(i) - bw / 2f, zero - 4f, bw, 8f, 4f, 0x9aa3b5);
-                else Plate(c, X(i) - bw / 2f, g > 0 ? zero - g * unit : zero, bw, Math.Abs(g) * unit, 4f, g > 0 ? 0x2f9e70 : 0xd1564e);
+                if (g == 0) Plate(c, X(i) - bw / 2f, zero - 4f, bw, 8f, 4f, Mix(MidPlate, MidSoft, .8f));
+                else Plate(c, X(i) - bw / 2f, g > 0 ? zero - g * unit : zero, bw, Math.Abs(g) * unit, 4f, g > 0 ? MidUp : MidDown);
             }
-            foreach (var (at, count, text, best) in d.Months) if (count * step > 44f) Say(c, text, 700, 18, X(at) + (count - 1) * step / 2f, MLow + MFoot - 34f, 26f, best ? 0xffffff : MidSoft, 1, count * step + 20f);
+            foreach (var (at, count, text, best) in d.Months) if (count * step > 44f) Say(c, text, 700, 18, X(at) + (count - 1) * step / 2f, MLow + MFoot - 34f, 26f, best ? MidText : MidSoft, 1, count * step + 20f);
             if (d.Way.Length < 3) return;
             int lo = int.MaxValue, hi = 0; foreach (var v in d.Way) { lo = Math.Min(lo, v); hi = Math.Max(hi, v); }
             float top = MLow + 46f, tall = Math.Min(58f, (hi - lo) * 7f); float W(float i) => left + step / 2f + (step * (n - 1)) * i / (d.Way.Length - 1);
             var ys = new float[d.Way.Length]; for (int i = 0; i < ys.Length; i++) ys[i] = top + (hi == lo ? 0f : tall * (d.Way[i] - lo) / (hi - lo));
-            MidCurve(c, W, ys, 5f, 0x58d3ff);
-            int e = ys.Length - 1; c.Disc(W(e), ys[e], 8.5f, 0xffffff);
-            Say(c, d.Way[e] + "위", 800, 20, Math.Min(W(e), x + w - 34f), ys[e] - 40f, 28f, 0xffffff, 1);
-            Say(c, d.Way[0] + "위", 700, 19, left - 8f, ys[0] - 14f, 28f, 0xffffff, 2);
+            MidCurve(c, W, ys, 5f, MidTone(1));
+            int e = ys.Length - 1; c.Disc(W(e), ys[e], 8.5f, MidText);
+            Say(c, d.Way[e] + "위", 800, 20, Math.Min(W(e), x + w - 34f), ys[e] - 40f, 28f, MidText, 1);
+            Say(c, d.Way[0] + "위", 700, 19, left - 8f, ys[0] - 14f, 28f, MidText, 2);
         }
 
         private static void MidCurve(Canvas c, Func<float, float> at, float[] ys, float thick, int ink)
@@ -164,7 +162,7 @@ namespace SeasonReview
 
         private void MidPitch(Canvas c, MidPage d, float x, float y, float w, List<Slot> slots)
         {
-            GradPlate(c, x, y, w, MMain, 14f, 0x143078, 0x0e1c46, false);
+            GradPlate(c, x, y, w, MMain, 14f, MidFieldA, MidFieldB, false);
             float cx = x + w / 2f, near = y + MMain - 28f, wide = Math.Min(980f, w - 42f), tall = 416f;
             (float X, float Y, float S) At(float px, float t) { float s = 1f / (1f + .85f * t), k = (1f - s) / (1f - 1f / 1.85f); return (cx + (px - .5f) * wide * s, near - tall * k, s); }
             var a = At(0f, 0f); var b = At(1f, 0f);
@@ -222,15 +220,16 @@ namespace SeasonReview
                 if (m.Face != null) slots.Add(new Slot { Kind = m.Dim ? "cutdim" : "cut", Id = m.Face, X = l, Y = t, W = ph, H = ph });
                 float tx = l + ph + 7f, room = cw - ph - 11f, fs = Math.Max(13f, 17.5f * k), ns = Math.Max(11f, Math.Min(fs, fs * room / Math.Max(1f, Measure(m.Name ?? "", 700, fs))));
                 float vs = Math.Max(17f, 25f * k), high = ph * .46f; vs = Math.Min(vs, vs * room / Math.Max(1f, Measure(m.Value ?? "", 800, vs)));
-                Say(c, m.Name ?? "", 700, ns, tx, t + ph * .07f, high - 2f, MidInk, 0, room); Say(c, m.Value ?? "", 800, vs, tx, t + ph * .47f, high, MidInk, 0);
+                int word = hot ? MidOnTone : MidInk;   // the light look has dark tones
+                Say(c, m.Name ?? "", 700, ns, tx, t + ph * .07f, high - 2f, word, 0, room); Say(c, m.Value ?? "", 800, vs, tx, t + ph * .47f, high, word, 0);
             }
-            if (d.Spots.Length == 0) Say(c, "선발 기록을 아직 읽지 못했어요", 700, 20, cx, y + 40f, 30f, 0xffffff, 1);
+            if (d.Spots.Length == 0) Say(c, "선발 기록을 아직 읽지 못했어요", 700, 20, cx, y + 40f, 30f, MidText, 1);
         }
 
-        private void MidFace(Canvas c, string face, string letter, float x, float y, float side, List<Slot> slots, int back = 0x2a3a66)
+        private void MidFace(Canvas c, string face, string letter, float x, float y, float side, List<Slot> slots)
         {
-            c.Disc(x + side / 2f, y + side / 2f, side / 2f, back);
-            Say(c, letter ?? "", 800, side * .42f, x + side / 2f, y, side, 0xe8edf8, 1);
+            c.Disc(x + side / 2f, y + side / 2f, side / 2f, MidFaceBack);
+            Say(c, letter ?? "", 800, side * .42f, x + side / 2f, y, side, MidSoft, 1);
             if (face != null) slots.Add(new Slot { Kind = "face", Id = face, X = x, Y = y, W = side, H = side });
         }
 
@@ -239,18 +238,18 @@ namespace SeasonReview
         {
             float w = r - x;
             Plate(c, x, MTop, w, MMain, 14f, MidPlate);
-            Say(c, d.NeedHead ?? "모은 승점", 800, 30, x + 30f, MTop + 20f, 44f, 0xffffff, 0, w * .62f);
+            Say(c, d.NeedHead ?? "모은 승점", 800, 30, x + 30f, MTop + 20f, 44f, MidText, 0, w * .62f);
             Say(c, d.NeedNote ?? "", 600, 19, x + 30f, MTop + 66f, 28f, MidSoft, 0, w * .55f);
             int n = d.Points.Length; float l = x + 78f, right = r - 250f, top = MTop + 128f, low = MTop + MMain - 118f;
             int total = n + d.Left, max = 1; foreach (var p in d.Paces) max = Math.Max(max, p.Total); foreach (var p in d.Points) max = Math.Max(max, p);
             float X(float i) => l + (right - l) * i / Math.Max(1, total); float Y(float v) => low - (low - top) * v / (max * 1.04f);
-            float now = X(n); c.Box(now, MTop + 100f, r - now - 14f, low - MTop - 100f, 0x14244e, 0x14244e);
+            float now = X(n); c.Box(now, MTop + 100f, r - now - 14f, low - MTop - 100f, MidTile, MidTile);
             int grid = max > 60 ? 20 : max > 25 ? 10 : 5;
             for (int v = grid; v <= max; v += grid) { HLine(c, l, Y(v), right - l, MidLine); Say(c, v.ToString(), 600, 17, l - 14f, Y(v) - 13f, 26f, MidSoft, 2); }
             if (n > 0 && d.Paces.Length > 0)
             {
                 int hi = int.MinValue, lo = int.MaxValue; foreach (var p in d.Paces) { hi = Math.Max(hi, p.Total); lo = Math.Min(lo, p.Total); }
-                for (float px = now; px < right; px += 1f / c.S) { float u = (px - now) / (right - now), y0 = Y(d.Points[n - 1] + (hi - d.Points[n - 1]) * u), y1 = Y(d.Points[n - 1] + (lo - d.Points[n - 1]) * u); if (y1 > y0) c.Box(px, y0, 1f / c.S, y1 - y0, 0x2c3a55, 0x2c3a55); }
+                for (float px = now; px < right; px += 1f / c.S) { float u = (px - now) / (right - now), y0 = Y(d.Points[n - 1] + (hi - d.Points[n - 1]) * u), y1 = Y(d.Points[n - 1] + (lo - d.Points[n - 1]) * u); if (y1 > y0) c.Box(px, y0, 1f / c.S, y1 - y0, Mix(MidTile, MidSoft, .16f), Mix(MidTile, MidSoft, .16f)); }
                 float held = -100f;
                 foreach (var p in d.Paces)   // highest first
                 {
@@ -261,40 +260,40 @@ namespace SeasonReview
                     Say(c, p.Head, 800, 23, right + 20f, ty, 32f, ink, 0, r - right - 34f); Say(c, p.Note, 600, 17, right + 20f, ty + 30f, 24f, MidSoft, 0, r - right - 34f);
                 }
             }
-            float ox = X(0), oy = Y(0); for (int i = 0; i < n; i++) { c.Stroke(ox, oy, X(i + 1), Y(d.Points[i]), 6f, 0xffffff); ox = X(i + 1); oy = Y(d.Points[i]); }
-            if (n > 0) { c.Disc(ox, oy, 10f, MidTone(4)); Say(c, d.Now ?? "", 800, 22, ox - 18f, oy - 50f, 32f, 0xffffff, 2); }
+            float ox = X(0), oy = Y(0); for (int i = 0; i < n; i++) { c.Stroke(ox, oy, X(i + 1), Y(d.Points[i]), 6f, MidText); ox = X(i + 1); oy = Y(d.Points[i]); }
+            if (n > 0) { c.Disc(ox, oy, 10f, MidTone(4)); Say(c, d.Now ?? "", 800, 22, ox - 18f, oy - 50f, 32f, MidText, 2); }
             float cy = low + 22f, cell = (r - 30f - now) / Math.Max(1, d.Cells.Length); cell = Math.Min(cell, 48f); float ch = 38f;
             if (d.Cells.Length > 0) Say(c, "남은 상대의 순위", 600, 18, now - 16f, cy, ch, MidSoft, 2);
             for (int i = 0; i < d.Cells.Length; i++)
             {
                 var (rank, tier, again) = d.Cells[i]; float bx = now + i * cell, side = cell - 4f;
-                if (again) Plate(c, bx, cy, side, ch, 7f, 0xffffff);
-                float g = again ? 2.5f : 0f; Plate(c, bx + g, cy + g, side - 2f * g, ch - 2f * g, 6f, Mix(MidTier(tier), 0x0e1c40, .25f));
+                if (again) Plate(c, bx, cy, side, ch, 7f, MidText);
+                float g = again ? 2.5f : 0f; Plate(c, bx + g, cy + g, side - 2f * g, ch - 2f * g, 6f, Mix(MidTier(tier), 0x0e1c40, .2f));
                 if (rank > 0) Say(c, rank.ToString(), 800, Math.Min(18f, cell * .5f), bx + side / 2f, cy, ch, 0xffffff, 1);
             }
             Say(c, d.CellNote ?? "", 600, 17, r - 30f, cy + 46f, 26f, MidSoft, 2); Say(c, d.Foot ?? "", 600, 17, x + 30f, cy + 46f, 26f, MidSoft, 0, now + 200f);
 
             float pw = d.People.Length > 0 ? 560f : 0f, aw = w - (pw > 0f ? pw + 16f : 0f);
             Plate(c, x, MLow, aw, MFoot, 14f, MidPlate);
-            Say(c, d.AgainHead ?? "", 800, 25, x + 28f, MLow + 20f, 38f, 0xffffff, 0, aw - 260f); Say(c, d.AgainSide ?? "", 600, 18, x + aw - 28f, MLow + 22f, 34f, MidSoft, 2);
+            Say(c, d.AgainHead ?? "", 800, 25, x + 28f, MLow + 20f, 38f, MidText, 0, aw - 260f); Say(c, d.AgainSide ?? "", 600, 18, x + aw - 28f, MLow + 22f, 34f, MidSoft, 2);
             int k = d.Again.Length; float gap = 12f, tw = k > 0 ? Math.Min(260f, (aw - 56f + gap) / k - gap) : 0f;
             for (int i = 0; i < k; i++)
             {
                 float bx = x + 28f + i * (tw + gap); var (team, score, when) = d.Again[i];
                 Plate(c, bx, MLow + 76f, tw, 144f, 12f, MidTile);
-                Say(c, team, 700, Math.Max(13f, Math.Min(20f, 20f * (tw - 28f) / Math.Max(1f, Measure(team, 700, 20)))), bx + 14f, MLow + 86f, 32f, 0xffffff, 0, tw - 24f);
+                Say(c, team, 700, Math.Max(13f, Math.Min(20f, 20f * (tw - 28f) / Math.Max(1f, Measure(team, 700, 20)))), bx + 14f, MLow + 86f, 32f, MidText, 0, tw - 24f);
                 Say(c, score, 800, 38, bx + 14f, MLow + 118f, 54f, MidTone(3)); Say(c, when, 600, 17, bx + 14f, MLow + 178f, 28f, MidSoft, 0, tw - 24f);
             }
             if (pw <= 0f) return;
             float hx = r - pw; Plate(c, hx, MLow, pw, MFoot, 14f, MidPlate);
-            Say(c, "후반기에 달라지는 사람", 800, 25, hx + 28f, MLow + 20f, 38f, 0xffffff);
+            Say(c, "후반기에 달라지는 사람", 800, 25, hx + 28f, MLow + 20f, 38f, MidText);
             float ph2 = Math.Min(76f, 162f / d.People.Length);
             for (int i = 0; i < d.People.Length; i++)
             {
                 var m = d.People[i]; float y = MLow + 72f + i * ph2, side = Math.Min(54f, ph2 - 8f);
                 if (i > 0) HLine(c, hx + 28f, y, pw - 56f, MidLine);
                 MidFace(c, m.Face, m.Letter, hx + 28f, y + (ph2 - side) / 2f, side, slots);
-                Say(c, m.Name, 700, 21, hx + 44f + side, y, ph2, 0xffffff, 0, 170f); Say(c, m.Note, 700, 19, r - 28f, y, ph2, MidTone(m.Tone), 2, pw - 270f - side);
+                Say(c, m.Name, 700, 21, hx + 44f + side, y, ph2, MidText, 0, 170f); Say(c, m.Note, 700, 19, r - 28f, y, ph2, MidTone(m.Tone), 2, pw - 270f - side);
             }
         }
 
@@ -302,32 +301,32 @@ namespace SeasonReview
         private void MidWinter(Canvas c, MidPage d, float x, float r, List<Slot> slots)
         {
             Plate(c, x, MTop, MLeft, MMain, 14f, MidPlate);
-            Say(c, d.TaskHead ?? "", 800, 26, x + 24f, MTop + 16f, 42f, 0xffffff, 0, MLeft - 48f);
+            Say(c, d.TaskHead ?? "", 800, 26, x + 24f, MTop + 16f, 42f, MidText, 0, MLeft - 48f);
             for (int i = 0; i < d.Tasks.Length; i++)
             {
-                var t = d.Tasks[i]; float y = MTop + 70f + i * 154f, w = MLeft - 48f; bool on = i == d.Pick; int ink = on ? MidInk : 0xffffff;
-                Plate(c, x + 24f, y, w, 140f, 12f, on ? 0xffffff : MidTile);
+                var t = d.Tasks[i]; float y = MTop + 70f + i * 154f, w = MLeft - 48f; bool on = i == d.Pick; int ink = on ? MidPickText : MidText;
+                Plate(c, x + 24f, y, w, 140f, 12f, on ? MidPick : MidTile);
                 MidFace(c, t.Face, t.Letter, x + 42f, y + 36f, 68f, slots);
                 float tw = Measure(t.Tag, 800, 17) + 20f, room = w - 118f;
-                Plate(c, x + 126f, y + 18f, Math.Min(tw, room), 27f, 7f, MidTone(t.Tone)); Say(c, t.Tag, 800, 17, x + 136f, y + 18f, 27f, MidInk, 0, room - 20f);
+                Plate(c, x + 126f, y + 18f, Math.Min(tw, room), 27f, 7f, MidTone(t.Tone)); Say(c, t.Tag, 800, 17, x + 136f, y + 18f, 27f, MidOnTone, 0, room - 20f);
                 Say(c, t.Title, 800, Math.Min(26f, 26f * room / Math.Max(1f, Measure(t.Title, 800, 26))), x + 126f, y + 50f, 40f, ink, 0, room);
-                Say(c, t.Note, 600, 18, x + 126f, y + 92f, 28f, on ? 0x46536f : MidSoft, 0, room);
+                Say(c, t.Note, 600, 18, x + 126f, y + 92f, 28f, on ? Mix(MidPickText, MidPick, .3f) : MidSoft, 0, room);
                 slots.Add(new Slot { Kind = "act", Id = i.ToString(), X = x + 24f, Y = y, W = w, H = 140f });
             }
             if (d.Tasks.Length == 0) Say(c, "급하게 할 일은 없어요", 600, 20, x + 24f, MTop + 70f, 30f, MidSoft);
-            MidPitch(c, d, x + MLeft + 16f, MTop, r - MRight - 16f - (x + MLeft + 16f), slots);
+            MidCentre(c, d, x + MLeft + 16f, MTop, r - MRight - 16f - (x + MLeft + 16f), slots);
             float tx = r - MRight, rw = MRight - 48f;
             Plate(c, tx, MTop, MRight, MMain, 14f, MidPlate);
-            Say(c, d.RoadHead ?? "", 800, 26, tx + 24f, MTop + 16f, 42f, 0xffffff, 0, rw);
+            Say(c, d.RoadHead ?? "", 800, 26, tx + 24f, MTop + 16f, 42f, MidText, 0, rw);
             for (int i = 0; i < d.Roads.Length; i++)
             {
                 var o = d.Roads[i]; float y = MTop + 70f + i * 154f;
-                if (i == 0) GradPlate(c, tx + 24f, y, rw, 140f, 12f, 0x1f56d8, 0x0f2f86, false); else Plate(c, tx + 24f, y, rw, 140f, 12f, MidTile);
+                if (i == 0) GradPlate(c, tx + 24f, y, rw, 140f, 12f, MidRoadA, MidRoadB, false); else Plate(c, tx + 24f, y, rw, 140f, 12f, MidTile);
                 MidFace(c, o.Face, o.Letter, tx + 44f, y + 18f, 52f, slots);
-                Say(c, o.Name, 800, 23, tx + 110f, y + 14f, 32f, 0xffffff, 0, rw - 100f); Say(c, o.Note, 600, 18, tx + 110f, y + 46f, 26f, i == 0 ? 0xdbe5ff : MidSoft, 0, rw - 100f);
+                Say(c, o.Name, 800, 23, tx + 110f, y + 14f, 32f, i == 0 ? MidRoadText : MidText, 0, rw - 100f); Say(c, o.Note, 600, 18, tx + 110f, y + 46f, 26f, i == 0 ? Mix(MidRoadText, MidRoadB, .22f) : MidSoft, 0, rw - 100f);
                 float sw = Math.Min(rw * .5f, Measure(o.Side ?? "", 700, 18)), room = rw - 52f - sw;
-                Say(c, o.Big, 800, Math.Min(32f, 32f * room / Math.Max(1f, Measure(o.Big ?? "", 800, 32))), tx + 44f, y + 82f, 46f, 0xffffff, 0, room);
-                Say(c, o.Side ?? "", 700, 18, tx + 24f + rw - 20f, y + 90f, 34f, MidTone(o.Tone), 2, rw * .5f);
+                Say(c, o.Big, 800, Math.Min(32f, 32f * room / Math.Max(1f, Measure(o.Big ?? "", 800, 32))), tx + 44f, y + 82f, 46f, i == 0 ? MidRoadText : MidText, 0, room);
+                Say(c, o.Side ?? "", 700, 18, tx + 24f + rw - 20f, y + 90f, 34f, i == 0 && MidRoadOwn ? MidRoadText : MidTone(o.Tone), 2, rw * .5f);
             }
             float mw = d.Games.Length > 0 ? (r - x - 16f) * .5f : r - x;
             Plate(c, x, MLow, mw, MFoot, 14f, MidPlate);
@@ -343,14 +342,14 @@ namespace SeasonReview
             if (d.Games.Length == 0) return;
             float gx = x + mw + 16f, gw = r - gx, cell = (gw - 64f + 12f) / Math.Max(4, d.Games.Length);
             Plate(c, gx, MLow, gw, MFoot, 14f, MidPlate);
-            Say(c, d.GamesHead ?? "", 800, 25, gx + 32f, MLow + 20f, 38f, 0xffffff, 0, gw - 220f); Say(c, "상대의 지금 순위", 600, 18, r - 32f, MLow + 22f, 34f, MidSoft, 2);
+            Say(c, d.GamesHead ?? "", 800, 25, gx + 32f, MLow + 20f, 38f, MidText, 0, gw - 220f); Say(c, "상대의 지금 순위", 600, 18, r - 32f, MLow + 22f, 34f, MidSoft, 2);
             for (int i = 0; i < d.Games.Length; i++)
             {
                 var (when, rank, team, tier) = d.Games[i]; float bx = gx + 32f + i * cell, bw = cell - 12f, mid = bx + bw / 2f;
                 Plate(c, bx, MLow + 74f, bw, 146f, 12f, MidTile);
                 Say(c, when, 600, 18, mid, MLow + 86f, 28f, MidSoft, 1, bw - 10f);
                 Say(c, rank > 0 ? rank + "위" : "", 800, 34, mid, MLow + 116f, 50f, tier == 0 ? MidTone(3) : tier == 1 ? MidTone(4) : MidTone(2), 1);
-                Say(c, team, 700, Math.Max(14f, Math.Min(19f, 19f * (bw - 14f) / Math.Max(1f, Measure(team, 700, 19)))), mid, MLow + 172f, 32f, 0xffffff, 1, bw - 10f);
+                Say(c, team, 700, Math.Max(14f, Math.Min(19f, 19f * (bw - 14f) / Math.Max(1f, Measure(team, 700, 19)))), mid, MLow + 172f, 32f, MidText, 1, bw - 10f);
             }
         }
     }

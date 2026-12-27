@@ -179,6 +179,13 @@ namespace SeasonReview
                     box.pickingMode = PickingMode.Ignore;
                     if (!A3AirSlot(box, slot, k)) box.RemoveFromHierarchy();
                     return;
+                case "shot":   // mid-look-v1: the goal picture of the half-season's one match, cut to the box from its middle
+                {
+                    box.pickingMode = PickingMode.Ignore;
+                    float round = 14f * k; box.style.borderTopLeftRadius = box.style.borderTopRightRadius = box.style.borderBottomLeftRadius = box.style.borderBottomRightRadius = new StyleLength(round);
+                    if (A3Shot(slot.Id) is { } shot && Picture(shot, slot.W * k, slot.H * k, Math.Clamp((int)(slot.W * k * _rxPixelsPerUnit), 256, 1280), true) is { } goal) box.Add(goal); else box.RemoveFromHierarchy();
+                    return;
+                }
                 case "act":   // recap-draw-v2: 전체 보기 and row clicks of a recorded chapter
                 {
                     var acts = job.Actions;

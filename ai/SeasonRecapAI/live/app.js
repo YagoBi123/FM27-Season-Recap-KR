@@ -956,6 +956,7 @@
       try { momentTick(d, !wprev); } catch (e) { }   // moment-v1
       try { castTick(d); } catch (e) { }   // laliga-cast-v1
       if (!H && !isOverlay && !isMini) try { compDayTick(d); } catch (e) { diagNote('compday ' + e); }   // comp-day-v1
+      if (!H && !isOverlay && !isMini) try { midBookTick(d); } catch (e) { }   // mid-look-v1
       try { koTuck(); lhFlush(); } catch (e) { }   // live-hold-v1
       try { announce(prev, d); } catch (e) { }
       try { ftLateTick(d); } catch (e) { }   // ft-late-v1
@@ -1411,6 +1412,24 @@
     var M = window.YG.mods.compday; if (M) { M.tick(d); return; }
     var D = String(d.gameDate || '').slice(0, 10), on = null; try { on = JSON.parse(localStorage.getItem('yagobi.comp.cfg') || '{}').on; } catch (e) { }
     if (localStorage.getItem('yagobi.comp.now') || localStorage.getItem('yagobi.comp.try') || /\b(duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)\b/.test(localStorage.getItem('yagobi.comp.own') || '') || on !== 0 && D && (on === 1 && (d.next || []).length || (d.next || []).slice(0, 3).concat((d.recent || []).slice(0, 2)).some(function (g) { return g && String(g.date).slice(0, 10) === D; }))) loadMod('compday', function () { window.YG.mods.compday.tick(state.data); });
+  }
+  // mid-look-v1: the in-FM 중간 결산 has no minutes of its own, so this season's matches go to the plugin in short: on the first
+  // quiet moment, on a new game day, and every ten minutes (a restarted plugin starts empty). Never during a match; `pts` is not read.
+  var MBK = { day: '', at: 0 };
+  function midBookTick(d) {
+    var day = String(d.gameDate || '').slice(0, 10), now = Date.now(), lm = d.liveMatch && d.liveMatch.match;
+    if (!day || !d.club || lm && lm.live && !lm.done || MBK.day === d.club + day && now - MBK.at < 6e5 || now - MBK.at < 2e4) return;
+    MBK.day = d.club + day; MBK.at = now;
+    setTimeout(function () { try {
+      var ph = loadJson(careerKey(d, 'gshot'), []), n = function (o, k) { return o && isFinite(o[k]) && o[k] !== null ? Math.round(+o[k] * 100) / 100 : undefined; };
+      var m = mcThisSeason(d).slice(-80).map(function (r) {
+        var h = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = h ? r.hStats : r.aStats, op = h ? r.aStats : r.hStats, D = String(r.date).slice(0, 10), gf = +(h ? r.hs : r.as), ga = +(h ? r.as : r.hs);
+        var shot = (Array.isArray(ph) ? ph : []).filter(function (x) { return x && x.n && x.d === D && (x.mh != null ? !!x.mh === (x.side === 'h') : x.side === (h ? 'h' : 'a')); }).pop();
+        return { d: D, h: h ? 1 : 0, gf: gf, ga: ga, xg: n(us, 'ExpectedGoals'), xa: n(op, 'ExpectedGoals'), sh: n(us, 'TotalShots'), sa: n(op, 'TotalShots'), p: shot ? shot.n : undefined,
+          ev: (r.ev || []).filter(function (e) { return e && e.k === 'goal'; }).map(function (e) { var x = /(\d+)\s*(?:\+\s*(\d+))?/.exec(String(e.tx || e.t || '')) || []; return { t: Math.min(90, +x[1] || 0), at: (x[1] || '') + (x[2] ? '+' + x[2] : ''), w: e.og ? '자책골' : String(e.who || '').slice(0, 60), u: !!e.home === h ? 1 : 0 }; }) };
+      });
+      if (m.length) fetch('/api/recap/book', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ club: d.club, m: m }) }).catch(function () { });
+    } catch (e) { } }, 1500);
   }
   function navShop() { loadMod('fanchat', function () { try { window.YG.shop.open(''); } catch (e) { toast('🛍', '상점을 열지 못했어요', '야고비를 다시 켜 보세요'); } }); }
   // Y코인 업적 (the coin achievements, kept by the fan-chat module) as a 야고비 screen

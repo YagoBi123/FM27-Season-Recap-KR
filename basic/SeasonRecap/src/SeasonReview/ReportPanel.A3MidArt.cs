@@ -27,13 +27,12 @@ namespace SeasonReview
         private bool A3MidPainted(VisualElement host, int index)
         {
             if (index is < 0 or > 2 || _a3PaintBroken || LiveMatch.LiveNow || RxWidth < 900f || _rxPixelsPerUnit <= 0f) return false;
-            BoardArt.MidPage mid;
+            BoardArt.MidPage mid; var look = A3MidPageLook;
             var actions = Array.Empty<Action>();
-            try { mid = index == 0 ? A3MidFirst() : index == 1 ? A3MidSecond() : A3MidWinter(out actions); }
+            try { mid = index == 0 ? A3MidFirst() : index == 1 ? A3MidSecond() : A3MidWinter(out actions); if (mid != null) A3MidCoreOf(mid, look, ref actions); }
             catch (Exception e) { Plugin.L.LogWarning("[recap-draw] mid page " + (index + 1) + ": " + e.Message); return false; }
             if (mid == null) return false;
             A3DropPaint(keep: true);
-            var look = BoardArt.PageLook.Cast;
             var page = new BoardArt.GPage { Club = Rx.Cover.Club ?? Rx.Data.Club, Look = look, Mid = mid };
             int seat = 10 + index;   // its own place in the measured rooms, apart from the season's chapters
             float width = A3GraphWidth(page, seat), scale = Mathf.Clamp(width * _rxPixelsPerUnit / page.Width, .6f, 2.4f);
@@ -47,14 +46,14 @@ namespace SeasonReview
             // a pick on the winter page paints the page again: the last picture stays up until the new one is there
             var job = new A3PaintJob { Letters = ArtLetters(), Graph = page, Look = look, Image = image, Width = width, Scale = scale, Actions = actions, Part = "mid" + index, Key = null };
             A3GraphRefit(job, page, seat);
-            var kept = _a3Keep.FirstOrDefault(j => j.Part == job.Part && Math.Abs(j.Width - width) < .5f && j.Texture != null);
+            var kept = _a3Keep.FirstOrDefault(j => j.Part == job.Part && j.Look == look && Math.Abs(j.Width - width) < .5f && j.Texture != null);
             if (kept != null)
             {
                 _a3Keep.Remove(kept);
                 job.Old = kept.Texture; kept.Texture = null;
                 SetPicture(image, job.Old);
             }
-            else image.style.backgroundColor = new StyleColor(new Color(.031f, .063f, .141f));
+            else image.style.backgroundColor = new StyleColor(look == BoardArt.PageLook.Cast ? new Color(.031f, .063f, .141f) : look == BoardArt.PageLook.Clean ? new Color(.937f, .937f, .949f) : A3PageBack(look));
             _a3Paints.Add(job);
             return true;
         }
@@ -218,7 +217,7 @@ namespace SeasonReview
             if (race.CompleteTable)
             {
                 page.Cells = race.Remaining.Select(m => (race.Opponents.TryGetValue(m.Opponent, out var t) ? t.Position : 0, t == null ? -1 : A3Story.Tier(t.Position, race.Table.Length), again.Any(x => x.Next == m))).ToArray();
-                page.CellNote = "빨강 " + A3Story.TierName(0, race.Table.Length) + (again.Length > 0 ? ", 흰 테두리는 갚을 팀" : "");
+                page.CellNote = "빨강 " + A3Story.TierName(0, race.Table.Length) + (again.Length > 0 ? ", 테두리는 갚을 팀" : "");
             }
             if (again.Length > 0)
             {
