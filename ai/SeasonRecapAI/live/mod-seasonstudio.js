@@ -14,8 +14,8 @@
     // ── one person (or crest, cup) as a board standing on the floor: photo above, a white plate with the name and a figure below
     // o: x (middle), y (foot), w, h (photo), p | pic, n name, v figure, s line under it, on (gold), at (attributes)
     const board = o => { const id = o.p && /^\d+$/.test(String(o.p.id ?? '')) ? o.p.id : null, z = o.z || Math.max(16, o.w * .135), v = String(o.v ?? ''), vz = v ? Math.min(z * 1.04, o.w * .5 / Math.max(1, em(v))) : 0, room = o.w - 18 - (v ? em(v) * vz + 8 : 0), nz = Math.max(14, Math.min(z, room / Math.max(1, em(o.n)) / 1.02)), mark = o.p?.number > 0 ? o.p.number : (o.n || '?').slice(0, 1);
-      return '<i class="zq-sd" style="left:' + f1(o.x - o.w * .47) + 'u;top:' + f1(o.y - o.w * .06) + 'u;width:' + f1(o.w * .94) + 'u;height:' + f1(o.w * .17) + 'u"></i><div class="zq-bo' + (o.on ? ' zq-on' : '') + '" style="left:' + f1(o.x - o.w / 2) + 'u;top:' + f1(o.y - o.h - plate(o)) + 'u;width:' + f1(o.w) + 'u"' + (o.at || '') + '><div class="zq-ph' + (o.h < o.w ? ' zq-al' : '') + '" style="height:' + f1(o.h) + 'u"><i style="font-size:' + f1(o.h * .56) + 'u">' + (o.pic ? '' : E(mark)) + '</i>' + (id != null ? '<img src="/img/face/' + id + '" alt="" decoding="async" onerror="this.remove()">' : '') + (o.pic || '') + '</div><div class="zq-pl" style="height:' + f1(plate(o)) + 'u"><p><b style="font-size:' + f1(nz) + 'u">' + E(clip(o.n, room * 1.05, nz)) + '</b>' + (v ? '<b style="font-size:' + f1(vz) + 'u">' + E(v) + '</b>' : '') + '</p>' + (o.s ? '<span style="font-size:' + f1(Math.max(18, z * .7)) + 'u">' + E(clip(o.s, o.w - 20, Math.max(18, z * .7))) + '</span>' : '') + '</div></div>'; };
-    const plate = o => (o.z || Math.max(16, o.w * .135)) * (o.s ? 2.7 : 1.95);
+      return '<i class="zq-sd" style="left:' + f1(o.x - o.w * .47) + 'u;top:' + f1(o.y - o.w * .06) + 'u;width:' + f1(o.w * .94) + 'u;height:' + f1(o.w * .17) + 'u"></i><div class="zq-bo' + (o.on ? ' zq-on' : '') + '" style="left:' + f1(o.x - o.w / 2) + 'u;top:' + f1(o.y - o.h - plate(o)) + 'u;width:' + f1(o.w) + 'u"' + (o.at || '') + '><div class="zq-ph' + (o.h < o.w ? ' zq-al' : '') + '" style="height:' + f1(o.h) + 'u"><i style="font-size:' + f1(o.h * .56) + 'u">' + (o.pic ? '' : E(mark)) + '</i>' + (id != null ? '<img src="/img/face/' + id + '" alt="" decoding="async" onerror="this.remove()">' : '') + (o.pic || '') + '</div><div class="zq-pl" style="height:' + f1(plate(o)) + 'u"><p><b style="font-size:' + f1(nz) + 'u">' + E(clip(o.n, room * 1.05, nz)) + '</b>' + (v ? '<b style="font-size:' + f1(vz) + 'u">' + E(v) + '</b>' : '') + '</p>' + (o.raw || '') + (o.s ? '<span style="font-size:' + f1(Math.max(18, z * .7)) + 'u">' + E(clip(o.s, o.w - 20, Math.max(18, z * .7))) + '</span>' : '') + '</div></div>'; };
+    const plate = o => (o.z || Math.max(16, o.w * .135)) * (o.s || o.raw ? 2.7 : 1.95);
 
     // ── the pitch, seen from behind our goal. t runs from our goal line (0) to theirs (1)
     const PW = 1010, PH = 745, CX = 505, YN = 722, DP = 590, S1 = 1.85;
@@ -30,12 +30,17 @@
     function eleven(c) {
       let R = []; try { R = H.xiLayout(H.bestXi(c.S), s => s); } catch (_) { } R = R.slice().reverse();   // our keeper first
       const men = R.flat().filter(x => x.it.best); if (men.length < 9) return null;
-      const n = R.length, star = men.some(x => x.it.best === c.rated[0]) ? c.rated[0] : men.reduce((a, x) => (+x.it.best.rating || 0) > (+a.rating || 0) ? x.it.best : a, men[0].it.best), k = i => 1 - .28 * i / Math.max(1, n - 1), tall = i => 146 * k(i), room = YN - 16 - 4, need = R.reduce((a, _, i) => a + tall(i), 0), z = Math.min(1, (room - 9 * (n - 1)) / need), gap = Math.min(46, (room - need * z) / Math.max(1, n - 1));
+      const star = men.some(x => x.it.best === c.rated[0]) ? c.rated[0] : men.reduce((a, x) => (+x.it.best.rating || 0) > (+a.rating || 0) ? x.it.best : a, men[0].it.best);
+      return { html: stage(R.map(row => Object.assign(row.map(q => { const p = q.it.best; return { x: q.x, deep: q.deep, o: p && { p, n: sn(p), v: N(+p.rating, '', 2), on: p === star, at: who(p) } }; }), { merged: row.merged }))), men: men.map(x => x.it.best), shape: R.slice(1).map(q => q.length).join('-') };
+    }
+    // rows of men from our keeper to the striker, x = 0 (left) to 100: every row as tall as the pitch lets it, the far ones smaller (자리마다 in mod-seasondeep.js stands on it too)
+    function stage(R) {
+      const n = R.length, k = i => 1 - .28 * i / Math.max(1, n - 1), tall = i => 146 * k(i), room = YN - 16 - 4, need = R.reduce((a, _, i) => a + tall(i), 0), z = Math.min(1, (room - 9 * (n - 1)) / need), gap = Math.min(46, (room - need * z) / Math.max(1, n - 1));
       let y = YN - 16, h = '';
       const rows = R.map((row, i) => { const Y = y; y -= tall(i) * z + gap; return { row, Y, i }; });
       rows.reverse().forEach(({ row, Y, i }) => { const s = at(Y), X = x => CX + (x / 100 - .5) * PW * .9 * s, U = apart(row.map(q => q.x), Math.min(23, 92 / Math.max(1, row.length - 1))), near = U.reduce((a, x, j) => j ? Math.min(a, X(x) - X(U[j - 1])) : a, 999), w = Math.min((128 * k(i) + 22) * (.55 + .45 * z), near - 7);
-        row.forEach((q, j) => { const p = q.it.best; if (!p) return; const o = { x: X(U[j]), y: Y + (row.merged ? (q.deep ? 7 : -7) : 0), w, z: Math.max(14.5, 19 * k(i) * z), p, n: sn(p), v: N(+p.rating, '', 2), on: p === star, at: who(p) }; o.h = tall(i) * z - plate(o); h += board(o); }); });
-      return { html: '<div class="zq-st">' + pitch() + h + '</div>', men: men.map(x => x.it.best), shape: R.slice(1).map(q => q.length).join('-') };
+        row.forEach((q, j) => { if (!q.o) return; const o = { ...q.o, x: X(U[j]), y: Y + (row.merged ? (q.deep ? 7 : -7) : 0), w, z: Math.max(14.5, 19 * k(i) * z) }; o.h = tall(i) * z - plate(o); h += board(o); }); });
+      return '<div class="zq-st">' + pitch() + h + '</div>';
     }
 
     // ── the studio floor with boards on it: the middle one stands in front
@@ -121,7 +126,7 @@
     };
 
     const F = K.frame(window, 'ss-studio', CH);
-    return { page: F.page, run: F.run, css: K.css('su-on') + CSS };
+    return { page: F.page, run: F.run, css: K.css('su-on') + CSS, pieces: { stage, PW, PH } };
   };
   const CSS = `:is(.ss,.ss-nav,.ss-end).ss-studio,body.da-open.su-on{--y-bg:#071326;--y-card:#0e2142;--y-ink:#fff;--y-sub:#b4c6e6;--y-ln:#24406f;--y-tint:#16305c;--y-mid:#5b78ad;--y-ac:#ffd05a;--y-ac2:#5fd6a0;--y-link:#9dc0ff;--y-loss:#ff8b86;--y-on:#0b1a33;--y-face:#1d3a6e;--y-gold:#ffd05a;--y-rad:9px;--y-gap:16px;--y-pad:20px 26px;color-scheme:dark}
 .ss-studio .zq-t{background:#0e2142;border-radius:16px}.ss-studio .zq-t.zq-n{background:none;padding:0;overflow:visible;border-radius:0}.ss-studio .zq-t.zq-pd{padding:6px 0 14px}.ss-studio .zq-rt{text-align:right}.ss-studio .zq-t.zq-lo{padding:12px 26px}

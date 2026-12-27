@@ -116,7 +116,7 @@
       return { page, run };
     }
     const game = g => ' data-da-game="' + g.i + '" tabindex="0" role="button"', who = p => p && p.id != null || p?.apps != null ? person(p) : '';
-    return { E, N, ok, sum, cut, num, sn, em, fit, clip, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName };
+    return { E, N, ok, sum, cut, num, sn, em, fit, clip, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName, read };
   };
   const CSS = `BODY{background:var(--y-bg)!important;background-image:none!important}
 BODY :is(header.top,#v6rooms,#v6bar,aside.side,.v6bar,#rsubs,#v6news,#v6alerts,#v6how,.foot,.rail,.v6crumb){display:none!important}
