@@ -5,7 +5,7 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovt) return;
-  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' }, PLAIN = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit)$/;
+  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' }, PLAIN = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/;
   function sheet(name) {
     const id = 'ovtCss-' + name; if (document.getElementById(id)) return;
     const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
@@ -14,7 +14,7 @@
     l.onload = function () { try { if (Y.mods.ovstage) Y.mods.ovstage.fit(); } catch (e) { } };
     document.head.appendChild(l);
   }
-  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey' || id === 'crst' || id === 'isle' || id === 'knit') club(); return id; }
+  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey' || id === 'crst' || id === 'isle' || id === 'knit' || id === 'tifo' || id === 'tick') club(); return id; }
   // 유니폼: the cloth takes the club's own colour. A dark or middle colour is taken down until cream letters read on it (4.8 : 1);
   // a light one (yellow, white, sky) keeps its colour and takes dark letters. --jt is the same colour as ink on the cream parts.
   function lum(c) { return [.2126, .7152, .0722].reduce(function (s, w, i) { const v = c[i] / 255; return s + w * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }

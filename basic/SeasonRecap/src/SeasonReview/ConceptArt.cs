@@ -15,7 +15,7 @@ namespace SeasonReview
             or "crst" or "hanji" or "dlab" or "metro"
             or "isle" or "nova" || CompArt.Of(id) != null;
         // The looks that are cut from the shirt: 유니폼, 엠블럼 and 잉글랜드 중계.
-        internal static bool OfClub(string id) => id is "jersey" or "crst" or "isle" or "knit";
+        internal static bool OfClub(string id) => id is "jersey" or "crst" or "isle" || CompArt.Dyed(id);
 
         // 엠블럼: the club colour, taken down until white letters read on it at 6 to 1; a pale one stays and takes dark letters.
         internal static bool Pale(int club) => Lum(club) > .35;
@@ -37,6 +37,7 @@ namespace SeasonReview
                 for (int y = 0; y < HeadH; y++) for (int x = 0; x < HeadW; x++) px.Rect(x, y, 1, 1, Mix(y < HeadH - 8 ? yarn : CompArt.Cream, 0, CompArt.Stitch(x, y, 12, 10.5) * .7), 1);
                 return px.Data;
             }
+            if (CompArt.Dyed(id)) CompArt.Dye(club);
             if (CompArt.Of(id) is { } comp)                    // a flat band, its pattern at the right end under the clock's side, the line of its colours below
             {
                 px.Rect(0, 0, HeadW, HeadH, comp.Head, 1);

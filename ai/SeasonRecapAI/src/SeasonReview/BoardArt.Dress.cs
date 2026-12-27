@@ -32,7 +32,7 @@ namespace SeasonReview
         // ---- colours ----
         internal static Tone Wear(string id, int cloth)
         {
-            if (id == "knit") CompArt.Dye(cloth);
+            if (CompArt.Dyed(id)) CompArt.Dye(cloth);
             switch (id)
             {
                 case "manga": return new Tone { Wear = id, Light = true, Round = 0f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0xffd400, Lit = 0x111111, Tag = 0x111111, Ink = 0x111111, Soft = 0x444444, Num = 0xe6202e, Axis = 0x111111,
@@ -79,7 +79,7 @@ namespace SeasonReview
                 }
                 case "nova": return new Tone { Wear = id, Round = 0f, Slant = 0f, Fine = true, Bg = 0x0b1354, Bg2 = 0x070c33, Lit = 0x9fd8ff, Tag = 0xffffff, Ink = 0xffffff, Soft = 0xc3ccf5, Num = 0xffffff, Axis = 0x4f5aa0,
                     Side = 0x101a78, Side2 = 0x101a78, Side3 = 0x9fd8ff, Ours = 0x9fd8ff, Ours2 = 0x9fd8ff, Theirs = 0x7380c9, Track = 0x1d2768, Quiet = 0xc3ccf5, Row = 0x223091, Rail = 0x1d2768, Mark = 0x9fd8ff };
-                default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = k.Light && id != "knit" ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
+                default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = id is "docu" or "tifo" || k.Light && id != "knit" ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
                     Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark, Fine = true } : null;
             }
         }
@@ -139,6 +139,7 @@ namespace SeasonReview
                 case "bill": for (float y = 6f; y < Height; y += 8f) c.Box(0, y, 1.5f, 4f, t.Ink, t.Ink); Code(c, 16f, 88f, 118f, 9f, t.Ink); break;
                 case "groovy": { int[] ring = { 0x4a1d0c, 0xd9501e, 0xf0a51f, 0xfff1cf, 0x1f6f6b }; for (int i = 0; i < ring.Length; i++) c.Disc(92f, 52f, 78f - 9f * i, ring[i]); c.Disc(92f, 52f, 36f, 0xfff1cf); break; }
                 case "knit": Pattern(c, t.Wear); c.Disc(92f, 52f, 43f, t.Bg); break;   // the crest is sewn on a round patch
+                case "tifo": case "tick": Pattern(c, t.Wear); c.Box(59f, 19f, 66f, 66f, t.Bg, t.Bg); break;   // the crest on a square of the plate
                 case "isle": Bolt(c, 0f, 34f, Height, t.Bg, t.Side3, 3f, true); break;
                 case "nova": Glow(c, 92f, 52f, 96f); Waves(c, 92f, 56f, 62f, 1f); break;
                 default: Pattern(c, t.Wear); break;
@@ -235,6 +236,7 @@ namespace SeasonReview
                 case "groovy": { int[] ring = { 0x4a1d0c, 0xd9501e, 0xf0a51f, 0xfff1cf, 0x1f6f6b }; for (int i = 0; i < ring.Length; i++) c.Disc(w * .58f, h * .43f, 112f - 9f * i, ring[i]); c.Disc(w * .58f, h * .43f, 70f, 0xfff1cf); break; }
                 case "isle": break;
                 case "knit": Pattern(c, t.Wear); c.Box(0, h - 62f, w, 62f, t.Side, t.Side); Stitches(c, 0f, h - 62f, w, 62f, 7f, 6f); c.Box(0, h - 65f, w, 3f, CompArt.Cream, CompArt.Cream); break;   // his number stands on one yarn
+                case "tifo": Pattern(c, t.Wear); c.Box(w - 84f, h - 56f, 84f, 56f, t.Bg, t.Bg); break;   // his number on a plain plate
                 case "nova": Glow(c, w * .5f, h * .5f, 190f); Waves(c, w * .5f, h * .56f, 150f, 1.2f); break;
                 default: Pattern(c, t.Wear); break;
             }

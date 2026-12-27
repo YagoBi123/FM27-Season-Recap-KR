@@ -150,7 +150,7 @@ namespace SeasonReview
             var d = LiveMatch.MatchNow;
             bool home = d?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
             var c = BoardColor(home ? d?.HomePrimary : d?.AwayPrimary, TryGetOurClubColor() ?? Pc(213, 18, 46));
-            if (scene == "knit") return CompArt.Yarn(BandRgb(c));
+            if (CompArt.Dyed(scene)) return CompArt.Yarn(BandRgb(c));
             float top = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), low = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
             if (top - low < .12f && top > .35f) c = Pc(213, 18, 46);
             else if (c.r > .7f && c.g > c.r * .6f && c.b < c.g * .6f) c.g *= .72f;   // yellow brought down turns olive, amber stays warm

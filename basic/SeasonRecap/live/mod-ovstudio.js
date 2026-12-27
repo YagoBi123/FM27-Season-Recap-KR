@@ -163,7 +163,7 @@
   }
   function setArt(id, part) {
     var a = Y.ovtArt && Y.ovtArt[id];
-    if (!a && !asked[id] && /^[a-z]+$/.test(id) && !/^(base|muk)$/.test(id)) { asked[id] = 1; C.artLoad(/^(medal|debut)$/.test(id) ? 'ovtart7' : /^(duel|frost)$/.test(id) ? 'ovtart6' : /^(term|note|pixel|knit)$/.test(id) ? 'ovtart5' : /^(isle|nova|fcut)$/.test(id) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro)$/.test(id) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(id) ? 'ovtart2' : /^(manga|arcade|depart|najeon|jersey)$/.test(id) ? 'ovtart' : 'ovckart'); }
+    if (!a && !asked[id] && /^[a-z]+$/.test(id) && !/^(base|muk)$/.test(id)) { asked[id] = 1; C.artLoad(/^(docu|tifo|tick)$/.test(id) ? 'ovtart8' : /^(medal|debut)$/.test(id) ? 'ovtart7' : /^(duel|frost)$/.test(id) ? 'ovtart6' : /^(term|note|pixel|knit)$/.test(id) ? 'ovtart5' : /^(isle|nova|fcut)$/.test(id) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro)$/.test(id) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(id) ? 'ovtart2' : /^(manga|arcade|depart|najeon|jersey)$/.test(id) ? 'ovtart' : 'ovckart'); }
     return '<i class="ovs-art">' + (a && a[part || 'ovtop'] ? '<img alt="" src="' + esc(a[part || 'ovtop']) + '">' : '<u></u>') + '</i>';
   }
   // the look of all pieces together: four free styles, the sets that are owned, the newest sets of the shop

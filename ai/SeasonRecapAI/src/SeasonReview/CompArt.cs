@@ -63,12 +63,17 @@ namespace SeasonReview
             new() { Id = "medal", Face = "facup", Light = false, Round = 0f, Bg = 0x0d1f17, Bg2 = 0x0d1f17, Head = 0x0a2419, Tag = 0xfff3cf, Cell = 0x1c2c22, Line = 0x3d493c, Ink = 0xfff3cf, Soft = 0xc8c0a0, Dim = 0xc8c0a0, Hot = 0xe2b85a, Mark = 0x8fe0b4, Bad = 0xff947f,
                 Fill = 0xe2b85a, FillInk = 0x0d1f17, Track = 0x344134, Row = 0x404427, Theirs = 0x92947c, Low = 0x0a2419, Side = 0x0a2419, Rule = new[] { 0xe2b85a } },
             new() { Id = "debut", Face = "liga", Round = 8f, Bg = 0xfffaf0, Bg2 = 0xfffaf0, Head = 0xf2bf55, Tag = 0x16233f, Cell = 0xf5f0e8, Line = 0xdad8d4, Ink = 0x16233f, Soft = 0x5e636d, Dim = 0x5e636d, Hot = 0xb93515, Mark = 0x1c5fb4, Bad = 0xa3240f,
-                Fill = 0xb93515, FillInk = 0xffffff, Track = 0xe3e0db, Row = 0xf6e0d4, Theirs = 0x94979f, Low = 0x16233f, Side = 0xf2bf55, Rule = new[] { 0xe8562f } }
+                Fill = 0xb93515, FillInk = 0xffffff, Track = 0xe3e0db, Row = 0xf6e0d4, Theirs = 0x94979f, Low = 0x16233f, Side = 0xf2bf55, Rule = new[] { 0xe8562f } },
+            // docu-set-v1 (jacob 12-27 '이대로 만들기'): 구단 다큐, goes with the app theme of that name; its field is the ground at night
+            new() { Id = "docu", Face = "facup", Light = false, Round = 8f, Bg = 0x0d0c0f, Bg2 = 0x0d0c0f, Head = 0x0d0c0f, Tag = 0xf5f2ee, Cell = 0x242027, Line = 0x3a363c, Ink = 0xf5f2ee, Soft = 0xcfc9c4, Dim = 0xb9b3ae, Hot = 0xff8d84, Mark = 0x9ed8b4, Bad = 0xffb35c,
+                Fill = 0xff8d84, FillInk = 0x121014, Track = 0x4a454c, Row = 0x332d34, Theirs = 0x9a9296, Low = 0x0d0c0f, Side = 0x141217, Rule = new[] { 0x3a363c } }
         };
 
         // knit-set-v1 (jacob 12-27 '머플러 한 벌만 먼저'): 응원 머플러, a scarf in the yarn of the managed club and in cream. Its one line of colours is dyed again when the club changes.
         internal const int Cream = 0xf3ead8;
-        private static int _club = -1; private static CompArt _knit = Dye(0xd5122e);
+        private static int _club = -1; private static CompArt _knit, _tifo, _tick;
+        /// <summary>The sets that are dyed in the club's colour: 응원 머플러, 카드 섹션, 입장권.</summary>
+        internal static bool Dyed(string id) => id is "knit" or "tifo" or "tick";
         /// <summary>The club's colour as yarn: cream letters always read on it. A white or grey club knits in charcoal, a yellow one in amber (the same rule as knitInk in live/mod-momentfx.js).</summary>
         internal static int Yarn(int club)
         {
@@ -83,6 +88,11 @@ namespace SeasonReview
             int yarn = Yarn(club), hot = yarn; for (int i = 0; i < 30 && ConceptArt.Contrast(hot, 0xf0e6d3) < 5; i++) hot = Mix(hot, 0, .05);
             var k = new CompArt { Id = "knit", Face = "manga", Round = 6f, Bg = 0xfbf6ec, Bg2 = 0xfbf6ec, Head = yarn, Tag = 0xffffff, Cell = 0xf0e6d3, Line = 0xdccfb6, Ink = 0x2a1a17, Soft = 0x5c4d46, Dim = 0x5c4d46, Hot = hot, Mark = 0x1f6a48, Bad = 0x9c1f18,
                 Fill = hot, FillInk = 0xffffff, Track = 0xe4dac6, Row = Mix(0xfbf6ec, hot, .15), Theirs = 0x857c72, Low = Mix(yarn, 0, .45), Side = yarn, Rule = new[] { Cream } };
+            // card-ticket-v1 (jacob 12-27 '카드 섹션과 입장권'): the cards a stand holds up, and a paper ticket with its stub in the club's colour
+            _tifo = new CompArt { Id = "tifo", Face = "facup", Light = false, Round = 6f, Bg = 0x15171d, Bg2 = 0x15171d, Head = 0x15171d, Tag = 0xf4f2ec, Cell = 0x242830, Line = 0x3a3f4a, Ink = 0xf6f4ee, Soft = 0xc9ccd4, Dim = 0xb4b8c2, Hot = 0xf2c230, Mark = 0x8fd6a0, Bad = 0xff9a86,
+                Fill = 0xf2c230, FillInk = 0x15171d, Track = 0x444957, Row = 0x343845, Theirs = 0x9298a6, Low = 0x0d0e12, Side = yarn, Rule = new[] { yarn } };
+            _tick = new CompArt { Id = "tick", Face = "facup", Round = 4f, Bg = 0xf6f0e4, Bg2 = 0xf6f0e4, Head = 0xf6f0e4, Tag = 0x1a1917, Cell = 0xfffdf8, Line = 0xcfc5b0, Ink = 0x1a1917, Soft = 0x5b554c, Dim = 0x5b554c, Hot = hot, Mark = 0x1f6a48, Bad = 0x9c1f18,
+                Fill = hot, FillInk = 0xffffff, Track = 0xd9cfbb, Row = Mix(0xf6f0e4, hot, .15), Theirs = 0x857c6c, Low = 0x1a1917, Side = yarn, Rule = new[] { 0xcfc5b0 } };
             _club = club; return _knit = k;
         }
         /// <summary>How dark a point of knitted cloth is: rows of V stitches, wide x tall each.</summary>
@@ -93,7 +103,8 @@ namespace SeasonReview
         }
 
         internal static System.Collections.Generic.IEnumerable<string> Ids { get { foreach (var k in All) yield return k.Id; } }
-        internal static CompArt Of(string id) { if (id == "knit") return _knit; foreach (var k in All) if (k.Id == id) return k; return null; }
+        internal static CompArt Of(string id, int club) { if (club != 0 && Dyed(id)) Dye(club); return Of(id); }
+        internal static CompArt Of(string id) { if (Dyed(id)) { if (_knit == null) Dye(0xd5122e); return id == "knit" ? _knit : id == "tifo" ? _tifo : _tick; } foreach (var k in All) if (k.Id == id) return k; return null; }
         /// <summary>The theme whose figures it shares in infm/board-figures.bin; any other name comes back as it is.</summary>
         internal static string FaceOf(string id) => Of(id)?.Face ?? id;
         /// <summary>The line under a title band at x of w.</summary>
@@ -119,6 +130,24 @@ namespace SeasonReview
                 case "knit":                    // bars of both yarns
                 {
                     double bar = Math.Min(42, w / 6); return Mix((int)Math.Floor(x / bar) % 2 == 0 ? Side : Cream, 0, Stitch(x, y, 7, 6) * .8);
+                }
+                case "tifo":                    // cards held up in the stand: two broad waves of cream through the club's colour
+                {
+                    const double card = 8; int i = (int)Math.Floor(x / card), j = (int)Math.Floor(y / card); if (x - i * card < 1 || y - j * card < 1) return 0x0d0e12;
+                    double wave = (i * .8 + j + 1.6 * Math.Sin(j * .55)) / 5.4; int turn = (i * 73 + j * 151 + i * j * 17) % 11;
+                    int ink = ((int)Math.Floor(wave) & 1) == 1 ? 0xf4f2ec : Side; return turn < 3 ? Mix(ink, 0, .07 + .07 * turn) : turn > 8 ? Mix(ink, 0xffffff, .1) : ink;
+                }
+                case "tick":                    // the stub, torn off along a row of holes
+                {
+                    double dx = x - 4, dy = y % 9 - 4.5; return dx * dx + dy * dy < 4.4 ? Bg : Side;
+                }
+                case "docu":                    // the ground at night: sky, one lit mast, the stand, the pitch
+                {
+                    double sky = h * .46, turf = h * .66, mx = w * .74, my = h * .14, far = Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my) * 1.6) / (w * .62), glow = Math.Max(0, 1 - far); glow *= glow;
+                    if (Math.Abs(x - mx) < 7 && Math.Abs(y - my) < 4 && (x + 100) % 3.5 < 2.5) return 0xeef2f4;
+                    if (y < sky) return Math.Abs(x - mx) < .8 && y > my ? 0x2c2a31 : Mix(Mix(0x121016, 0x232129, y / sky), 0x8f9aa6, glow * .62);
+                    if (y < turf) { int seat = ((int)(x / 2.5) * 37 + (int)(y / 2.5) * 91) % 13; return Mix(seat < 2 ? 0x3b3942 : seat < 5 ? 0x24222a : 0x1b1920, 0x8f9aa6, glow * .3); }
+                    double lawn = (y - turf) / (h - turf); return Mix(((int)((x - w / 2) / (12 + 26 * lawn) + 50) & 1) == 0 ? 0x24402a : 0x203a26, 0x0d0c0f, lawn * .85);
                 }
                 case "seri": case "sci":        // cut stone: three facets, a tone apart
                 {

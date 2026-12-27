@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Shop pictures of the concept overlay sets: real renders of the overlay pieces → live/mod-ovtart.js (first five) mod-ovtart2.js (the next four) mod-ovtart3.js (the five of ovt-v3) mod-ovtart4.js (the three of ovt-v4) mod-ovtart5.js (데이터 터미널) mod-ovtart6.js (라이벌전, 겨울 경기) or mod-ovtart7.js (결승 무대, 개막전), both editions.
-usage: shopart.py <1|2|3|4|5|6|7> <folder with <id>-<scorer|top1|top2|cap1|cap2|chat|pp>.png>   (dev/ovt/shots.cjs takes them, with a drawn silhouette, never a real face). A set with no photographs in the folder keeps the pictures it has."""
+usage: shopart.py <1 … 8> <folder with <id>-<scorer|top1|top2|cap1|cap2|chat|pp>.png>   (dev/ovt/shots.cjs takes them, with a drawn silhouette, never a real face). A set with no photographs in the folder keeps the pictures it has."""
 import base64, io, json, pathlib, sys
 from PIL import Image
 SETS = {'1': ('ovtart', ('manga', 'arcade', 'depart', 'najeon', 'jersey')), '2': ('ovtart2', ('alley', 'snack', 'bill', 'groovy')),
         '3': ('ovtart3', ('crst', 'hanji', 'pure', 'dlab', 'metro')),
-        '4': ('ovtart4', ('isle', 'nova', 'fcut')), '5': ('ovtart5', ('term', 'note', 'pixel', 'knit')), '6': ('ovtart6', ('duel', 'frost')), '7': ('ovtart7', ('medal', 'debut'))}   # their sixth piece is the full-time window, not the fan chat
+        '4': ('ovtart4', ('isle', 'nova', 'fcut')), '5': ('ovtart5', ('term', 'note', 'pixel', 'knit')), '6': ('ovtart6', ('duel', 'frost')), '7': ('ovtart7', ('medal', 'debut')), '8': ('ovtart8', ('docu', 'tifo', 'tick'))}   # their sixth piece is the full-time window, not the fan chat
 name, ids = SETS[sys.argv[1]]
 src = pathlib.Path(sys.argv[2]); root = pathlib.Path(__file__).resolve().parents[2]
 W, H = 480, 240
