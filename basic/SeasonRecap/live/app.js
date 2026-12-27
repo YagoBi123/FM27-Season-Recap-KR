@@ -7826,9 +7826,9 @@
     var best = all.filter(function (p) { return cleanName(p.name) === star; })[0], xi = all.slice(0, 11), un = function (p) { return (+p.goals ? FE_BALL + (+p.goals > 1 ? +p.goals : '') : '') + (+p.assists ? FE_BOOT + (+p.assists > 1 ? +p.assists : '') : ''); };
     var man = function (p, cls, st) { var r = rt(p), cn = cleanName(p.name), sq = (d.squad || []).filter(function (q) { return q && q.name && cleanName(q.name) === cn; })[0], fc = '', u = un(p); try { fc = faceHtml(sq ? sq.id : null, cn, 'mra-rf', 'me') || ''; } catch (e) { }
       return '<div class="fe-m1' + cls + (p === best ? ' best' : '') + '"' + (st || '') + ' title="' + esc(cn) + (+p.minutes ? ' · ' + +p.minutes + '분' : '') + '"><i class="fe-fc">' + fc + '</i>' + (u ? '<u>' + u + '</u>' : '') + '<b><span>' + nm(p) + '</span> <s>' + (r ? num(r, 1) : '–') + '</s></b></div>'; };
-    var S = mcPitchSlots(d, xi, rec), rows = xiLayout(xi.map(function (p, i) { return { p: p, s: S.slots[i] }; }), function (x) { return x.s; }), sub = all.slice(11, 17).filter(function (p) { return rt(p) || +p.minutes > 0; }), known = xi.length > 6 && !rows.some(function (r) { return r.length > 5; }); if (!known) sub = all.filter(rt).sort(function (a, b) { return rt(b) - rt(a); }).slice(0, 14);   /* no places in this record: ratings only, never a made-up line */
+    var S = mcPitchSlots(d, xi, rec), rows = xiLayout(xi.map(function (p, i) { return { p: p, s: S.slots[i] }; }), function (x) { return x.s; }), sub = all.slice(11, 17).filter(function (p) { return rt(p) || +p.minutes > 0; }), known = !rec.noXi && xi.length > 6 && !rows.some(function (r) { return r.length > 5; }); if (!known) sub = all.filter(rt).sort(function (a, b) { return rt(b) - rt(a); }).slice(0, 14);   /* no places in this record: ratings only, never a made-up line */
     return (known ? '<div class="fe-xi r' + rows.length + '"><i class="fe-ln" aria-hidden="true"></i>' + rows.map(function (r) { return '<div class="fe-xr' + (r.merged ? ' piv' : '') + '">' + r.map(function (q) { return man(q.it.p, q.deep ? ' deep' : '', ' style="left:' + q.x.toFixed(1) + '%"'); }).join('') + '</div>'; }).join('') + '</div>' : '')
-      + (sub.length ? '<p class="fe-sub' + (known ? '' : ' all') + '">' + (known ? '교체 ' : '') + sub.map(function (p) { var u = un(p); return '<span><b>' + nm(p) + '</b> ' + (rt(p) ? num(rt(p), 1) : '–') + u + '</span>'; }).join('') + '</p>' : '');
+      + (sub.length ? '<' + (known ? 'p' : 'div') + ' class="fe-sub' + (known ? '' : ' all') + '"' + (known ? '' : ' style="--n:' + Math.ceil(sub.length / 2) + '"') + '>' + (known ? '교체 ' : '') + sub.map(function (p) { var u = un(p); if (!known) return man(p, ' ln'); return '<span><b>' + nm(p) + '</b> ' + (rt(p) ? num(rt(p), 1) : '–') + u + '</span>'; }).join('') + (known ? '</p>' : '</div>') : '');
   }
   var FE_BALL = '<svg viewBox="0 0 16 16" role="img" aria-label="골"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5l2.8 2-1 3.3H6.2L5.2 7z" fill="currentColor"/></svg>', FE_BOOT = '<svg viewBox="0 0 16 16" role="img" aria-label="도움"><path d="M2 4.2h4.2l2 2.6 4.6 1.2c1 .3 1.4 1 1.4 2.2H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 13h1M7 13h1M11 13h1" stroke="currentColor" stroke-width="1.6"/></svg>';
   // The three pages of the right side: { rate, stat, flow }, each '' when the stored record does not have it.
@@ -7862,12 +7862,41 @@
     else if (rec) [true, false].forEach(function (hm) { ((hm ? rec.hMen : rec.aMen) || []).forEach(function (p) { if (p && p.name && +p.goals > 0) L.push(row(hm, '', nm(p), '', +p.goals + '골')); }); });
     return L.length ? '<ul class="mra-gl' + (L.length > 7 ? ' xs' : L.length > 4 ? ' sm' : '') + (ev.length === tot ? '' : ' nt') + '">' + L.join('') + '</ul>' : '';
   }
+  // ft-full-v1 (jacob 12-28 FA컵 리즈전 1-0: the window stood with a score and one name for 49 s, FM's report came only with the day's full read):
+  //   what the window draws from, best first: the stored record (found by our own side, so a cup tie on neutral ground is found too), the match
+  //   this window followed live, the season numbers (who played, rating, goals). Parts one source lacks come from the next one.
+  function mcCardRec(d, g) {
+    var mh = g.home !== false, D = function (x) { return String(x || '').slice(0, 10); }, gd = D(g.date), opp = cleanName(g.opp || ''), eq = function (a, b) { return a != null && b != null && String(a) === String(b); };
+    var side = function (r) { return r.mineHome != null ? !!r.mineHome : r.home === d.club ? true : r.away === d.club ? false : mh; }, men = function (r) { return ((r && (side(r) ? r.hMen : r.aMen)) || []).filter(function (p) { return p && p.name; }); };
+    var rated = function (r) { return men(r).filter(function (p) { return +p.rating >= 3 && +p.rating <= 10; }).length; }, same = function (r) { if (!r) return false; var h = side(r); return eq(h ? r.hs : r.as, g.gf) && eq(h ? r.as : r.hs, g.ga); };
+    var foe = function (r) { return cleanName((side(r) ? r.away : r.home) || '') === opp; };
+    // neutral ground: the record can name the two teams the other way round; everything is turned to the side the score is drawn on
+    var sw = function (o, a, b) { var t = o[a]; o[a] = o[b]; o[b] = t; }, turn = function (r) { if (!r || side(r) === mh) return r; var q = {}, k; for (k in r) q[k] = r[k]; [['home', 'away'], ['hs', 'as'], ['hMen', 'aMen'], ['hStats', 'aStats'], ['homeLogo', 'awayLogo']].forEach(function (x) { sw(q, x[0], x[1]); }); q.mineHome = mh;
+      q.ev = (r.ev || []).map(function (e) { var c = {}; for (var j in e) c[j] = e[j]; c.home = !e.home; return c; }); q.pts = (r.pts || []).map(function (e) { var c = {}; for (var j in e) c[j] = e[j]; sw(c, 'hs', 'as'); sw(c, 'hx', 'ax'); sw(c, 'hh', 'ah'); return c; }); return q; };
+    if (state.feSample) return { rec: turn(state.feSample), mh: mh, full: 1 };
+    var S = mcStore(d), L = (S.list || []).filter(function (r) { return same(r) && (D(r.date) === gd || foe(r) && Math.abs(daysBetween(D(r.date), gd)) <= 1); });
+    var rec = L.sort(function (a, b) { return (D(b.date) === gd) - (D(a.date) === gd) || rated(b) - rated(a); })[0] || null, o = null;
+    if (rec && rated(rec) >= 5 && (rec.hStats || (rec.ev || []).length)) return { rec: turn(rec), mh: mh, full: 1 };
+    var put = function () { if (!o) { o = {}; for (var k in rec || {}) o[k] = rec[k]; if (!rec) { o.date = g.date; o.home = mh ? d.club : g.opp; o.away = mh ? g.opp : d.club; o.hs = mh ? g.gf : g.ga; o['as'] = mh ? g.ga : g.gf; } o.mineHome = rec ? side(rec) : mh; } return o; };
+    try { // the match followed live by this window
+      var ids = function (id) { var q = String(id || '').split('|'); return q.length > 2 && D(q[0]) === gd && (q[1] === d.club || q[2] === d.club); };
+      var K = state.mcLiveMem && state.mcLiveMem.L || S.live, z = K && ids(K.id) && (K.pts || [])[K.pts.length - 1], m = [state.mcFinal, S.fin, state.mcSeenLive].filter(function (x) { return x && x.m && ids(x.id) && same(x.m); }).map(function (x) { return x.m; }).sort(function (a, b) { return rated(b) - rated(a); })[0];
+      if (z && same({ mineHome: String(K.id).split('|')[1] === d.club, hs: z.hs, as: z['as'] })) { put(); if (!(o.ev || []).length) o.ev = K.ev; if (!(o.pts || []).length) o.pts = K.pts; }
+      if (m) { put(); if (rated(o) < 5 && rated(m) >= 5) { o.hMen = m.hMen; o.aMen = m.aMen; } ['hStats', 'aStats', 'potm', 'scorers'].forEach(function (k) { if (!o[k] && m[k]) o[k] = m[k]; }); }
+    } catch (e) { }
+    if (rated(o || rec) < 5) try { // the season numbers: who played, for how long, rating, goals. The places come from the line-up only when all eleven played.
+      var mr = matchReview(d, g.date, g), P = mr ? mr.rows.map(function (x) { return x.x; }).concat(mr.extra || []) : [], lu = {}, ln = 0; ((d.lineup) || []).forEach(function (x) { if (x && x.name) lu[cleanName(x.name)] = 1; });
+      if (P.length >= 5) { put(); P = P.map(function (x) { return { name: x.n, rating: x.r || null, goals: x.g || 0, assists: x.a || 0, minutes: x.m || 0 }; });
+        P.forEach(function (p) { if (lu[p.name]) ln++; }); if (Object.keys(lu).length === 11 && ln === 11) P.sort(function (a, b) { return (lu[b.name] || 0) - (lu[a.name] || 0); }); else o.noXi = 1;
+        o[o.mineHome ? 'hMen' : 'aMen'] = P; }
+    } catch (e) { }
+    return { rec: turn(o || rec), mh: mh, full: 0 };
+  }
   function mcCardA(prev, d, g, odds, res, before, after) {
     if (!g || g.gf == null || g.ga == null) return '';
     var mh = g.home !== false, kind = g.penWin ? 'W' : g.penLoss ? 'L' : g.res, gd = String(g.date || '').slice(0, 10);
-    var rec = null; try { rec = state.feSample || mcStore(d).list.filter(function (r) { return r && String(r.date || '').slice(0, 10) === gd && String(mh ? r.hs : r.as) === String(g.gf) && String(mh ? r.as : r.hs) === String(g.ga); })[0] || null; } catch (e) { rec = null; }
-    var recMh = rec ? (rec.mineHome != null ? !!rec.mineHome : rec.home === d.club) : mh;
-    var C = mrChgL(prev, d, g, 0), cOf = function (k) { var x = C.filter(function (r) { return r[0] === k; })[0]; return x ? x[1] : ''; };
+    var rec = null, recMh = mh, full = 0; try { var RC = mcCardRec(d, g); rec = RC.rec; recMh = RC.mh; full = RC.full; } catch (e) { diagNote('ft-full ' + e); }
+    var C = mrChgL(prev, d, g, 0).map(function (x) { return [x[0], x[1].replace(/ class="(up|dn)?"/g, '')]; }), cOf = function (k) { var x = C.filter(function (r) { return r[0] === k; })[0]; return x ? x[1] : ''; };
     var ev = ((rec && rec.ev) || []).filter(function (e) { return e && e.k === 'goal' && e.t != null && !isNaN(e.t); }).sort(function (a, b) { return a.t - b.t; });
     // the man of the day: FM's pick when he is ours, else our best rating
     var star = null; try {
@@ -7884,7 +7913,8 @@
     var R = { rate: '', stat: '', flow: '' }, gl = ''; try { R = mraRec(d, g, rec, recMh, star && star.n); } catch (eRc) { } try { gl = mraGoals(g, rec, recMh, ev, crest); } catch (eGl) { }
     var pk = g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : '', tie = tieTag(d, g, 0, 1);
     var hero = '<div class="mra-hero"><p class="mra-k">경기 종료' + (g.comp ? ' · ' + esc(g.comp) : '') + (g.stage ? ' · ' + esc(g.stage) : '') + (g.home === true ? ' · 홈' : g.home === false ? ' · 원정' : '') + '</p>' + team(mh, n1) + team(!mh, n2)
-      + (pk || tie ? '<p class="fe-pk">' + pk + tie + '</p>' : '') + (gl || (rec && rec.scorers ? '<p class="mra-line">득점 ' + esc(String(rec.scorers)) + '</p>' : ''))
+      + (pk || tie ? '<p class="fe-pk">' + pk + tie + '</p>' : '') + (gl || (rec && rec.scorers ? '<p class="mra-line">득점 ' + esc(String(rec.scorers)) + '</p>' : '')
+        || C.filter(function (x) { return x[0] === '흐름' || x[0] === '무패'; }).map(function (x, i) { return '<p class="mra-line' + (i ? ' nx' : '') + '">' + (x[0] === '무패' ? x[1].replace(/연속/, '연속 무패') : x[1]) + '</p>'; }).join(''))
       + (star ? '<div class="mra-star"><div class="mra-ph">' + faceHtml(star.id, star.n, 'mra-f', 'me') + '</div><div><small>' + star.lab + '</small><b>' + esc(star.n) + '</b><p><strong data-cnt="' + num(star.r, 1) + '" data-dec="1">' + num(star.r, 1) + '</strong>' + (star.sub ? '<span>' + star.sub + '</span>' : '') + '</p></div></div>' : '') + '</div>';
     // the foot: where the result leaves us and who is next. The place shows once FM has handed over this round's table; until then nothing stands there.
     var mt = mrMiniTable(prev, d, g), wait = mt.indexOf('ft-tw') >= 0, mine = (d.table || []).filter(function (r) { return r && r.mine; })[0], F = '', cup = after && g.league ? '' : mrCupLine(d, g).replace(/^(<div[^>]*>)(?:✅|🏳️)\s*/, '$1');
@@ -7894,10 +7924,10 @@
     var ch = C.filter(function (x) { return x[0] !== '다음 경기'; }).map(function (x) { return '<div><span>' + x[0] + '</span><p>' + x[1] + '</p></div>'; }).join('');
     var etc = (wait ? '' : mt) + (ch ? '<div class="mr-chg">' + ch + '</div>' : '') + (odds ? '<div class="mr-odds">' + odds + '</div>' : '');
     var P = [['rate', '선수 평점'], ['stat', '경기 기록'], ['flow', '경기 흐름']].filter(function (x) { return R[x[0]]; });
-    return '<div class="cb-card mrcard mra fe res-' + kind + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><div hidden>' + mcScoreHtml(d, g, res) + '</div>' + hero
+    return '<div class="cb-card mrcard mra fe' + (full ? ' fe-full' : '') + ' res-' + kind + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><div hidden>' + mcScoreHtml(d, g, res) + '</div>' + hero
       + '<div class="fe-r"><div class="fe-tabs" role="tablist">' + P.map(function (x) { return '<button type="button" role="tab" data-fe-p="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="fe-body">'
       + P.map(function (x) { return '<div class="fe-p fe-' + x[0] + '" data-fe-pg="' + x[0] + '" hidden>' + R[x[0]] + '</div>'; }).join('')
-      + (P.length ? '' : '<div class="fe-p fe-none" data-fe-pg="none" hidden>' + (etc || '<p class="fe-wait">선수 평점과 기록을 기다리고 있어요</p>') + '</div>') + '<div class="fe-p fe-x" data-fe-pg="x" hidden></div></div></div>'
+      + (P.length ? '' : '<div class="fe-p fe-none" data-fe-pg="none" hidden>' + '<p class="fe-wait">선수 평점과 기록은 에펨이 넘겨주는 대로 채워져요</p>' + (mt && !wait && !gl ? etc.replace(/<div><span>(흐름|무패)<\/span>.*?<\/div>/g, '') : etc) + '</div>') + '<div class="fe-p fe-x" data-fe-pg="x" hidden></div></div></div>'
       + '<div class="fe-ft">' + F + '<button type="button" class="fe-more" data-fe-more aria-expanded="false" aria-haspopup="menu">더 보기</button><div class="fe-menu" role="menu" hidden></div></div>' + (etc ? '<template data-fe-etc>' + etc + '</template>' : '') + '</div>';
   }
   // ft-calm-v1 (jacob 12-27 '지금은 너무 정신없는느낌이야', picked 'A 점수 옆에 포메이션'): the score, the goals and the man of the day at the left, one page at a time
@@ -7972,7 +8002,7 @@
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
-  function ftParts(h) { return ['fe-pos', 'mr-odds', 'mr-mt', 'mra-stats', 'fe-rate', 'mra-gl', 'mra-fl', 'mr-pos', 'mr-rev', 'fv-block', 'mr-coin'].filter(function (c) { return h.indexOf('class="' + c) >= 0 || h.indexOf(' ' + c + '"') >= 0 || h.indexOf(' ' + c + ' ') >= 0; }).length; }   /* the calm window's parts first, then the plain card's */
+  function ftParts(h) { return ['fe-full', 'fe-pos', 'mr-odds', 'mr-mt', 'mra-stats', 'fe-rate', 'mra-gl', 'mra-fl', 'mr-pos', 'mr-rev', 'fv-block', 'mr-coin'].filter(function (c) { return h.indexOf('class="' + c) >= 0 || h.indexOf(' ' + c + '"') >= 0 || h.indexOf(' ' + c + ' ') >= 0; }).length; }   /* the calm window's parts first, then the plain card's */
   function ftLateSet(prev, g, box) { if (!box) return; var c = box.querySelector('.mrcard'); state.ftLate = { prev: prev, g: g, box: box, at: Date.now(), t: 0, n: c ? ftParts(c.outerHTML) : 0 }; }
   function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 10) { state.ftLate = null; return; }
     if (Date.now() - L.t < 10000 || L.box.querySelector('.fe-x:not([hidden]), .fe-menu:not([hidden])')) return; L.t = Date.now();   // ft-calm-v1: not while he reads a page of 더 보기
@@ -20852,7 +20882,7 @@
     // Wait 90 s only on an incomplete handoff.
     try {
       // Discard finals from an abandoned future.
-      if (S.fin && S.fin.m && (function (t, g) { return !!t && /^\d{4}-\d{2}-\d{2}$/.test(g) && t > g; })(String(S.fin.m.date || '').slice(0, 10), mcGd(d))) {
+      if (S.fin && S.fin.m && !(state.mcSeenLive && state.mcSeenLive.id === S.fin.id && Date.now() - (state.mcSeenLive.at || 0) < 180000) /* ft-full-v1: this window saw it end a moment ago; FM's date reads a day behind at the whistle, that is no abandoned future */ && (function (t, g) { return !!t && /^\d{4}-\d{2}-\d{2}$/.test(g) && t > g; })(String(S.fin.m.date || '').slice(0, 10), mcGd(d))) {
         try { ftLog('kept final ' + S.fin.id + ' dropped · dated after FM date ' + mcGd(d)); } catch (e) { }
         if (state.mcFinal && state.mcFinal.id === S.fin.id) state.mcFinal = null; if (state.mcSeenLive && state.mcSeenLive.id === S.fin.id && !(lm && lm.live)) state.mcSeenLive = null; delete S.fin; ch = true; }
       var filed9=S.fin && S.list.find(r=>r.id===S.fin.id && !stubRep(r) && !(again && prior===r));

@@ -98,7 +98,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('gdate'): d['gameDate'] = c['gdate']
             if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
-            d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
+            d['liveMatch']['match'] = c.get('match') or (match(c) if m in ('live', 'done') else {'live': False})   # ctl 'match': the match exactly as given (ft_full_test: over, but FM's date a day behind)
             if c.get('infmWord') in ('board', 'info'): d['liveMatch']['infm'] = True
             if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
                 t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
