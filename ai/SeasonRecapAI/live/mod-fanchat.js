@@ -5262,7 +5262,7 @@
       "frost":{"bg":"#FFFFFF","head":"#0C2444","cell":"#F4F5F6","line":"#D8DCDF","text":"#0D2238","dim":"#52667C","muted":"#52667C","accent":"#0A5FA8","assist":"#0A6A4E","warn":"#B3261E","radius":"10px"},
       "term":{"bg":"#0A0A0A","head":"#241A09","cell":"#1D170C","line":"#4A391B","text":"#F1E6D3","dim":"#D9C7A4","muted":"#D9C7A4","accent":"#FFA726","assist":"#4DDB8A","warn":"#FF6A5C","radius":"0px"},
       "note":{"bg":"#FFFCF0","head":"#33271F","cell":"#F7F1DF","line":"#DDD3B8","text":"#23252B","dim":"#5F5948","muted":"#5F5948","accent":"#A3272B","assist":"#1F5F8A","warn":"#A3272B","radius":"3px"},
-      "docu":{"bg":"#0D0C0F","head":"#0D0C0F","cell":"#242027","line":"#3A363C","text":"#F5F2EE","dim":"#CFC9C4","muted":"#B9B3AE","accent":"#FF8D84","assist":"#9ED8B4","warn":"#FFB35C","radius":"8px"},
+      "docu":{"bg":"#0D0C0F","head":"#0D0C0F","cell":"#1F1B21","line":"#322D35","text":"#F5F2EE","dim":"#C6C0BB","muted":"#B9B3AE","accent":"#FF8D84","assist":"#7EE2A4","warn":"#FF9B92","radius":"8px"},
       "tifo":{"bg":"#15171D","head":"#15171D","cell":"#242830","line":"#3A3F4A","text":"#F6F4EE","dim":"#C9CCD4","muted":"#B4B8C2","accent":"#F2C230","assist":"#8FD6A0","warn":"#FF9A86","radius":"6px"},
       "tick":{"bg":"#F6F0E4","head":"#A80E24","cell":"#FFFDF8","line":"#CFC5B0","text":"#1A1917","dim":"#5B554C","muted":"#5B554C","accent":"#A80E24","assist":"#1F6A48","warn":"#9C1F18","radius":"4px"},
       "knit":{"bg":"#FBF6EC","head":"#A80E24","cell":"#F0E6D3","line":"#DCCFB6","text":"#2A1A17","dim":"#5C4D46","muted":"#5C4D46","accent":"#A80E24","assist":"#1F5F8A","warn":"#A3240F","radius":"4px"},

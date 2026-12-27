@@ -237,6 +237,7 @@ namespace SeasonReview
                 case "isle": break;
                 case "knit": Pattern(c, t.Wear); c.Box(0, h - 62f, w, 62f, t.Side, t.Side); Stitches(c, 0f, h - 62f, w, 62f, 7f, 6f); c.Box(0, h - 65f, w, 3f, CompArt.Cream, CompArt.Cream); break;   // his number stands on one yarn
                 case "tifo": Pattern(c, t.Wear); c.Box(w - 84f, h - 56f, 84f, 56f, t.Bg, t.Bg); break;   // his number on a plain plate
+                case "tick": for (float y = 5f; y < h; y += 9f) c.Disc(Scorer.Slant * (1f - y / h) + 9f, y, 2.1f, t.Bg); break;   // torn off along the slanted edge
                 case "nova": Glow(c, w * .5f, h * .5f, 190f); Waves(c, w * .5f, h * .56f, 150f, 1.2f); break;
                 default: Pattern(c, t.Wear); break;
             }

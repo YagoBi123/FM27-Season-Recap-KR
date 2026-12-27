@@ -43,7 +43,7 @@
     ['fcut', '축구 게임 카드', '#14181b', '#323b42', '#ffffff', '#b6c0c7', '#0fe06a', false],
     ['term', '데이터 터미널', '#0a0a0a', '#4a391b', '#f1e6d3', '#d9c7a4', '#ffa726', false],
     ['note', '감독 수첩', '#fffcf0', '#ddd3b8', '#23252b', '#5f5948', '#a3272b', false],
-    ['docu', '구단 다큐', '#0d0c0f', '#3a363c', '#f5f2ee', '#cfc9c4', '#ff8d84', false],
+    ['docu', '구단 다큐', '#0d0c0f', '#322d35', '#f5f2ee', '#c6c0bb', '#ff8d84', false],
     ['tifo', '카드 섹션', '#15171d', '#3a3f4a', '#f6f4ee', '#c9ccd4', '#f2c230', false],
     ['tick', '입장권', '#f6f0e4', '#cfc5b0', '#1a1917', '#5b554c', '#a80e24', false],
     ['knit', '응원 머플러', '#fbf6ec', '#dccfb6', '#2a1a17', '#5c4d46', '#a80e24', false],

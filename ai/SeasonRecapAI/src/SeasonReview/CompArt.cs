@@ -65,8 +65,8 @@ namespace SeasonReview
             new() { Id = "debut", Face = "liga", Round = 8f, Bg = 0xfffaf0, Bg2 = 0xfffaf0, Head = 0xf2bf55, Tag = 0x16233f, Cell = 0xf5f0e8, Line = 0xdad8d4, Ink = 0x16233f, Soft = 0x5e636d, Dim = 0x5e636d, Hot = 0xb93515, Mark = 0x1c5fb4, Bad = 0xa3240f,
                 Fill = 0xb93515, FillInk = 0xffffff, Track = 0xe3e0db, Row = 0xf6e0d4, Theirs = 0x94979f, Low = 0x16233f, Side = 0xf2bf55, Rule = new[] { 0xe8562f } },
             // docu-set-v1 (jacob 12-27 '이대로 만들기'): 구단 다큐, goes with the app theme of that name; its field is the ground at night
-            new() { Id = "docu", Face = "facup", Light = false, Round = 8f, Bg = 0x0d0c0f, Bg2 = 0x0d0c0f, Head = 0x0d0c0f, Tag = 0xf5f2ee, Cell = 0x242027, Line = 0x3a363c, Ink = 0xf5f2ee, Soft = 0xcfc9c4, Dim = 0xb9b3ae, Hot = 0xff8d84, Mark = 0x9ed8b4, Bad = 0xffb35c,
-                Fill = 0xff8d84, FillInk = 0x121014, Track = 0x4a454c, Row = 0x332d34, Theirs = 0x9a9296, Low = 0x0d0c0f, Side = 0x141217, Rule = new[] { 0x3a363c } }
+            new() { Id = "docu", Face = "facup", Light = false, Round = 8f, Bg = 0x0d0c0f, Bg2 = 0x0d0c0f, Head = 0x0d0c0f, Tag = 0xf5f2ee, Cell = 0x1f1b21, Line = 0x322d35, Ink = 0xf5f2ee, Soft = 0xc6c0bb, Dim = 0xb9b3ae, Hot = 0xff8d84, Mark = 0x7ee2a4, Bad = 0xff9b92,
+                Fill = 0xff8d84, FillInk = 0x121014, Track = 0x4a454c, Row = 0x332d34, Theirs = 0x8b8388, Low = 0x0d0c0f, Side = 0x141217, Rule = new[] { 0x3a363c } }
         };
 
         // knit-set-v1 (jacob 12-27 '머플러 한 벌만 먼저'): 응원 머플러, a scarf in the yarn of the managed club and in cream. Its one line of colours is dyed again when the club changes.
@@ -143,10 +143,10 @@ namespace SeasonReview
                 }
                 case "docu":                    // the ground at night: sky, one lit mast, the stand, the pitch
                 {
-                    double sky = h * .46, turf = h * .66, mx = w * .74, my = h * .14, far = Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my) * 1.6) / (w * .62), glow = Math.Max(0, 1 - far); glow *= glow;
+                    double sky = h * .46, turf = h * .66, mx = w * (w > h ? .17 : .84), my = h * .13, far = Math.Sqrt((x - mx) * (x - mx) + (y - my) * (y - my) * 1.6) / (w * .62), glow = Math.Max(0, 1 - far); glow *= glow;
                     if (Math.Abs(x - mx) < 7 && Math.Abs(y - my) < 4 && (x + 100) % 3.5 < 2.5) return 0xeef2f4;
                     if (y < sky) return Math.Abs(x - mx) < .8 && y > my ? 0x2c2a31 : Mix(Mix(0x121016, 0x232129, y / sky), 0x8f9aa6, glow * .62);
-                    if (y < turf) { int seat = ((int)(x / 2.5) * 37 + (int)(y / 2.5) * 91) % 13; return Mix(seat < 2 ? 0x3b3942 : seat < 5 ? 0x24222a : 0x1b1920, 0x8f9aa6, glow * .3); }
+                    if (y < turf) { double at = Math.Sin(Math.Floor(x / 2.4) * 12.9898 + Math.Floor(y / 2.4) * 78.233) * 43758.5453; int seat = (int)((at - Math.Floor(at)) * 13); return Mix(seat < 2 ? 0x3b3942 : seat < 5 ? 0x24222a : 0x1b1920, 0x8f9aa6, glow * .3); }
                     double lawn = (y - turf) / (h - turf); return Mix(((int)((x - w / 2) / (12 + 26 * lawn) + 50) & 1) == 0 ? 0x24402a : 0x203a26, 0x0d0c0f, lawn * .85);
                 }
                 case "seri": case "sci":        // cut stone: three facets, a tone apart
