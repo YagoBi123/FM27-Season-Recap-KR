@@ -94,7 +94,7 @@ namespace SeasonReview
                 case "depart": for (float y = 44f; y < Height; y += 19f) c.Wash(0, y, Width, 1f, 0x000000, .35f); break;
                 case "jersey": Weave(c, 0f, t.Light); for (float x = 46f; x < Width; x += 50f) c.Wash(x, 0, 4f, Height, 0x000000, .12f); break;
                 case "alley": Brick(c, 0f); break;
-                case "bill": c.Wash(0, 0, 10f, Height, 0x000000, .05f); for (float x = 16f; x < Math.Min(436f, Width); x += 8f) c.Box(x, band + 1f, 4f, 1f, t.Ink, t.Ink); break;
+                case "bill": c.Wash(0, 0, 10f, Height, 0x000000, .05f); if (!t.Tall) for (float x = 16f; x < Math.Min(436f, Width); x += 8f) c.Box(x, band + 1f, 4f, 1f, t.Ink, t.Ink); break;
                 case "groovy": c.Hoop(16f, Height + 24f, 60f, 9f, 0xfbe2ac); c.Hoop(16f, Height + 24f, 46f, 9f, 0xf9d896); break;
                 case "najeon": break;
                 case "crst": { int line = Mix(t.Bg, t.Light ? 0x000000 : 0xffffff, .09f); float r = Height > 100f ? 112f : 64f; Badge(c, 392f, 46f, r, 4f, line); Badge(c, 392f, 46f, r * .7f, 2.5f, line); break; }

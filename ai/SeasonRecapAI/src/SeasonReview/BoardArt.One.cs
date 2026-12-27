@@ -11,6 +11,7 @@ namespace SeasonReview
         internal sealed class One
         {
             internal const float H = 146f, CardK = .98f, RowY = 103f, RowH = H - RowY, Photo = 140f, PhotoY = 3f, Edge = 16f;
+            internal float Before => (CardX - PlateX) / CardK;   // so much of the plate lies left of the card, in units of the card
             internal float PlateX, CardX, TextX, W, PlateW;   // TextX, Edge: in the row, told from the left end of the plate
             private static One Of(float plate, float card, float text) => new() { PlateX = plate, CardX = card, TextX = text, W = card + CardK * Width, PlateW = card + CardK * Width - plate };
             private static readonly One Face = Of(70f, 138f, 84f), Alone = Of(0f, 0f, 14f);
@@ -20,8 +21,8 @@ namespace SeasonReview
 
         internal sealed partial class Tone
         {
-            /// <summary>The same look for a card that lies on the joined plate: no frame of its own and no round corners but those at the top end of the plate.</summary>
-            internal Tone Open(bool bare) { var t = (Tone)MemberwiseClone(); t.Joined = true; t.Alone = bare; t.Id = Id + (bare ? "-" : "+"); return t; }
+            /// <summary>The same look for a card that lies on the joined plate: no frame of its own, no title band (board-tall-v1) and no round corners but those at the top end of the plate.</summary>
+            internal Tone Open(bool bare) { var t = (Tone)MemberwiseClone(); t.Joined = true; t.Alone = bare; t.Merge(); t.Id = Id + (bare ? "-" : "+"); return t; }
             internal bool Joined, Alone;
         }
 
@@ -43,7 +44,7 @@ namespace SeasonReview
                 float Part(int x) => Clamp((x + .5f - from) / (c.W - from));
                 for (int x = 0; x < c.W; x++) { int ink = Skin == null ? Mix(0x160824, 0x241038, Part(x)) : Skin.Plate(Part(x));   // only the row turns to its alarm
                     for (int y = 0; y < c.H; y++) c.Put(x, y, ink, Corner(x, y, c.W, c.H, round)); }
-                if (Skin != null) Cloth(c, Skin, 26f * One.CardK);
+                if (Skin != null) { var open = Skin.Open(Bare); Cloth(c, open); Hem(c, open); }
                 int top = (int)Math.Round(One.RowY * scale), line = Math.Max(1, (int)Math.Round(scale));
                 for (int y = top; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Blend(x, y, y < top + line ? Mix(RowInk(Part(x)), White, .1f) : RowInk(Part(x)), 1f);
                 return c.Done();
