@@ -190,7 +190,7 @@
   function apply(host, id) {
     var was = cur(); if (id === was) return;
     prevSet(was); UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
-    try { var sk = id.split('+')[0]; Y.uiSkin(sk, sk === HOME ? inkOf(id) : null); } catch (e) { }
+    try { var sk = id.split('+')[0]; Y.uiSkin(sk, sk === HOME ? inkOf(id) : null); pair(sk); } catch (e) { }
     if (id === 'default') { host._msg = '✓ 기존 야고비 모습으로 돌아왔어요'; paint(host); }
   }
   function focusBack(host, sel) { var e = host.querySelector(sel); if (e) try { e.focus(); } catch (er) { } }
@@ -212,5 +212,26 @@
     };
     window.addEventListener('yagobi:uiskin', on);
   }
-  Y.mods = Y.mods || {}; Y.mods.uiskin = { pick: pick, list: function () { return SKINS.slice(); } };
+  // theme-pair-v1 (jacob 12-27, 구단 다큐 "이대로 만들기"): a theme that has an overlay set of its own asks once, after it was put on by hand, whether to wear that too.
+  var PAIR = { 'claude-docu': ['docu', '구단 다큐'] };
+  function pair(id) {
+    var P = PAIR[id], old = document.getElementById('uskPair'), key = P && 'ovset.' + P[0]; if (old) old.remove(); clearTimeout(pair.t); if (!P || !Y.loadMod) return;
+    var ask = function () {
+      var S2 = Y.mods.shop2, row = S2 && S2.mine ? (S2.mine(['ovset']).ovset || []).filter(function (r) { return r.key === key; })[0] : null, pr = !row && S2 && S2.quote ? S2.quote(key) : null;
+      if (!S2 || row && row.wear || !row && !(pr && pr.due > 0) || document.documentElement.getAttribute('data-uiskin') !== id) return;
+      if (!document.getElementById('uskPairCss')) { var s = document.createElement('style'); s.id = 'uskPairCss'; s.textContent = '.usk-pair{position:fixed;z-index:9600;left:50%;bottom:28px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:14px 14px 14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:14px}.usk-pair p{margin:0 14px 0 0;min-width:0;line-height:1.45}.usk-pair b{display:block;font-size:16px}.usk-pair span{color:var(--muted);font-size:13px}.usk-pair button{flex:none;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.usk-pair button.p{background:var(--ink);border-color:var(--ink);color:var(--panel)}.usk-pair button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}@media(max-width:640px){.usk-pair{flex-wrap:wrap}.usk-pair p{flex:1 0 100%;margin:0 0 4px}}'; document.head.appendChild(s); }
+      var el = document.createElement('section'); el.id = 'uskPair'; el.className = 'usk-pair'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '오버레이도 함께 입기');
+      el.innerHTML = '<p><b>오버레이도 함께 입을까요?</b><span>경기 중 판과 골, 승리, 우승 장면이 ' + esc(P[1]) + ' 모습이 돼요.</span></p><button type="button" class="p" data-pair="' + (row ? 'wear' : 'shop') + '">' + (row ? '함께 입기' : '상점에서 보기, ' + Number(pr.due).toLocaleString() + ' Y') + '</button><button type="button" data-pair="no">테마만 쓰기</button>';
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pair]'), what = b && b.getAttribute('data-pair'); if (!b) return;
+        if (what === 'wear') { var ok = false; try { ok = Y.shop.wearOverlay('ovset', P[0]); } catch (er) { } el.querySelector('p').innerHTML = ok ? '<b>함께 입었어요</b>' : '<b>오버레이를 입지 못했어요</b><span>코인 상점에서 다시 골라 주세요.</span>'; [].forEach.call(el.querySelectorAll('button'), function (x) { x.remove(); }); clearTimeout(pair.t); pair.t = setTimeout(function () { el.remove(); }, ok ? 2500 : 6000); return; }
+        el.remove(); if (what === 'shop') try { Y.shop.open(key); } catch (er) { }
+      });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); el.remove(); } });
+      document.body.appendChild(el); pair.t = setTimeout(function () { el.remove(); }, 30000);
+    };
+    var next = function () { try { Y.shop.__x.ensure(); } catch (e) { } Y.loadMod('shop2', function () { pair.t = setTimeout(ask, 700); }); };   // the theme's own file is read first
+    if (Y.shop && Y.shop.__x) next(); else Y.loadMod('fanchat', next);
+  }
+  Y.mods = Y.mods || {}; Y.mods.uiskin = { pick: pick, pair: pair, list: function () { return SKINS.slice(); } };
 })();

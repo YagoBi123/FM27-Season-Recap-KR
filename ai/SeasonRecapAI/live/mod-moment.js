@@ -190,7 +190,7 @@
     s.pair = best || null;
     try { boards(d, m, s, { us: us, them: them, mine: mine, league: league, v: v, kind: kind, comp: comp, inc: inc, pens: pens && pens.w || '' }, X); } catch (e) { }
     var H = { club: d.color, num: { h: mine ? us : them, a: mine ? them : us }, text: { home: m.home, away: m.away, club: d.club, win: d.club + (v.thru ? ' 진출' : ' 승리'), comp: comp, sub: v.sub || '' }, on: (v.thru ? ['thru'] : []).concat(theDay(w.win) ? ['day'] : []) };
-    var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line;
+    var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line; if (w.win === 'docuw') { var ep = episode(d, s); if (ep) H.text.epw = (d.season ? d.season + ', ' : '') + ep + ' 끝'; }
     var turns = [], next = function () { var f = turns.shift(); if (f) f(); else why(X, (v.win ? 'won' : 'not won') + ', worn: ' + X.worn()); };   // a scene switched off in FM is refused: the next one has its turn
     if (kind && w.cup) turns.push(function () { title(d, w, X, kind, comp, line, next); hero(d, w, X, kind, comp, s, us, them, s.pair); if (w.mom && !s.pair) mom(d, w, X, s, 0); });
     else if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
@@ -318,6 +318,14 @@
     if (b === undefined) { if (tries < 5) setTimeout(function () { if (S && S.game === s) mom(X.data() || d, w, X, s, tries + 1); }, 1500); return; }
     if (b) play(b.key, b.id, 2, b.body, b.pics, true);
   }
+  // docu-ep-v1: 구단 다큐 calls every official match of the season an episode, counted as its theme does (mod-claude-docu.js done()): the ones before today plus this one.
+  function episode(d, s) {
+    var FR = /친선|friendly/i, day0 = s ? s.day : '', seen = {}, cup = 0, me = (d.table || []).filter(function (r) { return r.mine; })[0]; if (s && FR.test(s.m && s.m.comp || s.fx && s.fx.comp || '')) return '';
+    var F = (Array.isArray(d.fixtures) ? d.fixtures : []).filter(function (g) { return g && g.gf != null && g.ga != null && !FR.test(g.c || '') && day(g.date) !== day0; }).length;
+    var add = function (g, c) { var k = day(g && g.date); if (k && k !== day0 && g.gf != null && !seen[k] && !FR.test(c || '')) { seen[k] = 1; cup++; } };
+    (d.cupRuns || []).forEach(function (r) { (r && r.games || []).forEach(function (g) { if (g) add(g, g.comp); }); }); (d.recent || []).forEach(function (g) { if (g && g.league === false) add(g, g.comp); });
+    var n = Math.max(F, (s && s.played != null ? s.played : +(me && me.played) || 0) + cup) + (s ? 1 : 0); return n > 0 ? n + '화' : '';
+  }
   // undefined = FM has not named him yet, null = he is not ours.
   function momBody(d, w, X, s) {
     var m = s.m, men = (m.home === d.club ? m.hMen : m.aMen) || [], who = X.clean(m.potm || ''), p = who && men.filter(function (q) { return q && X.clean(q.name) === who; })[0];
@@ -325,6 +333,7 @@
     var rate = p && (+p.rating > 0 ? p.rating : m.potmRating); if (!p || !rate) return null;   // mom-rate-v1 (jacob 12-26: 8.5 on the poster, 8.4 in FM's list and on our board): his own line first, as everywhere else
     var words = who.split(' '), last = words.pop(), st = manStats(p), t = { name: who, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: (+rate).toFixed(1), stats: st.join(' · ') };
     st.forEach(function (x, i) { t['s' + i] = x; });
+    if (w.mom === 'docum') { var ep = episode(d, s); if (ep) t.epm = ep + ' 주연'; }
     var own = COMPM.test(w.mom), cup = own ? m.comp || s.fx && s.fx.comp || '' : '';
     if (own) { manList(p).forEach(function (x, i) { t['v' + i] = String(x[0]); t['k' + i] = (x[1] || x[2]).trim(); }); if (cup) t.comp = cup; }
     var sq = (d.squad || []).filter(function (q) { return q && X.clean(q.name) === who; })[0] || {}, no = num(p.no != null ? p.no : sq.number);
@@ -427,16 +436,18 @@
   // hangs in the dressing room in place of the plain win, our MOM beside it. FM draws it itself (ReportPanel.InFmMomentWall.cs, HeroPoster).
   function hero(d, w, X, kind, comp, s, us, them, pair) {
     if (us == null || them == null) return;
+    var ep = epc(d, w, s);
     var up = kind === 'up' || kind === 'playoff', nm = kind === 'cup' ? comp : d.division || '리그', year = String(d.season || ''), pics = sides(d, s.m, X);
     var own = '/img/comp/' + encodeURIComponent(nm), drawn = '/img/trophy/' + encodeURIComponent(nm);
     (up || !COMPC.test(w.cup) ? Promise.resolve(null) : picture(own)).then(function (got) {   // his own picture of it, else ours
       if (!up) pics.t = got ? own : drawn;
-      play('c|' + s.id, w.cup, 1, { club: d.color, on: up ? ['hero', 'up'] : ['hero'], num: { u: us, o: them }, text: { tag: up ? '승격' : '우승', comp: up && upper(nm) || nm, year: year } }, pics, true, null, pair);
+      play('c|' + s.id, w.cup, 1, { club: d.color, on: up ? ['hero', 'up'] : ['hero'], num: { u: us, o: them }, text: { tag: up ? '승격' : '우승', comp: up && upper(nm) || nm, year: year, epc: ep } }, pics, true, null, pair);
     });
   }
+  function epc(d, w, s) { var e = w.cup === 'docuc' ? episode(d, s) : ''; return e ? (d.season ? d.season + ', ' : '') + e : ''; }
   function title(d, w, X, kind, comp, score, refused) {
     mark(d, kind, comp);
-    var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year, score: score || '' };
+    var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year, score: score || '', epc: epc(d, w, S && S.game && S.game.told && score ? S.game : null) };
     t.upper = up ? to || '상위 리그' : '';
     var what = up ? t.upper + ' 승격' : nm + ' 우승';
     t.line = d.club + ', ' + what; t.line2 = what + (year ? ' · ' + year : '');

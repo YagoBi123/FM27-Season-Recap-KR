@@ -18614,7 +18614,7 @@
       p.onclick = function (e) {
         var b = e.target.closest && e.target.closest('[data-thq]'); if (!b) return; var id = b.getAttribute('data-thq'); thqClose();
         if (id === '*') { try { window.YG.openSettings('look'); } catch (er) { var n = $('notiBtn'); if (n) n.click(); } return; }
-        if (id === cur) return; try { localStorage.setItem('yagobi.uiskin.prev', cur); } catch (er) { } try { window.YG.uiSkin(id); } catch (er) { }
+        if (id === cur) return; try { localStorage.setItem('yagobi.uiskin.prev', cur); } catch (er) { } try { window.YG.uiSkin(id); m.pair(id); } catch (er) { }
       };
     });
   }
