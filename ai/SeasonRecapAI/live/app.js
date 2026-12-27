@@ -1555,7 +1555,7 @@
     if (view === 'trophy' && state.data) { var shown = state.data; clearTimeout(state.trophyTimer); state.trophyTimer = setTimeout(function () { try { if (state.view === 'trophy' && state.mode === 'live') markTrophiesSeen(shown); } catch (e) { } }, 4000); }
     [].forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === 'view-' + view); });
     try { viewCool(view); } catch (e) { }   // view-cool-v1
-    try { document.body.classList.toggle('vw-now', view === 'now'); document.body.classList.toggle('vw-wide', view === 'now' || view === 'lab'); } catch (e) { }   // side-nx-v1 (Fable round 2): 홈 already shows the next match in its first card, the side card hides there
+    try { document.body.classList.toggle('vw-now', view === 'now'); document.body.classList.toggle('vw-wide', view === 'lab'); } catch (e) { }   // side-nx-v1 (Fable round 2): 홈 already shows the next match in its first card, the side card hides there
     try { var bv = $('view-' + view); if (bv && bv.firstElementChild) balanceCols(bv); setTimeout(function () { try { if (state.view === view) balanceCols($('view-' + view)); } catch (e) { } }, 1200); } catch (e) { }
     navMark(view);
     if(!/^(now|insights|leaders|lobby|analysis|matches|trend|comps|review|office)$/.test(view)) open642('sq642',view);
@@ -2111,7 +2111,7 @@
     };
     var haPlace = function () { try {
       var haOn = !!v.querySelector(':scope > .ha642'); if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn);
-      if (!haOn || innerWidth < 1500) return;
+      if (!haOn || innerWidth < 2060) return;   // home-w-v1: as wide as 1500 was before 홈 got its side margins
       var vis = function (c) { return !c.hidden && c.style.display !== 'none'; };   // home-lite-v1 (7 QA: 홈 이동 339 ms): offsetHeight 는 누를 때마다 화면 계산을 바로 시켰어요
       var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); var noMid = !T || !vis(T); if (v.classList.contains('ha-nomid') !== noMid) v.classList.toggle('ha-nomid', noMid); if (!T || !C) return;
       var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); fx.classList.add('haswx'); }

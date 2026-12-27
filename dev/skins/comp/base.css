@@ -1,4 +1,6 @@
 :root{--z-gx:clamp(16px,2.5vw,56px);--z-fg:clamp(12.4px,min(1vw,calc((100vh - 84px)/51)),25px)}
+/* 홈도 가운데 신문 폭 (home-w-v1): 글자는 줄어든 폭만큼, 큰 사진 판만 창 끝까지 */
+@media(min-width:1360px){:root{--z-fg:clamp(12.4px,min(max(13.3px,.7vw),calc((100vh - 84px)/51)),25px)}}
 /* ── 위 메뉴와 방 탭의 공통 ── */
 @@SHELL@@
 body.XX-shell header.top{position:relative;border:0;backdrop-filter:none}

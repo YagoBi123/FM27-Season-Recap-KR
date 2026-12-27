@@ -80,6 +80,7 @@ body.reportmode #fxfoot{display:none}
 #v6sub button:hover{background:var(--z-bt)}#v6sub button.on{background:var(--z-ac);color:var(--z-ai);font-weight:800}
 /* ── 홈 타일 ── */
 .fcho{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1em;padding-top:1.3em;font-size:var(--z-fg);line-height:1.35;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+@media(min-width:1360px){.fcho{font-size:clamp(13px,min(max(13.3px,.7vw),1.56vh),23px)}}
 .fcho :is(h1,h2,p,ul,dl,li){margin:0;padding:0;border:0;background:none;box-shadow:none;text-shadow:none}.fcho ul{list-style:none}
 .fcho :is(b,i,em,u,small,span,strong){font-size:inherit;font-style:normal;text-decoration:none;color:inherit}
 .fcho button,.fcq button{font:inherit;color:inherit;letter-spacing:inherit;text-align:left;cursor:pointer;margin:0;padding:0;border:0;min-height:0;background-color:transparent;box-shadow:none;border-radius:0}
@@ -119,6 +120,9 @@ body.reportmode #fxfoot{display:none}
 .fcx-nx{grid-column:span 3}.fcx-nx ul{flex:1;display:flex;flex-direction:column;margin-top:.5em}.fcx-nx li{flex:1;display:flex;align-items:center;gap:.8em;min-height:3.4em;border-top:1px solid #2b3238;border-color:#23292e}.fcx-nx li span{flex:1;min-width:0}.fcx-nx li b{display:block;font-size:1.1em;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcx-nx li small{display:block;color:var(--z-mu);font-weight:600}.fcx-nx li em{font-size:1.05em;font-weight:750}.fcx-nx .h{color:var(--z-ac)}
 .fcho.nost .fcx-td{grid-column:span 4}.fcho.nost .fcx-nx{grid-column:span 4}.fcho.notb .fcx-td{grid-column:span 5}.fcho.notb .fcx-nx{grid-column:span 5}.fcho.notb.nost :is(.fcx-td,.fcx-nx){grid-column:span 6}
 .fcx-mr{grid-column:1/-1;text-align:center}.fcx-mr button{padding:.4em 1.1em;border-radius:5px;color:var(--z-mu);font-weight:700}.fcx-mr button:hover{background:#1e2429;color:#fff}
+/* 가운데 신문 폭 (home-w-v1): 사진이 글자를 덮지 않게, 세로로 긴 창은 칸을 키워 아래를 비우지 않게 */
+@media(min-width:1360px){.fcx-hero .who{right:.3em;width:22.5em;height:25em}}
+@media(min-width:1360px) and (min-height:1200px){.fcx-hero{min-height:clamp(30.5em,calc(100vh - 43em),39em)}.fcx-hero .who{width:24em;height:30em}.fcx-tb{min-height:clamp(19em,calc(100vh - 59em),29em)}}
 @media(max-width:1240px){.fcx-hero{grid-column:span 12;grid-row:auto}.fcx-sq{grid-column:span 12;min-height:16em}.fcx-lt{grid-column:span 6}.fcx-mo{grid-column:span 6}.fcx-tb,.fcx-td,.fcho.nost :is(.fcx-td,.fcx-nx){grid-column:span 6}.fcx-st{grid-column:span 5}.fcx-nx{grid-column:span 7}}
 /* ── 선수 카드 ── */
 .fcard{--u:1px;position:relative;display:block;flex:none;width:calc(var(--u)*100);height:calc(var(--u)*140);background-color:transparent;background-position:center;background-size:100% 100%;background-repeat:no-repeat;border-radius:0;font-size:12px;line-height:1;color:#1c1406;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}

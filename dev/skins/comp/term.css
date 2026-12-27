@@ -7,6 +7,7 @@
 @@BASE@@
 @@BAND@@
 :root{--z-gx:clamp(8px,.6vw,16px);--z-fg:clamp(12.4px,min(1vw,calc((100vh - 60px)/53)),25px)}
+@media(min-width:1360px){:root{--z-fg:clamp(12.4px,min(max(12.8px,.7vw),calc((100vh - 60px)/53)),25px)}}
 /* 위 줄: 숫자 키와 방 이름을 왼쪽부터 붙여요 */
 body.XX-shell header.top{display:flex;height:46px;min-height:46px;padding:0 8px 0 0;gap:0;background:#0a0a0a;border-bottom:1px solid #3a2c14}
 body.XX-shell #v6rooms{gap:0;order:0;flex:none}body.XX-shell header.top .brand{order:1;flex:1 1 auto;justify-content:flex-end;min-width:0;padding:0 14px}body.XX-shell header.top .state{order:2;flex:none}
@@ -63,7 +64,7 @@ body.v6 #main .tl-pitch{background-image:repeating-linear-gradient(#131a10 0 9%,
 body.v6:not(.mcbig) #sbSlim#sbSlim .sbh{background:#17120a!important;border:1px solid #3a2c14;border-radius:0}body.v6:not(.mcbig) #sbSlim#sbSlim .sbh>.sbfm-bg{display:none}
 body.v6 #main#main #view-game :is(.dk-card,.mtc-col){background:#0f0d09;border-color:#3a2c14;border-radius:0}body.v6 #main#main #view-game .mx-pitch{background-image:none;background-color:#12180f}
 body.v6 #main#main #view-game{--us:#ffa726;--op:#b7a98f;--op2:#b7a98f}
-@media(max-width:1500px){.dtm-v .cpb:nth-child(2){display:none}}
+@media(max-width:2130px){.dtm-v .cpb:nth-child(2){display:none}}
 .dtm-tw .cpe{flex:1;text-align:center}
 .hti.hta.hta{--disc:#33240a}.hti.hta.hta .ht-pk .d{border-radius:0}.hti.hta.hta .ht-pk .d.g{background:var(--accent,#ffa726);color:#0a0a0a}
 /* 다듬기: 채운 칸 대신 얇은 선 */
