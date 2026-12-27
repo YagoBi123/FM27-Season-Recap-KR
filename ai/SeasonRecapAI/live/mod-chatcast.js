@@ -53,6 +53,17 @@
     '.fc-m.sys.cc-g.cc-k-conc{background:linear-gradient(100deg,#4b5263,#2b2f3a)!important}.fc-m.sys.cc-g.cc-k-redu{background:linear-gradient(100deg,#6b2a26,#2b1a1a)!important}.fc-m.sys.cc-g.cc-k-redt{background:linear-gradient(100deg,#b3261e,#5a120e)!important}',
     '.fc-m.sys.cc-g.cc-k-half,.fc-m.sys.cc-g.cc-k-ftd{background:linear-gradient(100deg,#3a4a66,#1d2330)!important}.fc-m.sys.cc-g.cc-k-ftw{background:linear-gradient(100deg,#0f6b3f,#0a2e1e)!important}.fc-m.sys.cc-g.cc-k-ftl{background:linear-gradient(100deg,#4b5263,#2b2f3a)!important}',
     '.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd) .cc-gb{font-size:16px;font-style:normal;letter-spacing:0;line-height:20px}.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd):after{display:none}.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd) .fc-t{color:#e6ebf5!important}',
+    // cast-plate-v1: the goal as a small plate in the list (one time, in its place). --p0 plate, --p1 the panel behind the score, --p2 accent, --p3 words
+    '.cc-pi{display:flex;align-items:center;gap:12px;height:100%}.fc-m.sys.cc-pl{display:block!important;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;height:52px!important;min-height:0!important;padding:0 12px 0 15px!important;margin:4px 0!important;border:0!important;border-radius:3px!important;background:var(--p0)!important;color:var(--p3)!important;text-align:left!important;line-height:1.2!important;white-space:nowrap;container-type:inline-size;box-shadow:none!important}',
+    '.cc-pl:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--p2)}.cc-pl:after{content:"";position:absolute;z-index:-1;right:-12px;top:0;bottom:0;width:calc(var(--sw,150px) + 26px);background:var(--p1);transform:skewX(-14deg)}',
+    '.cc-pl .cc-pi>b{flex:none;font-size:25px;font-weight:800;letter-spacing:2.5px;color:inherit}.cc-pl .cc-pi>b i{font-style:normal;display:inline-block}.cc-pl .cc-pi>span{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}.cc-pl .cc-pi>span b,.cc-pl .cc-pi>span small{overflow:hidden;text-overflow:ellipsis;color:inherit}.cc-pl .cc-pi>span b{font-size:15.5px;font-weight:800;color:var(--p3)!important}.cc-pl .cc-pi>span small{font-size:13px;font-weight:700;color:var(--p4,var(--p2))}',
+    '.cc-pl .cc-pi>em{flex:none;display:flex;align-items:center;gap:6px;font-style:normal;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--p5,var(--p3))}.cc-pl .cc-pi>em img{width:27px;height:27px;object-fit:contain}.cc-pl .cc-pi>em u{text-decoration:none;display:inline-block;min-width:14px;text-align:center}.cc-pl .cc-pi>em s{text-decoration:none;width:9px;height:3px;background:currentColor}',
+    '.fc-m.sys.cc-pl.conc{height:44px!important}.cc-pl.conc .cc-pi>b{font-size:17px;letter-spacing:0;font-weight:800;opacity:.92}.cc-pl.conc .cc-pi>em{font-size:21px}.cc-pl.conc .cc-pi>span b{font-size:14.5px;font-weight:700}.fc-m.sys.cc-pl.conc{filter:saturate(.6) brightness(.86)}',
+    '@container (max-width:330px){.cc-pl .cc-pi>em img{display:none}.cc-pl .cc-pi>b{font-size:21px;letter-spacing:1px}.cc-pl:after{width:92px}}@container (max-width:250px){.cc-pl .cc-pi>span small{display:none}}',
+    '.ovf-castg .fc-m.sys.cc-pl.conc{margin-bottom:12px!important}',
+    // it plays once: --t is how long ago the goal came, so a redraw goes on where it was
+    '.cc-pl.go{animation:ccIn .4s cubic-bezier(.2,.8,.2,1) var(--t) both}.cc-pl.go .cc-pi>b i{animation:ccUp .3s cubic-bezier(.2,.9,.3,1) calc(var(--t) + .3s + var(--i)*.07s) both}.cc-pl.go .cc-pi>span,.cc-pl.go .cc-pi>em{animation:ccUp .3s ease-out calc(var(--t) + .55s) both}.cc-pl.go .cc-pi>em u.r{animation:ccRoll .4s cubic-bezier(.3,1.4,.5,1) calc(var(--t) + .85s) both}.cc-pl.go.conc .cc-pi>em u.r{animation:none}',
+    '@keyframes ccIn{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}@keyframes ccUp{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}@keyframes ccRoll{0%{transform:translateY(-22px);opacity:0}100%{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.cc-pl.go,.cc-pl.go *{animation:none!important}}',
     // ⑤ the head band follows the mood of the room
     '.ov-fan.ygcast .ovf-h:has(.cc-hot){background:linear-gradient(90deg,#d9541e,#f5a623 58%,color-mix(in srgb,#f5a623 20%,transparent))!important;box-shadow:0 0 14px rgba(245,166,35,.45)}.ov-fan.ygcast .ovf-h:has(.cc-cold){background:linear-gradient(90deg,#3b4252,rgba(59,66,82,.2))!important}',
     // ⑧ the other side's fans carry their club's colour
@@ -101,9 +112,29 @@
     return '<u class="cc-live' + md + '">LIVE</u><span class="cc-mt l' + (n >= 9 ? 5 : n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : 1) + '" title="채팅 속도"><i></i><i></i><i></i><i></i><i></i></span>' + (rx ? '<span class="cc-rx" title="감독 반응"><u data-ovrx="clap">👏</u><u data-ovrx="fire">🔥</u><u data-ovrx="grr">😤</u></span>' : '');
   }
   // the freshest goal row of the feed, as a banner above the lines (~7 s); '' when there is none
+  // cast-plate-v1: the plate stands in the list, in its place. When a burst of lines carries it out at the top within its first 8 s, it stays there,
+  // on top of the lines, and is not in the list as well: it is never to be seen twice, and never gone at once.
+  var KEEP = 8000, held = 0;
+  function plateNow(r, a) {
+    if (a < 1500) r.html = r.html.replace(/cc-pl( go)?/, 'cc-pl go').replace(/--t:[^;]*;/, '--t:' + -a + 'ms;'); else r.html = r.html.replace('cc-pl go', 'cc-pl');
+    if (a > KEEP) return '';
+    if (held !== r.at) { var all = document.querySelectorAll('.ov-fan .ovf-rl .cc-pl'), e = all[all.length - 1], l = e && e.closest('.ovf-list'); if (a < 1500 || !l || e.getBoundingClientRect().top > l.getBoundingClientRect().top + 90) return ''; held = r.at; }
+    var h = r.html; r.html = ''; return '<div class="ovf-castg">' + h + '</div>';
+  }
   function goal(rows) {
-    var now = Date.now(); for (var i = (rows || []).length - 1; i >= 0; i--) { var r = rows[i], a = now - (r.at || 0); if (a > 7000) break; if (r.html && r.html.indexOf(' cc-g') > 0) return '<div class="ovf-castg">' + (a < 900 ? r.html.replace(' cc-g', ' cc-g cc-in') : r.html) + '</div>'; }
+    var now = Date.now(); for (var i = (rows || []).length - 1; i >= 0; i--) { var r = rows[i], a = now - (r.at || 0); if (a > KEEP) break; if (r.html && r.html.indexOf(' cc-pl') > 0) return plateNow(r, a);
+      if (a < 7000 && r.html && r.html.indexOf(' cc-g') > 0) return '<div class="ovf-castg">' + (a < 900 ? r.html.replace(' cc-g', ' cc-g cc-in') : r.html) + '</div>'; }
     return '';
   }
-  Y.chatCast = { head: head, color: color, goal: goal };
+  // cast-plate-v1: [plate, panel, accent, words, small words, score] of each competition, the colours of its GOAL screen (ids of mod-compday.js); any other: the first Yagobi purple
+  var TONE = { ucl: ['#0b0a5e', '#1a1fb0', '#59d3ff', '#fff'], uel: ['#121113', '#2b1a0f', '#ff6a00', '#fff', '#ffb27a'], ecl: ['#0b1410', '#135c25', '#1edc3c', '#fff'], epl: ['#37003c', '#5a1163', '#00ff85', '#fff'], fa: ['#c8102e', '#8f0a20', '#fff', '#fff', '#fff'],
+    lc: ['#006b3b', '#00864a', '#fff', '#fff', '#c9f2dd'], shield: ['#b30d18', '#8d0811', '#f3d27a', '#fff'], liga: ['#d9302b', '#1b1b1f', '#fff', '#fff', '#fff'], bund: ['#c3010b', '#1a1a1c', '#fff', '#fff', '#ffd6d8'], seri: ['#06103f', '#1540a8', '#5fe0ff', '#fff'],
+    cdr: ['#c90029', '#1a1033', '#ff8a9f', '#fff', '#fff'], sce: ['#171233', '#3a2352', '#ff4a14', '#fff', '#ffc64a'], cit: ['#fbfbf8', '#007a3b', '#ce2b37', '#14235c', '#14235c', '#fff'], sci: ['#0a2fd0', '#061a7d', '#19b5ff', '#fff', '#b8d4ff'], dfb: ['#141414', '#5a430c', '#ffce00', '#fff'], dsc: ['#23262b', '#3a3f47', '#ffce00', '#fff'], '': ['#26103c', '#5b1f78', '#ff7fa6', '#fff', '#ffb3cb'] };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function plate(o) {
+    var T = TONE[o.comp] || TONE[''], a = Date.now() - (o.at || 0), im = function (s) { return s ? '<img src="' + esc(s) + '" alt="" onerror="this.remove()">' : ''; }, dg = String(o.h).length + String(o.a).length - 2, own = o.kind === 'goal';
+    return '<div class="fc-m sys ' + (own ? 'goal' : 'conc') + ' cc-pl' + (a < 1500 ? ' go' : '') + (own ? '' : ' conc') + '" style="--t:' + -Math.min(a, 9999) + 'ms;--p0:' + T[0] + ';--p1:' + T[1] + ';--p2:' + T[2] + ';--p3:' + T[3] + (T[4] ? ';--p4:' + T[4] : '') + (T[5] ? ';--p5:' + T[5] : '') + ';--sw:' + ((own ? 137 : 126) + dg * 14) + 'px"><div class="cc-pi"><b>' + (own ? 'GOAL'.split('').map(function (c, i) { return '<i style="--i:' + i + '">' + c + '</i>'; }).join('') : '실점')
+      + '</b><span class="fc-t"><b>' + esc(o.who) + '</b><small>' + esc(o.min) + "'" + (o.ast ? ' 도움 ' + esc(o.ast) : '') + '</small></span><em>' + im(o.hl) + '<u' + (o.roll === 'h' ? ' class="r"' : '') + '>' + o.h + '</u><s></s><u' + (o.roll === 'a' ? ' class="r"' : '') + '>' + o.a + '</u>' + im(o.al) + '</em></div></div>';
+  }
+  Y.chatCast = { head: head, color: color, goal: goal, plate: plate, TONE: TONE };
 })();

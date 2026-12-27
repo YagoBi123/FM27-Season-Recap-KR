@@ -718,6 +718,18 @@
   function castEm(sit) { var a = CC_EM[sit]; if (!a || !chance(sit === 'goal' ? 0.3 : 0.16)) return ''; var k = Math.floor(Math.random() * a.length); return ' <i class="cc-em' + (k % 2 ? ' y' : '') + '">' + a[k] + '</i>'; }
   // cast-v1b (jacob 12-22 '다 가능한거 넣어줘'): ③ a banner for every big moment · ④ the assist on the GOAL banner · ⑥ fans' man of the match · ⑦ the first half in three moments
   function castAst(gn) { try { if (!gn || !C) return ''; var d = Y.state.data || {}, S = Y.state.mcS || (Y.mcStore && Y.mcStore(d)), ev = (S && S.live && S.live.id === C.id && S.live.ev) || [], mh = !!(C.snap && C.snap.mh), ours = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === mh; }); if (!C.snap || ours.length !== (C.snap.us || 0)) return ''; var e = ours[gn - 1]; return e && e.ast && e.ast !== e.who ? last(e.ast) : ''; } catch (e2) { return ''; } }
+  // cast-plate-v1 (jacob 12-28 01:20 KST): a goal is said once, in its own place in the chat, as a small plate like the GOAL screen: the competition's colours,
+  // who scored, the minute, crest 6 - 0 crest. The names and the minute are read when the row is drawn, as FM often gives them a little later.
+  function castPlate(x, k) {
+    try {
+      var P = Y.chatCast && Y.chatCast.plate, sc = /^(\d+)-(\d+)$/.exec(x.sc || ''), d = Y.state.data || {}, m = (d.liveMatch || {}).match; if (!P || !sc || !m || !C.snap || C.id !== [m.date, m.home, m.away].join('|')) return '';
+      var mh = !!C.snap.mh, own = k === 'goal', n = own ? x.gn : x.against, S = Y.state.mcS || (Y.mcStore && Y.mcStore(d)), L = S && S.live && S.live.id === C.id ? S.live : null;
+      var ev = ((L && L.ev) || []).filter(function (e) { return e && e.k === 'goal' && !!e.home === (own ? mh : !mh); }), e = ev.length === (own ? C.snap.us : C.snap.ts) ? ev[n - 1] : null;
+      if (e && e.who) { x.who1 = last(e.who); x.ast1 = own && e.ast && e.ast !== e.who ? last(e.ast) : ''; }   // a later goal or a new read never takes the name away again
+      var min = goalMin(own ? 'us' : 'them', n) || x.min1 || x.gm; x.min1 = min; var CD = Y.mods && Y.mods.compday; if (!CD && !castPlate.ask) { castPlate.ask = 1; Y.loadMod('compday'); }
+      return P({ kind: k, who: x.who1 || (own ? C.ctx.cs : C.ctx.os) || '', ast: x.ast1 || '', min: min, h: mh ? sc[1] : sc[2], a: mh ? sc[2] : sc[1], hl: Y.logoSrc && Y.logoSrc(m.homeLogo, m.home), al: Y.logoSrc && Y.logoSrc(m.awayLogo, m.away), roll: own === mh ? 'h' : 'a', comp: CD ? CD._t.idOf(m.comp, d) : '', at: x.at });
+    } catch (e2) { return ''; }
+  }
   function castBan(x) {   // [kind, big word] for a system line that deserves a banner, or null
     var h = String(x.html || ''); if (x.sys === 'goal') return ['goal', 'GOAL!']; if (x.sys === 'conc') return ['conc', '실점'];
     if (x.sys !== 'mod') return null; if (/^🟥 상대/.test(h)) return ['redt', '상대 퇴장']; if (/^🟥/.test(h)) return ['redu', '퇴장']; if (/^⏸ 전반 종료/.test(h)) return ['half', '하프타임'];
@@ -2590,8 +2602,8 @@
       if (j.who.per === 'troll' && C.ctx.momOf && j.x && j.x.p === last(C.ctx.momOf)) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 2500, who: mw, tpl: rnd(L.mom.loR), x: j.x }); }
     }
     if (reactionId(j)) msg.rid = reactionId(j);
-    if (j.sys === 'conc' && j.x && j.x.gn) msg.against = j.x.gn;
-    if (j.sys === 'goal' && j.x && j.x.gn) msg.gn = j.x.gn;   // cast-v1b ④: the assist is read when the row is drawn
+    if (j.sys === 'conc' && j.x && j.x.gn) { msg.against = j.x.gn; msg.sc = j.x.sc; msg.gm = j.x.m; }
+    if (j.sys === 'goal' && j.x && j.x.gn) { msg.gn = j.x.gn; msg.sc = j.x.sc; msg.gm = j.x.m; }   // cast-v1b ④: the assist is read when the row is drawn
     var fo = msg.who && fanOf(msg.who);
     if (fo) { fo.xp += 1; fcSave(); }
     msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); msg.id = C.mid = (C.mid || 0) + 1;
@@ -2694,6 +2706,7 @@
     if (x.sys === 'wave') return '<div class="fc-m sys wave">' + x.html + '</div>';   // cast-v1
     if (x.sys === 'momv' || x.sys === 'htrec' || x.sys === 'chatsum') return '<div class="fc-m sys ' + x.sys + '">' + x.html + '</div>';   // cast-v1b ⑥⑦: our own markup
     var cb = (x.sys === 'goal' || x.sys === 'conc' || x.sys === 'mod') && castOn() ? castBan(x) : null;
+    if (cb && x.sc) { var pl = castPlate(x, cb[0]); if (pl) return pl; }   // cast-plate-v1
     if (cb) { var ast = cb[0] === 'goal' ? castAst(x.gn) : ''; return '<div class="fc-m sys ' + x.sys + ' cc-g cc-k-' + cb[0] + (Date.now() - (x.at || 0) > 7000 ? ' cc-gd' : '') + '"><b class="cc-gb">' + cb[1] + '</b><span class="fc-t">' + String(x.html).replace(/^(⚽|😣|🟥|⏸|🏁)\s*/, '') + (ast ? ' · 도움 ' + esc(ast) : '') + '</span></div>'; }   // cast-v1: a banner while pinned and fresh (~7 s), one coloured row in the list
     if (x.sys) return '<div class="fc-m sys ' + x.sys + '"><span class="fc-t">' + x.html + '</span></div>';
     if (x.don) return '<div class="fc-m don' + (x.don >= 30000 ? ' big' : '') + '"><div class="fc-dh">🎁 ' + nickHtml(x.who) + ' <em>' + won(x.don) + '</em></div><span class="fc-t">' + x.html + '</span></div>';
