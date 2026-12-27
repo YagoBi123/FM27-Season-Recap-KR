@@ -107,8 +107,8 @@
     const m=F.m;
     if (!m || m.ck!==Y.careerKey(d,'')) return;
     var now = Date.now(); if (F.busy || now - F.at < POLL) return; F.at = now; F.busy = true;
-    if (!live) F.tail--;
-    fetch('/api/pitch/clips?on=1&pho=' + (Y.popOn && !Y.popOn('gshot') ? 0 : 1) + '&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!live && !--F.tail) films(d, m);
+    fetch('/api/pitch/clips?on=1&pho=' + (Y.popOn && !Y.popOn('gshot') ? 0 : 1) + '&film=' + (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm')) ? 0 : 1) + '&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       F.busy = false; if (!j || F.m!==m) return;
       if (j.m && j.m!==[m.home,m.away,m.date].join('|') || m.gcRun && j.gcRun!==m.gcRun) return;
       if (j.gcRun && !m.gcRun) { m.gcRun=j.gcRun; m.gcStart=+j.gcStart || 0; again(d, m, m.gcRun); }
@@ -161,6 +161,14 @@
     if (L.some(function (x) { return x.n === name; })) return;
     L.push({ n: String(name), d: r.date, side: r.side, t: String(r.min || ''), hs: r.hs, as: r.as, h: r.home, a: r.away, r: r.gcRun });
     try { localStorage.setItem(k, JSON.stringify(L.slice(-240))); } catch (e) { }
+  }
+  // goal-film-v1: the match is over, so its goal films become mp4 now
+  function films(d, m) {
+    if (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm'))) return;
+    try {
+      var L = JSON.parse(localStorage.getItem(Y.careerKey(d, 'gshot')) || '[]').filter(function (x) { return x.d === day(m.date) && x.h === cn(m.home) && x.a === cn(m.away); });
+      if (L.length) Y.loadMod('goalfilm', function () { Y.mods.goalfilm.sweep(L.map(function (x) { return x.n; })); }, function () { });
+    } catch (e) { }
   }
   // goal-month-v1: one still picture of a clip, at the moment the ball goes in
   function still(cv, clip) {
@@ -393,5 +401,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, still: still, photo: photo } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, still: still, photo: photo } };
 })();

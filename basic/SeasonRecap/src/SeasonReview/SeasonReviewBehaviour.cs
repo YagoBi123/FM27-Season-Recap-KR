@@ -240,6 +240,7 @@ namespace SeasonReview
                 Compat.Run("office", _officeTick);   // office-v1 감독실: FM control, only while its page is open
                 _inboxReader.HoldAutomatic = GameBusy();
                 if (!_subWriter.Busy) Compat.Run("inbox", _inboxTick);   // 받은 편지함 (read only), only when a page asked
+                if (!LiveMatch.LiveNow && GoalFilm.Busy) GoalFilm.Idle();   // goal-film-v1
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe

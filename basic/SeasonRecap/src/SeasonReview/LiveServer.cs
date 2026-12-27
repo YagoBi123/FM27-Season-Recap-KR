@@ -370,6 +370,14 @@ namespace SeasonReview
                         return;
                     }
                     if (method == "GET" && path == "/api/cast/ball") { Send(stream, 200, "application/json; charset=utf-8", BallTalk.Ask(Environment.TickCount64)); return; }   // ball-chat-v1: a kept line of text, 0 Unity/FM calls
+                    if (method == "POST" && path == "/api/goal/film")   // goal-film-v1: the page's mp4 of a goal whose pictures are here
+                    {
+                        if (length > GoalPhotos.MaxFilmBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        int at = target.IndexOf("?n=", StringComparison.Ordinal);
+                        bool kept = at > 0 && GoalPhotos.SaveMovie(Uri.UnescapeDataString(target.Substring(at + 3)), GoalPhotos.ReadData(stream, rest, length));
+                        Send(stream, 200, "application/json", kept ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/goal/keep")   // photo-card-v1: the goal pictures that became cards; file names only
                     {
                         if (length > GoalPhotos.MaxHeldBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
@@ -873,6 +881,13 @@ namespace SeasonReview
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("comp", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture, cache: true);
+                return;
+            }
+            if (path.StartsWith("/img/film/", StringComparison.Ordinal))   // goal-film-v1: the goal's mp4, or its pictures until the page has made one
+            {
+                var film = GoalPhotos.Film(path.Substring("/img/film/".Length), out bool movie);
+                if (film == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, movie ? "video/mp4" : "application/octet-stream", film);
                 return;
             }
             if (path.StartsWith("/img/goal/", StringComparison.Ordinal))   // goal-photo-v1: FM's own screen at one of our goals

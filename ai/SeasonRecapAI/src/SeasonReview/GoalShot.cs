@@ -85,7 +85,7 @@ namespace SeasonReview
         private static double Since(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
 
         // The camera that draws the 3D match straight to the screen, as the broadcast graphics pick it (CastFeed).
-        private static Camera Eye()
+        internal static Camera Eye()
         {
             Camera best = null; float top = float.MinValue;
             var all = Camera.allCameras;

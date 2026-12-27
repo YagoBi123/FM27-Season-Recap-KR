@@ -59,6 +59,42 @@ namespace SeasonReview.Tests
             finally { GoalPhotos.Root = null; FmFaces.Root = null; if (Directory.Exists(root)) Directory.Delete(root, true); }
         }
 
+        /// <summary>goal-film-v1: the pictures wait for the page's mp4, which takes their place; a goal called off loses both.</summary>
+        [Fact]
+        public void AFilmBecomesAnMp4AndGoesWithItsGoal()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                FmFaces.Root = root; FmFaces.Open("C", "2026-07-13"); GoalPhotos.Root = root; GoalPhotos.NewMatch();
+                string name = GoalPhotos.Name("H|A|2027-04-18", "r", "h", "2", "1", "55:12");
+                var film = Enumerable.Range(0, 12).Select(i => (i * 70, JpegWriter.Encode(Picture(64, 36), 64, 36, 82, true))).ToList();
+                var mp4 = new byte[2000]; "ftyp"u8.ToArray().CopyTo(mp4, 4);
+                Assert.False(GoalPhotos.SaveMovie(name, mp4));   // no pictures of that goal here
+                Assert.Equal(0, GoalPhotos.SaveFilm("../x.jpg", film, 64, 36, 500));
+                GoalPhotos.Note(name, 2);
+                Assert.True(GoalPhotos.SaveFilm(name, film, 64, 36, 500) > 0);
+                var raw = GoalPhotos.Film(name, out bool movie);
+                Assert.False(movie); Assert.Equal("YGF1", System.Text.Encoding.ASCII.GetString(raw, 0, 4)); Assert.Equal((12, 64, 36, 500, 0), (BitConverter.ToInt32(raw, 4), BitConverter.ToInt32(raw, 8), BitConverter.ToInt32(raw, 12), BitConverter.ToInt32(raw, 16), BitConverter.ToInt32(raw, 20)));
+                Assert.False(GoalPhotos.SaveMovie(name, new byte[2000]));
+                Assert.True(GoalPhotos.SaveMovie(name, mp4));
+                Assert.Equal(mp4, GoalPhotos.Film(name, out movie)); Assert.True(movie);
+                Assert.Empty(Directory.GetFiles(root, "*.film", SearchOption.AllDirectories));
+                GoalPhotos.CallOff(1);
+                Assert.Null(GoalPhotos.Film(name, out _));
+                Assert.Equal(0, GoalPhotos.SaveFilm(name, film, 64, 36, 500));   // called off while it was being written
+            }
+            finally { GoalPhotos.NewMatch(); GoalPhotos.Root = null; FmFaces.Root = null; if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+
+        [Fact]
+        public void ABodyThatIsNoTextComesWholeOrNotAtAll()
+        {
+            var all = Enumerable.Range(0, 5000).Select(i => (byte)(i * 7)).ToArray();
+            Assert.Equal(all, GoalPhotos.ReadData(new MemoryStream(all, 100, 4900), all.Take(100).ToArray(), 5000));
+            Assert.Null(GoalPhotos.ReadData(new MemoryStream(all, 100, 4000), all.Take(100).ToArray(), 5000));
+        }
+
         [Fact]
         public void PicturesAreKeptPerSaveAndOnlyOurNamesAreRead()
         {

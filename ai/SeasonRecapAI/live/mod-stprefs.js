@@ -184,6 +184,7 @@
         + tog('data-nskey="htpop"', popOn('htpop'), '📊', '하프타임 리포트 띄우기', '켜면 하프타임에 경기 기록 · 흐름 · 체력을 한 장으로 보여 줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요')   /* ht-info-v4: on for everyone, not a lab feature */
         + tog('data-nskey="ftpop"', popOn('ftpop'), '🏁', '경기 끝 리포트 띄우기', '켜면 경기가 끝날 때 결과 · 득점 · 경기 기록 · 순위를 한 장으로 보여 줘요 · 자세한 건 매치센터에서')   /* ft-rep-v1 */
         + tog('data-nskey="gshot"', popOn('gshot'), '📷', '골 순간 사진', '우리 골 순간 FM 화면을 한 장 남겨요. 신문 1면, 라커룸 벽, 기록실 사진첩에 걸려요 (골 2D 다시 보기가 켜져 있어야 해요)')
+        + tog('data-nskey="gfilm"', popOn('gfilm'), '🎬', '골 장면 영상', '우리 골 몇 초 전부터 FM 화면을 영상으로 남겨요. 골 순간 사진도 켜져 있어야 하고, FM이 느려지면 저절로 꺼져요')
         + tog('data-nskey="gclip"', popOn('gclip'), '🎞', '골 2D 다시 보기', '켜면 골 직전 12초를 모아 두고 매치센터 › 리포트에서 ▶로 다시 봐요')
         + tog('data-nskey="gcpass"', popOn('gcpass'), '↗', '패스 순간 연출', '경기 끝나고 골을 다시 볼 때 마지막 패스와 뛰어간 길을 4초간 보여 줘요')
         + '<div class="st-ovgrp"><div class="st-ovh"><b>팬 채팅</b></div>'

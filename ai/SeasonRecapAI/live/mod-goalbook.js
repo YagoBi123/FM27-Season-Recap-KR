@@ -3,6 +3,7 @@
  *         (mod-goalclip이 새 골 기록과 같이 적는다). 여기서는 경기 리포트의 작은 사진, 기록실의 시즌 사진첩, 큰 보기를 그린다.
  *   이달의 골: 모아 둔 골 2D 기록(mod-goalclip)에서 그달 우리 골 셋을 고른다. 패스 수, 슛 거리, 그 골이 경기에 준 의미로 셈한다. 고를 것도 누를 것도 없다.
  *         결과는 careerKey 'gomonth'에 달마다 한 번 적는다 (2D 기록은 최근 150골만 남으므로 뽑힌 골은 지우지 않게 표시한다).
+ *   큰 보기 (goal-film-v1, jacob 12-28): 열면 골 장면이 바로 움직인다. FM 화면 영상(mod-goalfilm), 없으면 2D 기록, 둘 다 없으면 사진.
  * 누가 열 때만 불러온다. 타이머 없음, FM에 보내는 것 없음. */
 (function () {
   'use strict';
@@ -35,7 +36,7 @@
     return L.slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (parseInt(min(b.t), 10) || 0) - (parseInt(min(a.t), 10) || 0)));
   }
   const line = x => (min(x.t) ? min(x.t) + '′ ' : '') + (x.w ? x.w : '우리 골');
-  const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="크게 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
+  const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="골 장면 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
   const versus = x => { const home = x.side === 'h'; return (home ? x.a : x.h) + ' ' + x.hs + '-' + x.as; };
   function thumbs(d, date, r) {
     const L = photos(d).filter(x => x.d === day(date)).reverse().map(x => { const v = x.w ? null : eventOf(r, x); return v && v.who ? { ...x, w: sur(v.who) } : x; }); if (!L.length) return '';
@@ -47,9 +48,10 @@
     return '<section class="d-panel gb-album"><header><h3>골 사진첩</h3><span>' + (now ? '이번 시즌 ' + now + '장' : '모두 ' + L.length + '장') + '</span>' + (L.length > 4 ? '<button type="button" data-gball>전부 보기 ›</button>' : '') + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
   }
   let V = null;
-  function shut() { if (!V) return; V.el.remove(); const t = V.from; V = null; if (t && t.isConnected) t.focus({ preventScroll: true }); }
+  const drop = v => { cancelAnimationFrame(v.raf); v.el.remove(); if (v.url) URL.revokeObjectURL(v.url); };
+  function shut() { if (!V) return; drop(V); const t = V.from; V = null; if (t && t.isConnected) t.focus({ preventScroll: true }); }
   function sheet(html, label) {
-    const from = V ? V.from : document.activeElement; if (V) V.el.remove(); css();
+    const from = V ? V.from : document.activeElement; if (V) drop(V); css();
     const el = document.createElement('div'); el.className = 'gb-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
     el.innerHTML = html; document.body.appendChild(el); V = { el, from }; el.querySelector('[data-gbx]').focus({ preventScroll: true }); return el;
   }
@@ -58,13 +60,49 @@
     sheet('<div class="gb-box gb-all"><header><b>골 사진첩</b><button type="button" data-gbx aria-label="닫기">✕</button></header><div class="gb-sc">' + [...by].map(([k, L]) => '<h4>' + k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월 <small>' + L.length + '장</small></h4><div class="gb-row">' + L.map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div>').join('') + '</div></div>', '골 사진첩');
     V.all = true;
   }
+  // goal-film-v1: the goal moves as soon as the window opens: FM's own film of it, else the 2D record, else the picture alone.
+  const KIND = { film: '영상', flat: '2D', pic: '사진' }; let want = '', speed = 1;
+  const lib = n => new Promise(ok => Y.mods[n] ? ok(Y.mods[n]) : Y.loadMod(n, () => ok(Y.mods[n]), () => ok(null)));
+  async function clipOf(d, x) {
+    const G = await clips(); if (!G) return null;
+    const mk = G.mkey(x.h, x.a, x.d), L = G.idx()[mk] ? await G.byMatch(mk, d) : [];
+    const c = L.find(z => z.clip && z.clip.pho === x.n) || L.find(z => z.side === x.side && +z.hs === +x.hs && +z.as === +x.as);
+    return c && c.clip && c.clip.f && c.clip.f.length > 5 ? c.clip : null;
+  }
   function big(d, name) {
     const L = photos(d), i = L.findIndex(x => x.n === name), x = L[i]; if (!x) return;
-    const back = V && (V.all || V.back);
-    sheet('<div class="gb-box gb-big"><header><b>' + e(line(x)) + (x.w ? '의 골' : '') + '</b><span>' + e(md(x.d) + ' · ' + x.h + ' ' + x.hs + '-' + x.as + ' ' + x.a + (x.p ? ' · 도움 ' + x.p : '')) + '</span><button type="button" data-gbx aria-label="닫기">✕</button></header><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '"><footer>'
-      + '<button type="button" data-gbgo="' + (L[i + 1] ? e(L[i + 1].n) : '') + '"' + (L[i + 1] ? '' : ' disabled') + '>‹ 앞선 골</button><button type="button" data-gbgo="' + (L[i - 1] ? e(L[i - 1].n) : '') + '"' + (L[i - 1] ? '' : ' disabled') + '>다음 골 ›</button>'
-      + (back ? '<button type="button" data-gball>사진첩으로</button>' : '') + '<a href="' + src(x.n) + '" download="Yagobi_골_' + e(x.d + (x.w ? '_' + x.w : '')) + '.jpg">사진 저장</a></footer></div>', '골 순간 사진');
-    V.back = back;
+    const back = V && (V.all || V.back), go = (z, t) => '<button type="button" data-gbgo="' + (z ? e(z.n) : '') + '"' + (z ? '' : ' disabled') + '>' + t + '</button>';
+    const el = sheet('<div class="gb-box gb-big"><header><b>' + e(line(x)) + (x.w ? '의 골' : '') + '</b><span>' + e(md(x.d) + ' · ' + x.h + ' ' + x.hs + '-' + x.as + ' ' + x.a + (x.p ? ' · 도움 ' + x.p : '')) + '</span><button type="button" data-gbx aria-label="닫기">✕</button></header>'
+      + '<div class="gb-st"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '"></div><footer>' + go(L[i + 1], '‹ 앞선 골') + go(L[i - 1], '다음 골 ›') + (back ? '<button type="button" data-gball>사진첩으로</button>' : '')
+      + '<span class="gb-kinds" role="group" aria-label="보는 방법" hidden></span><span class="gb-run" hidden><button type="button" data-gbpp></button>' + [.5, 1].map(v => '<button type="button" data-gbsp="' + v + '">' + (v === 1 ? '보통 속도' : '느리게') + '</button>').join('') + '</span><a download></a></footer></div>', '골 장면');
+    const me = V; Object.assign(V, { back, x, has: { pic: true }, st: el.querySelector('.gb-st'), img: el.querySelector('.gb-st img') });
+    me.img.onerror = () => { me.has.pic = false; if (me.kind) kinds(me); };
+    look(me, 'pic');
+    const best = () => { if (V !== me || me.picked) return; const k = me.has[want] ? want : ['film', 'flat', 'pic'].find(z => me.has[z]); if (k !== me.kind) look(me, k); else kinds(me); };
+    const film = lib('goalfilm').then(m => m && m.get(x.n)).then(b => { if (b && V === me) { me.has.film = true; me.film = me.url = URL.createObjectURL(b); } }).catch(er => U.diag('goalfilm', er));
+    const flat = Promise.all([clipOf(d, x), clips()]).then(([c, G]) => { if (c && V === me) { me.has.flat = true; me.G = G; me.C = G.decode(c); } }).catch(er => U.diag('goalbook', er));
+    film.then(best); flat.then(best);
+  }
+  function kinds(m) {
+    const box = m.el.querySelector('.gb-kinds'), L = Object.keys(KIND).filter(k => m.has[k]), run = m.el.querySelector('.gb-run'), a = m.el.querySelector('footer a');
+    box.hidden = L.length < 2; box.innerHTML = L.map(k => '<button type="button" data-gbk2="' + k + '" aria-pressed="' + (k === m.kind) + '">' + KIND[k] + '</button>').join('');
+    run.hidden = m.kind === 'pic'; run.firstChild.textContent = m.stop ? '▶ 재생' : '❚❚ 멈춤';
+    run.querySelectorAll('[data-gbsp]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.gbsp === speed));
+    const x = m.x, nm2 = 'Yagobi_골_' + x.d + (x.w ? '_' + x.w : ''); a.hidden = m.kind === 'flat' || m.kind === 'pic' && !m.has.pic;
+    a.textContent = m.kind === 'film' ? '영상 저장' : '사진 저장'; a.href = m.kind === 'film' ? m.film : src(x.n); a.download = nm2 + (m.kind === 'film' ? '.mp4' : '.jpg');
+  }
+  function look(m, k) {
+    cancelAnimationFrame(m.raf); m.kind = k; m.stop = false; m.st.querySelectorAll('video,canvas').forEach(z => z.remove()); m.img.hidden = k !== 'pic'; m.vid = null;
+    if (k === 'film') {
+      const v = m.vid = document.createElement('video'); v.muted = v.loop = v.autoplay = v.playsInline = true; v.poster = src(m.x.n); v.src = m.film; v.onloadeddata = () => { v.playbackRate = speed; };
+      v.onerror = () => { if (V !== m || m.vid !== v) return; m.has.film = false; look(m, m.has.flat ? 'flat' : 'pic'); }; m.st.append(v);
+    } else if (k === 'flat') {
+      const c = document.createElement('canvas'); c.width = 1050; c.height = 680; m.st.append(c);
+      const g = c.getContext('2d'), end = m.C.fr[m.C.fr.length - 1].t + 1200; let t = 0, was = 0;
+      const step = now => { if (V !== m || m.kind !== 'flat') return; if (was && !m.stop) t += (now - was) * speed; was = now; if (t > end) t = 0; m.G.draw(g, m.C, t); m.raf = requestAnimationFrame(step); };
+      m.raf = requestAnimationFrame(step);
+    }
+    kinds(m);
   }
 
   // ── 이달의 골 ─────────────────────────────────────────────────
@@ -162,10 +200,15 @@
     if ((b = t.closest('[data-gbg]'))) { ev.stopPropagation(); return play(b); }
     if (!V) return;
     if ((b = t.closest('[data-gbgo]'))) return b.dataset.gbgo && big(Y.data(), b.dataset.gbgo);
+    if ((b = t.closest('[data-gbk2]'))) { V.picked = true; want = b.dataset.gbk2; return look(V, want); }
+    if ((b = t.closest('[data-gbsp]'))) { speed = +b.dataset.gbsp; if (V.vid) V.vid.playbackRate = speed; return kinds(V); }
+    if (t.closest('[data-gbpp]')) return pause();
     if (t === V.el || t.closest('[data-gbx]')) shut();
   }, true);
+  function pause() { V.stop = !V.stop; if (V.vid) V.stop ? V.vid.pause() : V.vid.play(); kinds(V); }
   document.addEventListener('keydown', ev => {
     if (!V) return;
+    if (ev.key === ' ' && V.kind && V.kind !== 'pic' && !ev.target.closest?.('button,a')) { ev.preventDefault(); return pause(); }
     if (ev.key === 'Escape') { ev.stopPropagation(); shut(); return; }
     const i = ev.key === 'ArrowLeft' ? 0 : ev.key === 'ArrowRight' ? 1 : -1; if (i < 0) return;
     const b = V.el.querySelectorAll('[data-gbgo]')[i]; if (b && !b.disabled) { ev.preventDefault(); ev.stopPropagation(); b.click(); }
@@ -187,7 +230,8 @@
 .gb-box header{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gb-box header b{font-size:17px;white-space:nowrap}.gb-box header span{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb-box header [data-gbx]{margin-left:auto}
 .gb-box header button,.gb-box footer button,.gb-box footer a{font:inherit;font-size:14px;color:inherit;text-decoration:none;background:transparent;border:1px solid var(--line);border-radius:7px;padding:5px 12px;cursor:pointer}.gb-box footer button:disabled{opacity:.4;cursor:default}
 .gb-box footer{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.gb-box footer a{margin-left:auto}
-.gb-big{width:min(1280px,calc((100dvh - 150px)*16/9),100%)}.gb-big>img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px;background:#000}
+.gb-kinds,.gb-run{display:flex;gap:4px}.gb-kinds{margin-left:12px}.gb-kinds[hidden],.gb-run[hidden],.gb-box footer a[hidden],.gb-st [hidden]{display:none!important}.gb-box footer button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+.gb-big{width:min(1280px,calc((100dvh - 150px)*16/9),100%)}.gb-st{width:100%;aspect-ratio:16/9;min-height:0;border-radius:8px;overflow:hidden;background:#17351f}.gb-st>*{display:block;width:100%;height:100%;object-fit:contain}
 .gb-all{width:min(1180px,100%)}.gb-sc{overflow:auto;overscroll-behavior:contain}.gb-all h4{margin:12px 0 7px;font-size:15px}.gb-all h4:first-child{margin-top:0}.gb-all h4 small{color:var(--muted);font-weight:500}.gb-all .gb-row{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .gb-m[hidden]{display:none}.gb-m h4{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.gb-m h4 small{font-weight:500;color:var(--muted);font-size:13px}
 .gb-mon{margin-bottom:var(--mg,10px)}
