@@ -85,12 +85,13 @@
     const flat = Promise.all([clipOf(d, x), clips()]).then(([c, G]) => { if (c && V === me) { me.has.flat = true; me.G = G; me.C = G.decode(c); } }).catch(er => U.diag('goalbook', er));
     film.then(best); flat.then(best);
   }
+  const saved = film => Y.toast && Y.toast('🎬', film ? '골 영상을 저장했어요' : '골 사진을 저장했어요', '다운로드 폴더를 확인해 주세요.', false);
   function kinds(m) {
     const box = m.el.querySelector('.gb-kinds'), L = Object.keys(KIND).filter(k => m.has[k]), run = m.el.querySelector('.gb-run'), a = m.el.querySelector('footer a');
     box.hidden = L.length < 2; box.innerHTML = L.map(k => '<button type="button" data-gbk2="' + k + '" aria-pressed="' + (k === m.kind) + '">' + KIND[k] + '</button>').join('');
-    run.hidden = m.kind === 'pic'; run.firstChild.textContent = m.stop ? '▶ 재생' : '❚❚ 멈춤';
+    run.hidden = !m.has.film && !m.has.flat; run.style.visibility = m.kind === 'pic' ? 'hidden' : ''; run.firstChild.textContent = m.stop ? '▶ 재생' : '❚❚ 멈춤';
     run.querySelectorAll('[data-gbsp]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.gbsp === speed));
-    const x = m.x, nm2 = 'Yagobi_골_' + x.d + (x.w ? '_' + x.w : ''); a.hidden = m.kind === 'flat' || m.kind === 'pic' && !m.has.pic;
+    const x = m.x, nm2 = 'Yagobi_골_' + x.d + (x.w ? '_' + x.w : ''); a.hidden = !m.has.film && !m.has.pic; a.style.visibility = m.kind === 'flat' || m.kind === 'pic' && !m.has.pic ? 'hidden' : '';   // the buttons keep their places
     a.textContent = m.kind === 'film' ? '영상 저장' : '사진 저장'; a.href = m.kind === 'film' ? m.film : src(x.n); a.download = nm2 + (m.kind === 'film' ? '.mp4' : '.jpg');
   }
   function look(m, k) {
@@ -227,6 +228,7 @@
     if ((b = t.closest('[data-gbgo]'))) return b.dataset.gbgo && big(Y.data(), b.dataset.gbgo);
     if ((b = t.closest('[data-gbk2]'))) { V.picked = true; want = b.dataset.gbk2; return look(V, want); }
     if ((b = t.closest('[data-gbsp]'))) { speed = +b.dataset.gbsp; if (V.vid) V.vid.playbackRate = speed; return kinds(V); }
+    if (t.closest('footer a[download]')) return saved(V.kind === 'film');
     if (t.closest('[data-gbpp]')) return pause();
     if (t === V.el || t.closest('[data-gbx]')) shut();
   }, true);
@@ -255,7 +257,7 @@
 .gb-box header{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gb-box header b{font-size:17px;white-space:nowrap}.gb-box header span{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb-box header [data-gbx]{margin-left:auto}
 .gb-box header button,.gb-box footer button,.gb-box footer a{font:inherit;font-size:14px;color:inherit;text-decoration:none;background:transparent;border:1px solid var(--line);border-radius:7px;padding:5px 12px;cursor:pointer}.gb-box footer button:disabled{opacity:.4;cursor:default}
 .gb-box footer{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.gb-box footer a{margin-left:auto}
-.gb-kinds,.gb-run{display:flex;gap:4px}.gb-kinds{margin-left:12px}.gb-kinds[hidden],.gb-run[hidden],.gb-box footer a[hidden],.gb-st [hidden]{display:none!important}.gb-box footer button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
+body:has(.gb-ov) #toasts{z-index:9500}.gb-kinds,.gb-run{display:flex;gap:4px}.gb-kinds{margin-left:12px}.gb-kinds[hidden],.gb-run[hidden],.gb-box footer a[hidden],.gb-st [hidden]{display:none!important}.gb-box footer button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
 .gb-big{width:min(1280px,calc((100dvh - 150px)*16/9),100%)}.gb-st{width:100%;aspect-ratio:16/9;min-height:0;border-radius:8px;overflow:hidden;background:#17351f}.gb-st>*{display:block;width:100%;height:100%;object-fit:contain}
 .gb-m[hidden]{display:none}.gb-m h4{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.gb-m h4 small{font-weight:500;color:var(--muted);font-size:13px}
 .gb-mon{margin-bottom:var(--mg,10px)}
@@ -267,5 +269,5 @@
 @media(max-width:900px){.gb-3,.gb-3.n2{grid-template-columns:minmax(0,1fr)}.gb-row{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}`;
     document.head.appendChild(s);
   }
-  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, src, _: { move, shirt, pick, meaning, why, seasonOf, eventOf, min } };
+  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, src, saved, _: { move, shirt, pick, meaning, why, seasonOf, eventOf, min } };
 })();

@@ -58,12 +58,15 @@
     return S.length > 4 && (!cfg.codec.startsWith('avc1') || F.desc) ? mp4(F, cfg.codec, S.sort((a, b) => a.t - b.t)) : null;
   }
 
+  // The names of the last goals with a film, so a page can say so without asking for the film itself.
+  const KEY = 'yagobi.gfilms', names = () => { try { const L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (_) { return []; } };
+  function has(n) { const L = names(); if (!L.includes(n)) try { localStorage.setItem(KEY, JSON.stringify([...L, n].slice(-60))); } catch (_) { } }
   // One window at a time makes an mp4, and nobody makes the same one twice.
   const lock = job => navigator.locks ? navigator.locks.request('yagobi-goalfilm', job) : job();
   async function read(n) { const r = await fetch(url(n), { cache: 'no-store' }); return !r.ok ? null : /mp4/.test(r.headers.get('content-type') || '') ? { mp4: await r.blob() } : { raw: await r.arrayBuffer() }; }
   /** The goal's film as an mp4 blob; null = this goal has none. */
   async function get(n) {
-    const a = await read(n); if (!a || a.mp4) return a && a.mp4;
+    const a = await read(n); if (a) has(n); if (!a || a.mp4) return a && a.mp4;
     return lock(async () => {
       const b = await read(n); if (!b || b.mp4) return b && b.mp4;
       const F = unpack(b.raw), film = F && await encode(F);
@@ -73,5 +76,5 @@
   }
   /** After the match: its goals one after another. */
   async function sweep(names) { for (const n of names) try { await get(n); } catch (er) { console.warn('[goal-film]', er); } }
-  Y.mods.goalfilm = { get, sweep, _: { unpack, encode, mp4 } };
+  Y.mods.goalfilm = { get, sweep, names, _: { unpack, encode, mp4 } };
 })();
