@@ -25308,7 +25308,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var std = sh3().stand;   // sh3-v1 🧣 우리 응원석 이름
     var lkC = ovLook() === 'c'; if (lkC) { n = 2; rows = rows.slice(-2); }   // ov-look-v1
     // A worn frame opts into the reader. Never load it for the free crest, the default, or the small C widget.
-    var cf = null, wear = !lkC && /\bysk-ovchat-(scarf|radio|glass|prog|s27|group|bus|forum)\b/.exec(document.body.className);
+    var cf = null, wear = !lkC && /\bysk-ovchat-(scarf|radio|glass|prog|s27|group|bus|forum|phone|karaoke|stands|washline)\b/.exec(document.body.className);
     if (wear && window.YG && YG.mods && YG.loadMod) {
       cf = YG.mods.chatframes;
       if (!cf) YG.loadMod('chatframes');
