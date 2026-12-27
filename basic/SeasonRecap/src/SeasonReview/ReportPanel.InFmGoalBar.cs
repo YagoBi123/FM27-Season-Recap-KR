@@ -7,7 +7,7 @@ namespace SeasonReview
 {
     /// <summary>goal-bar-v1: plays a painted bar (GoalBar) on FM, under any box: one picture whose pixels change, and the two crests over it.
     /// MakeBar once; a worker makes a scene with GoalFxArt.Build; ShowBar puts it up; then LayBar when the size changes, DressBar for the crests and TickBar every frame.</summary>
-    public sealed partial class ReportPanel
+    internal sealed partial class ReportPanel
     {
         private sealed class BarPlay
         {
