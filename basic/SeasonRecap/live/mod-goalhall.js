@@ -2,7 +2,7 @@
  *   기록실의 '골 극장'을 누를 때만 읽는다. 왼쪽 큰 화면에서 골이 재생되고(FM 영상, 없으면 2D 기록, 없으면 사진) 끝나면 다음 골로 이어진다.
  *   오른쪽은 경기별 목록(골마다 공이 간 길을 그린 작은 경기장), 아래는 그 골의 사실 네 칸과 지금 고른 골들의 자리.
  *   사실은 경기 기록(mcStore)과 2D 기록(mod-goalclip)에서만 읽는다. 모르는 것은 적지 않는다.
- *   공 길은 골마다 한 번만 셈해 careerKey 'gpath2'에 몇십 글자로 남긴다: 2D 기록은 최근 150골만 남지만 그림은 남는다.
+ *   공 길은 골마다 한 번만 셈해 careerKey 'gpath3'에 몇십 글자로 남긴다: 2D 기록은 최근 150골만 남지만 그림은 남는다.
  * 움직이는 것은 큰 화면 하나뿐. 창을 닫으면 아무것도 돌지 않는다. FM에 보내는 것 없음. */
 (function () {
   'use strict';
@@ -20,7 +20,7 @@
     if (!runs.length) return null;
     const P = []; runs.slice(-4).forEach(([a, b]) => { P.push(a); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 4) P.push(b); });
     const shot = P[P.length - 1], end = up(goalX, C.fr[g].bx, C.fr[g].by), dist = Math.hypot(shot[0] - 34, shot[1]); if (dist > 60) return null;
-    return { p: P.slice(-5).map(q => q.map(r1)), x: r1(clamp(end[0], 30.6, 37.4)), n: M.passes, m: M.sure ? Math.round(dist) : 0, who: M.sure ? no : 0 };
+    return { p: P.slice(-5).map(q => q.map(r1)), x: r1(clamp(end[0], 30.6, 37.4)), n: M.passes, m: M.sure ? Math.round(dist) : 0, who: M.sure ? no : 0, ...(M.fk ? { fk: 1 } : {}) };
   }
   const pathKey = g => g.n || g.uid;
 
@@ -36,6 +36,7 @@
     if (done && F === A && now === ag && t >= 80) return [H.min(g.min) + '분 동점골', 1];
     if (final) return ['결승전 골', 1];
     if (v && v.pen) return ['PK 골', 0];
+    if (g.w2 && g.w2.fk && !g.ast) return ['직접 프리킥', 1];
     if (g.w2 && g.w2.m >= 25) return [g.w2.m + 'm 중거리', 1];
     if (now + ag === 1) return [t <= 5 ? t + '분 만에 선제골' : '선제골', 0];
     if (now === ag) return ['동점골', 0];
@@ -93,7 +94,7 @@
   function open(d, name) {
     if (S) shut(); css(); const from = document.activeElement, el = document.createElement('div'); el.className = 'gb-ov gh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '골 극장');
     el.innerHTML = '<div class="gb-box gh-box"><header><b>골 극장</b><span data-ghn></span><div class="gh-fil"></div><button type="button" data-ghx aria-label="닫기">✕</button></header><div class="gh-g"><div class="gh-l"><div class="gh-st"></div><div class="gh-ct"></div><div class="gh-bt"><div class="gh-facts"></div><div class="gh-map"></div></div></div><div class="gh-r" tabindex="0" aria-label="골 목록"></div></div></div>';
-    document.body.appendChild(el); const W = U.loadJson(U.careerKey(d, 'gpath2'), {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r]));
+    document.body.appendChild(el); const W = U.loadJson(U.careerKey(d, 'gpath3'), {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r]));
     S = { d, el, from, W, R, who: '', comp: '', top: false, all: order(B.photos(d).map(x => make(d, x, R, W))) }; const me = S;
     const now = S.all.filter(g => g.season === d.season).length; S.season = now ? d.season : S.all[0] ? S.all[0].season : '';
     const at = name && S.all.find(g => g.n === name); if (at) S.season = at.season;
@@ -118,7 +119,7 @@
       if (ch && ++seen % 6 === 0) { refresh(me); await new Promise(r => setTimeout(r, 0)); if (S !== me) return; }
     }
     if (!ch) return; refresh(me); if (!me.cur) play(me.show[0]);
-    const live = new Set(me.all.map(g => g.key)), ks = Object.keys(me.W).filter(k => live.has(k)).slice(-KEEP), out = {}; ks.forEach(k => out[k] = me.W[k]); U.saveJson(U.careerKey(me.d, 'gpath2'), out);
+    const live = new Set(me.all.map(g => g.key)), ks = Object.keys(me.W).filter(k => live.has(k)).slice(-KEEP), out = {}; ks.forEach(k => out[k] = me.W[k]); U.saveJson(U.careerKey(me.d, 'gpath3'), out);
   }
   function refresh(me) { order(me.all); if (!me.season && me.all[0]) me.season = me.all[0].season; const r = $('.gh-r'), y = r.scrollTop; filters(); list(); r.scrollTop = y; if (me.cur) facts(me.cur); }
 
@@ -144,7 +145,7 @@
     box.innerHTML = svg(clamp(deep + 3, 24, 48), L.filter(g => g !== c).map(g => { const z = g.w2.p[g.w2.p.length - 1]; return '<g data-ghg="' + e(g.key) + '"><title>' + e((g.who || '우리 골') + ' ' + md(g.d) + ' ' + g.opp) + '</title><circle cx="' + z[0] + '" cy="' + z[1] + '" r="2.2" fill="transparent"/><circle cx="' + z[0] + '" cy="' + z[1] + '" r="1" fill="#fff"/></g>'; }).join('') + (c ? line({ ...c.w2, p: c.w2.p.slice(-1) }, 1) : ''), true) + '<p>골을 넣은 자리 ' + L.length + '곳, 점을 누르면 재생해요</p>';
   }
   function facts(g) {
-    const F = []; if (g.tag) F.push([g.tag, '어떤 골']); if (g.ast) F.push([g.ast, '도움']); if (g.w2) { if (g.w2.m && !g.tag.includes('m')) F.push([g.w2.m + 'm', '골대까지 거리']); if (g.w2.n && !g.tag.startsWith('패스')) F.push(['패스 ' + g.w2.n + '번', '골이 나오기까지']); }
+    const F = []; if (g.tag) F.push([g.tag, '어떤 골']); if (g.ast) F.push([g.ast, '도움']); if (g.w2) { if (g.w2.m && !g.tag.includes('m')) F.push([g.w2.m + 'm', '골대까지 거리']); if (g.w2.fk && !g.ast) { if (g.tag !== '직접 프리킥') F.push(['직접 프리킥', '골이 나오기까지']); } else if (g.w2.n && !g.tag.startsWith('패스')) F.push(['패스 ' + g.w2.n + '번', '골이 나오기까지']); }
     if (F.length < 4 && g.r && g.r.stage) F.push([g.r.stage, g.comp]); if (F.length < 4 && full(g)) F.push([full(g), '경기 결과']);
     $('.gh-facts').innerHTML = F.slice(0, 4).map(([a, b]) => '<div><b>' + e(a) + '</b><span>' + e(b) + '</span></div>').join('');
   }
@@ -235,7 +236,7 @@
   }
   // The four latest goals in the record room: a drawing of the goal in place of the far picture, where the 2D record is there.
   async function fill(d, box) {
-    const m = await lib('goalclip'), G = m && m._; if (!G) return; const k = U.careerKey(d, 'gpath2'), W = U.loadJson(k, {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r])), all = B.photos(d); let ch = false; css();
+    const m = await lib('goalclip'), G = m && m._; if (!G) return; const k = U.careerKey(d, 'gpath3'), W = U.loadJson(k, {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r])), all = B.photos(d); let ch = false; css();
     for (const b of box.querySelectorAll('[data-gbp]')) {
       const x = all.find(q => q.n === b.dataset.gbp); if (!x) continue; const mk = mkey(x.h, x.a, x.d);
       if (!(x.n in W) && G.idx()[mk]) { const c = (await G.byMatch(mk, d, R.get(mk))).find(z => z.clip && z.clip.pho === x.n || z.side === x.side && +z.hs === +x.hs && +z.as === +x.as); if (c && c.clip) { let w = null; try { w = way(G, c.clip, H.shirt(d, H.eventOf(R.get(mk), x))); } catch (_) { } W[x.n] = w || 0; ch = true; } }
