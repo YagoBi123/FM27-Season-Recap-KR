@@ -36,7 +36,8 @@
     if (!Array.isArray(L)) return [];
     L.forEach(x => { if (x.w != null) return; const r = gameOf(d, x), v = eventOf(r, x); if (v && v.who) { x.w = sur(v.who); if (v.ast) x.p = sur(v.ast); ch = true; } });
     if (ch) save(d, 'gshot', L);
-    return L.map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? { ...x, w: sur(v.who), p: v.ast ? sur(v.ast) : x.p } : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (parseInt(min(b.t), 10) || 0) - (parseInt(min(a.t), 10) || 0)));
+    const now = day(d.gameDate);   // an older save was loaded: goals of days that have not come yet stay out
+    return L.filter(x => !now || x.d <= now).map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? { ...x, w: sur(v.who), p: v.ast ? sur(v.ast) : x.p } : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (parseInt(min(b.t), 10) || 0) - (parseInt(min(a.t), 10) || 0)));
   }
   const line = x => (min(x.t) ? min(x.t) + '′ ' : '') + (x.w ? x.w : '우리 골');
   const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="골 장면 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
@@ -49,7 +50,7 @@
     const L = photos(d); if (!L.length) return '';
     css(); const now = L.filter(x => seasonOf(x.d) === d.season).length;
     const id = 'gb' + (++seq); setTimeout(() => Y.loadMod('goalhall', () => { const x = document.getElementById(id); if (x) Y.mods.goalhall.fill(d, x).catch(er => U.diag('goalbook', er)); }, () => { }), 0);
-    return '<section id="' + id + '" class="d-panel gb-album"><header><h3>골 극장</h3><span>' + (now ? '이번 시즌 ' + now + '골' : '모두 ' + L.length + '골') + '</span>' + '<button type="button" data-gball>이어 보기 ›</button>' + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
+    return '<section id="' + id + '" class="d-panel gb-album"><header><h3>골 극장</h3><span>' + (now ? '이번 시즌 담긴 골 ' + now + '개' : '담긴 골 ' + L.length + '개') + '</span>' + '<button type="button" data-gball>이어 보기 ›</button>' + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
   }
   let V = null;
   const drop = v => { cancelAnimationFrame(v.raf); v.el.remove(); if (v.url) URL.revokeObjectURL(v.url); };
@@ -110,11 +111,25 @@
   const metres = (a, b) => Math.hypot(105 * (a.x - b.x), 68 * (a.y - b.y));
   function carrier(f) { let one = 99, two = 99, man = null; const b = { x: f.bx, y: f.by }; f.p.forEach(p => { const n = metres(b, p); if (n < one) { two = one; one = n; man = p; } else if (n < two) two = n; }); return one <= 2.2 && two - one > .25 ? man : null; }
   // How the goal came about, read from the players and the ball only: passes in a row by the scoring side, and how far out the last touch was.
-  function move(G, c) {
+  // The scorer's touch is often one kick between two readings with a defender beside him, so the ball alone points at the man who passed (PC 12-28: both real goals).
+  // The match record says who scored and the squad his shirt number: his touch is where the ball last came by that shirt. No number, or the ball never near him: the place is not claimed.
+  const shirt = (d, v) => { const p = v && v.who && !v.og && v.k !== 'og' && (d.squad || []).find(q => q && nm(q.name) === nm(v.who)); return p && +p.number || 0; };
+  function shotOf(C, T, g, no) {
+    let hit = null; const F = C.fr;
+    for (let i = g - 1; i >= 0 && F[g].t - F[i].t <= 3500; i--) {
+      const a = F[i], b = F[i + 1], p = a.p.find(q => q.k === T.scorer && q.n === no), q = b.p.find(z => z.k === T.scorer && z.n === no) || p; if (!p) continue;
+      let near = null; for (let s = 0; s <= 8; s++) { const u = s / 8, z = { x: a.bx + (b.bx - a.bx) * u, y: a.by + (b.by - a.by) * u }, m = metres(z, { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u }); if (!near || m < near.m) near = { m, b: z, i }; }
+      if (near.m <= 3) { if (!hit || hit.m > 3 || near.m < hit.m) hit = near; } else if (hit && hit.m <= 3) break; else if (near.m <= 5 && (!hit || near.m < hit.m)) hit = near;
+    }
+    return hit;
+  }
+  function move(G, c, no) {
     const C = G.decode(c), T = G.teams(C); if (!T || C.fr.length < 6) return null;
     let g = C.fr.findIndex((f, i) => i > 2 && (f.bx <= .012 || f.bx >= .988) && f.by >= .4 && f.by <= .6); if (g < 0) g = C.fr.length - 1;
-    const goal = { x: C.fr[g].bx < .5 ? 0 : 1, y: .5 }, R = touches(C, T, g), last = R.length ? R[R.length - 1] : null;
-    return { passes: Math.max(0, R.length - 1), dist: last ? Math.round(metres(last.b, goal)) : null, t: C.fr[g].t, g, R };
+    const goal = { x: C.fr[g].bx < .5 ? 0 : 1, y: .5 }, shot = no ? shotOf(C, T, g, no) : null; let R = touches(C, T, g);
+    if (shot) { R = R.filter(r => r.i <= shot.i); const l = R[R.length - 1]; if (l && l.n === no) l.b = shot.b; else R.push({ n: no, a: shot.b, b: shot.b, i: shot.i }); }
+    const last = R.length ? R[R.length - 1] : null;
+    return { passes: Math.max(0, R.length - 1), dist: shot ? Math.round(metres(last.b, goal)) : null, sure: !!shot, t: C.fr[g].t, g, R };
   }
   // Who had the ball on the way to the goal, one entry a man: { n, a: where he got it, b: where he let it go }.
   // A ball that only flies past a man is not his touch, and a defender or keeper takes it away only by keeping it (goal-hall-v1: the keeper beside the shot used to wipe the whole move).
@@ -123,7 +138,7 @@
     who.forEach((p, i) => {
       if (!p) return; if (p.k !== T.scorer) { const q = who[i - 1]; held = q && q.k === p.k ? held + 1 : 1; if (held >= 3) R = []; return; } held = 0;
       const same = q => q && q.k === p.k && q.n === p.n, at = { x: F[i].bx, y: F[i].by }, l = R[R.length - 1]; if (!same(who[i - 1]) && !same(who[i + 1]) && !turned(i)) return;
-      if (l && l.n === p.n) l.b = at; else R.push({ n: p.n, a: at, b: at });
+      if (l && l.n === p.n) l.b = at; else R.push({ n: p.n, a: at, b: at, i });
     });
     return R;
   }
@@ -150,7 +165,7 @@
       for (const x of await G.byMatch(mk, d, r)) {
         if (x.mine !== (x.side === 'h') || !x.clip) continue;
         const v = eventOf(r, x); if (!v || !v.who || v.k === 'og' || v.og || v.pen) continue;
-        const M = move(G, x.clip); if (!M) continue;
+        const M = move(G, x.clip, shirt(d, v)); if (!M) continue;
         const [w, mean] = meaning(r, x, v), far = M.dist == null || M.dist > 60 ? 0 : M.dist >= 25 ? 4 + Math.min(3, (M.dist - 25) / 5) : M.dist >= 18 ? 2 : 0;
         const pic = pics.find(p => p.d === day(r.date) && +p.hs === +x.hs && +p.as === +x.as);
         const o = { uid: x.uid, mk, date: day(r.date), h: x.home, a: x.away, hs: +x.hs, as: +x.as, side: x.side, min: min(v.tx || v.t || x.min), who: sur(v.who), full: nm(v.who), with: v.ast ? sur(v.ast) : '', passes: M.passes, dist: far || M.dist < 18 ? M.dist : null, mean, pho: pic ? pic.n : '', pts: Math.round((Math.min(8, M.passes) * .8 + far + w) * 10) / 10 };
@@ -248,5 +263,5 @@
 @media(max-width:900px){.gb-3,.gb-3.n2{grid-template-columns:minmax(0,1fr)}.gb-row{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}`;
     document.head.appendChild(s);
   }
-  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, src, _: { move, pick, meaning, why, seasonOf, eventOf, min } };
+  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, src, _: { move, shirt, pick, meaning, why, seasonOf, eventOf, min } };
 })();
