@@ -2,9 +2,9 @@
 // (dev/knit.js), names and numbers of the match stand on plain cream. Ids knitw, knitc, knits, knitm; the places follow art-comp.js.
 MAKERS.push(()=>{
 const CR_='#f3ead8',PA='#fbf6ec',NK='#2a1a17',SO='#5c4d46',LN='#dccfb6',X0=-52,XW=1384,sh=(a,d=.35)=>t=>show(t,a,d),up=(a,d=.45,y=26)=>t=>rise(t,a,d,y);
-// draws with plain canvas calls, then knits what was drawn: s = the width of a stitch in scene units
-const knitted=(box,s,draw,q=1.5)=>x=>{const m=document.createElement('canvas');m.width=Math.ceil(box[2]*q);m.height=Math.ceil(box[3]*q);const g=m.getContext('2d',{willReadFrequently:true});g.scale(q,q);g.translate(-box[0],-box[1]);draw(g);const d=g.getImageData(0,0,m.width,m.height);stitch(d.data,m.width,s*q);
- for(let i=0;i<d.data.length;i+=4){d.data[i]=243;d.data[i+1]=234;d.data[i+2]=216}g.putImageData(d,0,0);x.drawImage(m,box[0],box[1],m.width/q,m.height/q)};
+// draws with plain canvas calls, then knits what was drawn: s = the width of a stitch in scene units, q = the k of its sprite, so that no pixel is resampled (a third of the bytes)
+const knitted=(box,s,draw,q=1.2)=>x=>{const m=document.createElement('canvas');m.width=Math.ceil(box[2]*q);m.height=Math.ceil(box[3]*q);const g=m.getContext('2d',{willReadFrequently:true});g.scale(q,q);g.translate(-box[0],-box[1]);draw(g);const d=g.getImageData(0,0,m.width,m.height);stitch(d.data,m.width,s*q);
+ for(let i=0;i<d.data.length;i+=4){d.data[i]=243;d.data[i+1]=234;d.data[i+2]=216}g.putImageData(d,0,0);x.imageSmoothingEnabled=false;x.drawImage(m,box[0],box[1],m.width/q,m.height/q)};
 const word=(s,x,y,mw,mh,pose,o={})=>{const L=lay(s,BH,mw,mh,4),px=x-(o.al==='l'?0:L.w/2),py=y-L.h/2,st=o.s||12;return L.ls.map((l,i)=>{if(l.c===' ')return null;const b=[px+l.x+l.l*0-14,py-14,l.a*L.h/1+0,L.h+28];b[2]=(i+1<L.ls.length?L.ls[i+1].x-l.x:L.w-l.x)+28;return S(art('w'+(o.id||'')+s+i,knitted(b,st,g=>gly(g,L,l,px,py,{f:'#fff'})),{box:b,k:1.2}),pose&&(t=>pose(i,t)),{x:b[0],y:b[1],f:o.f})})};
 const letters=a=>(i,t)=>rise(t,a+i*.08,.5,44);
 const num=(v,x,y,s)=>NUM(v,x,y,s,CR_,null,{st:'k',step:60,box:[-44,-56,88,112],k:2,draw:(q,i)=>knitted([-44,-56,88,112],1150/s*1.0,g=>{g.font=BH(100);g.textBaseline='alphabetic';const m=g.measureText(String(i));g.fillStyle='#fff';g.fillText(String(i),(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,m.actualBoundingBoxAscent/2)},3)(q)});
@@ -26,8 +26,8 @@ scene('knitw',{dur:4},O=>G(ends(O),[ground(),
  PUT(1.12,640,668,640,812,G(null,[R(60,620,1160,2,LN),G(sh(.85),[0,1,2].map(i=>{const m=640+(i-1)*376;return[T('x'+i,m,672,24,SO,null,{w:128}),T('x'+i+'h',m-74,671,34,NK,null,{al:'r',w:100}),T('x'+i+'a',m+74,671,34,NK,null,{al:'l',w:100})]}))],{f:'x0'}))]));
 
 /* ---- 우승 ---- */
-{const h=560,tx0=968,by=640,cup=t=>rise(t,.25,.8,60),b=[tx0-200,by-h-10,400,h+20];
-scene('knitc',{dur:6.4},O=>G(ends(O),[ground(),hem(0,.15),hem(676,.15),TRO(tx0,by-h/2,h,cup,{f:'tro'}),S(art('cup',knitted(b,14,g=>flatCup(g,tx0,by,h-20,'#fff','#fff'),1.2),{box:b,k:1}),cup,{x:b[0],y:b[1],f:'!tro'}),
+{const h=560,tx0=968,by=640,cup=t=>rise(t,.25,.8,60),b=[tx0-252,by-h-12,504,h+24];
+scene('knitc',{dur:6.4},O=>G(ends(O),[ground(),hem(0,.15),hem(676,.15),TRO(tx0,by-h/2,h,cup,{f:'tro'}),S(art('cup',knitted(b,14,g=>flatCup(g,tx0,by,h-20,'#fff','#fff'),1),{box:b,k:1}),cup,{x:b[0],y:b[1],f:'!tro'}),
  CUPS((w,l,f)=>word(w,64,270,620,270,letters(.35),{id:'c'+l,al:'l',f,s:/[가-힣]/.test(w)?14:9})),
  G(up(.9),[S(art('plate',g=>rr(g,0,0,560,150,14,PA),{box:[0,0,560,150],k:1}),null,{x:64,y:478}),CR('u',140,553,108),T('club',212,518,44,NK,null,{al:'l',w:390}),T('comp',212,562,27,SO,null,{al:'l',w:390}),T('year',212,597,25,SO,null,{al:'l',w:300})])]))}
 

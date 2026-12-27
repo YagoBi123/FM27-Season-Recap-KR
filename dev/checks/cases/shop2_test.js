@@ -636,7 +636,7 @@ async function goalfx(b){
   await clean(p);console.log('PASS goalfx: 17 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
 // ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y; 12-23 four more at the same prices): the concept sets stand first, show their own pictures, and FM/web get their words.
-const fresh=['note','pixel','medal','debut','duel','frost','term','isle','nova','fcut','crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
+const fresh=['docu','tifo','tick','knit','note','pixel','medal','debut','duel','frost','term','isle','nova','fcut','crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
 const concepts=['alley','snack','bill','groovy','manga','arcade','depart','najeon','jersey'], goalY={manga:2000,arcade:2000,depart:2500,najeon:4900,jersey:2500,alley:2000,snack:2000,bill:2000,groovy:2000};
 async function ovt(b){
   for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]]){
@@ -654,7 +654,7 @@ async function ovt(b){
     }
     await clean(p);
   }
-  const p=await fixture(b,{shop:{earned:299000000}});await open(p);
+  const p=await fixture(b,{shop:{earned:399000000}});await open(p);
   const words=()=>p.evaluate(()=>[localStorage.getItem('yagobi.ovset'),localStorage.getItem('yagobi.ovparts')||'']);
   for(const id of [...fresh,...concepts]){
     const k='ovset.'+id,before=await shop(p);await open(p,'ovset:'+id);await tap(p,'buy',k);await tap(p,'accept');
