@@ -450,6 +450,7 @@ namespace SeasonReview
             string who = (data.Career ?? "") + "|" + (data.Club ?? "") + "|" + (data.Season ?? "");
             MyTactic.Owner(data.Career, data.Club);
             PiProbe.Owner(data.Career, data.Club);
+            CompScorers.Owner(data.Career, data.Club);   // comp-scorers-v1
             SeasonPreview.Owner(data.Career, data.Club);   // prv-fm-v1   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {

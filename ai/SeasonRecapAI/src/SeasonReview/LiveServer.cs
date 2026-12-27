@@ -457,6 +457,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? SeasonPreview.Request(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "") : SeasonPreview.Json);
                         return;
                     }
+                    if (path == "/api/comp-scorers")
+                    {
+                        // comp-scorers-v1: the scorers of the competition of our next match (read only)
+                        Send(stream, 200, "application/json; charset=utf-8", CompScorers.Json);
+                        return;
+                    }
                     if (path == "/api/tactics/files")
                     {
                         // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)

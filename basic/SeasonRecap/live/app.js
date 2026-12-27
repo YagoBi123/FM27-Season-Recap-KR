@@ -5365,9 +5365,11 @@
       leads: function (q, g) { var M = window.YG.mods && window.YG.mods.fjcard; if (!M) { loadMod('fjcard'); return undefined; } return M.leads ? M.leads(q, g) : null; }, leadWhy: function () { var M = window.YG.mods && window.YG.mods.fjcard; return M && M.leadWhy ? M.leadWhy() : ''; },
       badge: function (id, team) { return id != null && id !== '' ? logoSrc(id, team) : ''; },
       // cast-league-v1: the league of the table: which of the four looks it wears ('' = the user's own), its name, and the emblem we drew. The user's own logo of it is read by the game side.
-      lig: function (q) {
+      // comp: a cup instead (comp-scorers-v1): always its own name, our emblem and look of it when we have them, never the league's
+      lig: function (q, comp) {
         return Promise.all(['compday', 'compart'].map(function (n) { return new Promise(function (ok) { loadMod(n, ok, ok); }); })).then(function () {
-          var M = window.YG.mods, id = M.compday ? M.compday._t.idOf(q.division, q) : '', art = M.compart && M.compart.has(id) ? M.compart.svg(id, 144) : '', name = String(q.division || '').trim();
+          var M = window.YG.mods, id = M.compday ? M.compday._t.idOf(comp || q.division, q) : '', art = M.compart && M.compart.has(id) ? M.compart.svg(id, 144) : '', name = String(comp || q.division || '').trim();
+          if (comp) { if (!id && name.length > 24) name = name.slice(0, 23) + '…'; else if (id) name = M.compday.COMP[id][0]; return X.picture(art ? 'data:image/svg+xml,' + encodeURIComponent(art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) : '', 144).then(function (img) { return { id: id, name: name, img: img }; }); }
           if (!/^(epl|liga|bund|seri)$/.test(id)) id = art = '';
           return X.picture(art ? 'data:image/svg+xml,' + encodeURIComponent(art.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) : q.hasLeagueLogo ? '/img/league' : '', 144).then(function (img) { return { id: id, name: id ? M.compday.COMP[id][0] : name.length > 24 ? '' : name, img: img }; });
         });

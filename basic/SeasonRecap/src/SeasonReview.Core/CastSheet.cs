@@ -17,6 +17,15 @@ namespace SeasonReview
             "liga" => new() { Back = 0xffffff, Alt = 0xf5f3f3, Ink = 0x0f0e1c, Dim = 0x625e6b, Line = 0xdedadb, Row = 0xff4b44, RowTo = 0xff4b44, RowInk = 0x0b0a1a, Head = 0x0b0a1a, HeadTo = 0x0b0a1a, HeadInk = 0xffffff, Tab = 0xff4b44, TabInk = 0x0b0a1a },
             "bund" => new() { Back = 0xececee, Ink = 0x141414, Dim = 0x58595c, Line = 0xc4c5c8, Row = 0xd3010c, RowTo = 0xd3010c, RowInk = 0xffffff, Head = 0x2b2c2e, HeadTo = 0x2b2c2e, HeadInk = 0xffffff },
             "seri" => new() { Back = 0xffffff, Ink = 0x0a1a3c, Dim = 0x53627f, Line = 0xd3deec, Row = 0x1747c8, RowTo = 0x2f66ee, RowInk = 0xffffff, Head = 0x1747c8, HeadTo = 0x2f66ee, HeadInk = 0xffffff },
+            // comp-scorers-v1: the cups, in the colours of their own way to the final (CastRun.cs); the others wear the purple one
+            "ucl" => new() { Back = 0x050a3a, Ink = 0xffffff, Dim = 0xb6c0f2, Line = 0x232b66, Row = 0x2342ff, RowTo = 0x1a2fd0, RowInk = 0xffffff, Head = 0x0014f1, HeadTo = 0x010d93, HeadInk = 0xffffff, Round = 6 },
+            "uel" => new() { Back = 0x101012, Ink = 0xffffff, Dim = 0xb9b9c0, Line = 0x303035, Row = 0xff7a1a, RowTo = 0xff7a1a, RowInk = 0x101012, Head = 0x26262a, HeadTo = 0x26262a, HeadInk = 0xffffff },
+            "ecl" => new() { Back = 0x101012, Ink = 0xffffff, Dim = 0xb9b9c0, Line = 0x303035, Row = 0x2fdc6e, RowTo = 0x2fdc6e, RowInk = 0x101012, Head = 0x26262a, HeadTo = 0x26262a, HeadInk = 0xffffff, Round = 8 },
+            "fa" => new() { Back = 0xffffff, Ink = 0x14161c, Dim = 0x59606d, Line = 0xdfe1e6, Row = 0xd3221b, RowTo = 0xd3221b, RowInk = 0xffffff, Head = 0xd3221b, HeadTo = 0xd3221b, HeadInk = 0xffffff },
+            "lc" => new() { Back = 0x0c1b16, Ink = 0xffffff, Dim = 0xb3c7bd, Line = 0x263a32, Row = 0x2fcf7c, RowTo = 0x2fcf7c, RowInk = 0x0c1b16, Head = 0x0e7a43, HeadTo = 0x0e7a43, HeadInk = 0xffffff, Round = 4 },
+            "cdr" => new() { Back = 0x0d1430, Ink = 0xffffff, Dim = 0xb9c0d8, Line = 0x283052, Row = 0xb80f2a, RowTo = 0xb80f2a, RowInk = 0xffffff, Head = 0xb80f2a, HeadTo = 0xb80f2a, HeadInk = 0xffffff },
+            "dfb" => new() { Back = 0x012023, Ink = 0xffffff, Dim = 0xa5cbbf, Line = 0x1c3c3d, Row = 0xd2a94e, RowTo = 0xd2a94e, RowInk = 0x012023, Head = 0x034c43, HeadTo = 0x034c43, HeadInk = 0xc3eedd },
+            "cit" => new() { Back = 0xffffff, Ink = 0x10231a, Dim = 0x55655a, Line = 0xd8e2dc, Row = 0x0b7a41, RowTo = 0x0b7a41, RowInk = 0xffffff, Head = 0x0b7a41, HeadTo = 0x0b7a41, HeadInk = 0xffffff, Round = 4 },
             _ => new() { Back = CastInk.Mix(c.Deep, c.Main, .5f), Ink = c.Text, Dim = c.Dim, Line = CastInk.Mix(CastInk.Mix(c.Deep, c.Main, .5f), c.Text, .16f), Row = c.From, RowTo = c.To, RowInk = c.On, Head = c.From, HeadTo = c.To, HeadInk = c.On, Round = 9 },
         };
     }
