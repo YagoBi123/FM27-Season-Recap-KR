@@ -1,6 +1,7 @@
-/* 야고비 · 골 사진첩 · 이달의 골 · 올해의 골 (mod-goalbook.js, goal-photo-v1 · goal-month-v1; jacob 12-26 "셋다")
+/* 야고비 · 골 사진 · 이달의 골 · 올해의 골 (mod-goalbook.js, goal-photo-v1 · goal-month-v1; jacob 12-26 "셋다")
  *   사진: 우리 골 순간 FM 화면 한 장. 파일은 DLL(GoalShot)이 %LOCALAPPDATA%\Yagobi\goals에 두고 /img/goal/<이름>으로 준다. 목록은 careerKey 'gshot'
- *         (mod-goalclip이 새 골 기록과 같이 적는다). 여기서는 경기 리포트의 작은 사진, 기록실의 시즌 사진첩, 큰 보기를 그린다.
+ *         (mod-goalclip이 새 골 기록과 같이 적는다). 여기서는 경기 리포트의 작은 사진, 기록실의 최근 골 넷, 큰 보기를 그린다.
+ *   골 극장 (goal-hall-v1, jacob 12-28): 모아 둔 골 전부는 mod-goalhall.js가 이어서 재생한다.
  *   이달의 골: 모아 둔 골 2D 기록(mod-goalclip)에서 그달 우리 골 셋을 고른다. 패스 수, 슛 거리, 그 골이 경기에 준 의미로 셈한다. 고를 것도 누를 것도 없다.
  *         결과는 careerKey 'gomonth'에 달마다 한 번 적는다 (2D 기록은 최근 150골만 남으므로 뽑힌 골은 지우지 않게 표시한다).
  *   큰 보기 (goal-film-v1, jacob 12-28): 열면 골 장면이 바로 움직인다. FM 화면 영상(mod-goalfilm), 없으면 2D 기록, 둘 다 없으면 사진.
@@ -37,7 +38,7 @@
   }
   const line = x => (min(x.t) ? min(x.t) + '′ ' : '') + (x.w ? x.w : '우리 골');
   const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="골 장면 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
-  const versus = x => { const home = x.side === 'h'; return (home ? x.a : x.h) + ' ' + x.hs + '-' + x.as; };
+  const versus = x => { const home = x.side === 'h'; return (home ? x.a : x.h) + ' ' + (home ? x.hs + '-' + x.as : x.as + '-' + x.hs); };
   function thumbs(d, date, r) {
     const L = photos(d).filter(x => x.d === day(date)).reverse().map(x => { const v = x.w ? null : eventOf(r, x); return v && v.who ? { ...x, w: sur(v.who) } : x; }); if (!L.length) return '';
     css(); return '<div class="gb-row gb-rep">' + L.map((x, i) => thumb(x, i, x.hs + '-' + x.as)).join('') + '</div>';
@@ -45,7 +46,8 @@
   function album(d) {
     const L = photos(d); if (!L.length) return '';
     css(); const now = L.filter(x => seasonOf(x.d) === d.season).length;
-    return '<section class="d-panel gb-album"><header><h3>골 사진첩</h3><span>' + (now ? '이번 시즌 ' + now + '장' : '모두 ' + L.length + '장') + '</span>' + (L.length > 4 ? '<button type="button" data-gball>전부 보기 ›</button>' : '') + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
+    const id = 'gb' + (++seq); setTimeout(() => Y.loadMod('goalhall', () => { const x = document.getElementById(id); if (x) Y.mods.goalhall.fill(d, x).catch(er => U.diag('goalbook', er)); }, () => { }), 0);
+    return '<section id="' + id + '" class="d-panel gb-album"><header><h3>골 극장</h3><span>' + (now ? '이번 시즌 ' + now + '골' : '모두 ' + L.length + '골') + '</span>' + '<button type="button" data-gball>이어 보기 ›</button>' + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
   }
   let V = null;
   const drop = v => { cancelAnimationFrame(v.raf); v.el.remove(); if (v.url) URL.revokeObjectURL(v.url); };
@@ -55,11 +57,8 @@
     const el = document.createElement('div'); el.className = 'gb-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
     el.innerHTML = html; document.body.appendChild(el); V = { el, from }; el.querySelector('[data-gbx]').focus({ preventScroll: true }); return el;
   }
-  function all(d) {
-    const by = new Map(); photos(d).forEach(x => { const k = x.d.slice(0, 7); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
-    sheet('<div class="gb-box gb-all"><header><b>골 사진첩</b><button type="button" data-gbx aria-label="닫기">✕</button></header><div class="gb-sc">' + [...by].map(([k, L]) => '<h4>' + k.slice(0, 4) + '년 ' + (+k.slice(5)) + '월 <small>' + L.length + '장</small></h4><div class="gb-row">' + L.map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div>').join('') + '</div></div>', '골 사진첩');
-    V.all = true;
-  }
+  // goal-hall-v1: the whole collection is a player with a list of its own (mod-goalhall.js), read when someone opens it
+  function all(d, name) { css(); Y.loadMod('goalhall', () => { if (V) shut(); Y.mods.goalhall.open(d, name); }, () => Y.toast && Y.toast('🎬', '골 극장', '열지 못했어요. 한 번 더 눌러 주세요')); }
   // goal-film-v1: the goal moves as soon as the window opens: FM's own film of it, else the 2D record, else the picture alone.
   const KIND = { film: '영상', flat: '2D', pic: '사진' }; let want = '', speed = 1;
   const lib = n => new Promise(ok => Y.mods[n] ? ok(Y.mods[n]) : Y.loadMod(n, () => ok(Y.mods[n]), () => ok(null)));
@@ -71,11 +70,11 @@
   }
   function big(d, name) {
     const L = photos(d), i = L.findIndex(x => x.n === name), x = L[i]; if (!x) return;
-    const back = V && (V.all || V.back), go = (z, t) => '<button type="button" data-gbgo="' + (z ? e(z.n) : '') + '"' + (z ? '' : ' disabled') + '>' + t + '</button>';
+    const go = (z, t) => '<button type="button" data-gbgo="' + (z ? e(z.n) : '') + '"' + (z ? '' : ' disabled') + '>' + t + '</button>';
     const el = sheet('<div class="gb-box gb-big"><header><b>' + e(line(x)) + (x.w ? '의 골' : '') + '</b><span>' + e(md(x.d) + ' · ' + x.h + ' ' + x.hs + '-' + x.as + ' ' + x.a + (x.p ? ' · 도움 ' + x.p : '')) + '</span><button type="button" data-gbx aria-label="닫기">✕</button></header>'
-      + '<div class="gb-st"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '"></div><footer>' + go(L[i + 1], '‹ 앞선 골') + go(L[i - 1], '다음 골 ›') + (back ? '<button type="button" data-gball>사진첩으로</button>' : '')
+      + '<div class="gb-st"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '"></div><footer>' + go(L[i + 1], '‹ 앞선 골') + go(L[i - 1], '다음 골 ›') + '<button type="button" data-gball="' + e(x.n) + '">골 극장</button>'
       + '<span class="gb-kinds" role="group" aria-label="보는 방법" hidden></span><span class="gb-run" hidden><button type="button" data-gbpp></button>' + [.5, 1].map(v => '<button type="button" data-gbsp="' + v + '">' + (v === 1 ? '보통 속도' : '느리게') + '</button>').join('') + '</span><a download></a></footer></div>', '골 장면');
-    const me = V; Object.assign(V, { back, x, has: { pic: true }, st: el.querySelector('.gb-st'), img: el.querySelector('.gb-st img') });
+    const me = V; Object.assign(V, { x, has: { pic: true }, st: el.querySelector('.gb-st'), img: el.querySelector('.gb-st img') });
     me.img.onerror = () => { me.has.pic = false; if (me.kind) kinds(me); };
     look(me, 'pic');
     const best = () => { if (V !== me || me.picked) return; const k = me.has[want] ? want : ['film', 'flat', 'pic'].find(z => me.has[z]); if (k !== me.kind) look(me, k); else kinds(me); };
@@ -112,14 +111,19 @@
   function move(G, c) {
     const C = G.decode(c), T = G.teams(C); if (!T || C.fr.length < 6) return null;
     let g = C.fr.findIndex((f, i) => i > 2 && (f.bx <= .012 || f.bx >= .988) && f.by >= .4 && f.by <= .6); if (g < 0) g = C.fr.length - 1;
-    const goal = { x: C.fr[g].bx < .5 ? 0 : 1, y: .5 }; let last = null, passes = 0;
-    for (let i = 0; i < g; i++) {
-      const p = carrier(C.fr[i]); if (!p) continue;
-      if (p.k !== T.scorer) { passes = 0; last = null; continue; }
-      if (last && last.n !== p.n) passes++;
-      last = p;
-    }
-    return { passes, dist: last ? Math.round(metres(last, goal)) : null, t: C.fr[g].t };
+    const goal = { x: C.fr[g].bx < .5 ? 0 : 1, y: .5 }, R = touches(C, T, g), last = R.length ? R[R.length - 1] : null;
+    return { passes: Math.max(0, R.length - 1), dist: last ? Math.round(metres(last.b, goal)) : null, t: C.fr[g].t, g, R };
+  }
+  // Who had the ball on the way to the goal, one entry a man: { n, a: where he got it, b: where he let it go }.
+  // A ball that only flies past a man is not his touch, and a defender or keeper takes it away only by keeping it (goal-hall-v1: the keeper beside the shot used to wipe the whole move).
+  function touches(C, T, g) {
+    let R = [], held = 0; const F = C.fr, who = F.slice(0, g).map(carrier), turned = i => { const p = F[i - 1], c = F[i], n = F[i + 1]; if (!p || !n) return true; const ax = 105 * (c.bx - p.bx), ay = 68 * (c.by - p.by), bx = 105 * (n.bx - c.bx), by = 68 * (n.by - c.by); return Math.hypot(bx - ax, by - ay) > .35 * Math.max(1, Math.hypot(ax, ay), Math.hypot(bx, by)); };
+    who.forEach((p, i) => {
+      if (!p) return; if (p.k !== T.scorer) { const q = who[i - 1]; held = q && q.k === p.k ? held + 1 : 1; if (held >= 3) R = []; return; } held = 0;
+      const same = q => q && q.k === p.k && q.n === p.n, at = { x: F[i].bx, y: F[i].by }, l = R[R.length - 1]; if (!same(who[i - 1]) && !same(who[i + 1]) && !turned(i)) return;
+      if (l && l.n === p.n) l.b = at; else R.push({ n: p.n, a: at, b: at });
+    });
+    return R;
   }
   function meaning(r, x, v) {   // what the goal did to the match
     const us = x.side === 'h' ? 'hs' : 'as', th = us === 'hs' ? 'as' : 'hs', now = +x[us], ag = +x[th], F = +r[us], A = +r[th], late = (parseInt(min(v && (v.tx || v.t) || x.min), 10) || 0) >= 85;
@@ -195,8 +199,8 @@
   }
   document.addEventListener('click', ev => {
     const t = ev.target; if (!t || !t.closest) return; let b;
-    if ((b = t.closest('[data-gbp]'))) { ev.stopPropagation(); return big(Y.data(), b.dataset.gbp); }
-    if (t.closest('[data-gball]')) { ev.stopPropagation(); return all(Y.data()); }
+    if ((b = t.closest('[data-gbp]'))) { ev.stopPropagation(); return b.closest('.gb-album') ? all(Y.data(), b.dataset.gbp) : big(Y.data(), b.dataset.gbp); }
+    if ((b = t.closest('[data-gball]'))) { ev.stopPropagation(); return all(Y.data(), b.dataset.gball); }
     if ((b = t.closest('[data-gbg]'))) { ev.stopPropagation(); return play(b); }
     if (!V) return;
     if ((b = t.closest('[data-gbgo]'))) return b.dataset.gbgo && big(Y.data(), b.dataset.gbgo);
@@ -232,7 +236,6 @@
 .gb-box footer{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.gb-box footer a{margin-left:auto}
 .gb-kinds,.gb-run{display:flex;gap:4px}.gb-kinds{margin-left:12px}.gb-kinds[hidden],.gb-run[hidden],.gb-box footer a[hidden],.gb-st [hidden]{display:none!important}.gb-box footer button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}
 .gb-big{width:min(1280px,calc((100dvh - 150px)*16/9),100%)}.gb-st{width:100%;aspect-ratio:16/9;min-height:0;border-radius:8px;overflow:hidden;background:#17351f}.gb-st>*{display:block;width:100%;height:100%;object-fit:contain}
-.gb-all{width:min(1180px,100%)}.gb-sc{overflow:auto;overscroll-behavior:contain}.gb-all h4{margin:12px 0 7px;font-size:15px}.gb-all h4:first-child{margin-top:0}.gb-all h4 small{color:var(--muted);font-weight:500}.gb-all .gb-row{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .gb-m[hidden]{display:none}.gb-m h4{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}.gb-m h4 small{font-weight:500;color:var(--muted);font-size:13px}
 .gb-mon{margin-bottom:var(--mg,10px)}
 .gb-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gb-3.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.gb-3.n1{grid-template-columns:minmax(0,420px)}
@@ -243,5 +246,5 @@
 @media(max-width:900px){.gb-3,.gb-3.n2{grid-template-columns:minmax(0,1fr)}.gb-row{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}`;
     document.head.appendChild(s);
   }
-  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, _: { move, pick, meaning, why, seasonOf, eventOf, min } };
+  Y.mods.goalbook = { album, thumbs, month: monthCard, year: yearCard, open: big, ofSeason, photos, src, _: { move, pick, meaning, why, seasonOf, eventOf, min } };
 })();
