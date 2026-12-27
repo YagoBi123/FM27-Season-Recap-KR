@@ -1704,6 +1704,8 @@ namespace Yagobi
                 }
                 else if (message == "app:restart") RestartForSetting("화면에서 요청");   // restart-self-v1
                 else if (message == "update:check") CheckUpdate(true);
+                // upd-quiet-v1: the game side saw a new version before the hourly look here (PC log 12-27: up to an hour apart)
+                else if (message == "update:seen") { if (AutoUpdate.Enabled && !_autoBusy && !(_update != null && _update.Newer) && DateTime.UtcNow - _updateAt > TimeSpan.FromMinutes(2)) { YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인"); CheckUpdate(true); } }
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:press") PressUpdate();   // upd-press-v1
                 else if (message == "update:reinstall") StartUpdate(true);

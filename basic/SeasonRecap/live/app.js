@@ -6616,6 +6616,7 @@
     api('/api/update').then(function (u) {
       if (verStale(u)) return;
       try { renderVersion(u); } catch (e) { }
+      try { if (u.available && u.latest && !isOverlay && !isMini && autoUpdOn() && state.updSeen !== u.latest) { state.updSeen = u.latest; hostMessage('update:seen'); } } catch (e) { }   // upd-quiet-v1: the app looks now, not at its next hourly turn
       try { if (u.available && u.latest && !isOverlay && !isMini && state.data && !matchOnNow() && (loadJson('yagobi.bk.upd', {}) || {})[String(state.data.career || state.data.club)] !== String(u.latest)) loadMod('backup', function () { window.YG.mods.backup.updTick(state.data, u); }); } catch (e) { }   // rec-up-v1
       var chip = $('updateChip');
       if (u.available && !chip) {
