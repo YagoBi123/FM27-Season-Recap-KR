@@ -183,7 +183,8 @@ namespace SeasonReview
             for (int i = 0; i < 40; i++) { double u = i * Math.PI / 20, v = (i + 1) * Math.PI / 20; Line(.5f + .13f * (float)Math.Cos(u), .5f + .09f * (float)Math.Sin(u), .5f + .13f * (float)Math.Cos(v), .5f + .09f * (float)Math.Sin(v)); }
 
             var men = new List<MidSpot>(d.Spots); men.Sort((u, v) => v.Y.CompareTo(u.Y));
-            // Cards keep a gap to the next man of their row, and all pictures get shorter together until no card hides another man's name.
+            // A card is a whole square photo with the name and number beside it, so a face is never cut. Cards keep a gap to the
+            // next man of their row, and all of them get smaller together until no card hides another.
             var wides = new float[men.Count]; float squeeze = 1f;
             (float X, float Y, float S) Stand(MidSpot m)   // four or five across stand a little wider than the grass lines
             {
@@ -192,35 +193,36 @@ namespace SeasonReview
             }
             for (int i = 0; i < men.Count; i++)
             {
-                var (ix, _, si) = Stand(men[i]); wides[i] = 126f * Math.Max(.72f, si) + 26f;
-                foreach (var o in men) if (o != men[i] && Math.Abs(o.Y - men[i].Y) < .1f) { float gap = Math.Abs(Stand(o).X - ix) - 6f; if (gap > 0f) wides[i] = Math.Min(wides[i], Math.Max(84f, gap)); }
+                var (ix, _, si) = Stand(men[i]); wides[i] = 186f * Math.Max(.78f, si);
+                foreach (var o in men) if (o != men[i] && Math.Abs(o.Y - men[i].Y) < .1f) { float gap = Math.Abs(Stand(o).X - ix) - 6f; if (gap > 0f) wides[i] = Math.Min(wides[i], Math.Max(96f, gap)); }
             }
-            (float L, float T, float P, float N) Box(int i) { var (bx, by, bs) = Stand(men[i]); float bk = Math.Max(.72f, bs), p = 64f * bk * squeeze, n = 32f * bk; return (bx - wides[i] / 2f, Math.Max(y + 8f, by - p - n - 5f), p, n); }
+            (float L, float T, float P) Box(int i) { var (bx, by, bs) = Stand(men[i]); float p = Math.Min(84f * Math.Max(.78f, bs), wides[i] * (wides[i] < 118f ? .4f : .45f)) * squeeze; return (bx - wides[i] / 2f, Math.Max(y + 8f, by - p - 5f), p); }
             bool Hidden()
             {
                 for (int i = 0; i < men.Count; i++) for (int j = i + 1; j < men.Count; j++)
                 {
                     var far = Box(i); var close = Box(j);
-                    if (far.L < close.L + wides[j] && close.L < far.L + wides[i] && close.T < far.T + far.P + far.N + 2f && far.T + far.P < close.T + close.P + close.N) return true;
+                    if (far.L < close.L + wides[j] && close.L < far.L + wides[i] && close.T < far.T + far.P + 2f && far.T < close.T + close.P) return true;
                 }
                 return false;
             }
-            while (squeeze > .5f && Hidden()) squeeze -= .05f;
+            while (squeeze > .7f && Hidden()) squeeze -= .05f;
             for (int at = 0; at < men.Count; at++)
             {
                 var m = men[at];
-                var (px, py, s) = Stand(m); float k = Math.Max(.72f, s);
-                var (l, t, ph, lh) = Box(at); float cw = wides[at];
+                var (px, py, s) = Stand(m); float k = Math.Max(.78f, s);
+                var (l, t, ph) = Box(at); float cw = wides[at];
                 bool hot = m.Tone > 0; int band = hot ? MidTone(m.Tone) : 0xffffff; float dim = m.Dim ? .55f : 1f; int grass = 0x123f30;
                 if (hot && d.Kind == 2) { Pool(c, px, py, 92f * s + 10f, 24f * s + 4f, band, .9f); Pool(c, px, py, 88f * s + 9f, 21f * s + 3f, 0x1d4a3a, 1f); Pool(c, px, py, 88f * s + 9f, 21f * s + 3f, band, .3f); }
                 else Pool(c, px, py, 56f * k, 11f * k, 0x000000, .35f);
-                if (hot && d.Kind == 2) Plate(c, l - 3f, t - 3f, cw + 6f, ph + lh + 6f, 11f, band);
-                Plate(c, l, t, cw, ph + lh, 9f, Mix(grass, band, dim));
-                GradPlate(c, l, t, cw, ph, 9f, Mix(grass, 0x2a4c86, dim), Mix(grass, 0x122a54, dim), false, 9f);
-                Say(c, m.Letter ?? "", 800, 42f * k * (squeeze + 1f) / 2f, px, t, ph, Mix(grass, 0xa9c1ec, dim), 1);
-                if (m.Face != null) slots.Add(new Slot { Kind = m.Dim ? "cutdim" : "cut", Id = m.Face, X = l, Y = t, W = cw, H = ph });
-                float fs = Math.Max(13f, 17.6f * k * Math.Min(1f, cw / (112f * k + 26f))), vw = Measure(m.Value ?? "", 800, fs), room = cw - 14f - vw - 4f, ns = Math.Max(12f, Math.Min(fs, fs * room / Math.Max(1f, Measure(m.Name ?? "", 700, fs))));
-                Say(c, m.Name ?? "", 700, ns, l + 7f, t + ph, lh, MidInk, 0, room); Say(c, m.Value ?? "", 800, fs, l + cw - 7f, t + ph, lh, MidInk, 2);
+                if (hot && d.Kind == 2) Plate(c, l - 3f, t - 3f, cw + 6f, ph + 6f, 11f, band);
+                Plate(c, l, t, cw, ph, 9f, Mix(grass, band, dim));
+                GradPlate(c, l, t, ph, ph, 9f, Mix(grass, 0x2a4c86, dim), Mix(grass, 0x122a54, dim), false);
+                Say(c, m.Letter ?? "", 800, ph * .56f, l + ph / 2f, t, ph, Mix(grass, 0xa9c1ec, dim), 1);
+                if (m.Face != null) slots.Add(new Slot { Kind = m.Dim ? "cutdim" : "cut", Id = m.Face, X = l, Y = t, W = ph, H = ph });
+                float tx = l + ph + 7f, room = cw - ph - 11f, fs = Math.Max(13f, 17.5f * k), ns = Math.Max(11f, Math.Min(fs, fs * room / Math.Max(1f, Measure(m.Name ?? "", 700, fs))));
+                float vs = Math.Max(17f, 25f * k), high = ph * .46f; vs = Math.Min(vs, vs * room / Math.Max(1f, Measure(m.Value ?? "", 800, vs)));
+                Say(c, m.Name ?? "", 700, ns, tx, t + ph * .07f, high - 2f, MidInk, 0, room); Say(c, m.Value ?? "", 800, vs, tx, t + ph * .47f, high, MidInk, 0);
             }
             if (d.Spots.Length == 0) Say(c, "선발 기록을 아직 읽지 못했어요", 700, 20, cx, y + 40f, 30f, 0xffffff, 1);
         }
