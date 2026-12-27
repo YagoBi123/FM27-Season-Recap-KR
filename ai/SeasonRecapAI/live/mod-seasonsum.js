@@ -1,4 +1,4 @@
-/* season-sum-v1 · what the three broadcast-style looks of the 시즌 결산 share (mod-seasontile.js, mod-seasoncard.js, mod-seasonair.js):
+/* season-sum-v1 · what the broadcast-style looks of the 시즌 결산 share (mod-seasontile.js, mod-seasoncard.js, mod-seasonair.js, mod-seasonstudio.js):
    the season worked out once as plain figures, the pieces they draw with, the page frame and the '모든 기록' panels.
    The league reads and sums come from mod-seasondata.js. Every tile is designed at one size and drawn as large as its place allows:
    inside a tile write 24u instead of 24px. A figure that is not known leaves its tile out and the others take the room. No chances or odds here. */
