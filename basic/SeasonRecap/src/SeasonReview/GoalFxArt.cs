@@ -340,12 +340,30 @@ namespace SeasonReview
                 int i = y * g.W + x, v = _b[g.At + (i >> 1)];
                 return ((i & 1) == 0 ? v >> 4 : v & 15) / 15f;
             }
+            internal GoalBarInk.Shape Shape(in Glyph g)
+            {
+                var a = new byte[g.W * g.H];
+                for (int i = 0; i < a.Length; i++) { int v = _b[g.At + (i >> 1)]; a[i] = (byte)(((i & 1) == 0 ? v >> 4 : v & 15) * 17); }
+                return new GoalBarInk.Shape(g.W, g.H, a);
+            }
             internal float Sample(in Glyph g, float x, float y)
             {
                 int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
                 float fx = x - x0, fy = y - y0;
                 return (At(g, x0, y0) * (1f - fx) + At(g, x0 + 1, y0) * fx) * (1f - fy) + (At(g, x0, y0 + 1) * (1f - fx) + At(g, x0 + 1, y0 + 1) * fx) * fy;
             }
+        }
+
+        // goal-bar-v1: one letter as a shape the bar can turn and scale, in parts of an em. Made once.
+        private readonly Dictionary<(string, char), GoalBar.Glyph?> _barLetters = new();
+        internal GoalBar.Glyph? BarLetter(string face, char c)
+        {
+            if (_barLetters.TryGetValue((face, c), out var made)) return made;
+            if (_fonts.TryGetValue(face, out var font) && font.Map.TryGetValue(c, out var g))
+            {
+                float e = g.Em; made = new GoalBar.Glyph(font.Shape(g), g.Adv / e, g.Ox / e, g.Top / e, g.W / e, g.H / e);
+            }
+            return _barLetters[(face, c)] = made;
         }
 
         private sealed class Letter { internal Font Font; internal Glyph G; internal float X, Top, W, H, X0, X1; }
