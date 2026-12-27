@@ -119,12 +119,14 @@ namespace SeasonReview
     internal sealed class CastLead : CastList
     {
         private const float Mine = 42;
+        internal const float Tallest = Top + 4 * High + Mine - High + 6; internal const double Shortest = 3.7;
+        internal bool WithGoal;   // lead-with-goal-v1: up beside the GOAL, never longer than it
         internal CastLead(CastStore.Show s) { Kind = "lead"; S = s; Length = 5.6f; }
         internal override float Still => 3f;
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             var l = CastSheet.Of(S.League, c); float h = Top + S.Rows.Count * High + (S.Rows.Exists(r => r.On == 1) ? Mine - High : 0) + 6, e = Ease(t, 0, .35f), x = 14 - 40 * (1 - e), y = 620 - h;
-            var (x0, w) = Plate(k, l, "득점", x, y, h, e); Rows(k, l, x0, y + Top, w, Mine, Face, t, .9f, e);
+            var (x0, w) = Plate(k, l, "득점 순위", x, y, h, e); Rows(k, l, x0, y + Top, w, Mine, Face, t, .9f, e);
         }
     }
 

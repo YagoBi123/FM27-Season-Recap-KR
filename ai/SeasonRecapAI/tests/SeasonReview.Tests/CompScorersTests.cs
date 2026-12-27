@@ -95,5 +95,18 @@ namespace SeasonReview.Tests
             Assert.True(CompScorers.Wants(day.AddDays(-1), true));   // another day: read again
             LiveHub.SetNextMatchDay(DateTime.MinValue);
         }
+
+        [Fact]
+        public void TheRankingBesideTheGoalKeepsClearAndIsOfThisGoal()
+        {
+            var grip = new CastGrip(); var at = grip.Corner(CastList.Wide, CastLead.Tallest); Assert.Equal((14f, 620f, 356f), (at.X, at.Y + at.H, at.W));
+            Assert.False(at.Meets(new CastGrip.Area { X = 0, Y = 38, W = 338, H = 282 }));   // the scorer card and the plate as jacob had them, 12-28
+            Assert.False(at.Meets(new CastGrip.Area { X = 485, Y = 303, W = 557, H = 67 * 1.9f })); Assert.True(at.Meets(new CastGrip.Area { X = 14, Y = 340, W = 338, H = 282 }));
+            grip.Read("corner 900 300 1.5"); at = grip.Corner(100, 100); Assert.Equal((900f, 150f, 150f), (at.X, at.Y, at.W));
+
+            CastStore.Clear(); string key = "g" + Guid.NewGuid();
+            Assert.True(CastStore.Receive("{\"show\":{\"key\":\"" + key + "\",\"kind\":\"lead\",\"goal\":1,\"rows\":[{\"a\":\"1\",\"w\":9,\"x\":8},{\"a\":\"2\"},{\"a\":\"3\"}]}}"));
+            CastStore.DropGoal(4000); Assert.True(CastStore.Has("lead")); CastStore.DropGoal(); Assert.False(CastStore.Has("lead")); CastStore.Clear();
+        }
     }
 }

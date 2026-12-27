@@ -203,8 +203,7 @@
     if (!S.on.lead) return drop('switched off in the settings');
     if (q.board === undefined) { q.board = ofComp(d, m, X, q); if (q.board === undefined) { if (now - q.scored > 30000) skip('the page has not loaded the boards yet'); return; } if (q.board && us + them > 0 && !q.board.pre) { q.board = null; q.noBoard = 'the board was read today, after a goal had fallen'; } }   // they may be in it
     if (!q.board) return drop(q.noBoard || X.leadWhy && X.leadWhy() || 'no board of the scorers');
-    if (!q.scored || now - q.scored < 10000) return;   // the names come a little later, and our place in the table goes first
-    if (q.next && S.on.tower && !X.rank() && now - q.scored < 20000) return;
+    if (!q.scored || now - q.scored < 1200) return;   // lead-with-goal-v1 (jacob 12-28): beside the GOAL, so as soon as FM names him; our place in the table comes after it
     var ev = ((X.mem(m) || {}).ev || []).filter(function (e) { return e && e.k === 'goal'; }), mine = ev.filter(function (e) { return !!e.home === q.mine; }).sort(function (a, b) { return (+a.t || 0) - (+b.t || 0); }), g = mine[mine.length - 1];
     if (mine.length !== us || !g || !g.who && !g.og) { if (now - q.scored > 30000) drop('no scorer after 30 s: ' + mine.length + ' goals of ours known, score says ' + us); return; }
     if (g.og) return drop('an own goal');

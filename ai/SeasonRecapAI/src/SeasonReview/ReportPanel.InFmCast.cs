@@ -111,7 +111,7 @@ namespace SeasonReview
                 bool gone = _cast is CastDuel ? !CastBefore(m) : _cast is not (null or CastRace or CastBoard or { Break: true }) && (m.done || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period));
                 if (gone && _castAt > now.AddSeconds(CastScene.Leave - _cast.Length)) _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
                 bool away = IsInFmMomentShowing || _open || _pkVisible || R3KickHold() && _cast is not (CastXi or CastDuel);
-                if (_cast != null && (away || IsInFmGoalShowing && _cast is not CastBoard || !IsInFmGoalShowing && _cast is CastBoard)) CutCast(now);
+                if (_cast != null && (away || IsInFmGoalShowing && _cast is not (CastBoard or CastLead { WithGoal: true }) || !IsInFmGoalShowing && _cast is CastBoard or CastLead { WithGoal: true })) CutCast(now);
                 if (_cast is { Grass: true } && !CastOnGrass(m)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
                 if (look && chat) { if (m.done || GoalReplay || _pkVisible || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
                 if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
@@ -294,7 +294,8 @@ namespace SeasonReview
                 if (_castGoalKey != LabGoalKey)
                 {
                     _castGoalKey = LabGoalKey; _castGoalOurs = !_igTheirs; _castGoalKick = KickWatch.Last; _castNextPath = now.AddSeconds(.5);
-                    _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; _castFilmDone = _castPathDone = _castPathSaid = false; _castPathWhy = "never looked"; _castFilmStay.Start(-1, -1); CastStore.DropGoal();
+                    _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; _castFilmDone = _castPathDone = _castPathSaid = false; _castPathWhy = "never looked"; _castFilmStay.Start(-1, -1); CastStore.DropGoal(4000);
+                    if (_cast is CastLead old) old.WithGoal = false;   // the ranking of the goal before
                 }
                 _castGoalGone = now;
                 if (_castGoalOurs && now >= _castNextPath && _goalPair is { Theirs: false, Scorer.No: > 0 } his && his.Kind != GoalPair.GoalKind.Own) NoteCastGoalShot(his);
@@ -318,7 +319,7 @@ namespace SeasonReview
                 }
                 if (_goalPair is { Scorer.Name.Length: > 0 } g && _castGoalOurs && !g.Theirs) _castFilm = MakeCastFilm(g);
             }
-            else if (IsInFmGoalShowing) { _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; CastStore.DropGoal(); }   // looked at again, or taken back
+            else if (IsInFmGoalShowing) { _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; CastStore.DropGoal(); if (_cast is CastLead old) old.WithGoal = false; }   // looked at again, or taken back
         }
 
         private CastFilm MakeCastFilm(GoalPair g)
@@ -340,7 +341,13 @@ namespace SeasonReview
         {
             if (IsInFmGoalShowing)
             {
-                if (_igMode == IgMode.Band && _castOn.Contains("board") && _igSteps == null && (now - _igShownAt).TotalSeconds is >= 0 and < 1.5) StartCastBoard(now, m);
+                if (_igMode == IgMode.Band && _castOn.Contains("board") && _igSteps == null && (now - _igShownAt).TotalSeconds is >= 0 and < 1.5) { StartCastBoard(now, m); return; }
+                double left = CastStore.Has("lead") ? LeadLeft(now, m) : 0;   // lead-with-goal-v1
+                if (left > 0 && _castOn.Contains("lead") && CastStore.Take(s => s.Kind == "lead" && s.Goal && _goalPair is { Scorer.Name.Length: > 0 } his && CastName(s.Title) == CastName(his.Scorer.Name)) is { } lead)
+                {
+                    StartCastShow(lead, now, m);
+                    if (_cast is CastLead up) { up.WithGoal = true; up.Length = (float)Math.Min(up.Length, left); }
+                }
                 return;
             }
             bool half = IsHalfTimePeriod(m.period), over = m.done || IsFullTimePeriod(m.period), play = !half && !over, replay = GoalReplay;
@@ -382,6 +389,19 @@ namespace SeasonReview
         }
 
         // goal-why-v1: after some of our goals neither picture came and the log did not say why (7.3.2, 12-27).
+        // lead-with-goal-v1 (jacob 12-28 "이때 왼쪽밑에 동시에 순위변화 나오게할까"): the scorers come up beside our GOAL, and are gone before it, so that the film and the way of the
+        // goal have their moment. Seconds left for them; 0 = not now: a goal of theirs, too short, or the scorer card or the plate stands where they go. Then they come after it, as before.
+        private double LeadLeft(DateTime now, LiveMatch.Detail m)
+        {
+            if (!_castGoalOurs || _igMode != IgMode.Band || _igSteps != null || m.done || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) || _goalPair is not { Theirs: false } g || g.Kind == GoalPair.GoalKind.Own) return 0;
+            double age = (now - _igShownAt).TotalSeconds, left = GoalTotalNow() - age - .2;
+            if (age < .9 || left < CastLead.Shortest || _igCard == null) return 0;
+            float k = PpPanelScale(), u = Mathf.Min(Screen.width / k / CastWide, Screen.height / k / CastHigh);
+            var place = _castGrip.Corner(CastList.Wide, CastLead.Tallest); var r = _igCard.worldBound; if (!float.IsFinite(r.x + r.y + r.width + r.height) || r.width < 2f) return 0;
+            var plate = new CastGrip.Area { X = r.x / u, Y = r.y / u, W = r.width / u, H = r.height * 1.9f / u };   // with the names under it
+            return place.Meets(plate) || place.Meets(CastScorerArea(new CastView { K = k, U = u })) ? 0 : left;
+        }
+
         private int _castWhys; private string _castPathWhy = "";   // path-why-v1: what was missing for the way of the goal (PC 12-27: none after a goal in the 3rd minute)
         private void CastStayed(string kind, bool made, DateTime now, LiveMatch.Detail m)
         {
