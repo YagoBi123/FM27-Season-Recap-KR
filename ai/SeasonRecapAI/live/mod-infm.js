@@ -2769,12 +2769,13 @@
     if (!c || c.old || now < c.at || now - c.at >= 6000) return;
     var red = c.kind === 'red', minute = String(c.min || '').replace(/['’]/g, '′');
     var what = red ? (c.ours ? '우리' : '상대') + ' 퇴장 · ' + ln(c.who) + ' · ' + c.n + '명' :
-      (c.var ? 'VAR · 득점 취소' : c.mean || (c.ours ? '득점' : '실점')) + '  ' + c.hs + ' – ' + c.as;
+      (c.var ? '득점 취소' :   // the score went back: FM does not say if it was the flag or VAR
+        c.mean || (c.ours ? '득점' : '실점')) + '  ' + c.hs + ' – ' + c.as;
     var now2 = red ? (Y.spoilSc ? Y.spoilSc(m, true) : m) : c;
     out.push({ id: 'strip', kind: 'strip', at: c.at, key: [matchKey(m), c.at, red ? 'red' : what].join('|'),
       sub: (minute + '  ' + what).trim(), goalPin: !red && !c.var, ttl: 6,
       // line-v1: the same in pieces, for the thin line of the quiet board
-      line: { tab: red ? '퇴장' : c.var ? 'VAR' : c.ours ? '골' : '실점', warn: !!(red || c.var), name: red ? ln(c.who) : c.var || !c.who || /[?？]/.test(c.who) ? '' : ln(c.who), min: minute,
+      line: { tab: red ? '퇴장' : c.var ? '취소' : c.ours ? '골' : '실점', warn: !!(red || c.var), name: red ? ln(c.who) : c.var || !c.who || /[?？]/.test(c.who) ? '' : ln(c.who), min: minute,
         note: red ? (c.ours ? '우리 ' : '상대 ') + c.n + '명' : c.var ? '득점 취소' : c.mean || '', score: now2.hs + ':' + now2.as, home: cn(m.home), away: cn(m.away) } });
   }
 

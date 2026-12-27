@@ -75,6 +75,7 @@ namespace SeasonReview
 
         internal static float Pose(in Part p, float t) => p.Move == Move.None ? 1f : p.Move == Move.Pop ? Back((t - p.At) / p.For) : Out((t - p.At) / p.For);
 
+        internal static Picture Blank(float scale, Tone tone) => Plate(scale, tone).Done();
         /// <summary>The plate every card starts from, with rounded corners.</summary>
         private static Canvas Plate(float scale, Tone tone)
         {
