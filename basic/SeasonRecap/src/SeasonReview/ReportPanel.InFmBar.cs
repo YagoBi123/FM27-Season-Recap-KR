@@ -19,7 +19,7 @@ namespace SeasonReview
         private sealed class BarShow
         {
             internal string Kind, Plate, Say = ""; internal int Home, Away, Crest = -1;   // Crest: the one club this is about (0 home, 1 away), -1 = both
-            internal readonly DateTime Asked = DateTime.UtcNow; internal double Wait = 12, Delay;
+            internal DateTime Asked = DateTime.UtcNow; internal bool Again; internal double Wait = 12, Delay;
             internal Action<GoalBar> Set; internal string[] Lines = Array.Empty<string>();
             internal readonly List<BarFoot> Foot = new(); internal float FootX, FootW, FootH = 52f, FootAt; internal bool Accent;
             internal ArtworkImage Off, On; internal byte[] Trophy, Badge; internal string Comp;
@@ -35,7 +35,7 @@ namespace SeasonReview
         private readonly List<object> _barKept = new(); private readonly List<LabPart> _barWords = new(), _barFeet = new(); private readonly List<Label> _barWordText = new(), _barFootText = new(); private int[] _barInk = Array.Empty<int>();
         private Texture2D _barTrophyTex, _barBadgeTex; private readonly Texture2D[] _barClub = new Texture2D[2]; private Task<ArtworkPixels[]> _barClubJob; private ArtworkImage[] _barClubArt; private string _barClubOf;
         private readonly List<BarShow> _barQueue = new(4); private BarShow _barNow; private Task<BarMade> _barJob; private BarMade _barMade;
-        private DateTime _barLook, _barBegan, _barTick, _barGone, _barEnded; private float _barLength, _barU, _barW, _barH; private bool _barPlaying, _barCutShort;
+        private DateTime _barLook, _barBegan, _barTick, _barGone, _barEnded; private float _barLength, _barU, _barW, _barH; private bool _barPlaying, _barCutShort; private BarShow _barUnread;
         private string _barMatch, _barTold; private bool _barKicked, _barSeen, _barPensTold, _barPensShut; private readonly HashSet<string> _barReds = new();
 
         /// <summary>A bar of this kind is on the screen.</summary>
@@ -150,6 +150,7 @@ namespace SeasonReview
             if (show == null) return;
             if (show.Kind == "pens") _barQueue.Clear(); else if (_barNow?.Kind == "pens" && show.Kind != "title") return;
             if (show.Kind is "half" or "full") _barQueue.RemoveAll(b => b.Kind is "sub" or "red");   // old news by then
+            if (show.Kind is "sub" or "red") show.Wait = 25;   // a goal scene of ours can take that long
             if (_barQueue.Count < 4) _barQueue.Add(show);
         }
 
@@ -347,8 +348,12 @@ namespace SeasonReview
                 if (off) BarSwitch(show.Kind);
                 EndBar(now); return;
             }
-            if (_open || age >= _barLength) { EndBar(now); return; }
-            if (!_barCutShort && show.Kind != "pens" && (IsInFmGoalShowing || IsInFmMomentShowing || !_barsOn)) { _barCutShort = true; _barLength = Math.Min(_barLength, age + .56f); }   // a goal goes first: it closes at once, in its own way
+            if (_open || age >= _barLength)
+            {
+                var unread = _barUnread; EndBar(now); if (unread == null || _open || _barQueue.Count >= 4) return;
+                unread.Again = true; unread.Asked = now; unread.Wait = 40; _barQueue.Insert(0, unread); Plugin.L.LogInfo("[bar] " + unread.Kind + " was cut before it could be read: once more after the goal"); return;   // bar-again-v1
+            }
+            if (!_barCutShort && show.Kind != "pens" && (IsInFmGoalShowing || IsInFmMomentShowing || !_barsOn)) { _barCutShort = true; _barUnread = _barsOn && !show.Again && show.Kind is "sub" or "red" && age < 3f ? show : null; _barLength = Math.Min(_barLength, age + .56f); }   // a goal goes first: it closes at once, in its own way
             if (BarMover(show).Placing && _barLength - age is > .6f and < 1.4f) _barLength = age + 1.4f;   // it waits while it is being moved
             PlayBar(show, age);
             if (_barMoved) BarMover(show).Tick(this, "", true, null);
@@ -477,7 +482,7 @@ namespace SeasonReview
         {
             _barLength = _barMade.Scene.Bar.Span; _barBegan = _barTick = now; _barCutShort = _barOffAsk = _barCloseAsk = false; _barPlaying = true;
             PlaceBar(show); SetScorerDisplay(_barRoot, true); if (show.Kind == "pens") _pkNextLook = DateTime.MinValue;
-            Plugin.L.LogInfo(FormattableString.Invariant($"[bar] {_barArt.Id} {show.Plate} up {(now - show.Asked).TotalSeconds:0.0} s after it was known"));
+            Plugin.L.LogInfo(FormattableString.Invariant($"[bar] {_barArt.Id} {show.Plate} up {(now - show.Asked).TotalSeconds:0.0} s after it was known, FM's clock {LiveMatch.MatchNow?.time}"));
         }
 
         /// <summary>Where a bar of this kind stands and one of its units, in units of the panel. The mockups were drawn on 1600 x 900.</summary>
@@ -540,7 +545,7 @@ namespace SeasonReview
         private void EndBar(DateTime now)
         {
             if (_barMoved && _barNow != null) { try { BarMover(_barNow).Detach(); } catch (Exception) { } }
-            _barMoved = _barPlaying = false; _barNow = null; _barMade = null; _barJob = null; _barEnded = now; _barTrophyH = 0f;
+            _barMoved = _barPlaying = false; _barNow = _barUnread = null; _barMade = null; _barJob = null; _barEnded = now; _barTrophyH = 0f;
             if (_barCard != null) _barCard.Box.pickingMode = PickingMode.Ignore; if (_barRoot != null) SetScorerDisplay(_barRoot, false);
             if (_barHolder != null) try { _barHolder.style.opacity = new StyleFloat(1f); _barHolder.style.scale = new StyleScale(new Scale(Vector3.one)); _barHolder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
         }
