@@ -160,13 +160,13 @@ namespace SeasonReview
             if (_subWriter.Busy || _continueWriter.Busy || _inboxReader.Busy || OfficeHost.Busy) return "FM에 일을 보내는 중";
             if (_reader.Busy || _flagReader.Busy || _lab?.Working == true) return "읽는 중";
             if (UiSpy.Active) return "UI 기록(테스트) 켜짐";
-            if (SlowPlay.Active) return "느린 화면이 켜져 있음";
             return null;
         }
 
         /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
         public void Shutdown()
         {
+            SlowPlay.Drop();
             LiveServer.CurrentLeague = null;
             try { _reader.Cancel(); } catch (Exception) { }
             try { _flagReader.Cancel(); } catch (Exception) { }   // flags-side-v1 (Fable FIX-1)

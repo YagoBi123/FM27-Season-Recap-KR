@@ -15,8 +15,15 @@ namespace SeasonReview
         private static HarmonyLib.Harmony _hook; private static bool _failed;
         private static int _asked; private static float _fast, _slow;
 
-        /// <summary>FM's own code goes through here now: the core is not swapped then.</summary>
-        internal static bool Active => _hook != null;
+        /// <summary>
+        /// Before another core takes over (never in a match): FM's code goes its own way again, and the new core sets its own hook when it needs one.
+        /// Should that fail, the old hook changes nothing any more: its clock stands, and a core that was replaced stays loaded.
+        /// </summary>
+        internal static void Drop()
+        {
+            Clock.Reset(); var hook = _hook; _hook = null; if (hook == null) return;
+            try { hook.UnpatchSelf(); Plugin.L.LogInfo("[slow] hook off"); } catch (Exception e) { Plugin.L.LogWarning("[slow] hook stays, idle: " + e.GetBaseException().Message); }
+        }
 
         internal static bool Hook()
         {
