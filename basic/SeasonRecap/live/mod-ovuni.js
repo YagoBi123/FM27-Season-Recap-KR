@@ -8,26 +8,26 @@
   // Broadcast window only. CSS nesting keeps each rule inside the existing shell.
   if (document.documentElement.classList.contains("overlay") && !document.getElementById("yg-fan-paper")) {
     var sheet = document.createElement("style"); sheet.id = "yg-fan-paper"; sheet.textContent = `
-/* Chat, alert and supporter strip share the paper of the existing 'other' slot.
+/* The chat stays up all match, so its ground is dark in every look; the look of the 'other' slot colours the head strip, names and buttons.
    Do not change an independently worn frame, compact chat or the user's opacity. */
-body:not([data-ys-other]) #ovFan,body[data-ys-other="muk"] #ovFan{--yf-paper:#160824;--yf-ink:#f4f6f9;--yf-hot:#ff6fa3;--yf-alt:#ffc84a;--yf-cell:#2f1846;--yf-line:#7c5a99;--yf-band:linear-gradient(100deg,#6a1fa8,#76235f);--yf-title:#ffffff;--yf-radius:8px;}
+body:not([data-ys-other]) #ovFan,body[data-ys-other="muk"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ff6fa3;--yf-alt:#ffc84a;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:linear-gradient(100deg,#6a1fa8,#76235f);--yf-title:#ffffff;--yf-radius:8px;}
 body[data-ys-other="najeon"] #ovFan{--yf-paper:#1b0e0d;--yf-ink:#f8efdc;--yf-hot:#8fe8d4;--yf-alt:#e9cf8c;--yf-cell:#2f1a16;--yf-line:#8a6a38;--yf-band:linear-gradient(100deg,#0a2420,#0f302b);--yf-title:#f8efdc;--yf-radius:4px;}
-body[data-ys-other="isle"] #ovFan{--yf-paper:#f5f1f8;--yf-ink:#2a0a33;--yf-hot:#6a1fc0;--yf-alt:#0b6f8f;--yf-cell:#ece4f1;--yf-line:#d9cbe0;--yf-band:linear-gradient(100deg,#05e3ff,#5aa0ff 60%,#9872ed);--yf-title:#37003c;--yf-radius:8px;}
-body[data-ys-other="nova"] #ovFan{--yf-paper:#070c47;--yf-ink:#ffffff;--yf-hot:#7ff0ff;--yf-alt:#ffd9f2;--yf-cell:#111a78;--yf-line:#3546b4;--yf-band:linear-gradient(95deg,#0a17b0,#1326e6);--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="roar"] #ovFan{--yf-paper:#1a1a1b;--yf-ink:#ffffff;--yf-hot:#ff8a3c;--yf-alt:#ffd0a0;--yf-cell:#262627;--yf-line:#444446;--yf-band:#0b0b0b;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="road"] #ovFan{--yf-paper:#1a1d1b;--yf-ink:#ffffff;--yf-hot:#2bea5e;--yf-alt:#c8ff9a;--yf-cell:#252a27;--yf-line:#424a45;--yf-band:#0c1a15;--yf-title:#ffffff;--yf-radius:8px;}
-body[data-ys-other="facup"] #ovFan{--yf-paper:#f6f7f8;--yf-ink:#1a1416;--yf-hot:#b00d27;--yf-alt:#1c4f8f;--yf-cell:#e9edef;--yf-line:#cfd7db;--yf-band:#c8102e;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="lcup"] #ovFan{--yf-paper:#ffffff;--yf-ink:#0a1a33;--yf-hot:#0b6b3a;--yf-alt:#0a1a6b;--yf-cell:#f2f6f3;--yf-line:#d2ddd6;--yf-band:#0b4a35;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="shield"] #ovFan{--yf-paper:#b30d18;--yf-ink:#ffffff;--yf-hot:#f3d27a;--yf-alt:#ffffff;--yf-cell:#7a0a12;--yf-line:#d54a53;--yf-band:#7a0a12;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="liga"] #ovFan{--yf-paper:#ffffff;--yf-ink:#0f0e1c;--yf-hot:#cf2a23;--yf-alt:#1f57d6;--yf-cell:#f5f3f3;--yf-line:#dedadb;--yf-band:#0b0a1a;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="copa"] #ovFan{--yf-paper:#ffffff;--yf-ink:#17163d;--yf-hot:#c4001f;--yf-alt:#805d14;--yf-cell:#f5f3f5;--yf-line:#dcd6de;--yf-band:#17163d;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="sce"] #ovFan{--yf-paper:#23103c;--yf-ink:#ffffff;--yf-hot:#ffb347;--yf-alt:#ff976d;--yf-cell:#3d1f61;--yf-line:#614283;--yf-band:#3d1f61;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="seri"] #ovFan{--yf-paper:#ffffff;--yf-ink:#0a1a3c;--yf-hot:#1a4fd0;--yf-alt:#00753c;--yf-cell:#f1f5fb;--yf-line:#d3deec;--yf-band:#1747c8;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="coppa"] #ovFan{--yf-paper:#ffffff;--yf-ink:#16233f;--yf-hot:#00713a;--yf-alt:#137637;--yf-cell:#f3f5f7;--yf-line:#d6dbe1;--yf-band:#0f2247;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="sci"] #ovFan{--yf-paper:#0a35e8;--yf-ink:#ffffff;--yf-hot:#54dcff;--yf-alt:#ffffff;--yf-cell:#071a78;--yf-line:#4667f5;--yf-band:#071a78;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="bund"] #ovFan{--yf-paper:#ececee;--yf-ink:#141414;--yf-hot:#bd0010;--yf-alt:#1f5f9e;--yf-cell:#dfdfe2;--yf-line:#c4c5c8;--yf-band:#2b2c2e;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="pokal"] #ovFan{--yf-paper:#034c43;--yf-ink:#ffffff;--yf-hot:#d9b56a;--yf-alt:#b6f0dc;--yf-cell:#07302f;--yf-line:#377164;--yf-band:#012023;--yf-title:#ffffff;--yf-radius:0px;}
-body[data-ys-other="dsc"] #ovFan{--yf-paper:#15171b;--yf-ink:#ffffff;--yf-hot:#ffce00;--yf-alt:#ffffff;--yf-cell:#282b32;--yf-line:#494d56;--yf-band:#25282e;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="isle"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#5fe6f5;--yf-alt:#ff9cc4;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:linear-gradient(100deg,#05e3ff,#5aa0ff 60%,#9872ed);--yf-title:#37003c;--yf-radius:8px;}
+body[data-ys-other="nova"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#7ff0ff;--yf-alt:#ffd9f2;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:linear-gradient(95deg,#0a17b0,#1326e6);--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="roar"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ff8a3c;--yf-alt:#ffd0a0;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#0b0b0b;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="road"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#2bea5e;--yf-alt:#c8ff9a;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#0c1a15;--yf-title:#ffffff;--yf-radius:8px;}
+body[data-ys-other="facup"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ff8c9b;--yf-alt:#9cc3f5;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#c8102e;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="lcup"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#4fdc8f;--yf-alt:#a9bcff;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#0b4a35;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="shield"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#f3d27a;--yf-alt:#ffb3b8;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#7a0a12;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="liga"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ff8078;--yf-alt:#8fb4ff;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#0b0a1a;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="copa"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ff8a9c;--yf-alt:#e6c06a;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#17163d;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="sce"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ffb347;--yf-alt:#ff976d;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#3d1f61;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="seri"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#8db4ff;--yf-alt:#5fd79c;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#1747c8;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="coppa"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#5fd79c;--yf-alt:#ff9a9f;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#0f2247;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="sci"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#54dcff;--yf-alt:#dcc38a;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#071a78;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="bund"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ff8589;--yf-alt:#9cc3ee;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#2b2c2e;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="pokal"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#d9b56a;--yf-alt:#b6f0dc;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#012023;--yf-title:#ffffff;--yf-radius:0px;}
+body[data-ys-other="dsc"] #ovFan{--yf-paper:#101218;--yf-ink:#f4f6f9;--yf-hot:#ffce00;--yf-alt:#ffffff;--yf-cell:#1e212b;--yf-line:#3b3f4d;--yf-band:#25282e;--yf-title:#ffffff;--yf-radius:0px;}
 html.overlay:not(.ovl-c) body:is(:not([data-ys-other],[class*="ysk-ovset-"],.ysw-ovset),[data-ys-other="muk"],[data-ys-other="najeon"],[data-ys-other="isle"],[data-ys-other="nova"],[data-ys-other="roar"],[data-ys-other="road"],[data-ys-other="facup"],[data-ys-other="lcup"],[data-ys-other="shield"],[data-ys-other="liga"],[data-ys-other="copa"],[data-ys-other="sce"],[data-ys-other="seri"],[data-ys-other="coppa"],[data-ys-other="sci"],[data-ys-other="bund"],[data-ys-other="pokal"],[data-ys-other="dsc"]) #ovRoot #ovFan {
   & > .ov-fan:is(.ygcast,.ovf-chip):not(.ygcf-skin,.ov-fan-sample) {
     color:var(--yf-ink)!important;background:var(--yf-paper)!important;

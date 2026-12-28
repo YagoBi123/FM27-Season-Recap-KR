@@ -142,7 +142,7 @@ namespace SeasonReview
             var l = Sheet(c); float h = Top + S.Rows.Count * High + (S.Rows.Exists(r => r.On == 1) ? Mine - High : 0) + 6, e = Ease(t, 0, .42f), x = 14 - 40 * (1 - e), y = 620 - h;
             if (c.Stroke >= 0) k.Box(x - 1, y - 1, Wide + 2, h + 2, l.Round + 1, c.Stroke, e);
             var (x0, w) = Plate(k, l, "득점 순위", x, y, h, e);
-            Rows(k, l, x0, y + Top, w, Mine, Face, t, .075f, e);
+            Rows(k, l, x0, y + Top, w, Mine, Face, t, .9f, e);
         }
     }
 

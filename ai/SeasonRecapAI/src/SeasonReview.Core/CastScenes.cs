@@ -249,23 +249,22 @@ namespace SeasonReview
             float mx = k.W - CloseIn, my = CloseY - 88 * (1 - e); int line = Hot ? 0xffffff : 0xcfc8d8;
             k.Dot(mx, my, 20, 0xffffff, (Hot ? .3f : .13f) * b); k.Line(mx - 7, my - 7, mx + 7, my + 7, line, b, 2.6f); k.Line(mx + 7, my - 7, mx - 7, my + 7, line, b, 2.6f);
             float cx = k.W - 330, cy = k.H - 84, big = Large ? b : b * (1 - Ease(t, Folds, .3f)), bar = Large ? 0 : Ease(t, Folds + .075f, .42f), room = cx - px - 50;
-            // Limit the backing to the lettering. Its opacity keeps words clear over white kits.
+            // A see-through dark ground as wide as the words keeps them clear over white kits; the film shows through. The bar at its edge is the look's own.
             if (big > .004f)
             {
                 float span = Math.Min(900, Math.Max(Em(Name) * 108, Math.Max(Em(Over), Em(Under)) * 27));
-                k.Box(px - 18, low + 417, span + 36, 215, c.Radius, c.Deep, big);
-                k.Say(Over, px, low + 448, 700, 27, c.Accent, big);
-                k.Say(Name, px, low + 524, 900, 108, c.Text, big);
-                k.Say(Under, px, low + 602, 700, 27, c.Dim, big);
+                k.Box(px - 18, low + 417, span + 36, 215, c.Radius, 0x07060c, .6f * big); k.Box(px - 18, low + 417, 7, 215, 0, c.From, big);
+                k.Say(Over, px, low + 448, 700, 27, c.Lit, big);
+                k.Say(Name, px, low + 524, 900, 108, 0xffffff, big);
+                k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, big);
             }
             float after = Math.Min(room * .4f, Em(Over) * 23) + 22;
             if (bar > .004f)
             {
-                float span = Math.Min(room, Math.Max(Em(Name) * 54, after + Em(Under) * 23));
-                k.Box(px - 12, k.H - 132, span + 24, 116, c.Radius, c.Deep, bar);
-                k.Say(Name, px, k.H - 92, room, 54, c.Text, bar);
-                k.Say(Over, px, k.H - 38, room * .4f, 23, c.Accent, bar);
-                k.Say(Under, px + after, k.H - 38, room - after, 23, c.Dim, bar);
+                k.Box(px - 18, k.H - 124, 7, 104, 0, c.From, bar);
+                k.Say(Name, px, k.H - 92, room, 54, 0xffffff, bar);
+                k.Say(Over, px, k.H - 38, room * .4f, 23, c.Lit, bar);
+                k.Say(Under, px + after, k.H - 38, room - after, 23, 0xf1ecf6, bar);
             }
             if (c.Stroke >= 0) k.Box(cx - 13, cy - 37, 272, 74, c.Radius + 1, c.Stroke, b);
             k.Box(cx - 12, cy - 36, 270, 72, c.Radius, c.From, b);
@@ -284,23 +283,27 @@ namespace SeasonReview
         internal CastXi() { Kind = "xi"; Length = 7.5f; }
         private const float Pad = 10, Gap = 4;
 
-        // Use neighbours' spare width without abbreviating any part of a family name.
+        /// <summary>xi-name-v1 (jacob 12-27): the names of one row in one size that can be read. A long name uses the room its short neighbours leave; where that is not
+        /// enough at 12, a double name gives its first half as a letter (Alexander-Arnold → A-Arnold). Only then the row gets smaller.</summary>
         internal static List<string> Named(List<string> names, List<float> at, float left, float right, out float size)
         {
-            size = 15f;
-            float previous = 0;
-            for (int i = 0; i < names.Count; i++)
+            float Room(List<string> row)
             {
-                float em = Math.Max(.1f, CastInk.Em(names[i]));
-                size = Math.Min(size, (2 * Math.Min(at[i] - left, right - at[i]) - Pad) / em);
-                if (i > 0) size = Math.Min(size, 2 * (at[i] - at[i - 1] - Gap - Pad) / (em + previous));
-                previous = em;
+                float most = 15f, previous = 0;
+                for (int i = 0; i < row.Count; i++)
+                {
+                    float em = Math.Max(.1f, CastInk.Em(row[i])); most = Math.Min(most, (2 * Math.Min(at[i] - left, right - at[i]) - Pad) / em);
+                    if (i > 0) most = Math.Min(most, 2 * (at[i] - at[i - 1] - Gap - Pad) / (em + previous));
+                    previous = em;
+                }
+                return Math.Max(1, most);
             }
-            size = Math.Max(1, size);
-            return names;
+            size = Room(names); if (size >= 12) return names;
+            var says = names.ConvertAll(n => { int cut = n.IndexOf('-'); return cut > 1 && cut < n.Length - 2 && CastInk.Em(n) > 6 ? n[0] + n.Substring(cut) : n; });
+            size = Room(says); return says;
         }
         // The lineup is a snapshot. Positions stay in card coordinates, independent of drag and theme.
-        private readonly List<(Man Man, float X, float Top, float Size)> _seats = new();
+        private readonly List<(Man Man, string Say, float X, float Top, float Size)> _seats = new();
         private void Seat(float gw, float gh, float block)
         {
             _seats.Clear();
@@ -314,7 +317,7 @@ namespace SeasonReview
                 men.Sort((a, b) => a.Side.CompareTo(b.Side));
                 var at = men.ConvertAll(m => gw / 2 + (float)(Math.Clamp((m.Side - 11) / (CastMath.Width - 22), 0, 1) * 2 - 1) * (gw / 2 - 52 - 4f * line / lines.Count));
                 var names = men.ConvertAll(m => m.Name);
-                Named(names, at, 0, gw, out float size);
+                var says = Named(names, at, 0, gw, out float size);
                 if (size < 11f)
                 {
                     // A crowded line shares its width in proportion to the actual name lengths.
@@ -327,10 +330,10 @@ namespace SeasonReview
                         at[i] = sx + width / 2;
                         sx += width;
                     }
-                    Named(names, at, 0, gw, out size);
+                    says = Named(names, at, 0, gw, out size);
                 }
                 float top = 4 + (lines.Count - 1 - line + .5f) * row - block / 2;
-                for (int i = 0; i < men.Count; i++) _seats.Add((men[i], at[i], top, size));
+                for (int i = 0; i < men.Count; i++) _seats.Add((men[i], says[i], at[i], top, size));
             }
         }
         internal override float Still => .5f;
@@ -355,9 +358,8 @@ namespace SeasonReview
             }
             if (_seats.Count != Men.Count) Seat(gw, gh, block);
             int plate = Mix(c.Deep, c.Main, .5f);
-            foreach (var (m, px, py, size) in _seats)
+            foreach (var (m, say, px, py, size) in _seats)
             {
-                string say = m.Name;
                 float q = e, top = gy + py, cx = gx + px, my = top + faceHigh / 2, wide = CastInk.Em(say) * size + Pad, tag = m.Rate.Length == 0 ? 0 : CastInk.Em(m.Rate) * 13.5f + 9, left = cx - (faceHigh + (tag > 0 ? tag + 2 : 0)) / 2, fx = left + faceHigh / 2;
                 k.Box(cx - wide / 2 + 2, top + block - 2.5f, wide - 4, 4, 2, 0x0a2413, .45f * q);   // his shadow on the grass
                 k.Dot(fx, my, faceHigh / 2 + 1.5f, m.Best ? c.To : 0xffffff, q); k.Dot(fx, my, faceHigh / 2, m.Face != null ? 0x55606a : plate, q);
@@ -509,7 +511,7 @@ namespace SeasonReview
                 float cx = at + side / 2, cy = y + 30;
                 if (S.At == 0) { if (face != null) k.Show(face, cx - 25, cy - 25, 50, 50, 0, e); }   // two clubs: the crest as it is
                 else { k.Dot(cx, cy, 26, club, e); k.Dot(cx, cy, 24, dark, e); if (face != null) k.Show(face, cx - 24, cy - 24, 48, 48, 24, e); else if (no > 0) k.Say(no.ToString(), cx - 22, cy, 44, 25, ink, e, 0); }
-                k.Say(name, at + 8, y + 67, side - 16, 16.5f, ink, e, 0); k.Say(job, at + 8, y + 83, side - 16, 14f, ink, e, 0);
+                k.Say(name, at + 5, y + 67, side - 10, 16.5f, ink, e, 0); k.Say(job, at + 8, y + 83, side - 16, 14f, ink, e, 0);
             }
         }
         // "3위" = 3, "7.4" = 7.4

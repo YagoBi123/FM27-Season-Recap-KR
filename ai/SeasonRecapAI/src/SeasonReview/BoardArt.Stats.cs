@@ -57,7 +57,7 @@ namespace SeasonReview
                 {
                     if (string.IsNullOrEmpty(text)) return;
                     float room = x == item ? Item - 8f : x == wellX + wellW / 2f ? wellW - 6f : fr - 6f;
-                    art.BoardWords(c, text, x - room / 2f, top + high / 2f, room, size, weight, ink, weight == 900 ? 2 : 1);
+                    art.BoardWords(c, text, x - room / 2f, top + high / 2f, room, size, weight, ink, 1);
                 }
                 if (Rows.Count > 0)
                 {
