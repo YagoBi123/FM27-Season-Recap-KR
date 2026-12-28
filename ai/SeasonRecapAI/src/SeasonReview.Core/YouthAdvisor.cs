@@ -446,13 +446,16 @@ namespace SeasonReview
                 {
                     string key = (d.Career ?? "") + "|" + (d.CareerStart ?? "") + "|" + (d.Club ?? "");
                     var book = Load(key);
+                    if (book == null) return empty;   // the file is there but cannot be read just now: nothing is written over it
                     bool changed = false;
                     bool first = book.Players.Count == 0;
                     if (first && book.Started == null) { book.Started = Day(d.Date); changed = true; }
                     if (Migrate(book)) changed = true;
+                    if (OneMan(book, d)) changed = true;
                     var everyone = d.YouthPlayers.Select(p => (Player: p, Youth: true))
                         .Concat(d.Players.Where(p => p.Age > 0).Select(p => (Player: p, Youth: false))).ToList();
                     var present = new HashSet<string>(everyone.Select(x => KeyOf(x.Player)), StringComparer.Ordinal);
+                    bool numbered = everyone.Any(x => x.Player.PersonId != null);
                     foreach (var (p, youth) in everyone)
                     {
                         string group = YouthAdvisor.GroupOf(p);
@@ -464,6 +467,7 @@ namespace SeasonReview
                             isNew = true;
                             // A new name: only young players are followed (16-21 in the youth teams, up to 19 in the first team).
                             if (p.Age > (youth ? 21 : 19)) continue;
+                            if (p.PersonId == null && numbered) continue;   // his number comes with a later read
                             e = new Entry
                             {
                                 Key = id, Name = p.Name, FirstSeason = d.Season, FirstAge = p.Age, FirstOverall = overall,
@@ -493,6 +497,94 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { return empty; }
+        }
+
+        /// <summary>
+        /// youth-one-v1 (PC 12-28, a real career file: four men stood twice, once by number and once by name): FM now and then hands over a
+        /// player without his number. He then takes the number the book has for his name, and an entry kept by name alone goes into the numbered
+        /// one. Only when the name is one man's, here and in the book.
+        /// </summary>
+        private static bool OneMan(Book book, SeasonData d)
+        {
+            // The same man may stand in both lists; twice in one list is two men.
+            var twice = new[] { d.YouthPlayers, d.Players }.SelectMany(l => l.Where(p => p.Name != null).GroupBy(p => p.Name, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key)).ToHashSet(StringComparer.Ordinal);
+            var here = d.YouthPlayers.Concat(d.Players).Where(p => p.Name != null && !twice.Contains(p.Name)).GroupBy(p => p.Name, StringComparer.Ordinal)
+                .Where(g => g.Select(p => p.PersonId).Where(id => id != null).Distinct().Count() <= 1 && g.Select(p => p.Age).Distinct().Count() == 1).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+            var known = book.Players.Values.Where(e => e.Name != null && e.PersonId != null).ToLookup(e => e.Name, StringComparer.Ordinal);
+            foreach (var men in here.Values)
+            {
+                if (men.All(p => p.PersonId != null)) continue;
+                var same = known[men[0].Name].Take(2).Where(e => Grown(e, men[0], d.Season)).ToList();
+                if (same.Count == 0 && known[men[0].Name].Any()) continue;   // youth-same-v1: somebody else of that name
+                uint? id = men.Select(p => p.PersonId).FirstOrDefault(x => x != null) ?? (same.Count == 1 ? same[0].PersonId : null);
+                foreach (var p in men) p.PersonId ??= id;
+            }
+            bool changed = false;
+            foreach (var old in book.Players.Values.Where(e => e.PersonId == null && e.Name != null && e.Key == "name:" + e.Name).ToList())
+            {
+                var same = known[old.Name].Take(2).ToList();
+                if (same.Count > 1) continue;
+                if (same.Count == 0)
+                {
+                    // Kept by name so far, and his number is here now: the entry goes on under it.
+                    if (!here.TryGetValue(old.Name, out var men) || men[0].PersonId is not uint id || book.Players.ContainsKey("id:" + id) || !Grown(old, men[0], d.Season)) continue;
+                    book.Players.Remove(old.Key);
+                    old.PersonId = id; old.Key = "id:" + id; book.Players[old.Key] = old;
+                }
+                else
+                {
+                    // youth-same-v1: only while he stands here under that very number and his age fits both; everything the older entry saw goes along.
+                    var e = same[0];
+                    if (!here.TryGetValue(old.Name, out var men) || men[0].PersonId != e.PersonId || !Grown(old, men[0], d.Season) || !Grown(e, men[0], d.Season)) continue;
+                    Join(e, old);
+                    book.Players.Remove(old.Key);
+                }
+                changed = true;
+            }
+            return changed;
+        }
+
+        /// <summary>youth-same-v1: could the man of this entry be this player today? As many years older as seasons have gone by, one either way for a birthday.</summary>
+        internal static bool Grown(Entry e, PlayerSeason p, string season)
+        {
+            if (e.FirstAge <= 0 || p.Age <= 0 || !Year(e.FirstSeason, out int from) || !Year(season, out int now)) return true;
+            return Math.Abs(p.Age - e.FirstAge - (now - from)) <= 1;
+        }
+        private static bool Year(string season, out int year) { year = 0; return season is { Length: >= 4 } && int.TryParse(season.Substring(0, 4), out year); }
+
+        /// <summary>Two entries of one man become one: the earlier first things, the months, loans, moves and seasons of both. Nothing is added up.</summary>
+        private static void Join(Entry e, Entry old)
+        {
+            bool before = string.CompareOrdinal(old.FirstSeason, e.FirstSeason) < 0;
+            if (before)
+            {
+                e.FirstSeason = old.FirstSeason; e.FirstAge = old.FirstAge; e.FirstOverall = old.FirstOverall ?? e.FirstOverall;
+                e.Joined = old.Joined ?? e.Joined; e.Cohort = old.Cohort ?? e.Cohort; e.CohortGuess = old.CohortGuess;
+            }
+            // "~2027/28" and "2027-09-01" both begin with the year; the smaller one came first.
+            static string First(string a, string b) => a == null ? b : b == null ? a : string.CompareOrdinal(b.TrimStart('~'), a.TrimStart('~')) < 0 ? b : a;
+            if (e.FirstApp == null || First(e.FirstApp, old.FirstApp) != e.FirstApp) e.DebutAge = old.DebutAge ?? e.DebutAge;
+            e.DebutSeason = First(e.DebutSeason, old.DebutSeason); e.FirstApp = First(e.FirstApp, old.FirstApp); e.FirstStart = First(e.FirstStart, old.FirstStart);
+            e.FirstGoal = First(e.FirstGoal, old.FirstGoal); e.FirstAssist = First(e.FirstAssist, old.FirstAssist); e.FirstTeamSince = First(e.FirstTeamSince, old.FirstTeamSince);
+            e.Hattrick = First(e.Hattrick, old.Hattrick); e.Captain = First(e.Captain, old.Captain); e.IntDebut = First(e.IntDebut, old.IntDebut); e.Caps ??= old.Caps;
+            if (old.HattrickCount > (e.HattrickCount ?? 0)) e.HattrickCount = old.HattrickCount;
+            if (old.BestScore > (e.BestScore ?? 0)) e.BestScore = old.BestScore;
+            e.LastSeasonOverall ??= old.LastSeasonOverall; e.LastOverall ??= old.LastOverall; e.Last ??= old.Last; e.Count ??= old.Count;
+            if (old.Seasons != null)
+            {
+                e.Seasons ??= new Dictionary<string, SeasonCount>(StringComparer.Ordinal);
+                foreach (var one in old.Seasons) if (!e.Seasons.TryGetValue(one.Key, out var has) || (one.Value?.Apps ?? 0) > (has?.Apps ?? 0)) e.Seasons[one.Key] = one.Value;
+            }
+            if (old.History != null)
+            {
+                var all = (e.History ?? new List<Snapshot>()).Concat(old.History).Where(h => h?.M != null).GroupBy(h => h.M, StringComparer.Ordinal).Select(g => g.First()).OrderBy(h => h.M, StringComparer.Ordinal).ToList();
+                while (all.Count > 14) all.RemoveAt(1);
+                e.History = all;
+            }
+            if (old.Loans != null)
+                e.Loans = (e.Loans ?? new List<LoanMark>()).Concat(old.Loans).Where(l => l != null).GroupBy(l => (l.D, l.Club)).Select(g => g.First()).OrderBy(l => l.D, StringComparer.Ordinal).TakeLast(20).ToList();
+            if (old.Teams != null)
+                e.Teams = (before ? old.Teams.Concat(e.Teams ?? new List<Mark>()) : (e.Teams ?? new List<Mark>()).Concat(old.Teams)).Where(m => m != null).GroupBy(m => (m.D, m.T)).Select(g => g.First()).OrderBy(m => m.D ?? "", StringComparer.Ordinal).TakeLast(12).ToList();
         }
 
         /// <summary>The intake season of a player who was already in the youth teams: 16-year-olds this season, older ones earlier.</summary>
@@ -673,34 +765,45 @@ namespace SeasonReview
 
         private static Book Load(string key)
         {
-            try
+            var all = All(); if (all == null) return null;
+            if (all.TryGetValue(key, out var book) && book?.Players != null)
             {
-                if (File != null && System.IO.File.Exists(File))
-                {
-                    var all = JsonSerializer.Deserialize<Dictionary<string, Book>>(System.IO.File.ReadAllText(File), Options);
-                    if (all != null && all.TryGetValue(key, out var book) && book?.Players != null)
-                    {
-                        book.Players = new Dictionary<string, Entry>(book.Players, StringComparer.Ordinal);
-                        return book;
-                    }
-                }
+                book.Players = new Dictionary<string, Entry>(book.Players, StringComparer.Ordinal);
+                return book;
             }
-            catch (Exception) { }
             return new Book { Key = key };
         }
 
+        /// <summary>
+        /// youth-safe-v1: every career's book in the file. No file = none yet. A file that is broken is put aside (".bad", nothing is lost) and the copy of the
+        /// save before it is read; null = it cannot be opened just now, so this read must not write either.
+        /// </summary>
+        private static Dictionary<string, Book> All()
+        {
+            var none = new Dictionary<string, Book>(StringComparer.Ordinal);
+            if (File == null) return none;
+            foreach (string file in new[] { File, File + ".bak" })
+            {
+                try
+                {
+                    if (!System.IO.File.Exists(file)) continue;
+                    string text = System.IO.File.ReadAllText(file);
+                    if (JsonSerializer.Deserialize<Dictionary<string, Book>>(text, Options) is { } all) return all;
+                    if (file == File) System.IO.File.Copy(file, File + ".bad", true);
+                }
+                catch (JsonException) { try { if (file == File) System.IO.File.Copy(file, File + ".bad", true); } catch (Exception) { return null; } }
+                catch (Exception) { return null; }
+            }
+            return none;
+        }
+
+        private static bool _kept;
         private static void Save(Book book)
         {
             try
             {
                 if (File == null) return;
-                Dictionary<string, Book> all = null;
-                try
-                {
-                    if (System.IO.File.Exists(File)) all = JsonSerializer.Deserialize<Dictionary<string, Book>>(System.IO.File.ReadAllText(File), Options);
-                }
-                catch (Exception) { all = null; }
-                all ??= new Dictionary<string, Book>(StringComparer.Ordinal);
+                var all = All(); if (all == null) return;
                 all[book.Key] = book;
                 // Keep the file small: at most 12 careers and 400 players each.
                 foreach (var extra in all.Keys.Where(k => k != book.Key).Skip(11).ToList()) all.Remove(extra);
@@ -708,7 +811,10 @@ namespace SeasonReview
                     foreach (var old in book.Players.Values.OrderBy(e => e.LastSeason, StringComparer.Ordinal).Take(book.Players.Count - 400).Select(e => e.Key).ToList())
                         book.Players.Remove(old);
                 Directory.CreateDirectory(Path.GetDirectoryName(File));
-                System.IO.File.WriteAllText(File, JsonSerializer.Serialize(all, Options));
+                string temp = File + ".tmp";   // written whole first, so a game that is closed half way leaves the old one
+                System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(all, Options));
+                if (System.IO.File.Exists(File) && !_kept) { System.IO.File.Copy(File, File + ".bak", true); _kept = true; }   // the book as it was before this session
+                System.IO.File.Move(temp, File, true);
             }
             catch (Exception) { }
         }

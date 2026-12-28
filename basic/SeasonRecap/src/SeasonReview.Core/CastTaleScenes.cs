@@ -115,9 +115,9 @@ namespace SeasonReview
     /// <summary>44. 크로스가 떨어진 자리: at half-time, all that were seen.</summary>
     internal sealed class CastCross : CastPlate
     {
-        internal List<CastPlay.Landing> S = new(); internal int Third, Most;
+        internal List<CastPlay.Landing> S = new(); internal int Third, Most; internal bool Late;   // Late: told in the second half, on the pitch
         internal CastCross() { Kind = "cross"; Length = 8f; When = "하프타임"; }
-        internal override bool Break => true;
+        internal override bool Break => !Late;
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             bool lean = Most * 2 > S.Count; var (x, y, e, _) = Head(k, c, (lean ? Most : S.Count) + "번", lean ? Third == 0 ? "왼쪽" : Third == 1 ? "가운데" : "오른쪽" : "고르게", "크로스가 떨어진 자리", "모두 " + S.Count + "번", t); float b = Ease(t, 1.2f, .5f); int foe = Foe(c); var p = new CastPitch(k, x, y + Top, Wide, High - Top, e, 72); p.Ground(10);

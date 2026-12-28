@@ -76,6 +76,26 @@ namespace SeasonReview
                 return Good;
             }
 
+            // grass-cast-v1: the pitch does not move in FM's world, but each look at the running men finds it a little elsewhere; a drawing on the grass would tremble with that. So the good looks are averaged.
+            private int _looks, _apart;
+            internal bool Settled => _looks >= 8;
+            internal void Forget() { _looks = _apart = 0; Off = double.MaxValue; }
+            /// <summary>One more look. hold: something lies on the grass now, so nothing is moved under it.</summary>
+            internal void Take(Fit look, bool hold)
+            {
+                if (!look.Good) return;
+                if (_looks > 0)
+                {
+                    double most = 0, unit = Math.Max(1e-6, Size(Along));
+                    for (int i = 0; i < 4; i++) { double x = i % 2 * Length, y = i / 2 * Width; Place(x, y, 0, out double a, out double b, out double c); look.Place(x, y, 0, out double d, out double e, out double f); most = Math.Max(most, Math.Sqrt((a - d) * (a - d) + (b - e) * (b - e) + (c - f) * (c - f)) / unit); }
+                    if (most > 8) { if (++_apart < 12) return; _looks = 0; }   // again and again far away: another pitch than the one that was learnt
+                    else if (hold) return;
+                }
+                _apart = 0; _looks = Math.Min(_looks + 1, 400); double part = 1.0 / _looks;
+                for (int k = 0; k < 3; k++) { At[k] += (look.At[k] - At[k]) * part; Along[k] += (look.Along[k] - Along[k]) * part; Across[k] += (look.Across[k] - Across[k]) * part; Up[k] += (look.Up[k] - Up[k]) * part; }
+                Off = look.Off;
+            }
+
             private static double Size(double[] v) => Math.Sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         }
 

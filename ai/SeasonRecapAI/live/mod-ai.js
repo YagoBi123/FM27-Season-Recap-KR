@@ -24,6 +24,7 @@
     if (!a || !a.data) return null;
     var o = null; try { o = JSON.parse(a.data); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || !Object.keys(o).length) return null;
+    if (family(id) === 'fanroom') return { o: o, at: a.at, en: a.engine, t: Date.now() };   // fan-room-v1: the room keeps what it uses itself
     var s = store(d); if (s[id] && s[id].raw === a.data) return withObj(s[id]);
     s[id] = { at: a.at || '', en: a.engine || '', t: Date.now(), raw: a.data }; // the text only: parsed again when read
     PARSED[a.data] = o;
@@ -51,7 +52,7 @@
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
-    if (LV === 'rich' && !/^(wt20|look|mytab)[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
+    if (LV === 'rich' && !/^(wt20|look|mytab|fanroom)[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
     Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글', image: img || undefined });
     paint(); pump();
   }
@@ -86,7 +87,7 @@
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
     while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
     if (!Q.length) return;
-    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; if (family(j.id) !== 'wt20') SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
+    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; if (!/^(wt20|fanroom)$/.test(family(j.id))) SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
     fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'piece', id: j.id, task: j.task, text: j.text, timeout: j.wait, image: j.image }) })
       .then(function (r) { return r.json(); })
       .then(function (s) {

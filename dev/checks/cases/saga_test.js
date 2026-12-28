@@ -1,0 +1,37 @@
+// saga-v1 (이어지는 이야기): one story for the 비서, the paper, the fan chat and the goal card; two at most, one place per match, only from the records, and one line when it ends.
+// usage: node saga_test.js <live dir> [port]
+const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
+const LIVE = path.resolve(process.argv[2]), PORT = +(process.argv[3] || 27497), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py'), U = 'http://127.0.0.1:' + PORT;
+const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + t); };
+(async () => {
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ t0: Date.now() / 1000, speed: .22, mode: 'idle', date: '2028-10-19' }));
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' }); for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+  const b = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } }), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.addInitScript(() => { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); });
+  await p.goto(U + '/'); await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.mods.saga, null, { timeout: 60000 }); ok(true, 'L1 홈에서 이야기 파일이 뒤에서 읽혀요');
+  await p.evaluate(() => {
+    const day = i => new Date(Date.UTC(2030, 7, 3 + i * 7)).toISOString().slice(0, 10), opp = ['가시', '나루', '다솔', '라온', '마루', '바람', '사슴', '아람'];
+    window.mk = (career, goals, o = {}) => { // goals[i] = did our striker score in match i
+      const M = goals.map((g, i) => { const home = o.away ? i % 2 === 0 : true, res = o.res ? o.res[i] : g ? 'W' : 'D'; return { date: day(i), opp: o.opp || opp[i % 8] + (i > 7 ? '2' : ''), home, comp: '프리미어 리그', lg: true, res, gf: res === 'W' ? 2 : 1, ga: res === 'L' ? 2 : 1, season: '2030/31' }; });
+      const d = { club: '레이턴', career, season: '2030/31', gameDate: new Date(Date.parse(M[M.length - 1].date) + 864e5).toISOString().slice(0, 10), recent: M.slice().reverse().slice(0, 5), version: career + goals.length, table: [], injuries: o.hurt ? [{ player: 'Bram Tusveld' }] : [], squad: [{ id: 1, name: 'Bram Tusveld', pos: 'ST', goals: 8 }, { id: 2, name: 'Ian Keep', pos: 'GK', keeper: true }], next: [{ date: day(goals.length), opp: o.next || opp[goals.length % 8] + (goals.length > 7 ? '2' : ''), home: !o.away, league: true, comp: '프리미어 리그' }], friendlies: [], roundFx: [] };
+      const U = YG_COH(); U.saveJson('yagobi.perf.' + career + '|레이턴|2030/31', { snap: {}, last: 'x', games: M.map((m, i) => ({ id: m.date + '|' + m.opp, date: m.date, opp: m.opp, res: m.res, comp: m.comp, ps: [{ n: 'Bram Tusveld', g: goals[i] ? 1 : 0, a: 0, m: 90, r: 7 }] })).reverse() }); window.LOG = M;
+      const K = Object.keys(localStorage).filter(k => k.includes(career) && /matchlog/.test(k)); K.forEach(k => localStorage.removeItem(k)); localStorage.setItem('yagobi.matchlog.' + career, JSON.stringify(M)); return d; };
+  });
+  const st = await p.evaluate(() => { const S = YG.mods.saga, d = mk('sg1', [1, 0, 0]); S.tick(d); return S.now(d).length; }); ok(st === 0, 'S1 두 경기 무득점은 아직 이야기가 아니에요');
+  // the same career, match by match: 3, 4, 5, 6 without a goal, then the goal
+  const R = await p.evaluate(() => { const S = YG.mods.saga, out = []; for (let k = 3; k <= 6; k++) { const d = mk('sg2', [1, ...Array(k).fill(0)]); S.tick(d); const g = d.next[0], P = ['next', 'paper', 'chat'].filter(w => S.line(d, w, g)); out.push([S.now(d).map(x => x.t + x.n + x.v).join(), P.join(), S.line(d, 'next', g) || S.line(d, 'paper', g) || S.now(d)[0].said.chat[1]]); }
+    const d = mk('sg2', [1, 0, 0, 0, 0, 0, 0, 1]); S.tick(d); return { out, end: S.ended(d, d.recent[0]), season: S.season(d, '2030/31').length, now: S.now(d).length }; });
+  ok(R.out.map(x => x[0]).join('|') === 'dry3biseo|dry4paper|dry5chat|dry6biseo', 'S2 세 경기째부터 비서, 신문, 채팅 차례로 한 곳에서만: ' + R.out.map(x => x[0]).join(' ')); ok(R.out.every(x => x[1].split(',').length === 1), 'S3 한 경기에 한 곳'); console.log('   ' + R.out.map(x => x[2]).join('\n   '));
+  ok(R.end.length === 1 && R.end[0].t === 'Tusveld, 7경기 만에 터졌다' && R.end[0].m === 'OOOOOO' && R.season === 1 && !R.now, 'S4 터진 날 한 줄로 끝나고 시즌에 남아요: ' + JSON.stringify(R.end));
+  const o = await p.evaluate(() => { const S = YG.mods.saga, r = {}; let d = mk('sg3', [1, 1, 1, 1], { opp: '빌라', next: '빌라', res: ['L', 'D', 'L', 'L'] }); S.tick(d); r.opp = S.now(d); r.line = r.opp.map(x => x.said.biseo + ' / ' + x.said.paper); d = mk('sg3', [1, 1, 1, 1, 1], { opp: '빌라', next: '가시', res: ['L', 'D', 'L', 'L', 'W'] }); r.oend = S.ended(d, d.recent[0]).map(x => x.t);
+    d = mk('sg4', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], { away: 1, res: ['W', 'L', 'W', 'D', 'W', 'L', 'W', 'L', 'D', 'L'] }); d.next[0].home = false; S.tick(d); r.away = S.now(d).map(x => x.t + x.n + ' ' + x.said.biseo); d = mk('sg5', [1, 0, 0, 0, 0], { hurt: 1 }); S.tick(d); r.hurt = S.now(d).length;
+    d = mk('sg6', [0, 0, 0, 0, 0], { opp: '빌라', next: '빌라', res: ['L', 'D', 'L', 'L', 'L'] }); d.squad[0].goals = 0; S.tick(d); r.two = S.now(d).map(x => x.t + ':' + x.v); r.long = [].concat(...S.now(d).map(x => x.said.chat)).filter(t => t.length > 26); return r; });
+  ok(o.opp.length === 1 && /네 번 만나/.test(o.line[0]) && o.oend[0] === '빌라를 다섯 번째 만남에서 처음 이겼다', 'S5 한 번도 못 이긴 상대: ' + o.line + ' → ' + o.oend); ok(o.away.some(x => /^away5/.test(x)), 'S6 원정에서만 약한 팀: ' + o.away); ok(!o.hurt, 'S7 다친 선수 이야기는 꺼내지 않아요');
+  ok(o.two.length === 2 && new Set(o.two.map(x => x.split(':')[1])).size === 2 && !o.long.length, 'S8 두 개까지, 서로 다른 곳에서: ' + o.two + ' ' + o.long);
+  const paper = await p.evaluate(async () => { await new Promise(r => YG.loadMod('paper', r)); return { biseo: typeof YG.mods.paper }; }); ok(paper.biseo === 'object', 'P1 신문 파일이 그대로 읽혀요');
+  // the chat and the goal card read the store alone
+  const c = await p.evaluate(async () => { await new Promise(r => YG.loadMod('fcstory', r)); const S = YG.mods.saga, d = mk('sg7', [1, 0, 0, 0, 0, 0]); [3, 4].forEach(k => S.tick(mk('sg7', [1, ...Array(k).fill(0)]))); S.tick(d); const g = d.next[0], real = YG.data, m = { live: true, done: false, date: g.date, home: d.club, away: g.opp, time: '1', hInc: [], aInc: [] };
+    YG.data = () => Object.assign({}, d, { liveMatch: { match: m } }); const C = () => ({ id: [m.date, m.home, m.away].join('|') , ctx: { os: g.opp, fk: 'k'.repeat(15) + Math.random() }, seen: {}, snap: { scoreOK: true, us: 0, ts: 0, min: 3, mh: true, men: [] } }), L = new Set(); let k = C(); for (let i = 0; i < 400; i++) { if (i % 20 === 0) { k = C(); YG.fcStory._M() && (YG.fcStory._M().id = ''); } const t = YG.fcStory.line('kick', k, {}, 1, false); if (t) L.add(t); } YG.data = real; return { v: S.now(d).map(x => x.v), L: [...L] }; });
+  ok(c.v[0] === 'chat' && c.L.length >= 3 && c.L.every(t => /Tusveld|0골/.test(t)), 'C1 채팅 차례인 날 킥오프 채팅: ' + c.L.join(' / '));
+  ok(!errs.length, 'E 오류 없음 ' + errs.slice(0, 3).join(' | ')); console.log(pass + '/' + n); await b.close(); srv.kill(); process.exit(pass === n ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -93,6 +93,8 @@
     if (!C || !C.snap || !C.snap.scoreOK || C.snap.so || C.spW) return null; reset(C);
     var s = C.snap, mn = s.min || 0, o = (C.ctx && C.ctx.os) || '상대', dU = (s.us || 0) - (s.ts || 0), V = { o: o, mn: mn, left: mn <= 88 ? 90 - mn : null   /* added time and extra time: no 'n분 남았다' */ }, F = [], sn = C.seen || {};
     var idle = /^idle/.test(sit);
+    // saga-v1: the story that runs over many matches, when the chat has it this time (mod-saga.js wrote the lines before kick-off); one of them per call, each said once
+    if ((sit === 'kick' && i > 0 || idle && mn <= 40) && chance(sit === 'kick' ? 0.35 : 0.2)) { var sg = saga(C).filter(function (z) { return z.v === 'chat'; })[0]; if (sg && !(sg.t === 'dry' && M.goals.length)) { var sl = choose(C, sg.said.chat.map(function (t, k) { return ['saga' + k, t]; }), V, 4); if (sl) return sl; } }
     if (sit === 'goal') {
       if (!rep && i < 2) return null; if (!chance(0.85)) return null;
       var g0 = M.goals.filter(function (g) { return g.n === (+(x && x.gn) || s.us); })[0]; if (!g0 || (g0.sn || 0) >= 5) return null; var g = who(C, g0);
@@ -112,7 +114,8 @@
       if (g.t >= 85 && V.d === 1) F.push(['glate', '{t}분 극장골이다', '이 시간에 골이라니 소름', '{t}분 골 목 다 쉬었다', '막판에 이런 골 반칙이다', '{t}분 이래서 끝까지 본다']);
       if (V.d >= 3) F.push(['rout', '{d}골 차 오늘 잔칫날이다', '{o} 상대로 {d}골 차 꿈이냐', '골 잔치다 계속 가자', '오늘 하이라이트 길겠다']);
       if (V.g && g.cnt === 2) F.push(['multi', '{g} 오늘만 두 골', '{g} 멀티골 ㄷㄷ', '{g|이} 또 넣었다 오늘 두 번째', '{g} 두 번째 골 오늘 날이다', '{g} 한 경기 두 골 실화냐', '{g} 오늘 골문이 크게 보이나 봐']);
-      if (V.g && V.a) F.push(['ast', '{a} 패스가 다 했다', '{a|이} 만들고 {g|이} 넣고', '{a} 도움도 박수 쳐 줘라', '{a|과} {g} 호흡 좋다', '{a} 그 패스 다시 보고 싶다', '{a} 발끝에서 시작됐다', '{a} 시야 미쳤다', '{g} 골 절반은 {a} 거다']);
+      var sd = g.full && g.cnt === 1 && saga(C).filter(function (z) { return z.t === 'dry' && z.p === (Y.cleanName ? Y.cleanName(g.full) : g.full); })[0]; if (sd) { V.sn = sd.n + 1; F.length = 0; F.push(cp(3, ['sagaend', '{g} {sn}경기 만에 터졌다', '{g} 드디어 넣었다', '기다린 보람 있다 {g}', '{g} 그동안 마음고생 많았지', '{sn}경기 만이다 {g} 울어도 된다'])); }   // saga-v1: the day it ends
+      if (V.g && V.a && !sd) F.push(['ast', '{a} 패스가 다 했다', '{a|이} 만들고 {g|이} 넣고', '{a} 도움도 박수 쳐 줘라', '{a|과} {g} 호흡 좋다', '{a} 그 패스 다시 보고 싶다', '{a} 발끝에서 시작됐다', '{a} 시야 미쳤다', '{g} 골 절반은 {a} 거다']);
       if (pb && mn - pb <= 50) add(F, 'b' + pb, ['pay', '{tb}분에 놓친 거 이걸로 갚았다', '{tb}분 그거 아쉬웠는데 결국 넣네', '{tb}분 찬스 놓치고 속상했는데', '{tb}분 아쉬움 이제 털었다', '{tb}분엔 머리 감쌌는데 이번엔 넣었다']);
       if (V.g && g.type === 'head') F.push(['type', '{g} 머리로 넣었다', '{g} 헤더 타이밍 봐라', '{g} 높이가 다르다', '헤더 골은 언제 봐도 시원하다', '{g} 머리에 정확히 맞았다']);
       if (V.g && g.type === 'free') F.push(['type', '{g} 프리킥 그대로 꽂았다', '프리킥을 저렇게 차네', '{g} 프리킥 궤적 봤냐', '프리킥 골 오랜만에 본다', '{g} 킥 감각 살아 있다']);
@@ -295,6 +298,8 @@
     }
     return null;
   }
+  // saga-v1: the stories of this match (careerKey 'saga'), read once a match
+  function saga(C) { if (M.sg) return M.sg; M.sg = []; try { var m = liveM(C), U = window.YG_COH(), S = U.loadJson(U.careerKey(data(), 'saga'), null); if (m && S && S.g && S.g.slice(0, 10) === String(m.date || '').slice(0, 10) && [m.home, m.away].some(function (t) { return S.g.slice(11) === U.cleanName(t); })) M.sg = S.on || []; } catch (e) { } return M.sg; }
   function lg(C) { try { var d = data(), m = liveM(C); return !!(m && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)); } catch (e) { return false; } }
 
   // cast-v1b ⑦: the three moments of the first half, oldest first: [[minute, kind, text]…]

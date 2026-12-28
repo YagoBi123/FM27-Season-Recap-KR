@@ -51,6 +51,8 @@ namespace SeasonReview
         private void NoteCastPlay(DateTime now, LiveMatch.Detail m)
         {
             bool play = CastOnGrass(m) && !GoalReplay && !IsHalfTimePeriod(m.period) && !IsFullTimePeriod(m.period) && !CastOver(m); int way = _castFeed.Attack; var ring = _castFeed.Ring; bool right = way > 0;
+            TellShots(m, ring, play, way);
+            if (play) { _castLooks++; if (way != 0) { _castSided++; if (_castFeed.Moving) CountCast(now, m, ring, right); } }
             if (play && way != 0) NoteCastTale(m, right, _castFeed.Moving);
             if (play && way != 0 && _castFeed.Moving)
             {
@@ -72,9 +74,9 @@ namespace SeasonReview
                     if (shot.Metres <= 22 && worth > _castReelWorth && CastPlay.Copy(ring, right, shot) is { } reel) { reel.When = minute + "′"; _castReel = reel; _castReelWorth = worth; }
                 }
             }
-            if (_cast is CastFree free && !_castLeaving && (!play || ring.Back(0) is { } l && Math.Abs(l.BallX - free.S.BallX) + Math.Abs(l.BallY - free.S.BallY) > 1.2)) EndCast(now);
+            if (_cast is CastFree { Trial: false } free && !_castLeaving && (!play || ring.Back(0) is { } l && Math.Abs(l.BallX - free.S.BallX) + Math.Abs(l.BallY - free.S.BallY) > 1.2)) EndCast(now);
             if (_cast is { Break: true } && !IsHalfTimePeriod(m.period)) EndCast(now);
-            if (_cast is CastLive live) StepCastLive(live, now, play && way != 0 && _castFeed.Moving);
+            if (_cast is CastLive { Trial: false } live) StepCastLive(live, now, play && way != 0 && _castFeed.Moving);
         }
 
         private void EndCast(DateTime now)
@@ -99,6 +101,49 @@ namespace SeasonReview
             }
             // what it came to can still be read, then it goes
             if (live.Done && (now - _castLiveOver).TotalSeconds >= live.Least && (now - _castAt).TotalSeconds >= 2.6) EndCast(now);
+        }
+
+        // ---- the count for the log: what a match had, and what kept it off (PC 12-28: 26 shots, five minutes of highlights, and only the graphic of our goal came) ----
+        private readonly Dictionary<string, string> _castHad = new(); private readonly Dictionary<string, DateTime> _castHadAt = new(); private readonly Dictionary<string, int> _castHadKey = new(); private int _castLooks, _castSided;
+        private void CountCast(DateTime now, LiveMatch.Detail m, CastMath.Ring ring, bool right)
+        {
+            long at = Environment.TickCount64; int minute = FirstMinuteNumber(m.time ?? "");
+            void Had(string kind)
+            {
+                if (_castHadAt.TryGetValue(kind, out var seen) && (now - seen).TotalSeconds < 9) { _castHadAt[kind] = now; if (!_castHadKey.TryGetValue(kind, out minute)) return; } else _castHadKey[kind] = minute = FirstMinuteNumber(m.time ?? ""); _castHadAt[kind] = now;   // one shot stays one, also when the clock goes on to the next minute
+                string key = kind + " " + minute + "′"; if (_castHad.TryGetValue(key, out string was) && was == "free" || _castHad.Count > 150) return;
+                _castHad[key] = IsInFmGoalShowing ? "goal screen" : IsInFmMomentShowing || _open || _pkVisible ? "another overlay" : _cast != null ? "another graphic up" : InFmStatsHeld || IsInFmScorerShowing ? "scorer card" : (now - _castGoalGone).TotalSeconds < 20 ? "just after a goal" : !_castPick.Contains(kind) ? "switched off"
+                    : !CastMayCome(kind) || _castScenesUp >= CastSceneMost && CastAmount.Cap(_castCaps, "shot") < 0 ? "enough of them" : minute < 3 ? "too early" : now < _castTacticFree ? "soon after the last" : !Calm(now, CalmShort) ? "25 s of calm" : !CastLasts(2.5, now) ? "the clip ends" : "free";
+            }
+            if (CastPlay.Struck(ring, right, at) is { Goal: false } s) { if (s.Block >= 3) Had("wall"); if (s.Room >= 3) Had("open"); if (s.In) Had("mouth"); if (s.Metres <= 20) Had("again"); if (s is { Block: < 3, Room: < 3, In: false, Metres: > 20 }) Had("shot"); }
+            if (CastPlay.Struck(ring, right, at, 2) is { Goal: false }) Had("their shot"); if (CastPlay.Counter(ring, right, at) != null) Had("count"); if (CastPlay.Over(ring, right) != null) Had("over"); if (CastPlay.Regain(ring, right) != null) Had("back");
+            if (_castRun is { } run && at - run.Ms < 1000) Had("sprint"); if (_castSolo is { } solo && at - solo.Ms < 1000) Had("dribble");
+        }
+
+        // shot-why-v1: the log keeps what the picture showed when a shot may have been there, 8 times a match at most, and only in a clip (PC 12-28: the shots between two clips have no picture).
+        private int _castTells, _castTellShots = -1; private long _castTellAt, _castTellFree;
+        private void TellShots(LiveMatch.Detail m, CastMath.Ring ring, bool play, int way)
+        {
+            if (_castTells >= 8) return; long at = Environment.TickCount64;
+            double Of(Dictionary<string, double> s) => s != null && s.TryGetValue("TotalShots", out double n) ? n : 0;
+            int shots = (int)(Of(m.hStats) + Of(m.aStats)); bool more = _castTellShots >= 0 && shots > _castTellShots; _castTellShots = shots;
+            if (_castTellAt == 0 && play && at >= _castTellFree && (more || CastPlay.Hot(ring))) _castTellAt = at;
+            if (_castTellAt == 0 || at - _castTellAt < 1750 && play) return;   // the clip is over: what is there is all there will be
+            _castTellAt = 0; _castTellFree = at + 4000; _castTells++; string us = "-", them = "-";
+            if (way != 0) { us = CastPlay.Struck(ring, way > 0, at) is { } a ? $"{a.No} from {a.Metres:0} m{(a.Goal ? " goal" : "")}" : CastPlay.NoShot; them = CastPlay.Struck(ring, way > 0, at, 2) is { } b ? $"{b.No} from {b.Metres:0} m{(b.Goal ? " goal" : "")}" : CastPlay.NoShot; }
+            Plugin.L.LogInfo(FormattableString.Invariant($"[cast] shot? {m.time} · shots {shots}{(more ? " NEW" : "")} · play {play} grass {CastOnGrass(m)} replay {GoalReplay} moving {_castFeed.Moving} goal {IsInFmGoalShowing} · clip left {_castFeed.ClipLeft():0.0} · attack {way} · us: {us} · them: {them} ·{CastPlay.Tell(ring)}"));
+        }
+
+        /// <summary>One line at the end of a match.</summary>
+        private void SayCastCount()
+        {
+            if (_castLooks > 0)
+            {
+                var why = new SortedDictionary<string, List<string>>(StringComparer.Ordinal); foreach (var (what, held) in _castHad) { if (!why.TryGetValue(held, out var list)) why[held] = list = new(); list.Add(what); }
+                string say = "", up = ""; foreach (var (held, list) in why) say += $" · {held} {list.Count}: {string.Join(", ", list.GetRange(0, Math.Min(list.Count, 14)))}"; foreach (var (kind, n) in _castTimes) up += $" {kind} {n}";
+                Plugin.L.LogInfo(FormattableString.Invariant($"[cast] match: {_castLooks / 4} s of play on the pitch, sides known {_castSided / 4} s, shown{(up == "" ? " none" : up)}, chances {_castHad.Count}{say}"));
+            }
+            _castTells = 0; _castTellShots = -1; _castTellAt = _castTellFree = 0; _castHad.Clear(); _castLooks = _castSided = 0;
         }
 
         // Before the ball is kicked, and while it runs.
@@ -128,15 +173,15 @@ namespace SeasonReview
         private static readonly string[] CastSceneKinds = { "count", "score", "wall", "open", "sprint", "dribble", "over", "back", "mouth", "again", "keeper", "more", "offside", "bat", "miss", "clutch", "pull" };
 
         // The scene that has just been seen. Called while nothing else is up and it has been calm for a minute.
-        private CastScene MakeCastScene(LiveMatch.Detail m, bool right, bool lasts, int minute, string when, Func<int, string> name, Func<string, bool> once)
+        private CastScene MakeCastScene(LiveMatch.Detail m, bool right, bool lasts, int minute, string when, Func<int, string> name, Func<string, bool> once, Func<CastScene, bool> fits)
         {
             if (_castScenesUp >= CastSceneMost && CastAmount.Cap(_castCaps, "shot") < 0) return null;   // the total of 적게, 보통 and 많이 goes first
             var ring = _castFeed.Ring; long at = Environment.TickCount64; string side = CastStore.WantSide; int foe = CastStore.WantFoe;
             CastPlay.Shot shot = null; bool looked = false; CastPlay.Shot Shot() { if (!looked) { looked = true; shot = CastPlay.Struck(ring, right, at) is { Goal: false } s && CastMath.Fresh(ring, s.Ms) ? s : null; } return shot; }
             // 23. the man of theirs the 비서 named before the kick-off: his shot comes before everything else
-            if (foe > 0 && CastMayCome("wall") && CastPlay.Struck(ring, right, at, 2) is { Goal: false, Block: >= 2 } his && his.No == foe && CastMath.Fresh(ring, his.Ms) && once("foe")) return new CastWall { S = his, Theirs = true, Name = CastFoeName(m, foe), When = when };
+            if (foe > 0 && CastMayCome("wall") && CastPlay.Struck(ring, right, at, 2) is { Goal: false, Block: >= 2 } his && his.No == foe && CastMath.Fresh(ring, his.Ms) && fits(new CastWall { S = his, Theirs = true }) && once("foe")) return new CastWall { S = his, Theirs = true, Name = CastFoeName(m, foe), When = when };
             // 22. the side the 비서 advised
-            if (side.Length > 0 && _castOn.Contains("more") && _castFeed.Moving && lasts && CastPlay.Free(ring, right) is { } there && there.Left == (side == "L") && once("more")) { CastStore.SideDone(); return new CastMore { S = there, When = when, Best = "비서가 말한 쪽" }; }
+            if (side.Length > 0 && _castOn.Contains("more") && _castFeed.Moving && lasts && CastPlay.Free(ring, right) is { } there && there.Left == (side == "L") && fits(new CastMore { S = there }) && once("more")) { CastStore.SideDone(); return new CastMore { S = there, When = when, Best = "비서가 말한 쪽" }; }
             var order = new List<string>(); foreach (string kind in CastSceneKinds) if (CastMayCome(kind)) order.Add(kind);
             var place = new Dictionary<string, int>(); for (int i = 0; i < order.Count; i++) place[order[i]] = CastTimes(order[i]) * 100 + i;
             order.Sort((a, b) => place[a].CompareTo(place[b]));
@@ -167,7 +212,7 @@ namespace SeasonReview
                 }
                 if (scene == null) continue;
                 if (!_castOn.Contains("best")) scene.Best = scene.Was = "";
-                if (once(kind)) return scene;
+                if (fits(scene) && once(kind)) return scene;
             }
             return null;
         }
@@ -208,7 +253,7 @@ namespace SeasonReview
         // 25. half-time: the best chance of the first half once more, small.
         private CastScene MakeCastHalf(DateTime now)
         {
-            if (_castCrosses.All.Count >= 5 && (_castReel == null || _castReelShown || !_castOn.Contains("again")) && !IsInFmScorerShowing && Calm(now, _castReelShown ? CalmShort : 4) && MakeCastCross() is { } cross) return cross;   // 44: after the best chance, never both at once
+            if (_castCards && _castCrosses.All.Count >= 5 && (_castReel == null || _castReelShown || !_castOn.Contains("again")) && !IsInFmScorerShowing && Calm(now, _castReelShown ? CalmShort : 4) && MakeCastCross() is { } cross) return cross;   // 44 (on the pitch: CastCrossDue): after the best chance, never both at once
             if (_castReel is not { } reel || _castReelShown || !_castOn.Contains("again") || !Calm(now, 4) || IsInFmScorerShowing) return null;
             _castReelShown = true; _castReel = null; return new CastAgain(reel) { Half = true, Title = "전반 최고 기회", Name = CastWho(reel.No), When = reel.When };
         }

@@ -397,6 +397,8 @@ namespace Yagobi
             Tuple.Create(new Regex(@"(?i)\b(bearer\s+)[A-Za-z0-9._~+/\-]{16,}=*", RegexOptions.Compiled), "$1(가림)"),
             Tuple.Create(new Regex(@"(?i)(""?(?:api[_-]?key|x-api-key|authorization|access[_-]?token|refresh[_-]?token|secret|password|passwd)""?\s*[:=]\s*""?)[^""\s,;}]{6,}", RegexOptions.Compiled), "$1(가림)"),
             Tuple.Create(new Regex(@"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63})*\.[A-Za-z]{2,10}\b", RegexOptions.Compiled), "(이메일)"),
+            // steam-hide-v1 (#369: BepInEx ErrorLog.log carried the Steam account number into a public issue)
+            Tuple.Create(new Regex(@"(?<![0-9])7656119[0-9]{10}(?![0-9])", RegexOptions.Compiled), "(Steam 번호)"),
         };
 
         private static string Replace(string text, string find, string with)

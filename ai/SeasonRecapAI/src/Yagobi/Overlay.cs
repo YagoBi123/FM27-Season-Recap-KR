@@ -530,6 +530,7 @@ namespace Yagobi
             GlassSync();
         }
 
+        internal bool UserHidden { get { return _userHidden; } }   // why-v1
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
         public void ToggleUserHidden()
         {

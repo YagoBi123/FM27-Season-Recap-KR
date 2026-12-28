@@ -110,7 +110,7 @@ namespace SeasonReview
     internal abstract class CastGoal : CastFront
     {
         internal float X = 14, Y = 330; protected override float Px => X; protected override float Py => Y;
-        internal override string Place => "path"; internal override bool Low => false;
+        internal override string Place => Turf != null ? "corner" : "path"; internal override bool Low => Turf != null;   // on the grass only its line is left, where the lines of the others are
         internal virtual float W => Wide; internal virtual float H => High;
         /// <summary>jacob 12-26 "저 선수카드 밑으로보내면좋을듯", "아니면 오른쪽 상단이나": right under the scorer card; no room between it and FM's line of words =
         /// at the top right, between FM's replay box and the chat. The card in units of CastInk, w 0 = none is up. True = the place is another one.</summary>
@@ -222,7 +222,7 @@ namespace SeasonReview
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             // back-clear-v1 (jacob 12-28): where it was lost and where it was won back, with the words on the grass; of the men only those near it, and whose they are
-            const int gold = 0xffc94d, near = 16; double from = Math.Min(S.X0, S.X) - 20; int foe = Foe(c); var (p, x, y, e, _) = Open(k, c, Seconds + "초", "만에 되찾음", "뺏기고 바로 되찾았어요", "골문까지 " + M(S.Metres), t, from); Sides(k, c, x, y, e, foe);
+            const int gold = 0xffc94d, near = 16; double from = Math.Min(S.X0, S.X) - 20; int foe = Foe(c); var (p, x, y, e, _) = Open(k, c, Seconds + "초", "만에 되찾음", "공을 잃고 바로 되찾았어요", "골문까지 " + M(S.Metres), t, from); Sides(k, c, x, y, e, foe);
             double Off(CastPlay.Dot m) => Math.Sqrt((m.X - S.X) * (m.X - S.X) + (m.Y - S.Y) * (m.Y - S.Y)); var men = new List<(CastPlay.Dot D, bool Us)>(); foreach (var m in S.Ours) if (Off(m) < near) men.Add((m, true)); foreach (var m in S.Foes) if (Off(m) < near) men.Add((m, false)); men.Sort((a, d) => a.D.Y.CompareTo(d.D.Y));
             float b = Ease(t, .5f, .8f), w = Ease(t, 1.2f, .35f), u0 = p.U(S.X0, S.Y0), v0 = p.V(S.Y0), u1 = p.U(S.X, S.Y), v1 = p.V(S.Y), far = (float)Math.Sqrt((u1 - u0) * (u1 - u0) + (v1 - v0) * (v1 - v0)); bool apart = far > 16, over = v0 <= v1;
             p.Disc(S.X, S.Y, 15 * w, gold, .42f * w, gold); foreach (var (d, us) in men) p.Pin(d.X, d.Y, 7, us ? 0xffffff : foe, e);
@@ -356,7 +356,7 @@ namespace SeasonReview
     /// <summary>15. 따라붙는 간격.</summary>
     internal sealed class CastChase : CastLive
     {
-        internal string Name = "", Face, Foe = ""; internal double Gap; internal int Turn, No; private double _shown = -1;
+        internal string Name = "", Face, Foe = ""; internal double Gap; internal int Turn; internal int No; internal double Seen = -1; private double _shown = -1;
         internal CastChase() { Kind = "chase"; }
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {

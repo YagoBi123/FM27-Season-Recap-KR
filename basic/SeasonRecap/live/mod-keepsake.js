@@ -17,10 +17,14 @@
   function resWord(r) { return r === 'W' ? '승' : r === 'D' ? '무' : r === 'L' ? '패' : ''; }
   function note(icon, a, b) { try { Y.toast(icon, a, b, ''); } catch (e) { } }
   // coins leave through the shop's own ledger (mod-fanchat x3Spend), so the wallet, the log and the other window agree
-  function pay(k, y, label, done) {
+  // The keepsake is written first and taken back when the coins do not go through, so no coin is spent for nothing.
+  function pay(d, k, y, label, put, done) {
     Y.loadMod('fanchat', function () {
-      var ok = false;
+      var ok = false, now = Y.state && Y.state.data, S = load(d), was = JSON.stringify(S);
+      if (!now || now.archive || key(now) !== key(d)) return done(false, 1);
+      put(S); if (Y.saveJson(key(d), S) === false) return done(false, 1);
       try { var X3 = Y.shop && Y.shop.__x3, X = Y.shop && Y.shop.__x; if (X3 && X && X3.spend(k, y * PER, label)) { X.save(); ok = true; } } catch (e) { ok = false; }
+      if (!ok) Y.saveJson(key(d), JSON.parse(was));
       done(ok);
     });
   }
@@ -53,6 +57,7 @@
   function awardOpen(d) {
     if (d.seasonComplete) return true;
     var st = d.status || {}, size = +st.size || (d.table || []).length, played = +st.played || 0;
+    if (st.remaining != null && played > 0) return +st.remaining <= 3;
     return size > 1 && played >= (size - 1) * 2 - 3;
   }
 
@@ -112,7 +117,7 @@
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-ksaw-in')) again('award'); });
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-ksaw-n],[data-ksaw-t],[data-ksaw-go],[data-ksfr]') : null; if (!t || t.disabled) return;
-    var d = Y.state && Y.state.data; if (!d) return;
+    var d = Y.state && Y.state.data; if (!d || d.archive) return;
     api._p = api._p || {};
     if (t.hasAttribute('data-ksaw-n')) { api._p.n = t.getAttribute('data-ksaw-n'); armed = ''; return again('award'); }
     if (t.hasAttribute('data-ksaw-t')) { api._p.t = t.getAttribute('data-ksaw-t'); api._p.own = ''; armed = ''; return again('award'); }
@@ -121,9 +126,10 @@
       if (armed !== 'aw') { armed = 'aw'; return again('award'); }
       armed = '';
       var S0 = load(d); if (S0.awards.some(function (a) { return a.club === (d.club || '') && a.sea === (d.season || ''); })) return again('award');
-      return pay('award', AWARD_Y, '감독상 · ' + title, function (ok) {
+      return pay(d, 'award', AWARD_Y, '감독상 · ' + title, function (S) { S.awards.push({ sea: d.season || '', club: d.club || '', n: n, title: title, at: Date.now() }); }, function (ok, bad) {
+        if (bad) { note('🏅', '지금은 저장하지 못했어요', '코인은 그대로예요. 잠시 뒤 다시 눌러 주세요.'); return again('award'); }
         if (!ok) { note('🪙', '코인이 모자라요', '감독상은 ' + won(AWARD_Y) + '가 필요해요.'); return again('award'); }
-        var S = load(d); S.awards.push({ sea: d.season || '', club: d.club || '', n: n, title: title, at: Date.now() }); Y.saveJson(key(d), S); api._p = {}; try { Y.mgrAwardJoin && Y.mgrAwardJoin(d); } catch (e2) { }
+        api._p = {}; try { Y.mgrAwardJoin && Y.mgrAwardJoin(d); } catch (e2) { }
         note('🏅', (d.season || '') + ' 감독상 · ' + title, nm(n) + ' 선수에게 줬어요. 덱 기록실에 남아요.'); again('award');
       });
     }
@@ -131,9 +137,9 @@
     if (armed !== 'fr:' + id) { armed = 'fr:' + id; return again('frames'); }
     armed = '';
     var S1 = load(d); if (S1.frames.some(function (x) { return x.id === id; }) || S1.frames.filter(function (x) { return x.club === f.club && x.sea === f.sea; }).length >= FRAME_MAX) return again('frames');
-    pay('frame', FRAME_Y, '명경기 액자 · ' + (f.opp || ''), function (ok) {
+    pay(d, 'frame', FRAME_Y, '명경기 액자 · ' + (f.opp || ''), function (S) { S.frames.push(f); S.frames = S.frames.slice(-120); }, function (ok, bad) {
+      if (bad) { note('🖼', '지금은 저장하지 못했어요', '코인은 그대로예요. 잠시 뒤 다시 눌러 주세요.'); return again('frames'); }
       if (!ok) { note('🪙', '코인이 모자라요', '명경기 액자는 ' + won(FRAME_Y) + '가 필요해요.'); return again('frames'); }
-      var S = load(d); S.frames.push(f); S.frames = S.frames.slice(-120); Y.saveJson(key(d), S);
       note('🖼', '명경기 액자를 걸었어요', (f.opp || '') + '전 ' + f.gf + '-' + f.ga + ' · 트로피룸에 남아요.'); again('frames');
     });
   });

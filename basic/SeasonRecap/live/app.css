@@ -1930,6 +1930,7 @@ body.tinymode main { padding: 6px 8px; }
 .sum-deal span { display: block; font-size: 12px; color: var(--c9aa6b6, var(--uin29, #9aa6b6)); font-weight: 800; } .sum-deal b { display: block; font-size: 15px; margin: 2px 0; } .sum-deal em { font-style: normal; font-size: 13px; font-weight: 800; }
 .sum-acts { margin-top: 16px; text-align: center; }
 .sum-acts .cb-go { padding: 10px 22px; border-radius: 999px; border: 0; background: var(--acc); color: var(--uin7, #0b1020); font-weight: 900; font-size: 15px; cursor: pointer; }
+.sy-sum .sum-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .sy-sum .sum-go { order: -1; flex: 1 0 100%; padding: 15px 22px; font-size: 18px; border-radius: 12px; }   /* season-story-v1 */
 .rw-sum { text-align: center; }
 .sum-big { display: flex; justify-content: center; align-items: baseline; gap: 4px; margin: 4px 0; } .sum-big b { font-size: 84px; font-weight: 900; line-height: 1; color: var(--acc-t, var(--acc)); } .sum-big span { font-size: 24px; font-weight: 800; }
 

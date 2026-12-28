@@ -1419,7 +1419,7 @@ namespace SeasonReview
 
         private void HideInFmGoal(string why)
         {
-            GoalPlateGone(why);
+            GoalPlateGone(why); if (_varEl != null) VarWindowBack();   // without our plate FM's own window tells the check
             if (_gtUp) _igMode = IgMode.None;
             ForgetGoalSample();
             _bandCrestSession = -1;

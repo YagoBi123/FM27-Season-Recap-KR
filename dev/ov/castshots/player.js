@@ -13,8 +13,8 @@
     var look = d.f[d.n[Math.min(at, d.n.length - 1)]], last = 0;
     function one(s) {
       if (typeof s[0] === 'string') { g.globalAlpha = s[5]; g.fillStyle = rgb(s[6]); g.font = '700 ' + s[4] + 'px Pretendard,"Malgun Gothic",sans-serif'; g.textBaseline = 'middle'; g.textAlign = s[7] < 0 ? 'left' : s[7] > 0 ? 'right' : 'center'; g.fillText(s[0], s[7] < 0 ? s[1] : s[7] > 0 ? s[1] + s[3] : s[1] + s[3] / 2, s[2], s[3] + 2); return; }
-      var x = s[3], y = s[4]; g.globalAlpha = s[1]; g.beginPath(); g.moveTo(x, y); for (var i = 5; i < s.length; i += 2) { x += s[i]; y += s[i + 1]; g.lineTo(x, y); }
-      if (s[2] < 0) g.closePath(); if (s[2]) { g.strokeStyle = rgb(s[0]); g.lineWidth = Math.abs(s[2]); g.stroke(); } else { g.fillStyle = rgb(s[0]); g.fill(); }
+      var x = s[3], y = s[4]; g.globalAlpha = s[1]; g.beginPath(); g.moveTo(x, y); for (var i = 5, m; i < s.length; i += 2) { m = s[i] === null; if (m) i++; x += s[i]; y += s[i + 1]; if (m) g.moveTo(x, y); else g.lineTo(x, y); }
+      if (s[2] < 0) g.closePath(); if (s[2]) { g.strokeStyle = rgb(s[0]); g.lineWidth = Math.abs(s[2]); g.stroke(); } else { g.fillStyle = rgb(s[0]); g.fill('evenodd'); }
     }
     look.forEach(function (i) { if (i < 0) for (var k = 0; k < -i; k++) one(d.s[++last]); else one(d.s[last = i]); });
   }

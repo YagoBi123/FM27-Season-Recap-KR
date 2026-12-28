@@ -794,6 +794,24 @@ namespace SeasonReview
 
         /// <summary>What the last match read brought back (counts only), for the log.</summary>
         public static string Note, NoteLogged, Note2;
+
+        // table-diag-v1 (PC 12-28: our board said 6th, FM 7th): what FM handed over for the live table and the other grounds. One log line each
+        // time the counts change, 20 at most; nothing is put together in between.
+        public static string TableNote; private static int _tableSig = -1, _tableNotes;
+        private static void TellTable(GameRecord r, int rows, List<GameRecord> games)
+        {
+            try
+            {
+                int stages = r.Items(SeasonSpec.LiveStages).Count, live = 0, done = 0;
+                foreach (var f in games) { if (f.Get("IsLiveMatch") == "True") live++; if (f.Get("HasResult") == "True") done++; }
+                int sig = ((stages * 41 + rows) * 41 + games.Count) * 41 * 41 + live * 41 + done;
+                if (sig == _tableSig || _tableNotes >= 20) return;
+                _tableSig = sig; _tableNotes++;
+                TableNote = $"stages {stages}, rows {rows}{(r.ListNotes.TryGetValue(SeasonSpec.LiveStages, out var why) ? " (" + why + ")" : "")}; other grounds {games.Count}, live {live}, done {done}: " +
+                    string.Join(" | ", games.Take(12).Select(f => $"{f.Get("HomeTeam.Name")} {f.Get("HomeScore")}-{f.Get("AwayScore")} {f.Get("AwayTeam.Name")} live={f.Get("IsLiveMatch")} result={f.Get("HasResult")} at={f.Get("LatestScoreTime")}/{f.Get("KickoffTime")}"));
+            }
+            catch (Exception) { }
+        }
         private static object _doneDiag;
 
         /// <summary>The fixture record of <paramref name="key"/> with the away half (read separately) folded in. Never throws.</summary>
@@ -1046,8 +1064,10 @@ namespace SeasonReview
                 division = SeasonDataBuilder.Text(r.Get(SeasonSpec.Division + ".Name")),
             };
             // The league stage with the most rows is the live table (cups and splits have their own stages).
+            // stage-own-v1: the one with our club in it goes first, then the one with the most clubs that have a name.
             var rows = r.Items(SeasonSpec.LiveStages).Select(stage => stage.Items(SeasonSpec.LeagueTable))
-                .OrderByDescending(list => list.Count).FirstOrDefault() ?? new List<GameRecord>();
+                .OrderByDescending(list => list.Exists(x => result.club != null && SeasonDataBuilder.Text(x.Get("Team.Name")) == result.club))
+                .ThenByDescending(list => list.Count(x => SeasonDataBuilder.Text(x.Get("Team.Name")) != null)).FirstOrDefault() ?? new List<GameRecord>();
             foreach (var row in rows)
             {
                 string team = SeasonDataBuilder.Text(row.Get("Team.Name"));
@@ -1073,6 +1093,7 @@ namespace SeasonReview
             var leagueItems = r.Items(SeasonSpec.LiveScores);
             _leagueScoresEmpty = leagueItems.Count == 0;
             foreach (var f in leagueItems) { var sc = MakeScore(f); if (sc != null) result.scores.Add(sc); }
+            TellTable(r, rows.Count, leagueItems);
             var cupItems = r.Items(SeasonSpec.LiveScoresCup);
             if (cupItems.Count > 0) { _cupSeen = Math.Max(_cupSeen, cupItems.Count); result.cupScores = new List<Score>(cupItems.Count); foreach (var f in cupItems) { var sc = MakeScore(f); if (sc != null) result.cupScores.Add(sc); } }
             Score MakeScore(GameRecord f)

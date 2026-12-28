@@ -2091,6 +2091,8 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     return out.n===before?out:null;
   }
   // story-box-v4: what 야고비 itself has written down for this career (the managers met, the signings of every season, the days back from injury)
+  // saga-v1: the story the 비서, the paper and the chat have been telling about this man (mod-saga.js) comes first on the day it ends
+  function saga(d,name,t) { const S=careerNote(d,'saga'); return list(S.on).find(x=>x && x.t===t && x.p===cn(name)) || null; }
   function careerNote(d,name) { try { const c=window.YG_COH?.(); return (c && c.loadJson(c.careerKey(d,name),null)) || {}; } catch (_) { return {}; } }
   const HOWTO={'헤더':['Heading','헤딩'],'중거리':['LongShots','중거리 슛'],'프리킥':['FreeKicks','프리킥'],PK:['PenaltyTaking','페널티킥'],'왼발':['Finishing','결정력'],'오른발':['Finishing','결정력']};
   function cash(t) { // the middle of FM's own words, "£3.8M - £4.6M" or "£900K"; other ways of writing money are left alone
@@ -2150,7 +2152,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     const run=X.run, known=e.matches.slice(-5).map(x=>x.g), sum=known.every(fjCount)?known.reduce((a,b)=>a+b,0):null;
     const fits=run>1 && sum!=null && known.length>=run && known.slice(-run).every(g=>g>0);
     if (run>1) add('run','P',run>=5?86:run>=3?76:58,known.length>=3 && fits?'최근 '+known.length+'경기':'골 행진',fits && known.length>=3?BOX.ball(known.map(g=>g>0),known.length):BOX.ball(Math.min(5,run),Math.min(5,run)),run+'경기 연속 골');
-    else if (P.wait>=4) add('wait','P',P.wait>=6?82:61,'오랜만의 골',BOX.ball(Array.from({length:5},(_,i)=>i===4),5),P.wait+'경기 만의 골');
+    else if (P.wait>=4 || P.wait===3 && saga(d,e.name,'dry')) add('wait','P',saga(d,e.name,'dry')?120:P.wait>=6?82:61,'오랜만의 골',BOX.ball(Array.from({length:5},(_,i)=>i===4),5),P.wait+'경기 만의 골');
     else if (known.length>=3 && sum>today) add('form','P',36+Math.min(12,2*sum),'최근 '+known.length+'경기',BOX.ball(known.map(g=>g>0),known.length),'모두 '+sum+'골');
     if (P.opp>=3) add('opprun','P',80,'이 팀 상대',BOX.ball(Math.min(5,P.opp),Math.min(5,P.opp)),P.opp+'경기 연속 골');
     else if (X.vs>0 && !tryGet(()=>{ const q=Y.rivalOf(d,cn(ours?m.away:m.home)); return q && q.tier!=='area'; })) add('vs','P',X.vs+today>=3?78:66,'이 팀 상대',BOX.ball(Math.min(5,X.vs+today),Math.min(5,X.vs+today)),'통산 '+(X.vs+today)+'골째');

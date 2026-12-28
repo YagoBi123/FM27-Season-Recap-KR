@@ -17,7 +17,8 @@ internal static class Program
     {
         public bool Ready => true;
         public bool Spot(double x, double y, double high, out float sx, out float sy) { double far = 1 - y / 68, k = .74 + .26 * (1 - far); sx = (float)(728 + (x - 52.5) * 12.6 * k); sy = (float)(690 - far * 530 * (1.12 - .12 * far) - high * 11 * k); return true; }
-        public bool Man(int side, int no, out double x, out double y) { (x, y) = no switch { 9 => (70, 26), 10 => (60, 40), 7 => (76, 50), _ => (50, 34) }; return true; }
+        internal bool Lies;   // on the grass: a man stands where the scene has him, only the two of a chase are asked for
+        public bool Man(int side, int no, out double x, out double y) { if (Lies) { (x, y) = side == 1 ? (70, 26) : (71.6, 27); return side == 1 ? no == 9 : no == 5; } (x, y) = no switch { 9 => (70, 26), 10 => (60, 40), 7 => (76, 50), _ => (50, 34) }; return true; }
     }
     private static CastPlay.Dot D(double x, double y, bool hot = false) => new() { X = x, Y = y, Hot = hot };
     private static CastStore.Show Show(string kind, string title, string sub, string tag, string note, params (string A, string B, string C, double V, int On)[] rows)
@@ -86,14 +87,15 @@ internal static class Program
         {
             // First through all looks: how much of the screen it takes. A card alone, also where a line on the grass goes with it; what lies on the grass only with the whole screen.
             float x0 = 1e9f, y0 = 1e9f, x1 = 0, y1 = 0; double end = Math.Min(scene.Length - .45, 5.2); bool wide = scene is CastFilm, loose = scene is CastRing or CastTag or CastBoard;   // loose: no card of its own, so as much as its drawing takes
-            var k = new CastInk(); int looks = (int)(end * 10) + 1;
-            for (int i = 0; i < looks; i++) { k.Begin(1456, 818); scene.Frame(k, new CastTone(), new Eye(), i / 10f); if (loose && i == 25) { for (int j = 0; j < k.Points.Count; j += 2) { x0 = Math.Min(x0, k.Points[j] - 14); x1 = Math.Max(x1, k.Points[j] + 14); y0 = Math.Min(y0, k.Points[j + 1] - 14); y1 = Math.Max(y1, k.Points[j + 1] + 14); } } if (k.Body.W > 0 && i > 8) { x0 = Math.Min(x0, k.Body.X); y0 = Math.Min(y0, k.Body.Y); x1 = Math.Max(x1, k.Body.X + k.Body.W); y1 = Math.Max(y1, k.Body.Y + k.Body.H); } }
+            var k = new CastInk(); var eye = new Eye { Lies = CastLay.Marks(scene) != null }; if (eye.Lies) { var turf = new CastTurf(); if (!CastLay.Fits(scene, turf, eye, out _)) throw new InvalidOperationException(scene.Kind + " does not fit"); turf.Fresh(); scene.Turf = turf; loose = true; end = Math.Min(end, 4.7); }
+            int looks = (int)(end * 10) + 1;
+            for (int i = 0; i < looks; i++) { k.Begin(1456, 818); scene.Frame(k, new CastTone(), eye, i / 10f); if (eye.Lies) Bare(k); if (loose && i == 25) { for (int j = 0; j < k.Points.Count; j += 2) { x0 = Math.Min(x0, k.Points[j] - 14); x1 = Math.Max(x1, k.Points[j] + 14); y0 = Math.Min(y0, k.Points[j + 1] - 14); y1 = Math.Max(y1, k.Points[j + 1] + 14); } } if (k.Body.W > 0 && i > 8) { x0 = Math.Min(x0, k.Body.X); y0 = Math.Min(y0, k.Body.Y); x1 = Math.Max(x1, k.Body.X + k.Body.W); y1 = Math.Max(y1, k.Body.Y + k.Body.H); } }
             if (wide || x1 <= x0) { x0 = y0 = 0; x1 = 1456; y1 = 818; }
-            float zoom = wide ? 1f : 2f;   // half units for a card: it is shown nearly as large as it is
+            float zoom = wide || eye.Lies ? 1f : 2f;   // half units for a card: it is shown nearly as large as it is
             var index = new Dictionary<string, int>(); var store = new List<string>(); var frames = new List<string>(); var order = new List<int>(); var known = new Dictionary<string, int>();
             for (int i = 0; i < looks; i++)
             {
-                k.Begin(1456, 818); scene.Frame(k, new CastTone(), new Eye(), i / 10f); var now = new List<int>();
+                k.Begin(1456, 818); scene.Frame(k, new CastTone(), eye, i / 10f); if (eye.Lies) Bare(k); var now = new List<int>();
                 int Put(string one) { if (!index.TryGetValue(one, out int at)) { at = index[one] = store.Count; store.Add(one); } return at; }
                 string N(float v) => ((int)Math.Round(v * zoom)).ToString(c);
                 foreach (var s in k.Shapes)
@@ -101,7 +103,7 @@ internal static class Program
                     float l = 1e9f, u = 1e9f, r = -1e9f, d = -1e9f; for (int j = 0; j < s.Count; j++) { float px = k.Points[s.From + 2 * j], py = k.Points[s.From + 2 * j + 1]; l = Math.Min(l, px); r = Math.Max(r, px); u = Math.Min(u, py); d = Math.Max(d, py); }
                     if (!wide && (r < x0 || l > x1 || d < y0 || u > y1)) continue;
                     var p = new StringBuilder("[").Append(s.Rgb.ToString(c)).Append(',').Append(Math.Round(s.A * 20) / 20 is var a ? a.ToString("0.##", c) : "").Append(',').Append(s.Wide > 0 ? (s.Closed ? -s.Wide * zoom : s.Wide * zoom).ToString("0.#", c) : "0"); if (a < .04) continue;
-                    int lx = int.MinValue, ly = 0; for (int j = 0; j < s.Count; j++) { int px = (int)Math.Round((k.Points[s.From + 2 * j] - x0) * zoom), py = (int)Math.Round((k.Points[s.From + 2 * j + 1] - y0) * zoom); if (px == lx && py == ly) continue; p.Append(',').Append(lx == int.MinValue ? px : px - lx).Append(',').Append(lx == int.MinValue ? py : py - ly); lx = px; ly = py; }
+                    int lx = int.MinValue, ly = 0; for (int j = 0; j < s.Count; j++) { if (s.Cuts > 0 && k.Breaks.IndexOf(j, s.CutFrom, s.Cuts) >= 0) p.Append(",null"); int px = (int)Math.Round((k.Points[s.From + 2 * j] - x0) * zoom), py = (int)Math.Round((k.Points[s.From + 2 * j + 1] - y0) * zoom); if (px == lx && py == ly) continue; p.Append(',').Append(lx == int.MinValue ? px : px - lx).Append(',').Append(lx == int.MinValue ? py : py - ly); lx = px; ly = py; }
                     now.Add(Put(p.Append(']').ToString()));
                 }
                 foreach (var w in k.Words) if (w.A > .04) now.Add(Put("[" + JsonSerializer.Serialize(w.Text, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "," + N(w.X - x0) + "," + N(w.Y - y0) + "," + N(w.W) + "," + N(w.Size) + "," + (Math.Round(w.A * 20) / 20).ToString("0.##", c) + "," + w.Rgb + "," + w.Align + "]"));
@@ -113,6 +115,8 @@ internal static class Program
         string player = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "player.js")), data = sb.Append("\n}").ToString().Replace("\n", "").Replace("\\", "\\\\").Replace("'", "\\'");
         File.WriteAllText(args[0], player.Replace("/*DATA*/", "'" + data + "'")); return 0;
     }
+    // What lies on the grass is shown without the line at the bottom left: the settings say beside it what it is.
+    private static void Bare(CastInk k) { k.Words.Clear(); k.Body = default; int n = k.Shapes.FindIndex(s => s.Rgb is not (CastTurf.White or CastTurf.Gold)); if (n < 0) return; int at = k.Shapes[n].From; k.Shapes.RemoveRange(n, k.Shapes.Count - n); k.Points.RemoveRange(at, k.Points.Count - at); }
     // 4,5,6,7 → 4,-3 (three more after it): most looks are long runs
     private static string Runs(List<int> all) { var o = new List<int>(); for (int i = 0; i < all.Count; i++) { int j = i; while (j + 1 < all.Count && all[j + 1] == all[j] + 1) j++; o.Add(all[i]); if (j > i) o.Add(i - j); i = j; } return "[" + string.Join(",", o) + "]"; }
 }

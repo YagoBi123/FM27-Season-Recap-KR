@@ -8,13 +8,13 @@ namespace SeasonReview
     {
         internal const double Longest = 45, LongestReplay = 90, OffFor = 1.2, KickFor = .5;   // seconds; no sign at all may keep his name over the match for longer
         // Between the goal, the celebration and the replay FM says "no pitch" for 0.6 s to more than 1.2 s although it never leaves it (PC 12-27: Bird 33', Miller 74'; Bird 19' for longer than 2.5 s, and the replays went on for two minutes).
-        private const double Early = 30, OffEarly = 5, OffReplay = 5;
-        private double _off, _kick; private int _clip, _minute;
+        private const double Early = 30, OffEarly = 5, OffReplay = 5, AfterReplay = 2.5;   // AfterReplay: play on the pitch after the last replay; between two of them FM cuts faster
+        private double _off, _kick, _after; private bool _shown; private int _clip, _minute;
         /// <summary>Seconds it has been up; the time FM stands still is not counted.</summary>
         internal double Up { get; private set; }
 
         /// <summary>clip: where the clip begins that FM has chosen now, whether it still runs or comes next.</summary>
-        internal void Start(int clip, int minute) { _off = _kick = Up = 0; _clip = clip; _minute = minute; }
+        internal void Start(int clip, int minute) { _off = _kick = _after = Up = 0; _shown = false; _clip = clip; _minute = minute; }
 
         /// <summary>Why it goes now, or null while it stays. runs: FM is inside the chosen clip. spot: metres between the ball and the middle of the pitch, -1 = not known.</summary>
         internal string Look(double passed, bool stopped, bool replay, bool grass, bool runs, int clip, double spot, int minute)
@@ -23,8 +23,9 @@ namespace SeasonReview
             passed = Math.Clamp(passed, 0, .5); Up += passed;
             _off = grass ? 0 : _off + passed;
             if (_off >= (replay ? OffReplay : Up - _off < Early ? OffEarly : OffFor)) return "the pitch is gone";
-            if (Up >= (replay ? LongestReplay : Longest)) return "safety time";
-            if (replay) { _kick = 0; return null; }   // the goal once more
+            if (Up >= (replay || _shown ? LongestReplay : Longest)) return "safety time";
+            if (replay) { _kick = _after = 0; _shown = true; return null; }   // the goal once more
+            if (_shown && grass && (_after += passed) >= AfterReplay) return "the replays are over";
             if (runs && clip != _clip) return "the next clip runs";
             if (_minute >= 0 && minute > _minute + 2) return "the clock went on";
             // The ball may be put on the spot while they still celebrate: only when it lay there and is played away the match goes on.

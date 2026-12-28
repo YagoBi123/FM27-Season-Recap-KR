@@ -637,7 +637,7 @@
   }
   // 게임 날짜가 뒤로 가면 다른 세이브 분기일 수 있다. 사람이 고르기 전에는 아무것도 합치지 않는다.
   function branchCheck(file, date) { const l = file.branch.last; if (!dateOK(date)) return { st: 'unknown' }; if (l && date < l) return { st: 'back', from: l, to: date }; return { st: 'ok', moved: l !== date }; }
-  function newBranch(file, date) { const n = file.branch.list.length + 1, id = 'b' + n; return Object.assign({}, file, { branch: { cur: id, last: date, list: file.branch.list.concat({ id, from: date, of: file.branch.cur }).slice(-20) } }); }
+  function newBranch(file, date) { const n = 1 + Math.max(file.branch.seq || 0, file.branch.list.length, ...file.branch.list.map(x => +String(x.id).slice(1) || 0)), id = 'b' + n; return Object.assign({}, file, { branch: { cur: id, seq: n, last: date, list: file.branch.list.concat({ id, from: date, of: file.branch.cur }).slice(-20) } }); }
   function keepBranch(file, date) { return Object.assign({}, file, { branch: Object.assign({}, file.branch, { last: date }) }); }
   function deskOf(file, s) { const k = scopeKey(s.scope), d = file.desks[k]; return d && d.format === FORMAT && d.scope === k ? d : newDesk(s); }
   function bookOf(file, s) { const b = file.policy[policyKey(s.scope)]; return curPolicy(b) ? b : newPolicyBook(s.date); }

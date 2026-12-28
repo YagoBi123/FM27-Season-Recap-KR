@@ -240,7 +240,7 @@ namespace SeasonReview
                 Compat.Run("office", _officeTick);   // office-v1 감독실: FM control, only while its page is open
                 _inboxReader.HoldAutomatic = GameBusy();
                 if (!_subWriter.Busy) Compat.Run("inbox", _inboxTick);   // 받은 편지함 (read only), only when a page asked
-                if (!LiveMatch.LiveNow && (GoalFilm.Busy || MatchEye.Hung)) { GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1
+                if (!LiveMatch.LiveNow && (GoalShot.Busy || GoalFilm.Busy || MatchEye.Hung)) { GoalShot.Tick(); GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
@@ -637,6 +637,7 @@ namespace SeasonReview
                 Popups.Confirm(pending.Key, pending.GameDate);
             }
             catch (Exception e) { Plugin.L.LogWarning($"Could not remember the season review popup: {e.Message}"); }
+            RecapFun.Shown();
             Plugin.L.LogInfo("Season review popup shown.");
         }
 
@@ -1520,6 +1521,7 @@ namespace SeasonReview
                 }
                 catch (Exception) { }
                 try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
+                if (LiveMatch.TableNote is { } table) { LiveMatch.TableNote = null; Plugin.L.LogInfo("[live-table] " + table); }
                 if (_matchReads == 8 && MatchByRead) Probe.MatchTree(); // developer flag file only
             }
             catch (Exception e)

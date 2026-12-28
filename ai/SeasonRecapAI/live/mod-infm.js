@@ -630,6 +630,9 @@
     var mid = matchKey(m);
     if (FULL.mid === mid && Y.mcMinute && Y.mcMinute(m) > 0 && Y.mcMinute(m) < 85) FULL.mid = '';   // full-again-v1 (PC 12-27): the save was loaded again and the same match is being played: its end gets its own line
     if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; CAP.shownAt = 0; CAP.waitAt = 0; CAP.dropAt = 0; }
+    // dip-talk-v1: the score has just gone back, so a line about the lead it gave leaves at once, read or not
+    var gs = Y.state && Y.state.gs, off = gs && (gs.dip || gs.cut), stale = function (t, w) { return !!off && w <= off.at && off.at - w < 120000 && Y.ov3 && Y.ov3.scoreTalk && Y.ov3.scoreTalk(t); };
+    if (CAP.item && !CAP.goal && stale(CAP.lastText, CAP.lastBeatAt)) { CAP.item = null; CAP.until = CAP.shownAt = 0; }
     var hold12 = !brk && !ALERT.item && capBusy(now, 1200);   // cap-read-v1: an urgent line waits out the first 1.2 s of the line on show
     if (!brk && !hold12 && collectUrgent(m, now, out)) return;
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev;

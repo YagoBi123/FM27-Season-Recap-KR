@@ -99,7 +99,7 @@
   function nextSide(d, S) {   // the three coming fixtures
     var up = S && S.up || []; if (up.length < 2) return '';
     var dn = function (s) { return Math.round(Date.parse(String(s).slice(0, 10)) / 864e5); }, lg = function (o) { var f = (d.next || []).filter(function (x) { return x && x.opp === o; })[0]; return sh(o, f ? f.logo : null); };
-    return '<section class="mpk-p mpk-nx"><h3>다음 일정<small>경기 사이 쉬는 날</small></h3>' + up.map(function (f, i) { var gap = i ? dn(f.d) - dn(up[i - 1].d) - 1 : null; return '<div' + (i ? '' : ' class="now"') + '>' + lg(f.o) + '<b>' + esc(f.o || '') + '</b><small>' + (i ? esc(String(f.d).slice(5).replace('-', '.')) : '오늘') + ' · ' + (f.h ? '홈' : '원정') + (gap != null ? ' · <i' + (gap <= 2 ? ' class="hot"' : '') + '>' + gap + '일 쉼</i>' : '') + '</small></div>'; }).join('') + '</section>';
+    return '<section class="mpk-p mpk-nx"><h3>다음 일정<small>경기 사이 쉬는 날</small></h3>' + up.map(function (f, i) { var gap = i ? dn(f.d) - dn(up[i - 1].d) - 1 : null; return '<div' + (i || dn(f.d) !== dn(d.gameDate) ? '' : ' class="now"') + '>' + lg(f.o) + '<b>' + esc(f.o || '') + '</b><small>' + (i || dn(f.d) !== dn(d.gameDate) ? esc(String(f.d).slice(5, 10).replace('-', '.')) : '오늘') + ' · ' + (f.h ? '홈' : '원정') + (gap != null ? ' · <i' + (gap <= 2 ? ' class="hot"' : '') + '>' + gap + '일 쉼</i>' : '') + '</small></div>'; }).join('') + '</section>';
   }
   function cupPanel(d, g) {   // a cup tie: what a win means + the road here (d.cupRuns)
     var st = String(g.stage || ''), fin = /결승|final/i.test(st + ' ' + (g.comp || '')) && !/준결승|semi/i.test(st + ' ' + (g.comp || ''));

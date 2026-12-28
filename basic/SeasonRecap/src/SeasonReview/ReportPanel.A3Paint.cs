@@ -87,11 +87,12 @@ namespace SeasonReview
         }
 
         // Called each frame while the recap is open; costs nothing once the page is up.
-        private bool A3PaintBusy => _a3Paints.Count > 0 || _a3Keep.Count > 0;
+        private bool A3PaintBusy => _a3Paints.Count > 0 || _a3Keep.Count > 0 || _a3Story != null;
 
         private void A3PaintTick()
         {
             A3FilmTick();   // mvp-clip-v1
+            A3StoryTick();   // season-story-v1
             if (_a3Keep.Count > 0) A3KeepFlush();   // parts the rebuilt chapter did not take back
             if (_a3Paints.Count == 0) return;
             foreach (var j in _a3Paints) if (j.Image.panel == null) { A3DropPaint(); return; }   // another chapter or pane: the pictures go

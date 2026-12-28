@@ -367,6 +367,7 @@ html[data-uiskin="claude-classic"] .sum-card{padding:22.9px 21.1px 17.6px;border
 html[data-uiskin="claude-classic"] .sum-kpis{gap:5.3px}
 html[data-uiskin="claude-classic"] .sum-kpis > div{padding:8.8px 5.3px;border-radius:3.6px}
 html[data-uiskin="claude-classic"] .sum-deal{border-radius:3.6px}
+html[data-uiskin="claude-classic"] .sy-sum .sum-go{border-radius:3.6px}
 html[data-uiskin="claude-classic"] .rw-bars i{border-radius:0.6px}
 html[data-uiskin="claude-classic"] .rw-auto{border-radius:2.7px}
 html[data-uiskin="claude-classic"] .rw-grid{gap:8.8px}

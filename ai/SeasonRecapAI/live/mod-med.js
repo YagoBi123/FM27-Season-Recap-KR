@@ -22,7 +22,9 @@
   // FM's duration text → days (upper end): '2~3주' 21, '1주' 7, '며칠' 4, '3개월' 90, '2-3 weeks' 21
   function durDays(t) {
     t = String(t || ''); if (!t) return null;
-    if (/며칠|few days|couple of days/i.test(t)) return 4; if (/하루|a day|1 day/i.test(t)) return 1;
+    if (/며칠|few days|couple of days/i.test(t)) return 4; if (/하루|\ba day\b|(^|\D)1 day\b/i.test(t)) return 1;
+    var two = t.match(/(\d+)\s*(개월|달|주|months?|weeks?)\D*?(\d+)\s*(주|일|weeks?|days?)/i);   // '1주 3일'
+    if (two) return durDays(two[1] + ' ' + two[2]) + durDays(two[3] + ' ' + two[4]);
     var n = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number), v = n.length ? n[n.length - 1] : 1;
     if (/개월|달|month/i.test(t)) return Math.round(v * 30); if (/주|week/i.test(t)) return v * 7; if (/일|day/i.test(t)) return v;
     return null;
@@ -44,7 +46,7 @@
   function sharpOf(R, name) { for (var i = 0; i < (R || []).length; i++) if (R[i].p && R[i].p.name === name) return R[i]; return null; }
   function sq(d, name) { return (d.squad || []).filter(function (p) { return p.name === name; })[0] || null; }
   // returned players with a minutes cap: [{name, what, len, ago, sharp, cap, how}]
-  function returns(d, R) {
+  function returns(d, R, all) {
     var M = d.medical; if (!M) return [];
     var S = track(d, M), t = dnum(d.gameDate), out = [], done = {};
     var add = function (name, what, L, backDay, est) {
@@ -63,14 +65,14 @@
     };
     Object.keys(S.back || {}).forEach(function (n) { var b = S.back[n]; add(n, b.what, durDays(b.dur), dnum(b.d), false); });
     (M.log || []).forEach(function (x) { if (x.active || !x.player || !x.date) return; var L = len(x); if (L == null) return; add(x.player, x.what, L, dnum(x.date) + L, true); });
-    return out.sort(function (a, b) { return a.cap - b.cap || a.ago - b.ago; }).slice(0, 5);
+    return out.sort(function (a, b) { return a.cap - b.cap || a.ago - b.ago; }).slice(0, all ? 99 : 5);
   }
   // the same cap for other screens (🔄 다음 3경기 선발 계획): sharpness from the training read, else the squad row
   var capC = { k: '', m: {} };
   function capOf(d, name) {
     try {
       if (!d || !d.medical) return null; var k = day(d.gameDate) + '|' + (d.medical.log || []).length;
-      if (capC.k !== k) { var R = ((d.training && d.training.players) || []).map(function (t) { return { p: { name: t.name }, sharp: t.sharp }; }); capC = { k: k, m: {} }; returns(d, R).forEach(function (r) { capC.m[r.name] = r.cap; }); }
+      if (capC.k !== k || capC.d !== d) { var R = ((d.training && d.training.players) || []).map(function (t) { return { p: { name: t.name }, sharp: t.sharp }; }); capC = { k: k, d: d, m: {} }; returns(d, R, 1).forEach(function (r) { capC.m[r.name] = r.cap; }); }
       return capC.m[name] || null;
     } catch (e) { return null; }
   }
@@ -121,8 +123,9 @@
           + '<span><b class="md-cap md-c' + r.cap + '">⏱ ' + r.cap + '′</b> ' + esc(r.how) + '</span></div>';
       }).join('') + '</div>' : '';
     var now = act.length ? '<p class="md-now"><b>🚑 지금 부상</b> ' + act.slice(0, 6).map(function (x) {
-      var dd = x.days != null ? +x.days : null, g = dd != null && t != null ? matchNear(d, t + dd) : null;
-      return '<span><b>' + esc(ln(x.player)) + '</b> ' + esc(x.what || '') + (dd != null ? ' · ' + dd + '일 남음' : x.duration ? ' · ' + esc(x.duration) : '') + (g ? ' → ' + md(g.date) + ' ' + esc(g.opp || '') + '전쯤 복귀' : '') + '</span>';
+      var dd = +x.days > 0 ? +x.days : null, iv = (d.injuries || []).filter(function (y) { return y && y.player === x.player && y.duration; })[0], du = x.duration && !/^\s*0\s*일?\s*$/.test(x.duration) ? x.duration : iv ? iv.duration : '';   // med-days-v1 (PC 12-28: three men '0일 남음'): FM gives a span, not a day
+      var g = dd != null && t != null ? matchNear(d, t + dd) : null;
+      return '<span><b>' + esc(ln(x.player)) + '</b> ' + esc(x.what || '') + (dd != null ? ' · ' + dd + '일 남음' : du ? ' · ' + esc(du) : '') + (g ? ' → ' + md(g.date) + ' ' + esc(g.opp || '') + '전쯤 복귀' : '') + '</span>';
     }).join(' · ') + (act.length > 6 ? ' 외 ' + (act.length - 6) + '명' : '') + '</p>' : '';
     var note = '<p class="md-note">많이 뛴 선수(쉬게 할 선수)는 로테이션 판과 🔄 다음 3경기 선발 계획이 맡아요. FM 숨은 \'부상 잘 당함\' 능력치는 읽지 않아요.' + (M.partial ? ' 지난 부상 일부는 FM이 아직 안 보여줘서 빠졌을 수 있어요.' : '') + '</p>';
     return '<div class="card md-card" id="md-card">' + head + '<div class="md-grid' + (cal ? '' : ' md-one') + '"><div>' + (tbl || '<p class="md-none">✅ 최근 3주 안에 돌아와서 출전 시간을 챙길 선수는 없어요.</p>') + now + '</div>' + cal + '</div>' + note + '</div>';

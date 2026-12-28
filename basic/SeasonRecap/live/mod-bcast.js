@@ -276,7 +276,7 @@
     var ours = ((q.mine ? m.hMen : m.aMen) || []).filter(Boolean), theirs = ((q.mine ? m.aMen : m.hMen) || []).filter(Boolean);
     var K = X.clean, known = [d.scouted, d.scoutSearch, d.scouting].some(function (L) { return (L || []).some(function (p) { return p && p.name && p.club && K(p.club) === K(q.opp); }); });
     // Nobody of theirs is known: two men can never be compared, and the clubs need no line-ups (FM gives those up to 15 s later, often too late).
-    if ((ours.length < 11 || theirs.length < 11) && known && Date.now() - q.at < 10000) return;
+    if ((ours.length < 11 || theirs.length < 11) && known && Date.now() - q.at < 5000) return;   // ov-order-v1: ten seconds were longer than the teams stood there (12-28 Bournemouth 7.3 s)
     q.duel = 1;
     var sq = {}, fit = null, ln = function (p) { var s = String(p || '').toUpperCase(); return /^GK/.test(s) ? '' : /^(ST|AM|F)|W$|^RW|^LW/.test(s) ? 'F' : /^(D|WB)/.test(s) && !/^DM/.test(s) ? 'D' : 'M'; };
     (d.squad || []).forEach(function (p) { if (p && p.name) sq[K(p.name)] = p; });

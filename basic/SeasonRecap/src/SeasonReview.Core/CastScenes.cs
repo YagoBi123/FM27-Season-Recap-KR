@@ -22,12 +22,19 @@ namespace SeasonReview
         internal virtual bool Low => true;
         /// <summary>Drawn on the pitch, so it has to follow the camera in every frame.</summary>
         internal virtual bool Grass => false;
+        // grass-cast-v1 (jacob 12-28): what has a place lies on the pitch itself, as long as the camera is followed and shows that place; else it is the card it was.
+        internal bool Stopped;   // the line on the grass has its end
+        internal bool Trial;   // made up for the test: it says so, and what goes on in the match does not end it
+        internal CastTurf Turf; internal bool Flip; internal List<(double X, double Y)> Trail;   // Flip: its side attacks towards x = 0
+        internal bool Follows => Grass || Turf != null;
         /// <summary>A card at the left edge: it comes from there and goes back there.</summary>
-        internal virtual bool Slides => !Grass && Place is ("corner" or "path");
+        internal virtual bool Slides => !Follows && Place is ("corner" or "path");
         /// <summary>It belongs to half-time and goes when they play again.</summary>
         internal virtual bool Break => false;
         /// <summary>The first second from which nothing moves any more.</summary>
         internal virtual float Still => 2.4f;
+        /// <summary>Nothing moves at t although more is to come: the frame that is there can stay.</summary>
+        internal virtual bool Holds(float t) => false;
         /// <summary>The 정보판 and the 비서 rest while it is up. "" = no; "rank" = only while the board shows the table; "all" = always.</summary>
         internal virtual string Rests => "";
         internal abstract void Draw(CastInk k, CastTone c, ICastEye eye, float t);
@@ -38,8 +45,13 @@ namespace SeasonReview
         {
             float q = Seg(t, Length - Leave, Leave); k.A = 1f - q * q * (3f - 2f * q);
             // soft-v1: a card goes out to the side it came from, slowly at first
-            k.Lay(Z, Dx - (Slides ? 28f * q * q * Z : 0f), Dy); bool own = Slides && Enter.Way != CastEnter.Way.None; Draw(k, c, eye, own ? Math.Max(CastEnter.Ahead, t - CastEnter.Late) : t); if (Best.Length > 0 && k.Body.W > 0) Ribbon(k, t); k.Lay(1f, 0f, 0f); k.A = 1f;
+            k.Lay(Z, Dx - (Slides ? 28f * q * q * Z : 0f), Dy); bool own = Slides && Enter.Way != CastEnter.Way.None; if (Turf != null) Lay(k, c, eye, t); else Draw(k, c, eye, own ? Math.Max(CastEnter.Ahead, t - CastEnter.Late) : t); if (Best.Length > 0 && k.Body.W > 0) Ribbon(k, t); k.Lay(1f, 0f, 0f); k.A = 1f;
             if (own && t < CastEnter.Takes && k.Body.W > 0) { var b = k.Body; CastEnter.Apply(k, Enter, t, b.X * Z + Dx, b.Y * Z + Dy, b.W * Z, b.H * Z, Z); k.Lay(1f, 0f, 0f); }
+        }
+
+        private void Lay(CastInk k, CastTone c, ICastEye eye, float t)
+        {
+            Turf.Begin(Flip, eye); Turf.Fade = k.A; CastLay.Draw(this, Turf, t); if (!Turf.Deep) { float a = k.A; k.A = 1f; k.Lay(1f, 0f, 0f); Turf.Into(k); k.A = a; k.Lay(Z, Dx, Dy); } CastLay.Caption(this, k, c, t);
         }
 
         // cast-best-v1 (jacob 12-26 "29가지 다", 16 and 24): a gold ribbon on top of the card: the best of today, or the record this goal has just made.
@@ -88,7 +100,7 @@ namespace SeasonReview
     internal sealed class CastDir : CastScene
     {
         internal const float Wide = 372, High = 162;
-        internal int[] Shares; internal string When = "";
+        internal int[] Shares; internal double At = 40; internal string When = "";
         internal CastDir() { Kind = "dir"; Length = 6.2f; }
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
@@ -215,8 +227,10 @@ namespace SeasonReview
         internal override bool Slides => false;
         internal string Name = "", Over = "", Under = "", Hs = "", As = "", Home, Away; internal bool OursHome = true, Hot;   // Hot: the mouse is on the ×
         internal const float CloseIn = 46, CloseY = 44, CloseBox = 56;   // the × in the upper bar: its middle from the right edge and from the top, and how much around it takes a press
-        internal CastFilm() { Kind = "film"; Length = 3.4f; }
-        internal override float Still => 1f; internal override string Rests => "all";
+        // film-fold-v1 (PC 12-28: Haaland's name lay over the men and FM's own lines for the whole minute of replays): once it was read, it goes down into the black bar.
+        internal const float Folds = 3.2f; internal bool Large;   // Large: it goes before that
+        internal CastFilm() { Kind = "film"; Length = 4.7f; }
+        internal override float Still => 3.9f; internal override bool Holds(float t) => t is > 1f and < Folds; internal override string Rests => "all";
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             float e = Ease(t, 0, .5f), b = Ease(t, .4f, .5f), top = 88 * e, foot = 150 * e, px = 84 + 24 * (1 - b), low = k.H - 818;   // film-clear-v1: the three lines end above FM's commentary bar, which lies 8 to 38 over the lower black bar
@@ -224,8 +238,10 @@ namespace SeasonReview
             k.Box(0, 0, k.W, top, 0, 0, 1); k.Box(0, k.H - foot, k.W, foot, 0, 0, 1);
             float mx = k.W - CloseIn, my = CloseY - 88 * (1 - e); int line = Hot ? 0xffffff : 0xcfc8d8;
             k.Dot(mx, my, 20, 0xffffff, (Hot ? .3f : .13f) * b); k.Line(mx - 7, my - 7, mx + 7, my + 7, line, b, 2.6f); k.Line(mx + 7, my - 7, mx - 7, my + 7, line, b, 2.6f);
-            k.Say(Over, px, low + 448, 700, 27, c.Accent, b); k.Say(Name, px, low + 524, 900, 108, 0xffffff, b); k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, b);
-            float cx = k.W - 330, cy = k.H - 84;
+            float cx = k.W - 330, cy = k.H - 84, big = Large ? b : b * (1 - Ease(t, Folds, .3f)), bar = Large ? 0 : Ease(t, Folds + .25f, .4f), room = cx - px - 50;
+            k.Say(Over, px, low + 448, 700, 27, c.Accent, big); k.Say(Name, px, low + 524, 900, 108, 0xffffff, big); k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, big);
+            float after = Math.Min(room * .4f, CastInk.Em(Over) * 23) + 22;
+            k.Say(Name, px, k.H - 92, room, 54, 0xffffff, bar); k.Say(Over, px, k.H - 38, room * .4f, 23, c.Accent, bar); k.Say(Under, px + after, k.H - 38, room - after, 23, 0xf1ecf6, bar);
             k.Show(Home, cx, cy - 24, 48, 48, 0, b); k.Show(Away, cx + 198, cy - 24, 48, 48, 0, b);
             k.Say(Hs, cx + 52, cy, 56, 48, OursHome ? 0xffffff : 0xb9b2c4, b, 0); k.Say("-", cx + 110, cy, 24, 40, 0xb9b2c4, b, 0); k.Say(As, cx + 138, cy, 56, 48, OursHome ? 0xb9b2c4 : 0xffffff, b, 0);
         }
