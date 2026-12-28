@@ -116,7 +116,12 @@ internal static class Program
         File.WriteAllText(args[0], player.Replace("/*DATA*/", "'" + data + "'")); return 0;
     }
     // What lies on the grass is shown without the line at the bottom left: the settings say beside it what it is.
-    private static void Bare(CastInk k) { k.Words.Clear(); k.Body = default; int n = k.Shapes.FindIndex(s => s.Rgb is not (CastTurf.White or CastTurf.Gold)); if (n < 0) return; int at = k.Shapes[n].From; k.Shapes.RemoveRange(n, k.Shapes.Count - n); k.Points.RemoveRange(at, k.Points.Count - at); }
+    private static void Bare(CastInk k)
+    {
+        var b = k.Body; bool In(CastInk.Shape s) { for (int i = 0; i < s.Count; i++) { float x = k.Points[s.From + i * 2], y = k.Points[s.From + i * 2 + 1]; if (x < b.X - 60 || x > b.X + b.W + 1 || y < b.Y - 1 || y > b.Y + b.H + 1) return false; } return true; }
+        int n = k.Shapes.Count; while (n > 0 && In(k.Shapes[n - 1])) n--; if (n < k.Shapes.Count) { int at = k.Shapes[n].From; k.Shapes.RemoveRange(n, k.Shapes.Count - n); k.Points.RemoveRange(at, k.Points.Count - at); }
+        k.Words.RemoveAll(w => w.Y > b.Y && w.Y < b.Y + b.H && w.X >= b.X - 60 && w.X < b.X + b.W); k.Body = default;
+    }
     // 4,5,6,7 → 4,-3 (three more after it): most looks are long runs
     private static string Runs(List<int> all) { var o = new List<int>(); for (int i = 0; i < all.Count; i++) { int j = i; while (j + 1 < all.Count && all[j + 1] == all[j] + 1) j++; o.Add(all[i]); if (j > i) o.Add(i - j); i = j; } return "[" + string.Join(",", o) + "]"; }
 }

@@ -31,7 +31,7 @@ namespace SeasonReview
 
         internal sealed class Show
         {
-            internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = "", League = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN;
+            internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = "", League = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN; internal uint Man;   // Man: FM's number of their man in the duel, for his photo
             internal readonly List<Row> Rows = new(); internal long Until, Born = Environment.TickCount64; internal bool Twice, Goal;   // Goal: it belongs to the goal that has just been scored
             internal string Held = "another graphic was on";   // lead-why-v1: what kept it waiting when it was looked at last
             internal readonly Dictionary<string, byte[]> Pictures = new();
@@ -157,6 +157,7 @@ namespace SeasonReview
         private static bool Add(Show show)
         {
             if (show == null || !IsOn(show.Kind)) return false;
+            if (show.Man > 0 && !show.Pictures.ContainsKey("o")) try { LabFaces.Find(new[] { show.Man }); } catch (Exception) { }   // duel-face-v1: looked for while the card waits its turn
             lock (Gate)
             {
                 if (Seen.Contains(show.Key)) return true;   // two pages of ours may both decide: shown once
@@ -173,7 +174,7 @@ namespace SeasonReview
             var s = new Show { Key = Text(e, "key", 160), Kind = Text(e, "kind", 8), Title = Text(e, "title", 60), Sub = Text(e, "sub", 80), Note = Text(e, "note", 80), Tag = Text(e, "tag", 40), League = Text(e, "lg", 8),
                 Us = Colour(e, "us"), Them = Colour(e, "them") };
             if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point" or "lead" or "run")) return null;
-            s.Goal = Number(e, "goal", 0) == 1; s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN);
+            s.Goal = Number(e, "goal", 0) == 1; s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN); s.Man = Number(e, "man", 0) is >= 1 and <= uint.MaxValue and var man ? (uint)man : 0;
             s.Until = Environment.TickCount64 + (long)(Math.Clamp(Number(e, "wait", 25), 1, 600) * 1000);
             if (e.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
                 foreach (var r in rows.EnumerateArray())

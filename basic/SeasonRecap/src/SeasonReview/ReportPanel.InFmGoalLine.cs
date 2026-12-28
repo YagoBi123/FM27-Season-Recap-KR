@@ -32,7 +32,7 @@ namespace SeasonReview
             if (own)
             {
                 // The band's words are "자책골" or "name (자책)"; the line wants the name alone.
-                who = verdict?.Name.Who?.Trim();
+                who = (_igTheirs ? verdict?.Name.Who : verdict?.Name.OwnBy)?.Trim();
                 if (string.IsNullOrEmpty(who)) { SetGoalPair(null); return; }
                 SetGoalPair(new GoalPair(new GoalPair.Person(who, ShirtNumber(who, !_igTheirs), null, null, null), null, GoalPair.GoalKind.Own, _igTheirs, _igRawMin));
                 return;

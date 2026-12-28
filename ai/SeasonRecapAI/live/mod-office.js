@@ -338,8 +338,10 @@
     openStory(d, g.id); S.ended = '';
   }
   function openStory(d, id) { S.story = true; S.open.rates = false; S.tab = 'now'; S.meet = null; S.ended = ''; if (prefs(d).story !== id && !readFile(d).ro) setPref(d, 'story', id); }
+  // another save: its own mail only. Called before every first read, or the answer looks like another save's and is dropped
+  function own(d) { var ow = KEY(d); if (S.owner === ow) return; if (S.owner) { S.inbox = S.hold = S.memo = null; S.inboxAt = 0; } S.owner = ow; }
   function draw(d) {
-    var v = document.getElementById('view-office'), ow = KEY(d); S.d = d; if (S.owner !== ow) { if (S.owner) { S.inbox = S.hold = S.memo = null; S.inboxAt = 0; } S.owner = ow; }   // another save: its own mail only
+    var v = document.getElementById('view-office'); S.d = d; own(d);
     if (v && Y.state.view === 'office') {
       css(); var a = document.activeElement, typing = a && v.contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' ? [a.dataset.oc, a.dataset.k] : null, h;
       try { daily(d); } catch (e) { Y.diag && Y.diag('office.daily', e); }
@@ -391,7 +393,7 @@
   function phMount(big) {
     var d = Y.state.data; if (!d || !d.club || S.phone) return; if (!Y.mods.phone) return Y.loadMod('phone', function () { if (Y.mods.phone) phMount(big); }, function () { if (big != null) Y.toast('📱', '휴대폰을 열지 못했어요', '잠시 뒤 다시 눌러 주세요.', false); });
     if (!big && !phSpace()) { if (big == null) return; big = true; }   // 저절로 설 때는 자리가 있어야 하고, 눌러서 열 때는 가운데로 뜬다
-    S.d = d; css(); ask('sched'); var el = document.createElement('section'); el.id = 'ofPhone'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '감독 휴대폰'); S.big = !!big; document.body.appendChild(el); S.phone = el; S.ph = {}; S.pullAt = Date.now(); if (big) phDim(true); phPlace(); drawPhone(d); phPlace(); pullInbox(); phBtn();
+    S.d = d; own(d); css(); ask('sched'); var el = document.createElement('section'); el.id = 'ofPhone'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '감독 휴대폰'); S.big = !!big; document.body.appendChild(el); S.phone = el; S.ph = {}; S.pullAt = Date.now(); if (big) phDim(true); phPlace(); drawPhone(d); phPlace(); pullInbox(); phBtn();
     if (el.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) el.animate([{ opacity: 0 }, { opacity: 1 }], 260);
   }
   // 누르면 열고, 서 있으면 최소화하고, 가운데에 있으면 제자리로
@@ -478,6 +480,6 @@
     ].join('\n'); document.head.appendChild(c);
   }
 
-  function render(d) { if (!S.booted) { S.booted = true; restoreUi(d); ask('sched', paint); ask('officeplay', paint); setTimeout(loop, 0); } pullInbox(); draw(d); }
+  function render(d) { if (!S.booted) { S.booted = true; restoreUi(d); ask('sched', paint); ask('officeplay', paint); setTimeout(loop, 0); } own(d); pullInbox(); draw(d); }
   Y.mods.office = { render: render, phone: phone, stand: phStand, story: function (d) { S.d = d; restoreUi(d); S.booted = true; ask('sched', paint); ask('officeplay', function () { paint(); }); Y.navGo('office'); A.story(ctx(d)); paint(); setTimeout(loop, 0); }, ends: function () { return S.story || !!S.ended; }, tick: function (d) { if (S.day === d.gameDate && !S.phone || Y.matchOn()) return; S.day = d.gameDate; if (S.phone && Date.now() - (S.pullAt || 0) > 300000) { S.pullAt = Date.now(); pullInbox(); } draw(d); }, _test: { S: S, ctx: function () { return ctx(S.d); }, loop: loop } };
 })();
