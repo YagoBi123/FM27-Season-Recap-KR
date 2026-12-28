@@ -73,7 +73,7 @@
     }
     function little(S) {
       const o = {}, st = S.status || {}, R = (S.chart?.rounds || []).filter(r => r && r.pos > 0), C = {}; R.forEach(r => { C[r.pos] = (C[r.pos] || 0) + 1; });
-      const P = Object.keys(C).map(k => [+k, C[k]]).sort((a, b) => b[1] - a[1] || a[0] - b[0]); if (R.length > 7) o.pos = P.slice(0, 2);
+      const P = Object.keys(C).map(k => [+k, C[k]]).sort((a, b) => b[1] - a[1] || a[0] - b[0]); if (R.length > 7) o.pos = P;
       const V = {}; (S.fixtures || []).filter(g => g && g.l && g.r && g.o).forEach(g => { (V[g.o] = V[g.o] || []).push(g.r); });
       const two = Object.keys(V).filter(k => V[k].length > 1); if (two.length > 5) o.dbl = [two.filter(k => V[k].every(r => r === 'W')), two.filter(k => !V[k].includes('W')).length];
       const me = (S.table || []).find(t => t && t.mine), pts = +me?.points; if (S.market?.wagesRaw > 0 && pts > 0 && me.played > 9) o.wpp = [S.market.wagesRaw * (final(S) ? 52 : me.played / Math.max(me.played, +S.chart?.length || 38) * 52) / pts, S.market.wagesRaw, pts];
@@ -132,9 +132,14 @@
       },
       little(t, L) { L = L.filter(Boolean); return L.length ? box(t, '', '<div class="rm-l">' + L.map(([h, b, s]) => '<div><h4>' + h + '</h4><strong>' + b + '</strong><p>' + s + '</p></div>').join('') + '</div>', 'rm-w1') : ''; },
     };
+    const longest = P => {
+      if (!P?.length) return null;
+      const same = P.filter(p => p[1] === P[0][1]), next = P[same.length];
+      return ['가장 오래 머문 순위', same.map(p => +p[0] + '위').join('·') + ', ' + (same.length > 1 ? '각 ' : '') + (+P[0][1]) + '라운드', next ? '그다음은 ' + (+next[0]) + '위로 ' + (+next[1]) + '라운드였어요.' : same.length > 1 ? '머문 라운드 수가 같아요.' : '기록된 순위는 하나예요.'];
+    };
     const PAGE = {
       home: (R, S) => R.h ? D.goals(R.h, S) : '',
-      table: (R, S) => (R.t ? D.ranks(R.t) : '') + D.little('순위와 상대', [R.o.pos && ['가장 오래 머문 순위', R.o.pos[0][0] + '위, ' + R.o.pos[0][1] + '라운드', R.o.pos[1] ? '그다음은 ' + R.o.pos[1][0] + '위로 ' + R.o.pos[1][1] + '라운드였어요.' : '다른 순위에는 없었어요.'], R.o.dbl && ['두 번 다 이긴 팀', R.o.dbl[0].length ? R.o.dbl[0].length + '팀' : '없어요', E(R.o.dbl[0].slice(0, 6).join(', ') + (R.o.dbl[0].length > 6 ? ' 등' : '')) + (R.o.dbl[0].length ? '. ' : '') + (R.o.dbl[1] ? '한 번도 못 이긴 팀은 ' + R.o.dbl[1] + '팀이에요.' : '못 이긴 팀은 없어요.')]]),
+      table: (R, S) => (R.t ? D.ranks(R.t) : '') + D.little('순위와 상대', [longest(R.o.pos), R.o.dbl && ['두 번 다 이긴 팀', R.o.dbl[0].length ? R.o.dbl[0].length + '팀' : '없어요', E(R.o.dbl[0].slice(0, 6).join(', ') + (R.o.dbl[0].length > 6 ? ' 등' : '')) + (R.o.dbl[0].length ? '. ' : '') + (R.o.dbl[1] ? '한 번도 못 이긴 팀은 ' + R.o.dbl[1] + '팀이에요.' : '못 이긴 팀은 없어요.')]]),
       players: (R, S) => (R.m ? D.hurt(R.m) : '') + (R.w && R.w.R.length > 2 ? D.pairs(R.w) : '') + D.little('선수단 숫자', [R.w && R.w.age && ['선발 평균 나이', R.w.age.toFixed(1) + '세', '야고비를 켜 둔 ' + R.w.n + '경기의 선발 열한 명이에요.'], R.o.own && ['우리 팀에서 자란 선수', '뛴 시간의 ' + R.o.own[0] + '%', R.o.own[1] + '명이 ' + N(R.o.own[2]) + '분을 뛰었어요.'], R.o.gk && [R.o.gk[1] >= 0 ? '골키퍼가 더 막은 골' : '골키퍼가 더 먹은 골', Math.abs(R.o.gk[1]).toFixed(1) + '골', E(last(R.o.gk[0])) + ' 기록이에요. 받은 슈팅의 질과 견준 숫자예요.']]),
       market: (R, S) => R.f ? D.purse(R.f, S, R.o.wpp) : D.little('승점과 주급', [R.o.wpp && ['승점 1점에 든 주급', money(S, R.o.wpp[0]), '한 주 ' + money(S, R.o.wpp[1]) + ', 승점 ' + R.o.wpp[2] + '점으로 셌어요.']]),
       honours: R => R.l ? D.career(R.l) : '',

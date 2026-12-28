@@ -51,7 +51,7 @@
       players(c) {
         const S = c.stars; if (!S.length) return head('선수 카드', '첫 경기를 기다리는 중') + r(1, work(c, 1), contracts(c), hurt(c));
         const mx = Math.max(c.goal?.goals || 0, c.help?.assists || 0, 10);
-        return head((c.done ? '올해의 ' : '지금까지의 ') + num(S.length) + ' 장', S[0] === c.rated[0] ? '평균 평점' : '시즌 MVP와 평균 평점') + r(512, bare(1, 1480, 512, hand(S.map((p, i) => star(c, p, i, i ? 272 : 326, i ? 430 : 512))), 'zq-w')) + r(252, lead('득점 1위', c.goal, c.goal?.goals, '골', mx), lead('도움 1위', c.help, c.help?.assists, '도움', mx));
+        return head((c.done ? '올해의 ' : '지금까지의 ') + num(S.length) + ' 장', S[0] === c.rated[0] ? '평균 평점' : '시즌 MVP와 평균 평점') + r(512, bare(1, 1480, 512, hand(S.map((p, i) => star(c, p, i, i ? 272 : 326, i ? 430 : 512))), 'zq-w')) + r(252, lead(c.goalTie ? '득점 공동 1위' : '득점 1위', c.goal, c.goal?.goals, '골', mx), lead(c.helpTie ? '도움 공동 1위' : '도움 1위', c.help, c.help?.assists, '도움', mx));
       },
       market(c) {
         const m = c.money, A = m.arr.slice(0, 5), cards = A.length ? A.map((a, i) => { const p = c.who(a.player); return shield(i ? 272 : 312, i ? 430 : 492, { on: !i, p: p || { name: a.player }, v: m.fee(a) || '영입', n: p ? sn(p) : cleanName(a.player), s: p && p.apps ? N(p.apps) + '경기' + (p.goals ? ' ' + p.goals + '골' : '') : a.club ? a.club + '에서' : '새 얼굴', at: p ? who(p) : '' }); }) : m.deals.map((p, i) => shield(i ? 272 : 312, i ? 430 : 492, { on: !i, p, v: N(+p.rating, '', 2), n: sn(p), s: '주급 ' + m.pay(p), at: who(p) }));

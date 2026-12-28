@@ -458,11 +458,21 @@
     for (let i = 0; i < n; i++) h += '<i' + (i < sv ? ' class="on"' : '') + '></i>';
     return '<div class="bn"><b>' + odo(sv) + '</b><small>선방</small></div><div class="svr"><div>' + h + '</div><small>' + (sot > 0 && sot >= sv ? '상대 유효 슈팅 ' + sot + '개 중' : '오늘 막은 슈팅') + '</small></div>';
   }
+  // Possession is out of 100. Attempts and shots on target share one scale on both sides.
+  function compareRows(rows, label, floor = 1) {
+    const shot = r => /^(?:슈팅|슛|유효(?:\s*슈팅|\s*슛)?)$/.test(r.k);
+    const maxShots = rows.reduce((m, r) => shot(r) ? Math.max(m, +r.a, +r.b) : m, 1);
+    return rows.map(r => {
+      const a = Math.max(0, +r.a || 0), b = Math.max(0, +r.b || 0);
+      const m = /^점유율?$/.test(r.k) ? 100 : shot(r) ? maxShots : Math.max(a, b, floor);
+      const width = v => Math.min(100, Math.round(100 * v / m));
+      return '<div class="' + (a > b ? 'la' : b > a ? 'lb' : '') + '"><b>' + label(r.a) + '</b><s class="l"><i class="v2g" style="width:' + width(a) + '%"></i></s><u>' + esc(r.k) + '</u><s><i class="v2g" style="width:' + width(b) + '%"></i></s><b>' + label(r.b) + '</b></div>';
+    }).join('');
+  }
   // several figures of the two sides, one row each: figure, bar, name, bar, figure (never the shape of a score)
   function cmpHtml(c, d, turn, t) {
     const hs = i => c.sc ? '<b class="lbsco' + (+c.sc[i] >= +c.sc[1 - i] ? ' on' : '') + '">' + odo(c.sc[i], 'half|' + i) + '</b>' : '';
-    return '<div class="cb v2 lbc' + (c.away ? ' aw' : '') + '">' + tbHtml(d.min, c.web || c.tag, turn[0]) + crest(t.lu, t.nu, t.c1) + hs(0) + '<div class="lbr">' + c.rows.slice(0, 3).map(r => { const a = Math.max(0, +r.a || 0), b = Math.max(0, +r.b || 0), m = Math.max(a, b, 1);
-      return '<div class="' + (a > b ? 'la' : b > a ? 'lb' : '') + '"><b>' + odo(r.a) + '</b><s class="l"><i class="v2g" style="width:' + Math.round(100 * a / m) + '%"></i></s><u>' + esc(r.k) + '</u><s><i class="v2g" style="width:' + Math.round(100 * b / m) + '%"></i></s><b>' + odo(r.b) + '</b></div>'; }).join('') + '</div>' + hs(1) + panel(t.lt, t.nt, t.c2) + turn[1] + '</div>';
+    return '<div class="cb v2 lbc' + (c.away ? ' aw' : '') + '">' + tbHtml(d.min, c.web || c.tag, turn[0]) + crest(t.lu, t.nu, t.c1) + hs(0) + '<div class="lbr">' + compareRows(c.rows.slice(0, 3), odo) + '</div>' + hs(1) + panel(t.lt, t.nt, t.c2) + turn[1] + '</div>';
   }
   const FORM = { W: '승', D: '무', L: '패' }, formHtml = f => /^[WDL]{1,5}$/.test(f || '') ? '<div class="fm">' + f.split('').map(x => '<i class="' + x + '">' + FORM[x] + '</i>').join('') + '</div>' : '';
   // the next match: both sides' place and last five, the last meeting, and who of ours may miss it
@@ -634,8 +644,7 @@
     if (!hero && c.scene) hero = c.scene === 'goal' ? '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>' : c.scene === 'save' ? '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>' :
       c.scene === 'post' ? '<div class="sc po">' + NET + '<span class="pb">' + BALL + '</span></div>' : c.scene === 'card' || c.scene === 'red' ? '<div class="sc yw' + (c.scene === 'red' ? ' rd' : '') + '"><i class="fp"></i></div>' : '';
     // figures about shots and chances get their bars; every other line of words gets the score and the time line below
-    if (!mid && Array.isArray(c.tw) && (c.k !== 'note' || /슈팅|기대|찬스|공격|골문|밀/.test(head + o.under))) { const L = c.tw.filter(r => r && fin(r.a) && fin(r.b)).slice(0, 3); if (L.length) side = '<div class="lbr sm">' + L.map(r => { const m = Math.max(+r.a, +r.b, .01);
-      return '<div class="' + (+r.a > +r.b ? 'la' : +r.b > +r.a ? 'lb' : '') + '"><b>' + esc(r.a) + '</b><s class="l"><i class="v2g" style="width:' + Math.round(100 * r.a / m) + '%"></i></s><u>' + esc(r.k) + '</u><s><i class="v2g" style="width:' + Math.round(100 * r.b / m) + '%"></i></s><b>' + esc(r.b) + '</b></div>'; }).join('') + '</div>'; }
+    if (!mid && Array.isArray(c.tw) && (c.k !== 'note' || /슈팅|기대|찬스|공격|골문|밀/.test(head + o.under))) { const L = c.tw.filter(r => r && fin(r.a) && fin(r.b)).slice(0, 3); if (L.length) side = '<div class="lbr sm">' + compareRows(L, esc, .01) + '</div>'; }
     //   path [league places, oldest first]     scale {n, a, b, ka, kb} two places on one line of n     pair [{k, v}] two figures as bars
     if (Array.isArray(c.path) && c.path.length >= 4 && c.path.every(v => +v > 0)) side = pathHtml(c.path.slice(-46).map(Number));
     if (c.scale && c.scale.n > 1 && fin(c.scale.a) && fin(c.scale.b)) { const at = v => (100 * (Math.max(1, Math.min(c.scale.n, +v)) - 1) / (c.scale.n - 1)).toFixed(1);

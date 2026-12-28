@@ -135,7 +135,7 @@
     return out;
   }
   function feed(c) { var L = messages(c), by = {}; L.forEach(function (x) { if (x.who) by[x.channel + '|' + x.id] = x.who; }); var m = O.stampMessages(c.db.phone, L); return O.feed(c.s.scope, m.list, c.db.phone, { stories: c.pr.stories === true, quiet: c.pr.quiet === true }, c.s.date).map(function (x) { return by[x.key] ? Object.assign(x, { who: by[x.key] }) : x; }); }
-  function badge(n) { var b = document.getElementById('phoneOn'); try { localStorage.setItem('yagobi.office.badge', JSON.stringify({ k: S.d && KEY(S.d), n: n || 0 })); } catch (e) { } if (b) { b.dataset.n = n || ''; b.setAttribute('aria-label', '감독 휴대폰' + (n ? ' · 안 읽은 메시지 ' + n + '개' : '')); } }
+  function badge(n) { try { localStorage.setItem('yagobi.office.badge', JSON.stringify({ k: S.d && KEY(S.d), n: n || 0 })); } catch (e) { } Y.phoneBadge(n); }
 
   // ── FM 조작: 부탁만 한다 ───────────────────────────────────────────────
   var CT = '/api/office/control', CAPS = ['step', 'until', 'swap'];
@@ -392,7 +392,7 @@
     var el = S.phone, b = document.getElementById('phoneOn'), r = b && b.getBoundingClientRect(), z = +document.body.style.zoom || 1; if (!el) return; var was = el.contains(document.activeElement) || S.big, c = el.cloneNode(false); phDim(false);
     if (r && r.width && el.animate && !el.hidden && !matchMedia('(prefers-reduced-motion:reduce)').matches) { var g = el.querySelector('.yp-box').cloneNode(true); c.id = 'ofPhone'; c.setAttribute('aria-hidden', 'true'); c.style.pointerEvents = 'none'; c.style.transition = ''; c.append(g); setTimeout(function () { c.remove(); }, 260); phEnd(was); document.body.append(c); c.animate([{ opacity: 1 }, { transform: 'translate(' + r.left / z + 'px,' + r.top / z + 'px) scale(.12)', opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }); } else phEnd(was);
   }
-  function phBtn() { var b = document.getElementById('phoneOn'); if (!b) return; b.setAttribute('aria-expanded', S.phone && !S.phone.hidden ? 'true' : 'false'); if (S.big) { b.removeAttribute('title'); b.removeAttribute('data-ytt'); } else b.title = TIP; }   // the hint would lie over the open phone
+  function phBtn() { var b = document.getElementById('phoneOn'); if (!b) return; var open = S.phone && !S.phone.hidden; if (open && b.getAttribute('aria-expanded') !== 'true') document.querySelector('.toast.cc-t')?.remove(); b.setAttribute('aria-expanded', open ? 'true' : 'false'); if (S.big) { b.removeAttribute('title'); b.removeAttribute('data-ytt'); } else b.title = TIP; }   // the hint would lie over the open phone
   function phEnd(focus) { if (!S.phone) return; if (Y.mods.phone) Y.mods.phone.unmount(); S.phone.remove(); S.phone = null; S.big = false; phDim(false); document.documentElement.classList.remove('ysdPhone'); document.body.classList.remove('ofp-side'); phBtn(); var b = document.getElementById('phoneOn'); if (b && focus !== false) b.focus({ preventScroll: true }); }
   function phMount(big) {
     var d = Y.state.data; if (!d || !d.club || S.phone || big == null && phSide()) return; if (!Y.mods.phone) return Y.loadMod('phone', function () { if (Y.mods.phone) phMount(big); }, function () { if (big != null) Y.toast('📱', '휴대폰을 열지 못했어요', '잠시 뒤 다시 눌러 주세요.', false); });

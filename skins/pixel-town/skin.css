@@ -12,5 +12,27 @@ html #view-tactic .tl-pitch.tl-pitch{background-image:repeating-linear-gradient(
 /* 다듬기: 방 안의 구단 색 띠를 테마 남색과 가는 금색 선으로 */
 body.v6 #main#main#main>#view-squad>.kpis{background:var(--panel)!important;border:1px solid #b79a5e;border-radius:0}
 body.v6 #main#main #view-squad .sqw-c{background:var(--soft)!important}
-body.v6 #main#main#main>.view :is(h2,h3,h4,b,header,small,summary,.sec-title,.sc-h,.mk-sh,.wr-h,.g61-head,.md-head,.cyr-head,.yu5-head,.gx7-cap,.yk-h,.mt-title){--bc-edge:#b79a5e;--bc-base:var(--panel)}
+body.v6 #main#main#main>.view :is(h2,h3,h4,b,header,small,summary,.sec-title,.sc-h,.mk-sh,.wr-h,.g61-head,.md-head,.cyr-head,.yu5-head,.gx7-cap,.yk-h,.mt-title){
+  --bc-edge:#b79a5e;--bc-base:var(--panel);
+  &:is([data-theme=light] *){--bc-label:var(--ink);--bc-sub:var(--muted)}
+}
+html[data-theme="light"] #main#main#main>.view{
+  & :is(.card>h3,.mt-title,.d-panel>header,.g61-head,.mk-sh,.wr-h,.sc-h,.yu5-head)>button{background:var(--soft)!important;color:var(--ink)!important}
+  & :is(.card:not(.paper)>h3,.mt-title>b:first-child,.mt-key,.d-panel>header>b:first-child,.sqw-n){color:var(--ink)!important}
+  & :is(.mt-day,.mta-man i:not(.absent)){color:var(--on-acc)}
+  & .need1 .dk-tag.warn{color:#773d15}
+  & .need1 .dk-tag.bad{color:#92312a}
+  & :is(.sqw-n,.mt-form i){background:var(--soft)}
+  & .sqw-c>em.a{background:#186344}
+  & .sqw-c>s.o{background:#81500b}
+  & .ach-tabs button.on{background:#345f96}
+  & .ygrade.g-C{background:#ab9693}
+  & .ybadge.s-u18{color:#225432}
+  & .initials.yav{box-shadow:inset 0 0 0 80px #0006}
+  &#view-squad>.kpis>.kpi{
+    &,&>strong{color:var(--ink)}
+    &>:is(span,em){color:var(--muted)}
+    & .rt{color:var(--ink)!important;background:var(--soft)!important}
+  }
+}
 html[data-theme="light"] .mrcard.fe:not([data-ovt]){--ink:#fff4dc;--panel:#2c1d45}

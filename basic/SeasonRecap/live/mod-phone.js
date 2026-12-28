@@ -72,7 +72,7 @@
     return o;
   }
   const act = m => !!(m.required || m.to && m.to.act), unread = () => threads().reduce((n, t) => n + t.L.filter(m => m.unread).length, 0);
-  const coLast = d => { const L = Y.loadJson(key(d, 'cochat'), []); const m = Array.isArray(L) ? L.filter(x => x && !x.pend && x.t).slice(-1)[0] : null; return m ? { t: String(m.t).replace(/\s+/g, ' '), ask: m.w === 'co' && !!m.ch && m.picked == null, at: m.at } : null; };
+  const coLast = d => { const L = Y.loadJson(key(d, 'cochat'), []); const m = Array.isArray(L) ? L.filter(x => x && !x.pend && x.t).slice(-1)[0] : null; return m ? { t: String(m.t).replace(/\s+/g, ' '), ask: m.w === 'co' && (!!m.ch && m.picked == null || !!m.bet && !m.placed && Y.state.ccNew > 0), at: m.at } : null; };
   const room = d => { const M = Y.mods.fanroom; return M && M.last ? once('room', () => M.last(d), null) : null; };
   const RR = () => Y.mods.roundrev, rounds = d => RR() ? once('rounds', () => RR().rounds(d), []) : [];
   // 잠금 화면과 맨 위에 보일 소식, 급한 것부터 세 개
@@ -407,5 +407,5 @@
       + '@media(prefers-reduced-motion:reduce){#ofPhone *{transition:none!important;animation-duration:.01s!important}}';
     document.head.appendChild(c);
   }
-  Y.mods.phone = { dress, mount, draw, back, wide, unmount, _: { show: k => show(k), R: () => R, push: k => push(k), home } };
+  Y.mods.phone = { dress, mount, draw, back, wide, unmount, notify() { if (R && /^(lock|home|msg)$/.test(top().k)) redo(); }, _: { show: k => show(k), R: () => R, push: k => push(k), home } };
 })();

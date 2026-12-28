@@ -965,7 +965,7 @@
       try { window.YG.mods.slmatch?.sync(d); } catch (_) {}
       // cc-save-v1 (PC 12-11: after switching saves the 홈 비서 '새 이야기 N개' kept the old save's stories for 60 s+): another save
       // (career) = the 비서's waiting notices of the old one go at once; the new save's talks come from its own log
-      try { if (prev && careerKey(prev, 'cc') !== careerKey(d, 'cc')) { clearTimeout(ccToast.t); ccToast.w = 0; [].forEach.call(document.querySelectorAll('.toast.cc-t, .toast.co-note'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new'); } } catch (e) { }
+      try { if (prev && careerKey(prev, 'cc') !== careerKey(d, 'cc')) { state.officeN = 0; ccRead(); document.querySelectorAll('.toast.co-note').forEach(t => t.remove()); } } catch (e) { }
       if (!isMini) try { v6SideCards(d); } catch (e) { diagNote('side ' + e); }
       try { gameAutoTick(prev, d); } catch (e) { }
       try { if (gameLive(d)) gsTrack(d); } catch (e) { }   // gstrip-v1: the goal moment is caught on every read, whatever room is open
@@ -6133,7 +6133,7 @@
     });
     document.body.classList.toggle('pop-group', n > 1);
   }
-  window.addEventListener('resize', function () { try { celebSlots(); } catch (e) { } });
+  window.addEventListener('resize', function () { if (innerWidth <= 1400) document.querySelector('.toast.cc-t[data-k=bet]')?.remove(); try { celebSlots(); } catch (e) { } });
   // Big pop-ups (achievements, cards, trophies...) never cover a live match: they wait for the final whistle (the pack already did).
   // task-any-room-v1 (user view 12-25: 할 일 5 on 홈, 2 when another room was opened first): the two lists behind the count were made only by 홈.
   //   In any other room they are made here, once per read of FM.
@@ -8746,13 +8746,19 @@
         + '<button type="button" class="yh-open" data-ynote="' + esc(yKey(top)) + '">성장 노트 열기 ›</button></div>';
     };
     var u21top = null, heroHtml = talent(21, '💎 U21 최고 재능') + talent(17, '🌟 U18 최고 재능');
-    var debut = list.filter(function (p) { return !p.firstTeam && !p.onLoan && (p.age || 0) >= 17; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); }).slice(0, 2);
-    var loanC = list.filter(function (p) { return !p.firstTeam && !p.onLoan && (p.age || 0) >= 19 && /loan/.test(p.path || ''); }).slice(0, 2);
-    if (!loanC.length) loanC = list.filter(function (p) { return !p.onLoan && (p.age || 0) >= 19 && (p.age || 0) <= 21 && !(p.mins > 0); }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); }).slice(0, 2);
+    var pool = list.filter(p => !p.onLoan && p.age >= 17 && p.path !== 'release').sort((a,b) => (b.score || 0) - (a.score || 0));
+    var loanC = pool.filter(p => p.age >= 19 && p.path === 'loan');
+    var loansById = new Set(loanC.map(yKey));
+    var debut = pool.filter(p => !p.firstTeam && !p.apps && !p.mins && !loansById.has(yKey(p))).slice(0, 2);
+    if (!loanC.length) {
+      var picked = debut.map(yKey);
+      loanC = pool.filter(p => p.age >= 19 && p.age <= 21 && !p.mins && !p.apps && p.path !== 'promote' && !picked.includes(yKey(p)));
+    }
+    loanC = loanC.slice(0, 2);
     var recRow = function (p, why) { return '<div class="yl" data-ynote="' + esc(yKey(p)) + '"><span class="player">' + youthFace(p) + '<b>' + esc(p.name) + '</b><small>' + esc(why) + '</small></span><em>' + yGrade642(p) + '</em></div>'; };
     var recHtml = debut.length || loanC.length ? '<div class="card ylist yrec"><h3>🧭 이번 달 추천<small>보이는 능력 · 나이 · 출전 기준</small></h3>'
-      + (debut.length ? '<h4>🚀 다음 1군 데뷔 후보</h4>' + debut.map(function (p) { return recRow(p, yAge642(p) + (fm642(p.pos) || '') + ' · 능력 ' + (p.ovr == null ? '—' : p.ovr)); }).join('') : '')
-      + (loanC.length ? '<h4>✈️ 임대로 경기 감각 쌓기</h4>' + loanC.map(function (p) { return recRow(p, yAge642(p) + '1군 출전 없음 · ' + yStage(p)[0]); }).join('') : '') + '</div>' : '';
+      + (debut.length ? '<h4>🚀 다음 1군 데뷔 후보</h4>' + debut.map(p => recRow(p, yAge642(p) + (p.path === 'promote' ? '1군 승격 추천' : '육성 평가 상위') + (p.ovr == null ? '' : ' · 능력 ' + p.ovr))).join('') : '')
+      + (loanC.length ? '<h4>✈️ 임대로 경기 감각 쌓기</h4>' + loanC.map(p => recRow(p, yAge642(p) + (p.mins || p.apps ? '꾸준한 출전 기회 필요' : '1군 출전 없음'))).join('') : '') + '</div>' : '';
     if (y.previewTitle || y.previewText) { var ptx = String(y.previewText || '') + ' ' + String(y.previewStatus || ''), ist = /황금|대단|최고|엄청|golden|exceptional|superb/i.test(ptx) ? 5 : /훌륭|뛰어|좋은|excellent|good/i.test(ptx) ? 4 : /평범|보통|괜찮|average|decent/i.test(ptx) ? 3 : /실망|부족|약한|poor|weak/i.test(ptx) ? 2 : 0;
       html += '<div class="card yintake-b" title="' + esc([y.previewTitle, y.previewText, y.previewStatus].filter(Boolean).join('\n')) + '"><span class="yib-ic">🌱</span><b>' + esc(y.previewTitle || '유스 인테이크') + '</b>' + (y.intakeDays != null ? '<span class="yib-d">' + (y.intakeDays <= 0 ? '오늘' : 'D-' + y.intakeDays) + '</span>' : '') + (ist ? '<span class="yib-st s' + ist + '">' + '★★★★★'.slice(0, ist) + '<i>' + '★★★★★'.slice(ist) + '</i></span>' : '') + '<em>' + esc(y.previewStatus || y.previewText || '') + '</em></div>'; }
     var regHtml = regulars.length ? '<div class="card yregulars yreg-v"><h3>🔥 1군 영건<small>' + regulars.length + '명 · 출전 비중 순</small></h3>' + regulars.sort(function (a, b) { return (b.share || 0) - (a.share || 0) || (b.mins || 0) - (a.mins || 0); }).map(function (p) { var r = p.rating;
@@ -20762,7 +20768,7 @@
     if (PMS) { n += PMS.items.length; PMS.items = []; try { pmsClose(); } catch (e) { } }
     [].forEach.call(document.querySelectorAll('.celebrate:not(.out) .cb-x'), function (b) { try { b.click(); } catch (e) { } });
     try { if (window.YG && YG.pmSettleDrop) YG.pmSettleDrop(gd, late); } catch (e) { }
-    try { [].forEach.call(document.querySelectorAll('.toast.cc-t'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new');
+    try { ccRead();
       var L = ccLog(d), L2 = L.filter(function (m) { return !(m && m.at && late(m.at)); }); if (L2.length !== L.length) ccSave(d, L2);
       var sk = careerKey(d, 'ccev'), sn = loadJson(sk, null); if (sn) { var c = false; Object.keys(sn).forEach(function (k) { var v = k === '_day' ? String(sn[k]).slice(0, 10) : /^m\d{4}-/.test(k) ? k.slice(1, 11) : ''; if (v && late(v)) { delete sn[k]; c = true; } }); if (c) saveJson(sk, sn); } } catch (e) { }
     // Yagobi's own achievements earned after that date (FM's own achievements stay: FM keeps them across a reload too)
@@ -30717,7 +30723,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     if (!state.ccAchT || Date.now() - state.ccAchT > 20000) { state.ccAchT = Date.now(); try { ccAchTick(d); } catch (e) { } }
     var bs = null; try { bs = ccBetSettle(d); } catch (e) { bs = null; }
     if (bs) { try { var br = bs.betres; if (br.me.s === br.sc) ccMoment(d, 'betx' + br.opp + br.sc + (d.gameDate || ''), '🎯', br.opp + '전 ' + br.sc + ' 스코어를 감독님이 정확히 맞힌 날'); else if (br.co.s === br.sc) ccMoment(d, 'betc' + br.opp + br.sc + (d.gameDate || ''), '🎯', br.opp + '전 ' + br.sc + ' 스코어를 ' + jos(coachName(), '이', '가') + ' 정확히 맞힌 날'); } catch (e) { } }
-    if (bs) { var L9 = ccLog(d); L9.push({ w: 'co', t: bs.t, betres: bs.betres, at: d.gameDate }); ccSave(d, L9); state.ccNew = (state.ccNew || 0) + 1; document.body.classList.add('cc-has-new'); if (document.querySelector('.cc-ov')) ccRender(); else ccToast('🎲 ' + bs.betres.opp + '전 내기 정산! ' + bs.t); return; }
+    if (bs) { var L9 = ccLog(d); L9.push({ w: 'co', t: bs.t, betres: bs.betres, at: d.gameDate }); ccSave(d, L9); ccTell('🎲 ' + bs.betres.opp + '전 내기 정산! ' + bs.t); return; }
     if (seen._day && seen._day === d.gameDate) return;
     var r0 = (d.recent || [])[0], dd = r0 && d.gameDate ? daysBetween(r0.date, d.gameDate) : null;
     if (!ev && r0 && dd != null && dd >= 0 && dd <= 2 && !seen['m' + r0.date]) {
@@ -30742,8 +30748,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     if (!ev) { saveJson(careerKey(d, 'ccev'), seen); return; }
     seen[ev.k] = 1; seen._day = d.gameDate; var ks = Object.keys(seen); if (ks.length > 300) ks.slice(0, 100).forEach(function (k) { if (k !== '_day') delete seen[k]; }); saveJson(careerKey(d, 'ccev'), seen);
     var L = ccLog(d); L.push({ w: 'co', t: ev.t, ch: ev.ch, bet: ev.bet, at: d.gameDate, ev: ev.k }); ccSave(d, L);
-    state.ccNew = (state.ccNew || 0) + 1; document.body.classList.add('cc-has-new');
-    if (document.querySelector('.cc-ov')) ccRender(); else ccToast(ev.t, /^bet/.test(ev.k) ? 'bet' : '');
+    ccTell(ev.t, ev.bet ? 'bet' : '');
   }
   // ── v5.18: 조언 성적표 — every in-match advice the 비서 gave, whether a sub advice was taken, and how the 15 minutes after went. ──
   function advAll(d) { var a = loadJson(careerKey(d, 'coadv'), null); return Array.isArray(a) ? a : []; }
@@ -31047,11 +31052,29 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   function coNote(icon, lab, text, view) {
     var cc = toastStack().querySelector('.toast.cc-t'); if (cc && toastOn(view)) return coNoteLine(cc, icon, lab, text, view);
     toast(icon, coachName() + ' · ' + lab, text, view); var nt = toastStack().lastElementChild; if (nt && nt.classList.contains('toast')) { nt.classList.add('co-note'); nt.__note = [icon, lab, text, view]; } }
-  function ccToast(line, kind) {   // qa522b-v1: kind 'bet' closes at kickoff
-    if (!toastOn('coach')) return;
-    // season-pop-v1: the 비서 talk bubble waits while a pop-up is open (it never joined the queue), up to ~3 min
-    try { if (popBusy(0) && ((ccToast.w || 0) < 45 || document.querySelector('.celebrate:not(.out),#ysk-settle'))) {   /* pm-cc-hold-v1 (PC 12/5: '새 이야기 9개' on top of 경기 뒤 소식): no time limit while a post-match pop-up is open */ ccToast.w = (ccToast.w || 0) + 1; clearTimeout(ccToast.t); ccToast.t = setTimeout(function () { ccToast(line, kind); }, 4000); return; } ccToast.w = 0; } catch (e) { }
-    try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && lmT.live && !lmT.done) return; } catch (e) { }   // qa522d-v1: no talk pop-up during our match (it waits in the 비서 chat)
+  function phoneBadge(n) {
+    if (n != null) state.officeN = +n;
+    var b = $('phoneOn'), count = (state.officeN || 0) + (state.ccNew || 0);
+    if (b) { b.dataset.n = count || ''; b.setAttribute('aria-label', '감독 휴대폰' + (count ? ' · 안 읽은 메시지 ' + count + '개' : '')); }
+  }
+  function ccRead() {
+    clearTimeout(state.ccTimer); state.ccWait = state.ccNew = 0;
+    document.querySelector('.toast.cc-t')?.remove();
+    document.body.classList.remove('cc-has-new'); phoneBadge();
+  }
+  function ccTell(line, kind) {
+    var chat = document.querySelector('.cc-ov');
+    if (chat) { ccRender(); if (chat.offsetWidth) return; }
+    state.ccNew = (state.ccNew || 0) + 1;
+    if (kind !== 'bet' || innerWidth > 1400) document.body.classList.add('cc-has-new');
+    phoneBadge();
+    window.YG.mods.phone?.notify?.();
+    ccToast(line, kind);
+  }
+  function ccToast(line, kind) {
+    if (!toastOn('coach') || $('ofPhone')?.offsetWidth || kind === 'bet' && innerWidth <= 1400) return;
+    try { if (popBusy(0) && ((state.ccWait || 0) < 45 || document.querySelector('.celebrate:not(.out),#ysk-settle'))) { /* 경기 뒤 팝업은 닫힐 때까지 대기 */ state.ccWait = (state.ccWait || 0) + 1; clearTimeout(state.ccTimer); state.ccTimer = setTimeout(function () { ccToast(line, kind); }, 4000); return; } state.ccWait = 0; } catch (e) { }
+    try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && lmT.live && !lmT.done) return; } catch (e) { }
     var box = toastStack(), t = box.querySelector('.toast.cc-t'), n = state.ccNew || 1, txt = String(ccTx({ w: 'co', t: line || '' }) || '');   // toast-voice-v1 (PC 12-24: the line in the rooms said '숙여졌어요', the chat '숙여졌어')
 
     if (txt.length > 90) txt = txt.slice(0, 88) + '…';
@@ -31133,20 +31156,21 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // one-chat-v1: the phone already shows this chat: go to it, instead of closing it and opening nothing
     if (old && !host && old.closest('#ofPhone')) { if (old.getClientRects().length) { if (oi) oi.focus(); if (!ask && !text) return; } kept = oi ? oi.value : ''; host = old.getClientRects().length ? old.parentNode : null; old.remove(); }
     else if (old) { kept = oi ? oi.value : ''; old.remove(); if (!host) return; }
-    var tone = ccToneLabel(), ai = aiOn(d), tr = ccTrust(d), tlv = ccTrustLv(tr.v), mem = ccMem(d);
-    state.ccNew = 0; document.body.classList.remove('cc-has-new');
+    var tone = ccToneLabel(), ai = aiOn(d);
+    ccRead();
     try { ccMoment(d, 'meet', '👋', jos(coachName(), '과', '와') + ' 처음 만난 날 · ' + (d.club || '')); } catch (e) { }
     if (!matchOnNow()) loadMod('gx7');
     var ov = el('<div class="' + (host ? '' : 'tw-ov ') + 'cc-ov"><div class="' + (host ? '' : 'tw-box ') + 'cc-box"><div class="cc-head">' + coachAv('big') + '<div><span class="cc-kick">비서와 대화</span><h2>' + esc(coachName()) + '</h2><small>' + esc(tone[1]) + ' · ' + esc(d.club || '') + ' 비서</small> '
-      + '<button type="button" class="cc-trust" data-ccme="1" title="눌러서 비서 프로필 · 업적 · 추억 보기 · 신뢰는 대화에서 고른 답과 결과로 쌓여요 (야고비 안에서만 쓰는 값)">신뢰 <b>' + Math.round(tr.v) + '</b> · ' + tlv[1] + '<i><u style="width:' + Math.round(tr.v) + '%"></u></i></button>'
-      + '<div class="cc-rel"><button type="button" class="cc-memb" data-ccmem="1" title="비서가 기억하는 방침">기억<b>' + mem.length + '</b></button>' + ccBetChip(d) + advChip(d) + coCardChip(d) + '</div>' + ccBetList(d) + advList(d) + coCardList(d) + ccMeHtml(d) + '<div class="cc-memo-list" hidden data-ccmemory>' + (mem.length ? mem.map(function (m, k) { return '<div><span>' + esc(m.t) + '</span><button type="button" data-ccmemdel="' + k + '" title="잊게 하기">✕</button></div>'; }).join('') : '<small>아직 기억하는 방침이 없어요. "앞으로 ○○는 아껴 쓰자"처럼 말해 보세요.</small>') + '</div></div><button type="button" class="ghost sm" data-ccset="1">⚙ 비서 설정</button><button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
+      + '<button type="button" class="cc-trust" data-ccme="1" title="눌러서 비서 프로필 · 업적 · 추억 보기 · 신뢰는 대화에서 고른 답과 결과로 쌓여요 (야고비 안에서만 쓰는 값)"></button>'
+      + '<div class="cc-rel"><button type="button" class="cc-memb" data-ccmem="1" title="비서가 기억하는 방침">기억<b></b></button>' + ccBetChip(d) + advChip(d) + coCardChip(d) + '</div>' + ccBetList(d) + advList(d) + coCardList(d) + ccMeHtml(d) + '<div class="cc-memo-list" hidden data-ccmemory></div></div><button type="button" class="ghost sm" data-ccset="1">⚙ 비서 설정</button><button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
       + '<div class="cc-body"></div>'
-      + '<div class="cc-chips">' + CC_TOPICS.map(function (t) { return '<button type="button" data-cctopic="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '<button type="button" data-ccgo="tactic">🧠 전술 같이 짜기</button></div>'
+      + '<div class="cc-chips">' + CC_TOPICS.map(t => '<button type="button" data-cctopic="' + t[0] + '">' + t[1] + '</button>').join('') + '<button type="button" data-ccgo="tactic">🧠 전술 같이 짜기</button></div>'
       + '<form class="cc-in"><input type="text" maxlength="300" placeholder="' + (ai ? '비서에게 무엇이든 물어보세요 (내 AI가 비서로 답해요)' : '궁금한 걸 적어 보세요 (예: 다음 상대 어때?)') + '"><button type="submit" class="primary">보내기</button></form>'
       + '<div class="cc-foot"><small>' + (ai ? '버튼 질문은 바로, 직접 쓴 질문은 내 AI가 비서 말투로 답해요(보통 10~40초).' : '버튼 질문과 짧은 질문은 야고비가 기록으로 답해요. 무엇이든 묻는 자유 대화는 AI판에서 돼요.') + '</small><button type="button" class="ghost sm" data-ccclear="1">대화 지우기</button></div></div></div>').firstChild;
     (host || document.body).appendChild(ov); ccRender(); if (host && host.closest('#ofPhone') && window.YG.mods.phone) window.YG.mods.phone.dress(host);
     if (ai) loadMod('ai', function () { loadMod('recq', function () { loadMod('memo'); }); loadMod('shot', function () { if (ov.isConnected) window.YG.mods.shot.attach(ov); }); });   // shot-v1
-    if (ccLog(d).some(function (m) { return m.pend; })) { if (aiOn(d)) aiFetch('GET', '/api/ai'); else { var L0 = ccLog(d).filter(function (m) { return !m.pend; }); ccSave(d, L0); ccRender(); } }
+    var pending = () => ccLog(d).some(m => m.pend);
+    if (pending()) { if (ai) aiFetch('GET', '/api/ai'); else { ccSave(d, ccLog(d).filter(m => !m.pend)); ccRender(); } }
     var inp = ov.querySelector('.cc-in input'); if (kept) inp.value = kept; if (!host) setTimeout(function () { try { inp.focus(); } catch (e) { } }, 50);
     var say = function (q, topic) {
       var dd = state.data || d, L = ccLog(dd), a = topic ? ccAnswer(dd, topic) : '';
@@ -31155,9 +31179,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       ccSave(dd, L); ccRender();
     };
     // home-ask-v1: opened from a question button on 홈 → that question is asked right away (not twice on the same day with the same answer)
-    if (text && ai) { loadMod('ai', function () { if (!ccLog(d).some(function (m) { return m.pend; })) ccAsk(state.data || d, text); }); ask = ''; }
-    var askT = ask && CC_TOPICS.filter(function (t) { return t[0] === ask; })[0];
-    if (askT && !ccLog(d).some(function (m) { return m.pend; })) { var qA = askT[1].replace(/^\S+\s/, ''), lA = ccLog(d).slice(-2); if (!(lA[0] && lA[0].w === 'me' && lA[0].t === qA && lA[0].at === d.gameDate)) say(qA, ask); }
+    if (text && ai) { loadMod('ai', function () { if (!pending()) ccAsk(state.data || d, text); }); ask = ''; }
+    var askT = ask && CC_TOPICS.find(t => t[0] === ask);
+    if (askT && !pending()) { var qA = askT[1].replace(/^\S+\s/, ''), lA = ccLog(d).slice(-2); if (!(lA[0] && lA[0].w === 'me' && lA[0].t === qA && lA[0].at === d.gameDate)) say(qA, ask); }
     ov.addEventListener('click', function (e) {
       var b;
       if (e.target === ov || e.target.closest('.tw-x')) { ov.remove(); return; }
@@ -31293,7 +31317,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   function renderOffice(d) {
     if (!state.officeUp) {   // first data: the last badge of this career, and 감독실 first for those who turned that on
-      state.officeUp = 1; var bg = loadJson('yagobi.office.badge', null); if (bg && bg.k === careerKey(d, 'office') && bg.n) $('phoneOn').dataset.n = bg.n;
+      state.officeUp = 1; var bg = loadJson('yagobi.office.badge', null); if (bg && bg.k === careerKey(d, 'office') && bg.n) phoneBadge(bg.n);
       if (state.view === 'now' && !state.userChose && !matchOnNow() && localStorage.getItem('yagobi.office.first') === '1') setTimeout(function () { navGo('office'); }, 0);
     }
     if (state.view !== 'office') { (state.dirty || (state.dirty = {})).office = true; var om = window.YG.mods.office; if (om) om.tick(d); return; }
@@ -31492,6 +31516,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   window.YG.matchSet = matchSet; window.YG.tint = matchSet.tint;
   try { window.YG.rivalOf = rivalOf; } catch (e) { }
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; window.YG.ovtDress = ovtDress; } catch (e) { }
+  window.YG.phoneBadge = phoneBadge;
   window.YG.coQuestion = coQuestion; window.YG.coachChat = function (host, ask, text) { try { openCoachChat(ask, host, text); } catch (e) { diagNote('cochat ' + e); } };
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
   window.YG.ovGear = ovGearHtml;

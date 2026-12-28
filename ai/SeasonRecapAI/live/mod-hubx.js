@@ -69,13 +69,16 @@
     if (!R) return '<div class="hx-stk" data-hxstake="' + esc(k) + '"><div><small>이기면</small><b>…</b></div><div><small>비기면</small><b>…</b></div><div><small>지면</small><b>…</b></div></div>';
     if (!R.W || !R.L || !me) return '';
     var z = target(me); if (!z) return '';
-    var now = me.zones[z] || 0, lab = H.zoneLabel(z) || z;
-    var so = H.sameOut ? H.sameOut(d, ['W', 'D', 'L'].map(function (r) { return pc((R[r] && R[r].zones && R[r].zones[z]) || 0); })) : null;   // same-out-v1
+    var now = pc(me.zones[z] || 0), lab = H.zoneLabel(z) || z;
+    var values = ['W', 'D', 'L'].map(function (r) { return pc((R[r] && R[r].zones && R[r].zones[z]) || 0); });
+    var so = H.sameOut ? H.sameOut(d, values) : null;
     if (so) return '<div class="hx-stk one"><div><small>결과와 상관없이</small><b>' + (so.z === z && so.sure ? so.sure : esc(lab) + ' ' + so.v) + '</b><em>이 경기 결과로는 안 바뀌어요</em></div></div>';
-    var sw = Math.round(Math.abs(((R.W.zones && R.W.zones[z]) || 0) - ((R.L.zones && R.L.zones[z]) || 0)) * 100);   // nm-swing-v1 (GPT idea 4): how much this one game moves it
-    return (sw >= 1 ? '<p class="hx-swing">이기느냐 지느냐로 ' + esc(lab) + ' 확률 <b>' + sw + '%p</b> 차이</p>' : '') + '<div class="hx-stk" title="' + esc(lab) + ' 확률 지금 ' + pc(now) + ' · 이 경기 결과만 바꿔 다시 시뮬레이션">' + [['W', '이기면', 'w'], ['D', '비기면', ''], ['L', '지면', 'l']].map(function (o) {
-      var v = (R[o[0]] && R[o[0]].zones && R[o[0]].zones[z]) || 0, dv = Math.round((v - now) * 100);
-      return '<div class="' + o[2] + '"><small>' + o[1] + '</small><b>' + esc(lab) + ' ' + pc(v) + '</b><em>' + (dv > 0 ? '+' : '') + dv + '%p</em></div>';
+    // Subtract displayed percentages. Bounds (<1%, 99%+) have no exact displayed difference.
+    function delta(a, b) { return /^\d+%$/.test(a) && /^\d+%$/.test(b) ? parseInt(a, 10) - parseInt(b, 10) : null; }
+    var sw = Math.abs(delta(values[0], values[2]));
+    return (sw >= 1 ? '<p class="hx-swing">이기느냐 지느냐로 ' + esc(lab) + ' 확률 <b>' + sw + '%p</b> 차이</p>' : '') + '<div class="hx-stk" title="' + esc(lab) + ' 확률 지금 ' + now + ' · 이 경기 결과만 바꿔 다시 시뮬레이션">' + ['이기면', '비기면', '지면'].map(function (label, i) {
+      var dv = delta(values[i], now);
+      return '<div class="' + ['w', '', 'l'][i] + '"><small>' + label + '</small><b>' + esc(lab) + ' ' + values[i] + '</b>' + (dv == null ? '' : '<em>' + (dv > 0 ? '+' : '') + dv + '%p</em>') + '</div>';
     }).join('') + '</div>';
   }
   function strip(d, paper) {
