@@ -50,10 +50,112 @@ namespace SeasonReview
 
         internal void Begin(int w, int h, float scale, byte[] into)
         {
-            if (W != w || H != h || _sum == null) { W = w; H = h; _sum = new float[(w + 2) * h]; _cover = new byte[w * h]; _masks.Clear(); }
+            if (W != w || H != h || _sum == null) { W = w; H = h; _sum = new float[(w + 2) * h]; _cover = new byte[w * h]; _masks.Clear(); _spare = _field = null; _first = _end = null; _ready = false; }
             Px = into; Array.Clear(into, 0, w * h * 4);
             _depth = _masksUsed = 0; _s = new State { A = scale, D = scale, Alpha = 1f, X1 = w, Y1 = h, Mask = -1 };
             Clear();
+        }
+
+        // Only the goal scenes use the fast boxes and the two extra surfaces.
+        private byte[] _field, _spare, _target;
+        private bool _motion, _ready;
+        private float _scale;
+        internal void Motion(bool field, bool pieces, int masks)
+        {
+            if (_motion && _first != null) return;
+            _motion = true; _scale = _s.A;
+            _first = new int[H]; _end = new int[H]; Array.Fill(_first, W);
+            if (field) _field ??= new byte[W * H * 4];
+            if (pieces) _spare ??= new byte[W * H * 4];
+            while (_masks.Count < masks) _masks.Add(new byte[W * H]);
+        }
+
+        internal void KeepField() { Px.AsSpan(0, W * H * 4).CopyTo(_field); _ready = true; }
+        internal bool LoadField() { if (_ready) _field.AsSpan().CopyTo(Px); return _ready; }
+
+        // Paint one face of a blind or tile just once, then take all its pieces.
+        internal void StartLayer()
+        {
+            Save(); _target = Px; Px = _spare; Array.Clear(Px, 0, Px.Length);
+            _s = new State { A = _scale, D = _scale, Alpha = 1f, X1 = W, Y1 = H, Mask = -1 };
+        }
+        internal void EndLayer() { Px = _target; _target = null; Restore(); }
+
+        private static Span<uint> Pixels(byte[] data) => System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.AsSpan());
+        private static uint Colour(int rgb) => 0xff000000u | (uint)((rgb & 255) << 16 | (rgb & 0xff00) | (rgb >> 16 & 255));
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static uint Mix(uint from, uint to, int amount)
+        {
+            const uint lanes = 0x00ff00ff;
+            uint k = (uint)amount, j = 256 - k;
+            uint rb = (from & lanes) * j + (to & lanes) * k + 0x800080;
+            uint ga = (from >> 8 & lanes) * j + (to >> 8 & lanes) * k + 0x800080;
+            return (rb >> 8 & lanes) | (ga & 0xff00ff00);
+        }
+
+        // Lights, teeth and upright boxes do not need the path or area tables.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        internal void Dot(float x, float y, float w, float h, int rgb, float alpha = 1f)
+        {
+            int k = (int)(Math.Clamp(alpha * _s.Alpha, 0f, 1f) * 256f + .5f); if (k <= 0) return;
+            float ax = _s.A * x + _s.E, ay = _s.D * y + _s.F, bx = ax + _s.A * w, by = ay + _s.D * h;
+            int l = Math.Max(_s.X0, (int)MathF.Round(Math.Min(ax, bx))), r = Math.Min(_s.X1, (int)MathF.Round(Math.Max(ax, bx)));
+            int top = Math.Max(_s.Y0, (int)MathF.Round(Math.Min(ay, by))), bottom = Math.Min(_s.Y1, (int)MathF.Round(Math.Max(ay, by)));
+            if (l >= r || top >= bottom) return;
+            uint col = Colour(rgb); var px = Pixels(Px); var mask = _s.Mask < 0 ? null : _masks[_s.Mask];
+            for (int j = top; j < bottom; j++)
+            {
+                int i = j * W + l, end = j * W + r;
+                if (mask != null)
+                {
+                    for (; i < end; i++) if (mask[i] != 0) px[i] = Mix(px[i], col, k * mask[i] / 255);
+                }
+                else if (k == 256) px.Slice(i, end - i).Fill(col);
+                else for (; i < end; i++) px[i] = Mix(px[i], col, k);
+            }
+        }
+
+        // The box is in bar units. Scale about its centre, then shift.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        internal void Piece(float x, float y, float w, float h, float dx = 0f, float dy = 0f, float sx = 1f, float sy = 1f)
+        {
+            if (sx <= 0f || sy <= 0f) return;
+            float x0 = (x + dx + w * (1f - sx) * .5f) * _scale, y0 = (y + dy + h * (1f - sy) * .5f) * _scale;
+            int l = Math.Max(_s.X0, (int)MathF.Round(x0)), r = Math.Min(_s.X1, (int)MathF.Round(x0 + w * sx * _scale));
+            int top = Math.Max(_s.Y0, (int)MathF.Round(y0)), bottom = Math.Min(_s.Y1, (int)MathF.Round(y0 + h * sy * _scale));
+            if (l >= r || top >= bottom) return;
+            var src = Pixels(_spare); var dst = Pixels(Px);
+            int x1 = l - (int)MathF.Round(dx * _scale);
+            for (int row = top; row < bottom; row++)
+            {
+                int at = Math.Clamp((int)(y * _scale + (row + .5f - y0) / sy), 0, H - 1) * W;
+                if (sx == 1f && x1 >= 0 && x1 + r - l <= W) src.Slice(at + x1, r - l).CopyTo(dst.Slice(row * W + l));
+                else
+                {
+                    float u = x * _scale + (l + .5f - x0) / sx, step = 1f / sx;
+                    for (int j = l; j < r; j++, u += step) dst[row * W + j] = src[at + Math.Clamp((int)u, 0, W - 1)];
+                }
+            }
+        }
+
+        internal void Slice(float x, float w, float skew, float dx, float dy, int back, int colour, float tint)
+        {
+            int mx = (int)MathF.Round(dx * _scale), my = (int)MathF.Round(dy * _scale);
+            int k = (int)(tint * 256f + .5f); uint col = Colour(colour);
+            var src = Pixels(_spare); var dst = Pixels(Px);
+            for (int y = Math.Max(0, my); y < Math.Min(H, H + my); y++)
+            {
+                float start = x * _scale + (y - my + .5f) * skew + mx;
+                int l = Math.Max(0, (int)MathF.Round(start)), r = Math.Min(W, (int)MathF.Round(start + w * _scale));
+                if (r <= l) continue;
+                var row = dst.Slice(y * W + l, r - l);
+                if (k == 256) { row.Fill(col); continue; }
+                int left = Math.Clamp(l - mx, 0, W), right = Math.Clamp(r - mx, 0, W);
+                if (right - left < row.Length) row.Fill(Colour(back));
+                if (right > left) src.Slice((y - my) * W + left, right - left).CopyTo(row.Slice(left + mx - l));
+                if (k > 0) for (int j = 0; j < row.Length; j++) row[j] = Mix(row[j], col, k);
+            }
         }
 
         internal void Save() => _kept[_depth++] = _s;
@@ -93,6 +195,11 @@ namespace SeasonReview
                 float dy = Math.Min(y + 1f, y1) - Math.Max(y, y0), next = x + slope * dy, d = dy * way, l = Math.Min(x, next), r = Math.Max(x, next); x = next;
                 l = l < 0f ? 0f : l > right ? right : l; r = r < 0f ? 0f : r > right ? right : r;
                 int li = (int)l, row = y * wide, ri = (int)MathF.Ceiling(r);
+                if (_motion)
+                {
+                    if (li < _first[y]) _first[y] = li;
+                    if (ri + 2 > _end[y]) _end[y] = ri + 2;
+                }
                 if (li < _bx0) _bx0 = li;
                 if (ri + 1 > _bx1) _bx1 = ri + 1;
                 if (ri <= li + 1) { float mid = (l + r) * .5f - li; sum[row + li] += d - d * mid; sum[row + li + 1] += d * mid; continue; }
@@ -107,6 +214,47 @@ namespace SeasonReview
                 }
                 sum[row + ri] += d * am;
             }
+        }
+
+        // Keep the span touched on each row. A sloping bolt or ribbon fills very
+        // little of its bounding box. Read the area, blend and clear in one pass.
+        private int[] _first, _end;
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void PaintRows(int rgb, float alpha, bool clip)
+        {
+            int k = (int)(Math.Clamp(alpha * _s.Alpha, 0f, 1f) * 256f + .5f);
+            var px = Pixels(Px); uint col = Colour(rgb); var sum = _sum;
+            var mask = _s.Mask < 0 ? null : _masks[_s.Mask];
+            for (int y = _by0; y < _by1; y++)
+            {
+                int left = _first[y], end = _end[y]; if (end == 0) continue;
+                _first[y] = W; _end[y] = 0;
+                int row = y * (W + 2), i = y * W, right = Math.Min(end, _s.X1);
+                if (y >= _s.Y0 && y < _s.Y1 && right > _s.X0)
+                {
+                    float area = 0f;
+                    for (int x = left; x < right; x++)
+                    {
+                        area += sum[row + x]; if (x < _s.X0) continue;
+                        float a = MathF.Abs(area); if (a < .002f) continue;
+                        int cov = a >= .998f ? 256 : (int)(a * 256f + .5f);
+                        if (mask != null && mask[i + x] != 255) cov = cov * mask[i + x] / 255;
+                        if (clip) _next[i + x] = (byte)Math.Min(255, _next[i + x] + cov);
+                        else
+                        {
+                            int amount = k * cov >> 8;
+                            px[i + x] = amount == 256 ? col : Mix(px[i + x], col, amount);
+                        }
+                    }
+                }
+                Array.Clear(sum, row + left, end - left);
+            }
+            if (clip)
+            {
+                _cx0 = Math.Min(_cx0, Math.Max(_bx0, _s.X0)); _cy0 = Math.Min(_cy0, Math.Max(_by0, _s.Y0));
+                _cx1 = Math.Max(_cx1, Math.Min(_bx1, _s.X1)); _cy1 = Math.Max(_cy1, Math.Min(_by1, _s.Y1));
+            }
+            Clear();
         }
 
         private void Path(ReadOnlySpan<float> p)
@@ -143,6 +291,7 @@ namespace SeasonReview
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void Fill(int rgb, float alpha)
         {
+            if (_motion) { PaintRows(rgb, alpha, false); return; }
             if (!Cover(out int x0, out int y0, out int x1, out int y1)) return;
             int a = (int)(Math.Clamp(alpha * _s.Alpha, 0f, 1f) * 256f + .5f); if (a <= 0) return;
             var cover = _cover; var mask = _s.Mask < 0 ? null : _masks[_s.Mask]; var px = Px;
@@ -164,7 +313,11 @@ namespace SeasonReview
         }
 
         internal void Poly(int rgb, float alpha, ReadOnlySpan<float> p) { if (alpha <= 0f || _s.Alpha <= 0f) return; Path(p); Fill(rgb, alpha); }
-        internal void Rect(float x, float y, float w, float h, int rgb, float alpha = 1f) => Poly(rgb, alpha, stackalloc float[] { x, y, x + w, y, x + w, y + h, x, y + h });
+        internal void Rect(float x, float y, float w, float h, int rgb, float alpha = 1f)
+        {
+            if (_motion && _s.B == 0f && _s.C == 0f) Dot(x, y, w, h, rgb, alpha);
+            else Poly(rgb, alpha, stackalloc float[] { x, y, x + w, y, x + w, y + h, x, y + h });
+        }
 
         private int Arc(float x, float y, float r, float from, float to, int at, bool back = false)
         {
@@ -231,7 +384,8 @@ namespace SeasonReview
         internal void BeginClip() { _next = NextMask(); Array.Clear(_next, 0, W * H); _cx0 = W; _cy0 = H; _cx1 = _cy1 = 0; }
         internal void AddClip(ReadOnlySpan<float> p)
         {
-            Path(p); if (!Cover(out int x0, out int y0, out int x1, out int y1)) return;
+            Path(p); if (_motion) { PaintRows(0, 1f, true); return; }
+            if (!Cover(out int x0, out int y0, out int x1, out int y1)) return;
             var old = _s.Mask < 0 ? null : _masks[_s.Mask];
             for (int y = y0; y < y1; y++) for (int i = y * W + x0, end = y * W + x1; i < end; i++)
             {
@@ -291,7 +445,17 @@ namespace SeasonReview
                     if ((a00 | a10 | a01 | a11) == 0) continue;
                     int w00 = (256 - fu) * (256 - fv), w10 = fu * (256 - fv), w01 = (256 - fu) * fv, w11 = fu * fv, a = (a00 * w00 + a10 * w10 + a01 * w01 + a11 * w11) >> 16;
                     if (a == 0) continue;
-                    if (own)
+                    // The four weighted colours fit in uint. Divide once per pixel.
+                    if (own && _motion && l && rr && t && bb)
+                    {
+                        int q = o0 * 3, n = q + tw * 3;
+                        uint p0 = (uint)(a00 * w00), p1 = (uint)(a10 * w10), p2 = (uint)(a01 * w01), p3 = (uint)(a11 * w11);
+                        float inv = 1f / (p0 + p1 + p2 + p3);
+                        r = (int)((tc[q] * p0 + tc[q + 3] * p1 + tc[n] * p2 + tc[n + 3] * p3) * inv + .5f);
+                        g = (int)((tc[q + 1] * p0 + tc[q + 4] * p1 + tc[n + 1] * p2 + tc[n + 4] * p3) * inv + .5f);
+                        b = (int)((tc[q + 2] * p0 + tc[q + 5] * p1 + tc[n + 2] * p2 + tc[n + 5] * p3) * inv + .5f);
+                    }
+                    else if (own)
                     {
                         long p00 = (long)a00 * w00, p10 = (long)a10 * w10, p01 = (long)a01 * w01, p11 = (long)a11 * w11, all = p00 + p10 + p01 + p11; int q = o0 * 3, n = q + tw * 3;
                         r = g = b = 0;

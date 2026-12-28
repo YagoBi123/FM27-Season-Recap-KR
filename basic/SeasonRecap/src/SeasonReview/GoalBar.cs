@@ -27,7 +27,7 @@ namespace SeasonReview
         private float W, H, t, c, m, u, tt, f;   // t: clock of what happens, c: clock of the opening, m: logo on its way aside, u: its drift, tt: the faster clock of the patterns, f: fade before the close
 
         /// <summary>plate: null for a goal of ours. Every other plate of a competition starts from its goal scene (PlateOf) and changes what it needs.</summary>
-        internal GoalBar(string id, string plate = null) { Id = id; Plate = plate; _s = SceneOf(id); if (plate != null) _s = PlateOf(plate, _s); W = _s.W; H = _s.H; }
+        internal GoalBar(string id, string plate = null) { Id = id; Plate = plate; _s = plate == null ? MotionOf(id) : PlateOf(plate, SceneOf(id)); W = _s.W; H = _s.H; }
 
         // ---- the clock ----
 
@@ -38,6 +38,7 @@ namespace SeasonReview
         internal float Clock(float age, float total)
         {
             _age = age; _total = total; float left = total - age; if (left < Closing) return Rest + .03f + (4.5f - Rest - .03f) * Math.Clamp(1f - left / Closing, 0f, 1f);
+            if (Plate == null) return Hold(age, total);
             float a = age + _s.From; return a <= 3.3f ? a : 3.3f + .62f * (1f - MathF.Exp(-(a - 3.3f) / .62f));
         }
         internal bool Resting(float age, float total) => !_s.Lives && total - age >= Closing && age + _s.From > 6.4f && age > Settle;
@@ -45,7 +46,7 @@ namespace SeasonReview
         internal (float X, float Y, float D, float O) CrestAt(int side, float at)
         {
             if (_s.Crests != null) { _t = at; return _s.Crests(side, at); }
-            float p = OC(P(at, 2.12f, .35f)), h = _s.ScoreH; return (W * .63f + (side == 0 ? -1 : 1) * h * ((Two(side) ? 2.37f : 2.05f) + (1f - p) * .6f), H * _s.ScoreY, h * 1.08f, p * (1f - P(at, 3.98f, .2f)));
+            float p = OC(P(at, ScoreStart, .35f)), h = _s.ScoreH; return (W * .63f + (side == 0 ? -1 : 1) * h * ((Two(side) ? 2.37f : 2.05f) + (1f - p) * .6f), H * _s.ScoreY, h * 1.08f, p * (1f - (Plate == null ? P(at, 3.95f, Id == "facup" ? .029f : .049f) : P(at, 3.98f, .2f))));
         }
 
         private bool Two(int side) => side == 0 ? Home > 9 || OldHome > 9 : Away > 9 || OldAway > 9;   // two figures need more room
@@ -111,12 +112,13 @@ namespace SeasonReview
         private sealed class Letter
         {
             internal GoalBar On; internal char C; internal float X, Y, U, M, P; internal int I, N; internal Type Font; internal int Col;
+            internal float Index => N > 4 ? I * 3f / (N - 1) : I;
             internal bool Left => I * 2 < N;
             internal float Zoom = 1f;   // letters of a long word are smaller, and so are their boxes
             internal void Put(float dx = 0f, float dy = 0f, float r = 0f, float sx = 1f, float sy = 1f, float a = 1f)
             {
                 var g = On.g; if (a <= 0f || sx == 0f || sy == 0f) return;
-                g.Save(); g.Move(X + dx, Y + dy); g.Turn(r); g.Size(sx, sy); On.Text(C.ToString(), 0f, M / 2f, Font, Col, a, 0f, true); g.Restore();
+                g.Save(); g.Move(X + dx, Y + dy); g.Turn(r); g.Size(sx, sy); On.Text(_one[C], 0f, M / 2f, Font, Col, a, 0f, true); g.Restore();
             }
         }
         private readonly Letter _letter = new();
@@ -125,6 +127,11 @@ namespace SeasonReview
         {
             t = at; c = at < Rest ? at - _s.From : at;
             g.Begin(w, h, w / W, into);
+            if (Plate == null)
+            {
+                if (at >= 4.5f) return;
+                PrepareMotion();
+            }
             f = 1f - P(t, 3.98f, .2f); m = IO(P(t, 1.45f, .48f)); u = Cl(t - .3f, 0f, 1.3f) * _s.Push; tt = t + Cl(t - .3f, 0f, 1.25f) * _s.Rush;
             float Open(float d, float l) => t < Rest + .02f ? OC(P(c, d, l)) : 1f - IC(P(t, 4.26f - d * 1.5f, .24f));
             if (_s.Bare != null) { _s.Bare(); g.Finish(flip, 0f); return; }
@@ -172,7 +179,7 @@ namespace SeasonReview
         // crest 2 - 0 crest: the crests are the game's own pictures and lie over the bar; the figure that changes rolls.
         private void Score()
         {
-            float h = _s.ScoreH, cx = W * .63f, cy = H * _s.ScoreY, p = OC(P(t, 2.12f, .35f)), r = IO(P(t, 2.54f, .34f)); if (p <= 0f) return;
+            float h = _s.ScoreH, cx = W * .63f, cy = H * _s.ScoreY, p = OC(P(t, ScoreStart, .35f)), r = IO(P(t, Plate == null ? ScoreStart + .42f : 2.54f, .34f)); if (p <= 0f) return;
             var font = _s.Figures; float cap = Cap(font); int col = _s.Ink;
             g.Save(); g.Alpha *= p;
             for (int side = 0; side < 2; side++)
@@ -180,7 +187,7 @@ namespace SeasonReview
                 int now = side == 0 ? Home : Away, old = side == 0 ? OldHome : OldAway; float x = cx + (side == 0 ? -1f : 1f) * (Two(side) ? .92f : .82f) * h;
                 void Figure(int v, float y)
                 {
-                    string s = v.ToString(System.Globalization.CultureInfo.InvariantCulture); float k = Math.Min(1f, h * 1.06f / Wide(font, s));
+                    string s = Num(v); float k = Math.Min(1f, h * 1.06f / Wide(font, s));
                     g.Save(); g.Move(x, cy + y); g.Size(k, 1f); Text(s, 0f, cap / 2f, font, col); g.Restore();
                 }
                 if (now == old) { Figure(now, 0f); continue; }
@@ -189,10 +196,12 @@ namespace SeasonReview
             g.Rect(cx - h * .24f * p, cy - h * .065f, h * .48f * p, h * .13f, col);
             // the minutes of a hat-trick, at the free end of the line
             int skip = Math.Max(0, Marks.Length - 3), count = Marks.Length - skip; float wide = 50f, left = Math.Max(cx + h * (Two(1) ? 3.04f : 2.72f), W - 22f - count * (wide + 5f));
+            // Leave the last minute inside even the narrower FA Cup bar.
+            if (Plate == null && count > 0) wide = Math.Min(wide, (W - left - 8f) / count - 5f);
             for (int i = 0; i < count; i++)
             {
                 float q = OC(P(t, 2.6f + i * .09f, .26f)), x = left + i * (wide + 5f); if (q <= 0f) continue;
-                string s = Marks[i + skip].TrimEnd('′', '\'') + "'"; var type = new Type("p", 21f); float k = Math.Min(1f, 44f / Wide(type, s));
+                string s = MinuteText(i, Marks[i + skip]); var type = new Type("p", 21f); float k = Math.Min(1f, (wide - 6f) / Wide(type, s));
                 g.Pill(x, cy - 14f + (1f - q) * 10f, wide, 28f, 4f, col, .16f * q); g.Save(); g.Move(x + wide / 2f, cy + (1f - q) * 10f); g.Size(k, 1f); Text(s, 0f, Cap(type) / 2f, type, col, q); g.Restore();
             }
             g.Restore();
