@@ -314,7 +314,7 @@ namespace SeasonReview
         {
             var v = _fjView;
             if (v?.Model == null || v.Compact || ScorerFolded) return;
-            if (v.DetailDue != DateTime.MinValue && now >= v.DetailDue)
+            if (v.DetailDue != DateTime.MinValue && now >= v.DetailDue && !OurOwnGoal)
             {
                 v.DetailDue = DateTime.MinValue;
                 v.Expanded = v.Inside;
@@ -402,7 +402,7 @@ namespace SeasonReview
         private void ReflowScorerDetails(ScorerFjView v, bool folded)
         {
             bool full = !folded && !v.Compact && v.Model != null;
-            bool pane = full && PaneHere(v), drawn = GoalArtOn;   // the drawn card needs no strip of its own under it
+            bool pane = full && PaneHere(v), drawn = GoalArtOn || OurOwnGoal;   // the drawn card needs no strip of its own under it; an own goal has no recent games to open
             SetScorerDisplay(v.More, full && !drawn);
             if (full) WantPane(pane && v.Expanded); else HidePane();
             if (!full || !v.Expanded || pane || drawn)
