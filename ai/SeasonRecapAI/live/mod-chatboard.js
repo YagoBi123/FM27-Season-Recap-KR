@@ -93,7 +93,7 @@
       '#ovBoard.w2 .nm{font-weight:300;font-size:23px}',
       '#ovBoard.w2 .tx{display:flex;align-items:center;gap:10px;padding:0 16px}',
       '#ovBoard.w2 .tx b{font-size:14.5px;font-weight:600}',
-      '#ovBoard.w2 .tx small{display:none}',
+      '#ovBoard.w2 .tx small{display:none}','#ovBoard.w2 .s7 .tx{flex-wrap:wrap;align-content:center;gap:0 10px;line-height:18px}','#ovBoard.w2 .s7 .tx small{display:block;flex:0 1 auto;max-width:100%;margin:0;font-size:12.5px;line-height:16px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '#ovBoard.w2 .rw{display:none}',
       '#ovBoard.w2 .cc{margin-top:6px;border-radius:22px!important;border-top:0!important;background:rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}',
       '#ovBoard.w2 .cc .t{font-weight:500}',
@@ -707,7 +707,7 @@
     const face = c.k === 'star' ? '<div class="fc">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>' : '';
     const big = c.k === 'note' || c.major || c.urgent;
     if (V2()) return v2(c, d, { head: head, under: c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under, pp: pp, side: side, turn: turn, c1: c1, big: big, list: list });
-    return '<div class="cb' + (big ? ' big' : '') + (c.urgent ? ' ur' : '') + '" style="--c1:' + (c.urgent ? '#c0392b' : c1) + '">' + face +
+    return '<div class="cb' + (c.saidAt ? ' s7' : '') + (big ? ' big' : '') + (c.urgent ? ' ur' : '') + '" style="--c1:' + (c.urgent ? '#c0392b' : c1) + '">' + face +
       '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
       '<b>' + esc(head) + '</b>' + (pp || '<small>' + esc(c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under) + '</small>') + '</div>' + side + turn[1] + '</div>';
   }
