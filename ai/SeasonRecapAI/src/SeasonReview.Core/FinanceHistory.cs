@@ -40,11 +40,12 @@ namespace SeasonReview
             }
         }
 
-        public static void SaveCompleted(SeasonData data, string directory, Action<string> warn)
+        /// <returns>False only when there was something to save and it could not be written.</returns>
+        public static bool SaveCompleted(SeasonData data, string directory, Action<string> warn)
         {
-            if (!data.SeasonComplete || data.Unavailable.Contains("finances")) return;
+            if (!data.SeasonComplete || data.Unavailable.Contains("finances")) return true;
             var path = SnapshotPath(data, directory, data.Season);
-            if (path == null || (data.Income == null && data.Expenditure == null)) return;
+            if (path == null || (data.Income == null && data.Expenditure == null)) return true;
             DiskWrites.Demand("season finance history");
             string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -59,10 +60,12 @@ namespace SeasonReview
                 };
                 using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, snapshot);
                 File.Move(temporary, path, overwrite: true);
+                return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 warn($"Season finance history could not be saved: {e.Message}");
+                return false;
             }
             finally
             {

@@ -570,7 +570,9 @@ namespace YagobiManager.Engine
         /// gone, a BepInEx that loads nothing else is taken out too (its start file first, so FM never starts a half loader;
         /// then doorstop_config.ini, .doorstop_version, its dotnet runtime and the BepInEx folder). Any other plugin or patcher
         /// dll keeps BepInEx for that mod, with only its log window turned off. With records kept, the mod's .json record
-        /// books stay in BepInEx\config (inert without the start file); a reinstall puts the loader back next to them.</summary>
+        /// books stay in BepInEx\config (inert without the start file); a reinstall puts the loader back next to them.
+        /// keep-others-v1: only BepInEx's own files and 야고비's go. A switched-off mod counts as another mod, and any other file
+        /// (another mod's settings, notes, backups) stays where it is and is named in the notes.</summary>
         internal static void Loader(string dir, bool keepRecords, List<string> notes)
         {
             string bep = Path.Combine(dir, "BepInEx");
@@ -598,24 +600,54 @@ namespace YagobiManager.Engine
             Shell.TryDelete(Path.Combine(dir, ".doorstop_version"));
             string runtime = Path.Combine(dir, "dotnet");
             if (File.Exists(Path.Combine(runtime, "coreclr.dll"))) Shell.TryDeleteFolder(runtime);
-            if (!keepRecords) Shell.TryDeleteFolder(bep);
-            else
+            var kept = ClearLoaderFolder(bep, keepRecords);
+            var others2 = kept.Where(f => !IsRecordBook(f)).ToList();
+            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서" + string.Concat(proxies.Select(p => " · " + Path.GetFileName(p))) + " · doorstop · dotnet" + (keepRecords && kept.Count > others2.Count ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
+            if (others2.Count > 0)
+                notes.Add("남김: 야고비 것이 아닌 파일 " + others2.Count + "개 (BepInEx\\" + string.Join(", BepInEx\\", others2.Take(3).Select(f => f.Substring(bep.Length).TrimStart('\\', '/'))) + (others2.Count > 3 ? " …" : "") + ")");
+        }
+
+        /// <summary>keep-others-v1: what BepInEx itself puts in its folder (its zip, what it makes on the first start, its logs)
+        /// and what 야고비 adds next to it. Every other name is somebody else's.</summary>
+        static readonly string[] LoaderFolders = { "core", "cache", "interop", "unity-libs", "SeasonRecap-logs", "Yagobi-update", "SeasonReview" };
+
+        static bool IsLoaderFile(string name)
+        {
+            const StringComparison ic = StringComparison.OrdinalIgnoreCase;
+            return name.StartsWith("fm27.seasonrecap.ko", ic) || name.Equals("BepInEx.cfg", ic) || name.Equals("yagobi-keep-console.txt", ic)
+                || name.EndsWith(".log", ic) && (name.StartsWith("LogOutput", ic) || name.StartsWith("ErrorLog", ic));
+        }
+
+        static bool IsRecordBook(string file)
+        {
+            string name = Path.GetFileName(file);
+            return name.StartsWith("fm27.seasonrecap.ko", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>keep-others-v1: takes BepInEx's own files and 야고비's out of the BepInEx folder, then the folders left empty.
+        /// Returns the files that stay (the record books when they are kept, and everything that is not ours).</summary>
+        internal static List<string> ClearLoaderFolder(string bep, bool keepRecords)
+        {
+            try
             {
-                string cfg = Path.Combine(bep, "config");
-                foreach (var entry in Directory.GetFileSystemEntries(bep))
+                foreach (var d in Directory.GetDirectories(bep))
                 {
-                    if (string.Equals(entry, cfg, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (Directory.Exists(entry)) Shell.TryDeleteFolder(entry); else Shell.TryDelete(entry);
+                    string name = Path.GetFileName(d);
+                    if (LoaderFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.StartsWith("backup-be", StringComparison.OrdinalIgnoreCase)) Shell.TryDeleteFolder(d);
                 }
-                foreach (var entry in Directory.Exists(cfg) ? Directory.GetFileSystemEntries(cfg) : new string[0])
-                {
-                    string name = Path.GetFileName(entry);
-                    if (name.StartsWith("fm27.seasonrecap.ko", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
-                    if (Directory.Exists(entry)) Shell.TryDeleteFolder(entry); else Shell.TryDelete(entry);
-                }
-                try { if (Directory.Exists(cfg) && !Directory.EnumerateFileSystemEntries(cfg).Any()) Shell.TryDeleteFolder(bep); } catch (Exception) { }
+                foreach (var dir in new[] { bep, Path.Combine(bep, "config") })
+                    foreach (var f in Directory.Exists(dir) ? Directory.GetFiles(dir) : new string[0])
+                        if (IsLoaderFile(Path.GetFileName(f)) && !(keepRecords && IsRecordBook(f))) Shell.TryDelete(f);
+                RemoveEmptyFolders(bep);
+                return Directory.Exists(bep) ? Directory.GetFiles(bep, "*", SearchOption.AllDirectories).ToList() : new List<string>();
             }
-            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서" + string.Concat(proxies.Select(p => " · " + Path.GetFileName(p))) + " · doorstop · dotnet" + (keepRecords && Directory.Exists(bep) ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
+            catch (Exception) { return new List<string>(); }
+        }
+
+        static void RemoveEmptyFolders(string dir)
+        {
+            foreach (var d in Directory.GetDirectories(dir)) RemoveEmptyFolders(d);
+            try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch (Exception) { }
         }
 
         /// <summary>trace-v1: what 야고비 writes outside the game folder, %LOCALAPPDATA%\\Yagobi and the program: 🐞 오류 신고 zips
@@ -661,21 +693,26 @@ namespace YagobiManager.Engine
             return string.IsNullOrEmpty(home) ? null : Path.Combine(home, "Downloads");
         }
 
-        /// <summary>Other mods' plugin and patcher dlls (ours and switched-off .off copies left out).</summary>
+        /// <summary>Other mods' plugin and patcher dlls, switched-off ones too (Mod.dll.off, plugins_disabled\Mod.dll …): the player
+        /// may turn those on again. Our own dlls and their .off copies are left out.</summary>
         internal static List<string> OtherLoaderMods(string bep)
         {
             var list = new List<string>();
-            foreach (var sub in new[] { "plugins", "patchers" })
+            string[] roots;
+            try { roots = Directory.GetDirectories(bep).Where(d => Path.GetFileName(d).StartsWith("plugins", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(d).StartsWith("patchers", StringComparison.OrdinalIgnoreCase)).ToArray(); }
+            catch (Exception) { return new List<string> { "plugins" }; }   // unreadable: keep BepInEx to be safe
+            foreach (var root in roots)
             {
-                string root = Path.Combine(bep, sub);
+                string sub = Path.GetFileName(root);
                 try
                 {
-                    if (!Directory.Exists(root)) continue;
-                    foreach (var dll in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
+                    foreach (var dll in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
                     {
                         string name = Path.GetFileName(dll);
+                        int at = name.IndexOf(".dll", StringComparison.OrdinalIgnoreCase);
+                        if (at <= 0 || at + 4 < name.Length && name[at + 4] != '.') continue;   // Mod.dll, Mod.dll.off; not Mod.dllx
                         if (Game.IsOurModFile(name) || name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)) continue;
-                        list.Add(Path.GetFileNameWithoutExtension(name));
+                        list.Add(name.Substring(0, at));
                     }
                 }
                 catch (Exception) { list.Add(sub); }   // unreadable: keep BepInEx to be safe

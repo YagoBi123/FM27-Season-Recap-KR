@@ -47,7 +47,7 @@ namespace Yagobi
         }
 
         /// <summary>Makes the zip. kind = bug | ux | idea, from = where the button was (app, waiting, tray). Runs off the window's thread.</summary>
-        public static Result Make(string kind, string note, string page, string view, byte[] png, string from)
+        public static Result Make(string kind, string note, string page, string view, byte[] png, string from, bool dump = false)
         {
             var r = new Result();
             if (kind != "ux" && kind != "idea") kind = "bug";
@@ -60,7 +60,7 @@ namespace Yagobi
                 Directory.CreateDirectory(dir);
                 string name = "야고비_오류신고_" + (ver.Length > 0 ? "v" + ver + "_" : "") + DateTime.Now.ToString("MMdd-HHmmss") + ".zip";
                 file = Path.Combine(dir, name);
-                bool dump = true;
+                bool tooBig = false;
                 for (int pass = 0; pass < 2; pass++)
                 {
                     if (File.Exists(file)) File.Delete(file);
@@ -74,7 +74,8 @@ namespace Yagobi
                             "야고비 🐞 오류 신고 파일이에요.\n"
                             + "GitHub 신고 양식 맨 아래 칸에 이 zip을 그대로 끌어다 놓아 주세요.\n\n"
                             + "들어 있는 것: 적은 내용, 야고비 화면 캡처(야고비 창만, 고른 경우), 야고비 · 모드 · BepInEx · 설치 기록, 모드 설정, FM의 Player.log와 최근 충돌 기록.\n"
-                            + "빠진 것: 세이브 파일, 계정, AI 키. 컴퓨터 사용자 이름 · PC 이름 · 이메일 · 키처럼 생긴 글자는 가렸어요.\n", r);
+                            + "빠진 것: 세이브 파일, 계정, AI 키" + (dump ? "" : ", 충돌 덤프") + ". 글자로 된 기록에서는 컴퓨터 사용자 이름 · PC 이름 · 이메일 · 키처럼 생긴 글자를 가렸어요.\n"
+                            + (dump ? "직접 고른 충돌 덤프(.dmp)가 들어 있을 수 있어요. 컴퓨터 메모리 일부라서 안의 내용은 가리지 못해요. 공개 글에는 올리지 않는 게 좋아요.\n" : ""), r);
                         if (png != null && png.Length > 0)
                         {
                             var e = zip.CreateEntry("야고비화면.png", CompressionLevel.Fastest);
@@ -83,10 +84,10 @@ namespace Yagobi
                         }
                         if (!string.IsNullOrWhiteSpace(page)) Text(zip, "야고비/화면기록.txt", page, r);
                         Logs(zip, facts, r);
-                        Crashes(zip, dump, r);
+                        Crashes(zip, dump, tooBig, r);
                     }
                     if (!dump || new FileInfo(file).Length <= MaxZip) break;
-                    dump = false;   // too big for GitHub: once more without the crash dump
+                    dump = false; tooBig = true;   // too big for GitHub: once more without the crash dump
                 }
                 try { foreach (var f in new DirectoryInfo(dir).GetFiles("야고비_오류신고_*.zip").OrderByDescending(f => f.LastWriteTimeUtc).Skip(10)) f.Delete(); } catch (Exception) { }
                 r.Ok = true;
@@ -108,9 +109,9 @@ namespace Yagobi
         }
 
         /// <summary>For the installer CI: makes a zip as the 오류 신고 button would and writes what happened to <paramref name="answer"/>.</summary>
-        public static void Cli(string answer)
+        public static void Cli(string answer, bool dump = false)
         {
-            var r = Make("bug", "CI 시험: 경기 끝나고 결과 카드가 안 떠요", "[Yagobi 화면 정보]\n시험 " + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\AppData\\Local\\Yagobi", "대시보드", new byte[] { 137, 80, 78, 71 }, "app");
+            var r = Make("bug", "CI 시험: 경기 끝나고 결과 카드가 안 떠요", "[Yagobi 화면 정보]\n시험 " + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\AppData\\Local\\Yagobi", "대시보드", new byte[] { 137, 80, 78, 71 }, "app", dump);
             try { File.WriteAllText(answer, "ok=" + r.Ok + "\nfile=" + r.File + "\ncount=" + r.Count + "\nshot=" + r.Shot + "\ndump=" + r.Dump + "\nissue=" + r.Issue + "\nwhy=" + r.Why + "\n", new UTF8Encoding(false)); } catch (Exception) { }
         }
 
@@ -232,8 +233,9 @@ namespace Yagobi
         }
 
         /// <summary>Recent crash files: FM's backtrace folder and Windows' CrashDumps (FM or Yagobi only). A list of the
-        /// last 14 days, their small text files, and the newest dump of the last 3 days when it is 8 MB or less.</summary>
-        private static void Crashes(ZipArchive zip, bool withDump, Result r)
+        /// last 14 days, their small text files, and, only when the player ticked it (dump-ask-v1: a dump holds pieces of the
+        /// PC's memory that cannot be masked), the newest dump of the last 3 days when it is 8 MB or less.</summary>
+        private static List<FileInfo> CrashFiles()
         {
             var found = new List<FileInfo>();
             try
@@ -249,7 +251,20 @@ namespace Yagobi
                     found.AddRange(new DirectoryInfo(cd).GetFiles("*.dmp").Where(f => f.Name.StartsWith("fm", StringComparison.OrdinalIgnoreCase) || f.Name.StartsWith("Yagobi", StringComparison.OrdinalIgnoreCase)));
             }
             catch (Exception) { }
-            var recent = found.Where(f => f.LastWriteTime > DateTime.Now.AddDays(-14)).OrderByDescending(f => f.LastWriteTimeUtc).Take(40).ToList();
+            return found;
+        }
+
+        private static bool IsDump(FileInfo f) => f.Name.EndsWith(".dmp", StringComparison.OrdinalIgnoreCase) && f.Length > 0 && f.Length <= MaxDump && f.LastWriteTime > DateTime.Now.AddDays(-3);
+
+        /// <summary>dump-ask-v1: is there a dump the player could add? (Two small folders are listed, only when the popup opens.)</summary>
+        public static bool HasDump()
+        {
+            try { return CrashFiles().Any(IsDump); } catch (Exception) { return false; }
+        }
+
+        private static void Crashes(ZipArchive zip, bool withDump, bool tooBig, Result r)
+        {
+            var recent = CrashFiles().Where(f => f.LastWriteTime > DateTime.Now.AddDays(-14)).OrderByDescending(f => f.LastWriteTimeUtc).Take(40).ToList();
             if (recent.Count == 0) { Text(zip, "충돌기록/목록.txt", "최근 14일 동안 FM27 · 야고비 충돌 파일이 없어요.\n", r); return; }
             var list = new StringBuilder("최근 14일 충돌 파일 (새것부터)\n");
             foreach (var f in recent) list.Append("- ").Append(Hide(f.FullName)).Append(" · ").Append(f.Length / 1024).Append(" KB · ").Append(f.LastWriteTime.ToString("yyyy-MM-dd HH:mm")).Append('\n');
@@ -258,9 +273,9 @@ namespace Yagobi
             int n = 0;
             foreach (var f in fresh.Where(f => IsText(f.Name) && f.Length <= 1024 * 1024).Take(6))
                 AddText(zip, f.FullName, "충돌기록/" + (++n) + "-" + f.Name, r);
-            if (!withDump) { Text(zip, "충돌기록/덤프-뺌.txt", "충돌 덤프를 넣으면 25 MB를 넘어서 뺐어요.\n", r); return; }
-            var dmp = fresh.FirstOrDefault(f => f.Name.EndsWith(".dmp", StringComparison.OrdinalIgnoreCase) && f.Length > 0 && f.Length <= MaxDump);
+            var dmp = fresh.FirstOrDefault(IsDump);
             if (dmp == null) return;
+            if (!withDump) { Text(zip, "충돌기록/덤프-뺌.txt", (tooBig ? "충돌 덤프를 넣으면 25 MB를 넘어서 뺐어요." : "충돌 덤프는 컴퓨터 메모리 일부라서 넣지 않았어요.") + " 파일은 PC에 그대로 있고, 위치는 목록.txt에 있어요.\n", r); return; }
             try
             {
                 using (var src = new FileStream(dmp.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))

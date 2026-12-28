@@ -218,7 +218,8 @@ namespace SeasonReview
             var path = FilePath(directory, PositionFolder, career, careerStart, club, season);
             if (path == null) return false;
 
-            var points = ReadPositionFile(path, warn);
+            var points = ReadPositionFile(path, warn, out var readError);
+            if (!MayWriteOver(path, readError, warn)) return false;   // safe-keep-v1: the next reading tries again
             var day = date.Date;
             var existing = points.FirstOrDefault(point => point.Date.Date == day);
             if (existing != null && existing.Position == position) return false;
@@ -234,11 +235,12 @@ namespace SeasonReview
         {
             var path = FilePath(directory, PositionFolder, data.Career, data.CareerStart, data.Club, data.Season);
             if (path == null) return;
-            data.PositionHistory = ReadPositionFile(path, warn).OrderBy(point => point.Date).ToList();
+            data.PositionHistory = ReadPositionFile(path, warn, out _).OrderBy(point => point.Date).ToList();
         }
 
-        private static List<PositionPoint> ReadPositionFile(string path, Action<string> warn)
+        private static List<PositionPoint> ReadPositionFile(string path, Action<string> warn, out Exception readError)
         {
+            readError = null;
             if (!File.Exists(path)) return new List<PositionPoint>();
             try
             {
@@ -248,6 +250,7 @@ namespace SeasonReview
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
             {
+                readError = e;
                 warn($"League position history could not be read: {e.Message}");
                 return new List<PositionPoint>();
             }
@@ -255,12 +258,13 @@ namespace SeasonReview
 
         // ── Player statistics ──────────────────────────────────────────────
 
-        public static void SavePlayers(SeasonData data, string directory, Action<string> warn)
+        /// <returns>False only when there was something to save and it could not be written.</returns>
+        public static bool SavePlayers(SeasonData data, string directory, Action<string> warn)
         {
-            if (!data.SeasonComplete || data.Unavailable.Contains("players")) return;
+            if (!data.SeasonComplete || data.Unavailable.Contains("players")) return true;
             var path = FilePath(directory, PlayerFolder, data.Career, data.CareerStart, data.Club, data.Season);
-            if (path == null) return;
-            if (data.ArchiveMode && File.Exists(path)) return; // v5.20: never over what 야고비 saved live
+            if (path == null) return true;
+            if (data.ArchiveMode && File.Exists(path)) return true; // v5.20: never over what 야고비 saved live
             var players = data.Squad.Where(p => p.Appearances > 0).Select(p => new PlayerSnapshot
             {
                 PersonId = p.PersonId,
@@ -273,8 +277,8 @@ namespace SeasonReview
                 AverageRating = p.AverageRating,
                 CardOverall = p.CardOverall,
             }).ToList();
-            if (players.Count == 0) return;
-            WriteJson(path, new PlayerSnapshotFile { Players = players }, "season player history", warn);
+            if (players.Count == 0) return true;
+            return WriteJson(path, new PlayerSnapshotFile { Players = players }, "season player history", warn);
         }
 
         public static void ReadPreviousPlayers(SeasonData data, string directory, Action<string> warn)
@@ -423,17 +427,20 @@ namespace SeasonReview
             return result;
         }
 
-        public static void SaveSeason(SeasonData data, string directory, Action<string> warn)
+        /// <returns>False only when there was something to save and it could not be written.</returns>
+        public static bool SaveSeason(SeasonData data, string directory, Action<string> warn)
         {
-            if (!data.SeasonComplete || data.Total == null) return;
+            if (!data.SeasonComplete || data.Total == null) return true;
             var path = FilePath(directory, SeasonFolder, data.Career, data.CareerStart, data.Club, data.Season);
-            if (path == null) return;
+            if (path == null) return true;
             // v5.20: an older save only fills a gap in the archive, and its badges are not kept (no achievements from it).
-            if (data.ArchiveMode && File.Exists(path)) return;
+            if (data.ArchiveMode && File.Exists(path)) return true;
+            // safe-keep-v1: the journal first. When it has to wait, the season file is not there yet, so an older save's visit
+            // is not taken for done either.
+            if (!SaveJournal(data, directory, warn)) return false;
             var snapshot = Snapshot(data);
             if (data.ArchiveMode) { snapshot.Badges = null; snapshot.BadgeTiers = null; }
-            WriteJson(path, snapshot, "season summary history", warn);
-            SaveJournal(data, directory, warn);
+            return WriteJson(path, snapshot, "season summary history", warn);
         }
 
         // ── Career journal: every club the manager has had in this career ──
@@ -449,8 +456,33 @@ namespace SeasonReview
             return null;
         }
 
-        private static List<JournalEntry> ReadJournalFile(string path, Action<string> warn)
+        /// <summary>safe-keep-v1: a record book that is there but could not be read must never be written over with what little is
+        /// known now. One that no longer holds readable JSON is renamed and kept next to the new one; one that is only locked or
+        /// refused at the moment is left alone (false: do not write, try again later).</summary>
+        private static bool MayWriteOver(string path, Exception readError, Action<string> warn)
         {
+            if (readError == null) return true;
+            if (readError is not JsonException) return false;
+            DiskWrites.Demand("record book");
+            try
+            {
+                string aside = path + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture);
+                File.Move(path, aside);
+                warn("A record book could not be understood; it was kept as " + Path.GetFileName(aside) + " and a new one starts.");
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                warn($"A broken record book could not be set aside; nothing is written: {e.Message}");
+                return false;
+            }
+        }
+
+        private static List<JournalEntry> ReadJournalFile(string path, Action<string> warn) => ReadJournalFile(path, warn, out _);
+
+        private static List<JournalEntry> ReadJournalFile(string path, Action<string> warn, out Exception readError)
+        {
+            readError = null;
             if (path == null || !File.Exists(path)) return new List<JournalEntry>();
             try
             {
@@ -460,6 +492,7 @@ namespace SeasonReview
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
             {
+                readError = e;
                 warn($"The career journal could not be read: {e.Message}");
                 return new List<JournalEntry>();
             }
@@ -472,7 +505,8 @@ namespace SeasonReview
         internal static void MergeJournalLines(string path, List<JournalEntry> lines, Action<string> warn)
         {
             if (path == null || lines == null || lines.Count == 0) return;
-            var seasons = ReadJournalFile(path, warn);
+            var seasons = ReadJournalFile(path, warn, out var readError);
+            if (!MayWriteOver(path, readError, warn)) return;
             int before = seasons.Count;
             foreach (var line in lines)
                 if (line?.Season != null && line.Club != null && !seasons.Any(s => s.Season == line.Season && s.Club == line.Club)) seasons.Add(line);
@@ -482,12 +516,13 @@ namespace SeasonReview
         }
 
         /// <summary>Adds or replaces this season's line in the career journal.</summary>
-        private static void SaveJournal(SeasonData data, string directory, Action<string> warn)
+        private static bool SaveJournal(SeasonData data, string directory, Action<string> warn)
         {
             var path = JournalPath(directory, data);
-            if (path == null) return;
-            var seasons = ReadJournalFile(path, warn);
-            if (data.ArchiveMode && seasons.Any(s => s.Season == data.Season && s.Club == data.Club)) return;
+            if (path == null) return true;
+            var seasons = ReadJournalFile(path, warn, out var readError);
+            if (!MayWriteOver(path, readError, warn)) return false;
+            if (data.ArchiveMode && seasons.Any(s => s.Season == data.Season && s.Club == data.Club)) return true;
             seasons.RemoveAll(s => s.Season == data.Season && s.Club == data.Club);
             seasons.Add(new JournalEntry
             {
@@ -526,7 +561,7 @@ namespace SeasonReview
                 added.BadgeScore = null; added.BestBadge = null; added.Legends = null; added.Golds = null;
             }
             seasons.Sort((a, b) => string.CompareOrdinal(a.Season, b.Season));
-            WriteJson(path, new JournalFile { Seasons = seasons }, "career journal", warn);
+            return WriteJson(path, new JournalFile { Seasons = seasons }, "career journal", warn);
         }
 
         /// <summary>The manager's earlier seasons of this career at any club, oldest first.</summary>

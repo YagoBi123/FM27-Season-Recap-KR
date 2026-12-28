@@ -83,8 +83,9 @@ function Remove-Loader([string] $g, [bool] $keepRec) {
     $bep = Join-Path $g 'BepInEx'
     if (-not (Test-Path -LiteralPath $bep -PathType Container)) { return }
     $others = @()
-    foreach ($sub in @('plugins', 'patchers')) {
-        $others += @(Get-ChildItem -LiteralPath (Join-Path $bep $sub) -Recurse -File -Filter '*.dll' | Where-Object { $_.Name -notlike 'SeasonRecap*' -and $_.Name -notlike 'SeasonReview*' } | ForEach-Object { $_.BaseName })
+    # keep-others-v1: a switched-off mod (Mod.dll.off, plugins_disabled\Mod.dll) counts too: the player may turn it on again
+    foreach ($sub in @(Get-ChildItem -LiteralPath $bep -Directory -Force | Where-Object { $_.Name -like 'plugins*' -or $_.Name -like 'patchers*' })) {
+        $others += @(Get-ChildItem -LiteralPath $sub.FullName -Recurse -File -Force | Where-Object { $_.Name -match '.\.dll(\.|$)' -and $_.Name -notlike 'SeasonRecap*' -and $_.Name -notlike 'SeasonReview*' } | ForEach-Object { $_.Name -replace '\.dll(\..*)?$', '' })
     }
     if ($others.Count -gt 0) {
         $cfgDir = Join-Path $bep 'config'; $cfg = Join-Path $cfgDir 'BepInEx.cfg'
@@ -109,14 +110,18 @@ function Remove-Loader([string] $g, [bool] $keepRec) {
     if (@(Get-Proxies $g).Count) { return }
     Gone $ini; Gone (Join-Path $g '.doorstop_version')
     if (Test-Path -LiteralPath (Join-Path $g 'dotnet\coreclr.dll')) { Gone (Join-Path $g 'dotnet') }
-    if (-not $keepRec) { Gone $bep }
-    else {
-        $cfgDir = Join-Path $bep 'config'
-        Get-ChildItem -LiteralPath $bep -Force | Where-Object { $_.FullName -ine $cfgDir } | ForEach-Object { Gone $_.FullName }
-        Get-ChildItem -LiteralPath $cfgDir -Force | Where-Object { -not ($_.Name -like 'fm27.seasonrecap.ko*' -and $_.Extension -eq '.json') } | ForEach-Object { Gone $_.FullName }
-        if (-not @(Get-ChildItem -LiteralPath $cfgDir -Force).Count) { Gone $bep }
+    # keep-others-v1: only BepInEx's own files and 야고비's go (same lists as Jobs.cs); any other file stays and is named.
+    Get-ChildItem -LiteralPath $bep -Directory -Force | Where-Object { @('core', 'cache', 'interop', 'unity-libs', 'SeasonRecap-logs', 'Yagobi-update', 'SeasonReview') -contains $_.Name -or $_.Name -like 'backup-be*' } | ForEach-Object { Gone $_.FullName }
+    foreach ($d in @($bep, (Join-Path $bep 'config'))) {
+        Get-ChildItem -LiteralPath $d -File -Force | Where-Object { ($_.Name -like 'fm27.seasonrecap.ko*' -and -not ($keepRec -and $_.Extension -eq '.json')) -or @('BepInEx.cfg', 'yagobi-keep-console.txt') -contains $_.Name -or $_.Name -like 'LogOutput*.log' -or $_.Name -like 'ErrorLog*.log' } | ForEach-Object { Gone $_.FullName }
+    }
+    # the folders left empty, deepest first
+    foreach ($d in @(@(Get-ChildItem -LiteralPath $bep -Directory -Recurse -Force | ForEach-Object { $_.FullName } | Sort-Object -Property Length -Descending) + $bep)) {
+        if ((Test-Path -LiteralPath $d) -and -not @(Get-ChildItem -LiteralPath $d -Force).Count) { Gone $d }
     }
     Write-Host '  BepInEx도 지웠어요 (야고비 말고 쓰는 모드가 없어서).'
+    $rest = @(Get-ChildItem -LiteralPath $bep -Recurse -File -Force | Where-Object { -not ($_.Name -like 'fm27.seasonrecap.ko*' -and $_.Extension -eq '.json') })
+    if ($rest.Count) { Write-Host ('  야고비 것이 아닌 파일 ' + $rest.Count + '개는 BepInEx 폴더에 그대로 두었어요: ' + (($rest | Select-Object -First 3 | ForEach-Object { $_.Name }) -join ', ')) }
 }
 
 foreach ($g in $games) {

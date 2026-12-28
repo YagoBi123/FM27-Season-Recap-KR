@@ -129,6 +129,18 @@ foreach ($ed in @(@('ai', 'SeasonRecapAI', 'SeasonRecapAI'), @('basic', 'SeasonR
         Check "$k twice, another program's winhttp.dll: kept, version.dll gone" ((Same (Join-Path $g 'winhttp.dll') $foreign) -and -not (Has (Join-Path $g 'version.dll')))
         $g = Game-With "$s-mods" $null $new '791'; Txt (Join-Path $g 'BepInEx/plugins/Other/Other.dll') 'x'; Remove-Loader $g $keep *> $null
         Check "$k, another mod installed: BepInEx and version.dll stay" ((Same (Join-Path $g 'version.dll') $new) -and (Has (Join-Path $g 'BepInEx/core/BepInEx.Core.dll')) -and (Has (Join-Path $g 'doorstop_config.ini')))
+        # keep-others-v1: what is not BepInEx's or ours is never removed.
+        foreach ($off in 'BepInEx/plugins/Other/Other.dll.off', 'BepInEx/plugins_disabled/Other.dll') {
+            $g = Game-With "$s-off$($off.Length)" $new $null '791'; Txt (Join-Path $g $off) 'x'; Remove-Loader $g $keep *> $null
+            Check "$k, a switched-off mod ($off): it and BepInEx stay" ((Has (Join-Path $g $off)) -and (Has (Join-Path $g 'winhttp.dll')) -and (Has (Join-Path $g 'BepInEx/core/BepInEx.Core.dll')))
+        }
+        $g = Game-With "$s-files" $new $null '791'
+        $mine = 'BepInEx/config/OtherMod.cfg', 'BepInEx/plugins/OtherMod/work.json', 'BepInEx/my-notes.txt'
+        foreach ($f in $mine) { Txt (Join-Path $g $f) 'mine' }
+        foreach ($f in 'BepInEx/LogOutput.log', 'BepInEx/config/BepInEx.cfg', 'BepInEx/interop/a.dll', 'BepInEx/backup-be780/version.dll') { Txt (Join-Path $g $f) 'x' }
+        [void] [IO.Directory]::CreateDirectory((Join-Path $g 'BepInEx/patchers')); Remove-Loader $g $keep *> $null
+        $left = @(Get-ChildItem -LiteralPath (Join-Path $g 'BepInEx') -Recurse -File -Force).Count
+        Check "$k, other files in BepInEx: only those stay ($left)" (-not ($mine | Where-Object { -not (Has (Join-Path $g $_)) }) -and $left -eq (3 + [int] $keep) -and -not (Has (Join-Path $g 'BepInEx/patchers')) -and -not (Has (Join-Path $g 'winhttp.dll')))
     }
     $ErrorActionPreference = 'Stop'
 }
