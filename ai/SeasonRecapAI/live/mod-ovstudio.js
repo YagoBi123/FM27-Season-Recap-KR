@@ -69,11 +69,13 @@
     (POPS[g] || []).forEach(function (r) { var is = popOn(r[0]); L.push(['o:' + r[0], r[1], r[2], is, 'data-ovspop="' + r[0] + '"', sketch(r[0]), '', false]); });
     return L;
   }
+  // slow-v1: how the match runs under those pictures, no picture of its own: not counted with them, and '많이' leaves it alone
+  function slowRow(v) { var on = field(v, 'ui.castslow', '') === '1'; return ['o:slow', '잠깐 느리게', '잔디 위에 그림이 뜨면 약 2초만 천천히 보여요', on, 'data-ovsput="ui.castslow" data-v="' + (on ? '&quot;&quot;' : '&quot;1&quot;') + '"', sketch('slow'), '', !C.canFm()]; }
   function film(k) { return k === 'best' || k === 'long' ? sketch(k) : '<canvas data-shot="' + k + '"></canvas>'; }
   function moment(k) { var w = (get('yagobi.moments') || '').match(new RegExp((k === 'cup' || k === 'mom' || k === 'save' ? k : 'win') + '-([a-z0-9]+)')); return w && k !== 'wall' ? '<canvas data-mo="' + esc(w[1]) + '"></canvas>' : sketch(k); }
   function shot(v, k) { if (k === 'goal') return face(v, 'goal') || sketch(k); var a = C.picOf(v, k); return a ? '<img alt="" src="' + esc(a[0]) + '">' : sketch(k); }
   // what no picture exists of: a few words the thing itself shows
-  var SK = { long: ['GOOOOOAL', '어려운 골이에요'], best: ['오늘 최고 기록', '전 34m'], gshot: ['67′', '골 순간 한 장'], fcball: ['지금이다', '넣어라 제발'], opening: ['26/27', '새 시즌이 시작돼요'], bye: ['고마웠어요', '3시즌, 104경기'], subcard: ['교체 62′', '윤태오 → 이든'], pktrack: ['승부차기 4 : 3', '○ ○ ✕ ○ ○'],
+  var SK = { slow: ['느리게', '약 2초 동안'], long: ['GOOOOOAL', '어려운 골이에요'], best: ['오늘 최고 기록', '전 34m'], gshot: ['67′', '골 순간 한 장'], fcball: ['지금이다', '넣어라 제발'], opening: ['26/27', '새 시즌이 시작돼요'], bye: ['고마웠어요', '3시즌, 104경기'], subcard: ['교체 62′', '윤태오 → 이든'], pktrack: ['승부차기 4 : 3', '○ ○ ✕ ○ ○'],
     mcard: ['다음 상대', '최근 다섯 경기 승승무패승'], notice: ['부상 소식', '이든, 2주 쉬어요'], recap: ['최근 다섯 경기', '승 승 무 패 승'], cup: ['우승', '트로피를 들었어요'], mom: ['오늘의 MOM', '윤태오 8.9'], win: ['승리', '2 : 1'], save: ['선방', '한지우'], big: ['역전승', '0 : 1에서 2 : 1로'], live: ['기회', '지금이에요'], wall: ['라커룸 판', '오늘의 1면'], info: ['점유율 54%', '슈팅 12 : 7'], pp: ['윤태오 7.8', '서도윤 7.4'], cap: ['비서', '왼쪽을 더 써 봐요'], board: ['정보판', '지금 순위 2위'], on: ['팬 채팅', '가자 가자'], scorer: ['윤태오', '시즌 9호 골'], goal: ['GOAL', '2 : 1'] };
   function sketch(k) { var a = SK[k] || ['', '']; return '<i class="ovs-sk' + (k === 'best' ? ' g' : '') + '"><b>' + a[0] + '</b>' + a[1] + '</i>'; }
   function lev(v, g, cls) { var l = C.levelOf(g[2], g[0]); return '<div class="ovs-seg' + (cls || '') + '" role="group" aria-label="' + g[1] + ' 양">' + C.LEV.map(function (r) { return '<button type="button" data-ovsgrp="' + g[0] + '" data-v="' + r[0] + '" class="' + (l === r[0] ? 'on' : '') + '" aria-pressed="' + (l === r[0]) + '"' + (C.canFm() ? '' : ' disabled') + '>' + r[1] + '</button>'; }).join('') + '</div>'; }
@@ -110,7 +112,7 @@
     var g = group(grp), now = C.preNow(v), L = items(v, grp), n = L.filter(function (r) { return r[3]; }).length, cap = C.capOf(v, grp), parts = (PART[grp] || []).map(function (r) { return [r[0], r[1], L.filter(function (i) { return i[6] === r[0]; }).length]; }), show = filt ? L.filter(function (i) { return i[6] === filt; }) : L;
     return '<div class="ovs-one"><div class="ovs-hd"><button type="button" class="ovs-b" data-ovsopen="">‹ 볼 것</button><h3>' + g[1] + '</h3><span>' + L.length + '가지 중 ' + n + '가지 켜짐' + (cap ? ', 한 경기에 모두 합쳐 ' + cap + '번까지' : '') + '</span>' + lev(v, [g[0], g[1], now]) + '<button type="button" class="ovs-b" data-ovsgrp="' + grp + '" data-v="all"' + (C.canFm() ? '' : ' disabled') + '>모두 켜기</button></div>' +
       '<div class="ovs-fi">' + (parts.length ? '<button type="button" data-ovsfilt="" class="' + (filt ? '' : 'on') + '">전부 ' + L.length + '</button>' + parts.map(function (r) { return '<button type="button" data-ovsfilt="' + r[0] + '" class="' + (filt === r[0] ? 'on' : '') + '">' + r[1] + ' ' + r[2] + '</button>'; }).join('') : '') + (L.some(function (i) { return /data-shot/.test(i[5]); }) ? '<span>그림을 누르면 실제로 움직이는 모습이 나와요.</span>' : '') + '</div>' +
-      '<div class="ovs-it">' + show.map(function (i) { var pic = /data-shot/.test(i[5]); return '<div class="ovs-ic' + (i[3] ? '' : ' off') + '">' + (pic ? '<button type="button" class="ovs-pv" data-ovsplayit="' + i[0] + '" aria-label="' + i[1] + ' 움직임 보기">' + i[5] + '</button>' : '<div class="ovs-pv">' + i[5] + '</div>') +
+      '<div class="ovs-it">' + (grp === 'shot' && !filt ? [slowRow(v)].concat(show) : show).map(function (i) { var pic = /data-shot/.test(i[5]); return '<div class="ovs-ic' + (i[3] ? '' : ' off') + '">' + (pic ? '<button type="button" class="ovs-pv" data-ovsplayit="' + i[0] + '" aria-label="' + i[1] + ' 움직임 보기">' + i[5] + '</button>' : '<div class="ovs-pv">' + i[5] + '</div>') +
         '<button type="button" class="ovs-in' + (i[3] ? ' on' : '') + '" role="switch" aria-checked="' + i[3] + '" ' + i[4] + (i[7] ? ' disabled' : '') + '><b>' + esc(i[1]) + '</b><i class="ovs-sw"></i><small>' + esc(i[2]) + '</small></button></div>'; }).join('') + '</div></div>';
   }
 
@@ -377,7 +379,7 @@
     var tm = {}, f = []; C.TIMES.forEach(function (r) { tm[r[0]] = null; });
     ['scorer.place', 'scorer.place7', 'scorer.scale', 'scorer.season', 'info.place', 'mcard.place', 'notice.place', 'notice.kinds', 'subcard.theirs', 'board.gsq', 'board.gstrip', 'board.table', 'pp.scale', 'pp.alpha', 'pp.sort', 'pp.tired', 'pp.team', 'pp.hurt', 'pp.cards', 'pp.bench'].forEach(function (k) { f.push(['pieces.' + k, undefined]); });
     o.gz = 100; var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
-    C.schedule({ put: f, time: tm, mo: { castless: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true, see: whole }, true);
+    C.schedule({ put: f, time: tm, mo: { castless: '', castslow: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true, see: whole }, true);
     C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op']);
   }
   function toShop(key) { var c = key.split('.')[0]; C.close(); try { Y.shop.open(key.indexOf('.') > 0 ? key : c); } catch (e) { } }

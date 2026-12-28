@@ -118,7 +118,7 @@ namespace SeasonReview
                 if (_cast is { Follows: true } && !CastOnGrass(m) && (LiveHub.Grass == 0 || (now - _castGrassAt).TotalSeconds > 1)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
                 if (look && chat) { if (CastOver(m) || GoalReplay || PkUp || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
                 if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
-                if (look) ReadCastGrass(now);
+                if (look) ReadCastGrass(now); MindSlow();
                 if (_cast == null && look && !away && !TryCastGrass(now, m)) PickCast(now, m);
                 if (look) SeatCastPath();
                 if (_cast != null) StepCast(now);
@@ -241,7 +241,7 @@ namespace SeasonReview
         private void LeaveCastMatch()
         {
             HideInFmCast("match over"); SayCastCount();
-            _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null; _castLogs = _castWhys = 0;   // each match has its own lines in the log
+            SlowPlay.Clock.Reset(); _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null; _castLogs = _castWhys = 0;   // each match has its own lines in the log
             _castDirs = _castRings = _castTags = 0; _castXiDone = _castFlipShown = false; _castSaid.Clear(); _castGrassFree = default;
             _castTheirShape.Clear(); _castOurShape.Clear(); _castAfterWatch.Clear(); _castTurn = null; _castAfter = null; _castChanges = null; _castTurns = _castAfters = 0; _castTacOpen = false; _castTacticFree = default;
             _castDuelTold = 0; _castReady = 0; _castKept = false; _castPen = null; _castPenMinute = -9;

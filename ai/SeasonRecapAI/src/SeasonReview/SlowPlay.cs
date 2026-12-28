@@ -4,9 +4,10 @@ using System.Reflection;
 namespace SeasonReview
 {
     /// <summary>
-    /// slow-v1, TEST ONLY: FM asks itself in every frame how fast its picture of the match runs. While a graphic lies on the grass the answer is made smaller here for two seconds or so.
+    /// slow-v1: FM asks itself in every frame how fast its picture of the match runs. While a graphic lies on the grass the answer is made smaller here for two seconds or so.
     /// Nothing is written into FM: not the speed the user chose, not the match. The answer is a function of the time (CastSlow), so it is FM's own again by itself.
-    /// The hook is set the first time it is needed, which only the word "slow" in config/yagobi-grass.txt can do; without it FM is untouched.
+    /// Off unless the user switches it on (ui.castslow). The hook is set the first time it is needed; whoever never switches it on has none.
+    /// Seen in FM 12-28: 11 times in a match, from 1.50 down to 0.68 and back, no fault.
     /// </summary>
     internal static class SlowPlay
     {
@@ -17,16 +18,15 @@ namespace SeasonReview
         /// <summary>FM's own code goes through here now: the core is not swapped then.</summary>
         internal static bool Active => _hook != null;
 
-        /// <summary>other: the second way, in case FM does not pass through the first.</summary>
-        internal static bool Hook(bool other)
+        internal static bool Hook()
         {
             if (_hook != null) return true; if (_failed) return false;
             var hook = new HarmonyLib.Harmony("yagobi.slowplay");
             try
             {
-                var ask = other ? typeof(FM.Match.MatchPreferences).GetMethod("GetActivePlaybackModeSpeed", new[] { typeof(FM.Match.MatchPlaybackMode), typeof(bool) }) : typeof(FM.Match.Match).GetMethod("GetActivePlaybackModeSpeed", Type.EmptyTypes);
-                hook.Patch(ask, postfix: new HarmonyLib.HarmonyMethod(typeof(SlowPlay).GetMethod(other ? nameof(AfterSetting) : nameof(AfterMatch), BindingFlags.NonPublic | BindingFlags.Static)));
-                _hook = hook; Plugin.L.LogInfo("[slow] hook set: " + (other ? "preferences" : "match")); return true;
+                var ask = typeof(FM.Match.Match).GetMethod("GetActivePlaybackModeSpeed", Type.EmptyTypes);
+                hook.Patch(ask, postfix: new HarmonyLib.HarmonyMethod(typeof(SlowPlay).GetMethod(nameof(AfterMatch), BindingFlags.NonPublic | BindingFlags.Static)));
+                _hook = hook; Plugin.L.LogInfo("[slow] on"); return true;
             }
             catch (Exception e) { _failed = true; try { hook.UnpatchSelf(); } catch (Exception) { } Plugin.L.LogWarning("[slow] no hook: " + e.GetBaseException().Message); return false; }
         }
@@ -36,8 +36,6 @@ namespace SeasonReview
             if (!Clock.Runs(Environment.TickCount64)) return;
             try { if (__instance.m_currentPlaybackMode == FM.Match.MatchPlaybackMode.Highlight) Less(ref __result); } catch (Exception) { Clock.Stop(); }
         }
-
-        private static void AfterSetting(FM.Match.MatchPlaybackMode __0, ref float __result) { if (__0 == FM.Match.MatchPlaybackMode.Highlight && Clock.Runs(Environment.TickCount64)) Less(ref __result); }
 
         private static void Less(ref float speed) { _asked++; _fast = speed; speed *= (float)Clock.At(Environment.TickCount64); _slow = _asked == 1 ? speed : Math.Min(_slow, speed); }
 
