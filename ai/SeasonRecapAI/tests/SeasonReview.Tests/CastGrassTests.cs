@@ -50,6 +50,14 @@ namespace SeasonReview.Tests
             foreach (var p in g.Pieces) { double sum = 0; for (int c = 0, from = 0; c <= p.Cuts; c++) { int to = c < p.Cuts ? g.Cuts[p.CutFrom + c] : p.Count; double part = 0; for (int i = from; i < to; i++) { int j = i + 1 < to ? i + 1 : from, x = p.From; part += g.Points[x + i * 2] * (double)g.Points[x + j * 2 + 1] - g.Points[x + j * 2] * (double)g.Points[x + i * 2 + 1]; } if (p.Form == CastTurf.Form.Band && c == 1) sum = Math.Abs(sum) - Math.Abs(part); else sum += part; from = to; } lines += Math.Abs(sum) / 2; }
             Assert.InRange(solid / lines, .97, 1.03);
         }
+        [Fact] public void A_long_name_keeps_the_caption_readable()
+        {
+            foreach (int at in new[] { 2, 3, 4, 18 })
+            {
+                var (look, _) = Field(true, at == 18 ? 28 : 84); var scene = CastTrial.Make(at, look, true); if (scene is CastOver o) o.From = "Alexander-Arnold"; if (scene is CastBack b) b.By = "Alexander-Arnold"; if (scene is CastCount c) c.By = "Alexander-Arnold"; if (scene is CastKeeper g) g.Name = "Alexander-Arnold";
+                var k = new CastInk(); k.Begin(1456, 818); CastLay.Caption(scene, k, new CastTone(), 2); var say = k.Words[^1]; Assert.Contains("Alexander-Arnold", say.Text); Assert.True(say.Size >= 17, say.Text + " " + say.Size);
+            }
+        }
         private static double Area(List<float> p, int a, int b, int c) => ((p[b * 2] - p[a * 2]) * (double)(p[c * 2 + 1] - p[a * 2 + 1]) - (p[c * 2] - p[a * 2]) * (double)(p[b * 2 + 1] - p[a * 2 + 1])) / 2;
 
         [Fact] public void A_man_takes_his_ring_with_him_and_a_place_stays()

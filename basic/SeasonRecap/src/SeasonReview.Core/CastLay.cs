@@ -99,7 +99,7 @@ namespace SeasonReview
         /// <summary>The caption: how wide it is follows its words.</summary>
         internal static void Caption(CastScene scene, CastInk k, CastTone c, float t)
         {
-            var (when, say) = Say(scene); if (scene.Trial) when = "시험"; const float h = 42, size = 18.5f; float e = Ease(t, 0, .35f), tag = when.Length > 0 ? Em(when) * size + 22 : 0, w = Math.Min(470, tag + Em(say) * size + 28), left = 14, y = 620 - h;
+            var (when, say) = Say(scene); if (scene.Trial) when = "시험"; const float h = 42, size = 18.5f; float e = Ease(t, 0, .35f), tag = when.Length > 0 ? Em(when) * size + 22 : 0, w = Math.Min(560, tag + Em(say) * size + 28), left = 14, y = 620 - h;
             float x = left - 40 * (1 - e), my = y + h / 2; k.Card(left, y, w, h); k.Box(x, y, w, h, 9, Mix(c.Deep, c.Main, .5f), e); if (tag > 0) { k.Box(x, y, tag, h, 9, 0, 0, 9, Mix(c.From, c.To, .55f), e); k.Say(when, x + 5, my, tag - 10, size, c.On, e, 0); }
             k.Say(say, x + tag + 13, my, w - tag - 24, size, c.Text, e);
         }
