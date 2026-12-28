@@ -201,8 +201,8 @@
     var k = sel, d = P[k], no = !C.canFm(), on = isOn(v, k), h = '', c = C.K();
     var opt = function (n, rows) { return seg(rows, c.cur(n), function (x) { return 'data-ovko="' + n + '" data-v="' + x + '"'; }); };
     if (k === 'on') {
-      h = sec('자리', '그림에서 끌어도 돼요', opt('pl.chat', C.DET.on[1][0][2].map(function (r) { return [r[0], r[1].replace('가운데', '중간')]; }))) + sec('크기', '', opt('sz.chat', [['s', '작게'], ['m', '보통'], ['l', '크게']])) +
-        sec('채팅 줄', '', c.cur('ovn') === '2' ? '<p>최근 두 줄만 보여요.</p>' : opt('ovn', C.DET.on[1][1][2])) + sec('투명도', '연할수록 FM 화면이 비쳐요', opt('op', C.DET.all[1][0][2])) + sec('보이는 때', '', opt('when', C.DET.all[1][1][2])) +
+      h = sec('자리', '그림에서 끌어도 돼요', opt('pl.chat', C.DET.on[1][0][2].map(function (r) { return [r[0], r[1].replace('가운데', '중간')]; }))) + sec('크기', Math.round((+(C.saved('yagobi.ovzoom') || {}).chat || 1) * 100) + '%', opt('sz.chat', [['s', '작게'], ['m', '보통'], ['l', '크게']])) +
+        sec('채팅 줄', '', c.cur('ovn') === '2' ? '<p>최근 두 줄만 보여요.</p>' : opt('ovn', C.DET.on[1][1][2])) + sec('투명도', c.cur('op') === '1' ? '유리처럼' : c.cur('op') + '% · 연할수록 FM 화면이 비쳐요', opt('op', C.DET.all[1][0][2])) + sec('보이는 때', '', opt('when', C.DET.all[1][1][2])) +
         '<div class="ovs-more2">' + go('chat', '비서 사진과 말투, 조건 알림 ›') + '</div>';
     } else if (k === 'board') {
       var keep = C.stageGet('yagobi.board.keep') === 'on', sq = field(v, 'pieces.board.gsq', false) === true;
@@ -214,7 +214,7 @@
     } else if (k === 'cap') {
       var web = C.side(v, 'cap') === 'web', only = C.side(v, 'cap') !== C.side(v, 'board'), chat = web && C.stageGet('yagobi.stage.cap') === 'chat', now = chat ? 'chat' : C.capOne(v) ? 'one' : C.capSplit(v) ? 'solo' : 'board';
       var L = [['board', '정보판 아래']].concat(!web && !only ? [['one', '정보판에 합치기']] : [], [['solo', '따로']], web ? [['chat', '팬 채팅 맨 위']] : []);
-      h = time(v, k) + where(v, k) + sec('자리', '', seg(only ? L.filter(function (r) { return r[0] !== 'board'; }) : L, now, function (x) { return 'data-ovkcap="' + x + '"'; }, no)) + dodge(v) + '<div class="ovs-more2">' + go('chat', '비서 사진과 말투, 조건 알림 ›') + '</div>';
+      h = time(v, k) + sec('말하는 때', '', seg([['off', '끔'], ['goal', '골만'], ['normal', '보통'], ['often', '자주'], ['chatty', '수다']], C.coachFreq(), function (x) { return 'data-ovsfreq="' + x + '"'; })) + where(v, k) + sec('자리', '', seg(only ? L.filter(function (r) { return r[0] !== 'board'; }) : L, now, function (x) { return 'data-ovkcap="' + x + '"'; }, no)) + dodge(v) + '<div class="ovs-more2">' + go('chat', '비서 사진과 말투, 조건 알림 ›') + '</div>';
     } else if (k === 'scorer') {
       h = time(v, k) + where(v, k) + (C.side(v, k) === 'fm' ? place(v, k) + sec('크기', '', scale(v, k)) : '') +
         '<section class="ovs-fl">' + flip('시즌 골 · 도움', '', toggle('pieces.scorer.season', field(v, 'pieces.scorer.season', true)), field(v, 'pieces.scorer.season', true), no) + '</section>' + dodge(v);
@@ -231,7 +231,7 @@
         '<section class="ovs-fl">' + [['team', '팀 기록 한 줄', true], ['hurt', '접은 판에 다친 선수', true], ['cards', '접은 판에 카드 받은 선수', true], ['bench', '후보도 펼쳐 두기', false]].map(function (r) { var x = field(v, pc + r[0], r[2]) === true; return flip(r[1], '', toggle(pc + r[0], x), x, no); }).join('') + '</section>' +
         '<div class="ovs-more2">' + go('fm', '보일 칸과 순서 바꾸기 ›') + '</div>' : '');
     } else if (k === 'cast') {
-      h = sec('자리와 크기', '', '<p>경기 중에 그래픽 위에 마우스를 올리면 끌어서 옮기고, 모서리로 크기를 바꿀 수 있어요. 아래의 FM 화면에서 맞추기를 누르면 예시를 띄워 미리 맞출 수 있어요.</p>') +
+      h = sec('자리와 크기', '', '<p>경기 중에 그래픽 위에 마우스를 올리면 끌어서 옮기고, 모서리로 크기를 바꿀 수 있어요. 아래의 배치 바꾸기를 누르면 예시를 띄워 미리 맞출 수 있어요.</p>') +
         '<div class="ovs-more2"><button type="button" class="ovs-ln" data-ovstab="see" data-g="shot">어떤 것을 볼지 고르기 ›</button></div>';
     } else if (k === 'mo') {
       h =         sec('크기와 자리', 'FM에서 끌어 옮겨요', '<div class="ovs-row">' + seg([['s', '작게'], ['m', '보통'], ['f', '전체 화면']], C.moSize(v), function (x) { return 'data-ovkmz="' + x + '"'; }, no) + '<button type="button" class="ovs-b" data-ovkmr="1"' + (no ? ' disabled' : '') + '>처음 자리로</button></div>');
@@ -242,7 +242,7 @@
     var play = k === 'goal' || k === 'scorer' || k === 'cap', ar = C.arranging();
     return '<header><div><h3>' + d[0] + '</h3>' + sw(v, k, on) + '</div><p>' + (locked(k) ? 'FM이 켜져 있어야 바꿀 수 있어요. 지금은 팬 채팅만 돼요.' : d[1]) + '</p></header><div class="ovs-sc">' + h + '</div>' +
       '<footer>' + (play ? '<button type="button" class="ovs-go" data-ovsplay="1">' + (playing() ? '■ 멈추기' : '▶ 골 넣어 보기') + '</button>' : '') +
-      (k === 'recap' || k === 'cast' && no ? '' : '<button type="button" class="ovs-b' + (play ? '' : ' wide') + '" data-ovkar="1" title="켜 둔 것이 모두 테두리와 함께 FM 화면에 떠요. 끌어서 옮기고 모서리로 크기를 바꿔요">' + (ar ? '맞추기 끝내기' : 'FM 화면에서 맞추기') + '</button>') + '</footer>';
+      (k === 'recap' || k === 'cast' && no ? '' : '<button type="button" class="ovs-b' + (play ? '' : ' wide') + '" data-ovkar="1" title="바꿀 것을 누르세요. 끌어서 옮기고 모서리로 크기를 바꿔요">' + (ar ? '다 됐어요' : '배치 바꾸기') + '</button>') + '</footer>';
   }
   // see-v1: how much of the piece is seen, right after its size and place
   function see(v, k, h) {
@@ -404,7 +404,8 @@
     if (t.closest('[data-ovkx]')) { C.close(); return; }
     var b = t.closest('button'); if (!b || b.disabled) return;
     var was = snap(), done = true;
-    if (b.hasAttribute('data-ovsfirst')) first();
+    if (b.hasAttribute('data-ovsfreq')) C.coachFreq(b.getAttribute('data-ovsfreq'));
+    else if (b.hasAttribute('data-ovsfirst')) first();
     else if (b.hasAttribute('data-ovsput')) { if (C.canFm()) C.schedule({ put: [[b.getAttribute('data-ovsput'), JSON.parse(b.getAttribute('data-v'))]] }, true); }
     else if (b.hasAttribute('data-ovsgrp')) C.grpSet(C.current(), b.getAttribute('data-ovsgrp'), b.getAttribute('data-v'));
     else if (b.hasAttribute('data-ovscast')) C.castHow(C.current(), b.getAttribute('data-ovscast'), b.getAttribute('data-v'));

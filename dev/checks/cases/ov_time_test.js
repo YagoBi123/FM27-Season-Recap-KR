@@ -40,7 +40,7 @@ const web={on:true};window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:k=>!!web
   assert.deepEqual([c.pieces.board.rot, c.pieces.cap.hold, c.pieces.scorer.hold, c.pieces.goal.hold, c.pieces.notice.hold, c.pieces.mcard.hold], [5, 10, 10, 5, 4, 12]);
   await p.click('[data-ovkta="reset"]'); await p.waitForTimeout(700); c = await last(p);
   assert.ok(!('rot' in c.pieces.board) && !('hold' in c.pieces.cap) && !('hold' in c.pieces.goal)); assert.equal(c.pieces.board.web, true);
-  assert.deepEqual(await p.$$eval('.ovk-tm output', a => a.map(x => x.textContent)), ['8초', '15초', '15초', '7초', '6초', '20초']); ok('한 번에 짧게 → 처음 값으로');
+  assert.deepEqual(await p.$$eval('.ovk-tm output', a => a.map(x => x.textContent)), ['8초', '15초', '15초', '5초', '6초', '20초']); ok('한 번에 짧게 → 처음 값으로');
   // 7 the picture follows: time labels on the map and the bars
   await p.click('[data-ovktp="goal"][data-v="10"]'); await p.waitForTimeout(100);
   assert.match(await p.$eval('.ovk-pv [data-ovkm="goal"]', e => e.textContent), /10초/); assert.match(await p.$eval('.ovk-tl', e => e.textContent), /골 장면10초/); ok('preview shows the new time at once');

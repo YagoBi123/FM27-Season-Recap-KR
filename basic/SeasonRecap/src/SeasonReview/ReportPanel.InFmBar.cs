@@ -72,7 +72,6 @@ namespace SeasonReview
 
         private void LookBars(DateTime now)
         {
-            if (_arTodo.Count > 0 && !_arOn) SwitchPieces();   // "장면 끄기" on a bar
             SyncBarArt(); InFmMomentStore.Bars = _barsOn;
             var m = LiveMatch.MatchNow;
             if (m == null && _barMatch != null && LiveMatch.FullTimeNow is { } ft && BarKey(ft) == _barMatch) m = ft;

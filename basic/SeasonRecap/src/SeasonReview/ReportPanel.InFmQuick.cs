@@ -330,9 +330,9 @@ namespace SeasonReview
                 QuickBind(q, option, () => QuickChange(q, null, -1, where));
             }
             q.Status = QuickLabel(b, u, 13, 253, 190, 25, QuickMoveHint, 11.8f, QuickMute);
-            var arrange = q.Arrange = QuickLabel(b, u, 214, 252, 96, 26, "배치 바꾸기", 12f, QuickInk, true);   // arrange-v1
+            var arrange = q.Arrange = QuickLabel(b, u, 214, 252, 96, 28, "배치 바꾸기", 12f, QuickInk, true);   // arrange-v1
             arrange.style.backgroundColor = new StyleColor(P4Rgb(0xFFCA64)); Round(arrange, 5 * u);
-            QuickBind(q, arrange, () => { InFmCfg.AskArrange(true); ExpandQuick(q, false); });
+            QuickBind(q, arrange, () => { EnterArrangement(); ExpandQuick(q, false); });
         }
 
         private static int QuickHeight(QuickView q) => q.Open ? 171 + 37 * ((QuickPages[q.PageIndex].Count + 1) / 2) + (q.PageIndex == 0 ? 37 : 0) : 37;
@@ -437,6 +437,20 @@ namespace SeasonReview
             if (q.X != x) { q.X = x; q.Box.style.left = x; }
             if (q.Y != y) { q.Y = y; q.Box.style.top = y; }
             q.Width = w; q.Height = h;
+        }
+
+        private void EnterArrangement(bool back = false)
+        {
+            _arBack = back;
+            InFmCfg.AskArrange(true);
+        }
+
+        private void ArrangeDetails()
+        {
+            _arBack = false;
+            _arEnd = "details";
+            if (Plugin.Overlays) { AskOvSettings(); return; }
+            if (ArrangeRows.WebReady) ArrangeRows.Details(); else OpenOverlayList();
         }
 
         internal int _gearSeenAt = Environment.TickCount - 60000;

@@ -24368,7 +24368,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       on: (c.on == null || c.on === true) && fc.on !== false && fc.ov !== false,
       place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br',
       fx: +c.fx || 0, fy: +c.fy || 0, when: c.when === '3d' ? '3d' : 'match',
-      top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100
+      top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op >= 40 && c.op <= 100 ? Math.round(+c.op) : 100
     };
   }
   // Host geometry stays dormant until a saved layout exists or the editor opens.
@@ -24423,7 +24423,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   };
   function ovMvBtns() { return (window.__ovAll ? '<button type="button" class="ov-undo" data-ovundo="1">되돌리기</button>' : '') + '<button type="button" data-ovdone="1">' + (window.__ovAll ? '모두 완료' : '완료') + '</button>'; }
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
-  setTimeout(function () { window.YG = window.YG || {}; YG.arrangeChat = function () { if (!isOverlay && ovCfg().on) ovMoveAll(); }; }, 0);   // arrange-v1
+  setTimeout(function () { window.YG = window.YG || {}; YG.arrangeChat = function (on) { if (!isOverlay) { state.arrangeChat = on; YG.ovApply(); } }; }, 0);   // arrange-v1
   window.__ovPlaces = function () { return ovPlaceMsg(ovCfg()); };
   function ovChatLines(fc) { return +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 24; }
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = ovLook() === 'c' ? 2 : ovChatLines(fc), L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, n === 2 ? 2 : Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
@@ -24467,7 +24467,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   function overlayHostTick(d) {
     if (isOverlay || !(window.chrome && window.chrome.webview)) return;
-    var c = ovCfg(), m = d && d.liveMatch && d.liveMatch.match, want = c.on && m && m.live && !m.done ? 'overlay:on:' + ovPlaceMsg(c) : 'overlay:off';
+    var c = ovCfg(), m = d && d.liveMatch && d.liveMatch.match, want = c.on && !state.arrangeChat && m && m.live && !m.done ? 'overlay:on:' + ovPlaceMsg(c) : 'overlay:off';
     // v5.17.7: while the panel is wanted, ask again every 15 s (a window that failed to start is then made again).
     if (want !== ovSent || (want !== 'overlay:off' && Date.now() - (state.ovOnAt || 0) > 15000)) { ovSent = want; state.ovOnAt = Date.now(); hostMessage(want); }
     var pl = 'overlay:place:' + ovPlaceMsg(c); if (pl !== ovPlaceSent) { ovPlaceSent = pl; hostMessage(pl); } // for Ctrl+Shift+Y
@@ -24480,6 +24480,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // place unchanged, the window stays for 20 s without a lease (it shows nothing meanwhile: no lease = no box = no outline).
     try { if (stw === 'ovst:on') state.stLeaseAt = Date.now(); else if (state.stHost === 'ovst:on' && m && m.live && !m.done && localStorage.getItem('yagobi.stage.where') !== 'chat' && Date.now() - (state.stLeaseAt || 0) < 20000) stw = 'ovst:on'; } catch (e) { }
     try { var sdg = stw === 'ovst:on' ? localStorage.getItem('yagobi.stage.dbg') || '' : ''; if (sdg && sdg !== state.stDbg && (state.stDbgN = (state.stDbgN || 0) + 1) <= 120 && (Date.now() - (state.stDbgAt || 0) > 4000 || sdg.split(' | ')[0] !== String(state.stDbg || '').split(' | ')[0])) { state.stDbg = sdg; state.stDbgAt = Date.now(); hostMessage('log:stage ' + sdg.slice(0, 230)); }   /* st-diag-v1: at most one line per 4 s unless the box count or show/hide changes, 120 lines a run */ } catch (e) { }   // st-seen-v1
+    if (state.arrangeChat) stw = 'ovst:on';   // The stage owns the movable chat sample and its menu until 다 됐어요.
     if (stw !== state.stHost || (stw !== 'ovst:off' && Date.now() - (state.stHostAt || 0) > 15000)) { state.stHost = stw; state.stHostAt = Date.now(); hostMessage(stw); }
   }
   var OVCK_W = ['on'];
@@ -31477,7 +31478,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     cleanName, boardGist, autoPop, cdReset: function () { CD_MEMO.k = ''; }, resKo, mcOurSubs, mcQsKey, mcOver, xferLearn, offersOf, htDraw, htDeep, lateGear, lateTable, htXgLead, tieOf, fmPath, recentTransfers, transferNewsHtml, pendOut, topDate, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt, mcMarkCopy, mcOnAt, formUse, compTier, rtClass, popOn, popBusy, clubLogo, pctText, playTone, toast, pauseToggle: gmPauseToggle, bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName, rivalOf, recordMatches, teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id, ink) { if (id != null) { try { if (ink != null) localStorage.setItem('yagobi.uiink', ink); localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; }, uiInk: function () { return uiInkWant(); },   // ui-skin-v1 (mod-uiskin.js)
     goalNote, cancelledNote, cancelledGoal, expiredGoalNote, mcThisSeason,
     ovAllows,
-    ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, ovCfg: function () { return ovCfg(); }, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
+    ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, ovCfg: function () { return ovCfg(); }, ovSample: ovFanSample, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
     dealsLeft: function (d) { try {   // board-far-v1: days to the transfer deadline; about = England's usual day, until FM's news names it. Elsewhere the day is unknown before that
       var w = openWindow(d), g = String(d.gameDate || '').slice(0, 10), M = loadJson(xferDlKey(d), {}) || {}; if (!w) return null;
       var sure = Object.keys(M).some(function (k) { return k.indexOf('to') === 0 && M[k] === w.to; }); if (!sure && leagueNation(d) !== '잉글랜드') return null;

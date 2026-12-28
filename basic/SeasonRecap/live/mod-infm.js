@@ -2977,15 +2977,94 @@
   }
 
   // arrange-v1: '배치 바꾸기' opened or closed inside FM; the web pieces and the fan chat follow (and the other way round, see mod-ovck.js)
-  function arrangeSeen(on) {
-    if (on === !!S.arr) return;
-    S.arr = on;
+  // Only the page that owns this layout answers the existing poll. The basic
+  // edition also runs this producer without a DOM and can still edit frequency.
+  var ARR = 'yagobi.arrange', WEB = ARR + '.web', COACH = 'yagobi.coach';
+  function settings(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } }
+  function easyQuery(host) {
+    if (!S.arr) return S.needAck ? String(S.ack) : '';
+    var freq = settings(COACH).freq, chat = host && Y.ovCfg ? (Y.ovCfg().on ? 1 : 0) : -1;
+    if (!/^(off|goal|normal|often|chatty)$/.test(freq)) freq = 'unset';
+    return [S.ack || 0, freq, chat, S.webChange || 0, S.webFocus || 0].join(',');
+  }
+  function webEvent(e) {
+    if (!e.newValue) return;
+    if (e.key === ARR + '.focus') S.webFocus = +e.newValue;
+    else if (e.key === ARR + '.change') { S.webChange = +e.newValue; S.chatBefore = null; }
+    else return;
+    // A press can arrive just before Undo. Don't wait for another live match event.
+    if (!S.pollBusy && S.lastData) Y.mods.infm.refresh();
+  }
+  function refreshSettings() {
+    var page = Y.mods.ovck;
+    if (page && page.isOpen()) page.core.reload();
+  }
+  // The tray may need to wake the stage before there is any chat to click.
+  function wakeChat() {
+    var ov = 'yagobi.overlay', fc = 'yagobi.fanchat', before = [];
+    [ov, fc].forEach(function (key) {
+      var item = settings(key), old = {};
+      (key === ov ? ['on'] : ['on', 'ov']).forEach(function (k) {
+        if (item[k] === false) { old[k] = item[k]; item[k] = true; }
+      });
+      if (Object.keys(old).length) { before.push([key, old]); localStorage.setItem(key, JSON.stringify(item)); }
+    });
+    S.chatBefore = before;
+  }
+  function arrangeSeen(j, host) {
+    if (!host && j.easyHost) return;
+    var on = j.arrange === true, match = host && on && j.arrangeMatch !== false, feed = typeof __http === 'function';
     try {
-      if (!on) { localStorage.removeItem('yagobi.arrange'); return; }
-      if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) return;   // it was started from here
-      localStorage.setItem('yagobi.arrange', String(Date.now()));
-      if (Y.arrangeChat) Y.arrangeChat();
-    } catch (e) { }
+      if (on && !S.arr) {
+        S.arr = true;
+        if (Date.now() - (+localStorage.getItem(ARR) || 0) >= 300000) localStorage.setItem(ARR, String(Date.now()));
+      }
+      if (match && !S.stage) {
+        S.stage = { at: Date.now() };
+        window.addEventListener('storage', webEvent);
+      }
+      var w = S.stage;
+      // Both marks run out after five minutes; FM itself closes only when nobody touches it for that long.
+      if (match && Date.now() - (w.seen || w.at) >= 60000) { w.seen = Date.now(); localStorage.setItem(ARR, String(w.seen)); }
+      if (w) w.pieces = S.words.filter(function (k) { return /^(board|cap|scorer)chat$/.test(k); }).map(function (k) { return k.slice(0, -4); });
+      if (Array.isArray(j.easy)) j.easy.forEach(function (cmd) {
+        if (!cmd || !(cmd.n > (S.ack || 0))) return;
+        var value = cmd.value;
+        if (cmd.key === 'freq' && /^(off|goal|normal|often|chatty|unset)$/.test(value)) {
+          var c = settings(COACH);
+          if (value === 'unset') delete c.freq; else c.freq = value;
+          if (Object.keys(c).length) localStorage.setItem(COACH, JSON.stringify(c)); else localStorage.removeItem(COACH);
+          refreshSettings();
+        } else if (cmd.key === 'details' && !feed && Y.loadMod) {
+          Y.loadMod('ovck', function () {
+            var page = Y.mods.ovck; if (page && !page.isOpen()) page.toggleMc();
+            if (host && page) window.chrome.webview.postMessage('ov:details');
+          });
+        } else if (cmd.key === 'refresh') {
+          if (w) w.reload = cmd.n;
+          refreshSettings();
+        } else if (cmd.key === 'chat' && host) {
+          if (value === 'on') { wakeChat(); refreshSettings(); }
+          if (value === 'undo' && S.chatBefore) {
+            S.chatBefore.forEach(function (row) { localStorage.setItem(row[0], JSON.stringify(Object.assign(settings(row[0]), row[1]))); });
+            S.chatBefore = null; value = 'blur'; refreshSettings();
+          }
+          if (w) { w.select = value; w.n = cmd.n; }
+        }
+        S.ack = cmd.n; S.needAck = true;
+      });
+      if (w) {
+        var msg = JSON.stringify(w);
+        if (S.webMsg !== msg) { localStorage.setItem(WEB, msg); if (!S.webMsg && Y.arrangeChat) Y.arrangeChat(true); S.webMsg = msg; }
+        if (!match) {
+          window.removeEventListener('storage', webEvent);
+          localStorage.removeItem(WEB); localStorage.removeItem(ARR + '.reload'); localStorage.removeItem(ARR + '.change'); localStorage.removeItem(ARR + '.focus');
+          S.webFocus = S.webChange = 0; S.stage = S.webMsg = S.chatBefore = null;
+          if (Y.arrangeChat) Y.arrangeChat(false);
+        }
+      }
+      if (!on && S.arr) { S.arr = false; localStorage.removeItem(ARR); refreshSettings(); }
+    } catch (e) { if (Y.diag) Y.diag('arrange', e); }
   }
   // rec-out-v1: 경기 기록 or 선수 기록 was switched on in '모든 오버레이 설정' inside FM, so it leaves the chat (what recSet of mod-ovck.js does for '따로'); false = back,
   // but only what was taken out here. One turn is said on several polls.
@@ -3354,6 +3433,7 @@
     var cpp = false; try { cpp = cppWant(d, now); } catch (e) { }
     if (cpp || S.cpp) gap = Math.min(gap, cpp ? 3000 : 0);
     try { if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) gap = Math.min(gap, 900); } catch (e) { }   // arrange-v1: '다 됐어요' in FM ends the web side at once
+    if (S.needAck) gap = Math.min(gap, 900);
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.cpp = cpp;
     S.pollBusy = true;
@@ -3362,7 +3442,10 @@
     // one-host-v1 (jacob PC 12-23 "왔다갔다한다": a second page opened in a plain browser said web=0 every second and the looks flipped
     // between web and in-FM): only a page inside Yagobi's own window may say which look is on; any other page leaves the word out.
     var inHost = !!(window.chrome && window.chrome.webview);
-    fetch('/api/infm' + (inHost ? '?web=' + (webHostOk(now) ? 1 : 0) + pagePicks() + '&cpp=' + (cpp ? 1 : 0) : ''), { cache: 'no-store' })
+    var query = inHost ? '?web=' + (webHostOk(now) ? 1 : 0) + pagePicks() + '&cpp=' + (cpp ? 1 : 0) : '';
+    var easy = easyQuery(inHost);
+    if (easy) query += (query ? '&' : '?') + 'easy=' + easy;
+    fetch('/api/infm' + query, { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
@@ -3374,7 +3457,15 @@
           PN.deck = PN.source = null; PN.calcAt = 0;
         }
         relayChatCaption(S.lastData || d, j && j.capChatUntil);
-        if (inHost && j && typeof j.arrange === 'boolean') arrangeSeen(j.arrange);
+        if (j && inHost && !S.firstArrange) {
+          S.firstArrange = true;
+          if (!j.arrange && localStorage.getItem(WEB)) {
+            localStorage.removeItem(WEB); localStorage.removeItem(ARR);
+          }
+        }
+        if (j) S.okAt = Date.now();
+        if (j && easy) S.needAck = false;
+        if (j && (S.arr || j.arrange || j.easy)) arrangeSeen(j, inHost);
         if (inHost && j) recSeen(j.rec);
         S.fmFace = j && typeof j.face === 'string' ? j.face : null;
         S.cfg = (j && j.cfg) || null;
@@ -3405,7 +3496,11 @@
         if (!S.on) { S.lastSig = S.acceptedBoard = ''; S.race87 = null; }
         else sendIfNeeded(S.lastData || d);
       })
-      .catch(function () { S.pollBusy = false; });
+      .catch(function () {
+        S.pollBusy = false;
+        // FM closed in the middle of it: ten seconds without an answer give the chat its own window back.
+        if (S.stage && Date.now() - S.okAt > 10000) arrangeSeen({ arrange: false }, true);
+      });
   }
 
   function shouldRun(d) {

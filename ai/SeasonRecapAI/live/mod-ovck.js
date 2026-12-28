@@ -185,6 +185,16 @@
     }
     return readConfig().then(function (source) { return apply(source, false); });
   }
+  // A notification from the editor is a read, never a migration or an implicit save.
+  function reload() {
+    if (saveWaits()) { S.readAgain = true; return; }
+    var request = ++epoch;
+    return readConfig().then(function (fresh) {
+      if (request !== epoch || saveWaits()) return;
+      base = fresh; S.gz = 0; loading = false;
+      if (active()) redraw();
+    }).catch(function () { if (request === epoch) loading = false; });
+  }
   function begin() {
     S.fold = (+saved(FOLD) || 0) & 6;
     if (timer || flight.length || queued.length) return;
@@ -337,7 +347,11 @@
       if (v.goalSize) payload.setSize = { goal: v.goalSize };
       if (v.see) payload.setAlpha = v.see;
       if (typeof v.testGoal === 'boolean') payload.testGoal = v.testGoal;
-      if (typeof v.arrange === 'boolean') payload.arrange = v.arrange;
+      if (typeof v.arrange === 'boolean') {
+        // A one-shot request must not materialise a legacy TXT profile into JSON.
+        if (flight.every(function (op) { return Object.keys(op).length === 1 && own(op, 'arrange'); })) payload = {};
+        payload.arrange = v.arrange;
+      }
       if (/^[a-f0-9]{64}$/i.test(fresh.tag || '')) payload.baseCfgTag = fresh.tag;
       var body = JSON.stringify(payload);
       if (new TextEncoder().encode(body).length > 8192) throw Error('size');
@@ -361,6 +375,9 @@
             sizes: obj(j.sizes) ? j.sizes : fresh.sizes || {}, sees: obj(j.alphas) ? percents(j.alphas) : Object.assign({}, fresh.sees, v.see), testGoal: typeof j.testGoal === 'boolean' ? j.testGoal : !!fresh.testGoal };
           goalMirror();
           writeWeb(v.web);
+          if (arranging() && flight.some(function (op) { return !own(op, 'arrange'); })) {
+            try { localStorage.setItem('yagobi.arrange.reload', String(Date.now())); } catch (_) { }
+          }
           if (flight.some(function (op) { return own(op, 'prev'); })) store(PREV, v.prev);
           if (v.style) broadcast(base.cfg);
           try { if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh(); } catch (e) { }
@@ -379,6 +396,7 @@
     }).then(function () {
       flight = [];
       if (queued.length) { S.msg = '저장 중…'; if (!timer) flush(); }
+      else if (S.readAgain) { S.readAgain = false; reload(); }
       if (active()) redraw();
     });
   }
@@ -769,7 +787,7 @@
   var TAB = 'yagobi.ovcktab', TABS = [['on', '켜고 끄기'], ['look', '테마 · 장면'], ['place', '자리 · 크기'], ['time', '시간']];
   // ov-time-v1 (jacob 12-23 "팝업글 유지 시간이나 정보창 바뀌는 시간이나 그런거 다 정할수있게"): id, name, note, least, most, first value, [짧게, 보통, 길게]
   var TIMES = [['board', '정보판', '내용이 넘어가는 시간', 4, 30, 8, [5, 8, 12]], ['cap', '비서 말', '한 말이 머무는 시간', 5, 30, 15, [10, 15, 22]],
-    ['scorer', '골 선수 카드', '새 골이 오면 바로 바뀜', 5, 30, 15, [10, 15, 22]], ['goal', '골 장면', '가운데 GOAL', 3, 20, 7, [5, 7, 10]],
+    ['scorer', '골 선수 카드', '새 골이 오면 바로 바뀜', 5, 30, 15, [10, 15, 22]], ['goal', '골 장면', '가운데 GOAL', 3, 20, 5, [5, 7, 10]],
     ['notice', '짧은 알림', '부상 · 이적 · 기록 소식', 3, 20, 6, [4, 6, 10]], ['mcard', '경기 카드', '경기 전에 뜨는 카드', 8, 40, 20, [12, 20, 30]]];
   var PACE = ['짧게', '보통', '길게'];
   function tab() { var t = S.tab || stageGet(TAB); return TABS.some(function (r) { return r[0] === t; }) ? t : 'on'; }
@@ -905,8 +923,12 @@
   function arranging() { var t = 0; try { t = +localStorage.getItem('yagobi.arrange') || 0; } catch (e) { } return t > 0 && Date.now() - t < 300000; }
   function arrange(v, c, on) {
     try { if (on) localStorage.setItem('yagobi.arrange', String(Date.now())); else localStorage.removeItem('yagobi.arrange'); } catch (e) { }
-    if (canFm() && (!on || IDS.some(function (k) { return inFm(v, k); }))) schedule({ arrange: on }, true);
-    if (on && web(v, 'on')) c.moveAll();   // its own window ends with the others (app.js listens for the key)
+    // Even with everything switched off the FM tray is the way back in.
+    if (canFm()) {
+      schedule({ arrange: on }, true);
+      if (on && !Y.mods.infm && Y.state && Y.state.data && Y.loadMod)
+        Y.loadMod('infm', function () { if (Y.mods.infm) Y.mods.infm.tick(Y.state.data); });
+    } else if (on && web(v, 'on')) c.moveAll();   // legacy web-only mode without a core
   }
   function goalTest() { return typeof S.tg === 'boolean' ? S.tg : !!(base && base.testGoal); }
   function goalPlaceHtml(v) {
@@ -1146,7 +1168,7 @@
   if (!isOv) {
     document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
     window.addEventListener('resize', function () { if (pop) mcDraw(); });
-    window.addEventListener('storage', function (e) { if (pop && (e.key === 'yagobi.overlay')) mcDraw(); });   // the FM button changed something
+    window.addEventListener('storage', function (e) { if (!pop) return; if (e.key === 'yagobi.arrange.reload') reload(); else if (/^yagobi\.(overlay|fanchat|ovzoom|coach|stage\.(cap|op))$/.test(e.key)) mcDraw(); });   // the FM button changed something
   }
 
   // ── A: FM 위 window ──
@@ -1327,7 +1349,7 @@
   }
   // ov-studio-v1: what the settings window of the main page (mod-ovstudio.js) builds on; the list over FM does not load it
   var core = { S: S, FM: FM, IDS: IDS, DET: DET, MAP: MAP, REC: REC, TWIN: TWIN, TIMES: TIMES, PACE: PACE, PRE: PRE, CAST: CAST, MO: MO, LOOKS: LOOKS, PL: PL, CAST_FIRST: CAST_FIRST, MINE: MINE,
-    K: K, act: act, begin: begin, current: current, schedule: schedule, canFm: canFm, need: need, piece: piece, checked: checked, inFm: inFm, web: web, side: side, recAt: recAt, capOne: capOne, capSplit: capSplit, lookMode: lookMode, lookId: lookId,
+    K: K, act: act, begin: begin, reload: reload, coachFreq: coachFreq, current: current, schedule: schedule, canFm: canFm, need: need, piece: piece, checked: checked, inFm: inFm, web: web, side: side, recAt: recAt, capOne: capOne, capSplit: capSplit, lookMode: lookMode, lookId: lookId,
     timeOf: timeOf, timeMirror: timeMirror, paceAll: paceAll, preOf: preOf, preNow: preNow, same: same, obj: obj, saved: saved, store: store, stageGet: stageGet, stageDel: stageDel, castOn: castOn, castGrp: castGrp, castOf: castOf, castHow: castHow, lessOf: lessOf, capOf: capOf, GRP: GRP, LEV: LEV, grpSet: grpSet, levelOf: levelOf, preNear: preNear, popSet: popSet, popIs: popIs, moOff: moOff, moSize: moSize, goalZoom: goalZoom, SEE: SEE, seeIds: seeIds, seeOf: seeOf,
     picOf: picOf, artLoad: artLoad, themeId: themeId, shopMod: shopMod, total: total, arranging: arranging, moved: function () { return base && base.moved || []; }, sees: function (v) { return Object.assign({}, base && base.sees, v.see); }, loading: function () { return loading; }, close: close };
   Y.mods.ovck = { core: core, quick: quick, migrate: migrate, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };

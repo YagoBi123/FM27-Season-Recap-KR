@@ -91,6 +91,7 @@ namespace SeasonReview
         internal static void MarkWebHost(string target)
         {
             if (target == null) return;
+            if (InFmCfg.ArrangeUp || ArrangeRows.Sending) ArrangeRows.ReadPoll(target);
             if (target.IndexOf("web=1", StringComparison.Ordinal) >= 0) WebHost = true;
             else if (target.IndexOf("web=0", StringComparison.Ordinal) >= 0) WebHost = false;
             if (target.IndexOf("web=", StringComparison.Ordinal) >= 0)
@@ -119,6 +120,7 @@ namespace SeasonReview
                     Interlocked.Exchange(ref _chatUntil, until + 120); // allow the last web frame to clear
                 }
             }
+            if (InFmCfg.ArrangeUp || ArrangeRows.Sending) rec += ArrangeRows.PollField(now);
             if (until != 0) st = "{\"capChatUntil\":" + until.ToString(CultureInfo.InvariantCulture) + "," + st.Substring(1);
             st = "{" + rec + "\"face\":" + JsonSerializer.Serialize(CapFace) + "," + st.Substring(1);
             var ng = NativeGoalFresh();
@@ -266,7 +268,7 @@ namespace SeasonReview
     }
 
     /// <summary>infm-infmset-v1: thread-safe JSON config store for BepInEx\config\yagobi-infm.json (&lt;= 8 KB).</summary>
-    internal static class InFmCfg
+    internal static partial class InFmCfg
     {
         internal const int MaxConfigBytes = 8 * 1024;
         private static readonly object Gate = new();
@@ -855,10 +857,11 @@ namespace SeasonReview
             catch (Exception) { QuickPlaceError = true; InFmPushStore.PollAsked = true; }
         }
 
-        internal static string ReadHttpJson()
+        internal static string ReadHttpJson() => ReadHttpJson(true);
+        private static string ReadHttpJson(bool migrate)
         {
             string raw = "{}";
-            try { lock (SaveGate) { var p = JsonPath; if (p != null) { MoveToGlass(p); raw = ReadCurrentConfig(p); } } } catch (Exception) { raw = "{}"; }
+            try { lock (SaveGate) { var p = JsonPath; if (p != null) { if (migrate) MoveToGlass(p); raw = ReadCurrentConfig(p); } } } catch (Exception) { raw = "{}"; }
             var sb = new System.Text.StringBuilder("{\"startFm\":").Append(JsonSerializer.Serialize(StartInFm)).Append(",\"cfg\":");
             sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim())
                 .Append(",\"cfgTag\":\"").Append(ConfigTag(raw)).Append("\",\"moved\":[");
@@ -915,8 +918,16 @@ namespace SeasonReview
                 if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return "{\"ok\":false}";
                 var path = JsonPath;
                 if (path == null) return "{\"ok\":false}";
-                MoveToGlass(path);
                 var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
+                // A one-shot request is not a settings edit. Leave even legacy
+                // files byte-for-byte intact on entry and exit.
+                if (fields.Count == 1 && fields.TryGetValue("arrange", out var only) &&
+                    only.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                {
+                    AskArrange(only.ValueKind == JsonValueKind.True);
+                    return ReadHttpJson(false);
+                }
+                MoveToGlass(path);
                 fields.Remove("cfgTag");
                 if (fields.Remove("baseCfgTag", out var tag) &&
                     (tag.ValueKind != JsonValueKind.String || !tag.ValueEquals(ConfigTag(ReadCurrentConfig(path)))))
@@ -1089,6 +1100,7 @@ namespace SeasonReview
                         ? (bool?)(ga.ValueKind == JsonValueKind.True) : null
                 });
                 lock (Gate) { _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; _clubCol = clubCol; }
+                if (ArrangeUp) ArrangeRows.Changed();
                 return true;
             }
             catch (Exception) { return false; }

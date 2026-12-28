@@ -1649,6 +1649,7 @@ namespace Yagobi
                 else if (message == "ovck:off") SetCk(false, null);
                 else if (message == "ovst:on") SetStage(true);   // ov-stage-v1
                 else if (message == "ovst:off") SetStage(false);
+                else if (message == "ov:details") BringToFront2();   // 자세한 설정, also when minimized
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
