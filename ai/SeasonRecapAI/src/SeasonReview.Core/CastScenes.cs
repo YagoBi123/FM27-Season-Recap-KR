@@ -51,7 +51,7 @@ namespace SeasonReview
 
         private void Lay(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            Turf.Begin(Flip, eye); Turf.Fade = k.A; CastLay.Draw(this, Turf, t); if (!Turf.Deep) { float a = k.A; k.A = 1f; k.Lay(1f, 0f, 0f); Turf.Into(k); k.A = a; k.Lay(Z, Dx, Dy); } CastLay.Caption(this, k, c, t);
+            Turf.Begin(Flip, eye); Turf.Fade = k.A; Turf.Wear(c); CastLay.Draw(this, Turf, t); float a = k.A; k.A = 1f; k.Lay(1f, 0f, 0f); if (!Turf.Deep) Turf.Into(k); Turf.Stand(k); k.A = a; k.Lay(Z, Dx, Dy); CastLay.Caption(this, k, c, t);
         }
 
         // cast-best-v1 (jacob 12-26 "29가지 다", 16 and 24): a gold ribbon on top of the card: the best of today, or the record this goal has just made.

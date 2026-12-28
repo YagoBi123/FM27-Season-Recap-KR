@@ -67,6 +67,16 @@ namespace SeasonReview.Tests
             float was = Ring(); int at = eye.Men.FindIndex(m => m.S == 1 && m.N == no); var him = eye.Men[at]; eye.Men[at] = (1, no, him.X + 3, him.Y); Assert.Equal(was + 3, Ring(), 2);
         }
 
+        [Fact] public void His_name_stands_over_him_and_goes_when_he_is_lost()
+        {
+            var (look, eye) = Field(true, 84); var g = new CastTurf(); var open = CastTrial.Make(10, look, true); open.Turf = g; var k = new CastInk(); int no = ((CastOpen)open).S.No;
+            void At(CastTone c) { k.Begin(1456, 818); open.Frame(k, c, eye, 2); } At(new CastTone()); var tag = Assert.Single(g.Tags); int at = eye.Men.FindIndex(m => m.S == 1 && m.N == no); var him = eye.Men[at];
+            Assert.Equal(him.X, tag.X, 3); Assert.Equal(him.Y, tag.Y, 3); eye.Spot(him.X, him.Y, 0, out float u, out float v); var word = Assert.Single(k.Words, w => w.Text == tag.Name); Assert.InRange(word.X + word.W / 2, u - 1, u + 1); Assert.InRange(v - word.Y, 25, 110);
+            eye.Men.RemoveAt(at); At(new CastTone()); Assert.Empty(g.Tags);
+            // A white or a navy look has no clear colour of its own: another one, not a grey and not the colour of the grass.
+            g.Wear(new CastTone { To = 0xffffff, Accent = 0xf0f0f0, From = 0x0d1b40 }); Assert.Equal(0xff4d82, g.Hot); g.Wear(new CastTone { To = 0x20c040, Accent = 0xffe08a, From = 0x208030 }); Assert.Equal(0xffe08a, g.Hot);
+        }
+
         [Fact] public void Out_of_the_picture_it_stays_a_card()
         {
             var (look, eye) = Field(true, 84); var g = new CastTurf(); var back = CastTrial.Make(2, look, true); Assert.True(CastLay.Fits(back, g, eye, out _)); eye.Look = 5; Assert.False(CastLay.Fits(back, g, eye, out _)); g.Begin(false, eye); Assert.True(CastLay.Gone(back, g));
