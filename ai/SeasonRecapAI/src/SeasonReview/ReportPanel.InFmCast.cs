@@ -824,7 +824,7 @@ namespace SeasonReview
             _castLeaving = true; _castStill = false; _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
             _castGoalGone = now;   // the way of the goal may follow
             CastGrabs(false);
-            if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] film leaves after {_castFilmStay.Up:0.0} s: {why}"));
+            if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] film leaves after {_castFilmStay.Up:0.0} s: {why} · replay {GoalReplay} · pitch away (time/clock ahead){(_castFilmStay.Gaps is { Length: > 0 } g ? g : " never")}"));
         }
 
         /// <summary>How much longer than usual a moment of the match may wait, because the film picture stood in front of it.</summary>
