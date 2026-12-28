@@ -345,7 +345,8 @@
     const n = (d.cards || []).length, i = (d.cards || []).indexOf(c);
     if (i < 0 || n < 2) return ['', ''];
     let dots = ''; if (n <= 8) { for (let j = 0; j < n; j++) dots += '<i' + (j === i ? ' class="on"' : '') + '></i>'; dots = '<span class="dots">' + dots + '</span>'; }
-    return [dots, V2() ? '' : '<div class="pg" style="animation-duration:' + TURN / 1000 + 's;animation-delay:-' + Math.max(0, Math.min(TURN, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
+    const ms = c.saidMs || TURN;
+    return [dots, V2() ? '' : '<div class="pg" style="animation-duration:' + ms / 1000 + 's;animation-delay:-' + Math.max(0, Math.min(ms, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
   }
   // "이기면 12위" pieces of the rank card as three boxes; the lit one is the result as it stands.
   function ladder(c) {
@@ -946,7 +947,7 @@
     }
     let i = cards.findIndex(c => (c.key || c.k) === key);
     if (i < 0) { i = Math.min(index, cards.length - 1); at = now; }
-    else if (now - at >= TURN) { i = (i + 1) % cards.length; at = now; }
+    else if (now - at >= (cards[i].saidMs || TURN)) { i = (i + 1) % cards.length; at = now; }
     index = i; key = cards[i].key || cards[i].k;
     return cards[i];
   }

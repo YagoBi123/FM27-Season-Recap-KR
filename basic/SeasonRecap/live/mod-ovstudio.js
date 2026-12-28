@@ -58,6 +58,28 @@
   var MORE = { goal: ['goal', 'scorer'], board: ['board', 'cap', 'info', 'pp', 'subcard', 'pktrack'], chat: ['on'], season: ['mcard', 'notice', 'recap'] };
   var POPS = { goal: [['gshot', '골 순간 사진', '우리 골 순간의 FM 화면을 한 장 남겨요']], chat: [['fcball', '공 따라 외치기', '공이 골문에 가까워지면 채팅이 먼저 들썩여요']], season: [['opening', '시즌 오프닝', '첫 공식 경기 전에 한 번 나와요'], ['bye', '떠나는 선수에게', '오래 뛴 선수가 떠난 날 함께한 기록을 보여요']] };
   var MOTX = { cup: '우승이나 승격이 정해지면 나와요', mom: '경기 뒤 우리 MOM을 크게 보여요', win: '이기면 나와요', save: '페널티킥을 막으면 띠로 나와요', big: '더비나 역전승처럼 특별한 승리에 나와요', live: '경기 중 큰 순간에 나와요', wall: '라커룸에 신문과 사진을 걸어요' };
+  // Both destinations use the same local board preferences, like the keep switch.
+  var BOARD_CARDS = [
+    ['pair', '서로의 도움', '서로 한 골씩 도운 두 선수를 보여요', '18′ 지호 → 민재', '62′ 민재 → 지호'],
+    ['xps', '슛 한 번당 기대 득점', '30분과 65분에 양 팀의 슛을 비교해요', '우리 0.18', '상대 0.07'],
+    ['last10', '최근 10분 패스와 슛', '같은 10분 동안의 패스와 슛을 보여요', '우리 패스 68회', '슈팅 0 대 3']
+  ];
+  PART.board = [['cards', '정보판 카드', '']];
+  var cardKeys = BOARD_CARDS.map(function (r) { return 'yagobi.board.card.' + r[0]; });
+  LS = LS.concat(cardKeys);
+  function toggleCard(k) {
+    var key = 'yagobi.board.card.' + k;
+    if (cardKeys.indexOf(key) < 0) return;
+    try { if (get(key) === 'off') localStorage.removeItem(key); else localStorage.setItem(key, 'off'); } catch (_) {}
+  }
+  function boardCardRows(v) {
+    var on = C.checked(v, 'board');
+    return BOARD_CARDS.map(function (r, i) {
+      var preview = '<i class="ovs-sk"><b>' + r[3] + '</b>' + r[4] + '</i>';
+      return ['b:' + r[0], r[1], on ? r[2] : '정보판을 켜면 고를 수 있어요', on && get(cardKeys[i]) !== 'off',
+        'data-ovscard="' + r[0] + '"', preview, 'cards', !on];
+    });
+  }
   function popOn(k) { return C.popIs(k); }
   function castName(k) { var n = k; C.CAST.forEach(function (g) { g[1].forEach(function (r) { if (r[0] === k) n = r[1]; }); }); return n; }
   // every single thing of a group: [id, name, line, on, press, picture, part, no]
@@ -66,6 +88,7 @@
     C.castOf(g).forEach(function (k) { var is = on.indexOf(k) >= 0, part = (PART[g] || []).filter(function (r) { return (',' + r[2] + ',').indexOf(',' + k + ',') >= 0; })[0];
       L.push([k, castName(k), is && less.indexOf(k) >= 0 ? '한 경기에 한 번까지만 나와요' : CAST[k] || '', is, 'data-ovkcast="' + k + '"', film(k), part ? part[0] : '', no]); });
     if (g === 'season') { var have = !!get('yagobi.moments'), off = C.moOff(v); C.MO.forEach(function (r) { var is = off.indexOf(r[0]) < 0; L.push(['m:' + r[0], /^(cup|mom|win|save)$/.test(r[0]) ? r[1] + ' 장면' : r[1], have || r[0] === 'wall' ? MOTX[r[0]] : '상점에서 장면을 고르면 나와요', is, 'data-ovkmo="' + r[0] + '"', moment(r[0]), '', no]); }); }
+    if (g === 'board') L = L.concat(boardCardRows(v));
     (POPS[g] || []).forEach(function (r) { var is = popOn(r[0]); L.push(['o:' + r[0], r[1], r[2], is, 'data-ovspop="' + r[0] + '"', sketch(r[0]), '', false]); });
     return L;
   }
@@ -212,7 +235,8 @@
         sec('보이는 때', '', seg([['', '새 소식 때만'], ['on', '계속 켜 두기']], keep ? 'on' : '', function (x) { return 'data-ovkkeep="' + x + '"'; })) +
         '<section class="ovs-fl">' + flip('큰 순간만 보기', '골과 퇴장 때만 나와요', 'data-ovkboard="gsq" data-v="' + (sq ? 0 : 1) + '"', sq, no) +
         flip('골 · 퇴장 띠', '그때 6초 동안 나와요', toggle('pieces.board.gstrip', field(v, 'pieces.board.gstrip', true)), field(v, 'pieces.board.gstrip', true), no) +
-        flip('실시간 순위표', '정보판이 순위표도 보여줘요', toggle('pieces.board.table', field(v, 'pieces.board.table', true)), field(v, 'pieces.board.table', true), no) + '</section>' + dodge(v);
+        flip('실시간 순위표', '정보판이 순위표도 보여줘요', toggle('pieces.board.table', field(v, 'pieces.board.table', true)), field(v, 'pieces.board.table', true), no) + '</section>' +
+        sec('정보판 카드', '', '<div class="ovs-fl">' + boardCardRows(v).map(function (r) { return flip(r[1], r[2], r[4], r[3], r[7]); }).join('') + '</div>') + dodge(v);
     } else if (k === 'cap') {
       var web = C.side(v, 'cap') === 'web', only = C.side(v, 'cap') !== C.side(v, 'board'), chat = web && C.stageGet('yagobi.stage.cap') === 'chat', now = chat ? 'chat' : C.capOne(v) ? 'one' : C.capSplit(v) ? 'solo' : 'board';
       var L = [['board', '정보판 아래']].concat(!web && !only ? [['one', '정보판에 합치기']] : [], [['solo', '따로']], web ? [['chat', '팬 채팅 맨 위']] : []);
@@ -380,7 +404,7 @@
     ['scorer.place', 'scorer.place7', 'scorer.scale', 'scorer.season', 'info.place', 'mcard.place', 'notice.place', 'notice.kinds', 'subcard.theirs', 'board.gsq', 'board.gstrip', 'board.table', 'pp.scale', 'pp.alpha', 'pp.sort', 'pp.tired', 'pp.team', 'pp.hurt', 'pp.cards', 'pp.bench'].forEach(function (k) { f.push(['pieces.' + k, undefined]); });
     o.gz = 100; var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
     C.schedule({ put: f, time: tm, mo: { castless: '', castslow: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true, see: whole }, true);
-    C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op']);
+    C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op'].concat(cardKeys));
   }
   function toShop(key) { var c = key.split('.')[0]; C.close(); try { Y.shop.open(key.indexOf('.') > 0 ? key : c); } catch (e) { } }
   function toSet(k) { C.close(); try { Y.openSettings(k === 'fm' ? 'infmset' : 'match'); } catch (e) { } }
@@ -409,7 +433,12 @@
     if (b.hasAttribute('data-ovsfreq')) C.coachFreq(b.getAttribute('data-ovsfreq'));
     else if (b.hasAttribute('data-ovsfirst')) first();
     else if (b.hasAttribute('data-ovsput')) { if (C.canFm()) C.schedule({ put: [[b.getAttribute('data-ovsput'), JSON.parse(b.getAttribute('data-v'))]] }, true); }
-    else if (b.hasAttribute('data-ovsgrp')) C.grpSet(C.current(), b.getAttribute('data-ovsgrp'), b.getAttribute('data-v'));
+    else if (b.hasAttribute('data-ovscard')) toggleCard(b.getAttribute('data-ovscard'));
+    else if (b.hasAttribute('data-ovsgrp')) {
+      var groupId = b.getAttribute('data-ovsgrp'), amount = b.getAttribute('data-v');
+      C.grpSet(C.current(), groupId, amount);
+      if (groupId === 'board' && amount === 'all') C.stageDel(cardKeys);
+    }
     else if (b.hasAttribute('data-ovscast')) C.castHow(C.current(), b.getAttribute('data-ovscast'), b.getAttribute('data-v'));
     else if (b.hasAttribute('data-ovspop')) C.popSet(b.getAttribute('data-ovspop'), !popOn(b.getAttribute('data-ovspop')));
     else if (b.hasAttribute('data-ovssize')) { C.S.gz = +b.getAttribute('data-ovssize'); C.schedule({ goalSize: C.S.gz }, true); }
