@@ -23,6 +23,12 @@ namespace SeasonReview.Tests
             Assert.False(c.Start("open", 5, 9_000_000, false)); Assert.True(c.Start("open", 5, 9_000_000, true)); c.Reset(); Assert.Equal(1, c.At(9_000_100)); Assert.True(c.Start("open", 5, 9_100_000, false));
         }
 
+        [Fact] public void OneThatNobodySawDoesNotCount()
+        {
+            var c = new CastSlow(); c.Unseen(); for (int i = 0; i < 9; i++) { Assert.True(c.Start("open", 5, 1000 + i * 5000, false)); c.Unseen(); }
+            Assert.True(c.Start("open", 5, 90_000, false)); Assert.False(c.Start("open", 5, 100_000, false));
+        }
+
         [Fact] public void StopIsAtOnce()
         {
             var c = new CastSlow(); long now = System.Environment.TickCount64; Assert.True(c.Start("open", 5, now - 1000, false)); Assert.True(c.At(now) < 1); c.Stop(); Assert.Equal(1, c.At(System.Environment.TickCount64)); c.Stop();

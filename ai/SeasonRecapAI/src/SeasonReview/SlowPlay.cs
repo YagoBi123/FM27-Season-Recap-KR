@@ -13,7 +13,7 @@ namespace SeasonReview
     {
         internal static readonly CastSlow Clock = new();
         private static HarmonyLib.Harmony _hook; private static bool _failed;
-        private static int _asked; private static float _fast, _slow;
+        private static int _asked; private static float _fast, _slow, _back;
 
         /// <summary>
         /// Before another core takes over (never in a match): FM's code goes its own way again, and the new core sets its own hook when it needs one.
@@ -40,13 +40,16 @@ namespace SeasonReview
 
         private static void AfterMatch(FM.Match.Match __instance, ref float __result)
         {
-            if (!Clock.Runs(Environment.TickCount64)) return;
+            if (!Clock.Runs(Environment.TickCount64)) { if (_asked > 0 && _back <= 0) _back = __result; return; }
             try { if (__instance.m_currentPlaybackMode == FM.Match.MatchPlaybackMode.Highlight) Less(ref __result); } catch (Exception) { Clock.Stop(); }
         }
 
         private static void Less(ref float speed) { _asked++; _fast = speed; speed *= (float)Clock.At(Environment.TickCount64); _slow = _asked == 1 ? speed : Math.Min(_slow, speed); }
 
-        internal static void Clear() { _asked = 0; _fast = _slow = 0; }
-        internal static string Said() => FormattableString.Invariant($"FM asked {_asked} times, its speed {_fast:0.00}, lowest given {_slow:0.00}");
+        internal static void Clear() { _asked = 0; _fast = _slow = _back = 0; }
+        internal static bool Seen => _asked > 0;
+        /// <summary>FM has asked again since, and got its own speed.</summary>
+        internal static bool Back => _back > 0;
+        internal static string Said() => FormattableString.Invariant($"FM asked {_asked} times, its speed {_fast:0.00}, lowest given {_slow:0.00}, afterwards {_back:0.00}");
     }
 }

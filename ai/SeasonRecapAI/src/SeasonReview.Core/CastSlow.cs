@@ -34,6 +34,8 @@ namespace SeasonReview
             _from = now; _times++; return true;
         }
         internal void Stop() { if (_from != long.MinValue) _from = Math.Min(_from, Environment.TickCount64 - All); }
+        /// <summary>FM stood still all the while (paused just then): nobody saw it, so it does not count.</summary>
+        internal void Unseen() { if (_times > 0) _times--; _from = long.MinValue; }
         internal void Reset() { _from = long.MinValue; _times = 0; }
     }
 }

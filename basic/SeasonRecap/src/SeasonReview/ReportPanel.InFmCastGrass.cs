@@ -62,20 +62,21 @@ namespace SeasonReview
         }
 
         // ---- slow-v1 (jacob 12-28 "아 근데 슬로우도 괜찮아보이고"): switched on by the user (ui.castslow), the picture runs slower for two seconds while the graphic lies there ----
-        private string _castSlowKind; private int _castSlowLast, _castSlowRan; private long _castSlowAt;
+        private string _castSlowKind; private int _castSlowLast, _castSlowRan; private long _castSlowAt, _castSlowDone;
         private bool SlowCast(CastScene scene, double left)
         {
             if (InFmCfg.GetStr("ui", "castslow", "") != "1" && _castGrassSet?.Contains("slow") != true || GoalReplay || !_castFeed.Alone || !CastSlow.Suits(scene.Kind) || !SlowPlay.Hook()) return false;
             long ms = Environment.TickCount64; if (!SlowPlay.Clock.Start(scene.Kind, left, ms, _castTried != null)) return false;
-            SlowPlay.Clear(); _castSlowKind = scene.Kind; _castSlowLast = _castFeed.Slice; _castSlowRan = 0; _castSlowAt = ms; return true;
+            SlowPlay.Clear(); _castSlowKind = scene.Kind; _castSlowLast = _castFeed.Slice; _castSlowRan = 0; _castSlowAt = ms; _castSlowDone = 0; Plugin.L.LogInfo("[slow] " + scene.Kind + " begins"); return true;
         }
 
         // For the log, once it is over: how far FM's clock went (four slices a second); a jump to the next clip does not count.
         private void MindSlow()
         {
             if (_castSlowKind == null) return; int at = _castFeed.Slice; if (at >= 0 && _castSlowLast >= 0 && at - _castSlowLast is > 0 and < 8) _castSlowRan += at - _castSlowLast; _castSlowLast = at;
-            if (SlowPlay.Clock.Runs(Environment.TickCount64)) return;
-            double took = (Environment.TickCount64 - _castSlowAt) / 1000d;
+            long ms = Environment.TickCount64; if (SlowPlay.Clock.Runs(ms)) return; if (_castSlowDone == 0) _castSlowDone = ms;
+            if (SlowPlay.Seen && !SlowPlay.Back && ms - _castSlowDone < 1000) return;   // FM's next question says what speed it is back to
+            if (!SlowPlay.Seen) SlowPlay.Clock.Unseen(); double took = (_castSlowDone - _castSlowAt) / 1000d;
             Plugin.L.LogInfo(FormattableString.Invariant($"[slow] {_castSlowKind}: {_castSlowRan / 4d:0.0} s of the match in {took:0.0} s; {SlowPlay.Said()}")); _castSlowKind = null;
         }
 
