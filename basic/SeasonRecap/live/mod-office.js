@@ -367,38 +367,42 @@
   // 빈 곳이 좁은 창과 화면(시즌 리캡처럼 폭을 다 쓰는 곳)에서는 서 있지 않고, 단추를 누르면 바로 가운데로 뜬다.
   var MINI = 'yagobi.phone.min', PW = 360, PHH = 782, CTL = 52, TIP = '감독 휴대폰 · 비서 · 메시지 · 라운드 · 일정';
   function phMini(v) { try { if (v == null) return localStorage.getItem(MINI) === '1'; if (v) localStorage.setItem(MINI, '1'); else localStorage.removeItem(MINI); } catch (e) { } return !!v; }
+  function phSide() { return document.querySelector('html.ysdOn #ysd'); }
   function phSpace() {
     var m = document.getElementById('main'), W = document.documentElement.clientWidth, H = innerHeight; if (!m || !m.offsetWidth) return null;
-    var g = W - m.getBoundingClientRect().right, s = Math.min(1, (g - 26) / PW); if (s < .75) return null;
-    var h = document.querySelector('header.top'), w = document.getElementById('winBtns'), y = Math.max(0, h ? h.getBoundingClientRect().bottom : 0, w && !w.hidden && w.offsetWidth ? w.getBoundingClientRect().bottom : 0) + 14, ph = Math.min(PHH, (H - y - 10) / s - CTL);
-    return ph < 560 ? null : { x: W - g + (g - PW * s) / 2, y: y, s: s, h: ph, g: g };
+    var a = phSide(), r = a && a.getBoundingClientRect(), g = W - m.getBoundingClientRect().right, s = Math.min(1, r ? Math.max(.75, r.width / PW) : (g - 26) / PW); if (s < .75) return null;
+    var h = document.querySelector('header.top'), w = document.getElementById('winBtns'), y = Math.max(0, h ? h.getBoundingClientRect().bottom : 0, w && !w.hidden && w.offsetWidth ? w.getBoundingClientRect().bottom : 0) + 14;
+    if (r) y = Math.max(y, Math.min(r.top, H - 10 - (560 + CTL) * s));
+    var ph = Math.min(PHH, (H - y - 10) / s - CTL);
+    return ph < 560 ? null : { x: r ? r.left + Math.max(0, (r.width - PW * s) / 2) : W - g + (g - PW * s) / 2, y: y, s: s, h: ph, g: g };
   }
   // 크게 (phone-fold-v1): 글자는 키우지 않고 보이는 것을 늘린다. 옆으로 펼칠 자리가 없거나 경기 중이면 접은 채로 가운데에
   function phMid() { var W = document.documentElement.clientWidth, H = innerHeight, s = .94, w = 850, h = Math.min(734, (H - 24) / s - CTL), wd = W >= 860 && h >= 540 && !Y.matchOn(); if (!wd) { s = Math.min(1, Math.max(.94, (W - 32) / PW)); w = PW; h = Math.min(PHH, (H - 24) / s - CTL); } return { x: (W - w * s) / 2, y: (H - (h + CTL) * s) / 2, s: s, w: w, h: h, g: 0, wd: wd }; }
   function phPlace(slow) {
-    var el = S.phone; if (!el) return; var q = phSpace(), z = +document.body.style.zoom || 1, p = S.big ? phMid() : q; el.hidden = !p; document.body.classList.toggle('ofp-side', !!p && !S.big && p.y + (p.h + CTL) * p.s > innerHeight - 190); if (!p) return;
+    var el = S.phone; if (!el) return; if (!S.manual && phSide()) return phEnd(false);
+    var q = phSpace(), z = +document.body.style.zoom || 1, p = S.big ? phMid() : q; el.hidden = !p; document.documentElement.classList.toggle('ysdPhone', !!p); document.body.classList.toggle('ofp-side', !!p && !S.big && p.y + (p.h + CTL) * p.s > innerHeight - 190); if (!p) return;
     var wd = !!p.wd, e = '.42s cubic-bezier(.2,.85,.25,1)'; el.style.transition = slow ? 'transform ' + e + ',width ' + e + ',height ' + e : ''; el.style.setProperty('--pw', (p.w || PW) + 'px'); el.classList.toggle('wide', wd); if (S.ph.on && Y.mods.phone) Y.mods.phone.wide(wd); el.style.setProperty('--ph', Math.round(p.h) + 'px'); el.style.transform = 'translate(' + Math.round(p.x / z) + 'px,' + Math.round(p.y / z) + 'px) scale(' + (p.s / z).toFixed(4) + ')';
     if (!S.big) document.body.style.setProperty('--ofg', Math.round(p.g / z) + 'px'); el.classList.toggle('dock', !S.big); el.classList.toggle('big', !!S.big); el.classList.toggle('fit', !!S.big && !!q && !phMini()); var t = el.querySelectorAll('.yp-ctl span'), n = [S.big ? '작게' : '크게', S.big && !q ? '닫기' : '최소화']; for (var i = 0; i < t.length; i++) if (t[i].textContent !== n[i]) { t[i].textContent = n[i]; if (i) t[i].parentNode.dataset.k = q || !S.big ? '' : 'x'; else t[i].parentNode.dataset.k = S.big ? 'sm' : ''; }
   }
   function phMine() { return !!S.phone && !S.phone.hidden && (S.big || S.phone.contains(document.activeElement)); }   // 지금 쓰고 있는가: 서 있기만 할 때는 초점과 글쇠를 건드리지 않는다
   function phDim(on) { var x = document.getElementById('ofDim'); if (on && !x) { x = document.createElement('div'); x.id = 'ofDim'; x.addEventListener('click', phAside); document.body.insertBefore(x, S.phone); } else if (!on && x) x.remove(); }
-  function phGrow() { S.big = true; phDim(true); phPlace(true); phBtn(); }
+  function phGrow() { S.manual = S.big = true; phDim(true); phPlace(true); phBtn(); }
   function phAside() { if (!S.phone) return; if (!phSpace() || phMini()) return phFold(); if (S.big) { S.big = false; phDim(false); phPlace(true); phBtn(); } }   // 가운데에 있으면 제자리로, 자리가 없으면 닫는다
   function phFold() {   // 위쪽 단추로 들어가며 사라진다
     var el = S.phone, b = document.getElementById('phoneOn'), r = b && b.getBoundingClientRect(), z = +document.body.style.zoom || 1; if (!el) return; var was = el.contains(document.activeElement) || S.big, c = el.cloneNode(false); phDim(false);
     if (r && r.width && el.animate && !el.hidden && !matchMedia('(prefers-reduced-motion:reduce)').matches) { var g = el.querySelector('.yp-box').cloneNode(true); c.id = 'ofPhone'; c.setAttribute('aria-hidden', 'true'); c.style.pointerEvents = 'none'; c.style.transition = ''; c.append(g); setTimeout(function () { c.remove(); }, 260); phEnd(was); document.body.append(c); c.animate([{ opacity: 1 }, { transform: 'translate(' + r.left / z + 'px,' + r.top / z + 'px) scale(.12)', opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }); } else phEnd(was);
   }
   function phBtn() { var b = document.getElementById('phoneOn'); if (!b) return; b.setAttribute('aria-expanded', S.phone && !S.phone.hidden ? 'true' : 'false'); if (S.big) { b.removeAttribute('title'); b.removeAttribute('data-ytt'); } else b.title = TIP; }   // the hint would lie over the open phone
-  function phEnd(focus) { if (!S.phone) return; if (Y.mods.phone) Y.mods.phone.unmount(); S.phone.remove(); S.phone = null; S.big = false; phDim(false); document.body.classList.remove('ofp-side'); phBtn(); var b = document.getElementById('phoneOn'); if (b && focus !== false) b.focus({ preventScroll: true }); }
+  function phEnd(focus) { if (!S.phone) return; if (Y.mods.phone) Y.mods.phone.unmount(); S.phone.remove(); S.phone = null; S.big = false; phDim(false); document.documentElement.classList.remove('ysdPhone'); document.body.classList.remove('ofp-side'); phBtn(); var b = document.getElementById('phoneOn'); if (b && focus !== false) b.focus({ preventScroll: true }); }
   function phMount(big) {
-    var d = Y.state.data; if (!d || !d.club || S.phone) return; if (!Y.mods.phone) return Y.loadMod('phone', function () { if (Y.mods.phone) phMount(big); }, function () { if (big != null) Y.toast('📱', '휴대폰을 열지 못했어요', '잠시 뒤 다시 눌러 주세요.', false); });
+    var d = Y.state.data; if (!d || !d.club || S.phone || big == null && phSide()) return; if (!Y.mods.phone) return Y.loadMod('phone', function () { if (Y.mods.phone) phMount(big); }, function () { if (big != null) Y.toast('📱', '휴대폰을 열지 못했어요', '잠시 뒤 다시 눌러 주세요.', false); });
     if (!big && !phSpace()) { if (big == null) return; big = true; }   // 저절로 설 때는 자리가 있어야 하고, 눌러서 열 때는 가운데로 뜬다
-    S.d = d; own(d); css(); ask('sched'); var el = document.createElement('section'); el.id = 'ofPhone'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '감독 휴대폰'); S.big = !!big; document.body.appendChild(el); S.phone = el; S.ph = {}; S.pullAt = Date.now(); if (big) phDim(true); phPlace(); drawPhone(d); phPlace(); pullInbox(); phBtn();
+    S.d = d; own(d); css(); ask('sched'); var el = document.createElement('section'); el.id = 'ofPhone'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '감독 휴대폰'); S.manual = big != null; S.big = !!big; document.body.appendChild(el); S.phone = el; S.ph = {}; S.pullAt = Date.now(); if (big) phDim(true); phPlace(); drawPhone(d); phPlace(); pullInbox(); phBtn();
     if (el.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) el.animate([{ opacity: 0 }, { opacity: 1 }], 260);
   }
   // 누르면 열고, 서 있으면 최소화하고, 가운데에 있으면 제자리로
   function phone(on) { if (on === false) return phEnd(); if (!S.phone) { phMini(false); return phMount(false); } if (S.phone.hidden) return phGrow(); if (S.big) return phAside(); phMini(true); phFold(); }
-  function phStand() { if (S.phone) { if (!S.big) phPlace(); phBtn(); } else if (!phMini() && phSpace()) phMount(); }   // 방을 옮기거나 창 크기가 바뀔 때
+  function phStand() { if (S.phone) { if (!S.big) phPlace(); phBtn(); } else if (!phSide() && !phMini() && phSpace()) phMount(); }   // 방을 옮기거나 창 크기가 바뀔 때
   var phRaf = 0; function phSoon() { if (!phRaf) phRaf = requestAnimationFrame(function () { phRaf = 0; if (S.phone) { phPlace(); phBtn(); } else phStand(); }); }
   window.addEventListener('resize', phSoon); window.addEventListener('yagobi:view', phSoon); if (window.ResizeObserver && document.getElementById('main')) new ResizeObserver(phSoon).observe(document.getElementById('main')); window.addEventListener('yagobi:uiskin', function () { setTimeout(phSoon, 300); }); window.addEventListener('scroll', function () { if (S.phone && !S.big) phSoon(); }, { passive: true });
 

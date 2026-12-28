@@ -381,7 +381,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (pending) return;
     if (window.YgTown) window.YgTown.draw();
     window.__v6no2d = on();
-    if (!on()) { reviewTabs(); sync13(S.data); try { ownSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
+    if (!on()) { Y.mods.side?.(); reviewTabs(); sync13(S.data); try { ownSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
     build(); reviewTabs(); if (!document.body.classList.contains('v6')) document.body.classList.add('v6'); tg();
     sync13(S.data);
     var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo);
@@ -407,6 +407,8 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     try { ownSkin(r, key, live); } catch (e) { }
     try { if (Y.art) Y.art.room(key, r && r.k); else if (Y.loadMod && artWanted() && !Y.artWant) { Y.artWant = function () { var k2 = curKey(), r2 = roomOf(k2); Y.art.room(k2, r2 && r2.k); }; setTimeout(function () { Y.loadMod('art'); setTimeout(function () { if (!Y.art) Y.artWant = null; }, 8000); }, 400); } } catch (e) { }
     head(bar,key,r,live);
+    if(Y.mods.side)Y.mods.side();
+    else if(r&&S.data?.club&&document.documentElement.dataset.uiskin!=='pixel-town'&&!/[?&](mini|overlay|win|note)=/.test(location.search))Y.loadMod('side');
   }
   function head(bar,key,r,live,preview) {
     if (!r) { howKey = ''; bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }

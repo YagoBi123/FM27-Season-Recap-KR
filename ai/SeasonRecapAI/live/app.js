@@ -775,7 +775,7 @@
       // nc-hold-v1 (jacob 12-22 Leyton: home flipped to '맡은 클럽이 없어요' for a minute mid-career): FM can give no season and no team name
       // for ~10 s while it processes a day; 3 quick misses were enough. Now the miss must also last 90 s (a real sacking stays for days).
       var ncOk = nc0 && NC.miss >= (ncN != null ? 2 : 3) && Date.now() - NC.first >= (was || ncV ? 90000 : 360000); if (nc0 && !ncOk) NC.at = Date.now() - 15000;
-      state.noClub = ncOk ? j : (nc0 && was ? state.noClub : null); ncBar();
+      state.noClub = ncOk ? j : (nc0 && was ? state.noClub : null); ncBar(); window.YG?.mods?.side?.();
       if(was!==!!state.noClub&&state.data){for(const k of ['lab','desk','scout'])state.dirty[k]=true;if(/^(lab|desk|scout)$/.test(state.view))render(false);}
       // no-club-v2 (버밍엄 2/15 경질, 12-06): the moment the club goes: one quiet notice, and the screens drop the old next match
       if (!was && state.noClub && state.data) { var D = state.data, ck = careerKey(D, 'noclub'), seen = loadJson(ck, ''), nm = cleanName(D.club || ''); if (seen !== (D.club || '')) { saveJson(ck, D.club || ''); try { if (window.YG && YG.onNote) YG.toast('🧳', (nm ? jos(nm, '을 ', '를 ') : '클럽을 ') + '떠났어요', '지금은 맡은 클럽이 없어요. 기록 · Y코인 · 업적 · 카드는 이 커리어에 그대로 있고, 새 클럽을 맡으면 거기서 이어져요.', 'now'); } catch (e) { } }
@@ -957,7 +957,7 @@
       setTimeout(function () { bigMatchTick(d, 0); }, 6000);
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
-      logoKeep(d); etLive(d); state.data = d; state.version = d.version;
+      logoKeep(d); etLive(d); state.data = d; state.version = d.version; window.YG?.mods?.side?.();
       if(first)state.pmStart=d.gameDate;
       if(state.pmHeld && state.pmHeld!==d.gameDate && !celebrating)state.pmHeld=null;
       matchJust();   // notes the time of the last read with a match on
@@ -6090,7 +6090,7 @@
     var ff = fontFamilyNow(); try { document.body.style.fontFamily = ff && fontHas(ff) ? 'YgLatin,"' + ff + '", ' + FONT_BASE : ''; document.body.classList.toggle('font-custom', !!(ff && fontHas(ff))); } catch (e) { }
     lookTheme();
     if (window.__yagobiZoom && !/[?&]overlay=1/.test(location.search)) { var zN = zoomNow(); hostMessage('zoom:' + zN); FITZ.cur = zN; }
-    zoomMark();
+    zoomMark(); window.YG?.mods?.side?.(true);
     var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100); try { document.body.classList.toggle('zcss', z !== 100); document.body.style.setProperty('--zinv', String(Math.round(1e6 / z) / 1e4)); } catch (e) { }   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();
     themeAccent();
@@ -31280,7 +31280,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // phone-dock-v1: the phone stands in the empty space at the right, unless it was minimised or the window has no room for it
   var phoneUp = function () {
     phoneUp = function () { }; var t = 0, soon = function () { clearTimeout(t); t = setTimeout(up, 400); }, up = function () {
-      var m = $('main'); if (localStorage.getItem('yagobi.phone.min') === '1' || !m || !m.offsetWidth || innerWidth - m.getBoundingClientRect().right < 296) return;
+      var m = $('main'); if (document.documentElement.classList.contains('ysdOn') || localStorage.getItem('yagobi.phone.min') === '1' || !m || !m.offsetWidth || innerWidth - m.getBoundingClientRect().right < 296) return;
       window.removeEventListener('yagobi:view', soon); window.removeEventListener('resize', soon); officeMod(function (o) { o.stand(); });
     };
     window.addEventListener('yagobi:view', soon); window.addEventListener('resize', soon); setTimeout(up, 1500);
@@ -31442,7 +31442,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var api = window.YG && window.YG.mods && window.YG.mods[name];
     if (api && api[fn]) { try { return api[fn].apply(null, args || []); } catch (e) { modDiag(name + '.' + fn, e); return ''; } }
     var id = 'mp' + (++modPieceSeq);
-    loadMod(name, function () { var el0 = document.getElementById(id); if (!el0) return; var api2 = window.YG.mods[name]; var h = ''; try { h = api2 && api2[fn] ? api2[fn].apply(null, args || []) : ''; } catch (e) { modDiag(name + '.' + fn, e); } var t = document.createElement('div'); t.innerHTML = h; var cl = el0.closest && el0.closest('.cols'); var pv = el0.parentNode; el0.replaceWith.apply(el0, Array.prototype.slice.call(t.childNodes)); try { if (pv) zeroMute(pv); } catch (e) { } if (cl) { cl.__balDone = null; balanceSoon(40); } });
+    loadMod(name, function () { var el0 = document.getElementById(id); if (!el0) return; var api2 = window.YG.mods[name]; var h = ''; try { h = api2 && api2[fn] ? api2[fn].apply(null, args || []) : ''; } catch (e) { modDiag(name + '.' + fn, e); } var t = document.createElement('div'); t.innerHTML = h; var cl = el0.closest && el0.closest('.cols'); var pv = el0.parentNode; el0.replaceWith.apply(el0, Array.prototype.slice.call(t.childNodes)); try { if (pv) zeroMute(pv); if(pv?.closest('.view.on')&&/^(mood|sq642)$/.test(name))window.YG.mods.side?.(true); } catch (e) { } if (cl) { cl.__balDone = null; balanceSoon(40); } });
     return '<div id="' + id + '" class="mod-wait ' + (cls || '') + '"></div>';
   }
   var modPieceSeq = 0;
@@ -31469,7 +31469,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       return scWorldNarrow(d, scRank(d, slot, 'now')).filter(function (r) { return !scBlocked(r.pl); }).slice(0, 3).map(function (r) {
         return { name: r.pl.name, id: r.pl.raw.id, key: r.pl.key, club: r.pl.club, rating: r.pl.rating, minutes: r.pl.minutes };
       });
-    }, touchScoutOpen: scOpen, dkRow, dkNeeds, dkKey, scFitMine: function (d, k, group, x, rk) { var LX = scLabX(d); if (LX) { var lf = LX.fit(k, x); if (lf && lf.f != null) return lf.f; } var M = scModel(d), ev = scEval(d, M, x, group, (LX && LX.ip(k)) || rk || null, 'now'); return ev && ev.fit != null ? ev.fit : null; }, scFree, regLeague, dkUrgent, DK_KO, posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc, wxIc, el, md, ymd, faceHtml, shirtSvg, loadJson, saveJson, saveKey, careerKey,
+    }, touchScoutOpen: scOpen, dkRow, dkNeeds, dkKey, scFitMine: function (d, k, group, x, rk) { var LX = scLabX(d); if (LX) { var lf = LX.fit(k, x); if (lf && lf.f != null) return lf.f; } var M = scModel(d), ev = scEval(d, M, x, group, (LX && LX.ip(k)) || rk || null, 'now'); return ev && ev.fit != null ? ev.fit : null; }, scFree, regLeague, dkUrgent, DK_KO, posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, objTarget, esc, wxIc, el, md, ymd, faceHtml, shirtSvg, loadJson, saveJson, saveKey, careerKey,
     PUNDITS, punditCalls, pundGameTick, pgKey, matchOdds, winRates, winAt, psoOf, winOddsFor: flOddsFor, mcIncKind, mcIncMin, strengths, myTeamName, seedOf,
     cleanName, boardGist, autoPop, cdReset: function () { CD_MEMO.k = ''; }, resKo, mcOurSubs, mcQsKey, mcOver, xferLearn, offersOf, htDraw, htDeep, lateGear, lateTable, htXgLead, tieOf, fmPath, recentTransfers, transferNewsHtml, pendOut, topDate, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt, mcMarkCopy, mcOnAt, formUse, compTier, rtClass, popOn, popBusy, clubLogo, pctText, playTone, toast, pauseToggle: gmPauseToggle, bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName, rivalOf, recordMatches, teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id, ink) { if (id != null) { try { if (ink != null) localStorage.setItem('yagobi.uiink', ink); localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; }, uiInk: function () { return uiInkWant(); },   // ui-skin-v1 (mod-uiskin.js)
     goalNote, cancelledNote, cancelledGoal, expiredGoalNote, mcThisSeason,
