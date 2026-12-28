@@ -206,7 +206,7 @@ namespace SeasonReview
                 }
                 var selected = club ? _ppAppliedBandPal.Left : _ppLook.Accent;
                 label.style.backgroundColor = new StyleColor(t == v.Tab ? selected : _ppLook.Bg);
-                var ink = _ppLook.Family ? _ppLook.OnAccent : P4Contrast(selected);
+                var ink = _ppLook.Family && ContrastRatio(_ppLook.OnAccent, selected) >= 4.5f ? _ppLook.OnAccent : P4Contrast(selected);
                 label.style.color = new StyleColor(t == v.Tab ? ink : _ppLook.Dim);
                 Round(label, Mathf.Min(10, _ppLook.Radius) * v.Unit);
             }
@@ -261,7 +261,7 @@ namespace SeasonReview
             tile.RateBg = fill; tile.RateFg = ink;
             var rt = tile.Rating;
             rt.style.backgroundColor = new StyleColor(bg);
-            rt.style.color = new StyleColor(fg);
+            rt.style.color = new StyleColor(bg.a >= .99f && ContrastRatio(fg, bg) < 4.5f ? P4Contrast(bg) : fg);
             if (restyle)
             {
                 float radius = _ppLook.Family ? _ppLook.Id is "d" or "najeon" or "alley" or "groovy" ? 11 : Mathf.Min(5, _ppLook.Radius)
@@ -672,7 +672,7 @@ namespace SeasonReview
             var v = _pp4 = new Pp4View { Owner = this };
             _ppLook = PushLook(FamilyLook("pp"));
             float u = v.Unit = Pp4Unit();
-            v.Floor = 11.5f * u;
+            v.Floor = 12f * u;
             // At 720p the 396px cap fits seven complete rows, even with the
             // thicker broadcast border, all three leaders and a live ticker.
             bool shortScreen = Screen.height <= 800;
@@ -773,14 +773,14 @@ namespace SeasonReview
             P4Show(team, false);
             yield return ("pp", "BuildTeam");
 
-            v.Pod = P4Box(head, v.PodH * u, true, 5 * u);
+            v.Pod = P4Box(head, v.PodH * u, true, 8 * u);
             P4Paint(v.Pod, Set51.Sub, P4Tone.Head);
             for (int i = 0; i < 3; i++)
             {
                 var tile = v.Top[i] = new Pp4Tile();
                 tile.Root = P4Box(v.Pod, 38 * u, false, 4 * u);
                 P4Grow(tile.Root);
-                if (i > 0) tile.Root.style.marginLeft = 3 * u;
+                if (i > 0) tile.Root.style.marginLeft = 4 * u;
                 tile.Root.style.justifyContent = Justify.Center;
                 P4Paint(tile.Root, Set51.Cell, P4Tone.Cell);
                 Round(tile.Root, 5 * u);
@@ -789,7 +789,7 @@ namespace SeasonReview
                 tile.Name = BuildPp4Name(data, u);
                 P4Grow(tile.Name);
                 P4TrackName(tile, 13);
-                tile.Rating = P4Text(data, "", 12, Color.white, true, true);
+                tile.Rating = P4Text(data, "", 13, Color.white, true, true);
                 tile.Rating.enableRichText = true;
                 tile.Rating.style.width = 32 * u;
                 tile.Rating.style.height = 17 * u;
@@ -1110,7 +1110,7 @@ namespace SeasonReview
                 clock.style.borderRightColor = new StyleColor(look.Accent);
             }
             Round(clock, (look.Id is "d" or "groovy" ? 11 : look.Id is "c" or "depart" || !look.Family ? 5 : 0) * v.Unit);
-            v.Min.style.color = new StyleColor(clockInk);
+            v.Min.style.color = new StyleColor(clockBg.a >= .99f && ContrastRatio(clockInk, clockBg) < 4.5f ? P4Contrast(clockBg) : clockInk);
             v.Min.style.fontSize = (look.Concept ? 17 : look.Family ? 15 : P4Stock ? 14 : 12) * v.Unit;
             if (v.RatingHeading != null) v.RatingHeading.style.color = new StyleColor(look.Family ? look.Accent : look.Dim);
             P4Divider(v.Headings, look.Family ? v.Unit : 0f, look.Text);
@@ -1120,11 +1120,11 @@ namespace SeasonReview
                 if (top == null) continue;
                 Round(top.Root, (look.Family ? Mathf.Min(5, look.Radius) : 5) * v.Unit);
                 // pp-up-v1: today's leader is the wide tile with a gold edge in the default look.
-                top.Root.style.flexGrow = P4Stock && i == 0 ? 1.5f : 1f;
+                top.Root.style.flexGrow = i == 0 ? 1.3f : 1f;
                 top.Root.style.borderLeftWidth = look.Family && i > 0 ? v.Unit : P4Stock ? 3f * v.Unit : 0f;
                 top.Root.style.borderLeftColor = new StyleColor(!P4Stock ? look.Divider : i == 0 ? Set51.Gold : i == 1 ? P4Silver : P4Bronze);
                 if (P4Stock) top.Root.style.backgroundColor = new StyleColor(i == 0 ? Color.Lerp(P4GlassCell, Set51.Gold, .09f) : P4GlassCell);
-                top.Name.style.color = new StyleColor(look.Family && i == 0 ? look.Accent : look.Text);
+                top.Name.style.color = new StyleColor(look.Family && i == 0 && ContrastRatio(look.Accent, look.Cell) >= 4.5f ? look.Accent : look.Text);
             }
             if (v.Detail != null) v.Detail.style.borderLeftColor = new StyleColor(edge);
             if (v.Ready) P4Tabs(v);
@@ -1156,9 +1156,14 @@ namespace SeasonReview
         private void P4Chip(Pp4Tile tile, VisualElement parent, bool compact)
         {
             float u = _pp4.Unit;
-            var rt = tile.Rating = P4Text(parent, "", compact ? 11.5f : 13, Color.white, true, true);
+            var rt = tile.Rating = P4Text(parent, "", compact ? 12f : 14f, Color.white, true, true);
             rt.enableRichText = true;
             rt.style.width = (compact ? 29 : P4ChipW) * u;
+            if (!compact)
+            {
+                rt.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                rt.style.paddingRight = 6f * u;
+            }
             rt.style.height = (compact ? 17 : 22) * u;
             P4Rate(tile);
         }
@@ -1329,7 +1334,7 @@ namespace SeasonReview
         private void P4TrackName(Pp4Tile tile, float size)
         {
             var owner = _pp4;
-            tile.NameSize = size * owner.Unit;
+            tile.NameSize = Mathf.Max(owner.Floor, size * owner.Unit);
             tile.Name.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             tile.Name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
             tile.Name.style.overflow = _hidden;
@@ -1357,16 +1362,8 @@ namespace SeasonReview
             float room = tile.NameSpace - (tile.Event == null ? 3 : 10) * _pp4.Unit;
             if (room > 0)
             {
-                float floor = Mathf.Max(size * .70f, Mathf.Min(size, 11.5f * _pp4.Unit));
-                float width = BandEm(value);
-                if (floor * width > room)
-                {
-                    // name-cut-v1: a one-word surname (Kristiansen) turned into "KR" here, which reads as a code.
-                    // Keep the surname at the smallest size; the label's own ellipsis cuts what is left over.
-                    value = PpResolvedShortName(value);
-                    width = BandEm(value);
-                }
-                size = Mathf.Clamp(room / width, floor, size);
+                // Keep the full prepared display string, including double surnames, on a resize.
+                size = Mathf.Min(size, room / BandEm(value));
             }
             tile.Name.style.fontSize = size;
             SetPpText(tile.Name, ref tile.DrawnName, value);

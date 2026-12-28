@@ -93,6 +93,7 @@ namespace SeasonReview
 
         private BoardModel StepBoardPage(DateTime now)
         {
+            if (!_goalAhead && OldStartingPage(_boardHeld?.Key)) _boardHeld = null;
             if ((!_goalAhead && !GoalReplay) || !_boardOn || InFmStatsHeld || _deskBreak) return _boardHeld = StepInFmInfoRotation(now);
             if (!_goalAhead && _boardHeld != null && ReferenceEquals(_boardHeld, _boardFlash) && _deskStripUntil <= now) _boardHeld = null;
             return _boardHeld;

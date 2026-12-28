@@ -727,6 +727,9 @@ namespace SeasonReview
             scene.Enter = CastEnter.Of(CastStore.CompOf(_castMatch));   // cast-enter-v1
             _cast = scene; _castAt = _castStep = now; _castLeaving = false; _castStill = false; _castTicks = 0; _castFrames = 0;
             _castTone = CastToneNow();
+            if (!scene.Follows && scene is (CastLead or CastRace or CastFilm) && GoalKitNow() is { } kit)
+                _castTone.Broadcast(kit.Bg, kit.Cell, kit.Ink, kit.Quiet, kit.Gold,
+                    kit.Own ? kit.FootBg : kit.Pill, kit.Round, kit.Line);
             LayCast(scene, now);
             _castView ??= BuildCast();
             SizeCast(_castView); SeatCastPath();
@@ -805,6 +808,21 @@ namespace SeasonReview
             var c = new CastTone { Deep = look.Deep, Main = look.Main, Text = look.Text, Accent = look.Accent, Dim = look.Dim, From = look.Goal.Deep, To = look.Goal.Main, On = look.Goal.Word };
             c.Us = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.hcol : m.acol, TryGetOurClubColor() ?? Pc(63, 134, 255))), c.Us);
             c.Them = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.acol : m.hcol, Pc(192, 80, 106))), c.Them);
+            // These cards belong to the information board. A shop set can have its own paper
+            // even when the separate goal treatment has no matching competition palette.
+            if (_cast is (CastDir or CastXi or SeasonReview.CastPlate or CastDuel or CastFlip or CastPen) && !_cast.Follows &&
+                FamilyLook("board") is { Concept: true } board && CompArt.Of(board.Id) == null && LookTone(board) is { } skin)
+            {
+                c.Deep = skin.Bg2;
+                c.Main = skin.Bg;
+                c.Text = skin.Ink;
+                c.Dim = skin.Soft;
+                c.Accent = skin.Big;
+                c.From = skin.Head >= 0 ? skin.Head : skin.Side2;
+                c.To = skin.Side3;
+                c.On = BoardArt.Contrast(skin.Tag, c.From) >= 4.5 ? skin.Tag
+                    : BoardArt.Contrast(0xffffff, c.From) >= 4.5 ? 0xffffff : 0;
+            }
             return c;
         }
 

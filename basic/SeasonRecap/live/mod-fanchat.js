@@ -2832,9 +2832,9 @@
   }
   function alertHtml(a) {
     if (!a) return '';
-    if (a.ach) { var aa = a.ach; return '<div class="fc-al ach ac' + aa.t + '" style="--ald:7000ms;animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"><u class="ysh"></u><i class="ach-md">' + aa.icon + '</i><div><small>' + (aa.lab ? esc(aa.lab) : aa.hid ? '🔒 숨겨진 업적 발견' : '🏅 업적 달성 · ' + ACH_T[aa.t][0]) + '</small><b>' + esc(aa.name) + (aa.multi ? ' 달성!' : aa.hid || aa.lab ? '' : ' ' + ACH_T[aa.t][1]) + '</b><em>+' + won(aa.pay) + '</em><span>' + esc(aa.txt) + '</span></div></div>'; }
-    var dl = ' style="animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"';
-    if (a.don) { var t = yTier(a.don), ms = YT[t - 1][1], dl2 = ' style="--ald:' + ms + 'ms;animation-delay:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms"';
+    if (a.ach) { var aa = a.ach; return '<div class="fc-al ach ac' + aa.t + '" style="--ald:7000ms;--yf-age:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms;animation-delay:var(--yf-age)"><u class="ysh"></u><i class="ach-md">' + aa.icon + '</i><div><small>' + (aa.lab ? esc(aa.lab) : aa.hid ? '🔒 숨겨진 업적 발견' : '🏅 업적 달성 · ' + ACH_T[aa.t][0]) + '</small><b>' + esc(aa.name) + (aa.multi ? ' 달성!' : aa.hid || aa.lab ? '' : ' ' + ACH_T[aa.t][1]) + '</b><em>+' + won(aa.pay) + '</em><span>' + esc(aa.txt) + '</span></div></div>'; }
+    var dl = ' style="--yf-age:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms;animation-delay:var(--yf-age)"';
+    if (a.don) { var t = yTier(a.don), ms = YT[t - 1][1], dl2 = ' style="--ald:' + ms + 'ms;--yf-age:-' + Math.max(0, Date.now() - (a.shown || Date.now())) + 'ms;animation-delay:var(--yf-age)"';
       var rain = t >= 3 ? '<u class="yrn">' + [8, 22, 40, 63, 80, 92, 52, 30].slice(0, t === 3 ? 6 : 8).map(function (x, k) { return '<i class="ycn" style="left:' + x + '%;animation-delay:' + (k * 0.23).toFixed(2) + 's"></i>'; }).join('') + '</u>' : '';
       var lab = ['', '', '', '★ 골드 ' + CUR.name + ' ★', 'LEGENDARY'][t - 1];
       if (t === 1) return '<div class="fc-al don yt1"' + dl2 + '><i class="ycn"></i><b>' + esc(a.who.nick) + '</b><em>' + won(a.don) + '</em></div>';

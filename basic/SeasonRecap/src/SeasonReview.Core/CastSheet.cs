@@ -88,8 +88,9 @@ namespace SeasonReview
                     if (me && !double.IsNaN(r.X) && r.X != r.W) Count(k, r.X, r.W, right - value, mid, value, 24, ink, a, t, from); else Count(k, double.IsNaN(r.X) ? r.W : r.X, r.W, right - value, mid, value, me ? 24 : 16.5f, ink, a, t, from);
                     if (moved != 0)
                     {
-                        float b = Ease(t, from + 1.5f, .3f), bx = name + Math.Min(Em(r.B) * size, room) + 7, by = mid; bool up = moved > 0; int mark = up ? 0x0f7a3c : 0xb3263a;
-                        k.Box(bx, by - 9.5f, 38, 19, 5, 0xffffff, b * a); k.Start(); k.To(bx + 6, by + (up ? 5 : -5)); k.To(bx + 12, by + (up ? -5 : 5)); k.To(bx + 18, by + (up ? 5 : -5)); k.Fill(mark, b * a); k.Say(Math.Abs(moved).ToString(CultureInfo.InvariantCulture), bx + 18, by, 18, 14, mark, b * a, 0);
+                        float b = Ease(t, from + 1.5f, .3f), bx = name + Math.Min(Em(r.B) * size, room) + 7, by = mid; bool up = moved > 0; int mark = up ? 0x096335 : 0xb3263a;
+                        int paper = Contrast(0xffffff, l.Row) < 1.25 ? 0xe4f3ea : 0xffffff;
+                        k.Box(bx, by - 9.5f, 38, 19, 5, paper, b * a); k.Start(); k.To(bx + 6, by + (up ? 5 : -5)); k.To(bx + 12, by + (up ? -5 : 5)); k.To(bx + 18, by + (up ? 5 : -5)); k.Fill(mark, b * a); k.Say(Math.Abs(moved).ToString(CultureInfo.InvariantCulture), bx + 18, by, 18, 14, mark, b * a, 0);
                     }
                 }
             return y + n * High + more;
@@ -118,6 +119,18 @@ namespace SeasonReview
     /// <summary>45. 득점 순위: after a goal of ours, once GOAL, the film and the scorer card are gone. Title = our scorer. The scorers alone, without the assists (jacob 12-27 "도움까지나오니까 정신없네").</summary>
     internal sealed class CastLead : CastList
     {
+        private CastTone _tone;
+        private CastSheet _sheet;
+        private CastSheet Sheet(CastTone c)
+        {
+            if (_sheet != null && _tone == c) return _sheet;
+            _tone = c;
+            return _sheet = !c.Bound ? CastSheet.Of(S.League, c) : new CastSheet {
+                Back = c.Deep, Ink = c.Text, Dim = c.Dim, Round = c.Radius,
+                Line = c.Stroke >= 0 ? c.Stroke : Mix(c.Deep, c.Text, .18f),
+                Row = c.Row, RowTo = c.Row, RowInk = c.RowInk,
+                Head = c.From, HeadTo = c.To, HeadInk = c.On };
+        }
         private const float Mine = 42;
         internal const float Tallest = Top + 4 * High + Mine - High + 6; internal const double Shortest = 3.7;
         internal bool WithGoal;   // lead-with-goal-v1: up beside the GOAL, never longer than it
@@ -125,8 +138,11 @@ namespace SeasonReview
         internal override float Still => 3f;
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            var l = CastSheet.Of(S.League, c); float h = Top + S.Rows.Count * High + (S.Rows.Exists(r => r.On == 1) ? Mine - High : 0) + 6, e = Ease(t, 0, .35f), x = 14 - 40 * (1 - e), y = 620 - h;
-            var (x0, w) = Plate(k, l, "득점 순위", x, y, h, e); Rows(k, l, x0, y + Top, w, Mine, Face, t, .9f, e);
+            GoalFade(k, t);
+            var l = Sheet(c); float h = Top + S.Rows.Count * High + (S.Rows.Exists(r => r.On == 1) ? Mine - High : 0) + 6, e = Ease(t, 0, .42f), x = 14 - 40 * (1 - e), y = 620 - h;
+            if (c.Stroke >= 0) k.Box(x - 1, y - 1, Wide + 2, h + 2, l.Round + 1, c.Stroke, e);
+            var (x0, w) = Plate(k, l, "득점 순위", x, y, h, e);
+            Rows(k, l, x0, y + Top, w, Mine, Face, t, .075f, e);
         }
     }
 

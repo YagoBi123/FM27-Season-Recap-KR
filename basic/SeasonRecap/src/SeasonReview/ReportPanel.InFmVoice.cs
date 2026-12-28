@@ -173,16 +173,16 @@ namespace SeasonReview
         {
             var v = _voice; if (v == null || !v.On || v.Settled) return;
             float t = (float)(now - v.ShownAt).TotalSeconds, turned = (float)(now - v.PageAt).TotalSeconds, came = (float)(now - v.EnterAt).TotalSeconds, k = v.Art.K;
-            float photo = BoardArt.Voice.PhotoIn(came), box = BoardArt.Voice.BoxIn(came);
+            float photo = v.One ? BoardArt.Voice.PhotoIn(came) : BoardArt.Voice.SoloIn(came), box = v.One ? BoardArt.Voice.BoxIn(came) : BoardArt.Voice.SoloIn(came - .07f);
             if (v.One)
             {   // the plate, then the picture, then the words; the card plays its own entrance
                 v.Ground.Pose(0f, BoardArt.EnterY(came) * k, BoardArt.EnterFade(came)); v.Art.Root.Pose(0f, 0f, box); box = 1f;
             }
             v.Photo.Pose(0f, 24f * (1f - photo) * k, photo);
             if (!v.One) v.Art.Root.Pose(-(1f - box) * v.Voice.BoxW(v.Art.Art, v.Minute) * k, 0f, box > 0f ? 1f : 0f);
-            v.Words.Pose(0f, 0f, Math.Min(BoardArt.Voice.WordsIn(came), turned / .2f));
+            v.Words.Pose(0f, 0f, v.One ? Math.Min(BoardArt.Voice.WordsIn(came), turned / .2f) : Math.Min(box, BoardArt.Voice.SoloIn(turned)));
             float end = PoseParts(v.Art, t);
-            v.Settled = came > BoardArt.Voice.Length && t > end && turned > .25f;
+            v.Settled = came > BoardArt.Voice.Length && t > end && turned > (v.One ? .25f : .42f);
         }
 
         private void HideVoice()

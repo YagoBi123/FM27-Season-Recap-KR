@@ -133,11 +133,16 @@ namespace SeasonReview
             _infoPageAt = now;
         }
 
+        // A held deck can predate the scoring play. Only read the released score, never the next replay.
+        private bool OldStartingPage(string key) => (key == "xi" || key?.StartsWith("xi/", StringComparison.Ordinal) == true)
+            && (int.TryParse(_deskHs, out int h) && h > 0 || int.TryParse(_deskAs, out int a) && a > 0);
+
         private BoardModel BoardPage(int i, DateTime now)
         {
             if (i == _boardCount) return now < _deskStoryUntil ? _boardNote : null;
             if (i > _boardCount) return _boardCount > 0 ? null : i == _boardCount + 2 ? _boardFlow : _infoHasStats ? _boardStats : null;
             var page = _boardCards[i];
+            if (OldStartingPage(page.Key)) return null;
             return page.Kind == "rank" && (!_boardTable || !_infoHasTable) ? null : page;
         }
 

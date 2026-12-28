@@ -24,6 +24,9 @@ namespace SeasonReview
         private sealed class ArtBoard
         {
             internal LabPart Root, Panel, Crest, Water, Photo, StillPose;
+            internal LabPart[] Shutters;
+            internal string TurnStyle;
+            internal int TurnCount;
             internal VisualElement Under, Still, Minute;   // Under: the picture of the card before, while the new one fades in over it
             internal readonly List<ArtPart> Parts = new();
             internal int Used;
@@ -62,7 +65,7 @@ namespace SeasonReview
             a.Root.Box.style.overflow = _hidden;
             a.Under = BandBox(a.Root.Box);
             a.Still = BandBox(a.Root.Box); a.StillPose = new LabPart(a.Still);
-            a.Minute = BandBox(a.Root.Box);
+            a.Minute = BandBox(a.Still);
             a.Panel = LabBox(a.Root.Box);
             a.Water = LabBox(a.Panel.Box);
             a.Crest = LabBox(a.Panel.Box);
@@ -257,7 +260,9 @@ namespace SeasonReview
                     if (made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
                     {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it. The words of the last card go at once
                         // (PC 12-28: two texts lay over each other): under it is the empty plate, or on the plate shared with the 비서 what is painted there.
-                        a.Turning = true; var plain = a.Set[(int)Shared.Plain]; if (plain != null) SetPicture(a.Under, plain); DeskShow(a.Under, plain != null);
+                        a.Turning = true;
+                        var plain = BoardArt.BoardLook.Of(tone).Id == null ? a.Set[(int)Shared.Plain] : null;
+                        if (plain != null) SetPicture(a.Under, plain); DeskShow(a.Under, plain != null);
                     }
                     if (made.Still.Rgba != null) { Swap(ref a.StillTex, made.Still, a.Still); a.Stamp = made.Stamp; }
                     if (made.Minute.Rgba != null) { Swap(ref a.MinuteTex, made.Minute, a.Minute); a.MinuteWide = made.Minute.W / made.Scale; a.K = 0f; }
@@ -274,7 +279,7 @@ namespace SeasonReview
                         var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string id in new List<string>(sheets.Keys)) sheets[id] = BoardArt.Lay(sheets[id]);
                         return (stamp, set, scale, still ? BoardArt.Lay(art.Still(card, scale, tone, minute)) : default, BoardArt.Lay(art.Minute(minute, scale, tone)),
                             all ? Array.ConvertAll(new[] { BoardArt.Panel(scale, tone), BoardArt.Ball(scale * 1.5f), BoardArt.Column(tone.Ours, tone.Ours2), BoardArt.Column(tone.Theirs, tone.Theirs),
-                                BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2), tone.Joined ? default : BoardArt.Blank(scale, tone) }, p => p.Rgba == null ? p : BoardArt.Lay(p)) : null,   // in the order of Shared
+                                BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2), BoardArt.TurnPicture(scale, tone) }, p => p.Rgba == null ? p : BoardArt.Lay(p)) : null,   // in the order of Shared
                             sheets);
                     });
                     _deskNextPaint = now.AddMilliseconds(40);
@@ -348,6 +353,7 @@ namespace SeasonReview
             a.PhotoOf = card.Photo; a.PhotoTone = tone; a.PhotoKey = card.Photo == null ? null : PhotoKey(tone, card.Photo); a.Themed = tone.Wear != "";
             PutArtCrest(a);
             DressParts(a, a.Art.Dressed(card, tone, _deskMinute), age);
+            if (a.Turning) PrepareBoardTurn(a, BoardArt.BoardLook.Of(tone));
             if (a.Sheets.Count > 14 && a.Job == null) DropArtSheets(a, true);
         }
 
@@ -356,7 +362,7 @@ namespace SeasonReview
             float k = a.K;
             var had = new HashSet<string>();
             foreach (var old in a.Parts) if (old.Id != null) had.Add(old.Id);
-            while (a.Parts.Count < parts.Length) { var one = new ArtPart { Pose = LabBox(a.Root.Box) }; a.Parts.Add(one); if (a.Water != null) a.Panel.Box.BringToFront(); }
+            while (a.Parts.Count < parts.Length) { var one = new ArtPart { Pose = LabBox(a.Still ?? a.Root.Box) }; a.Parts.Add(one); if (a.Water != null) a.Panel.Box.BringToFront(); }
             for (int i = 0; i < a.Parts.Count; i++)
             {
                 var slot = a.Parts[i];
@@ -375,7 +381,7 @@ namespace SeasonReview
                 {
                     DeskShow(box, true);
                     float pivot = p.Move == BoardArt.Move.Up ? 100f : p.Move == BoardArt.Move.Down ? 0f : 50f;
-                    box.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(Length.Percent(p.Move == BoardArt.Move.Right ? 0f : p.Move == BoardArt.Move.Left ? 100f : 50f), Length.Percent(pivot), 0f));
+                    box.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(Length.Percent(p.Move == BoardArt.Move.Right ? 0f : p.Move is BoardArt.Move.Left or BoardArt.Move.Uncover ? 100f : 50f), Length.Percent(pivot), 0f));
                     slot.Drawn = false; slot.FaceOf = null;
                     PlainPart(a, slot);
                 }
@@ -609,8 +615,8 @@ namespace SeasonReview
             float t = (float)(now - a.ShownAt).TotalSeconds, k = a.K, end = BoardArt.Moves;
             float came = (float)(now - a.EnteredAt).TotalSeconds;   // the board comes in once; after that only what is on it changes
             a.Root.Pose(0f, BoardArt.EnterY(came) * k, BoardArt.EnterFade(came));
-            a.StillPose.Pose(0f, 0f, a.Turning ? BoardArt.EnterFade(t) : 1f);
-            if (a.Turning && t > .25f) { a.Turning = false; a.Under.style.backgroundImage = new StyleBackground(StyleKeyword.None); DeskShow(a.Under, false); }
+            if (a.Turning) TurnBoardPage(a, t);
+            else a.StillPose.Pose(0f, 0f, 1f);
             a.Water.Pose(0f, 0f, .2f);   // the badge at the right stands still (jacob 12-23 14:25 KST)
             end = Mathf.Max(end, PoseParts(a, t));
             a.Settled = t > end && came > BoardArt.Moves;
@@ -637,7 +643,7 @@ namespace SeasonReview
                     slot.Pose.Pose((1f - grown) * slot.Part.Dx * k, (1f - grown) * slot.Part.Dy * k, light && (grown <= 0f || grown >= 1f) ? 0f : 1f);
                     continue;
                 }
-                bool column = slot.Part.Move is BoardArt.Move.Up or BoardArt.Move.Down, bar = slot.Part.Move is BoardArt.Move.Right or BoardArt.Move.Left;
+                bool column = slot.Part.Move is BoardArt.Move.Up or BoardArt.Move.Down, bar = slot.Part.Move is BoardArt.Move.Right or BoardArt.Move.Left or BoardArt.Move.Uncover;
                 slot.Pose.Pose(0f, 0f, grown > 0f ? 1f : 0f, column ? 1f : grown, 0f, bar ? 1f : grown);
             }
             return end;

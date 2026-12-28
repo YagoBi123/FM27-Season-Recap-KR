@@ -31,7 +31,7 @@ namespace SeasonReview
             /// <summary>The words stand in the row of the joined plate: one line, without the small pictures and labels, for which there is no room.</summary>
             internal bool Joined;
             internal One Place => One.For(Bare);
-            private float RowText(BoardArt art) => Place.TextX + (Bare ? art.Measure(Head, 800, 13f) + 9f : 0f);   // without her picture the row says who speaks
+            private float RowText(BoardArt art) => Place.TextX + (Bare ? art.Measure(Head, 800, 15f) + 9f : 0f);   // without her picture the row says who speaks
             private float RowRoom(BoardArt art) => Place.PlateW - RowText(art) - One.Edge;
             private float RowDots => Turns > 1 ? 10f + DotStep * Turns : 0f;
 
@@ -43,6 +43,23 @@ namespace SeasonReview
             internal Picture Ground(float scale)
             {
                 var c = Canvas.Empty(Place.PlateW, One.H, scale); float round = (Skin == null ? 10f : Skin.Round) * scale, from = (Place.CardX - Place.PlateX) * scale;
+                if (Row == null && !Urgent && BoardLook.Of(Skin) is { Id: not null } b)
+                {
+                    float corner = b.Id is "road" or "copa" ? 20f : b.Id is "isle" or "coppa" ? 10f : 0f;
+                    int stroke = b.Id == "shield" ? b.Clock : b.Id == "nova" ? 0x02034a : b.Id == "coppa" ? 0x08773d : b.Fill;
+                    for (int y = 0; y < c.H; y++)
+                    {
+                        float v = (y + .5f) / scale;
+                        int ink = v < One.RowY - 1f ? b.Lead : v < One.RowY + 2f ? stroke : b.Foot;
+                        float cut = b.Id == "roar" ? Math.Max(0f, 12f - Math.Min(v, One.H - v)) * scale : 0f;
+                        for (int x = 0; x < c.W; x++)
+                        {
+                            float a = corner > 0f && x > c.W / 2 ? Corner(x, y, c.W, c.H, corner * scale) : Clamp(c.W - x - cut);
+                            c.Put(x, y, ink, a);
+                        }
+                    }
+                    return c.Done();
+                }
                 float Part(int x) => Clamp((x + .5f - from) / (c.W - from));
                 for (int x = 0; x < c.W; x++) { int ink = Skin == null ? Mix(0x160824, 0x241038, Part(x)) : Skin.Plate(Part(x));   // only the row turns to its alarm
                     for (int y = 0; y < c.H; y++) c.Put(x, y, ink, Corner(x, y, c.W, c.H, round)); }
@@ -71,7 +88,15 @@ namespace SeasonReview
             {
                 if (Row != null) { var own = (Voice)MemberwiseClone(); own.Skin = Row; own.Row = null; return own.RowWords(art, scale); }
                 var (size, rows) = Rows(art); var c = Canvas.Empty(Place.PlateW, One.RowH, scale); c.Clear = true; float x = RowText(art), mid = One.RowH / 2f;
-                if (Bare) art.Text(c, Head, 800, 13f, Place.TextX, mid + .356f * 13f, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : Skin.Light ? Skin.Big : Skin.Head >= 0 ? Skin.Ours : Skin.Tag);
+                if (!Urgent && BoardLook.Of(Skin) is { Id: not null } b)
+                {
+                    int bright = Contrast(b.Fill, b.Foot) >= 4.5 ? b.Fill : Contrast(b.Lead, b.Foot) >= 4.5 ? b.Lead : b.OnFoot;
+                    if (Bare) art.Text(c, Head, 800, 15f, Place.TextX, mid + .356f * 15f, bright);
+                    foreach (var r in rows[0]) x = art.Text(c, r.Text, Weight, size, x, mid + .356f * size, r.Kind is 1 or 2 ? bright : b.OnFoot);
+                    for (int i = 0; i < Turns && Turns > 1; i++) c.Disc(RowDotX + DotStep * i, mid, 3f, i == Turn ? bright : Mix(b.Foot, b.OnFoot, .35f));
+                    return c.Done();
+                }
+                if (Bare) art.Text(c, Head, 800, 15f, Place.TextX, mid + .356f * 15f, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : Skin.Light ? Skin.Big : Skin.Head >= 0 ? Skin.Ours : Skin.Tag);
                 foreach (var r in rows[0]) x = art.Text(c, r.Text, Weight, size, x, mid + .356f * size, RunInk(r));
                 for (int i = 0; i < Turns && Turns > 1; i++) c.Disc(RowDotX + DotStep * i, mid, 3f, i == Turn ? Skin == null ? Urgent ? 0xffffff : Pink : White : Mix(RowInk(.9f), White, .35f));
                 return c.Done();

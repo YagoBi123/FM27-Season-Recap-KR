@@ -22,7 +22,7 @@ namespace SeasonReview
 
         private string _lineBroken;
         /// <summary>One unit of a line in panel units: a pixel of a 1920 screen, more on a small one, where the smallest words would fall under 11.5 real pixels.</summary>
-        private static float LineUnit() => Mathf.Max(1f / InFmTextK(), 11.5f / (14f * PpPanelScale()));
+        private static float LineUnit() => Mathf.Max(1f / InFmTextK(), 12f / (14f * PpPanelScale()));
 
         private static LineView MakeLine(VisualElement host)
         {
@@ -234,7 +234,7 @@ namespace SeasonReview
             string score = ScoreText(Math.Max(0, _pkSpoilPh)) + ":" + ScoreText(Math.Max(0, _pkSpoilPa)), kicks = _lineBadgeOf + h + score + a;
             if (_pkUnderOf != kicks || now >= _pkUnderAt) { _pkUnderOf = kicks; _pkUnderAt = now.AddSeconds(2); _pkUnder = PkUnder(m); }
             string under = _pkUnder, key = _lineBadgeOf + h + score + a + under;
-            if (_pkLineKey != key) { _pkLineKey = key; _pkLine = BoardArt.Line1.Shootout(home, NoEmoji(ShortClub(m.home)), h, score, a, away, NoEmoji(ShortClub(m.away))).Below(under); }
+            if (_pkLineKey != key) { _pkLineKey = key; _pkLine = BoardArt.Line1.Shootout(home, NoEmoji(m.home ?? ""), h, score, a, away, NoEmoji(m.away ?? "")).Below(under); }
             var turn = StepLine(_pkLineView ??= MakeLine(_pkCard), _pkLine, LineTone(look), LineUnit() * _mvPk.Pp4Scale, now);
             if (turn == LineTurn.Wait) { _pkNextLook = now.AddMilliseconds(40); return _pkVisible; }
             bool on = turn == LineTurn.Show; float wide = on ? _pkLineView.W * LineUnit() : 0f, high = on ? _pkLineView.High * LineUnit() : 0f;
@@ -293,7 +293,7 @@ namespace SeasonReview
         {
             if (!item.TryGetProperty("line", out var line) || line.ValueKind != JsonValueKind.Object) return null;
             string S(string name) => NoEmoji(PlainPushText(JsonStr(line, name) ?? "")).Trim();
-            string tab = S("tab"), who = S("name"), minute = S("min"), note = S("note"), score = S("score"), home = NoEmoji(ShortClub(S("home"))), away = NoEmoji(ShortClub(S("away")));
+            string tab = S("tab"), who = S("name"), minute = S("min"), note = S("note"), score = S("score"), home = NoEmoji(S("home") ?? ""), away = NoEmoji(S("away") ?? "");
             bool warn = line.TryGetProperty("warn", out var w) && w.ValueKind == JsonValueKind.True; if (tab == "") return null;
             string under = S("under");
             return (h, a) => BoardArt.Line1.Big(tab, warn, who, minute, note, h, home, score, a, away).Below(under);

@@ -632,7 +632,12 @@
     if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; CAP.shownAt = 0; CAP.waitAt = 0; CAP.dropAt = 0; }
     // dip-talk-v1: the score has just gone back, so a line about the lead it gave leaves at once, read or not
     var gs = Y.state && Y.state.gs, off = gs && (gs.dip || gs.cut), stale = function (t, w) { return !!off && w <= off.at && off.at - w < 120000 && Y.ov3 && Y.ov3.scoreTalk && Y.ov3.scoreTalk(t); };
-    if (CAP.item && !CAP.goal && stale(CAP.lastText, CAP.lastBeatAt)) { CAP.item = null; CAP.until = CAP.shownAt = 0; }
+    // A retraction outranks the read timer. Never let the same feed item reclaim the empty slot.
+    if (CAP.waitAt && off && CAP.waitAt <= off.at && off.at <= now && now - off.at < 120000) {
+      CAP.dropAt = CAP.waitAt;
+      CAP.waitSince = CAP.waitAt = 0;
+    }
+    if (CAP.item && !CAP.goal && !CAP.retraction && stale(CAP.lastText, CAP.lastBeatAt)) { CAP.item = null; CAP.until = CAP.shownAt = 0; }
     // 화면을 읽을 시간을 보장하더라도 이미 정정된 대사를 붙들지 않는다.
     if (CAP.item && CAP.said7 && CAP.said7.item === CAP.item && (!Y.said7 || !Y.said7.valid(CAP.said7.id))) {
       CAP.item = CAP.said7 = null;
@@ -655,6 +660,8 @@
     if (txt) txt = txt.replace(/&lt;|&gt;|<|>/g, ' ').replace(/\s+/g, ' ').trim();
     if (txt) txt = txt.replace(/^\d{1,3}(?:\+\d+)?['′]\s*,?\s*(?=\S)/, '');   // the caption's own label already says the minute
     // cap-read-v1: the line on show is still being read: it stays, whatever the feed now holds
+    var retraction = !!ev && /^(varus|varthem)$/.test(ev.k);
+    if (txt && !retraction && stale(txt, at)) { CAP.dropAt = at; txt = ''; }
     var same = at === CAP.lastBeatAt && txt === CAP.lastText;
     var spent = now - at >= 15000 + (same ? CAP.slack || 0 : 0);
     if ((capBusy(now, capRead(CAP.lastText)) && (!same || spent)) || (HOLD.on && CAP.item && !same)) {
@@ -665,7 +672,7 @@
       return;
     }
     if (!same && txt && CAP.waitAt === at && now - CAP.waitSince > 6000) CAP.dropAt = at;   // waited too long: its moment has passed
-    if (txt && CAP.dropAt === at && !same) txt = '';
+    if (txt && CAP.dropAt === at && !same && !retraction) txt = '';
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
         at > now || spent || /승리\s*확률/.test(txt)) {
@@ -674,6 +681,7 @@
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
       CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt)); CAP.local = ''; CAP.cells = cells; CAP.shownAt = now; CAP.slack = 0;
+      CAP.retraction = retraction;
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: ovTime('cap', 15, 5, 30), goalPin: !!ev.goal, urgent: false };
       CAP.said7 = ev.said7 ? { id: ev.said7, item: CAP.item } : null;
@@ -2337,7 +2345,7 @@
       if (close) star('near', '한 골 남은 선수', ln(close.name) + ' 시즌 ' + num(close.goals) + '골', (num(close.goals) + 1) + '호 골까지 1골', [{ v:String(num(close.goals)), k:'시즌 골', hi:true }], close, { pic:picSolo(d, close, num(close.goals), '시즌 골', [], { goal:num(close.goals) + 1 }) });
     }
     // ㊼ today's eleven against the last one
-    if (min <= 28 && S.lastXi) {
+    if (min <= 28 && S.lastXi && us === 0 && th === 0) {
       var xi = men.filter(function (p) { return p.on == null; }).map(function (p) { return cn(p.name); }), fresh = xi.filter(function (n) { return S.lastXi.indexOf(n) < 0; });
       if (xi.length === 11) star('xi', '오늘 선발', fresh.length ? '지난 경기에서 ' + fresh.length + '명 바뀜' : '지난 경기와 같은 11명', fresh.length ? boardText(fresh.slice(0,3).map(ln).join(', ') + (fresh.length > 3 ? ' 외' : ''),40) : '', [], null, { pips:{ n:11, on:11 - fresh.length } });
     }

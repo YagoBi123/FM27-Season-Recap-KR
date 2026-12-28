@@ -38,7 +38,9 @@ namespace SeasonReview
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule, CaptionRow;
             public readonly Label[] CaptionOptions = new Label[4];
-            public Label Look, Group, Page, Status, Arrange;
+            public Label Look, Group, Page, Status, Arrange, Title, StyleName, CaptionTitle, Back, Next;
+            public string Palette;
+            public VisualElement Rail0, Rail1, Rail2, Knob0, Knob1, Knob2;
             public VisualElement Icon;
             public readonly Label[] Chip = new Label[4], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
@@ -94,7 +96,7 @@ namespace SeasonReview
             if (q == null || !_quickOn) return;
             if (q.ScreenW != Screen.width || q.ScreenH != Screen.height ||
                 !Mathf.Approximately(q.K, PpPanelScale())) { DropQuick(); return; }
-            if (changed) PaintQuick(q);
+            if (changed || q.Palette != PieceId("other")) PaintQuick(q);
             if (q.Pending && !InFmCfg.QuickBusy)
             {
                 q.Pending = false;
@@ -190,7 +192,7 @@ namespace SeasonReview
         private const float QuickClosedW = 136f;
 
         // qk-icon-v1: three slider rails with knobs, drawn from boxes (no texture to load), gold like the chips.
-        private static VisualElement QuickSliders(VisualElement parent, float u, float x, float y)
+        private static VisualElement QuickSliders(VisualElement parent, float u, float x, float y, QuickView q = null)
         {
             var icon = QuickBox(parent, u, x, y, 24, 37);
             icon.pickingMode = PickingMode.Ignore;
@@ -203,6 +205,13 @@ namespace SeasonReview
                 rail.pickingMode = PickingMode.Ignore;
                 var knob = QuickBox(icon, u, knobs[i] - 2.8f, rows[i] - 2.8f, 5.6f, 5.6f);
                 knob.pickingMode = PickingMode.Ignore;
+                if (q != null) {
+                    if (q != null) {
+                    if (i == 0) { q.Rail0 = rail; q.Knob0 = knob; }
+                        else if (i == 1) { q.Rail1 = rail; q.Knob1 = knob; }
+                        else { q.Rail2 = rail; q.Knob2 = knob; }
+                }
+                }
                 knob.style.backgroundColor = new StyleColor(back);
                 knob.style.borderTopWidth = knob.style.borderBottomWidth = knob.style.borderLeftWidth = knob.style.borderRightWidth = new StyleFloat(1.7f * u);
                 knob.style.borderTopColor = knob.style.borderBottomColor = knob.style.borderLeftColor = knob.style.borderRightColor = new StyleColor(gold);
@@ -222,7 +231,7 @@ namespace SeasonReview
         private Label QuickLabel(VisualElement parent, float u, float x, float y, float w, float h,
             string text, float font, Color colour, bool center = false)
         {
-            var b = GoalLabel(text, font * u, colour, bold: true);
+            var b = GoalLabel(text, Mathf.Max(12f, font) * u, colour, bold: true);
             b.pickingMode = PickingMode.Ignore;
             b.enableRichText = false;
             CaptionRect(b, x * u, y * u, w * u, h * u);
@@ -270,8 +279,8 @@ namespace SeasonReview
             q.Head = QuickBox(q.Box, u, 0, 0, QuickClosedW, 37);
             // qk-icon-v1 (jacob 12-18 picked C '아이콘만' + '가로 좀 줄여도'): a drawn slider icon + 빠른 설정 only while folded;
             // the style's name shows in the header once it is open. Folded width 183 → 136.
-            q.Icon = QuickSliders(q.Head, u, 8, 0);
-            QuickLabel(q.Head, u, 35, 0, 69, 37, "빠른 설정", 14, QuickText);
+            q.Icon = QuickSliders(q.Head, u, 8, 0, q);
+            q.Title = QuickLabel(q.Head, u, 35, 0, 69, 37, "빠른 설정", 14, QuickText);
             q.Look = QuickLabel(q.Head, u, 112, 0, 134, 37, "", 12f, QuickMute);
             q.Arrow = QuickLabel(q.Head, u, 107, 0, 21, 37, "∨", 13, QuickText, true);
             QuickBind(q, q.Head, () => _mvQuick.PressQuick(q.X, q.Y));
@@ -289,7 +298,7 @@ namespace SeasonReview
             QuickBind(q, q.Close, () => ExpandQuick(q, false));
             q.Rule = QuickBox(b, u, 12, 0, 298, 1);
             q.Rule.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .18f));
-            QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
+            q.StyleName = QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
             for (int i = 0; i < q.Chip.Length; i++)
             {
                 int slot = i;
@@ -300,9 +309,9 @@ namespace SeasonReview
             }
 
             q.Group = QuickLabel(b, u, 13, 72, 185, 27, QuickPages[0].Title, 12, QuickMute);
-            var back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
+            var back = q.Back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
             q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0].Page, 12, QuickText, true);
-            var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
+            var next = q.Next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
             back.style.backgroundColor = next.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .09f));
             Round(back, 5 * u); Round(next, 5 * u);
             QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + QuickPages.Length - 1) % QuickPages.Length; PaintQuick(q); PlaceQuick(q); });
@@ -317,7 +326,7 @@ namespace SeasonReview
                 QuickBind(q, cell, () => QuickChange(q, null, QuickIndex(q.PageIndex, slot)));
             }
             q.CaptionRow = QuickBox(b, u, 12, 216, 298, 32);
-            QuickLabel(q.CaptionRow, u, 1, 0, 62, 32, "비서 자리", 12f, QuickMute);
+            q.CaptionTitle = QuickLabel(q.CaptionRow, u, 1, 0, 62, 32, "비서 자리", 12f, QuickMute);
             for (int i = 0; i < QuickCaptionPlaces.Length; i++)
             {
                 string where = QuickCaptionPlaces[i];
@@ -338,23 +347,57 @@ namespace SeasonReview
 
         private void PaintQuick(QuickView q)
         {
-            Color accent = P4Rgb(0xFFCA64);
-            var tile = new StyleColor(P4Rgb(0x273644));
-            q.Box.style.backgroundColor = new StyleColor(P4Rgb(0x121C28));
-            P4Show(q.Look, q.Open);   // qk-icon-v1: style shows only when open
+            q.Palette = PieceId("other");
+            var look = PushLook(FamilyLook("other"));
+            Color accent = look.Accent, onAccent = P4Contrast(accent);
+            Color On(Color ink, Color ground) => EnsureContrast(ink, ground, 4.5f, RelLum(ground) >= .179f);
+            var head = new StyleColor(On(look.HeadText, look.Head));
+            var signal = On(look.HeadAccent, look.Head);
+            var tile = new StyleColor(look.Cell);
+            var onTile = On(look.Text, look.Cell);
+            var quiet = new StyleColor(On(look.Dim, look.Bg));
+            var active = Color.Lerp(look.Cell, accent, .17f);
+            var activeInk = new StyleColor(On(look.Text, active));
+            var activeMark = new StyleColor(On(accent, active));
+            float corner = Mathf.Min(look.Radius, 6f) * q.U;
+            q.Box.style.backgroundColor = new StyleColor(look.Head);
+            Round(q.Box, corner);
+            q.Title.style.color = q.Arrow.style.color = head;
+            q.Look.style.color = new StyleColor(signal);
+            void Slider(VisualElement rail, VisualElement knob)
+            {
+                rail.style.backgroundColor = new StyleColor(signal);
+                knob.style.backgroundColor = new StyleColor(look.Head);
+                P4Border(knob, 1.7f * q.U, signal);
+            }
+            Slider(q.Rail0, q.Knob0); Slider(q.Rail1, q.Knob1); Slider(q.Rail2, q.Knob2);
+            P4Show(q.Look, q.Open);
             q.Look.text = QuickNames[_quickLook];
             if (!q.Open) return;
+            q.Min.style.color = q.Close.style.color = head;
+            q.Body.style.backgroundColor = new StyleColor(look.Bg);
+            q.Body.style.borderBottomLeftRadius = q.Body.style.borderBottomRightRadius = new StyleLength(corner);
+            q.Rule.style.backgroundColor = new StyleColor(look.Rim);
+            q.Status.style.color = q.Group.style.color = q.StyleName.style.color = q.CaptionTitle.style.color = quiet;
+            q.Page.style.color = new StyleColor(look.Text);
+            q.Back.style.color = q.Next.style.color = new StyleColor(onTile);
+            q.Back.style.backgroundColor = q.Next.style.backgroundColor = tile;
+            q.Arrange.style.backgroundColor = new StyleColor(accent);
+            q.Arrange.style.color = new StyleColor(onAccent);
+            Round(q.Arrange, corner); Round(q.Back, corner); Round(q.Next, corner);
             for (int i = 0; i < q.Chip.Length; i++)
             {
+                Round(q.Chip[i], corner);
                 q.Chip[i].style.backgroundColor = i == _quickLook ? new StyleColor(accent) : tile;
-                q.Chip[i].style.color = new StyleColor(i == _quickLook ? QuickInk : QuickText);
+                q.Chip[i].style.color = new StyleColor(i == _quickLook ? onAccent : onTile);
             }
             P4Show(q.CaptionRow, q.PageIndex == 0);
             for (int i = 0; i < QuickCaptionPlaces.Length; i++)
             {
                 bool selected = QuickCaptionPlaces[i] == _quickWhere;
+                Round(q.CaptionOptions[i], corner);
                 q.CaptionOptions[i].style.backgroundColor = selected ? new StyleColor(accent) : tile;
-                q.CaptionOptions[i].style.color = new StyleColor(selected ? QuickInk : QuickText);
+                q.CaptionOptions[i].style.color = new StyleColor(selected ? onAccent : onTile);
             }
             int body = QuickHeight(q) - 37;
             q.Box.style.height = QuickHeight(q) * q.U;
@@ -369,9 +412,11 @@ namespace SeasonReview
                 if (index < 0) continue;
                 q.Names[i].text = QuickItems[index].Name;
                 bool on = (_quickMask & (1 << index)) != 0;
-                q.Cells[i].style.backgroundColor = on ? new StyleColor(P4Rgb(0x204443)) : tile;
+                Round(q.Cells[i], corner);
+                q.Cells[i].style.backgroundColor = on ? new StyleColor(active) : tile;
+                q.Names[i].style.color = on ? activeInk : new StyleColor(onTile);
                 q.State[i].text = on ? "켬" : "끔";
-                q.State[i].style.color = new StyleColor(on ? QuickMint : QuickMute);
+                q.State[i].style.color = on ? activeMark : new StyleColor(On(look.Dim, look.Cell));
             }
         }
 

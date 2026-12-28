@@ -9,7 +9,7 @@ namespace SeasonReview
     /// It works on what a scene has just drawn: what lies beyond the edge is cut off, so no scene knows of it.</summary>
     internal static class CastEnter
     {
-        internal const float Takes = .55f, Ahead = .35f, Late = Takes - Ahead;   // the scene waits, its own way in behind it, until the card is open; then it goes on: a figure that counts is read first
+        internal const float Takes = .49f, Ahead = .42f, Late = Takes - Ahead;   // the scene waits, its own way in behind it, until the card is open; then it goes on: a figure that counts is read first
         internal enum Way { None, Bolt, Blocks, Roll, Slant, Bend, Rise }
         internal readonly record struct Look(Way Way, int From, int To, float Lean = 0f);
 
@@ -57,7 +57,7 @@ namespace SeasonReview
         {
             float ground = Seg(t, 0f, .1f);
             for (int i = 0; i < k.Shapes.Count; i++) { var s = k.Shapes[i]; s.A *= ground; k.Shapes[i] = s; }
-            float When(float at) => Ease(t, .04f + .2f * Math.Clamp((at - x) / w, 0f, 1f), .3f);
+            float When(float at) => Ease(t, .02f + .07f * Math.Clamp((at - x) / w, 0f, 1f), .4f);
             for (int i = 0; i < k.Words.Count; i++) { var one = k.Words[i]; float q = When(Left(one)); one.Y += (1f - q) * one.Size * 1.05f; one.A *= q; k.Words[i] = one; }
             for (int i = 0; i < k.Pictures.Count; i++) { var one = k.Pictures[i]; one.A *= When(one.X); k.Pictures[i] = one; }
         }
