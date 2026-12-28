@@ -158,7 +158,7 @@
       try { const c = kept && kept.S === S && kept.key === key ? kept.c : K.read(S, key, null, 0); kept = { S, key, c }; const h = DRAW[key](c, look || 'now'); return h ? '<div class="scn scn-' + key + ' l-' + (look || 'now') + '">' + h + '</div>' : null; } catch (e) { console.warn('[scene]', key, e); return null; }
     }
     function run(v, S, key, look) {
-      const el = v.querySelector('.scn'); if (!el) return;
+      const el = v.querySelector('.scn:not(.scn-tabs)'); if (!el) return;
       el.addEventListener('click', e => {
         const b = e.target.closest('[data-scn],[data-scn-more]'); if (!b || !el.contains(b)) return; e.stopPropagation();
         const k = b.dataset.scn; if (k) { pick[key] = k; pick.more = ''; } else pick.more = pick.more === b.dataset.scnMore ? '' : b.dataset.scnMore;
@@ -231,6 +231,6 @@
 .scn+.scn-fold.l-note{margin-top:26px!important}
 @container (max-width:900px){.scn .scn-w{grid-template-columns:minmax(0,1fr)}.scn-m small{display:none}}
 #view-review .scn-fold{display:flex;align-items:center;gap:10px;width:100%;flex:none;margin:0 0 14px;padding:13px 18px;border:1px solid var(--da-edge);border-radius:10px;background:var(--da-card);color:var(--da-text);font:inherit;text-align:left;cursor:pointer;min-height:0}#view-review .scn-fold:hover{border-color:var(--da-dim)}#view-review .scn-fold:focus-visible{outline:2px solid var(--da-gold)}.scn-fold small{color:var(--da-dim);font-size:max(12px,.92em)}.scn-fold::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;border:solid var(--da-dim);border-width:0 2px 2px 0;transform:rotate(45deg)}.scn-fold[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}`.replace(/(^|[{},]\s*)(\.scn|:is\(\.scn,)/gm, '$1#view-review $2').replace(/,#view-review \.scn\+/g, ',.scn+');
-    return { css, draw, run };
+    return { css, draw, run, logo, club, head };
   };
 })();

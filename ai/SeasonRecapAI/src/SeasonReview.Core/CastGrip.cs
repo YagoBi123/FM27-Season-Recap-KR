@@ -85,7 +85,7 @@ namespace SeasonReview
             if (shares) { var corner = _places["corner"]; at = (corner.X, corner.Y, at.Z); }
             float z = Math.Min(Math.Clamp(at.Z, Smallest, Largest), Math.Min(wide / first.W, high / first.H)), h = first.H * z;
             float x = float.IsNaN(at.X) ? first.X : at.X, edge = float.IsNaN(at.Y) ? low ? first.Y + first.H : first.Y : at.Y, y = low ? edge - h : edge;
-            if (shares) (x, y) = Beside(In(x, wide - first.W * z), In(y, high - h), first.W * z, h, wide, high);
+            if (shares || scene is CastGoal { Turf: not null }) (x, y) = Beside(In(x, wide - first.W * z), In(y, high - h), first.W * z, h, wide, high);
             float dx = In(x, wide - first.W * z) - first.X * z, dy = In(y, high - h) - first.Y * z;
             if (Math.Abs(dx - scene.Dx) < .05f && Math.Abs(dy - scene.Dy) < .05f && Math.Abs(z - scene.Z) < .001f) return false;
             scene.Dx = dx; scene.Dy = dy; scene.Z = z; return true;

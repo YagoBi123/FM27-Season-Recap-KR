@@ -463,7 +463,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var list = [];
     if (v && S.view === 'now') {
       var stop = v.querySelector(':scope > .pk, :scope > .wh, :scope > .nb, :scope > .ih, :scope > .fcho, :scope > .nvh, :scope > .cph, :scope > .own-wait, :scope > .prs-wait, :scope > .h642, :scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .g61');
-      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
+      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box,.rr-bar') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
       [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
     }
@@ -807,7 +807,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (e.key === 'Escape' && $('v6morep') && !$('v6morep').hidden) { closeMore(true); e.preventDefault(); return; }
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
-    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card,#yb-share-panel[open]')) return;   // recshow-v1: not under 감상 모드
+    if (document.querySelector('.whn-ov,.pvf-ov,.rr-ov,.sy-ov,.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card,#yb-share-panel[open]')) return;   // recshow-v1: not under 감상 모드
     if (a && a.closest && a.closest('#v6bar,#v6sub') && roomOf(curKey())?.k === 'rec' && a.hasAttribute('data-v6tab') && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
       var peers = Array.from(a.parentNode.querySelectorAll('button[data-v6tab]'));
       var index = e.key === 'Home' ? 0 : e.key === 'End' ? peers.length - 1 : (peers.indexOf(a) + (e.key === 'ArrowLeft' ? -1 : 1) + peers.length) % peers.length;

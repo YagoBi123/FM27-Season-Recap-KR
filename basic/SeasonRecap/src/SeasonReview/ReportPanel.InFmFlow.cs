@@ -148,11 +148,14 @@ namespace SeasonReview
             if (_deskBreak && !_deskHalf) return null;   // only the 비서 speaks: no card of the running match in a break
             // The 6-second incident interrupts the current view without stealing its pin.
             if (_deskStripEnabled && _deskStripUntil > now && !(_deskStripGoal && GoalPlateUp)) return _boardFlash;   // the plate itself says it
+            // ov-order-v1 (12-28 "어지럽지않게"): GOAL, the scorer card and a new page of the 정보판 all moved within one second. The page of the goal turns when the plate is gone.
+            bool plate = _deskStoryNew && _deskStoryGoal && _deskStoryUntil > now && GoalPlateUp;
+            if (plate && _deskStoryUntil < now.AddSeconds(8)) _deskStoryUntil = now.AddSeconds(8);
             int count = _boardCount + 3;   // the page's cards, the note, and without a page the two the plugin makes itself
             if (_deskQuiet)
             {
                 _deskPinned = false;
-                if (_deskStoryUntil > now && _boardNote?.Major == true) return _boardNote;
+                if (!plate && _deskStoryUntil > now && _boardNote?.Major == true) return _boardNote;
                 for (int i = 0; i < _boardCount; i++) if (BoardPage(i, now)?.Major == true) return _boardCards[i];
                 return null;
             }
@@ -169,6 +172,7 @@ namespace SeasonReview
             }
             if (current == null) _deskPinned = false;
             if (_deskPinned) return current;
+            if (plate && current != null) return current;
             if (_deskHold && current != null) return current;   // pause-keep-v1: no turn while the user has stopped FM; a dot still works
             if (current != null && now < _boardHold && !(_deskStoryNew && _deskStoryUntil > now && _boardNote?.Major == true)) return current;
             if (current != null && !Calm(now, CalmBoard) && BoardMayWait(now) && !(_deskStoryNew && _deskStoryUntil > now && _boardNote?.Major == true)) return current;   // calm-v1

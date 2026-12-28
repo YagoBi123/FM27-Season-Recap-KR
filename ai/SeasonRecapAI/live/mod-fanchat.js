@@ -1892,7 +1892,7 @@
       if (x.who) C.varReplies[x.who.nick] = Date.now() + 30000;
       return false;
     });
-    C.hl = C.hl.filter(keep);
+    C.hl = C.hl.filter(keep); if (C.fl) C.fl = C.fl.filter(keep);
     if (C.tick && C.tick.length) tickReset(C.tick.filter(keep), C.tkOpen);
     if (C.alq) C.alq = C.alq.filter(keep);
     if (C.dqRead && !keep(C.dqRead)) C.dqRead = null;
@@ -2248,6 +2248,7 @@
       if (C.pso) s.pso = C.pso;
       econSettle(s); } catch (e) { Y.diag('fanchat', e); } }, 5000); })(0);
     highlight('🏁', '경기 종료 ' + hsc(s.us, s.ts)); setTimeout(function () { fcSave(true); }, 30000);
+    linesSave(); setTimeout(function () { if (C === room) linesSave(); }, 45000);   // the second time with what was said after the whistle
   }
   // Last gate before pump's priority goal path. Timers from an earlier phase may still enqueue work.
   function phaseQueue(now) {
@@ -2319,14 +2320,14 @@
     try { Y.saveJson(ST_KEY, { id: C.id, at: now, roster: R, msgs: C.msgs.slice(-60).map(function (x) { var o = { html: x.html, at: x.at, t: x.t, id: x.id }; if (x.qa) o.qa = x.qa; if (x.rid) o.rid = x.rid; if (x.sys) o.sys = x.sys; if (x.dq) { o.dq = x.dq; if (x.am) { o.am = x.am; o.yt = x.yt; } if (x.rg) o.rg = x.rg; } if (x.blk) o.blk = x.blk; if (x.sub) o.sub = x.sub; if (x.px) o.px = x.px; if (x.re) o.re = x.re; if (x.who) { var wi = C.roster.indexOf(x.who); o.w = wi >= 0 ? wi : ix[x.who.nick + '|' + (x.who.staff || '')]; } return o; }), ccNick: C.ccNick || '',
       tick: C.tick, tkOpen: C.tkOpen,
       so: C.so || 0, pso: C.pso || 0, pkQuiet: !!C.pkQuiet, ftKind: C.ftKind, waitPk: !!C.waitPk, overAt: C.overAt, post: C.post,
-      dons: C.dons, hl: C.hl, banned: C.banned, total: C.total, prev: C.prev, seen: C.seen, mood: C.mood, hype: C.hype, viewers: C.viewers, vBase: C.vBase, pred: C.pred, predP: C.predP, mid: C.mid || 0, over: !!C.over, econ: C.econ, donSum: C.donSum || 0, settled: C.settled || 0, entered: C.entered || {}, evd: C.evd || undefined, pxd: C.pxd || undefined, dqN: C.dqN || 0, dqSum: C.dqSum || 0, dqC: C.dqC || 0, dqPg: C.dqPg || undefined, dqBig: C.dqBig || 0, dqAt: C.dqAt || 0, dpSaid: C.dpSaid || 0, ctx: { momOf: C.ctx.momOf } }); } catch (e) { }
+      dons: C.dons, hl: C.hl, fl: C.fl, banned: C.banned, total: C.total, prev: C.prev, seen: C.seen, mood: C.mood, hype: C.hype, viewers: C.viewers, vBase: C.vBase, pred: C.pred, predP: C.predP, mid: C.mid || 0, over: !!C.over, econ: C.econ, donSum: C.donSum || 0, settled: C.settled || 0, entered: C.entered || {}, evd: C.evd || undefined, pxd: C.pxd || undefined, dqN: C.dqN || 0, dqSum: C.dqSum || 0, dqC: C.dqC || 0, dqPg: C.dqPg || undefined, dqBig: C.dqBig || 0, dqAt: C.dqAt || 0, dpSaid: C.dpSaid || 0, ctx: { momOf: C.ctx.momOf } }); } catch (e) { }
   }
   function stLoad(id) { var R = Y.loadJson(ST_KEY, null); return R && R.id === id && Date.now() - (R.at || 0) < 30 * 60000 && R.roster && R.roster.length ? R : null; }
   function stApply(R) {
     var beforeAsk = C.prev && C.prev.coAsk;
     if (beforeAsk && !sameAsk(beforeAsk, R.prev && R.prev.coAsk)) unlinkAsk(beforeAsk);
     C.roster = R.roster; C.ccNick = R.ccNick || ''; C.msgs = (R.msgs || []).map(function (o) { var x = { html: o.html, at: o.at, t: o.t, id: o.id }; if (o.qa) x.qa = o.qa; if (o.rid) x.rid = o.rid; if (o.sys) x.sys = o.sys; if (o.dq) { x.dq = o.dq; if (o.am) { x.am = o.am; x.yt = o.yt; } if (o.rg) x.rg = o.rg; } if (o.blk) x.blk = o.blk; if (o.sub) x.sub = o.sub; if (o.px) x.px = o.px; if (o.re) x.re = o.re; if (o.w != null && R.roster[o.w]) x.who = R.roster[o.w]; return x; }).filter(function (x) { return x.sys || x.who; });
-    ['so', 'pso', 'pkQuiet', 'ftKind', 'waitPk', 'overAt', 'post', 'dons', 'hl', 'banned', 'total', 'prev', 'seen', 'mood', 'hype', 'viewers', 'vBase', 'pred', 'predP', 'mid', 'over', 'econ', 'donSum', 'settled', 'entered', 'evd', 'pxd', 'dqN', 'dqSum', 'dqC', 'dqPg', 'dqBig', 'dqAt', 'dpSaid'].forEach(function (k) { if (R[k] != null) C[k] = R[k]; });
+    ['so', 'pso', 'pkQuiet', 'ftKind', 'waitPk', 'overAt', 'post', 'dons', 'hl', 'fl', 'banned', 'total', 'prev', 'seen', 'mood', 'hype', 'viewers', 'vBase', 'pred', 'predP', 'mid', 'over', 'econ', 'donSum', 'settled', 'entered', 'evd', 'pxd', 'dqN', 'dqSum', 'dqC', 'dqPg', 'dqBig', 'dqAt', 'dpSaid'].forEach(function (k) { if (R[k] != null) C[k] = R[k]; });
     if (tickMode()) C.msgs = C.msgs.filter(tickKeepRow);
     tickReset(tickMode() && Array.isArray(R.tick) ? R.tick : [], R.tkOpen);
     if (C.prev && C.prev.bf) C.stake = C.prev.bf.stake || null;
@@ -2688,10 +2689,41 @@
     if (j.qa) msg.qa = j.qa;
     if (j.ask) { msg.t = j.ask.min; j.ask.row = msg.id; C.prev.coAsk = j.ask; FEED_AT = 0; }
     C.msgs.push(msg); if (msg.who && !j.qa && !j.book && !j.staff && Y.chatLive) try { Y.chatLive.heard(msg, C); } catch (e) { }   /* chatlive-v1 */
+    lineKeep(msg, j);
     if (msg.sys === 'goal' || msg.sys === 'conc') C.gpin = msg;   /* qa522r-v1 */
     if (!feed() && j.ask) C.prev.coAsk = null;   // Never link a line the overlay could not receive.
     C.total++; if (!j.staff) achAdd('chat', 1); trimMsgs();
     if (C.hl[0] && !C.hl[0].best && msg.who && msg.who.per === 'jjin' && msg.html) C.hl[0].best = msg.html;
+  }
+
+  // year-line-v1 (jacob 12-28 '올해의 한마디'): up to three chat lines of every match stay with the save, for the season recap (mod-seasonturn.js, mod-seasonstory.js).
+  // Fans' own words at a goal, a red card or the final whistle; a goal that is taken back takes its lines with it. careerKey 'fanlines' = { list: [match], pick: { 'season|club': key } }
+  var LINE_SIT = /^(goal|conc|late|redU|redT|cupWin|ft[WDL])$/, LINE_MAX = 200;
+  function lineKeep(m, j) {
+    try {
+      if (C.rep || !m.who || m.who.staff || m.sys || j.qa || j.re || j.mem || j.echo || j.demo || /^(rival|mom|troll|bj|mgr)$/.test(m.who.per) || !LINE_SIT.test(j.sit || '')) return;
+      var x = String(m.html || '').replace(/<i class="fc-mem">[^]*?<\/i>/g, '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), L = C.fl || (C.fl = []);
+      if (x.length < 7 || x.length > 30 || (x.match(/[가-힣]/g) || []).length < 5 || /(.)\1{4}/.test(x) || L.some(function (o) { return o.x === x; })) return;
+      L.push({ n: m.who.nick, x: x, m: m.t || 0, sit: j.sit, rid: m.rid });
+      if (L.length > 30) { var i = L.findIndex(function (o) { return o.m < 75 && !/^ft/.test(o.sit); }); L.splice(i < 0 ? 0 : i, 1); }
+    } catch (e) { }
+  }
+  // the three of a match: said late, about what decided it, in a readable length; one per fan and no more than two of one moment
+  function linePick(L, us, ts) {
+    var way = us > ts ? /^(goal|late|cupWin|ftW)$/ : us < ts ? /^(conc|redU|ftL)$/ : /^(goal|conc|late|ftD)$/, out = [];
+    L.map(function (o, i) { return { o: o, v: (way.test(o.sit) ? 40 : 0) + (/^(ft|cupWin)/.test(o.sit) ? 14 : Math.min(30, o.m / 3)) + (o.x.length > 9 && o.x.length < 22 ? 12 : 0) + i / 100 }; }).sort(function (a, b) { return b.v - a.v; })
+      .forEach(function (q) { if (out.length < 3 && !out.some(function (p) { return p.n === q.o.n; }) && out.filter(function (p) { return p.sit === q.o.sit && Math.abs(p.m - q.o.m) < 4; }).length < 2) out.push(q.o); });
+    return out;
+  }
+  function linesSave() {
+    try {
+      var d = Y.state && Y.state.data, s = C && C.snap, id = String(C && C.id || '').split('|'), lm = d && d.liveMatch && d.liveMatch.match;
+      if (!d || !s || C.lost || !C.fl || !C.fl.length || C.rep || noPay() || (TIMER && !LEAD) || id.length < 3 || /친선/.test(lm && [lm.date, lm.home, lm.away].join('|') === C.id && lm.comp || '')) return;
+      var P = linePick(C.fl, +s.us || 0, +s.ts || 0); if (!P.length) return;
+      var k = Y.careerKey(d, 'fanlines'), F = Y.loadJson(k, null) || {}, day = id[0].slice(0, 10), o = s.mh ? id[2] : id[1]; F.list = (F.list || []).filter(function (g) { return g && !(g.d === day && g.o === o); });
+      F.list.push({ d: day, o: o, h: s.mh ? 1 : 0, gf: +s.us || 0, ga: +s.ts || 0, sea: d.season || '', c: d.club || '', L: P.map(function (q) { return [q.n, q.x, q.m, q.sit]; }) });
+      if (F.list.length > LINE_MAX) F.list = F.list.slice(-LINE_MAX); Y.saveJson(k, F);
+    } catch (e) { Y.diag('fanchat-lines', e); }
   }
 
   // The panel over the game (another window) shows the newest lines: written here, read there.

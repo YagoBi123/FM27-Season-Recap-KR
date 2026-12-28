@@ -1284,7 +1284,7 @@ namespace Yagobi
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
             {
-                try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
+                try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { } WhyHidden();   // why-v1
                 return;
             }
             if (m.Msg == 0x001A || m.Msg == 0x031A || m.Msg == 0x0015 || m.Msg == 0x0320 || m.Msg == 0x007E || m.Msg == 0x0219 || m.Msg == 0x0218 || m.Msg == 0x02B1) NoteBroadcast(ref m);
@@ -1647,6 +1647,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (WinMessage(message)) { }
+                else if (WhyMessage(message)) { }   // why-v1
                 else if (message == "kbd:on") { _kbdWant = true; WinNoAct(false); if (Layered && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("전환: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
                 else if (message == "kbd:off") { _kbdWant = false; if (Layered && GetForegroundWindow() != Handle) WinNoAct(true); }
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
@@ -2138,7 +2139,7 @@ namespace Yagobi
         private void ShowWaiting()
         {
             if (!_ready) return;
-            _web.CoreWebView2.NavigateToString(WaitingPage);
+            _web.CoreWebView2.NavigateToString(WaitingHtml());   // why-v1
             _retry.Start();
         }
 
@@ -2580,9 +2581,9 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .d .ua button{display:inline-block;margin-top:4px}.d #d2{border-color:#e5484d;color:#fca5a5}.d small{display:block;margin-top:8px;color:#8b95a5;font-size:12px}
 </style>
 <div class=tb id=tb><span>Yagobi</span><button onclick=""yPost('win:min')"" title='최소화'>&#8211;</button><button onclick=""yPost('win:max')"" title='크게 / 원래대로'>&#9633;</button><button class=x onclick=""yPost('win:close')"" title='닫기'>&#10005;</button></div>
-<div class=c><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
+<div class=c><div id=wt><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
 <span class=dot><i></i>연결 대기 중</span>
-<ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
+<ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol></div><div id=why></div>
 <div class=n id=un></div>
 <div class=of id=of><b>그동안 기록 보기</b><small>FM 없이도 마지막으로 본 기록을 그대로 열어요</small><div id=ofl></div></div>
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
@@ -2612,6 +2613,8 @@ document.getElementById('rpt').onclick=function(){var b=this;b.disabled=true;b.t
 window.yFbMade=function(r){var b=document.getElementById('rpt'),n=document.getElementById('rn');b.disabled=false;b.textContent='🐞 오류 신고';n.style.display='block';n.innerHTML=r.ok?'✅ <b>'+r.name+'</b> 파일을 만들었어요 (문서 › 야고비 오류 신고 폴더, 방금 열렸어요).<br>열린 GitHub 양식에 무슨 일이 있었는지 적고, 맨 아래 칸에 이 파일을 끌어다 놓은 뒤 <b>Create</b>를 누르면 끝이에요.':'⚠️ '+(r.why||'파일을 만들지 못했어요')+'. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'};
 document.getElementById('dlt').onclick=function(){var d=document.getElementById('d');d.style.display=d.style.display=='block'?'none':'block'};
 function yDel(all){document.getElementById('d1').disabled=document.getElementById('d2').disabled=true;document.getElementById('dn').textContent='삭제 화면을 여는 중…';yPost(all?'app:uninstall:all':'app:uninstall')}
+/*why*/
+if(window.YGWhy)YGWhy.wait(document.getElementById('why'),document.getElementById('wt'),yPost,function(){document.getElementById('rpt').click()});
 document.getElementById('d1').onclick=function(){yDel(false)};document.getElementById('d2').onclick=function(){yDel(true)};
 window.yUninstall=function(r){document.getElementById('dn').innerHTML=r=='ok'?'✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.':'설치·관리 프로그램이 없어요 (zip 설치). FM27 폴더의 <b>BepInEx\\plugins\\SeasonRecapKR</b> · <b>SeasonRecapAI</b> 폴더와 <b>%LOCALAPPDATA%\\Programs\\Yagobi</b> 폴더를 지우면 돼요. 기록까지 지우려면 <b>%LOCALAPPDATA%\\Yagobi</b> · <b>SeasonRecapKR</b>, 문서의 <b>SeasonReviews-KO</b> 폴더도 지우세요.'};
 </script></html>";

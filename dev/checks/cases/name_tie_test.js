@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),R=path.join(__dirname,'../../..');le
 const grab=(s,name)=>{const i=s.indexOf('  function '+name+'(');if(i<0)throw Error(name);const e=s.indexOf('\n  }',i),l=s.indexOf('\n',i),one=s.slice(i,l);return one.split('{').length===one.split('}').length?one:s.slice(i,e+4);};
 const US='맨체스터 시티',row=(team,pos,w,gf,ga)=>({team,pos,mine:team===US,logo:null,played:w==null?0:1,won:w?1:0,drawn:0,lost:0,points:w?3:0,gf:gf||0,ga:ga||0});
 for(const L of process.argv[2]?[process.argv[2]]:['ai/SeasonRecapAI/live','basic/SeasonRecap/live'].map(p=>path.join(R,p))){
-  const s=fs.readFileSync(L+'/app.js','utf8'),A=new Function(['nameTie','gmLiveTable','liveProj'].map(f=>grab(s,f)).join('\n')+"\nfunction raceScore(v){return /^\\d+$/.test(String(v));}function mcMinute(){return 90;}function mcLeagueMatch(){return true;}return{gmLiveTable,liveProj};")();
+  const s=fs.readFileSync(L+'/app.js','utf8'),A=new Function(['nameTie','gmLiveTable','lpPart','liveProj','mnMineHome'].map(f=>grab(s,f)).join('\n')+"\nvar state={data:{}};function raceScore(v){return /^\\d+$/.test(String(v));}function mcMinute(){return 90;}function mcLeagueMatch(){return true;}return{gmLiveTable,liveProj};")();
   const run=(h,a,T)=>{const m={date:'2026-08-23',home:US,away:'본머스',mineHome:true,hs:h,as:a},d={club:US,division:'프리미어 리그',table:T,liveMatch:{match:m,table:T,scores:[]}};return[A.gmLiveTable(d).slice(0,6).map(r=>r.team),A.liveProj(d,m,h,a)];};
   let q=run(3,1,[row('브렌트포드',1,1,3,1),row('맨체스터 유나이티드',2,1,3,1),row(US,3),row('노팅엄 포레스트',4,1,2,0),row('본머스',5)]);
   is(q[0].join()==='맨체스터 시티,맨체스터 유나이티드,브렌트포드,노팅엄 포레스트,본머스','full time: FM had us 1st',q[0]);is(q[1].me.pos===1,'the 정보판 place',q[1].me.pos);

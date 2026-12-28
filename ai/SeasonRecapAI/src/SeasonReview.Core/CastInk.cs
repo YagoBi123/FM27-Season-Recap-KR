@@ -7,32 +7,34 @@ namespace SeasonReview
     /// and looked at without FM; ReportPanel.InFmCast puts it on the screen. Units: 1456 × 818 is a whole 16:9 screen. The lists are used again every frame.</summary>
     internal sealed class CastInk
     {
-        internal struct Shape { internal int From, Count, Rgb; internal float A, Wide; internal bool Closed; }   // Wide 0 = filled
+        internal struct Shape { internal int From, Count, Rgb, CutFrom, Cuts; internal float A, Wide; internal bool Closed; }   // Wide 0 = filled; Cuts: how many more outlines it has (grass-cast-v1: holes, a letter in parts), CutFrom = where Breaks says at which corner they begin
         internal struct Word { internal string Text; internal float X, Y, W, Size, A; internal int Rgb, Align; }  // Y = the middle of the line; Align −1 left, 0 centre, 1 right
         internal struct Picture { internal string Key; internal float X, Y, W, H, Round, A; }
 
         internal readonly List<float> Points = new(4096);
         internal readonly List<Shape> Shapes = new(256);
+        internal readonly List<int> Breaks = new(64);
         internal readonly List<Word> Words = new(64);
         internal readonly List<Picture> Pictures = new(16);
         internal float A = 1f, W = 1456f, H = 818f, Z = 1f, Dx, Dy;   // everything drawn from now on is Z times as large and then lies Dx, Dy further right and down
         internal CastGrip.Area Body;   // the card of this frame before it is moved; W 0 = none that could be pulled
-        private int _from;
+        private int _from, _cut;
 
-        internal void Begin(float w, float h) { Points.Clear(); Shapes.Clear(); Words.Clear(); Pictures.Clear(); A = 1f; W = w; H = h; Lay(1f, 0f, 0f); Body = default; }
+        internal void Begin(float w, float h) { Points.Clear(); Shapes.Clear(); Breaks.Clear(); Words.Clear(); Pictures.Clear(); A = 1f; W = w; H = h; Lay(1f, 0f, 0f); Body = default; }
         internal void Lay(float z, float dx, float dy) { Z = z; Dx = dx; Dy = dy; }
         internal void Card(float x, float y, float w, float h) => Body = new CastGrip.Area { X = x, Y = y, W = w, H = h };
 
         // ---- shapes ----
-        internal void Start() => _from = Points.Count;
+        internal void Start() { _from = Points.Count; _cut = Breaks.Count; }
+        internal void Cut() => Breaks.Add((Points.Count - _from) / 2);
         internal void To(float x, float y) { Points.Add(x * Z + Dx); Points.Add(y * Z + Dy); }
         internal void Fill(int rgb, float a) => End(rgb, a, 0f, true);
         internal void Stroke(int rgb, float a, float wide, bool closed = false) => End(rgb, a, wide, closed);
         private void End(int rgb, float a, float wide, bool closed)
         {
             int n = (Points.Count - _from) / 2; a *= A;
-            if (n < 2 || wide <= 0f && n < 3 || !(a > .004f)) { Points.RemoveRange(_from, Points.Count - _from); return; }
-            Shapes.Add(new Shape { From = _from, Count = n, Rgb = rgb, A = Math.Min(1f, a), Wide = wide * Z, Closed = closed });
+            if (n < 2 || wide <= 0f && n < 3 || !(a > .004f)) { Points.RemoveRange(_from, Points.Count - _from); Breaks.RemoveRange(_cut, Breaks.Count - _cut); return; }
+            Shapes.Add(new Shape { From = _from, Count = n, Rgb = rgb, A = Math.Min(1f, a), Wide = wide * Z, Closed = closed, CutFrom = _cut, Cuts = Breaks.Count - _cut });
         }
 
         internal void Line(float x0, float y0, float x1, float y1, int rgb, float a, float wide) { Start(); To(x0, y0); To(x1, y1); Stroke(rgb, a, wide); }
@@ -136,5 +138,7 @@ namespace SeasonReview
         bool Ready { get; }
         bool Spot(double x, double y, double high, out float sx, out float sy);
         bool Man(int side, int no, out double x, out double y);
+        /// <summary>Where everybody stands now, so that a figure on the grass finds free room.</summary>
+        void Crowd(List<(double X, double Y)> into) { }
     }
 }

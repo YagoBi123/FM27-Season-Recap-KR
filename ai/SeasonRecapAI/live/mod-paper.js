@@ -111,7 +111,8 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
       party: [((+s.winRun) || 3) + '연승, 멈출 생각이 없다', us + ' 질주의 다음 희생양은 ' + opp]
     };
     var headline = pickR(rnd, H[E.tone] || H.calm);
-    try { var PLv = Y.mods.plot && Y.mods.plot.voice ? Y.mods.plot.voice(d, g) : null; if (PLv && PLv.paper && E.tone !== 'glory' && E.tone !== 'drama') headline = PLv.paper; } catch (e) { }   // plot-v1: 오늘의 줄거리 1번이 1면 헤드라인
+    try { var PLv = Y.mods.plot && Y.mods.plot.voice ? Y.mods.plot.voice(d, g) : null; if (PLv && PLv.paper && E.tone !== 'glory' && E.tone !== 'drama') headline = PLv.paper; } catch (e) { }
+    try { var SGp = Y.mods.saga ? Y.mods.saga.line(d, 'paper', g) : ''; if (SGp && E.tone !== 'glory' && E.tone !== 'drama') headline = SGp; } catch (e) { }   // saga-v1: 이어지는 이야기를 신문이 맡은 날   // plot-v1: 오늘의 줄거리 1번이 1면 헤드라인
     var sub = (me?.played ? me.pos + '위 ' + us : us) + ' vs ' + (op?.played ? op.pos + '위 ' + opp : opp) + ' · ' + where + ' · ' + Y.md(g.date) + (g.comp ? ' · ' + g.comp : '');
     var lead = (function () {
       var bits = [];

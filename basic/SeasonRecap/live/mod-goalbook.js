@@ -40,7 +40,9 @@
     L.forEach(x => { if (x.w != null && (x.m != null || !added(x))) return; const v = eventOf(gameOf(d, x), x); if (v && v.who) { Object.assign(x, named(x, v)); ch = true; } });
     if (ch) save(d, 'gshot', L);
     const now = day(d.gameDate);   // an older save was loaded: goals of days that have not come yet stay out
-    return L.filter(x => !now || x.d <= now).map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? named(x, v) : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (+b.hs + +b.as) - (+a.hs + +a.as)));
+    /* today's match still to be played (the save was opened again before it): its goals have not come either. A match seen live in the last ten minutes has been played, whatever FM's fixture list still says */
+    const lm = d.liveMatch && d.liveMatch.match, sl = Y.state && Y.state.mcSeenLive, just = sl && Date.now() - (sl.at || 0) < 600000 ? sl.id : '', ahead = x => x.d === now && !(lm && (lm.live || lm.done)) && String(just).slice(0, 10) !== x.d && (d.next || []).some(g => g && day(g.date) === now && (nm(g.opp) === nm(x.h) || nm(g.opp) === nm(x.a)));
+    return L.filter(x => !now || x.d <= now && !ahead(x)).map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? named(x, v) : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (+b.hs + +b.as) - (+a.hs + +a.as)));
   }
   const line = x => (min(x.m || x.t) ? min(x.m || x.t) + '′ ' : '') + (x.w ? x.w : '우리 골') + (x.o ? ' (자책)' : '');
   const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="골 장면 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';

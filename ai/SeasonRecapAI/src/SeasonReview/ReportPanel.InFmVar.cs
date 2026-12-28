@@ -47,7 +47,7 @@ namespace SeasonReview
                 TellVarCaption(ms);
                 if (_varWatch.Listening(ms)) VarSaid(_varWatch.Line(ms, VarCall(VarText())), now);
             }
-            if (_igMode is IgMode.Band or IgMode.Moment) _varScene = LabGoalKey;
+            if (_igMode is IgMode.Band or IgMode.Moment) { _varScene = LabGoalKey; _varTheirs = _igTheirs; }   // var-side-v1: whose goal it is goes with the scene, also when the plate is gone before the check starts
             StepGoalOff(now);
             StepVarHunt();
             KeepVarWindow(ms);
@@ -57,6 +57,7 @@ namespace SeasonReview
         }
 
         // var-fast-v1: the call is read without the word VAR only while a check runs, and never as "stands" under FM's own "goal off" caption.
+        private bool _varBlind;   // var-plain-v1: FM's commentary line was not there to be read, so its silence says nothing
         private VarLine.Says VarCall(string line)
         {
             var says = _varWatch.On ? VarLine.ReadCall(line) : VarLine.Read(line);
@@ -77,7 +78,7 @@ namespace SeasonReview
                 VarCardBack(now); _varHunt = null;
                 if (_igMode == IgMode.Check)
                 {
-                    if (why is "goal stands" or "FM moved on") ShowVarPlate(VarStep.Stands, now);
+                    if (why == "goal stands" || why == "FM moved on" && !_varBlind) ShowVarPlate(VarStep.Stands, now);
                     else _varPlateFor = (now - _igShownAt).TotalSeconds + 4;   // the score going down brings "골 취소" itself
                 }
             }
@@ -136,6 +137,7 @@ namespace SeasonReview
         private string VarText()
         {
             var com = ComThere(_momentCom) ? _momentCom : ComThere(_fbCom) ? _fbCom : null;
+            _varBlind = com == null;
             if (com == null)
             {
                 _momentCom = null;

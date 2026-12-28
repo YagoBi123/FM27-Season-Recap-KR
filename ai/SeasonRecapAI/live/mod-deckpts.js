@@ -28,10 +28,13 @@
     return { p: p, t: t.join(' · '), cs: cs };
   }
 
+  // The card is chosen for one match: the next one that counts. nd = its day.
+  function nextReal(d) { return (d.next || []).filter(function (g) { return g && g.date && !g.friendly && !friendly(g); })[0]; }
+  function starFor(S, g, d) { var s = S.star; return s && s.n && (!s.club || s.club === (d.club || '')) && (s.nd ? day(g.date) === s.nd || day(g.date) > s.nd && g.opp === s.no : day(g.date) >= day(s.gd)) ? s.n : ''; }
   // app.js calls this once, when a new result is first read. B = the deck as it stood at that moment.
   api.score = function (d, g, B) {
     if (!d || !g || !g.id || !B || !B.slots || g.multi || friendly(g) || !(g.ps && g.ps.length)) return;
-    var S = load(d), by = {}, inDeck = {}, rows = [], total = 0, star = S.star && S.star.n && day(g.date) >= day(S.star.gd) ? S.star.n : '', starRow = null;
+    var S = load(d), by = {}, inDeck = {}, rows = [], total = 0, star = starFor(S, g, d), starRow = null;
     g.ps.forEach(function (x) { if (x && x.n) by[x.n] = x; });
     B.slots.forEach(function (sl) {
       if (!sl.c) return;
@@ -51,7 +54,7 @@
     if (S.star && star) {
       S.log.unshift({ n: star, date: g.date, opp: g.opp, t: starRow ? starRow.t : '덱에 없었음', hit: starRow ? starRow.hit : 0, p: starRow ? starRow.p : 0 });
       S.log = S.log.slice(0, 200); S.star = null;
-    }
+    } else if (S.star && S.star.nd && day(g.date) > S.star.nd) S.star = null;   // that match never came
     Y.saveJson(key(d), S);
     try { var top = rows[0]; Y.toast('🃏', '덱 점수 +' + total, (g.opp || '') + '전 · ' + nm(top.n) + ' +' + top.p + (starRow ? ' · 오늘의 카드 ' + (starRow.hit ? '적중' : '빗나감') : ''), 'deck'); } catch (e) { }
   };
@@ -110,7 +113,7 @@
     }
     h += '<details><summary>점수 규칙</summary>' + RULE.map(function (r) { return '<span>' + r[0] + ' <b>+' + r[1] + '</b></span>'; }).join('') + '<span>평점 점수는 가장 높은 것 하나만</span><span>친선 경기는 빼요</span><span>커리어 합계 <b>' + (+S.total || 0) + '점</b>은 Y코인 업적 "덱 점수 수집가"로 이어져요</span></details></section>';
     // right: today's card
-    var nx = (d.next || [])[0], sq = {}; (d.squad || []).forEach(function (p) { sq[Y.cleanName(p.name)] = p; });
+    var nx = nextReal(d), sq = {}; (d.squad || []).forEach(function (p) { sq[Y.cleanName(p.name)] = p; });
     var cur = S.star && S.star.n, deckN = {}; B.slots.forEach(function (sl) { if (sl.c) deckN[sl.c.n] = 1; });
     h += '<section aria-label="오늘의 카드"><h3>오늘의 카드<small>' + (nx && nx.opp ? esc('다음 경기 ' + md(nx.date) + ' ' + nx.opp + (nx.home ? ' · 홈' : ' · 원정')) : '다음 경기') + ' · 한 장만 점수 두 배</small></h3>';
     h += '<div class="dpt-pick">' + B.slots.filter(function (sl) { return sl.c; }).map(function (sl) { var n = sl.c.n;
@@ -127,7 +130,7 @@
     var d = Y.state && Y.state.data; if (!d) return;
     var S = load(d), n = b.getAttribute('data-dpstar');
     if (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) return;
-    S.star = S.star && S.star.n === n ? null : { n: n, gd: day(d.gameDate) };
+    S.star = S.star && S.star.n === n ? null : { n: n, gd: day(d.gameDate), nd: day((nextReal(d) || {}).date), no: (nextReal(d) || {}).opp || '', club: d.club || '' };
     Y.saveJson(key(d), S);
     if (redraw) try { redraw(); } catch (er) { }
   });

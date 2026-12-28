@@ -89,12 +89,26 @@ namespace SeasonReview
         internal sealed class Past { internal string Season = "", Place = ""; internal int Score; }
         internal sealed class Book
         {
-            internal string Club, Season, Manager; internal bool Seen; internal RecapFilm Film;
+            internal string Club, Season, Manager; internal bool Seen; internal RecapFilm Film; internal RecapStory Story;
             internal Pair[] Pairs = Array.Empty<Pair>(); internal Past[] Seasons = Array.Empty<Past>(); internal Dictionary<string, char> Moved = new(StringComparer.Ordinal);
         }
 
         private static volatile Book _book;
         internal static Book For(string club, string season) => _book is { } b && string.Equals(b.Club, club, StringComparison.OrdinalIgnoreCase) && (b.Season ?? "") == (season ?? "") ? b : null;
+
+        private static long _shownAt;
+        /// <summary>FM's own recap window has just opened by itself, so the page keeps its season's-end window to itself.</summary>
+        public static void Shown() => System.Threading.Interlocked.Exchange(ref _shownAt, System.DateTime.UtcNow.Ticks);
+        /// <summary>What the page asks before its window: does FM open the recap by itself, and how many seconds ago did it (-1 = not yet)?</summary>
+        public static string WindowJson(bool auto)
+        {
+            long at = System.Threading.Interlocked.Read(ref _shownAt);
+            long ago = at == 0 ? -1 : System.Math.Max(0, (System.DateTime.UtcNow.Ticks - at) / System.TimeSpan.TicksPerSecond);
+            return "{\"auto\":" + (auto ? "true" : "false") + ",\"shown\":" + ago.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
+        }
+
+        /// <summary>Another save was opened: two managers can have the same club and season.</summary>
+        internal static void Forget() { _book = null; System.Threading.Interlocked.Exchange(ref _shownAt, 0); }
 
         internal static bool Receive(string body)
         {
@@ -111,6 +125,7 @@ namespace SeasonReview
                 if (root.TryGetProperty("moved", out var moved) && moved.ValueKind == JsonValueKind.Object)
                     foreach (var q in moved.EnumerateObject().Take(80)) if (q.Value.ValueKind == JsonValueKind.String && q.Value.GetString() is { Length: 1 } to && "SABC".Contains(to[0]) && q.Name.Length <= 80) book.Moved[q.Name] = to[0];
                 if (root.TryGetProperty("film", out var film) && film.ValueKind == JsonValueKind.Object) book.Film = RecapFilm.Read(film);
+                if (root.TryGetProperty("story", out var story) && story.ValueKind == JsonValueKind.Object) book.Story = RecapStory.Read(story);   // season-story-v1
                 _book = book; return true;
             }
             catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or OverflowException) { return false; }

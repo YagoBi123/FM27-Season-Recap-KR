@@ -80,8 +80,8 @@
   function group(id) { return C.GRP.filter(function (g) { return g[0] === id; })[0]; }
   // the three small pictures: what stands on the pitch with that amount, from the real pictures
   function mini(v, n) {
-    var L = [['board', 34, 11, 32], ['goal', 28, 37, 44]].concat(n > 0 ? [['on', 73, 50, 25], ['wall', 2, 58, 27]] : [], n > 1 ? [['cap', 34, 25, 32], ['scorer', 2, 14, 24], ['combo', 2, 44, 17]] : []);
-    return '<i class="ovs-mini" aria-hidden="true">' + L.map(function (r) { var at = 'style="left:' + r[1] + '%;top:' + r[2] + '%;width:' + r[3] + '%"', a = r[0] === 'wall' || r[0] === 'combo' ? '<canvas class="k-' + r[0] + '" data-shot="' + r[0] + '" ' + at + '></canvas>' : ''; if (a) return a;
+    var L = [['board', 34, 11, 32], ['goal', 28, 37, 44]].concat(n > 0 ? [['on', 73, 50, 25], ['mouth', 2, 58, 27]] : [], n > 1 ? [['cap', 34, 25, 32], ['scorer', 2, 14, 24], ['combo', 2, 44, 17]] : []);
+    return '<i class="ovs-mini" aria-hidden="true">' + L.map(function (r) { var at = 'style="left:' + r[1] + '%;top:' + r[2] + '%;width:' + r[3] + '%"', a = r[0] === 'mouth' || r[0] === 'combo' ? '<canvas class="k-' + r[0] + '" data-shot="' + r[0] + '" ' + at + '></canvas>' : ''; if (a) return a;
       if (r[0] === 'goal') return '<u class="k-goal" ' + at + '><b>2</b><em>GOAL</em><b>1</b></u>'; var p = art(v, r[0]); return p ? '<img alt="" src="' + esc(p) + '" ' + at + '>' : ''; }).join('') + '</i>';
   }
   function art(v, k) { var A = Y.ovckArt; if (!A) { C.picOf(v, 'board'); return ''; } return A[k === 'on' ? 'chat' : k]; }

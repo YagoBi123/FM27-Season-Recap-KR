@@ -245,5 +245,21 @@
     }
     if (ch) { const now = U.loadJson(k, {}) || {}; U.saveJson(k, { ...W, ...now }); }
   }
-  Y.mods.goalhall = { open, fill, _: { way, label, make } };
+  // after-flow-v1: our goals of one match, first to last, each with what there is to show (2D record, else the photo). For the 골 step of the result window.
+  async function of(d, mks, rec) {
+    const m = await lib('goalclip'), G = m && m._, W = U.loadJson(U.careerKey(d, 'gpath3'), {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r])), out = [], I = G ? G.idx() : {};
+    for (const mk of new Set(mks)) {
+      if (rec && !((R.get(mk) || {}).ev || []).length) R.set(mk, rec);
+      const mine = B.photos(d).map(x => make(d, x, R, W)).filter(g => g.mk === mk); let L = []; if (G && I[mk]) try { L = await G.byMatch(mk, d, R.get(mk)); } catch (er) { U.diag('goalhall of', er); }
+      for (const x of L) {
+        if (x.mine !== (x.side === 'h') || !x.clip || !x.clip.f || x.clip.f.length < 6) continue;
+        let g = mine.find(q => q.side === x.side && q.hs === +x.hs && q.as === +x.as); if (!g) mine.push(g = make(d, { uid: x.uid, d: x.date, side: x.side, t: x.min, hs: x.hs, as: x.as, h: x.home, a: x.away }, R, W));
+        g.clip = x.clip; if (!g.w2) { try { g.w2 = way(G, x.clip, H.shirt(d, g.v)); } catch (_) { } [g.tag, g.top] = label(g); }
+      }
+      out.push(...mine);
+    }
+    return out.filter(g => g.clip || g.n).sort((a, b) => a.hs + a.as - b.hs - b.as);
+  }
+  const film = (cv, g) => stage2d(cv, Y.mods.goalclip._, g.clip, g);
+  Y.mods.goalhall = { open, fill, of, film, _: { way, label, make } };
 })();

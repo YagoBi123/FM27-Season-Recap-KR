@@ -1270,7 +1270,7 @@ namespace SeasonReview
         // yb-pre-v1 (jacob 12-12 card A "라운드 시작 전"): the same fixture lists also carry the league's games still to come and the ones
         // just played. Kept: every league game from 10 days before to 21 days after the game date (one row per game), so YagoBet can open a
         // slip on the next round before it starts and settle it when the table moves on again. Memory only; the app keeps its own copy.
-        private static List<LiveSnapshot.RoundFx> _round;
+        private static List<LiveSnapshot.RoundFx> _round; private static DateTime _roundDay;
         public static List<LiveSnapshot.RoundFx> Round { get { lock (Gate) return _round; } }
 
         // form5-v1 (jacob 12-22 "여기 마우스올려놓으면 그경기 결과나오게해줘 · 팀이랑 스코어"): the games behind every team's last-5 column,
@@ -1400,9 +1400,13 @@ namespace SeasonReview
                     bool newBook = _book == null || _book.Key != key;
                     if (newBook) { _book = Load(key); _round = null; _last5 = null; }
                     // Identical table totals are possible in different saves or after a rewind.
-                    if (newBook || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
+                    // round-own-v1: the day went back (an older save), so the round of before has not been played yet either.
+                    bool back = d.Date is DateTime gameDay && gameDay.Date < _roundDay; if (d.Date != null) _roundDay = d.Date.Value.Date;
+                    if (newBook || back || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
                     {
+                        if (_fixtureCareer != null && _fixtureCareer != career) { InboxRead.Forget(); RecapFun.Forget(); }   // another save: its mail and its recap are its own
                         _fixtureCareer = career;
+                        _round = null;
                         _exact.Clear();
                         _last5 = null;
                         _triedSig = _exactSig = null;

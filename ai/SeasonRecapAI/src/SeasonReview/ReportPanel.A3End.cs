@@ -103,13 +103,16 @@ namespace SeasonReview
             if (!A3EndSeries(out var games, out var places)) return;
             var turns = MidRecap.SeasonTurns(games, places);
             if (turns.Length < 2) return;
+            // what-if-v1 (jacob 12-28): the place the table would have shown had that one match gone the other way
+            var what = A3WhatIfTable(new A3Race(Rx).Table); int ended = Rx.Cover.Position ?? 0;
+            string Else(MatchResult g) => SeasonFate.Otherwise(what, g.Opponent, g.GoalsFor, g.GoalsAgainst) is > 0 and var at && at != ended ? (g.Outcome == 'L' ? "이겼다면 " : "졌다면 ") + at + "위" : null;
             if (_a3Rec != null)   // recap-draw-v4
             {
                 A3RecAdd(host, new BoardArt.PageBox
                 {
                     Kind = BoardArt.BoxKind.Turns, Title = "시즌을 바꾼 " + (turns.Length == 2 ? "두 경기" : "세 경기"), Hint = "리그",
                     Turns = turns.Select(t => (t.Match.Opponent, t.Note, RxFlowScore(t.Match) + " " + RxFlowResult(t.Match.Outcome), t.Match.Outcome,
-                        A3Join(RxFlowVenue(t.Match), t.Match.Date?.ToString("M월 d일"), t.Round + "번째 경기"))).ToArray(),
+                        A3Join(Else(t.Match) ?? RxFlowVenue(t.Match), t.Match.Date?.ToString("M월 d일"), t.Round + "번째 경기"))).ToArray(),
                 });
                 return;
             }
@@ -129,7 +132,7 @@ namespace SeasonReview
                 RxLabel(A3MidLine(text, 24f), t.Note, 16f, TextColor, true).tooltip = t.Note;
                 RxLabel(A3MidLine(text, 34f), RxFlowScore(g) + " " + RxFlowResult(g.Outcome), 24f, ink, true);
                 string where = RxWidth < 960f
-                    ? A3Join(g.Opponent, g.Date?.ToString("M월 d일")) : A3Join(g.Opponent, RxFlowVenue(g), g.Date?.ToString("M월 d일"), t.Round + "번째 경기");
+                    ? A3Join(g.Opponent, g.Date?.ToString("M월 d일")) : A3Join(g.Opponent, Else(g) ?? RxFlowVenue(g), g.Date?.ToString("M월 d일"), t.Round + "번째 경기");
                 RxLabel(A3MidLine(text, 20f), where, 14f, DimColor).tooltip = where;
             }
         }

@@ -11,12 +11,17 @@ namespace SeasonReview
         private static readonly string[] Gone = { "취소", "무효", "인정되지", "인정하지", "오프사이드", "disallow", "ruled out", "overturn", "no goal", "won't count", "will not count", "offside", "not stand" };
         private static readonly string[] Kept = { "인정", "유효", "골이 맞", "stands", "will stand", "confirmed", "is given", "awarded" };
 
+        private static readonly string[] NotOff = { "오프사이드가 아", "오프사이드는 아", "not offside", "wasn't offside", "no offside" };
+        private static readonly string[] Refused = { "인정 안", "인정이 안", "유효하지 않" }, Asking = { "?", "까요", "만약", "여부", "whether" };
+
         internal static Says Read(string line)
         {
             if (string.IsNullOrEmpty(line) || !About(line)) return Says.Nothing;
             if (Has(line, Waiting)) return Says.Checking;
-            if (Has(line, Gone)) return Says.Off;
-            return Has(line, Kept) ? Says.Stands : Says.Checking;
+            // var-plain-v1: "오프사이드가 아닙니다" is no call against the goal, and "인정될까요?" or "인정 안 됩니다" is none for it.
+            string rest = line; foreach (string not in NotOff) rest = rest.Replace(not, "", StringComparison.OrdinalIgnoreCase);
+            if (Has(rest, Gone) || Has(line, Refused)) return Says.Off;
+            return Has(line, Kept) && !Has(line, Asking) ? Says.Stands : Says.Checking;
         }
 
         // var-fast-v1 (jacob 12-24 "var 골인정뜨는거 좀 늦는듯?"): FM gives the call without the word VAR ("심판이 아무런 문제도 발견하지 못했습니다! 골이

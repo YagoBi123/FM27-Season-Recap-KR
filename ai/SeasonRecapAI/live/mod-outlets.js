@@ -4074,6 +4074,13 @@ var LS = 'yagobi.outlets';
       esc([d.season,d.club,d.division].filter(Boolean).join(' · ')) + '</span></div>' + book('paper-season', pages) + '</section>';
   }
 
-  Y.mods.outlets = { kiosk:fn=>withRecords(frontKeys(),fn), board:fn=>withRecords([BD],fn), vote:v=>v?jset(BD,v):jget(BD,{}),
+  // after-flow-v1: the front page of one match in parts, the very words of the full paper (신문 step of the result window)
+  function front1(d, g) {
+    const i = (d.recent || []).findIndex(x => x && x.gf != null && String(x.date).slice(0, 10) === String(g.date).slice(0, 10) && Y.cleanName(x.opp) === Y.cleanName(g.opp)), f = i < 0 ? null : facts(d, i); if (!f) return null; if (!i) calNote(f);
+    const rp = reportOf(f), ph = photoOf(f), gp = goalPic(f), s = f.st || {}, two = (n, a, b, u) => a == null || b == null || !(a + b) ? null : [n, (f.home ? a : b) + (u || ''), (f.home ? b : a) + (u || '')];
+    return { name: EN ? 'FM Sports Daily' : 'FM 스포츠 데일리', date: dateKo(f.date), head: hl(f, 'daily'), dek: dekOf(f), p: (rp ? rp.p : dailyLead(f, shortClub(f.club))).filter(Boolean), by: rp && rp.ai ? 'AI 기자' : REP.daily[0] + ' 기자',
+      src: gp ? gp.src : '/np-' + ph.k + '.webp', alt: '/np-' + ph.k + '.webp', at: gp ? '50% 40%' : ph.at, cap: gp ? gp.cap : ph.cap, real: !!gp, nums: [two('슈팅', s.sh, s.osh), two('유효 슈팅', s.sot, s.osot), two('점유율', s.pos, s.opos, '%'), two('코너킥', s.cor, s.ocor)].filter(Boolean) };
+  }
+  Y.mods.outlets = { front1: front1, kiosk:fn=>withRecords(frontKeys(),fn), board:fn=>withRecords([BD],fn), vote:v=>v?jset(BD,v):jget(BD,{}),
     toonEnd:(d,n)=>insert(LS+'.toon4.'+d.career,()=>comicDesk().end(d,n)), season:(d,b)=>d?.seasonComplete?insert(archiveKey(d),()=>ofSeason(d,b)):'', render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };
 })();
