@@ -98,7 +98,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('gdate'): d['gameDate'] = c['gdate']
             if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
-            d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
+            d['liveMatch']['match'] = c.get('match') or (match(c) if m in ('live', 'done') else {'live': False})   # ctl 'match': the match exactly as given (ft_full_test: over, but FM's date a day behind)
             if c.get('infmWord') in ('board', 'info'): d['liveMatch']['infm'] = True
             if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
                 t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
@@ -126,7 +126,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             except Exception: return self.j({'ok': False, 'why': 'notyet'})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
-            return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
+            return self.j(dict({'noClub': True, 'team': None, 'date': c.get('gdate')}, **({'n': c['ncn'] if c['ncn'] >= 0 else int(time.time() * 5)} if 'ncn' in c else {})) if c.get('noclub') else {'noClub': False})
         if p == '/api/office/control' and c.get('office'): return self.office(c, None)   # office-v1: dev/office/host answers as the plugin
         if p == '/api/inbox':   # office-v1: FM's inbox (run dir/inbox.json; none = not read yet)
             try: return self.j(json.load(open(os.path.join(RUN, 'inbox.json'), encoding='utf-8')))

@@ -263,7 +263,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "cast", "mocup", "mowin", "mosave", "molive", "morank" };
+        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "cast", "mocup", "mowin", "mosave", "molive", "morank", "barlow", "barmid", "barpens" };
 
         // together-v1 (jacob 12-27 "교체퇴장부상도 하나로"): the substitution, the red card (with kick-off) and the short notices (an injury) are one piece with one place, one
         // size and one opacity. Whoever asks for one of them asks for all; the notices have a mover for each corner of the settings.

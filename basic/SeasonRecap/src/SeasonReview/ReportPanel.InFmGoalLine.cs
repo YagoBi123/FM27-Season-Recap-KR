@@ -118,17 +118,18 @@ namespace SeasonReview
             _flNext = ms + 50;
             if (_flEl != null && _flEl.panel == null) { ShowFmGoalLine(); _flEl = null; _flLooks = 0; _flFindAt = 0; }   // FM built its screen again
             var state = _ngUi.m_matchUIState;
-            bool line = state != null && state.m_lowerThirdVisible?.Value == true && state.m_lowerThirdType?.Value == 2;
+            int shown = state != null && state.m_lowerThirdVisible?.Value == true ? (int)(state.m_lowerThirdType?.Value ?? 0) : 0; bool line = shown == 2;
+            bool other = FmLineForBar(ms, shown, state?.m_lowerThirdIsHomeTeam?.Value == _ngHome);   // bar-moments-v1: its lines for a change and a red card
             // Theirs with that switch off never gets a scene of ours: then only a goal already known to be ours may wait for one.
             bool ours = line && state.m_lowerThirdIsHomeTeam?.Value == _ngHome;   // FM says which side its line is about
             bool may = !_goalOurs ? _goalTheirs && line && !ours || _igMode is IgMode.Band or IgMode.Moment : _goalTheirs || ours || _ngWindow.Rise >= 0 && !_ngWindow.ScoredAgainst || _igMode is IgMode.Band or IgMode.Moment;
-            bool away = _flGate.Away(ms, line, may, _igPlateUp && _igMode is IgMode.Band or IgMode.Moment or IgMode.Check, _goalPairShown);
+            bool away = _flGate.Away(ms, line, may, _igPlateUp && _igMode is IgMode.Band or IgMode.Moment or IgMode.Check, _goalPairShown) || other;
             if (line && !_flWas) { _flUp++; _flSeen = false; }
             _flWas = line;
             if (_flEl == null)
             {
                 // Once before the first goal, and while a line is up (then it certainly exists). Six looks per match at the most.
-                if (_flFind == null && _flLooks < 6 && ms >= _flFindAt && (_flLooks == 0 || line)) { _flLooks++; _flFindAt = ms + 1500; _flFind = FindFmGoalLine(line).GetEnumerator(); }
+                if (_flFind == null && _flLooks < 6 && ms >= _flFindAt && (_flLooks == 0 || line || other)) { _flLooks++; _flFindAt = ms + 1500; _flFind = FindFmGoalLine(line).GetEnumerator(); }
                 return;
             }
             if (away == _flAway) return;

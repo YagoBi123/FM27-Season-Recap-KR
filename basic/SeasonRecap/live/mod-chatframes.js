@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group", "radio", "bus", "glass", "forum", "prog", "s27"];
+  const worn = ["scarf", "group", "radio", "bus", "glass", "forum", "prog", "s27", "phone", "karaoke", "stands", "washline"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -75,6 +75,13 @@
       }
     }
     if (root && root.firstElementChild) fit();
+  }
+
+  // the people at the foot of the 관중석 window
+  function crowd() {
+    let h = '';
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const x = i * 29 - r * 14, y = 11 + r * 13; h += '<path d="M' + (x - 12) + ' ' + (y + 25) + 'q0-17 12-17t12 17Z" fill="' + ((i * 3 + r) % 4 ? '#c4122c' : '#f2f2f2') + '"/><circle cx="' + x + '" cy="' + y + '" r="8" fill="' + ['#f3c9a8', '#d9a27c', '#8f5f43'][(i + r) % 3] + '"/>'; }
+    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 36">' + h + '</svg>') + '")';
   }
 
   const style = document.createElement('style');
@@ -309,6 +316,56 @@ FRAME.ygcf-s27 .ovf-h b::after {
 FRAME.ygcf-s27 .fc-m[data-yg-f]::after {border-right:1px dashed #d9994e}
 @media(min-width:471px) {FRAME.ygcf-s27 .fc-m[data-yg-f] .fc-n {min-width:76px}}
 
+/* singles-v1 (jacob 12-27 "전부 만들기"): four more windows. They stand still; the size of the words and the number of lines are the user's own. */
+FRAME.ygcf-phone {
+  --cf-title:"휴대폰";--cf-panel:#eef1f6;--cf-head:#ffffff;--cf-ink:#14171c;--cf-dim:#4b5566;
+  --cf-accent:#1557c4;--cf-away:#a32a4a;--cf-alt:transparent;--cf-rule:#cfd6e2;
+  border:5px solid #14171c!important;border-radius:20px!important
+}
+FRAME.ygcf-phone .ovf-h {border-radius:14px 14px 0 0;background:linear-gradient(#14171c,#14171c) top/76px 5px no-repeat,var(--cf-head)!important;padding-top:9px!important}
+FRAME.ygcf-phone .ovf-rl > .fc-m {margin:0 0 3px!important}
+FRAME.ygcf-phone .fc-m:is([data-yg-f],.fc-coq,.re) .fc-t {
+  display:inline-block!important;vertical-align:top;box-sizing:border-box;background:#fff!important;border-radius:4px 12px 12px 12px;padding:1px 9px;line-height:21px!important;box-shadow:0 0 0 1px #d9dfe9
+}
+FRAME.ygcf-phone .fc-m[data-yg-side=them] .fc-t {background:#fdeaf0!important}
+FRAME.ygcf-phone .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {background-color:transparent!important}
+FRAME.ygcf-phone .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) .fc-t {background:#1f66d6!important;color:#fff!important;box-shadow:none}
+FRAME.ygcf-karaoke {
+  --cf-title:"다음 곡";--cf-panel:#34105f;--cf-head:#240a49;--cf-accent:#ffe14a;--cf-away:#9fe8ff;--cf-dim:#f3dcff;--cf-alt:transparent;--cf-rule:#ffffff2e;
+  background:radial-gradient(circle at 88% 30%,#ffffff14 0 38px,transparent 39px),radial-gradient(circle at 12% 70%,#ffffff12 0 26px,transparent 27px),radial-gradient(circle at 74% 92%,#ffffff12 0 46px,transparent 47px),linear-gradient(135deg,#2a0d5e,#5d1786 60%,#9a2272)!important
+}
+FRAME.ygcf-karaoke .ovf-h {border-top:3px solid #ff5b8c!important}
+FRAME.ygcf-karaoke .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re) {text-align:center!important}
+FRAME.ygcf-karaoke .fc-m:is([data-yg-f],.fc-coq,.re) .fc-t {font-weight:800!important;text-shadow:0 1px 0 #1d0742,0 0 3px #1d0742!important}
+FRAME.ygcf-karaoke .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {background-color:#1d0742a6!important}
+FRAME.ygcf-karaoke .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) .fc-t {color:#7ff0ff!important}
+FRAME.ygcf-stands {
+  --cf-title:"관중석";--cf-panel:#1c2738;--cf-head:#131c2a;--cf-ink:#14171c;--cf-accent:#ffd257;--cf-away:#a9ceff;--cf-dim:#d7e0ee;--cf-alt:transparent;--cf-rule:#ffffff26;
+  padding-bottom:38px!important;background:CROWD bottom left/232px 36px repeat-x,var(--cf-panel)!important
+}
+FRAME.ygcf-stands .ovf-h,FRAME.ygcf-stands .ovf-h :is(b,small,span) {--cf-ink:#f3f6fb}
+FRAME.ygcf-stands .ovf-rl > .fc-m {margin:0 0 3px!important}
+FRAME.ygcf-stands .fc-m:is([data-yg-f],.fc-coq,.re) .fc-t {
+  display:inline-block!important;vertical-align:top;box-sizing:border-box;background:#fff!important;color:#14171c!important;border-radius:9px;padding:1px 9px;line-height:21px!important
+}
+FRAME.ygcf-stands .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {background-color:transparent!important}
+FRAME.ygcf-stands .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) .fc-t {background:#ffe08a!important}
+FRAME.ygcf-stands .cl-slot .cl-small .cl-text,FRAME.ygcf-stands .cl-slot .cl-small .cap-acts button {color:#f3f6fb!important}
+FRAME.ygcf-washline {
+  --cf-title:"빨랫줄";--cf-panel:#cfeafa;--cf-head:#e9f6fd;--cf-ink:#12283a;--cf-dim:#2f4a5e;--cf-accent:#8a3b12;--cf-away:#1b4f86;--cf-alt:transparent;--cf-rule:#7fa9c4;
+  background:linear-gradient(#a9daf6,#e3f4fd)!important
+}
+FRAME.ygcf-washline .ovf-h {border-bottom:3px solid #6b4a2a!important}
+FRAME.ygcf-washline .ovf-rl > .fc-m {margin:0 0 5px!important}
+FRAME.ygcf-washline .fc-m:is([data-yg-f],.fc-coq,.re) .fc-t {
+  display:inline-block!important;vertical-align:top;box-sizing:border-box;padding:5px 16px 1px;line-height:20px!important;color:#12283a!important;
+  background:linear-gradient(#c98a45,#c98a45) 20px 0/4px 5px no-repeat,linear-gradient(#c98a45,#c98a45) calc(100% - 20px) 0/4px 5px no-repeat,#fff!important;
+  clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 62%,calc(100% - 7px) 78%,calc(100% - 9px) 70%,calc(100% - 9px) 100%,9px 100%,9px 70%,7px 78%,0 62%)
+}
+FRAME.ygcf-washline .fc-m[data-yg-side=us] .fc-t {background:linear-gradient(#f1c088,#f1c088) 20px 0/4px 5px no-repeat,linear-gradient(#f1c088,#f1c088) calc(100% - 20px) 0/4px 5px no-repeat,#b3172b!important;color:#fff!important}
+FRAME.ygcf-washline .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {background-color:transparent!important}
+FRAME:is(.ygcf-phone,.ygcf-karaoke,.ygcf-stands,.ygcf-washline) .ovf-rl > .fc-m :is(.fc-n,.fc-t) {opacity:1!important}
+
 /* chat-real-v1 (jacob 12-17 20:43 KST '채팅 좀더 진짜 채팅창처럼'): every skin keeps its colours and header but the rows read
    like a real chat: nick (side colour) then the message on one line, no 우리/상대 tags, no minute column, no ruled log rows. */
 FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re)::before,
@@ -321,7 +378,7 @@ FRAME .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {background-color:c
 FRAME .ovf-rl > .fc-m[data-yg-f] .fc-n {min-width:0!important;border-right:0!important;text-decoration:none!important}
 FRAME.ygcf-forum .ovf-rl > .fc-m.re {padding-left:20px!important}
 
-`.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
+`.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin').replace('CROWD', crowd());
   document.head.appendChild(style);
   Y.mods.chatframes = { frame, read, watch, styled: id => worn.includes(id) };
 })(window.YG);

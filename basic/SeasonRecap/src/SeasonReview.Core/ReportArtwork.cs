@@ -53,7 +53,7 @@ namespace SeasonReview
             }
         }
 
-        private static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
+        internal static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
         {
             if (pixels?.Rgba == null) return null;
             // Buckets of hue (24 × 15°) for strong, mid-bright pixels, weighted by how vivid they are.
@@ -154,7 +154,7 @@ namespace SeasonReview
             bool Has(params string[] words) => words.Any(w => t.Contains(w));
             if (Has("club world", "클럽 월드컵", "intercontinental", "인터컨티넨탈")) return "world";
             bool superLeague = Has("super league", "superliga", "super lig", "슈퍼리그", "슈퍼 리그", "슈퍼리가", "쉬페르 리그");
-            if (!superLeague && Has("super", "슈퍼", "shield", "실드", "trophée des champions", "트로페 데 샹피옹", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
+            if (!superLeague && Has("super", "슈퍼", "shield", "실드", "쉴드", "trophée des champions", "트로페 데 샹피옹", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
             bool uefa = !Has("afc", "caf", "concacaf", "ofc", "아시아", "아프리카", "북중미", "오세아니아", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나");
             if (uefa && Has("champions league", "챔피언스리그", "챔피언스 리그")) return "ucl";
             if (Has("conference league", "컨퍼런스")) return "uecl";

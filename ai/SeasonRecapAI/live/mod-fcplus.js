@@ -57,6 +57,7 @@
       if (c === 'hit') t1 = '🎯 YagoBet 적중 · ' + p.v;
       if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = p.k === 'join' ? p.jn + ' · ' + p.jp + ' 골' : String(p.q).replace(/^감독 투표 · /, '');
         t1 = p.res != null && p.k === 'join' ? joinRes(p) : p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8) + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }   // poll-pin-v1 (jacob 12-12 '짤린당'): the shorter of the option and the crowd's word (골 안 나와요 → 무득점), long names cut, so the line fits
+      if (c === 'poll' && p.nt && p.res == null) t1 = '📊 ' + p.nt;
       if (c === 'poll' && p.res == null && p.open) {   // ov-vote-v1 (jacob 12-22 '저런 투표 저기서도 누를수없나'): over the game each option is a small button; only those spots take the click (app.js ov:hot), the rest still goes to FM
         var tv = p.v.reduce(function (a, b) { return a + b; }, 0), qv = p.k === 'join' ? p.jn + ' · ' + p.jp + ' 골' : String(p.q).replace(/^감독 투표 · /, '');   /* narrow-v1: the short form of a regular's promise */
         return '<div class="fc-m sys px pxone pxc-poll"><span class="fc-t">📊 ' + esc(qv) + p.o.slice(0, 3).map(function (o, i) { var me = p.me === i; return ' <u data-ovpv="' + x.id + ':' + i + '" style="text-decoration:none;cursor:pointer;display:inline-block;border:1px solid ' + (me ? '#f5b83d' : 'rgba(255,255,255,.34)') + ';background:' + (me ? 'rgba(245,184,61,.22)' : 'rgba(255,255,255,.07)') + ';border-radius:9px;padding:0 7px;margin-left:3px">' + (me ? '✓' : '') + esc(cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8)) + ' ' + pct(p.v[i], tv) + '%</u>'; }).join('') + '</span></div>'; }
@@ -75,7 +76,7 @@
     if (p.res != null && p.k === 'join') return '<div class="pxq">🧣 ' + esc(p.q) + '</div>' + o + '<div class="pxf pxr">' + esc(joinRes(p)) + '</div>';
     if (p.res != null) { var me = p.me >= 0 ? (p.me === p.res ? ' · 나도 맞힘 🎉' : ' · 나는 빗나감') : '';
       return '<div class="pxq">📊 ' + esc(p.q) + '</div>' + o + '<div class="pxf pxr">✅ ' + (p.res >= 0 ? '결과 ' + esc(p.o[p.res]) + ' · 맞힌 사람 ' + pct(p.v[p.res], tot) + '%' : 'MOM은 ' + esc(p.why || '다른 선수') + ' · 아무도 못 맞혔어요') + me + '</div>'; }
-    var f = num(tot) + '명 참여 · ' + (p.open ? (ov ? '매치센터 채팅에서 누를 수 있어요' : (p.me >= 0 ? '내 표 들어갔어요 · ' : '누르면 내 표도 들어가요 · ') + p.cl + '분까지') : '마감 · 결과 기다리는 중');
+    var f = num(tot) + '명 참여 · ' + (p.nt ? p.nt : p.open ? (ov ? '매치센터 채팅에서 누를 수 있어요' : (p.me >= 0 ? '내 표 들어갔어요 · ' : '누르면 내 표도 들어가요 · ') + p.cl + '분까지') : '마감 · 결과 기다리는 중');
     return '<div class="pxq">📊 ' + esc(p.q) + '</div>' + o + '<div class="pxf">' + f + '</div>';
   }
   function joinRes(p) { return p.res === 0 ? '✅ ' + p.jp + ' 골 · ' + p.jn + '님' + (p.me === 0 ? '과 감독' : '') + ' 예언 적중' : '⌛ ' + p.jn + '님 예언은 다음 경기로' + (p.me === 1 ? ' · 감독 판단이 맞았어요' : ''); }
@@ -97,20 +98,23 @@
     mom: function (cs, os, s) { var R = (s.men || []).filter(function (p) { return p && p.name && p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3); if (R.length < 2) return null;
       var o = R.map(function (p) { return Y.lastName ? Y.lastName(p.name) : String(p.name).split(' ').pop(); }); return { q: '감독 투표 · 오늘 MOM은?', o: o, a: o, nm: R.map(function (p) { return p.name; }) }; },
     nx: function (cs) { return { q: '감독 투표 · 남은 시간 ' + cs + ' 골 나온다?', o: ['나온다', '안 나온다'], a: ['골 나온다', '안 나온다'] }; },
+    // chat-now-v1: a big lead asks how far it goes, not whether it holds
+    tot: function (cs, os, s) { var u = s.us || 0; return { q: '감독 투표 · 오늘 몇 골까지 간다?', o: [u + '골', (u + 1) + '골', (u + 2) + '골 이상'], a: [u + '골', (u + 1) + '골', (u + 2) + '골 이상'] }; },
     hold: function () { return { q: '감독 투표 · 이대로 지킬 수 있다?', o: ['지킨다', '한 골 먹는다'], a: ['지킨다', '한 골 먹는다'] }; }
   };
   function pollOpen(A, s, when) {
     var e = E(A), mg = when === 'mgr'; if (!e || (mg ? (e.mp || 0) >= 2 : e.pv.length >= 2)) return false; var C = A.C(), cs = A.cs(), os = A.os(), lead = (s.us || 0) - (s.ts || 0);
     if (mg && (!C || (s.min || 0) >= 86 || C.msgs.some(function (x) { return x.px && x.px.c === 'poll' && x.px.open; }))) return false;   // chat-play-v1: the manager opens one (two a match, never over an open one)
     var ks = mg ? ((s.min || 0) >= 30 ? ['mom'] : []).concat(lead >= 1 ? ['hold', 'nx', 'res'] : ['nx', 'res']) : when === 'ht' ? ['f2h', 'res', 'g2h', 'mom'] : lead >= 1 ? ['hold', 'nx'] : ['nx', 'res'];
-    ks = ks.filter(function (k) { return e.pv.indexOf(k) < 0; }); if (!R) R = Y.loadJson(RK, {}) || {}; var lru = R.pvk || [];
+    if (lead >= 3) ks = (mg && (s.min || 0) >= 30 ? ['mom'] : []).concat(when === 'ht' ? ['tot', 'g2h', 'mom'] : ['tot']); else if (lead <= -3) ks = when === 'ht' ? ['f2h', 'g2h', 'mom'] : ['nx'];   // chat-now-v1: nobody asks who wins at 5-0
+    ks = ks.filter(function (k) { return k === 'tot' || e.pv.indexOf(k) < 0; }); if (!R) R = Y.loadJson(RK, {}) || {}; var lru = R.pvk || [];
     if (!mg) ks.sort(function (a, b) { return lru.indexOf(a) - lru.indexOf(b); }); var k = null, def = null;
     for (var i = 0; i < ks.length && !def; i++) { def = PK[ks[i]](cs, os, s); k = def ? ks[i] : null; } if (!def) return false;
     lru = lru.filter(function (x) { return x !== k; }); lru.push(k); R.pvk = lru.slice(-4); try { Y.saveJson(RK, R); } catch (er) { }
     e.pv.push(k); if (mg) { e.mp = (e.mp || 0) + 1; def.q = String(def.q).replace('감독 투표', '감독이 연 투표'); }
     // how the room leans: the favourite option by the score and the mood, never more than 72%
     var mood = A.mood(), sp = def.o.map(function () { return 0.6 + Math.random() * 0.8; });
-    if (k === 'f2h' || k === 'res') sp[0] *= 1.4 + (mood - 50) / 80 + lead * 0.25; if (k === 'nx') sp[0] *= 1.2 + (mood - 50) / 90; if (k === 'hold') sp[0] *= 1.5 + lead * 0.3; if (k === 'g2h') sp[1] *= 1.3;
+    if (k === 'f2h' || k === 'res') sp[0] *= 1.4 + (mood - 50) / 80 + lead * 0.25; if (k === 'nx') sp[0] *= 1.2 + (mood - 50) / 90; if (k === 'hold') sp[0] *= 1.5 + lead * 0.3; if (k === 'g2h') sp[1] *= 1.3; if (k === 'tot') sp[(s.min || 0) >= 75 ? 0 : 1] *= 1.7;
     var st = sp.reduce(function (a, b) { return a + b; }, 0); sp = sp.map(function (v) { return Math.min(0.72, v / st); });
     var n = Math.max(40, Math.min(2400, Math.round(A.viewers() * (0.02 + Math.random() * 0.03)))), id = 'pv' + Date.now();
     var px = { c: 'poll', id: id, k: k, q: def.q, o: def.o, a: def.a, nm: def.nm || null, v: def.o.map(function () { return 0; }), sp: sp, n: n, me: -1, open: true, t0: Date.now(), cl: Math.min(89, (s.min || 0) + (when === 'ht' ? 10 : 7)), res: null,
@@ -125,6 +129,7 @@
     C.msgs.forEach(function (x) { var p = x.px; if (!p || p.c !== 'poll') return; var ch = false;
       if (p.open) { var f = Math.min(1, (now - p.t0) / 90000), tg = Math.round(p.n * (1 - Math.pow(1 - f, 2)));
         var cur = p.v.reduce(function (a, b) { return a + b; }, 0) - (p.me >= 0 ? 1 : 0); if (tg > cur) { for (var i = cur; i < tg; i++) { var r = Math.random(), acc = 0, oi = p.sp.length - 1; for (var k = 0; k < p.sp.length; k++) { acc += p.sp[k] / p.sp.reduce(function (a, b) { return a + b; }, 0); if (r < acc) { oi = k; break; } } p.v[oi]++; } ch = true; }
+        if (p.k === 'tot' && p.nt && now < p.nu && (s.us || 0) < p.ng) { p.nt = ''; ch = true; }
         if ((s.min || 0) >= p.cl && !s.paused) { p.open = false; p.pu = now + 8000; ch = true; } }
       if (ch && (!p.pa || now - p.pa > 1500 || !p.open)) { p.pa = now; repaint(A, x); } });
   }
@@ -141,9 +146,15 @@
   function done(A, x, r, why, dl) { var p = x.px; p.open = false; p.res = r; p.why = why;
     setTimeout(function () { p.ps = Date.now(); p.pu = p.ps + 30000; repaint(A, x); }, dl);   // the box comes back on top with the answer
     try { if (Y.fcSys && p.me >= 0) Y.fcSys.pollDone(A, p, p.me === r, dl); } catch (er) { } }
+  // chat-now-v1: our goal while '몇 골까지 간다' runs: the vote closes and the pin says who is smiling for 15 s (a goal taken back clears it)
+  function totGoal(A, x, s) { var p = x.px, n = (s.us || 0) - p.u0, i = Math.min(2, n), tt = p.v.reduce(function (a, b) { return a + b; }, 0); if (n < 1) return;
+    p.nt = '지금 ' + s.us + '골 · ' + p.o[i] + '에 건 ' + pct(p.v[i], tt) + '%가 웃는 중'; p.ng = s.us; p.nu = Date.now() + 2500 + 15000; p.open = false;
+    setTimeout(function () { if (p.res != null) return; p.ps = Date.now(); p.pu = p.ps + 15000; repaint(A, x); }, 2500); }
   function pollResolve(A, s, ev) {   // ev: 'us' | 'them' (a goal) or 'end'
     var C = A.C(); if (!C) return; var lead = (s.us || 0) - (s.ts || 0);
     C.msgs.forEach(function (x) { var p = x.px; if (!p || p.c !== 'poll' || p.res != null) return; var r = null, why = '';
+      if (p.k === 'tot' && ev === 'us') { totGoal(A, x, s); return; }
+      if (p.k === 'tot' && ev === 'end') r = Math.max(0, Math.min(2, (s.us || 0) - p.u0));
       if (p.k === 'f2h' && (s.min || 0) >= 46 && ev !== 'end') r = ev === 'us' ? 0 : 1;
       else if (p.k === 'f2h' && ev === 'end') r = (s.us || 0) + (s.ts || 0) > p.g0 ? null : 2;
       else if (p.k === 'nx' && ev === 'us') r = 0; else if (p.k === 'nx' && ev === 'end') r = 1;

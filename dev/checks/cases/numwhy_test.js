@@ -47,4 +47,15 @@ is(b.found === 3 && b.starts === 1 && b.subs === 1 && b.fr === 1 && N.sumLine(b)
 b = N.build(d, Object.assign({}, p, { goals: 1 }), 'goals', [rec('2026-09-01', '챔피언십', 1), rec('2026-09-02', '챔피언십', 1)], []);
 is(b.over === 1 && /FM 숫자 1/.test(N.sumLine(b)), 'more found than FM says: both numbers shown');
 is(N.build(d, { name: 'X' }, 'goals', [], []) === null, 'no FM number → no box');
+// 9. num-why-v4: our row of the league table. League results only, each day once, the gap named.
+const tr = (date, comp, gf, ga, o) => Object.assign({ id: date + '|t', date, opp: '상대', home: true, comp, gf, ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', season: '2026/27', league: comp === '챔피언십', men: [] }, o || {});
+const TR = [tr('2026-08-01', '챔피언십', 2, 0), tr('2026-08-08', '챔피언십', 1, 1), tr('2026-08-15', '챔피언십', 0, 3), tr('2026-08-20', 'FA컵', 4, 0), tr('2026-08-22', '챔피언십', 3, 1), tr('2026-08-22', '챔피언십', 3, 1), tr('2025-08-22', '챔피언십', 5, 0, { season: '2025/26' }), tr('2026-07-10', '친선 경기', 6, 0, { league: null })];
+const row = { mine: true, won: 2, drawn: 1, lost: 1, gf: 6, ga: 5 };
+let t = N.teamBuild(d, row, 'won', TR);
+is(t.found === 2 && t.miss === 0 && t.items.length === 2 && N.sumLine(t) === '리그 2 = 2', '승 2 = 리그 2경기 (컵 · 친선 · 지난 시즌 · 같은 날 두 번은 빠짐)');
+t = N.teamBuild(d, row, 'gf', TR); is(t.found === 6 && t.items.length === 3 && t.miss === 0, '득점 6 = 2 + 1 + 3, 무득점 경기는 줄에 없음');
+t = N.teamBuild(d, row, 'ga', TR); is(t.found === 5 && t.miss === 0, '실점 5 = 1 + 3 + 1');
+t = N.teamBuild(d, Object.assign({}, row, { lost: 3 }), 'lost', TR); is(t.found === 1 && t.miss === 2 && /기록 부족 2패/.test(N.html(t)), '패 3 중 1경기만 남음 → 기록 부족 2패');
+t = N.teamBuild(d, Object.assign({}, row, { drawn: 0 }), 'drawn', TR); is(t.over === 1 && /순위표가 아직/.test(N.sumLine(t)), '순위표보다 많이 찾으면 두 숫자를 다 말함');
+is(N.teamBuild(d, null, 'won', TR) === null && N.teamBuild(d, row, 'points', TR) === null, 'no row or another column → no box');
 console.log(ok ? 'ALL OK' : 'FAILED'); process.exit(ok ? 0 : 1);

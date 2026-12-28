@@ -8,13 +8,14 @@ namespace SeasonReview
     /// Look = flowHtml in live/mod-chatboard.js; a change belongs in both.</summary>
     internal sealed partial class BoardArt
     {
-        private const float FlowX = 215.6f, FlowW = 220.4f, FlowMid = 54f, FlowMark = 24f;
+        private const float FlowMid = 54f, FlowMark = 24f;
 
         internal struct Goal { internal float Minute; internal bool Ours; internal string Face; }
 
         internal sealed class Flow : Card
         {
             internal string Head = "", Sub = "";
+            private float FlowW => 220.4f + (End - 436f); private float FlowX => End - FlowW;   // the axis has all the new room
             internal Flow() { Tag = "경기 흐름"; }
             internal float[] Bars = Array.Empty<float>();   // -100..100
             internal int From, Now;                         // number of the first column (late in a long match), minute
@@ -31,7 +32,7 @@ namespace SeasonReview
 
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                art.Saying(g, Head, Sub, 16f, FlowX - 46f, tone);
+                art.Saying(g, Head, Sub, 16f, FlowX - 46f, tone, false, Tall);
                 g.Box(FlowX, FlowMid, FlowW, 1f, tone.Axis, tone.Axis);
                 int top = Last, every = top > 60 ? 30 : 15;
                 for (int m = 0; top - m > top * .17f; m += every)
@@ -48,8 +49,8 @@ namespace SeasonReview
             {
                 var list = new List<Part>
                 {
-                    new() { Id = "us", Look = Look.OurCrest, Move = Move.None, X = 191.6f, Y = 31f, W = 20f, H = 20f },
-                    new() { Id = "them", Look = Look.TheirCrest, Move = Move.None, X = 191.6f, Y = 58f, W = 20f, H = 20f }
+                    new() { Id = "us", Look = Look.OurCrest, Move = Move.None, X = FlowX - 24f, Y = 31f, W = 20f, H = 20f },
+                    new() { Id = "them", Look = Look.TheirCrest, Move = Move.None, X = FlowX - 24f, Y = 58f, W = 20f, H = 20f }
                 };
                 float step = Step;
                 for (int i = 0; i < Bars.Length; i++)

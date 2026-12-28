@@ -66,7 +66,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, CompScorers, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -240,6 +240,7 @@ namespace SeasonReview
                 Compat.Run("office", _officeTick);   // office-v1 감독실: FM control, only while its page is open
                 _inboxReader.HoldAutomatic = GameBusy();
                 if (!_subWriter.Busy) Compat.Run("inbox", _inboxTick);   // 받은 편지함 (read only), only when a page asked
+                if (!LiveMatch.LiveNow && (GoalFilm.Busy || MatchEye.Hung)) { GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
@@ -535,7 +536,7 @@ namespace SeasonReview
         }
 
         private static bool PanelMayCut(Job job) => job is Job.LiveHeader or Job.LiveRefresh or Job.LiveStats
-            or Job.LiveTactic or Job.LivePreview or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
+            or Job.LiveTactic or Job.LivePreview or Job.CompScorers or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
             or Job.LabChunk or Job.StatTypes or Job.VizFm;
 
         internal bool GameBusy()
@@ -1574,6 +1575,13 @@ namespace SeasonReview
                             return true;
                         }
                     }
+                    // comp-scorers-v1: the scorers of the competition of our next match, the day before it and on the day
+                    if (!LiveHub.NoDataYet && !LiveMatch.LiveNow && CompScorers.Wants(day, LiveHub.ClientActive) && _reader.Start(bindings, _owner, CompScorers.Next(), OnCompScorers))
+                    {
+                        _bindings = bindings;
+                        _job = Job.CompScorers;
+                        return true;
+                    }
                     // EF-2: after the first report, while idle. At most one slice per existing refresh turn.
                     if (day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && TryPiProbe(bindings, day.Value)) return true;
                     // stat-types-v1: once per session, idle only, 20 league board headers a read until the 득점/도움 types are known
@@ -1987,6 +1995,14 @@ namespace SeasonReview
                 Plugin.L.LogInfo("Yagobi preview: " + (j.Length > 200 ? j.Substring(0, 200) : j));
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi preview read failed: " + e.Message); }
+        }
+
+        private void OnCompScorers(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            string line = CompScorers.Take(raw);
+            if (line != null) Plugin.L.LogInfo(line);
         }
 
         private PiProbe.Read _piRead;

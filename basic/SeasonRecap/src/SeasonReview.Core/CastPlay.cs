@@ -41,12 +41,12 @@ namespace SeasonReview
         {
             if (ring.Back(0) is not { } now || Holder(now, out int to) != 1) return null;
             int who = now.No[to], got = 0;
-            while (ring.Back(got + 1) is { } l && Holder(l, out int at) == 1 && l.No[at] == who) if (++got > 6) return null;   // he has had it for a while: it was told, or was nothing
+            while (!ring.Back(got).Cut && ring.Back(got + 1) is { } l && Holder(l, out int at) == 1 && l.No[at] == who) if (++got > 6) return null;   // he has had it for a while: it was told, or was nothing
             if (got < 1) return null;                                                                                        // one look can be a ball that only passes him
             var end = ring.Back(got);
             for (int i = got + 1; ring.Back(i) is { } l; i++)
             {
-                if (end.Ms - l.Ms > 4500 || ring.Back(i - 1).Ms - l.Ms > 900) return null;
+                if (end.Ms - l.Ms > 4500 || !Joined(l, ring.Back(i - 1))) return null;
                 int side = Holder(l, out int at); if (side == 0) continue; if (side == 2) return null;
                 var p = new Pass { From = l.No[at], To = who, X0 = X(l.BallX, right), Y0 = Y(l.BallY, right), X1 = X(end.BallX, right), Y1 = Y(end.BallY, right), Ms = end.Ms };
                 p.Metres = Far(p.X0, p.Y0, p.X1, p.Y1);
@@ -74,7 +74,7 @@ namespace SeasonReview
             const int Looks = 5; const double Third = CastMath.Width / 3;
             if (ring.Back(Looks - 1) is not { } first || ring.Back(0) is not { } now || now.Ms - first.Ms > 2200) return null;
             double ball = X(now.BallX, right), high = Y(now.BallY, right); if (ball < 50 || ball > 98 || Holder(first, out _) == 2) return null;
-            bool ours = false; for (int i = 0; i < Looks; i++) { int side = Holder(ring.Back(i), out _); if (side == 2) return null; ours |= side == 1; }
+            bool ours = false; for (int i = 0; i < Looks; i++) { int side = Holder(ring.Back(i), out _); if (side == 2 || i < Looks - 1 && ring.Back(i).Cut) return null; ours |= side == 1; }
             if (!ours) return null;
             double from = Math.Clamp(ball - 8, 54, 72), to = Math.Min(103, from + 32); More best = null;
             foreach (bool left in new[] { true, false })
@@ -106,7 +106,7 @@ namespace SeasonReview
             bool high = now.BallX > CastMath.Length / 2; double spot = high ? CastMath.Length - 11 : 11, mid = CastMath.Width / 2, line = high ? CastMath.Length : 0;
             for (int i = 0; ; i++)   // it has lain there for half a second
             {
-                if (ring.Back(i) is not { } l || Far(l.BallX, l.BallY, spot, mid) > 1.1) return null;
+                if (ring.Back(i) is not { } l || Far(l.BallX, l.BallY, spot, mid) > 1.1 || i > 0 && ring.Back(i - 1).Cut) return null;
                 if (now.Ms - l.Ms >= 500) break;
             }
             int man = -1, keeper = -1, inside = 0; double near = 14, back = 3;
@@ -124,7 +124,20 @@ namespace SeasonReview
         /// <summary>It has been taken: the ball is off the spot.</summary>
         internal static bool Kicked(CastMath.Ring ring) => ring.Back(0) is not { } l || Math.Min(Far(l.BallX, l.BallY, 11, CastMath.Width / 2), Far(l.BallX, l.BallY, CastMath.Length - 11, CastMath.Width / 2)) > 1.6;
 
-        internal sealed class Break { internal double Seconds, Metres; internal int Shooter; internal long Ms; internal readonly List<Dot> Way = new(), Foes = new(); }   // Way: where the ball was, the shot last
+        internal sealed class Break { internal double Seconds, Metres, Run; internal int Shooter; internal long Ms; internal readonly List<Dot> Way = new(), Foes = new(); }   // Way: the corners of the ball's way, the shot last; Run: how far it went in all
+
+        /// <summary>The corners of a way: what lies nearer than off to a straight line between two of them is left out.</summary>
+        private static void Plain(List<Dot> all, int from, int to, double off, List<Dot> into)
+        {
+            if (into.Count == 0) into.Add(all[from]); int at = -1; double most = off, len = Far(all[from].X, all[from].Y, all[to].X, all[to].Y);
+            for (int i = from + 1; i < to; i++)
+            {
+                double d = len < .1 ? Far(all[i].X, all[i].Y, all[from].X, all[from].Y) : Math.Abs((all[to].X - all[from].X) * (all[i].Y - all[from].Y) - (all[to].Y - all[from].Y) * (all[i].X - all[from].X)) / len;
+                if (d > most) { most = d; at = i; }
+            }
+            if (at < 0) { into.Add(all[to]); return; }
+            Plain(all, from, at, off, into); Plain(all, at, to, off, into);
+        }
 
         /// <summary>We won the ball and shot within ten seconds, at least 25 m further forward. Told a moment after the shot; one that went in is told as a goal instead.</summary>
         internal static Break Counter(CastMath.Ring ring, bool right, long now)
@@ -136,25 +149,33 @@ namespace SeasonReview
                 if (X(l.BallX, right) >= 103.7 && Math.Abs(l.BallY - CastMath.Width / 2) < 4.2) return null;   // in the net, or as good as
                 if (Near(l) && ring.Back(i + 1) is { } before && !Near(before)) { at = i; break; }
             }
-            if (at < 0 || now - ring.Back(at).Ms < 1500) return null;
+            if (at < 0 || now - ring.Back(at).Ms < 1500 || !CastMath.Fresh(ring, ring.Back(at).Ms)) return null;
             int shot = -1, man = -1;
-            for (int i = at + 1; ring.Back(i) is { } l && ring.Back(at).Ms - l.Ms <= 2000; i++) { int side = Holder(l, out man); if (side == 2) return null; if (side == 1) { shot = i; break; } }
+            for (int i = at + 1; ring.Back(i) is { } l && ring.Back(at).Ms - l.Ms <= 2000; i++) { if (!Joined(l, ring.Back(i - 1))) return null; int side = Holder(l, out man); if (side == 2) return null; if (side == 1) { shot = i; break; } }
             if (shot < 0) return null;
             var kick = ring.Back(shot); var there = ring.Back(at); double sx = X(kick.BallX, right), sy = Y(kick.BallY, right), far = Far(kick.BallX, kick.BallY, there.BallX, there.BallY);
             if (sx < 65 || sx > 99 || far < 5 || far / Math.Max(.2, (there.Ms - kick.Ms) / 1000d) < 11) return null;   // slower than this was a cross that ran out, or a dribble
             int start = shot, theirs = 0; bool won = false;
             for (int i = shot + 1; ring.Back(i) is { } l; i++)
             {
-                if (ring.Back(i - 1).Ms - l.Ms > 900 || kick.Ms - ring.Back(start).Ms > 10000) return null;   // another clip lies between, or it took too long
+                if (!Joined(l, ring.Back(i - 1)) || kick.Ms - ring.Back(start).Ms > 10000) return null;   // another moment of the match lies between, or it took too long
                 int side = Holder(l, out _); if (side == 2) { if (++theirs >= 2) { won = true; break; } continue; }
                 if (side == 1) { theirs = 0; start = i; }
             }
             if (!won) return null;
             var first = ring.Back(start); double fx = X(first.BallX, right);
-            var b = new Break { Seconds = (kick.Ms - first.Ms) / 1000d, Metres = sx - fx, Shooter = kick.No[man], Ms = kick.Ms };
-            if (b.Seconds > 10 || b.Seconds < 1 || b.Metres < 25) return null;
+            var b = new Break { Seconds = CastMath.Seconds(first, kick), Metres = sx - fx, Shooter = kick.No[man], Ms = kick.Ms };
+            if (b.Seconds > 10 || b.Seconds < 2 || b.Metres < 25) return null;
             if (ring.Back(start - 4) is { } soon && Far(first.BallX, first.BallY, soon.BallX, soon.BallY) < .8) return null;   // a ball that lies still is a free kick, not a ball won
-            for (int i = start; i >= shot; i--) { var l = ring.Back(i); double x = X(l.BallX, right), y = Y(l.BallY, right); if (i == shot || b.Way.Count == 0 || Far(b.Way[^1].X, b.Way[^1].Y, x, y) > 2.5) b.Way.Add(new Dot { X = x, Y = y }); }
+            var all = new List<Dot>(); double top = fx;
+            for (int i = start; i >= shot; i--)
+            {
+                var l = ring.Back(i); double x = X(l.BallX, right), y = Y(l.BallY, right); top = Math.Max(top, x);
+                if (y is < .1 or > CastMath.Width - .1 || top - x > 12) return null;   // it went out, or back a long way: not straight to the shot
+                if (all.Count > 0) b.Run += Far(all[^1].X, all[^1].Y, x, y); all.Add(new Dot { X = x, Y = y });
+            }
+            if (b.Run > 1.7 * Far(fx, all[0].Y, sx, sy) + 6 || b.Run / b.Seconds > 25) return null;   // round about, or faster than a ball goes from man to man
+            Plain(all, 0, all.Count - 1, 2.5, b.Way);
             b.Foes.AddRange(Men(kick, 2, right));
             return b;
         }

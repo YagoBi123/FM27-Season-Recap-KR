@@ -116,8 +116,8 @@ namespace SeasonReview
 
         private string GoalSampleLook => GoalFxId + "|" + LabLookKey() + "|" + SceneWords.English;
 
-        private int GoalShownHs => _gtUp ? Mathf.Max(_igHs, 0) + (_igHomeScored && _igHs <= 0 ? 1 : 0) : _igHs;
-        private int GoalShownAs => _gtUp ? Mathf.Max(_igAs, 0) + (!_igHomeScored && _igAs <= 0 ? 1 : 0) : _igAs;
+        private int GoalShownHs => _gtUp ? Mathf.Max(_igHs, 0) + (_igHomeScored && _igHs <= 0 ? 1 : 0) : OffShown && _offHome ? _igHs - 1 : _igHs;
+        private int GoalShownAs => _gtUp ? Mathf.Max(_igAs, 0) + (!_igHomeScored && _igAs <= 0 ? 1 : 0) : OffShown && !_offHome ? _igAs - 1 : _igAs;
 
         // goal-centre-v1 (jacob 12-23 "하면 정중앙"): in its first place the middle of the screen is the middle of the plate and the names together,
         // not of the plate's own box, which left the whole scene about 90 px low at 1080p. The room for the names is kept from the start, so

@@ -80,7 +80,7 @@ namespace SeasonReview
         internal const int Cream = 0xf3ead8;
         private static int _club = -1; private static CompArt _knit, _tifo, _tick;
         /// <summary>The sets that are dyed in the club's colour: 응원 머플러, 카드 섹션, 입장권.</summary>
-        internal static bool Dyed(string id) => id is "knit" or "tifo" or "tick";
+        internal static bool Dyed(string id) => id is "knit" or "tifo" or "tick" || Single.Of(id)?.Club == true;
         /// <summary>The club's colour as yarn: cream letters always read on it. A white or grey club knits in charcoal, a yellow one in amber (the same rule as knitInk in live/mod-momentfx.js).</summary>
         internal static int Yarn(int club)
         {
@@ -91,7 +91,7 @@ namespace SeasonReview
         }
         internal static CompArt Dye(int club)
         {
-            if (club == _club && _knit != null) return _knit;
+            Single.Tint(club); if (club == _club && _knit != null) return _knit;
             int yarn = Yarn(club), hot = yarn; for (int i = 0; i < 30 && ConceptArt.Contrast(hot, 0xf0e6d3) < 5; i++) hot = Mix(hot, 0, .05);
             var k = new CompArt { Id = "knit", Face = "manga", Round = 6f, Bg = 0xfbf6ec, Bg2 = 0xfbf6ec, Head = yarn, Tag = 0xffffff, Cell = 0xf0e6d3, Line = 0xdccfb6, Ink = 0x2a1a17, Soft = 0x5c4d46, Dim = 0x5c4d46, Hot = hot, Mark = 0x1f6a48, Bad = 0x9c1f18,
                 Fill = hot, FillInk = 0xffffff, Track = 0xe4dac6, Row = Mix(0xfbf6ec, hot, .15), Theirs = 0x857c72, Low = Mix(yarn, 0, .45), Side = yarn, Rule = new[] { Cream } };
@@ -111,7 +111,7 @@ namespace SeasonReview
 
         internal static System.Collections.Generic.IEnumerable<string> Ids { get { foreach (var k in All) yield return k.Id; } }
         internal static CompArt Of(string id, int club) { if (club != 0 && Dyed(id)) Dye(club); return Of(id); }
-        internal static CompArt Of(string id) { if (Dyed(id)) { if (_knit == null) Dye(0xd5122e); return id == "knit" ? _knit : id == "tifo" ? _tifo : _tick; } foreach (var k in All) if (k.Id == id) return k; return null; }
+        internal static CompArt Of(string id) { if (Single.Of(id) is { } one) return one.Look; if (Dyed(id)) { if (_knit == null) Dye(0xd5122e); return id == "knit" ? _knit : id == "tifo" ? _tifo : _tick; } foreach (var k in All) if (k.Id == id) return k; return null; }
         /// <summary>The theme whose figures it shares in infm/board-figures.bin; any other name comes back as it is.</summary>
         internal static string FaceOf(string id) => Of(id)?.Face ?? id;
         /// <summary>The title band at x of w.</summary>

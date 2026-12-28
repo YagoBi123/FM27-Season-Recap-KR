@@ -24,7 +24,7 @@ namespace SeasonReview
             internal Label Pill, Head, Sub, Figure; internal Button Close, Off; internal HoverSet Hover;
             internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
             internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, Mate?.Ready == true ? MomentPair : MomentShort);
-            internal bool Title, OnReport; internal DateTime AwayAt = DateTime.MinValue;   // Title: a title, safety or first place
+            internal bool Title, OnReport; internal DateTime AwayAt = DateTime.MinValue, ReportAt = DateTime.MinValue;   // Title: a title, safety or first place
             // moment-more-v1: while the ball is in play a scene stays small: kick-off and a red card in a small frame, the rest in the thin band.
             internal bool Strip => Kind == "live" && Play.Key[0] == 'l' && !League;
             // rank-cast-v1 (jacob 12-26 "리그느낌더나게", picked "A. 중계 순위표"): our place in the league is a card of that league's coverage, low at the left.
@@ -57,7 +57,7 @@ namespace SeasonReview
         // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다": a win came up over FM's tactics page, the match long left behind). A scene of a match
         // belongs to that match's own screens. It starts only there and is thrown away, never kept, the moment they are gone. Only a league
         // title settled by other results on another day has no match to belong to.
-        private const double MomentTalkWait = 240, MomentTalkBlink = 3, MomentTitleWait = 60, MomentBlink = .7;
+        private const double MomentTalkWait = 240, MomentTalkBlink = 3, MomentReportWait = 90, MomentTitleWait = 60, MomentBlink = .7;
         private static bool MomentFree(MomentView v) => v.Kind == "cup" && !v.Play.Text.ContainsKey("score");
 
         private bool MomentHere(MomentView v)
@@ -81,10 +81,13 @@ namespace SeasonReview
             if (v.Kind == "live") return v.Play.Age > MomentLiveFor + Math.Clamp(_ifDelay, 0, 30) + FilmWait || MomentLeft() || IsFullTimePeriod(LiveMatch.MatchNow?.period);
             if (v.Hangs)   // FM changes its screens on the way to the talk: gone only when that takes longer than a blink
             {
-                if (v.Play.Age > (v.Play.Hero ? InFmMomentStore.CeremonyMs / 1000d : MomentTalkWait)) return true;
+                // The time on FM's result window does not count: he can read there for minutes before the team talk (PC 12-28, 8 minutes).
+                if (PanelWatch.TeamReport) v.ReportAt = DateTime.UtcNow;
+                double wait = v.Play.Hero ? InFmMomentStore.CeremonyMs / 1000d : MomentTalkWait;
+                if (v.Play.Age > wait && (DateTime.UtcNow - v.ReportAt).TotalSeconds > wait) return true;
                 if (PanelWatch.TeamReport || MomentTalk || !MomentLeft() && !LiveMatch.LeftAfterFullTime) { v.AwayAt = DateTime.MinValue; return false; }
                 if (v.AwayAt == DateTime.MinValue) v.AwayAt = DateTime.UtcNow;
-                return (DateTime.UtcNow - v.AwayAt).TotalSeconds > MomentTalkBlink;
+                return (DateTime.UtcNow - v.AwayAt).TotalSeconds > (v.ReportAt == default ? MomentReportWait : MomentTalkBlink);   // FM's result window can come up to a minute after the whistle (PC 12-28, 55 s)
             }
             if (v.Play.Age > MomentTitleWait + Math.Clamp(_ifDelay, 0, 30)) return true;   // his own spoiler delay comes on top
             return !PanelWatch.TeamReport && !MomentTalk && MomentLeft();

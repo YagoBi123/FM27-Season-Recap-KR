@@ -375,7 +375,7 @@ namespace SeasonReview
                 int line = k.Wear.Wear switch { "manga" or "snack" or "bill" or "hanji" => k.Ink, var id when CompArt.Of(id) is { } o => o.Rule[0], "depart" => k.Gold, _ => k.Pill }; c.Stroke(Scorer.Slant + 1.5f, 0f, 1.5f, height, 3f, line);
                 Edge(c, Scorer.SideX, k.Wear, height, Scorer.W);
             }
-            if (!string.IsNullOrEmpty(number) && Can(number)) { c.Lean = .21f; Text(c, number, 900, 44f, w - 20f - Measure(number, 900, 44f, -3f), Line(height - 50f, 46f, 44f), photo.Rgba == null && k.Wear?.Wear is "manga" or "jersey" or "snack" or "bill" or "groovy" or "hanji" or "pure" or "liga" or "sci" or "debut" ? k.Low : 0xffffff, -3f); }
+            if (!string.IsNullOrEmpty(number) && Can(number)) { c.Lean = .21f; Text(c, number, 900, 44f, w - 20f - Measure(number, 900, 44f, -3f), Line(height - 50f, 46f, 44f), photo.Rgba == null && k.Wear?.Wear is "manga" or "jersey" or "snack" or "bill" or "groovy" or "hanji" or "pure" or "liga" or "sci" or "debut" ? k.Low : photo.Rgba == null && k.Wear?.One != null && Light(k.Side) > .45f ? 0x14161a : 0xffffff, -3f); }
             return c.Done();
         }
 

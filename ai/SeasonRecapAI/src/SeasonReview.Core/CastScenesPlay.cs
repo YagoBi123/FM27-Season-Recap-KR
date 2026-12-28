@@ -221,9 +221,16 @@ namespace SeasonReview
         internal int Seconds => Math.Max(1, (int)Math.Round(S.Seconds));
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            double from = S.X - 26; var (p, _, _, e, _) = Open(k, c, Seconds + "초", "만에 되찾음", "뺏기고 바로 되찾았어요", CastFront.Count(S.Men) + (S.Men is 1 or 2 or 4 ? "가" : "이") + " 달라붙음, 골문까지 " + M(S.Metres), t, from); float b = Ease(t, .3f, .6f); p.Disc(S.X, S.Y, 30 * b, c.To, .26f * b, c.To);
-            foreach (var m in S.Ours) if (m.Hot) p.Way(.9f * b, 3, 0xffffff, false, (m.X, m.Y), (m.X + (S.X - m.X) * .6 * b, m.Y + (S.Y - m.Y) * .6 * b));
-            Pins(p, S.Foes, Foe(c), e, from); Pins(p, S.Ours, 0xffffff, e, from); p.PinAt(p.U(S.X, S.Y), p.V(S.Y), 4.5f, 0xffc94d, e);
+            // back-clear-v1 (jacob 12-28): where it was lost and where it was won back, with the words on the grass; of the men only those near it, and whose they are
+            const int gold = 0xffc94d, near = 16; double from = Math.Min(S.X0, S.X) - 20; int foe = Foe(c); var (p, x, y, e, _) = Open(k, c, Seconds + "초", "만에 되찾음", "뺏기고 바로 되찾았어요", "골문까지 " + M(S.Metres), t, from); Sides(k, c, x, y, e, foe);
+            double Off(CastPlay.Dot m) => Math.Sqrt((m.X - S.X) * (m.X - S.X) + (m.Y - S.Y) * (m.Y - S.Y)); var men = new List<(CastPlay.Dot D, bool Us)>(); foreach (var m in S.Ours) if (Off(m) < near) men.Add((m, true)); foreach (var m in S.Foes) if (Off(m) < near) men.Add((m, false)); men.Sort((a, d) => a.D.Y.CompareTo(d.D.Y));
+            float b = Ease(t, .5f, .8f), w = Ease(t, 1.2f, .35f), u0 = p.U(S.X0, S.Y0), v0 = p.V(S.Y0), u1 = p.U(S.X, S.Y), v1 = p.V(S.Y), far = (float)Math.Sqrt((u1 - u0) * (u1 - u0) + (v1 - v0) * (v1 - v0)); bool apart = far > 16, over = v0 <= v1;
+            p.Disc(S.X, S.Y, 15 * w, gold, .42f * w, gold); foreach (var (d, us) in men) p.Pin(d.X, d.Y, 7, us ? 0xffffff : foe, e);
+            if (apart) { float gu = u0 + (u1 - u0) * b, gv = v0 + (v1 - v0) * b; k.Line(u0, v0, gu, gv, CastPitch.Shade, e, 7); k.Line(u0, v0, gu, gv, 0x7fe0ff, e, 4); k.Dot(u0, v0, 6.4f, 0x0b2413, e); k.Dot(u0, v0, 5, 0x7fe0ff, e); }
+            k.Dot(u1, v1, 7.4f, 0x0b2413, w); k.Dot(u1, v1, 6, gold, w);
+            // one word over its place and one under it; no room there, or both on one side = the first one beside its place, on the side the ball did not go to
+            float roof = p.V(0) + 3, foot = p.Foot - 11, low = over || !apart || v1 - 21 < roof ? 1 : -1; if (v1 + 21 * low > foot) low = -1; float lv = v0 - 19 * low, lu = u0; if (lv < roof || lv > foot) { lv = v0; lu += u0 <= u1 ? -31 : 31; }
+            if (apart) p.Tell("뺏김", lu, lv, 14, 0x7fe0ff, Ease(t, .3f, .3f)); p.Tell("되찾음", u1, v1 + 21 * low, 14, gold, w);
         }
     }
 
@@ -268,7 +275,7 @@ namespace SeasonReview
         internal override bool Break => Half;
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            var (p, x, y, e, _) = Open(k, c, M(S.Metres), "골문까지", Title, Name, t, _x0);
+            var (p, x, y, e, _) = Open(k, c, M(S.Metres), "골문까지", Title, " ", t, _x0); float tile = Clamp(Em(M(S.Metres)) * 26 + 22, 88, 164); k.Say(Name, x + tile + 11, y + 37, Wide - tile - 22 - 106, 14.5f, c.On, e); Sides(k, c, x, y, e, Foe(c));
             var F = S.Frames; double end = F[^1].T, at = Math.Clamp(t - .7, 0, end); int i = 0; while (i < F.Count - 2 && F[i + 1].T <= at) i++; var a = F[i]; var b = F[i + 1]; double q = b.T > a.T ? Math.Clamp((at - a.T) / (b.T - a.T), 0, 1) : 0;
             var all = new List<(double X, double Y, int Side, bool Him)>(a.No.Length);
             for (int m = 0; m < a.No.Length; m++)
@@ -304,7 +311,7 @@ namespace SeasonReview
         internal CastScore() { Kind = "score"; Length = 5f; }
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            const float w = 404, h = 122, z = 50; float e = Ease(t, 0, .35f), b = Ease(t, .4f, .35f); var (x, y) = Card(k, c, "맞대결 중간 점수", Us ? "방금 우리 점" : "방금 상대 점", w, h, t); float my = y + 65, foot = y + h - 15, name = w / 2 - 20, size = Math.Min(16, name / Math.Max(1, Math.Max(Em(Ours), Em(Theirs))));
+            const float w = 404, h = 122, z = 50; float e = Ease(t, 0, .35f), b = Ease(t, .4f, .35f); var (x, y) = Card(k, c, "맞대결 중간 점수", "제치거나 뺏으면 1점", w, h, t); float my = y + 65, foot = y + h - 15, name = w / 2 - 20, size = Math.Min(16, name / Math.Max(1, Math.Max(Em(Ours), Em(Theirs))));
             Man(x + 12, Face, Ours, c.To, "우리"); k.Say(Ours, x + 12, foot, name, size, c.Text, e); k.Say(Theirs, x + w - 12 - name, foot, name, size, c.Text, e, 1); Man(x + w - 12 - z, Foe, Theirs, Vivid(c.Them), FoeNo > 0 ? FoeNo.ToString(CultureInfo.InvariantCulture) : "");
             float mid = x + w / 2, big = 40; k.Say(A.ToString(CultureInfo.InvariantCulture), mid - 58, my, 44, big + (Us ? 4 * (1 - b) : 0), Us ? 0xffc94d : c.Text, e, 1); k.Say("대", mid - 12, my + 3, 24, 19, c.Dim, e, 0); k.Say(B.ToString(CultureInfo.InvariantCulture), mid + 14, my, 44, big + (Us ? 0 : 4 * (1 - b)), Us ? c.Text : 0xffc94d, e);
             void Man(float px, string face, string who, int rgb, string stand) { k.Dot(px + z / 2, my, z / 2, face != null ? 0x55606a : rgb, e); if (face != null) k.Show(face, px, my - z / 2, z, z, z / 2, e); else k.Say(stand == "우리" ? "" : stand, px, my, z, 24, 0xffffff, e, 0); }

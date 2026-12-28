@@ -7,7 +7,7 @@ namespace SeasonReview
     internal static partial class CastPlay
     {
         private const double Mid = CastMath.Width / 2, Post = 3.66;
-        private static bool Joined(CastMath.Look older, CastMath.Look newer) => newer.Ms - older.Ms is > 0 and <= 900;   // no cut between them
+        private static bool Joined(CastMath.Look older, CastMath.Look newer) => !newer.Cut && newer.Ms - older.Ms is > 0 and <= 900;   // no cut between them
         private static int Row(CastMath.Look l, int side, int no) { for (int i = 0; i < l.Men; i++) if (l.Side[i] == side && l.No[i] == no) return i; return -1; }
 
         // ---- 1. a free kick of ours, before it is taken ----
@@ -17,7 +17,7 @@ namespace SeasonReview
         /// <summary>The ball lies still in front of their goal, one of ours stands at it, all of theirs keep their distance and at least two of them stand in its way.</summary>
         internal static Kick Placed(CastMath.Ring ring, bool right)
         {
-            const int Looks = 6; if (ring.Back(0) is not { } now || ring.Back(Looks - 1) is not { } first || now.Ms - first.Ms > 2600) return null;
+            const int Looks = 6; if (ring.Back(0) is not { } now || ring.Back(Looks - 1) is not { } first || now.Ms - first.Ms > 2600 || !CastMath.Fresh(ring, first.Ms)) return null;
             for (int i = 1; i < Looks; i++) if (Far(now.BallX, now.BallY, ring.Back(i).BallX, ring.Back(i).BallY) > .35) return null;
             double x = X(now.BallX, right), y = Y(now.BallY, right), gone = Far(x, y, CastMath.Length, Mid);
             if (gone is < 16 or > 38 || x > 100 || y is < 3 or > CastMath.Width - 3 || x > 88.5 && Math.Abs(y - Mid) < 20.15) return null;   // a penalty, a corner, a throw-in
@@ -68,7 +68,7 @@ namespace SeasonReview
             if (r.X is < 65 or > 100 || far < 4 || far / Math.Max(.2, (there.Ms - kick.Ms) / 1000d) < 11) return null;
             r.Metres = Far(r.X, r.Y, CastMath.Length, Mid);
             // where the line of the shot meets the goal line; the look furthest forward on its way says it best
-            var tip = there; for (int i = at; i >= 0 && ring.Back(i).Ms - there.Ms <= 500; i--) if (X(ring.Back(i).BallX, right) > X(tip.BallX, right) + .2) tip = ring.Back(i);
+            var tip = there; for (int i = at; i >= 0 && ring.Back(i).Ms - there.Ms <= 500 && (i == at || !ring.Back(i).Cut); i--) if (X(ring.Back(i).BallX, right) > X(tip.BallX, right) + .2) tip = ring.Back(i);
             double tx = X(tip.BallX, right), ty = Y(tip.BallY, right); if (tx - r.X < 1) return null;
             r.EndY = r.Y + (ty - r.Y) * (CastMath.Length - r.X) / (tx - r.X); r.In = Math.Abs(r.EndY - Mid) <= Post + .1;
             int foe = 3 - side, keeper = -1; double deep = 96, room = double.MaxValue;
@@ -124,7 +124,7 @@ namespace SeasonReview
                 var a0 = ring.Back(start); var z = ring.Back(end); double way = 0; var run = new Run { No = no, Seconds = (z.Slice - a0.Slice) / 4d, Ms = z.Ms };
                 for (int i = start; i >= end; i--)
                 {
-                    int r = Row(ring.Back(i), 1, no); if (r < 0) { way = 0; break; } var d = new Dot { X = X(ring.Back(i).X[r], right), Y = Y(ring.Back(i).Y[r], right) };
+                    int r = Row(ring.Back(i), 1, no); if (r < 0 || i < start && ring.Back(i).Cut) { way = 0; break; } var d = new Dot { X = X(ring.Back(i).X[r], right), Y = Y(ring.Back(i).Y[r], right) };
                     if (run.Way.Count > 0) way += Far(run.Way[^1].X, run.Way[^1].Y, d.X, d.Y); run.Way.Add(d);
                 }
                 run.Metres = way; if (way < 30 || run.Seconds < 3 || way / run.Seconds is < 6.2 or > 9.9 || Far(run.Way[0].X, run.Way[0].Y, run.Way[^1].X, run.Way[^1].Y) < way * .8) continue;
@@ -140,7 +140,7 @@ namespace SeasonReview
         /// <summary>One of ours kept the ball past at least two of theirs, and has just given it away, lost it or stopped. Beaten in the order he passed them, where he did.</summary>
         internal static Solo Past(CastMath.Ring ring, bool right, int least = 2)
         {
-            int free = 0, man = -1; while (free < 8 && ring.Back(free) is { } l && !(Holder(l, out man) == 1)) free++;
+            int free = 0, man = -1; while (free < 8 && ring.Back(free) is { } l && !(Holder(l, out man) == 1)) { if (l.Cut) return null; free++; }
             if (ring.Back(free) is not { } last || man < 0 || free == 0) return null;   // he still has it
             int no = last.No[man], from = free, gap = 0;
             for (int i = free + 1; ring.Back(i) is { } l && Joined(l, ring.Back(i - 1)); i++) { int s = Holder(l, out int m); if (s == 1 && l.No[m] == no) { from = i; gap = 0; } else if (s != 0 || ++gap > 2) break; }
@@ -163,18 +163,18 @@ namespace SeasonReview
 
         // ---- 12. won back at once ----
 
-        internal sealed class Back { internal double Seconds, X, Y, Metres; internal int Men; internal long Ms; internal readonly List<Dot> Ours = new(), Foes = new(); }   // Hot: close to the ball
+        internal sealed class Back { internal double Seconds, X0, Y0, X, Y, Metres; internal int Men; internal long Ms; internal readonly List<Dot> Ours = new(), Foes = new(); }   // X0, Y0: where it was lost; Hot: close to the ball
 
         /// <summary>We lost the ball and have it again within five seconds, in their half.</summary>
         internal static Back Regain(CastMath.Ring ring, bool right)
         {
-            if (ring.Back(1) is not { } one || Holder(ring.Back(0), out _) != 1 || Holder(one, out _) != 1) return null;
+            if (ring.Back(1) is not { } one || ring.Back(0).Cut || Holder(ring.Back(0), out _) != 1 || Holder(one, out _) != 1) return null;
             int won = 1, theirs = 0; for (int i = 2; ring.Back(i) is { } l; i++) { if (!Joined(l, ring.Back(i - 1))) return null; int s = Holder(l, out _); if (s == 1) { if (i > 4) return null; won = i; } else if (s == 2) { theirs = i; break; } else if (i > 8) return null; }
             if (theirs == 0) return null;
             int lost = -1, held = 0; for (int i = theirs; ring.Back(i) is { } l; i++) { if (i > theirs && !Joined(l, ring.Back(i - 1))) return null; int s = Holder(l, out _); if (s == 2) held++; else if (s == 1) { lost = i; break; } if (ring.Back(won).Ms - l.Ms > 5600) return null; }
-            if (lost < 0 || held < 2 || Holder(ring.Back(lost + 1) ?? ring.Back(lost), out _) == 2) return null;
-            var at = ring.Back(won); double x = X(at.BallX, right), y = Y(at.BallY, right); var b = new Back { Seconds = (at.Ms - ring.Back(lost).Ms) / 1000d, X = x, Y = y, Ms = at.Ms, Metres = Far(x, y, CastMath.Length, Mid) };
-            if (x < 56 || b.Seconds is < .7 or > 5) return null;
+            if (lost < 0 || held < 3 || ring.Back(lost + 1) is not { } had || !Joined(had, ring.Back(lost)) || Holder(had, out _) == 2) return null;   // a ball that jumps from leg to leg was never theirs
+            var at = ring.Back(won); double x = X(at.BallX, right), y = Y(at.BallY, right); var b = new Back { X0 = X(ring.Back(lost).BallX, right), Y0 = Y(ring.Back(lost).BallY, right), Seconds = CastMath.Seconds(ring.Back(lost), at), X = x, Y = y, Ms = at.Ms, Metres = Far(x, y, CastMath.Length, Mid) };
+            if (x < 56 || b.Seconds is < 1.25 or > 5.4) return null;
             foreach (var one1 in Men(at, 1, right)) { var d = one1; d.Hot = Far(d.X, d.Y, x, y) < 9; if (d.Hot) b.Men++; b.Ours.Add(d); }
             b.Foes.AddRange(Men(at, 2, right)); return b.Men >= 2 ? b : null;
         }
@@ -206,7 +206,7 @@ namespace SeasonReview
         {
             int from = shot.Kicked; var kick = ring.Back(from); if (Row(kick, 1, shot.No) < 0) return null;
             while (ring.Back(from + 1) is { } l && Joined(l, ring.Back(from)) && kick.Ms - l.Ms <= before * 1000 && Row(l, 1, shot.No) >= 0) from++;
-            if (from - shot.Kicked < 6) return null; var r = new Run { No = shot.No, Ms = kick.Ms, Seconds = (kick.Ms - ring.Back(from).Ms) / 1000d }; double way = 0; Dot last = default;
+            if (from - shot.Kicked < 6) return null; var r = new Run { No = shot.No, Ms = kick.Ms, Seconds = CastMath.Seconds(ring.Back(from), kick) }; double way = 0; Dot last = default;
             for (int i = from; i >= shot.Kicked; i--) { var l = ring.Back(i); int m = Row(l, 1, shot.No); var d = new Dot { X = X(l.X[m], right), Y = Y(l.Y[m], right) }; if (i < from) way += Far(last.X, last.Y, d.X, d.Y); last = d; }
             for (int n = 0; n < 5; n++) { var l = ring.Back(from - (from - shot.Kicked) * n / 4); int m = Row(l, 1, shot.No); r.Way.Add(new Dot { X = X(l.X[m], right), Y = Y(l.Y[m], right) }); }
             r.Metres = way; return way >= 12 && Far(r.Way[0].X, r.Way[0].Y, r.Way[4].X, r.Way[4].Y) >= 9 ? r : null;
@@ -226,17 +226,17 @@ namespace SeasonReview
         /// <summary>Our spell on the ball: passes in a row and the time in their half. Fed once a look; a cut or their touch ends it.</summary>
         internal sealed class Spell
         {
-            private long _last = -1, _half = -1; private int _man, _theirs;
+            private long _last = -1, _half = -1; private int _man, _theirs, _slice;
             internal int Passes; internal double Seconds; internal bool Lost = true;
             internal void Clear() { _last = _half = -1; _man = _theirs = Passes = 0; Seconds = 0; Lost = true; }
             internal void Take(CastMath.Ring ring, bool right)
             {
-                if (ring.Back(0) is not { } l || l.Ms == _last) return; bool cut = _last >= 0 && l.Ms - _last > 1100; _last = l.Ms; if (cut) End();
+                if (ring.Back(0) is not { } l || l.Ms == _last) return; bool cut = _last >= 0 && (l.Cut || l.Ms - _last > 1100); _last = l.Ms; if (cut) End();
                 int side = Holder(l, out int at);
                 if (side == 2) { if (++_theirs >= 2) End(); return; }
                 if (side == 1) { _theirs = 0; int no = l.No[at]; if (Lost) { Lost = false; Passes = 0; Seconds = 0; _half = -1; } else if (_man != no) Passes++; _man = no; }
                 if (Lost) return;
-                double x = X(l.BallX, right); if (x < 54) { _half = -1; Seconds = 0; } else { if (_half < 0) _half = l.Ms; Seconds = (l.Ms - _half) / 1000d; }
+                double x = X(l.BallX, right); if (x < 54) { _half = -1; Seconds = 0; } else { if (_half < 0) { _half = l.Ms; _slice = l.Slice; } Seconds = _slice >= 0 && l.Slice > _slice ? (l.Slice - _slice) / 4d : (l.Ms - _half) / 1000d; }
             }
             private void End() { Lost = true; _half = -1; _theirs = 0; _man = 0; }   // the figures stay for the card that is going out
         }
@@ -264,7 +264,7 @@ namespace SeasonReview
         /// <summary>Who of ours goes alone at their keeper now; 0 = nobody. Only when two looks in a row say so.</summary>
         internal static int Alone(CastMath.Ring ring, bool right)
         {
-            int who = 0;
+            int who = 0; if (ring.Back(0) is not { Cut: false }) return 0;
             for (int i = 0; i < 2; i++)
             {
                 if (ring.Back(i) is not { } l || Holder(l, out int at) != 1) return 0; double x = X(l.X[at], right), y = Y(l.Y[at], right); if (x is < 66 or > 99 || Math.Abs(y - Mid) > 22 || i == 1 && l.No[at] != who) return 0; who = l.No[at];
@@ -284,10 +284,10 @@ namespace SeasonReview
             /// <summary>True = the score has just changed.</summary>
             internal bool Take(CastMath.Ring ring, bool right)
             {
-                if (Us == 0 || Them == 0 || ring.Back(0) is not { } l || l.Ms == _last) return false; bool cut = l.Ms - _last > 1100; _last = l.Ms; if (cut) { _holder = _frontOf = 0; }
+                if (Us == 0 || Them == 0 || ring.Back(0) is not { } l || l.Ms == _last) return false; bool cut = l.Cut || l.Ms - _last > 1100; _last = l.Ms; if (cut) { _holder = _frontOf = 0; }
                 int side = Holder(l, out int at), a = Row(l, 1, Us), b = Row(l, 2, Them); if (side == 0) return false; int now = side == 1 && l.No[at] == Us ? 1 : side == 2 && l.No[at] == Them ? 2 : 0; if (now == 0) { _holder = _frontOf = 0; return false; }
                 bool point = false;
-                if (_holder != 0 && _holder != now && l.Ms - _held < 1600) point = true;   // taken off him
+                if (_holder != 0 && _holder != now && l.Ms - _held < 1600) point = a >= 0 && b >= 0 && Far(l.X[a], l.Y[a], l.X[b], l.Y[b]) < 5;   // taken off him, not a pass that went astray
                 else if (a >= 0 && b >= 0 && Far(l.X[a], l.Y[a], l.X[b], l.Y[b]) is var d)
                 {
                     double lead = (X(l.X[a], right) - X(l.X[b], right)); bool past = lead > 1.2;   // ours attack to the right, theirs to the left: past the other means the same order for both

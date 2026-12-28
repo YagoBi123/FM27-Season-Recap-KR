@@ -749,7 +749,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         const q = months.get(key);
         q[g.res]++;
         if (g.lg || (d.division && g.comp === d.division) ||
-            (g.lg !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|친선|friendly|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|실드/i.test(g.comp || ''))) {
+            (g.lg !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|친선|friendly|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|[실쉴]드/i.test(g.comp || ''))) {
           league.push({ q, res: g.res });
         }
       }

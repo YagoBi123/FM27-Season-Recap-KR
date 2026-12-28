@@ -43,7 +43,7 @@
     return C.order.map(function (k) {
       var x = C.seasons[k], c = x.c || {}, l = x.ln || {}, s = x.cs || {}, cur = x.season === d.season && (!x.club || x.club === d.club), st = cur ? d.status || {} : {};
       var one = function (a, b, e) { return a != null ? a : b != null ? b : e != null ? e : null; };
-      var r = { k: k, season: x.season, club: x.club, cur: cur && !d.seasonComplete, pre: x.pre, div: cur && d.division || c.div || l.division || s.division || '', pos: +one(st.position, l.pos, c.pos) || parseInt(s.position, 10) || null,
+      var r = { k: k, season: x.season, club: x.club, cur: cur && !d.seasonComplete, pre: x.pre, div: cur && d.division || c.div || l.division || s.division || '', pos: cur && Y.preLeague(d) ? null : +one(st.position, l.pos, c.pos) || parseInt(s.position, 10) || null,
         w: one(st.won, l.won, c.w), d: one(st.drawn, l.drawn, c.dr), l: one(st.lost, l.lost, c.l), pts: one(st.points, l.points, c.pts), gf: one(st.goalsFor, l.gf, c.gf), ga: one(st.goalsAgainst, l.ga, c.ga), out: s.outcome || '', tro: list(s.trophies), c: c, oc: x.club && d.club && Y.cleanName(x.club) !== Y.cleanName(d.club) ? x.club : '' };
       if (cur) { var t = (d.squad || []).slice().sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0]; r.top = t && t.goals ? { n: t.name, g: t.goals } : null; } else r.top = c.top || null;
       r.best = G.filter(function (g) { return g.season === x.season && (!g.club || !x.club || g.club === x.club) && g.gf > g.ga; }).sort(function (a, b) { return (b.gf - b.ga) * 2 + b.gf - (a.gf - a.ga) * 2 - a.gf; })[0];

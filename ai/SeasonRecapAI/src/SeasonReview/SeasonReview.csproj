@@ -9,7 +9,7 @@
     <Product>SeasonRecapAI</Product>
     <Company>SeasonRecapAI</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>7.5.1</Version>
+    <Version>7.6.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -52,6 +52,9 @@
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Common.dll" />
 
     <GameReference Include="$(BepInExDir)/interop/Il2Cppmscorlib.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Unity.RenderPipelines.Core.Runtime.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Unity.RenderPipelines.Universal.Runtime.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Il2CppSystem.Core.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
     <!-- In-game panel (UI Toolkit; the text modules only for font and alignment types). -->
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.UIElementsModule.dll" />

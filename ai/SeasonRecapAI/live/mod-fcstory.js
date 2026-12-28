@@ -47,7 +47,7 @@
     if (g.who) return g; var s = C.snap || {}, m = liveM(C);
     try { var d = data(), S = Y.mcStore && (Y.state.mcS || Y.mcStore(d)), ev = (S && S.live && S.live.id === C.id && S.live.ev) || [], mh = !!s.mh;
       var ours = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === mh; });
-      if (ours.length === (s.us || 0) && ours[g.n - 1] && ours[g.n - 1].who) { var e = ours[g.n - 1]; g.who = last(e.who); g.full = e.who; g.ast = e.ast ? last(e.ast) : '';
+      if (ours.length === (s.us || 0) && ours[g.n - 1] && ours[g.n - 1].who) { var e = ours[g.n - 1]; if (e.og) { g.og = 1; g.ast = ''; return g; } g.who = last(e.who); g.full = e.who; g.ast = e.ast ? last(e.ast) : '';
         if (g.kf && m) { var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && i.p === e.who; }).map(function (i) { return g.kf(i.type); }).filter(function (k) { return /^(goal|pkGoal|long|head|free)$/.test(k); }); var nth = ours.slice(0, g.n).filter(function (o) { return o.who === e.who; }).length; g.type = inc[nth - 1] || ''; }
         var men = s.men || [], pm = men.filter(function (p) { return p && p.name === e.who; })[0]; if (pm) { g.sub = !!(pm._cameOn || pm._came); var q = pm._sq || {}; g.age = +q.age || 0; g.mid = !!q.joinedMid; g.sea = (+q.goals || 0) + (+pm.goals || 0); }
         g.cnt = ours.slice(0, g.n).filter(function (o) { return o.who === e.who; }).length; }
@@ -124,6 +124,7 @@
       if (V.g && g.age && g.age <= 20) F.push(['age', '{g} 아직 {age}살이다', '{age}살이 저걸 넣네', '{age}살 {g} 겁이 없다', '{g} {age}살에 이런 골을', '{age}살 맞냐 침착한 거 봐']);
       if (V.g && g.mid) F.push(['mid', '{g} 데려오길 잘했다', '{g} 영입 잘했네 진짜', '{g} 온 뒤로 팀이 달라 보인다', '{g} 우리 팀 와 줘서 고맙다']);
       if (s.livePos && lg(C) && mn >= 20) { V.pos = s.livePos; F.push(['pos', '이대로 끝나면 {pos}위', '지금 이대로면 {pos}위다', '{pos}위 자리 보인다', '이 골로 {pos}위까지 올라간다']); }
+      if (g.og) F.push(cp(5, ['ogus', '상대 자책골이다 고맙게 받자', '저쪽이 넣어 줬네 ㅋㅋ', '자책골도 똑같은 한 골', '우리가 몰아붙이니까 나온 거다', '{t}분 자책골 잘 받았다', '운도 우리 편이다 오늘', '{o} 수비가 급했다', '들어갔으면 됐다 누가 넣든']));   // og-side-v1
       if (V.g) F.push(cp(3, ['gname', '{g} 해줄 줄 알았다', '{g} 골 감 살아 있네', '{t}분 {g} 골 저장', '역시 {g} 이럴 때 넣는다', '{g} 오늘 뭔가 할 줄 알았다', '{g} 이름 크게 불러 줘라', '{g} 세리머니 다시 보여 줘', '{t}분은 {g}의 시간']));
       F.push(cp(2, ['gopp', '{o} 골문 드디어 열었다', '{o} 수비 무너뜨렸다', '{o} 상대로 {t}분에 넣었다', '{t}분 이 골 오래 기억한다', '{o} 팬들 조용해졌겠다']));
       var gl = choose(C, F, V, 6); if (gl) g0.sn = (g0.sn || 0) + 1; return gl;
@@ -258,7 +259,8 @@
       if (!chance(0.5)) return null;
       var lg2 = lastGoal(), evs = M.goals.map(function (g) { return g.t; }).concat(M.conc.map(function (c) { return c.t; }), M.bigU, M.bigT), lastEv = evs.length ? Math.max.apply(null, evs) : 0;
       V.d = dU; V.us = s.us || 0; V.ts = s.ts || 0; var on = onPitch(C).sort(function (a, b) { return b.rating - a.rating; }), h1left = 45 - mn;
-      if (lg2 && dU >= 1 && mn - lg2.t >= 15 && !M.conc.some(function (c) { return c.t > lg2.t; })) { V.t = lg2.t; V.n = mn - lg2.t; F.push(['i-lead', '{t}분부터 {n}분째 앞서는 중', '리드 잡은 지 {n}분 됐다', '{n}분째 웃으면서 본다', '앞선 지 {n}분 기분 좋다']); }
+      var ld = M.goals.filter(function (g) { return g.kind === 'open' || g.kind === 'lead' || g.kind === 'turn'; }).pop();   // lead-since-v1: the goal that took the lead, not the last one
+      if (ld && dU >= 1 && mn - ld.t >= 15) { V.t = ld.t; V.n = mn - ld.t; F.push(['i-lead', '{t}분부터 {n}분째 앞서는 중', '리드 잡은 지 {n}분 됐다', '{n}분째 웃으면서 본다', '앞선 지 {n}분 기분 좋다']); }
       if (mn >= 25 && mn - lastEv >= 22 && !s.paused) { V.n = mn - lastEv; F.push(['i-quiet', '{n}분째 큰 장면이 없네', '조용한 지 {n}분 됐다', '{n}분째 잔잔하다 한 방 기다린다', '조용한 {n}분 폭풍 전야 같다', '{n}분 동안 숨 고르는 중']); }
       if (M.redU && mn - M.redU.t >= 10 && dU >= 0) { V.n = mn - M.redU.t; F.push(['i-ten', '10명으로 {n}분째 버틴다', '한 명 없이 {n}분 대단하다', '10명으로 {n}분 박수 친다']); }
       var tired = mn >= 62 ? on.filter(function (p) { return p.cond != null && p.cond <= 58 && p._ps !== 'GK'; })[0] : null; if (tired) { V.pt = last(tired.name); F.push(['i-tired', '{pt} 다리 무거워 보인다', '{pt} 많이 뛰었다 오늘', '{pt} 끝까지 힘내라', '{pt} 오늘 진짜 다 쏟는다']); }
@@ -298,11 +300,13 @@
   // cast-v1b ⑦: the three moments of the first half, oldest first: [[minute, kind, text]…]
   function recap(C) {
     if (!M || !C || M.id !== C.id) return []; var L = [];
-    M.goals.forEach(function (g) { var w = who(C, g); L.push([g.t, 'g', (w.who ? w.who + ' ' : '') + (g.kind === 'open' ? '선제골' : g.kind === 'eq' ? '동점골' : g.kind === 'turn' ? '역전골' : '골') + (w.ast && w.ast !== w.who ? ' · 도움 ' + w.ast : ''), 3]); });
+    M.goals.forEach(function (g) { var w = who(C, g); L.push([g.t, 'g', (w.who ? w.who + ' ' : w.og ? '상대 자책 ' : '') + (g.kind === 'open' ? '선제골' : g.kind === 'eq' ? '동점골' : g.kind === 'turn' ? '역전골' : '골') + (w.ast && w.ast !== w.who ? ' · 도움 ' + w.ast : ''), 3]); });
     M.conc.forEach(function (c) { L.push([c.t, 'c', '실점 · ' + c.us + '-' + c.ts, 3]); });
     M.bigU.forEach(function (t) { L.push([t, 'b', '큰 찬스 놓침', 1]); }); M.bigT.forEach(function (t) { L.push([t, 'b', '위기 넘김', 1]); });
     if (M.redU) L.push([M.redU.t, 'r', '우리 퇴장', 2]); if (M.redT) L.push([M.redT.t, 'r', '상대 퇴장', 2]);
-    L = L.filter(function (e) { return e[0] > 0 && e[0] <= 50; }).sort(function (a, b) { return b[3] - a[3] || a[0] - b[0]; }).slice(0, 3).sort(function (a, b) { return a[0] - b[0]; });
+    L = L.filter(function (e) { return e[0] > 0 && e[0] <= 50; }).sort(function (a, b) { return b[3] - a[3] || a[0] - b[0]; });
+    var all = L.filter(function (e) { return e[3] === 3; }).length;   // recap-all-v1: every goal of the half (three of five were shown), other moments only fill up to three
+    L = L.slice(0, Math.min(8, Math.max(3, all))).sort(function (a, b) { return a[0] - b[0]; });
     return L;
   }
   Y.fcStory = { note: note, line: line, cancel: cancel, recap: recap, _M: function () { return M; }, _store: function (C) { return store(C); }, _save: save };

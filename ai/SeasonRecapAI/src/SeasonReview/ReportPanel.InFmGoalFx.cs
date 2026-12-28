@@ -31,9 +31,10 @@ namespace SeasonReview
             internal readonly Dictionary<string, Texture2D> Pictures = new();
             internal readonly List<FxSlot> Slots = new();
             internal VisualElement Root; internal LabPart Stage;
-            internal bool Active, Settled, Broken, Warming; internal int Warmed = -1, WarmClub = -1;
+            internal bool Active, Settled, Broken, Warming, Held; internal int Warmed = -1, WarmClub = -1;
             internal DateTime Asked;
             internal Texture2D Home, Away;
+            internal BarPlay Bar;   // goal-bar-v1: a competition's bar, one repainted picture instead of the slots
         }
 
         // goal-foe-v1: a second scene for a goal against, only when it is another one than ours.
@@ -63,7 +64,7 @@ namespace SeasonReview
             var fx = _fx; _fx = null;
             if (fx == null) return;
             foreach (var picture in fx.Pictures.Values) { var one = picture; DropBandTexture(ref one); }
-            fx.Pictures.Clear();
+            fx.Pictures.Clear(); DropBar(fx.Bar);
             try { fx.Root?.RemoveFromHierarchy(); } catch (Exception) { }
         }
 
@@ -101,7 +102,7 @@ namespace SeasonReview
                 }
                 if (fx.Art == null || _igBand?.Lab?.Ready != true || _igMode != IgMode.None) return;
                 if (fx.Root == null) { MakeGoalFxRoot(fx); return; }
-                if (fx.Slots.Count < 64) { for (int i = 0; i < 8; i++) AddFxSlot(fx); return; }
+                if (!fx.Art.IsBar && fx.Slots.Count < 64) { for (int i = 0; i < 8; i++) AddFxSlot(fx); return; }
                 int club = GoalFxClub(fx.Id);
                 if (club != fx.WarmClub) { fx.WarmClub = club; fx.Warmed = _fxTurn == 1 ? 1 : -1; }   // against: only its quiet look
                 if (fx.Warmed >= 2 && !fx.Warming) return;
@@ -109,11 +110,11 @@ namespace SeasonReview
                 {
                     fx.Warming = true;
                     int kind = fx.Warmed + 1;
-                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, HomeName = LiveMatch.MatchNow is { } m ? m.mineHome ? m.home : m.away : "", Sharp = .75f });
+                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, HomeName = LiveMatch.MatchNow is { } m ? m.mineHome ? m.home : m.away : "", Sharp = fx.Art.IsBar ? GoalFxSharp() : .75f, Plate = kind == 2 ? "against" : null, Warm = true });
                     return;
                 }
                 if (!PumpGoalFx(fx)) return;
-                fx.Next = null; fx.Warming = false; fx.Warmed++;
+                fx.Next = null; fx.Warming = false; fx.Warmed = fx.Art.IsBar ? 2 : fx.Warmed + 1;   // a bar has one box for all its looks
                 DropFxWords(fx, null);
             }
             catch (Exception e) { FailGoalFx(e.GetBaseException().Message); }
@@ -133,6 +134,7 @@ namespace SeasonReview
         {
             fx.Root = BandBox(_igBand.Lab.Root);
             fx.Stage = LabBox(fx.Root);
+            if (fx.Art.IsBar) fx.Bar = MakeBar(fx.Stage.Box);
             SetScorerDisplay(fx.Root, false);
         }
 
@@ -162,7 +164,8 @@ namespace SeasonReview
             var art = fx.Art; var have = new HashSet<string>(fx.Pictures.Keys);
             fx.Next = null; fx.Upload.Clear();
             string comp = CompMark.Now;
-            fx.Painting = Task.Run(() => { if (art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; } return art.Build(call, have, true); });   // System only on this worker
+            if (fx.Bar != null) call.Into = SpareBar(fx.Bar);
+            fx.Painting = Task.Run(() => { if (art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; if (art.IsBar) call.Parts = CompMark.Parts(art.Id, comp); } return art.Build(call, have, true); });   // System only on this worker
         }
 
         // True once every picture of the painted scene is on the graphics card.
@@ -177,6 +180,7 @@ namespace SeasonReview
                 foreach (var key in fx.Next.Art.Keys) if (!fx.Pictures.ContainsKey(key)) fx.Upload.Enqueue(key);
             }
             if (fx.Next == null) return false;
+            if (fx.Bar != null) { ShowBar(fx.Bar, fx.Art, fx.Next); return true; }
             for (int count = 0, bytes = 0; fx.Upload.Count > 0 && count < FxTurnCount && bytes < FxTurnBytes; count++)
             {
                 string key = fx.Upload.Dequeue();
@@ -202,24 +206,30 @@ namespace SeasonReview
         // Called by StartGoalLab once the goal's kind, word and scores are known. False = the data-lab plate plays.
         private bool StartGoalFx(GoalLab g)
         {
-            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if (one.Root != null) SetScorerDisplay(one.Root, false); }
             var fx = _fx;
+            // The call of a check takes the bar over as it stands: the check's last picture stays until the first one of the call is painted.
+            bool held = fx is { Active: true, Live.Bar.Plate: "check", Broken: false } && g.Kind is LabKind.Stands or LabKind.Cancel;
+            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if ((!held || one != fx) && one.Root != null) SetScorerDisplay(one.Root, false); }
             if (fx == null) return false;
             if (fx.Broken || fx.Art == null || fx.Root == null || fx.Id != GoalFxId || !fx.Art.Has(g.Text) || g.Home < 0 || g.Away < 0) { ShowGoalFx(); return false; }
             bool against = g.Kind == LabKind.Against, cancel = g.Kind == LabKind.Cancel, check = g.Kind == LabKind.Check;
-            fx.Warming = false; fx.Live = null; fx.Settled = false; fx.Asked = DateTime.UtcNow;
+            fx.Warming = false; fx.Live = null; fx.Settled = false; fx.Held = held; fx.Asked = DateTime.UtcNow;
             PaintGoalFx(fx, new GoalFxArt.Call
             {
                 Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
-                Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
+                Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Side = _igHomeScored ? 0 : 1, Word = check && fx.Art.IsBar ? SceneWords.English ? "CHECK" : "확인 중" : g.Text,
                 English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "", HomeName = _igHomeRaw ?? "", AwayName = _igAwayRaw ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
-                Club = GoalFxClub(fx.Id), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
+                Club = GoalFxClub(fx.Id), Sharp = GoalFxSharp(),
+                Plate = against ? "against" : cancel ? "cancel" : check ? "check" : g.Kind == LabKind.Stands ? "stands" : g.Kind == LabKind.Hat && fx.Art.IsBar ? "hat" : null,
+                Doubt = _igHomeScored ? 0 : 1, Held = held
             });
             fx.Active = true;
             ShowGoalFx();
             return true;
         }
+
+        private static float GoalFxSharp() => Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f);
 
         private void ShowGoalFx()
         {
@@ -227,12 +237,13 @@ namespace SeasonReview
             if (g?.Stage == null || _fx?.Root == null) return;
             bool on = GoalFxActive;
             SetScorerDisplay(g.Stage.Box, !on && !FoeLineUp);
-            SetScorerDisplay(_fx.Root, on && _fx.Live != null);
+            SetScorerDisplay(_fx.Root, on && (_fx.Live != null || _fx.Held));
         }
 
         private void DressGoalFx(GoalFx fx)
         {
-            var scene = fx.Live = fx.Next; fx.Next = null;
+            var scene = fx.Live = fx.Next; fx.Next = null; fx.Held = false;
+            if (fx.Bar != null) { BindGoalFxCrests(); LayoutGoalFx(); return; }
             while (fx.Slots.Count < scene.Items.Count) AddFxSlot(fx);
             for (int i = 0; i < fx.Slots.Count; i++)
             {
@@ -274,6 +285,7 @@ namespace SeasonReview
             var fx = _fx;
             if (fx?.Active != true || fx.Live == null) return;
             GoalCrests(out var home, out var away);
+            if (fx.Bar != null) { DressBar(fx.Bar, home, away); return; }
             if (ReferenceEquals(home, fx.Home) && ReferenceEquals(away, fx.Away)) return;
             fx.Home = home; fx.Away = away; fx.Settled = false;
             for (int i = 0; i < fx.Live.Items.Count; i++)
@@ -295,6 +307,7 @@ namespace SeasonReview
             float u = g.U;
             BandRect(fx.Root, 0, 0, _igBand.Width, _igBand.Height);
             BandRect(fx.Stage.Box, 0, 0, _igBand.Width, _igBand.Height);
+            if (fx.Bar != null) { LayBar(fx.Bar, -FxLeft * u, -FxTop * u, u); return; }
             for (int i = 0; i < fx.Live.Items.Count; i++)
             {
                 var item = fx.Live.Items[i]; var slot = fx.Slots[i];
@@ -347,6 +360,11 @@ namespace SeasonReview
             var scene = fx.Live;
             float u = _igBand.Lab.U, leave = _igMode == IgMode.BandPullback ? 1f - Mathf.Clamp01(age / (float)IgBandPullback) : Mathf.Clamp01((total - age) / .2f);
             if (_igMode == IgMode.BandPullback) { fx.Stage.Pose(0, 0, leave); return; }
+            if (fx.Bar != null)   // it closes in its own way, there is nothing to fade
+            {
+                try { fx.Stage.Pose(0, 0, 1f); TickBar(fx.Bar, age, total); } catch (Exception e) { FailGoalFx(e.GetBaseException().Message); }
+                return;
+            }
             if (fx.Settled && leave >= 1f) return;   // nothing left to move: no writes until the end
             var all = GoalFxArt.Pose(fx.Art.Stage, null, 0, 1, age);
             fx.Stage.Pose(all.X * u, all.Y * u, leave, 1f, all.R);

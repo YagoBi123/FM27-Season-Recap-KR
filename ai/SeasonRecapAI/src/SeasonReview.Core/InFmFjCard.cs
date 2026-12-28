@@ -675,7 +675,7 @@ namespace SeasonReview
                 key.Contains("컵") || key.Contains("CUP") || key.Contains("TROPHY") || key.Contains("트로피") ||
                 key.Contains("CHAMPIONSLEAGUE") || key.Contains("챔피언스") || key.Contains("EUROPA") ||
                 key.Contains("유로파") || key.Contains("컨퍼런스") || key.Contains("CONFERENCELEAGUE") ||
-                key.Contains("실드") || key.Contains("SHIELD") || key.Contains("플레이오프") || key.Contains("PLAYOFF") ||
+                key.Contains("실드") || key.Contains("쉴드") || key.Contains("SHIELD") || key.Contains("플레이오프") || key.Contains("PLAYOFF") ||
                 key.Contains("PLAY-OFF") || key.Contains("FRIENDLY") || key.Contains("친선");
 
         // This is the league snapshot, never the team leader or an unranked season substitute.

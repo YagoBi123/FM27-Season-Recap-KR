@@ -388,7 +388,7 @@ namespace SeasonReview
         {
             bool channel = IsInFmPushChannelOn();
             if (!channel && !_igOn && !_scorerOn && !_ppOn && !DeskEnabled &&
-                !_subcardOn && !_pktrackOn && !_recapOn) return;
+                !_subcardOn && !_pktrackOn && !_recapOn && !_barsOn) return;
             int pushed = channel ? InFmPushStore.SpoilSeconds : -1;
             _ifDelay = _hasSwitchDelay || pushed < 0 ? _switchDelay : pushed;
             var m = LiveMatch.MatchNow;
@@ -748,7 +748,7 @@ namespace SeasonReview
             int ours = c.MineHome ? hs : @as, prior = c.MineHome ? _igHs : _igAs;
             int opposing = c.MineHome ? @as : hs, previousOpp = c.MineHome ? _igAs : _igHs;
             int dipMin = LiveMatch.ClockSeconds(c.Min); dipMin = dipMin < 0 ? -1 : dipMin / 60;
-            if (_igDip.Hold(now, _igHs, _igAs, hs, @as, dipMin)) return;   // dip-guard-v1: one-look dips never show VAR
+            if (_igDip.Hold(now, _igHs, _igAs, hs, @as, dipMin, OffSaid)) return;   // dip-guard-v1: one-look dips never show VAR
             if ((ours > prior || opposing > previousOpp) && _igDip.QuietRestore(now, hs, @as, dipMin))
             {
                 _igHs = hs; _igAs = @as;
@@ -757,6 +757,7 @@ namespace SeasonReview
                 if (_goalTheirs) _igTheirCounts.ScorerDelta(opposing, _scorerMenBuf, 0, theirs: true);
                 return;
             }
+            bool told = OffShown;
             if (ours > prior) { _igBeforeOur = prior; _igBeforeTheir = previousOpp; }
             _igHs = hs;
             _igAs = @as;
@@ -769,6 +770,7 @@ namespace SeasonReview
             {
                 bool against = ours == prior;
                 if (!(against ? _goalTheirs : _goalOurs)) { if (_igMode != IgMode.None) DismissInFmGoal("goal taken back"); return; }
+                if (told && against == (_offHome != c.MineHome)) { if (_igMode != IgMode.Var && _igMode != IgMode.None) DismissInFmGoal("goal taken back"); return; }   // off-now-v1
                 ShowInFmVar(now, hs, @as, c.Min, c.Period, against);
                 return;
             }
@@ -991,11 +993,15 @@ namespace SeasonReview
             if (cancelled) BindBandPlayer(null);
         }
 
+        // off-word-v1 (PC 12-28): FM only takes the goal back, a flag for offside looks the same. VAR is named only at the end of a check we saw.
+        private bool _offByVar;
+        private string OffWord => _offByVar ? "VAR" : SceneWords.Say("정정");
         private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin, string period, bool theirs = false)
         {
             // void-plate-v1 (PC match 3, 12-23: an own goal ruled out 4 s later, our GOAL plate just went away and nothing said why): the plate
             // that is still up turns into the call too. It used to be pulled off without a word.
             string word = _igMode is IgMode.Check or IgMode.Band or IgMode.Moment ? "골 취소" : "득점 취소";   // goal-var-v1: the end of a check we showed
+            _offByVar = _igMode == IgMode.Check;
             GoalPlateGone("goal taken back");
             _smSerial = -1; _smSource = null; _smChoice = null;
             SetGoalSide((LiveMatch.MatchNow?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true) != theirs, theirs);

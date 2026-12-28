@@ -495,12 +495,12 @@ namespace SeasonReview
             yield return "LabFold";
         }
 
-        private Texture2D BakeLabPixels(int w, int h, byte[] rgba)
+        private Texture2D BakeLabPixels(int w, int h, byte[] rgba, bool keep = false)   // keep: its pixels will be changed again
         {
             Texture2D tex = null;
             try
             {
-                tex = UploadPicture(null, new ArtworkPixels(w, h, rgba), null, allowNativeFallback: false);
+                tex = UploadPicture(null, new ArtworkPixels(w, h, rgba), null, allowNativeFallback: false, keep: keep);
                 if (tex == null) return null;
                 tex.hideFlags = HideFlags.HideAndDontSave;
                 tex.wrapMode = TextureWrapMode.Clamp;

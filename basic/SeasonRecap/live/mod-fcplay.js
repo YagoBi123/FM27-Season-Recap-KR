@@ -20,16 +20,25 @@
   function star(C) { var sc = scorers(C); if (sc.length) return sc[sc.length - 1];
     var R = ((C.snap && C.snap.men) || []).filter(function (p) { return p && p.name && p.rating >= 6.8 && !p._gone; }).sort(function (a, b) { return b.rating - a.rating; }); return R.length ? last(R[0].name) : ''; }
   function lead(C) { var s = C.snap || {}; return s.scoreOK ? (s.us || 0) - (s.ts || 0) : null; }
+  function s0(C) { return C.snap || {}; }
   function buttons(C) {
     var p = star(C), l = lead(C), B = [];
     if (p) B.push({ k: 'pr', t: p + ' 잘했다', s: p, i: '👏' });   // t = what the manager says, s = the short word on the button
     B.push({ k: 'go', t: l == null ? '끝까지 가자' : l > 0 ? '한 골 더 가자' : l === 0 ? '한 골만 넣자' : '아직 안 끝났다', s: l == null ? '끝까지!' : l > 0 ? '한 골 더!' : l === 0 ? '한 골만!' : '안 끝났다', i: '🔥' });
-    B.push({ k: 'fo', t: '끝까지 집중하자', s: '집중하자', i: '🧘' }); B.push({ k: 'th', t: '응원 고맙습니다', s: '고마워요', i: '🙏' });
+    // chat-now-v1: a big lead or a hard day has its own words
+    if (l >= 3) { B[B.length - 1] = { k: 'go', t: '봐주지 말자', s: '더 넣자', i: '🔥' }; B.push((s0(C).min || 0) < 80 ? { k: 'be', t: '벤치도 다 뛰어 보자', s: '벤치도!', i: '👟' } : { k: 'be', t: '오늘을 즐기자', s: '즐기자', i: '🎉' }); }
+    else if (l != null && l <= -3) { B[B.length - 1] = { k: 'go', t: '한 골이라도 넣고 가자', s: '한 골만!', i: '🔥' }; B.push({ k: 'fo', t: '고개 들자', s: '고개 들자', i: '💪' }); }
+    else B.push({ k: 'fo', t: '끝까지 집중하자', s: '집중하자', i: '🧘' }); B.push({ k: 'th', t: '응원 고맙습니다', s: '고마워요', i: '🙏' });
     return B;
   }
   var RE = {
     pr: ['감독님이 직접 칭찬 ㄷㄷ', '{p} 오늘 주인공 맞다', '{p} 듣고 있나 감독님 칭찬이다', '감독님 칭찬 받으면 더 뛴다', '{p} 이름 한 번 더 외치자', '감독님 눈에도 {p} 보인다'],
     goU: ['감독님도 한 골 더 원하신다', '한 골 더 가자!!', '감독님 욕심 좋다 ㅋㅋ', '한 골 더 보고 싶다'],
+    goB: ['감독님 욕심 끝이 없다 ㅋㅋ', '봐주지 말자 접수', '감독님 오늘 무섭다 ㅋㅋㅋ', '더 넣으라는 말이지 이거', '감독님도 아직 배고프시네', '상대 팀 못 듣게 해라 ㅋㅋ'],
+    be: ['감독님 말씀에 벤치가 일어났다', '후보 선수들 몸 푸는 거 봐', '오늘은 다 같이 뛰는 날', '벤치 표정 밝아졌다', '교체 선수 이름도 불러 주자', '벤치도 골 맛 보자'],
+    beE: ['감독님도 웃고 계시네', '즐기라는 말씀 접수', '오늘은 노래 부르며 끝내자', '감독님이 즐기라면 즐겨야지'],
+    goX: ['한 골 넣으면 이 방 뒤집어진다', '감독님이랑 끝까지 본다', '한 골 보고 가자 진짜', '그 한 골 같이 기다린다'],
+    foX: ['고개 들었다', '감독님 말에 울컥했다', '선수들도 들었으면 좋겠다', '우리도 고개 들자'],
     goD: ['감독님 말대로 한 골만', '한 골이면 된다 가자', '한 골만 들어가면 된다'],
     goL: ['감독님이 안 끝났다잖아', '끝까지 간다', '감독님 믿고 끝까지 본다'],
     go: ['끝까지 가자', '감독님이랑 끝까지 본다'],
@@ -60,8 +69,8 @@
       A.me('공약 겁니다. ' + p0.t); A.sys('🤝 감독 공약 · ' + p0.t, 700); fans(C, A, 'pl', null, 3, 1800); A.hype(0.15); put(C, A); return true; }
     var b = buttons(C).filter(function (x) { return x.k === k; })[0]; if (!b) return false; D.n++; D.at = now; A.me(b.t + (k === 'pr' ? '!' : ''));
     if (k === 'pr') { var p = star(C); D.pr = p; if (!A.chant(p)) A.wave('👏 ' + p + '! ' + p + '! × ' + (24 + Math.floor(Math.random() * 40)), 1100); fans(C, A, 'pr', { p: p }, 3, 1900); A.hype(0.2); }
-    else if (k === 'go') { var l = lead(C); fans(C, A, l == null ? 'go' : l > 0 ? 'goU' : l === 0 ? 'goD' : 'goL', null, 2); A.hype(0.12); }
-    else { fans(C, A, k, null, 2); A.hype(0.08); }
+    else if (k === 'go') { var l = lead(C); fans(C, A, l == null ? 'go' : l >= 3 ? 'goB' : l <= -3 ? 'goX' : l > 0 ? 'goU' : l === 0 ? 'goD' : 'goL', null, 2); A.hype(0.12); }
+    else { fans(C, A, k === 'be' && (s0(C).min || 0) >= 80 ? 'beE' : k === 'fo' && lead(C) <= -3 && lead(C) != null ? 'foX' : k, null, 2); A.hype(0.08); }
     put(C, A); return true;
   }
   // the row of the chat over the game reads this; written only when something in it changed (and once a minute as a sign of life)

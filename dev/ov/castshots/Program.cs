@@ -33,7 +33,7 @@ internal static class Program
         yield return new CastSprint { S = run, Name = "윤태오", When = "58′", Best = "오늘 가장 긴 질주", Was = "전 34m" };
         var solo = new CastPlay.Solo(); solo.Way.AddRange(new[] { D(58, 22), D(66, 26), D(74, 30), D(83, 33) }); foreach (var (no, x, y) in new[] { (4, 63d, 23d), (6, 71d, 31d), (3, 79d, 30d) }) { solo.Who.Add(no); solo.Beaten.Add(D(x, y, true)); }
         yield return new CastDribble { S = solo, Name = "서도윤", Turn = 2, When = "58′" };
-        var back = new CastPlay.Back { Seconds = 3, X = 78, Y = 28, Metres = 27, Men = 3 }; back.Ours.AddRange(new[] { D(76, 27, true), D(80, 31, true), D(79, 24, true), D(66, 40) }); back.Foes.AddRange(new[] { D(82, 28), D(88, 36) }); yield return new CastBack { S = back, When = "31′" };
+        var back = new CastPlay.Back { Seconds = 3, X0 = 66, Y0 = 20, X = 78, Y = 28, Metres = 27, Men = 3 }; back.Ours.AddRange(new[] { D(76, 27, true), D(80, 31, true), D(79, 24, true), D(66, 40) }); back.Foes.AddRange(new[] { D(82, 28), D(88, 36) }); yield return new CastBack { S = back, When = "31′" };
         var sweep = new CastPlay.Out { X = 23, Y = 30, Metres = 23 }; sweep.Foes.AddRange(new[] { D(26, 33), D(38, 24) }); yield return new CastKeeper { S = sweep, Name = "한지우", When = "39′" };
         var ghost = new CastGhost { S = run, Name = "윤태오", When = "67′" }; ghost.Foes.AddRange(new[] { D(84, 38), D(88, 30), D(92, 36) }); yield return ghost;
         var reel = new CastPlay.Reel { Metres = 17, No = 9 };
@@ -75,7 +75,7 @@ internal static class Program
         var way = Show("run", "여기까지 온 길", "", "우리 컵", "", ("3라운드", "2-1", "", 0, 0), ("4라운드", "3-0", "", 0, 0), ("5라운드", "1-1", "승부차기", 0, 0), ("8강", "", "", 0, 1), ("준결승", "", "", 0, 2), ("결승", "", "", 0, 2)); yield return new CastRun { S = way };
         yield return new CastPoint { S = Show("point", "우승 포인트", "한 골 더 넣으면 우승 확정", "", "") };
         yield return new CastDuel { S = Show("duel", "윤태오", "Miller", "우리 공격수", "상대 수비수", ("14", "시즌 골", "2", 0, 1), ("7.4", "평점", "7.1", 0, 1), ("16", "스피드", "13", 0, 1), ("11", "몸싸움", "16", 0, 2)) };
-        yield return new CastRace { S = Show("race", "30경기까지 모은 승점", "", "", "", ("", "올해 우리", "", 61, 1), ("", "작년 우리", "", 52, 0), ("", "우리 최고 시즌", "", 58, 0)) };
+        yield return new CastRace { S = Show("race", "작년보다 9점 많아요", "30경기까지", "리그", "", ("", "올해 우리", "", 61, 1), ("", "작년 우리", "", 52, 0), ("", "우리 최고 시즌", "", 58, 0)) };
         var flow = Show("flow", "흐름이 넘어왔어요", "우리", "", "상대"); for (int i = 0; i < 20; i++) flow.Rows.Add(new CastStore.Row { V = i < 11 ? -2 - 2 * Math.Sin(i * .5) : 1 + (i - 11) * .5, A = i % 10 == 4 ? (i + 1) * 3 + "′" : "" }); flow.At = 11; yield return new CastFlip { S = flow };
     }
 

@@ -126,10 +126,10 @@ T.player = function (d,m,mh,kind) {
       top:'선두 싸움의 변수|정상을 향한 승점 경쟁|선두권 판도가 걸린 경기|맨 윗자리의 향방은|선두 경쟁에 쏠린 눈|정상 다툼의 분수령',
       up:'승격을 향한 승점 싸움|승격 경쟁의 분수령|상위 리그로 향할 팀은|승격권 싸움의 변수|승격을 놓고 벌이는 경쟁|승격권 판도가 걸린 승부',
       down:'잔류 싸움의 분수령|강등을 피할 팀은|잔류를 위한 승점 싸움|강등권의 향방은|강등을 피하기 위한 승부|잔류 경쟁의 갈림길',
-      pos:'공을 더 오래 잡은 쪽|점유율 우위|볼 소유 시간이 더 깁니다|점유율에서 앞선 쪽|공을 더 오래 소유|볼 점유 우세',
-      shot:'슈팅 수 우위|슈팅 시도가 더 많습니다|더 자주 슈팅을 시도|슈팅 횟수에서 앞서|더 많이 두드린 골문|슈팅 수에서 벌린 격차',
-      xg:'기대 득점 우위|더 높은 누적 xG|기대 득점에서 앞선 쪽|xG가 더 높습니다|누적 기대 득점 우세|기대 득점 격차가 납니다',
-      sterile:'점유는 앞서도 슈팅 열세|공은 더 오래, 슛은 더 적게|점유율과 반대인 슈팅 수|점유율에 비해 적은 슈팅|점유율 우세, 슈팅은 밀려|점유가 슈팅으로 이어질까',
+      pos:'점유율 우위|볼 점유 우세|공 소유에서 우위|점유율에서 앞서|공을 더 오래 소유|볼 소유 시간 우위',
+      shot:'슈팅 수 우위|슈팅 시도 우세|슈팅을 더 많이 시도|슈팅 횟수에서 앞서|슈팅 수에서 우세|골문을 더 많이 두드려',
+      xg:'기대 득점 우위|누적 xG 우세|기대 득점에서 앞서|xG가 더 높아요|누적 기대 득점 우세|기대 득점 격차 벌려',
+      sterile:'점유는 앞서도 슈팅 열세|공은 더 오래, 슛은 더 적게|점유율과 반대인 슈팅 수|점유율에 비해 적은 슈팅|점유율 우세, 슈팅은 밀려|점유 우위에도 슈팅은 적어',
       push:'공격 주도권|흐름 우세|공세에서 우위|공격 지표 우세|공격에서 한발 앞서|공격 흐름 우위',
       even:'공격 흐름은 비슷|공세 차이 미미|공격 지표 대등|뚜렷한 우세 없이|흐름은 대등|엇비슷한 흐름'
     };
@@ -209,7 +209,7 @@ T.player = function (d,m,mh,kind) {
           them = flow.endsWith('T');
           key = flow.slice(0,-1); slot = flow;
           group = 'num'; tag = '흐름';
-          title = (them ? '상대' : '우리 팀') + ' · ' + o.min + '분 기준';
+          title = o.min + '분 기준';
           var k = key === 'xg' ? 'ExpectedGoals' : key === 'pos' ? 'TotalPossession' : 'TotalShots';
           side = key === 'xg' ? 'xG' : key === 'pos' ? '점유율 %' : '슈팅';
           value = key === 'xg' ? o.us[k].toFixed(2) + '–' + o.th[k].toFixed(2) : Math.round(o.us[k]) + '–' + Math.round(o.th[k]);
@@ -227,12 +227,13 @@ T.player = function (d,m,mh,kind) {
       if (i === 6) return;
       S.shown[id] = S.shown['t3/' + text] = 1;
       if (key === 'back') S.shown.t3back = 1;
+      var said = group === 'num' ? (them ? '상대 ' : '우리 팀 ') + text : text;   // who is ahead belongs in the large line (PC 12-28)
       if (group === 'num') S.shown.t3last = n;
       title = !known ? where || title : title ? title + (phase && group !== 'num' ? ' · ' + phase : '') : (phase || where || '현재') + ' · ' + gap;
       return { _id:'t3' + key, _cat:group, _col:them ? c.T.col : c.U.col, _opp:c.T.col,
-        tag:tag, t:H.esc(title), l1:'<em>' + text + '</em>', l2:'', them:them,
+        tag:tag, t:H.esc(title), l1:'<em>' + said + '</em>', l2:'', them:them,
         goal:goal || undefined, goalMin:ev && ev.goalMin, pic:{type:'kv',k:side,v:value,sub:sub},
-        op4:{ko:tag,ctx:title,big:text} };
+        op4:{ko:tag,ctx:title,big:said} };
     };
   })();
   // Fan templates stay under the existing text, name, width and career-history gates.

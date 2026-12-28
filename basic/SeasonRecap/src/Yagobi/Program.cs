@@ -1704,6 +1704,8 @@ namespace Yagobi
                 }
                 else if (message == "app:restart") RestartForSetting("화면에서 요청");   // restart-self-v1
                 else if (message == "update:check") CheckUpdate(true);
+                // upd-quiet-v1: the game side saw a new version before the hourly look here (PC log 12-27: up to an hour apart)
+                else if (message == "update:seen") { if (AutoUpdate.Enabled && !_autoBusy && !(_update != null && _update.Newer) && DateTime.UtcNow - _updateAt > TimeSpan.FromMinutes(2)) { YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인"); CheckUpdate(true); } }
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:press") PressUpdate();   // upd-press-v1
                 else if (message == "update:reinstall") StartUpdate(true);
@@ -2377,7 +2379,7 @@ namespace Yagobi
         }
 
         // ── hot-v1: FM 켠 채로 바로 적용 ──
-        private System.Windows.Forms.Timer _hotRetry;
+        private System.Windows.Forms.Timer _hotRetry; private string _hotWaitSaid;
 
         /// <summary>FM27 is running, the switch is on and the game folder has the FM-켠-채 loader.</summary>
         private bool HotPossible(UpdateInfo info) => info != null && (AutoUpdate.Enabled || _wantNow) && AutoUpdate.HotEnabled && AutoUpdate.GameRunning() && AutoUpdate.HotLoader(info);
@@ -2409,7 +2411,7 @@ namespace Yagobi
         /// <summary>
         /// FM27 running: the setup program prepares the new core in the background (low priority), and the game switches
         /// to it at a quiet moment (never in a match). Nothing is shown now; Yagobi says one line once it has switched.
-        /// In a match (or no answer from the game) it tries again in 10 minutes.
+        /// In a match (or no answer from the game) it looks again every minute.
         /// </summary>
         private async void AutoApplyHot(string exe, UpdateInfo info)
         {
@@ -2419,11 +2421,21 @@ namespace Yagobi
             {
                 if (await MatchOrNoAnswer())
                 {
-                    YLog.Write("FM 켠 채 업데이트: 경기 중이라 10분 뒤에 (v" + info.Latest + ")");
+                    if (_hotWaitSaid != info.Latest) { _hotWaitSaid = info.Latest; YLog.Write("FM 켠 채 업데이트: 경기 중이라 끝나면 (1분마다 확인, v" + info.Latest + ")"); }
                     if (_hotRetry == null)
                     {
-                        _hotRetry = new System.Windows.Forms.Timer { Interval = 10 * 60 * 1000 };
-                        _hotRetry.Tick += (s, e) => { _hotRetry.Stop(); try { if (_update != null && _update.Newer) AutoPrefetch(_update); } catch (Exception) { } };
+                        _hotRetry = new System.Windows.Forms.Timer { Interval = 60 * 1000 };   // was 10 minutes: a match that ended just after a look left too little time before the next one (PC 12-28)
+                        _hotRetry.Tick += async (s, e) =>
+                        {
+                            _hotRetry.Stop();
+                            try
+                            {
+                                if (IsDisposed || _update == null || !_update.Newer) return;
+                                if (AutoUpdate.GameRunning() && await MatchOrNoAnswer()) { if (!IsDisposed) _hotRetry.Start(); return; }   // still playing: only this small question, not the check of the 40 MB file
+                                AutoPrefetch(_update);
+                            }
+                            catch (Exception) { }
+                        };
                     }
                     _hotRetry.Stop(); _hotRetry.Start();
                     return;

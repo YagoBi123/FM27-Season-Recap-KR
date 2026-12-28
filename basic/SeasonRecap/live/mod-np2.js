@@ -35,6 +35,7 @@ function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 
     c.textContent = ''
       // tool row: AI bar (small) · look picker · 크게 보기, right of the page tabs
       + '.paper.np2 .np2-tools{position:absolute;right:14px;top:10px;z-index:3;display:flex;align-items:center;gap:6px}'
+      + '.paper.np2:not(:has(.bk-tabs)){padding-top:50px}'   // np2-solo-v1 (night check 12-28): a one-page paper has no tab row, so the look picker lay on the masthead's right box
       + '.pp-ov .paper.np2 .np2-tools{right:58px}.paper.np2>.pp-zoom{display:none}.paper.np2 .np2-tools .pp-zoom{position:static;display:inline-block;white-space:nowrap}'
       + '.paper.np2 .book .bk-tabs{margin-top:36px}'   // np2-row-v1 (jacob 12-11: AI 칩 · 모양 고르기가 탭 줄을 덮고 지난 호가 밀림): the tools get their own row above the tabs
       + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:360px;min-height:0;flex-wrap:nowrap;white-space:nowrap;/* ai-bar-one-v1: one line, never drops onto the tab row */background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
@@ -116,7 +117,7 @@ function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 
     var L = g ? '<div class="np2-ear"><small>지난 경기</small>' + (g.home ? '홈' : '원정') + ' · ' + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b> ' + resKo(g.res) + '</div>' : '<div></div>';
     var R = '<div></div>';
     if (hit) { R = pundit(hit); hit.remove(); }
-    else { var st = d.status || {}; if (st.position) R = '<div class="np2-ear r"><small>' + esc(d.division || '리그') + '</small><b>' + st.position + '위</b> · 승점 ' + (st.points || 0) + '</div>'; }
+    else { var st = d.status || {}; if (st.position && +st.played > 0) R = '<div class="np2-ear r"><small>' + esc(d.division || '리그') + '</small><b>' + st.position + '위</b> · 승점 ' + (st.points || 0) + '</div>'; }
     var sp = mast.querySelector('span'), when = sp ? sp.textContent : '';
     var ai = !!page.querySelector('.ai-badge') || /AI 칼럼니스트/.test((page.querySelector('.pp-by') || {}).textContent || '');
     [].forEach.call(page.querySelectorAll(':scope > h2 .ai-badge, :scope > .pp-kick .ai-badge'), function (b) { b.remove(); });

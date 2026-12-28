@@ -54,6 +54,8 @@ namespace SeasonReview
             try
             {
                 GoalShot.Tick();
+                GoalFilm.Tick();
+                MatchEye.Tick();
                 if (!On) { if (_sim != null) _sim = null; return; }
                 var now = DateTime.UtcNow;
                 // Watchdog (Fable 12-11): the page asks every 8 s while it follows our match. 야고비 closed or frozen → stop reading after 30 s.
@@ -175,6 +177,8 @@ namespace SeasonReview
             _lastSig = sig;
             _note = "ok";
             string frame = sb.ToString();
+            GoalShot.Look();
+            if (GoalFilm.On) GoalFilm.Near(OurEnd(frame, bp.x > 0.5f, bp.x < 0.33f || bp.x > 0.67f));
             lock (Gate) { int k = _n++ % Ring; Frames[k] = frame; Times[k] = Clock.ElapsedMilliseconds; }
             try { ShotTrack.Sample(frame, now, _rev, LiveMatch.MatchNow); }
             catch (Exception) { ShotTrack.Break(); }
@@ -195,9 +199,19 @@ namespace SeasonReview
                 _cut = Waiting[next]; Waiting.RemoveAt(next);
                 _mouthFrame = into;
                 _photo = LiveMatch.MatchNow is { } on && on.mineHome == (_cut.Side == 'h') ? GoalShot.Take(_match, _run, _cut.Side, _cut.Hs, _cut.As, _cut.Min) : null;
+                GoalFilm.Goal(_photo);
                 _cutAt = now.AddMilliseconds(1500);
             }
             _inMouth = mouth;
+        }
+
+        // goal-film-v1: is this the end we attack? Not known = only near a goal (PC 12-28: a whole half was filmed).
+        private static bool OurEnd(string frame, bool right, bool near)
+        {
+            if (LiveMatch.MatchNow is not { } on) return near;
+            char side = '\0';
+            try { side = ShotTrack.Attacks(frame, on, right); } catch (Exception) { }
+            return side == '\0' ? near : side == (on.mineHome ? 'h' : 'a');
         }
 
         // The first goal waiting whose point still stands and whose side attacks the end the ball is in now; the end is asked of the players' places.
@@ -220,6 +234,9 @@ namespace SeasonReview
                 long id = ++_clipId;
                 sb.Append("{\"id\":").Append(id.ToString(CultureInfo.InvariantCulture)).Append(_runJson);
                 int goalFrame = _mouthFrame - (_n - count);
+                // one-play-v1: before the clip FM may have run the match fast, without a pause in the picture. What lies before the last jump of the ball is another moment.
+                for (int j = Math.Min(goalFrame, count - 12); j > 0; j--)
+                    if (Jump(Frames[(_n - count + j - 1) % Ring], Frames[(_n - count + j) % Ring])) { count -= j; goalFrame -= j; break; }
                 if (goalFrame >= 0 && goalFrame < count)
                     sb.Append(",\"goalFrame\":").Append(goalFrame.ToString(CultureInfo.InvariantCulture));
                 if (_photo != null) sb.Append(",\"pho\":\"").Append(_photo).Append('"');
@@ -243,6 +260,14 @@ namespace SeasonReview
             Plugin.L.LogInfo("Yagobi goal clip #" + _clipId + " kept (" + sb.Length + " chars).");
         }
 
+        // More than 16 m between two frames, as ShotTrack has it: no ball goes that far in a quarter of a second.
+        private static bool Jump(string a, string b)
+        {
+            static int At(string f, int i) => 36 * B36.IndexOf(f[i]) + B36.IndexOf(f[i + 1]);
+            double x = (At(b, 0) - At(a, 0)) * .105, y = (At(b, 2) - At(a, 2)) * .068;
+            return x * x + y * y > 256;
+        }
+
         /// <summary>/api/pitch/clips?since=N&amp;on=0|1 — the clips after id N of the match on now.</summary>
         public static string Json(string query)
         {
@@ -254,6 +279,7 @@ namespace SeasonReview
                     if (part.StartsWith("since=", StringComparison.Ordinal)) long.TryParse(part.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out since);
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
                     else if (part == "pho=1") GoalShot.On = true; else if (part == "pho=0") GoalShot.On = false;
+                    else if (part.StartsWith("film=")) GoalFilm.On = GoalFilm.Offered && part == "film=1";
                 }
             var sb = new StringBuilder(1024);
             sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture));

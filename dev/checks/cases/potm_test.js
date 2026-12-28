@@ -205,6 +205,8 @@ async function test(page) {
     const busy=document.createElement('div'); busy.className='wn-ov'; document.body.appendChild(busy); P.screen(d);
     ok('Another popup defers the award', !dialog() && !read()[ym].shown.win);
     busy.remove(); P.screen(d);
+    ok('No window the moment another was closed (pop-gap-v1)', !dialog() && !read()[ym].shown.win);
+    Y.popBusy.at = 0; P.screen(d);
     ok('One poster with four stats',
       dialog() && dialog().querySelectorAll('.pm-post-st>div>b+small').length===4 && read()[ym].shown.win);
     dialog().querySelector('.pm-x').click();

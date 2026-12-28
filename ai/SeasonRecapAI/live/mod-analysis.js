@@ -98,9 +98,10 @@
     var post = Y.state.view === 'game' && !r.live && r.date && !Y.matchOn?.();
     // map-in-analysis-v1 (PC 36bfab88: 패스 연결 only in the FT popup): the 🗺️ 경기 지도 card (패스 연결 · 슈팅 tabs) sits in 경기 분석 too.
     // When its 슈팅 tab has the 2D shot list it already carries the FM zones, so the zone-only card is not shown twice.
+    // goal-list-stay-v1 (PC 12-28): 득점 장면 is the way to each goal's 2D and film, so it stays, in the same place above the map.
     var vrec = null; try { vrec = post && Y.mods.viz && Y.mods.viz.recOf ? Y.mods.viz.recOf(d, r) : null; } catch (e) { vrec = null; }
     var map = post ? Y.modPiece('viz', 'report', [d, r, '']) : '';
-    var report = (post && !(vrec && vrec.shotList && vrec.shotList.length) ? Y.modPiece('shot642','legacy',[d,r,true]) : '') + map;
+    var report = (post ? Y.modPiece('shot642','legacy',[d,r,true,!!(vrec && vrec.shotList && vrec.shotList.length)]) : '') + map;
     if (!V.rows.length && !P && !F.length && !H.length && !(Y.mods.ai && Y.mods.ai.on(d))) return report;
     var out = '<div class="mtc-review an"><h4>🔬 분석실<small>이 경기만이 아니라 시즌 전체와 견줘 봐요</small></h4>';
     try { if (Y.mods.ai && Y.mods.ai.analysis) out += Y.mods.ai.analysis(d, r, { F: F, V: V, P: P, H: H }); } catch (e) { } // v5.18: the AI analyst

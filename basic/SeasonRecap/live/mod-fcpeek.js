@@ -26,6 +26,8 @@
     dn1: ['한 골 차면 아직 모른다', '한 골 정도는 따라간다', '이제 우리가 쫓아가야 하네', '바로 하나 넣어 주면 안 되냐', '아직 한 골 차다 진정해', '{c} 오늘 왜 이렇게 잘해', '한 골이면 원점이다', '딱 한 골이다 한 골', '아직 끝난 거 아니다', '바로 갚아 주자', '얼른 하나 돌려주자', '분위기 넘어가면 안 되는데', '여기서 무너지지만 말자', '{c} 기세 좋네 인정', '금방 따라간다고 믿는다'],
     dn2: ['두 골 차는 좀 크다', '이걸 언제 따라가', '일단 하나부터 넣자', '채널 돌릴까 말까', '그래도 끝까지는 본다', '{s} 이 점수 실화냐', '저녁이나 먹으러 간다', '오늘은 날이 아닌가 봐', '하나 넣고 나서 생각하자', '채팅 치는 것도 힘 빠진다', '{c} 오늘 뭐 먹고 왔냐', '그래도 두 골이면 해 볼 만해', '응원은 계속한다', '마음 비우고 본다', '한 골이라도 보고 자자'],
     dn3: ['점수판 그만 보여 줘', '나 먼저 잔다', '이제 그냥 웃음 나옴 ㅋㅋ', '채널 돌린다…', '{s}… 내일 어떻게 출근하냐', '오늘 경기 안 본 걸로 하자', '치킨이나 먹자', '다음 경기 보러 가자', '이제 결과는 안 본다', '{c} 그만 넣어도 돼 진짜', '눈 감고 듣기만 한다', '오늘 채팅방이 제일 재밌다', '한 골만 넣어 줘 그거면 돼', '다음 경기 예고나 보자', '그래도 유니폼은 예쁘다'],
+    dn5: ['몇 골인지 이제 안 센다', '{s}… 숫자 맞냐 이거', '오늘 우리 방 주제는 저녁 메뉴다', '이 정도면 {c} 응원가 외우겠다', '점수판에 자리가 모자라겠다', '아무 말이나 하자 축구 빼고', '우리 골키퍼 물 좀 갖다줘라', '한 골 넣으면 우승한 것처럼 울 거다', '알람 맞춰 놓고 잔다 깨우지 마', '오늘 일은 다 같이 잊자', '내일 회사에 {c} 팬 있는데 어떡하냐', '이 와중에 채팅은 재밌네 ㅋㅋ'],
+    agg: ['합계는 보지 말자 우리', '합계 계산하다 폰 껐다', '1차전 다시 하면 안 되냐', '두 경기 합치니까 더 아프다', '1차전 때 넣어 뒀어야 했는데', '다음 라운드 일정 지웠다'],
     // the clock
     late: ['이 시간에 먹으면 어떡해', '시간도 없는데 하필', '몇 분 남았냐', '심장에 안 좋다 이 경기', '끝나기 직전에 이러기냐', '시계 좀 빨리 가라', '다 와서 이러네', '휘슬 언제 불어', '손톱 다 물어뜯었다', '왜 꼭 막판이냐', '이 시간대가 제일 무서워'],
     lateDn: ['아직 안 끝났다 올라가자', '마지막 하나만 제발', '골키퍼도 올라가야 하나', '추가 시간 많이 줘라', '한 번은 온다 기회', '끝날 때까지 자리 지킨다'],
@@ -67,7 +69,8 @@
     var s = C.snap || {}, lead = ts - us, was = lead + 1, G = goals(C), g = G.length === us ? G[us - 1] : null, nm = g && g.who && !g.og ? last(g.who) : '', min = s.min || 0;
     var v = { o: C.ctx.os, c: C.ctx.cs, g: nm, s: ts + '-' + us }, get = function (k, n) { return take(C, k, n, v); };
     var before = shuffle(get(was > 0 ? 'bUp' : was < 0 ? 'bDn' : 'bLv', 4).concat(get('bAny', 2)));
-    var hit = get('hit', 4), st = lead >= 2 ? 'upBig' : lead === 1 ? 'up' : lead === 0 ? 'lv' : lead === -1 ? 'dn1' : lead === -2 ? 'dn2' : 'dn3', mid = get(st, 3);
+    var hit = get('hit', 4), st = lead >= 2 ? 'upBig' : lead === 1 ? 'up' : lead === 0 ? 'lv' : lead === -1 ? 'dn1' : lead === -2 ? 'dn2' : lead > -5 ? 'dn3' : 'dn5', mid = get(st, 3);   // chat-now-v1: five and more has its own words
+    if (Y.fcNow) try { var F2 = Y.fcNow.facts(C); if (F2.l1 && F2.gap >= 3) mid = mid.concat(get('agg', 1)); } catch (e) { }
     if (g && g.og) mid = mid.concat(get('og', 2)); else if (g && g.pen) mid = mid.concat(get('pen', 1)); else if (nm) mid = mid.concat(get(G.filter(function (e) { return e.who === g.who && !e.og; }).length >= 2 ? 'man2' : 'man', 1));
     if (min >= 80) mid = mid.concat(get('late', 1), lead < 0 ? get('lateDn', 1) : []); else if (min > 0 && min <= 10) mid = mid.concat(get('early', 1));
     mid = shuffle(mid.concat(neutral() ? [] : get(s.mh ? 'away' : 'home', 1)));   // s.mh: we are the home side
@@ -109,7 +112,7 @@
   // every beat of the room; true = the room waits
   function step(C, A, now) {
     var P = C.peek; if (!P) return false; P.esc = A.esc;
-    var over = C.over || C.so, cut = over || !A.on() || !A.live(P.rid) || C.q.some(function (j) { return j.at <= now && (j.sys === 'conc' || j.sys === 'goal' && (j.x && j.x.gn) !== P.gn); });
+    var over = C.over || C.so, cut = over || P.dip || !A.on() || !A.live(P.rid) || C.q.some(function (j) { return j.at <= now && (j.sys === 'conc' || j.sys === 'goal' && (j.x && j.x.gn) !== P.gn); });
     if (!P.on) {
       if (cut) { C.peek = null; return false; } if (now < P.at) return false;
       if (C.spW || (C.snap && (C.snap.us || 0) !== P.gn) || now > P.at + 20000) { if (now > P.at + 20000 || !C.spW) C.peek = null; return false; }

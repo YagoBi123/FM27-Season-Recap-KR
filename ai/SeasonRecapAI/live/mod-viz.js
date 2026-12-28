@@ -1009,8 +1009,26 @@
     return Object.entries(shotKinds).map(([c,[label,color]])=>'<span><i style="background:'+color+'"></i>'+label+(show?' <b>'+show(n[c])+'</b>':n[c]!=null?' <b>'+n[c]+'</b>':'')+'</span>').join('')
       +(rest>0?'<span title="하이라이트에 나오지 않아 어떻게 끝났는지 모르는 슈팅"><i style="background:#8b93a1"></i>장면 없음 <b>'+rest+'</b></span>':'');
   }
+  // goal-spot-v1: a goal the shot scenes missed gets the spot its own 2D replay shows (mod-shot642). The score still limits the dots.
+  function withGoals(r,mr) {
+    const rows=readShots(r.shotList).map(x=>x.a);
+    if (!rows.length || !mr) return r.shotList;
+    for (const c of Y.mods.shot642?.spots?.(mr) || []) {
+      const s=c.home?'h':'a', goals=rows.filter(a=>a[0]===s && a[6]==='g'), f=shotFacts(r,mr,(s==='h')===!!r.home?'us':'op');
+      if (f.score==null || goals.length>=f.score || goals.some(a=>a[7]===c.t || Math.abs(a[7]-c.t)<2)) continue;
+      const no=c.no || (f.fm.filter(p=>p[4]>0).length===1?f.fm.find(p=>p[4]>0)[0]:0), p=[1-c.y,c.x,1-c.ty,c.tx].map(z=>Math.max(0,Math.min(1,z)));
+      if (no) rows.push([s,no,...p,'g',Math.min(255,c.t)]);
+    }
+    return rows;
+  }
+  function goalSpots(mr) {
+    document.querySelectorAll('.vz-card[data-vzon="shot"]').forEach(card=>{
+      const d=Y.data?.(), r=card._vzmr===mr || card.dataset.vzid===String(mr.id)?recOr(d,mr):null;
+      if (r) card.querySelector('.vz-body').innerHTML=shotBody(r,mr,card.querySelector('[data-vzteam][aria-pressed="true"]')?.dataset.vzteam);
+    });
+  }
   function shotBody(r,mr,k='us') {
-    const all=reconcileShots(r,mr,r.shotList), us=shotSummary(r,mr,'us',all), op=shotSummary(r,mr,'op',all);
+    const all=reconcileShots(r,mr,withGoals(r,mr)), us=shotSummary(r,mr,'us',all), op=shotSummary(r,mr,'op',all);
     us.label=r.club||'우리 팀'; op.label=r.opp||'상대 팀';
     const f=k==='op'?op:us, other=f===op?us:op, show=n=>n??'–';
     const toggle=[us,op].map(t=>'<button type="button" data-vzteam="'+t.k+'" aria-pressed="'+(f===t)+'">'+esc(t.label)+' '+show(t.n)+'</button>').join('');
@@ -1022,7 +1040,7 @@
     let help=f.dots.length?'점은 슈팅 위치 · 숫자는 등번호 · 선은 공이 간 길 · 점선은 수비가 막은 슈팅':f.zones.length?'구역의 숫자는 슈팅 수예요. 색이 진할수록 슈팅이 많아요.':'';
     if (f.dots.length && f.missing) help+='<br><b>하이라이트 밖 '+f.missing+'개</b>'+(f.remain?' · 구역 숫자로만 '+f.remain+'개 표시':'')+(f.missing>f.remain?' · 구역 미확인 '+(f.missing-f.remain)+'개':'');
     else if (f.dots.length) help+='<br>슈팅 위치와 궤적은 2D 장면으로 추정했어요. 장면이 없으면 FM 구역에 숫자만 표시해요.';
-    if (missingGoal) help+='<br>득점 '+missingGoal+'개는 위치를 확인할 수 없어요.';
+    if (missingGoal) help+='<br>득점 '+missingGoal+'개는 어디서 찼는지 기록에 없어서 점이 없어요.';
     if (f.zones.length && !f.covered) help+='<br>FM 구역 기록 일부만 확인됐어요. –는 기록이 없는 칸이에요.';
     const otherText=[(other===op?'상대 ':'우리 팀 ')+esc(other.label),other.n!=null?'슈팅 '+other.n+'개':'슈팅 기록 없음',
       other.target!=null?'유효 '+other.target+'개':'',other.inside!=null?'박스 안 '+other.inside+'개':''].filter(Boolean).join(' · ');
@@ -1040,7 +1058,7 @@
       css();
       const r=recOf(d,mr);
       if (!r || !readShots(r.shotList).length) return '';
-      const all=reconcileShots(r,mr,r.shotList), show=n=>n??'–', k=side==='op'?'op':'us';
+      const all=reconcileShots(r,mr,withGoals(r,mr)), show=n=>n??'–', k=side==='op'?'op':'us';
       const facts={us:shotSummary(r,mr,'us',all),op:shotSummary(r,mr,'op',all)}, f=facts[k];
       const name=t=>(t==='us'?r.club:r.opp)||(t==='us'?'우리 팀':'상대 팀');
       const toggle=['us','op'].map(t=>'<button type="button" class="md-btn" data-md642="shots" data-value="'+t+'" aria-pressed="'+(t===k)+'">'+esc(name(t))+' '+show(facts[t].n)+'</button>').join('');
@@ -2052,6 +2070,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, goalSpots: goalSpots, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

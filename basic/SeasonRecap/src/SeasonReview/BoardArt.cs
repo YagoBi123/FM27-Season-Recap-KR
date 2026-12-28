@@ -54,6 +54,9 @@ namespace SeasonReview
                 return .2126 * One(ink >> 16) + .7152 * One(ink >> 8) + .0722 * One(ink);
             }
             internal string Id = "lab";
+            /// <summary>singles-v1: the single piece from the coin shop these colours belong to; it brings its own drawing and has no title band.</summary>
+            internal Single One;
+            internal Tone Alike(Single one) { One = one; if (one != null) { Head = -1; Tag = Lit = one.Look.Soft; Lit = one.Look.Hot; } return this; }
             /// <summary>The same look without its title band.</summary>
             internal Tone Bare() { if (Head < 0) return this; var t = (Tone)MemberwiseClone(); t.Head = -1; return t; }
 
@@ -72,6 +75,7 @@ namespace SeasonReview
 
         internal static float Pose(in Part p, float t) => p.Move == Move.None ? 1f : p.Move == Move.Pop ? Back((t - p.At) / p.For) : Out((t - p.At) / p.For);
 
+        internal static Picture Blank(float scale, Tone tone) => Plate(scale, tone).Done();
         /// <summary>The plate every card starts from, with rounded corners.</summary>
         private static Canvas Plate(float scale, Tone tone)
         {
@@ -82,6 +86,7 @@ namespace SeasonReview
                 if (round > 0f) c.Put(x, y, tone.Plate((x + .5f) / c.W), round);
             }
             if (tone.Wear != "") { Cloth(c, tone); if (!tone.Joined) Edge(c, 0f, tone); }
+            if (tone.Tall) Hem(c, tone, 0f);
             return c;
         }
 
@@ -101,6 +106,7 @@ namespace SeasonReview
                 }
             }
             if (tone.Wear != "") { Field(c, tone); if (!tone.Joined) Edge(c, Width - PanelW, tone); }
+            if (tone.Tall) Hem(c, tone, Width - PanelW);
             return c.Done();
         }
 
@@ -118,6 +124,7 @@ namespace SeasonReview
                 }
             }
             if (tone.Wear != "" && !tone.Joined) Edge(c, Width - PanelW, tone);
+            if (tone.Tall) Hem(c, tone, Width - PanelW);
             return c.Done();
         }
 

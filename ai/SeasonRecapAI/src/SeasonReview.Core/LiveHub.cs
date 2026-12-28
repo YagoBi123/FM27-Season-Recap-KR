@@ -232,8 +232,23 @@ namespace SeasonReview
         private static long _nextMatchDayTicks;
         // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
         public static string NoClubJson => _noClubJson;
+        private static int _noClubRun, _noClubRetryLogs;
+        private static int _noClubSeq;   // nc-played-v1: one number per answer from the game, so the page does not count the same miss twice
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
+            // nc-retry-v1 (jacob 12-28 Leyton 3-2 Hull): one header read came back with no season and no team while FM was saving, and was taken for a
+            // sacking for the whole match (faces and scorers cleared, '무직'). Once a club has been read, an empty answer is asked again after a
+            // few seconds; only the fourth in a row counts.
+            if (on) lock (Gate)
+            {
+                if (string.IsNullOrWhiteSpace(team) && _statsClub != null && ++_noClubRun < 4)
+                {
+                    _refreshRequested = true;
+                    if (_noClubRetryLogs < 12) { _noClubRetryLogs++; Trace?.Invoke("[noclub] empty answer #" + _noClubRun.ToString(System.Globalization.CultureInfo.InvariantCulture) + ": asked again, club kept"); }
+                    return;
+                }
+            }
+            else _noClubRun = 0;
             // noclub-same-v1 (jacob 12-19 Leyton–Luton: every in-FM photo gone for the whole match): FM can miss the league season for
             // one read on match day ('club 레이턴 오리엔트' = the same club as the last full read). Such a blip keeps this club's faces,
             // season numbers, positions and scorer boards; only no club, another club or no full read yet clears them.
@@ -243,7 +258,7 @@ namespace SeasonReview
                 if (same) { if (_noClubKeepLogs < 6) { _noClubKeepLogs++; Trace?.Invoke("[noclub] same club '" + team + "': faces and boards kept"); } }
                 else { LabResults = null; ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
             }
-            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
+            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + ",\"n\":" + (++_noClubSeq).ToString(System.Globalization.CultureInfo.InvariantCulture) + "}" : "{\"noClub\":false}";
             if (on) PiProbe.Owner(null, null);
             _noClubJson = j;
         }
@@ -318,6 +333,7 @@ namespace SeasonReview
             string who = (data.Career ?? "") + "|" + (data.Club ?? "") + "|" + (data.Season ?? "");
             MyTactic.Owner(data.Career, data.Club);
             PiProbe.Owner(data.Career, data.Club);
+            CompScorers.Owner(data.Career, data.Club);   // comp-scorers-v1
             SeasonPreview.Owner(data.Career, data.Club);   // prv-fm-v1   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {
@@ -1290,22 +1306,27 @@ namespace SeasonReview
             return result;
         }
 
+        private static string _held;   // whose notes the file holds (save-shelf-v1)
         private static Book Load(string key)
+        {
+            _held = null;
+            if (File == null) return new Book { Key = key };
+            var book = Read(File); _held = book?.Key;
+            if (book?.Key != key) book = Read(SaveShelf.Side(File, key));
+            return book?.Key == key ? book : new Book { Key = key };
+        }
+
+        private static Book Read(string path)
         {
             try
             {
-                if (File != null && System.IO.File.Exists(File))
-                {
-                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
-                    if (book != null && book.Key == key && book.Teams != null)
-                    {
-                        book.Teams = new Dictionary<string, Team>(book.Teams, StringComparer.Ordinal);
-                        return book;
-                    }
-                }
+                if (!System.IO.File.Exists(path)) return null;
+                var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(path), Options);
+                if (book?.Teams == null) return null;
+                book.Teams = new Dictionary<string, Team>(book.Teams, StringComparer.Ordinal);
+                return book;
             }
-            catch (Exception) { }
-            return new Book { Key = key };
+            catch (Exception) { return null; }
         }
 
         private static void Save()
@@ -1315,6 +1336,7 @@ namespace SeasonReview
                 if (File == null) return;
                 string temp = File + ".tmp";
                 System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                SaveShelf.MakeRoom(File, _held, _book.Key); _held = _book.Key;
                 System.IO.File.Copy(temp, File, true);
                 System.IO.File.Delete(temp);
             }
@@ -1476,22 +1498,27 @@ namespace SeasonReview
             _lastMatch = LatestMatch(d, today.Date.AddDays(1));
         }
 
+        private static string _held;   // whose notes the file holds (save-shelf-v1)
         private static Book Load(string key)
+        {
+            _held = null;
+            if (File == null) return new Book { Key = key };
+            var book = Read(File); _held = book?.Key;
+            if (book?.Key != key) book = Read(SaveShelf.Side(File, key));
+            return book?.Key == key ? book : new Book { Key = key };
+        }
+
+        private static Book Read(string path)
         {
             try
             {
-                if (File != null && System.IO.File.Exists(File))
-                {
-                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
-                    if (book != null && book.Key == key && book.Months != null)
-                    {
-                        book.Months = new Dictionary<string, Start>(book.Months, StringComparer.Ordinal);
-                        return book;
-                    }
-                }
+                if (!System.IO.File.Exists(path)) return null;
+                var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(path), Options);
+                if (book?.Months == null) return null;
+                book.Months = new Dictionary<string, Start>(book.Months, StringComparer.Ordinal);
+                return book;
             }
-            catch (Exception) { }
-            return new Book { Key = key };
+            catch (Exception) { return null; }
         }
 
         private static void Save()
@@ -1501,6 +1528,7 @@ namespace SeasonReview
                 if (File == null) return;
                 string temp = File + ".tmp";
                 System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                SaveShelf.MakeRoom(File, _held, _book.Key); _held = _book.Key;
                 System.IO.File.Copy(temp, File, true);
                 System.IO.File.Delete(temp);
             }

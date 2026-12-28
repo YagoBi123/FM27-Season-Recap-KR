@@ -158,6 +158,7 @@ namespace SeasonReview
         {
             if (_d.Total == null) return;
             var total = _d.Total;
+            if (!_d.SeasonComplete && total.Played == 0) return;   // paper-pre-v1: before the first match there is no place to print ("현재 5위, 승점 0")
             bool champion = IsChampion;
             string zone = SeasonHistory.OwnZone(_d);
             int? place = _d.LeaguePosition;

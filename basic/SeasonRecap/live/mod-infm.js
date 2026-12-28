@@ -600,9 +600,26 @@
   // line that waited more than 6 s is dropped, never shown late.
   function capRead(t) { var n = String(t || '').replace(/\s/g, '').length, len = String(t || '').length; return len <= 46 ? (n <= 24 ? 4000 : 6000) : Math.min(5, Math.ceil(len / 40)) * 5000; }
   function capBusy(now, ms) { return !!(CAP.item && CAP.local !== 'full' && CAP.shownAt && now - CAP.shownAt >= 0 && now - CAP.shownAt < ms); }
+  // void-replay-v1 (PC 맨시티 1-3 파리 12-28: FM showed the goal that did not count once more, and the 비서 only said '경기를 보고 있어요'): nothing is said during a replay, so
+  // the line about the cancelled goal never came up, or went at once. That one line stays while FM shows the scene again. It carries its own score, nothing is read from the replay.
+  var VOID = { mid:'', at:0, end:0, txt:'' };
+  function voidLine(d, now, out) {
+    var m = liveMatchOf(d, true); if (!m || ntSpoilHolding(d)) return false;
+    var mid = [m.date || '', m.home || '', m.away || ''].join('|'), fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev, at = fd && +fd.at;
+    if (ev && fd.id === mid && /^(varus|varthem)$/.test(ev.k) && typeof ev.text === 'string' && ev.text.trim() && at !== VOID.at && at <= now && now - at < 60000) VOID = { mid:mid, at:at, end:at + 90000, txt:ev.text.trim() };
+    if (VOID.mid !== mid || !(VOID.end > now)) return false;
+    if (CAP.mid !== matchKey(m) || CAP.lastText !== VOID.txt || !CAP.item) {
+      CAP.mid = matchKey(m); CAP.lastText = VOID.txt; CAP.lastBeatAt = VOID.at; CAP.shownAt = now; CAP.goal = null; CAP.cells = null; CAP.local = ''; CAP.slack = CAP.waitAt = CAP.dropAt = 0; ALERT.item = null;
+      CAP.item = { id:'cap', kind:'caption', title:(Y.coachName && Y.coachName()) || '비서', sub:VOID.txt, ours:true, ttl:ovTime('cap', 15, 5, 30), goalPin:false, urgent:false };
+    }
+    if (CAP.until !== VOID.end) { CAP.until = VOID.end; if (S.on) S.varDirty = true; }   // the same words again, with their longer time
+    CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none'; out.push(CAP.item);
+    return true;
+  }
   function collectCaption(d, now, out) {
     if ((!hasWord('cap') && !hasWord('capchat')) || !d || d.archive) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
+    if (!m && voidLine(d, now, out)) return;
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
     // cap-more-v1: the web caption (word capchat) also says the half-time line the 비서 already makes, and one closing line.
@@ -844,7 +861,7 @@
       else if (S.capOnAt !== 0) { S.capOnAt = 0; localStorage.removeItem('yagobi.capchat.on'); }
     } catch (_) {}
     if (!S.on || !hasWord('capchat') || hasWord('cap')) { clearChatCaption(); return; }
-    var now = Date.now(), m = liveMatchOf(d), out = [];
+    var now = Date.now(), m = liveMatchOf(d, true), out = [];   // void-replay-v1: a replay too, collectCaption decides
     if (!m || !Number.isSafeInteger(lease) || lease <= now || ntSpoilHolding(d)) {
       clearChatCaption(); return;
     }
@@ -2140,7 +2157,7 @@
     } catch (_) { }
     try {
       var past = Y.coHist && Y.coHist.lastYear && window.YG_COH && Y.coHist.lastYear(d, window.YG_COH().recordMatches(d) || []);
-      if (past && past.before && past.now && past.before.points != null && past.now.points != null) s.year = past;
+      if (past && past.same && past.before && past.now && past.before.points != null && past.now.points != null) s.year = past;
     } catch (_) { }
     var played = 0, now = false;
     (d.seasonLines || []).forEach(function (l) { played += +l.played || 0; if (l.season === d.season && l.club === d.club) now = true; });
@@ -2769,12 +2786,13 @@
     if (!c || c.old || now < c.at || now - c.at >= 6000) return;
     var red = c.kind === 'red', minute = String(c.min || '').replace(/['’]/g, '′');
     var what = red ? (c.ours ? '우리' : '상대') + ' 퇴장 · ' + ln(c.who) + ' · ' + c.n + '명' :
-      (c.var ? 'VAR · 득점 취소' : c.mean || (c.ours ? '득점' : '실점')) + '  ' + c.hs + ' – ' + c.as;
+      (c.var ? '득점 취소' :   // the score went back: FM does not say if it was the flag or VAR
+        c.mean || (c.ours ? '득점' : '실점')) + '  ' + c.hs + ' – ' + c.as;
     var now2 = red ? (Y.spoilSc ? Y.spoilSc(m, true) : m) : c;
     out.push({ id: 'strip', kind: 'strip', at: c.at, key: [matchKey(m), c.at, red ? 'red' : what].join('|'),
       sub: (minute + '  ' + what).trim(), goalPin: !red && !c.var, ttl: 6,
       // line-v1: the same in pieces, for the thin line of the quiet board
-      line: { tab: red ? '퇴장' : c.var ? 'VAR' : c.ours ? '골' : '실점', warn: !!(red || c.var), name: red ? ln(c.who) : c.var || !c.who || /[?？]/.test(c.who) ? '' : ln(c.who), min: minute,
+      line: { tab: red ? '퇴장' : c.var ? '취소' : c.ours ? '골' : '실점', warn: !!(red || c.var), name: red ? ln(c.who) : c.var || !c.who || /[?？]/.test(c.who) ? '' : ln(c.who), min: minute,
         note: red ? (c.ours ? '우리 ' : '상대 ') + c.n + '명' : c.var ? '득점 취소' : c.mean || '', score: now2.hs + ':' + now2.as, home: cn(m.home), away: cn(m.away) } });
   }
 
@@ -2901,22 +2919,23 @@
   // erase a user's set= or part.*= choices. After removal send a reset, even on retry.
   var styleSlots = { ovfjc: 'scorer', ovpp: 'pp', ovtop: 'top', ovgoal: 'goal', cap: 'cap', ovother: 'other' };
   function readOvParts() {
-    var raw;
-    try { raw = localStorage.getItem('yagobi.ovparts'); } catch (e) { return null; }
-    if (raw == null && !S.hadParts) return null;
+    var raw, deco = '', one = Y.single || function () { return ''; };   // singles-v1: a single piece goes to FM under its own word; the 비서 frame goes along
+    try { raw = localStorage.getItem('yagobi.ovparts'); deco = one('frame', localStorage.getItem('yagobi.coframe')); } catch (e) { return null; }
+    if (raw == null && !deco && !S.hadParts) return null;
     S.hadParts = true;
     raw = raw || '';
-    if (S.partsRaw === raw) return S.parts;
-    var out = { goal: '', top: '', scorer: '', pp: '', cap: '', other: '' }, tok = raw.split(/\s+/);
+    if (S.partsRaw === raw + '|' + deco) return S.parts;
+    var out = { goal: '', top: '', scorer: '', pp: '', cap: '', other: '', frame: deco }, tok = raw.split(/\s+/);
     for (var i = 0; i < tok.length; i++) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
-      var slot = styleSlots[m[1]], id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
+      var slot = styleSlots[m[1]], own = one(m[1], m[2]); if (own) { out[slot] = own; continue; }
+      var id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
       if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(id) ||
           (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|dragon|space|trophy|marquee|dancheong|wave|stained|origami|scratch|thunder|blossom|cake|s\d\d|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
-    S.partsRaw = raw;
+    S.partsRaw = raw + '|' + deco;
     return (S.parts = out);
   }
 
@@ -2935,7 +2954,7 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     if (!hasWord('capchat')) collectCaption(d, now, items);
-    if (m) items.forEach(function (it) { if (it.id === 'cap') try { it.say = capSay(d, m, it); } catch (_) { delete it.say; } });
+    var cm = m || liveMatchOf(d, true); if (cm) items.forEach(function (it) { if (it.id === 'cap') try { it.say = capSay(d, cm, it); } catch (_) { delete it.say; } });
     stageWant(m, now);
     if (m && boardWord()) {
       collectStrip(d, m, now, items);
@@ -3393,7 +3412,7 @@
 
   function tick(d) {
     S.lastData = d;
-    if (chatValue && !liveMatchOf(d)) clearChatCaption();
+    if (chatValue && !liveMatchOf(d, true)) clearChatCaption();
     if (S.on && fjWanted()) fjTick(d);
     if (S.varDirty) sendIfNeeded(d);
     if (!d || !d.liveMatch || !d.liveMatch.match || d.liveMatch.match.done || !d.liveMatch.match.live) S.race87 = null;

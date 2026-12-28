@@ -94,6 +94,7 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 .gmd.gmd-rep:has(.s642-old:not(:empty)){grid-template-areas:"sb sb sb" "s642 s642 s642" "b c d"}
 .s642.s642-old{grid-area:s642;column-span:all;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:.72em;max-width:100%}
 .s642.s642-game,.s642.s642-old:is(.s642-no-goals,.s642-no-map){grid-template-columns:minmax(0,1fr)}
+.s642.s642-game>.s642-goals{order:-1}
 .s642.s642-old .s642-field{min-height:155px;aspect-ratio:2.25}
 .s642.s642-old .s642-map{max-width:850px;width:100%;justify-self:center}
 .s642.s642-old .s642-rows{justify-content:flex-start}

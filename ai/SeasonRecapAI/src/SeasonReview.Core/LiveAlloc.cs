@@ -41,7 +41,7 @@ namespace SeasonReview
                 "/api/version", "live.full", "live.partial", "/api/match",
                 "image", "asset", "report", "rejected", "other",
                 "/api/ai", "/api/ai/ask", "/api/ai/models", "/api/ai/notes", "/api/ai/setup", "/api/ai/test",
-                "/api/ai/usage", "/api/ai/write", "/api/capa", "/api/career-link", "/api/club", "/api/compat",
+                "/api/ai/usage", "/api/ai/write", "/api/capa", "/api/career-link", "/api/club", "/api/comp-scorers", "/api/compat",
                 "/api/continue", "/api/continue/fm", "/api/diag/bundle", "/api/diag/feedback", "/api/diag/feedback/open",
                 "/api/fm/follow", "/api/fm/open", "/api/inbox", "/api/inbox/open", "/api/infm", "/api/infm/config", "/api/infm/perf",
                 "/api/infm/push", "/api/ingame", "/api/lab/league", "/api/lab/teams", "/api/log",

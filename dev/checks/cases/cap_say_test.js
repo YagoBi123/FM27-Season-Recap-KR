@@ -55,6 +55,18 @@ const folder = process.argv[2] || 'ai/SeasonRecapAI/live';
   s = await say('앞선 채 전반을 마쳤어요.<span class="ht-st"><span class="ht-k"><i>xG</i> <b>0.81</b><u>:</u><b>0.89</b></span></span>', { k: 'half' });
   assert.ok(s, 'the half-time words reach FM'); assert.equal(s.mn, '전반 끝'); assert.equal(s.g, '하프타임'); assert.deepEqual([...s.z.c[0]], ['기대 득점', '0.81', '0.89', 48]);
 
+  // void-replay-v1 (PC 12-28): FM shows the goal that did not count once more; the line about it stays until the replay is over, any other line keeps quiet as before
+  m.period = 'SecondHalf'; m.time = '61:00'; now += 60000; await go(0);
+  const capNow = () => (posts.at(-1).items || []).find(i => i.id === 'cap');
+  s = await say('골이 취소됐어요. 점수는 그대로 1-0.', { k: 'varus' }); assert.ok(s, 'said while the match goes on');
+  m.replay = 'True'; await go(0); await go(8000); await go(20000);
+  assert.ok(capNow() && capNow().say, 'still there in the replay'); assert.equal(words(capNow().say).join(' '), '골이 취소됐어요. 점수는 그대로 1-0.'); assert.ok(capNow().ttl > 20);
+  m.replay = 'False'; await go(1000); assert.ok(!capNow(), 'gone with the replay');
+  m.replay = 'True'; now += 90000; s = await say('상대 골이 취소됐어요.', { k: 'varthem' }); assert.ok(s, 'told only once the replay has begun');
+  await go(95000); assert.ok(!capNow(), 'not for ever'); s = await say('조금만 더 버티면 돼요.', { k: 'chat' }); assert.ok(!s, 'another line waits for the match');
+  m.replay = 'False'; now += 60000; await go(0);
+  m.period = 'Half Time'; m.time = '45:00';
+
   on = ['board', 'cap']; now += 60000; await go(0); await go(60000);
   s = await say('이제 후반을 준비해요.<span class="ht-st"><span class="ht-k"><i>xG</i> <b>0.81</b><u>:</u><b>0.89</b></span></span>', { k: 'half' });
   assert.ok(s && s.mn === '전반 끝' && !s.z, 'the board shows the half-time figures itself: the 비서 brings words only');

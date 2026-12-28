@@ -123,6 +123,7 @@ namespace SeasonReview
                 if (InFmMomentStore.Count == 0 || _open || R3KickHold()) return;
                 var play = InFmMomentStore.Take();
                 if (play == null) return;
+                if (play.Id == "bar") { TitleBar(play); return; }
                 if (!MomentWanted(play, now)) return;
                 _moment = StartMoment(play, false, now);
                 return;
@@ -139,7 +140,7 @@ namespace SeasonReview
             if (!v.Playing)
             {
                 if (!v.Hangs && (now - v.Asked).TotalSeconds > 60) { EndMoment(now); return; }   // the moment has passed
-                if (goal || _open || _cast is CastFilm || !MomentHere(v) || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
+                if (goal || _open || BarUp && _barNow?.Middle == true || _cast is CastFilm || !MomentHere(v) || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
                     _ifDelay > 0 && _ifDelay <= 30 && v.Play.Age < _ifDelay ||   // the user's own spoiler delay for goals holds here too
                     (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap) return;
                 BeginMoment(v, now);
@@ -162,6 +163,7 @@ namespace SeasonReview
         private bool JoinWaiting(MomentView v, DateTime now)
         {
             var more = InFmMomentStore.Take();
+            if (more?.Id == "bar") { TitleBar(more); return false; }
             if (more == null || !MomentWanted(more, now)) return false;
             if (more.Hero && v.Kind == "win" && !v.Play.Hero) more.With ??= v.Play.With;   // wall-title-v1: the title's poster in place of the plain win
             else if (v.Play.Hero && InFmMomentStore.KindOf(more.Key) is "win" or "big" && !more.Key.StartsWith("s|", StringComparison.Ordinal)) return true;

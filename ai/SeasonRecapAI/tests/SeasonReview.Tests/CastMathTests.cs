@@ -76,9 +76,20 @@ namespace SeasonReview.Tests
             Assert.False(At(88, 33, 1)); Assert.False(At(93, 34, 1)); Assert.False(At(100, 35, 1));                 // struck: wait and see
             for (int i = 0; i < 5; i++) Assert.False(At(103, 40, 2)); Assert.True(At(103, 40, 2)); Assert.Equal("offU", Kind());
             Assert.False(At(60, 34, 2)); Assert.False(At(18, 34, 2));                                               // too soon after the last word
-            now += 20000; Assert.False(At(50, 34, 2)); Assert.False(At(40, 34, 2)); Assert.True(At(17, 34, 2)); Assert.Equal("nearT", Kind());
+            now += 20000; Assert.False(At(50, 34, 2)); Assert.False(At(40, 34, 2)); Assert.False(At(28, 34, 2)); Assert.True(At(17, 34, 2)); Assert.Equal("nearT", Kind());
             Assert.False(At(12, 34, 2)); Assert.False(At(5, 34.5, 2)); Assert.False(At(0.1, 35, 2)); for (int i = 0; i < 20; i++) Assert.False(At(0.1, 35, 2)); Assert.Equal("nearT", Kind());   // in the net
             Assert.False(BallTalk.Feed(ring, 0, now)); BallTalk.Clear();
+        }
+
+        [Fact]
+        public void Between_two_clips_nothing_is_told()
+        {
+            long now = 500000; int slice = 0; var ring = new CastMath.Ring(); BallTalk.Clear(); BallTalk.Ask(now);
+            for (int i = 0; i < 60; i++) { double x = i % 2 == 0 ? 92 : 70; ring.Next().Slice = slice += 45; Put(ring, now += 250, x, 34, (9, 1, x, 34.5), (1, 2, 104, 34)); Assert.False(BallTalk.Feed(ring, 1, now)); }
+            Assert.False(CastMath.Fresh(ring, now - 1000)); Assert.True(CastMath.Fresh(ring, now));
+            // a ball that is in the air already when a clip begins: nobody knows from where
+            var late = new CastMath.Ring(); long ms = 0; for (int i = 0; i < 9; i++) Put(late, ms += 250, 20 + 5 * i, 30, (9, 1, 20, 30)); Put(late, ms += 250, 61, 30, (8, 1, 61, 30)); Put(late, ms += 250, 61.5, 30, (8, 1, 61, 30));
+            Assert.False(CastMath.LongBall(late, out _, out _, out _));
         }
 
         [Fact]
@@ -291,6 +302,96 @@ namespace SeasonReview.Tests
             Assert.Equal(2.5, b.Seconds, 2); Assert.Equal(55, b.Metres, 1); Assert.Equal(9, b.Shooter); Assert.Equal(84, b.Way[^1].X, 2); Assert.Null(CastPlay.Counter(ring, true, shot + 500));   // not before it is clear what became of the shot
         }
 
+        // one-play-v1: the corners of the line jacob saw at 72' on 12-27, read off his picture. 700 m of ball in six seconds: FM ran the match fast between two clips.
+        private static readonly (double X, double Y)[] Seen72 = { (52, 35), (77, 56), (35, 58), (55, 66), (59, 65), (65, 22), (50, .3), (60, .3), (43, 29), (73, 29), (105, 8), (104, .5), (105, 67), (105, 34), (100, 28), (78, 45), (62, 62), (19, 62), (13, 56), (6, 35), (10, 18), (45, 59), (52, 67), (89, 52) };
+
+        private static CastMath.Ring Counted((double X, double Y)[] way, int slices, int step = 250)
+        {
+            var ring = new CastMath.Ring(); long ms = 0; int slice = 100; (int, int, double, double) gk = (1, 2, 104, 34);
+            void Look(double x, double y, params (int, int, double, double)[] men) { ring.Next().Slice = slices > 0 ? slice += slices : -1; Put(ring, ms += step, x, y, men); }
+            for (int i = 0; i < 3; i++) Look(way[0].X, way[0].Y, (5, 2, way[0].X, way[0].Y), gk);
+            foreach (var (x, y) in way) Look(x, y, (9, 1, x, y), gk);
+            var (zx, zy) = way[^1]; Look((zx + 101) / 2, (zy + 35) / 2, (9, 1, zx, zy), gk); for (int i = 0; i < 8; i++) Look(101 + i % 2 * .3, 35, (9, 1, zx, zy), gk);
+            return ring;
+        }
+
+        [Theory]
+        [InlineData(0)]     // FM's clock is not known: the places alone say it
+        [InlineData(1)]     // the clock stands behind
+        [InlineData(20)]    // it ran fast
+        public void The_line_across_the_whole_pitch_is_not_told(int slices)
+        {
+            var ring = Counted(Seen72, slices); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
+        }
+
+        // jacob 12-28: "1초 만에 슛, 44m 전진", the corners of the line on his picture: 150 m of ball in one second.
+        private static readonly (double X, double Y)[] SeenOneSecond = { (37, 26), (60, 11), (79, 61), (56, 24), (80.5, 33) };
+
+        [Theory]
+        [InlineData(0, 250)] [InlineData(1, 250)] [InlineData(2, 250)] [InlineData(3, 250)] [InlineData(20, 250)] [InlineData(0, 400)] [InlineData(3, 400)]
+        public void The_shot_after_one_second_is_not_told(int slices, int step)
+        {
+            var ring = Counted(SeenOneSecond, slices, step); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
+        }
+
+        // jacob 12-28, 19': "3초 만에 슛, 27m 전진", read off his picture the same way.
+        private static readonly (double X, double Y)[] SeenThreeSeconds = { (58.4, 36.6), (65.7, 54.9), (53.4, 53.3), (4.1, 15.4), (43.1, 17.1), (57.6, 33.2), (99.6, 24.9), (67.1, 1.3), (63.8, 13.1), (84.8, 1.3) };
+
+        [Theory]
+        [InlineData(0, 250)] [InlineData(1, 250)] [InlineData(2, 250)] [InlineData(3, 250)] [InlineData(20, 250)] [InlineData(0, 350)] [InlineData(3, 350)]
+        public void The_shot_after_three_seconds_is_not_told(int slices, int step)
+        {
+            var ring = Counted(SeenThreeSeconds, slices, step); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));
+        }
+
+        [Fact]
+        public void Time_and_distance_of_a_counter_fit_together()
+        {
+            CastPlay.Break Told(double from, int looks) { var way = new (double, double)[looks + 1]; for (int i = 0; i <= looks; i++) way[i] = (from + (88 - from) * i / looks, 34); var ring = Counted(way, 1); return CastPlay.Counter(ring, true, ring.Back(0).Ms); }
+            Assert.Null(Told(58, 5)); Assert.Null(Told(28, 9)); Assert.NotNull(Told(44, 10)); Assert.NotNull(Told(58, 9));   // 30 m in 1.25 s and 60 m in 2.25 s are not played by men
+        }
+
+        private static (double X, double Y)[] Straight(params (double X, double Y)[] corners)
+        {
+            var all = new System.Collections.Generic.List<(double, double)>(); for (int i = 0; i + 1 < corners.Length; i++) for (int j = 0; j < 5; j++) all.Add((corners[i].X + (corners[i + 1].X - corners[i].X) * j / 5, corners[i].Y + (corners[i + 1].Y - corners[i].Y) * j / 5)); all.Add(corners[^1]); return all.ToArray();
+        }
+
+        [Fact]
+        public void A_counter_is_told_by_its_corners_and_by_FMs_clock()
+        {
+            var way = Straight((40, 40), (62, 24), (89, 40)); var ring = Counted(way, 1); var b = CastPlay.Counter(ring, true, ring.Back(0).Ms);
+            Assert.Equal(3, b.Way.Count); Assert.Equal((62d, 24d), (b.Way[1].X, b.Way[1].Y)); Assert.Equal(2.5, b.Seconds, 2); Assert.InRange(b.Run, 58, 59);
+            ring = Counted(way, 2); Assert.Equal(5, CastPlay.Counter(ring, true, ring.Back(0).Ms).Seconds, 2);   // a clip at twice the speed took twice as long in the match
+            ring = Counted(way, 6); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms));                   // no clip runs like that
+        }
+
+        [Fact]
+        public void A_way_that_goes_round_about_or_out_is_no_counter()
+        {
+            foreach (var way in new[] { Straight((40, 40), (62, 24), (47, 30), (66, 40), (89, 40)), Straight((40, 40), (62, 67.95), (89, 40)) })
+            { var ring = Counted(way, 1); Assert.Null(CastPlay.Counter(ring, true, ring.Back(0).Ms)); }
+        }
+
+        [Fact]
+        public void Another_moment_is_seen_by_the_clock_the_ball_or_the_men()
+        {
+            CastMath.Look L(long ms, int slice, double ball, double men) { var l = new CastMath.Look { Ms = ms, Slice = slice, BallX = ball, BallY = 30, Men = 6 }; for (int i = 0; i < 6; i++) (l.No[i], l.Side[i], l.X[i], l.Y[i]) = (i + 1, 1 + i % 2, men + i * 5, 10 * i); return l; }
+            var was = L(0, 100, 40, 20);
+            Assert.True(CastMath.GoesOn(was, L(250, 101, 48, 21))); Assert.True(CastMath.GoesOn(was, L(250, 103, 48, 24))); Assert.True(CastMath.GoesOn(was, L(250, 100, 41, 20))); Assert.True(CastMath.GoesOn(was, L(250, -1, 48, 21)));
+            Assert.False(CastMath.GoesOn(was, L(250, 106, 41, 21))); Assert.False(CastMath.GoesOn(was, L(250, 90, 41, 21))); Assert.False(CastMath.GoesOn(was, L(250, 101, 60, 21))); Assert.False(CastMath.GoesOn(was, L(250, 101, 41, 30)));
+        }
+
+        [Fact]
+        public void The_way_of_a_goal_stops_where_another_moment_begins()
+        {
+            CastMath.GoalPath Goal(int jump)
+            {
+                var ring = new CastMath.Ring(); long ms = 0; int slice = 10; void Look(double x, double y, int no, double mx, double my, int on = 1) { ring.Next().Slice = slice += on; Put(ring, ms += 250, x, y, (no, 1, mx, my), (3, 2, 30, 5)); }
+                Look(60, 20, 4, 60, 20); Look(61, 20, 4, 61, 20); Look(70, 26, 8, 70, 26, jump); Look(71, 26, 8, 71, 26); Look(82, 30, 9, 82, 30); Look(83, 30, 9, 83, 30); Look(94, 32, 9, 84, 30); Look(104.5, 34, 9, 85, 30); return CastMath.PathOf(ring);
+            }
+            Assert.Equal(3, Goal(1).Touches.Count); Assert.Equal(2, Goal(40).Touches.Count);
+        }
+
         private static System.Collections.Generic.List<(int, string)> Eleven(string places, int first = 1) { var all = new System.Collections.Generic.List<(int, string)>(); foreach (string p in places.Split(' ')) all.Add((first++, p)); return all; }
 
         [Fact]
@@ -348,7 +449,7 @@ namespace SeasonReview.Tests
                 new CastTower { S = Show("tower", "", "", ("19", "맨체스터 유나이티드", "19", 0), ("20", "맨체스터 유나이티드", "23", 1), ("21", "Wolverhampton", "20", 0)) },
                 new CastLead(Show("lead", "Yalcouyé-Kristian", "Kristiansen", ("1", "Kristiansen-Longname", "1", 0), ("19", "Yalcouyé-Kristian-Lon", "23", 1), ("20", "Wolverhampton", "19", 0))) { Face = "a" },
                 new CastDuel { Face = "a", S = Show("duel", "Kristiansen-Longname", "Yalcouyé", ("10위", "최근 5경기 승리", "9위", 2), ("22", "시즌 골", "4", 1), ("0", "시즌 도움", "0", 0), ("7.0", "평점", "7.7", 2), ("15", "스피드", "14", 1)) },
-                new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "37경기까지 모은 승점", "", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) } })
+                new CastPoint { Trophy = "#p", S = Show("point", "우승 포인트", "이대로 끝나면 우승 확정") }, new CastRace { S = Show("race", "최고 시즌보다 100점 적어요", "46경기까지", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0), ("", "우리 최고 시즌", "", 0)) }, new CastRace { S = Show("race", "작년과 승점이 같아요", "5경기까지", ("", "올해 우리", "", 1), ("", "작년 우리", "", 0)) } })
             foreach (string league in scene is CastTable ? new[] { "", "epl", "liga", "bund", "seri" } : new[] { "" })
             {
                 if (scene is CastTable table) { table.S.League = league; if (league.Length > 0) foreach (string key in new[] { "#l", "#u", "#0", "#1", "#2" }) table.Has.Add(key); }

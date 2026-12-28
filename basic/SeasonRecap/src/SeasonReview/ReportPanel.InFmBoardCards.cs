@@ -12,14 +12,15 @@ namespace SeasonReview
         // Made again only when something it is made from changed; the 200 ms paint asks for it every time.
         private BoardArt.Card ArtCard(ArtBoard a, InfoView d, BoardModel page, bool one)
         {
-            string from = page.Revision.ToString(CultureInfo.InvariantCulture) + "|" + _deskMinute + "|" + _deskHs + ":" + _deskAs + "|" + (d.MineHome ? "h" : "a") + "|" + _boardCount + "/" + _boardIndex;
+            string from = (one ? "one|" : "") + page.Revision.ToString(CultureInfo.InvariantCulture) + "|" + _deskMinute + "|" + _deskHs + ":" + _deskAs + "|" + (d.MineHome ? "h" : "a") + "|" + _boardCount + "/" + _boardIndex;
             if (ReferenceEquals(a.From, page) && a.CardStamp == from) return a.Card;
             a.From = page; a.CardStamp = from;
             var card = a.Art.Can(_deskMinute) ? MakeArtCard(a.Art, d, page) : null;
             if (card == null && a.PlainNotes < 10) { a.PlainNotes++; NotePlain(a.Art, page); }
             if (card is BoardArt.Table table) table.Badges = Array.TrueForAll(table.Teams, t => t.Us ? a.CrestTex[0] != null || a.CrestJob != null : HasBadge(a, t.Name));
             else if (card is BoardArt.Grounds grounds) grounds.Badges = Array.TrueForAll(grounds.Games, g => HasBadge(a, g.Home) && HasBadge(a, g.Away));
-            if (card != null) { var tone = ArtTone(d.BoardLook); LargePhoto(a, card, one ? OpenTone(tone) : tone); }
+            if (card != null) { var tone = ArtTone(d.BoardLook); if (one) tone = OpenTone(tone); LargePhoto(a, card, tone);
+                if (one) { if (card.Photo != null && a.Own.TryGetValue(PhotoKey(tone, card.Photo), out var tried) && tried == null) card.Photo = null; card.Stretch(); } }   // board-tall-v1: only a photo that can be drawn keeps the field at the right
             if (card != null && page.Kind is not ("note" or "strip" or "half") && _boardIndex < _boardCount) { card.Turn = _boardIndex; card.Turns = _boardCount; }
             return a.Card = card;
         }

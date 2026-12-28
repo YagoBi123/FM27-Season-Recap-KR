@@ -63,8 +63,8 @@ namespace SeasonReview
                     Wanted = () => _subcardOn && !_subBroken || (_noticeOn || _pushOn) && !_ipBroken || SceneOn("live", "kick"),
                     On = () => _subcardOn || _noticeOn || SceneOn("live", "kick"), Switch = on => { Pieces("subcard", "notice")(on); InFmCfg.QueueMoment("kick", on); },
                     First = () => { float w = 330f * U() * Z(_mvSub); return new Rect(W() - 24f * U() - w, 148f * U(), w, 92f * U() * Z(_mvSub)); } },
-                new ArPiece { Id = "pktrack", Name = "승부차기", Mover = _mvPk, Wanted = () => _pktrackOn && !_pkBroken, Seen = () => _pkVisible, On = () => _pktrackOn, Switch = Pieces("pktrack"),
-                    First = () => { float w = PpPx(PkBaseW1080) * Z(_mvPk); return new Rect((W() - w) * .5f, PpPx(PkTopY1080), w, PpPx(PkBaseH1080) * Z(_mvPk)); } },
+                new ArPiece { Id = "pktrack", Name = "승부차기", Mover = _barsOn ? _mvBarPens : _mvPk, Wanted = () => _pktrackOn && !_pkBroken, Seen = () => PkUp, On = () => _pktrackOn, Switch = Pieces("pktrack"),
+                    First = () => { if (_barsOn) return BarFirst("pens", 760f, 230f, _mvBarPens); float w = PpPx(PkBaseW1080) * Z(_mvPk); return new Rect((W() - w) * .5f, PpPx(PkTopY1080), w, PpPx(PkBaseH1080) * Z(_mvPk)); } },
             };
             if (SoloCaption || !_capOn && _capWhere == "solo")   // elsewhere it lies in the board or in the chat
                 all.Insert(1, new ArPiece { Id = "cap", Name = "비서", Mover = _mvCap, Wanted = () => SoloCaption, Seen = () => _capVisible, On = () => _capOn, Switch = Pieces("cap"),
@@ -79,6 +79,11 @@ namespace SeasonReview
             Scene("mosave", "선방 띠", "save", _mvSave, () => _momentSave?.Playing == true || Up(_mvSave), MomentForm.Thin);
             Scene("morank", "순위 변동", "rank", _mvRank, () => Up(_mvRank), MomentForm.Card);
             if (InFmCfg.GetStr("ui", "mosize", "m") != "f") Scene("mocup", "우승 장면", "cup", _mvTitle, () => Up(_mvTitle), MomentForm.Band);
+            if (_barsOn)   // bar-moments-v1
+            {
+                all.Add(new ArPiece { Id = "barlow", Name = "교체 · 퇴장 띠", Mover = _mvBarLow, Wanted = () => LowOn, Seen = () => BarIs("sub") || BarIs("red"), On = () => LowOn, Switch = on => InFmCfg.QueueMoment("change", on), First = () => BarFirst("sub", 600f, 136f, _mvBarLow) });
+                all.Add(new ArPiece { Id = "barmid", Name = "경기 시작 · 종료 띠", Mover = _mvBarMid, Wanted = () => BellOn, Seen = () => BarUp && _barNow?.Middle == true, On = () => !InFmCfg.MomentIsOff("bell"), Switch = on => InFmCfg.QueueMoment("bell", on), First = () => BarFirst("half", 860f, 170f, _mvBarMid) });
+            }
             int card = PlaceIndex(InFmCfg.GetStr("mcard", "place", "tr"));
             if (card != _noticeSlot)   // in the corner of the notices it is part of their piece
                 all.Add(new ArPiece { Id = _mvPush[card].Id, Name = "경기 카드", Mover = _mvPush[card], Wanted = () => (_mcardOn || _pushOn) && !_ipBroken && !_moveBroken, On = () => _mcardOn, Switch = Pieces("mcard"),
@@ -129,7 +134,7 @@ namespace SeasonReview
         {
             var m = LiveMatch.MatchNow; if (m == null) return 0;
             if (CastBefore(m)) return _castFeed.Stadium && _castPick.Contains("duel") && !_castBroken ? 1 : 0;
-            return (m.done || IsFullTimePeriod(m.period)) && (_castPick.Contains("race") && !_castBroken || SceneOn("cup", "cup")) ? 2 : 0;
+            return (CastOver(m) || IsFullTimePeriod(m.period)) && (_castPick.Contains("race") && !_castBroken || SceneOn("cup", "cup")) ? 2 : 0;
         }
 
         /// <summary>The settings, the 빠른 설정 or the web page asked. False = nothing of ours is drawn inside FM.</summary>

@@ -145,7 +145,8 @@ body.v6 #main#main .ih .ix-xi .e{margin:auto;padding:1.5em;text-align:center;wor
 .ih .ix-lt{display:flex;align-items:center;gap:1em;padding:.6em .9em;background:#4a0f52;font-weight:700}.ih .ix-lt .k{white-space:nowrap}.ih .ix-lt .bug{display:flex;align-items:center;gap:.6em;min-width:0;padding:0 .7em;height:2.5em;border-radius:.3em;background:#fff;color:#37003c}.ih .ix-lt .bug b{font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ih .ix-lt strong{align-self:stretch;display:grid;place-items:center;padding:0 .6em;background:#37003c;color:#fff;font-size:1.25em;font-weight:900;white-space:nowrap}.ih .ix-lt em{flex:none;padding:.3em .7em;border-radius:.25em;background:#dccfe0;color:#37003c;font-weight:850}.ih .ix-lt .W{background:var(--ig)}.ih .ix-lt .L{background:#ff3a78;color:#2d0032}.ih .ix-lt .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ih .ix-lt:hover{background:#5e1d66}
 .ih .ix-mo{display:flex;background:#4a0f52}.ih .ix-mo button{display:flex;flex-direction:column;justify-content:center;padding:.5em 1.25em;border-left:1px solid #6d2a76}.ih .ix-mo button:first-child{border:0}.ih .ix-mo span{font-size:.92em;font-weight:600;color:#dcc6df;white-space:nowrap}.ih .ix-mo b{font-size:1.3em;font-weight:900;white-space:nowrap;color:var(--ig)}.ih .ix-mo .bad{color:#ff7ba6}.ih .ix-mo button:hover{background:#5e1d66}
 .ih .ix-mr{grid-column:1/-1;text-align:center}.ih .ix-mr button{padding:.5em 1.2em;border-radius:.35em;color:#dcc6df;font-weight:700}.ih .ix-mr button:hover{background:#521759;color:#fff}
-@media(max-width:1560px){.ih .x1{display:none}.ih{grid-template-columns:minmax(0,24em) minmax(0,1fr)}}
+@media(min-width:1360px){.ih{font-size:clamp(12.5px,min(.62vw,1.345vh),20px)}}
+@media(max-width:2200px){.ih .x1{display:none}.ih{grid-template-columns:minmax(0,24em) minmax(0,1fr)}}
 @media(max-width:1180px){.ih{grid-template-columns:minmax(0,1fr)}.ih-m{order:-1}.ih .r1{grid-template-columns:minmax(0,1fr) 19em}.ih .r4{grid-template-columns:minmax(0,1fr)}.ih .r2{grid-template-columns:1fr 1fr}}
 /* ── 두 구단 색 사이로 번개가 지나가는 홈: 판은 짙은 보라, 형광은 숫자와 번개에만 ── */
 .ih.ih .ix,.ih.ih .ix-hero{border-radius:.7em}
@@ -166,6 +167,7 @@ body.v6 #main#main .ih .ix-xi .e{margin:auto;padding:1.5em;text-align:center;wor
 .ih.ih .ix-fx :is(time,li small){color:#dcc6df}
 .ih.ih .ix-fx li em,.ih.ih .ix-fx li .h{background:none;color:#ff8fb1;text-align:right}
 .ih.ih .ix-fx li .h{color:var(--ig)}
+.ih.ih .ix-fx li .rW{color:var(--ig)}.ih.ih .ix-fx li .rD{color:#fff}
 .ih.ih .ix-td li em,.ih.ih .ix-td li .bad{order:3;margin-left:auto;padding:0;background:none;color:#ff8fb1}
 .ih.ih .ix-td li em::before{content:"";display:inline-block;width:.45em;height:.45em;margin:0 .4em .12em 0;border-radius:50%;background:currentColor}
 .ih.ih .ix-td .tip{padding:.7em 0 0;border-top:1px solid #6d2a76;border-radius:0;background:none;color:#fff;padding-top:.5em}
@@ -226,6 +228,8 @@ body.v6 #main#main .ih .ix-xi .e{margin:auto;padding:1.5em;text-align:center;wor
 .ih.ih .ix-td li button{padding:.38em 0}
 .ih.ih :is(.ix-xi,.ix-td,.ix-fx)>h2{padding-bottom:.35em;margin-bottom:.35em}
 .ih.ih .ix-tb :is(td,th){height:1.9em}
+/* 세로로 긴 창 (home-w-v1): 아래를 비우지 않게 칸을 키운다 */
+@media(min-width:1360px) and (min-height:1100px){.ih.ih .ix-hero{min-height:clamp(20.6em,calc(100vh - 75em),28em)}.ih.ih .ix-pt{min-height:clamp(15.2em,calc(100vh - 75em),30em)}}
 .ih.ih .ix-pos .n small{margin-left:.14em}
 .ih .ix-hero.solo{grid-template-columns:1fr;justify-items:center;text-align:center}.ih .ix-hero.solo .ix-c{grid-column:1}.ih .ix-hero.solo h1{font-size:3.4em!important;letter-spacing:-.06em;line-height:1.3}.ih .ix-hero.solo .ix-sh{transform:scaleX(1.25)}.ih .ix-hero.solo .ix-cr{width:7em;height:7em}
 /* ── 방 공통: 중계 판 ── */

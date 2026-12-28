@@ -101,6 +101,7 @@ async function fixture(browser, opts = {}) {
   // our-names-v1: the real helper, cut out of app.js, so the previews name men as in the app
   const app=require('fs').readFileSync(require('path').join(LIVE,'app.js'),'utf8'), cut=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b));
   await page.addInitScript('(()=>{const cleanName=n=>String(n??""),lastName=n=>{const p=cleanName(n).split(" ");return p[p.length-1]||n;};'+cut('  var OC_OF = null','  function jos(w, a, b)')+app.match(/^  function jos\(.*$/m)[0]+';YG.ourCast=ourCast;YG.jos=jos;})()');
+  await page.addInitScript('(()=>{'+cut('  var CO_FRAMES','  function coachFrameArt(')+';YG.single=single;})()');   // singles-v1: which goods are single pieces FM draws
   await page.goto(origin + (opts.overlay ? '/?overlay=1' : '/'));
   assert.ok(await page.evaluate(() => !!(YG.shop && YG.shop.__x && YG.shop.__x3 && YG.shop.__x.ensure())),
     'real mod-fanchat.js must initialize the career shop');
@@ -734,6 +735,21 @@ async function ovt(b){
   console.log('PASS ovt: eight newest and nine sets first, own pictures at 3 sizes, 9,000 / 2,000 Y, words for every overlay');
 }
 // shop-back-v1 (12-27): the single pieces of the sets stand together again, the two 비서 looks can be bought, and their pictures carry no code
+// singles-v1: every single piece on sale has a drawing of its own and says it shows inside FM; the 38 new ones carry the new mark, a price and can be worn
+async function singles(b){
+  const squad=[['김 민수','ST',9,11],['홍 시우','MC',7,4],['설 영우','DR',22,2],['이 호','DC',4,1]].map(([name,pos,number,goals])=>({name,pos,number,goals,assists:1,apps:20}));
+  const p=await fixture(b,{data:{squad},shop:{earned:99000000}});await open(p);await p.waitForFunction(()=>YG.shelfArt&&YG.mods.singles);
+  const R=await p.evaluate(()=>{const X=YG.shop.__x,o=[];for(const c of ['cap','ovpp','ovother','ovtop','ovfjc','frame','ovchat'])for(const it of X.cat(c).items)if(YG.single(c,it[0])||/^(phone|karaoke|stands|washline)$/.test(it[0]))o.push([c+'.'+it[0],it[2]/X.CUR.per,!!YG.shelfArt(c+'.'+it[0],{c:'#8a1538'}),YG.shop.shop2.quote(c+'.'+it[0]).blocked||'']);return o;});
+  const isNew=k=>/^(cap\.(call|radio|tape|clip|postcard|typer|armband|fishbread|subboard|rain|cat|vinyl)$|ovpp\.|ovother\.|ovtop\.|ovfjc\.(stamp|wanted|badge|film)|frame\.(mirror|helmet|bunny|sun)|ovchat\.)/.test(k);
+  assert.equal(new Set(R.map(r=>r[0])).size,R.length,'no id twice: '+R.map(r=>r[0]).filter((k,i,L)=>L.indexOf(k)!==i));
+  assert.equal(R.filter(r=>isNew(r[0])).length,38);assert.equal(R.filter(r=>/^cap/.test(r[0])).length,41);
+  assert.deepEqual(R.filter(r=>!r[2]),[],'a drawing for each');assert.deepEqual(R.filter(r=>isNew(r[0])&&(r[1]<600||r[1]>1200||r[3])),[],'prices, and nothing in the way');
+  for(const [k] of R){await open(p,k.replace('.',':'));const t=await p.locator('#ys2').innerText();assert.doesNotMatch(t,/이전 창 전용|야고비 창에 띄울 때만|FM 안 모양|undefined/,k);assert(await p.locator('#ys2 .s2a-shelf').count(),k+' picture');
+    if(out&&/^(cap\.(cat|neon)|ovpp\.locker|ovtop\.weather|ovother\.plane|ovfjc\.stamp|frame\.sun|ovchat\.stands)$/.test(k))await p.screenshot({path:path.join(out,'one-'+k+'.png')});}
+  for(const k of ['ovpp.locker','cap.cat','ovtop.dash','ovfjc.wanted','ovother.flip','frame.sun','ovchat.stands']){await open(p,k.replace('.',':'));await tap(p,'buy',k);await tap(p,'accept');const s=await shop(p),[c,id]=k.split('.');assert(s.own[k],k);assert.equal(s.eq[c],id,k);}
+  if(out)for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]]){await p.setViewportSize({width:w,height:h});await open(p);for(const t of ['board','chat']){await tap(p,'tab',t);await p.waitForTimeout(150);await p.screenshot({path:path.join(out,t+'-'+w+'.png')});if(w===1920){await more(p);const e=p.locator('#ys2 .ys2-pick').last();await e.scrollIntoViewIfNeeded();await p.screenshot({path:path.join(out,t+'-end.png')});}}}
+  await clean(p);console.log('PASS singles: '+R.length+' pieces, 38 new');
+}
 async function back(b){
   const p=await fixture(b,{shop:{earned:99000000}});await open(p);await tap(p,'go','sets');await tap(p,'tab','parts');await more(p);
   const L=await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val));
@@ -741,7 +757,7 @@ async function back(b){
   if(out)await p.screenshot({path:path.join(out,'back-parts.png')});
   for(let [k,won] of [['cap.press',0],['cap.l3',0]]){
     const q=await p.evaluate(k=>YG.shop.shop2.quote(k),k);assert.equal(q.blocked,'');assert(q.due>0&&q.due===q.list);won=q.due*1000;
-    await open(p,k.replace('.',':'));assert.doesNotMatch(await p.locator('#ys2').innerHTML(),/\$\{/);assert.match(await p.locator('#ys2').innerText(),/야고비 창에 띄울 때만/);
+    await open(p,k.replace('.',':'));assert.doesNotMatch(await p.locator('#ys2').innerHTML(),/\$\{/);assert.doesNotMatch(await p.locator('#ys2').innerText(),/야고비 창에 띄울 때만|이전 창 전용/);
     if(out)await p.screenshot({path:path.join(out,'back-'+k+'.png')});
     const w=(await shop(p)).earned-(await shop(p)).spent;await tap(p,'buy',k);await tap(p,'accept');const s=await shop(p);
     assert(s.own[k]);assert.equal(s.paid[k][0],won);assert.equal(w-(s.earned-s.spent),won);
@@ -752,7 +768,7 @@ async function back(b){
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,mineWear,toggleEvery,wardrobe,money,ret5,ret6,ret7,ret8,back,setAll,tabs,room,names,town,searchTest,goalfx,ovt,moments,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,mineWear,toggleEvery,wardrobe,money,ret5,ret6,ret7,ret8,back,singles,setAll,tabs,room,names,town,searchTest,goalfx,ovt,moments,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

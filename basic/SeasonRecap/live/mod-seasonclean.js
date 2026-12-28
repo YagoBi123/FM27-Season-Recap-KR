@@ -40,7 +40,7 @@
 
     // page(S,key,info): info = {stats, summary, html, extra}; html holds the finished panels of the ordinary look
     function page(S, key, info) {
-      const me = league(S), st = S.status || {}, done = final(S), T = (S.table || []).filter(t => t && t.pos > 0).sort((a, b) => a.pos - b.pos);
+      const done = final(S), me0 = league(S), me = !done && +me0.played === 0 ? { ...me0, pos: 0 } : me0, st = S.status || {}, T = (S.table || []).filter(t => t && t.pos > 0).sort((a, b) => a.pos - b.pos);
       const sq = (S.squad || []).filter(p => p && p.name), G = games(S);
       const col = deep(/^#[0-9a-f]{6}$/i.test(S.color || '') ? S.color : '#0071e3');
       const url = (team, logo) => team === S.club && S.hasCrest && S.club === state.data?.club ? '/img/crest?v=' + encodeURIComponent(S.club) : Number.isSafeInteger(+logo) && +logo > 0 ? '/img/club/' + (+logo) : '';
@@ -410,7 +410,7 @@
     }
 
     function nextMore({ S, me, T, G, done, st, sq }) {
-      const V = verdict({ S, me, T, G }), L = (S.seasonLines || []).filter(s => s && s.club === S.club && !s.current && s.season !== S.season), p = L[L.length - 1], d = p && ok(p.points) && ok(me.points) ? p.points - me.points : null, yr = +String(S.gameDate || '').slice(0, 4), ends = yr ? sq.filter(q => q.contract && Date.parse(q.contract) - Date.parse(S.gameDate) < 370 * 864e5 && q.apps >= 10).length : 0;
+      const V = verdict({ S, me, T, G }), L = (S.seasonLines || []).filter(s => s && s.club === S.club && !s.current && s.season !== S.season), p = L[L.length - 1], d = p && p.division === S.division && ok(p.points) && ok(me.points) ? p.points - me.points : null, yr = +String(S.gameDate || '').slice(0, 4), ends = yr ? sq.filter(q => q.contract && Date.parse(q.contract) - Date.parse(S.gameDate) < 370 * 864e5 && q.apps >= 10).length : 0;
       const old = sq.filter(q => q.age >= 31 && q.minutes > 0), om = sq.reduce((n, q) => n + (+q.minutes || 0), 0), op = om ? Math.round(100 * old.reduce((n, q) => n + +q.minutes, 0) / om) : 0;
       const todo = [ends ? { v: ends, u: '명', t: '1년 안에 끝나는 계약', p: '열 경기 넘게 뛴 선수만 센 숫자.' } : null, op >= 15 ? { v: op, u: '%', t: '서른한 살 이상이 뛴 시간', p: old.length + '명. 다음 주인을 찾을 때.' } : null].filter(Boolean), L3 = V.bad.concat(todo).slice(0, 3);
       return {
