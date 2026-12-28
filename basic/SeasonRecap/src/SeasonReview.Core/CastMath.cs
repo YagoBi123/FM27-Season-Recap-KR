@@ -307,24 +307,32 @@ namespace SeasonReview
             return s;
         }
 
-        /// <summary>Where each of the eleven stands on the pitch, in metres from our own goal and from our left: the men of one line share its width.</summary>
+        /// <summary>cast-pair-v1 (jacob 12-29 "중미자리 둘이 바꿔서나온거같은데"): FM's mask also says which man of a central pair he is (0x100000 the left one, 0x200000 the right one).
+        /// He gets "&lt;" or "&gt;" behind his position, so everything that looks at its beginning goes on as before.</summary>
+        internal static string PairSide(string position, int mask) =>
+            LaneOf(position) != 0 ? position : ((mask >> 20) & 3) switch { 1 => position + "<", 2 => position + ">", _ => position };
+
+        /// <summary>Where each of the eleven stands on the pitch, in metres from our own goal and from our left: the men of one line share its width.
+        /// The middle men stand by the side FM gives them; without one the list tells it, and FM lists a line from right to left.</summary>
         internal static (double Deep, double Side)[] Seats(IReadOnlyList<string> positions)
         {
             static int Line(string p) => string.IsNullOrEmpty(p) ? 3 : p.StartsWith("GK", StringComparison.Ordinal) ? 0 : p.StartsWith("DM", StringComparison.Ordinal) ? 2
                 : p[0] is 'D' or 'W' || p.StartsWith("SW", StringComparison.Ordinal) ? 1 : p.StartsWith("AM", StringComparison.Ordinal) ? 4 : p[0] == 'M' ? 3 : 5;
+            static int Across(string p) => string.IsNullOrEmpty(p) ? 0 : p[^1] switch { 'L' => -2, 'R' => 2, '<' => -1, '>' => 1, _ => 0 };
             double[] deep = { 6, 24, 38, 50, 65, 82 };
             var seats = new (double, double)[positions.Count];
             for (int line = 0; line < 6; line++)
             {
                 var men = new List<int>();
                 for (int i = 0; i < positions.Count; i++) if (Line(positions[i]) == line) men.Add(i);
-                men.Sort((a, b) => { int d = (LaneOf(positions[a]) ?? 0) - (LaneOf(positions[b]) ?? 0); return d != 0 ? d : a - b; });
+                men.Sort((a, b) => { int d = Across(positions[a]) - Across(positions[b]); return d != 0 ? d : b - a; });
                 int left = men.FindAll(i => LaneOf(positions[i]) == -1).Count, right = men.FindAll(i => LaneOf(positions[i]) == 1).Count, mid = men.Count - left - right;
                 for (int n = 0; n < men.Count; n++)
                 {
                     bool wide = n < left || n >= men.Count - right;
                     double side = n < left ? 11 + n * 12 : n >= men.Count - right ? Width - 11 - (men.Count - 1 - n) * 12
-                        : Width / 2 + (n - left - (mid - 1) / 2.0) * (mid > 1 ? Math.Min(17, 36.0 / mid) : 0);
+                        : mid == 1 ? Width / 2 + Across(positions[men[n]]) * 8.5   // one man beside the middle, as in FM's own picture
+                        : Width / 2 + (n - left - (mid - 1) / 2.0) * Math.Min(17, 36.0 / mid);
                     seats[men[n]] = (deep[line] + (wide && line is 1 or 3 ? 4 : 0), side);
                 }
             }

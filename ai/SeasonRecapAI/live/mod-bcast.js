@@ -292,7 +292,7 @@
     if (fit) {
       var u = last(K(fit.a.p.name)), o = last(K(fit.b.p.name));
       Promise.all([X.picture(fit.a.s.id != null ? '/img/face/' + fit.a.s.id : ''), X.picture(fit.b.s.id != null ? '/img/pface/' + fit.b.s.id : '')]).then(function (img) {
-        show('duel', q.id, { title: cut(u, 24), tag: short(d.club) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: short(q.opp) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
+        show('duel', q.id, { title: cut(u, 24), tag: short(d.club) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: short(q.opp) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), man: fit.b.s.id, rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
       });
       return;
     }

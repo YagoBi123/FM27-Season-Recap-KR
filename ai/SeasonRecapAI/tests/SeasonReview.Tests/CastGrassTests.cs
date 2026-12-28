@@ -50,6 +50,14 @@ namespace SeasonReview.Tests
             foreach (var p in g.Pieces) { double sum = 0; for (int c = 0, from = 0; c <= p.Cuts; c++) { int to = c < p.Cuts ? g.Cuts[p.CutFrom + c] : p.Count; double part = 0; for (int i = from; i < to; i++) { int j = i + 1 < to ? i + 1 : from, x = p.From; part += g.Points[x + i * 2] * (double)g.Points[x + j * 2 + 1] - g.Points[x + j * 2] * (double)g.Points[x + i * 2 + 1]; } if (p.Form == CastTurf.Form.Band && c == 1) sum = Math.Abs(sum) - Math.Abs(part); else sum += part; from = to; } lines += Math.Abs(sum) / 2; }
             Assert.InRange(solid / lines, .97, 1.03);
         }
+        [Fact] public void A_long_name_keeps_the_caption_readable()
+        {
+            foreach (int at in new[] { 2, 3, 4, 18 })
+            {
+                var (look, _) = Field(true, at == 18 ? 28 : 84); var scene = CastTrial.Make(at, look, true); if (scene is CastOver o) o.From = "Alexander-Arnold"; if (scene is CastBack b) b.By = "Alexander-Arnold"; if (scene is CastCount c) c.By = "Alexander-Arnold"; if (scene is CastKeeper g) g.Name = "Alexander-Arnold";
+                var k = new CastInk(); k.Begin(1456, 818); CastLay.Caption(scene, k, new CastTone(), 2); var say = k.Words[^1]; Assert.Contains("Alexander-Arnold", say.Text); Assert.True(say.Size >= 17, say.Text + " " + say.Size);
+            }
+        }
         private static double Area(List<float> p, int a, int b, int c) => ((p[b * 2] - p[a * 2]) * (double)(p[c * 2 + 1] - p[a * 2 + 1]) - (p[c * 2] - p[a * 2]) * (double)(p[b * 2 + 1] - p[a * 2 + 1])) / 2;
 
         [Fact] public void A_man_takes_his_ring_with_him_and_a_place_stays()
@@ -57,6 +65,16 @@ namespace SeasonReview.Tests
             var (look, eye) = Field(true, 84); var g = new CastTurf(); var open = CastTrial.Make(10, look, true); open.Turf = g; var k = new CastInk(); int no = ((CastOpen)open).S.No;
             float Ring() { k.Begin(1456, 818); open.Frame(k, new CastTone(), eye, 2); return g.Points[0]; }
             float was = Ring(); int at = eye.Men.FindIndex(m => m.S == 1 && m.N == no); var him = eye.Men[at]; eye.Men[at] = (1, no, him.X + 3, him.Y); Assert.Equal(was + 3, Ring(), 2);
+        }
+
+        [Fact] public void His_name_stands_over_him_and_goes_when_he_is_lost()
+        {
+            var (look, eye) = Field(true, 84); var g = new CastTurf(); var open = CastTrial.Make(10, look, true); open.Turf = g; var k = new CastInk(); int no = ((CastOpen)open).S.No;
+            void At(CastTone c) { k.Begin(1456, 818); open.Frame(k, c, eye, 2); } At(new CastTone()); var tag = Assert.Single(g.Tags); int at = eye.Men.FindIndex(m => m.S == 1 && m.N == no); var him = eye.Men[at];
+            Assert.Equal(him.X, tag.X, 3); Assert.Equal(him.Y, tag.Y, 3); eye.Spot(him.X, him.Y, 0, out float u, out float v); var word = Assert.Single(k.Words, w => w.Text == tag.Name); Assert.InRange(word.X + word.W / 2, u - 1, u + 1); Assert.InRange(v - word.Y, 25, 110);
+            eye.Men.RemoveAt(at); At(new CastTone()); Assert.Empty(g.Tags);
+            // A white or a navy look has no clear colour of its own: another one, not a grey and not the colour of the grass.
+            g.Wear(new CastTone { To = 0xffffff, Accent = 0xf0f0f0, From = 0x0d1b40 }); Assert.Equal(0xff4d82, g.Hot); g.Wear(new CastTone { To = 0x20c040, Accent = 0xffe08a, From = 0x208030 }); Assert.Equal(0xffe08a, g.Hot);
         }
 
         [Fact] public void Out_of_the_picture_it_stays_a_card()

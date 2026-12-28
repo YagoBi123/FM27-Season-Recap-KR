@@ -110,6 +110,16 @@ namespace SeasonReview
             int One(int s) { int p = a >> s & 255, q = b >> s & 255; return (int)(p + (q - p) * t + .5f) & 255; }
             return One(16) << 16 | One(8) << 8 | One(0);
         }
+        /// <summary>How light a colour is for the eye, 0 to 1, and how clearly two of them stand apart (1 = not at all, 21 = black on white).</summary>
+        internal static double Light(int rgb)
+        {
+            static double One(int v) { double x = v / 255.0; return x <= .04045 ? x / 12.92 : Math.Pow((x + .055) / 1.055, 2.4); }
+            return .2126 * One(rgb >> 16 & 255) + .7152 * One(rgb >> 8 & 255) + .0722 * One(rgb & 255);
+        }
+        internal static double Contrast(int a, int b) { double x = Light(a), y = Light(b); return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05); }
+        /// <summary>Words on a field of any colour: white as long as it can be read, else nearly black.</summary>
+        internal static int On(int ground) => Contrast(0xffffff, ground) >= 3 ? 0xffffff : 0x14161c;
+
         /// <summary>A club colour that can be seen on the dark plates: black and navy are lifted, white is brought down a little.</summary>
         internal static int Seen(int rgb, int none)
         {
@@ -129,7 +139,15 @@ namespace SeasonReview
     }
 
     /// <summary>The colours of the look the user wears.</summary>
-    internal sealed class CastTone { internal int Deep = 0x1c0b2e, Main = 0x26103c, Text = 0xffffff, Accent = 0xff7fa6, Dim = 0xdccfe8, From = 0x8a2ba6, To = 0xff4d82, On = 0xffffff, Us = 0x3f86ff, Them = 0xc0506a; }
+    internal sealed class CastTone { internal int Deep = 0x1c0b2e, Main = 0x26103c, Text = 0xffffff, Accent = 0xff7fa6, Dim = 0xdccfe8, From = 0x8a2ba6, To = 0xff4d82, On = 0xffffff, Us = 0x3f86ff, Them = 0xc0506a;
+        // pale-card-v1 (jacob 12-29 "글씨너무안보여"): yellow, light blue and white words were made for dark cards; on the paper of the league looks they take a colour of that look.
+        internal bool Pale => CastInk.Light(CastInk.Mix(Deep, Main, .5f)) > .35;
+        internal int Warm => Pale ? Accent : 0xffc94d;
+        internal int Cool => Pale ? 0x0b5f9e : 0x7fe0ff;
+        internal int Away => Pale ? 0xa8401a : 0xff9a76;
+        /// <summary>The accent over FM's dark picture (the film after a goal), where there is no card.</summary>
+        internal int Lit => Pale ? 0xffc94d : Accent;
+    }
 
     /// <summary>Where a place of the pitch is on the screen (units of CastInk), and where the men are now.</summary>
     internal interface ICastEye

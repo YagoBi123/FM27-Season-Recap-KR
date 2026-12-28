@@ -84,7 +84,7 @@
   }
 
   // ---- what may be worn ----
-  // cfg: {on: undefined | 1 | 0, off: {id: 1}}. Never decided = off for the set's own use, but the one free day of each competition still shows.
+  // cfg: {on: undefined | 1 | 0, off: {id: 1}, nofree: 1 = no free first days (issue 373, '다시 안 바꾸기' on the notice)}. Never decided = off for the set's own use, but the one free day of each competition still shows.
   function cfg() { var c = obj('yagobi.comp.cfg'); c.off = c.off && typeof c.off === 'object' ? c.off : {}; return c; }
   // mod-fanchat.js mirrors the coin book here: {sh: one book for every career, k: {'*' or career: 1}}
   // o = the single ones in the same book: competitions by id, and the sets duel, frost, medal and debut
@@ -96,7 +96,7 @@
   function pick(o) {
     var c = o.cfg, id = o.id; if (!id || !COMP[id] || !o.ready[COMP[id][2]] || c.on === 0 || c.off[id] || o.skip === o.at) return null;
     if (o.owned) return c.on === 1 ? { id: id, trial: 0 } : null;
-    if (o.early) return null; var was = o.tried[id]; return !was || was === o.at ? { id: id, trial: 1 } : null;
+    if (o.early || c.nofree) return null; var was = o.tried[id]; return !was || was === o.at ? { id: id, trial: 1 } : null;
   }
 
   // ---- the occasions ---- (ids @medal, @debut, @duel, @frost, @try: no competition, no theme)
@@ -190,7 +190,7 @@
   var SHOWN = '';
 
   // ---- the notice ----
-  var CSS = '.cday{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;z-index:60;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 40px));padding:12px 14px;border-radius:12px;background:#fff;color:#15110e;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;line-height:1.4}'
+  var CSS = '.cday{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;z-index:60;display:flex;align-items:center;gap:12px;max-width:min(640px,calc(100vw - 40px));padding:12px 14px;border-radius:12px;background:#fff;color:#15110e;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;line-height:1.4}'
     + '.cday b{font-size:16px;font-weight:800}.cday u{display:inline-block;text-decoration:none;background:#1b7f3b;color:#fff;font-size:13px;font-weight:800;border-radius:6px;padding:2px 8px;margin-left:8px;white-space:nowrap}.cday p{margin:2px 0 0;color:#4a433d}'
     + '.cday div{min-width:0;flex:1}.cday button{flex:none;border:1px solid #a39b94;border-radius:8px;background:#fff;color:#15110e;font:inherit;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap}.cday button.p{background:#15110e;border-color:#15110e;color:#fff}.cday button:focus-visible{outline:3px solid #1b6fd8;outline-offset:2px}'
     + '@media(max-width:620px){.cday{flex-wrap:wrap;width:auto}.cday div{flex:1 0 100%}}';
@@ -198,19 +198,19 @@
     var old = document.getElementById('cday'); if (old) old.remove(); clearTimeout(bar.t); if (!P) return;
     if (!document.getElementById('cdayCss')) { var s = document.createElement('style'); s.id = 'cdayCss'; s.textContent = CSS; document.head.appendChild(s); }
     var el = document.createElement('section'); el.id = 'cday'; el.className = 'cday'; el.setAttribute('role', 'status');
-    el.innerHTML = '<div><b></b>' + (P.trial ? '<u>첫날만 무료</u>' : '') + '<p></p></div><button type="button" data-cday="back">원래대로</button>' + (P.trial ? '<button type="button" class="p" data-cday="shop">코인샵</button>' : '');
+    el.innerHTML = '<div><b></b>' + (P.trial ? '<u>첫날만 무료</u>' : '') + '<p></p></div><button type="button" data-cday="back">원래대로</button>' + (P.trial ? '<button type="button" data-cday="never" title="앞으로 첫 경기 날에도 모습을 바꾸지 않아요. 코인샵의 대회 큰 세트에서 다시 켤 수 있어요">다시 안 바꾸기</button><button type="button" class="p" data-cday="shop">코인샵</button>' : '');
     var C0 = COMP[P.id], T0 = P.id === '@try' && obj('yagobi.comp.try');
     if (!C0) {
       el.querySelector('b').textContent = T0 ? T0.name + ' 써 보는 중' : { '@medal': '오늘은 결승', '@debut': '오늘은 개막전', '@duel': '오늘은 라이벌전' }[P.id] || '오늘은 겨울 경기';
       el.querySelector('p').textContent = T0 ? '다음 한 경기가 끝나면 쓰던 모습으로 돌아와요.' : '경기 날까지 이 모습이고 내일 쓰던 모습으로 돌아와요.';
     }
     if (C0) el.querySelector('b').textContent = P.early ? '다음 경기는 ' + COMP[P.id][0] : '오늘은 ' + COMP[P.id][0] + ' 날';
-    if (C0) el.querySelector('p').textContent = P.trial ? '오늘 하루 이 대회 모습을 통째로 써 봐요.' : '경기 날까지 이 대회 모습이에요.';
+    if (C0) el.querySelector('p').textContent = P.trial ? '내일 쓰던 모습으로 돌아와요.' : '경기 날까지 이 대회 모습이에요.';
     el.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-cday]'); if (!b) return;
-      if (b.getAttribute('data-cday') === 'back') undo(); else { bar(null); try { Y.loadMod('fanchat', function () { Y.shop.open('comp'); }); } catch (er) { } }
+      var w = b.getAttribute('data-cday'); if (w === 'back') undo(); else if (w === 'never') { undo(); var c = cfg(); c.nofree = 1; put('yagobi.comp.cfg', JSON.stringify(c)); } else { bar(null); try { Y.loadMod('fanchat', function () { Y.shop.open('comp'); }); } catch (er) { } }
     });
-    document.body.appendChild(el); bar.t = setTimeout(function () { el.remove(); }, 15000);
+    document.body.appendChild(el); bar.t = setTimeout(function () { el.remove(); }, P.trial ? 60000 : 15000);   // a try nobody asked for: time to say no
   }
   // the overlay set of a match already played, for its result window ('' = as worn now)
   function setOf(g, d) {

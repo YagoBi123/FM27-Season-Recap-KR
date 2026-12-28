@@ -50,6 +50,7 @@ namespace SeasonReview
         private readonly List<Texture2D> _castOwned = new();
         private Task<List<(string Key, ArtworkPixels Pixels)>> _castDecode;
         private CastStore.Show _castDecoding, _castShow;   // _castShow: what the lead was made of
+        private CastStore.Show _castDuelFaceOf; private long _castDuelFaceNext; private bool _castDuelFaceTold;
         private string _castSet, _castMatch;
         private HashSet<string> _castPick = new();   // switched on by the user
         private readonly HashSet<string> _castOn = new();   // of these, what may still come now (cast-amount-v1); what is only counted along goes by _castPick
@@ -282,7 +283,7 @@ namespace SeasonReview
         // ---- what the match says ----
 
         private int? CastLaneOf(int no) => CastMan(no) is { } man ? CastMath.LaneOf(CastPlace(man)) : null;
-        private static string CastPlace(LiveMatch.Man man) => man.x != null && man.x.TryGetValue("Position", out double at) && at > 0 ? PpMatchPos((int)at) : null;
+        private static string CastPlace(LiveMatch.Man man) => man.x != null && man.x.TryGetValue("Position", out double at) && at > 0 && PpMatchPos((int)at) is { } place ? CastMath.PairSide(place, (int)at) : null;
         private List<LiveMatch.Man> CastOurs => _castDetail == null ? null : _castDetail.mineHome ? _castDetail.hMen : _castDetail.aMen;
         private LiveMatch.Man CastMan(int no) { if (CastOurs is { } men) foreach (var man in men) if (man?.no == no) return man; return null; }
         private static bool CastPlays(LiveMatch.Man man) => man?.no is > 0 && man.gone != true && man.off == null && man.red != true;
@@ -351,6 +352,7 @@ namespace SeasonReview
         // ---- who is on now ----
 
         private const double FilmWaits = 5;   // ov-order-v1: after three of our goals on 12-28 the pitch came back 2.5 to 4 s after the GOAL
+        private const double FilmWaitsReplay = 11;   // PC 12-28 23:32, a goal that stood after a check: FM was still going to its replay and the pitch came back 6 to 8 s after our plate. Not without a replay: then it is the next moment of the match
 
         private void PickCast(DateTime now, LiveMatch.Detail m)
         {
@@ -376,7 +378,8 @@ namespace SeasonReview
             if (_castGoalKey >= 0 && (now - _castGoalGone).TotalSeconds < (_castPath != null ? 30 : 12) && KickWatch.Last == _castGoalKick && play)
             {
                 // The plate goes just as FM cuts to the replay: the pitch is only back for part of a second then (PC 12-27: Fry, 30'; 0.8 of the 1 s asked for), or the clip of the goal is in its last part of a second and the celebration follows (Millar, 41'). Look again for a moment.
-                if (!_castFilmDone && _castFilm != null && _castOn.Contains("film") && !CastLasts(2, now) && (now - _castGoalGone).TotalSeconds < FilmWaits) return;
+                // Also when the clip has seconds left but FM is between two pictures (PC 12-29: Haaland 1', the pitch away for 0.0 s as a check began): that lost the film at once.
+                if (!_castFilmDone && _castFilm != null && _castOn.Contains("film") && !(CastOnGrass(m) && CastLasts(2, now)) && (now - _castGoalGone).TotalSeconds < (replay ? FilmWaitsReplay : FilmWaits)) return;
                 if (!_castFilmDone) { _castFilmDone = true; if (_castFilm != null && _castOn.Contains("film") && CastOnGrass(m) && CastLasts(2, now)) { CastCrests(m, out _castFilm.Home, out _castFilm.Away); StartCast(_castFilm, now); return; } CastStayed("film", _castFilm != null, now, m); }
                 if (!_castPathSaid && CastOnGrass(m)) { _castPathSaid = _castPathDone = true; bool way = _castPathWay != null; _castPath = MakeCastGoal(m); _castPathBy = now.AddSeconds(4); if (_castPath == null) CastStayed("path", way, now, m); }
                 // grass-cast-v1: on the pitch as soon as the camera looks there (the replay, or the way back to the middle); after four seconds as a card.
@@ -654,8 +657,30 @@ namespace SeasonReview
             });
         }
 
+        // duel-face-v1 (jacob 12-29 "저기 팀 선수안보이고"): the page asks for the photo of their man once, often before the packs have been searched for him.
+        // The number stands until it is found, then the photo takes its place. Two looks a second, only while the card is up.
+        private void SeekDuelFace(CastDuel duel)
+        {
+            if (duel.Foe != null || _castDecode != null || _castShow is not { Man: > 0, At: > 0 } s || _castDuelFaceOf == s && Environment.TickCount64 < _castDuelFaceNext) return;
+            if (_castDuelFaceOf != s) { _castDuelFaceOf = s; _castDuelFaceTold = false; }
+            _castDuelFaceNext = Environment.TickCount64 + 500;
+            var art = LiveHub.LastSeasonData?.Artwork; var image = art?.Face(s.Man);
+            if (image == null || ReferenceEquals(image, art.Kit)) image = LabFaces.Image(s.Man);
+            if (!_castDuelFaceTold && (image != null || LabFaces.Looked(s.Man))) { _castDuelFaceTold = true; Plugin.L.LogInfo("[cast] duel: photo of their man " + s.Man + (image != null ? " found" : " is in no pack")); }
+            if (image?.Contents == null) return;
+            _castDuelFaceNext = long.MaxValue;   // read once; what cannot be read stays a number
+            _castDecoding = s; LivePictureDecoder();
+            _castDecode = Task.Run(() =>   // System and Core only on this worker
+            {
+                var done = new List<(string, ArtworkPixels)>();
+                try { if (ArtworkPixels.Decode(image, 320) is { } p) done.Add(("o", p)); } catch (Exception) { }
+                return done;
+            });
+        }
+
         private void TakeCastPictures()
         {
+            if (_cast is CastDuel seeks && !_castLeaving) SeekDuelFace(seeks);
             if (_castDecode is not { IsCompleted: true } done) return;
             _castDecode = null;
             if (!done.IsCompletedSuccessfully || _castShow == null || _castShow != _castDecoding) return;
@@ -813,7 +838,7 @@ namespace SeasonReview
                 _castFilmLook = now;
                 bool runs = _castFeed.ClipLeft(out int clip) >= 0; var ball = _castFeed.Ring.Back(0);
                 double x = ball == null ? 0 : ball.BallX - CastMath.Length / 2, y = ball == null ? 0 : ball.BallY - CastMath.Width / 2, spot = ball == null ? -1 : Math.Sqrt(x * x + y * y);
-                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""));
+                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""), Environment.TickCount64 - System.Threading.Volatile.Read(ref LiveHub.GrassAt) < 3000 ? LiveHub.Slice : -1);
             }
             return (now - _castAt).TotalSeconds > 2.75 ? _castFilmWhy : null;   // his name can be read first
         }
@@ -824,7 +849,7 @@ namespace SeasonReview
             _castLeaving = true; _castStill = false; _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
             _castGoalGone = now;   // the way of the goal may follow
             CastGrabs(false);
-            if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] film leaves after {_castFilmStay.Up:0.0} s: {why}"));
+            if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] film leaves after {_castFilmStay.Up:0.0} s: {why} · replay {GoalReplay} · pitch away (time/clock ahead){(_castFilmStay.Gaps is { Length: > 0 } g ? g : " never")}"));
         }
 
         /// <summary>How much longer than usual a moment of the match may wait, because the film picture stood in front of it.</summary>

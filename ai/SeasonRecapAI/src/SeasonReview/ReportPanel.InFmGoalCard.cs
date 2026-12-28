@@ -47,6 +47,8 @@ namespace SeasonReview
         /// <summary>scorer-whole-v1: a goal the page has told nothing about, or told before its last count, gets the same card from what the game knows.</summary>
         private FjData GoalArtStory(FjData fj, FjCard sent, FjCard shown)
         {
+            if (OurOwnGoal)   // own-name-v1: nothing of it counts as a goal of his, so the card says only what happened
+                return !GoalArtReady ? fj : new FjData { Who = _scorerActiveName }.WithStory(FjStoryKit.OwnGoal(shown.Score, _scorerActiveName, ScorerShirt(_scorerActiveName, theirs: true)));
             if (!GoalArtReady || _fjView?.Model == null || fj?.Story != null && (ReferenceEquals(sent, shown) || sent == null)) return fj;
             string own = FjStoryKit.Own(_fjView.Model, shown.Score, _scorerActiveFaceKey, shown.Ast?.Name, ShowScorerSeason() ? FjSeasonCount(shown, fj) : null, fj?.Sea?.Apps);
             return (fj ?? new FjData { Who = _scorerActiveName }).WithStory(own);
@@ -105,6 +107,7 @@ namespace SeasonReview
                 }
                 if (g.Wanted && g.Story == fj.Story) return;
                 bool first = !g.Wanted;
+                if (_artGoal.TheirBadge != OurOwnGoal) { _artGoal.TheirBadge = OurOwnGoal; PutArtCrest(_artGoal); }   // own-name-v1: in place of his photo, the badge of his club
                 g.Story = fj.Story; g.Who = ScorerFaceKey(fj, _scorerActiveName); g.Wanted = true;
                 if (first) { g.Asked = DateTime.UtcNow; DeskShow(_artGoal.Root.Box, false); UpdateR3Size(_fjView, true); }   // the older card is put away before it is seen
             }
@@ -304,7 +307,7 @@ namespace SeasonReview
             if (g.SideJob != null) return;
             string stamp = SideStamp(g); bool other = g.Kit.Own && g.SideTex != null && g.SideFor != stamp;   // the player card says his goals: a corrected count paints it again
             if (g.HasPhoto && !other) return;
-            var image = ResolveLiveHubFace(g.Who).Image; bool photo = image != null;
+            var image = OurOwnGoal ? OpponentFace(g.Who).Image : ResolveLiveHubFace(g.Who).Image; bool photo = image != null;
             if (!photo && g.SideTex != null && !other) return;
             if (photo) try { Plugin.LoadArtworkDecoder(); } catch (Exception) { photo = false; if (g.SideTex != null) { g.HasPhoto = true; return; } }
             g.HasPhoto = photo;
@@ -330,7 +333,7 @@ namespace SeasonReview
                 g.Shown[i].Pose.Pose(l.Dx * (1f - here) * k, l.Dy * (1f - here) * k, grown > 0f ? here : 0f, grown);
             }
             float way = g.Kit.Shift > 0f ? -k : k; a.Panel.Pose(BoardArt.SideIn(side) * way, 0f, side < 0f ? 0f : 1f);
-            bool badge = !g.HasPhoto && a.CrestTex[0] != null && g.SideAt != default; DeskShow(a.Crest.Box, badge);
+            bool badge = !g.HasPhoto && a.CrestTex[a.TheirBadge ? 1 : 0] != null && g.SideAt != default; DeskShow(a.Crest.Box, badge);
             if (badge) a.Crest.Pose(BoardArt.SideIn(side) * way, 0f, 1f);
             PoseParts(a, t);
             a.Settled = t > g.Ends && side > .7f;

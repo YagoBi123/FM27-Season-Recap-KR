@@ -51,7 +51,7 @@ namespace SeasonReview
 
         private void Lay(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            Turf.Begin(Flip, eye); Turf.Fade = k.A; CastLay.Draw(this, Turf, t); if (!Turf.Deep) { float a = k.A; k.A = 1f; k.Lay(1f, 0f, 0f); Turf.Into(k); k.A = a; k.Lay(Z, Dx, Dy); } CastLay.Caption(this, k, c, t);
+            Turf.Begin(Flip, eye); Turf.Fade = k.A; Turf.Wear(c); CastLay.Draw(this, Turf, t); float a = k.A; k.A = 1f; k.Lay(1f, 0f, 0f); if (!Turf.Deep) Turf.Into(k); Turf.Stand(k); k.A = a; k.Lay(Z, Dx, Dy); CastLay.Caption(this, k, c, t);
         }
 
         // cast-best-v1 (jacob 12-26 "29가지 다", 16 and 24): a gold ribbon on top of the card: the best of today, or the record this goal has just made.
@@ -239,9 +239,9 @@ namespace SeasonReview
             float mx = k.W - CloseIn, my = CloseY - 88 * (1 - e); int line = Hot ? 0xffffff : 0xcfc8d8;
             k.Dot(mx, my, 20, 0xffffff, (Hot ? .3f : .13f) * b); k.Line(mx - 7, my - 7, mx + 7, my + 7, line, b, 2.6f); k.Line(mx + 7, my - 7, mx - 7, my + 7, line, b, 2.6f);
             float cx = k.W - 330, cy = k.H - 84, big = Large ? b : b * (1 - Ease(t, Folds, .3f)), bar = Large ? 0 : Ease(t, Folds + .25f, .4f), room = cx - px - 50;
-            k.Say(Over, px, low + 448, 700, 27, c.Accent, big); k.Say(Name, px, low + 524, 900, 108, 0xffffff, big); k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, big);
+            k.Say(Over, px, low + 448, 700, 27, c.Lit, big); k.Say(Name, px, low + 524, 900, 108, 0xffffff, big); k.Say(Under, px, low + 602, 700, 27, 0xf1ecf6, big);
             float after = Math.Min(room * .4f, CastInk.Em(Over) * 23) + 22;
-            k.Say(Name, px, k.H - 92, room, 54, 0xffffff, bar); k.Say(Over, px, k.H - 38, room * .4f, 23, c.Accent, bar); k.Say(Under, px + after, k.H - 38, room - after, 23, 0xf1ecf6, bar);
+            k.Say(Name, px, k.H - 92, room, 54, 0xffffff, bar); k.Say(Over, px, k.H - 38, room * .4f, 23, c.Lit, bar); k.Say(Under, px + after, k.H - 38, room - after, 23, 0xf1ecf6, bar);
             k.Show(Home, cx, cy - 24, 48, 48, 0, b); k.Show(Away, cx + 198, cy - 24, 48, 48, 0, b);
             k.Say(Hs, cx + 52, cy, 56, 48, OursHome ? 0xffffff : 0xb9b2c4, b, 0); k.Say("-", cx + 110, cy, 24, 40, 0xb9b2c4, b, 0); k.Say(As, cx + 138, cy, 56, 48, OursHome ? 0xb9b2c4 : 0xffffff, b, 0);
         }
@@ -306,7 +306,7 @@ namespace SeasonReview
                     var m = men[i]; string say = says[i]; float cx = at[i], my = top + faceHigh / 2, wide = CastInk.Em(say) * size + Pad, tag = m.Rate.Length == 0 ? 0 : CastInk.Em(m.Rate) * 12.5f + 9, left = cx - (faceHigh + (tag > 0 ? tag + 2 : 0)) / 2, fx = left + faceHigh / 2;
                     k.Box(cx - wide / 2 + 2, top + block - 2.5f, wide - 4, 4, 2, 0x0a2413, .45f * q);   // his shadow on the grass
                     k.Dot(fx, my, faceHigh / 2 + 1.5f, m.Best ? c.To : 0xffffff, q); k.Dot(fx, my, faceHigh / 2, m.Face != null ? 0x55606a : plate, q);
-                    if (m.Face != null) k.Show(m.Face, left, top, faceHigh, faceHigh, faceHigh / 2, q); else if (m.No > 0) k.Say(m.No.ToString(CultureInfo.InvariantCulture), left, my, faceHigh, 13, 0xffffff, q, 0);
+                    if (m.Face != null) k.Show(m.Face, left, top, faceHigh, faceHigh, faceHigh / 2, q); else if (m.No > 0) k.Say(m.No.ToString(CultureInfo.InvariantCulture), left, my, faceHigh, 13, c.Text, q, 0);
                     if (tag > 0) { k.Box(left + faceHigh + 3, my - 8.5f, tag, 17, 4, m.Best ? c.To : plate, q); k.Say(m.Rate, left + faceHigh + 3, my, tag, 12.5f, m.Best ? c.On : c.Accent, q, 0); }
                     k.Box(cx - wide / 2, top + faceHigh - 1 + 1.5f, wide, 16, 4, m.Best ? c.To : plate, q); k.Say(say, cx - wide / 2 + 3, top + faceHigh + 8.5f, wide - 6, size, m.Best ? c.On : c.Text, q, 0);
                 }
@@ -361,8 +361,8 @@ namespace SeasonReview
                 if ((r.On & 1) != 0) Goal(at + w / 2, y0 - half + 1, g); if ((r.On & 2) != 0) Goal(at + w / 2, y0 + half - 1, g);
                 if (r.A.Length > 0) k.Say(r.A, Clamp(at + w / 2 - 20, x0 - 8, x + Wide - 46), y + High - 9, 40, 12, c.Dim, e, 0);
             }
-            k.Line(x0, y0, x0 + n * step, y0, 0xffffff, .55f * e, 1);
-            void Side(string name, string crest, int rgb, float at) { if (crest != null) k.Show(crest, x + 11, at - 13, 26, 26, 0, e); else { k.Dot(x + 24, at, 10, rgb, e); k.Say(name.Length > 0 ? name.Substring(0, 1) : "", x + 14, at, 20, 13, 0xffffff, e, 0); } }
+            k.Line(x0, y0, x0 + n * step, y0, c.Text, .55f * e, 1);
+            void Side(string name, string crest, int rgb, float at) { if (crest != null) k.Show(crest, x + 11, at - 13, 26, 26, 0, e); else { k.Dot(x + 24, at, 10, rgb, e); k.Say(name.Length > 0 ? name.Substring(0, 1) : "", x + 14, at, 20, 13, On(rgb), e, 0); } }
             void Goal(float gx, float gy, float a) { k.Dot(gx, gy, 6.5f, c.Deep, a); k.Dot(gx, gy, 5, 0xffffff, a); k.Dot(gx, gy, 2, 0x20242c, a); }
         }
     }
@@ -377,8 +377,8 @@ namespace SeasonReview
         protected void Crest(CastInk k, string key, string name, int rgb, float cx, float cy, float size, float a, float t)
         {
             if (Has.Contains(key)) { k.Show(key, cx - size / 2, cy - size / 2, size, size, 0, a); return; }
-            a *= Seg(t, .5f, .2f); k.Dot(cx, cy, size * .46f, 0xffffff, a); k.Dot(cx, cy, size * .4f, Mix(rgb < 0 ? 0x5b6472 : rgb, 0x000000, .3f), a);   // not at once: the crest may be on its way
-            k.Say(name.Length > 0 ? name.Substring(0, 1) : "", cx - size * .4f, cy, size * .8f, size * .46f, 0xffffff, a, 0);
+            a *= Seg(t, .5f, .2f); k.Dot(cx, cy, size * .46f, 0xffffff, a); int disc = Mix(rgb < 0 ? 0x5b6472 : rgb, 0x000000, .3f); k.Dot(cx, cy, size * .4f, disc, a);   // not at once: the crest may be on its way
+            k.Say(name.Length > 0 ? name.Substring(0, 1) : "", cx - size * .4f, cy, size * .8f, size * .46f, On(disc), a, 0);
         }
     }
 
@@ -433,25 +433,25 @@ namespace SeasonReview
             for (int i = 0; i < n; i++)
             {
                 var r = S.Rows[i]; float at = x + side + 4 + i * col, cx = at + col / 2, go = Ease(t, .35f + i * .1f, .6f), bar = col - 20; double a = Figure(r.A), b = Figure(r.C), less = Math.Max(a, b) > 0 ? Math.Min(a, b) / Math.Max(a, b) : 1;
-                if (i > 0) k.Box(at - .5f, y + 38, 1, High - 48, 0, Mix(deep, 0xffffff, .2f), e);
+                if (i > 0) k.Box(at - .5f, y + 38, 1, High - 48, 0, Mix(deep, c.Text, .2f), e);
                 k.Say(r.B, at + 4, y + 40, col - 8, 13.5f, c.Dim, e, 0);
                 Half(r.A, r.On != 2, us, -1); Half(r.C, r.On != 1, them, 1);
                 void Half(string value, bool best, int rgb, int way)
                 {
                     float room = bar / 2 - 2, len = Math.Max(3, room * (best ? 1 : (float)Math.Min(less, .94)) * go), from = cx + way * 2;
-                    k.Say(value, way < 0 ? cx - col / 2 + 4 : cx + 4, y + 61, col / 2 - 8, best ? 21 : 16, best ? 0xffffff : c.Dim, e, 0);
-                    k.Box(way < 0 ? from - room : from, y + 77, room, 8, 2, Mix(deep, 0xffffff, .12f), e); k.Box(way < 0 ? from - len : from, y + 77, len, 8, 2, best ? rgb : Mix(rgb, 0x8a8494, .7f), e);
+                    k.Say(value, way < 0 ? cx - col / 2 + 4 : cx + 4, y + 61, col / 2 - 8, best ? 21 : 16, best ? c.Text : c.Dim, e, 0);
+                    k.Box(way < 0 ? from - room : from, y + 77, room, 8, 2, Mix(deep, c.Text, .12f), e); k.Box(way < 0 ? from - len : from, y + 77, len, 8, 2, best ? rgb : Mix(rgb, 0x8a8494, .7f), e);
                 }
             }
             void Club(float at, string name, string job, string face, int no, int club, bool right)
             {
-                int dark = Mix(club, 0x000000, .12f);   // the clear colour at the outer edge, running into the card
-                k.Field(right ? at : at + 9, y, side - 9, High, 0, 0, right ? deep : dark, right ? dark : deep, e);
+                int dark = Mix(club, 0x000000, .12f), ink = On(dark), inner = ink == On(deep) ? deep : Mix(dark, ink == 0xffffff ? 0x000000 : 0xffffff, .22f);   // the clear colour at the outer edge, running into the card; where the card is as light as the words, only a shade of itself
+                k.Field(right ? at : at + 9, y, side - 9, High, 0, 0, right ? inner : dark, right ? dark : inner, e);
                 k.Box(right ? at + side - 10 : at, y, 10, High, right ? 0 : 10, right ? 10 : 0, right ? 10 : 0, right ? 0 : 10, dark, e);
                 float cx = at + side / 2, cy = y + 30;
                 if (S.At == 0) { if (face != null) k.Show(face, cx - 25, cy - 25, 50, 50, 0, e); }   // two clubs: the crest as it is
-                else { k.Dot(cx, cy, 26, 0xffffff, e); k.Dot(cx, cy, 24, dark, e); if (face != null) k.Show(face, cx - 24, cy - 24, 48, 48, 24, e); else if (no > 0) k.Say(no.ToString(), cx - 22, cy, 44, 25, 0xffffff, e, 0); }
-                k.Say(name, at + 5, y + 67, side - 10, 16.5f, 0xffffff, e, 0); k.Say(job, at + 5, y + 83, side - 10, 12.5f, 0xf3ecf8, e, 0);
+                else { k.Dot(cx, cy, 26, ink, e); k.Dot(cx, cy, 24, dark, e); if (face != null) k.Show(face, cx - 24, cy - 24, 48, 48, 24, e); else if (no > 0) k.Say(no.ToString(), cx - 22, cy, 44, 25, ink, e, 0); }
+                k.Say(name, at + 5, y + 67, side - 10, 16.5f, ink, e, 0); k.Say(job, at + 5, y + 83, side - 10, 12.5f, ink, e, 0);
             }
         }
         // "3위" = 3, "7.4" = 7.4
@@ -505,7 +505,7 @@ namespace SeasonReview
             float e = Ease(t, 0, .35f), px = Px, y = Py, x = px + (px < k.W / 2 ? -40 : 40) * (1 - e), tile = Clamp(Math.Max(Em(big) * 26, Em(cap) * 13) + 22, 88, 164), at = x + tile + 11, right = x + Wide - 11, side = When.Length > 0 ? Em(When) * 15 + 4 : 0;
             k.Card(px, y, Wide, High); Plate(k, c, x, y, Wide, High, e);
             k.Box(x + Wide - 11, y, 11, Top, 0, 10, 0, 0, c.To, e); k.Field(x + tile, y, Wide - tile - 10, Top, 0, 0, c.From, c.To, e);
-            k.Say(big, x + 8, y + 18.5f, tile - 16, 26, Gold, e, 0); k.Say(cap, x + 8, y + 39, tile - 16, 13, c.Text, e, 0);
+            k.Say(big, x + 8, y + 18.5f, tile - 16, 26, c.Warm, e, 0); k.Say(cap, x + 8, y + 39, tile - 16, 13, c.Text, e, 0);
             k.Say(title, at, y + (sub.Length > 0 ? 17 : Top / 2), right - at - side - (side > 0 ? 8 : 0), 18.5f, c.On, e); k.Say(When, right - side, y + 17, side, 15, c.On, e, 1);
             if (sub != " ") k.Say(sub, at, y + 37, right - at, 14.5f, c.On, e); return (x, y, e, at);
         }
@@ -578,7 +578,7 @@ namespace SeasonReview
     /// <summary>18. 역습 시계: where the ball was won, its way forward and the shot. counter-clear-v1 (jacob 12-27 "머라는지모르겠는뎈ㅋㅋ"): one plain line with an arrow, two words on the grass, the shot in gold, only the part of the pitch it needs.</summary>
     internal sealed class CastCount : CastPlate
     {
-        internal CastPlay.Break S;
+        internal CastPlay.Break S; internal string By = "";   // the man who shot
         internal CastCount() { Kind = "count"; Length = 6f; }
         internal int Seconds => Math.Max(1, (int)Math.Round(S.Seconds));
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
@@ -666,7 +666,7 @@ namespace SeasonReview
         internal CastAfter() { Kind = "after"; Length = 7f; }
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            bool shots = S.Shots0 != null; float high = shots ? 176 : 122, e = Ease(t, 0, .35f), at; var (x, y) = Card(k, c, S.Title, When, Wide, high, t); at = y + 44; int grey = Mix(c.Main, 0xffffff, .42f);
+            bool shots = S.Shots0 != null; float high = shots ? 176 : 122, e = Ease(t, 0, .35f), at; var (x, y) = Card(k, c, S.Title, When, Wide, high, t); at = y + 44; int grey = Mix(c.Main, c.Text, .42f);
             if (shots) { Pair("슈팅", S.Shots0.Value, S.Shots1.Value, "0", .3f); at += 54; }
             Pair("xG", S.Xg0, S.Xg1, "0.00", .45f);
             float foot = y + high - 15; k.Box(x + 12, foot - 6, 12, 12, 3, grey, e); k.Say("바꾸기 전 10분", x + 29, foot, 130, 14.5f, c.Dim, e); float w = Em("바꾼 뒤 10분") * 14.5f + 3; k.Box(x + Wide - 12 - w - 17, foot - 6, 12, 12, 3, c.To, e); k.Say("바꾼 뒤 10분", x + Wide - 12 - w, foot, w, 14.5f, c.Text, e);
@@ -674,7 +674,7 @@ namespace SeasonReview
             {
                 const float left = 74, room = 216; double most = Math.Max(Math.Max(was, now), .01); float a = Math.Max(5, (float)(was / most) * room) * Ease(t, from, .6f), b = Math.Max(5, (float)(now / most) * room) * Ease(t, from + .35f, .7f);
                 k.Say(name, x + 14, at + 19, 56, 17, c.Text, e); k.Box(x + left, at, a, 15, 4, grey, e); k.Say(was.ToString(form, CultureInfo.InvariantCulture), x + left + a + 8, at + 8, 60, 16, c.Dim, e);
-                if (b > 12) k.Band(x + left, at + 19, b, 17, 4, true, c.From, c.To, e); else k.Box(x + left, at + 19, b, 17, 2, c.To, e); k.Say(now.ToString(form, CultureInfo.InvariantCulture), x + left + b + 8, at + 28, 60, 19, 0xffffff, e);
+                if (b > 12) k.Band(x + left, at + 19, b, 17, 4, true, c.From, c.To, e); else k.Box(x + left, at + 19, b, 17, 2, c.To, e); k.Say(now.ToString(form, CultureInfo.InvariantCulture), x + left + b + 8, at + 28, 60, 19, c.Text, e);
             }
         }
     }

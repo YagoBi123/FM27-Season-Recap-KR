@@ -297,7 +297,7 @@ namespace SeasonReview
             return new Scene
             {
                 W = 850, H = 220, Back = 0x00864a, Sweep = new[] { Red, White }, Open = 'Z', Font = new Type("mo", 104f), Figures = new Type("mo", 50f), Needs = new[] { "lcup_h", "lcup_f" }, Side = Edge(White, Red), Beat = Beams(Red, White, Red),
-                Under = () => { float x = L(W / 2f, W * .63f, m), k = OC(P(t, .42f, .5f)) * (1f - m * .55f); for (int i = 0; i < 18; i++) { float a = i * TAU / 18f + t * .35f; Tri(x, H * .5f, x + Cos(a - .085f) * W, H * .5f + Sin(a - .085f) * W, x + Cos(a + .085f) * W, H * .5f + Sin(a + .085f) * W, 0x00a45c, k); } },
+                Under = () => { float k = OC(P(t, .42f, .5f)) * (1f - m * .55f); for (int i = -2; i < 6; i++) { float q = (i + Mod(tt * .35f, 1f)) * 190f; g.Poly(0x00a45c, k, stackalloc float[] { q - 60f, 0, q + 40f, 0, q + 130f, H / 2f, q + 40f, H, q - 60f, H, q + 30f, H / 2f }); } },
                 Hero = () =>
                 {
                     float e = IC(P(t, .22f, .34f)), hit = Math.Max(0f, t - .56f), shake = hit < .35f ? Sin(hit * 60f) * 9f * (1f - hit / .35f) : 0f;

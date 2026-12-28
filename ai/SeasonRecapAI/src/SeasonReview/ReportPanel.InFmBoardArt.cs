@@ -33,6 +33,7 @@ namespace SeasonReview
             internal readonly Dictionary<string, Texture2D> Sheets = new(StringComparer.Ordinal);   // strips of digits and of ring pictures, by scale and SheetKey
             internal Task<(string Key, ArtworkPixels Pixels)> OwnJob;
             internal readonly Texture2D[] CrestTex = new Texture2D[2];          // ours, theirs
+            internal bool TheirBadge;                                           // the scorer card after an own goal of theirs
             internal readonly Color[] Club = new Color[2];
             internal Task<BoardArt> Loading; internal BoardArt Art;
             internal Task<(string Stamp, string SetStamp, float Scale, BoardArt.Picture Still, BoardArt.Picture Minute, BoardArt.Picture[] Set, Dictionary<string, BoardArt.Picture> Sheets)> Job;
@@ -579,7 +580,7 @@ namespace SeasonReview
 
         private static void PutArtCrest(ArtBoard a)
         {
-            var badge = a.CrestTex[0];   // always ours: the right end of the board never changes with the card
+            var badge = a.CrestTex[a.TheirBadge ? 1 : 0];   // ours: the right end of the board never changes with the card
              bool on = badge != null;
             Texture2D photo = null; bool face = a.PhotoOf != null && a.Own.TryGetValue(a.PhotoKey, out photo) && photo != null;
             if (a.Water == null) { if (on) SetPicture(a.Crest.Box, badge); a.Settled = false; return; }   // the scorer card decides itself when its badge shows
