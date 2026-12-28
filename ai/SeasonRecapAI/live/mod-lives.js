@@ -47,7 +47,8 @@
   }
   function nowExtra(d) {
     var cs = (d.careerSeasons || []).filter(Boolean), tro = 0, up = 0, best = '';
-    cs.forEach(function (c) { if (c.trophies) tro += String(c.trophies).split(/,\s*/).filter(Boolean).length; if (/승격/.test(c.outcome || '')) up++; });
+    cs.forEach(function (c, i) { var x = cs[i + 1]; if (c.trophies) tro += String(c.trophies).split(/,\s*/).filter(Boolean).length; if (/승격/.test(c.outcome || '') || (/리그 우승/.test(c.outcome || '') && x && x.club === c.club && x.division && c.division && x.division !== c.division)) up++; });
+    if (Y.promoCount) up = Y.promoCount(cs);
     if (d.trophyTotal != null && +d.trophyTotal > tro) tro = +d.trophyTotal;
     var gold = cs.filter(function (c) { return c.tone === 'gold' || /우승/.test(c.outcome || ''); }).pop() || cs.filter(function (c) { return /승격/.test(c.outcome || ''); }).pop();
     if (gold) best = (gold.division || '') + ' ' + (gold.outcome || gold.position || '');
@@ -69,7 +70,7 @@
     if (!todo.length || ST.busy || !Y.records || !Y.records.saves) return;
     ST.busy = true; ST.left = todo.length;
     var step = function () {
-      var id = todo.shift(); if (id == null) { ST.busy = false; ST.left = 0; repaint(); return; }
+      var id = todo.shift(); if (id == null) { ST.busy = false; ST.left = 0; if (Y.mods.mgrlife) Y.mods.mgrlife.redraw(); else repaint(); return; }
       ST.done['p' + id] = 1; var q = null;
       var next = function () { ST.left = todo.length; setTimeout(step, 30); };
       try {
@@ -91,6 +92,11 @@
     var today = String(d.gameDate || '').slice(0, 10);
     L = L.filter(function (g) { return ok(g) && (!today || String(g.date).slice(0, 10) <= today); });
     var cur = curId(d), me = sum(L, nowExtra(d)), all = lsGet();
+    // lv-fm-best-v1 (PC 12-24 A15): this season's own records from FM count too, so a career Yagobi joined late does not show '1연승' beside the recap's 3
+    try { var R = d.records || {}, bw = R.biggestWin, lw = +R.longestWin || 0;
+      if (me.n && lw > (me.run ? me.run.v : 0)) me.run = { v: lw, c: d.club || '', s: d.season || '' };
+      if (me.n && bw && bw.gf > bw.ga) { var bm = bw.gf - bw.ga; if (!me.big || bm > me.big.m || (bm === me.big.m && bw.gf > me.big.gf)) me.big = { m: bm, gf: +bw.gf, ga: +bw.ga, opp: bw.opp || '', s: d.season || '', c: d.club || '' }; }
+    } catch (e) { }
     if (me.n) { me.at = Date.now(); var old = all[cur]; if (!old || old.n !== me.n || old.tro !== me.tro) { all[cur] = me; lsSet(all); } }
     var rows = Object.keys(all).filter(function (id) { return id !== cur && all[id] && all[id].n > 0; }).map(function (id) { var r = all[id]; r.id = id; return r; });
     if (me.n) { me.id = cur; me.now = 1; rows.push(me); }
@@ -98,34 +104,35 @@
     return { rows: rows, L: L, me: me };
   }
 
-  var CSS = '.lv{container-type:inline-size;color:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums}'
-    + '.lv-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}'
+  // div.lv: the menu button of 매치센터 also wears .lv while a match is on, and this sheet squeezed it to its padding
+  var CSS = 'div.lv{container-type:inline-size;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}'
+    + '.lv-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:10px}'
     + '.lv-box{padding:11px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-width:0}'
-    + '.lv-box em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}.lv-box b{font-size:24px;font-weight:800;line-height:1.15}.lv-box span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.lv-box.s b{font-size:15px}.lv-box.s span{color:var(--ink);opacity:.8}'
-    + '.lv-best{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}'
+    + '.lv-box em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}.lv-box b{font-size:24px;font-weight:800;line-height:1.15}.lv-box span{display:block;font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.lv-box:only-child{grid-column:1/-1;display:flex;align-items:baseline;gap:14px}.lv-box.s b{font-size:18px}.lv-box.s span{color:var(--ink);opacity:.8}'
+    + '.lv-best{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:10px}'
     + '.lv-h{display:flex;align-items:baseline;gap:10px;margin:14px 0 8px}.lv-h h3{margin:0;font-size:15px}.lv-h small{color:var(--muted);font-size:12px}'
-    + '.lv-tbl{width:100%;border-collapse:collapse}.lv-tbl th{font-size:11.5px;font-weight:700;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}'
+    + '.lv-tbl{width:100%;border-collapse:collapse}.lv-tbl th{font-size:12px;font-weight:700;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}'
     + '.lv-tbl td{padding:8px 10px;border-bottom:1px solid var(--hair,rgba(128,128,128,.16));white-space:nowrap}.lv-tbl td.n,.lv-tbl th.n{text-align:right}.lv-tbl tr.now td{background:color-mix(in srgb,var(--acc,#f2a900) 9%,transparent)}'
-    + '.lv-tbl td small{color:var(--muted);font-size:11.5px;margin-left:6px}.lv-tbl .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:800;color:#0b0d11;background:var(--acc,#f2a900)}'
+    + '.lv-tbl td small{color:var(--muted);font-size:12px;margin-left:6px}.lv-tbl .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:800;color:#0b0d11;background:var(--acc,#f2a900)}'
     + '.lv-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}'
     + '.lv-note{margin-top:8px;font-size:12px;color:var(--muted)}'
-    + '.lv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}'
-    + '.lv-st{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 8px;align-items:center;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-height:64px}'
-    + '.lv-st img,.lv-st i{grid-row:1/3;width:28px;height:28px;object-fit:contain}.lv-st i{display:grid;place-items:center;border-radius:50%;background:var(--hair,rgba(128,128,128,.18));font-style:normal;font-weight:800;font-size:13px}'
-    + '.lv-st b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-st span{font-size:11.5px;color:var(--muted);white-space:nowrap}'
+    + '.lv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px}'
+    + '.lv-st{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-height:70px}'
+    + '.lv-st img,.lv-st i{grid-row:1/3;width:44px;height:44px;object-fit:contain}.lv-st i{display:grid;place-items:center;border-radius:50%;background:var(--hair,rgba(128,128,128,.18));font-style:normal;font-weight:800;font-size:16px}'
+    + '.lv-st b{align-self:end;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-st span{align-self:start;font-size:13px;color:var(--muted);white-space:nowrap}'
     + '.lv-st.won{border-color:var(--acc,#f2a900)}.lv-st.won span{color:var(--ink)}.lv-st.won span u{text-decoration:none;color:var(--acc,#f2a900);font-weight:800}'
     + '.lv-st.none{border-style:dashed;opacity:.6}'
     + '.lv-segs{display:flex;gap:6px;margin-left:auto}.lv-segs button{padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.lv-segs button.on{color:var(--ink);border-color:var(--acc,#f2a900)}'
-    + '@container (max-width:900px){.lv-top,.lv-best{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+    + '';
   function css() { if (document.getElementById('lv-css')) return; var s = document.createElement('style'); s.id = 'lv-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function box(k, v, sub, small) { return '<div class="lv-box' + (small ? ' s' : '') + '"><em>' + E(k) + '</em><b>' + v + '</b>' + (sub ? '<span title="' + E(sub) + '">' + E(sub) + '</span>' : '') + '</div>'; }
+  function box(k, v, sub, small) { return v === '–' ? '' : '<div class="lv-box' + (small ? ' s' : '') + '"><em>' + E(k) + '</em><b>' + v + '</b>' + (sub ? '<span title="' + E(sub) + '">' + E(sub) + '</span>' : '') + '</div>'; }
   function span(r) { return r.from === r.to ? r.from : r.from + ' ~ ' + r.to; }
 
   function livesHtml(d) {
     css(); try { gather(d); } catch (e) { }
     var M = model(d), R = M.rows;
-    if (!R.length) return '<div class="card"><p class="empty">아직 모인 경기 기록이 없어요. 경기를 치르면 이 커리어부터 여기에 쌓여요.</p></div>';
+    if (!R.length) return '<div class="lv" id="lv-root" data-lv="lives">' + Y.modPiece('empty', 'page', ['lives', d]) + '</div>';
     var T = { n: 0, w: 0, d: 0, l: 0, seas: 0, tro: 0, troKnown: 0 }, bp = null, br = null, bb = null, bs = null;
     R.forEach(function (r) {
       T.n += r.n; T.w += r.w; T.d += r.d; T.l += r.l; T.seas += r.seas || 0; if (r.tro != null) { T.tro += r.tro; T.troKnown++; }
@@ -141,7 +148,7 @@
       + box('한 시즌 최다 승점', bp ? bp.v + '점' : '–', bp ? bp.c + ' ' + bp.s + ' · 리그 ' + bp.n + '경기' : '리그 10경기부터 세요', 1)
       + box('최다 연승', br ? br.v + '연승' : '–', br ? br.c + ' ' + br.s : '', 1)
       + box('가장 큰 승리', bb ? bb.gf + '-' + bb.ga : '–', bb ? bb.c + ' · ' + bb.opp + '전 · ' + bb.s : '', 1)
-      + box('가장 많이 치른 커리어', R.slice().sort(function (a, b) { return b.n - a.n; })[0].n + '경기', R.slice().sort(function (a, b) { return b.n - a.n; })[0].main || '', 1) + '</div>';
+      + (R.length < 2 ? '' : box('가장 많이 치른 커리어', R.slice().sort(function (a, b) { return b.n - a.n; })[0].n + '경기', R.slice().sort(function (a, b) { return b.n - a.n; })[0].main || '', 1)) + '</div>';
     var rows = R.map(function (r) {
       return '<tr class="' + (r.now ? 'now' : '') + '"><td><b>' + E(r.main || r.clubs[0] || '이름 없는 커리어') + '</b>' + (r.clubs.length > 1 ? '<small>외 ' + (r.clubs.length - 1) + '곳</small>' : '') + (r.now ? '<span class="tag">지금</span>' : '') + '</td><td>' + E(span(r)) + '</td><td class="n">' + (r.seas || '–') + '</td><td class="n">' + r.n + '</td><td class="n">' + r.w + '-' + r.d + '-' + r.l + '</td><td class="n"><b>' + pctOf(r.w, r.n) + '</b></td><td class="n">' + (r.pts ? r.pts.v + '점<small>' + E(r.pts.s) + '</small>' : '–') + '</td><td class="n">' + (r.tro != null ? r.tro : '–') + '</td><td>' + E(r.best || '') + '</td></tr>';
     }).join('');
@@ -178,12 +185,12 @@
     css();
     var many = false, S0 = stampModel(d, false); many = S0.clubs.length > 1;
     var only = many && ST.club !== 'all', S = only ? stampModel(d, true) : S0;
-    if (!S.n) return '<div class="lv" id="lv-root" data-lv="stamps"><div class="card"><p class="empty">아직 원정 경기 기록이 없어요. 첫 원정을 치르면 첫 도장이 찍혀요.</p></div></div>';
+    if (!S.n) return '<div class="lv" id="lv-root" data-lv="stamps">' + Y.modPiece('empty', 'page', ['stamps', d]) + '</div>';
     var wonAt = S.seen.filter(function (x) { return x.w > 0; }).length, nx = S.miss.filter(function (x) { return x.next; })[0];
     var top = '<div class="lv-top">'
       + box('찍은 도장', S.seen.length + '곳', '이긴 곳 ' + wonAt + '곳 · 원정 ' + S.n + '경기 ' + S.w + '승')
       + box('가장 강한 원정', S.strong ? E(S.strong.opp) : '–', S.strong ? S.strong.n + '전 ' + S.strong.w + '승 ' + S.strong.d + '무 ' + S.strong.l + '패' : '두 번 넘게 간 곳부터 세요', 1)
-      + box('아직 못 이긴 곳', S.bogey ? E(S.bogey.opp) : '없음', S.bogey ? S.bogey.n + '전 ' + S.bogey.d + '무 ' + S.bogey.l + '패' : '두 번 넘게 간 곳은 다 이겨 봤어요', 1)
+      + box('아직 못 이긴 곳', S.bogey ? E(S.bogey.opp) : S.strong ? '없음' : '–', S.bogey ? S.bogey.n + '전 ' + S.bogey.d + '무 ' + S.bogey.l + '패' : S.strong ? '두 번 넘게 간 곳은 다 이겨 봤어요' : '두 번 넘게 간 곳부터 세요', 1)
       + box('다음 새 도장', nx ? E(nx.opp) : S.league && !S.miss.length ? '리그 전부 방문' : '–', nx ? md(nx.next) + ' · 처음 가는 원정' : S.league ? '이번 리그 ' + S.league + '곳 중 ' + S.lgSeen + '곳 방문' : '', 1) + '</div>';
     var seg = many ? '<div class="lv-segs"><button type="button" data-lvclub="one" class="' + (only ? 'on' : '') + '">' + E(d.club) + '에서만</button><button type="button" data-lvclub="all" class="' + (only ? '' : 'on') + '">커리어 전체</button></div>' : '';
     var cells = S.seen.map(function (x) {
@@ -205,5 +212,5 @@
     var b = e.target.closest && e.target.closest('[data-lvclub]'); if (!b) return;
     ST.club = b.getAttribute('data-lvclub') === 'all' ? 'all' : ''; repaint();
   });
-  Y.mods.lives = { html: livesHtml, stamps: stampsHtml, sum: sum, stampModel: stampModel, repaint: repaint };
+  Y.mods.lives = { model: model, gather: gather, html: livesHtml, stamps: stampsHtml, sum: sum, stampModel: stampModel, repaint: repaint };
 })();

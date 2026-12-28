@@ -27,18 +27,20 @@ namespace SeasonReview
         {
             _deskCapAt = _deskCapUntil = _deskStripUntil = _deskStoryUntil = default;
             _deskCapKey = _deskStripKey = _deskStoryId = null;
+            _deskCapNext = _deskCapSay = null; _capStood = _capGone = false; _capHold = default;
             _deskCapPriority = _deskCapGoal = _deskStripGoal = _deskStoryNew = _deskStoryGoal = false;
         }
 
         private void ClearInfoCaption()
         {
-            if (_deskCapGoal) _deskCapUntil = default;
+            if (_deskCapGoal) { _deskCapUntil = default; _capGone = true; }
+            _deskCapNext = null;
             if (_deskStripGoal) _deskStripUntil = default;
             if (_deskStoryGoal) _deskStoryUntil = default;
             // A retracted goal can change rank, xG and live scores together.
             _boardCount = 0;
             _boardMatch = null;
-            _boardStats = null;
+            _boardStats = _boardHeld = null;
             _infoNextData = _deskNextPaint = default;
         }
 
@@ -46,7 +48,12 @@ namespace SeasonReview
             item.TryGetProperty(prop, out var field) && field.ValueKind == JsonValueKind.True;
 
         private static string DeskString(JsonElement item, string prop) =>
-            NoEmoji(PlainPushText(JsonStr(item, prop) ?? "")).Trim();
+            NoEmoji(PlainPushText(PlainSpaces(JsonStr(item, prop) ?? ""))).Trim();
+
+        // money-space-v1 (jacob 12-27, 7.3.2: the 정보판 turned into the plain card and left the 비서 for one card): FM writes 51.23억 원 with a
+        // no-break space. The drawn letters have none, so every card with an amount of FM's own fell back to the plain one.
+        private static string PlainSpaces(string s) => s.IndexOf('\u00a0') < 0 && s.IndexOf('\u202f') < 0 && s.IndexOf('\u2009') < 0 ? s
+            : s.Replace('\u00a0', ' ').Replace('\u202f', ' ').Replace('\u2009', ' ');
 
         private static double DeskLife(JsonElement item, double seconds)
         {
@@ -66,18 +73,73 @@ namespace SeasonReview
             if (priority && (string.IsNullOrEmpty(key) || deadline <= now.Ticks)) return false;
             if (_deskCapKey != key || _deskCapPriority != priority)
             {
+                if (now < CapFree(priority))
+                {   // one place to wait in: the urgent line, else the newest
+                    if (_deskCapNext == null || priority || !_deskCapNextUrgent) { _deskCapNext = item.GetRawText(); _deskCapNextUrgent = priority; _deskCapNextAt = now; }
+                    return true;
+                }
+                _deskCapNext = null; _capStood = true; _capGone = false; _capHold = default; _capScore = null; _capMinute = -1;
                 _deskCapKey = key;
-                _deskCapAt = now;
-                _deskCapUntil = now.AddSeconds(DeskLife(item, priority ? 6 : 15));
+                _deskCapAt = now; _deskCapHeld = default;
+                _deskCapUntil = now.AddSeconds(DeskLife(item, priority ? 6 : 30));
             }
+            deadline += _deskCapHeld.Ticks;   // pause-keep-v1: the sender's end time does not know of the stop
             if (priority && deadline < _deskCapUntil.Ticks) _deskCapUntil = new DateTime(deadline, DateTimeKind.Utc);
             _deskCapPriority = priority;
             _deskCapGoal = DeskFlag(item, "goalPin");
             _deskCapPhoto = JsonStr(item, "img") == "face:assistant";
+            _deskCapSay = item.TryGetProperty("say", out var say) && say.ValueKind == JsonValueKind.Object && say.GetRawText() is { Length: <= 8192 } raw ? raw : "{}";   // cap-look-stay-v1: without pieces the words alone are painted, in the same look
             string next = DeskString(item, "nx");
             _deskCapText = next.Length > 0 && !text.Contains(next, StringComparison.Ordinal) ? text + " · " + next : text;
             return true;
         }
+
+        // voice-stay-v1 (jacob 12-23 14:22 KST '무슨 말 하면 1초 정도는 안 바뀌게', '읽기도 전에 다음 이야기로 넘어가'): every line stands 1.2 s whatever
+        // comes, an ordinary one long enough to be read. The page keeps the same times; this also covers an older page.
+        private string _deskCapNext;
+        private DateTime _deskCapNextAt;
+        private bool _deskCapNextUrgent, _capStood;
+        private DateTime CapFree(bool urgent)
+        {
+            if (_deskCapKey == null || _deskCapAt == default) return urgent ? default : _capHold;
+            if (_deskHold && !urgent && _deskCapUntil > DateTime.UtcNow) return DateTime.MaxValue;   // pause-keep-v1: the line on show stays while FM stands
+            var read = _deskCapAt.AddSeconds(urgent ? 1.2 : _deskCapPriority ? Math.Min(CapRead(_deskCapText), 6) : CapRead(_deskCapText));
+            return !urgent && _capHold > read ? _capHold : read;
+        }
+        /// <summary>Seconds a line needs to be read: the same numbers as capRead in mod-infm.js (cap-read-v1).</summary>
+        private static double CapRead(string text)
+        {
+            int len = text?.Length ?? 0, letters = 0;
+            if (len > 46) return Math.Min(5, (len + 39) / 40) * 5;
+            for (int i = 0; i < len; i++) if (!char.IsWhiteSpace(text[i])) letters++;
+            return letters <= 24 ? 4 : 6;
+        }
+        private void TakeWaitingCaption(DateTime now)
+        {
+            if (_deskCapNext == null || now < CapFree(_deskCapNextUrgent)) return;
+            string raw = _deskCapNext; _deskCapNext = null;
+            if ((now - _deskCapNextAt).TotalSeconds > (_capHold > _deskCapNextAt ? 6 + DotHold : 6)) return;   // its moment has passed
+            using var doc = JsonDocument.Parse(raw);
+            AcceptDeskCaption(doc.RootElement, now);
+        }
+        // cap-keep-v1 (jacob PC 12-23 '비서는 저러다가 한마디 하고 다시 돌아가'): the last line stays until the next one. It goes when the score is no longer the one it
+        // was said at, or after eight minutes; only then the resting words show. The web does the same (cap-keep-v1 in mod-chatboard.js).
+        // goal-old-v1 (PC match 2, 12-23: words about a 4' goal stood until 13'; a whole match can pass in eight minutes): a goal line goes after
+        // five minutes on the match clock.
+        private string _capScore; private int _capMinute = -1;
+        private bool _capGone;
+        private DateTime _capHold;   // a page of the line was called back with its dot
+        private bool CapKept(DateTime now)
+        {
+            if (!_capStood || _capGone || _deskCapSay == null) return false;
+            string score = _deskHs == null ? null : _deskHs + ":" + _deskAs;
+            bool clock = TryWholeMinute(_deskMinute, out int minute); if (clock && _capMinute < 0) _capMinute = minute;
+            if (_capScore == null || _deskCapGoal && _deskCapUntil > now) _capScore = score;
+            else if (_deskCapUntil <= now && (score != null && score != _capScore || _deskCapGoal && clock && minute - _capMinute >= 5 || (now - _deskCapAt).TotalMinutes > 8)) _capGone = true;
+            return !_capGone;
+        }
+        /// <summary>The box and the picture stand through the match once the 비서 has spoken.</summary>
+        private bool CapStands => _capStood && _voice?.Art.Art != null && _voiceBroken == null && (!_deskBreak || _deskHalf) && (PieceStock("cap") || PieceLook("cap").Concept);
 
         private void ForceHideCaption()
         {
@@ -85,6 +147,7 @@ namespace SeasonReview
             var d = _desk;
             if (d == null) return;
             if (d.Band != null) DeskShow(d.Band, false);
+            HideVoice();
             d.CaptionShown = false;
             d.FullCaption = null;
             SetSoloVisible(false);
@@ -113,7 +176,7 @@ namespace SeasonReview
         // LOOK-A. This is the sole style and sizing rule for attached and standalone subtitles.
         private static void StyleCaption(InfoView d, bool attached, bool urgent, float available, string text, float stretch)
         {
-            float u = d.Unit, face = attached ? 32 : 40, gutter = 4 + 10 + face + 11 + 16;
+            float u = d.Unit, face = attached ? 32 : 40, gutter = 4 + 10 + (d.NoFace ? 0 : face + 11) + 16;   // voice-bare-v1: no picture, no circle
             float size = attached ? 15 : 16.5f;
             float width = attached ? available : Mathf.Min(available, Mathf.Max(230, Math.Clamp(gutter + 4 + CaptionEm(text) * size, 230, 470) * stretch) * u);
             d.Attached = attached;
@@ -127,8 +190,8 @@ namespace SeasonReview
             var ink = EnsureContrast(edge, body.Cell, 4.5f, body.Light);
             var band = d.Band.style;
             band.width = width;
-            band.minHeight = d.CaptionMin = (attached ? 48 : 58) * u;
-            d.CaptionLine = (attached ? 18 : 21) * u;
+            band.minHeight = d.CaptionMin = (attached ? 52 : 58) * u;
+            d.CaptionLine = (attached ? 20 : 22) * u;
             // cast-glass-v1: under the board the line is part of the same dark panel (one hairline
             // between them, rounded bottom); the left bar stays for a lone caption and for urgent ones.
             bool joined = attached && !urgent;
@@ -168,10 +231,11 @@ namespace SeasonReview
                 d.AtBottom = bottom;
                 d.FullCaption = null;
             }
+            if (d.NoFace != NoFace) { d.NoFace = NoFace; DeskShow(d.Face, !d.NoFace); d.FullCaption = null; }
             if (d.FullCaption != _deskCapText || d.Attached != attached || d.Urgent != _deskCapPriority ||
                 (attached && d.CaptionWidth != available))
                 StyleCaption(d, attached, _deskCapPriority, available, _deskCapText, stretch);
-            var portrait = _deskCapPhoto ? _ipAsstTex : null;
+            var portrait = FaceTex;
             if (!ReferenceEquals(d.Portrait, portrait))
             {
                 d.Portrait = portrait;
@@ -193,7 +257,7 @@ namespace SeasonReview
             d.Message.Set(line);
             int n = 1;
             foreach (char ch in line) if (ch == '\n') n++;
-            float h = d.CaptionMin + (n - 1) * 18 * d.Unit;
+            float h = d.CaptionMin + (n - 1) * d.CaptionLine + (n > 1 ? 6 * d.Unit : 0);   // the last of three rows was cut at the bottom
             if (d.CaptionHeight != h)
             {
                 d.CaptionHeight = h;

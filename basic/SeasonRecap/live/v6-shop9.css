@@ -192,14 +192,6 @@ body.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire .mfl-plot .mk.goal.us,.
 body.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire .mfl-plot .mk.goal.us::before,.sh9.ysk-flg-fire .mfl-plot .mk.goal.us::before{content:"🔥";font-size:16px;line-height:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
 body.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag .mfl-plot .mk.goal.us,.sh9.ysk-flg-flag .mfl-plot .mk.goal.us{font-size:0!important}
 body.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag .mfl-plot .mk.goal.us::before,.sh9.ysk-flg-flag .mfl-plot .mk.goal.us::before{content:attr(data-t) "'";font:900 10px/14px system-ui,sans-serif;color:#fff;background:var(--club-acc,#1e3ab1);padding:0 4px 0 3px;border-radius:2px 3px 3px 0;box-shadow:-2px 0 0 #fff;white-space:nowrap}
-body.ysk-mcft-whistle.ysk-mcft-whistle.ysk-mcft-whistle.ysk-mcft-whistle .ftc-w,.sh9.ysk-mcft-whistle .ftc-w{border-top:3px solid #fff!important;background:#0b1220!important;border-radius:4px;padding-top:4px}
-body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w,.sh9.ysk-mcft-paper .ftc-w{background:#f5efe0!important;color:#111!important;border-radius:3px;font-family:Georgia,"Batang",serif;padding:6px 8px}
-body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w :is(*:not(button):not(button *)),.sh9.ysk-mcft-paper .ftc-w :is(*:not(button):not(button *)){color:#111!important}
-body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w .ftc .k span,.sh9.ysk-mcft-paper .ftc-w .ftc .k span{background:rgba(0,0,0,.06)!important}
-body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w .ftc.w .r1>b,.sh9.ysk-mcft-paper .ftc-w .ftc.w .r1>b{color:#15803d!important}
-body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w .ftc.l .r1>b,.sh9.ysk-mcft-paper .ftc-w .ftc.l .r1>b{color:#b91c1c!important}
-body.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board .ftc-w,.sh9.ysk-mcft-board .ftc-w{background:#05070a radial-gradient(rgba(255,191,60,.12) 1px,transparent 1.4px) 0 0/4px 4px!important;border:2px solid #1f2937!important;border-radius:4px;padding:6px 8px}
-body.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board .ftc-w .ftc .r1>b,.sh9.ysk-mcft-board .ftc-w .ftc .r1>b{color:#ffbf3c!important;font-family:ui-monospace,Consolas,monospace!important;text-shadow:0 0 6px rgba(255,191,60,.5)}
 body.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele .mtc-subl .msl,.sh9.ysk-mcsub-tele .mtc-subl .msl{background:linear-gradient(90deg,var(--club-acc,#1e3ab1),#0f172a 75%)!important;border-radius:2px!important;color:#fff!important}
 body.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele .mtc-subl .msl *,.sh9.ysk-mcsub-tele .mtc-subl .msl *{color:#fff!important}
 body.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele .mtc-subl .msl::before,.sh9.ysk-mcsub-tele .mtc-subl .msl::before{content:"⏸";margin-right:4px}
@@ -236,3 +228,31 @@ html body.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.
 html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin,.ovpv .ysk-ovng-hand .ybng-pin,.sh9.ysk-ovng-hand .ybng-pin{background:#fefce8 linear-gradient(transparent 17px,rgba(59,130,246,.25) 18px) 0 0/100% 18px!important;color:#1e3a8a!important;font-family:"Segoe Print","Comic Sans MS",cursive!important;border-radius:3px!important}
 html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin *,.ovpv .ysk-ovng-hand .ybng-pin *,.sh9.ysk-ovng-hand .ybng-pin *{color:#1e3a8a!important;font-family:inherit!important}
 html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin :is(button,.fc-plink),.ovpv .ysk-ovng-hand .ybng-pin :is(button,.fc-plink),.sh9.ysk-ovng-hand .ybng-pin :is(button,.fc-plink){background:transparent!important;border:1.5px solid #1e3a8a!important;border-radius:12px 9px 13px 8px!important;box-shadow:none!important}
+
+/* big-wear-v1 (jacob 12-26 15:05 KST "전부 이대로 만들기"): 배치 '큰 경기장' wears the same four kinds. The ring round a face there is the player's condition, so it is never covered. */
+body.ysk-mxp-nmatch #view-game .cbp-w{--gr:#1f6b3a;--gr2:#24773f;background:radial-gradient(38% 46% at 12% 0,rgba(255,255,255,.3),transparent),radial-gradient(38% 46% at 88% 0,rgba(255,255,255,.3),transparent),repeating-linear-gradient(180deg,var(--gr) 0 8.33%,var(--gr2) 8.33% 16.66%);box-shadow:inset 0 0 90px rgba(0,0,0,.6);color:#fff}
+body.ysk-mxp-nmatch #view-game .cbp-w .cbp :is(b,em){text-shadow:0 1px 3px #000}
+body.ysk-mxp-poster #view-game .cbp-w{--gr:#eceff2;--gr2:#eceff2;background:linear-gradient(rgba(15,23,42,.09) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(15,23,42,.09) 1px,transparent 1px) 0 0/22px 22px,#eceff2;box-shadow:inset 0 0 0 3px #1e293b;color:#111}
+body.ysk-mxp-poster #view-game .cbp-w .cbp-l{opacity:.75}
+body.ysk-mxp-emblem #view-game .cbp-w{--gr:#020617;--gr2:#020617;background:repeating-linear-gradient(0deg,rgba(56,189,248,.08) 0 1px,transparent 1px 5px),radial-gradient(70% 60% at 50% 50%,rgba(56,189,248,.22),transparent),#020617;box-shadow:inset 0 0 0 1px #38bdf8,inset 0 0 30px rgba(14,165,233,.4);color:#dff4ff}
+body.ysk-mxp-emblem #view-game .cbp-w .cbp-l{color:#38bdf8;opacity:.8}
+body.ysk-mxf-ring #view-game .cbp .cbp-r{box-shadow:0 0 0 2px #0b0d10,0 0 0 5px var(--us)}
+body.ysk-mxf-ring #view-game .cbp.star .cbp-r{box-shadow:0 0 0 2px #0b0d10,0 0 0 5px #fbbf24,0 0 14px rgba(251,191,36,.6)}
+body:is(.ysk-mxf-shield,.ysk-mxf-hex) #view-game .cbp .cbp-r{background:none;box-shadow:none}
+body:is(.ysk-mxf-shield,.ysk-mxf-hex) #view-game .cbp .cbp-r:before{content:"";position:absolute;inset:-2px;background:conic-gradient(var(--k) calc(var(--c)*1%),rgba(127,127,127,.5) 0);clip-path:var(--cut)}
+body:is(.ysk-mxf-shield,.ysk-mxf-hex) #view-game .cbp-r>.cbp-f{position:relative;border-radius:0;clip-path:var(--cut)}
+body.ysk-mxf-shield #view-game .cbp{--cut:polygon(50% 0,100% 14%,100% 62%,50% 100%,0 62%,0 14%)}
+body.ysk-mxf-hex #view-game .cbp{--cut:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+body:is(.ysk-mxf-shield,.ysk-mxf-hex) #view-game .cbp.star .cbp-r{filter:drop-shadow(0 0 2px #fbbf24) drop-shadow(0 0 5px #fbbf24)}
+body.ysk-mxf-laurel #view-game .cbp .cbp-r{box-shadow:0 0 0 2px rgba(203,213,225,.75)}
+body.ysk-mxf-laurel #view-game .cbp.star .cbp-r{box-shadow:0 0 0 2px #0b0d10,0 0 0 4px #fbbf24,0 0 14px rgba(251,191,36,.7)}
+body.ysk-mxf-laurel #view-game .cbp.star .cbp-r:before{content:"";position:absolute;inset:-11px;border-radius:50%;border:7px dotted #fbbf24;clip-path:polygon(0 18%,30% 18%,50% 60%,70% 18%,100% 18%,100% 74%,0 74%)}
+body.ysk-mcst-tv #view-game .cb-bars .cst-duo{height:10px;transform:skewX(-18deg);padding:0 2px}
+body.ysk-mcst-tv #view-game .cb-bars .cst-duo i{border-radius:0;background:linear-gradient(90deg,color-mix(in srgb,var(--op) 60%,#000),var(--op))}
+body.ysk-mcst-tv #view-game .cb-bars .cst-duo i.me{background:linear-gradient(90deg,color-mix(in srgb,var(--us) 60%,#000),var(--us))}
+body.ysk-mcst-chalk #view-game .cb-bars{font-family:"Segoe Print","Comic Sans MS",cursive}
+body.ysk-mcst-chalk #view-game .cb-bars .cst-duo i{border-radius:0;background:repeating-linear-gradient(105deg,color-mix(in srgb,var(--ink,#fff) 45%,transparent) 0 3px,transparent 3px 6px)}
+body.ysk-mcst-chalk #view-game .cb-bars .cst-duo i.me{background:repeating-linear-gradient(105deg,var(--ink,#fff) 0 4px,transparent 4px 6px)}
+body.ysk-mcst-led #view-game .cb-bars .cst-duo{height:9px;padding:0 3px;background:#0b0c0e;border-radius:2px}
+body.ysk-mcst-led #view-game .cb-bars .cst-duo i{align-self:center;height:5px;border-radius:0;background:repeating-linear-gradient(90deg,#8a7a55 0 5px,transparent 5px 7px)}
+body.ysk-mcst-led #view-game .cb-bars .cst-duo i.me{background:repeating-linear-gradient(90deg,#ffbf3c 0 5px,transparent 5px 7px)}

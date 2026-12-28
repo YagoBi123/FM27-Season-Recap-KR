@@ -68,6 +68,7 @@ namespace SeasonReview
             s.Wash.style.bottom = 0f;
             s.Wash.style.width = new StyleLength(Length.Percent(46));
             DeskShow(s.Wash, false);
+            MakeArtBoard(_boardCard);
             s.Tag = DeskBox(s.Body, 55 * u);
             s.Tag.style.justifyContent = Justify.Center;
             var timing = DeskBox(s.Tag, 20 * u, true);
@@ -173,9 +174,9 @@ namespace SeasonReview
             d.SoloDock = DeskBox(_capCard);
             yield return ("board", "Docks");
             foreach (var phase in DeskCaptionSteps(d)) yield return phase;
-            _mvBoard.AttachStrip(this, _boardHolder, _boardCard, look, u, _ => _deskNextPaint = default, AskBoardPin);
+            _mvBoard.AttachStrip(this, _boardHolder, _boardCard, look, u, _ => _deskNextPaint = default, TapBoard);
             yield return ("board", "BoardHandle");
-            _mvCap.AttachStrip(this, _capHolder, _capCard, d.CapLook, u, _ => _deskNextPaint = default);
+            _mvCap.AttachStrip(this, _capHolder, _capCard, d.CapLook, u, _ => _deskNextPaint = default, () => TapVoice());
             yield return ("board", "SubtitleHandle");
         }
 
@@ -209,23 +210,42 @@ namespace SeasonReview
                 StripScale(d.SoloDock, capTall);
             }
             bool top = BoardVisibleNow;
-            var page = top ? StepInFmInfoRotation(now) : null;
+            if (_goalAhead && !SoloCaption) return;   // goal-beside-v1: board and 비서 stand still until the plate has told it
+            var page = top ? StepBoardPage(now) : null;
+            // board-one-v1 (jacob 12-24 11:44 KST, A '얼굴 옆 두 줄'; '따로' stays the start, 11:48): the card keeps its size, the piece gets wider by the picture
+            // at the left. Without a card, in a break, folded, or where it cannot be drawn, both stand as they do apart.
+            var flash = StepFlash(d, page, tall, now); if (flash.W < 0f) return;   // line-v1: on the quiet board a goal or a red card is one thin line
+            bool thinLine = flash.W > 0f;
+            float whole = thinLine ? 0f : JoinBoard(page, width * tall, u);
+            bool one = whole > 0f; var place = BoardArt.One.For(NoFace);
+            var art = StepArtBoard(d, thinLine ? null : page, one ? whole / place.W * BoardArt.Width * BoardArt.One.CardK : width * tall, _mvBoard.Folded, now, one);
+            if (one && art == ArtTurn.Plain) one = false;
+            if (art == ArtTurn.Wait) return;   // the old card is leaving or the new picture is being painted: a quarter second at most
+            bool drawn = thinLine || art == ArtTurn.Show;
+            float cardHeight = thinLine ? flash.H / tall : drawn ? BoardArt.Height * (width / BoardArt.Width) : 58 * u;
             s.HasPage = page != null;
             bool bottom = SoloCaption;
-            bool cap = MayDrawCaption && _deskCapUntil > now && (bottom ? SoloVisibleNow : top);
+            TakeWaitingCaption(now); PumpFace(now);
+            bool cap = MayDrawCaption && (one || _deskCapUntil > now || CapStands) && (bottom ? SoloVisibleNow : top);
             bool show = page != null || cap && !bottom;
             bool bottomFold = bottom && _mvCap.Folded;
             bool folded = _mvBoard.Folded;
             bool attached = !bottom && page != null;
             bool paintCap = cap && !(bottom ? bottomFold : folded);
-            if (paintCap) PaintDeskCaption(d, now, attached, bottom, bottom ? 470 * u * Mathf.Max(1f, capStretch) : width, bottom ? capStretch : stretch / tall);
+            bool voice = paintCap && one && StepVoice(d, now, false, 0f, whole, tall, true);
+            if (one != voice) { _joinFail = _voice?.Json ?? ""; one = voice = false; _deskNextPaint = now.AddMilliseconds(40); }
+            PlaceJoined(one ? whole : 0f);
+            voice = voice || paintCap && StepVoice(d, now, bottom, attached ? cardHeight * tall : 0f, bottom ? BoardSeat(u).Width * _mvCap.StripRatio(false) : width * tall, bottom ? capTall : tall);
+            if (!paintCap) HideVoice();
+            if (voice) { }
+            else if (paintCap) PaintDeskCaption(d, now, attached, bottom, bottom ? 470 * u * Mathf.Max(1f, capStretch) : width, bottom ? capStretch : stretch / tall);
             else if (d.CaptionShown) DeskShow(d.Band, d.CaptionShown = false);
             int state = (show ? 1 : 0) | (folded ? 2 : 0) | (page != null ? 4 : 0) |
-                (cap ? 8 : 0) | (bottom ? 16 : 0) | (bottomFold ? 32 : 0);
+                (cap ? 8 : 0) | (bottom ? 16 : 0) | (bottomFold ? 32 : 0) | (drawn ? 64 : 0) | (one ? 128 : 0);
             if (s.State != state)
             {
                 s.State = state;
-                DeskShow(s.Body, page != null && !folded);
+                DeskShow(s.Body, page != null && !folded && !drawn);
                 DeskShow(s.Fold.Box, folded);
                 DeskShow(d.SoloFold.Box, bottomFold);
                 DeskShow(d.CaptionDock, paintCap && !bottom);
@@ -244,9 +264,11 @@ namespace SeasonReview
                         s.Fold.Box.style.backgroundColor = d.BoardLook.Cell;
                     }
                 }
-                else if (page != null) PaintBoardCard(d, page);
+                else if (page != null && !drawn) PaintBoardCard(d, page);
                 float w = folded ? 100 * u : (page != null ? width : d.CaptionWidth) * tall;
-                float h = folded ? 28 * u : ((page != null ? 58 * u : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
+                if (thinLine) w = Mathf.Max(flash.W, cap && !bottom ? d.CaptionWidth * tall : 0f);
+                if (one) w = whole;
+                float h = one ? whole * BoardArt.One.H / place.W : folded ? 28 * u : ((page != null ? cardHeight : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
                 if (w != s.Width || h != s.Height)
                 {
                     _boardCard.style.width = s.Width = w;
@@ -268,6 +290,26 @@ namespace SeasonReview
             SetBoardVisible(show);
             SetSoloVisible(bottom && cap);
             if ((changed || _infoBuiltPlace == null) && _infoOn) RepositionDesk();
+        }
+
+        partial void PumpFace(DateTime now);   // the editions without the Yagobi window look for a picture of the 비서 themselves
+        private string _joinFail; private float _joinLaid = -1f;   // the line that could not be painted in the row
+        // The width of the joined piece, 0 = the two stand apart.
+        private float JoinBoard(BoardModel page, float board, float u)
+        {
+            if (!_capOne || page == null || SoloCaption || _mvBoard.Folded || !MayDrawCaption || _voiceBroken != null || _artBoard?.Broken != null || _artBoard?.Art == null) return 0f;
+            if (_joinFail != null) { if ((_deskCapSay ?? "") == _joinFail || VarOn && VarSaying == _joinFail) return 0f; _joinFail = null; }
+            var a = (_voice ??= MakeVoice(false)).Art;
+            if (a.Art == null) { if (!a.Loading.IsCompletedSuccessfully) return 0f; a.Art = a.Loading.Result; a.Loading = null; }
+            float wide = BoardArt.One.For(NoFace).W, whole = board * wide / BoardArt.Width, gap = BoardGapWidth();
+            if (board <= gap) whole = Mathf.Min(whole, gap);   // between FM's score and its buttons, unless the board was made wider than that
+            return whole / wide * BoardArt.Width * BoardArt.One.CardK / u < ArtLeast ? 0f : whole;
+        }
+
+        private void PlaceJoined(float whole)
+        {
+            if (_joinLaid == whole || _artBoard?.Root == null) return;
+            var place = BoardArt.One.For(NoFace); _joinLaid = whole; _artBoard.Root.Box.style.left = whole / place.W * place.CardX;
         }
 
         private void PaintBoardCard(InfoView d, BoardModel page)
@@ -371,7 +413,7 @@ namespace SeasonReview
             Pad(s.Heading.Box, glass ? 6 * u : 0, 0);
             Round(s.Heading.Box, glass ? 8 * u : 0);
             s.Heading.Set(page.Tag);
-            s.Heading.Box.style.fontSize = Math.Max(12.5f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
+            s.Heading.Box.style.fontSize = Math.Max(11f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
 
             float railWidth = narrow ? 150 : 182;
             float room = units - tag - (side ? railWidth : 0) - (photo || s.BadgeOn ? 46 : 0) - 20;
@@ -639,7 +681,7 @@ namespace SeasonReview
         private static void FitCastClub(DeskLabel label, string team, float room, float u)
         {
             string name = InfoClub(team);
-            float least = Mathf.Max(13.5f, 12.5f / PpPanelScale() / u), size = room / (DeskEm(name) * 1.06f);
+            float least = Mathf.Max(13.5f, 11f / PpPanelScale() / u), size = room / (DeskEm(name) * 1.06f);
             if (size < least)
             {
                 int space = name.IndexOf(' ');

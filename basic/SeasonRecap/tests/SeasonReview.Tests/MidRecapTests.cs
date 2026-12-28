@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Xunit;
+
+namespace SeasonReview.Tests
+{
+    public class MidRecapTests
+    {
+        private static MatchResult Game(int day, int us, int them, string club = "Rival", bool home = true) => new()
+        {
+            Date = new DateTime(2026, 8, 1).AddDays(day * 6), League = true, Home = home, Opponent = club, GoalsFor = us, GoalsAgainst = them
+        };
+
+        private static SeasonData Half(DateTime day, string season = "2026/27", int played = 20)
+        {
+            var d = new SeasonData { Season = season, Date = day, Club = "Us" };
+            for (int i = 0; i < played; i++) d.Matches.Add(Game(i, 1, 0));
+            return d;
+        }
+
+        [Theory]
+        [InlineData(2026, 11, 30, false, false)]
+        [InlineData(2026, 12, 2, true, false)]
+        [InlineData(2026, 12, 25, true, true)]
+        [InlineData(2027, 1, 1, true, true)]
+        [InlineData(2027, 2, 1, true, true)]
+        [InlineData(2027, 2, 2, false, false)]
+        public void OpensAroundTheTurnOfTheSeasonOnly(int y, int m, int day, bool offered, bool opens)
+        {
+            var d = Half(new DateTime(y, m, day));
+            Assert.Equal(offered, MidRecap.Offered(d));
+            Assert.Equal(opens, MidRecap.OpensItself(d));
+            d.SeasonComplete = true;
+            Assert.False(MidRecap.Offered(d));
+        }
+
+        [Fact]
+        public void TooFewMatchesOrACalendarYearLeagueNeverInventsAWindow()
+        {
+            Assert.False(MidRecap.Offered(Half(new DateTime(2027, 1, 1), played: 7)));
+            Assert.Equal(5, MidRecap.DaysToWindow(Half(new DateTime(2026, 12, 27))));
+            Assert.Null(MidRecap.DaysToWindow(Half(new DateTime(2026, 6, 27), "2026")));
+            Assert.Null(MidRecap.DaysToWindow(new SeasonData()));
+        }
+
+        [Theory]
+        [InlineData("D/WB (R), M (C)", "RB,CM")]
+        [InlineData("D (RC)", "CB,RB")]
+        [InlineData("AM (RL)", "RW,LW")]
+        [InlineData("M/AM (L)", "LW")]
+        [InlineData("ST (C)", "ST")]
+        [InlineData("수비형 미드필더, 미드필더 (중앙)", "CDM,CM")]
+        [InlineData("수비수 (왼쪽)", "LB")]
+        [InlineData(null, "")]
+        public void ReadsPositionsAsFmWritesThem(string text, string places) =>
+            Assert.Equal(places, string.Join(",", MidRecap.PlacesOf(text)));
+
+        private static readonly string[] Eleven = { "GK", "DL", "DCL", "DCR", "DR", "DM", "MC", "AML", "AMC", "AMR", "STC" };
+
+        private static SeasonData Squad(int cover = 1)
+        {
+            var d = Half(new DateTime(2026, 12, 27));
+            d.MatchLineup = new TacticalLineup { Players = new List<LineupPlayer>() };
+            foreach (string code in Eleven)
+            {
+                d.MatchLineup.Players.Add(new LineupPlayer { Name = "First " + code, Position = code });
+                d.Players.Add(new PlayerSeason { Name = "First " + code, Position = code, Age = 25, Minutes = 1800, Appearances = 20, AverageRating = 7.2 });
+                for (int i = 0; i < cover; i++)
+                    d.Players.Add(new PlayerSeason { Name = "Second " + code, Position = code, Age = 23, Minutes = 500, Appearances = 8, AverageRating = 6.8 });
+            }
+            return d;
+        }
+
+        [Fact]
+        public void AStrongCoveredSquadHasNoUrgentPlace()
+        {
+            var rows = MidRecap.Squad(Squad());
+            Assert.Equal(10, rows.Length);
+            Assert.Equal(2, rows.Single(r => r.Spot == "CB").Need);
+            Assert.All(rows, r => Assert.Equal(2, r.Level));
+        }
+
+        [Fact]
+        public void AWeakLonelyStrikerAndAnEndingContractAreNamedWithReasons()
+        {
+            var d = Squad();
+            d.Players.RemoveAll(p => p.Name == "Second STC");
+            d.Players.Single(p => p.Name == "First STC").AverageRating = 6.4;
+            d.Players.Single(p => p.Name == "First DM").ContractEnd = new DateTime(2027, 6, 30);
+            var rows = MidRecap.Squad(d);
+            var striker = rows.Single(r => r.Spot == "ST");
+            Assert.Equal(0, striker.Level);
+            Assert.Contains(striker.Why, w => w.Contains("받칠"));
+            Assert.Contains(striker.Why, w => w.Contains("6.40"));
+            var holder = rows.Single(r => r.Spot == "CDM");
+            Assert.Equal(1, holder.Level);
+            Assert.Contains(holder.Why, w => w.Contains("6개월"));
+            d.LeaguePosition = 8;
+            Assert.Contains("스트라이커", MidRecap.NoticeLine(d, new DateTime(2026, 12, 28)));
+            Assert.Null(MidRecap.NoticeLine(d, new DateTime(2027, 1, 28)));
+        }
+
+        [Fact]
+        public void AnUnknownLineUpGivesNoVerdict()
+        {
+            var d = Squad();
+            d.MatchLineup.Players.RemoveAt(0);
+            Assert.Empty(MidRecap.Squad(d));
+            d.MatchLineup = null;
+            Assert.Empty(MidRecap.Squad(d));
+        }
+
+        [Fact]
+        public void LeaguePlacesCountEveryClubAndNeedTheWholeTable()
+        {
+            var d = Half(new DateTime(2026, 12, 27));
+            for (int i = 0; i < 8; i++)
+                d.Standings.Add((i == 2 ? "Us" : "Club " + i, i + 1, new LeagueRecord { Played = 20, Won = 10 - i, Lost = i, GoalsFor = 30 - i, GoalsAgainst = 10 + i }, null));
+            var rows = MidRecap.LeaguePlaces(d, null);
+            Assert.All(rows, r => Assert.Equal(3, r.Rank));
+            Assert.Equal(4, rows.Length);
+            string xg = "{\"xg\":[" + string.Join(",", Enumerable.Range(0, 8).Select(i => $"{{\"mine\":{(i == 0 ? "true" : "false")},\"xgf\":{20 + i},\"xga\":{20 + i}}}")) + "]}";
+            rows = MidRecap.LeaguePlaces(d, xg);
+            Assert.Equal(8, rows.Single(r => r.Name.Contains("(xG)")).Rank);
+            Assert.Equal(1, rows.Single(r => r.Name.Contains("xGA")).Rank);
+            Assert.Equal(4, MidRecap.LeaguePlaces(d, "{broken").Length);
+            d.LeagueSize = 24;
+            Assert.Empty(MidRecap.LeaguePlaces(d, null));
+        }
+
+        [Fact]
+        public void PacesAreSumsOfRealRates()
+        {
+            var rows = MidRecap.Paces(37, 22, new LeagueRecord { Played = 24, Won = 10, Drawn = 7, Lost = 7 },
+                new LeagueRecord { Played = 12, Won = 8, Drawn = 2, Lost = 2 }, new LeagueRecord { Played = 12, Won = 2, Drawn = 5, Lost = 5 }, null);
+            Assert.Equal(71, rows.Single(r => r.Name == "지금처럼").Total);
+            Assert.Equal(85, rows.Single(r => r.Name == "모두 홈처럼").Total);
+            Assert.Equal(57, rows.Single(r => r.Name == "모두 원정처럼").Total);
+            Assert.Empty(MidRecap.Paces(37, 0, new LeagueRecord { Played = 24 }, null, null, null));
+        }
+
+        [Fact]
+        public void RematchesBusyRunAndLastSeason()
+        {
+            var played = new[] { Game(1, 0, 1, "A"), Game(2, 0, 4, "B"), Game(3, 2, 0, "C") };
+            var left = new[] { Game(40, 0, 0, "B"), Game(30, 0, 0, "A"), Game(31, 0, 0, "C") };
+            Assert.Equal(new[] { "A", "B" }, MidRecap.Rematches(played, left).Select(x => x.Next.Opponent));
+            Assert.Equal(2, MidRecap.Busiest(left).Count);
+            Assert.Equal(0, MidRecap.Busiest(Array.Empty<MatchResult>()).Count);
+            var d = Half(new DateTime(2026, 12, 27)); d.Division = "L";
+            d.PastSeasons.Add(new SeasonSnapshot { Season = "2025/26", Division = "L", PointsByMatch = new List<int> { 1, 4, 4 } });
+            Assert.Equal(2, MidRecap.AgainstLastSeason(d, 3, 6));
+            Assert.Null(MidRecap.AgainstLastSeason(d, 4, 6));
+        }
+
+        [Fact]
+        public void CandidatesComeOnlyFromTheClubsOwnListsInTheScoutsOrder()
+        {
+            var d = Squad();
+            PlayerSeason Man(string name, string pos, string grade) => new()
+            {
+                Name = name, BestPosition = pos, Age = 22,
+                ScoutStars = grade == null ? null : new Dictionary<string, string> { ["ScoutRecommendationGrade"] = grade }
+            };
+            d.Shortlist.Add(Man("Listed", "ST (C)", null));
+            d.ScoutedList.Add(Man("Good", "ST (C)", "A-"));
+            d.ScoutedList.Add(Man("Fair", "ST (C)", "B+"));
+            d.ScoutedList.Add(Man("Wing", "AM (R)", "A+"));
+            d.ScoutedList.Add(Man("First STC", "ST (C)", "A+"));
+            var spots = MidRecap.Squad(d).Where(s => s.Spot == "ST");
+            Assert.Equal(new[] { "Good", "Fair", "Listed" }, MidRecap.Candidates(d, spots, 5).Select(c => c.Player.Name));
+        }
+
+        [Fact]
+        public void HardlyUsedSkipsTheInjuredTheKeepersAndUnknownMinutes()
+        {
+            var d = Squad(0);
+            d.Players.Add(new PlayerSeason { Name = "Idle", Position = "MC", Minutes = 90, Appearances = 2, WeeklyWage = 5 });
+            d.Players.Add(new PlayerSeason { Name = "Broken", Position = "MC", Minutes = 90, Injured = true, InjuryDays = 60 });
+            d.Players.Add(new PlayerSeason { Name = "Keeper", Position = "GK", Minutes = 0 });
+            d.Players.Add(new PlayerSeason { Name = "No minutes read", Position = "MC", Minutes = 0, Appearances = 12 });
+            d.Players.Add(new PlayerSeason { Name = "Away", Position = "MC", Minutes = 0, LoanedOut = true });
+            Assert.Equal("Idle", Assert.Single(MidRecap.Unused(d)).Name);
+        }
+
+        [Fact]
+        public void FormComparesRecordedMonths()
+        {
+            var d = Squad(0);
+            MonthBook.Month Month(string m, double rating) => new() { month = m, players = { new MonthBook.Line { name = "First STC", apps = 3, rating = rating } } };
+            d.RecapMonths = new List<MonthBook.Month> { Month("2026-12", 6.2), Month("2026-11", 6.4), Month("2026-10", 6.9), Month("2026-09", 6.7) };
+            var (rows, label) = MidRecap.Form(d);
+            Assert.Equal(-0.5, Assert.Single(rows).Delta, 3);
+            Assert.Equal("9~10월과 11~12월 평점", label);
+            d.RecapMonths.RemoveRange(1, 3);
+            Assert.Empty(MidRecap.Form(d).Rows);
+        }
+
+        private static MatchResult[] Games(string outcomes) => outcomes.Select((o, i) =>
+            Game(i + 1, o == 'W' ? 2 : o == 'D' ? 1 : 0, o == 'W' ? 0 : 1, "T" + (i + 1))).ToArray();
+
+        [Fact]
+        public void HalvesAreCutByGamesPlayed()
+        {
+            var games = Games("LLDWLWWWWDW");
+            var h = MidRecap.Halves(games, new int?[] { 9, 9, 9, 9, 8, 7, 7, 6, 5, 5, 5 }).Value;
+            Assert.Equal((5, 6), (h.First.Played, h.Second.Played));
+            Assert.Equal((4, 16), (h.First.Points, h.Second.Points));
+            Assert.Equal(games.Length, h.First.Won + h.First.Drawn + h.First.Lost + h.Second.Won + h.Second.Drawn + h.Second.Lost);
+            Assert.Equal("8위로 돌아서 5위로 끝냈어요", MidRecap.HalvesLine(h.First, h.Second));
+            Assert.Equal("경기당 승점이 0.80에서 2.67로 올랐어요", MidRecap.HalvesPace(h.First, h.Second));
+            Assert.Equal("경기당 승점이 2.67에서 0.80으로 내려갔어요", MidRecap.HalvesPace(h.Second, h.First));
+            Assert.Equal("후반기에 승점을 더 빨리 모았어요",
+                MidRecap.HalvesLine(MidRecap.Halves(games, null).Value.First, h.Second));
+            Assert.Null(MidRecap.Halves(games.Take(3).ToArray(), null));
+        }
+
+        [Fact]
+        public void TheSeasonsGamesAreARunAClimbAndTheHeaviestDefeat()
+        {
+            var games = Games("LLDWLWWWWDW");
+            games[1].GoalsAgainst = 5;
+            var places = new int?[] { 9, 9, 9, 9, 8, 7, 7, 6, 5, 5, 5 };
+            var turns = MidRecap.SeasonTurns(games, places);
+            Assert.Equal(new[] { 2, 6, 9 }, turns.Select(t => t.Round));
+            Assert.Equal(new[] { "가장 크게 진 경기", "4경기 연속 승리의 시작", "처음 5위 안에 든 경기" }, turns.Select(t => t.Note));
+            // As high before: nothing was climbed, so the biggest win takes the place.
+            places[3] = 4;
+            Assert.DoesNotContain(MidRecap.SeasonTurns(games, places.Select((p, i) => i == 1 ? 3 : p).ToArray()), t => t.Note.StartsWith("처음"));
+            Assert.Empty(MidRecap.SeasonTurns(games.Take(3).ToArray(), null));
+        }
+
+        [Fact]
+        public void TheFinalReportOpensWithTheTablesOwnPointsAndPlace()
+        {
+            var d = Half(new DateTime(2027, 5, 27));
+            for (int i = 0; i < 8; i++)
+                d.Standings.Add((i == 2 ? "Us" : "Club " + i, i + 1, new LeagueRecord { Played = 20, Won = 10 - i, Lost = i, GoalsFor = 30 - i, GoalsAgainst = 10 + i }, i == 2 ? 21 : null));
+            var first = MidRecap.FinalPlaces(d, null)[0];
+            Assert.Equal(("승점", "21점", 3, "B"), (first.Name, first.Value, first.Rank, first.Grade));
+            Assert.DoesNotContain(MidRecap.FinalPlaces(d, null), r => r.Name == "승리");
+        }
+
+        [Fact]
+        public void FormCanBeCutAtTheTurnOfTheSeason()
+        {
+            var d = Squad(0);
+            Assert.Empty(MidRecap.Form(d, new DateTime(2027, 1, 1)).Rows);
+        }
+    }
+}

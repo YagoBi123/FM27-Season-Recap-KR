@@ -2,7 +2,7 @@
 const fs=require('fs');const src=fs.readFileSync(process.argv[2]+'/app.js','utf8');
 function grab(name){const i=src.indexOf('  function '+name+'(');if(i<0)throw new Error(name);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}}
 const cleanName=s=>String(s||'').trim(),mcIncKind=t=>t,mcIncMin=i=>i.mn,mcIncAbs=i=>i.ab!=null?i.ab:i.mn,mcIncTx=()=>'',mcIncRaw=t=>t,gwOgFor=()=>[];
-eval(grab('gwIncGoal')+grab('fjGone')+grab('fjCut')+grab('fjIncident'));
+eval(grab('mcIncOg')+grab('gwIncGoal')+grab('fjGone')+grab('fjCut')+grab('fjIncident'));
 const A={type:'goal',p:'Peter Agba',mn:1},T={type:'goal',p:'Tom Atcheson',mn:4},A2={type:'goal',p:'Peter Agba',mn:38};
 const g={},m={aInc:[A]};let ok=true;const is=(c,t)=>{if(!c){ok=false;console.log('FAIL',t);}};
 is(fjIncident(g,m,false,1).who==='Peter Agba','1′ goal named');

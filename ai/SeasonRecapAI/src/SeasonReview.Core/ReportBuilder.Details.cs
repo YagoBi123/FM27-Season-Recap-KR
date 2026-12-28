@@ -194,7 +194,7 @@ namespace SeasonReview
             if (players.Length == 0) return false;
 
             var facts = new Facts();
-            AddFact(facts, "details.formation", lineup.Formation);
+            AddFact(facts, "details.formation", lineup.ShownFormation);
             // rc-shape-v1: what the shape became with and without the ball (FM's count of minutes), e.g. 4-2-3-1 → 3-2-5 / 4-4-2
             foreach (var (key, sh) in new[] { ("details.shapeip", _d.ShapeInPossession), ("details.shapeoop", _d.ShapeOutOfPossession) })
                 if (sh is { } v && !string.IsNullOrWhiteSpace(v.Shape))
@@ -226,7 +226,7 @@ namespace SeasonReview
                         ordered.Select(p => p.IndexAcrossPitch).Distinct().Count() == ordered.Length;
                     pitch.Lines.Add(ordered.Select((p, i) => new PitchPlayer(p.Name, LineupRating(p),
                         sidesKnown ? 50 + p.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length,
-                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
+                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0, p.Position)).ToArray());
                 }
                 section.Add(pitch);
             }

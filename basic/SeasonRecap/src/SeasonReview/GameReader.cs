@@ -69,7 +69,7 @@ namespace SeasonReview
             public GameRecord GameRecord;
             public Il2CppSystem.Object TeamContext;
             public ListSpec List; // null for plain values
-            public int Deadline;
+            public int Deadline, Turn;
             public bool Expanding;
         }
 
@@ -137,6 +137,7 @@ namespace SeasonReview
         private Il2CppSystem.Object _owner;
         private Il2CppSystem.Object _human; // v5.15: the human manager, for the "human" context
         private readonly Dictionary<GameRecord, string> _containerOf = new(); // v5.15 test: player record -> its private node
+        private readonly List<(GameRecord Row, Il2CppSystem.Object Person)> _people = new(); // fm-link-v1: rows that are a player, for FmLink.Remember
         private readonly Dictionary<GameRecord, TypedValue> _payloadOf = new(); // v5.15 test: dropdown row record -> its value
         private readonly List<Bindings.Key> _writeKeys = new(); // v5.15 test: live bindings used for writes, released at cleanup
         private Bindings.ValueChangedCallback _callback; // kept alive while bound
@@ -188,6 +189,7 @@ namespace SeasonReview
             _human = null;
             _containerOf.Clear(); _writesPrepared = false; _writeJobs.Clear(); _writeLines = null;
             _payloadOf.Clear();
+            _people.Clear();
             _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
             _seasonYear = spec.SeasonYear;
             _dayRead = ReferenceEquals(spec, LiveHub.DayPlan);
@@ -328,7 +330,7 @@ namespace SeasonReview
                 try
                 {
                     var key = r.Key;
-                    answered = Answer(r, _bindings.Get(ref key));
+                    answered = Answer(r, QuietLook.Get(_bindings, ref key, _frames >= r.Deadline || (++r.Turn & 15) == 0));
                 }
                 catch (Exception) { /* not ready yet */ }
                 if (r.Expanding) continue; // the list's values may still belong to this subscription
@@ -670,7 +672,7 @@ namespace SeasonReview
                 request.Path = resultPath;
                 request.GameRecord = scope.GameRecord;
                 request.List = list;
-                request.Deadline = _frames + _requestFrames;
+                request.Deadline = _frames + _requestFrames; request.Turn = 0;
                 request.TeamContext = scope.TeamContext;
                 _open.Enqueue(request);
                 _requested++;
@@ -857,6 +859,7 @@ namespace SeasonReview
                 work.Records.Add(record);
                 if (itemSpec.OwnerTeamContext) _containerOf[record] = container;
                 if (itemSpec.KeepPayload) _payloadOf[record] = wrapped ?? ReferenceValue(payload);
+                if (itemSpec.PlayerPath is { Length: 0 } && !itemSpec.MatchPlayer) _people.Add((record, payload));
                 if (wrapped != null) record.Values["."] = wrapped.AsString();
                 Flatten(record, "", wrapped);
                 QueueScope(key, itemSpec, record, payloadType, team);
@@ -1004,12 +1007,16 @@ namespace SeasonReview
             if (_privateCount > 0) RemoveNode(PrivateRoot);
             var done = _done;
             var result = _result;
+            foreach (var (row, person) in _people)
+                if (MatchLineups.ReadPersonId(row.Get(MatchLineups.PersonId)) is uint personId) FmLink.Remember(personId, person, _people.Count > 200);
+            _people.Clear();
             _bindings = null;
             _owner = null;
             _done = null;
             _callback = null;
             _result = null;
             _cleaningUp = false;
+            QuietLook.Report();
 
             try { done?.Invoke(result); }
             catch (Exception e) { Plugin.L.LogWarning($"Result handler failed: {e}"); }

@@ -436,7 +436,7 @@
       const lab = h.mods.tactic, store = lab.slp.load(d);
       return [store.cur,...list(store.saved).slice(0,3)].map((t,i) => {
         const form = text(t?.form), name = text(t?.name);
-        const label = (i ? '저장 '+i : '현재') + ' · ' + (name || form || '전술 미확인') +
+        const label = (i ? '저장 '+i : '현재') + ' · ' + (name || form || '전술 모름') +
           (name && form && !name.includes(form) ? ' · '+form : '');
         const slots = own(lab.FORMS,form) ? lab.sim.slotsOf(form) : [];
         return {label,id:String(i),slots:slots.map(s => {
@@ -533,12 +533,12 @@
       const after = assign(choices,before), used = new Set(after.filter(Boolean).map(e=>e.id));
       const result = rows.map((r,i) => {
         const e=after[i], candidates=choices[i], miss=r.miss.filter(id=>id!==absent).length;
-        const lack = !r.roles ? '두 역할 미확인' : miss ? '공개값 부족 '+miss+'명' :
-          omitted.pos || omitted.id ? '포지션이나 ID 미확인' : '';
+        const lack = !r.roles ? '두 역할 모름' : miss ? '공개값 부족 '+miss+'명' :
+          omitted.pos || omitted.id ? '포지션이나 ID 모름' : '';
         const short = !e && !!lack;
         const delta = e && before[i] ? e.score-before[i].score : null;
         const note = !e ? (short ? '자료 부족 · '+lack : candidates.length ?
-          '공백 · 후보 '+candidates.length+'명 모두 다른 자리' : '공백 · 해당 포지션 없음') :
+          '공백 · 후보 '+candidates.length+'명 모두 다른 자리' : '공백 · 이 자리 선수 없음') :
           candidates[0].score>e.score ? '다른 자리와 겹쳐 1순위보다 '+(candidates[0].score-e.score).toFixed(1)+'점 낮아요' :
           before[i]?.id===e.id ? '유지' : '새 배치';
         return {...r, before:before[i], pick:e, after:candidates, note, delta, short};
@@ -561,7 +561,7 @@
       const lines = result.map(r => {
         const e = r.pick, b=r.before;
         const delta = r.delta == null ? '' : (r.delta>0?'+':'')+r.delta.toFixed(1);
-        const cells = [esc(r.slot)+'<small>'+esc(r.roles || '역할 미확인')+'</small>',
+        const cells = [esc(r.slot)+'<small>'+esc(r.roles || '역할 모름')+'</small>',
           b ? esc(b.name)+'<small>'+b.score.toFixed(1)+'</small>' : '미배치',
           e ? '<b>'+esc(e.name)+'</b>' : '미배치',
           e ? '<b>'+e.score.toFixed(1)+'</b><small>공 '+e.ip.toFixed(1)+' · 수 '+e.oop.toFixed(1)+'</small>' : '—',
@@ -696,7 +696,7 @@
       const cap=head==null?null:fee+head,top=Math.max(1,x.first.fixed,cap||0);
       const pct=n=>(100*Math.max(0,n)/top).toFixed(4)+'%';
       const items=[['이적료',fee],[x.annual?'연봉':'주급 × 52',wage],['계약금·수수료',agent]];
-      const text=(cap==null?'이적 예산 미확인':'이적 예산선 '+cash(cap))+(x.calc.reserve!=null?' · 다른 자리 차감 후':'');
+      const text=(cap==null?'이적 예산 모름':'이적 예산선 '+cash(cap))+(x.calc.reserve!=null?' · 다른 자리 차감 후':'');
       return '<div class="slp-stack slp-viz">'+row('첫해 보장 지출',cash(x.first.fixed))+
         '<div class="slp-stripcost" aria-hidden="true">'+items.map(([,n],i)=>'<i class="slp-v'+i+'" style="width:'+pct(n)+'"></i>').join('')+
         (cap==null?'':'<i class="slp-vmark" style="left:'+pct(cap)+'"></i>')+'</div>'+
@@ -925,13 +925,13 @@
       '<s style="left:'+pct(f.prior)+'"></s><b style="left:'+pct(f.mean)+'"></b></div>';
     const summary='<div class="slp-num">'+amount(f.mean)+'</div>'+axis+'<div>90% 구간 '+range+'</div>'+
       row('직전 기록',amount(f.raw))+row('비교군 평균 · '+f.n+'명',amount(f.prior))+
-      note('표본 '+f.exposure.toLocaleString('ko-KR')+(f.rate?'회 시도':'분 출전'));
+      note('기록 '+f.exposure.toLocaleString('ko-KR')+(f.rate?'회 시도':'분 출전'));
     const result=v.pass?'<b class="slp-good">✓ 비교에 사용</b>':'<b>검증 보류</b>';
     const error=(n)=>n==null?'—':f.rate?(100*n).toFixed(2)+'%p':n.toFixed(3);
     const scores=(key,t,rank=false)=>row(t+' '+v[key].n+'건',v[key].n?
-      (rank?[v[key].mae,v[key].base].map(z=>z.toFixed(3)).join(' / '):error(v[key].mae)+' / '+error(v[key].base)):'미확인');
+      (rank?[v[key].mae,v[key].base].map(z=>z.toFixed(3)).join(' / '):error(v[key].mae)+' / '+error(v[key].base)):'아직 없음');
     return card(esc(f.label)+(f.rate?'':' / 90분'),summary+result+
-      note('대조 '+v.n+' / '+v.total+'건 · 미확인 '+v.miss+'건 · '+v.periods+'시즌')+
+      note('대조 '+v.n+' / '+v.total+'건 · 모름 '+v.miss+'건 · '+v.periods+'시즌')+
       miniTrend(f,v.series)+(lab?details('오차와 검증 표본',note('평균 절대오차 · 모형 / 직전 기여 유지')+
         row('전체 '+v.players+'명',error(v.mae)+' / '+error(v.base))+
         scores('first','첫 관찰')+scores('short','450분 미만')+scores('young','21세 이하')+scores('top','저장 당시 상위 5명')+
@@ -959,7 +959,7 @@
     if(!p||!p.age||!(p.minutes>=900))return missing('경로 자료 부족 · 나이와 900분 이상의 관측이 필요해요.');
     const a=stats.routeCounts(p,hist),paths=stats.routes(p,hist);
     return '<div><b>이적 경로와 성장 · '+esc(p.name)+'</b>'+
-      note('비슷한 이적 '+a.movers+'명 · 잔류 '+a.stayers+'명 · 추적 실패 '+a.miss+'명 · 비교 불가 '+a.unused+'명')+'</div>'+
+      note('비슷한 이적 '+a.movers+'명 · 잔류 '+a.stayers+'명 · 추적 실패 '+a.miss+'명 · 비교 못 함 '+a.unused+'명')+'</div>'+
       (paths.length?grid(paths.map(z=>card(esc(p.lg)+' → '+esc(z.to)+' · '+esc(z.label)+'/90',
         row('잔류 '+z.stayers+'명',metric(z.stay)+' ('+metric(z.lo)+'–'+metric(z.hi)+')')+
         row('이적 '+z.movers+'명',metric(z.move)+' ('+metric(z.mlo)+'–'+metric(z.mhi)+')')+

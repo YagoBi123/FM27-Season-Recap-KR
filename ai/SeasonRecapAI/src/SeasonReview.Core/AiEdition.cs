@@ -672,32 +672,70 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
         /// Runs the tool once with the request on standard input, in an empty working folder, and
         /// returns its answer. Throws with a short reason when the tool fails or takes too long.
         /// </summary>
-        public static string Run(string engine, string prompt, int timeoutSeconds, CancellationToken cancel = default)
+        public static string Run(string engine, string prompt, int timeoutSeconds, CancellationToken cancel = default, byte[] image = null)
         {
             AiUsage.Check(); // v5.22: a reached day / month limit stops here (nothing is sent)
-            if (engine == "api") return AiApi.Ask(prompt, timeoutSeconds, cancel);
-            string said = RunTool(engine, prompt, timeoutSeconds, cancel);
-            AiUsage.Record(AiEdition.EngineLabel(engine), -1, -1, prompt, said); // the tools give no token counts: estimated
+            if (engine == "api") return AiApi.Ask(prompt, timeoutSeconds, cancel, image);
+            string said = RunTool(engine, prompt, timeoutSeconds, cancel, image);
+            AiUsage.Record(AiEdition.EngineLabel(engine), image == null ? -1 : AiUsage.Estimate(prompt) + PictureTokens, -1, prompt, said); // the tools give no token counts: estimated
             return said;
         }
 
-        private static string RunTool(string engine, string prompt, int timeoutSeconds, CancellationToken cancel)
+        /// <summary>shot-v1: about what one pasted screenshot costs (1400 × 800 at the usual one token per 750 pixels).</summary>
+        internal const int PictureTokens = 1500;
+
+        /// <summary>True when this AI can read a picture. The three tools can; an API model by its service or name.</summary>
+        public static bool Sees(string engine) => engine switch { "claude" or "codex" or "gemini" => true, "api" => AiApi.Sees(), _ => false };
+
+        /// <summary>The bytes of a pasted picture, or null when it is not a JPEG or PNG of a sensible size.</summary>
+        internal static byte[] Picture(string base64)
+        {
+            if (string.IsNullOrEmpty(base64) || base64.Length > 1400 * 1024) return null;
+            try
+            {
+                var b = Convert.FromBase64String(base64);
+                return b.Length > 100 && Mime(b) != null ? b : null;
+            }
+            catch (FormatException) { return null; }
+        }
+
+        internal static string Mime(byte[] b) =>
+            b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF ? "image/jpeg" : b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G' ? "image/png" : null;
+
+        /// <summary>The tool's arguments. A picture lies in the working folder under a name we made, never one from the page.</summary>
+        internal static string ToolArgs(string engine, string outFile, string picture) => engine switch
+        {
+            // Claude Code reads files of its own working folder in print mode once Read is allowed; nothing else is.
+            "claude" => "-p --output-format text" + (picture != null ? " --allowedTools Read" : ""),
+            // FM코리아 12-04 ("codex gave no answer (exit 1): WARNING: This thread is configured to ask a human for
+            // approval"): a user's own Codex config can ask for approval, which `codex exec` cannot give. Yagobi only
+            // wants text back, so every run is read-only and never asks. FM코리아 12-06: a user config with
+            // model_reasoning_effort="xhigh" made short pieces time out, so effort is pinned to medium.
+            // --image takes a list, so it stands before the other options, never next to the final "-".
+            "codex" => "exec " + (picture != null ? "--image \"" + picture + "\" " : "") + "--skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -c model_reasoning_effort=medium -o \"" + outFile + "\" -",
+            "gemini" => "-p \"" + (picture != null ? "Look at the picture @" + picture + " first. " : "") + "Follow the instructions given on standard input and output only the JSON.\"",
+            _ => throw new InvalidOperationException("unknown AI tool " + engine),
+        };
+
+        private static string RunTool(string engine, string prompt, int timeoutSeconds, CancellationToken cancel, byte[] image)
         {
             var exe = Find(engine) ?? throw new InvalidOperationException(engine + " is not installed");
             var work = Path.Combine(Path.GetTempPath(), "SeasonRecapAI", "work");
             Directory.CreateDirectory(work);
             string outFile = Path.Combine(work, "answer_" + Guid.NewGuid().ToString("N") + ".txt");
-            string args = engine switch
+            string picture = null;
+            if (image != null)
             {
-                "claude" => "-p --output-format text",
-                // FM코리아 12-04 ("codex gave no answer (exit 1): WARNING: This thread is configured to ask a human for
-                // approval"): a user's own Codex config can ask for approval, which `codex exec` cannot give. Yagobi only
-                // wants text back, so every run is read-only and never asks. FM코리아 12-06: a user config with
-                // model_reasoning_effort="xhigh" made short pieces time out, so effort is pinned to medium.
-                "codex" => "exec --skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -c model_reasoning_effort=medium -o \"" + outFile + "\" -",
-                "gemini" => "-p \"Follow the instructions given on standard input and output only the JSON.\"",
-                _ => throw new InvalidOperationException("unknown AI tool " + engine),
-            };
+                picture = "shot_" + Guid.NewGuid().ToString("N") + (Mime(image) == "image/png" ? ".png" : ".jpg");
+                File.WriteAllBytes(Path.Combine(work, picture), image);
+                if (engine == "claude") prompt = "먼저 Read 도구로 이 폴더의 그림 파일 " + picture + " 을 열어서 봐. 그다음 아래 지시를 따라.\n\n" + prompt;
+            }
+            try { return RunTool(engine, exe, work, outFile, ToolArgs(engine, outFile, picture), prompt, timeoutSeconds, cancel); }
+            finally { if (picture != null) try { File.Delete(Path.Combine(work, picture)); } catch (Exception) { } }
+        }
+
+        private static string RunTool(string engine, string exe, string work, string outFile, string args, string prompt, int timeoutSeconds, CancellationToken cancel)
+        {
             // v5.22 (GitHub #2): the model picked for this tool in ⚙️ AI 고르기 (empty = the tool's own default).
             string model = AiApi.CliModel(engine);
             if (model != null) args = (engine == "claude" ? "--model " : engine == "codex" ? "exec -m " : "-m ") + model + " " + (engine == "codex" ? args.Substring(5) : args);

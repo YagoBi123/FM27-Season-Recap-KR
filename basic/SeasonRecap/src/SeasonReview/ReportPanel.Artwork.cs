@@ -263,7 +263,7 @@ namespace SeasonReview
             });
         }
 
-        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true)
+        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true, bool keep = false)
         {
             if (!_textureApisChecked)
             {
@@ -288,7 +288,7 @@ namespace SeasonReview
                     texture = (Texture2D)Activator.CreateInstance(typeof(Texture2D),
                         pixels.Width, pixels.Height, TextureFormat.RGBA32, false);
                     UploadPixels(texture, pixels.Rgba);
-                    _applyPixels.Invoke(texture, _applyPixels.GetParameters().Length == 0 ? null : new object[] { false, true });
+                    _applyPixels.Invoke(texture, _applyPixels.GetParameters().Length == 0 ? null : new object[] { false, !keep });
                     return texture;
                 }
                 catch (Exception e)
@@ -361,10 +361,10 @@ namespace SeasonReview
 
         /// <summary>True when a report page is on screen (not the loading message), so its pictures can load.</summary>
         private bool PageReady() =>
-            _box != null && _body != null && (_recapMode != RecapMode.Season ||
+            _box != null && _body != null && (!SeasonSheet(_model) ||
                 (_tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null));
 
-        private Rect ArtworkViewport() => _recapMode == RecapMode.Season
+        private Rect ArtworkViewport() => SeasonSheet(_model)
             ? _tabViews[_pageIndex].contentViewport.worldBound : _box.worldBound;   // rcu-r1a: the crest sits in the period bar, outside the body
 
         private void ClearArtwork()

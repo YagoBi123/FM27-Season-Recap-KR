@@ -7,6 +7,7 @@ namespace SeasonReview.Tests
 {
     /// <summary>lab-face-v1: faces of players outside our squad are found on request, off the caller's thread,
     /// and a player with no picture stays out of the answer.</summary>
+    [Collection("fm-faces")]   // every report read sets the same folders
     public class LabFacesTests
     {
         // 1x1 PNG

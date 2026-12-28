@@ -4,8 +4,8 @@ namespace SeasonReview
     {
         private void A3Draw(UnityEngine.UIElements.VisualElement host, int index)
         {
-            _a3Hero = A3Headline(index);
-            try { A3DrawChapter(host, index); }
+            _a3Hero = _a3Mid ? null : A3Headline(index);
+            try { if (_a3Mid) A3MidChapter(host, index); else if (!A3PaintedGraph(host, index) && !A3PaintedChapter(host, index)) A3DrawChapter(host, index); }   // recap-draw-v2, v9
             finally { _a3Hero = null; }
         }
 
@@ -14,6 +14,7 @@ namespace SeasonReview
             switch (index)
             {
                 case 0:
+                    if (A3Painted(host)) break;   // recap-draw-v1: the page painted like the web, picked in 보기 설정
                     A3Board(host);
                     _a3CoverStage = A3HasStage;
                     try { A3Home(host); }

@@ -58,6 +58,7 @@ namespace SeasonReview
         public static volatile string Problem;
         public static volatile string Flags;
         internal static volatile int ReadOtherAt, TacAt, PanelAt;
+        internal static volatile bool ReportOpen;   // cup-day-v1: FM's half-time or full-time report (its team talk) is on screen
         internal static string Folder;
         internal static string _statsJson;
         internal static volatile bool _statsRequested;
@@ -112,7 +113,7 @@ namespace SeasonReview
         }
 
         private readonly record struct VersionKey(long Version, bool Report, long Html, long Full, string Problem,
-            string Compat, string Mod, bool Match, string Flags, bool Busy, bool Tactics, bool Panel);
+            string Compat, string Mod, bool Match, string Flags, bool Busy, bool Tactics, bool Panel, bool TeamReport, string Fm);
 
         // Include time-based flag expiry and compatibility changes, not just the match counter.
         internal static byte[] VersionBody(string compatibility)
@@ -128,7 +129,7 @@ namespace SeasonReview
                 // A stats, past or match publication can advance the counter before a season exists.
                 // Keep the counter intact for the producer. Never advertise an unavailable /api/live.
                 var key = new VersionKey(_json == null ? 0 : _version, _html != null, _htmlVersion, _fullVersion, Problem,
-                    compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000));
+                    compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000), ReportOpen, live ? null : FmLinkState.View);
                 if (_versionBody != null && _stamp == key) return _versionBody;
 
                 var b = new StringBuilder(256);
@@ -141,9 +142,11 @@ namespace SeasonReview
                 if (key.Version == 0) b.Append(",\"connection\":\"noCareer\"");
                 if (key.Match) b.Append(",\"match\":1");
                 if (fl != null) b.Append(",\"flags\":").Append(fl);
+                if (key.Fm != null) b.Append(",\"fm\":").Append(key.Fm); // fm-link-v1: what FM shows now
                 if (key.Busy) b.Append(",\"rb\":1");
                 if (key.Tactics) b.Append(",\"tc\":1");
                 if (key.Panel) b.Append(",\"fp\":1");
+                if (fl != null) b.Append(",\"tr\":").Append(key.TeamReport ? '1' : '0');   // cup-day-v1: 0 also tells the page that this plugin knows
                 _versionBody = Encoding.UTF8.GetBytes(b.Append('}').ToString());
                 _stamp = key;
                 return _versionBody;
@@ -252,7 +255,7 @@ namespace SeasonReview
                 var image = kind switch
                 {
                     "crest" => art.Crest,
-                    "face" => art.Face(id),
+                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? (id is uint man && (FmFaces.IsNewgen(man) || FmFaces.Wants(man)) ? null : art.Kit),   // fm-face-v2: FM's own face counts at once. face-more-v1: no kit for a newgen, it was kept as his picture and his face never got in
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(division),
                     "comp" => art.Trophy(name),
@@ -264,11 +267,12 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { EnsureDecoder(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" || kind == "trophy" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" || kind == "trophy" ? 240 : kind == "complogo" ? 360 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
                 }
             }
             catch (Exception) { png = null; }
-            if (pictures.Count < 400) pictures[key] = png;
+            if (pictures.Count < 400 && (png != null || kind is not ("face" or "club"))) pictures[key] = png;   // a missing face or crest may still come (fm-face-v2, fm-photo-v1)
+            if (png == null && kind == "face" && id is uint shown) FmFaces.First(shown);
             return png;
         }
     }

@@ -37,6 +37,7 @@ namespace SeasonReview
             public float FrameW, FrameH;
             public bool HasShape, Folded, CompactNotice, NoticeDirty, NoticeOurs;
             public string NoticeSkin;
+            public BoardArt.Line1 Line; public LineView LineView; public bool LineOn; public float LineWide, LineHigh;   // line-v1
             public VisualElement Holder, Card, HeadRow, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
             public Label Title, Sub, TagLbl, FoldLbl;
             public readonly Label[] Lines = new Label[IpMaxLines];
@@ -66,7 +67,7 @@ namespace SeasonReview
         private ArtworkImage _ipFacePending;
         private Task<(string Id, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipAsstTask;
         private string _ipAsstId, _ipAsstPendingId, _ipAsstImageKey;
-        private Texture2D _ipAsstTex;
+        private Texture2D _ipAsstTex; private ArtworkPixels _ipAsstPix;   // the pixels go into the painted 비서 picture
         private long _ipCapFaceTicks, _ipCapFaceUploads;
         private bool _pushOn, _mcardOn, _noticeOn, _capOn, _ipBroken, _ipBuiltThin, _ipBuilt720;
         private bool _hasSwitchDelay;
@@ -135,9 +136,9 @@ namespace SeasonReview
 
         private void LookInFmPush(DateTime now)
         {
-            PumpPushFaceUpload();
-            PumpAssistantFaceUpload();
-            if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) ParseInFmPushBody(now, raw);
+            using (TimeHitch("push", "faces")) { PumpPushFaceUpload(); PumpAssistantFaceUpload(); }
+            InFmPushStore.CapFace = _ipAsstTex != null ? _ipAsstId ?? "" : "";
+            if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) using (TimeHitch("push", "message")) ParseInFmPushBody(now, raw);
 
 
 
@@ -152,7 +153,7 @@ namespace SeasonReview
             }
 
             var lastPush = InFmPushStore.LastPushUtc;
-            if (lastPush == DateTime.MinValue || (now - lastPush).TotalSeconds > 10.0)
+            if (lastPush == DateTime.MinValue || (now - lastPush).TotalSeconds > 10.0 && !AnyPushHeld())
             {
                 if (_ipPendingAny) { Array.Clear(_ipPending); _ipPendingAny = false; }
                 ClearAllPushSlots(); return;
@@ -171,6 +172,7 @@ namespace SeasonReview
                 }
                 bool mvPushOn = (_moveOn || _uiThin) && !_moveBroken;
                 if (mvPushOn && (_mvPush[s].IsClosed(_ipClosedMatch) || (!string.IsNullOrEmpty(slot.Kind) && _ipClosedKinds.Contains(slot.Kind)))) { ClearPushSlot(slot); continue; }
+                if (!StepPushLine(slot, now)) continue;
                 SetPushSlotDisplay(slot, true);
             }
             // pp-side-v1 (PC 12-14): the 'tr' card (match card) moves beside the player board instead of over its header
@@ -278,6 +280,7 @@ namespace SeasonReview
                 bool hasParts = root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object;
                 var parts = hasParts ? new SkinParts(JsonStr(pt, "scorer"), JsonStr(pt, "pp"), JsonStr(pt, "top"),
                                                       JsonStr(pt, "goal"), JsonStr(pt, "cap"), JsonStr(pt, "other")) : default;
+                if (hasParts) _frameWorn = JsonStr(pt, "frame") ?? "";   // singles-v1: the frame of the 비서 picture
                 ApplyWornStyles(JsonStr(root, "set"), hasParts, parts);
 
                 // Keep the released cards and their original expiry. Do not clone
@@ -286,7 +289,7 @@ namespace SeasonReview
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (!restrict && (_boardOn || FmCaptionOn)) BindInfoPush(root, now);
                 if (_ipObject == null && !_ipPendingAny && items.GetArrayLength() == 0) return;
-                if (_ipObject != null && (_ipBuiltThin != (_uiThin && !_moveBroken) || _ipBuilt720 != (PpPanelScale() < 0.74f)))
+                if (_ipObject != null && (_ipBuiltThin != !_moveBroken || _ipBuilt720 != (PpPanelScale() < 0.74f)))
                     HideInFmPush("thin/scale switch");
 
                 for (int i = 0; i < IpSlotCount; i++) _ipSeenInPush[i] = false;
@@ -318,7 +321,7 @@ namespace SeasonReview
                     var pending = _ipPending[i];
                     if (pending.Id != null && !(pending.Item.TryGetProperty("keep", out var keep) && keep.ValueKind == JsonValueKind.True))
                         _ipPending[i] = default;
-                    if (_ipSlots[i] is not { Id: not null, Keep: false } slot) continue;
+                    if (_ipSlots[i] is not { Id: not null, Keep: false } slot || PushHeld(i)) continue;
                     ClearPushSlot(slot);
                 }
             }
@@ -419,6 +422,10 @@ namespace SeasonReview
             bool pFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[slot.Index].Folded;
             SetIpDisplay(slot.HeadRow, !_ipBuiltThin || !pFold);
             SetIpDisplay(slot.RowsWrap, !pFold && rn > 0); SetIpDisplay(slot.BodyRow, !pFold && (ln > 0 || slot.ImgEl.style.display == DisplayStyle.Flex));
+            BoardArt.Picture badge = default; string club = "";
+            if (slot.Kind == "card" && LiveMatch.MatchNow is { } match) { bool ready = LineBadges(out var hb, out var ab); badge = !ready ? default : match.mineHome ? ab : hb; club = NoEmoji(ShortClub(match.mineHome ? match.away : match.home)); }
+            var line = LineOf(item, slot.Kind, badge, club);
+            if (line?.Stamp != slot.Line?.Stamp) slot.Line = line;
             SetPushShape(slot, new PushShape(ln, rn), pFold);
         }
 
@@ -526,7 +533,7 @@ namespace SeasonReview
                         byte[] bytes = Convert.FromBase64String(b64);
                         var aimg = new ArtworkImage("image/jpeg", new Lazy<byte[]>(() => bytes));
                         _ = aimg.Bytes;
-                        return (id, aimg, ArtworkPixels.Decode(aimg, 96), (Exception)null);
+                        return (id, aimg, ArtworkPixels.Decode(aimg, 192), (Exception)null);
                     }
                 }
                 catch (Exception e) { return (id, (ArtworkImage)null, (ArtworkPixels)null, e.GetBaseException()); }
@@ -550,7 +557,8 @@ namespace SeasonReview
             var tex = aimg != null ? UploadPicture(aimg, pix, err) : null;
             if (tex == null) return;
             if (_ipAsstTex != null) try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { }
-            _ipAsstTex = tex; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
+            _ipAsstTex = tex; _ipAsstPix = pix; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
+            try { Plugin.L.LogInfo("[cap-face] picture ready " + pix?.Width + "x" + pix?.Height + (LiveMatch.LiveNow ? " in a match" : " before a match")); } catch (Exception) { }
             _ipCapFaceTicks += Stopwatch.GetTimestamp() - t0;
         }
 
@@ -584,7 +592,7 @@ namespace SeasonReview
                 var slot = _ipSlots[i];
                 if (slot?.Id == null) continue;
                 if (!topChanged) continue;
-                var look = FamilyLook("top");
+                var look = PushLook(FamilyLook("top"));
                 {
                     bool compact = slot.CompactNotice;
                     var edge = slot.NoticeOurs ? PushEdge(look) : look.OpponentEdge;
@@ -615,11 +623,11 @@ namespace SeasonReview
                 _ipDeferNoticeLook = true;
                 return Set51.Standard;
             }
-            return FamilyLook("top");
+            return PushLook(FamilyLook("top"));
         }
 
         private Color PushEdge(InFmLook look) =>
-            look.Family ? look.Accent : Set51.Club(look.ResolveClubEdge(TryGetOurClubColor()));
+            look.Family ? look.Accent : look.Id == "muk" ? Set51.Edge : Set51.Club(look.ResolveClubEdge(TryGetOurClubColor()));
 
         private void ApplyPushFramePalette(IpSlot slot, InFmLook look, Color edge, bool note)
         {
@@ -662,6 +670,7 @@ namespace SeasonReview
                     slot.TableRows[row].style.borderBottomColor = new StyleColor(look.Divider);
                 }
             }
+            if (slot.LineOn && !slot.Folded) BareFrame(card);
         }
 
         private static Color ResolveLineColor(InFmLook look, string tone) =>
@@ -717,7 +726,7 @@ namespace SeasonReview
                 var (host, docRoot, _) = CreateDocument(OwnName + "InFmPush", 2.6f, out var own);
                 _ipObject = host; _ipSettings = own; _ipRoot = docRoot;
                 _ipTrRight = 24f;
-                _ipBuiltThin = _uiThin && !_moveBroken;
+                _ipBuiltThin = !_moveBroken;
                 _ipBuilt720 = PpPanelScale() < 0.74f;
                 yield return ("push", "CreateDocument");
             }
@@ -764,6 +773,7 @@ namespace SeasonReview
                     head.Add(credit); int si = s;
                     Action<bool> onSlotFold = f => {
                         slot.Folded = f;
+                        if (slot.LineOn) DressPushLine(slot);
                         if (slot.HasShape) LayoutPush(slot, slot.FrameW, slot.FrameH);
                         if (thin) SetIpDisplay(slot.HeadRow, !f);
                         {
@@ -853,7 +863,7 @@ namespace SeasonReview
             slot.Visible = show;
             if (!show) for (int i = 0; i < IpSlotCount; i++)
                 if (ReferenceEquals(_ipSlots[i], slot)) _mvPush[i].ClearHot();
-            slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None);
+            SoftShow(slot.Holder, show);
         }
         private static void SetIpDisplay(VisualElement el, bool show) { if (el == null) return; var want = show ? DisplayStyle.Flex : DisplayStyle.None; if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want); }
 
@@ -902,10 +912,10 @@ namespace SeasonReview
                 _ipAsstTask = null;
                 _ipAsstPendingId = null;
                 if (_ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } }
-                _ipAsstTex = null; _ipAsstId = _ipAsstImageKey = null;
+                _ipAsstTex = null; _ipAsstPix = null; _ipAsstId = _ipAsstImageKey = null;
             }
             _ipObject = null; _ipSettings = null;
-            for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }
+            for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); if (_ipSlots[i] is { } gone) FreeLine(ref gone.LineView); _ipSlots[i] = null; }
         }
 
         private void LogInFmPushMinute(DateTime now)

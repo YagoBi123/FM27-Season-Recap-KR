@@ -50,7 +50,9 @@ namespace SeasonReview
                 _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = false;
                 bool ko = (_recapStrings ??= Plugin.LoadStrings())?.Code == "ko";
                 _statusSlot = false;
-                Render(WithNotice(model, (ko ? "경기 결과를 반영해 새로 고쳤어요 · " : "Updated with the latest result · ") + _lastShownAt.ToString("HH:mm")), page);
+                bool part = _partialFix;   // recap-part-v1: the first read was taken before FM had its fixtures
+                Render(WithNotice(model, (part ? ko ? "최신 기록으로 바꿨어요 · " : "Updated with the full record · " : ko ? "경기 결과를 반영해 새로 고쳤어요 · " : "Updated with the latest result · ") + _lastShownAt.ToString("HH:mm")), page);
+                PartialAgain(model);
                 var view = FreshCurrentScroll();
                 if (view != null && _freshOffset.y > 0f) Try(() => view.scrollOffset = _freshOffset);
                 _freshRestoreTicks = 3;

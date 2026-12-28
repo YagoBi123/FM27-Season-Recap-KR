@@ -17,10 +17,13 @@ function clubVault(Y,d,kind){
   if(r.v!==1||!r.clubs||typeof r.clubs!=='object'||Array.isArray(r.clubs))throw Error('unknown');
   return r
  }
- function get(){const r=root();return Object.hasOwn(r.clubs,club)?r.clubs[club]:read(legacy)}
- function raw(){const x=get();return x===null?null:JSON.stringify(x)}
- function put(value){
-  const r=root();r.clubs[club]=value;
+ function get(r=root()){return Object.hasOwn(r.clubs,club)?r.clubs[club]:read(legacy)}
+ function raw(r){const x=get(r);return x===null?null:JSON.stringify(x)}
+ function put(value,expected){
+  // Compare the exact snapshot being merged. Never reuse it across actions.
+  const r=root();
+  if(raw(r)!==expected)throw Error('changed');
+  r.clubs[club]=value;
   if(!Y.saveJson(key,r))throw Error('storage');
   return true
  }
@@ -133,12 +136,19 @@ const rating=x=>{const a=num(x?.rating??x?.avg);return a>0?a.toFixed(2):'—'};
 const jersey=(x,big=false)=>'<div class="yshirt '+(big?'big':'')+'"><b>'+esc(x?.number||'★')+'</b></div>';
 const score=x=>row(x.date.slice(5),x.home===true?'홈':x.home===false?'원정':'—',x.opp,x.gf+' – '+x.ga,({W:'승',D:'무',L:'패'})[x.res],x.comp);
 const save=(edit,msg='저장했어요.')=>{
- if(!writable()||!dlg||playing(Y.state.data)||store.lock||identity(d)!==identity(Y.state.data)||m.today!==day(Y.state.data.gameDate)){notice='기록을 보호하기 위해 저장을 중단했어요.';return false}
+ if(!writable()||!dlg||playing(Y.state.data)||store.lock||identity(d)!==identity(Y.state.data)||m.today!==day(Y.state.data.gameDate)){notice=store?.writerNotice||'기록을 보호하기 위해 저장을 중단했어요.';return false}
  try{
-  if(key(d).raw()!==store.raw||changed100(p,Y.state.data))throw Error();
-  const q={...p,date:m.today};edit(q);q.h100={...(q.h100||init100()),fixtures:fixtures()};
+  const expected=store.raw;
+  // First saves and older albums may not yet contain the displayed match.
+  const shown=fixtures(),keys=shown.concat(p.h100?.fixtures||[]);
+  if(changed100({h100:{fixtures:keys}},Y.state.data)){
+   store.lock=true;
+   notice=store.staleResult='경기 결과가 바뀌었어요. 구단 본부를 다시 열어 주세요.';
+   return false
+  }
+  const q={...p,date:m.today};edit(q);q.h100={...(q.h100||init100()),fixtures:shown};
   if(!valid(q)){notice='입력 항목을 확인하세요.';return false}
-  const s=JSON.stringify(q);key(d).put(q);store.undo=p;store.raw=s;store.p=p=q;notice=msg;return true
+  const s=JSON.stringify(q);key(d).put(q,expected);store.undo=p;store.raw=s;store.p=p=q;notice=msg;return true
  }catch(_){store.lock=true;notice='다른 창의 변경 또는 저장소 오류가 있어 읽기만 가능해요.';return false}
 };
 function office(){
@@ -153,8 +163,8 @@ function office(){
  return (lead?line('<strong>오늘의 구단　'+esc(lead[1])+'</strong>',make('arc:'+lead[2],'확인'),make('arc:desk3','오늘 요약')):'')+over('감독의 책상',m.season+'  /  '+text(d.division)+'  ·  '+m.today,line(make('wmode:panel','내 대시보드','gold'),make('tab:settings','위젯 설정')))+line(...panel)+grid(
  block('의무실',m.health.map(x=>row(x.name,pos(x),text(x.injury)||'부상',fnum(x.cond,'%'))).join('')||empty('표시된 부상 선수가 없어요.'),'부상 표시'),
  block('계약 확인',m.exp.map(x=>row(x.name,pos(x),day(x.contract))).join('')||empty('확인된 만료 예정 계약이 없어요.'),'180일 이내'),
- block('앞으로의 일정',(m.next.slice(0,6).map(x=>row(day(x.date).slice(5),x.opp,x.home===true?'홈':x.home===false?'원정':'—',x.comp)).join('')||empty('예정된 경기 없음'))+(beside?links:'')),
- block('최근 경기',r.map(score).join('')||empty('공식전 기록 대기')))+(beside?'':links)
+ block('앞으로의 일정',(m.next.slice(0,6).map(x=>row(day(x.date).slice(5),x.opp,x.home===true?'홈':x.home===false?'원정':'—',x.comp)).join('')||empty('예정된 경기가 없어요.'))+(beside?links:'')),
+ block('최근 경기',r.map(score).join('')||empty('공식전을 치르면 기록이 나와요.')))+(beside?'':links)
 }
 function people(){return group20()}
 function moments(x){
@@ -173,7 +183,7 @@ function portrait(x,type){
  const saved=p.cards.filter(v=>v.id===x.id);
  return '<div class="yportrait">'+realFace(x)+jersey(a,true)+'<div><small>'+esc(type)+'　/　'+esc(statsLabel)+'</small><h2>'+esc(x.name)+'</h2><p>'+esc([pos(a),fnum(a.age,'세'),x.y?.cohort?x.y.cohort+' 동기':''].filter(v=>v&&v!=='—').join('　·　'))+'</p></div>'+(x.archive?'':make('pin:'+x.id,p.focus===x.id?'★ 주인공 해제':'☆ 주인공 지정','gold'))+'</div>'+chronicle(x,seasonList)+(x.archive?'':stats(a))+
  grid(biography20(x),
- block('시즌별 활약',seasonList.map(l=>row(l.s,fnum(l.a,'경기'),fnum(l.g,'골'),fnum(l.x,'도움'))).join('')||empty('시즌별 구단 기록 대기')))+
+ block('시즌별 활약',seasonList.map(l=>row(l.s,fnum(l.a,'경기'),fnum(l.g,'골'),fnum(l.x,'도움'))).join('')||empty('시즌을 치르면 구단 기록이 쌓여요.')))+
  (x.leg?block('구단 통산',row(fnum(x.leg.apps,'경기'),fnum(x.leg.goals,'골'),fnum(x.leg.assists,'도움'),x.leg.first||'—',x.leg.last&&m.before(x.leg.last)?x.leg.last:'—')):'')+
  (x.archive?'':line(make('keep:명예:'+x.id,'명예 카드 보관'),make('keep:사진:'+x.id,'기념사진 보관'),make('add:'+x.id,'베스트 11에 추가'),make('tab:house','감독 자택 ▶')))+
  (saved.length?block('보관된 기록',saved.map(c=>row(c.date,c.type,fnum(c.apps,'경기'),fnum(c.goals,'골'))).join('')):'')
@@ -202,7 +212,7 @@ function museum(){
  const list=people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)),x=list.find(v=>v.id===sel.legend)||list[0];
  return over('레전드 박물관','통산 100경기 또는 50골부터 벽화 · 300경기 또는 150골부터 동상',x?hubSteps(x,true)+options('legend',list.map(v=>[v.id,v.name+' · '+star(v.leg)]),x.id,'선수 전시관'):'')+
  (x?portrait(x,'명예의 전당　·　'+star(x.leg)):empty('통산 기록에 선수 ID가 있는 선수를 전시해요.'))+
- block('작별 인사',m.away.map((a,i)=>line(row(day(a.date),label(a),a.other||a.to||a.team||a.club||'행선지 미확인'),make('bye:'+i,'작별 카드 보관'))).join('')||empty('날짜가 확인된 이적이 없어요.'))+
+ block('작별 인사',m.away.map((a,i)=>line(row(day(a.date),label(a),a.other||a.to||a.team||a.club||'행선지 모름'),make('bye:'+i,'작별 카드 보관'))).join('')||empty('날짜가 확인된 이적이 없어요.'))+
  (p.cards.length?grid(...p.cards.slice().reverse().map(souvenir)):'')
 }
 function academy(){
@@ -211,7 +221,7 @@ function academy(){
  if(!group.length)return over('유스 졸업 앨범','확인된 입단 기수와 선수 ID가 필요해요.')+make('go:youth','야고비 아카데미 ↗');
  return over('유스 졸업 앨범','기수별 1군 데뷔와 현재까지의 구단 통산 기록',options('cohort',years.map(y=>[y,y+' 기수']),year,'입단 기수'))+
  line(metric('동기',group.length+'명'),metric('데뷔 확인',group.filter(x=>m.past(x.firstApp)).length+'명'),metric('첫 골 확인',group.filter(x=>m.past(x.firstGoal)).length+'명'))+
- block(year+' 동기',group.map(x=>{const a=m.players.get(id(x))?.leg;return line(make('who:'+id(x),x.name),row(m.past(x.firstApp)?day(x.firstApp):'데뷔 미확인',m.past(x.firstGoal)?day(x.firstGoal):'첫 골 미확인',fnum(a?.apps,'경기'),fnum(a?.goals,'골')))}).join(''))
+ block(year+' 동기',group.map(x=>{const a=m.players.get(id(x))?.leg;return line(make('who:'+id(x),x.name),row(m.past(x.firstApp)?day(x.firstApp):'데뷔 모름',m.past(x.firstGoal)?day(x.firstGoal):'첫 골 모름',fnum(a?.apps,'경기'),fnum(a?.goals,'골')))}).join(''))
 }
 function house(){
  const optionsXI=people().filter(x=>!x.archive&&!p.xi.some(z=>id(z)===x.id));
@@ -249,20 +259,20 @@ function scout(){
  const box=(j,i)=>{const n=+(sel[j]??i),x=a[n];return !x?'':block(j==='left'?'후보 A':'후보 B',options(j,b,n,'영입 후보 '+j)+row('구단',x.club)+row('포지션',pos(x)||'—')+row('나이',fnum(x.age,'세'))+row('표시 가치',text(x.valueText)||text(x.value)||'—')+row('출전',fnum(x.apps,'경기'))+row('골 / 도움',fmt(x.goals)+' / '+fmt(x.assists))+row('평점',rating(x)))};
  return over('영입 비교','야고비가 전달한 스카우팅 명단과 검색 결과에서 '+a.length+'명',options('filter',[['all','모든 포지션'],...Object.entries(roles)],k,'영입 포지션'))+
  (a.length?grid(box('left',0),box('right',1)):empty('이 포지션에 표시할 후보가 없어요. 스카우팅에서 명단을 확인해 주세요.'))+
- (k!=='all'?block('현재 선수단 · '+roles[k],m.sq.filter(x=>role(x)===k).map(x=>row(x.name,pos(x),rating(x),fnum(x.apps,'경기'))).join('')||empty('분류된 선수 없음')):'')+line(make('go:scout','야고비 스카우팅 ↗','gold'),make('tab:tactics','전술 분석실'))+change20()
+ (k!=='all'?block('현재 선수단 · '+roles[k],m.sq.filter(x=>role(x)===k).map(x=>row(x.name,pos(x),rating(x),fnum(x.apps,'경기'))).join('')||empty('아직 분류된 선수가 없어요.')):'')+line(make('go:scout','야고비 스카우팅 ↗','gold'),make('tab:tactics','전술 분석실'))+change20()
 }
 function analytics(){
  const comps=[...new Set(m.games.map(x=>x.comp).filter(Boolean))],list=m.games.filter(x=>!+sel.comp||x.comp===comps[sel.comp-1]);
  const v=summary(list);
- const pane=(n,a)=>{const t=summary(a);return block(n,a.length?'<div class="yform">'+a.slice(0,10).map(x=>'<i class="'+x.res+'" title="'+esc(x.opp+' '+x.gf+'–'+x.ga)+'">'+({W:'승',L:'패',D:'무'})[x.res]+'</i>').join('')+'</div>'+row('경기당 득점',(t.gf/a.length).toFixed(2))+row('경기당 실점',(t.ga/a.length).toFixed(2))+row('무실점',a.filter(x=>x.ga===0).length+'경기')+row('2실점 이상',a.filter(x=>x.ga>=2).length+'경기'):empty('기록 없음'),form(a))};
+ const pane=(n,a)=>{const t=summary(a);return block(n,a.length?'<div class="yform">'+a.slice(0,10).map(x=>'<i class="'+x.res+'" title="'+esc(x.opp+' '+x.gf+'–'+x.ga)+'">'+({W:'승',L:'패',D:'무'})[x.res]+'</i>').join('')+'</div>'+row('경기당 득점',(t.gf/a.length).toFixed(2))+row('경기당 실점',(t.ga/a.length).toFixed(2))+row('무실점',a.filter(x=>x.ga===0).length+'경기')+row('2실점 이상',a.filter(x=>x.ga>=2).length+'경기'):empty('아직 기록이 없어요.'),form(a))};
  const top=Math.max(1,...list.flatMap(x=>[x.gf,x.ga]));
- return over('데이터 분석실',m.season+' · 확인된 공식전만 집계 · 최근 순',options('comp',[[0,'모든 대회'],...comps.map((s,i)=>[i+1,s])],sel.comp||0,'대회'))+
+ return over('데이터 분석실',m.season+' · 확인된 공식전만 셈 · 최근 순',options('comp',[[0,'모든 대회'],...comps.map((s,i)=>[i+1,s])],sel.comp||0,'대회'))+
  line(metric('전적',form(list),list.length+'경기'),metric('득점',list.length?v.gf:'—','무득점 '+list.filter(x=>x.gf===0).length+'경기'),metric('실점',list.length?v.ga:'—','장소 미확인 '+list.filter(x=>x.home==null).length+'경기'))+
  grid(pane('홈',list.filter(x=>x.home===true)),pane('원정',list.filter(x=>x.home===false)))+
  block('최근 12경기',list.slice(0,12).map(x=>'<div class="ybar"><small>'+x.date.slice(5)+'</small><b>'+esc(x.opp)+'</b><i><u style="width:'+100*x.gf/top+'%"></u></i><strong>'+x.gf+' – '+x.ga+'</strong><i><u style="width:'+100*x.ga/top+'%"></u></i></div>').join('')||empty('공식전 결과가 없어요.'),'민트 득점　/　주황 실점')+make('go:lab','야고비 데이터 랩 ↗')
 }
 function events(){
- const a=m.games.map(x=>({kind:'match',date:x.date,tag:x.comp||'공식전',title:x.opp+'전 '+x.gf+'–'+x.ga+' '+({W:'승리',D:'무승부',L:'패배'})[x.res],body:x.home===true?'홈 경기':x.home===false?'원정 경기':'장소 미확인'}));
+ const a=m.games.map(x=>({kind:'match',date:x.date,tag:x.comp||'공식전',title:x.opp+'전 '+x.gf+'–'+x.ga+' '+({W:'승리',D:'무승부',L:'패배'})[x.res],body:x.home===true?'홈 경기':x.home===false?'원정 경기':'장소 모름'}));
  for(const [k,l] of [['영입',m.arrive],['이적',m.away]])for(const x of l)a.push({date:day(x.date),tag:k,title:label(x),body:text(x.club||x.to||x.other)});
  for(const x of m.pupils.values())if(x.debut===m.season&&m.past(x.firstApp))a.push({date:day(x.firstApp),tag:'아카데미',title:x.name+' 1군 데뷔',body:text(x.cohort)});
  return a.sort((x,y)=>x.date.localeCompare(y.date))
@@ -271,7 +281,7 @@ function press(){
  const start=new Date(Date.parse(m.today)-6*864e5).toISOString().slice(0,10),a=events().filter(x=>x.date>=start).reverse(),lead=a[0],nx=m.next[0];
  return '<div class="ypaper"><div class="yphead">'+esc(m.club)+'　주간지</div><div class="ypdate">'+start+' — '+m.today+'　 /　'+esc(m.season)+'</div><h2>'+esc(lead?lead.title+(art&&['영입','이적'].includes(lead.tag)?' '+lead.tag:''):nx?nx.opp+'전 준비':'이번 주 소식 대기')+'</h2>'+
  '<p>'+esc(lead?[lead.date,lead.tag,lead.body].filter(Boolean).join(' · '):'최근 7일 동안 확인된 새 기록이 없어요.')+'</p>'+
- grid(block('이번 주 기록',a.length?a.map(x=>row(x.date.slice(5),x.tag,x.title)).join(''):empty('확인된 경기나 이적 없음')),block('다가오는 경기',m.next.slice(0,4).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('일정 대기')))+
+ grid(block('이번 주 기록',a.length?a.map(x=>row(x.date.slice(5),x.tag,x.title)).join(''):empty('아직 확인된 경기나 이적이 없어요.')),block('다가오는 경기',m.next.slice(0,4).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('일정이 잡히면 나와요.')))+
  '<div class="ypdate">'+esc(m.club)+'　·　'+esc(form(m.games.filter(x=>x.date>=start)))+'　/　확인된 경기 기준</div></div>'+make('tab:film','시즌 다큐 보기 ▶')
 }
 
@@ -665,7 +675,7 @@ function town(){
  '<div class="pt-townview"><div class="yscene" aria-label="구단의 성장과 계절을 반영한 픽셀 거리"></div>'+
  '<div class="pt-townfacts" style="--built:'+v.lv*20+'%">'+(sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직여요.</p>':'')+
  '<div class="ytalk"><b>'+esc(v.host)+'</b><span>'+esc(v.voice)+'</span>'+make('tab:press','주간지 ▶')+'</div>'+
- line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 미확인'))+
+ line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 모름'))+
  line(make('scene','도시 변경'),make('weather','계절과 조명'),make('years','구장 기록'),v.win?make('fest','우승 행사 ▶','gold'):'')+'</div></div>'
 }
 
@@ -782,21 +792,54 @@ function biography20(x){
   line('<label class="ctl20">첫 사진 · PNG, JPEG, WebP 130KB 이하<input type="file" accept="image/png,image/jpeg,image/webp" data-photo="'+x.id+'"></label>',portrait?make('photoOff:'+x.id,'사진 빼기'):'')+
   '<small>직접 넣은 사진은 최대 6명까지 기기와 야고비 세이브 백업에 포함돼요. 입력한 기념일은 공개 기록과 구별돼요.</small></details>','기록 '+facts.length+'개')
 }
+// One active selection per hub. Detached callbacks may still be queued.
+let photoJob20=null;
+function cancelPhoto20(){
+ const job=photoJob20;if(!job)return;
+ photoJob20=null;
+ const {read,img}=job;
+ read.onload=read.onerror=read.onabort=null;
+ if(read.readyState===1)read.abort();
+ if(img){img.onload=img.onerror=null;img.removeAttribute('src')}
+}
 function upload20(input){
- const f=input.files?.[0],who=input.dataset.photo,host=dlg,x=people().find(v=>v.id===who);
- if(!f||!x)return;
- if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>130000){$('#ynotice').textContent='PNG, JPEG, WebP 130KB 이하로 골라 주세요.';return}
- const read=new FileReader();
+ cancelPhoto20();
+ const f=input.files?.[0],who=input.dataset.photo,host=dlg;
+ if(!f||!host||!input.isConnected)return;
+ input.value=''; // Allow the same file to be picked again after a failed read.
+ const tell=msg=>{$('#ynotice').textContent=msg};
+ if(!writable()||store.lock){
+  tell(store.writerNotice||store.staleResult||'기록을 보호하기 위해 저장을 중단했어요.');return
+ }
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>130000){tell('PNG, JPEG, WebP 130KB 이하로 골라 주세요.');return}
+ const photos=W().photos;
+ if(photos.length>=6&&!photos.some(v=>v.id===who)){tell('첫 사진은 6명까지예요. 다른 사진을 먼저 빼 주세요.');return}
+ const x=people().find(v=>v.id===who);if(!x)return;
+ const read=new FileReader(),job=photoJob20={read};
+ const current=()=>{
+  if(photoJob20!==job)return false;
+  if(host===dlg&&input.isConnected&&input.dataset.photo===who&&writable()&&!store.lock)return true;
+  cancelPhoto20();return false
+ };
+ const fail=()=>{if(current()){cancelPhoto20();tell('사진을 읽을 수 없어요.')}};
+ read.onerror=read.onabort=fail;
  read.onload=()=>{
-  if(host!==dlg||!input.isConnected)return;
-  const img=new Image();
-  img.onerror=()=>{if(host===dlg)$('#ynotice').textContent='사진을 읽을 수 없어요.'};
-  img.onload=()=>{
-   if(host!==dlg||!input.isConnected)return;
-   if(img.naturalWidth*img.naturalHeight>12000000){$('#ynotice').textContent='사진 크기를 줄여 주세요.';return}
-   update20(w=>w.photos=w.photos.filter(v=>v.id!==who).concat({id:who,name:brief(x.name),date:m.today,url:read.result}),'첫 사진을 저장했어요.');render()
-  };img.src=read.result
- };read.readAsDataURL(f)
+  if(!current())return;
+  try{
+   const img=job.img=new Image();
+   img.onerror=fail;
+   img.onload=()=>{
+    if(!current())return;
+    const w=img.naturalWidth,h=img.naturalHeight,url=read.result;
+    cancelPhoto20();
+    if(!w||!h){tell('사진을 읽을 수 없어요.');return}
+    if(w*h>12000000){tell('사진 크기를 줄여 주세요.');return}
+    update20(world=>world.photos=world.photos.filter(v=>v.id!==who).concat({id:who,name:brief(x.name),date:m.today,url}),'첫 사진을 저장했어요.');render()
+   };
+   img.src=read.result
+  }catch(_){fail()}
+ };
+ try{read.readAsDataURL(f)}catch(_){fail()}
 }
 function group20(){
  const a=new Map(m.players);
@@ -858,7 +901,7 @@ function kitRoom20(){
 }
 function hall20(){
  const list=people(),x=list.find(v=>v.id===sel.hall)||hero()||list[0];
- return block('영구결번과 레전드 거리',(x?line(options('hall',list.map(t=>[t.id,t.name+' · '+t.id]),x.id,'기념할 선수'),field20('number','등번호',x.sq?.number||'','type="number" min="1" max="99"'),make('honor:'+x.id,'명판 걸기','gold')):empty('선수 식별자 대기'))+
+ return block('영구결번과 레전드 거리',(x?line(options('hall',list.map(t=>[t.id,t.name+' · '+t.id]),x.id,'기념할 선수'),field20('number','등번호',x.sq?.number||'','type="number" min="1" max="99"'),make('honor:'+x.id,'명판 걸기','gold')):empty('FM에서 선수를 다시 읽으면 나와요.'))+
  '<div class="kits20">'+W().honors.map((a,i)=>'<div class="honor20">'+jersey({number:a.no})+make('who:'+a.id,a.name)+make('release:'+i,sel.release===i?'해제 확인':'해제')+'</div>').join('')+'</div>'+
  empty('기념관에서만 적용해요. FM의 등번호는 그대로 유지돼요.')+line(make('tab:museum','선수 전시실'),make('tab:career','감독 명예의 전당')),'테마 기념')+
  block('구단의 얼굴',people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)).slice(0,10).map(x=>line(make('who:'+x.id,x.name),row(star(x.leg),fnum(x.leg.apps,'경기'),fnum(x.leg.goals,'골')))).join('')||empty('통산 기록이 쌓이면 전시해요.'))
@@ -873,7 +916,7 @@ function home20(){
 function trip20(){
  const l=m.all.filter(x=>x.home===false),names=[...new Set(l.map(x=>x.opp))],key=sel.station||names[0],q=l.filter(x=>x.opp===key);
  return block('원정 승차권',names.length?line(options('station',names.map(x=>[x,x]),key,'원정 상대'),metric('방문 상대',names.length+'팀'),metric('이곳에서',form(q)),make('tab:career','부임 경로'))+q.map(score).join(''):empty('장소가 원정으로 확인된 경기가 필요해요.'),'방문 구단 기준')+
- block('다음 원정',m.next.filter(x=>x.home===false).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('다음 원정 일정 대기'))+line(make('door:2','원정 호텔'),make('tab:rival','상대별 전적'))
+ block('다음 원정',m.next.filter(x=>x.home===false).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('다음 원정 일정이 잡히면 나와요.'))+line(make('door:2','원정 호텔'),make('tab:rival','상대별 전적'))
 }
 function paper20(){
  const a=years20().filter(y=>y.news.length).reverse(),h=a.find(y=>y.s===sel.paper)||a[0];
@@ -887,9 +930,9 @@ function broadcast20(){
   const max=Math.max(0,...pool.map(val));
   if(max)awards.push(metric(t,pool.filter(x=>val(x)===max).map(x=>x.name).join(' · '),fmt(max)+u))
  }
- return grid(block('킥오프 프리뷰',nx?intro20(m.club+'　×　'+nx.opp,day(nx.date)+' · '+(nx.comp||'예정 경기'))+row('우리 팀 최근 5경기',form(a.slice(0,5)))+row('맞대결',form(past))+make('tab:tactics','전술 준비'):empty('상대 발표 대기')),
- block('경기 후 리포트',game?options('air',a.map((x,i)=>[i,x.date+' · '+x.opp]),sel.air||0,'경기 선택')+intro20(game.gf+'  –  '+game.ga+'　'+({W:'승리',D:'무승부',L:'패배'})[game.res],game.opp+' · '+game.comp)+row('실점',game.ga?game.ga+'골':'무실점')+make('replay20:'+a.indexOf(game),'결과 영상 ▶'):empty('공식전 대기')))+
- block('시즌 어워즈',awards.length?line(...awards):empty('집계 가능한 선수 기록 대기'),'공개된 현재 선수단 · 평점은 5경기 이상')+
+ return grid(block('킥오프 프리뷰',nx?intro20(m.club+'　×　'+nx.opp,day(nx.date)+' · '+(nx.comp||'예정 경기'))+row('우리 팀 최근 5경기',form(a.slice(0,5)))+row('맞대결',form(past))+make('tab:tactics','전술 준비'):empty('상대가 정해지면 나와요.')),
+ block('경기 후 리포트',game?options('air',a.map((x,i)=>[i,x.date+' · '+x.opp]),sel.air||0,'경기 선택')+intro20(game.gf+'  –  '+game.ga+'　'+({W:'승리',D:'무승부',L:'패배'})[game.res],game.opp+' · '+game.comp)+row('실점',game.ga?game.ga+'골':'무실점')+make('replay20:'+a.indexOf(game),'결과 영상 ▶'):empty('공식전을 치르면 나와요.')))+
+ block('시즌 어워즈',awards.length?line(...awards):empty('선수 기록을 기다리는 중'),'공개된 현재 선수단 · 평점은 5경기 이상')+
  line(make('tab:stats','대회별 분석'),make('door:10','영화관으로'),make('tab:film','시즌 다큐 ▶','gold'))
 }
 function cinema20(){
@@ -898,7 +941,7 @@ function cinema20(){
  block('기억에 남는 경기',m.games.map((v,i)=>({v,i})).sort((a,b)=>b.v.gf+b.v.ga-a.v.gf-a.v.ga).slice(0,8).map(({v,i})=>line(make('replay20:'+i,'▶'),score(v))).join('')||empty('공식전 기록이 필요해요.'),'총 득점 순 · 기록 영상')
 }
 function showRoom20(i){
- return [fans20,kitRoom20,()=>grid(block('원정 준비',m.next.filter(x=>x.home===false).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('예정된 원정 없음')),block('최근 원정 성적',m.games.filter(x=>x.home===false).slice(0,6).map(score).join('')||empty('공식 원정 경기 대기')))+line(make('door:5','원정 승차권'),make('tab:tactics','전술판'),make('door:9','프리뷰')),hall20,academy,trip20,paper20,home20,()=>block('홈구장 연표',years20().slice().reverse().map(y=>row(y.s,y.stad||'홈구장',fnum(y.cap,'석'),fnum(y.avg,'명'))).join('')+line(make('tab:stats','홈 분석'),art?make('tab:town','증축 시연'):''),'수용 인원 · 평균 관중'),broadcast20,cinema20,office][i]()
+ return [fans20,kitRoom20,()=>grid(block('원정 준비',m.next.filter(x=>x.home===false).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('예정된 원정이 없어요.')),block('최근 원정 성적',m.games.filter(x=>x.home===false).slice(0,6).map(score).join('')||empty('공식 원정 경기를 치르면 나와요.')))+line(make('door:5','원정 승차권'),make('tab:tactics','전술판'),make('door:9','프리뷰')),hall20,academy,trip20,paper20,home20,()=>block('홈구장 연표',years20().slice().reverse().map(y=>row(y.s,y.stad||'홈구장',fnum(y.cap,'석'),fnum(y.avg,'명'))).join('')+line(make('tab:stats','홈 분석'),art?make('tab:town','증축 시연'):''),'수용 인원 · 평균 관중'),broadcast20,cinema20,office][i]()
 }
 function venue20(){
  const i=+sel.door,clock=day20();
@@ -1134,7 +1177,7 @@ function dashboard20(){
  return over('내 대시보드','카드를 끌어서 순서를 바꾸거나 목록에서 다른 항목을 고르세요.',line(options('layout',[['auto','자동'],['compact','노트북'],['desk','데스크톱'],['wide','와이드']],W().layout,'대시보드 배치'),make('side20','보조 화면 열기')))+tiles20()+
  grid(block('포지션별 비교',options('comparePos',Object.entries(roles),k,'선수 포지션')+(u&&v?line(select('x1',u),select('x2',v))+row('선수',u.name,v.name)+[['나이','age'],['출전','apps'],['골','goals'],['도움','assists']].map(([t,n])=>row(t,fmt(u.sq[n]),fmt(v.sq[n]))).join('')+row('평점',rating(u.sq),rating(v.sq))+line(make('who:'+u.id,'첫 선수 기록'),make('need:'+k,'영입 비교')):empty('같은 포지션 두 명의 기록이 필요해요.'))),
  block('세대교체와 계약',roleKeys.map(key=>{const l=ages.filter(x=>role(x)===key),young=l.filter(x=>x.age<=23).length,old=l.filter(x=>x.age>=30).length,exp=m.exp.filter(x=>role(x)===key).length;
- return '<div class="age20"><b>'+key+'</b><i><u style="width:'+young*100/(l.length||1)+'%"></u><em style="width:'+old*100/(l.length||1)+'%"></em></i><span>'+young+' / '+old+' / '+exp+'명</span>'+make('need:'+key,old>young||exp?'후계자 검토':'후보 보기')+'</div>'}).join('')+empty('왼쪽부터 23세 이하, 30세 이상, 180일 이내 만료예요. 나이 미확인 선수는 연령 집계에서 제외해요.'),'30세 이상 '+group.length+'명'))+
+ return '<div class="age20"><b>'+key+'</b><i><u style="width:'+young*100/(l.length||1)+'%"></u><em style="width:'+old*100/(l.length||1)+'%"></em></i><span>'+young+' / '+old+' / '+exp+'명</span>'+make('need:'+key,old>young||exp?'후계자 검토':'후보 보기')+'</div>'}).join('')+empty('왼쪽부터 23세 이하, 30세 이상, 180일 이내 만료예요. 나이를 모르는 선수는 나이 계산에서 빼요.'),'30세 이상 '+group.length+'명'))+
  block('계약 달력',m.exp.slice().sort((a,b)=>String(a.contract).localeCompare(String(b.contract))).map(x=>row(x.name,pos(x),day(x.contract),Math.round((Date.parse(day(x.contract))-Date.parse(m.today))/86400000)+'일 남음')).join('')||empty('180일 내 만료되는 계약이 없어요.'))
 }
 function change20(){
@@ -1157,7 +1200,7 @@ function movement20(){
  }).join('')+'</svg>'+row('소유 고립',assess14(b).alone.length+'명','미소유 고립',assess14(a).alone.length+'명')+
  line(options('fixture20',g.map((x,i)=>[i,x.date+' '+x.opp]),sel.fixture20||0,'경기 선택'),g.length?make('sheet20','현재 두 배치를 이 경기에 기록','gold'):'',make('tab:scout','보강 후보'))+
  W().sheets.slice().reverse().map((t,i)=>line(row(t.date,t.opp,t.score,t.plan),make('readSheet:'+i,sel.sheet===i?'배치 두 개 불러오기 확인':'다시 보기'))).join('')+
- empty('경기별 배치는 감독이 수동으로 남긴 실험 기록이에요. 불러오면 해당 포메이션의 현재 두 배치를 교체해요.'),sel.reverse?'수비 전환':'공격 전환')
+ empty('경기별 배치는 감독이 수동으로 남긴 실험 기록이에요. 불러오면 그 포메이션의 현재 두 배치를 교체해요.'),sel.reverse?'수비 전환':'공격 전환')
 }
 function recap20(){
  const all=years20(),years=all.slice(-10),count=years.reduce((n,y)=>n+y.t.length,0),first=years[0],last=years.at(-1);
@@ -1207,7 +1250,7 @@ function world20(){
 function health20(){
  return over('성능과 기록 보호','FPS는 이 화면이 열려 있을 때만 짧게 측정해요.',make('measure20','2초 측정'))+
  line(metric('화면 갱신율',sel.fps||'—','브라우저 프레임'),metric('JS 메모리',sel.heap||'—','브라우저가 제공할 때'),metric('구단 기록','저장 공간 약 '+Math.ceil(new Blob([store.raw||'']).size/1024).toLocaleString('ko-KR')+' KB'))+
- block('안전 모드',line(make('safe20',W().safe?'안전 모드 해제':'안전 모드 켜기','gold'),make('tab:settings','설정'))+empty('안전 모드에서는 거리 움직임, 사진 불러오기, 자동 앨범 갱신과 음악을 쉬어 갑니다. 손상된 저장소는 덮어쓰지 않아요.'))+
+ block('안전 모드',line(make('safe20',W().safe?'안전 모드 해제':'안전 모드 켜기','gold'),make('tab:settings','설정'))+empty('안전 모드에서는 거리 움직임, 사진 불러오기, 자동 앨범 갱신과 음악을 쉬어 가요. 손상된 저장소는 덮어쓰지 않아요.'))+
  empty('감독의 기록은 야고비의 세이브별 백업으로 관리해요.')
 }
 function read20(){
@@ -1341,7 +1384,7 @@ function cost100(){
 }
 function controls100(){
  return '<details id="cost100"><summary>전송 자료 선택 · 역할별 사용 기록</summary>'+line(...Object.entries(buckets100).map(([k,l])=>'<label><input type="checkbox" data-scope="'+k+'" '+(sel['scope_'+k]!==false?'checked':'')+'> '+l+'</label>'))+
- '<small>부분을 선택 해제하면 해당 묶음을 뺍니다. 연감·특집에도 구단과 선수 정보가 포함될 수 있어요. 전부 해제하면 질문과 지시문만 보냅니다. 자료 확인으로 실제 내용을 보세요. 이어 묻기는 직전 답변을 포함해요.</small><p id="est100"></p><p id="meter100"></p><small>이 창에서 발송을 시도한 횟수예요. 입력은 UTF-8 바이트의 절반, 답변 여유분은 강도별 320·800·1,700토큰으로 추정해요. 실제 집계와 한도는 야고비 사용량을 확인하세요.</small></details>'
+ '<small>부분을 선택 해제하면 그 묶음을 빼요. 연감·특집에도 구단과 선수 정보가 포함될 수 있어요. 전부 해제하면 질문과 지시문만 보냅니다. 자료 확인으로 실제 내용을 보세요. 이어 묻기는 직전 답변을 포함해요.</small><p id="est100"></p><p id="meter100"></p><small>이 창에서 발송을 시도한 횟수예요. 입력은 UTF-8 바이트의 절반, 답변 여유분은 강도별 320·800·1,700토큰으로 추정해요. 실제 집계와 한도는 야고비 사용량을 확인하세요.</small></details>'
 }
 function bindAI100(){
  const field=$('#question20'),panel=$('#cost100');if(!field||!panel)return;
@@ -1697,18 +1740,37 @@ function writable(){
  return !!(writer&&dlg&&!playing(Y.state.data)&&stamp===identity(Y.state.data)+day(Y.state.data.gameDate)+Y.state.data.season)
 }
 function ready100(){
- const host=dlg;writer=true;
- if(!navigator.locks?.request||!Y.loadMod)return;
+ const host=dlg;
  writer=false;
- navigator.locks.request('yagobi-write-'+key(d).key,{ifAvailable:true},async l=>{
+ const deny=reason=>{
   if(dlg!==host)return;
-  if(!l){$('#ynotice').textContent='다른 창에서 편집 중이에요. 이 창은 읽기 전용이에요.';return}
-  writer=true;if(W().track&&!W().safe&&!store.lock){remember20(true);render()}
-  await new Promise(ok=>release100=ok)
- }).catch(()=>{if(dlg===host){writer=false;$('#ynotice').textContent='편집 권한을 확인할 수 없어 읽기 전용이에요.'}})
+  writer=false;
+  store.writerNotice=reason;
+  host.setAttribute('aria-label','야고비 구단 본부 · 읽기 전용');
+  $('#ynotice').textContent=reason
+ };
+ const failed=()=>deny('편집 권한 확인 실패 · 읽기 전용');
+ try{
+  const locks=navigator.locks;
+  if(!locks?.request||!Y.loadMod){writer=true;return}
+  locks.request('yagobi-write-'+key(d).key,{ifAvailable:true},async l=>{
+   if(dlg!==host||playing(Y.state.data))return;
+   if(!l)return deny('읽기 전용 · 다른 편집 창을 닫고 본부를 다시 열어 주세요.');
+   // A previous owner may have committed between open and lock acquisition.
+   if(key(d).raw()!==store.raw)return deny('기록 변경 · 읽기 전용 · 본부를 다시 열어 주세요.');
+   writer=true;
+   if(W().track&&!W().safe&&!store.lock){remember20(true);render()}
+   await new Promise(ok=>release100=ok)
+  }).catch(failed)
+ }catch(_){failed()}
+}
+// Only the selected row needs its full record. Other menus use the full API.
+function vaultRows100(rows,selected){
+ return rows.map((entry,i)=>i===selected?entry:
+  {name:entry.name,other:entry.other,q:{date:entry.q?.date}})
 }
 function vault100(){
- const slot=slotKey(),v=key(d),db=v.root(),raw=v.raw(),q=raw===null?null:JSON.parse(raw);
+ const slot=slotKey(),v=key(d),db=v.root(),raw=v.raw(db),q=raw===null?null:JSON.parse(raw);
  if(db.archives!==undefined&&(!db.archives||typeof db.archives!=='object'||Array.isArray(db.archives)))throw Error();
  const a=db.archives?.[slot]||[];
  if(!Array.isArray(a)||a.some(s=>!s||typeof s.name!=='string'||typeof s.q!=='object'))throw Error();
@@ -1716,13 +1778,33 @@ function vault100(){
   try{const [career,club]=JSON.parse(k);return k!==slot&&career===d.career&&typeof club==='string'&&valid(c)?[{name:club,q:c,other:true}]:[]}catch(_){return []}
  });
  const token=JSON.stringify(db);
+ if(sel.arc==='vault'){
+  // The first click redraws the list. Keep confirmation bound to the
+  // previously displayed snapshot, not just the button or row number.
+  const at=Number(sel.zVault||0),prior=store.vaultView;
+  if(!Number.isInteger(at)||at<0||at>a.length+clubs.length||
+     (sel.pending100&&(!prior||prior.token!==token||prior.raw!==raw||prior.at!==at))){
+   delete sel.pending100;
+   sel.zVault='0';
+   notice='기록이 바뀌었어요. 다시 선택해 주세요.'
+  }
+  store.vaultView={token,raw,at:Number(sel.zVault||0)}
+ }
  function swap(target,name,index=-1){
-  if(!writable()||store.raw!==raw||v.raw()!==raw||JSON.stringify(v.root())!==token)throw Error('동시 변경 또는 읽기 전용');
+  if(store.staleResult)throw Error(store.staleResult);
+  if(!writable()||store.raw!==raw)throw Error('동시 변경 또는 읽기 전용');
   if(!target||!valid(target)||conflict(target))throw Error('이 날짜와 호환되는 기록을 선택하세요.');
-  const rest=a.filter((_,i)=>i!==index);
+  // The dialog can outlive a same-day result refresh. Check both histories only at commit.
+  const keys=fixtures().concat(target.h100?.fixtures||[]);
+  if(changed100({h100:{fixtures:keys}},Y.state.data))throw Error('경기 결과가 바뀌었어요. 구단 본부를 다시 열어 주세요.');
+  // Never persist menu rows. Rebuild from the fresh root after the full
+  // conflict check, so this callback need not hold every parsed branch.
+  const current=v.root();
+  if(v.raw(current)!==raw||JSON.stringify(current)!==token)throw Error('동시 변경 또는 읽기 전용');
+  const rest=(current.archives?.[slot]||[]).filter((_,i)=>i!==index);
   if(q)rest.push({name:name||'보관 '+(q.date||m.today),q});
   if(rest.length>8)throw Error('분기는 8개까지 보관할 수 있어요.');
-  const out={...db,archives:{...db.archives,[slot]:rest},clubs:{...db.clubs,[slot]:target}};
+  const out={...current,archives:{...current.archives,[slot]:rest},clubs:{...current.clubs,[slot]:target}};
   if(!Y.saveJson(v.key,out))throw Error('저장 공간을 확인하세요.');
   const next=load(d);store=next;p=next.p;sel={arc:'vault',zVault:'0'};notice='원본을 보관하고 전환했어요.'
  }
@@ -1882,8 +1964,14 @@ function valid30(p){
   return ({build:idx(r,4)&&a.length===1,tie:a.length===5&&wid(a[0])&&(!a[1]||wid(a[1]))&&idx(a[2],6),fan:a.length===4&&(!a[0]||wid(a[0])),hall:wid(r)&&a.length===2,room:a.length===5&&idx(a[0],3)&&a.slice(1).every(x=>idx(x,7)),dna:a.length===5&&['','low','high'].includes(a[2])&&(!a[3]||wid(a[3]))&&a.slice(0,2).every(x=>!x||/^[3-5](-[1-6]){2,4}$/.test(x)),pin:a.length===1&&idx(a[0],26)&&+a[0]>0,rank:a.length===3&&/^\d+$/.test(a[2]),end:a.length===1})[k]
  })
 }
+function vaultMenu100(){
+ const view=vault100();
+ if(sel.arc!=='vault')return view;
+ const row=Number(sel.zVault||0)-1;
+ return {...view,a:vaultRows100(view.a,row),clubs:vaultRows100(view.clubs,row-view.a.length)}
+}
 function draw30(){
- archive=Y.mods.archive30.create({m,d,p,sel,aiPanel7:!!d.ai?.edition,role200:role,board4:board,shape4:assess14,cleanup200:fn=>{const old=dispose;dispose=()=>{old();fn()}},pid:id,init:init100,vault:vault100,monitor:monitor100,rollback:()=>{if(store.undo){const last=store.undo;if(save(q=>{for(const k of Object.keys(q))delete q[k];Object.assign(q,last,{date:m.today})},'직전 변경을 취소했어요.'))store.undo=null}},people,life20,years20,day,fmt,esc,arr,num,summary,form,make,options,row,block,line,grid,empty,metric,brief,tint,$,save,realFace,art,info:x=>notice=x,
+ archive=Y.mods.archive30.create({m,d,p,sel,aiPanel7:!!d.ai?.edition,role200:role,board4:board,shape4:assess14,cleanup200:fn=>{const old=dispose;dispose=()=>{old();fn()}},pid:id,init:init100,vault:vaultMenu100,monitor:monitor100,rollback:()=>{if(store.undo){const last=store.undo;if(save(q=>{for(const k of Object.keys(q))delete q[k];Object.assign(q,last,{date:m.today})},'직전 변경을 취소했어요.'))store.undo=null}},people,life20,years20,day,fmt,esc,arr,num,summary,form,make,options,row,block,line,grid,empty,metric,brief,tint,$,save,realFace,art,info:x=>notice=x,
  film:(a,title)=>{if(!a.length)return;delete sel.arc;delete sel.decade;delete sel.replay;delete sel.filmId;delete sel.aiTopic;sel.careerFilm=a;sel.cutName=title;tab='film';sel.frame=0;sel.play=false}});
  return archive.view()
 }
@@ -2014,6 +2102,7 @@ function change(k,n){
 }
 let dispose=()=>{};
 function render(...args){
+ cancelPhoto20();
  try{draw20(...args)}catch(err){
   console.warn('Club rendering failed',err);stop20();endScore20();dispose();dispose=()=>{};
   if(dlg)$('main').innerHTML=make('arc:access','화면·점검')+empty('이 화면의 자료를 열 수 없어요.')+line(make('safe20','안전 모드 전환'),make('tab:hero','선수 일지'),make('exit','닫기'))
@@ -2021,11 +2110,12 @@ function render(...args){
 }
 function draw20(top=0,a='',k=''){
  stop20();
+ if(sel.arc!=='vault')delete store.vaultView;
  dispose();dispose=()=>{};
  skin100();archive=null;const body=sel.arc?draw30():({town,world:world20,office,hero:person,museum,class:academy,house,rival,tactics,scout,stats:analytics,press,film,career,settings})[tab]();
  hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
- $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice;
+ $('#ynotice').textContent=store.writerNotice||store.staleResult|| (store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice);
  if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
  if(tab==='career'){
   const map=$('#ygeo');
@@ -2039,6 +2129,7 @@ function draw20(top=0,a='',k=''){
  focus?.focus({preventScroll:true});$('nav .sel')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function close(){
+ cancelPhoto20();
  ++ticket;archive=null;release100?.();release100=null;follow100();const old=dlg;dlg=null;if(!old)return;dispose();dispose=()=>{};
  stop20();endScore20();old.close();old.remove();m=d=p=store=sel=null;notice='';stamp='';
  if(back?.isConnected)back.focus({preventScroll:true});back=null;
@@ -2064,7 +2155,7 @@ return {open,sync,close,load,playing,identity,active:()=>!!dlg,inspect:data}
 
 function style(){
  if(document.getElementById('town20sheet'))return;
- const el=document.createElement('style');el.id='town20sheet';el.textContent="#y13{--bg:#1c142a;--panel:#30203e;--line:#594363;--mut:#cbb9d6;--fg:#fff4df;--acc:#ffdb88;--mint:#8ee4be;--face:PT11,sans-serif;--shirt:#852541;--bad:#ff997a;box-sizing:border-box;background:var(--bg);color:var(--fg);border:3px solid var(--acc);border-radius:7px;width:min(1170px,95vw);height:min(850px,93vh);max-height:95vh;max-width:96vw;padding:0;margin:auto;font:500 clamp(14px,1.03vw,18px)/1.5 system-ui,\"Noto Sans CJK KR\",sans-serif;box-shadow:0 0 0 5px #24132a,0 30px 100px #10051480;color-scheme:dark;text-align:left}\n#y13[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}\n#y13::backdrop{background:#110820ae}\n#y13.yink{--bg:#101722;--panel:#1a2331;--line:#334158;--mut:#b1c0cf;--acc:#ffc771;--mint:#89e2d2;--face:system-ui,sans-serif;--fg:#f7f7f4;border:1px solid var(--line);border-radius:15px;box-shadow:0 24px 90px #100818a8}\nhtml[data-uiskin=\"claude-claret\"] #y13.yink{--acc:#ffadac;--panel:#202740}\n#y13 *{box-sizing:border-box;min-width:0}\n#y13 :is(header,nav,main,article,section){position:static;display:block;float:none;width:100%;height:auto;max-width:none;margin:0;border-radius:0;min-height:0;color:inherit;transform:none;box-shadow:none}\n#y13 header,#y13 nav,#y13 .yl,#y13 .ytitle,#y13 .ytalk,#y13 .yportrait{display:flex;align-items:center;gap:.75em;flex-wrap:wrap}\n#y13 header{padding:.85em 1.3em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;justify-content:space-between}\n#y13 header div{display:flex;gap:1.2em;align-items:center;flex-wrap:wrap}\n#y13 header b{font:700 1.35em var(--face);overflow-wrap:anywhere}\n#y13 header small:first-child{color:var(--acc);letter-spacing:.07em;font:700 .94em monospace}\n#y13 #ynotice{flex:1;font-size:.9em;color:var(--mint);text-align:center}\n#y13 nav{gap:.24em;padding:.56em .9em;border-bottom:1px solid var(--line);justify-content:space-between}\n#y13 :is(button,select,textarea){font:inherit;letter-spacing:normal;font-weight:650;border-radius:5px;border:1px solid var(--line);color:var(--fg);background:var(--panel);padding:.48em .85em;cursor:pointer;text-align:center;line-height:1.42;box-shadow:none;width:auto;height:auto;min-height:2.36em;white-space:normal;overflow-wrap:anywhere}\n#y13 select{max-width:100%;text-align:left}\n#y13 nav button{font:600 1em var(--face);padding:.34em .55em;border-color:transparent;background:transparent;color:var(--mut)}\n#y13 :is(button,select):hover{border-color:var(--acc);color:var(--acc);background:var(--bg)}\n#y13 button:is(.sel,.gold){background:var(--acc);color:#271832}\n#y13 :focus-visible,#yc13:focus-visible{outline:3px solid var(--mint,#81eebe);outline-offset:2px}\n#y13 main{padding:1em 1.3em 1.6em;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) var(--bg)}\n#y13 main>*+*,#y13 .yc>.yl+.yl{margin-top:.85em}\n#y13 .ytitle{justify-content:space-between}\n#y13 :is(h2,h3,p,small){padding:0;margin:0;background:none;line-height:1.5;color:inherit;overflow-wrap:anywhere;word-break:keep-all;letter-spacing:0;text-shadow:none}\n#y13 h2{font:700 1.75em/1.38 var(--face);color:var(--acc)}\n#y13 h3{display:flex;align-items:center;justify-content:space-between;gap:.5em;font-weight:750;font-size:1.1em;line-height:1.45;padding-bottom:.65em}\n#y13 small,#y13 p{color:var(--mut);font-size:.94em;font-weight:500}\n#y13 p{margin-top:.25em}\n#y13 .yg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9em}\n#y13 :is(.ym,.yc,.ytalk,.yportrait,.yphoto,.yroute,.ypitch){background:var(--panel);padding:1.05em 1.2em;border:1px solid var(--line);border-radius:7px}\n#y13 .ym{display:grid;align-content:center;gap:.2em;flex:1;min-width:7em;border-top:3px solid var(--mint);padding:.8em 1em}\n#y13 .ym strong{font-size:1.45em;color:var(--fg);overflow-wrap:anywhere}\n#y13 .ytile{padding:0;border:1px solid transparent;flex:1;text-align:left;min-width:11em;align-self:stretch}\n#y13 .ytile .ym{height:100%}\n#y13 .ytile:hover{border-color:var(--acc)}\n#y13 .yr{display:flex;align-items:center;justify-content:space-between;gap:.7em;padding:.6em .1em;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;flex:1;overflow-wrap:anywhere;line-height:1.4}\n#y13 .yr span:first-child{font-weight:700}\n#y13 .yr span:last-child{color:var(--mint);text-align:right}\n#y13 .yportrait{padding:1.3em;background:linear-gradient(120deg,var(--shirt) -70%,var(--panel) 75%);gap:1.5em}\n#y13 :is(.yportrait,.ytalk)>:nth-child(2){flex:1}\n#y13 .yportrait h2{font-size:2.2em;color:var(--fg)}\n#y13 .yshirt{display:grid;place-items:center;width:4.7em;height:4.8em;font:bold 1em monospace;flex:none;clip-path:polygon(31% 0,42% 0,45% 7%,55% 7%,58% 0,69% 0,100% 16%,90% 45%,77% 40%,77% 100%,23% 100%,23% 40%,10% 45%,0 16%);background:linear-gradient(transparent 0 36%,#ffdf8f 36% 41%,transparent 41% 93%,#ffdf8f 93%),linear-gradient(90deg,#e5a953 7%,var(--shirt) 7% 24%,#fff3c7 24% 30%,var(--shirt) 30% 70%,#fff3c7 70% 76%,var(--shirt) 76% 93%,#e5a953 93%);color:white}\n#y13 .yshirt b{font:bold 1.43em monospace;color:#fff7dc;text-shadow:1px 2px 0 #170c1e,-1px -1px 0 #170c1e}\n#y13 .yshirt.big{font-size:1.55em}\n#y13 .yphoto{display:flex;align-items:center;gap:1.2em;border:5px solid #fceccd;background:linear-gradient(125deg,#8778a0 -35%,var(--panel) 55%)}\n#y13 .yphoto>div+div{flex:1}\n#y13 .ycups,#y13 .yxi,#y13 .yroute,#y13 .yform{display:flex;gap:.65em;align-items:center;flex-wrap:wrap}\n#y13 .ycups>div,#y13 .yxi button,#y13 .yroute>div{display:grid;justify-items:center;gap:.65em;padding:.9em .75em;background:var(--bg);border-bottom:4px solid var(--line);border-radius:4px}\n#y13 .ycups i{display:block;height:3.6em;width:3.8em;background:linear-gradient(90deg,#ffd666,#df853f 30%,#ffe3a4,#ffd56c 80%,#995327);clip-path:polygon(0 7%,20% 7%,20% 0,80% 0,80% 7%,100% 7%,94% 41%,72% 45%,56% 65%,56% 84%,79% 87%,79% 100%,21% 100%,21% 87%,44% 84%,44% 65%,28% 45%,6% 41%)}\n#y13 .yroute{background:repeating-linear-gradient(0deg,transparent 0 22px,#7398a21d 22px 23px),repeating-linear-gradient(90deg,transparent 0 22px,#7398a21d 22px 23px),#233945}\n#y13 .yroute>div{border-bottom-color:var(--mint)}\n#y13 .ypitch{display:grid;gap:.35em;min-height:22em;background:radial-gradient(circle at center,transparent 0 13%,#99d4b7 13% 13.45%,transparent 13.6%),linear-gradient(transparent 49.8%,#99d4b7 49.8% 50.2%,transparent 50.2%),repeating-linear-gradient(#1f6655 0 10%,#216f58 10% 20%);outline:2px solid #99d4b7;outline-offset:-9px}\n#y13 .ypitch>div{display:flex;align-items:center;justify-content:space-around}\n#y13 .ypitch button{display:grid;justify-items:center;min-width:4em;font-size:.93em;background:#1a2635;border-color:#ffffff70}\n#y13 .ypitch .warn{background:#862c44}\n#y13 .ydepth{display:flex;text-align:left;gap:1em;width:100%;align-items:center;font-size:.96em;border-width:0 0 1px;border-radius:0;padding:.65em 0}\n#y13 .ydepth b{min-width:2.5em;color:var(--acc)}\n#y13 .ydepth span{flex:1}\n#y13 .ydepth em{color:var(--mint);font-style:normal}\n#y13 .ydepth .bad{color:var(--bad)}\n#y13 .yform i{padding:.2em .5em;color:#17242d;background:#d9ceab;font-style:normal;font-weight:bold;border-radius:3px}\n#y13 .yform i.W{background:var(--mint)}\n#y13 .yform i.L{background:var(--bad)}\n#y13 .ybar{display:grid;grid-template-columns:4em minmax(6em,1fr) 1.6fr 4em 1.6fr;align-items:center;gap:.6em;font-size:.95em;margin-top:.5em;text-align:center}\n#y13 .ybar b{text-align:left;overflow-wrap:anywhere}\n#y13 .ybar i{background:var(--bg);height:.7em}\n#y13 .ybar u{display:block;height:100%;background:var(--mint);margin-left:auto}\n#y13 .ybar i:last-child u{background:var(--bad);margin-left:0}\n#y13 .ypaper{padding:1.5em;background:#f6edd5;color:#322638;--line:#ae9779;--mut:#604a45;--mint:#703a2e;--panel:transparent;--acc:#862f33}\n#y13 .yphead{font:900 2.5em/1.4 Georgia,serif;text-align:center;border-block:4px double currentColor;padding:.25em}\n#y13 .ypaper h2{margin:1em auto .2em;font-size:2em}\n#y13 .ypaper .yg{margin:1em auto;border-block:2px solid currentColor}\n#y13 .ypaper .yc{border:0}\n#y13 .ypdate{font:600 1em/2 monospace;text-align:center}\n#y13 .yframe{display:grid;align-content:center;justify-items:center;min-height:15em;color:#ffedce;text-align:center;padding:2em;background:linear-gradient(110deg,#171526,#351f35 75%,var(--shirt));border-block:10px dashed #090614}\n#y13 .yframe h2{font-size:2.5em;margin:.45em 0}\n#y13 input[type=range]{width:100%;accent-color:var(--acc)}\n\n#y13 .yb,#y13 .ytalk b{color:var(--acc)}\n#y13 .yc .yl b{width:2em}\n#y13 .yslots{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em}\n#y13 main .yslots{margin-top:.48em}\n#y13 .ytalk{padding:.64em 1.1em}\n@media(max-width:900px){#y13 .yg{grid-template-columns:1fr}#y13 nav{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#y13 nav button{flex:none}#y13 header small{display:none}#y13 .yr{flex-wrap:wrap}#y13 main{padding:.7em}#y13 h2{font-size:1.3em}#y13 .ym{min-width:9em}#y13 .ydepth{gap:.5em}}\n@media(min-width:1950px) and (min-height:1100px){#y13{width:1500px;height:1050px;font-size:20px}}\n@media(max-height:790px){#y13{font-size:14px;height:95vh}#y13 header{padding:.5em 1em}#y13 main{padding:.6em 1em}#y13 main>*+*{margin-top:.65em}#y13 .ym{padding:.5em .9em}#y13 nav{padding:.32em 1em}}\n#y13 #ygeo{width:100%;display:block;cursor:crosshair;margin:.75em auto 0;background:repeating-linear-gradient(0deg,transparent 0 22px,#7398a21d 22px 23px),repeating-linear-gradient(90deg,transparent 0 22px,#7398a21d 22px 23px),#16283b;touch-action:manipulation}\n#y13 #ygeo text{font:700 15px system-ui;fill:#fff5db;paint-order:stroke;stroke:#101826;stroke-width:3px}\n#y13 #ygeo *{pointer-events:none}\n#y13 .yframe.playing{position:relative}\n#y13 .yframe.playing:after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--acc);transform-origin:left;animation:ycount 4s linear}\n@keyframes ycount{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(max-width:570px){#y13 .yportrait{flex-direction:column;align-items:flex-start;gap:.5em}#y13 .yshirt.big{font-size:1.2em}#y13 .yl{gap:.5em}#y13 .ytile{min-width:12em}#y13 .yslots{grid-template-columns:1fr 1fr}#y13 header b{font-size:1.06em}#y13 header{padding:.4em .7em}#y13 header button{flex:none}#y13 .ym{min-width:8em}#y13 .ybar{grid-template-columns:3em 5em 1fr 3em 1fr}#y13 .ydepth{font-size:.88em}#y13 .ypitch{padding:.85em .65em}#y13 .ypitch button{min-width:3em}#y13 .yc{padding:.7em}#y13 .ypaper{padding:.75em}#y13 .yphead{font-size:1.8em}#y13 .yframe h2{font-size:1.65em}#y13 .ytalk{align-items:flex-start;flex-direction:column}}\n\n#y13 .bio14{padding:1.25em;background:linear-gradient(110deg,#19192b,#342036 75%,var(--shirt));border-radius:7px;color:#fff3db}\n#y13 .bio14 small{color:#ffdc9a;font:700 .96em system-ui;letter-spacing:.04em}\n#y13 .story14{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16em,100%),1fr));gap:1em;margin-top:1.25em}\n#y13 .story14 article{padding:.15em .5em .35em .9em;border-left:2px solid #ffffff40}\n#y13 .story14 p{line-height:1.7;font-size:1.04em;color:#fff8ee}\n#y13 .memo14{padding:1em 0;border-top:1px solid var(--line)}\n#y13 .memo14 p{margin:.4em 0;white-space:pre-wrap;color:var(--fg)}\n#y13 #entry14{width:100%;min-height:5em;margin:0 0 .7em;background:var(--bg);padding:1em;text-align:left;resize:vertical;cursor:text}\n#y13 .field14{height:100%;min-height:29em;position:relative;isolation:isolate;border:2px solid #65917e;background:repeating-linear-gradient(#225744 0 10%,#1a4f41 10% 20%);border-radius:8px}\n#y13 .field14 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#y13 .field14 button{position:absolute;z-index:1;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent!important;padding:0;border:none;width:15%;cursor:grab;touch-action:none}\n#y13 .field14 button b{border-radius:40px;background:var(--shirt);color:white;text-shadow:0 1px 2px black;box-shadow:0 3px 7px #101c2899;border:2px solid #fff5dc;line-height:2.2;min-width:2.4em;font-size:.92em;padding:0 .26em}\n#y13 .field14 button span{font-size:.81em;background:#0c262de0;color:white;padding:.14em .35em;border-radius:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#y13 .field14 button:is(.sel,:hover,:active){z-index:3}\n#y13 .field14 button:is(.sel,:hover,:active) b{color:#251935;background:#ffdc84;text-shadow:none}\n#y13 .yframe{padding:0;min-height:0;background:#111321;border:none;overflow:hidden;border-radius:7px}\n#y13 .yframe canvas{display:block;max-width:100%;width:min(100%,80vh);height:auto}\n#y13 .yframe+input{width:100%;accent-color:var(--acc)}\n#y13 .yc>.yl+p{margin-top:.8em}\n#y13 .yc>.yl+.yr,#y13 .yc>p+.yr{margin-top:.8em}\n@media(max-width:570px){#y13 .field14{min-height:25em}#y13 .field14 button{font-size:.85em}}\n\n\n#y13 .yportrait .por14{display:none}\n#y13 .yportrait .por14:has(img:not([hidden])){display:block;flex:0 0 auto;line-height:0}\n#y13 .yportrait .por14:has(img:not([hidden]))+.yshirt{display:none}\n#y13 .yportrait .por14+.yshirt{flex:none}\n#y13 .yportrait .por14~div:not(.yshirt){flex:1}\n#y13 img.portrait14{max-width:7em;max-height:7.5em;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 6px #0004)}\n#y13 .por14 .initials{display:none}\n#y13 .bio14 .playerfilm14{margin-left:.9em;padding:.25em .8em;min-height:1.8em;border-color:#ffffff45;color:#ffebba;background:#1a152cb0;font-size:.9em}\n#y13 .bio14 .playerfilm14:hover{border-color:#ffdb88}\n#y13 .field14 button[data-dot] span{min-height:1.35em}\n\n\n\n#y13{width:min(1310px,96vw);height:min(940px,94vh)}\n#y13[data-layout=wide]{width:96vw;height:94vh}\n#y13[data-layout=compact]{font-size:14px;width:min(1100px,96vw)}\n#y13[data-layout=desk]{width:min(1400px,96vw)}\n#y13 .sub20,#y13 .kits20,#y13 .journey20{display:flex;flex-wrap:wrap;gap:.55em;align-items:center}\n#y13 .sub20{padding-bottom:.75em;border-bottom:1px solid var(--line);margin-bottom:.75em}\n#y13 .sub20 button{font-size:.95em}\n#y13 :is(.local20,#coach20){border:1px solid var(--line);border-radius:7px;padding:.5em .95em;background:var(--panel);font-size:.95em}\n#y13 #coach20{background:linear-gradient(110deg,#143540,#283049);color:#fffaf0}\n#y13 #coach20 summary span{color:#94e4bc;font-weight:550;margin-left:.6em}\n#y13 summary{cursor:pointer;font-weight:750}\n#y13 details[open] summary{margin-bottom:.7em}\n#y13 .tools20{margin-top:.8em}\n#y13 .ctl20{display:flex;flex-direction:column;gap:.25em;max-width:100%}\n#y13 :is(.ctl20 input,#question20,#a20preview textarea){background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--fg);font:inherit;padding:.5em .8em;min-width:5em;max-width:100%}\n#y13 .ctl20 input[type=color]{width:8em;height:3.4em;padding:.25em}\n#y13 #question20{flex:1;min-width:min(16em,100%)}\n#y13 #a20preview textarea{width:100%;height:8em;text-align:left;cursor:text}\n#y13 .a20,#y13 .intro20{margin:.7em 0;border-radius:8px;padding:1.2em;background:linear-gradient(110deg,var(--panel) 35%,#0002),linear-gradient(45deg,#253242,var(--shirt));color:#fff3d4}\n#y13 .a20 p,#y13 .intro20 p{color:#f7f3ec;line-height:1.7}\n#y13 .intro20 b{font:700 1.35em var(--face)}\n#y13 .journey20{align-items:stretch}\n#y13 .step20{display:grid;gap:.35em;align-content:center;flex:1 1 12em;background:var(--bg);border-top:3px solid var(--mint);border-radius:5px;padding:.9em}\n#y13 .hist20,#y13 .age20{display:grid;gap:.65em;align-items:center;grid-template-columns:5em 1fr 2fr;margin:.6em 0;font-variant-numeric:tabular-nums}\n#y13 .age20{grid-template-columns:2em minmax(22px,1fr) auto auto;font-size:.92em}\n#y13 :is(.age20,.hist20) i{border-radius:10px;overflow:hidden;background:var(--bg);height:.62em;display:flex;justify-content:space-between}\n#y13 :is(.age20 u,.hist20 em){background:var(--mint);height:100%}\n#y13 .age20 em{background:var(--acc);height:100%}\n#y13 .tiles20{display:grid;gap:.7em;grid-template-columns:repeat(3,minmax(0,1fr))}\n#y13 .tile20{display:grid;align-content:space-between;background:var(--panel);border-radius:8px;border:1px solid var(--line);cursor:grab}\n#y13 .tile20:hover{border-color:var(--mint)}\n#y13 .tile20 button{width:100%;text-align:left;padding:0;border:0;height:100%}\n#y13 .tile20 select{font-size:.83em;border:none;border-top:1px dashed var(--line);color:var(--mut);background:transparent;width:100%}\n#y13 .tile20 select option{background:var(--bg)}\n#y13 .moving20{opacity:.5}\n#y13 .cam20,#y13 .indoor20{overflow:hidden;position:relative;border-radius:9px;background:#273948;border:2px solid var(--line);image-rendering:pixelated}\n#y13 .cam20{touch-action:none;cursor:grab;container-type:inline-size;width:min(100%,1150px,max(540px,calc((94dvh - 338px)*1.91)));margin-inline:auto}\n#y13 .map20{position:relative}\n#y13 :is(.map20,.indoor20) canvas{display:block;width:100%;height:auto}\n#y13 .map20 button.pin20{position:absolute;background:#231b35ed;color:#fff1be;border:1px solid #deb770;font:700 clamp(8px,1.36cqw,17px) var(--face);padding:.19em .54em;min-height:1.7em;border-radius:4px;transform:translate(-50%,-55%);white-space:nowrap;z-index:2;box-shadow:0 2px 0 #161a2a}\n#y13 .map20 button.pin20:is(:hover,:focus){background:#ffdc80;color:#231a32}\n#y13 .walk20{position:absolute;left:0;top:0;width:1.1cqw;height:2cqw;background:linear-gradient(#301f36 24%,#fab384 24% 42%,var(--shirt) 42% 67%,#ffdb71 67% 79%,#372540 79%);offset-path:polygon(5% 49%,50% 92%,95% 49%,73% 28%,95% 49%,50% 92%);offset-rotate:0deg;animation:townWalk20 var(--span) linear var(--delay) 2 var(--dir) both;pointer-events:none}\n#y13 .walk20.taxi20{width:3cqw;height:1.4cqw;background:linear-gradient(#ffbb45 26%,#294663 26% 62%,#f0992e 62% 82%,#242637 82%);offset-rotate:auto;border-radius:.3cqw}\n@keyframes townWalk20{to{offset-distance:100%}}\n#y13 .say20{display:grid;grid-template-columns:42px 1fr;gap:.7em;align-items:center;padding:.74em;border-top:1px solid var(--line)}\n#y13 .fan20{width:38px;height:43px;display:block;background:linear-gradient(#55394a 26%,#f2ba84 26% 58%,var(--shirt) 58% 78%,#f1cd75 78% 87%,var(--shirt) 87%);clip-path:polygon(12% 0,88% 0,88% 51%,70% 51%,70% 58%,100% 65%,100% 100%,0 100%,0 65%,30% 58%,30% 51%,12% 51%)}\n#y13 .fan20:after{content:\"\";display:block;background:#21182c;box-shadow:12px 0 #21182c;width:4px;height:4px;margin:15px 11px}\n#y13 .f201{--shirt:#3b7865}#y13 .f202{--shirt:#3571b4}#y13 .f203{--shirt:#c08557}#y13 .f204{--shirt:#8764b3}\n#y13 .mood20{height:3.4em;margin:.8em 0;display:flex;align-items:end;gap:6px}\n#y13 .mood20 i{flex:1;border-radius:3px}\n#y13 .kit20,#y13 .honor20{display:grid;justify-items:center;padding:.8em;margin:0;border-radius:7px;background:var(--bg);gap:.5em;text-align:center}\n#y13 .kit20 i{width:7em;height:6.6em;clip-path:polygon(0 20%,27% 2%,40% 0,47% 9%,53% 9%,60% 0,73% 2%,100% 20%,89% 43%,76% 36%,76% 100%,24% 100%,24% 36%,11% 43%);border-bottom:.36em solid var(--trim20)}\n#y13 .kit20 i b{display:block;margin:1.1em 0 0 1.65em;color:#fff3c1;text-shadow:1px 1px #241324}\n#y13 .wall20{display:block;width:8em;height:9em;border:5px solid var(--acc);object-fit:contain}\n#y13 .move20{width:100%;height:auto;max-height:350px;border-radius:8px;background:repeating-linear-gradient(90deg,#205944 0 10%,#26664d 10% 20%);margin-top:.8em}\n#y13 .move20.run20 .piece20{animation:runPiece20 1.6s ease-in-out forwards}\n@keyframes runPiece20{to{transform:translate(var(--dx),var(--dy))}}\n@media(prefers-reduced-motion:reduce){#y13 .move20.run20 .piece20{animation-duration:.01s}}\n@media(min-width:1800px){#y13{width:min(1680px,94vw);height:min(1260px,94vh)}#y13[data-layout=wide] .tiles20{grid-template-columns:repeat(6,1fr)}}\n@media(max-width:1250px){#y13 nav button{padding:.3em .38em;font-size:.93em}}\n@media(max-width:700px){#y13 .tiles20{grid-template-columns:repeat(2,minmax(0,1fr))}#y13 .tile20 .ym{min-width:0;padding:.5em;font-size:.93em}#y13 .hist20{grid-template-columns:4em 1fr 2fr;font-size:.85em}#y13 .age20{font-size:.8em}#y13 nav{justify-content:flex-start}#y13 .cam20{min-height:0}}\n\n"+"#y13 :focus-visible{outline:3px solid #5fdec9;outline-offset:2px}\n#y13 .rail100{display:flex;gap:6px;flex-wrap:wrap}\n#y13 .head100{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:linear-gradient(110deg,#182b39 0 68%,#1d3644 68% 73%,#274350 73%);padding:16px 20px;border-left:4px solid #f4bf6a;border-radius:8px;color:#fff}\n#y13 .head100 h2{margin:3px 0 0;letter-spacing:-.04em;color:#fff4dc;font-size:1.55em}\n#y13 .head100 small{letter-spacing:.09em;color:#f8be70}\n#y13 .chip100{padding:7px 11px;color:#afebde;border:1px solid #60958e;border-radius:6px}\n#y13 .vista100{margin:0;background:#151e2b;border-radius:8px;overflow:hidden}\n#y13 .vista100 canvas{width:100%;display:block;image-rendering:pixelated}\n#y13 .vista100 figcaption{color:#f5ca90;padding:8px 12px}\n#y13 .ar30 .ctl20 input{border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:10px}\n#y13 main .ar30 .yr{font-size:.95em}\n#y13 #cost100{padding:10px 0;line-height:1.7}\n#y13 #cost100 input{width:1rem;min-width:0;height:1rem;min-height:0;vertical-align:middle}\n#y13:not([data-font100=\"100\"]) main{font-size:var(--scale100)}\n#y13:not([data-font100=\"100\"]) main :is(p,button,span,select,input,small,label,summary,.n30){font-size:inherit;line-height:1.5;overflow-wrap:anywhere;white-space:normal}\n#y13[data-vision=\"strong\"]{--fg:#fff;--bg:#000;--panel:#101010;--line:#aaa;--mut:#fff;--acc:#ffef5c;background:#000;color:white}\n#y13[data-vision=\"strong\"] :is(.yc,.ym,button,input,select,.head100){background:#080808;color:white;border:1px solid #fff}\n#y13[data-vision=\"strong\"] button.sel{background:#fff;color:#000}\n#y13[data-vision=\"pattern\"] button.sel{border:3px double currentColor}\n#y13[data-vision=\"pattern\"] button.sel:before{content:'◆ '}\n#y13[data-vision=\"pattern\"] .yr:nth-of-type(odd){background:repeating-linear-gradient(135deg,#8882 0 2px,transparent 2px 8px)}\n@media(max-width:880px){#y13 .ar30 .yg{grid-template-columns:minmax(0,1fr)}#y13 .ar30 .yl>*{max-width:100%;min-width:0}#y13 .ar30 .yr{gap:6px}#y13 .head100{padding:10px 12px}#y13 header [data-a=\"arc:vault\"]{font-size:12px;padding:4px 6px}}\n\n"+"#y13 header button{white-space:nowrap}\n#y13 header{gap:.5em}\n#y13 header div{gap:.7em}\n#y13 header #ynotice{overflow-wrap:anywhere}\n#y13 header button.world200{color:var(--acc);border-color:var(--acc);background:var(--bg);font-weight:800}\n@media(max-width:800px){#y13 header{flex-wrap:wrap;padding:7px 10px}#y13 header div small,#y13 header>small{display:none}#y13 header div b{font-size:1em}#y13 header button{font-size:.82em;min-height:32px;padding:4px 8px}#y13 header #ynotice{order:8;flex-basis:100%;font-size:.78em}#y13 header #ynotice:empty{display:none}}\n@media(max-width:480px){#y13 header div{display:none}#y13 header{justify-content:space-between}}\n";document.head.append(el)
+ const el=document.createElement('style');el.id='town20sheet';el.textContent="#y13{--bg:#1c142a;--panel:#30203e;--line:#594363;--mut:#cbb9d6;--fg:#fff4df;--acc:#ffdb88;--mint:#8ee4be;--face:PT11,sans-serif;--shirt:#852541;--bad:#ff997a;box-sizing:border-box;background:var(--bg);color:var(--fg);border:3px solid var(--acc);border-radius:7px;width:min(1170px,95vw);height:min(850px,93vh);max-height:95vh;max-width:96vw;padding:0;margin:auto;font:500 clamp(14px,1.03vw,18px)/1.5 system-ui,\"Noto Sans CJK KR\",sans-serif;box-shadow:0 0 0 5px #24132a,0 30px 100px #10051480;color-scheme:dark;text-align:left}\n#y13[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}\n#y13::backdrop{background:#110820ae}\n#y13.yink{--bg:#101722;--panel:#1a2331;--line:#334158;--mut:#b1c0cf;--acc:#ffc771;--mint:#89e2d2;--face:system-ui,sans-serif;--fg:#f7f7f4;border:1px solid var(--line);border-radius:15px;box-shadow:0 24px 90px #100818a8}\nhtml[data-uiink]:not([data-theme=light]) #y13.yink{--bg:inherit;--panel:inherit;--line:inherit;--fg:var(--ink);--mut:var(--muted);--acc:inherit;--ih14:var(--soft)}\n#y13 *{box-sizing:border-box;min-width:0}\n#y13 :is(header,nav,main,article,section){position:static;display:block;float:none;width:100%;height:auto;max-width:none;margin:0;border-radius:0;min-height:0;color:inherit;transform:none;box-shadow:none}\n#y13 header,#y13 nav,#y13 .yl,#y13 .ytitle,#y13 .ytalk,#y13 .yportrait{display:flex;align-items:center;gap:.75em;flex-wrap:wrap}\n#y13 header{padding:.85em 1.3em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;justify-content:space-between}\n#y13 header div{display:flex;gap:1.2em;align-items:center;flex-wrap:wrap}\n#y13 header b{font:700 1.35em var(--face);overflow-wrap:anywhere}\n#y13 header small:first-child{color:var(--acc);letter-spacing:.07em;font:700 .94em monospace}\n#y13 #ynotice{flex:1;font-size:.9em;color:var(--mint);text-align:center}\n#y13 nav{gap:.24em;padding:.56em .9em;border-bottom:1px solid var(--line);justify-content:space-between}\n#y13 :is(button,select,textarea){font:inherit;letter-spacing:normal;font-weight:650;border-radius:5px;border:1px solid var(--line);color:var(--fg);background:var(--panel);padding:.48em .85em;cursor:pointer;text-align:center;line-height:1.42;box-shadow:none;width:auto;height:auto;min-height:2.36em;white-space:normal;overflow-wrap:anywhere}\n#y13 select{max-width:100%;text-align:left}\n#y13 nav button{font:600 1em var(--face);padding:.34em .55em;border-color:transparent;background:transparent;color:var(--mut)}\n#y13 :is(button,select):hover{border-color:var(--acc);color:var(--acc);background:var(--bg)}\n#y13 button:is(.sel,.gold){background:var(--acc);color:#271832}\n#y13 :focus-visible,#yc13:focus-visible{outline:3px solid var(--mint,#81eebe);outline-offset:2px}\n#y13 main{padding:1em 1.3em 1.6em;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) var(--bg)}\n#y13 main>*+*,#y13 .yc>.yl+.yl{margin-top:.85em}\n#y13 .ytitle{justify-content:space-between}\n#y13 :is(h2,h3,p,small){padding:0;margin:0;background:none;line-height:1.5;color:inherit;overflow-wrap:anywhere;word-break:keep-all;letter-spacing:0;text-shadow:none}\n#y13 h2{font:700 1.75em/1.38 var(--face);color:var(--acc)}\n#y13 h3{display:flex;align-items:center;justify-content:space-between;gap:.5em;font-weight:750;font-size:1.1em;line-height:1.45;padding-bottom:.65em}\n#y13 small,#y13 p{color:var(--mut);font-size:.94em;font-weight:500}\n#y13 p{margin-top:.25em}\n#y13 .yg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9em}\n#y13 :is(.ym,.yc,.ytalk,.yportrait,.yphoto,.yroute,.ypitch){background:var(--panel);padding:1.05em 1.2em;border:1px solid var(--line);border-radius:7px}\n#y13 .ym{display:grid;align-content:center;gap:.2em;flex:1;min-width:7em;border-top:3px solid var(--mint);padding:.8em 1em}\n#y13 .ym strong{font-size:1.45em;color:var(--fg);overflow-wrap:anywhere}\n#y13 .ytile{padding:0;border:1px solid transparent;flex:1;text-align:left;min-width:11em;align-self:stretch}\n#y13 .ytile .ym{height:100%}\n#y13 .ytile:hover{border-color:var(--acc)}\n#y13 .yr{display:flex;align-items:center;justify-content:space-between;gap:.7em;padding:.6em .1em;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;flex:1;overflow-wrap:anywhere;line-height:1.4}\n#y13 .yr span:first-child{font-weight:700}\n#y13 .yr span:last-child{color:var(--mint);text-align:right}\n#y13 .yportrait{padding:1.3em;background:linear-gradient(120deg,var(--shirt) -70%,var(--panel) 75%);gap:1.5em}\n#y13 :is(.yportrait,.ytalk)>:nth-child(2){flex:1}\n#y13 .yportrait h2{font-size:2.2em;color:var(--fg)}\n#y13 .yshirt{display:grid;place-items:center;width:4.7em;height:4.8em;font:bold 1em monospace;flex:none;clip-path:polygon(31% 0,42% 0,45% 7%,55% 7%,58% 0,69% 0,100% 16%,90% 45%,77% 40%,77% 100%,23% 100%,23% 40%,10% 45%,0 16%);background:linear-gradient(transparent 0 36%,#ffdf8f 36% 41%,transparent 41% 93%,#ffdf8f 93%),linear-gradient(90deg,#e5a953 7%,var(--shirt) 7% 24%,#fff3c7 24% 30%,var(--shirt) 30% 70%,#fff3c7 70% 76%,var(--shirt) 76% 93%,#e5a953 93%);color:white}\n#y13 .yshirt b{font:bold 1.43em monospace;color:#fff7dc;text-shadow:1px 2px 0 #170c1e,-1px -1px 0 #170c1e}\n#y13 .yshirt.big{font-size:1.55em}\n#y13 .yphoto{display:flex;align-items:center;gap:1.2em;border:5px solid #fceccd;background:linear-gradient(125deg,#8778a0 -35%,var(--panel) 55%)}\n#y13 .yphoto>div+div{flex:1}\n#y13 .ycups,#y13 .yxi,#y13 .yroute,#y13 .yform{display:flex;gap:.65em;align-items:center;flex-wrap:wrap}\n#y13 .ycups>div,#y13 .yxi button,#y13 .yroute>div{display:grid;justify-items:center;gap:.65em;padding:.9em .75em;background:var(--bg);border-bottom:4px solid var(--line);border-radius:4px}\n#y13 .ycups i{display:block;height:3.6em;width:3.8em;background:linear-gradient(90deg,#ffd666,#df853f 30%,#ffe3a4,#ffd56c 80%,#995327);clip-path:polygon(0 7%,20% 7%,20% 0,80% 0,80% 7%,100% 7%,94% 41%,72% 45%,56% 65%,56% 84%,79% 87%,79% 100%,21% 100%,21% 87%,44% 84%,44% 65%,28% 45%,6% 41%)}\n#y13 .yroute{background:repeating-linear-gradient(0deg,transparent 0 22px,#7398a21d 22px 23px),repeating-linear-gradient(90deg,transparent 0 22px,#7398a21d 22px 23px),#233945}\n#y13 .yroute>div{border-bottom-color:var(--mint)}\n#y13 .ypitch{display:grid;gap:.35em;min-height:22em;background:radial-gradient(circle at center,transparent 0 13%,#99d4b7 13% 13.45%,transparent 13.6%),linear-gradient(transparent 49.8%,#99d4b7 49.8% 50.2%,transparent 50.2%),repeating-linear-gradient(#1f6655 0 10%,#216f58 10% 20%);outline:2px solid #99d4b7;outline-offset:-9px}\n#y13 .ypitch>div{display:flex;align-items:center;justify-content:space-around}\n#y13 .ypitch button{display:grid;justify-items:center;min-width:4em;font-size:.93em;background:#1a2635;border-color:#ffffff70}\n#y13 .ypitch .warn{background:#862c44}\n#y13 .ydepth{display:flex;text-align:left;gap:1em;width:100%;align-items:center;font-size:.96em;border-width:0 0 1px;border-radius:0;padding:.65em 0}\n#y13 .ydepth b{min-width:2.5em;color:var(--acc)}\n#y13 .ydepth span{flex:1}\n#y13 .ydepth em{color:var(--mint);font-style:normal}\n#y13 .ydepth .bad{color:var(--bad)}\n#y13 .yform i{padding:.2em .5em;color:#17242d;background:#d9ceab;font-style:normal;font-weight:bold;border-radius:3px}\n#y13 .yform i.W{background:var(--mint)}\n#y13 .yform i.L{background:var(--bad)}\n#y13 .ybar{display:grid;grid-template-columns:4em minmax(6em,1fr) 1.6fr 4em 1.6fr;align-items:center;gap:.6em;font-size:.95em;margin-top:.5em;text-align:center}\n#y13 .ybar b{text-align:left;overflow-wrap:anywhere}\n#y13 .ybar i{background:var(--bg);height:.7em}\n#y13 .ybar u{display:block;height:100%;background:var(--mint);margin-left:auto}\n#y13 .ybar i:last-child u{background:var(--bad);margin-left:0}\n#y13 .ypaper{padding:1.5em;background:#f6edd5;color:#322638;--line:#ae9779;--mut:#604a45;--mint:#703a2e;--panel:transparent;--acc:#862f33}\n#y13 .yphead{font:900 2.5em/1.4 Georgia,serif;text-align:center;border-block:4px double currentColor;padding:.25em}\n#y13 .ypaper h2{margin:1em auto .2em;font-size:2em}\n#y13 .ypaper .yg{margin:1em auto;border-block:2px solid currentColor}\n#y13 .ypaper .yc{border:0}\n#y13 .ypdate{font:600 1em/2 monospace;text-align:center}\n#y13 .yframe{display:grid;align-content:center;justify-items:center;min-height:15em;color:#ffedce;text-align:center;padding:2em;background:linear-gradient(110deg,#171526,#351f35 75%,var(--shirt));border-block:10px dashed #090614}\n#y13 .yframe h2{font-size:2.5em;margin:.45em 0}\n#y13 input[type=range]{width:100%;accent-color:var(--acc)}\n\n#y13 .yb,#y13 .ytalk b{color:var(--acc)}\n#y13 .yc .yl b{width:2em}\n#y13 .yslots{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em}\n#y13 main .yslots{margin-top:.48em}\n#y13 .ytalk{padding:.64em 1.1em}\n@media(max-width:900px){#y13 .yg{grid-template-columns:1fr}#y13 nav{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#y13 nav button{flex:none}#y13 header small{display:none}#y13 .yr{flex-wrap:wrap}#y13 main{padding:.7em}#y13 h2{font-size:1.3em}#y13 .ym{min-width:9em}#y13 .ydepth{gap:.5em}}\n@media(min-width:1950px) and (min-height:1100px){#y13{width:1500px;height:1050px;font-size:20px}}\n@media(max-height:790px){#y13{font-size:14px;height:95vh}#y13 header{padding:.5em 1em}#y13 main{padding:.6em 1em}#y13 main>*+*{margin-top:.65em}#y13 .ym{padding:.5em .9em}#y13 nav{padding:.32em 1em}}\n#y13 #ygeo{width:100%;display:block;cursor:crosshair;margin:.75em auto 0;background:repeating-linear-gradient(0deg,transparent 0 22px,#7398a21d 22px 23px),repeating-linear-gradient(90deg,transparent 0 22px,#7398a21d 22px 23px),#16283b;touch-action:manipulation}\n#y13 #ygeo text{font:700 15px system-ui;fill:#fff5db;paint-order:stroke;stroke:#101826;stroke-width:3px}\n#y13 #ygeo *{pointer-events:none}\n#y13 .yframe.playing{position:relative}\n#y13 .yframe.playing:after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--acc);transform-origin:left;animation:ycount 4s linear}\n@keyframes ycount{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(max-width:570px){#y13 .yportrait{flex-direction:column;align-items:flex-start;gap:.5em}#y13 .yshirt.big{font-size:1.2em}#y13 .yl{gap:.5em}#y13 .ytile{min-width:12em}#y13 .yslots{grid-template-columns:1fr 1fr}#y13 header b{font-size:1.06em}#y13 header{padding:.4em .7em}#y13 header button{flex:none}#y13 .ym{min-width:8em}#y13 .ybar{grid-template-columns:3em 5em 1fr 3em 1fr}#y13 .ydepth{font-size:.88em}#y13 .ypitch{padding:.85em .65em}#y13 .ypitch button{min-width:3em}#y13 .yc{padding:.7em}#y13 .ypaper{padding:.75em}#y13 .yphead{font-size:1.8em}#y13 .yframe h2{font-size:1.65em}#y13 .ytalk{align-items:flex-start;flex-direction:column}}\n\n#y13 .bio14{padding:1.25em;background:linear-gradient(110deg,#19192b,#342036 75%,var(--shirt));border-radius:7px;color:#fff3db}\n#y13 .bio14 small{color:#ffdc9a;font:700 .96em system-ui;letter-spacing:.04em}\n#y13 .story14{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16em,100%),1fr));gap:1em;margin-top:1.25em}\n#y13 .story14 article{padding:.15em .5em .35em .9em;border-left:2px solid #ffffff40}\n#y13 .story14 p{line-height:1.7;font-size:1.04em;color:#fff8ee}\n#y13 .memo14{padding:1em 0;border-top:1px solid var(--line)}\n#y13 .memo14 p{margin:.4em 0;white-space:pre-wrap;color:var(--fg)}\n#y13 #entry14{width:100%;min-height:5em;margin:0 0 .7em;background:var(--bg);padding:1em;text-align:left;resize:vertical;cursor:text}\n#y13 .field14{height:100%;min-height:29em;position:relative;isolation:isolate;border:2px solid #65917e;background:repeating-linear-gradient(#225744 0 10%,#1a4f41 10% 20%);border-radius:8px}\n#y13 .field14 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#y13 .field14 button{position:absolute;z-index:1;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent!important;padding:0;border:none;width:15%;cursor:grab;touch-action:none}\n#y13 .field14 button b{border-radius:40px;background:var(--shirt);color:white;text-shadow:0 1px 2px black;box-shadow:0 3px 7px #101c2899;border:2px solid #fff5dc;line-height:2.2;min-width:2.4em;font-size:.92em;padding:0 .26em}\n#y13 .field14 button span{font-size:.81em;background:#0c262de0;color:white;padding:.14em .35em;border-radius:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#y13 .field14 button:is(.sel,:hover,:active){z-index:3}\n#y13 .field14 button:is(.sel,:hover,:active) b{color:#251935;background:#ffdc84;text-shadow:none}\n#y13 .yframe{padding:0;min-height:0;background:#111321;border:none;overflow:hidden;border-radius:7px}\n#y13 .yframe canvas{display:block;max-width:100%;width:min(100%,80vh);height:auto}\n#y13 .yframe+input{width:100%;accent-color:var(--acc)}\n#y13 .yc>.yl+p{margin-top:.8em}\n#y13 .yc>.yl+.yr,#y13 .yc>p+.yr{margin-top:.8em}\n@media(max-width:570px){#y13 .field14{min-height:25em}#y13 .field14 button{font-size:.85em}}\n\n\n#y13 .yportrait .por14{display:none}\n#y13 .yportrait .por14:has(img:not([hidden])){display:block;flex:0 0 auto;line-height:0}\n#y13 .yportrait .por14:has(img:not([hidden]))+.yshirt{display:none}\n#y13 .yportrait .por14+.yshirt{flex:none}\n#y13 .yportrait .por14~div:not(.yshirt){flex:1}\n#y13 img.portrait14{max-width:7em;max-height:7.5em;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 6px #0004)}\n#y13 .por14 .initials{display:none}\n#y13 .bio14 .playerfilm14{margin-left:.9em;padding:.25em .8em;min-height:1.8em;border-color:#ffffff45;color:#ffebba;background:#1a152cb0;font-size:.9em}\n#y13 .bio14 .playerfilm14:hover{border-color:#ffdb88}\n#y13 .field14 button[data-dot] span{min-height:1.35em}\n\n\n\n#y13{width:min(1310px,96vw);height:min(940px,94vh)}\n#y13[data-layout=wide]{width:96vw;height:94vh}\n#y13[data-layout=compact]{font-size:14px;width:min(1100px,96vw)}\n#y13[data-layout=desk]{width:min(1400px,96vw)}\n#y13 .sub20,#y13 .kits20,#y13 .journey20{display:flex;flex-wrap:wrap;gap:.55em;align-items:center}\n#y13 .sub20{padding-bottom:.75em;border-bottom:1px solid var(--line);margin-bottom:.75em}\n#y13 .sub20 button{font-size:.95em}\n#y13 :is(.local20,#coach20){border:1px solid var(--line);border-radius:7px;padding:.5em .95em;background:var(--panel);font-size:.95em}\n#y13 #coach20{background:linear-gradient(110deg,#143540,#283049);color:#fffaf0}\n#y13 #coach20 summary span{color:#94e4bc;font-weight:550;margin-left:.6em}\n#y13 summary{cursor:pointer;font-weight:750}\n#y13 details[open] summary{margin-bottom:.7em}\n#y13 .tools20{margin-top:.8em}\n#y13 .ctl20{display:flex;flex-direction:column;gap:.25em;max-width:100%}\n#y13 :is(.ctl20 input,#question20,#a20preview textarea){background:var(--bg);border:1px solid var(--line);border-radius:5px;color:var(--fg);font:inherit;padding:.5em .8em;min-width:5em;max-width:100%}\n#y13 .ctl20 input[type=color]{width:8em;height:3.4em;padding:.25em}\n#y13 #question20{flex:1;min-width:min(16em,100%)}\n#y13 #a20preview textarea{width:100%;height:8em;text-align:left;cursor:text}\n#y13 .a20,#y13 .intro20{margin:.7em 0;border-radius:8px;padding:1.2em;background:linear-gradient(110deg,var(--panel) 35%,#0002),linear-gradient(45deg,#253242,var(--shirt));color:#fff3d4}\n#y13 .a20 p,#y13 .intro20 p{color:#f7f3ec;line-height:1.7}\n#y13 .intro20 b{font:700 1.35em var(--face)}\n#y13 .journey20{align-items:stretch}\n#y13 .step20{display:grid;gap:.35em;align-content:center;flex:1 1 12em;background:var(--bg);border-top:3px solid var(--mint);border-radius:5px;padding:.9em}\n#y13 .hist20,#y13 .age20{display:grid;gap:.65em;align-items:center;grid-template-columns:5em 1fr 2fr;margin:.6em 0;font-variant-numeric:tabular-nums}\n#y13 .age20{grid-template-columns:2em minmax(22px,1fr) auto auto;font-size:.92em}\n#y13 :is(.age20,.hist20) i{border-radius:10px;overflow:hidden;background:var(--bg);height:.62em;display:flex;justify-content:space-between}\n#y13 :is(.age20 u,.hist20 em){background:var(--mint);height:100%}\n#y13 .age20 em{background:var(--acc);height:100%}\n#y13 .tiles20{display:grid;gap:.7em;grid-template-columns:repeat(3,minmax(0,1fr))}\n#y13 .tile20{display:grid;align-content:space-between;background:var(--panel);border-radius:8px;border:1px solid var(--line);cursor:grab}\n#y13 .tile20:hover{border-color:var(--mint)}\n#y13 .tile20 button{width:100%;text-align:left;padding:0;border:0;height:100%}\n#y13 .tile20 select{font-size:.83em;border:none;border-top:1px dashed var(--line);color:var(--mut);background:transparent;width:100%}\n#y13 .tile20 select option{background:var(--bg)}\n#y13 .moving20{opacity:.5}\n#y13 .cam20,#y13 .indoor20{overflow:hidden;position:relative;border-radius:9px;background:#273948;border:2px solid var(--line);image-rendering:pixelated}\n#y13 .cam20{touch-action:none;cursor:grab;container-type:inline-size;width:min(100%,1150px,max(540px,calc((94dvh - 338px)*1.91)));margin-inline:auto}\n#y13 .map20{position:relative}\n#y13 :is(.map20,.indoor20) canvas{display:block;width:100%;height:auto}\n#y13 .map20 button.pin20{position:absolute;background:#231b35ed;color:#fff1be;border:1px solid #deb770;font:700 clamp(8px,1.36cqw,17px) var(--face);padding:.19em .54em;min-height:1.7em;border-radius:4px;transform:translate(-50%,-55%);white-space:nowrap;z-index:2;box-shadow:0 2px 0 #161a2a}\n#y13 .map20 button.pin20:is(:hover,:focus){background:#ffdc80;color:#231a32}\n#y13 .walk20{position:absolute;left:0;top:0;width:1.1cqw;height:2cqw;background:linear-gradient(#301f36 24%,#fab384 24% 42%,var(--shirt) 42% 67%,#ffdb71 67% 79%,#372540 79%);offset-path:polygon(5% 49%,50% 92%,95% 49%,73% 28%,95% 49%,50% 92%);offset-rotate:0deg;animation:townWalk20 var(--span) linear var(--delay) 2 var(--dir) both;pointer-events:none}\n#y13 .walk20.taxi20{width:3cqw;height:1.4cqw;background:linear-gradient(#ffbb45 26%,#294663 26% 62%,#f0992e 62% 82%,#242637 82%);offset-rotate:auto;border-radius:.3cqw}\n@keyframes townWalk20{to{offset-distance:100%}}\n#y13 .say20{display:grid;grid-template-columns:42px 1fr;gap:.7em;align-items:center;padding:.74em;border-top:1px solid var(--line)}\n#y13 .fan20{width:38px;height:43px;display:block;background:linear-gradient(#55394a 26%,#f2ba84 26% 58%,var(--shirt) 58% 78%,#f1cd75 78% 87%,var(--shirt) 87%);clip-path:polygon(12% 0,88% 0,88% 51%,70% 51%,70% 58%,100% 65%,100% 100%,0 100%,0 65%,30% 58%,30% 51%,12% 51%)}\n#y13 .fan20:after{content:\"\";display:block;background:#21182c;box-shadow:12px 0 #21182c;width:4px;height:4px;margin:15px 11px}\n#y13 .f201{--shirt:#3b7865}#y13 .f202{--shirt:#3571b4}#y13 .f203{--shirt:#c08557}#y13 .f204{--shirt:#8764b3}\n#y13 .mood20{height:3.4em;margin:.8em 0;display:flex;align-items:end;gap:6px}\n#y13 .mood20 i{flex:1;border-radius:3px}\n#y13 .kit20,#y13 .honor20{display:grid;justify-items:center;padding:.8em;margin:0;border-radius:7px;background:var(--bg);gap:.5em;text-align:center}\n#y13 .kit20 i{width:7em;height:6.6em;clip-path:polygon(0 20%,27% 2%,40% 0,47% 9%,53% 9%,60% 0,73% 2%,100% 20%,89% 43%,76% 36%,76% 100%,24% 100%,24% 36%,11% 43%);border-bottom:.36em solid var(--trim20)}\n#y13 .kit20 i b{display:block;margin:1.1em 0 0 1.65em;color:#fff3c1;text-shadow:1px 1px #241324}\n#y13 .wall20{display:block;width:8em;height:9em;border:5px solid var(--acc);object-fit:contain}\n#y13 .move20{width:100%;height:auto;max-height:350px;border-radius:8px;background:repeating-linear-gradient(90deg,#205944 0 10%,#26664d 10% 20%);margin-top:.8em}\n#y13 .move20.run20 .piece20{animation:runPiece20 1.6s ease-in-out forwards}\n@keyframes runPiece20{to{transform:translate(var(--dx),var(--dy))}}\n@media(prefers-reduced-motion:reduce){#y13 .move20.run20 .piece20{animation-duration:.01s}}\n@media(min-width:1800px){#y13{width:min(1680px,94vw);height:min(1260px,94vh)}#y13[data-layout=wide] .tiles20{grid-template-columns:repeat(6,1fr)}}\n@media(max-width:1250px){#y13 nav button{padding:.3em .38em;font-size:.93em}}\n@media(max-width:700px){#y13 .tiles20{grid-template-columns:repeat(2,minmax(0,1fr))}#y13 .tile20 .ym{min-width:0;padding:.5em;font-size:.93em}#y13 .hist20{grid-template-columns:4em 1fr 2fr;font-size:.85em}#y13 .age20{font-size:.8em}#y13 nav{justify-content:flex-start}#y13 .cam20{min-height:0}}\n\n"+"#y13 :focus-visible{outline:3px solid #5fdec9;outline-offset:2px}\n#y13 .rail100{display:flex;gap:6px;flex-wrap:wrap}\n#y13 .head100{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:linear-gradient(110deg,#182b39 0 68%,#1d3644 68% 73%,#274350 73%);padding:16px 20px;border-left:4px solid #f4bf6a;border-radius:8px;color:#fff}\n#y13 .head100 h2{margin:3px 0 0;letter-spacing:-.04em;color:#fff4dc;font-size:1.55em}\n#y13 .head100 small{letter-spacing:.09em;color:#f8be70}\n#y13 .chip100{padding:7px 11px;color:#afebde;border:1px solid #60958e;border-radius:6px}\n#y13 .vista100{margin:0;background:#151e2b;border-radius:8px;overflow:hidden}\n#y13 .vista100 canvas{width:100%;display:block;image-rendering:pixelated}\n#y13 .vista100 figcaption{color:#f5ca90;padding:8px 12px}\n#y13 .ar30 .ctl20 input{border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:10px}\n#y13 main .ar30 .yr{font-size:.95em}\n#y13 #cost100{padding:10px 0;line-height:1.7}\n#y13 #cost100 input{width:1rem;min-width:0;height:1rem;min-height:0;vertical-align:middle}\n#y13:not([data-font100=\"100\"]) main{font-size:var(--scale100)}\n#y13:not([data-font100=\"100\"]) main :is(p,button,span,select,input,small,label,summary,.n30){font-size:inherit;line-height:1.5;overflow-wrap:anywhere;white-space:normal}\n#y13[data-vision=\"strong\"]{--fg:#fff;--bg:#000;--panel:#101010;--line:#aaa;--mut:#fff;--acc:#ffef5c;background:#000;color:white}\n#y13[data-vision=\"strong\"] :is(.yc,.ym,button,input,select,.head100){background:#080808;color:white;border:1px solid #fff}\n#y13[data-vision=\"strong\"] button.sel{background:#fff;color:#000}\n#y13[data-vision=\"pattern\"] button.sel{border:3px double currentColor}\n#y13[data-vision=\"pattern\"] button.sel:before{content:'◆ '}\n#y13[data-vision=\"pattern\"] .yr:nth-of-type(odd){background:repeating-linear-gradient(135deg,#8882 0 2px,transparent 2px 8px)}\n@media(max-width:880px){#y13 .ar30 .yg{grid-template-columns:minmax(0,1fr)}#y13 .ar30 .yl>*{max-width:100%;min-width:0}#y13 .ar30 .yr{gap:6px}#y13 .head100{padding:10px 12px}#y13 header [data-a=\"arc:vault\"]{font-size:12px;padding:4px 6px}}\n\n"+"#y13 header button{white-space:nowrap}\n#y13 header{gap:.5em}\n#y13 header div{gap:.7em}\n#y13 header #ynotice{overflow-wrap:anywhere}\n#y13 header button.world200{color:var(--acc);border-color:var(--acc);background:var(--bg);font-weight:800}\n@media(max-width:800px){#y13 header{flex-wrap:wrap;padding:7px 10px}#y13 header div small,#y13 header>small{display:none}#y13 header div b{font-size:1em}#y13 header button{font-size:.82em;min-height:32px;padding:4px 8px}#y13 header #ynotice{order:8;flex-basis:100%;font-size:.78em}#y13 header #ynotice:empty{display:none}}\n@media(max-width:480px){#y13 header div{display:none}#y13 header{justify-content:space-between}}\n";document.head.append(el)
 }
 Y.mods.townhub={create(Y,art){style();return makeClub13(Y,art)}};
 })();

@@ -77,7 +77,8 @@ namespace SeasonReview
             catch (Exception) { return "{}"; }
         }
 
-        public static bool Running => _running;
+        /// <summary>Yagobi answers here, or the overlay edition reads for itself (feed-v1).</summary>
+        public static bool Running => _running || Plugin.Overlays;
         public static string Url => "http://127.0.0.1:" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/";
 
         public static void Start()
@@ -87,6 +88,7 @@ namespace SeasonReview
                 try { TacticBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".tactic-book.json"); } catch (Exception) { }   // tsc-v1: the recap reads it in every mode
                 try { PreviewBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".preview-book.json"); } catch (Exception) { }   // prv-book-v1: the recap reads it in every mode
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
+                if (Plugin.Overlays) StartFeed();
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
                 LiveHub.ModVersion = Plugin.Version;
@@ -107,7 +109,95 @@ namespace SeasonReview
             {
                 _running = false;
                 Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
+                if (e is SocketException) RetryBind();   // port-retry-v1
             }
+        }
+
+        // port-retry-v1 (FM코리아 12-16, queue A7: FM closed on its loading screen and started again, and Yagobi never saw the new
+        // FM): the FM that is going away can hold the port a little longer, and the one try at load was the only one. The port is
+        // asked again every 3 s for two minutes on a worker (System.* only), and the server starts the moment it is free.
+        private static int _bindTry;
+        /// <summary>The port is still held (by the FM27 going away) and is being asked again: not a failed start (hot-v1, YagobiCore.Healthy).</summary>
+        internal static bool Waiting { get; private set; }
+        private static void RetryBind()
+        {
+            int gen = Interlocked.Increment(ref _bindTry);
+            Waiting = true;
+            var t = new Thread(() =>
+            {
+                for (int i = 1; i <= 40; i++)
+                {
+                    Thread.Sleep(3000);
+                    if (_running || gen != Volatile.Read(ref _bindTry)) return;
+                    TcpListener l = null;
+                    try { l = new TcpListener(IPAddress.Loopback, _port); l.Start(); }
+                    catch (Exception) { try { l?.Stop(); } catch (Exception) { } continue; }
+                    if (_running || gen != Volatile.Read(ref _bindTry)) { try { l.Stop(); } catch (Exception) { } return; }
+                    _listener = l;
+                    _running = true; Waiting = false;
+                    new Thread(Loop) { IsBackground = true, Name = "Yagobi" }.Start();
+                    Plugin.L.LogInfo("Yagobi ready: " + Url + " (the port was busy for " + (i * 3) + " s)");
+                    AutoOpen();
+                    return;
+                }
+                Waiting = false;
+                Plugin.L.LogWarning("Yagobi gave up on port " + _port + " after 2 minutes: another program keeps it");
+            }) { IsBackground = true, Name = "Yagobi-port" };
+            t.Start();
+        }
+
+        // feed-v1: the overlay editions. No port is opened; the match scripts ask the same answers directly.
+        private static void StartFeed()
+        {
+            LiveHub.ModVersion = Plugin.Version;
+            LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
+            InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
+            InFmCfg.SeedOverlays();
+            LeagueForm.File = Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json");
+            OverlayFeed.Picture = FeedPicture;
+            OverlayFeed.Log = text => Plugin.L.LogInfo(text);
+            OverlayFeed.SaveFile = Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".overlay-notes.json");
+            OverlayFeed.MatchOn = () => LiveMatch.LiveNow;
+            OverlayFeed.Source = LiveText;
+            OverlayFeed.Http = FeedAnswer;
+            OverlayFeed.Start();
+        }
+
+        // On the feed's thread: System and SeasonReview.Core only.
+        private static string FeedAnswer(string method, string url, string body)
+        {
+            int cut = url.IndexOf('?'); string path = cut < 0 ? url : url.Substring(0, cut);
+            switch (path)
+            {
+                case "/api/version": return "{\"version\":" + LiveHub.Version + ",\"fv\":" + LiveHub.FullVersion + (LiveHub.Flags is string flags && LiveMatch.LiveNow ? ",\"flags\":" + flags : "") + "}";
+                case "/api/live": return url.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet ? LiveHub.MatchPart : LiveHub.Json ?? "{\"version\":0}";
+                case "/api/infm": return InFmPushStore.MarkPolled();
+                case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
+                case "/api/lab/league": return LeagueJson(url, false);
+                case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";
+                case "/api/cast/ball": return BallTalk.Ask(Environment.TickCount64);   // ball-chat-v1
+                case "/api/cast": return CastStore.Status(method == "POST" && CastStore.Receive(body));   // laliga-cast-v1
+                case "/api/feed/moments": return InFmCfg.Moments;
+                case "/api/log": return "{}";
+            }
+            return null;
+        }
+
+        // The pictures a win or player of the match scene carries, as base64.
+        private static string FeedPicture(string url)
+        {
+            int cut = url.IndexOf('?'); string path = cut < 0 ? url : url.Substring(0, cut); byte[] png = null;
+            uint? Number() => uint.TryParse(path.Substring(path.LastIndexOf('/') + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+            if (path == "/img/crest") png = LiveHub.Picture("crest", null);
+            else if (path.StartsWith("/img/face/", StringComparison.Ordinal) && Number() is { } face) png = LiveHub.Picture("face", face);
+            else if (path.StartsWith("/img/club/", StringComparison.Ordinal) && Number() is { } club) png = LiveHub.Picture("club", club);
+            return png == null || png.Length > 300_000 ? null : Convert.ToBase64String(png);
+        }
+
+        private static string LiveText(string name)
+        {
+            using var file = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name); if (file == null) return null;
+            using var text = new StreamReader(file, Encoding.UTF8); return text.ReadToEnd();
         }
 
         // v5.18.1: "FM 켜면 야고비도 같이 켜기" (Yagobi writes %LocalAppData%\Yagobi\fm-start.txt = 1). Opens the Yagobi
@@ -141,6 +231,7 @@ namespace SeasonReview
             Interlocked.Exchange(ref _checklistHostAt, 0);
             Interlocked.Exchange(ref _checklistAsk, 0);
             _running = false;
+            Waiting = false; Interlocked.Increment(ref _bindTry);   // port-retry-v1: a waiting retry ends here
             try { _listener?.Stop(); } catch (Exception) { }
         }
 
@@ -278,6 +369,40 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", taken ? "{\"ok\":true}" : "{\"ok\":false}");
                         return;
                     }
+                    if (method == "GET" && path == "/api/cast/ball") { Send(stream, 200, "application/json; charset=utf-8", BallTalk.Ask(Environment.TickCount64)); return; }   // ball-chat-v1: a kept line of text, 0 Unity/FM calls
+                    if (method == "POST" && path == "/api/goal/film")   // goal-film-v1: the page's mp4 of a goal whose pictures are here
+                    {
+                        if (length > GoalPhotos.MaxFilmBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        int at = target.IndexOf("?n=", StringComparison.Ordinal);
+                        bool kept = at > 0 && GoalPhotos.SaveMovie(Uri.UnescapeDataString(target.Substring(at + 3)), GoalPhotos.ReadData(stream, rest, length));
+                        Send(stream, 200, "application/json", kept ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/goal/keep")   // photo-card-v1: the goal pictures that became cards; file names only
+                    {
+                        if (length > GoalPhotos.MaxHeldBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", GoalPhotos.Hold(ReadBody(stream, rest, length, GoalPhotos.MaxHeldBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/recap/book")   // mid-look-v1: this season's matches from the page's archive, kept in memory
+                    {
+                        if (length > MidBook.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", MidBook.Receive(ReadBody(stream, rest, length, MidBook.MaxBodyBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/recap/fun")   // season-fun-v1: what only the page knows of the finished season, kept in memory
+                    {
+                        if (length > RecapFun.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        Send(stream, 200, "application/json", RecapFun.Receive(ReadBody(stream, rest, length, RecapFun.MaxBodyBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/cast")   // laliga-cast-v1: one broadcast graphic, or the season ratings
+                    {
+                        if (length > CastStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        bool taken = CastStore.Receive(ReadBody(stream, rest, length, CastStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json; charset=utf-8", CastStore.Status(taken));
+                        return;
+                    }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
@@ -320,6 +445,11 @@ namespace SeasonReview
                         }
                         // rc-poll-v1: ?lite=1 = state only, without the (up to 300-row) list the page already has
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/faces")   // face-more-v1: FM's own faces that came since the page last asked
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", FmFaces.News(target));
                         return;
                     }
                     if (method == "GET" && path == "/api/lab/faces")   // lab-face-v1: which of these players have a face in the packs
@@ -386,6 +516,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? SeasonPreview.Request(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "") : SeasonPreview.Json);
                         return;
                     }
+                    if (path == "/api/comp-scorers")
+                    {
+                        // comp-scorers-v1: the scorers of the competition of our next match (read only)
+                        Send(stream, 200, "application/json; charset=utf-8", CompScorers.Json);
+                        return;
+                    }
                     if (path == "/api/tactics/files")
                     {
                         // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)
@@ -439,6 +575,23 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", SubWrite.Queue(body));
                         return;
                     }
+                    if (method == "POST" && path == "/api/fm/open")
+                    {
+                        // fm-link-v1: a player or a screen of FM, opened as a click in FM would (nothing is written to the game).
+                        Send(stream, 200, "application/json; charset=utf-8", FmLinkState.Queue(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/fm/open")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", FmLinkState.Status);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/fm/follow")
+                    {
+                        FmLinkState.Want(!ReadBody(stream, rest, length).Contains("false", StringComparison.Ordinal));
+                        Send(stream, 200, "application/json; charset=utf-8", "{\"ok\":true}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/match/pause")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Queue());
@@ -447,6 +600,27 @@ namespace SeasonReview
                     if (method == "GET" && path == "/api/match/pause")
                     {
                         Send(stream, 200, "application/json; charset=utf-8", PauseWrite.Status);
+                        return;
+                    }
+                    if (path == "/api/inbox/open")
+                    {
+                        // "FM에서 처리하기": open this message in FM's own inbox (same as clicking it there). GET = result.
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? InboxRead.AskOpen(ReadBody(stream, rest, length)) : InboxRead.OpenStatus);
+                        return;
+                    }
+                    if (path == "/api/inbox" && (method == "GET" || method == "POST"))
+                    {
+                        // v5.19 받은 편지함: FM's inbox read into Yagobi (read only). GET returns the last read and asks for a
+                        // new one when it is a few seconds old; POST always asks.
+                        if (method == "POST") ReadBody(stream, rest, length);
+                        InboxRead.Ask(method == "POST");
+                        Send(stream, 200, "application/json; charset=utf-8", InboxRead.Status);
+                        return;
+                    }
+                    if (path == "/api/office/control" && (method == "GET" || method == "POST"))
+                    {
+                        // office-v1 감독실: FM control. The host (FmControl) owns permission, the lock and the checks; the page only asks.
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? OfficeHost.Post(ReadBody(stream, rest, length)) : OfficeHost.Status());
                         return;
                     }
                     if (method == "GET" && path == "/api/match/sub")
@@ -587,6 +761,12 @@ namespace SeasonReview
                 case "/pt-crafts9.webp": SendFile(stream, "pt-crafts9.webp", "image/webp", inm); return;
                 case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
             }
+            // paper-new-v1: the newspaper's photos.
+            if (path.StartsWith("/np-", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(path, "^/np-(?:net|stad|glove|spot|rain|day|bench|boots|scarf|tunnel|board)\\.webp$"))
+            {
+                SendFile(stream, path.Substring(1), "image/webp", inm);
+                return;
+            }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
             {
@@ -598,6 +778,15 @@ namespace SeasonReview
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/(?:goalfx|moment)-[a-z-]{1,20}\\.bin$"))
             {
                 SendFile(stream, path.Substring(1), "application/octet-stream", inm);
+                return;
+            }
+            // goal-bar-v1: a competition's goal bar as a film for the previews, /goalbar/<id>-<goal 0..2>-<english 0|1>-<size in %>-<still 0|1>
+            if (path.StartsWith("/goalbar/", StringComparison.Ordinal))
+            {
+                var ask = System.Text.RegularExpressions.Regex.Match(path, "^/goalbar/([a-z]{3,6})-([0-2])-([01])-([1-9][0-9])-([01])$"); byte[] film = null;
+                try { if (ask.Success) film = GoalBarFilm.Make(ask.Groups[1].Value, ask.Groups[2].Value[0] - '0', ask.Groups[3].Value == "1", int.Parse(ask.Groups[4].Value, System.Globalization.CultureInfo.InvariantCulture) / 100f, ask.Groups[5].Value == "1"); } catch (Exception) { film = null; }
+                if (film == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "application/octet-stream", film);
                 return;
             }
             // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
@@ -628,7 +817,8 @@ namespace SeasonReview
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}";   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") + (PanelWatch.TeamReport ? ",\"tr\":1" : ",\"tr\":0") /* cup-day-v1 */ : "") + "}";   // flag-busy-v1
+                    if (!LiveMatch.LiveNow && FmLinkState.View is string shown) version = version.Substring(0, version.Length - 1) + ",\"fm\":" + shown + "}"; // fm-link-v1
                     if (target == "/api/version?ovck=1")
                     {
                         Volatile.Write(ref _checklistHostAt, Environment.TickCount64);
@@ -693,6 +883,20 @@ namespace SeasonReview
                 Send(stream, 200, "image/png", picture, cache: true);
                 return;
             }
+            if (path.StartsWith("/img/film/", StringComparison.Ordinal))   // goal-film-v1: the goal's mp4, or its pictures until the page has made one
+            {
+                var film = GoalPhotos.Film(path.Substring("/img/film/".Length), out bool movie);
+                if (film == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, movie ? "video/mp4" : "application/octet-stream", film);
+                return;
+            }
+            if (path.StartsWith("/img/goal/", StringComparison.Ordinal))   // goal-photo-v1: FM's own screen at one of our goals
+            {
+                var photo = GoalPhotos.Read(path.Substring("/img/goal/".Length));
+                if (photo == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/jpeg", photo, cache: true);
+                return;
+            }
             if (path.StartsWith("/img/pface/", StringComparison.Ordinal))   // lab-face-v1: another club's player, straight from the face pack
             {
                 var face = uint.TryParse(path.Substring("/img/pface/".Length), System.Globalization.NumberStyles.None,
@@ -755,7 +959,7 @@ namespace SeasonReview
             string etag = null;
             try
             {
-                string folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                string folder = Plugin.Folder;
                 string file = folder == null ? null : Path.Combine(folder, "live", name);
                 if (file != null && File.Exists(file))
                 {

@@ -119,6 +119,56 @@ namespace YagobiManager.Engine
             {
                 try { File.Delete(temp); } catch (Exception) { }
             }
+            FillShared(folder);
+        }
+
+        /// <summary>Name of the list inside ai.zip of the files it leaves out because basic.zip has the same bytes.</summary>
+        public const string SharedList = "_from-basic.txt";
+
+        /// <summary>setup-dedup-v1 (12-23, after 7.0.0's setup grew 6.5 MB): build-payload.ps1 keeps a file that is
+        /// byte-for-byte the same in both editions only in basic.zip, and ai.zip lists it ("ai path TAB basic path TAB
+        /// size", one per line). This puts those files back, so the unpacked folder is the whole edition again. The
+        /// release zips the in-app update downloads are not made this way; only this program's own payload is.</summary>
+        private static void FillShared(string folder)
+        {
+            string list = Path.Combine(folder, SharedList);
+            if (!File.Exists(list)) return;
+            var want = new List<string[]>();
+            foreach (var line in File.ReadAllLines(list, Encoding.UTF8))
+            {
+                var parts = line.Split('\t');
+                if (parts.Length >= 3) want.Add(parts);
+            }
+            string temp = Path.Combine(Path.GetTempPath(), "yagobi-" + Guid.NewGuid().ToString("N") + ".zip");
+            try
+            {
+                using (var s = Open("basic.zip"))
+                {
+                    if (s == null) throw new FileNotFoundException("이 설치 프로그램에 basic.zip 파일이 들어 있지 않아요. 릴리스 페이지에서 설치 프로그램을 다시 받아 주세요.");
+                    using (var f = File.Create(temp)) s.CopyTo(f);
+                }
+                using (var zip = ZipFile.Open(temp, ZipArchiveMode.Read, Encoding.UTF8))
+                {
+                    var byName = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
+                    foreach (var e in zip.Entries) byName[e.FullName.Replace('\\', '/')] = e;
+                    string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    foreach (var w in want)
+                    {
+                        ZipArchiveEntry entry;
+                        if (!byName.TryGetValue(w[1], out entry) || entry.Length != long.Parse(w[2]))
+                            throw new InvalidDataException("설치 파일 안의 " + w[1] + " 이(가) 맞지 않아요. 릴리스 페이지에서 설치 프로그램을 다시 받아 주세요.");
+                        string target = Path.GetFullPath(Path.Combine(folder, w[0].Replace('/', Path.DirectorySeparatorChar)));
+                        if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("bad path " + w[0]);
+                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        entry.ExtractToFile(target, true);
+                    }
+                }
+            }
+            finally
+            {
+                try { File.Delete(temp); } catch (Exception) { }
+            }
+            File.Delete(list);
         }
     }
 }

@@ -18,7 +18,7 @@ namespace SeasonReview
             if (SeasonDataBuilder.SeasonStart(data.Season) is DateTime start && start.Year < 9999)
             {
                 var mid = start.AddMonths(6);
-                if (day.Date >= mid && day.Date < mid.AddDays(midDays)) return RecapMode.Half;
+                if (day.Date >= mid.AddDays(-MidRecap.Lead) && day.Date < mid.AddDays(midDays)) return RecapMode.Half;
                 if (day < start.AddMonths(1)) return RecapMode.Season;
             }
             return day.Day <= 3 ? RecapMode.Month : RecapMode.Season;

@@ -14,7 +14,7 @@
   var A = { on: null, look: '', col: '', room: '', kind: '', obs: null, tobs: null, done: {} };
   // 칠하기 · 그림 풀기는 급하지 않아서 켠 직후 몇 초는 미루고, 그 뒤에도 한가할 때만 해요 (시작이 무거워지지 않게)
   var idle = function (f) { var w = Math.max(0, 4000 - (window.performance ? performance.now() : 4000)); setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 1500 }); else f(); }, w); };
-  function on() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
+  function on() { if (Y.ownUi && Y.ownUi()) return false; try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function v(n) { return TINT[n] ? 'var(--mgt-' + n + ',var(--mga-' + n + '))' : 'var(--mga-' + n + ')'; }
   function link(id, href, cb) {
     var l = document.getElementById(id); if (l) { if (cb) { if (l._ok) cb(); else (l._cb = l._cb || []).push(cb); } return; }
@@ -106,7 +106,7 @@
   // 그림 쓰는 자리가 화면에 실제로 있을 때만 불러와요 (방마다 미리 다 부르지 않음)
   var SEL = [['home1', '.card.bmcard'], ['pitch2', '.lg-head.lg-ban'], ['empty2', '.card.sc-empty'], ['arch2', '.card.tr-hero'], ['arch1', '#view-trophy .cabinet'],
     ['conf', '.rc-page.land'], ['paper1', '.card.paper .book,.ol-sheet'], ['tiers', '.badge.bronze,.badge.silver,.badge.gold'], ['trophy2', '.card.lvcard'],
-    ['terr', '.ch6-fan .card.v6-lead'], ['media', '.ch6-press'], ['ht2', '.hts2'], ['tunnel', '#overlay:not([hidden]) .overlay-card'], ['shop2', '#ysk-shop'], ['shop1', '#ysk-shop']];
+    ['terr', '.ch6-fan .card.v6-lead'], ['ht2', '.hts2'], ['tunnel', '#overlay:not([hidden]) .overlay-card'], ['shop2', '#ysk-shop'], ['shop1', '#ysk-shop']];
   function scan() { if (A.on !== true) return; if (!LOAD.cup && document.body.style.getPropertyValue('--mgbm') && document.querySelector('.card.bmcard')) need('cup'); for (var i = 0; i < SEL.length; i++) if (!LOAD[SEL[i][0]] && document.querySelector(SEL[i][1])) need(SEL[i][0]); }
   function today() { try { var d = Y.state.data, r = d && d.recent && d.recent[0]; return r && r.date && r.date === d.gameDate ? r.res : ''; } catch (e) { return ''; } }
   function live() { try { var m = Y.state.data.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
@@ -119,9 +119,9 @@
   }
   // ── 팝업 위쪽 띠: 상자 종류 → 그림
   // 빅매치 · 레벨 · 데이터 카드 창은 이미 자기 색 머리(금색 · 트로피 · 보라)가 있어서 그대로 둬요
-  var POP = { 'cs-box': 'dugout', 'scb-box': 'tunnel', 'cond-box': 'physio', 'bfp-box': 'home1', 'in-c': 'data',
+  var POP = { 'cs-box': 'dugout', 'scb-box': 'tunnel', 'in-c': 'data',
     'np-box': 'press', 'pp-box-ov': 'press', 'pp-wait-b': 'press', 'sc-box': 'scout2', 'pvx-box': 'dress', 'mon-box': 'pitch2', 'lgp-box': 'pitch2', 'fmo-box': 'gloom', 'cc-box': 'lounge',
-    'ct-box': 'board', 'sr-box': 'conf', 'yc-box': 'pack', 'who-box': 'home2' };
+    'ct-box': 'board', 'sr-box': 'conf', 'yc-box': 'pack' };
   // 그림에서 위 띠에 보일 높이 (그림 높이 대비 · 음수 px 로 바꿔 씀: 상자 키가 제각각이라 % 는 못 써요)
   var POPY = { dugout: .32, tunnel: .3, physio: .28, home1: .5, data: .18, press: .2, scout2: .3, dress: .22, pitch2: .42, gloom: .35, lounge: .12, board: .2, conf: .35, pack: .3, home2: .5 };
   function pop(box) {
@@ -151,7 +151,7 @@
     A.tobs = new MutationObserver(go); A.tobs.observe(box, { childList: true }); go();
   }
   function off() {
-    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); }); try { var vb0 = document.getElementById('v6bar'); if (vb0) { vb0.style.removeProperty('--mgroom'); vb0.style.removeProperty('--mgy'); } } catch (e) { }   // art-var-v1
+    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); }); try { var vb0 = document.getElementById('v6bar'); if (vb0) { vb0.style.removeProperty('--mgroom'); vb0.style.removeProperty('--mgy'); } } catch (e) { }   // art-var-v1
     if (A.obs) { A.obs.disconnect(); A.obs = null; } if (A.tobs) { A.tobs.disconnect(); A.tobs = null; }   // v6-art.css 링크는 그대로 둬요 (빼면 다시 켤 때 기본값 none 이 이겨요)
     [].forEach.call(document.querySelectorAll('.tw-box.mgpop'), function (x) { x.classList.remove('mgpop'); });
   }
@@ -159,14 +159,14 @@
   function room(key, rk) {
     var want = on(); if (!want) { if (A.on !== false) off(); A.on = false; return; }
     var b = document.body, first = A.on !== true; A.on = true;
-    var lk = (root.getAttribute('data-uiskin') || '') + '|' + (root.getAttribute('data-theme') || '') + '|' + (b.classList.contains('yl') ? 1 : 0);
+    var lk = (root.getAttribute('data-uiskin') || '') + '+' + (root.getAttribute('data-uiink') || '') + '|' + (root.getAttribute('data-theme') || '') + '|' + (b.classList.contains('yl') ? 1 : 0);
     if (first) { A.look = lk; look0(); link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); watch(); [].forEach.call(document.querySelectorAll('.tw-ov .tw-box'), pop); }   // 색 먼저 읽고 켜요 (밝은 스킨이 잠깐 어둡게 번쩍이지 않게)
     else if (lk !== A.look) { A.look = lk; setTimeout(look, 80); }
     var c = cols(); if ((c ? c.k : '') !== A.col) { A.col = c ? c.k : ''; Object.keys(LOAD).forEach(function (n) { if (TINT[n]) retint(n); }); }
-    var gem = /^gemini-/.test(root.getAttribute('data-uiskin') || ''), t = gem || b.classList.contains('mgl') ? null : band(key || '', rk || ''), bm = rk === 'today' && cupNext();
-    var sig = key + '|' + rk + '|' + gem + '|' + (t ? t.join() : '') + '|' + bm;
+    var t = b.classList.contains('mgl') ? null : band(key || '', rk || ''), bm = rk === 'today' && cupNext();
+    var sig = key + '|' + rk + '|' + (t ? t.join() : '') + '|' + bm;
     if (sig === A.sig) return;   // 4초마다 다시 그려도 바뀐 게 없으면 아무것도 안 해요
-    A.sig = sig; b.classList.toggle('mgnoband', gem);
+    A.sig = sig;
     b.classList.toggle('mgband', !!t);   // 그림 없는 방(홈)은 띠를 키우지 않아요
     // art-var-v1 (12-13 부드럽게): a custom property set on <body> makes the engine restyle EVERY element under it (it inherits),
     // which was a second full style pass on each room change. Only #v6bar reads these two, so they live on #v6bar.
@@ -187,6 +187,6 @@
   }
   window.addEventListener('yagobi:uiskin', function () { A.look = ''; if (A.on) setTimeout(look, 120); });
   window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.art') return; try { if (A.kind) ov(A.kind); else if (A.room !== null) { A.look = ''; room(Y.art._key, A.room); } } catch (x) { } });
-  Y.art = { room: function (key, rk) { Y.art._key = key; try { room(key, rk); } catch (e) { } }, ov: function (k) { try { ov(k); } catch (e) { } }, redo: function () { A.look = ''; A.on = null; try { room(Y.art._key, A.room); } catch (e) { } } };
+  Y.art = { pic: function (n) { try { if (localStorage.getItem('yagobi.art') !== 'off') need(n); } catch (e) { } }, room: function (key, rk) { Y.art._key = key; try { room(key, rk); } catch (e) { } }, ov: function (k) { try { ov(k); } catch (e) { } }, redo: function () { A.look = ''; A.on = null; try { room(Y.art._key, A.room); } catch (e) { } } };
   if (Y.artWant) { var w = Y.artWant; Y.artWant = null; w(); }
 })();

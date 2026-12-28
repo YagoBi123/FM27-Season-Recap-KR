@@ -85,7 +85,7 @@
       (count(p.starts) != null && p.starts <= p.apps ? ' · 선발 ' + p.starts + '회' : '');
     const chips = rated.map(x => {
       const date = x.date.slice(5).replace('-','.'), mark = x.r.toFixed(2);
-      const tip = [x.date,x.opp,'평점 ' + mark,x.mins == null ? '출전 시간 미확인' : x.mins + '분',
+      const tip = [x.date,x.opp,'평점 ' + mark,x.mins == null ? '출전 시간 모름' : x.mins + '분',
         x.goals != null && x.goals > 0 ? x.goals + '골' : ''].filter(Boolean).join(' · ');
       const tone = x.r >= 7.5 ? 'high' : x.r >= 7 ? 'good' : x.r < 6.5 ? 'low' : 'base';
       return '<li class="pw2-' + tone + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><time datetime="' + x.date + '">' +
@@ -180,12 +180,28 @@
       out.push('<div class="pw2-panel pw2-sw"><div class="pw2-head"><h3>강점 · 약점</h3><span>능력치 개요 여섯 칸' + (avg ? ' · 옆 숫자는 팀 평균과 차이' : '') + '</span></div>' +
         '<h4>강점</h4>' + rows.slice(0,3).map(x => line(x,'up')).join('') + '<h4>약점</h4>' + rows.slice(3).reverse().map(x => line(x,'dn')).join('') + '</div>');
     }
+    // same job, not only the same line: a winger is compared with wingers, a holding midfielder with central midfielders
+    const JOB = { gk:'골키퍼', fb:'풀백', cb:'중앙 수비', cm:'중앙 미드필더', am:'공격형 미드필더', w:'윙어', st:'공격수' };
+    const jobs = x => {
+      const out = new Set(); if (x.keeper) { out.add('gk'); return out; }
+      String(Y.fm642 ? Y.fm642(x.pos) || x.pos || '' : x.pos || '').toUpperCase().split(/\s*,\s*/).forEach(t => {
+        const m = /^([A-Z/]+)\s*(?:\(([A-Z]+)\))?/.exec(t); if (!m) return;
+        const side = m[2] || '', mid = /C/.test(side) || !side, wide = /[LR]/.test(side);
+        m[1].split('/').forEach(r => {
+          if (r === 'GK') out.add('gk'); else if (r === 'ST') out.add('st'); else if (r === 'WB') out.add('fb'); else if (r === 'DM') out.add('cm');
+          else if (r === 'D') { if (wide) out.add('fb'); if (mid) out.add('cb'); }
+          else if (r === 'M' || r === 'AM') { if (wide) out.add('w'); if (mid) out.add(r === 'M' ? 'cm' : 'am'); }
+        });
+      });
+      return out;
+    };
     const zone = n => n === 0 ? 0 : n === 1 ? 1 : n >= 2 && n <= 4 ? 2 : n === 5 ? 3 : null, mine = zone(p.line);
     if (mine != null) {
-      const rivals = squad.filter(x => zone(x.line) === mine).sort((a,b) => (count(b.minutes) || 0) - (count(a.minutes) || 0));
+      const job = jobs(p), same = squad.filter(x => x === p || [...jobs(x)].some(j => job.has(j))), exact = job.size && same.length >= 2;
+      const rivals = (exact ? same : squad.filter(x => zone(x.line) === mine)).sort((a,b) => (count(b.minutes) || 0) - (count(a.minutes) || 0));
       const at = rivals.indexOf(p), from = Math.max(0,Math.min(at - 2,rivals.length - 5)), shown = rivals.slice(from,from + 5);
       if (rivals.length >= 2 && at >= 0) out.push('<div class="pw2-panel pw2-rivals"><div class="pw2-head"><h3>같은 자리 경쟁</h3><span>' +
-        ['골키퍼','수비','미드필더','공격'][mine] + ' ' + rivals.length + '명 · 출전 시간 순</span></div>' +
+        (exact ? [...job].map(j => JOB[j]).join(' · ') : ['골키퍼','수비','미드필더','공격'][mine]) + ' ' + rivals.length + '명 · 출전 시간 순</span></div>' +
         '<div class="pw2-rv pw2-rvh"><span>#</span><span>선수</span><span>나이</span><span>경기</span><span>시간</span><span>평점</span></div>' +
         shown.map((x,i) => '<div class="pw2-rv' + (x === p ? ' me' : '') + '"><span>' + (from + i + 1) + '</span><span><b>' + esc(text(x.name)) + '</b><small>' +
           esc(Y.fm642 ? Y.fm642(x.pos) || '' : x.pos || '') + '</small></span><span>' + (x.age || '') + '</span><span>' + (count(x.apps) ?? '–') + '</span><span>' +
@@ -214,7 +230,7 @@
   }
 
   function mount(card, d, p, shared, memory) {
-    const board = card.querySelector(':scope > .dp-board');
+    const board = card.querySelector(':scope > .dp-board, :scope > .pd-one > .dp-board');
     const hero = board && board.querySelector(':scope > .dp-hero');
     if (!hero || card.querySelector('.pw2')) return;
     const matches = historyRows(d, p, shared);
@@ -224,7 +240,7 @@
     view.innerHTML = '<div class="pw2-stats">' + (timeline(matches, p, shared) + months(d, p, shared, matches) + ranks(d, p, hero)) + '</div>';
     // Move the real controls instead of cloning the face, compare button or memo input.
     const contract = board.nextElementSibling;
-    const memo = card.querySelector(':scope > .pd-memo');
+    const memo = card.querySelector(':scope > .pd-memo, :scope > .pd-one > .pd-memo');
     board.before(view);
     view.prepend(hero);
     try { view.insertAdjacentHTML('afterend', more(d, p)); } catch (e) { }

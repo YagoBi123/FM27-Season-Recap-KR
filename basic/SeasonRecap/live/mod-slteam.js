@@ -494,7 +494,7 @@ function makeTeamHistory(esc) {
     html += '</div>' + limits(r);
     if (joined && !m) html += note('자료 부족 · 부임 전후의 종료 경기가 모두 있어야 같은 경기 수로 비교할 수 있어요.');
     if (joined && m && (stats(pre.slice(-m)).pairs < m || stats(post.slice(0,m)).pairs < m))
-      html += note('자료 부족 · 부임 전후에 경기 전 기록이 빠졌어요. 연결된 경기만 집계해요.');
+      html += note('자료 부족 · 부임 전후에 경기 전 기록이 빠졌어요. 연결된 경기만 세어요.');
     html += note((r.n ? '차이는 같은 경기의 실제 승점에서 경기 전 기대 승점을 뺀 값이에요. ' : '') + '감독 교체 효과로 단정할 수 없어요.');
     return html + '<details><summary>날짜별 흐름 · ' + games.length + '경기</summary><div class="slt-scroll"><table><thead><tr>' +
       '<th>날짜</th><th>상대</th><th>구장</th><th>승점</th><th>기대</th><th>차이</th></tr></thead><tbody>' +

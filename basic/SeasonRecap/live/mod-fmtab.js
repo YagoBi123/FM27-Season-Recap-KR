@@ -20,7 +20,7 @@ var ORDER =['champion','up','europe','europe2','europe3','playoff','','down'];
 
   var CSS =[
 'body.v6 .fmt-sq .ap{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}body.v6 .fmt-sq td.ap b{font-weight:inherit;display:inline-block;min-width:2ch;text-align:right}body.v6 .fmt-sq .ap i{display:inline-block;width:4.2ch;margin-left:3px;text-align:left;font-style:normal;color:var(--faint)}body.v6 .fmt-sq th.ap{padding-right:calc(4.2ch + 11px)}',
-'body.v6 .fmt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}',
+'body.v6 .fmt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}',
 'body.v6 .fmt th{font-size:11px;font-weight:700;color:var(--faint);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}',
 'body.v6 .fmt td{padding:0 6px;height:28px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}',
 'body.v6 .fmt :is(th,td).l{text-align:left}',
@@ -37,11 +37,11 @@ var ORDER =['champion','up','europe','europe2','europe3','playoff','','down'];
 'body.v6 .fmt .fm{display:inline-flex;gap:2px}body.v6 .fmt .fm b{width:15px;height:15px;line-height:15px;text-align:center;font-size:9px;font-weight:800;color:#fff;border-radius:2px}',
 'body.v6 .fmt .fm .W{background:var(--win)}body.v6 .fmt .fm .D{background:var(--draw)}body.v6 .fmt .fm .L{background:var(--loss)}',
 'body.v6 .fmt td.pj{color:var(--faint)}body.v6 .fmt td.pj b{color:var(--ink)}',
-    'body.v6 .fmt .tg{font-size:10.5px;font-weight:700;margin-left:6px}',
+    'body.v6 .fmt .tg{font-size:11px;font-weight:700;margin-left:6px}',
     'body.v6 .fmt td.rs b{display:inline-block;min-width:44px;text-align:center;font-weight:800;padding:1px 0;border-radius:3px;color:#fff}',
     'body.v6 .fmt .rt{display:inline-block;min-width:32px;text-align:center;font-weight:750;padding:1px 0;border-radius:3px;background:var(--soft)}',
     'body.v6 .fmt .rt.g{color:var(--ok)}body.v6 .fmt .rt.h{background:var(--ok);color:var(--uin7, #06140c)}',
-    'body.v6 .fmt-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted);padding:7px 2px 0}',
+    'body.v6 .fmt-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);padding:7px 2px 0}',
     'body.v6 .fmt-n span{display:inline-flex;align-items:center;gap:5px}body.v6 .fmt-n i{display:inline-block;width:3px;height:11px;border-radius:2px}',
     'body.v6 .fmt-n b{color:var(--ink)}body.v6 .fmt-n .r{margin-left:auto}',
     'body.v6 :is(.fmt-fx,.fmt-rs) td.tm{width:34%}',
@@ -51,9 +51,9 @@ var ORDER =['champion','up','europe','europe2','europe3','playoff','','down'];
     '.fx1-wrap{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start}.fx1-wrap>.fmt-one{flex:0 1 auto;width:auto;min-width:min(100%,520px)}.fx1-wrap>.fx1-side{flex:1 1 260px;min-width:240px}body.v6 .fmt-one td.tm{width:auto;white-space:nowrap}.fmt-one td,.fmt-one th{padding-right:18px}',
     '.fx-ha{display:inline-block;min-width:32px;box-sizing:border-box;text-align:center;font-size:11px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--soft);color:var(--muted)}.fx-ha.h{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}',
     '.fx1-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.fx1-b{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--soft);min-width:0}',
-    '.fx1-b small{font-size:11px;color:var(--muted);font-weight:700}.fx1-b b{font-size:14px;font-weight:800;color:var(--ink)}.fx1-b b.big{font-size:22px;line-height:1.1}.fx1-b>span{font-size:12px;color:var(--muted)}.fx1-b em{font-style:normal;font-size:11.5px;color:var(--muted)}',
+    '.fx1-b small{font-size:11px;color:var(--muted);font-weight:700}.fx1-b b{font-size:14px;font-weight:800;color:var(--ink)}.fx1-b b.big{font-size:22px;line-height:1.1}.fx1-b>span{font-size:12px;color:var(--muted)}.fx1-b em{font-style:normal;font-size:12px;color:var(--muted)}',
     '.fx1-run{display:flex;gap:3px}.fx1-run i{font-style:normal;width:22px;height:20px;display:grid;place-items:center;border-radius:3px;font-size:11px;font-weight:800;color:#fff;background:var(--draw)}.fx1-run i.W{background:var(--win)}.fx1-run i.L{background:var(--loss)}',
-    '.fx1-ld span{display:flex;gap:6px;align-items:baseline;font-size:12.5px;color:var(--muted)}.fx1-ld span i{font-style:normal;font-size:11px;min-width:28px}.fx1-ld span b{font-size:13px}',
+    '.fx1-ld span{display:flex;gap:6px;align-items:baseline;font-size:13px;color:var(--muted)}.fx1-ld span i{font-style:normal;font-size:11px;min-width:28px}.fx1-ld span b{font-size:13px}',
     '@media (max-width:1100px){.fx1-wrap>.fmt-one{width:100%}}'
   ].join('\n');
   function css() { if (document.getElementById('fmtab-css')) return; var s = document.createElement('style'); s.id = 'fmtab-css'; s.textContent = CSS; document.head.appendChild(s); }

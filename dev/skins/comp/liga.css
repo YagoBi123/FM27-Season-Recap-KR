@@ -1,0 +1,27 @@
+/* 맞물린 조각 중계: 코럴 바탕에 둥근 조각이 맞물려요. 실제 대회 로고와 글꼴은 쓰지 않아요. */
+:root{--z-num:"YCP-liga",inherit;@@ART:liga@@;--z-ri:#fff;--z-lo:#1b1210;--z-c2:#ffc52e;--z-c3:#ffc52e;--z-p2:#fff5f3;--z-dp:#fff0ed;--z-hb2:#ffe9e6;--z-hl2:#e8c8c3;--z-o2:#1b1210;--z-oi:#fff;--z-gd2:#0f7a4a;--z-bd2:#c2241e;--z-fd:#a18d88;--z-fi:#fff;--z-hx:#1b1210;--z-ze:rgba(27,18,16,.03);--z-hero0:linear-gradient(115deg,#ffd9d5,#ff8f86);--z-pit:#12905c;--club-acc:#d02a24;--z-fo:#1f57d6;--z-ni:#1b1210;--z-z1:#1f57d6;--z-z2:#ffc52e;--z-z3:#ff4b44;@@ICONS@@}
+html[data-comp="cdr"]{--z-num:"YCP-cdr",inherit;@@ART:cdr@@;--z-c2:#e9b949;--z-c3:#e9b949;--z-p2:#f6f4fa;--z-dp:#f0edf6;--z-hb2:#eae6f2;--club-acc:#c8002a;--z-z1:#8e1230;--z-z2:#e9b949;--z-z3:#ff0b32}
+html[data-comp="cdr"] body:not(#uisk){--bg2:#e6e1ee;--soft:#f6f4fa;--faint:#665e7c}
+html[data-comp="sce"]{--z-num:"YCP-sce",inherit;@@ART:sce@@;--z-c2:#ff2b07;--z-c3:#ff2b07;--club-acc:#c42000;--z-z1:#0d0b0c;--z-z2:#b7acab;--z-z3:#ff2b07}
+html[data-comp="sce"] body:not(#uisk){--bg2:#e9e3e2;--soft:#f8f5f5;--faint:#655b5a}
+@@BASE@@
+@@BAND@@
+@@BUG@@
+/* 라리가: 네모 표시 아래 흰 시계, 남색 기둥에 두 팀, 흰 기둥에 숫자 */
+/* 코파 델 레이: 내려다본 원형 경기장 양쪽에 둥근 메달 둘 */
+html[data-comp="cdr"] .l .cr{grid-area:1/2;margin-top:1.500em}html[data-comp="cdr"] .r .cr{grid-area:1/6;margin-top:1.500em}html[data-comp="cdr"] .l .cd{grid-area:1/3}html[data-comp="cdr"] .r .cd{grid-area:1/5}html[data-comp="cdr"] .r.none .cd{grid-column:5/7}
+html[data-comp="cdr"] .l .dg{grid-area:2/2}html[data-comp="cdr"] .r .dg{grid-area:2/6}html[data-comp="cdr"] .dg i{font-size:.42em;margin-bottom:.45em;font-weight:850}
+/* 스페인 슈퍼컵: 검은 밤에 붉은 해, 선수 양옆으로 큰 이름 */
+html[data-comp="sce"] .l>*{grid-column:1!important}html[data-comp="sce"] .r>*{grid-column:3!important}
+html[data-comp="sce"] .l .cr{margin-right:8em}html[data-comp="sce"] .r .cr{margin-right:8em}html[data-comp="sce"] .none .dg{margin:0}
+:is(.cph,.cpq) button:is(.t0,.t1,.t2,.t3,.t4){background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--x-ph) 55%,var(--x-pn)) 71%,transparent 71.5%),var(--x-ph);color:var(--x-tx)}
+.ug-mo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:15em;border-radius:var(--z-raP);overflow:hidden}.cpq .cp-p.mo{overflow:hidden}.mo>.cpm{position:absolute;left:4%;bottom:1.6em;width:92%!important;height:82%!important}.mo>u{position:absolute;left:.4em;top:.1em;font-size:2.200em;font-weight:900;z-index:1}.cpq .mo>span:not(.initials){position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:.42em .8em;background:#fff;color:var(--z-tx);font-size:1.08em;font-weight:850}.mo>span em{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mo>span strong{font-weight:900;font-size:1.1em}.cpq .mo.on>span:not(.initials){background:var(--z-c1);color:var(--z-c1i)}.cpq .mo:hover>span:not(.initials){text-decoration:underline}.cp-p.mo s{left:auto;right:0;top:0}
+.cpq .ug-mo .cp-fm{display:flex;flex-direction:column;justify-content:center;gap:.2em;padding:1em;background:var(--z-band);color:var(--z-on)}.ug-mo .cp-fm b{font-size:2.100em;font-weight:900;letter-spacing:-.05em;line-height:1.1}.ug-mo .cp-fm small{font-weight:750}
+.ug-pt{position:relative;height:21em;overflow:hidden}.ug-pt .cp-big{position:absolute;left:50%;bottom:0;width:19.500em;height:20em;margin-left:-9.750em}.ug-pt strong{position:absolute;right:0;bottom:0;padding:.05em .4em;border-radius:.4em 0 0 0;background:var(--z-c1);color:var(--z-c1i);font-size:3.200em;font-weight:900;line-height:1.25}.ug-pt strong small{margin-left:.3em;font-size:.34em;font-weight:750}.ug-me .cp-bd{flex:1;display:flex;flex-direction:column;padding:1em 1.600em 1.400em}.ug-me .cps{margin:.9em 0 1.200em!important}.cpq .ug-me .cpb{width:100%;margin-top:auto}
+/* 경기 중 점수판 */
+@@ROOMS@@
+/* 신문 */
+:root{--p-bg:#fff;--p-in:#1b1210;--p-dm:#75605a;--p-ac:#c02018;--p-rl:#dbd9d9;--p-m:#e5463e;--p-mi:#1b1210;--p-hb:#c02018;--p-hi:#fff;--p-me:#f7e2e1;--p-ln:#1b1210;--p-gd:#1b1210}
+html[data-comp=cdr]{--p-bg:#fff;--p-in:#221c35;--p-dm:#676078;--p-ac:#b0122f;--p-rl:#dcdbdf;--p-m:#221c35;--p-mi:#fff;--p-hb:#b0122f;--p-hi:#fff;--p-me:#f5e0e4;--p-ln:#b0122f;--p-gd:#d9ab4a}
+html[data-comp=sce]{--p-bg:#fff;--p-in:#15110f;--p-dm:#6d625c;--p-ac:#bb2206;--p-rl:#dad9d9;--p-m:#0f0d0d;--p-mi:#fff;--p-hb:#bb2206;--p-hi:#fff;--p-me:#f6e2df;--p-ln:#d92a0c;--p-gd:#fff}
+@@LUX@@

@@ -199,22 +199,26 @@ namespace SeasonReview
             }
         }
 
+        // keep-set-v1 (PC 12-24): a finished re-read closed an open 보기 설정 and left the first page in its place
+        private bool _a3Reopen;
+
         private void RxPrepare(PanelModel incoming)
         {
-            RxTearDown(false);
             var doc = incoming?.Document;
+            bool settings = _a3Pane == 2 && doc != null && !ReferenceEquals(_rxDocument, doc);
+            RxTearDown(false);
             bool final = doc?.Data?.ReadyForFinalReview == true;
             RxNames[0] = final ? "시즌 결산" : "지금까지";
             RxNames[1] = "순위·대회";
-            RxNames[2] = "선수";
+            RxNames[2] = "선수 기록";
             RxNames[3] = "이적·재정";
             RxNames[4] = "수상·기록";
             RxNames[5] = "팬·구단·신문";
             RxNames[6] = final ? "다음 시즌" : "다음 일정";
-            _rxIndex = Math.Clamp(_rxIndex, 0, RxContentsPage - 1);
+            bool sameSeason = true;
             if (!ReferenceEquals(_rxDocument, doc))
             {
-                bool same = doc != null && _rxDocument != null &&
+                bool same = sameSeason = doc != null && _rxDocument != null &&
                     !string.IsNullOrWhiteSpace(doc.Season) && doc.Season == _rxDocument.Season &&
                     doc.Club == _rxDocument.Club && doc.CareerFolder == _rxDocument.CareerFolder;
                 if (!same)
@@ -235,6 +239,8 @@ namespace SeasonReview
                 RcxResetPlayers(); // never carry a PlayerSeason instance across snapshots
                 _rxDocument = doc;
             }
+            _a3Reopen = settings && sameSeason;
+            A3MidPrepare(doc?.Data, sameSeason);
 
             // Never write the FM-provided root or another overlay's PanelSettings.
             _rxPixels = false;
@@ -282,12 +288,6 @@ namespace SeasonReview
 
         private void A3RailOwner(VisualElement tabs, VisualElement footer)
         {
-        }
-
-        private void A3Archive(VisualElement page)
-        {
-            A3CareerStage(page);
-            AddPastSeasons(page, Rx.Doc, false);
         }
 
         // Compatibility implementation is retained for hosts without the deck.
@@ -351,7 +351,7 @@ namespace SeasonReview
         private void RxReturn(int page)
         {
             if (_a3Sheet != null) { A3ClosePane(true); return; }
-            _rxIndex = Math.Clamp(page, 0, RxContentsPage - 1);
+            _rxIndex = Math.Clamp(page, 0, A3Count - 1);
             _rxOld = false;
             Render(_model);
         }
@@ -404,6 +404,8 @@ namespace SeasonReview
                 for (int i = 0; i < _rxViews.Length; ++i) RxDrop(i);
                 RxShow(_rxIndex, false, _a3Offsets[_rxIndex]);
                 if (pane > 0) A3ShowPane(pane, tab);
+                else if (_a3Reopen) A3ShowPane(2);
+                _a3Reopen = false;
             }
             catch (Exception e)
             {
@@ -426,7 +428,7 @@ namespace SeasonReview
             }
             bool refresh = page == -1;
             if (refresh) page = _rxIndex;
-            if (page < 0 || page >= RxContentsPage) return;
+            if (page < 0 || page >= A3Count) return;
             if (_a3Sheet != null) A3ClosePane(true);
             if (page == _rxIndex && !refresh && _rxStage != null) return;
             A3Remember();
@@ -543,7 +545,9 @@ namespace SeasonReview
                 A3Frame();
             }
             _rxStage.Clear();
-            if (refresh || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch)
+            // recap-draw-v14 (PC 12-23: chapter 3 came back as faces only): leaving a painted chapter frees its pictures, so the kept view
+            // of the chapter just left has none. A painted chapter is built again; only ordinary ones come back from the cache.
+            if (refresh || _a3Mid && index < 3 || !_a3Mid && (_a3Paint != 0 || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch))
                 RxDrop(index);
 
             var cached = _rxViews[index];

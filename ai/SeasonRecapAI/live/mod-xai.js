@@ -147,7 +147,7 @@
     if (!R) return '';
     if (R.error) return '<div class="xc" role="status">' + esc(R.error) + '</div>';
     function money(v) { return esc(Y.mods.warroom.displayMoney(v, R.rate)); }
-    function pos(g) { return esc(Y.SC_GKO[g] || g || '자리 미확인'); }
+    function pos(g) { return esc(Y.SC_GKO[g] || g || '자리 모름'); }
     function column(side) {
       var buy = side === 'buy', label = buy ? '사기' : '팔기', list = R.cart[side];
       var full = list.length >= XC_MAX, options = Object.keys(R.by[side]).filter(function (k) { return R.by[side][k] && list.indexOf(k) < 0; });
@@ -166,9 +166,9 @@
     }
     function row(k, label, text) {
       var data = R[k];
-      return '<div class="xc-r" data-k="' + k + '" data-lv="' + data.lv + '"><em>' + label + (data.missing ? ' · 미확인 ' + data.missing + '명 제외' : '') + '</em><b class="xc-val">' + text + '</b></div>';
+      return '<div class="xc-r" data-k="' + k + '" data-lv="' + data.lv + '"><em>' + label + (data.missing ? ' · 모름 ' + data.missing + '명 제외' : '') + '</em><b class="xc-val">' + text + '</b></div>';
     }
-    function left(x) { return x.left == null ? '예산 미확인' : money(x.left); }
+    function left(x) { return x.left == null ? '예산 모름' : money(x.left); }
     xaiCss();
     return '<div class="xc' + (R.items.buy.length || R.items.sell.length ? '' : ' empty') + '" data-xcsave="' + esc(Y.careerKey(d, 'xcart')) + '">'
       + (R.notice ? '<p role="status">' + esc(R.notice) + '</p>' : '') + column('buy') + column('sell')
@@ -231,7 +231,7 @@
     var tip = '우리 팀 같은 자리 ' + (list === near ? '평점 ±0.3 이내 ' : '전체 ') + list.length + '명 · 주급 25~75% · 현재 ' + pay(+p.wage);
     xaiCss();
     var a0 = Math.min(lo, +p.wage) * 0.8, a1 = Math.max(hi, +p.wage) * 1.1, at = function (v) { return a1 > a0 ? Math.round((v - a0) / (a1 - a0) * 100) : 50; };
-    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 주급 ' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
+    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 ' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
       + (lv === 'low' ? ' · 올려 줘야 할 수도' : lv === 'high' ? ' · 줄일 여지' : '') + (p.age >= 31 ? ' · 짧은 계약 권장' : '') + '</em></span>';
   }
   api.band = function (d, p, cache, hint, warning) {
@@ -249,7 +249,7 @@
       else hint += ' · 팔 때 체크 기준은 재계약 먼저';
     } else if (chip && !warning && p.age >= 31) hint = '';
     // Fable: .dc-row .dc-hint is hidden under 야고비 6 (mod-deep) → the band sits next to it in its own row
-    var go = /^[1-9]\d{0,18}$/.test(p.id) && days>0 ? '<button class="ghost sm" type="button" data-slp-keep="' + p.id + '" data-slp-owner="' + esc(JSON.stringify([d.career,d.club,d.season,d.gameDate])) + '">매각 손익분기 ▸</button>' : '';
+    var go = /^[1-9]\d{0,18}$/.test(p.id) && days>0 ? '<button class="ghost sm" type="button" data-slp-keep="' + p.id + '" data-slp-owner="' + esc(JSON.stringify([d.career,d.club,d.season,d.gameDate])) + '">손익분기 ▸</button>' : '';
     return chip || go ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + go + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
   };
 
@@ -287,7 +287,7 @@
     (d.squad || []).forEach(function (p) { if (p && p.name) mine[Y.cleanName(p.name)] = true; });
     (m.arrivals || []).forEach(function (t) { if (t && t.player && (!t.date || t.date <= d.gameDate)) mine[Y.cleanName(t.player)] = true; });
     var talks = Object.keys(board).filter(function (k) { var b = board[k]; return b && b.st === 'talk' && !mine[Y.cleanName(b.name)]; }).length;
-    var budget = m.transferBudget || (m.transferBudgetRaw != null ? Y.money(m.transferBudgetRaw, d) : '미확인');
+    var budget = m.transferBudget || (m.transferBudgetRaw != null ? Y.money(m.transferBudgetRaw, d) : '아직 없음');
     return '협상 중 ' + talks + '명 · 들어온 제안 ' + Y.offersOf(d).length + '건 · 남은 예산 ' + budget;
   }
   function xdShow(d, draw) {
@@ -366,7 +366,7 @@
     if (played != null) return played > 0 && mins < played * 90 * 0.30 ? '소속팀 리그 ' + played + '경기 · ' + mins + '분 출전 (가능 시간의 30% 미만)' : '';
     var s = d.status || {}, p = xhCount(s.played), left = xhCount(s.remaining), apps = xhCount(raw.apps);
     var half = p != null && left != null ? p > 0 && p >= left : !!d.seasonComplete;
-    return half && apps != null && apps <= 5 ? '소속팀 경기 수 미확인 · 시즌 절반 경과 · ' + apps + '경기 ' + mins + '분 출전' : '';
+    return half && apps != null && apps <= 5 ? '소속팀 경기 수 모름 · 시즌 절반 경과 · ' + apps + '경기 ' + mins + '분 출전' : '';
   }
   api.hungry = function (d, r) { return !busy(d) && !!xhWhy(d, r); };
   api.hungryRank = function (d, slot, rows, purpose) {

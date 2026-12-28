@@ -1,0 +1,39 @@
+/* 걸개 점수판 중계: 빨간 벽에 못으로 건 판. 실제 대회 로고와 글꼴은 쓰지 않아요. */
+:root{--z-num:"YCP-bund",inherit;@@ART:bund@@;--sh:rgba(0,0,0,.3);--p1:#fff;--p1i:#111;--p2:#d9dce0;--p3:#111;--p3i:#fff;--us:#1746a2;--us:oklch(from var(--club-acc,#1746a2) min(l,.46) c h);--z-ri:#fff;--z-lo:#111;--z-c2:#d20515;--z-c3:#d20515;--z-p2:#f3f4f6;--z-dp:#eef0f2;--z-hb2:#e6e9ec;--z-hl2:#c5cad0;--z-o2:#111;--z-oi:#fff;--z-gd2:#0f7a4a;--z-bd2:#b00412;--z-fd:#878d94;--z-fi:#fff;--z-hx:#111;--z-ze:rgba(0,0,0,.03);--z-hero0:linear-gradient(115deg,#f3f4f6,#d9dce0);--z-pit:#14824a;--z-fo:#1746a2;--z-ni:#111;--z-z1:#111;--z-z2:#878d94;--z-z3:#d20515;--z-sh:0 2px 0 #c5cad0;@@ICONS@@}
+html[data-comp="dfb"]{--z-num:"YCP-dfb",inherit;@@ART:dfb@@;--p1:#f4f1e8;--p1i:#0a1f16;--p2:#cfdccf;--p3:#6516e8;--z-c2:#0b7a45;--z-c3:#6516e8;--z-p2:#f4f6f1;--z-z1:#06482e;--z-z3:#6516e8;--z-bd2:#a3121f}
+html[data-comp="dfb"] body:not(#uisk){--bg2:#dde6da;--soft:#f3f6f1;--faint:#54665a}
+html[data-comp="dsc"]{--z-num:"YCP-dsc",inherit;@@ART:dsc@@;--p1:#f7f2e6;--p1i:#14110a;--p2:#e3d6b4;--p3:#d8b56a;--p3i:#14110a;--z-c2:#d8b56a;--z-c3:#d8b56a;--z-p2:#faf7ef;--z-z2:#d8b56a;--z-z3:#b3121f}
+html[data-comp="dsc"] body:not(#uisk){--bg2:#e8e1cf;--soft:#f9f6ee;--faint:#685e49}
+@@BASE@@
+@@BAND@@
+/* 못에 건 판 */
+.ud-p.ud-p{position:relative;display:block;background:var(--p1);color:var(--p1i);box-shadow:0 .4em 0 var(--sh)}
+.ud-p.gy{background:var(--p2)}.ud-p.dk{background:var(--p3);color:var(--p3i)}.ud-p.us{background:var(--us);color:#fff;outline:2px solid #fff;outline-offset:-2px}:is(.cph,.cpq) button.ud-p:hover{filter:brightness(.94)}
+html[data-comp="dsc"] .ud-p::after{content:"";position:absolute;inset:.3em;border:1px solid #b98f3c;pointer-events:none}html[data-comp="dfb"] .ud-p{clip-path:polygon(0 2%,8% 0,22% 2%,40% 0,61% 2%,80% 0,100% 2%,99% 24%,100% 52%,98.500% 78%,100% 99%,84% 100%,63% 98%,44% 100%,22% 98%,0 100%,1.200% 73%,0 47%,1% 21%)}
+.cp-st>.cp-hd{display:flex;align-items:baseline;justify-content:space-between;gap:1em;font-size:1.1em;font-weight:750}.cp-st .cp-hd>b{font-size:1.24em;font-weight:900;letter-spacing:-.03em}
+/* 홈 */
+@@BUG@@
+/* 분데스리가: 그림 칸 아래 검은 시계, 구단 색 네모 둘에 아주 큰 숫자 */
+/* DFB 포칼: 회색 고리 안 우승컵, 찢어 붙인 두 줄 */
+/* 독일 슈퍼컵: 금빛 선을 두른 초대장. 세리프 이름 두 줄 사이에 얇은 선 */
+html[data-comp="dsc"] .r>:is(.cr,.cd,.dg){grid-row:2!important;border:0!important}html[data-comp="dsc"] .none .cd{grid-column:1/3!important;justify-content:flex-start}
+.ud-rl{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.45em;margin-top:.4em}.ud-rl .ud-p{height:6.500em;padding-top:1.250em!important;text-align:center!important}.ud-rl .cpc{width:2em!important;height:2em!important;margin:0 auto}.ud-rl .ud-p>b{display:block;font-size:2em;font-weight:900;line-height:1.200;font-family:var(--z-num)}.ud-rl em{position:absolute;left:0;right:0;top:calc(100% + .55em);color:var(--z-on);font-weight:800;text-align:center}.ud-rl .z-down{background:var(--p2)}.ud-rl .us.us{background:var(--us)}
+@media(max-width:1180px){.ud-rl{grid-template-columns:repeat(10,minmax(0,1fr));row-gap:2.200em}}
+/* 선수단 */
+.ud-sq{display:grid;grid-template-columns:minmax(0,1fr) 27em;gap:1.500em;padding-top:1em!important;padding-bottom:1.500em!important}.ud-sq .cp-l{display:flex;flex-direction:column;gap:.9em;min-width:0}.ud-sq .cp-hd{display:flex;align-items:baseline;justify-content:space-between;gap:1em;font-weight:750}.ud-sq .cp-hd b{font-size:1.600em;font-weight:900}
+.ud-sq .cp-ln{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;flex:1}.ud-sq .cp-ln h2{font-size:1.250em;font-weight:850}.ud-sq .cp-ln>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,15em);justify-content:center;gap:.8em}.cpq .ud-p.nm{display:grid!important;grid-template:auto auto/minmax(0,1fr) auto;align-items:end;gap:.1em .4em;width:100%;min-height:6.600em;padding:1.200em .9em .55em!important;text-align:left}.nm>u{grid-column:1/-1;font-size:2.700em;font-weight:900;line-height:1}.nm>b{font-size:1.300em;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm>strong{font-size:1.700em;font-weight:900;line-height:1.1}.cpq .nm.on{background:var(--us)!important;color:#fff!important}.cp-p.nm s{left:auto;right:0;top:0}
+.ud-sq .sb>div{grid-auto-columns:minmax(0,1fr)}.cpq .sb .nm{min-height:5.400em;padding-left:.6em!important;padding-right:.6em!important}.sb .nm>u{font-size:1.900em}.sb .nm>b{font-size:1.06em}.sb .nm>strong{font-size:1.250em}
+.cpq .ud-me{display:flex!important;flex-direction:column}.ud-me .cp-ph{position:relative;height:20em;overflow:hidden;background:var(--p2)}.ud-me .cp-ph .cpm{position:absolute;left:0;right:0;bottom:0;height:94%!important}.ud-me .cp-bd{flex:1;display:flex;flex-direction:column;padding:1em 1.600em 1.400em}.ud-me .cps{margin:.9em 0 1.200em!important}.cpq .ud-me .cpb{width:100%;margin-top:auto}
+@media(max-width:1240px){.ud-sq{grid-template-columns:minmax(0,1fr) 21em}.ud-sq .sb>div>:nth-child(n+7){display:none}}
+/* 경기 중 */
+html[data-comp="dfb"]{--ob:#9b5cff}html[data-comp="dsc"]{--ob:#d9b45a}
+@@ROOMS@@
+/* 신문 */
+:root{--p-bg:#fff;--p-in:#141414;--p-dm:#66635f;--p-ac:#b90914;--p-rl:#d9d9d9;--p-m:#b90914;--p-mi:#fff;--p-hb:#b90914;--p-hi:#fff;--p-me:#f6dfe0;--p-ln:#141414;--p-gd:#fff}
+html[data-comp=dfb]{--p-bg:#fff;--p-in:#0a1f16;--p-dm:#55655a;--p-ac:#5a14cc;--p-rl:#d8dbda;--p-m:#07351f;--p-mi:#f4f1e8;--p-hb:#5a14cc;--p-hi:#fff;--p-me:#eae0f8;--p-ln:#8f55ff;--p-gd:#f4f1e8}
+html[data-comp=dsc]{--p-bg:#fff;--p-in:#14110a;--p-dm:#6d6450;--p-ac:#846017;--p-rl:#d9d9d8;--p-m:#0e0e10;--p-mi:#f7efdc;--p-hb:#8a6418;--p-hi:#fff;--p-me:#f0ebe1;--p-ln:#c9a45c;--p-gd:#c9a45c}
+.sb .nm>u{grid-column:1}.sb .nm>strong{grid-area:1/2}.sb .nm>b{grid-area:2/1/3/-1}
+.ud-me .cp-ph>strong{display:none}
+@@LUX@@
+/* DFB 포칼: 우승컵은 왼쪽, 아래에 세 가지 색 한 줄 */
+html[data-comp=dfb] .cx::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#111 33.3%,#d00 0 66.6%,#fc0 0)}html[data-comp=dfb] .cx-ln{opacity:.55}html[data-comp=dfb] .cx-t .cx-big{right:auto;left:calc(var(--z-gx) + 3em)}html[data-comp=dfb] .cx-t .cx-lf{left:42%}

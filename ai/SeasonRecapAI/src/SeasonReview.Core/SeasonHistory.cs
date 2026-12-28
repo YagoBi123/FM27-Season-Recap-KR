@@ -193,7 +193,9 @@ namespace SeasonReview
         public const string PlayerFolder = "player-history";
         public const string SeasonFolder = "season-history";
         public const string JournalFolder = "career-journal";
-        private const int MaxPastSeasons = 12;
+        /// <summary>season-vault-v1 (jacob 12-23 "장기간 하는 사람들은 12시즌 넘어가면"): how far back a career is looked for, not how much
+        /// is kept. It was 12, so a long career's older seasons (all still on disk) went out of sight in the recap.</summary>
+        private const int MaxPastSeasons = 80;
         private const int MaxPositionPoints = 500;
 
         public static string FilePath(string directory, string folder, string career, string careerStart, string club, string season)
@@ -380,7 +382,7 @@ namespace SeasonReview
                 HomePlayed = home.Count,
                 HomeWon = home.Count(m => m.Outcome == 'W'),
                 HomeDrawn = home.Count(m => m.Outcome == 'D'),
-                Attendance = data.AverageAttendance is double crowd && crowd > 0 ? (int)Math.Round(crowd) : (int?)null,
+                Attendance = data.HomeCrowd is double crowd && crowd > 0 ? (int)Math.Round(crowd) : (int?)null,
                 HomeLost = home.Count(m => m.Outcome == 'L'),
                 HomeFor = home.Sum(m => m.GoalsFor),
                 HomeAgainst = home.Sum(m => m.GoalsAgainst),

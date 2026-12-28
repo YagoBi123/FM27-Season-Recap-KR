@@ -1165,7 +1165,7 @@ namespace Yagobi
             Task.Run(() =>
             {
                 string json = null;
-                try { if (tick) { if (!YStat.Pending) return; YStat.Tick(); } json = YStat.Json(); } catch (Exception error) { YLog.Write("[Yagobi Stat] 확인 실패: " + error.Message); }   // nothing waiting = no process list, no report
+                try { if (tick) { if (!YStat.Pending) { YStat.KeepCfg(); return; } YStat.Tick(); } json = YStat.Json(); } catch (Exception error) { YLog.Write("[Yagobi Stat] 확인 실패: " + error.Message); }   // nothing waiting = no process list, no report
                 finally { Interlocked.Exchange(ref _ysBusy, 0); }
                 if (json == null || (tick && json == _ysLast)) return;
                 _ysLast = json;
@@ -1356,7 +1356,7 @@ namespace Yagobi
             Bounds = new Rectangle(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
             var saved = Settings.LoadPlace(out bool maximized);
             if (saved != null) Bounds = saved.Value;
-            if (maximized) WindowState = FormWindowState.Maximized;
+            QuietPlace(maximized);   // quiet-start-v1
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
@@ -1383,8 +1383,8 @@ namespace Yagobi
                 var keep = new ToolStripMenuItem("닫기(X)를 눌러도 여기에 남기") { Checked = Settings.Tray, CheckOnClick = true };
                 keep.CheckedChanged += (s, e) => Settings.Tray = keep.Checked;
                 menu.Items.Add(keep);
-                var bar = new ToolStripMenuItem("Yagobi 자체 제목줄 쓰기 (다시 켜면 적용)") { Checked = Settings.OwnTitleBar, CheckOnClick = true };
-                bar.CheckedChanged += (s, e) => Settings.OwnTitleBar = bar.Checked;
+                var bar = new ToolStripMenuItem("Yagobi 자체 제목줄 쓰기 (야고비가 한 번 새로 열려요)") { Checked = Settings.OwnTitleBar, CheckOnClick = true };
+                bar.CheckedChanged += (s, e) => { Settings.OwnTitleBar = bar.Checked; RestartForSetting("자체 제목줄"); };
                 menu.Items.Add(bar);
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add("🐞 오류 신고 (기록 파일 만들고 GitHub 열기)", null, (s, e) => ReportMake("bug\u001ftray\u001f0"));   // rpt-v1: works even when the page is stuck
@@ -1568,11 +1568,11 @@ namespace Yagobi
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.IsZoomControlEnabled = true;
-            // 12-03 해상도 · 배율: 야고비 설정의 글자 크기(90~130%)를 CSS zoom 대신 WebView2 자체 배율로 적용한다. CSS zoom 은 화면 폭 기준
+            core.Settings.IsZoomControlEnabled = false;   // zoom-btn-v1: Ctrl+wheel and Ctrl +/− belong to the page (it remembers the size and gathers the page in the middle)
+            // 12-03 해상도 · 배율: 야고비 설정의 글자 크기(50~150%)를 CSS zoom 대신 WebView2 자체 배율로 적용한다. CSS zoom 은 화면 폭 기준
             // 레이아웃(미디어 쿼리)과 100vh 팝업 높이를 그대로 둔 채 키워서, 120% 에서 맨 위 줄과 팝업이 화면 밖으로 나갔다.
             // 이 표시가 있으면 페이지는 "zoom:N" 을 보내고, 없으면(예전 Yagobi.exe) 예전처럼 CSS zoom 을 쓴다.
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiZoom = true;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiZoom = true; window.__yagobiZoomWide = true;"); } catch (Exception) { }
             // pt-drag-v2: app-region:drag works with or without our own title bar (픽셀 타운 top band moves the window).
             try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
             if (_frameless)
@@ -1652,7 +1652,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
                 else if (message == "mini:hide") SetGhost(true);
                 else if (message == "mini:show") SetGhost(false);
-                else if (message != null && message.StartsWith("zoom:", StringComparison.Ordinal)) { int zoom; if (int.TryParse(message.Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out zoom) && zoom >= 90 && zoom <= 130 && _web != null && Math.Abs(_web.ZoomFactor - zoom / 100.0) > 0.001) _web.ZoomFactor = zoom / 100.0; }
+                else if (message != null && message.StartsWith("zoom:", StringComparison.Ordinal)) { int zoom; if (int.TryParse(message.Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out zoom) && zoom >= 50 && zoom <= 150 && _web != null && Math.Abs(_web.ZoomFactor - zoom / 100.0) > 0.001) _web.ZoomFactor = zoom / 100.0; }
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
                 else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; try { Bounds = SanePlace(_preCover, Rectangle.Empty, Screen.FromHandle(Handle).WorkingArea); } catch (Exception) { } } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
@@ -1702,8 +1702,12 @@ namespace Yagobi
                     }
                     ReportHotKeys();
                 }
+                else if (message == "app:restart") RestartForSetting("화면에서 요청");   // restart-self-v1
                 else if (message == "update:check") CheckUpdate(true);
+                // upd-quiet-v1: the game side saw a new version before the hourly look here (PC log 12-27: up to an hour apart)
+                else if (message == "update:seen") { if (AutoUpdate.Enabled && !_autoBusy && !(_update != null && _update.Newer) && DateTime.UtcNow - _updateAt > TimeSpan.FromMinutes(2)) { YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인"); CheckUpdate(true); } }
                 else if (message == "update:install") StartUpdate(false);
+                else if (message == "update:press") PressUpdate();   // upd-press-v1
                 else if (message == "update:reinstall") StartUpdate(true);
                 else if (message != null && message.StartsWith("opacity:", StringComparison.Ordinal)
                     && int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int percent))
@@ -1766,6 +1770,29 @@ namespace Yagobi
             var autoTimer = new System.Windows.Forms.Timer { Interval = 60 * 60 * 1000 };
             autoTimer.Tick += (s, e) => { try { if (AutoUpdate.Enabled) CheckUpdate(true); } catch (Exception) { } };
             autoTimer.Start();
+            // upd-wait-v1 (#360): FM27 closing is the moment to install. Before, a ready update waited for Yagobi's next start or its closing,
+            // or for a check that runs at most every 30 minutes. Only looked at while a newer version is known; six looks (30 s) after FM27
+            // went, because the dashboard needs a moment to give way to the waiting screen. Reading records with FM off (off-view-v1) is left alone.
+            var fmGone = new System.Windows.Forms.Timer { Interval = 5000 };
+            fmGone.Tick += (s, e) =>
+            {
+                try
+                {
+                    if (IsDisposed || _update == null || !_update.Newer || _update.TestBuild || _update.SetupUrl == null) { _fmWasOn = false; _fmGoneTries = 0; return; }
+                    bool on = AutoUpdate.GameRunning();
+                    if (on) { _fmWasOn = true; _fmGoneTries = 0; return; }
+                    if (_fmWasOn) { _fmWasOn = false; _fmGoneTries = 6; }
+                    if (_fmGoneTries <= 0 || _autoBusy || _updateBusy) return;
+                    bool now = _wantNow;
+                    if (!now && (!AutoUpdate.Enabled || AutoUpdate.GaveUp(_update.Latest))) { _fmGoneTries = 0; return; }
+                    if (!now && OnPage) { _fmGoneTries--; return; }
+                    _fmGoneTries = 0; _wantNow = false;
+                    YLog.Write("자동 업데이트: FM27이 꺼짐 · v" + _update.Latest + " 설치" + (now ? " (눌러 둔 업데이트)" : ""));
+                    AutoPrefetch(_update, now);
+                }
+                catch (Exception) { }
+            };
+            fmGone.Start();
         }
 
         /// <summary>Mini mode: a small window kept above the game with the table position, form
@@ -2185,13 +2212,58 @@ namespace Yagobi
             else SetUpdate("latest", "최신 버전이에요 (" + have + info.EditionKo + ")", 0);
         }
 
+        /// <summary>upd-press-v1 (PC 12-27: 설치 on the dashboard opened a black installer console over FM): 야고비 does it itself, without a
+        /// window. Answers the page: hot = goes in with FM on, close = when FM closes, now = FM is off, no = the page uses the old way.</summary>
+        private async void PressUpdate()
+        {
+            string answer = "no";
+            try
+            {
+                if (_update == null || !_update.Newer)
+                {
+                    CheckUpdate(true);
+                    for (int i = 0; i < 40 && _updateChecking; i++) await Task.Delay(500);
+                }
+                if (IsDisposed) return;
+                if (_update != null && _update.Newer && !_update.TestBuild && _update.SetupUrl != null && !_updateBusy)
+                {
+                    bool game = AutoUpdate.GameRunning();
+                    _wantNow = game;
+                    answer = !game ? "now" : HotPossible(_update) ? "hot" : "close";
+                    if (!_autoBusy) StartUpdate(false);
+                }
+            }
+            catch (Exception e) { YLog.Write("[경고] 설치 누름: " + e.Message); }
+            YLog.Write("설치 누름 (대시보드): " + answer);
+            try { if (!IsDisposed && _onDashboard) _web.CoreWebView2.ExecuteScriptAsync("if(window.yagobiPressed)yagobiPressed('" + answer + "');"); } catch (Exception) { }
+        }
+
         private async void StartUpdate(bool again)
         {
             if (_updateBusy || _update == null || _update.ZipUrl == null || (!again && !_update.Newer)) return;
-            // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
-            if (!again && _update.SetupUrl != null && !_autoBusy)
+            // two-installs-v1 (jacob 12-27): the quiet update is already downloading or installing. The press joins it; it used to open
+            // the zip installer in a console beside it, and that one stopped with "install.lock is used by another process".
+            if (_autoBusy)
             {
-                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (FM27이 켜져 있는 동안에는 파일을 바꾸지 않아요)", 0); return; }
+                YLog.Write("업데이트 누름: 이미 진행 중인 자동 업데이트에 합침");
+                if (again || _updateState == "applying") return;
+                if (AutoUpdate.GameRunning()) { _wantNow = true; SetUpdate("available", "눌렀어요 · 새 버전을 준비하고 있어요", 0); return; }
+                _joinNow = true;
+                SetUpdate("downloading", "v" + _update.Latest + " 받는 중…", 0);
+                return;
+            }
+            // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
+            if (!again && _update.SetupUrl != null)
+            {
+                if (AutoUpdate.GameRunning())
+                {
+                    // upd-wait-v1 (#360 orktune 12-27 "첫화면의 업데이트를 눌러도 반응이 없음"): the press is kept. With the FM-켠-채 loader the new
+                    // core is prepared now; else the update goes in by itself the moment FM27 closes (the timer below), without a second press.
+                    _wantNow = true;
+                    if (HotPossible(_update)) { SetUpdate("available", "FM27을 켠 채로 업데이트를 준비해요 · 준비되면 경기가 아닐 때 저절로 바뀌어요", 0); AutoPrefetch(_update); }
+                    else SetUpdate("available", "눌렀어요 · FM27을 끄면 저절로 업데이트돼요 (FM27이 켜져 있는 동안에는 파일을 바꾸지 않아요)", 0);
+                    return;
+                }
                 AutoPrefetch(_update, true);
                 return;
             }
@@ -2217,16 +2289,35 @@ namespace Yagobi
             }
         }
 
+        /// <summary>restart-self-v1 (jacob 12-27 "에펨/야고비 껏다켯다는 최소한으로"): a setting that only a new window can show (own title bar,
+        /// a font installed just now) reopens 야고비 by itself instead of asking. Never in a match (the windows over FM would blink), never
+        /// during an update; Program.RestartSelf refuses within 45 s of the start and runs once, so it cannot loop. The short wait lets the
+        /// page finish saving what was just chosen. When it does not happen the old way (close and open by hand) still works.</summary>
+        private async void RestartForSetting(string why)
+        {
+            try
+            {
+                await Task.Delay(1500);
+                if (IsDisposed || _autoBusy || _updateBusy) return;
+                if (AutoUpdate.GameRunning() && await MatchOrNoAnswer()) { YLog.Write("설정 적용: 경기 중이거나 게임이 답하지 않아 새로 열지 않음 (" + why + ")"); return; }
+                if (IsDisposed) return;
+                try { if (_tray != null) _tray.Visible = false; } catch (Exception) { }
+                Program.RestartSelf("설정 적용: " + why);
+            }
+            catch (Exception) { }
+        }
+
         // ── auto-update-v1 ──
-        private bool _autoBusy, _autoOff;
+        private bool _autoBusy, _autoOff, _joinNow;   // _joinNow: 업데이트 pressed while the quiet download ran (two-installs-v1)
+        private bool _wantNow, _fmWasOn; private int _fmGoneTries;   // upd-wait-v1
 
         /// <summary>Downloads the setup program in the background; applies it right away when FM27 is closed and the
         /// waiting screen is up (Yagobi just started), else it waits for Yagobi's next start or its closing.</summary>
         private async void AutoPrefetch(UpdateInfo info, bool now = false)
         {
             if (_autoBusy || info == null || info.SetupUrl == null || !info.Newer || info.TestBuild) return;
-            if (!now && (!AutoUpdate.Enabled || AutoUpdate.GaveUp(info.Latest))) return;
-            _autoBusy = true;
+            if (!now && !_wantNow && (!AutoUpdate.Enabled || AutoUpdate.GaveUp(info.Latest))) return;
+            _autoBusy = true; _joinNow = false;
             string exe = null;
             try
             {
@@ -2243,10 +2334,11 @@ namespace Yagobi
             {
                 YLog.Write("[경고] 자동 업데이트 받기 실패: " + error.Message);
                 _autoBusy = false;
-                if (now) SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
+                if (now || _joinNow) SetUpdate("error", "업데이트를 받지 못했어요. 다운로드 페이지에서 직접 받아 주세요.", 0);
                 return;
             }
             _autoBusy = false;
+            if (_joinNow) { _joinNow = false; now = true; }
             if (exe == null || IsDisposed) return;
             if (OnPage && !now)   // off-view-v1 (Fable): never install + restart under someone reading records with FM off
             {
@@ -2287,10 +2379,10 @@ namespace Yagobi
         }
 
         // ── hot-v1: FM 켠 채로 바로 적용 ──
-        private System.Windows.Forms.Timer _hotRetry;
+        private System.Windows.Forms.Timer _hotRetry; private string _hotWaitSaid;
 
         /// <summary>FM27 is running, the switch is on and the game folder has the FM-켠-채 loader.</summary>
-        private static bool HotPossible(UpdateInfo info) => info != null && AutoUpdate.Enabled && AutoUpdate.HotEnabled && AutoUpdate.GameRunning() && AutoUpdate.HotLoader(info);
+        private bool HotPossible(UpdateInfo info) => info != null && (AutoUpdate.Enabled || _wantNow) && AutoUpdate.HotEnabled && AutoUpdate.GameRunning() && AutoUpdate.HotLoader(info);
 
         /// <summary>The game says a match is on (or it does not answer): no update work now (fps first).</summary>
         private async Task<bool> MatchOrNoAnswer(bool requireIdle = false)
@@ -2319,7 +2411,7 @@ namespace Yagobi
         /// <summary>
         /// FM27 running: the setup program prepares the new core in the background (low priority), and the game switches
         /// to it at a quiet moment (never in a match). Nothing is shown now; Yagobi says one line once it has switched.
-        /// In a match (or no answer from the game) it tries again in 10 minutes.
+        /// In a match (or no answer from the game) it looks again every minute.
         /// </summary>
         private async void AutoApplyHot(string exe, UpdateInfo info)
         {
@@ -2329,11 +2421,21 @@ namespace Yagobi
             {
                 if (await MatchOrNoAnswer())
                 {
-                    YLog.Write("FM 켠 채 업데이트: 경기 중이라 10분 뒤에 (v" + info.Latest + ")");
+                    if (_hotWaitSaid != info.Latest) { _hotWaitSaid = info.Latest; YLog.Write("FM 켠 채 업데이트: 경기 중이라 끝나면 (1분마다 확인, v" + info.Latest + ")"); }
                     if (_hotRetry == null)
                     {
-                        _hotRetry = new System.Windows.Forms.Timer { Interval = 10 * 60 * 1000 };
-                        _hotRetry.Tick += (s, e) => { _hotRetry.Stop(); try { if (_update != null && _update.Newer) AutoPrefetch(_update); } catch (Exception) { } };
+                        _hotRetry = new System.Windows.Forms.Timer { Interval = 60 * 1000 };   // was 10 minutes: a match that ended just after a look left too little time before the next one (PC 12-28)
+                        _hotRetry.Tick += async (s, e) =>
+                        {
+                            _hotRetry.Stop();
+                            try
+                            {
+                                if (IsDisposed || _update == null || !_update.Newer) return;
+                                if (AutoUpdate.GameRunning() && await MatchOrNoAnswer()) { if (!IsDisposed) _hotRetry.Start(); return; }   // still playing: only this small question, not the check of the 40 MB file
+                                AutoPrefetch(_update);
+                            }
+                            catch (Exception) { }
+                        };
                     }
                     _hotRetry.Stop(); _hotRetry.Start();
                     return;
@@ -2377,10 +2479,10 @@ namespace Yagobi
                 if (!OnPage) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
                 string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
-                // hot-only-v1 (Fable 6.0.0 final): the FM-켠-채 keys only when this install has the loader (AI edition, core\current.txt);
-                // the basic edition and one-piece installs never show the 'FM 켠 채로 바로 적용' switch.
+                // hot-only-v1: the FM-켠-채 keys only when this install has the loader (core\current.txt, both editions);
+                // one-piece installs never show the 'FM 켠 채로 바로 적용' switch.
                 string hot = HotHere() ? ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") : "";
-                _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
+                _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={press:1,on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
                     + hot + ",news:" + news
                     + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
                 if (r != null) AutoUpdate.MarkShown();

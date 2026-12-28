@@ -4,3 +4,16 @@ se  Noto Serif KR, Google Inc.
 bh  Black Han Sans, Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans)
 dk  Dokdo, Copyright (c) 2005-2017 FONTRIX. All Rights Reserved.
 sl  Alfa Slab One, Copyright 2016 The Alfa Slab One Project Authors (info@jmsole.cl), with Reserved Font Name "Alfa Slab"
+bs  Big Shoulders Display, Copyright 2019 The Big Shoulders Project Authors
+fg  Figtree, Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+mo  Montserrat, Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+hi  Hind, Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+an, al  Anton, Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont)
+ci  Cinzel, Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+ju  Jua, Copyright 2018 The BM JUA Project Authors
+bg  Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+of  Outfit, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+b8, b9  Barlow Condensed, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+ao  Antonio, Copyright 2013 The Antonio Project Authors (https://github.com/vernnobile/antonioFont)
+ub  Unbounded, Copyright 2022 The Unbounded Project Authors (https://github.com/w3f/unbounded)
+bo  Bodoni Moda, Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)

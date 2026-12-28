@@ -2,6 +2,7 @@
 # usage: python3 srv.py <port> <live folder> <run dir>
 #   run dir/ctl.json  {"mode":"live"|"idle"|"done", "t0":epoch, "speed":sec per game minute, "start":minute}
 #   run dir/applog.txt  POST /api/log lines (the gate reads errors from here)
+import urllib.request
 import zlib
 import http.server, json, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,6 +91,9 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def ver(self, c): return IDLE_VER + sum(map(ord, c.get('career', ''))) + 7 * len(c.get('season', '')) + sum(map(ord, c.get('season', ''))) + sum(map(ord, c.get('club', ''))) + int(c.get('bump', 0)) if c.get('mode', 'live') != 'live' else int(time.time() * 2)
     def fv(self, c): return zlib.crc32(json.dumps({k: v for k, v in c.items() if k not in ('t0', 'speed', 'start')}, sort_keys=True).encode())   # live-part-v1: moves with everything but the match clock
+    def office(self, c, body):
+        try: return self.j(json.loads(urllib.request.urlopen(urllib.request.Request(c['office'] + '/control', data=None if body is None else body.encode()), timeout=5).read()))
+        except Exception: return self.send_error(502)
     def do_GET(self):
         p = self.path.split('?')[0]; c = ctl()
         # Opt-in loopback contract for the old and new main-window producers.
@@ -107,7 +111,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('gdate'): d['gameDate'] = c['gdate']
             if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
-            d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
+            d['liveMatch']['match'] = c.get('match') or (match(c) if m in ('live', 'done') else {'live': False})   # ctl 'match': the match exactly as given (ft_full_test: over, but FM's date a day behind)
             if c.get('hist') is not None:   # cases: FM's recent results = what this career really played (newest first), then the old ones
                 d['recent'] = [{'date': x['date'], 'comp': x.get('comp', '프리미어 리그'), 'opp': x['opp'], 'home': not x.get('away'), 'league': x.get('comp', '프리미어 리그') == '프리미어 리그',
                                 'res': 'W' if x['gf'] > x['ga'] else 'L' if x['gf'] < x['ga'] else 'D', 'gf': x['gf'], 'ga': x['ga'], 'logo': 5} for x in c['hist']] + d['recent']
@@ -142,7 +146,11 @@ class H(http.server.SimpleHTTPRequestHandler):
             except Exception: return self.j({'ok': False, 'why': 'notyet'})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
-            return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
+            return self.j(dict({'noClub': True, 'team': None, 'date': c.get('gdate')}, **({'n': c['ncn'] if c['ncn'] >= 0 else int(time.time() * 5)} if 'ncn' in c else {})) if c.get('noclub') else {'noClub': False})
+        if p == '/api/office/control' and c.get('office'): return self.office(c, None)   # office-v1: dev/office/host answers as the plugin
+        if p == '/api/inbox':   # office-v1: FM's inbox (run dir/inbox.json; none = not read yet)
+            try: return self.j(json.load(open(os.path.join(RUN, 'inbox.json'), encoding='utf-8')))
+            except Exception: return self.j({'state': 'empty'})
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club/c-'): return self.raw(solid_png(bytes.fromhex(p[12:18])), 'image/png')
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
@@ -153,6 +161,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0); b = self.rfile.read(n).decode('utf-8', 'replace')
+        if self.path == '/api/office/control' and ctl().get('office'): return self.office(ctl(), b)
+        if self.path.startswith('/api/inbox'): return self.j({'ok': True, 'state': 'pending'})
         if self.path.startswith('/api/scout/world'):   # world-v1: go → scan, stop → stop (the test writes the rest into world.json)
             w = self.world(False, True)
             if 'go=1' in self.path: w.update(state='scan', why=None, pct=w.get('pct') or 0)
@@ -169,6 +179,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.j({'ok': True, 'state': 'queued'})
         if self.path.startswith('/api/log'):
             with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')
+        if self.path.startswith('/api/cast'):   # laliga-cast-v1: everything on, nothing shown yet
+            return self.j({'ok': True, 'on': 'long,dir,path,film,xi,flip,tower,race,duel,point,sky,tail', 'n': 0, 'kind': '', 'w': []})
         return self.j({'ok': True})
     def world(self, players, raw=False):
         try: w = json.load(open(os.path.join(RUN, 'world.json'), encoding='utf-8'))

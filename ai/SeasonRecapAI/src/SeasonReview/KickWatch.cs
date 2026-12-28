@@ -20,6 +20,8 @@ namespace SeasonReview
         private static bool _reg;
         private static int _frames, _said;
         private static Il2CppSystem.Object _owner;
+        private static Il2CppSystem.Action<EventToPlugin> _heard;
+        private static bool _off;
 
         /// <summary>True once within 60 s of a kick-off; the caller takes it (one probe per kick-off).</summary>
         public static bool Take()
@@ -31,20 +33,31 @@ namespace SeasonReview
         /// <summary>Called every frame; registers once. Never throws.</summary>
         public static void Tick()
         {
-            if (_reg || ++_frames % 120 != 0) return;
+            if (_reg || _off || ++_frames % 120 != 0) return;
             try
             {
                 if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) return;
                 _reg = true;
                 _owner = new Il2CppSystem.Object();
-                events.Register<EventToPlugin>(_owner, DelegateSupport.ConvertDelegate<Il2CppSystem.Action<EventToPlugin>>(new Action<EventToPlugin>(OnEvent)));
+                _heard = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<EventToPlugin>>(new Action<EventToPlugin>(OnEvent));
+                events.Register<EventToPlugin>(_owner, _heard);
                 Plugin.L.LogInfo("Yagobi kick-off watch: listening");
             }
             catch (Exception e) { _reg = true; Plugin.L.LogWarning("Yagobi kick-off watch off: " + e.Message); }
         }
 
+        /// <summary>hot-v1: this core is being swapped out; without it the old one went on hearing every kick-off beside the new one.</summary>
+        public static void Stop()
+        {
+            _off = true;
+            try { if (_heard != null && GameSubsystems.TryGet<EventSubsystem>(out var events) && events != null) events.Unregister<EventToPlugin>(_heard); }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi kick-off watch: " + e.Message); }
+            _owner = null; _heard = null;
+        }
+
         private static void OnEvent(EventToPlugin evt)
         {
+            if (_off) return;
             try
             {
                 string n = evt.ID.ToString();

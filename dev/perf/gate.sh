@@ -98,9 +98,15 @@ echo "3) 비교"
 set +e; YG_REQUIRE_ENTRIES=1 python3 -B "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?
 # 4) 포메이션 그림 점검 (jacob 12-05 "포메이션 관련은 항상 더블체크"): 새 버전 서버로 dev/checks/formations.py --quick
 echo "4) 포메이션 그림 점검 (새 버전)"
-V6="$V6" LITE="$LITE" python3 "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
-{ echo; echo "## 포메이션 그림 점검: $([ "$FRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/formations/report.md")"; } >> "$OUTD/report.md"
-[ "$FRC" = 0 ] || RC=1
+PY="${YG_PYTHON:-python3}"
+if "$PY" -c 'import playwright, PIL' 2>/dev/null; then
+  V6="$V6" LITE="$LITE" "$PY" "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
+  { echo; echo "## 포메이션 그림 점검: $([ "$FRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/formations/report.md")"; } >> "$OUTD/report.md"
+  [ "$FRC" = 0 ] || RC=1
+else   # not run is not a pass: say so in the report, but do not call it a drawing error either
+  echo "   건너뜀: 파이썬 playwright나 PIL 없음 (python3 -m venv <dir> && <dir>/bin/pip install playwright pillow, 그다음 YG_PYTHON=<dir>/bin/python)"
+  { echo; echo "## 포메이션 그림 점검: ⚠ 안 돌림 (파이썬 playwright나 PIL 없음)"; } >> "$OUTD/report.md"
+fi
 # 5) 같은 이름 함수 두 번 (fn-dup-v1, 12-11): 두 번째가 첫 번째를 덮어써서 조용히 깨짐 (장부 'false', 매치 노트 오류)
 python3 "$R/dev/checks/fndup.py" "$W/head" > "$OUTD/fndup.txt"; DRC=$?
 { echo; echo "## 같은 이름 함수 점검: $([ "$DRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/fndup.txt")"; } >> "$OUTD/report.md"

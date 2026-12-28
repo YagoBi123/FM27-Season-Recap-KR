@@ -96,6 +96,7 @@ namespace SeasonReview
 
         private void StopNativeGoal()
         {
+            ShowFmGoalLine();   // fm-line-v1: whatever stops the reader (tactics screen, switch, match over, error) gives FM's line back
             if (!_ngRunning && !_ngShown) return;
             try { DropNativeResult(); } catch (Exception) { }
             _ngRunning = false; _ngUi = null; _ngWindow.Clear();

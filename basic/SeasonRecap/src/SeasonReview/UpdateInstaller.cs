@@ -46,7 +46,7 @@ namespace SeasonReview
                     checking = UpdateNotice.Checking,
                     checkedAt = UpdateNotice.CheckedAt == DateTime.MinValue ? null : UpdateNotice.CheckedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
                     checkError = UpdateNotice.Error,
-                    edition = AiEdition ? "AI판" : Plugin.RecapOnly ? "결산만" : "기본판",
+                    edition = AiEdition ? "AI판" : Plugin.RecapOff ? "오버레이만" : Plugin.Overlays ? "결산 + 오버레이" : Plugin.RecapOnly ? "결산만" : "기본판",
                 };
                 return JsonSerializer.Serialize(status, new JsonSerializerOptions
                 {
@@ -191,12 +191,18 @@ namespace SeasonReview
                 if (!Plugin.RecapOnly) try
                 {
                     string newLive = Path.Combine(Path.GetDirectoryName(script) ?? unpacked, "live");
-                    string pluginFolder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                    string pluginFolder = Plugin.Folder;
                     if (Directory.Exists(newLive) && pluginFolder != null)
                     {
                         string liveTarget = Path.Combine(pluginFolder, "live");
                         Directory.CreateDirectory(liveTarget);
-                        foreach (var file in Directory.GetFiles(newLive)) File.Copy(file, Path.Combine(liveTarget, Path.GetFileName(file)), true);
+                        foreach (var file in Directory.GetFiles(newLive))
+                        {
+                            string name = Path.GetFileName(file), to = Path.Combine(liveTarget, name);
+                            // own-live-v1 (PC 12-24): these two ship empty and are filled on the PC (rating formula, moved records)
+                            if (name is "mod-ystatcfg.js" or "mod-unpark.js" && File.Exists(to)) continue;
+                            File.Copy(file, to, true);
+                        }
                     }
                 }
                 catch (Exception e) { Plugin.L.LogInfo("Yagobi page not updated yet: " + e.Message); }

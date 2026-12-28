@@ -7,7 +7,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, num = Y.num || function (v, n) { return (+v || 0).toFixed(n || 0); };
-  var FONT = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  var FONT = 'YgLatin,"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   var SIZES = { tall: [1080, 1350], sq: [1080, 1080] };
   var OPTS = [['xg', 'xG · 팀 기록'], ['best', '최고 선수'], ['table', '순위 · 폼'], ['scorers', '득점자']];
 
@@ -79,7 +79,7 @@
     var p = pot || men.slice().sort(function (a, b) { return b.rating - a.rating; })[0], line = [];
     if (p.goals) line.push(p.goals + '골'); if (p.assists) line.push(p.assists + '도움'); if (p.keyPasses) line.push('키패스 ' + p.keyPasses);
     if (!line.length && p.tackles) line.push('태클 ' + p.tackles); if (!line.length && p.saves) line.push('선방 ' + p.saves);
-    return { name: p.name, rating: pot && r.potmRating ? +r.potmRating : +p.rating, line: line.join(' · '), potm: !!pot };
+    return { name: p.name, rating: +p.rating, line: line.join(' · '), potm: !!pot };
   }
   // League table move for our latest league match (the game's round chart), form of the last five, any run.
   function tableBits(d, r) {
@@ -254,7 +254,7 @@
       try { draw(cv, d, r, c, pass); } catch (e) { msg.textContent = '카드를 그리지 못했어요.'; try { Y.diag && Y.diag('share draw ' + (e && e.message)); } catch (x) { } }
     };
     var go = function () { paint(); };
-    try { if (document.fonts && document.fonts.load) document.fonts.load('800 40px Pretendard').then(go, go); else go(); } catch (e) { go(); }
+    try { if (document.fonts && document.fonts.load) document.fonts.load('800 40px YgLatin,Pretendard').then(go, go); else go(); } catch (e) { go(); }
     paint();
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); if(opener && opener.isConnected) opener.focus({preventScroll:true}); }, onKey = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);

@@ -35,6 +35,13 @@ namespace SeasonReview
                 _needResult = _needDay = true;
                 LiveHub.WhistleResult = null;
                 Plugin.L.LogInfo("[ft-read] FullTime queued");
+                // ft-page-v1 (jacob 12-26, Ipswich: the win scene was dropped, he had left): the result and day reads below hold the
+                //   reader until FM files the result (7-14 s), so the page heard of the whistle too late. It is told first, once.
+                if (LiveServer.Running && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && TryLiveMatch())
+                {
+                    _nextMatchRead = DateTime.UtcNow.AddSeconds(MatchPerf.FullSeconds);
+                    return true;
+                }
             }
             if (!_needResult && !_needDay) return false;
             long now = Environment.TickCount64;

@@ -31,13 +31,13 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
   const browser = await chromium.launch({headless:true,executablePath:process.env.XAI_CHROME || undefined});
   try {
     const p = await browser.newPage({viewport:{width:2203,height:1390},serviceWorkers:'block'});
-    const errors=[]; let gets=0;
+    const errors=[]; let gets=0, hold=false;
     p.on('pageerror',e => errors.push(e.message));
     p.setDefaultTimeout(10000);
     await p.route('**/*', route => {
       const u = new URL(route.request().url()), file = u.pathname.slice(1) || 'index.html';
       if (u.origin!==origin) return route.abort();
-      if (file==='api/season-merit') { gets++; return route.fulfill({json:wire}); }
+      if (file==='api/season-merit') { gets++; if(hold) return; return route.fulfill({json:wire}); }
       if (file==='api/version') return route.fulfill({json:{version:1,fv:1,report:true}});
       if (file==='api/live') return route.fulfill({json:d});
       if (file.startsWith('api/')) return route.fulfill({json:{}});
@@ -47,7 +47,7 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
     });
     await p.addInitScript(() => {
       localStorage.setItem('yagobi.v6','1'); localStorage.setItem('yagobi.v6.tour','1');
-      localStorage.setItem('yagobi.whatsnew','9.9.9');
+      localStorage.setItem('yagobi.whatsnew','9.9.9'); localStorage.setItem('yagobi.rc.look','now');
     });
     const loc=s=>p.locator(s), chapter=key=>p.evaluate(k=>document.querySelector('#rsubs [data-rv="'+k+'"]').click(),key);
     await p.goto(origin+'/?ydev=1');
@@ -93,6 +93,12 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
     await loc('[data-yb-season]').selectOption('live');
     await loc('.merit-pitch').waitFor();
     assert.equal(gets,1,'reuse active snapshot');
+    // merit-keep-v1: the squad is read again and the new grades have not come yet (here: never) -> the last ones stay
+    d.updated=String(d.updated||'')+'x'; d.version=2; hold=true;
+    await p.evaluate(()=>{window.YG.data().updated+='x';document.querySelector('#rsubs [data-rv="home"]').click();});
+    await p.waitForTimeout(400); await chapter('players');
+    await loc('.merit-pitch').waitFor();
+    assert.ok(gets>1,'asked again');
     assert.deepEqual(errors,[]);
     console.log('PASS merit · startup, cache, ranking, loans, 6 formations, drawer, archive');
   } finally {await browser.close();}

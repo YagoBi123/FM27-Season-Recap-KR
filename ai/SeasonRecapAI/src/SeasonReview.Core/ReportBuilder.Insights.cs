@@ -123,9 +123,9 @@ namespace SeasonReview
             if (!_d.Unavailable.Contains("transfers"))
             {
                 var verdicts = TransferVerdicts();
-                var best = verdicts.Where(v => v.Player != null && v.Grade >= 3).OrderByDescending(v => v.Grade).ThenByDescending(v => v.Player.AverageRating).FirstOrDefault();
-                if (best != null) Give("signing", "✍️", best.Player, _s.Format("award.signing.detail", ("rating", Rating(best.Player)), ("apps", Apps(best.Player)),
-                    ("fee", best.Deal.Fee > 0 ? Cash(best.Deal.Fee) : _s.Get("common.free"))));
+                var best = BestSigning.Of(_d);
+                if (best.Player != null) Give("signing", "✍️", best.Player, _s.Format("award.signing.detail", ("rating", Rating(best.Player)), ("apps", Apps(best.Player)),
+                    ("fee", best.Deal.Loan ? _s.Get("common.loan") : best.Deal.Fee > 0 ? Cash(best.Deal.Fee) : _s.Get("common.free"))));
                 var worst = verdicts.Where(v => v.Player != null && v.Grade == 1 && !v.Deal.Loan && v.Deal.Fee > 0).OrderByDescending(v => v.Deal.Fee).FirstOrDefault();
                 if (worst != null) Give("flop", "💸", worst.Player, _s.Format("award.flop.detail", ("fee", Cash(worst.Deal.Fee)), ("apps", Apps(worst.Player)),
                     ("rating", Rating(worst.Player))));
@@ -158,6 +158,7 @@ namespace SeasonReview
         {
             if (_d.Total == null) return;
             var total = _d.Total;
+            if (!_d.SeasonComplete && total.Played == 0) return;   // paper-pre-v1: before the first match there is no place to print ("현재 5위, 승점 0")
             bool champion = IsChampion;
             string zone = SeasonHistory.OwnZone(_d);
             int? place = _d.LeaguePosition;

@@ -5,7 +5,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var KEY = 'yagobi.poster', W = 310, H = 466, SC = 3.5;
-  var FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+  var FONT = 'YgLatin,"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
   var TFONT = 'Impact,"Arial Narrow","Bahnschrift",sans-serif', HEAVY = '"Arial Black","Segoe UI Black",' + FONT;
   var PATS = [['classic', '① 홈 클래식'], ['pin', '② 핀스트라이프'], ['away', '③ 원정 흰색'], ['yoke', '④ 어깨 띠'], ['fade', '⑤ 그라데이션'], ['stripes', '⑥ 세로 줄무늬'], ['hoops', '⑦ 가로 줄'], ['sash', '⑧ 사선 띠'], ['halves', '⑨ 반반'], ['plain', '⑩ 단색']];
 
@@ -148,7 +148,7 @@
   function feeText(d, r, fan) {
     if ((r.loan || r.t === 'loan') && (!knownFee(r) || isFree(r))) return '임대';
     if (isFree(r)) return r.t === 'in' ? '자유 이적' : '자유 방출';
-    if (!knownFee(r)) return r.loan || r.t === 'loan' ? '임대' : '금액 미확인';
+    if (!knownFee(r)) return r.loan || r.t === 'loan' ? '임대' : '금액 모름';
     var txt = moneyText(d, +r.amt || 0, +r.feeWon || 0, rateOf(d), fan);
     return !fan && r.compensation ? '보상금 ' + txt : txt;
   }
@@ -172,6 +172,14 @@
   function ymd(s) {
     var m = /^(\d{4})[-.](\d{1,2})[-.](\d{1,2})/.exec(String(s || ''));
     return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : '';
+  }
+  // The days the moves were completed, not the day the window opened.
+  function sureDays(items) {
+    var L = items.map(function (r) { return ymd(r.date); }).filter(Boolean).map(function (s) { return s.split('.').map(Number); })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+    if (!L.length) return '확정일 모름';
+    var a = L[0], b = L[L.length - 1], md = function (x) { return x[1] + '월 ' + x[2] + '일'; };
+    return a[0] + '년 ' + md(a) + (a.join() === b.join() ? '' : ' ~ ' + (a[0] === b[0] ? '' : b[0] + '년 ') + md(b)) + ' 확정';
   }
   function moveDate(r) {
     var dt = ymd(r.date).split('.');
@@ -587,19 +595,19 @@
   }
 
   // A1 window. Indices always refer to the original list, including across filters and pages.
-  var PER = 8, CUR = null;
+  var PER = 8, CUR = null, BIG_AREA = 470000;   // CSS px²: 559 × 840 for 원본
   var FORMAT_LABELS = { base: '원본', port: '4:5', square: '1:1', wide: '1280×720' };
   var CSS = [
-    '#ypo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:44px 16px 12px;background:rgba(6,8,12,.79);backdrop-filter:blur(3px);color:#f5f6fa;color-scheme:dark;font:14px/1.4 "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}',
+    '#ypo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:44px 16px 12px;background:rgba(6,8,12,.79);backdrop-filter:blur(3px);color:#f5f6fa;color-scheme:dark;font:14px/1.4 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}',
     '#ypo,#ypo *{box-sizing:border-box}#ypo .ypo{position:relative;display:flex;flex-direction:column;width:min(1680px,100%);max-height:100%;border-radius:16px;border:1px solid #373b43;background:#1c1f25;box-shadow:0 18px 44px #0005;overflow:hidden}',
-    '#ypo button,#ypo select{appearance:none;font:700 13px/1 "Segoe UI","Malgun Gothic",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;border:1px solid transparent;background:none;color:inherit;height:36px;padding:0 11px;margin:0;cursor:pointer;white-space:nowrap;box-shadow:none}',
+    '#ypo button,#ypo select{appearance:none;font:700 13px/1 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;border:1px solid transparent;background:none;color:inherit;height:36px;padding:0 11px;margin:0;cursor:pointer;white-space:nowrap;box-shadow:none}',
     '#ypo button:disabled{opacity:.42;cursor:default}#ypo :focus-visible{outline:2px solid #ffc456;outline-offset:2px}',
     '#ypo .ypo-p,#ypo select{border-color:#454951;background:#2a2e36}#ypo .ypo-b{padding:0;width:32px;height:32px;color:#c8cdd6;flex:none}',
     '#ypo .ypo-i{font:normal 16px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";display:inline-block;flex:none}',
     '#ypo .ypo-hd,#ypo .ypo-fl,#ypo .ypo-tools,#ypo .ypo-tabs,#ypo .ypo-fz,#ypo .ypo-tt,#ypo .ypo-sum,#ypo .ypo-title,#ypo .ypo-seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
     '#ypo .ypo-hd,#ypo .ypo-fl,#ypo .ypo-tt{justify-content:space-between;flex:none}#ypo .ypo-hd{padding:18px 20px 16px}',
     '#ypo .ypo-title{gap:13px;flex-wrap:nowrap;min-width:0;flex:1 1 244px}#ypo .ypo-title>div{min-width:0}#ypo .ypo-title>.ypo-i{font-size:29px;color:#ffc456}',
-    '#ypo .ypo-title h3,#ypo .ypo-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:inherit;font:700 20px/1.36 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.6px}#ypo .ypo-title b{color:#ffc456}',
+    '#ypo .ypo-title h3,#ypo .ypo-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:inherit;font:700 20px/1.36 "Segoe UI",YgLatin,"Malgun Gothic",sans-serif;letter-spacing:-.6px}#ypo .ypo-title b{color:#ffc456}',
     '#ypo .ypo-title small{display:block;color:#c4c9d2;font-size:13px;letter-spacing:0;font-weight:500;margin-top:4px}#ypo .ypo-title i{display:inline-block;width:1px;height:10px;margin:0 10px;background:#626670}',
     '#ypo .ypo-tools{font-size:13px;color:#bbc0ca}#ypo .ypo-tools .ypo-p{color:#f3f5f8}#ypo .ypo-seg{padding:3px;gap:2px;background:#111419;border-radius:8px}#ypo .ypo-seg button{height:30px;padding:0 9px;color:#bec4cd;border-radius:5px}',
     '#ypo .ypo-seg button.on{background:#3b404a;color:#fff}#ypo button.ypo-pri{background:#ffc456;color:#231b0b;min-width:110px}#ypo button:not(:disabled):hover{background:#393e49;color:white}#ypo button.ypo-pri:not(:disabled):hover{background:#ffda90;color:#231b0b}',
@@ -611,7 +619,7 @@
     '#ypo .ypo-fz{flex-wrap:nowrap;justify-content:safe center;gap:14px}#ypo .ypo-fz .ypo-pv{flex:none}#ypo button.ypo-nav{height:56px;font-size:24px;padding:0;width:34px;flex:none}#ypo .ypo-pages{display:flex;align-items:center;gap:4px;font-size:13px}#ypo .ypo-pages button{font-size:22px}',
     '#ypo .ypo-side{position:absolute;z-index:1;top:8px;right:8px;width:min(284px,96%);max-height:calc(100% - 16px);padding:16px;overflow:auto;border:1px solid #525661;box-shadow:0 8px 38px #000b;border-radius:12px;background:#23262d}#ypo .ypo-side b{display:block;font-size:13px;color:#d6dbe3;margin:12px 0 5px}#ypo .ypo-side small{display:block;font-size:12px;color:#c0c6d0;margin-top:7px}#ypo .ypo-side select{appearance:auto;width:100%;margin-top:7px}#ypo .ypo-side .ypo-b{position:absolute;top:9px;right:10px}',
     '#ypo .ypo-status{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;background:#f5f6fa;border-radius:8px;padding:10px 16px;color:#101218;pointer-events:none}#ypo .ypo-status:empty{display:none}',
-    '#ypo .ypo-dense .ypo-hd{padding-block:10px}#ypo .ypo-dense .ypo-tabs button{height:41px}#ypo .ypo-dense .ypo-grid{gap:10px}#ypo .ypo-dense .ypo-bd{padding-block:12px}#ypo .ypo-dense .ypo-tt{padding-top:4px}',
+    '#ypo .ypo-solo{width:min(1080px,100%)}#ypo .ypo-dense .ypo-hd{padding-block:10px}#ypo .ypo-dense .ypo-tabs button{height:41px}#ypo .ypo-dense .ypo-grid{gap:10px}#ypo .ypo-dense .ypo-bd{padding-block:12px}#ypo .ypo-dense .ypo-tt{padding-top:4px}',
     '@media(min-width:1550px){#ypo .ypo-hd{padding:22px 25px 20px}#ypo .ypo-fl{padding-inline:25px}#ypo .ypo-title h3{font-size:23px}#ypo .ypo-title small,#ypo .ypo-sum{font-size:14px}#ypo .ypo-grid{gap:18px}#ypo .ypo-bd{padding:24px 24px 17px}#ypo .ypo-tabs button{height:55px}#ypo .ypo-tools{gap:11px}}',
     '@media(max-width:1320px){#ypo .ypo-tools{gap:6px}#ypo .ypo-sum{gap:12px}}',
     '@media(max-width:1240px){#ypo{padding-inline:10px}#ypo .ypo-bd,#ypo .ypo-hd,#ypo .ypo-fl{padding-inline:12px}#ypo .ypo-grid{gap:8px}}',
@@ -661,11 +669,10 @@
   }
   function headline(c) {
     var n = c.items.length, r = c.fi == null ? null : itemAt(c.fi);
-    var t = c.today ? '오늘 확정된 이적' : c.grp ? '이번 시즌 영입' : '이적 포스터';
+    var t = c.today ? (c.late ? '새로 확정된 이적' : '오늘 확정된 이적') : c.grp ? '이번 시즌 영입' : '이적 포스터';
     var title = c.fi === -1 ? '한 장으로' : r ? r.n : t;
     var count = c.fi === -1 ? c.bundle.length + '명' : r ? n > 1 ? (c.ids.indexOf(c.fi) + 1) + ' / ' + c.ids.length : '' : n + (c.grp ? '명' : '건');
-    var date = ymd(c.d.gameDate).split('.');
-    var sub = c.today ? (date.length === 3 ? date[0] + '년 ' + date[1] + '월 ' + date[2] + '일 확정' : '확정일 미확인') : c.d.season;
+    var sub = c.today ? sureDays(c.items) : c.d.season;
     return '<div class="ypo-title">' + (c.fi != null && n > 1 ? btn('back', 1, '모아 보기', 'p', '\uE72B') : icon('\uE722')) +
       '<div><h3>' + esc(title) + ' <b>' + esc(count) + '</b></h3><small>' + esc(c.d.club) + (sub ? '<i></i>' + esc(sub) : '') + '</small></div></div>';
   }
@@ -691,7 +698,7 @@
     if (pages > 1) h += '<div class="ypo-pages">' + btn('pg', -1, '‹', 'p', null, !c.pg, null, '이전 페이지') +
       esc((c.pg + 1) + ' / ' + pages) + btn('pg', 1, '›', 'p', null, c.pg + 1 >= pages, null, '다음 페이지') + '</div>';
     var m = c.money;
-    return h + '<div class="ypo-sum"><strong>' + (c.today ? '오늘' : '시즌') + ' 이적료</strong>' +
+    return h + '<div class="ypo-sum"><strong>' + (c.today ? c.late ? '이번' : '오늘' : '시즌') + ' 이적료</strong>' +
       '<span>지출<b class="ypo-spend">' + esc(m[0]) + '</b></span><span>수입<b class="ypo-get">' + esc(m[1]) + '</b></span>' +
       '<span>' + esc(m[2]) + '<b>' + esc(m[3]) + '</b></span>' + (m[4] ? '<span>미확인 ' + esc(m[4]) + '건 제외</span>' : '') + '</div></div>';
   }
@@ -773,7 +780,8 @@
     if (c.fi != null) {
       var box = body.querySelector('.ypo-pv'), dimsNow = dims(c.fmt), nav = body.querySelector('.ypo-nav');
       var room = aw - (nav ? 2 * (nav.offsetWidth + parseFloat(getComputedStyle(box.parentElement).columnGap)) : 0);
-      var w = Math.max(1, Math.floor(Math.min(room, ah * dimsNow[0] / dimsNow[1], dimsNow[0])));
+      // poster-size-v1 (jacob 12-27 "왜케크게나와"): one poster used to fill the whole window height. Every save size now gets the same area.
+      var ratio = dimsNow[0] / dimsNow[1], w = Math.max(1, Math.floor(Math.min(room, ah * ratio, Math.sqrt(BIG_AREA * ratio))));
       box.style.width = w + 'px'; box.style.aspectRatio = dimsNow.join(' / ');
       if (!c.layoutKey) { c.layoutKey = 'big'; canvasInto(box, full(c, c.fi), c, ++c.revision); }
       return;
@@ -797,7 +805,7 @@
     var old = document.activeElement, focus = old && el.contains(old) && Array.from(old.attributes).find(function (a) { return a.name.indexOf('data-ypo') === 0; });
     if (c.ro) c.ro.disconnect();
     c.layoutKey = '';
-    el.className = 'ypo' + (ids.length > 5 ? ' ypo-dense' : '');
+    el.className = 'ypo' + (ids.length > 5 ? ' ypo-dense' : '') + (grid ? '' : ' ypo-solo');
     el.innerHTML = head(c) + (grid ? filterRow(c) : '') + '<div class="ypo-bd">' +
       (grid ? '<div class="ypo-grid">' + ids.map(function (i) { return tile(c, i); }).join('') + '</div>' : big(c)) +
       '</div>' + (c.side ? side() : '') + '<div class="ypo-status" role="status"></div>';
@@ -817,7 +825,7 @@
     var w = document.createElement('div'); w.className = 'ypo-wrap ypo-ov'; w.id = 'ypo';
     w.innerHTML = '<div class="ypo" role="dialog" aria-modal="true" tabindex="-1" aria-label="이적 포스터"></div>';
     var ids = items.map(function (_, i) { return i; });
-    CUR = { d: d, items: items, all: all, today: today, grp: grp, wrap: w, fi: items.length === 1 ? 0 : null,
+    CUR = { d: d, items: items, all: all, today: today, late: today && items.some(function (r) { return ymd(r.date) !== ymd(d.gameDate); }), grp: grp, wrap: w, fi: items.length === 1 ? 0 : null,
       pg: Math.floor(Math.max(0, items.indexOf(initial)) / PER), indices: ids, ids: ids, filter: 'all', fmt: 'base',
       sel: new Set(), pick: false, bundle: [], side: false, money: totals(d, items), reactions: assignReactions(d, items, all, cfg()),
       ver: 0, revision: 0, tiles: new Map(), queue: Promise.resolve(), ro: window.ResizeObserver ? new ResizeObserver(onResize) : null };

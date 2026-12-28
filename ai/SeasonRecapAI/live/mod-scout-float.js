@@ -169,7 +169,7 @@
     var persons = players.map(function (pl, i) {
       var title = [pl.name, pl.club, pl.pos].filter(Boolean).join(' · ');
       return '<th scope="col"><div class="sf-col" style="--sf-person:' + colors[i] + '">' +
-        button('edit:' + i, title + ' 교체', '<b>' + esc(H.lastName(pl.name)) + '</b><small>' + esc(pl.pos || '미확인') + ' ↔</small>', 'sf-person') +
+        button('edit:' + i, title + ' 교체', '<b>' + esc(H.lastName(pl.name)) + '</b><small>' + esc(pl.pos || '아직 없음') + ' ↔</small>', 'sf-person') +
         button('drop:' + i, pl.name + ' 빼기', '×', 'sf-remove') + '</div></th>';
     }).join('');
     var attrs = rows.map(function (row) {

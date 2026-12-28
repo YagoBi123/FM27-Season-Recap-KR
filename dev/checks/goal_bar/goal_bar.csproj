@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- goal-bar-v1: paints the 16 competition goal bars without FM (from the root of the repo: dotnet run -c Release, project dev/checks/goal_bar, then a folder if the films are wanted) -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0649;CS0169</NoWarn><Src>../../../ai/SeasonRecapAI/src/SeasonReview/</Src></PropertyGroup>
+  <ItemGroup><Compile Include="T.cs"/><Compile Include="$(Src)GoalBar*.cs"/><Compile Include="$(Src)GoalFxArt.cs"/></ItemGroup>
+</Project>

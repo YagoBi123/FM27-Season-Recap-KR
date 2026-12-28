@@ -6,11 +6,11 @@
   const one = (n, s) => n.querySelector(s);
   const many = (n, s) => Array.from(n.querySelectorAll(s));
   const meta = {
-    home: ['설정 홈', 'SETTINGS', '팬 채팅은 별도 창에, 경기 정보와 비서 자막은 FM 안에 표시돼요.'],
+    home: ['설정 홈', 'SETTINGS', '경기 화면에 띄우는 것은 오버레이 설정 창 하나에서 바꿔요.'],
     basic: ['기본', 'GENERAL', '앱 시작과 업데이트, 경기 화면, 결산과 기록을 관리해요.'],
     screen: ['화면', 'DISPLAY', '테마와 화면 배율을 고르고 글꼴과 색상 표시를 조정해요.'],
-    web: ['팬 채팅', 'OVERLAY　/　CHAT', '팬들의 반응과 후원 · 구독 소식을 FM 위 채팅창에 표시해요.'],
-    fm: ['FM 안 그래픽', 'OVERLAY　/　IN-GAME', '경기 화면 안에 직접 표시해요. 전체를 꺼도 항목별 선택과 배치는 남아요.'],
+    web: ['오버레이', 'OVERLAY', '모양, 켜고 끄기, 시간과 자리는 오버레이 설정 창에서 그림을 보며 바꿔요.'],
+    fm: ['FM 안 세부 설정', 'OVERLAY　/　IN-GAME', '선수 기록 칸 순서, 창 동작, 성능 부담처럼 가끔 만지는 것들이에요.'],
     noti: ['알림 · 소리', 'NOTIFICATIONS', '큰 팝업과 오른쪽 아래 작은 알림을 따로 고릅니다.'],
     ai: ['AI', 'AI SETTINGS', '연결할 AI와 자동으로 작성할 글의 범위를 따로 고릅니다.'],
     advanced: ['고급', 'ADVANCED', '성능, 세부 표시와 실험 기능이에요. 필요한 항목만 펼쳐 보세요.']
@@ -40,7 +40,7 @@
       '<g fill="none" stroke="#a1b8ac" opacity=".45"><path d="M39 12h412v140H39zM245 12v140M39 43h56v78H39M451 43h-56v78h56M39 63h23v38H39M451 63h-23v38h23"/><circle cx="245" cy="82" r="26"/></g>'+
       [[70,84],[128,51],[142,104],[113,127],[107,22],[193,69],[203,122],[231,39],[226,88],[259,130],[281,71],[422,74],[363,41],[353,120],[351,75],[379,137],[324,51],[294,96],[306,133],[260,59],[272,111],[217,114]].map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+(i<11?'#e5b95e':'#d6dfdf')+'" stroke="#17221f"/>').join('')+
       '<circle cx="226" cy="88" r="7" fill="none" stroke="#f2b134"/><circle cx="234" cy="85" r="2" fill="#fff"/>'+
-      (fm?'<rect x="2" y="2" width="486" height="160" fill="none" stroke="#eab146" stroke-width="2"/><rect x="14" y="130" width="462" height="23" fill="#151918"/><text x="23" y="146" fill="#d5dfd7" font-size="11">FM 선수 줄</text><path d="M106 141h348" stroke="#435749" stroke-width="11" stroke-dasharray="26 6"/>'+marker(365,16,'경기 기록')+marker(245,16,'정보판')+marker(245,56,'비서 자막'):marker(367,114,'팬 채팅'))+
+      (fm?'<rect x="2" y="2" width="486" height="160" fill="none" stroke="#eab146" stroke-width="2"/><rect x="14" y="130" width="462" height="23" fill="#151918"/><text x="23" y="146" fill="#d5dfd7" font-size="11">FM 선수 줄</text><path d="M106 141h348" stroke="#435749" stroke-width="11" stroke-dasharray="26 6"/>'+marker(365,16,'경기 기록')+marker(245,16,'정보판')+marker(245,56,'비서 말')+marker(365,88,'팬 채팅')+marker(14,40,'득점 카드'):marker(367,114,'팬 채팅'))+
       '<rect x="12" y="10" width="69" height="20" fill="#111915"/><text x="22" y="24" fill="#d0dbd3" font-size="11">배치 예시</text></svg>';
   }
   function section(el) { return el && el.closest('[data-sv-owner]'); }
@@ -81,8 +81,17 @@
       fold.classList.add('st-flat');
       one(fold,'summary small').textContent='표시 항목 · 위치 · 크기';
     }
+    // ov-studio-v1: one window for everything over the match. The rows that are in it too stay here folded (search and 추천값 still find them).
     const quick = Q('.st-cck');
-    if (quick) quick.classList.add('sv-first');
+    if (quick) {
+      quick.classList.add('sv-first','sv-wide');
+      const d=document.createElement('details'),g=one(quick,'.st-cg');d.className='sv-same';d.innerHTML='<summary>팬 채팅만 여기서 바꾸기</summary>';
+      one(quick,'h4').textContent='경기 화면에 띄우는 것';
+      const b=document.createElement('div');b.className='sv-ovs';
+      b.innerHTML='<button type="button" data-sv-ovs>'+icon('web')+'오버레이 설정 열기</button><p>팬 채팅, 정보판, 비서 말, 골 장면을 그림에서 눌러 바꿔요.</p><button type="button" class="sv-ovs2" data-sv-go="fm">FM 안 세부 설정 ›</button>';
+      g.replaceWith(b,d);d.appendChild(g);
+      ['op','when'].forEach(n=>{const x=container(Q('[data-stov="'+n+'"]'));if(x)g.appendChild(x)});
+    }
     mark(Q('#st-perf')?.closest('.st-card'),'advanced')?.classList.add('sv-perf');
     card('feat','ai','연결과 사용량',[Q('[data-aisetup]')],true);
     const act=Q('[data-nstac="on"]');
@@ -106,7 +115,7 @@
     css(BASE_STYLE,'sv2-style');
     arrange(ov);
     const nav=document.createElement('nav');nav.className='sv-nav';nav.setAttribute('aria-label','설정 메뉴');
-    nav.innerHTML=Object.keys(meta).map(k=>'<button type="button" data-sv-go="'+k+'">'+icon(k)+meta[k][0]+'</button>').join('')+
+    nav.innerHTML=Object.keys(meta).filter(k=>k!=='fm').map(k=>'<button type="button" data-sv-go="'+k+'">'+icon(k)+meta[k][0]+'</button>').join('')+
       '<button type="button" data-sv-help>'+icon('right')+'도움과 관리</button>';
     one(root,'.st-body').prepend(nav);
     const hd=one(root,'.st-hd');
@@ -121,8 +130,8 @@
     const title=document.createElement('div');title.className='sv-head';
     title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'추천값으로 되돌리기</button>';
     const home=document.createElement('div');home.className='sv-home';
-    const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
-    home.innerHTML='<div class="sv-duo">'+hero('web','팬들의 반응을 별도 창에 띄웁니다.','팬 채팅의 크기, 위치와 보이는 때를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시해요.','정보판, 경기 기록, 비서 자막, 선수 기록과 득점 카드 등을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
+    const hero=(k,tag,desc)=>'<button type="button" data-sv-ovs class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+'<span class="sv-pics">'+pitch(true)+'</span>'+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
+    home.innerHTML=hero('web','경기 화면에 띄우는 것을 한 창에서 바꿔요.','팬 채팅, 정보판, 비서 말, 골 장면을 그림에서 눌러 바꿔요.')+'<h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
@@ -132,7 +141,7 @@
         ['noti','noti','경기 뒤 팝업','#st-pops','알림별로 보기'],
         ['screen','screen','화면 테마','#uiskPick','테마 선택'],
         ['basic','reset','자동 업데이트','[data-nsauto]',hooks.autoUpdOn()?'켬':'끔'],
-        ['fm','cap','정보판 · 경기 기록 · 비서','#st-infmset','FM 안 그래픽'],
+        ['fm','cap','선수 기록 칸 · 창 동작','#st-infmset','FM 안 세부 설정'],
         ['ai','ai','AI 연결','[data-aisetup]','연결과 사용량'],
         ['basic','basic','FM과 앱 실행','[data-nsfm]','기본'],
         ['basic','right','단축키','[data-stkeys]','조정과 숨김'],
@@ -141,8 +150,7 @@
       const list=one(home,'.sv-links');
       list.innerHTML=opts.map(o=>'<button type="button">'+icon(o[1])+'<b>'+o[2]+'</b><span>'+esc(o[4]||'열기')+'</span>'+icon('right')+'</button>').join('');
       many(list,'button').forEach((btn,i)=>btn.onclick=()=>jump(opts[i][3],opts[i][0]));
-      one(home,'[data-sv-status="web"]').textContent=one(root,'[data-stovt="on"]')?.checked?'켬':'끔';
-      one(home,'[data-sv-status="fm"]').textContent='10개 항목';
+      one(home,'[data-sv-status="web"]').textContent=one(root,'[data-stovt="on"]')?.checked?'팬 채팅 켬':'팬 채팅 끔';
     }
     function refresh() {
       if(!ov.isConnected)return;
@@ -161,7 +169,7 @@
       one(title,'h2').textContent=meta[k][0];one(title,'p').textContent=meta[k][2];one(title,'.sv-kicker').textContent=meta[k][1];
       home.hidden=k!=='home'; b.hidden=!home.hidden;
       root.dataset.svPage=k;
-      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===k?'page':'false'));
+      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===(k==='fm'?'web':k)?'page':'false'));
       many(b,'[data-sv-owner]').forEach(x=>x.classList.toggle('sv-away',x.dataset.svOwner!==k));
       const fold=one(root,'#st-infmset');
       if(fold)fold.open=k==='fm';
@@ -186,6 +194,7 @@
     root.addEventListener('click',e=>{
       const t=e.target.closest('[data-sv-go]');
       if(t)go(t.dataset.svGo,true);
+      if(e.target.closest('[data-sv-ovs]')){one(root,'.tw-x').click();Y.loadMod('ovck',()=>Y.mods.ovck.toggleMc());}
       if(e.target.closest('[data-sv-help]'))jump('[data-nshelp]','basic');
     });
     nav.addEventListener('keydown',e=>{
@@ -239,8 +248,10 @@
     const items=many(first,'[data-stovt]');
     const summary=document.createElement('span');
     summary.className='sv-total';summary.setAttribute('aria-live','polite');
-    one(first,'h4').appendChild(summary);
-    css(`.sv2 .sv-total{margin-left:auto;font-size:12px;font-weight:600;color:var(--sv-m)}
+    if(items.length>1)one(first,'h4').appendChild(summary);
+    css(`.st-ov .sv2 .sv-body .st-card>.st-cg>.st-link{width:100%;box-sizing:border-box}.st-ov .sv2 .sv-body .st-card>.st-cg>.st-link>em{margin-left:auto}
+      .st-ov .sv2 .sv-body .st-card[data-sv-owner=web] .st-link{grid-template-columns:minmax(0,1fr) 14px}.st-ov .sv2 .sv-body .st-card[data-sv-owner=web] .st-link>.ns-ic{display:none}
+      .sv2 .sv-total{margin-left:auto;font-size:12px;font-weight:600;color:var(--sv-m)}
       .sv2 .sv-reason{font-weight:600;font-size:12px;line-height:1.5;color:var(--sv-a)}
       .sv2 .st-tog small .ns-igkey{display:inline!important;font:inherit!important}`,'sv2-state');
     const ig=one(root,'[data-nsig]')?.closest('label');
@@ -271,7 +282,7 @@
       .sv2 .sv-result+.sv-result{border-top:1px solid var(--sv-h)}
       .sv2 .sv-result>span{font-size:13px;font-weight:600;color:var(--sv-m);display:flex;align-items:center;gap:10px}
       .sv2 .sv-result>span svg,.sv2 .sv-result:hover>svg{color:var(--sv-a)}
-      .st-ov .sv2 .sv-result:hover{background:var(--sv-x)}.sv2 .sv-back{margin-bottom:14px;position:sticky;top:0;z-index:4;background:var(--sv-p);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+      .st-ov .sv2 .sv-result:hover{background:var(--sv-x)}.st-ov .sv2 button.sv-btn.sv-back{margin-bottom:14px;position:sticky;top:0;z-index:4;background:var(--sv-p);max-width:100%;overflow:hidden;text-overflow:ellipsis}
       .sv2 .sv-find .sv-well:empty{display:none}`,'sv2-results');
     const norm=s=>String(s||'').toLowerCase().replace(/[^가-힣ㄱ-ㅎa-z0-9]/g,'');
     const caption=s=>String(s||'').replace(/^[^가-힣a-z0-9]+/i,'').replace(/\s+/g,' ').trim();
@@ -283,11 +294,12 @@
         [...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1))))dirty=true;
     });
     function scan(){
+      const says=window.YG.find?.words||{};
       const rows=[],seen=new Set();
       const add=(g,name,keys,t,desc,id,inner)=>{
         const k=g+'|'+norm(id||name);
         if(seen.has(k)||!meta[g]||!name||g==='ai'&&api.basic())return;
-        seen.add(k);rows.push({g,name,t,desc,id,inner,words:norm(name+' '+keys+' '+meta[g][0])});
+        seen.add(k);rows.push({g,name,t,desc,id,inner,words:norm(name+' '+keys+' '+meta[g][0]+' '+(says[name]||says[caption(t.dataset.stfull)]||''))});
       };
       for(const n of many(b,'[data-sttxt]')){
         const own=section(n);
@@ -416,7 +428,7 @@
 
       const filtered=results.filter(x=>!location||x.g===location);
       view.innerHTML='<div class="sv-kicker">FIND SETTINGS</div><h2 aria-live="polite">“'+esc(val)+'”　'+filtered.length+'건</h2><small>'+
-        (results.length?'결과를 누르면 해당 설정으로 이동해요. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시해요.')+
+        (results.length?'결과를 누르면 그 설정으로 이동해요. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시해요.')+
         '</small><div class="sv-locs">'+groups.map(g=>'<button type="button" aria-pressed="'+(g===location)+'">'+(g?meta[g][0]:'전체')+'　'+(g?results.filter(x=>x.g===g).length:results.length)+'</button>').join('')+
         '</div><div class="sv-well">'+filtered.map(x=>'<button type="button" class="sv-result" data-sv-at="'+x.g+'"><span>'+icon(x.g)+meta[x.g][0]+'</span><b>'+esc(x.name)+'</b><small>'+esc(effect(x))+'</small>'+icon('right')+'</button>').join('')+'</div>';
       many(view,'.sv-locs button').forEach((el,i)=>el.onclick=()=>{location=groups[i];api.search(q.value,true);one(view,'[aria-pressed=true]')?.focus()});
@@ -469,14 +481,14 @@
         if(help&&small&&!small.childElementCount){small.textContent=help;n.title=help}
       });
     };
-    rename('data-nstheme','앱 바탕색','밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
+    rename('data-nstheme','앱 바탕색',window.YG && window.YG.ownUi && window.YG.ownUi() ? '지금 테마는 화면 색이 하나예요.' : '밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
     rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
     rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용해요.');
     rename('data-nsig','FM 안 결산과 경기 표시 허용');
     rename('data-nscapa','현재·잠재 능력 공개 범위','기본은 다 끄기예요. 선수단과 이적시장 표시만 바뀌며 추천과 점수에는 쓰지 않아요.');
     rename('data-lightguard','끊길 때 효과 줄이기','끊김이 감지되면 잠시 화면 효과를 줄이에요.');
-    rename('data-nsperf','경기 기록 갱신 빈도','자주 갱신할수록 경기 중 처리할 기록이 늘어납니다.');
+    rename('data-nsperf','경기 중 읽는 양','자주 갱신할수록 경기 중 처리할 기록이 늘어나요.');
     rename('data-stovt="on"','팬 채팅','경기 중 팬 반응을 야고비 창에 띄워요.');
     rename('data-stov="op"','채팅창 진하기','채팅창 배경의 진하기를 고릅니다.');
     rename('data-stov="when"','채팅창을 띄울 때','경기 전체 또는 3D 장면에만 표시해요.');
@@ -547,7 +559,7 @@
       basic: ['기본', '경기 화면과 세이브 안내만 바꿉니다. 설치·연결·단축키·창 위치와 경기 조작은 유지해요.'],
       screen: ['화면', '배율·표 간격·접근성만 바꿉니다. 테마와 꾸미기는 그대로 둬요.'],
       web: ['팬 채팅', '표시와 시간만 바꿉니다. 창 배치·장착품·채팅 참여와 예측은 유지해요.'],
-      fm: ['FM 안 그래픽', 'FM 안 설정과 위치 파일은 보호해요. 바꾸려면 해당 항목에서 직접 선택하세요.'],
+      fm: ['FM 안 그래픽', 'FM 안 설정과 위치 파일은 보호해요. 바꾸려면 그 항목에서 직접 선택하세요.'],
       noti: ['알림 · 소리', '앱 알림과 전체 음소거만 바꿉니다. 소리 장착·구매·기록과 FM 안 알림은 유지해요.'],
       ai: ['AI', '연결 정보·한도·기록은 보호해요. 작성 범위는 요청이 늘 수 있어 직접 선택해야 해요.'],
       advanced: ['고급', '전술 화면의 표시와 계산만 바꿉니다. AI·FM 설정·자동 진행·실험 기능은 유지해요.']
@@ -607,12 +619,13 @@
         popup('htpop', '하프타임 리포트', true);
         popup('ftpop', '경기 종료 리포트', true);
         popup('gclip', '골 2D 다시 보기', true);
+        popup('gshot', '골 순간 사진', true);
         popup('gcpass', '패스 순간 연출', true);
         scalar('linkoffer', '같은 커리어의 다른 세이브 안내', {0:'끔',1:'켬'}, '1', function () { mark('[data-stlkoffer]', true); });
       }
       if (g === 'screen') {
         var zooms = {auto:'자동'};
-        for (var z = 90; z <= 130; z++) zooms[z] = z + '%';
+        for (var z = 50; z <= 150; z++) zooms[z] = z + '%';
         scalar('zoom', '화면 배율', zooms, '100', function () {
           pick('[data-nszoom]', 'data-nszoom', 100);
           document.body.style.zoom = '';
@@ -837,7 +850,7 @@
     if(s){
       const tip=document.createElement('p');
       tip.className='sv-load';
-      tip.textContent='실시간 평점과 순위표를 켜면 읽을 기록이 늘어납니다. 아래 수치는 지난 1분의 멈춤 기록이며 FM의 FPS는 제공되지 않아요.';
+      tip.textContent='실시간 평점과 순위표를 켜면 읽을 기록이 늘어나요. 아래 수치는 지난 1분의 멈춤 기록이며 FM의 FPS는 제공되지 않아요.';
       s.before(tip);
     }
     const art=one(b,'[data-nsart]')?.closest('label');
@@ -848,10 +861,12 @@
   }
   const BASE_STYLE=`
 .sv-open.st-ov{display:flex!important;flex-direction:row!important;padding:0!important;align-items:stretch!important;justify-content:center!important}
-.sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-rows:56px minmax(0,1fr);background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-rows:56px minmax(0,1fr);background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
 .st-ov .sv2 :is(.sv-away,[hidden],.st-nav,.st-sh,.st-none,.st-hd .cb-kicker){display:none!important}
 .st-ov .sv2 :is(button,summary,input,select,a,[tabindex]):focus-visible,.st-ov .sv2 .st-tog:focus-within{outline:2px solid var(--sv-a)!important;outline-offset:-2px}
-.st-ov .sv2 .sv-mark{box-shadow:inset 3px 0 var(--sv-a);background:color-mix(in srgb,var(--sv-a) 9%,transparent);scroll-margin:20px}
+.st-ov .sv2 .sv-mark{border-radius:0!important;box-shadow:inset 3px 0 var(--sv-a);background:color-mix(in srgb,var(--sv-a) 9%,transparent);scroll-margin:20px}
+.st-ov .sv2 .st-link.sv-mark{padding-inline-start:11px!important}
+.st-ov .sv2 :is(.st-opt,.ifp-host).sv-mark{width:auto!important;max-width:none!important;margin-inline:-11px!important;padding-inline:11px!important}
 .sv2 .sv-icon{height:18px;width:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .st-ov .sv2 .st-hd{background:var(--sv-p);color:inherit;display:flex;align-items:center;gap:24px;padding:0 20px 0 0;border-bottom:1px solid var(--sv-h);margin:0}
 .st-ov .sv2 .st-hd h2{font-weight:600;font-size:14px;line-height:56px;margin:0;padding-left:20px;width:var(--sv-s);color:var(--sv-m);border-right:1px solid var(--sv-h);flex:none}
@@ -876,11 +891,12 @@
 .sv2 .sv-head{margin-bottom:15px;justify-content:space-between}
 .sv2 .sv-kicker{color:var(--sv-a);letter-spacing:1.6px;font:700 11px Arial;display:flex;align-items:center;gap:8px}
 .sv2 .sv-kicker:before{content:'';width:22px;height:2px;background:currentColor}
-.st-ov .sv2 .sv-head h2{font:bold 26px/1.3 Pretendard,"Malgun Gothic",sans-serif;color:var(--sv-f);letter-spacing:-1px;margin:6px 0 3px}
+.st-ov .sv2 .sv-head h2{font:bold 26px/1.3 YgLatin,Pretendard,"Malgun Gothic",sans-serif;color:var(--sv-f);letter-spacing:-1px;margin:6px 0 3px}
 .st-ov .sv2 .sv-head p,.st-ov .sv2 .sv-tip,.sv2 .sv-well p{margin:0;font-size:13px;color:var(--sv-m);line-height:1.55}
 .st-ov .sv2 button.sv-btn{border:1px solid var(--sv-h);padding:8px 12px;color:var(--sv-f);font-size:12px;flex:none}
 .sv2 .sv-body,.sv2 .sv-duo,.sv2 .sv-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .st-ov .sv2 .sv-well,.st-ov .sv2 button.sv-hero,.sv2 .sv-result{background:var(--sv-p);border:1px solid var(--sv-h);border-radius:4px;overflow:hidden}
+.sv2 .sv-pics{display:block;height:300px;overflow:hidden}.sv2 .sv-pics>svg{width:100%;height:100%;object-fit:contain;background:#1c2925}.sv2 .sv-ovs{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:14px 0 12px}.sv2 .sv-ovs p{flex:1 1 260px;margin:0;color:var(--muted)}.st-ov .sv2 .sv-ovs button{font:inherit;cursor:pointer}.st-ov .sv2 .sv-ovs [data-sv-ovs]{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:0;border-radius:6px;background:var(--sv-a);color:#17130a;font-weight:800}.st-ov .sv2 .sv-ovs2{padding:9px 13px;border:1px solid var(--sv-h);border-radius:6px;background:none;color:inherit;font-weight:700}.sv2 .sv-same{border-top:1px solid var(--sv-h)}.sv2 .sv-same>summary{padding:12px 0;cursor:pointer;font-weight:700}
 .st-ov .sv2 button.sv-hero{display:block;min-width:0;padding:0;width:100%;text-align:left}
 .st-ov .sv2 button.sv-hero:hover{border-color:var(--sv-a)}
 .sv2 .sv-pitch{width:100%;display:block;max-height:258px;background:#1c2925}
@@ -903,6 +919,7 @@
 .st-ov .sv2 .sv-body .st-card :is(.st-tog,.st-opt,.st-link) :is(small,b){max-height:none;display:block;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
 .st-ov .sv2 .sv-body :is(.st-tog,.st-opt,.st-link) small{font-size:12px;color:var(--sv-m)}
 .st-ov .sv2 .sv-body :is(.st-tog,.st-opt,.st-link) b{font-size:14px;color:var(--sv-f)}
+.st-ov .sv2 .sv-body .st-card .st-link small :is(b,span){display:inline;font-size:inherit}
 .st-ov .sv2 .sv-body .st-card .st-opt{display:flex;flex-flow:row wrap!important;gap:8px;align-items:center;justify-content:space-between}
 .st-ov .sv2 .sv-body .st-card .st-ol{min-width:0;flex:1 1 170px;text-align:left}
 .st-ov .sv2 .sv-body .st-card .seg{max-width:100%;flex-wrap:wrap}

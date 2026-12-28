@@ -53,17 +53,19 @@ namespace SeasonReview
             var v = _igBand;
             if (v?.Ready != true) return;
             SyncGoalFx();
+            if (_igMode == IgMode.None && !_gtOn) GoalRoom(v);   // goal-room-v1
+            if (_igMode == IgMode.None && GoalFxId == null && !R3KickHold()) KeepLabLook();   // goal-base-v1: a new look or club is painted between goals
             string want = R3Style("goal");
             if (want != (v.R3?.Style ?? "") && (want.Length == 0 || !R3KickHold()))
                 RefreshGoalLook();
-            else if (v.Styled && Mathf.Abs(v.BaseWidth - BandR3Width(v.R3.Style) * R3Unit()) > .05f)
+            else if (v.Styled && Mathf.Abs(v.BaseWidth - BandR3Width(v.R3.Style) * R3Unit() * GoalFit) > .05f)
                 ReflowBandStyle(v.R3.Style);
         }
 
         private void ReflowBandStyle(string style)
         {
-            float w = style.Length == 0 ? GoalBaseW() : BandR3Width(style) * R3Unit();
-            float h = style.Length == 0 ? GoalBaseH() : BandR3Height(style) * R3Unit();
+            float w = style.Length == 0 ? GoalBaseW() : BandR3Width(style) * R3Unit() * GoalFit;
+            float h = style.Length == 0 ? GoalBaseH() : BandR3Height(style) * R3Unit() * GoalFit;
             _igBand.BaseWidth = w;
             _mvGoal.BindReflow(w, h, LayoutGoalBand);
         }
@@ -209,14 +211,14 @@ namespace SeasonReview
             s.HomeName = NoEmoji(_igHomeRaw ?? _igSideHCache ?? "");
             s.AwayName = NoEmoji(_igAwayRaw ?? _igSideACache ?? "");
             s.Scorer = NoEmoji(_igHasIncident ? _igRawName ?? "" : _igHomeScored ? s.HomeName : s.AwayName);
-            s.Announcement = cancel ? _igBandHeroCache ?? "득점 취소" :
-                special && !s.Theirs ? (_igHomeScored ? s.HomeName : s.AwayName) + " 득점" : s.Scorer;
+            s.Announcement = cancel ? _igBandHeroCache ?? SceneWords.Say("득점 취소") :
+                special && !s.Theirs ? SceneWords.Say((_igHomeScored ? s.HomeName : s.AwayName) + " 득점") : s.Scorer;
             // Layout writes the fitted strings once, also on fold/edge resize.
-            s.Reason.text = cancel ? "VAR" : s.Theirs ? "실점" : special ? "자책골" : _igBandMetaCache ?? "";
+            s.Reason.text = cancel ? OffWord : s.Theirs ? SceneWords.Say("실점") : special ? SceneWords.Say("자책골") : _igBandMetaCache ?? "";
             bool ground = s.Style == "g";
             if (ground)
                 s.GroundAssist = !_igHasIncident || special || string.IsNullOrWhiteSpace(_igRawAssist)
-                    ? "" : "도움  " + NoEmoji(_igRawAssist.Trim());
+                    ? "" : (SceneWords.English ? "ASSIST  " : "도움  ") + NoEmoji(_igRawAssist.Trim());
             SetScorerDisplay(v.Shirt, !special && !ground && s.Style is not ("d" or "f") && !string.IsNullOrEmpty(v.Shirt.text));
             SetScorerDisplay(v.FaceFrame, !special && !ground);
             SetScorerDisplay(v.Lettering, !special && s.HasWord);
@@ -364,7 +366,7 @@ namespace SeasonReview
             foreach (char ch in text ?? "")
             {
                 float advance = ch == ' ' ? .34f : ch >= 0x2e80 ? 1.03f :
-                    ch is 'i' or 'l' or 'I' or 't' or 'f' or '.' or '-' or '′' ? .39f :
+                    ch is 'i' or 'l' or 'I' or 't' or 'f' or '.' or '′' ? .39f : ch is '-' ? .54f :
                     ch is 'W' or 'M' or 'w' or 'm' ? .97f : ch is >= 'A' and <= 'Z' ? .76f : .63f;
                 em += advance;
             }
@@ -531,7 +533,7 @@ namespace SeasonReview
             _igMinute.style.backgroundColor = s.Reason.style.backgroundColor = new StyleColor(Color.clear);
             BandCopy(_igMinute, _igMinText, 8*x, 15*y, 106*x, 60*y, 44*u, min, g.OnAccent, mid);
             string club = _igHomeScored ? s.HomeName : s.AwayName;
-            BandCopy(s.GroundClub, _igHasIncident ? club : _igBandMetaCache ?? "득점",
+            BandCopy(s.GroundClub, _igHasIncident ? club : _igBandMetaCache ?? SceneWords.Say("득점"),
                 168*x, 6*y, 304*x, 33*y, 19*u, min, g.Accent, left, true);
             BandCopy(_igBandWho, s.Announcement, 133*x, 39*y, 340*x, (assist ? 52 : 80)*y,
                 34*u, min, g.Text, left, true, _igHasIncident);
@@ -670,7 +672,7 @@ namespace SeasonReview
                 Round(s.Reason, (d ? 18 : 4)*u);
                 _igMinute.style.backgroundColor = new StyleColor(Color.clear);
                 BandBorder(_igMinute, Color.clear, 0, 0, 0, 0, 0);
-                BandCopy(s.Reason, "VAR", .08f*w, mid - .30f*height, .14f*w, .60f*height, 28*u, min, reverse, center);
+                BandCopy(s.Reason, OffWord, .08f*w, mid - .30f*height, .14f*w, .60f*height, 28*u, min, reverse, center);
                 BandCopy(_igMinute, _igMinText, .24f*w, top + .06f*height, .14f*w, .44f*height, 28*u, min, standard, left);
                 BandCopy(_igBandWho, s.Announcement, .39f*w, top + .06f*height, .30f*w, .44f*height, 31*u, min, standard, left);
                 BandCopy(_igSideH, s.HomeName, .24f*w, mid, .21f*w, .44f*height, 20*u, min, standard, left, true);
@@ -750,14 +752,14 @@ namespace SeasonReview
                 float size = (d ? 21 : 28) * u, rowTop = specialTop + plate;
                 if (s.Theirs && !s.Cancel)
                 {
-                    BandCopy(s.Reason, "실점", .08f*w, rowTop, .16f*w, .44f*h, (d ? 21 : 36)*u, min, standard, center);
+                    BandCopy(s.Reason, SceneWords.Say("실점"), .08f*w, rowTop, .16f*w, .44f*h, (d ? 21 : 36)*u, min, standard, center);
                     BandCopy(_igMinute, _igMinText, .25f*w, rowTop, .16f*w, .44f*h, size, min, standard, center);
                     BandRect(_igBandWho, .43f*w, rowTop, .48f*w, .44f*h);
                     BandType(_igBandWho, standard, left);
                     FitTheirBandName(s.Announcement, .47f*w, size);
                     return;
                 }
-                BandCopy(s.Reason, s.Cancel ? "VAR" : "자책골", w * .12f, rowTop, .23f * w, h * .44f, (d ? 22 : 44) * u, min, ink, center);
+                BandCopy(s.Reason, s.Cancel ? OffWord : SceneWords.Say("자책골"), w * .12f, rowTop, .23f * w, h * .44f, (d ? 22 : 44) * u, min, ink, center);
                 BandCopy(_igMinute, _igMinText, .35f * w, rowTop, .145f * w, h * .44f, size, min, standard, center);
                 BandCopy(_igBandWho, s.Announcement, .51f * w, rowTop, .39f * w, h * .44f, size, min, standard, left, true);
                 return;

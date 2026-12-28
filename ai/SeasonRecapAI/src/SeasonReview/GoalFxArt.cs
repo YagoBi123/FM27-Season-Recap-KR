@@ -7,14 +7,22 @@ using System.Text.Json;
 
 namespace SeasonReview
 {
-    // goalfx-v1 (jacob 12-22 "goal 애니메이션 여러버전 … 코인샵에서 팔게" + "애니메이션도 다 넣자"): the ten centre-goal scenes sold in the coin shop.
+    // goalfx-v1 (jacob 12-22 "goal 애니메이션 여러버전 … 코인샵에서 팔게" + "애니메이션도 다 넣자"): the centre-goal scenes sold in the coin shop.
     // This file is the art half: it reads a pack, paints letters and works out poses. System only, so all of it runs on a worker.
     // live/mod-goalfx.js plays the same packs in the shop preview. A change in the pack format or in Pose() belongs in both.
     // The packs are drawn by dev/goalfx/build.js.
     internal sealed class GoalFxArt
     {
-        internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush" };
-        internal static string Known(string id) => id != null && Array.IndexOf(Ids, id) >= 0 ? id : null;
+        internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
+            "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea",
+            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut", "term", "duel", "frost", "medal", "debut", "note", "pixel", "knit", "docu", "tifo", "tick",
+            "wcup", "kleague", "news", "arena", "gift", "variety", "dragon", "space", "trophy", "marquee", "dancheong", "wave", "stained", "origami", "scratch", "thunder", "blossom", "cake",
+            "seri", "liga", "bund", "roar", "road", "facup", "lcup", "copa", "pokal", "coppa", "shield", "sce", "dsc", "sci" };   // comp-sets-v1
+        internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
+        internal static string Known(string id) => id == null ? null : Array.IndexOf(Ids, id) >= 0 ? id : SeasonOf(id).Length > 0 ? "sea" : null;
+        // A season's goal scene is sold as s28 and says 28/29 on its ribbon. All seasons share one pack.
+        internal static string SeasonOf(string id) => id is { Length: 3 } && id[0] == 's' && char.IsDigit(id[1]) && char.IsDigit(id[2])
+            ? id.Substring(1) + "/" + (((id[1] - '0') * 10 + id[2] - '0' + 1) % 100).ToString("00") : "";
 
         internal enum Ease : byte { Line, Out, In, Back, Step }
         internal enum Move : byte { In, Out, Kick, Beat, Shake, Fly, Wipe, Drain }
@@ -33,7 +41,7 @@ namespace SeasonReview
             internal float X, Y, W, H, D, Step, TextX, FontSize, Quant, AltTurn, AltRise, Box, FlapAt, FlapStop;
             internal float CellX, CellW, CellMax, CellH;
             internal int Side = -1, Only = 7;
-            internal bool Whole, Reverse, FromRight, Minute, AlignRight, Flap, Cells;
+            internal string Lang; internal bool Whole, Reverse, FromRight, Minute, AlignRight, AlignMid, Flap, Cells;
             internal int[] Ink;
             internal string[] InkName;
         }
@@ -46,32 +54,43 @@ namespace SeasonReview
             internal Layer[] Ops, Hot, Dim; internal float RollAt, RollLength; internal bool Pop, Flip;
         }
 
-        internal sealed class Sprite { internal int W, H, At; internal bool Tinted; }
+        internal sealed class Sprite { internal int W, H, At, X, Y; internal bool Tinted; }
+
+        // Cells are 130 high. Hole and Text: 0 = scorer, 1 = assister. Text is where the letters begin, X is a sprite's own offset.
+        internal sealed class RowSpec { internal float Y, Gap, NumberSkew; internal bool Round; internal float[][] Hole; internal float[] Text; internal string[] Name, Sub, Chip, Number; }
 
         // One thing on screen. Key names its picture: equal keys are the same pixels.
         internal sealed class Item
         {
             internal Node Node; internal int I, N; internal float X, Y, W, H; internal string Key, Label; internal int Num;   // Num: 1 old figure, 2 new figure
-            internal float LabelX, LabelSize, RollBox; internal int LabelInk, Side = -1; internal bool LabelRight;
+            internal float LabelX, LabelSize, RollBox; internal int LabelInk, Side = -1; internal bool LabelRight, LabelMid;
         }
 
         internal sealed class Call
         {
-            internal int Kind, Home, Away, OldHome, OldAway, Club; internal string Word = "", Head = "", Minute = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal int Kind, Home, Away, OldHome, OldAway, Club, Side = 1; internal bool English; internal string Word = "", Head = "", Season = "", Minute = "", HomeName = "", AwayName = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal BoardArt.Picture Logo; internal string LogoOf;   // comp-mark-v1: stands where our emblem (the sprite em) stands
+            internal string Plate; internal Dictionary<string, GoalBarInk.Shape> Parts; internal byte[] Into; internal bool Warm; internal int Doubt; internal bool Held; internal Action<GoalBar> Set;   // goal-bar-v1: Doubt = the side a check is about, Held = the bar of the check is still up; which plate of the competition, its logo in flat parts, memory to paint in, a rehearsal
         }
 
         internal sealed class Scene
         {
             internal readonly List<Item> Items = new(); internal readonly Dictionary<string, (int W, int H, byte[] Rgba)> Art = new(); internal float Settle; internal Call Call;
+            internal GoalBar Bar; internal int BarW, BarH; internal float BarAt; internal byte[] BarPx;   // goal-bar-v1: one picture that is painted anew for every frame
         }
 
         internal readonly string Id;
-        internal Track[] Stage; internal Node[] Nodes; internal Face Word, Num;
+        internal Track[] Stage; internal Node[] Nodes; internal Face Word, Num; internal RowSpec Row;
         private readonly Dictionary<string, Sprite> _sprites = new();
         private readonly Dictionary<string, Font> _fonts = new();
         private string[][] _tint; private byte[] _raw; private int _palette; private float _pad;
 
         private GoalFxArt(string id) { Id = id; }
+        internal bool HasMark => IsBar || _sprites.ContainsKey("em");
+        internal bool IsBar { get; private set; }
+        private float _barY, _barZ;
+        /// <summary>How large one unit of a bar is in the scene's 1280 wide space.</summary>
+        internal float BarScale => _barZ;
 
         // ---- reading ----
 
@@ -95,7 +114,8 @@ namespace SeasonReview
         internal static GoalFxArt Load(string id, Func<string, byte[]> read = null)
         {
             read ??= Resource;
-            if (Known(id) == null || read(id) is not { } packed) return null;
+            bool row = id != null && id.StartsWith(RowMark, StringComparison.Ordinal);
+            if (!row && Known(id) == null || read(id) is not { } packed) return null;
             var b = Inflate(packed);
             if (b.Length < 8 || b[0] != 'G' || b[1] != 'X' || b[2] != '1') return null;
             int length = b[3] | b[4] << 8 | b[5] << 16, at = 6 + length;
@@ -107,6 +127,7 @@ namespace SeasonReview
             foreach (var s in root.GetProperty("sprites").EnumerateArray())
             {
                 var one = new Sprite { W = s[1].GetInt32(), H = s[2].GetInt32(), At = at };
+                if (row) { one.X = s[3].GetInt32(); one.Y = s[4].GetInt32(); }
                 int size = one.W * one.H;
                 for (int i = 0; i < size && !one.Tinted; i++) { int p = art._palette + b[at + i] * 6; one.Tinted = b[p + 3] > 0 && (b[p + 4] | b[p + 5]) != 0; }
                 at += size;
@@ -114,9 +135,14 @@ namespace SeasonReview
             }
             if (at > b.Length) return null;
             art._tint = root.GetProperty("tint").EnumerateArray().Select(Names).ToArray();
-            art.Stage = Tracks(root, "stage");
-            art.Word = FaceOf(root.GetProperty("word")); art.Num = FaceOf(root.GetProperty("num"));
-            art.Nodes = root.GetProperty("nodes").EnumerateArray().Select(NodeOf).ToArray();
+            if (row) art.Row = RowOf(root);
+            else
+            {
+                if (root.TryGetProperty("bar", out var bar)) { art.IsBar = true; art._barY = bar[0].GetSingle(); art._barZ = bar[1].GetSingle(); }
+                art.Stage = Tracks(root, "stage");
+                art.Word = FaceOf(root.GetProperty("word")); art.Num = FaceOf(root.GetProperty("num"));
+                art.Nodes = root.GetProperty("nodes").EnumerateArray().Select(NodeOf).ToArray();
+            }
             foreach (var f in root.GetProperty("fonts").EnumerateArray())
             {
                 if (read("font-" + f.GetString()) is not { } font) return null;
@@ -188,8 +214,8 @@ namespace SeasonReview
                 Part = e.GetProperty("k").GetString() switch { "word" => Part.Word, "num" => Part.Number, "crest" => Part.Crest, "mark" => Part.Mark, "text" => Part.Text, _ => Part.Sprite },
                 Name = Names(e, "n"), Tracks = Tracks(e, "tr"), Shadow = Flag(e, "shadow") ? Tracks(e, "shadow") : null,
                 X = Num1(e, "x"), Y = Num1(e, "y"), D = Num1(e, "d"), Step = Num1(e, "step"), TextX = Num1(e, "tx"), FontSize = Num1(e, "fs"), Quant = Num1(e, "q"), Box = Num1(e, "box"),
-                Side = (int)Num1(e, "side", -1f), Whole = Flag(e, "whole"), Reverse = Flag(e, "rev"), FromRight = Flag(e, "wr"), Minute = Flag(e, "min"), InkName = Names(e, "c"),
-                AlignRight = e.TryGetProperty("al", out var al) && al.GetString() == "right"
+                Side = (int)Num1(e, "side", -1f), Whole = Flag(e, "whole"), Lang = e.TryGetProperty("lang", out var lang) ? lang.GetString() : null, Reverse = Flag(e, "rev"), FromRight = Flag(e, "wr"), Minute = Flag(e, "min"), InkName = Names(e, "c"),
+                AlignRight = e.TryGetProperty("al", out var al) && al.GetString() == "right", AlignMid = al.ValueKind == JsonValueKind.String && al.GetString() == "center"
             };
             if (e.TryGetProperty("only", out var only)) { n.Only = 0; foreach (var k in only.EnumerateArray()) n.Only |= 1 << k.GetInt32(); }
             if (e.TryGetProperty("alt", out var alt)) { n.AltTurn = alt[0].GetSingle(); n.AltRise = alt[1].GetSingle(); }
@@ -320,11 +346,32 @@ namespace SeasonReview
                 int i = y * g.W + x, v = _b[g.At + (i >> 1)];
                 return ((i & 1) == 0 ? v >> 4 : v & 15) / 15f;
             }
+            internal GoalBarInk.Shape Shape(in Glyph g)
+            {
+                var a = new byte[g.W * g.H];
+                for (int i = 0; i < a.Length; i++) { int v = _b[g.At + (i >> 1)]; a[i] = (byte)(((i & 1) == 0 ? v >> 4 : v & 15) * 17); }
+                return new GoalBarInk.Shape(g.W, g.H, a);
+            }
             internal float Sample(in Glyph g, float x, float y)
             {
                 int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
                 float fx = x - x0, fy = y - y0;
                 return (At(g, x0, y0) * (1f - fx) + At(g, x0 + 1, y0) * fx) * (1f - fy) + (At(g, x0, y0 + 1) * (1f - fx) + At(g, x0 + 1, y0 + 1) * fx) * fy;
+            }
+        }
+
+        // goal-bar-v1: one letter as a shape the bar can turn and scale, in parts of an em. Made once.
+        private readonly Dictionary<(string, char), GoalBar.Glyph?> _barLetters = new();
+        internal GoalBar.Glyph? BarLetter(string face, char c)
+        {
+            lock (_barLetters)   // the goal's bar and another one may be painted at the same time
+            {
+            if (_barLetters.TryGetValue((face, c), out var made)) return made;
+            if (_fonts.TryGetValue(face, out var font) && font.Map.TryGetValue(c, out var g))
+            {
+                float e = g.Em; made = new GoalBar.Glyph(font.Shape(g), g.Adv / e, g.Ox / e, g.Top / e, g.W / e, g.H / e);
+            }
+            return _barLetters[(face, c)] = made;
             }
         }
 
@@ -397,7 +444,7 @@ namespace SeasonReview
                     for (int x = Math.Max(0, (int)MathF.Floor(off) - 1); x < Math.Min(w, off + l.W * scale + 2f); x++)
                     {
                         float v = l.Font.Sample(l.G, (x + .5f - off) / gs - .5f, (yy - basey + l.Top * scale) / gs - .5f);
-                        v = Clamp((v - .5f) * (.8f + .6f * gs) + .5f);   // enlarged edges stay crisp
+                        v = Clamp((v - .5f) * Math.Max(1f, .8f + .6f * gs) + .5f);   // enlarged edges stay crisp
                         if (v > a[y * w + x]) a[y * w + x] = v;
                     }
                 }
@@ -465,20 +512,100 @@ namespace SeasonReview
             return (w, h, rgba, (l0 - line.Left) * line.S - _pad, w / q, h / q);
         }
 
+        // ---- the scorer and the assister ----
+
+        private static RowSpec RowOf(JsonElement e)
+        {
+            float[] Floats(JsonElement list) => list.EnumerateArray().Select(v => v.GetSingle()).ToArray();
+            var ink = e.GetProperty("ink"); var no = e.GetProperty("no");
+            return new RowSpec
+            {
+                Y = Num1(e, "y"), Gap = Num1(e, "gap"), Round = Num1(e, "round") > 0f, Hole = e.GetProperty("hole").EnumerateArray().Select(Floats).ToArray(), Text = Floats(e.GetProperty("text")),
+                Name = Names(ink, "name"), Sub = Names(ink, "sub"), Chip = Names(ink, "chip"), Number = new[] { no.GetProperty("ink").GetString(), no.GetProperty("fl").GetString() }, NumberSkew = Num1(no, "skew")
+            };
+        }
+
+        internal int RowInk(string name, int kind, int club) { var (c, d) = Tint(kind, club); return InkOf(name, c, d); }
+
+        // cell: 0 scorer, 1 assister, 2 the shirt of a player without a photo. A calm scene may have its own plates.
+        internal (int W, int H, float X, float Y, byte[] Rgba) RowPlate(int cell, int kind, int club, bool flip)
+        {
+            string name = cell == 2 ? "shirt" : cell == 1 ? "h" : "m";
+            if (kind == 2 && _sprites.ContainsKey(name + "c")) name += "c";
+            var s = _sprites[name]; var (c, d) = Tint(kind, club);
+            return (s.W, s.H, s.X, s.Y, SpritePixels(s, c, d, flip));
+        }
+
+        internal (float X, float Y, float W, float H) RowPlate(int cell, int kind)
+        {
+            string name = cell == 1 ? "h" : "m";
+            var s = kind == 2 && _sprites.TryGetValue(name + "c", out var calm) ? calm : _sprites[name];
+            return (s.X, s.Y, s.W, s.H);
+        }
+
+        // The shirt number in the scene's own figures, `tall` units high.
+        internal (int W, int H, byte[] Rgba, float Uw, float Uh)? RowNumber(string text, float tall, int kind, int club, float sharp, bool flip)
+        {
+            var face = new Face { Latin = Row.Number[1], Hangul = Row.Number[1], Skew = Row.NumberSkew };
+            if (Measure(face, text, 0f, 200f, tall) is not { } line) return null;
+            var (c, d) = Tint(kind, club);
+            var made = Paint(new[] { new Layer { Ink = new[] { Row.Number[0] }, Alpha = 1f } }, line, 0, text.Length, kind, c, d, sharp, face.Skew, 0, flip);
+            return made is { } a ? (a.W, a.H, a.Rgba, a.Uw, a.Uh) : null;
+        }
+
         // ---- the scene ----
+
+        // goal-bar-v1: the bar is one box with one picture, the two crests lie over it. The bar's foot (_barY) stands just over the scorer's row.
+        private GoalBarInk.Shape _ownMark;
+        private Scene BuildBar(Call call, bool flip)
+        {
+            if (_ownMark == null && _sprites.TryGetValue("em", out var em)) _ownMark = ShapeOf(new BoardArt.Picture { W = em.W, H = em.H, Rgba = SpritePixels(em, 0, 0, false) });
+            var bar = new GoalBar(Id, call.Plate)
+            {
+                Letters = BarLetter, Word = call.Word == "GOAL!" ? "GOAL" : call.Word, Home = call.Home, Away = call.Away, OldHome = call.OldHome, OldAway = call.OldAway, Marks = call.Marks,
+                Doubt = call.Doubt, Fresh = !call.Held, More = call.Plate == "check" ? "VAR" : "", Logo = call.Parts, Whole = call.Parts != null ? null : call.Logo.Rgba != null ? ShapeOf(call.Logo) : _ownMark
+            };
+            call.Set?.Invoke(bar);
+            float w = bar.Width * _barZ, h = bar.Height * _barZ, x = 640f - w / 2f, y = _barY - h, q = Math.Min(call.Sharp, 1240f / w);
+            var scene = new Scene { Call = call, Bar = bar, Settle = bar.Settle, BarW = (int)MathF.Round(w * q), BarH = (int)MathF.Round(h * q) };
+            int size = scene.BarW * scene.BarH * 4; scene.BarPx = call.Into?.Length == size ? call.Into : new byte[size];
+            if (call.Warm) for (float t = .1f; t < 4.5f; t += .3f) bar.Paint(scene.BarPx, scene.BarW, scene.BarH, t, flip);   // the machine learns the work before the first goal
+            bar.Paint(scene.BarPx, scene.BarW, scene.BarH, scene.BarAt = bar.Clock(0f, 9f), flip);
+            var still = new Node { Tracks = Array.Empty<Track>() }; scene.Items.Add(new Item { Node = still, N = 1, X = x, Y = y, W = w, H = h, Key = "bar" });
+            for (int side = 0; side < 2; side++)
+            {
+                var c = bar.CrestSeat(side);
+                scene.Items.Add(new Item { Node = new Node { Part = Part.Crest, Tracks = Array.Empty<Track>() }, N = 1, Side = side, X = x + (c.X - c.D / 2f) * _barZ, Y = y + (c.Y - c.D / 2f) * _barZ, W = c.D * _barZ, H = c.D * _barZ });
+            }
+            return scene;
+        }
+        internal static GoalBarInk.Shape ShapeOf(BoardArt.Picture p)
+        {
+            var a = new byte[p.W * p.H]; var c = new byte[a.Length * 3];
+            for (int i = 0; i < a.Length; i++) { a[i] = p.Rgba[i * 4 + 3]; c[i * 3] = p.Rgba[i * 4]; c[i * 3 + 1] = p.Rgba[i * 4 + 1]; c[i * 3 + 2] = p.Rgba[i * 4 + 2]; }
+            return new GoalBarInk.Shape(p.W, p.H, a, c);
+        }
+        /// <summary>A crest at the time of the picture that is on screen: how far from its place, how large, how clear.</summary>
+        internal (float X, float Y, float S, float O) BarCrest(Scene scene, Item e, float at)
+        {
+            var now = scene.Bar.CrestAt(e.Side, at); var rest = scene.Items[0];
+            return (rest.X + now.X * _barZ - e.X - e.W / 2f, rest.Y + now.Y * _barZ - e.Y - e.H / 2f, now.D * _barZ / Math.Max(1f, e.W), now.O);
+        }
 
         // `have` = pictures already on the graphics card: they are named, not painted again.
         internal Scene Build(Call call, ISet<string> have, bool flip)
         {
+            if (IsBar) return BuildBar(call, flip);
             var scene = new Scene { Call = call };
             var (c, d) = Tint(call.Kind, call.Club);
             string tint = "#" + c.ToString("x6") + d.ToString("x6"), look = tint + "/" + call.Kind + "/" + call.Sharp.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-            int hot = call.Home != call.OldHome ? 0 : 1, kind = call.Kind;
+            int hot = call.Home != call.OldHome ? 0 : call.Away != call.OldAway ? 1 : call.Side, kind = call.Kind;   // var-crest-v1: during a VAR check no score moves, the scorers' side tells the crest
             float q = call.Sharp;
             var word = Word;
-            bool hangul = call.Word.Length > 1 && IsHangul(call.Word[^2]);
+            string said = call.Word;
+            bool hangul = said.Length > 1 && IsHangul(said[^2]);
             float gap = hangul ? word.HangulGap : word.Gap, tall = word.H * (kind == 2 ? .8f : 1f);
-            var line = Measure(word, call.Word, gap, word.W, tall);
+            var line = Measure(word, said, gap, word.W, tall);
 
             string Art(string name)
             {
@@ -503,36 +630,43 @@ namespace SeasonReview
 
             foreach (var node in Nodes)
             {
-                if ((node.Only & 1 << kind) == 0) continue;
+                if ((node.Only & 1 << kind) == 0 || node.Lang != null && node.Lang != (call.English ? "en" : "ko")) continue;
                 switch (node.Part)
                 {
                     case Part.Sprite:
                     {
                         string name = node.Side >= 0 ? node.Name[node.Side == hot ? 0 : 1] : At(node.Name, kind);
+                        if (name == "em" && call.Logo.Rgba != null)
+                        {
+                            var place = _sprites[name]; int size = Math.Max(place.W, place.H); string key = "em@" + call.LogoOf;
+                            if (!have.Contains(key)) scene.Art[key] = (size * 2, size * 2, BoardArt.Fit(call.Logo, size * 2, size * 2, flip));
+                            Put(node, 0, 1, node.X + (place.W - size) / 2f, node.Y + (place.H - size) / 2f, size, size, key);
+                            break;
+                        }
                         if (!string.IsNullOrEmpty(name)) Put(node, 0, 1, node.X, node.Y, _sprites[name].W, _sprites[name].H, Art(name));
                         break;
                     }
                     case Part.Word:
                     {
                         if (line == null) break;
-                        int n = call.Word.Length;
+                        int n = said.Length;
                         if (node.Cells)
                         {
                             float cw = Math.Min(node.CellMax, (node.CellW - 8f * (n - 1)) / n), x0 = node.CellX + (node.CellW - (cw + 8f) * n + 8f) / 2f;
                             var box = new Node { Tracks = Array.Empty<Track>() };
                             for (int i = 0; i < n; i++) Put(box, i, n, x0 + i * (cw + 8f), node.Y - node.CellH / 2f, cw, node.CellH, Art("cell"));
-                            float s = Measure(word, call.Word, gap, 1e6f, tall).S;
+                            float s = Measure(word, said, gap, 1e6f, tall).S;
                             foreach (var l in line.List) if (l != null) s = Math.Min(s, Math.Min((cw - 12f) / (l.X1 - l.X0), tall / l.H));
                             line.S = s; line.H = (line.Up + line.Low) * s;
                             for (int i = 0; i < n; i++)
                             {
                                 float mid = x0 + i * (cw + 8f) + cw / 2f;
-                                PutWord(node, i, n, i, i + 1, "w" + i + look + call.Word, (_, uw) => (mid - uw / 2f, node.Y - line.H / 2f - _pad));
+                                PutWord(node, i, n, i, i + 1, "w" + i + look + said, (_, uw) => (mid - uw / 2f, node.Y - line.H / 2f - _pad));
                             }
                             break;
                         }
                         float px = word.X + (word.W - line.W) / 2f, py = word.Floor > 0f ? word.Floor - line.H : word.Y - line.H / 2f;
-                        if (node.Whole) { PutWord(node, 0, 1, 0, n, "w" + look + call.Word, (x, _) => (px + x, py - _pad)); break; }
+                        if (node.Whole) { PutWord(node, 0, 1, 0, n, "w" + look + said, (x, _) => (px + x, py - _pad)); break; }
                         if (node.Shadow != null)
                         {
                             var under = new Node { Tracks = node.Shadow };
@@ -541,7 +675,7 @@ namespace SeasonReview
                         for (int k = 0; k < n; k++)
                         {
                             int i = node.Reverse ? n - 1 - k : k;
-                            if (line.List[i] != null) PutWord(node, i, n, i, i + 1, "w" + i + look + call.Word, (x, _) => (px + x, py - _pad));
+                            if (line.List[i] != null) PutWord(node, i, n, i, i + 1, "w" + i + look + said, (x, _) => (px + x, py - _pad));
                         }
                         break;
                     }
@@ -562,7 +696,7 @@ namespace SeasonReview
                         }
                         break;
                     }
-                    case Part.Crest: Put(node, 0, 1, node.X - node.D / 2f, node.Y - node.D / 2f, node.D, node.D, null).Side = node.Side; break;
+                    case Part.Crest: Put(node, 0, 1, node.X - node.D / 2f, node.Y - node.D / 2f, node.D, node.D, null).Side = node.Side == 2 ? hot : node.Side; break;   // 2 = the side that has scored
                     case Part.Mark:
                     {
                         string name = At(node.Name, kind);
@@ -578,8 +712,8 @@ namespace SeasonReview
                     default:
                     {
                         var item = Put(node, 0, 1, node.X, node.Y, 0f, 0f, null);
-                        string text = node.Minute ? call.Minute.Length > 0 ? call.Minute.TrimEnd('′', '\'') + "′" : "" : node.Name[0] == "@head" ? call.Head : node.Name[0];
-                        item.Label = text; item.LabelSize = node.FontSize; item.LabelInk = InkOf(At(node.InkName, kind), c, d); item.LabelRight = node.AlignRight;
+                        string text = node.Minute ? call.Minute.Length > 0 ? call.Minute.TrimEnd('′', '\'') + "′" : "" : node.Name[0] == "@head" ? call.Head : node.Name[0] == "@season" ? call.Season : node.Name[0];
+                        item.Label = text; item.LabelSize = node.FontSize; item.LabelInk = InkOf(At(node.InkName, kind), c, d); item.LabelRight = node.AlignRight; item.LabelMid = node.AlignMid;
                         break;
                     }
                 }

@@ -11,8 +11,12 @@ using BepInEx.Unity.IL2CPP;
 
 namespace SeasonReview
 {
-    [BepInPlugin(Guid, Name, Version)]
-    public class Plugin : BasePlugin
+    /// <summary>
+    /// hot-v1: the mod's body ("core"). It is not a BepInEx plugin of its own: the small loader plugin (YagobiLoader,
+    /// installed as SeasonRecapKR.dll) loads it from bytes and can swap it for a newer one while FM27 runs (see
+    /// <see cref="YagobiCore"/>). Everything that used BasePlugin's Log / Config gets them from the loader.
+    /// </summary>
+    public class Plugin
     {
         public const string Guid = "fm27.seasonrecap.ko";
         public const string Name = "Season Recap KR";
@@ -71,6 +75,12 @@ namespace SeasonReview
         /// in-match read stay off; only the in-game season recap runs. Updates install themselves after FM27 closes.</summary>
         internal static bool RecapOnly { get; private set; }
         internal const string RecapMarker = "recap-only.txt";
+        /// <summary>feed-v1: overlays.txt beside recap-only.txt = an overlay edition without Yagobi: "recap" with the season recap, "only" without it.</summary>
+        internal static bool Overlays { get; private set; }
+        internal static bool RecapOff { get; private set; }
+        internal static bool RecapPanel => PanelEnabled.Value && !RecapOff;
+        internal static bool RecapReport => AutoReport.Value && !RecapOff;
+        internal const string OverlayMarker = "overlays.txt";
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
         internal static ConfigEntry<string> FacePackFolder;
@@ -80,7 +90,15 @@ namespace SeasonReview
         /// Player Export) or F10 (ManagerLife, which always listens to F10).</summary>
         internal const string DefaultPanelHotkey = "Ctrl+F6";
 
-        public override void Load()
+        /// <summary>From the loader: its BepInEx log and config (the same .cfg file as before) and the plugin folder.</summary>
+        internal static ManualLogSource Log;
+        internal static ConfigFile Config;
+        /// <summary>BepInEx/plugins/SeasonRecapKR: live/, lang/ and the libraries (the core itself is loaded from bytes and has no Location).</summary>
+        internal static string Folder;
+        internal const string LoaderFile = "SeasonRecapKR.dll";
+        private static EventHandler _themeChanged;
+
+        internal static void Load()
         {
             L = Log;
             Trail.Start();
@@ -192,19 +210,28 @@ namespace SeasonReview
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
-            PanelTheme.SettingChanged += (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
+            _themeChanged = (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value); PanelTheme.SettingChanged += _themeChanged;
             UpdateCheckEnabled = Config.Bind("Update", "Check", true,
                 "Every hour while the game is open (and 45 s after it starts), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
                 "GitHub repository (owner/name) whose releases are checked.");
             RecapAutoInstall = Config.Bind("Update", "RecapAutoInstall", true,
                 "결산만 (recap-only) installs only: download a newer version in the background and install it after FM27 is closed. false = only show the 'new version' button.");
-            try { RecapOnly = File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", RecapMarker)); }
+            try { RecapOnly = File.Exists(Path.Combine(Folder ?? "", RecapMarker)); }
             catch (Exception) { RecapOnly = false; }
+            try
+            {
+                string kind = Path.Combine(Folder ?? "", OverlayMarker);
+                Overlays = RecapOnly && File.Exists(kind);
+                RecapOff = Overlays && File.ReadAllText(kind).Trim().Equals("only", StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception) { }
+            LiveHub.AlwaysRead = Overlays;
             if (RecapOnly)
                 MonthPopup = Config.Bind("Panel", "MonthPopup", true,
                     "In recap-only mode, show one quiet notice after the first completed read of a new month. Never opens the panel.");
-            if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
+            if (Overlays) L.LogInfo("오버레이 (" + (RecapOff ? "only" : "recap") + "): no Yagobi window; the overlays inside FM27 make their own match reads.");
+            else if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
             PanelFont = Config.Bind("Panel", "Font", "system",
                 "Font of the in-game review: system (the Windows Korean font, Malgun Gothic; the default because some skins show no Korean with the game font), auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font).");
             // Earlier versions defaulted to auto, which shows no Korean with some skins: move those installs to system once.
@@ -229,6 +256,11 @@ namespace SeasonReview
             // face-dir-v1: a face pack outside the FM27 user folder (another drive); 「설치·관리」 writes it.
             FacePackFolder = Config.Bind("Artwork", "FacePackFolder", "",
                 "Optional face pack folder (several: separate with ;). Empty searches standard FM27 graphics folders only.");
+            // fm-face-v2: faces FM draws itself (newgens) for players no face pack has.
+            if (Config.Bind("Artwork", "FmFaces", true,
+                "Players no face pack has: keep a small copy of the face FM itself shows for them (read only, never during a match). false = the shirt.").Value)
+                FmFaces.Root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "fmfaces");
+                GoalPhotos.Root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "goals");
             LiveHub.Trace = text => L.LogInfo(text);
             TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
@@ -241,7 +273,7 @@ namespace SeasonReview
 
             CheckLoader();
             Compat.Start();   // FM build now vs last start (patch safety)
-            try { AddComponent<SeasonReviewBehaviour>(); }
+            try { YagobiCore.CreateHost(); }
             catch (Exception e)
             {
                 // v5.17.4 (GitHub #4): an older copy of this mod (same class names) loaded first and took the names, so
@@ -255,7 +287,7 @@ namespace SeasonReview
                 LiveServer.Start(); // only so Yagobi can show the reason
                 return;
             }
-            try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
+            try { CareerLinks.Root = SeasonClose.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1, close-v1
             // The recap-only marker keeps LiveServer off. Reuse its cache path, not its server.
             if (RecapOnly)
             {
@@ -289,12 +321,19 @@ namespace SeasonReview
 
         internal const int MinLoaderBuild = 785;
 
+        /// <summary>hot-v1: undoes what <see cref="Load"/> hooked into shared objects (the config file is the loader's).</summary>
+        internal static void Unhook()
+        {
+            try { if (_themeChanged != null && PanelTheme != null) PanelTheme.SettingChanged -= _themeChanged; } catch (Exception) { }
+            _themeChanged = null;
+        }
+
         /// <summary>Other Season Recap DLLs in the plugins folder (paths relative to it), "" when none.</summary>
         private static string OtherCopies()
         {
             try
             {
-                string own = typeof(Plugin).Assembly.Location ?? "";
+                string own = Path.Combine(Folder ?? "", LoaderFile);
                 string root = Paths.PluginPath;
                 var found = new List<string>();
                 foreach (string f in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
@@ -394,7 +433,7 @@ namespace SeasonReview
             var context = AssemblyLoadContext.GetLoadContext(assembly) ?? AssemblyLoadContext.Default;
             if (!context.Assemblies.Any(a => a.GetName().Name == "StbImageSharp"))
             {
-                var decoder = Path.Combine(Path.GetDirectoryName(assembly.Location), "StbImageSharp.dll");
+                var decoder = Path.Combine(Folder, "StbImageSharp.dll");
                 context.LoadFromAssemblyPath(decoder);
             }
             _artworkDecoderLoaded = true;
@@ -434,8 +473,9 @@ namespace SeasonReview
                 if (stream != null) { using var reader = new StreamReader(stream); embedded = reader.ReadToEnd(); }
             try
             {
-                var dll = typeof(Plugin).Assembly.Location;
-                var folder = Path.GetDirectoryName(dll);
+                var folder = Folder;
+                var dll = Path.Combine(folder ?? "", "core", Version, "YagobiCore.bin");   // hot-v1: when this core was installed
+                if (!File.Exists(dll)) dll = Path.Combine(folder ?? "", LoaderFile);
                 if (!string.IsNullOrEmpty(folder))
                 {
                     var file = Path.Combine(folder, "lang", code + ".txt");

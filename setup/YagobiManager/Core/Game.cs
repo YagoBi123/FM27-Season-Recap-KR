@@ -9,18 +9,26 @@ using System.Text.RegularExpressions;
 namespace YagobiManager.Core
 {
     /// <summary>recap-v1 (jacob 12-06 "게임 안 시즌 결산만"): Recap = the basic mod with recap-only.txt beside its DLL —
-    /// the in-game season review only, no Yagobi.exe, no live server, nothing read during matches.</summary>
-    public enum Edition { None, Basic, Ai, Recap }
+    /// the in-game season review only, no Yagobi.exe, no live server, nothing read during matches.
+    /// RecapOverlay and Overlay (jacob 12-23 "설치 때 고르기") add overlays.txt: the overlays inside FM27, with or without the season review.</summary>
+    public enum Edition { None, Basic, Ai, Recap, RecapOverlay, Overlay }
 
     /// <summary>recap-v1: one place for the edition's command-line word, payload zip and plugin folder.</summary>
     public static class Editions
     {
         public const string RecapMarker = "recap-only.txt";
-        public static string Arg(Edition e) { return e == Edition.Ai ? "ai" : e == Edition.Recap ? "recap" : "basic"; }
+        public const string OverlayMarker = "overlays.txt";
+        /// <summary>The kinds without Yagobi.exe: everything happens inside FM27.</summary>
+        public static bool Light(Edition e) { return e == Edition.Recap || e == Edition.RecapOverlay || e == Edition.Overlay; }
+        /// <summary>install.ps1 -Overlays, which is also what the mod reads from overlays.txt.</summary>
+        public static string Overlays(Edition e) { return e == Edition.RecapOverlay ? "recap" : e == Edition.Overlay ? "only" : "off"; }
+        public static string Arg(Edition e) { return e == Edition.Ai ? "ai" : e == Edition.Recap ? "recap" : e == Edition.RecapOverlay ? "recap-overlay" : e == Edition.Overlay ? "overlay" : "basic"; }
         public static Edition Parse(string text)
         {
             if (string.Equals(text, "ai", StringComparison.OrdinalIgnoreCase)) return Edition.Ai;
             if (string.Equals(text, "recap", StringComparison.OrdinalIgnoreCase)) return Edition.Recap;
+            if (string.Equals(text, "recap-overlay", StringComparison.OrdinalIgnoreCase)) return Edition.RecapOverlay;
+            if (string.Equals(text, "overlay", StringComparison.OrdinalIgnoreCase)) return Edition.Overlay;
             return Edition.Basic;
         }
         /// <summary>The payload zip / package folder: the recap edition installs from the basic zip.</summary>
@@ -238,6 +246,34 @@ namespace YagobiManager.Core
             return null;
         }
 
+        /// <summary>ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): BepInEx is started by one small file
+        /// (Doorstop) next to fm.exe. It ships as winhttp.dll, and BepInEx's own help says to rename it to version.dll when that
+        /// does not work. Other programs also use these names: only a file that holds Doorstop's settings file name counts.</summary>
+        internal static bool IsDoorstop(string file)
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length == 0 || info.Length > 4 * 1024 * 1024) return false;
+                string text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file));
+                return text.IndexOf(string.Join("\0", "doorstop_config.ini".ToCharArray()), StringComparison.Ordinal) >= 0;   // UTF-16 in the DLL
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>BepInEx's start files in this folder, under either name (normally one; none = BepInEx is not started).</summary>
+        internal static List<string> LoaderProxies(string gameDir)
+        {
+            return new[] { "winhttp.dll", "version.dll" }.Select(n => Path.Combine(gameDir, n)).Where(IsDoorstop).ToList();
+        }
+
+        /// <summary>The same question install.ps1 asks: BepInEx's files and its start file are here.</summary>
+        internal static bool HasLoader(string gameDir)
+        {
+            return File.Exists(Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) &&
+                   (File.Exists(Path.Combine(gameDir, "winhttp.dll")) || IsDoorstop(Path.Combine(gameDir, "version.dll")));
+        }
+
         public static int LoaderBuildOf(string gameDir)
         {
             try
@@ -262,31 +298,34 @@ namespace YagobiManager.Core
                 if (dll == null) return Edition.None;
                 try
                 {
-                    string hot = dll == ai ? HotCoreVersion(Path.GetDirectoryName(ai)) : null;   // hot-v1: the loader's own number is not 야고비's
+                    string hot = HotCoreVersion(Path.GetDirectoryName(dll));   // hot-v1: the loader's own number is not 야고비's
                     version = Releases.ParseVersion(hot ?? FileVersionInfo.GetVersionInfo(dll).FileVersion);
                 }
                 catch (Exception) { }
                 if (dll == ai) return Edition.Ai;
-                return File.Exists(Path.Combine(Path.GetDirectoryName(basic), Editions.RecapMarker)) ? Edition.Recap : Edition.Basic;
+                string plugin = Path.GetDirectoryName(basic), kind = Path.Combine(plugin, Editions.OverlayMarker);
+                if (!File.Exists(Path.Combine(plugin, Editions.RecapMarker))) return Edition.Basic;
+                if (!File.Exists(kind)) return Edition.Recap;
+                return File.ReadAllText(kind).Trim().Equals("only", StringComparison.OrdinalIgnoreCase) ? Edition.Overlay : Edition.RecapOverlay;
             }
             catch (Exception) { return Edition.None; }
         }
 
         /// <summary>hot-v1 (FM 켠 채 업데이트): the loader is installed when core\current.txt exists.</summary>
-        public static bool HasHotLoader(string gameDir)
+        public static bool HasHotLoader(string gameDir, Edition edition)
         {
-            try { string plugin = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI"); return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !OnePiece(plugin); }
+            try { string plugin = Path.Combine(gameDir, "BepInEx", "plugins", Editions.PluginFolder(edition)); return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !OnePiece(plugin); }
             catch (Exception) { return false; }
         }
 
-        /// <summary>hot-v1: SeasonRecapAI.dll is a one-piece plugin (product "SeasonRecapAI", an older or prebuilt install),
+        /// <summary>hot-v1: the plugin dll is a one-piece plugin (its product has the folder's name, an older or prebuilt install),
         /// not the loader ("YagobiLoader"): a core folder left from an earlier hot install means nothing then.</summary>
         internal static bool OnePiece(string pluginFolder)
         {
             try
             {
-                string dll = Path.Combine(pluginFolder, "SeasonRecapAI.dll");
-                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == "SeasonRecapAI";
+                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // SeasonRecapAI or SeasonRecapKR
+                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == name;
             }
             catch (Exception) { return false; }
         }
@@ -470,7 +509,7 @@ namespace YagobiManager.Core
                 s.GameProblem = folder == null ? "Steam · 게임패스에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
                 if (s.GameProblem == null)
                 {
-                    s.LoaderInstalled = File.Exists(Path.Combine(folder, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) && File.Exists(Path.Combine(folder, "winhttp.dll"));
+                    s.LoaderInstalled = HasLoader(folder);
                     s.LoaderBuild = LoaderBuildOf(folder);
                     s.InteropReady = Directory.Exists(Path.Combine(folder, "BepInEx", "interop")) &&
                                      Directory.EnumerateFiles(Path.Combine(folder, "BepInEx", "interop"), "*.dll").Any();

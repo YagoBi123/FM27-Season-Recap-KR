@@ -43,7 +43,7 @@
       '.ks-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 0 12px}',
       '.ks-fr{padding:14px 12px 12px;border:7px solid #8a6a2a;border-radius:6px;background:linear-gradient(160deg,#1c1408,#0f0b05);box-shadow:inset 0 0 0 2px #d9b45a;text-align:center;color:#f3ead6;min-width:0}',
       '.ks-fr small{display:block;font-size:12px;color:#d9b45a;letter-spacing:.3px}.ks-fr b{display:block;margin:7px 0 5px;font-size:17px;line-height:1.3;overflow-wrap:anywhere}.ks-fr b i{font-style:normal;color:#f6c453}',
-      '.ks-fr span{display:block;font-size:13px;color:#cfc4a8;overflow-wrap:anywhere}.ks-fr em{display:block;margin-top:7px;font-style:normal;font-size:12.5px;color:#a89c80}',
+      '.ks-fr span{display:block;font-size:13px;color:#cfc4a8;overflow-wrap:anywhere}.ks-fr em{display:block;margin-top:7px;font-style:normal;font-size:13px;color:#a89c80}',
       '.ks-cand p{grid-template-columns:minmax(0,1fr) auto}'
     ].join('');
     document.head.appendChild(s);
@@ -102,9 +102,11 @@
     else if (!cand.length) h += '<p class="ks-note">' + (S.frames.length ? '' : '아직 걸린 액자가 없어요. ') + '경기를 치르면 여기에서 걸 경기를 고를 수 있어요.</p>';
     else h += '<div class="ks-list ks-cand">' + cand.map(function (g) { var a = armed === 'fr:' + g.id;
       return '<p><span><b>' + esc(md(g.date).slice(5) + ' ' + (g.opp || '') + ' ' + g.gf + '-' + g.ga + ' ' + resWord(g.res)) + '</b>' + (api._c[g.id].sc ? ' · ' + esc(api._c[g.id].sc) : '') + '</span><button type="button" class="ks-go' + (a ? ' arm' : '') + '" data-ksfr="' + esc(g.id) + '">' + (a ? '한 번 더 누르면 걸려요' : won(FRAME_Y) + '로 걸기') + '</button></p>'; }).join('') + '</div><p class="ks-note">이번 시즌 ' + left + '장 더 걸 수 있어요. 건 뒤에는 내릴 수 없어요.</p>';
-    return h + '</section>';
+    return h + '</section>' + (goods() ? Y.modPiece('clubstall', 'wall', []) : '');
   };
 
+  // club-goods-v1: what the club stall sold out hangs beside the frames (mod-clubstall draws it)
+  function goods() { var X = Y.shop && Y.shop.__x, s = X && X.shop(); return !!s && (s.goods || []).some(function (g) { return g.r.length > 4; }); }
   function again(k) { if (redraw[k]) try { redraw[k](); } catch (e) { } }
   document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.getAttribute || !t.getAttribute('data-ksaw-in')) return; api._p = api._p || {}; api._p.own = t.value; api._p.t = ''; armed = ''; });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-ksaw-in')) again('award'); });

@@ -48,7 +48,7 @@ namespace SeasonReview
                         }
                         catch (Exception) { e.Product = ""; e.Version = ""; }
                         e.Name = Path.GetFileNameWithoutExtension(e.Off ? f.Substring(0, f.Length - 4) : f);
-                        e.Self = string.Equals(Path.GetFullPath(f), Path.GetFullPath(typeof(Plugin).Assembly.Location), StringComparison.OrdinalIgnoreCase);
+                        e.Self = string.Equals(Path.GetFullPath(f), Path.GetFullPath(Path.Combine(Plugin.Folder ?? "", Plugin.LoaderFile)), StringComparison.OrdinalIgnoreCase);
                         list.Add(e);
                     }
                 }
@@ -100,8 +100,7 @@ namespace SeasonReview
                     if (hit.Key != null)
                     {
                         e.Loaded = true;
-                        if (!string.IsNullOrEmpty(hit.Value) && !string.IsNullOrEmpty(e.Version) && !e.Version.StartsWith(hit.Value, StringComparison.Ordinal) && !hit.Value.StartsWith(e.Version, StringComparison.Ordinal))
-                            e.Notes.Add("파일 버전 " + e.Version + " · 실행 중 버전 " + hit.Value + " (게임을 다시 켜면 맞춰져요)");
+                        if (!string.IsNullOrEmpty(hit.Value)) e.Version = hit.Value;   // plug-ver-v1: the version the plugin names itself; the file version (often 1.0.0.0) is no sign of trouble
                         foreach (var kv in byTag)
                         {
                             string k = Norm(kv.Key);
@@ -151,7 +150,7 @@ namespace SeasonReview
                 if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) return "{\"ok\":false,\"error\":\"not found\"}";
                 bool off = full.EndsWith(".dll.off", StringComparison.OrdinalIgnoreCase);
                 if (!off && !full.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) return "{\"ok\":false,\"error\":\"not a plugin\"}";
-                if (string.Equals(full, Path.GetFullPath(typeof(Plugin).Assembly.Location), StringComparison.OrdinalIgnoreCase)) return "{\"ok\":false,\"error\":\"self\"}";
+                if (string.Equals(full, Path.GetFullPath(Path.Combine(Plugin.Folder ?? "", Plugin.LoaderFile)), StringComparison.OrdinalIgnoreCase)) return "{\"ok\":false,\"error\":\"self\"}";
                 string to = off ? full.Substring(0, full.Length - 4) : full + ".off";
                 if (File.Exists(to)) return "{\"ok\":false,\"error\":\"exists\"}";
                 File.Move(full, to);

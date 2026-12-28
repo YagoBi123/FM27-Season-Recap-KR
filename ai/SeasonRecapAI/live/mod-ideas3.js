@@ -78,7 +78,7 @@
     var html = '';
     rows.forEach(function (row) {
       var rec = row.record, cup = row.cup || {}, run = row.run || {}, next = run.next;
-      var outcome = cup.outcome || run.outcome, type = '', label = outcome || '결과 미확인', extra = [];
+      var outcome = cup.outcome || run.outcome, type = '', label = outcome || '결과 모름', extra = [];
       if (row.league || (rec && rec.league)) {
         type = done && s.position === 1 ? 'won' : '';
         label = (s.position ? s.position + '위 · ' : '') + (done ? '최종' : s.played ? '진행 중' : '시작 전');
@@ -216,6 +216,9 @@
     function add(e) {
       var date = day(e.date);
       if (!date) { missing.push(e); return; }
+      // past-only-v2 (PC 12-24 A16): after an older save is loaded, results and rank changes written for days the game has not reached
+      //   are not listed (they showed under 예정 like fixtures). The manager's own notes and real fixtures stay. Nothing is deleted.
+      if (today && date > today && e.kind !== 'own' && !e.fixture) return;
       if (e.kind === 'match') seen.add(date + '|' + e.opp);
       (byDate[date] || (byDate[date] = [])).push(e);
     }
@@ -259,7 +262,7 @@
       html += '<section class="dy-month"><div class="dy-mhead"><b>' + m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월</b>' + record + '</div>' + rows.join('') + '</section>';
     });
     missing.forEach(function (e) { html += row(d, '', [e], false); });
-    return '<div class="dy-list i3dy">' + (html || '<p class="empty">표시할 날짜별 기록이 없습니다.</p>') + '</div>';
+    return '<div class="dy-list i3dy">' + (html || '<p class="empty">아직 날짜별 기록이 없어요.</p>') + '</div>';
   };
 })(window.YG);
 
@@ -529,7 +532,7 @@
 .i3-sq .i3-title{border-bottom:1px solid var(--i3-line);font-size:13px}
 .i3-sq .i3-title b{display:block;font-size:clamp(16px,1.2vw,20px);color:var(--ink);line-height:1.45}
 .i3-sq .i3-title small{font-weight:750;letter-spacing:.12em;color:var(--i3-hi);font-size:11px}
-.i3-sq .i3-fine{padding:10px 18px;border-top:1px solid var(--i3-line);color:color-mix(in srgb,var(--muted) 76%,var(--ink));font-size:12.5px}
+.i3-sq .i3-fine{padding:10px 18px;border-top:1px solid var(--i3-line);color:color-mix(in srgb,var(--muted) 76%,var(--ink));font-size:13px}
 .i3-sq summary{cursor:pointer;list-style:none}
 .i3-sq summary:focus-visible{outline:2px solid var(--i3-hi);outline-offset:-3px}
 .i3-sq summary:hover{background:var(--soft)}
@@ -614,7 +617,7 @@
     else if (unknown.length) groups.push({name:'국적 미상', list:unknown});
     function time(list) {
       var minutes = total(list,'minutes');
-      return minutes == null ? '분 미집계' : fmt(minutes) + '분';
+      return minutes == null ? '출전 시간 아직 없음' : fmt(minutes) + '분';
     }
     function cell(k) { return '<i aria-hidden="true" class="i3-foot i3-foot-' + k + '"></i>'; }
     var legend = labels.map(function (label, k) {
@@ -630,7 +633,7 @@
     }).join('');
     footSheet();
     return card('i3-map','선수단 구성', '국적 ' + by.size + '개 · 주발 지도',
-      esc(d.season || '') + '　·　' + rows.length + '명' + (rows.length < d.squad.length ? ' · 식별 불가 ' + (d.squad.length-rows.length) + '명 제외' : ''),
+      esc(d.season || '') + '　·　' + rows.length + '명' + (rows.length < d.squad.length ? ' · 못 알아본 선수 ' + (d.squad.length-rows.length) + '명 제외' : ''),
       '<div class="i3-legend">' + legend + '</div><div class="i3-atlas">' + body + '</div>',
       '<span>한 칸에 한 명 · 국적을 열면 선수별 주발과 출전 시간이 나옵니다.</span><span>'
       + (recap ? '인원 상위 ' + groups.length + '개 국적 · ' : '') + '국적 미상 ' + unknown.length + '명은 국적 수에서 제외</span>');

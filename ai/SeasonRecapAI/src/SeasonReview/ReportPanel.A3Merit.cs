@@ -24,16 +24,36 @@ namespace SeasonReview
             internal int Shape, FirstLoan, Slot = -1;
             internal bool ScoreMode;
 
+            internal readonly SeasonData Snap;   // v14: the read and stats this board was scored from
+            internal readonly string Stats;
+
             internal A3MeritBoard(RecapRcx owner)
             {
                 var data = owner.Data;
-                Book = SeasonMerit.For(data, LiveHub.StatsFor(data.Date));
+                // v14 (PC c903ebfa: Beadle 86 in the app, 80 here; Stansfield 62 C, 83 A 15 s later): score with exactly what the
+                // app's /api/season-merit uses when that read is this recap's save, club, season and day; the players are then
+                // matched back to this recap's rows by FM id, else by name. Otherwise this recap's own read with the stats of its day.
+                var (snap, stats) = LiveHub.MeritInputs();
+                bool same = snap != null && snap.Club == data.Club && snap.Season == data.Season && (snap.Career ?? "") == (data.Career ?? "") &&
+                    snap.Date?.Date == data.Date?.Date;
+                Snap = same ? snap : null;
+                Stats = same ? stats : LiveHub.StatsFor(data.Date);
+                Book = SeasonMerit.For(same ? snap : data, Stats);
+                if (same && !ReferenceEquals(snap, data))
+                {
+                    var byId = data.Players.Where(p => p?.PersonId != null).GroupBy(p => p.PersonId.Value).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
+                    var byName = data.Players.Where(p => !string.IsNullOrEmpty(p?.Name)).GroupBy(p => p.Name, StringComparer.Ordinal).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+                    foreach (var p in Book.Players)
+                        if (p.Source != null)
+                            p.Source = p.Source.PersonId is uint id && byId.TryGetValue(id, out var mine) ? mine :
+                                p.Source.Name != null && byName.TryGetValue(p.Source.Name, out var named) ? named : null;
+                }
                 ById = Book.Players.ToDictionary(p => p.Id, StringComparer.Ordinal);
-                ByPlayer = Book.Players.Where(p => !p.Loan && p.Source != null).ToDictionary(p => p.Source);
+                ByPlayer = Book.Players.Where(p => !p.Loan && p.Source != null).GroupBy(p => p.Source).ToDictionary(g => g.Key, g => g.First());
                 Squad = ByPlayer.Keys.ToArray();
                 Loans = Book.Players.Where(p => p.Loan)
                     .OrderByDescending(p => p.Score).ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
-                var assessed = Book.Players.Where(p => p.Score.HasValue && !string.IsNullOrEmpty(p.Grade)).ToArray();
+                var assessed = Book.Players.Where(p => !p.Loan && p.Score.HasValue && !string.IsNullOrEmpty(p.Grade)).ToArray();   // v16: players out on loan are not in the squad table (25 vs 22), like the app
                 foreach (var player in assessed)
                 {
                     int index = "SABCDF".IndexOf(player.Grade[0]);
@@ -50,11 +70,29 @@ namespace SeasonReview
             get
             {
                 var owner = Rx;
-                if (_a3Evaluations.TryGetValue(owner, out var existing)) return existing;
+                if (_a3Evaluations.TryGetValue(owner, out var existing))
+                {
+                    // v14: a board scored before the stats (or a newer read of the same day) arrived is scored again, keeping its picks
+                    if (LiveMatch.LiveNow || !A3MeritStale(owner, existing)) return existing;
+                    _a3Evaluations.Remove(owner);
+                    var fresh = _a3Evaluations.GetValue(owner, key => new A3MeritBoard(key));
+                    fresh.Expanded = existing.Expanded; fresh.Shape = existing.Shape; fresh.FirstLoan = existing.FirstLoan; fresh.Slot = existing.Slot; fresh.ScoreMode = existing.ScoreMode;
+                    return fresh;
+                }
                 // A manual panel open must not trigger the optimizer during a match.
                 return LiveMatch.LiveNow ? null : _a3Evaluations.GetValue(owner, key => new A3MeritBoard(key));
             }
         }
+        private static bool A3MeritStale(RecapRcx owner, A3MeritBoard board)
+        {
+            var data = owner.Data;
+            var (snap, stats) = LiveHub.MeritInputs();
+            bool same = snap != null && snap.Club == data.Club && snap.Season == data.Season && (snap.Career ?? "") == (data.Career ?? "") &&
+                snap.Date?.Date == data.Date?.Date;
+            return same ? !ReferenceEquals(snap, board.Snap) || !ReferenceEquals(stats, board.Stats)
+                : board.Snap != null || !ReferenceEquals(LiveHub.StatsFor(data.Date), board.Stats);
+        }
+
         // 34 reference units at 1280 become 30 physical pixels.
         private float A3MeritRow => RxSmall ? 34f : 32f;
         private static string A3MeritNumber(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
@@ -378,37 +416,68 @@ namespace SeasonReview
             var lines = slots.Select((slot, at) => (slot, at)).GroupBy(t => t.slot.Row).OrderBy(g => g.Key)
                 .Select(g => g.OrderBy(t => t.slot.Col).ToArray()).ToArray();
             int deepest = lines.Max(t => t.Length);
-            var pitch = RxLine(card, Math.Max(4, deepest) * (A3MeritRow + 5f), 6f);
-            for (int i = 0; i < lines.Length; i++)
+            if (A3Columns >= 2 && deepest <= 5 && A3PitchLane(lines.Length) >= 92f)
             {
-                var lane = RxStack(pitch);
-                lane.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
-                lane.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
-                lane.style.backgroundColor = new StyleColor(i % 2 == 0 ? PitchStripeA : PitchStripeB);
-                foreach (var (slot, at) in lines[i])
-                {
-                    var player = slot.Id == null ? null : review.ById[slot.Id];
-                    var strip = RxLine(lane, A3MeritRow);
-                    bool chosen = review.Slot == at;
-                    strip.style.marginRight = new StyleLength(RxUnit(3f));
-                    strip.style.backgroundColor = new StyleColor(chosen ?
-                        Color.Lerp(RxSurface.TitleBg, SeasonGold, .18f) : RxSurface.TitleBg);
-                    if (chosen) A3Mark(strip);
-                    if (player != null && RxWidth >= lines.Length * 325f)
-                        A3PlayerFace(strip, player.Source, 24f);
-                    var text = RxStack(strip, 1f, 3f);
-                    var stat = RxLine(text, 16f);
-                    RxLabel(stat, slot.Role, 14f, DimColor, true);
-                    if (player != null) RxLabel(stat, A3MeritScore(player), 14f, A3GradeColor(player.Grade),
-                        true, 0f, true);
-                    RxLabel(RxLine(text, 16f), player?.Name ?? "빈자리", 14f,
-                        player == null ? DimColor : TextColor, true);
-                    strip.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
-                    RxAction(strip, () =>
+                // xi-grass-v1: the same pitch as 결산 베스트 11; the pill says the position and the score.
+                var lanes = A3Grass(card, lines.Length, deepest, out float height, out _);
+                for (int i = 0; i < lines.Length; i++)
+                    for (int j = 0; j < lines[i].Length; j++)
                     {
-                        review.Slot = review.Slot == at ? -1 : at;
-                        RxRefresh();
-                    });
+                        var (slot, at) = lines[i][j];
+                        var player = slot.Id == null ? null : review.ById[slot.Id];
+                        // On the grass in every look, so the paper looks' dark grade inks are not used here.
+                        var ink = player == null || string.IsNullOrEmpty(player.Grade) ? new Color(.72f, .76f, .74f) : player.Grade[0] switch
+                        {
+                            'S' => new Color(.95f, .69f, .20f), 'A' => new Color(.79f, .85f, .94f),
+                            'B' => new Color(.93f, .69f, .48f), _ => new Color(.72f, .76f, .74f)
+                        };
+                        var tile = A3GrassSpot(lanes[i], player == null ? "빈자리" : A3ShortName(player.Name),
+                            player == null ? slot.Role : slot.Role + " " + A3MeritScore(player), ink, null, height,
+                            A3PitchLane(lines.Length), review.Slot == at,
+                            player == null ? null : clip => A3PlayerFace(clip, player.Source, 48f, name: player.Name));
+                        tile.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
+                        A3GrassWide(tile, j, lines[i].Length);
+                        RxAction(tile, () =>
+                        {
+                            review.Slot = review.Slot == at ? -1 : at;
+                            RxRefresh();
+                        });
+                    }
+            }
+            else
+            {
+                var pitch = RxLine(card, Math.Max(4, deepest) * (A3MeritRow + 5f), 6f);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    var lane = RxStack(pitch);
+                    lane.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
+                    lane.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
+                    lane.style.backgroundColor = new StyleColor(i % 2 == 0 ? PitchStripeA : PitchStripeB);
+                    foreach (var (slot, at) in lines[i])
+                    {
+                        var player = slot.Id == null ? null : review.ById[slot.Id];
+                        var strip = RxLine(lane, A3MeritRow);
+                        bool chosen = review.Slot == at;
+                        strip.style.marginRight = new StyleLength(RxUnit(3f));
+                        strip.style.backgroundColor = new StyleColor(chosen ?
+                            Color.Lerp(RxSurface.TitleBg, SeasonGold, .18f) : RxSurface.TitleBg);
+                        if (chosen) A3Mark(strip);
+                        if (player != null && RxWidth >= lines.Length * 325f)
+                            A3PlayerFace(strip, player.Source, 24f);
+                        var text = RxStack(strip, 1f, 3f);
+                        var stat = RxLine(text, 16f);
+                        RxLabel(stat, slot.Role, 14f, DimColor, true);
+                        if (player != null) RxLabel(stat, A3MeritScore(player), 14f, A3GradeColor(player.Grade),
+                            true, 0f, true);
+                        RxLabel(RxLine(text, 16f), player?.Name ?? "빈자리", 14f,
+                            player == null ? DimColor : TextColor, true);
+                        strip.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
+                        RxAction(strip, () =>
+                        {
+                            review.Slot = review.Slot == at ? -1 : at;
+                            RxRefresh();
+                        });
+                    }
                 }
             }
             if (review.Slot < 0 || review.Slot >= slots.Length)

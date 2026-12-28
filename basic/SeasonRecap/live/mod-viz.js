@@ -1000,30 +1000,54 @@
     const [no,n]=f.players[0];
     return (f.fm.length?'':'지도에 잡힌 슈팅 중 ')+'<b>'+esc(f.names.get(no)||no+'번')+'</b>의 슈팅이 '+n+'개로 가장 많았어요.';
   }
+  // shot-sum-v1 (PC 12-24: 유효 5, 득점 0, yet '키퍼가 막음 0', and the row added up to 4 of 9 shots): what FM counts for the whole match
+  // comes first, and the shots no scene showed have a place of their own, so the row adds up to the 슈팅 figure
+  function shotLegend(f,show) {
+    const goals=f.credited??f.score, saved=f.target!=null && goals!=null?Math.max(0,f.target-goals):null;
+    const n={g:f.score, p:f.wood??(f.dots.length?f.count.p:null), s:saved??(f.dots.length?f.count.s:null), m:f.dots.length?f.count.m:null, b:f.dots.length?f.count.b:null};
+    const rest=f.n!=null && f.dots.length?f.n-(goals||0)-(n.p||0)-(n.s||0)-n.m-n.b:0;
+    return Object.entries(shotKinds).map(([c,[label,color]])=>'<span><i style="background:'+color+'"></i>'+label+(show?' <b>'+show(n[c])+'</b>':n[c]!=null?' <b>'+n[c]+'</b>':'')+'</span>').join('')
+      +(rest>0?'<span title="하이라이트에 나오지 않아 어떻게 끝났는지 모르는 슈팅"><i style="background:#8b93a1"></i>장면 없음 <b>'+rest+'</b></span>':'');
+  }
+  // goal-spot-v1: a goal the shot scenes missed gets the spot its own 2D replay shows (mod-shot642). The score still limits the dots.
+  function withGoals(r,mr) {
+    const rows=readShots(r.shotList).map(x=>x.a);
+    if (!rows.length || !mr) return r.shotList;
+    for (const c of Y.mods.shot642?.spots?.(mr) || []) {
+      const s=c.home?'h':'a', goals=rows.filter(a=>a[0]===s && a[6]==='g'), f=shotFacts(r,mr,(s==='h')===!!r.home?'us':'op');
+      if (f.score==null || goals.length>=f.score || goals.some(a=>a[7]===c.t || Math.abs(a[7]-c.t)<2)) continue;
+      const no=c.no || (f.fm.filter(p=>p[4]>0).length===1?f.fm.find(p=>p[4]>0)[0]:0), p=[1-c.y,c.x,1-c.ty,c.tx].map(z=>Math.max(0,Math.min(1,z)));
+      if (no) rows.push([s,no,...p,'g',Math.min(255,c.t)]);
+    }
+    return rows;
+  }
+  function goalSpots(mr) {
+    document.querySelectorAll('.vz-card[data-vzon="shot"]').forEach(card=>{
+      const d=Y.data?.(), r=card._vzmr===mr || card.dataset.vzid===String(mr.id)?recOr(d,mr):null;
+      if (r) card.querySelector('.vz-body').innerHTML=shotBody(r,mr,card.querySelector('[data-vzteam][aria-pressed="true"]')?.dataset.vzteam);
+    });
+  }
   function shotBody(r,mr,k='us') {
-    const all=reconcileShots(r,mr,r.shotList), us=shotSummary(r,mr,'us',all), op=shotSummary(r,mr,'op',all);
+    const all=reconcileShots(r,mr,withGoals(r,mr)), us=shotSummary(r,mr,'us',all), op=shotSummary(r,mr,'op',all);
     us.label=r.club||'우리 팀'; op.label=r.opp||'상대 팀';
     const f=k==='op'?op:us, other=f===op?us:op, show=n=>n??'–';
     const toggle=[us,op].map(t=>'<button type="button" data-vzteam="'+t.k+'" aria-pressed="'+(f===t)+'">'+esc(t.label)+' '+show(t.n)+'</button>').join('');
     const chips=[['슈팅',f.n],['유효 슈팅',f.target],['xG (FM)',f.xg],['박스 안',f.inside]]
       .map(([label,n])=>'<div><small>'+label+'</small><b>'+show(n)+'</b></div>').join('');
-    const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
-      const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
-      return '<span><i style="background:'+color+'"></i>'+label+' <b>'+show(n)+'</b></span>';
-    }).join('');
+    const legend=shotLegend(f,show);
     const table=f.players.map(([no,n,on,,goals])=>'<tr><td><span>'+no+'</span>'+esc(f.names.get(no)||no+'번')+'</td><td>'+n+'</td><td>'+show(on)+'</td><td>'+(goals?'⚽'+(goals>1?' ×'+goals:''):goals===0?'–':'?')+'</td></tr>').join('');
     const missingGoal=Math.max(0,(f.score||0)-f.count.g);
     let help=f.dots.length?'점은 슈팅 위치 · 숫자는 등번호 · 선은 공이 간 길 · 점선은 수비가 막은 슈팅':f.zones.length?'구역의 숫자는 슈팅 수예요. 색이 진할수록 슈팅이 많아요.':'';
     if (f.dots.length && f.missing) help+='<br><b>하이라이트 밖 '+f.missing+'개</b>'+(f.remain?' · 구역 숫자로만 '+f.remain+'개 표시':'')+(f.missing>f.remain?' · 구역 미확인 '+(f.missing-f.remain)+'개':'');
     else if (f.dots.length) help+='<br>슈팅 위치와 궤적은 2D 장면으로 추정했어요. 장면이 없으면 FM 구역에 숫자만 표시해요.';
-    if (missingGoal) help+='<br>득점 '+missingGoal+'개는 위치를 확인할 수 없어요.';
+    if (missingGoal) help+='<br>득점 '+missingGoal+'개는 어디서 찼는지 기록에 없어서 점이 없어요.';
     if (f.zones.length && !f.covered) help+='<br>FM 구역 기록 일부만 확인됐어요. –는 기록이 없는 칸이에요.';
     const otherText=[(other===op?'상대 ':'우리 팀 ')+esc(other.label),other.n!=null?'슈팅 '+other.n+'개':'슈팅 기록 없음',
       other.target!=null?'유효 '+other.target+'개':'',other.inside!=null?'박스 안 '+other.inside+'개':''].filter(Boolean).join(' · ');
     return '<div class="vz-sh"><div>'+shotPitch(f)+'<p class="vz-sh-help">'+help+'</p><p class="vz-sh-note">'+otherText+'</p></div>'
       +'<div><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div><p class="vz-sh-note">'+shotComment(f)+'</p>'
       +'<div class="vz-sh-chips">'+chips+'</div><div class="vz-sh-key">'+legend+'</div>'
-      +(f.dots.length && (!f.full || missingGoal)?'<p class="vz-sh-help">득점'+(f.wood!=null?'과 골대는':'은')+' FM 전체 기록, 나머지 결과는 지도에 표시된 슈팅 기준이에요.</p>':'')
+      +(f.dots.length && (!f.full || missingGoal)?'<p class="vz-sh-help">'+['득점',f.target!=null?'선방':'',f.wood!=null?'골대':''].filter(Boolean).join(', ')+' 숫자는 FM 전체 기록, 나머지 결과는 지도에 표시된 슈팅 기준이에요.</p>':'')
       +(table?'<table class="vz-sh-table"><thead><tr><th>선수'+(f.fm.length?'':' · 지도 기준')+'</th><th>슈팅</th><th>유효</th><th>골</th></tr></thead><tbody>'+table+'</tbody></table>':'')
       +'</div></div>';
   }
@@ -1034,14 +1058,11 @@
       css();
       const r=recOf(d,mr);
       if (!r || !readShots(r.shotList).length) return '';
-      const all=reconcileShots(r,mr,r.shotList), show=n=>n??'–', k=side==='op'?'op':'us';
+      const all=reconcileShots(r,mr,withGoals(r,mr)), show=n=>n??'–', k=side==='op'?'op':'us';
       const facts={us:shotSummary(r,mr,'us',all),op:shotSummary(r,mr,'op',all)}, f=facts[k];
       const name=t=>(t==='us'?r.club:r.opp)||(t==='us'?'우리 팀':'상대 팀');
       const toggle=['us','op'].map(t=>'<button type="button" class="md-btn" data-md642="shots" data-value="'+t+'" aria-pressed="'+(t===k)+'">'+esc(name(t))+' '+show(facts[t].n)+'</button>').join('');
-      const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
-        const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
-        return '<span><i style="background:'+color+'"></i>'+label+(n!=null?' <b>'+n+'</b>':'')+'</span>';
-      }).join('');
+      const legend=shotLegend(f);
       return '<div class="vz-mini"><div class="vz-mini-h"><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div>'
         +'<span>유효 '+show(f.target)+(f.xg!=null?' · xG '+f.xg:'')+(f.inside!=null?' · 박스 안 '+f.inside:'')+'</span></div>'
         +shotPitch(f)+(f.dots.length?'<div class="vz-sh-key">'+legend+'</div>':'')+'</div>';
@@ -1153,7 +1174,7 @@
 
   // ── 매치센터 › 다음 경기 › 🔍 상대 분석: where this opponent went for us last time (one line) ─────────────
   function oppLine(d, opp) {
-    var S = get(d), o = cn(opp), L0 = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && cn(r.opp) === o; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var S = get(d), o = cn(opp), L0 = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && cn(r.opp) === o && !(d.next || []).some(function (g) { return g && g.date && String(g.date).slice(0, 10) === String(r.date).slice(0, 10); }); }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });   // opp-unplayed-v1 (PC 12-24): on the match day itself the map of the same match from an earlier, unsaved run is not '지난 맞대결'
     var r = L0[0]; if (!r) return '';
     var D = dirOf(r).op, i = D ? D.indexOf(Math.max.apply(null, D)) : -1, when = esc(String(r.date).slice(5).replace('-', '/'));
     try { (Y.mcStore(d).list || []).some(function (x) { if (!x || x.id !== r.id || x.hs == null || x['as'] == null) return false; var mh = x.mineHome != null ? !!x.mineHome : !!r.home, f = mh ? +x.hs : +x['as'], a2 = mh ? +x['as'] : +x.hs; when += ' · ' + f + '-' + a2 + ' ' + (f > a2 ? '승' : f < a2 ? '패' : '무'); return true; }); } catch (e) { }
@@ -1852,7 +1873,7 @@
     var ev = engV(), sel = '<label class="vz-eng">내 FM 엔진 <select data-vzeng="1"><option value="stock"' + (ev === 'stock' ? ' selected' : '') + '>순정 27.1.1</option><option value="patch"' + (ev === 'patch' ? ' selected' : '') + '>매치엔진 패치 사용</option></select><small>야고비가 읽을 수 없어서 직접 골라요</small></label>';
     var card = function (n) { var me = '야고비 자료로는 확인 못 해요';
       if (n[4]) { var m = noteMeasure(d, n[4]), t = m.yes + m.no; me = t < 5 ? '내 경기: 아직 못 봄' + (t ? ' (' + t + '경기)' : '') : m.yes >= t * 0.6 ? '내 경기와 맞는 편 · ' + m.yes + '/' + t + '경기' : m.no >= t * 0.6 ? '내 경기와 다른 편 · ' + m.no + '/' + t + '경기' : '내 경기에선 반반 · ' + t + '경기'; }
-      var st = STOCK[n[0]], stale = st && ev === 'patch', eg = st ? (stale ? '순정 기준 · 패치 엔진에선 다시 확인 필요' : '순정 27.1.1 기준') : '엔진 구분 미확인';   /* only the claims the knowledge file tags 순정 (Fable B8) */
+      var st = STOCK[n[0]], stale = st && ev === 'patch', eg = st ? (stale ? '순정 기준 · 패치 엔진에선 다시 확인 필요' : '순정 27.1.1 기준') : '엔진 구분 모름';   /* only the claims the knowledge file tags 순정 (Fable B8) */
       return '<div class="vz-kc"><h6>' + esc(n[1]) + '</h6><p>' + esc(n[2]) + '</p>' + (n[4] && MEAS[n[4]] ? '<p class="vz-km">잰 것: ' + MEAS[n[4]] + '</p>' : '') + '<p class="vz-kt"><span class="vz-ch">' + NOTE_SRC[n[3]] + '</span><span class="vz-ch e">' + eg + '</span><span class="vz-ch m">' + me + '</span>' + (n[5] !== '모양' ? '<span class="vz-ch">' + esc(n[5]) + '</span>' : '') + '</p></div>'; };
     var A = NOTES.filter(function (n) { return n[5] === '모양'; }), Bn = NOTES.filter(function (n) { return n[5] !== '모양'; });
     return '<p class="vz-say">커뮤니티의 엔진 분석 글(FM코리아)에서 배운 것을 카드로 모았어요. <b>개발사가 확인한 내용이 아니에요.</b> 야고비가 FM 기록으로 잴 수 있는 4장은 내 경기로 채점해요 (5경기부터).</p>' + sel
@@ -1935,7 +1956,7 @@
     + '.vz-has-shots .vz-seg{gap:6px;border:0}.vz-has-shots .vz-seg button{padding:5px 13px;border-radius:24px;border:1px solid var(--line);font-weight:600;background:var(--soft)}.vz-has-shots .vz-seg button.on{border-color:transparent;background:var(--acc);color:var(--on-acc,#081915);font-weight:800}'
     + '.vz-has-shots [data-vzph="shot"]::after{content:"NEW";display:inline-block;margin-left:5px;padding:1px 4px;border-radius:3px;font:italic 800 10px/1.05 sans-serif;color:#171008;background:#e8a33d;vertical-align:1px}'
     + '.vz-sh{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(350px,1fr);gap:18px;align-items:start;font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}.vz-sh>div{min-width:0}'
-    + '.vz-sh-pitch{display:block;box-sizing:border-box;width:100%;height:auto;border:1px solid var(--line);border-radius:9px;background:linear-gradient(#296536,#204d2c);text-anchor:middle}.vz-sh-pitch text{font:850 13px Pretendard,"Malgun Gothic",sans-serif;fill:#091311}.vz-sh-pitch .vz-sh-min,.vz-sh-pitch .vz-sh-zone{fill:#fff;paint-order:stroke;stroke:#0c1711;stroke-width:3px;stroke-linejoin:round;font-size:12px}.vz-sh-pitch .vz-sh-zone{font-size:16px}'
+    + '.vz-sh-pitch{display:block;box-sizing:border-box;width:100%;height:auto;border:1px solid var(--line);border-radius:9px;background:linear-gradient(#296536,#204d2c);text-anchor:middle}.vz-sh-pitch text{font:850 13px YgLatin,Pretendard,"Malgun Gothic",sans-serif;fill:#091311}.vz-sh-pitch .vz-sh-min,.vz-sh-pitch .vz-sh-zone{fill:#fff;paint-order:stroke;stroke:#0c1711;stroke-width:3px;stroke-linejoin:round;font-size:12px}.vz-sh-pitch .vz-sh-zone{font-size:16px}'
     + '.vz-sh-switch{display:inline-flex;max-width:100%;gap:2px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--soft);box-sizing:border-box}.vz-sh-switch button{font:inherit;font-weight:650;padding:4px 13px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;overflow-wrap:anywhere}.vz-sh-switch button[aria-pressed="true"],.vz-sh-table td span{background:var(--vz-kit,#aa3423);color:#fff;font-weight:800}'
     + '.vz-sh .vz-sh-note{margin:12px 0 0;border-left:3px solid var(--acc);background:var(--soft);border-radius:6px;font-size:13px;line-height:1.65;padding:9px 12px;color:var(--ink)}.vz-sh>div:first-child .vz-sh-note{border-color:#e5534b}.vz-sh .vz-sh-help{margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.65}.vz-sh-help b{color:var(--ink)}'
     + '.vz-sh-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.vz-sh-chips div{background:var(--soft);padding:8px 10px;border-radius:8px}.vz-sh-chips small{display:block;font-size:11.5px;color:var(--muted)}.vz-sh-chips b{display:block;font-size:21px;line-height:1.18;color:var(--ink)}'
@@ -1945,7 +1966,7 @@
     + '@container (min-width:1250px){.vz-sh{gap:24px}.vz-sh,.vz-sh .vz-sh-note,.vz-sh-table,.vz-sh-key,.vz-sh-key b{font-size:15px}.vz-sh .vz-sh-note{padding:12px 15px}.vz-sh .vz-sh-help,.vz-sh-chips small,.vz-sh-table th{font-size:13px}.vz-sh-chips{margin:16px 0}.vz-sh-chips b{font-size:24px}.vz-sh-table td{padding:6px 4px}}'
     + '.vz-pm{display:grid;grid-template-columns:min(42%,440px) minmax(0,1fr);gap:clamp(14px,2cqw,24px);align-items:start;color:var(--ink);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}'
     + '.vz-pm-field{min-width:0;text-align:center;color:var(--muted);font-size:12px}.vz-pm-field svg{display:block;width:100%;height:auto;max-width:440px;max-height:660px;margin:0 auto 5px;border-radius:8px;background:var(--vz-pass-pitch,#22262b)}'
-    + '.vz-pm-field .vz-l{stroke:#e6ebf0;stroke-opacity:.72;stroke-width:1.2}.vz-pm-field text{fill:#fff;text-anchor:middle;font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:800}'
+    + '.vz-pm-field .vz-l{stroke:#e6ebf0;stroke-opacity:.72;stroke-width:1.2}.vz-pm-field text{fill:#fff;text-anchor:middle;font-family:YgLatin,Pretendard,"Malgun Gothic",sans-serif;font-weight:800}'
     + '.vz-pm .vz-sh-switch{margin-bottom:11px}.vz-pm .vz-say{margin:0;padding:8px 12px;border-radius:6px;font-size:inherit;line-height:1.6}.vz-pm-key{display:flex;flex-wrap:wrap;gap:6px 15px;margin:10px 0;color:var(--muted);font-size:12px}.vz-pm-key span{display:inline-flex;align-items:center;gap:6px}.vz-pm-key i{width:22px;border-radius:2px}'
     + '.vz-pm-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:inherit;color:var(--ink)}.vz-pm-table :is(th,td){box-sizing:border-box;padding:4px;text-align:right;white-space:normal;border-bottom:1px solid var(--line);line-height:1.4}.vz-pm-table th{color:var(--muted);font-size:11.5px;font-weight:550}.vz-pm-table :is(th,td):first-child{text-align:left}.vz-pm-table th{white-space:nowrap}.vz-pm-table th:nth-child(2){width:19%}.vz-pm-table th:nth-child(3){width:10%}.vz-pm-table th:nth-child(4){width:10%}.vz-pm-table.vz-pm-k th:nth-child(5){width:10%}.vz-pm-table th:last-child{width:21%}.vz-pm-table td div{overflow-wrap:normal}.vz-pm-table td:not(:first-child):not(:last-child){white-space:nowrap}'
     + '.vz-pm-field text.vz-pm-nm{font-size:10px;font-weight:650;fill:#d5dce5;paint-order:stroke;stroke:#22262b;stroke-width:3px;stroke-linejoin:round}.vz-pm-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 0}.vz-pm-top div{background:var(--soft);border-radius:7px;padding:6px 9px;min-width:0}.vz-pm-top b{display:block;font-size:.95em}.vz-pm-top small{color:var(--muted);font-size:.85em}.vz-pm-inv{white-space:nowrap}.vz-pm-inv>i{display:inline-block;width:42%;max-width:70px;height:5px;margin-left:6px;border-radius:3px;background:var(--line);vertical-align:2px;text-align:left}.vz-pm-inv>i>i{display:block;height:5px;border-radius:3px;background:#1fb39a}@container (max-width:900px){.vz-pm-inv>i{display:none}.vz-pm-table th:nth-child(2){width:12%}.vz-pm-table th:nth-child(3){width:13%}}@container (max-width:520px){.vz-pm-top{grid-template-columns:minmax(0,1fr)}}.vz-pm-table tr:last-child td{border:0}'
@@ -1954,9 +1975,9 @@
     + '@container (min-width:1120px){.vz-pm,.vz-pm-key{font-size:14px}.vz-pm-help,.vz-pm-table th{font-size:12px}.vz-pm-table td{padding:4.5px 5px}}'
     + '.vz-p{display:block;width:100%;height:auto;max-width:320px;margin:0 auto;background:var(--uin10, #10261a);border-radius:8px}.vz-p.sm{max-width:240px}.vz-p.vz-half{max-width:none}'
     + '.vz-l{stroke:rgba(var(--uin38r, 230, 240, 250), .34);stroke-width:1.4;fill:none}.vz-pl{fill:none;stroke:rgba(var(--uin38r, 230, 240, 250), .6);stroke-width:1.6;stroke-dasharray:3 3}.vz-mv{stroke:rgba(var(--uin38r, 230, 240, 250), .45);stroke-width:1.4}'
-    + '.vz-d circle{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:2}.vz-d.sub circle{fill:rgba(var(--uin38r, 233, 238, 244), .4);stroke-dasharray:3 2}.vz-n{font:800 11.5px Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle}.vz-p.sm .vz-n{font-size:10.5px}'
-    + '.vz-t{font:700 11px Pretendard,sans-serif;fill:var(--uin38, #e6eef6);text-anchor:middle;paint-order:stroke;stroke:var(--uin10, #10261a);stroke-width:3px}.vz-ar{font:700 10.5px Pretendard,sans-serif;fill:rgba(var(--uin38r, 230, 240, 250), .6)}'
-    + '.vz-sgp{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0 10px}.vz-sgp span{font-size:12px;font-weight:800;color:var(--muted);margin-right:4px}.vz-sgp button{font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.vz-sgp button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink, #fff)}'
+    + '.vz-d circle{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:2}.vz-d.sub circle{fill:rgba(var(--uin38r, 233, 238, 244), .4);stroke-dasharray:3 2}.vz-n{font:800 11.5px YgLatin,Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle}.vz-p.sm .vz-n{font-size:10.5px}'
+    + '.vz-t{font:700 11px YgLatin,Pretendard,sans-serif;fill:var(--uin38, #e6eef6);text-anchor:middle;paint-order:stroke;stroke:var(--uin10, #10261a);stroke-width:3px}.vz-ar{font:700 10.5px YgLatin,Pretendard,sans-serif;fill:rgba(var(--uin38r, 230, 240, 250), .6)}'
+    + '.vz-sgp{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0 10px}.vz-sgp span{font-size:12px;font-weight:800;color:var(--muted);margin-right:4px}.vz-sgp button{font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.vz-sgp button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink, var(--on-acc, #fff))}'
     + '.vz-emb{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start;max-width:860px}.vz-emb-c{border-radius:10px;padding:12px 12px 14px;background:repeating-linear-gradient(45deg,var(--uic1_7_1, #6e1c22) 0 3px,var(--uic1_7_1, #651820) 3px 6px);border:2px solid var(--uic3_15_1, #c9a24a);box-shadow:inset 0 0 0 5px var(--uic1_7_1, #6e1c22),inset 0 0 0 6px rgba(var(--uic3_17_1r, 233, 196, 106), .6);color:var(--uic3_18_1, #f1d48a);text-align:center;display:grid;gap:4px}'
     + '.vz-emb-c small{font-size:11px;letter-spacing:.12em;opacity:.85}.vz-emb-c b{font:italic 900 22px Georgia,serif;letter-spacing:.08em}.vz-emb-c svg{width:100%;height:auto}.vz-emb-l{fill:none;stroke:var(--uic3_17_1, #e9c46a);stroke-width:1.6;stroke-dasharray:5 4;opacity:.7}.vz-st{stroke:var(--uic3_18_1, #f1d48a);stroke-width:3.4;stroke-linecap:round}'
     + '.vz-emb-n{margin:0 0 6px;font-size:14px}.vz-emb-n b{font:italic 900 40px Georgia,serif;color:var(--acc)}.vz-emb-n small{display:block;font-size:12px;color:var(--muted)}.vz-emb-g{list-style:none;margin:0;padding:0;font-size:12.5px;display:grid;gap:2px}.vz-emb-g li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--line)}.vz-emb-g i{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}.vz-emb-g small{color:var(--muted)}.vz-emb-g .linkbtn{color:var(--acc);font-size:12px}.vz-emb-more{margin:6px 0 0;font-size:12px;color:var(--muted)}'
@@ -1997,7 +2018,7 @@
     + '.vz-ev{display:inline-block;font-size:11.5px;font-weight:750;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--ink);white-space:nowrap}.vz-ev.weak{border-color:var(--uic3_18_1, #ffd84d)}'
     + '.vz-wl{margin:0 0 8px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink)}.vz-wl li{margin:0 0 6px}.vz-wl small{display:block;color:var(--muted);font-size:11.5px}.vz-fm{white-space:normal}'
     + '.vz-bd{display:block;width:100%;max-width:240px;height:auto;margin:4px 0 6px}.vz-bc{fill:rgba(var(--uin28r, 150, 160, 175), .08);stroke:var(--line);stroke-width:1}.vz-bo{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:1.5}.vz-bo.mv{fill:none;stroke:var(--muted);stroke-dasharray:3 2}'
-    + '.vz-bn{fill:var(--uic3_18_1, #ffd84d);stroke:var(--uin7, #0b1016);stroke-width:1.5}.vz-ba{stroke:var(--uic3_18_1, #ffd84d);stroke-width:2}.vz-bt{font:800 11.5px Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle}.vz-bt.mv{fill:var(--muted)}.vz-bd .vz-ar{fill:var(--muted)}'
+    + '.vz-bn{fill:var(--uic3_18_1, #ffd84d);stroke:var(--uin7, #0b1016);stroke-width:1.5}.vz-ba{stroke:var(--uic3_18_1, #ffd84d);stroke-width:2}.vz-bt{font:800 11.5px YgLatin,Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle}.vz-bt.mv{fill:var(--muted)}.vz-bd .vz-ar{fill:var(--muted)}'
     + '.vz-no{margin:8px 0 0;font-size:12.5px;font-weight:750;color:var(--ink)}.vz-lk{border:0;background:none;padding:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}.vz-wsv{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0 0}.vz-wsv small{font-size:11.5px;color:var(--muted)}'
     + '.vz-chk{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.vz-nt{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;max-width:760px}.vz-nr{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 4px;font-size:12.5px;color:var(--ink)}'
     + '.vz-nd{display:flex;flex-wrap:wrap;gap:6px;margin:0}.vz-nd span{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink)}'
@@ -2007,8 +2028,8 @@
     + '.vz-dn td{color:var(--muted);font-size:12px}html[data-theme="light"] .vz-big b{color:var(--uic3_10_1, #7a5e00)}html[data-theme="light"] .vz-cf i.on,html[data-theme="light"] .vz-dots i.on{background:var(--uic8_11_1, #0072a8)}html[data-theme="light"] .vz-dots i{border-color:var(--uic8_11_1, #0072a8)}html[data-theme="light"] .vz-ckl li.w i{color:var(--uic3_10_1, #7a5e00)}html[data-theme="light"] .vz-ckl li.o i,html[data-theme="light"] .vz-pr i.y{color:var(--uic8_11_1, #0072a8)}'
     + '.vz-km{margin:2px 0 4px;font-size:11.5px;color:var(--muted)}.vz-dl2{font-size:12px;font-weight:750;margin-right:6px}.vz-abt td{vertical-align:top}'
     + '.vz-draw{display:block;width:100%;max-width:320px;height:auto;background:var(--uin10, #10261a);border-radius:8px}.vz-dc{fill:rgba(var(--uin38r, 230, 240, 250), .05);stroke:rgba(var(--uin38r, 230, 240, 250), .28);stroke-dasharray:3 3;cursor:pointer}.vz-dc:hover,.vz-dc:focus{fill:rgba(var(--uic3_18_1r, 255, 216, 77), .12);stroke:var(--uic3_18_1, #ffd84d);outline:none}'
-    + '.vz-drw{font:700 11.5px Pretendard,sans-serif;fill:rgba(var(--uin38r, 230, 240, 250), .82)}.vz-de{fill:rgba(var(--uic3_18_1r, 255, 216, 77), .12);stroke:var(--uic3_18_1, #ffd84d);stroke-width:1.6}.vz-dl{stroke:var(--uic3_18_1, #ffd84d);stroke-width:3;fill:none;stroke-linecap:round}.vz-dl.run{stroke-dasharray:7 5}.vz-dl.pass{stroke-dasharray:2 5}.vz-dm{fill:var(--uic3_18_1, #ffd84d)}'
-    + '.vz-dp{cursor:pointer}.vz-dp circle{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:2}.vz-dp.dr circle{fill:var(--uic3_18_1, #ffd84d)}.vz-dp.on circle{stroke:var(--uic8_16_1, #5cc8ff);stroke-width:4}.vz-dp:focus{outline:none}.vz-dp:focus circle{stroke:var(--uic8_16_1, #5cc8ff);stroke-width:4}.vz-dp text{font:800 12px Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle;pointer-events:none}'
+    + '.vz-drw{font:700 11.5px YgLatin,Pretendard,sans-serif;fill:rgba(var(--uin38r, 230, 240, 250), .82)}.vz-de{fill:rgba(var(--uic3_18_1r, 255, 216, 77), .12);stroke:var(--uic3_18_1, #ffd84d);stroke-width:1.6}.vz-dl{stroke:var(--uic3_18_1, #ffd84d);stroke-width:3;fill:none;stroke-linecap:round}.vz-dl.run{stroke-dasharray:7 5}.vz-dl.pass{stroke-dasharray:2 5}.vz-dm{fill:var(--uic3_18_1, #ffd84d)}'
+    + '.vz-dp{cursor:pointer}.vz-dp circle{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:2}.vz-dp.dr circle{fill:var(--uic3_18_1, #ffd84d)}.vz-dp.on circle{stroke:var(--uic8_16_1, #5cc8ff);stroke-width:4}.vz-dp:focus{outline:none}.vz-dp:focus circle{stroke:var(--uic8_16_1, #5cc8ff);stroke-width:4}.vz-dp text{font:800 12px YgLatin,Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle;pointer-events:none}'
     + '.vz-h5{margin:10px 0 6px;font-size:13px}.vz-h5:first-child{margin-top:0}.vz-h5 small{color:var(--muted);font-weight:600}.vz-trl,.vz-ckl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px;font-size:12.5px;color:var(--ink)}.vz-trl small{color:var(--muted)}.vz-ty{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px}'
     + '.vz-ckl li{display:flex;gap:7px}.vz-ckl i{font-style:normal;font-weight:800;width:12px;flex:none}.vz-ckl li.o i{color:var(--uic8_16_1, #5cc8ff)}.vz-ckl li.w i{color:var(--uic3_18_1, #ffd84d)}'
     + '.vz-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@container (max-width:700px){.vz-ops{grid-template-columns:1fr}}.vz-op{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}.vz-op h5{margin:0 0 5px;font-size:13px;display:flex;gap:7px;align-items:center}'
@@ -2049,6 +2070,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, goalSpots: goalSpots, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

@@ -19,6 +19,10 @@
   // never sent to FM; the half-time pop-up's pack row was a side door into the shop) and the scoreboard styles that look exactly like
   // 플랫 미니멀, same goal chime too (value = the item kept: owners get it free, worn → the kept one). Paid back in full, once per shop (s.ret2).
   var RET2_IT = { 'sbst.gloss': 'flat', 'sbst.slim': 'flat', 'sbst.split': 'flat', 'sbst.minimal': 'flat' };
+  // shop-back-v1 (jacob 12-27 19:50 KST "다시원복시켜줘", after #361): 18 of the 20 goods that 7.4.0 took out are back as they were in 7.3.2 (BACK6).
+  //   Only the two the shop already hid before 7.4.0 stay out. Whoever was paid back keeps the coins and buys again; nothing is handed out twice.
+  var BACK6 = ['q15.paper', 'q15.neon', 'q15.film', 'scb.cork', 'scb.file', 'engr.lg', 'engr.cup', 'engr.unb', 'cap.press', 'cap.l3', 'mcsea.podium', 'mcsea.wall', 'mcsea.tcard', 'bg.snow', 'bg.galaxy', 'bg.tifo', 'bg.nebula', 'bg.myst'];
+  var OUT6 = {}; ['q15.card', 'q15.glass'].forEach(function (k) { OUT6[k] = 1; });
   var RET_WAVES = [['ret1', Object.assign({}, RETIRE), null, '야고비 6 화면에 안 보이는 꾸미기'], ['ret2', { speech: 1 }, RET2_IT, 'FM에 전달되지 않거나 똑같은 모양이라 합친 꾸미기'],
     // crest-free-v1 (jacob 12-17 '사람들꺼도 채팅화면 디폴트를 팀 로고배경으루' + card '기본 무료 + 산 사람 환불'): the faint team crest behind the
     //   overlay chat is everyone's default now, so the 1,100 shop item leaves the shop and owners get what they paid back in full
@@ -27,12 +31,21 @@
     // shop-tidy-7 (jacob 12-22 15:25 KST card "웹 창에 다시 입히기": 37 looks dress the new web pieces again (mod-stwear.js), the ones with no
     //   window left go with a full refund): 7 has no web moment for 순위 · 킥오프 · 카드 · 교체 · 경기 끝 (카드 · 휘슬): 19 items.
     //   Kept on purpose: frame (coachFrame() still rings the 비서 사진) and mcsea (the match room is being rebuilt today).
-    ['ret5', { ovrank: 1, ovko: 1, ovcard: 1, ovsub: 1, ovft: 1, ovwh: 1 }, null, '야고비 7에서 보일 창이 없어진 꾸미기']];
+    ['ret5', { ovrank: 1, ovko: 1, ovcard: 1, ovsub: 1, ovft: 1, ovwh: 1 }, null, '야고비 7에서 보일 창이 없어진 꾸미기'],
+    // shop-easy-v1 (jacob 12-26 15:05 KST card "전부 이대로 만들기"): goods nobody could buy any more, the ones no window shows, and the backgrounds that
+    //   change next to nothing. Paid ones come back in full; one that was a gift or a reward is left with its owner ('paid' in the sixth place).
+    ['ret6', {}, null, '보일 곳이 없거나 입어도 거의 같던 꾸미기', OUT6, 'paid'],
+    // shop-tidy-9 (jacob 12-26 18:13 KST card "둘 다 하기"): GOAL 연출 19 played only on the old scoreboard, which no layout shows any more (127 times in one
+    //   goal, never seen), 시즌 저금통 4 dressed a box of the old shop, 경기 끝 결과 카드 3 a card the big pitch replaced. All 26 leave, full refund.
+    ['ret7', { goal: 1, jar: 1, mcft: 1 }, null, '지금 화면에 나올 곳이 없던 꾸미기'],
+    // save-pen-v1 (jacob 12-27 13:17 KST "페널트킥만남기자"): the save scene now plays for a penalty only. Whoever bought one gets the coins back and keeps it
+    //   (the item kept is the item itself, paid 0 from then on, so it is never paid back twice).
+    ['ret8', {}, { 'fxsave.glove': 'glove', 'fxsave.shut': 'shut', 'fxsave.octo': 'octo' }, '페널티킥을 막았을 때만 나오게 바뀐 선방 장면', null, 'paid']];
   RET_WAVES.slice(1).forEach(function (w) { Object.keys(w[1]).forEach(function (c) { RETIRE[c] = 1; }); });
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, don: c.don !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, pp: c.pp === true /* chat-pp-v1 */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, pp: c.pp === true /* chat-pp-v1 */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
@@ -361,7 +374,7 @@
     var G = Object.assign({}, list[0] || {}, { earned: 0, spent: 0, own: {}, eq: {}, wish: {}, paid: {}, snd: true, gift: 0, v2: 1, log: [], sea: {}, cards: [], ach: { st: {}, got: {}, paid: 0, init: 1, hid: {}, hcnt: {} } });
     list.forEach(function (x) { if (!x) return; G.earned += x.earned || 0; G.spent += x.spent || 0; Object.keys(x.own || {}).forEach(function (k) { G.own[k] = 1; }); Object.keys(x.wish || {}).forEach(function (k) { G.wish[k] = 1; });
       Object.keys(x.paid || {}).forEach(function (k) { if (x.own && x.own[k] && !G.paid[k]) G.paid[k] = x.paid[k]; });
-      Object.keys(x.sea || {}).forEach(function (k) { G.sea[k] = (G.sea[k] || 0) + x.sea[k]; }); G.log = G.log.concat(x.log || []); G.cards = G.cards.concat(x.cards || []); if (x.tried) { G.tried = G.tried || {}; Object.keys(x.tried).forEach(function (k) { G.tried[k] = x.tried[k]; }); }
+      Object.keys(x.sea || {}).forEach(function (k) { G.sea[k] = (G.sea[k] || 0) + x.sea[k]; }); G.log = G.log.concat(x.log || []); if (x.goods) G.goods = gdJoin(G.goods, x.goods); G.cards = G.cards.concat(x.cards || []); if (x.tried) { G.tried = G.tried || {}; Object.keys(x.tried).forEach(function (k) { G.tried[k] = x.tried[k]; }); }
       var a = x.ach; if (a) { Object.keys(a.st || {}).forEach(function (k) { G.ach.st[k] = (k === 'view' || k === 'streak') ? Math.max(G.ach.st[k] || 0, a.st[k]) : (G.ach.st[k] || 0) + a.st[k]; }); Object.keys(a.got || {}).forEach(function (k) { G.ach.got[k] = a.got[k]; }); Object.keys(a.hid || {}).forEach(function (k) { G.ach.hid[k] = a.hid[k]; }); Object.keys(a.hcnt || {}).forEach(function (k) { G.ach.hcnt[k] = (G.ach.hcnt[k] || 0) + a.hcnt[k]; }); G.ach.paid += a.paid || 0; } });
     Object.keys(YS_PRICES).forEach(function (id) { ysFold(G, id); });
     G.log.sort(function (a, b) { return String(b.day).localeCompare(String(a.day)); }); G.log = G.log.slice(0, 60); G.cards.forEach(function (c, i) { c.no = G.cards.length - i; }); G.cardN = G.cards.length;
@@ -452,17 +465,28 @@
     if (FC.bj && typeof FC.bj === 'string') { var pr = /^(.{2,8}?)(?: 홍보팀|공식TV| 미디어팀)$/.exec(FC.bj) || /^홍보팀막내_(.{2,8})$/.exec(FC.bj); if (pr && !mine(pr[1])) { FC.bj = null; FC.bjPR = 0; n++; } }
     if (n) { try { fcSave(true); } catch (e) { } } }
   function shopAllLoad() { return Y.loadJson(SHOP_ALL,null); }
+  // club-goods-v1: a 기념 상품 is never dropped by a merge, and of two copies the one that sold at more matches is the newer one
+  function gdJoin(a, b) { if (!a || !b) return a || b; var by = {}, L = []; a.concat(b).forEach(function (g) { if (!g) return; var k = g.c + '|' + g.id, w = by[k]; if (w == null) { by[k] = L.length; L.push(g); } else if (g.r.length > L[w].r.length) L[w] = g; }); return L; }
+  // One match of sales, booked with the match pay, so it is paid as rarely as the match itself: never for a replay, a reload or the other window.
+  var GD_Y = { w: 130, d: 100, l: 80 };
+  function gdSell(sh, s, sea) {
+    if (C.econ.parts[1] && C.econ.parts[1][2] === '친선') return;
+    var g = (sh.goods || []).filter(function (x) { return x.c === FC_KEY && x.r.length < 5; })[0]; if (!g || g.r.some(function (x) { return x.id === C.id; })) return;
+    var res = RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', v = GD_Y[res] * CUR.per;
+    g.r.push({ id: C.id, o: C.ctx.os, w: res, v: GD_Y[res] }); sh.earned += v; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + v; sh.last.gd = { n: g.who, k: g.k, v: GD_Y[res], end: g.r.length === 5 ? 1 : 0 };
+  }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
-    try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop;
+    try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
       if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
-      else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
+      else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.ret8 && !ms.ret8) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
       else if (os && ms && (os.rev || 0) > (ms.rev || 0)) {
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
         // on top of the newer copy (before: spent was copied and earned kept → a win paid by the other window could be saved over)
         var dE = FC_B ? (ms.earned || 0) - FC_B.e : null, dS = FC_B ? (ms.spent || 0) - FC_B.s : null;
-        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
+        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
-      } } catch (e) { } }
+      }
+      if (os && os.goods && FC.shop) FC.shop.goods = gdJoin(mg, os.goods); } catch (e) { } }
   var YB_MERGE = ['ybB', 'ybN', 'ybNL', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
   function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
@@ -483,7 +507,7 @@
   // from the jar and the settled bet came back (its stake refunded again at the next match), or the match was settled a second time.
   // FC_B = what this window last read or wrote; a save over a newer settlement starts from the stored copy and adds only this window's own changes.
   var FC_B = null;
-  function fcBase() { try { var s = FC && FC.shop; if (!s) { FC_B = null; return; } var A = s.ach || {}; FC_B = { la: s.last && s.last.at || 0, e: s.earned || 0, s: s.spent || 0, ap: A.paid || 0, pot: JSON.parse(JSON.stringify(s.pot || {})), got: Object.keys(A.got || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}), hid: Object.keys(A.hid || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}) }; } catch (e) { FC_B = null; } }
+  function fcBase(o) { try { var s = o || FC && FC.shop; if (!s) { FC_B = null; return; } var A = s.ach || {}; FC_B = { la: s.last && s.last.at || 0, e: s.earned || 0, s: s.spent || 0, ap: A.paid || 0, pot: JSON.parse(JSON.stringify(s.pot || {})), got: Object.keys(A.got || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}), hid: Object.keys(A.hid || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}) }; } catch (e) { FC_B = null; } }
   function fcAhead(os) { var la = os.last && os.last.at || 0; return !!(FC_B && la && la !== FC_B.la && la > ((FC.shop.last && FC.shop.last.at) || 0)); }
   function fcRebase(os, Of) {
     var ms = FC.shop, B = FC_B, N = JSON.parse(JSON.stringify(os)), MA = ms.ach || {}, NA = N.ach = N.ach || { st: {}, got: {}, paid: 0 }, dup = 0;
@@ -493,9 +517,9 @@
     var dAp = Math.max(0, (MA.paid || 0) - B.ap - dup), dE = (ms.earned || 0) - B.e - dup, dS = (ms.spent || 0) - B.s;
     N.earned = (N.earned || 0) + dE; N.spent = Math.max(0, (N.spent || 0) + dS); NA.paid = (NA.paid || 0) + dAp;
     Object.keys(ms.pot || {}).forEach(function (k) { var d = (ms.pot[k] || 0) - (B.pot[k] || 0); if (d > 0) { N.pot = N.pot || {}; N.pot[k] = (N.pot[k] || 0) + d; } });
-    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
+    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
     if (ms.ttLog && ms.ttLog.length) { var TL = (N.ttLog || []).slice(), tk = {}; TL.forEach(function (q) { if (q) tk[q.id + '|' + (q.at || 0)] = 1; }); ms.ttLog.forEach(function (q) { if (q && !tk[q.id + '|' + (q.at || 0)]) TL.push(q); }); TL.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); N.ttLog = TL.slice(0, 100); }   // both windows' slips
-    FC.shop = N;
+    FC.shop = N; fcBase(os);   // coin-2win-v2: a merge that is not saved at once (the shop only opened) must not count the other window's pay as this window's own the next time
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
     try { fcLog('save: rebased on the other window\'s settle ' + (os.last && os.last.id)); } catch (e) { }
   }
@@ -558,6 +582,13 @@
     return 'jjin';
   }
   function aiPool(per, sit) { var A = C && C.ai; if (!A || !A[per]) return null; var p = A[per][sit] || (/^idle/.test(sit) ? A[per].idle : null); return p && p.length ? p : null; }
+  // ai-now-v1 (PC 12-28 '0대1 일단 방심 유도 성공' at 2-2, '우리 슛당 0.056골꼴'): the AI writes its lines before they are said. A score written out in one
+  // of them is said only while it stands, words about who leads only at the score they were written at, and nobody counts goals per shot in a chat.
+  var AI_ODD = /\d\.\d{3}|\d\.\d+\s*골|(?:슛|슈팅)\s*(?:하나)?당|골꼴/, AI_LEAD = /뒤지|뒤진|지고 있|지는 중|끌려가|앞서|앞선|이기고 있|이기는 중|리드|동점|비기고|(?:한|두|세|네|\d) ?골 ?(?:차|만 더|뒤|앞)/;
+  function aiClean(L0) { return L0.map(function (t) { return String(t || '').trim(); }).filter(function (t) { return t.length >= 2 && t.length <= 60 && !AI_ODD.test(t); }).slice(0, 8); }
+  function aiStale(tx, j) { var A = C && C.ai && j.who && C.ai[j.who.per], s = C && C.snap; if (!A || !s || j.ev || j.staff) return false; var L0 = A[j.sit] || (/^idle/.test(j.sit) ? A.idle : null); if (!L0 || L0.indexOf(j.tpl) < 0) return false;
+    var re = /(^|[^\d.-])(\d{1,2})\s?(?:대|:|-)\s?(\d{1,2})(?!\s?[-.\d])(?!\s?(?:찬스|상황|돌파|기회|마크))/g, m, sc = (s.us || 0) + '-' + (s.ts || 0), cs = (s.ts || 0) + '-' + (s.us || 0); while ((m = re.exec(j.tpl))) { var v = +m[2] + '-' + +m[3]; if (v !== sc && v !== cs) return true; }
+    return !!(/^idle|^half2$/.test(j.sit) && AI_LEAD.test(j.tpl) && C.aiHtOk && C.aiHtGoals && (C.aiHtGoals[0] !== s.us || C.aiHtGoals[1] !== s.ts)); }
   // heat-v1 (jacob 12-09 "학습해서 우리 채팅시스템에 업그레이드"): 순한맛 drops the lines that call for a sacking or mock a player
   var HEAT = 'mid', FC_HARSH = /경질|감독 ?나가|은퇴 추천|은퇴해|나락|벤치 보내|팔아라|L 확정|방출|팀 해체|노답|접어라|빼주세요|왜 저럼|이적 각|기대 안 함|지겠지/;
   function mildPool(p) { if (!p || HEAT !== 'mild') return p; if (!p._m) { var f = p.filter(function (t) { return !FC_HARSH.test(String(t)); }); p._m = f; } return p._m.length ? p._m : null; }
@@ -642,7 +673,11 @@
     if (!Y.fcStory && storyOn()) try { Y.loadMod('fcstory'); } catch (e) { }
     if (!Y.chatCast && castOn()) try { Y.loadMod('chatcast'); } catch (e) { }
     if (!Y.fcRegs && regsOn()) try { Y.loadMod('fcregs'); } catch (e) { }
-    if (!Y.fcSys && sysOn()) try { Y.loadMod('fcsys'); } catch (e) { }   // sys-v1: 팬과 감독 사이   // regs-v1: 단골 팬 12명   // cast-v1: the GOAL banner and sticker styles of the chat tab   // story-v1
+    if (!Y.fcSys && sysOn()) try { Y.loadMod('fcsys'); } catch (e) { }
+    if (!Y.fcPlay && playOn()) try { Y.loadMod('fcplay'); } catch (e) { }
+    if (!Y.fcMen && storyOn()) try { Y.loadMod('fcmen'); } catch (e) { }   // chat-men-v1
+    if (!Y.fcNow && storyOn()) try { Y.loadMod('fcnow'); } catch (e) { }   // chat-now-v1
+    if (!Y.fcReal && realOn()) try { Y.loadMod('fcreal'); } catch (e) { }   // chat-real-v1   // chat-play-v1   // sys-v1: 팬과 감독 사이   // regs-v1: 단골 팬 12명   // cast-v1: the GOAL banner and sticker styles of the chat tab   // story-v1
   }
   // story-v1 (jacob 12-22 '경기를 아는 채팅'): 채팅 설정 › 이 경기 이야기 (기본 켜짐)
   function storyOn() { return cfg().story !== false; }
@@ -661,11 +696,62 @@
     joinHit: function (g) { pxGo('joinHit', g); } }; return SYS_API; }
   function sysReact(k) { try { if (C && LEAD && !C.rep && FC && sysOn() && Y.fcSys) Y.fcSys.react(C, k, sysApi()); } catch (e) { } }
   window.addEventListener('storage', function (e) { if (!e || e.key !== 'yagobi.ovreact' || !e.newValue) return; try { var o = JSON.parse(e.newValue); if (o && o.k && Date.now() - (o.at || 0) < 8000) sysReact(o.k); } catch (er) { } });
+  // chat-play-v1 (jacob 12-23 card 'A와 C 먼저'): 감독 한마디 단추 · 감독이 여는 투표 · 공약 (mod-fcplay.js; the row itself is mod-chatsay.js in the chat over the game)
+  function playOn() { return cfg().play !== false && !ccx(); }
+  // chat-real-v1 (jacob 12-24 card '여덟 가지 전부'): fans answer each other, late comers, habits, small talk, signings, the last meeting, the next fixture (mod-fcreal.js)
+  function realOn() { return cfg().real !== false && !ccx(); }
+  // poll-keep-v1: the newest 120 rows stay, and a poll without its result stays with them (after 120 more lines its answer never came)
+  function trimMsgs() { var M = C.msgs; for (var i = 0; M.length > 120 && i < M.length;) { var p = M[i].px; if (p && p.c === 'poll' && p.res == null) i++; else M.splice(i, 1); } }
+  // chat-now-v1 (jacob 12-28 card '여섯 가지 전부'): the margin, the two legs, the other fans, our goal in the season (mod-fcnow.js; with 이 경기 이야기 on)
+  var NOW_API = null;
+  function nowApi() { if (NOW_API) return NOW_API; var P0 = playApi(); NOW_API = { C: P0.C, pick: P0.pick, say: P0.say, rival: function () { return !!cfg().rival; } }; return NOW_API; }
+  // chat-men-v1 (jacob 12-28 '과거에있던 선수들이야기 · 우리팀에 누가있어서 다행이다 · 모든버전'): talks about our players, the ones who left and the ones we have (mod-fcmen.js)
+  var MEN_API = null;
+  function menApi() { if (MEN_API) return MEN_API; var P0 = playApi(); MEN_API = { C: P0.C, pick: P0.pick, os: P0.os, say: function (who, tx, ms, re) { if (!who || !C) return; C.q.push({ at: Date.now() + (ms || 0), who: who, tpl: String(tx), x: {}, echo: 1, ev: 1, men: 1, re: re || undefined }); C.q.sort(function (a, b) { return a.at - b.at; }); } }; return MEN_API; }
+  function menGoal(slot) { var g = C && C.prev && C.prev.fanGoals && C.prev.fanGoals[slot]; return g && g.rid ? goalApi(menApi(), g.rid) : null; }
+  function menEnd(k, cup) { try { if (Y.fcMen && FC && LEAD && !C.rep && storyOn() && !ccx() && !C.spW) Y.fcMen.end(C, menApi(), k, cup); } catch (e) { Y.diag('fanchat', e); } }
+  function nowGoal(slot) { var g = C && C.prev && C.prev.fanGoals && C.prev.fanGoals[slot]; return g && g.rid ? goalApi(nowApi(), g.rid) : null; }   // no such goal any more = nothing is said
+  function nowLine(sit, per, R) { try { if (!Y.fcNow || !storyOn() || C.spW || ccx() || C.so || /^(mom|troll|bj|mgr|press|caster)$/.test(per)) return null; var P = Y.fcNow.pool(sit, C, per === 'rival'); return P ? pickFresh(P, R) : null; } catch (e) { Y.diag('fanchat', e); return null; } }
+  function nowFits(tx, rival) { try { return !Y.fcNow || Y.fcNow.fits(tx, C, rival); } catch (e) { return true; } }
+  var PLAY_API = null;
+  function playApi() { if (PLAY_API) return PLAY_API; var S0 = sysApi(); PLAY_API = { C: S0.C, pick: S0.pick, byNick: S0.byNick, say: S0.say, sys: S0.sys, me: meLine, canPoll: !IS_OV, os: function () { return C && C.ctx ? C.ctx.os : ''; },
+    wave: function (tx, ms) { sys(castOn() ? 'wave' : 'mod', '<span class="fc-t">' + esc(tx) + '</span>', { raw: 1 }, ms || 0); },
+    poll: function () { return pxGo('mpoll', C.snap, Y.state && Y.state.data); }, chant: function (p) { return pxGo('mchant', C.snap, p); },
+    hype: function (v) { if (C) { C.hype = Math.min(1, (C.hype || 0) + v); ensureTimer(); } } }; return PLAY_API; }
+  function playAct(k) { try { if (C && LEAD && !C.rep && FC && playOn() && Y.fcPlay) Y.fcPlay.act(C, FC, k, playApi()); } catch (e) { Y.diag('fanchat', e); } }
+  window.addEventListener('storage', function (e) { if (!e || e.key !== 'yagobi.ovplay' || !e.newValue) return; try { var o = JSON.parse(e.newValue); if (o && o.k && Date.now() - (o.at || 0) < 8000) playAct(o.k); } catch (er) { } });
+  // chat-peek-v1 (jacob 12-24 card '상대 팬 채팅방 엿보기'): after our goal the chat looks into the other fans' room for ~20 s (mod-fcpeek.js, loaded at the first goal)
+  function peekOn() { var c = cfg(); return c.peek && c.rival && !ccx(); }
+  function peekNow() { var P = C && C.peek; return P && P.on && Date.now() < P.end + 1500 ? P : null; }   // a window that lost the lead mid-look falls back by itself
+  function roomRows() { var P = peekNow(); return P ? P.rows : C.msgs; }
+  function peekHead(ov) { var P = peekNow(); return P ? '<div class="fc-m sys fc-pkh' + (ov ? '' : ' fc-gpin') + '" style="text-align:center;color:#fff;background:#5a1a2b;border:1px solid #a8425c;border-radius:7px"><span class="fc-t">👀 ' + esc(P.o) + ' 팬 채팅방 엿보는 중</span></div>' : ''; }
+  // peek-card-v1 (jacob 12-26 card 'B 옆 방 화면이 끼어들기'): over the game our room stays, dimmed (its last three lines, the coin row, the frame),
+  //   and the other room lies on it as a bright card with its own head and a bar that runs out in the 20 s. Nothing else moves.
+  function peekFeedRows() { var P = peekNow(), ours = C.msgs.filter(function (x) { return !(x.px && x.px.pin); }); if (!P) return ours.slice(-30);
+    var out = ours.slice(-3).map(function (x) { var o = Object.create(x); o.pk = 'fc-pkb'; return o; });
+    out.push({ pkt: 1, at: P.end - 20000, html: '<div class="fc-m sys fc-pkh fc-pkt"><span class="fc-t">👀 ' + esc(P.o) + ' 팬 채팅방 엿보는 중</span><i class="fc-pkbar"></i></div>' });
+    P.rows.slice(-7).forEach(function (x) { var o = Object.create(x); o.pk = 'fc-pkr'; out.push(o); }); return out; }
+  var PEEK_API = null;
+  function peekApi() { if (PEEK_API) return PEEK_API; PEEK_API = { on: peekOn, live: goalLive, esc: esc, nick: function (used) { return nickFor('rival', C.ctx, used); }, show: function () { FEED_AT = 0; feed(); paint(); },
+    back: function (a, rid) { goalJobs(rid, function () { var S0 = sysApi(), not = ''; a.forEach(function (t, i) { var w = S0.pick(i ? 'crowd' : 'jjin', not); if (w) { not = w.nick; S0.say(w, esc(t), 500 + i * 1900); } }); }); } }; return PEEK_API; }
+  function peekGoal(gx) { if (!LEAD || !peekOn()) return; var room = C, go = function () { try { if (C === room && C && goalLive(gx.rid)) Y.fcPeek.goal(C, gx, peekApi()); } catch (e) { Y.diag('fanchat', e); } }; if (Y.fcPeek) go(); else if (Y.loadMod) Y.loadMod('fcpeek', go); }
   function regsOn() { return cfg().regs !== false && !ccx(); }   // regs-v1 (jacob 12-22 'C 단골' + '다 가능한거 넣어줘')
   var CC_EM = { goal: ['골', '최고', '미쳤다', '가자'], bigU: ['아깝', '헉'], bigT: ['휴', '헉'], conc: ['괜찮아'], ftW: ['승리', '최고'], redT: ['가자'], late: ['제발'], half2: ['가자'] };
   function castEm(sit) { var a = CC_EM[sit]; if (!a || !chance(sit === 'goal' ? 0.3 : 0.16)) return ''; var k = Math.floor(Math.random() * a.length); return ' <i class="cc-em' + (k % 2 ? ' y' : '') + '">' + a[k] + '</i>'; }
   // cast-v1b (jacob 12-22 '다 가능한거 넣어줘'): ③ a banner for every big moment · ④ the assist on the GOAL banner · ⑥ fans' man of the match · ⑦ the first half in three moments
   function castAst(gn) { try { if (!gn || !C) return ''; var d = Y.state.data || {}, S = Y.state.mcS || (Y.mcStore && Y.mcStore(d)), ev = (S && S.live && S.live.id === C.id && S.live.ev) || [], mh = !!(C.snap && C.snap.mh), ours = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === mh; }); if (!C.snap || ours.length !== (C.snap.us || 0)) return ''; var e = ours[gn - 1]; return e && e.ast && e.ast !== e.who ? last(e.ast) : ''; } catch (e2) { return ''; } }
+  // cast-plate-v1 (jacob 12-28 01:20 KST): a goal is said once, in its own place in the chat, as a small plate like the GOAL screen: the competition's colours,
+  // who scored, the minute, crest 6 - 0 crest. The names and the minute are read when the row is drawn, as FM often gives them a little later.
+  function castPlate(x, k) {
+    try {
+      var P = Y.chatCast && Y.chatCast.plate, sc = /^(\d+)-(\d+)$/.exec(x.sc || ''), d = Y.state.data || {}, m = (d.liveMatch || {}).match; if (!P || !sc || !m || !C.snap || C.id !== [m.date, m.home, m.away].join('|')) return '';
+      var mh = !!C.snap.mh, own = k === 'goal', n = own ? x.gn : x.against, S = Y.state.mcS || (Y.mcStore && Y.mcStore(d)), L = S && S.live && S.live.id === C.id ? S.live : null;
+      var ev = ((L && L.ev) || []).filter(function (e) { return e && e.k === 'goal' && !!e.home === (own ? mh : !mh); }), e = ev.length === (own ? C.snap.us : C.snap.ts) ? ev[n - 1] : null;
+      if (e && e.og) { x.who1 = own ? '상대 자책골' : '자책골'; x.ast1 = ''; } else if (e && e.who) { x.who1 = last(e.who); x.ast1 = own && e.ast && e.ast !== e.who ? last(e.ast) : ''; }   // a later goal or a new read never takes the name away again
+      var min = goalMin(own ? 'us' : 'them', n) || x.min1 || x.gm; x.min1 = min; var CD = Y.mods && Y.mods.compday; if (!CD && !castPlate.ask) { castPlate.ask = 1; Y.loadMod('compday'); }
+      return P({ kind: k, who: x.who1 || (own ? C.ctx.cs : C.ctx.os) || '', ast: x.ast1 || '', min: min, h: mh ? sc[1] : sc[2], a: mh ? sc[2] : sc[1], hl: Y.logoSrc && Y.logoSrc(m.homeLogo, m.home), al: Y.logoSrc && Y.logoSrc(m.awayLogo, m.away), roll: own === mh ? 'h' : 'a', comp: CD ? CD._t.idOf(m.comp, d) : '', at: x.at });
+    } catch (e2) { return ''; }
+  }
   function castBan(x) {   // [kind, big word] for a system line that deserves a banner, or null
     var h = String(x.html || ''); if (x.sys === 'goal') return ['goal', 'GOAL!']; if (x.sys === 'conc') return ['conc', '실점'];
     if (x.sys !== 'mod') return null; if (/^🟥 상대/.test(h)) return ['redt', '상대 퇴장']; if (/^🟥/.test(h)) return ['redu', '퇴장']; if (/^⏸ 전반 종료/.test(h)) return ['half', '하프타임'];
@@ -690,12 +776,19 @@
   var M2_SIT = /^(?:pkFor|pkAgainst|pkScoreU|pkScoreT|pkMissU|pkSaveU|injStar|injThem|og|quickResp|collapse|subBoo|subHit|turnaround|golazo|xiSurprise|boss|fanMvp|shutOut|milestone)$/;
   var BF_SIT = /^(?:bigLate|bigElseUp|bigElseDown|bigHold|bigWin|bigLose|bigWait|cupHope|cupHold|cupLevel|cupChase|cupWin|cupLose|exBoo|exCheer|youth|sackFear|sackRelief|runKeep|runBreak|boot|ten|stoppage|derby|derbyWin|derbyLose|downComfort|downDefy|newSign|back|apps|hatWatch|hat|comeback|giant|cleanSheet|opener|runEnd|newBoss|farewell)$/;
   var PHASE_SIT = /^(?:pk(?:U|T|Score[UT]|Miss[UT]|SaveU|SD)?|et|ft(?:Pk|Et)[WL]|post)$/;
-  var CUP = /컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i;
+  var CUP = /컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i;
   var FULL = /full|종료|경기 끝|finished|^FT$/i;
   // bigfinish-v1. Keep a pre-match baseline: FM may replace the table while the other grounds are still live.
   var BF_Z = { title: '우승', promo: '자동 승격', po: '플레이오프', europe: '대륙대회 진출', releg: '잔류' };
   function bfNum(v) { return v != null && v !== '' && isFinite(+v); }
   function bfName(n) { return String(Y.cleanName ? Y.cleanName(n || '') : n || '').trim(); }
+  // cup-day-v1: mod-cupday.js knows what a cup match is and how it ended. It is read only in a match that is not our league's.
+  function cupReady(d, m) {
+    if (Y.cup || !Y.loadMod || !Y.mcLeagueMatch || Y.mcLeagueMatch(d, m)) return true;
+    if (!C.cupAt) C.cupAt = Date.now();
+    Y.loadMod('cupday'); return Date.now() - C.cupAt > 3000;   // never holds the room up for long
+  }
+  function cupFact(d, m) { try { return Y.cup ? Y.cup.fact(d, m) : null; } catch (e) { Y.diag('fanchat-cup', e); return null; } }
   function bfFixture(d, m, s) {
     var day = String(m.date || '').slice(0, 10), opp = s.mh ? m.away : m.home;
     function same(g) { return g && day && String(g.date || g.d || '').slice(0, 10) === day && bfName(g.opp || g.o) === bfName(opp); }
@@ -709,6 +802,7 @@
     var cup = semi ? 'semi' : final ? (po ? 'playoff' : 'final') : '';
     var two = g.leg2 || m.leg2 || /2차전|second leg|2nd leg/i.test(desc);
     if (/1차전|first leg|1st leg/i.test(desc) || (po && semi && !two && !bfNum(m.aggF))) cup = '';
+    var CF = cupFact(d, m); if (CF && CF.final && CF.leg !== 1 && !cup) cup = CF.playoff ? 'playoff' : 'final';   // a final FM gave no stage name for
     var league = !cup && !po && g.league !== false && f.l !== false && !!(m.comp || g.league || f.l) &&
       Y.mcLeagueMatch && Y.mcLeagueMatch(d, m);
     var offset = null;
@@ -718,7 +812,7 @@
       }).sort(function (a, b) { return b.date.localeCompare(a.date); })[0];
       if (prev) offset = +prev.gf - prev.ga;
     }
-    return { cup: cup, league: !!league, opp: opp, two: !!two, offset: offset, day: day };
+    return { cup: cup, neutral: CF ? CF.neutral : (cup === 'final' || cup === 'playoff') && !two, league: !!league, opp: opp, two: !!two, offset: offset, day: day };
   }
   function bfGap(B, d, m, s) {
     if (!B.cup) return s.us - s.ts;
@@ -1007,6 +1101,7 @@
         B = C.prev.bf = info;
         try { bfFacts(B, d, m, s); } catch (e) { Y.diag('fanchat-facts',e); }
       }
+      if (info.neutral) B.neutral = true;
       if (!B.cup && info.cup) { Object.assign(B, info); B.stake = null; B.valid = false; }
       if (info.stake && !B.table && !B.cup) {
         B.stake = info.stake; B.left = info.left; B.games = info.games; B.duel = info.duel;
@@ -1064,6 +1159,32 @@
     if (sit === 'bigLose' && B.stake.kind === 'releg') {
       bfOnce(B,'downComfort',{finalBF:1,delay:8300}); bfOnce(B,'downDefy',{finalBF:1,delay:10200});
     }
+    if (sit === 'cupWin' && B.cup === 'final' || sit === 'bigWin' && B.stake && B.stake.kind === 'title') menEnd('ftW', 1);   // chat-men-v1: 'xx도 있었으면 좋았을 텐데'
+  }
+  // cup-day-v1 (jacob 12-24 "저거나올때 채팅도 나오게하고 그 우승에대해 이야기하는거어떄" · "어려웠던경기나 기록들이야기도하고"): a cup is won and FM shows the
+  // trophy being lifted. The room goes on for up to 150 s about the final, the scorers, the hard matches on the way and the records
+  // on file (Y.cup.talk: certain facts only), a little faster than usual, one line at a time.
+  var CEL_MS = 150000;
+  function celOn(now) { var B = C && C.prev && C.prev.bf; return !!(B && B.cel && B.cel.to > now); }
+  function celTick(now) {
+    var B = C.prev && C.prev.bf; if (!B || C.spW || C.waitPk) return;
+    if (!B.cel) {
+      if (now - C.overAt > 60000 || now - (B.celTry || 0) < 1500) return; B.celTry = now;
+      var d = Y.state.data || {}, m = B.lastM || ((d.liveMatch || {}).match), R = null, L = [];
+      if (!Y.cup || !m) return;
+      try { R = Y.cup.result(d, m); if (R && (R.kind === 'title' || R.kind === 'up')) L = Y.cup.talk(d, m, R); } catch (e) { Y.diag('fanchat-cup', e); }
+      if (!L.length) return;
+      if (!B.closed) bfClear(B);
+      if (!B.cup) { B.cup = R.kind === 'up' ? 'playoff' : 'final'; burst('cupWin', { bf: 1, finalBF: 1, z: bfLabel(B) }, 5, 6000); if (R.kind === 'title') menEnd('ftW', 1); }   // FM confirmed the title a little later
+      B.cel = { to: C.overAt + CEL_MS, at: now + 2500, L: L, n: 0 }; C.post = null; C.hype = 1; C.mood = 98;
+      emit({ at: now, sys: 'mod', x: { raw: 1 }, tpl: '🏆 ' + esc(R.name || '컵') + ' 우승! ' + (R.pens && R.pens !== '?' ? '승부차기 ' + R.pens : R.us + '-' + R.th) });
+      stSave(true); feed(); return;
+    }
+    if (B.cel.to <= now || now < B.cel.at || C.q.filter(function (j) { return j.at <= now + 600; }).length > 2) return;
+    var t = B.cel.L.shift(), x = { bf: 1, finalBF: 1, z: bfLabel(B) };
+    if (t) x.line = t;
+    C.q.push({ at: now, sit: 'cupWin', x: x, book: 1 }); C.q.sort(function (a, b) { return a.at - b.at; });
+    B.cel.n++; B.cel.at = now + (t ? B.cel.n < 12 ? rint(1500, 2700) : rint(2400, 4200) : rint(4500, 7500));
   }
   function bfAfter(d, m) {
     var B = C && C.prev && C.prev.bf;
@@ -1098,7 +1219,7 @@
   function bfQueue(B, now) {
     if (!B) return;
     if (B.closed) {
-      C.q = C.q.filter(function (j) { return j.book && (j.x.kick || j.x.finalBF || j.sit === 'post' || /^ft(?:Et|Pk)/.test(j.sit)); });
+      C.q = C.q.filter(function (j) { return j.men || j.book && (j.x.kick || j.x.finalBF || j.sit === 'post' || /^ft(?:Et|Pk)/.test(j.sit)); });
       if (B.wait && B.waitFor && now - (B.freshAt || 0) < 30000 && now >= B.waitAt && !C.q.length) {
         burst('bigWait',{bf:1,finalBF:1,r:shortName(B.waitFor)},1,0); B.waitAt = now + rint(5000,8500);
       }
@@ -1229,10 +1350,10 @@
         var ev = {k:k,t:t,p:name,a:bfName(i.p2)};
         if (k === 'goal' || !k && /^\d+$/.test(i.type) && !/^(6|7|8|38)$/.test(i.type)) k = ev.k = m2Tag(m,ev) || k;
         if (!k) return;
-        if (k === 'og' && name) {
+        if (/^(goal|og)$/.test(k) && name) {
           var u = s.men.some(function (p) { return p && bfName(p.name) === name; });
           var v = s.them.some(function (p) { return p && bfName(p.name) === name; });
-          if (u !== v) n = u ? 1 : 0;
+          if (u !== v && (k === 'og' || n === (u ? 1 : 0))) { n = u ? 1 : 0; k = ev.k = 'og'; }   // og-side-v1: a plain goal by a man of the other side is his own goal
         }
         var id = [n,k,t,name].join('|'), fresh = !A.seen[id]; A.seen[id] = 1;
         if (k === 'inj' && name && fresh) A.hurt[n+'#'+name] = t != null ? t : s.min;
@@ -1423,7 +1544,8 @@
       if (x.gap != null && x.gap !== C.snap.us - C.snap.ts) return null;
       pool = concedeLines(x.beat, x.gap, C.snap.min, phase() === 'et');
     }
-    if ((x.m2 || x.bf) && Y.fcPhase && !(/^derby(?:Win|Lose)?$/.test(j.sit) && Y.talk2)) pool = Y.fcPhase.choice(pool, j, C, phase, chance, fill);
+    if (x.line) pool = [x.line];   // cup-day-v1: a line made of this match's facts
+    else if ((x.m2 || x.bf) && Y.fcPhase && !(/^derby(?:Win|Lose)?$/.test(j.sit) && Y.talk2)) pool = Y.fcPhase.choice(pool, j, C, phase, chance, fill);
     if ((Y.talk2 || Y.mods && Y.mods.talk3) && /^(conc|derby|derbyWin|derbyLose|back|bigLate|bigHold)$/.test(j.sit)) {
       var choice = t2Pick(j,who);
       if (choice) pool = [choice];
@@ -1554,10 +1676,14 @@
         if (!C.regsKick && !C.over && (sit === 'kick' || ((C.snap && C.snap.min) || 0) < 15)) { C.regsKick = 1; C.roster.filter(function (r) { return r.reg && r !== who; }).sort(function () { return Math.random() - 0.5; }).slice(0, 4).forEach(function (rk, ki) { var kl = Y.fcRegs.line('kick', C, {}, rk, FC.fans[rk.nick], false); if (kl) C.q.push({ at: t + 3500 + ki * 2600, who: rk, tpl: kl.t, x: {}, sit: 'kick', st: 1 }); }); }   // before kick-off a few regulars say who scores today
         if (who.reg) rgL = Y.fcRegs.line(sit, C, x || {}, who, FC.fans[who.nick], !!rep); } } catch (e) { rgL = null; }
       if (rgL) { stL = rgL.t; if (rgL.re) { var rw = rgL.by ? C.roster.filter(function (r) { return r.nick === rgL.by; })[0] : pickChatter('crowd'); if (rw && rw !== who) C.q.push({ at: t + i * 420 + rint(2200, 3400), who: rw, tpl: rgL.re[0] + rgL.re[1], x: {}, sit: sit, st: 1 }); } }   /* regs-v1: a regular's own line (favourite player, today's claim, a greeting) comes before the story line */
-      try { if (Y.fcSys && FC && !rep && !C.rep && LEAD && sysOn()) Y.fcSys.tick(C, FC, sysApi()); } catch (eS) { }   // sys-v1: kick-off memories and promises, a newly named scorer
+      try { if (Y.fcSys && FC && !rep && !C.rep && LEAD && sysOn()) Y.fcSys.tick(C, FC, sysApi()); } catch (eS) { }
+      try { if (Y.fcPlay && FC && !rep && !C.rep && LEAD && playOn()) Y.fcPlay.tick(C, FC, playApi()); } catch (eP) { }
+      try { if (Y.fcNow && FC && !rep && !C.rep && LEAD && storyOn() && !ccx()) Y.fcNow.tick(C, nowApi(), nowGoal); if (Y.fcMen && FC && !rep && !C.rep && LEAD && storyOn() && !ccx()) Y.fcMen.tick(C, menApi(), menGoal); } catch (eN) { Y.diag('fanchat', eN); }
+      try { if (Y.fcReal && FC && !rep && !C.rep && LEAD && realOn()) Y.fcReal.tick(C, FC, playApi()); } catch (eR) { Y.diag('fanchat', eR); }   // chat-real-v1   // chat-play-v1   // sys-v1: kick-off memories and promises, a newly named scorer
+      var nwT = !rgL && !ccL && !rep && !(i < 2 && sit === 'goal') ? nowLine(sit, per, R) : null; if (nwT) stL = nwT;   /* chat-now-v1: what this margin, these two legs say */
       if (stL) tpl = stL;   /* story-v1: ② 이야기 · ③ 여운 (the first shouts of a moment stay as they are) */
       R.push(tpl); if (R.length > 14) R.shift();
-      var sf = syncF(); C.q.push({ st: stL ? 1 : undefined, at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, t2: !stL && !ccL && !aiPool(per,sit), gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
+      var sf = syncF(); C.q.push({ st: stL ? 1 : undefined, nw: nwT ? 1 : undefined, at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, t2: !stL && !ccL && !aiPool(per,sit), gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
     }
     try { var ccx2 = ccx(); if (!C.over && ccx2 && !rep && n >= 1) Y.fcConcept.extra(ccx2, sit, x || {}, C, sys); } catch (e) { }   // cc-v1: 응원단장 콜 · 분석 숫자 카드
     C.q.sort(function (a, b) { return a.at - b.at; });
@@ -1565,7 +1691,7 @@
   // chat-pace-v1: a fan line that cannot be used (too long for one line, said lately) gives way to another line of the same moment
   // qa522n-v1: a line the match has just proved wrong (mocks today's scorer, parties after a loss, wrong mood for the score)
   var FB_PARTY = /신난|신나|기쁘|행복하|축제|럭키비키|폼 미쳤|레전드|이겼|승리!|이 맛에/, FB_SAD = /졌다|패배|망했|최악|멘탈 나감|끝났다/, FB_EASY = /쉽다|이긴다|여유|압살|찢었|폼 미쳤|레전드|몰아치자/, FB_TURN = /뒤집자|뒤집을|따라가자|끝났다|망했/;
-  function factBad(tx, j) { try { if (!C || !j || !j.who || j.who.per === 'rival') return false; var s = C.snap || {}, g = (s.us || 0) - (s.ts || 0), fin = !!(C.over || s.done);
+  function factBad(tx, j) { try { if (!C || !j || !j.who) return false; if (!j.nw && !nowFits(tx, j.who.per === 'rival')) return true; if (j.who.per === 'rival') return false; var s = C.snap || {}, g = (s.us || 0) - (s.ts || 0), fin = !!(C.over || s.done);
     if (FC_NEG.test(tx) && (s.scn || []).some(function (n) { return tx.indexOf(n) >= 0; })) return true;
     if (fin) return g < 0 ? FB_PARTY.test(tx) : g > 0 ? FB_SAD.test(tx) : false;
     return g <= -2 ? FB_EASY.test(tx) : g >= 2 ? FB_TURN.test(tx) : false; } catch (e) { return false; } }
@@ -1623,11 +1749,12 @@
     var men = (mh ? m.hMen : m.aMen) || [], them = (mh ? m.aMen : m.hMen) || [];
     var me = (d.table || []).filter(function (r) { return r.mine; })[0], live = (d.liveMatch && d.liveMatch.table || []).filter(function (r) { return r.mine; })[0];
     var rated = men.filter(function (p) { return p.rating != null && p.rating > 0; }), best = rated.slice().sort(function (a, b) { return b.rating - a.rating; })[0];
-    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], ours = ev.filter(function (e) { return e.k === 'goal' && !!e.home === !!mh; }), lg = ours[ours.length - 1];
+    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], ours = ev.filter(function (e) { return e.k === 'goal' && !!e.home === !!mh; }), lg = ours[ours.length - 1], lgOg = !!(lg && lg.og);
+    if (lgOg) lg = Object.assign({}, lg, { who: '', ast: '' });   // og-side-v1: their own goal has no scorer of ours, so nobody is cheered by name
     var gsq = lg && lg.who ? (d.squad || []).filter(function (p) { return p.name === lg.who; })[0] : null, gm = lg && lg.who ? men.filter(function (p) { return p.name === lg.who; })[0] : null;
     var rp = rated.length ? rnd(rated) : null;
     var ng = mh ? m.hs : m['as'];
-    var scorerOK = !!lg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
+    var scorerOK = !!lg && !lgOg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
       scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK, t3Scorer: scorerOK && lg.who,
       gsOK: !!(scorerOK && gsq && gm && t2Score(gsq.goals) && t2Score(gm.goals) && +gm.goals > 0),
@@ -1636,7 +1763,7 @@
       xg: st(mh, 'ExpectedGoals'), oxg: st(!mh, 'ExpectedGoals'), poss: st(mh, 'TotalPossession'), sh: st(mh, 'TotalShots') || 0, osh: st(!mh, 'TotalShots') || 0,
       pos: (live && live.pos) || (me && me.pos) || (d.status && d.status.position), f: (function () { try { return (Y.liveShape && Y.liveShape(d)) || ''; } catch (e) { return ''; } })(),   /* live-shape-v1: the shape on the pitch now, never d.formation (FM's most-used line-up) */ form: String((d.status || {}).form || '').slice(-5),
       off: st(mh, 'Offsides'), ooff: st(!mh, 'Offsides'), wd: st(mh, 'ShotHitWoodwork'), owd: st(!mh, 'ShotHitWoodwork'),   // fan-var-v1
-      men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: +(gsq && gsq.goals) + +(gm && gm.goals),
+      men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh && !e.og) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: +(gsq && gsq.goals) + +(gm && gm.goals),
       pl: (function () { var lo = rated.filter(function (p) { return !(+p.goals) && !(+p.assists) && p.rating < 6.8 && last(p.name) !== (lg && lg.who ? last(lg.who) : ''); }); return lo.length ? last(rnd(lo).name) : ''; })(), ph: best ? last(best.name) : '',   // qa522b-v1
       p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh,
       so: so, per: per, cup: CUP.test(String(m.comp || '') + ' ' + String(m.stage || '')),
@@ -1658,6 +1785,15 @@
     } catch (e) { }
   }
   Y.fcGenFixPay = genFixPay;
+  // bet-man-v1 (PC 12-28: 'Donnarumma 골이면 🪙'): whose goal a fan may promise. 0 the keeper, 1 a defender, 2 a midfielder or forward (or a place nobody knows)
+  Y.fcGoalMan = function (S, name) {
+    var men = (S && S.men) || [], ix = -1; men.some(function (m, i) { return m && m.name && last(m.name) === name && !m._gone && (ix = i, true); }); if (ix < 0) return 2;
+    var p = men[ix], ps = ''; try { ps = (Y.mcBitPos && Y.mcBitPos(p)) || ''; } catch (e) { }
+    if (!ps) { ps = String(p._ps || p.pos || ''); if (!ps) { var q = ((Y.state.data || {}).squad || []).filter(function (x) { return x && x.name === p.name; })[0]; ps = String((q && q.pos) || ''); } }
+    if (!ps) return ix ? 2 : 0;   // the first name on the sheet is the keeper
+    return /GK|골키퍼/i.test(ps) ? 0 : /^(SW|CB|[LR]W?B|D ?\(|D[CLR]?$|D\/|WB)|수비수|풀백|센터백/i.test(ps) ? 1 : 2;
+  };
+  function goalMan(s) { var xi = s.men.slice(0, 11), ok = xi.filter(function (p) { return p && p.name && Y.fcGoalMan(s, last(p.name)) === 2; }); return last(rnd(ok.length ? ok : xi).name); }
   // The GOAL band owns cancellations. A later goal may have the very same score.
   // Persist a separate generation per side + ordinal with the room, not the queue.
   function startGoal(ours, n) {
@@ -1712,6 +1848,16 @@
     });
     return scoped;
   }
+  // goal-first-v1 (PC 로마전 12-28, 60′ and 73′: '이야 진짜 세 골 넣었어' stood above the goal's own row): what fans say about a goal waits for its row (8 s at most).
+  function goalFirst(now) {
+    var gs = C.prev && C.prev.fanGoals, moved = 0; if (!gs) return;
+    C.q.forEach(function (j) {
+      if (j.at > now || j.sys) return;
+      var g = goalRecord(reactionId(j));
+      if (g && !g.row && !g.cut && g.meta && now - g.meta.at < 8000) { j.at = now + 600; moved = 1; }
+    });
+    if (moved) C.q.sort(function (a, b) { return a.at - b.at; });
+  }
   function chatReply(j) {
     if (j.re) {
       var parent = C.msgs.slice().reverse().find(function (x) { return x.who && x.who.nick === j.re; });
@@ -1728,7 +1874,7 @@
     var P = C.prev, goals = P.fanGoals || (P.fanGoals = {}), g = goals[slot];
     if (TIMER && (!LEAD || C.syncAt)) C.varSync = { at:Date.now(), slot:slot,
       m:{date:m.date,home:m.home,away:m.away}, ours:ours, us:us, ts:ts };
-    if (g ? g.cut : (ours ? P.us <= us : P.ts <= ts)) return; // no spoiler if the room never saw this goal
+    if (g ? g.cut : (ours ? P.us <= us : P.ts <= ts)) { if (!g || !g.cut || !C.varHold) C.varHold = { side: side, n: gn, at: Date.now() }; return; } // no spoiler if the room never saw this goal (var-hold-v1: and it must not see it late)
     if (!g) g = goals[slot] = {}; // joined after the original goal
     g.cut = 1;
     try { if (Y.fcStory) Y.fcStory.cancel(ours, gn, C); } catch (e) { }   // story-v1
@@ -1752,18 +1898,22 @@
     if (C.dqRead && !keep(C.dqRead)) C.dqRead = null;
     if (C.dqPg && !keep(C.dqPg)) C.dqPg.hidden = true;
     if (C.gpin && !keep(C.gpin)) C.gpin = null;
+    // var-hold-v1: the news strip written with the old score ('0-2 이대로면 16위') goes with the goal, and the goal is not announced again at once
+    var gAt = g.meta && g.meta.at ? g.meta.at - 2000 : Date.now() - 20 * 60000;
+    C.msgs = C.msgs.filter(function (x) { return !(x.px && x.px.c === 'news' && (x.at || 0) >= gAt); });
+    C.varHold = { side: side, n: gn, at: Date.now(), seen: 1 };
     if (C.bigSit === old && (!C.bigX || +C.bigX.gn === gn)) {
       C.bigTo = 0; C.bigSit = ''; C.bigX = null;
     }
     if (g.mood != null) { C.mood = g.mood; C.hype = g.hype; C.late = g.late; }
     if (C.aiHtGoals && C.aiHtGoals[ours ? 0 : 1] >= gn) { C.aiHtOk = 1; C.ai = null; C.aiHtGoals = null; }
     if (P.m2) { P.m2.credit[ours ? 0 : 1] = null; P.m2.last[ours ? 0 : 1] = null; }
-    P.us = +us; P.ts = +ts;
+    if (ours) P.us = +us; else P.ts = +ts;   // the other end may have scored since (dip-next-v1)
     P.varRev = (P.varRev || 0) + 1; // invalidate append-only views, including followers
     highlight('📺', ours ? 'VAR · 골 취소' : 'VAR · 상대 골 취소');
     FEED_AT = 0;
-    emit({sys:'mod', tpl:'📺 VAR 판독 · ' + (ours ? '우리 골 취소' : '상대 골 취소!') + ' (' + us + '-' + ts + ')', x:{raw:1}});
-    stSave(true); paint();
+    emit({sys:'mod', tpl:'🚫 득점 취소 · ' + (ours ? '우리 골' : '상대 골!') + ' (' + us + '-' + ts + ')', x:{raw:1}});
+    stSave(true); paint(); try { pxPinPaint(); } catch (eP) { }
   }
 
   function t2View(m,s,mh) {
@@ -1784,6 +1934,7 @@
       if (Y.mods.shop10 && Y.mods.shop10.pulse) Y.mods.shop10.pulse();
       if (Y.mods.shoplv && Y.mods.shoplv.pulse) Y.mods.shoplv.pulse();
     }
+    try { turnTick(d); } catch (e) { }   // goal-turn-v1
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
     if (shPaperDay !== null) shPaperDate(d);
     try { ttTick(d); } catch (e) { }   // 🎫 YagoBet: the other games' results, also after our match
@@ -1804,8 +1955,8 @@
     var liveSo = /pen|shoot|승부|^PK$/i.test(String(m.period || '')) && !/^penalty[ _-]?(awarded|taken|saved|missed|scored|kick|goal)$/i.test(String(m.period || '')) || (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && /^[78]$/.test(i.type); });
     var oldPlay = !!(C && C.id === id && !m.done && ((C.so && !liveSo && rpMin < 120) || (C.tickAt && Date.now() - C.tickAt > 600000)));
     if (oldPlay) { try { fcLog('room-stale-v1: earlier play of ' + id + ' (so ' + !!C.so + ', idle ' + Math.round((Date.now() - (C.tickAt || 0)) / 1000) + ' s) → new room'); } catch (e) { } C = null; }
-    if (!C || C.id !== id || (C.over && !m.done && !FULL.test(m.period) && (!C.so || rpMin < 80) && (rpMin > 0 || /^0+:/.test(m.time)) && ((rpPaid() && rpMin < 80) || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid() && rpMin < 80, R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; if (R && !m.done && ((R.so && !liveSo) || (oldPlay && Date.now() - (R.at || 0) > 600000))) R = null;   /* room-stale-v1 */ C = newChat(d, m, mh, !!R); C.id = id; try { var aT = +(localStorage.getItem('yagobi.fcalt') || 0); if (!R && aT < 3 && cfg().ov) { localStorage.setItem('yagobi.fcalt', String(aT + 1)); sys('mod', '💡 게임 화면 위 채팅은 Alt를 누른 채로 끌면 옮겨져요', { raw: 1 }, 6000); } } catch (e) { }   /* qa522b-v1 */ try { if (FC) { if (rep) FC.rep = { id: id, at: Date.now() }; else if (FC.rep && FC.rep.id !== id) delete FC.rep; fcSave(true); } } catch (e) { }   /* replay-v2 */ if (rep) { C.rep = 1; try { var Yr = window.YG; if (Yr && Yr.onNote && !(FC && FC.repSaid === id)) { Yr.onNote('🔁', '다시 하는 경기예요', '세이브를 되돌리기 전에 이미 한 번 한 경기라, 팬 채팅 ' + CUR.name + '·구독자·업적은 처음 받은 그대로예요. 이번 경기로 더 쌓이지 않아요.', ''); if (FC) { FC.repSaid = id; fcSave(true); } } } catch (e) { } }   /* replay-v1; rep-say-v1 (jacob 12-08 '이건 무슨말이지': a cut-off line inside the live chat) → one plain line in 알림함 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } try { if (!R && !C.rep) regKick(d, m, mh); } catch (e) { } try { if (!C.rep && FC && FC.part && FC.part.id === id && !(R && R.donSum >= FC.part.don)) C.donSum = FC.part.don; } catch (e) { }   /* edge-v1: gifts already paid for this match count once */ if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', QUIET ? '🎯 승부 예측이 열렸어요 · 10분까지 · <button type="button" class="fc-plink" data-fctab="don">매치센터 › 채팅 › 🎯 예측</button>' : '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
-    if (C.restored && !TIMER && (!C.over || C.waitPk || (C.prev && C.prev.bf && C.prev.bf.wait) || (C.post && C.post.left && Date.now() - C.overAt < 60000))) ensureTimer();
+    if (!C || C.id !== id || (C.over && !m.done && !FULL.test(m.period) && (!C.so || rpMin < 80) && (rpMin > 0 || /^0+:/.test(m.time)) && ((rpPaid() && rpMin < 80) || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid() && rpMin < 80, R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; if (R && !m.done && ((R.so && !liveSo) || (oldPlay && Date.now() - (R.at || 0) > 600000))) R = null;   /* room-stale-v1 */ C = newChat(d, m, mh, !!R); C.id = id; try { var aT = +(localStorage.getItem('yagobi.fcalt') || 0); if (!R && aT < 3 && cfg().ov) { localStorage.setItem('yagobi.fcalt', String(aT + 1)); sys('mod', '💡 게임 화면 위 채팅은 맨 윗줄을 잡고 끌면 옮겨져요', { raw: 1 }, 6000); } } catch (e) { }   /* qa522b-v1 */ try { if (FC) { if (rep) FC.rep = { id: id, at: Date.now() }; else if (FC.rep && FC.rep.id !== id) delete FC.rep; fcSave(true); } } catch (e) { }   /* replay-v2 */ if (rep) { C.rep = 1; try { var Yr = window.YG; if (Yr && Yr.onNote && !(FC && FC.repSaid === id)) { Yr.onNote('🔁', '다시 하는 경기예요', '세이브를 되돌리기 전에 이미 한 번 한 경기라, 팬 채팅 ' + CUR.name + '·구독자·업적은 처음 받은 그대로예요. 이번 경기로 더 쌓이지 않아요.', ''); if (FC) { FC.repSaid = id; fcSave(true); } } } catch (e) { } }   /* replay-v1; rep-say-v1 (jacob 12-08 '이건 무슨말이지': a cut-off line inside the live chat) → one plain line in 알림함 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } try { if (!R && !C.rep) regKick(d, m, mh); } catch (e) { } try { if (!C.rep && FC && FC.part && FC.part.id === id && !(R && R.donSum >= FC.part.don)) C.donSum = FC.part.don; } catch (e) { }   /* edge-v1: gifts already paid for this match count once */ if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', QUIET ? '🎯 승부 예측이 열렸어요 · 10분까지 · <button type="button" class="fc-plink" data-fctab="don">매치센터 › 채팅 › 🎯 예측</button>' : '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
+    if (C.restored && !TIMER && (!C.over || C.waitPk || (C.prev && C.prev.bf && C.prev.bf.wait) || (C.post && C.post.left && Date.now() - C.overAt < 60000) || celOn(Date.now()))) ensureTimer();
     aiLoad(d); C.tickAt = Date.now(); C.lost = 0;   /* edge-v1: FM answers with a live match */
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
     if (!t2View(m,s,mh)) { if (P) { s.us = P.us; s.ts = P.ts; } return; }
@@ -1820,13 +1971,14 @@
       if (P.coClock !== coClock) { P.coClock = coClock; currentAsk(); }
     }
     if (TIMER && !LEAD) return;   // another window runs the room right now
+    if (!P && !cupReady(d, m)) return;   // cup-day-v1
     if (C.evWarm && s.min > C.evWarm) { C.evWarm = 0; if (!Y.fcEvt) evGo(); }
     if (!s.so && !s.done) try { raceChat(d); } catch (e87) { C.race87 = null; }
     try { var ck = String(m.time || '').split(':'), gs = (+ck[0] || 0) * 60 + (+ck[1] || 0), nw = Date.now(); if (C.rt && gs > C.rt.g && !s.paused) { var r = (gs - C.rt.g) / Math.max(0.2, (nw - C.rt.at) / 1000); if (r < 400) C.gps = C.gps ? C.gps * 0.6 + r * 0.4 : r; } if (!C.rt || gs !== C.rt.g) C.rt = { g: gs, at: nw }; } catch (e) { }   // chat-sync-v1: how fast the match clock runs
     if (!P) {
       C.prev = { us: s.us, ts: s.ts, xg: s.xg, oxg: s.oxg, cards: cardSet(s), on: onSet(s), min: s.min, ck: m.time, ckAt: Date.now() };
       P = C.prev;
-      var pr = predict(d, s); C.pred = pr; C.predP = s.men.length ? last(rnd(s.men.slice(0, 11)).name) : C.ctx.cs;
+      var pr = predict(d, s); C.pred = pr; C.predP = s.men.length ? goalMan(s) : C.ctx.cs;
       if (s.min > 5) s.men.forEach(function (p) { if (p.rating >= 8) C.seen['hi' + p.name] = 1; if (p.rating <= 6.0) C.seen['lo' + p.name] = 1; });
       if (s.min >= 80) C.seen.late = 1; if (s.min >= 52) { C.seen.half = C.seen.half2 = 1; }
       if (!s.so && !C.so && !C.over) { bfTick(d,m,s); m2Tick(d,m,s); }
@@ -1857,7 +2009,7 @@
     }
     // Keep the pk-chat-v1 stopped-clock guards. A level cup tie may briefly be marked FullTime before ET.
     var pkN = (m.hInc || []).concat(m.aInc || []).filter(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }).length; if (P.pkN !== pkN) { P.pkN = pkN; P.pkAt = now; }
-    var cupLvl = s.us === s.ts && /컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''));   // Fable FIX-1: a level cup tie's 'FullTime' after 90' may still go to ET/pens
+    var cupLvl = s.us === s.ts && /컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''));   // Fable FIX-1: a level cup tie's 'FullTime' after 90' may still go to ET/pens
     var ftNow = (/full|종료|경기 끝|finished/i.test(s.per) && (!cupLvl || !!s.pso || !!C.so)) || (C.so && !!s.pso) || (s.min >= 120 && s.us !== s.ts && !C.so && now - P.ckAt > 15000);
     C.pkQuiet = !!(C.so && pkN >= 10 && now - (P.pkAt || now) > 40000);   // shoot-out over, FM's result not in yet: the room holds its breath (no lines) until it is
     var legs = P.bf && P.bf.cup && (P.bf.two || bfNum(m.aggF));
@@ -1873,6 +2025,34 @@
     // talk2: the shared snapshot already carries the released score.
     if (s.us < P.us || s.ts < P.ts) P.t2Lead = 0;
     if (P.us !== P.ts && s.us >= P.us && s.ts >= P.ts) P.t2Lead = P.us - P.ts;
+    // var-hold-v1 (PC 12808cd6, 번리전 28′: the board dropped the cancelled goal at once, the chat kept '28′ 실점… 0-2' and the '0-2 이대로면 16위'
+    //   strip for 12 minutes): app.js tells the chat about a goal taken back, but the chat reads the score a little later (spoiler hold), so that
+    //   word can come before the chat has shown the goal, or while its own read still shows it. The chat then announced the goal and nothing
+    //   took it back. A goal that was just taken back is now not announced until the chat's own read has shown and dropped it (45 s at most).
+    var vh = C.varHold;
+    if (vh && !C.spW) {
+      var vn = vh.side === 'us' ? s.us : s.ts, vp = vh.side === 'us' ? P.us : P.ts;
+      if (now - vh.at > 45000 || (vh.seen && vn < vh.n)) C.varHold = null;
+      else if (vn === vh.n && vp === vh.n - 1) { vh.seen = 1; if (vh.side === 'us') s.us = P.us; else s.ts = P.ts; C.spW = 1; }
+    }
+    // goal-lost-v1 (PC 로마전 12-28, 55′: they scored while our cancelled goal was still being settled; the row never came and the chat went 5-0 → 6-1):
+    //   app.js settles the cancelled goal first and counts the new one a read later. Asked in between, cancelledGoal() took the new goal for a
+    //   cancelled one and every line of it was dropped for good. The chat now waits until app.js has counted it (10 s at most).
+    var GS = Y.state && Y.state.gs;
+    if (!C.spW && GS && GS.id === C.id && ((s.us > P.us && s.us > GS.u) || (s.ts > P.ts && s.ts > GS.t))) {
+      if (!C.gsWait) C.gsWait = now;
+      if (now - C.gsWait < 10000) { s.us = Math.min(s.us, P.us); s.ts = Math.min(s.ts, P.ts); C.spW = 1; }
+    } else if (!C.spW) C.gsWait = 0;
+    // dip-hush-v1 (same match, 49′): FM took our goal off at once, app.js waits up to 40 s before it says so, and the room went on shouting '6-0'.
+    //   The cheers still waiting go the moment the score drops; whether the goal is really off is still said only by app.js.
+    if (!C.spW && s.us <= P.us && s.ts <= P.ts && s.us + s.ts === P.us + P.ts - 1) {
+      var dipG = P.fanGoals && P.fanGoals[s.us < P.us ? 'us' + P.us : 'them' + P.ts];
+      if (dipG && !dipG.cut && !dipG.dip) {
+        dipG.dip = 1; C.q = C.q.filter(function (j) { return j.sys || reactionId(j) !== dipG.rid; });
+        if (C.bigX && C.bigX.rid === dipG.rid) { C.bigTo = 0; C.bigSit = ''; C.bigX = null; }
+        if (C.peek && C.peek.rid === dipG.rid) C.peek.dip = 1;
+      }
+    }
     if (s.us > P.us) for (var nGoal = P.us + 1; nGoal <= s.us; nGoal++) startGoal(true,nGoal);
     // gs-sus-v1 (PC 6.0.28 볼턴전: '볼턴 0-1' posted for our offside goal FM read on the wrong side): same hold as app.js gsTrack.
     if (s.ts === P.ts + 1 && s.us === P.us && fcSus(m, mh, s.us)) {
@@ -1895,7 +2075,7 @@
           if (chance(0.4)) sys('mod', rnd(MODL.slow), {}, 6000);
           if (chance(0.3)) { var gw = pickChatter('jjin'); if (gw) C.q.push({ at: Date.now() + rint(9000, 15000), subMsg: 1, gift: rnd([5, 10, 20]), who: gw, tpl: '', x: {} }); }
           staffSay('bj', 'goal', gx, 2600); try { shGoal(); } catch (e) { } if (chance(0.25)) staffSay('bj', 'joke', gx, 9000);
-          highlight('⚽', '골! ' + hsc(s.us, s.ts)); C.hl[0].rid = turn.rid; evGo('goalUs', s, undefined, turn.rid); pxGo('goalUs', s, d, turn.rid);
+          if (!gx.multi) peekGoal(gx); highlight('⚽', '골! ' + hsc(s.us, s.ts)); C.hl[0].rid = turn.rid; evGo('goalUs', s, undefined, turn.rid); pxGo('goalUs', s, d, turn.rid);
         });
       }
     }
@@ -1921,9 +2101,13 @@
       else burst('yel' + key, { p: last(o.name) }, rint(2, 3), 3000);
     });
     P.cards = cs;
-    var on = onSet(s); Object.keys(on).forEach(function (k) { if (!P.on[k] && s.min > 1) { var ck = C.seen['cap' + k] ? null : capKind(d, k); if (ck) { C.seen['cap' + k] = 1; burst(ck.k, { p: last(k), n: ck.n }, 2, 5000); } else burst('sub', { p: last(k) }, rint(2, 3), 4000); } }); P.on = on;
+    var on = onSet(s); Object.keys(on).forEach(function (k) { if (!P.on[k] && s.min > 1) { var ck = C.seen['cap' + k] ? null : capKind(d, k); if (ck) { C.seen['cap' + k] = 1; burst(ck.k, { p: last(k), n: ck.n }, 2, 5000); } else { burst('sub', { p: last(k) }, rint(2, 3), 4000); subName(last(k)); } } }); P.on = on;
     // big chances (expected goals jump without a goal)
     var dx = (s.xg || 0) - P.xg, dox = (s.oxg || 0) - P.oxg;
+    // big-goal-v1 (PC 12-24 웨스트햄전 78′: right after our goal the fans wrote '79분 이게 안 들어가네', '와 이걸 놓치네'): FM adds the goal's own
+    // expected goals to the team figure a few reads after the score, so a jump within 60 s of a goal is that goal, not a missed chance.
+    var fg = P.fanGoals || {}, justG = function (k) { var g0 = fg[k]; return !!(g0 && g0.meta && now - g0.meta.at < 60000); };
+    if (justG('us' + s.us)) dx = 0; if (justG('them' + s.ts)) dox = 0;
     if (s.xg != null && P.xg != null && dx >= 0.3 && s.us === P.us && !C.spW) { burst('bigU', {}, rint(3, 6), 5000); C.hype = Math.min(1, C.hype + 0.2); pxGo('big', s, d); }
     if (s.oxg != null && P.oxg != null && dox >= 0.3 && s.ts === P.ts && !C.spW) { burst('bigT', {}, rint(3, 5), 5000); C.mood = Math.max(0, C.mood - 4); }
     P.xg = s.xg; P.oxg = s.oxg;
@@ -1955,14 +2139,23 @@
     ensureTimer();
   }
   function cardSet(s) { var o = {}; s.men.forEach(function (p) { if (p.yellow || p.red) o[p.name + (p.red ? '#r' : '')] = { name: p.name, red: !!p.red, ours: true }; }); s.them.forEach(function (p) { if (p.yellow || p.red) o['t:' + p.name + (p.red ? '#r' : '')] = { name: p.name, red: !!p.red, ours: false }; }); return o; }
-  function onSet(s) { var o = {}; s.men.forEach(function (p) { if (p.on != null && p.on > 0 && p.name) o[p.name] = 1; }); return o; }
+  // sub-name-v1: the crowd's lines about a sub are often general ('교체 카드 나왔다'), so one fan always says who came on (two at most in the same minute)
+  var SUB_NAME = ['{p} 들어왔다!', '{p} 나온다 가자', '{p} 기다렸다', '오 {p} 들어온다', '{p} 투입이다', '{p} 보여 줘라', '{p} 파이팅!!', '이제 {p} 차례다', '{p} 몸 풀더니 나오네', '{p} 한 건 해 줘', '{p} 들어가니 든든하다', '{p} 오늘 뭔가 할 것 같다', '교체는 {p}네', '{p} 뛰는 거 보고 싶었다', '{p} 나왔다 박수', '{p} 신나게 뛰어라'];
+  function subName(n) { var mn = (C.snap || {}).min || 0; if (C.subN && C.subN.m === mn && C.subN.n >= 2 || C.rep || C.so) return; var w = pickChatter(chance(0.5) ? 'jjin' : 'crowd'); if (!w) return; C.subN = { m: mn, n: C.subN && C.subN.m === mn ? C.subN.n + 1 : 1 };
+    C.q.push({ at: Date.now() + rint(1200, 2600), who: w, tpl: pickFresh(SUB_NAME, C.recent), x: { p: n }, sit: 'sub', st: 1 }); C.q.sort(function (a, b) { return a.at - b.at; }); }
+  // sub-seen-v2 (PC 12-28, a match with subs and not one word about them): in a live match FM often gives no 'came on' minute. A name that was not in
+  // the first full list has come on; a starter with an old minute has not (the same rule as SubWatch.cs).
+  function onSet(s) {
+    var o = {}, L = s.men.filter(function (p) { return p && p.name; }); if (C && (!C.xi0 || C.xi0.id !== C.id) && L.length >= 11) { C.xi0 = { id: C.id, n: {} }; L.forEach(function (p) { C.xi0.n[p.name] = 1; }); }
+    var X = C && C.xi0 && C.xi0.id === C.id ? C.xi0.n : null; L.forEach(function (p) { if (X ? !X[p.name] : p.on != null && p.on > 0) o[p.name] = 1; }); return o;
+  }
   function predict(d, s) { var a = rint(1, 3), b = rint(0, 2); if (b >= a && chance(0.6)) b = a - 1; return [a, Math.max(0, b)]; }
   // a manager's poll, and the chat votes
   function poll(delay) {
     if (C.so || C.over) return;
     var pm0 = (C.snap || {}).min || 0; if (C.pollM != null && pm0 - C.pollM < 15) return; C.pollM = pm0;   // fc-polish-v1: one poll at a time
     var s = C.snap || {}, R = (s.men || []).filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; });
-    var w = C.roster.filter(function (r) { return r.staff === 'mgr'; })[0], P0 = STAFF.mgr.poll.filter(function (t) { return R.length >= 2 || t.indexOf('MOM') < 0; });
+    var w = C.roster.filter(function (r) { return r.staff === 'mgr'; })[0], P0 = STAFF.mgr.poll.filter(function (t) { return (R.length >= 2 || t.indexOf('MOM') < 0) && !(t.indexOf('최종 스코어') >= 0 && Math.abs((s.us || 0) - (s.ts || 0)) >= 3) && !(t.indexOf('후반 첫 골') >= 0 && pm0 > 47); }); if (!P0.length) return;
     if (w) C.q.push({ at: Date.now() + delay, who: w, tpl: rnd(P0), x: { p: R[0] ? last(R[0].name) : '', a: R[1] ? last(R[1].name) : '' }, staff: 1 });
     for (var i = 0; i < rint(4, 7); i++) { var w = someone(); if (w) C.q.push({ at: Date.now() + delay + 1500 + i * rint(400, 1100), who: w, tpl: rnd(['1', '2', '1번', '2번 ㄱ', '1111', '2222', '무조건 1', '2 ㅋㅋ']), x: {} }); }
     C.q.sort(function (a, b) { return a.at - b.at; });
@@ -1987,6 +2180,7 @@
     });
     C.q.sort(function (a2, b2) { return a2.at - b2.at; });
   }
+  function celMan(p) { return p && { name: p.name, goals: p.goals }; }
   function RW(s) { return s.us !== s.ts ? s.us - s.ts : (s.pso || 0); }
   function resultTalk(s) {
     if (C.ftKind || (C.so && !s.pso)) return;
@@ -2001,10 +2195,14 @@
       x.ps = (sc[0] - sc[1]) * r > 0 ? s.ps : pk && pk.decided && (pk.u - pk.t) * r > 0 ? pk.u + '-' + pk.t : '';
     }
     var B = C.prev.bf;
+    if (B && Y.cup) try { var dC = Y.state.data || {}, mC = (dC.liveMatch || {}).match, iC = mC && mC.home && !B.cup ? bfFixture(dC, mC, s) : null; if (mC && mC.home) B.lastM = { date: mC.date, home: mC.home, away: mC.away, hs: mC.hs, as: mC.as, comp: mC.comp, stage: mC.stage, period: mC.period, done: mC.done, mineHome: s.mh, homeWon: mC.homeWon, awayWon: mC.awayWon, mscore: mC.mscore, potm: mC.potm, leg2: mC.leg2, hInc: mC.hInc, aInc: mC.aInc, hMen: (mC.hMen || []).map(celMan), aMen: (mC.aMen || []).map(celMan) }; if (iC && iC.cup) { Object.assign(B, iC); B.stake = null; B.gap = bfGap(B, dC, mC, s); } } catch (eF) { Y.diag('fanchat-cup', eF); }   // cup-day-v1
     var dedicated = B && (B.stake || (B.cup && (C.so || B.gap)));
     if (k === base && !dedicated) {
       try { if (Y.fcRegs && FC && regsOn()) { Y.fcRegs.settle(C, FC.fans); fcSave(true); } } catch (eR) { }   // regs-v1
-      try { if (Y.fcSys && FC && sysOn() && !C.so) { var sm = Y.fcSys.end(C, FC, k, sysApi()); fcSave(true); if (sm) sys('chatsum', sm, { raw: 1 }, 17000); } } catch (eS) { }   // sys-v1 ⑥
+      try { if (Y.fcSys && FC && sysOn() && !C.so) { var sm = Y.fcSys.end(C, FC, k, sysApi()); fcSave(true); if (sm) sys('chatsum', sm, { raw: 1 }, 17000); } } catch (eS) { }
+      try { if (Y.fcPlay && FC && playOn() && !C.so) Y.fcPlay.end(C, FC, k, playApi()); } catch (eP) { }
+      if (!C.so) menEnd(k);
+      try { if (Y.fcReal && FC && LEAD && !C.rep && realOn() && !C.so) Y.fcReal.end(C, FC, k, playApi()); } catch (eR) { Y.diag('fanchat', eR); }   // chat-real-v1   // chat-play-v1: the pledge is settled and kept for the next match   // sys-v1 ⑥
       sys('mod', rnd(MODL[k]), {}, 0); burst(k, x, rint(BURST[k][0], BURST[k][1]), 16000);
       if (castOn() && !C.so && !C.msgs.some(function (q) { return q.px && q.px.c === 'poll' && /MOM/.test(q.px.q || ''); })) { var mv = castMom();   /* not when the 감독 투표 already asked for the MOM */ if (mv) { sys('momv', mv.html, { raw: 1 }, 9000); var m1 = pickChatter('jjin'), m2 = pickChatter('crowd'); if (m1) C.q.push({ at: Date.now() + 11500, who: m1, tpl: rnd([mv.first + ' 1등 인정', '오늘은 ' + mv.first + '지 당연히', mv.first + ' 뽑았다 나도']), x: {}, sit: k, st: 1 }); if (m2 && mv.close) C.q.push({ at: Date.now() + 13500, who: m2, tpl: rnd([mv.second + ' 뽑은 사람 손', '나는 ' + mv.second + ' 뽑았는데', mv.second + '도 MOM급이었다']), x: {}, sit: k, st: 1 }); } }   // cast-v1b ⑥
       if (k === 'ftW') ttlSay(7000); donate(k, x, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, x, 4500);
@@ -2065,12 +2263,13 @@
     if (B && B.wait) return;
     if (ph === 'pk' && C.q.length) C.q = C.q.filter(function (j) { return j.book && /^pk/.test(j.sit) && (j.x.kick || !C.pkQuiet); });
     if (ph !== 'ft') return;
-    if (age >= 60000) { C.q = []; return; }
+    try { celTick(now); } catch (eC) { Y.diag('fanchat-cup', eC); }   // cup-day-v1
+    if (age >= 60000 && !celOn(now)) { C.q = []; return; }
     if (!C.ftKind && !C.waitPk) return;
     if (C.waitPk || /^ft(Pk|Et)/.test(C.ftKind) || age >= 39000) {
-      C.q = C.q.filter(function (j) { return j.book && (j.x.kick || j.x.finalBF || j.sit === C.ftKind || j.sit === 'post'); });
+      C.q = C.q.filter(function (j) { return j.men || j.book && (j.x.kick || j.x.finalBF || j.sit === C.ftKind || j.sit === 'post'); });
     }
-    if (post && post.left && now >= post.at && !C.q.length) {
+    if (post && post.left && now >= post.at && !C.q.length && !celOn(now)) {
       burst('post', {}, 1, 0); post.left--; post.at = now + rint(6100, 8800);
       stSave(true);
     }
@@ -2251,6 +2450,42 @@
     if (before === C.mid) return false;
     saved.reacted = true; stSave(true); return true;
   }
+  // ball-chat-v1 (jacob 12-26 "5,9 그리고 더 찾아바"): short shouts that follow the ball. The plugin says where it is (GET /api/cast/ball); each shout takes the place of the next
+  // small talk, so the room is as busy as before. Every line is said once a match at most, so the books also set the limit.
+  var FB_BALL = {
+    nearU: ['간다 간다', '오 올라간다', '여기서 한 방!', '때려!!', '박스 근처다', '지금이야', '슛 각 나온다', '올려올려', '한 명만 더 제쳐', '들어가라 제발', '골 냄새 난다', '침착하게 하나만', '반대쪽 비었어!', '안으로 넣어줘', '두근두근', '이거 느낌 온다', '크로스 올려!', '숨 참는 중', '여기서 만들자', '앞에 봐 앞에!'],
+    nearT: ['어 위험해', '막아!!', '걷어내 걷어내', '붙어 붙어', '뒤 조심해', '아 불안하다', '슛 주지 마', '몸으로 막아', '집중 집중!', '여기 뚫리면 안 돼', '각 좁혀!', '파울만 하지 마', '키퍼 준비해', '내려와 빨리', '사람 놓치지 마', '아 심장아', '한 발 더 붙자', '일단 멀리 차!', '눈 감고 싶다', '박스 안 조심'],
+    offU: ['아아아 아깝다', '아 이게 안 들어가', '와 거의 골', '머리 감싸쥠', '아 조금만 더', '방금 일어났잖아', '골인 줄 알았네', '아 탄식 나온다', '슛은 좋았다', '계속 때리자', '한 번 더!!', '아 진짜 아까워', '들어간 줄…', '다음 건 들어간다', '으아아아'],
+    offT: ['휴…', '살았다', '십년감수', '와 심장 떨어질 뻔', '한숨 돌리자', '아 식은땀', '방금 진짜 위험했다', '휴 안 들어갔다', '정신 차리자 얘들아', '저거 들어갔으면…', '후 다행이다', '이제 걷어내자', '다리 풀렸다', '골인 줄 알고 눈 감음', '아 놀래라'],
+    penU: ['PK다 PK!!', '제발 넣어줘', '구석으로 가자', '다들 숨 참아', '키커 믿는다', '손 모으는 중'],
+    penT: ['아 PK 주네', '키퍼 믿는다', '막아줘 제발', '못 보겠다', '읽어라 읽어', '이거 막으면 영웅']
+  };
+  var BL = { n: -1, at: 0, busy: 0, miss: 0 };
+  function ballTick(now, c, reduced) {
+    if (c.ball === false || /^(global|tac)$/.test(c.concept) || reduced || C.over || C.so || C.spW || C.rep || now < BL.at || BL.busy || !C.snap || C.snap.paused || C.snap.done || phase() === 'pk') return;
+    BL.at = now + (BL.miss > 3 ? 60000 : 700); BL.busy = 1;   // an older plugin has no such answer: hardly ask it
+    var room = C;
+    fetch('/api/cast/ball', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
+      BL.busy = 0; if (!b || typeof b.n !== 'number') { BL.miss++; return; } BL.miss = 0;
+      if (b.n === BL.n) return; var first = BL.n < 0; BL.n = b.n;
+      if (first || C !== room || !(b.age < 2500) || !leadOk()) return;
+      ballShout(b.k, Date.now());
+    }).catch(function () { BL.busy = 0; BL.miss++; });
+  }
+  function ballShout(kind, now) {
+    var book = FB_BALL[kind]; if (!book || C.over || now < (C.bigTo || 0) || C.q.some(function (j) { return j.at < now + 2500 && (j.sys || j.don || /^(goal|conc|red|big|late)/.test(j.sit || '')); })) return;
+    var said = 0, most = /^(off|pen)/.test(kind) ? 2 : 1;
+    ['crowd', 'live', 'jjin', 'youth', 'crowd'].some(function (per) {
+      var who = said < most && pickChatter(per), free = who && book.filter(function (l) { return !C.seen['t2.' + umH(t2Key(l))]; });
+      if (!free || !free.length) return said >= most;
+      who.busy = now;
+      C.q.push({ at: now + said * 650, who: who, tpl: pickFresh(free, C.recent), x: {}, sit: kind, ball: 1, echo: 1, keep: 1, gm: C.snap.min }); said++;
+      scheduleIdle(Math.max(now, C.nextIdle || 0), cfg(), C.snap, false, false);   // the small talk that would have come is left out
+      return said >= most;
+    });
+    if (!said) return;
+    C.q.sort(function (a, b) { return a.at - b.at; }); PACE.ball = (PACE.ball || 0) + said; pump();
+  }
   function scheduleIdle(now, c, s, hot, reduced) {
     var base = c.speed === 'slow' ? [5500, 9500] : c.speed === 'fast' ? [900, 2000] : [2200, 4600];
     var gapMs = rint(base[0],base[1]) * paceMul(s) / crowdF() * Math.max(0.5,syncF());
@@ -2268,18 +2503,22 @@
     if (!leadOk()) { PACE.nl++; if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && (R0.mid !== C.mid || (R0.prev && R0.prev.varRev) !== (C.prev && C.prev.varRev)) && !(R0.over && !C.over)) { stApply(R0); paint(); }   /* pr122-f: never an earlier play's finished room */ } return; }
     if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1 && !(R1.over && !C.over)) { stApply(R1); C.q = []; }   /* pr122-f */ try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
     if (!c.on) { PACE.off++; C.q = []; return; }
+    if (C.peek && C.peek.on && now >= C.peek.end && Y.fcPeek) { try { Y.fcPeek.step(C, peekApi(), now); FEED_AT = 0; feed(); paint(); } catch (ePk) { } }   // peek-end-v1 (jacob 12-26 '한번씩 이렇게나와'): a look into the other room ends on time also while FM does not answer; the hold below returned before the step, so the other room stayed on screen until FM answered again
     if (!C.over && Y.state && Y.state.fails >= 1) { PACE.fail++; if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
+    if (C.peek && Y.fcPeek && Y.fcPeek.step(C, peekApi(), now)) { stSave(); return; }   // chat-peek-v1: our room waits while the other one shows
     phaseQueue(now);
     var B = C.prev && C.prev.bf, hot = B && B.hot && !C.over && !C.so;
     var mx = syncF() < 1 ? 6 : 4;
     var reduced = !C.over && Y.state && Y.state.lightGuard;
     if (reduced) mx = 2;
+    ballTick(now, c, reduced);
     if (B && !C.over && !C.so && C.q.some(function (j) { return j.x && j.x.priority; })) {
       C.q.sort(function (a,b) {
         function order(j) { return j.at > now ? 4 : j.sys ? 0 : j.x && j.x.priority ? 1 : j.book ? 2 : 3; }
         return order(a) - order(b) || a.at - b.at;
       });
     }
+    goalFirst(now);
     // qa522r-v1: ⚽/😣 cards never wait behind a backlog; a stale backlog is trimmed to the newest lines
     for (var qi = 0; qi < C.q.length; qi++) { var qj = C.q[qi]; if (qj.at <= now && (qj.sys === 'goal' || qj.sys === 'conc')) { C.q.splice(qi, 1); qi--; emit(qj); if (qj.sys === 'goal' && /ysk-(flow|sbst|ntag|ln)-/.test(document.body.className)) { try { var sbG = document.getElementById('sbSlim'); if (sbG) { sbG.classList.add('ysk-goalnow'); setTimeout(function () { sbG.classList.remove('ysk-goalnow'); }, 6000);   /* shop9-v1: 점수판 · N호 태그 moments too */
       if (/ysk-ntag-/.test(document.body.className)) setTimeout(function () { try { [].slice.call(sbG.querySelectorAll('.sbh-sl em'), -1).forEach(function (em) { var n = +((/(\d+)\s*호/.exec(em.textContent) || [])[1] || 0); if (n && (n % 10 === 0 || n === 25 || n === 15)) em.classList.add('ys-ms'); }); } catch (e) { } }, 1500); } } catch (e) { } } }   /* flow-v6: a goal lets the flow line move for 6 s */ }
@@ -2300,14 +2539,14 @@
       else if (now - (C.staffAt || 0) > rint(40000, 80000)) { C.staffAt = now; var r0 = Math.random(), lastW = C.msgs.slice(-4).filter(function (m) { return m.who && !m.who.staff; }).pop();
         if (r0 < 0.4) staffSay('bj', chance(0.4) ? 'joke' : chance(0.45) ? 'promo' : 'idle', {}, 0); else if (r0 < 0.65 && lastW) staffSay('bj', 'read', { n: lastW.who.nick }, 600); else if (r0 < 0.85) { var nw = someone(); if (nw) staffSay('mgr', 'greet', { n: nw.nick }, 0); } else if (s.min > 10 && s.min < 80 && !C.seen.poll2) { C.seen.poll2 = 1; poll(0); } else staffSay('mgr', 'notice', {}, 0); }
       else if (chance(0.05) && cfg().don) donate('idle', {}, 0);
-      else if (chance(0.04)) { var sw = pickChatter('jjin'); if (sw) C.q.push({ at: now, subMsg: chance(0.3) ? 1 : rint(2, 36), who: sw, tpl: '', x: {} }); }
+      else if (chance(0.04)) { var sw = pickChatter('jjin'); if (sw && !(C.subSaid || (C.subSaid = {}))[sw.nick]) { C.subSaid[sw.nick] = 1; C.q.push({ at: now, subMsg: sw.sub > 0 ? sw.sub : 1, who: sw, tpl: '', x: {} }); if (!(sw.sub > 0)) sw.sub = 1; } }   /* sub-same-v1 (PC 로마전 12-28: '101개월' badge next to '첫 구독'): the notice says the badge's own months, once a match */
       else if (shTitle() && chance(0.07)) { var tw = someone(); if (tw) C.q.push({ at: now, who: tw, tpl: rnd(SH_TL), x: {} }); }
       else if (C.prev && C.prev.coAsk && reactCoach(c)) { out++; }
       else if (Y.chatLive && chance(0.2) && (function () { try { var rp = Y.chatLive.talk(C); if (rp) { chatReply(rp); return true; } } catch (e) { } return false; })()) { }   // chatlive-v1: @replies
       else burst(sit, {}, 1, 0);
       if (phase() !== 'pk') scheduleIdle(now, c, s, hot, reduced);   // chat-sync-v1
     }
-    if (C.over && !(B && B.wait && now - (B.freshAt || 0) < 60000) && !C.q.length && now - (C.overAt || (C.overAt = now)) > (C.waitPk ? 180000 : 60000)) { stopTimer(); }
+    if (C.over && !celOn(now) && !(B && B.wait && now - (B.freshAt || 0) < 60000) && !C.q.length && now - (C.overAt || (C.overAt = now)) > (C.waitPk ? 180000 : 60000)) { stopTimer(); }
     // viewers wander, jump with the excitement
     var bo = shEq('boost'), bi = bo && bo !== 'base' ? shItem('boost', bo) : null, bm = bi ? bi[3] * (C.econ && C.econ.parts && C.econ.parts[1] && C.econ.parts[1][1] >= 1.3 ? 1.2 : 1) : 1;   // 📈 bought boost (more in a big match)
     var tgt = C.vBase * bm * (1 + C.hype * 0.8 + (C.mood - 50) / 400) * (C.bm ? 1 + 0.35 * Math.min(1, C.bm.heat || 0.5) : 1);   /* ch-scale-v1: big matches draw a crowd */ C.viewers += (tgt - C.viewers) * 0.08 + (Math.random() - 0.5) * C.vBase * 0.01;
@@ -2318,6 +2557,7 @@
   function emit(j) {
     var rid = reactionId(j);
     if (!rid) return emitLine(j);
+    if (j.sys === 'goal' || j.sys === 'conc') { var gr = goalRecord(rid); if (gr) gr.row = 1; }   // goal-first-v1
     return goalJobs(rid,function () { return emitLine(j); });
   }
   // talk2: the real words, after token expansion. Keep the room's seen map on hand-off.
@@ -2371,11 +2611,12 @@
     return Y.talk2 ? Y.talk2.choose(j.sit,who,s,x,allowed) : '';
   }
   function emitLine(j) {
+    if (C.prev && C.prev.bf && C.prev.bf.neutral && Y.cup && !j.sys && j.tpl && /원정|홈|안방|\{(HA|RA|RH)\}/.test(j.tpl) && Y.cup.venueWord(fill(j.tpl, j.x || {}))) { if (!j.don && !j.subMsg) return; j.tpl = '오늘 무조건 이기자'; }   // cup-day-v1: a final is on neutral ground, nobody is at home or away
     if (C.spW && !j.don && !j.subMsg && (!j.sys || !j.x || !j.x.raw)) return;
     if (j.x && j.x.race87 && ((Y.raceOn && !Y.raceOn()) || (Y.ovAllows && (!Y.ovAllows('extra') || !Y.ovAllows('chat'))))) return;
     var msg;
     if (j.pga) { if (!C || !C.dqPg || C.dqPg.done || !cfg().don || !dqPgAdd(j.who, j.pga)) return; }   /* dqbd-v1: a fan joins the 골 공약 (counted when the line shows) */
-    if (j.book) { msg = phaseLine(j); if (!msg) return; var key = t2Key(msg.html); if (!t2Free(key)) return; t2Record(key); }
+    if (j.book) { msg = phaseLine(j); if (!msg || !msg.sys && msg.who && !msg.who.staff && !nowFits(msg.html.replace(/<[^>]*>/g, ''), msg.who.per === 'rival')) return; var key = t2Key(msg.html); if (!t2Free(key)) return; t2Record(key); }
     else if (j.sys) { msg = { sys: j.sys, html: j.x && j.x.raw ? j.tpl : fill(j.tpl, j.x) }; if (j.x && j.x.px) msg.px = j.x.px; }   // fcp-v1: a 6.0.9 row keeps its state   // raw = our own markup (coins, a button), nothing from outside
     else if (j.don && QUIET) { if (!dqOk(j)) { donWhy('dropped dqOk ' + (j.dsit || '')); if (j.chain || j.ev) return; j.don = 0; return emit(j); } donWhy('shown ' + (j.dsit || '')); return dqEmit(j); }
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
@@ -2387,7 +2628,7 @@
       }
       if (j.don) { C.dons.unshift({ who: j.who.nick, amt: j.don, html: al.html, m: C.snap ? C.snap.min : 0 }); if (C.dons.length > 40) C.dons.pop(); }
       if (!j.don && tickMode()) { tickAdd(al, j); feed(); }
-      else if (QUIET && !j.don && !j.gift && j.subMsg < 12) { var sm = { who: j.who, sub: j.subMsg, t: C.snap ? C.snap.min : 0, at: Date.now() }; sm.id = C.mid = (C.mid || 0) + 1; C.msgs.push(sm); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; feed(); }   /* chat-don-v1 (jacob 12-16 '채팅창에나오게'): a sub is a chat row; only 12+ months or a gift keeps the top slot */
+      else if (QUIET && !j.don && !j.gift && j.subMsg < 12) { var sm = { who: j.who, sub: j.subMsg, t: C.snap ? C.snap.min : 0, at: Date.now() }; sm.id = C.mid = (C.mid || 0) + 1; C.msgs.push(sm); trimMsgs(); C.total++; feed(); }   /* chat-don-v1 (jacob 12-16 '채팅창에나오게'): a sub is a chat row; only 12+ months or a gift keeps the top slot */
       else { al.at = Date.now(); C.alq = C.alq || []; C.alq.push(al); feed(); }
       try { if (j.don) { var yt0 = yTier(j.don); achAdd('gift', 1); if (yt0 >= 3) achAdd('gold', 1); if (yt0 === 5) { achAdd('leg', 1); if (!j.chain) cardAdd('leg', '👑', j.who.nick, wonT(j.don) + ' 레전더리 후원', al.html); } } else achAdd('sub', 1); } catch (e) { }
       if (j.don) { try { yReact(j); } catch (e) { } }
@@ -2408,11 +2649,14 @@
       if (j.t2 && (j.who.per === 'rival' || /^(goal|sub|derby|rank|yel|red|big|late)/.test(j.sit) || chance(Y.mods && Y.mods.talk3 && /^(idle|kick|half2|dom)/.test(j.sit) ? .82 : .52))) alt = t2Pick(j,j.who);
       if (!alt && !t2Ready(j.tpl,x,s)) { if (!j.t2 || !(alt = t2Pick(j,j.who))) return redo(j); }
       if (alt) j.tpl = alt;
+      if (!alt && aiStale(j.tpl, j)) return redo(j);   // ai-now-v1
+      if (j.nw && !(j.tpl = Y.fcNow.say(C, j.tpl))) return;   // chat-now-v1: the numbers as they stand when it is said
       var body = fill(j.tpl,x), tx0 = body.replace(/<[^>]*>/g,'').trim(), base = t2Key(body);
-      if (!t2Free(base) || (j.t2 && x.t2Names >= 2 && PL_TOK.test(j.tpl))) {
+      if (!j.ball && !t2Free(base) || (j.t2 && x.t2Names >= 2 && PL_TOK.test(j.tpl))) {
         if (!j.t2 || !(alt = t2Pick(j,j.who))) return redo(j);
         j.tpl = alt; body = fill(alt,x); tx0 = body; base = t2Key(body);
       }
+      if (j.staff && !nowFits(tx0)) return;
       if (!j.staff) {
         var w = tx0.length + String(j.who.nick || '').length * 0.85;
         if (j.ev ? w + (j.re ? String(j.re).length * 0.7 + 2 : 0) > 40 : !j.mem && (j.st ? tx0.length > 26 || w > 36 : tx0.length > 22 || w > 31)) return redo(j);
@@ -2423,10 +2667,11 @@
       if (base !== finalKey) { if (!t2Free(finalKey)) return; t2Record(finalKey); }
       t2Record(base);
       if (j.t2 && PL_TOK.test(j.tpl)) x.t2Names = (x.t2Names || 0) + 1;
+      if (alt && C.prev && C.prev.bf && C.prev.bf.neutral && Y.cup && Y.cup.venueWord(tx0)) return;   // cup-day-v1
       j.who.busy = Date.now();
       if (!j.staff) shEntry(j.who);
       msg = { who: j.who, re: j.re || undefined, html: j.mem ? body + '<i class="fc-mem">기억</i>' : rendered + (!j.staff && !j.qa && !j.re && j.sit && castOn() && (j.who.per !== 'rival') ? castEm(j.sit) : '') };   /* cast-v1: a sticker word on some lines of a big moment */
-      var EM = shEmotes(); if (EM.length && !j.qa && !j.staff && j.who.per !== 'rival' && chance(C.hype > 0.5 ? 0.3 : 0.1)) { var RE = C.emoR || (C.emoR = []), ef = EM.filter(function (e) { return RE.indexOf(e) < 0; }); if (ef.length) { var e1 = rnd(ef); RE.push(e1); if (RE.length > Math.min(4, EM.length - 1)) RE.shift(); C.emoAt = C.total; msg.html += shEmoHtml(e1); } }   // 🛍 the club emotes the manager bought
+      var EM = !j.qa && !j.staff && !j.re && j.who.per !== 'rival' && msg.html.indexOf('cc-em') < 0 ? emoFor(j.sit, tx0, j.who, msg.html) : []; if (EM.length) { var RE = C.emoR || (C.emoR = []), ef = EM.filter(function (e) { return RE.indexOf(e) < 0; }); if (ef.length) { var e1 = rnd(ef); RE.push(e1); if (RE.length > 4) RE.shift(); C.emoAt = C.total; msg.html += shEmoSay(e1); } }   // 🛍 the club emotes the manager bought
       // someone agrees: 2222, ㄹㅇ, ㅇㅈ
       if (chance(0.1) && !j.echo && !j.staff && !j.qa && !j.ev) { var e2 = pickChatter('crowd'); if (e2 && e2 !== j.who) C.q.push({ at: Date.now() + rint(700, 2200), who: e2, tpl: pickFresh(['그러게 말이야','나도 그렇게 봤어','이건 인정','내 말이 그 말','다들 같은 생각이네','그 마음 알지'],C.recent), x: {}, echo: 1 }); }
       // a troll may be muted by the manager a moment later, and the crowd enjoys it
@@ -2435,8 +2680,8 @@
       if (j.who.per === 'troll' && C.ctx.momOf && j.x && j.x.p === last(C.ctx.momOf)) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 2500, who: mw, tpl: rnd(L.mom.loR), x: j.x }); }
     }
     if (reactionId(j)) msg.rid = reactionId(j);
-    if (j.sys === 'conc' && j.x && j.x.gn) msg.against = j.x.gn;
-    if (j.sys === 'goal' && j.x && j.x.gn) msg.gn = j.x.gn;   // cast-v1b ④: the assist is read when the row is drawn
+    if (j.sys === 'conc' && j.x && j.x.gn) { msg.against = j.x.gn; msg.sc = j.x.sc; msg.gm = j.x.m; }
+    if (j.sys === 'goal' && j.x && j.x.gn) { msg.gn = j.x.gn; msg.sc = j.x.sc; msg.gm = j.x.m; }   // cast-v1b ④: the assist is read when the row is drawn
     var fo = msg.who && fanOf(msg.who);
     if (fo) { fo.xp += 1; fcSave(); }
     msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); msg.id = C.mid = (C.mid || 0) + 1;
@@ -2445,7 +2690,7 @@
     C.msgs.push(msg); if (msg.who && !j.qa && !j.book && !j.staff && Y.chatLive) try { Y.chatLive.heard(msg, C); } catch (e) { }   /* chatlive-v1 */
     if (msg.sys === 'goal' || msg.sys === 'conc') C.gpin = msg;   /* qa522r-v1 */
     if (!feed() && j.ask) C.prev.coAsk = null;   // Never link a line the overlay could not receive.
-    C.total++; if (!j.staff) achAdd('chat', 1); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120);
+    C.total++; if (!j.staff) achAdd('chat', 1); trimMsgs();
     if (C.hl[0] && !C.hl[0].best && msg.who && msg.who.per === 'jjin' && msg.html) C.hl[0].best = msg.html;
   }
 
@@ -2494,7 +2739,7 @@
     var now = Date.now(); if (now - FEED_AT < 600) { if (!feed.t) feed.t = setTimeout(function () { feed.t = null; feed(); }, 650); return; } FEED_AT = now;
     var ml = moodLabel(C.mood);
     var ask = C.prev && C.prev.coAsk || undefined;
-    try { return Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, ask: ask, dbg: roomDbg(), viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], hot: C.hotTo || 0, al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), px: tickHtml(true) + pxPinHtml(1), rows: C.msgs.filter(function (x) { return !(x.px && x.px.pin); }).slice(-30).map(function (x) { var h = msgHtml(x, 1).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, ask: ask && ask.row === x.id ? ask : undefined, goal:goalMeta(x.rid), html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }) !== false; } catch (e) { return false; }
+    try { return Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, ask: ask, dbg: roomDbg(), viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], hot: C.hotTo || 0, cup: celOn(now) ? C.prev.bf.cel.to : undefined, al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), px: tickHtml(true) + pxPinHtml(1), rows: peekFeedRows().map(function (x) { if (x.pkt) return { at: x.at, html: x.html }; var h = msgHtml(x, 1).replace(/ data-mctip="[^"]*"/g, ''); if (x.pk) h = h.replace('class="fc-m', 'class="fc-m ' + x.pk); return { at: x.at || now, ask: ask && ask.row === x.id ? ask : undefined, goal:goalMeta(x.rid), html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }) !== false; } catch (e) { return false; }
   }
   // keep the panel alive in quiet spells (it hides a feed older than 20 s)
   setInterval(function () { if (C && !C.over) feed(); }, 8000);
@@ -2539,6 +2784,7 @@
     if (x.sys === 'wave') return '<div class="fc-m sys wave">' + x.html + '</div>';   // cast-v1
     if (x.sys === 'momv' || x.sys === 'htrec' || x.sys === 'chatsum') return '<div class="fc-m sys ' + x.sys + '">' + x.html + '</div>';   // cast-v1b ⑥⑦: our own markup
     var cb = (x.sys === 'goal' || x.sys === 'conc' || x.sys === 'mod') && castOn() ? castBan(x) : null;
+    if (cb && x.sc) { var pl = castPlate(x, cb[0]); if (pl) return pl; }   // cast-plate-v1
     if (cb) { var ast = cb[0] === 'goal' ? castAst(x.gn) : ''; return '<div class="fc-m sys ' + x.sys + ' cc-g cc-k-' + cb[0] + (Date.now() - (x.at || 0) > 7000 ? ' cc-gd' : '') + '"><b class="cc-gb">' + cb[1] + '</b><span class="fc-t">' + String(x.html).replace(/^(⚽|😣|🟥|⏸|🏁)\s*/, '') + (ast ? ' · 도움 ' + esc(ast) : '') + '</span></div>'; }   // cast-v1: a banner while pinned and fresh (~7 s), one coloured row in the list
     if (x.sys) return '<div class="fc-m sys ' + x.sys + '"><span class="fc-t">' + x.html + '</span></div>';
     if (x.don) return '<div class="fc-m don' + (x.don >= 30000 ? ' big' : '') + '"><div class="fc-dh">🎁 ' + nickHtml(x.who) + ' <em>' + won(x.don) + '</em></div><span class="fc-t">' + x.html + '</span></div>';
@@ -2577,10 +2823,11 @@
     }
     // jacob ("채팅 올라가는 것도 이상해"): oldest first inside a bottom-pinned box; paint() only appends the new lines
     // and slides the stack up, so nothing already on screen is redrawn, moved or animated again.
-    return '<div class="fc-alw">' + tickHtml() + alertHtml(alertNow()) + gpinHtml() + '</div><div class="fc-list"><div class="fc-rows">' + C.msgs.slice(-60).map(rowHtml).join('') + '</div></div>';
+    return '<div class="fc-alw">' + tickHtml() + alertHtml(alertNow()) + gpinHtml() + '</div><div class="fc-list"><div class="fc-rows">' + roomRows().slice(-60).map(rowHtml).join('') + '</div></div>';
   }
-  function gpinHtml() { var g = C && C.gpin; return g && Date.now() - g.at < 75000 ? msgHtml(g).replace('class="fc-m', 'class="fc-m fc-gpin') : ''; }   // qa522r-v1
+  function gpinHtml() { if (peekNow()) return peekHead(); var g = C && C.gpin; return g && Date.now() - g.at < 75000 ? msgHtml(g).replace('class="fc-m', 'class="fc-m fc-gpin') : ''; }   // qa522r-v1
   function pxPinHtml(ov) { if (C && (C.so || C.over)) return ''; var ng = ''; try { ng = (Y.mods.ybx && Y.mods.ybx.pin && Y.mods.ybx.pin(ov)) || ''; } catch (e) { }   // ng-pin-v1: an open ⚡ 다음 골 window sits on top of the slot (main window: with the 투표/속보 row under it; over the game: one line, theirs first)
+    if (peekNow()) return ng;   // chat-peek-v1: our own poll waits in our room; an open ⚡ window stays, it closes by itself
     var px = ''; try { var x = Y.fcPlus && Y.fcPlus.pinNow(C); px = x ? Y.fcPlus.row(x, ov).replace('class="fc-m', 'class="fc-m pxpin') : ''; } catch (e) { px = ''; }   // pin-v1
     var rd = ''; try { var R0 = C && !tickMode() && C.dqRead, n0 = Date.now(); if (R0 && n0 >= R0.at && n0 < R0.until) rd = '<div class="fc-m sys pxpin dqread' + (ov ? ' px pxone' : '') + '"><span class="fc-t">' + R0.html + '</span></div>'; } catch (e) { }   /* dqb2-v1: 비서 reads a big one ~12 s; an open ⚡ window keeps the slot */
     var bd = ''; try { bd = dqBoardHtml(ov); } catch (e) { }   /* dqbd-v1: 오늘 후원 합계 + 골 공약 게이지 (main: always under the pins; over the game: only when the slot is free) */
@@ -2611,11 +2858,11 @@
     var overlay = Y.loadJson('yagobi.overlay', {}) || {};
     c.donlook = tickMode() ? 'tick' : 'row';
     return '<div class="fc-set"><label>채팅 컨셉</label>' + seg('concept', [['', '스트리머'], ['global', '글로벌'], ['gall', '갤러리'], ['away', '응원석'], ['tac', '분석실']]) + '<label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
-      + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']]) + '<label>방송 꾸밈</label>' + seg('cast', [[true, '있음'], [false, '없음']]) + '<label>단골 팬</label>' + seg('regs', [[true, '있음'], [false, '없음']]) + '<label>팬과 감독 (예언 같이 걸기·약속 후원·반응)</label>' + seg('sys', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 선수 기록 (FM 위 채팅 창 · 팀 기록 한 줄과 평점)</label>' + seg('pp', [[true, '있음'], [false, '없음']])
+      + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>상대 팬 방 엿보기 (우리 골 뒤 20초쯤, 상대 팬이 있음일 때)</label>' + seg('peek', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']]) + '<label>방송 꾸밈</label>' + seg('cast', [[true, '있음'], [false, '없음']]) + '<label>단골 팬</label>' + seg('regs', [[true, '있음'], [false, '없음']]) + '<label>팬끼리 수다 (서로 대답·늦게 온 사람·지난 맞대결·다음 경기)</label>' + seg('real', [[true, '있음'], [false, '없음']]) + '<label>공 따라 외치기</label>' + seg('ball', [[true, '있음'], [false, '없음']]) + '<label>팬과 감독 (예언 같이 걸기·약속 후원·반응)</label>' + seg('sys', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 선수 기록 (FM 위 채팅 창 · 팀 기록 한 줄과 평점)</label>' + seg('pp', [[true, '있음'], [false, '없음']]) + '<label>감독 한마디 단추 (FM 위 채팅 창 아래 · 한 번 눌러 말하기, 투표 열기, 공약)</label>' + seg('play', [[true, '있음'], [false, '없음']])
       + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']])
       + '<label>후원·구독 알림</label>' + seg('donlook', [['tick', '위쪽 띠(기본)'], ['row', '예전처럼 채팅 안에']])
       + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])
-      + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>게임 화면 위 채팅</label>' + (function () { var a = overlay.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + (overlay.look === 'c' ? '<span>최근 2줄</span>' : seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [24, '24줄'], [28, '28줄']])) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
+      + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>FM 위 채팅 글씨</label>' + seg('fs', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']]) + '<label>게임 화면 위 채팅</label>' + (function () { var a = overlay.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + (overlay.look === 'c' ? '<span>최근 2줄</span>' : seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [24, '24줄'], [28, '28줄']])) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
   }
   function paint() {
     var boxes = document.querySelectorAll('[data-fc]'); if (!boxes.length || !C) return;
@@ -2642,17 +2889,17 @@
     fitBody(body);
     if (C.tab !== 'chat') return false;
     var rows = body.querySelector('.fc-rows'), list = body.querySelector('.fc-list'), alw = body.querySelector('.fc-alw'); if (!rows || !list || !alw) return false;
-    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.querySelectorAll('.fc-al,.fc-gpin').forEach(function (x) { x.remove(); }); alw.insertAdjacentHTML('beforeend', alertHtml(a) + gpinHtml()); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
+    var pk = peekNow(), M = roomRows(), a = alertNow(), gp = !pk && C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp + (pk ? '|pk' + pk.id : ''); if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.querySelectorAll('.fc-al,.fc-gpin').forEach(function (x) { x.remove(); }); alw.insertAdjacentHTML('beforeend', alertHtml(a) + gpinHtml()); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
     tickPaint(alw);
     pxPinPaint();   // pin-v1
     try { if (!tickMode()) dqRelPaint(rows); } catch (e) { }
     // ov-rows-v1 (오버레이 업그레이드 12-13): the window over FM keeps only the rows it can show plus a few to scroll back (at least 30) instead of 60
     var CAP = IS_OV ? Math.max(30, Math.min(60, Math.ceil((list.clientHeight || 0) / 16) + 10)) : 60;
     var lastEl = rows.lastElementChild, last = lastEl ? +lastEl.getAttribute('data-mid') || 0 : 0;
-    var rk = String(C.id || '') + '|' + (C.startAt || '') + '|' + ((C.prev && C.prev.varRev) || 0), top = C.msgs.length ? (C.msgs[C.msgs.length - 1].id || 0) : 0;   // qa522i-v1: a new room (ids start again) repaints
-    if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = C.msgs.slice(-CAP).map(rowHtml).join(''); return true; }
-    var add = C.msgs.filter(function (x) { return (x.id || 0) > last; }); if (!add.length) return true;
-    if (add.length > 40 || (last && !C.msgs.some(function (x) { return x.id === last; }) && C.msgs.length && C.msgs[0].id > last + 60)) { rows.innerHTML = C.msgs.slice(-CAP).map(rowHtml).join(''); return true; }
+    var rk = String(C.id || '') + '|' + (C.startAt || '') + '|' + ((C.prev && C.prev.varRev) || 0) + (pk ? '|pk' + pk.id : ''), top = M.length ? (M[M.length - 1].id || 0) : 0;   // qa522i-v1: a new room (ids start again) repaints
+    if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = M.slice(-CAP).map(rowHtml).join(''); return true; }
+    var add = M.filter(function (x) { return (x.id || 0) > last; }); if (!add.length) return true;
+    if (add.length > 40 || (last && !M.some(function (x) { return x.id === last; }) && M.length && M[0].id > last + 60)) { rows.innerHTML = M.slice(-CAP).map(rowHtml).join(''); return true; }
     if (body.closest && body.closest('.view:not(.on)')) { rows.insertAdjacentHTML('beforeend', add.map(rowHtml).join('')); while (rows.children.length > CAP) rows.removeChild(rows.firstElementChild); return true; }   // sw-cv: no layout reads in a hidden room
     var h0 = rows.offsetHeight, up = list.scrollTop < -4;
     rows.insertAdjacentHTML('beforeend', add.map(function (x) { return rowHtml(x).replace('class="fc-m fcs', 'class="fc-m fcnew'); }).join(''));
@@ -2693,7 +2940,7 @@
     if (t.hasAttribute('data-fcgear')) { if (C) C.setOpen = !C.setOpen; setPaint(); redraw(); return; }
     var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval');
     if (k === 'donlook') { if ((v === 'tick') !== tickMode()) { localStorage.setItem(TICK_KEY, v); tickSwitch(); } return; }
-    if (k === 'heat') setCfg('troll', v !== 'mild'); setCfg(k, k === 'speed' || k === 'heat' || k === 'concept' ? v : k === 'ovn' ? +v : v === 'true' || v === '1'); if (k === 'me' && v === 'true') setTimeout(function () { var i = document.querySelector('[data-fcin]'); if (i) i.focus(); }, 80);
+    if (k === 'heat') setCfg('troll', v !== 'mild'); setCfg(k, k === 'speed' || k === 'heat' || k === 'concept' || k === 'fs' ? v : k === 'ovn' ? +v : v === 'true' || v === '1'); if (k === 'me' && v === 'true') setTimeout(function () { var i = document.querySelector('[data-fcin]'); if (i) i.focus(); }, 80);
     if (k === 'on' && v === '1') { C = null; try { tick(Y.state.data); } catch (er) { } }
     setPaint();
     redraw();
@@ -2708,10 +2955,14 @@
     any: ['감독님 말씀 ㅇㅈ', 'ㅋㅋㅋㅋ 감독님', '감독님 오늘 텐션 좋으시네', '감독님 채팅 칠 시간에 작전 ㅋㅋㅋ', '2222', '감독님 화이팅', 'ㄹㅇ', '명언 나왔다'],
     troll: ['감독 사칭 아님? ㅋㅋ', '채팅 칠 시간에 전술이나 짜셈 ㅋㅋ', '감독님 경질 전에 한마디 ㅋㅋ']
   };
-  function userSay(text) {
-    if (!C || !text) return; var c = cfg(), now = Date.now();
+  // chat-play-v1: the manager's own line alone (the say buttons of the chat over the game bring their own answers, mod-fcplay.js)
+  function meLine(text) {
+    if (!C || !text) return false; var c = cfg(), now = Date.now();
     var me = C.roster.filter(function (r) { return r.staff === 'me'; })[0]; if (!me) { me = { per: 'me', nick: c.nick, staff: 'me', w: 0 }; C.roster.push(me); } me.nick = c.nick;
-    C.msgs.push({ who: me, html: esc(text), at: now, t: C.snap ? C.snap.min : 0, id: C.mid = (C.mid || 0) + 1 }); C.total++; feed(); paint();
+    C.msgs.push({ who: me, html: esc(text), at: now, t: C.snap ? C.snap.min : 0, id: C.mid = (C.mid || 0) + 1 }); C.total++; feed(); paint(); return true;
+  }
+  function userSay(text) {
+    if (!meLine(text)) return; var c = cfg(), now = Date.now();
     if (C.so || C.over) return;
     var first = !C.meSaid; C.meSaid = (C.meSaid || 0) + 1;
     var kind = /[?？]$/.test(text) ? 'q' : /교체|바꿔|빼|넣어/.test(text) ? 'sub' : /가즈아|화이팅|파이팅|이기|가자|할 수 있/.test(text) ? 'hype' : 'any';
@@ -2735,20 +2986,24 @@
     return '축구 경기 생중계를 보는 팬 채팅창의 짧은 채팅 대사를 써. 오늘 우리 팀은 ' + cs + ', 상대는 ' + opp + ' (' + (home ? '홈' : '원정') + ').\n'
       + '채팅하는 사람 종류: jjin(찐팬, 무조건 응원), troll(분탕, 장난스럽게 반대로 말하고 놀림. 욕설·혐오·비하 절대 금지), rival(상대 팀 팬), tac(훈수 두는 전술가), doom(비관러), stat(숫자 좋아함), newb(축구 뉴비, 엉뚱한 질문), old(오래된 올드팬), joke(야식·회사 드립러).\n'
       + '상황: kick(경기 시작), goal(우리 골), conc(우리 실점), half(하프타임), late(막판 접전), ftW(승리 종료), ftL(패배 종료), idle(평소 잡담).\n'
-      + '규칙: 한 줄은 2~25자, 실제 인터넷 생방송 채팅처럼 짧고 구어체로(ㅋㅋ, ㄷㄷ, ㅠ 같은 표현 OK). 실존 인물 이름·욕설·정치·혐오 표현 금지. {g}는 득점자, {s}는 점수, {o}는 상대 팀, {c}는 우리 팀 자리표시자로 쓸 수 있어.\n'
+      + '규칙: 한 줄은 2~25자, 실제 인터넷 생방송 채팅처럼 짧고 구어체로(ㅋㅋ, ㄷㄷ, ㅠ 같은 표현 OK). 실존 인물 이름·욕설·정치·혐오 표현 금지. {g}는 득점자, {s}는 점수, {o}는 상대 팀, {c}는 우리 팀 자리표시자로 쓸 수 있어. 대사는 나중에 나가니까 점수는 꼭 {s}로만 쓰고 "1대0"처럼 숫자로 적지 마. 0.05 같은 소수나 "슛당 몇 골" 같은 계산은 쓰지 마.\n'
       + 'JSON만 답해: {"lines":{"jjin":{"kick":[..],"goal":[..],"conc":[..],"half":[..],"late":[..],"ftW":[..],"ftL":[..],"idle":[..]},"troll":{..},"rival":{..},"tac":{..},"doom":{..},"stat":{..},"newb":{..},"old":{..},"joke":{..}}} 각 칸 3~6줄.';
   }
+  // memo-v1: the regulars remember the season (시즌 수첩). Two or three lines may look back; the rest stay about today.
+  var memoTry = 0;
+  function memoText(A, d) { var t = A.memo ? A.memo(d, 8) : ''; return t ? '\n' + t + '\n(팬들도 이 일을 기억해. idle, half, ftW, ftL 가운데 두세 줄만 이 일을 짧게 떠올리고, 나머지는 평소처럼 써.)' : ''; }
   function aiAsk(d, m, mh) {
     var A = aiApi(d); if (!A || !d.gameDate) return; var id = aiKey(m.date || d.gameDate, mh ? m.away : m.home); C.aiId = id;
     if (A.get(d, id)) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;   // v5.24 AI 강도
-    var opp = mh ? m.away : m.home; A.ask(d, id, aiTask(opp, mh, C.ctx.cs), '[오늘 경기] ' + (m.home || '') + ' vs ' + (m.away || '') + ' · ' + (m.comp || '') + '\n[우리 순위] ' + ((d.status || {}).position || '?') + '위 · 최근 ' + ((d.status || {}).form || ''), '💬 팬 채팅 대사');
+    var opp = mh ? m.away : m.home; A.ask(d, id, aiTask(opp, mh, C.ctx.cs), '[오늘 경기] ' + (m.home || '') + ' vs ' + (m.away || '') + ' · ' + (m.comp || '') + '\n[우리 순위] ' + ((d.status || {}).position || '?') + '위 · 최근 ' + ((d.status || {}).form || '') + memoText(A, d), '💬 팬 채팅 대사');
   }
   // The day before (or the day of) a match, ask early so the lines are ready at kick-off.
   function aiPre(d) {
     var A = aiApi(d), nx = d && (d.next || [])[0]; if (!A || !nx || !nx.date || !d.gameDate || !cfg().on) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;
     var dd = Math.round((Date.parse(nx.date) - Date.parse(d.gameDate)) / 864e5); if (!(dd >= 0 && dd <= 1)) return;
     var id = aiKey(nx.date, nx.opp); if (A.get(d, id)) return;
-    A.ask(d, id, aiTask(nx.opp, !!nx.home, shortName(Y.myTeamName ? Y.myTeamName(d) : d.club)), '[다음 경기] ' + nx.date + ' vs ' + nx.opp + ' · ' + (nx.comp || ''), '💬 팬 채팅 대사');
+    if (!Y.mods.memo && !memoTry) { memoTry = 1; Y.loadMod('recq', function () { Y.loadMod('memo'); }); return; }   // the next tick asks, with the notebook
+    A.ask(d, id, aiTask(nx.opp, !!nx.home, shortName(Y.myTeamName ? Y.myTeamName(d) : d.club)), '[다음 경기] ' + nx.date + ' vs ' + nx.opp + ' · ' + (nx.comp || '') + memoText(A, d), '💬 팬 채팅 대사');
   }
   // ht-ai-v1 (패치 ③ C5): AI 강도 '풍부' only. At half-time ask the person's AI once more, with the first half in it
   // (score, scorers, xG, shots, cards), for the second half's lines. One request a match; the answer replaces those
@@ -2769,14 +3024,14 @@
   function aiHtLoad(d) {
     if (!C.aiHtId || C.aiHtOk || Date.now() - (C.aiHtAt || 0) < 8000) return; C.aiHtAt = Date.now(); var A = aiApi(d); if (!A) return; var g = A.get(d, C.aiHtId); if (!g || !g.o || !g.o.lines) return;
     var n = 0, out = C.ai ? C.ai : {}; Object.keys(g.o.lines).forEach(function (per) { if (!PER[per]) return; var P = g.o.lines[per] || {}; out[per] = out[per] || {};
-      SITS_HT.forEach(function (sit) { var a = (Array.isArray(P[sit]) ? P[sit] : []).map(function (t) { return String(t || '').trim(); }).filter(function (t) { return t.length >= 2 && t.length <= 60; }).slice(0, 8); if (a.length) { out[per][sit] = a; n += a.length; } }); });
+      SITS_HT.forEach(function (sit) { var a = aiClean(Array.isArray(P[sit]) ? P[sit] : []); if (a.length) { out[per][sit] = a; n += a.length; } }); });
     C.aiHtOk = 1; if (n >= 10) C.ai = out;
   }
   function aiLoad(d) {
     try { aiHtLoad(d); } catch (e) { }
     if (C.ai || !C.aiId) return; var A = aiApi(d); if (!A) return; var g = A.get(d, C.aiId); if (!g || !g.o || !g.o.lines) return;
     var out = {}, n = 0; Object.keys(g.o.lines).forEach(function (per) { if (!PER[per]) return; var P = g.o.lines[per] || {}; out[per] = {};
-      SITS_AI.forEach(function (sit) { var a = (Array.isArray(P[sit]) ? P[sit] : []).map(function (t) { return String(t || '').trim(); }).filter(function (t) { return t.length >= 2 && t.length <= 60; }).slice(0, 8); if (a.length) { out[per][sit] = a; n += a.length; } }); });
+      SITS_AI.forEach(function (sit) { var a = aiClean(Array.isArray(P[sit]) ? P[sit] : []); if (a.length) { out[per][sit] = a; n += a.length; } }); });
     if (n >= 10) C.ai = out;
   }
 
@@ -2918,7 +3173,7 @@
   //   a season of ~50 matches: League Two minnow ≈ 4.5M · Championship mid-table ≈ 10M · Premier League giant ≈ 22M
   var SHOP = [
     { cat: 'chat', name: '💬 채팅창 테마', items: [['base', '기본', 0], ['glass', '다크 글래스', 300000], ['neon', '네온 사인', 600000], ['crt', '레트로 CRT', 600000], ['club', '클럽 컬러', 1500000], ['gold', '골드 VIP', 2800000], ['aurora', '오로라', 6000000], ['holo', '홀로그램', 14000000], ['diamond', '다이아몬드', 110000000], ['paper', '신문지', 400000], ['mint', '민트 소다', 450000], ['sunset', '노을', 1000000], ['pixel', '픽셀 아케이드', 1200000], ['ice', '아이스', 1800000], ['stadium', '전광판', 3000000], ['royal', '로열 퍼플', 5000000], ['matrix', '매트릭스', 11000000]] },
-    { cat: 'title', name: '🎖 감독 칭호', note: '채팅 아래에 붙고, 팬들이 이 칭호로 불러요 · 🎟 한정은 조건을 채운 날에만 살 수 있어요', items: [['base', '감독', 0, '🧢'], ['tactic', '전술 장인', 300000, '🧠'], ['escape', '강등 탈출 장인', 300000, '🧯'], ['youth', '유스 아버지', 300000, '🌱'], ['wall', '짠물 수비 장인', 400000, '🧱'], ['promo', '승격 청부사', 600000, '🚀'], ['roman', '낭만 축구', 900000, '🎻'], ['prof', '교수님', 1800000, '🎓'], ['iron', '강철 멘탈', 2200000, '🛡'], ['magic', '마법사', 2800000, '🪄'], ['giant', '거인 사냥꾼', 4000000, '🗡'], ['king', '우승 청부사', 9000000, '🏆'], ['legend', '명장', 55000000, '🌟'], ['goat', '살아있는 전설', 120000000, '🐐'], ['final', '결승의 사나이', 2500000, '🏆', 'final'], ['euro', '유럽의 밤', 1800000, '🌍', 'euro'], ['loyal', '50경기 동행', 1200000, '🤝', 'm50'], ['hype', '흥행 보증수표', 3000000, '💸', 'bigday'], ['veteran', '3시즌 베테랑', 6000000, '🎖️', 's3']] },
+    { cat: 'title', name: '🎖 감독 칭호', note: '채팅 아래에 붙고, 팬들이 이 칭호로 불러요 · 🎟 한정은 조건을 채운 날에만 살 수 있어요', items: [['base', '감독', 0, '🧢'], ['tactic', '전술 장인', 300000, '🧠'], ['escape', '강등 탈출 장인', 300000, '🧯'], ['youth', '유스 아버지', 300000, '🌱'], ['wall', '짠물 수비 장인', 400000, '🧱'], ['promo', '승격 청부사', 600000, '🚀'], ['roman', '낭만 축구', 900000, '🎻'], ['prof', '교수님', 1800000, '🎓'], ['iron', '강철 멘탈', 2200000, '🛡'], ['magic', '마법사', 2800000, '🪄'], ['giant', '거인 사냥꾼', 4000000, '🗡'], ['king', '우승 청부사', 9000000, '🏆'], ['legend', '명장', 55000000, '🌟'], ['goat', '살아있는 전설', 120000000, '🐐'], ['final', '결승의 승부사', 2500000, '🏆', 'final'], ['euro', '유럽의 밤', 1800000, '🌍', 'euro'], ['loyal', '50경기 동행', 1200000, '🤝', 'm50'], ['hype', '흥행 보증수표', 3000000, '💸', 'bigday'], ['veteran', '3시즌 베테랑', 6000000, '🎖️', 's3']] },
     { cat: 'goal', name: '⚽ GOAL 연출', items: [['base', '기본', 0], ['fire', '불꽃', 500000], ['slash', '사선 슬래시', 700000], ['neon', '사이버 네온', 900000], ['pixel', '8비트', 900000], ['flash', '카메라 플래시', 1000000], ['bolt', '번개', 2200000], ['scarf', '머플러 웨이브', 3000000], ['sakura', '벚꽃', 3500000], ['fwork', '불꽃놀이', 4000000], ['cards', '카드섹션', 5000000], ['space', '우주', 13000000], ['gold', '황금 트로피', 14000000], ['dragon', '드래곤', 60000000], ['phoenix', '황금 불사조', 130000000]] },
     { cat: 'horn', name: '📯 골 사운드', note: '우리 골이 들어가면 울려요 (소리 설정을 따라요)', items: [['base', '없음', 0], ['horn', '경적', 350000], ['crowd', '함성', 900000], ['fanfare', '8비트 팡파르', 1200000], ['bells', '승리의 종', 3500000], ['orch', '오케스트라', 15000000]] },
     { cat: 'emote', name: '😆 응원 이모티콘', note: '산 팩은 팬들이 채팅에서 써요', multi: true, items: [['cheer', '응원 팩', 300000, ['🔥 가즈아', '📣 함성', '🧣 머플러']], ['boss', '감독 팩', 400000, ['🧠 수읽기', '🎯 교체 적중', '🧯 강등 탈출']], ['meme', '밈 팩', 600000, ['🍿 팝콘각', '🛌 침대축구', '🚌 버스 주차']], ['local', '동네 사랑 팩', 1500000, ['🏟 우리 동네', '🍺 펍 응원', '🚂 원정 열차']], ['record', '기록 팩', 3500000, ['📈 연승', '🧤 클린시트', '🎩 해트트릭']], ['legend', '레전드 팩', 50000000, ['🐐 GOAT', '👑 왕조', '🌟 전설']]] },
@@ -3097,9 +3352,9 @@
     FLG('tifo', 'padding:9px 10px!important;font-size:15px!important;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.35) 48%,transparent 58%) -200% 0/200% 100% no-repeat,linear-gradient(180deg,color-mix(in srgb,var(--acc,#e5484d) 85%,#fff),var(--acc,#e5484d) 50%,color-mix(in srgb,var(--acc,#e5484d) 70%,#000));color:#fff;letter-spacing:.12em;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 12px rgba(255,255,255,.5);border:2px solid #fde68a;box-shadow:0 0 22px rgba(253,230,138,.5);transform-origin:top;animation:ymSweep 3s ease-in-out infinite,ymWave 2.4s ease-in-out infinite');
 
     // ── card frames (album / deck) and deck backgrounds ──
-    r += 'body.ysk-cframe-ruby .ycard{box-shadow:0 0 0 2px #e11d48,0 0 12px rgba(225,29,72,.5)}';
-    r += 'body.ysk-cframe-fire .ycard{box-shadow:0 0 0 2px #f97316,0 -4px 14px #ff4500,0 0 26px rgba(255,140,0,.5);animation:ymFireB 1s ease-in-out infinite alternate}';
-    r += 'body.ysk-cframe-prism .ycard{animation:ymPrism 3s linear infinite}';
+    r += 'body.ysk-cframe-ruby :is(.ycard,.yfc){box-shadow:0 0 0 2px #e11d48,0 0 12px rgba(225,29,72,.5)}';
+    r += 'body.ysk-cframe-fire :is(.ycard,.yfc){box-shadow:0 0 0 2px #f97316,0 -4px 14px #ff4500,0 0 26px rgba(255,140,0,.5);animation:ymFireB 1s ease-in-out infinite alternate}';
+    r += 'body.ysk-cframe-prism :is(.ycard,.yfc){animation:ymPrism 3s linear infinite}';
     r += 'body.ysk-dbg-chalk #view-deck.on{background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.05),transparent 70%),#1f2d27;box-shadow:inset 0 0 0 8px #6b4a2b}';
     r += 'body.ysk-dbg-rain #view-deck.on{background:repeating-linear-gradient(105deg,rgba(148,163,184,.08) 0 1px,transparent 1px 14px),linear-gradient(180deg,#111827,#0b1220);animation:ymRainBg .6s linear infinite}';
     r += 'body.ysk-dbg-aurora #view-deck.on{background:radial-gradient(ellipse at 20% 0,rgba(45,212,191,.3),transparent 50%),radial-gradient(ellipse at 80% 5%,rgba(168,85,247,.28),transparent 50%),linear-gradient(180deg,#081620,#0b0f1d);background-size:200% 100%,200% 100%,auto;animation:ymAur 8s ease-in-out infinite alternate}';
@@ -3188,7 +3443,7 @@
     // banner · 은하 티포
     r += 'body.ysk-flag-cosmic ' + L + ' .card.fc .fc-body::before,.sh-fl.ysk-flag-cosmic b{padding:10px!important;font-size:15px!important;background:radial-gradient(circle,#fff 0 1px,transparent 1.6px) 0 0/16px 16px,radial-gradient(ellipse at 50% 0,rgba(240,171,252,.6),transparent 70%),linear-gradient(90deg,#1e1036,#312e81,#1e1036);color:#fff;letter-spacing:.14em;text-shadow:0 0 10px #fde68a,0 0 20px #a855f7;border:2px solid transparent;border-image:linear-gradient(90deg,#fde68a,#f0abfc,#67e8f9,#fde68a) 1;animation:ymWave 2.4s ease-in-out infinite,yxStar 8s linear infinite}' + K + 'yxStar{to{background-position:-160px 0,0 0,0 0}}';
     // card frame · 오라, deck · 명예의 전당
-    r += 'body.ysk-cframe-myst .ycard{animation:ymPrism 1.4s linear infinite,yxAura 2s ease-in-out infinite}' + K + 'yxAura{50%{filter:drop-shadow(0 0 14px rgba(255,255,255,.7))}}';
+    r += 'body.ysk-cframe-myst :is(.ycard,.yfc){animation:ymPrism 1.4s linear infinite,yxAura 2s ease-in-out infinite}' + K + 'yxAura{50%{filter:drop-shadow(0 0 14px rgba(255,255,255,.7))}}';
     r += 'body.ysk-dbg-myst #view-deck.on{background:radial-gradient(ellipse at 50% -10%,rgba(253,230,138,.4),transparent 50%),repeating-linear-gradient(90deg,rgba(253,230,138,.06) 0 2px,transparent 2px 120px),radial-gradient(circle,rgba(253,230,138,.7) 0 1px,transparent 1.6px) 0 0/40px 40px,linear-gradient(180deg,#1a1205,#06040f);animation:yxStarD 20s linear 1}' + K + 'yxStarD{to{background-position:0 0,0 0,0 -400px,0 0}}';
     var st = document.createElement('style'); st.id = 'ysk-myst'; st.textContent = r; document.head.appendChild(st);
   })();
@@ -3210,7 +3465,7 @@
     else if (/챔피언스 ?리그|champions league/i.test(c)) { f = 1.8; lab = '챔피언스리그'; }
     else if (/유로파|europa/i.test(c)) { f = 1.5; lab = '유로파리그'; } else if (/컨퍼런스|conference/i.test(c)) { f = 1.4; lab = '컨퍼런스리그'; }
     else if (/fa ?컵|fa cup|에프에이/i.test(c)) { f = 1.3; lab = 'FA컵'; } else if (/트로피|trophy/i.test(c)) { f = 0.8; lab = '트로피 대회'; }
-    else if (/리그 ?컵|efl cup|카라바오|carabao/i.test(c)) { f = 1.1; lab = '리그컵'; } else if (/컵|cup|pokal|copa|coppa|coupe/i.test(c)) { f = 1.2; lab = '컵 대회'; }
+    else if (/리그 ?컵|efl cup|카라바오|carabao/i.test(c)) { f = 1.1; lab = '리그컵'; } else if (/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|pokal|copa|coppa|coupe/i.test(c)) { f = 1.2; lab = '컵 대회'; }
     else if (/플레이오프|play-?off/i.test(c + st)) { f = 1.6; lab = '플레이오프'; }
     var r = /준결승|semi/i.test(st) ? [1.5, '준결승'] : /결승|final/i.test(st) && !/준|quarter|semi/i.test(st) ? [2.5, '결승'] : /8강|quarter/i.test(st) ? [1.2, '8강'] : [1, ''];
     return { f: f, lab: lab, r: r[0], rlab: r[1] };
@@ -3258,6 +3513,9 @@
     return null;
   }
   function big6Opp() { var B = big6(), d = Y.state && Y.state.data; if (!B || !C || !d) return null; var op = (d.table || []).filter(function (r) { return !r.mine && (shortName(r.team) === C.ctx.os || r.team === C.ctx.os); })[0]; return op && B.teams.indexOf(op.team) >= 0 ? { team: op.team, pos: op.pos, src: B.src, all: B.teams } : null; }
+  // club-stall-v1 (jacob 12-26): a win and a loss are 60 points of the match pay further apart. What a win adds and a loss takes is
+  // weighed by the chance of each (the same table odds as econPW), so over a season the total stays where it was.
+  function econSwing(s, pW) { var w = RW(s); if (!w) return 0; var pD = Math.max(0.16, 0.28 - Math.abs(pW - 0.42) * 0.2), pL = Math.max(0.08, 1 - pW - pD); return w > 0 ? 0.6 * pL / (pW + pL) : -0.6 * pW / (pW + pL); }
   function econRB(s, pW) { return RW(s) > 0 ? 0.3 * (1 - pW) : RW(s) < 0 ? 0 : 0.15 * (1 - pW); }   // a draw an underdog fought for is worth more
   // 🧮 gifts during the match are an advance on the match money: never more than the score right now would pay
   function donRoom() {
@@ -3323,7 +3581,7 @@
       if (!(Y.crOtherGen && Y.crOtherGen(Y.state && Y.state.data, C.id)) && ((FC.paid && FC.paid[C.id]) || (sh.last && sh.last.id === C.id)) || (l0 && sh.last && Date.now() - (sh.last.at || 0) < 6 * 3600000 && l0.day === pd && l0.opp === C.ctx.os && l0.sc === s.us + '-' + s.ts)) { C.settled = 1; try { fcLog('settle: already paid ' + C.id); } catch (e) { } return; } } catch (e) { }
     C.settled = 1;
     try { FC.paid = FC.paid || {}; FC.paid[C.id] = Date.now(); FC.pres = FC.pres || {}; FC.pres[C.id] = RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd'; if (Object.keys(FC.pres).length > 520) Object.keys(FC.pres).forEach(function (k) { if (!FC.paid[k]) delete FC.pres[k]; });   /* edge-v1 */ var pk = Object.keys(FC.paid); if (pk.length > 500) pk.sort(function (a, b) { return FC.paid[a] - FC.paid[b]; }).slice(0, pk.length - 500).forEach(function (k) { delete FC.paid[k]; }); } catch (e) { }   // replay-v1: remember settled matches per save
-    var res = RW(s) > 0 ? 1.05 : RW(s) < 0 ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * res * gl / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
+    var res = RW(s) > 0 ? 1.05 : RW(s) < 0 ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, s.us || 0), total = Math.round(C.econ.T * (res * gl + econSwing(s, econPW())) / 1000) * 1000, got = C.donSum || 0, add = Math.max(0, total - got);
     // 🏆 jacob: a result bonus on top (win 15%, draw 5%, loss nothing); the base above leans less on the result to keep the season total
     var pW = econPW(), xr = RW(s) > 0 ? xiRatio(s) : 0, b6 = RW(s) > 0 && !/친선/.test(String(C.econ.parts[1] && C.econ.parts[1][2])) ? big6Opp() : null, b6b = b6 ? Math.round(C.econ.T * 0.1 / 1000) * 1000 : 0, gkb = Math.round(C.econ.T * gkBonus(xr) / 1000) * 1000 + b6b, rb = Math.round(C.econ.T * econRB(s, pW) / 1000) * 1000 + gkb; total += rb; add = Math.max(0, total - got);
     // 🔁 the double (jacob): a league win home and away over the same big-6 club in one season, paid on the second win
@@ -3332,7 +3590,8 @@
     sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, club: C.ctx.club || '', sc: s.us + '-' + s.ts, res: RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', home: typeof C.home === 'boolean' ? C.home : (function () { var q = String(C.id || '').split('|'); return q.length >= 3 ? stSide(q, C.ctx.club || '', C.ctx.os) : null; })(), base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: QUIET ? 1 : 0 };
     try { if (C.dqPg && !C.dqPg.done) dqPgEnd(0); } catch (e) { }   /* dqbd-v1: a gauge left open (reload) closes unpaid */
     try { sh.last.dq = C.dqN || 0; sh.last.dqs = C.dqSum || 0; sh.last.dqc = C.dqC || 0; try { var tk = dqTop(); if (tk) sh.last.dqk = tk.n; if (C.dqPg && C.dqPg.hit) sh.last.dqp = 1; } catch (e) { } sh.last.pa = QUIET ? mpay : 0; sh.last.v = 2; } catch (e) { }   // mr-coin-v1: what the result card's coin line reads
-    sh.log = sh.log || [], sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: QUIET ? mpay : add, total: QUIET ? mpay : Math.max(total, got) }); if (sh.log && sh.log.length > 60) sh.log.length = 60;   // coin-bal-v1: logged again (Y코인 부자 · 3시즌 칭호 · m50 · shPerMatch read it)
+    gdSell(sh, s, sea);   // club-goods-v1
+    sh.log = sh.log || [], sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: QUIET ? mpay : add, total: QUIET ? mpay : Math.max(total, got), gd: sh.last.gd ? sh.last.gd.v : undefined }); if (sh.log && sh.log.length > 60) sh.log.length = 60;   // coin-bal-v1: logged again (Y코인 부자 · 3시즌 칭호 · m50 · shPerMatch read it)
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
     try { var aT = achSt(); if (!fr) aT.match = (aT.match || 0) + 1; /* fc-friendly-v1 */ if (!fr) resSync(Y.state && Y.state.data, String(C.id || '').split('|')[0].slice(0, 10)); /* fc-runs-v1 */ if (fr) { } else if (RW(s) > 0) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
@@ -3355,6 +3614,8 @@
     if (!s.v2) { s.v2 = 1; s.earned += 1000000; s.gift = (s.gift || 0) + 1000000; s.wish = s.wish || {}; s.log = s.log || []; s.sea = s.sea || {}; fcSave(true); }   // the bigger shop opens with a present
     if (!s.v3 && !IS_OV) { var nw3 = !!s.nw3; delete s.nw3; s.v3 = Date.now(); s.earned += 2000000; s.gift = (s.gift || 0) + 2000000; s.rev = Date.now(); fcSave(true); if (!nw3) try { if (Y.onNote) Y.onNote('🪙', '상점 새단장 선물 +2,000 ' + CUR.name, '이제 경기가 끝날 때마다 ' + CUR.name + '이 지갑에 바로 들어와요'); } catch (e) { } }   // coin-bal-v1: one gift per shop (main window only)
     if (!IS_OV && !(Y.state && Y.state.data && Y.state.data.archive)) RET_WAVES.forEach(function (w) { if (w[0] !== 'ret4' && !s[w[0]]) shRetire(s, w); });
+    // shop-back-v1: a shop that 7.4.0 tidied hears once that the goods are back
+    if (!IS_OV && s.ret6 && s.ret6.n && !s.ret6.back && !(Y.state && Y.state.data && Y.state.data.archive)) { s.ret6.back = 1; s.rev = Date.now(); fcSave(true); try { if (Y.onNote) Y.onNote('🪙', '정리했던 꾸미기가 상점에 돌아왔어요', '돌려받은 ' + CUR.name + '으로 다시 살 수 있어요'); } catch (e) { } }
     return s;
   }
   // shop-retire-v1: full refund of every retired item this shop owns (paid price when known, else the list price; free · reward items 0)
@@ -3369,8 +3630,10 @@
       var it = shItem(c, id), P = (s.paid || {})[k], pay = P ? +P[0] || 0 : it && it[2] > 0 && !(it[4] && /^(trk|dex|engr):/.test(it[4])) ? (it[6] || it[2]) : 0;
       // ret4 only repairs a paid remnant from a stale window when ret3 recorded zero returns.
       if (renew && (!(s.ret3 && s.ret3.n === 0) || !P || !Number.isSafeInteger(pay) || pay <= 0)) return;
+      if (W[5] === 'paid' && !(pay > 0 && P)) return;
       if (renew && !it) names.push('팀 로고 채팅 꾸미기');
       var keep = !R[c] && RI[k] ? RI[k] : '', kk = keep ? c + '.' + keep : '';   // a folded look-alike → the kept item, free (and not sellable back: paid 0)
+      if (keep === id) { s.paid[k] = [0, now]; n++; v += pay; if (it && names.length < 4) names.push(it[1]); return; }   // save-pen-v1: stays owned and worn
       pay += lvBack(c, id, k);
       if (keep) { if (!s.own[kk]) { s.own[kk] = 1; s.paid = s.paid || {}; s.paid[kk] = [0, now]; } if (s.eq && s.eq[c] === id) s.eq[c] = keep; mg++;
         try { var LX = s.lvx && s.lvx.sk; if (LX && LX[k]) { if (!LX[kk]) { LX[kk] = LX[k]; LX[kk].buy = 1; LX[kk].brs = {}; LX[kk].br = ''; } delete LX[k]; } } catch (e) { } }
@@ -3382,7 +3645,7 @@
     s[W[0]] = { n: n, v: v, at: now, names: names, seen: n ? 0 : 1, why: W[3], mg: mg };
     if (n) { s.rlog = s.rlog || []; s.rlog.unshift({ k: 'retire', v: v, at: now, n: n, full: 1, why: W[3] });   /* ret-why-v1: the new shop's 정리 내역 prints why, not the key 'retire' */ if (s.rlog.length > 30) s.rlog.length = 30;
       if (renew) { Object.assign(s.rlog[0], { wave: W[0], key: 'ovchat.crest', why: W[3], names: names }); return; }
-      try { if (Y.onNote) Y.onNote('🪙', '상점 정리 · 산 값 그대로 돌려받았어요', n + '개 · +' + Math.round(v / CUR.per).toLocaleString('ko-KR') + ' ' + CUR.name + ' (' + W[3] + '를 정리했어요)'); } catch (e) { } }
+      try { if (Y.onNote) Y.onNote('🪙', '상점 정리 · 산 값 그대로 돌려받았어요', n + '개 · +' + Math.round(v / CUR.per).toLocaleString('ko-KR') + ' ' + CUR.name + ' (' + W[3] + (W[0] === 'ret8' ? ', 그대로 쓸 수 있어요)' : '를 정리했어요)')); } catch (e) { } }
     if (renew) return;   // caller commits the wave and the wallet together
     s.rev = now; try { fcSave(true); } catch (e) { }   // shop-tidy-v2b: the other window must not save its older copy over the refund
   }
@@ -3407,8 +3670,26 @@
   var YS_PARTS = ['ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'cap', 'ovother'];
   var YS_PRICES = { bcast: [9000, 2000], sprint: [3400, 750], folio: [3400, 750], orbit: [9000, 2000],
     // ovt-v1 (jacob 12-22 23:22 KST: all five, set 9,000 Y): [set, piece, GOAL plate where it has a price of its own]
-    manga: [9000, 2000], arcade: [9000, 2000], depart: [9000, 2000, 2500], najeon: [9000, 2000, 4900], jersey: [9000, 2000, 2500] };
-  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
+    manga: [9000, 2000], arcade: [9000, 2000], depart: [9000, 2000, 2500], najeon: [9000, 2000, 4900], jersey: [9000, 2000, 2500],
+    // ovt-v2 (jacob 12-23 10:08 KST, picked four more of eight)
+    alley: [9000, 2000], snack: [9000, 2000], bill: [9000, 2000], groovy: [9000, 2000],
+    // ovt-v3 (jacob 12-24 15:15 and 15:49 KST, picked five of thirteen; the fan chat keeps its usual look)
+    crst: [15000, 3400], hanji: [15000, 3400], pure: [15000, 3400], dlab: [15000, 3400], metro: [15000, 3400],
+    // ovt-v4 (jacob 12-24 18:53 KST "셋다 좋다")
+    isle: [15000, 3400], nova: [15000, 3400], fcut: [15000, 3400],
+    // term-set-v1 (jacob 12-26 13:26 KST "중계 세트도 만들기"): goes with the theme claude-term
+    term: [15000, 3400],
+    // occasion-sets-v1 (jacob 12-26 15:05 KST "전부 이대로 만들기"): a rival match and a winter match; mod-compday.js puts them on by itself on those days
+    duel: [9000, 2000], frost: [9000, 2000],
+    // occasion-sets-v2 (jacob 12-26 18:13 KST "둘 다 하기"): a cup final and the first league match of a season
+    medal: [9000, 2000], debut: [9000, 2000],
+    // comp-lux-v1 (jacob 12-26 23:24 KST "전부 이대로 만들기"): go with the themes claude-note and pixel-town
+    note: [15000, 3400], pixel: [15000, 3400],
+    // knit-set-v1 (jacob 12-27 13:30 KST "머플러 한 벌만 먼저"): one knitted scarf in the club's colour
+    knit: [15000, 3400],
+    // docu-set-v1 (jacob 12-27 13:33 KST "이대로 만들기"), card-ticket-v1 (13:47 KST "카드 섹션과 입장권")
+    docu: [15000, 3400], tifo: [15000, 3400], tick: [15000, 3400] };
+  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
   function ysComplete(s, id) { return YS_PARTS.every(function (c) { return !!s.own[c + '.' + id]; }); }
   function ysPaid(s, k) {
     var p = s.own[k] && s.paid && s.paid[k];
@@ -3451,6 +3732,18 @@
     if (c === 'ovset') return ysPaid(s, c + '.' + id) > 0 || !!(s.shop2Links && (s.shop2Links['ovset.' + id] || []).length);
     return ysPaid(s, c + '.' + id) > 0 && !s.own['ovset.' + id] && !ysComplete(s, id);
   }
+  // set-takes-all-v1 (jacob 12-26 18:18 KST "글구 계별쓰다가 모음쓰면 다 그걸로 바뀌게해줘"): what a set draws. Putting a set on takes off the single pieces
+  // in these places, so nothing of another look stays mixed in. mod-shop2.js uses the same list, mod-compday.js follows it for the day looks.
+  var SCENE_SET = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/;
+  function ysCovers(id) {
+    if (!id || id === 'base' || id === 'muk') return [];
+    var c = YS_PARTS.slice();
+    if (SCENE_SET.test(id)) { c.push('fxwin', 'fxcup', 'fxsave'); if (MOM_SET.test(id)) c.push('fxmom'); }
+    else if (!/^(bcast|sprint|folio|orbit)$/.test(id)) c.push('ovchat');   // these dress the fan chat window too
+    return c;
+  }
+  var MOM_SET = /^(isle|nova|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|pure|fcut|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/;   // sets with a MOM scene of their own
+  function ysSolo(eq, id) { return ysCovers(id).filter(function (c) { if (!eq[c] || eq[c] === 'base') return false; eq[c] = 'base'; return true; }); }
   function ysWear(c, id) {
     if (IS_OV || (c !== 'ovset' && YS_PARTS.indexOf(c) < 0) || !fcEnsure()) return false;
     shMerge();
@@ -3461,6 +3754,7 @@
     var oldEq = s.eq, oldRev = s.rev;
     s.eq = Object.assign({}, oldEq);
     s.eq[c] = id;
+    if (c === 'ovset') ysSolo(s.eq, id);
     s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
     if (fcSave(true) === false) { s.eq = oldEq; s.rev = oldRev; return false; }
     shApply();
@@ -3515,6 +3809,15 @@
   // v522 audit (jacob "별 차이가 없어"): a pack's chips look like its tier, so a 전설 pack is not the same orange pill as a 일반 one
   var EMO_T = null; function emoTier(e) { if (!EMO_T) { EMO_T = {}; var g = shCat('emote'); (g ? g.items : []).forEach(function (it) { var t = tierFor(it[6] || it[2])[1]; [].concat(it[3] || []).forEach(function (x) { EMO_T[x] = t; }); }); } return EMO_T[e] || 'c'; }
   function shEmoHtml(e) { var p = String(e).split(' '); return '<i class="fc-emo emo-' + emoTier(e) + '"><u>' + p[0] + '</u>' + esc((C && C.ctx ? C.ctx.cs : '') + ' ' + (p.slice(1).join(' '))) + '</i>'; }
+  // emo-fit-v1 (jacob 12-28 card '여섯 가지 전부'): a bought emote only on a cheer it goes with (our goal, a chance, a win), never on a bare '1111', a question or a sigh,
+  //   small and without the pill or the club's name, and only where the row has room for it
+  var EMO_OK = { goal: /골|득점|해트|가즈아|함성|반짝|폭풍|번개|불꽃|폭죽|GOAT|전설|팝콘|머플러|응원|우리 동네/i, bigU: /가즈아|함성|압박|역습|번개|폭풍|응원|들린다|끝까지/, ftW: /승|축배|왕조|GOAT|전설|메달|트로피|우승|머플러|응원|우리 동네/i }, EMO_NO = /탈출|침대|버스|교체|수읽기|클린|해트|연승/, EMO_P = { goal: 0.3, bigU: 0.14, ftW: 0.28 };
+  function emoFor(sit, tx, who, html) {
+    var re = EMO_OK[sit]; if (!re || !C || !(tx.match(/[가-힣]/g) || []).length || tx.replace(/[^가-힣]/g, '').length < 4 || /[?…ㅠㅜ]|아깝|아까|아쉽|하필|\p{Extended_Pictographic}/u.test(tx + who.nick) || /\p{Extended_Pictographic}\s*$/u.test(html || '') || !chance(EMO_P[sit])) return [];
+    var all = shEmotes(); if (!all.length) return []; var room = 33 - tx.length - String(who.nick || '').length * 0.85, wide = function (e) { return String(e).length * 0.75 + 1 <= room; }, hat = sit === 'goal' && C.snap && C.snap.scorerOK && (C.snap.men || []).some(function (p) { return p && last(p.name) === C.snap.g && +p.goals >= 3; });
+    var ok = all.filter(function (e) { return wide(e) && (/해트/.test(e) ? hat : re.test(e)); }); return ok.length ? ok : sit === 'bigU' ? [] : all.filter(function (e) { return wide(e) && !EMO_NO.test(e); });
+  }
+  function shEmoSay(e) { var p = String(e).split(' '); return ' <i class="fc-emo fc-ems emo-' + emoTier(e) + '"><u>' + p[0] + '</u>' + esc(p.slice(1).join(' ')) + '</i>'; }
   // the skins are classes on <body>; the rules only match inside the 경기 중 screen
   var VOICE_LAST = null;
   // the app may rewrite body.className when it renders; put our skin classes back if they go missing
@@ -3562,7 +3865,7 @@
   function stMark(L, closed) { try { var o = Y.loadJson(SEEN_K, null) || {}, ids = stIds(o); if (o.k !== stKey(L)) o = { k: stKey(L) }; o.shown = 1; if (closed) o.closed = 1; if (L && L.id && ids.indexOf(String(L.id)) < 0) ids.push(String(L.id)); o.ids = ids.slice(-30); Y.saveJson(SEEN_K, o); } catch (e) { } }
   function stClosed(L) { try { var o = Y.loadJson(SEEN_K, null); return !!(o && ((o.k === stKey(L) && o.closed) || (o.k !== stKey(L) && L && L.id && stIds(o).indexOf(String(L.id)) >= 0))); } catch (e) { return false; } }
   var ST_WAIT = 0, HOLD0 = 0, HOLD_ID = '';
-  Y.pmSettleWaiting = function () { try { if (repOn()) return false; /* replay-v2 */ var L = lastSet(); return !!(L && !stOther(L, Y.state && Y.state.data) && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
+  Y.pmSettleWaiting = function () { try { if (QUIET || repOn()) return false; /* tf-old-v1: no 정산 card is coming, so nothing waits for it (it held the transfer posters shut for 6 hours after every match) */ /* replay-v2 */ var L = lastSet(); return !!(L && !stOther(L, Y.state && Y.state.data) && (!stSeen(L) || (ST_WAIT && !stClosed(L))) && Date.now() - L.at < 6 * 3600000 && !document.getElementById('ysk-settle')); } catch (e) { return false; } };
   Y.pmSettleHold = function () { try {   // true while this match's settlement is on its way or waiting to be shown
     if (QUIET || !cfg().on) return false;   /* yc-quiet-v1: no 정산 card is coming, so the result card must not wait for it */ if (document.getElementById('ysk-settle') || Y.pmSettleWaiting()) return true;
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !(m.done || (m.live && (Y.mcMinute ? Y.mcMinute(m) || 0 : 0) >= 90))) { HOLD0 = 0; return false; }
@@ -3600,8 +3903,32 @@
   } catch (e) { } }, 1500);
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-yclog]'); if (!b) return; e.preventDefault(); Y.loadMod('ycoinlog', function () { try { Y.mods.ycoinlog.open(); } catch (er) { } }); });   // ycl-v1
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
+  // comp-day-v1: while a match-day look is on (mod-compday.js) the shop's choice goes to the values that wait, not to what the overlays read.
+  // A choice changed on such a day is the user's word: the day look ends.
+  var DAY_UNDO = 0;
+  function ovDay() { try { return localStorage.getItem('yagobi.comp.now') ? JSON.parse(localStorage.getItem('yagobi.comp.base') || '{}') || {} : null; } catch (e) { return null; } }
+  function ovGet(k) { var b = ovDay(); return b ? b[k] == null ? null : b[k] : localStorage.getItem(k); }
+  function ovPut(k, v) { var b = ovDay(); if (b) { b[k] = v; localStorage.setItem('yagobi.comp.base', JSON.stringify(b)); DAY_UNDO = 1; } else if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+  // the 대회 큰 세트 (comp.all), single competitions (comp.epl …) and 라이벌전, 겨울 경기 as mod-compday.js reads it, per book
+  function compOwn() { try { var d = Y.state && Y.state.data, s = shop(); if (IS_OV || !d || !s || d.archive) return; var was = localStorage.getItem('yagobi.comp.own'), W = s.own || {}, has = !!W['comp.all'], one = Object.keys(W).map(function (k) { var m = /^comp\.(?!all$)([a-z]+)$|^ovset\.(duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick|isle|nova)$/.exec(k), i = m && (m[1] || m[2]); return W[k] && i ? i === 'isle' ? 'epl' : i === 'nova' ? 'ucl' : i : ''; }).filter(Boolean).sort().join(' '); if (!was && !has && !one) return;
+    var o = JSON.parse(was || '{}') || {}, k = shopShared() ? '*' : String(d.career || ''); o.sh = shopShared() ? 1 : 0; o.k = o.k || {}; if (has) o.k[k] = 1; else delete o.k[k]; if (one) (o.o = o.o || {})[k] = one; else if (o.o) delete o.o[k]; var t = JSON.stringify(o); if (t !== was) localStorage.setItem('yagobi.comp.own', t); } catch (e) { } }
+  // goal-turn-v1 (jacob 12-26 15:05 KST "전부 이대로 만들기"): the owned goal scenes the user picked (shop().turn) take turns, one step after each goal of ours.
+  // The step waits until the scene of this goal is over. Wearing a scene that is not in the list, or none, stops it. Free.
+  var TURN = { key: '', n: 0, at: 0 }, TURN_WAIT = 15000;
+  function turnList(s) { return (s && Array.isArray(s.turn) ? s.turn : []).filter(function (id) { return shItem('ovgoal', id) && shOwn('ovgoal', id); }); }
+  function turnOn(s) { s = s || shop(); var L = turnList(s); return L.length > 1 && L.indexOf(s.eq && s.eq.ovgoal) >= 0; }
+  function turnTick(d) {
+    var m = d && d.liveMatch && d.liveMatch.match; if (IS_OV || !m || !FC || d.archive) return;
+    var key = [m.date, m.home, m.away].join('|'), us = m.mineHome != null ? !!m.mineHome : m.home === d.club, n = +(us ? m.hs : m.as) || 0;
+    if (TURN.key !== key) { TURN = { key: key, n: n, at: 0 }; return; }
+    if (n > TURN.n && m.live && !m.done) TURN.at = Date.now() + TURN_WAIT;
+    TURN.n = n; if (!TURN.at || Date.now() < TURN.at) return; TURN.at = 0;
+    var s = shop(); if (!turnOn(s)) return;
+    var L = turnList(s); s.eq.ovgoal = L[(L.indexOf(s.eq.ovgoal) + 1) % L.length]; fcSave(true); shApply();
+    try { if (Y.mods.infmset && Y.mods.infmset.wornChanged) Y.mods.infmset.wornChanged(); } catch (e) { }
+  }
   function shApply() {
-    var b = document.body; if (!b || !FC) return;
+    var b = document.body; if (!b || !FC) return; compOwn();
     var ovChanged = false, worn = shop(), eq = worn && worn.eq || {};
     // A refunded bundle can leave references to its pieces in older presets. Never mirror them.
     if (!IS_OV) Object.keys(eq).forEach(function (c) {
@@ -3617,7 +3944,7 @@
     if (!IS_OV) {
       if (keep.indexOf('ysk-paper-margin') >= 0) shPaperDate(Y.state && Y.state.data);
       else if (shPaperDay !== null) { shPaperDay = null; b.style.removeProperty('--ys-paper-day'); }
-      if ((capLook === 'rule' || keep.some(function (k) { return /^ysk-(album-index|paper-margin|flg-stitch|ovchat-sidelight|ovfjc-margin)$/.test(k); })) && !document.getElementById('ysWearCss')) {
+      if ((capLook === 'rule' || keep.some(function (k) { return /^ysk-(album-(index|cloth|passport)|paper-(margin|ink|green)|flg-stitch|ovchat-sidelight|ovfjc-margin|cback-(dan|knit|star)|cpack-(chest|milk)|ccase-(acryl|lamp)|troom-(books|bank)|nplate-(china|neon)|htb-note|nxc-board)$/.test(k); })) && !document.getElementById('ysWearCss')) {
         var sw = document.createElement('link'); sw.id = 'ysWearCss'; sw.rel = 'stylesheet';
         sw.href = '/v6-shop2-wear.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(sw);
       }
@@ -3630,14 +3957,18 @@
     if (!IS_OV) {
       try {
         ovp = ovp.filter(function (w) { var p = w.split('-'); return !ysItem(p[0], p[1]) || shOwn(p[0], p[1]); });   // Fable c22: a refunded set/piece never stays worn
-        var ovs = ovp.join(' '), prevOv = localStorage.getItem('yagobi.ovparts');
+        var ovs = ovp.join(' '), prevOv = ovGet('yagobi.ovparts');
         if (prevOv !== ovs && (ovs || prevOv != null || YS_PARTS.some(function (cat) { return eq[cat] === 'base'; }))) {
-          localStorage.setItem('yagobi.ovparts', ovs); ovChanged = true;
+          ovPut('yagobi.ovparts', ovs); ovChanged = true;
         }
       } catch (e) { }
       try {   // momentfx-v1: what app.js reads. Only owned scenes, never one that is only tried on.
-        var fxw = [['fxwin', 'win'], ['fxcup', 'cup'], ['fxmom', 'mom'], ['fxsave', 'save']].filter(function (x) { var v = eq[x[0]]; return v && v !== 'base' && shItem(x[0], v) && shOwn(x[0], v); }).map(function (x) { return x[1] + '-' + eq[x[0]]; }).join(' ');
-        if ((localStorage.getItem('yagobi.moments') || '') !== fxw) { if (fxw) localStorage.setItem('yagobi.moments', fxw); else localStorage.removeItem('yagobi.moments'); }
+        var fxw = [['fxwin', 'win'], ['fxcup', 'cup'], ['fxmom', 'mom'], ['fxsave', 'save']].filter(function (x) { var v = eq[x[0]]; return v && v !== 'base' && shItem(x[0], v) && shOwn(x[0], v); }).map(function (x) { return x[1] + '-' + eq[x[0]]; });
+        // moment-more-v1: a worn set brings its own win, title and save scene where none is picked, and the single moments are worn side by side
+        var fxs = eq.ovset; if (/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(fxs || '') && shOwn('ovset', fxs)) [['win', 'w'], ['cup', 'c'], ['save', 's']].concat(MOM_SET.test(fxs) ? [['mom', 'm']] : []).forEach(function (x) { if (!fxw.some(function (w) { return w.indexOf(x[0] + '-') === 0; })) fxw.push(x[0] + '-' + fxs + x[1]); });
+        shCat('fxone').items.forEach(function (it) { if (it[2] && shOwn('fxone', it[0]) && !((shop() || {}).shop2Off || {})['fxone.' + it[0]]) fxw.push('one-' + it[0]); });
+        fxw = fxw.join(' ');
+        if ((ovGet('yagobi.moments') || '') !== fxw) ovPut('yagobi.moments', fxw || null);
       } catch (e) { }
       x3Mirror();
     }
@@ -3667,10 +3998,11 @@
         var ov0 = shEq('ovset');
         if (!ov0 || ov0 === 'base') ov0 = eq.ovset === 'base' ? 'muk' : '';
         if (ysItem('ovset', ov0) && !shOwn('ovset', ov0)) ov0 = 'muk';   // Fable c22: refunded set → back to 먹빛
-        if ((localStorage.getItem('yagobi.ovset') || '') !== ov0) {
-          localStorage.setItem('yagobi.ovset', ov0); ovChanged = true;
+        if ((ovGet('yagobi.ovset') || '') !== ov0) {
+          ovPut('yagobi.ovset', ov0); ovChanged = true;
         }
       } catch (e) { }
+      if (DAY_UNDO) { DAY_UNDO = 0; Y.loadMod('compday', function () { Y.mods.compday.undo(); }); }
       try { if (ovChanged && Y.mods.infmset && Y.mods.infmset.wornChanged) Y.mods.infmset.wornChanged(); } catch (e) { }
     }
     // 🖼️ 비서 액자 and ⚽ 골 대사 (read by the 비서 side; committed values only)
@@ -3710,6 +4042,10 @@
         noise(t0, 0.09, 0.72, 1350); tone(480, t0, 0.055, 'triangle', 220, 0.19);
         noise(t0 + 0.21, 0.11, 0.64, 1580); tone(420, t0 + 0.21, 0.06, 'triangle', 200, 0.16);
       }
+      else if (kind === 'h-train') { [[311, 0], [370, 0], [466, 0]].forEach(function (n) { tone(n[0], t0, 0.45, 'sawtooth', null, 0.32); tone(n[0], t0 + 0.6, 1.3, 'sawtooth', n[0] * 0.97, 0.32); }); for (var tr = 0; tr < 8; tr++) noise(t0 + 0.1 + tr * 0.22, 0.12, 0.35, 900); }
+      else if (kind === 'h-samul') { [0, 0.2, 0.4, 0.5, 0.8, 1, 1.2, 1.3].forEach(function (d0, i) { tone(i % 4 === 0 ? 82 : 120, t0 + d0, 0.24, 'sine', 48, 1); noise(t0 + d0, 0.05, 0.45, 300); tone(1180, t0 + d0, 0.16, 'square', 1120, 0.16); noise(t0 + d0, 0.09, 0.3, 5200); }); tone(196, t0 + 1.6, 1.5, 'sine', 185, 0.7); tone(392, t0 + 1.6, 1.1, 'triangle', 380, 0.25); noise(t0 + 1.6, 0.3, 0.4, 4200); }
+      else if (kind === 'h-heart') { [0, 0.55, 1.0].forEach(function (d0) { tone(72, t0 + d0, 0.16, 'sine', 45, 1); tone(60, t0 + d0 + 0.17, 0.18, 'sine', 40, 0.8); }); noise(t0 + 1.35, 1.9, 1, 700); noise(t0 + 1.45, 1.7, 0.7, 1500); }
+      else if (kind === 'h-ding') { [[1319, 0], [1047, 0.28], [1319, 0.7], [1047, 0.98]].forEach(function (n) { tone(n[0], t0 + n[1], 0.7, 'sine', null, 0.75); tone(n[0] * 2, t0 + n[1], 0.4, 'sine', null, 0.18); }); }
       else if (kind === 'h-horn') { tone(233, t0, 0.9, 'sawtooth', null, 0.5); tone(294, t0, 0.9, 'sawtooth', null, 0.4); }
       else if (kind === 'h-crowd') { noise(t0, 2.2, 1, 700); noise(t0 + 0.1, 2.0, 0.7, 1500); }
       else if (kind === 'h-fanfare') { [[523, 0], [523, 0.12], [523, 0.24], [784, 0.36], [659, 0.6], [784, 0.72], [1047, 0.9]].forEach(function (n) { tone(n[0], t0 + n[1], 0.18, 'square', null, 0.6); }); }
@@ -4187,7 +4523,7 @@
       var at = document.getElementById('yqBell'); if (!at || at.parentNode !== st) { at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; }); } st.insertBefore(b, at); }   // never right of ─ ☐ ✕ (bell-ins-v2)
     if (b.hidden) b.hidden = false; var n = ybOpenN(), k = ybKey(d), seen = ''; try { seen = localStorage.getItem('yagobi.ybseen') || ''; } catch (e) { }
     var nx = d && (d.next || [])[0], dot = !!(k && seen !== k && nx && nx.league && !n);
-    var ne = b.querySelector('.ybd-n'), de = b.querySelector('.ybd-dot'); ne.hidden = !n; ne.textContent = n; de.hidden = !dot;
+    var ne = b.querySelector('.ybd-n'), de = b.querySelector('.ybd-dot'); if (ne.hidden !== !n) ne.hidden = !n; if (ne.textContent !== '' + n) ne.textContent = n; if (de.hidden === dot) de.hidden = !dot;   // written only when changed: a change in the top line makes it measured again
     b.title = 'YagoBet · 우리 경기 · 다른 경기 · 스코어 6 · 기록' + (n ? ' · 진행 중 ' + n + '장' : '') + (dot ? ' · 새로 걸 수 있는 경기가 있어요' : ''); }
   Y.ybGo = function () { var d = Y.state && Y.state.data, lm = d && d.liveMatch && d.liveMatch.match; ybSeen(d); var live = !!(lm && lm.live && !lm.done && C && !C.over && !C.rep);   // Fable: the full-time screen is not 'live'
     if (!live) { try { Y.state.gxView = 'yb'; Y.state.gxFor = '*'; } catch (e) { } }
@@ -4235,7 +4571,7 @@
   // 🧾 적중 영수증: one PNG of a hit slip (canvas, no library), saved with the browser's download — nothing is sent anywhere
   function ttReceipt(key) { try { var s = shop(), q = ((s && s.ttLog) || []).filter(function (x) { return x && ttKey(x) === key; })[0] || ((s && s.ttPin) || {})[key]; if (!q) return;
       var W = 640, rows = q.legs || [], H = 266 + rows.length * 58, cv = document.createElement('canvas'), k = 2; cv.width = W * k; cv.height = H * k; var g = cv.getContext('2d'); g.scale(k, k);
-      g.fillStyle = '#f7f3e8'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9c2b0'; var F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+      g.fillStyle = '#f7f3e8'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9c2b0'; var F = 'YgLatin,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
       for (var z = 0; z < W; z += 16) { g.beginPath(); g.moveTo(z, H); g.lineTo(z + 8, H - 8); g.lineTo(z + 16, H); g.fill(); }
       g.fillStyle = '#1b1b1b'; g.font = 'italic 900 34px ' + F; g.fillText('Yago', 32, 58); var wd = g.measureText('Yago').width; g.fillStyle = '#1f9d55'; g.fillText('Bet', 32 + wd, 58);
       g.fillStyle = '#555'; g.font = '600 15px ' + F; g.fillText('적중 영수증 · ' + String(q.id || '').split('|')[0].slice(0, 10) + ' · ' + (q.sea || ''), 32, 86);
@@ -4291,7 +4627,7 @@
       if (L.dq && CF.don) bits.push('<span' + (L.dqs ? ' title="경기 보너스 안에 들어 있어요"' : '') + '>🪙 후원 <b>' + (L.dqc || L.dq) + '번</b>' + (L.dqs ? ' · 🪙 ' + wonN(L.dqs) : '') + '</span>'); if (L.dqk && CF.don) bits.push('<span class="mrc-k">👑 후원왕 <b>' + esc(L.dqk) + '</b></span>'); if (L.dqp && CF.don) bits.push('<span>🎯 공약 달성</span>');
       // yb-res-v1: the YagoBet slip moved into its own line above (Y.fcYbNext)
       if (L.pr && CF.pred) bits.push('<span>🎯 ' + (L.pr.h ? '<b>' + (L.pr.x ? '스코어 적중' : '예측 적중') + '</b>' : '예측 빗나감') + '</span>');
-      if (add > 0) bits.push('<span class="mrc-pay" title="지갑에 바로 들어왔어요">💰 <b>+' + won(add) + '</b></span>'); if (jar > 0) bits.push('<span class="mrc-jar" title="시즌이 끝나면 보너스로 지갑에 들어와요">🏺 +' + won(jar) + '<i class="mrc-s">시즌 끝에 받아요 · 모인 ' + wonN(potDue()) + '</i></span>');
+      if (add > 0) bits.push('<span class="mrc-pay" title="지갑에 바로 들어왔어요">💰 <b>+' + won(add) + '</b></span>'); if (L.gd) bits.push('<span>' + esc(L.gd.n + ' ' + L.gd.k) + (L.gd.end ? ' 다 팔았어요' : '') + ' <b>+' + won(L.gd.v * CUR.per) + '</b></span>'); if (jar > 0) bits.push('<span class="mrc-jar" title="시즌이 끝나면 보너스로 지갑에 들어와요">🏺 +' + won(jar) + '<i class="mrc-s">시즌 끝에 받아요 · 모인 ' + wonN(potDue()) + '</i></span>');
       return bits.length ? '<div class="mr-coin">' + bits.join('') + '</div>' : '';
     } catch (e) { return ''; }
   };
@@ -4463,7 +4799,7 @@
     if (reactionId(j)) msg.rid = reactionId(j);
     msg.t = C.snap ? C.snap.min : 0; msg.at = now;
     if (tickMode()) tickAdd(msg, j);
-    else { msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; }
+    else { msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); trimMsgs(); C.total++; }
     C.dqN = (C.dqN || 0) + 1; if (!/^(goal|conc|ft|kick|half)/.test(j.dsit || '') && !j.ev && !j.chain) C.dqAt = now;
     var fd = np ? null : fanOf(j.who); if (fd) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; fd.dn = (fd.dn || 0) + 1; if (fd.dn >= 5) msg.rg = fd.dn; fcSave(true); }   /* dqbd-v1: 단골 = 5th gift on */
     C.dons.unshift({ who: j.who.nick, amt: j.don, html: txt, m: msg.t, q: q, am: msg.am, yt: t }); if (C.dons.length > 40) C.dons.pop();
@@ -4507,7 +4843,7 @@
     // One quota slot per relay, even when every follower has their own chip.
     if (tickMode()) { tickAdd(msg, j); R.id = R.id || C.mid; try { yReact(j); } catch (e) { } feed(); return; }
     var h = '<i class="dqr-n">×' + R.n + '</i>따라 쏘기 <b>' + R.ns.slice(0, 2).map(esc).join(' · ') + '</b>' + (R.ns.length > 2 ? ' 외 ' + (R.ns.length - 2) : '') + (R.s ? ' · 🪙 +' + wonN(R.s) : ''), m = R.id ? C.msgs.filter(function (x) { return x.id === R.id; })[0] : null;
-    if (m) { m.html = h; R.v = (R.v || 0) + 1; } else { m = { sys: 'dqrel', html: h, t: C.snap ? C.snap.min : 0, at: now }; m.id = C.mid = (C.mid || 0) + 1; R.id = m.id; R.v = 1; C.msgs.push(m); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; }
+    if (m) { m.html = h; R.v = (R.v || 0) + 1; } else { m = { sys: 'dqrel', html: h, t: C.snap ? C.snap.min : 0, at: now }; m.id = C.mid = (C.mid || 0) + 1; R.id = m.id; R.v = 1; C.msgs.push(m); trimMsgs(); C.total++; }
     try { yReact(j); } catch (e) { } feed(); }
   function dqRelPaint(rows) { var R = C.dqRel; if (!R || !R.id) return; var el = rows.querySelector('[data-mid="' + R.id + '"]'), m = el && C.msgs.filter(function (x) { return x.id === R.id; })[0]; if (m && el.__v !== R.v) { var w = document.createElement('div'); w.innerHTML = rowHtml(m); var ne = w.firstElementChild; if (ne) { ne.__v = R.v; el.parentNode.replaceChild(ne, el); } } }   /* dqb2-v1: the relay line grows in place */
   /* dqbd-v1 (jacob 12-12 'Abc조합 잘해서 넣어바 다', C 오늘의 후원 판): today's total · top fan, and the fans' 골 공약 pot (mod-fcevt 'plg' opens it; paid only if he scores) */
@@ -4613,6 +4949,8 @@
       league: function () { if (!plCan()) return null; var L = plKick(); return L ? { L: L, rank: plRank(L) } : null; }, don0: function () { return !!cfg().don; }, plgOpen: function (w, p) { return dqPgOpen(w, p); }, plgEnd: function (hit) { return dqPgEnd(hit); },
       pred: function () { try { return !!(cfg().pred && predOpen()); } catch (e) { return false; } }
     }; return EV_API; }
+  // laliga-cast-v1: two fans on the broadcast graphic that was just on the screen
+  Y.fcCast = function (L) { if (!C || !QUIET || C.rep) return; (L || []).slice(0, 2).forEach(function (t, i) { evApi().say(evApi().pick(i ? 'crowd' : 'jjin'), t, 700 + i * 1900); }); };
   function evGo(k, a, b, rid) { if (!C || !QUIET || C.rep) return; if (k === 'kick') try { if (plCan()) plKick(); } catch (e) { } try { if (!Y.fcEvt) { if (Y.loadMod && !evGo.ask) { evGo.ask = 1; setTimeout(function () { if (!Y.fcEvt) evGo.ask = 0; }, 20000); Y.loadMod('fcevt', function () { if (C && C.snap && C.snap.min <= 8) evGo('kick', k === 'kick' ? a : C.snap, k === 'kick' ? b : (Y.state && Y.state.data)); if (C && C.plPend) { var pp = C.plPend; C.plPend = null; evGo('plEnd', pp); } }); } if (k !== 'plEnd') return; }
     if (k === 'plEnd') { if (Y.fcEvt) Y.fcEvt.run(k, evApi(), a, b); else C.plPend = a; return; }
     Y.fcEvt.run(k, goalApi(evApi(),rid), a, b); } catch (e) { Y.diag('fanchat', e); } }
@@ -4858,6 +5196,13 @@
   // 🧠 단골 팬 기억: lines built only from what this chat really saw (past matches, MOM votes, bets)
   function memBuild() {
     var s = shop(); if (!s || !C) return []; var o = C.ctx.os, L = [], lg = s.log || [], ml = s.momLog || [], bl = s.betLog || [];
+    var gd0 = String(((Y.state && Y.state.data) || {}).gameDate || '').slice(0, 10), past = function (x) { return !(/^\d{4}-\d\d-\d\d$/.test(gd0) && /^\d{4}-\d\d-\d\d/.test(String(x && x.day || '')) && String(x.day).slice(0, 10) >= gd0); };   // past-only-v1: a chat log line dated today or later (an old save loaded again) is not remembered aloud; the log stays
+    lg = lg.filter(past); ml = ml.filter(past); bl = bl.filter(past);
+    // mem-real-v1 (PC 12-23 '지난번 웨스트햄전 0-1 기억하는 사람', 실제 지난 맞대결은 3-2 승): the chat's own log also holds matches that were
+    //   played and never saved. A past match is remembered aloud only when the game's own fixture list has that day with that score.
+    try { var FX = (((Y.state && Y.state.data) || {}).fixtures || []).filter(function (g) { return g && /^\d{4}-\d\d-\d\d/.test(String(g.d || '')) && /^[WDL]$/.test(g.r || ''); }), fxD = FX.map(function (g) { return String(g.d).slice(0, 10); }).sort(),
+        fxOk = function (x) { var day = String(x && x.day || '').slice(0, 10); if (!FX.length || !/^\d{4}-\d\d-\d\d$/.test(day) || day < fxD[0] || day > fxD[fxD.length - 1]) return true;   // outside the list the game gave (an earlier season): nothing to check against
+          var f = FX.filter(function (g) { return String(g.d).slice(0, 10) === day; })[0]; if (!f) return false; return f.gf == null || f.ga == null || String(x.sc) === f.gf + '-' + f.ga; }; lg = lg.filter(fxOk); } catch (e) { }
     var vs = lg.filter(function (x) { return x.opp === o; }); if (vs.length) { var v = vs[0], p = String(v.sc).split('-').map(Number), r = p[0] > p[1] ? 'W' : p[0] < p[1] ? 'L' : 'D';
       L.push(r === 'W' ? '지난번 ' + o + '전 ' + v.sc + ' 기억함? 오늘도 그대로 가자' : r === 'L' ? '지난번 ' + o + '전 ' + v.sc + ' 기억하는 사람… 오늘은 갚자' : '지난번 ' + o + '전 ' + v.sc + ' 무승부였지 오늘은 끝내자');
       if (vs.length >= 3) { var w = vs.filter(function (x) { var q = String(x.sc).split('-').map(Number); return q[0] > q[1]; }).length; L.push('우리 채팅 생기고 ' + o + '랑 ' + vs.length + '번 했는데 ' + w + '번 이김'); } }
@@ -4992,7 +5337,6 @@
   // small samples on each card
   // 🖥️ shop card sample for scoreboard skins (scoreboards thread): a ~150×44 mini board drawn by CSS (.sh-sbst.k-<id>)
   function shSbst(id) { return '<span class="sh-sbst k-' + String(id || 'base').replace(/[^a-z0-9]/g, '') + '"><i class="t h">HOM</i><b class="d h">2</b><em></em><b class="d a">1</b><i class="t a">AWY</i><u></u></span>'; }
-  (function () { if (document.getElementById('ysk-gfx2')) return; var st = document.createElement('style'); st.id = 'ysk-gfx2'; st.textContent = ".sh-goal.ysk-goal-eclipse{background:radial-gradient(circle at 50% 50%,#020205 0 14px,#fffbe8 15px 17px,rgba(255,248,220,.35) 18px 34px,#020205 35px)}.sh-goal.ysk-goal-eclipse b{color:#fffbe8;text-shadow:0 0 10px #fff,0 0 20px rgba(255,248,220,.8);letter-spacing:.14em}/* goal effects added 2026-12-02 (slash/flash/scarf/fwork/cards): shop samples and the board's goal band */.sh-goal.ysk-goal-slash{background:linear-gradient(115deg,#0b1020 0 38%,#e11d48 38% 46%,#0b1020 46% 54%,#f43f5e 54% 60%,#0b1020 60%)}.sh-goal.ysk-goal-slash b{font-style:italic;letter-spacing:.12em;text-shadow:2px 2px 0 #e11d48}.sh-goal.ysk-goal-flash{background:radial-gradient(circle at 30% 40%,#fff 0 6%,transparent 7%),radial-gradient(circle at 72% 62%,#fff 0 4%,transparent 5%),#111827}.sh-goal.ysk-goal-flash b{color:#fff;text-shadow:0 0 12px #fff}.sh-goal.ysk-goal-scarf{background:repeating-linear-gradient(90deg,var(--acc,#d4202a) 0 14px,#fff 14px 20px,#0b1020 20px 34px,#fff 34px 40px)}.sh-goal.ysk-goal-scarf b{background:#0b1020;padding:0 8px;border-radius:4px}.sh-goal.ysk-goal-fwork{background:radial-gradient(circle at 25% 35%,#fbbf24 0 2px,transparent 3px),radial-gradient(circle at 70% 30%,#f472b6 0 2px,transparent 3px),radial-gradient(circle at 50% 70%,#60a5fa 0 2px,transparent 3px),radial-gradient(circle at 25% 35%,rgba(251,191,36,.35),transparent 30%),radial-gradient(circle at 70% 30%,rgba(244,114,182,.35),transparent 30%),#0b1020}.sh-goal.ysk-goal-cards{background:repeating-linear-gradient(90deg,var(--acc,#d4202a) 0 10px,#fff 10px 12px),#0b1020}.sh-goal.ysk-goal-cards b{background:#fff;color:var(--acc,#d4202a);padding:0 8px;border-radius:3px}body.ysk-goal-slash .sbx-gl{background:linear-gradient(115deg,#0b1020 0 38%,#e11d48 38% 46%,#0b1020 46% 54%,#f43f5e 54% 60%,#0b1020 60%)!important}body.ysk-goal-slash .sbx-gl b{font-style:italic;text-shadow:3px 3px 0 #e11d48}body.ysk-goal-flash .sbx-gl{background:#111827!important;animation:yskFlash .35s steps(2) 4}body.ysk-goal-flash .sbx-gl b{text-shadow:0 0 16px #fff}body.ysk-goal-scarf .sbx-gl{background:repeating-linear-gradient(90deg,var(--acc,#d4202a) 0 22px,#fff 22px 30px,#0b1020 30px 52px,#fff 52px 60px)!important;background-size:120px 100%!important;animation:yskScarf 4s linear infinite}body.ysk-goal-scarf .sbx-gl b{background:#0b1020;padding:0 12px;border-radius:6px}body.ysk-goal-fwork .sbx-gl{background:radial-gradient(circle at 20% 40%,rgba(251,191,36,.6),transparent 25%),radial-gradient(circle at 75% 35%,rgba(244,114,182,.6),transparent 25%),radial-gradient(circle at 50% 75%,rgba(96,165,250,.55),transparent 25%),#0b1020!important}body.ysk-goal-cards .sbx-gl{background:repeating-linear-gradient(90deg,var(--acc,#d4202a) 0 16px,#fff 16px 19px),#0b1020!important}body.ysk-goal-cards .sbx-gl b{background:#fff;color:var(--acc,#d4202a)!important;padding:0 12px;border-radius:4px}@keyframes yskScarf{to{background-position:120px 0}}"; document.head.appendChild(st); })();
   (function () { if (document.getElementById('ysk-sbs')) return; var st = document.createElement('style'); st.id = 'ysk-sbs'; st.textContent = "/* shop card sample: scoreboard skins (scoreboards thread). Team colours are fixed sample colours. */\n.sh-sbst { --hc: #d71920; --ac: #1d4ed8; --bg: #1a1030; --tb: #0e1422; --pl: rgba(14,20,34,.92); --dg: #fff; --tk: #fff;\n  position: relative; display: inline-flex; align-items: center; width: 150px; height: 44px; padding: 0 6px; border-radius: 8px; overflow: hidden; background: var(--bg); font-weight: 900; isolation: isolate; }\n.sh-sbst .t { --c: var(--hc); flex: 1; height: 24px; display: grid; place-items: center; font-style: normal; font-size: 10px; letter-spacing: .04em; color: var(--tk); background: var(--tb); border-radius: 4px 0 0 4px; }\n.sh-sbst .t.a { --c: var(--ac); border-radius: 0 4px 4px 0; }\n.sh-sbst .d { width: 20px; height: 30px; display: grid; place-items: center; font-size: 19px; color: var(--dg); background: var(--pl); }\n.sh-sbst em { width: 12px; height: 30px; background: var(--pl); position: relative; } .sh-sbst em::after { content: \"\"; position: absolute; left: 3px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: #e5e7eb; }\n.sh-sbst u { position: absolute; inset: 0; z-index: -1; pointer-events: none; }\n/* basic looks */\n.sh-sbst.k-base { --bg: linear-gradient(135deg, #2a1748, #120a24);  }\n.sh-sbst.k-base .t.a { background: radial-gradient(ellipse 60% 90% at 20% 50%, color-mix(in srgb, var(--c) 50%, transparent), transparent); }\n.sh-sbst.k-minimal { --bg: #f4f6fb; --tb: transparent; --tk: #0b1020; --pl: transparent; --dg: #0b1020; box-shadow: inset 0 0 0 1px #d5dbe6; }\n.sh-sbst.k-gloss {  --pl: linear-gradient(180deg, #3b2a6e, #1a1036); }\n.sh-sbst.k-slim .t, .sh-sbst.k-slim .d, .sh-sbst.k-slim em { height: 18px; } .sh-sbst.k-slim { --tb: #111827; --pl: #f4f6fb; --dg: #0b1020; } .sh-sbst.k-slim .t { box-shadow: inset 3px 0 0 var(--c); }\n.sh-sbst.k-split .t { height: 32px; background: var(--c); font-style: italic; } .sh-sbst.k-split { --pl: transparent; }\n.sh-sbst.k-flat {  --pl: #14161c; }\n.sh-sbst.k-bcast { --tb: linear-gradient(180deg, #1b2438, #0c1222); --pl: #fff; --dg: #0b1020; } .sh-sbst.k-bcast .t { box-shadow: inset 4px 0 0 var(--c); } .sh-sbst.k-bcast .t.a { box-shadow: inset -4px 0 0 var(--c); }\n/* animated */\n@keyframes shSk { from { transform: translateY(0); } to { transform: translateY(var(--sy, 20px)); } }\n@keyframes shBl { 50% { opacity: .3; } }\n.sh-sbst.k-arcade { --bg: #0d0b24;  --pl: #000; --dg: #ffe066; font-family: ui-monospace, Consolas, monospace; } .sh-sbst.k-arcade .d { text-shadow: 2px 2px 0 #e0306a; } .sh-sbst.k-arcade u { background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 70%, #81e6ff, transparent); animation: shBl 1s steps(1) infinite; }\n.sh-sbst.k-neon { --bg: #0a0414; --tb: transparent; --pl: transparent; --dg: #fff; } .sh-sbst.k-neon .t { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 6px var(--c); border-radius: 5px; } .sh-sbst.k-neon .d { text-shadow: 0 0 6px #ff3df2, 0 0 12px #ff3df2; animation: shBl 2.4s infinite; } .sh-sbst.k-neon .d.a { text-shadow: 0 0 6px #2bf0ff, 0 0 12px #2bf0ff; }\n.sh-sbst.k-led { --bg: #07080a; --tb: #050505; --pl: #050505; --dg: #ffb21e; --tk: #ffcf5a; font-family: ui-monospace, Consolas, monospace; } .sh-sbst.k-led .d { text-shadow: 0 0 6px #ff9500; }\n.sh-sbst.k-synth { --bg: linear-gradient(180deg, #1a0638, #b8236b 70%, #ff8a3d); --tb: rgba(20,4,40,.8); --pl: rgba(14,2,30,.85); --dg: #8fc7ff; } .sh-sbst.k-synth u { top: 60%; background: linear-gradient(90deg, rgba(255,80,220,.8) 1px, transparent 1px) 0 0 / 12px 100%, linear-gradient(0deg, rgba(255,80,220,.8) 1px, transparent 1px) 0 0 / 100% 6px; --sy: 6px; animation: shSk .6s linear infinite; }\n.sh-sbst.k-chrome { --tb: linear-gradient(180deg, #f6f8fb, #8b939e 50%, #d5dae1); --tk: #1b2230; --pl: linear-gradient(180deg, #4b525d, #14171c 50%, #3a404a); }\n.sh-sbst.k-flame { --bg: radial-gradient(120% 90% at 50% 130%, #c42204, #2a0703 70%); --tb: #2a0a05; --pl: #3a0c04; --dg: #ffb21e; } .sh-sbst.k-flame u { top: auto; height: 16px; background: radial-gradient(6px 14px at 15% 100%, #ffb21e, transparent), radial-gradient(7px 16px at 45% 100%, #ff5a1f, transparent), radial-gradient(6px 13px at 75% 100%, #ffd23e, transparent); animation: shBl .7s infinite; }\n.sh-sbst.k-storm { --bg: linear-gradient(180deg, #2a3348, #0a0d16); --tb: #151a28; --pl: #0f1420; --dg: #f4f8ff; } .sh-sbst.k-storm u { top: -20px; background: repeating-linear-gradient(105deg, transparent 0 8px, rgba(170,200,255,.3) 8px 9px, transparent 9px 18px); animation: shSk .5s linear infinite; }\n.sh-sbst.k-holo { --bg: #06182e; --tb: rgba(10,30,60,.6); --pl: rgba(4,14,32,.6); --dg: #f2feff; } .sh-sbst.k-holo u { background: linear-gradient(100deg, rgba(255,0,200,.25), rgba(0,255,240,.25), rgba(255,240,0,.2)) 0 0 / 300% 100%; animation: shBl 3s infinite; }\n.sh-sbst.k-night { --bg: radial-gradient(90% 70% at 50% 130%, #14532d, #050914 70%);  --pl: #0f1b33; } .sh-sbst.k-night u { background: linear-gradient(160deg, rgba(255,252,230,.35), transparent 40%), linear-gradient(200deg, rgba(255,252,230,.35), transparent 40%); animation: shBl 3s infinite; }\n.sh-sbst.k-aurora { --bg: linear-gradient(180deg, #030a1a, #0b2433); --tb: rgba(4,16,32,.7); --pl: rgba(3,12,26,.7); --dg: #f2fffb; } .sh-sbst.k-aurora u { background: linear-gradient(180deg, transparent, rgba(52,255,170,.45) 40%, rgba(120,140,255,.35) 60%, transparent); animation: shBl 4s infinite; }\n.sh-sbst.k-gold { --bg: #120c02; --tb: #2a1d06; --tk: #ffe7a3; --pl: linear-gradient(180deg, #fff1b8, #f2c94c 30%, #b8841c 62%, #e7b84a); --dg: #4a3104; }\n.sh-sbst.k-champ { --bg: radial-gradient(80% 120% at 50% 0%, #1e3a8a, #050d26);  --pl: linear-gradient(180deg, #fff6d0, #f2c94c 35%, #b8841c); --dg: #1e2a5a; } .sh-sbst.k-champ u { top: -20px; background: linear-gradient(#f2c94c, #f2c94c) 15% 20% / 3px 5px no-repeat, linear-gradient(#e11d48, #e11d48) 55% 60% / 3px 5px no-repeat, linear-gradient(#38bdf8, #38bdf8) 85% 30% / 3px 5px no-repeat, linear-gradient(#fff, #fff) 35% 80% / 3px 5px no-repeat; animation: shSk 1.6s linear infinite; }\n.sh-sbst.k-cosmic { --bg: radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 80% 60%, #c7d2fe, transparent), #05030f; --tb: #1e0b46; --pl: radial-gradient(#7c3aed, #0b0620); }\n.sh-sbst.k-dragon { --bg: linear-gradient(180deg, #0b0b10, #14080a); --tb: #160606; --pl: #2a0a05; --dg: #ffb21e; --tk: #ffe3c4; } .sh-sbst.k-dragon u { top: auto; height: 14px; background: radial-gradient(70% 100% at 50% 100%, rgba(255,80,0,.6), transparent); animation: shBl 1.2s infinite; }\n.sh-sbst.k-base .t { --tb: radial-gradient(ellipse 60% 90% at 80% 50%, color-mix(in srgb, var(--c) 50%, transparent), transparent); }\n.sh-sbst.k-gloss .t { --tb: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c) 50%, color-mix(in srgb, var(--c) 70%, #000)); }\n.sh-sbst.k-flat .t { --tb: var(--c); }\n.sh-sbst.k-arcade .t { --tb: var(--c); }\n.sh-sbst.k-night .t { --tb: var(--c); }\n.sh-sbst.k-champ .t { --tb: var(--c); }\n@media (prefers-reduced-motion: reduce) { .sh-sbst u, .sh-sbst .d { animation: none !important; } }\n/* round 3 + rarity runners (전설 gold, 신화 prism) */\n.sh-sbst.k-glitch { --bg: #07040f; --tb: #120a22; --pl: #000; } .sh-sbst.k-glitch .d { text-shadow: 2px 0 0 #ff00c8, -2px 0 0 #00fff0; animation: shBl 1.3s steps(1) infinite; }\n.sh-sbst.k-sakura { --bg: linear-gradient(180deg, #3a1530, #c05a86); --tb: #ffe3ef; --tk: #5a1a3a; --pl: #5a1a3a; } .sh-sbst.k-sakura u { top: -20px; background: radial-gradient(3px 2px at 20% 30%, #ffc4dd 98%, transparent), radial-gradient(3px 2px at 70% 60%, #fff 98%, transparent), radial-gradient(3px 2px at 45% 85%, #ff9cc6 98%, transparent); animation: shSk 2s linear infinite; }\n.sh-sbst.k-ice { --bg: radial-gradient(120% 80% at 50% 0%, #1e5a86, #0a1f33); --tb: rgba(220,245,255,.2); --pl: linear-gradient(180deg, #e6f8ff, #aadcf5); --dg: #0a2d4a; } .sh-sbst.k-ice u { top: -20px; background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 75% 70%, #fff, transparent); animation: shSk 2.4s linear infinite; }\n.sh-sbst.k-scarf { --bg: #0b1426; --pl: #fff; --dg: #0b1020; } .sh-sbst.k-scarf .t { border-radius: 4px; } .sh-sbst.k-scarf u { top: auto; height: 8px; background: repeating-linear-gradient(90deg, #d71920 0 8px, #fff 8px 11px, #1d4ed8 11px 19px, #fff 19px 22px); }\n.sh-sbst.k-galaxy { --bg: radial-gradient(60% 120% at 50% 50%, #1e1145, #05030f 70%); --tb: rgba(20,10,50,.75); --pl: radial-gradient(#3b1d7a, #0b0620); --dg: #fde68a; } .sh-sbst.k-galaxy u { background: conic-gradient(from 0deg, transparent, rgba(167,139,250,.5), transparent 30%, rgba(244,114,182,.4) 55%, transparent 70%); animation: shSpin 4s linear infinite; scale: 3; }\n.sh-sbst.k-phoenix { --bg: radial-gradient(60% 130% at 50% 40%, #7a1a04, #0b0202); --tb: #2a0a05; --tk: #fff1b8; --pl: #3a0c04; --dg: #ffd23e; } .sh-sbst.k-phoenix u { background: repeating-conic-gradient(rgba(255,178,30,.25) 0 8deg, transparent 8deg 18deg); animation: shSpin 8s linear infinite; scale: 3; }\n@keyframes shSpin { to { rotate: 360deg; } }\n.sh-sbst:is(.k-aurora, .k-gold, .k-champ, .k-galaxy) { box-shadow: 0 0 0 2px #f2c94c, 0 0 10px rgba(242,201,76,.5); }\n.sh-sbst:is(.k-cosmic, .k-dragon, .k-phoenix) { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff3df2, 0 0 14px rgba(167,139,250,.7); }\n.sh-sbst.k-eclipse { --bg: radial-gradient(circle at 50% 50%, #020205 0 12px, #fffbe8 13px 15px, rgba(255,248,220,.35) 16px 30px, #020205 31px); --tb: #0a0a12; --tk: #fffbe8; --pl: rgba(2,2,5,.75); box-shadow: 0 0 0 2px #fffbe8, 0 0 16px rgba(255,255,255,.7); }\n.sh-sbst.k-eclipse u { background: repeating-conic-gradient(rgba(255,248,220,.5) 0 2deg, transparent 2deg 9deg); -webkit-mask: radial-gradient(circle, transparent 0 14px, #000 16px, transparent 40px); mask: radial-gradient(circle, transparent 0 14px, #000 16px, transparent 40px); animation: shSpin 10s linear infinite; }\n"; document.head.appendChild(st); })();
   // 2026-12-03 (jacob "미리보기에 이미지가 없어"): the caption preview shows the real 비서 photo (or the default face) in the
   // frame being tried on, instead of an empty grey circle. The wrapper's class beats the equipped frame on <html>.
@@ -5009,6 +5353,29 @@
       "depart":{"bg":"#15171A","head":"#FFC61A","cell":"#34383F","line":"#5A6069","text":"#FFFFFF","dim":"#C9CED6","muted":"#C9CED6","accent":"#FFC61A","assist":"#FFFFFF","warn":"#FFC61A","radius":"4px"},
       "najeon":{"bg":"#1A0B0C","head":"#0F3A3D","cell":"#24100E","line":"#B88F45","text":"#F8EFDC","dim":"#E6D8BD","muted":"#E6D8BD","accent":"#E9CF8C","assist":"#8FE8D4","warn":"#E9CF8C","radius":"3px"},
       "jersey":{"bg":"#FFF6E4","head":"#FFF6E4","cell":"#ECDFC4","line":"#B08A4A","text":"#2C1015","dim":"#5C4334","muted":"#5C4334","accent":"#2C1015","assist":"#2C1015","warn":"#2C1015","radius":"8px"},
+      "alley":{"bg":"#15101C","head":"#241A33","cell":"#241A33","line":"#FF5FAB","text":"#F3ECFF","dim":"#D5C9E6","muted":"#D5C9E6","accent":"#FFD95E","assist":"#4FDCFF","warn":"#FF8FA6","radius":"12px"},
+      "snack":{"bg":"#FBFAF4","head":"#C3170F","cell":"#FFE75E","line":"#1B1B1B","text":"#1B1B1B","dim":"#4A4640","muted":"#4A4640","accent":"#B1140D","assist":"#1D4FA8","warn":"#B1140D","radius":"3px"},
+      "bill":{"bg":"#F4F1E8","head":"#F4F1E8","cell":"#E4DFD0","line":"#161616","text":"#161616","dim":"#4A463D","muted":"#4A463D","accent":"#161616","assist":"#161616","warn":"#A3121A","radius":"0px"},
+      "groovy":{"bg":"#FFF1CF","head":"#A3350C","cell":"#F7DC9F","line":"#4A1D0C","text":"#4A1D0C","dim":"#6B3A20","muted":"#6B3A20","accent":"#A3350C","assist":"#17605C","warn":"#A3350C","radius":"14px"},
+      "crst":{"bg":"#173FA6","head":"#0F2E80","cell":"#12358F","line":"#3560CF","text":"#FFFFFF","dim":"#D3DEFF","muted":"#D3DEFF","accent":"#FFE08A","assist":"#FFFFFF","warn":"#FFC9B8","radius":"4px"},
+      "hanji":{"bg":"#EFE6D2","head":"#EFE6D2","cell":"#E4D9C0","line":"#17130F","text":"#17130F","dim":"#554B3E","muted":"#554B3E","accent":"#A3201A","assist":"#17130F","warn":"#A3201A","radius":"2px"},
+      "pure":{"bg":"#FFFFFF","head":"#F2F2F4","cell":"#F6F6F7","line":"#DCDCE0","text":"#1D1D1F","dim":"#5F5F65","muted":"#5F5F65","accent":"#0066CC","assist":"#0066CC","warn":"#C4261C","radius":"8px"},
+      "dlab":{"bg":"#1C0E2F","head":"#2C1847","cell":"#341D52","line":"#5A3A80","text":"#FFFFFF","dim":"#D6C8EA","muted":"#D6C8EA","accent":"#FF6FA8","assist":"#D6C8EA","warn":"#FFB07A","radius":"0px"},
+      "metro":{"bg":"#FFFFFF","head":"#1F4FD8","cell":"#EEF1F6","line":"#C4CAD4","text":"#14161A","dim":"#4B515A","muted":"#4B515A","accent":"#1F4FD8","assist":"#00794A","warn":"#B5300F","radius":"4px"},
+      "isle":{"bg":"#37003C","head":"#37003C","cell":"#4A1750","line":"#7D5183","text":"#FFFFFF","dim":"#DCC8DF","muted":"#DCC8DF","accent":"#00FF85","assist":"#E4FF1A","warn":"#FF7AA8","radius":"10px"},
+      "nova":{"bg":"#0B1354","head":"#070C33","cell":"#141D66","line":"#4F5AA0","text":"#FFFFFF","dim":"#C3CCF5","muted":"#C3CCF5","accent":"#9FD8FF","assist":"#9FD8FF","warn":"#FF9AC4","radius":"0px"},
+      "fcut":{"bg":"#14181B","head":"#0D1113","cell":"#1D2327","line":"#323B42","text":"#FFFFFF","dim":"#B6C0C7","muted":"#B6C0C7","accent":"#0FE06A","assist":"#0FE06A","warn":"#FF7A7A","radius":"4px"},
+      "medal":{"bg":"#0D1F17","head":"#0A2419","cell":"#1C2C22","line":"#3D493C","text":"#FFF3CF","dim":"#C8C0A0","muted":"#C8C0A0","accent":"#E2B85A","assist":"#8FE0B4","warn":"#FF947F","radius":"0px"},
+      "debut":{"bg":"#FFFAF0","head":"#F2BF55","cell":"#F5F0E8","line":"#DAD8D4","text":"#16233F","dim":"#5E636D","muted":"#5E636D","accent":"#B93515","assist":"#1C5FB4","warn":"#A3240F","radius":"8px"},
+      "duel":{"bg":"#FFFFFF","head":"#6F1020","cell":"#F4F5F5","line":"#DADADB","text":"#15161B","dim":"#5F6169","muted":"#5F6169","accent":"#A3142A","assist":"#1F4FA0","warn":"#9C0C20","radius":"0px"},
+      "frost":{"bg":"#FFFFFF","head":"#0C2444","cell":"#F4F5F6","line":"#D8DCDF","text":"#0D2238","dim":"#52667C","muted":"#52667C","accent":"#0A5FA8","assist":"#0A6A4E","warn":"#B3261E","radius":"10px"},
+      "term":{"bg":"#0A0A0A","head":"#241A09","cell":"#1D170C","line":"#4A391B","text":"#F1E6D3","dim":"#D9C7A4","muted":"#D9C7A4","accent":"#FFA726","assist":"#4DDB8A","warn":"#FF6A5C","radius":"0px"},
+      "note":{"bg":"#FFFCF0","head":"#33271F","cell":"#F7F1DF","line":"#DDD3B8","text":"#23252B","dim":"#5F5948","muted":"#5F5948","accent":"#A3272B","assist":"#1F5F8A","warn":"#A3272B","radius":"3px"},
+      "docu":{"bg":"#0D0C0F","head":"#0D0C0F","cell":"#1F1B21","line":"#322D35","text":"#F5F2EE","dim":"#C6C0BB","muted":"#B9B3AE","accent":"#FF8D84","assist":"#7EE2A4","warn":"#FF9B92","radius":"8px"},
+      "tifo":{"bg":"#15171D","head":"#15171D","cell":"#242830","line":"#3A3F4A","text":"#F6F4EE","dim":"#C9CCD4","muted":"#B4B8C2","accent":"#F2C230","assist":"#8FD6A0","warn":"#FF9A86","radius":"6px"},
+      "tick":{"bg":"#F6F0E4","head":"#A80E24","cell":"#FFFDF8","line":"#CFC5B0","text":"#1A1917","dim":"#5B554C","muted":"#5B554C","accent":"#A80E24","assist":"#1F6A48","warn":"#9C1F18","radius":"4px"},
+      "knit":{"bg":"#FBF6EC","head":"#A80E24","cell":"#F0E6D3","line":"#DCCFB6","text":"#2A1A17","dim":"#5C4D46","muted":"#5C4D46","accent":"#A80E24","assist":"#1F5F8A","warn":"#A3240F","radius":"4px"},
+      "pixel":{"bg":"#14253A","head":"#101D2C","cell":"#1B2F48","line":"#3A4D62","text":"#F3EAD6","dim":"#C6C0A9","muted":"#C6C0A9","accent":"#FFC94D","assist":"#8FD6A0","warn":"#FF9A86","radius":"0px"},
       "orbit":{"bg":"#1B162C","head":"#271F3E","cell":"#31264B","line":"#493A67","text":"#FAF8FF","dim":"#D8D0E7","muted":"#ADA0C9","accent":"#66F0CD","assist":"#C5A7FF","warn":"#FF907C","radius":"14px"}
     };
     var p = ysPalette[id], club = String((Y.state && Y.state.data && Y.state.data.color) || '');
@@ -5056,7 +5423,7 @@
     if (c === 'title' || c === 'mascot' || WIDGET_CATS.indexOf(c) >= 0) return '<span class="sh-big">' + (it[3] || '·') + '</span>';
     if (c === 'emote') return '<span class="sh-emos">' + [].concat(it[3]).slice(0, 2).map(shEmoHtml).join('') + '</span>';   // prevfix-v1: two chips fit the tile (three were cut top and bottom)
     if (c === 'gear') return '<span class="sh-big">' + { mic: '🎙', cam: '📹', light: '💡', studio: '🏢', drone: '🚁' }[id] + '</span>';
-    if (c === 'horn') return '<span class="sh-big">' + ({ base: '🔇', horn: '📯', crowd: '🙌', fanfare: '🎺', bells: '🔔', orch: '🎻', airhorn: '📢', drum: '🥁', choir: '🎶', anthem: '🎖️', myst: '🌌' }[id] || '🔊') + '</span>';
+    if (c === 'horn') return '<span class="sh-big">' + ({ base: '🔇', horn: '📯', crowd: '🙌', fanfare: '🎺', bells: '🔔', orch: '🎻', airhorn: '📢', drum: '🥁', choir: '🎶', anthem: '🎖️', myst: '🌌', train: '🚂', samul: '🥁', heart: '💓', ding: '🔔' }[id] || '🔊') + '</span>';
     if (c === 'entry') return '<span class="sh-ent ent-' + id + '">' + (id === 'base' ? '—' : { royal: '🎺 회장님 입장!', vip: '🟥 VIP 입장', wave: '👋 손 흔들며 입장', confetti: '🎊 꽃가루 입장', neon: '💡 네온 입장', legend: '🌟 전설이 왔다', myst: '🌌 신의 강림' }[id] || '✨ 입장') + '</span>';
     if (c === 'crown') return '<span class="sh-crs ysk-crown-' + id + '"><b>9.1</b></span>';
     if (c === 'rt') return '<span class="sh-rts ysk-rt-' + id + '"><b class="hi">8.2</b><b class="mid">7.1</b><b class="lo">6.5</b><b class="bad">5.8</b></span>';
@@ -5075,25 +5442,25 @@
     if (c === 'ccase') return '<span class="sh-ccs ysk-ccase-' + id + '"><i class="cc"><b class="cd">8.1</b></i></span>';
     if (c === 'paper') return '<span class="sh-ppr ysk-paper-' + id + '"><span class="mp-tz"><span class="mp-th"><i class="mh"></i><i class="ln"></i><i class="ln"></i></span><b>1면</b></span></span>';
     if (c === 'troom') return '<span class="sh-trm ysk-troom-' + id + '"><span class="cabinet"><i>🏆</i><u class="cab-board"></u></span></span>';
-    if (OVP_CATS.indexOf(c) >= 0 || OVP_X.indexOf(c) >= 0) { ovpCss(); var K = ' class="ysk-' + c + '-' + id + (seaId(id) ? ' ysk-' + c + '-sea' : '') + '"', W = function (h) { return '<span class="ovpv"><span' + K + '>' + h + '</span></span>'; };   // ov-parts-v1 previews (Bradford sample)
-      if (c === 'ovchat') return W('<span class="ov-fan"' + (id === 'crest' && Y.state && Y.state.data && Y.state.data.hasCrest ? ' style="--ovp-crest:url(/img/crest)"' : '') + '><span class="ovf-h"><b>팬 채팅</b></span><span class="fc-m"><b class="fc-n">bfd_1903</b><span class="fc-t">스완 오늘 날았다</span></span><span class="fc-m"><b class="fc-n">밸리퍼레이드</b><span class="fc-t">1-0 지키자</span></span></span>');
-      if (c === 'ovnick') return W('<span class="ov-fan"><span class="fc-m"><b class="fc-n">bfd_1903</b><span class="fc-t">가자!</span></span><span class="fc-m"><i class="fc-bd me">감독</i><b class="fc-n st-me">감독님</b> <span class="fc-t">교체 준비해</span></span></span>');
-      if (c === 'ovtop') return W('<span class="gs gt gbc"><span class="gt-tab"><s>TABLE</s><b>순위</b></span><span class="gt-mid"><span class="gt-k">리그 투</span><span class="gt-v">4위 ▲2</span></span></span>');
+    if (OVP_CATS.indexOf(c) >= 0 || OVP_X.indexOf(c) >= 0) { ovpCss(); var US = esc(Y.state && Y.state.data && Y.state.data.club || '우리 팀'), K = ' class="ysk-' + c + '-' + id + (seaId(id) ? ' ysk-' + c + '-sea' : '') + '"', W = function (h) { return '<span class="ovpv"><span' + K + '>' + h + '</span></span>'; };   // ov-parts-v1 previews (with the name of his own club)
+      if (c === 'ovchat') return W('<span class="ov-fan"' + (id === 'crest' && Y.state && Y.state.data && Y.state.data.hasCrest ? ' style="--ovp-crest:url(/img/crest?v=' + encodeURIComponent(Y.state.data.club || '').replace(/[()']/g, escape) + ')"' : '') + '><span class="ovf-h"><b>팬 채팅</b></span><span class="fc-m"><b class="fc-n">원정버스</b><span class="fc-t">스완 오늘 날았다</span></span><span class="fc-m"><b class="fc-n">홈석지기</b><span class="fc-t">1-0 지키자</span></span></span>');
+      if (c === 'ovnick') return W('<span class="ov-fan"><span class="fc-m"><b class="fc-n">원정버스</b><span class="fc-t">가자!</span></span><span class="fc-m"><i class="fc-bd me">감독</i><b class="fc-n st-me">감독님</b> <span class="fc-t">교체 준비해</span></span></span>');
+      if (c === 'ovtop') return W('<span class="gs gt gbc"><span class="gt-tab"><s>TABLE</s><b>순위</b></span><span class="gt-mid"><span class="gt-k">리그</span><span class="gt-v">4위 ▲2</span></span></span>');
       if (c === 'ovgoal') return W('<span class="gs gl tc" style="--gc:#7a1f2b"><span class="min">34\'</span><span class="tx">⚽ 스완 1–0</span></span>');
-      if (c === 'ovpred') return W('<span class="fc-pred"><span class="fp-hd"><b>🎯 승부 예측</b><small>10분까지</small></span><span class="fp-opts"><span class="fp-o on"><b>BFD 승</b><em>×1.80</em></span><span class="fp-o"><b>무</b><em>×3.40</em></span><span class="fp-o"><b>PET 승</b><em>×4.10</em></span></span></span>');
-      if (c === 'ovbadge') return W('<span class="fpl-tbl"><span class="tr"><span class="fpl-nm">1 bfd_1903</span><span class="fpl-pts">41</span></span><span class="tr fpl-me"><span class="fpl-nm">2 감독님</span><span class="fpl-pts">38</span></span></span>');
+      if (c === 'ovpred') return W('<span class="fc-pred"><span class="fp-hd"><b>🎯 승부 예측</b><small>10분까지</small></span><span class="fp-opts"><span class="fp-o on"><b>우리 승</b><em>×1.80</em></span><span class="fp-o"><b>무</b><em>×3.40</em></span><span class="fp-o"><b>상대 승</b><em>×4.10</em></span></span></span>');
+      if (c === 'ovbadge') return W('<span class="fpl-tbl"><span class="tr"><span class="fpl-nm">1 원정버스</span><span class="fpl-pts">41</span></span><span class="tr fpl-me"><span class="fpl-nm">2 감독님</span><span class="fpl-pts">38</span></span></span>');
       if (c === 'ovfjc') return W('<span class="fjc" style="display:block;width:132px;height:56px;padding:7px 9px;margin:0 auto;background:#161616;color:#ededed;border-radius:3px;text-align:left;font-size:11px;line-height:1.35"><b style="font-size:14px">쿡 <em style="color:#f2b134;font-style:normal">71′</em></b><br>시즌 9호 · 도움 스미스</span>');   // shop9-ov-v1 previews
-      if (c === 'ovft') return W('<span class="gs gt gbc gt-ft wide"><span class="gt-tab"><s>FULL TIME</s><b>종료</b></span><span class="gt-mid"><span class="gt-bx"><span class="gt-k">브래드포드 2–1 스윈던</span><span class="gt-v"><em>3위 유지</em></span></span></span></span>');
+      if (c === 'ovft') return W('<span class="gs gt gbc gt-ft wide"><span class="gt-tab"><s>FULL TIME</s><b>종료</b></span><span class="gt-mid"><span class="gt-bx"><span class="gt-k">' + US + ' 2–1 상대 팀</span><span class="gt-v"><em>3위 유지</em></span></span></span></span>');
       if (c === 'ovrank') return W('<span class="gs gt gbc"><span class="gt-tab"><s>LIVE TABLE</s><b>순위</b></span><span class="gt-mid"><span class="gt-bx"><span class="gt-k">이대로 끝나면</span><span class="gt-v"><em>3위</em> ▲2</span></span></span></span>');
       var GT = function (glb, en, lb, k, v, x) { return W('<span class="gs gt gbc"' + (glb ? ' data-glb="' + glb + '"' : '') + (x || '') + '><span class="gt-tab"><s>' + en + '</s><b>' + lb + '</b></span><span class="gt-mid"><span class="gt-bx"><span class="gt-k">' + k + '</span><span class="gt-v">' + v + '</span></span></span></span>'); };   // shop9-ov2-v1 previews
       if (c === 'ovsub') return GT('교체', 'SUBS', '교체', '63′ 교체', '<em>9</em> → 14');
       if (c === 'ovcard') return GT('경고', 'CARDS', '경고', '한 장 더면 퇴장', '스미스 38′');
-      if (c === 'ovko') return GT('오늘', 'TODAY', '오늘', '킥오프', '브래드포드 vs 스윈던', ' data-gko="1"');
-      if (c === 'ovwh') return W('<span class="gs gt gbc gt-ft wide"><span class="gt-tab"><s>FULL TIME</s><b>종료</b></span><span class="gt-mid"><span class="gt-bx"><span class="gt-k">브래드포드 2–1 스윈던</span><span class="gt-v"><em>3위 유지</em></span></span></span></span>');
-      if (c === 'ovng') return W('<span class="fc-m sys ybng-pin" style="display:block;padding:5px 7px;font-size:10px;text-align:left"><span class="ybng-t">⚡ 다음 골은?</span><br><span class="fc-plink" style="display:inline-block;font-size:9px;padding:1px 4px;margin:2px 2px 0 0;border:1px solid #475569;border-radius:3px">브래드포드 <b>2.1</b></span><span class="fc-plink" style="display:inline-block;font-size:9px;padding:1px 4px;border:1px solid #475569;border-radius:3px">없음 <b>3.4</b></span></span>');
+      if (c === 'ovko') return GT('오늘', 'TODAY', '오늘', '킥오프', '' + US + ' vs 상대 팀', ' data-gko="1"');
+      if (c === 'ovwh') return W('<span class="gs gt gbc gt-ft wide"><span class="gt-tab"><s>FULL TIME</s><b>종료</b></span><span class="gt-mid"><span class="gt-bx"><span class="gt-k">' + US + ' 2–1 상대 팀</span><span class="gt-v"><em>3위 유지</em></span></span></span></span>');
+      if (c === 'ovng') return W('<span class="fc-m sys ybng-pin" style="display:block;padding:5px 7px;font-size:10px;text-align:left"><span class="ybng-t">⚡ 다음 골은?</span><br><span class="fc-plink" style="display:inline-block;font-size:9px;padding:1px 4px;margin:2px 2px 0 0;border:1px solid #475569;border-radius:3px">' + US + ' <b>2.1</b></span><span class="fc-plink" style="display:inline-block;font-size:9px;padding:1px 4px;border:1px solid #475569;border-radius:3px">없음 <b>3.4</b></span></span>');
       if (c === 'cback') return W('<span class="yflip-back">YAGOBI</span>');
       if (c === 'cpack') return W('<span class="packpop"><span class="pack-box"><span class="cb-kicker">🎴 새 카드 팩 · 3장</span></span></span>');
-      if (c === 'nplate') return id === 'base' ? '<span class="sh-big">🏷</span>' : W('<span class="ynp-plate"><b>브래드포드 감독</b><small>2번째 시즌</small></span>');
+      if (c === 'nplate') return id === 'base' ? '<span class="sh-big">🏷</span>' : W('<span class="ynp-plate"><b>' + US + ' 감독</b><small>2번째 시즌</small></span>');
       if (c === 'jar') return W('<span class="sh-inc-a"><small>🏁 시즌 끝 보너스</small><b>약 1,240 Y</b></span>'); }
     if (c === 'ovset' && id !== 'base') { var oi = shImg('ovset', id); if (oi) return '<span class="sh-dthp sh-ovp" style="background-image:url(' + oi + ')"></span>'; }
     if (c === 'ovset') return '<span class="sh-ovs ovs-' + id + '"><u>LIVE</u><b>팬 채팅</b><i></i><i></i><em>71\' GOAL</em></span>';   // ovset-v1 small static preview
@@ -5164,7 +5531,7 @@
   Object.keys(RETIRE).forEach(function (c) { SH_HIDE[c] = 1; });   // shop-retire-v1
   // 📺 중계 세트 (ovset-v1, jacob 12-11): one slot that dresses the whole overlay at once — fan chat, top info window / goal strip and the
   // 비서 pin card — calm at rest, one short move at a goal. The look itself is the overlay thread's ov-sets.css (body.ysk-ovset-<id>).
-  if (!shCat('ovset')) { var gOv = { cat: 'ovset', name: '📺 중계 세트', note: '먹빛 기본 · 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼과 방송, 스프린트, 폴리오, 오비트는 6종 세트 또는 단품으로 구매해요. 단품 구매액은 세트 가격에서 빼 드려요.',
+  if (!shCat('ovset')) { var gOv = { cat: 'ovset', name: '📺 중계 세트', note: '먹빛 기본 · 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼, 네온 골목, 분식집 메뉴판, 영수증, 70년대 포스터와 방송, 스프린트, 폴리오, 오비트는 6종 세트 또는 단품으로 구매해요. 단품 구매액은 세트 가격에서 빼 드려요.',
       items: [['base', '먹빛', 0, '📺'], ['terrace', '🧣 테라스', 11000, '🧣'], ['paper', '📰 1면 헤드라인', 11000, '📰'], ['day', '⛅ 토요일 3시', 11000, '⛅'], ['night', '🌙 심야 중계석', 34000, '🌙'], ['chalk', '📋 작전판', 34000, '📋'], ['hall', '🏛 명예의 전당', 90000, '🏛'], ['led', '📟 전광판', 90000, '📟']] };
     gOv.items.forEach(function (it) { it[2] = it[2] * 100; }); var iEm = SHOP.indexOf(shCat('emote')); if (iEm >= 0) SHOP.splice(iEm, 0, gOv); else SHOP.push(gOv); }   // 중계 세트 listed first in its group
   // shop-new-v1 (jacob 12-11 "추가 상품들 넣고"): four new kinds, each changes a screen you look at every week. Prices in Y코인 as shown (×1000 raw).
@@ -5236,19 +5603,20 @@
     rt: 'pastel mint neon pulse', sbst: 'slim flat bcast holo', alert: 'pop', mascot: 'bear fox penguin frog hamster owl octopus dino robot alien tbird',
     cap: 'mint pink lav sky wood marble team2 retro sapph emer carbon glass paper dark chat var ice', dbg: 'grass night chalk rain tunnel' });
   Object.keys(RET2_IT).forEach(function (k) { SH_HIDE_IT[k] = 1; });   // shop-tidy-v2
+  Object.keys(OUT6).forEach(function (k) { SH_HIDE_IT[k] = 1; });   // shop-easy-v1
   SH_HIDE_IT['ovchat.crest'] = 1;   // crest-free-v1: free default now
   SETS.forEach(function (st) { Object.keys(st[2]).forEach(function (c) { if (SH_HIDE[c] || SH_HIDE_IT[c + '.' + st[2][c]]) delete st[2][c]; }); });   // a set sells only what the shop still shows
   function shOwnAny(c) { var s = shop(); return !!(s && s.own && Object.keys(s.own).some(function (k) { return k.indexOf(c + '.') === 0 && s.own[k] && k !== c + '.base'; })); }
   function shHid(c) { return c === 'title' || c === 'big' || !!SH_HIDE[c] && !shOwnAny(c); }   // title-ach-v1: 칭호 live in 기록실 › 업적 now
   function shHidIt(c, id) { return !!SH_HIDE_IT[c + '.' + id] && !shOwn(c, id); }
   // shop-mark-v1: groups follow where things show in 야고비 6 (경기 화면 · 오버레이 중계 · 비서 · 홈/기록 · 클럽하우스) + 👕 내 옷장 (owned only + 도감)
-  var FJC_OFF = '득점자 카드 · 설정 › FM 안 그래픽에서 켜세요.';
+  var FJC_OFF = '득점자 카드 · 👁 오버레이 설정에서 켜세요.';
   function fjcOff() { try { return (localStorage.getItem('yagobi.infm.pcs') || '').indexOf(',scorer,') < 0; } catch (e) { return true; } }
   var SH_SUBR = {   // sub-rows-v1: rows inside a long group (the shop's sub chips)
     match: [['점수판 · 골', ['sbst', 'sb', 'goal', 'horn', 'engr', 'ntag', 'mcsay', 'bmi']], ['그래프 · 기록', ['flow', 'flg', 'xgs', 'mom', 'q15', 'mcst', 'mctl', 'tl', 'mcsea', 'mclt']], ['피치 · 선수', ['pitch', 'mxp', 'mxf', 'rt', 'crown']], ['교체 · 경기 끝', ['mcsub', 'htb', 'mcft', 'bg']]],
-    ov: [['중계 세트 · 창', ['ovset', 'ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'ovother']], ['승리 · 우승 · 선방', ['fxwin', 'fxcup', 'fxmom', 'fxsave']], ['채팅 · 예측', ['ovchat', 'ovnick', 'ovng', 'ovpred', 'ovbadge']], ['그 순간에만', ['ovrank', 'ovko', 'ovcard', 'ovsub', 'ovft', 'ovwh']], ['팬 채팅', ['emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']]]
+    ov: [['중계 세트 · 창', ['ovset', 'ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'ovother']], ['승리 · 우승 · 선방', ['fxwin', 'fxcup', 'fxmom', 'fxsave']], ['경기 순간', ['fxone']], ['채팅 · 예측', ['ovchat', 'ovnick', 'ovng', 'ovpred', 'ovbadge']], ['그 순간에만', ['ovrank', 'ovko', 'ovcard', 'ovsub', 'ovft', 'ovwh']], ['팬 채팅', ['emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']]]
   };
-  var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'tl', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'ovpp', 'ovother', 'ovchat', 'ovnick', 'ovtop', 'ovgoal', 'fxwin', 'fxcup', 'fxmom', 'fxsave', 'ovpred', 'ovbadge', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
+  var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'tl', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'ovpp', 'ovother', 'ovchat', 'ovnick', 'ovtop', 'ovgoal', 'fxwin', 'fxcup', 'fxmom', 'fxsave', 'fxone', 'ovpred', 'ovbadge', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
     ['coach', '🗣️ 비서', ['cap', 'frame', 'voice', 'gpack', 'speech']], ['dash', '🏟️ 홈 · 기록', ['dth', 'ltb', 'paper', 'troom', 'nplate']], ['col', '🎴 클럽하우스', ['album', 'ccase', 'cback', 'cpack', 'jar', 'dbg', 'cframe']], ['gear', '🎥 방송 장비', ['gear']], ['mine', '👕 내 옷장']];
   function shGroups() { var used = {}; SH_GRP.forEach(function (x) { (x[2] || []).forEach(function (c) { used[c] = 1; }); });
     var G = SH_GRP.map(function (x) { return x[2] ? [x[0], x[1], x[2].filter(function (c) { return shCat(c) && !shHid(c); })] : x; }).filter(function (x) { return !x[2] || x[2].length; });
@@ -5320,7 +5688,7 @@
    + 'ntag nmatch|이정표 빛|600|🌙|보라에서 금빛으로 번지는 태그|이정표 골에 한 번 빛;ntag poster|스티커|400|📰|살짝 기운 노란 스티커|이정표 골에 한 번 빛;ntag emblem|금박 넘버|1100|🛡|금박 태그|이정표 골에 한 번 빛;ntag ball|공 카운터|200|⚽|흰 공 모양 태그|이정표 골에 한 번 빛;'
    + 'xgs chalk|분필 칠판|400|🧑‍🏫|칠판 위 분필 계단, 상대는 노란 점선|0;xgs neon|네온|1000|💜|밤 네온 계단|0;xgs osc|오실로스코프|1800|📟|측정기 화면 위 계단|0;'
    + 'mcst tv|방송 사선|1300|📺|막대가 중계 화면처럼 기울어진 칸으로|0;mcst chalk|분필|200|🧑‍🏫|칠판에 분필로 칠한 막대|0;mcst led|LED 칸|600|🟧|전광판 LED 칸 막대|0;mctl tick|방송 티커|1100|📺|골 줄이 검은 중계 티커로, 팀 색 줄|0;mctl type|신문 활자|600|📰|골 줄이 신문 활자로|0;mctl note|경기 일지|200|📝|노란 메모지 손글씨 일지|0;mclt sheet|스프레드시트|150|📗|엑셀처럼 초록 칸으로 우리 줄 표시|0;mclt tv|방송 그래픽|1000|📺|팀 색이 번지는 중계 그래픽 줄|0;mclt scout|스카우트 메모|500|🖊|종이 메모에 승점을 빨간 동그라미|0;mxf ring|팀 색 링|200|⭕|얼굴 사진에 팀 색 링|0;mxf shield|주장 방패|1100|🛡|얼굴이 방패 모양, 금 테두리|0;mxf hex|육각 카드|600|⬡|얼굴이 육각 카드|0;mxf laurel|월계관|2100|🏅|최고 평점 선수 얼굴에 금빛 월계 링|0;mcsay radio|라디오|400|📻|FM 라디오 주파수 줄처럼|0;mcsay tele|방송 자막|1300|📺|팀 색 방송 자막 띠|0;mcsay chat|말풍선|150|💬|하얀 말풍선|0;mcsea podium|시상대|2400|🥇|1·2·3위 줄에 금 · 은 · 동|0;mcsea wall|명예의 벽|1100|🪵|나무 명판에 금 글씨|0;mcsea tcard|트레이딩 카드 줄|300|🃏|줄마다 카드 테두리|0;flg ball|공|100|⚽|우리 골 표시가 큰 공|0;flg star|별|300|⭐|우리 골 표시가 금별|0;flg fire|불꽃|500|🔥|우리 골 표시가 불꽃|0;flg flag|분 깃발|800|🚩|팀 색 깃발에 골 분|0;mcft whistle|휘슬|350|📣|흰 휘슬 줄이 위에 그어진 결과 카드|0;mcft paper|신문|1000|📰|신문 지면 결과 카드|0;mcft board|전광판|1700|🟨|전광판 마감 결과 카드|0;mcsub tele|방송 띠|800|📺|교체 고려 줄이 방송 띠로|0;mcsub memo|전술 메모|200|📝|노란 전술 메모 줄|0;ovsub led|LED 보드|2100|🔢|대기심 LED 보드처럼 빨강 · 초록으로 켜져요|교체 때 2초;ovsub sign|손팻말|200|🪧|하얀 손팻말 모양|교체 때 1초;ovsub board|전광판|1000|🟨|경기장 전광판 줄|교체 때 1초;ovsub band|방송 띠|500|📺|팀 색 방송 띠가 한 번 지나가요|교체 때 1초;ovcard ref|심판 카드|1000|🟨|심판이 카드를 들어 올리는 모양 (퇴장은 더 크게)|카드 때 1초;ovcard flash|번쩍|150|⚡|띠가 카드 색으로 한 번 번쩍|카드 때 0.6초;ovcard stamp|도장|500|🔴|카드 색 도장이 찍혀요|카드 때 0.5초;ovko tunnel|터널 입장|1700|🚪|터널 밖으로 나오듯 어둠에서 밝아져요|킥오프 2초;ovko coin|코인 토스|300|🪙|동전이 한 번 떨어져요|킥오프 1초;ovko chant|응원가 첫 줄|800|🎵|팀 색 응원 띠가 지나가요|킥오프 1.5초;ovwh whistle|휘슬|300|📣|흰 휘슬 줄이 한 번 그어져요|경기 끝 1초;ovwh paper|호외 마감|1000|📰|FULL TIME 호외 도장|경기 끝 0.6초;ovwh board|전광판 마감|1700|🟨|전광판이 FT로 깜빡 꺼졌다 켜져요|경기 끝 1.2초;ovng slip|경기표|100|🎫|점선 경기표 칸|0;ovng neon|네온|1100|💜|보라 네온 버튼|0;ovng hand|손글씨|400|✍|노트 위 손글씨 칸|0;'
-   + 'ovgoal shutter|LED 셔터|1700|📟|가운데 GOAL 상자에 LED 셔터가 내려오며 글자가 켜져요|골 1.5초;ovgoal chant|응원 띠|1100|📣|GOAL 상자 위로 우리 팀 색 응원 띠가 한 번 지나가요|골 1.5초;'
+   + 'ovgoal shutter|LED 셔터|1700|📟|LED 셔터가 내려오고 전구가 켜지며 GOAL!이 나와요|골 1.5초;ovgoal chant|응원 띠|1100|📣|우리 팀 색 응원 머플러를 펼치고 박수에 맞춰 글자가 뛰어요|골 1.5초;'
    + 'ovfjc chrome|크롬 /10|1300|💿|득점 카드가 크롬 트레이딩 카드로, 판 번호 /10|0;ovfjc plate|금속 명판 1/1|4900|🏅|검은 판에 금 테두리, 1/1 각인|0;ovfjc extra|호외|400|🗞|종이 카드에 빨간 호외 도장|0;'
    + 'ovrank odo|주행거리계|800|🔢|바뀐 순위 숫자가 굴러가며 바뀌어요|순위 바뀐 뒤 1번;ovrank flip|플립|1700|🗂|순위 숫자가 넘김판처럼 넘어가요|순위 바뀐 뒤 1번;ovrank chalk|칠판|350|🧑‍🏫|칠판에 지우고 다시 쓰듯 바뀌어요|순위 바뀐 뒤 1번;'
    + 'ovft chalk|분필 칠판|200|🧑‍🏫|경기 끝 카드가 칠판으로|0;ovft wboard|화이트보드|600|📋|화이트보드에 마커 글씨|0;ovft tablet|분석 태블릿|1500|📱|분석 태블릿 화면|0').split(';').forEach(function (row) {
@@ -5332,15 +5700,25 @@
   [['nmatch', '🌙 나이트 매치 세트'], ['poster', '📰 1면 포스터 세트'], ['emblem', '🛡 엠블럼 메탈 세트']].forEach(function (l) { if (!SETS.some(function (x) { return x[0] === 'ln' + l[0]; })) SETS.push(['ln' + l[0], l[1], { sbst: l[0], flow: l[0], mxp: l[0], ntag: l[0] }]); });
   // style-sets. Install after shop9 creates ovfjc. ovng remains the next-goal prediction.
   (function () {
-    var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼' };
-    var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ' };
+    var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼', alley: '네온 골목', snack: '분식집 메뉴판', bill: '영수증', groovy: '70년대 포스터',
+      crst: '엠블럼', hanji: '먹과 한지', pure: '깔끔 화이트', dlab: '데이터 분석실', metro: '노선도',
+      isle: '잉글랜드 중계', nova: '유럽 대항전 중계', fcut: '축구 게임 카드', term: '데이터 터미널', duel: '라이벌전', frost: '겨울 경기', medal: '결승 무대', debut: '개막전', note: '감독 수첩', pixel: '픽셀 타운', knit: '응원 머플러', docu: '구단 다큐', tifo: '카드 섹션', tick: '입장권' };
+    var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ', alley: '밤 벽돌 골목에 켜진 네온 간판이에요. 그래프도 빛나는 관이에요. ', snack: '흰 아크릴판에 빨간 시트 글씨를 붙인 메뉴판이에요. ', bill: '감열지에 까만 글씨와 바코드가 찍힌 영수증이에요. ', groovy: '크림색 종이에 주황, 갈색 둥근 줄무늬를 두른 옛날 포스터예요. ',
+      crst: '판 전체가 우리 팀 색이고 큰 엠블럼 무늬가 깔려요. 팀을 옮기면 같이 바뀌어요. ', hanji: '한지에 먹으로 긋고 붉은 도장을 찍어요. ', pure: '하얀 판에 글자는 크게, 색은 파랑 하나예요. 깔끔 화이트 테마와 한 벌이에요. ', dlab: '짙은 보라에 분홍, 진한 칸으로 읽는 분석 방송이에요. ', metro: '경기 기록이 지하철 노선이 돼요. 골은 역 하나, 승리는 종착역이에요. ',
+      isle: '짙은 보라 판에 형광 초록 번개가 지나가고, 번개 너머는 우리 팀 색이에요. 골은 초록 띠에 크게 나와요. ', nova: '한밤의 짙은 파랑 판에 가는 선으로 그린 별 하나가 떠 있어요. 숫자는 희고 크게 나와요. ', fcut: '거의 검은 판에 형광 초록 하나만 써요. 숫자는 크고 굵게, 나머지는 차분하게 나와요. 축구 게임 카드 테마와 한 벌이에요. ', term: '검은 판에 호박색 숫자가 큼직하게 서는 데이터 화면이에요. 데이터 터미널 테마와 한 벌이에요. ',
+      duel: '짙은 빨강과 남색이 번개 금 하나를 사이에 두고 만나요. 사 두면 라이벌과 만나는 날에만 저절로 바뀌고 다음 날 돌아와요. ', frost: '겨울밤 남색 판에 가는 선으로 그린 눈꽃이 있어요. 사 두면 12월과 1월 경기 날에 저절로 바뀌고 다음 날 돌아와요. ',
+      medal: '짙은 초록 판에 조명 줄기가 은은하게 비치고, 숫자는 금색이에요. 사 두면 컵 결승 날에만 저절로 바뀌고 다음 날 돌아와요. ', debut: '해가 뜨는 노란 판에 남색 글자예요. 사 두면 시즌 첫 리그 경기 날에만 저절로 바뀌고 다음 날 돌아와요. ',
+      note: '크림색 종이에 짙은 갈색 표지, 붉은 펜 하나로 쓴 수첩이에요. 감독 수첩 테마와 한 벌이에요. ', pixel: '짙은 남색 판에 가는 금테를 두르고 숫자는 금색이에요. 픽셀 타운 테마와 한 벌이에요. ',
+      knit: '우리 팀 색 실로 짠 머플러예요. 글자와 점수도 뜨개 무늬로 나와요. 팀을 옮기면 같이 바뀌어요. ',
+      docu: '밤 경기장 위에 이번 시즌이 다큐 한 편처럼 흘러요. 경기마다 몇 화인지 나와요. 구단 다큐 테마와 한 벌이에요. ', tifo: '관중이 종이를 한 장씩 들어 글자를 만들어요. 종이 색은 우리 팀 색을 따라가요. ', tick: '경기 한 판이 종이 표 한 장이에요. 뜯는 자리에 점수가 찍히고, 이기면 도장이 찍혀요. ' };
     var labels = ['득점 카드', '선수 기록 판', '정보창', 'GOAL 띠', '비서 자막', '타 구장 득점'];
     var icons = ['🃏', '📋', '📊', '⚽', '🗨️', '🏟️'], old = labels;
     Object.keys(sets).forEach(function (id) {
       var name = sets[id], ovt = !!about[id];
-      labels = ovt ? old.slice(0, 5).concat('팬 채팅') : old;   // the five concept themes dress the whole fan chat in the last slot
+      var chatty = ovt && !/^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(id);
+      labels = ovt ? old.slice(0, 5).concat(chatty ? '팬 채팅' : '경기 종료 창') : old;   // the first nine concept themes dress the whole fan chat in the last slot, those of ovt-v3 and ovt-v4 only the full-time window
       shCat('ovset').items.push([id, name + ' 세트', YS_PRICES[id][0] * CUR.per, '📺']);
-      SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. 앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 입은 단품은 그대로 유지되고 환불은 세트 전체에 적용돼요.';
+      SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. ' + (chatty || !ovt ? '' : '승리 · 우승 · 페널티킥 선방 장면도 세트에 맞춰 같이 나와요. ') + '앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 세트를 입으면 그 자리에 입던 단품은 벗고 모두 세트 모습이 돼요. 환불은 세트 전체에 적용돼요.';
       YS_PARTS.forEach(function (c, i) {
         var g = shCat(c);
         if (!g) {
@@ -5349,48 +5727,152 @@
           OVP_CATS.push(c);
         }
         g.items.push([id, name + ' ' + labels[i], (c === 'ovgoal' && YS_PRICES[id][2] || YS_PRICES[id][1]) * CUR.per, icons[i]]);
-        SH4_TXT[c + '.' + id] = name + ' ' + labels[i] + (ovt && i === 5 ? '과 선수 기록 띠, 타 구장 득점' : '') + '만 따로 입어요. 단품을 벗으면 세트로 돌아가요. 세트에 포함된 단품은 세트와 함께 환불돼요.';
+        SH4_TXT[c + '.' + id] = name + ' ' + labels[i] + (ovt && i === 5 ? chatty ? '과 선수 기록 띠, 타 구장 득점' : '과 하프타임 창' : '') + '만 따로 입어요. 단품을 벗으면 세트로 돌아가요. 세트에 포함된 단품은 세트와 함께 환불돼요.';
       });
     });
   })();
   // momentfx-v1 (jacob 12-22 "ㅇㅇ 다만들어바"): win, title/promotion, MOM and save scenes, drawn inside FM (ReportPanel.InFmMoment.cs).
   // WHEN they play is decided in mod-moment.js. One of each kind is worn at a time, and nothing worn costs nothing.
-  [['fxwin', '🏁 승리 장면', '이긴 경기가 끝나면 FM 가운데에 한 번 나와요. 연장과 승부차기는 다 끝난 뒤, 2차전은 합계로 판단해요.', [
+  [['fxwin', '🏁 승리 장면', '이긴 경기가 끝나면 경기 결과 창에 한 번 나와요. 연장과 승부차기는 다 끝난 뒤, 2차전은 합계로 판단해요.', [
       ['scarf', '머플러', 2500, '🧣', '팬들이 우리 팀 색 머플러를 활짝 펼쳐 올려요.'], ['stamp', '결과지 도장', 2500, '📜', '경기 결과지에 승리 도장이 쾅 찍혀요.'],
       ['fire', '불꽃놀이', 3000, '🎆', '밤하늘 불꽃이 승리 글자로 모여요.'], ['bus', '승리 버스', 3000, '🚌', '점수를 붙인 우리 팀 버스가 달려와 멈춰요.'],
-      ['flag', '큰 깃발', 2500, '🚩', '커다란 우리 팀 깃발이 펄럭여요.'], ['magnet', '작전판 자석', 2500, '🧲', '작전판 자석들이 달려와 승리 글자를 만들어요.'], ['drum', '응원 북', 2500, '🥁', '북소리에 맞춰 승리 글자가 쿵쿵 박혀요.']]],
-    ['fxcup', '🏆 우승·승격 장면', '우승이나 승격이 확정되는 순간 FM 가운데에 한 번 나와요. 하나로 우승과 승격에 모두 쓰고, 그날은 승리 장면 대신 나와요.', [
+      ['flag', '큰 깃발', 2500, '🚩', '커다란 우리 팀 깃발이 펄럭여요.'], ['magnet', '작전판 자석', 2500, '🧲', '작전판 자석들이 달려와 승리 글자를 만들어요.'], ['drum', '응원 북', 2500, '🥁', '북소리에 맞춰 승리 글자가 쿵쿵 박혀요.'],
+      ['phones', '휴대폰 불빛', 2500, '📱', '불 꺼진 관중석에서 휴대폰 불빛이 하나씩 켜져요.'], ['cannon', '꽃가루 대포', 2500, '🎉', '양쪽 대포가 한꺼번에 꽃가루를 쏘아 올려요.'], ['deliver', '승점 배달', 2500, '🛵', '배달 기사님이 승점 3점을 싣고 달려와요. 컵 경기에서는 상자에 우리 엠블럼이 붙어요.'], ['bell', '종 울리기', 2500, '🔔', '커다란 종이 흔들리며 승리를 알려요.']]],
+    ['fxcup', '🏆 우승·승격 장면', '우승이나 승격이 확정되는 순간 FM 아래쪽 띠로 한 번 나와요. 하나로 우승과 승격에 모두 쓰고, 그날은 승리 장면 대신 나와요.', [
       ['lift', '트로피 들기', 6000, '🙌', '선수들 손이 트로피를 하늘로 밀어 올려요.'], ['grave', '이름 새기기', 7900, '🖋️', '명판에 우리 팀 이름이 한 글자씩 새겨져요.'],
       ['table', '순위표 돌파', 6000, '📈', '우리 팀이 순위표를 뚫고 맨 위로 올라가요.'], ['star', '별 하나 더', 7900, '⭐', '로고 위에 새 별 하나가 내려와 박혀요.'],
-      ['cast', '황금 주조', 6000, '🪙', '녹인 금을 부어 우승 글자를 떠내요.'], ['parade', '퍼레이드', 7900, '🎉', '지붕 없는 버스가 꽃가루 거리를 지나가요.'], ['peak', '정상에 깃발', 6000, '⛰️', '산 정상에 우리 팀 깃발을 꽂아요.']]],
-    ['fxmom', '🌟 MOM 장면', '우리 선수가 MOM으로 뽑히면 승리 장면 다음에 한 번 나와요. 사진이 없는 선수는 유니폼으로 보여요.', [
-      ['card', '카드 뒤집기', 2500, '🃏', '카드가 빙글 돌아 오늘의 주인공을 보여 줘요.'], ['stage', '무대 주인공', 2500, '🎭', '막이 열리고 조명이 한 선수를 비춰요.'], ['mag', '잡지 표지', 2500, '📰', '카메라가 터지고 잡지 표지가 완성돼요.']]],
-    ['fxsave', '🧤 선방 장면', '우리 골키퍼가 막으면 바로 한 번 나와요. 페널티킥 선방도 포함해요.', [
-      ['glove', '철벽 장갑', 1500, '🧤', '커다란 장갑이 공을 덥석 잡아요.'], ['shut', '골문 셔터', 1500, '🚪', '골문 셔터가 쾅 내려와요.'], ['octo', '문어 골키퍼', 1500, '🐙', '문어 골키퍼가 다리를 뻗어 막아요.']]]
+      ['cast', '황금 주조', 6000, '🪙', '녹인 금을 부어 우승 글자를 떠내요.'], ['parade', '퍼레이드', 7900, '🎉', '지붕 없는 버스가 꽃가루 거리를 지나가요.'], ['peak', '정상에 깃발', 6000, '⛰️', '산 정상에 우리 팀 깃발을 꽂아요.'],
+      ['balcony', '시청 발코니', 6000, '🏛️', '선수들이 시청 발코니에서 광장을 가득 메운 팬들에게 트로피를 보여 줘요.'], ['mural', '거리 벽화', 7900, '🎨', '벽돌담에 롤러가 지나가면 우승 벽화가 남아요.'], ['ring', '우승 반지', 7900, '💍', '상자가 열리고 시즌이 새겨진 반지가 떠올라요.'], ['plane', '비행기 현수막', 6000, '🛩️', '작은 비행기가 하늘에 우승 현수막을 끌고 가요.']]],
+    ['fxmom', '🌟 MOM 장면', '우리 선수가 MOM으로 뽑히면 한 번 나와요. 이긴 날에는 승리 장면 옆에 나란히 나오고, 우승 장면이 나온 경기에는 쉬어요. 사진이 없는 선수는 유니폼으로 보여요.', [
+      ['card', '카드 뒤집기', 2500, '🃏', '카드가 빙글 돌아 오늘의 주인공을 보여 줘요.'], ['stage', '무대 주인공', 2500, '🎭', '막이 열리고 조명이 한 선수를 비춰요.'], ['mag', '잡지 표지', 2500, '📰', '카메라가 터지고 잡지 표지가 완성돼요.'],
+      ['frame', '유니폼 액자', 2500, '🖼️', '그 선수의 유니폼이 액자에 담겨 벽에 걸려요.'], ['throne', '왕좌', 2500, '👑', '왕좌에 앉은 유니폼 위로 왕관이 내려와요.'], ['astro', '별자리', 2500, '✨', '별이 하나씩 이어져 공을 차는 선수가 돼요.'], ['jumbo', '대형 전광판', 2500, '📺', '경기장 큰 전광판에 오늘의 선수가 켜져요.']]],
+    ['fxsave', '🧤 페널티킥 선방 장면', '우리 골키퍼가 페널티킥을 막으면 바로 나와요. 승부차기에서도 나와요.', [
+      ['glove', '철벽 장갑', 500, '🧤', '커다란 장갑이 공을 덥석 잡아요.'], ['shut', '골문 셔터', 500, '🚪', '골문 셔터가 쾅 내려와요.'], ['octo', '문어 골키퍼', 500, '🐙', '문어 골키퍼가 다리를 뻗어 막아요.']]]
   ].forEach(function (g) {
     SHOP.push({ cat: g[0], name: g[1], note: g[2], items: [['base', '없음', 0, '⚽']].concat(g[3].map(function (r) { SH4_TXT[g[0] + '.' + r[0]] = r[4] + ' ' + g[2]; var it = [r[0], r[1], r[2] * CUR.per, r[3]]; it.shop2New = true; return it; })) });
   });
+  // moment-pack-v1 (jacob 12-26 15:05 KST): one goal, win, MOM and save scene that go together, bought at once for 20 % less (the same rule as the other bundles).
+  [['mbbrush', '🖌 붓글씨 묶음', 'brush', 'stamp', 'mag', 'glove'], ['mbfan', '🧣 관중석 묶음', 'chant', 'scarf', 'stage', 'glove'], ['mbnews', '📰 속보 묶음', 'news', 'stamp', 'mag', 'shut'],
+    ['mbshow', '💬 예능 묶음', 'variety', 'drum', 'card', 'octo'], ['mbnight', '🎆 밤 경기 묶음', 'shutter', 'fire', 'stage', 'shut'], ['mbheart', '💓 두근두근 묶음', 'pulse', 'flag', 'card', 'glove']
+  ].forEach(function (r) { SETS.push([r[0], r[1], { ovgoal: r[2], fxwin: r[3], fxmom: r[4], fxsave: r[5] }]); });
+  // moment-more-v1 (jacob 12-24 "새경기순서들좋다 더 찾아보고"): sixteen moments, each bought by itself and all worn at once if wanted. mod-moment.js decides when.
+  (function () {
+    var once = '특별한 승리는 그날 승리 장면 대신 한 번 나와요.', live = '경기 중에 작게 나왔다가 바로 사라져요.', note = 'FM 안에서만 나와요. 여러 개를 함께 켤 수 있어요.';
+    var items = [['turn', '역전승', 2500, '🔄', '지고 있던 경기를 뒤집으면 우리 줄이 상대 위로 올라가요.', once], ['derby', '더비 승리', 2500, '🏙️', '라이벌을 이기면 도시가 우리 팀 색으로 물들어요.', once],
+      ['late', '극장골', 2500, '⏰', '88분 뒤에 동점골이나 앞서는 골이 터지면 시계가 멈춰요.', live], ['rank', '순위 변동', 2000, '↕️', '리그 경기 중에 우리 순위가 바뀌면 그 리그 색과 로고, 우리 엠블럼이 있는 중계 카드가 떠요.', live],
+      ['stay', '잔류 확정', 6000, '🛟', '아래쪽에서 버티던 팀이 잔류를 확정하면 물 위로 떠올라요. 승리 장면 대신 화면 아래에 나와요.', ''], ['top', '1위 등극', 2500, '🥇', '이기고 리그 1위로 올라서면 계단 맨 위로 뛰어올라요. 승리 장면 대신 화면 아래에 나와요.', ''],
+      ['pens', '승부차기 승리', 2500, '🥅', '승부차기로 이기면 골망이 출렁여요.', once], ['giant', '상위 팀 격파', 2500, '🧱', '우리보다 여섯 계단 이상 높은 팀을 이기면 큰 벽이 넘어가요.', once],
+      ['round', '다음 라운드 진출', 2000, '🎟️', '컵 대회에서 올라가면 대진표에 우리 길이 이어져요.', once], ['hundred', '감독 통산 100승', 2500, '🌿', '리그 100승, 200승을 채우는 날 월계수가 감싸요.', once],
+      ['streak', '연승', 2000, '🧱', '3연승, 5연승, 10연승처럼 이어지면 승리 블록이 쌓여요.', once], ['big', '대승', 2000, '💥', '네 골 이상 앞서 이기면 큰 점수판이 떨어져요.', once],
+      ['clean', '무실점 승리', 1500, '🧤', '한 골도 안 내주고 이기면 골망으로 만든 0이 나와요.', once], ['sub', '교체 투입 골', 1500, '🔁', '교체로 들어간 선수가 골을 넣으면 교체판에 등번호가 켜져요.', live],
+      ['kick', '킥오프', 1500, '🏁', '경기가 시작될 때 두 팀 로고가 부딪쳐요.', live], ['red', '퇴장', 1500, '🟥', '빨간 카드가 나오면 누가 나갔는지 보여 줘요.', live],
+      ['hat', '해트트릭 공', 2500, '⚽', '우리 선수가 세 골 넘게 넣고 이기면 사인이 가득한 경기 공이 나와요.', once], ['fort', '홈 무패 요새', 2000, '🏰', '홈에서 5경기, 10경기, 15경기째 지지 않으면 성문이 닫혀요.', once],
+      ['jinx', '징크스 탈출', 2000, '⛓️', '세 번 넘게 못 이기던 팀을 이기면 쇠사슬이 끊어져요.', once], ['train', '원정 승리 열차', 2000, '🚆', '원정에서 이기면 응원단을 태운 열차가 집으로 달려요.', once]];
+    SHOP.push({ cat: 'fxone', name: '✨ 경기 순간', multi: true, note: note, items: items.map(function (r) { SH4_TXT['fxone.' + r[0]] = (r[4] + ' ' + r[5]).trim(); var it = [r[0], r[1], r[2] * CUR.per, r[3]]; it.shop2New = true; return it; }) });
+  })();
   // myth35-v1 (v8 leftover, jacob 12-05 "ㅇ 다 고쳐줘": 신화 −35%, so a mid club reaches 신화 inside 20 seasons). The tier stays 신화: it[6] keeps the
-  SHOP.forEach(function (g) { if (g.cat === 'gear' || g.cat === 'big') return; g.items.forEach(function (it) { if (it[6] || !(it[2] > 11250000) || shSecret(g.cat, it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); });
+  SHOP.forEach(function (g) { if (g.cat === 'gear' || g.cat === 'big') return; g.items.forEach(function (it) { if (it[6] || !(it[2] > 11250000) || ysItem(g.cat, it[0]) || shSecret(g.cat, it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); });
   // The new designs use the same equipment, chat-pack and match sound paths.
   // Keep the old daily deal pool stable for existing saves.
   [
     ['album', 'index', '포지션 색인', 800, '▤', '청록색 시즌 앨범이에요. 오른쪽 색인은 인쇄 장식이에요.'],
-    ['ovfjc', 'margin', '여백 명판', 800, '◫', '웹 득점 카드에 재생지 무늬와 득점 시각을 넣어요.'],
+    ['ovfjc', 'margin', '여백 명판', 800, '◫', '골 선수 카드가 재생지에 찍은 명판으로 바뀌어요.'],
     ['ovchat', 'group', '단체 대화방', 800, '💬', '연한 하늘색 바탕에 말풍선으로 대화를 나눠요.'],
     ['ovchat', 'bus', '원정 버스', 800, '🚌', '경기 분을 따라 정류장처럼 이어지는 팬 채팅이에요.'],
     ['ovchat', 'forum', '팬 포럼 답글', 800, '📑', '게시판 가로줄과 실제 답글의 들여쓰기로 흐름을 이어요.'],
     ['ovchat', 'sidelight', '옆줄 조명', 800, '▏', '웹 팬 채팅 왼쪽에 따뜻한 빛을 둘러요.'],
-    ['cap', 'rule', '원정 수첩', 300, '▥', '웹 비서 자막에 얇은 줄과 왼쪽 장정선을 넣어요.'],
+    ['cap', 'rule', '원정 수첩', 300, '▥', '비서 자막이 줄 친 수첩으로 바뀌어요.'],
     ['flg', 'stitch', '바늘땀', 300, '○', '경기 흐름에 짧은 선과 빈 원으로 우리 골을 표시해요.'],
     ['paper', 'margin', '여백 조간', 800, '▧', '오늘 신문 제호 옆에 날짜를 세로로 적어요.'],
     ['emote', 'away', '원정석 한 줄', 300, ['⚐ 멀리서도 들린다', '⚐ 오늘도 같이 뛴다', '⚐ 끝까지 간다'], '원정석 응원 세 문구를 팬 채팅에 더해요.'],
     // goalfx-v1 (jacob 12-22 "goal 애니메이션 … 코인샵에서 팔게"): whole centre goal scenes, drawn inside FM (ReportPanel.InFmGoalFx.cs)
+    // goal-air-v1 (jacob 12-25 00:36 picked six of ten): scenes that look like television and streams
+    // shop-shelf-v1 (jacob 12-27 "제품들 더 많이만들어바")
+    ['ovgoal', 'marquee', '극장 전구 간판', 2500, '🎬', 'FM 가운데 골 장면이 바뀌어요. 극장 간판에 전구가 차례로 켜지고 GOAL!이 걸려요.'],
+    ['ovgoal', 'dancheong', '단청', 2500, '🏯', 'FM 가운데 골 장면이 바뀌어요. 처마 아래 단청 무늬가 펼쳐지고 글자가 자리를 잡아요.'],
+    ['ovgoal', 'wave', '파도 그림', 2500, '🌊', 'FM 가운데 골 장면이 바뀌어요. 목판화 같은 파도가 밀려와 글자를 내려놓아요.'],
+    ['ovgoal', 'stained', '스테인드글라스', 2500, '⛪', 'FM 가운데 골 장면이 바뀌어요. 색유리 조각이 하나씩 맞춰지고 빛이 들어와요.'],
+    ['ovgoal', 'origami', '종이접기', 2500, '🦢', 'FM 가운데 골 장면이 바뀌어요. 색종이가 접히며 글자와 학이 돼요.'],
+    ['ovgoal', 'scratch', '스크래치 복권', 2500, '🪙', 'FM 가운데 골 장면이 바뀌어요. 동전이 은박을 긁으면 GOAL!이 나와요.'],
+    ['ovgoal', 'thunder', '번개', 2500, '⚡', 'FM 가운데 골 장면이 바뀌어요. 먹구름에서 번개가 내리꽂히고 글자가 번쩍여요.'],
+    ['ovgoal', 'blossom', '벚꽃', 2500, '🌸', 'FM 가운데 골 장면이 바뀌어요. 벚나무 가지에 꽃이 피고 꽃잎이 흩날려요.'],
+    ['ovgoal', 'cake', '축하 케이크', 2500, '🎂', 'FM 가운데 골 장면이 바뀌어요. 케이크가 올라오고 초에 불이 켜져요.'],
+    ['ovgoal', 'wcup', '세계 대회 중계', 2500, '🏆', 'FM 가운데 골 장면이 바뀌어요. 검은 알약 뒤에서 여러 색 조각이 삐져나오고 점수 칸이 켜져요.'],
+    ['ovgoal', 'kleague', '한국 리그 중계', 2500, '🎏', 'FM 가운데 골 장면이 바뀌어요. 우리 팀 색 줄무늬 깃발이 내려오고 점수가 금색 카드로 뒤집혀요.'],
+    ['ovgoal', 'news', '뉴스 속보', 2500, '📰', 'FM 가운데 골 장면이 바뀌어요. 빨간 속보 딱지와 노란 자막 줄로 골 소식을 전해요.'],
+    ['ovgoal', 'arena', 'e스포츠 중계', 2500, '🎮', 'FM 가운데 골 장면이 바뀌어요. 금테를 두른 우리 엠블럼이 처치 알림처럼 쾅 찍혀요.'],
+    ['ovgoal', 'gift', '인터넷 방송 알림', 2500, '💚', 'FM 가운데 골 장면이 바뀌어요. 방송 후원 알림처럼 초록 테두리 판이 튀어나와요.'],
+    ['ovgoal', 'variety', '예능 자막', 2500, '💬', 'FM 가운데 골 장면이 바뀌어요. 판 없이 커다란 예능 자막이 한 글자씩 튀어나와요.'],
+    ['ovgoal', 'dragon', '드래곤', 2500, '🐉', 'FM 가운데 골 장면이 바뀌어요. 용이 판을 감고 올라와 GOAL! 옆에서 불을 뿜어요.'],
+    ['ovgoal', 'space', '우주', 2500, '🪐', 'FM 가운데 골 장면이 바뀌어요. 공이 꼬리를 끌며 별 사이를 날아가요.'],
+    ['ovgoal', 'trophy', '황금 트로피', 3000, '🏆', 'FM 가운데 골 장면이 바뀌어요. 빛줄기 속에서 금빛 트로피와 글자가 올라와요.'],
     ['ovgoal', 'glass', '유리 와장창', 1500, '🪟', 'FM 가운데 골 장면이 바뀌어요. 공이 유리를 깨고 들어오고 우리 팀 색 판이 드러나요.'],
     ['ovgoal', 'pulse', '심장박동', 1500, '💓', 'FM 가운데 골 장면이 바뀌어요. 심장박동 선이 치솟다가 GOAL!이 켜져요.'],
     ['ovgoal', 'grass', '잔디 페인트', 2000, '🌱', 'FM 가운데 골 장면이 바뀌어요. 잔디 위에 흰 페인트로 GOAL!을 뿌려 써요.'],
     ['ovgoal', 'block', '입체 글자', 2000, '🧊', 'FM 가운데 골 장면이 바뀌어요. 커다란 입체 글자가 하나씩 쿵쿵 떨어져요.'],
     ['ovgoal', 'brush', '붓글씨', 2000, '🖌️', 'FM 가운데 골 장면이 바뀌어요. 우리 팀 색 붓질 위에 GOAL!을 써 내려가요.'],
+    // shop-shelf-v1 (jacob 12-27): small goods for the club rooms, the cards and the secretary, and four goal sounds. Their tile pictures are in mod-shelfart.js.
+    ['frame', 'pola', '즉석 사진', 300, '📷', '비서 사진이 흰 테두리 즉석 사진으로 바뀌어요.'],
+    ['frame', 'monitor', '방송 모니터', 600, '🖥️', '비서 사진이 생방송 모니터 안에 나와요.'],
+    ['frame', 'branch', '벚꽃 가지', 900, '🌸', '비서 사진 둘레에 벚꽃 가지가 둘러져요.'],
+    ['cback', 'dan', '단청', 800, '🏯', '선수 카드 뒷면이 단청 무늬로 바뀌어요.'],
+    ['cback', 'knit', '머플러 뜨개', 800, '🧶', '선수 카드 뒷면이 뜨개 머플러 무늬로 바뀌어요.'],
+    ['cback', 'star', '별자리 지도', 1200, '✨', '선수 카드 뒷면이 밤하늘 별자리 지도로 바뀌어요.'],
+    ['cpack', 'milk', '우유갑', 500, '🥛', '새 카드 팩이 우유갑 포장으로 나와요. 들어 있는 카드는 같아요.'],
+    ['cpack', 'chest', '보물 상자', 1800, '🧰', '새 카드 팩이 나무 보물 상자로 나와요. 들어 있는 카드는 같아요.'],
+    ['album', 'cloth', '천 앨범', 600, '📗', '시즌 앨범이 초록 천 표지와 가름끈으로 바뀌어요.'],
+    ['album', 'passport', '구단 여권', 1200, '🛂', '시즌 앨범이 금박을 찍은 남색 여권으로 바뀌어요.'],
+    ['ccase', 'acryl', '아크릴 스탠드', 900, '🧊', '앨범 카드가 투명한 아크릴 받침에 서요.'],
+    ['ccase', 'lamp', '전시 조명', 1800, '💡', '앨범 카드 위에 전시장 조명이 하나씩 켜져요.'],
+    ['troom', 'books', '오래된 서재', 2000, '📚', '트로피룸이 책이 꽂힌 나무 서재로 바뀌어요.'],
+    ['troom', 'bank', '은행 금고', 3200, '🏦', '트로피룸이 두꺼운 강철 금고로 바뀌어요.'],
+    ['paper', 'ink', '파란 잉크', 800, '🖋️', '오늘 신문을 파란 잉크 한 가지로 찍어요. 기사는 그대로예요.'],
+    ['paper', 'green', '초록 스포츠판', 800, '🟩', '오늘 신문이 주말 초록 스포츠판으로 바뀌어요. 기사는 그대로예요.'],
+    ['nplate', 'china', '청화 도자기', 1600, '🏺', '감독 명패가 푸른 그림을 그린 흰 도자기로 바뀌어요.'],
+    ['nplate', 'neon', '네온', 1600, '💗', '감독 명패가 분홍 네온 간판으로 바뀌어요.'],
+    ['horn', 'ding', '전광판 딩동', 300, '🔔', '우리 팀이 골을 넣으면 전광판 알림음이 두 번 울려요.'],
+    ['horn', 'train', '기차 경적', 600, '🚂', '우리 팀이 골을 넣으면 기차 경적이 길게 울려요.'],
+    ['horn', 'heart', '두근두근 함성', 600, '💓', '우리 팀이 골을 넣으면 심장 소리 다음에 함성이 터져요.'],
+    ['horn', 'samul', '사물놀이', 1200, '🥁', '우리 팀이 골을 넣으면 꽹과리와 북 장단이 들려요.'],
+    // singles-v1 (jacob 12-27 "전부 만들기"): single pieces, drawn in mod-singles.js and inside FM from the same drawings
+    ['cap', 'call', '전화 통화', 800, '📞', '비서 자막이 통화 화면으로 바뀌어요.'],
+    ['cap', 'radio', '무전기', 800, '📻', '비서 자막이 무전기로 바뀌어요.'],
+    ['cap', 'tape', '카세트테이프', 800, '📼', '비서 자막이 카세트테이프로 바뀌어요.'],
+    ['cap', 'clip', '작전 클립보드', 800, '📋', '비서 자막이 클립보드에 끼운 작전 종이로 바뀌어요.'],
+    ['cap', 'postcard', '원정 엽서', 800, '✉️', '비서 자막이 우표를 붙인 엽서로 바뀌어요.'],
+    ['cap', 'typer', '타자기', 800, '⌨️', '비서 자막이 타자기에 끼운 종이로 바뀌어요.'],
+    ['cap', 'armband', '주장 완장', 800, '🎗️', '비서 자막이 주장 완장으로 바뀌어요.'],
+    ['cap', 'fishbread', '붕어빵 봉투', 800, '🐟', '비서 자막이 붕어빵이 담긴 종이봉투로 바뀌어요.'],
+    ['cap', 'subboard', '교체 번호판', 1200, '🔁', '비서 자막이 대기심이 드는 교체 번호판으로 바뀌어요.'],
+    ['cap', 'rain', '비 오는 창', 800, '🌧️', '비서 자막이 빗방울 맺힌 창으로 바뀌어요.'],
+    ['cap', 'cat', '고양이', 1200, '🐈', '비서 자막 위에 고양이가 올라앉아요.'],
+    ['cap', 'vinyl', '레코드판', 1200, '💿', '비서 자막이 레코드판으로 바뀌어요.'],
+    ['ovpp', 'locker', '라커룸 옷걸이', 1200, '🧥', '선수 기록 판이 유니폼이 걸린 라커룸으로 바뀌어요.'],
+    ['ovpp', 'lineup', '선발 명단지', 800, '📝', '선수 기록 판이 경기 전에 내는 선발 명단지로 바뀌어요.'],
+    ['ovpp', 'gps', 'GPS 조끼 데이터', 1200, '🛰️', '선수 기록 판이 훈련 데이터 화면으로 바뀌어요.'],
+    ['ovpp', 'board', '분필 칠판', 800, '🧑‍🏫', '선수 기록 판이 분필로 쓴 칠판으로 바뀌어요.'],
+    ['ovpp', 'album', '스티커 앨범', 1200, '📒', '선수 기록 판이 스티커 앨범으로 바뀌어요.'],
+    ['ovpp', 'jumbo', '경기장 전광판', 1200, '🏟️', '선수 기록 판이 경기장 전광판으로 바뀌어요.'],
+    ['ovother', 'wireless', '라디오 속보', 800, '📻', '다른 경기장 소식이 라디오로 들어와요.'],
+    ['ovother', 'sms', '문자 메시지', 800, '📱', '다른 경기장 소식이 문자 메시지로 와요.'],
+    ['ovother', 'plane', '종이비행기', 800, '✈️', '다른 경기장 소식이 종이비행기를 타고 와요.'],
+    ['ovother', 'flip', '점수 넘김판', 1200, '🔢', '다른 경기장 소식이 손으로 넘기는 점수판에 나와요.'],
+    ['ovtop', 'dash', '자동차 계기판', 1200, '🚗', '정보판이 자동차 계기판으로 바뀌어요.'],
+    ['ovtop', 'weather', '날씨 예보', 800, '⛅', '정보판이 날씨 예보 화면으로 바뀌어요.'],
+    ['ovtop', 'boardgame', '보드게임 판', 1200, '🎲', '정보판이 보드게임 판으로 바뀌어요.'],
+    ['ovtop', 'score', '악보', 800, '🎼', '정보판이 악보로 바뀌어요.'],
+    ['ovfjc', 'stamp', '기념 우표', 1200, '📮', '골 선수 카드가 기념 우표로 바뀌어요.'],
+    ['ovfjc', 'wanted', '현상 수배', 1200, '🤠', '골 선수 카드가 현상 수배 전단으로 바뀌어요.'],
+    ['ovfjc', 'badge', '선수 출입증', 800, '🪪', '골 선수 카드가 목걸이 출입증으로 바뀌어요.'],
+    ['ovfjc', 'film', '필름 한 컷', 800, '🎞️', '골 선수 카드가 필름 한 컷으로 바뀌어요.'],
+    ['ovchat', 'phone', '휴대폰 화면', 800, '📱', '팬 채팅이 휴대폰 단체 대화방으로 바뀌어요.'],
+    ['ovchat', 'karaoke', '노래방 화면', 1200, '🎤', '팬 채팅이 노래방 가사 화면으로 바뀌어요.'],
+    ['ovchat', 'stands', '관중석', 1200, '🙌', '팬 채팅이 관중석 위 말풍선으로 바뀌어요.'],
+    ['ovchat', 'washline', '유니폼 빨랫줄', 800, '👕', '팬 채팅 한 줄 한 줄이 빨랫줄에 걸려요.'],
+    ['frame', 'mirror', '분장실 거울', 600, '🪞', '비서 사진 둘레에 분장실 거울 전구가 켜져요.'],
+    ['frame', 'helmet', '우주 헬멧', 900, '🧑‍🚀', '비서가 우주 헬멧을 써요.'],
+    ['frame', 'bunny', '토끼 귀', 600, '🐰', '비서 사진 위에 토끼 귀가 붙어요.'],
+    ['frame', 'sun', '해바라기', 600, '🌻', '비서 사진 둘레가 해바라기 꽃잎으로 바뀌어요.'],
     ['horn', 'tap', '두 번의 박수', 300, '♪', '우리 팀이 골을 넣으면 짧은 박수 두 번이 들려요.']
   ].forEach(function (row) {
     var it = [row[1], row[2], row[3] * CUR.per, row[4]];
@@ -5400,6 +5882,14 @@
     else list.push(it);
     SH4_TXT[row[0] + '.' + row[1]] = row[5];
   });
+
+  // their goods are listed by mod-shop10.js, the words stand with the others
+  SH4_TXT['htb.note'] = '하프타임 창 머리가 감독이 적은 공책으로 바뀌어요.';
+  SH4_TXT['nxc.board'] = '홈의 다음 경기 카드가 원정 탑승권으로 바뀌어요.';
+
+  // shop-real-v1: the seven older goal items are whole scenes in FM as well
+  var OLD_GOAL = { net:'공이 골망에 꽂히고 그물과 글자가 함께 출렁여요.',flood:'경기장 조명탑이 하나씩 켜지다가 GOAL!이 환하게 빛나요.',mosaic:'관중석 카드가 줄줄이 뒤집혀 GOAL!을 만들고 파도가 지나가요.', smoke:'불꽃 막대에서 우리 팀 색 연막이 피어오르고 글자가 걸어 나와요.',shutter:'LED 셔터가 내려오고 전구가 켜지며 GOAL!이 나와요.',chant:'우리 팀 색 응원 머플러를 펼치고 박수에 맞춰 글자가 뛰어요.',sea:'그 시즌 이름표가 달린 기념 골 장면이에요. 다음 시즌에도 쓸 수 있어요.' };
+  Object.keys(OLD_GOAL).forEach(function (id) { SH4_TXT['ovgoal.' + id] = 'FM 가운데 골 장면이 바뀌어요. ' + OLD_GOAL[id]; });
 
   // The masthead follows the career day, including days without a fixture.
   var shPaperDay = null;
@@ -5419,7 +5909,7 @@
     var W9 = function (h, x) { return '<span class="sh9 sh9-r2 ysk-' + c + '-' + id + (x || '') + '">' + h + '</span>'; };   // shop9-r2-v1 previews (Bradford sample)
     if (c === 'mcst') return W9('<span class="mtc-bars">' + [['57%', '점유율', '43%', 57]].map(function (r) { return '<span class="mtc-bar sp"><b class="h">' + r[0] + '</b><em>' + r[1] + '</em><b class="a">' + r[2] + '</b><span class="spb"><i class="h" style="width:' + r[3] + '%"></i><i class="a" style="width:' + (100 - r[3]) + '%"></i></span></span>'; }).join('') + '</span>');
     if (c === 'mctl') return W9('<span class="mtc-tl"><span class="mtc-ev us"><b>71\'</b><i><y-i class="yic yic-goal">⚽</y-i></i><span><b>쿡</b> <small>👟 스미스</small> <em>2-1</em></span></span><span class="mtc-ev"><b>58\'</b><i><y-i class="yic yic-yellow">🟨</y-i></i><span>상대 경고</span></span></span>');
-    if (c === 'mclt') return W9('<span class="ltable"><table><tbody><tr><td>5</td><td>스윈던</td><td>34</td></tr><tr class="mine"><td>6</td><td>브래드포드</td><td>33</td></tr><tr><td>7</td><td>노츠 카운티</td><td>32</td></tr></tbody></table></span>');
+    if (c === 'mclt') return W9('<span class="ltable"><table><tbody><tr><td>5</td><td>상대 팀</td><td>34</td></tr><tr class="mine"><td>6</td><td>' + esc(Y.state && Y.state.data && Y.state.data.club || '우리 팀') + '</td><td>33</td></tr><tr><td>7</td><td>노츠 카운티</td><td>32</td></tr></tbody></table></span>');
     if (c === 'mxf') return sh9Sample('mxp', 'x').replace('ysk-mxp-x', 'ysk-mxf-' + id).replace(/<span class="mx-f">/g, '<span class="mx-f"><span class="initials face" style="display:block;width:100%;height:100%;background:linear-gradient(#94a3b8,#334155)"></span>');
     if (c === 'mcsay') return W9('<span class="sbh sbbc sbbar"><span class="sbh-co"><span>비서</span> 쿡이 오늘 정말 좋아요. 평점 8.1</span></span>');
     if (c === 'mcsea') return W9('<span class="msr2"><span class="msr2-l"><h5>득점</h5>' + [['1', '쿡', 14], ['2', '스미스', 9], ['3', '페이지', 6]].map(function (r) { return '<span class="msr2-r lb"><i>' + r[0] + '</i><span>' + r[1] + '</span><b>' + r[2] + '<u>골</u></b></span>'; }).join('') + '</span></span>');
@@ -5642,7 +6132,7 @@
     var n = function (tier, nick) { return '<b class="fc-n t-' + tier + '" style="color:hsl(' + (nick.length * 47 % 360) + ' 72% 66%)">' + ({ club: '💚 ', vip: '💜 ', king: '👑 ' }[tier] || '') + esc(nick) + '</b>'; };
     var row = function (tier, nick, t) { return '<div class="fc-m">' + n(tier, nick) + ' <span class="fc-t">' + t + '</span></div>'; };
     var em = shEq('emote'), emI = em && em !== 'base' ? shItem('emote', em) : null, en = shEq('entry'), ttl = shTitle();
-    var rows = [row('fan', '킥오프알림', '시작부터 분위기 좋네'), row('vip', '홈석시즌권', '오늘 이기면 3연승'), row('fan', '축구는과학', '오늘 경기력 좋다'), row('club', '레이턴사랑37', '가즈아!!! ' + esc(cs) + ' 최고'),
+    var rows = [row('fan', '킥오프알림', '시작부터 분위기 좋네'), row('vip', '홈석시즌권', '오늘 이기면 3연승'), row('fan', '축구는과학', '오늘 경기력 좋다'), row('club', '북쪽스탠드37', '가즈아!!! ' + esc(cs) + ' 최고'),
       en && en !== 'base' ? '<div class="fc-m sys ent ent-' + en + '"><span class="fc-t">' + entTxt(en, '💜 열혈팬', '푸른물결') + '</span></div>' : row('vip', '푸른물결', '입장 완료 ㅋㅋ'),
       row('fan', '전술오타쿠', '압박 타이밍 미쳤다'), emI ? '<div class="fc-m">' + n('club', '응원단장') + ' <span class="fc-t">가자' + shEmoHtml([].concat(emI[3])[0]) + '</span></div>' : row('club', '응원단장', '한 골 더!'),
       '<div class="fc-m don"><div class="fc-dh">🎁 ' + n('king', '골든부츠') + ' <em>' + won(30000) + '</em></div><span class="fc-t">감독님 오늘 전술 최고예요</span></div>',
@@ -5671,7 +6161,7 @@
       + (!fmv ? shExt('stgbar', one, one ? SP[one] : '') : '') + '<button type="button" class="ghost" data-shback="1">🛍 상점으로</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>';
     var goal = '<div class="stg-goal">' + shSample('goal', shEq('goal') || 'base', []) + '</div>';
     if (mode === 'fm') {
-      var ovFan = ['<b style="color:#f59e0b">킥오프알림</b> 시작부터 분위기 좋네', '<b style="color:#a78bfa">홈석시즌권</b> 오늘 이기면 3연승', '<b style="color:#34d399">레이턴사랑37</b> 가즈아!!!', '<b style="color:#60a5fa">전술오타쿠</b> 압박 타이밍 미쳤다', '<b style="color:#f472b6">하이라인</b> 이대로 끝내자'].map(function (t) { return '<p>' + t + '</p>'; }).join('');
+      var ovFan = ['<b style="color:#f59e0b">킥오프알림</b> 시작부터 분위기 좋네', '<b style="color:#a78bfa">홈석시즌권</b> 오늘 이기면 3연승', '<b style="color:#34d399">북쪽스탠드37</b> 가즈아!!!', '<b style="color:#60a5fa">전술오타쿠</b> 압박 타이밍 미쳤다', '<b style="color:#f472b6">하이라인</b> 이대로 끝내자'].map(function (t) { return '<p>' + t + '</p>'; }).join('');
       return bar + '<div class="ysk-stg stg-fm">' + '<div class="stg-3d"><i></i></div>'
         + '<div class="stg-ovp"><div class="stg-cap' + on('cap') + '">' + tag('cap') + shSample('cap', shEq('cap') || 'base', []).replace('<i></i>', shCapAv(one === 'frame' ? SP.frame : shEq('frame'))).replace('<em>앞서가요!</em>', '<em>' + esc(vs) + '</em>') + '</div>'
         + '<div class="stg-ovs"><span>● 71\'</span><span>점유율 <b>57</b> · 43</span><span>슈팅 <b>12</b> · 7</span><span>xG <b>1.84</b> · 0.92</span></div>'
@@ -5707,7 +6197,7 @@
     if (c === 'goal') { var g = st.querySelector('.stg-goal'); if (g) { g.classList.remove('go'); void g.offsetWidth; g.classList.add('go'); var mc = g.closest('.mtc-live.full'); if (mc) { mc.classList.add('ysk-goalnow'); clearTimeout(mc._ygn); mc._ygn = setTimeout(function () { mc.classList.remove('ysk-goalnow'); }, 2600); } } return true; }   // has-off-v1: the goal-moment skin rules key on .ysk-goalnow, not :has(.stg-goal.go) (that :has re-checked the whole 매치센터 on every change)
     var rows = st.querySelector('.fc-rows'); if (!rows) return false;
     if (c === 'entry') rows.insertAdjacentHTML('beforeend', '<div class="fc-m sys ent ent-' + id + ' fcnew"><span class="fc-t">' + entTxt(id, '👑 VIP', '골든부츠') + '</span></div>');
-    else if (c === 'emote') { var it = shItem(c, id); if (!it) return false; [].concat(it[3]).forEach(function (e, k) { rows.insertAdjacentHTML('beforeend', '<div class="fc-m fcnew"><b class="fc-n t-club">💚 ' + ['응원단장', '레이턴사랑37', '하이라인'][k % 3] + '</b> <span class="fc-t">' + (k ? 'ㅋㅋㅋ' : '가자') + shEmoHtml(e) + '</span></div>'); }); }
+    else if (c === 'emote') { var it = shItem(c, id); if (!it) return false; [].concat(it[3]).forEach(function (e, k) { rows.insertAdjacentHTML('beforeend', '<div class="fc-m fcnew"><b class="fc-n t-club">💚 ' + ['응원단장', '북쪽스탠드37', '하이라인'][k % 3] + '</b> <span class="fc-t">' + (k ? 'ㅋㅋㅋ' : '가자') + shEmoHtml(e) + '</span></div>'); }); }
     else return false;
     while (rows.children.length > 9) rows.removeChild(rows.firstChild); return true;
   }
@@ -5821,6 +6311,7 @@
     + '.sh-sb{gap:4px;background:var(--uin9, #141b2b);border:1px solid var(--uin13, #2a3346);font-weight:900;font-size:16px;color:#fff}.sh-sb i{font-style:normal;opacity:.6}'
     + '.sh-al{gap:5px;background:linear-gradient(135deg,var(--uin10, #2a1f08),var(--uin8, #1b1406));border:1px solid rgba(var(--uic3_17_2r, 251, 191, 36), .6);font-size:11.5px;color:var(--uic3_18_1, #fde68a)}.sh-al i{font-style:normal}'
     // chat emotes and the manager title
+    + 'i.fc-emo.fc-ems.fc-ems,.ov-fan i.fc-emo.fc-ems.fc-ems{display:inline;background:none!important;border:0!important;box-shadow:none!important;padding:0;margin-left:3px;font-size:.84em;font-weight:700;white-space:nowrap}.fc-ems u{text-decoration:none;margin-right:1px}'   // emo-fit-v1
     + '.fc-emo{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11.5px;font-weight:800;padding:1px 7px 1px 4px;margin-left:4px;border-radius:999px;background:linear-gradient(90deg,rgba(var(--uic3_17_2r, 251, 191, 36), .2),rgba(var(--uic1_13_2r, 229, 72, 77), .2));border:1px solid rgba(var(--uic3_17_2r, 251, 191, 36), .45);color:var(--uic3_18_1, #fde68a);vertical-align:1px;white-space:nowrap}.fc-emo u{text-decoration:none;font-size:13px}.fc-emo.emo-r{background:linear-gradient(90deg,rgba(var(--uic8_15_1r, 56, 189, 248), .28),rgba(var(--uic9_11_2r, 37, 99, 235), .28));border-color:rgba(var(--uic8_14_1r, 96, 165, 250), .7);color:var(--uin37, #dbeafe)}.fc-emo.emo-e{background:linear-gradient(90deg,var(--uic10_10_2, #6d28d9),var(--uic11_10_2, #a21caf));border-color:var(--uic11_15_2, #e879f9);color:#fff;box-shadow:0 0 10px rgba(var(--uic11_13_2r, 217, 70, 239), .45)}.fc-emo.emo-l{background:linear-gradient(100deg,var(--uic2_11_1, #b45309),var(--uic3_17_2, #fbbf24) 45%,var(--uin39, #fff7cc) 50%,var(--uic3_17_2, #fbbf24) 55%,var(--uic2_11_1, #b45309)) 0 0/220% 100%;border-color:var(--uic3_18_1, #fde68a);color:var(--uin8, #1b1406);box-shadow:0 0 12px rgba(var(--uic3_17_2r, 251, 191, 36), .55);animation:emoShine 2.4s linear infinite}.fc-emo.emo-l u,.fc-emo.emo-m u{font-size:15px}.fc-emo.emo-m{background:linear-gradient(90deg,var(--uic7_16_1, #22d3ee),var(--uic10_14_1, #a78bfa),var(--uic0_15_2, #f472b6),var(--uic3_18_2, #fde047),var(--uic7_16_1, #22d3ee)) 0 0/300% 100%;border-color:#fff;color:var(--uin6, #0b0820);box-shadow:0 0 14px rgba(var(--uic10_14_1r, 167, 139, 250), .7);animation:emoShine 3s linear infinite;padding:2px 9px 2px 5px}@keyframes emoShine{to{background-position:-220% 0}}body.ysk-sbst-synth .ysk-fx i:nth-child(1){left:15%!important;opacity:.35!important}body.ysk-sbst-scarf .ysk-fx i:nth-child(-n+4){height:30px!important;bottom:-16px!important}.mtc-sb .md-strip{z-index:7}body.ysk-chat-paper .card.fc .fc-ttl,body.ysk-chat-paper .card.fc .fc-hd span:not(.fc-live),body.ysk-chat-paper .card.fc .fc-ft,body.ysk-chat-paper .card.fc .fc-ft b,body.ysk-chat-paper .card.fc .fc-tabs button{color:#3b2f1e!important;opacity:1!important}body.ysk-chat-paper .card.fc .fc-tabs button.on{color:#b91c1c!important}body.ysw-chat .card.fc .fc-tabs{flex-wrap:nowrap}body.ysw-chat .card.fc .fc-tabs button{white-space:nowrap;letter-spacing:0!important;flex:none;min-width:0;padding-left:8px!important;padding-right:8px!important;writing-mode:horizontal-tb}'
     + '.ycn{display:inline-block;width:1.2em;height:1.2em;margin:0 .22em 0 0;vertical-align:-.22em;background:url(data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImcxIiBjeD0iMzUlIiBjeT0iMjglIiByPSI4MCUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmJlMCIvPjxzdG9wIG9mZnNldD0iLjI1IiBzdG9wLWNvbG9yPSIjZmZlMTdhIi8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGI0MjkiLz48c3RvcCBvZmZzZXQ9Ii44NSIgc3RvcC1jb2xvcj0iI2E4NmYwYyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzZlNDcwNCIvPjwvcmFkaWFsR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJyaW0iIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYzYjgiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjYzg4YTEyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNWUzYzAzIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InlzIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZGYwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZjZkMzZiIi8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImJhbGwiIGN4PSIzOCUiIGN5PSIzMCUiIHI9Ijc1JSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGQ4Ii8+PHN0b3Agb2Zmc2V0PSIuMyIgc3RvcC1jb2xvcj0iI2ZmZDk3MCIvPjxzdG9wIG9mZnNldD0iLjciIHN0b3AtY29sb3I9IiNkNDk2MWMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTUyMDUiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0OSIgZmlsbD0idXJsKCNyaW0pIi8+PGcgc3Ryb2tlPSIjN2E1MjA1IiBzdHJva2Utd2lkdGg9IjEuMSIgb3BhY2l0eT0iLjU1Ij48bGluZSB4MT0iOTUuMCIgeTE9IjUwLjAiIHgyPSI5OC41IiB5Mj0iNTAuMCIvPjxsaW5lIHgxPSI5NC44IiB5MT0iNTQuNyIgeDI9Ijk4LjIiIHkyPSI1NS4xIi8+PGxpbmUgeDE9Ijk0LjAiIHkxPSI1OS40IiB4Mj0iOTcuNCIgeTI9IjYwLjEiLz48bGluZSB4MT0iOTIuOCIgeTE9IjYzLjkiIHgyPSI5Ni4xIiB5Mj0iNjUuMCIvPjxsaW5lIHgxPSI5MS4xIiB5MT0iNjguMyIgeDI9Ijk0LjMiIHkyPSI2OS43Ii8+PGxpbmUgeDE9Ijg5LjAiIHkxPSI3Mi41IiB4Mj0iOTIuMCIgeTI9Ijc0LjIiLz48bGluZSB4MT0iODYuNCIgeTE9Ijc2LjUiIHgyPSI4OS4yIiB5Mj0iNzguNSIvPjxsaW5lIHgxPSI4My40IiB5MT0iODAuMSIgeDI9Ijg2LjAiIHkyPSI4Mi41Ii8+PGxpbmUgeDE9IjgwLjEiIHkxPSI4My40IiB4Mj0iODIuNSIgeTI9Ijg2LjAiLz48bGluZSB4MT0iNzYuNSIgeTE9Ijg2LjQiIHgyPSI3OC41IiB5Mj0iODkuMiIvPjxsaW5lIHgxPSI3Mi41IiB5MT0iODkuMCIgeDI9Ijc0LjIiIHkyPSI5Mi4wIi8+PGxpbmUgeDE9IjY4LjMiIHkxPSI5MS4xIiB4Mj0iNjkuNyIgeTI9Ijk0LjMiLz48bGluZSB4MT0iNjMuOSIgeTE9IjkyLjgiIHgyPSI2NS4wIiB5Mj0iOTYuMSIvPjxsaW5lIHgxPSI1OS40IiB5MT0iOTQuMCIgeDI9IjYwLjEiIHkyPSI5Ny40Ii8+PGxpbmUgeDE9IjU0LjciIHkxPSI5NC44IiB4Mj0iNTUuMSIgeTI9Ijk4LjIiLz48bGluZSB4MT0iNTAuMCIgeTE9Ijk1LjAiIHgyPSI1MC4wIiB5Mj0iOTguNSIvPjxsaW5lIHgxPSI0NS4zIiB5MT0iOTQuOCIgeDI9IjQ0LjkiIHkyPSI5OC4yIi8+PGxpbmUgeDE9IjQwLjYiIHkxPSI5NC4wIiB4Mj0iMzkuOSIgeTI9Ijk3LjQiLz48bGluZSB4MT0iMzYuMSIgeTE9IjkyLjgiIHgyPSIzNS4wIiB5Mj0iOTYuMSIvPjxsaW5lIHgxPSIzMS43IiB5MT0iOTEuMSIgeDI9IjMwLjMiIHkyPSI5NC4zIi8+PGxpbmUgeDE9IjI3LjUiIHkxPSI4OS4wIiB4Mj0iMjUuOCIgeTI9IjkyLjAiLz48bGluZSB4MT0iMjMuNSIgeTE9Ijg2LjQiIHgyPSIyMS41IiB5Mj0iODkuMiIvPjxsaW5lIHgxPSIxOS45IiB5MT0iODMuNCIgeDI9IjE3LjUiIHkyPSI4Ni4wIi8+PGxpbmUgeDE9IjE2LjYiIHkxPSI4MC4xIiB4Mj0iMTQuMCIgeTI9IjgyLjUiLz48bGluZSB4MT0iMTMuNiIgeTE9Ijc2LjUiIHgyPSIxMC44IiB5Mj0iNzguNSIvPjxsaW5lIHgxPSIxMS4wIiB5MT0iNzIuNSIgeDI9IjguMCIgeTI9Ijc0LjIiLz48bGluZSB4MT0iOC45IiB5MT0iNjguMyIgeDI9IjUuNyIgeTI9IjY5LjciLz48bGluZSB4MT0iNy4yIiB5MT0iNjMuOSIgeDI9IjMuOSIgeTI9IjY1LjAiLz48bGluZSB4MT0iNi4wIiB5MT0iNTkuNCIgeDI9IjIuNiIgeTI9IjYwLjEiLz48bGluZSB4MT0iNS4yIiB5MT0iNTQuNyIgeDI9IjEuOCIgeTI9IjU1LjEiLz48bGluZSB4MT0iNS4wIiB5MT0iNTAuMCIgeDI9IjEuNSIgeTI9IjUwLjAiLz48bGluZSB4MT0iNS4yIiB5MT0iNDUuMyIgeDI9IjEuOCIgeTI9IjQ0LjkiLz48bGluZSB4MT0iNi4wIiB5MT0iNDAuNiIgeDI9IjIuNiIgeTI9IjM5LjkiLz48bGluZSB4MT0iNy4yIiB5MT0iMzYuMSIgeDI9IjMuOSIgeTI9IjM1LjAiLz48bGluZSB4MT0iOC45IiB5MT0iMzEuNyIgeDI9IjUuNyIgeTI9IjMwLjMiLz48bGluZSB4MT0iMTEuMCIgeTE9IjI3LjUiIHgyPSI4LjAiIHkyPSIyNS43Ii8+PGxpbmUgeDE9IjEzLjYiIHkxPSIyMy41IiB4Mj0iMTAuOCIgeTI9IjIxLjUiLz48bGluZSB4MT0iMTYuNiIgeTE9IjE5LjkiIHgyPSIxNC4wIiB5Mj0iMTcuNSIvPjxsaW5lIHgxPSIxOS45IiB5MT0iMTYuNiIgeDI9IjE3LjUiIHkyPSIxNC4wIi8+PGxpbmUgeDE9IjIzLjUiIHkxPSIxMy42IiB4Mj0iMjEuNSIgeTI9IjEwLjgiLz48bGluZSB4MT0iMjcuNSIgeTE9IjExLjAiIHgyPSIyNS43IiB5Mj0iOC4wIi8+PGxpbmUgeDE9IjMxLjciIHkxPSI4LjkiIHgyPSIzMC4zIiB5Mj0iNS43Ii8+PGxpbmUgeDE9IjM2LjEiIHkxPSI3LjIiIHgyPSIzNS4wIiB5Mj0iMy45Ii8+PGxpbmUgeDE9IjQwLjYiIHkxPSI2LjAiIHgyPSIzOS45IiB5Mj0iMi42Ii8+PGxpbmUgeDE9IjQ1LjMiIHkxPSI1LjIiIHgyPSI0NC45IiB5Mj0iMS44Ii8+PGxpbmUgeDE9IjUwLjAiIHkxPSI1LjAiIHgyPSI1MC4wIiB5Mj0iMS41Ii8+PGxpbmUgeDE9IjU0LjciIHkxPSI1LjIiIHgyPSI1NS4xIiB5Mj0iMS44Ii8+PGxpbmUgeDE9IjU5LjQiIHkxPSI2LjAiIHgyPSI2MC4xIiB5Mj0iMi42Ii8+PGxpbmUgeDE9IjYzLjkiIHkxPSI3LjIiIHgyPSI2NS4wIiB5Mj0iMy45Ii8+PGxpbmUgeDE9IjY4LjMiIHkxPSI4LjkiIHgyPSI2OS43IiB5Mj0iNS43Ii8+PGxpbmUgeDE9IjcyLjUiIHkxPSIxMS4wIiB4Mj0iNzQuMiIgeTI9IjguMCIvPjxsaW5lIHgxPSI3Ni41IiB5MT0iMTMuNiIgeDI9Ijc4LjUiIHkyPSIxMC44Ii8+PGxpbmUgeDE9IjgwLjEiIHkxPSIxNi42IiB4Mj0iODIuNSIgeTI9IjE0LjAiLz48bGluZSB4MT0iODMuNCIgeTE9IjE5LjkiIHgyPSI4Ni4wIiB5Mj0iMTcuNSIvPjxsaW5lIHgxPSI4Ni40IiB5MT0iMjMuNSIgeDI9Ijg5LjIiIHkyPSIyMS41Ii8+PGxpbmUgeDE9Ijg5LjAiIHkxPSIyNy41IiB4Mj0iOTIuMCIgeTI9IjI1LjciLz48bGluZSB4MT0iOTEuMSIgeTE9IjMxLjciIHgyPSI5NC4zIiB5Mj0iMzAuMyIvPjxsaW5lIHgxPSI5Mi44IiB5MT0iMzYuMSIgeDI9Ijk2LjEiIHkyPSIzNS4wIi8+PGxpbmUgeDE9Ijk0LjAiIHkxPSI0MC42IiB4Mj0iOTcuNCIgeTI9IjM5LjkiLz48bGluZSB4MT0iOTQuOCIgeTE9IjQ1LjMiIHgyPSI5OC4yIiB5Mj0iNDQuOSIvPjwvZz48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MyIgZmlsbD0idXJsKCNnMSkiIHN0cm9rZT0iIzhhNWQwOCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSIzOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmMGIwIiBzdHJva2Utd2lkdGg9Ii44IiBvcGFjaXR5PSIuNyIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzlhNmEwYSIgc3Ryb2tlLXdpZHRoPSIxLjYiIG9wYWNpdHk9Ii40NSI+PGxpbmUgeDE9IjUwLjAiIHkxPSIzNC4wIiB4Mj0iNTAuMCIgeTI9IjE2LjAiLz48bGluZSB4MT0iNjUuMiIgeTE9IjQ1LjEiIHgyPSI4Mi4zIiB5Mj0iMzkuNSIvPjxsaW5lIHgxPSI1OS40IiB5MT0iNjIuOSIgeDI9IjcwLjAiIHkyPSI3Ny41Ii8+PGxpbmUgeDE9IjQwLjYiIHkxPSI2Mi45IiB4Mj0iMzAuMCIgeTI9Ijc3LjUiLz48bGluZSB4MT0iMzQuOCIgeTE9IjQ1LjEiIHgyPSIxNy43IiB5Mj0iMzkuNSIvPjwvZz48ZyBmaWxsPSIjYzQ4YTEyIiBvcGFjaXR5PSIuMzUiPjxwb2x5Z29uIHBvaW50cz0iNjcuMDUsMjYuNTQgNjMuNzgsMTYuNDggNzIuMzQsMTAuMjYgODAuOTAsMTYuNDggNzcuNjMsMjYuNTQiLz48cG9seWdvbiBwb2ludHM9Ijc3LjU4LDU4Ljk2IDg2LjE0LDUyLjc0IDk0LjcwLDU4Ljk2IDkxLjQzLDY5LjAyIDgwLjg1LDY5LjAyIi8+PHBvbHlnb24gcG9pbnRzPSI1MC4wMCw3OS4wMCA1OC41Niw4NS4yMiA1NS4yOSw5NS4yOCA0NC43MSw5NS4yOCA0MS40NCw4NS4yMiIvPjxwb2x5Z29uIHBvaW50cz0iMjIuNDIsNTguOTYgMTkuMTUsNjkuMDIgOC41Nyw2OS4wMiA1LjMwLDU4Ljk2IDEzLjg2LDUyLjc0Ii8+PHBvbHlnb24gcG9pbnRzPSIzMi45NSwyNi41NCAyMi4zNywyNi41NCAxOS4xMCwxNi40OCAyNy42NiwxMC4yNiAzNi4yMiwxNi40OCIvPjwvZz48cG9seWdvbiBwb2ludHM9IjUwLjAwLDMzLjAwIDY2LjE3LDQ0Ljc1IDU5Ljk5LDYzLjc1IDQwLjAxLDYzLjc1IDMzLjgzLDQ0Ljc1IiBmaWxsPSIjZTVhOTIwIiBzdHJva2U9IiM4YTVkMDgiIHN0cm9rZS13aWR0aD0iMS4yIi8+PHRleHQgeD0iNTAiIHk9IjU4LjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9IjI0IiBmaWxsPSIjNWEzYTAwIiBvcGFjaXR5PSIuNTUiPlk8L3RleHQ+PHRleHQgeD0iNDkuMiIgeT0iNTcuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtd2VpZ2h0PSI5MDAiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9InVybCgjeXMpIiBzdHJva2U9IiM3YTUyMDUiIHN0cm9rZS13aWR0aD0iLjYiPlk8L3RleHQ+PGVsbGlwc2UgY3g9IjM2IiBjeT0iMjciIHJ4PSIxNCIgcnk9IjYiIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii4yMiIgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDM2IDI3KSIvPjwvc3ZnPg==) center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}'
     + '.sh-cap.sk-mint em{background:#ccfbf1;color:#134e4a}.sh-cap.sk-pink em{background:#fce7f3;color:#831843}.sh-cap.sk-lav em{background:#ede9fe;color:#4c1d95}.sh-cap.sk-sky em{background:#e0f2fe;color:#0c4a6e}.sh-cap.sk-paper em{background:#efe7d6;color:#2a2218}.sh-cap.sk-sticky em{background:#fef08a;color:#3f3a0a}.sh-cap.sk-hand em{background:#fffdf5;color:#1e3a8a}.sh-cap.sk-chalk em{background:#1f3b2c;color:#f0fdf4}.sh-cap.sk-glass em{background:rgba(255,255,255,.18);color:#fff}.sh-cap.sk-wood em{background:#7c4a21;color:#fff3e0}.sh-cap.sk-carbon em{background:#1c1c1c;color:#e5e5e5}.sh-cap.sk-marble em{background:#f5f5f4;color:#292524}.sh-cap.sk-team em{background:#e5484d;color:#fff}.sh-cap.sk-team2 em{background:#0f1522;color:#fff}.sh-cap.sk-pixel em{background:#10142a;color:#a5b4fc}.sh-cap.sk-retro em{background:#f59e0b;color:#1c1100}.sh-cap.sk-lcd em{background:#9ca86b;color:#1a2010}.sh-cap.sk-crt em{background:#041208;color:#86efac}.sh-cap.sk-term em{background:#020a04;color:#22c55e}.sh-cap.sk-ticker em{background:#0b3a8c;color:#fff}.sh-cap.sk-card em{background:#facc15;color:#1a1400}.sh-cap.sk-pitch em{background:#15803d;color:#fff}.sh-cap.sk-var em{background:#111827;color:#fff}.sh-cap.sk-sakura em{background:#fbcfe8;color:#831843}.sh-cap.sk-summer em{background:#22d3ee;color:#083344}.sh-cap.sk-autumn em{background:#c2410c;color:#fff7ed}.sh-cap.sk-winter em{background:#e0f2fe;color:#0c4a6e}.sh-cap.sk-spooky em{background:#1c0f2e;color:#fb923c}.sh-cap.sk-xmas em{background:#b91c1c;color:#fff}.sh-cap.sk-ruby em{background:#9f1239;color:#ffe4e6}.sh-cap.sk-sapph em{background:#1e3a8a;color:#dbeafe}.sh-cap.sk-emer em{background:#065f46;color:#d1fae5}.sh-cap.sk-fire em{background:#c2410c;color:#fff5cc}.sh-cap.sk-ice em{background:#bae6fd;color:#0c4a6e}.sh-cap.sk-galaxy em{background:#1e1b4b;color:#f0abfc}.sh-cap.sk-rainbow em{background:linear-gradient(90deg,#fca5a5,#fde68a,#86efac,#93c5fd,#d8b4fe);color:#1f2937}.sh-cap.sk-diamond em{background:linear-gradient(135deg,#e0f2fe,#fff,#c7d2fe);color:#1e293b}.sh-cap.sk-team2 em{border-left:3px solid #e5484d}.sh-cap.sk-term em,.sh-cap.sk-lcd em,.sh-cap.sk-pixel em,.sh-cap.sk-crt em{font-family:ui-monospace,Consolas,monospace}.sh-cap.sk-hand em{font-style:italic}.sh-cap.sk-ruby em,.sh-cap.sk-sapph em,.sh-cap.sk-emer em,.sh-cap.sk-diamond em,.sh-cap.sk-galaxy em{box-shadow:0 0 10px rgba(255,255,255,.25)}'
@@ -5859,11 +6350,6 @@
       r += 'body.ysk-chat-neon ' + L + ' .card.fc{background:linear-gradient(180deg,var(--uin6, #0d0a1c),var(--uin7, #0a0f1c));border:1px solid var(--uic0_14_2, #ff3dbd);box-shadow:0 0 14px rgba(var(--uic0_14_2r, 255, 61, 189), .55),0 0 34px rgba(var(--uic7_17_1r, 0, 229, 255), .18),inset 0 0 18px rgba(var(--uic7_17_1r, 0, 229, 255), .08)}body.ysk-chat-neon ' + L + ' .card.fc .fc-ttl{color:var(--uic11_15_2, #ff7ad9);text-shadow:0 0 8px var(--uic0_14_2, #ff3dbd)}body.ysk-chat-neon ' + L + ' .card.fc .fc-tabs button.on{color:var(--uic7_17_1, #00e5ff);box-shadow:inset 0 -2px 0 var(--uic7_17_1, #00e5ff)}';
       r += 'body.ysk-chat-crt ' + L + ' .card.fc{background:var(--uin7, #041208);border-color:var(--uic5_10_1, #1f7a3a);box-shadow:inset 0 0 40px rgba(var(--uic5_18_2r, 57, 255, 122), .08)}body.ysk-chat-crt ' + L + ' .card.fc .fc-body{background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}body.ysk-chat-crt ' + L + ' .card.fc .fc-t{color:var(--uic5_19_1, #b9ffcf);font-family:ui-monospace,Consolas,monospace;text-shadow:0 0 4px rgba(var(--uic5_18_2r, 57, 255, 122), .45)}body.ysk-chat-crt ' + L + ' .card.fc .fc-ttl{color:var(--uic5_18_2, #39ff7a);font-family:ui-monospace,Consolas,monospace}';
       r += 'body.ysk-chat-gold ' + L + ' .card.fc{background:linear-gradient(160deg,var(--uin9, #21180a),var(--uin6, #0f0c06) 60%);border:1px solid var(--uic3_17_2, #fbbf24);box-shadow:0 0 0 1px rgba(var(--uic3_17_2r, 251, 191, 36), .25) inset,0 0 24px rgba(var(--uic3_17_2r, 251, 191, 36), .18)}body.ysk-chat-gold ' + L + ' .card.fc .fc-ttl{background:linear-gradient(90deg,var(--uic3_18_1, #fde68a),var(--uic2_15_2, #f59e0b));-webkit-background-clip:text;background-clip:text;color:transparent}';
-      // GOAL
-      r += 'body.ysk-goal-fire ' + L + ' .sbx-gl{background:radial-gradient(ellipse at 50% 120%,#ffd23f 0,#ff7a00 35%,#c21500 70%,#3a0500 100%)!important}body.ysk-goal-fire ' + L + ' .sbx-gl b{color:#fff5cc;text-shadow:0 0 18px #ff9a00,0 0 40px #ff3b00,0 4px 0 #7a1500}body.ysk-goal-fire ' + L + ' .sbx-gl::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,210,63,.9) 0 2px,transparent 3px) 0 0/34px 34px;animation:yskEmb 1.2s linear 3;opacity:.6}';
-      r += 'body.ysk-goal-neon ' + L + ' .sbx-gl{background:linear-gradient(105deg,#0a0420,#120a3a 50%,#03202a)!important}body.ysk-goal-neon ' + L + ' .sbx-gl::before{background:repeating-linear-gradient(90deg,rgba(0,229,255,.15) 0 1px,transparent 1px 22px),repeating-linear-gradient(0deg,rgba(255,61,189,.12) 0 1px,transparent 1px 22px)!important}body.ysk-goal-neon ' + L + ' .sbx-gl b{color:#fff;-webkit-text-stroke:2px #ff3dbd;text-shadow:0 0 10px #ff3dbd,0 0 28px #00e5ff,0 0 60px #00e5ff}';
-      r += 'body.ysk-goal-gold ' + L + ' .sbx-gl{background:radial-gradient(ellipse at 50% 40%,#5a3f08,#1a1204 75%)!important}body.ysk-goal-gold ' + L + ' .sbx-gl b{background:linear-gradient(180deg,#fff7d1,#fbbf24 45%,#b45309);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3500) drop-shadow(0 0 18px rgba(251,191,36,.7))}body.ysk-goal-gold ' + L + ' .sbx-gl::after{content:"🏆";position:absolute;left:12%;top:50%;transform:translateY(-50%);font-size:58px;animation:sbxPop .6s .1s both}body.ysk-goal-gold ' + L + ' .sbx-gl::before{inset:-250% -20%!important;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(251,191,36,.2) 0 7deg,transparent 7deg 20deg)!important;animation:yskSpin 8s linear infinite!important}';
-      r += 'body.ysk-goal-pixel ' + L + ' .sbx-gl{background:#1d2b53!important;image-rendering:pixelated}body.ysk-goal-pixel ' + L + ' .sbx-gl::before{background:repeating-linear-gradient(0deg,#1d2b53 0 8px,#243466 8px 16px)!important;animation:none!important}body.ysk-goal-pixel ' + L + ' .sbx-gl b{font-family:ui-monospace,Consolas,monospace;font-style:normal;color:#ffec27;text-shadow:4px 4px 0 #ff004d,8px 8px 0 #000;letter-spacing:.12em;animation:yskBlink .5s steps(2) 4}';
       // scoreboard frame
       r += 'body.ysk-sb-gold ' + L + ' .mtc-sb{box-shadow:0 0 0 2px var(--uic3_17_2, #fbbf24),0 0 0 5px rgba(var(--uic3_17_2r, 251, 191, 36), .25),0 0 26px rgba(var(--uic3_17_2r, 251, 191, 36), .35)!important}';
       r += 'body.ysk-sb-neon ' + L + ' .mtc-sb{box-shadow:0 0 0 2px var(--uic7_17_1, #00e5ff),0 0 16px rgba(var(--uic7_17_1r, 0, 229, 255), .7),0 0 38px rgba(var(--uic0_14_2r, 255, 61, 189), .45)!important;animation:yskNeon 2.4s ease-in-out infinite}';
@@ -5893,7 +6379,6 @@
       r += 'body.ysk-alert-retro ' + L + ' .fc-al{background:var(--uic9_6_0, #1d2b53)!important;border:2px solid var(--uic3_19_2, #ffec27)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--uic1_13_2, #ff004d)!important;font-family:ui-monospace,Consolas,monospace}body.ysk-alert-retro ' + L + ' .fc-al em{color:var(--uic3_19_2, #ffec27)!important}.sh-al.ysk-alert-retro{background:#1d2b53;border:2px solid #ffec27;border-radius:0;color:#ffec27;font-family:ui-monospace,Consolas,monospace}';
       // samples share the classes: pitch / goal / sb previews
       r += '.sh-pitch.ysk-pitch-check{background:repeating-conic-gradient(#2c733a 0 25%,#33844a 0 50%) 0 0/25% 50%}.sh-pitch.ysk-pitch-check i{background:transparent!important}.sh-pitch.ysk-pitch-night{background:#163d22;box-shadow:inset 8px 6px 14px rgba(255,255,220,.35),inset -8px 6px 14px rgba(255,255,220,.35)}.sh-pitch.ysk-pitch-night i:nth-child(odd){background:#123519}.sh-pitch.ysk-pitch-chalk{background:#263a32;box-shadow:inset 0 0 0 3px #6b4a2b}.sh-pitch.ysk-pitch-chalk i{background:transparent!important}.sh-pitch.ysk-pitch-chalk u,.sh-pitch.ysk-pitch-chalk u::after{border-style:dashed}';
-      r += '.sh-goal.ysk-goal-fire{background:radial-gradient(ellipse at 50% 120%,#ffd23f,#ff7a00 35%,#c21500 70%,#3a0500)}.sh-goal.ysk-goal-fire b{text-shadow:0 0 8px #ff9a00}.sh-goal.ysk-goal-neon{background:#0a0420}.sh-goal.ysk-goal-neon b{-webkit-text-stroke:1px #ff3dbd;text-shadow:0 0 6px #ff3dbd,0 0 14px #00e5ff}.sh-goal.ysk-goal-gold{background:#2a1d05}.sh-goal.ysk-goal-gold b{background:linear-gradient(180deg,#fff7d1,#fbbf24 45%,#b45309);-webkit-background-clip:text;background-clip:text;color:transparent}.sh-goal.ysk-goal-pixel{background:#1d2b53}.sh-goal.ysk-goal-pixel b{font-family:ui-monospace,Consolas,monospace;font-style:normal;color:#ffec27;text-shadow:2px 2px 0 #ff004d}';
       r += '.sh-sb.ysk-sb-gold{box-shadow:inset 0 0 0 2px #fbbf24}.sh-sb.ysk-sb-neon{box-shadow:inset 0 0 0 2px #00e5ff,inset 0 0 10px #ff3dbd}.sh-sb.ysk-sb-carbon{background:repeating-linear-gradient(45deg,#111 0 3px,#24272e 3px 6px);border-color:#3a3e48}.sh-sb.ysk-sb-holo{background:linear-gradient(115deg,#1a1630,#3b1d4a 35%,#0f3a4a 60%,#3a3510)}';
       return r; })()
     + '@keyframes yskEmb{from{background-position:0 34px}to{background-position:0 -34px}}@keyframes yskSpin{to{transform:rotate(360deg)}}@keyframes yskBlink{50%{opacity:.35}}@keyframes yskNeon{50%{box-shadow:0 0 0 2px var(--uic0_14_2, #ff3dbd),0 0 20px rgba(var(--uic0_14_2r, 255, 61, 189), .7),0 0 40px rgba(var(--uic7_17_1r, 0, 229, 255), .45)}}'
@@ -5911,9 +6396,9 @@
   var SH_CSS3 = '.yst-col{margin:8px 0 2px;padding:9px 10px;border-radius:11px;background:rgba(var(--uic3_18_1r, 255, 215, 106), .07);border:1px solid rgba(var(--uic3_18_1r, 255, 215, 106), .22)}.yst-col>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:5px}.yst-col span{font-size:12px;font-weight:800;margin-right:2px}.yst-col span b{color:var(--uic3_18_1, #ffd76a)}'
     + '.yst-col i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.07);white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}.yst-go{width:100%;margin-top:2px;padding:6px;border-radius:8px;border:1px solid rgba(var(--uic3_18_1r, 255, 215, 106), .45);background:transparent;color:var(--uic3_18_1, #ffd76a);font:inherit;font-size:12px;font-weight:800;cursor:pointer}'
     + '.fcd-grid{display:flex;flex-wrap:wrap;gap:10px}.yach-card .sh-g.ach{margin:0}'
-    + 'body.ysk-cframe-silver .ycard{box-shadow:0 0 0 2px #cfd6e2,0 0 10px rgba(207,214,226,.35)}body.ysk-cframe-holo .ycard{box-shadow:0 0 0 2px transparent,0 0 0 3px #a78bfa,0 0 14px rgba(56,189,248,.5),0 0 22px rgba(244,114,182,.3)}'
-    + 'body.ysk-cframe-neon .ycard{box-shadow:0 0 0 2px #22d3ee,0 0 12px #22d3ee,0 0 24px rgba(34,211,238,.35)}body.ysk-cframe-gold .ycard{box-shadow:0 0 0 2px #f5c84b,0 0 0 4px rgba(120,80,10,.8),0 0 18px rgba(245,200,75,.5)}'
-    + 'body.ysk-cframe-galaxy .ycard{box-shadow:0 0 0 2px #c4b5fd,0 0 16px rgba(139,92,246,.6),0 0 30px rgba(59,130,246,.35)}'
+    + 'body.ysk-cframe-silver :is(.ycard,.yfc){box-shadow:0 0 0 2px #cfd6e2,0 0 10px rgba(207,214,226,.35)}body.ysk-cframe-holo :is(.ycard,.yfc){box-shadow:0 0 0 2px transparent,0 0 0 3px #a78bfa,0 0 14px rgba(56,189,248,.5),0 0 22px rgba(244,114,182,.3)}'
+    + 'body.ysk-cframe-neon :is(.ycard,.yfc){box-shadow:0 0 0 2px #22d3ee,0 0 12px #22d3ee,0 0 24px rgba(34,211,238,.35)}body.ysk-cframe-gold :is(.ycard,.yfc){box-shadow:0 0 0 2px #f5c84b,0 0 0 4px rgba(120,80,10,.8),0 0 18px rgba(245,200,75,.5)}'
+    + 'body.ysk-cframe-galaxy :is(.ycard,.yfc){box-shadow:0 0 0 2px #c4b5fd,0 0 16px rgba(139,92,246,.6),0 0 30px rgba(59,130,246,.35)}'
     + 'body.ysw-dbg:not(.ysk-dbg-base) #view-deck.on{border-radius:16px;padding:12px;background-size:cover}body.ysk-dbg-grass #view-deck.on{background:repeating-linear-gradient(90deg,rgba(34,120,60,.28) 0 60px,rgba(30,100,50,.18) 60px 120px)}'
     + 'body.ysk-dbg-tunnel #view-deck.on{background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(180deg,#1b2333,#0b0f18)}body.ysk-dbg-night #view-deck.on{background:radial-gradient(circle at 15% 0%,rgba(255,240,200,.22),transparent 30%),radial-gradient(circle at 85% 0%,rgba(255,240,200,.22),transparent 30%),linear-gradient(180deg,#0b1a2e,#07210f)}'
     + 'body.ysk-dbg-tifo #view-deck.on{background:linear-gradient(135deg,rgba(var(--acc-rgb,37,99,235),.35),transparent 40%),repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px),#0d1222}body.ysk-dbg-gold #view-deck.on{background:radial-gradient(ellipse at 50% -10%,rgba(255,215,106,.35),transparent 60%),linear-gradient(180deg,#2a1d06,#0f0b04)}';
@@ -5929,7 +6414,7 @@
     + '.fc-m.sys.vote .fc-t{display:block;width:100%}.fc-vote{margin:4px 0;padding:10px;border-radius:11px;background:var(--uin7, #0d1222);border:1px solid var(--uic9_7_0, #2a3556)}.fv-h{display:flex;justify-content:space-between;font-weight:800;font-size:12.5px;margin-bottom:6px}.fv-h small{font-weight:500;color:var(--uin29, #9aa6ba)}'
     + '.fv-hh,.fv-r{display:grid;grid-template-columns:16px minmax(0,1fr) 38px 36px;gap:7px;align-items:center}.fv-hh{font-size:10px;color:var(--uin27, #8a94a8);margin-bottom:2px}.fv-r{margin-top:5px;font-size:12px}.fv-r i{font-style:normal;font-weight:900;color:var(--uin27, #8a94a8);text-align:center}.fv-r.top i{color:var(--uic3_18_1, #ffd76a)}'
     + '.fv-b{position:relative;height:22px;border-radius:6px;background:var(--uin9, #161d34);overflow:hidden}.fv-b u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--uic9_11_2, #2563eb),var(--uic8_14_1, #60a5fa))}.fv-r.top .fv-b u{background:linear-gradient(90deg,var(--uic2_11_1, #b45309),var(--uic3_16_1, #f0b429))}.fv-b span{position:relative;line-height:22px;padding-left:7px;font-weight:700;white-space:nowrap}'
-    + '.fv-r em{font-style:normal;font-weight:900;text-align:right}.fv-rt{text-align:center;border-radius:5px;padding:1px 0;font-size:11.5px;color:#fff}.fv-rt.g{background:var(--uic5_11_1, #15803d)}.fv-rt.y{background:var(--uic3_14_1, #ca8a04)}.fv-rt.r{background:var(--uic1_10_2, #b91c1c)}.fv-v{margin-top:8px;padding:7px 9px;border-radius:8px;background:rgba(var(--uic3_16_1r, 240, 180, 41), .1);border:1px solid rgba(var(--uic3_16_1r, 240, 180, 41), .35);font-size:11.5px;line-height:1.5}'
+    + '.fv-r em{font-style:normal;font-weight:900;text-align:right}.fv-rt{text-align:center;border-radius:5px;padding:1px 0;font-size:11.5px;color:#fff}.fv-rt.g{background:var(--uic5_11_1, #15803d)}.fv-rt.y{background:var(--uic3_14_1, #ca8a04)}.fv-rt.r{background:var(--uic1_10_2, #b91c1c)}html[data-theme="light"] #main .fc-vote{background:#fff;border-color:var(--line);color:var(--ink)}html[data-theme="light"] #main .fc-vote :is(.fv-h small,.fv-hh,.fv-r i){color:var(--muted)}html[data-theme="light"] #main .fv-b{background:color-mix(in srgb,var(--ink) 8%,#fff)}html[data-theme="light"] #main .fv-b u{opacity:.38}html[data-theme="light"] #main .fv-r.top i{color:var(--warn)}.fv-v{margin-top:8px;padding:7px 9px;border-radius:8px;background:rgba(var(--uic3_16_1r, 240, 180, 41), .1);border:1px solid rgba(var(--uic3_16_1r, 240, 180, 41), .35);font-size:11.5px;line-height:1.5}'
     + '.fcd-wrap{margin:0 0 10px}.fcd-hd{font-weight:800;font-size:12.5px;margin-bottom:6px}.fcd-hd small{font-weight:500;color:var(--uin29, #9aa6ba);font-size:10.5px;margin-left:4px}.fcd-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.fcd-empty{font-size:11.5px;color:var(--uin29, #9aa6ba);padding:8px 10px;border:1px dashed rgba(255,255,255,.12);border-radius:9px;margin-bottom:10px}'
     + '.fcd{flex:none;width:118px;height:170px;perspective:600px;outline:none}.fcd-in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}.fcd:hover .fcd-in,.fcd:focus .fcd-in{transform:rotateY(180deg)}'
     + '.fcd-f,.fcd-b{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;padding:8px;display:flex;flex-direction:column;overflow:hidden;border:2px solid var(--uic8_15_1, #7fb6e0);background:linear-gradient(160deg,var(--uic9_6_0, #13284a),var(--uin7, #0a1224) 65%)}.fcd-b{transform:rotateY(180deg);background:var(--uin7, #0d1222)}'
@@ -5994,14 +6479,7 @@
       r += B('chat-diamond') + ' .card.fc{border:1.5px solid transparent;background:linear-gradient(var(--uin8, #0e1424),var(--uin8, #0e1424)) padding-box,linear-gradient(120deg,var(--uin38, #e0f2fe),var(--uic7_18_0, #a5f3fc),var(--uic11_17_1, #f0abfc),var(--uic3_18_1, #fde68a),var(--uin38, #e0f2fe)) border-box;background-size:auto,300% 300%;animation:yskDia 6s linear infinite;box-shadow:0 0 30px rgba(var(--uic7_18_0r, 165, 243, 252), .25)}' + B('chat-diamond') + ' .card.fc .fc-ttl{color:var(--uin38, #e0f2fe);text-shadow:0 0 10px var(--uic7_18_0, #a5f3fc)}';
       // mascot sticker
       r += 'body.ysw-mascot ' + L + ' .card.fc{position:relative;overflow:visible}body.ysw-mascot ' + L + ' .card.fc::after{content:var(--ysk-masc,"");position:absolute;right:12px;bottom:6px;font-size:34px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));transform:rotate(10deg);animation:yskBob2 3s ease-in-out infinite;pointer-events:none;z-index:3}';
-      // GOAL
-      r += B('goal-bolt') + ' .sbx-gl{background:linear-gradient(105deg,#0b1230,#1e3a8a 50%,#0b1230)!important}' + B('goal-bolt') + ' .sbx-gl b{color:#fef9c3;text-shadow:0 0 14px #facc15,0 0 40px #60a5fa}' + B('goal-bolt') + ' .sbx-gl::after{content:"⚡";position:absolute;left:14%;top:50%;transform:translateY(-50%);font-size:64px;animation:yskFlash .35s steps(2) 6}';
-      r += B('goal-sakura') + ' .sbx-gl{background:linear-gradient(105deg,#fbcfe8,#f472b6 55%,#be185d)!important}' + B('goal-sakura') + ' .sbx-gl b{color:#fff;text-shadow:0 3px 0 #9d174d,0 0 24px #fff}' + B('goal-sakura') + ' .sbx-gl::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff0f6 0 3px,transparent 4px) 0 0/40px 40px,radial-gradient(circle,#fbcfe8 0 2px,transparent 3px) 20px 20px/40px 40px;animation:yskFall 2.2s linear 2;opacity:.8}';
-      r += B('goal-space') + ' .sbx-gl{background:radial-gradient(ellipse at 70% 30%,#312e81,#0b0820 60%,#000)!important}' + B('goal-space') + ' .sbx-gl::before{background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0/30px 30px,radial-gradient(circle,#c7d2fe 0 1px,transparent 1.5px) 15px 12px/42px 42px!important;animation:yskStar 3s linear infinite!important}' + B('goal-space') + ' .sbx-gl b{color:#e0e7ff;text-shadow:0 0 20px #818cf8,0 0 50px #4f46e5}' + B('goal-space') + ' .sbx-gl::after{content:"🪐";position:absolute;right:12%;top:18%;font-size:46px}';
-      r += B('goal-dragon') + ' .sbx-gl{background:radial-gradient(ellipse at 50% 120%,#7f1d1d,#1c0505 70%)!important}' + B('goal-dragon') + ' .sbx-gl b{background:linear-gradient(180deg,#fef08a,#f97316 50%,#991b1b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(249,115,22,.8));-webkit-text-stroke:1.5px #fde68a}' + B('goal-dragon') + ' .sbx-gl::before{opacity:.25!important}' + B('goal-dragon') + ' .sbx-gl::after{content:"🐉";position:absolute;left:8%;top:50%;font-size:78px;transform:translateY(-50%) scaleX(-1);animation:yskDrag 2.8s ease-in-out infinite alternate}';
       // v522 audit: 개기일식 had only a shop sample, so on the real screen it was the plain blue band. Its own band now: a black sun and a white corona.
-      r += B('goal-eclipse') + ' .sbx-gl{background:radial-gradient(circle at 24% 50%,#000 0 34px,#fffbe8 36px 39px,rgba(255,248,220,.55) 41px 58px,rgba(255,248,220,.12) 60px 110px,transparent 112px),radial-gradient(ellipse at 50% 50%,#1e1b2e,#020205 75%)!important}' + B('goal-eclipse') + ' .sbx-gl::before{opacity:0!important}' + B('goal-eclipse') + ' .sbx-gl b{color:#fffbe8;letter-spacing:.16em;text-shadow:0 0 10px #fff,0 0 26px rgba(255,248,220,.9),0 0 60px rgba(196,181,253,.6)}' + B('goal-eclipse') + ' .sbx-gl::after{content:"";position:absolute;left:24%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,250,230,.35) 0 3deg,transparent 3deg 14deg);-webkit-mask:radial-gradient(circle,transparent 0 40px,#000 42px 74px,transparent 75px);animation:yskSpin 12s linear infinite}';
-      r += B('goal-phoenix') + ' .sbx-gl{background:radial-gradient(ellipse at 50% 60%,#fde68a,#f59e0b 30%,#9a3412 65%,#1c0a02)!important}' + B('goal-phoenix') + ' .sbx-gl::before{background:repeating-conic-gradient(from 0deg at 50% 60%,rgba(255,255,255,.22) 0 6deg,transparent 6deg 18deg)!important;inset:-250% -20%!important;animation:yskSpin 10s linear infinite!important}' + B('goal-phoenix') + ' .sbx-gl b{color:#fffbeb;text-shadow:0 0 18px #fff,0 0 40px #fbbf24,0 4px 0 #9a3412}' + B('goal-phoenix') + ' .sbx-gl::after{content:"🔥🕊️🔥";position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:34px;letter-spacing:8px;animation:yskRise 1.6s ease-out 2}';
       // scoreboard
       r += B('sb-ruby') + ' .mtc-sb{box-shadow:0 0 0 2px var(--uic1_12_2, #e11d48),0 0 0 5px rgba(var(--uic1_12_2r, 225, 29, 72), .25),0 0 26px rgba(var(--uic1_12_2r, 225, 29, 72), .4)!important}' + B('sb-sapphire') + ' .mtc-sb{box-shadow:0 0 0 2px var(--uic9_11_2, #2563eb),0 0 0 5px rgba(var(--uic9_11_2r, 37, 99, 235), .25),0 0 26px rgba(var(--uic9_11_2r, 37, 99, 235), .45)!important}';
       r += B('sb-diamond') + ' .mtc-sb{box-shadow:0 0 0 2px var(--uin38, #e0f2fe),0 0 0 6px rgba(var(--uic7_18_0r, 165, 243, 252), .25),0 0 40px rgba(var(--uic11_17_1r, 240, 171, 252), .35)!important}' + B('sb-diamond') + ' .mtc-sb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 48%,transparent 60%) 0 0/300% 100%;animation:yskHolo 3.5s linear infinite}';
@@ -6036,7 +6514,6 @@
       r += '.fc-m.sys.ent{background:linear-gradient(90deg,rgba(var(--uic3_17_2r, 251, 191, 36), .18),transparent);border-left:3px solid var(--uic3_17_2, #fbbf24);padding:3px 8px;border-radius:6px;font-weight:700;color:var(--uic3_18_1, #fde68a)}.fc-m.sys.ent-vip{background:linear-gradient(90deg,rgba(var(--uic1_10_2r, 185, 28, 28), .45),rgba(var(--uic1_10_2r, 185, 28, 28), .08));border-left-color:var(--uic1_13_2, #ef4444);color:#fff}.fc-m.sys.ent-royal{background:linear-gradient(90deg,var(--uic2_8_1, #78350f),var(--uic2_11_1, #b45309) 40%,rgba(var(--uic2_11_1r, 180, 83, 9), .15));border-left-color:var(--uic3_18_1, #fde68a);color:var(--uin39, #fffbeb);text-shadow:0 0 8px rgba(var(--uic3_18_1r, 253, 230, 138), .6)}';
       // samples for the new things
       r += '.sh-chat.ysk-chat-club{background:#2a1214;border-color:#e5484d}.sh-chat.ysk-chat-club i{background:#e5484d}.sh-chat.ysk-chat-aurora{background:linear-gradient(135deg,#0d3b3b,#2a1650);border-color:#5eead4}.sh-chat.ysk-chat-aurora i{background:#a7f3d0}.sh-chat.ysk-chat-holo{background:linear-gradient(135deg,#3b0d36,#0c3a4a,#3a3510);border-color:#fff}.sh-chat.ysk-chat-diamond{background:#0e1424;border:1.5px solid #a5f3fc;box-shadow:0 0 10px rgba(165,243,252,.6)}.sh-chat.ysk-chat-diamond i{background:#e0f2fe}';
-      r += '.sh-goal.ysk-goal-bolt{background:#1e3a8a}.sh-goal.ysk-goal-bolt b{color:#fef9c3;text-shadow:0 0 8px #facc15}.sh-goal.ysk-goal-sakura{background:linear-gradient(105deg,#fbcfe8,#db2777)}.sh-goal.ysk-goal-space{background:radial-gradient(#312e81,#000)}.sh-goal.ysk-goal-space b{text-shadow:0 0 10px #818cf8}.sh-goal.ysk-goal-dragon{background:#3b0a0a}.sh-goal.ysk-goal-dragon b{color:#fb923c;text-shadow:0 0 10px #f97316}.sh-goal.ysk-goal-phoenix{background:radial-gradient(#fde68a,#f59e0b 40%,#9a3412)}.sh-goal.ysk-goal-phoenix b{color:#fff;text-shadow:0 0 10px #fff}';
       r += '.sh-sb.ysk-sb-ruby{box-shadow:inset 0 0 0 2px #e11d48,inset 0 0 12px rgba(225,29,72,.6)}.sh-sb.ysk-sb-sapphire{box-shadow:inset 0 0 0 2px #2563eb,inset 0 0 12px rgba(37,99,235,.6)}.sh-sb.ysk-sb-diamond{box-shadow:inset 0 0 0 2px #e0f2fe,inset 0 0 14px rgba(240,171,252,.6)}';
       r += '.sh-pitch.ysk-pitch-rain{background:#285e33}.sh-pitch.ysk-pitch-rain i{background:repeating-linear-gradient(100deg,rgba(220,235,255,.3) 0 1px,transparent 1px 6px)!important}.sh-pitch.ysk-pitch-snow{background:#dfe9f2}.sh-pitch.ysk-pitch-snow i{background:transparent!important}.sh-pitch.ysk-pitch-snow u,.sh-pitch.ysk-pitch-snow u::after{border-color:#dc2626}.sh-pitch.ysk-pitch-sunset{background:linear-gradient(180deg,#b45309,#4d6b2a)}.sh-pitch.ysk-pitch-sunset i{background:transparent!important}.sh-pitch.ysk-pitch-gold{background:#a07a1c;box-shadow:inset 0 0 10px #fde68a}.sh-pitch.ysk-pitch-gold i:nth-child(odd){background:#8f6c16}';
       r += '.sh-al.ysk-alert-fireworks{background:linear-gradient(135deg,#1e1b4b,#0f172a);border-color:#a78bfa}.sh-al.ysk-alert-rocket{background:linear-gradient(135deg,#0c4a6e,#0b1020);border-color:#38bdf8;color:#e0f2fe}.sh-al.ysk-alert-goldrain{background:linear-gradient(135deg,#fbbf24,#b45309);color:#1a1205;border-color:#fff7d1}';
@@ -6138,7 +6615,7 @@
     }
     return FC.shop;
   }
-  Y.shop.__x = { titleRows: titleList, bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, txt: SH4_TXT, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
+  Y.shop.__x = { titleRows: titleList, sample: shSample, bridge: { family: ysItem, slots: YS_PARTS.slice(), covers: ysCovers, solo: ysSolo, fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, txt: SH4_TXT, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, career: function () { return FC_KEY; }, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.ybx_ = { shop: shop, wallet: shWallet, cap: ybCap, chips: ybChips, pay: ybPay, save: function () { fcSave(true); }, merge: function () { try { shMerge(); } catch (e) { } }, C: function () { return C; }, sys: function (t, dl) { if (C) sys('mod', t, { raw: 1 }, dl || 0); }, won: won, wonN: wonN, cfg: cfg, noPay: noPay, lead: function () { return !((TIMER && !LEAD) || (IS_OV && !LEAD)); }, short: shortName, last: last, nm: ttNm, odd3: ttOdd3, next: ybpNext, nextAny: function (d) { return ((d && d.next) || [])[0] || null; }, games: ybpGames, live: ybpLive, rf: rfAll, dayN: ybpDay, day: ttDay, sea: potCur, cur: CUR, plFans: function () { var L = plGet(); return L && L.m ? Object.keys(L.m) : []; }, bet: function (k, x) { try { return Y.fcBet && Y.fcBet(k, x); } catch (e) { } }, paint: function () { try { paint(); } catch (e) { } }, sync: function () { try { fcSync(); } catch (e) { } }, ck: ttCk, capTx: ybCapTx };   // yb-up-v1 handle for mod-ybx
   try { if (QUIET && window.YG && YG.loadMod) YG.loadMod('ybx'); } catch (e) { }   // yb-up-v1: YagoBet 조합 · 다음 골 · 스코어 6 · 부스트 (lazy, after this module)
@@ -6288,7 +6765,7 @@
   // ✨ 2026-12-03 닉네임 효과: 무지개·은하수는 평소엔 멈춘 그라데이션, 새 채팅이 올라올 때만 한 번 빛이 지나가요. 불꽃 🔥 · 얼음 ❄ · 은하 ✦ 표식
   (function () { if (IS_OV || document.getElementById('ysk-deep3')) return; var st = document.createElement('style'); st.id = 'ysk-deep3'; st.textContent = "body.ysk-nick-rainbow .mtc-live.full .fc-m .fc-n[class*=\"t-\"]{animation:none!important;background-position:0 0!important}body.ysk-nick-rainbow .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]{animation:nkSweep 1.4s ease-out 1!important}body.ysk-nick-galaxy .mtc-live.full .fc-m .fc-n[class*=\"t-\"]{animation:none!important;background-position:0 0!important}body.ysk-nick-galaxy .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]{animation:nkSweep 1.4s ease-out 1!important}@keyframes nkSweep{from{background-position:100% 0}to{background-position:0 0}}.ysk-nick-rainbow.sh-nk .fc-n,.ysk-nick-galaxy.sh-nk .fc-n{animation:none!important}body.ysk-nick-galaxy .mtc-live.full .fc-m .fc-n[class*=\"t-\"]::after,.ysk-nick-galaxy.sh-nk .fc-n::after{content:\"✦\";margin-left:3px;font-size:.8em;-webkit-text-fill-color:#fde68a;color:#fde68a;text-shadow:0 0 6px #a78bfa}body.ysk-nick-fire .mtc-live.full .fc-m .fc-n[class*=\"t-\"]::after,.ysk-nick-fire.sh-nk .fc-n::after{content:\"🔥\";margin-left:2px;font-size:.78em;display:inline-block;transform:translateY(-1px)}body.ysk-nick-fire .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]::after{animation:nkFlick .9s ease-out 1}@keyframes nkFlick{0%{transform:translateY(-1px) scale(1.6);filter:brightness(1.8)}100%{transform:translateY(-1px)}}body.ysk-nick-ice .mtc-live.full .fc-m .fc-n[class*=\"t-\"]::after,.ysk-nick-ice.sh-nk .fc-n::after{content:\"❄\";margin-left:3px;font-size:.78em;color:#bae6fd}body.ysk-nick-ice .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]{animation:nkFrost 1s ease-out 1}@keyframes nkFrost{0%{text-shadow:0 0 14px #fff,0 0 24px var(--uic8_15_1, #38bdf8)}}"; document.head.appendChild(st); })();
   // 🧸 2026-12-03 마스코트: 평소엔 가만히 앉아 있고, 후원 알림이 뜰 때만 폴짝 (천둥새·용은 번쩍, 로봇은 삐빅)
-  (function () { if (IS_OV || document.getElementById('ysk-deep4')) return; var st = document.createElement('style'); st.id = 'ysk-deep4'; st.textContent = "body.ysk-flag-gold .mtc-live.full .card.fc .fc-body::before,body.ysk-flag-cosmic .mtc-live.full .card.fc .fc-body::before{animation:none!important}body.ysk-flag-gold .mtc-live.full .card.fc:has(.fc-al) .fc-body::before{animation:yskDia 1.6s ease-out 1!important}body.ysk-flag-cosmic .mtc-live.full .card.fc:has(.fc-al) .fc-body::before{animation:mcFlash 1.4s ease-out 1!important}@keyframes mcFlash{0%{filter:brightness(1.8)}100%{filter:none}}body.ysk-cframe-prism .ycard,body.ysk-cframe-myst .ycard{animation-play-state:paused!important}body.ysk-cframe-prism .ycard:hover,body.ysk-cframe-myst .ycard:hover{animation-play-state:running!important}body.ysw-mascot .mtc-live.full .card.fc::after{animation:none!important}body.ysw-mascot .mtc-live.full .card.fc:has(.fc-al)::after{animation:mcHop .55s cubic-bezier(.3,1.6,.5,1) 2 alternate!important}@keyframes mcHop{to{transform:rotate(-4deg) translateY(-10px) scale(1.12)}}body.ysk-mascot-tbird .mtc-live.full .card.fc:has(.fc-al)::after,body.ysk-mascot-dragon .mtc-live.full .card.fc:has(.fc-al)::after{animation:mcHop .55s cubic-bezier(.3,1.6,.5,1) 2 alternate,ymZap .9s 1!important}body.ysk-mascot-robot .mtc-live.full .card.fc:has(.fc-al)::after{animation:ymRobot .8s steps(3) 2!important}"; document.head.appendChild(st); })();
+  (function () { if (IS_OV || document.getElementById('ysk-deep4')) return; var st = document.createElement('style'); st.id = 'ysk-deep4'; st.textContent = "body.ysk-flag-gold .mtc-live.full .card.fc .fc-body::before,body.ysk-flag-cosmic .mtc-live.full .card.fc .fc-body::before{animation:none!important}body.ysk-flag-gold .mtc-live.full .card.fc:has(.fc-al) .fc-body::before{animation:yskDia 1.6s ease-out 1!important}body.ysk-flag-cosmic .mtc-live.full .card.fc:has(.fc-al) .fc-body::before{animation:mcFlash 1.4s ease-out 1!important}@keyframes mcFlash{0%{filter:brightness(1.8)}100%{filter:none}}body.ysk-cframe-prism :is(.ycard,.yfc),body.ysk-cframe-myst :is(.ycard,.yfc){animation-play-state:paused!important}body.ysk-cframe-prism :is(.ycard,.yfc):hover,body.ysk-cframe-myst :is(.ycard,.yfc):hover{animation-play-state:running!important}body.ysw-mascot .mtc-live.full .card.fc::after{animation:none!important}body.ysw-mascot .mtc-live.full .card.fc:has(.fc-al)::after{animation:mcHop .55s cubic-bezier(.3,1.6,.5,1) 2 alternate!important}@keyframes mcHop{to{transform:rotate(-4deg) translateY(-10px) scale(1.12)}}body.ysk-mascot-tbird .mtc-live.full .card.fc:has(.fc-al)::after,body.ysk-mascot-dragon .mtc-live.full .card.fc:has(.fc-al)::after{animation:mcHop .55s cubic-bezier(.3,1.6,.5,1) 2 alternate,ymZap .9s 1!important}body.ysk-mascot-robot .mtc-live.full .card.fc:has(.fc-al)::after{animation:ymRobot .8s steps(3) 2!important}"; document.head.appendChild(st); })();
   (function () { if (IS_OV || document.getElementById('ysk-calm')) return; var st = document.createElement('style'); st.id = 'ysk-calm'; st.textContent = "body.ysw-rt .mtc-live.full .mtc-man .rt,body.ysw-crown .mtc-live.full .mtc-man.ysk-mvp .rt::after{animation-play-state:paused!important}body.ysw-rt .mtc-live.full .mtc-man:hover .rt,body.ysw-crown .mtc-live.full .mtc-man.ysk-mvp:hover .rt::after{animation-play-state:running!important}body.ysw-flow :is(.mtc-live.full,#sbSlim) .ln,body.ysw-flow :is(.mtc-live.full,#sbSlim) .mpc-c i,body.ysw-flow :is(.mtc-live.full,#sbSlim) .mfl-plot{animation-play-state:paused!important}body.ysw-flow .mtc-live.full:has(.stg-goal.go) .ln,body.ysw-flow :is(.mtc-live.full,#sbSlim).ysk-goalnow :is(.ln,.mfl-plot){animation-play-state:running!important}body.ysw-chat .mtc-live.full .card.fc,body.ysw-chat .mtc-live.full .card.fc::before,body.ysw-chat .mtc-live.full .card.fc .fc-hd,body.ysw-chat .mtc-live.full .card.fc .fc-hd::before,body.ysw-chat .mtc-live.full .card.fc .fc-hd::after,body.ysw-chat .mtc-live.full .card.fc .fc-ttl{animation-play-state:paused!important}body.ysw-chat .mtc-live.full .card.fc:has(.fc-al),body.ysw-chat .mtc-live.full .card.fc:has(.fc-al)::before,body.ysw-chat .mtc-live.full .card.fc:has(.fc-al) .fc-hd,body.ysw-chat .mtc-live.full .card.fc:has(.fc-al) .fc-ttl{animation-play-state:running!important}"; document.head.appendChild(st); })();
   /* chat-one-v1: while the fan chat is on screen, stamp it so the in-FM 비서 caption + 경기 기록 step aside (one place only) */
   setInterval(function () { try { if (localStorage.getItem('yagobi.infm') !== '1') return; /* Fable FIX-1: lab testers only */ var fb = document.querySelector('[data-fc] .fc-body'); if (fb && fb.getClientRects().length) localStorage.setItem('yagobi.fc.seen', String(Date.now())); if (fb && fb.getClientRects().length && /[?&]overlay=1/.test(location.search)) fetch('/api/infm?chat=1', { cache: 'no-store' }).catch(function () { }); /* chat-one-v2 (PC kit-00100b28 ❌ 2: cap still shown with the chat up): the chat window tells the DLL itself, no shared localStorage needed */ } catch (e) { } }, 2000);
@@ -6315,7 +6792,11 @@
       p = p.trim(); if (p.indexOf('.mtc-man') < 0) return '';
       p = p.split(L + '.mtc-man.ysk-mvp:hover .rt').join('.mx-pitch .mx-p.star:hover .mx-r').split(L + '.mtc-man.ysk-mvp .rt').join('.mx-pitch .mx-p.star .mx-r').split(L + '.mtc-man:hover .rt').join('.mx-pitch .mx-p:hover .mx-r');
       p = p.replace(/\.mtc-live\.full \.mtc-man \.rt(?:\.(hi|mid|lo|bad))?/g, function (m, t) { return '.mx-pitch .mx-r' + (t ? T[t] : ''); });
-      return /mtc-|ysk-mvp/.test(p) ? '' : p;
+      if (/mtc-|ysk-mvp/.test(p)) return '';
+      // big-wear-v1: 배치 '큰 경기장' (mod-cast.js) has its own pills, so every rule is written for them too
+      var q = p.split('.mx-pitch .mx-p').join('#view-game .cbp-w .cbp').split('.mx-pitch .mx-r').join('#view-game .cbp-w .cbp .mx-r')
+        .replace(/\.mx-r(?:\.t-(star|g|o|r))?/g, function (m, t) { return '.cst-rt' + (t ? '.' + { star: 'hi', g: 'mid', o: 'lo', r: 'bad' }[t] : ''); });
+      return p + ',' + q;
     }
     // 2D 피치 (hidden category, still worn by owners): the old SVG field (.ypt-stripe/.ypt-ln/.ypt-field) becomes the v6 pitch (.mx-pitch stripes, .mx-lines, ::after)
     var PI = {};
@@ -6343,10 +6824,12 @@
     try { ['ysk-css', 'ysk-css2', 'ysk-more', 'ysk-myst', 'ysk-calm'].forEach(function (id) { var el = document.getElementById(id); if (el && el.sheet) walk(el.sheet.cssRules, ''); }); } catch (e) { }
     Object.keys(PI).forEach(function (k) { var o = PI[k], a = o.a || o.b, b = o.b || o.a; if (a && !o.clear) out.push('body.ysk-pitch-' + k + ' .mx-pitch.mx-pitch{background:repeating-linear-gradient(180deg,' + a + ' 0 8.33%,' + b + ' 8.33% 16.66%)}'); if (o.x) out.push(o.x); });
     if (!out.length) return;
-    out.push('body.ysk-crown .mx-pitch .mx-p.star{z-index:3}');   // the crown sits above the dots next to it
+    out.push('body.ysk-crown .mx-pitch .mx-p.star{z-index:3}');
+    out.push('body.ysk-crown.ysk-crown #view-game .cbp-w .cbp.star{z-index:3}body.ysk-crown.ysk-crown #view-game .cbp-w .cbp.star .cst-rt{overflow:visible}body.ysk-crown.ysk-crown.ysk-crown #view-game .cbp-w .cbp.star .cst-rt::after{top:auto!important;right:auto!important;bottom:calc(100% - 4px)!important;left:50%!important;margin:0!important;translate:-50% 0;white-space:nowrap;line-height:1}'   // over the number, never on it
+      + 'body.ysk-rt-candy.ysk-rt-candy #view-game .cbp-w .cst-rt{color:#2a1040!important;text-shadow:none!important}');   // the crown sits above the dots next to it
     var st = document.createElement('style'); st.id = 'ysk-rtmx'; st.textContent = out.join('\n'); document.head.appendChild(st);
   })();
   Y.mods.fanchat = { cancelGoal: cancelGoal, tick: function (d) { try { tick(d); } catch (e) { Y.diag('fanchat', e); } }, ybHome: function (d) { try { return ybHome(d); } catch (e) { Y.diag('fanchat.ybHome', e); return ''; } }, ybLink: function (d) { try { return ybLink(d); } catch (e) { return ''; } }, ybMine: function (d) { try { fcSync(d); var YX4 = Y.mods && Y.mods.ybx; if (!YX4) { if (cfg().pred && QUIET) try { Y.loadMod('ybx', function () { try { var el = document.querySelector('#md-prog'); if (el && Y.mods.matchday && Y.mods.matchday.program && !el.querySelector('.mp-ybs')) Y.mods.matchday.program(Y.state.data); } catch (e) { } }); } catch (e) { } return ''; } var h = YX4.mdHtml ? YX4.mdHtml(d) : ''; if (h) ybSeen(d); return h; } catch (e) { Y.diag('fanchat.ybMine', e); return ''; } }, ybPre: function (d) { try { fcSync(d); var YX3 = Y.mods && Y.mods.ybx; return ybpHtml(d) + (YX3 ? YX3.preHtml(d) : ''); } catch (e) { Y.diag('fanchat.ybPre', e); return ''; } }, panel: panel, cfg: cfg, _pulse: fanPulse, _award: awardNews, _cap: capKind, _L: L, _pp: pickPer, _pf: poolFor, _fill: function (t, x) { return fill(t, x || {}); }, _simStart: function (id, os) { C.id = id; C.recent = []; C.ctx.os = os; C.ctx.y0 = 0; C.q = []; umOk(); }, _simEnd: function () { umSave(); }, _um: function () { return UM; }, _set: setCfg, _harsh: FC_HARSH,
     askCoach: askCoach, dropCoach: dropCoach,
-    _debug: function () { return C; }, _react: sysReact, _sysApi: sysApi, _fc: function () { return FC; }, _dqPg: function (w, p, hit) { return hit == null ? dqPgOpen(w, p) : dqPgEnd(hit); }, _ev: function (k, a, b) { evGo(k, a, b); }, _ybCo: function () { return ttCoVal(ttMine()); }, _ybRec: function () { return ybRecHtml(); }, _sweep: function (fc, d) { var o = FC, k = FC_KEY; FC = fc; FC_KEY = null; try { fcNickSweep(d); } finally { FC = o; FC_KEY = k; } return fc; }, _burst: function (sit, x, n) { burst(sit, x, n, 0); return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
+    _debug: function () { return C; }, _ai: { clean: aiClean, stale: aiStale }, _react: sysReact, _play: playAct, _sysApi: sysApi, _fc: function () { return FC; }, _dqPg: function (w, p, hit) { return hit == null ? dqPgOpen(w, p) : dqPgEnd(hit); }, _ev: function (k, a, b) { evGo(k, a, b); }, _ybCo: function () { return ttCoVal(ttMine()); }, _ybRec: function () { return ybRecHtml(); }, _sweep: function (fc, d) { var o = FC, k = FC_KEY; FC = fc; FC_KEY = null; try { fcNickSweep(d); } finally { FC = o; FC_KEY = k; } return fc; }, _burst: function (sit, x, n) { burst(sit, x, n, 0); return C; }, _ach: function () { achCheck(); return shop().ach; }, _pset: function (sn) { predSettle(sn); }, _hid: function (k) { achHidden(k); }, _mgr: function () { mgrTick(); }, _settle: function (sn) { C.settled = 0; econSettle(sn); }, _feat: function (sn) { return featCheck(sn); }, _room: function () { return donRoom(); }, _mom: function () { momStart(C.snap); }, _card: function () { cardAdd('leg', '👑', 'test_fan', '4,000 Y코인 레전더리 후원', '오늘 무조건 이긴다'); }, _mem: function () { C.mem = memBuild(); C.memAt = 0; C.memN = 0; memSay(); return C.mem; }, _shop: function () { return shop(); }, _apply: function () { shApply(); }, _stop: function () { FROZEN = 1; }, _start: function () { FROZEN = 0; BEATS = []; }, _lead: function () { return LEAD; }, _reset: function () { if (C) { fcSave(true); } C = null; } };
 })();

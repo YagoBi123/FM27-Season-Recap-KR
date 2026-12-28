@@ -60,7 +60,7 @@ namespace YagobiManager.Engine
                 if (!string.IsNullOrEmpty(editionArg)) edition = Editions.Parse(editionArg);
                 // recap-v1: an automatic update keeps the form that is installed (a basic "--edition basic" from an older
                 // Yagobi.exe never turns 결산만 into 야고비 전부; 결산만 has no Yagobi.exe to start one anyway)
-                if (state.Edition == Edition.Recap && edition == Edition.Basic) edition = Edition.Recap;
+                if (Editions.Light(state.Edition) && edition == Edition.Basic) edition = state.Edition;
                 to = Releases.Show(Payload.EditionVersion(edition));
                 if (!failTest && state.ModVersion != null && Payload.EditionVersion(edition) != null && Payload.EditionVersion(edition) <= state.ModVersion)
                 {
@@ -69,8 +69,8 @@ namespace YagobiManager.Engine
                 }
                 if (Game.IsGameRunning(state.GameDir))
                 {
-                    if (hot && edition == Edition.Ai && state.Edition == Edition.Ai && Game.HasHotLoader(state.GameDir) && HotEnabled)
-                        return RunHot(state.GameDir, from, to, logFile);
+                    if (hot && !Editions.Light(edition) && state.Edition == edition && Game.HasHotLoader(state.GameDir, edition) && HotEnabled)
+                        return RunHot(state.GameDir, edition, from, to, logFile);
                     Log("FM27이 켜져 있어서 다음에");
                     return Write("wait", from, to, "FM27이 켜져 있어요", logFile, GameRunning);
                 }
@@ -178,12 +178,12 @@ namespace YagobiManager.Engine
         /// here: what runs in the game is not touched, and the loader goes back by itself if the new core fails.
         /// "staged" in last.txt; the loader writes "ok" or "rolledback" once it has switched (Yagobi shows that one).
         /// </summary>
-        private static int RunHot(string gameDir, string from, string to, string logFile)
+        private static int RunHot(string gameDir, Edition edition, string from, string to, string logFile)
         {
             Log("FM27이 켜져 있어요 · FM 켠 채로 업데이트: 새 본체 준비");
             var job = new InstallJob(new InstallOptions
             {
-                Edition = Edition.Ai,
+                Edition = edition,
                 GameDir = gameDir,
                 ReplaceOldLoader = false,
                 DesktopShortcut = File.Exists(Path.Combine(Shell.Desktop, "Yagobi.lnk")),
@@ -202,7 +202,7 @@ namespace YagobiManager.Engine
             string error = job.Error;
             if (error == null)
             {
-                string waiting = Game.HotCoreVersion(Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI"));
+                string waiting = Game.HotCoreVersion(Path.Combine(gameDir, "BepInEx", "plugins", Editions.PluginFolder(edition)));
                 if (waiting == null || Releases.Show(Releases.ParseVersion(waiting)) != to) error = "준비된 본체 버전이 " + (waiting ?? "없음") + "이에요 (기대 " + to + ")";
             }
             Reopen();
@@ -223,7 +223,7 @@ namespace YagobiManager.Engine
             if (found != edition) return "설치 뒤 모드 파일을 찾지 못했어요";
             var want = Payload.EditionVersion(edition);
             if (v != null && want != null && Releases.Show(v) != Releases.Show(want)) return "설치된 버전이 " + Releases.Show(v) + "이에요 (기대 " + Releases.Show(want) + ")";
-            if (edition == Edition.Recap) return File.Exists(Shell.AppExe) ? "결산만인데 Yagobi.exe가 남아 있어요" : null;   // recap-v1
+            if (Editions.Light(edition)) return File.Exists(Shell.AppExe) ? "야고비 프로그램 없는 판인데 Yagobi.exe가 남아 있어요" : null;   // recap-v1
             if (!File.Exists(Shell.AppExe)) return "Yagobi.exe가 없어요";
             return null;
         }
@@ -347,7 +347,7 @@ namespace YagobiManager.Engine
 
         private static void Reopen()
         {
-            try { if (_reopen && File.Exists(Shell.AppExe) && Process0()) Shell.StartOutside(Shell.AppExe); } catch (Exception) { }
+            try { if (_reopen && File.Exists(Shell.AppExe) && Process0()) Shell.ReopenApp(); } catch (Exception) { }
         }
 
         /// <summary>True when no Yagobi window is open now (the job closes it; it comes back here).</summary>

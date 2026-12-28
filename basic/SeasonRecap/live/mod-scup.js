@@ -91,7 +91,7 @@
       var x = r.x, b = grade(d, x), pc = r.sim >= 80 ? 'hi' : r.sim >= 65 ? 'mid' : '';
       return (i === hiN && hiN > 0 && r.sim < 65 ? '<tr class="scu-div"><td colspan="6">덜 닮은 후보 · 스타일이 일부만 비슷해요</td></tr>' : '') + '<tr data-scp="' + esc(x.key) + '"><td class="scu-pc ' + pc + '">' + r.sim + '%</td><td><div class="scu-who">' + Y.scFace(x, 'face') + '<span><b>' + esc(x.name) + '</b><small>' + Y.scSub(x) + '</small></span></div></td>'
         + '<td>' + (b ? gradeHtml(b.ev.total, x) : '<span class="scu-why">–</span>') + '</td><td class="scu-mo">' + esc(Y.scMoneyText(x)) + '</td>'
-        + '<td class="scu-why">' + esc(r.why.join(' · ') || '') + (r.kind === 'stat' ? (r.why.length ? ' · ' : '') + '기록만 닮음 (능력치 미확인)' : r.kind === 'attr' ? (r.why.length ? ' · ' : '') + '능력치로만 비교' : '') + '</td>'
+        + '<td class="scu-why">' + esc(r.why.join(' · ') || '') + (r.kind === 'stat' ? (r.why.length ? ' · ' : '') + '기록만 닮음 (능력치 모름)' : r.kind === 'attr' ? (r.why.length ? ' · ' : '') + '능력치로만 비교' : '') + '</td>'
         + '<td class="scu-act"><button type="button" data-scsimcmp="' + esc(x.key) + '" title="⚖️ 선수 비교에 넣기">⚖️</button><button type="button" data-scsimbd="' + esc(x.key) + '" title="📋 영입 보드에 넣기">📋</button></td></tr>';
     }).join('');
     return '<div class="card scu"><h3>🧬 닮은 선수 찾기<small>' + esc(GKO[g] || g) + ' · 후보 ' + L0.length + '명 중 40% 넘게 닮은 ' + L.length + '명</small></h3>'

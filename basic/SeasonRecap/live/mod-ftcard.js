@@ -208,7 +208,7 @@
     function label(s, x, y, size, color, align, max, weight) {
       if (s == null || s === '') return;
       s = String(s); c.textAlign = align || 'left'; c.textBaseline = 'middle'; c.fillStyle = color;
-      function font(n) { c.font = (weight || 700) + ' ' + n + 'px "Segoe UI", "Malgun Gothic", sans-serif'; }
+      function font(n) { c.font = (weight || 700) + ' ' + n + 'px "Segoe UI", YgLatin,"Malgun Gothic", sans-serif'; }
       font(size);
       if (max && c.measureText(s).width > max) {
         font(Math.max(Math.min(19, size), Math.floor(size * max / c.measureText(s).width)));
@@ -265,7 +265,7 @@
       if (has) {
         // Crest beside the name on the outer side (TV score-bug order: crest · home  2-0  away · crest).
         var nm = isHome ? f.home : f.away, size = 53;
-        c.font = '800 ' + size + 'px "Segoe UI", "Malgun Gothic", sans-serif';
+        c.font = '800 ' + size + 'px "Segoe UI", YgLatin,"Malgun Gothic", sans-serif';
         var tw = Math.min(c.measureText(nm).width, 300), gw = 64 + 14 + tw, gx = x - gw/2;
         if (isHome) { badge(img, gx + 32, mid, 64); label(nm, gx + 78 + tw/2, mid, size, paper, 'center', 300, 800); }
         else { label(nm, gx + tw/2, mid, size, paper, 'center', 300, 800); badge(img, gx + tw + 14 + 32, mid, 64); }

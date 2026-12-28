@@ -8,7 +8,7 @@
   function st(d){const s=Y.loadJson(key(d),null);return s&&Array.isArray(s.rv)?s:{rv:[]};}
   function css(){
     if(document.getElementById('b2-style'))return;
-    const node=document.createElement('style');node.id='b2-style';node.textContent="\n.d10-score{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.d10-score select,.d10-score button{font:inherit;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}.d10-score .d10-btn.p{background:var(--acc);color:var(--acc-ink,#fff)}\n.d10-score,.d10-rv{min-width:0;max-width:100%;box-sizing:border-box;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.d10-rv summary small,.d10-rv .d10-btn,.d10-rv .d10-note,.d10-rv .d10v-tb :is(td,small,th),.d10-rv select,.d10-score,.d10-score :is(small,span,p,b,button,select){font-size:max(14px,.94rem)!important;line-height:1.5;white-space:normal}\n.d10-rv .d10v-tb{table-layout:fixed;max-width:none}.d10-rv .d10v-tb .l{width:30%}.d10-rv select,.d10-score select{min-width:0;max-width:100%}\n.d10-score{display:grid;gap:10px;container-type:inline-size}.d10-score p{margin:0}.d10-score button{font-family:inherit}\n.d10-score .b2-top,.d10-score .b2-tabs,.d10-score .b2-stats,.d10-rv .b2-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n.d10-score .b2-title{font-size:max(16px,1.04rem)!important}.d10-score .b2-top select{max-width:min(100%,32rem)}\n.d10-score .b2-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;background:var(--soft);border:1px solid var(--line)}\n.d10-score button[aria-pressed=true],.d10-score .b2-pill:first-child{border-color:var(--acc);box-shadow:inset 0 -2px var(--acc)}\n.d10-score .b2-row{display:grid;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line);grid-template-columns:minmax(0,1.25fr) minmax(0,1.8fr) minmax(0,.85fr)}\n.d10-score .b2-row>span{min-width:0;display:grid;gap:1px;justify-items:start}\n.d10-score .b2-note,.d10-rv .b2-note{font-size:max(14px,.94rem)!important;line-height:1.55;color:var(--ink);margin:6px 0 0}\n.d10-score .b2-track{height:5px;border-radius:5px;overflow:hidden;background:var(--line);width:100%}.d10-score .b2-track i{display:block;height:100%;background:var(--acc)}\n.d10-score .b2-row small{color:var(--ink)}.d10-score button:focus-visible,.d10-rv button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}\n@container(max-width:570px){.d10-score .b2-row{grid-template-columns:minmax(0,1fr) auto}.d10-score .b2-evidence{grid-column:1/-1;grid-row:2}}\n";document.head.appendChild(node);
+    const node=document.createElement('style');node.id='b2-style';node.textContent="\n.d10-score{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.d10-score select,.d10-score button{font:inherit;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}.d10-score .d10-btn.p{background:var(--acc);color:var(--acc-ink, var(--on-acc, #fff))}\n.d10-score,.d10-rv{min-width:0;max-width:100%;box-sizing:border-box;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.d10-rv summary small,.d10-rv .d10-btn,.d10-rv .d10-note,.d10-rv .d10v-tb :is(td,small,th),.d10-rv select,.d10-score,.d10-score :is(small,span,p,b,button,select){font-size:max(14px,.94rem)!important;line-height:1.5;white-space:normal}\n.d10-rv .d10v-tb{table-layout:fixed;max-width:none}.d10-rv .d10v-tb .l{width:30%}.d10-rv select,.d10-score select{min-width:0;max-width:100%}\n.d10-score{display:grid;gap:10px;container-type:inline-size}.d10-score p{margin:0}.d10-score button{font-family:inherit}\n.d10-score .b2-top,.d10-score .b2-tabs,.d10-score .b2-stats,.d10-rv .b2-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n.d10-score .b2-title{font-size:max(16px,1.04rem)!important}.d10-score .b2-top select{max-width:min(100%,32rem)}\n.d10-score .b2-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;background:var(--soft);border:1px solid var(--line)}\n.d10-score button[aria-pressed=true],.d10-score .b2-pill:first-child{border-color:var(--acc);box-shadow:inset 0 -2px var(--acc)}\n.d10-score .b2-row{display:grid;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line);grid-template-columns:minmax(0,1.25fr) minmax(0,1.8fr) minmax(0,.85fr)}\n.d10-score .b2-row>span{min-width:0;display:grid;gap:1px;justify-items:start}\n.d10-score .b2-note,.d10-rv .b2-note{font-size:max(14px,.94rem)!important;line-height:1.55;color:var(--ink);margin:6px 0 0}\n.d10-score .b2-track{height:5px;border-radius:5px;overflow:hidden;background:var(--line);width:100%}.d10-score .b2-track i{display:block;height:100%;background:var(--acc)}\n.d10-score .b2-row small{color:var(--ink)}.d10-score button:focus-visible,.d10-rv button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}\n@container(max-width:570px){.d10-score .b2-row{grid-template-columns:minmax(0,1fr) auto}.d10-score .b2-evidence{grid-column:1/-1;grid-row:2}}\n";document.head.appendChild(node);
   }
   function controls(d,X,lock,rv,at){
     css();b2Rev=b2Stamp(d);
@@ -20,7 +20,8 @@
   // B2. Keep the existing 10-row recommendation lock. The scorecard stores
   // only row indexes, fixed thresholds and up to three compact observations.
   const B2D=[90,180,365],B2ERR='저장하지 못했어요. 저장 공간과 백업을 확인해 주세요.';
-  let b2View={},b2Selected='',b2Span=0,b2Order=0,b2Busy=false,b2Rev='',b2Confirm='';
+  let b2View={},b2Selected='',b2Span=0,b2Order=0,b2Busy=false,b2Rev='',b2Confirm='';let b2Came=false;   // came here from '성적표 보기': show it open
+
   const b2Stamp=d=>JSON.stringify([d.career,d.club,d.season,d.gameDate]);
   const b2Id=r=>JSON.stringify([r.club,r.at,r.sk,r.purpose]);
   const b2Num=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;
@@ -202,7 +203,7 @@
       const a=r.rows[i],x=vals?.[i],l=b2Row(d,r,i,R),pid=b2Pid(a);
       const status=x?.[0]===true?'✓ 충족':x?.[0]===false?'× 미달':vals?'? 미상':pending?'확인 전':'기록 없음';
       let why=!pid?'선수 ID 없음':!vals?'당시 평점 '+(a[6]>0?Number(a[6]).toFixed(2):'미상')+' · '+(a[7]||'구단 미상'):
-        !x?.[6]?'자료 부족 · 같은 ID의 영입 미확인':x[6]===1?'자료 부족 · 우리 선수단 관측 없음':
+        !x?.[6]?'자료 부족 · 같은 ID의 영입 모름':x[6]===1?'자료 부족 · 우리 선수단 관측 없음':
         (x[6]===3?'시즌 변경 · 확인분 ':'')+(x[1]==null?'출전 미상':b2Fmt(x[1])+'분')+' · '+
         (h===90?x[4]==null?'부상 미상':x[4]?'부상 없음':'부상 중':
          h===180?x[5]==null?'포지션 미상':x[5]?'같은 포지션':'다른 포지션':
@@ -215,15 +216,15 @@
     }).join('');
     const rule=h===90?'부상 없이 우리 팀에서 출전':h===180?'같은 포지션 · '+b.target[0]+'분 이상':
       b.target[1]+'분 이상 · 현재 평점 '+Number(b.target[2]).toFixed(1)+' 이상 · 이적료 상한 '+(b.budget==null?'미상':Y.moneyRawD(b.budget));
-    return '<section class="d10 d10-score">'+heading+periods+
+    return '<section class="d10 d10-score'+(b2View.can||b2Came?' b2-due':'')+'">'+heading+periods+
       '<p>'+esc(b.role+' · '+rule)+'</p>'+comparators+'<div>'+(list||'<p>자료 부족 · 같은 기준으로 비교할 수 없어요.</p>')+'</div>'+
       '<p class="b2-note" role="status" data-b2note>'+esc(note)+'</p>'+
-      '<details><summary>판정과 비교 기준</summary><p class="b2-note">당시 추천 '+r.rows.length+'명 중 지표별 최대 5명이에요. 평점이나 가격 하한이 없는 선수는 해당 비교에서만 빼요. 같은 선수가 여러 출처에 있으면 가격을 제외하고 통화가 다르면 가격순을 보류해요. 동률은 추천순이에요. 범위는 미상을 빼고 셌을 때와 모두 충족했을 때의 차이예요.</p>'+
+      '<details><summary>판정과 비교 기준</summary><p class="b2-note">당시 추천 '+r.rows.length+'명 중 지표별 최대 5명이에요. 평점이나 가격 하한이 없는 선수는 그 비교에서만 빼요. 같은 선수가 여러 출처에 있으면 가격을 제외하고 통화가 다르면 가격순을 보류해요. 동률은 추천순이에요. 범위는 미상을 빼고 셌을 때와 모두 충족했을 때의 차이예요.</p>'+
       '<p class="b2-note">영입 뒤 같은 선수 ID로 확인한 우리 팀 시즌 기록만 봐요. 포지션은 선수단에 표시된 자리예요. 실제 전술 역할은 확인할 수 없어요. 시즌을 넘기면 이전 장부와 지금 확인한 분만 더해요. 비용은 당시 이적 예산과 장부 이적료만 비교해요. 임대료·급여·분할 조건은 확인하지 않아요.</p></details></section>';
   }
   function b2Action(b){
     const q=b2View,d=D();
-    if(b.hasAttribute('data-b2go')){if(!b2Off(d)&&b2Rev===b2Stamp(d)){b2Selected=b.dataset.b2go;b2Span=b2Order=0;Y.navGo('desk@ledger');}return;}
+    if(b.hasAttribute('data-b2go')){if(!b2Off(d)&&b2Rev===b2Stamp(d)){b2Selected=b.dataset.b2go;b2Came=true;b2Span=b2Order=0;Y.navGo('desk@ledger');}return;}
     if(b.hasAttribute('data-b2rank')){if(!b2Off(d))Y.navGo('scout@rank');return;}
     const root=b.closest('.d10-score');
     if(!root||!q.r||b2Off(d)||q.stamp!==b2Stamp(d))return;

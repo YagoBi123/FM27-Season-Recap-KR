@@ -125,6 +125,22 @@ ctl(); fs.copyFileSync(PREVIEW, path.join(RUN, 'preview.json'));
     await pg3.close();
   }
   ok('errors', !errs.length, errs.slice(0, 3).join(' | ') || 'no page errors');
+  // ── prs-day-v1 (jacob 12-24): the day of the first league game = the usual home, the day before = the countdown; -1 = no shirt number yet ──
+  {
+    const fx = JSON.parse(fs.readFileSync(FIX, 'utf8')), squad = fx.squad.map((p, i) => i ? p : Object.assign({}, p, { number: -1, id: null }));
+    for (const [day, W] of [['2028-08-04', 1920], ['2028-08-05', 1280], ['2028-08-05', 1920], ['2028-08-05', 2203]]) {
+      ctl({ gdate: day, patch: { squad } }); const pg = await open(W), last = day === '2028-08-05', id = day.slice(8) + '-' + W;
+      if (!last) { ok('dayb' + id, await wait(pg, '#view-now .pk .pk-tl'), 'day before: countdown home'); await pg.close(); continue; }
+      await sleep(2500);
+      const r = await pg.evaluate(() => { const v = document.getElementById('view-now'); return { pk: !!v.querySelector('.pk,.prs-wait'), back: !!v.querySelector('[data-prs-on]'), len: v.textContent.trim().length, empty: /데이터 없음/.test(v.textContent), tag: /개막전 ·/.test(v.textContent), wide: document.documentElement.scrollWidth - innerWidth, no: YG.faceHtml(null, YG.data().squad[0].name) }; });
+      ok('day' + id, !r.pk && !r.back && r.len > 300, 'opening day: usual home, no way back to the countdown · ' + r.len);
+      ok('daywide' + id, r.wide <= 0, 'no sideways scroll'); ok('dayfull' + id, !r.empty && r.tag, 'no empty boxes, tag says 개막전');
+      ok('shirt' + id, /<svg/.test(r.no) && !/>-1</.test(r.no), 'no -1 on the shirt');
+      if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, 'day' + W + '.png'), fullPage: false });
+      if (W === 1920) { await pg.evaluate(() => YG.navGo('predict')); ok('daypage', await wait(pg, '#view-predict .prs-page .prs-sc', 30), 'the preview page stays'); }
+      await pg.close();
+    }
+  }
   await b.close(); srv.kill();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + ' — ' + r[2]); });
   console.log(rows.length - bad + '/' + rows.length); process.exit(bad ? 1 : 0);

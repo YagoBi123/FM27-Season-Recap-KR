@@ -32,7 +32,7 @@ CTL(SCO, '2028-08-12');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
 (async () => {
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: BASEF }) });
-  process.on('exit', () => { try { srv.kill(); } catch (e) { } }); process.on('unhandledRejection', e => { console.log('FAIL crash · ' + String(e).slice(0, 300)); process.exit(1); });
+  process.on('exit', () => { try { srv.kill(); } catch (e) { } }); process.on('unhandledRejection', e => { rows.forEach(r => console.log(r[1] ? 'ok' : 'FAIL', r[0])); console.log('FAIL crash · ' + String(e).slice(0, 300)); process.exit(1); });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const errs = [];
   const open = async (W) => {
@@ -55,9 +55,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
 
 
   const pg = await open(1280);
-  const cmp = async () => { await pg.evaluate(() => { YG.state.scTab = 'cmp'; YG.navGo('scout'); YG.renderScout(); }); for (let i = 0; i < 30; i++) { await sleep(200); if (await pg.evaluate(() => !!YG.mods.cmp && !!document.querySelector('#view-scout .cmp-top'))) break; } await pg.evaluate(() => YG.renderScout()); await sleep(300); };
+  const cmp = async () => { await pg.evaluate(() => { YG.navGo('scout@cmp'); YG.renderScout(); }); for (let i = 0; i < 30; i++) { await sleep(200); if (await pg.evaluate(() => !!YG.mods.cmp && !!document.querySelector('#view-scout .cmp-top'))) break; } await pg.evaluate(() => YG.renderScout()); await sleep(300); };
   await pg.evaluate(() => { YG.state.scCmp = ['-']; }); await cmp();
-  ok('C1 empty: asks for 2+ players, says how to add', /2명 이상/.test(await pg.evaluate(() => document.querySelector('#view-scout .cmp-empty').textContent)));
+  // fill3-v1: nobody picked → the closest pair of our squad is already compared, with the way to add others above it
+  for (let i = 0; i < 20 && !await pg.evaluate(() => !!document.querySelector('#view-scout .f3-cp')); i++) await sleep(200);
+  ok('C1 nobody picked: first pair already compared, says how to add', await pg.evaluate(() => { const v = document.querySelector('#view-scout'); return v.querySelectorAll('.f3-cr').length >= 2 && !!v.querySelector('[data-cmppair]') && /검색칸/.test(v.querySelector('.cmp-note').textContent); }));
   await pg.fill('#view-scout [data-cmpq]', 'pric'); await sleep(250);
   const res = await pg.evaluate(() => document.querySelector('#view-scout .cmp-res').textContent);
   ok('C2 search finds another club\'s player by part of the name', /Pricey Star/.test(res), res.slice(0, 80));
@@ -67,7 +69,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await pg.evaluate(() => YG.openPlayer ? YG.openPlayer('Will Swan') : null); await sleep(300);
   let drawer = await pg.$('[data-cmpadd="Will Swan"]');
   if (!drawer) { await pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-cmpadd', 'Will Swan'); b.id = 'tmpadd'; document.body.appendChild(b); }); drawer = await pg.$('#tmpadd'); }
-  await drawer.click(); await sleep(700);
+  await drawer.evaluate(e => e.click()); await sleep(700);
   const n2 = await pg.evaluate(() => (YG.state.scCmp || []).filter(k => k && k !== '-').length);
   ok('C3 ⚖️ 담기 from the squad adds our player (2 picked) + toast', n2 === 2 && /비교에 담았어요/.test(await pg.evaluate(() => (document.getElementById('toasts') || document.body).textContent)), 'n=' + n2);
   await pg.evaluate(() => { const d = document.getElementById('drawerClose'); if (d) d.click(); const t = document.getElementById('tmpadd'); if (t) t.remove(); });

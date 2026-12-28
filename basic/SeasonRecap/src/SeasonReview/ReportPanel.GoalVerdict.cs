@@ -9,14 +9,11 @@ namespace SeasonReview
             internal readonly GoalNameDecision Name = new();
             internal long Serial;
             internal bool Logged, Against;
-            internal uint? PopupId;
-            internal string PopupName, PhotoName, PhotoKey;
-            internal ArtworkImage Photo;
             internal int Hs, As;
             internal bool Home;
             internal string Fixture, Minute, Assist, OfficialMinute, OfficialAssist;
             internal DateTime At, Since, SlowAt;
-            internal FjData Candidate, Feed;
+            internal FjData Candidate, Feed, FixFrom, Fixed; internal string FixAst;
         }
 
         private GoalVerdict _goalVerdict;
@@ -105,12 +102,7 @@ namespace SeasonReview
             if (theirs)
             {
                 string native = NativeScorerNow(ordinal, hs, away, theirs: true);
-                if (native != null && !_ngOwnGoal && _ngPlayerId is > 0 and <= uint.MaxValue)
-                {
-                    if (v.PopupId != (uint)_ngPlayerId) v.PhotoName = null;
-                    v.PopupId = (uint)_ngPlayerId;
-                    v.PopupName = native;
-                }
+                if (native != null && !_ngOwnGoal) { KnowTheirMan(native, _ngPlayerId); if (_ngHelper != null) KnowTheirMan(_ngHelper, _ngSecond.Id); }
                 string player = !record ? null : own ? GoalPlayer(info.Value.Scorer) : OpponentPlayer(info.Value.Scorer, m);
                 v.Name.ObserveOpponent(record, own, player, native, _ngOwnGoal,
                     !record && counts.Current(delta, null) ? OpponentPlayer(delta, m) : null);
@@ -163,12 +155,16 @@ namespace SeasonReview
                 GoalPayloadMatches(v.Candidate, who) ? v.Candidate : null;
             if (v.Name.Official && v.Feed != null)
             {
-                // Do not let a stale web assist overwrite the official helper or
-                // its removal. Fall back to the native model until they agree.
+                // Do not let a stale web assist overwrite the official helper or its removal.
+                // scorer-whole-v1: only the helper is put right, everything else the page told about this goal stays.
                 string ast = v.Feed.Card?.Ast?.Name ?? v.Feed.Ast;
                 if (string.IsNullOrWhiteSpace(ast) != string.IsNullOrWhiteSpace(v.OfficialAssist) ||
                     (!string.IsNullOrWhiteSpace(ast) && !SameScorer(ast.Trim(), v.OfficialAssist)))
-                    v.Feed = null;
+                {
+                    if (!ReferenceEquals(v.FixFrom, v.Feed) || v.FixAst != v.OfficialAssist)
+                    { v.FixFrom = v.Feed; v.FixAst = v.OfficialAssist; v.Fixed = FjStoryKit.WithAssist(v.Feed, v.OfficialAssist); }
+                    v.Feed = v.Fixed;
+                }
             }
             v.Assist = who == null ? null : v.Name.Official ? v.OfficialAssist :
                 v.Feed?.Ast?.Trim() ?? (popup != null && SameScorer(popup, who) ? _ngHelper : null);

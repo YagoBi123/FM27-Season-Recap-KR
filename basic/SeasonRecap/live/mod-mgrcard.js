@@ -27,7 +27,7 @@
     + '.sgr-t{width:100%;border-collapse:collapse;font-size:13px}.sgr-t th{font-size:12px;color:var(--muted);font-weight:650;text-align:left;padding:4px 6px;white-space:nowrap}.sgr-t th[data-sgrs]{cursor:pointer}.sgr-t th.on{color:var(--ink)}.sgr-t td{padding:6px 6px;border-top:1px solid var(--line);vertical-align:middle}'
     + '.sgr-t .r{text-align:right;font-variant-numeric:tabular-nums}.sgr-t .nm{font-weight:800;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgr-t tr[data-sgrp]{cursor:pointer}.sgr-t tr[data-sgrp]:hover td{background:var(--soft)}.sgr-t td small{color:var(--muted);font-size:11.5px;margin-left:4px}'
     + '.sgr-t .up{color:var(--uic5_14_1,#3fbf7f);font-weight:850}.sgr-t .dn{color:var(--uic1_13_2,#e5604f);font-weight:850}.sgr-t u{text-decoration:none;font-size:11.5px;font-weight:750;border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}.sgr-t .why{color:var(--muted);font-size:12.5px}'
-    + '.sgr-two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.sgr-side{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft)}.sgr-side h4{margin:0 0 6px;font-size:13px}.sgr-side h4+h4,.sgr-side div+h4{margin-top:12px}'
+    + '.sgr-two:not(:has(.sgr-side)){display:block}.sgr-two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.sgr-side{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft)}.sgr-side h4{margin:0 0 6px;font-size:13px}.sgr-side h4+h4,.sgr-side div+h4{margin-top:12px}'
     + '.sgr-r{display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.sgr-r b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sgr-r i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.sgr-r i s{display:block;height:100%;background:var(--uic5_14_1,#3fbf7f)}.sgr-r em{font-style:normal;text-align:right;font-weight:850;color:var(--uic5_14_1,#3fbf7f)}'
     + '.sgr-k{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}.sgr-k:first-of-type{border-top:0}.sgr-k b.up{color:var(--uic5_14_1,#3fbf7f)}.sgr-k b.dn{color:var(--uic1_13_2,#e5604f)}'
     + '@container (max-width:900px){.sgr-two{grid-template-columns:minmax(0,1fr)}}'
@@ -51,7 +51,7 @@
     // 🛒 영입: this season's arrivals with five games or more, rating + share of the games (TransferVerdicts' points)
     var judged = [];
     ((d.market && d.market.arrivals) || []).forEach(function (a) {
-      var p = (a.id != null && by['#' + a.id]) || by[cn(a.player)]; if (!p || (+p.apps || 0) < 5) return;
+      var p = (a.id != null && by['#' + a.id]) || by[cn(a.player)]; if (!p || (+p.apps || 0) < 5 || judged.some(function (x) { return x.p === p; })) return;
       var r = +p.rating || 0, sh = Math.min(1, (+p.apps || 0) / games), pts = (r >= 7.2 ? 3 : r >= 6.95 ? 2 : r >= 6.7 ? 1 : 0) + (sh >= 0.6 ? 3 : sh >= 0.4 ? 2 : sh >= 0.2 ? 1 : 0);
       var g = pts >= 5 ? 4 : pts >= 4 ? 3 : pts >= 2 ? 2 : 1; judged.push({ a: a, p: p, g: g, r: r });
     });
@@ -86,8 +86,8 @@
     var sq = R.sq, top = function (k) { return sq.filter(function (p) { return (+p[k] || 0) > 0; }).sort(function (a, b) { return (+b[k] || 0) - (+a[k] || 0); })[0]; };
     var g = top('goals'), a = top('assists'), up = null;
     sq.forEach(function (p) { var x = null; try { x = M.seasonGrowth(d, p); } catch (e) { } if (x && x.sum > 0 && (!up || x.sum > up.s)) up = { p: p, s: x.sum }; });
-    var bb = R.judged.slice().sort(function (x, y) { return y.g - x.g || y.r - x.r; })[0];
-    return [['⚽', '최다 골', g ? ln(g.name) + ' ' + g.goals + '골' : '–'], ['🎯', '최다 도움', a ? ln(a.name) + ' ' + a.assists + '도움' : '–'], ['📈', '가장 많이 큼', up ? ln(up.p.name) + ' +' + up.s : '–'], ['💰', '최고 영입', bb && bb.g >= 2 ? ln(bb.p.name) + ' · 평점 ' + num(bb.r, 2) : '–']];
+    var bb = (Y.bestSignings ? Y.bestSignings(d) : [])[0];
+    return [['⚽', '최다 골', g ? ln(g.name) + ' ' + g.goals + '골' : '–'], ['🎯', '최다 도움', a ? ln(a.name) + ' ' + a.assists + '도움' : '–'], ['📈', '가장 많이 큼', up ? ln(up.p.name) + ' +' + up.s : '–'], ['💰', '최고 영입', bb && bb.score >= 2 ? ln(bb.p.name) + ' · 평점 ' + num(bb.p.rating, 2) : '–']];
   }
   function say(R) {
     var L = SUB.filter(function (x) { return R.S[x[0]].v != null; }).map(function (x) { return { n: x[2], v: R.S[x[0]].v }; }); if (!L.length) return '';
@@ -121,7 +121,7 @@
   }
   function mini(d) {
     css(); var R = subjects(d); if (R.t == null) return '<p class="mgc-note">리그 경기를 몇 번 더 치르면 여섯 과목 점수를 매겨요.</p>';
-    return '<div class="mgm"><b>' + R.t + ' · ' + esc(R.g) + '</b>' + SUB.map(function (x) { var v = R.S[x[0]].v; return v == null ? '' : '<u>' + x[1] + ' ' + x[2] + '<em>' + v + '</em></u>'; }).join('') + '<button type="button" class="mgm-go" data-nav="trophy@chron">자세히 ›</button></div>';
+    return '<div class="mgm"><b>' + R.t + ' · ' + esc(R.g) + '</b>' + SUB.map(function (x) { var v = R.S[x[0]].v; return v == null ? '' : '<u>' + x[1] + ' ' + x[2] + '<em>' + v + '</em></u>'; }).join('') + '<button type="button" class="mgm-go" data-nav="mcard">자세히 ›</button></div>';
   }
   // the recap image page: tiles in the recap's own style (rc-n)
   function page(d) {
@@ -169,7 +169,7 @@
     // side: the five who grew most, and the average change of each kind (same span as the table)
     var ris = all.filter(function (r) { return r.dv > 0; }).sort(function (a, b) { return b.dv - a.dv; }).slice(0, 5), mx = ris.length ? ris[0].dv : 1;
     var avg = ['sq', 'buy', 'yt', 'loan'].map(function (k) { var g = all.filter(function (r) { return r.kind === k; }); if (!g.length) return ''; var a = g.reduce(function (t, r) { return t + r.dv; }, 0) / g.length; return '<div class="sgr-k"><span>' + KIND[k] + ' ' + g.length + '명</span><b class="' + (a > 0.05 ? 'up' : a < -0.05 ? 'dn' : '') + '">평균 ' + (a > 0 ? '+' : '') + num(a, 1) + '</b></div>'; }).join('');
-    var side = all.length ? '<div class="sgr-side"><h4>🚀 가장 많이 오른 5명</h4>' + (ris.length ? ris.map(function (r) { return '<div class="sgr-r"><b title="' + esc(r.n) + '">' + esc(ln(r.n)) + '</b><i><s style="width:' + Math.round(r.dv / mx * 100) + '%"></s></i><em>+' + r.dv + '</em></div>'; }).join('') : '<p class="sgr-key">아직 오른 선수가 없어요.</p>') + '<h4>🧭 구분별 평균 변화</h4>' + avg + '</div>' : '';
+    var side = ris.length ? '<div class="sgr-side"><h4>🚀 가장 많이 오른 5명</h4>' + ris.map(function (r) { return '<div class="sgr-r"><b title="' + esc(r.n) + '">' + esc(ln(r.n)) + '</b><i><s style="width:' + Math.round(r.dv / mx * 100) + '%"></s></i><em>+' + r.dv + '</em></div>'; }).join('') + '<h4>🧭 구분별 평균 변화</h4>' + avg + '</div>' : '';
     var body = shown.map(function (r) {
       return '<tr' + (r.kind !== 'loan' ? ' data-sgrp="' + esc(r.n) + '"' : '') + '><td class="nm" title="' + esc(r.n) + '">' + esc(r.n) + '</td><td class="r c-age">' + (r.age || '–') + '</td><td><u>' + KIND[r.kind] + '</u></td>'
         + '<td class="r">' + r.c0 + (r.d0 ? '<small>' + dt(r.d0) + '</small>' : '') + '</td><td class="r"><b>' + r.now + '</b></td><td class="r ' + (r.dv > 0 ? 'up' : r.dv < 0 ? 'dn' : '') + '">' + (r.dv > 0 ? '+' : '') + r.dv + '</td><td class="why c-why">' + esc(r.why || '–') + '</td></tr>';
@@ -197,5 +197,7 @@
   function chronicle(d) {
     return card(d) + (M.matchOnNow() ? '' : Y.modPiece('medals', 'profile', [d]));
   }
-  Y.mods.mgrcard = { card: chronicle, mini: mini, page: page, grow: grow, subjects: subjects, hall, cardChange };
+  // career-one-v1: 감독 커리어 needs the subjects first, so a page that came before this file is drawn from here
+  function hold(d, x) { return Y.modPiece('mgrlife', 'page', [d, x]); }
+  Y.mods.mgrcard = { hold: hold, past: keep, SUB: SUB, card: chronicle, mini: mini, page: page, grow: grow, subjects: subjects, hall, cardChange };
 })();

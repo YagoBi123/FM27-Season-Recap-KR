@@ -26,28 +26,28 @@
       // ① depth chart
       '.ypl-dp{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line)}.ypl-dp:last-of-type{border-bottom:0}',
       '.ypl-dp>em{font-style:normal;font-weight:900;font-size:13px;color:var(--ink)}.ypl-dp>em small{display:block;font-size:12px;font-weight:600;color:var(--muted);line-height:1.25}',
-      '.ypl-chs{display:flex;flex-wrap:wrap;gap:5px}.ypl-ch{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft,rgba(255,255,255,.04));font-size:12.5px;white-space:nowrap;cursor:default}',
+      '.ypl-chs{display:flex;flex-wrap:wrap;gap:5px}.ypl-ch{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft,rgba(255,255,255,.04));font-size:13px;white-space:nowrap;cursor:default}',
       '.ypl-ch.st{border-color:color-mix(in srgb,var(--ink) 45%,var(--line));border-width:1.5px;font-weight:800}.ypl-ch u{text-decoration:none;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}.ypl-ch i{font-style:normal;font-size:12px;font-weight:800;padding:0 4px;border-radius:4px}',
       '.ypl-ch.out{border-style:dotted;background:transparent}.ypl-ch.gap{border:1.5px dashed var(--uic1_13_2, #ef4444);color:var(--uic1_13_2, #ef4444);font-weight:900;background:transparent}',
       '.ypl-t-inj{color:var(--uic1_13_2, #ef4444);background:rgba(var(--uic1_13_2r, 239, 68, 68), .28)}.ypl-t-old{color:var(--uic2_15_2, #f59e0b);background:rgba(var(--uic2_15_2r, 245, 158, 11), .28)}.ypl-t-yng{color:var(--uic5_14_2, #22c55e);background:rgba(var(--uic5_14_2r, 34, 197, 94), .28)}.ypl-t-ct{color:var(--uic3_16_2, #eab308);background:rgba(var(--uic3_16_2r, 234, 179, 8), .28)}.ypl-t-new{color:var(--uic8_14_1, #60a5fa);background:rgba(var(--uic8_14_1r, 96, 165, 250), .3)}',
       'html[data-theme="light"] .ypl-t-old{color:var(--uic2_11_1, #b45309)}html[data-theme="light"] .ypl-t-ct{color:var(--uic2_11_1, #a16207)}html[data-theme="light"] .ypl-t-yng{color:var(--uic5_11_1, #15803d)}html[data-theme="light"] .ypl-t-new{color:var(--uic9_10_2, #1d4ed8)}html[data-theme="light"] .ypl-t-inj,html[data-theme="light"] .ypl-ch.gap{color:var(--uic1_10_2, #b91c1c)}',
       '.ypl-ch i[class^="ypl-t-"],.ypl-key i[class^="ypl-t-"]{color:var(--ink)!important}',
       '.ypl-dp>.dk-tag{min-width:0}.ypl-why{grid-column:2/-1;font-size:12px;color:var(--muted);margin-top:-2px}',
-      '.ypl-ft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));font-size:12.5px}.ypl-ft b{color:var(--ink)}.ypl-ft button{margin-left:auto}',
+      '.ypl-ft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));font-size:13px}.ypl-ft b{color:var(--ink)}.ypl-ft button{margin-left:auto}',
       '.ypl-key{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 8px}.ypl-key i{font-style:normal;font-weight:800;padding:0 4px;border-radius:4px}',
-      '.ypl-old summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--muted);margin-top:10px}',
+      '.ypl-old summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--muted);margin-top:10px}',
       // ③ what-if
       '.ypl-wi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}@media (max-width:1100px){.ypl-wi{grid-template-columns:1fr}}',
       '.ypl-wr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.ypl-wr small{color:var(--muted);font-size:12px}.ypl-wr b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.ypl-seg{display:flex;gap:4px}.ypl-seg button{width:38px;height:28px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:900;font-size:12.5px;cursor:pointer}',
+      '.ypl-seg{display:flex;gap:4px}.ypl-seg button{width:38px;height:28px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:900;font-size:13px;cursor:pointer}',
       '.ypl-seg button.on[data-r="W"]{background:var(--uic5_11_1, #15803d);border-color:var(--uic5_11_1, #15803d);color:#fff}.ypl-seg button.on[data-r="D"]{background:var(--uin22, #64748b);border-color:var(--uin22, #64748b);color:#fff}.ypl-seg button.on[data-r="L"]{background:var(--uic1_12_2, #dc2626);border-color:var(--uic1_12_2, #dc2626);color:#fff}',
       '.ypl-res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}.ypl-k{padding:10px 12px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));border:1px solid var(--line)}.ypl-k small{display:block;font-size:12px;color:var(--muted)}.ypl-k b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}.ypl-k em{font-style:normal;font-size:12px;font-weight:800;margin-left:6px}',
       '.ypl-mut{color:var(--muted)}.ypl-up{color:var(--uic5_11_1, #15803d)}.ypl-dn{color:var(--uic1_12_2, #dc2626)}html:not([data-theme="light"]) .ypl-up{color:var(--uic5_16_2, #4ade80)}html:not([data-theme="light"]) .ypl-dn{color:var(--uic1_14_2, #f87171)}',
-      '.ypl-zs{grid-column:1/-1;display:flex;flex-direction:column;gap:5px}.ypl-z{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;align-items:center;gap:8px;font-size:12.5px}.ypl-z .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}.ypl-z .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:4px}.ypl-z .bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}.ypl-z b{text-align:right;font-variant-numeric:tabular-nums}',
+      '.ypl-zs{grid-column:1/-1;display:flex;flex-direction:column;gap:5px}.ypl-z{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;align-items:center;gap:8px;font-size:13px}.ypl-z .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}.ypl-z .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:4px}.ypl-z .bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}.ypl-z b{text-align:right;font-variant-numeric:tabular-nums}',
       '.ypl-acts{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}.ypl-acts button{margin-left:auto;white-space:nowrap;flex:none}',
       // ⑤ vs usual
       '.ypl-us{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ypl-us>div{padding:8px 10px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));border:1px solid var(--line)}.ypl-us h5{margin:0 0 4px;font-size:12px;font-weight:800;color:var(--muted)}',
-      '.ypl-u{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px;gap:6px;font-size:12.5px;padding:2px 0;align-items:center}.ypl-u span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ypl-u u{text-decoration:none;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}.ypl-u b{text-align:right;font-variant-numeric:tabular-nums}',
+      '.ypl-u{display:grid;grid-template-columns:minmax(0,1fr) 40px 52px;gap:6px;font-size:13px;padding:2px 0;align-items:center}.ypl-u span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ypl-u u{text-decoration:none;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}.ypl-u b{text-align:right;font-variant-numeric:tabular-nums}',
       '.ypl-u0{font-size:12px;color:var(--muted)}.ypl-uh{grid-column:1/-1;margin:0}'
     ].join('\n');
     document.head.appendChild(s);
@@ -100,7 +100,7 @@
   function leagueNext(d) {
     var mine = (d.table || []).filter(function (r) { return r.mine; })[0]; if (!mine) return [];
     var teams = {}; (d.table || []).forEach(function (r) { teams[r.team] = 1; });
-    return (d.next || []).filter(function (g) { return g && g.opp && teams[g.opp] && g.league !== false && !/컵|cup|트로피|trophy|챔피언스|유로파|컨퍼런스|친선|friendly/i.test(g.comp || ''); }).slice(0, 5);
+    return (d.next || []).filter(function (g) { return g && g.opp && teams[g.opp] && g.league !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|트로피|trophy|챔피언스|유로파|컨퍼런스|친선|friendly/i.test(g.comp || ''); }).slice(0, 5);
   }
   function gid(g) { return String(g.date || '').slice(0, 10) + '|' + g.opp; }
   function runWI(d, fx) {
@@ -144,7 +144,7 @@
     var B = WI.base, R = WI.res.me;
     var rows = fx.map(function (g) {
       var p = WI.pick[gid(g)] || '', md = String(g.date || '').slice(5, 10).replace('-', '.');
-      return '<div class="ypl-wr"><small>' + esc(md) + '</small><b title="' + esc(g.opp) + '">' + (g.home ? '' : '@ ') + esc(g.opp) + ' <small>' + (g.home ? '홈' : '원정') + '</small></b><div class="ypl-seg" role="group" aria-label="' + esc(g.opp) + '전 결과 고르기">'
+      return '<div class="ypl-wr"><small>' + esc(md) + '</small><b title="' + esc(g.opp) + '">' + (g.home || WI.split ? '' : '@ ') + esc(g.opp) + ' <small>' + (g.home ? '홈' : '원정') + '</small></b><div class="ypl-seg" role="group" aria-label="' + esc(g.opp) + '전 결과 고르기">'
         + [['W', '승'], ['D', '무'], ['L', '패']].map(function (x) { return '<button type="button" data-yplwi="' + esc(gid(g)) + '" data-r="' + x[0] + '" class="' + (p === x[0] ? 'on' : '') + '" aria-pressed="' + (p === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
     }).join('');
     var zs = zoneList(R || B).map(function (z) {
@@ -154,7 +154,7 @@
     var k = function (lab, v, dv) { return '<div class="ypl-k"><small>' + lab + '</small><b>' + v + '</b>' + (anyPick ? dv : '') + '</div>'; };
     var res = '<div class="ypl-res">' + k('가장 유력한 순위', R ? R.likely + '위' : '–', R && B ? delta(R.likely, B.likely, false, true, 'rank') : '')
       + k('시즌 끝 기대 승점', R ? Math.round(R.exp) : '–', R && B ? delta(R.exp, B.exp, false, false, true) : '') + (zs ? '<div class="ypl-zs">' + zs + '</div>' : '') + '</div>';
-    var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션 · 세로 줄 = 고르기 전' : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
+    var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션' + (WI.split ? '' : ' · 세로 줄 = 고르기 전') : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
     var race = ''; if (Y.mods.desk8) { try { race = Y.mods.desk8.race(d, WI.pick, fx, gid); } catch (e) { } } else if (!WI.d8) { WI.d8 = 1; Y.loadMod('desk8', wiPaint); }   // desk8-v1 ⑧: 승격 경우의 수 (남은 6경기 이하)
     if (WI.split) { WI.race = race ? '<div class="card ypl-racec">' + race + '</div>' : ''; return '<div class="ypl-wi ypl-wi1"><div>' + rows + acts + '</div></div>'; }   // outlook-v1: results show in 우리 팀 시즌 전망 above, 경우의 수 in its own slot below
     return '<div class="ypl-wi"><div>' + rows + acts + '</div>' + res + '</div>' + race;
@@ -168,7 +168,7 @@
   function whatif(d, split) {
     css(); if (!d || !d.table || !d.table.length) return '';
     WI.split = !!split;
-    return '<div class="card ypl-wicard' + (split ? ' ypl-wis' : '') + '" id="ypl-wi"><h3>🎚 만약에 계산기<small>' + (split ? '다음 리그 경기 결과를 고르면 위 시즌 전망이 바로 바뀌어요 · 게임에는 아무것도 안 보내요' : '다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요') + '</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
+    return '<div class="card ypl-wicard' + (split ? ' ypl-wis' : '') + '" id="ypl-wi"><h3>' + (split ? '만약에' : '🎚 만약에 계산기') + '<small>' + (split ? '결과를 고르면 위 전망이 바로 바뀌어요' : '다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요') + '</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
   }
   function wiPaint() { var b = $('ypl-wib'), d = Y.state && Y.state.data; if (!b || !d) return; clearTimeout(WI.t); WI.t = setTimeout(function () { try { b.innerHTML = wiBody(d); wiSync(); } catch (e) { } }, 0); }
 

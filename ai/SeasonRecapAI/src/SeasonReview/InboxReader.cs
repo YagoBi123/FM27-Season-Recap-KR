@@ -40,6 +40,9 @@ namespace SeasonReview
         private readonly List<Pending> _items = new();
         private readonly List<Pending> _actionItems = new();
         internal bool HoldAutomatic;
+        private readonly List<Il2CppSystem.Object> _taskObjects = new();     // FM's own 업무 tab
+        private readonly List<Bindings.Key> _taskKeys = new();
+        private bool _tasks;
         private readonly List<string> _lines = new();
         private int _frames, _n;
         private string _source, _openId;
@@ -84,7 +87,7 @@ namespace SeasonReview
         private void Begin()
         {
             _objects.Clear(); _seen.Clear(); _candidates.Clear(); _cursor = 0;
-            _lines.Clear(); _items.Clear(); _actionItems.Clear(); _lists.Clear(); _n = 0; _source = null;
+            _lines.Clear(); _items.Clear(); _actionItems.Clear(); _lists.Clear(); _n = 0; _source = null; _taskObjects.Clear(); _taskKeys.Clear(); _tasks = false;
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
             Il2CppSystem.Object payload = null;
@@ -151,6 +154,10 @@ namespace SeasonReview
                     var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get();
                     if (p != null && ids.Add(p.Pointer) && _objects.Count < ListMax) _objects.Add(p);
                 }
+            // Tab 2 is FM's 업무 (seen 2026-12-26: 업무 (1) on the screen, filtered2=1 here, filtered0 = the whole inbox).
+            var work = lists.FirstOrDefault(l => l.Name == "filtered2").L; var whole = lists.FirstOrDefault(l => l.Name == "filtered0").L;
+            _tasks = _openId == null && work != null && whole != null && whole.Count > 0 && work.Count < whole.Count;
+            if (_tasks) foreach (var o in work) { var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get(); if (p != null && _taskObjects.Count < 20) _taskObjects.Add(p); }
             _candidates.Clear();
             _stage = Stage.BindItems;
             _cursor = 0;
@@ -169,6 +176,8 @@ namespace SeasonReview
                 pend.Item = new InboxRead.Item { Id = c };
             }
             if (_cursor < _objects.Count) return;
+            foreach (var p in _taskObjects) _taskKeys.Add(Bind(Container(Root + ".i" + (_n++).ToString("X"), p, null, _manager), "UniqueId"));
+            _taskObjects.Clear();
             _objects.Clear();
             _cursor = 0;
             _stage = Stage.Items; _frames = 0;
@@ -208,6 +217,12 @@ namespace SeasonReview
             if (_cursor < _items.Count) return;
             _cursor = 0;
             if (_openId != null) { Open(); return; }
+            if (_tasks)
+            {
+                var ids = new HashSet<string>(_taskKeys.Select(Text).Where(t => t != null));
+                if (ids.Count < _taskKeys.Count) _tasks = false;     // not read whole: nothing is claimed
+                else foreach (var p in _items) p.Item.Must = ids.Contains(p.Item.Id);
+            }
             if (_items.Count > 0) _lines.Add("tag " + (T(_items[0], "TagsList") ?? "-") + " / " + (T(_items[0], "MediaNewsCategory") ?? "-"));
             _stage = Stage.Acts; _frames = 0;
         }
@@ -283,7 +298,7 @@ namespace SeasonReview
         {
             string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
             if (date != null) Compat.NoteScreenDate(d);
-            InboxRead.Publish(InboxRead.Json("ok", date, _source, _items.Select(i => i.Item).ToList(), _lines));
+            InboxRead.Publish(InboxRead.Json("ok", date, _source, _items.Select(i => i.Item).ToList(), _lines, _tasks));
             End(null);
         }
 
@@ -293,7 +308,7 @@ namespace SeasonReview
             try { Plugin.L.LogInfo("Yagobi inbox: " + (why ?? "ok") + " · " + _items.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
             _stage = Stage.Drain;
             _objects.Clear(); _seen.Clear(); _candidates.Clear();
-            _items.Clear(); _actionItems.Clear(); _lists.Clear();
+            _items.Clear(); _actionItems.Clear(); _lists.Clear(); _taskObjects.Clear(); _taskKeys.Clear();
         }
 
         private void Drain()

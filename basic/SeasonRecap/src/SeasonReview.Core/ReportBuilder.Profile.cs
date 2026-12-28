@@ -123,7 +123,7 @@ namespace SeasonReview
                 facts.Items.Add((_s.Get("mgr.grade"), _s.Format("mgr.grade.value", ("grade", Score.Grade), ("score", N(Score.Total)))));
             var lineup = _d.MatchLineup ?? _d.Details?.Lineup;
             if (!string.IsNullOrWhiteSpace(lineup?.Formation))
-                facts.Items.Add((_s.Get("mgr.formation"), lineup.Formation));
+                facts.Items.Add((_s.Get("mgr.formation"), lineup.ShownFormation));
             var ratings = journal.Where(j => j.ManagerScore.HasValue).Select(j => j.ManagerScore.Value).ToList();
             if (_d.Total != null) ratings.Add(Score.Total);
             if (ratings.Count >= 2)

@@ -38,14 +38,14 @@
     var st = document.createElement('style'); st.id = 'ycont-css';
     st.textContent = [
       '.yfw{display:flex;align-items:center;gap:10px;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:880;width:max-content;max-width:calc(100vw - 24px);box-shadow:0 8px 24px rgba(0,0,0,.35);padding:7px 8px 7px 12px;border-radius:10px;background:color-mix(in srgb,var(--panel,var(--uin9, #141a24)) 86%,var(--uic3_16_1, #f0b23c));border:1px solid rgba(var(--uic3_16_1r, 240, 178, 60), .55);color:var(--ink);max-width:min(980px,calc(100vw - 24px))}.yfw-ask{background:rgba(var(--uic8_14_1r, 88, 166, 255), .12);border-color:rgba(var(--uic8_14_1r, 88, 166, 255), .5)}',
-      '.yfw-ic{font-size:18px;line-height:1}.yfw-tx{display:grid;gap:1px;min-width:0;flex:1}.yfw-tx b{font-size:13.5px;font-weight:800}.yfw-tx small{font-size:12px;line-height:1.4;color:var(--ink);opacity:.85}.yfw-tx em{font-style:normal;font-weight:700}',
+      '.yfw-ic{font-size:18px;line-height:1}.yfw-tx{display:grid;gap:1px;min-width:0;flex:1}.yfw-tx b{font-size:14px;font-weight:800}.yfw-tx small{font-size:12px;line-height:1.4;color:var(--ink);opacity:.85}.yfw-tx em{font-style:normal;font-weight:700}',
       '.yfw kbd{display:inline-block;padding:0 6px;border-radius:5px;border:1px solid currentColor;font:700 11px/16px inherit;opacity:.95}',
-      '.yfw-go{flex:none;height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--uic3_16_1, #f0b23c);color:var(--uin8, #1a1300);font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap}.yfw-ask .yfw-go{background:var(--uic8_14_1, #58a6ff);color:var(--uin7, #04111f)}',
+      '.yfw-go{flex:none;height:32px;padding:0 12px;border-radius:8px;border:0;background:var(--uic3_16_1, #f0b23c);color:var(--uin8, #1a1300);font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}.yfw-ask .yfw-go{background:var(--uic8_14_1, #58a6ff);color:var(--uin7, #04111f)}',
       '.yfw-x{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}.yfw-x:hover{border-color:var(--line,#8884)}',
       '@media (max-width:760px){.yfw-tx small{display:none}}',
       '.yct-lab{margin:2px 6px 6px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px}.yct-lab .yg-lab{margin-left:0}',
       'body.yc-low .ycd,body.yc-low .ycbar,body.yc-low .ycpill{z-index:60!important}',
-      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:var(--uic10_17_1, #d8b4fe);background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
+      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:11px;font-weight:800;line-height:16px;letter-spacing:0;color:var(--uic10_17_1, #d8b4fe);background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
       '.yct{display:inline-flex;align-items:center;gap:6px;margin-right:4px}',
       '.yct button{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13.5px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
       '.yct button:hover{border-color:rgba(var(--acc-rgb),.7)}',
@@ -919,7 +919,7 @@
     if (!d || !d.club || S.run || !cfg().watch || liveNow(d) || document.querySelector('.ycd, .ycbar, .ycpill')) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date;
       // date-sync-v3 (블랙번 7/13: top bar stayed on 7/11 while FM said 7/13): FM's date is still read, slowly, with the watch strip off
       // or while 야고비 runs its own continue, so the top bar never needs the strip to follow FM.
-      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { WT.fm = j; dateSync(S.d, Date.now()); } }).catch(function () { }); } } catch (e) { }
+      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { j.at = Date.now(); WT.fm = j; dateSync(S.d, Date.now()); } }).catch(function () { }); } } catch (e) { }
       return; }
     // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
     var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
@@ -932,10 +932,12 @@
     }
     if (g) WT.date = g;
     // FM's own state, cheap: one read of its continue module per ask.
-    if (now - WT.fmAt > (WT.shown ? 2500 : 6000)) {
+    // fm-one-read-v1 (queue D2: /api/continue/fm 17번/분 while nothing is shown): the answer has no time of its own, so the ⏸ strip never saw
+    //   this read as fresh and asked again every 5 s. Each answer is stamped here and shared; a minimised window asks every 20 s.
+    if (now - WT.fmAt > (WT.shown ? 2500 : document.hidden ? 20000 : 6000)) {
       WT.fmAt = now;
       fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-        if (!j || !j.known) return; WT.fm = j; FMT.soft = !!j.soft; FMT.forced = !!j.forced;
+        if (!j || !j.known) return; j.at = Date.now(); WT.fm = j; FMT.soft = !!j.soft; FMT.forced = !!j.forced;
         if (j.processing && !WT.shown && now - WT.closedAt > 15000 && (FMT.soft || FMT.forced || WT.moveAt)) { WT.shown = true; WT.start = WT.start || WT.date; }
       }).catch(function () { });
     }
@@ -999,7 +1001,7 @@
     if (!v2 && !strip) { FW.since = 0; fwDraw(null); return; }
     // FM's state: the 👀 panel's read when it is fresh, otherwise one small read of our own every 5 s.
     var fm = WT.fm && FW.fm ? ((WT.fm.at || 0) >= (FW.fm.at || 0) ? WT.fm : FW.fm) : (WT.fm || FW.fm);
-    if ((!fm || now - (fm.at || 0) > 8000) && now - FW.at > 5000) {
+    if ((!fm || now - (fm.at || 0) > 9500) && now - FW.at > 5000) {
       FW.at = now;
       fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { if (!j.at) j.at = Date.now(); FW.fm = j; } }).catch(function () { });
     }
@@ -1054,7 +1056,7 @@
     if (!d || !d.squad) return '';
     var inj = {}, by = {}, sq = d.squad, ln = Y.lastName || function (n) { return String(n || '').split(' ').slice(-1)[0]; };
     (d.injuries || []).forEach(function (i) { if (i && i.player) inj[i.player] = i; }); sq.forEach(function (p) { by[p.name] = p; });
-    var hurt = function (p) { return p && (p.injured || inj[p.name]); }, xi = (d.lineup || []).map(function (x) { return by[x.name] || { name: x.name, pos: x.pos }; });
+    var hurt = function (p) { return p && (p.injured || inj[p.name]); }, now = window.YG.xiNow(d), xi = (now.xiSrc === 'fm' ? now.lineup : []).map(function (x) { return by[x.name] || { name: x.name, pos: x.pos }; });
     var bad = xi.length === 11 ? xi.filter(hurt) : sq.filter(function (p) { return hurt(p) && (+p.starts || 0) >= 3; }); if (!bad.length) return '';
     var inXi = {}; xi.forEach(function (p) { inXi[p.name] = 1; });
     return '부상 선수: ' + bad.slice(0, 3).map(function (p) { var i = inj[p.name], alt = sq.filter(function (q) { return q !== p && q.pos === p.pos && !hurt(q) && !inXi[q.name]; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }).slice(0, 2).map(function (q) { return ln(q.name); });

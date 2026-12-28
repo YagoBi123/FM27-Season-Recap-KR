@@ -58,6 +58,7 @@ namespace SeasonReview
         private void A3StatStrip(VisualElement host, Action<VisualElement> last,
             params (string Label, string Value, string Hint)[] items)
         {
+            if (_a3Rec != null) { A3RecStrip(host, last, items); return; }   // recap-draw-v2
             // recap-a3-more-v1: the chapter's first strip sits inside its team-colour hero band.
             if (_a3Hero is { } heroText)
             {
@@ -129,6 +130,7 @@ namespace SeasonReview
 
         private void A3Grid(VisualElement host, params (float Weight, Action<VisualElement> Draw)[] columns)
         {
+            if (_a3Rec != null) { A3RecGrid(host, columns); return; }   // recap-draw-v2: recording a chapter to paint it
             VisualElement line = null;
             int used = 0;
             foreach (var (weight, draw) in columns)
@@ -166,6 +168,12 @@ namespace SeasonReview
             if (data.Length == 0) return;
             var fields = A3Layout.Fields(headers, data.Select(t => t.r).ToArray());
             if (fields.Length < 2) return;
+            if (_a3Rec != null)   // recap-draw-v2
+            {
+                A3RecTable(host, title, headers, data, fields, highlight, detail, weights, left, prefix, suffix, pick, badgeBefore,
+                    suffixHead != null || afterRow != null);
+                return;
+            }
             var card = RxCard(host, null, host.childCount > 0 ? RxGap : 0f);
             if (A3Layout.Known(title))
             {
@@ -297,9 +305,17 @@ namespace SeasonReview
             row.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
         }
 
+        /// <summary>Another club's crest from the save's logo pack, by the name the table or the fixture list gives it; null without one.</summary>
+        private ArtworkImage A3ClubLogo(string club)
+        {
+            if (Rx?.Data == null || string.IsNullOrWhiteSpace(club)) return null;
+            return Rx.Doc.Artwork is { } logos && ClubIdOf(Rx.Data, club.Trim()) is uint id ? logos.ClubLogo(id) : null;
+        }
+
         private void A3Badge(VisualElement row, string club, float size = 24f)
         {
             if (!A3Layout.Known(club)) return;
+            if (_a3Rec?.Probe is { } probe) { probe.Badge ??= club; return; }   // recap-draw-v2: a row's badge, recorded
             bool home = string.Equals(club, _model?.Club, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(club, _model?.Document?.Club, StringComparison.OrdinalIgnoreCase);
             float side = RxUnit(size);
@@ -309,6 +325,8 @@ namespace SeasonReview
                 row.Add(picture);
                 return;
             }
+            // crest-fold-v1 (PC 12-27): the tables under '모든 기록' showed first letters where the pictures above had the real crests
+            if (!home && A3ClubLogo(club) is { } logo && Picture(logo, side, side) is { } crest) { row.Add(crest); return; }
             Color bg = Color.Lerp(TitleBg, TextColor, .14f);
             if (home && art != null)
             {

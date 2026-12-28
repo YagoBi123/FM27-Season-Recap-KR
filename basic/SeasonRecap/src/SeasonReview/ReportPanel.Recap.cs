@@ -123,6 +123,15 @@ namespace SeasonReview
                 if (!_rows) b.style.width = new StyleLength(240f);
                 row.Add(b);
             }
+            if (Plugin.Overlays)
+            {
+                var overlays = MakeButton("오버레이 설정", TabBg, () => { _closeAsk = true; AskOvSettings(); });
+                overlays.style.marginRight = new StyleLength(8f);
+                overlays.style.marginBottom = new StyleLength(4f);
+                overlays.style.fontSize = new StyleLength(13f);
+                if (!_rows) overlays.style.width = new StyleLength(240f);
+                row.Add(overlays);
+            }
             Toggle(Plugin.AutoOpenPanel, "recap.set.autoopen");
             Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
             Toggle(Plugin.MonthPopup, "recap.set.month");
@@ -140,7 +149,7 @@ namespace SeasonReview
                 return "https://github.com/" + UpdateNotice.Repository + "/issues/new/choose";
             });
 
-            var hint = Text(strings.Get("recap.set.hint"), 14f, NoticeColor);
+            var hint = Text(strings.Get(Plugin.Overlays ? "recap.set.hint.ov" : "recap.set.hint"), 14f, NoticeColor);
             hint.style.marginTop = new StyleLength(2f);
             Try(() => hint.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(hint);

@@ -32,7 +32,7 @@
     // ── 유니폼 ──
     '.paper-xl.kit .mx-f .face,.paper-xl.kit .mx-f .initials{display:none!important}',
     '.paper-xl.kit .mx-f{width:52px;height:48px;margin-bottom:4px}.paper-xl.kit .mx-f .xl-shirt{width:52px;height:48px;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}',
-    '.paper-xl.kit .mx-p .mx-r,.paper-xl.kit .mx-t>small{display:none!important}.paper-xl.kit .xl-rt{font-style:normal;margin-left:6px;padding:1px 5px;border-radius:4px;background:#16a34a;color:#fff;font-size:11.5px;font-weight:900}.paper-xl.kit .mx-p.star .xl-rt{background:#facc15;color:#111}',
+    '.paper-xl.kit .mx-p .mx-r,.paper-xl.kit .mx-t>small{display:none!important}.paper-xl.kit .xl-rt{font-style:normal;margin-left:6px;padding:1px 5px;border-radius:4px;background:#16a34a;color:#fff;font-size:12px;font-weight:900}.paper-xl.kit .mx-p.star .xl-rt{background:#facc15;color:#111}',
     '.paper-xl.kit .mx-p .mx-t>b{display:inline-flex;align-items:center;margin-top:1px;padding:2px 7px;border-radius:7px;background:rgba(10,12,16,.82);border:1px solid rgba(255,255,255,.14);text-shadow:none;font-size:12px}',
     '.paper-xl.kit .mx-p.star .xl-shirt{filter:drop-shadow(0 0 6px rgba(250,204,21,.8)) drop-shadow(0 3px 4px rgba(0,0,0,.45))}',
     '.paper-xl.kit.motm .motm-main{background:linear-gradient(100deg,var(--xl-deep),var(--xl-main) 70%);border:0;border-bottom:3px solid var(--xl-sec);border-radius:10px;color:#fff;grid-template-columns:74px minmax(0,1fr) auto}',
@@ -61,7 +61,7 @@
     // ── 포스터 ──
     '.paper-xl.poster{background:#efe9dc!important;color:#141414!important;border:0;box-shadow:0 2px 0 rgba(0,0,0,.25);position:relative;overflow:hidden}',
     '.paper-xl.poster h3{display:none}.paper-xl.poster .xl-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;position:relative;margin:0 0 6px}',
-    '.paper-xl.poster .xl-top{flex-wrap:wrap}.paper-xl.poster .xl-top b{white-space:nowrap;font:900 34px/1 "Pretendard",sans-serif;letter-spacing:-1.5px;color:#111;text-shadow:2px 2px 0 rgba(0,0,0,.12)}.paper-xl.poster .xl-top small{font-size:12px;font-weight:800;color:#3b3b3b}',
+    '.paper-xl.poster .xl-top{flex-wrap:wrap}.paper-xl.poster .xl-top b{white-space:nowrap;font:900 34px/1 YgLatin,"Pretendard",sans-serif;letter-spacing:-1.5px;color:#111;text-shadow:2px 2px 0 rgba(0,0,0,.12)}.paper-xl.poster .xl-top small{font-size:12px;font-weight:800;color:#3b3b3b}',
     '.paper-xl.poster .xl-top .xl-ctl{display:flex;gap:6px;align-items:center}.paper-xl.poster .xl-top select,.paper-xl.poster .xl-top button{background:#fff;color:#111;border:1.5px solid #111;border-radius:3px;font-weight:800}',
     '.paper-xl.poster .xl-brush{position:absolute;width:150px;height:44px;pointer-events:none;fill:var(--xl-sec);opacity:.9;z-index:0}',
     '.paper-xl.poster .mx-pitch{background:#d9d4c8 radial-gradient(circle,rgba(0,0,0,.34) 1px,transparent 1.6px) 0 0/6px 6px!important;border:2px solid #111;box-shadow:none;clip-path:polygon(0 1%,4% 0,30% 1%,52% 0,80% 1%,100% 0,99% 30%,100% 60%,99% 100%,70% 99%,40% 100%,10% 99%,0 100%,1% 60%)}',

@@ -74,8 +74,8 @@ namespace Yagobi
                 var marker = new FileInfo(Path.Combine(Path.GetDirectoryName(dll), "test-build.txt")); TestBuildDll = marker.Exists && marker.Length > 0;   // an emptied file counts as removed (remote tools cannot delete)
                 try
                 {
-                    // hot-v1: SeasonRecapAI.dll is the loader (its own number); the 야고비 version is the core's.
-                    string text = ai ? HotCoreVersion(Path.GetDirectoryName(dll)) : null;
+                    // hot-v1: the plugin dll is the loader (its own number); the 야고비 version is the core's.
+                    string text = HotCoreVersion(Path.GetDirectoryName(dll));
                     if (text == null) text = FileVersionInfo.GetVersionInfo(dll).FileVersion;
                     Version parsed;
                     if (!string.IsNullOrEmpty(text) && Version.TryParse(text.Trim(), out parsed)) version = Three(parsed).ToString();
@@ -86,14 +86,14 @@ namespace Yagobi
             catch (Exception) { return false; }
         }
 
-        /// <summary>hot-v1: SeasonRecapAI.dll is a one-piece plugin (product "SeasonRecapAI", an older or prebuilt install),
+        /// <summary>hot-v1: the plugin dll is a one-piece plugin (its product has the folder's name, an older or prebuilt install),
         /// not the loader ("YagobiLoader"): a core folder left from an earlier hot install means nothing then.</summary>
         internal static bool OnePiece(string pluginFolder)
         {
             try
             {
-                string dll = Path.Combine(pluginFolder, "SeasonRecapAI.dll");
-                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == "SeasonRecapAI";
+                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // SeasonRecapAI or SeasonRecapKR
+                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == name;
             }
             catch (Exception) { return false; }
         }
@@ -226,6 +226,7 @@ namespace Yagobi
             string parent = Path.Combine(Settings.Folder, "update");
             if (Directory.Exists(parent))
                 foreach (var old in Directory.GetDirectories(parent))
+                    if (!Path.GetFileName(old).Equals("rollback", StringComparison.OrdinalIgnoreCase))   // the quiet update's copy for going back
                     try { Directory.Delete(old, true); } catch (Exception) { /* still in use: left for next time */ }
             string work = Path.Combine(parent, info.Latest + "-" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(work);

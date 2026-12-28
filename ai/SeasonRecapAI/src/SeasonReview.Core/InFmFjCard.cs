@@ -606,7 +606,7 @@ namespace SeasonReview
     internal sealed class FjRaceRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("v")] public int V { get; init; } [JsonPropertyName("pct")] public double Pct { get; init; } [JsonPropertyName("me")] public bool Me { get; init; } }
     /// <summary>A text run: B = big bold number, Y = yellow, Up = green.</summary>
     internal sealed class FjSeg { [JsonPropertyName("t")] public string T { get; init; } [JsonPropertyName("b")] public int B { get; init; } [JsonPropertyName("y")] public int Y { get; init; } [JsonPropertyName("up")] public int Up { get; init; } }
-    internal sealed class FjAst { [JsonPropertyName("name")] public string Name { get; init; } [JsonPropertyName("today")] public string Today { get; init; } [JsonPropertyName("line")] public List<FjSeg> Line { get; init; } }
+    internal sealed class FjAst { [JsonPropertyName("name")] public string Name { get; init; } [JsonPropertyName("today")] public string Today { get; init; } [JsonPropertyName("line")] public List<FjSeg> Line { get; init; } [JsonPropertyName("season")] public int? Season { get; init; } }
     internal sealed class FjMs { [JsonPropertyName("hit")] public bool Hit { get; init; } [JsonPropertyName("label")] public string Label { get; init; } [JsonPropertyName("t")] public string T { get; init; } [JsonPropertyName("n")] public int? N { get; init; } [JsonPropertyName("pct")] public double Pct { get; init; } }
     internal sealed class FjFoot { [JsonPropertyName("ms")] public FjMs Ms { get; init; } [JsonPropertyName("today")] public List<List<FjSeg>> Today { get; init; } }
     internal sealed class FjCupFact
@@ -619,7 +619,8 @@ namespace SeasonReview
     {
         [JsonPropertyName("n")] public int N { get; init; }
         [JsonPropertyName("g")] public List<FjRankRow> G { get; init; }
-        [JsonPropertyName("a")] public List<FjRankRow> A { get; init; }
+        [JsonPropertyName("a")] public List<FjRankRow> A { get; set; }
+        internal FjRank WithoutAssists() { var copy = (FjRank)MemberwiseClone(); copy.A = null; return copy; }
         [JsonPropertyName("league")] public string League { get; init; }
         [JsonPropertyName("cup")] public bool Cup { get; init; }
 
@@ -674,7 +675,7 @@ namespace SeasonReview
                 key.Contains("컵") || key.Contains("CUP") || key.Contains("TROPHY") || key.Contains("트로피") ||
                 key.Contains("CHAMPIONSLEAGUE") || key.Contains("챔피언스") || key.Contains("EUROPA") ||
                 key.Contains("유로파") || key.Contains("컨퍼런스") || key.Contains("CONFERENCELEAGUE") ||
-                key.Contains("실드") || key.Contains("SHIELD") || key.Contains("플레이오프") || key.Contains("PLAYOFF") ||
+                key.Contains("실드") || key.Contains("쉴드") || key.Contains("SHIELD") || key.Contains("플레이오프") || key.Contains("PLAYOFF") ||
                 key.Contains("PLAY-OFF") || key.Contains("FRIENDLY") || key.Contains("친선");
 
         // This is the league snapshot, never the team leader or an unranked season substitute.

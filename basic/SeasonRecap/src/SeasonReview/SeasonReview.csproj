@@ -3,9 +3,13 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <DefineConstants>$(DefineConstants);INFM_SCORER2</DefineConstants>
-    <AssemblyName>SeasonRecapKR</AssemblyName>
+    <!-- hot-v1: the 야고비 core. The loader (../YagobiLoader, installed as SeasonRecapKR.dll) reads it from
+         plugins/SeasonRecapKR/core/<Version>/YagobiCore.bin, so it can be replaced while FM27 runs. -->
+    <AssemblyName>YagobiCore</AssemblyName>
+    <Product>SeasonRecapKR</Product>
+    <Company>SeasonRecapKR</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>7.0.0</Version>
+    <Version>7.6.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -19,6 +23,8 @@
     <GameDir Condition="'$(GameDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Football Manager 27</GameDir>
     <BepInExDir>$(GameDir)/BepInEx</BepInExDir>
     <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+    <!-- CoreStage=true (FM27 running): only the version folder is written; the loader takes it at a quiet moment. -->
+    <CoreStage Condition="'$(CoreStage)' == ''">false</CoreStage>
   </PropertyGroup>
 
   <!-- Compile the shared report code into the plugin and copy its image decoder beside it. -->
@@ -29,6 +35,7 @@
     <EmbeddedResource Include="../../assets/*" LogicalName="SeasonReview.art.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../infm/*" LogicalName="SeasonReview.infm.%(Filename)%(Extension)" />
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <PackageReference Include="Jint" Version="4.18.2" />   <!-- feed-v1: only the overlay editions load it (OverlayFeed.cs) -->
   </ItemGroup>
 
   <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
@@ -45,6 +52,9 @@
     <GameReference Include="$(BepInExDir)/core/Il2CppInterop.Common.dll" />
 
     <GameReference Include="$(BepInExDir)/interop/Il2Cppmscorlib.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Unity.RenderPipelines.Core.Runtime.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Unity.RenderPipelines.Universal.Runtime.dll" />
+    <GameReference Include="$(BepInExDir)/interop/Il2CppSystem.Core.dll" />
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.CoreModule.dll" />
     <!-- In-game panel (UI Toolkit; the text modules only for font and alignment types). -->
     <GameReference Include="$(BepInExDir)/interop/UnityEngine.UIElementsModule.dll" />
@@ -81,18 +91,29 @@
     </ItemGroup>
   </Target>
 
-  <!-- Installs as BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll (+ lang/ for translations). -->
+  <!-- Installs the core as BepInEx/plugins/SeasonRecapKR/core/<Version>/YagobiCore.bin (+ live/, lang/, version.txt).
+       Not a .dll on purpose: BepInEx loads every .dll under plugins/. install.ps1 then points core/current.txt (FM27
+       off) or core/next.txt (CoreStage, FM27 running) at it. Without CoreStage the screens and the libraries
+       beside the loader are written too (the game is off, nothing holds them). -->
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <PropertyGroup>
+      <PluginDir>$(BepInExDir)/plugins/SeasonRecapKR</PluginDir>
+      <CoreDir>$(PluginDir)/core/$(Version)</CoreDir>
+    </PropertyGroup>
     <ItemGroup>
       <LangFiles Include="../../lang/*.txt" />
       <!-- Optional JS defaults are embedded only. Preserve any per-install overrides. -->
-      <LiveFiles Include="../../live/*" Exclude="../../live/mod-ystatcfg.js;../../live/mod-unpark.js" />
+      <LiveFiles Include="../../live/*" Exclude="../../live/mod-ystatcfg.js;../../live/mod-unpark.js;../../live/mod-feed*.js" />
     </ItemGroup>
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
-    <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
-    <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR/lang" />
-    <Copy SourceFiles="@(LiveFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR/live" />
-    <Message Importance="high" Text="SeasonRecapKR.dll copied to $(BepInExDir)/plugins/SeasonRecapKR" />
+    <RemoveDir Directories="$(CoreDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(CoreDir)/YagobiCore.bin" />
+    <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(CoreDir)/lang" />
+    <Copy SourceFiles="@(LiveFiles)" DestinationFolder="$(CoreDir)/live" />
+    <WriteLinesToFile File="$(CoreDir)/version.txt" Lines="$(Version)" Overwrite="true" />
+    <Copy Condition="'$(CoreStage)' != 'true'" SourceFiles="$(TargetDir)StbImageSharp.dll;$(TargetDir)Jint.dll;$(TargetDir)Acornima.dll" DestinationFolder="$(PluginDir)" />
+    <Copy Condition="'$(CoreStage)' != 'true'" SourceFiles="@(LangFiles)" DestinationFolder="$(PluginDir)/lang" />
+    <Copy Condition="'$(CoreStage)' != 'true'" SourceFiles="@(LiveFiles)" DestinationFolder="$(PluginDir)/live" />
+    <Message Importance="high" Text="야고비 core $(Version) → $(CoreDir)" />
   </Target>
 
 </Project>

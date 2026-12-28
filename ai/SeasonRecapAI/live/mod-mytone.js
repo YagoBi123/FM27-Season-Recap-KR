@@ -36,7 +36,7 @@
   var banned = /(?:씨|시|씹|쉬|슈|쒸|ㅆ|ㅅ)[발빨팔벌펄]|ㅅㅂ|ㅆㅂ|병[신싄씬]|ㅂㅅ|빙신|지랄|ㅈㄹ|좆|졷|존나|새[끼퀴]|[개미]친[년놈]|개[년놈새쉐]|꺼져|닥쳐|엿먹|한심|쓰레기|무능|멍청|등신|바보|똥개|찌질|벌레|장애인|정신병|저능|또라이|호구|폐급|죽어|fuck|shit|bitch|idiot|moron|retard|asshole|loser/i;
   function reason(s, model) {
     var max = Math.floor(Array.from(model).length * 1.6);
-    if (/[<>&\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/.test(s)) return '태그·제어 문자 사용 불가';
+    if (/[<>&\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/.test(s)) return '태그나 제어 문자는 쓸 수 없어요';
     var tags = function (t) { return (t.match(/\{[^{}]*\}/g) || []).join(' '); };
     var plain = s.replace(/\{[^{}]*\}/g, '');
     if (/[{}]/.test(plain) || tags(s) !== tags(model)) return '자리표시자 확인 · ' + tags(model);
@@ -183,7 +183,7 @@
       area.setAttribute('aria-invalid', String(!!bad));
       status.classList.toggle('mt-error', !!bad);
       status.textContent = !result ? '답변을 기다리고 있어요.' : valid ? '20 / 20 통과 · 적용 전에 내용을 확인하세요.' :
-        result.count + ' / 20 통과 · 빨간 줄을 누르면 해당 위치로 이동해요.';
+        result.count + ' / 20 통과 · 빨간 줄을 누르면 그 위치로 이동해요.';
       errors.hidden = !bad; errors.textContent = ''; save.disabled = !valid;
       if (bad) result.errors.slice(0, 40).forEach(function (e) {
         var b = document.createElement('button');

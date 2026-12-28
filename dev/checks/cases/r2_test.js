@@ -605,10 +605,7 @@ const R2LIVE = require('path').resolve(process.argv[2] || require('path').join(_
       enterR2('fans');
       const fans=document.getElementById('view-fans'), text=()=>fans.querySelector('.ch6-temp').textContent;
       okR2(fans.querySelector('.ch6-temp .lab.up')?.textContent.includes('축제') && !text().includes('직전 대비'),'C2 season 85, low recent mood, no false delta');
-      const list=fans.querySelector('.ch6-feed'), tab=k=>list.querySelector('[data-ch6f="'+k+'"]');
-      okR2(tab('all').textContent==='전체 16' && tab('off').textContent.includes('14') && tab('fan').textContent==='팬 2' && tab('opp').disabled,'C3 loaded rows only, 0 disabled');
-      tab('fan').click();tab('opp').click();
-      okR2(list.dataset.f==='fan','C3 disabled filter keeps current list');
+      okR2(!fans.querySelector('.ch6-feed') && !fans.querySelector('.cph test'),'C3 the text list is gone, posts sit under the photos (fun9_test)');
       const first=JSON.parse(localStorage.getItem(YG.careerKey(d,'fanvote'))).moodLog.at(-1);
       put('fanvote',{moodLog:[{...first,k:'previous|A',date:'2020-01-01',opp:'A',m:first.m+7},first,{...first,m:0}]});
       d.fans.mood=null;enterR2('fans');

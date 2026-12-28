@@ -28,7 +28,9 @@ namespace SeasonReview
         private DateTime _infoNextData, _infoPageAt, _infoRetryAt, _deskNextPaint, _deskLostAt;
         private double _infoCreateMs = -1;
         private long _deskSerial = -1;
-        private static float DeskUnit => Mathf.Max(PpPx(1f), .92f / PpPanelScale());
+        // infm-fit-small-v1 (FM코리아 12-23 laptop · jacob "비율도 맞추고"): the readable floor was .92 real px per design px, so under 1080p the
+        // board kept its pixel size and took a bigger share of FM (864p +15 %, 768p +29 %) and could not be made smaller. Floor = .8 (12.5 px text ≥ 10 real px).
+        private static float DeskUnit => Mathf.Max(PpPx(1f), .8f / PpPanelScale());
 
         private void TickInFmInfo()
         {
@@ -52,7 +54,9 @@ namespace SeasonReview
                 _deskLostAt = default;
                 if (_deskSerial != OverlayMatchSerial) ResetDeskSession();
                 if (Parked(KickPart.Info)) { SetInfoVisible(false); return; }
-                if (_open || PanelWatch.TeamReport || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsShootoutOrBreak(raw.Period, raw.Min))
+                // half-fm-v1: at half-time the board stays while the page has sent 전반 요약. voice-d-v1: the 비서's half-time and closing words are heard too.
+                _deskBreak = IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period); _deskHalf = HalfTimeBoard(raw.Period);
+                if (_open || PanelWatch.TeamReport && !_deskBreak /* ht-show-v1: FM shows its report the whole break; once the period says so the pieces stand lower, clear of the score */ || _deskBreak && !_deskHalf && !(_deskCapSay != null && _deskCapUntil > now) || !_deskBreak && IsShootoutOrBreak(raw.Period, raw.Min))
                 {
                     SetInfoVisible(false);
                     return;
@@ -66,11 +70,12 @@ namespace SeasonReview
                     return;
                 }
                 if (_infoBuiltPlace != _infoPlace) RepositionDesk();
+                SampleGoalAhead(now, Whole(raw.Hs), Whole(raw.As));
                 // Visibility gates precede the time budget, including the first goal frame.
                 if (_infoVisible && !StatsVisibleNow) SetStatsVisible(false);
                 if (_boardVisible && !BoardVisibleNow) SetBoardVisible(false);
                 if (_capVisible && !SoloVisibleNow) SetSoloVisible(false);
-                if (_desk.CaptionShown && (!MayDrawCaption || now >= _deskCapUntil)) ForceHideCaption();
+                if (_desk.CaptionShown && (!MayDrawCaption || now >= _deskCapUntil && !CapStands && !(_goalAhead && !SoloCaption))) ForceHideCaption();
                 if (now >= _infoNextData && InFmTimeLeft())
                 {
                     using (TimeHitch("info", "data"))
@@ -81,11 +86,14 @@ namespace SeasonReview
                         _deskNextPaint = default;
                     }
                 }
+                if (_boardVisible) AnimateArtBoard(now);   // no writes once the card stands
+                AnimateVoice(now);
                 if (now >= _deskNextPaint && InFmTimeLeft())
                 {
                     _deskNextPaint = now.AddMilliseconds(200);
                     using (TimeHitch("info", "patch")) PaintDesk(now);
                 }
+                if (_infoVisible) { KeepFromUnder(_infoCover, _mvInfo, _infoCard, key); KeepStatsClear(); }
                 if (_infoVisible) _mvInfo.Tick(this, key, true, _infoCloseAction ??= () => SetStatsVisible(false));
                 if (_boardVisible) _mvBoard.Tick(this, key, true, _boardCloseAction ??= () => SetBoardVisible(false));
                 if (_capVisible) _mvCap.Tick(this, key, true, _capCloseAction ??= () => SetSoloVisible(false));
@@ -99,6 +107,16 @@ namespace SeasonReview
             {
                 if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Info, Stopwatch.GetTimestamp() - start);
             }
+        }
+
+        private bool _deskBreak, _deskHalf;
+        private bool HalfTimeBoard(string period)
+        {
+            // end-fm-v1 (PC 12-24 "정보판이 경기 뒤 80초 동안 안 나옴"): after the whistle the board stays for the page's 경기 결과 card, and only for that one
+            bool over = IsFullTimePeriod(period);
+            if (!over && !IsHalfTimePeriod(period) || !_boardOn || _deskQuiet) return false;
+            for (int i = 0; i < _boardCount; i++) if (_boardCards[i].Scores != null && (!over || _boardCards[i].Key == "end")) return true;
+            return false;
         }
 
         private void ResetDeskSession()
@@ -115,7 +133,8 @@ namespace SeasonReview
         private void RefreshInFmInfoData(
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, DateTime now)
         {
-            _deskMinute = DeskMinute(c.Min);
+            bool still = _goalAhead || GoalReplay;   // goal-beside-v1
+            if (!still || _deskMinute == null) _deskMinute = DeskMinute(c.Min, c.Period);
             _deskQuiet = InFmCfg.GetBool("board", "gsq", false);
             _deskStripEnabled = InFmCfg.GetBool("board", "gstrip", true);
             _deskPeriod = Math.Clamp(InFmCfg.GetInt("board", "rot", 8), 4, 30);
@@ -123,18 +142,16 @@ namespace SeasonReview
             if (!_boardOn || _deskQuiet) _boardStats = null;
             RepositionDesk();
             RefreshDeskLook(_desk);
-            if ((!_infoOn && !_boardOn) || InFmStatsHeld || GoalReplay) return;
+            if (still && !_goalAhead && !InFmStatsHeld && _igOn && _igHs >= 0 && _igAs >= 0 && _deskHs != null && c.Home == _igHomeRaw && (Whole(_deskHs) != _igHs || Whole(_deskAs) != _igAs))
+                TakeScore(ScoreText(_igHs), ScoreText(_igAs));   // the replay of a goal whose plate has been seen
+            if ((!_infoOn && !_boardOn) || InFmStatsHeld || still) return;
             var m = LiveMatch.MatchNow;
             if (m == null) return;
             RefreshDeskClubs(_desk, m.hcol, m.acol, c.MineHome);
+            SampleBoardFlow(m, c.MineHome); _sheetMine = c.MineHome;
+            // The score is on the drawn cards too: with the strip off and pages from Yagobi it stood at the first one read (PC 12-23, 0:1 until the end).
+            if (_deskHs != c.Hs || _deskAs != c.As || _deskScore == null) TakeScore(c.Hs, c.As);
             if (!_infoOn && _boardCount > 0) return;
-            if (_deskHs != c.Hs || _deskAs != c.As || _deskScore == null)
-            {
-                _deskHs = c.Hs;
-                _deskAs = c.As;
-                _deskScore = string.IsNullOrWhiteSpace(c.Hs) || string.IsNullOrWhiteSpace(c.As) ? "·" : c.Hs + " – " + c.As;
-                _desk.DataChanged = true;
-            }
             _desk.DataChanged |= _infoHomeRaw != c.Home || _infoAwayRaw != c.Away;
             _infoHomeRaw = c.Home;
             _infoAwayRaw = c.Away;
@@ -150,6 +167,14 @@ namespace SeasonReview
             if (_boardOn && !_deskQuiet && _infoHasStats && _boardCount == 0 && (_desk.DataChanged || _boardStats == null))
                 SampleBoardStats(c.MineHome);
 
+            void TakeScore(string home, string away)
+            {
+                _deskHs = home;
+                _deskAs = away;
+                _deskScore = string.IsNullOrWhiteSpace(home) || string.IsNullOrWhiteSpace(away) ? "·" : home + " – " + away;
+                _desk.DataChanged = true;
+            }
+
             void Read(int index, LiveMatch.StatSnap next)
             {
                 var old = _infoStatBuf[index];
@@ -161,16 +186,21 @@ namespace SeasonReview
             }
         }
 
-        private static string DeskMinute(string time)
+        // one-minute-v1 (jacob 12-24: the same goal read 81′ here and 82′ in the chat): while the clock runs, 81:47 is the 82nd minute,
+        // as on the goal scene, the scorer card and the chat. At a break the clock's own minute stays.
+        private static string DeskMinute(string time, string period)
         {
             int colon = time?.IndexOf(':') ?? -1;
+            if (colon > 0 && MatchEnd.Running(period) && time.AsSpan(colon + 1).Trim("' ′") is { Length: > 0 } sec && !sec.SequenceEqual("00"))
+                return CardMinute(time.Trim('\'', '′', ' '), period);
             return FormatMinute(colon > 0 ? time.Substring(0, colon) : time);
         }
 
         private void PaintDesk(DateTime now)
         {
             var d = _desk;
-            if (StatsVisibleNow && _infoHasStats)
+            var sheet = StatsVisibleNow && _infoHasStats ? StepStatsSheet(d, now) : LineTurn.Wait;
+            if (StatsVisibleNow && _infoHasStats && (sheet != LineTurn.Wait || d.SheetOn))
             {
                 if (d.Minute != _deskMinute)
                 {
@@ -184,7 +214,7 @@ namespace SeasonReview
                     DeskShow(d.MetricPage, !_mvInfo.Folded);
                     d.DataChanged = true;
                 }
-                if ((d.DataChanged || !_infoVisible) && !_mvInfo.Folded) PaintDeskStats(d);
+                if ((d.DataChanged || !_infoVisible) && !_mvInfo.Folded && !d.SheetOn) PaintDeskStats(d);
                 SetStatsVisible(true);
             }
             else SetStatsVisible(false);
@@ -234,32 +264,34 @@ namespace SeasonReview
         {
             if (_infoCard == null || _infoVisible == on) return;
             if (!on) _mvInfo.ClearHot();
-            DeskShow(_infoCard, _infoVisible = on);
+            SoftShow(_infoCard, _infoVisible = on);
         }
 
         private void SetBoardVisible(bool on)
         {
             if (_boardCard == null || _boardVisible == on) return;
             if (!on) _mvBoard.ClearHot();
-            DeskShow(_boardCard, _boardVisible = on);
+            SoftShow(_boardCard, _boardVisible = on);
         }
 
         private void SetSoloVisible(bool on)
         {
             if (_capCard == null || _capVisible == on) return;
             if (!on) _mvCap.ClearHot();
-            DeskShow(_capCard, _capVisible = on);
+            SoftShow(_capCard, _capVisible = on);
         }
 
         private void HideInFmInfo(string why)
         {
             _deskSteps?.Dispose();
             _deskSteps = null;
+            ReleaseArtBoard(); ReleaseVoice(); FreeLine(ref _flashLine); _flashOn = false; FreeSheet(ref _infoSheet);
             _mvInfo.Detach();
             _mvBoard.Detach();
             _mvCap.Detach();
             try { if (_infoObject != null) UnityEngine.Object.Destroy(_infoObject); } catch (Exception) { }
             try { if (_infoSettings != null) UnityEngine.Object.Destroy(_infoSettings); } catch (Exception) { }
+            if (_desk != null) { DropBandTexture(ref _desk.ConceptHead); DropBandTexture(ref _desk.ConceptBody); }
             _infoObject = null;
             _infoSettings = null;
             _desk = null;

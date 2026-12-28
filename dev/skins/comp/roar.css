@@ -1,0 +1,43 @@
+/* 각진 불꽃 중계: 검은 밤, 각진 주황 면, 꺾인 물결 선, 모서리를 깎은 판. 실제 대회 로고와 글꼴은 쓰지 않아요. */
+:root{--z-num:"YCP-roar",inherit;@@ART:roar@@;--z-ri:#160a04;--z-lo:#fff4ea;--z-c2:#ffa04d;--z-c3:#ffc48a;--z-p2:#2a1b15;--z-dp:#120b09;--z-hb2:#4a342a;--z-hl2:#6a4a3a;--z-o2:#ff5a00;--z-oi:#160a04;--z-gd2:#ffa04d;--z-win:#5fd99a;--z-wi:#08150e;--z-bd2:#ff9a8a;--z-fd:#6a4a3a;--z-fi:#fff4ea;--z-hx:#fff4ea;--z-ze:rgba(255,244,234,.05);--z-hero0:linear-gradient(115deg,#7a2c06,#ff5a00);--z-pit:repeating-linear-gradient(90deg,#2b1810 0 10%,#241309 10% 20%);--club-acc:#ff5a00;--z-fo:#fff4ea;--z-ni:#fff4ea;--z-z1:#ff5a00;--z-z2:#ffc48a;--z-z3:#8c7466;@@ICONS@@}
+@@BASE@@
+body.XX-shell:not(#uisk){background:#0b0807;color:#fff4ea}
+body.XX-shell header.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 14px;height:68px;min-height:68px;padding:0 var(--z-gx);background:#0b0807;box-shadow:inset 0 -1px #3f2c22}
+body.XX-shell #v6rooms{gap:4px}
+body.XX-shell #v6rooms .sub{--o:9px;height:42px;padding:0 clamp(10px,1.2vw,26px);background:transparent;clip-path:var(--oc);color:#ead9cc;font-size:clamp(15px,1.12vw,21px);font-weight:650}
+body.XX-shell #v6rooms .sub:is(:hover,:focus-visible){background:#38261e;color:#fff4ea}
+body.XX-shell #v6rooms .sub.on{background:#ff5a00;color:#160a04;font-weight:850}
+body.XX-shell #v6rooms .sub.on .v6n{background:#160a04;color:#fff4ea}
+#main>#v6bar{gap:0 8px;min-height:60px;margin:6px 0 10px}#main>#v6bar .bc-room{min-height:56px;margin-right:16px;font-size:30px;font-weight:900;color:#fff4ea}
+#main>#v6bar>button[data-v6tab]{--o:7px;min-height:36px;padding:0 13px;clip-path:var(--oc);color:var(--z-mu);font-size:16.5px;font-weight:700}
+#main>#v6bar>button[data-v6tab]:is(:hover,:focus-visible){background:#38261e;color:#fff4ea}#main>#v6bar>button[data-v6tab].on{background:#fff4ea;color:#160a04;font-weight:850}
+#v6sub button{--o:6px;height:34px;margin:0;padding:0 15px;border:0;border-radius:0;clip-path:var(--oc);background:#2a1b15;box-shadow:none;color:#fff4ea;font-size:14px;font-weight:700}#v6sub button:hover{background:#4a342a}#v6sub button.on{background:#ff5a00;color:#160a04;font-weight:850}
+.cpx{--o:1.1em;clip-path:var(--oc)}:is(.cph,.cpq) .cpb{--o:.6em;clip-path:var(--oc)}.cpt li em{--o:.4em;clip-path:var(--oc)}
+/* 홈 */
+@@BUG@@
+/* 유로파: 주황 밑줄이 그어진 검은 시계, 짙은 회색 이름 칸, 구단 색 선을 두른 흰 숫자 */
+.cph>.cpgr{grid-auto-columns:minmax(0,1fr)}.cph .cpgr>.cpx{min-height:12.500em}
+/* 선수단 */
+.uv-ph{margin:-68px calc(var(--z-gx)*-1) .6em;padding:62px var(--z-gx) .6em;isolation:isolate;pointer-events:none}.uv-ph>*{pointer-events:auto}.uv-ph::after{content:"";position:absolute;z-index:-1;inset:45% 0 0;background:linear-gradient(transparent,#0b0807d9 62%,#0b0807);pointer-events:none}
+.uv-ph .cp-fm{position:absolute;right:var(--z-gx);top:74px;padding:.3em .8em;background:#0b0807;font-size:1.12em;font-weight:800;pointer-events:none}
+.uv-ph :is(.r1,.r2){display:flex;justify-content:center;gap:1.4em}.uv-ph .r1{margin-top:3.3em}.uv-ph .r2{margin-top:-2.6em;gap:2.4em}.cpq .uv-ph .cp-p{flex:0 1 14.200em;display:flex;flex-direction:column;align-items:center}.uv-ph .cp-p>.cpm{width:12.200em;max-width:100%;height:12.200em;transition:none}.uv-ph .r2 .cp-p>.cpm{height:12.800em}
+.uv-ph .cp-p>span:not(.initials){--o:.62em;position:relative;z-index:1;display:flex;align-items:center;gap:.55em;width:100%;height:2.500em;padding:0 .9em;margin-top:-.7em;clip-path:var(--oc);background:#fff4ea;color:#160a04!important;font-size:1.12em;font-weight:850}.uv-ph span b{flex:none;font-size:1.25em;font-weight:920}.uv-ph span em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uv-ph span strong{font-size:1.08em;font-weight:920}.uv-ph .cp-p.on>span:not(.initials){background:#ff5a00}.uv-ph .cp-p:hover>span:not(.initials){background:#ffc48a}.uv-ph .cp-p s{left:14%;top:12%}
+.cpq .cpgr.two{grid-auto-flow:initial;grid-template-columns:38.750em minmax(0,1fr)}
+.cpx.uv-bg{flex-direction:row;min-height:14.800em}.uv-rt{flex:none;width:11em;display:grid;align-content:center;justify-items:center;background:#ff5a00;color:#160a04}.uv-rt b{font-size:6.2em;font-family:var(--z-num);font-weight:400;letter-spacing:0;line-height:1.15}.uv-rt small{font-size:1.1em;font-weight:800}.uv-me{flex:1;min-width:0;padding:1.1em 1.4em}.uv-me h2{font-size:2.2em;font-weight:900;letter-spacing:-.05em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uv-me h2 small{margin-left:.6em;font-size:.48em;font-weight:650;letter-spacing:-.02em;color:var(--z-mu)}.uv-me .cps{margin-top:.8em!important}.uv-bg>.cpb{position:absolute;right:1em;bottom:1.1em;font-size:1em;height:2.3em}
+.uv-sb .g{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.5em;padding:.2em .9em .9em}.cpq .cp-p.sb{--o:.65em;clip-path:var(--oc);display:flex;flex-direction:column;background:#2a1b15;min-height:10.500em}.cpq .cp-p.sb:hover{background:#4a342a}.cp-p.sb>i{position:absolute;left:.4em;top:.15em;font-size:1.4em;font-weight:920;z-index:1}.cp-p.sb>u{position:absolute;right:.5em;top:.35em;font-size:1.06em;font-weight:850;color:#ffa04d!important;z-index:1}.cp-p.sb>.cpm{flex:1;height:0!important;min-height:5.400em;margin-top:1.3em}.cpq .cp-p.sb>span:not(.initials){padding:.35em .2em .55em;background:#120b09;text-align:center;overflow:hidden}.cpq .cp-p.sb.on>span:not(.initials){background:#ff5a00;color:#160a04!important}.cp-p.sb span b{display:block;font-size:1.05em;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cp-p.sb span small{display:block;color:var(--z-mu);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cpq .cp-p.sb.on span small{color:#160a04}.cp-p.sb s{left:0;top:auto;bottom:3.7em}
+@media(max-width:1240px){.cpq .cpgr.two{grid-template-columns:minmax(0,1fr)}}
+/* 경기 중 */
+body.v6 #main #view-squad>:not(.cpq):not(:has(.cpq)){position:relative;z-index:1}
+@@ROOMS@@
+/* 이 테마만의 고침 */
+.roar-shell #main .cst-card,.roar-shell #main .cst-card>.cst-hd{--z-hb:#2a1b15}
+body.v6 #main#main .cst-card>.cst-hd{background:var(--z-hbg)}
+body.v6 #main #view-game .mt-title.mt-title,body.v6 #main #view-squad table thead th,body.v6 #main .match642 .md-grid.md-grid th,#view-scout .sce-steps li,body.v6 #view-game .mt-stake{background:#2a1b15!important}
+body.v6 #main#main .dk-ltab>button.on.on,body.v6 #main#main .dk-ltab>button.on.on *{color:#160a04!important}
+body.v6 #main#main :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on.on,body.v6 #main#main :is(.ach-tabs,.rv-tabs,.ns-tabs)>button.on.on *{color:#160a04!important}
+.cpq .uv-sb .cp-p.sb s{top:2.6em;bottom:auto;left:0}
+/* 신문 */
+:root{--p-bg:#17100c;--p-in:#fff4ea;--p-dm:#c0aa9c;--p-ac:#ff9a55;--p-rl:#453e38;--p-m:#120c09;--p-mi:#fff4ea;--p-hb:#ff9a55;--p-hi:#17100c;--p-me:#4f311e;--p-ln:#ff5a00;--p-gd:#ff5a00;--p-g2:#ffd16f;--p-w:#7ee2a0;--p-l:#ff9b9b}
+html .np-ov.np-ov .np-badge{background:#e8edf8;color:#14203a}
+body.v6 #main .tf-bars .W i>b{color:#04160b}
+@@LUX@@

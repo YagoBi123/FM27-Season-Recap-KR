@@ -15,7 +15,7 @@
   const day = v => /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0,10) : '';
   const num = n => n.toLocaleString('ko-KR');
   const valid = n => n != null && n !== '' && Number.isFinite(+n);
-  const known = n => n && !/^(?:[-?–—]|N\/A|기록 없음|자료 없음)$|미확인|추정|확인 불가/.test(n);
+  const known = n => n && !/^(?:[-?–—]|N\/A|기록 없음|자료 없음)$|미확인|모름|아직 없음|추정|확인 불가/.test(n);
   const uid = id => id != null && id !== '' && String(id) !== '0';
   const mid = (a,b) => a != null && b != null ? (a+b)/2 : a ?? b;
   const live = d => M.matchOnNow() || (d?.liveMatch?.match?.live && !d.liveMatch.match.done);
@@ -391,7 +391,7 @@ html[data-theme="light"] .ymedals{--ym-gold:#805306}
 .ym-picks summary{font-weight:750}
 .ym-picks[open] summary{margin-bottom:8px}
 .ymedals .ym-picks div,.ymedals .ym-inline{padding-top:6px;color:var(--ym-dim);overflow-wrap:anywhere}
-.ymedals .ym-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));column-gap:30px}
+.ymedals .ym-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(360px,30%)),1fr));column-gap:30px}
 .ymedals .ym-row{max-width:560px;display:grid;grid-template-columns:114px 1fr 63px;column-gap:15px;row-gap:3px;align-items:center;font-size:14px;line-height:1.55;padding:7px 0;color:var(--ym-text);border-top:1px solid var(--line)}
 .ymedals .ym-row>strong{grid-row:span 2;font-weight:750}
 .ymedals .ym-row>b,.ymedals .ym-net>b{font-size:16px;font-weight:850;text-align:right;grid-area:1/3/3/4}
@@ -430,6 +430,7 @@ html[data-theme="light"] .ymedals .ym-pos{color:#126338}html[data-theme="light"]
   function tiles(d,a,archive) {
     const lead=a.findIndex(Boolean), order=a.map((w,i)=>i);
     if (lead>0) { order.splice(lead,1); order.unshift(lead); }
+    order.sort((x,y)=>!a[x]-!a[y]);   // the ones already given first
     return '<div class="ym-desc">'+esc(d.club||'')+' · 우리 팀 기록으로 선정해요. 이름을 누르면 선수 상세를 볼 수 있어요.</div>'
       +'<div class="ym-grid'+(lead<0?' ym-flat':'')+'">'+order.map(i=>{
         const w=a[i], title='<span class="ym-cat">'+labels[i]+'</span>', top=i===lead?' ym-top':'';

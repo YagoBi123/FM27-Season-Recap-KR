@@ -12,7 +12,9 @@ const men = [man("K O'Neill", 'CM', 5, 7.2, 79), man('A Brown', 'ST', 9, 8.1, 77
   man('S Crama', 'CB', 1, 7.3, 90), man('R Morita', 'CB', 1.1, 6.9, 91), man('설영우', 'RB', 2.1, 7.4, 88), man('J Agba', 'RM', 6, 7.6, 81), man('M <b>Adams', 'LM', 6.1, 6.4, 73), man('D Doumbia', 'CAM', 7, 6.6, 86), man('Off Man', 'ST', 9.5, 6.0, 40, { _gone: true })];
 const m = { min: 63, hMen: men, aMen: [man('Them One', 'GK', 0, 6.8, 90)], hStats: { TotalPossession: 58, TotalShots: 9, ShotsOnTarget: 4, ExpectedGoals: 1.31 }, aStats: { TotalPossession: 42, TotalShots: 4, ShotsOnTarget: 1, ExpectedGoals: 0.42 } };
 let all = true; const ok = (id, pass, msg) => { console.log((pass ? '✅ ' : '❌ ') + id + ' · ' + msg); all = all && pass; };
-store['yagobi.fanchat'] = '{}'; ok('P1', P.on() === false, '기본은 꺼짐'); store['yagobi.fanchat'] = '{"pp":true}'; ok('P2', P.on() === true, '설정을 켜면 켜짐');
+store['yagobi.fanchat'] = '{}'; ok('P1', P.on() === true, '기본은 채팅 위 (둘 다)'); store['yagobi.fanchat'] = '{"pp":false,"rec":false}'; ok('P2', P.on() === false, '둘 다 따로 빼면 채팅 위는 비움');
+store['yagobi.fanchat'] = '{"pp":false}'; let q = P._html(m, {}, true); ok('P1b', /점유율/.test(q) && !/data-ovpp|class="p3"/.test(q), '선수 기록만 빼면 팀 숫자 줄만 남음');
+store['yagobi.fanchat'] = '{"rec":false}'; q = P._html(m, {}, true); ok('P1c', !/점유율|pbar/.test(q) && /data-ovpp="tg"/.test(q) && /class="p3"/.test(q), '경기 기록만 빼면 선수 쪽만 남음'); store['yagobi.fanchat'] = '{}';
 let h = P._html(m, {}, true); ok('P3', /58<\/u>:42/.test(h) && /9<\/u>:4/.test(h) && /1\.31<\/u>:0\.42/.test(h) && txt(h).indexOf('1위|8.1|Brown|2위|7.8|Araki|3위|7.6|Agba') >= 0 && /⚠1/.test(h), '접힘: 팀 기록 한 줄 · 오늘 1~3위 · 알림 수');
 store['yagobi.chatpp'] = '{"open":true}'; h = P._html(m, {}, true);
 const names = (h.match(/<span>[^<]+<\/span>/g) || []).map(s => s.replace(/<[^>]+>/g, ''));
@@ -46,5 +48,5 @@ const e3 = Object.assign({}, m, { min: 4 }); ok('P8c', /1위/.test(P._html(e3, {
   ok('P12', n >= 9 && n <= 12 && !f(d('10:59'), t += 1000), '띠가 정말 안 나오면 약 10초 뒤 FM 안 판이 대신 나옴 (' + n + ')');
   store['yagobi.chatpp.at'] = String(t); ok('P13', f(d('11:00'), t += 1000), '띠가 다시 나오면 바로 비킴'); store['yagobi.chatpp.at'] = '0';
   const off = v => { store['yagobi.fanchat'] = v; return make()(d('00:00'), t); };
-  ok('P14', !off('{}') && !off('{"pp":true,"on":false}') && !off('{"pp":true,"ov":false}') && !make()({}, t), '띠를 안 고르거나 채팅을 껐거나 경기가 없으면 예전 그대로'); }
+  ok('P14', off('{}') && !off('{"pp":false}') && !off('{"pp":true,"on":false}') && !off('{"pp":true,"ov":false}') && !make()({}, t), '선수 기록을 따로 뺐거나 채팅을 껐거나 경기가 없으면 예전 그대로'); }
 console.log(all ? 'OK chatpp' : 'FAIL chatpp'); process.exit(all ? 0 : 1);

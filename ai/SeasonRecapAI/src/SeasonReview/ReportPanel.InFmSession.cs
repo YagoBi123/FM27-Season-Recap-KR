@@ -27,7 +27,7 @@ namespace SeasonReview
             bool opening = _overlaySession.Ended && !m.done && FirstMinuteNumber(m.time) is >= 0 and <= 5 &&
                 Whole(m.hs) == 0 && Whole(m.@as) == 0 && OpeningPeriod(m.period);
             if (!_overlaySession.Observe(m.date, m.home, m.away, m.mineHome, replay,
-                IsMatchFinished(m.done, m.period, m.time), opening)) return;
+                LiveMatchOver(m.done, m.period, m.time), opening)) return;
 
             // Old document data belongs to the previous fixture. Invalidate cheap state
             // here; each piece performs its own normal cleanup in its guarded tick.

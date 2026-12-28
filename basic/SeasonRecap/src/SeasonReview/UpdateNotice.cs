@@ -40,7 +40,7 @@ namespace SeasonReview
 
         /// <summary>test-build-v1: a PC test kit puts test-build.txt next to the DLL, so a candidate build never announces the release it is being tested for.</summary>
         private static bool? _test;
-        public static bool TestBuild { get { if (_test == null) { try { var f = new System.IO.FileInfo(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", "test-build.txt")); _test = f.Exists && f.Length > 0; } catch (Exception) { _test = false; } } return _test.Value; } }
+        public static bool TestBuild { get { if (_test == null) { try { var f = new System.IO.FileInfo(System.IO.Path.Combine(Plugin.Folder ?? "", "test-build.txt")); _test = f.Exists && f.Length > 0; } catch (Exception) { _test = false; } } return _test.Value; } }
         public static string Page => _page ?? "https://github.com/" + Repository + "/releases/latest";
 
         /// <summary>recap-info-v1: the 결산 ⚙ row links the FAQ and the bug form of the same repository.</summary>
@@ -73,18 +73,28 @@ namespace SeasonReview
                 // First check 45 s after every start, then every hour while the game stays open
                 // (a release made mid-session shows within the hour). One small request each time.
                 var wait = TimeSpan.FromSeconds(45);
+                var stop = _stop = new System.Threading.CancellationTokenSource();   // hot-v1: ends with this core
                 Task.Run(async () =>
                 {
-                    await Task.Delay(wait);
-                    while (true)
+                    try
                     {
-                        await CheckOnce();
-                        await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks));
+                        await Task.Delay(wait, stop.Token);
+                        while (!stop.IsCancellationRequested)
+                        {
+                            await CheckOnce();
+                            await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), stop.Token);
+                        }
                     }
+                    catch (OperationCanceledException) { }
                 });
             }
             catch (Exception e) { Plugin.L.LogInfo("Update check skipped: " + e.Message); }
         }
+
+        private static System.Threading.CancellationTokenSource _stop;
+
+        /// <summary>hot-v1: the hourly check ends (this core is being swapped out).</summary>
+        public static void Stop() { try { _stop?.Cancel(); } catch (Exception) { } }
 
         private static async Task CheckOnce()
         {
@@ -186,10 +196,46 @@ namespace SeasonReview
         public static string TakeToast()
         {
             if (!_toastDue || !_fresh || Available == null) return null;
+            if (YagobiDoesIt(_latest) == 2) return null;   // upd-quiet-v1: stays due, so it still comes up if the automatic update gives up or is switched off
             _toastDue = false;
             _notified = _latest;
             Save();
             return _latest;
+        }
+
+        // upd-quiet-v1 (jacob 12-27 "자동업데이트하면 이런것도 필요없는거아냐?"): the Yagobi app installs a new version by itself, so the
+        // corner notice that asks for a press is only for the cases where nothing happens without the person.
+        // 0 = the person has to press (app closed, 자동 업데이트 off, or two failed tries for this version),
+        // 1 = it installs by itself once FM27 is closed (no FM-켠-채 loader in this install, or that switch is off),
+        // 2 = it switches with FM27 open, nothing to say. Files of the app: %LOCALAPPDATA%\Yagobi (AutoUpdate.cs). Looked at once a minute.
+        private static DateTime _doesAt = DateTime.MinValue;
+        private static int _does;
+        public static int YagobiDoesIt(string version)
+        {
+            if (Plugin.RecapOnly) return 0;
+            if ((DateTime.UtcNow - _doesAt).TotalSeconds < 60) return _does;
+            _doesAt = DateTime.UtcNow;
+            _does = 0;
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi");
+                if (!Directory.Exists(dir) || System.Diagnostics.Process.GetProcessesByName("Yagobi").Length == 0) return 0;
+                bool Off(string name) { string f = Path.Combine(dir, name); return File.Exists(f) && File.ReadAllText(f).Trim() == "0"; }
+                if (Off("autoupdate.txt")) return 0;
+                string last = Path.Combine(dir, "update", "last.txt"), to = null;
+                int fails = 0;
+                if (File.Exists(last))
+                    foreach (var line in File.ReadAllLines(last))
+                    {
+                        if (line.StartsWith("to=", StringComparison.OrdinalIgnoreCase)) to = line.Substring(3).Trim();
+                        else if (line.StartsWith("fails=", StringComparison.OrdinalIgnoreCase)) int.TryParse(line.Substring(6).Trim(), out fails);
+                    }
+                if (to == version && fails >= 2) return 0;
+                bool loader = File.Exists(Path.Combine(Plugin.Folder ?? "", "core", "current.txt"));
+                _does = loader && !Off("hotupdate.txt") ? 2 : 1;
+            }
+            catch (Exception) { _does = 0; }
+            return _does;
         }
 
         private static void Save()

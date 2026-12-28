@@ -34,6 +34,10 @@ namespace SeasonReview.Tests
             d.Date = new DateTime(2027, 12, 2);
             Assert.Equal(RecapMode.Month, RecapCalendar.Home(d, 14));
             Assert.Equal(new DateTime(2027, 11, 1), RecapCalendar.Previous(d.Date));
+            d.Date = new DateTime(2027, 12, 26);
+            Assert.Equal(RecapMode.Season, RecapCalendar.Home(d, 14));
+            d.Date = new DateTime(2027, 12, 27);
+            Assert.Equal(RecapMode.Half, RecapCalendar.Home(d, 14));
             d.Date = new DateTime(2028, 1, 1);
             Assert.Equal(RecapMode.Half, RecapCalendar.Home(d, 14));
             Assert.Equal(RecapMode.Month, RecapCalendar.Home(d, 14, d.Date));

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- run this folder with dotnet run; add -p:Edition=basic/SeasonRecap for the basic edition. the real VarLine.cs, no FM needed -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion><Edition Condition="'$(Edition)'==''">ai/SeasonRecapAI</Edition></PropertyGroup>
+  <ItemGroup><Compile Include="../../../$(Edition)/src/SeasonReview.Core/VarLine.cs" /></ItemGroup>
+</Project>

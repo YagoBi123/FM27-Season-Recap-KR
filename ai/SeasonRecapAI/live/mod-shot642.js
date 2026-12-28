@@ -127,7 +127,7 @@
     if(!has){
       const n=ctx.rejected[key];
       const why=count(n) && count(total) && n!==total ? '구역 합계 '+n+'회와 전체 슈팅 '+total+'회가 다릅니다.' :
-        total===0?'슈팅이 없습니다.':ctx.until>Date.now()?'구역 기록은 FM에서 ‘계속’을 누르면 들어옵니다.':'구역별 슈팅 기록이 없습니다.';
+        total===0?'슈팅이 없어요.':ctx.until>Date.now()?'구역 기록은 FM에서 ‘계속’을 누르면 들어와요.':'구역별 슈팅 기록이 없어요.';
       const opened=plays.length && ctx.expanded.has(key);
       const action=plays.length?'<button type="button" data-expand="'+key+'" aria-expanded="'+!!opened+'">골 위치 '+(opened?'접기':plays.length+'개 보기')+'</button>':'';
       reason='<div class="s642-gap"><span>'+e(why)+'</span>'+action+'</div>';
@@ -167,6 +167,11 @@
     const toggle=(k,title,on)=>'<button type="button" data-layer="'+k+'" aria-pressed="'+on+'">'+title+'</button>';
     const choices=all.some(a=>a.x!=null)?toggle('n','슈팅',mode==='n')+toggle('x','xG',mode==='x'):'';
     const field=slot.querySelector('.s642-map');
+    if (ctx.only) {   // the shot map beside it draws the shots
+      field.hidden=true;
+      slot.classList.add('s642-no-map');
+      return;
+    }
     // Keep the live handover and diagnostics. Past totals already appear in team stats.
     const pending=ctx.until>Date.now(), mismatch=Object.values(ctx.rejected).some(count);
     if (!all.length && !ctx.positions.length && !pending && !mismatch) {
@@ -180,7 +185,7 @@
       half(ctx,'us',mode,hi)+half(ctx,'op',mode,hi)+
       '<div class="s642-foot">'+(all.length?'<span>'+ (mode==='n'?'구역별 슈팅':'구역별 xG')+
       (hi?' <i></i> '+(mode==='n'?hi+'회':hi<.01?'&lt;0.01':hi.toFixed(2)):'')+'</span>':'')+
-      (goals?'<span class="s642-tip" title="실선은 마지막 단독 접촉, 점선은 공의 마지막 이동, 점만 있으면 골문 위치입니다. 실제 슈팅 시작점과 다를 수 있습니다.">● 2D 골'+(trace?' · 점선은 공 궤적':'')+' · 선택 시 재생</span>':'')+
+      (goals?'<span class="s642-tip" title="실선은 마지막 단독 접촉, 점선은 공의 마지막 이동, 점만 있으면 골문 위치예요. 실제 슈팅 시작점과 다를 수 있어요.">● 2D 골'+(trace?' · 점선은 공 궤적':'')+' · 선택 시 재생</span>':'')+
       '</div>';
     field.classList.toggle('s642-off',!ctx.visible);
     fit(field);
@@ -242,6 +247,50 @@
       }
     }
   }
+  // "김민수 23, 박지훈 58, 71; Son 40 (pen)" -> home goals ; away goals
+  function scorerLine(text){
+    const og=/\bog\b|o\.\s?g\.|own goal|자책/i, pen=/\((?:pen\.?|p|penalty|페널티킥|pk)\)/i;
+    return String(text||'').split(';').slice(0,2).map(side=>{
+      const out=[]; let last='';
+      for(const raw of side.split(',')){
+        const x=raw.replace(/\([^)]*\)/g,' ').replace(og,' ').replace(/(^|\s)(페널티킥|페널티|penalty)(?=[\s\d]|$)/ig,' ').replace(/\s+/g,' ').trim();
+        const m=/^(.*?)\s*(\d+)\s*['′]?\s*(?:\+\s*(\d{1,2})\s*['′]?)?$/.exec(x);
+        const who=(m?m[1]:x).trim() || last;
+        if(!who) continue;
+        last=who;
+        out.push({who,t:m?+m[2]:null,tx:m?.[3]?m[2]+'+'+m[3]:'',og:og.test(raw),pen:pen.test(raw)});
+      }
+      return out;
+    });
+  }
+  // both-goals-v1: FM can leave out one side's goals. Fill each side up to the final score from the
+  // result line, then from the minutes the score moved, then say how many have no record.
+  function fillGoals(goals,d,r,home){
+    const short=h=>+(h?r.hs:r.as)-goals.filter(g=>(g.v.home??g.c?.home)===h).length;
+    if(goals.some(g=>(g.v.home??g.c?.home)==null)) return;
+    const near=(h,x)=>x!=null && goals.some(g=>(g.v.home??g.c?.home)===h && Math.abs(parseFloat(g.v.t??g.c?.minute)-x)<=2);
+    const sur=n=>String(Y.cleanName?.(n)||n||'').trim().split(/\s+/).pop().toLowerCase();
+    const ours=new Set([...arr(home?r.hMen:r.aMen),...arr(d.squad)].map(p=>sur(p?.name)));
+    scorerLine(r.scorers).forEach((list,i)=>list.forEach(x=>{
+      // A replayed match can list a scorer on the wrong side. With a known team, his club decides.
+      let h=!i;
+      if(ours.size>5){ const mine=ours.has(sur(x.who)); h=(mine!==x.og)===home; }
+      if(short(h)>0 && !near(h,x.t) && !(x.t==null && goals.some(g=>sur(g.v.who||g.c?.who)===sur(x.who)))) goals.push({v:{...x,home:h}});
+    }));
+    for(const h of [true,false]){
+      let was=0, prev=0; const at=[];
+      for(const p of arr(r.pts)){
+        const n=+(h?p?.hs:p?.as); if(!Number.isFinite(n)) continue;
+        if(n<was) at.length=n;                       // a cancelled goal
+        // Yagobi started late or missed a stretch: the minute is not known.
+        for(;was<n;was++) at[was]=p.t-prev<=4?p.t:null;
+        was=n; prev=p.t;
+      }
+      for(const t of at) if(short(h)>0 && t!=null && !near(h,t)) goals.push({v:{home:h,t}});
+      const left=short(h);
+      if(left>0 && left<30) goals.push({v:{home:h},left});
+    }
+  }
   function goalList(slot,ctx){
     const {d,r,clips,home}=ctx, events=arr(r.ev);
     const paired=new Map(clips.filter(c=>c.evIndex!=null).map(c=>[c.evIndex,c]));
@@ -251,18 +300,26 @@
     });
     const full=goals.length===+r.hs + +r.as;
     if(!full) clips.forEach(c=>{ if(c.evIndex==null) goals.push({v:{},c}); });
+    if((goals.length || r.scorers) && Number.isFinite(+r.hs) && Number.isFinite(+r.as)) fillGoals(goals,d,r,home);
+    // goal-film-v1: a goal with a film opens the film (its window has the 2D too)
+    let films=[]; try { films=JSON.parse(localStorage.getItem('yagobi.gfilms')||'[]'); } catch(_) {}
+    const pics=Array.isArray(films) && films.length ? (Y.goalPhos?.(d,r.date)||[]).filter(x=>films.includes(x.n)) : [];
+    const filmOf=(h,sc)=>sc && h!=null ? pics.findLast(x=>(x.side==='h')===h && x.hs+'-'+x.as===sc.replace('–','-'))?.n : '';
     const t=g=>{ const n=parseFloat(g.v.t??g.c?.minute);return Number.isFinite(n)?n:999; };
-    const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c})=>{
+    const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c,left})=>{
       const h=v.home??c?.home, ours=h===home;
+      if(left) return '<div class="s642-row'+(ours?' us':'')+'"><span>–</span><b>'+e(h?r.home:r.away)+
+        '<small>득점 시간 기록 없음</small></b><span>'+left+'골</span></div>';
       const extra=/\+\d+/.exec(v.tx||'')?.[0]||'';
       const at=(extra && time(v.tx)) || time(v.t) || time(c?.minute) || time(v.tx);
       const who=v.who || c?.who || (h==null?'득점':h?r.home:r.away);
       const tag=v.og||v.k==='og'?' (자책)':v.pen?' (PK)':'';
       const sc=v.sc || (c?c.hs+'–'+c.as:'');
-      const attr=c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
+      const film=filmOf(h,sc);
+      const attr=film?'button type="button" data-s642film="'+e(film)+'" title="골 영상 보기"':c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
         (ctx.old?' data-gcplay="'+e(c.uid)+'"':''):'div';
       return '<'+attr+' class="s642-row'+(c&&ctx.old?' gc-b':'')+(ours?' us':'')+'">'+
-        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':'')+'</'+(c?'button':'div')+'>';
+        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(film?'<em>▶ 영상</em>':c?'<em>▶ 2D</em>':clips.length?'<em class="s642-nc" title="FM이 이 골을 2D 화면으로 보여 주지 않아서 다시 볼 장면이 없어요">장면 없음</em>':'')+'</'+(film||c?'button':'div')+'>';
     }).join('');
     const panel=slot.querySelector('.s642-goals');
     if (!rows && !r.scorers){
@@ -272,6 +329,9 @@
     }
     panel.innerHTML='<div class="s642-h"><strong>득점 장면</strong><span>홈 – 원정</span></div>'+
       '<div class="s642-rows'+(ctx.old?' gc-list':'')+'">'+(rows||e(r.scorers))+'</div>';
+    if(Y.goalPhos?.(d,r.date).length) Y.loadMod('goalbook',()=>{   // goal-photo-v1
+      if(slot._s642===ctx && !panel.querySelector('.gb-rep')) panel.insertAdjacentHTML('beforeend',Y.mods.goalbook?.thumbs(d,r.date,r)||'');
+    });
     if(ctx.old && clips.length){
       panel.classList.add('gc-strip');
       Y.mods.clip642.gaps?.(panel.lastChild,d,r,clips);
@@ -321,16 +381,16 @@
     const other=deck?.querySelector('.md-graphics:not(:empty),.md-panel,.md-flowrow');
     if(field.hidden && slot.lastChild.hidden && !other) {
       if(ctx.old) slot.innerHTML='';
-      else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있습니다.</div>';
+      else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있어요.</div>';
     }
   }
-  function mount(slot,d,r,old=false){
+  function mount(slot,d,r,old=false,only=false){
     if (!loaded) {
       const token=slot._s642wait=++seq;
       ready.then(ok=>{
         if (!slot.isConnected || slot._s642wait!==token) return;
-        if(ok) mount(slot,d,r,old);
-        else slot.textContent='슈팅 지도 스타일을 불러오지 못했습니다.';
+        if(ok) mount(slot,d,r,old,only);
+        else slot.textContent='슈팅 지도 스타일을 불러오지 못했어요.';
       });
       return;
     }
@@ -340,7 +400,7 @@
     const prev=slot._s642;
     const same=prev && prev.d.career===d.career && prev.d.club===d.club && key(prev.r)===key(r) && prev.r.gcRun===r.gcRun;
     const mode=same && prev.mode==='x' && areas.us.concat(areas.op).some(a=>a?.x!=null)?'x':'n';
-    const ctx={d,r,home,old,id:++seq,areas,totals,rejected,expanded:same?prev.expanded:new Set(),clips:[],mode,visible:same?prev.visible:true};
+    const ctx={d,r,home,old,only,id:++seq,areas,totals,rejected,expanded:same?prev.expanded:new Set(),clips:[],mode,visible:same?prev.visible:true};
     if(prev?.expiry)clearTimeout(prev.expiry);
     if(!areas.us.some(Boolean) || !areas.op.some(Boolean)){
       ctx.until=waitUntil(d,r,home);
@@ -351,9 +411,11 @@
     }
     slot._s642=ctx;
     slot.onclick=event=>{
-      const b=event.target.closest('button[data-layer],button[data-s642],button[data-expand]');
+      const b=event.target.closest('button[data-layer],button[data-s642],button[data-s642film],button[data-expand]');
       if (!b) return;
       event.stopPropagation();
+      const film=b.dataset.s642film;
+      if(film) return Y.loadMod('goalbook',()=>Y.mods.goalbook.open(d,film));
       const key=b.dataset.expand;
       if(key){
         if(!ctx.expanded.delete(key)) {ctx.expanded.add(key);ctx.visible=true;}
@@ -373,18 +435,26 @@
       Y.loadMod('clip642',async()=>{
         if(!slot.isConnected || slot._s642!==ctx) return;
         const clips=await Y.mods.clip642.list(d,r);
-        if(clips.length && slot.isConnected && slot._s642===ctx){ ctx.clips=clips; paint(slot,ctx); }
+        if(clips.length && slot.isConnected && slot._s642===ctx){ ctx.clips=clips; paint(slot,ctx); keepSpots(r,ctx.positions); }
       });
     }
   }
-  function legacy(d,r,narrow){
+  // goal-spot-v1: where the ball left the scorer, for the shot map of a goal its own scenes missed. A net-only point is no shot spot.
+  const spots=new Map();
+  function keepSpots(r,positions){
+    const L=positions.filter(c=>c.tx!=null && c.trace!=='net').map(c=>({home:c.home,no:+c.shirtNo||0,x:c.x,y:c.y,tx:c.tx,ty:c.ty,t:parseInt(c.minute,10)||0}));
+    if(!L.length || JSON.stringify(spots.get(key(r)))===JSON.stringify(L)) return;
+    spots.set(key(r),L);
+    Y.mods.viz?.goalSpots?.(r);
+  }
+  function legacy(d,r,narrow,only=false){
     if(!r || !d.club || r.live || !r.date || r.done===false) return '';
     const id='s642old'+(++seq);
     queueMicrotask(()=>{
       const slot=document.getElementById(id);
-      if(slot) mount(slot,d,r,true);
+      if(slot) mount(slot,d,r,true,only);
     });
     return '<div id="'+id+'" class="s642 s642-old'+(narrow?' s642-game':'')+'"></div>';
   }
-  Y.mods.shot642={mount,legacy};
+  Y.mods.shot642={mount,legacy,spots:r=>spots.get(key(r))||[]};
 })(window.YG);

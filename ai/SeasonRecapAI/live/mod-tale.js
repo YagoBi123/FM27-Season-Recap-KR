@@ -28,7 +28,7 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
   function mcl(d) { try { var J = d.clubJoined || ''; return (Y.mcStore(d).list || []).filter(function (r) { return !(J && r && String(r.date || '').slice(0, 10) < J); }); } catch (e) { return []; } }   // club-join-v1
   function legends(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function isFriendly(c) { return (window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(c) : /친선|friendl/i.test(String(c || ''))); }
-  function isLeague(m) { return m.league === true || m.lg === true || (m.league !== false && m.lg !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
+  function isLeague(m) { return m.league === true || m.lg === true || (m.league !== false && m.lg !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
   function note(ic, t, s, go) { try { if (Y.onNote) Y.onNote(ic, t, s, go || ''); } catch (e) { } }
   function dt(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }
   function mon(s) { return +String(s || '').slice(5, 7) || 0; }
@@ -50,21 +50,21 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
     '.tz-k{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--acc-t,var(--acc));text-transform:uppercase}',
     '.tz-h{font-size:14px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tz-h em{font-style:normal;color:var(--bad)}.tz-h em.g{color:var(--ok)}',
     '.tz-s{color:var(--faint);font-size:12px;white-space:nowrap;flex:none}',
-    '.tz-body{padding:12px 16px 14px}.tz-note{margin-top:10px;font-size:11.5px;color:var(--faint)}',
+    '.tz-body{padding:12px 16px 14px}.tz-note{margin-top:10px;font-size:12px;color:var(--faint)}',
     '.tz-dots{display:inline-flex;gap:3px;align-items:center;flex:none}.tz-dots i{width:9px;height:9px;border-radius:2px;background:var(--draw,var(--uin23, #6e7787))}.tz-dots i.w{background:var(--win)}.tz-dots i.l{background:var(--loss)}',
-    '.tz-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--hair);font-size:13.5px}.tz-row:first-child{border-top:0}',
+    '.tz-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--hair);font-size:14px}.tz-row:first-child{border-top:0}',
     '.tz-row small{display:block;color:var(--faint);font-size:12px;margin-top:2px}.tz-row b.g{color:var(--ok)}.tz-row b.b{color:var(--bad)}',
     '.tz-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}@media (max-width:1100px){.tz-cols{grid-template-columns:1fr}}',
     '.tz-sub{font-size:12px;font-weight:800;color:var(--muted);margin:0 0 6px}',
-    '.tz-paper{margin-top:4px;padding:8px 11px;border-radius:6px;background:var(--uin38, #f2ede2);color:var(--uin8, #16181b)}.tz-paper small{display:block;font:800 10.5px/1.3 Georgia,"Batang",serif;letter-spacing:.12em;border-bottom:2px solid var(--uin8, #16181b);padding-bottom:3px;margin-bottom:4px}',
-    '.tz-paper b{display:block;font-size:15px;font-weight:900;line-height:1.3}.tz-paper span{display:block;font-size:11.5px;color:var(--uin16, #454545);margin-top:2px}',
+    '.tz-paper{margin-top:4px;padding:8px 11px;border-radius:6px;background:var(--uin38, #f2ede2);color:var(--uin8, #16181b)}.tz-paper small{display:block;font:800 11px/1.3 Georgia,"Batang",serif;letter-spacing:.12em;border-bottom:2px solid var(--uin8, #16181b);padding-bottom:3px;margin-bottom:4px}',
+    '.tz-paper b{display:block;font-size:15px;font-weight:900;line-height:1.3}.tz-paper span{display:block;font-size:12px;color:var(--uin16, #454545);margin-top:2px}',
     '.tz-lg{width:20px;height:20px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:6px}',
     '.tz-big{display:flex;align-items:baseline;gap:8px;margin:2px 0}.tz-big b{font-size:40px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.tz-big span{font-size:14px;color:var(--muted)}',
     '.tz-bar{position:relative;height:9px;border-radius:5px;background:var(--soft);margin:10px 0 5px;overflow:visible}.tz-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,var(--warn),var(--acc))}',
     '.tz-bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);right:0}',
     '.tz-lbl{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}',
     '.tz-gap.far{background:var(--soft);color:var(--muted)}',
-    '.tz-tag{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}',
+    '.tz-tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}',
     '.tz-tag.up{color:var(--ok)}.tz-tag.dn{color:var(--bad)}.tz-tag.gd{color:var(--warn)}.tz-tag.nt{color:var(--muted)}',
     '.tz-gap{font-size:12px;font-weight:800;padding:2px 7px;border-radius:4px;background:rgba(var(--acc-rgb),.12);color:var(--acc-t,var(--acc));white-space:nowrap;font-variant-numeric:tabular-nums}',
     '.tz-arc{display:flex;gap:12px;align-items:center}.tz-arc .face,.tz-arc .tz-fc{width:48px;height:48px;border-radius:50%;flex:none}.tz-fc{display:grid;place-items:center;background:var(--soft);font-weight:800;color:var(--muted)}',
@@ -75,7 +75,7 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
     '.tz-pick small{display:block;color:var(--faint);font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tz-pick.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.07)}.tz-pick:hover{border-color:rgba(var(--acc-rgb),.6)}',
     '.tz-empty{color:var(--faint);font-size:13px;padding:4px 0}',
     '.tz-trad{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.tz-trad.tz-only{margin-top:0;padding-top:0;border-top:0}.tz-today{margin:0 0 6px;padding:7px 10px;border-radius:8px;background:rgba(var(--acc-rgb),.10);font-size:13px}',
-    '.tz-trow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--hair);font-size:13.5px}.tz-trow.on .tz-tn{color:var(--acc-t,var(--acc))}',
+    '.tz-trow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--hair);font-size:14px}.tz-trow.on .tz-tn{color:var(--acc-t,var(--acc))}',
     '.tz-tn{font-weight:700;min-width:0}.tz-tn small{display:block;font-weight:400;color:var(--faint);font-size:12px;margin-top:1px}',
     '.tz-yrs{display:flex;gap:5px;flex-wrap:wrap;min-width:0}.tz-yr{display:inline-block;min-width:50px;text-align:center;padding:2px 5px 3px;border-radius:6px;background:var(--soft);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}',
     '.tz-yr b{display:block;font-size:13px;color:var(--ink)}.tz-yr.W{box-shadow:inset 0 -3px 0 var(--win)}.tz-yr.D{box-shadow:inset 0 -3px 0 var(--draw,var(--uin23, #6e7787))}.tz-yr.L{box-shadow:inset 0 -3px 0 var(--loss)}',
@@ -161,8 +161,8 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
   // Not who/where (that is the jinx) but WHEN: the season opener, Boxing Day, the last league day, each cup's first tie,
   // the season's first rival game. One result a season, laid side by side across seasons. Two in a row = a tradition,
   // one = 🌱 seed. Only seasons 야고비 saw (FM's past records have no dated results). Worked out from the match log only.
-  function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
-  function isCup(m) { return !isLg(m) && !isFriendly(m.comp) && !/플레이오프|play-?off|슈퍼|super|커뮤니티|community/i.test(String(m.comp || '')) && /컵|cup|trophy|챔피언스|유로파|컨퍼런스|리베르타|아시안/i.test(String(m.comp || '')); }
+  function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
+  function isCup(m) { return !isLg(m) && !isFriendly(m.comp) && !/플레이오프|play-?off|슈퍼|super|커뮤니티|community/i.test(String(m.comp || '')) && /컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|챔피언스|유로파|컨퍼런스|리베르타|아시안/i.test(String(m.comp || '')); }
   function sShort(s) { var m = /^(\d{4})\D?(\d{2,4})?/.exec(String(s || '')); return m ? (m[2] ? m[1].slice(2) + '/' + String(m[2]).slice(-2) : m[1]) : String(s || ''); }
   function md(s) { return String(s || '').slice(5, 10); }
   function isRival(d, opp) { try { var r = Y.rivalOf ? Y.rivalOf(d, opp) : null; return !!(r && r.tier && r.tier !== 'area'); } catch (e) { return false; } }
@@ -482,7 +482,7 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
   function joinData(d) {
     if (!d || !d.clubJoined || !d.clubJoinSea) return null;
     var me = (d.table || []).filter(function (t) { return t && t.mine; })[0]; if (!me || !(+me.played > 0)) return null;
-    var post = []; try { post = (Y.seasonGames(d) || []).filter(function (m) { return m && m.lg !== false && !/컵|cup|트로피|trophy|플레이오프|play-?off|친선|friendly/i.test(m.comp || '') && m.res; }); } catch (e) { return null; }
+    var post = []; try { post = (Y.seasonGames(d) || []).filter(function (m) { return m && m.lg !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|트로피|trophy|플레이오프|play-?off|친선|friendly/i.test(m.comp || '') && m.res; }); } catch (e) { return null; }
     var cnt = function (L) { var o = { p: L.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 }; L.forEach(function (m) { o[m.res === 'W' ? 'w' : m.res === 'D' ? 'd' : 'l']++; o.gf += +m.gf || 0; o.ga += +m.ga || 0; }); o.pts = o.w * 3 + o.d; return o; };
     var B = cnt(post), A = { p: +me.played || 0, w: +me.won || 0, d: +(me.drawn != null ? me.drawn : me.draw) || 0, l: +me.lost || 0, gf: +me.gf || 0, ga: +me.ga || 0 };
     A.pts = me.pts != null ? +me.pts : me.points != null ? +me.points : A.w * 3 + A.d;
@@ -517,8 +517,8 @@ function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.
     var open = true; try { open = localStorage.getItem('yagobi.tale.open.join') !== '0'; } catch (e) { }
     return '<details class="card tz-card tz-joinc" style="margin:0 0 14px" data-tlfold="join"' + (open ? ' open' : '') + '><summary>' + sum + '</summary><div class="tz-body">' + body + '</div></details>';
   }
-  CSS += '.tz-jt{width:100%;max-width:560px;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:8px}.tz-jt th,.tz-jt td{padding:6px 8px;border-top:1px solid var(--hair);text-align:right}'
-    + '.tz-jb{display:grid;grid-template-columns:56px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}.tz-jb span{color:var(--muted)}.tz-jb i{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.tz-jb u{display:block;height:100%;border-radius:5px;background:var(--faint)}.tz-jb u.post{background:var(--acc)}.tz-jb b{text-align:right;font-variant-numeric:tabular-nums}'
+  CSS += '.tz-jt{width:100%;max-width:560px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px}.tz-jt th,.tz-jt td{padding:6px 8px;border-top:1px solid var(--hair);text-align:right}'
+    + '.tz-jb{display:grid;grid-template-columns:56px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.tz-jb span{color:var(--muted)}.tz-jb i{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.tz-jb u{display:block;height:100%;border-radius:5px;background:var(--faint)}.tz-jb u.post{background:var(--acc)}.tz-jb b{text-align:right;font-variant-numeric:tabular-nums}'
     + '.tz-jp{margin:12px 0 0;font-size:13px;line-height:1.5}.tz-jp small{color:var(--faint);font-size:12px}'
     + '.tz-jt th:first-child{text-align:left;color:var(--muted);font-weight:700}.tz-jt tr:first-child th{border-top:0;color:var(--faint);font-size:12px}.tz-jt td.tz-jn{font-weight:800}.tz-jt td.g{color:var(--ok)}.tz-jt td.b{color:var(--bad)}';
 

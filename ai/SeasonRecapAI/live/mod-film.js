@@ -12,7 +12,7 @@
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_FM) return;
   var H = window.YG_FM(), IN = window.YG_IN ? window.YG_IN() : null, esc = H.esc, num = H.num;
-  var CSS = '.fm-ov{position:fixed;inset:0;z-index:9000;background:rgba(var(--uin5r, 5, 8, 14), .96);display:flex;align-items:center;justify-content:center;padding:18px}.fm-box{width:min(1180px,100%);max-height:100%;overflow:auto;display:grid;gap:10px}'
+  var CSS = '.fm-ov{position:fixed;inset:0;z-index:9000;background:rgba(var(--uin5r, 5, 8, 14), .96);display:flex;align-items:center;justify-content:center;padding:18px}.fm-box{width:min(1180px,100%);max-height:100%;overflow:auto;display:grid;gap:10px;padding:18px;box-sizing:border-box}'
     + '.fm-top{display:flex;align-items:center;gap:10px;color:var(--uin38, #e8edf5)}.fm-top h3{margin:0;font-size:18px;flex:1}.fm-top button{font:inherit;font-size:13px;font-weight:750;padding:6px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--uin38, #e8edf5);cursor:pointer}'
     + '.fm-stage{position:relative;border-radius:16px;padding:26px 30px;min-height:420px;background:radial-gradient(120% 140% at 0 0,var(--uin11, #2a1f3d) 0,var(--uin9, #141a28) 55%,var(--uin7, #0e131d) 100%);color:var(--uin39, #f2f5fa);border:1px solid rgba(255,255,255,.1);overflow:hidden;container-type:inline-size}'
     + '.fm-k{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--uin31, #a9b3c4)}.fm-k b{font-size:12px;font-weight:850;padding:2px 8px;border-radius:6px;background:rgba(var(--uic1_13_2r, 229, 96, 79), .2);color:var(--uic1_15_1, #ff8a78)}'
@@ -68,7 +68,7 @@
     // 시즌 랩
     var st = d.status || {}, me = (d.table || []).filter(function (t) { return t.mine; })[0] || {}, gf = log.reduce(function (t, m) { return t + (+m.gf || 0); }, 0), ga = log.reduce(function (t, m) { return t + (+m.ga || 0); }, 0);
     var top = (d.squad || []).slice().sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0];
-    S.push({ tag: '시즌 랩', nm: '숫자로', why: '시즌 리캡의 숫자', title: '숫자로 본\n' + esc(sea), sub: (me.pos ? me.pos + '위 · ' : '') + (st.played || log.length) + '경기', big: [['승점', String(me.points != null ? me.points : '–')], ['득점', String(me.gf != null ? me.gf : gf)], ['실점', String(me.ga != null ? me.ga : ga)], ['득점 1위', top && top.goals ? esc(ln(top.name)) + ' ' + top.goals : '–']], say: d.seasonComplete ? '이렇게 한 시즌이 끝났어요.' : '아직 시즌은 진행 중이에요. 지금까지의 숫자예요.' });
+    S.push({ tag: '시즌 랩', nm: '숫자로', why: '시즌 결산의 숫자', title: '숫자로 본\n' + esc(sea), sub: (me.pos ? me.pos + '위 · ' : '') + (st.played || log.length) + '경기', big: [['승점', String(me.points != null ? me.points : '–')], ['득점', String(me.gf != null ? me.gf : gf)], ['실점', String(me.ga != null ? me.ga : ga)], ['득점 1위', top && top.goals ? esc(ln(top.name)) + ' ' + top.goals : '–']], say: d.seasonComplete ? '이렇게 한 시즌이 끝났어요.' : '아직 시즌은 진행 중이에요. 지금까지의 숫자예요.' });
     // 👋 엔딩
     var dep = ((d.market && d.market.departures) || []).filter(function (t) { return t && t.player; }).slice(-1)[0];
     S.push({ tag: '👋 작별', nm: '엔딩', why: '작별 · 다음 시즌 한 줄', title: dep ? esc(ln(dep.player)) + ',\n고마웠어요' : d.seasonComplete ? '다음 시즌에\n또 만나요' : '이야기는\n계속돼요', sub: dep ? esc(dep.club ? window.YG.ro(dep.club) : '') + ' · ' + H.md(dep.date) : esc(d.club || ''), say: d.seasonComplete ? '다음 시즌 목표는 비서가 정리해 둘게요.' : '남은 경기도 같이 볼게요.' });

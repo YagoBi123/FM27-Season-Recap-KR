@@ -18,7 +18,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
     'function cn(s){return String(s||"").trim();}function ln(s){return cn(s);}function boardColour(c){return c;}function boardText(v,n){return String(v==null?"":v).slice(0,n);}'+
     'function stVal(m,home,k){var s=home?m.hStats:m.aStats;return s&&s[k]!=null?+s[k]:null;}function findRow(t,n){return (t||[]).find(function(r){return n==="__mine__"?r.mine:r.team===n;})||null;}'+
     'function matchKey(m){return m.date+m.home+m.away;}function ntSpoilHolding(){return false;}function hasWord(){return true;}var CAP={},ALERT={};'+
-    'var MEN={of:null,by:{}};'+cut(src,'squadMan')+cut(src,'faceOf')+cut(src,'boardMoreCards')+cut(src,'capTodo')+'var CAP_TODO='+/var CAP_TODO = (\{[\s\S]*?\});/.exec(src)[1]+';'+
+    'var MEN={of:null,by:{}};'+cut(src,'squadMan')+cut(src,'faceOf')+cut(src,'picMan')+cut(src,'picSolo')+cut(src,'boardMoreCards')+cut(src,'capTodo')+'var CAP_TODO='+/var CAP_TODO = (\{[\s\S]*?\});/.exec(src)[1]+';'+
     'function run(m,d,min,ht){HT=ht?"ht":"";var out=[];boardMoreCards(m,d,true,min,"#1d4ed8","#7a263a",[],out);return out;}';
   const ctx=vm.createContext({}); vm.runInContext(code,ctx);
   const keys=(min,o,ht)=>ctx.run(match(min,o),data,min,ht).map(c=>c.key);
@@ -43,10 +43,10 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // 할 일: the 비서's own next step wins, else the tip's advice; long text is dropped
   assert.equal(ctx.capTodo({nx:'Roberts → Hall 교체 (남은 교체 3)',text:'x'},'tired:Roberts'),'Roberts → Hall 교체');
   assert.equal(ctx.capTodo({nx:'🛡 지킬 때',text:'x'},'protect'),'지킬 때');
-  assert.equal(ctx.capTodo({text:'x'},'pinned'),'라인 내리고 역습'); assert.equal(ctx.capTodo({text:'x'},'weak:Cresswell'),'그쪽 집중 공략'); assert.equal(ctx.capTodo({text:'x'},''),'');
-  // source contracts: half-time and full-time only for the web caption; renderers exist
-  assert.match(src,/if \(over && web\) \{ ALERT\.item = null; collectFull\(d, m, now, out\); return; \}/);
-  assert.match(src,/if \(brk && !\(ev && ev\.k === 'half'\)\)/); assert.match(src,/web = hasWord\('capchat'\) && !hasWord\('cap'\)/);
+  assert.equal(ctx.capTodo({text:'x'},'pinned'),'','todo-own-v1: only the line\'s own next step, never a guess from the tip'); assert.equal(ctx.capTodo({text:'x'},'weak:Cresswell'),''); assert.equal(ctx.capTodo({text:'x'},''),'');
+  // source contracts: the half-time and closing words go to the web and to FM; renderers exist
+  assert.match(src,/if \(over\) \{ ALERT\.item = null; collectFull\(d, m, now, out\); return; \}/);
+  assert.match(src,/if \(brk && !\(ev && ev\.k === 'half'\)\)/);
   for (const s of ['function duoHtml','function spark','c.cond && c.cond.length','class="do"','class="hs"']) assert.ok(cb.includes(s),s);
   assert.ok(st.includes('#stRoot.alt #ovCapS .hs{display:block}'));
   dump[tree]=all;

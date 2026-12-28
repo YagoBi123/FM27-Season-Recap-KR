@@ -282,7 +282,7 @@ namespace SeasonReview
         }
 
         /// <summary>Sends the request to the picked provider and returns its text answer. Throws with a short reason.</summary>
-        public static string Ask(string prompt, int timeoutSeconds, CancellationToken cancel = default)
+        public static string Ask(string prompt, int timeoutSeconds, CancellationToken cancel = default, byte[] image = null)
         {
             var s = Load(); var p = Find(s.Provider) ?? throw new InvalidOperationException("AI가 아직 골라지지 않았어요 (⚙️ AI 고르기)");
             string url = UrlFor(s, p); if (url.Length == 0) throw new InvalidOperationException("not found: " + p.Label + " 주소가 비어 있어요");
@@ -297,7 +297,7 @@ namespace SeasonReview
                     if (model == null) throw new InvalidOperationException("404: " + p.Label + "에서 쓸 수 있는 모델을 찾지 못했어요 (⚙️ AI 고르기에서 모델을 골라 주세요)");
                     try { var s2 = Load(); s2.Models[p.Id] = model; Store(s2); } catch (Exception) { }
                 }
-                return Call(p, url, key, model, prompt, timeoutSeconds, cancel);
+                return Call(p, url, key, model, prompt, timeoutSeconds, cancel, image);
             }
             catch (InvalidOperationException e) when (p.Local && e.Message.StartsWith("network error", StringComparison.Ordinal))
             {
@@ -308,24 +308,53 @@ namespace SeasonReview
             }
         }
 
-        internal static string Call(Provider p, string url, string key, string model, string prompt, int timeoutSeconds, CancellationToken cancel)
+        /// <summary>shot-v1: true when the picked model reads pictures. The big services do; DeepSeek only with its flash model, a
+        /// model on this PC (or behind an own address) only when its name says it is a vision model.</summary>
+        public static bool Sees()
         {
+            var s = Load(); var p = Find(s.Provider);
+            return p != null && Sees(p, Get(s.Models, p.Id));
+        }
+
+        internal static bool Sees(Provider p, string model) => p.Id switch
+        {
+            "anthropic" or "openai" or "gemini" or "xai" => true,
+            "deepseek" => model != null && Regex.IsMatch(model, "flash", RegexOptions.IgnoreCase),
+            _ => model != null && Regex.IsMatch(model, "vision|llava|[-_.:/]?vl\\b|\\dvl|gemma-?3|gemma-?4|pixtral|minicpm-v|moondream|claude|gpt-[4-9]|gemini|grok|llama-?4|mistral-small-?3|omni", RegexOptions.IgnoreCase),
+        };
+
+        /// <summary>The user's message: plain text, or the picture and the text in the shape this service wants.</summary>
+        internal static JsonNode Content(Provider p, string prompt, byte[] image)
+        {
+            if (image == null) return p.Kind == "gemini" ? new JsonArray(new JsonObject { ["text"] = prompt }) : JsonValue.Create(prompt);
+            string mime = AiEngines.Mime(image), data = Convert.ToBase64String(image);
+            return p.Kind switch
+            {
+                "anthropic" => new JsonArray(new JsonObject { ["type"] = "image", ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = mime, ["data"] = data } }, new JsonObject { ["type"] = "text", ["text"] = prompt }),
+                "gemini" => new JsonArray(new JsonObject { ["inline_data"] = new JsonObject { ["mime_type"] = mime, ["data"] = data } }, new JsonObject { ["text"] = prompt }),
+                _ => new JsonArray(new JsonObject { ["type"] = "text", ["text"] = prompt }, new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = "data:" + mime + ";base64," + data } }),
+            };
+        }
+
+        internal static string Call(Provider p, string url, string key, string model, string prompt, int timeoutSeconds, CancellationToken cancel, byte[] image = null)
+        {
+            var content = Content(p, prompt, image);
             string json; string endpoint;
             if (p.Kind == "anthropic")
             {
                 endpoint = url + "/messages";
-                json = new JsonObject { ["model"] = model, ["max_tokens"] = 16000, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt }) }.ToJsonString();
+                json = new JsonObject { ["model"] = model, ["max_tokens"] = 16000, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = content }) }.ToJsonString();
             }
             else if (p.Kind == "gemini")
             {
                 string m = model.StartsWith("models/", StringComparison.Ordinal) ? model : "models/" + model;
                 endpoint = url + "/" + m + ":generateContent";
-                json = new JsonObject { ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = new JsonArray(new JsonObject { ["text"] = prompt }) }) }.ToJsonString();
+                json = new JsonObject { ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = content }) }.ToJsonString();
             }
             else
             {
                 endpoint = url + "/chat/completions";
-                json = new JsonObject { ["model"] = model, ["stream"] = false, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt }) }.ToJsonString();
+                json = new JsonObject { ["model"] = model, ["stream"] = false, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = content }) }.ToJsonString();
             }
             // v5.21.7 (FM코리아 "제미나이 API로 쓰는데 맨날 AI가 바빠서 오류"): Gemini answers 503 "overloaded" often and 429 the
             // moment a free-tier minute is used up. A short wait usually clears both, so the request is sent again up to

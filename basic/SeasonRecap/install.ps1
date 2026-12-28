@@ -1,4 +1,4 @@
-﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes', [string] $RecapOnly = '')
+﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes', [string] $RecapOnly = '', [string] $Overlays = '', [switch] $StageCore)
 
 $ErrorActionPreference = 'Stop'
 # Build tools write their messages as UTF-8: without this their Korean text is garbled in Windows PowerShell 5.1.
@@ -204,15 +204,41 @@ function Get-RecapChoice([string] $Folder) {
     return (Test-Path -LiteralPath (Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$RecapMarkerName") -PathType Leaf)
 }
 
+# feed-v1 (jacob 12-23 "설치 때 고르기"): the two overlay kinds are the 결산만 form plus overlays.txt ("recap" = with the season
+# review, "only" = overlays alone). -Overlays off/recap/only when asked (야고비 설치·관리), else the ZIP's own overlays.txt,
+# else what is installed now, so an in-game update keeps the kind it found.
+$OverlayMarkerName = 'overlays.txt'
+function Get-OverlayChoice([string] $Folder, [bool] $Recap) {
+    if (-not $Recap -or $Overlays -eq 'off') { return '' }
+    if ($Overlays -in 'recap', 'only') { return $Overlays }
+    foreach ($at in $PSScriptRoot, (Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR')) {
+        $file = Join-Path $at $OverlayMarkerName
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+            if ([IO.File]::ReadAllText($file).Trim() -eq 'only') { return 'only' } else { return 'recap' }
+        }
+    }
+    return ''
+}
+function Set-OverlayForm([string] $Folder, [string] $Kind) {
+    $marker = Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$OverlayMarkerName"
+    if ($Kind) { [IO.File]::WriteAllText($marker, $Kind, (New-Object Text.UTF8Encoding($false))) }
+    else {   # nothing else runs the match scripts, so their engine need not lie there
+        foreach ($name in $OverlayMarkerName, 'Jint.dll', 'Acornima.dll') {
+            Remove-Item -LiteralPath (Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$name") -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 # 결산만 after the copy: the marker in, the Yagobi screen files out (the mod carries them inside its DLL as well, so
 # turning 야고비 전부 on again needs nothing from here). 야고비 전부: the marker out.
-function Set-RecapForm([string] $Folder, [bool] $Recap) {
+function Set-RecapForm([string] $Folder, [bool] $Recap, [string] $Kind = '') {
     $plugin = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR'
     $marker = Join-Path $plugin $RecapMarkerName
     if ($Recap) {
-        [IO.File]::WriteAllText($marker, "결산만: 게임 안 시즌 결산만 (야고비 프로그램 없음). 이 파일은 지우지 마세요. 야고비 전부로 바꾸려면 결산 창 ⚙ 설정 › 야고비 전부 켜기.`r`n", (New-Object Text.UTF8Encoding($true)))
-        $live = Join-Path $plugin 'live'
-        if (Test-Path -LiteralPath $live) { Remove-Item -LiteralPath $live -Recurse -Force -ErrorAction SilentlyContinue }
+        [IO.File]::WriteAllText($marker, "$(if ($Kind -eq 'only') { '오버레이만: 게임 안 오버레이만' } elseif ($Kind) { '시즌 결산 + 오버레이: 게임 안 시즌 결산과 오버레이만' } else { '결산만: 게임 안 시즌 결산만' }) (야고비 프로그램 없음). 이 파일은 지우지 마세요. 야고비 전부로 바꾸려면 시작 메뉴의 야고비 설치·관리 › 판 바꾸기.`r`n", (New-Object Text.UTF8Encoding($true)))
+        foreach ($live in @((Join-Path $plugin 'live')) + @(Get-ChildItem -LiteralPath (Join-Path $plugin 'core') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName 'live' })) {
+            if (Test-Path -LiteralPath $live) { Remove-Item -LiteralPath $live -Recurse -Force -ErrorAction SilentlyContinue }
+        }
     }
     elseif (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue }
 }
@@ -221,15 +247,13 @@ function Set-RecapForm([string] $Folder, [bool] $Recap) {
 # game that no longer talks to it). The records in %LOCALAPPDATA%\Yagobi stay, and so does 야고비 설치·관리.
 # rh-v1 (PC 211: the 결산만 auto-update wrote no line in %LOCALAPPDATA%\Yagobi\setup\history.txt): same tab format as YagobiManager History
 function Add-RecapHistory([string] $folder) {
-    $dll = Join-Path $folder 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'
-    $ver = ''
-    try { $ver = ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -split '[+ ]')[0] } catch { }
+    $ver = Get-PackageVersion   # hot-v1: the loader's own number is not 야고비's
     if (-not $ver) { return }
     $dir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Yagobi/setup'
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $file = Join-Path $dir 'history.txt'
     $action = if ($Quiet) { '업데이트' } else { '설치' }
-    $line = (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $ver + "`trecap`t" + $action
+    $line = (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $ver + "`t$(if ($overlayKind -eq 'only') { 'overlay' } elseif ($overlayKind) { 'recap-overlay' } else { 'recap' })`t" + $action
     $lines = @(); if (Test-Path $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
     $lines += $line
     [IO.File]::WriteAllLines($file, [string[]] $lines, (New-Object Text.UTF8Encoding($false)))
@@ -249,6 +273,64 @@ function Remove-YagobiProgram {
         Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
     }
     Write-Host '결산만: 야고비 프로그램은 지웠어요. 기록(Y코인 · 카드 · 기록실)은 그대로 남아서 나중에 야고비 전부를 다시 켜면 이어져요.'
+}
+
+# mgr-fresh-v1 (PC check 12-24): an update from inside 야고비 or FM runs this script from the zip, which carries no
+# 야고비 설치·관리 program, so the old one stayed and '판 바꾸기' there put the old version back. The new version's
+# setup program is fetched from the same release (size and SHA-256 as GitHub lists them) and takes its place.
+# Only where one is installed and older. Never fails the install: on any problem the old one simply stays.
+function Update-Manager([string] $Version, [string] $Api = 'https://api.github.com/repos/YagoBi123/FM27-Season-Recap-KR/releases/tags/v', [string] $Folder) {
+    if ($FromSetup -or $Version -notmatch '^\d+\.\d+\.\d+$') { return }
+    if (-not $Folder) { $Folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi' }
+    $manager = Join-Path $Folder 'Yagobi-Setup.exe'
+    if (-not (Test-Path -LiteralPath $manager -PathType Leaf)) { return }
+    $part = $manager + '.part'
+    try {
+        $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($manager)
+        if ((New-Object Version ($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart)) -ge [Version] $Version) { return }
+        Write-Host '야고비 설치·관리 프로그램도 새 버전으로 바꾸고 있어요.'
+        $web = New-Object Net.WebClient
+        try {
+            $web.Encoding = [Text.Encoding]::UTF8
+            $web.Headers['User-Agent'] = 'Yagobi-Setup'
+            $name = "Yagobi-Setup-v$Version.exe"
+            $asset = @(($web.DownloadString($Api + $Version) | ConvertFrom-Json).assets | Where-Object { $_.name -eq $name }) | Select-Object -First 1
+            if (-not $asset -or $asset.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { throw '릴리스에서 파일을 확인하지 못했어요' }
+            $sha = $Matches[1]
+            $web.Headers['User-Agent'] = 'Yagobi-Setup'
+            $web.DownloadFile($asset.browser_download_url, $part)
+        }
+        finally { $web.Dispose() }
+        if ((Get-Item -LiteralPath $part).Length -ne [long] $asset.size -or (Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash -ne $sha) { throw '받은 파일이 원본과 달라요' }
+        Move-Item -LiteralPath $part -Destination $manager -Force -ErrorAction Stop
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Yagobi'
+        $old = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if ($old -and $old.UninstallString -match 'Yagobi-Setup\.exe') { Set-ItemProperty -LiteralPath $key -Name 'DisplayVersion' -Value $Version }
+        Write-Host "야고비 설치·관리 프로그램: v$Version"
+    }
+    catch {
+        Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+        Write-Host ('야고비 설치·관리 프로그램은 예전 버전 그대로예요: ' + $_.Exception.Message)
+    }
+}
+
+# The version this package builds.
+function Get-PackageVersion {
+    try { if ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj') -Raw) -match '<Version>\s*([\d.]+)') { return $Matches[1] } } catch { }
+    return ''
+}
+
+# rh-v2 (PC 12-24): an update from inside 야고비 left no line in 설치 기록. Same tab format as YagobiManager's History.
+function Add-ZipHistory([string] $Edition, [string] $Dir) {
+    $ver = Get-PackageVersion
+    if (-not $ver) { return }
+    if (-not $Dir) { $Dir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Yagobi/setup' }
+    [void] [IO.Directory]::CreateDirectory($Dir)
+    $file = Join-Path $Dir 'history.txt'
+    $lines = @(); if (Test-Path -LiteralPath $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
+    $action = if ($lines.Count) { '업데이트' } else { '설치' }
+    $lines += (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t$ver`t$Edition`t$action`t"
+    [IO.File]::WriteAllLines($file, [string[]] @($lines | Select-Object -Last 40), (New-Object Text.UTF8Encoding($false)))
 }
 
 function Save-GameFolder([string] $Cache, [string] $Folder) {
@@ -384,10 +466,32 @@ function Receive-VerifiedZip([string] $Uri, [string] $SaveAs, [string] $Algorith
     }
 }
 
+# ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): BepInEx is started by one small file (Doorstop) next to
+# fm.exe. It ships as winhttp.dll, and BepInEx's own help says to rename it to version.dll when that does not work, so both
+# names count here. Other programs also use the name version.dll: only a file that holds Doorstop's settings file name is ours.
+function Test-Doorstop([string] $File) {
+    try {
+        if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $false }
+        $size = (New-Object IO.FileInfo $File).Length
+        if ($size -eq 0 -or $size -gt 4MB) { return $false }
+        $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($File))
+        return $text.IndexOf(('doorstop_config.ini'.ToCharArray() -join "`0"), [StringComparison]::Ordinal) -ge 0   # UTF-16 in the DLL
+    }
+    catch { return $false }
+}
+
+# The name BepInEx's start file has in this game folder (winhttp.dll when there is none yet).
+function Get-LoaderProxy([string] $Folder) {
+    if (Test-Doorstop (Join-Path $Folder 'version.dll')) { return 'version.dll' }
+    return 'winhttp.dll'
+}
+
 function Copy-LoaderFiles([string] $Source, [string] $Destination) {
+    $proxy = Get-LoaderProxy $Destination   # a second start file under the other name is never added
     $filesToCopy = foreach ($file in (Get-ChildItem -LiteralPath $Source -File -Force -Recurse)) {
         $relative = $file.FullName.Substring($Source.Length + 1)
         if ($relative -eq 'changelog.txt') { continue }
+        if ($relative -eq 'winhttp.dll') { $relative = $proxy }
         $target = Join-Path $Destination $relative
         if (Test-Path -LiteralPath $target) {
             if ($relative -eq 'doorstop_config.ini' -and
@@ -398,7 +502,7 @@ function Copy-LoaderFiles([string] $Source, [string] $Destination) {
             }
             continue
         }
-        [pscustomobject]@{ From = $file.FullName; To = $target; IsBootstrap = $relative -eq 'winhttp.dll' }
+        [pscustomobject]@{ From = $file.FullName; To = $target; IsBootstrap = $relative -eq $proxy }
     }
 
     # Copy the proxy last. A retry can reuse files already copied from the verified archive.
@@ -617,6 +721,7 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
         return
     }
     Mark 'step loader-update'
+    $proxy = Get-LoaderProxy $Folder   # ver-proxy-v1: the new loader keeps the name this person uses
     $zip = Join-Path $WorkFolder 'bepinex-update.zip'
     $staged = Join-Path $WorkFolder 'loader-update'
     Receive-VerifiedZip $LoaderUri $zip 'SHA256' $LoaderHash
@@ -629,17 +734,21 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
         $path = Join-Path $Folder "BepInEx/$name"
         if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination (Join-Path $backup $name) }
     }
-    foreach ($name in @('winhttp.dll', 'doorstop_config.ini', '.doorstop_version')) {
+    foreach ($name in (@('winhttp.dll', $proxy, 'doorstop_config.ini', '.doorstop_version') | Select-Object -Unique)) {
         $path = Join-Path $Folder $name
         if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination (Join-Path $backup $name) -Force }
     }
     foreach ($file in (Get-ChildItem -LiteralPath $staged -File -Force -Recurse)) {
         $relative = $file.FullName.Substring($staged.Length + 1)
         if ($relative -eq 'changelog.txt') { continue }
+        if ($relative -eq 'winhttp.dll') { $relative = $proxy }
         $target = Join-Path $Folder $relative
         [void] [IO.Directory]::CreateDirectory((Split-Path -Parent $target))
         Copy-Item -LiteralPath $file.FullName -Destination $target -Force
     }
+    # Both names held a start file: one is enough, the old winhttp.dll is in the backup folder.
+    $second = Join-Path $Folder 'winhttp.dll'
+    if ($proxy -ne 'winhttp.dll' -and (Test-Doorstop $second)) { Remove-Item -LiteralPath $second -Force }
     Write-Host "BepInEx를 be.793으로 바꿨습니다. (예전 파일: $backup)" -ForegroundColor Green
     Write-Host 'FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸립니다. 멈춘 게 아니니 기다려 주세요.' -ForegroundColor Yellow
 }
@@ -667,7 +776,7 @@ function Disable-OtherCopies([string] $Folder, [string] $Keep) {
 
 # Release ZIPs carry the plugin already built in bin/: no build tools are needed then.
 function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Prebuilt, [string] $Name) {
-    $loader = @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/core/BepInEx.Unity.IL2CPP.dll', 'winhttp.dll', 'doorstop_config.ini')
+    $loader = @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/core/BepInEx.Unity.IL2CPP.dll', (Get-LoaderProxy $Folder), 'doorstop_config.ini')
     $fresh = @(Get-MissingFiles $Folder $loader).Count -gt 0
     if ($fresh) { Install-Loader $Folder $WorkFolder }
     if (Get-GameProcess $Folder) {
@@ -686,6 +795,8 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
         $liveTarget = Join-Path $target 'live'
         [void] [IO.Directory]::CreateDirectory($liveTarget)
         foreach ($file in (Get-ChildItem -LiteralPath $live -File)) {
+            # own-live-v1 (PC 12-24): these two ship empty and are filled on the PC (the rating formula in the game, moved records)
+            if ($file.Name -in @('mod-ystatcfg.js', 'mod-unpark.js') -and (Test-Path -LiteralPath (Join-Path $liveTarget $file.Name))) { continue }
             Copy-Item -LiteralPath $file.FullName -Destination $liveTarget -Force
         }
     }
@@ -716,6 +827,146 @@ function Set-QuietConsole([string] $Folder) {
     Write-Host 'BepInEx 검은 로그 창은 꺼 둔 채로 시작해요. (BepInEx\config\BepInEx.cfg 의 [Logging.Console] Enabled 로 바꿀 수 있어요.)'
 }
 
+# hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게"): the plugin SeasonRecapKR.dll is a small loader that stays; the
+# 야고비 itself is core/<version>/YagobiCore.bin. A normal install points core/current.txt at the new one (FM27 off).
+# -StageCore (FM27 may be running): only the core is built and core/next.txt written last; the loader swaps it in at
+# a quiet moment (never in a match), or at the next FM27 start when 'FM 켠 채로 바로 적용' is off.
+function Get-CoreVersion {
+    [xml] $p = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj') -Raw
+    return ([string] ($p.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)).Trim()
+}
+
+# The FM-켠-채 loader is installed: core/current.txt, and SeasonRecapKR.dll is not a one-piece plugin (product
+# "SeasonRecapKR": an older or prebuilt install copied over an earlier hot install). The loader's product is "YagobiLoader".
+function Test-HotLoader([string] $Folder) {
+    $plugin = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR'
+    if (-not (Test-Path -LiteralPath (Join-Path $plugin 'core/current.txt') -PathType Leaf)) { return $false }
+    $dll = Join-Path $plugin 'SeasonRecapKR.dll'
+    if (Test-Path -LiteralPath $dll -PathType Leaf) {
+        try { if ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductName -eq 'SeasonRecapKR') { return $false } } catch { }
+    }
+    return $true
+}
+
+# A one-piece plugin goes in (prebuilt bin\): the core folder of an earlier hot install would only mislead the
+# version readers and the hot path, so it goes.
+function Clear-HotState([string] $Folder) {
+    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR/core'
+    if (Test-Path -LiteralPath $core) { Remove-Item -LiteralPath $core -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+function Remove-Line([string] $File, [string] $Line) {
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return }
+    $keep = @(Get-Content -LiteralPath $File | Where-Object { $_.Trim() -and $_.Trim() -ne $Line })
+    [IO.File]::WriteAllLines($File, [string[]] $keep, (New-Object Text.UTF8Encoding($false)))
+}
+
+function Set-CoreState([string] $Folder, [string] $Version, [bool] $Stage) {
+    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR/core'
+    if (-not (Test-Path -LiteralPath (Join-Path $core "$Version/YagobiCore.bin") -PathType Leaf)) { throw '새 야고비 본체 파일을 찾지 못했습니다.' }
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    # A fresh build of this version: whatever an earlier build of it did is forgotten.
+    Remove-Line (Join-Path $core 'bad.txt') $Version
+    Remove-Line (Join-Path $core 'good.txt') $Version
+    if ($Stage) {
+        [IO.File]::WriteAllText((Join-Path $core 'next.txt'), $Version, $utf8)
+        return
+    }
+    $currentFile = Join-Path $core 'current.txt'
+    $current = if (Test-Path -LiteralPath $currentFile) { (Get-Content -LiteralPath $currentFile -Raw).Trim() } else { '' }
+    if ($current -and $current -ne $Version) { [IO.File]::WriteAllText((Join-Path $core 'previous.txt'), $current, $utf8) }
+    foreach ($name in @('next.txt', 'starting.txt')) { Remove-Item -LiteralPath (Join-Path $core $name) -Force -ErrorAction SilentlyContinue }
+    [IO.File]::WriteAllText($currentFile, $Version, $utf8)
+}
+
+# two-installs-v1 (jacob 12-27): the button pressed while Yagobi was already updating by itself started a second installer, which
+# stopped with a red "install.lock is used by another process". The later one now waits for the first to finish.
+function Open-InstallLock([string] $Path, [int] $Seconds = 900) {
+    $script:WaitedForInstall = $false
+    $until = [DateTime]::UtcNow.AddSeconds($Seconds)
+    while ($true) {
+        try { return [IO.File]::Open($Path, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch {
+            $e = $_.Exception.GetBaseException()
+            # 32 / 33: the file is open in, or locked by, another process. Anything else is a real error.
+            if (-not ($e -is [IO.IOException]) -or (($e.HResult -band 0xFFFF) -ne 32 -and ($e.HResult -band 0xFFFF) -ne 33)) { throw }
+            if ([DateTime]::UtcNow -ge $until) { throw '다른 야고비 설치가 아직 끝나지 않았습니다. 잠시 뒤 다시 실행해 주세요.' }
+            if (-not $script:WaitedForInstall) { $script:WaitedForInstall = $true; Write-Host '다른 야고비 설치가 진행 중입니다. 끝날 때까지 기다립니다.' }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+}
+
+# The install we waited for put in this very version (or, with $Stage, prepared it): nothing is left to do.
+function Test-SameCore([string] $Folder, [string] $Version, [bool] $Stage) {
+    if (-not $script:WaitedForInstall -or -not (Test-HotLoader $Folder)) { return $false }
+    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR/core'
+    if (-not (Test-Path -LiteralPath (Join-Path $core "$Version/YagobiCore.bin") -PathType Leaf)) { return $false }
+    $next = Join-Path $core 'next.txt'
+    if (Test-Path -LiteralPath $next -PathType Leaf) { return ($Stage -and (Get-Content -LiteralPath $next -Raw).Trim() -eq $Version) }
+    return (Get-Content -LiteralPath (Join-Path $core 'current.txt') -Raw).Trim() -eq $Version
+}
+
+function Invoke-Build([string] $Dotnet, [string] $Project, [string] $Folder, [string[]] $Extra) {
+    & $Dotnet build $Project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$Folder" '-p:DeployToGame=true' @Extra | Out-Host
+    $code = $LASTEXITCODE
+    Stop-BuildServers $Dotnet
+    return $code
+}
+
+# Builds the core (and, unless staging, the loader). On some Windows builds .NET SDK 9+ cannot run ("doesn't fully
+# support CET"): the build tool itself stops (not 1 = an ordinary build error), then one more try with SDK 8.
+function Build-Yagobi([string] $Cache, [string] $Work, [string] $Folder, [bool] $Stage) {
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+    $env:DOTNET_NOLOGO = '1'
+    $coreProject = Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj'
+    $loaderProject = Join-Path $PSScriptRoot 'src/YagobiLoader/YagobiLoader.csproj'
+    $dotnet = Get-Sdk $Cache $Work
+    $extra = @("-p:CoreStage=$($Stage.ToString().ToLowerInvariant())")
+    $code = Invoke-Build $dotnet $coreProject $Folder $extra
+    if ($code -ne 0 -and $code -ne 1 -and -not (Test-OldWindows)) {
+        Write-Host '빌드 도구가 이 윈도우에서 실행되지 않았습니다. 다른 버전(.NET SDK 8)으로 다시 시도합니다.' -ForegroundColor Yellow
+        $dotnet = Get-Sdk $Cache $Work $true
+        $code = Invoke-Build $dotnet $coreProject $Folder $extra
+    }
+    if ($code -eq 0 -and -not $Stage) { $code = Invoke-Build $dotnet $loaderProject $Folder @() }
+    if ($code -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요. (CET 관련 오류라면 윈도우 업데이트를 모두 설치한 뒤 다시 실행해 주세요.)' }
+    return $dotnet
+}
+
+# -StageCore: FM27 may be running. Nothing outside core/<version>/ and core/next.txt is touched (the loader, BepInEx,
+# the screens in use and the image decoder stay as they are). Exit 3 = no loader yet: the caller waits for FM27 to
+# close and runs a normal install.
+function Install-CoreStaged([string] $RequestedGame) {
+    $steamGame = Find-SteamGame @(Get-SteamRoots)
+    $folder = Resolve-GameFolder $RequestedGame $steamGame
+    Write-Host "게임 폴더  $folder"
+    if (-not (Test-HotLoader $folder)) { Mark 'noloader'; Write-Host '아직 FM 켠 채 업데이트를 받을 수 없는 설치입니다. FM27을 끈 뒤 설치합니다.'; return 3 }
+    $missing = @(Get-MissingFiles $folder @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/interop/Il2Cppmscorlib.dll'))
+    if ($missing.Count -gt 0) { Mark 'noloader'; return 3 }
+    $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SeasonRecapKR'
+    [void] [IO.Directory]::CreateDirectory($cache)
+    $lock = Open-InstallLock (Join-Path $cache 'install.lock')
+    $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
+    try {
+        if (Test-SameCore $folder (Get-CoreVersion) $true) { Mark 'step done'; Write-Host '다른 설치가 같은 버전을 이미 준비했습니다.' -ForegroundColor Green; return 0 }
+        [void] [IO.Directory]::CreateDirectory($work)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Mark 'step build'
+        Write-Host '새 야고비를 준비하고 있습니다. (FM27은 그대로 두셔도 됩니다)'
+        [void] (Build-Yagobi $cache $work $folder $true)
+        Set-CoreState $folder (Get-CoreVersion) $true
+        Save-GameFolder $cache $folder
+        Mark 'step done'
+        Write-Host '준비 완료. 경기 중이 아닐 때 FM을 끄지 않아도 새 버전으로 바뀝니다.' -ForegroundColor Green
+        return 0
+    }
+    finally {
+        Remove-Item -LiteralPath $work -Force -Recurse -ErrorAction SilentlyContinue
+        $lock.Dispose()
+    }
+}
+
 function Install-SeasonRecap([string] $RequestedGame) {
     if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
         throw '이 설치 파일은 Windows 64비트 FM27 PC판에서 실행하세요.'
@@ -726,7 +977,9 @@ function Install-SeasonRecap([string] $RequestedGame) {
     $folder = Resolve-GameFolder $RequestedGame $steamGame
     Write-Host "게임 폴더  $folder"
     $recap = Get-RecapChoice $folder
-    if ($recap) { Write-Host '설치 형태  게임 안 시즌 결산만 (야고비 프로그램 없이)' }
+    $overlayKind = Get-OverlayChoice $folder $recap
+    $kindName = if ($overlayKind -eq 'only') { '오버레이만' } elseif ($overlayKind) { '시즌 결산 + 오버레이' } else { '게임 안 시즌 결산만' }
+    if ($recap) { Write-Host "설치 형태  $kindName (야고비 프로그램 없이)" }
     Mark 'step start'
     if (Get-GameProcess $folder) {
         Write-Host 'FM27을 종료하면 설치를 시작합니다.'
@@ -735,15 +988,22 @@ function Install-SeasonRecap([string] $RequestedGame) {
 
     $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'SeasonRecapKR'
     [void] [IO.Directory]::CreateDirectory($cache)
-    $lock = [IO.File]::Open((Join-Path $cache 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    $lock = Open-InstallLock (Join-Path $cache 'install.lock')
     $work = Join-Path $cache ("setup-" + [guid]::NewGuid().ToString('N'))
+    $hotBuilt = $false
     try {
+        if ((Test-SameCore $folder (Get-CoreVersion) $false) -and -not $recap) {
+            Mark 'step done'
+            Write-Host '다른 설치가 같은 버전을 이미 끝냈습니다. 더 할 일이 없습니다.' -ForegroundColor Green
+            return
+        }
         [void] [IO.Directory]::CreateDirectory($work)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Update-OldLoader $folder $work
         $prebuilt = Join-Path $PSScriptRoot 'bin'
         if (Test-Path -LiteralPath (Join-Path $prebuilt 'SeasonRecapKR.dll') -PathType Leaf) {
             Install-Prebuilt $folder $work $prebuilt 'SeasonRecapKR'
+            Clear-HotState $folder
         }
         else {
             $project = Join-Path $PSScriptRoot 'src/SeasonReview/SeasonReview.csproj'
@@ -756,38 +1016,30 @@ function Install-SeasonRecap([string] $RequestedGame) {
             if ($core.Count -eq 0 -or $interop.Count -eq 0) { throw '설치 ZIP을 폴더에 모두 풀고 다시 실행해 주세요.' }
             $needsCore = @(Get-MissingFiles $folder $core).Count -gt 0
             $needsBootstrap = (Get-MissingFiles $folder $interop) -and
-                (Get-MissingFiles $folder @('winhttp.dll', 'doorstop_config.ini'))
+                (Get-MissingFiles $folder @((Get-LoaderProxy $folder), 'doorstop_config.ini'))
             if ($needsCore -or $needsBootstrap) { Install-Loader $folder $work }
             Initialize-Game $folder $steamGame $interop
 
-            $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-            $env:DOTNET_NOLOGO = '1'
-            $dotnet = Get-Sdk $cache $work
             if (Get-GameProcess $folder) {
                 Write-Host 'FM27을 종료하면 시즌 결산 파일을 복사합니다.'
                 Wait-ForGameExit $folder
             }
             Mark 'step build'
             Write-Host '시즌 결산 모드를 설치하고 있습니다.'
-            & $dotnet build $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
-            Stop-BuildServers $dotnet
-            # The build tool itself stopped (not an ordinary build error, which ends with 1): on some Windows
-            # builds .NET SDK 9+ cannot run ("doesn't fully support CET"). One more try with SDK 8.
-            if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1 -and -not (Test-OldWindows)) {
-                Write-Host '빌드 도구가 이 윈도우에서 실행되지 않았습니다. 다른 버전(.NET SDK 8)으로 다시 시도합니다.' -ForegroundColor Yellow
-                $dotnet = Get-Sdk $cache $work $true
-                & $dotnet build $project -c Release --nologo -v quiet '-clp:ErrorsOnly;NoSummary' -nodeReuse:false '-p:UseSharedCompilation=false' "-p:GameDir=$folder" '-p:DeployToGame=true' | Out-Host
-                Stop-BuildServers $dotnet
-            }
-            if ($LASTEXITCODE -ne 0) { throw '시즌 결산 빌드에 실패했습니다. 위에 나온 첫 오류를 확인해 주세요. (CET 관련 오류라면 윈도우 업데이트를 모두 설치한 뒤 다시 실행해 주세요.)' }
+            $dotnet = @(Build-Yagobi $cache $work $folder $false) | Select-Object -Last 1
+            Set-CoreState $folder (Get-CoreVersion) $false
+            $hotBuilt = $true
         }
         $plugins = @(
             'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll',
             'BepInEx/plugins/SeasonRecapKR/StbImageSharp.dll'
         )
+        if ($overlayKind) { $plugins += 'BepInEx/plugins/SeasonRecapKR/Jint.dll', 'BepInEx/plugins/SeasonRecapKR/Acornima.dll' }
+        if ($hotBuilt) { $plugins += 'BepInEx/plugins/SeasonRecapKR/core/current.txt' }   # hot-v1: the built core is pointed at
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
         Disable-OtherCopies $folder 'SeasonRecapKR'
-        Set-RecapForm $folder $recap
+        Set-RecapForm $folder $recap $overlayKind
+        Set-OverlayForm $folder $overlayKind
         try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
         if ($recap -and -not $FromSetup) {
@@ -804,6 +1056,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
             try { $made = [bool] (@(Install-Yagobi $folder $sdk $work) | Select-Object -Last 1) } catch { $made = $false; $yagobiError = $_.Exception.Message }
             # The mod is in place, but Yagobi itself was not replaced: say so instead of '설치 완료'.
             if ($yagobiError) { throw $yagobiError }
+            try { Add-ZipHistory 'basic' } catch { }   # rh-v2
             if ($made) { Write-Host '바탕화면과 시작 메뉴에 Yagobi 프로그램을 설치했습니다. FM27을 켜면 자동으로 연결됩니다.' }
             else {
                 try { New-LiveShortcut; Write-Host '바탕화면에 Yagobi 아이콘을 만들었습니다. FM27을 켠 뒤 열면 실시간 대시보드가 나옵니다.' }
@@ -811,8 +1064,10 @@ function Install-SeasonRecap([string] $RequestedGame) {
             }
         }
         Mark 'step done'
-        if ($recap) { Write-Host '설치 완료 (게임 안 시즌 결산만). FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요. 시즌 끝과 시즌 중간에는 저절로 떠요.' -ForegroundColor Green }
+        if ($overlayKind) { Write-Host "설치 완료 ($kindName). FM27에서 경기를 시작하면 정보판이 나와요. Ctrl+F6으로 설정이나 결산을 열어요." -ForegroundColor Green }
+        elseif ($recap) { Write-Host '설치 완료 (게임 안 시즌 결산만). FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요. 시즌 끝과 시즌 중간에는 저절로 떠요.' -ForegroundColor Green }
         else { Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green }
+        Update-Manager (Get-PackageVersion)   # mgr-fresh-v1: last, when everything else is in place
     }
     finally {
         Remove-Item -LiteralPath $work -Force -Recurse -ErrorAction SilentlyContinue
@@ -830,7 +1085,10 @@ if ($MyInvocation.InvocationName -ne '.') {
     }
     catch { $installLog = $null }
     $exitCode = 0
-    try { Install-SeasonRecap $GameDir }
+    try {
+        if ($StageCore) { $exitCode = [int] (@(Install-CoreStaged $GameDir) | Select-Object -Last 1) }
+        else { Install-SeasonRecap $GameDir }
+    }
     catch {
         Write-Host "설치를 완료하지 못했습니다. $($_.Exception.Message)" -ForegroundColor Red
         Mark ('fail ' + ($_.Exception.Message -replace '[\r\n]+', ' '))

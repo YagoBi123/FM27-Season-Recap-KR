@@ -5,6 +5,7 @@
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
   var OX = 20, OY = 143, W = 1240, H = 300, packs = {}, fonts = {};
+  var BARS = 'nova roar road isle facup lcup shield liga copa sce seri coppa sci bund pokal dsc'.split(' ');   // same list as GoalBar.Ids
   var KIND = { goal: 0, special: 1, calm: 2 };
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function ease(e, p) {
@@ -141,7 +142,7 @@
         var yy = y + .5, off = P + (l.x - l0) * S + skew * (base - yy);
         for (x = Math.max(0, Math.floor(off) - 1); x < Math.min(w, off + l.w * S + 2); x++) {
           var c = sample(l.f, g, (x + .5 - off) / gs - .5, (yy - base + l.top * S) / gs - .5);
-          c = clamp((c - .5) * (.8 + .6 * gs) + .5); if (c > a[y * w + x]) a[y * w + x] = c;
+          c = clamp((c - .5) * Math.max(1, .8 + .6 * gs) + .5); if (c > a[y * w + x]) a[y * w + x] = c;
         }
       }
     }
@@ -183,11 +184,11 @@
     function bmp(p) { if (!p) return null; var c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.px, p.w, p.h), 0, 0); return c; }
     function art(name) { return C[name] || (C[name] = bmp(pixels(spec, name, T))); }
     function push(node, i, n, x, y, w, h, img, more) { out.push(Object.assign({ node: node, i: i, n: n, x: x, y: y, w: w, h: h, img: img }, more || {})); }
-    var goalWord = o.word === 'GOAL!', hangul = o.word.length > 1 && o.word.charCodeAt(o.word.length - 2) > 0x1100;
+    var hangul = o.word.length > 1 && o.word.charCodeAt(o.word.length - 2) > 0x1100;
     var face = Object.assign({}, word, { gap: hangul ? word.gh || 0 : word.gap || 0 });
     var mh = word.h * (kind === 2 ? .8 : 1), L = line(spec, face, o.word, word.w, mh);
     spec.nodes.forEach(function (node) {
-      if (node.only && node.only.indexOf(kind) < 0) return;
+      if (node.only && node.only.indexOf(kind) < 0 || node.lang && node.lang !== (o.en ? 'en' : 'ko')) return;
       var a, i, n = o.word.length, name = Array.isArray(node.n) ? node.n[kind] : node.n;
       if (node.k === 's') { if (node.side != null) name = node.n[(node.side === hot) ? 0 : 1]; if (!name) return; push(node, 0, 1, node.x, node.y, node.w || spec.art[name].w, node.h || spec.art[name].h, art(name)); }
       else if (node.k === 'word') {
@@ -204,7 +205,9 @@
         if (node.whole) { a = paint(spec, word.ops, L, 0, n, kind, T, q, word.skew || 0, word.pix && word.pix[hangul ? 1 : 0]); push(node, 0, 1, px + a.x, py - spec.pad, a.uw, a.uh, bmp(a)); return; }
         var made = []; for (i = 0; i < n; i++) if (L.list[i]) { a = paint(spec, word.ops, L, i, i + 1, kind, T, q, word.skew || 0, word.pix && word.pix[hangul ? 1 : 0]); made.push([i, a]); }
         if (node.rev) made.reverse();
-        made.forEach(function (m) { push(node, m[0], n, px + m[1].x, py - spec.pad, m[1].uw, m[1].uh, bmp(m[1])); });
+        made.forEach(function (m) {
+          push(node, m[0], n, px + m[1].x, py - spec.pad, m[1].uw, m[1].uh, bmp(m[1]));
+        });
         if (node.shadow) made.forEach(function (m) { out.splice(0, 0, { node: { k: 's', tr: node.shadow }, i: m[0], n: n, x: px + m[1].x + spec.pad, y: word.floor - 9, w: m[1].uw - spec.pad * 2 + 24, h: 30, img: art('shadow') }); });
       }
       else if (node.k === 'num') {
@@ -217,11 +220,11 @@
           push(node, 0, 1, node.x - a.uw / 2, node.y - a.uh / 2, a.uw, a.uh, bmp(a), { num: on ? j ? 'to' : 'from' : '', box: node.box || sp.h * 1.15 });
         });
       }
-      else if (node.k === 'crest') push(node, 0, 1, node.x - node.d / 2, node.y - node.d / 2, node.d, node.d, o.crest && o.crest[node.side]);
+      else if (node.k === 'crest') push(node, 0, 1, node.x - node.d / 2, node.y - node.d / 2, node.d, node.d, o.crest && o.crest[node.side === 2 ? hot : node.side]);
       else if (node.k === 'mark') (o.marks || []).slice(-3).forEach(function (m, i) {
         push({ k: 's', tr: node.tr, q: node.q }, i, 3, node.x + i * node.step, node.y, spec.art[name].w, spec.art[name].h, art(name), { label: m + '′', lx: node.tx, ls: node.fs * (m.length > 4 ? .62 : m.length > 3 ? .74 : 1), lc: named(spec, node.c, kind, T) });
       });
-      else if (node.k === 'text') push(node, 0, 1, node.x, node.y, 0, 0, null, { label: node.min ? (o.minute || '') + '′' : name === '@head' ? o.head || '' : name, ls: node.fs, lc: named(spec, node.c, kind, T), al: node.al });
+      else if (node.k === 'text') push(node, 0, 1, node.x, node.y, 0, 0, null, { label: node.min ? (o.minute || '') + '′' : name === '@head' ? o.head || '' : name === '@season' ? o.season || '' : name, ls: node.fs, lc: named(spec, node.c, kind, T), al: node.al });
     });
     return out;
   }
@@ -244,15 +247,94 @@
       g.translate(x + e.w / 2 + p.x, y + ox + p.y); g.rotate(p.r * Math.PI / 180); g.scale(p.sx, p.sy);
       var img = e.img; if (e.show >= 0) { var pool = list.filter(function (z) { return z.node === e.node; }); img = pool[(e.show * 3 + e.i * 5 + 1) % pool.length].img; }
       if (img) g.drawImage(img, -e.w / 2, -ox, e.w, e.h);
-      if (e.label) { g.font = '900 ' + e.ls + 'px Pretendard, sans-serif'; g.textBaseline = 'middle'; g.textAlign = e.al || (e.lx != null ? 'center' : 'left'); g.fillStyle = 'rgb(' + e.lc.join() + ')'; g.fillText(e.label, e.lx != null ? -e.w / 2 + e.lx : 0, 2); }
+      if (e.label) { g.font = '900 ' + e.ls + 'px YgLatin,Pretendard, sans-serif'; g.textBaseline = 'middle'; g.textAlign = e.al || (e.lx != null ? 'center' : 'left'); g.fillStyle = 'rgb(' + e.lc.join() + ')'; g.fillText(e.label, e.lx != null ? -e.w / 2 + e.lx : 0, 2); }
       g.restore();
     });
     g.restore();
   }
+  // goal-pair-v1: the scorer and the assister under the plate, as ReportPanel.InFmGoalPair.cs lays them out (a cell is 130 high, the scorer's 676 wide).
+  // o.men: [{name, no, line, crest}] , crest = draw the club's crest instead of the shirt.
+  function pairOf(spec, o, q) {
+    var kind = KIND[o.kind] || 0, T = tints(spec, kind, o.club, o.second), css = function (c) { return 'rgb(' + named(spec, c, kind, T).map(Math.round).join() + ')'; };
+    function bmp(p) { var c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.px, p.w, p.h), 0, 0); return c; }
+    var at = {}; spec.sprites.forEach(function (s) { at[s[0]] = s; });
+    return o.men.map(function (m, i) {
+      var name = i ? 'h' : 'm'; if (kind === 2 && at[name + 'c']) name += 'c';
+      var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302;
+      var cell = { m: m, w: w, x: x, y: spec.y, img: bmp(pixels(spec, name, T)), s: at[name], hole: spec.hole[i], tx: spec.text[i], round: spec.round, big: !i, name: css(spec.ink.name), sub: css(spec.ink.sub) };
+      if (!m.crest) cell.shirt = bmp(pixels(spec, 'shirt', T));
+      return cell;
+    });
+  }
+  function drawPair(g, cells, t, total) {
+    cells.forEach(function (c, i) {
+      var p = clamp((t - 1.2 - i * .2) / .32), a = 1 - Math.pow(1 - p, 3), b = c.hole, d = b[3], x = c.tx, s;
+      if (a <= 0) return;
+      g.save(); g.globalAlpha = a * clamp((total - t) / .2); g.translate(c.x, c.y + (1 - a) * 28);
+      g.fillStyle = '#dfe4ec'; g.beginPath(); if (c.round) g.arc(b[0] + b[2] / 2, b[1] + d / 2, d / 2, 0, 7); else g.rect(b[0], b[1], b[2], d); g.fill();
+      if (c.m.crest) { s = d * .78; g.drawImage(c.m.crest, b[0] + (b[2] - s) / 2, b[1] + (d - s) / 2, s, s); }
+      else {
+        s = d * .94; g.drawImage(c.shirt, b[0] + (b[2] - s) / 2, b[1] + (d - s * .82) / 2 + d * .02, s, s * .82);
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + s * .32 + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.no, b[0] + b[2] / 2, b[1] + d * .47);
+      }
+      g.drawImage(c.img, c.s[3], c.s[4]);
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
+      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
+      g.restore();
+    });
+  }
+  // goal-bar-v1: the 16 leagues and cups are one bar that FM paints anew for every frame. The page asks for that very film (GoalBarFilm.cs) and only shows it.
+  var films = {};
+  function film(id, goal, en, w, still) {
+    var key = [id, goal, en ? 1 : 0, w, still ? 1 : 0].join('-');
+    return films[key] || (films[key] = fetch('/goalbar/' + key).then(function (r) { if (!r.ok) throw new Error('goalbar ' + id); return r.arrayBuffer(); }).then(function (buf) {
+      var len = new DataView(buf).getInt32(3, true), f = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 7, len))); f.pack = new Uint8Array(buf, 7 + len); if (still) delete films[key]; return f;
+    }).catch(function (e) { delete films[key]; throw e; }));
+  }
+  // The frames in turn, unpacked a few ahead: next() puts one more on r.c, false while it is still on its way.
+  function reel(f) {
+    var size = f.w * f.h * 4, c = document.createElement('canvas'), g, from = new Response(f.pack).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader(), px = new ImageData(f.w, f.h), at = 0, ready = [], held = 0, busy = false, r = { n: -1, c: c };
+    c.width = f.w; c.height = f.h; g = c.getContext('2d');
+    function fill() {
+      if (busy || held > size * 4) return; busy = true;
+      r.more = from.read().then(function (v) { busy = false; if (v.done) { held = Infinity; return; } ready.push(v.value); held += v.value.length; if (held < size) return fill() || r.more; fill(); }, function () { held = Infinity; });
+    }
+    r.next = function () {
+      if (held < size) { fill(); return false; }
+      while (at < size) { var top = ready[0]; if (!top) return false; var m = Math.min(top.length, size - at); px.data.set(m < top.length ? top.subarray(0, m) : top, at); at += m; held -= m; if (m < top.length) ready[0] = top.subarray(m); else ready.shift(); }
+      at = 0; r.n++; g.putImageData(px, 0, 0); fill(); return true;
+    };
+    r.stop = function () { held = Infinity; ready = []; from.cancel().catch(function () { }); };
+    return r;
+  }
+  function playBar(canvas, id, o, row) {
+    var still = o.at != null, w = still ? 40 : 70;
+    return film(id, KIND[o.kind] || 0, o.en, w, still).then(function (f) {
+      var g = canvas.getContext('2d'), pair = row && pairOf(row, o, 1.2), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, roll = reel(f), t0 = 0, dead = false, b = f.box, late = f.settle - .35 - 1.2, total = f.n / f.rate;
+      function show(t) {
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, (canvas.width - 1280 * z) / 2, (canvas.height / z / 2 - (pair ? 384 : b[1] + b[3] / 2)) * z);
+        g.drawImage(roll.c, b[0], b[1], b[2], b[3]);
+        var c = f.crests[roll.n] || []; for (var i = 0; i < 2; i++) { var img = o.crest && o.crest[i], d = c[i * 4 + 2]; if (img && c[i * 4 + 3] > .01) { g.globalAlpha = c[i * 4 + 3]; g.drawImage(img, c[i * 4] - d / 2, c[i * 4 + 1] - d / 2, d, d); g.globalAlpha = 1; } }
+        if (pair) drawPair(g, pair, t - late, still ? 99 : total - late);
+      }
+      function first() { return roll.next() ? null : roll.more.then(first); }
+      function step(now) {
+        if (dead || !canvas.isConnected) { roll.stop(); return; }
+        t0 = t0 || now; var t = (now - t0) / 1000, want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
+        while (roll.n < want && roll.next()) moved = true;
+        if (moved) show(roll.n / f.rate);
+        if (t < total) return void requestAnimationFrame(step);
+        roll.stop(); if (o.loop) { roll = reel(f); t0 = 0; requestAnimationFrame(step); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); canvas.dispatchEvent(new Event('goalfxend')); }
+      }
+      return Promise.resolve(first()).then(function () { if (still) { show(9); roll.stop(); } else requestAnimationFrame(step); return { stop: function () { dead = true; }, at: show }; });
+    });
+  }
   // Plays one scene on a canvas. Stops by itself when the canvas leaves the page.
   function play(canvas, id, o) {
-    return load(id).then(function (spec) {
-      var g = canvas.getContext('2d'), z = canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = settle(spec, list), total = o.total || rest + 2.6, dead = false;
+    if (BARS.indexOf(id) >= 0) return load('row-' + id).catch(function () { return null; }).then(function (row) { return playBar(canvas, id, o, o.men && row); });
+    return Promise.all([load(id), o.men ? load('row-' + id).catch(function () { return null; }) : null]).then(function (both) {
+      var spec = both[0], pair = both[1] && pairOf(both[1], o, 1.2), g = canvas.getContext('2d'), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = Math.max(settle(spec, list), pair ? 1.8 : 0), total = o.total || rest + 2.6, dead = false;
       function step(now) {
         if (dead || !canvas.isConnected) return;
         var t = (now - t0) / 1000;
@@ -260,7 +342,7 @@
         if (o.still && t > rest && t < total - .25) { setTimeout(function () { requestAnimationFrame(step); }, 120); return; }
         paintAt(Math.max(0, t)); requestAnimationFrame(step);
       }
-      function paintAt(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, 0, (canvas.height / z / 2 - 322) * z); draw(g, spec, list, t, total); }
+      function paintAt(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, (canvas.width - 1280 * z) / 2, (canvas.height / z / 2 - (pair ? 384 : 322)) * z); draw(g, spec, list, t, total); if (pair) drawPair(g, pair, t, total); }
       if (o.at != null) paintAt(o.at); else requestAnimationFrame(step);
       return { stop: function () { dead = true; }, at: paintAt };
     });
@@ -268,16 +350,24 @@
 
   // ---- coin shop ----
   var SCENES = [
-    { kind: 'goal', word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34' },
-    { kind: 'special', word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'] },
-    { kind: 'calm', word: '실점', home: 3, away: 2, oldHome: 3, oldAway: 1, head: '실점', minute: '90+2' }
-  ], stills = {}, crests = null, crestOf = null, running = [], queue = Promise.resolve();
+    { kind: 'goal', word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34', men: [[9, '득점 선수', '시즌 3호 골'], [8, '도움 선수', '시즌 5호 도움']] },
+    { kind: 'special', word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'], men: [[9, '득점 선수', '시즌 5호 골']] },
+    { kind: 'calm', word: '실점', home: 3, away: 2, oldHome: 3, oldAway: 1, head: '실점', minute: '90+2', men: [[7, '득점 선수', '득점'], [10, '도움 선수', '도움']] }
+  ], EN = { '해트트릭!': 'HAT-TRICK!', '실점': 'CONCEDED', '골 도착': 'GOAL IN', '득점 선수': 'Scorer', '도움 선수': 'Assister', '시즌 3호 골': '3rd goal this season', '시즌 5호 골': '5th goal this season', '시즌 5호 도움': '5th assist this season', '득점': 'Goal', '도움': 'Assist' }, stills = {}, crests = null, crestOf = null, running = [], queue = Promise.resolve();
   // Same rule as GoalFxClub in C#: white letters lie on the club colour, so it is brought down; a white or grey club gets red.
   function clubInk(hex) {
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
     if (top - low < 31 && top > 89) c = [213, 18, 46]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
     function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
     for (var i = 0; i < 16 && lum() > .25; i++) c = c.map(function (v) { return v * .86; });
+    return c;
+  }
+  // 응원 머플러 is dyed as CompArt.Yarn() says: cream reads on it, a white or grey club knits in charcoal, a yellow one in amber
+  function knitInk(hex) {
+    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), i;
+    if (top - Math.min.apply(0, c) < 31 && top > 89) c = [45, 52, 64]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
+    function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
+    for (i = 0; i < 30 && .878 / (lum() + .05) < 5; i++) c = c.map(function (v) { return v * .94; });
     return c;
   }
   function shield(col) {
@@ -296,29 +386,29 @@
     }));
   }
   // Tiles show one still picture, painted once and kept. Only the big preview moves: goal, special goal, conceded, and again.
-  function shop(root, d) {
-    running.forEach(function (r) { r.stop(); }); running = [];
-    var ink = clubInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function shop(root, d, en) {
+    running.forEach(function (r) { r.stop(); }); running = []; films = {};
+    var ours = Y.ourCast(d, en), ink = clubInk(d && d.color), yarn = knitInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var list = [].slice.call(root.querySelectorAll('canvas[data-gx]'));
     if (Object.keys(stills).length > 60) stills = {};
     crestPair(d, ink).then(function (pair) {
       list.forEach(function (c) {
-        var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), h = Math.round(w * (box.height || 120) / (box.width || 240));
+        var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), only = c.hasAttribute('data-gxn'), first = +c.getAttribute('data-gxn') || 0   /* goal-foe-v1: the settings show one look, ours or against */, h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { return Object.assign({ club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, SCENES[n]); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: /^(knit|tifo|tick)$/.test(id) ? yarn : ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m, i) { return { no: s.kind !== 'calm' ? ours.men[i].no : m[0], name: s.kind !== 'calm' && ours.men[i].real ? ours.men[i].n : en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
-          var n = 0, run = null, dead = false;
+          var n = first, run = null, dead = false;
           running.push({ stop: function () { dead = true; if (run) run.stop(); } });
-          c.addEventListener('goalfxend', function () { n = (n + 1) % SCENES.length; setTimeout(next, 350); });
+          c.addEventListener('goalfxend', function () { if (!only) n = (n + 1) % SCENES.length; setTimeout(next, only ? 900 : 350); });
           var next = function () { if (!dead && c.isConnected) play(c, id, Object.assign(look(n), { still: true })).then(function (r) { run = r; if (dead) r.stop(); }, function () { }); };
           next(); return;
         }
-        var key = [id, ink.map(Math.round).join('.'), crestOf, w, h].join('|');
+        var key = [id, c.getAttribute('data-season') || '', ink.map(Math.round).join('.'), crestOf, ours.id, w, h, en ? 'en' : '', first].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;
-          return play(c, id, Object.assign(look(0), { at: 3, total: 9 })).then(function () {
+          return play(c, id, Object.assign(look(first), { at: 3, total: 9 })).then(function () {
             var keep = document.createElement('canvas'); keep.width = w; keep.height = h; keep.getContext('2d').drawImage(c, 0, 0); stills[key] = keep;
             return new Promise(function (r) { setTimeout(r, 16); });
           });

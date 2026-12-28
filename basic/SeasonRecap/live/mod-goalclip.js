@@ -59,8 +59,8 @@
   function put(c) { return tx('readwrite', function (s) { s.put(c); }); }
   function prune() {
     return tx('readwrite', function (s) {
-      var rq = s.index('at').openCursor(null, 'prev'), n = 0;
-      rq.onsuccess = function () { var cur = rq.result; if (!cur) return; var v = cur.value; if (!v.pin && ++n > KEEP) { cur.delete(); var I = idx(); if (I[v.mk]) { I[v.mk]--; if (I[v.mk] <= 0) delete I[v.mk]; idxSet(I); } } cur.continue(); };
+      var rq = s.index('at').openCursor(null, 'prev'), n = [0, 0];   // mvp-clip-v1: goals we let in no longer push ours of the same season out
+      rq.onsuccess = function () { var cur = rq.result; if (!cur) return; var v = cur.value; var us = v.mine === (v.side === 'h') ? 1 : 0; if (!v.pin && !v.gom && ++n[us] > (us ? KEEP : 100)) { cur.delete(); var I = idx(); if (I[v.mk]) { I[v.mk]--; if (I[v.mk] <= 0) delete I[v.mk]; idxSet(I); } } cur.continue(); };
     });
   }
 
@@ -89,7 +89,14 @@
     F.m={ck,mk:rKey(lm),home:lm.home,away:lm.away,date:lm.date,
       mine:lm.mineHome!=null ? !!lm.mineHome : cn(lm.home)===cn(d.club),
       gcSeen:gcSeen || Date.now(),gcRun,gcStart:lm.gcStart || saved?.gcStart || 0,gcFirst:0};
-    notePlay(F.m);
+    notePlay(F.m); if (gcRun) again(d, F.m, gcRun);
+  }
+  // goal-photo-v2: the save was loaded again and the same match is being played anew: the pictures of the game that was given up leave the list
+  function again(d, m, run) {
+    try {
+      var k = Y.careerKey(d, 'gshot'), L = JSON.parse(localStorage.getItem(k) || '[]'), h = cn(m.home), a = cn(m.away), on = day(m.date); if (!Array.isArray(L)) return;
+      var keep = L.filter(function (x) { return x.d !== on || x.h !== h || x.a !== a || x.r === run; }); if (keep.length < L.length) localStorage.setItem(k, JSON.stringify(keep));
+    } catch (e) { }
   }
   function tick(d) {
     var lm = d && d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
@@ -100,19 +107,36 @@
     const m=F.m;
     if (!m || m.ck!==Y.careerKey(d,'')) return;
     var now = Date.now(); if (F.busy || now - F.at < POLL) return; F.at = now; F.busy = true;
-    if (!live) F.tail--;
-    fetch('/api/pitch/clips?on=1&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!live && !--F.tail) films(d, m);
+    fetch('/api/pitch/clips?on=1&pho=' + (Y.popOn && !Y.popOn('gshot') ? 0 : 1) + '&film=' + (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm')) ? 0 : 1) + '&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       F.busy = false; if (!j || F.m!==m) return;
       if (j.m && j.m!==[m.home,m.away,m.date].join('|') || m.gcRun && j.gcRun!==m.gcRun) return;
-      if (j.gcRun && !m.gcRun) { m.gcRun=j.gcRun; m.gcStart=+j.gcStart || 0; }
+      if (j.gcRun && !m.gcRun) { m.gcRun=j.gcRun; m.gcStart=+j.gcStart || 0; again(d, m, m.gcRun); }
       if (j.gcFirst>0 && m.gcFirst!==j.gcFirst) { m.gcFirst=j.gcFirst; notePlay(m); }
       if (j.max != null && j.max < F.since) { F.since = 0; F.at = 0; return; }   // FM started again: ids count from 1
+      callOff(d, m, j);
       (j.clips || []).forEach(function (c) {
         if (!c || m.gcRun && (c.gcRun!==m.gcRun || !(c.id>=m.gcFirst))) return;
         if (c.id > F.since) F.since = c.id;
         keep(d, c);
       });
     }).catch(function () { F.busy = false; });
+  }
+  // goal-photo-v2 (PC 12-27): a goal that was called off keeps neither its clip nor its picture
+  function callOff(d, m, j) {
+    var ids = (j.gone || []).filter(function (i) { return !(m.gone || (m.gone = {}))[i]; }); if (!ids.length || !(m.gcRun || j.gcRun)) return;
+    ids.forEach(function (i) {
+      m.gone[i] = 1;
+      var uid = JSON.stringify([m.ck, m.mk, m.gcRun || j.gcRun, i]);
+      tx('readonly', function (s) { return s.get(uid); }).then(function (r) {
+        if (!r || r.uid !== uid) return;
+        return tx('readwrite', function (s) { s.delete(uid); }).then(function () {
+          var I = idx(); if (I[r.mk]) { I[r.mk]--; if (I[r.mk] <= 0) delete I[r.mk]; idxSet(I); }
+          var n = r.clip && r.clip.pho, k = Y.careerKey(d, 'gshot'); if (!n) return;
+          try { var L = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(L)) localStorage.setItem(k, JSON.stringify(L.filter(function (x) { return x.n !== n; }))); } catch (e) { }
+        });
+      }).catch(function () { delete m.gone[i]; });
+    });
   }
   function keep(d, c) {
     var p = String(c.m || '').split('|'), M = F.m || {}, home = p[0] || M.home, away = p[1] || M.away, date = p.slice(2).join('|') || M.date;
@@ -127,8 +151,29 @@
     var rec = { uid, mk, ck, gcRun, gcStart, gcFirst, gcId, gcSeen:M.gcSeen, at: Date.now(), pin: false, home: cn(home), away: cn(away), date: day(date), mine: mine, side: c.side, min: c.min, hs: c.hs, as: c['as'], clip: c };
     // add() is atomic across windows. A repeated response must not replace a pinned clip.
     return tx('readwrite',s=>s.add(rec)).then(function () {
-      var I = idx(); I[mk] = (I[mk] || 0) + 1; idxSet(I); return prune();
+      var I = idx(); I[mk] = (I[mk] || 0) + 1; idxSet(I); if (c.pho) photo(d, rec, c.pho); return prune();
     }).catch(function () { });
+  }
+
+  // goal-photo-v1: the DLL kept one picture of FM's own screen at this goal; only its name and the score are written here (mod-goalbook shows them)
+  function photo(d, r, name) {
+    var k = Y.careerKey(d, 'gshot'), L; try { L = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { } if (!Array.isArray(L)) L = [];
+    if (L.some(function (x) { return x.n === name; })) return;
+    L.push({ n: String(name), d: r.date, side: r.side, t: String(r.min || ''), hs: r.hs, as: r.as, h: r.home, a: r.away, r: r.gcRun });
+    try { localStorage.setItem(k, JSON.stringify(L.slice(-240))); } catch (e) { }
+  }
+  // goal-film-v1: the match is over, so its goal films become mp4 now
+  function films(d, m) {
+    if (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm'))) return;
+    try {
+      var L = JSON.parse(localStorage.getItem(Y.careerKey(d, 'gshot')) || '[]').filter(function (x) { return x.d === day(m.date) && x.h === cn(m.home) && x.a === cn(m.away); });
+      if (L.length) Y.loadMod('goalfilm', function () { Y.mods.goalfilm.sweep(L.map(function (x) { return x.n; })); }, function () { });
+    } catch (e) { }
+  }
+  // goal-month-v1: one still picture of a clip, at the moment the ball goes in
+  function still(cv, clip) {
+    var C = decode(clip), f = C.fr.find(function (x, i) { return i > 2 && (x.bx <= .012 || x.bx >= .988) && x.by >= .4 && x.by <= .6; }) || C.fr[C.fr.length - 1];
+    if (f) draw(cv.getContext('2d'), C, f.t);
   }
 
   // ── the report's line ───────────────────────────────────────
@@ -356,5 +401,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
 })();

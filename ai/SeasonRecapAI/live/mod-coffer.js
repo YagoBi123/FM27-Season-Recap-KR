@@ -10,7 +10,7 @@
   var Y = window.YG; if (!Y || !Y.mods || Y.mods.coffer) return;
   var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; }
-  function rate() { try { return Y.moneyRate ? Y.moneyRate() || 0 : 0; } catch (e) { return 0; } }
+  function rate() { try { return Y.moneyRate ? Y.moneyRate(Y.state && Y.state.data) || 0 : 0; } catch (e) { return 0; } }
   // £ saves: one decimal up to £100M so the four boxes read the same way (moneyRawD rounds £12.6M to £13M); 원 saves: the app's own 원 text
   function money(v) { if (v == null || isNaN(v)) return '–'; if (Y.moneyRawD && rate()) try { return Y.moneyRawD(v); } catch (e) { } var a = Math.abs(v), s = v < 0 ? '−' : ''; return s + '£' + (a >= 1e6 ? (a >= 1e8 ? Math.round(a / 1e6) : (a / 1e6).toFixed(1)) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); }
   function sg(v) { if (v == null || isNaN(v)) return '–'; var m = money(Math.abs(v)); return (v < 0 ? '−' : v > 0 ? '+' : '') + m; }
@@ -118,7 +118,7 @@
       '@media (max-width:1100px){.cf-row{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-row2{grid-template-columns:1fr}}',
       '.cf-k{background:var(--panel2,rgba(var(--uin24r, 127, 127, 127), .06));border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}',
       '.cf-k>small{display:block;color:var(--muted);font-size:12px;font-weight:600}.cf-k>b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0}',
-      '.cf-k>i{display:block;font-style:normal;color:var(--muted);font-size:12px;line-height:1.45}.cf-l{font-size:12.5px;font-weight:700}',
+      '.cf-k>i{display:block;font-style:normal;color:var(--muted);font-size:12px;line-height:1.45}.cf-l{font-size:13px;font-weight:700}',
       '.cf-ex{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:3px}',
       '.cf-ok{color:var(--ok,var(--uic5_14_1, #3fbf7f))}.cf-bad{color:var(--bad,var(--uic1_13_2, #e5604f))}.cf-warn{color:var(--warn,var(--uic2_16_1, #f5a524))}',
       '.cf-meter{position:relative;height:6px;border-radius:3px;background:var(--line);margin:3px 0 4px;overflow:hidden}.cf-meter i{position:absolute;left:0;top:0;bottom:0;background:currentColor;border-radius:3px}',

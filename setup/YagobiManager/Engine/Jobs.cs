@@ -148,7 +148,7 @@ namespace YagobiManager.Engine
                 Set("prepare", StepState.Active);
                 string package = Path.Combine(Shell.AppFolder, "package");
                 string edition = Editions.Package(_o.Edition);
-                bool recap = _o.Edition == Edition.Recap;
+                bool recap = Editions.Light(_o.Edition);
                 string staging = Path.Combine(Path.GetTempPath(), "yagobi-setup-" + Guid.NewGuid().ToString("N"));
                 // recap-v1: the recap-only edition carries no Yagobi.exe (its files are not even unpacked)
                 if (!recap) Payload.Extract("app.zip", Path.Combine(staging, "app"));
@@ -205,7 +205,7 @@ namespace YagobiManager.Engine
         /// <summary>Step 2: Yagobi.exe's files into Programs\Yagobi (the open window is closed first); true when one was open.</summary>
         private bool CopyApp(string staging)
         {
-            if (_o.Edition == Edition.Recap) { RemoveApp(); Shell.TryDeleteFolder(staging); return false; }
+            if (Editions.Light(_o.Edition)) { RemoveApp(); Shell.TryDeleteFolder(staging); return false; }
             Set("app", StepState.Active);
             if (_o.StageCore && SameTree(Path.Combine(staging, "app"), Shell.AppFolder))
             {
@@ -226,7 +226,7 @@ namespace YagobiManager.Engine
         /// stay, so switching back to 전부 later picks the records up again.</summary>
         private void RemoveApp()
         {
-            Set("app", StepState.Active, "결산만: 야고비 프로그램 없이");
+            Set("app", StepState.Active, "야고비 프로그램 없이");
             int removed = 0;
             if (File.Exists(Shell.AppExe))
             {
@@ -244,9 +244,9 @@ namespace YagobiManager.Engine
                 }
                 foreach (var dir in Directory.GetDirectories(Shell.AppFolder))
                     if (!KeepInRecap(Path.GetFileName(dir))) Shell.TryDeleteFolder(dir);
-                Log("결산만: 야고비 프로그램 파일 " + removed + "개를 지웠어요 (기록은 그대로).");
+                Log("야고비 프로그램 파일 " + removed + "개를 지웠어요 (기록은 그대로).");
             }
-            Set("app", StepState.Skipped, removed > 0 ? "야고비 프로그램은 지움 · 기록은 그대로" : "결산만: 필요 없음");
+            Set("app", StepState.Skipped, removed > 0 ? "야고비 프로그램은 지움 · 기록은 그대로" : "필요 없음");
         }
 
         /// <summary>What stays in Programs\Yagobi for the recap-only edition: this program and the package it installs from.</summary>
@@ -268,7 +268,7 @@ namespace YagobiManager.Engine
             var info = new ProcessStartInfo(ps,
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -GameDir \"" + game + "\" -FromSetup -Quiet -ReplaceLoader " + (_o.ReplaceOldLoader ? "yes" : "no") + (_o.StageCore ? " -StageCore" : "")
                 // recap-v1: the basic script is told which of its two forms to leave (the AI script has no such switch)
-                + (_o.Edition == Edition.Ai ? "" : " -RecapOnly " + (_o.Edition == Edition.Recap ? "on" : "off")))
+                + (_o.Edition == Edition.Ai ? "" : " -RecapOnly " + (Editions.Light(_o.Edition) ? "on" : "off") + " -Overlays " + Editions.Overlays(_o.Edition)))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -353,7 +353,7 @@ namespace YagobiManager.Engine
                         case "sdk": Set("sdk", StepState.Active, ".NET SDK 약 300MB"); break;
                         case "build": Set("mod", StepState.Active, "이 PC의 게임 파일에 맞춰 만드는 중"); break;
                         case "copy": Set("mod", StepState.Active, "파일 복사"); break;
-                        case "done": Set("mod", StepState.Done, "BepInEx\\plugins\\" + Editions.PluginFolder(_o.Edition) + (_o.Edition == Edition.Recap ? " · 결산만" : "")); break;
+                        case "done": Set("mod", StepState.Done, "BepInEx\\plugins\\" + Editions.PluginFolder(_o.Edition) + (Editions.Light(_o.Edition) ? " · " + History.Ko(_o.Edition) : "")); break;
                     }
                     break;
                 case "wait":
@@ -430,7 +430,7 @@ namespace YagobiManager.Engine
             {
                 Shell.TryDelete(Path.Combine(Shell.Desktop, "MOTTA Live.lnk"));
                 Shell.TryDelete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Yagobi.lnk"));
-                if (_o.Edition == Edition.Recap)
+                if (Editions.Light(_o.Edition))
                 {
                     // recap-v1: no program to open, so no Yagobi icons (the season review opens inside FM27 with Ctrl+F6)
                     Shell.TryDelete(Path.Combine(Shell.Desktop, "Yagobi.lnk"));
@@ -480,7 +480,7 @@ namespace YagobiManager.Engine
             catch (Exception e) { Log("앱 목록 등록 실패: " + e.Message); }
 
             History.Add(new HistoryEntry { When = DateTime.Now, Version = Releases.Show(Payload.EditionVersion(_o.Edition)), Edition = _o.Edition, Action = _o.Action, SetupCopy = keep });
-            ReopenApp = reopen && _o.Edition != Edition.Recap;
+            ReopenApp = reopen && !Editions.Light(_o.Edition);
         }
 
         public bool ReopenApp { get; private set; }
@@ -567,10 +567,10 @@ namespace YagobiManager.Engine
         }
 
         /// <summary>unbep-v1 (FM코리아 12-06 "야고비 지웠는데 BepInEx 창이 계속 떠요", jacob "저런것도 다 지워져야"): with 야고비
-        /// gone, a BepInEx that loads nothing else is taken out too (winhttp.dll first, so FM never starts a half loader;
+        /// gone, a BepInEx that loads nothing else is taken out too (its start file first, so FM never starts a half loader;
         /// then doorstop_config.ini, .doorstop_version, its dotnet runtime and the BepInEx folder). Any other plugin or patcher
         /// dll keeps BepInEx for that mod, with only its log window turned off. With records kept, the mod's .json record
-        /// books stay in BepInEx\config (inert without winhttp.dll); a reinstall puts the loader back next to them.</summary>
+        /// books stay in BepInEx\config (inert without the start file); a reinstall puts the loader back next to them.</summary>
         internal static void Loader(string dir, bool keepRecords, List<string> notes)
         {
             string bep = Path.Combine(dir, "BepInEx");
@@ -589,9 +589,11 @@ namespace YagobiManager.Engine
                 { notes.Add("남김: BepInEx (doorstop_config.ini가 다른 로더를 가리켜요)"); return; }
             }
             catch (Exception) { return; }
-            string proxy = Path.Combine(dir, "winhttp.dll");
-            Shell.TryDelete(proxy);
-            if (File.Exists(proxy)) { notes.Add("남음: winhttp.dll · BepInEx (FM27을 끈 뒤 다시 지워 주세요)"); return; }
+            // ver-proxy-v1: winhttp.dll or version.dll, whichever is BepInEx's; another program's file of that name stays.
+            var proxies = Game.LoaderProxies(dir);
+            foreach (var p in proxies) Shell.TryDelete(p);
+            var held = Game.LoaderProxies(dir);
+            if (held.Count > 0) { notes.Add("남음: " + string.Join(" · ", held.Select(Path.GetFileName)) + " · BepInEx (FM27을 끈 뒤 다시 지워 주세요)"); return; }
             Shell.TryDelete(ini);
             Shell.TryDelete(Path.Combine(dir, ".doorstop_version"));
             string runtime = Path.Combine(dir, "dotnet");
@@ -613,7 +615,7 @@ namespace YagobiManager.Engine
                 }
                 try { if (Directory.Exists(cfg) && !Directory.EnumerateFileSystemEntries(cfg).Any()) Shell.TryDeleteFolder(bep); } catch (Exception) { }
             }
-            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서 · winhttp.dll · doorstop · dotnet" + (keepRecords && Directory.Exists(bep) ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
+            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서" + string.Concat(proxies.Select(p => " · " + Path.GetFileName(p))) + " · doorstop · dotnet" + (keepRecords && Directory.Exists(bep) ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
         }
 
         /// <summary>trace-v1: what 야고비 writes outside the game folder, %LOCALAPPDATA%\\Yagobi and the program: 🐞 오류 신고 zips
@@ -785,7 +787,7 @@ namespace YagobiManager.Engine
                 {
                     // unbep-v1: a BepInEx that only 야고비 used should be gone too
                     string bep = Path.Combine(dir, "BepInEx");
-                    if (Directory.Exists(bep) && OtherLoaderMods(bep).Count == 0) file(Path.Combine(dir, "winhttp.dll"));
+                    if (Directory.Exists(bep) && OtherLoaderMods(bep).Count == 0) left.AddRange(Game.LoaderProxies(dir));
                 }
             }
             catch (Exception e) { left.Add("(확인 실패: " + e.Message + ")"); }

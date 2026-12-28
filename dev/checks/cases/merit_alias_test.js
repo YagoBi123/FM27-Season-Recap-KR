@@ -47,7 +47,7 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
     });
     await p.addInitScript(() => {
       localStorage.setItem('yagobi.v6','1'); localStorage.setItem('yagobi.v6.tour','1');
-      localStorage.setItem('yagobi.whatsnew','9.9.9'); localStorage.setItem('yagobi.cid',JSON.stringify({'Test|2026-07-01':'Test (v02)|2026-07-01'}));
+      localStorage.setItem('yagobi.whatsnew','9.9.9'); localStorage.setItem('yagobi.rc.look','now'); localStorage.setItem('yagobi.cid',JSON.stringify({'Test|2026-07-01':'Test (v02)|2026-07-01'}));
     });
     const loc=s=>p.locator(s), chapter=key=>p.evaluate(k=>document.querySelector('#rsubs [data-rv="'+k+'"]').click(),key);
     await p.goto(origin+'/?ydev=1');

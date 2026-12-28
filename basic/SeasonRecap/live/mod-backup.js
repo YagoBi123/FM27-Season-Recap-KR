@@ -405,7 +405,7 @@
     order.sort(function (a, b) { return (b === cur) - (a === cur); });
     var seen = jget(SEA, {}), size = {}; ST.sjKeys().forEach(function (k) { order.forEach(function (c) { var g = groups[c][0]; if (mine(k, { c: g.club !== c ? c : '', club: g.club })) size[c] = (size[c] || 0) + k.length + (get(k) || '').length; }); });
     var h = '<div class="bka-head"><b>⏱ 세이브별 자동 백업</b><span>새 시즌이 시작될 때와 야고비 업데이트 전에 저절로 저장돼요' + (hostOk() ? ' · FM 세이브 폴더 옆 <code>야고비 백업</code>에도 파일로 남아요' : '') + '.</span>'
-      + '<div class="bka-acts"><button type="button" class="diag-go" data-bk="now"' + (cur ? '' : ' disabled') + '>💾 지금 백업</button>' + (hostOk() ? '<button type="button" class="diag-go ghost" data-bk="folder">📂 백업 폴더</button>' : '') + '</div></div>';
+      + '<div class="bka-acts"><button type="button" class="diag-go" data-bk="now"' + (cur ? '' : ' disabled') + '>💾 지금 백업</button>' + (hostOk() ? '<button type="button" class="diag-go ghost" data-bk="folder">📂 백업 폴더</button>' : '') + (d && d.career ? '<button type="button" class="diag-go ghost" data-bk="pick" title="저장 파일 이름이 달라서 따로 쌓인 기록 가운데 이어 쓸 것을 골라요. 지워지는 것은 없어요.">🔀 예전 기록 이어 쓰기</button>' : '') + '</div></div>';
     if (!order.length) h += '<p class="bka-empty">' + (B.fail ? '이 PC에서는 자동 백업을 쓸 수 없어요 (브라우저 저장소가 막혀 있어요). 아래 백업 파일 저장을 써 주세요.' : '아직 자동 백업이 없어요. 세이브를 불러오면 첫 백업이 만들어져요.') + '</p>';
     order.forEach(function (c) {
       var g = groups[c], isCur = c === cur, nm = g[0].club || canon(c).split('|')[0], kb = Math.round((size[c] || 0) * 2 / 1024);
@@ -420,6 +420,7 @@
       var b = e.target.closest('[data-bk]'); if (!b || b.disabled) return;
       var act = b.getAttribute('data-bk'), r = b.closest('.bka-row'), id = r && r.getAttribute('data-id');
       if (act === 'file') return saveFile(id, out);
+      if (act === 'pick') { if (Y.loadMod) Y.loadMod('cidpick', function () { var m = Y.mods && Y.mods.cidpick; if (m) m.open(Y.data()); }); return; }   // cid-pick-v1
       if (act === 'folder') { try { window.chrome.webview.postMessage('bk:open'); } catch (x) { } return; }
       if (act === 'now') { b.disabled = true; snap(Y.data(), 'manual', '직접 백업 · ' + (Y.data().season || ''), function (m) { b.disabled = false; out.className = 'diag-out ' + (m ? 'ok' : 'bad'); out.textContent = m ? '✅ 이 세이브 기록 ' + m.n + '개를 백업했어요.' : '백업하지 못했어요.'; section(box); var o2 = box.querySelector('#bkaOut'); if (o2) { o2.className = out.className; o2.textContent = out.textContent; } }); return; }
       if (act === 'forget') { if (arm !== b) { arm = b; b.textContent = '한 번 더 누르면 정리'; setTimeout(function () { if (arm === b) { arm = null; b.textContent = '🧹 다른 세이브 정리'; } }, 4000); return; } arm = null; b.disabled = true; forget(b.getAttribute('data-c'), out); setTimeout(function () { section(box); }, 400); return; }

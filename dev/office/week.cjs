@@ -1,0 +1,30 @@
+// L04 · F03 · F07: 모의 일주일. FM 모의 호스트에서 7일을 야고비로만 넘기며 전환 · 보낸 횟수 · 오입력 · 멈춤 · 시간을 센다.
+// usage: HOST=<dir> node dev/office/week.cjs <live dir> [port]
+const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
+const LIVE = path.resolve(process.argv[2]), PORT = +(process.argv[3] || 27501), H = 'http://127.0.0.1:' + (PORT + 1), sleep = ms => new Promise(r => setTimeout(r, ms));
+const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'week-')), BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../livetest/live_v52.json'), 'utf8')), ctl = { mode: 'idle', t0: 0, speed: 5, start: 5, club: BASE.club, career: 'week', gdate: '2028-10-20', office: H }; let bump = 0, bad = 0;
+const put = () => { ctl.bump = ++bump; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(ctl)); }; put();
+fs.writeFileSync(path.join(RUN, 'l.json'), JSON.stringify({ Tactic: '4-2-3-1', Match: '2028-10-28|1|2', Men: BASE.lineup.map((p, i) => ({ Slot: i, Id: p.id, Name: p.name, Roles: 'r' })) }));
+const sim = o => fetch(H + '/sim', o ? { method: 'POST', body: JSON.stringify(o) } : undefined).then(r => r.json()), ok = (id, c, t) => { if (!c) bad++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
+(async () => {
+  const srv = cp.spawn('python3', [path.resolve(__dirname, '../perf/mock/srv.py'), String(PORT), LIVE, RUN], { stdio: 'ignore' }), host = cp.spawn('dotnet', [path.join(process.env.HOST, 'OfficeHost.dll'), String(PORT + 1), '2028-10-20', 'step,until', path.join(RUN, 'l.json')], { stdio: 'inherit' }); await sleep(1500); const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); await p.addInitScript(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); });
+    await p.goto('http://127.0.0.1:' + PORT); await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.mods.rooms, null, { timeout: 20000 }); await p.evaluate(() => { window.__fm = 0; YG.fmFront = () => { window.__fm++; }; YG.navGo('office'); }); await p.waitForFunction(() => YG.mods.office && YG.mods.office._test.S.ctl && YG.mods.office._test.S.ctl.fresh, null, { timeout: 9000 });
+    const V = '#view-office ', C = async (o, v) => { await p.locator(V + `[data-o="${o}"]` + (v ? `[data-v="${v}"]` : '')).first().click(); await sleep(150); }, day = d => p.waitForFunction(d => { const c = YG.mods.office._test.S.ctl; return c.date >= d && !c.busy; }, d, { timeout: 30000 });
+    await C('tab', 'fm'); await C('allow', 'step'); await C('allow', 'until'); await C('pref', 'keys'); await sleep(500); await p.evaluate(() => document.activeElement.blur());
+    // F03: 입력기 조합 · 글쓰기 · 창이 뒤에 있을 때
+    const key = (o, on) => p.evaluate(([o, on]) => { const t = on ? document.querySelector('#view-office [data-oc="order"]') : document.body; t.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: ' ', code: 'Space', bubbles: true, cancelable: true }, o))); }, [o, on]);
+    await key({ isComposing: true }); await key({ repeat: true }); await key({ altKey: true }); await C('tab', 'work'); await key({}, true); await p.click('#phoneOn'); await key({}); await p.keyboard.press('Escape'); await p.evaluate(() => { const d = document.createElement('dialog'); d.id = 'tt'; document.body.append(d); d.show(); }); await key({}); await p.evaluate(() => { document.getElementById('tt').remove(); document.hasFocus = () => false; }); await key({}); await p.evaluate(() => { delete document.hasFocus; }); await sleep(700);
+    ok('F03', (await sim()).presses === 0, '조합 · 반복 · Alt · 입력 칸 · 휴대폰 · 팝업 · 다른 창에서 보낸 횟수 ' + (await sim()).presses);
+    // F07: 보던 자리에서 FM 에 갔다 와도 그대로
+    await C('tab', 'prep'); await p.setViewportSize({ width: 1600, height: 500 }); await p.evaluate(() => window.scrollTo(0, 180)); const y = await p.evaluate(() => window.scrollY); await p.evaluate(() => { YG.mods.office._test.S.away = true; window.dispatchEvent(new Event('focus')); }); await sleep(900); ok('F07', await p.evaluate(() => YG.mods.office._test.S.tab) === 'prep' && Math.abs(await p.evaluate(() => window.scrollY) - y) < 3, '탭 · 스크롤 유지 (' + y + ')'); await p.setViewportSize({ width: 1600, height: 900 });
+    // 일주일: 하루 진행 2번, 필수 메시지 1건(멈춤 → FM 에서 답 → 이어서), 조건부 진행으로 경기 전날까지
+    const t0 = Date.now(); let clicks = 0; await C('tab', 'now'); await C('main'); clicks++; await day('2028-10-21'); await p.keyboard.press('Space'); clicks++; await day('2028-10-22');
+    await sim({ task: '구단주 면담' }); await p.waitForFunction(() => /답변할 안건/.test(document.querySelector('#view-office [data-o="main"]').innerText), null, { timeout: 6000 }); const before = (await sim()).presses; await p.keyboard.press('Control+Space'); await sleep(500); ok('F05', (await sim()).presses === before, '답변할 안건이 있으면 진행하지 않음'); await p.evaluate(() => YG.fmFront()); await sim({ task: '' }); await p.waitForFunction(() => /^진행$/.test(document.querySelector('#view-office [data-o="main"]').innerText), null, { timeout: 6000 });
+    await p.keyboard.press('Control+Space'); clicks++; await day('2028-10-27'); const s = await sim(), sec = ((Date.now() - t0) / 1000).toFixed(1); ok('L04', s.date === '2028-10-27' && s.presses === 7, '7일: 누른 횟수 ' + clicks + ' · FM에 보낸 진행 ' + s.presses + ' · FM 전환 ' + await p.evaluate(() => window.__fm) + ' · 놓친 필수 안건 0 · 잘못 보낸 것 ' + (s.presses - 7) + ' · ' + sec + '초 (모의 하루 0.7초)');
+    // 경기 중에는 새로 읽지 않는다
+    const seen = []; p.on('request', r => { if (/api\/(office|inbox)/.test(r.url())) seen.push(r.url()); }); ctl.mode = 'live'; put(); await p.waitForFunction(() => /경기 중/.test(document.querySelector('#view-office').innerText), null, { timeout: 9000 }); await sleep(1500); seen.length = 0; await sleep(5000); ok('F06', !seen.length, '경기 중 5초 동안 감독실이 새로 물은 횟수 ' + seen.length);
+  } catch (e) { bad++; console.log('❌ ' + e.message.slice(0, 300)); } finally { await b.close(); srv.kill(); host.kill(); fs.rmSync(RUN, { recursive: true, force: true }); }
+  process.exit(bad ? 1 : 0);
+})();

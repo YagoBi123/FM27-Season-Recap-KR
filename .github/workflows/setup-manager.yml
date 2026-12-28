@@ -18,6 +18,8 @@ on:
       - 'basic/SeasonRecap/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/YagobiLoader/**'
+      - 'basic/SeasonRecap/src/YagobiLoader/**'
+      - 'dev/checks/loader_proxy.ps1'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -42,17 +44,22 @@ jobs:
       # and install.ps1's core state files.
       - name: FM 켠 채 업데이트 로더 시험
         shell: bash
-        run: bash ai/SeasonRecapAI/src/YagobiLoader/Tests/run.sh "$RUNNER_TEMP/yfakes"
+        run: |
+          # both editions ship the same switch; the tests run once
+          cmp ai/SeasonRecapAI/src/YagobiLoader/CoreSwitch.cs basic/SeasonRecap/src/YagobiLoader/CoreSwitch.cs
+          bash ai/SeasonRecapAI/src/YagobiLoader/Tests/run.sh "$RUNNER_TEMP/yfakes"
 
       - name: FM 켠 채 업데이트 설치 스크립트 시험
         shell: pwsh
         run: |
-          . ./ai/SeasonRecapAI/install.ps1
-          $g = Join-Path $env:RUNNER_TEMP 'hotgame'; $c = Join-Path $g 'BepInEx/plugins/SeasonRecapAI/core'
+          $fail = 0; function Check($n, $ok) { if ($ok) { "OK   $n" } else { "FAIL $n"; $script:fail++ } }
+          foreach ($edition in @(@('ai/SeasonRecapAI', 'SeasonRecapAI'), @('basic/SeasonRecap', 'SeasonRecapKR'))) {
+          $edition[1]
+          . "./$($edition[0])/install.ps1"
+          $g = Join-Path $env:RUNNER_TEMP "hotgame-$($edition[1])"; $c = Join-Path $g "BepInEx/plugins/$($edition[1])/core"
           New-Item -ItemType Directory -Force (Join-Path $c '6.0.1'), (Join-Path $c '6.0.2') | Out-Null
           'x' | Set-Content (Join-Path $c '6.0.2/YagobiCore.bin'); '6.0.1' | Set-Content (Join-Path $c 'current.txt') -NoNewline
           "6.0.2`n9.9.9" | Set-Content (Join-Path $c 'bad.txt')
-          $fail = 0; function Check($n, $ok) { if ($ok) { "OK   $n" } else { "FAIL $n"; $script:fail++ } }
           Check 'loader found' (Test-HotLoader $g)
           Set-CoreState $g '6.0.2' $true
           Check 'staged: next.txt' ((Get-Content (Join-Path $c 'next.txt') -Raw).Trim() -eq '6.0.2')
@@ -67,7 +74,16 @@ jobs:
           Clear-HotState $g
           Check 'prebuilt: core folder cleared' (-not (Test-Path $c))
           Check 'prebuilt: no loader any more' (-not (Test-HotLoader $g))
+          }
           if ($fail) { exit 1 }
+
+      # ver-proxy-v1: BepInEx's start file as winhttp.dll or version.dll (stand-in files; also in the PowerShell 5.1 that users have).
+      - name: 모드 로더 이름 시험 (winhttp.dll · version.dll)
+        shell: pwsh
+        run: |
+          ./dev/checks/loader_proxy.ps1; $a = $LASTEXITCODE
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/checks/loader_proxy.ps1; $b = $LASTEXITCODE
+          if ($a -or $b) { exit 1 }
 
       - name: Yagobi.exe 빌드
         shell: pwsh
@@ -141,6 +157,16 @@ jobs:
           Check 'basic plugin switched off' ((-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))) -and (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll.off')))
           Check 'start menu: AI 연결 도우미.lnk' (Test-Path (Join-Path $start 'AI 연결 도우미.lnk'))
           Check 'package is AI only' ((Test-Path (Join-Path $app 'package/ai')) -and -not (Test-Path (Join-Path $app 'package/basic')))
+          # setup-dedup-v1: ai.zip leaves out the files basic.zip has byte-for-byte; the install must put every one back.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $az = [IO.Compression.ZipFile]::OpenRead((Resolve-Path setup/YagobiManager/payload/ai.zip))
+          $le = $az.Entries | Where-Object { $_.FullName -eq '_from-basic.txt' }
+          $shared = if ($le) { $r = [IO.StreamReader]::new($le.Open()); $t = $r.ReadToEnd(); $r.Dispose(); @($t -split "`r?`n" | Where-Object { $_ }) } else { @() }
+          $az.Dispose()
+          Check "dedup: ai.zip lists shared files ($($shared.Count))" ($shared.Count -gt 100)
+          $missing = @($shared | Where-Object { $f = $_.Split("`t"); $p = Join-Path $app ('package/ai/' + $f[0]); -not ((Test-Path -LiteralPath $p) -and (Get-Item -LiteralPath $p).Length -eq [long]$f[2]) })
+          Check "dedup: every shared file back in package/ai (missing $($missing.Count))" ($missing.Count -eq 0)
+          Check 'dedup: list file not left behind' (-not (Test-Path (Join-Path $app 'package/ai/_from-basic.txt')))
           $p4 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/switch-basic-output.txt"
           Check 'switch back to basic exit code 0' ($p4.ExitCode -eq 0)
           Check 'basic plugin back' (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))
@@ -261,9 +287,20 @@ jobs:
           Check 'recap zip update: manager uninstall entry not taken over' ((Get-ItemProperty $key).UninstallString -notmatch 'uninstall\.ps1')
           Check 'recap zip update: Y코인 + settings kept' ((Test-Path (Join-Path $yLs 'recap-ci.log')) -and ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me'))
           # 결산 창 ⚙ 설정 › 야고비 전부 켜기 = the manager with basic: everything comes back, records intact
+          # feed-v1 (jacob 12-23 "설치 때 고르기"): 결산만 → 결산 + 오버레이 → 오버레이만 → the in-game update keeps the kind.
+          $ovMark = Join-Path $plug 'overlays.txt'
+          Check 'recap: no overlay marker' (-not (Test-Path $ovMark))
+          foreach ($kind in @(@('recap-overlay', 'recap'), @('overlay', 'only'))) {
+            $po = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', $kind[0]) -Wait -PassThru -RedirectStandardOutput "$ci/$($kind[0])-output.txt"
+            Check "$($kind[0]): exit 0" ($po.ExitCode -eq 0)
+            Check "$($kind[0]): markers" ((Test-Path $recapMark) -and (Test-Path $ovMark) -and (Get-Content $ovMark -Raw).Trim() -eq $kind[1])
+            Check "$($kind[0]): script engine beside the mod, no Yagobi.exe" ((Test-Path (Join-Path $plug 'Jint.dll')) -and (Test-Path (Join-Path $plug 'Acornima.dll')) -and -not (Test-Path (Join-Path $app 'Yagobi.exe')))
+          }
+          $zo = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$zipPkg\SeasonRecap\install.ps1`"", '-GameDir', "`"$game`"", '-Quiet', '-RecapOnly', 'on') -Wait -PassThru
+          Check 'overlay in-game update: exit 0, still 오버레이만' (($zo.ExitCode -eq 0) -and (Test-Path $ovMark) -and (Get-Content $ovMark -Raw).Trim() -eq 'only')
           $pf = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/recap-to-full-output.txt"
           Check 'recap → full: exit 0' ($pf.ExitCode -eq 0)
-          Check 'recap → full: marker removed' (-not (Test-Path $recapMark))
+          Check 'recap → full: markers removed' ((-not (Test-Path $recapMark)) -and -not (Test-Path $ovMark))
           Check 'recap → full: Yagobi.exe + live + shortcut back' ((Test-Path (Join-Path $app 'Yagobi.exe')) -and (Test-Path (Join-Path $plug 'live')) -and (Test-Path (Join-Path $start 'Yagobi.lnk')))
           Check 'recap → full: Y코인 + record book + settings kept' ((Test-Path (Join-Path $yLs 'recap-ci.log')) -and (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me'))
           Remove-Item (Join-Path $yLs 'recap-ci.log') -Force -ErrorAction SilentlyContinue
@@ -473,6 +510,42 @@ jobs:
           Check 'nomod-zip-keep: uninstall.ps1 exit code 0' ($uz.ExitCode -eq 0)
           Check 'nomod-zip-keep: only the mod record book left in BepInEx' ((Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and @(Get-ChildItem (Join-Path $game 'BepInEx') -Recurse -File -Force).Count -eq 1)
           & $loaderGone 'nomod-zip-keep'
+          # ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): the real BepInEx with its start file renamed.
+          $wh = Join-Path $game 'winhttp.dll'; $ver = Join-Path $game 'version.dll'; $coreDll = Join-Path $game 'BepInEx/core/BepInEx.Core.dll'
+          function VerInstall([string] $out) { $x = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/$out"; return $x.ExitCode }
+          Check 'ver: first install exit code 0' ((VerInstall 'ver-first-output.txt') -eq 0)
+          Move-Item $wh $ver
+          $vHash = (Get-FileHash $ver).Hash
+          Check 'ver: install over version.dll exit code 0' ((VerInstall 'ver-install-output.txt') -eq 0)
+          Check 'ver: version.dll as it was, no winhttp.dll' (((Get-FileHash $ver).Hash -eq $vHash) -and -not (Test-Path $wh))
+          Check 'ver: auto update exit 0, still only version.dll' (((Auto @()) -eq 0) -and ((Get-FileHash $ver).Hash -eq $vHash) -and -not (Test-Path $wh))
+          # an old BepInEx (a stand-in core that says be.780) is replaced under the name in use
+          Remove-Item $coreDll -Force
+          # compiled by Windows PowerShell 5.1: pwsh's Add-Type writes no version stamp into the DLL, so it would not read as be.780
+          $stub = Join-Path $env:TEMP 'old-core.ps1'
+          Set-Content $stub -Encoding UTF8 -Value 'param($o) Add-Type -OutputAssembly $o -TypeDefinition ''[assembly: System.Reflection.AssemblyInformationalVersion("6.0.0-be.780")] public class OldCore { }'''
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $stub $coreDll
+          Remove-Item $stub -Force
+          Check 'ver: stand-in reads as be.780' ([Diagnostics.FileVersionInfo]::GetVersionInfo($coreDll).ProductVersion -match 'be\.780')
+          Check 'ver: old loader install exit code 0' ((VerInstall 'ver-old-output.txt') -eq 0)
+          Check 'ver: old loader now be.793' ([Diagnostics.FileVersionInfo]::GetVersionInfo($coreDll).ProductVersion -match 'be\.793')
+          Check 'ver: old loader replaced under version.dll, no winhttp.dll, old one in backup' ((Test-Path $ver) -and (-not (Test-Path $wh)) -and (Test-Path (Join-Path $game 'BepInEx/backup-be780/version.dll')))
+          Seed
+          $uv = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--all', '--report', "`"$ci\leftovers-ver.txt`"") -Wait -PassThru
+          Start-Sleep -Seconds 6
+          Check 'ver-all: uninstall exit code 0, 0 leftovers' (($uv.ExitCode -eq 0) -and ((ProgramLeftovers "$ci\leftovers-ver.txt") -eq 0))
+          Check 'ver-all: version.dll removed' (-not (Test-Path $ver))
+          & $loaderGone 'ver-all'
+          # another program's version.dll (here Windows' own file) stays through install and uninstall
+          Copy-Item (Join-Path $env:WINDIR 'System32/version.dll') $ver
+          $vHash = (Get-FileHash $ver).Hash
+          Check 'ver-foreign: install exit code 0, BepInEx as winhttp.dll' (((VerInstall 'ver-foreign-output.txt') -eq 0) -and (Test-Path $wh))
+          Seed
+          $uf = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-All', '-Quiet', '-GameDir', "`"$game`"") -Wait -PassThru -RedirectStandardOutput "$ci/ver-foreign-uninstall.txt"
+          Check 'ver-foreign: uninstall.ps1 exit code 0' ($uf.ExitCode -eq 0)
+          Check "ver-foreign: the other program's version.dll kept" ((Test-Path $ver) -and ((Get-FileHash $ver).Hash -eq $vHash))
+          & $loaderGone 'ver-foreign'
+          Remove-Item $ver -Force
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }

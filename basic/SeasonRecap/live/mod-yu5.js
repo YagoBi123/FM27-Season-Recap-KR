@@ -39,7 +39,7 @@ css(`
       --yp-h1:color-mix(in srgb,var(--yp-bg) 89%,var(--yp-a));--yp-h2:color-mix(in srgb,var(--yp-bg) 76%,var(--yp-a));
       --yp-h3:color-mix(in srgb,var(--yp-bg) 61%,var(--yp-a));--yp-h4:color-mix(in srgb,var(--yp-bg) 18%,var(--yp-a));
       --yp-h5:color-mix(in srgb,var(--yp-a) 78%,white);
-      font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;
+      font-family:YgLatin,Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;
       font-size:13px;line-height:1.38;min-width:0;color:var(--yp-fg)
     }
     html[data-uiskin="claude-classic"]:not([data-theme="light"]) .yu5-pro{
@@ -152,7 +152,7 @@ const date = day(g.date), opp = clean(g.opp);
     const matches = Array.from(sched.values()).sort((a,b) => a.date.localeCompare(b.date));
     for (let i = matches.length - 1; i >= 0; --i) {
       const t = matches[i];
-      const lg = t.league !== false && !/컵|cup|trophy|shield|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(t.comp || '');
+      const lg = t.league !== false && !/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|shield|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(t.comp || '');
       for (const [k,x] of t.line) {
         if (!byId.has(k)) byId.set(k, new Array(matches.length));
         byId.get(k)[i] = x.r;
@@ -188,7 +188,7 @@ const date = day(g.date), opp = clean(g.opp);
     }
     return Array.from(compact.toUpperCase()).slice(0,3).join('');
   }
-  let collapsed = false, expanded = false, regulars = false;
+  let collapsed = false, expanded = false, regulars = false, span = 8;   // span: 8 = the last eight matches, 0 = the whole season (tabs-49-v1: one rating table, two lengths)
   const meanOf = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : null;
   function formTrace(series, ref, lo, hi) {
     const x = i => 4 + 80 * i / (series.length - 1);
@@ -255,9 +255,13 @@ const date = day(g.date), opp = clean(g.opp);
       '<i class="yu5-t' + (i+1) + '"></i>' + t).join('') + '<i class="yu5-na"></i>평점 없음</span>';
     const filter = starters.length > 0 && starters.length < all.length
       ? '<button type="button" class="yu5-fcut" title="시즌 출전 시간 450분 이상인 선수만 보기" aria-pressed="' + active + '">450분 이상</button>' : '';
+    const seg = '<span class="yu5-fseg" role="group" aria-label="기간">' + [[8,'최근 ' + recent.length + '경기'],[0,'시즌 전체']].map(x =>
+      '<button type="button" class="yu5-fspan" data-span="' + x[0] + '" aria-pressed="' + (span === x[0]) + '">' + x[1] + '</button>').join('') + '</span>';
+    if (!span) return '<details class="card yu5-form yu5-pro"' + (collapsed ? '' : ' open') + '><summary>' +
+      proHead('선수단 폼','시즌 전체 평점','<span class="yu5-fop"></span>') + '</summary><div class="yu5-fmeta">' + seg + '<span>경기 이름을 누르면 경기 리포트가 열려요</span></div><div class="yu5-fall">' + Y.modPiece('deep','grass',[d,true]) + '</div></details>';
     return '<details class="card yu5-form yu5-pro"' + (collapsed ? '' : ' open') + '><summary>' +
       proHead('선수단 폼','최근 ' + recent.length + '경기 폼',key + '<span class="yu5-fop"></span>') + '</summary>' +
-      '<div class="yu5-fmeta">' + filter + '<span>선수　<b>' + list.length + '명</b></span>' +
+      '<div class="yu5-fmeta">' + seg + filter + '<span>선수　<b>' + list.length + '명</b></span>' +
       (base == null ? '' : '<span>시즌 평균 평점　<b>' + base.toFixed(2) + '</b>' + (refs.length < list.length ? ' (' + refs.length + '명)' : '') + '</span>') +
       '<span>이전 → 최근　·　H 홈　A 원정</span></div>' +
       '<div role="table" aria-label="선수별 최근 경기 평점" style="--yu5-count:' + recent.length + '">' +
@@ -273,9 +277,17 @@ const date = day(g.date), opp = clean(g.opp);
     if (ev.target.matches?.('.yu5-form') && ev.target.isConnected) collapsed = !ev.target.open;
   }, true);
   document.addEventListener('click', ev => {
-    const btn = ev.target.closest?.('.yu5-form :is(.yu5-fmore,.yu5-fcut)');
+    const btn = ev.target.closest?.('.yu5-form :is(.yu5-fmore,.yu5-fcut,.yu5-fspan)');
     if (!btn) return;
     const card = btn.closest('.yu5-form');
+    if (btn.classList.contains('yu5-fspan')) {
+      if (!Y.state?.data || Y.matchOn?.()) return;
+      span = +btn.dataset.span; collapsed = false;
+      const host = card.parentNode;
+      card.outerHTML = grid(Y.state.data);
+      host.querySelector('.yu5-fspan[data-span="' + span + '"]')?.focus({preventScroll:true});
+      return;
+    }
     if (btn.classList.contains('yu5-fcut')) {
       if (!Y.state?.data || Y.matchOn?.()) return;
       regulars = btn.getAttribute('aria-pressed') !== 'true';
@@ -309,6 +321,10 @@ const date = day(g.date), opp = clean(g.opp);
     .yu5-form .yu5-frow button,.yu5-form .yu5-fmore,.yu5-form .yu5-fcut{padding:0;min-height:0;white-space:normal;line-height:1.38;background:none;border:none;box-shadow:none;border-radius:0;color:var(--yp-fg);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;overflow-wrap:anywhere;text-align:left}
     .yu5-form .yu5-fmore{color:var(--yp-t);font-size:11px;margin-left:16px}
     .yu5-form .yu5-fcut{padding:4px 10px;font-size:11px;border:1px solid var(--yp-l)}
+    .yu5-form .yu5-fseg{display:inline-flex;border:1px solid var(--yp-l);border-radius:6px;overflow:hidden}
+    .yu5-form .yu5-fseg button{padding:5px 12px;min-height:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--yp-m);font-size:12px;font-weight:700}
+    .yu5-form .yu5-fseg button[aria-pressed=true]{background:color-mix(in srgb,var(--yp-a) 18%,transparent);color:var(--yp-fg)}
+    .yu5-form .yu5-fall{padding:12px 16px 16px}
     .yu5-form .yu5-fcut[aria-pressed=true]{border-color:var(--yp-t);color:var(--yp-t);background:color-mix(in srgb,var(--yp-a) 10%,transparent)}
     .yu5-form .yu5-frow button:hover,.yu5-form .yu5-fmore:hover,.yu5-form .yu5-fcut:hover{text-decoration:underline}
     .yu5-form .yu5-fmin{padding-right:10px;color:var(--yp-m)}
@@ -837,7 +853,7 @@ const date = day(g.date), opp = clean(g.opp);
     .yu5-training .yu5-tday[aria-current] { box-shadow:inset 0 0 0 1px var(--yp-a); background:color-mix(in srgb,var(--yp-a) 5%,transparent) }
     .yu5-training .yu5-ttrack { display:flex; justify-content:center; align-items:flex-end; height:var(--yu5-bar) }
     .yu5-training .yu5-ttrack i { display:block; width:44%; max-width:52px; position:relative; background:var(--yu5-trfill); font-style:normal }
-    .yu5-training .yu5-ttrack b { position:absolute; inset:auto 0 calc(100% + 4px); background:var(--yp-bg); text-align:center; color:var(--yp-fg); font-size:13px; font-weight:800; line-height:1.3; z-index:2 }
+    .yu5-training .yu5-ttrack b { position:absolute; inset:auto -12px calc(100% + 4px); white-space:nowrap; background:var(--yp-bg); text-align:center; color:var(--yp-fg); font-size:13px; font-weight:800; line-height:1.3; z-index:2 }
     .yu5-training .yu5-trdate { display:block; margin:8px 0 4px; font-size:11px; color:var(--yp-m); font-weight:600 }
     .yu5-training .yu5-tday[aria-current] .yu5-trdate,.yu5-training .yu5-tgame b { color:var(--yp-t) }
     .yu5-training .yu5-tpast .yu5-ttrack i { opacity:.72 }
@@ -901,7 +917,7 @@ const date = day(g.date), opp = clean(g.opp);
         : d.club && Y.teamLogo ? Y.teamLogo(d, d.club, 'yu5-acrest') : '';
       return { badge, name: g.pid || d.club, target: plain(target).replace(/까지$/, ''), left: rem ? plain(rem[1]) + ' 남음' : '' };
     }
-    const cards = list.map(g => {
+    const cards = list.map((g, at) => {
       const ok = g.st === 'ok', fail = g.st === 'fail', settled = closed(g);
       const fraction = ok ? 1 : fail ? null : ratio(g);
       const mile = g.src === 'mile' && g.html ? milestone(g) : null;
@@ -914,7 +930,8 @@ const date = day(g.date), opp = clean(g.opp);
       const action = g.act && /^data-[a-z]+="[\w-]+"$/.test(g.act[1])
         ? '<button type="button" class="ghost" ' + g.act[1] + '>' + esc(text(g.act[0])) + '</button>' : '';
       const link = g.pid && !action;
-      const top = '<span class="yu5-atop">' + (mile?.badge || '') + '<b>' + esc(name) + '</b><small>' + esc(type) + '</small></span>';
+      const face = at < 3 && fraction != null && !settled && g.pid && Y.faceHtml ? '<span class="yu5-aface">' + Y.faceHtml(g.puid, g.pid) + '</span>' : '';   // ach-near-v1
+      const top = '<span class="yu5-atop">' + face + (mile?.badge || '') + '<b>' + esc(name) + '</b><small>' + esc(type) + '</small></span>';
       const title = detail && detail !== info && !link
         ? '<details><summary>' + top + '</summary><div>' + esc(detail) + '</div></details>' : top;
       const readout = '<span class="yu5-aread">' + meta.map(v => '<span>' + esc(v) + '</span>').join('') + '</span>';
@@ -922,7 +939,7 @@ const date = day(g.date), opp = clean(g.opp);
       const percent = fraction == null ? '' : '<strong>' + Math.min(fraction < 1 ? 99 : 100, Math.round(fraction * 100)) + '%</strong>';
       const bar = fraction == null ? '' : '<span aria-hidden="true" class="yu5-abar"><i style="width:' + (fraction * 100) + '%"></i>'
         + (settled ? '' : mark) + '</span>';
-      return '<div role="listitem">' + (link ? '<button type="button" data-pid="' + esc(g.pid) + '"' + (validId(g.puid) ? ' data-puid="' + esc(g.puid) + '"' : '') : '<div')
+      return '<div role="listitem"' + (at < 3 && fraction != null && !settled ? ' class="yu5-near"' : '') + '>' + (link ? '<button type="button" data-pid="' + esc(g.pid) + '"' + (validId(g.puid) ? ' data-puid="' + esc(g.puid) + '"' : '') : '<div')
         + ' class="yu5-acard' + (settled ? ' yu5-aend' : '') + (ok ? ' yu5-aok' : fail || g.st === 'risk' ? ' yu5-awarn' : '') + '">'
         + title + '<span class="yu5-aline">' + readout + right + percent + action + '</span>' + bar + (link ? '</button>' : '</div>') + '</div>';
     });
@@ -952,8 +969,8 @@ const date = day(g.date), opp = clean(g.opp);
     .yu5-ach button.yu5-acard:hover,.yu5-ach .yu5-acard:focus-within,.yu5-ach .yu5-acard:has(summary:hover){border-color:var(--yp-a)}
     .yu5-ach .yu5-atop,.yu5-ach .yu5-aline{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
     .yu5-ach .yu5-acrest{object-fit:contain;width:20px;height:20px}
-    .yu5-ach .yu5-ano{font-size:11px;color:var(--yp-m);padding-right:8px;border-right:1px solid var(--yp-l);font-weight:600}
-    .yu5-ach .yu5-atop b{font-size:13px;font-weight:800;flex:1}
+    .yu5-ach .yu5-ano{white-space:nowrap;flex:none;font-size:11px;color:var(--yp-m);padding-right:8px;border-right:1px solid var(--yp-l);font-weight:600}
+    .yu5-ach .yu5-atop b{font-size:13px;font-weight:800;flex:1;word-break:keep-all}.yu5-ach .yu5-atop:has(.yu5-aface) small{display:none}
     .yu5-ach .yu5-acard small{color:var(--yp-m);font-size:11px;font-weight:400;flex:none}
     .yu5-ach .yu5-aread{display:flex;align-items:baseline;gap:4px 8px;flex:1;flex-wrap:wrap;min-width:0;color:var(--yp-m);font-size:11px}
     .yu5-ach .yu5-aread span:first-child{font-size:13px;font-weight:600;color:var(--yp-fg)}

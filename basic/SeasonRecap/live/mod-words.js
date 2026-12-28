@@ -42,7 +42,7 @@
     return String(t).replace(/\{([a-zA-Z0-9]+)(?::([^/}]*)\/([^}]*))?\}/g, function (m, k, a, b) {
       var v = V[k]; if (v == null) return m; v = String(v);
       return (raw ? v : esc(v)) + (a != null ? jo(v, a, b) : '');
-    });
+    }).replace(/(\d+-\d*[036])로(?=[\s,])/g, '$1으로');   // sc-ro-v1: '1-0로 졌어요' → '1-0으로'
   }
   // one line in one call: say({chan, id, tags, seed}, list, vars, raw)
   function say(o, list, V, raw) { return fill(picker(o)(list), V, raw); }

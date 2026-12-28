@@ -35,6 +35,7 @@ function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 
     c.textContent = ''
       // tool row: AI bar (small) · look picker · 크게 보기, right of the page tabs
       + '.paper.np2 .np2-tools{position:absolute;right:14px;top:10px;z-index:3;display:flex;align-items:center;gap:6px}'
+      + '.paper.np2:not(:has(.bk-tabs)){padding-top:50px}'   // np2-solo-v1 (night check 12-28): a one-page paper has no tab row, so the look picker lay on the masthead's right box
       + '.pp-ov .paper.np2 .np2-tools{right:58px}.paper.np2>.pp-zoom{display:none}.paper.np2 .np2-tools .pp-zoom{position:static;display:inline-block;white-space:nowrap}'
       + '.paper.np2 .book .bk-tabs{margin-top:36px}'   // np2-row-v1 (jacob 12-11: AI 칩 · 모양 고르기가 탭 줄을 덮고 지난 호가 밀림): the tools get their own row above the tabs
       + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:360px;min-height:0;flex-wrap:nowrap;white-space:nowrap;/* ai-bar-one-v1: one line, never drops onto the tab row */background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
@@ -60,7 +61,7 @@ function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 
       + '.np2-mom div{min-width:0}.np2-mom i{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--uic1_10_2, #b3261e)}'
       + '.np2-mom b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np2-mom small{font-size:12px;color:var(--uin18, #5b5246)}'
       + '.np2-rt{font-size:21px;font-weight:900;color:#fff;border-radius:6px;padding:3px 10px;font-variant-numeric:tabular-nums;background:var(--uic5_10_1, #1f7a4d)}.np2-rt.m{background:var(--uic3_11_1, #7a6a1f)}'
-      + '.np2-tape{display:none}.paper.np2-tab .np2-tape{display:flex;gap:2px;margin:-6px 0 12px}.np2-tape span{flex:1;min-width:0;text-align:center;font-size:11.5px;font-weight:800;color:#fff;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}'
+      + '.np2-tape{display:none}.paper.np2-tab .np2-tape{display:flex;gap:2px;margin:-6px 0 12px}.np2-tape span{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:800;color:#fff;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}'
       // ③ numbers box
       + '.paper aside.pp-box.np2b{display:flex;flex-direction:column;gap:10px}.paper aside.pp-box.np2b div{display:block;border:0;padding:0;margin:0;flex-direction:row}.paper aside.pp-box.np2b b{font-size:13px}.paper aside.pp-box.np2b span{font-size:12px}'
       + '.paper aside.pp-box.np2b .np2-k2{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.paper aside.pp-box.np2b .np2-k2>div{border:1px solid rgba(0,0,0,.18);padding:7px 4px;text-align:center}'
@@ -73,16 +74,16 @@ function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 
       + '.paper aside.pp-box.np2b .np2-bw{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.paper aside.pp-box.np2b .np2-bw>div{padding:6px 8px;font-size:12px}.paper aside.pp-box.np2b .np2-bw small{display:block;color:#5b5246;font-size:11.5px}.paper aside.pp-box.np2b .np2-bw b{display:block;font-size:13px;word-break:keep-all}'
       + '.paper aside.pp-box.np2b .np2-bw .np2-g{background:rgba(31,122,77,.12);border-left:3px solid #1f7a4d}.paper aside.pp-box.np2b .np2-bw .np2-x{background:rgba(179,38,30,.1);border-left:3px solid #b3261e}'
       // xi-box-v1 (jacob 12-11 '오른쪽 밑 포메넣을까 평점나오게해서'): the last match's shape with ratings under 숫자로 보는
-      + '.paper aside.pp-box.np2b .np2-xi{margin-top:12px;padding-top:8px;border-top:2px solid currentColor}.np2-xi .shp6{display:flex;flex-direction:column;gap:6px}.np2-xi .mxg-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}.np2-xi .mxg-h b{font-size:13px;font-weight:900}.np2-xi .mxg-h small{font-size:11.5px;opacity:.75;white-space:nowrap}'
+      + '.paper aside.pp-box.np2b .np2-xi{margin-top:12px;padding-top:8px;border-top:2px solid currentColor}.np2-xi .shp6{display:flex;flex-direction:column;gap:6px}.np2-xi .mxg-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}.np2-xi .mxg-h b{font-size:13px;font-weight:900}.np2-xi .mxg-h small{font-size:12px;opacity:.75;white-space:nowrap}'
       + '.np2-xi .mx-pitch{height:330px!important;min-height:0;border-radius:4px}.np2-xi .mx-p{width:60px;transform:translate(-50%,-50%);gap:2px}.np2-xi .mx-p .mx-f{width:auto;height:auto;margin:0}.np2-xi .mx-p .mx-f .face,.np2-xi .mx-p .mx-f .initials,.np2-xi .mx-p .mx-f img{display:none}'
-      + '.np2-xi .mx-p .mx-r{position:static;transform:none;display:inline-block;font-size:11.5px;padding:2px 6px;white-space:nowrap}.np2-xi .mx-p .mx-r.t-o{background:var(--uin18, #475569)}.np2-xi .mx-p .mx-t{max-width:60px;padding:1px 3px}.np2-xi .mx-p .mx-t b{display:block;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.np2-xi .mx-p .mx-t small{display:none}.np2-xi .mx-p .mx-pos{display:none}.np2-xi .mx-p .mx-t{background:rgba(var(--uin6r, 10, 14, 12), .62);border-radius:3px}.np2-xi .mx-p .mx-t b{color:#fff}.np2-xi .mxg-h{display:block!important}.np2-xi .mxg-h b,.np2-xi .mxg-h small{display:block!important;white-space:normal!important}'
-      + '.np2-xi .mx-p[data-on]::after{content:\'↺ \' attr(data-on);font-size:10.5px;font-weight:700;color:#fff;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap}'
+      + '.np2-xi .mx-p .mx-r{position:static;transform:none;display:inline-block;font-size:12px;padding:2px 6px;white-space:nowrap}.np2-xi .mx-p .mx-r.t-o{background:var(--uin18, #475569)}.np2-xi .mx-p .mx-t{max-width:60px;padding:1px 3px}.np2-xi .mx-p .mx-t b{display:block;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.np2-xi .mx-p .mx-t small{display:none}.np2-xi .mx-p .mx-pos{display:none}.np2-xi .mx-p .mx-t{background:rgba(var(--uin6r, 10, 14, 12), .62);border-radius:3px}.np2-xi .mx-p .mx-t b{color:#fff}.np2-xi .mxg-h{display:block!important}.np2-xi .mxg-h b,.np2-xi .mxg-h small{display:block!important;white-space:normal!important}'
+      + '.np2-xi .mx-p[data-on]::after{content:\'↺ \' attr(data-on);font-size:11px;font-weight:700;color:#fff;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap}'
       // ④ next stamp
       + '.np2-next{margin:14px 0 2px;border:2px solid currentColor;padding:7px 12px;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px;transform:rotate(-.6deg);cursor:pointer;max-width:100%}'
       + '.np2-next>i{font-style:normal;font-size:11px;font-weight:900;letter-spacing:.08em;background:var(--uin9, #1f1a14);color:var(--uin38, #f3eee2);padding:2px 6px}.np2-next b{font-size:15px}.np2-next small{font-size:12px;color:var(--uin18, #5b5246)}'
       // ⑤ names
       + '.np2-n{border-bottom:1.5px dotted currentColor;cursor:pointer;font-weight:650}.np2-n:hover{background:rgba(var(--uic2_15_2r, 245, 158, 11), .2)}'
-      + '.np2-card{position:fixed;z-index:9000;pointer-events:none;background:var(--uin8, #16181d);color:var(--uin37, #e8e8ea);border:1px solid var(--uin13, #333);border-radius:10px;padding:9px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:12.5px;width:280px}'
+      + '.np2-card{position:fixed;z-index:9000;pointer-events:none;background:var(--uin8, #16181d);color:var(--uin37, #e8e8ea);border:1px solid var(--uin13, #333);border-radius:10px;padding:9px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:13px;width:280px}'
       + '.np2-card .np2-cf{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}.np2-card .logo{width:36px;height:36px;object-fit:contain;flex:none}.np2-card b{display:block;font-size:14px}.np2-card u{display:block;text-decoration:none;color:var(--uic3_16_1, #f5b041);font-weight:700;margin-top:3px;font-size:12px}'
       // ⑥ tabloid
       + '.paper.np2-tab{background:#faf7f0}'
@@ -116,7 +117,7 @@ function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 
     var L = g ? '<div class="np2-ear"><small>지난 경기</small>' + (g.home ? '홈' : '원정') + ' · ' + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b> ' + resKo(g.res) + '</div>' : '<div></div>';
     var R = '<div></div>';
     if (hit) { R = pundit(hit); hit.remove(); }
-    else { var st = d.status || {}; if (st.position) R = '<div class="np2-ear r"><small>' + esc(d.division || '리그') + '</small><b>' + st.position + '위</b> · 승점 ' + (st.points || 0) + '</div>'; }
+    else { var st = d.status || {}; if (st.position && +st.played > 0) R = '<div class="np2-ear r"><small>' + esc(d.division || '리그') + '</small><b>' + st.position + '위</b> · 승점 ' + (st.points || 0) + '</div>'; }
     var sp = mast.querySelector('span'), when = sp ? sp.textContent : '';
     var ai = !!page.querySelector('.ai-badge') || /AI 칼럼니스트/.test((page.querySelector('.pp-by') || {}).textContent || '');
     [].forEach.call(page.querySelectorAll(':scope > h2 .ai-badge, :scope > .pp-kick .ai-badge'), function (b) { b.remove(); });

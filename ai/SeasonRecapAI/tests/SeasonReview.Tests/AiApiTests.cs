@@ -46,6 +46,51 @@ namespace SeasonReview.Tests
             Assert.Equal("hi", (string)j["messages"][0]["content"]);
         }
 
+        // shot-v1: a pasted screenshot goes in the shape each service wants, and only to an AI that can read it.
+        private static readonly byte[] Jpg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.Concat(new byte[200]).ToArray();
+
+        [Theory]
+        [InlineData("anthropic", "claude-x", "{\"content\":[{\"type\":\"text\",\"text\":\"답\"}]}")]
+        [InlineData("openai", "gpt-x", "{\"choices\":[{\"message\":{\"content\":\"답\"}}]}")]
+        [InlineData("gemini", "gemini-x", "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"답\"}]}}]}")]
+        public void Picture_GoesInTheShapeOfTheService(string id, string model, string reply)
+        {
+            AiApi.Save("{\"provider\":\"" + id + "\",\"key\":\"key-test-1234567890\",\"model\":\"" + model + "\"}");
+            Answer(_ => (200, reply));
+            Assert.Equal("답", AiApi.Ask("hi", 30, default, Jpg));
+            var j = JsonNode.Parse(_sent.Single().Body);
+            string data = Convert.ToBase64String(Jpg);
+            var c = id == "gemini" ? j["contents"][0]["parts"] : j["messages"][0]["content"];
+            if (id == "anthropic") { Assert.Equal(data, (string)c[0]["source"]["data"]); Assert.Equal("image/jpeg", (string)c[0]["source"]["media_type"]); Assert.Equal("hi", (string)c[1]["text"]); }
+            else if (id == "gemini") { Assert.Equal(data, (string)c[0]["inline_data"]["data"]); Assert.Equal("hi", (string)c[1]["text"]); }
+            else { Assert.Equal("hi", (string)c[0]["text"]); Assert.Equal("data:image/jpeg;base64," + data, (string)c[1]["image_url"]["url"]); }
+        }
+
+        [Theory]
+        [InlineData("anthropic", "claude-x", true)]
+        [InlineData("deepseek", "deepseek-chat", false)]
+        [InlineData("deepseek", "deepseek-flash", true)]
+        [InlineData("ollama", "llama3.2:3b", false)]
+        [InlineData("ollama", "llama3.2-vision", true)]
+        [InlineData("ollama", "qwen2.5vl:7b", true)]
+        [InlineData("lmstudio", "qwen2.5-vl-7b-instruct", true)]
+        [InlineData("lmstudio", null, false)]
+        public void Sees_OnlyModelsThatReadPictures(string id, string model, bool sees) => Assert.Equal(sees, AiApi.Sees(AiApi.Find(id), model));
+
+        [Fact]
+        public void Picture_OnlyJpegOrPng_AndToolArguments()
+        {
+            Assert.NotNull(AiEngines.Picture(Convert.ToBase64String(Jpg)));
+            Assert.Null(AiEngines.Picture("not base64!"));
+            Assert.Null(AiEngines.Picture(Convert.ToBase64String(new byte[300])));
+            Assert.Null(AiEngines.Picture(new string('A', 1500 * 1024)));
+            Assert.StartsWith("exec --image \"shot_1.jpg\" --skip-git-repo-check ", AiEngines.ToolArgs("codex", "o.txt", "shot_1.jpg"));
+            Assert.StartsWith("exec --skip-git-repo-check ", AiEngines.ToolArgs("codex", "o.txt", null));
+            Assert.Equal("-p --output-format text", AiEngines.ToolArgs("claude", "o.txt", null));
+            Assert.Equal("-p --output-format text --allowedTools Read", AiEngines.ToolArgs("claude", "o.txt", "shot_1.jpg"));
+            Assert.Contains("@shot_1.jpg", AiEngines.ToolArgs("gemini", "o.txt", "shot_1.jpg"));
+        }
+
         [Fact]
         public void Gemini_UsesGenerateContent_AndSkipsThoughts()
         {

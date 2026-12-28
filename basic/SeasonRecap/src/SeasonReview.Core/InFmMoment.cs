@@ -11,21 +11,23 @@ namespace SeasonReview
     // decides, ReportPanel.InFmMoment). Any thread, System only. Nothing worn = nothing is ever posted and nothing runs.
     internal static class InFmMomentStore
     {
-        internal const int MaxBodyBytes = 1_500_000;   // four pictures of up to 256 px in base64
+        internal const int MaxBodyBytes = 2_200_000;   // eight pictures of up to 256 px in base64
         private const int MaxWaiting = 3, KeepKeys = 24;
         private const long ArmedMs = 150_000, WaitMs = 60_000;
 
         internal sealed class Play
         {
             internal string Key, Id; internal int Club, Order;
-            internal long Until;
-            internal double Age => (Environment.TickCount64 - Until + WaitMs) / 1000d;   // seconds since the page asked
+            internal long Until, Born;
+            internal double Age => (Environment.TickCount64 - Born) / 1000d;   // seconds since the page asked
+            internal bool Hero => Marks.Contains("hero");   // wall-title-v1: the poster of a title; the ceremony comes before its wall
+            internal Play With;   // moment-pair-v1: the MOM beside a win, on screen for exactly as long
             internal readonly HashSet<string> Marks = new();
             internal readonly Dictionary<string, string> Text = new(), Numbers = new();
             internal readonly Dictionary<string, byte[]> Pictures = new();
         }
 
-        internal sealed class Armed { internal string Id; internal string[] Keeper; internal int Club; internal long Until; }
+        internal sealed class Armed { internal string Id; internal string[] Keeper; internal int Club; internal long Until; internal byte[] Face; }
 
         private static readonly object Gate = new();
         private static readonly List<Play> Waiting = new();
@@ -34,6 +36,8 @@ namespace SeasonReview
         private static volatile int _count;
 
         internal static int Count => _count;
+        /// <summary>bar-moments-v1: a competition's bar look is worn in FM, so a title without a bought scene (id "bar") is told there.</summary>
+        internal static volatile bool Bars;
         private static readonly Regex Name = new("^[a-z]{2,10}$", RegexOptions.CultureInvariant);
 
         internal static Armed Save
@@ -54,13 +58,98 @@ namespace SeasonReview
                 using var doc = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = 6 });
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object) return false;
+                if (root.TryGetProperty("worn", out var worn) && worn.ValueKind == JsonValueKind.String) _worn = Line(worn, 40) ?? "";
                 if (root.TryGetProperty("save", out var save)) _armed = ReadSave(save);
+                if (root.TryGetProperty("wall", out var wall)) return Hang(ReadWall(wall));
                 return !root.TryGetProperty("play", out var play) || Add(ReadPlay(play));
             }
             catch (Exception) { return false; }
         }
 
-        internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; }
+        // arrange-more-v1: the kinds whose scenes are worn ("save live cup"), so '배치 바꾸기' knows which have a place to show.
+        private static volatile string _worn = "";
+        internal static bool Wears(string kind) => Array.IndexOf(_worn.Split(' '), kind) >= 0;
+
+        internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; _wall = null; }
+
+        // wall-sheet-v1 (jacob 12-27 "위한장 + 아래한줄"): the dressing room after a match: one sheet (result, man of the day) and one line under FM's
+        // talk (Cells: label, name, reason, figure). It waits for FM's team talk of that match and no longer.
+        internal sealed class Boards
+        {
+            internal string Key, Line, Comp; internal int Club, Us, Them; internal long Until; internal bool Title;   // Title: the day of a title or a promotion
+            internal string[] Man; internal List<string[]> Cells; internal byte[] Face, Crest;                        // Man: label, name, rating, figures
+            internal double Age => (Environment.TickCount64 - Until + (Title ? CeremonyMs : WallMs)) / 1000d;
+        }
+        private const long WallMs = 240_000;
+        internal const long CeremonyMs = 600_000;   // the day of a title: the trophy is handed over before the talk
+        private static volatile Boards _wall;
+        internal static Boards Wall
+        {
+            get { var w = _wall; if (w != null && Environment.TickCount64 > w.Until) { _wall = null; return null; } return w; }
+        }
+        internal static void TakeDown() => _wall = null;
+
+        private static bool Hang(Boards wall)
+        {
+            if (wall == null || InFmCfg.MomentIsOff("wall")) return false;
+            lock (Gate)
+            {
+                if (Seen.Contains(wall.Key)) return true;
+                Seen.Enqueue(wall.Key);
+                if (Seen.Count > KeepKeys) Seen.Dequeue();
+            }
+            wall.Until = Environment.TickCount64 + (wall.Title ? CeremonyMs : WallMs);
+            _wall = wall;
+            return true;
+        }
+
+        private static Boards ReadWall(JsonElement e)
+        {
+            if (e.ValueKind != JsonValueKind.Object) return null;
+            string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
+            if (string.IsNullOrEmpty(key)) return null;
+            var wall = new Boards { Key = key, Club = Colour(e), Line = One(e, "line", 60), Comp = One(e, "comp", 40), Title = One(e, "title", 12).Length > 0, Cells = Table(e, "cells", 3, 4), Man = Words(e, "man", 4) };
+            if (wall.Man is not { Length: 4 } || wall.Man[1].Length == 0) wall.Man = null;
+            if (Words(e, "score", 2) is not { Length: 2 } score || !Goals(score[0], out wall.Us) || !Goals(score[1], out wall.Them)) return null;
+            if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object) { wall.Face = Picture(img, "p"); wall.Crest = Picture(img, "u"); }
+            return wall;
+        }
+        private static bool Goals(string text, out int goals) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out goals) && goals < 100;
+        private static string One(JsonElement e, string name, int max) => e.TryGetProperty(name, out var v) ? Line(v, max) ?? "" : "";
+        private static byte[] Picture(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000 ? bytes : null;
+
+        // Rows of exactly `wide` short texts; one row that is not so and the whole board stays away.
+        private static List<string[]> Table(JsonElement e, string name, int most, int wide)
+        {
+            if (!e.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return null;
+            var rows = new List<string[]>();
+            foreach (var one in list.EnumerateArray()) { if (rows.Count == most) break; if (Cells(one, wide) is not { } row || row.Length != wide) return null; rows.Add(row); }
+            return rows.Count == 0 ? null : rows;
+        }
+        private static string[] Words(JsonElement e, string name, int most) => e.TryGetProperty(name, out var list) && Cells(list, most) is { Length: > 0 } words ? words : null;
+        private static string[] Cells(JsonElement list, int most)
+        {
+            if (list.ValueKind != JsonValueKind.Array) return null;
+            var cells = new List<string>();
+            foreach (var one in list.EnumerateArray()) { if (cells.Count == most) break; if (Line(one, 80) is not { } text) return null; cells.Add(text); }
+            return cells.ToArray();
+        }
+
+        internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
+
+        /// <summary>moment-here-v1: everything of the match that was left. A title settled on another day (no score) stays.</summary>
+        internal static void ClearMatch() { if (_count == 0) return; lock (Gate) { Waiting.RemoveAll(p => !p.Hero && (KindOf(p.Key) != "cup" || p.Text.ContainsKey("score"))); _count = Waiting.Count; } }
+
+        /// <summary>moment-band-v1: win, cup or mom, from the page's key. moment-more-v1: big = a special win, safe or first place; live = while the match is on.</summary>
+        internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", 'x' or 's' => "big", 'k' or 'r' or 'l' => "live", _ => "win" };
+
+        /// <summary>wall-title-v1: the switch a scene belongs to. The title's poster on the wall goes with the title. pause-all-v1: of what comes while the match is on,
+        /// kick-off and a red card belong to '교체 · 퇴장 · 부상' (kick), a new place in the league is a piece of its own (rank).</summary>
+        internal static string SwitchOf(string key) => key?.StartsWith("c|", StringComparison.Ordinal) == true ? "cup" : KindOf(key) is var kind && kind != "live" ? kind : key[0] == 'l' ? "rank" : "kick";
+
+        /// <summary>A scene that waits for the wall steps back for one that plays now.</summary>
+        internal static void Back(Play play) { lock (Gate) { play.Until = Environment.TickCount64 + CeremonyMs; Waiting.Add(play); _count = Waiting.Count; } }
 
         // The scene that comes first of those waiting: a win or a title before a MOM.
         internal static Play Take()
@@ -80,14 +169,17 @@ namespace SeasonReview
 
         private static bool Add(Play play)
         {
-            if (play == null) return false;
+            if (play == null || play.Id == "bar" && !Bars || InFmCfg.MomentIsOff(SwitchOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
+            if (play.With != null && InFmCfg.MomentIsOff("mom")) play.With = null;
+            // He has his own half then: a win that also names him would say it twice.
+            if (play.With != null) foreach (var twice in new[] { "mom", "rate", "stats" }) { play.Text.Remove(twice); play.Marks.Remove(twice); }
             lock (Gate)
             {
                 if (Seen.Contains(play.Key)) return true;   // two pages of ours may both decide: played once
                 Seen.Enqueue(play.Key);
                 if (Seen.Count > KeepKeys) Seen.Dequeue();
                 if (Waiting.Count >= MaxWaiting) return false;
-                play.Until = Environment.TickCount64 + WaitMs;
+                play.Born = Environment.TickCount64; play.Until = play.Born + (play.Hero ? CeremonyMs : WaitMs);
                 Waiting.Add(play);
                 _count = Waiting.Count;
             }
@@ -101,10 +193,14 @@ namespace SeasonReview
             if (e.TryGetProperty("gk", out var gk) && gk.ValueKind == JsonValueKind.Array)
                 foreach (var one in gk.EnumerateArray())
                     if (names.Count < 4 && Line(one, 60) is { Length: >= 2 } name) names.Add(name);
-            return names.Count == 0 ? null : new Armed { Id = id, Keeper = names.ToArray(), Club = Colour(e), Until = Environment.TickCount64 + ArmedMs };
+            if (names.Count == 0) return null;
+            var was = _armed;   // his photo is sent once: a refresh of the same keeper keeps it
+            byte[] face = e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.String && img.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000 ? bytes
+                : was != null && was.Id == id && was.Keeper[^1] == names[^1] ? was.Face : null;
+            return new Armed { Id = id, Keeper = names.ToArray(), Club = Colour(e), Until = Environment.TickCount64 + ArmedMs, Face = face };
         }
 
-        private static Play ReadPlay(JsonElement e)
+        private static Play ReadPlay(JsonElement e, bool part = false)
         {
             if (e.ValueKind != JsonValueKind.Object || Scene(e) is not { } id) return null;
             string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
@@ -120,6 +216,9 @@ namespace SeasonReview
                     if (play.Pictures.Count < 6 && one.Name.Length <= 2 && one.Value.ValueKind == JsonValueKind.String &&
                         one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) play.Pictures[one.Name] = bytes;
             if (play.Pictures.ContainsKey("p")) play.Marks.Add("face");
+            if (play.Pictures.ContainsKey("l")) play.Marks.Add("logo");
+            if (play.Pictures.ContainsKey("t")) play.Marks.Add("tro");
+            if (!part && e.TryGetProperty("with", out var with) && ReadPlay(with, true) is { } mate && KindOf(mate.Key) == "mom" && KindOf(key) is "win" or "big") play.With = mate;
             return play;
         }
 
@@ -196,6 +295,23 @@ namespace SeasonReview
         }
     }
 
+    // save-pen-v1 (jacob 12-27 13:17 KST "ㅇㅇㅇㅇㅇ 페널트킥만남기자"): the save scene is for a penalty only. A penalty against us is on from FM's line about it,
+    // or from the ball on the spot with their man behind it, until it is saved, scored, missed or simply long gone. One thread, no FM objects.
+    internal sealed class PenaltyWatch
+    {
+        private const double Stay = 30, Quiet = 40, None = double.MinValue;
+        private double _until = None, _quiet = None;
+        internal void Line(string line, double now)
+        {
+            if (SaveLine.Missed(line)) { if (Open(now) || SaveLine.Penalty(line)) Over(now); }   // an ordinary shot wide says nothing
+            else if (now >= _quiet && SaveLine.Penalty(line)) _until = now + Stay;
+        }
+        internal void Foe(double now) { _until = now + Stay; _quiet = None; }
+        /// <summary>Ours, a goal, or the scene has been shown: FM goes on talking about the penalty, and none of that opens it again.</summary>
+        internal void Over(double now) { _until = None; _quiet = now + Quiet; }
+        internal bool Open(double now) => now < _until;
+    }
+
     internal static class SaveLine
     {
         private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸냅]|쳐\s*[냈내낸냅]|튕겨\s*[냈내낸냅]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -221,6 +337,8 @@ namespace SeasonReview
         internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
 
         internal static bool Penalty(string line) => line != null && Spot.IsMatch(line);
+        private static readonly Regex Off = new(@"실축|빗나|벗어나|벗어납|놓칩|놓쳤|놓치|크로스바|골대를|골대에|\b(?:miss(?:es|ed)?|wide|over the bar|hits? the (?:post|bar))\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool Missed(string line) => line != null && Off.IsMatch(line) && !Saved.IsMatch(line);
 
         internal static bool By(string line, string[] keeper)
         {

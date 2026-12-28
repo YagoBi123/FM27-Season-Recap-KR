@@ -54,9 +54,13 @@ namespace SeasonReview
             }
             catch (Exception) { return ""; }
         }
-        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, @"^#[ro]\d{4}-\d\d-\d\d$");
+        /// <summary>"#r2026-07-13" / "#o…": the same club started again. "#c1a2b3c" (cid-club-v2): a new game of ANOTHER club that FM still
+        /// gave the last save's name and start (PC 12-26: a new 서울 이랜드 game after Birmingham), so the season journal, which is
+        /// kept per name and start only, is not shared.</summary>
+        internal const string GenPattern = @"#(?:[ro]\d{4}-\d\d-\d\d|c[0-9a-f]{6})";
+        private static bool IsGen(string g) => g != null && System.Text.RegularExpressions.Regex.IsMatch(g, "^" + GenPattern + "$");
         /// <summary>cid-gen-v1: a name without its restart generation.</summary>
-        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, @"#[ro]\d{4}-\d\d-\d\d$", "");
+        internal static string BaseName(string name) => name == null ? null : System.Text.RegularExpressions.Regex.Replace(name, GenPattern + "$", "");
         /// <summary>Records + trophy room join; achievements, level and Y코인 start fresh (the default).</summary>
         public const string Trophies = "trophies";
         /// <summary>Achievements and level join too (shown as earned in the other save; never Y코인).</summary>
@@ -93,6 +97,7 @@ namespace SeasonReview
                 {
                     _dir = directory; _statePath = statePath; _save = d.SaveName; _start = d.CareerStart; _club = d.Club; _season = d.Season;
                     var links = Load(directory);
+                    if (JoinCopy(links, directory, statePath, d)) Save(directory, links);   // cid-chain-v1
                     PastRecords.Enabled = links.pastOn == true;
                     d.PastAsk = links.pastOn == null && StartYear(d.CareerStart) is int sy && SeasonYearOf(d.Season) > sy;
                     if (links.map.TryGetValue(Key(d.SaveName, d.CareerStart), out var primary) && !string.IsNullOrEmpty(primary)) d.Career = primary;
@@ -111,6 +116,53 @@ namespace SeasonReview
                 }
             }
             catch (Exception e) { warn?.Invoke("Career links: " + e.Message); }
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex CopySuffix =
+            new(@"\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>cid-chain-v1: the same name without its last copy mark ("… (v02) (v02)" → "… (v02)"), or null when it has
+        /// none. The game keeps the name in quotes. The same rule as careerAlias in live/app.js.</summary>
+        internal static string WithoutCopyMark(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            bool quoted = name.Length > 2 && name[0] == '"' && name[^1] == '"';
+            string inner = quoted ? name.Substring(1, name.Length - 2) : name, cut = CopySuffix.Replace(inner, "");
+            return cut.Length == 0 || cut == inner ? null : quoted ? "\"" + cut + "\"" : cut;
+        }
+
+        /// <summary>cid-chain-v1 (PC 12-23): the game's own "(v02)" copies pile up ("… (v02) (v02)") and every new name started an
+        /// empty archive. A name with nothing of its own joins the nearest shorter name that has records, same start only.
+        /// Nothing is copied or merged; a name that already has records keeps them. True when the map changed.</summary>
+        private static bool JoinCopy(LinkFile links, string directory, string statePath, SeasonData d)
+        {
+            string name = d.SaveName, start = d.CareerStart;
+            if (d.Club == null || d.Season == null || links.map.ContainsKey(Key(name, start)) || WithoutCopyMark(name) == null) return false;
+            var members = Members(statePath).Where(m => m.start == start).Select(m => m.name).ToHashSet(StringComparer.Ordinal);
+            bool Known(string n) => members.Contains(n) || HasFiles(directory, n, start, d.Club, d.Season);
+            if (Known(name)) return false;
+            string parent = name;
+            for (int hop = 0; hop < 20 && (parent = WithoutCopyMark(parent)) != null; hop++)
+            {
+                bool linked = links.map.TryGetValue(Key(parent, start), out var primary) && !string.IsNullOrEmpty(primary);
+                if (!linked && !Known(parent)) continue;
+                if (!linked) primary = parent;
+                if (primary == name || links.declined.Contains(name + "\n" + start + "\n" + primary)) return false;
+                links.map[Key(name, start)] = primary;
+                if (links.gens != null && !links.gens.ContainsKey(Key(name, start)) && links.gens.TryGetValue(Key(parent, start), out var gen) && IsGen(gen))
+                    links.gens[Key(name, start)] = gen;
+                return true;
+            }
+            return false;
+        }
+
+        private static bool HasFiles(string directory, string name, string start, string club, string season)
+        {
+            bool Has(string folder, string c, string s) =>
+                SeasonHistory.FilePath(directory, folder, name, start, c, s) is string path && File.Exists(path);
+            string before = FinanceHistory.PreviousSeason(season);
+            return Has(SeasonHistory.JournalFolder, "*", "*") || Has(SeasonHistory.PositionFolder, club, season)
+                || Has(SeasonHistory.SeasonFolder, club, season) || before != null && Has(SeasonHistory.SeasonFolder, club, before);
         }
 
         /// <summary>After the journal and the past seasons are read: what the seasons copied in from linked save names may
@@ -225,6 +277,9 @@ namespace SeasonReview
                     }
                     if (action == "unlink")
                     {
+                        // cid-chain-v1: a copy taken out by the person is not put back by its name.
+                        if (links.map.TryGetValue(Key(_save, _start), out var left) && !links.declined.Contains(_save + "\n" + _start + "\n" + left))
+                            links.declined.Add(_save + "\n" + _start + "\n" + left);
                         links.map.Remove(Key(_save, _start));
                         Save(_dir, links);
                         return "{\"ok\":true}";

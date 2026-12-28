@@ -37,7 +37,7 @@ namespace SeasonReview
 
         /// <summary>
         /// The club's main colour, taken from the most common strong colour of the crest, for the
-        /// drawn shirts on the pitch; a deep red when the crest is missing, colourless or unreadable.
+        /// drawn shirts on the pitch; a slate grey when the crest is missing, colourless or unreadable.
         /// </summary>
         public (byte R, byte G, byte B) ClubColor
         {
@@ -49,11 +49,11 @@ namespace SeasonReview
                     try { if (Crest != null) _clubColor = DominantColor(ArtworkPixels.Decode(Crest, 64)); }
                     catch (Exception) { _clubColor = null; }
                 }
-                return _clubColor ?? ((byte)178, (byte)34, (byte)52);
+                return _clubColor ?? ((byte)94, (byte)99, (byte)105);   // neutral-club-v1: was a deep red, so black and white clubs and saves without a logo pack looked like a red team
             }
         }
 
-        private static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
+        internal static (byte, byte, byte)? DominantColor(ArtworkPixels pixels)
         {
             if (pixels?.Rgba == null) return null;
             // Buckets of hue (24 × 15°) for strong, mid-bright pixels, weighted by how vivid they are.
@@ -109,11 +109,27 @@ namespace SeasonReview
         public ArtworkImage Kit { get; private set; }
         public ArtworkImage MvpPortrait { get; private set; }
         /// <summary>v5.18: the competition's logo from the logo packs (scoreboards); null when no pack has it.</summary>
-        public ArtworkImage CompLogo(string name) =>
-            name != null && _compLogos.TryGetValue(name, out var image) ? image : null;
+        public ArtworkImage CompLogo(string name)
+        {
+            if (name == null) return null;
+            if (_compLogos.TryGetValue(name, out var image)) return image;
+            return CompId(name) is uint id && _logoFiles.TryGetValue(id, out var file) ? ReadImage(file, _ => { }) : null;
+        }
 
-        public ArtworkImage Trophy(string name) =>
-            name != null && _competitions.TryGetValue(name, out var image) ? image : null;
+        public ArtworkImage Trophy(string name)
+        {
+            if (name == null) return null;
+            if (_competitions.TryGetValue(name, out var image)) return image;
+            return CompId(name) is uint id && _trophyFiles.TryGetValue(id, out var file) && ReadImage(file, _ => { }) is { } found
+                ? TrophyImage(found) : null;
+        }
+
+        // comp-find-v1 (jacob 12-26 '로고나 이런것도 알아서 잘 가져오고'): the match may write a competition in another way than the season
+        // data (spaces, 'Premier League' next to '잉글랜드 프리미어리그'), or it was entered after the last read. Then its id finds the picture.
+        private readonly Dictionary<string, uint> _compIds = new(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<uint, string> _logoFiles = new(), _trophyFiles = new();
+        private uint? CompId(string name) =>
+            _compIds.TryGetValue(TrophyPack.Normalize(name), out var id) ? id : TrophyPack.KnownId(name, _division);
 
         // drawn-trophy-v1 (jacob 12-12 '모든대회 트로피나오게', FM코리아: a Europa League win had an empty trophy): every competition
         // without a picture in a pack gets one of our own drawn trophies (original art, no real trophy or logo), by its kind.
@@ -138,7 +154,7 @@ namespace SeasonReview
             bool Has(params string[] words) => words.Any(w => t.Contains(w));
             if (Has("club world", "클럽 월드컵", "intercontinental", "인터컨티넨탈")) return "world";
             bool superLeague = Has("super league", "superliga", "super lig", "슈퍼리그", "슈퍼 리그", "슈퍼리가", "쉬페르 리그");
-            if (!superLeague && Has("super", "슈퍼", "shield", "실드", "trophée des champions", "트로페 데 샹피옹", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
+            if (!superLeague && Has("super", "슈퍼", "shield", "실드", "쉴드", "trophée des champions", "트로페 데 샹피옹", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
             bool uefa = !Has("afc", "caf", "concacaf", "ofc", "아시아", "아프리카", "북중미", "오세아니아", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나");
             if (uefa && Has("champions league", "챔피언스리그", "챔피언스 리그")) return "ucl";
             if (Has("conference league", "컨퍼런스")) return "uecl";
@@ -166,7 +182,9 @@ namespace SeasonReview
         }
         /// <summary>The player's face, or the club kit when the face is missing or could not be found.</summary>
         public ArtworkImage Face(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) && image != null ? image : Kit;
-        public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : null;
+        /// <summary>The player's face, or null when there is none (no kit in its place).</summary>
+        public ArtworkImage OwnFace(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) ? image : null;
+        public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : id is uint club ? FmLogos.Image(club) : null;   // fm-photo-v1: no pack has it, FM may
 
         public static ReportArtwork Load(SeasonData data, string reportFolder, Action<string> warn,
             ArtworkFolders locations = null, Action<string> trace = null, CancellationToken cancellation = default)
@@ -182,11 +200,13 @@ namespace SeasonReview
             artwork.Crest = ReadFile(folder, settings?.Crest, warn);
             uint? clubId = data.ClubArtworkId ?? knownClub;
             var deals = data.Arrivals.Concat(data.Departures).ToArray();
-            foreach (var entry in TrophyPack.LocateCrests(deals.Select(d => d.OtherClubId)
+            var clubIds = deals.Select(d => d.OtherClubId)
                 .Concat(data.TeamIds.Values.Select(id => (uint?)id))
                 .Concat(new[] { clubId, knownClub }).OfType<uint>()
-                .Concat(SeasonHistory.JournalClubIds(data, reportFolder, warn)).Distinct(), gameFolders, locations?.LogoPack, cancellation, clubId, trace))
+                .Concat(SeasonHistory.JournalClubIds(data, reportFolder, warn)).Distinct().ToArray();
+            foreach (var entry in TrophyPack.LocateCrests(clubIds, gameFolders, locations?.LogoPack, cancellation, clubId, trace))
                 if (ReadImage(entry.Value, warn) is { } image) artwork._crests.Add(entry.Key, image);
+            FmLogos.Want(clubIds.Where(id => !artwork._crests.ContainsKey(id)));
             if (artwork.Crest == null)
             {
                 foreach (var id in new[] { clubId, knownClub }.OfType<uint>().Distinct())
@@ -235,6 +255,13 @@ namespace SeasonReview
                 if (!failed) break;
                 remaining = remaining.Where(id => !artwork._faces.ContainsKey(id)).ToList();
             }
+            // fm-face-v2: no pack has him → the face FM drew itself, once FM has shown it. The rest are what FaceGrab looks out for.
+            FmFaces.Open(data.Career, data.CareerStart);
+            var faceless = portraitIds.Where(id => !artwork._faces.ContainsKey(id)).ToList();
+            int fromGame = 0;
+            foreach (var id in faceless)
+                if (FmFaces.File(id) is { } own && ReadImage(own, warn) is { } image) { artwork._faces[id] = image; fromGame++; }
+            FmFaces.Want(faceless);
             artwork.MvpPortrait = artwork.Face(mvpId);
             artwork.Kit = ReadFile(folder, settings?.Kit, warn);
             var manual = SeasonDetails.Rows(data.Details?.Competitions);
@@ -263,10 +290,13 @@ namespace SeasonReview
                     }
                     return (Name: name, Ids: ids.OfType<uint>().Distinct().ToArray());
                 }).ToArray();
-            var files = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
+            foreach (var item in wanted)
+                if (item.Ids.Length > 0) artwork._compIds.TryAdd(TrophyPack.Normalize(item.Name), item.Ids[0]);
+            var files = artwork._trophyFiles = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
             try
             {
-                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation);
+                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation, TrophyPack.SetIds);
+                artwork._logoFiles = logoFiles;
                 foreach (var entry in wanted)
                     foreach (var id in entry.Ids)
                         if (logoFiles.TryGetValue(id, out var file) && ReadImage(file, warn) is { } logo) { artwork._compLogos[entry.Name] = logo; break; }
@@ -288,6 +318,7 @@ namespace SeasonReview
             trace?.Invoke($"Artwork: crest {(artwork.Crest != null ? "loaded" : "unavailable")} (club ID {clubId?.ToString() ?? "unknown"}); " +
                 $"portraits {artwork._faces.Count} of {portraitIds.Count} players" +
                 (artwork._faces.Count < portraitIds.Count ? $" (no picture: {string.Join(", ", portraitIds.Where(id => !artwork._faces.ContainsKey(id)).Take(12))})" : "") +
+                (fromGame > 0 ? $", {fromGame} of them FM's own faces" : "") +
                 $", club logos {artwork._crests.Count}, trophies from local packs {localCount}, " +
                 $"drawn trophies for the rest; unpaired: {string.Join(", ", missing)}");
             return artwork;
@@ -309,7 +340,8 @@ namespace SeasonReview
         }
 
         /// <summary>lab-face-v1: one pack file's bytes (PNG or JPEG, 8 MB at most), or null.</summary>
-        internal static byte[] PackPicture(string file) => ReadImage(file, _ => { })?.Contents?.Value;
+        internal static byte[] PackPicture(string file) => PackImage(file)?.Contents?.Value;
+        internal static ArtworkImage PackImage(string file) => ReadImage(file, _ => { });
 
         private static ArtworkImage ReadImage(string file, Action<string> warn)
         {

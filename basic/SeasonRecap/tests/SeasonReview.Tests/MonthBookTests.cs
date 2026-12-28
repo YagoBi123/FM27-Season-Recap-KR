@@ -62,6 +62,36 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void MonthFirstReadAfterItsMatchStartsFromTheLastReadBeforeIt()
+        {
+            SeasonData With(DateTime date, int apps, int goals, params DateTime[] matches)
+            {
+                var d = Read(date, apps, goals);
+                foreach (var at in matches) d.Matches.Add(new MatchResult { Date = at });
+                return d;
+            }
+            DateTime a28 = new(2027, 4, 28), m1 = new(2027, 5, 1);
+            MonthBook.Update(With(new DateTime(2027, 4, 1), 40, 20));
+            MonthBook.Update(With(new DateTime(2027, 4, 30), 42, 21, a28));
+            var got = MonthBook.Update(With(new DateTime(2027, 5, 3), 43, 23, a28, m1));
+            Assert.Equal(1, Assert.Single(got.Find(m => m.month == "2027-05").players).apps);
+            var april = Assert.Single(got.Find(m => m.month == "2027-04").players);
+            Assert.Equal(2, april.apps);
+            Assert.Equal(1, april.goals);
+        }
+
+        [Fact]
+        public void LastReadBeforeAMissedMatchIsNotTheNewMonthsStart()
+        {
+            var d1 = Read(new DateTime(2027, 4, 1), 40, 20); MonthBook.Update(d1);
+            MonthBook.Update(Read(new DateTime(2027, 4, 20), 41, 20));
+            var d = Read(new DateTime(2027, 5, 3), 43, 23);
+            d.Matches.Add(new MatchResult { Date = new DateTime(2027, 4, 28) });
+            d.Matches.Add(new MatchResult { Date = new DateTime(2027, 5, 1) });
+            Assert.DoesNotContain(MonthBook.Update(d), m => m.month == "2027-05");
+        }
+
+        [Fact]
         public void NoBaselineNoPlayerAndNoBridgingMissingMonths()
         {
             var first = new DateTime(2026, 8, 1);

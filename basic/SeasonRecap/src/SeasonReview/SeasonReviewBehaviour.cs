@@ -8,22 +8,39 @@ using UnityEngine;
 namespace SeasonReview
 {
     /// <summary>
-    /// Unity component that only forwards Update to <see cref="SeasonController"/>. Kept
-    /// minimal: methods on an injected component must use game-compatible parameter types,
-    /// and the controller's callbacks take plain C# types.
+    /// Forwards Update to <see cref="SeasonController"/>.
+    /// hot-v1: what used to be the injected Unity component. The loader's own component (the only type it ever
+    /// injects into the game, so a new core never clashes with an old one) calls <see cref="Update"/> every frame.
+    /// The owner object holds the game-side subscriptions of this core and nothing else.
     /// </summary>
-    public class SeasonReviewBehaviour : MonoBehaviour
+    internal sealed class SeasonReviewBehaviour
     {
         private SeasonController _controller;
         private ReportPanel _panel;
         private bool _panelCreated;
 
-        public SeasonReviewBehaviour(IntPtr ptr) : base(ptr) { }
+        private readonly Il2CppSystem.Object _owner = new Il2CppSystem.Object();
 
-        private void Update()
+        /// <summary>Null when this core may be swapped now, else why not (in a match, a read or a write under way…).</summary>
+        public string SwapBlocker()
+        {
+            if (Plugin.RecapOnly) return "야고비 프로그램이 없는 판은 FM27을 켤 때 바뀌어요";   // the ZIP updater installs with FM closed
+            if (_panel != null && _panel.Showing) return "결산 창이 열려 있어요";
+            return _controller?.SwapBlocker();
+        }
+
+        /// <summary>Everything this core holds in the game goes; nothing runs on afterwards. Main thread.</summary>
+        public void Shutdown()
+        {
+            try { _panel?.Shutdown(); } catch (Exception) { }
+            try { _controller?.Shutdown(); } catch (Exception) { }
+            _panel = null; _controller = null; _panelCreated = true; // never comes back in this core
+        }
+
+        public void Update()
         {
             SeasonController.MarkMainThread(); // money-thread-v1
-            _controller ??= new SeasonController(this);
+            _controller ??= new SeasonController(_owner);
             _controller.Update();
 
             // The in-game panel is an extra: it has its own error handling and never throws here.
@@ -49,7 +66,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, CompScorers, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -78,7 +95,7 @@ namespace SeasonReview
         private DateTime _popupVerifiedUntil;
         private sealed record CompletedPanel(string Key, string Season, DateTime GameDate, PanelModel Model, bool Prepared = false);
         private sealed record PreparedPopup(string Key, DateTime Date, PanelModel Model);
-        private sealed record PreparingReport(Job Job, string Key, GameRecord Raw, string Folder, Task<SeasonData> Work);
+        private sealed record PreparingReport(Job Job, string Key, GameRecord Raw, string Folder, Task<ReviewDraft> Work);
         private sealed record SavingReport(Job Job, string Key, Task<string> Work);
         private PreparingReport _preparingReport;
         private SavingReport _savingReport;
@@ -103,8 +120,45 @@ namespace SeasonReview
         private Action<PanelModel> _panelShow;
         private bool _panelUserWaiting;   // recap-fast-v1: the player is looking at '불러오는 중' (not a quiet pre-read)
 
-        public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
-        internal MonoBehaviour CaptureHost => _owner as MonoBehaviour;
+        public SeasonController(Il2CppSystem.Object owner)
+        {
+            _owner = owner;
+            _inboxTick = _inboxReader.Tick;
+            _otherWrites = () => _subWriter.Busy;
+            _officeTick = () => OfficeHost.Tick(_otherWrites);
+        }
+
+        /// <summary>hot-v1: why this core should not be swapped right now (null = it may).</summary>
+        public string SwapBlocker()
+        {
+            if (LiveMatch.LiveNow) return "경기 중";
+            if (_dayWork != null || _dayForRetry != null || _preparingReport != null || _savingReport != null || _panelRead?.InFlight == true) return "리포트를 만드는 중";
+            if (_subWriter.Busy || _inboxReader.Busy || OfficeHost.Busy) return "FM에 일을 보내는 중";
+            if (_reader.Busy || _flagReader.Busy || _lab?.Working == true) return "읽는 중";
+            return null;
+        }
+
+        /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
+        public void Shutdown()
+        {
+            LiveServer.CurrentLeague = null;
+            try { _reader.Cancel(); } catch (Exception) { }
+            try { _flagReader.Cancel(); } catch (Exception) { }
+            try { GameReader.DropDay(GameReader.TryGetBindings()); } catch (Exception) { }
+            OfficeHost.Shutdown();
+            _bindings = null; _job = Job.None;
+        }
+
+        /// <summary>The loader's component (hot-v1: the core has none of its own); only the PNG capture borrows it.</summary>
+        internal MonoBehaviour CaptureHost
+        {
+            get
+            {
+                foreach (var one in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>())
+                    if (one.GetIl2CppType().Name == "YagobiHost") return one;
+                return null;
+            }
+        }
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
@@ -127,6 +181,7 @@ namespace SeasonReview
             if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
             if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
                 Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames, average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}");
+            TreeWatch.Minute();   // tree-watch-v1
             _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0;
         }
 
@@ -138,6 +193,9 @@ namespace SeasonReview
         }
 
         private readonly SubWriter _subWriter = new();
+        private readonly InboxReader _inboxReader = new();
+        private readonly Action _inboxTick, _officeTick;
+        private readonly Func<bool> _otherWrites;
         private int _compatFrames;
 
         /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
@@ -165,6 +223,8 @@ namespace SeasonReview
             catch (Exception e) { PauseWrite.Done("{\"state\":\"fail\"}"); try { Plugin.L?.LogWarning("pause: " + e.Message); } catch (Exception) { } }
         }
 
+        private readonly FmLink _fmLink = new();
+
         private void UpdateCore()
         {
             GameReader.BeginFrame();
@@ -176,9 +236,15 @@ namespace SeasonReview
                 TacWatch.Tick(); // tac-hide-v1: FM's in-match tactics screen open/closed (listen only, never throws)
                 PanelWatch.Tick(); // fm-panel-v1: FM's 경기 설정 window / 전술 조정 dropdown shown in a match (read only, never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
+                _fmLink.Tick(GameBusy()); // fm-link-v1: what FM shows, and the FM screen the dashboard asked for (never throws)
+                Compat.Run("office", _officeTick);   // office-v1 감독실: FM control, only while its page is open
+                _inboxReader.HoldAutomatic = GameBusy();
+                if (!_subWriter.Busy) Compat.Run("inbox", _inboxTick);   // 받은 편지함 (read only), only when a page asked
+                if (!LiveMatch.LiveNow && (GoalFilm.Busy || MatchEye.Hung)) { GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
+                if (FaceGrab.Due() && !LiveMatch.LiveNow && !GameBusy()) FaceGrab.Tick();   // fm-face-v2
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } preparing && !GameBusy())
                 {
@@ -228,6 +294,15 @@ namespace SeasonReview
                 if (_flagReader.Busy) _flagReader.Tick();
                 else if (_reader.Busy && _job == Job.LiveMatch && LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && DateTime.UtcNow >= _nextSideFlags)
                 { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(500); TrySideFlags(); }
+                // recap-wait-v1 (jacob 12-24 photo, 7.1.1: Ctrl+F6 sat on '읽을 차례를 기다리는 중 · 14초' on an empty page): the panel
+                // waited for whatever background read held the one reader (the dashboard's career refresh, past seasons, the league
+                // walk…), which can take tens of seconds. When the player is waiting, such a read is cut short (each of them is read
+                // again later on its own) and the recap goes first. Match reads, reports and season checks are never cut.
+                if (_reader.Busy && _panelUserWaiting && _turns.PanelWaiting && PanelMayCut(_job) && !GameBusy())
+                {
+                    Plugin.L.LogInfo("Panel: cut short a background read (" + _job + ") so the recap goes first.");
+                    DeferActiveRead();
+                }
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -308,7 +383,7 @@ namespace SeasonReview
                     _nextLiveCheck = DateTime.UtcNow.AddSeconds(3);
                     if (TryLiveRefresh()) return;
                 }
-                if (Plugin.AutoReport.Value) WatchSeason();
+                if (Plugin.RecapReport) WatchSeason();
 
                 // Reports had their turn on this frame; a waiting panel read may use an idle reader.
                 if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(_reader.Busy)) StartPanelRead();
@@ -452,10 +527,17 @@ namespace SeasonReview
             answered = requested = 0;
             if (_panelShow == null) return null;
             if (GameBusy()) return "busy";
+            // recap-wait-v1: say what the turn waits for: a match read (never cut) or a background read being stopped
+            if (_panelRead == null && _reader.Busy) return _job is Job.LiveMatch or Job.LiveProbe or Job.LiveTick or Job.LiveFlags or Job.VizHt
+                or Job.WhistleResult or Job.LastFixture ? "wait.match" : PanelMayCut(_job) ? "wait.cut" : "wait";
             if (_panelRead == null || !_panelRead.InFlight) return _panelRead == null ? "wait" : _panelRead.Step;
             if (_panelRead.ReadingGame) { answered = _reader.Answered; requested = _reader.Requested; }
             return _panelRead.Step;
         }
+
+        private static bool PanelMayCut(Job job) => job is Job.LiveHeader or Job.LiveRefresh or Job.LiveStats
+            or Job.LiveTactic or Job.LivePreview or Job.CompScorers or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
+            or Job.LabChunk or Job.StatTypes or Job.VizFm;
 
         internal bool GameBusy()
         {
@@ -596,7 +678,8 @@ namespace SeasonReview
                         NoteMonthRead(data);
                         (_panelShow ?? show)(model);
                     }, message => Plugin.L.LogWarning(message),
-                    prepareDetails: (data, cancellation) => ReadDetails(data, panelFolder, cancellation));
+                    prepareDetails: (data, cancellation) => ReadDetails(data, panelFolder, cancellation), knownMoney: KnownMoney);
+                CheckMoneyCache();
                 _panelRead.Start();
             }
             catch (Exception e)
@@ -638,12 +721,12 @@ namespace SeasonReview
         /// <summary>Called only inside the panel's existing two-second career check.</summary>
         internal bool ObservePanelMonth(Action<PanelModel> ready)
         {
-            if (!Plugin.RecapOnly || !Plugin.PanelEnabled.Value || PanelReadPending) return false;
+            if (!Plugin.RecapOnly || !Plugin.RecapPanel || PanelReadPending) return false;
             try
             {
                 // AutoReport off: WatchSeason is dormant. Only inspect the cached date at
                 // the existing career check, never start an identity read just to poll it.
-                if (!Plugin.AutoReport.Value)
+                if (!Plugin.RecapReport)
                 {
                     if (LiveMatch.LiveNow || GameBusy()) return false;
                     var source = GameReader.TryGetBindings();
@@ -678,7 +761,7 @@ namespace SeasonReview
                 string.IsNullOrWhiteSpace(data.Season)) return;
             MonthBook.Update(data);
             if (!Months.Complete(MonthReadPlan.SaveOf(data), date) || Plugin.MonthPopup?.Value != true ||
-                !Plugin.PanelEnabled.Value) return;
+                !Plugin.RecapPanel) return;
             try
             {
                 var month = Months.Month.AddMonths(-1);
@@ -775,7 +858,7 @@ namespace SeasonReview
             bool fallback = !hasDate || (earliest.HasValue && today.Date < earliest.Value);
             bool farBeforeReview = fallback && hasDate && earliest.Value - today.Date > TimeSpan.FromDays(7);
 
-            bool canPrepare = hasDate && Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
+            bool canPrepare = hasDate && Plugin.RecapPanel && Plugin.AutoOpenPanel.Value &&
                 _preparedPopup == null && SeasonEnd.IsReviewPreparationDay(SeasonDataBuilder.Text(season), today);
             if (armed && fallback && !clockRewound && now < _nextFallbackCheck) return;
             var stamp = (Date: date, Career: GameReader.Peek(bindings, "GameName"),
@@ -955,10 +1038,12 @@ namespace SeasonReview
             try
             {
                 if (Plugin.RecapOnly && _midSeasonDue && _midSeasonKey != key + "|midseason") _midSeasonDue = false;
-                if (!Plugin.PanelEnabled.Value || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
+                if (!Plugin.RecapPanel || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
                 if (SeasonDataBuilder.SeasonStart(season) is not DateTime start) return;
                 var middle = start.AddMonths(6);
-                if (date.Date < middle || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                // mid-recap-v1 (jacob 12-23 "겨울 이적시장 시작전 … 알려주는건어때"): a few days before the window, not on its first day.
+                if (date.Date < middle.AddDays(-MidRecap.Lead) || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                _midSeasonWindow = MidRecap.WindowOpen(season);
                 string midKey = key + "|midseason";
                 if (_midSeasonKey == midKey || Popups.Contains(midKey)) return;
                 _midSeasonKey = midKey;
@@ -973,6 +1058,24 @@ namespace SeasonReview
         // name when several careers share an archive.
         internal bool SameCheckpoint(SeasonData data) =>
             RecapCalendar.SameCheckpoint(data, _headerDay, _midSeasonKey);
+
+        private DateTime? _midSeasonWindow;
+        /// <summary>Days until the January window for the notice, or null when this league's opening day is not known.</summary>
+        internal int? MidSeasonWindowDays => _midSeasonWindow is DateTime open && _headerDay != default ? (open - _headerDay.Date).Days : null;
+        /// <summary>One line about our own club from the last quiet read of this very save, or null.</summary>
+        internal string MidSeasonLine
+        {
+            get
+            {
+                try
+                {
+                    var d = LiveHub.LastSeasonData;
+                    return d?.Club != null && _midSeasonKey != null && ("|" + _midSeasonKey + "|").Contains("|" + d.Club + "|")
+                        ? MidRecap.NoticeLine(d, _headerDay) : null;
+                }
+                catch (Exception) { return null; }
+            }
+        }
 
         /// <summary>True once, when the mid-season review should open now.</summary>
         public bool TakeMidSeasonPopup()
@@ -1009,7 +1112,7 @@ namespace SeasonReview
         {
             try
             {
-                if (bindings == null || !Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value) return;
+                if (bindings == null || !Plugin.RecapPanel || !Plugin.AchievementToasts.Value) return;
                 int days = Plugin.AchievementCheckDays.Value;
                 if (days <= 0) return;
                 if (SeasonDataBuilder.SeasonStart(season) is not DateTime start || date.Date < start.AddDays(14)) return;
@@ -1032,7 +1135,7 @@ namespace SeasonReview
         {
             try
             {
-                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null || data.ArchiveMode) return;
+                if (!Plugin.RecapPanel || !Plugin.AchievementToasts.Value || key == null || data.ArchiveMode) return;
                 var shelf = document.Sections.SelectMany(s => s.Blocks).OfType<AchievementShelf>().FirstOrDefault();
                 if (shelf == null || shelf.Badges.Count == 0) return;
                 _notices ??= new AchievementNotices(Plugin.AchievementStatePath());
@@ -1080,12 +1183,12 @@ namespace SeasonReview
 
         private bool AlreadyReported(string key) => (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
 
-        private bool NeedsPopup(string key) => Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
+        private bool NeedsPopup(string key) => Plugin.RecapPanel && Plugin.AutoOpenPanel.Value &&
             _completedPanel?.Key != key && !Popups.Contains(key);
 
         private void ObservePopupDate(string key, string season, DateTime date)
         {
-            if (!Plugin.PanelEnabled.Value || !Plugin.AutoOpenPanel.Value || SeasonEnd.FinalReviewDate(season) is not DateTime due)
+            if (!Plugin.RecapPanel || !Plugin.AutoOpenPanel.Value || SeasonEnd.FinalReviewDate(season) is not DateTime due)
                 return;
             if (date.Date < due)
             {
@@ -1472,6 +1575,13 @@ namespace SeasonReview
                             return true;
                         }
                     }
+                    // comp-scorers-v1: the scorers of the competition of our next match, the day before it and on the day
+                    if (!LiveHub.NoDataYet && !LiveMatch.LiveNow && CompScorers.Wants(day, LiveHub.ClientActive) && _reader.Start(bindings, _owner, CompScorers.Next(), OnCompScorers))
+                    {
+                        _bindings = bindings;
+                        _job = Job.CompScorers;
+                        return true;
+                    }
                     // EF-2: after the first report, while idle. At most one slice per existing refresh turn.
                     if (day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && TryPiProbe(bindings, day.Value)) return true;
                     // stat-types-v1: once per session, idle only, 20 league board headers a read until the 득점/도움 types are known
@@ -1511,6 +1621,7 @@ namespace SeasonReview
                     LiveHub.GameDate is DateTime shown && nowDay.Date >= shown.Date)
                     return TryDayRefresh(bindings, false);
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
+                _longReadAt = Environment.TickCount64;   // enrich-calm-v1
                 LiveHub.RefreshStarted();
                 _bindings = bindings;
                 _job = Job.LiveHeader;
@@ -1886,6 +1997,14 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("Yagobi preview read failed: " + e.Message); }
         }
 
+        private void OnCompScorers(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            string line = CompScorers.Take(raw);
+            if (line != null) Plugin.L.LogInfo(line);
+        }
+
         private PiProbe.Read _piRead;
         private bool TryPiProbe(SI.Bindable.Bindings bindings, DateTime day)
         {
@@ -2030,6 +2149,8 @@ namespace SeasonReview
             }
         }
 
+        private int _thinReads;
+
         private void OnFullRead(GameRecord raw, Job job)
         {
             _job = Job.None;
@@ -2037,14 +2158,22 @@ namespace SeasonReview
             var key = job is Job.AchievementCheck or Job.LiveRefresh ? SeasonEnd.KeyOf(raw) : _seasonKey ?? SeasonEnd.KeyOf(raw);
             var folder = Plugin.ReportFolder();
             PublishLeagueContext(raw, folder);
+            CheckMoneyCache();
             _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
             {
+                FirstUse.Rehearse(raw, Plugin.LoadStrings, Plugin.Version);   // first-read-v1
                 var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
                 if (job == Job.SeasonReport && (!data.ReadyForFinalReview || SeasonEnd.KeyOf(raw) != key)) return null;
+                // thin-read-v1 (PC 12-27: the review of June 2 was saved without a single transfer): the one saved review waits for a whole read, but not for ever.
+                if (job == Job.SeasonReport && data.Unavailable.Any(s => s is "transfers" or "players" or "matches" or "league" or "finances") && ++_thinReads <= 6)
+                {
+                    Plugin.L.LogWarning("The final review waits for a whole read; missing: " + string.Join(", ", data.Unavailable));
+                    return null;
+                }
                 if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
                     || SeasonEnd.KeyOf(raw) != key)) return null;
                 ReadDetails(data, folder, CancellationToken.None);
-                return data;
+                return new ReviewDraft(data, Plugin.LoadStrings(), KnownMoney, Plugin.Version);   // review-aside-v1
             }));
         }
 
@@ -2060,6 +2189,7 @@ namespace SeasonReview
                     {
                         _reported ??= new ReportedSeasons(Plugin.StatePath());
                         _reported.Add(saved.Key);
+                        _thinReads = 0;
                     }
                     Plugin.L.LogInfo("Season review written: " + path);
                 }
@@ -2070,17 +2200,22 @@ namespace SeasonReview
             _preparingReport = null;
             try
             {
-                var data = pending.Work.GetAwaiter().GetResult();
+                var draft = pending.Work.GetAwaiter().GetResult();
+                var data = draft?.Data;
                 if (data == null)
                 {
                     _nextSameDayCheck = DateTime.UtcNow.AddSeconds(30);
                     Plugin.L.LogWarning("The full read did not confirm the final review conditions; waiting for the next check.");
                     return;
                 }
-                var strings = Plugin.LoadStrings();
+                long buildStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (draft.Ask(Money)) { _preparingReport = pending with { Work = Task.Run(draft.Write) }; return; }
+                draft.Finish(Money);
+                var strings = draft.Strings;
                 NoteMonthRead(data);
-                var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
+                var document = draft.Document;
                 if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                FirstUse.NoteGameThread(buildStart, pending.Job.ToString());
                 if (ReferenceEquals(LiveHub.LastSeasonData, data))
                 {
                     _dayEnrich = false;
@@ -2196,6 +2331,17 @@ namespace SeasonReview
         private static int _mainThreadId = -1;
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<double, string> MoneyCache =
             new System.Collections.Concurrent.ConcurrentDictionary<double, string>();
+
+        /// <summary>review-aside-v1: the amount as FM wrote it before, or null. Any thread.</summary>
+        internal static string KnownMoney(double pounds) => MoneyCache.TryGetValue(pounds, out var kept) ? kept : null;
+
+        /// <summary>Game thread, before a review is made: another currency chosen in FM makes the kept texts wrong.</summary>
+        private static void CheckMoneyCache()
+        {
+            const double Sample = 1_234_567;
+            string before = KnownMoney(Sample);
+            if (Money(Sample) is var now && before != null && before != now) { MoneyCache.Clear(); Money(Sample); }
+        }
 
         /// <summary>Call from Unity's main thread (Awake/Update) so <see cref="Money"/> knows where it may call FM.</summary>
         internal static void MarkMainThread()

@@ -94,6 +94,7 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 .gmd.gmd-rep:has(.s642-old:not(:empty)){grid-template-areas:"sb sb sb" "s642 s642 s642" "b c d"}
 .s642.s642-old{grid-area:s642;column-span:all;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:.72em;max-width:100%}
 .s642.s642-game,.s642.s642-old:is(.s642-no-goals,.s642-no-map){grid-template-columns:minmax(0,1fr)}
+.s642.s642-game>.s642-goals{order:-1}
 .s642.s642-old .s642-field{min-height:155px;aspect-ratio:2.25}
 .s642.s642-old .s642-map{max-width:850px;width:100%;justify-self:center}
 .s642.s642-old .s642-rows{justify-content:flex-start}
@@ -113,12 +114,11 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 @media(max-width:1140px){
   body.v6 .match642 .md-deck{display:flex;flex-direction:column}
   .s642 .s642-field{min-height:190px;aspect-ratio:2}
-  .s642 .s642-side{flex-wrap:wrap}
   body.v6 .match642 .md-deck .md-graphics{order:2}
 }
 .s642 .s642-field .s642-dot:focus-visible{outline-offset:1px}
 .gmd-tl .mtc-ev.s642-link>b small{font-size:11px!important;opacity:1!important;color:#c5d1e1}
-.s642 .s642-side b{overflow-wrap:anywhere;min-width:0}
+.s642 .s642-side b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s642 .s642-side span{flex:1 0 100%;margin:0}
 .s642 .s642-map .s642-foot{flex-wrap:wrap}
 .s642 .s642-row{overflow-wrap:anywhere}
 .s642 .s642-row span[hidden]{display:none}
@@ -186,7 +186,7 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 .s642 .s642-rate i{display:block;flex:1;height:.42em;border-radius:.4em;background:#354353}
 .s642 .s642-rate i i{background:var(--label)}
 .s642 .s642-foot:empty{display:none}
-.s642 .s642-map:has(.s642-brief) .s642-side{flex-wrap:wrap}
+.s642 .s642-side{flex-wrap:wrap}
 .s642 .s642-map:has(.s642-brief+.s642-brief) .s642-team{margin-block:auto}
 body.v6 .match642 .md-deck .md-intervals:has(>.md-period:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .s642 .s642-count{font-size:var(--s-font);color:var(--s-muted)}
@@ -248,3 +248,21 @@ body.v6 .match642 .md-game>.md-note:first-child{white-space:nowrap}
 }
 
 .s642-row b small{margin-left:.5em;font-weight:500;color:var(--s-muted)}
+/* own-shell-shot-v1: 깔끔 화이트와 감독 수첩에서 슈팅 요약과 득점 장면 상자를 밝게. 경기장 그림은 초록 그대로 */
+body.own-shell .s642{--s-edge:var(--line,#dedee3);--s-muted:#55555c;--s-yellow:#8a5a00;color:#1d1d1f}
+body.own-shell .s642 :is(.s642-map,.s642-goals){background:#f5f5f7;border-color:transparent;border-radius:var(--wr,18px)}
+html[data-uiskin="claude-note"] body.own-shell .s642 :is(.s642-map,.s642-goals){background:#fffef8;border-color:#ddd0b4;border-radius:5px}
+body.own-shell .s642 .s642-team{--label:#00694c}
+body.own-shell .s642 .s642-team.op{--label:#2a5f9e}
+body.own-shell .s642 .s642-rows .s642-row{background:#fff;color:#1d1d1f;--side:#2a5f9e}
+html[data-uiskin="claude-note"] body.own-shell .s642 .s642-rows .s642-row{background:#f4eedd}
+body.own-shell .s642 .s642-rows .s642-row.us{--side:#00694c}
+body.own-shell .s642 .s642-rows button.s642-row{border-color:#d2d2d7}
+body.own-shell .s642 .s642-rows button.s642-row:is(:hover,:focus-visible){background:#e8e8ed;border-color:#86868b}
+body.own-shell .s642 .s642-h button,body.own-shell .s642 .s642-gap button{background:#fff;color:#1d1d1f;border-color:#c7c7cc}
+body.own-shell .s642 .s642-h button[aria-pressed=true]{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+body.own-shell .s642 .s642-rate i{background:#d9d9de}
+body.own-shell .s642 .s642-rate i i{background:var(--label)}
+body.own-shell .s642 .s642-field{--s-muted:#c3cfdc;--s-yellow:#ffda69;color:#f6f9ff}
+body.own-shell .s642-link:after{color:#8a5a00}
+body.own-shell .match642 .md-chip.md-top{color:#00613f}

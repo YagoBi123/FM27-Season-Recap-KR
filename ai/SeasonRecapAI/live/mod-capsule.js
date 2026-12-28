@@ -253,7 +253,7 @@
     '.cap-box,.cap-line{box-sizing:border-box;min-width:0;max-width:100%;padding:13px 16px;margin:10px 0 14px;border:1px solid #314566;border-left:4px solid #7ee7ed;border-radius:10px;background:linear-gradient(108deg,#112944,#101b32 67%);color:#f5f9ff;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}',
     '.cap-box .cap-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;margin-bottom:11px}',
     '.cap-head strong{font-size:18px;color:#fff}.cap-head b,.cap-win{font-size:13px;color:#93ecdf}.cap-head span{margin-left:auto;font-size:13px;color:#dbeaff}',
-    '.cap-box small,.cap-box label{display:block;min-width:0;font-size:12.5px;font-weight:600;color:#bdcdea}',
+    '.cap-box small,.cap-box label{display:block;min-width:0;font-size:13px;font-weight:600;color:#bdcdea}',
     '.cap-box .cap-grid{display:grid;grid-template-columns:minmax(92px,.72fr) minmax(128px,1.24fr) minmax(105px,.92fr) minmax(110px,.95fr) minmax(170px,1.55fr) auto;align-items:end;gap:10px}',
     '.cap-box input,.cap-box select,.cap-box button{box-sizing:border-box;width:100%;min-width:0;height:34px;line-height:1.3;margin:4px 0 0;padding:5px 8px;font-family:inherit;font-size:13px;font-weight:600;background:#0a1930;border:1px solid #496388;border-radius:6px;color:#fff;text-overflow:ellipsis;color-scheme:dark}',
     '.cap-box input::placeholder{color:#adc4e1}.cap-box button{cursor:pointer;border:0;background:#84e9eb;color:#06203a;font-weight:800;padding:5px 13px;white-space:nowrap}.cap-box button:hover{background:#b1f6fa}',

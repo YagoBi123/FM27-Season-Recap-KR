@@ -29,6 +29,15 @@
     [['hInc', 'h'], ['aInc', 'a']].forEach(function (x) {
       (m[x[0]] || []).forEach(function (i) { var k = kind(i && i.type); if (k === 'goal' || k === 'og') out.push({ side: k === 'og' ? (x[1] === 'h' ? 'a' : 'h') : x[1], t: minute(i), tx: i.time, p: i.p, p2: i.p2, og: k === 'og' }); });
     });
+    // sb-ev-v1 (PC 12-23, 버밍엄 2-0 번리: the board listed 'Gray 14'' only while the timeline under it had 'Fry 61'' too): FM's record list can lack a goal
+    //   (a kind not known yet, or the row comes late). When a side has fewer goal rows than its score and the app's own timeline has exactly the score,
+    //   that side is listed from the timeline, so the board and the timeline never disagree.
+    var ev = null; try { ev = Y.mcEvNow ? Y.mcEvNow(m) : null; } catch (e) { ev = null; }
+    if (ev && ev.length) ['h', 'a'].forEach(function (s) {
+      var sc = +(s === 'h' ? m.hs : m.as) || 0, have = out.filter(function (x) { return x.side === s; }).length;
+      var mine = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === (s === 'h') && e.t != null && !isNaN(e.t); });
+      if (have < sc && mine.length === sc) out = out.filter(function (x) { return x.side !== s; }).concat(mine.map(function (e) { return { side: s, t: Math.round(+e.t), tx: e.tx || String(Math.round(+e.t)), p: e.who || '', p2: e.ast || '', og: !!e.og, app: 1 }; }));
+    });
     return out.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
   }
   function cards(m, side) { var y = 0, r = 0; (m[side + 'Inc'] || []).forEach(function (i) { var k = kind(i && i.type); if (k === 'yellow') y++; else if (k === 'red') r++; }); return { y: y, r: r }; }
@@ -176,7 +185,7 @@
   var NOCPL = {}, OKCPL = {}; Y._noCpl = function (c) { NOCPL[c] = 1; }; Y._okCpl = function (c) { OKCPL[c] = 1; };   // a pack without that logo answers 404 every time → remember, so a redraw asks once
   var CPG = '<svg class="cpg" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 17.5 4v6c0 4.3-3.2 7.4-7.5 8.5C5.7 17.4 2.5 14.3 2.5 10V4z" fill="rgba(255,255,255,.16)" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="9.6" r="3.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';   // bc2-v1: neutral shield, no official shape
   function cpLogo(comp) { return comp ? '<span class="cpw' + (OKCPL[comp] ? ' ok' : '') + '">' + (OKCPL[comp] ? '' : CPG) + (!NOCPL[comp] ? '<img class="cpl" src="/img/complogo/' + encodeURIComponent(comp) + '" alt="" onload="try{YG._okCpl(' + esc(JSON.stringify(String(comp))) + ')}catch(e){}this.parentNode.classList.add(\'ok\')" onerror="try{YG._noCpl(' + esc(JSON.stringify(String(comp))) + ')}catch(e){}this.remove()">' : '') + '</span>' : ''; }
-  function leagueLike(comp) { var c = String(comp || ''); if (/컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스|슈퍼 ?컵|shield|play-?off|플레이 ?오프|결승|final/i.test(c)) return false; var k = ''; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; k = x ? x.k : ''; } catch (e) { } if (/^(pl|champ|l1|l2)$/.test(k)) return true; if (k && k !== 'gen') return false; return /리그|league|liga|리가|serie|세리에|bundesliga|ligue|eredivisie|에레디비시|primeira|championship|division|디비시/i.test(c); }
+  function leagueLike(comp) { var c = String(comp || ''); if (/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스|유로파|컨퍼런스|슈퍼 ?컵|shield|play-?off|플레이 ?오프|결승|final/i.test(c)) return false; var k = ''; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; k = x ? x.k : ''; } catch (e) { } if (/^(pl|champ|l1|l2)$/.test(k)) return true; if (k && k !== 'gen') return false; return /리그|league|liga|리가|serie|세리에|bundesliga|ligue|eredivisie|에레디비시|primeira|championship|division|디비시/i.test(c); }
   // sb-bar-v1 (jacob 12-14 02:4x KST picked A '띠 + 양옆 그래프': the big board in the broadcast-bar shape, the big board's content inside)
   // sb-fm-v1 (jacob 12-15 15:55 KST picked B 'FM 머리판 + 야고비 정보'): the FM-style band is the default look; 띠 판 / 반반 판 stay one click away.
   // New key so everyone lands on it once; an old explicit '반반 판' choice is kept.
@@ -349,7 +358,7 @@
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var fmL = sbLook() === 'fm';
     var team = function (s) {
-      var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
+      var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos && !(Y.noLeagueYet && Y.noLeagueYet(Y.state.data)) ? t.pos + '위 ' : '') + fm(t.form);
       var nmW = String(nm || '').split(/\s+/).reduce(function (x, w) { return Math.max(x, w.length); }, 0);   // sbh-name-fit-v1 (PC 12-08 미들즈브러 HT: '미들스브 / 러'): a long single word gets smaller letters, never a break inside the word
       var nmL = String(nm || '').length, txt = '<div><div class="sbh-nm' + (nmW >= 7 ? ' n7' : nmW >= 5 ? ' n5' : '') + (nmL >= 10 ? ' L10' : nmL >= 7 ? ' L7' : '') + '" title="' + esc(nm) + '">' + esc(nm) + '</div>' + (fmL && (s === 'h' ? m.hMgr : m.aMgr) ? '<div class="sbh-mg">' + esc(s === 'h' ? m.hMgr : m.aMgr) + '</div>' : '') + (info ? '<div class="sbh-ts">' + info + '</div>' : '') + (cd(s) ? '<div class="sbh-ts sbh-caps">' + cd(s) + '</div>' : '') + '<div class="sbh-sl">' + scl(s) + '</div></div>';
       var cr = crestH(s === 'h' ? m.homeLogo : m.awayLogo, nm, s === 'h' ? hc : ac);
@@ -436,6 +445,7 @@
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
     var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, (m.hMen || []).length, (m.aMen || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
     sig += '|' + (opts && opts.agg ? opts.agg.txt : '');   // cup-agg-v1
+    try { sig += '|' + goalsOf(m).map(function (g) { return g.side + g.t + (g.p || ''); }).join(','); } catch (e) { }   // sb-ev-v1: a goal named from the timeline redraws the board
     sig += '|' + ((opts && opts.gs) || '').length + ((opts && opts.gs) || '').slice(-60);   // gs-top-v1
     if (sig === S.sig) return; S.sig = sig;
     var H = opts && opts.hero; if (H) { hcss(); opts._w = host.clientWidth || 1200; }
