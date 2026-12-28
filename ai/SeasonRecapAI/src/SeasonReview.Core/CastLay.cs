@@ -74,9 +74,9 @@ namespace SeasonReview
         {
             CastDir s => (s.When, s.Title()),
             CastTail s => ("", s.Shot ? s.From + "의 긴 슛" : s.To + "에게 간 긴 패스"),
-            CastBack s => (s.When, "우리가 공을 잃고 " + s.Seconds + "초 만에 되찾았어요"),
-            CastOver s => (s.When, "상대 " + Of(s.Pass.Beaten) + " 명을 한 번에 넘긴 패스"),
-            CastCount s => (s.When, "우리가 공을 뺏고 " + s.Seconds + "초 만에 슛"),
+            CastBack s => (s.When, s.By.Length > 0 ? s.By + ", " + s.Seconds + "초 만에 되찾았어요" : "우리가 공을 잃고 " + s.Seconds + "초 만에 되찾았어요"),
+            CastOver s => (s.When, Him(s.From, "상대 " + Of(s.Pass.Beaten) + " 명을 한 번에 넘긴 패스")),
+            CastCount s => (s.When, s.By.Length > 0 ? "공을 뺏고 " + s.Seconds + "초 만에 " + s.By + "의 슛" : "우리가 공을 뺏고 " + s.Seconds + "초 만에 슛"),
             CastPath s => ("", "골이 된 길, 패스 " + s.Path.Passes + "번"),
             CastGhost s => (s.When, Him(s.Name, "골을 만든 움직임")),
             CastSprint s => (s.When, Him(s.Name, CastSprint.Took(s.S.Seconds) + " 만에 달렸어요")),
@@ -89,7 +89,7 @@ namespace SeasonReview
             CastCross s => (s.When, "크로스 " + s.S.Count + "번" + (Lean(s) ? " 중 " + s.Most + "번이 " + (s.Third == 0 ? "왼쪽" : s.Third == 1 ? "가운데" : "오른쪽") : ", 고르게")),
             CastFree s => ("", "프리킥, 벽 " + s.S.Wall + "명"),
             CastOffside s => (s.When, s.Theirs ? "상대 오프사이드였어요" : Him(s.Name, "오프사이드였어요")),
-            CastKeeper s => (s.When, "우리 골키퍼가 나와서 끊었어요"),
+            CastKeeper s => (s.When, string.IsNullOrEmpty(s.Name) ? "우리 골키퍼가 나와서 끊었어요" : s.Name + ", 앞으로 나와서 끊었어요"),
             CastChase s => ("", Him(s.Name, s.Turn > 0 ? "벌어지는 중" : s.Turn < 0 ? "수비가 따라붙는 중" : "수비에게 쫓기는 중")),
             _ => ("", ""),
         };

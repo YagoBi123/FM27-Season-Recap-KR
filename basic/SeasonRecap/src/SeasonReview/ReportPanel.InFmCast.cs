@@ -813,7 +813,7 @@ namespace SeasonReview
                 _castFilmLook = now;
                 bool runs = _castFeed.ClipLeft(out int clip) >= 0; var ball = _castFeed.Ring.Back(0);
                 double x = ball == null ? 0 : ball.BallX - CastMath.Length / 2, y = ball == null ? 0 : ball.BallY - CastMath.Width / 2, spot = ball == null ? -1 : Math.Sqrt(x * x + y * y);
-                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""));
+                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""), Environment.TickCount64 - System.Threading.Volatile.Read(ref LiveHub.GrassAt) < 3000 ? LiveHub.Slice : -1);
             }
             return (now - _castAt).TotalSeconds > 2.75 ? _castFilmWhy : null;   // his name can be read first
         }

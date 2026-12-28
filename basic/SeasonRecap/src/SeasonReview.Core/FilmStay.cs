@@ -8,20 +8,24 @@ namespace SeasonReview
     {
         internal const double Longest = 45, LongestReplay = 90, OffFor = 1.2, KickFor = .5;   // seconds; no sign at all may keep his name over the match for longer
         // Between the goal, the celebration and the replay FM says "no pitch" for 0.6 s to more than 1.2 s although it never leaves it (PC 12-27: Bird 33', Miller 74'; Bird 19' for longer than 2.5 s, and the replays went on for two minutes).
-        private const double Early = 30, OffEarly = 5, OffReplay = 5, AfterReplay = 2.5;   // AfterReplay: play on the pitch after the last replay; between two of them FM cuts faster
-        private double _off, _kick, _after; private bool _shown; private int _clip, _minute;
+        private const double Early = 30, OffEarly = 5, OffReplay = 5, AfterReplay = 2.5, Leap = 10;   // AfterReplay: play on the pitch after the last replay; between two of them FM cuts faster
+        private double _off, _kick, _after; private bool _shown; private int _clip, _minute, _offSlice;
         /// <summary>Seconds it has been up; the time FM stands still is not counted.</summary>
         internal double Up { get; private set; }
 
         /// <summary>clip: where the clip begins that FM has chosen now, whether it still runs or comes next.</summary>
-        internal void Start(int clip, int minute) { _off = _kick = _after = Up = 0; _shown = false; _clip = clip; _minute = minute; }
+        internal void Start(int clip, int minute) { _off = _kick = _after = Up = 0; _shown = false; _clip = clip; _minute = minute; _offSlice = -1; }
 
         /// <summary>Why it goes now, or null while it stays. runs: FM is inside the chosen clip. spot: metres between the ball and the middle of the pitch, -1 = not known.</summary>
-        internal string Look(double passed, bool stopped, bool replay, bool grass, bool runs, int clip, double spot, int minute)
+        internal string Look(double passed, bool stopped, bool replay, bool grass, bool runs, int clip, double spot, int minute, int slice = -1)
         {
             if (stopped) return null;
             passed = Math.Clamp(passed, 0, .5); Up += passed;
             _off = grass ? 0 : _off + passed;
+            // board-leave-v1 (PC 12-28: it lay over FM's board of figures for some seconds): in the short gaps of a celebration the match clock keeps its pace,
+            // on the board it runs ahead. slice: a quarter of a match second, -1 = not known.
+            if (grass || replay) _offSlice = -1; else if (_offSlice < 0) _offSlice = slice;
+            if (_offSlice >= 0 && _off >= .5 && slice - _offSlice >= (_off + Leap) * 4) return "the board of figures is up";
             if (_off >= (replay ? OffReplay : Up - _off < Early ? OffEarly : OffFor)) return "the pitch is gone";
             if (Up >= (replay || _shown ? LongestReplay : Longest)) return "safety time";
             if (replay) { _kick = _after = 0; _shown = true; return null; }   // the goal once more

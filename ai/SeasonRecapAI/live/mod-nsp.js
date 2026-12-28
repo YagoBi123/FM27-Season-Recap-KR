@@ -209,12 +209,12 @@
     return slots;
   }
   function nspPlanLink(summer) {
-    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
+    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '계획 기준 보기') + ' →</button>';
   }
   function needLine(d, slots, today) {
     slots = (slots && slots.summer ? slots : scoutSlots(d)) || slots || Y.scSlots(d) || [];
     var w = Y.urgList(slots);
-    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? '다음 시즌 · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
+    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? soon(d) + ' · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
       + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" ' + (today && slots.summer ? 'data-scslot' : 'data-ndslot') + '="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + Y.scSlotName(d, s.k) + '</button>'; }).join('')
       + '<small>' + (w.length ? Y.urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button>') + '</div>';
   }
@@ -908,9 +908,11 @@
   }
   // bo-now-v1 (GPT 개선안 + Fable 12-09): two tabs — 지금 시즌 (mod-nspnow.js, loaded when it opens) · 다음 시즌 준비 (this board).
   function tabOf(d) { return UI.tab || (d.seasonComplete || target(d).pre ? 'next' : 'now'); }   // sp-fix (Fable ⑨): mid-season opens 지금 시즌 like before
+  // season-word-v1 (PC 12-28: '다음 시즌 계획 (26/27)' in August 2026/27): from July until August the plan is for the season FM already shows
+  function soon(d) { return !d.seasonComplete && target(d).pre ? '이번 시즌' : '다음 시즌'; }
   function tabs(d) {
     var t = tabOf(d), b = function (k, l) { return '<button type="button" class="' + (t === k ? 'on' : '') + '" data-nstab="' + k + '">' + l + '</button>'; };
-    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', '다음 시즌 계획 (' + esc(target(d).lab) + ')') + '</div>';
+    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', soon(d) + ' 계획 (' + esc(target(d).lab) + ')') + '</div>';
   }
   function html(d) {
     if (tabOf(d) === 'now') {

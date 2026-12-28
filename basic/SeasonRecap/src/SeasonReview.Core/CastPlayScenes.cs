@@ -178,7 +178,7 @@ namespace SeasonReview
 
         // ---- 12. won back at once ----
 
-        internal sealed class Back { internal double Seconds, X0, Y0, X, Y, Metres; internal int Men; internal long Ms; internal readonly List<Dot> Ours = new(), Foes = new(); }   // X0, Y0: where it was lost; Hot: close to the ball
+        internal sealed class Back { internal double Seconds, X0, Y0, X, Y, Metres; internal int Men, No; internal long Ms; internal readonly List<Dot> Ours = new(), Foes = new(); }   // X0, Y0: where it was lost; Hot: close to the ball
 
         /// <summary>We lost the ball and have it again within five seconds, in their half.</summary>
         internal static Back Regain(CastMath.Ring ring, bool right)
@@ -190,6 +190,7 @@ namespace SeasonReview
             if (lost < 0 || held < 3 || ring.Back(lost + 1) is not { } had || !Joined(had, ring.Back(lost)) || Holder(had, out _) == 2) return null;   // a ball that jumps from leg to leg was never theirs
             var at = ring.Back(won); double x = X(at.BallX, right), y = Y(at.BallY, right); var b = new Back { X0 = X(ring.Back(lost).BallX, right), Y0 = Y(ring.Back(lost).BallY, right), Seconds = CastMath.Seconds(ring.Back(lost), at), X = x, Y = y, Ms = at.Ms, Metres = Far(x, y, CastMath.Length, Mid) };
             if (x < 56 || b.Seconds is < 1.25 or > 5.4) return null;
+            if (Holder(at, out int him) == 1) b.No = at.No[him];
             foreach (var one1 in Men(at, 1, right)) { var d = one1; d.Hot = Far(d.X, d.Y, x, y) < 9; if (d.Hot) b.Men++; b.Ours.Add(d); }
             b.Foes.AddRange(Men(at, 2, right)); return b.Men >= 2 ? b : null;
         }

@@ -62,12 +62,13 @@ namespace SeasonReview
         {
             int n = 0, digits = 0; foreach (char ch in text) if (ch is >= '0' and <= '9') digits++;
             string old = ""; foreach (char ch in was ?? "") if (ch is >= '0' and <= '9') old += ch;
+            int point = was == null ? text.IndexOf('.') : -1, seat = 0;   // whole-still-v1 (PC 12-28: 7.4 on its way in was read as "6.3"): what stands before the point does not roll in
             foreach (char ch in text)
             {
                 string one = ch.ToString(); float wide = Measure(one, 900, s.Size) + s.Gap;
                 if (ch is >= '0' and <= '9')
                 {
-                    int left = old.Length - (digits - n), from = was == null || left < 0 ? -1 : old[left] - '0';   // counted from the last digit
+                    int left = old.Length - (digits - n), from = seat++ < point ? ch - '0' : was == null || left < 0 ? -1 : old[left] - '0';   // counted from the last digit
                     list.Add(new Part { Id = id + (digits - n), Look = Look.Reel, Move = Move.None, Face = one, From = from, Ink = s.Ink, X = x, Y = baseline - .356f * s.Size - s.Cell / 2f, W = s.Wide, H = s.Cell, At = at + (was == null ? .07f * n : 0f), For = was == null ? .6f : .7f });
                     n++;
                 }

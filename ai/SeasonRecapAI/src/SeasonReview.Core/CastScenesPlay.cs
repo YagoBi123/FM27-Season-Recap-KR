@@ -216,7 +216,7 @@ namespace SeasonReview
     /// <summary>12. 바로 되찾기.</summary>
     internal sealed class CastBack : CastFront
     {
-        internal CastPlay.Back S;
+        internal CastPlay.Back S; internal string By = "";   // the man who won it back
         internal CastBack() { Kind = "back"; Length = 6f; }
         internal int Seconds => Math.Max(1, (int)Math.Round(S.Seconds));
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)

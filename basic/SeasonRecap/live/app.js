@@ -30714,6 +30714,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // Each event the coach brings up once: a line from Yagobi's own numbers and two or three answers.
   function ccEvents(d) {
     if (!d || !d.club || !coachOn('app') || state.noClub) return;   // nc-quiet-v1: no club = the 비서 brings up no squad talks, bets or contracts
+    try { ccUnplayedDrop(d); } catch (e) { diagNote('cc ' + e); }
     var seen = loadJson(careerKey(d, 'ccev'), {}) || {}, ev = null, sq = d.squad || [], ln = function (n) { return lastName(cleanName(n)); };
     // One new talk per game day at most, so a first run (or a busy week) doesn't pour four at once.
     if (!state.ccAchT || Date.now() - state.ccAchT > 20000) { state.ccAchT = Date.now(); try { ccAchTick(d); } catch (e) { } }
@@ -31094,11 +31095,31 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     if (m.ch) return '<div class="cc-m co ev">' + coachAv('sm') + '<div><p>' + esc(ccTx(m)) + '</p>' + (m.picked == null ? '<div class="cc-pick">' + m.ch.map(function (c, k) { return '<button type="button" data-ccpick="' + i + '|' + k + '">' + esc(c[0]) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
     return '<div class="cc-m co' + (m.err ? ' err' : '') + '">' + coachAv('sm') + '<div><p>' + (m.pend ? '<span class="cc-dots"><i></i><i></i><i></i></span> 생각 중…' : esc(ccTx(m)).replace(/\n/g, '<br>')) + '</p>' + (m.ai ? '<small>AI</small>' : '') + '</div></div>';
   }
+  // unplayed-talk-v1 (PC 12-28: a save from before the match opened again, the chat still told '2-3 패배'): which lines belong to a play FM no longer has.
+  // The result talk of day D is only made once FM lists that match, so FM's newest match being older again means it is not played yet.
+  function ccUnplayed(d, L) {
+    var day = function (x) { return String(x || '').slice(0, 10); }, gd = day(d && d.gameDate), last = '', D = '', from = -1;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(gd)) return function () { return false; };
+    (d.recent || []).forEach(function (r) { var x = day(r && r.date); if (x > last) last = x; });
+    if (last) L.forEach(function (m, i) { var k = /^m(\d{4}-\d{2}-\d{2})/.exec(m && m.ev || ''); if (from < 0 && k && k[1] > last && k[1] >= gd) { D = k[1]; from = i; } });
+    return function (m, i) { var at = day(m && m.at); return !!at && (at > gd || from >= 0 && at >= D && (i >= from || !!m.betres)); };
+  }
+  // Dropped for good only after a minute: FM's list can be short for a moment while a save opens.
+  function ccUnplayedDrop(d) {
+    var L = ccLog(d), off = ccUnplayed(d, L), left = L.filter(function (m, i) { return !off(m, i); }), k = ccKey(d) + '|' + L.length + '|' + d.gameDate;
+    if (left.length === L.length) { state.ccOff = null; return; }
+    if (!state.ccOff || state.ccOff.k !== k) { state.ccOff = { k: k, at: Date.now() }; if (document.querySelector('.cc-ov')) ccRender(); return; }
+    if (Date.now() - state.ccOff.at < 60000) return;
+    state.ccOff = null; ccSave(d, left);
+    var sk = careerKey(d, 'ccev'), seen = loadJson(sk, null), gd = String(d.gameDate).slice(0, 10), last = (d.recent || []).reduce(function (a, r) { var x = String(r && r.date || '').slice(0, 10); return x > a ? x : a; }, '');
+    if (seen) { Object.keys(seen).forEach(function (q) { var x = q === '_day' ? String(seen[q]).slice(0, 10) : /^m\d{4}-/.test(q) ? q.slice(1, 11) : ''; if (x && x >= gd && (!last || x > last)) delete seen[q]; }); saveJson(sk, seen); }
+    diagNote('cc: ' + (L.length - left.length) + ' chat lines of an unplayed match dropped');
+  }
   function ccRender() {
     var ov = document.querySelector('.cc-ov'), d = state.data; if (!ov || !d) return;
     var L = ccLog(d), body = ov.querySelector('.cc-body');
-    coTone10(); var hi = CC_HI[coachCfg().tone] || CC_HI.calm;
-    body.innerHTML = '<div class="cc-m co">' + coachAv('sm') + '<div><p>' + esc(hi) + '</p></div></div>' + L.map(function (m, i) { return ccBubble(m, i); }).join('');
+    coTone10(); var hi = CC_HI[coachCfg().tone] || CC_HI.calm, gone = ccUnplayed(d, L);
+    body.innerHTML = '<div class="cc-m co">' + coachAv('sm') + '<div><p>' + esc(hi) + '</p></div></div>' + L.map(function (m, i) { return gone(m, i) ? '' : ccBubble(m, i); }).join('');
     body.scrollTop = body.scrollHeight;
     try { var tr = ccTrust(d), tlv = ccTrustLv(tr.v), mem = ccMem(d), te = ov.querySelector('.cc-trust'), mb = ov.querySelector('[data-ccmem] b'), ml = ov.querySelector('[data-ccmemory]');
       if (te) te.innerHTML = '신뢰 <b>' + Math.round(tr.v) + '</b> · ' + tlv[1] + '<i><u style="width:' + Math.round(tr.v) + '%"></u></i>';

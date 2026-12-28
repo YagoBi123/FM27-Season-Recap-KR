@@ -578,7 +578,7 @@ namespace SeasonReview
     /// <summary>18. 역습 시계: where the ball was won, its way forward and the shot. counter-clear-v1 (jacob 12-27 "머라는지모르겠는뎈ㅋㅋ"): one plain line with an arrow, two words on the grass, the shot in gold, only the part of the pitch it needs.</summary>
     internal sealed class CastCount : CastPlate
     {
-        internal CastPlay.Break S;
+        internal CastPlay.Break S; internal string By = "";   // the man who shot
         internal CastCount() { Kind = "count"; Length = 6f; }
         internal int Seconds => Math.Max(1, (int)Math.Round(S.Seconds));
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
