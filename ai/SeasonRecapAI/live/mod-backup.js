@@ -218,10 +218,18 @@
   function fileName(m) { var t = new Date(m.at); return (m.season ? String(m.season).replace(/[\/\\]/g, '-') + '_' : '') + ({ season: '시즌시작', first: '처음', manual: '직접', undo: '되살리기직전', update: '업데이트전' }[m.kind] || m.kind) + '_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '-' + ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2); }
   function fileData(m, rec) { return { app: 'Yagobi', version: 1, kind: 'save', career: m.career, club: m.club, season: m.season, label: m.label, saved: new Date(m.at).toISOString(), items: rec.items, recordKeys: rec.recordKeys, mdet: rec.mdet, toon4: rec.toon4, toon4Digest: rec.toon4Digest }; }
   function hostOk() { return !!(window.chrome && window.chrome.webview && window.__yagobiShell); }
+  // bk-own-v1: two saves of one club that began on the same day had one folder, so one save's files pushed the other's out.
+  // The end of the folder name now comes from the whole save (its name too); the older folders stay as they are.
+  function folderName(m) {
+    var c = String(m.career || ''), h = 2166136261, i;
+    for (i = 0; i < c.length; i++) h = Math.imul(h ^ c.charCodeAt(i), 16777619);
+    var name = (m.club || canon(c).split('|')[0] || 'save').replace(/[\r\n]/g, ' ').slice(0, 36).trim();
+    return name + (c ? ' ' + (canon(c).split('|')[1] || '').replace(/[^0-9]/g, '').slice(0, 8) + '-' + ('0000000' + (h >>> 0).toString(16)).slice(-8) : '');
+  }
   function toDisk(m, rec) {
     // Yagobi.exe gzips it next to the FM saves; the page itself cannot write there.
     if (!hostOk()) return;
-    try { var folder = (m.club || canon(m.career).split('|')[0] || 'save') + (m.career ? ' ' + (canon(m.career).split('|')[1] || '').replace(/[^0-9]/g, '').slice(0, 8) : ''); window.chrome.webview.postMessage('bk:file:' + folder + '\n' + fileName(m) + '\n' + JSON.stringify(fileData(m, rec))); } catch (e) { log('disk copy not sent'); }
+    try { window.chrome.webview.postMessage('bk:file:' + folderName(m) + '\n' + fileName(m) + '_' + m.id + '\n' + JSON.stringify(fileData(m, rec))); } catch (e) { log('disk copy not sent'); }
   }
   function prune(list) {
     var drop = [], byC = {};

@@ -22,7 +22,7 @@ namespace Yagobi
         {
             // rpt-v1: "--make-report <answer file>" makes the 오류 신고 zip and ends, without a window (the installer CI checks
             // what goes in and that the user name, e-mails and keys are hidden).
-            if (args.Length >= 2 && args[0] == "--make-report") { BugReport.Cli(args[1]); return; }
+            if (args.Length >= 2 && args[0] == "--make-report") { BugReport.Cli(args[1], args.Length > 2 && args[2] == "dump"); return; }
             // Started by the game (older mod versions did that, and Steam passes SteamAppId to everything the
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
@@ -932,6 +932,8 @@ namespace Yagobi
             {
                 var p = (rest ?? "").Split(new[] { '\u001f' }, 6);
                 string kind = p[0], from = p.Length > 1 ? p[1] : "app", view = p.Length > 3 ? p[3] : "", note = p.Length > 4 ? p[4] : "", page = p.Length > 5 ? p[5] : "";
+                bool dump = from == "app+dump";   // dump-ask-v1: only when the player ticked it for this report
+                if (dump) from = "app";
                 if (note.Length > 4000) note = note.Substring(0, 4000);
                 if (view.Length > 80) view = view.Substring(0, 80);
                 byte[] png = null;
@@ -941,7 +943,7 @@ namespace Yagobi
                     catch (Exception e) { YLog.Write("[알림] 오류 신고 화면 캡처 실패: " + e.Message); }
                 }
                 Script("if(window.yFbShot)yFbShot('mk','" + (png != null ? "ok" : "no") + "');");
-                var r = await Task.Run(() => BugReport.Make(kind, note, page, view, png, from));
+                var r = await Task.Run(() => BugReport.Make(kind, note, page, view, png, from, dump));
                 _reportFile = r.Ok ? r.File : null;
                 _reportIssue = r.Issue;
                 if (r.Ok) BugReport.Reveal(r.File);
@@ -968,18 +970,21 @@ namespace Yagobi
             string folder = SafeName(rest.Substring(0, a)), name = SafeName(rest.Substring(a + 1, b - a - 1)), json = rest.Substring(b + 1);
             Task.Run(() =>
             {
+                string part = null;
                 try
                 {
                     string dir = Path.Combine(BackupRoot(), folder);
                     Directory.CreateDirectory(dir);
                     string file = Path.Combine(dir, name + ".json.gz"), tmp = file + ".tmp";
+                    part = tmp;
                     using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
                     using (var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionLevel.Optimal))
                     using (var w = new StreamWriter(gz, new System.Text.UTF8Encoding(false)))
                         w.Write(json);
                     json = null;   // bk-mem-v1: let the store copy go now, not whenever the next big GC comes
-                    if (File.Exists(file)) File.Delete(file);
-                    File.Move(tmp, file);
+                    // bk-own-v1: the older file is only let go once the new one is whole and in its place
+                    if (File.Exists(file)) File.Replace(tmp, file, null); else File.Move(tmp, file);
+                    part = null;
                     var all = new DirectoryInfo(dir).GetFiles("*.json.gz");
                     Array.Sort(all, (x, y) => y.LastWriteTimeUtc.CompareTo(x.LastWriteTimeUtc));
                     for (int i = 6; i < all.Length; i++) { try { all[i].Delete(); } catch (Exception) { } }
@@ -988,6 +993,7 @@ namespace Yagobi
                 catch (Exception e) { YLog.Write("[알림] 백업 파일 저장 실패: " + e.Message); }
                 finally
                 {
+                    if (part != null) try { File.Delete(part); } catch (Exception) { }
                     // bk-mem-v1 (PC check 12-04: Yagobi.exe 36 -> 40 MB after the first backup): the JSON (several MB, large-object heap)
                     // and the GZip buffers stay in the working set until a full GC. A backup is rare (start + season), so compact once here.
                     json = null;
@@ -1680,6 +1686,7 @@ namespace Yagobi
                 else if (message == "diag:get") ReportDiag();
                 else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
                 else if (message != null && message.StartsWith("fb:make:", StringComparison.Ordinal)) ReportMake(message.Substring(8));   // rpt-v1
+                else if (message == "fb:dump?") Task.Run(() => { if (BugReport.HasDump()) try { BeginInvoke((Action)(() => Script("if(window.yFbDump)yFbDump();"))); } catch (Exception) { } });   // dump-ask-v1
                 else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
                 else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1

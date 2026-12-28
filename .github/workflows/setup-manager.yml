@@ -20,6 +20,11 @@ on:
       - 'ai/SeasonRecapAI/src/YagobiLoader/**'
       - 'basic/SeasonRecap/src/YagobiLoader/**'
       - 'dev/checks/loader_proxy.ps1'
+      - 'dev/checks/backup_own.cjs'
+      - '**/SeasonReview.Core/SeasonHistory.cs'
+      - '**/SeasonReview.Core/FinanceHistory.cs'
+      - '**/SafeKeepTests.cs'
+      - '**/live/mod-backup.js'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -84,6 +89,22 @@ jobs:
           ./dev/checks/loader_proxy.ps1; $a = $LASTEXITCODE
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/checks/loader_proxy.ps1; $b = $LASTEXITCODE
           if ($a -or $b) { exit 1 }
+
+      # safe-keep-v1: the record books are never written over when they could not be read, and what failed is told.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: 기록 지키기 시험 (두 판)
+        shell: pwsh
+        run: |
+          $bad = 0
+          foreach ($e in 'ai/SeasonRecapAI', 'basic/SeasonRecap') {
+            dotnet test "$e/tests/SeasonReview.Tests" -c Release --nologo --filter 'FullyQualifiedName~SafeKeepTests|FullyQualifiedName~CareerLinksTests'
+            if ($LASTEXITCODE) { $bad++ }
+            node dev/checks/backup_own.cjs "$e/live"
+            if ($LASTEXITCODE) { $bad++ }
+          }
+          if ($bad) { exit 1 }
 
       - name: Yagobi.exe 빌드
         shell: pwsh
@@ -501,14 +522,14 @@ jobs:
           Start-Sleep -Seconds 6
           Check 'nomod-all: uninstall exit code 0' ($un.ExitCode -eq 0)
           Check 'nomod-all: program says 0 leftovers' ((ProgramLeftovers "$ci\leftovers-nomod.txt") -eq 0)
-          Check 'nomod-all: BepInEx folder removed' (-not (Test-Path (Join-Path $game 'BepInEx')))
+          Check "nomod-all: only the other mod's settings left in BepInEx" ((Test-Path (Join-Path $game 'BepInEx/config/OtherMod.cfg')) -and @(Get-ChildItem (Join-Path $game 'BepInEx') -Recurse -File -Force).Count -eq 1)
           & $loaderGone 'nomod-all'
           $pn = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/nomod-zip-install-output.txt"
           Check 'nomod-zip: reinstall exit code 0 (BepInEx put back)' (($pn.ExitCode -eq 0) -and (Test-Path (Join-Path $game 'winhttp.dll')))
           Seed
           $uz = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Quiet', '-GameDir', "`"$game`"") -Wait -PassThru -RedirectStandardOutput "$ci/zip-uninstall-nomod.txt"
           Check 'nomod-zip-keep: uninstall.ps1 exit code 0' ($uz.ExitCode -eq 0)
-          Check 'nomod-zip-keep: only the mod record book left in BepInEx' ((Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and @(Get-ChildItem (Join-Path $game 'BepInEx') -Recurse -File -Force).Count -eq 1)
+          Check "nomod-zip-keep: only the mod record book and the other mod's settings left in BepInEx" ((Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and (Test-Path (Join-Path $game 'BepInEx/config/OtherMod.cfg')) -and @(Get-ChildItem (Join-Path $game 'BepInEx') -Recurse -File -Force).Count -eq 2)
           & $loaderGone 'nomod-zip-keep'
           # ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): the real BepInEx with its start file renamed.
           $wh = Join-Path $game 'winhttp.dll'; $ver = Join-Path $game 'version.dll'; $coreDll = Join-Path $game 'BepInEx/core/BepInEx.Core.dll'
@@ -546,6 +567,20 @@ jobs:
           Check "ver-foreign: the other program's version.dll kept" ((Test-Path $ver) -and ((Get-FileHash $ver).Hash -eq $vHash))
           & $loaderGone 'ver-foreign'
           Remove-Item $ver -Force
+          # keep-others-v1: a switched-off mod keeps BepInEx; once it is gone, a file that is not ours still stays.
+          $offMod = Join-Path $game 'BepInEx/plugins_disabled/OffMod.dll'; $notes = Join-Path $game 'BepInEx/my-notes.txt'
+          foreach ($m in 'off', 'notes') {
+            Check "keep-others ${m}: install exit code 0" ((VerInstall "others-$m-output.txt") -eq 0)
+            New-Item -ItemType Directory -Force (Split-Path $offMod) | Out-Null
+            if ($m -eq 'off') { 'x' | Set-Content $offMod } else { Remove-Item $offMod -Force }
+            'mine' | Set-Content $notes
+            Seed
+            $uo = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--all', '--report', "`"$ci\leftovers-others-$m.txt`"") -Wait -PassThru
+            Start-Sleep -Seconds 6
+            Check "keep-others ${m}: uninstall exit code 0, 0 leftovers" (($uo.ExitCode -eq 0) -and ((ProgramLeftovers "$ci\leftovers-others-$m.txt") -eq 0))
+            Check "keep-others ${m}: the player's own file kept" (Test-Path $notes)
+            if ($m -eq 'off') { Check 'keep-others off: switched-off mod and BepInEx kept' ((Test-Path $offMod) -and (Test-Path $wh) -and (Test-Path $coreDll)) } else { & $loaderGone 'keep-others notes' }
+          }
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }
@@ -589,7 +624,9 @@ jobs:
             $out.Add('entries: ' + ($names -join ' | '))
             foreach ($e in $z.Entries) { if ($e.FullName -notmatch '\.(png|dmp)$') { $r = New-Object IO.StreamReader($e.Open()); $text += "`n" + $r.ReadToEnd(); $r.Dispose() } }
             $z.Dispose()
-            foreach ($want in @('신고내용.txt', '읽어주세요.txt', '야고비화면.png', '야고비/Yagobi.log', '모드기록/events.log', 'BepInEx/LogOutput.log', '설정/fm27.seasonrecap.ko.cfg', 'FM/Player.log', '충돌기록/목록.txt', '충돌기록/fm.exe.4242.dmp', 'BepInEx/설치된모드.txt')) { Check ("has " + $want) ($names -contains $want) }
+            foreach ($want in @('신고내용.txt', '읽어주세요.txt', '야고비화면.png', '야고비/Yagobi.log', '모드기록/events.log', 'BepInEx/LogOutput.log', '설정/fm27.seasonrecap.ko.cfg', 'FM/Player.log', '충돌기록/목록.txt', '충돌기록/덤프-뺌.txt', 'BepInEx/설치된모드.txt')) { Check ("has " + $want) ($names -contains $want) }
+            # dump-ask-v1: a dump holds pieces of memory that cannot be masked, so it goes in only when the player ticks it
+            Check 'no memory dump unless asked' (-not ($names -match '\.dmp$'))
             Check 'no user profile path in any text' (-not $text.ToLower().Contains($env:USERPROFILE.ToLower()))
             Check 'no \Users\<name> in any text' (-not $text.ToLower().Contains(('\users\' + $env:USERNAME).ToLower()))
             Check 'no e-mail' (-not $text.Contains('someone@example.com'))
@@ -599,6 +636,11 @@ jobs:
             Check 'note written' ($text.Contains('결과 카드가 안 떠요'))
             Remove-Item $zip -Force
           }
+          $ans2 = Join-Path $env:RUNNER_TEMP 'rpt-answer-dump.txt'
+          Start-Process out/yagobi/Yagobi.exe -ArgumentList @('--make-report', "`"$ans2`"", 'dump') -Wait
+          $zip2 = if (Test-Path $ans2) { (Get-Content $ans2 -Encoding UTF8 | Where-Object { $_ -like 'file=*' }) -replace '^file=', '' }
+          $names2 = @(); if ($zip2 -and (Test-Path $zip2)) { $z = [System.IO.Compression.ZipFile]::OpenRead($zip2); $names2 = $z.Entries | ForEach-Object { $_.FullName }; $z.Dispose(); Remove-Item $zip2 -Force }
+          Check 'dump asked for: it is in the zip' ($names2 -contains '충돌기록/fm.exe.4242.dmp')
           $u = [string]$a['issue']
           $out.Add('issue: ' + $u)
           Check 'issue form: bug template' ($u.StartsWith('https://github.com/YagoBi123/FM27-Season-Recap-KR/issues/new?template=bug_report.yml'))

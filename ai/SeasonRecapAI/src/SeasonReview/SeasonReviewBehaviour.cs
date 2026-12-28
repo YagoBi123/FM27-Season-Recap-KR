@@ -1087,7 +1087,10 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("AI writing at season end skipped: " + e.Message); }
         }
 
-        private bool AlreadyReported(string key) => (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
+        // safe-keep-v1: the records of this season could not be written six times; asked again only after FM is started again.
+        private string _recordsGaveUp;
+        private int _recordMisses;
+        private bool AlreadyReported(string key) => key != null && key == _recordsGaveUp || (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
 
         private bool NeedsPopup(string key) => Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
             _completedPanel?.Key != key && !Popups.Contains(key);
@@ -2115,10 +2118,15 @@ namespace SeasonReview
                         _reported ??= new ReportedSeasons(Plugin.StatePath());
                         _reported.Add(saved.Key);
                         _thinReads = 0;
+                        _recordMisses = 0;
                     }
                     Plugin.L.LogInfo("Season review written: " + path);
                 }
-                catch (Exception e) { ReportFailed(saved.Job, e); }
+                catch (Exception e)
+                {
+                    if (e is RecordsNotSavedException && saved.Job == Job.SeasonReport && ++_recordMisses >= 6) { _recordsGaveUp = saved.Key; _recordMisses = 0; }
+                    ReportFailed(saved.Job, e);
+                }
             }
 
             if (_preparingReport is not { } pending || !pending.Work.IsCompleted || GameBusy()) return;
@@ -2197,9 +2205,11 @@ namespace SeasonReview
                         HtmlRenderer.Render(document, interactive: true), MarkdownRenderer.Render(document));
                     if (data.ReadyForFinalReview)
                     {
-                        FinanceHistory.SaveCompleted(data, pending.Folder, message => Plugin.L.LogWarning(message));
-                        SeasonHistory.SavePlayers(data, pending.Folder, message => Plugin.L.LogWarning(message));
-                        SeasonHistory.SaveSeason(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        // safe-keep-v1: the season counts as recorded only when all three are on disk (each is tried, whatever the others did).
+                        bool kept = FinanceHistory.SaveCompleted(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        kept &= SeasonHistory.SavePlayers(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        kept &= SeasonHistory.SaveSeason(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        if (!kept && pending.Job == Job.SeasonReport) throw new RecordsNotSavedException();
                     }
                     if (data.ReadyForFinalReview)
                     {
@@ -2213,6 +2223,11 @@ namespace SeasonReview
                 }));
             }
             catch (Exception e) { ReportFailed(pending.Job, e); }
+        }
+
+        private sealed class RecordsNotSavedException : Exception
+        {
+            public RecordsNotSavedException() : base("the records of this season could not be saved") { }
         }
 
         private void ReportFailed(Job job, Exception error)
