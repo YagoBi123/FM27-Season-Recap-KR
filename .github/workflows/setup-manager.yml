@@ -99,7 +99,7 @@ jobs:
         run: |
           $bad = 0
           foreach ($e in 'ai/SeasonRecapAI', 'basic/SeasonRecap') {
-            dotnet test "$e/tests/SeasonReview.Tests" -c Release --nologo --filter 'FullyQualifiedName~SafeKeepTests|FullyQualifiedName~CareerLinksTests'
+            dotnet test "$e/tests/SeasonReview.Tests" -c Release --nologo --filter 'FullyQualifiedName~SafeKeepTests|FullyQualifiedName~CareerLinksTests|FullyQualifiedName~MonthBookTests|FullyQualifiedName~TacticBookTests'
             if ($LASTEXITCODE) { $bad++ }
             node dev/checks/backup_own.cjs "$e/live"
             if ($LASTEXITCODE) { $bad++ }
