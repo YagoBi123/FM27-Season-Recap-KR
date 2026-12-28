@@ -14,7 +14,7 @@
   function ro(sc) { var n = +String(sc).slice(-1); return sc + (n === 0 || n === 3 || n === 6 ? '으로' : '로'); }   // a score: 영 · 삼 · 육 end in a consonant
 
   // ---- names ----
-  var EN = [[/europa\s*conference|conference\s*league/i, '컨퍼런스리그'], [/europa/i, '유로파리그'], [/champions\s*league/i, '챔피언스리그'], [/community\s*shield/i, '커뮤니티 실드'], [/fa\s*cup/i, 'FA컵'],
+  var EN = [[/europa\s*conference|conference\s*league/i, '컨퍼런스리그'], [/europa/i, '유로파리그'], [/champions\s*league/i, '챔피언스리그'], [/(community|charity)\s*shield|(커뮤니티|채리티)\s*[실쉴]드/i, '커뮤니티 실드'], [/fa\s*cup/i, 'FA컵'],
     [/carabao|efl\s*cup|league\s*cup/i, '리그컵'], [/super\s*cup/i, '슈퍼컵']];
   function shortComp(c) {
     c = String(c || '').trim(); if (!c) return '';
@@ -29,7 +29,7 @@
     return { final: fin, semi: semi, playoff: /플레이\s*오프|play[\s-]?off/i.test(comp + ' ' + st), group: /조별|그룹|리그\s*(페이즈|스테이지|단계)|group|league (phase|stage)/i.test(st) };
   }
   var UEFA = /유로파|챔피언스\s*리그|컨퍼런스\s*리그|europa|champions\s*league|conference\s*league/i, NOTUEFA = /afc|아시아|asia|caf\b|아프리카|africa|concacaf|북중미|여자|여성|women|유스|youth/i;
-  var ENGCUP = /카라바오|carabao|EFL\s*(컵|cup)/i, ONEGAME = /커뮤니티\s*실드|community\s*shield|uefa\s*(슈퍼\s*컵|super\s*cup)/i;
+  var ENGCUP = /카라바오|carabao|EFL\s*(컵|cup)/i, ONEGAME = /(커뮤니티|채리티)\s*[실쉴]드|(community|charity)\s*shield|uefa\s*(슈퍼\s*컵|super\s*cup)/i;
 
   // Is this the final although FM gave no stage name? prev: our earlier games of this competition, oldest first.
   // · one-match cups are their own final;

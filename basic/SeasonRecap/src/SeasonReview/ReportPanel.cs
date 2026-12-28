@@ -116,6 +116,7 @@ namespace SeasonReview
             DropQuick();
             try { HideInFmPk("shutdown"); } catch (Exception) { }
             try { HideInFmMoment("shutdown"); } catch (Exception) { }
+            try { DropBars("shutdown"); } catch (Exception) { }
             try { HideInFmCast("shutdown"); } catch (Exception) { }
             try { if (_open) Close(); } catch (Exception) { }
             try { HideToast(); } catch (Exception) { }
@@ -187,6 +188,7 @@ namespace SeasonReview
                 if (_pkObject != null) HideInFmPk("panel off");
                 if (_moment != null || _momentSave != null || _boards != null) HideInFmMoment("panel off");
                 if (_castView != null) HideInFmCast("panel off");
+                if (_barHost != null) DropBars("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -217,6 +219,7 @@ namespace SeasonReview
                 if (_pkObject != null) HideInFmPk("panel off");
                 if (_moment != null || _momentSave != null || _boards != null) HideInFmMoment("panel off");
                 if (_castView != null) HideInFmCast("panel off");
+                if (_barHost != null) DropBars("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -267,6 +270,7 @@ namespace SeasonReview
                 TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
+                TickInFmBars();   // bar-moments-v1: kick-off, half and full time, shoot-out, title, substitutions and a sending-off in the competition's look
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
                     MeasurePush();
                 else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)

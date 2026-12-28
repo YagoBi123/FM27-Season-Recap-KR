@@ -8,7 +8,7 @@
 # 쓰는 법 (저장소 맨 위에서, 연습 서버 127.0.0.1:27027 이 떠 있어야 함 — dev/setup.sh):
 #   python3 dev/checks/formations.py                 # 전부 (약 4분, 4프로세스)
 #   python3 dev/checks/formations.py --quick         # 1536 폭 하나만
-#   V6=1 python3 dev/checks/formations.py            # 야고비 6 으로 (LITE=1 도 같이 쓰면 Lite)
+#   V5=1 python3 dev/checks/formations.py            # 예전(5) 화면으로. 기본은 지금 화면 (LITE=1 도 같이 쓰면 Lite)
 #   python3 dev/checks/formations.py --only 442,asym433 --views squad,recap
 # screens.py 가 끝날 때 이것도 같이 돈다 (--no-formations 로 끔). gate.sh 도 마지막에 --quick 으로 돌린다.
 import argparse, json, os, sys, urllib.request
@@ -43,18 +43,14 @@ FIX = {
 FIX['blank'][1][6]['name'] = ''
 WIDTHS = [(1203, 616), (1536, 795), (1920, 1009)]
 # 화면: (이름, navGo 키, 미리 넣을 localStorage, 열고 나서 할 JS)
-VIEWS = [
-    ('now', 'now', {'yagobi.nx.open': '1'}, None),
-    ('squad', 'squad', {}, None),
-    ('tactic', 'tactic', {}, None),
-    ('club', 'club', {}, None),
-    ('review', 'now', {}, "window.__ydev&&__ydev.review()"),
-    ('deck', 'deck', {}, None),
-    ('story', 'story', {}, None),
-    ('scout', 'scout', {}, None),
-    ('month', 'now', {}, "(()=>{try{const g=(YG.data()||{}).gameDate||'';const d=new Date(g.slice(0,7)+'-01');d.setMonth(d.getMonth()-1);window.__ydev&&__ydev.month(d.toISOString().slice(0,7));}catch(e){}})()"),
+VIEWS = [   # form-now-v1 (12-28): 지금 피치를 그리는 화면만. 피치를 하나도 못 찾은 화면은 실패로 친다 (그리는 자리가 바뀌면 여기를 고친다)
+    ('squad', 'squad', {}, None),      # 선수단 › 한눈에
+    ('deck', 'deck', {}, None),        # 카드 베스트 11
+    ('story', 'story', {}, None),      # 신문 2면
+    ('game', 'game', {}, None),        # 매치센터 패스 그림
+    ('office', 'office', {}, None),    # 감독실
 ]
-PLAYER = '.pp, .sr-pl, .mx-p, .sc-slot, .tl-node, .bd-pk:not(.ghost), .np-pp, .ht-pk:not(.ghost), .mp-p'
+PLAYER = '.g61-c-spot, .jg-pit > div > div, .mtc-pn, .op-m, .pp, .sr-pl, .mx-p, .sc-slot, .tl-node, .bd-pk:not(.ghost), .np-pp, .ht-pk:not(.ghost), .mp-p'
 
 JS = r"""(A) => {
   const sel = A.sel, minN = A.min;
@@ -77,11 +73,12 @@ JS = r"""(A) => {
     const seen = {}; R.forEach(x => { if (x.pid) { if (seen[x.pid]) issues.push('같은 선수 두 번 ' + x.pid); seen[x.pid] = 1; } });
     const cx = gr.left + gr.width / 2, ys = R.map(x => x.r.top + x.r.height / 2), yMin = Math.min(...ys), yMax = Math.max(...ys);
     // 왼쪽 · 오른쪽: 이름 끝의 FM 코드(…DL, …WBR)나 칸에 적힌 자리(LB, RW)로 본다. 세로로 누운 피치(폭 < 높이)는 건너뜀.
-    const landscape = gr.width >= gr.height * 0.9;
+    const landscape = gr.width >= gr.height * 0.9 || !!g.closest('.jg-pit, .mtc-pitch, .op-pitch');   // 세로여도 위로 공격하는 그림이라 왼쪽·오른쪽이 그대로
     R.forEach(x => {
       const code = (x.t.match(/\b(DL|DR|WBL|WBR|ML|MR|AML|AMR|DCL|DCR|DMCL|DMCR|MCL|MCR|STCL|STCR)\b/) || [])[1], m = x.t.match(SIDE), mid = x.r.left + x.r.width / 2;
-      const side = code ? (/L$/.test(code) ? 'L' : 'R') : m && m[1] !== 'GK' && !x.n.querySelector('.ycard') ? m[1][0] : '';   // 카드 얼굴의 자리는 선수 자리라 빼고, 칸에 적힌 자리만
-      if (!landscape || !side || /^(DCL|DCR|DMCL|DMCR|MCL|MCR|STCL|STCR)$/.test(code || '')) return;
+      const own = x.n.matches('.mtc-pn') && (x.t.match(/\((L|R)\)/) || [])[1] || '';   // 지난 경기 그림: 연습 라인업이 아니라 그 경기에 적힌 자리로
+      const side = x.n.matches('.mtc-pn') ? own : code ? (/L$/.test(code) ? 'L' : 'R') : m && m[1] !== 'GK' && !x.n.querySelector('.ycard') ? m[1][0] : '';   // 카드 얼굴의 자리는 선수 자리라 빼고, 칸에 적힌 자리만
+      if (!landscape || !side || (!own && /^(DCL|DCR|DMCL|DMCR|MCL|MCR|STCL|STCR)$/.test(code || ''))) return;
       if (side === 'L' && mid > cx + 8) issues.push('왼쪽 선수가 오른쪽에 ' + x.t.slice(0, 18));
       if (side === 'R' && mid < cx - 8) issues.push('오른쪽 선수가 왼쪽에 ' + x.t.slice(0, 18));
     });
@@ -101,7 +98,18 @@ def run(job):
     from playwright.sync_api import sync_playwright
     form, lu = FIX[fx]
     base = json.load(open(os.path.join(out, 'base.json')))
-    data = dict(base); data['formation'] = form; data['lineup'] = lu; data.pop('liveMatch', None)
+    # form-now-v1: 연습 라인업의 이름을 연습 스쿼드의 실제 선수에게 붙인다. 이름만 다른 11명을 넣으면 선수단에 없는 사람이라 요즘 화면이 그리지 않는다.
+    own = (base.get('lineup') or [])[:len(lu)]
+    names = {json.dumps(o['name'], ensure_ascii=False): json.dumps(x['name'], ensure_ascii=False) for o, x in zip(own, lu) if x['name']}
+    text = json.dumps(base, ensure_ascii=False)
+    for old, new in names.items(): text = text.replace(old, new)
+    data = json.loads(text); data['formation'] = form; data.pop('liveMatch', None)
+    # 덱과 선수단은 선수의 원래 자리로 11명을 고르므로, 이름에 적은 자리와 원래 자리를 맞춘다
+    spot = {'DR': 'RB', 'DL': 'LB', 'WBR': 'RWB', 'WBL': 'LWB', 'MR': 'RM', 'ML': 'LM', 'AMR': 'RW', 'AML': 'LW', 'STC': 'ST', 'STCR': 'ST', 'STCL': 'ST', 'AMC': 'AM', 'MC': 'CM', 'MCR': 'CM', 'MCL': 'CM', 'DC': 'CB', 'DCR': 'CB', 'DCL': 'CB', 'DMC': 'DM', 'DMCR': 'DM', 'DMCL': 'DM', 'GK': 'GK'}
+    home = {x['name']: spot[x['pos']] for x in lu if x['name']}
+    for m in data.get('squad') or []:
+        if m.get('name') in home: m['pos'] = home[m['name']]
+    data['lineup'] = [dict(x, **({'id': own[i]['id']} if i < len(own) and 'id' in own[i] else {})) for i, x in enumerate(lu)]
     res = []
     with sync_playwright() as p:
         exe = '/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None
@@ -112,8 +120,7 @@ def run(job):
             ctx = b.new_context(viewport={'width': W, 'height': H}, color_scheme=theme)
             pg = ctx.new_page(); errs = []
             init = {'yagobi.theme': theme, 'yagobi.whatsnew': '9.9.9', 'yagobi.v6.tour': '1'}
-            if os.environ.get('V6'): init['yagobi.v6'] = '1'
-            else: init['yagobi.v6'] = '0'
+            init['yagobi.v6'] = '0' if os.environ.get('V5') else '1'   # 지금 화면. V5=1 이면 예전 화면
             if os.environ.get('LITE'): init['yagobi.layout'] = 'lite'
             init.update(ls)
             pg.add_init_script('try{' + ''.join('localStorage.setItem(%s,%s);' % (json.dumps(k), json.dumps(v)) for k, v in init.items()) + '}catch(e){}')
@@ -176,6 +183,7 @@ def main():
     with ProcessPoolExecutor(a.jobs) as ex:
         for r in ex.map(run, jobs): rows.extend(r)
     bad = [(r, p, i) for r in rows for p in r['pitches'] for i in p['issues']] + [(r, None, 'JS 오류 ' + e) for r in rows for e in r['errs']]
+    bad += [({'view': v[0], 'fx': '-', 'w': 0}, None, '피치를 하나도 못 찾음 (점검 안 됨: 그리는 자리나 이름이 바뀌었는지 보기)') for v in views if any(FIX[f][1] for f in fxs) and not any(r['pitches'] for r in rows if r['view'] == v[0])]
     lines = ['# 포메이션 그림 점검', '', '라인업 %d가지 × 폭 %s × 화면 %d개 · 피치 %d개 · 문제 **%d**' % (len(fxs), '/'.join(str(w[0]) for w in widths), len(views), sum(len(r['pitches']) for r in rows), len(bad)), '']
     seenv = {}
     for r in rows: seenv.setdefault(r['view'], set()).add(len(r['pitches']))

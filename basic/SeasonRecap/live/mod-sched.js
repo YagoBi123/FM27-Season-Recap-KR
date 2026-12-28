@@ -30,7 +30,7 @@
     if (/친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(c)) return 'fr';
     if (/트로피|trophy|vertu/i.test(c)) return 'tr';
     if (/EFL ?컵|리그 ?컵|카라바오|carabao|league cup|코파 델 레이|DFB|쿠프 드|coppa/i.test(c)) return 'lc';
-    if (/FA ?컵|FA cup|커뮤니티 실드|슈퍼컵|shield/i.test(c)) return 'fa';
+    if (/FA ?컵|FA cup|[실쉴]드|슈퍼컵|shield/i.test(c)) return 'fa';
     if (/챔피언스 ?리그|유로파|컨퍼런스|UEFA|champions league|europa|conference/i.test(c)) return 'eu';
     if (/플레이오프|play-?off/i.test(c)) return 'po';
     return 'lg';

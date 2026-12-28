@@ -23,7 +23,7 @@ namespace SeasonReview
         private Camera _cam;
         private DateTime _next, _nextFind, _nextCam, _quietUntil;
         private int _misses, _fails, _said, _camera;
-        private bool _turned, _started;
+        private bool _turned, _started, _cut; private int _cuts;
         private double _seen, _last = double.NaN, _us, _them, _left, _right;
         private long _movedAt;
         private Matrix4x4 _view; private Rect _port; private float _w, _h;
@@ -117,6 +117,9 @@ namespace SeasonReview
             if (sum.Equals(_last)) return;   // the picture stands still: the looks before it stay the newest
             _last = sum; _movedAt = look.Ms;
             Ring.Take();
+            if (look.Cut && !_cut && _cuts++ < 6 && Ring.Back(1) is { } old)
+                Plugin.L.LogInfo(FormattableString.Invariant($"[cast] another moment of the match: {look.Ms - old.Ms} ms, clock {old.Slice} → {look.Slice}, ball {old.BallX:0},{old.BallY:0} → {look.BallX:0},{look.BallY:0}"));
+            _cut = look.Cut;
             Learn(look, laneOf);
             if (_ctl == null) return;
             int known = _ctl.EntityCount;

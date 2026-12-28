@@ -1450,6 +1450,7 @@ html[data-uiskin="claude-road"]{--z-num:"YCP-road",YgLatin,"Pretendard Variable"
  --wi-more:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5.5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='18.5' cy='12' r='1.7'/%3E%3C/svg%3E");
  --wi-todo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z'/%3E%3Cpath d='M10 20.5h4'/%3E%3C/svg%3E")}
 html[data-uiskin="claude-road"]{--z-gx:clamp(16px,2.5vw,56px);--z-fg:clamp(12.4px,min(1vw,calc((100vh - 84px)/51)),25px)}
+@media(min-width:1360px){html[data-uiskin="claude-road"]{--z-fg:clamp(12.4px,min(max(13.3px,.7vw),calc((100vh - 84px)/51)),25px)}}
 html[data-uiskin="claude-road"] body.road-shell header.top::before,
 html[data-uiskin="claude-road"] body.road-shell header.top::after{display:none}
 html[data-uiskin="claude-road"] body.road-shell header.top .brand{min-width:0;gap:12px;filter:none;border:0;background:none}

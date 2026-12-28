@@ -50,6 +50,34 @@
     'horn.heart':()=>wave('#7fd6ff','#10212c',PA('M62 108C40 94 42 74 54 74C60 74 62 80 62 82C62 80 64 74 70 74C82 74 84 94 62 108Z','#10212c')+PA('M44 92H56L60 84L65 99L69 92H80','','#7fd6ff',3)),
     'horn.ding':()=>wave('#a8e08a','#17240f',RR(42,70,40,30,4,'#17240f')+T('딩동',62,90,13,'#a8e08a'))
   };
+  // singles-v1 (jacob 12-27 "전부 만들기"): the single pieces, drawn from mod-singles.js, the same drawings the overlays show. o.men = names from the user's own squad, o.bare = without the grass behind it.
+  const SG=(cat,id)=>{
+    const A=Y.mods&&Y.mods.singles,fr=cat==='frame',k=fr?'f'+id:id,p=A&&A.P[k];if(!p||!fr&&!Y.single(cat,id))return '';
+    const c=Object.fromEntries(Object.entries(p.c||{}).map(([a,b])=>[a,typeof b==='string'?A.dye(b,CLUB.c):b])),bg=A.part(k,'bg',CLUB.c),tail=A.part(k,'tail',CLUB.c),a=uid(),men=CLUB.men||[],nm=i=>(men[i]||{}).n||'우리 선수',no=i=>(men[i]||{}).no||[9,7,8,4][i];
+    const grass=CLUB.bare?'':'<rect x="-400" width="1100" height="180" fill="#24573a"/>'+N(8,i=>i%2?`<rect x="${i*60-120}" width="60" height="180" fill="#285f40"/>`:''),box=(x,y,w,h,r,s)=>`<defs><clipPath id="${a}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath></defs><g clip-path="url(#${a})">${s}</g>`,on=f=>A.lum(f)>.3?'#14161a':'#ffffff';
+    if(fr)return wall('#2b3346','#222938')+G('translate(75 14) scale(1.5)',bg+CI(p.p[0],p.p[1],p.p[2],'#d9c8ef')+`<defs><clipPath id="${a}">${CI(p.p[0],p.p[1],p.p[2],'#fff')}</clipPath></defs><g clip-path="url(#${a})">${girl(p.p[0],p.p[1]+p.p[2]*.16,p.p[2]/42)}</g>`+tail);
+    if(cat==='cap'){   // the end of the plate at its own size, two short lines of words, the picture of the 비서
+      const s=.82,w=280/s,l=624-w;
+      return grass+G(`translate(${10-l*s} ${66-18*s}) scale(${s})`,`<defs><clipPath id="${a}"><rect x="${l}" y="18" width="${w}" height="76" rx="${Math.min(c.round||4,30)}"/></clipPath></defs><g clip-path="url(#${a})">${bg}</g>${tail}`)
+        +CI(44,97,38,c.side||c.bg)+`<defs><clipPath id="${a}p">${CI(44,97,36,'#fff')}</clipPath></defs><g clip-path="url(#${a}p)">${girl(44,103,.86)}</g>`+CI(44,97,37,'none',c.ring||c.hot,3.5)+T('비서 71′',90,86,11.5,c.soft||c.ink,{a:'start',w:800})+T('앞서가요!',90,110,17,c.ink,{a:'start',w:800});}
+    if(cat==='ovpp'){const s=.58,x=28;
+      return grass+box(x,4,420*s,172,5,G(`translate(${x} 4) scale(${s})`,`<rect width="420" height="42" fill="${c.head||c.bg}"/>`+G('scale(.5)',tail)+T('선수 기록',16,29,20,c.tag||c.ink,{a:'start',w:800})+G('translate(0 42)',bg)+[0,1,2,3].map(i=>T(no(i),34,84+i*57,20,c.hot,{w:800})+T(nm(i),62,84+i*57,22,c.ink,{a:'start',w:800})+T(['1골','1도움','패스 24','태클 5'][i],330,84+i*57,18,c.soft,{a:'end',w:700})+T(['8.1','7.8','7.6','7.2'][i],396,84+i*57,23,i?c.ink:c.hot,{a:'end',w:900})).join('')));}
+    if(cat==='ovother'){const w=300,h=c.head||c.hot;
+      return grass+G('translate(14 60) scale(.905)',box(0,0,w,62,c.round||6,`<g transform="scale(1.476)">${bg}</g>`+RR(0,0,62,62,0,h)+T('90′',31,38,20,c.tag||on(h),{w:800})+T('역전골',74,38,20,c.ink,{a:'start',w:800})+G(`translate(${w-p.tw*1.1-4} 8) scale(1.1)`,tail)));}
+    if(cat==='ovtop'){const s=1.05,w=280;
+      return grass+box(10,35,w,104*s,c.round||6,G(`translate(${10+w-600*s} 35) scale(${s})`,bg)+G(`translate(${10+w-150*s} 35) scale(${s})`,tail)+T('점유율',26,62,14,c.soft,{a:'start',w:700})+T('58%',26,96,30,c.ink,{a:'start'})+T('상대 42%',26,120,13,c.soft,{a:'start',w:700}));}
+    if(cat==='ovfjc'){const s=.47,h=c.fill||c.hot;
+      return grass+box(4,17,620*s,310*s,c.round||2,G(`translate(4 17) scale(${s})`,bg+G('translate(376 0)',`<path d="M74 0H244V310H0Z" fill="${c.side}"/><defs><clipPath id="${a}s"><path d="M74 0H244V310H0Z"/></clipPath></defs><g clip-path="url(#${a}s)">${tail}</g>`+shirt(140,190,190,no(0),''))
+        +RR(20,22,128,36,0,h)+T('GOAL 71′',84,48,21,on(h))+T(nm(0),22,122,40,c.ink,{a:'start'})+T('시즌 8호 골',22,158,24,c.hot,{a:'start',w:800})+[0,1].map(i=>RR(20+i*156,184,146,104,0,A.mix(c.bg,c.ink,.09))+T(['팀 순위','홈 경기'][i],32+i*156,214,20,c.soft,{a:'start',w:700})+T(['5 → 3위','7번째 골'][i],32+i*156,264,26,c.ink,{a:'start',w:800})).join('')));}
+    return '';
+  };
+  const SAY=['한 골 더 가자!','한 장 바꿔 줘요','오늘 느낌 좋다'],WHO=['북쪽 관중석','원정버스 3호','시즌권 12년'];
+  Object.assign(K,{
+    'ovchat.phone':()=>wall('#24573a','#1f4b32')+RR(82,-14,136,210,20,'#14171c')+RR(88,-6,124,200,14,'#eef1f6')+RR(88,-6,124,34,0,'#fff')+RR(130,-8,40,13,6,'#14171c')+T('팬 채팅',150,22,12,'#14171c',{w:800})+SAY.map((s,i)=>T(WHO[i],96,45+i*46,9.5,'#4b5566',{a:'start',w:700})+RR(94,50+i*46,i==2?104:98,24,9,i==2?'#1f66d6':'#fff')+T(s,102,66+i*46,12,i==2?'#fff':'#14171c',{a:'start',w:700})).join(''),
+    'ovchat.karaoke':()=>{const a=uid();return `<defs><linearGradient id="${a}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0d5e"/><stop offset=".6" stop-color="#5d1786"/><stop offset="1" stop-color="#9a2272"/></linearGradient></defs><rect x="-400" width="1100" height="180" fill="url(#${a})"/>`+N(7,i=>CI(30+i*42,30+(i*37)%120,9+(i%3)*8,'#ffffff14'))+T('다음 곡  우리 응원가',18,28,12,'#ffe14a',{a:'start',w:800})+N(3,i=>CI(132+i*18,54,4,i?'#ffffff66':'#ff5b8c'))+T(SAY[0],150,92,28,'#7ff0ff',{st:'#1d0742',sw:6})+T(SAY[1],150,122,18,'#ffffff',{st:'#1d0742',sw:5})+T(SAY[2],150,150,15,'#ffffff',{st:'#1d0742',sw:5});},
+    'ovchat.stands':()=>'<rect x="-400" width="1100" height="180" fill="#1c2738"/>'+N(3,r=>N(28,i=>{const x=-120+i*24-(r%2)*12,y=122+r*20;return PA(`M${x-10} ${y+24}q0-15 10-15t10 15Z`,(i*3+r)%4?'#c4122c':'#f2f2f2')+CI(x,y,7,['#f3c9a8','#d9a27c','#8f5f43'][(i+r)%3])}))+SAY.map((s,i)=>{const x=[14,142,46][i],y=[14,40,72][i];return RR(x,y,136,30,9,i==2?'#ffe08a':'#fff')+PL(`${x+26},${y+29} ${x+31},${y+39} ${x+38},${y+29}`,i==2?'#ffe08a':'#fff')+T(s,x+68,y+20,13.5,'#14171c',{w:800})}).join(''),
+    'ovchat.washline':()=>'<rect x="-400" width="1100" height="180" fill="#bfe4f8"/>'+PA('M-200 20Q150 52 500 20','','#6b4a2a',3)+SAY.map((s,i)=>{const x=54+i*96,y=36,red=i!=1,w=s.split(' ');return PA(`M${x-20} ${y}L${x-44} ${y+20} ${x-34} ${y+38} ${x-26} ${y+32}V${y+102}H${x+26}V${y+32}L${x+34} ${y+38} ${x+44} ${y+20} ${x+20} ${y}Q${x} ${y+12} ${x-20} ${y}Z`,red?'#b3172b':'#fff','rgba(0,0,0,.2)',1.2)+RR(x-18,y-6,5,14,2,'#c98a45')+RR(x+13,y-6,5,14,2,'#c98a45')+[w.slice(0,2).join(' '),w.slice(2).join(' ')].map((v,j)=>T(v,x,y+52+j*19,13,red?'#fff':'#b3172b',{w:800})).join('')+T(WHO[i],x,y+120,10,'#24465c',{w:700})}).join('')
+  });
   // o: c, c2 = club colours, crest = its picture (or nothing), name = the manager, club, opp
-  Y.shelfArt=(key,o)=>{if(!K[key])return "";CLUB={c:"#7f1d2d",c2:"#f1b833",...o};try{return K[key]();}catch(_){return "";}};
+  Y.shelfArt=(key,o)=>{const one=key.split('.');if(!K[key]&&!(Y.single&&Y.single(one[0],one[1])))return "";CLUB={c:"#7f1d2d",c2:"#f1b833",...o};try{return SG(one[0],one[1])||(K[key]?K[key]():"");}catch(_){return "";}};
 })();

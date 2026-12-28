@@ -23,7 +23,7 @@ namespace SeasonReview
                 "seri" => "^(이탈리아|italian)?(세리에a|seriea)(tim|enilive)?$", "liga" => "^(라리가|laliga)(?!2|hypermotion|하이퍼모션)", "bund" => "^(독일)?(분데스리가|bundesliga)1?$",
                 "roar" => "유로파리그|europaleague", "road" => "컨퍼런스리그|conferenceleague", "facup" => "^(emirates|에미레이트|에미레이츠|잉글랜드|english)?fa(컵|cup)$",
                 "lcup" => "카라바오|carabao|^(efl|잉글랜드리그|englishleague)(컵|cup)$", "copa" => "코파델레이|copadelrey", "pokal" => "dfb포칼|dfbpokal", "coppa" => "^(코파이탈리아|coppaitalia)",
-                "shield" => "커뮤니티실드|communityshield", "sce" => "supercopadeespa|수페르코파데에스파|스페인슈퍼컵|^(슈퍼컵|supercup)$", "dsc" => "beckenbauer|베켄바워|dfl슈퍼컵|dflsupercup|독일슈퍼컵|^(슈퍼컵|supercup)$",
+                "shield" => "(커뮤니티|채리티)[실쉴]드|(community|charity)shield", "sce" => "supercopadeespa|수페르코파데에스파|스페인슈퍼컵|^(슈퍼컵|supercup)$", "dsc" => "beckenbauer|베켄바워|dfl슈퍼컵|dflsupercup|독일슈퍼컵|^(슈퍼컵|supercup)$",
                 "sci" => "supercoppaitaliana|수페르코파이탈리아|이탈리아슈퍼컵|^(슈퍼컵|supercup)$", _ => null
             };
             return own == null || comp != null && Regex.IsMatch(Regex.Replace(comp.ToLowerInvariant(), "[^\\p{L}\\p{N}]", ""), own);
@@ -34,6 +34,30 @@ namespace SeasonReview
         {
             if (string.IsNullOrWhiteSpace(comp)) return null;
             try { return LiveHub.Picture("complogo", null, comp.Trim()); } catch (Exception) { return null; }
+        }
+
+        // These two looks are worn in any competition, but only their own emblem comes apart; another one lost most of itself (PC 12-28: the EFL's).
+        private static bool TakesApart(string set, string comp) => set is not ("nova" or "isle") ||
+            comp != null && Regex.IsMatch(Regex.Replace(comp.ToLowerInvariant(), "[^\\p{L}\\p{N}]", ""), set == "nova" ? "^(uefa|유럽|유러피언)?(챔피언스리그|championsleague)" : "^(잉글랜드|잉글리시|english|england)?(프리미어리그|premierleague)$");
+        private static byte[] _partsOf; private static string _partsFor; private static System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> _parts;
+
+        /// <summary>goal-bar-v1: the logo in the flat parts a goal bar moves, or null when this file is not one we can take apart. Worked out once per logo, on a worker.</summary>
+        internal static System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> Parts(string set, string comp)
+        {
+            if (!TakesApart(set, comp) || File(comp) is not { } png) return null;
+            lock (Gate)
+            {
+                if (ReferenceEquals(png, _partsOf) && set == _partsFor) return _parts;
+                System.Collections.Generic.Dictionary<string, GoalBarInk.Shape> made = null;
+                try
+                {
+                    Plugin.LoadArtworkDecoder();
+                    var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => png)), 1024);
+                    if (p != null) { var pic = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(pic); made = GoalBarLogo.Parts(set, pic.W, pic.H, pic.Rgba); }
+                }
+                catch (Exception) { made = null; }
+                _partsOf = png; _partsFor = set; return _parts = made;
+            }
         }
 
         /// <summary>The logo cut to what is drawn on it, top row first, with a thin rim so that it stands on a light and on a dark ground. No picture = Rgba null.</summary>

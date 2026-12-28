@@ -125,7 +125,7 @@
     if (!mp && !me) return card('시즌 프리뷰', '', '<p class="pk-q">' + (K.gave() ? 'FM에서 리그 예상을 아직 못 읽었어요' : '작년 순위와 언론 예상을 읽는 중이에요…') + '</p>');
     var mk = function (p, c, t) { return '<b class="' + c + '" style="left:' + (100 * (p - 1) / Math.max(1, n - 1)).toFixed(1) + '%"><i>' + t + '</i>' + p + '</b>'; };
     var h = '<p class="pk-q">' + (mp ? (lp ? '작년 ' + lp.pos + '위, 올해 언론 예상은 ' : '올해 언론 예상은 ') + '<span class="pk-hi">' + mp + '위</span>' : '야고비 계산으로 <span class=\"pk-hi\">' + me.rng[0] + '~' + me.rng[1] + '위</span>') + '</p><div class="pk-ax">' + (me && me.rng ? '<u style="left:' + (100 * (me.rng[0] - 1) / (n - 1)).toFixed(1) + '%;right:' + (100 - 100 * (me.rng[1] - 1) / (n - 1)).toFixed(1) + '%"></u>' : '') + (lp && Math.abs(lp.pos - (mp || -9)) > 1 ? mk(lp.pos, 'l', '작년') : '') + (mp ? mk(mp, 'm', '언론') : '') + '</div>'
-      + (!X.J ? '<small>' + (K.gave() ? '작년 순위와 다른 팀 예상은 FM에서 아직 못 읽었어요' : '작년 순위와 다른 팀 예상을 읽는 중이에요…') + '</small>' : '') + (me && me.rng ? '<small>노란 띠는 야고비가 계산한 순위 ' + me.rng[0] + '~' + me.rng[1] + '위</small>' : '') + '<div class="pk-bt"><button type="button" class="g" data-prs-go="1">시즌 프리뷰 보기</button></div>';
+      + (!X.J ? '<small>' + (K.gave() ? '작년 순위와 다른 팀 예상은 FM에서 아직 못 읽었어요' : '작년 순위와 다른 팀 예상을 읽는 중이에요…') + '</small>' : '') + (me && me.rng ? '<small>색칠한 띠는 야고비가 계산한 순위 ' + me.rng[0] + '~' + me.rng[1] + '위</small>' : '') + '<div class="pk-bt"><button type="button" class="g" data-prs-go="1">시즌 프리뷰 보기</button></div>';
     return card('시즌 프리뷰', '우승 · 강등 · 더비는 여기서', h);
   }
 

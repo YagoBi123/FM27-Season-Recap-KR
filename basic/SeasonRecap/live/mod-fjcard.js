@@ -331,7 +331,7 @@
   }
   function cupKey(d,sh,m) {
     const k=compKey(m.comp||sh.comp||sh.cx?.cm), div=compKey(d.liveMatch?.division||d.division||d.stats?.leagueName||d.stats?.division);
-    if (/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스|유로파|컨퍼런스|play-?off|플레이오프|shield|실드|europa|championsleague|conferenceleague|friendly|친선/i.test(k) ||
+    if (/컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스|유로파|컨퍼런스|play-?off|플레이오프|shield|[실쉴]드|europa|championsleague|conferenceleague|friendly|친선/i.test(k) ||
         /^(false|0)$/i.test(m.league)) return !k||k===div?'?':k;
     if (k && div && !/^(league|리그)$/.test(k)) return k===div?'':k;
     if (list(d.cupRuns).some(r=>k && compKey(r?.name)===k)) return k;

@@ -68,12 +68,12 @@ namespace SeasonReview.Tests
             var one = new Play { Turned = turned }; Run(one, false); Assert.Null(CastPlay.Past(one.Ring, !turned));
         }
 
-        [Theory] [InlineData(6, true)] [InlineData(30, false)]
+        [Theory] [InlineData(6, true)] [InlineData(2, false)] [InlineData(30, false)]
         public void Won_back_at_once(int theirs, bool told)
         {
             var p = new Play(); (int, int, double, double) a = (8, 1, 80, 30), b = (9, 1, 84, 33), foe = (4, 2, 82, 34);
             for (int i = 0; i < 4; i++) p.At(80, 30, a, b, foe); for (int i = 0; i < theirs; i++) p.At(82, 34, a, (9, 1, 86, 33), foe); for (int i = 0; i < 3; i++) p.At(84, 32, a, (9, 1, 84, 32), foe);
-            var r = CastPlay.Regain(p.Ring, true); Assert.Equal(told, r != null); if (told) { Assert.InRange(r.Seconds, 1, 2.5); Assert.Equal(2, r.Men); }
+            var r = CastPlay.Regain(p.Ring, true); Assert.Equal(told, r != null); if (told) { Assert.InRange(r.Seconds, 1, 2.5); Assert.Equal(2, r.Men); Assert.Equal((80d, 30d, 84d, 32d), (r.X0, r.Y0, r.X, r.Y)); }
         }
 
         [Fact]

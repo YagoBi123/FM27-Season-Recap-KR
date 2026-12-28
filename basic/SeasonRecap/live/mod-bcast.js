@@ -1,5 +1,5 @@
 /* laliga-cast-v1 (jacob 12-26 "일곱 가지", "서로의 시너지가나게"): WHEN the broadcast graphics that need the page's figures come, and with what in them:
-   흐름이 뒤집힌 순간 (flow), 실시간 순위 (tower), 득점 순위 (lead), 기록 선 (race), 오늘의 맞대결 (duel), 승격 포인트 (point). The pictures are drawn inside FM
+   흐름이 뒤집힌 순간 (flow), 실시간 순위 (tower), 득점 순위 (lead), 승점 비교 (race), 오늘의 맞대결 (duel), 승격 포인트 (point). The pictures are drawn inside FM
    (ReportPanel.InFmCast.cs), which also has the last word on the moment. What was shown is taken up by the 비서 (one line) and the fan chat (two).
    A figure that is not known = no graphic. No forecast and no win % anywhere. Loaded by app.js during our match only; writes nothing to a save. */
 (function () {
@@ -55,13 +55,19 @@
     if (o.down > 0 && now.high > n - o.down && range(o.rows, o.opp, 1, 0).high <= n - o.down) return { title: '강등 위기', sub: '이대로 끝나면 강등이에요', k: 'down', bad: 1 };
     return null;
   }
-  // The points of this season against the same number of matches in earlier ones. seas: [{season, pts:[3, 0, 1 …]}], cur: the same for this season.
-  function race(cur, seas, prev) {
+  // The league most of these matches were in.
+  function mostly(games) {
+    var by = {}, best = ''; games.forEach(function (g) { var k = String(g.comp || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f가-힣]/g, ''); if (k) by[k] = (by[k] || 0) + 1; });
+    Object.keys(by).forEach(function (k) { if (!best || by[k] > by[best]) best = k; }); return best;
+  }
+  // The points of this season against the same number of matches in earlier ones. seas: [{season, lg, pts:[3, 0, 1 …]}], cur: the same for this season.
+  // same-league-v1 (jacob 12-27 "최고시즌은 하위리그고", "그러면 다르니까"): only seasons in the league we play in now; a season whose league is not known is left out.
+  function race(cur, seas, prev, lg) {
     var n = cur.length, sum = function (a) { return a.slice(0, n).reduce(function (t, x) { return t + x; }, 0); }; if (n < 5) return null;
-    var full = seas.filter(function (s) { return s.pts.length >= n; }), ly = full.filter(function (s) { return s.season === prev; })[0]; if (!ly) return null;
-    var rows = [{ b: '올해 우리', v: sum(cur), on: 1 }, { b: '작년 우리', v: sum(ly.pts) }], best = full.filter(function (s) { return s !== ly; }).sort(function (a, b) { return sum(b.pts) - sum(a.pts); })[0];
-    if (best) rows.push({ b: '우리 최고 시즌', v: Math.max(sum(best.pts), rows[1].v) });
-    return { n: n, rows: rows, d: rows[0].v - rows[1].v };
+    var full = seas.filter(function (s) { return lg && s.lg === lg && s.pts.length >= n; }), ly = full.filter(function (s) { return s.season === prev; })[0], best = full.slice().sort(function (a, b) { return sum(b.pts) - sum(a.pts); })[0]; if (!best) return null;
+    var rows = [{ b: '올해 우리', v: sum(cur), on: 1 }]; if (ly) rows.push({ b: '작년 우리', v: sum(ly.pts) });
+    if (!ly || sum(best.pts) > sum(ly.pts)) rows.push({ b: '우리 최고 시즌', v: sum(best.pts) });   // last year was the best: said once
+    var d = rows[0].v - rows[1].v; return { n: n, rows: rows, d: d, last: !!ly, title: (ly ? '작년' : '최고 시즌') + (d ? '보다 ' + Math.abs(d) + '점 ' + (d > 0 ? '많아요' : '적어요') : '과 승점이 같아요') };
   }
   // Two men side by side: only figures both have. a, b: {goals, assists, rating, attrs}
   var ATTR = { D: [['Strength', '몸싸움'], ['Pace', '스피드'], ['JumpingReach', '점프']], M: [['Passing', '패스'], ['Stamina', '체력'], ['Tackling', '태클']], F: [['Pace', '스피드'], ['Strength', '몸싸움'], ['Dribbling', '드리블']] };
@@ -165,9 +171,29 @@
       dressed(d, X, q, { title: pt.title, sub: pt.sub, mark: pt.bad ? 1 : null, wait: 75 }, { u: X.crest(d, d.club), p: /^(우승|승격)/.test(pt.title) && d.division ? '/img/trophy/' + encodeURIComponent(d.division) : '' }).then(function (b) { show('point', q.id + '|' + pt.k, b, d, m, X, pt.bad ? '이대로 끝나면 안 돼요. 끝까지 한 골을 노려요.' : /^이대로/.test(pt.sub) ? pt.sub + '이에요. 끝까지 집중해요.' : '한 골이면 돼요. 끝까지 노려요.', pt.bad ? ['제발 한 골만', '여기서 끝낼 수는 없다'] : ['심장 터진다', /^이대로/.test(pt.sub) ? '제발 이대로 끝나라' : '제발 한 골만']); });
     }
   }
-  // cast-lead-v1 (jacob 12-27 "우리 골넣으면 나오게", "골수가 올라가면서 애니메이션으로 위로 올라가게", "너무 정신없거나 정보가너무많거나"): the scorers of the league after a
+  // cast-lead-v1 (jacob 12-27 "우리 골넣으면 나오게", "골수가 올라가면서 애니메이션으로 위로 올라가게", "너무 정신없거나 정보가너무많거나"): the scorers of the competition after a
   // goal of ours: the first three and our man, when he climbed a place or, with the first goal, is one of the first ten. Twice a match at most. No assists (jacob 12-27 "도움까지나오니까 정신없네"). FM's boards are from before the match, so today's
   // goals of both teams are put on top; goals of the other grounds are not in them.
+  // comp-scorers-v1 (jacob 12-28 "챔스는 그 챔스 순위 안나오나?", "ㅇㅇ 리그마다도 다 나오게하자"): the ranking is always the one of the competition of this match, with its name on the
+  // plate. Cups, European cups and leagues in several stages come from /api/comp-scorers (CompScorers.cs, read before the match); a plain league keeps its own boards.
+  function ofComp(d, m, X, q) {
+    var lg = X.league(d, m);
+    if (q.scorers === undefined) {
+      if (!q.compAt || !q.compBusy && Date.now() - q.compAt > 15000) {
+        q.compAt = Date.now(); q.compBusy = 1; q.compTry = (q.compTry || 0) + 1;
+        fetch('/api/comp-scorers', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { q.scorers = j || {}; }).catch(function () { q.compBusy = 0; if (q.compTry >= 3) q.scorers = { why: 'no answer about this competition' }; });
+      }
+      return undefined;
+    }
+    var C = q.scorers, no = function (why) { q.noBoard = why; return null; }, day = function (x) { return String(x || '').slice(0, 10); }, date = day(m.date) || day(d.gameDate), its = m.comp || (C.date === date ? C.comp : '');
+    if (lg && !(C.ok && (C.stages || []).length > 1 && C.comp === its)) return X.leads(d, m);
+    if (!C.ok) return no((its || 'a match without a competition') + ': ' + (C.why || 'no scorers'));
+    if (C.comp !== its || C.date !== date) return lg ? X.leads(d, m) : no('the scorers are those of ' + C.comp + ' for ' + C.date + ', the match is ' + its + ' on ' + date);
+    if ((d.recent || []).some(function (g) { var at = day(g && g.date); return g && g.comp === its && at > (C.last || '') && at < date; })) return no('the scorers of ' + C.comp + ' are older than our last match in it');
+    var ids = {}; (d.squad || []).forEach(function (p) { if (p && p.id != null) ids[p.id] = 1; });
+    var g = (C.rows || []).map(function (r) { return { n: r.name, club: r.team, logo: r.logo, v: +r.v || 0, id: r.id, ours: !!(r.mine || r.id != null && ids[r.id]), unsure: r.unsure }; });
+    return g.length >= 3 ? { g: g, pre: true, comp: lg ? '' : its } : no('only ' + g.length + ' scorers in ' + C.comp + ' yet');   // never read during a match, and the match had no result then
+  }
   function leaders(d, m, X, q, us, them) {
     var now = Date.now();
     if (q.ours == null || us < q.ours) { q.ours = us; q.skipped = null; }
@@ -175,22 +201,20 @@
     // lead-why-v1: one line in the log for each goal of ours that the ranking does not follow
     var skip = function (why) { if (q.scored && q.skipped !== us) { q.skipped = us; noLead(us, why); } }, drop = function (why) { skip(why); q.scored = 0; };
     if (!S.on.lead) return drop('switched off in the settings');
-    if (!X.league(d, m)) return drop('not a league match');
-    if (q.board === undefined) { q.board = X.leads(d, m); if (q.board === undefined) { if (now - q.scored > 30000) skip('the page has not loaded the boards yet'); return; } if (q.board && us + them > 0 && !q.board.pre) { q.board = null; q.noBoard = 'the board was read today, after a goal had fallen'; } }   // they may be in it
+    if (q.board === undefined) { q.board = ofComp(d, m, X, q); if (q.board === undefined) { if (now - q.scored > 30000) skip('the page has not loaded the boards yet'); return; } if (q.board && us + them > 0 && !q.board.pre) { q.board = null; q.noBoard = 'the board was read today, after a goal had fallen'; } }   // they may be in it
     if (!q.board) return drop(q.noBoard || X.leadWhy && X.leadWhy() || 'no board of the scorers');
-    if (!q.scored || now - q.scored < 10000) return;   // the names come a little later, and our place in the table goes first
-    if (q.next && S.on.tower && !X.rank() && now - q.scored < 20000) return;
+    if (!q.scored || now - q.scored < 1200) return;   // lead-with-goal-v1 (jacob 12-28): beside the GOAL, so as soon as FM names him; our place in the table comes after it
     var ev = ((X.mem(m) || {}).ev || []).filter(function (e) { return e && e.k === 'goal'; }), mine = ev.filter(function (e) { return !!e.home === q.mine; }).sort(function (a, b) { return (+a.t || 0) - (+b.t || 0); }), g = mine[mine.length - 1];
     if (mine.length !== us || !g || !g.who && !g.og) { if (now - q.scored > 30000) drop('no scorer after 30 s: ' + mine.length + ' goals of ours known, score says ' + us); return; }
     if (g.og) return drop('an own goal');
     var n = Y.castUp('lead') ? q.leads : 0; if (n >= 2) return drop('shown twice already');
-    var his = scorers(d, X, q, ev, g.who); if (!his) return drop(cut(g.who, 40) + ' is not on the board (' + q.board.g.length + ' names), so his goals are not known');
+    var his = scorers(d, X, q, ev, g.who); if (his && his.unsure) return drop('not sure how many goals the first ones have: a list was cut off'); if (!his) return drop(cut(g.who, 40) + ' is not on the board (' + q.board.g.length + ' names), so his goals are not known');
     if (!his.up && (n || his.place > 10)) return drop(cut(g.who, 40) + ' stays ' + his.place + '.' + (n ? ', shown once already' : ', outside the first ten'));
     q.scored = 0;   // a place that was climbed; with the first goal also a man of the first ten
     var src = { u: X.crest(d, d.club) }, man = (d.squad || []).filter(function (p) { return p && X.clean(p.name) === X.clean(g.who); })[0]; if (man && man.id != null) src.p = '/img/face/' + man.id;
     his.rows.forEach(function (r, i) { if (r.src) src[i] = r.src; delete r.src; });
     var who = last(X.clean(g.who)); q.leads = n + 1;
-    dressed(d, X, q, { title: cut(g.who, 60), rows: his.rows, goal: 1, wait: 120 }, src, 64).then(function (b) {
+    dressed(d, X, q, { title: cut(g.who, 60), rows: his.rows, goal: 1, wait: 120 }, src, 64, q.board.comp).then(function (b) {
       show('lead', q.id + '|' + us, b, d, m, X, '', his.place <= 5 ? [who + ' 득점왕 가자'] : his.up ? [who + ' 순위 올라간다'] : [who + ' 계속 넣네']).then(function (j) { if (!j || !j.ok) noLead(us, j ? 'FM did not take it' : 'no answer from FM'); });
     });
   }
@@ -202,7 +226,7 @@
     var many = function (n, home) { return ev.filter(function (e) { return !e.og && !!e.home === home && e.who && K(e.who) === K(n); }).length; }, today = {};
     ev.forEach(function (e) { if (!e.og && e.who) today[(e.home ? 'h' : 'a') + K(e.who)] = e.who; });
     var sq = (d.squad || []).filter(function (p) { return p && K(p.name) === K(name); })[0], find = function (L, n) { var x = L.filter(function (r) { return K(r.n) === K(n); }); if (x.length !== 1) x = L.filter(function (r) { return tail(r.n) === tail(n) && (K(r.n).charAt(0) === K(n).charAt(0) || K(r.n) === tail(r.n)); }); return x.length === 1 ? x[0] : null; };
-    var L = B.map(function (r) { return { n: r.n, club: r.club, logo: r.logo, v: r.v, id: r.id, ours: r.ours }; }), men = L.filter(function (r) { return r.ours; });
+    var L = B.map(function (r) { return { n: r.n, club: r.club, logo: r.logo, v: r.v, id: r.id, ours: r.ours, unsure: r.unsure }; }), men = L.filter(function (r) { return r.ours; });
     var own = sq && sq.id != null && L.filter(function (r) { return String(r.id) === String(sq.id); })[0] || find(men, name);
     // A board that goes down to one goal names everybody who has any: who is not there had none before today.
     if (!own) { if (Math.min.apply(null, B.map(function (r) { return r.v; })) > 1) return null; own = { n: X.clean(name), club: d.club, v: 0, ours: true }; L.push(own); men.push(own); }
@@ -212,13 +236,14 @@
     var above = function (v) { return rest.filter(function (r) { return r.v > v; }).length; }, order = function (v) { var o = rest.slice(); o.splice(above(v), 0, own); return o; }, A = order(now), Z = order(was);
     var see = A.slice(0, 3).concat(Z.slice(0, 3)).filter(function (r, i, all) { return all.indexOf(r) === i; }); if (see.indexOf(own) < 0) see.push(own);
     if (see.length > 4) see = see.filter(function (r) { return r === own || rest.indexOf(r) < 3; });
+    if (see.some(function (r) { return r.unsure; })) return { unsure: 1 };
     var place = function (r, v) { return r === own ? above(v) + 1 : 1 + rest.filter(function (x) { return x.v > r.v; }).length + (v > r.v ? 1 : 0); }, old = see.slice().sort(function (a, b) { return Z.indexOf(a) - Z.indexOf(b); });
     see.sort(function (a, b) { return A.indexOf(a) - A.indexOf(b); });
     return { up: Math.max(0, above(was) - above(now)), place: above(now) + 1, rows: see.map(function (r) { var nm = last(X.clean(r.n)); return { a: String(place(r, now)), c: String(place(r, was)), b: cut(nm, 20), w: r.v, x: r === own ? was : r.v, v: old.indexOf(r), on: r === own ? 1 : 0, src: r === own ? '' : r.club && X.crest(d, r.club) || X.badge(r.logo, r.club) }; }) };
   }
   // cast-league-v1 (jacob 12-26 "리그 로고나 그런것도나오고 팀로고 그런것도나오게"): the look and the emblem of the league and the pictures of the card. One after the other, so a tower stays before its point.
-  function dressed(d, X, q, body, src, small) {
-    var names = Object.keys(src), job = Promise.all([q.lig = q.lig || X.lig(d), q.dressing].concat(names.map(function (k) { return X.picture(src[k], small ? /[pu]/.test(k) ? 128 : small : k === 'p' ? 256 : 128); }))).then(function (got) {
+  function dressed(d, X, q, body, src, small, comp) {
+    var names = Object.keys(src), job = Promise.all([comp ? X.lig(d, comp) : q.lig = q.lig || X.lig(d), q.dressing].concat(names.map(function (k) { return X.picture(src[k], small ? /[pu]/.test(k) ? 128 : small : k === 'p' ? 256 : 128); }))).then(function (got) {
       var img = {}, L = got[0] || {}; names.forEach(function (k, i) { if (got[i + 2]) img[k] = got[i + 2]; }); if (L.img) img.l = L.img;
       body.lg = L.id || null; body.tag = L.name || null; body.img = Object.keys(img).length ? img : null; return body;
     });
@@ -237,13 +262,13 @@
   function season(d, m, X, q, us, them) {
     if (party(d, X, q, us, them)) return;
     var H = X.history(d), today = String(m.date || d.gameDate || '').slice(0, 10), won = function (g) { return g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; }, sort = function (a) { return a.slice().sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); }); }; if (!H) return;
-    var cur = sort(H.cur.filter(function (g) { return String(g.date).slice(0, 10) < today; })).map(won), me = (d.table || []).filter(function (r) { return r.mine; })[0];
+    var cur = sort(H.cur.filter(function (g) { return String(g.date).slice(0, 10) < today; })), lg = mostly(cur), me = (d.table || []).filter(function (r) { return r.mine; })[0];
     if (!me || (+me.played || 0) !== cur.length && (+me.played || 0) !== cur.length + 1) return;   // our own record has gaps: no comparison
-    cur.push(us > them ? 3 : us === them ? 1 : 0);
+    cur = cur.map(won); cur.push(us > them ? 3 : us === them ? 1 : 0);
     var yr = function (s) { return +(/\d{4}/.exec(String(s || '')) || [0])[0]; }, keys = Object.keys(H.seas), prev = keys.filter(function (s) { return yr(s) === yr(d.season) - 1; })[0];
-    var r = race(cur, keys.map(function (s) { return { season: s, pts: sort(H.seas[s]).map(won) }; }), prev); if (!r) return;
-    var end = (d.seasonLines || []).filter(function (l) { return l && l.season === prev && l.club === d.club && l.points > 0; })[0];
-    show('race', q.id, { title: r.n + '경기까지 모은 승점', rows: r.rows, mark: end ? end.points : null, tag: end ? '작년 최종 ' + end.points + '점' : '', wait: 90 }, d, m, X, '', r.d > 0 ? ['작년보다 승점 ' + r.d + '점 많음', '올해는 다르다'] : r.d < 0 ? ['작년 이맘때보다 ' + -r.d + '점 모자라네', '다음 경기 꼭 이기자'] : ['작년이랑 똑같네 ㅋㅋ']);
+    var r = race(cur, keys.map(function (s) { return { season: s, lg: mostly(H.seas[s]), pts: sort(H.seas[s]).map(won) }; }), prev, lg); if (!r) return;
+    var talk = !r.last ? null : r.d > 0 ? ['작년보다 승점 ' + r.d + '점 많음', '올해는 다르다'] : r.d < 0 ? ['작년 이맘때보다 ' + -r.d + '점 모자라네', '다음 경기 꼭 이기자'] : ['작년이랑 똑같네 ㅋㅋ'];
+    dressed(d, X, q, { title: r.title, sub: r.n + '경기까지', rows: r.rows, wait: 90 }, { u: X.crest(d, d.club) }).then(function (b) { show('race', q.id, b, d, m, X, '', talk); });
   }
 
   // Today's duel: two men when both have figures of this season, else the two clubs of the table.
@@ -287,6 +312,8 @@
     // three-roles-v1 (jacob 12-26 "겹치는거는 정리하고"): the graphic shows the scene, the 정보판 has the figures, the 비서 says what to do. So nothing here repeats a figure that is on the card,
     // and she keeps quiet where she speaks on her own (the shape they changed to, the line-up, the ones of castUp).
     var a = w[0] || '', b = w[1] || '', c = w[2] || '';
+    // cast-name-v1 (PC 맨시티 1-3 파리 12-28: "가 시작한 공이 골이 됐어"): these lines are about a man, so without his name nothing is said; and the way of an own goal is nobody's good work.
+    if (!a.trim() && NAMED.test(kind) || kind === 'path' && X.own && X.own(d, m)) return;
     if (kind === 'path') X.say(josa(a, '이', '가') + ' 시작한 공이 골이 됐어요. 지금처럼 짧게 이어 가요.', m), X.chat(['패스 ' + c + '번에 끝 ㄷㄷ', a + ' 첫 패스 미쳤다', '교과서네 교과서']);
     else if (kind === 'dir') X.say(a === '가운데' ? '가운데로 많이 가고 있어요. 거기서 한 번 더 빠르게 이어 봐요.' : a + '으로 많이 가고 있어요. 그쪽에서 한 번 더 빠르게 올려 봐요.', m), X.chat([a + '만 파네 ㅋㅋ']);
     else if (kind === 'ring') X.chat(['오늘 ' + a + ' 폼 뭐냐', a + ' ' + b + ' ㄷㄷ']);
@@ -297,6 +324,7 @@
     else if (kind === 'after' && a !== '' && b !== '' && a !== b) X.say(+b > +a ? '바꾼 게 효과가 있어요. 이대로 가요.' : '바꾼 뒤에 슈팅이 줄었어요. 한 번 더 손봐도 좋겠어요.', m);
     else if (LINES[kind]) { var L = LINES[kind](a, b, c); if (L && L.length) X.chat(L); }
   }
+  var NAMED = /^(path|dir|ring|over|more|tail|wall|sprint|dribble|open|keeper|chase|one|ghost|hard|score|bat)$/;
   // cast-scenes-v1: what the fans say to the new ones. None before a free kick: nobody knows how it ends.
   var LINES = {
     tail: function (a, b, c) { return c ? [a + ' ' + b + 'm 킥 봤냐', a + ' 배달 정확하네'] : [a + ' 거기서 때리네 ㄷㄷ']; },

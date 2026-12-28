@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), LIVE = path.resolve(process.argv[2] || path.join(__dirname, '../../../ai/SeasonRecapAI/live'));
 const src = fs.readFileSync(path.join(LIVE, 'app.js'), 'utf8'), rows = [], ok = (n, a, b) => rows.push([n, JSON.stringify(a) === JSON.stringify(b), a]);
 const cut = n => { const a = src.indexOf('\n  function ' + n + '('), l = src.slice(a + 1, src.indexOf('\n', a + 1)); return /\}\s*$/.test(l) ? l : src.slice(a, src.indexOf('\n  }\n', a) + 4); };
-const A = new Function('state', 'incLog', 'diagNote', 'mcIncStudy', 'mcMinute', 'mcIncVoid', 'mcIncKind', 'mcIncRaw', ['mcIncMin', 'mcIncAbs', 'mcIncTx', 'mcEvOrd', 'mcStopTx', 'mcIncApply'].map(cut).join('\n') + '\nreturn mcIncApply;')(
+const A = new Function('state', 'incLog', 'diagNote', 'mcIncStudy', 'mcMinute', 'mcIncVoid', 'mcIncKind', 'mcIncRaw', ['mcIncOg', 'mcIncMin', 'mcIncAbs', 'mcIncTx', 'mcEvOrd', 'mcStopTx', 'mcIncApply'].map(cut).join('\n') + '\nreturn mcIncApply;')(
   {}, () => {}, () => {}, () => {}, () => 46, () => false, () => 'goal', () => 'goal');
 const run = (time, was) => { const L = { ev: was ? [was] : [], seen: {} }; A({ hs: 1, as: 0, hInc: [{ type: 'goal', time, p: '백지웅' }], aInc: [] }, L); return [L.ev[0].t, L.ev[0].tx]; };
 const g = o => Object.assign({ k: 'goal', home: true }, o);

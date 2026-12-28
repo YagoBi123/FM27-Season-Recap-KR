@@ -39,7 +39,7 @@ namespace SeasonReview
             try
             {
                 float scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.6f);
-                string stamp = tone.Id + "|" + scale.ToString("0.##", CultureInfo.InvariantCulture) + "|" + line.Stamp;
+                line.For(tone); string stamp = tone.Id + "|" + scale.ToString("0.##", CultureInfo.InvariantCulture) + "|" + line.Stamp;
                 if (v.Job?.IsCompleted == true)
                 {
                     var job = v.Job; v.Job = null;

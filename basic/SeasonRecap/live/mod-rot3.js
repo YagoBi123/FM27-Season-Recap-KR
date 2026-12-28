@@ -53,7 +53,7 @@
     return { s: sc, share: share, why: why };
   }
   // 쉬어 가기 좋은 경기에서 빼는 대회 · 단계: 녹아웃 후반 · 두 경기 승부 · 플레이오프 · 유럽 대회 · 친선
-  var BIG = /결승|준결승|4강|8강|final|semi|quarter|플레이오프|play-?off|1차전|2차전|leg/i, EURO = /UEFA|챔피언스|유로파|컨퍼런스|Champions|Europa|Conference|슈퍼컵|Super Cup|커뮤니티 실드|Community Shield/i;
+  var BIG = /결승|준결승|4강|8강|final|semi|quarter|플레이오프|play-?off|1차전|2차전|leg/i, EURO = /UEFA|챔피언스|유로파|컨퍼런스|Champions|Europa|Conference|슈퍼컵|Super Cup|(?:커뮤니티|채리티) [실쉴]드|Community Shield|Charity Shield/i;
   function friendly(g) { try { return window.YG_IN ? !!window.YG_IN().isFriendlyComp(g.comp) : /친선|friendly/i.test(String(g.comp || '')); } catch (e) { return false; } }
   function plan(d) {
     var fx = (d.next || []).filter(function (g) { return g && g.opp && g.date && !friendly(g); }).slice(0, 3); if (fx.length < 2) return null;

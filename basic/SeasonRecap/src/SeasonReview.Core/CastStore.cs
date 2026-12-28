@@ -32,7 +32,7 @@ namespace SeasonReview
         internal sealed class Show
         {
             internal string Key, Kind, Title = "", Sub = "", Note = "", Tag = "", League = ""; internal int Us = -1, Them = -1, At = -1; internal double Mark = double.NaN;
-            internal readonly List<Row> Rows = new(); internal long Until; internal bool Twice, Goal;   // Goal: it belongs to the goal that has just been scored
+            internal readonly List<Row> Rows = new(); internal long Until, Born = Environment.TickCount64; internal bool Twice, Goal;   // Goal: it belongs to the goal that has just been scored
             internal string Held = "another graphic was on";   // lead-why-v1: what kept it waiting when it was looked at last
             internal readonly Dictionary<string, byte[]> Pictures = new();
         }
@@ -130,8 +130,9 @@ namespace SeasonReview
             }
         }
 
-        /// <summary>Another goal, or this one was taken back: what still waits for it is old.</summary>
-        internal static void DropGoal() { if (_count == 0) return; lock (Gate) { Lose(s => s.Goal, "another goal, or this one was taken back"); _count = Waiting.Count; } }
+        /// <summary>Another goal, or this one was taken back: what still waits for it is old.
+        /// young: what came in the last so many ms is of the new goal, the page was quicker than FM's plate.</summary>
+        internal static void DropGoal(int young = 0) { if (_count == 0) return; long born = Environment.TickCount64 - young; lock (Gate) { Lose(s => s.Goal && (young == 0 || s.Born < born), "another goal, or this one was taken back"); _count = Waiting.Count; } }
 
         // lead-why-v1: a graphic of a goal that waited and never came is told once, for the log.
         private static volatile string _lost;

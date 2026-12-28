@@ -63,7 +63,7 @@
   // 바꾸기 전에 무엇이 달라지는지 먼저 보여 준다. 저장하지 않는다.
   function previewPolicy(s, book, db, fields) {
     const old = curPolicy(book); if (!old) return hold('지금 방침을 읽지 못했어요.');
-    const f = Object.assign({}, old.fields, fields || {}); if (!validFields(f)) return hold('입력한 값의 범위를 확인하세요.');
+    const f = Object.assign({}, old.fields, fields || {}); if (!validFields(f)) return hold('입력한 값의 범위를 확인해 주세요.');
     const changed = Object.keys(POLICY_LABEL).filter(k => !same(old.fields[k], f[k])).map(k => ({ k, label: POLICY_LABEL[k], from: old.fields[k], to: f[k] }));
     if (!changed.length) return hold('바뀐 내용이 없어요.');
     const a = scoutFilter(s, old), b = scoutFilter(s, { revision: old.revision + 1, fields: f });
@@ -72,7 +72,7 @@
   }
   function savePolicy(book, fields, date, base) {
     if (!curPolicy(book) || book.cur !== base) return hold('그사이 방침이 바뀌었어요. 다시 확인해 주세요.');
-    if (!validFields(fields)) return hold('입력한 값의 범위를 확인하세요.');
+    if (!validFields(fields)) return hold('입력한 값의 범위를 확인해 주세요.');
     const rev = Math.max.apply(null, book.list.map(x => x.revision)) + 1;
     return { ok: true, book: { cur: rev, list: book.list.concat({ revision: rev, at: dateOK(date) ? date : null, fields: Object.assign({}, fields) }).slice(-30) } };
   }
@@ -89,8 +89,8 @@
     if (!s || !scopeKey(s.scope)) return '세이브를 불러온 뒤에 할 수 있어요.';
     if (s.phase === 'match') return '경기 중에는 새로 계산하지 않아요. 경기가 끝나면 이어서 할 수 있어요.';
     if (s.fresh !== true) return 'FM 연결을 확인하고 있어요. 새 자료가 들어오면 다시 해 주세요.';
-    if (s.phase !== 'desk' || !int(s.revision) || !dateOK(s.date)) return '게임 날짜와 자료 상태를 확인하세요.';
-    if (!validPolicy(p)) return '운영 방침을 확인하세요.';
+    if (s.phase !== 'desk' || !int(s.revision) || !dateOK(s.date)) return '게임 날짜와 자료 상태를 확인해 주세요.';
+    if (!validPolicy(p)) return '운영 방침을 확인해 주세요.';
     return '';
   }
 
@@ -178,7 +178,7 @@
     const missing = all.filter(x => !int(x.weekly));
     if (missing.length) return hold('주급을 모르는 선수가 ' + missing.length + '명 있어요. 총주급을 0으로 채워 계산하지 않아요.', { missing: missing.map(x => x.name) });
     const payroll = all.reduce((v, x) => v + x.weekly, 0);
-    if (!payroll || (int(s.payroll) && s.payroll && Math.abs(s.payroll - payroll) > s.payroll * 0.25)) return hold('선수별 주급 합과 구단 총주급이 많이 달라요. FM 재정 화면을 먼저 확인하세요.');
+    if (!payroll || (int(s.payroll) && s.payroll && Math.abs(s.payroll - payroll) > s.payroll * 0.25)) return hold('선수별 주급 합과 구단 총주급이 많이 달라요. FM 재정 화면을 먼저 확인해 주세요.');
     const recent = it.window === 'recent', used = x => recent ? x.recentMin : x.minutes;
     if (recent && !(int(s.recentN) && s.recentN > 0)) return hold('최근 경기 기록이 없어요. 시즌 기준으로 다시 맡겨 주세요.');
     if (all.some(x => !int(used(x)))) return hold('출전 시간을 모르는 선수가 있어요. 다른 기간으로 다시 맡겨 주세요.');
@@ -349,7 +349,7 @@
     if (!report || !report.ok || !clickOK(click) || !deskOK(db, s)) return hold('내용을 확인하고 직접 눌러 주세요.');
     if (db.receipts.includes(click.requestId)) return hold('이미 처리한 요청이에요.');
     const fresh = preview(db, s, p, report.intent);
-    if (!fresh.ok || !same(fresh, report)) return hold('선수단, 방침 또는 초안이 바뀌었어요. 새 제안을 확인하세요.', { stale: true });
+    if (!fresh.ok || !same(fresh, report)) return hold('선수단, 방침 또는 초안이 바뀌었어요. 새 제안을 확인해 주세요.', { stale: true });
     const twin = db.tasks.find(t => t.intent && LIVE.includes(t.state) && intentKey(t.intent) === intentKey(report.intent));
     if (twin && click.replace !== twin.id) return hold('같은 업무가 이미 있어요. 그 업무를 새 내용으로 바꿀까요?', { twin: twin.id });
     let slots = db.slots, prior = [];
@@ -379,7 +379,7 @@
   // 후보 추적: FM 이 새 자료를 준 뒤에만 다시 계산하고, 바뀐 것이 있을 때 안건 하나를 만든다. 원래 목록은 승인 전까지 그대로다.
   function refreshWatch(db, s, p, id) {
     const t = db.tasks.find(x => x.id === id); if (!t || !['watching', 'review'].includes(t.state) || !deskOK(db, s)) return hold('추적 중인 업무가 아니에요.');
-    if (!dateOK(s.date) || s.date < t.created) return hold('게임 날짜가 뒤로 갔어요. 분기를 먼저 확인하세요.', { back: true });
+    if (!dateOK(s.date) || s.date < t.created) return hold('게임 날짜가 뒤로 갔어요. 분기를 먼저 확인해 주세요.', { back: true });
     if (s.date >= t.data.until) return { ok: true, state: 'expired', db: next(db, { tasks: db.tasks.map(x => x.id === id ? Object.assign({}, x, { state: 'expired', change: null }) : x) }) };
     if (t.policy !== p.revision) return hold('방침이 바뀌었어요. 다시 검토해 주세요.', { stale: true });
     const no = readyWhy(s, p); if (no) return hold(no);
@@ -447,7 +447,7 @@
     const T = list.map(x => guaranteed(x.cost)); return { ok: true, totals: T, best: T.every(x => x.total != null) ? T.map(x => x.total).indexOf(Math.min.apply(null, T.map(x => x.total))) : null };
   }
   function addScen(db, s, x, click) {
-    if (!deskOK(db, s) || !clickOK(click) || !x || !str(x.playerId) || !own(POS, x.pos)) return hold('후보와 자리를 확인하세요.'); if (db.receipts.includes(click.requestId)) return hold('이미 처리한 요청이에요.');
+    if (!deskOK(db, s) || !clickOK(click) || !x || !str(x.playerId) || !own(POS, x.pos)) return hold('후보와 자리를 확인해 주세요.'); if (db.receipts.includes(click.requestId)) return hold('이미 처리한 요청이에요.');
     const old = db.scen.find(v => v.playerId === x.playerId), row = { id: old ? old.id : click.requestId, playerId: x.playerId, name: x.name || '', pos: x.pos, cost: Object.assign({ currency: s.currency }, x.cost), conditional: int(x.conditional) ? x.conditional : null, at: s.date, revision: old ? old.revision + 1 : 1 };
     if (!old && db.scen.length >= 12) return hold('이적 가정은 12개까지 둘 수 있어요. 하나를 지우고 추가해 주세요.');
     return { ok: true, id: row.id, db: next(db, { scen: old ? db.scen.map(v => v === old ? row : v) : db.scen.concat(row), receipts: stamp(db, click.requestId) }) };
@@ -477,9 +477,9 @@
   function voice(role, text, source, side) { return { role, name: STAFF[role], text, source: source || null, side: side || '' }; }
   function meetLineup(db, s, p, sub) {
     const f = (s.fixtures || []).find(x => x.id === sub.fixtureId), k = s.tactic && s.tactic.slots.find(x => x.id === sub.slot); if (!f || !k) return hold('경기나 전술 자리가 바뀌었어요.');
-    const cur = db.slots.find(x => x.fixtureId === f.id && x.slot === k.id) || null, main = byId(s, sub.regular), alt = byId(s, sub.reserve); if (!main || !alt || main === alt) return hold('비교할 두 선수를 확인하세요.');
+    const cur = db.slots.find(x => x.fixtureId === f.id && x.slot === k.id) || null, main = byId(s, sub.regular), alt = byId(s, sub.reserve); if (!main || !alt || main === alt) return hold('비교할 두 선수를 확인해 주세요.');
     const mA = avail(main, f), aA = avail(alt, f), lim = s.limits && own(s.limits, main.id) ? s.limits[main.id] : null, rest = k.pos !== 'GK' && resting(p, main.streak), young = f.kind === 'cup' && p.fields.cupYouth && alt.youth === true;
-    if (lim !== null && !inRange(lim, 0, 90)) return hold('출전 제한 시간을 확인하세요.');
+    if (lim !== null && !inRange(lim, 0, 90)) return hold('출전 제한 시간을 확인해 주세요.');
     const src = 'fm:' + s.revision, V = [], num = x => typeof x === 'number' && Number.isFinite(x);
     V.push(int(main.streak) ? voice('coach', main.streak ? jos(main.name, '이', '가') + ' ' + main.streak + '경기 연속 선발이에요. ' + (rest ? '휴식 방침에 닿아서 ' + jos(alt.name, '을', '를') + ' 권해요.' : main.streak >= 3 ? '피로가 쌓일 때라 교체도 생각해 보세요.' : '이번 경기는 그대로 가도 괜찮아요.') : jos(main.name, '은', '는') + ' 지난 경기를 쉬었어요. 선발로 돌아올 수 있어요.', src, rest || main.streak >= 3 ? 'rest' : 'start') : voice('coach', '연속 선발 기록을 아직 확인하지 못했어요.', null));
     V.push(num(main.rating) && num(alt.rating) ? voice('tactics', '시즌 평점은 ' + main.name + ' ' + main.rating.toFixed(2) + ', ' + alt.name + ' ' + alt.rating.toFixed(2) + '예요. ' + (Math.abs(main.rating - alt.rating) < 0.1 ? '전력 차이는 작아 보여요.' : jos(main.rating > alt.rating ? main.name : alt.name, '을', '를') + ' 쓰는 쪽이 지금 흐름에는 맞아요.'), src, Math.abs(main.rating - alt.rating) < 0.1 ? '' : main.rating > alt.rating ? 'start' : 'rest') : voice('tactics', '두 선수를 견줄 평점 기록이 부족해서 판단을 미뤄요.', null));
@@ -518,8 +518,8 @@
     return { title: f.opp + '전, 수비를 조금 바꿔 볼까요?', affects: '다음 한 경기 메모 · FM 전술은 직접 바꿔요', expires: f.date, voices: V, owner: 'tactics', choices: [{ id: 'try', label: '한 경기만 시험', detail: R.data.hint + ' 실점을 전후로 비교', exception: false, fixtureId: f.id }, { id: 'keep', label: '지금 틀 유지', detail: '다음 회의까지 지켜보기', exception: false }] };
   }
   function meetYouth(db, s, p, sub) {
-    const x = (s.youths || []).find(v => v.id === sub.playerId); if (!x || !int(x.starts)) return hold('유스 선수의 실제 기록을 확인하세요.'); const goal = p.fields.youthStarts || 5, left = Math.max(0, goal - x.starts), g = s.remaining, src = 'youth:' + s.revision, seniors = s.roster.filter(v => v.pos === x.pos && v.id !== x.id && v.youth !== true).length;
-    return { title: x.name + ', 어떻게 키울까요?', affects: '육성 목표 메모만 바뀌어요', expires: addDays(s.date, 45), owner: 'youth', voices: [voice('youth', '선발 ' + x.starts + '회예요. 목표까지 ' + left + '회 남았어요.', src, left ? 'loan' : 'play'), voice('coach', '같은 자리에 선배가 ' + seniors + '명 있어요.' + (int(g) ? ' 남은 리그 경기는 ' + g + '경기예요.' : ''), src, seniors >= 2 ? 'loan' : 'play'), voice('director', x.loanOffer ? '임대 제의가 와 있어요. 출전 약속을 원문에서 확인하세요.' : '확인된 임대 제의는 아직 없어요.', x.loanOffer ? src : null, x.loanOffer ? 'loan' : '')],
+    const x = (s.youths || []).find(v => v.id === sub.playerId); if (!x || !int(x.starts)) return hold('유스 선수의 실제 기록을 확인해 주세요.'); const goal = p.fields.youthStarts || 5, left = Math.max(0, goal - x.starts), g = s.remaining, src = 'youth:' + s.revision, seniors = s.roster.filter(v => v.pos === x.pos && v.id !== x.id && v.youth !== true).length;
+    return { title: x.name + ', 어떻게 키울까요?', affects: '육성 목표 메모만 바뀌어요', expires: addDays(s.date, 45), owner: 'youth', voices: [voice('youth', '선발 ' + x.starts + '회예요. 목표까지 ' + left + '회 남았어요.', src, left ? 'loan' : 'play'), voice('coach', '같은 자리에 선배가 ' + seniors + '명 있어요.' + (int(g) ? ' 남은 리그 경기는 ' + g + '경기예요.' : ''), src, seniors >= 2 ? 'loan' : 'play'), voice('director', x.loanOffer ? '임대 제의가 와 있어요. 출전 약속을 원문에서 확인해 주세요.' : '확인된 임대 제의는 아직 없어요.', x.loanOffer ? src : null, x.loanOffer ? 'loan' : '')],
       choices: [{ id: 'play', label: '1군에서 기회 주기', detail: '컵과 홈 경기부터', exception: false, playerId: x.id }, { id: 'loan', label: '임대 알아보기', detail: 'FM에서 직접 명단에 올려요', exception: false, playerId: x.id }, { id: 'wait', label: '지켜보기', detail: '목표는 그대로', exception: false, playerId: x.id }] };
   }
   function convene(type, db, s, p, sub) {
@@ -540,10 +540,10 @@
   }
   function decide(db, s, p, meeting, act) {
     if (!meeting || !meeting.ok || !clickOK(act)) return hold('감독의 확인이 필요해요.'); if (db.receipts.includes(act.requestId)) return hold('이미 반영한 결정이에요.');
-    const live = convene(meeting.type, db, s, p, meeting.sub); if (!live.ok || live.evidence !== meeting.evidence || !same(live.old || null, meeting.old || null)) return hold('자료나 초안이 바뀌었어요. 회의를 새로 확인하세요.', { stale: true });
+    const live = convene(meeting.type, db, s, p, meeting.sub); if (!live.ok || live.evidence !== meeting.evidence || !same(live.old || null, meeting.old || null)) return hold('자료나 초안이 바뀌었어요. 회의를 새로 확인해 주세요.', { stale: true });
     const c = live.choices.find(x => x.id === act.choice); if (!c) return hold('지금 고를 수 있는 선택이 아니에요.'); if (c.busy) return hold('같은 경기의 다른 자리와 겹쳐요. 그 자리를 먼저 바꿔 주세요.');
     const need = []; if (c.exception && act.allowException !== true) need.push('exception'); if (live.old && live.old.playerId !== c.playerId && act.replace !== true) need.push('replace');
-    if (need.length) return hold(need.includes('exception') ? '이번 경기에만 방침 예외로 둘지 확인하세요.' : '이미 정해 둔 선수가 있어요. 바꿀지 확인하세요.', { need });
+    if (need.length) return hold(need.includes('exception') ? '이번 경기에만 방침 예외로 둘지 확인해 주세요.' : '이미 정해 둔 선수가 있어요. 바꿀지 확인해 주세요.', { need });
     let slots = db.slots; const row = live.type === 'lineup' ? { fixtureId: live.sub.fixtureId, slot: live.sub.slot, playerId: c.playerId, minutes: c.minutes, benchId: c.benchId, origin: act.requestId, policy: p.revision, exception: c.exception || undefined } : null;
     if (row) { slots = slots.filter(x => !(x.fixtureId === row.fixtureId && x.slot === row.slot)).concat(row); if (duplicate(slots)) return hold('같은 경기의 다른 자리와 겹쳐요.'); }
     const task = { id: act.requestId, kind: 'meeting', type: live.type, state: 'draft', title: live.title, created: s.date, policy: p.revision, revision: s.revision, owners: [live.owner], route: live.type === 'lineup' ? 'lineup.draft' : 'memo', meeting: live.id, evidence: live.evidence, sources: live.voices.map(v => v.source).filter(Boolean), voices: live.voices.map(v => [v.role, v.text]), choice: c.id, label: c.label, reason: String(act.reason || '').slice(0, 120), exception: !!c.exception, prior: live.old ? [live.old] : [], data: row || { playerId: c.playerId || null, fixtureId: c.fixtureId || null }, expires: live.expires };
@@ -579,7 +579,7 @@
     const sk = scopeKey(scope), P = prefs || {}, rows = new Map(); if (!sk || !Array.isArray(messages)) return [];
     messages.forEach(m => {
       if (scopeKey(m && m.scope) !== sk || !validMessage(m) || !(Number.isSafeInteger(m.revision) && m.revision > 0)) return; if (m.type === 'story' && P.stories !== true) return;
-      const key = m.channel + '|' + m.id, had = rows.get(key); if (had && had.revision >= m.revision) return; const tag = key + '|' + m.revision, unread = !(phone.read || []).includes(tag);
+      const key = m.channel + '|' + m.id, had = rows.get(key); if (had && had.revision >= m.revision) return; const tag = key + '|' + m.revision, unread = !(phone.read || []).includes(tag) && !(m.seen === true && !m.required);   // FM 에서 이미 읽은 것은 새 메시지로 세지 않는다
       const late = !!(m.due && now && m.due < now);
       rows.set(key, { key, stamp: tag, channel: m.channel, text: m.text, type: m.type, label: TYPE[m.type], source: m.sourceId || null, from: m.from || '', work: m.work || null, to: m.to || null, at: m.at || '', due: m.due || '', late, revision: m.revision, required: m.required, unread, notify: unread && !(phone.sent || []).includes(tag) && (m.required || !P.quiet) });
     });

@@ -721,7 +721,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var date = String(Y.topDate(d) || '').slice(0, 10), m = d.liveMatch && d.liveMatch.match;
     var active = m && m.live && !m.done && !/^\s*full\s*-?\s*time\s*$/i.test(m.period || '');
     var game = !S.noClub && d.club && !d._nxHeld && !d.seasonComplete && d.phase !== 'review' &&
-      (d.next || []).find(g => g && g.opp && (!g.date || String(g.date).slice(0, 10) >= date));
+      ([Y.nextAny(d)].concat(d.next || [])).find(g => g && g.opp && (!g.date || String(g.date).slice(0, 10) >= date));
     var day = game && String(game.date || '').slice(0, 10);
     var clock = game && /^([01]?\d|2[0-3]):[0-5]\d$/.test(game.time) ? game.time : '';
     var key = active ? 'live' : game ? [day, clock, game.opp, game.home, game.comp, date].join('|') : 'none';

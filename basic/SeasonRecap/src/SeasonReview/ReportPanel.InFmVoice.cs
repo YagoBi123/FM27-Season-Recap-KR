@@ -17,13 +17,13 @@ namespace SeasonReview
             internal ArtBoard Art;                              // Root = the box, carrying the players' faces
             internal LabPart Root, Photo, Words, Ground; internal VisualElement Clip, Plate;   // Ground: the joined plate, under the card (board-one-v1); Plate then carries the frame of a theme
             internal Texture2D PhotoTex, PlateTex, WordsTex, GroundTex;
-            internal BoardArt.Voice Voice; internal BoardArt.Voice[] Pages; internal string Json, Wear = "", Minute, Line, LineShown, PageShown; internal DateTime At, TurnAt;
+            internal BoardArt.Voice Voice; internal BoardArt.Voice[] Pages; internal string Json, Wear = "", Drawn = "", Minute, Line, LineShown, PageShown; internal DateTime At, TurnAt;
             internal Task<VoiceMade> Job; internal bool Bottom, One, Bare, On, Settled, Said, Held; internal DateTime ShownAt, PageAt, EnterAt;
         }
         private sealed class VoiceMade { internal string Line, Page; internal BoardArt.Picture Photo, Plate, Words, Man, Ground; internal Dictionary<string, BoardArt.Picture> Sheets; }
 
         private VoiceArt _voice;
-        private string _voiceBroken, _deskCapSay; private int _voiceNotes;
+        private string _voiceBroken, _deskCapSay, _frameWorn = ""; private int _voiceNotes;
 
         // Called by the 200 ms paint. False = the older line draws. y: room taken by the board above; width: the strip in panel units; tall: zoom of the dock the sizes are told in.
         private bool StepVoice(InfoView d, DateTime now, bool bottom, float y, float width, float tall, bool one = false)
@@ -41,10 +41,13 @@ namespace SeasonReview
                 }
                 bool bare = NoFace; var place = BoardArt.One.For(bare); var pix = FacePix;
                 string json = rest ? "" : check ? VarSaying : _deskCapSay; DateTime at = rest ? default : check ? _varSince : _deskCapAt;
-                if (v.Json != json || v.At != at || v.One != one || v.Bare != bare)
+                var skin = one ? ArtTone(d.BoardLook) : PieceStock("cap") ? ClubTone() : ArtTone(d.CapLook); if (one && skin.Id == "lab") skin = null;
+                var row = one && Single.Of(d.CapLook.Id, Single.Kind.Cap) != null ? LookTone(d.CapLook) : null; string drawn = one ? "" : skin?.One == null ? "" : skin.Id;   // singles-v1: its drawing takes room from the words
+                if (v.Json != json || v.At != at || v.One != one || v.Bare != bare || v.Drawn != drawn)
                 {
+                    v.Drawn = drawn;
                     v.Json = json; v.At = at; v.One = one; v.Bare = bare; v.Minute = rest ? "" : _deskMinute ?? "";   // the minute it was said, as on the web
-                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json)?.Fit(a.Art) ?? BoardArt.Voice.Of(_deskCapText)?.Fit(a.Art); v.Minute = a.Art.Known(v.Minute); if (said != null) { said.Joined = one; said.Bare = bare; }
+                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json)?.Fit(a.Art) ?? BoardArt.Voice.Of(_deskCapText)?.Fit(a.Art); v.Minute = a.Art.Known(v.Minute); if (said != null) { said.Joined = one; said.Bare = bare; said.Skin = skin; }
                     if (!rest && !check && _voiceNotes < 10 && (json == "{}" || !a.Art.Whole(_deskCapText)))
                     {
                         _voiceNotes++; string rare = ""; foreach (char ch in _deskCapText ?? "") if (!a.Art.Whole(ch.ToString())) rare += " U+" + ((int)ch).ToString("X4");
@@ -56,8 +59,8 @@ namespace SeasonReview
                 }
                 if (v.Pages == null) { HideVoice(); return false; }
                 if (!rest && !live && v.Pages[0].Urgent) { for (int i = 0; i < v.Pages.Length; i++) v.Pages[i] = v.Pages[i].Calm(); v.Voice = v.Voice == null ? null : v.Pages[v.Voice.Turn]; v.Wear = null; }
-                var skin = one ? ArtTone(d.BoardLook) : PieceStock("cap") ? ClubTone() : ArtTone(d.CapLook); if (one && skin.Id == "lab") skin = null; string wear = skin?.Id ?? "";
-                if (v.Wear != wear) { v.Wear = wear; foreach (var p in v.Pages) p.Skin = skin; }
+                var deco = Single.Of(_frameWorn, Single.Kind.Frame); string wear = (skin?.Id ?? "") + (row != null ? "/" + row.Id : "") + (deco != null ? "/" + _frameWorn + (deco.Club ? Single.Yarn : 0) : "");
+                if (v.Wear != wear) { v.Wear = wear; foreach (var p in v.Pages) { p.Skin = skin; p.Row = row; p.Deco = deco; } }
                 a.Art = a.Art.Faced(skin?.Wear ?? "");
                 // Every page has time to be read, the last one stays. A page that was called back stands for eight seconds.
                 int page = v.Voice?.Turn ?? 0; double each = v.Held ? DotHold : v.Pages[page].Seconds;

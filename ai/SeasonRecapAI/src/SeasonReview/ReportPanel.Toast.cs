@@ -55,7 +55,7 @@ namespace SeasonReview
                     var strings = Plugin.LoadStrings();
                     bool hot = UpdateNotice.Hotfix;   // update-toast-v2: hotfixes say so, and point at Yagobi's own updater
                     ShowToast(new AchievementToast(strings.Format(hot ? "update.toast.title.hotfix" : "update.toast.title", ("version", version)), null,
-                        strings.Get(!Plugin.RecapOnly ? "update.toast.hint"
+                        strings.Get(!Plugin.RecapOnly ? UpdateNotice.YagobiDoesIt(version) == 1 ? "update.toast.close" : "update.toast.hint"
                             : Plugin.RecapAutoInstall?.Value != false ? "recap.update.toast.auto" : "recap.update.toast.hint"), new List<ToastBadge>()));
                 }
             }
@@ -116,6 +116,7 @@ namespace SeasonReview
             title.style.flexGrow = new StyleFloat(1f);
             title.style.flexShrink = new StyleFloat(1f);
             title.style.minWidth = new StyleLength(0f);
+            title.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);   // upd-quiet-v1: a long title ran under the ✕
             head.Add(title);
             if (!check || _rows) Try(() => head.Add(ToastCloseButton(closeHint, k)));
             card.Add(head);

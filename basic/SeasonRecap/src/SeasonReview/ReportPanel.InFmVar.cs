@@ -48,6 +48,7 @@ namespace SeasonReview
                 if (_varWatch.Listening(ms)) VarSaid(_varWatch.Line(ms, VarCall(VarText())), now);
             }
             if (_igMode is IgMode.Band or IgMode.Moment) _varScene = LabGoalKey;
+            StepGoalOff(now);
             StepVarHunt();
             KeepVarWindow(ms);
             if (!_varWatch.On) return;
@@ -95,7 +96,7 @@ namespace SeasonReview
             {
                 var state = _ngRunning && _ngUi != null ? _ngUi.m_matchUIState : null;
                 int kind = state != null && state.m_lowerThirdVisible?.Value == true ? state.m_lowerThirdType?.Value ?? 0 : 0;
-                _varOffSaid = kind == 6;
+                _varOffSaid = kind == 6; if (_varOffSaid) _offSaidAt = ms;
                 int call = kind is 4 or 6 ? state.m_lowerThirdVARDescription?.Value ?? -1 : 0;
                 int now = kind is 4 or 6 ? kind * 1000 + call + 1 : 0;
                 if (now == _varCap) return;
@@ -105,6 +106,31 @@ namespace SeasonReview
                 if (_varLogs++ < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[var] caption: kind {kind} call {call} checking {_varWatch.On} listening {_varWatch.Listening(ms)}"));
             }
             catch (Exception e) { _varCapOff = true; Plugin.L.LogInfo("[var] caption not readable: " + e.GetType().Name); }
+        }
+
+        // off-now-v1 (PC 12-28, a goal in added time: FM wrote "not given" under our GOAL and our scorer for 3 s, until the score had gone down and a short
+        // wait for a wrong read was over): FM's caption is the call. The plate turns at once, the scorer card goes, and the lower score brings no second one.
+        private long _offSaidAt = -60000; private int _offHs = -1, _offAs = -1; private bool _offHome; private DateTime _offAt;
+        private bool OffSaid => Environment.TickCount64 - _offSaidAt < 12000;
+        private bool OffShown => _offHs >= 0 && _igHs == _offHs && _igAs == _offAs;   // told already, FM's score not lower yet
+
+        private void StepGoalOff(DateTime now)
+        {
+            if (_offHs >= 0)
+            {
+                bool waits = OffShown || _scorerHs == _offHs && _scorerAs == _offAs;
+                // FM's score is lower but our side of it waits for a replay to end: keep waiting, so no second plate comes.
+                bool lower = LiveMatch.CardNow is { } raw && (Whole(raw.Hs) < _offHs || Whole(raw.As) < _offAs);
+                if (waits && (now - _offAt).TotalSeconds < (lower ? 90 : 15)) { if (_scorerHs == _offHs && _scorerAs == _offAs) VarCardAway(now); return; }
+                if (waits) Plugin.L.LogInfo("[var] FM said the goal is off, but the score stayed " + _offHs + "-" + _offAs);
+                _offHs = _offAs = -1; if (!_varWatch.On) VarCardBack(now);
+            }
+            if (!_varOffSaid || _igMode is not (IgMode.Band or IgMode.Moment or IgMode.Check) || !_igOn || _igBroken || _open || _gtUp || _igSteps != null || _igBand?.Ready != true) return;
+            if ((_igHomeScored ? _igHs : _igAs) < 1 || LiveMatch.CardNow is not { } card) return;
+            _offHs = _igHs; _offAs = _igAs; _offHome = _igHomeScored; _offAt = now;
+            ShowInFmVar(now, _igHs - (_offHome ? 1 : 0), _igAs - (_offHome ? 0 : 1), card.Min, card.Period, _igTheirs);
+            VarCardAway(now);
+            Plugin.L.LogInfo("[var] goal off told with FM's caption, before the score");
         }
 
         private string VarText()

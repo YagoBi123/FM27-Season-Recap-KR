@@ -27,7 +27,7 @@ namespace SeasonReview
             internal VisualElement Under, Still, Minute;   // Under: the picture of the card before, while the new one fades in over it
             internal readonly List<ArtPart> Parts = new();
             internal int Used;
-            internal Texture2D UnderTex, StillTex, MinuteTex;
+            internal Texture2D StillTex, MinuteTex;
             internal readonly Texture2D[] Set = new Texture2D[(int)Shared.Count];
             internal readonly Dictionary<string, Texture2D> Own = new(StringComparer.Ordinal);   // "club:" badges and the "photo:" of the panel; null = looked for in vain
             internal readonly Dictionary<string, Texture2D> Sheets = new(StringComparer.Ordinal);   // strips of digits and of ring pictures, by scale and SheetKey
@@ -41,12 +41,12 @@ namespace SeasonReview
             internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf, PhotoKey; internal BoardArt.Tone PhotoTone;
             internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp; internal int PlainNotes;   // the card made last, and what it was made from
             internal float K, Zoom, MinuteWide;   // K: panel units a board unit takes on the screen, the card's zoom counted in
-            internal bool Dressed, Themed;
+            internal bool Dressed, Themed, Turning, Tall;   // Tall: on the plate shared with the 비서 (board-tall-v1)
             internal bool On, Settled, Leaving, Said;
             internal DateTime ShownAt, LeftAt, Asked, EnteredAt;
         }
 
-        private enum Shared { Panel, Ball, Ours, Theirs, Bar, Man, Booking, Back, Count }
+        private enum Shared { Panel, Ball, Ours, Theirs, Bar, Man, Booking, Back, Plain, Count }
         private ArtBoard _artBoard;
         private readonly FlowBook _flowBook = new();
         private BoardModel _boardFlow;
@@ -101,7 +101,7 @@ namespace SeasonReview
         {
             if (a == null) return;
             foreach (var part in a.Parts) try { part.Pose.Box.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
-            DropBandTexture(ref a.UnderTex); DropBandTexture(ref a.StillTex); DropBandTexture(ref a.MinuteTex); DropArtSet(a); DropArtOwn(a, null); DropArtSheets(a, false); DropRaised(a);
+            DropBandTexture(ref a.StillTex); DropBandTexture(ref a.MinuteTex); DropArtSet(a); DropArtOwn(a, null); DropArtSheets(a, false); DropRaised(a);
             for (int i = 0; i < 2; i++) DropBandTexture(ref a.CrestTex[i]);
         }
 
@@ -234,7 +234,7 @@ namespace SeasonReview
                 var tone = ArtTone(d.BoardLook); if (one) tone = OpenTone(tone); a.Art = a.Art.Faced(tone.Wear);
                 float zoom = ArtZoom(a, _mvBoard), k = width / BoardArt.Width * zoom, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
                 string set = tone.Id + "|" + scale.ToString("0.###", CultureInfo.InvariantCulture);
-                string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + card.Stamp;
+                string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + (card.Tall ? card.K.ToString("0.##", CultureInfo.InvariantCulture) + "|" : "") + card.Stamp;
                 bool still = a.Stamp != stamp; string key = page.Kind is "note" or "strip" ? page.Kind + "|" + page.Main : page.Key;
                 if (a.Job != null)
                 {
@@ -247,16 +247,16 @@ namespace SeasonReview
                     if (made.Set != null)
                     {
                         DropArtSet(a); DropArtSheets(a, false);   // another size or look
-                        for (int i = 0; i < made.Set.Length; i++) a.Set[i] = RaisedArt(a, made.Set[i]);
+                        for (int i = 0; i < made.Set.Length; i++) if (made.Set[i].Rgba != null) a.Set[i] = RaisedArt(a, made.Set[i]);
                         a.SetStamp = made.SetStamp; SetPicture(a.Panel.Box, a.Set[(int)Shared.Panel]);
                         foreach (var part in a.Parts) part.Id = null;
                         a.Dressed = false;
                     }
                     foreach (var strip in made.Sheets) if (!a.Sheets.ContainsKey(strip.Key)) { a.Sheets[strip.Key] = RaisedArt(a, strip.Value); a.Dressed = false; }
                     if (made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
-                    {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it
-                        DropBandTexture(ref a.UnderTex); a.UnderTex = a.StillTex; a.StillTex = null;
-                        SetPicture(a.Under, a.UnderTex); DeskShow(a.Under, true);
+                    {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it. The words of the last card go at once
+                        // (PC 12-28: two texts lay over each other): under it is the empty plate, or on the plate shared with the 비서 what is painted there.
+                        a.Turning = true; var plain = a.Set[(int)Shared.Plain]; if (plain != null) SetPicture(a.Under, plain); DeskShow(a.Under, plain != null);
                     }
                     if (made.Still.Rgba != null) { Swap(ref a.StillTex, made.Still, a.Still); a.Stamp = made.Stamp; }
                     if (made.Minute.Rgba != null) { Swap(ref a.MinuteTex, made.Minute, a.Minute); a.MinuteWide = made.Minute.W / made.Scale; a.K = 0f; }
@@ -273,7 +273,7 @@ namespace SeasonReview
                         var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string id in new List<string>(sheets.Keys)) sheets[id] = BoardArt.Lay(sheets[id]);
                         return (stamp, set, scale, still ? BoardArt.Lay(art.Still(card, scale, tone, minute)) : default, BoardArt.Lay(art.Minute(minute, scale, tone)),
                             all ? Array.ConvertAll(new[] { BoardArt.Panel(scale, tone), BoardArt.Ball(scale * 1.5f), BoardArt.Column(tone.Ours, tone.Ours2), BoardArt.Column(tone.Theirs, tone.Theirs),
-                                BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2) }, BoardArt.Lay) : null,   // in the order of Shared
+                                BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2), tone.Joined ? default : BoardArt.Blank(scale, tone) }, p => p.Rgba == null ? p : BoardArt.Lay(p)) : null,   // in the order of Shared
                             sheets);
                     });
                     _deskNextPaint = now.AddMilliseconds(40);
@@ -289,7 +289,7 @@ namespace SeasonReview
                     foreach (var part in a.Parts) part.Id = null;
                     DeskShow(a.Root.Box, true);
                 }
-                if (a.K != k) { a.K = k; a.Dressed = false; LayArtBoard(a); }
+                if (a.K != k || a.Tall != tone.Tall) { a.K = k; a.Tall = tone.Tall; a.Dressed = false; LayArtBoard(a); }
                 if (!a.Dressed || a.Worn != card) { a.Dressed = true; a.Worn = card; DressArtBoard(a, card, tone, fresh ? 0f : (float)(now - a.ShownAt).TotalSeconds); }
                 PumpArtFaces(a); PumpArtOwn(a);
                 AnimateArtBoard(now);
@@ -335,7 +335,7 @@ namespace SeasonReview
             a.Root.Box.style.marginBottom = BoardArt.Height * k / zoom - high;   // the room it takes among the rows of the card stays that of the zoomed piece
             BandRect(a.Under, 0, 0, wide, high);
             BandRect(a.Still, 0, 0, wide, high);
-            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY * k, ArtPx(a.MinuteWide * k), ArtPx(BoardArt.MinuteH * k));
+            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY(a.Tall) * k, ArtPx(a.MinuteWide * k), ArtPx(BoardArt.MinuteH(a.Tall) * k));
             BandRect(a.Panel.Box, (BoardArt.Width - BoardArt.PanelW) * k, 0, BoardArt.PanelW * k, BoardArt.Height * k);
             BandRect(a.Water.Box, 24f * k, -28f * k, 160f * k, 160f * k);
             BandRect(a.Crest.Box, 60f * k, 20f * k, 64f * k, 64f * k);
@@ -583,7 +583,8 @@ namespace SeasonReview
              bool on = badge != null;
             Texture2D photo = null; bool face = a.PhotoOf != null && a.Own.TryGetValue(a.PhotoKey, out photo) && photo != null;
             if (a.Water == null) { if (on) SetPicture(a.Crest.Box, badge); a.Settled = false; return; }   // the scorer card decides itself when its badge shows
-            DeskShow(a.Crest.Box, on && !face); DeskShow(a.Water.Box, on && !a.Themed);   // a theme has its own field behind the badge
+            DeskShow(a.Panel.Box, !a.Tall || a.PhotoOf != null);
+            DeskShow(a.Crest.Box, on && !face && (!a.Tall || a.PhotoOf != null)); DeskShow(a.Water.Box, on && !a.Themed);   // a theme has its own field behind the badge
             DeskShow(a.Photo.Box, face);
             if (face) SetFacePicture(a.Photo.Box, photo);
             if (on) { SetPicture(a.Crest.Box, badge); SetPicture(a.Water.Box, badge); }
@@ -607,8 +608,8 @@ namespace SeasonReview
             float t = (float)(now - a.ShownAt).TotalSeconds, k = a.K, end = BoardArt.Moves;
             float came = (float)(now - a.EnteredAt).TotalSeconds;   // the board comes in once; after that only what is on it changes
             a.Root.Pose(0f, BoardArt.EnterY(came) * k, BoardArt.EnterFade(came));
-            a.StillPose.Pose(0f, 0f, a.UnderTex == null ? 1f : BoardArt.EnterFade(t));
-            if (a.UnderTex != null && t > .25f) { a.Under.style.backgroundImage = new StyleBackground(StyleKeyword.None); DeskShow(a.Under, false); DropBandTexture(ref a.UnderTex); }
+            a.StillPose.Pose(0f, 0f, a.Turning ? BoardArt.EnterFade(t) : 1f);
+            if (a.Turning && t > .25f) { a.Turning = false; a.Under.style.backgroundImage = new StyleBackground(StyleKeyword.None); DeskShow(a.Under, false); }
             a.Water.Pose(0f, 0f, .2f);   // the badge at the right stands still (jacob 12-23 14:25 KST)
             end = Mathf.Max(end, PoseParts(a, t));
             a.Settled = t > end && came > BoardArt.Moves;

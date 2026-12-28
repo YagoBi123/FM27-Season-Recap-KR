@@ -10,7 +10,7 @@
   var Y = window.YG; if (!Y || !Y.mods || Y.mods.coffer) return;
   var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; }
-  function rate() { try { return Y.moneyRate ? Y.moneyRate() || 0 : 0; } catch (e) { return 0; } }
+  function rate() { try { return Y.moneyRate ? Y.moneyRate(Y.state && Y.state.data) || 0 : 0; } catch (e) { return 0; } }
   // £ saves: one decimal up to £100M so the four boxes read the same way (moneyRawD rounds £12.6M to £13M); 원 saves: the app's own 원 text
   function money(v) { if (v == null || isNaN(v)) return '–'; if (Y.moneyRawD && rate()) try { return Y.moneyRawD(v); } catch (e) { } var a = Math.abs(v), s = v < 0 ? '−' : ''; return s + '£' + (a >= 1e6 ? (a >= 1e8 ? Math.round(a / 1e6) : (a / 1e6).toFixed(1)) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); }
   function sg(v) { if (v == null || isNaN(v)) return '–'; var m = money(Math.abs(v)); return (v < 0 ? '−' : v > 0 ? '+' : '') + m; }

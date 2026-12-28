@@ -312,6 +312,14 @@ namespace SeasonReview
                         return;
                     }
                     if (method == "GET" && path == "/api/cast/ball") { Send(stream, 200, "application/json; charset=utf-8", BallTalk.Ask(Environment.TickCount64)); return; }   // ball-chat-v1: a kept line of text, 0 Unity/FM calls
+                    if (method == "POST" && path == "/api/goal/film")   // goal-film-v1: the page's mp4 of a goal whose pictures are here
+                    {
+                        if (length > GoalPhotos.MaxFilmBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        int at = target.IndexOf("?n=", StringComparison.Ordinal);
+                        bool kept = at > 0 && GoalPhotos.SaveMovie(Uri.UnescapeDataString(target.Substring(at + 3)), GoalPhotos.ReadData(stream, rest, length));
+                        Send(stream, 200, "application/json", kept ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/goal/keep")   // photo-card-v1: the goal pictures that became cards; file names only
                     {
                         if (length > GoalPhotos.MaxHeldBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
@@ -455,6 +463,12 @@ namespace SeasonReview
                     {
                         // prv-fm-v1: last season's final table of our league + FM's media prediction for every team (read only); POST ?y=YYYY = read it
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? SeasonPreview.Request(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "") : SeasonPreview.Json);
+                        return;
+                    }
+                    if (path == "/api/comp-scorers")
+                    {
+                        // comp-scorers-v1: the scorers of the competition of our next match (read only)
+                        Send(stream, 200, "application/json; charset=utf-8", CompScorers.Json);
                         return;
                     }
                     if (path == "/api/tactics/files")
@@ -788,6 +802,15 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "application/octet-stream", inm);
                 return;
             }
+            // goal-bar-v1: a competition's goal bar as a film for the previews, /goalbar/<id>-<goal 0..2>-<english 0|1>-<size in %>-<still 0|1>
+            if (path.StartsWith("/goalbar/", StringComparison.Ordinal))
+            {
+                var ask = System.Text.RegularExpressions.Regex.Match(path, "^/goalbar/([a-z]{3,6})-([0-2])-([01])-([1-9][0-9])-([01])$"); byte[] film = null;
+                try { if (ask.Success) film = GoalBarFilm.Make(ask.Groups[1].Value, ask.Groups[2].Value[0] - '0', ask.Groups[3].Value == "1", int.Parse(ask.Groups[4].Value, System.Globalization.CultureInfo.InvariantCulture) / 100f, ask.Groups[5].Value == "1"); } catch (Exception) { film = null; }
+                if (film == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "application/octet-stream", film);
+                return;
+            }
             // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
             // so every v6 rule was missing on the PC (white unstyled buttons on 홈 and 매치센터); the dev mock server served them.
             if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
@@ -885,6 +908,13 @@ namespace SeasonReview
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LivePublished.Picture("comp", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture, cache: true);
+                return;
+            }
+            if (path.StartsWith("/img/film/", StringComparison.Ordinal))   // goal-film-v1: the goal's mp4, or its pictures until the page has made one
+            {
+                var film = GoalPhotos.Film(path.Substring("/img/film/".Length), out bool movie);
+                if (film == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, movie ? "video/mp4" : "application/octet-stream", film);
                 return;
             }
             if (path.StartsWith("/img/goal/", StringComparison.Ordinal))   // goal-photo-v1: FM's own screen at one of our goals

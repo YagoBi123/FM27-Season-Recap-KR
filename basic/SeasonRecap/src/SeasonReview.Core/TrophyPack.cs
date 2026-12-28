@@ -31,7 +31,7 @@ namespace SeasonReview
             ["EFLTrophy"] = 1301429, ["FootballLeagueTrophy"] = 1301429, ["VertuTrophy"] = 1301429, ["EFL트로피"] = 1301429,
             ["NationalLeague"] = 109201, ["VanaramaNationalLeague"] = 109201, ["EnglishNationalLeague"] = 109201, ["내셔널리그"] = 109201,
             ["EFLCup"] = 1301427, ["EFL컵"] = 1301427, ["리그컵"] = 1301427,
-            ["CommunityShield"] = 1301428, ["커뮤니티실드"] = 1301428, ["FA커뮤니티실드"] = 1301428,
+            ["CommunityShield"] = 1301428, ["CharityShield"] = 1301428, ["채리티쉴드"] = 1301428, ["채리티실드"] = 1301428, ["커뮤니티쉴드"] = 1301428, ["커뮤니티실드"] = 1301428, ["FA커뮤니티실드"] = 1301428,
             // Other top leagues whose ids are confirmed. Any other competition is learned from the game
             // when it is played (its id is kept with the title in the career journal).
             ["Ligue1"] = 16, ["리그앙"] = 16, ["프랑스리그앙"] = 16, ["Ligue2"] = 17, ["리그되"] = 17, ["프랑스리그되"] = 17,

@@ -18,7 +18,8 @@
   const note = s => '<span class="md-note">' + esc(s) + '</span>';
   const b = (s,c='') => '<b class="' + (c ? 'md-' + c : '') + '">' + esc(s) + '</b>';
   const tag = (s,c='muted') => '<span class="md-tag md-' + c + '">' + esc(s) + '</span>';
-  const ha = h => h == null ? note('—') : tag(h ? '홈' : '원정',h ? 'gold' : 'blue');
+  const neutral = g => !!(g && Y.neutralCup && Y.neutralCup(g.comp)), site = g => neutral(g) ? '중립' : g.home ? '홈' : '원정';
+  const ha = h => h == null ? note('—') : h && typeof h === 'object' ? (neutral(h) ? tag('중립') : ha(h.home)) : tag(h ? '홈' : '원정',h ? 'gold' : 'blue');
   const flex = h => el('flex',h), pair = h => el('pair',h);
   const panel = (title, hint, body, cls='') => el('panel ' + cls,el('head','<strong>' + esc(title) + '</strong>' + hint) + el('body',body));
   const button = (act, key, h, cls='') => '<button type="button" class="md-btn ' + cls + '" data-md642="' + act + '" data-value="' + esc(key) + '">' + h + '</button>';
@@ -157,7 +158,7 @@
       const score = !top.opp ? '' : pending ? b('VS','gold') : num(top.gf) == null ? b(run.outScore || '—') : result(top.gf,top.ga);
       const hero = el('tie',pair(b(top.stage || '대진','gold') + note(stale ? '일정 갱신 대기' : md(top.date))) +
         (top.opp ? el('versus',team(d,d.club) + score + team(d,top.opp,top.logo)) : b(c.outcome || '대진 발표 전')) +
-        pair(ha(top.home) + note(out ? '탈락' : c.outcome || (top.penWin?'승부차기 승':top.penLoss?'승부차기 패':pending?'대진':'지난 경기'))));
+        pair(ha({...top,comp:top.comp||c.name}) + note(out ? '탈락' : c.outcome || (top.penWin?'승부차기 승':top.penLoss?'승부차기 패':pending?'대진':'지난 경기'))));
       const path = games.concat(next || []).map(g => pair(flex(note(g.stage || md(g.date)) + team(d,g.opp,g.logo)) +
         (g===next ? tag(stale?'갱신 대기':md(g.date),'blue') : g.penWin || g.penLoss ? tag(g.penWin?'PK 승':'PK 패',g.penWin?'mint':'red') : result(g.gf,g.ga)))).join('');
       const complete = games.filter(g => num(g.gf)!=null && num(g.ga)!=null);
@@ -211,7 +212,7 @@
     const body = list.map(g => {
       const t = lookup(d,g.opp), p = Y.preLeague(d)?null:num(t && t.pos);
       const color = p<=n/3?'red':p>n*2/3?'mint':'gold';
-      return el('difficulty',note(md(g.date)) + ha(g.home)+team(d,g.opp,g.logo)+ (p>0?bar((n+1-p)/n*100,color)+b(p+'위',color):note('순위 미상')));
+      return el('difficulty',note(md(g.date)) + ha(g)+team(d,g.opp,g.logo)+ (p>0?bar((n+1-p)/n*100,color)+b(p+'위',color):note('순위 미상')));
     }).join('');
     return panel('다음 공식전 난이도',note('확인 '+list.length+'경기'),body || note('다음 경기 일정이 없어요.'));
   }
@@ -222,7 +223,7 @@
     const leaders = rows(d.stats && d.stats.league).flatMap(cat=>rows(cat.rows).filter(r=>r.team===g.opp && r.name).slice(0,1));
     const info = Y.preLeague(d)?['개막 전']:[num(t.pos)>0?t.pos+'위':'',num(t.points)!=null?t.points+'점':''].filter(Boolean);
     const scores = h.filter(m=>num(m.gf)!=null && num(m.ga)!=null).map(m=>result(m.gf,m.ga));
-    return panel('다음 공식전 상대',flex(note(md(g.date))+ha(g.home)),
+    return panel('다음 공식전 상대',flex(note(md(g.date))+ha(g)),
       pair(team(d,g.opp,g.logo) + (info.length?note(info.join(' · ')):'') + (t.form?form(t.form):'')) +
       (num(t.gf)!=null && num(t.ga)!=null ? pair(note('누적 득실')+b(t.gf+'득 '+t.ga+'실')) : '') +
       (scores.length?pair(note('맞대결')+flex(scores.join(''))):'') +
@@ -351,7 +352,7 @@
       const days=gap(today(d),g.date), t=lookup(d,g.opp), pos=Y.preLeague(d)?null:num(t && t.pos);
       const rest=i?gap(a[i-1].date,g.date):null, prior=rows(g.meetings).find(r=>num(r.gf)!=null && num(r.ga)!=null);
       return tr([b(md(g.date))+note(days==null?'':days===0?'오늘':'D-'+days+(rest>0?' · 쉬는 날 '+(rest-1)+'일':'')),tag(g.comp||'—',friendly(g)?'fr':tone(g)),
-        team(d,g.opp,g.logo)+(pos>0?note(pos+'위'):''),ha(g.home),prior?note('지난 맞대결')+result(prior.gf,prior.ga):note(g.stage||'—'),t&&t.form?form(t.form):note('—')],
+        team(d,g.opp,g.logo)+(pos>0?note(pos+'위'):''),ha(g),prior?note('지난 맞대결')+result(prior.gf,prior.ga):note(g.stage||'—'),t&&t.form?form(t.form):note('—')],
         (friendly(g)?'md-friendly ':'')+(g===nx[0]?'md-on':''),g.date);
     };
     const shown=ahead3.slice(0,3), later=ahead3.slice(3);
@@ -373,7 +374,7 @@
         if (best) top=esc(last(best.name))+' <b class="md-chip md-'+band(+best.rating)+'">'+show(best.rating,1)+'</b>';
         if (num(r.att)>0) att=Number(r.att).toLocaleString('en-US');
       }
-      return tr([b(md(g.date)),tag(g.comp||'—',friendly(g)?'fr':tone(g)),team(d,g.opp,g.logo),ha(g.home),out+result(g.gf,g.ga),
+      return tr([b(md(g.date)),tag(g.comp||'—',friendly(g)?'fr':tone(g)),team(d,g.opp,g.logo),ha(g),out+result(g.gf,g.ga),
         ...(rich?[goals?esc(goals):note('—'),xg||note('—'),top||note('—'),att||note('—')]:[]),g.id?button('open',g.id,'분석 ›'):note(g.stage||'')],friendly(g)?'md-friendly':'',g.date);
     };
     const months=[...new Set(done.map(g=>g.date.slice(0,7)))];
@@ -391,7 +392,7 @@
     const offDone=list.filter(g=>isPlayed(g) && !friendly(g));
     const wdl=a=>{ const w=a.filter(g=>+g.gf>+g.ga).length, l=a.filter(g=>+g.gf<+g.ga).length; return [w,a.length-w-l,l]; };
     const big=offDone.filter(g=>+g.gf>+g.ga).sort((x,y)=>(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf)[0];
-    const [sw,sd,sl]=wdl(offDone), hm=wdl(offDone.filter(g=>g.home)), aw=wdl(offDone.filter(g=>!g.home));
+    const [sw,sd,sl]=wdl(offDone), hm=wdl(offDone.filter(g=>g.home && !neutral(g))), aw=wdl(offDone.filter(g=>!g.home && !neutral(g)));
     const season=offDone.length?panel('이번 시즌 한눈에',note(offDone.length+'경기'),
       el('wdl3','<span>'+b(sw,'mint')+note('승')+'</span><span>'+b(sd)+note('무')+'</span><span>'+b(sl,'red')+note('패')+'</span>')+
       pair(note('홈')+b(hm[0]+'승 '+hm[1]+'무 '+hm[2]+'패'))+pair(note('원정')+b(aw[0]+'승 '+aw[1]+'무 '+aw[2]+'패'))+
@@ -598,7 +599,7 @@
     const same=list.filter(g=>g.season===m.season && !friendly(g)), at=same.indexOf(m); if (at<0) return '';
     const before=whyAsk(same.slice(at+1)), a=before && before.end(m), later=same[at-1], q=whyAsk(same.slice(at)); let next='';
     if (q && later) { const r=q.end(later); if (r) next=box('그다음 경기에서 확인한 것 · '+later.opp+' · '+md(later.when),q.q,told(r)); }
-    else if (q && at===0) { const g=rows(d.next).find(x=>x.opp && !friendly(x)); if (g && m.season===d.season) next=box('다음 경기에 확인할 것 · '+g.opp+' · '+(g.home?'홈':'원정')+' · '+md(g.date),q.q,esc(q.hint)); }
+    else if (q && at===0) { const g=rows(d.next).find(x=>x.opp && !friendly(x)); if (g && m.season===d.season) next=box('다음 경기에 확인할 것 · '+g.opp+' · '+site(g)+' · '+md(g.date),q.q,esc(q.hint)); }
     const h=(a?box('이 경기 전에 물은 것',before.q,told(a)):'')+next;
     return h?el('wlinks',h):'';
   }
@@ -618,7 +619,7 @@
     if (!list.length) return Y.modPiece('empty','page',['analysis',d]);
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
     const selection=panel('경기 선택',note(list.length+'경기'),list.map(g=>button('select',g.id,
-      note(md(g.when))+ha(g.home)+team(d,g.opp,g.logo)+result(g.gf,g.ga),'md-game'+(g===m?' md-on':''))).join(''),'md-select');
+      note(md(g.when))+ha(g)+team(d,g.opp,g.logo)+result(g.gf,g.ga),'md-game'+(g===m?' md-on':''))).join(''),'md-select');
     const stats=fields.map(([label,k,s=''])=>{
       const u=num(m.us[k]), v=num(m.them[k]);
       if (u==null && v==null) return '';
@@ -641,7 +642,7 @@
     const hg=goalsOf(true), ag=goalsOf(false);
     const scorers=hg||ag ? el('scorers','<span>'+(hg?'⚽ '+esc(hg):'')+'</span><span>'+(ag?'⚽ '+esc(ag):'')+'</span>') : '';
     const outcome=m.gf>m.ga?tag('승','mint'):m.gf<m.ga?tag('패','red'):tag('무','muted');
-    const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(r.fromLive && m.when===day(d.gameDate)?note('종료 직후 기록'):'')+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
+    const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+site(m))+(r.fromLive && m.when===day(d.gameDate)?note('종료 직후 기록'):'')+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
       el('mid',el('vs',m.home?team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo):   // away-order-v1: home side first, as FM and the FT popup
         team(d,m.opp,m.logo)+(num(m.gf)==null||num(m.ga)==null?note('—'):b(+m.ga+' – '+ +m.gf,+m.gf>+m.ga?'mint':+m.gf<+m.ga?'red':'muted'))+team(d,d.club))+scorers)+
       el('meta',outcome+(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
@@ -761,7 +762,7 @@
     const within=seasonList(d,all), mine=controls.season===d.season;
     const comps=[...new Set(within.map(m=>m.comp).filter(Boolean))];
     if (!comps.includes(controls.competition)) controls.competition='';
-    const list=within.filter(m=>(!controls.competition || m.comp===controls.competition) && (!controls.site || m.home===(controls.site==='H')));
+    const list=within.filter(m=>(!controls.competition || m.comp===controls.competition) && (!controls.site || !neutral(m) && m.home===(controls.site==='H')));
     const active=list.find(m=>m.when===controls.day) || list.find(m=>m.id && m.id===state.mcSel) || list[0];
     const head=el('tools',flex(b('시즌 흐름')+choice('season',seasons.map(v=>[v,v]),controls.season,'시즌') +
       choice('competition',[['','전체 대회'],...comps.map(v=>[v,v])],controls.competition,'대회')+
@@ -770,14 +771,14 @@
     if (!active) return head+panel('경기별 기록','',note('이 조건에 맞는 경기 기록이 없어요.'));
     const way=mine?journey(d,within):null, me=rows(d.table).find(t=>t.mine), rounds=+d.chart?.length||0;
     const end=mine && me && num(me.points)!=null && +me.played>=5 && rounds>+me.played?Math.round(me.points/me.played*rounds):null;
-    const stat=(v,t)=>'<div><b>'+esc(v)+'</b><span>'+esc(t)+'</span></div>', side=h=>list.filter(m=>m.home===h);
+    const stat=(v,t)=>'<div><b>'+esc(v)+'</b><span>'+esc(t)+'</span></div>', side=h=>list.filter(m=>m.home===h && !neutral(m));
     const hero='<section class="tf-hero"><div class="tf-say"><em>'+esc(controls.season)+'</em><strong>'+esc(way?way.say:list.length+'경기 '+tally(list))+'</strong></div>'+
       stat(tally(list),(controls.competition||'전체 대회')+' '+list.length+'경기')+stat(total(list.map(g=>g.gf))+' – '+total(list.map(g=>g.ga)),'득점 – 실점')+
       (streak(list)?stat(streak(list),mine?'지금 흐름':'마지막 흐름'):'')+
       (controls.site?'':[true,false].filter(h=>side(h).length).map(h=>stat(tally(side(h)),h?'홈':'원정')).join(''))+
       (end==null?'':stat(end+'점','이 속도면 리그 끝에'))+'</section>';
     const up=list.slice().reverse(), top=Math.max(3,...up.map(g=>Math.abs(g.gf-g.ga)));
-    const bars='<div class="tf-bars">'+up.map(g=>{const k=wdl(g), n=Math.abs(g.gf-g.ga), t=md(g.when)+' '+(g.home?'홈':'원정')+' '+g.opp+' '+g.gf+'–'+g.ga+(g.comp?' · '+g.comp:'');
+    const bars='<div class="tf-bars">'+up.map(g=>{const k=wdl(g), n=Math.abs(g.gf-g.ga), t=md(g.when)+' '+site(g)+' '+g.opp+' '+g.gf+'–'+g.ga+(g.comp?' · '+g.comp:'');
       return '<button type="button" class="'+k+(g===active?' on':'')+'" data-md642="day" data-value="'+g.when+'" title="'+esc(t)+'" aria-label="'+esc(t)+'"><i style="--h:'+(n/top*100).toFixed(0)+'%">'+(n>2?'<b>'+g.gf+'-'+g.ga+'</b>':'')+'</i></button>'}).join('')+'</div>';
     const byMonth=new Map(); up.forEach(g=>{const k=g.when.slice(0,7); byMonth.set(k,[...(byMonth.get(k)||[]),g]);});
     const months='<div class="tf-mon">'+[...byMonth].map(([k,l])=>'<div><span>'+(+k.slice(5))+'월</span><u>'+['W','D','L'].map(x=>{const n=l.filter(g=>wdl(g)===x).length;return n?'<i class="'+x+'" style="flex:'+n+'"></i>':''}).join('')+'</u><b>'+tally(l)+'</b></div>').join('')+'</div>';
@@ -789,7 +790,7 @@
       (vs||note('야고비가 보지 못한 경기라 점수만 있어요.'))+(active.id?button('open',active.id,'경기 분석 열기 ›'):''),'tf-pick');
     const known=list.filter(m=>num(m.us.ExpectedGoals)!=null || num(m.us.TotalShots)!=null).length;
     const table=!controls.table?'':grid(['날짜','대회','상대','장소','결과','xG','허용 xG','슈팅','유효','점유율','패스 성공','코너킥'],list.map(m=>
-      tr([button(m.id?'select':'day',m.id||m.when,md(m.when)),tag(m.comp||'—','blue'),team(d,m.opp,m.logo),ha(m.home),result(m.gf,m.ga),
+      tr([button(m.id?'select':'day',m.id||m.when,md(m.when)),tag(m.comp||'—','blue'),team(d,m.opp,m.logo),ha(m),result(m.gf,m.ga),
         show(m.us.ExpectedGoals,2),show(m.them.ExpectedGoals,2),show(m.us.TotalShots),show(m.us.ShotsOnTarget),
         show(m.us.TotalPossession,null,'%'),show(m.us.PassCompletionPercentage,null,'%'),show(m.us.Corners)],active===m?'md-on':'',m.when)).join(''),'md-record');
     return head+hero+(way?panel('순위 여행',note('라운드마다 우리 리그 순위 · 점 색은 승무패'+(way.link?' · 점을 누르면 그 경기':'')),way.svg):'')+

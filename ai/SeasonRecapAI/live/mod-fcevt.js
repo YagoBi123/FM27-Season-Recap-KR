@@ -53,7 +53,7 @@
   function E(A) { var C = A.C(); if (!C) return null; if (SAID.id !== C.id) SAID = { id: C.id, t: {} }; return (C.evd = C.evd || {}); }
   function scorer(A, s, d) {   // a starter who scores: the top scorers on the pitch now
     var on = {}; (s.men || []).forEach(function (p) { if (p && p.name && !(p.on > 0)) on[p.name] = 1; });
-    var sq = ((d && d.squad) || []).filter(function (p) { return p && on[p.name] && (p.goals || 0) > 0; }).sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); }).slice(0, 3);
+    var sq = ((d && d.squad) || []).filter(function (p) { return p && on[p.name] && (p.goals || 0) > 0 && (!Y.fcGoalMan || Y.fcGoalMan(s, A.last(p.name)) > 0); }).sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); }).slice(0, 3);
     var p = sq.length ? sq[Math.floor(Math.random() * sq.length)] : null; return p ? A.last(p.name) : '';
   }
   // 🎙 팬 이벤트 정하기 (coin shop r3 one-use, 6.0.9): YG.fcHas('evt') names the kind the manager bought for this match; that one starts

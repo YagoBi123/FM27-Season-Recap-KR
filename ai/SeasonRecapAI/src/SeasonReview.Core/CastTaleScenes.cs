@@ -97,7 +97,6 @@ namespace SeasonReview
         {
             double from = Math.Min(S.X0, S.X1) - 16; var (p, _, _, e, _) = Open(k, c, S.Men + "명", "끌고 옴", Josa(Name, "이", "가") + " 끌고", Josa(To, "이", "가") + " 비었어요", t, from); float a = Ease(t, .25f, .5f), b = Ease(t, .9f, .5f); int foe = Foe(c); from = Math.Clamp(from, 0, 58);
             Round(S.X0, S.Y0, 7.6 * a, c.To, .3f); Round(S.X1, S.Y1, Math.Min(S.Room, 8) * b, Gold, .32f);
-            foreach (var m in S.Foes) if (m.Hot) p.Way(.95f * a, 2.6f, 0xffffff, false, (m.X, m.Y), (m.X + (S.X0 - m.X) * a, m.Y + (S.Y0 - m.Y) * a));
             if (b > 0) p.Fly(p.U(S.X0, S.Y0), p.V(S.Y0) - 6, p.U(S.X1, S.Y1), p.V(S.Y1) - 6, 9, b, CastPitch.Ball, 3.4f);
             Pins(p, S.Foes, foe, e, from); if (S.Y1 < S.Y0) { p.Pin(S.X1, S.Y1, 8.5f, 0xffffff, e); Him(p, S.X0, S.Y0, c, e, 30); } else { Him(p, S.X0, S.Y0, c, e, 30); p.Pin(S.X1, S.Y1, 8.5f, 0xffffff, e); }
             void Round(double mx, double my0, double r, int rgb, float o)
@@ -124,8 +123,7 @@ namespace SeasonReview
             bool lean = Most * 2 > S.Count; var (x, y, e, _) = Head(k, c, (lean ? Most : S.Count) + "번", lean ? Third == 0 ? "왼쪽" : Third == 1 ? "가운데" : "오른쪽" : "고르게", "크로스가 떨어진 자리", "모두 " + S.Count + "번", t); float b = Ease(t, 1.2f, .5f); int foe = Foe(c); var p = new CastPitch(k, x, y + Top, Wide, High - Top, e, 72); p.Ground(10);
             if (lean && b > 0) { double top = Third == 0 ? 13.85 : Third == 1 ? 27.28 : 40.72, low = top + 13.43; p.Quad(88.5, top, 105, top, 105, low, 88.5, low, Gold, .34f * b); p.Way(b, 2.2f, Gold, true, (88.5, top), (105, top), (105, low), (88.5, low)); }
             var all = new List<CastPlay.Landing>(S); for (int i = 0; i < all.Count; i++) { float a = Ease(t, .3f + .8f * i / all.Count, .25f); if (a <= 0) continue; p.Disc(all[i].X, all[i].Y, 7.4f, all[i].Ours ? 0xffffff : foe, .99f * a, all[i].Ours ? 0x1c0b2e : 0xffffff); }
-            float my = y + 37, at = x + Wide - 11 - 2 * 51 + 6; Mark(0xffffff, "우리"); Mark(foe, "상대");
-            void Mark(int rgb, string who) { k.Dot(at, my, 6.4f, rgb == 0xffffff ? 0x1c0b2e : 0xffffff, e); k.Dot(at, my, 5, rgb, e); k.Say(who, at + 10, my, 36, 14.5f, c.On, e); at += 51; }
+            Sides(k, c, x, y, e, foe);
         }
     }
 }

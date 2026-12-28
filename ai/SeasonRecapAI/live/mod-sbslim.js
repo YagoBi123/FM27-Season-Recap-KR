@@ -358,7 +358,7 @@
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var fmL = sbLook() === 'fm';
     var team = function (s) {
-      var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
+      var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos && !(Y.noLeagueYet && Y.noLeagueYet(Y.state.data)) ? t.pos + '위 ' : '') + fm(t.form);
       var nmW = String(nm || '').split(/\s+/).reduce(function (x, w) { return Math.max(x, w.length); }, 0);   // sbh-name-fit-v1 (PC 12-08 미들즈브러 HT: '미들스브 / 러'): a long single word gets smaller letters, never a break inside the word
       var nmL = String(nm || '').length, txt = '<div><div class="sbh-nm' + (nmW >= 7 ? ' n7' : nmW >= 5 ? ' n5' : '') + (nmL >= 10 ? ' L10' : nmL >= 7 ? ' L7' : '') + '" title="' + esc(nm) + '">' + esc(nm) + '</div>' + (fmL && (s === 'h' ? m.hMgr : m.aMgr) ? '<div class="sbh-mg">' + esc(s === 'h' ? m.hMgr : m.aMgr) + '</div>' : '') + (info ? '<div class="sbh-ts">' + info + '</div>' : '') + (cd(s) ? '<div class="sbh-ts sbh-caps">' + cd(s) + '</div>' : '') + '<div class="sbh-sl">' + scl(s) + '</div></div>';
       var cr = crestH(s === 'h' ? m.homeLogo : m.awayLogo, nm, s === 'h' ? hc : ac);

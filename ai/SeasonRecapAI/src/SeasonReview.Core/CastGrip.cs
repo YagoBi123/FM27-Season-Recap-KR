@@ -50,6 +50,12 @@ namespace SeasonReview
         /// <summary>The scorer card: the way of a goal never lies on it when it stands where the small cards were put. W 0 = none is up.</summary>
         internal Area Keep;
         internal float Zoom(string place) => _places.TryGetValue(place, out var p) ? Math.Clamp(p.Z, Smallest, Largest) : 1f;
+        /// <summary>Where a small card of this size will stand in the lower left, before it is drawn.</summary>
+        internal Area Corner(float w, float h)
+        {
+            float z = Zoom("corner"), x = 14, foot = 620; if (Own("corner")) { var p = _places["corner"]; x = p.X; foot = p.Y; }
+            return new Area { X = x, Y = foot - h * z, W = w * z, H = h * z };
+        }
         /// <summary>The card stands there now (its left and top edge, and how high it is).</summary>
         internal void Put(CastScene scene, float x, float y, float high)
         {

@@ -575,7 +575,7 @@
   }
   function recRows(d, L, s) {
     return Y.nspRanks(d, s.k).filter(function (r) {
-      return r && r.pl && !placed(L, r.pl) && !r.pl.agreed && !r.pl.moved;
+      return r && r.pl && !placed(L, r.pl) && !r.pl.agreed && !r.pl.moved && !/^[DEF]/.test(r.grade || '');   // cand-level-v1 (PC 12-28, 맨시티): a D is nobody's '지금 주전감'
     }).slice(0, 5);
   }
   function actionFor(L, k) {
@@ -642,11 +642,12 @@
       return '<div class="sp-change"><b>' + esc(displayName(x)) + '</b> · ' + (x.tg ? valueText(x.p,f) : L.S.keep[x.n] ? '재계약' : x.back ? '복귀' : x.yth ? '유스' : '전환') +
         spButton('data-sp-undo', x.n, '취소', 'plain') + '</div>';
     }).join('');
+    var thin = rows.length && !rows.some(function (a) { return !/^C/.test(a.grade || ''); }) ? '<p class="sp-caption">바로 주전으로 쓸 후보는 아직 없어요. 스카우팅에서 명단을 넓혀 보세요.</p>' : '';
     return '<article class="sp-panel sp-position" id="sp-pos-' + k + '" data-sp-pos="' + k + '"><div class="sp-between sp-place"><h3>' + esc(ko(k)) + ' <small>' + k + '</small></h3>' +
       '<b class="sp-flag lv-' + r.lv + '">' + esc(reason) + '</b></div><div class="sp-count">' + g('지금 명단',current) + '<span>→</span>' + g(base.tg.cal ? '1월 잔류' : '7월 잔류',july) + '<span>→</span>' + g('계획 반영',team.length) + '</div>' +
       '<div class="sp-in"><div><b class="sp-green">구단 안에서</b>　' + esc(inside.slice(0,3).join(' · ') || '바로 쓸 선수 없음') + (inside.length > 3 ? ' 외 ' + (inside.length-3) + '명' : '') + '</div>' +
       alt + compare + changes + '</div><div class="sp-scout"><div class="sp-between"><b>외부 후보 · 지금 주전감</b>' + spButton('data-sp-scout', k,'추천 보기 ›','plain') + '</div>' +
-      (rows.map(function (a,i) { return compareCandidate(a,f,k,board,i,full); }).join('') || '<p>남은 추천 후보가 없어요. 스카우팅에서 조건과 명단을 확인하세요.</p>') + '</div></article>';
+      thin + (rows.map(function (a,i) { return compareCandidate(a,f,k,board,i,full); }).join('') || '<p>남은 추천 후보가 없어요. 스카우팅에서 조건과 명단을 확인하세요.</p>') + '</div></article>';
   }
   function removePins(S,n) {
     Object.keys(S.pins).forEach(function (form) {

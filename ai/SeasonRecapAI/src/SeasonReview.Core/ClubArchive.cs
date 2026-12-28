@@ -87,10 +87,10 @@ namespace SeasonReview
             if (s == null || s.Open || !(s.Played > 0) || Year(s) is not int year) return default;
             var last = Seasons.FirstOrDefault(x => x.Club == s.Club && Year(x) == year - 1);
             if (last == null || !(last.Played > 0)) return default;
+            if (s.Division != null && last.Division != null && s.Division != last.Division) return ("리그가 바뀌었어요", null); // points of another league say nothing
             string place = null;
             var parts = new List<string>();
-            if (s.Division != null && last.Division != null && s.Division != last.Division) place = "리그가 바뀌었어요";
-            else if (s.Position > 0 && last.Position > 0)
+            if (s.Position > 0 && last.Position > 0)
                 place = s.Position == last.Position ? "같은 순위" : Math.Abs(last.Position.Value - s.Position.Value) + "계단 " + (s.Position < last.Position ? "상승" : "하락");
             if (s.Played == last.Played)
             {

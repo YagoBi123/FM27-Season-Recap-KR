@@ -30,11 +30,16 @@
     var sea = d.season, year = seaKey(sea), cur = [], seas = Object.create(null);
     (log || []).forEach(function (g) {
       if (!g || !g.season || !g.date || g.club !== d.club || !/^[WDL]$/.test(g.res) || g.lg === false || g.league === false) return;
-      if (/친선|friendl|컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스|유로파|컨퍼런스 리그|플레이오프|play[ -]?off|shield|실드|champions league|europa league|conference league/i.test(g.comp || '')) return;
+      if (/친선|friendl|컵|cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|trophy|트로피|챔피언스|유로파|컨퍼런스 리그|플레이오프|play[ -]?off|shield|[실쉴]드|champions league|europa league|conference league/i.test(g.comp || '')) return;
       if (g.season === sea) cur.push(g);
       else if (seaKey(g.season) < year) (seas[g.season] = seas[g.season] || []).push(g);
     });
     return { cur: cur, seas: seas };
+  }
+  // same-league-v1 (jacob 12-27 "최고시즌은 하위리그고", "그러면 다르니까"): the league most of these games were in. Points are compared only within one league; not known = not compared.
+  function leagueOf(games) {
+    var by = {}, best = ''; games.forEach(function (g) { var k = nk(g.comp); if (k) by[k] = (by[k] || 0) + 1; });
+    Object.keys(by).forEach(function (k) { if (!best || by[k] > by[best]) best = k; }); return best;
   }
   function lastYear(d, history) {
     var year = seaKey(d.season), cur = history.cur, seas = history.seas, n = cur.length;
@@ -46,7 +51,7 @@
       var end = a[n - 1];
       return { points: pts(a), gf: sum('gf'), ga: sum('ga'), pos: +(end.pos || end.position) || null, comp: end.comp };
     }
-    return { n: n, prev: prev, before: total(seas[prev].slice(0, n)), now: total(cur) };
+    var lg = leagueOf(cur); return { n: n, prev: prev, same: !!lg && leagueOf(seas[prev]) === lg, before: total(seas[prev].slice(0, n)), now: total(cur) };
   }
   function compare(d, log) {
     return lastYear(d, leagueHistory(d, (log || []).filter(Boolean).sort(function (a,b) {
@@ -84,7 +89,7 @@
       [ay + '년 전 오늘 기억나요? ' + E(ago.opp) + '전 ' + ago.gf + '-' + ago.ga + (ago.res === 'W' ? ' 승리였어요.' : ago.res === 'D' ? ' 무승부였어요.' : '로 졌어요.'), '오늘 날짜에 ' + ay + '년 전엔 ' + E(ago.opp) + '전이 있었어요. ' + ago.gf + '-' + ago.ga + '.', '딱 ' + ay + '년 전 오늘, ' + josa(E(ago.opp), '을', '를') + ' 상대로 ' + ago.gf + '-' + ago.ga + '. 시간 빠르네요.']); }
     // 3 작년 이맘때 (league games of this club)
     var history = leagueHistory(d, L), cur = history.cur, seas = history.seas, ly = lastYear(d, history);
-    if (ly && ly.before.gf != null && ly.now.gf != null) {
+    if (ly && ly.same && ly.before.gf != null && ly.now.gf != null) {
       var prevS = ly.prev, p0 = ly.before.points, p1 = ly.now.points, n0 = ly.n, f0 = ly.before.gf, f1 = ly.now.gf;
       add('lastyr:' + sea + ':' + n0, 'lastyr', 55, [{ tag: '작년 이맘때', ic: '🔁', t: '리그 ' + n0 + '경기 기준', l1: '승점 ' + p0 + ' → <em>' + p1 + '</em>', l2: '득점 ' + f0 + ' → ' + f1 + ' · ' + E(prevS) }, { tag: '작년 이맘때', ic: '🔁', t: E(prevS) + ' 같은 시점', l1: '<em>' + (p1 >= p0 ? '+' : '') + (p1 - p0) + '</em> 승점 차이', l2: n0 + '경기 · 승점 ' + p0 + ' → ' + p1 }, { tag: '시즌 비교', ic: '🔁', t: '지난 시즌 ' + n0 + '경기째', l1: '득점 ' + f0 + ' → <em>' + f1 + '</em>', l2: '승점 ' + p0 + ' → ' + p1 }],
         ['작년 이맘때(' + n0 + '경기)는 승점 ' + p0 + '이었어요. 올해는 ' + p1 + '. ' + (p1 > p0 ? '확실히 좋아졌어요.' : p1 < p0 ? '조금 더 힘내야 해요.' : '똑같은 페이스예요.'), '지난 시즌 같은 ' + n0 + '경기에서 승점 ' + p0 + ', 지금은 ' + p1 + '이에요.', n0 + '경기 기준으로 작년보다 승점이 ' + (p1 >= p0 ? (p1 - p0) + '점 많아요.' : (p0 - p1) + '점 적어요.')]); }
@@ -97,7 +102,7 @@
     var home = !!mh, run = 0; for (var i = L.length - 1; i >= 0; i--) { var g = L[i]; if (g.club !== club || !!g.home !== home) continue; if (g.res === 'L') break; run++; }
     if (run >= 6) add('run:' + (home ? 'h' : 'a') + ':' + run, 'run', 58, [{ tag: '기록', ic: home ? '🏠' : '🚌', t: home ? '홈 무패' : '원정 무패', l1: '<em>' + run + '경기</em> 무패 중', l2: '시즌 상관없이 이어진 기록' }, { tag: '기록', ic: home ? '🏠' : '🚌', t: (home ? '홈' : '원정') + '에서 안 지는 중', l1: '<em>' + (run + 1) + '경기째</em> 도전', l2: '마지막 ' + (home ? '홈' : '원정') + ' 패배 뒤 ' + run + '경기' }], [(home ? '홈' : '원정') + '에서 ' + run + '경기째 안 졌어요. 오늘도 이어 가요.', (home ? '홈' : '원정') + ' 무패가 ' + run + '경기째예요.', run + '경기 연속 ' + (home ? '홈' : '원정') + ' 무패, 오늘 지켜요.']);
     // 6 구단 최고 시즌 페이스 · 승격 첫 시즌
-    if (cur.length >= 8) { var best = null; Object.keys(seas).forEach(function (s) { var A = seas[s]; if (A.length >= 20) { var pp = pts(A) / A.length; if (!best || pp > best.pp) best = { s: s, pp: pp }; } }); var pc = pts(cur) / cur.length;
+    if (cur.length >= 8) { var best = null, lgNow = leagueOf(cur); Object.keys(seas).forEach(function (s) { var A = seas[s]; if (A.length >= 20 && lgNow && leagueOf(A) === lgNow) { var pp = pts(A) / A.length; if (!best || pp > best.pp) best = { s: s, pp: pp }; } }); var pc = pts(cur) / cur.length;
       if (best && Math.abs(pc - best.pp) <= 0.25) add('pace:' + sea + ':' + cur.length, 'pace', 50, [{ tag: '시즌 페이스', ic: '📈', t: '최고 시즌(' + E(best.s) + ')과 비교', l1: '경기당 <em>' + pc.toFixed(2) + '</em> : ' + best.pp.toFixed(2), l2: pc >= best.pp ? '최고 시즌보다 빨라요' : '최고 시즌에 살짝 못 미쳐요' }, { tag: '시즌 페이스', ic: '📈', t: '구단 기록 도전', l1: pc >= best.pp ? '<em>최고 시즌보다 빠름</em>' : '최고 시즌까지 <em>' + (best.pp - pc).toFixed(2) + '</em>', l2: '경기당 승점 · ' + E(best.s) + ' 기준' }], ['지금 경기당 승점 ' + pc.toFixed(2) + '점이에요. 우리 최고 시즌(' + E(best.s) + ')이 ' + best.pp.toFixed(2) + '점이었어요.', pc >= best.pp ? '이대로면 우리 클럽 최고 시즌보다 빨라요!' : '최고 시즌 페이스에 거의 다 왔어요. 조금만 더!', E(best.s) + ' 시즌 페이스와 거의 같아요. 그때 기억나죠?']); }
     var CS = (d.careerSeasons || []).filter(function (s) { return s && s.club === club; }).sort(function (a, b) { return seaKey(b.season) - seaKey(a.season); });
     if (CS[0] && CS[0].tone === 'up' && CS[0].season !== sea && cur.length < 12) add('promo:' + sea + ':' + cur.length, 'promo', 45, { tag: '시즌', ic: '⬆', t: '승격 첫 시즌', l1: '리그 <em>' + (cur.length + 1) + '번째</em> 경기', l2: '지난 시즌 ' + (CS[0].pos ? CS[0].pos + '위로 ' : '') + '승격' }, ['승격하고 ' + (cur.length + 1) + '번째 리그 경기예요. 이 리그에 익숙해지는 중이에요.', '새 리그 ' + (cur.length + 1) + '번째 경기예요. 한 단계 위 상대들, 해 볼 만해요.', '작년에 올라왔죠. 이 리그에서 ' + (cur.length + 1) + '번째 경기예요.']);
@@ -124,7 +129,7 @@
   function factsOf(d, m, mh) { var id = h().mcId(m); if (C.id !== id) { C.id = id; C.used = {}; C.kinds = {}; try { C.F = build(d, m, mh); } catch (e) { C.F = []; try { h().diag('cohist', e); } catch (er) { } } } return C.F || []; }
   // next fact for a place: not used this match (strip and 비서 share), not used within GAP matches of this career
   // a kind rests a few matches too (the 상대 커리어 card every match would feel the same); rare events (milestones, 오늘의 기억) never wait
-  var KCD = { h2h: 4, pvs: 5, pclub: 5, lastyr: 12, run: 8, pace: 12, pbest: 6, promo: 8 };
+  var KCD = { h2h: 4, pvs: 5, pclub: 7, lastyr: 12, run: 8, pace: 12, pbest: 6, promo: 8 };
   // md = 's' (strip) or 'c' (비서): the kind's rest is kept per place, a fact is used once in either place
   function next(d, m, mh, md) {
     if (!h()) return null; var F = factsOf(d, m, mh); if (Y.cupDay && Y.cupDay(d, m)) F = F.filter(function (x) { return !/^(lastyr|pace|promo)$/.test(x.kind); }); if (!F.length) return null; var o = memLoad(d), n = memNo(o, h().mcId(m)); o.M.k = o.M.k || {};

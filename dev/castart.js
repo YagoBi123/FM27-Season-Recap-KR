@@ -1,4 +1,4 @@
-// Shapes the goal scenes (dev/goalfx/art-cast.js) and the match moments (dev/momentfx/art-cast.js) of 잉글랜드 중계, 유럽 대항전 중계 and
+// Shapes the match moments (dev/momentfx/art-cast.js) and the competition looks (dev/comp) of 잉글랜드 중계, 유럽 대항전 중계 and
 // 축구 게임 카드 share. All drawn here; a competition's own logo is only ever read from the user's FM graphics.
 const CAST=(()=>{
 const T7=Math.PI*2,rn=i=>{const x=Math.sin(i*127.1+3.7)*43758.5453;return x-Math.floor(x)},P2=d=>new Path2D(d);

@@ -121,7 +121,7 @@ namespace SeasonReview
         private void ConceptDress(Pp4View v)
         {
             var look = _ppLook;
-            string key = look.Concept ? look.Id + (ConceptArt.OfClub(look.Id) ? InFmLook.Rgb(look.Head).ToString() : "") : null;
+            string key = look.Concept ? look.Id + (ConceptArt.OfClub(look.Id) ? InFmLook.Rgb(look.Head) + (Single.Of(look.Id) != null ? "|" + Single.Yarn : "") : "") : null;
             if (v.ConceptKey != key)
             {
                 v.ConceptKey = key;

@@ -14,6 +14,8 @@ namespace SeasonReview
         private readonly List<(LiveMatch.Man Man, int Minute)> _in = new();
         private bool _ready;
         public void Reset() { _entered.Clear(); _left.Clear(); _xi.Clear(); _out.Clear(); _in.Clear(); _spot.Clear(); _list = null; _reads = _still = 0; _ready = false; }
+        /// <summary>sub-soon-v1: somebody went off or came on and a read or two more tells who for whom. At most three reads after the last of them.</summary>
+        internal bool Waiting => (_out.Count > 0 || _in.Count > 0) && _still < 3;
         /// <param name="clock">The minute on FM's clock now, or below zero. sub-seen-v1 (PC 12-25: ten substitutions, no card): FM never answers
         /// the minute a man came on, so a man who was not there before is new, at the minute he is first seen (or the one the match's own event says).</param>
         public void Read(List<LiveMatch.Man> men, bool home, bool enabled, bool restart, int clock, List<LiveMatch.Inc> events, List<SubBatch> queue)
@@ -189,6 +191,13 @@ namespace SeasonReview
         public bool Home, Restart;
         public int Minute;
         public readonly List<(LiveMatch.Man Out, LiveMatch.Man In)> Pairs = new(3);
+        /// <summary>sub-soon-v1: too long ago to be told as news, in minutes of the match. Added time is counted on from the 45th, 90th … minute, so there is more room.</summary>
+        internal bool Late(LiveMatch.Detail d)
+        {
+            int m = SubSide.MinuteIn(d.time), plus = d.time?.IndexOf('+') ?? -1; if (m < 0 || Minute <= 0) return false;
+            if (plus > 0) m += Math.Max(0, SubSide.MinuteIn(d.time.Substring(plus + 1)));
+            return m - Minute > (Minute is 45 or 90 or 105 or 120 ? 12 : 4);
+        }
         public bool Due(LiveMatch.Detail d)
         {
             int at = Math.Min(d.cs ?? int.MaxValue, d.lcs ?? int.MaxValue);

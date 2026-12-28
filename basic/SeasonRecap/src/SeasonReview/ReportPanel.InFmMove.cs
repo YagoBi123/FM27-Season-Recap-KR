@@ -833,6 +833,7 @@ namespace SeasonReview {
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
             try { MomentAside(); } catch (Exception) { }
+            try { BarsAside(); } catch (Exception) { }
             return true;
         }
 

@@ -66,6 +66,77 @@ namespace SeasonReview
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
         }
 
+        // ── goal-film-v1: "….film" = the goal's pictures as they were taken (JPEGs behind each other), "….mp4" = the same made by the page. Names as the photo's.
+        internal const int KeepFilms = 60, KeepRaw = 12, MaxFilmBytes = 12 * 1024 * 1024;
+        private static string FilmFile(string name, string kind) => File(name) is { } file ? file.Substring(0, file.Length - 4) + kind : null;
+
+        /// <summary>Worker thread. "YGF1", count, width, height, the goal's moment, then moment + length + JPEG for each picture (32-bit, little endian).</summary>
+        internal static int SaveFilm(string name, System.Collections.Generic.IReadOnlyList<(int Ms, byte[] Jpg)> film, int width, int height, int goal)
+        {
+            if (FilmFile(name, ".film") is not { } file || film.Count < 10 || IsGone(name)) return 0;
+            using var data = new MemoryStream(film.Sum(f => f.Jpg.Length + 8) + 20);
+            using (var to = new BinaryWriter(data, Encoding.ASCII, true))
+            {
+                to.Write(Encoding.ASCII.GetBytes("YGF1")); to.Write(film.Count); to.Write(width); to.Write(height); to.Write(goal);
+                foreach (var (ms, jpg) in film) { to.Write(ms); to.Write(jpg.Length); to.Write(jpg); }
+            }
+            return Put(name, file, data.ToArray(), "*.film", KeepRaw) ? (int)data.Length : 0;
+        }
+
+        /// <summary>The page's mp4 of a film that is here takes its place.</summary>
+        internal static bool SaveMovie(string name, byte[] mp4)
+        {
+            if (FilmFile(name, ".film") is not { } raw || !System.IO.File.Exists(raw) || mp4 == null || mp4.Length < 1000 || Encoding.ASCII.GetString(mp4, 4, 4) != "ftyp") return false;
+            if (!Put(name, FilmFile(name, ".mp4"), mp4, "*.mp4", KeepFilms)) return false;
+            try { System.IO.File.Delete(raw); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            return true;
+        }
+
+        private static bool Put(string name, string file, byte[] data, string kind, int keep)
+        {
+            try
+            {
+                string folder = Path.GetDirectoryName(file), temp = file + ".tmp";
+                Directory.CreateDirectory(folder);
+                System.IO.File.WriteAllBytes(temp, data);
+                System.IO.File.Move(temp, file, true);
+                if (IsGone(name)) { System.IO.File.Delete(file); return false; }
+                foreach (var old in new DirectoryInfo(folder).GetFiles(kind).OrderByDescending(f => f.LastWriteTimeUtc).Skip(keep)) old.Delete();
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        }
+
+        /// <summary>The mp4, else the pictures; null = this goal has no film.</summary>
+        internal static byte[] Film(string name, out bool movie)
+        {
+            movie = false;
+            try
+            {
+                if (FilmFile(name, ".mp4") is not { } mp4) return null;
+                if (System.IO.File.Exists(mp4)) { movie = true; return System.IO.File.ReadAllBytes(mp4); }
+                string raw = FilmFile(name, ".film");
+                return System.IO.File.Exists(raw) ? System.IO.File.ReadAllBytes(raw) : null;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+
+        /// <summary>goal-film-v1: a body that is no text, whole or null.</summary>
+        internal static byte[] ReadData(Stream stream, byte[] rest, int length)
+        {
+            if (length <= 0) return null;
+            var data = new byte[length];
+            int have = Math.Min(rest.Length, length);
+            Array.Copy(rest, data, have);
+            while (have < length)
+            {
+                int read = stream.Read(data, have, length - have);
+                if (read <= 0) return null;
+                have += read;
+            }
+            return data;
+        }
+
         internal const int MaxHeld = 600, MaxHeldBytes = 48 * 1024;
         /// <summary>photo-card-v1: the pictures that became cards, one name a line. They stay when the oldest are let go. The page sends its whole list; false = nothing taken.</summary>
         internal static bool Hold(string names)
@@ -103,7 +174,7 @@ namespace SeasonReview
                 Match.RemoveAll(p => p.Ours > ours); Gone.AddRange(gone);
             }
             foreach (var name in gone)
-                try { if (File(name) is { } file) System.IO.File.Delete(file); }
+                try { if (File(name) is { } file) { System.IO.File.Delete(file); System.IO.File.Delete(FilmFile(name, ".film")); System.IO.File.Delete(FilmFile(name, ".mp4")); } }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         internal static void Note(string name, int ours) { lock (Match) { Gone.Remove(name); Match.Add((name, ours)); } }

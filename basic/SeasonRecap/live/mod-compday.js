@@ -36,7 +36,7 @@
     if (n) return /^(잉글랜드|england|웨일스|wales)$/.test(n) ? 'eng' : /^(스페인|spain)$/.test(n) ? 'esp' : /^(독일|germany)$/.test(n) ? 'ger' : /^(이탈리아|italy)$/.test(n) ? 'ita' : 'x';
     var all = [d.division].concat((d.next || []).map(function (g) { return g && g.comp; }), (d.recent || []).map(function (g) { return g && g.comp; }), (d.cupRuns || []).map(function (r) { return r && r.name; })).map(squash);
     var has = function (re) { return all.some(function (c) { return re.test(c); }); };
-    if (has(/^efl|carabao|카라바오|communityshield|커뮤니티실드/)) return 'eng';
+    if (has(/^efl|carabao|카라바오|(community|charity)shield|(커뮤니티|채리티)[실쉴]드/)) return 'eng';
     if (has(/copadelrey|코파델레이|라리가|laliga|세군다/)) return 'esp';
     if (has(/dfb|포칼/)) return 'ger';
     if (has(/coppaitalia|코파이탈리아|세리에b|serieb$/) && !has(/브라질|brasil|brazil/)) return 'ita';
@@ -49,7 +49,7 @@
     if (/챔피언스리그|championsleague/.test(c)) return 'ucl';
     if (/^uefa/.test(c)) return '';
     var at = country(d || {}), is = function (k) { return at === k || at === ''; };
-    if (/커뮤니티실드|communityshield/.test(c)) return 'shield';
+    if (/(커뮤니티|채리티)[실쉴]드|(community|charity)shield/.test(c)) return 'shield';
     if (/코파델레이|copadelrey/.test(c)) return 'cdr';
     if (/dfb포칼|dfbpokal/.test(c)) return 'dfb';
     if (/^(코파이탈리아|coppaitalia)/.test(c) && !/seriec|세리에c|seried|세리에d/.test(c)) return 'cit';
