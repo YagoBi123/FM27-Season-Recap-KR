@@ -22,7 +22,7 @@ namespace SeasonReview
 
         internal sealed class Entry
         {
-            public string Club, Season, Name, Best, At;
+            public string Career, Club, Season, Name, Best, At;
             public int Games, BestGames, Count;
             public double? Ppg, BestPpg;
             public int? Score, BestScore;
@@ -51,19 +51,19 @@ namespace SeasonReview
             catch (Exception e) { return "{\"ok\":false,\"why\":" + Q(e.GetType().Name) + ",\"files\":[]}"; }
         }
 
-        /// <summary>The 야고비 window's season summary (POST body = one Entry as JSON). Kept per club + season, last 40.</summary>
+        /// <summary>The 야고비 window's season summary (POST body = one Entry as JSON). Kept per save + club + season, last 40.</summary>
         internal static string Save(string body)
         {
             try
             {
                 var e = JsonSerializer.Deserialize<Entry>(body ?? "", Options);
-                if (e == null || string.IsNullOrWhiteSpace(e.Club) || Year(e.Season) == null || string.IsNullOrWhiteSpace(e.Name)) return "{\"ok\":false}";
+                if (e == null || !ValidCareer(e.Career) || string.IsNullOrWhiteSpace(e.Club) || Year(e.Season) == null || string.IsNullOrWhiteSpace(e.Name)) return "{\"ok\":false}";
                 e.Name = Clip(e.Name); e.Best = Clip(e.Best); e.Club = Clip(e.Club);
                 DiskWrites.Demand("the tactic book");
                 lock (Gate)
                 {
                     var book = Load();
-                    book[Key(e.Club, e.Season)] = e;
+                    book[e.Career + "||" + Key(e.Club, e.Season)] = e;
                     if (book.Count > 40)
                         foreach (var old in book.OrderBy(kv => kv.Value.At ?? "").Take(book.Count - 40).Select(kv => kv.Key).ToList()) book.Remove(old);
                     if (!string.IsNullOrEmpty(File))
@@ -79,10 +79,53 @@ namespace SeasonReview
             catch (Exception) { return "{\"ok\":false}"; }
         }
 
-        internal static Entry Find(string club, string season)
+        private static bool ValidCareer(string career)
         {
-            if (string.IsNullOrWhiteSpace(club) || Year(season) == null) return null;
-            lock (Gate) return Load().TryGetValue(Key(club, season), out var e) ? e : null;
+            var parts = career?.Split('|');
+            return parts?.Length == 2 && parts.All(p => !string.IsNullOrWhiteSpace(p) && p.Trim() != "-");
+        }
+
+        internal static Entry Find(SeasonData d)
+        {
+            if (string.IsNullOrWhiteSpace(d?.Club) || Year(d.Season) == null) return null;
+            // LiveHub sends the original save name, even when the archive uses a linked name.
+            string name = d.SaveName ?? d.Career;
+            if (d.SaveName != null && d.Career != null) name += d.Career.Substring(CareerLinks.BaseName(d.Career).Length);
+            string career = name + "|" + d.CareerStart;
+            if (!ValidCareer(career)) return null;
+            string key = Key(d.Club, d.Season);
+            lock (Gate)
+            {
+                var book = Load();
+                if (book.TryGetValue(career + "||" + key, out var exact)) return exact?.Career == career ? exact : null;
+                if (!book.TryGetValue(key, out var old) || old == null || old.Career != null) return null;
+                // Another save may already have posted its summary before its recap was recorded.
+                if (book.Values.Any(e => e?.Career != null && e.Career != career && e.Club != null && Key(e.Club, e.Season) == key)) return null;
+                return OnlyReportedSave(career, key) ? old : null;
+            }
+        }
+
+        // Never assign an old club/year row to the first save that asks for it.
+        private static bool OnlyReportedSave(string career, string key)
+        {
+            const string suffix = ".tactic-book.json";
+            if (File == null || !File.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return false;
+            try
+            {
+                bool found = false;
+                foreach (string raw in System.IO.File.ReadLines(File.Substring(0, File.Length - suffix.Length) + ".reported.txt"))
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0 || line[0] == '#') continue;
+                    var parts = SeasonEnd.NormaliseKey(line).Split('|');
+                    if (parts.Length != 5 || string.IsNullOrWhiteSpace(parts[2]) || parts[2] == "-" || Year(parts[4]) == null) return false;
+                    if (Key(parts[2], parts[4]) != key) continue;
+                    if (parts[0] + "|" + parts[1] != career) return false;
+                    found = true;
+                }
+                return found;
+            }
+            catch (Exception) { return false; }
         }
 
         internal static void Reset() { lock (Gate) _book = null; }

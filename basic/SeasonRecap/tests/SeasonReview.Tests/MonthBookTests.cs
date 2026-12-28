@@ -135,6 +135,40 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void DashboardSwitchAndReloadKeepIndependentMonthStarts()
+        {
+            MonthBook.RecapOnly = false;
+            var first = new DateTime(2026, 12, 1);
+            MonthBook.Update(Read(first, 10, 2));
+            MonthBook.Update(Read(first, 4, 3, save: "B"));
+            var a = MonthBook.Update(Read(first.AddDays(7), 12, 4));
+            Assert.Equal(2, Assert.Single(Assert.Single(a).players).goals);
+
+            var copy = Read(first, 8, 7);
+            copy.CareerStart = "2026-07-02";
+            MonthBook.Update(copy);
+            MonthBook.File = null;
+            MonthBook.Update(Read(first, 1, 0, save: "C"));
+            MonthBook.File = _file;
+            var b = MonthBook.Update(Read(first.AddMonths(1), 5, 4, save: "B"));
+            a = MonthBook.Update(Read(first.AddMonths(1), 14, 5));
+            Assert.Equal(1, Assert.Single(Assert.Single(b).players).goals);
+            Assert.Equal(3, Assert.Single(Assert.Single(a).players).goals);
+        }
+
+        [Fact]
+        public void DashboardReadsLegacyMonthAfterOpeningAnotherSaveFirst()
+        {
+            MonthBook.RecapOnly = false;
+            File.WriteAllText(_file, "{\"Key\":\"Bradford|City|2026/27\",\"Months\":{\"2026-08\":{\"Date\":\"2026-08-01\"," +
+                "\"Players\":{\"19\":{\"Name\":\"Sam\",\"Apps\":3,\"Goals\":1,\"RatingSum\":21}}}}}");
+            var first = new DateTime(2026, 8, 1);
+            MonthBook.Update(Read(first, 4, 2, save: "B"));
+            var live = MonthBook.Update(Read(first.AddMonths(1), 6, 4));
+            Assert.Equal(3, Assert.Single(Assert.Single(live).players).goals);
+        }
+
+        [Fact]
         public void PanelIncludesEarlierMonthsAndNeverRewindsTheCache()
         {
             var first = new DateTime(2026, 7, 1);
