@@ -160,6 +160,7 @@ namespace SeasonReview
             if (_subWriter.Busy || _continueWriter.Busy || _inboxReader.Busy || OfficeHost.Busy) return "FM에 일을 보내는 중";
             if (_reader.Busy || _flagReader.Busy || _lab?.Working == true) return "읽는 중";
             if (UiSpy.Active) return "UI 기록(테스트) 켜짐";
+            if (SlowPlay.Active) return "느린 화면(테스트) 켜짐";
             return null;
         }
 

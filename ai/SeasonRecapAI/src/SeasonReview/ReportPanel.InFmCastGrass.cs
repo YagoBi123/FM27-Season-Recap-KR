@@ -12,7 +12,7 @@ namespace SeasonReview
         private readonly CastTurf _castTurf = new(); private CastSod _castSheet;
         private bool _castDeep = GrassDeep, _castCards; private int _castCuts; private DateTime _castPathBy, _castGoneAt, _castNextGrass; private string _castGrassSet;
         private const bool GrassDeep = true;   // seen in FM 12-28: the men stand in front of it
-        private static readonly string[] CastTrialWords = { "test", "deep", "over", "card" }; private string[] _castOnly = Array.Empty<string>();   // any other word is a kind: "test pull more" tries these two only
+        private static readonly string[] CastTrialWords = { "test", "deep", "over", "card", "slow", "slow2" }; private string[] _castOnly = Array.Empty<string>();   // any other word is a kind: "test pull more" tries these two only
         private static readonly string CastGrassFile = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-grass.txt");
         private static readonly bool CastGrassAsked = File.Exists(CastGrassFile);   // there when FM started: only then it is looked at
 
@@ -57,8 +57,25 @@ namespace SeasonReview
             scene.Turf = null; if (!CastLays(scene)) return;
             if (!CastFits(scene, now, out string why)) { if (_castLogs < 60) Plugin.L.LogInfo("[cast] " + scene.Kind + " as a card: " + why); return; }
             scene.Turf = _castTurf; _castTurf.Fresh(); _castTurf.Deep = _castDeep && (_castSheet ??= new CastSod()).Ready(_castFeed.Lens); _castFeed.Hold = true; _castCuts = _castFeed.Cuts; _castGoneAt = default;
-            double left = _castFeed.ClipLeft(); if (scene.Trial || scene is not (CastFree or CastLive)) scene.Length = (float)Math.Clamp(left < 0 ? CastGrassLong : left - .1, CastGrassLeast, CastGrassLong);
+            double left = _castFeed.ClipLeft(); bool slow = SlowCast(scene, left); if (slow) left += CastSlow.Cost; if (scene.Trial || scene is not (CastFree or CastLive)) scene.Length = (float)Math.Clamp(left < 0 ? CastGrassLong : left - .1, CastGrassLeast, CastGrassLong);
             if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] {scene.Kind} on the grass, {(_castTurf.Deep ? "behind the men" : "over the picture")}, {scene.Length:0.0} s"));
+        }
+
+        // ---- slow-v1, test only ("slow" in the file): the picture runs slower for two seconds while the graphic lies there ----
+        private string _castSlowKind; private int _castSlowFrom; private long _castSlowAt;
+        private bool SlowCast(CastScene scene, double left)
+        {
+            if (_castGrassSet?.Contains("slow") != true || GoalReplay || !_castFeed.Alone || !CastSlow.Suits(scene.Kind) || !SlowPlay.Hook(_castGrassSet.Contains("slow2"))) return false;
+            long ms = Environment.TickCount64; if (!SlowPlay.Clock.Start(scene.Kind, left, ms, _castTried != null)) return false;
+            SlowPlay.Clear(); _castSlowKind = scene.Kind; _castSlowFrom = _castFeed.Slice; _castSlowAt = ms; return true;
+        }
+
+        // For the log, once it is over: how far FM's clock really went (four slices a second at its usual speed).
+        private void MindSlow()
+        {
+            if (_castSlowKind == null || SlowPlay.Clock.Runs(Environment.TickCount64)) return;
+            double took = (Environment.TickCount64 - _castSlowAt) / 1000d; int to = _castFeed.Slice;
+            Plugin.L.LogInfo(FormattableString.Invariant($"[slow] {_castSlowKind}: {(to < 0 || _castSlowFrom < 0 ? "?" : ((to - _castSlowFrom) / 4d).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))} s of the match in {took:0.0} s; {SlowPlay.Said()}")); _castSlowKind = null;
         }
 
         /// <summary>Once a frame while one lies there. False = it is gone.</summary>
@@ -77,7 +94,7 @@ namespace SeasonReview
             return true;
         }
 
-        private void LiftCast() { _castFeed.Hold = false; _castSheet?.Hide(); if (_cast != null) _cast.Turf = null; }
+        private void LiftCast() { _castFeed.Hold = false; if (_castSlowKind != null) SlowPlay.Clock.Stop(); _castSheet?.Hide(); if (_cast != null) _cast.Turf = null; }
         private void DropSheet() { _castSheet?.Drop(); _castSheet = null; }
         private void LaySheet(CastTurf turf) { turf.Fade *= _castGrip.See; if (_castSheet != null && _castSheet.Lay(turf, _castFeed.Pitch, _castFeed.Lens)) return; turf.Deep = false; _castDeep = false; Plugin.L.LogWarning("[cast] the sheet on the pitch failed, over the picture from now on"); }
 
