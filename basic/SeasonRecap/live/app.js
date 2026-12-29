@@ -7908,6 +7908,7 @@
   function ftCardDock(box, prev, d, g, record) {
     if (isOverlay || isMini || !box || !d) return;
     box._fe = { prev: prev, d: d, g: g, record: record }; var feC = box.querySelector('.fe'); if (feC) feShow(feC);
+    if (feC && g && box.classList.contains('matchres')) feAskLoad(box,d);
     mrCount(box, g);
     if (box.classList.contains('matchres') && v6On() && feC) loadMod('ftflow', function () { try { window.YG.mods.ftflow.dock(box); } catch (eF) { modDiag('ftflow', eF); } });   // after-flow-v1: 결과, 골, 신문, 라운드, 다음 경기 in this same window
     var slot = box.querySelector('[data-ftcard]'); if (!slot) return;
@@ -8097,7 +8098,65 @@
     } catch (e) { }
     return { rec: turn(o || rec), mh: mh, full: 0 };
   }
-  function mcCardA(prev, d, g, odds, res, before, after) {
+  // Never select a question here. A quick score only reserves its space.
+  function feAsk(d, g) {
+    try {
+      const M = window.YG.mods, Q = M.oneq;
+      if (!Q || state.feSample || !g || !d || !g.date || String(d.gameDate || '').slice(0,10) < String(g.date).slice(0,10)) return null;
+      const a = !g.fast && M.recq && Q.result(d,g), q = a || Q.current(d);
+      if (!q || q.st === 'moved' || !Q.matches(q,g)) return null;
+      return {Q, q, title: Q.question(q), text: a ? Q.reply(a) : '경기 기록을 기다리고 있어요.'};
+    } catch (e) { return null; }
+  }
+  function feAskHead(item) {
+    if (!item) return '';
+    return '<div class="fe-ask"><div class="fe-ask-copy"><div><b>오늘의 질문</b> <span>' + esc(item.title) + '</span></div>'
+      + '<strong aria-live="polite">' + esc(item.text) + '</strong></div>'
+      + '<button type="button" data-fe-ask aria-expanded="false">근거 보기</button></div>';
+  }
+  function feAskFill(box, d) {
+    const F = box._fe, card = box.querySelector('.fe');
+    if (!card || !F || !F.d || !d || d.club !== F.d.club || d.career !== F.d.career) return;
+    const item = feAsk(d,F.g), head = card.querySelector('.fe-ask');
+    if (!item) return;
+    if (!head) card.querySelector('.mra-hero').insertAdjacentHTML('beforebegin',feAskHead(item));
+    else {
+      const answer = head.querySelector('strong');
+      if (answer.textContent !== item.text) answer.textContent = item.text;
+    }
+    return item;
+  }
+  // The result can be the first screen opened after a restart.
+  function feAskLoad(box, d) {
+    const F = box._fe, M = window.YG.mods;
+    if (M.oneq && M.recq || !loadJson(careerKey(d,'oneq'),null)) return;
+    loadMod('recq', function () { loadMod('oneq', function () {
+      if (box._fe === F && !box.classList.contains('out')) feAskFill(box,state.data || d);
+    }); });
+  }
+  function feAskPage(box, card) {
+    const F = box._fe || {}, d = state.data || F.d;
+    if (!d || !F.d || d.club !== F.d.club || d.career !== F.d.career) return;
+    const item = feAsk(d,F.g);
+    if (!item) return;
+    const {Q,q} = item;
+    const content = Q.graph(q)
+      + '<p class="fe-ask-note">한 경기만 보고 달라졌다고 말하기는 일러요.</p>'
+      + '<div class="fe-ask-actions"><button type="button" class="mr-paper">경기 신문 읽기</button>'
+      + '<button type="button" data-fe-back>' + (card.querySelector('[data-fe-p="rate"]') ? '선수 평점으로' : '결과로 돌아가기') + '</button></div>' + Q.evidence(q);
+    let page = card.querySelector('.fe-ask-page');
+    if (!page) {
+      page = document.createElement('div');
+      page.className = 'fe-p fe-ask-page'; page.setAttribute('data-fe-pg','ask');
+      page.setAttribute('role','region'); page.setAttribute('aria-label','오늘의 질문 근거');
+      card.querySelector('.fe-body').appendChild(page);
+    }
+    page.innerHTML = content;
+    page.scrollTop = 0;
+    card._feBack = card._feP || card.querySelector('[data-fe-pg]:not([hidden])')?.getAttribute('data-fe-pg');
+    feShow(card,'ask');
+  }
+  function mcCardA(prev, d, g, odds, res, before, after, ask) {
     if (!g || g.gf == null || g.ga == null) return '';
     var mh = g.home !== false, kind = g.penWin ? 'W' : g.penLoss ? 'L' : g.res, gd = String(g.date || '').slice(0, 10);
     var rec = null, recMh = mh, full = 0; try { var RC = mcCardRec(d, g); rec = RC.rec; recMh = RC.mh; full = RC.full; } catch (e) { diagNote('ft-full ' + e); }
@@ -8131,7 +8190,7 @@
     var ch = C.filter(function (x) { return x[0] !== '다음 경기'; }).map(function (x) { return '<div><span>' + x[0] + '</span><p>' + x[1] + '</p></div>'; }).join('');
     var etc = (wait ? '' : mt) + (ch ? '<div class="mr-chg">' + ch + '</div>' : '') + (odds ? '<div class="mr-odds">' + odds + '</div>' : '');
     var P = [['rate', '선수 평점'], ['stat', '경기 기록'], ['flow', '경기 흐름']].filter(function (x) { return R[x[0]]; });
-    return '<div class="cb-card mrcard mra fe' + (full ? ' fe-full' : '') + ' res-' + kind + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><div hidden>' + mcScoreHtml(d, g, res) + '</div>' + hero
+    return '<div class="cb-card mrcard mra fe' + (full ? ' fe-full' : '') + ' res-' + kind + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><div hidden>' + mcScoreHtml(d, g, res) + '</div>' + feAskHead(ask === undefined ? feAsk(d,g) : ask) + hero
       + '<div class="fe-r"><div class="fe-tabs" role="tablist">' + P.map(function (x) { return '<button type="button" role="tab" data-fe-p="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="fe-body">'
       + P.map(function (x) { return '<div class="fe-p fe-' + x[0] + '" data-fe-pg="' + x[0] + '" hidden>' + R[x[0]] + '</div>'; }).join('')
       + (P.length ? '' : '<div class="fe-p fe-none" data-fe-pg="none" hidden>' + '<p class="fe-wait">선수 평점과 기록은 에펨이 넘겨주는 대로 채워져요</p>' + (mt && !wait && !gl ? etc.replace(/<div><span>(흐름|무패)<\/span>.*?<\/div>/g, '') : etc) + '</div>') + '<div class="fe-p fe-x" data-fe-pg="x" hidden></div></div></div>'
@@ -8144,6 +8203,11 @@
     if (p) card._feP = p; p = has.indexOf(card._feP) >= 0 && (card._feP !== 'x' || card.querySelector('.fe-x').firstChild) ? card._feP : has[0];
     [].forEach.call(card.querySelectorAll('[data-fe-pg]'), function (x) { x.hidden = x.getAttribute('data-fe-pg') !== p; });
     [].forEach.call(card.querySelectorAll('[data-fe-p]'), function (x) { x.setAttribute('aria-selected', x.getAttribute('data-fe-p') === p); });
+    const ask = card.querySelector('[data-fe-ask]');
+    if (ask) {
+      ask.textContent = p === 'ask' ? '근거 닫기' : '근거 보기';
+      ask.setAttribute('aria-expanded',String(p === 'ask'));
+    }
   }
   // The coin shop's live preview: the same window drawn into any box (class fe-look, not .matchres, so nothing takes it for an open popup). rec = a stored-record shaped sample, or nothing for the real one.
   function feLook(box, d, g, rec) { box.classList.add('fe-look'); state.feSample = rec || null; try { box.innerHTML = mcCardHtml(d, d, g); } finally { state.feSample = null; } var c = box.querySelector('.fe'); if (c) feShow(c); return c; }
@@ -8155,6 +8219,20 @@
   }
   function feClick(box, e) {
     var card = box.querySelector('.fe'), q = function (s) { return e.target.closest(s); }, b; if (!card) return false;
+    if (q('[data-fe-ask]') || q('[data-fe-back]')) {
+      feMenu(card,false);
+      if (card._feP === 'ask') {
+        feShow(card, q('[data-fe-back]') ? 'rate' : card._feBack || 'rate');
+        card.querySelector('[data-fe-ask]').focus();
+      } else try { feAskPage(box,card); } catch (err) { modDiag('oneq',err); }
+      return true;
+    }
+    if (q('.fe-ask-page [data-mcsel]')) {
+      const owner = box._fe?.d, d = state.data || owner;
+      if (!owner || owner.club !== d.club || owner.career !== d.career || !feAsk(d,box._fe.g)) { e.stopPropagation(); return true; }
+      (box.closest('.pms')?.querySelector('.pms-ok') || box.querySelector('.cb-x'))?.click();
+      return true;
+    }
     if (b = q('[data-fe-p]')) { feMenu(card, false); feShow(card, b.getAttribute('data-fe-p')); return true; }
     if (q('[data-fe-more]')) {
       var m = card.querySelector('.fe-menu'); if (!m.hidden) { feMenu(card, false); return true; }
@@ -8196,7 +8274,7 @@
       });
     } catch (e) { }
   }
-  function mcCardHtml(prev, d, g) {
+  function mcCardHtml(prev, d, g, ask) {
     var res = { W: '승리', D: '무승부', L: '패배' }[g.res] || '';
     var before = prev.status && prev.status.position, after = d.status && d.status.position;
     var h = oddsHistory(d), a = h.length > 1 ? h[h.length - 2] : null, b = h.length ? h[h.length - 1] : null;
@@ -8212,7 +8290,7 @@
       }).join('');
     }
     var move = before && after && g.league ? (after < before ? '<span class="up">▲ ' + (before - after) + '계단 상승</span>' : after > before ? '<span class="dn">▼ ' + (after - before) + '계단 하락</span>' : '<span>순위 유지</span>') : '';
-    if (!isOverlay && !isMini) { try { var cA = mcCardA(prev, d, g, odds, res, before, after); if (cA) return cA; } catch (eA) { try { modDiag('ftpop', eA); } catch (e2) { } } }
+    if (!isOverlay && !isMini) { try { var cA = mcCardA(prev, d, g, odds, res, before, after, ask); if (cA) return cA; } catch (eA) { try { modDiag('ftpop', eA); } catch (e2) { } } }
     return '<div class="cb-card mrcard res-' + (g.penWin ? 'W' : g.penLoss ? 'L' : g.res) + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><span class="cb-kicker">경기 종료 · ' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</span>'
       + '<div class="mr-2c"><div class="mr-l">' + mcScoreHtml(d, g, res)   // ft-2col-v1 (jacob 12-16): left = score … 팬 MOM 투표, right = share card (top, bigger) · YagoBet · 후원
       + (after && g.league ? '<div class="mr-pos">리그 <b>' + after + '위</b> ' + move + '</div>' : mrCupLine(d, g))
@@ -8223,9 +8301,15 @@
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
   function ftParts(h) { return ['fe-full', 'fe-pos', 'mr-odds', 'mr-mt', 'mra-stats', 'fe-rate', 'mra-gl', 'mra-fl', 'mr-pos', 'mr-rev', 'fv-block', 'mr-coin'].filter(function (c) { return h.indexOf('class="' + c) >= 0 || h.indexOf(' ' + c + '"') >= 0 || h.indexOf(' ' + c + ' ') >= 0; }).length; }   /* the calm window's parts first, then the plain card's */
   function ftLateSet(prev, g, box) { if (!box) return; var c = box.querySelector('.mrcard'); state.ftLate = { prev: prev, g: g, box: box, at: Date.now(), t: 0, n: c ? ftParts(c.outerHTML) : 0 }; }
-  function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 10) { state.ftLate = null; return; }
+  function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 10 && !L.box.querySelector('.fe-ask')) { state.ftLate = null; return; }
     if (Date.now() - L.t < 10000 || L.box.querySelector('.fe-x:not([hidden]), .fe-menu:not([hidden]), .ffl-st')) return; L.t = Date.now();   // ft-calm-v1: not while he reads a page of 더 보기
-    var h = mcCardHtml(L.prev, d, L.g), n = ftParts(h), c = L.box.querySelector('.mrcard');
+    // Answer-only changes do not count as another result tab. Keep the reader's scroll position.
+    let ask;
+    if (L.box.querySelector('.fe-ask')) {
+      ask = feAskFill(L.box,d) || null;
+      if (L.n >= 10 || L.box.querySelector('.fe-ask-page:not([hidden])')) return;
+    }
+    var h = mcCardHtml(L.prev, d, L.g, ask), n = ftParts(h), c = L.box.querySelector('.mrcard');
     if (n <= L.n || !c) { if (c && window.YG.mods.ftcard) ftCardDock(L.box, L.prev, d, L.g); return; }
     var t = document.createElement('div'); t.innerHTML = h; var nc = t.querySelector('.mrcard'); if (!nc) return;
     c.innerHTML = nc.innerHTML; c.className = nc.className; L.n = n; ftCardDock(L.box, L.prev, d, L.g); ftLog('result card filled in (' + n + '/4)'); try { if (PMS) pmsPaint(); } catch (e) { } }

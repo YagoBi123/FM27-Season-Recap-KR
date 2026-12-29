@@ -13432,6 +13432,44 @@ html[data-yg-set="g"] {
 @media (min-height: 1200px) and (min-width: 1900px) { .fe-xi { --f: 68px; } .fe-m1 { width: 150px; } .fe-m1 > b { font-size: 17px; } .fe-m1.best > b { font-size: 19px; } .fe .mra-num { font-size: 116px; } .fe .mra-t { font-size: 30px; } .fe-cr, .fe-cr img { width: 70px; height: 70px; } .fe .mra-gl li { min-height: 52px; font-size: 20px; } .fe .mra-gl.sm li { min-height: 42px; font-size: 18px; } .fe .mra-ph, .fe .mra-ph .mra-f { width: 112px; height: 112px; } .fe .mra-star b { font-size: 31px; } .fe .mra-star strong { font-size: 38px; } .fe :is(.mra-k, .mra-star small, .mra-star p) { font-size: 17px; } }
 @media (max-width: 860px) { :is(.matchres, .fe-look) .cb-card.mrcard.fe { display: block; overflow: hidden auto !important; height: auto !important; } .fe .mra-num { font-size: 56px; } .fe-cr, .fe-cr img { width: 40px; height: 40px; } .fe .mra-gl { max-height: none; } .fe .mra-star { margin-top: 0; } .fe-body { height: 560px; } .fe-tabs { gap: 18px; padding: 0; } .fe-tabs button { font-size: 15px; } .fe-m1 { width: 84px; } .fe-r { padding-inline: 16px; } .fe-ft { margin: 0 16px; flex-wrap: wrap; } }
 
+/* Keep the score and the full-time flow on their own rows. */
+.matchres .cb-card.mrcard.fe:has(> .fe-ask):not(.ffl-on) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.matchres .cb-card.mrcard.fe.has-ffl:has(> .fe-ask):not(.ffl-on) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.fe:not(.ffl-on) > .fe-ask ~ .mra-hero { grid-area: 2 / 1 / 4 / 2; overflow-y: auto; scrollbar-width: thin; }
+.fe:not(.ffl-on) > .fe-ask ~ .mra-hero .mra-gl { min-height: 46px; }
+.fe:not(.ffl-on) > .fe-ask ~ .fe-r { grid-area: 2 / 2; }
+.fe:not(.ffl-on) > .fe-ask ~ .fe-ft { grid-area: 3 / 2; }
+.fe:not(.ffl-on) > .fe-ask ~ .ffl { grid-row: 4; }
+.fe.ffl-on > .fe-ask { display: none; }
+.fe-ask { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; gap: 20px; min-width: 0; padding: 14px 106px 14px 36px; border-bottom: 2px solid #edb844; background: color-mix(in srgb, #edb844 8%, transparent); color: var(--tpi, var(--ink)); }
+.fe-ask-copy { min-width: 0; flex: 1 1 auto; max-height: 17vh; overflow-y: auto; scrollbar-width: thin; overflow-wrap: anywhere; font-size: 16px; line-height: 1.45; }
+.fe-ask-copy b { display: inline-block; padding: 2px 10px; margin-right: 8px; border-radius: 4px; font-size: 15px; }
+.fe-ask-copy strong { display: block; margin-top: 6px; font-size: clamp(21px, 1.5vw, 28px); line-height: 1.25; font-weight: 800; }
+.fe :is(.fe-ask, .fe-ask-actions) button { flex: none; padding: 10px 17px; border: 1px solid color-mix(in srgb, #ae8437 65%, currentColor); border-radius: var(--tcr, 6px); background: transparent; color: inherit; font-size: 16px; font-weight: 700; margin: 0; }
+.fe .fe-ask-copy b, .fe .fe-ask button[aria-expanded=true], .fe :is(.fe-ask, .fe-ask-actions) button:hover { color: #211705; background: #edb844; }
+.fe .fe-ask-page { --ink: var(--tpi, currentColor); --muted: var(--fs); --line: var(--fl); padding: 6px 4px 12px; overflow-wrap: anywhere; font-size: 15px; }
+.fe .fe-ask-note { margin: 14px 0; border-radius: 6px; background: color-mix(in srgb, #edb844 9%, transparent); padding: 12px 16px; font-size: 16px; line-height: 1.55; }
+.fe-ask-actions { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.fe-r:has(.fe-ask-page:not([hidden])) > :is(.fe-tabs, .ffl-note), .fe-r:has(.fe-ask-page:not([hidden])) + .fe-ft { display: none; }
+.fe:not(.ffl-on) > .fe-ask ~ .fe-r:has(.fe-ask-page:not([hidden])) { grid-row: 2 / 4; }
+.fe-ask ~ .fe-r .fe-rate { overflow-y: auto; }
+.fe-ask ~ .fe-r .fe-xi { --f: clamp(36px, 4.75vh, 60px); min-height: calc((var(--f) + 32px) * 5); }
+.fe-ask ~ .fe-r .fe-xi.r6 { min-height: calc((var(--f) + 32px) * 6); }
+.fe-ask ~ .fe-r .fe-sub.all { min-height: calc(var(--n, 8) * 52px); }
+@media (max-height: 860px), (max-width: 1240px) {
+  .fe-ask { padding: 10px 102px 10px 26px; }
+  .fe-ask-copy { font-size: 15px; }
+  .fe-ask-copy strong { margin-top: 4px; font-size: 21px; }
+  .fe-ask ~ .fe-r { padding-top: 10px; }
+  .fe-ask ~ .fe-r .fe-rate { padding-top: 6px; }
+  .fe-ask ~ .fe-r .fe-xi { --f: 34px; min-height: 318px; }
+  .fe-ask ~ .fe-r .fe-xi.r6 { min-height: 382px; }
+}
+@media (max-width: 860px) {
+  .fe-ask { align-items: flex-start; flex-direction: column; gap: 8px; padding: 14px 16px; }
+  .fe-ask-copy { max-height: none; margin-right: 54px; }
+}
+
 /* tall-drag-v1 (jacob 12-22 "드래그해서 채팅 길게만들수있게해줘"): a chat window whose bottom edge the user dragged is filled by the chat box,
    not held at the height of its line count; more lines show, the letters stay the same size. */
 html.overlay.ov-bh #ovFan > .ov-fan:not(.ovf-chip){height:max(var(--ovfl,0px),var(--ovmx,400px))}
