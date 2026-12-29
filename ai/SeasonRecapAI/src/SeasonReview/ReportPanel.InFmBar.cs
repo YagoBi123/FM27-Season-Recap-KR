@@ -84,7 +84,7 @@ namespace SeasonReview
             }
             _barGone = default;
             string key = BarKey(m);
-            if (key != _barMatch) { _barMatch = key; _barTold = null; _barKicked = _barSeen = _barPensTold = _barPensShut = false; _barReds.Clear(); _barQueue.Clear(); DropBarClubs(); }
+            if (key != _barMatch) { if (_barNow?.Kind == "sub") EndBar(now); _barMatch = key; _barTold = null; _barKicked = _barSeen = _barPensTold = _barPensShut = false; _barReds.Clear(); _barQueue.Clear(); DropBarClubs(); }
             if (!_barsOn) { _barSeen = false; return; }
             ReadBarClubs(m);
             bool first = !_barSeen; _barSeen = true;
@@ -110,6 +110,7 @@ namespace SeasonReview
             if (id == null) { _barsOn = false; if (_barArt != null) { _barArt = null; if (_barNow != null) DropBars("another look"); } return; }
             if (_barArt?.Id != id)
             {
+                if (_barNow?.Kind == "sub") EndBar(DateTime.UtcNow);
                 var fx = _fxTwo[0]?.Id == id ? _fxTwo[0] : null;
                 if (fx?.Art != null) { _barArt = fx.Art; _barLoad = null; }
                 else if (fx is null or { Broken: true } && !_igOn)
@@ -219,26 +220,29 @@ namespace SeasonReview
         /// <summary>All who changed at once; the ordinary card is not shown then.</summary>
         private void SubBar(LiveMatch.Detail d, SubBatch q)
         {
-            int n = Math.Min(5, q.Pairs.Count); bool ours = q.Home == d.mineHome; string club = NoEmoji(ShortClub(q.Home ? d.home : d.away)), minute = BarMinute(ScoreText(q.Minute));
+            static string Name(string name) => NoEmoji(name?.Trim() ?? "");
+            int n = Math.Min(5, q.Pairs.Count); if (n == 0) return; bool ours = q.Home == d.mineHome; string club = NoEmoji(ShortClub(q.Home ? d.home : d.away)), minute = q.Minute > 0 ? BarMinute(ScoreText(q.Minute)) : "";
             if (n > 1)
             {
                 var lines = new string[1 + 2 * n]; lines[0] = BarSay(club + " " + (n switch { 2 => "두", 3 => "세", 4 => "네", _ => "다섯" }) + " 명 교체", club + ", " + n + " changes");
-                for (int i = 0; i < n; i++) { lines[1 + i] = BarName(q.Pairs[i].In.name); lines[1 + n + i] = BarName(q.Pairs[i].Out.name); }
+                for (int i = 0; i < n; i++) { lines[1 + i] = Name(q.Pairs[i].In.name); lines[1 + n + i] = Name(q.Pairs[i].Out.name); }
                 WantBar(new BarShow { Kind = "sub", Plate = "tri" + n, Crest = q.Home ? 0 : 1, Lines = lines, Set = b => b.Minute = minute }); return;
             }
             var (goes, comes) = q.Pairs[0]; string season = "", did = "";
             if (ours && P4FindPlayer(LiveHub.LastSeasonData, comes.name.Trim(), (LiveHub.FullName(comes.name.Trim()) ?? comes.name).Trim(), comes.no ?? 0) is { } p)
-                season = p.Goals > 0 ? BarSay(", 시즌 " + p.Goals + "골", ", " + p.Goals + " this season") : p.Assists > 0 ? BarSay(", 시즌 도움 " + p.Assists, ", " + p.Assists + " assists") : "";
+                season = p.Goals > 0 ? BarSay("시즌 " + p.Goals + "골", p.Goals + " this season") : p.Assists > 0 ? BarSay("시즌 도움 " + p.Assists, p.Assists + " assists") : "";
             if (!InFmStatsHeld)
             {
                 if (goes.rating is double r && r > 0 && double.IsFinite(r)) did = BarSay("평점 ", "") + r.ToString("0.0", CultureInfo.InvariantCulture);
                 string more = goes.goals is > 0 ? BarSay(goes.goals + "골", goes.goals + " G") : goes.assists is > 0 ? BarSay("도움 " + goes.assists, goes.assists + " A") : ""; did += (did != "" && more != "" ? ", " : "") + more;
             }
             string who = ours ? "" : club + " ";
+            int offNumber = goes.no ?? 0, onNumber = comes.no ?? 0;
             WantBar(new BarShow
             {
-                Kind = "sub", Plate = "sub", Off = BarFace(goes.name, ours), On = BarFace(comes.name, ours), Set = b => { b.Minute = minute; b.More = "x"; },
-                Lines = new[] { BarName(goes.name), who + BarSay("교체 아웃", "off"), BarName(comes.name), who + BarSay("교체 투입", "on") + season, BarName(goes.name), did }
+                Kind = "sub", Plate = "sub", Crest = q.Home ? 0 : 1, Off = BarFace(goes.name, ours), On = BarFace(comes.name, ours),
+                Set = b => { b.Minute = minute; b.More = "x"; b.OffNumber = offNumber; b.OnNumber = onNumber; },
+                Lines = new[] { Name(goes.name), who + BarSay("교체 아웃", "off"), Name(comes.name), who + BarSay("교체 투입", "on"), season, did }
             });
         }
         private ArtworkImage BarFace(string name, bool ours) => ours ? ResolveLiveHubFace(name).Image : OpponentFace(name).Image;
@@ -321,7 +325,11 @@ namespace SeasonReview
             _barTick = now;
             if (_barNow == null)
             {
-                _barQueue.RemoveAll(b => (now - b.Asked).TotalSeconds > b.Wait + b.Delay);
+                for (int i = _barQueue.Count - 1; i >= 0; --i)
+                {
+                    var item = _barQueue[i];
+                    if ((now - item.Asked).TotalSeconds > item.Wait + item.Delay) _barQueue.RemoveAt(i);
+                }
                 if (_barQueue.Count == 0 || _barArt == null || R3KickHold() || (now - _barEnded).TotalSeconds < .35) return;
                 if (_barQueue[0].Kind == "kick" && !_barTonesRead && (now - _barQueue[0].Asked).TotalSeconds < 6) return;   // its colours come from the crests
                 if (_barHost == null) { MakeBarHost(); return; }   // the document has this turn to itself
@@ -384,13 +392,19 @@ namespace SeasonReview
             float real = Mathf.Clamp(Mathf.Min(Screen.width / 1600f, Screen.height / 900f), .7f, 1.3f);   // painted as large as it is shown, up to a point
             var call = new GoalFxArt.Call { Plate = show.Plate, Word = show.Say, Home = show.Home, Away = show.Away, OldHome = show.Home, OldAway = show.Away, English = SceneWords.English, Sharp = real / art.BarScale, Into = SpareBar(_barPlay) };
             bool trophy = _clip && show.Trophy != null;
+            bool change = show.Kind == "sub", badge = change && _barClub[show.Crest] != null;
+            var graphics = change ? EventGraphics : null;
             _barJob = Task.Run(() =>   // System and Core only on this worker
             {
-                if (CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; call.Parts = CompMark.Parts(art.Id, comp); }
+                if (!change && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; call.Parts = CompMark.Parts(art.Id, comp); }
                 var made = new BarMade(); if (trophy) made.Trophy = BarPixels(new ArtworkImage("image/png", new Lazy<byte[]>(() => show.Trophy)), 420);
                 if (show.Badge != null) made.Badge = BarPixels(new ArtworkImage("image/png", new Lazy<byte[]>(() => show.Badge)), 200);
                 GoalBarInk.Shape off = BarPortrait(show.Off), on = BarPortrait(show.On);
-                call.Set = b => { show.Set?.Invoke(b); b.OffFace = off; b.OnFace = on; b.OwnTrophy = made.Trophy != null; };
+                call.Set = b =>
+                {
+                    show.Set?.Invoke(b); b.OffFace = off; b.OnFace = on; b.OwnTrophy = made.Trophy != null;
+                    if (change) PrepareEvent(b, comp, graphics, call.English, show.Lines, badge, false);
+                };
                 made.Scene = art.Build(call, null, true); return made;
             });
         }
@@ -402,7 +416,7 @@ namespace SeasonReview
         {
             if (BarPixels(face, 320) is not { } p) return null;
             var turned = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(turned);   // unpacked for Unity, lowest row first
-            return GoalBar.Melted(turned.Rgba, turned.W, turned.H);
+            return GoalFxArt.ShapeOf(turned);   // The new portrait frame crops the complete face.
         }
 
         // Both crests of the match, once, in the size these bars need.
@@ -456,7 +470,8 @@ namespace SeasonReview
         private void DressBarHost(BarShow show)
         {
             var bar = _barMade.Scene.Bar; bar.Clock(0f, bar.Span);
-            for (int i = 0; i < Math.Max(bar.Lines, _barWords.Count); i++) { BarWord(_barWords, _barWordText, i, _barCard.Box); bool on = i < bar.Lines && i < show.Lines.Length; SetScorerDisplay(_barWords[i].Box, on); _barWordText[i].text = on ? show.Lines[i] : ""; _barWords[i].Hide(); }
+            int lines = bar.EventEnabled ? 0 : bar.Lines;
+            for (int i = 0; i < Math.Max(lines, _barWords.Count); i++) { BarWord(_barWords, _barWordText, i, _barCard.Box); bool on = i < lines && i < show.Lines.Length; SetScorerDisplay(_barWords[i].Box, on); _barWordText[i].text = on ? show.Lines[i] : ""; _barWords[i].Hide(); }
             _barInk = new int[_barWords.Count]; Array.Fill(_barInk, -1);
             for (int i = 0; i < Math.Max(show.Foot.Count, _barFeet.Count); i++)
             {
@@ -498,10 +513,12 @@ namespace SeasonReview
         {
             var scene = _barMade.Scene; var bar = scene.Bar; float w = bar.Width, h = bar.Height; bool foot = show.Foot.Count > 0; var at = BarSeat(show.Kind, w, h, foot ? show.FootH : 0f, out float u); _barU = u; _barW = w; _barH = h;
             float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k, x = at.x, y = at.y; var mover = BarMover(show);
+            if (bar.EventEnabled && !mover.HasSavedCustomPos())
+                _barU = u *= ClearSubSeat(ref x, ref y, at.width * mover.R3Zoom, at.height * mover.R3Zoom, sw, sh, u);
             if (show.Middle && !mover.HasSavedCustomPos()) MomentClear(ref x, ref y, at.width / sw, at.height / sh, sw, sh);
             BandRect(_barRoot, 0f, 0f, sw, sh); BandRect(_barHolder, x, y, w * u, h * u); BandRect(_barCard.Box, 0f, 0f, w * u, h * u); BandRect(_barPlay.Root.Box, 0f, 0f, w * u, h * u);
             var picture = scene.Items[0]; float unit = w * u / picture.W; LayBar(_barPlay, -picture.X * unit, -picture.Y * unit, unit);
-            for (int i = 0; i < bar.Lines; i++) FitBarWord(i);
+            if (!bar.EventEnabled) for (int i = 0; i < bar.Lines; i++) FitBarWord(i);
             if (foot)
             {
                 float fw = w * show.FootW, fh = show.FootH; BandRect(_barFootClip, w * show.FootX * u, h * u, fw * u, fh * u); BandRect(_barFootBox.Box, 0f, 0f, fw * u, fh * u); _barFootBox.Box.style.backgroundColor = new StyleColor(Color.white);
@@ -522,6 +539,7 @@ namespace SeasonReview
         private void PlayBar(BarShow show, float age)
         {
             var bar = _barMade.Scene.Bar; float u = _barU; TickBar(_barPlay, age, _barLength); _barCard.Pose(0f, 0f, 1f);
+            if (bar.EventEnabled) return;
             for (int i = 0; i < bar.Lines && i < show.Lines.Length; i++)
             {
                 if (show.Lines[i].Length == 0) { _barWords[i].Hide(); continue; }
@@ -543,6 +561,7 @@ namespace SeasonReview
 
         private void EndBar(DateTime now)
         {
+            CloseEvent(_barPlay);
             if (_barMoved && _barNow != null) { try { BarMover(_barNow).Detach(); } catch (Exception) { } }
             _barMoved = _barPlaying = false; _barNow = _barUnread = null; _barMade = null; _barJob = null; _barEnded = now; _barTrophyH = 0f;
             if (_barCard != null) _barCard.Box.pickingMode = PickingMode.Ignore; if (_barRoot != null) SetScorerDisplay(_barRoot, false);

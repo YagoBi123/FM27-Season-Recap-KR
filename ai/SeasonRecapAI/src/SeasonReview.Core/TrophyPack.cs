@@ -8,7 +8,7 @@ using System.Xml;
 
 namespace SeasonReview
 {
-    internal static class TrophyPack
+    internal static partial class TrophyPack
     {
         // Database IDs for common competitions, used when the game's ID binding is absent.
         private static readonly Dictionary<string, uint> KnownIds = new(StringComparer.OrdinalIgnoreCase)

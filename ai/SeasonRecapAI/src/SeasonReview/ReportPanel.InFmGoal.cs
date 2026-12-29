@@ -1128,6 +1128,7 @@ namespace SeasonReview
         private void DismissInFmGoal(string why)
         {
             GoalPlateGone(why);
+            foreach (var fx in _fxTwo) EndGoalEvent(fx);
             _igTheirs = false;
             _igBind = GoalBind.None;
             _igMode = IgMode.None;

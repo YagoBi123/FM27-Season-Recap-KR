@@ -31,7 +31,8 @@ namespace SeasonReview
             return GoalNamed(v) && Meet(GoalNamesRect(v, card), it, gap);
         }
 
-        private bool GoalNamed(GoalBandView v) => !v.Folded && !v.Styled && _igMode is not (IgMode.Var or IgMode.Check) && _pair?.Broken != true;
+        private bool GoalNamed(GoalBandView v) => !v.Folded && !v.Styled && _pair?.Broken != true &&
+            (_igMode is not (IgMode.Var or IgMode.Check) || _igMode == IgMode.Check && _fx?.EventRun == true && _goalPair?.Scorer != null);
 
         /// <summary>The plate and the names under it (or over it, at the bottom of the screen) together.</summary>
         private Rect GoalWithNames(Rect plate)

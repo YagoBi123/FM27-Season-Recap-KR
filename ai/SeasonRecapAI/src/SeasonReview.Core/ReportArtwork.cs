@@ -21,7 +21,7 @@ namespace SeasonReview
     }
     internal sealed record ArtworkFolders(IReadOnlyList<string> GameFolders, string TrophyPack, string LogoPack, string FacePack = null);
 
-    internal sealed class ReportArtwork
+    internal sealed partial class ReportArtwork
     {
         private const int MaxFileBytes = 8 * 1024 * 1024;
         private const int MaxCompetitionImages = 12;
