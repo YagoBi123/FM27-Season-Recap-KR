@@ -44,6 +44,8 @@ LiveHub.DayPacket Read(GameRecord row, bool ft = false, int played = 0) =>
 Check((string)JsonNode.Parse(Read(a).Json)["memo"] == "before", "ordinary update retains context");
 Check(!LiveHub.FileChanged(null) && !LiveHub.FileChanged("다솔") && LiveHub.FileChanged("두빛"), "idle change hint");
 var b = Input("두빛");
+Check(!LiveHub.FileChanged("다솔 (v02)") && !LiveHub.FileChanged("다솔 (v02) (v02)") && LiveHub.FileChanged("두빛 (v02)"), "rolling copies are the same file");
+Check(Read(Input("다솔 (v02)")) == null, "a rolling copy waits for the full read");
 Check(Read(b, true) == null, "no cross-file FT");
 Check(Read(Input("")) == null, "name missing");
 Check(Read(Input("두빛","2029-07-01")) == null, "different start");
