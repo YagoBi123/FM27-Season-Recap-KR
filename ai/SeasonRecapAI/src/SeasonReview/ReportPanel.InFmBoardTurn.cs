@@ -1,121 +1,199 @@
 using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Kind = SeasonReview.BoardArt.MotionKind;
+using Source = SeasonReview.BoardArt.MotionSource;
+using Layer = SeasonReview.BoardArt.MotionLayer;
 
 namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // The picture, minute, numbers and badges share one moving parent. The crest at
-        // the end and the joined voice never move. No previous page of text is retained.
-        private void PrepareBoardTurn(ArtBoard a, BoardArt.BoardLook b)
+        // SPI_GETCLIENTAREAANIMATION is a query only. No app, game or Windows setting is written.
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+        private static extern bool BoardAnimationSetting(uint request, uint unused, out int enabled, uint flags);
+        private static bool QuietBoard()
         {
-            string id = a.TurnStyle = b.Id;
-            int n = id switch
-            {
-                "bund" or "lcup" or "sce" => 4, "shield" => 5, "pokal" or "dsc" => 3, "sci" => 2,
-                "seri" or "nova" or "roar" or "road" or "copa" or "coppa" => 2,
-                _ => 0
-            };
-            for (int i = n; i < a.TurnCount; i++) a.Shutters[i].Hide();
-            a.TurnCount = n;
-            if (n == 0) return;
-            a.Shutters ??= new LabPart[5];
-            float width = a.Tall ? BoardArt.Width : BoardArt.Width - BoardArt.PanelW, h = BoardArt.Height, k = a.K;
-            for (int i = 0; i < n; i++)
-            {
-                var item = a.Shutters[i] ??= LabBox(a.Root.Box);
-                var box = item.Box;
-                int ink;
-                float x, y, w, high, round = 0f;
-                switch (id)
-                {
-                    case "bund": case "lcup": case "shield": case "sci":
-                        x = width * i / n; y = 0; w = width / n + .6f; high = h;
-                        ink = id == "shield" ? b.Clock : i % 2 == 0 ? b.Lead : b.Body;
-                        break;
-                    case "pokal": case "dsc":
-                        x = 0; y = h * i / n; w = width; high = h / n + .6f;
-                        ink = id == "pokal" ? i == 0 ? b.Body : i == 1 ? b.Fill : b.Focus : i == 0 ? b.Ink : i == 1 ? b.Fill : b.Foot;
-                        break;
-                    case "sce":
-                        w = i == 0 ? width : 200f - 53f * (i - 1); high = i == 0 ? h : w;
-                        round = i == 0 ? 0f : w / 2f;
-                        x = (width - w) / 2f; y = i == 0 ? 0f : h + 12f - round;
-                        ink = i == 0 ? b.Label : i == 1 ? 0xe23a35 : i == 2 ? b.Fill : b.Focus;
-                        break;
-                    default:
-                        x = i == 0 ? -BoardArt.TurnW : -1f; y = 0f; w = i == 0 ? BoardArt.TurnW : width + 2f; high = h;
-                        ink = i == 0 ? -1 : id == "coppa" ? b.Lead : id is "seri" or "nova" ? b.Body : b.Foot;
-                        break;
-                }
-                Round(box, round * k);
-                box.style.backgroundColor = ink < 0 ? Color.clear : ArtInk(ink);
-                if (ink < 0 && a.Set[(int)Shared.Plain] != null) SetPicture(box, a.Set[(int)Shared.Plain]);
-                else box.style.backgroundImage = new StyleBackground(StyleKeyword.None);
-                BandRect(box, x * k, y * k, w * k, high * k);
-                box.BringToFront();
-            }
-            a.Panel.Box.BringToFront();
+            try { return OperatingSystem.IsWindows() && BoardAnimationSetting(0x1042, 0, out int on, 0) && on == 0; }
+            catch (Exception) { return false; }
         }
 
-        // Poses only. LabPart caches the last transform and animation stops after the turn.
-        private static void TurnBoardPage(ArtBoard a, float t)
+        // One reusable clip and one unscaled source picture. No SetPicture closure or style lookup in the tick.
+        private sealed class Slice
         {
-            static float Ease(float q) { q = Mathf.Clamp01(q); return q * q * (3f - 2f * q); }
-            string id = a.TurnStyle;
-            float duration = id switch
+            private readonly LabPart _clip, _image;
+            private readonly IStyle _box, _picture;
+            private Texture2D _texture;
+            private float _w, _h, _pw, _ph;
+            private int _ink = -1;
+            internal Slice(VisualElement host, StyleEnum<Overflow> hidden)
             {
-                "isle" or "facup" => .42f, "liga" => .38f, "bund" => .53f, "lcup" => .55f, "sci" => .45f,
-                "shield" or "sce" or "coppa" => .62f, "dsc" => .56f, "pokal" => .52f,
-                "nova" => .75f, "seri" => .55f, "copa" or "roar" or "road" => .6f, _ => .25f
-            };
-            if (t >= duration || LabPart.Still)
-            {
-                a.StillPose.Pose(0f, 0f, 1f);
-                for (int i = 0; i < a.TurnCount; i++) a.Shutters[i].Hide();
-                a.TurnCount = 0; a.Turning = false;
-                a.Under.style.backgroundImage = new StyleBackground(StyleKeyword.None);
-                DeskShow(a.Under, false);
-                return;
+                _clip = new LabPart(BandBox(host)); _image = new LabPart(BandBox(_clip.Box));
+                _box = _clip.Box.style; _picture = _image.Box.style;
+                _box.overflow = hidden;
+                _box.left = _box.top = _picture.left = _picture.top = 0f;
+                _clip.Hide();
             }
-            float p = Ease(t / duration), k = a.K, w = (a.Tall ? BoardArt.Width : BoardArt.Width - BoardArt.PanelW) * k, h = BoardArt.Height * k;
-            if (a.TurnCount == 0)
+            internal void Hide() => _clip.Hide();
+            internal void Clear()
             {
-                float x = id == "liga" ? w * (1f - p) : 0f;
-                float y = id == "isle" ? h * (1f - p) : id == "facup" ? -h * (1f - p) : 0f;
-                a.StillPose.Pose(x, y, id == null ? BoardArt.EnterFade(t) : 1f);
-                return;
+                Hide();
+                if (!ReferenceEquals(_texture, null)) { _picture.backgroundImage = new StyleBackground(StyleKeyword.None); _texture = null; }
             }
-            float arrive = id == "sce" ? Ease((t / duration - .4f) / .6f) : 1f;
-            a.StillPose.Pose(0f, h * (1f - arrive), 1f);
-            for (int i = 0; i < a.TurnCount; i++)
+            internal void Show(in Layer p, Texture2D texture, float k, float width, float height)
             {
-                var piece = a.Shutters[i];
-                float dir = (i & 1) == 0 ? 1f : -1f;
-                switch (id)
+                bool fill = p.Source == Source.Fill, mark = p.Source == Source.Mark;
+                if (!fill && ReferenceEquals(texture, null)) { Hide(); return; }
+                float w = p.W * k, h = p.H * k;
+                if (_w != w) _box.width = _w = w;
+                if (_h != h) _box.height = _h = h;
+                int ink = fill ? p.Ink : -1;
+                if (_ink != ink) { _ink = ink; _box.backgroundColor = fill ? ArtInk(ink) : Color.clear; }
+                if (!ReferenceEquals(_texture, texture))
                 {
-                    case "bund": case "lcup": case "sci":
-                        float delay = id == "bund" ? .07f : id == "lcup" ? .05f : .03f;
-                        float slide = Ease((t - i * delay) / (duration - delay * (a.TurnCount - 1)));
-                        piece.Pose(0f, (h + k) * slide * (id == "bund" ? 1f : -dir), 1f);
-                        break;
-                    case "pokal": case "dsc":
-                        float pause = id == "pokal" ? .06f : .07f;
-                        piece.Pose(-dir * (w + k) * Ease((t - i * pause) / (duration - 2f * pause)), 0f, 1f);
-                        break;
-                    case "shield":
-                        float flap = Mathf.Clamp01((t - .055f * i) / .4f);
-                        piece.Pose(0f, 0f, 1f - flap, Mathf.Cos(flap * Mathf.PI / 2f), 0f, 1f);
-                        break;
-                    case "sce":
-                        if (i == 0) piece.Pose(0f, 0f, 1f - arrive);
-                        else piece.Pose(0f, h * (1f - Mathf.Sin(Mathf.PI * t / duration)), 1f - arrive);
-                        break;
-                    default:
-                        piece.Pose((w + (BoardArt.TurnW + 2f) * k) * p, 0f, 1f);
-                        break;
+                    _picture.backgroundImage = fill ? new StyleBackground(StyleKeyword.None) : new StyleBackground(texture);
+                    _texture = texture;
                 }
+                if (!fill)
+                {
+                    float pw = mark ? w : width * k, ph = mark ? h : height * k;
+                    if (_pw != pw) _picture.width = _pw = pw;
+                    if (_ph != ph) _picture.height = _ph = ph;
+                    _image.Pose(mark ? 0 : -p.X * k, mark ? 0 : -p.Y * k, 1f);
+                }
+                _clip.Pose((p.X + p.Dx) * k, (p.Y + p.Dy) * k, p.Alpha, p.Sx, p.Angle, p.Sy);
+            }
+        }
+
+        private sealed class BoardRun
+        {
+            internal readonly VisualElement Host;
+            private readonly Slice[] _slices;
+            private readonly Layer[] _layers;
+            private readonly bool _voice;
+            private int _used;
+            private DateTime _at;
+            private float _w, _h, _k, _end;
+            private Kind _kind;
+            private string _id;
+            private bool _quiet;
+            private Texture2D _old, _prior, _current, _cover, _mark;
+            private BoardArt.ChangeSet _changes;
+            internal bool Running { get; private set; }
+            internal float DetailTime { get; private set; }
+            internal BoardArt.ChangeSet Changes => _changes;
+
+            internal BoardRun(VisualElement parent, StyleEnum<Overflow> hidden, bool voice)
+            {
+                Host = BandBox(parent); Host.style.overflow = hidden;
+                _voice = voice;
+                int n = voice ? 5 : 18;
+                _slices = new Slice[n]; _layers = new Layer[n];
+                for (int i = 0; i < n; ++i) _slices[i] = new Slice(Host, hidden);
+                DeskShow(Host, false);
+            }
+
+            // Takes ownership of outgoing and (only on a return to a page) prior. The other pictures belong to the board.
+            internal void Start(string id, Kind kind, DateTime now, float w, float h, float y, float k,
+                Texture2D outgoing, Texture2D current, Texture2D cover = null, Texture2D mark = null,
+                BoardArt.ChangeSet changes = null, Texture2D prior = null)
+            {
+                Stop();
+                _w = w; _h = h; _k = k; _at = now; _kind = kind; _id = id;
+                _old = outgoing; _prior = prior; _current = current; _cover = cover; _mark = mark;
+                _quiet = QuietBoard();
+                _changes = !_quiet && changes?.Count > 0 ? changes : null;
+                _end = kind switch { Kind.Open => 1.07f, Kind.Goal => .92f, Kind.Voice => .50f,
+                    Kind.Figure => _quiet ? .42f : .58f, _ => _changes != null ? .58f : .42f };
+                Running = true;
+                BandRect(Host, 0, y * k, w * k, h * k); DeskShow(Host, true);
+            }
+
+            internal void Stop()
+            {
+                if (!Running) return;
+                Running = false;
+                foreach (var box in _slices) box.Clear();
+                _used = 0; DeskShow(Host, false);
+                _current = _mark = _cover = null; _changes = null;
+                DropBandTexture(ref _old); DropBandTexture(ref _prior);
+            }
+
+            // Return opacity for the minute, live badges and photos. They remain above the moving plate.
+            internal float Tick(DateTime now)
+            {
+                if (!Running) return 1f;
+                float t = Math.Max(0, (float)(now - _at).TotalSeconds);
+                if (LabPart.Still || t >= _end) { Stop(); return 1f; }
+                int n = 0;
+                bool turning = _kind == Kind.Page && _changes != null;
+                // Reuse exactly one layer budget. The turn puts the last visit on screen first.
+                // At .42 the detail pass owns the same slots unconditionally, with no intermittent gaps.
+                bool detail = _changes != null && (!turning || t >= .42f);
+                DetailTime = !detail ? 0 : turning ? .14f + (t - .42f) * (.44f / .16f) : t;
+                int count = detail ? _changes.Frame(_layers, DetailTime)
+                    : BoardArt.Wipe(_layers, _id, _kind == Kind.Figure ? Kind.Page : _kind, t, _w, _h, _quiet);
+                for (int i = 0; i < count; ++i) Show(_layers[i], detail);
+                for (int i = n; i < _used; ++i) _slices[i].Hide();
+                _used = n;
+                float enters = _kind == Kind.Figure ? 0f : _kind == Kind.Open ? 1.07f : _kind == Kind.Goal ? .92f : .42f;
+                return _quiet ? Mathf.Clamp01(t / _end) : Mathf.Clamp01(1f - (enters - t) / .13f);
+
+                void Show(in Layer p, bool detail)
+                {
+                    var picture = p.Source switch
+                    {
+                        Source.Old => detail && _kind == Kind.Page ? _prior : _old ?? _current,
+                        Source.New => !detail && turning ? _prior ?? _current : _current,
+                        Source.Cover => _cover, Source.Mark => _mark, _ => null
+                    };
+                    // Voice has no outgoing line on entry. Opening never borrows stale words.
+                    if (_voice && p.Source == Source.Old) picture = _old;
+                    float width = _voice || p.Source == Source.Cover ? _w : BoardArt.Width;
+                    _slices[n++].Show(p, picture, _k, width, _h);
+                }
+            }
+        }
+
+        private static void StopBoard(ArtBoard a)
+        {
+            if (a?.Run?.Running != true) return;
+            a.Run.Stop();
+            if (a.Still != null)
+            {
+                a.Still.style.backgroundImage = new StyleBackground(a.StillTex);
+                a.StillPose.Pose(0, 0, 1);
+                PoseParts(a, 10000f);
+            }
+        }
+
+        private static void PlainTurn(ArtBoard a, float t)
+        {
+            if (t < .25f && !LabPart.Still) { a.StillPose.Pose(0, 0, BoardArt.EnterFade(t)); return; }
+            a.StillPose.Pose(0, 0, 1); a.Turning = false;
+            a.Under.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+            DeskShow(a.Under, false);
+        }
+
+        private static void PlayBoard(ArtBoard a, DateTime now)
+        {
+            a.Root.Pose(0, 0, 1);
+            a.Water.Pose(0, 0, .2f);
+            var run = a.Run;
+            bool playing = run?.Running == true;
+            float live = playing ? run.Tick(now) : 1f;
+            a.Settled = run?.Running != true;
+            if (playing && a.Settled) a.Still.style.backgroundImage = new StyleBackground(a.StillTex);
+            a.StillPose.Pose(0, 0, live);
+            if (a.Settled) { PoseParts(a, 10000f); return; }
+            if (live <= 0 || run.Changes == null) return;
+            for (int i = 0; i < a.Used; i++)
+            {
+                var slot = a.Parts[i]; var p = slot.Part;
+                if (p.Look is not (BoardArt.Look.OurCrest or BoardArt.Look.Club or BoardArt.Look.Man or BoardArt.Look.Badge)) continue;
+                run.Changes.Follow(p.X + p.W / 2, p.Y + p.H / 2, run.DetailTime, out float dx, out float dy);
+                slot.Pose.Pose(dx * a.K, dy * a.K, 1f);
             }
         }
     }

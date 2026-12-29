@@ -191,7 +191,7 @@ namespace SeasonReview
         /// Trophy folders are skipped (their comp/&lt;id&gt;/logo maps are trophies); a folder named Competitions may also hold loose &lt;id&gt;.png.</summary>
         /// <param name="extra">Ids taken when they are met on the way; they never make the search longer.</param>
         public static Dictionary<uint, string> LocateCompLogos(IEnumerable<uint> ids, IEnumerable<string> userData, string explicitFolder,
-            CancellationToken cancellation = default, IEnumerable<uint> extra = null)
+            CancellationToken cancellation = default, IEnumerable<uint> extra = null, Dictionary<uint, string> balls = null)
         {
             var roots = new List<string>();
             string custom = explicitFolder?.Trim().Trim('"');
@@ -221,8 +221,9 @@ namespace SeasonReview
                 {
                     if (folder.TrophyFolder) continue;
                     bool compFolder = IsCompFolder(folder.Path);
-                    if (wanted.Count == 0 && !compFolder) continue;
-                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target), all, cancellation))
+                    bool ballFolder = balls != null && Path.GetFileName(folder.Path).Equals("balls", StringComparison.OrdinalIgnoreCase);
+                    if (wanted.Count == 0 && !compFolder && !ballFolder) continue;
+                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target, image.Source, folder.Path, all, balls), all, cancellation))
                         Offer(id, file);
                     if (compFolder)
                         foreach (uint id in all.Where(id => !found.ContainsKey(id)).ToArray())
@@ -271,9 +272,14 @@ namespace SeasonReview
             catch (Exception) { return 0; }
         }
 
-        private static uint? CompLogoMappingId(string to)
+        private static uint? CompLogoMappingId(string to, string from, string folder, HashSet<uint> wanted, Dictionary<uint, string> balls)
         {
             var parts = MappingParts(to);
+            // Collect explicit ball mappings on the existing competition-pack walk. A ball is never a logo.
+            if (balls != null && parts is { Length: 5 } && parts[0] == "graphics" && parts[1] == "pictures" &&
+                parts[2] is "comp" or "competition" && parts[4] is "ball" or "matchball" &&
+                DatabaseId(parts[3]) is uint id && wanted.Contains(id) && !balls.ContainsKey(id) &&
+                ImagePath(folder, from) is string path) balls[id] = path;
             if (parts == null || parts.Length is < 5 or > 6 || parts[0] != "graphics" || parts[1] != "pictures" ||
                 parts[2] is not ("comp" or "competition") || parts[4] is not ("logo" or "icon") ||
                 // comp-find-v1: a pack may map only one size; the biggest picture of a folder wins anyway.

@@ -318,9 +318,8 @@ namespace SeasonReview
             }
         }
 
-        // Called with either the still or the list of moving parts. Geometry is shared so
-        // crests, digit strips, score text and each bar's reveal use exactly the same anchors.
-        private void LeaguePage(Card c, Tone tone, BoardLook b, string minute, Canvas g, List<Part> parts)
+        private static (float Width, int Count, float Split, float Lead, float Room, bool Turns,
+            float Row, float X, float End, float W, float Start) LeagueLayout(Card c, BoardLook b)
         {
             float width = c.Tall ? Width : Width - PanelW;
             int count = c is Duel du ? du.Lines.Length : c is Table ta ? ta.Teams.Length : ((Grounds)c).Games.Length;
@@ -332,6 +331,14 @@ namespace SeasonReview
             float listRoom = Height - (turns ? 17f : 8f), row = Math.Min(48f, listRoom / Math.Max(1, count));
             float x = split + Math.Max(14f, inset + 4f), end = width - (b.Id == "facup" ? 19f : 14f), w = end - x;
             float start = 4f + (listRoom - row * count) / 2f;
+            return (width, count, split, lead, room, turns, row, x, end, w, start);
+        }
+
+        // Called with either the still or the list of moving parts. Geometry is shared so
+        // crests, digit strips, score text and each bar's reveal use exactly the same anchors.
+        private void LeaguePage(Card c, Tone tone, BoardLook b, string minute, Canvas g, List<Part> parts)
+        {
+            var (width, count, split, lead, room, turns, row, x, end, w, start) = LeagueLayout(c, b);
             if (g != null)
             {
                 LeaguePlate(g, b, tone, split, start, row, count);

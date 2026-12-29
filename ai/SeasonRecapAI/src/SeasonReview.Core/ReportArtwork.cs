@@ -116,6 +116,10 @@ namespace SeasonReview
             return CompId(name) is uint id && _logoFiles.TryGetValue(id, out var file) ? ReadImage(file, _ => { }) : null;
         }
 
+        private readonly Dictionary<uint, string> _ballFiles = new();
+        internal ArtworkImage CompBall(string name) =>
+            name != null && CompId(name) is uint id && _ballFiles.TryGetValue(id, out var file) ? ReadImage(file, _ => { }) : null;
+
         public ArtworkImage Trophy(string name)
         {
             if (name == null) return null;
@@ -295,7 +299,7 @@ namespace SeasonReview
             var files = artwork._trophyFiles = TrophyPack.Locate(wanted.SelectMany(item => item.Ids), gameFolders, locations?.TrophyPack, cancellation);
             try
             {
-                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation, TrophyPack.SetIds);
+                var logoFiles = TrophyPack.LocateCompLogos(wanted.SelectMany(item => item.Ids), gameFolders, locations?.LogoPack, cancellation, TrophyPack.SetIds, artwork._ballFiles);
                 artwork._logoFiles = logoFiles;
                 foreach (var entry in wanted)
                     foreach (var id in entry.Ids)
