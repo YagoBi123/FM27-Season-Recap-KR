@@ -2143,6 +2143,24 @@
     }
     try { turnTick(d); } catch (e) { }   // goal-turn-v1
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
+    // The post-match room may still be live in FM. Only its actual owner advances the show.
+    if (d?.seasonComplete && c.on && !Y.isHelper && C?.over && !C.waitPk && C.snap && !C.rep && !C.lost &&
+        !C.quick && C.ctx?.fk === fcKeyOf(d) && writer() && Y.loadJson(CFG_KEY,{})?.fcawards !== false) {
+      const room = C;
+      const lead = () => C === room && LEAD && !Y.isHelper && !C.waitPk && C.over && !C.rep && writer() &&
+        cfg().on && Y.loadJson(CFG_KEY,{})?.fcawards !== false;
+      const show = () => {
+        if (lead()) Y.mods.fcawards?.tick(Y.state.data, room, lead, (html, line) => {
+          if (html) emit({sys:'chatsum', tpl:html, x:{raw:1}, staff:1});
+          else {
+            const w = pickChatter('jjin') || pickChatter('crowd');
+            if (w) emit({who:w, tpl:line, x:{}, staff:1, ev:1, echo:1});
+          }
+          paint(); stSave(true);
+        });
+      };
+      if (Y.mods.fcawards) show(); else Y.loadMod('fcawards',show);
+    }
     if (shPaperDay !== null) shPaperDate(d);
     if (!m?.live && c.on && c.yearlife && C?.prev && FC && !C.ccNick && !C.rep && !C.quick && !C.prev.lifeFinish && Y.mods.fcyearlife && Y.reviewFinal?.(d) && writer()) {
       try {Y.mods.fcyearlife.finish(d,FC,C); C.prev.lifeFinish=1;} catch(e){Y.diag('fcyearlife',e);}
@@ -2733,6 +2751,7 @@
     if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1 && !(R1.over && !C.over)) { stApply(R1); C.q = []; }   /* pr122-f */ try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
     if (FC?.shop?.last?.pendingMission) try { missionResume(Y.state.data); } catch(e) { Y.diag('mission.resume',e); }
     if (!c.on) { PACE.off++; C.q = []; return; }
+    if (C.over && LEAD && !Y.isHelper) Y.mods.fcawards?.advance(now);
     if (C.peek && C.peek.on && now >= C.peek.end && Y.fcPeek) { try { Y.fcPeek.step(C, peekApi(), now); FEED_AT = 0; feed(); paint(); } catch (ePk) { } }   // peek-end-v1 (jacob 12-26 '한번씩 이렇게나와'): a look into the other room ends on time also while FM does not answer; the hold below returned before the step, so the other room stayed on screen until FM answered again
     if (!C.over && Y.state && Y.state.fails >= 1) { PACE.fail++; if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
     if (C.peek && Y.fcPeek && Y.fcPeek.step(C, peekApi(), now)) { stSave(); return; }   // chat-peek-v1: our room waits while the other one shows
@@ -3131,6 +3150,7 @@
     if (!C.setOpen) return '';
     var c = cfg(), seg = function (k, opts) { return '<div class="fc-seg">' + opts.map(function (o) { return '<button type="button" data-fcset="' + k + '" data-fcval="' + o[0] + '" class="' + (String(c[k]) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var overlay = Y.loadJson('yagobi.overlay', {}) || {};
+    c.fcawards = Y.loadJson(CFG_KEY,{})?.fcawards !== false;
     c.donlook = tickMode() ? 'tick' : 'row';
     return '<div class="fc-set"><label>채팅 컨셉</label>' + seg('concept', [['', '스트리머'], ['global', '글로벌'], ['gall', '갤러리'], ['away', '응원석'], ['tac', '분석실']]) + '<label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
       + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>상대 팬 방 엿보기 (우리 골 뒤 20초쯤, 상대 팬이 있음일 때)</label>' + seg('peek', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']]) + '<label>방송 꾸밈</label>' + seg('cast', [[true, '있음'], [false, '없음']]) + '<label>단골 팬</label>' + seg('regs', [[true, '있음'], [false, '없음']]) + '<label>팬끼리 수다 (서로 대답·늦게 온 사람·지난 맞대결·다음 경기)</label>' + seg('real', [[true, '있음'], [false, '없음']]) + '<label>공 따라 외치기</label>' + seg('ball', [[true, '있음'], [false, '없음']]) + '<label>팬과 감독 (예언 같이 걸기·약속 후원·반응)</label>' + seg('sys', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 경기 기록</label>' + seg('rec', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 선수 기록</label>' + seg('pp', [[true, '있음'], [false, '없음']]) + '<label>감독 한마디 단추 (FM 위 채팅 창 아래 · 한 번 눌러 말하기, 투표 열기, 공약)</label>' + seg('play', [[true, '있음'], [false, '없음']])
@@ -3139,6 +3159,7 @@
       + '<label>단골의 한 해</label>' + seg('yearlife', [[true,'있음'],[false,'없음']])
       + '<label>팬 학번</label>' + seg('year', [[true,'있음'],[false,'없음']])
       + '<label>우리 팀 유행어</label>' + seg('words', [[true,'있음'],[false,'없음']])
+      + '<label>팬방 시상식</label>' + seg('fcawards', [[true,'켜기'],[false,'끄기']])
       + '<label>후원·구독 알림</label>' + seg('donlook', [['tick', '위쪽 띠(기본)'], ['row', '예전처럼 채팅 안에']])
       + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])
       + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>FM 위 채팅 글씨</label>' + seg('fs', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']]) + '<label>게임 화면 위 채팅</label>' + (function () { var a = overlay.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + (overlay.look === 'c' ? '<span>최근 2줄</span>' : seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [24, '24줄'], [28, '28줄']])) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';

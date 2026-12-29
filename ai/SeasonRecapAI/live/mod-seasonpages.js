@@ -358,7 +358,7 @@
   // and so does 감독 수첩, which measures its panels to fill a page.
   // An extra panel belongs to its original chapter. It stands outside '원래 기록 펼치기', so a folded chapter still shows it.
   // [chapter, module, the module it reads]. Every one has html(S). The saved picture puts them in with the same dress (mod-recapshot.js).
-  const rvExtraList=[['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['club','fcwords','clubgoal']];
+  const rvExtraList=[['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['club','fcawards'],['club','fcwords','clubgoal']];
   // The usual look paints some chapters dark even in a light theme: there the app's dark ink would vanish.
   function rvNightDress(el){
     const lum=s=>{const m=String(s).match(/[\d.]+/g);return m&&(m[3]==null||+m[3]>.6)?(+m[0]*3+ +m[1]*6+ +m[2])/10:null;};
@@ -380,7 +380,7 @@
     const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1240px,calc(100% - 32px));margin:20px auto;text-align:left';at.before(box);
     if(v.classList.contains('da-focus'))box.style.width='100%';
     const M=window.YG.mods,draw=()=>{if(!box.isConnected||matchOnNow())return;
-      box.innerHTML=L.map(([,name,base])=>{try{return M[name]&&(!base||M[base])?M[name].html(S)||'':'';}catch(err){diagNote(name+' '+err);return '';}}).join('');
+      box.innerHTML=L.map(([,name,base])=>{try{return M[name]&&(!base||M[base])?M[name].html(S,draw)||'':'';}catch(err){diagNote(name+' '+err);return '';}}).join('');
       box.hidden=!box.innerHTML;rvDress(box.children,rvLookNow());};
     box.hidden=true;draw();
     [...new Set(L.flatMap(x=>x.slice(1)))].forEach(name=>{if(!M[name])loadMod(name,draw);});

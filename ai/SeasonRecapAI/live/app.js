@@ -13403,7 +13403,7 @@
     try {
       var V = votesAll(d);
       fvResolved(V).forEach(function (e) { if (e.win && by[e.win] && (e.kind === 'potm' || e.kind === 'award')) add(cardGive(d, S, by[e.win], 'fan', 'fan|' + club + '|' + e.kind + '|' + e.id, e.title + ' 팬 투표 1위')); });
-      var wins = {}; Object.keys(V.mom).forEach(function (k) { var e = V.mom[k]; if (e.sea === sea && e.club === club && e.win) wins[e.win] = (wins[e.win] || 0) + 1; });
+      var wins = fanSeasonWins(d, V, sea, club);
       Object.keys(wins).forEach(function (n) { if (wins[n] >= 3 && by[n]) add(cardGive(d, S, by[n], 'fanhero', 'fh|' + pre + n, sea + ' 팬 MOM ' + wins[n] + '회')); });
       Object.keys(wins).forEach(function (n) { if (wins[n] >= 5 && by[n]) add(cardGive(d, S, by[n], 'anthem', 'an|' + pre + n, sea + ' 팬 MOM ' + wins[n] + '회 · 응원가가 생겼어요')); });
     } catch (e) { }
@@ -15526,6 +15526,15 @@
   }
 
   // ── The fans' vote: a shortlist, the fans and an expert panel (half each), and how often we agree ──
+  // One club's match votes. A saved future vote is out of sight after a rewind.
+  function fanSeasonWins(d, V = votesAll(d), sea = d.season, club = d.club) {
+    const wins = Object.create(null), day = String(d.gameDate || '').slice(0,10);
+    for (const e of Object.values(V.mom || {})) {
+      if (e?.club !== club || e.sea !== sea || !e.win || (day && String(e.date || '').slice(0,10) > day)) continue;
+      wins[e.win] = (wins[e.win] || 0) + 1;
+    }
+    return wins;
+  }
   function votesKey(d) { return careerKey(d, 'fanvote'); }
   function votesAll(d) { var V = loadJson(votesKey(d), null) || {}; V.mom = V.mom || {}; V.potm = V.potm || {}; V.award = V.award || {}; V.poll = V.poll || {}; V.st = V.st || { v: 0, h: 0, run: 0, best: 0, pv: 0, pa: 0 }; return V; }
   function fvShares(list, f) { var w = list.map(f), t = w.reduce(function (a, b) { return a + b; }, 0) || 1, out = w.map(function (x) { return Math.round(x * 100 / t); }); var diff = 100 - out.reduce(function (a, b) { return a + b; }, 0); if (out.length) out[out.indexOf(Math.max.apply(null, out))] += diff; return out; }
@@ -15710,7 +15719,7 @@
     var pend = fvPending(d);
     html += '<div class="card fv-card"><h3>🗳️ 지금 투표할 수 있어요<small>결과는 팬 투표 50% + 전문가 패널 50% (프리미어리그 방식)</small></h3>' + (pend.length ? '<div class="fv-list">' + pend.map(function (x) { return '<div class="fv-block">' + fvBlock(x.e, x.k) + '</div>'; }).join('') + '</div>' : '<p class="empty">열린 투표가 없어요. 경기가 끝나면 팬 MOM 투표와 여론조사가, 한 달이 지나면 이달의 선수 투표가 열려요.</p>') + '</div>';
     // Fan MOM table for the season
-    var wins = {}, sea = d.season; Object.keys(V.mom).forEach(function (k) { var e = V.mom[k]; if (e.club === d.club && e.sea === sea && e.win) wins[e.win] = (wins[e.win] || 0) + 1; });
+    var wins = fanSeasonWins(d, V), sea = d.season;
     var wl = Object.keys(wins).sort(function (a, b) { return wins[b] - wins[a]; }).slice(0, 6), byN = {}; (d.squad || []).forEach(function (p) { byN[cleanName(p.name)] = p; });
     html += '<div class="cols even eq fv-top2"><div class="card fv-momc"><h3>💖 팬 MOM 순위<small>' + esc(sea || '') + ' · 3번 1위면 "팬들의 영웅" 카드</small></h3>' + (wl.length ? '<div class="fv-rank">' + wl.map(function (n, i) { var p = byN[n] || {}; return '<div data-pid="' + esc(p.name || n) + '"><i>' + (i === 0 ? '👑' : i + 1) + '</i>' + faceHtml(p.id, n, 'face') + '<span><b>' + esc(n) + '</b><small>' + esc(fm642(p.pos) || '') + '</small></span><strong>' + wins[n] + '회</strong></div>'; }).join('') + '</div>' : '<p class="empty">아직 팬 MOM 기록이 없어요.</p>') + '</div>';
     var hist = [];
@@ -15747,7 +15756,7 @@
     var vote = '<div class="card fv-card"><h3>🗳️ 지금 투표할 수 있어요<small>팬 투표 50% + 전문가 패널 50%</small></h3>' + (pend.length ? '<div class="fv-list">' + pend.map(function (x) { return '<div class="fv-block">' + fvBlock(x.e, x.k) + '</div>'; }).join('') + '</div>' : '<p class="empty">열린 투표가 없어요. 경기가 끝나면 팬 MOM 투표, 달이 바뀌면 이달의 선수 투표가 열려요.</p>') + '</div>';
     var tw = '';
     try { var w = null, ps = []; weeksAll(d).filter(function (x) { return x.done; }).some(function (x) { var q = (x.xi || []).filter(function (y) { return y.p && +y.p.r > 0; }); if (q.length && +x.avg > 0) { w = x; ps = q; return true; } return false; }); if (w) { ps.sort(function (a, b) { return (b.p.r || 0) - (a.p.r || 0); }); /* ch6-fix-v1: skip weeks with no rated players (PC Venezia: 평균 0.00 + empty) */ tw = '<div class="card"><h3>⭐ ' + esc(w.label) + ' 이주의 팀<small>' + w.w + '승 ' + w.dr + '무 ' + w.l + '패 · 평균 ' + num(w.avg, 2) + '</small></h3><div class="ch6-totw">' + ps.slice(0, 4).map(function (x) { return '<span data-pid="' + esc(x.p.n) + '"><b>' + num(x.p.r, 1) + '</b>' + esc(lastName(x.p.n)) + '</span>'; }).join('') + (ps.length > 4 ? '<span style="color:var(--faint)">+' + (ps.length - 4) + '명</span>' : '') + '<button type="button" class="ghost" data-fvtab="totw">전체 보기 ›</button></div></div>'; } } catch (e) { tw = ''; }
-    var wins = {}, sea = d.season; Object.keys(V.mom).forEach(function (k) { var e = V.mom[k]; if (e.club === d.club && e.sea === sea && e.win) wins[e.win] = (wins[e.win] || 0) + 1; });
+    var wins = fanSeasonWins(d, V), sea = d.season;
     var wl = Object.keys(wins).sort(function (a, b) { return wins[b] - wins[a]; }).slice(0, 5), byN = {}; (d.squad || []).forEach(function (p) { byN[cleanName(p.name)] = p; });
     var momC = wl.length ? '<div class="card fv-momc"><h3>💖 팬 MOM 순위<small>' + esc(sea || '') + ' · 3번 1위면 "팬들의 영웅" 카드</small></h3><div class="fv-rank">' + wl.map(function (n, i) { var p = byN[n] || {}; return '<div data-pid="' + esc(p.name || n) + '"><i>' + (i === 0 ? '👑' : i + 1) + '</i>' + faceHtml(p.id, n, 'face') + '<span><b>' + esc(n) + '</b></span><em>' + wins[n] + '회</em></div>'; }).join('') + '</div></div>' : '';
     var hist = [];
@@ -31972,6 +31981,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   window.YG.receiptGames = function (d) {
     return seasonGames(d).filter(g=>g?.lg && g.date && /^[WDL]$/.test(g.res)).map(g=>({d:g.date,o:g.opp,h:g.home,r:g.res,gf:g.gf,ga:g.ga}));
   };
+  window.YG.fanSeasonWins = fanSeasonWins;
   window.YG.votesAll = votesAll; window.YG.isFriendlyComp = isFriendlyComp; window.YG.seasonOfDate = seasonOfDate;
   window.YG.potmResume = function () { if (celebrateQueue.length) nextCelebration(); };
   // potm-v1: use the album and career achievement stores silently, without creating packs.

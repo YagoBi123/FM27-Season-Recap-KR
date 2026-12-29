@@ -128,11 +128,13 @@
       if(key==='table')list.push('receipt');
       if(key==='players')list.push('goalart','clubgoal');
       if(key==='club')list.push('fcwords','clubgoal');
+      if(key==='club')list.push('fcawards','clip642');
       return list;
     }
     async function draw(S, key, title, look, shape) {
       const extras=window.YG.reviewFinal(S)?added(key):[];
       await Promise.all(extras.map(n=>window.YG.mods[n]||new Promise(ok=>window.YG.loadMod(n,ok,ok))));
+      if(key==='club' && extras.length && window.YG.mods.fcawards) await window.YG.mods.fcawards.hydrate(S);
       if(key==='players' && window.YG.mods.goalart) {
         if(!window.YG.mods.clubgoal) await new Promise(ok=>window.YG.loadMod('clubgoal',ok,ok));
         await window.YG.mods.goalart.hydrate(S).catch(()=>{});
