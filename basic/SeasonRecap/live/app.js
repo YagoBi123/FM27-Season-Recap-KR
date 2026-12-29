@@ -2113,7 +2113,8 @@
     var lead = hero || (h3Entry ? '<div class="card hh" style="display:block;padding:8px 14px">' + h3Entry + '</div>' : '');
     if (d.seasonComplete && !matchOnNow() && !state.noClub)
       lead = '<div style="text-align:right;margin:0 0 8px"><button type="button" class="ghost" data-nav="nsp@plan">보강 계획 열기 →</button></div>' + lead;
-    html = rrBar(d) + lead + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
+    var oneqH = ''; try { oneqH = state.oqIn && hero ? '' : oneQ(d); } catch (e) { oneqH = ''; } state.oqIn = false;   // one-q-v1: under the lead unless the hero already holds it
+    html = rrBar(d) + lead + oneqH + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
     // Paint the top first, then finish from the same inputs if they have not changed.
     if (hero && !liveToday && !matchToday && !v.firstChild && !matchOnNow() && !potmWorth(d) && UISK.id !== 'pixel-town') {
       setView(v, html);
@@ -2706,6 +2707,7 @@
       const lastRows=end && !fxRows?(d.recent||[]).filter(g=>g && g.opp && g.res && !g.friendly).slice(0,5).map(g=>'<div class="'+g.res+'" title="'+esc(cleanName(g.opp)+(g.comp?' · '+g.comp:''))+'"><span>'+esc(dateStr(g.date))+'</span><i class="ha-ha '+(g.home?'h':g.home===false?'a':'')+'">'+(g.home==null?'–':g.home?'홈':'원정')+'</i>'+
         '<b>'+teamLogo(d,g.opp,'ha-lg')+'<span>'+esc(cleanName(g.opp))+'</span></b><em>'+g.gf+'–'+g.ga+'</em><span class="ha-rs"><i class="b1'+g.res+'">'+({W:'승',D:'무',L:'패'})[g.res]+'</i></span></div>').join(''):'';
       const spanF=fx.length>=3 && dayS?daysBetween(dayS,String(fx[2].date).slice(0,10)):null;
+      let oqA='';try{oqA=own?'':oneQ(d);}catch(e){oqA='';}state.oqIn=!!oqA;   // one-q-v1: the question sits right under the next match
       const fxA='<article class="ha-card ha-fx"><header>'+(lastRows?'<b>마지막 경기들</b><small>최근 순</small>':'<b>다음 '+(fx.length>1?fx.length+'경기':'경기')+'</b><small>상대 순위 · 세기 · 쉬는 날</small>')+'</header><div class="ha-body">'+
         (fxRows||lastRows||'<p class="ha-ok">'+(end?'정규 시즌이 끝났어요.':held?'일정을 다시 받는 중이에요.':'확정된 일정이 아직 없어요.')+'</p>')+
         (fxRows?'<p class="ha-note">홈 '+fx.filter(g=>g.home).length+' · 원정 '+fx.filter(g=>g.home===false).length+(spanF!=null && spanF<=10?' · '+(spanF+1)+'일 동안 3경기, 로테이션을 생각해 두세요':'')+'</p>':'')+'</div></article>';
@@ -2727,7 +2729,7 @@
         (end?([status.won,status.drawn,status.lost].every(v=>Number.isInteger(+v) && v!=null)?cell('최종 승 · 무 · 패',(+status.won)+' · '+(+status.drawn)+' · '+(+status.lost),'','a'):cell('최종 승점',current?esc(String(pts)):'—','시즌 최종','a')):cell('지금 페이스면',paceA!=null?paceA+'점':'—',matches!=null && left!=null?(matches+left)+'경기를 다 치르면':'','a'))+   /* end-strip-v1: once the season is over the pace cell shows the final record instead of an empty value */
         '<div class="ha-n3">'+(askA||n3A)+'</div>'+
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'시즌 진행')+'</label><p><b>'+(end?'종료':left!=null && matches!=null && matches+left>0?Math.round(matches/(matches+left)*100)+'%':'—')+'</b></p></span></div></div>';
-      return (own?'':'<section class="ha-tasks" aria-label="오늘 할 일" hidden></section>')+'<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;
+      return (own?'':'<section class="ha-tasks" aria-label="오늘 할 일" hidden></section>')+'<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+oqA+'</div>'+stripA;
     })();
     if (haA) return '<section class="h642 ha642"><div class="ha-wrap">'+haA+'</div><div class="b1foot ha-foot"><div>'+set('off','오늘 띠 끄기 ×')+'</div></div></section>';
     return '<section class="h642 off"><div class="b1642"></div><div class="b1foot"><div>'+set('auto','새 홈 화면 켜기')+'</div></div></section>';
@@ -3180,6 +3182,16 @@
   // num-why-v4 (director plan 4): our own row of the league table. 승 · 무 · 패 · 득 · 실 above zero open the league matches they are made of (mod-numwhy.js, read on the first press).
   function twGo(r, kind) { return r.mine && +r[kind] > 0 ? ' data-twgo="' + kind + '" title="눌러서 근거 경기 보기"' : ''; }
   document.addEventListener('click', function (e) { var c = e.target.closest ? e.target.closest('td[data-twgo]') : null; if (!c || !state.data) return; var d = state.data; loadMod('numwhy', function () { try { if (state.data === d && c.isConnected) window.YG.mods.numwhy.openTeam(c, d); } catch (er) { modDiag('numwhy', er); } }); });
+  // one-q-v1 (director plan 5): one question under the next match, one answer after it (mod-oneq.js). Nothing is drawn and nothing is
+  // loaded unless a question is possible (a next match and a man with 3 goals) or one is already kept; the place folds away otherwise.
+  function oneQ(d) {
+    if (matchOnNow() || state.noClub || !d.club || gameLive(d)) return '';
+    var M = window.YG.mods;
+    if (M.oneq && M.recq) return M.oneq.card(d);
+    if (!loadJson(careerKey(d, 'oneq'), null) && !((d.next || [])[0] && (d.squad || []).some(function (p) { return p && +p.goals >= 3; }))) return '';
+    if (!oneQ.asked) { oneQ.asked = 1; loadMod('recq', function () { loadMod('oneq', function () { try { if (state.view === 'now' && state.data && !matchOnNow() && window.YG.mods.oneq.card(state.data)) renderNow(state.data); } catch (er) { modDiag('oneq', er); } }); }); }
+    return '';
+  }
   function tblMove(d, rows) {   // home-a-v1: FM gives no "last round" place, so keep the places seen before the table last changed (one small key per career)
     try {
       var k = 'yagobi.tblmv.' + JSON.stringify([d.career, d.club, d.season]), st = loadJson(k, null) || {}, sig = 0, pos = {};
