@@ -8,7 +8,7 @@
   'use strict';
   const Y = window.YG; if (!Y || !Y.mods || Y.mods.ftflow) return;
   const e = Y.esc, day = s => String(s || '').slice(0, 10), nm = s => Y.cleanName(s || ''), sur = s => Y.lastName(nm(s)), md = s => (+s.slice(5, 7)) + '월 ' + (+s.slice(8, 10)) + '일', jos = (w, a, b) => Y.jos(String(w), a, b);
-  const NAME = { res: '결과', goal: '골', paper: '신문', round: '라운드', next: '다음 경기' }, KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  const NAME = { res: '결과', goal: '골', paper: '신문', round: Y.fresh7?.() ? '라운드 요약' : '라운드', next: '다음 경기' }, KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   const logo = (id, name) => { const u = Y.logoSrc(id, name); return '<i class="ffl-c">' + (u ? '<img src="' + e(u) + '" alt="" onerror="this.remove()">' : '') + '</i>'; };
   const mods = async L => { for (const n of L) if (!Y.mods[n]) await new Promise((ok, no) => Y.loadMod(n, ok, () => no(new Error(n)))); };
   const diag = (w, er) => { try { window.YG_COH().diag('ftflow ' + w, er); } catch (_) { } };
@@ -262,7 +262,7 @@
     if (!el) { el = document.createElement('div'); el.className = 'ffl'; card.append(el); card.classList.add('has-ffl'); }
     const i = F.S.indexOf(F.at), nx = F.S[i + 1], foc = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ffl') : null;
     let end = []; try { end = F.at === 'res' && Y.mods.saga ? Y.mods.saga.ended(d, F.g) : []; } catch (er) { diag('saga', er); }
-    const html = (end.length ? '<div class="ffl-end">' + end.map(x => '<p><small>이어 온 이야기</small><b>' + e(x.t) + '</b><i aria-hidden="true">' + [...x.m].map(c => '<u class="' + c + '">' + ({ D: '무', L: '패', O: '0' }[c] || '') + '</u>').join('') + '<u class="y">' + (x.k === 'opp' || x.k === 'away' ? '승' : x.k === 'rec' ? '★' : '골') + '</u></i></p>').join('') + '</div>' : '') + '<nav aria-label="경기 뒤 순서">' + F.S.map((k, j) => '<button type="button" data-ffl="' + k + '" class="' + (j < i ? 'd' : j === i ? 'o' : '') + '"' + (j === i ? ' aria-current="step"' : '') + '>' + NAME[k] + '</button>').join('') + '</nav>' + (nx || F.at === 'next' ? '<button type="button" class="ffl-go1" data-ffl="' + (nx || 'prep') + '">' + e(nx ? label(nx, F, d) : '경기 준비 열기') + '</button>' : '');
+    const html = (end.length ? '<div class="ffl-end">' + end.map(x => '<p><small>이어 온 이야기</small><b>' + e(x.t) + '</b><i aria-hidden="true">' + [...x.m].map(c => '<u class="' + c + '">' + ({ D: '무', L: '패', O: '0' }[c] || '') + '</u>').join('') + '<u class="y">' + (x.k === 'opp' || x.k === 'away' ? '승' : x.k === 'rec' ? '★' : '골') + '</u></i></p>').join('') + '</div>' : '') + '<nav aria-label="경기 뒤 순서">' + F.S.map((k, j) => '<button type="button" data-ffl="' + k + '" class="' + (j < i ? 'd' : j === i ? 'o' : '') + '"' + (k === 'round' && Y.fresh7?.() ? ' title="닫은 뒤에는 시즌 전망에서 다시 봐요."' : '') + (j === i ? ' aria-current="step"' : '') + '>' + NAME[k] + '</button>').join('') + '</nav>' + (nx || F.at === 'next' ? '<button type="button" class="ffl-go1" data-ffl="' + (nx || 'prep') + '">' + e(nx ? label(nx, F, d) : '경기 준비 열기') + '</button>' : '');
     if (el._h !== html) { el.innerHTML = el._h = html; const b = el.querySelector('.ffl-go1'); if (b) ink(b); if (foc) { const z = el.querySelector('[data-ffl="' + foc + '"]') || b; if (z) z.focus({ preventScroll: true }); } }
   }
   function ink(b) { // black or white words on the button, whichever reads better on the set's own colour
