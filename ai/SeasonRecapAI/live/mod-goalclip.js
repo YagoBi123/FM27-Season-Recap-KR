@@ -360,10 +360,24 @@
     });
     g.beginPath(); g.arc(X(P.bx), Yp(P.by), 7, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke();
   }
+  // The goal player and the season film record the same silent, canvas-only stream.
+  function recorder(cv, formats) {
+    const stream = cv.captureStream(30);
+    const release = () => stream.getTracks().forEach(track => track.stop());
+    for (const mimeType of formats) {
+      try {
+        if (MediaRecorder.isTypeSupported && !MediaRecorder.isTypeSupported(mimeType)) continue;
+        const media = new MediaRecorder(stream, { mimeType });
+        media.addEventListener('stop', release, { once:true });
+        return { media, release, mimeType };
+      } catch (_) {}
+    }
+    release(); throw Error('no canvas encoder');
+  }
   var rec = null;
   function startRec() {
     if (!S.el || rec) return; var cv = S.el.querySelector('canvas'), chunks = [];
-    try { var st = cv.captureStream(30); rec = new MediaRecorder(st, { mimeType: MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' }); } catch (e) { rec = null; return; }
+    try { rec = recorder(cv, ['video/webm;codecs=vp9', 'video/webm']).media; } catch (e) { rec = null; return; }
     rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = function () {
       var x = S.x || {}, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
@@ -411,4 +425,5 @@
     document.head.appendChild(s);
   }
   Y.mods.goalclip = { adopt: adopt, tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
+  Y.mods.goalclip._.recorder = recorder;
 })();

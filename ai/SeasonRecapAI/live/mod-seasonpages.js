@@ -26,6 +26,7 @@
       // lead-gap-v1 (PC 12-12 Venezia: pos only for rounds 30–31 → the line started at round 30, the FM코리아 '짤림'): positions saved only late in the season
       // (Yagobi turned on mid-season) can't be rebuilt, so the chart shows the full-season points line instead and says from which round ranks exist.
       firstPos = withPos.length ? withPos[0].round : 0, posMode = withPos.length >= 2 && (firstPos <= 3 || firstPos - 1 <= rs.length * 0.4);
+    if (c.reelRank && withPos.length) posMode = true;
     var col = function (r) { return { W: 'var(--win)', D: 'var(--draw)', L: 'var(--loss)' }[r.res] || 'var(--draw)'; };
     function x(r) { return L + (r - 0.5) * ((W - L - R) / n); }
     function yPos(p) { return T + (p - 1) / (teams - 1) * (H - T - B); }
@@ -425,6 +426,12 @@
     const anchor=v.querySelector(':scope > nav, :scope > .da-tools');
     if(!anchor)return;
     anchor.after(slot);
+    if(!window.YG.isHelper && S.season && S.club){
+      const place=document.createElement('div'); place.hidden=true; anchor.after(place);
+      loadMod('seasonreel',()=>{
+        if(place.isConnected&&!matchOnNow())window.YG.mods.seasonreel?.mount(place,S,rvFilmKit,chartSvg);
+      });
+    }
     const ready=()=>{
       if(!slot.isConnected||matchOnNow()||state.data?.club!==d.club||state.data?.gameDate!==d.gameDate)return;
       try{window.YG.mods.sprint?.mount(slot,d,S,seasonFate(S),rcPng);}catch(e){slot.remove();diagNote('sprint '+e);}

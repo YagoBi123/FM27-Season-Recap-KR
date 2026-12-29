@@ -137,6 +137,6 @@
     let kept = null;
     // the film is worked out once per season and man
     const film = (S, p) => { const id = [S.career, S.club, S.season, S.gameDate, p.name].join('|'); if (!kept || kept.id !== id) kept = { id, P: make(K.read(S, 'award', { html: '' }), p).catch(e => { console.warn('[mvp]', e); return null; }) }; return kept.P; };
-    return { film, make, draw, plan, show };
+    return { film, make, draw, plan, show, scene: { turn, play, squares, count, rays, text, plate, GOLD } };
   };
 })();
