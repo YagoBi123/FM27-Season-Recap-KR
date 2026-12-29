@@ -26046,8 +26046,8 @@
   function ovFanKids(cur, nw) {
     var a = [].slice.call(cur.children), b = [].slice.call(nw.children), kOf = function (e) { return (e.className || '').split(' ')[0] || e.tagName; }, i;
     var have = {}; a.forEach(function (e) { have[kOf(e)] = e; }); var want = {}; b.forEach(function (e) { want[kOf(e)] = 1; });
-    a.forEach(function (e) { if (!want[kOf(e)]) cur.removeChild(e); });
-    var ref = cur.firstElementChild;
+    a.forEach(function (e) { if (!want[kOf(e)] && !e.__keep) cur.removeChild(e); });   // __keep: the stand and the effect layer of mod-chatfx.js
+    var ref = cur.firstElementChild; while (ref && ref.__keep) ref = ref.nextElementSibling;
     for (i = 0; i < b.length; i++) { var n = b[i], c = have[kOf(n)];
       if (!c) { c = n.cloneNode(true); cur.insertBefore(c, ref); continue; }
       if (c !== ref) cur.insertBefore(c, ref); else ref = ref.nextElementSibling;
@@ -26364,6 +26364,7 @@
       if (YG.mods.chatpp) YG.mods.chatpp.sync(fe, fanHtml && !mv && live && !away ? m : null, state.data, m && (m.mineHome != null ? !!m.mineHome : m.home === state.data.club));
       else if (fanHtml && live && !mv && (function (c) { return c.pp !== false || c.rec !== false; })(loadJson('yagobi.fanchat', null) || {})) loadMod('chatpp', function () { if (YG.mods.chatpp) overlayTick(state.data); });
       // chat-play-v1: the manager's row under the lines (mod-chatsay.js; an exe that knows wide click spots, and only while our match is live)
+      if (YG.mods.chatfx) YG.mods.chatfx.sync(fe, !!(fanHtml && !mv)); else if (fanHtml && live && !mv) loadMod('chatfx');   // chat-live-v1: what moves at a goal, the little stand, the emoticons
       if (YG.mods.chatsay) YG.mods.chatsay.sync(fe, !!(fanHtml && !mv && live && !away));
       else if (fanHtml && live && !mv && !away && window.__ovHot >= 2 && (loadJson('yagobi.fanchat', null) || {}).play !== false) loadMod('chatsay', function () { if (YG.mods.chatsay) overlayTick(state.data); });
       if (window.__ovHot) {
@@ -26372,7 +26373,7 @@
         if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-px [data-ovpv]'), function (bt, bi) { if (bi > 2) return; var r = bt.getBoundingClientRect(); if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 1), Math.max(0, Math.round(r.top) - 2), Math.round(r.width) + 2, Math.round(r.height) + 4].join(':')); });   /* ov-vote-v1: the options of an open poll take the click (the host allows four small spots; the tools keep at least one) */
         if (ppE && zones.length > 1 && zones.length + 1 > hotN) { var pvB = [].slice.call(fe.querySelectorAll('.ovf-px [data-ovpv]'), 0, 3).map(bt => bt.getBoundingClientRect()).filter(r => r.width && r.height), pvL = Math.min.apply(null, pvB.map(r => r.left)), pvT = Math.min.apply(null, pvB.map(r => r.top)), pvW = Math.max.apply(null, pvB.map(r => r.right)) - pvL, pvH = Math.max.apply(null, pvB.map(r => r.bottom)) - pvT; if (pvB.length && pvW <= 158 && pvH <= 56) zones = [[Math.max(0, Math.round(pvL) - 1), Math.max(0, Math.round(pvT) - 2), Math.round(pvW) + 2, Math.round(pvH) + 4].join(':')]; }   /* chat-pp-v1: poll options that stand side by side share one spot, so 선수 ▾ keeps its own */
         if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-pp .tg, .ovf-pp .ph'), function (bt) { if (zones.length >= hotN) return; var r = bt.getBoundingClientRect(), w = Math.min(160, bt.classList.contains('ph') ? 158 : Math.round(r.width) + 4); if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 2), Math.max(0, Math.round(r.top) - 2), w, Math.min(60, Math.round(r.height) + 4)].join(':')); });   /* chat-pp-v1: 선수 ▾, then the two buttons of the open table (one spot at its left) */
-        if (!mv && zones.length < hotN) { var sayE = fe.querySelector('.ovf-say'), sayR = sayE && sayE.getBoundingClientRect(); if (sayR && sayR.width && sayR.height) zones.push([Math.max(0, Math.round(sayR.left)), Math.max(0, Math.round(sayR.top)), Math.min(480, Math.round(sayR.width)), Math.min(60, Math.round(sayR.height))].join(':')); }   /* chat-play-v1: the manager's row is one wide spot */
+        if (!mv && zones.length < hotN) { var sayE = fe.querySelector('.ov-fan > .ovf-say'), sayR = sayE && sayE.getBoundingClientRect(); if (sayR && sayR.width && sayR.height) zones.push([Math.max(0, Math.round(sayR.left)), Math.max(0, Math.round(sayR.top)), Math.min(480, Math.round(sayR.width)), Math.min(60, Math.round(sayR.height))].join(':')); }   /* chat-play-v1: the manager's row is one wide spot */
         if (!mv && zones.length < hotN && !fe.querySelector('.ovf-px [data-ovpv]')) { var rxE = fe.querySelector('.ovf-h .cc-rx'), rxR = rxE && rxE.getBoundingClientRect(); if (rxR && rxR.width && rxR.height) zones.push([Math.max(0, Math.round(rxR.left) - 1), Math.max(0, Math.round(rxR.top) - 3), Math.round(rxR.width) + 2, Math.round(rxR.height) + 6].join(':')); }   /* sys-v1 ①: the three reaction spots are one small zone; an open poll takes its place */
         if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *)'), function (bt) {
           var r = bt.getBoundingClientRect();

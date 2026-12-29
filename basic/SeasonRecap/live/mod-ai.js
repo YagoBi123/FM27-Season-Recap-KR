@@ -24,7 +24,7 @@
     if (!a || !a.data) return null;
     var o = null; try { o = JSON.parse(a.data); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || !Object.keys(o).length) return null;
-    if (family(id) === 'fanroom') return { o: o, at: a.at, en: a.engine, t: Date.now() };   // fan-room-v1: the room keeps what it uses itself
+    if (/^fan(room|say)$/.test(family(id))) return { o: o, at: a.at, en: a.engine, t: Date.now() };   // fan-room-v1: the room keeps what it uses itself
     var s = store(d); if (s[id] && s[id].raw === a.data) return withObj(s[id]);
     s[id] = { at: a.at || '', en: a.engine || '', t: Date.now(), raw: a.data }; // the text only: parsed again when read
     PARSED[a.data] = o;
@@ -52,7 +52,7 @@
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
-    if (LV === 'rich' && !/^(wt20|look|mytab|fanroom)[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
+    if (LV === 'rich' && !/^(wt20|look|mytab|fanroom|fansay)[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
     Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글', image: img || undefined });
     paint(); pump();
   }

@@ -19,7 +19,7 @@ ok('A4', P.act(C, {}, 'pl', A) === false, '공약은 경기당 하나'); P._day(
 ok('A5', P.act(C, {}, 'poll', A) === true && log.includes('poll') && log.includes('me:투표 하나 열게요'), '투표 열기'); P._day().at = 0;
 C.msgs.push({ px: { c: 'poll', open: true } }); ok('A6', P.act(C, {}, 'poll', A) === false, '열린 투표가 있으면 또 안 엶'); C.msgs.length = 0;
 let st = JSON.parse(store['yagobi.fcplay']); ok('S1', st.b.length === 4 && st.pl === '무실점으로 끝낸다' && st.plOk === 0 && st.id === 'm1', '줄에 쓸 상태가 저장됨');
-let h = S._html(st, 441, Date.now() + 20000); ok('R1', (h.match(/data-ovsay=/g) || []).length === 5 && /class="ic done"/.test(h) && />👏 O&#39;Neill</.test(h), '줄: 말 넷 + 투표, 공약은 걸린 표시, 이름 한 번만 바꿈');
+let h = S._html(st, 441, Date.now() + 20000); ok('R1', (h.match(/data-ovsay=/g) || []).length === 5 && /data-ovsay="menu"/.test(h) && />👏 O&#39;Neill</.test(h), '줄: 말 넷 + ＋(투표 · 공약 · 고르기 · 마이크 · 쓰기), 이름 한 번만 바꿈');   // chat-join-v1: the poll and the pledge moved under ＋
 ok('R2', (S._html(st, 330, Date.now() + 20000).match(/data-ovsay="(pr|go|fo|th)"/g) || []).length === 2 && S._html(st, 441, Date.now() + 200000) === '' && S._html({ off: 1 }, 441, Date.now()) === '', '좁으면 말 둘 · 오래된 상태와 끝난 경기는 줄 없음');
 C.snap = { min: 90, us: 1, ts: 1, scoreOK: true, men }; log.length = 0; P.end(C, {}, 'ftD', A);
 ok('E1', log.some(x => /이번엔 못 지켰어요/.test(x)) && P._store(C).pl.kept === 0 && P._store(C).pr === "O'Neill" && JSON.parse(store['yagobi.fcplay']).off === 1, '끝: 실점했으니 공약 못 지킴, 기억에 남고 줄은 꺼짐');
