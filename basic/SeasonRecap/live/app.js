@@ -1523,6 +1523,7 @@
   var VCOOL = { left: {}, recent: [], timer: 0 };
   function viewCoolMs() { var o = 0; try { o = +localStorage.getItem('yagobi.vcool.ms') || 0; } catch (e) { } return o > 0 ? o : 120000; }
   function viewCool(view) {
+    if (isMini) return;   // mini-cool-v1: the small window has one view of its own and nothing brings it back
     var id = 'view-' + view, now = Date.now(), ms = viewCoolMs();
     VCOOL.cur = view;
     VCOOL.recent = [id].concat(VCOOL.recent.filter(function (x) { return x !== id; })).slice(0, 4);
