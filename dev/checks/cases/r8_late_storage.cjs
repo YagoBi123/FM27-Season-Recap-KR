@@ -56,7 +56,8 @@ withCase(path.resolve(process.argv[2]),async({context,url,ctl})=>{
       [dated('fcyearlife')]:[{t:game.date,y:2027,i:1,nick:'단골'}],
       [dated('donmission')]:{season:d.season,k:dated('donmission'),games:[{id:game.id,paid:3}]},
       [dated('donmission')+'.live']:{id:game.id,used:1,items:[]},
-      ['yagobi.fcstory.'+canon]:{story:['r8']}
+      ['yagobi.fcstory.'+canon]:{story:['r8']},
+      ['yagobi.fcjoin.'+canon]:{best:12,sea:'2027/28',used:[]}
     };
     const outsider={[foreign]:{v:2,gd:d.gameDate,q:null,log:[]},[dated('fcyearlife',D)]:[{t:game.date,y:2027,i:1,nick:'다른 단골'}]};
     for(const [name,value] of Object.entries({...sample,...outsider}))check(YG.saveJson(name,value),name);
