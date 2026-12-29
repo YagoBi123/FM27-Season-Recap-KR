@@ -11,7 +11,8 @@ const fs=require('node:fs'), path=require('node:path'), assert=require('node:ass
 const VERSION='0.28.2', LINE=400;   // lines stay short, so a line number alone already says where
 // The overlay editions run these in the plugin's own script engine (OverlayFeed.cs), which splices mod-feedpart.js into
 // mod-ovlean.js by name. They stay as slim.cjs left them wherever a folder has mod-feedpart.js.
-const FEED=new Set(['mod-feedhost.js','mod-feedpart.js','mod-ovlean.js','mod-infm.js','mod-fjcard.js','mod-moment.js','mod-coown.js']);
+const FEED=new Set(['mod-feedhost.js','mod-feedpart.js','mod-ovlean.js','mod-infm.js','mod-fjcard.js','mod-moment.js','mod-coown.js',
+  'mod-bcast.js','mod-cupday.js','mod-relay.js','mod-cotone.js']);
 
 function esbuild() {
   const e=require('esbuild');

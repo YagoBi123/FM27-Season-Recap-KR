@@ -3,6 +3,9 @@
 const fs=require('node:fs'), os=require('node:os'), path=require('node:path'), assert=require('node:assert/strict');
 const {one,min,where,FEED}=require('./min.cjs'), {slim}=require('./slim.cjs');
 const R=path.join(__dirname,'../..');
+// every script the plugin's engine asks for by name has to be in the list of files left alone
+const asked=fs.readFileSync(path.join(R,'basic/SeasonRecap/src/SeasonReview/OverlayFeed.cs'),'utf8').match(/"[\w-]+\.js"/g).map(x=>x.slice(1,-1));
+for(const f of asked) assert(FEED.has(f),f+' runs in the plugin: add it to FEED in min.cjs');
 for(const live of ['ai/SeasonRecapAI/live','basic/SeasonRecap/live']){
   const src=path.join(R,live), tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ygmin-')); fs.cpSync(src,tmp,{recursive:true});
   slim(tmp); const slimmed=f=>fs.readFileSync(path.join(tmp,f),'utf8'), feed=fs.existsSync(path.join(src,'mod-feedpart.js'));

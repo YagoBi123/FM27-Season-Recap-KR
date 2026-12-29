@@ -298,6 +298,6 @@
     + '.mpk .mpk-man.sm>span{flex:1 1 auto}.mpk-man.sm strong{flex:none;font-size:17px;font-weight:900;white-space:nowrap}.mpk-man.sm strong i{margin-left:2px;font-size:12px;font-weight:600;color:var(--mk-dim)}#md-prog .mpk .mpk-al u>span,#md-prog .mpk .mp-ft small{color:var(--mk-dim)}#md-prog .mpk .mpk-al .hot>span{color:var(--mk-gold);font-weight:800}#md-prog .mpk .mpk-pl small{display:block}.mpk .mpk-p.hot>.mpk-pl{flex:0 0 84px}#md-prog .mp-ybs :is(small,em,.ybx-mdl,.ybx-6r){font-size:12px!important}#md-prog .mp-ybs .fpt-hd small{font-size:14px!important}@media (max-height:1100px){.mpk-col{gap:12px}}@media (max-height:1100px) and (min-width:1401px){.mpk-rc{display:none}}.mpk .mpk-rec b{white-space:normal}@container (max-width:1080px){.mpk-man.sm .mpk-face{display:none}}';
   CSS += '.mpk .mpk-lgs{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:var(--mk-gold);white-space:normal;text-wrap:balance}';
   if (!document.getElementById('mdp-css')) { var st = document.createElement('style'); st.id = 'mdp-css'; st.textContent = CSS; document.head.appendChild(st); }
-  try { Y.loadMod('lgbook', function () { try { Y.mods.lgbook.ask(Y.data()); } catch (e) { } }); } catch (e) { }   // lgbook-v1: read ahead on match day (outside matches, once a season)
+  try { Y.loadMod('lgbook', function () { try { Y.mods.lgbook.ask(Y.data()); Y.mods.lgbook.keep(Y.data()); } catch (e) { } }); } catch (e) { }   // lgbook-v1: read ahead on match day (outside matches, once a season)
   Y.mods = Y.mods || {}; Y.mods.mdposter = { html: progHtml };
 })();

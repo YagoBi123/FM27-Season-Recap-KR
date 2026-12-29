@@ -68,7 +68,7 @@ await DAY('2029-04-20','paper-after');await DAY('2029-04-25','paper-before');
 if(on('big')){
 // to the big window
 await see({k:'p',id:ME.id,n:ME.name},'mine3');await p.click('[data-sd=player]');ok(await p.evaluate(()=>__sent.at(-1)==='mini:off'),'asks for the big window');
-const q=await ctx.newPage();watch(q);await q.setViewportSize({width:1600,height:900});await q.goto(U+'/');await q.waitForFunction(()=>window.YG&&YG.state&&YG.state.data,null,{timeout:30000});await sleep(2500);ok(await q.evaluate(i=>YG.state.player&&YG.state.player.id==i,ME.id),'big window opens the player');ok(await q.evaluate(()=>!YG.mods.side&&!localStorage.getItem('yagobi.side.go')),'side module not in the big window');
+const q=await ctx.newPage();watch(q);await q.setViewportSize({width:1600,height:900});await q.goto(U+'/');await q.waitForFunction(()=>window.YG&&YG.state&&YG.state.data,null,{timeout:30000});await sleep(2500);ok(await q.evaluate(i=>YG.state.player&&YG.state.player.id==i,ME.id),'big window opens the player');ok(await q.evaluate(()=>!YG.mods.sidewin&&!localStorage.getItem('yagobi.side.go')),'side module not in the big window');
 fm={k:'t',t:2};await sleep(2000);ok(await q.evaluate(()=>!document.getElementById('fmlink')),'big window ignores menu tabs');
 await q.evaluate(()=>{const c=YG.sideCfg();YG.sideSet({start:'side'});sessionStorage.clear();return c});await q.evaluate(()=>{});await q.reload();await sleep(500);ok(await q.evaluate(()=>__sent.some(m=>m==='side:on:right:372:560')),'starts as the side window when asked');await q.reload();await sleep(500);ok(await q.evaluate(()=>!__sent.some(m=>/^side/.test(m))),'only once per start');
 }
