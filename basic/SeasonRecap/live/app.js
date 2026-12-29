@@ -1583,7 +1583,7 @@
     recSeen(view);   // lobby-v1
     if (!state.recWalk && REC_VIEWS && !REC_VIEWS[view]) state.recBack = [];   // rec-link-v1: leaving 기록실 ends the trail
     if (view === 'market' && state.view !== view && state.data) { state.dirty = state.dirty || {}; state.dirty.market = true; }   // board and cart may have changed in scouting
-    if (/^(analysis|trend|leaders|insights|matches|comps)$/.test(view) && state.data && v6On()) (state.dirty||(state.dirty={}))[view]=true;
+    if (/^(analysis|trend|leaders|duo|insights|matches|comps)$/.test(view) && state.data && v6On()) (state.dirty||(state.dirty={}))[view]=true;
     if (view === 'office' && state.data) (state.dirty || (state.dirty = {})).office = true;   // office-v1: a decision made elsewhere (phone, scouting) shows at once
     if (view === 'lobby' && state.data) { state.dirty = state.dirty || {}; state.dirty.lobby = true; }   // lobby-v1: 최근 본 기록 changes without new data → paint again on every open (cheap, model is memoized)
     gaMark(view);   // ga-any-v1
@@ -1602,7 +1602,7 @@
     try { document.body.classList.toggle('vw-now', view === 'now'); document.body.classList.toggle('vw-wide', view === 'lab'); } catch (e) { }   // side-nx-v1 (Fable round 2): 홈 already shows the next match in its first card, the side card hides there
     try { var bv = $('view-' + view); if (bv && bv.firstElementChild) balanceCols(bv); setTimeout(function () { try { if (state.view === view) balanceCols($('view-' + view)); } catch (e) { } }, 1200); } catch (e) { }
     navMark(view);
-    if(!/^(now|insights|leaders|lobby|analysis|matches|trend|comps|review|office)$/.test(view)) open642('sq642',view);
+    if(!/^(now|insights|leaders|duo|lobby|analysis|matches|trend|comps|review|office)$/.test(view)) open642('sq642',view);
     try { if (REC_VIEWS) recChip(); } catch (e) { }   // rec-link-v1
     if (view === 'recap') { try { rcFit(); } catch (e) { } }
     try { navFold(true); } catch (e) { }
@@ -1669,6 +1669,19 @@
   function renderLeaders(d) { open642('data642','leaders'); }
   function renderAnalysis(d) { open642('match642','analysis'); }
   function renderTrend(d) { open642('match642','trend'); }
+  function renderDuo() {
+    var box = $('view-duo');
+    function visible() { return box && state.view === 'duo' && state.data && v6On() && !isOverlay && !isMini; }
+    function fail() { if (visible()) box.innerHTML = '<div class="card">화면을 읽지 못했어요. <button data-nav="duo">다시 열기</button></div>'; }
+    if (!visible()) return;
+    if (!box.firstChild) box.innerHTML = '<div class="card">출전 기록을 살펴보고 있어요.</div>';
+    loadMod('recq', function () {
+      if (visible()) loadMod('duo', function () {
+        if (!visible()) return;
+        try { window.YG.mods.duo.render(state.data, box); } catch (e) { modDiag('duo', e); fail(); }
+      }, fail);
+    }, fail);
+  }
   function open642(module,view) {
     if (!v6On() || isOverlay || isMini || !state.data || state.view!==view) return;
     var root=$('view-'+view);
@@ -1684,7 +1697,7 @@
       try { if(!api) return fail(); api.render(view,state.data); } catch(e){modDiag(module,e);fail();}
     },fail);
   }
-  function viewRenderers() { return [['office',renderOffice,'감독실을'],['insights',renderInsights,'분석실을'],['leaders',renderLeaders,'리그 TOP을'],['analysis',renderAnalysis,'경기 분석을'],['trend',renderTrend,'시즌 흐름을'],['now', renderNow, '현황을'], ['game', renderGame, '경기 화면을'], ['predict', renderPredict, '예측을'], ['squad', renderSquad, '스쿼드를'], ['stats', renderStatsRoom, '선수 기록을'],
+  function viewRenderers() { return [['office',renderOffice,'감독실을'],['insights',renderInsights,'분석실을'],['leaders',renderLeaders,'리그 TOP을'],['duo',renderDuo,'함께 뛰면을'],['analysis',renderAnalysis,'경기 분석을'],['trend',renderTrend,'시즌 흐름을'],['now', renderNow, '현황을'], ['game', renderGame, '경기 화면을'], ['predict', renderPredict, '예측을'], ['squad', renderSquad, '스쿼드를'], ['stats', renderStatsRoom, '선수 기록을'],
       ['records', renderRecords, '기록을'], ['market', renderMarket, '이적 정보를'], ['nsp', renderNsp, '보강 계획을'], ['comps', renderComps, '참가 대회를'], ['ach', renderAch, '업적을'], ['yach', renderYach, 'Y코인 업적을'], ['stand', renderStand, '가판대를'], ['story', renderStory, '스토리를'], ['diary', renderDiary, '다이어리를'], ['trophy', renderTrophy, '트로피룸을'], ['youth', renderYouth, '유소년 정보를'], ['cards', renderCards, '카드를'], ['deck', renderDeck, '시즌 덱을'], ['lab', renderLab, 'Data Lab을'], ['fans', renderFans, '팬 투표를'], ['club', renderClub, '기자회견을'], ['desk', renderDesk, '영입 데스크를'], ['tactic', renderTactic, '전술 연구실을'], ['bingo', renderBingo, '시즌 빙고를'], ['mcard', renderMcard, '감독 커리어를'], ['scout', renderScout, '스카우팅을'], ['matches', renderMatches, '지난 경기 기록을'], ['training', renderTraining, '훈련 정보를'], ['recap', renderRecap, '결산 공유하기를'], ['rival', renderRival, '라이벌을'], ['lobby', renderLobby, '기록실을'], ['review', renderReview, '시즌 결산을']]; }
   // Draws one screen that new data arrived for while it was hidden.
   var SW_LIVE = { game: 1, now: 1, predict: 1, review: 1 };
@@ -1881,7 +1894,7 @@
       // A note being typed is not wiped by new data: that tab is drawn again next time.
       var typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName) && document.activeElement.value && $('view-' + t[0]).contains(document.activeElement);
       if (typing && !(t[0] === 'scout' && state.scTab === 'evidence')) return;
-      try { var bv0 = $('view-' + t[0]); if (bv0) bv0._yagobiSame = false; t[1](d); if(!/^(now|insights|leaders|lobby|analysis|matches|trend|comps|review|office)$/.test(t[0])&&window.YG.mods.sq642)open642('sq642',t[0]); if (!(first && t[0]==='now') && !(bv0 && bv0._yagobiSame && state.bcWH === window.innerWidth + 'x' + window.innerHeight)) balanceCols(bv0); state.bcWH = window.innerWidth + 'x' + window.innerHeight; }   // clk-only-v1: an unchanged page is not measured again
+      try { var bv0 = $('view-' + t[0]); if (bv0) bv0._yagobiSame = false; t[1](d); if(!/^(now|insights|leaders|duo|lobby|analysis|matches|trend|comps|review|office)$/.test(t[0])&&window.YG.mods.sq642)open642('sq642',t[0]); if (!(first && t[0]==='now') && !(bv0 && bv0._yagobiSame && state.bcWH === window.innerWidth + 'x' + window.innerHeight)) balanceCols(bv0); state.bcWH = window.innerWidth + 'x' + window.innerHeight; }   // clk-only-v1: an unchanged page is not measured again
       catch (e) {
         $('view-' + t[0]).innerHTML = '<div class="card"><p class="empty">' + t[2] + ' 그리지 못했어요. 잠시 뒤 자동으로 다시 시도해요.</p></div>';
         if (window.console) console.error('Yagobi', t[0], e);
