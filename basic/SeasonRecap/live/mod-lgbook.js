@@ -153,7 +153,7 @@
   }
   function rowsOf(d, div) {
     var b = book(d), Yn = yearOf(d.season), ys = {}; (b.H[div] || []).forEach(function (h) { if (h[0] < Yn) ys[h[0]] = 1; }); b.S.forEach(function (s) { if (s.div === div && s.y < Yn) ys[s.y] = 1; });
-    return Object.keys(ys).map(Number).sort(function (a, z) { return z - a; }).map(function (y) { return { y: y, win: champ(b, y, div), s: find(b, y, div), us: ourPlace(d, b, y, div) }; });
+    return Object.keys(ys).map(Number).sort(function (a, z) { return z - a; }).map(function (y) { var w = champ(b, y, div), us = ourPlace(d, b, y, div); return { y: y, win: w, s: find(b, y, div), us: us.dim && w && same(w, d.club) ? { t: '1위' } : us }; });
   }
   function club(d, team) {
     var all = clubYears(d, team), Yn = yearOf(d.season), L = all.filter(function (x) { return x.y >= Yn - 3; }), r = nowRow(d, team);
@@ -176,7 +176,7 @@
     var foot = R.length ? '<div class="lgk-f"><span>' + (own ? '시즌을 누르면 최종 순위표와 승격, 강등 팀이 열려요.' : '우승팀은 FM에 남은 목록이에요. 순위표와 득점왕은 이번 시즌부터 쌓여요.') + '</span>' + (R.length > cut.length || UI.all && R.length > SHOW ? '<button type="button" class="ghost sm" data-lgball="1">' + (UI.all ? '최근만 보기' : '전체 ' + R.length + '시즌 보기') + '</button>' : '') + '</div>' : '';
     var say = opp ? line(d, opp) : '', names = []; (d.table || []).forEach(function (r) { if (r.team && names.indexOf(r.team) < 0) names.push(r.team); }); if (team && names.indexOf(team) < 0) names.unshift(team);
     var right = (team ? '<div class="card lgk-card"><h3>팀 이야기<small>지난 3시즌</small></h3>' + (names.length > 1 ? '<label class="lgk-pick"><span>팀</span><select data-lgbsel="1">' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === team ? ' selected' : '') + '>' + esc(cn(n)) + (same(n, opp) ? ' (다음 상대)' : '') + '</option>'; }).join('') + '</select></label>' : '') + club(d, team) + '</div>' : '')
-      + (opp ? '<div class="card lgk-card"><h3>다음 경기<small>' + esc(cn(opp)) + ' ' + (g.home ? '홈' : '원정') + '</small></h3><div class="lgk-say"><b>비서</b><p>' + esc(say || '아직 꺼낼 만한 지난 이야기가 없어요.') + (say ? '<small>경기 날 화면, 신문, 채팅에서도 같은 이야기를 써요.</small>' : '') + '</p></div></div>' : '');
+      + (say ? '<div class="card lgk-card"><h3>다음 경기<small>' + esc(cn(opp)) + ' ' + (g.home ? '홈' : '원정') + '</small></h3><div class="lgk-say"><b>비서</b><p>' + esc(say) + '<small>경기 날 화면, 신문, 채팅에서도 같은 이야기를 써요.</small>' + '</p></div></div>' : '');
     return '<div class="lgk-l"><div class="card lgk-card"><h3>리그 연감<small>' + esc(div) + '</small></h3>' + tabs + tab + foot + '</div></div><div class="lgk-r">' + right + '</div>';
   }
   function html(d) { css(); setTimeout(function () { ask(d); }, 0); return '<div class="lgk-w"><div class="lgk" id="lgk-root">' + body(d) + '</div></div>'; }
