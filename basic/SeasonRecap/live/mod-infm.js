@@ -2996,6 +2996,7 @@
     for (var i = 0; i < tok.length; i++) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
+      if (m[1] === 'ovgoal' && m[2] === 'sea' && /^s\d\d$/.test(out.goal)) continue;   // CSS alias must not erase the season on the goal ribbon
       var slot = styleSlots[m[1]], own = one(m[1], m[2]); if (own) { out[slot] = own; continue; }
       var id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
       if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/.test(id) ||

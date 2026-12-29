@@ -3990,13 +3990,24 @@
   // v522 audit (jacob "별 차이가 없어"): a pack's chips look like its tier, so a 전설 pack is not the same orange pill as a 일반 one
   var EMO_T = null; function emoTier(e) { if (!EMO_T) { EMO_T = {}; var g = shCat('emote'); (g ? g.items : []).forEach(function (it) { var t = tierFor(it[6] || it[2])[1]; [].concat(it[3] || []).forEach(function (x) { EMO_T[x] = t; }); }); } return EMO_T[e] || 'c'; }
   function shEmoHtml(e) { var p = String(e).split(' '); return '<i class="fc-emo emo-' + emoTier(e) + '"><u>' + p[0] + '</u>' + esc((C && C.ctx ? C.ctx.cs : '') + ' ' + (p.slice(1).join(' '))) + '</i>'; }
-  // emo-fit-v1 (jacob 12-28 card '여섯 가지 전부'): a bought emote only on a cheer it goes with (our goal, a chance, a win), never on a bare '1111', a question or a sigh,
-  //   small and without the pill or the club's name, and only where the row has room for it
-  var EMO_OK = { goal: /골|득점|해트|가즈아|함성|반짝|폭풍|번개|불꽃|폭죽|GOAT|전설|팝콘|머플러|응원|우리 동네/i, bigU: /가즈아|함성|압박|역습|번개|폭풍|응원|들린다|끝까지/, ftW: /승|축배|왕조|GOAT|전설|메달|트로피|우승|머플러|응원|우리 동네/i }, EMO_NO = /탈출|침대|버스|교체|수읽기|클린|해트|연승/, EMO_P = { goal: 0.3, bigU: 0.14, ftW: 0.28 };
+  // emo-fit-v1: context and width gates also apply to paid packs.
+  var EMO_OK = { goal: /골|득점|해트|가즈아|함성|반짝|폭풍|번개|불꽃|폭죽|GOAT|전설|팝콘|머플러|응원|우리 동네/i, bigU: /수읽기|가즈아|함성|압박|역습|번개|폭풍|응원|들린다|끝까지/, ftW: /승|축배|왕조|GOAT|전설|메달|트로피|우승|머플러|응원|우리 동네/i }, EMO_NO = /탈출|침대|버스|교체|수읽기|클린|해트|연승/, EMO_P = { goal: 0.3, bigU: 0.14, ftW: 0.28 };
   function emoFor(sit, tx, who, html) {
-    var re = EMO_OK[sit]; if (!re || !C || !(tx.match(/[가-힣]/g) || []).length || tx.replace(/[^가-힣]/g, '').length < 4 || /[?…ㅠㅜ]|아깝|아까|아쉽|하필|\p{Extended_Pictographic}/u.test(tx + who.nick) || /\p{Extended_Pictographic}\s*$/u.test(html || '') || !chance(EMO_P[sit])) return [];
-    var all = shEmotes(); if (!all.length) return []; var room = 33 - tx.length - String(who.nick || '').length * 0.85, wide = function (e) { return String(e).length * 0.75 + 1 <= room; }, hat = sit === 'goal' && C.snap && C.snap.scorerOK && (C.snap.men || []).some(function (p) { return p && last(p.name) === C.snap.g && +p.goals >= 3; });
-    var ok = all.filter(function (e) { return wide(e) && (/해트/.test(e) ? hat : re.test(e)); }); return ok.length ? ok : sit === 'bigU' ? [] : all.filter(function (e) { return wide(e) && !EMO_NO.test(e); });
+    var re = EMO_OK[sit]; if (!re || !C || tx.replace(/[^가-힣]/g, '').length < 4 || /[?…ㅠㅜ]|아깝|아까|아쉽|하필|\p{Extended_Pictographic}/u.test(tx + who.nick) || /\p{Extended_Pictographic}\s*$/u.test(html || '') || !chance(EMO_P[sit])) return [];
+    const all=shEmotes(), room=33-tx.length-String(who.nick||'').length*.85;
+    const wide=e=>String(e).length*.75+1<=room, s=C.snap;
+    const ok=all.filter(e=>{
+      if(!wide(e))return false;
+      if(/교체 적중/.test(e)){
+        if(sit!=='goal'||!s?.scorerOK||!s.t3Scorer)return false;
+        const m=(s.men||[]).filter(p=>p?.name===s.t3Scorer);
+        return m.length===1&&m[0].on>0;
+      }
+      if(/클린시트/.test(e))return sit==='ftW'&&s?.scoreOK&&s.ts===0;
+      if(/해트/.test(e))return sit==='goal'&&s?.scorerOK&&(s.men||[]).some(p=>p&&last(p.name)===s.g&&+p.goals>=3);
+      return re.test(e);
+    });
+    return ok.length||sit==='bigU'?ok:all.filter(e=>wide(e)&&!EMO_NO.test(e));
   }
   function shEmoSay(e) { var p = String(e).split(' '); return ' <i class="fc-emo fc-ems emo-' + emoTier(e) + '"><u>' + p[0] + '</u>' + esc(p.slice(1).join(' ')) + '</i>'; }
   // the skins are classes on <body>; the rules only match inside the 경기 중 screen
@@ -4111,7 +4122,7 @@
   function shApply() {
     var b = document.body; if (!b || !FC) return; compOwn();
     var ovChanged = false, worn = shop(), eq = worn && worn.eq || {};
-    // A refunded bundle can leave references to its pieces in older presets. Never mirror them.
+    if (eq.engr && eq.engr !== 'base') shExt('engr', worn.engr || null);
     if (!IS_OV) Object.keys(eq).forEach(function (c) {
       if (ysItem(c, eq[c]) && !shOwn(c, eq[c])) eq[c] = 'base';
     });
