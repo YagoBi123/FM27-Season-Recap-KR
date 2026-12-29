@@ -2453,6 +2453,7 @@ body.v6 .in-row>b{white-space:nowrap!important;overflow:hidden;text-overflow:ell
 body.v6 .bm-kind{color:var(--on-acc,#0b1020)!important}
 body.v6 :is(.mompop,.scb-box) .cb-kicker,html[data-theme=light] .st-ov .sv-nav button[aria-current="page"]{color:var(--ink)!important}
 #view-review#view-review .da-hero.dh-club{grid-template-columns:auto fit-content(48%) minmax(0,1fr)}
+#view-review#view-review .dh-club .dh-t{container-type:normal}#view-review#view-review .dh-club .dh-t h2{font-size:clamp(17px,1.55vw,2em)}
 #view-review#view-review .dh-club .dh-stand{flex:0 1 auto;min-width:0}
 #view-review#view-review .dh-club .dh-stand svg{flex:0 1 auto;min-width:0}
 #view-review#view-review .dh-club .dh-stand>div{flex:none}
