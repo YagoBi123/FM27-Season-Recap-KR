@@ -477,12 +477,12 @@
     var res = RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', v = GD_Y[res] * CUR.per;
     g.r.push({ id: C.id, o: C.ctx.os, w: res, v: GD_Y[res] }); sh.earned += v; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + v; sh.last.gd = { n: g.who, k: g.k, v: GD_Y[res], end: g.r.length === 5 ? 1 : 0 };
   }
-  function shMerge(SH, SK) { if (!FC || FC_HOLD || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
+  function shMerge(SH, SK, ackText) { if (!FC || FC_HOLD || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     // coin-2win-v4: this window owns the store and the row is no longer the one it wrote → the other window saved on top of ours while the disk was still busy
     if (FC_Q && FC_Q.key === SK && FC_Q.raw && !FC_Q.failed && Y.records.get(SK) !== FC_Q.raw && Y.records.get(SK) != null) { FC_B = FC_Q.next; FC_Q = null; }
     // get() returns our speculative snapshot while the store is writing it.
     if (FC_Q && FC_Q.key === SK && (!FC_Q.failed || FC_Q.raw && Y.records.get(SK) === FC_Q.raw)) return;
-    try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
+    try { var O = ackText?JSON.parse(ackText):Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
       if (os && ms && FC_B) {
         // If the reply went missing, subtract this chat's already published part.
         var ack = fcReceipt(os);
@@ -500,11 +500,12 @@
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
         // on top of the newer copy (before: spent was copied and earned kept → a win paid by the other window could be saved over)
         var dE = FC_B ? (ms.earned || 0) - FC_B.e : null, dS = FC_B ? (ms.spent || 0) - FC_B.s : null;
-        if ((os.rev || 0) > (ms.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
+        if ((os.rev || 0) > (ms.rev || 0)) SHOP_MERGE.concat(['betLog','ttLog']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
       }
       if (os && os.goods && FC.shop) FC.shop.goods = gdJoin(mg, os.goods); } catch (e) { } }
   var YB_MERGE = ['ybB', 'ybN', 'ybNL', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
+  var SHOP_MERGE = YB_MERGE.concat('own eq paid wish snd bet toto ttW ttPin ttFree ttSt ttSE x3 ret3 ret4 ret8 rfd rlog lvx looks tried shop2Deal shop2Off shop2Links shop2ToneBefore wtMirror shop2Trim shop2Detached dex rev'.split(' '));
   function fcSave(force) { if (!FC || !FC_KEY || FC_HOLD) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
     // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
@@ -529,15 +530,18 @@
   // coin-2win-v6 (found by GPT): the bets settled with the match are paid by both windows too. yb = [winnings, stake given back], kept next to the pay in last,
   //   so the window that comes second takes off only what the first one really paid. Nothing is saved or merged in between: the pay and its bets go out as one.
   var FC_HOLD = 0;
-  function fcBets(sn) {
-    var s = shop(), P = FC_PAY && s.last && s.last.at === FC_PAY.at ? FC_PAY : null, w = s.ybE || 0, x = s.spent || 0;
-    FC_HOLD = 1; try { predSettle(sn); } catch (e) { Y.diag('fanchat', e); } finally { FC_HOLD = 0; }
+  // v7: include the hidden prizes paid at the whistle (nil) or by the prediction (oracle) in the same winnings.
+  function fcBets(sn, fr) {
+    var s = shop(), P = FC_PAY && s.last && s.last.at === FC_PAY.at ? FC_PAY : null, w = s.earned || 0, x = s.spent || 0;
+    FC_HOLD = 1;
+    try { if (!fr) { var dU = sn.us - sn.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && sn.us >= 3) achHidden('crazy'); if (!dU && !sn.us && (sn.min || 0) >= 85) achHidden('nil'); fhSave(sn, featCheck(sn)); } } catch (e) { }
+    try { predSettle(sn); } catch (e) { Y.diag('fanchat', e); } finally { FC_HOLD = 0; }
     if (!P || FC.shop !== s) return;
-    P.yb = s.last.yb = [Math.max(0, (s.ybE || 0) - w), Math.max(0, x - (s.spent || 0))];
+    P.yb = s.last.yb = [Math.max(0, (s.earned || 0) - w), Math.max(0, x - (s.spent || 0))];
     if (FC_B) P.p = FC_B.coin[1] + (s.earned || 0) - FC_B.e;
   }
   function fcReceipt(s) {
-    return (s._coins || []).find(function (c) { return c[0] === FC_WRITER; }) || [FC_WRITER, 0, 0];
+    return s._coins?.find(c=>c[0]===FC_WRITER)||[FC_WRITER,0,0];
   }
   function fcWrite(key, row) {
     var R = Y.records, q = { key:key }, s = key === SHOP_ALL ? row : row.shop, next = fcSnap(s), B = FC_B;
@@ -546,10 +550,11 @@
     if (R.wallet && next && B) {
       next.coin = [FC_WRITER, B.coin[1] + next.e - B.e, B.coin[2] + next.s - B.s, ++FC_SEQ, B.coin[1], B.coin[2],
         FC_PAY && s.last && s.last.at === FC_PAY.at && B.la !== FC_PAY.at ? [FC_PAY.id, FC_PAY.p, FC_PAY.e].concat(FC_PAY.yb) : 0];   // the main window may have paid this match already
-      if (!R.wallet(key, JSON.stringify(row), next.coin, function (ok) {
+      if (!R.wallet(key, JSON.stringify(row), next.coin, (ok,text) => {
         if (FC_Q !== q) return;
         if (!ok) { q.failed = true; return; }
-        FC_Q = null; FC_B = next; shMerge();
+        // The ACK can precede localStorage propagation.
+        FC_Q=null;FC_B=next;shMerge(null,null,text);
       })) return false;
       FC_Q = q; return true;
     } else if (Y.saveJson(key, row) === false) return false;
@@ -574,7 +579,7 @@
     var dAp = Math.max(0, (MA.paid || 0) - B.ap - dup), dE = (ms.earned || 0) - B.e - dup, dS = (ms.spent || 0) - B.s;
     N.earned = (N.earned || 0) + dE; N.spent = Math.max(0, (N.spent || 0) + dS); NA.paid = (NA.paid || 0) + dAp;
     Object.keys(ms.pot || {}).forEach(function (k) { var d = (ms.pot[k] || 0) - (B.pot[k] || 0); if (d > 0) { N.pot = N.pot || {}; N.pot[k] = (N.pot[k] || 0) + d; } });
-    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
+    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) SHOP_MERGE.forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
     if (ms.ttLog && ms.ttLog.length) { var TL = (N.ttLog || []).slice(), tk = {}; TL.forEach(function (q) { if (q) tk[q.id + '|' + (q.at || 0)] = 1; }); ms.ttLog.forEach(function (q) { if (q && !tk[q.id + '|' + (q.at || 0)]) TL.push(q); }); TL.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); N.ttLog = TL.slice(0, 100); }   // both windows' slips
     FC.shop = N; fcBase(os);   // coin-2win-v2: a merge that is not saved at once (the shop only opened) must not count the other window's pay as this window's own the next time
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
@@ -2078,23 +2083,30 @@
     if (Y.said7) {
       try { Y.said7.tick(d); } catch (e) { Y.diag('fanchat.said7', e); }
     }
-    else if (IS_OV && !relayAsked7 && Y.loadMod && d && d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) {
+    else if (IS_OV && !relayAsked7 && Y.loadMod && d?.liveMatch?.match?.live) {
       relayAsked7 = true;
       Y.loadMod('relay', null, function () { relayAsked7 = false; });
     }
-    if (!IS_OV && d && !document.hidden && Y.mods && Y.mods.shopx && Y.mods.shopx.pulse) Y.mods.shopx.pulse(d);
     if (!IS_OV && Y.mods) {
-      if (Y.mods.shop10 && Y.mods.shop10.pulse) Y.mods.shop10.pulse();
-      if (Y.mods.shoplv && Y.mods.shoplv.pulse) Y.mods.shoplv.pulse();
+      if (d && !document.hidden) Y.mods.shopx?.pulse?.(d);
+      Y.mods.shop10?.pulse?.();
+      Y.mods.shoplv?.pulse?.();
     }
     try { turnTick(d); } catch (e) { }   // goal-turn-v1
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
     if (shPaperDay !== null) shPaperDate(d);
     try { ttTick(d); } catch (e) { }   // 🎫 YagoBet: the other games' results, also after our match
     try { ybFloor(d); } catch (e) { }   // yb-nolimit-v1: a dry wallet is topped up once a game day
-    try { var YX0 = Y.mods && Y.mods.ybx; if (YX0) YX0.tick(d); } catch (e) { Y.diag('ybx', e); }
+    try { Y.mods?.ybx?.tick(d); } catch (e) { Y.diag('ybx', e); }
     try { ybDoor(d); } catch (e) { Y.diag('ybdoor', e); }   // yb-door-v1   // yb-up-v1: 조합 · 다음 골 · 스코어 6 (mod-ybx.js)
-    if (!m || !m.live) { genFixPay(d); aiPre(d); if (C && !C.over && C.prev) finish(d, m); if (C && C.waitPk && (!TIMER || LEAD)) resolvePk(d); if (C && C.qf) qfTry(d); if (C && C.over) bfAfter(d,m); return; }
+    if (!m?.live) {
+      genFixPay(d); aiPre(d);
+      if (C?.prev && !C.over) finish(d,m);
+      if (C?.waitPk && (!TIMER || LEAD)) resolvePk(d);
+      if (C?.qf) qfTry(d);
+      if (C?.over) { reportPay(d); bfAfter(d,m); }
+      return;
+    }
     if (!c.on) return;
     matchBooks(m);
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
@@ -2172,7 +2184,7 @@
       (ph === 'live' && s.min >= 90 && s.min < 100 && !level && now - P.ckAt > 12000))) end(s);
     if (C.over || C.so) {
       if (C.waitPk) resolvePk(d);
-      if (C.over) bfAfter(d,m);
+      if (C.over) { reportPay(d,m); bfAfter(d,m); }
       P.us = s.us; P.ts = s.ts; P.min = s.min; return;
     }
     // talk2: the shared snapshot already carries the released score.
@@ -2442,6 +2454,15 @@
     fcLog('quick: settled ' + C.id + ' ' + s.us + '-' + s.ts + ' donSum ' + (C.donSum || 0)); fcSave(true); stSave(true);
   }
   function fcLog(t) { try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[fanchat] ' + t }).catch(function () { }); } catch (e) { } }
+  // solo-v2: navigation cancels the 5 s retry. Accept a final report or a confirmed league whistle, never an unresolved shoot-out.
+  function reportPay(d,m=d?.lastMatch) {
+    const s = C.snap;
+    if (C.settled || C.lost || C.qf || C.waitPk || (TIMER && !LEAD) || !s?.scoreOK || s.min < 85 ||
+        !m?.done || m.live && (s.min < 90 || s.cup || s.so || !FULL.test(s.per)) ||
+        C.ctx.fk !== FC_KEY || FC_KEY !== fcKeyOf(d) || [m.date,m.home,m.away].join('|') !== C.id ||
+        !t2Score(m.hs) || !t2Score(m.as) || +m.hs !== (s.mh ? s.us : s.ts) || +m.as !== (s.mh ? s.ts : s.us)) return;
+    econSettle(s);
+  }
   function finish(d, m) {
     if (TIMER && !LEAD) { if (C) C.over = true; return; }
     if (C) {
@@ -2467,21 +2488,32 @@
   // jacob ("채팅이 리셋하는 경우들이 있다"): Yagobi reloads its page now and then (F5, an update). The match's chat is
   // kept in the browser and picked up again, so the same people carry on instead of a fresh room "joining at 70'".
   var ST_KEY = 'yagobi.fcstate', ST_AT = 0;
+  const ST_ZERO = 'so pso mid donSum settled dqN dqSum dqC dqBig dqAt dpSaid'.split(' '), ST_FLAG = 'pkQuiet waitPk over'.split(' ');
+  const ST_KEYS = ST_ZERO.concat(ST_FLAG,'ftKind overAt post dons hl fl banned total prev seen mood hype viewers vBase pred predP econ entered evd pxd dqPg'.split(' '));
+  function stMsg(x) { var o = { html: x.html, at: x.at, t: x.t, id: x.id }; if (x.qa) o.qa = x.qa; if (x.rid) o.rid = x.rid; if (x.sys) o.sys = x.sys; if (x.dq) { o.dq = x.dq; if (x.am) { o.am = x.am; o.yt = x.yt; } if (x.rg) o.rg = x.rg; } if (x.blk) o.blk = x.blk; if (x.sub) o.sub = x.sub; if (x.px) o.px = x.px; if (x.re) o.re = x.re; return o; }
   function stSave(force) {
     if (!C || !C.prev || (TIMER && !LEAD)) return; var now = Date.now(); if (!force && now - ST_AT < 2500) return; ST_AT = now;
-    var R = C.roster.map(function (w) { return { per: w.per, nick: w.nick, sub: w.sub || 0, w: w.w || 1, staff: w.staff || undefined, mutedTill: w.mutedTill || undefined, ip: w.ip || undefined, cc: w.cc || undefined }; }), ix = {};
-    C.roster.forEach(function (w, i) { ix[w.nick + '|' + (w.staff || '')] = i; });
-    try { Y.saveJson(ST_KEY, { id: C.id, at: now, roster: R, msgs: C.msgs.slice(-60).map(function (x) { var o = { html: x.html, at: x.at, t: x.t, id: x.id }; if (x.qa) o.qa = x.qa; if (x.rid) o.rid = x.rid; if (x.sys) o.sys = x.sys; if (x.dq) { o.dq = x.dq; if (x.am) { o.am = x.am; o.yt = x.yt; } if (x.rg) o.rg = x.rg; } if (x.blk) o.blk = x.blk; if (x.sub) o.sub = x.sub; if (x.px) o.px = x.px; if (x.re) o.re = x.re; if (x.who) { var wi = C.roster.indexOf(x.who); o.w = wi >= 0 ? wi : ix[x.who.nick + '|' + (x.who.staff || '')]; } return o; }), ccNick: C.ccNick || '',
+    const ix = {}, R = C.roster.map(({per,nick,sub,w,staff,mutedTill,ip,cc}, i) => {
+      ix[nick + '|' + (staff || '')] = i;
+      return {per,nick,sub:sub||0,w:w||1,staff:staff||undefined,mutedTill:mutedTill||undefined,ip:ip||undefined,cc:cc||undefined};
+    });
+    try { const v = { id: C.id, at: now, roster: R, msgs: C.msgs.slice(-60).map(function (x) { var o = stMsg(x); if (x.who) { var wi = C.roster.indexOf(x.who); o.w = wi >= 0 ? wi : ix[x.who.nick + '|' + (x.who.staff || '')]; } return o; }), ccNick: C.ccNick || '',
       tick: C.tick, tkOpen: C.tkOpen,
-      so: C.so || 0, pso: C.pso || 0, pkQuiet: !!C.pkQuiet, ftKind: C.ftKind, waitPk: !!C.waitPk, overAt: C.overAt, post: C.post,
-      dons: C.dons, hl: C.hl, fl: C.fl, banned: C.banned, total: C.total, prev: C.prev, seen: C.seen, mood: C.mood, hype: C.hype, viewers: C.viewers, vBase: C.vBase, pred: C.pred, predP: C.predP, mid: C.mid || 0, over: !!C.over, econ: C.econ, donSum: C.donSum || 0, settled: C.settled || 0, entered: C.entered || {}, evd: C.evd || undefined, pxd: C.pxd || undefined, dqN: C.dqN || 0, dqSum: C.dqSum || 0, dqC: C.dqC || 0, dqPg: C.dqPg || undefined, dqBig: C.dqBig || 0, dqAt: C.dqAt || 0, dpSaid: C.dpSaid || 0, ctx: { momOf: C.ctx.momOf } }); } catch (e) { }
+      ctx: { fk: C.ctx.fk, momOf: C.ctx.momOf } };
+      for (const k of ST_KEYS) v[k] = C[k];
+      for (const k of ST_ZERO) v[k] ||= 0;
+      for (const k of ST_FLAG) v[k] = !!v[k];
+      v.entered ||= {}; v.evd ||= undefined; v.pxd ||= undefined; v.dqPg ||= undefined;
+      Y.saveJson(ST_KEY,v);
+    } catch (e) { }
   }
-  function stLoad(id) { var R = Y.loadJson(ST_KEY, null); return R && R.id === id && Date.now() - (R.at || 0) < 30 * 60000 && R.roster && R.roster.length ? R : null; }
+  function stLoad(id) { const R = Y.loadJson(ST_KEY,null); return R?.id === id && R?.ctx?.fk === fcKeyOf(Y.state?.data) && Date.now()-R.at < 1800000 && R.roster?.length ? R : null; }
   function stApply(R) {
     var beforeAsk = C.prev && C.prev.coAsk;
     if (beforeAsk && !sameAsk(beforeAsk, R.prev && R.prev.coAsk)) unlinkAsk(beforeAsk);
-    C.roster = R.roster; C.ccNick = R.ccNick || ''; C.msgs = (R.msgs || []).map(function (o) { var x = { html: o.html, at: o.at, t: o.t, id: o.id }; if (o.qa) x.qa = o.qa; if (o.rid) x.rid = o.rid; if (o.sys) x.sys = o.sys; if (o.dq) { x.dq = o.dq; if (o.am) { x.am = o.am; x.yt = o.yt; } if (o.rg) x.rg = o.rg; } if (o.blk) x.blk = o.blk; if (o.sub) x.sub = o.sub; if (o.px) x.px = o.px; if (o.re) x.re = o.re; if (o.w != null && R.roster[o.w]) x.who = R.roster[o.w]; return x; }).filter(function (x) { return x.sys || x.who; });
-    ['so', 'pso', 'pkQuiet', 'ftKind', 'waitPk', 'overAt', 'post', 'dons', 'hl', 'fl', 'banned', 'total', 'prev', 'seen', 'mood', 'hype', 'viewers', 'vBase', 'pred', 'predP', 'mid', 'over', 'econ', 'donSum', 'settled', 'entered', 'evd', 'pxd', 'dqN', 'dqSum', 'dqC', 'dqPg', 'dqBig', 'dqAt', 'dpSaid'].forEach(function (k) { if (R[k] != null) C[k] = R[k]; });
+    C.roster = R.roster; C.ccNick = R.ccNick || '';
+    C.msgs = (R.msgs || []).map(o => { const x = stMsg(o); if (o.w != null && R.roster[o.w]) x.who = R.roster[o.w]; return x; }).filter(x => x.sys || x.who);
+    for (const k of ST_KEYS) if (R[k] != null) C[k] = R[k];
     if (tickMode()) C.msgs = C.msgs.filter(tickKeepRow);
     tickReset(tickMode() && Array.isArray(R.tick) ? R.tick : [], R.tkOpen);
     if (C.prev && C.prev.bf) C.stake = C.prev.bf.stake || null;
@@ -2493,7 +2525,7 @@
       var goal = C.prev && C.prev.fanGoals && C.prev.fanGoals[sync.slot];
       if (sync.at >= R.at || (goal && !goal.cut && goal.meta && goal.meta.at <= sync.at)) cancelGoal(sync.m,sync.ours,sync.us,sync.ts);
     }
-    if (C.prev) C.prev.ckAt = Date.now(); if (R.ctx && R.ctx.momOf) C.ctx.momOf = R.ctx.momOf; C.restored = 1;
+    if (C.prev) C.prev.ckAt = Date.now(); if (R.ctx?.momOf) C.ctx.momOf = R.ctx.momOf; C.restored = 1;
   }
 
   // ── the clock that lets lines out one by one ──
@@ -2531,20 +2563,28 @@
   // chat over the game went quiet. Both windows can run the chat; one leads at a time and hands the room over through the
   // saved state: the main window leads while it keeps a steady beat, the game-screen panel takes over when it does not.
   var IS_OV = /[?&]overlay=1/.test(location.search), LEAD_K = 'yagobi.fclead', LEAD = false, LEAD_W = 0, BEATS = [];
+  // Two dashboards may briefly both be 'main'. Save even the lines since the last 2.5 s snapshot before yielding.
+  window.addEventListener('pagehide', function () {
+    if (LEAD && Y.loadJson(LEAD_K, null)?.w === FC_WRITER) {
+      if (!C?.syncAt) stSave(true);
+      try { localStorage.removeItem(LEAD_K); } catch (e) { }
+      LEAD = false; LEAD_W = 0;
+    }
+  });
   function leadOk() {
-    var now = Date.now(), me = IS_OV ? 'ov' : 'main', L = Y.loadJson(LEAD_K, null), ok;
+    const now = Date.now(), me = IS_OV ? 'ov' : 'main', L = Y.loadJson(LEAD_K, null);
     if (!IS_OV) { BEATS.push(now); if (BEATS.length > 6) BEATS.shift(); }
-    var steady = !IS_OV && BEATS.length >= 6 && BEATS.every(function (t, i) { return !i || t - BEATS[i - 1] < 1500; });
-    if (!L || L.who === me || now - (L.at || 0) > 4000) ok = true; else ok = !IS_OV && steady;
-    if (!ok && !IS_OV && C && !C.over && C.prev && C.snap && !C.snap.paused) { var Rs = Y.loadJson(ST_KEY, null); if (!Rs || Rs.id !== C.id || Rs.over || now - (Rs.at || 0) > 25000) { if (!C.stTk) { C.stTk = 1; try { fcLog('main takes the room: leader state ' + (Rs ? Math.round((now - (Rs.at || 0)) / 1000) + 's old' : 'missing')); } catch (e) { } } ok = true; } }   // pr122-f
-    if (ok && now - LEAD_W > 900) { LEAD_W = now; try { localStorage.setItem(LEAD_K, JSON.stringify({ who: me, at: now })); } catch (e) { } }
+    const steady = !IS_OV && BEATS.length === 6 && BEATS.every((t,i) => !i || t-BEATS[i-1]<1500);
+    let ok = !L || now - (L.at || 0) > 4000 || (L.who === me ? !L.w || L.w === FC_WRITER : steady);
+    if (!ok && L?.who !== me && !IS_OV && C && !C.over && C.prev && C.snap && !C.snap.paused) { var Rs = Y.loadJson(ST_KEY, null); if (!Rs || Rs.id !== C.id || Rs.over || now - (Rs.at || 0) > 25000) { if (!C.stTk) { C.stTk = 1; try { fcLog('main takes the room: leader state ' + (Rs ? Math.round((now - (Rs.at || 0)) / 1000) + 's old' : 'missing')); } catch (e) { } } ok = true; } }   // pr122-f
+    if (ok && now - LEAD_W > 900) { LEAD_W = now; try { localStorage.setItem(LEAD_K, JSON.stringify({who:me,w:FC_WRITER,at:now})); } catch (e) { } }
     // taking over: give the window that ran the room a moment to save, then pick up its chat and fan club
     if (ok && !LEAD && C) C.syncAt = now + 1200;
     // handing over: save now, so the next window starts from everything said and donated here
     if (!ok && LEAD && now - LEAD_W < 2500) { try { fcSave(true); stSave(true); } catch (e) { } }   // (a window that was held back has nothing newer)
     LEAD = ok; return ok;
   }
-  function leadNow() { var L = Y.loadJson(LEAD_K, null); return !L || L.who === (IS_OV ? 'ov' : 'main') || Date.now() - (L.at || 0) > 4000; }
+  function leadNow() { var L = Y.loadJson(LEAD_K, null); return !L || (L.w ? L.w === FC_WRITER : L.who === (IS_OV ? 'ov' : 'main')) || Date.now() - (L.at || 0) > 4000; }
   var FROZEN = 0;   // tests: a main window held back by the system
   // coach-fan-v1 · Only the room leader can spend an idle slot. We keep the real
   // message ID and the one reaction flag in prev, already carried by stSave/stApply.
@@ -3788,8 +3828,7 @@
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
     try { var aT = achSt(); if (!fr) aT.match = (aT.match || 0) + 1; /* fc-friendly-v1 */ if (!fr) resSync(Y.state && Y.state.data, String(C.id || '').split('|')[0].slice(0, 10)); /* fc-runs-v1 */ if (fr) { } else if (RW(s) > 0) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
-    try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); fhSave(s, featCheck(s)); } } catch (e) { }
-    fcBets(s);
+    fcBets(s, fr);
     try { if (!fr) lvSettled(s, { home: C.home, late: !!C.late, low: C.low || 0 }); } catch (e) { }   // shoplv: 스킨 미션 (lv-lazy-v2: loads the module first when it is not there yet)
     try { var chd = chSettle(s, fr, xr, b6); sh.last.chd = chd; sh.last.chn = FC.ch.subs; if (chd) sys('mod', (chd > 0 ? '📈 구독자 +' : '📉 구독자 ') + chd.toLocaleString('ko-KR') + ' · 지금 ' + FC.ch.subs.toLocaleString('ko-KR') + '명', {}, 9600); } catch (e) { }
     fcSave(true); setTimeout(achCheck, 6000);
@@ -4345,11 +4384,14 @@
   }
   function predOpen() { if (!cfg().pred || noPay() || (C && C.rep)) return false;   /* coin-pm-v1: noPay = a replay or an archived (read-only) save, where a stake would only sit there until the next match refunds it */ return !!(C && !C.over && C.snap && (C.snap.min || 0) <= 10 && !C.snap.us && !C.snap.ts); }   // closes at the first goal too
   function predBet() { var s = shop(); return s && s.bet && C && s.bet.id === C.id ? s.bet : null; }
+  function predOpts(b,U,P,open) {
+    return '<div class="fp-opts">' + ['w', 'd', 'l'].map(function (k) { const on = (b || U).pick === k; return '<button type="button" class="fp-o' + (on ? ' on' : '') + '" data-fcpred="' + k + '"' + (b || !open ? ' disabled' : '') + '><b>' + esc(k === 'w' ? C.ctx.cs + ' 승' : k === 'd' ? '무승부' : C.ctx.os + ' 승') + '</b><em>×' + P.o[k].toFixed(2) + '</em><small>팬 ' + P.poll[k] + '%</small><u style="width:' + P.poll[k] + '%"></u></button>'; }).join('') + '</div>';
+  }
   function predHtml() { if (QUIET) return dpHtml();
     var P = predInfo(); if (!P) return ''; if (P.fr) return '<div class="fc-pred off">🎯 친선 경기는 승부 예측이 없어요</div>';
     var b = predBet(), open = predOpen(), U = C.pp || (C.pp = { pick: '', amt: 0 }), cap = Math.min(U.pick === 'l' ? P.capL : P.cap, shWallet());
     var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + ' · 한도 2배</em>' : '') + '<small>' + (open ? '10분까지 (골 나면 마감)' : '마감') + '</small></div>';
-    var opts = '<div class="fp-opts">' + ['w', 'd', 'l'].map(function (k) { var on = b ? b.pick === k : U.pick === k; return '<button type="button" class="fp-o' + (on ? ' on' : '') + '" data-fcpred="' + k + '"' + (b || !open ? ' disabled' : '') + '><b>' + esc(k === 'w' ? C.ctx.cs + ' 승' : k === 'd' ? '무승부' : C.ctx.os + ' 승') + '</b><em>×' + P.o[k].toFixed(2) + '</em><small>팬 ' + P.poll[k] + '%</small><u style="width:' + P.poll[k] + '%"></u></button>'; }).join('') + '</div>';
+    var opts = predOpts(b,U,P,open);
     if (b) return '<div class="fc-pred">' + hd + opts + '<div class="fp-my">내 예측 <b>' + PRED_L[b.pick] + '</b> · ' + won(b.amt) + ' → 맞히면 <em>' + won(Math.round(b.amt * b.odds / 1000) * 1000) + '</em>' + (open ? '<button type="button" class="ghost" data-fcbetx="1">취소</button>' : '') + '</div></div>';
     if (!open) return '<div class="fc-pred">' + hd + opts + '</div>';
     var chips = [0.25, 0.5, 1].map(function (f) { var v = Math.max(1000, Math.floor(cap * f / 1000) * 1000); return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcamt="' + v + '"' + (cap < 100 ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
@@ -4391,7 +4433,7 @@
     if (C.rep || noPay()) return '<div class="fc-pred off">🎯 ' + (C.rep || repOn() ? '다시 하는 경기는' : '지난 세이브 보기에서는') + ' 승부 예측이 없어요</div>';
     var b = predBet(), open = predOpen(), U = C.pp || (C.pp = { pick: '', amt: 0 }), cap = Math.min(U.pick === 'l' ? P.capL : P.cap, shWallet()), L = plGet(), rk = L ? plRank(L) : null, me = rk ? rk.filter(function (r) { return r.me; })[0] : null;
     var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + '</em>' : '') + (me && L.n ? '<em class="fp-big pl">🏆 리그 ' + me.rank + '위</em>' : '') + '<small>' + (open ? '10분까지 (골 나면 마감)' : '마감') + '</small></div>';
-    var opts = '<div class="fp-opts">' + ['w', 'd', 'l'].map(function (k) { var on = b ? b.pick === k : U.pick === k; return '<button type="button" class="fp-o' + (on ? ' on' : '') + '" data-fcpred="' + k + '"' + (b || !open ? ' disabled' : '') + '><b>' + esc(k === 'w' ? C.ctx.cs + ' 승' : k === 'd' ? '무승부' : C.ctx.os + ' 승') + '</b><em>×' + P.o[k].toFixed(2) + '</em><small>팬 ' + P.poll[k] + '%</small><u style="width:' + P.poll[k] + '%"></u></button>'; }).join('') + '</div>';
+    var opts = predOpts(b,U,P,open);
     var scv = b ? b.sc : U.sc, dis = b || !open ? ' disabled' : '';
     var scr = '<div class="fp-sc"><span>스코어 <small>맞히면 리그 3점 · 승부차기는 무승부</small></span><div><button type="button" data-fcsc="u-"' + dis + '>−</button><b>' + (scv ? scv[0] : '–') + '</b><button type="button" data-fcsc="u+"' + dis + '>+</button><i>:</i><button type="button" data-fcsc="t-"' + dis + '>−</button><b>' + (scv ? scv[1] : '–') + '</b><button type="button" data-fcsc="t+"' + dis + '>+</button></div></div>';
     if (b) return '<div class="fc-pred">' + hd + opts + scr + '<div class="fp-my">내 예측 <b>' + PRED_L[b.pick] + (b.sc ? ' ' + b.sc[0] + '-' + b.sc[1] : '') + '</b> · ' + (b.amt ? won(b.amt) + ' → 맞히면 <em>+' + won(Math.round(b.amt * (b.odds - 1) / 1000) * 1000) + '</em>' : '코인 없이') + (open ? '<button type="button" class="ghost" data-fcbetx="1">취소</button>' : '') + '</div></div>';

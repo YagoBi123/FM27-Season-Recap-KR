@@ -7060,11 +7060,11 @@
     function write(k,s,coin,done) {
       var old = lru.get(k);
       if (old && old.links === false) return false; // history read without the main page is read only
-      if (sending.has(k)) { sending.get(k).s=s; sending.get(k).coin=coin; sending.get(k).done=done; return true; }
+      if(sending.has(k)){Object.assign(sending.get(k),{s,coin,done});return true;}
       if (!coin && old && old.text === s) return true;
       if (!coin && !old) { request(k); return false; }
       // Accepted locally. Keep one latest snapshot; flush reports any rejection.
-      var q = {s:s,coin:coin,done:done}, v = old && old.links;
+      var q={s,coin,done}, v=old?.links;
       sending.set(k,q);
       writing = writing.then(async function () {
         try {
@@ -7075,7 +7075,7 @@
           }
         } catch (e) {
           failed=e; lru.drop(k); sjLog('secondary write failed: '+e.message);
-        } finally { sending.delete(k); if (q.done) q.done(q.ok); }
+        } finally { sending.delete(k); q.done?.(q.ok,x?.s); }
       });
       return true;
     }
