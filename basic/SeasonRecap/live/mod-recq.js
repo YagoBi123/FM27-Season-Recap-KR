@@ -233,4 +233,5 @@
   }
   document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.cc-ov [data-mcsel]'); if (o) setTimeout(() => { const v = document.querySelector('.cc-ov'); if (v) v.remove(); }); });
   Y.mods.recq = { invalidate() { memo.k = ''; }, keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
+  Y.mods.recq.lineup = men;   // Pure reader for just one recorded lineup.
 })();

@@ -1035,6 +1035,23 @@
       if (!H) try { monthTick(d); } catch (e) { diagNote('month ' + e); }
       if (!H) try { youthMatchReport(wprev, d); } catch (e) { }
       if (!H) try { recordMatches(d); } catch (e) { }
+      if (!H && !isHelper && !d.archive && !state.offline && d.club && d.gameDate && !matchOnNow()) try {
+        const r=state.mcS?.list?.[0], t=String(d.gameDate).slice(0,10);
+        if (r?.date && String(r.date).slice(0,10)===t && !r.friendly && !isFriendlyComp(r.comp) && coachOn('app')) {
+          const men=(r.mineHome??(r.home===d.club))?r.hMen:r.aMen;
+          if (men?.length>=11) {
+            const mark=JSON.stringify([careerKey(d,'posfight'),d.club,t,r.id,r.hs,r.as,men.slice(0,11).map(p=>[p?.name,p?.rating,p?.x?.Position,p?.slot])]);
+            if (state.pfSeen!==mark) {
+              state.pfSeen=mark;
+              const retry=()=>{if(state.pfSeen===mark)state.pfSeen='';};
+              loadMod('recq',()=>loadMod('posfight',()=>{
+                if (state.pfSeen===mark && state.data && !matchOnNow() && coachOn('app'))
+                  window.YG.mods.posfight.notice(state.data,text=>coNote('📋','자리 싸움',text,'desk@check'));
+              },retry),retry);
+            }
+          }
+        } else state.pfSeen='';
+      } catch (e) { modDiag('posfight',e); }
       if (!H) try { injTick(d); } catch (e) { }   // next major: 부상 일지
       if (!H) try { if (wprev && d.youth) { var yn = {}; (d.youth.players || []).forEach(function (p) { yn[p.name] = 1; }); var was = {}; (wprev.injuries || []).forEach(function (i) { was[i.player] = 1; });
         var ik = 'yagobi.yinj.' + (d.career || d.club || '') + '|' + (d.season || ''), cnt = loadJson(ik, {}), ch = false;
@@ -16728,6 +16745,8 @@
       if (v6On() && d.seasonComplete) html += '<button type="button" class="md-go6" data-go="nsp">시즌이 끝났어요 · 아래는 이번 시즌 선수단 기준이에요. 떠나는 선수를 뺀 다음 시즌 진단은 보강 계획에서 →</button>';
       // bo-now-v1: the same rows on a pitch, with candidates and 'what if we signed him' → 이적시장 › 여름 계획 › 지금 시즌
       else if (v6On()) html += '<button type="button" class="md-go6" data-go="nsp">같은 진단을 피치로 보고 영입 후보와 비교하기 · 보강 계획 › 지금 시즌 →</button>';
+      if (window.YG.mods.recq) html += modPiece('posfight','desk',[d]);
+      else loadMod('recq',()=>{if (state.view==='desk' && state.data && window.YG.mods.recq) renderDesk(state.data);});
       // plus-v1: 🧱 뎁스 차트 on top (same dkCheck rows); the score list stays one click below
       html += '<div class="cols"><div class="stack">' + modPiece('plus', 'depth', [d]) + '<details class="card dk-diag"><summary><b>🩺 포지션별 진단 · 점수로 보기</b> <small>가장 많이 쓴 포메이션 기준 · 점수 = 주전 평점 45% + 백업 30% + 나이 25%</small></summary>' + C.rows.slice().sort(function (a, b) { return a.score - b.score; }).map(function (r) {
         var st = r.st.map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세' + (p.rating ? ' · ' + num(p.rating, 2) : ''); }).join(', ') || '없음', bk = r.bk.slice(0, 2).map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세'; }).join(', ') || '없음';
