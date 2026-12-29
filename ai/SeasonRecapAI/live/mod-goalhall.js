@@ -142,7 +142,7 @@
     const wall=$('.cg-wall')?.open; $('.gh-r').insertAdjacentHTML('afterbegin',cg.strip(z,S.all)); if(wall)$('.cg-wall').open=true;
     map();
   }
-  const row = g => '<button type="button" class="gh-i" data-ghg="' + e(g.key) + '"' + (S.cur && S.cur.key === g.key ? ' aria-current="true"' : '') + '><i class="gh-p">' + small(g) + '</i>' + face(g, S.d) + '<span><b>' + (g.clubNo ? g.clubNo+'호 · ' : '') + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><small>' + e(g.ast ? '도움 ' + g.ast : score(g)) + '</small></span>' + (g.tag ? '<u' + (g.top ? ' class="on"' : '') + '>' + e(g.tag) + '</u>' : '') + '</button>';
+  const row = g => '<button type="button" class="gh-i" data-ghg="' + e(g.key) + '"' + (S.cur && S.cur.key === g.key ? ' aria-current="true"' : '') + '><i class="gh-p">' + small(g) + '</i>' + face(g, S.d) + '<span><b>' + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><small>' + (g.clubNo ? g.clubNo + '호 · ' : '') + e(g.ast ? '도움 ' + g.ast : score(g)) + '</small></span>' + (g.tag ? '<u' + (g.top ? ' class="on"' : '') + '>' + e(g.tag) + '</u>' : '') + '</button>';
   function map() {
     const box = $('.gh-map'), L = S.show.filter(g => g.w2 && g.w2.who), c = S.cur && S.cur.w2 && S.cur.w2.who ? S.cur : null; box.hidden = !L.length; S.el.classList.toggle('gh-low', !S.all.some(g => g.w2 && g.w2.who)); if (box.hidden) return;
     const deep = Math.max(...L.map(g => g.w2.p[g.w2.p.length - 1][1]));
