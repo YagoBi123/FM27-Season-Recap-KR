@@ -1,0 +1,30 @@
+// node dev/checks/cases/my_match_test.js <live directory>
+// mymatch-v1, scarf-v1: which chosen match may still be shown on the recap's last card, and the home keeps the scarf out of the folded news. No browser, no FM.
+'use strict';
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const read = f => fs.readFileSync(path.join(path.resolve(process.argv[2]), f), 'utf8');
+const app = read('app.js'), head = '  window.YG.storyPick = function (d, p) {', a = app.indexOf(head), b = app.indexOf('\n  };\n', a);
+assert.ok(a > 0 && b > a);
+let saved = {}, reports = [];
+const window = { YG: {} };
+new Function('window', 'loadJson', 'careerKey', 'mcStore', app.slice(a, b + 6))(window, () => saved, () => 'k', () => ({ list: reports }));
+const D = () => ({ career: 'c', club: '우리', season: '2028', gameDate: '2029-05-30', clubJoined: '2028-07-01', fixtures: [{ d: '2029-04-28', o: '상대', h: true, gf: 3, ga: 1, r: 'W', c: '리그' }], recent: [] });
+const P = { w: '2029-04-28', o: '상대', h: true, c: '리그', gf: 3, ga: 1, id: 'm1', at: '2029-05-01' };
+const R = () => ({ id: 'm1', date: '2029-04-28', comp: '리그', home: '우리', away: '상대', hs: 3, as: 1, done: true, season: '2028', ev: [{ k: 'goal', home: true, t: 20, who: '가' }] });
+const pick = (d, p) => window.YG.storyPick(d, p);
+reports = [R()];
+assert.ok(pick(D(), P), 'the match as it was chosen');
+saved = { picks: { [JSON.stringify(['우리', '2028'])]: P } };
+assert.ok(pick(D()), 'read back from the notebook');
+assert.ok(!pick({ ...D(), season: '2029' }), 'another season'); assert.ok(!pick({ ...D(), club: '다른 팀' }), 'another club');
+assert.ok(!pick({ ...D(), gameDate: '2029-04-20' }), 'an older save: the match has not been played yet');
+assert.ok(!pick({ ...D(), clubJoined: '2029-05-10' }), 'before we came to the club');
+reports = [{ ...R(), hs: 2 }]; assert.ok(!pick(D()), 'replayed with another score');
+reports = [{ ...R(), live: true }]; assert.ok(!pick(D()), 'still being played');
+reports = [R(), { ...R(), id: 'm2' }]; assert.ok(!pick(D()), 'two reports of one day');
+reports = []; assert.ok(!pick(D()), 'the report is gone');
+const sig = JSON.stringify([[true, 20, '가', false]]); reports = [R()];
+assert.ok(pick(D(), { ...P, sig })); reports[0].ev[0].who = '나'; assert.ok(!pick(D(), { ...P, sig }), 'other scorers');
+assert.ok(/picks: s\.picks/.test(read('mod-memo.js')), 'the notebook keeps the pick when it saves');
+assert.ok(/\.rr-bar,\.yf'\)/.test(read('mod-rooms.js')), 'the scarf is not folded away on the home');
+console.log('my match: ok');
