@@ -113,7 +113,7 @@
       return '<div style="display:grid;grid-template-columns:30% 1fr 44px;gap:8px;align-items:center;margin:7px 0"><b>'+e(who)+'</b><div style="position:relative;height:18px;background:#8597ad2b;border-radius:4px">'+
         L.map(g=>'<button type="button" aria-label="'+e(who)+' '+g.no+'호" title="'+g.no+'호" style="position:absolute;left:'+((g.no-z.prefix-1)/list.length*99)+'%;width:max(2px,'+(84/list.length)+'%);padding:0;border:0;height:18px;background:'+c+';min-width:0"'+attrs(g)+'></button>').join('')+'</div><b style="text-align:right">'+L.length+'골</b></div>';
     });
-    return '<details class="cg-wall" style="padding:9px 14px;background:#8296ad15;border-radius:12px;overflow-wrap:anywhere;font-size:14px;line-height:1.6"><summary style="cursor:pointer"><b>누가 몇 호를 넣었나</b>'+(list.length?' · 구단 '+z.n+'골':'')+'</summary><div style="font-size:13px">야고비가 본 골부터 세요. 영상이나 사진이 있는 번호를 누르면 열려요.</div>'+
+    return '<details class="cg-wall" style="margin-bottom:8px;padding:9px 14px;background:#8296ad15;border-radius:12px;overflow-wrap:anywhere;font-size:14px;line-height:1.6"><summary style="cursor:pointer"><b>누가 몇 호를 넣었나</b>'+(list.length?' · 구단 '+z.n+'골':'')+'</summary><div style="font-size:13px">야고비가 본 골부터 세요. 영상이나 사진이 있는 번호를 누르면 열려요.</div>'+
       (bars.length?bars.slice(0,4).join('')+(bars.length>4?'<details><summary>다른 득점자 '+(bars.length-4)+'명</summary>'+bars.slice(4).join('')+'</details>':'')+
       '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:12px">'+marks.join('')+'</div>':'')+'</details>';
   }
