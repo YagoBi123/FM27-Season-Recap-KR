@@ -1275,8 +1275,7 @@ body.v6 #view-squad .rcare .rc-l li > span { white-space: normal; overflow: visi
 @media (min-width: 1700px) { .g61-squad .g61-mright .g61-panel:only-child .g61-bars { height: 190px; } }
 /* review7-v3: 경기 중 지금 평점 표 kept its 380px pop-out width and left half of its card empty */
 .view .mtc-c-men yg-pp-four { width: 100%; --pp4w: 100%; }
-/* review7-v4: one content width. 홈 · 매치센터 · 선수단 ran edge to edge while the other rooms stopped at 1860px and sat 62px in
-   from the room bar on a 2203 window; every room now starts and ends with the bar */
+/* review7-v4: one content width across rooms. */
 body.v6 .content main > :is(.view, #sbSlim, #v6alerts, .sbs-bigt) { max-width: none; }
 
 /* brief-light-v1: 경기 전 한 장(.mp)과 하프타임 창(.ht-pop)은 밝은 테마에서도 어두운 창이라, 안쪽 칸이 밝은 테마 색(흰 바탕)을 받아 흰 글씨가 안 보이던 것 */
@@ -1440,7 +1439,7 @@ body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-temp
 body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li b{font-size:15px}
 }
 
-/* sq-mins-r2 (jacob 12-22 시안 R2): 선수단 › 출전 시간 = 신호등과 선수별 출전 시간 표가 맨 위, 선발 계획 · 교체 기록은 그 아래 */
+/* sq-mins-r2: minutes and alerts first. */
 body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
 /* home-a-v1 (3/3): 넓은 창에서 아래를 세 칸으로 — 순위표 | 이사회 목표·홈과 원정·시즌 흐름·TOP 3 | 베스트 11, 그 아래 이달의 선수·가판대·이정표 */
 @media (min-width:2060px){
@@ -1461,7 +1460,7 @@ body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
 #view-now.ha-on.ha-nomid>.cols.now3>.now-side>.stack:first-of-type{grid-column:2}
 }
 
-/* mk-now-r3 (jacob 12-22 시안 R3): 이적시장 › 시장 현황 = 쓸 수 있는 돈 숫자를 크게, 계약 만료가 계산기보다 먼저, 계산기는 그 아래 */
+/* mk-now-r3: budget, expiring contracts, calculator. */
 body.v6 #main > #view-market.view.on > .yk-card{order:1!important}
 body.v6 #main > #view-market.view.on > .mk-sec.mk-fold{order:2!important}
 body.v6 #view-market .wr .wr-money > div:nth-child(-n+2) > b{font-size:30px;line-height:1.1;letter-spacing:-.02em}
@@ -1935,7 +1934,7 @@ body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-temp
 body.v6 #view-now .card.ha-last .hl-sc b>i{font-size:.72em;vertical-align:.1em}
 body.v6 table.fmt-lg td.ps,body.v6 .r2-t td.r2-rk{text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
 body.v6 table.recs td.rate>b{display:inline-block;min-width:2.8em;text-align:right;font-variant-numeric:tabular-nums}
-/* ha-row1-v1 (jacob 12-23 "이거 셋 세로높이를 같게"): from 1500px the first box of each home column (이사회 목표 + 남은 리그 경기 | 홈 요새 · 원정 군단 | TOP 3) has one height, taken from the left box; the middle one is packed tighter, nothing removed */
+/* ha-row1-v1: align first home row from 1500px. */
 @media (min-width:2060px){
 #view-now.ha-on{--r1h:204px}
 #view-now.ha-on .stack>.ha-gs,#view-now.ha-on .stack>.td-top3.ha-top3{height:var(--r1h)!important;min-height:0!important;max-height:none!important;box-sizing:border-box;overflow:hidden;margin-bottom:0!important}
@@ -2212,8 +2211,7 @@ body.v6 .pc-fs b{margin-right:7px;color:var(--ink);font-size:18px;font-variant-n
 
 /* card-read-v1: 카드 앨범 작은 카드의 등급, 시즌 글자 8.5 → 11px (선수단 카드와 같은 크기) */
 
-/* small-text-v1 (user view 12-25, 1366x768: 57% of the home's words were under 12px): on laptop-wide windows nothing a user reads on 홈 is smaller than 12px;
-   the words that only repeat a neighbour step aside to make the room. */
+/* small-text-v1: laptop home text floor, excluding marks. */
 @media (max-width:2060px){
 html body.v6 #view-now .ha642 :is(.ha-tag,.ha-dd>p,.ha-dd>p b,.ef-stale,.ha-tm p,.ha-tm p b,.ha-fm>i,.ha-cmp i,.ha-cmp label,.ha-h2h h5,.ha-h2h h5>i,.ha-h2h div>*,.ha-todo h5,.ha-todo h5 button,.ha-td>*,.ha-dl>span,.ha-dl>span b,.ha-fx header small,.ha-fx .ha-body>div>:is(span,i,em,u),.ha-fx .ha-body>div>b>span,.ha-note,.ha-strip label,.ha-strip p em,.ha-ask header :is(span,em,b),.ha-ask button,.ha-foot button){font-size:12px!important}
 html body.v6 #view-now.ha-on .ltable table :is(th,td,.tn){font-size:12px!important}#view-now .ltable .team>.mv{font-size:12px}#view-now .ha642 .ha-fx .ha-body>div>span:first-child{white-space:nowrap;min-width:2.9em}#view-now .ha642 .b1ring>b{white-space:nowrap}#view-now .ha642 .ha-cmp>div{grid-template-columns:6.4em 1fr 6.6em 1fr 6.4em}
@@ -2222,8 +2220,7 @@ html body.v6 #view-now .card.today :is(u,.mx-pc,.td-wxk,.t3-sb,.ts-all),html bod
 /* the "new reply" dot belongs to 직접 묻기 alone, not to the sample questions */
 #view-now .ha642 .ha-ask button:not(.go)::after{display:none!important}
 @media (max-width:2060px){html body.v6 #view-now .ha642 .ha-fx .ha-body>div:not(.td-wxf){grid-template-columns:3.1em 2.7em minmax(0,1fr) auto auto 3.9em;column-gap:.45em}}
-/* low-board-v1 (user view 12-25, 1366x768): on a laptop window the match board took the whole first screen. Same facts in half the height: smaller crests and score,
-   우리 최고 · 이대로 끝나면 on one line, the two size buttons up in the corner. Only small windows; the wide layout is untouched. */
+/* low-board-v1: compact match board on laptop screens. */
 @media (max-width:1540px) and (max-height:920px){
 body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh{padding:8px 20px!important}
 body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-main.sbh-main{min-height:0!important}
@@ -2286,19 +2283,16 @@ html[data-uiskin] body.hd7.hd7.hd7 #v6rooms#v6rooms .sub{padding-inline:4px;font
 #view-now .ha642 .ha-todo .ha-one{all:unset;box-sizing:border-box;flex:none;cursor:pointer;text-align:center;height:2.5em;line-height:2.5em;border-radius:6px;font-size:.9em;font-weight:800;background:#f2b134;color:#1d1403}
 #view-now .ha642 .ha-todo .ha-one:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:1180px){#view-now .hat-g,#view-now .hat-g.n2{grid-template-columns:1fr}#view-now .hat-g.n1{grid-template-columns:1fr}#view-now .hat-g{gap:7px}#view-now .ha642 .ha-todo.prep{flex:1}}
-/* room-audit-1226: 선수 비교에는 스카우팅 훑기 막대가 필요 없고, 선수단에서 열면 스카우팅 메뉴도 빼요. 선수 창 프로필에서는 '이달의 선수 n회' 띠가 탭 뒤에 깔렸어요 */
+/* room-audit-1226: trim room controls. */
 #view-scout:has(>.cmp-top)>.ez-scan,body:has(#v6rooms [data-v6room=squad].on) #view-scout:has(>.cmp-top)>.ez-head{display:none}
 #drawerCard:has(>.pw2)>.pm-chip{display:none}
 #drawerCard>.pm-chip{justify-self:start;width:max-content}
-/* paper-w-v1 (jacob 12-26): every room sits in the middle at the newspaper's share of the window (two thirds, never under 1216px).
-   데이터 랩 and the live match stay wide (app.js vw-wide, mod-rooms.js vw-live). 홈 joined 12-27 (home-w-v1): its own @media steps moved up to the window
-   where the centred column is as wide as the old full-width one was (1500 -> 2060, 1700 -> 2350, 1750 -> 2420, 1900 -> 2640, 2100 -> 2930). The share is of .content, so the zoom button's narrower .layout wins by itself.
-   시즌 결산: only the 야고비 기본 look (da-focus); the other looks paint the whole window. */
+/* paper-w-v1 / home-w-v1: centre rooms and basic recap, retaining wide lab and live views. Home breakpoints use the centred width. */
 @media (min-width:1360px){
 body.v6:not(.vw-wide,.vw-live) .content>:is(#main,.foot){width:100%;max-width:max(1268px,calc(69.4% + 16px));margin-inline:auto}
 html.ypt200 body.v6[data-pt=room]:not(.vw-wide,.vw-live) .content #main{max-width:max(1268px,calc(69.4% + 16px))}
-/* themes with a coloured room head (--z-band) and em-sized squad cards (.cpq): the band still reaches both edges, the cards follow the column */
-/* home-w-v1 (jacob 12-27): 홈도 다른 방처럼 가운데 신문 폭. 대회 테마 홈의 큰 사진 판만 창 끝까지 가고 글자는 가운데 폭에 맞춰요 (여러 테마가 같이 써서 여기 한 번만) */
+/* Room bands span the viewport. */
+/* home-w-v1: full-width competition art. */
 @media (min-width:1360px){
 body.v6.cp-full .layout{overflow-x:clip}
 body.v6.cp-full .cph{--hb:var(--zw,100vw)}
@@ -2351,7 +2345,7 @@ html[data-theme="light"] #view-trophy .lg-hero .lg-hold em{color:#f3d77a!importa
 /* 비서 알림 창은 밝은 테마에서도 어두운 판이라 글자 변수도 어두운 판 것으로 (자기 판을 가진 테마는 제외) */
 html[data-theme="light"]:is(:not([data-uiskin]),[data-uiskin="claude-classic"]) .co-toast{--ink:#f2f2ee;--text:#f2f2ee;--muted:#b4b4b0;--line:#3a3a37;color:#f2f2ee}
 html[data-theme="light"]:is(:not([data-uiskin]),[data-uiskin="claude-classic"]) .co-toast .ht-pl>i{color:#f3d77a}
-/* low-trophy-v1: in a laptop window the first shelf of 트로피룸 started below the middle; slimmer header, counts and the 시즌별 · 진열장 switch on one line */
+/* low-trophy-v1: compact first shelf. */
 @media (max-height:920px) and (min-width:900px){
 body.v6 #view-trophy:not([data-recap-stage]) .tr-hero{padding:6px 20px;margin-bottom:8px}
 body.v6 #view-trophy:not([data-recap-stage]) .tr-crest{width:44px;height:44px}
@@ -2360,8 +2354,7 @@ body.v6 #view-trophy:not([data-recap-stage]) .tr-stats{display:inline-flex;margi
 body.v6 #view-trophy:not([data-recap-stage]) .tr-stats>.tr-stat{flex:none;min-width:0;padding:5px 14px 5px 8px}
 body.v6 #view-trophy:not([data-recap-stage]) .tr-cabsw{vertical-align:middle;margin-bottom:8px}
 }
-/* soft-v1 (jacob 12-26 '스무스하게만들수있는부분들', '다른것들도'): a room and a window came up within one frame. Opacity only (no layout, nothing moves), once per
-   opening; :where keeps every animation a room or window already has. */
+/* soft-v1: fade once per room or window, no movement. */
 @keyframes ygSoft { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   :where(html:not(.overlay) .view.on) { animation: ygSoft .16s ease-out; }
@@ -2481,8 +2474,7 @@ body.reportmode #main>#yg-crnew{display:none}
 @media(min-width:901px) and (max-width:2420px){html[data-uiskin="claude-classic"] #view-now#view-now .ha642 .ha-strip.gg.fl>.ha-n3{padding-left:0!important}}
 @media(min-width:901px) and (max-width:2060px){html[data-uiskin="claude-classic"] #view-now#view-now .ha642 .ha-strip.gg.fl>:nth-child(4){padding-left:0}html[data-uiskin="claude-classic"] #view-now#view-now .ha642 .ha-strip.gg.fl>:is(:nth-child(3),.ha-n3){border-right:0}}
 @media(max-width:1180px){html[data-uiskin="claude-classic"] #view-now#view-now .ha642 .ha-hero{grid-template-columns:11em minmax(0,1fr)}html[data-uiskin="claude-classic"] #view-now#view-now .ha642 .ha-side{gap:1.6em}html[data-uiskin="claude-classic"] #view-now#view-now .ha642 .ha-dl{left:1.7em;right:1.7em}html[data-uiskin="claude-classic"] #view-now#view-now .hat-g>.hat-i.hat-i{padding-left:0!important;border-left:0!important}}
-/* wait-hang-v1 (PC 12-28: the rooms moved 50-190 px to the left when 'FM이 기다려요' came, and the press went to the next room): with the rooms in the
-   top line the words hang under the dot and take no place in the line. */
+/* wait-hang-v1: keep room positions stable when FM waits. */
 html body.v6 header.top:has(#v6rooms) .state #liveDot#liveDot.fmw{position:relative;overflow:visible}
 html body.v6 header.top:has(#v6rooms) .state #liveDot#liveDot.fmw #liveText#liveText#liveText{display:block!important;position:absolute;top:calc(100% + 15px);left:-6px;z-index:41;padding:4px 10px;border-radius:8px;background:#2a2008;border:1px solid #b98a2c;color:#ffd98a;font-size:12px;line-height:1.35;white-space:nowrap}
 html body.v6 header.top:has(#v6rooms) .state #liveDot#liveDot.fmw #liveText#liveText#liveText small{display:inline!important;color:inherit}
@@ -2513,3 +2505,45 @@ html.ysdPhone #ysd,#main.room-loading+#ysd{visibility:hidden}
 #ysd strong:after{content:"›";margin-left:auto;font-size:19px;line-height:1}
 #ysd button>span{display:flex;align-items:center;justify-content:space-between;gap:9px;border-top:1px solid var(--line);padding:var(--ysd-pad,7px) 0;font-weight:550}
 #ysd b{text-align:right;max-width:54%;flex:none;font-variant-numeric:tabular-nums;font-weight:750}
+/* Narrow room bodies. Leave the desktop grids intact. */
+@media(max-width:740px){
+.tw-ov.mn-ov{padding-inline:12px}
+.mn-ov .mn-row{grid-template-columns:auto 48px 34px 1fr}
+.mn-ov .mn-row.g{grid-template-columns:auto 1fr}
+.mn-ov .mn-nm{grid-area:2/1/3/-1}
+body.v6.da-open #main>#rsubs .sub[data-chapter],#view-review .ss-nav .ch button{flex:none!important;min-width:max-content;white-space:nowrap}
+#view-review .ss-nav{height:auto!important;max-height:none!important}
+#view-review .ss-nav .da-tools{max-width:100%;overflow-x:auto;justify-content:flex-start!important;flex-wrap:wrap!important}
+#view-review .scn-fold{flex-wrap:wrap}
+#view-review .scn-fold small{max-width:100%;white-space:normal}
+#view-review .scn-t,#view-trophy .lg-tbl .tbl-wrap{overflow-x:auto}
+#view-fans .fv-list{grid-template-columns:minmax(0,1fr)}
+body.v6 #main #view-squad[data-sqt=now] .sq-now2 .rcare .rc-l li{grid-template-columns:24px minmax(0,1fr) auto!important}
+#view-squad .rcare .rc-l li>span{grid-area:2/1/3/-1}
+body.v6 #view-squad .g61-wide{grid-template-columns:minmax(0,1fr)}
+body.v6 #view-now .nx-card>h3:has(.xi-form){flex-wrap:wrap}
+body.v6 #view-market .xc{grid-template-columns:minmax(0,1fr)}
+body.v6 #view-market .xc-col{flex-wrap:wrap}
+body.v6 #view-market .xc-pick{min-width:0;width:100%}
+body.v6 #view-market .xc-pick select{min-width:0!important}
+body.v6 #view-squad[data-sqt=mins] .mn-list{grid-template-columns:minmax(0,1fr)}
+body.v6 #view-squad[data-sqt=mins] .mn-list .mn-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+body.v6 #view-squad[data-sqt=mins] .mn-list .mn-row>b{width:auto}
+#view-squad .mn-row .mn-last{grid-column:1/-1}
+#view-fans .ch6-fan{grid-template-columns:minmax(0,1fr)}
+#view-trophy .r2-pick{flex-wrap:wrap}
+#view-trophy .wk-two>*{min-width:0;overflow-x:auto}
+#view-market .xc-pick .xc-add{flex:none;white-space:nowrap}
+#view-review .da-tables>.da-box{max-width:100%!important}
+#view-trophy :is(.r2-two,.wk-fold){overflow-x:auto}
+#view-review .da-box>.da-in,#view-review .ss-nav .ch{gap:8px;min-width:0;overflow-x:auto!important}
+}
+body.v6 #view-desk .contract642{container:deals / inline-size}
+@container deals (max-width:1150px){
+#view-desk .contract642 .dl{grid-template-columns:minmax(0,1fr)}
+}
+@container deals (max-width:810px){
+#view-desk .dl .dc-row{display:flex;flex-wrap:wrap;gap:6px 12px}
+#view-desk .dl .dc-row .xw-band{flex:1 1 150px}
+#view-desk .dl .dl-say{flex-basis:100%}
+}

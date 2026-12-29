@@ -90,7 +90,7 @@
     try { Y.records.flush().then(fin, fin); } catch (e) { fin(); }
   }
   // ── window ──
-  var CSS = '#cpk{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}'
+  var CSS = '#cpk{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:20px}'
     + '#cpk .cpk-b{width:860px;max-width:100%;max-height:100%;overflow:auto;background:var(--panel,#121a26);border:1px solid var(--line,#233046);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:24px 26px 20px;color:var(--ink,#eef2f8)}'
     + '#cpk h3{margin:0 0 6px;font-size:22px}#cpk .cpk-s{color:var(--muted,#9aa8bc);font-size:14px;line-height:1.55;margin:0 0 8px}#cpk .cpk-s b{color:var(--ink,#eef2f8)}#cpk .cpk-w{margin-bottom:16px}'
     + '#cpk .cpk-h,#cpk .cpk-r{display:grid;grid-template-columns:26px minmax(0,1fr) 84px 104px 112px;gap:10px;align-items:center}'
@@ -105,7 +105,7 @@
     + '#cpk .cpk-safe{display:flex;gap:10px;border:1px solid rgba(63,191,127,.3);background:rgba(63,191,127,.08);border-radius:10px;padding:11px 13px;margin:12px 0 16px;font-size:14px;line-height:1.5}'
     + '#cpk .cpk-f{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}#cpk .cpk-f em{margin-right:auto;font-style:normal;color:var(--muted,#9aa8bc);font-size:13px}'
     + '#cpk .cpk-e{color:var(--muted,#9aa8bc);font-size:15px;padding:8px 0 4px}'
-    + '@media (max-width:760px){#cpk .cpk-h{display:none}#cpk .cpk-r{grid-template-columns:26px minmax(0,1fr) 70px 90px}#cpk .cpk-r .cpk-c:last-child{display:none}}';
+    + '@media (max-width:760px){#cpk .cpk-h{display:none}#cpk .cpk-r{grid-template-columns:26px minmax(0,1fr) 70px 90px}#cpk .cpk-r .cpk-c:last-child{display:none}}@media(max-width:580px){#cpk .cpk-b{padding:16px}#cpk .cpk-r{grid-template-columns:20px 1fr 2fr}#cpk .cpk-d{grid-row:1/3}#cpk .cpk-n{grid-column:2/-1;overflow-wrap:anywhere}#cpk .cpk-n small,#cpk .cpk-c b{white-space:normal;overflow-wrap:anywhere}}';
   function coin(v) { return v == null ? '–' : 'Y ' + Math.round(v / 1000).toLocaleString('ko-KR'); }
   function dayKo(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : ''; }
   function whenKo(at) { if (!at) return '이 PC에 있음'; var t = new Date(at), n = new Date(), same = t.toDateString() === n.toDateString(), hm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); return same ? '오늘 ' + hm : (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; }
