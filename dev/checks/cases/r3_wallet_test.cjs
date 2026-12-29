@@ -1,5 +1,5 @@
 // Two independent documents. Only the postMessage delivery order is controlled.
-// Driver: node r3_wallet_test.cjs <live> [same-ms|queued]. No saved data or external service.
+// Driver: node r3_wallet_test.cjs <live>. No saved data or external service.
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const {withCase}=require('./r2_mock.cjs'), live=process.argv[2];
@@ -35,7 +35,7 @@ async function runWallet(ctx,url,shared,sameMs,queued) {
         ';if(!fcLoad(d)) throw Error("load"); return {r:Y.records, sk:shLedgerKey(), write:Y.saveJson,'+
         'read:()=>[FC.shop.earned,FC.shop.spent], base:()=>[FC_B.e,FC_B.s],'+
         'reload:()=>!!fcLoad(d), merge:shMerge, buy:n=>shStore(o=>{o.spent+=n;o.own.blue=1;}),'+
-        'settle:(id,at,e)=>{var sh=FC.shop;sh.earned+=e;sh.last={id:id,at:at};FC_PAY={id:id,at:at,e:e,sea:"x",pot:0};return fcSave(true);},'+
+        'settle:(id,at,e)=>{var sh=FC.shop;sh.earned+=e;sh.last={id:id,at:at};fcPay(sh,id,e,"x",0);return fcSave(true);},'+
         'pay:(e,s)=>{FC.shop.earned+=e;FC.shop.spent+=s;return fcSave(true);}}')(y,remote,d);
       const post=BroadcastChannel.prototype.postMessage;
       const send=msg=>msg.op==='set'&&msg.k===sk;
@@ -142,17 +142,10 @@ async function runWallet(ctx,url,shared,sameMs,queued) {
 }
 withCase(live,async ({context,url})=>{
   for(const shared of [false,true])await trial(context,url,shared);
-  // Optional independent reproduction. Keep the original +/-5 ms and ACK tests above intact.
-  const probe=process.argv[3];
-  if(probe==='same-ms'||probe==='queued'){
-    const failures=[];
-    // With the first message held, save another credit below, at or above the match pay.
-    for(const shared of [false,true])for(const extra of (probe==='queued'?[9,10,17]:[0])){
-      console.log(probe,shared?'shared':'career','extra',extra);
-      try { await trial(context,url,shared,probe==='same-ms',extra); }
-      catch(e){ failures.push(e); console.error(e.message); }
-    }
-    if(failures.length)throw new AggregateError(failures,probe+' wallet');
+  // Same millisecond, and another credit below, at or above the match pay while the first message is held.
+  for(const shared of [false,true]){
+    await trial(context,url,shared,true);
+    for(const extra of [9,10,17])for(const same of [false,true])await trial(context,url,shared,same,extra);
   }
   console.log('PASS two-window FC / IndexedDB / shared wallet');
 }).catch(e=>{console.error(e);process.exitCode=1;});

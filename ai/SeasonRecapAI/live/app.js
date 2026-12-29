@@ -7549,7 +7549,7 @@
                   var bt=b.last?.at||0, at=a.last?.at||0;
                   if (bt>at || bt===at && (b.rev||0)>(a.rev||0)) Object.assign(a,b);
                   if (!all && prev.paid) row.paid=Object.assign({},row.paid,prev.paid);
-                  var pay=coin[6], twice=pay && b.last && b.last.id===pay[0] && b.last.at!==pay[1] && coin[1]-last[1]>=pay[2] ? pay[2] : 0;   // both windows paid the same match: once is enough (a repeated delivery has no pay left to take off)
+                  var pay=coin[6], twice=pay && b.last && b.last.id===pay[0] && b.last.w!==coin[0] && last[1]<pay[1] && coin[1]>=pay[1] ? pay[2] : 0;   // both windows paid the same match: once is enough, taken off when the running total passes the pay
                   a.earned=(b.earned||0)+coin[1]-last[1]-twice;
                   a.spent=Math.max(0,(b.spent||0)+coin[2]-last[2]);
                 }
