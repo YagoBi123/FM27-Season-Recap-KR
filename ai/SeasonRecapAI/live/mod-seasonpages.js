@@ -1805,6 +1805,8 @@
     info.html+=extraRecap(S,key,'table','realhist',m=>m.html(S));
     info.html+=extraRecap(S,key,'table','receipt',m=>m.html(S));
     info.html+=extraRecap(S,key,'players','goalart',m=>{if(!state.rvShot && !matchOnNow())m.hydrate(S).then(changed=>{if(changed && state.mode==='report')vaultDraw();}).catch(()=>{});return m.html(S);});
+    info.html+=extraRecap(S,key,'club','clubgoal',()=> '');
+    info.html+=extraRecap(S,key,'club','fcwords',m=>m.recap(S));
     if(clean)return {...info,extra:dist+top};
     return {summary:info.summary,main:info.html,html:'<div class="da-book da-'+key+(M?' merit-active':'')+(hero?' da-staged':'')+(aw&&aw.left?' ao-closed':'')+'">'+(hero?hero+(dist?'<div class="da-kpi">'+dist+'</div>':''):'<div class="da-kpi">'+stats+dist+'</div>')+top+'<div class="da-main">'+info.html+'</div></div>'};
   }

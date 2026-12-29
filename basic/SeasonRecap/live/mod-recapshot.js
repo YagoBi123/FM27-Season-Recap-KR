@@ -126,6 +126,7 @@
       if(key==='table')list.push('realhist');
       if(key==='table')list.push('receipt');
       if(key==='players')list.push('goalart');
+      if(key==='club')list.push('fcwords','clubgoal');
       return list;
     }
     async function draw(S, key, title, look, shape) {

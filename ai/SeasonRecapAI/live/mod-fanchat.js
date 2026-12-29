@@ -48,7 +48,7 @@
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (owner 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, mission: c.mission !== false, coin: c.coin !== false && c.coins !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, rec: c.rec !== false, pp: c.pp !== false /* match mod-chatpp and the stage */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (owner 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, mission: c.mission !== false, words: c.words !== false, coin: c.coin !== false && c.coins !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, rec: c.rec !== false, pp: c.pp !== false /* match mod-chatpp and the stage */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
@@ -741,7 +741,35 @@
     missionPay(room,{us:p.us,ts:p.ts,mh:p.mh,min:90,done:true},p.mpay,sh,d);
     fcSave(true);
   }
+  function fanAllowed(k,s) {
+    return !!(C && C.prev && s && !C.ccNick && !C.spW && !C.rep && !C.quick && !C.so && !s.so &&
+      s.scoreOK && cfg()[k] && writer());
+  }
+  function fanPage(k) {
+    if(!C || !FC || C.ccNick || !cfg()[k])return '';
+    var n='fc'+k;
+    try {
+      if(!Y.mods[n]) {Y.loadMod(n,function(){if(C && C.tab==='reg')redraw();});return '';}
+      return Y.mods[n].table(Y.state.data,FC,C);
+    } catch(e){Y.diag(n,e);return '';}
+  }
+  function fanPair(k,s) {
+    try {
+      var fn=Y.mods['fc'+k];
+      if(!fn || !FC || !fanAllowed(k,s)) return false;
+      var fans=C.roster.filter(function(w){return w && !w.cc && !w.staff && w.nick &&
+        !/^(rival|mom|troll|bj|mgr)$/.test(w.per) && !(w.mutedTill>Date.now());});
+      var lines=fn.speak(Y.state.data,C,s,FC,fans);
+      if(!lines || !lines.length)return false;
+      lines.slice(0,2).forEach(function(a,i){
+        C.q.push({at:Date.now()+800+i*1900,who:a[0],tpl:a[1],x:{},fanPair:k,sc:s.us+'-'+s.ts,ev:1,echo:1});
+      });
+      C.q.sort(function(a,b){return a.at-b.at;});
+      return true;
+    } catch(e){Y.diag('fc'+k,e);return false;}
+  }
   function matchBooks(m) {
+    if(m?.live && cfg().words && !Y.mods.fcwords) Y.loadMod("fcwords");
     if (m?.live && missionOn() && !Y.mods.fcmission) Y.loadMod('fcmission');
     if ((Y.fcLines && Y.fcPhase && Y.talk2 && Y.mods && Y.mods.talk3 && (Y.fcStory || !storyOn())) || !Y.loadMod || Date.now() < bookRetry) return;
     bookRetry = Date.now() + 4000;
@@ -1448,6 +1476,7 @@
       if (e.k === 'pkMiss' || e.k === 'pkSave') {
         C.q = C.q.filter(function (j) { return j.sit !== (us ? 'pkFor' : 'pkAgainst'); });
         var gk = pkKeeper(s);
+        if (!us && gk && !s.so && !C.so && C.prev && (e.k==='pkSave' || e.a && e.a===bfName(gk.name)) && writer() && cfg().words) C.prev.pkKeeperName=gk.name;
         if (us) m2Say(A,'pkMissU');
         else if (e.k === 'pkSave' || gk && e.a && e.a === bfName(gk.name)) m2Say(A,'pkSaveU',{keeper:gk && last(gk.name)});
       }
@@ -1835,6 +1864,7 @@
     var ng = mh ? m.hs : m['as'];
     var scorerOK = !!lg && !lgOg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
+      comp:m.comp,
       scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK, t3Scorer: scorerOK && lg.who,
       gsOK: !!(scorerOK && gsq && gm && t2Score(gsq.goals) && t2Score(gm.goals) && +gm.goals > 0),
       shOK: t2Score(st(mh,'TotalShots')), oshOK: t2Score(st(!mh,'TotalShots')),
@@ -2426,6 +2456,7 @@
     C.q = C.q.filter(function (j) { return j.book && j.x.kick; });
     C.alq = []; C.gpin = null; C.over = true; C.overAt = Date.now(); C.waitPk = !!(C.so && !s.pso);
     resultTalk(s);
+    fanPair('words',s);
     var room = C;
     // Reuse the existing settlement retry. Do not bill a draw, or let an old callback settle the next fixture.
     (function settleWhenKnown(n) { setTimeout(function () { try {
@@ -2812,7 +2843,12 @@
     if (j.x && j.x.race87 && ((Y.raceOn && !Y.raceOn()) || (Y.ovAllows && (!Y.ovAllows('extra') || !Y.ovAllows('chat'))))) return;
     var msg;
     if (j.pga) { if (!C || !C.dqPg || C.dqPg.done || !cfg().don || !dqPgAdd(j.who, j.pga)) return; }   /* dqbd-v1: a fan joins the 골 공약 (counted when the line shows) */
-    if (j.book) { msg = phaseLine(j); if (!msg || !msg.sys && msg.who && !msg.who.staff && !nowFits(msg.html.replace(/<[^>]*>/g, ''), msg.who.per === 'rival')) return; var key = t2Key(msg.html); if (!t2Free(key)) return; t2Record(key); }
+    if (j.fanPair) {
+      if(!fanAllowed(j.fanPair,C.snap) || j.who.mutedTill>Date.now() || j.sc!==C.snap.us+'-'+C.snap.ts) return;
+      if(j.fanPair!=='words' && (C.over || C.snap.min>=78 || Date.now()<(C.bigTo||0) || C.gpin && Date.now()-C.gpin.at<12000))return;
+      msg={who:j.who,html:esc(j.tpl)};
+    }
+    else if (j.book) { msg = phaseLine(j); if (!msg || !msg.sys && msg.who && !msg.who.staff && !nowFits(msg.html.replace(/<[^>]*>/g, ''), msg.who.per === 'rival')) return; var key = t2Key(msg.html); if (!t2Free(key)) return; t2Record(key); }
     else if (j.sys) { msg = { sys: j.sys, html: j.x && j.x.raw ? j.tpl : fill(j.tpl, j.x) }; if (j.x && j.x.px) msg.px = j.x.px; }   // fcp-v1: a 6.0.9 row keeps its state   // raw = our own markup (coins, a button), nothing from outside
     else if (j.don && QUIET) { if (!dqOk(j)) { donWhy('dropped dqOk ' + (j.dsit || '')); if (j.chain || j.ev) return; j.don = 0; return emit(j); } donWhy('shown ' + (j.dsit || '')); return dqEmit(j); }
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
@@ -3045,7 +3081,7 @@
         + (rank.length ? '<div class="fc-drank">' + rank.map(function (n, i) { return '<span><i>' + ['🥇', '🥈', '🥉'][i] + '</i>' + esc(n) + ' <b>' + won(top[n]) + '</b></span>'; }).join('') + '</div>' : '')
         + (C.dons.length ? C.dons.map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><b>' + esc(x.who) + '</b><u>' + won(x.amt) + '</u><span>' + x.html + '</span></div>'; }).join('') : '<p class="fc-empty">아직 ' + CUR.name + '이 안 들어왔어요. 골이 터지면 쏟아져요</p>') + '</div>';
     }
-    if (C.tab === 'reg') { if (!Y.fcSys) { try { Y.loadMod('fcsys', function () { redraw(); }); } catch (eT) { } return '<div class="fc-hl"><p class="fc-empty">불러오는 중…</p></div>'; } return '<div class="fc-hl">' + missionTable() + Y.fcSys.table(C, FC) + '</div>'; }   // sys-v1 ④
+    if (C.tab === 'reg') { if (!Y.fcSys) { try { Y.loadMod('fcsys', function () { redraw(); }); } catch (eT) { } return '<div class="fc-hl"><p class="fc-empty">불러오는 중…</p></div>'; } return '<div class="fc-hl">' + missionTable() + fanPage('words') + Y.fcSys.table(C, FC) + '</div>'; }   // sys-v1 ④
     if (C.tab === 'hl') {
       return '<div class="fc-hl">' + cardsStrip() + (C.hl.length ? C.hl.map(function (h) { return '<div class="fc-hi"><em>' + h.m + '\'</em><i>' + h.icon + '</i><div><b>' + esc(h.title) + '</b>' + (h.best ? '<span>' + h.best + '</span>' : '') + '</div></div>'; }).join('') : '<p class="fc-empty">골 · 퇴장 같은 장면이 나오면 채팅 반응과 함께 여기 모여요.</p>') + '</div>';
     }
@@ -3089,6 +3125,7 @@
       + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>상대 팬 방 엿보기 (우리 골 뒤 20초쯤, 상대 팬이 있음일 때)</label>' + seg('peek', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']]) + '<label>방송 꾸밈</label>' + seg('cast', [[true, '있음'], [false, '없음']]) + '<label>단골 팬</label>' + seg('regs', [[true, '있음'], [false, '없음']]) + '<label>팬끼리 수다 (서로 대답·늦게 온 사람·지난 맞대결·다음 경기)</label>' + seg('real', [[true, '있음'], [false, '없음']]) + '<label>공 따라 외치기</label>' + seg('ball', [[true, '있음'], [false, '없음']]) + '<label>팬과 감독 (예언 같이 걸기·약속 후원·반응)</label>' + seg('sys', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 경기 기록</label>' + seg('rec', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 선수 기록</label>' + seg('pp', [[true, '있음'], [false, '없음']]) + '<label>감독 한마디 단추 (FM 위 채팅 창 아래 · 한 번 눌러 말하기, 투표 열기, 공약)</label>' + seg('play', [[true, '있음'], [false, '없음']])
       + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']])
       + '<label>후원 미션</label>' + seg('mission', [[true, '있음'], [false, '없음']])
+      + '<label>우리 팀 유행어</label>' + seg('words', [[true,'있음'],[false,'없음']])
       + '<label>후원·구독 알림</label>' + seg('donlook', [['tick', '위쪽 띠(기본)'], ['row', '예전처럼 채팅 안에']])
       + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])
       + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>FM 위 채팅 글씨</label>' + seg('fs', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']]) + '<label>게임 화면 위 채팅</label>' + (function () { var a = overlay.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + (overlay.look === 'c' ? '<span>최근 2줄</span>' : seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [24, '24줄'], [28, '28줄']])) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
