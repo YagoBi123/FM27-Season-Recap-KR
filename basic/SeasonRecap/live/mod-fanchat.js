@@ -1788,15 +1788,40 @@
     } catch (e) { }
   }
   Y.fcGenFixPay = genFixPay;
-  // bet-man-v1 (PC 12-28: 'Donnarumma 골이면 🪙'): whose goal a fan may promise. 0 the keeper, 1 a defender, 2 a midfielder or forward (or a place nobody knows)
-  Y.fcGoalMan = function (S, name) {
-    var men = (S && S.men) || [], ix = -1; men.some(function (m, i) { return m && m.name && last(m.name) === name && !m._gone && (ix = i, true); }); if (ix < 0) return 2;
-    var p = men[ix], ps = ''; try { ps = (Y.mcBitPos && Y.mcBitPos(p)) || ''; } catch (e) { }
-    if (!ps) { ps = String(p._ps || p.pos || ''); if (!ps) { var q = ((Y.state.data || {}).squad || []).filter(function (x) { return x && x.name === p.name; })[0]; ps = String((q && q.pos) || ''); } }
-    if (!ps) return ix ? 2 : 0;   // the first name on the sheet is the keeper
+  // Match a person before abbreviating. A promise only stores the surname, even if we have an ID here.
+  Y.fcGoalMan = function (S, who, promise) {
+    var men = S?.men || [], squad = Y.state?.data?.squad || [];
+    var label = typeof who === 'string', name = label ? who : who?.name, id = String(who?.id ?? '');
+    var matches = id ? men.filter(m => m && String(m.id ?? '') === id) : [];
+    if (!matches.length) {
+      if (!name) return null;
+      matches = men.filter(m => m && (m.name === name || label && last(m.name) === name));
+      if (id && String(matches[0]?.id ?? '')) return null; // conflicting IDs
+    }
+    var p = matches[0];
+    if (matches.length !== 1 || !p.name || p._gone) return null;
+    if (promise || label && name === last(p.name)) {
+      var short = last(p.name), same = x => x && last(x.name) === short;
+      if (!short || promise && (p.on > 0 || last(name) !== short) || men.filter(same).length > 1 || squad.filter(same).length > 1) return null;
+    }
+    var ps = ''; try { ps = (Y.mcBitPos && Y.mcBitPos(p)) || ''; } catch (e) { }
+    ps = ps || p._ps || p.pos;
+    if (!ps) {
+      var uid = String(p.id ?? ''), rows = uid ? squad.filter(x => x && String(x.id ?? '') === uid) : [];
+      if (!rows.length) {
+        rows = squad.filter(x => x && x.name === p.name);
+        if (uid && String(rows[0]?.id ?? '') || men.filter(m => m && m.name === p.name).length > 1) return null;
+      }
+      if (rows.length > 1) return null;
+      ps = rows[0]?.pos;
+    }
+    if (!ps) return p === men[0] ? 0 : 2;   // bare team sheet
     return /GK|골키퍼/i.test(ps) ? 0 : /^(SW|CB|[LR]W?B|D ?\(|D[CLR]?$|D\/|WB)|수비수|풀백|센터백/i.test(ps) ? 1 : 2;
   };
-  function goalMan(s) { var xi = s.men.slice(0, 11), ok = xi.filter(function (p) { return p && p.name && Y.fcGoalMan(s, last(p.name)) === 2; }); return last(rnd(ok.length ? ok : xi).name); }
+  function goalMan(s) {
+    var ok = s.men.slice(0, 11).filter(p => p && p.name && Y.fcGoalMan(s, p, true) === 2);
+    return ok.length ? last(rnd(ok).name) : '';
+  }
   // The GOAL band owns cancellations. A later goal may have the very same score.
   // Persist a separate generation per side + ordinal with the room, not the queue.
   function startGoal(ours, n) {

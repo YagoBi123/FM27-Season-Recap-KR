@@ -27,7 +27,7 @@
   // full time: did the favourite score as promised?
   function settle(C, fans) {
     reset(C); if (M.done || !fans) return; M.done = 1; var sc = scorers(C), known = C.snap && C.snap.scoreOK && sc.length === (C.snap.us || 0);
-    Object.keys(fans).forEach(function (n) { var f = fans[n]; if (!f.reg || !f.cl || f.cl.id !== C.id) return; if (!known) { delete f.cl; return; }   // the scorers are not all named: nothing is claimed either way
+    Object.keys(fans).forEach(function (n) { var f = fans[n]; if (!f.reg || !f.cl || f.cl.id !== C.id) return; if (!known || men(C).filter(p => last(p.name) === f.cl.p).length > 1) { delete f.cl; return; }   // the scorers are not all named: nothing is claimed either way
       var hit = sc.indexOf(f.cl.p) >= 0; f.cr = { id: C.id, p: f.cl.p, hit: hit ? 1 : 0 }; if (hit) f.ch = (f.ch || 0) + 1; delete f.cl; });
   }
   // a regular's own line for this moment: { t: text, re: [nick of the regular, answer of another fan] } or null
@@ -37,14 +37,14 @@
     if (sit === 'kick') {
       if (M.k[w.nick]) return null; M.k[w.nick] = 1;
       if (f.cr && f.cr.id !== C.id && !f.crSaid) { f.crSaid = 1; V.p = f.cr.p; t = say(C, w, f.cr.hit ? ['지난 경기 {p} 골 내가 맞혔다', '지난번 예언 적중한 사람 나야', '{p} 넣는다 했지 지난번에'] : ['지난번엔 틀렸다 오늘은 진짜', '지난 경기 예언은 잊어 줘', '지난번 {p} 골은 오늘로 미뤘다'], V); if (t) return { t: t }; }
-      if (favOn && chance([0, 0.2, 0.75][Y.fcGoalMan ? Y.fcGoalMan(s, V.fav) : 2])) {   /* bet-man-v1: never the keeper, a defender now and then */ t = say(C, w, ['오늘 {fav} 한 골 넣는다', '{fav} 오늘 넣는다 저장해 둬', '오늘은 {fav} 날이다 두고 봐', '{fav} 골에 내 저녁 건다'], V); if (t) { f.cl = { id: C.id, p: V.fav }; delete f.crSaid; return { t: t }; } }
+      if (favOn && chance([0, 0.2, 0.75][Y.fcGoalMan ? Y.fcGoalMan(s, V.fav) : 0])) {   /* bet-man-v1: never the keeper, a defender now and then */ t = say(C, w, ['오늘 {fav} 한 골 넣는다', '{fav} 오늘 넣는다 저장해 둬', '오늘은 {fav} 날이다 두고 봐', '{fav} 골에 내 저녁 건다'], V); if (t) { f.cl = { id: C.id, p: V.fav }; delete f.crSaid; return { t: t }; } }
       if (V.fav && !favOn && on.length >= 11 && !M.k._abs) { M.k._abs = 1; t = say(C, w, ['{fav} 선발 아니네 아쉽다', '{fav} 오늘은 벤치에서 시작인가'], V); if (t) return { t: t }; }
       if (V.n >= 5) { t = say(C, w, ['{n}경기째 개근 중', '오늘로 {n}경기째 같이 본다', '{n}경기째 이 자리다'], V); if (t) return { t: t }; }
       return null;
     }
     if (sit === 'goal') {
       var g = x && x.g ? last(x.g) : ''; if (!g || !V.fav) return null; V.g = g;
-      if (g === V.fav) { var cl = f.cl && f.cl.id === C.id && f.cl.p === g;
+      if (g === V.fav) { if (Y.fcGoalMan && Y.fcGoalMan(s, g) == null) return null; var cl = f.cl && f.cl.id === C.id && f.cl.p === g;
         t = say(C, w, cl ? ['{fav} 넣는다고 했지 내가', '내가 뭐랬어 {fav} 넣는다고', '예언 적중 {fav} 고맙다'] : ['내 최애 {fav} 넣었다', '{fav} 골이다 이 맛에 응원한다', '{fav} 골은 못 참지'], V);
         return t ? { t: t, re: cl ? [w.nick, rnd(['님 또 맞혔네 ㅋㅋ', '님 예언 적중 인정', '님 다음 경기도 부탁해요'])] : null } : null; }
       if (chance(0.2) && favOn && (!Y.fcGoalMan || Y.fcGoalMan(C.snap, V.fav))) { t = say(C, w, ['{g} 골 좋다 {fav}도 하나 가자', '다음 골은 {fav} 차례다', '{g} 축하한다 이제 {fav}도', '{fav}도 골 맛 보자 오늘'], V); return t ? { t: t } : null; }
