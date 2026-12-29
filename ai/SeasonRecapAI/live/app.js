@@ -5486,9 +5486,11 @@
     var k = g.date + '|' + cleanName(g.opp) + '|' + gf + '-' + ga; g.fast = 1; if (state.ftFast && state.ftFast.k === k) return;
     state.ftFast = { k: k, box: null, at: Date.now() };
     try { var fsK = saveKey(d, 'ftshown'), fsL = loadJson(fsK, []) || []; if (fsL.indexOf(k) < 0) { fsL.push(k); saveJson(fsK, fsL.slice(-20)); } } catch (e) { }   // ft-late-v1
-    var ftOld0 = celebrateQueue.concat(PMS && PMS.items || []).map(function (x) { return x && x.custom; }); var n0 = celebrateQueue.length; try { matchCard(d, d, g); } catch (e) { diagNote('ftfast ' + e); return; }
-    var it = null; celebrateQueue.concat(PMS && PMS.items || []).forEach(function (x, qi) { if (!it && x && x.custom && x.custom.classList && x.custom.classList.contains('matchres') && ftOld0.indexOf(x.custom) < 0) it = x; });   // ft-watch-v1: the card just added, not queue[0]
-    if (it && it.custom) { state.ftFast.box = it.custom; it.custom.classList.add('mr-fast'); }
+    // celebKick may already have displayed the box and removed it from both queues.
+    try {
+      state.ftFast.box = matchCard(d, d, g);
+      state.ftFast.box?.classList.add('mr-fast');
+    } catch (e) { diagNote('ftfast ' + e); return; }
     ftLog('quick result pop-up ' + gf + '-' + ga);
   }
   // same date with our club on the same side is the same match
@@ -5524,9 +5526,15 @@
       try { if (!ftQ && (loadJson(saveKey(d, 'ftshown'), []) || []).some(function (x) { x = String(x); return x.indexOf(b.date + '|') === 0 && x.split('|').pop() === b.gf + '-' + b.ga; })) ftQ = 'seen'; } catch (e) { }   // ft-opp-v1
       if (ftQ && ftQ !== 'seen' && !ftBoxLive(ftQ.box)) ftQ = 'seen';   // ft-watch-v1: still open = queued, in the open 경기 뒤 소식, or on screen
       if (ftQ === 'seen') { }
-      else if (ftQ && ftQ.box) { try { var ftB0 = celebrateQueue.concat(PMS && PMS.items || []).map(function (x) { return x && x.custom; }); matchCard(prev, d, b); var ftIsNew = function (x) { return x && x.custom && x.custom !== ftQ.box && x.custom.classList.contains('matchres') && ftB0.indexOf(x.custom) < 0; }, ftNew = null, ftI2 = celebrateQueue.findIndex(ftIsNew);
-        if (ftI2 >= 0) ftNew = celebrateQueue.splice(ftI2, 1)[0]; else if (PMS && PMS.items) { ftI2 = PMS.items.findIndex(ftIsNew); if (ftI2 >= 0) ftNew = PMS.items.splice(ftI2, 1)[0]; }   // a summary that is open takes new cards straight in
-        if (ftNew) { var ftOld = ftQ.box.querySelector('.mrcard'), ftNc = ftNew.custom.querySelector('.mrcard'); if (ftOld && ftNc) { ftOld.innerHTML = ftNc.innerHTML; ftOld.className = ftNc.className; ftQ.box.classList.remove('mr-fast'); ftCardDock(ftQ.box, prev, d, b); ftLog('quick card swapped for the full one'); ftLateSet(prev, b, ftQ.box); } try { if (PMS) pmsPaint(); } catch (e2) { } } } catch (e) { } }   // ft-watch-v1
+      else if (ftQ && ftQ.box) {
+        try {
+          if (matchCard(prev, d, b, ftQ.box)) {
+            ftLog('quick card swapped for the full one');
+            ftLateSet(prev, b, ftQ.box);
+            if (PMS) pmsPaint();
+          }
+        } catch (e) { diagNote('ft swap ' + e); }
+      }
       else try { ftLateSet(prev, b, matchCard(prev, d, b)); }
       catch (e) {
         var res = { W: '승리', D: '무승부', L: '패배' }[b.res] || '';
@@ -7809,17 +7817,31 @@
       catch (err) { slot.hidden = true; var mc = slot.closest('.mrcard'); if (mc) mc.classList.remove('ft-hero'); } // keep the existing result usable if canvas is unavailable (ft-hero-v1: score row back)
     });
   }
-  function matchCard(prev, d, g) {
+  function matchCard(prev, d, g, existing) {
     try { if (g && g.date && g.opp) state.lastFt = { day: String(g.date).slice(0, 10), opp: g.opp, gf: g.gf, ga: g.ga }; } catch (e) { }   // np-wait-v1: the paper knows which match should lead it
     if (!popOn('match')) return;
     try { var oM = state.view === 'office' && window.YG.mods.office; if (oM && oM.ends()) { playTone(g.res === 'W' || g.penWin ? 'win' : g.res === 'L' || g.penLoss ? 'loss' : 'draw'); return; } } catch (eO) { }   // office-play-v1: 감독실 opens its own page after a match, so the card does not come on top of it
     try { var HTm = window.YG.mods && window.YG.mods.halftime; if (HTm && HTm._H && HTm._H.ft && HTm._H.open) HTm.close(); } catch (eH) { }   // ft-one-pop-v2: a full-time report that opened first hands over to this card
-    var box = document.createElement('div'); box.className = 'celebrate matchres';
-    box.innerHTML = mcCardHtml(prev, d, g); ovtDress(box.querySelector('.mrcard'), g);
-    ftCardDock(box, prev, d, g); wheelIn(box);
+    var host = document.createElement('div'), box = existing || host;
+    if (!existing) box.className = 'celebrate matchres';
+    host.innerHTML = mcCardHtml(prev, d, g);
+    const card = host.querySelector('.mrcard');
+    ovtDress(card, g);
+    if (existing) {
+      const old = box.querySelector('.mrcard');
+      if (!old || !card) return;
+      old.replaceWith(card);
+      box.classList.remove('mr-fast');
+    }
+    ftCardDock(box, prev, d, g);
+    if (!existing) wheelIn(box);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (feClick(box, e)) return; else if (e.target.closest('[data-mra-mc]')) { close(); state.gxView = 'last'; state.gxFor = '*';   /* mc-this-v1 (PC 버밍엄: two FM days after the match the button opened the NEXT match): the result card asks for the played match by name */ try { window.YG.navGo('game'); } catch (eN) { } } else if (e.target.closest('[data-mra-rep]')) { var goR = function () { var ok = false; try { ok = window.YG.mods.halftime.ftOpen(true); } catch (eR) { } if (ok) close(); else { close(); state.gxView = 'last'; state.gxFor = '*';   /* mc-this-v1 (PC 버밍엄: two FM days after the match the button opened the NEXT match): the result card asks for the played match by name */ try { window.YG.navGo('game'); } catch (eN) { } } }; if (window.YG.mods.halftime) goR(); else if (window.YG.mods.subs) loadMod('halftime', goR); else loadMod('subs', function () { loadMod('halftime', goR); }); } else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('[data-mra-story]')) { close(); officeMod(function (m) { if (state.data) m.story(state.data); }); }   /* office-play-v1 */ else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } else if (e.target.closest('[data-ybgo], .cd-nwgo')) close(); };   // yb-door-v1: the document listener then opens YagoBet
     box.setAttribute('data-gd', String(g && g.date || '').slice(0, 10)); box.setAttribute('data-lab', (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga);   // pm-old-open-v1
+    if (existing) {
+      for (const x of celebrateQueue.concat(PMS?.items || [])) if (x?.custom === box) x.lab = box.getAttribute('data-lab');
+      return box;
+    }
     state.pmHeld=d.gameDate||true;
     celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10), lab: (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga });   // pm-any-v1: the result's day · pm-miss-v1 label
     celebKick();
