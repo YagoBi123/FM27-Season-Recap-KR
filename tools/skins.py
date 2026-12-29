@@ -283,7 +283,12 @@ def derived(live, sid, radius, density):
         r = scope(sel, sid) + '{' + ';'.join(ds) + '}'
         for m in reversed(media): r = m + '{' + r + '}'
         out.append(r)
-    return '\n'.join(out)
+    # Generated geometry only. Adjacent rule blocks need no separator.
+    # Valid skin IDs are CSS identifiers. Keep the fallback for other inputs.
+    css = ''.join(out)
+    if ID_RE.fullmatch(sid):
+        css = css.replace('html[data-uiskin="%s"]' % sid, 'html[data-uiskin=%s]' % sid)
+    return css
 
 # ── 색 칸 → 스킨 색 ──────────────────────────────────────────
 def anchors(mode, tok):
