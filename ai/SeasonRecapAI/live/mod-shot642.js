@@ -384,6 +384,13 @@
       else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있어요.</div>';
     }
   }
+  // Keep only a mount id while waiting for FM. An old map can pin the entire match report.
+  function expire(id){
+    for(const slot of document.querySelectorAll('.s642')){
+      const ctx=slot._s642;
+      if(ctx?.id===id){ctx.until=0;draw(slot,ctx);return;}
+    }
+  }
   function mount(slot,d,r,old=false,only=false){
     if (!loaded) {
       const token=slot._s642wait=++seq;
@@ -405,9 +412,7 @@
     if(!areas.us.some(Boolean) || !areas.op.some(Boolean)){
       ctx.until=waitUntil(d,r,home);
       const left=ctx.until-Date.now();
-      if(left>0)ctx.expiry=setTimeout(()=>{
-        if(slot.isConnected && slot._s642===ctx){ctx.until=0;draw(slot,ctx);}
-      },left);
+      if(left>0)ctx.expiry=setTimeout(expire,left,ctx.id);
     }
     slot._s642=ctx;
     slot.onclick=event=>{
