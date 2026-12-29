@@ -765,12 +765,15 @@
       if (!comp || (Y.isFriendlyComp ? Y.isFriendlyComp(comp) : /친선|friendl|프리시즌|pre-?season|testimonial/i.test(comp))) return;
       // Only an active board requests the modules. The next normal tick reads the current match,
       // never a stale callback. The standalone windowless feed cannot load page modules.
-      if (!Y.mods.decide && !S.decideAsked && !Y._feed) {
-        S.decideAsked = true;
-        if (Y.loadDecide) Y.loadDecide(function () {});
-        else if (Y.loadMod) Y.loadMod('recq', () => Y.loadMod('decide'));
+      if ((!Y.mods.decide || !Y.mods.recq) && !S.decideAsked && !Y._feed) {
+        const own = S;
+        own.decideAsked = true;
+        // Do not consume a milestone on a slow read or a failed first load.
+        const retry = () => { own.decideAsked = false; };
+        if (Y.loadDecide) Y.loadDecide(function () {}, retry);
+        else if (Y.loadMod) Y.loadMod('recq', () => Y.loadMod('decide', null, retry), retry);
       }
-      if (!Y.mods.decide) return;
+      if (!Y.mods.decide || Y.loadDecide && !Y.mods.recq) return;
       S.used.decide = true;
       const line = decisionLine(d, m, day, Y.mods.decide);
       if (!line) return;

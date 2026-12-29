@@ -659,5 +659,72 @@ html:is([data-theme=light],[data-uiskin=claude-note],[data-uiskin=claude-white],
     const d = Y.state?.data; if (!d?.club || d.archive || d._rvArchived) return;
     const s = load(d); if (s.a && !s.a.opened) { s.a.opened = 1; save(d,s); }
   },true);
-  Y.mods.oneq = {pick,facts,streak,answer,step,card,qHtml,aHtml,current,result,history,question,reason,reply,graph,evidence,graphCss,matches,changed,filed,rewind};
+  // Never select a question here. A quick score only reserves its space.
+  function feAsk(d, g) {
+    try {
+      const M = Y.mods, Q = M.oneq;
+      if (!Q || Y.state.feSample || !g || !d || !g.date || String(d.gameDate || '').slice(0,10) < String(g.date).slice(0,10)) return null;
+      const a = !g.fast && M.recq && Q.result(d,g), q = a || Q.current(d);
+      if (!q || q.st === 'moved' || !Q.matches(q,g)) return null;
+      return {Q, q, title: Q.question(q), text: a ? Q.reply(a) : '경기 기록을 기다리고 있어요.'};
+    } catch (e) { return null; }
+  }
+  function feAskHead(item) {
+    if (!item) return '';
+    return '<div class="fe-ask"><div class="fe-ask-copy"><div><b>오늘의 질문</b> <span>' + E(item.title) + '</span></div>'
+      + '<strong aria-live="polite">' + E(item.text) + '</strong></div>'
+      + '<button type="button" data-fe-ask aria-expanded="false">근거 보기</button></div>';
+  }
+  function feAskFill(box, d) {
+    const F = box._fe, card = box.querySelector('.fe');
+    if (!card || !F || !F.d || !d || d.club !== F.d.club || d.career !== F.d.career) return;
+    const item = feAsk(d,F.g), head = card.querySelector('.fe-ask');
+    if (!item) return;
+    if (!head) card.querySelector('.mra-hero').insertAdjacentHTML('beforebegin',feAskHead(item));
+    else {
+      const answer = head.querySelector('strong');
+      if (answer.textContent !== item.text) answer.textContent = item.text;
+    }
+    return item;
+  }
+  function feAskPage(box, card, feShow) {
+    const F = box._fe || {}, d = Y.state.data || F.d;
+    if (!d || !F.d || d.club !== F.d.club || d.career !== F.d.career) return;
+    const item = feAsk(d,F.g);
+    if (!item) return;
+    const {Q,q} = item;
+    const lists = /^(share|shots)$/.test(q.kind);   // both sides already stand next to each other there
+    const content = (lists ? '' : Q.graph(q)) + Q.evidence(q)
+      + '<p class="fe-ask-note">한 경기만 보고 달라졌다고 말하기는 일러요.</p>'
+      + '<div class="fe-ask-actions"><button type="button" class="mr-paper">경기 신문 읽기</button>'
+      + '<button type="button" data-fe-back>' + (card.querySelector('[data-fe-p="rate"]') ? '선수 평점으로' : '결과로 돌아가기') + '</button></div>';
+    let page = card.querySelector('.fe-ask-page');
+    if (!page) {
+      page = document.createElement('div');
+      page.className = 'fe-p fe-ask-page'; page.setAttribute('data-fe-pg','ask');
+      page.setAttribute('role','region'); page.setAttribute('aria-label','오늘의 질문 근거');
+      card.querySelector('.fe-body').appendChild(page);
+    }
+    page.innerHTML = content;
+    page.scrollTop = 0;
+    card._feBack = card._feP || card.querySelector('[data-fe-pg]:not([hidden])')?.getAttribute('data-fe-pg');
+    feShow(card,'ask');
+  }
+  function feAskClick(box,e,card,q,feMenu,feShow) {
+    if (q('[data-fe-ask]') || q('[data-fe-back]')) {
+      feMenu(card,false);
+      if (card._feP === 'ask') {
+        feShow(card, q('[data-fe-back]') ? 'rate' : card._feBack || 'rate');
+        card.querySelector('[data-fe-ask]').focus();
+      } else try { feAskPage(box,card,feShow); } catch (err) { Y.diag?.('oneq',err); }
+      return true;
+    }
+    if (q('.fe-ask-page [data-mcsel]')) {
+      const owner = box._fe?.d, d = Y.state.data || owner;
+      if (!owner || owner.club !== d.club || owner.career !== d.career || !feAsk(d,box._fe.g)) { e.stopPropagation(); return true; }
+      (box.closest('.pms')?.querySelector('.pms-ok') || box.querySelector('.cb-x'))?.click();
+      return true;
+    }
+  }
+  Y.mods.oneq = {feAskHead,feAsk,feAskFill,feAskClick,pick,facts,streak,answer,step,card,qHtml,aHtml,current,result,history,question,reason,reply,graph,evidence,graphCss,matches,changed,filed,rewind};
 })();

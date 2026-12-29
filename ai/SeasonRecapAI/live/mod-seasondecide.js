@@ -38,7 +38,7 @@
       }
       const count = Math.min(5, ready.length);
       const desc = count ? '앞뒤로 리그 ' + E(ready[0].a.n) + '경기씩 살펴보고 경기당 승점 차이가 큰 순서로 모았어요.' : '리그에서 결정 전과 그 뒤에 치른 경기를 같은 수로 맞춰 봐요.';
-      const head = '<div class="sd-top"><div><p>' + E([S.season, S.club, S.division].filter(Boolean).join(' · ')) + '</p><h1>올해를 바꾼 결정</h1></div>'
+      const head = '<div class="sd-top"><div><p>' + E([S.season, S.club, S.division].filter(Boolean).join(' · ')) + '</p><h1>결정 전후의 승점</h1></div>'
         + '<div><p>' + desc + '</p>' + (count ? '<div class="sd-legend"><i></i>결정 전<i></i>그 뒤에 <span>0점부터 3점까지</span><b>' + (count === ready.length ? '비교한 결정 ' : ready.length + '건 중 ') + count + '건</b></div>' : '') + '</div></div>';
       const body = count ? '<ol class="sd-list">' + ready.slice(0, count).map(entry).join('') + '</ol>' : '';
       const partial = rest.length ? '<h2 class="sd-title">아직 비교하기 어려워요 · ' + rest.length + '건</h2><ul class="sd-short">' + rest.map(unknown).join('') + '</ul>' : '';

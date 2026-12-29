@@ -114,7 +114,44 @@
     if ($('v6-css')) return;
     var st = document.createElement('style'); st.id = 'v6-css';
     st.textContent = [
-      `/* Small labels on dark panels, light rating chips and paper surfaces. */
+      `/* round8: these selectors apply to the web rooms only. No rules for the FM overlay. */
+body.v6 #view-now .today .tg-riv .rr-r > b{grid-column:2}
+body.v6 #view-now .today .tg-riv .rr-r > i:last-child{grid-column:-2}
+/* A late date or notification count must fit even before hdFit next measures the header.
+   Keep the rooms centered while there is space, then let the club column give way. */
+html[data-uiskin="claude-white"] body.v6.own-shell header.top {
+ grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)
+}
+html[data-uiskin="claude-white"] #view-now {
+ & .wh .wh-cr[hidden]{display:none!important}
+ & .wh-top .wh-s .wh-cr.no{font-size:clamp(24px,2.45vw,48px);font-weight:700}
+ /* With too few matchdays for a graph, do not stretch the points card to the next row's height. */
+ & .wh-l:has(>.r1>.pt):not(:has(.wh-ch)){grid-template-rows:auto auto;align-content:start}
+ & .r1:has(>.pt):not(:has(.wh-ch)) .wh-rg{max-height:10em}
+ & .td-goal small .obj-ok{color:#106032!important;background:#e1f3e7!important}
+ & .rr-swap{opacity:1!important}
+ & .td-goal .gold>b{color:#88500c!important}
+}
+html[data-uiskin="claude-classic"]:not([data-theme]) #view-now {
+ & .team .mv{opacity:1}
+ & tr.mine .team .tn{color:#9fc9ff!important}
+ & .ha-todo .ha-bs{font-size:max(.84em,11px)!important}
+ & .mx-pc.la{background:#a63739!important}
+ & .mx-pc.ld{background:#265d99!important}
+}
+html:is([data-uiskin="claude-classic"],[data-uiskin="claude-white"]) body.v6 #main {
+ & #view-game .cbp-r.ok>.cst-rt.hi{color:#fff!important;background:#087049!important}
+ & #view-records .d8p-st.none{opacity:.82}
+ & #view-records #yk-exp .yk-ex button:disabled{cursor:not-allowed;opacity:1!important;color:var(--muted)!important;background:var(--soft)!important;border:1px dashed var(--muted)!important}
+ & #view-story .ol-dates button i{opacity:1;font-size:12px}
+ & #view-story .ol-card .ft>span, & #view-matches .md-head .md-note{font-size:max(.82em,11px)!important}
+ & #view-story .ol-c-whistle{background:#a63c2c!important}
+ & #view-story .ol-c-chron .nm b.t{color:#972e20!important}
+}
+html[data-uiskin="claude-white"] #main #view-story .ol-dates button.on i{color:inherit!important}
+html[data-uiskin="claude-white"] #main #view-matches .md-wdl .md-mint{color:#116532!important}
+html[data-uiskin="claude-classic"]:not([data-theme]) #view-records .rqt-L{color:#f19387!important}
+/* Small labels on dark panels, light rating chips and paper surfaces. */
 html[data-uiskin="claude-classic"]:not([data-theme]) body.v6:not(#uisk) {--faint:#909090}
 @media(min-width:810px) and (max-width:960px){
  html.ypt200 body.v6 #pxStage[data-format=squad]{

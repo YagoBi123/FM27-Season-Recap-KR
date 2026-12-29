@@ -144,14 +144,13 @@
       const turn = !deep && T.turn(S, key), top = !deep && (turn || T.scene(S, key)) ? (await sceneOf(f, turn)).draw(S, key, look.id) : null, both = top && !turn && T.open(key); await readSheets(f);
       if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep' && key !== 'decide' && key !== 'ask'); f.d.body.classList.toggle('sd-any', key === 'decide'); f.d.body.classList.toggle('aq-any', key === 'ask'); }
       const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');
+      const panels=extras.length?T.panels(S,key):[];
       const paint = () => {
         f.again = false; const v = f.v;
         v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (deep ? T.page(S, key, f.kit, deep) : f.kit ? (top || '') + (top && !both ? '' : T.page(S, key, f.kit)) : T.page(S, key));
         if (top && !f.kit) { const m = v.querySelector('.da-main'); if (m) { m.insertAdjacentHTML('beforebegin', top); if (!both) m.remove(); } }   // the ordinary look keeps its frame around it
         // Some looks keep their detail panels folded. The image still includes the records once.
-        for(const name of extras) if(!v.querySelector('[data-yg-extra="'+name+'"]')) {
-          if(name==='clubgoal' && key!=='players') continue;   // read by the words of the year, not shown there
-          const body=window.YG.mods[name]?.html?.(S);
+        for(const [name,body] of panels) if(!v.querySelector('[data-yg-extra="'+name+'"]')) {
           if(body){const at=v.querySelector('.da-main')||v;at.insertAdjacentHTML('beforeend',body);window.YG.rvDress?.([at.lastElementChild],look.id);}
         }
         if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit && (!top || both)) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));

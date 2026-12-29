@@ -194,7 +194,7 @@
     if(!Y.reviewFinal(d) || Y.loadJson('yagobi.fanchat',{})?.words===false)return '';
     const w=build(d,Y.mcStore(d)?.list).sort((a,b)=>b.hits-a.hits||a.age-b.age)[0];
     return w?'<section class="da-box" data-yg-extra="fcwords" style="padding:18px;font-size:15px;line-height:1.6;overflow-wrap:anywhere"><strong>올해의 유행어</strong><div style="font-size:22px;font-weight:750">“'+E(w.text)+'”</div>'+
-      +w.day.slice(5,7)+'월 '+ +w.day.slice(8)+'일 '+E(w.opp)+'전에서 나온 말이에요. '+E(w.name)+' · '+labels[w.kind]+(w.hits>1?' · 그 뒤로 '+w.hits+'경기에서 들렸어요':'')+'</section>':'';
+      +w.day.slice(5,7)+'월 '+ +w.day.slice(8)+'일 '+E(w.opp)+'전에서 나온 말이에요. '+E(w.name)+' · '+labels[w.kind]+(w.hits>1?' · 모두 '+w.hits+'경기에서 들렸어요':'')+'</section>':'';
   }
   function speak(d,C,s,FC,people) {
     const P=C.prev;

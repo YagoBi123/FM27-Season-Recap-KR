@@ -232,6 +232,66 @@
       + (n ? '<details><summary>근거 ' + n + '경기 보기</summary>' + v.m.map(x => x.r.length ? (v.m.length > 1 ? '<h5>' + Y.esc(x.t) + ' · ' + x.k.map(Y.esc).join(', ') + '</h5>' : '') + html(x) + (x.all > x.r.length ? '<h5>나머지 ' + (x.all - x.r.length) + '경기는 줄였어요</h5>' : '') : '').join('') + '</details>' : '') + '</div>';
   }
   document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.cc-ov [data-mcsel]'); if (o) setTimeout(() => { const v = document.querySelector('.cc-ov'); if (v) v.remove(); }); });
-  Y.mods.recq = { invalidate() { memo.k = ''; }, keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
+  // A single established shape cannot create a shots question. Use the same
+  // XI fallback as decide, once per row, without reading any saved chart.
+  const lineShapes = new WeakMap();
+  function twoShapes(season) {
+    const counts = new Map();
+    let found = 0;
+    for (const g of season) {
+      if (!lineShapes.has(g)) {
+        const xi = (g.men || []).filter(p => !p.sub);
+        lineShapes.set(g,(xi.length === 11 && Y.startShape?.(xi)) || g.shape || '');
+      }
+      const shape = lineShapes.get(g);
+      if (!shape) continue;
+      const n = (counts.get(shape) || 0) + 1;
+      if (n === 4 && ++found === 2) return true;
+      counts.set(shape,n);
+    }
+    return false;
+  }
+  // A negative test only. Keep the ranking, roster and evidence rules in oneq.
+  // A score-only match can still unlock a winless series. A past season can
+  // supply a rematch. Never discard a pending answer or an older save here.
+  function askPlan(d,nx,saved) {
+    if (saved && Y.mods.decide) return 1;
+    if (!nx || !d.gameDate || d.archive || d._rvArchived) return saved ? 1 : 0;
+    const date = day(nx.date), gd = day(d.gameDate);
+    if (date < gd) return saved ? 1 : 0;
+    const all = rows(d), season = all.filter(r => !r.season || r.season === d.season);
+    // decide.read needs at least three results on BOTH sides in one competition.
+    // Only an arrival or a confirmed change of shape can supply this question.
+    if (season.length >= 6 && (league(d,nx) || nx.comp)) {
+      // The decision model can recover a missing division from a marked row.
+      const division = d.division || season.find(r => r.league && r.comp)?.comp;
+      const games = league(d,nx) ? season.filter(r => r.league ?? (!!division && r.comp === division))
+                                 : season.filter(r => r.comp === nx.comp);
+      if (games.length >= 6) {
+        const between = t => day(t?.date) > games[2].date && day(t.date) < games.at(-3).date &&
+          (games.length <= 10 || day(t.date) >= games.at(-11).date);
+        if (list(d.market?.arrivals).some(between) ||
+            list(Y.loadJson(Y.careerKey(d,'signings'),null)?.list).some(between) ||
+            season.length >= 10 && games.filter(r => r.st?.TotalShots != null).length >= 6 &&
+            twoShapes(season)) return Y.mods.decide ? 1 : 2;
+      }
+    }
+    if (saved) return 1;
+    if (!all.length) return 0;
+    // A hat-trick may be enough for a personal record, even in one match.
+    if (d.squad?.some(p => p?.goals >= 3) && season.reduce((n,r) => n + Math.max(0,r.gf),0) >= 3 &&
+        (season.some(r => r.men?.length) || Y.perfAll(d)?.games?.length)) return 1;
+    if (season.length >= 4 && season.filter(r => r.ev?.some(e => !e.us && e.t >= 75)).length >= 2) return 1;
+    const name = n => String(Y.cleanName(n || '') || '').trim().normalize('NFC').toLowerCase();
+    const opp = name(nx.opp), vs = all.filter(r => name(r.opp) === opp);
+    return vs.length >= 3 || vs.some(r => r.ev?.some(e => !e.us && !e.og && e.who)) ? 1 : 0;
+  }
+  function earlyChange(k) {
+    if (!k || /^yagobi\.(matches|matchlog)\./.test(k)) memo.k = '';
+  }
+  window.addEventListener?.('storage',e => {
+    if (!Y.mods.oneq && !Y.mods.decide) earlyChange(e.key);
+  });
+  Y.mods.recq = { askPlan, earlyChange, invalidate() { memo.k = ''; }, keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
   Y.mods.recq.lineup = men;   // Pure reader for just one recorded lineup.
 })();

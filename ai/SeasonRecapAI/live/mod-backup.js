@@ -44,6 +44,8 @@
   // ── which keys belong to a save ──
   function canon(c) { var p = String(c || '').split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
   function who(d) { return { c: String(d && d.career || ''), club: String(d && d.club || ''), id: String(d && (d.career || d.club) || '') }; }
+  // A pending write is local to a closing window. Never carry it in a backup or parked save.
+  var receipt = /^yagobi\.late7(?:\.|$)/;
   var SKIP = /^yagobi\.(park\.|bk\.|coach\.photo|yphoto\.|cofeed$|fcfeed$|mig)/;
   // the id only as a whole key part ('.id', '.id|…', '.club.id', '.id#n'), so 'Test|…' never takes 'MyTest|…'
   function part(k, id) {
@@ -165,6 +167,7 @@
   function scrubAddons(items,owner) {
     var gone = 0;
     Object.keys(items || {}).forEach(function (k) {
+      if (receipt.test(k)) { delete items[k]; return; }
       if (k.indexOf(ADDON) !== 0) return;
       var m = /^yagobi\.addon\.(layout|alerts)\.([^\x00-\x1f]+)$/.exec(k), clean = m && (owner === null || addonMine(k,owner)) ? addonClean(m[1],items[k]) : null;
       if (clean == null) { delete items[k]; gone++; } else items[k] = clean;
@@ -174,7 +177,19 @@
   }
   function skipText(n) { return n ? ' · 맞지 않는 애드온 설정 ' + n + '개는 건너뛰었어요' : ''; }
 
+  // "Old.Book" ends in ".Book" on the same start date. These records have
+  // known layouts, so match from the prefix instead of searching the whole key.
+  function recordOwner(k,id) {
+    var p = /^yagobi\.(oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4)\./.exec(k);
+    if (p) return k === p[0]+id;
+    p = /^yagobi\.(clubgoal|donmission|fcwords|fcyearlife|goalart)\./.exec(k);
+    if (p) return k.startsWith(p[0]+id+'.');
+    p = /^yagobi\.(fanclub|fcstory|fcused)\./.exec(k);
+    if (p) return k === p[0]+id || k === p[0]+canon(id);
+  }
   function mine(k, w) {
+    var owner = recordOwner(k, w.id || w.c || w.club);
+    if (owner !== undefined) return owner;
     if (k.indexOf('yagobi.scobs.') === 0) return k === 'yagobi.scobs.' + (w.id || w.c || w.club);
     if (k.indexOf('yagobi.slprof.') === 0) return k === 'yagobi.slprof.' + (w.id || w.c || w.club);
     if (k.indexOf('yagobi.scout.') === 0) return k === 'yagobi.scout.' + (w.id || w.c || w.club);
@@ -184,10 +199,10 @@
     if (k.indexOf('yagobi.slxg.') === 0) return k === 'yagobi.slxg.' + (w.id || w.c || w.club);
     if (k.indexOf(ADDON) === 0) return addonMine(k, w.id || w.c || w.club);
     if (k.indexOf(T4) === 0) return !!(w.id || w.c) && k === T4 + (w.id || w.c);
-    if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
+    if (k.indexOf('yagobi.') !== 0 || SKIP.test(k) || receipt.test(k)) return false;
     if (k.indexOf('yagobi.outlets.full.') === 0) return !!w.id && k === 'yagobi.outlets.full.' + w.id;
     if (k.indexOf('yagobi.stand2.') === 0) return !!w.id && k === 'yagobi.stand2.' + w.id;
-    if (w.c) return part(k, w.c) || k === 'yagobi.fanclub.' + canon(w.c);
+    if (w.c) return part(k, w.c);
     return !!w.club && part(k, w.club);   // no career id: the club name
   }
   function mineKeys(w) { return ST.sjKeys().filter(function (k) { return mine(k, w); }); }
@@ -207,7 +222,7 @@
       items[k] = s;
     }
     Object.keys(old || {}).forEach(function (k) {
-      if (!(k in items) && k.indexOf(ADDON) !== 0) items[k] = old[k];
+      if (!(k in items) && k.indexOf(ADDON) !== 0 && !receipt.test(k) && recordOwner(k,w.id) !== false) items[k] = old[k];
     });
     var keys = Object.keys(items), mdet = await charts(keys.filter(ST.mdIsKey));
     var ch = keys.reduce(function (n, k) { return n + k.length + items[k].length; }, 0);
@@ -303,7 +318,7 @@
     delete copy['yagobi.install7'];
     if (!opt.allSaves) Object.keys(copy).forEach(k => {
       var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
-      if (prefix && k !== prefix[0] + career) delete copy[k];
+      if (prefix && k !== prefix[0] + career || opt.replace && recordOwner(k,career) === false) delete copy[k];
     });
     toonFilter(copy,career);
     if (copy[T4 + career] != null) return toonTransfer({items:copy,toon4:opt.toon4,toon4Digest:opt.toon4Digest},career,true)
@@ -348,6 +363,19 @@
       touched.forEach(function (k) { if (undo[k] != null) localStorage.setItem(k, undo[k]); });
       throw e;
     }
+    // A snapshot can intentionally omit a key whose pending first write
+    // has no base revision. Retire it only after success. Keep other saves.
+    ST.sjKeys().filter(k => receipt.test(k)).forEach(id => {
+      try {
+        const raw = get(id), pending = JSON.parse(raw);
+        const keep = pending.filter(a => Array.isArray(a) && typeof a[0] === 'string' &&
+          !(a[0] in W) && !(opt.replace && mine(a[0],opt.replace)));
+        if (pending.length !== keep.length && get(id) === raw) {
+          if (keep.length) localStorage.setItem(id,JSON.stringify(keep));
+          else localStorage.removeItem(id);
+        }
+      } catch (_) {}
+    });
     result.n += Object.keys(put).length; result.rm += remove.length;
     return result;
   }
@@ -574,7 +602,7 @@
     });
     var items = Object.create(null), recordKeys = [];
     function include(k, v) {
-      if (!/^yagobi\./.test(k) || k === 'yagobi.cofeed' || typeof v !== 'string') return;
+      if (!/^yagobi\./.test(k) || k === 'yagobi.cofeed' || receipt.test(k) || typeof v !== 'string') return;
       if (!photo && /(?:^|\.)yagobi\.(?:coach\.photo$|yphoto\.)/.test(k)) return;
       items[k] = v;
     }
@@ -585,7 +613,7 @@
     });
     var matches = new Set(Object.keys(items).filter(ST.mdIsKey));
     Object.keys(park).forEach(function (id) {
-      Object.keys(park[id].items).filter(ST.mdIsKey).forEach(function (k) { matches.add(k); });
+      Object.keys(park[id].items).forEach(k => { if (receipt.test(k)) delete park[id].items[k]; else if (ST.mdIsKey(k)) matches.add(k); });
     });
     var detail = await charts(Array.from(matches));
     var data = { app:'Yagobi', version:1, saved:new Date().toISOString(), club:d && d.club || '', items:items, recordKeys:recordKeys, park:park, mdet:detail };
