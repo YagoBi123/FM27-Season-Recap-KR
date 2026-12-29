@@ -20913,28 +20913,32 @@
       /^\d+$/.test(lm.hs) && /^\d+$/.test(lm.as) &&
       (!lm.live || full && (lm.done || +lm.hs!==+lm.as || mcLeagueMatch(d,lm)));
   }
-  // save-as-v1 (PC 12-28: saved under a new name three minutes before kick-off, the goals of that match stayed with the old name): one career
-  // played on under another save name. The match followed under the old name moves over once FM names that very match with that very score.
+  // save-as-v1: a missing run ID keeps the score fallback on a finished match.
   function careerEnd(k) { k = String(k || ''); var i = k.lastIndexOf('|'); return i > 0 && k.length > i + 1 ? k.slice(i) : ''; }
   function saveAsLive(d, S, mk0) {
     var M = state.mcLiveMem, end = careerEnd(mk0);
     if (M && M.L && M.k !== mk0) state.mcMoved = end && careerEnd(M.k) === end ? { k: M.k, L: M.L, at: Date.now() } : null;
     var V = state.mcMoved; if (!V || V.k === mk0 || careerEnd(V.k) !== end) return null; if (Date.now() - V.at > 3 * 3600000) { state.mcMoved = null; return null; }
     var lm = d.liveMatch && d.liveMatch.match, fm = d.lastMatch, L = V.L, p = (L.pts || [])[L.pts.length - 1], sc = function (m) { return p && +m.hs === +p.hs && +m['as'] === +p['as']; };
-    var hit = lm && lm.live && mcId(lm) === L.id ? !!(lm.gcRun && lm.gcRun === L.gcRun) : !!(fm && mcId(fm) === L.id && sc(fm));
+    var hit = lm && lm.live && mcId(lm) === L.id ? !!(lm.gcRun && lm.gcRun === L.gcRun) : !!(fm && mcId(fm) === L.id && sc(fm) &&
+      (!L.gcRun || !fm.gcRun || L.gcRun===fm.gcRun));
     if (!hit || S.list.some(function (r) { return r.id === L.id && r.pts && r.pts.length; })) return null;
     state.mcMoved = null; diagNote('save-as: the match followed under the old save name moved over');
-    var ck = careerKey(d, ''), was = 'yagobi..' + V.k.slice('yagobi.matches.'.length), G = window.YG && window.YG.mods && window.YG.mods.goalclip; if (G && G.adopt) G.adopt(was, ck, L.id.split('|'));
+    var ck = careerKey(d, ''), was = 'yagobi..' + V.k.slice('yagobi.matches.'.length), G = window.YG && window.YG.mods && window.YG.mods.goalclip; if (G && G.adopt) G.adopt(was, ck, L.id.split('|'), L.gcRun || fm.gcRun);
     return JSON.parse(JSON.stringify(L));
   }
   // Goal pictures filed under another name of this career, for a match this save has on record with a score they fit. Copied, never moved.
   function shotAdopt(d, list) {
-    var k = careerKey(d, 'gshot'), end = careerEnd(k), sig = k + '#' + list.length + '#' + (list[0] ? list[0].id + ((list[0].ev || []).length) : ''); if (!end || !list.length || shotAdopt.sig === sig) return; shotAdopt.sig = sig;
+    const fm=d.lastMatch;
+    var k = careerKey(d, 'gshot'), end = careerEnd(k), sig = [k,list.length,list[0]?.id,list[0]?.ev?.length,list[0]?.gcRun,fm?.gcRun].join('#'); if (!end || !list.length || shotAdopt.sig === sig) return; shotAdopt.sig = sig;
     var other = Object.keys(localStorage).filter(function (x) { return x !== k && x.indexOf('yagobi.gshot.') === 0 && careerEnd(x) === end; }); if (!other.length) return;
     var L = loadJson(k, []), add = [], by = {}, D = function (s) { return String(s || '').slice(0, 10); }, id = function (x) { return x.d + '|' + x.h + '|' + x.a; }; if (!Array.isArray(L)) return;
     var has = {}; L.forEach(function (x) { has[id(x)] = 1; });
     list.forEach(function (r) { if (r && r.date && r.hs != null) by[D(r.date) + '|' + cleanName(r.home || '') + '|' + cleanName(r.away || '')] = r; });
-    var fits = function (x, r) { var h = x.side === 'h', g = (r.ev || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && !!e.home === h && e.t != null; }), t = parseInt(x.t, 10); return +x.hs <= +r.hs && +x.as <= +r['as'] && (!g.length || !(t >= 0) || g.some(function (e) { return Math.abs(parseInt(e.t, 10) - t) <= 2; })); };
+    var fits = function (x, r) {
+      const run=r.gcRun || (fm && mcId(fm)===r.id && fm.gcRun);
+      if(x.r && run && x.r!==run) return false;
+      var h = x.side === 'h', g = (r.ev || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && !!e.home === h && e.t != null; }), t = parseInt(x.t, 10); return +x.hs <= +r.hs && +x.as <= +r['as'] && (!g.length || !(t >= 0) || g.some(function (e) { return Math.abs(parseInt(e.t, 10) - t) <= 2; })); };
     var taken = {}; other.forEach(function (o) { var P = loadJson(o, []); if (!Array.isArray(P)) return; var mine = {};
       P.forEach(function (x) { if (!x || !x.n) return; var i = id(x), r = by[i]; if (!r || has[i] || taken[i] || !fits(x, r)) return; mine[i] = 1; add.push(x); });
       Object.keys(mine).forEach(function (i) { taken[i] = 1; }); });

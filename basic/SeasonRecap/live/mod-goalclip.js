@@ -156,11 +156,11 @@
   }
 
   // save-as-v1: the same match, played on under a new save name: its clips are copied to that name
-  function adopt(was, ck, q) {
+  function adopt(was, ck, q, run) {
     var mk = mkey(q[1], q[2], q[0]);
     return tx('readonly', function (s) { return s.index('mk').getAll(mk); }).then(function (L) {
-      var N = (L || []).filter(function (x) { return x.ck === was && x.gcRun && x.gcId; }).map(function (x) { return Object.assign({}, x, { ck: ck, uid: JSON.stringify([ck, mk, x.gcRun, x.gcId]) }); }); if (!N.length) return;
-      var J = JSON.parse(localStorage.getItem('yagobi.gclip.runs') || '{}'), o = J[JSON.stringify([was, mk])]; if (o) { J[JSON.stringify([ck, mk])] = o; localStorage.setItem('yagobi.gclip.runs', JSON.stringify(J)); }
+      var N = (L || []).filter(function (x) { return x.ck === was && x.gcRun && x.gcId && (!run || run===x.gcRun); }).map(function (x) { return Object.assign({}, x, { ck: ck, uid: JSON.stringify([ck, mk, x.gcRun, x.gcId]) }); }); if (!N.length) return;
+      var J = JSON.parse(localStorage.getItem('yagobi.gclip.runs') || '{}'), o = J[JSON.stringify([was, mk])]; if (o && (!run || !o.gcRun || run===o.gcRun)) { J[JSON.stringify([ck, mk])] = o; localStorage.setItem('yagobi.gclip.runs', JSON.stringify(J)); }
       return tx('readwrite', function (s) { N.forEach(function (x) { s.put(x); }); }).then(function () { var I = idx(); I[mk] = (I[mk] || 0) + N.length; idxSet(I); });
     }).catch(function () { });
   }
