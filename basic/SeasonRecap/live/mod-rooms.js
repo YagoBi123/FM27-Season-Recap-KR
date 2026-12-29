@@ -16,7 +16,7 @@
       ['lobby', '한눈에'],
       ['@report', '시즌 결산'],
       ['trophy@eleven', '구단 역사', 0, [['trophy@eleven', '열한 자리'], ['trophy@year', '시즌별 기록'], ['trophy@room', '트로피룸'], ['trophy@league', '리그 연감'], ['trophy@reclin', '기록 계보'], ['trophy@kits', '유니폼 · 매치볼'], ['trophy@wiki', '구단 위키']]],
-      ['trophy@legend', '역대 선수', 0, [['trophy@legend', '레전드관'], ['club@shirts', '등번호 계보']]],
+      ['trophy@legend', '역대 선수', 0, [['trophy@legend', '레전드관'], ['trophy@prime', '선수의 전성기'], ['club@shirts', '등번호 계보']]],
       ['mcard', '감독 커리어', 0, [['mcard', '감독 커리어'], ['diary', '다이어리'], ['trophy@stamps', '원정 도장판']]]
     ] },
     { k: 'play', n: '클럽하우스', key: '7', low: 1, tabs: [['story', '신문'], ['club', '기자회견 · 팬', 0, [['club', '기자회견'], ['fans', '팬 광장']]], ['cards', '카드', 0, [['cards', '카드 앨범'], ['deck', '시즌 덱']]], ['ach', '업적', 0, [['ach', '업적'], ['bingo', '시즌 빙고']]], ['shop', '상점']] }
@@ -100,7 +100,7 @@
     if (v === 'scout' && S.scTab === 'cmp') return 'scout@cmp';   // cmp-up-v1 (jacob 12-21 '선수비교는어디있지')
     if (v === 'squad') return 'squad@' + (/^(list|xi|mins|grow)$/.test(S.sqTab) ? S.sqTab : 'now');
     if (v === 'club' && S.chTab === 'shirts') return 'club@shirts';   // ch6-fix-v1: 등번호 계보 is its own chip (기록실 › 역대 선수)
-    if (v === 'trophy') { var tt = S.trTab || 'room'; return tt === 'chron' && wikiOn() ? 'trophy@wiki' : norm('trophy@' + (/^(eleven|year|league|reclin|chron|book|legend|wall|kits|stat2|lives|stamps)$/.test(tt) ? tt : 'room')); }
+    if (v === 'trophy') { var tt = S.trTab || 'room'; return tt === 'chron' && wikiOn() ? 'trophy@wiki' : norm('trophy@' + (/^(eleven|year|league|reclin|chron|book|legend|prime|wall|kits|stat2|lives|stamps)$/.test(tt) ? tt : 'room')); }
     return norm(v);
   }
   function wikiOn() { try { return localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { return false; } }

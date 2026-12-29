@@ -18622,7 +18622,7 @@
     var bySeason = {}; all.forEach(function (x) { (bySeason[x.season] = bySeason[x.season] || []).push(x); });
     var bestSeason = Object.keys(bySeason).sort(function (a, b) { return bySeason[b].length - bySeason[a].length; })[0];
     var top = shelves.slice().sort(function (a, b) { return (b.wins || []).length - (a.wins || []).length; })[0];
-    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['league','📖 리그 연감'],['reclin','기록 계보'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교'],['lives','🧭 감독 인생'],['stamps','📍 원정 도장판']];   // lives-v1
+    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['league','📖 리그 연감'],['reclin','기록 계보'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['prime','선수의 전성기'],['stat2','📊 통산 · 비교'],['lives','🧭 감독 인생'],['stamps','📍 원정 도장판']];   // lives-v1
     if (v6On()) tabs.push(['eleven','열한 자리'], ['kits','👕 유니폼·매치볼']);
     const tab = tabs.some(([k]) => k === state.trTab) ? state.trTab : 'room';
     var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs">' + tabs.map(([k,title]) =>
@@ -18633,6 +18633,7 @@
     if (tab === 'year') { setView(v, trTabs + modPiece('chron','yearbook',[d,recapYearStage]) + (v6On() ? modPiece('rec2', 'cmp', [d]) : '') + trail); return; }
     if (tab === 'eleven') { setView(v, trTabs + modPiece('eleven', 'page', [d])); return; }   // mod-eleven.js
     if (state.trTab === 'wall') { setView(v, trTabs + modPiece('wall', 'html', [d]) + trail); return; }
+    if (state.trTab === 'prime') { setView(v, trTabs + modPiece('prime', 'html', [d])); return; }
     if (state.trTab === 'reclin') { setView(v, trTabs + modPiece('reclin', 'html', [d])); return; }
     if (state.trTab === 'league') { setView(v, trTabs + modPiece('lgbook', 'html', [d])); return; }   // lgbook-v1
     // rooms-map-v1: under 6 연대기 and the book are one screen with two ways to read it; 구단 위키 is its own chip.
@@ -30274,6 +30275,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var html = '<div class="card lg-hero"><div class="lg-hl">' + (d.hasCrest ? '<img class="tr-crest" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.remove()">' : '') + '<div><span class="tr-kick">구단의 전설</span><h2>' + esc(d.club || '') + ' 레전드관</h2><p>' + (ns ? ns + '시즌 기록' + (all.some(function (p) { return p.pre; }) ? ' (📼 연결 이전 포함)' : '') + ' · 선수 ' + all.length + '명 · 아이콘 이상 ' + legends.length + '명' : '첫 경기를 치르면 기록이 쌓이기 시작해요') + (G.length ? ' · 떠난 선수 ' + G.length + '명' : '') + '</p></div></div>'
       + (v6On() ? '</div>' : '<div class="lg-holds">' + holder('최다 출전', byA[0], function (p) { return p.apps + '경기'; }) + holder('최다 득점', byG[0], function (p) { return p.goals + '골'; }) + holder('최다 도움', byX[0], function (p) { return p.assists + '도움'; }) + holder('최고 평점', byR[0], function (p) { return num(p.rating, 2) + ' · ' + (p.rated < p.apps ? '평점 있는 ' : '') + p.rated + '경기'; }) + '</div></div>')
       + '<div class="segs lg-seg"><button type="button" data-lgseg="hall" class="' + (seg === 'hall' ? 'on' : '') + '">🏛️ 레전드</button><button type="button" data-lgseg="gone" class="' + (seg === 'gone' ? 'on' : '') + '">✈️ 떠난 선수 근황' + (G.length ? ' <i>' + G.length + '</i>' : '') + '</button><button type="button" data-hubgo="desk@ledger">📒 이적 장부 ›</button></div>';
+    html += '<button type="button" class="linkbtn" style="font-size:14px" data-nav="trophy@prime">선수마다 가장 좋았던 10경기 보기 ›</button>';
     if (seg === 'gone') return html + goneHtml(d, G);
     if (!matchOnNow() && all.length) html += modPiece('mgrcard', 'hall', [d, all, G, false]);   // em-one-v1: twelve empty medals add nothing before the first match
     if (all.length || (d.squad || []).some(function (p) { return p && p.minutes > 0; })) html += gx7Slot('arrivals', [d], '');
@@ -31403,11 +31405,11 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   try { $('phoneOn').addEventListener('click', function () { officeMod(function (m) { m.phone(); }); }); } catch (e) { }
   function renderLobby(d) { if(v6On())return open642('data642','lobby'); var v = $('view-lobby'); if (!v) return; if (state.view !== 'lobby') { state.dirty = state.dirty || {}; state.dirty.lobby = true; return; } var m = window.YG.mods.lobby; if (m) { try { m.paint(d); } catch (e) { modDiag('lobby', e); } } else { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">기록 로비를 여는 중이에요…</p></div>'; loadMod('lobby', function () { try { if (state.view === 'lobby') window.YG.mods.lobby.paint(state.data); } catch (e) { modDiag('lobby', e); } }); } }
   // lobby-v1: what was looked at in 기록실 lately (기록 로비 › 최근 본 기록), newest first, 6 kept
-  var REC_SEEN_T = { predict: '시즌 전망', stats: '선수 지표', records: '팀 지표', rival: '라이벌', lab: '데이터 랩', recap: '결산 공유하기', diary: '다이어리', mcard: '감독 커리어' }, REC_TR_T = { reclin: '기록 계보', eleven: '열한 자리', year: '시즌별 기록', room: '트로피룸', chron: '감독 연대기', book: '커리어 북', legend: '레전드관', kits: '유니폼 · 매치볼', stat2: '통산 순위' };
+  var REC_SEEN_T = { predict: '시즌 전망', stats: '선수 지표', records: '팀 지표', rival: '라이벌', lab: '데이터 랩', recap: '결산 공유하기', diary: '다이어리', mcard: '감독 커리어' }, REC_TR_T = { prime: '선수의 전성기', reclin: '기록 계보', eleven: '열한 자리', year: '시즌별 기록', room: '트로피룸', chron: '감독 연대기', book: '커리어 북', legend: '레전드관', kits: '유니폼 · 매치볼', stat2: '통산 순위' };
   function recSeen(view) {
     try {
       var t = REC_SEEN_T[view], tr = '';
-      if (view === 'trophy') { tr = /^(eleven|year|reclin|chron|book|legend|kits|stat2)$/.test(state.trTab || '') ? state.trTab : 'room'; t = REC_TR_T[tr]; if (tr === 'chron' && localStorage.getItem('yagobi.chwiki') === '1') t = '구단 위키'; }
+      if (view === 'trophy') { tr = /^(eleven|year|reclin|chron|book|legend|prime|kits|stat2)$/.test(state.trTab || '') ? state.trTab : 'room'; t = REC_TR_T[tr]; if (tr === 'chron' && localStorage.getItem('yagobi.chwiki') === '1') t = '구단 위키'; }
       if (!t) return;
       var L = JSON.parse(localStorage.getItem('yagobi.rec.seen') || '[]') || []; if (L[0] && L[0].v === view && (L[0].tr || '') === tr && L[0].t === t) return;
       L = L.filter(function (x) { return x && !(x.v === view && (x.tr || '') === tr); }); L.unshift({ v: view, tr: tr, t: t }); localStorage.setItem('yagobi.rec.seen', JSON.stringify(L.slice(0, 6)));
@@ -31419,7 +31421,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   function recWk() { try { return JSON.parse(localStorage.getItem('yagobi.wiki') || '{}') || {}; } catch (e) { return {}; } }
   function recLoc() {
     var v = state.view, tr = v === 'trophy' ? state.trTab || '' : '', wk = null, t = REC_SEEN_T[v] || (v === 'lobby' ? '기록실 한눈에' : v === 'matches' ? '일정 · 결과' : v);
-    if (v === 'trophy') { t = REC_TR_T[/^(eleven|year|reclin|chron|book|legend|kits|stat2)$/.test(tr) ? tr : 'room'] || '트로피룸'; var on = false; try { on = localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { } if (tr === 'chron' && on) { wk = recWk(); var h2 = document.querySelector('#wk-wrap .wk-page h2'); t = '위키 · ' + (h2 && h2.textContent.trim() || '문서'); } }
+    if (v === 'trophy') { t = REC_TR_T[/^(eleven|year|reclin|chron|book|legend|prime|kits|stat2)$/.test(tr) ? tr : 'room'] || '트로피룸'; var on = false; try { on = localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { } if (tr === 'chron' && on) { wk = recWk(); var h2 = document.querySelector('#wk-wrap .wk-page h2'); t = '위키 · ' + (h2 && h2.textContent.trim() || '문서'); } }
     return { v: v, tr: tr, wk: wk, t: String(t).slice(0, 40) };
   }
   function recPush() {
