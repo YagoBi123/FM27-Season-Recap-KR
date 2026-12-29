@@ -11,8 +11,9 @@
     internal static class WinRules
     {
         // The side window reuses the dashboard WebView. Keep its page and z-order when the host reconnects or reopens.
-        internal static string DashboardAddress(string main, bool side) => side ? main + "?mini=1&side=1" : main;
-        internal static bool RestoreTopmost(bool side, bool pinned) => side || pinned;
+        // A regular mini also outlives a disconnect or a trip to the tray. The side view sets both flags.
+        internal static string DashboardAddress(string main, bool side, bool mini = false) => side ? main + "?mini=1&side=1" : mini ? main + "?mini=1" : main;
+        internal static bool RestoreTopmost(bool side, bool pinned, bool mini = false) => side || mini || pinned;
         // side-chat-v1 (PC 12-29): the side window ends just above the fan chat it would lie on, as long as a readable part is left.
         internal static int SideHeight(int left, int top, int width, int height, int chatLeft, int chatTop, int chatWidth, int chatHeight, int gap, int least)
         {
