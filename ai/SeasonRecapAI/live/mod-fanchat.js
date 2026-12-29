@@ -3919,12 +3919,6 @@
     if (id === 'base' || s.own[c + '.' + id]) return true;
     return ysItem(c, id) && (c === 'ovset' ? ysComplete(s, id) : !!s.own['ovset.' + id]);
   }
-  function ysRefund(s, c, id) {
-    if (!ysItem(c, id)) return true;
-    // No refund action on a derived entitlement, or a gift with no paid receipt.
-    if (c === 'ovset') return ysPaid(s, c + '.' + id) > 0 || !!(s.shop2Links && (s.shop2Links['ovset.' + id] || []).length);
-    return ysPaid(s, c + '.' + id) > 0 && !s.own['ovset.' + id] && !ysComplete(s, id);
-  }
   // set-takes-all-v1 (jacob 12-26 18:18 KST "글구 계별쓰다가 모음쓰면 다 그걸로 바뀌게해줘"): what a set draws. Putting a set on takes off the single pieces
   // in these places, so nothing of another look stays mixed in. mod-shop2.js uses the same list, mod-compday.js follows it for the day looks.
   var SCENE_SET = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut|seri|liga|bund|roar|road|facup|lcup|copa|pokal|coppa|shield|sce|dsc|sci|term|duel|frost|medal|debut|note|pixel|knit|docu|tifo|tick)$/;
@@ -3955,7 +3949,6 @@
     return true;
   }
   // alloff-v1: one click takes off the worn 중계 세트 and every single piece (득점 카드 케이스 … 타 구장) → 먹빛 기본
-  function shWornAny() { var s = shop(); return !!(s && s.eq && ['ovset'].concat(YS_PARTS).some(function (c) { return s.eq[c] && s.eq[c] !== 'base'; })); }
   function shAllOff() {
     if (SH_OPEN && Y.shop.shop2 && !IS_OV) return Y.shop.shop2.off('sets');
     if (IS_OV || !fcEnsure()) return false;
@@ -5677,19 +5670,6 @@
     if (c === 'ovset') return '<span class="sh-ovs ovs-' + id + '"><u>LIVE</u><b>팬 채팅</b><i></i><i></i><em>71\' GOAL</em></span>';   // ovset-v1 small static preview
     return '<span class="sh-chat ysk-chat-' + id + '"><i></i><i></i><i></i></span>';
   }
-  function shIncome() {
-    if (QUIET) { var qs = shop(), qw = shWallet(), qd = potDue(), ql = ((qs && qs.log) || []).filter(function (x) { return x && (x.pot || x.total); })[0];
-      return '<div class="sh-inc"><div class="sh-inc-w"><small>내 ' + CUR.name + '</small><b><i class="ycn"></i>' + wonN(qw) + '</b><em>경기마다 지갑에 바로 들어와요</em></div><div class="sh-inc-a"><small>🏁 시즌 끝 보너스</small><b>' + (qd ? '약 ' + won(qd) : '–') + '</b><em>경기 수입의 25%가 쌓여 시즌이 끝나면 들어와요</em></div>'
-        + '<div class="sh-inc-c"><span>' + (ql ? '최근 <b>' + won(ql.total) + '</b><small>' + esc(ql.comp || '') + '</small>' : '아직 받은 보상이 없어요') + ' <button type="button" class="ghost yst-o" data-yclog="1">📒 기록</button></span></div></div>'; }
-    var s = shop(), d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, E = C && C.econ;
-    if (!E && d) { try { var nx = (d.next || [])[0]; E = econCalc(d, nx ? { comp: nx.comp, stage: nx.stage } : null); } catch (e) { } }
-    var last = (s.log || [])[0], sea = String((d && d.season) || '').slice(0, 9), seaT = s.sea && s.sea[sea] || 0;
-    var parts = E ? E.parts.map(function (p) { return '<span title="' + esc(p[2]) + '">' + esc(p[0]) + ' <b>×' + (Math.round(p[1] * 100) / 100) + '</b></span>'; }).join('') : '';
-    var wl = shWallet();
-    return '<div class="sh-inc"><div class="sh-inc-w"><small>내 ' + CUR.name + '</small><b><i class="ycn"></i>' + wonN(wl) + '</b><em>' + (wl < shPerMatch() ? '한 경기면 ' + won(Math.round(shPerMatch() / 1000) * 1000) + ' 더 들어와요' : '쓸 수 있어요') + '</em></div><div class="sh-inc-a"><small>' + (m && m.live ? '오늘 경기 기본 수입' : '다음 경기 기본 수입') + '</small><b>' + (E ? won(E.T) : '–') + '</b><em title="승리 보너스: 어려운 경기일수록 많이 (최대 +27%) · 자이언트 킬링: 선발 몸값 2·3·5배 차이면 +10·20·35% · 빅6 격파 +10% (더블이면 +10% 더) · 무승부: 약할수록 많이 (최대 +13%) · 패배: 보너스 없음">승 ×1.05 + 보너스 · 무 + 보너스 · 패 ×0.85 · 골마다 +5% ⓘ</em></div>'
-      + '<div class="sh-inc-b">' + parts + '</div>'
-      + '<div class="sh-inc-c"><span>지난 경기 <b>' + (last ? won(last.total) : '–') + '</b>' + (last ? '<small>' + esc(last.opp || '') + ' ' + esc(last.sc || '') + (last.qr ? ' · ⚡ 즉결이라 30%' : '') + '</small>' : '') + (s.last ? ' <button type="button" class="ghost yst-o" data-ystopen="1">🧾 정산 보기</button>' : '') + ' <button type="button" class="ghost yst-o" data-yclog="1">📒 기록</button>' /* ycl-v1 */ + '</span><span>이번 시즌 <b>' + won(seaT) + '</b></span><span>경기당 평균 <b>' + won(Math.round(shPerMatch() / 1000) * 1000) + '</b></span></div></div>';
-  }
   // 🏷 오늘의 할인: one item a game day, 20% off (the same all day, a new one when the game date moves)
   function shDeal() {
     var d = Y.state && Y.state.data, day = String((d && (d.gameDate || d.date)) || new Date().toISOString().slice(0, 10)), ck = ''; try { ck = Y.careerKey ? String(Y.careerKey(d) || '') : ''; } catch (e) { }
@@ -5714,24 +5694,6 @@
       return it[2];
     }
     var dl = shDeal(); return dl && dl.c === c && dl.id === id ? Math.round(it[2] * 0.8 / 1000) * 1000 : it[2]; }
-  function shCard(g, it) {
-    if (shSecret(g.cat, it[0]) && !shSecOpen(g.cat)) { var tp = shSecTop(g.cat); return '<div class="sh-it t-x sh-lock" title="이 카테고리 최고 등급을 가지면 정체가 드러나요"><i class="sh-tier">✦ 비밀</i><span class="sh-qm"><b>?</b></span><b>???</b><em class="shp no">??? Y</em><small class="wt lk">🔒 ' + (tp ? esc(tp[1]) + (hasB(tp[1]) ? '을' : '를') : '최고 등급을') + ' 사면 열려요</small></div>'; }
-    var rv = shSecret(g.cat, it[0]) && shop() && !(shop().secSeen || {})[g.cat] && !shOwn(g.cat, it[0]); if (rv) { shop().secSeen = shop().secSeen || {}; shop().secSeen[g.cat] = 1; try { fcSave(true); } catch (e) { } }
-    var s = shop(), c = g.cat, id = it[0], k = c + '.' + id, own = shOwn(c, id), w = shWallet(), tr = shSecret(g.cat, it[0]) ? ['✦ 비밀', 'x'] : tierFor(it[6] || it[2]), dp = shPrice(c, id), deal = dp !== it[2] && !ysItem(c, id);
-    it = it.slice(); it[2] = dp;
-    var eqReal = g.multi ? own : (s.eq[c] || 'base') === id, pre = SH_PRE && SH_PRE[c] === id, wish = s.wish && s.wish[k];
-    // shop-mark-v1 (jacob 12-11 "내가 장착중인거랑 산거는 좀더 확실히"): worn = amber band on top + "벗기", owned = green 보유 ribbon + "입기",
-    // not owned = price (and how much is missing, short, so it never clips)
-    var wearing = !g.multi && eqReal;
-    var st = g.multi ? (own ? '<em class="ok">✓ 가짐</em>' : '<em class="shp' + (w < it[2] ? ' no' : '') + '">' + won(it[2]) + '</em>')
-      : wearing ? '<em class="sh-act wr">' + (id === 'base' ? '기본' : '벗기') + '</em>' : own ? '<em class="sh-act">입기</em>' : '<em class="shp' + (w < it[2] ? ' no' : '') + '">' + (ysItem(c, id) && it[2] === 0 ? '추가 결제 없음' : won(it[2])) + '</em>';
-    var lim = !!it[4], lock = lim && !own && !shReqOk(it[4]);
-    var wait = lock ? '<small class="wt lk">🔒 ' + shReqTxt(it[4]) + '</small>' : !own && w < it[2] ? '<small class="wt">' + (QUIET ? wonN(it[2] - w) + ' 더' : shWait(it[2])) + '</small>' : '';
-    return '<button type="button" class="sh-it t-' + tr[1] + (rv ? ' sh-reveal' : '') + (wearing ? ' on wear' : '') + (pre ? ' pre' : '') + (own ? ' own' : '') + (own && !wearing && id !== 'base' && it[2] ? ' mine' : '') + '" data-shit="' + k + '">'
-      + (wearing ? '<i class="sh-band">✓ 입는 중</i>' : own && id !== 'base' && it[2] ? '<i class="sh-rib">보유</i>' : '')
-      + (it[2] ? '<i class="sh-tier">' + (lim ? '🎟 한정 · ' : '') + tr[0] + '</i>' : '') + (!own && it[2] ? '<i class="sh-wish' + (wish ? ' on' : '') + '" data-shwish="' + k + '" title="찜하기">' + (wish ? '♥' : '♡') + '</i>' : '')
-      + (deal && !own ? '<i class="sh-deal">🏷 오늘 -20%</i>' : '') + shSample(c, id, it) + '<b>' + esc(it[1]) + '</b>' + ((deal || ysItem(c, id) && dp < shItem(c, id)[2]) && !own ? '<s class="sh-was">' + won(shItem(c, id)[2]) + '</s>' : '') + st + wait + shExt('badge', c, id) + '</button>';   // shoplv: 무게 칸 · Lv
-  }
   // v5.22 (jacob 2026-12-03 "락커룸 연설팩 우선 안보이게 · 전환이랑 연관있는애들은 다 가려"): categories that only work with the
   // in-match back-and-forth (half-time team talk from 야고비, an 실험 기능 that is off) stay in the code and in what was bought, just not on show
   // v522 shop audit (jacob 2026-12-04 "모든 상점에 있는 거 전수조사해서 숫자 줄어도 괜찮으니까 확실히"): every item was worn on the real
@@ -5819,19 +5781,9 @@
   SETS.forEach(function (st) { Object.keys(st[2]).forEach(function (c) { if (SH_HIDE[c] || SH_HIDE_IT[c + '.' + st[2][c]]) delete st[2][c]; }); });   // a set sells only what the shop still shows
   function shOwnAny(c) { var s = shop(); return !!(s && s.own && Object.keys(s.own).some(function (k) { return k.indexOf(c + '.') === 0 && s.own[k] && k !== c + '.base'; })); }
   function shHid(c) { return c === 'title' || c === 'big' || !!SH_HIDE[c] && !shOwnAny(c); }   // title-ach-v1: 칭호 live in 기록실 › 업적 now
-  function shHidIt(c, id) { return !!SH_HIDE_IT[c + '.' + id] && !shOwn(c, id); }
   // shop-mark-v1: groups follow where things show in 야고비 6 (경기 화면 · 오버레이 중계 · 비서 · 홈/기록 · 클럽하우스) + 👕 내 옷장 (owned only + 도감)
-  var FJC_OFF = '득점자 카드 · 👁 오버레이 설정에서 켜세요.';
-  function fjcOff() { try { return (localStorage.getItem('yagobi.infm.pcs') || '').indexOf(',scorer,') < 0; } catch (e) { return true; } }
-  var SH_SUBR = {   // sub-rows-v1: rows inside a long group (the shop's sub chips)
-    match: [['점수판 · 골', ['sbst', 'sb', 'goal', 'horn', 'engr', 'ntag', 'mcsay', 'bmi']], ['그래프 · 기록', ['flow', 'flg', 'xgs', 'mom', 'q15', 'mcst', 'mctl', 'tl', 'mcsea', 'mclt']], ['피치 · 선수', ['pitch', 'mxp', 'mxf', 'rt', 'crown']], ['교체 · 경기 끝', ['mcsub', 'htb', 'mcft', 'bg']]],
-    ov: [['중계 세트 · 창', ['ovset', 'ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'ovother']], ['승리 · 우승 · 선방', ['fxwin', 'fxcup', 'fxmom', 'fxsave']], ['경기 순간', ['fxone']], ['채팅 · 예측', ['ovchat', 'ovnick', 'ovng', 'ovpred', 'ovbadge']], ['그 순간에만', ['ovrank', 'ovko', 'ovcard', 'ovsub', 'ovft', 'ovwh']], ['팬 채팅', ['emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']]]
-  };
   var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'tl', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'ovpp', 'ovother', 'ovchat', 'ovnick', 'ovtop', 'ovgoal', 'fxwin', 'fxcup', 'fxmom', 'fxsave', 'fxone', 'ovpred', 'ovbadge', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
     ['coach', '🗣️ 비서', ['cap', 'frame', 'voice', 'gpack', 'speech']], ['dash', '🏟️ 홈 · 기록', ['dth', 'ltb', 'paper', 'troom', 'nplate']], ['col', '🎴 클럽하우스', ['album', 'ccase', 'cback', 'cpack', 'jar', 'dbg', 'cframe']], ['gear', '🎥 방송 장비', ['gear']], ['mine', '👕 내 옷장']];
-  function shGroups() { var used = {}; SH_GRP.forEach(function (x) { (x[2] || []).forEach(function (c) { used[c] = 1; }); });
-    var G = SH_GRP.map(function (x) { return x[2] ? [x[0], x[1], x[2].filter(function (c) { return shCat(c) && !shHid(c); })] : x; }).filter(function (x) { return !x[2] || x[2].length; });
-    var rest = SHOP.map(function (g) { return g.cat; }).filter(function (c) { return !used[c] && !shHid(c); }); if (rest.length) G.splice(G.length - 1, 0, ['etc', '🧩 더 보기', rest]); return G; }
   // 🏟️ 대시보드 테마 (jacob 2026-12-03 "색만 바뀌는 게 아니라 컨셉에 맞게 모양이 바뀌게"): the first page's season-goal card and TOP3
   // change form: the rank bar becomes floodlights / a constellation / a knitted scarf, the trophy and the TOP3 cards follow.
   (function () {
@@ -6135,55 +6087,8 @@
   var DTH_TXT = { 'dth.derby': '순위 막대가 니트 응원 머플러가 되고, 우리 순위에 배지가 꽂혀 통통 튀어요. 트로피엔 머플러가 감기고 꽃가루가 내려요. TOP3는 경기 티켓이 돼요.', 'dth.stadium': '순위 막대가 투광 조명탑 줄이 돼요. 우리 순위 조명에서 빛줄기가 쏟아지고, 강등권 조명은 깜빡여요. 트로피에 금빛이 스치고, 최근 폼은 전광판 숫자, TOP3는 전광판 소개 패널이 돼요.', 'dth.galaxy': '순위 막대가 굽이치는 별자리 길이 돼요. 1위는 금빛 별, 우리 팀은 고리가 도는 행성이에요. 트로피는 별빛 컵이 되고 위성 별이 그 둘레를 돌아요. 화면 전체에 별이 흘러요.' };
   var TIER_TXT = { c: '깔끔한 단색 디자인이에요.', r: '질감과 그라데이션이 들어간 디자인이에요.', e: '한 가지 움직임이 들어가요.', l: '여러 겹으로 움직이고 빛이 나요.', m: '화면 하나가 통째로 쇼가 돼요.', x: '이 종류에서 하나뿐인 비밀 등급이에요.', b: '처음부터 쓰는 기본 디자인이에요.' };
   function shExt(k, a, b) { try { var X = Y.shop && Y.shop.__ext; return X && typeof X[k] === 'function' ? X[k](a, b) || '' : ''; } catch (e) { return ''; } }   // v522x: mod-shopx.js pieces
-  function shTags(c, id, it, tr) {
-    var t = [shCat(c).name.replace(/^(\S+)\s.*$/, '$1') + ' ' + shCat(c).name.replace(/^\S+\s/, '')];
-    if (/[elmx]/.test(tr[1])) t.push('✨ 애니메이션'); if (/^(goal|sb|sbst|alert|horn|entry)$/.test(c)) t.push('⚽ 경기 장면에 반응'); if (c === 'chat' || c === 'nick' || c === 'mascot' || c === 'emote' || c === 'flag') t.push('💬 팬 채팅에 보여요');
-    if (it[4]) t.push('🎟 한정'); if (SETS.some(function (st) { return st[2][c] === id; })) t.push('🎁 세트 포함'); return t;
-  }
-  function sdChat() {   // the chat skin on a small real chat card (the skin rules aim at .mtc-live.full .card.fc)
-    var r = function (t, n, x) { return '<div class="fc-m"><b class="fc-n t-' + t + '">' + n + '</b> <span class="fc-t">' + x + '</span></div>'; };
-    return '<div class="mtc-live full ysk-stg sd-live"><div class="card fc"><div class="fc-hd"><span class="fc-live"><u></u>LIVE</span><b class="fc-ttl">매치데이 채팅</b></div><div class="fc-body"><div class="fc-list"><div class="fc-rows">' + r('club', '💚 찐팬37', '가즈아!!') + r('fan', '전술오타쿠', '압박 미쳤다') + r('vip', '💜 하이라인', '이대로 끝내자') + '</div></div></div></div></div>';
-  }
   function ysQuote(c, id, price) {
     return ysItem(c, id) ? ' data-ys-quote="' + price + '"' : '';
-  }
-  function ysUpgrade(c, id, price, wallet) {
-    if (c === 'ovset' || !ysItem(c, id) || shOwn(c, id)) return '';
-    var due = shPrice('ovset', id);
-    if (due >= price) return '';
-    // Explicit choice: completing the bundle can cost less than this single item.
-    return '<div class="sd-set2"><h6>' + esc(shItem('ovset', id)[1]) + '가 더 저렴해요</h6>'
-      + '<p class="sd-ds">단품 구매액을 뺀 가격이에요. 세트로 구매하면 환불도 6종을 함께 처리해요.</p>'
-      + '<button type="button" class="ghost" data-shbuy="ovset.' + id + '" data-ys-quote="' + due + '"'
-      + (due > wallet ? ' disabled' : '') + '>' + (due ? won(due) + ' 세트 사기' : '추가 결제 없이 세트 받기') + '</button></div>';
-  }
-  function shSideHtml() {
-    var s = shop(), w = shWallet(), sel = SH_PRE && !SH_PRE.__set && Object.keys(SH_PRE).length === 1 ? [Object.keys(SH_PRE)[0], SH_PRE[Object.keys(SH_PRE)[0]]] : SH_SEL;
-    var road = (function () { var c = FC && FC.ch; if (!c) return ''; var n = c.ms || 0, nx = CH_MS[n], pv = n ? CH_MS[n - 1][0] : 0, pc = nx ? Math.max(3, Math.min(100, Math.round((c.subs - pv) / (nx[0] - pv) * 100))) : 100;
-      return '<div class="sd-road"><h6>🔔 구독자 로드맵 <small>지금 ' + chFmt(c.subs) + '명 · 경기 수입 ×' + (Math.round((1 + 0.14 * n) * 100) / 100) + '</small></h6><u><i style="width:' + pc + '%"></i></u><div>'
-        + CH_MS.slice(Math.max(0, n - 1), Math.max(0, n - 1) + 4).map(function (m, k) { var i = Math.max(0, n - 1) + k, done = i < n; return '<span class="' + (done ? 'ok' : '') + '">' + (done ? '✓ ' : '🔒 ') + chFmt(m[0]) + '명<small>+' + won(m[1] * 100) + ' · 수입 +14%</small></span>'; }).join('') + '</div></div>'; })();
-    if (SH_PRE && SH_PRE.__set) sel = null;
-    if (!sel || !shItem(sel[0], sel[1])) {
-      var setH = SH_PRE && SH_PRE.__set ? (function () { var st = SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0], p = shSetPrice(st); return '<div class="sd-pv"><h6>▶ 세트 입어보기</h6><div class="sd-big sd-set">' + Object.keys(st[2]).map(function (c) { var it = shItem(c, st[2][c]); return it ? '<span>' + shSample(c, st[2][c], it) + '<small>' + esc(it[1]) + '</small></span>' : ''; }).join('') + '</div><div class="sd-act"><button type="button" class="ghost" data-shpeek="1">🖥 경기 화면에서 보기</button></div></div><div class="sd-nm"><b>' + st[1] + '</b><i class="sd-t t-l">세트</i></div><p class="sd-ds">' + Object.keys(st[2]).length + '개를 한 번에, 따로 사는 것보다 20% 싸요.</p><div class="sd-buy"><button type="button" class="ghost" data-shundo="1">되돌리기</button><button type="button" class="primary" data-shbuy="set.' + st[0] + '"' + (p && p <= w ? '' : ' disabled') + '>' + (!p ? '모두 가짐' : p <= w ? won(p) + ' 사기' : won(p) + ' 사기 (' + won(p - w).replace(/^.*?<\/i>/, '') + ' 부족)') + '</button></div>'; })() : '';
-      return setH || ('<div class="sd-home sd-hint"><h6>👆 아이템을 눌러 보세요</h6><p>여기서 크게 보고, 입어 보고, 살 수 있어요. 잔액은 위쪽 <b><i class="ycn"></i>' + wonN(w) + '</b></p></div>' + shIncome() + (function () { var eqs = []; try { SHOP.forEach(function (g) { if (g.multi) return; var id = (s.eq || {})[g.cat]; if (!id || id === 'base') return; var it = shItem(g.cat, id); if (it) eqs.push('<span class="sd-eqc">' + esc(g.name.split(' ')[0]) + ' ' + esc(it[1]) + '</span>'); }); } catch (e) { eqs = []; } return '<div class="sd-eq"><h6>👕 지금 입은 것 <small>' + eqs.length + '</small></h6>' + shExt('meter') + (eqs.length ? '<div class="sd-eqs">' + eqs.join('') + '</div>' : '<p>아직 모두 기본 차림이에요. 마음에 드는 걸 눌러 입어 보세요.</p>') + '</div>'; })()) + road;
-    }
-    var c = sel[0], id = sel[1], g = shCat(c), it = shItem(c, id), own = shOwn(c, id), lockS = shSecret(c, id) && !shSecOpen(c), tr = !it[2] ? ['기본', 'b'] : shSecret(c, id) ? ['✦ 비밀', 'x'] : tierFor(it[6] || it[2]), pr = shPrice(c, id), wish = s.wish && s.wish[c + '.' + id], eq = g.multi ? own : (s.eq[c] || 'base') === id;
-    if (lockS) return '<div class="sd-home"><h6>✦ 비밀 아이템</h6><p>이 종류에서 가장 비싼 아이템을 가지면 정체가 드러나요.</p></div>' + road;
-    var st = SETS.filter(function (x) { return x[2][c] === id; })[0], dm = SH_DEMO[c] ? '<button type="button" class="ghost" data-shdemo="' + c + '.' + id + '">' + SH_DEMO[c] + '</button>' : '';
-    var lock = it[4] && !own && !shReqOk(it[4]);
-    var buy = own ? (g.multi ? '<button type="button" class="primary" disabled>✓ 가지고 있어요</button>' : eq ? '<button type="button" class="primary" disabled>✓ 입는 중</button>' + (id !== 'base' ? '<button type="button" class="ghost sd-off" data-shit="' + c + '.base">벗기</button>' : '') : '<button type="button" class="primary" data-shit="' + c + '.' + id + '">입기</button>')
-      : lock ? '<button type="button" class="primary" disabled>🔒 ' + shReqTxt(it[4]) + ' 살 수 있어요</button>' : '<button type="button" class="primary" data-shbuy="' + c + '.' + id + '"' + ysQuote(c, id, pr) + (pr <= w ? '' : ' disabled') + '>' + (ysItem(c, id) && pr === 0 ? '추가 결제 없이 세트 받기' : won(pr) + ' 사기') + (pr > w ? ' <small>(' + wonN(pr - w) + ' 부족)</small>' : '') + '</button>';
-    return '<div class="sd-pv"><h6>▶ 입어보기 · ' + esc(g.name.replace(/^\S+\s/, '')) + '</h6><div class="sd-big t-' + tr[1] + '">' + (c === 'chat' ? sdChat() : '<div class="sh-it sd-fake t-' + tr[1] + '">' + shSample(c, id, it) + '</div>') + '</div><div class="sd-act">' + dm + (ysItem(c, id) ? '' : '<button type="button" class="ghost" data-shpeek="1"' + (SH_PRE && SH_PRE[c] === id ? '' : ' data-shtry="' + c + '.' + id + '"') + '>' + (c === 'dth' || c === 'ltb' ? '🖥 대시보드에서 보기' : '🖥 경기 화면에서 보기') + '</button>') + '</div></div>'
-      + '<div class="sd-nm"><b>' + esc(it[1]) + '</b><i class="sd-t t-' + tr[1] + '">' + tr[0] + '</i></div>'
-      + '<p class="sd-ds">' + (c === 'voice' && VOICE_SAMPLE[id] ? '🗨️ ' + esc(VOICE_SAMPLE[id]) : (c === 'ovfjc' && fjcOff() ? FJC_OFF + ' · ' : '') + (DTH_TXT[c + '.' + id] || SH4_TXT[c + '.' + id] || (g.note ? esc(g.note) + ' · ' : '') + TIER_TXT[tr[1]])) + '</p>'
-      + '<div class="sd-tags">' + shTags(c, id, it, tr).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' + shExt('detail', c, id)   // shoplv: 무게 · 내 PC · 레벨
-      + '<div class="sd-buy">' + (own ? '' : '<button type="button" class="ghost' + (wish ? ' on' : '') + '" data-shwish="' + c + '.' + id + '">' + (wish ? '💗 찜함' : '🤍 찜하기') + '</button>') + buy + '</div>'
-      + ysUpgrade(c, id, pr, w)
-      + (own && ysRefund(s, c, id) ? shExt('refund', c, id) : '')   // v522x ↩ 50% 환불
-      + shExt('lvp', c, id)   // shoplv: 🎚 스킨 레벨
-      + (!own && pr > w ? '<p class="sd-wt">' + shWait(pr) + '</p>' : '')
-      + (st ? (function () { var sp = shSetPrice(st), full = Object.keys(st[2]).reduce(function (a, cc) { var x = shItem(cc, st[2][cc]); return a + (x && !shOwn(cc, st[2][cc]) ? x[2] : 0); }, 0); return '<div class="sd-set2"><h6>🎁 ' + st[1] + (sp ? ' <s>' + wonN(full) + '</s> ' + won(sp) + ' (-20%)' : ' · 모두 가짐') + '</h6><div>' + Object.keys(st[2]).slice(0, 8).map(function (cc) { var x = shItem(cc, st[2][cc]); return x ? '<span' + (shOwn(cc, st[2][cc]) ? ' class="ok"' : '') + '>' + esc(x[1]) + '</span>' : ''; }).join('') + '</div><button type="button" class="ghost" data-shset="' + st[0] + '">세트로 입어 보기</button></div>'; })() : '')
-      + road;
   }
   // shop-mark-v1: 👕 지금 입은 것 — one slot per kind that can be worn, in group order; a worn slot is amber with ✓, a base slot grey.
   // Clicking a slot opens that kind.
@@ -6221,101 +6126,6 @@
     'body.ysk-troom-navy .cabinet,.ysk-troom-navy .cabinet{border-color:#1e1b4b;background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(250,204,21,.16),transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),linear-gradient(180deg,#1e2a5a,#0d1430)!important}body.ysk-troom-navy .cab-board,.ysk-troom-navy .cab-board{background:linear-gradient(180deg,#d4af37,#7a5c12)!important}',
     'body.ysk-troom-night .cabinet,.ysk-troom-night .cabinet{border-color:#000;background:linear-gradient(180deg,#07080b,#020203)!important}body.ysk-troom-night .cab-lights i::after{width:150px;height:200px;background:radial-gradient(ellipse 40% 70% at 50% 0%,rgba(255,250,235,.38),rgba(255,250,235,.06) 60%,transparent 75%)!important}body.ysk-troom-night .cab-board,.ysk-troom-night .cab-board{background:linear-gradient(180deg,#2a2a2e,#0b0b0d)!important}'
   ].join(''); (document.head || document.documentElement).appendChild(st); }
-  function shMarkCss() {
-    if (document.getElementById('sh-mark-css')) return; var st = document.createElement('style'); st.id = 'sh-mark-css';
-    st.textContent = '.sh-worn{padding:8px 14px 10px;border-bottom:1px solid var(--uin13,#2a3346)}.sh-wh{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.sh-wh b{font-size:13px;font-weight:900}.sh-wh small{font-size:11.5px;color:var(--muted,var(--uin27, #8b94a7))}'
-      + '.sh-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}'
-      + '.sh-slot{position:relative;text-align:left;min-width:0;padding:5px 22px 6px 8px;border-radius:8px;border:1px solid var(--uin13,#2a3346);background:var(--uin9,#161c27);color:inherit;font:inherit;cursor:pointer}'
-      + '.sh-slot small{display:block;font-size:10.5px;font-weight:700;color:var(--muted,var(--uin25, #7f899c));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh-slot b{display:block;font-size:12px;font-weight:800;color:var(--muted,var(--uin27, #8b94a7));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      + '.sh-slot.on{border-color:var(--uic3_12_1, #a67c12);background:linear-gradient(180deg,rgba(var(--uic3_16_1r, 244, 178, 35), .16),rgba(var(--uic3_16_1r, 244, 178, 35), .03))}.sh-slot.on b{color:var(--uic3_18_1, #ffd166)}.sh-slot.on::after{content:"✓";position:absolute;right:6px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--uic3_16_1, #f4b223);color:var(--uin7, #14110a);font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}'
-      + '.sh-slot.sel{box-shadow:0 0 0 2px var(--uic8_15_1, #6cb6ff)}.sh-slot:hover{border-color:var(--uin18, #4a5874)}'
-      + '.sh-grps button{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.2}.sh-grps button small{display:block;margin:0;font-size:10.5px}'
-      + '.sh-grps button small em{font-style:normal;color:var(--uic5_17_1, #5ee59a)}.sh-grps button small u{text-decoration:none;color:var(--uic3_16_1, #f4b223)}'
-      + '.sh-it.wear{border:2px solid var(--uic3_16_1, #f4b223)!important;box-shadow:0 0 0 3px rgba(var(--uic3_16_1r, 244, 178, 35), .18)!important;padding-top:28px}.sh-it .sh-band{position:absolute;left:0;right:0;top:0;height:20px;border-radius:10px 10px 0 0;background:var(--uic3_16_1, #f4b223);color:var(--uin7, #14110a);font-style:normal;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:2}'
-      + '.sh-it.wear .sh-tier{top:24px}.sh-it.mine{border-color:var(--uic5_11_1, #2f8a5a)}.sh-it{overflow:hidden}.sh-it .sh-rib{position:absolute;right:-28px;top:10px;transform:rotate(38deg);background:var(--uic5_13_1, #1fa463);color:#fff;font-style:normal;font-size:10px;font-weight:900;padding:1px 30px;z-index:2;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}'
-      + '.sh-it em.sh-act{font-style:normal;font-size:11.5px;font-weight:900;padding:2px 10px;border-radius:7px;border:1px solid var(--uic5_11_1, #2f8a5a);color:var(--uic5_17_1, #5ee59a);background:rgba(var(--uic5_13_1r, 31, 164, 99), .12)}.sh-it em.sh-act.wr{border-color:var(--uic3_11_1, #8a6a12);color:var(--uic3_16_1, #f4b223);background:rgba(var(--uic3_16_1r, 244, 178, 35), .1)}'
-      + '.sh-it small.wt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sh-ret{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-ret button{margin-left:auto}'
-      + '.sd-buy .sd-off{margin-left:6px}.sh-mydex{margin-top:14px}'
-      // ovset-v1 previews (static, colour cues of each set)
-      + '.sh-ovs{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;width:100%;max-width:170px;height:62px;padding:6px 8px;border-radius:7px;text-align:left;background:var(--uin10, #14202c);border:1px solid var(--uin16, #3a4a5e);color:var(--uin37, #dfe6f2);font-size:10px;box-sizing:border-box}'
-      + '.sh-ovs u{text-decoration:none;font-size:8.5px;font-weight:900;padding:0 4px;border-radius:3px;background:var(--uic1_12_2, #d33);color:#fff}.sh-ovs b{font-size:10px;font-weight:900}.sh-ovs i{grid-column:1/3;height:4px;border-radius:2px;background:currentColor;opacity:.35}.sh-ovs i+i{width:70%}.sh-ovs em{grid-column:1/3;font-style:normal;font-size:9.5px;font-weight:900;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.1)}'
-      + '.ovs-night{background:linear-gradient(180deg,var(--uin9, #0c1a33),var(--uin8, #09142a));border-color:var(--uic9_11_1, #3f74c9);color:var(--uin37, #dfeaff)}.ovs-night em{background:var(--uic9_7_1, #1c3a6e);color:var(--uic8_16_1, #7fd0ff)}'
-      + '.ovs-hall{background:var(--uin8, #1a120a);border-color:var(--uic3_13_1, #b8892c);color:var(--uin37, #f3e3c2)}.ovs-hall u{background:none;border:1px solid var(--uic3_13_1, #b8892c);color:var(--uic3_16_1, #e6c06a)}.ovs-hall em{background:var(--uin12, #3a2a10);color:var(--uic3_16_1, #e6c06a)}'
-      + '.ovs-terrace{background:var(--uic0_5_0, #3a0f22) repeating-linear-gradient(135deg,transparent 0 8px,rgba(var(--uic3_16_1r, 244, 178, 35), .1) 8px 16px);border-color:var(--uic3_16_1, #f4b223);color:#fff}.ovs-terrace u{background:var(--uic3_16_1, #f4b223);color:var(--uic0_5_0, #3a0f22)}.ovs-terrace em{background:var(--uic3_16_1, #f4b223);color:var(--uic0_5_0, #3a0f22)}'
-      + '.ovs-paper{background:var(--uin38, #f1ead8);border-color:var(--uin22, #7d6c4e);color:var(--uin9, #1d1a14)}.ovs-paper u{background:var(--uin9, #1d1a14)}.ovs-paper em{background:var(--uin9, #1d1a14);color:var(--uin38, #f1ead8);font-family:Georgia,serif}'
-      + '.ovs-chalk{background:var(--uin12, #173226);border-color:var(--uic5_15_0, #9fbf9a);color:var(--uin38, #e8f2e4)}.ovs-chalk em{background:none;border:1px dashed var(--uin38, #e8f2e4)}'
-      + '.ovs-led{background:var(--uin5, #050505);border-color:var(--uic3_16_2, #ffb000);color:var(--uic3_16_2, #ffb000);font-family:monospace}.ovs-led u{background:var(--uic3_16_2, #ffb000);color:#000}.ovs-led em{background:var(--uin10, #2a1c00);letter-spacing:.08em}'
-      + '.ovs-day{background:var(--uin38, #eef3f8);border-color:var(--uin30, #9fb3c8);color:var(--uin11, #1d2a38)}.ovs-day em{background:var(--uic3_18_1, #ffd166);color:var(--uin11, #1d2a38)}';
-    document.head.appendChild(st);
-  }
-  function shopHtml() {
-    var s = shop(); if (!s) return ''; seaSync();
-    var w = shWallet(), U = SH_UI, q = U.q.trim().toLowerCase(), look = U.top === 'look' || !(Y.shop.__ext && Y.shop.__ext.tab);   // shop3 not loaded (yet / failed): the plain shelves still work
-    if (U.cat === 'dex') U.cat = 'mine';   // shop-mark-v1: 도감 lives inside 👕 내 옷장
-    if (U.cat === 'ach' && s.ach) s.ach.fresh = 0; var achN = (s.ach && s.ach.fresh) || 0; shMarkCss(); shNewCss();
-    // 🗂 v3 (jacob 2026-12-03 "팝업 가운데 · 가로 메뉴 위에"): groups on one row, that group's kinds on a second row
-    var GR = shGroups(), cg = U.cat === 'all' || U.cat === 'ach' || U.cat === 'mine' ? U.cat : U.cat.indexOf('g:') === 0 ? U.cat.slice(2) : (GR.filter(function (x) { return x[2] && x[2].indexOf(U.cat) >= 0; })[0] || ['all'])[0];
-    var cnt = function (c) { var g = shCat(c); return g ? [g.items.filter(function (it) { return it[2] && shOwn(c, it[0]); }).length, g.items.filter(function (it) { return it[2] && !shHidIt(c, it[0]); }).length, !g.multi && (s.eq[c] || 'base') !== 'base' && shOwn(c, s.eq[c]) ? 1 : 0] : [0, 0, 0]; };
-    var allC = SHOP.filter(function (g) { return !shHid(g.cat); }).reduce(function (a, g) { var k = cnt(g.cat); return [a[0] + k[0], a[1] + k[1], a[2] + k[2]]; }, [0, 0, 0]);
-    var tl = function (t) { return '<small><em>보유 ' + t[0] + '</em> · <u>입음 ' + t[2] + '</u>' + (t[1] ? ' / ' + t[1] : '') + '</small>'; };
-    var cats = '<div class="sh-cats"><div class="sh-grps">' + GR.map(function (x) { var t = x[2] ? x[2].reduce(function (a, c) { var k = cnt(c); return [a[0] + k[0], a[1] + k[1], a[2] + k[2]]; }, [0, 0, 0]) : x[0] === 'all' ? allC : null;
-        return '<button type="button" data-shcat="' + (x[0] === 'all' || x[0] === 'ach' || x[0] === 'mine' ? x[0] : 'g:' + x[0]) + '" class="' + (cg === x[0] ? 'on' : '') + (x[0] === 'mine' ? ' mine-b' : '') + '">' + x[1] + (x[0] === 'mine' ? '<small>가진 것만 ' + allC[0] + '</small>' : t ? tl(t) : '') + '</button>'; }).join('') + '</div></div>';
-    var jump = (function () { var G = GR.filter(function (x) { return x[0] === cg; })[0]; if (!G || !G[2] || G[2].length < 2) return ''; var chip = function (c) { var k = cnt(c); return '<button type="button" data-shcat="' + c + '" class="' + (U.cat === c ? 'on' : '') + '">' + shCat(c).name + '<small>' + k[0] + '/' + k[1] + '</small></button>'; }, all = U.cat.indexOf('g:') !== 0 ? '<button type="button" data-shcat="g:' + G[0] + '">모두 보기</button>' : '';
-      // sub-rows-v1 (Fable 12-14: '경기 화면' had 27 chips in one heap): a long group is split into short labelled rows; a category not listed goes to the last row
-      var SR = SH_SUBR[G[0]]; if (!SR || G[2].length < 12) return '<div class="sh-subs">' + G[2].map(chip).join('') + all + '</div>';
-      var seen = {}, rows = SR.map(function (r) { var cs = r[1].filter(function (c) { return G[2].indexOf(c) >= 0 && !seen[c] && (seen[c] = 1); }); return [r[0], cs]; });
-      var rest = G[2].filter(function (c) { return !seen[c]; }); if (rest.length) rows[rows.length - 1][1] = rows[rows.length - 1][1].concat(rest);
-      // sub-fold-v1 (Fable FIX-S2: 4 open rows pushed the tiles below a 720 px window): once a kind is picked, or on a window under 960 px,
-      // only the row holding it stays open; the other rows fold to one line of their labels (a label opens its first kind)
-      rows = rows.filter(function (r) { return r[1].length; }); var fold = U.cat.indexOf('g:') !== 0 || innerHeight < 960, open = rows.filter(function (r) { return r[1].indexOf(U.cat) >= 0; })[0];
-      if (fold) return '<div class="sh-subs sh-subg">' + (open ? '<div class="sh-subr"><span class="sh-subh">' + open[0] + '</span><div class="sh-subc">' + open[1].map(chip).join('') + '</div></div>' : '')
-        + '<div class="sh-subr sh-subfr"><span class="sh-subh">' + (open ? '다른 종류' : '종류') + '</span><div class="sh-subc">' + rows.filter(function (r) { return r !== open; }).map(function (r) { return '<button type="button" class="sh-subf" data-shcat="' + r[1][0] + '">' + r[0] + '<small>' + r[1].length + '종 ▸</small></button>'; }).join('') + all + '</div></div></div>';
-      return '<div class="sh-subs sh-subg">' + rows.map(function (r) { return '<div class="sh-subr"><span class="sh-subh">' + r[0] + '</span><div class="sh-subc">' + r[1].map(chip).join('') + '</div></div>'; }).join('') + (all ? '<div class="sh-subr">' + all + '</div>' : '') + '</div>'; })();
-    if (U.cat === 'mine') { if (U.prevCat !== 'mine') { U.fil = 'own'; U.mineF = 1; } } else if (U.mineF || U.prevCat === 'mine') { U.mineF = 0; if (U.fil === 'own') U.fil = 'all'; }
-    U.prevCat = U.cat;
-    var fil = '<div class="sh-tools"><div class="sh-seg">' + [['all', '전체'], ['not', '안 가진 것'], ['can', '살 수 있음'], ['wish', '♥ 찜'], ['anim', '✨ 움직이는 것만'], ['lite', '⚡ 가벼운 것만'], ['own', '가진 것']].map(function (f) { return '<button type="button" data-shfil="' + f[0] + '" class="' + (U.fil === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
-      + '<div class="sh-seg">' + [['cat', '종류별'], ['price', '싼 순'], ['tier', '비싼 순']].map(function (f) { return '<button type="button" data-shsort="' + f[0] + '" class="' + (U.sort === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
-      + '<input type="search" class="sh-q" data-shq="1" placeholder="🔍 이름 찾기" value="' + esc(U.q) + '"></div>';
-    var ok = function (g, it) { var own = shOwn(g.cat, it[0]); if (!own && SH_HIDE_IT[g.cat + '.' + it[0]]) return false; if (U.fil === 'own' && !own) return false; if (U.fil === 'not' && own) return false; if (U.fil === 'anim' && (it[2] || 0) <= 1130000) return false; if (U.fil === 'lite' && +shExt('wt', g.cat, it[0]) >= 3) return false; if (U.fil === 'can' && (own || (ysItem(g.cat, it[0]) ? shPrice(g.cat, it[0]) : it[2]) > w)) return false; if (U.fil === 'wish' && !(s.wish && s.wish[g.cat + '.' + it[0]])) return false; if (shSecret(g.cat, it[0]) && !shSecOpen(g.cat) && (q || U.fil === 'can')) return false; if (q && String(it[1]).toLowerCase().indexOf(q) < 0 && g.name.toLowerCase().indexOf(q) < 0) return false; if (U.fil !== 'all' && !it[2]) return false; return true; };
-    var inG = U.cat.indexOf('g:') === 0 ? (GR.filter(function (x) { return x[0] === U.cat.slice(2); })[0] || [0, 0, []])[2] : null;
-    var groups = SHOP.filter(function (g) { return !shHid(g.cat) && (U.cat === 'all' || U.cat === 'mine' || U.cat === g.cat || (inG && inG.indexOf(g.cat) >= 0)); }), body;
-    // The set shelf shows all six kinds together. Preserve the original standalone caption tab.
-    if (U.cat === 'ovset' || U.cat === 'g:ov') {
-      var extras = U.cat === 'ovset' ? YS_PARTS : ['cap'];
-      extras.forEach(function (c) {
-        var g = shCat(c);
-        if (g && groups.indexOf(g) < 0) groups.push({
-          cat: c, name: g.name, note: '단품 우선 · 벗으면 세트로 돌아가요.',
-          items: g.items.filter(function (it) { return ysItem(c, it[0]); })
-        });
-      });
-    }
-    if (U.sort === 'cat') body = groups.map(function (g) { var its = g.items.filter(function (it) { return ok(g, it); }); if (!its.length) return '';
-      return '<section class="sh-g" data-shsec="' + g.cat + '"><h5>' + g.name + (g.note ? '<small>' + g.note + '</small>' : '') + (g.cat === 'ovset' && shWornAny() ? '<button type="button" class="sh-alloff" data-shalloff="1" title="중계 세트와 단품을 모두 벗고 먹빛 기본으로 돌아가요">전부 벗기</button>' : '') + (g.cat === 'ovfjc' && fjcOff() ? '<small class="sh-off">' + FJC_OFF + '</small>' : '') + '</h5><div class="sh-items">' + its.map(function (it) { return shCard(g, it); }).join('') + '</div></section>'; }).join('');
-    else { var all = []; groups.forEach(function (g) { g.items.forEach(function (it) { if (it[2] && ok(g, it)) all.push([g, it]); }); }); all.sort(function (a, b) { return U.sort === 'price' ? a[1][2] - b[1][2] : b[1][2] - a[1][2]; });
-      body = all.length ? '<section class="sh-g"><div class="sh-items">' + all.map(function (x) { return shCard(x[0], x[1]); }).join('') + '</div></section>' : ''; }
-    var dealH = '';
-    if (U.cat === 'ach') body = achHtml();
-    else if (U.cat === 'mine') body = (body || '<p class="sh-none">아직 산 게 없어요. 기본 차림으로 입고 있어요.</p>') + '<section class="sh-g sh-mydex"><h5>📖 상점 도감 <small>모은 종류 · 칭호</small></h5>' + (shExt('dex') || '<p class="sh-none">도감을 불러오는 중이에요.</p>') + '</section>';   // v522x 도감 → 내 옷장
-    else if (U.cat === 'all' && !q && U.fil === 'all' && U.sort === 'cat') { var dl = shDeal(), dg = dl && shCat(dl.c), di = dl && shItem(dl.c, dl.id);
-      if (di) dealH = '<section class="sh-g sh-dealbox"><h5>🏷 오늘의 할인 <small>게임 날짜가 바뀌면 다른 아이템으로 바뀌어요</small></h5><div class="sh-dealrow">' + shCard(dg, di) + '<div class="sh-dealtx"><b>' + esc(dg.name) + ' · ' + esc(di[1]) + '</b><span><s>' + won(di[2]) + '</s> → <em>' + won(shPrice(dl.c, dl.id)) + '</em></span><small>' + (shOwn(dl.c, dl.id) ? '✓ 오늘 할인으로 샀어요' : '오늘만 20% 싸게 살 수 있어요') + '</small></div></div></section>'; }
-    if (!body) body = '<p class="sh-none">' + (U.fil === 'wish' ? '찜한 게 없어요. 카드 오른쪽 위 ♡를 눌러 보세요.' : U.fil === 'own' ? '아직 산 게 없어요.' : '조건에 맞는 게 없어요.') + '</p>';
-    var sets = U.cat === 'all' && U.fil === 'all' && !q ? '<div class="sh-sets">' + SETS.map(function (st) { var p = shSetPrice(st), all = Object.keys(st[2]).every(function (c) { return (s.eq[c] || 'base') === st[2][c]; });
-      return '<button type="button" class="sh-set st-' + st[0] + (all ? ' on' : '') + '" data-shset="' + st[0] + '"><b>' + st[1] + '</b><small>' + (all ? '✓ 장착 중' : p ? won(p) + '</small><small>' + Object.keys(st[2]).length + '개 · -20%' + (p > w ? ' · ' + shWait(p).replace(' 뒤', '') : '') : '모두 가짐 · 한 번에 장착') + '</small></button>'; }).join('') + '</div>' : '';
-    var pre = SH_PRE && Object.keys(SH_PRE).length ? (function () {
-      var ks = Object.keys(SH_PRE), one = ks.length === 1 ? shItem(ks[0], SH_PRE[ks[0]]) : null, price = one ? shPrice(ks[0], SH_PRE[ks[0]]) : SH_PRE.__set ? shSetPrice(SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0]) : 0, ok2 = w >= price;
-      var nm = one ? shCat(ks[0]).name.replace(/^\S+\s/, '') + ' · ' + one[1] : SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : '';
-      var dm = one && SH_DEMO[ks[0]] ? '<button type="button" class="ghost" data-shdemo="' + ks[0] + '.' + SH_PRE[ks[0]] + '">' + SH_DEMO[ks[0]] + '</button>' : '', vs = one && ks[0] === 'voice' && VOICE_SAMPLE[SH_PRE.voice] ? '<em class="sh-vs">🗨️ ' + esc(VOICE_SAMPLE[SH_PRE.voice]) + (shop().tried && shop().tried[SH_PRE.voice] ? '' : '') + '<br>🎧 처음 입어 보면 3경기 동안 무료로 써 볼 수 있어요</em>' : '';
-      return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b>' + vs + '</span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (one ? ysQuote(ks[0], SH_PRE[ks[0]], price) : '') + (ok2 && !(one && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? (one && ysItem(ks[0], SH_PRE[ks[0]]) && price === 0 ? '추가 결제 없이 세트 받기' : won(price) + ' 사기') : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button>' + dm + (one && ysItem(ks[0], SH_PRE[ks[0]]) ? '' : '<button type="button" class="ghost" data-shpeek="1">🖥 경기 화면에서 보기</button>') + '<button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
-    var x3b = look ? '' : (shExt('tab', U.top) || '<p class="sh-none">불러오는 중이에요…</p>');
-    return '<div class="sh-hd sh-hd3"><b><i class="ycn"></i> 상점</b>' + (shExt('money') || '<span class="sh-money"><b>' + wonN(w) + ' Y</b></span>') + '<button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
-      + (s.gift && !s.ret1 ? '<p class="sh-gift">🎉 상점이 커졌어요! 선물로 <b>' + won(s.gift) + '</b>을 넣어 뒀어요.</p>' : '')
-      + RET_WAVES.map(function (w) { var r = s[w[0]]; return r && r.n && !r.seen ? '<p class="sh-gift sh-ret">🧹 ' + esc(r.why || w[3]) + ' <b>' + r.n + '개</b>를 정리' + (r.v > 0 ? '하고 산 값 그대로 <b>' + won(r.v) + '</b>을 돌려드렸어요' : '했어요 · 같은 모양은 그대로 쓸 수 있어요') + (r.names && r.names.length ? ' <small>(' + r.names.map(esc).join(' · ') + (r.n > r.names.length ? ' 외' : '') + ')</small>' : '') + (r.mg ? ' <small>· 똑같은 모양은 남은 하나로 그대로 입혀 뒀어요</small>' : '') + ' <button type="button" class="ghost" data-shretok="' + w[0] + '">확인</button></p>' : ''; }).join('')
-      + '<div class="sh-main">' + shExt('goal3') + shExt('worn3') + shExt('tabs3') + (look ? cats + shExt('looks') : '') + '<div class="sh-split"><div class="sh-right">' + (look ? fil + jump : '') + '<div class="sh-body">' + (!look ? x3b : (dealH || sets ? '<div class="sh-top' + (dealH ? ' hasd' : '') + '">' + dealH + sets + '</div>' : '') + body) + '</div></div><aside class="sh-side">' + shSideHtml() + '</aside></div></div>'
-      + '<div class="sh-ft"><label><input type="checkbox" data-shsnd="1"' + (s.snd ? ' checked' : '') + '> 🔊 골 사운드 · 효과음</label><label title="켜면 산 것과 Y코인이 모든 세이브(새 세이브 포함)에서 같이 쓰여요. 끄면 이 세이브만의 상점이 돼요."><input type="checkbox" data-shall="1"' + (shopShared() ? ' checked' : '') + '> 🔗 모든 세이브에서 같이 쓰기</label>'
-      + (!IS_OV && Y.modPiece ? Y.modPiece('ideas3', 'shopTotals', [s.earned, s.spent, w, CUR.per, false])
-        : '<span>모은 ' + CUR.name + ' ' + won(s.earned) + ' · 쓴 것 ' + won(s.spent) + ' · 가상 화폐, 진짜 돈 아님</span>') + '</div>';
-  }
   // 🎬 미리보기 무대 (jacob 2026-12-03 "미리보는거 안나와"): trying something on away from the live match showed nothing,
   // because the chat, pitch and scoreboard only exist during a match. The stage is a mock 경기 중 screen built from the same
   // classes the skins aim at (.mtc-live.full .card.fc, .fc-al, .fc-n, .mtc-man .rt …), so every look shows exactly as it will.
@@ -6394,12 +6204,6 @@
       + '<div class="stg-mid"><div class="stg-pitch stg-nopitch' + on('pitch') + '">' + tag('pitch') + goal + '</div></div>'
       + '<div class="stg-side"><div class="stg-men' + on('men') + '">' + tag('men') + '<h6>⭐ 지금 평점 <i>● LIVE 71\'</i></h6>' + men + '</div>'
       + (wid ? '<div class="stg-wid' + on('wid') + '">' + tag('wid') + wid + '</div>' : '') + '</div></div></div>';
-  }
-  function stgPitch() {   // the same field the 2D pitch draws (mod-pitch.js linesSvg), so the pitch skins land on it
-    var l = ''; for (var i = 0; i < 10; i++) l += '<rect x="' + (i * 105) + '" y="0" width="105" height="680" class="ypt-stripe' + (i % 2 ? ' o' : '') + '"/>';
-    l += '<g class="ypt-ln"><rect x="2" y="2" width="1046" height="676"/><line x1="525" y1="2" x2="525" y2="678"/><circle cx="525" cy="340" r="91.5"/><circle cx="525" cy="340" r="4" class="dot"/><rect x="2" y="138.4" width="165" height="403.2"/><rect x="2" y="248.4" width="55" height="183.2"/><path d="M165,266.9 A91.5,91.5 0 0 1 165,413.1"/><rect x="883" y="138.4" width="165" height="403.2"/><rect x="993" y="248.4" width="55" height="183.2"/><path d="M885,266.9 A91.5,91.5 0 0 0 885,413.1"/></g>';
-    var dots = [[6, 50, 1], [22, 22, 1], [20, 42, 1], [20, 60, 1], [22, 80, 1], [40, 35, 1], [42, 62, 1], [55, 50, 1], [66, 25, 1], [70, 72, 1], [78, 48, 1], [94, 50, 0], [80, 30, 0], [76, 58, 0], [84, 68, 0], [64, 40, 0], [62, 60, 0], [58, 78, 0], [50, 22, 0], [46, 48, 0], [36, 70, 0], [30, 50, 0]];
-    return '<div class="ypt-field stg-field"><svg class="ypt-lines" viewBox="0 0 1050 680" preserveAspectRatio="none" aria-hidden="true">' + l + '</svg>' + dots.map(function (d) { return '<i class="stg-dot' + (d[2] ? ' us' : '') + '" style="left:' + d[0] + '%;top:' + d[1] + '%"></i>'; }).join('') + '<i class="stg-ball" style="left:73%;top:45%"></i></div>';
   }
   function stgDemo(c, id) {
     var st = document.getElementById('ysk-stage'); if (!st) return false;
