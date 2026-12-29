@@ -313,6 +313,13 @@ namespace Yagobi
                 IntPtr fm = FmWindow();
                 if (fm == IntPtr.Zero || how == 0) { FadeStop(); WinTell(req, false); return; }
                 if (how == 3) SwitchStats.Stolen(fg0);
+                if (how == 2 && IsIconic(fm))
+                {
+                    // fm-iconic-v1: a minimised window is parked at -32000, so OverFm would take it for one on another monitor, and SetForegroundWindow
+                    // does not open it. Only when the user is in 야고비: FM minimised behind another program stays as it is. Async: a hung FM must not hold us.
+                    FadeStop(); YLog.Write("전환: 최소화된 FM을 다시 펼침"); ShowWindowAsync(fm, 9); // SW_RESTORE
+                    ForceFront(fm, "3D", ok => WinTell(req, ok)); return;
+                }
                 if (!OverFm(fm))
                 {
                     // 야고비 sits beside FM (second monitor): no fade and no stepping behind; FM only gets the keyboard when 야고비 had it.

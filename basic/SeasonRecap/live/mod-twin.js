@@ -97,10 +97,12 @@
     return !uncertain && a.goals.length > 1 && count >= 30 ? {a, first:count} : null;
   }
   function words({a,b,gap}) {
-    const h2 = n => a.goals[n].t > 45 && b.goals[n].t > 45;
+    // A comeback can straddle regulation and extra time. Qualify both goals or neither.
+    const period = z => z.goals[1].t <= 45 ? '' : z.goals[2].t <= 90 ? '후반에 ' :
+      z.goals[1].t > 90 && z.r.timeline?.extra ? '연장에 ' : '';
     let lead = '';
     if (!a.order) lead = '두 경기 모두 득점과 실점이 없었어요.';
-    else if (a.order === 'TUU') lead = '두 경기 모두 먼저 실점하고 ' + (h2(1) ? '후반에 ' : '') + '두 골로 뒤집었어요.';
+    else if (a.order === 'TUU') lead = '두 경기 모두 먼저 실점하고 ' + (period(a) === period(b) ? period(a) : '') + '두 골로 뒤집었어요.';
     else if (a.order === 'UTU') lead = '두 경기 모두 동점을 내준 뒤 결승골을 넣었어요.';
     else if (a.order === 'UT') lead = '두 경기 모두 먼저 넣고 동점을 내줬어요.';
     else if (a.order === 'TU') lead = '두 경기 모두 먼저 내주고 따라잡았어요.';

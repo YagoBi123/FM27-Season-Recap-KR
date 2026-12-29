@@ -278,6 +278,30 @@
       return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '리그 ' + r.pos + '위' : '', dg: H.leg ? H.leg[us ? 0 : 1] : ho, u: H.leg ? '1차전' : '', k: H.leg ? 'cpleg' : 'cpha' };
     }
     return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '승점 ' + r.points : '', dg: p ? r.pos : '–', u: p ? '위' : '' }; }
+  // The fixture owns both words. Never copy a round from another match in the same cup.
+  TH.roomMark = function (d, key) {
+    if (!d || !TH.mark || !d.club) return '';
+    const iso = x => String(x || '').slice(0, 10), today = iso(d.gameDate);
+    const m = d.liveMatch?.match, past = d.lastMatch;
+    const ours = x => x && (x.home === d.club || x.away === d.club) && iso(x.date) === today;
+    const next = (d.next || []).find(x => x && (!x.date || iso(x.date) >= today));
+    const g = ours(m) && (m.live || m.done && !next) ? m :
+      ours(past) && past.done && !next ? past : next;
+    if (!g) return '';
+    const name = typeof g.comp === "string" ? g.comp.trim() : "";
+    if (!name) return '';
+    const opp = g.opp || (g.home === d.club ? g.away : g.home);
+    let stage = typeof g.stage === 'string' ? stg(g.stage).trim() : '';
+    if (!stage && g.date && opp) {
+      const fx = (d.fixtures || []).filter(x => x && x.c === g.comp && x.o === opp && iso(x.d) === iso(g.date) &&
+        (typeof g.home !== 'boolean' || x.h == null || !!x.h === g.home));
+      if (fx.length === 1 && typeof fx[0].s === 'string') stage = stg(fx[0].s).trim();
+    }
+    const label = name + (stage && !name.endsWith(stage) ? ' · ' + stage : '');
+    return '<span class="cp-mark" style="display:inline-flex;align-items:center;gap:7px;min-height:28px;max-width:100%;padding:3px 0 3px 10px;border-radius:5px;background:var(--x-h1);color:var(--x-h1i);font-size:14px;font-weight:800;line-height:1.4;white-space:normal;overflow-wrap:anywhere">' +
+      '<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" style="flex:none" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="' + TH.mark + '"/></svg>' +
+      '<span style="color:inherit">' + esc(label) + '</span><i aria-hidden="true" style="align-self:stretch;width:23px;flex:none;background:var(--z-art) center/cover,var(--x-ac);border-radius:2px"></i></span>';
+  };
   // ── 홈: 맨 위 큰 화면은 대회마다 짜임이 다르고 (lux/bug.js, lux/bugs.css 에서 쓰는 것만 붙어요), 아래 세 칸은 같이 써요 ──
   var BG = {}, MO = {}, LUX = {}, LOW = {};   // LUX[대회] = [짜임, 크게 보여 줄 내용(큰 글자, feat.js) + 기록이 모자랄 때의 아래 칸 순서]
   // 대회마다 하나뿐인 무늬: 가는 선이나 같은 색의 큰 면
@@ -392,6 +416,7 @@
   MO.ecl = mot('<g fill="none" stroke="#00d65b" stroke-width="1.7">' + rep(11, function (i) { return '<path d="M-20 ' + (150 + i * 13) + 'C260 ' + (i * 30 - 10) + ' 420 ' + (420 - i * 12) + ' 760 ' + (250 + i * 4) + 'S1240 ' + (10 + i * 26) + ' 1640 ' + (230 + i * 7) + '"/>'; }) + '</g>');
   // ── 이 테마의 모양 ──
   TH.fonts = { road: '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' };
+  TH.mark = 'M2 4H22V12C15 4 9 20 2 12Z M2 16C9 24 15 8 22 16';
   // 컨퍼런스 '초록 물결': 부드럽게 휘는 물결 위에 경기가 동그라미로 놓이고, 경기 중에는 90분 시계가 돼요.
   TH.euro = /컨퍼런스|conference/i;
   LUX = { '': ['e', 'Yosx', 'ecl', 6] };
@@ -410,4 +435,5 @@
     for (i = M.length - 1; i >= 0; i--) M[i].at = Math.min(M[i].at, i === M.length - 1 ? 87.5 : M[i + 1].at - 6.5); return M;
   }
   Y.mods[ID] = { paint: paint, close: close, home: home, squad: squad, live: live };
+  Y.mods[ID].roomMark = TH.roomMark;
 })();

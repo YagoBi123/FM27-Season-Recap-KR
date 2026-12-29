@@ -1,3 +1,4 @@
+  TH.mark = 'M9 2H15L22 8V12L15 18H9L2 12V8Z M7 10L12 5L17 10L12 15Z';
   // 세리에A: 깎은 보석 같은 푸른 면 앞에 선수가 서고, 판은 모두 아래로 좁아져요. 선발 11명은 한 줄로 선 카드예요.
   LUX = { '': ['c', 'Pptx', 'seri'], cit: ['c', 'Dpox', 'cit'], sci: ['c', 'Mpfx', 'sci'] };
   TH.big = function (p) {

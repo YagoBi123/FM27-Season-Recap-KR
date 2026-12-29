@@ -19,6 +19,18 @@
     // ── what the cards say
     const TITLE = { home: '시즌 결과', table: '순위·대회', turn: '시즌을 바꾼 경기', players: '선수 기록', market: '이적·재정', club: '팬·구단·신문', say: '올해의 한마디', honours: '수상·기록' };
     const club = (c, name) => { const t = c.T.find(t => t.team === name) || c.T.find(t => same(t.team, name)) || {}; return { n: name, c: +t.logo > 0 ? +t.logo : 0 }; };
+    function chosen(S) {
+      const match = window.YG.storyPick?.(S);
+      if (!match) return;
+      const { p, goals } = match;
+      const own = goals.filter(e => e.home != null && !!e.home === p.h);
+      const names = own.length <= p.gf ? own.filter(e => e.who && !e.og && e.k !== 'og').map(e => e.who) : [];
+      const scorers = [...new Set(names)].map(n => {
+        const count = names.filter(x => x === n).length;
+        return n + (count > 1 ? ' ' + count + '골' : '');
+      }).join(' · ');
+      return { o:p.o, sc:p.gf+'-'+p.ga, w:p.w, scorers, line:typeof p.line==='string'?p.line.slice(0,60):'' };
+    }
     let kept = null;
     function build(S) {
       if (kept && kept.S === S) return kept.V; const c = K.read(S, 'table', null, 0), L = [], add = (k, go, o) => L.push({ k, go, ...o }), n = c.T.length, me = c.me, f = c.fate, Z = K.zones(c), z = Z && c.pos ? Z[c.pos - 1] : null;
@@ -58,6 +70,8 @@
       }
       // 10 the season on one card
       add('end', '', { T: [[c.pos + '위', c.pred ? '예상 ' + c.pred + '위' : n + '팀 가운데'], [me.points + '점', wdl({ w: me.won, d: me.drawn, l: me.lost })], c.us ? [c.us.gf + '골', '리그 득점 ' + gr + '위'] : null, b ? [b.m + '월', b.p + '점, 최고의 달'] : null].filter(Boolean), mvp: M && M.apps > 0 ? { n: sn(M), id: pid(M) } : null });
+      const mine = chosen(S);
+      if (mine) add('mine', '', mine);
       const V = { club: c.club, season: c.season, crest: +c.us?.logo > 0 ? +c.us.logo : 0, own: S.hasCrest && S.club === state.data?.club ? 1 : 0, col: paint(S), cards: L }; kept = { S, V }; return V;
     }
 
@@ -66,7 +80,15 @@
     const face = (id, n, cls) => '<span class="sy-f ' + cls + '"><i>' + E(String(n).slice(0, 1)) + '</i>' + (id ? '<img src="/img/face/' + id + '" alt="" decoding="async" onload="this.previousSibling&&this.previousSibling.remove()" onerror="this.remove()">' : '') + '</span>';
     const big = (L, y, z, d = .2, w = 476) => '<div class="sy-t sy-aup" style="top:' + y + 'px;font-size:' + Math.min(...L.map(t => fit(t, z, w / .97))) + 'px;--d:' + d + 's">' + L.map(E).join('<br>') + '</div>', at = d => 'style="--d:' + d.toFixed(2) + 's"', line = (V, w, h) => { const lo = Math.max(...V), hi = Math.min(...V); return V.map((p, i) => [i / Math.max(1, V.length - 1) * w, lo === hi ? h / 2 : (p - hi) / (lo - hi) * h]); };
     const low = (L, y, z, d = .2) => y + L.length * Math.min(...L.map(t => fit(t, z, 490))) * 1.02;   // where such a title ends
+    const actions = o => (o.live ? '<div class="sy-x"><button type="button" class="sy-aup a" data-sy="save" style="--d:1.1s">' + o.n + '장 모두 이미지로 저장</button><button type="button" class="sy-aup" data-sy="close" style="--d:1.2s">방마다 자세히 보기</button></div>' : '');
     const DRAW = {
+      mine(k,V,o) {
+        const [y,m,d] = k.w.split('-'), title = '내가 고른 한 경기';
+        return '<div class="sy-ticket"><div class="sy-notch">★</div><h2>'+title+'</h2><time>'+y+'년 '+ +m+'월 '+ +d+'일</time>'+
+          '<strong>'+E(k.sc.replace('-', ' – '))+'</strong><div class="sy-rival" style="font-size:'+fit(k.o,40,434)+'px">'+E(k.o)+'전</div>'+
+          (k.scorers ? '<div class="sy-by" style="font-size:'+Math.max(16,fit(k.scorers,22,422))+'px">'+E(k.scorers)+'</div>' : '')+
+          '</div><div class="sy-own" dir="auto"></div>'+actions(o);
+      },
       cover: (k, V) => '<div class="sy-bg sy-azoom"' + H.pic(k.f ? 'fate-' + k.f : 'story-cover') + '></div><div class="sy-tint"></div><div class="sy-sh"></div>' + big(k.t, 104, k.t.length > 1 ? 112 : 150, .35) + '<div class="sy-s sy-aup" style="top:' + (low(k.t, 104, k.t.length > 1 ? 112 : 150) + 24) + 'px;font-size:28px;--d:.8s">' + k.s.map(E).join('<br>') + '</div>' + (k.f === 'champ' ? '' : ''),
       place(k) {
         const P = k.V.length > 4 ? line(k.V, 466, 150) : null, n = P && P.length - 1, lo = P && k.lo && P[k.lo[0]] ? k.lo : null, lx = lo && Math.min(370, Math.max(0, P[lo[0]][0] - 14));
@@ -82,12 +104,22 @@
       fans: k => '<div class="sy-bg sy-azoom"' + H.pic('story-stand') + '></div><div class="sy-sh deep"></div>' + big(k.t, 112, 80) + '<div class="sy-b">' + k.L.map((q, i) => '<div class="sy-apop' + (i % 2 ? ' sy-r' : '') + '" ' + at(.6 + i * .6) + '><b style="font-size:' + Math.max(23, fit(q.x, 31, 400)) + 'px">' + E(q.x) + '</b>' + (q.n ? '<small>' + E(q.n) + ', ' + E(q.m) + '</small>' : '') + '</div>').join('') + '</div>',
       quiz: (k, V, o) => big(k.t, 116, 88) + '<div class="sy-q' + (o.got != null ? ' done' : '') + '">' + k.P.map((p, i) => '<button type="button" class="sy-aup' + (o.got != null ? i === k.a ? ' sy-yes' : i === o.got ? ' sy-no' : '' : '') + '" data-sy-q="' + i + '" ' + at(.4 + i * .15) + '>' + face(p.id, p.n, 's') + '<span><b style="font-size:' + fit(p.n, 36, 290) + 'px">' + E(p.n) + '</b><small>' + E(p.h) + '</small></span></button>').join('') + '</div>' + (o.live ? '<p class="sy-h sy-afd" style="--d:.9s">' + (o.got == null ? '한 명을 골라 보세요' : o.got === k.a ? '맞혔어요' : '아쉬워요') + '</p>' : ''),
       mvp: k => '<div class="sy-g">' + k.big + '</div>' + face(k.id, k.n, 'xl sy-aup') + '<div class="sy-ft m"></div><div class="sy-t sy-apop" style="top:' + (720 - fit(k.n, 98, 476)) + 'px;font-size:' + fit(k.n, 98, 476) + 'px;text-shadow:0 3px 0 var(--dk);--d:.6s">' + E(k.n) + '</div><div class="sy-n s sy-aup" style="top:752px;--d:1s">' + k.N.map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('') + '</div>',
-      end: (k, V, o) => big([V.club, V.season].filter(Boolean), 104, 62) + '<div class="sy-e">' + k.T.map((x, i) => '<div class="sy-apop c' + i + '" ' + at(.3 + i * .1) + (i % 2 === 0 && i === k.T.length - 1 ? ' data-w' : '') + '><b style="font-size:' + fit(x[0], 70, 184) + 'px">' + E(x[0]) + '</b><span>' + E(x[1]) + '</span></div>').join('') + '</div>' + (k.mvp ? '<div class="sy-m sy-aup" style="--d:.8s;top:' + (262 + Math.ceil(k.T.length / 2) * 190) + 'px">' + face(k.mvp.id, k.mvp.n, 's') + '<span><small>올해의 선수</small><b style="font-size:' + fit(k.mvp.n, 38, 300) + 'px">' + E(k.mvp.n) + '</b></span></div>' : '') + (o.live ? '<div class="sy-x"><button type="button" class="sy-aup a" data-sy="save" style="--d:1.1s">' + o.n + '장 모두 이미지로 저장</button><button type="button" class="sy-aup" data-sy="close" style="--d:1.2s">방마다 자세히 보기</button></div>' : '')
+      end: (k, V, o) => big([V.club, V.season].filter(Boolean), 104, 62) + '<div class="sy-e">' + k.T.map((x, i) => '<div class="sy-apop c' + i + '" ' + at(.3 + i * .1) + (i % 2 === 0 && i === k.T.length - 1 ? ' data-w' : '') + '><b style="font-size:' + fit(x[0], 70, 184) + 'px">' + E(x[0]) + '</b><span>' + E(x[1]) + '</span></div>').join('') + '</div>' + (k.mvp ? '<div class="sy-m sy-aup" style="--d:.8s;top:' + (262 + Math.ceil(k.T.length / 2) * 190) + 'px">' + face(k.mvp.id, k.mvp.n, 's') + '<span><small>올해의 선수</small><b style="font-size:' + fit(k.mvp.n, 38, 300) + 'px">' + E(k.mvp.n) + '</b></span></div>' : '') + (o.last ? actions(o) : '')
     };
     const LT = { month: 1, mvp: 1 }, go = k => k.go === 'home' ? ['home', ''] : k.go === 'turn' ? ['table', 1] : k.go === 'say' ? ['club', 1] : [k.go, 0];
     function card(V, i, o = {}) {   // o.live = on the screen: bars, the button to the chapter. A saved picture has neither.
-      const k = V.cards[i]; let h = ''; try { h = DRAW[k.k](k, V, { ...o, n: V.cards.length }); } catch (e) { console.warn('[story]', k.k, e); }
-      return '<article class="sy-card sy-' + k.k + (LT[k.k] ? ' lt' : '') + (o.still ? ' still' : '') + '" style="--m:' + V.col.m + ';--a:' + V.col.a + ';--a2:' + V.col.a2 + ';--dk:' + V.col.dk + '">' + h + (o.live ? '<div class="sy-bars">' + V.cards.map((_, j) => '<i><b style="width:' + (j < i ? 100 : 0) + '%"></b></i>').join('') + '</div>' : '') + '<header' + (o.live ? '' : ' style="top:24px"') + '>' + crest(V, 'me', 38) + '<b style="font-size:' + fit(V.club, 20, 280) + 'px">' + E(V.club) + '</b><span>' + E(V.season) + '</span></header>' + (o.live && k.go ? '<button type="button" class="sy-more" data-sy="go"><span>' + TITLE[k.go] + ' 더 보기</span><i>›</i></button>' : '') + (o.live ? '' : '<footer>야고비</footer>') + '</article>';
+      const k = V.cards[i]; let h = ''; try { h = DRAW[k.k](k, V, { ...o, n: V.cards.length, last:i === V.cards.length - 1 }); } catch (e) { console.warn('[story]', k.k, e); }
+      const html = '<article class="sy-card sy-' + k.k + (LT[k.k] ? ' lt' : '') + (o.still ? ' still' : '') + '" style="--m:' + V.col.m + ';--a:' + V.col.a + ';--a2:' + V.col.a2 + ';--dk:' + V.col.dk + '">' + h + (o.live ? '<div class="sy-bars">' + V.cards.map((_, j) => '<i><b style="width:' + (j < i ? 100 : 0) + '%"></b></i>').join('') + '</div>' : '') + '<header' + (o.live ? '' : ' style="top:24px"') + '>' + crest(V, 'me', 38) + '<b style="font-size:' + fit(V.club, 20, 280) + 'px">' + E(V.club) + '</b><span>' + E(V.season) + '</span></header>' + (o.live && k.go ? '<button type="button" class="sy-more" data-sy="go"><span>' + TITLE[k.go] + ' 더 보기</span><i>›</i></button>' : '') + (o.live ? '' : '<footer>야고비</footer>') + '</article>';
+      if (k.k !== 'mine') return html;
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      box.querySelector('.sy-own').textContent = k.line;
+      if (kept?.V === V) window.YG.mods.scarf?.mini?.(kept.S, box.firstElementChild);
+      return box.firstElementChild;
+    }
+    function put(el, body) {
+      if (typeof body === 'string') el.innerHTML = body;
+      else el.replaceChildren(body);
     }
     const can = S => { try { return !!S && H.final(S) && build(S).cards.length > 5; } catch (e) { console.warn('[story]', e); return false; } };
 
@@ -100,9 +132,9 @@
       const side = box.querySelectorAll('.sy-side'), main = box.querySelector('.sy-main'), live = box.querySelector('.sy-live'), size = () => { const z = Math.min((innerHeight - 40) / HH, (innerWidth - 40) / W); box.style.setProperty('--z', z.toFixed(4)); box.classList.toggle('thin', innerWidth < W * z * 2.3); };
       const len = () => ({ cover: 4, place: 5, month: 5, turn: 6, goals: 5.5, sign: 5, fans: 6, quiz: 9, mvp: 5.5 })[V.cards[i].k] || 5;
       const show = () => {
-        const k = V.cards[i]; t = 0; clearTimeout(wait); main.innerHTML = card(V, i, { live: 1, got: k.k === 'quiz' ? got : null, still: slow });
-        side[0].innerHTML = i ? card(V, i - 1, { still: 1, got: V.cards[i - 1].k === 'quiz' ? got : null }) : ''; const nx = V.cards[i + 1]; side[1].innerHTML = nx && nx.k !== 'mvp' && nx.k !== 'end' ? card(V, i + 1, { still: 1 }) : '';   // the answer and the last card, which names him too, are not given away
-        box.querySelector('.l').disabled = !i; box.querySelector('.r').disabled = i === n - 1; live.textContent = i + 1 + ' / ' + n + ', ' + (main.querySelector('.sy-t')?.innerText || k.n || '').replace(/\n/g, ' ');
+        const k = V.cards[i]; t = 0; clearTimeout(wait); put(main, card(V, i, { live: 1, got: k.k === 'quiz' ? got : null, still: slow }));
+        side[0].innerHTML = i ? card(V, i - 1, { still: 1, got: V.cards[i - 1].k === 'quiz' ? got : null }) : ''; const nx = V.cards[i + 1]; put(side[1], nx && !['mvp','end','mine'].includes(nx.k) ? card(V, i + 1, { still: 1 }) : '');   // the answer and the last card, which names him too, are not given away
+        box.querySelector('.l').disabled = !i; box.querySelector('.r').disabled = i === n - 1; live.textContent = i + 1 + ' / ' + n + ', ' + (main.querySelector('.sy-t, .sy-ticket h2')?.innerText || k.n || '').replace(/\n/g, ' ');
       };
       const turn = d => { const j = i + d; if (j < 0 || j >= n) return; if (V.cards[i].k === 'quiz' && d > 0 && got == null) { answer(-1); return; } i = j; show(); };
       const answer = q => { got = q; const b = main.querySelector('.sy-q'); if (b) { b.classList.add('done'); [...b.children].forEach((x, j) => { x.classList.toggle('sy-yes', j === V.cards[i].a); x.classList.toggle('sy-no', j === q && j !== V.cards[i].a); }); const h = main.querySelector('.sy-h'); if (h) h.textContent = q < 0 ? '올해의 선수예요' : q === V.cards[i].a ? '맞혔어요' : '아쉬워요, 정답은 ' + V.cards[i].P[V.cards[i].a].n; } const on1 = () => { if (!on || V.cards[i].k !== 'quiz') return; if (hold) { wait = setTimeout(on1, 300); return; } i++; show(); }; wait = setTimeout(on1, 1500); };
@@ -148,6 +180,20 @@ html.sy-on{overflow:hidden!important}.sy-ov{position:fixed;inset:0;z-index:10000
 .sy-g{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:400px;font-weight:900;letter-spacing:-.08em;line-height:1;color:var(--a2);padding-right:.08em}
 .sy-e>[data-w]{grid-column:1/-1}.sy-e{position:absolute;left:28px;right:28px;top:262px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.sy-e>div{height:178px;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;background:var(--a);color:var(--k)}.sy-e .c1{background:var(--m);color:#fff}.sy-e .c2{background:#fff}.sy-e .c3{background:#17402c;color:#fff}.sy-e b{font-weight:900;letter-spacing:-.05em;line-height:1;white-space:nowrap}.sy-e span{font-size:23px;font-weight:650}
 .sy-m{position:absolute;left:28px;right:28px;height:120px;border-radius:20px;background:#282b32;overflow:hidden;display:flex;align-items:center;gap:14px}.sy-m>span:last-child{display:grid}.sy-m small{font-size:21px;font-weight:600;color:#c3c6ce}.sy-m b{font-weight:850;line-height:1.2}
+.sy-card.sy-mine{background:linear-gradient(148deg,var(--m),var(--dk) 78%);text-align:center}
+.sy-mine .sy-ticket{position:absolute;left:28px;right:28px;top:131px;height:392px;padding:40px 16px 16px;background:#fff6de;color:#1b202b;border-radius:20px;box-shadow:0 9px 0 #0002}
+.sy-mine .sy-ticket:after{content:"";position:absolute;bottom:16px;left:20px;right:20px;border-bottom:3px dashed #b1a88e}
+.sy-mine .sy-notch{position:absolute;left:calc(50% - 32px);top:-32px;width:64px;line-height:64px;border-radius:50%;background:var(--a);color:#121316;font-size:38px;box-shadow:0 0 0 6px var(--dk)}
+.sy-mine h2{margin:0 0 8px;font-size:36px;font-weight:900;line-height:1.2;letter-spacing:-1px}
+.sy-mine time{font-size:22px;font-weight:700;color:#514d43}
+.sy-mine .sy-ticket strong{display:block;font:900 114px/1.16 Arial,sans-serif;letter-spacing:-4px}
+.sy-mine .sy-rival{font-weight:900;line-height:1.2;white-space:nowrap}
+.sy-mine .sy-by{margin:10px auto 0;color:#484337;line-height:1.32;overflow-wrap:anywhere}
+.sy-mine .sy-by{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sy-mine .sy-own{position:absolute;inset:544px 38px auto;min-height:172px;display:grid;align-content:center;font-size:28px;line-height:1.38;font-weight:750;overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap}
+.sy-mine .sy-own:not(:empty):before{content:"“";font:900 66px/34px Georgia;color:var(--a)}
+.sy-ov.thin:has(.sy-mine) .sy-top{top:5px;right:8px}
+.sy-ov.thin:has(.sy-mine) .sy-top button{height:33px;font-size:14px;background:#252933}
 .sy-x{position:absolute;left:28px;right:28px;bottom:34px;display:grid;gap:12px}.sy-card .sy-x button{height:62px;border:0;border-radius:15px;background:#ffffff2b;color:#fff;font-size:24px;font-weight:750}.sy-card .sy-x .a{background:var(--a);color:var(--k)}.sy-card .sy-x button:hover{filter:brightness(1.12)}
 .sy-bars{position:absolute;left:16px;right:16px;top:14px;display:flex;gap:5px}.sy-bars i{flex:1;height:4px;border-radius:3px;background:#ffffff55;overflow:hidden}.sy-bars b{display:block;height:100%;background:#fff}.sy-card header{position:absolute;left:20px;right:20px;top:32px;display:flex;align-items:center;gap:11px;font-size:20px}.sy-card header b{font-weight:750}.sy-card header span:last-child{opacity:.8;font-weight:500}
 .sy-card .sy-more{position:absolute;left:28px;right:28px;bottom:26px;height:54px;border:0;border-radius:14px;background:#ffffff2b;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:20px;font-weight:650;backdrop-filter:blur(6px)}.sy-card .sy-more:hover{background:#ffffff45}.sy-more i{font-size:28px;padding-bottom:4px!important}.sy-card footer{position:absolute;right:28px;bottom:24px;font-size:19px;font-weight:650;opacity:.75}
