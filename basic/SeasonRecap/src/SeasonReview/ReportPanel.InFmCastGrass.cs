@@ -65,8 +65,10 @@ namespace SeasonReview
         private string _castSlowKind; private int _castSlowLast, _castSlowRan; private long _castSlowAt, _castSlowDone;
         private bool SlowCast(CastScene scene, double left)
         {
-            if (InFmCfg.GetStr("ui", "castslow", "") != "1" && _castGrassSet?.Contains("slow") != true || GoalReplay || !_castFeed.Alone || !CastSlow.Suits(scene.Kind) || !SlowPlay.Hook()) return false;
-            long ms = Environment.TickCount64; if (!SlowPlay.Clock.Start(scene.Kind, left, ms, _castTried != null)) return false;
+            bool trial = _castTried != null && scene.Trial;
+            if (!CastSlow.Enabled(InFmCfg.GetStr("ui", "castslow", ""), trial, _castTrialSlow)) return false;
+            if (GoalReplay || !_castFeed.Alone || !CastSlow.Suits(scene.Kind) || !SlowPlay.Hook()) return false;
+            long ms = Environment.TickCount64; if (!SlowPlay.Clock.Start(scene.Kind, left, ms, trial)) return false;
             SlowPlay.Clear(); _castSlowKind = scene.Kind; _castSlowLast = _castFeed.Slice; _castSlowRan = 0; _castSlowAt = ms; _castSlowDone = 0; Plugin.L.LogInfo("[slow] " + scene.Kind + " begins"); return true;
         }
 
@@ -110,12 +112,16 @@ namespace SeasonReview
         }
 
         // ---- the test: every one of them, one after the other, from the men who stand there now ----
-        private bool[] _castTried; private int _castTries, _castTryLast = -1; private DateTime _castTryAt, _castTryFrom;
+        private bool[] _castTried; private bool _castTrialSlow; private int _castTries, _castTryLast = -1; private DateTime _castTryAt, _castTryFrom;
         private void ReadCastGrass(DateTime now)
         {
             if (!CastGrassAsked || now < _castNextGrass) return; _castNextGrass = now.AddSeconds(3);
             string set = ""; try { if (File.Exists(CastGrassFile)) set = File.ReadAllText(CastGrassFile).Trim(); } catch (Exception) { return; }
-            if (set == _castGrassSet) return; _castGrassSet = set; _castDeep = set.Contains("deep") || GrassDeep && !set.Contains("over"); _castCards = set.Contains("card"); _castTried = set.Contains("test") ? new bool[CastTrial.Count] : null; _castOnly = Array.FindAll(set.Split(new[] { ' ', ',', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries), s => Array.IndexOf(CastTrialWords, s) < 0); _castTries = 0; _castTryLast = -1; Plugin.L.LogInfo("[cast] grass: " + set);
+            if (set == _castGrassSet) return; _castGrassSet = set; _castDeep = set.Contains("deep") || GrassDeep && !set.Contains("over"); _castCards = set.Contains("card");
+            var words = set.Split(new[] { ' ', ',', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            _castTried = Array.IndexOf(words, "test") >= 0 ? new bool[CastTrial.Count] : null;
+            _castTrialSlow = Array.IndexOf(words, "slow") >= 0;
+            _castOnly = Array.FindAll(words, s => Array.IndexOf(CastTrialWords, s) < 0); _castTries = 0; _castTryLast = -1; Plugin.L.LogInfo("[cast] grass: " + set);
         }
 
         // Why nothing lies there (PC 12-28: a whole half without one, and no word in the log). In the test every ten seconds; else only when the pitch or the sides are still not known after a minute of play, five times in a match.

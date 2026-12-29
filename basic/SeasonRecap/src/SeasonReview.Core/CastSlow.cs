@@ -16,6 +16,9 @@ namespace SeasonReview
         private static readonly string[] Kinds = { "sprint", "dribble", "pull", "open", "wall", "offside", "over", "count", "back", "keeper" };
         private long _from = long.MinValue; private int _times;
 
+        // A completed test can leave its slow flag behind. Only a live trial scene may use it.
+        internal static bool Enabled(string setting, bool trial, bool trialSlow) => setting == "1" || (trial && trialSlow);
+
         internal static bool Suits(string kind) => Array.IndexOf(Kinds, kind) >= 0;
 
         internal static double Factor(double ms)
