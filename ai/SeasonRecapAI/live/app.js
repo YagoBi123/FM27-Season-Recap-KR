@@ -32149,7 +32149,7 @@
     const slot = JSON.stringify([d.club,d.season]), day = x => String(x || '').slice(0,10), now = day(d.gameDate);
     p = p || loadJson(careerKey(d,'memo'),{})?.picks?.[slot];
     if (!p || typeof p.o !== 'string' || !p.o.trim() || !p.at || !p.w || ![p.gf,p.ga].every(n => Number.isInteger(n) && n >= 0 && n < 100) || p.at > now || p.w > now || p.w < day(d.clubJoined) || !now) return;
-    const same = (a,b) => a === p.gf && b === p.ga;
+    const n = x => x == null || x === '' ? NaN : +x, same = (a,b) => n(a) === p.gf && n(b) === p.ga;   // a watched match keeps FM's score as text
     // On the day itself FM's fixture row can still be without a score: that is no news, not another result.
     const fx = (d.fixtures || []).filter(f => day(f?.d) === p.w && (p.w !== now || f.gf != null || f.r));
     if (fx.length > 1 || fx.some(f => f.o !== p.o || !!f.h !== p.h || !same(f.gf,f.ga) || f.c && p.c && f.c !== p.c || !/^[WDL]$/.test(f.r))) return;
