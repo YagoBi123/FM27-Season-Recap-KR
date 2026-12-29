@@ -4984,14 +4984,16 @@
         + kpi('무실점', metric(r.cleanSheets,'경기'), '모든 대회') + kpi('무득점', metric(r.failedToScore,'경기'), '골을 못 넣은 경기')
         + kpi('최대 승리', score(r.biggestWin), r.biggestWin ? esc(r.biggestWin.opp) + ' · ' + md(r.biggestWin.date) : '', 'good')
         + kpi('최다 점수차 패배', score(r.heaviestDefeat), r.heaviestDefeat ? esc(r.heaviestDefeat.opp) + ' · ' + md(r.heaviestDefeat.date) : '없음', r.heaviestDefeat ? 'bad' : '') + '</div>';
-      var rows = (r.comps || []).filter(Boolean);
-      html += '<div class="card"><h3>대회별 팀 기록<small>이번 시즌 공식 경기</small></h3><div style="overflow:auto"><table class="recs"><thead><tr><th>대회</th><th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">득점</th><th class="r">실점</th><th class="r">득실</th><th class="r">무실점</th><th>승률</th></tr></thead><tbody>'
-        + rows.filter(function (c) { return !c.sep; }).map(function (c) {
+      // Home/away may arrive before the competition split. Never show an empty table header.
+      var rows = (r.comps || []).filter(c => c && !c.sep), venue = rcVenue(r);
+      if (!rows.length) { if (venue) html += '<div class="card">' + venue + '</div>'; }
+      else html += '<div class="card"><h3>대회별 팀 기록<small>이번 시즌 공식 경기</small></h3><div style="overflow:auto"><table class="recs"><thead><tr><th>대회</th><th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r">득점</th><th class="r">실점</th><th class="r">득실</th><th class="r">무실점</th><th>승률</th></tr></thead><tbody>'
+        + rows.map(function (c) {
           var name = c.name, rate = c.played>0 && c.won!=null ? Math.round(100*c.won/c.played) : null, gd = c.gf==null||c.ga==null ? null : c.gf-c.ga;
           return '<tr><td><b>' + esc(name) + '</b>' + (c.league ? ' <span class="pill">리그</span>' : '') + '</td><td class="r num">' + metric(c.played) + '</td><td class="r num">' + metric(c.won) + '</td><td class="r num">' + metric(c.drawn) + '</td><td class="r num">' + metric(c.lost)
             + '</td><td class="r num">' + metric(c.gf) + '</td><td class="r num">' + metric(c.ga) + '</td><td class="r num">' + (gd>0?'+':'') + metric(gd) + '</td><td class="r num">' + metric(c.cleanSheets)
             + '</td><td class="rate"><div class="bar"><i style="width:' + (rate||0) + '%"></i></div><b>' + metric(rate,'%') + '</b></td></tr>';
-        }).join('') + '</tbody></table></div>' + rcVenue(r) + '</div>';
+        }).join('') + '</tbody></table></div>' + venue + '</div>';
     }
     // pass-hub-v1 · the same cached pass maps as the match reports, only in team records.
     if (d.club && state.view === 'records' && !matchOnNow()) html += modPiece('viz', 'hub', [d, modPiece]);

@@ -60,7 +60,14 @@
   function day(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? { m: +m[2], d: +m[3], w: '일월화수목금토'[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] } : null; }
   function md(s) { var x = day(s); return x ? x.m + '월 ' + x.d + '일' : ''; }
   function dots(K, row) { var F = K.form(row); return F.f ? '<span class="wf" role="img" aria-label="최근 ' + F.f.split('').map(function (c) { return RES[c]; }).join(' ') + '">' + F.f.split('').map(function (c, i) { return '<i class="' + c + '"' + (F.tips[i] ? ' title="' + esc(F.tips[i]) + '"' : ' title="' + RES[c] + '"') + '></i>'; }).join('') + '</span>' : ''; }
-  function crest(d, K, name, cls) { return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + '"></i>') : K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
+  function crest(d, K, name, cls) {
+    // Keep both sides legible without a club image. A missing badge uses the same initial as the opponent.
+    const mark = '<i class="' + cls + ' no" aria-hidden="true">' + esc(Array.from(String(name || '').trim())[0] || '') + '</i>';
+    if (name !== d.club) return K.logo(d, name, cls) || mark;
+    if (!d.hasCrest) return mark;
+    return '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') +
+      '" alt="" onerror="this.nextElementSibling.hidden=false;this.remove()">' + mark.replace('<i ', '<i hidden ');
+  }
   function josa(w, a, b) { var c = String(w || '').charCodeAt(String(w || '').length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : a); }
   function pitch(d, me, T, nx) {   // 이 경기를 이기면
     if (!nx) return '';
