@@ -1215,12 +1215,55 @@ var LS = 'yagobi.outlets';
       body = kioskV2(f, d, subs, list);
     } else {
       var kk = pf.cur + '|' + (ST.fz ? 'z' + ST.fz.date : ST.idx); if (ST.key !== kk) { ST.key = kk; ST.sp = 0; ST.leaf = 0; }
-      if (pf.cur === 'board') { ST.nsp = 1; ST.sp = 0; v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + '">' + head + (pm ? '' : row) + boardBody(f) + '</div>'; addFolio(v,d,f,'board',pm); var T0 = ((window.YG || {}).mods || {}).oltoon; if (T0 && T0.paint) T0.paint(); return; }
+      if (pf.cur === 'board') { ST.nsp = 1; ST.sp = 0; v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + '">' + head + (pm ? '' : row) + boardBody(f) + '</div>'; if (!pm) storyTools(v,true); addFolio(v,d,f,'board',pm); var T0 = ((window.YG || {}).mods || {}).oltoon; if (T0 && T0.paint) T0.paint(); return; }
       body = readPaper(f, d, pm);
     }
     v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + (ST.read ? ' jg-v' : '') + '">' + head + (pm ? '' : row) + body + '</div>';
     if (pm) { var wb = v.closest('.pp-box-ov'); if (wb) wb.classList.toggle('ol-wide2', !!(ST.read && ST.pair)); }   // pair-pop-v1 (jacob 12-22 '여기도 2면씩보이게')
+    if (!pm) storyTools(v, pf.mode === 'one');
     if (pf.mode === 'one') addFolio(v,d,f,pf.cur,pm);
+  }
+  // Only the reader inside the current issue. Keep controls and their handlers
+  // alive across outlet changes, and restore the original order for the rack.
+  function storyTools(v, one) {
+    var page = v.closest('.ch6-pp.olp'), story = page && page.closest('#view-story');
+    if (!story) return;
+    var bar = story.querySelector('.ch6-bar'), ai = story.querySelector('#ch6AiBox');
+    if (!bar) return;
+    var placed = v.querySelector('.ol-options');
+    if (one == null) one = !!placed;  // renderStand may reuse the newspaper inside a new story view
+    if (one) page.after(bar); else page.before(bar);
+    if (ai) bar.after(ai);
+    page.classList.toggle('ol-reading', one);
+    paperWarning();
+    if (!one || placed) return;
+    var head = v.querySelector('.ol-vhead'), row = v.querySelector('.ol-row');
+    if (!head || !row || head.parentNode !== row.parentNode) return;
+    var cur = row.querySelector('.cur');
+    if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = cur.offsetLeft - row.firstElementChild.offsetLeft;
+    var tools = document.createElement('div');
+    tools.className = 'ol-vhead ol-options';
+    head.querySelectorAll('.ol-ordb').forEach(function (btn) { tools.appendChild(btn); });
+    // The options own the order, prediction and scrapbook panels between head and row.
+    var panels = [];
+    for (var panel = head.nextElementSibling; panel && panel !== row; panel = panel.nextElementSibling) panels.push(panel);
+    head.parentNode.append(tools, ...panels);
+  }
+  function paperWarning() {
+    var story = document.getElementById('view-story');
+    if (!story) return;
+    var old = story.querySelector('.ol-warning'), page = story.querySelector('.ol-reading');
+    var err = story.querySelector('#aiBox .warn'), status = story.querySelector('#aiBox .ai-head > div > span');
+    if (!page || !err) { if (old) old.remove(); return; }
+    var notice = old || document.createElement('button');
+    notice.type = 'button'; notice.className = 'ghost ol-warning';
+    var line = status && status.textContent.trim();
+    notice.textContent = (line && /⚠|연결된 AI가 없어요/.test(line) ? line : 'AI 기자실에서 확인할 문제가 있어요.') + '  문제 해결 ›';
+    notice.onclick = function () {
+      var help = story.querySelector('#aiBox [data-aihelp]');
+      if (help) help.click();
+    };
+    if (!old) page.before(notice);
   }
   function rerender() { var d = Y.data && Y.data(), pm = ST === STP, v = pm ? HOST.paper : document.getElementById('view-stand'); if (d && v && v.isConnected) render(d, v, pm ? 'paper' : ''); }
   document.addEventListener('click', function click(e) {
@@ -1366,6 +1409,8 @@ var LS = 'yagobi.outlets';
     '.k2-covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.k2-covers button,.k2-old button{border:0;padding:0;margin:0;background:none;color:inherit;cursor:pointer;text-align:left;min-width:0}.k2-covers .jc,.k2-old .jc{transition:transform .2s}.k2-covers button:hover .jc,.k2-old button:hover .jc{transform:translateY(-6px)}.k2-covers button:focus-visible,.k2-old button:focus-visible{outline:3px solid #f6cf4a;outline-offset:3px}.k2-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin:30px 0 22px;border-top:1px solid #4a4336;padding-top:16px}@container olv (max-width:900px){.k2-covers{grid-template-columns:repeat(2,minmax(0,1fr))}.k2-side{grid-template-columns:minmax(0,1fr)}}.k2-bd h5{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font:800 18px/1.5 ' + SAN + ';color:#f6cf4a}.k2-bd h5 button{border:1px solid #6d6350;background:transparent;color:#f3efe6;font:600 14px/1.4 ' + SAN + ';padding:4px 12px;border-radius:6px;cursor:pointer}.k2-bd p{margin:0;display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #37322a;font:500 15px/1.5 ' + SAN + ';color:#f3efe6}.k2-bd p.e{display:block;border:0;color:#cfc7b8}.k2-old{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.k2-old small{display:block;font:500 13.5px/1.4 ' + SAN + ';color:#cfc7b8;margin-top:7px}.k2-tick{margin:0 -26px;background:#0b0a08;padding:10px 26px;display:flex;flex-wrap:wrap;gap:4px 28px;font:700 15px/1.5 ' + SAN + ';color:#f2b21c}',
     '.ol-book{margin:0 0 14px;padding:16px 18px;border:1px solid var(--line,var(--uin14, #333a45));border-radius:10px}.ol-book .bh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.ol-book .bh b{font:900 18px ' + SAN + '}.ol-book .bh small{font:500 14px ' + SAN + ';opacity:.8;flex:1;min-width:200px}.ol-book button{font:700 14px/1.4 ' + SAN + ';padding:4px 11px;border-radius:7px;border:1px solid var(--line,var(--uin14, #333a45));background:transparent;color:inherit;cursor:pointer}.ol-book button.on{background:var(--uic3_16_1, #f0b429);color:var(--uin9, #1c1a17);border-color:var(--uic3_16_1, #f0b429)}.ol-book :is(.g,.cal-g){display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px 16px}.ol-book .it{min-width:0;display:flex;flex-direction:column;position:relative}.ol-book .it.best .jc{outline:4px solid var(--uic3_16_1, #f0b429)}.ol-book .it>button.op{display:block;padding:0;border:0;border-radius:0;width:100%}.ol-book .it small{font:500 14px/1.4 ' + SAN + ';margin:9px 0 6px;opacity:.85}.ol-book .it>span:last-child{display:flex;gap:6px;align-items:center;margin-top:auto}.ol-book .it i.no{font:500 13px/1.4 ' + SAN + ';font-style:normal;opacity:.7}.ol-book :is(.e,.empty){font:500 15px ' + SAN + ';opacity:.8;margin:4px 0}.cal-m{margin-top:14px}.cal-m h5{font:800 17px ' + SAN + ';margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line,var(--uin14, #333a45))}',
     '.ol-pitch header b.en{font:400 32px ' + TAB + ';letter-spacing:.02em}',
+    '#view-story .ol-warning{color:var(--acc-t,var(--acc));text-align:left;white-space:normal;overflow-wrap:anywhere;margin:0 0 8px} .ol-reading .ol-options{margin:12px 0 4px}',
+    '@media(max-width:760px){.ol-reading .ol-row{display:flex;overflow-x:auto;padding:3px;scroll-snap-type:x proximity}.ol-reading .ol-card{flex:0 0 152px;scroll-snap-align:start}}',
     '.ol-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:12px}',
     '.ol-card{container-type:inline-size;position:relative;border-radius:9px;padding:7px 9px 6px;background:var(--uin37, #ebe2cd);color:var(--uin9, #1c1a17);cursor:pointer;border:2px solid transparent;display:flex;flex-direction:column;gap:3px;min-height:92px;transition:transform .12s}.ol-card:hover{transform:translateY(-2px)}.ol-card.cur{border-color:var(--uic3_16_1, #f0b429);box-shadow:0 0 0 2px rgba(var(--uic3_16_1r, 240, 180, 41), .35)}.ol-card.off{opacity:.45}',
     '.ol-card .nm{font:900 12.5px ' + SAN + ';display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden}.ol-card .nm i{font-style:normal}.ol-card .nm .t{font:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ol-card .nm u{flex:none}.ol-card .nm u{text-decoration:none;margin-left:auto;font-size:10px;background:var(--uin9, #1c1a17);color:var(--uic3_16_1, #f0b429);padding:0 5px;border-radius:3px}',
@@ -3888,6 +3933,6 @@ var LS = 'yagobi.outlets';
     return { name: EN ? 'FM Sports Daily' : 'FM 스포츠 데일리', date: dateKo(f.date), head: hl(f, 'daily'), dek: dekOf(f), p: (rp ? rp.p : dailyLead(f, shortClub(f.club))).filter(Boolean), by: rp && rp.ai ? 'AI 기자' : REP.daily[0] + ' 기자',
       src: gp ? gp.src : '/np-' + ph.k + '.webp', alt: '/np-' + ph.k + '.webp', at: gp ? '50% 40%' : ph.at, cap: gp ? gp.cap : ph.cap, real: !!gp, nums: [two('슈팅', s.sh, s.osh), two('유효 슈팅', s.sot, s.osot), two('점유율', s.pos, s.opos, '%'), two('코너킥', s.cor, s.ocor)].filter(Boolean) };
   }
-  Y.mods.outlets = { front1: front1, kiosk:fn=>withRecords(frontKeys(),fn), board:fn=>withRecords([BD],fn), vote:v=>v?jset(BD,v):jget(BD,{}),
+  Y.mods.outlets = { storyTools:storyTools, paperWarning:paperWarning, front1: front1, kiosk:fn=>withRecords(frontKeys(),fn), board:fn=>withRecords([BD],fn), vote:v=>v?jset(BD,v):jget(BD,{}),
     season:(d,b)=>d?.seasonComplete?insert(archiveKey(d),()=>ofSeason(d,b)):'', render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };
 })();

@@ -1668,7 +1668,7 @@
     if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('olcol', function () { loadMod('oltoon', function () { loadMod('olboard', function () { loadMod('outlets', function () { try { if (/^(stand|story)$/.test(state.view)) renderStand(state.data); } catch (e) { } }); }); }); }); return; }
     var sig = (d.recent || []).slice(0, 8).map(function (g) { return g.date + g.gf + g.ga; }).join('|') + '|' + (d.gameDate || '');
     sig += JSON.stringify([d.career,d.club,d.season,window.YG.toon4Ready && aiFeat('toon',d) && navigator.onLine]);
-    if (v._ols === sig && v.firstChild) return; v._ols = sig;
+    if (v._ols === sig && v.firstChild) { m.storyTools?.(v); return; } v._ols = sig;
     m.render(d, v);
   }
   function renderInsights(d) { open642('data642','insights'); }
@@ -17830,7 +17830,7 @@
     else if (aiState.polling) { clearInterval(aiState.polling); aiState.polling = null; }
     if ((was === 'running' || was === 'queued') && s.state === 'done') { toast('📰', 'AI 글이 도착했어요', '스토리 탭에서 기사·인터뷰·칼럼을 확인해 보세요.'); playTone('up'); }
     if ((was === 'running' || was === 'queued') && s.state === 'error') toast('⚠️', 'AI 글쓰기 실패', (s.error || '잠시 뒤 다시 시도해 주세요.') + ' · AI 카드의 🛠️ 문제 해결을 눌러 보세요');
-    var box = $('aiBox'); if (box && state.data) box.outerHTML = aiControlCard(state.data);
+    var box = $('aiBox'); if (box && state.data) { box.outerHTML = aiControlCard(state.data); window.YG.mods.outlets?.paperWarning?.(); }
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sppop]'); if (!b) return; var k = b.getAttribute('data-sppop'), mk = e.target.closest('[data-spk]'), mo = mk ? mk.getAttribute('data-spk') : null; loadMod('season', function () { try { if (k === 'wx') YG.mods.season.openWx(state.data, mo); else YG.mods.season.openFlow(state.data); } catch (er) { modDiag('season', er); } }); });
   // v5.19 ⚙️ AI 고르기: whichever AI the person uses (a signed-in tool, an API key, or one on their own PC).
