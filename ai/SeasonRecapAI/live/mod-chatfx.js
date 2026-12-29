@@ -1,6 +1,6 @@
 /* mod-chatfx.js — chat-live-v1 (jacob 12-30 card '시안 전부'): what moves in the fan chat over the game. Only at a moment, once, then still:
      goal  what the fans shout rises from the bottom (1.8 s) and the little stand gets up (2 s)     conc  the colours drain for a breath, the stand hangs its head
-     wave  the last lines hop to the beat (3 s)     me  a light passes when the manager speaks (1.2 s)     a new emoticon bounces once (1 s)
+     wave  the last lines hop to the beat (3 s)     me  a light passes when the manager speaks (1.2 s)     a new emoticon pops up and plays its frames (1.6 s)
    The moment comes with the feed ('fx' = { k, at }, mod-fanchat.js). Transforms and opacity only; nothing runs between two moments.
    Off: 채팅 설정 › 채팅 움직임 / 채팅 아래 응원석, a calm screen (ov-rest, reduced motion) and the light guard. */
 (function () {
@@ -11,7 +11,7 @@
     s.textContent = '#ovFan .ovf-fxl{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;z-index:0}#ovFan .ovf-fxl b{position:absolute;bottom:-34px;font-weight:900;white-space:nowrap;will-change:transform,opacity;opacity:0}'
       + '#ovFan .ovf-fxl i{position:absolute;top:-20%;bottom:-20%;left:-30%;width:26%;background:linear-gradient(90deg,transparent,rgba(255,220,130,.4),transparent)}'
       + '#ovFan .ov-fan[data-fx]>.ovf-row{position:relative;z-index:1}#ovFan .ov-fan .ovf-rl{transition:filter .45s}#ovFan .ov-fan[data-fx=gray] .ovf-rl{filter:grayscale(1) brightness(.62)}'
-      + '#ovFan .ovf-stand{flex:none;height:34px;overflow:hidden;pointer-events:none;border-top:2px solid var(--fxc,#7d27c4);background:rgba(0,0,0,.28)}#ovFan .ovf-stand svg{display:block;width:100%;height:34px}'
+      + '#ovFan .ovf-stand{flex:none;height:34px;position:relative;contain:layout paint;overflow:hidden;pointer-events:none;border-top:2px solid var(--fxc,#7d27c4);background:rgba(0,0,0,.28)}#ovFan .ovf-stand svg{position:absolute;left:0;top:0;width:100%;height:34px}'
       + '#ovFan .ovf-stand .u,#ovFan .ovf-stand .s,#ovFan .ovf-stand.up .d,#ovFan .ovf-stand.sad .d{opacity:0}#ovFan .ovf-stand.up .u,#ovFan .ovf-stand.sad .s{opacity:1}';
     document.head.appendChild(s); }
   function color() { var q = /^#?([0-9a-f]{6})$/i.exec(String(((Y.state || {}).data || {}).color || '')); return q ? '#' + q[1] : '#7d27c4'; }
@@ -25,7 +25,7 @@
   function stand(box, on) {
     var st = box.querySelector(':scope > .ovf-stand'), c = color(), w = box.clientWidth, W = Math.round(w * 32 / 34), n = Math.max(7, Math.min(20, Math.round(W / 27))), key = c + W;
     if (!on || box.clientHeight < 440 || w < 260) { if (st) st.remove(); return null; }
-    if (!st || st.getAttribute('data-k') !== key) { if (st) st.remove(); st = document.createElement('div'); st.className = 'ovf-stand'; st.setAttribute('data-k', key); st.style.setProperty('--fxc', c); st.__keep = 1; var h = ''; for (var i = 0; i < n; i++) h += fan(i * 7 + 3, Math.round(W / n * (i + 0.5)), c); st.innerHTML = '<svg viewBox="0 0 ' + W + ' 32" preserveAspectRatio="xMidYMax slice">' + h + '</svg>'; }
+    if (!st || st.getAttribute('data-k') !== key) { if (st) st.remove(); st = document.createElement('div'); st.className = 'ovf-stand'; st.setAttribute('data-k', key); st.style.setProperty('--fxc', c); st.__keep = 1; var h = ['', '', '']; for (var i = 0; i < n; i++) h[i % 3] += fan(i * 7 + 3, Math.round(W / n * (i + 0.5)), c); st.innerHTML = h.map(function (g) { return '<svg viewBox="0 0 ' + W + ' 32" preserveAspectRatio="xMidYMax slice">' + g + '</svg>'; }).join(''); }   // three rows of seats: each jumps as one picture, so nothing is painted again while they jump
     var say = box.querySelector(':scope > .ovf-say'); if (st.parentNode !== box || (say ? st.nextElementSibling !== say : box.lastElementChild !== st)) box.insertBefore(st, say || null); return st;
   }
   function later(ms, f) { T.push(setTimeout(f, ms)); }
@@ -43,14 +43,14 @@
     else if (k === 'wave' && rl) [].slice.call(rl.children, -9).forEach(function (e, i) { e.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { duration: 500, delay: i * 55, iterations: 6, easing: 'ease-in-out' }); });
     else if (k === 'me') { var l2 = layer(box), s = document.createElement('i'); l2.appendChild(s); s.animate([{ transform: 'translateX(0) skewX(-18deg)' }, { transform: 'translateX(620%) skewX(-18deg)' }], { duration: 1150, easing: 'ease-out', fill: 'forwards' });
       var mr = rl && [].slice.call(rl.children).filter(function (e) { return e.querySelector('.fc-bd.me'); }).pop(); if (mr) { mr.style.transformOrigin = '0 50%'; mr.animate([{ transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); } later(1200, function () { l2.remove(); box.removeAttribute('data-fx'); }); }
-    if (st && /^(goal|conc)$/.test(k)) { st.classList.add(k === 'goal' ? 'up' : 'sad'); if (k === 'goal') [].forEach.call(st.querySelectorAll('.f'), function (f, i) { f.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { duration: 380, delay: i * 45, iterations: 4, easing: 'ease-in-out' }); }); later(k === 'goal' ? 2100 : 2600, function () { st.classList.remove('up', 'sad'); }); }
+    if (st && /^(goal|conc)$/.test(k)) { st.classList.add(k === 'goal' ? 'up' : 'sad'); if (k === 'goal') [].forEach.call(st.children, function (f, i) { f.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { duration: 380, delay: i * 110, iterations: 4, easing: 'ease-in-out' }); }); later(k === 'goal' ? 2100 : 2600, function () { st.classList.remove('up', 'sad'); }); }
   }
   // once per second with the chat window's own tick
   function sync(fe, on) {
     var box = fe && fe.querySelector('.ov-fan:not(.ovf-chip):not(.ov-fan-sample)'); if (!on || !box || !Y.loadJson) return; var c = Y.loadJson('yagobi.fanchat', null) || {}, F = Y.loadJson('yagobi.fcfeed', null), plain = !document.documentElement.classList.contains('ovl-c'); if (!F) return; css();
-    var st = stand(box, plain && c.stand !== false), q = calm() || c.fx === false, em = box.querySelectorAll('.ovf-rl .fc-emo');
-    if (em.length) { if (Y.fcEmo) Y.fcEmo.css(); else if (Y.loadMod) Y.loadMod('fcemo'); }
-    if (EMO) [].forEach.call(em, function (e) { if (EMO.has(e)) return; EMO.add(e); if (!q && e.animate) e.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.25) rotate(-8deg)', offset: 0.3 }, { transform: 'scale(.94) rotate(5deg)', offset: 0.55 }, { transform: 'scale(1.06)', offset: 0.78 }, { transform: 'none' }], { duration: 950, easing: 'ease-out' }); });
+    var st = stand(box, plain && c.stand !== false), q = calm() || c.fx === false, em = box.querySelectorAll('.ovf-rl .fc-ep');
+    if (em.length) { if (Y.fcEmo) Y.fcEmo.css([].map.call(em, function (e) { return e.getAttribute('data-e'); })); else if (Y.loadMod) Y.loadMod('fcemo'); }
+    if (EMO && Y.fcEmo) [].forEach.call(em, function (e) { if (EMO.has(e)) return; EMO.add(e); if (!q && e.animate && Y.fcEmo) { Y.fcEmo.play(e); e.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); } });
     if (F.fx && F.fx.at > AT) { var fresh = Date.now() - F.fx.at < 5000; AT = F.fx.at; if (fresh && plain) { if (q && F.fx.k !== 'off') return; try { play(box, st, F); } catch (e) { stop(box); } } }
   }
   Y.mods.chatfx = { sync: sync, _play: function (fe, k) { var box = fe.querySelector('.ov-fan'); play(box, box.querySelector('.ovf-stand'), { fx: { k: k }, rows: [] }); } };
