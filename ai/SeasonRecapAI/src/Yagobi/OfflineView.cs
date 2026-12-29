@@ -143,7 +143,7 @@ namespace Yagobi
             YLog.Write("FM 없이 보기 시작" + (key != null ? ": " + key : " (FM이 꺼진 뒤 그대로)"));
             _onDashboard = false;
             _retry.Start();   // CheckServer: FM back → real dashboard
-            if (navigate) _web.CoreWebView2.Navigate(MainAddress);
+            if (navigate) _web.CoreWebView2.Navigate(DashboardAddress);
             return true;
         }
 
