@@ -19,6 +19,7 @@
     // ── what the cards say
     const TITLE = { home: '시즌 결과', table: '순위·대회', turn: '시즌을 바꾼 경기', players: '선수 기록', market: '이적·재정', club: '팬·구단·신문', say: '올해의 한마디', honours: '수상·기록' };
     const club = (c, name) => { const t = c.T.find(t => t.team === name) || c.T.find(t => same(t.team, name)) || {}; return { n: name, c: +t.logo > 0 ? +t.logo : 0 }; };
+    const webOnly=new WeakSet();
     let kept = null;
     function build(S) {
       if (kept && kept.S === S) return kept.V; const c = K.read(S, 'table', null, 0), L = [], add = (k, go, o) => L.push({ k, go, ...o }), n = c.T.length, me = c.me, f = c.fate, Z = K.zones(c), z = Z && c.pos ? Z[c.pos - 1] : null;
@@ -56,6 +57,10 @@
         if (O.length === 2) { const P = O.slice(); P.splice(h, 0, M); add('quiz', '', { t: ['올해의', '선수는?'], P: P.map(p => ({ n: sn(p), id: pid(p), h: say(p) })), a: h }); }
         const big = M.goals > 4 ? M.goals : M.assists > 4 ? M.assists : M.apps; add('mvp', 'honours', { n: sn(M), id: pid(M), big, N: [[M.apps, '경기'], M.goals > 0 ? [M.goals, '골'] : null, M.assists > 0 ? [M.assists, '도움'] : null, M.rating > 0 ? [(+M.rating).toFixed(2), '평점'] : null].filter(Boolean) });
       }
+      if(webOnly.delete(S)) {
+        const history=window.YG.mods.realhist?.story(S);
+        if(history) add('realhist','table',{body:history});
+      }
       // 10 the season on one card
       add('end', '', { T: [[c.pos + '위', c.pred ? '예상 ' + c.pred + '위' : n + '팀 가운데'], [me.points + '점', wdl({ w: me.won, d: me.drawn, l: me.lost })], c.us ? [c.us.gf + '골', '리그 득점 ' + gr + '위'] : null, b ? [b.m + '월', b.p + '점, 최고의 달'] : null].filter(Boolean), mvp: M && M.apps > 0 ? { n: sn(M), id: pid(M) } : null });
       const V = { club: c.club, season: c.season, crest: +c.us?.logo > 0 ? +c.us.logo : 0, own: S.hasCrest && S.club === state.data?.club ? 1 : 0, col: paint(S), cards: L }; kept = { S, V }; return V;
@@ -67,6 +72,7 @@
     const big = (L, y, z, d = .2, w = 476) => '<div class="sy-t sy-aup" style="top:' + y + 'px;font-size:' + Math.min(...L.map(t => fit(t, z, w / .97))) + 'px;--d:' + d + 's">' + L.map(E).join('<br>') + '</div>', at = d => 'style="--d:' + d.toFixed(2) + 's"', line = (V, w, h) => { const lo = Math.max(...V), hi = Math.min(...V); return V.map((p, i) => [i / Math.max(1, V.length - 1) * w, lo === hi ? h / 2 : (p - hi) / (lo - hi) * h]); };
     const low = (L, y, z, d = .2) => y + L.length * Math.min(...L.map(t => fit(t, z, 490))) * 1.02;   // where such a title ends
     const DRAW = {
+      realhist: k=>k.body,
       cover: (k, V) => '<div class="sy-bg sy-azoom"' + H.pic(k.f ? 'fate-' + k.f : 'story-cover') + '></div><div class="sy-tint"></div><div class="sy-sh"></div>' + big(k.t, 104, k.t.length > 1 ? 112 : 150, .35) + '<div class="sy-s sy-aup" style="top:' + (low(k.t, 104, k.t.length > 1 ? 112 : 150) + 24) + 'px;font-size:28px;--d:.8s">' + k.s.map(E).join('<br>') + '</div>' + (k.f === 'champ' ? '' : ''),
       place(k) {
         const P = k.V.length > 4 ? line(k.V, 466, 150) : null, n = P && P.length - 1, lo = P && k.lo && P[k.lo[0]] ? k.lo : null, lx = lo && Math.min(370, Math.max(0, P[lo[0]][0] - 14));
@@ -94,6 +100,7 @@
     // ── the player: one card on the screen, its neighbours dim beside it. Keys and presses turn it; it goes on by itself until the last card
     let on = null;
     function open(S, o = {}) {
+      if(S) webOnly.add(S);
       if (on) on.shut(); kept = null; if (!can(S)) return false; const V = build(S), n = V.cards.length, was = document.activeElement, slow = window.matchMedia('(prefers-reduced-motion:reduce)').matches; let i = 0, got = null, t = 0, last = 0, hold = false, raf = 0, wait = 0;
       const box = document.createElement('div'); box.className = 'sy-ov'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '스토리로 보는 시즌 결산'); box.tabIndex = -1;
       box.innerHTML = '<div class="sy-side"></div><button type="button" class="sy-ar l" data-sy="prev" aria-label="앞 장">‹</button><div class="sy-main"></div><button type="button" class="sy-ar r" data-sy="next" aria-label="다음 장">›</button><div class="sy-side"></div><div class="sy-top"><button type="button" data-sy="hold" aria-pressed="false">멈춤</button><button type="button" data-sy="close" aria-label="스토리 닫기">닫기</button></div><p class="sy-live" aria-live="polite"></p>'; document.body.appendChild(box);

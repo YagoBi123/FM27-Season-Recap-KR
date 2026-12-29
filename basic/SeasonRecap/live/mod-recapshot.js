@@ -121,7 +121,14 @@
     // ── one chapter, laid out and at rest
     const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
       '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
+    function added(key) {
+      const list=[];
+      if(key==='table')list.push('realhist');
+      return list;
+    }
     async function draw(S, key, title, look, shape) {
+      const extras=window.YG.reviewFinal(S)?added(key):[];
+      await Promise.all(extras.map(n=>window.YG.mods[n]||new Promise(ok=>window.YG.loadMod(n,ok,ok))));
       const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
       const turn = !deep && T.turn(S, key), top = !deep && (turn || T.scene(S, key)) ? (await sceneOf(f, turn)).draw(S, key, look.id) : null, both = top && !turn && T.open(key); await readSheets(f);
       if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep'); }
@@ -130,6 +137,11 @@
         f.again = false; const v = f.v;
         v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (deep ? T.page(S, key, f.kit, deep) : f.kit ? (top || '') + (top && !both ? '' : T.page(S, key, f.kit)) : T.page(S, key));
         if (top && !f.kit) { const m = v.querySelector('.da-main'); if (m) { m.insertAdjacentHTML('beforebegin', top); if (!both) m.remove(); } }   // the ordinary look keeps its frame around it
+        // Some looks keep their detail panels folded. The image still includes the records once.
+        for(const name of extras) if(!v.querySelector('[data-yg-extra="'+name+'"]')) {
+          const body=window.YG.mods[name]?.html(S);
+          if(body)(v.querySelector('.da-main')||v).insertAdjacentHTML('beforeend',body);
+        }
         if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit && (!top || both)) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
         v.querySelectorAll('img[loading]').forEach(i => i.removeAttribute('loading'));   // the page is off screen, a lazy picture would never come

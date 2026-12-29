@@ -272,9 +272,15 @@
     return ['seasondata','seasonsum','seasondeep','seasonturn','seasonstory','recapbold'].reduce((q,m)=>q.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,()=>m==='recapbold'?ok():no(m)))),Promise.resolve()).then(()=>{
       rvLookS=S;if(!rvLookKits.story){rvLookKits.story=window.YG.mods.seasonstory(rvKitTools(()=>{}));const css=document.createElement('style');css.id='rvLookCss-story';css.textContent=rvLookKits.story.css;document.head.appendChild(css);}return rvLookKits.story;});
   }
+  const webStoryModules=['realhist'];
   function storyOpen(S,ready){
     if(!S||matchOnNow()||!window.YG.reviewFinal(S)){ready?.();return;}
     const bad=()=>{ready?.();if(!(window.YG&&window.YG.selfReopen&&window.YG.selfReopen()))toast('📖','스토리를 열지 못했어요','야고비를 다시 켠 뒤에 한 번 더 눌러 주세요.');};
+    const pending=webStoryModules.filter(n=>!window.YG.mods[n]);
+    if(pending.length && !storyOpen.waiting && S && window.YG.reviewFinal(S) && !matchOnNow()) {
+      storyOpen.waiting=true;
+      Promise.all(pending.map(n=>new Promise(ok=>loadMod(n,ok,ok)))).then(()=>{try{storyOpen(S,ready);}finally{storyOpen.waiting=false;}});return;
+    }
     storyKit(S).then(k=>{
       ready?.();const go=(page,tab)=>{document.querySelector('.sr-ov .tw-x')?.click();state.turn=state.turn||{};if(page==='table'||page==='club')state.turn[page]=tab?1:0;let to=page;if(tab&&page==='table'&&rvLookNow()==='air')to='deep';if(state.mode!=='report')setMode('report',true);state.daDetail=false;state.rvCompare='';rvGo(to);};
       if(!k.open(S,{go,stop:matchOnNow,save:(V,tell)=>storySave(S,k,V,tell)}))toast('📖','이 시즌은 스토리로 볼 기록이 모자라요','결산에서는 그대로 볼 수 있어요.');
@@ -1790,6 +1796,7 @@
     }
     {const more=rvMoreRow(S,key,clean);info.html=clean?more+info.html:info.html+more;}   // the other looks print them first under their '모든 기록'
     info.html+=extraRecap(S,key,'players','clubgoal',m=>{const t=m.season(S);return t?'<section class="da-box" style="padding:16px;font-size:16px"><b>'+esc(t)+'</b></section>':'';});
+    info.html+=extraRecap(S,key,'table','realhist',m=>m.html(S));
     if(clean)return {...info,extra:dist+top};
     return {summary:info.summary,main:info.html,html:'<div class="da-book da-'+key+(M?' merit-active':'')+(hero?' da-staged':'')+(aw&&aw.left?' ao-closed':'')+'">'+(hero?hero+(dist?'<div class="da-kpi">'+dist+'</div>':''):'<div class="da-kpi">'+stats+dist+'</div>')+top+'<div class="da-main">'+info.html+'</div></div>'};
   }
