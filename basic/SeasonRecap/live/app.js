@@ -10538,6 +10538,14 @@
   //   since the figures behind them are not. The goal counts come from a later read, so a snapshot without them gets one more try.
   function rvMoreTools() { return { E: esc, money: moneyRaw, clean: cleanName, last: lastName, final: reviewFinal }; }
   function rvMoreKeep(d, id, old) {
+    if (!isHelper && old && reviewFinal(d) && !old._receipt) {
+      loadMod('receipt',function () {
+        var all=loadJson(rvSnapKey(d),[]), x=all.find(q=>q.id===id);
+        if (!x?.d || x.d._receipt) return;
+        var z=window.YG.mods.receipt.calc(Object.assign({},d,{table:x.d.table}),mcStore(d).list);
+        if(z){x.d._receipt=z;saveJson(rvSnapKey(d),all);}
+      });
+    }
     var hub = !!(d.stats && d.stats.hub), key = id + hub;
     if (!old || isOverlay || isMini || state.rvMoreTry === key || (old.more && (old.more.h || !hub))) return;
     state.rvMoreTry = key;
@@ -31802,6 +31810,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   window.YG.fjSig = fjSig; window.YG.fjHtRow = fjHtRow; window.YG.fjPick = fjPick;   // fj-sig-v1 · fj-ht-v1 (the early assignment is replaced by this object)
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
   window.YG.isHelper = isHelper;
+  window.YG.receiptGames = function (d) {
+    return seasonGames(d).filter(g=>g?.lg && g.date && /^[WDL]$/.test(g.res)).map(g=>({d:g.date,o:g.opp,h:g.home,r:g.res,gf:g.gf,ga:g.ga}));
+  };
   window.YG.votesAll = votesAll; window.YG.isFriendlyComp = isFriendlyComp; window.YG.seasonOfDate = seasonOfDate;
   window.YG.potmResume = function () { if (celebrateQueue.length) nextCelebration(); };
   // potm-v1: use the album and career achievement stores silently, without creating packs.

@@ -1797,6 +1797,7 @@
     {const more=rvMoreRow(S,key,clean);info.html=clean?more+info.html:info.html+more;}   // the other looks print them first under their '모든 기록'
     info.html+=extraRecap(S,key,'players','clubgoal',m=>{const t=m.season(S);return t?'<section class="da-box" style="padding:16px;font-size:16px"><b>'+esc(t)+'</b></section>':'';});
     info.html+=extraRecap(S,key,'table','realhist',m=>m.html(S));
+    info.html+=extraRecap(S,key,'table','receipt',m=>m.html(S));
     if(clean)return {...info,extra:dist+top};
     return {summary:info.summary,main:info.html,html:'<div class="da-book da-'+key+(M?' merit-active':'')+(hero?' da-staged':'')+(aw&&aw.left?' ao-closed':'')+'">'+(hero?hero+(dist?'<div class="da-kpi">'+dist+'</div>':''):'<div class="da-kpi">'+stats+dist+'</div>')+top+'<div class="da-main">'+info.html+'</div></div>'};
   }

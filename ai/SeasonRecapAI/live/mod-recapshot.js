@@ -124,6 +124,7 @@
     function added(key) {
       const list=[];
       if(key==='table')list.push('realhist');
+      if(key==='table')list.push('receipt');
       return list;
     }
     async function draw(S, key, title, look, shape) {
