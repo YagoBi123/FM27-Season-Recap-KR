@@ -125,11 +125,16 @@
       const list=[];
       if(key==='table')list.push('realhist');
       if(key==='table')list.push('receipt');
+      if(key==='players')list.push('goalart');
       return list;
     }
     async function draw(S, key, title, look, shape) {
       const extras=window.YG.reviewFinal(S)?added(key):[];
       await Promise.all(extras.map(n=>window.YG.mods[n]||new Promise(ok=>window.YG.loadMod(n,ok,ok))));
+      if(key==='players' && window.YG.mods.goalart) {
+        if(!window.YG.mods.clubgoal) await new Promise(ok=>window.YG.loadMod('clubgoal',ok,ok));
+        await window.YG.mods.goalart.hydrate(S).catch(()=>{});
+      }
       const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
       const turn = !deep && T.turn(S, key), top = !deep && (turn || T.scene(S, key)) ? (await sceneOf(f, turn)).draw(S, key, look.id) : null, both = top && !turn && T.open(key); await readSheets(f);
       if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep'); }

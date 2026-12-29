@@ -60,6 +60,8 @@
       if(webOnly.delete(S)) {
         const history=window.YG.mods.realhist?.story(S);
         if(history) add('realhist','table',{body:history});
+        const routes=window.YG.mods.goalart?.story(S);
+        if(routes) add('goalart','players',{body:routes});
       }
       // 10 the season on one card
       add('end', '', { T: [[c.pos + '위', c.pred ? '예상 ' + c.pred + '위' : n + '팀 가운데'], [me.points + '점', wdl({ w: me.won, d: me.drawn, l: me.lost })], c.us ? [c.us.gf + '골', '리그 득점 ' + gr + '위'] : null, b ? [b.m + '월', b.p + '점, 최고의 달'] : null].filter(Boolean), mvp: M && M.apps > 0 ? { n: sn(M), id: pid(M) } : null });
@@ -73,6 +75,7 @@
     const low = (L, y, z, d = .2) => y + L.length * Math.min(...L.map(t => fit(t, z, 490))) * 1.02;   // where such a title ends
     const DRAW = {
       realhist: k=>k.body,
+      goalart: k=>k.body,
       cover: (k, V) => '<div class="sy-bg sy-azoom"' + H.pic(k.f ? 'fate-' + k.f : 'story-cover') + '></div><div class="sy-tint"></div><div class="sy-sh"></div>' + big(k.t, 104, k.t.length > 1 ? 112 : 150, .35) + '<div class="sy-s sy-aup" style="top:' + (low(k.t, 104, k.t.length > 1 ? 112 : 150) + 24) + 'px;font-size:28px;--d:.8s">' + k.s.map(E).join('<br>') + '</div>' + (k.f === 'champ' ? '' : ''),
       place(k) {
         const P = k.V.length > 4 ? line(k.V, 466, 150) : null, n = P && P.length - 1, lo = P && k.lo && P[k.lo[0]] ? k.lo : null, lx = lo && Math.min(370, Math.max(0, P[lo[0]][0] - 14));

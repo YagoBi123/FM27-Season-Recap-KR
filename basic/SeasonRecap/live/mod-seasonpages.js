@@ -273,13 +273,19 @@
       rvLookS=S;if(!rvLookKits.story){rvLookKits.story=window.YG.mods.seasonstory(rvKitTools(()=>{}));const css=document.createElement('style');css.id='rvLookCss-story';css.textContent=rvLookKits.story.css;document.head.appendChild(css);}return rvLookKits.story;});
   }
   const webStoryModules=['realhist'];
+  webStoryModules.push('clubgoal','goalart');
   function storyOpen(S,ready){
     if(!S||matchOnNow()||!window.YG.reviewFinal(S)){ready?.();return;}
     const bad=()=>{ready?.();if(!(window.YG&&window.YG.selfReopen&&window.YG.selfReopen()))toast('📖','스토리를 열지 못했어요','야고비를 다시 켠 뒤에 한 번 더 눌러 주세요.');};
     const pending=webStoryModules.filter(n=>!window.YG.mods[n]);
+    if(storyOpen.prepared)pending.length=0;
     if(pending.length && !storyOpen.waiting && S && window.YG.reviewFinal(S) && !matchOnNow()) {
       storyOpen.waiting=true;
       Promise.all(pending.map(n=>new Promise(ok=>loadMod(n,ok,ok)))).then(()=>{try{storyOpen(S,ready);}finally{storyOpen.waiting=false;}});return;
+    }
+    if(window.YG.mods.goalart && !storyOpen.prepared && !matchOnNow()) {
+      storyOpen.prepared=true;
+      Promise.resolve(window.YG.mods.goalart.hydrate(S)).catch(()=>{}).then(()=>{try{storyOpen(S,ready);}finally{storyOpen.prepared=false;}});return;
     }
     storyKit(S).then(k=>{
       ready?.();const go=(page,tab)=>{document.querySelector('.sr-ov .tw-x')?.click();state.turn=state.turn||{};if(page==='table'||page==='club')state.turn[page]=tab?1:0;let to=page;if(tab&&page==='table'&&rvLookNow()==='air')to='deep';if(state.mode!=='report')setMode('report',true);state.daDetail=false;state.rvCompare='';rvGo(to);};
@@ -1798,6 +1804,7 @@
     info.html+=extraRecap(S,key,'players','clubgoal',m=>{const t=m.season(S);return t?'<section class="da-box" style="padding:16px;font-size:16px"><b>'+esc(t)+'</b></section>':'';});
     info.html+=extraRecap(S,key,'table','realhist',m=>m.html(S));
     info.html+=extraRecap(S,key,'table','receipt',m=>m.html(S));
+    info.html+=extraRecap(S,key,'players','goalart',m=>{if(!state.rvShot && !matchOnNow())m.hydrate(S).then(changed=>{if(changed && state.mode==='report')vaultDraw();}).catch(()=>{});return m.html(S);});
     if(clean)return {...info,extra:dist+top};
     return {summary:info.summary,main:info.html,html:'<div class="da-book da-'+key+(M?' merit-active':'')+(hero?' da-staged':'')+(aw&&aw.left?' ao-closed':'')+'">'+(hero?hero+(dist?'<div class="da-kpi">'+dist+'</div>':''):'<div class="da-kpi">'+stats+dist+'</div>')+top+'<div class="da-main">'+info.html+'</div></div>'};
   }

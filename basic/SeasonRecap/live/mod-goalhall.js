@@ -121,6 +121,7 @@
     }
     if (!ch) return; refresh(me); if (!me.cur) play(me.show[0]);
     const live = new Set(me.all.map(g => g.key)), ks = Object.keys(me.W).filter(k => live.has(k)).slice(-KEEP), out = {}; ks.forEach(k => out[k] = me.W[k]); U.saveJson(U.careerKey(me.d, 'gpath4'), out);
+    if(!Y.isHelper) Y.loadMod('goalart',()=>Y.mods.goalart.remember(me.d,me.all,out));
   }
   function refresh(me) { order(me.all); if (!me.season && me.all[0]) me.season = me.all[0].season; const r = $('.gh-r'), y = r.scrollTop; filters(); list(); r.scrollTop = y; if (me.cur) facts(me.cur); }
 
