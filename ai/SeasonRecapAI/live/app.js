@@ -7477,10 +7477,36 @@
       }
       if (moved) sjLog('records: verified '+moved+' keys in '+Math.round(performance.now()-at)+' ms');
     }
+    // A window closed at the whistle loses the save under way, the match's coins with it.
+    // Its small records wait here for the next start, unless a newer revision landed.
+    var LATE = 'yagobi.late7', leaving, flying;
+    function leave() {
+      try {
+        var L = JSON.parse(localStorage.getItem(LATE) || '[]');
+        dirty.forEach(function (v,k) {
+          if (suspended || mdIsKey(k) || !v.s || v.s.length > 1e6) return;
+          var f = flying && flying.get(k);
+          L = L.filter(a => a[0] !== k); L.push([k,v.s,v.base,f && f !== v ? hash(f.s) : 0]);
+        });
+        if (L.length) localStorage.setItem(LATE,JSON.stringify(L));
+      } catch (_) {}
+    }
+    async function late() {
+      try {
+        var L = JSON.parse(localStorage.getItem(LATE) || '0'), done = [];
+        if (!L) return;
+        await transact('readwrite',(st,guard) => L.forEach(a => head(st,guard,a[0],function (old) {
+          if (version(old) != a[2] && !(a[3] && old && old.sig === a[3])) return;
+          putPlan(st,a[0],plan(a[0],a[1]),old); done.push(a[0]);
+        })));
+        localStorage.removeItem(LATE);
+        done.forEach(function (k) { known.add(k); announce(k); });
+      } catch (e) { warning(e); }
+    }
     function init() {
       if (!initialized) initialized = open().then(function () {
         async function run() {
-          await index(); await migrate();
+          await index(); await migrate(); await late();
           if (typeof probe7 !== 'undefined' && probe7) {
             if (!probe7.park || known.size) return settle7(false);
             probe7.rows = true; check7();
@@ -7620,7 +7646,7 @@
       if (!running) {
         running = (async function () {
           await init();
-          while (dirty.size) await commit(new Map(dirty),null);
+          while (dirty.size) await commit(flying = new Map(dirty),null);
         })().finally(function () { running = null; });
         running.catch(warning);
       }
@@ -7637,6 +7663,7 @@
       if (!dirty.has(k) && old && old.text === s && local == null) return true;
       proofs.delete(k);
       dirty.set(k,{s:s,base:revisions.get(k),local:local});
+      if (leaving) leave();
       drain(); return true;
     }
     async function flush() { await init(); if (running || dirty.size) await drain(); }
@@ -7744,6 +7771,8 @@
       };
     } catch (_) {}
     window.addEventListener('storage',function (e) { if (e.key === 'yagobi.bk.reload' && e.newValue) suspended = true; });
+    window.addEventListener('pagehide',function () { leaving = true; leave(); });
+    window.addEventListener('pageshow',function () { leaving = false; });
     window.addEventListener('beforeunload',function (e) { if (dirty.size) { drain(); e.preventDefault(); e.returnValue = ''; } });
     // A pending write may include archive edits. Reuse only a confirmed
     // prefix for the canonical two-field shape. Other records take saveJson.
