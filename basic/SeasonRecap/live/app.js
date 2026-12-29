@@ -7012,7 +7012,7 @@
       return v == null ? fallback : v;
     } catch (_) { return fallback; }
   }
-  function saveJson(key, value) {
+  function saveJson(key, value, liveOnly) {
     if (logMemo13 && logMemo13.key === key) logMemo13 = null;
     if (typeof MCC !== 'undefined' && MCC) {
       if (key === MCC.k) MCC.s = null;
@@ -7022,7 +7022,7 @@
     var s;
     try {
       if (/^yagobi\.fcused\./.test(key)) value = recent(value);
-      s = JSON.stringify(value);
+      s = liveOnly && records?.liveText?.(key,value) || JSON.stringify(value);
       if (records && records.owns(key)) return records.write(key, s);
       localStorage.setItem(key, s); return true;
     } catch (e) {
@@ -7198,16 +7198,24 @@
         });
       });
     }
-    function checked(r) {
+    // A pre-split build can replace or delete the head. Its old tail must
+    // never reappear over the replacement, even under the same career key.
+    function combine(r,t) {
+      if (!t || !r?.rev || r.rev!==t.base) return r;
+      if (!r.cut || !t.rev || typeof t.tail!=='string') throw Error('invalid live record');
+      return {...r,base:r.rev,tail:t.tail,sig:t.sig,rev:t.rev,bytes:t.bytes};
+    }
+    function checked(r,t) {
+      r=combine(r,t);
       var s = unpack(r);
       if (r && r.tail != null) s = s.slice(0,r.cut) + r.tail;
       if (r && (typeof s !== 'string' || hash(s) !== r.sig)) throw Error('record checksum failed');
       return s;
     }
-    return {hash,men,unpack,checked};
+    return {hash,men,unpack,checked,combine};
   }
   function makeRecords() {
-    var {hash,men,unpack,checked} = recordCodec();
+    var {hash,men,unpack,checked,combine} = recordCodec();
     var db, opening, initialized, suspended, warned = 0, channel, running, active;
     var proofs = new Map(), tooLarge = new Set(), missed = new Set(), offline = false, retryAt = 0;
     var known = new Set(), dirty = new Map(), reads = new Map(), lru = recordLRU(), revisions = new Map();
@@ -7319,7 +7327,10 @@
         if (tail.startsWith(',"live":') && !tail.includes('"later":') && !tail.includes('"list":')) {
           var fast = Object.assign({},old,{tail:tail,sig:hash(s),rev:crypto.randomUUID()});
           fast.bytes += 2 * (tail.length - (old.tail || '').length);
-          return {row:fast,add:[],hot:s};
+          // [4,key] replaces only the changing suffix of a large archive.
+          // The signature covers the whole row, not just the suffix.
+          const delta=old.rev && old.cut>=131072 && {base:old.base||old.rev,tail,sig:fast.sig,rev:fast.rev,bytes:fast.bytes};
+          return {row:fast,add:[],hot:s,delta};
         }
       }
       var hot = s, links = Object.create(null), add = [];
@@ -7364,6 +7375,9 @@
       return {row:row,add:add,hot:hot};
     }
     function putPlan(st,k,p,old) {
+      if (p.delta) return st.put(p.delta,[4,k]);
+      // Archive edits, imports and deletes retire the old tail atomically.
+      if (mdIsKey(k)) st.delete([4,k]);
       var row = p.row;
       p.add.forEach(function (a) { st.add(a[1],[2,a[0]]); });
       if (row) st.put(row,[1,k]); else st.delete([1,k]);
@@ -7393,10 +7407,13 @@
     }
     // Read head and associated charts in one consistent transaction. UI reads
     // never follow the links. Only exact verification and export need them.
+    function head(st,guard,k,done) {
+      const q=st.get([1,k]), t=mdIsKey(k) && st.get([4,k]);
+      (t||q).onsuccess=guard(()=>done(combine(q.result,t && t.result)));
+    }
     function fetchOne(st,guard,k,whole,done) {
-      var q = st.get([1,k]);
-      q.onsuccess = guard(function () {
-        var row = q.result, refs = whole && row && row.links && Object.values(row.links);
+      head(st,guard,k,function (row) {
+        var refs = whole && row && row.links && Object.values(row.links);
         if (!refs || !refs.length) return done(row,checked(row));
         var charts = new Map();
         refs.forEach(function (ref) {
@@ -7422,7 +7439,8 @@
       if (r) {
         known.add(k); revisions.set(k,version(r));
         lru.put(k,s,r.links);
-        if (lru.get(k)) tooLarge.delete(k); else tooLarge.add(k);
+        const cached=lru.get(k);
+        if (cached) { cached.cut=r.cut; tooLarge.delete(k); } else tooLarge.add(k);
       } else { tooLarge.delete(k); known.delete(k); revisions.delete(k); lru.drop(k); }
     }
     function recovery(k) { return 'yagobi.recovery.' + crypto.randomUUID() + '.' + k; }
@@ -7550,9 +7568,8 @@
       var changes = [], reload = [], conflicts = [];
       await transact('readwrite',function (st,guard) {
         batch.forEach(function (v,k) {
-          var q = st.get([1,k]);
-          q.onsuccess = guard(function () {
-            var old = q.result, dest = k;
+          head(st,guard,k,function (old) {
+            var dest = k;
             if (mode === 'move') {
               if (dirty.has(k) || version(old) !== revisions.get(k)) throw Error('stale shelf');
               if ((v.expected == null) !== !old || v.expected != null && proofs.get(k) !== hash(v.expected)) throw Error('shelf changed');
@@ -7632,7 +7649,12 @@
         q.onsuccess = guard(function () {
           var c = q.result;
           if (!c) return;
-          count++; bytes += c.value.bytes || c.value.data.length*2;
+          const row=c.value;
+          count++; bytes += row.bytes || row.data.length*2;
+          if (row.cut>=131072) {
+            const t=st.get([4,c.key[1]]), rev=row.rev;
+            t.onsuccess=guard(()=>{ if(t.result && t.result.base===rev) bytes+=t.result.bytes-row.bytes; });
+          }
           c.continue();
         });
       });
@@ -7716,7 +7738,14 @@
     } catch (_) {}
     window.addEventListener('storage',function (e) { if (e.key === 'yagobi.bk.reload' && e.newValue) suspended = true; });
     window.addEventListener('beforeunload',function (e) { if (dirty.size) { drain(); e.preventDefault(); e.returnValue = ''; } });
-    return {legacy:lru,ready:ready,prepare:prepare,need:need,read:read,get:get,write:write,owns:owns,keys:keys,flush:flush,stats:stats,visit:visit,probe:probe,fill:fill,
+    // A pending write may include archive edits. Reuse only a confirmed
+    // prefix for the canonical two-field shape. Other records take saveJson.
+    function liveText(k,x) {
+      const e=lru.get(k);
+      if (e?.cut>=131072 && !dirty.has(k) && x.live && Object.keys(x).join()==='list,live')
+        return e.text.slice(0,e.cut)+',"live":'+JSON.stringify(x.live)+'}';
+    }
+    return {legacy:lru,liveText,ready:ready,prepare:prepare,need:need,read:read,get:get,write:write,owns:owns,keys:keys,flush:flush,stats:stats,visit:visit,probe:probe,fill:fill,
       names:function () {return Array.from(known);},cacheBytes:lru.bytes,
       saves:async function (mode,work) { await open(); await transact(mode,work); },
       move:move,apply:function (p,r) { return bulk(p,r,'restore'); },adopt:function (p) { return bulk(p,null,'adopt'); },
@@ -21351,6 +21380,7 @@
         S.list = S.list.filter(function (r) { return gone.indexOf(r) < 0; });
         Object.keys(keepD).forEach(function (id) { if (S.list.indexOf(keepD[id]) < 0) { took.push(keepD[id]); S.list.push(keepD[id]); } });
         if (gone.length || took.length) { S.list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))); S.later = gone.concat((S.later || []).filter(r => took.indexOf(r) < 0)); ch = true; diagNote('rec-dup: ' + (n1 - S.list.length + took.length) + ' duplicate reports set aside'); } } } catch (eD) { }
+    const unchanged=!ch && !state.mcUnsaved;
     // Keep unsaved flow samples.
     var mk0 = careerKey(d, 'matches'), ML = state.mcLiveMem && state.mcLiveMem.k === mk0 ? state.mcLiveMem.L : null;
     if (!ML) ML = saveAsLive(d, S, mk0);   // save-as-v1
@@ -21424,6 +21454,10 @@
       if (L.ev.length > 60) L.ev = L.ev.slice(-60);
     }
     if (lm && !lm.live && S.live && lm.tacTl && S.live.id === mcId(lm) && mcTacKeep(S.live, lm.tacTl)) ch = true;
+    // Track the flow change separately. Repairs above or a late report,
+    // fixture replacement or position fix below need the whole archive.
+    const flow=unchanged && ch && lm?.live && !ft;
+    if (flow) ch=false;
     var fm=d.lastMatch, play=S.live, prior=(play?.gcRun || ft && play) && S.list.find(r=>r.id===play.id && !stubRep(r));
     var again=prior && play.gcRun && prior.gcRun!==play.gcRun;
     if (fm && (!fm.done || !(fm.hStats&&fm.aStats || fm.hMen?.length&&fm.aMen?.length))) fm=null;
@@ -21567,12 +21601,14 @@
     try { var uqS = {}, uqN = 0, uqF = function (r) { if (!r || r.id == null) return true; var i = String(r.id); if (uqS[i]) { uqN++; return false; } uqS[i] = 1; return true; };
       S.list = S.list.filter(uqF); if (Array.isArray(S.later)) S.later = S.later.filter(uqF);
       if (uqN) { ch = true; diagNote('rec-uniq: ' + uqN + ' repeated report ids dropped'); } } catch (eU) { }
+    let liveOnly=flow && !ch;
+    if (flow) ch=true;
          // slot-rec-v1 (12-22): the stored record keeps where each man really played. FM's final read has no Position for the men who came on
      //   (and none for ours taken off), so the slot remembered from the live match goes in as `slot` (the field mcBitPos reads first).
      //   Only men without a Position get it; records without it draw as before.
      if (ch) { try { var SMr = state.mcSlotMem; if (SMr) (S.list || []).slice(0, 3).forEach(function (r) { if (!r || r.home !== SMr.home || r.away !== SMr.away || String(r.date || '').slice(0, 10) !== SMr.date) return;
-       [[r.hMen, SMr.h], [r.aMen, SMr.a]].forEach(function (x) { (x[0] || []).forEach(function (p) { if (!p || !p.name || (p.slot != null && +p.slot > 0) || (p.x && +p.x.Position > 0)) return; var v = x[1][cleanName(p.name)]; if (v) p.slot = v; }); }); }); } catch (eR) { } }
-if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved = { k: mk0, s: S }; if (!state.mcUnsavedSaid) { state.mcUnsavedSaid = 1; diagNote('[storage] match archive not saved: kept in memory'); } } }   // save-fail-v1
+       [[r.hMen, SMr.h], [r.aMen, SMr.a]].forEach(function (x) { (x[0] || []).forEach(function (p) { if (!p || !p.name || (p.slot != null && +p.slot > 0) || (p.x && +p.x.Position > 0)) return; var v = x[1][cleanName(p.name)]; if (v) { liveOnly=false; p.slot = v; } }); }); }); } catch (eR) { } }
+    if (ch) { if (saveJson(mk0, S, liveOnly)) state.mcUnsaved = null; else { state.mcUnsaved = { k: mk0, s: S }; if (!state.mcUnsavedSaid) { state.mcUnsavedSaid = 1; diagNote('[storage] match archive not saved: kept in memory'); } } }   // save-fail-v1
     MCC.active = mk0;
     return S;
   }
