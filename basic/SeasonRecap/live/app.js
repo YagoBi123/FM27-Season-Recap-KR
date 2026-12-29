@@ -1072,7 +1072,8 @@
         const r=state.mcS?.list?.[0], t=String(d.gameDate).slice(0,10);
         if (r?.date && String(r.date).slice(0,10)===t && !r.friendly && !isFriendlyComp(r.comp) && coachOn('app')) {
           const men=(r.mineHome??(r.home===d.club))?r.hMen:r.aMen;
-          if (men?.length>=11) {
+          if (men?.length>=11 && !(fresh7() && localStorage.getItem('yagobi.tempo')==='fast')) {
+            // The quiet preset keeps the same comparison on the desk without another toast.
             const mark=JSON.stringify([careerKey(d,'posfight'),d.club,t,r.id,r.hs,r.as,men.slice(0,11).map(p=>[p?.name,p?.rating,p?.x?.Position,p?.slot])]);
             if (state.pfSeen!==mark) {
               state.pfSeen=mark;
@@ -6094,7 +6095,8 @@
     return true;
   }
   // pop-door-v1 (jacob 12-26 "갑자기 들어옴"): a big window opens by itself only over 홈 or 매치센터. In any other room it waits; nothing covers a page he is reading.
-  function popDoor() { return !document.hidden && state.mode === 'live' && (state.view === 'now' || state.view === 'game'); }
+  // first8: don't cover the first choice with the season opening or big-match preview.
+  function popDoor() { return !(fresh7() && document.querySelector('#yg-day:not([hidden]) .yd-a.first')) && !document.hidden && state.mode === 'live' && (state.view === 'now' || state.view === 'game'); }
   function popBusy(skip) { try { if (skip !== 0 && !popDoor()) return true; if (celebrating || (!state.pmHeld && celebrateQueue.length) || matchJust()) { popBusy.at = Date.now(); return true; } var L = document.querySelectorAll(POP_BUSY); for (var i = 0; i < L.length; i++) if (!(skip && L[i].matches(skip))) { popBusy.at = Date.now(); return true; } } catch (e) { } return skip !== 0 && Date.now() - (popBusy.at || 0) < 20000; }   // pop-gap-v1 (PC 12-28: three windows in a row on the first start, each the moment the last was closed): the next one waits 20 s
   function popOn(k) { if (k === 'ach') return achPopOn(); if (k === 'gfilm') return false; /* film-out-v1: the recorder is not offered; an old 'on' counts for nothing */ try {
     var v = localStorage.getItem('yagobi.pop.' + k);
@@ -7065,8 +7067,9 @@
     } catch (_) { return fallback; }
   }
   function saveJson(key, value, liveOnly) {
-    if (window.YG?.mods?.decide) window.YG.mods.decide.changed(key);
-    window.YG?.mods?.oneq?.changed?.(key,value);
+    // A damaged old question or an optional module must never cancel the write.
+    try { window.YG?.mods?.decide?.changed?.(key); } catch (err) { modDiag('decide',err); }
+    try { window.YG?.mods?.oneq?.changed?.(key,value); } catch (err) { modDiag('oneq',err); }
     if (logMemo13 && logMemo13.key === key) logMemo13 = null;
     if (typeof MCC !== 'undefined' && MCC) {
       if (key === MCC.k) MCC.s = null;
@@ -7499,8 +7502,9 @@
     }
     function recovery(k) { return 'yagobi.recovery.' + crypto.randomUUID() + '.' + k; }
     async function migrate() {
-      var moved = 0, at = performance.now();
+      var moved = 0, at = performance.now(), pending = [];
       for (var k of sjKeys()) {
+        if (k === LATE || k.startsWith(LATE+'.')) { pending.push(k); continue; }
         if (/^yagobi\.fcused\./.test(k)) { prune(k); continue; }
         if (!owns(k) || dirty.has(k)) continue;
         var s = localStorage.getItem(k);
@@ -7523,37 +7527,47 @@
         } else throw Error('changed source preserved');
       }
       if (moved) sjLog('records: verified '+moved+' keys in '+Math.round(performance.now()-at)+' ms');
+      return pending;
     }
     // A window closed at the whistle loses the save under way, the match's coins with it.
     // Its small records wait here for the next start, unless a newer revision landed.
-    var LATE = 'yagobi.late7', leaving, flying;
+    // r8: a shared read/modify/write slot lets a stale window erase a valid receipt.
+    // Name each window's slot once. Replay newest first and still read the old shared slot.
+    var LATE = 'yagobi.late7', leaving, flying, slot;
     function leave() {
+      if (suspended) return;
       try {
-        var L = JSON.parse(localStorage.getItem(LATE) || '[]');
+        var L = [];
         dirty.forEach(function (v,k) {
-          if (suspended || mdIsKey(k) || !v.s || v.s.length > 1e6) return;
+          if (mdIsKey(k) || !v.s || v.s.length > 1e6) return;
           var f = flying && flying.get(k);
-          L = L.filter(a => a[0] !== k); L.push([k,v.s,v.base,f && f !== v ? hash(f.s) : 0]);
+          // If the earlier write lands, require its exact revision. A restored
+          // wallet can have the same bytes with a completely different history.
+          L.push([k,v.s,v.base,f && f !== v ? f.rev ||= crypto.randomUUID() : 0]);
         });
-        if (L.length) localStorage.setItem(LATE,JSON.stringify(L));
+        if (L.length) localStorage.setItem(slot ||= LATE+'.'+Date.now()+'.'+crypto.randomUUID(),JSON.stringify(L));
       } catch (_) {}
     }
-    async function late() {
-      try {
-        var L = JSON.parse(localStorage.getItem(LATE) || '0'), done = [];
-        if (!L) return;
-        await transact('readwrite',(st,guard) => L.forEach(a => head(st,guard,a[0],function (old) {
-          if (version(old) != a[2] && !(a[3] && old && old.sig === a[3])) return;
-          putPlan(st,a[0],plan(a[0],a[1]),old); done.push(a[0]);
-        })));
-        localStorage.removeItem(LATE);
+    async function late(keys) {
+      for (var id of keys.sort().reverse()) try {
+        var raw = localStorage.getItem(id), L = JSON.parse(raw), done = [];
+        if (!Array.isArray(L)) continue;
+        await transact('readwrite',(st,guard) => L.forEach(a => {
+          if (!Array.isArray(a) || typeof a[0] !== 'string' || !a[0].startsWith('yagobi.') ||
+              mdIsKey(a[0]) || !a[1] || typeof a[1] !== 'string' || a[1].length > 1e6) return;
+          head(st,guard,a[0],function (old) {
+            if (version(old) != a[2] && !(a[3] && old?.rev === a[3])) return;
+            putPlan(st,a[0],plan(a[0],a[1]),old); done.push(a[0]);
+          });
+        }));
+        if (localStorage.getItem(id) === raw) localStorage.removeItem(id);
         done.forEach(function (k) { known.add(k); announce(k); });
       } catch (e) { warning(e); }
     }
     function init() {
       if (!initialized) initialized = open().then(function () {
         async function run() {
-          await index(); await migrate(); await late();
+          await index(); await late(await migrate());
           if (typeof probe7 !== 'undefined' && probe7) {
             if (!probe7.park || known.size) return settle7(false);
             probe7.rows = true; check7();
@@ -7661,6 +7675,7 @@
               dest = recovery(k); conflicts.push(dest);
             }
             var p = plan(k,v.s,old,!mode && dest === k);
+            if (!mode && p.row && dest === k && !mdIsKey(k)) p.row.rev = v.rev ||= p.row.rev;
             putPlan(st,dest,p,dest === k ? old : null);
             if (mode || v.local != null || dest !== k) {
               fetchOne(st,guard,dest,true,function (row,text) {
@@ -7694,7 +7709,7 @@
         running = (async function () {
           await init();
           while (dirty.size) await commit(flying = new Map(dirty),null);
-        })().finally(function () { running = null; });
+        })().finally(function () { flying = running = null; });
         running.catch(warning);
       }
       return running;
@@ -31448,9 +31463,10 @@
     if (!ev && r0 && dd != null && dd >= 0 && dd <= 2 && !seen['m' + r0.date]) {
       try { if (r0.res === 'W' && !ccMoments(d).some(function (x) { return x.k === 'firstwin'; })) ccMoment(d, 'firstwin', '🥇', '함께한 첫 승리 · ' + r0.opp + '전 ' + r0.gf + '-' + r0.ga); if (r0.gf - r0.ga >= 3) ccMoment(d, 'big' + r0.date, '🎉', r0.opp + '전 ' + r0.gf + '-' + r0.ga + ' 대승'); if (r0.ga - r0.gf >= 3) ccMoment(d, 'bad' + r0.date, '🌧️', r0.opp + '전 ' + r0.gf + '-' + r0.ga + ' 대패, 같이 밤새 영상 본 날'); } catch (e) { }
       var k = 'm' + r0.date, sc = r0.gf + '-' + r0.ga, al = ''; try { al = advLine(d, r0.date, r0.opp); } catch (e) { al = ''; }
-      ev = r0.res === 'W' ? { k: k, t: r0.opp + '전 ' + sc + ' 승리예요, 감독님! 라커룸 분위기 최고예요. 선수들한테 뭐라고 전할까요?', ch: [['🎉 다 같이 잘했다고 전해 줘', 2, '그렇게 전할게요. 오늘은 다들 웃으면서 퇴근하겠네요.'], ['😐 들뜨지 말라고 해', 1, '맞아요. 바로 다음 경기 준비로 넘어갈게요. 그게 강팀이죠.'], ['📊 경기 기록부터 같이 보자', 2, '좋아요. 지난 경기 기록에서 잘된 점부터 짚어 볼게요.']] }
-        : r0.res === 'L' ? { k: k, t: r0.opp + '전 ' + sc + ' 패배… 선수들 고개가 많이 숙여졌어요. 어떻게 할까요?', ch: [['🤝 감싸 주자, 다음 경기 보자', 2, '네. 오늘은 제가 먼저 다독일게요. 한 경기로 무너질 팀이 아니에요.'], ['🔥 따끔하게 말하자', 0, '알겠어요… 다만 너무 세게 가면 몇몇은 더 위축될 수 있어요. 수위는 제가 조절할게요.'], ['🧠 내 전술 문제였어', 3, '감독님이 먼저 그렇게 말해 주시니 선수들도 편해질 거예요. 같이 고쳐 보죠.']] }
-        : { k: k, t: r0.opp + '전 ' + sc + ' 무승부예요. 아쉬운 쪽일까요, 다행인 쪽일까요?', ch: [['🙂 승점 1도 소중해', 1, '맞아요. 지지 않은 게 중요해요. 차곡차곡 쌓죠.'], ['😤 이겼어야 했어', 1, '저도 그래요. 마무리 훈련 비중을 조금 올려 볼게요.'], ['📊 숫자로 보자', 2, '지난 경기 기록 열어 두세요. xG부터 같이 보죠.']] };
+      var postAsk = r0.res === 'W' ? '선수들한테 뭐라고 전할까요?' : r0.res === 'L' ? '어떻게 할까요?' : '아쉬운 쪽일까요, 다행인 쪽일까요?';
+      ev = r0.res === 'W' ? { k: k, t: r0.opp + '전 ' + sc + ' 승리예요, 감독님! 라커룸 분위기 최고예요. ' + postAsk, ch: [['🎉 다 같이 잘했다고 전해 줘', 2, '그렇게 전할게요. 오늘은 다들 웃으면서 퇴근하겠네요.'], ['😐 들뜨지 말라고 해', 1, '맞아요. 바로 다음 경기 준비로 넘어갈게요. 그게 강팀이죠.'], ['📊 경기 기록부터 같이 보자', 2, '좋아요. 지난 경기 기록에서 잘된 점부터 짚어 볼게요.']] }
+        : r0.res === 'L' ? { k: k, t: r0.opp + '전 ' + sc + ' 패배… 선수들 고개가 많이 숙여졌어요. ' + postAsk, ch: [['🤝 감싸 주자, 다음 경기 보자', 2, '네. 오늘은 제가 먼저 다독일게요. 한 경기로 무너질 팀이 아니에요.'], ['🔥 따끔하게 말하자', 0, '알겠어요… 다만 너무 세게 가면 몇몇은 더 위축될 수 있어요. 수위는 제가 조절할게요.'], ['🧠 내 전술 문제였어', 3, '감독님이 먼저 그렇게 말해 주시니 선수들도 편해질 거예요. 같이 고쳐 보죠.']] }
+        : { k: k, t: r0.opp + '전 ' + sc + ' 무승부예요. ' + postAsk, ch: [['🙂 승점 1도 소중해', 1, '맞아요. 지지 않은 게 중요해요. 차곡차곡 쌓죠.'], ['😤 이겼어야 했어', 1, '저도 그래요. 마무리 훈련 비중을 조금 올려 볼게요.'], ['📊 숫자로 보자', 2, '지난 경기 기록 열어 두세요. xG부터 같이 보죠.']] };
     }
     if (ev && al) { var q9 = ev.t.match(/[^.!?…]*\?$/); ev.t = q9 ? ev.t.slice(0, ev.t.length - q9[0].length).trim() + ' ' + al + ' ' + q9[0].trim() : ev.t + ' ' + al; }
     var fm = String((d.status || {}).form || '').slice(-3);
@@ -31467,7 +31483,9 @@
     if (!ev) { saveJson(careerKey(d, 'ccev'), seen); return; }
     seen[ev.k] = 1; seen._day = d.gameDate; var ks = Object.keys(seen); if (ks.length > 300) ks.slice(0, 100).forEach(function (k) { if (k !== '_day') delete seen[k]; }); saveJson(careerKey(d, 'ccev'), seen);
     var L = ccLog(d); L.push({ w: 'co', t: ev.t, ch: ev.ch, bet: ev.bet, at: d.gameDate, ev: ev.k }); ccSave(d, L);
-    ccTell(ev.t, ev.bet ? 'bet' : '');
+    // Same-day score already leads the FT report. Keep it in the phone transcript.
+    // The chat has called the outcome. Only ask for the manager's reply here.
+    ccTell(dd === 0 && ev.k === 'm' + r0.date ? r0.opp + '전 · ' + postAsk : ev.t, ev.bet ? 'bet' : '');
   }
   // ── v5.18: 조언 성적표 — every in-match advice the 비서 gave, whether a sub advice was taken, and how the 15 minutes after went. ──
   function advAll(d) { var a = loadJson(careerKey(d, 'coadv'), null); return Array.isArray(a) ? a : []; }
@@ -32285,7 +32303,9 @@
     const slot = JSON.stringify([d.club,d.season]), day = x => String(x || '').slice(0,10), now = day(d.gameDate);
     p = p || loadJson(careerKey(d,'memo'),{})?.picks?.[slot];
     if (!p || typeof p.o !== 'string' || !p.o.trim() || !p.at || !p.w || ![p.gf,p.ga].every(n => Number.isInteger(n) && n >= 0 && n < 100) || p.at > now || p.w > now || p.w < day(d.clubJoined) || !now) return;
-    const same = (a,b) => a === p.gf && b === p.ga;
+    // The live report can send digit strings while the notebook stores numbers. Never coerce a missing score to zero.
+    const score = n => typeof n === 'string' && /^\d{1,2}$/.test(n) ? +n : n;
+    const same = (a,b) => score(a) === p.gf && score(b) === p.ga;
     const fx = (d.fixtures || []).filter(f => day(f?.d) === p.w);
     if (fx.length > 1 || fx.some(f => f.o !== p.o || !!f.h !== p.h || !same(f.gf,f.ga) || f.c && p.c && f.c !== p.c || !/^[WDL]$/.test(f.r))) return;
     const recent = (d.recent || []).filter(g => day(g?.date) === p.w);

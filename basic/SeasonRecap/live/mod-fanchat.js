@@ -312,9 +312,10 @@
       notice: ['📌 하이라이트는 경기 끝나고 올라갑니다', '📌 채팅 속도 빠르면 슬로우 걸려요', '📌 스포 금지! 다른 경기 결과 얘기는 자제요']
     }
   };
+  // The FT report gives the exact score. Keep the result for chat and its saved highlight.
   var MODL = {
     goal: ['⚽ {m}\' {g} 골! {S}'], conc: ['😣 {m}\' 실점… {S}', '{o} 득점 · {S}'], redU: ['🟥 {p} 퇴장'], redT: ['🟥 상대 {p} 퇴장!'],
-    half: ['⏸ 전반 종료 · {S}'], half2: ['▶ 후반 시작!'], ftW: ['🏁 경기 종료 · {S} 승리!'], ftD: ['🏁 경기 종료 · {S} 무승부'], ftL: ['🏁 경기 종료 · {S} 패배'],
+    half: ['⏸ 전반 종료 · {S}'], half2: ['▶ 후반 시작!'], ftW: ['🏁 경기 종료 · 승리!'], ftD: ['🏁 경기 종료 · 무승부'], ftL: ['🏁 경기 종료 · 패배'],
     slow: ['🐢 채팅 폭주! 슬로우 모드 10초', '🐢 채팅이 너무 빨라요. 잠깐 천천히!'], ban: ['🔇 {n}님 30초 채팅 금지 (분탕)', '🔇 {n}님 퇴장 조치 (도배)', '🔇 {n}님 경고 1회 (선 넘음)'],
     rule: ['📌 상대 팬도 환영해요. 욕설·도배는 채팅 금지!', '📌 오늘의 매치데이 채팅에 오신 걸 환영합니다'], join: ['📺 {m}분부터 채팅에 들어왔어요']
   };
@@ -788,7 +789,7 @@
     if (!room.prev?.missions?.length || room.prev.missionKey!==missionKey(d) || !missionOn()) return;
     var receipt=sh.last;
     if (!receipt || receipt.id!==room.id || receipt.mission!=null) return;
-    if (!writer() || !Y.mods.fcmission) {
+    if ((room===C && !writer()) || !Y.mods.fcmission) {
       // An overlay can finish the existing transaction while the owner is suspended.
       // Carry just the decision inputs with its receipt, never a second credit.
       receipt.pendingMission={k:room.prev.missionKey,items:room.prev.missions,us:s.us,ts:s.ts,mh:s.mh,quick:!!room.quick,mpay,season:d.season};
@@ -808,9 +809,12 @@
     }
   }
   function missionResume(d) {
-    if (!C || !FC || !d || !writer() || !missionOn()) return;
+    if (!FC || !d || !missionOn()) return;
+    // The leader can close on the whistle before fcmission loads. With no room,
+    // only a free main window can finish the split on this save's paid receipt.
+    if (C ? !writer() : (IS_OV || Y.isHelper || !leadNow() || noPay() || FC_KEY!==fcKeyOf(d))) return;
     var sh=shop(), last=sh?.last, p=last?.pendingMission;
-    if (!p || p.k!==missionKey(d) || p.season!==d.season || !FC.paid?.[last.id] || last.id.slice(0,10)>String(d.gameDate||'').slice(0,10)) return;
+    if (!p || last.f!==FC_KEY || p.k!==missionKey(d) || p.season!==d.season || !FC.paid?.[last.id] || last.id.slice(0,10)>String(d.gameDate||'').slice(0,10)) return;
     if (!Y.mods.fcmission) { Y.loadMod('fcmission'); return; }
     var room={id:last.id,quick:p.quick,prev:{missionKey:p.k,missions:p.items}};
     missionPay(room,{us:p.us,ts:p.ts,mh:p.mh,min:90,done:true},p.mpay,sh,d);
@@ -4324,6 +4328,7 @@
   if (!IS_OV) setInterval(function () { try {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
     if (m && m.live && !ft) return; fcSync(d); if (QUIET) potPay(); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { if (C && C.over && !C.settled && !C.lost && C.snap && C.snap.min >= 85) { if (!C.netAt) C.netAt = Date.now(); else if (!C.netDone && Date.now() - C.netAt > 30000) { C.netDone = 1; FRESH_AT = 0; fcFresh(); if (C && !C.settled) { fcLog('settle: safety net ' + C.id + ' (lead ' + (LEAD ? 'here' : 'other') + ')'); if (C.pso && C.snap && !C.snap.pso) C.snap.pso = C.pso; econSettle(C.snap); fcSave(true); } } } } catch (e) { Y.diag('fanchat', e); }   /* settle-net-v1 (PC 12-06 스토크전: full time came and went with no 정산 in this window): 30 s after the end, a match this window saw finish and nobody settled is settled here; the other window's settle is read in first and econSettle skips a paid match */ try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (stOther(L, d)) { if (el) el.remove(); return; }   // wallet-v3: never another club (st-club-v2: also when the 정산 kept no club name)'s result
+    if (!C && !m?.live && FC?.shop?.last?.pendingMission) missionResume(d);
     var talk = !!(m && m.live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False');
     if (talk) { if (el) { el.remove(); ST_WAIT = 1; } return; }
     if (QUIET) return;   // yc-quiet-v1: no 정산 pop-up (🧾 in the shop still opens the last one)

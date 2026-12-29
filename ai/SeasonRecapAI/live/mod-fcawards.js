@@ -162,13 +162,13 @@
       '<div style="padding:7px 2px 0;font-size:14px"><strong>'+esc(titles[a.kind])+'</strong> · '+esc(a.who)+'<div>'+esc(a.why)+'</div></div>'+
       bars(a)+(i===z.awards.length-1?phrase(z):'')+'</div>';
   }
-  function panel(d,z) {
+  function panel(d,z,hasWords) {
     if (!z?.awards?.length) return '';
     return '<section class="da-box" style="'+line+'font-size:15px;padding:16px;grid-column:1/-1;min-width:0;max-width:1370px">'+ribbon(d,'상 '+z.awards.length+'개')+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,'+(z.awards[0].top?330:305)+'px),1fr));gap:12px 26px;margin-top:8px">'+
       z.awards.map(a=>'<div style="'+(a.top&&z.awards.length>3?'grid-row:span 2;':'')+'border-top:1px solid #8793a645;padding-top:8px;min-width:0"><div style="font-size:14px">'+esc(titles[a.kind])+
         '</div><strong style="font-size:18px">'+esc(a.who)+'</strong><div style="font-size:14px">'+esc(a.why)+'</div>'+bars(a)+'</div>').join('')+
-      '</div>'+phrase(z)+'</section>';
+      '</div>'+(hasWords?'':phrase(z))+'</section>';
   }
   const latest = d => (d.recent||[]).find(g=>official(g) && score(g.gf) && score(g.ga) && inSeason(d,day(g.date),g.season));
   function fits(d,z) {
@@ -189,14 +189,14 @@
     const saved=Y.loadJson(key(d),null);
     return fits(d,saved)?saved:build(d).pending;
   }
-  function recap(d,redraw) {
+  function recap(d,redraw,hasWords) {
     if (!Y.reviewFinal(d)) return '';
     const z=Y.loadJson(key(d),null);
-    if (fits(d,z)) return panel(d,z);
+    if (fits(d,z)) return panel(d,z,hasWords);
     if (Y.matchOn?.()) return '';
     const m=build(d);
     if (!m.z && redraw && !m.wait) { m.wait=true; m.pending.then(v=>{if (v && memo===m) redraw();}); }
-    return panel(d,m.z);
+    return panel(d,m.z,hasWords);
   }
   // SeasonComplete covers cups and play-offs. The dated final review gate opens later.
   function ready(d,room) {

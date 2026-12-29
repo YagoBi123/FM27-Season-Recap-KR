@@ -178,7 +178,7 @@
     {id:'now',scene:['home','table','players','market','club','next'],deep:'경기 표',name:'야고비 기본',note:'한 화면에 기록을 촘촘하게 모아 봐요.',shot:'#view-review{padding:22px 24px 0!important;box-sizing:border-box}.da-pair button,.da-pager{display:none!important}.sh-port .dh-k{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px!important}.sh-port .dh-k>div:nth-child(4){border-left:0;padding-left:0}.sh-port .merit-top{flex-wrap:wrap}.sh-port .merit-top>b{width:100%}.sh-port .dh-honours .dh-pod:nth-child(4){display:none}.sh-port .dh-pod b{white-space:normal!important}.sh-port .da-mvp .da-name b{max-width:none!important}.sh-port .da-squad .da-name b{font-size:.88em}'},
     {id:'clean',scene:['market'],deep:'올해의 골',name:'깔끔 화이트',note:'큰 글자와 넓은 여백으로, 넘겨 보는 발표처럼.',mod:'seasonclean',body:'kn-on',nav:'kn-nav',foot:'kend kn',shot:'.kspec,.kreel nav,.kn [data-yb-share],.kn .klink{display:none!important}.kreel-t{display:grid!important;grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important;overflow:visible!important}.kreel article{width:auto!important;height:auto!important;grid-template-columns:1fr!important;align-content:space-between}.sh-port .dp-facts>*{white-space:normal!important;overflow:visible!important}'},
     {id:'graph',scene:['table'],deep:'1분씩',name:'데이터 그래픽',note:'차트마다 한 줄 결론. 리그 전체와 견줘 봐요.',mod:'seasongraph',body:'gd-on',nav:'gd-nav',foot:'gd-end',shot:'.gd-all{display:none!important}#view-review{padding-top:26px!important}'},
-    {id:'note',scene:['next'],deep:'내 결정',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end',vh:1010,font:['recappen','SnPen'],shot:'.sn-all{display:none!important}.sn{padding-top:22px!important}.sn .sn-bk{border-radius:10px;padding-top:30px}.sn::before{top:10px!important;border-radius:16px!important}.sn .sn-rm{top:46px!important}'},
+    {id:'note',scene:['next'],deep:'포메이션·교체',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end',vh:1010,font:['recappen','SnPen'],shot:'.sn-all{display:none!important}.sn{padding-top:22px!important}.sn .sn-bk{border-radius:10px;padding-top:30px}.sn::before{top:10px!important;border-radius:16px!important}.sn .sn-rm{top:46px!important}'},
     {id:'tile',scene:['home'],deep:'내 새 기록',name:'큰 숫자 타일',note:'타일 한 칸에 숫자 하나. 멀리서도 읽혀요.',mod:'seasontile',needs:['seasondata','seasonsum'],body:'st-on',nav:'ss-nav ss-tile',foot:'ss-end ss-tile',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'card',scene:['market'],grow:'자란 선수',name:'선수 카드',note:'축구 게임처럼 선수와 기록을 카드로 모아요.',mod:'seasoncard',needs:['seasondata','seasonsum'],body:'sc-on',nav:'ss-nav ss-card',foot:'ss-end ss-card',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'air',scene:['table'],deep:'바꾼 세 경기',name:'경기 중계',note:'보라와 초록 자막판으로, 축구 중계를 보듯이.',mod:'seasonair',needs:['seasondata','seasonsum'],body:'sa-on',nav:'ss-nav ss-air',foot:'ss-end ss-air',vh:1000,font:RV_BOLD,shot:RV_SHOT},
@@ -371,6 +371,17 @@
       e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
   }
   window.YG.rvDress=rvDress;
+  // The picture and the screen use the same order. Keep the short award line only
+  // when the separate catchphrase panel cannot be drawn (e.g. missing old reports).
+  function rvExtraPanels(S,page,draw){
+    const M=window.YG.mods, L=rvExtraList.filter(x=>x[0]===page);
+    const panel=([,name,base],hasWords)=>{
+      try{return M[name]&&(!base||M[base])?M[name].html(S,draw,hasWords)||'':'';}
+      catch(err){diagNote(name+' '+err);return '';}
+    };
+    const words=L.find(x=>x[1]==='fcwords'), detail=words&&panel(words);
+    return L.map(x=>[x[1],x===words?detail:panel(x,!!detail)]);
+  }
   function rvExtras(v,S,page){
     const L=rvExtraList.filter(x=>x[0]===page);
     if(!L.length||state.rvShot||matchOnNow()||!S||!window.YG.reviewFinal(S))return;
@@ -379,7 +390,7 @@
     const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1240px,calc(100% - 32px));margin:20px auto;text-align:left';at.before(box);
     if(v.classList.contains('da-focus'))box.style.width='100%';
     const M=window.YG.mods,draw=()=>{if(!box.isConnected||matchOnNow())return;
-      box.innerHTML=L.map(([,name,base])=>{try{return M[name]&&(!base||M[base])?M[name].html(S,draw)||'':'';}catch(err){diagNote(name+' '+err);return '';}}).join('');
+      box.innerHTML=rvExtraPanels(S,page,draw).map(x=>x[1]).join('');
       box.hidden=!box.innerHTML;rvDress(box.children,rvLookNow());};
     box.hidden=true;draw();
     [...new Set(L.flatMap(x=>x.slice(1)))].forEach(name=>{if(!M[name])loadMod(name,draw);});
@@ -641,7 +652,7 @@
   let shotKit;
   function withShot(done,failed){
     if(shotKit)return done();
-    const make=()=>{shotKit=window.YG.mods.recapshot({looks:RV_LOOKS,esc,tag:rcShotTag,tools:rvKitTools,stop:matchOnNow,note:diagNote,images:rcLoadImages,show:S=>rvAwOn(S,'honours')&&!state.awBad,fun:(S,key)=>rvFnOn(S,key)&&rvFnCan(S,key),
+    const make=()=>{shotKit=window.YG.mods.recapshot({looks:RV_LOOKS,panels:rvExtraPanels,esc,tag:rcShotTag,tools:rvKitTools,stop:matchOnNow,note:diagNote,images:rcLoadImages,show:S=>rvAwOn(S,'honours')&&!state.awBad,fun:(S,key)=>rvFnOn(S,key)&&rvFnCan(S,key),
       // Saving all chapters may load a page for the first time.
       own:key=>{const l=rvOwn(key);return l.needs.concat(l.mod).reduce((chain,m)=>chain.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,no))),Promise.resolve())
         .then(()=>window.YG.mods[l.mod](rvKitTools(()=>{})));},
