@@ -36,14 +36,15 @@
   // A late line-up or a replay can change the minutes without changing the score or array lengths.
   function stamp(r) {
     if (!r) return '';
-    const man = p => p && [p.id, p.name, p.on, p.off, p.red, p.gone, p.rating, p.goals, p.assists];
-    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev,
+    const man = p => p && [p.id, p.name, p.on, p.off, p.red, p.gone, p.rating, p.goals, p.assists, p.slot, p._slotIn, p.x?.Position];
+    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev, r.form, r.shape, r.hStats?.ExpectedGoals, r.aStats?.ExpectedGoals,
       r.hMen?.map(man), r.aMen?.map(man), r.extraTime, r.aet, shootout(r)]);
   }
   function row(d, r, by) {
     const home = r.mineHome != null ? !!r.mineHome : r.home === d.club, gf = num(home ? r.hs : r.as), ga = num(home ? r.as : r.hs);
     if (gf == null || ga == null) return null;
     const x = { id: r.id, date: day(r.date), opp: home ? r.away : r.home, home, comp: r.comp || '', gf, ga, res: res(gf, ga), st: (home ? r.hStats : r.aStats) || null, ot: (home ? r.aStats : r.hStats) || null };
+    x.form = r.form || ''; x.shape = r.shape || '';
     x.season = r.season || seasonOf(x.date, d.season); x.ev = goals(r, home, gf, ga); x.men = men(home ? r.hMen : r.aMen);
     const g = by[x.date + '|' + key(x.opp)]; x.league = g && g.lg != null ? !!g.lg : null; if (!x.comp && g) x.comp = g.comp || '';
     x.shootout = shootout(r) || shootout(g);
@@ -64,8 +65,8 @@
       const x = row(d, r, by); if (x) { out.push(x); have[x.date] = 1; }
     });
     log.forEach(m => { if (!m || !m.date || have[day(m.date)] || day(m.date) > gd || num(m.gf) == null || num(m.ga) == null || m.club && m.club !== d.club || fr(m.comp)) return;
-      out.push({ date: day(m.date), opp: m.opp, home: !!m.home, shootout: shootout(m), comp: m.comp || '', gf: +m.gf, ga: +m.ga, res: m.res || res(+m.gf, +m.ga), season: m.season || seasonOf(day(m.date), d.season), ev: +m.gf + +m.ga ? null : [], men: [], league: m.lg != null ? !!m.lg : null }); });
-    out.sort((a, b) => a.date.localeCompare(b.date)); memo = { k, v: out }; return out;
+      out.push({ form: '', shape: '', date: day(m.date), opp: m.opp, home: !!m.home, shootout: shootout(m), comp: m.comp || '', gf: +m.gf, ga: +m.ga, res: m.res || res(+m.gf, +m.ga), season: m.season || seasonOf(day(m.date), d.season), ev: +m.gf + +m.ga ? null : [], men: [], league: m.lg != null ? !!m.lg : null }); });
+    out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); memo = { k, v: out }; return out;
   }
   // The same rows with the original clock labels, dismissals and the final tick. Made on request, not kept by rows().
   // The chart is asked for its last tick only after a shootout: extra time that was won has a goal after 90 minutes.
@@ -228,5 +229,5 @@
       + (n ? '<details><summary>근거 ' + n + '경기 보기</summary>' + v.m.map(x => x.r.length ? (v.m.length > 1 ? '<h5>' + Y.esc(x.t) + ' · ' + x.k.map(Y.esc).join(', ') + '</h5>' : '') + html(x) + (x.all > x.r.length ? '<h5>나머지 ' + (x.all - x.r.length) + '경기는 줄였어요</h5>' : '') : '').join('') + '</details>' : '') + '</div>';
   }
   document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.cc-ov [data-mcsel]'); if (o) setTimeout(() => { const v = document.querySelector('.cc-ov'); if (v) v.remove(); }); });
-  Y.mods.recq = { keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
+  Y.mods.recq = { invalidate() { memo.k = ''; }, keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
 })();
