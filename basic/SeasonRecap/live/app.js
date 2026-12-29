@@ -8140,10 +8140,11 @@
     const item = feAsk(d,F.g);
     if (!item) return;
     const {Q,q} = item;
-    const content = Q.graph(q)
+    const lists = /^(share|shots)$/.test(q.kind);   // both sides already stand next to each other there
+    const content = (lists ? '' : Q.graph(q)) + Q.evidence(q)
       + '<p class="fe-ask-note">한 경기만 보고 달라졌다고 말하기는 일러요.</p>'
       + '<div class="fe-ask-actions"><button type="button" class="mr-paper">경기 신문 읽기</button>'
-      + '<button type="button" data-fe-back>' + (card.querySelector('[data-fe-p="rate"]') ? '선수 평점으로' : '결과로 돌아가기') + '</button></div>' + Q.evidence(q);
+      + '<button type="button" data-fe-back>' + (card.querySelector('[data-fe-p="rate"]') ? '선수 평점으로' : '결과로 돌아가기') + '</button></div>';
     let page = card.querySelector('.fe-ask-page');
     if (!page) {
       page = document.createElement('div');

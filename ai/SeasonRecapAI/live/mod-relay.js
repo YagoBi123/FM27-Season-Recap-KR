@@ -690,8 +690,8 @@
         if ((m.ev || []).some(i => i && i.k === 'goal' && i.og && i.home === side)) return;
         const at = hit && parseInt(hit.time,10);
         if (!at || at > min || min - at > 5) return;
-        const lead = q.kind === 'share' ? ' 먼저 답했어요' : ourGoal ? ' 골을 넣었어요' : ' 또 넣었어요';
         const g = name(hit.p) === name(q.name) ? 1 : 0;
+        const lead = q.kind === 'share' ? g ? ' 오늘도 먼저 넣었어요' : ' 먼저 답했어요' : ourGoal ? ' 골을 넣었어요' : ' 또 넣었어요';
         return line('play', subject(hit.p) + lead, api.question(q), count === 1 ? { gf:us, ga:them, g } : null);
       }
       if (half(m) !== 2) return;

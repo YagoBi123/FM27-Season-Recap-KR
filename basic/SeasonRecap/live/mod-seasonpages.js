@@ -186,7 +186,7 @@
     {id:'rise',scene:['home'],name:'선수 성장',note:'누가 얼마나 자랐는지, 장마다 성장을 곁들여요.',mod:'seasonrise',needs:['seasondata','seasonsum','seasongrow'],body:'sr-on',nav:'ss-nav ss-rise',foot:'ss-end ss-rise',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
   const RV_DEEP={id:'deep',mod:'seasondeep',needs:['seasondata','seasonsum']},RV_GROW={id:'grow',mod:'seasongrow',needs:['seasondata','seasonsum']},
     RV_DECIDE={id:'decide',mod:'seasondecide',needs:['seasondata','seasonsum','recq','decide']},
-    RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','oneq']},
+    RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','recq','oneq']},
     rvOwn=p=>p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:p==='ask'?RV_ASK:null;
   // award-show-v1: a finished season opens 수상·기록 with the ceremony, the same in every look; the look's own list of awards is its last tab (기록)
   const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(state.awTab||'');

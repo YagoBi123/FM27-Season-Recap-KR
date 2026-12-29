@@ -160,13 +160,15 @@
     if (!real.length || rows.some(x => matches({...nx,date},x) && x.gf != null)) return null;
     const by = ledger(games), recent = real.slice(-4), recentLog = log.filter(a => recent.some(x => matches(a,x)));
     const season = real.filter(x => !x.season || x.season === d.season), lg = season.filter(x => league(d,x));
-    let best = null, threshold = 60;
+    let best = null, top = 0;
     function add(points,q) {
-      if (points < threshold || best && points === threshold) return;
+      if (points < 60) return;
+      points -= 5*recentLog.filter(a => a.kind === q.kind).length;   // a fresh kind goes first, a repeat is still better than none
+      if (best && points <= top) return;
       if (recent.length >= 2 && recent.slice(-2).every(x => recentLog.some(a => a.kind === q.kind && matches(a,x)))) return;
       if (q.name && recentLog.filter(a => a.name && (q.kind === 'mark') === (a.kind === 'mark') && same(q,{id:a.pid,name:a.name})).length >= 2) return;
       best = {...q,date,opp:nx.opp,home:nx.home,comp:nx.comp || '',season:d.season,club:d.club,at:gd};
-      threshold = points;
+      top = points;
     }
     const vs = real.filter(x => key(x.opp) === key(nx.opp));
     const previous = vs.at(-1);
@@ -190,7 +192,7 @@
     const run = season.slice(-6), times = run.map(late);
     if (run.length >= 4 && times.every(Boolean)) {
       const n = sum(times,t => t.length), bad = times.filter(t => t.length).length;
-      if (bad >= 2 || times.slice(-4).some(t => t.length)) add(59 + bad*2 + Math.min(5,n),{kind:'late',n,ev:run.map((x,i) => ({...lite(x),g:times[i].length,mins:times[i]}))});
+      if (bad >= 2 && times.slice(-4).some(t => t.length)) add(59 + bad*2 + Math.min(5,n),{kind:'late',n,ev:run.map((x,i) => ({...lite(x),g:times[i].length,mins:times[i]}))});
     }
     if (league(d,nx) && lg.length >= 3) {
       for (const p of d.squad || []) {
@@ -471,13 +473,13 @@
   function question(q) {
     const p = last(q.name), n = q.was ?? q.n;
     switch (q.kind) {
-      case 'share': return '오늘은 ' + p + ' 말고 누가 넣을까요?';
-      case 'shots': return (/[178]$/.test(q.form) ? q.form+'로' : jos(q.form,'으로','로')) + ' 바꾸고 슈팅이 늘었을까요?';
-      case 'streak': return p + ', 리그 ' + (n+1) + '경기 연속 골이 나올까요?';
-      case 'late': return '오늘은 75분부터 끝까지 버틸까요?';
-      case 'best': return jos(p,'이','가') + ' 오늘 시즌 최다 골 기록과 나란히 설까요?';
-      case 'first': return clean(q.opp) + (q.away ? ' 원정' : ' 상대') + ', 오늘은 처음 이길까요?';
-      case 'mark': return '지난번에 골을 넣은 ' + jos(p,'을','를') + ' 이번엔 막을까요?';
+      case 'share': return '오늘은 ' + p + ' 말고 누가 넣을까?';
+      case 'shots': return (/[178]$/.test(q.form) ? q.form+'로' : jos(q.form,'으로','로')) + ' 바꾸고 슈팅이 늘었을까?';
+      case 'streak': return p + ', 리그 ' + (n+1) + '경기 연속 골이 나올까?';
+      case 'late': return '오늘은 75분부터 끝까지 버틸까?';
+      case 'best': return jos(p,'이','가') + ' 오늘 시즌 최다 골 기록과 나란히 설까?';
+      case 'first': return clean(q.opp) + (q.away ? ' 원정' : ' 상대') + ', 오늘은 처음 이길까?';
+      case 'mark': return '지난번에 골을 넣은 ' + jos(p,'을','를') + ' 이번엔 막을까?';
       default: return '';
     }
   }
@@ -497,6 +499,14 @@
       default: return '';
     }
   }
+  // Who scored, in the order of their first goals.
+  function told(order) {
+    const men = new Map(); order.forEach(n => men.set(n,(men.get(n) || 0)+1));
+    const L = [...men], first = L[0][0];
+    if (L.length === 1) return jos(first,'이','가') + (L[0][1] > 1 ? ' 혼자 ' + L[0][1] + '골을' : '') + ' 넣었어요.';
+    if (order.length === 2) return jos(first,'이','가') + ' 먼저, ' + jos(L[1][0],'이','가') + ' 한 골 더 넣었어요.';
+    return L.map(([n,c]) => n + ' ' + c + '골').join(', ') + '. 첫 골은 ' + jos(first,'이에요','예요') + '.';
+  }
   function reply(a) {
     const p = last(a.name), t = a.today;
     if (a.st === 'absent' && a.kind === 'streak') return '미출전 · 연속 골 기록은 그대로 ' + a.was + '경기예요.';
@@ -505,7 +515,7 @@
     if (a.st === 'moved') return '경기가 미뤄졌어요.';
     switch (a.kind) {
       case 'share': return a.st === 'none' ? '오늘은 골이 없었어요.' : a.st === 'alone' ? '오늘도 ' + p + '만 넣었어요. 모두 ' + a.g + '골이에요.' :
-        a.order.length === 1 ? jos(a.order[0],'이','가') + ' 넣었어요.' : a.order.join(', ') + ' 순서로 넣었어요.';
+        told(a.order);
       case 'shots': return '오늘 슈팅은 ' + t.shots + '개예요. 바꾸기 전에는 경기당 ' + a.before + '개였어요.';
       case 'streak': return a.g ? clean(a.opp) + '전 ' + a.g + '골 · ' + a.n + '경기 연속 득점이에요.' :
         '무득점 · ' + a.was + '경기에서 마감했어요.';
@@ -556,17 +566,26 @@
       '<div class="oq-cells'+(dots ? ' oq-dots' : q.kind === 'shots' ? ' oq-bars' : '')+'">'+cells(s.ev)+'</div></div>').join('') +
       '<div class="oq-key">'+legend+'<span>한 칸이 한 경기'+(dots ? ', 동그라미 하나가 한 골' : '')+'</span></div></div>';
   }
+  // The scorers of one match, our man first; null when the report has no complete list.
+  function names(q,x,rows) {
+    if (q.kind !== 'share') return null;
+    const r = rows.find(r => r.date === x.date && key(r.opp) === key(x.opp)), L = r && scorers(r,true); if (!L) return null;
+    if (!L.length) return '<em>골 없음</em>';
+    const men = new Map(); L.forEach(g => { const n = last(g.who); men.set(n,(men.get(n) || 0)+1); });
+    const me = last(q.name);
+    return [...men].sort((a,b) => (b[0] === me)-(a[0] === me)).map(([n,c]) => '<i'+(n === me ? ' class="oq-me"' : '')+'>'+E(n)+(c > 1 ? ' '+c : '')+'</i>').join(', ');
+  }
   function evidence(q) {
     css();
-    const d = Y.state?.data;
-    if (d && q.club === d.club && Y.mods.recq?.rows && q.ev.some(x => !x.id)) attach(q,Y.mods.recq.rows(d));
+    const d = Y.state?.data, rows = d && q.club === d.club && Y.mods.recq?.rows ? Y.mods.recq.rows(d) : [];
+    if (q.ev.some(x => !x.id)) attach(q,rows);
     const sections = groups(q);
     if (q.today) sections.push({title:'이번 경기',ev:[q.today]});
-    return sections.map(s => '<div class="oq-list"><b>'+E(s.title)+'</b>'+s.ev.map(x => {
+    return '<div class="oq-lists"><div'+(split(q) ? ' class="oq-two"' : '')+'>' + sections.map(s => '<div class="oq-list"><b>'+E(s.title)+'</b>'+(s.sub ? '<small>'+E(s.sub)+'</small>' : '')+s.ev.map(x => {
       const tag = x.id ? 'button' : 'div', hint = x.id ? ' type="button" data-mcsel="'+E(x.id)+'" title="경기 분석 열기"' : '';
-      return '<'+tag+hint+' class="oq-row"><span>'+E(x.date.replace(/-/g,'.'))+'</span><b>'+ (x.home == null ? '' : x.home ? '홈 ' : '원정 ') +
-        E(clean(x.opp))+'</b><span>'+E(x.gf)+' 대 '+E(x.ga)+'</span><strong>'+E(label(q,x))+'</strong></'+tag+'>';
-    }).join('')+'</div>').join('');
+      return '<'+tag+hint+' class="oq-row"><span>'+E((split(q) ? x.date.slice(5) : x.date).replace(/-/g,'.'))+'</span><b>'+ (x.home == null ? '' : x.home ? '홈 ' : '원정 ') +
+        E(clean(x.opp))+'</b><span>'+E(x.gf)+' 대 '+E(x.ga)+'</span><strong>'+(names(q,x,rows) ?? E(label(q,x)))+'</strong></'+tag+'>';
+    }).join('')+'</div>').join('') + '</div></div>';
   }
   function box(q,answered) {
     css();
@@ -605,6 +624,13 @@ html:is([data-theme=light],[data-uiskin=claude-note],[data-uiskin=claude-white],
 .oq-list button.oq-row{cursor:pointer}
 .oq-list button.oq-row:is(:hover,:focus-visible){background:var(--soft,#8882);outline:1px solid currentColor}
 .oq-row strong{text-align:right;font-weight:600}
+.oq-row strong :is(i,em){font-style:normal}.oq-row strong em{font-size:inherit;font-weight:400;color:var(--muted,inherit)}
+html .oq-row strong i.oq-me{color:var(--oq-hi)}
+.oq-list>small{display:block;margin:-2px 0 6px;font-size:max(14px,.92em);color:var(--muted,currentColor)}
+.oq-lists{container-type:inline-size;--oq-hi:#f1bd4b}
+html:is([data-theme=light],[data-uiskin=claude-note],[data-uiskin=claude-white],[data-uiskin=claude-epl]) .oq-lists{--oq-hi:#845100}
+@container(min-width:640px){.oq-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px}.oq-two .oq-list:nth-child(3){grid-column:1/-1}.oq-two .oq-list:nth-child(2)>b{color:var(--oq-hi)}
+.oq-two .oq-list .oq-row{grid-template-columns:3.2em minmax(0,1fr) auto minmax(0,1.15fr)}}
 @media(max-width:1050px){.oq-list .oq-row{grid-template-columns:6em 1fr auto}.oq-row strong{grid-column:2/-1;text-align:left}}
 `;
   function css() {
