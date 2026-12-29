@@ -64,6 +64,7 @@
     ['xps', '슛 한 번당 기대 득점', '30분과 65분에 양 팀의 슛을 비교해요', '우리 0.18', '상대 0.07'],
     ['last10', '최근 10분 패스와 슛', '같은 10분 동안의 패스와 슛을 보여요', '우리 패스 68회', '슈팅 0 대 3'],
     ['state', '지금 이 흐름', '전반 종료와 60분, 80분에 점수 차가 같았던 지난 경기 결과를 봐요', '지난 기록', '8경기 5승 2무 1패'],
+    ['ask', '오늘의 질문', '홈에서 본 질문과 경기 중 한 장면, 종료 뒤 답을 한 번씩 보여요', '오늘의 질문', '오늘은 75분 뒤를 버틸까요?'],
     ['decide', '결정의 전과 후', '최근 결정 뒤 공식전 5번째와 10번째 경기, 그 선수의 옛 팀을 만날 때 한 번 보여요', '4-3-3으로 바꾸고 10번째 경기', '지난 9경기 승점 19점']
   ];
   PART.board = [['cards', '정보판 카드', '']];
@@ -77,7 +78,7 @@
   function boardCardRows(v) {
     var on = C.checked(v, 'board');
     return BOARD_CARDS.map(function (r, i) {
-      var preview = '<i class="ovs-sk' + (r[0] === 'decide' ? ' ovs-decide' : '') + '"><b>' + r[3] + '</b>' + r[4] + '</i>';
+      var preview = '<i class="ovs-sk' + (r[0] === 'decide' || r[0] === 'ask' ? ' ovs-decide' : '') + '"><b>' + r[3] + '</b>' + r[4] + '</i>';
       return ['b:' + r[0], r[1], on ? r[2] : '정보판을 켜면 고를 수 있어요', on && get(cardKeys[i]) !== 'off',
         'data-ovscard="' + r[0] + '"', preview, 'cards', !on];
     });

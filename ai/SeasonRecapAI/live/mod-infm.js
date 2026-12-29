@@ -2824,17 +2824,46 @@
     if (KEEP.mid === mid && KEEP.deck && KEEP.sc === m.hs + '-' + m.as && Math.abs(Y.mcMinute(m) - KEEP.min) <= 5) return KEEP.deck;
     return keepDeck(d, m, mid);
   }
+  function askTurn(d, m, deck, now, clock) {
+    if (!S.on || !boardWord() || !Y.said7 || !Y.said7.askCard || !deck || !m || !m.live || d.archive ||
+        /^(1|true)$/i.test(m.replay) || readSpoil() === 'ft' || ntSpoilHolding(d)) return;
+    var app = Y.state || {}, end = isFtPeriod(m.period), flags = app.fmFl;
+    if (app.fmTcAt && now - app.fmTcAt < 1500 || flags && now - app.fmFlAt < 4000 && flags.r === 1 ||
+        !end && (S.capField === false || m.done || deck.base)) return;
+    if (localStorage.getItem('yagobi.board.card.ask') === 'off') return;
+    var mid = [d.career, d.club, d.season, matchKey(m)].join('|'), a = PN.ask, r = PN.said;
+    if (!a || a.mid !== mid || a.run && m.gcRun && a.run !== m.gcRun)
+      a = PN.ask = { mid:mid, seen:{}, run:m.gcRun };
+    if (m.gcRun) a.run = m.gcRun;
+    if (!Y.mods.oneq) {
+      if (!a.loaded && !Y._feed && Y.loadMod && Y.loadJson && Y.careerKey) {
+        a.loaded = true;
+        if (Y.loadJson(Y.careerKey(d,'oneq'),null)?.q) Y.loadMod('oneq');
+      }
+      return;
+    }
+    if (end && 'q' in a.seen && !a.seen.q) return;
+    if (end && !Y.mods.recq && !a.recq && !Y._feed && Y.loadMod && (a.seen.q || Y.mods.oneq.current(d))) {
+      a.recq = true; Y.loadMod('recq');
+    }
+    if (r && r.card && r.key === 'ask' && r === a.turn && clock < r.end && (r.x.phase === 'end') === end &&
+        a.score === m.hs + '-' + m.as && m.period === a.period && String(d.gameDate || m.date).slice(0,10) >= String(m.date).slice(0,10))
+      return r.x;
+    return Y.said7.askCard(d, m, a.seen, end);
+  }
   // A single event slot for both boards. Never store the insert in a cached deck:
   // even a correction in the same minute must remove it on the next update.
   function said7Turn(d, m, deck, now, busy) {
-    var x = Y.said7 && Y.said7.card(m, d), r = PN.said, clock = now - (HOLD.ms || 0);
+    var x, r = PN.said, clock = now - (HOLD.ms || 0);
+    try { x = askTurn(d,m,deck,now,clock); } catch (err) { if (Y.diag) Y.diag('ask', err); }
+    if (!x && Y.said7) x = Y.said7.card(m,d);
     if (!x || !deck) { if (r) { r.end = clock; r.card = null; } return null; }
-    if (!r || r.mid !== deck.mid || r.id !== x.id || r.key !== x.key)
+    if (!r || r.mid !== deck.mid || r.id !== x.id || r.key !== x.key || x.key === 'ask' && PN.ask.turn !== r)
       r = PN.said = { mid:deck.mid, id:x.id, key:x.key, since:clock };
     if (r.end != null && clock >= r.end) { r.card = null; return null; }
     try { if (localStorage.getItem('yagobi.board.card.' + x.key) === 'off') { r.end = clock; return null; } } catch (_) {}
     if (PN.item && PN.until > now && (PN.goal || PN.item.major)) { if (r.card) r.end = clock; return null; }
-    if (x.key === 'state' || x.key === 'decide') {
+    if (x.key === 'state' || x.key === 'decide' || x.key === 'ask') {
       var tracker = Y.state && Y.state.gs, last = tracker && tracker.id === deck.mid && tracker.cur;
       var banner = hasWord('goal') && last && last.at && now - last.at < ovTime('goal', 7, 3, 20) * 1000;
       if (busy || banner || SCORER_UP.until > now || ntSpoilHolding(d) || ntGoalScreenBusy(d, now)) {
@@ -2860,6 +2889,13 @@
     } else if (x.key === 'last10' && Number.isInteger(x.passes) && Number.isInteger(x.shots)) {
       c.tag = '패스와 슛'; c.main = '최근 10분 · 우리 패스 ' + x.passes + '회';
       c.sub = '슈팅　우리 0　상대 ' + x.shots;
+    } else if (x.key === 'ask') {
+      var plain = function (v) { return String(v || '').replace(/[<>\x00-\x1f]/g,''); };
+      c.tag = x.tag; c.main = plain(x.main); c.sub = plain(x.sub); c.saidMs = 6000;
+      c.run = x.run; c.atEnd = x.phase === 'end';
+      PN.ask.seen[x.phase] = true;
+      PN.ask.score = m.hs + '-' + m.as; PN.ask.period = m.period;
+      PN.ask.turn = r; r.x = x;
     } else if (x.key === 'decide') {
       c.tag = x.tag; c.main = x.main; c.sub = x.sub; c.saidMs = 6000;
     } else if (x.key === 'state') {
@@ -2880,16 +2916,27 @@
       next = half.concat(next.filter(function (c) { return c.key !== 'half1'; }));
       room = Math.max(room, half.length);
     }
+    // FM's final board requires an end card with a score, even on short turns.
+    if (card.atEnd && deck.id === 'board') room = Math.max(room,1);
     var cards = [card].concat(next.slice(0, room));
     return Object.assign({}, deck, { cards:cards, lead:card.key + '|' + card.saidAt, note:null });
   }
+  // Some reports keep the pitch session open with both live and done set.
+  function finalBoard(d, now) {
+    var m = d && d.liveMatch && d.liveMatch.match, a = PN.ask;
+    if (!a || !a.seen.q || !boardWord() || !m || !m.live || !m.done || !isFtPeriod(m.period) ||
+        /^(1|true)$/i.test(m.replay) || a.mid !== [d.career,d.club,d.season,matchKey(m)].join('|') ||
+        a.run && m.gcRun && a.run !== m.gcRun || readSpoil() === 'ft') return null;
+    if (!a.doneAt) a.doneAt = now;
+    return now - a.doneAt < 15000 && (!a.seen.end || PN.said && PN.said.card && PN.said.end > now - (HOLD.ms || 0)) ? m : null;
+  }
   function collectNotes(d, now, out) {
     if (!boardWord() || !d) { PN.item = null; PN.key = ''; return; }
-    var m = liveMatchOf(d);
+    var m = liveMatchOf(d) || finalBoard(d, now);
     if (m && Y.clinchDay && !isFtPeriod(m.period)) Y.clinchDay(d, m);   // title-day-v1: the table before this match
     var ht = !!(m && Y.mcHalf && Y.mcHalf(m) === 'ht');
     if (!m || isFtPeriod(m.period) || ht) {
-      if (!ht) PN.said = null;
+      if (!ht) { if (!m || !PN.said || PN.said.key !== 'ask') PN.said = null; }
       else if (PN.said && PN.said.key !== 'state') PN.said.end = 0;
       PN.item = null; PN.key = '';
       // break-back-v1 (PC 12-24, two matches: no board and no 비서 for the whole break): FM puts its report up a moment before the period
@@ -2907,7 +2954,13 @@
         return atHalf;
       }
       // end-fm-v1 (PC 12-24: no board inside FM after the whistle, the web one says how it ended): the same card, with the score and the figures home first
-      if (m && isFtPeriod(m.period) && hasWord('board') && !ntSpoilHolding(d)) try { var fin = boardFmEnd(m, d); if (fin) out.push(fin); } catch (_) { }
+      if (m && isFtPeriod(m.period) && !ntSpoilHolding(d)) try {
+        var fin = hasWord('board') && boardFmEnd(m,d);
+        var answer = said7Turn(d, m, fin || PN.deck, now, out.some(function (v) { return v.major || v.kind === 'strip'; }));
+        if (!answer || !answer.atEnd) answer = null;
+        if (fin) out.push(answer ? said7Deck(fin, answer) : fin);
+        return answer;
+      } catch (_) { }
       return;
     }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
@@ -2996,7 +3049,7 @@
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
       var turn = said7Turn(d, m, PN.deck, now, out.some(function (v) { return v.major || v.kind === 'strip'; })), other = false;
-      if (turn && (turn.key === 'state' || turn.key === 'decide')) {
+      if (turn && (turn.key === 'state' || turn.key === 'decide' || turn.key === 'ask')) {
         try { other = collectOtherGoal(d, m, now, out); } catch (_) { S.race87 = null; }
         if (other) { PN.said.end = 0; turn = null; }
       }
@@ -3051,11 +3104,12 @@
     collectNotices(d, now, items);
     if (!hasWord('capchat')) collectCaption(d, now, items);
     var cm = m || liveMatchOf(d, true); if (cm) items.forEach(function (it) { if (it.id === 'cap') try { it.say = capSay(d, cm, it); } catch (_) { delete it.say; } });
-    stageWant(m, now);
-    if (m && boardWord()) {
-      collectStrip(d, m, now, items);
+    var boardMatch = m || finalBoard(d, now);
+    stageWant(boardMatch, now);
+    if (boardMatch && boardWord()) {
+      if (m) collectStrip(d, m, now, items);
       var turn = collectNotes(d, now, items);
-      relayBoardChat(m, now, turn);
+      relayBoardChat(boardMatch, now, turn);
     } else {
       relayBoardChat(null, now);
       if (!liveMatchOf(d, true)) PN.said = null;
