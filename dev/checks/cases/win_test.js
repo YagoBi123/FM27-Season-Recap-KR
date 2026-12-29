@@ -1,16 +1,15 @@
 // win-v2 경우의 수: 경기 중 FM ↔ 야고비 창 전환(mod-pitch) + 진행 얹기(run-layer-v1, mod-continue)가 창 프로그램(Yagobi.exe WinDirector)과
-// 주고받는 말을 가짜 창 프로그램으로 확인한다. usage: node win_test.js <live dir> [port]
+// 주고받는 말을 가짜 창 프로그램으로 확인한다. usage: node win_test.js <live dir> [legacy port, ignored]
 // 가짜 창 프로그램은 src/Yagobi/WinRules.cs 와 같은 답을 한다 (앞 창이 FM/다른 앱/야고비, 응답 없음, 옛 버전).
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
-const LIVE = process.argv[2], PORT = +(process.argv[3] || 27271);
-const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'win-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const D = '2027-10-20', NX = [{ date: D, comp: '프리미어 리그', opp: '밀월', home: true, league: true }, { date: '2027-10-27', comp: '프리미어 리그', opp: '번리', home: false, league: true }];
-const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ mode: 'idle', date: D, patch: { next: NX } }, o)));
-const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
+const { withCase } = require('./r2_mock.cjs');
+withCase(process.argv[2], async ({ browser:b, ctl:send, url:origin }) => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const D = '2027-10-20', NX = [{ date: D, comp: '별빛 리그', opp: '해솔 유나이티드', home: true, league: true }, { date: '2027-10-27', comp: '별빛 리그', opp: '새봄 애슬레틱', home: false, league: true }];
+  const ctl = o => send(Object.assign({ mode: 'idle', date: D, patch: { next: NX } }, o));
+  const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
 
 // The fake window program, inside the page. H.fg: who is in front (fm | me | other). H.mode: 'v2' | 'old' | 'mute' (v2 that never answers asks).
-const FAKE = () => {
+  const FAKE = () => {
   const H = window.__H = { log: [], fg: 'fm', layer: false, why: '', mode: localStorage.getItem('__hostmode') || 'v2', tell(r, okv) { setTimeout(() => { try { window.yWin && window.yWin({ v: 2, m: H.layer ? 'layer' : 'free', why: H.layer ? H.why : '', ok: okv ? 1 : 0, fg: H.fg, ov: H.ov === 0 ? 0 : 1, cap: H.cap == null ? 'shape,pip' : H.cap, r: r || '' }); } catch (e) { } }, 20); },
     end() { H.layer = false; H.why = ''; H.tell('', true); } };
   window.chrome = window.chrome || {}; window.chrome.webview = { addEventListener() { }, postMessage(msg) {
@@ -34,19 +33,16 @@ const FAKE = () => {
     if (p[1] === 'kbd') { if (H.layer) { H.fg = 'me'; if (H.why === 'run') { H.layer = false; H.why = ''; } H.tell('', true); } return; }   // layer-click-v1: a match layer stays up when 야고비 becomes active
   } };
 };
-const msgs = (pg, re) => pg.evaluate(src => window.__H.log.filter(x => new RegExp(src).test(x.m)).map(x => x.m), re.source);
-const clear = pg => pg.evaluate(() => { window.__H.log.length = 0; });
-let fn = 100;
-const flag = (pg, o) => pg.evaluate(f => YG.mods.pitch.flags(f), Object.assign({ n: ++fn, t: '12:3' + (fn % 10), o: 0, h: 0, r: 0, p: 1, c: 0, b: 0 }, o));
+  const msgs = (pg, re) => pg.evaluate(src => window.__H.log.filter(x => new RegExp(src).test(x.m)).map(x => x.m), re.source);
+  const clear = pg => pg.evaluate(() => { window.__H.log.length = 0; });
+  let fn = 100;
+  const flag = (pg, o) => pg.evaluate(f => YG.mods.pitch.flags(f), Object.assign({ n: ++fn, t: '12:3' + (fn % 10), o: 0, h: 0, r: 0, p: 1, c: 0, b: 0 }, o));
 // a clock that runs: the switch only acts while the match clock moved in the last 4 s
-const between = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await flag(pg, { o: 1, h: 0, t: '12:' + String(10 + (fn % 50)) }); await sleep(250); } };
-const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await flag(pg, { o: 0, h: 1, t: '12:' + String(10 + (fn % 50)) }); await sleep(250); } };
+  const between = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await flag(pg, { o: 1, h: 0, t: '12:' + String(10 + (fn % 50)) }); await sleep(250); } };
+  const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await flag(pg, { o: 0, h: 1, t: '12:' + String(10 + (fn % 50)) }); await sleep(250); } };
 
-(async () => {
   ctl({});
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch();
+
   const open = async (hostmode) => {
     const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }); const pg = await ctx.newPage();
     pg.errs = []; pg.on('pageerror', e => pg.errs.push(String(e)));
@@ -57,10 +53,13 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
       return rt.fulfill({ json: { seq: pg.cont.seq, state: pg.cont.state, mode: pg.cont.mode || 'step', steps: 1, start: D, date: D, items: [], reason: pg.cont.state === 'stopped' ? '멈춤 요청' : '' } });
     });
     await pg.route('**/api/continue/fm', rt => rt.fulfill({ json: { known: true, soft: false, forced: false, processing: false, state: 'CanContinue', date: D } }));
-    await pg.goto('http://127.0.0.1:' + PORT + '/api/version');
+    await pg.goto(origin + '/api/version');
     await pg.evaluate(([hm, lite]) => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.mig.swoff', '1'); localStorage.setItem('yagobi.pitch', JSON.stringify({ pop2: true })); localStorage.setItem('yagobi.lab.cont', '1'); localStorage.setItem('__hostmode', hm); if (lite) localStorage.setItem('yagobi.layout', 'lite'); }, [hostmode, !!process.env.LITE]);
     await pg.addInitScript(FAKE);
-    await pg.goto('http://127.0.0.1:' + PORT + '/'); await sleep(4500);
+    await pg.goto(origin + '/'); await sleep(4500);
+    // v6 no longer autoloads the 2D module. Exercise its flag listener even while switching is shelved.
+    await pg.evaluate(() => { YG.loadMod('pitch'); });
+    await pg.waitForFunction(() => !!YG.mods.pitch?.flags);
     return pg;
   };
 
@@ -285,7 +284,7 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   await run(2, { o: 1, h: 0 }, mm('121')); await clear(pg); await pg.evaluate(() => YG.winSwitch(false)); await sleep(300);
   ce = await pg.evaluate(() => { const c = document.querySelector('#ywu .ywu-s'), x = document.getElementById('ypt-fmb'); return (c && !c.hidden ? c.textContent : '') + '|' + (x && !x.hidden ? 'btn' : ''); });
   ok('E8', (await msgs(pg, /^win:off/)).length >= 1 && ce === '|', '경기 중에 설정을 끄면 바로 보통 창 (신호등 · 버튼 없음: ' + ce + ')');
-  await run(2, { o: 1, h: 0 }, mm('122')); 
+  await run(2, { o: 1, h: 0 }, mm('122'));
   ok('E8b', (await msgs(pg, /^win:layer/)).length === 0, '꺼 둔 동안엔 얹기 요청 없음');
   ok('E-err', !pg.errs.length, '경우의 수: 화면 오류 ' + pg.errs.slice(0, 2).join(' | '));
   await pg.context().close();
@@ -347,8 +346,7 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   await pg.context().close();
   }
 
-  await b.close(); srv.kill();
   rows.forEach(x => console.log((x[1] ? '✅ ' : '❌ ') + x[0] + ' · ' + x[2]));
   console.log(rows.filter(x => x[1]).length + '/' + rows.length);
-  process.exit(rows.every(x => x[1]) ? 0 : 1);
-})().catch(e => { console.error(e); process.exit(2); });
+  process.exitCode = rows.every(x => x[1]) ? 0 : 1;
+}, {timeout:150000}).catch(e => { console.error(e); process.exitCode = 2; });
