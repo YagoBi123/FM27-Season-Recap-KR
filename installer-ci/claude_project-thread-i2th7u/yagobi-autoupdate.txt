@@ -1,5 +1,5 @@
-check: error=- edition=Basic installed=? latest=7.7.2 newer=True
-setup: Yagobi-Setup-v7.7.2.exe size=42013184 sha256=8c43d042401d7aaa82cbd02b7f57d703aae9b95ea3e776bda023874f0fc64bfa
-downloaded: C:\Users\runneradmin\AppData\Local\Yagobi\setup\versions\Yagobi-Setup-v7.7.2.exe ready=True
+check: error=- edition=Basic installed=? latest=7.9.0 newer=True
+setup: Yagobi-Setup-v7.9.0.exe size=41906688 sha256=c674d8506641296502aeb9ec48b4652e80ae594615bf6e3ff6e5ea304c6240ff
+downloaded: C:\Users\runneradmin\AppData\Local\Yagobi\setup\versions\Yagobi-Setup-v7.9.0.exe ready=True
 second call reuses: True
 OK
