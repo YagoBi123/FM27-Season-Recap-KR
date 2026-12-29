@@ -596,7 +596,11 @@ namespace SeasonReview
                         if (Digit(f[i]) != s.Kit || i == s.G) continue;
                         int no = Pair(f, i + 1);
                         double px = X(f, i + 3), py = Y(f, i + 5);
-                        if (no == 0 || (s.Right ? px : Length - px) > line) continue;
+                        double up = s.Right ? px : Length - px;
+                        if (no == 0 || up > line) continue;
+                        // A free man is one the ball could have gone to: in their half, not far
+                        // behind the ball, and not the man on it. Else our own centre back always wins.
+                        if (up < Math.Max(Length / 2, (s.Right ? x : Length - x) - 15) || Sq(px - x) + Sq(py - y) < Sq(2.5)) continue;
                         double d = double.MaxValue;
                         for (int j = 0; j < n && d > s.Distance2; ++j)
                             d = Math.Min(d, Sq(px - defenders[j].x) + Sq(py - defenders[j].y));

@@ -180,12 +180,12 @@
     const numbers=[['평점',rating(a.avg),a.nr],[stat(q.p),a.value,a.nm],['선발 승률',a.win+'%',a.n]];
     const missed=a.days.filter(x=>x.reason).map(s=>s.reason);
     const note=['부상','출전 정지'].map(t=>{const n=missed.filter(x=>x===t).length;return n?t+' '+n+'경기':'';}).filter(Boolean);
-    if (a.health) note.push('현재 '+a.health);
     return '<div style="min-width:0;padding:13px;border-radius:10px;background:'+(lead?'#e8a63116':'#8191a30b')+
       ';border:1px solid '+(lead?'#d29531ae':'#8796a840')+'">'+
       '<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><strong style="font-size:18px">'+E(a.name)+'</strong>'+
       (a.age>0?'<span style="font-size:14px">'+E(a.age)+'세</span>':'')+
-      (lead?'<span style="margin-left:auto;padding:2px 7px;background:#f4c358;color:#322000;border-radius:5px;font-size:14px;font-weight:750">지금 앞서요</span>':'')+
+      (a.health?'<span style="font-size:14px;padding:1px 7px;border-radius:5px;background:#c970632e;border:1px solid #c97063">현재 '+E(a.health)+'</span>':'')+
+      (lead?'<span style="margin-left:auto;padding:2px 7px;background:#f4c358;color:#322000;border-radius:5px;font-size:14px;font-weight:750">평점이 앞서요</span>':'')+
       '</div><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 7px"><div style="display:grid;flex:1 1 165px;max-width:330px;grid-template-columns:repeat('+
       rows.length+',minmax(0,1fr));gap:4px">'+chips+'</div><span style="font-size:14px">선발 '+a.n+'경기</span></div>'+
       '<div style="display:grid;gap:5px;grid-template-columns:1fr 1.45fr 1fr">'+numbers.map(([k,v,n])=>
