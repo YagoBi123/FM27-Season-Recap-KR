@@ -168,8 +168,8 @@
   // pre-lay-v1 (12-23 시안 8): 한눈에 before the first league game. Only values we have: FM's media place, the board's goal, the club's own
   //   last season, the first games and match sharpness. Other clubs' media places show only when mod-prs has already read them (never asks FM here).
   function preseason(d,all,me){
-    const N=all.length, zoneLast=re=>{const z=all.filter(r=>re.test(r.zone||''));return z.length?+z[z.length-1].pos:0;}, firstDown=+(all.find(r=>r.zone==='down')||{}).pos||0;
-    const goal=String(d.leagueObjective||''), aim=/강등|잔류/.test(goal)?firstDown-1:/플레이오프/.test(goal)?zoneLast(/^playoff$/):/승격/.test(goal)?zoneLast(/^up$/):/챔피언스/.test(goal)?zoneLast(/^europe$/):/유럽/.test(goal)?zoneLast(/^europe/):/우승/.test(goal)?1:0;
+    const N=all.length, zoneLast=re=>{const z=all.filter(r=>re.test(r.zone||''));return z.length?+z[z.length-1].pos:0;};
+    const goal=String(d.leagueObjective||''), aim=/강등|잔류/.test(goal)?Y.objTarget(goal,N,all):/플레이오프/.test(goal)?zoneLast(/^playoff$/):/승격/.test(goal)?zoneLast(/^up$/):/챔피언스/.test(goal)?zoneLast(/^europe$/):/유럽/.test(goal)?zoneLast(/^europe/):/우승/.test(goal)?1:0;
     const med=ok(d.media)&&+d.media>0&&+d.media<=N?+d.media:0;
     const day=s=>Date.UTC(+String(s).slice(0,4),+String(s).slice(5,7)-1,+String(s).slice(8,10))/864e5;
     const games=d._nxHeld?[]:list(d.next).filter(g=>g.opp&&g.date&&!g.res&&!g.friendly&&!Y.isFriendlyComp(g.comp)&&(g.league||d.division&&g.comp===d.division)&&(!d.gameDate||String(g.date).slice(0,10)>=String(d.gameDate).slice(0,10))).slice(0,5);
