@@ -87,6 +87,7 @@
         for (const q of document.styleSheets) { if (q.disabled) continue; const n = q.ownerNode; let t = ''; try { t = n?.localName === 'style' && n.textContent || q.href && await (await fetch(q.href)).text() || ''; } catch (e) { } if (!t.trim()) try { t = [...q.cssRules].map(r => r.cssText).join('\n'); } catch (e) { } sheets.push({ id: n?.id || '', on: q.media.mediaText, L: parse(t) }); }
       }
       if (f.deep && !sheets.some(q => q.id === 'rvLookCss-deep')) sheets.push({ id: 'rvLookCss-deep', on: '', L: parse(f.deep.css) });
+      if (f.decide && !sheets.some(q => q.id === 'rvLookCss-decide')) sheets.push({ id: 'rvLookCss-decide', on: '', L: parse(f.decide.css) });
       if (f.grow && !sheets.some(q => q.id === 'rvLookCss-grow')) sheets.push({ id: 'rvLookCss-grow', on: '', L: parse(f.grow.css) });
       if (f.award && !sheets.some(q => q.id === 'rvLookCss-award')) sheets.push({ id: 'rvLookCss-award', on: '', L: parse(f.award.css) });
       if (f.funCss && !sheets.some(q => q.id === 'rvLookCss-fun')) sheets.push({ id: 'rvLookCss-fun', on: '', L: parse(f.funCss) });
@@ -122,9 +123,9 @@
     const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
       '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
     async function draw(S, key, title, look, shape) {
-      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
+      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'decide' ? (f.decide ||= await T.decide()) : key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
       const turn = !deep && T.turn(S, key), top = !deep && (turn || T.scene(S, key)) ? (await sceneOf(f, turn)).draw(S, key, look.id) : null, both = top && !turn && T.open(key); await readSheets(f);
-      if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep'); }
+      if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep' && key !== 'decide'); f.d.body.classList.toggle('sd-any', key === 'decide'); }
       const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');
       const paint = () => {
         f.again = false; const v = f.v;
