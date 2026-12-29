@@ -524,7 +524,9 @@
     if (SH && FC.shop) {
       if (!fcWrite(SHOP_ALL, FC.shop)) return false;
       // paid-join-v1: a window opened before the whistle holds a list without this match; saving it back would forget that the match was paid
-      try { var O = Y.loadJson(FC_KEY, null), t = Date.now() - 864e5; for (var k in O && O.paid) if (O.paid[k] > t && !(FC.paid && FC.paid[k])) { (FC.paid = FC.paid || {})[k] = O.paid[k]; if (O.pres && O.pres[k]) (FC.pres = FC.pres || {})[k] = O.pres[k]; } } catch (e) { }
+      try { var O = Y.loadJson(FC_KEY, null), t = Date.now() - 864e5; for (var k in O && O.paid) if (O.paid[k] > t && !(FC.paid && FC.paid[k])) { (FC.paid = FC.paid || {})[k] = O.paid[k]; if (O.pres && O.pres[k]) (FC.pres = FC.pres || {})[k] = O.pres[k]; }
+        // the wallet goes out first: a window closed right on the whistle may leave the pay without its mark
+        var l = FC.shop.last; if (l && l.f === FC_KEY && l.id && !(FC.paid && FC.paid[l.id])) { (FC.paid = FC.paid || {})[l.id] = l.at; (FC.pres = FC.pres || {})[l.id] = l.res; } } catch (e) { }
       var keep = FC.shop; delete FC.shop;
       try { Y.saveJson(FC_KEY, FC); } finally { FC.shop = keep; }
     } else if (!fcWrite(FC_KEY, FC)) return false;
@@ -537,7 +539,7 @@
   var FC_B = null, FC_PAY = null, FC_Q = null, FC_SEQ = 0, FC_WRITER = Math.random().toString(36).slice(2);
   // coin-2win-v5 (found by GPT): who paid is told by the window's own name, not by the clock (both can settle in the same millisecond), and p = where this
   //   window's running total stood right after the pay, so the main window takes a double pay off exactly once, whatever else was earned meanwhile
-  function fcPay(s, id, e, sea, pot) { s.last.w = FC_WRITER; FC_PAY = { id: id, at: s.last.at, e: e, sea: sea, pot: pot, yb: s.last.yb = [0, 0], p: FC_B ? FC_B.coin[1] + (s.earned || 0) - FC_B.e : 0 }; }
+  function fcPay(s, id, e, sea, pot) { s.last.w = FC_WRITER; s.last.f = FC_KEY; FC_PAY = { id: id, at: s.last.at, e: e, sea: sea, pot: pot, yb: s.last.yb = [0, 0], p: FC_B ? FC_B.coin[1] + (s.earned || 0) - FC_B.e : 0 }; }
   // coin-2win-v6 (found by GPT): the bets settled with the match are paid by both windows too. yb = [winnings, stake given back], kept next to the pay in last,
   //   so the window that comes second takes off only what the first one really paid. Nothing is saved or merged in between: the pay and its bets go out as one.
   var FC_HOLD = 0;
