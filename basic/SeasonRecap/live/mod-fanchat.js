@@ -433,12 +433,14 @@
   }
   function fcLoad(d) {
     var k0 = fcKeyOf(d); if (!k0) return FC;
+    if (k0 === FC_KEY && FC_SHARED === shopShared() && FC_Q) return FC;
     if (!walletReady(k0)) return null;
     FC_SHARED = shopShared(); FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
+    fcBase();
     try { fcClub(d); } catch (e) { }
     try { fcNickSweep(d); } catch (e) { }
-    fcBase(); return FC;
+    return FC;
   }
   // fc-club-v1 (블랙번 8/7 ㊶: after the move the chat still had '버밍엄공식TV' · '버밍엄사랑53' · '1998부터버밍엄2'): the regulars and the club's PR
   // man belong to a club. A move puts them away under FC.byClub[old club] (back if he returns); the wallet · cards · 업적 stay with the career.
@@ -476,17 +478,28 @@
     g.r.push({ id: C.id, o: C.ctx.os, w: res, v: GD_Y[res] }); sh.earned += v; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + v; sh.last.gd = { n: g.who, k: g.k, v: GD_Y[res], end: g.r.length === 5 ? 1 : 0 };
   }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
+    // get() returns our speculative snapshot while the store is writing it.
+    if (FC_Q && FC_Q.key === SK && (!FC_Q.failed || FC_Q.raw && Y.records.get(SK) === FC_Q.raw)) return;
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
+      var sent = 0;
+      if (os && ms && FC_B) {
+        // If the reply went missing, subtract this chat's already published part.
+        var ack = fcReceipt(os);
+        // An evicted receipt is not a refund. Start a fresh counter in that case.
+        if (ack[3]) { sent = ack[1] - FC_B.coin[1]; FC_B.e += ack[1] - FC_B.coin[1]; FC_B.s += ack[2] - FC_B.coin[2]; }
+        FC_B.coin = ack;
+        if (os._coins) ms._coins = os._coins;
+      }
       // coin-2win-v3: both windows paid the same match and the other one's pay is the stored one → take this window's own (never saved) pay back first
       if (os && ms && FC_PAY && FC_B && os.last && ms.last && os.last.id === FC_PAY.id && ms.last.at === FC_PAY.at && os.last.at !== FC_PAY.at && FC_B.la !== FC_PAY.at) {
-        ms.earned -= FC_PAY.e; if (ms.pot && ms.pot[FC_PAY.sea]) ms.pot[FC_PAY.sea] -= FC_PAY.pot; FC_PAY = null; fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);
+        if (sent < FC_PAY.e) ms.earned -= FC_PAY.e;   /* already sent: the main window left it out itself */ if (ms.pot && ms.pot[FC_PAY.sea]) ms.pot[FC_PAY.sea] -= FC_PAY.pot; FC_PAY = null; fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);
       } else if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
       else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.ret8 && !ms.ret8) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
-      else if (os && ms && (os.rev || 0) > (ms.rev || 0)) {
+      else if (os && ms) {
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
         // on top of the newer copy (before: spent was copied and earned kept → a win paid by the other window could be saved over)
         var dE = FC_B ? (ms.earned || 0) - FC_B.e : null, dS = FC_B ? (ms.spent || 0) - FC_B.s : null;
-        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
+        if ((os.rev || 0) > (ms.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'ret8', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
       }
       if (os && os.goods && FC.shop) FC.shop.goods = gdJoin(mg, os.goods); } catch (e) { } }
@@ -498,19 +511,46 @@
     if (SH !== FC_SHARED) return false;
     shMerge(SH, SK);
     if (SH && FC.shop) {
-      if (Y.saveJson(SHOP_ALL, FC.shop) === false) return false;
+      if (!fcWrite(SHOP_ALL, FC.shop)) return false;
       var keep = FC.shop; delete FC.shop;
       try { Y.saveJson(FC_KEY, FC); } finally { FC.shop = keep; }
-    } else if (Y.saveJson(FC_KEY, FC) === false) return false;
-    fcBase();
+    } else if (!fcWrite(FC_KEY, FC)) return false;
     return true;
   }
   // coin-2win-v1 (coin audit 12-11): the main window and the in-game overlay each hold a copy of the fan club. When one settles a match
   // (jar, bet, league, paid list) and the other then saves its older copy (a card coin, an achievement page, a title), the match was lost
   // from the jar and the settled bet came back (its stake refunded again at the next match), or the match was settled a second time.
   // FC_B = what this window last read or wrote; a save over a newer settlement starts from the stored copy and adds only this window's own changes.
-  var FC_B = null, FC_PAY = null;
-  function fcBase(o) { try { var s = o || FC && FC.shop; if (!s) { FC_B = null; return; } var A = s.ach || {}; FC_B = { la: s.last && s.last.at || 0, e: s.earned || 0, s: s.spent || 0, ap: A.paid || 0, pot: JSON.parse(JSON.stringify(s.pot || {})), got: Object.keys(A.got || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}), hid: Object.keys(A.hid || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}) }; } catch (e) { FC_B = null; } }
+  var FC_B = null, FC_PAY = null, FC_Q = null, FC_SEQ = 0, FC_WRITER = Math.random().toString(36).slice(2);
+  function fcReceipt(s) {
+    return (s._coins || []).find(function (c) { return c[0] === FC_WRITER; }) || [FC_WRITER, 0, 0];
+  }
+  function fcWrite(key, row) {
+    var R = Y.records, q = { key:key }, s = key === SHOP_ALL ? row : row.shop, next = fcSnap(s), B = FC_B;
+    // A side window submits the total since its last confirmed read. The main
+    // window can then fold even coalesced edits into the latest row in one turn.
+    if (R.wallet && next && B) {
+      next.coin = [FC_WRITER, B.coin[1] + next.e - B.e, B.coin[2] + next.s - B.s, ++FC_SEQ, B.coin[1], B.coin[2],
+        FC_PAY && s.last && s.last.at === FC_PAY.at && B.la !== FC_PAY.at ? [FC_PAY.id, FC_PAY.at, FC_PAY.e] : 0];   // coin-2win-v3: the main window may have paid this match already
+      if (!R.wallet(key, JSON.stringify(row), next.coin, function (ok) {
+        if (FC_Q !== q) return;
+        if (!ok) { q.failed = true; return; }
+        FC_Q = null; FC_B = next; shMerge();
+      })) return false;
+      FC_Q = q; return true;
+    } else if (Y.saveJson(key, row) === false) return false;
+    if (!R.flush || R.owns && !R.owns(key) && !R.wallet) { FC_B = next; return true; }
+    q.raw = R.get(key); FC_Q = q;
+    R.flush().then(function () {
+      if (FC_Q !== q) return;
+      FC_Q = null; FC_B = next;
+    }, function () {
+      if (FC_Q === q) q.failed = true;  // keep the previous base and all unconfirmed edits
+    });
+    return true;
+  }
+  function fcBase(o) { FC_Q = null; FC_B = fcSnap(o || FC && FC.shop); }
+  function fcSnap(s) { try { if (!s) return null; var A = s.ach || {}; return { coin: fcReceipt(s), la: s.last && s.last.at || 0, e: s.earned || 0, s: s.spent || 0, ap: A.paid || 0, pot: JSON.parse(JSON.stringify(s.pot || {})), got: Object.keys(A.got || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}), hid: Object.keys(A.hid || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}) }; } catch (e) { return null; } }
   function fcAhead(os) { var la = os.last && os.last.at || 0; return !!(FC_B && la && la !== FC_B.la && la > ((FC.shop.last && FC.shop.last.at) || 0)); }
   function fcRebase(os, Of) {
     var ms = FC.shop, B = FC_B, N = JSON.parse(JSON.stringify(os)), MA = ms.ach || {}, NA = N.ach = N.ach || { st: {}, got: {}, paid: 0 }, dup = 0;
@@ -530,7 +570,7 @@
     var s = shop(); if (!s || (all && !walletReady(FC_KEY,true))) return; try { localStorage.setItem('yagobi.shopmode', all ? 'all' : 'save'); } catch (e) { }
     if (shopShared() !== !!all) return false; FC_SHARED = !!all;
     if (all) { var G = shopAllLoad(); FC.shop = G ? G : s; } else { FC.shop = JSON.parse(JSON.stringify(s)); }
-    FC.shop.rev = Date.now(); fcSave(true); shApply(); shDraw(); }
+    fcBase(); FC.shop.rev = Date.now(); fcSave(true); shApply(); shDraw(); }
   function fanOf(w) { if (!FC || !w || w.staff || w.per === 'rival' || w.per === 'mom' || w.cc || (C && C.ccNick)) return null;   /* cc-v1: a concept's made-up chatters never join the fan club */ var f = FC.fans[w.nick]; if (!f) f = FC.fans[w.nick] = { per: w.per, don: 0, sub: w.sub || 0, n: 0, xp: 0 }; if (!f.since) { try { var d0 = Y.state.data; f.since = String(d0.gameDate || '').slice(0, 10); var sq = (d0.squad || []).filter(function (p) { return p.name; }); if (sq.length) f.fav = last(rnd(sq.slice(0, 18)).name); } catch (e) { } } return f; }
   function lvOf(f) { return f ? Math.min(99, 1 + Math.floor(Math.sqrt((f.xp || 0) / 3))) : 1; }
   function topDonor() { if (!FC) return null; var b = null, bv = 0; Object.keys(FC.fans).forEach(function (k) { var v = FC.fans[k].don || 0; if (v > bv) { bv = v; b = k; } }); return bv >= 30000 ? b : null; }
@@ -2375,7 +2415,7 @@
       stSave(true);
     }
   }
-  function fcPin(k) { if (!k || k === FC_KEY || !walletReady(k)) return; try { fcSave(true); } catch (e) { } FC_SHARED = shopShared(); FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } }
+  function fcPin(k) { if (!k || k === FC_KEY || !walletReady(k)) return; try { fcSave(true); } catch (e) { } FC_SHARED = shopShared(); FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } fcBase(); }
   // pr122-c: kicked off live, then 즉결 (instant result) before 85': FM's own result settles it at the 즉결 rate (30%).
   function qfTry(d) {
     if (!C || C.settled || !C.qf || C.lost) { if (C) C.qf = 0; return; } if (TIMER && !LEAD) return;
@@ -6729,10 +6769,9 @@
       var live = FC.shop, copy = JSON.parse(JSON.stringify(live));
       if (edit(copy) === false || live !== FC.shop || !shWritable() || key !== shLedgerKey() || Y.records.get(key) !== before) return false;
       copy.rev = Math.max(Date.now(), (+live.rev || 0) + 1);
-      if (Y.saveJson(key, FC_SHARED ? copy : Object.assign({}, FC, { shop: copy })) === false) return false;
+      if (!fcWrite(key, FC_SHARED ? copy : Object.assign({}, FC, { shop: copy }))) return false;
       Object.keys(live).forEach(function (k) { if (!(k in copy)) delete live[k]; });
       Object.assign(live, copy);
-      fcBase();
       return true;
     } catch (e) { return false; }
     finally { shStore.busy = false; }
