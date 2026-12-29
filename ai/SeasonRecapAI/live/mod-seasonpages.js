@@ -117,7 +117,7 @@
   function rvKW(x) { return /\d/.test(String(x[1]).replace(/<[^>]*>/g, '')) ? '' : ' w'; }
   // season-deep-v1: the seven chapters are the same in every look, the eighth is the look's own page (RV_LOOKS deep, mod-seasondeep.js)
   // season-grow-v1 (jacob 12-27 "결산에 넣자는거"): then 선수 성장 in every look, in that look's colours (mod-seasongrow.js)
-  function RV_PAGES(d) { const L=window.YG.reviewChapters(d),k=rvLookRow(); return matchOnNow()?L:L.concat(k.deep?{key:'deep',title:k.deep}:[],{key:'grow',title:k.grow||'선수 성장'},{key:'decide',title:'결정의 전과 후'}); }
+  function RV_PAGES(d) { const L=window.YG.reviewChapters(d),k=rvLookRow(); return matchOnNow()?L:L.concat(k.deep?{key:'deep',title:k.deep}:[],{key:'grow',title:k.grow||'선수 성장'},{key:'decide',title:'결정의 전과 후'},{key:'ask',title:'올해의 질문들'}); }
   function R3_LABELS(d) { return RV_PAGES(d).map(ch => ch.title); }
   function bookSelect(d) {
     const seasons = rvSeasons(d);
@@ -186,7 +186,8 @@
     {id:'rise',scene:['home'],name:'선수 성장',note:'누가 얼마나 자랐는지, 장마다 성장을 곁들여요.',mod:'seasonrise',needs:['seasondata','seasonsum','seasongrow'],body:'sr-on',nav:'ss-nav ss-rise',foot:'ss-end ss-rise',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
   const RV_DEEP={id:'deep',mod:'seasondeep',needs:['seasondata','seasonsum']},RV_GROW={id:'grow',mod:'seasongrow',needs:['seasondata','seasonsum']},
     RV_DECIDE={id:'decide',mod:'seasondecide',needs:['seasondata','seasonsum','recq','decide']},
-    rvOwn=p=>p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:null;
+    RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','oneq']},
+    rvOwn=p=>p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:p==='ask'?RV_ASK:null;
   // award-show-v1: a finished season opens 수상·기록 with the ceremony, the same in every look; the look's own list of awards is its last tab (기록)
   const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(state.awTab||'');
   // season-fun-v1: a finished season opens 선수 기록 with 올해의 팀 and 티어표, and 수상·기록 has 감독 카드 among its tabs (mod-seasonfun.js). '' = not here
@@ -346,7 +347,7 @@
     const o=new IntersectionObserver(L=>L.forEach(x=>{if(x.isIntersecting){o.unobserve(x.target);setTimeout(put,60,x.target);}}),{rootMargin:'250px'});E.forEach(e=>o.observe(e));
   }
   const rvFnCan=(S,page)=>{rvLookS=S;return !!rvLookKits.fun&&rvLookKits.fun.can(S,rvFnAt(S,page));};
-  function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(page==='grow'||page==='decide')return rvLookKits[page].page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
+  function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(rvOwn(page))return rvLookKits[page].page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
   // First chapter only. Independent of the measured pages, including the notebook's two-page spread.
   // season-race-v1 · the standings chapter already has the season snapshot and the image writer.
   function rvRace(v,S,page) {
@@ -410,9 +411,9 @@
     if(turn){rvLookKits.turn.run(v,S,page,look.id);if(turn.html){reviewImages(v);return;}}
     if(scene){rvSceneRun(v,S,page,()=>rvLookPage(S,page,look.id),runs);return;}
     reviewImages(v);if(fn){rvLookKits.fun.run(v,look.id);return;}
-    if(page==='deep')rvLookKits.deep.run(v,look.id,rvLookKits[look.id]);else if(page==='grow'||page==='decide')rvLookKits[page].run(v,look.id);else{if(show)rvLookKits.award[aw?'run':'back'](v,look.id);if(!aw&&look.mod)runs();}
+    if(page==='deep')rvLookKits.deep.run(v,look.id,rvLookKits[look.id]);else if(rvOwn(page))rvLookKits[page].run(v,look.id);else{if(show)rvLookKits.award[aw?'run':'back'](v,look.id);if(!aw&&look.mod)runs();}
   }
-  const daLinks={home:'시즌 노트',table:'경기별 타임라인',players:'베스트 11 평 · 성장',market:'장부 · 계약',honours:'시즌 덱 · 카드',club:'신문 · 칼럼 전문',next:'계약 · 세대교체',deep:'',grow:'',decide:''};
+  const daLinks={home:'시즌 노트',table:'경기별 타임라인',players:'베스트 11 평 · 성장',market:'장부 · 계약',honours:'시즌 덱 · 카드',club:'신문 · 칼럼 전문',next:'계약 · 세대교체',deep:'',grow:'',decide:'',ask:''};
   function bookFooter(page,S) {
     const chapters=RV_PAGES(S), i=Math.max(0,chapters.findIndex(p=>p.key===page));
     const step=(j,next)=>chapters[j]?'<button data-rvpage="'+chapters[j].key+'">'+(next?'':'‹ ')+esc(chapters[j].title)+(next?' ›':'')+'</button>':'';
@@ -562,9 +563,9 @@
   function withShot(done,failed){
     if(shotKit)return done();
     const make=()=>{shotKit=window.YG.mods.recapshot({looks:RV_LOOKS,esc,tag:rcShotTag,tools:rvKitTools,stop:matchOnNow,note:diagNote,images:rcLoadImages,show:S=>rvAwOn(S,'honours')&&!state.awBad,fun:(S,key)=>rvFnOn(S,key)&&rvFnCan(S,key),
-      // Saving all chapters may be the first time the decision page is requested.
-      decide:()=>RV_DECIDE.needs.concat(RV_DECIDE.mod).reduce((chain,m)=>chain.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,no))),Promise.resolve())
-        .then(()=>window.YG.mods.seasondecide(rvKitTools(()=>{}))),
+      // Saving all chapters may load a page for the first time.
+      own:key=>{const l=rvOwn(key);return l.needs.concat(l.mod).reduce((chain,m)=>chain.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,no))),Promise.resolve())
+        .then(()=>window.YG.mods[l.mod](rvKitTools(()=>{})));},
       scene:rvSceneAt,turn:(S,key)=>rvTurnAt(S,key)&&!!(state.turn||{})[key]&&!!rvLookKits.turn&&rvLookKits.turn.can(S,key),open:key=>!!(state.scnOpen||{})[key],
       page:(S,key,kit,deep)=>{rvLookS=S;state.rvShot=true;try{if(deep)return deep.page(S,rvLookRow().id,{html:''},0,kit);const info=daPage(S,key,!!kit);return kit?kit.page(S,key,info):info.html;}finally{state.rvShot=false;}}});done();};
     if(window.YG.mods.recapshot)make();else loadMod('recapshot',make,failed);
@@ -2253,7 +2254,7 @@
       meritLoad(d,v);
     if(!S||state.rvComparedId!==cur.id||state.rvComparedCareer!==state.rvCareer)state.rvCompare='';
     state.rvComparedId=cur.id;state.rvComparedCareer=state.rvCareer;
-    if(rvOwn(page)&&(!S&&page!=='decide'||state.rvCompare||state.daDetail||state.rvTimeline))page=state.rvPage='home';
+    if(rvOwn(page)&&(!S&&page!=='decide'&&page!=='ask'||state.rvCompare||state.daDetail||state.rvTimeline))page=state.rvPage='home';
     var st=(S&&S.status)||{},done=window.YG.reviewFinal(S);
     if(S && S.seasonComplete && !done) S=Object.assign({},S,{seasonComplete:false,_rvPending:true});
     var sig = [cur.id, cur.kind, page, S?.division, state.recapDigital ?? d.recapDigital, done, state.rvCompare, state.rvGoal, state.rvTimeline, state.daDetail, rvLookNow(), state.rvPick?1:0, page==='honours'?(state.awTab==='rec'?'r':state.awTab==='mgr'?'m':'a')+(state.awBad?1:0):page==='players'?(state.fnTab==='rec'?'r':'f')+(state.fnBad?1:0):'', page==='deep'?state.dqGame??'':'', (state.turn||{})[page]?1:0, page==='grow'||rvLookNow()==='rise'?[window.YG.capaView?.(),d.capaMode,state.capaAsk]:'', (S?.table||[]).length, (S?.chart?.rounds||[]).length, d.career, d.club, d.season, state.version, d.gameDate, st.played, st.position, document.documentElement.getAttribute('data-theme') || ''].join('|');
@@ -2265,12 +2266,12 @@
     const name=(RV_PAGES(S||d).find(ch=>ch.key===page)||{}).title;
     var bar = bookHeader(page,d,cur,S,seasons);
     // A legacy page can still have match records. Keep its ordinary header and no snapshot-only tools.
-    if(page==='decide'&&!S&&cur.kind!=='vault')S={_rvArchived:true,career:d.career,club:cur.club,season:cur.season,division:cur.row?.division||rvLine(d,cur,seasons).division,gameDate:d.gameDate};
+    if((page==='decide'||page==='ask')&&!S&&cur.kind!=='vault')S={_rvArchived:true,career:d.career,club:cur.club,season:cur.season,division:cur.row?.division||rvLine(d,cur,seasons).division,gameDate:d.gameDate};
     document.body.classList.toggle('da-news',!!state.rvNotices);
     v.classList.toggle('da-focus',!!(S&&!state.daDetail&&!state.rvCompare&&!state.rvTimeline));
     const plain=S&&!state.rvCompare&&!state.daDetail&&!state.rvTimeline&&!matchOnNow();
-    const shell=!plain?'':rvPicking()?'kn-on':rvLookRow().body||(page==='decide'?'sd-any':page==='deep'?'dq-now':page==='grow'||rvAwOn(S,page)&&!state.awBad||rvFnOn(S,page)&&(!rvLookKits.fun||rvFnCan(S,page))?'sg-any':'');
-    RV_LOOKS.concat({body:'dq-now'},{body:'sg-any'},{body:'sd-any'}).forEach(l=>{if(l.body)document.body.classList.toggle(l.body,shell===l.body);});
+    const shell=!plain?'':rvPicking()?'kn-on':rvLookRow().body||(page==='ask'?'aq-any':page==='decide'?'sd-any':page==='deep'?'dq-now':page==='grow'||rvAwOn(S,page)&&!state.awBad||rvFnOn(S,page)&&(!rvLookKits.fun||rvFnCan(S,page))?'sg-any':'');
+    RV_LOOKS.concat({body:'dq-now'},{body:'sg-any'},{body:'sd-any'},{body:'aq-any'}).forEach(l=>{if(l.body)document.body.classList.toggle(l.body,shell===l.body);});
     v.classList.toggle('rv-pick',!!plain&&rvPicking());
     if(shell){v.classList.remove('da-focus');return rvLookDraw(v,S,page,bar);}
     if(S&&state.rvCompare){
@@ -3101,6 +3102,14 @@ html:is([data-uiskin]:not([data-uiskin="claude-classic"]),[data-theme]) body.da-
 html[data-theme=light] body.da-open{--da-bg:#edeff3;--da-card:#fff;--da-text:#192338;--da-gold:#805213;--da-win:#06644e;--da-loss:#9d3529}
 body.da-open .content>.foot,body.da-open #v6sidec,body.da-open .v6sidec,body.da-open #toasts,body.da-open .co-toast,body.da-open .tf-pill{display:none!important}
 body.da-open #main{min-width:0;max-width:none!important;background:var(--da-bg);padding-bottom:0!important}
+#view-review>nav:has([data-rvpage=ask]){height:auto;min-height:72px;flex-wrap:wrap;padding-block:8px;row-gap:5px}
+#view-review>nav:has([data-rvpage=ask]) .ch{min-width:0;flex-wrap:wrap}
+#view-review>nav:has([data-rvpage=ask]) .ch button{font-size:clamp(14px,1vw,17px);padding-inline:clamp(6px,.55vw,11px)}
+@media(max-width:1640px){
+ #view-review>nav:has([data-rvpage=ask]){display:flex}
+ #view-review>nav:has([data-rvpage=ask]) .ch{order:3;width:100%;justify-content:center}
+ #view-review>nav:has([data-rvpage=ask]) .da-tools{margin-left:auto}
+}
 body.da-open #rsubs [data-rv] span{white-space:nowrap!important;overflow:visible;line-height:1.3}
 body.da-open #rsubs .sub[data-chapter].on{color:var(--da-gold)!important;background:var(--da-tint)!important}
 body.da-open #rsubs .sub:is(:not([data-chapter]),[hidden]){display:none!important}
@@ -3147,7 +3156,8 @@ body.da-open #view-review.da-focus.on{display:flex!important;flex-direction:colu
  body.v6.da-open .layout>#main{padding:2px 14px 0!important;margin:0!important;width:100%!important}
  body.da-open #main>#rsubs .sub[data-chapter]{font-size:14px!important;flex:1 1 0!important;justify-content:center!important;min-height:30px}
  body.da-open #main>#rsubs .sub[data-chapter] i{font-size:14px}
- body.da-open #main>#rsubs:not([hidden]){padding:2px 0;gap:5px;margin-bottom:0}
+ body.da-open #main>#rsubs:not([hidden]){padding:2px 0;gap:5px;margin-bottom:0;flex-wrap:wrap}
+ body.da-open #main>#rsubs .sub[data-chapter]{min-width:max-content}
  body.da-open #v6bar{margin-bottom:1px!important}
 }
 @media(max-width:1050px){
