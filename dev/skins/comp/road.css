@@ -19,3 +19,5 @@
 /* 신문 */
 :root{--p-bg:#fff;--p-in:#062015;--p-dm:#516c5b;--p-ac:#007636;--p-rl:#d7dbda;--p-m:#06281a;--p-mi:#fff;--p-hb:#007a38;--p-hi:#fff;--p-me:#deeee5;--p-ln:#00a848;--p-gd:#00a848}
 @@LUX@@
+
+@media(max-width:980px){#main .cpq .cp-sb .g{grid-template-columns:repeat(3,minmax(0,1fr))}.cpq .uc-pi{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));padding:50px 12px 12px;gap:9px}.cpq .uc-pi .cp-p.pp{position:relative;left:auto!important;top:auto!important;margin:0;justify-self:center;transform:none}}
