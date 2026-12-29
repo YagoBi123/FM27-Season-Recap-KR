@@ -2,19 +2,19 @@
    only while one of these is worn (or the shop is open). Never styles a skin. Nothing loops at rest. */
 /* ── 🖥️ 스코어보드 스타일 (sbst) · the v6 big board (.sbh in #sbSlim) takes --skbg/--skac; each new one adds its own score box ── */
 body.ysk-sbst-flip .sbs{--skbg:linear-gradient(180deg,#1a1a1a,#0e0e0e);--skac:#f5f5f5}
-body.ysk-sbst-flip .sbh.sbbc .sbh-sc u{display:inline-block;min-width:.9em;padding:0 .12em;border-radius:6px;background:linear-gradient(#2b2b2b 0 49%,#0a0a0a 49% 51%,#232323 51%);color:#f5f5f5;box-shadow:0 2px 0 #000,inset 0 0 0 1px #3a3a3a;text-align:center}
+body.ysk-sbst-flip :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-sc u{display:inline-block;min-width:.9em;padding:0 .12em;border-radius:6px;background:linear-gradient(#2b2b2b 0 49%,#0a0a0a 49% 51%,#232323 51%)!important;color:#f5f5f5;box-shadow:0 2px 0 #000,inset 0 0 0 1px #3a3a3a;text-align:center}
 body.ysk-sbst-flip .sbh.sbbc .sbh-sc{background:transparent;box-shadow:none}
 body.ysk-sbst-wood .sbs{--skac:#f4efe3}
-body.ysk-sbst-wood .sbh.sbbc .sbh-sc{background:#2f1d10;box-shadow:inset 0 0 0 3px #6b4a2c,0 8px 18px rgba(0,0,0,.4);font-family:Georgia,'Noto Serif KR',serif}
+body.ysk-sbst-wood :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-sc{padding:0 7px!important;background:#2f1d10!important;box-shadow:inset 0 0 0 3px #6b4a2c,0 8px 18px rgba(0,0,0,.4)!important;font-family:Georgia,'Noto Serif KR',serif}
 body.ysk-sbst-wood .sbh.sbbc .sbh-sc u{color:#f4efe3;text-shadow:1px 1px 0 rgba(0,0,0,.4)}
 body.ysk-sbst-dial .sbs{--skbg:radial-gradient(60% 140% at 50% 50%,#1f2937,#0b0f15 70%);--skac:#f5b400}
-body.ysk-sbst-dial .sbh.sbbc .sbh-sc{border-radius:999px;background:radial-gradient(circle,#111 0 58%,#1f2937 59%);box-shadow:inset 0 0 0 2px #f5b400,0 0 0 4px #0b0f15,0 0 0 5px rgba(245,180,0,.35)}
+body.ysk-sbst-dial :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-sc{padding:0 7px!important;border-radius:999px;background:radial-gradient(circle,#111 0 58%,#1f2937 59%)!important;box-shadow:inset 0 0 0 2px #f5b400,0 0 0 4px #0b0f15,0 0 0 5px rgba(245,180,0,.35)!important}
 body.ysk-sbst-dial .sbh.sbbc .sbh-clk{border-radius:999px}
 body.ysk-sbst-tape .sbs{--skbg:#161616;--skac:#121212}
-body.ysk-sbst-tape .sbh.sbbc .sbh-sc{background:#e9e4d4;transform:rotate(-1.2deg);box-shadow:0 3px 8px rgba(0,0,0,.45);border-radius:2px}
-body.ysk-sbst-tape .sbh.sbbc .sbh-sc u{color:#121212;font-family:'Nanum Pen Script','Gaegu',sans-serif;font-weight:400}
-body.ysk-sbst-tape .sbh.sbbc .sbh-sc b{color:#555}
-body.ysk-sbst-tape .sbh.sbbc .sbh-clk{background:#e9e4d4;color:#121212}
+body.ysk-sbst-tape :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-sc{padding:0 7px!important;background:#e9e4d4!important;transform:rotate(-1.2deg);box-shadow:0 3px 8px rgba(0,0,0,.45)!important;border-radius:2px}
+body.ysk-sbst-tape :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-sc u{text-shadow:none!important;color:#121212!important;font-family:'Nanum Pen Script','Gaegu',sans-serif;font-weight:400}
+body.ysk-sbst-tape :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-sc b{color:#555!important}
+body.ysk-sbst-tape :is(.sbh.sbbc,#sbSlim .sbh.sbbc.sbbar.sbbar.sbbar.sbbar) .sbh-clk{background:#e9e4d4!important;color:#121212!important}
 /* ── tl-v1: ⏱ 타임라인 아이콘 (cards keep yellow/red in every look; only their frame changes) — the picture icons (y-i.yic) in 경기 흐름 · 경기 타임라인 · event strip, and the full-time board timeline svg ── */
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > circle:nth-of-type(2) { fill: rgba(214,48,58,.14); stroke: #d6303a; stroke-width: 2.4px; stroke-dasharray: 3 1.4; r: 7.5px; }
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > rect:nth-of-type(2) { stroke: #d6303a; stroke-width: 1.4px; rx: 0; transform-box: fill-box; transform-origin: center; transform: rotate(-12deg); }

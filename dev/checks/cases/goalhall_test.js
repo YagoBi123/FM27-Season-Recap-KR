@@ -1,14 +1,18 @@
 // goal-hall-v1 (골 극장): the collection plays goal after goal, tells what each goal was from what is on record, filters, and keeps each goal's drawing.
-// usage: node goalhall_test.js <live dir> [port] [folder for screenshots] [a folder with g1.jpg.. pictures]
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
-const LIVE = path.resolve(process.argv[2]), PORT = +(process.argv[3] || 27485), SHOT = process.argv[4], PIC = process.argv[5], RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'ghall-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py'), U = 'http://127.0.0.1:' + PORT;
-const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + t); };
-(async () => {
-  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ t0: Date.now() / 1000, speed: .22, mode: 'idle', date: '2028-10-19' }));
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } }), p = await b.newPage({ viewport: { width: 1600, height: 1000 } }), errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.route('**/img/goal/**', r => PIC && !/x\.jpg/.test(r.request().url()) ? r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(PIC) }) : r.fulfill({ status: 404, body: '' }));
+// usage: node goalhall_test.js <live dir> [unused-port] [folder for screenshots] [fixture jpg file]
+const { withCase } = require('./r2_mock.cjs');
+const fs = require('fs'), path = require('path'), SHOT = process.argv[4], PIC = process.argv[5];
+withCase(process.argv[2], async ({url: U, ctl: send, browser: b}) => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + t); };
+  send({ t0: Date.now() / 1000, speed: .22, mode: 'idle', date: '2028-10-19', season: '2028/29' });
+  const p = await b.newPage({ viewport: { width: 1600, height: 1000 } }), errs = []; p.on('pageerror', e => errs.push(String(e)));
+  // Exercise the photo controls even without a fixture on disk. x.jpg stays absent.
+  const photo = PIC ? fs.readFileSync(PIC) : Buffer.from(await p.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+    const g = c.getContext('2d'); g.fillStyle = '#305689'; g.fillRect(0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg').split(',')[1];
+  }), 'base64');
+  await p.route('**/img/goal/**', r => !/x\.jpg/.test(r.request().url()) ? r.fulfill({ contentType: 'image/jpeg', body: photo }) : r.fulfill({ status: 404, body: '' }));
   await p.route('**/img/film/**', r => r.fulfill({ status: 404, body: '' }));
   await p.addInitScript(() => { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); });
   await p.goto(U + '/'); await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.mods.rooms, null, { timeout: 60000 }); await sleep(1200);
@@ -18,10 +22,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; co
     await new Promise(r => YG.loadMod('goalbook', () => YG.loadMod('goalclip', r)));
     // [date, opp, home, our final, their final, comp, stage, goals [minute, scorer, assist, us, them, extra, passes' path (metres from the left, from the line)]]
     const M = [
-      ['2028-10-15', '울브스', false, 5, 0, '프리미어 리그', '', [[3, 1, 2, 1, 0, 0, [[34, 60], [44, 18], [43, 10]]], [11, 1, null, 2, 0, 'pen', [[34, 11]]], [14, 3, 1, 3, 0, 0, [[45, 40], [38, 20], [26, 13]]], [34, 1, 4, 4, 0, 'quick', [[8, 50], [6, 9], [33, 6]]], [48, 2, 3, 5, 0, 0, [[20, 44], [30, 34], [41, 27]]]]],
-      ['2028-10-08', '리즈 유나이티드', true, 1, 0, 'FA컵', '결승', [[86, 5, 4, 1, 0, 0, [[56, 40], [50, 17], [28, 17], [24, 12]]]]],
-      ['2028-09-28', 'AS 로마', true, 3, 3, 'UEFA 챔피언스리그', '리그 단계', [[20, 3, 1, 1, 0, 0, null], [60, 2, null, 2, 2, 0, [[36, 42], [36, 17], [46, 12]]], ['90+2', 1, 3, 3, 3, 0, [[1, 1], [38, 7]]]]],
-      ['2028-04-11', '아스톤 빌라', false, 2, 1, '프리미어 리그', '', [[21, 1, 2, 1, 0, 0, [[48, 38], [35, 10]]], [70, 6, null, 2, 1, 'og', null]]]];
+      ['2028-10-15', '노을 시티', false, 5, 0, '별빛 리그', '', [[3, 1, 2, 1, 0, 0, [[34, 60], [44, 18], [43, 10]]], [11, 1, null, 2, 0, 'pen', [[34, 11]]], [14, 3, 1, 3, 0, 0, [[45, 40], [38, 20], [26, 13]]], [34, 1, 4, 4, 0, 'quick', [[8, 50], [6, 9], [33, 6]]], [48, 2, 3, 5, 0, 0, [[20, 44], [30, 34], [41, 27]]]]],
+      ['2028-10-08', '해솔 유나이티드', true, 1, 0, '별빛 컵', '결승', [[86, 5, 4, 1, 0, 0, [[56, 40], [50, 17], [28, 17], [24, 12]]]]],
+      ['2028-09-28', '새봄 애슬레틱', true, 3, 3, '별빛 챔피언스리그', '리그 단계', [[20, 3, 1, 1, 0, 0, null], [60, 2, null, 2, 2, 0, [[36, 42], [36, 17], [46, 12]]], ['90+2', 1, 3, 3, 3, 0, [[1, 1], [38, 7]]]]],
+      ['2028-04-11', '초롱 아틀레틱', false, 2, 1, '별빛 리그', '', [[21, 1, 2, 1, 0, 0, [[48, 38], [35, 10]]], [70, 6, null, 2, 1, 'og', null]]]];
     const recs = [], shots = [], D = '0123456789abcdefghijklmnopqrstuvwxyz', q = v => { const k = Math.round(v * 1000) + 100; return D[k / 36 | 0] + D[k % 36]; }; let id = 0; const G = YG.mods.goalclip._;
     for (const [date, opp, home, us, th, comp, stage, L] of M) {
       const H = home ? c : opp, A = home ? opp : c, sc = (u, t) => home ? [u, t] : [t, u], ev = [];
@@ -45,7 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; co
     const k = YG.careerKey(d, 'matches'); YG.saveJson(k, Object.assign(YG.loadJson(k, {}) || {}, { list: recs })); YG.saveJson(YG.careerKey(d, 'gshot'), shots);
     const s = YG.careerKey(d, ''); window.gp = () => YG.loadJson(YG.careerKey(d, 'gpath4'), {});
   });
-  if (process.env.DBG) { console.log(await p.evaluate(async () => { await new Promise(r => YG.loadMod('goalhall', r)); const G = YG.mods.goalclip._, o = [], process_no = { 3: 2, 11: 2, 14: 4, 34: 2, 48: 3, 86: 6, 60: 3, '90+2': 2, 21: 2 }; for (const mk of Object.keys(G.idx())) for (const x of await G.byMatch(mk)) { let w; try { w = YG.mods.goalhall._.way(G, x.clip, +(process_no[x.min] || 0)); } catch (e) { w = String(e); } const C = G.decode(x.clip); o.push([x.min, w, YG.mods.goalbook._.move(G, x.clip), G.teams(C), C.fr.length, C.fr[C.fr.length - 1].bx, C.fr[C.fr.length - 1].by].map(z => JSON.stringify(z)).join(' ')); } return o.join('\n'); })); process.exit(); }
+  if (process.env.DBG) { console.log(await p.evaluate(async () => { await new Promise(r => YG.loadMod('goalhall', r)); const G = YG.mods.goalclip._, o = [], process_no = { 3: 2, 11: 2, 14: 4, 34: 2, 48: 3, 86: 6, 60: 3, '90+2': 2, 21: 2 }; for (const mk of Object.keys(G.idx())) for (const x of await G.byMatch(mk)) { let w; try { w = YG.mods.goalhall._.way(G, x.clip, +(process_no[x.min] || 0)); } catch (e) { w = String(e); } const C = G.decode(x.clip); o.push([x.min, w, YG.mods.goalbook._.move(G, x.clip), G.teams(C), C.fr.length, C.fr[C.fr.length - 1].bx, C.fr[C.fr.length - 1].by].map(z => JSON.stringify(z)).join(' ')); } return o.join('\n'); })); }
   const see = () => p.evaluate(() => { const q = s => document.querySelector('.gh ' + s), t = z => z ? z.textContent : ''; if (!document.querySelector('.gh')) return null; return { head: t(q('[data-ghn]')), rows: [...document.querySelectorAll('.gh-i')].map(x => t(x.querySelector('b')) + '|' + t(x.querySelector('u')) + '|' + (x.querySelector('svg') ? 'svg' : x.querySelector('.gh-p img') ? 'img' : '-')), cap: t(q('.gh-cap b')), kind: q('.gh-st canvas') ? 'flat' : q('.gh-st video') ? 'film' : 'pic', facts: [...document.querySelectorAll('.gh-facts div')].map(x => [...x.children].map(y => y.textContent).join('=')), dots: document.querySelectorAll('.gh-map g[data-ghg]').length, sel: [...document.querySelectorAll('.gh select')].map(x => x.options.length), ct: [...document.querySelectorAll('.gh-ct button')].map(x => x.textContent + (x.disabled ? '-' : '')).join() }; });
   const shot = f => SHOT && p.screenshot({ path: path.join(SHOT, f) }), click = s => p.click(s);
   await p.evaluate(() => { const x = document.createElement('div'); x.id = 'tt'; x.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);padding:40px'; x.innerHTML = YG.mods.goalbook.album(YG.state.data); document.body.append(x); }); await sleep(900); await shot('panel.png'); ok(await p.evaluate(() => document.querySelectorAll('#tt .gb-t svg').length) === 4, 'L2 기록실의 최근 골 넷도 공 길 그림과 어떤 골인지로 보여요: ' + await p.evaluate(() => [...document.querySelectorAll('#tt small')].map(x => x.textContent).join(' , ')));
@@ -64,7 +68,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; co
   ok(!a.facts.some((x, i) => a.facts.findIndex(y => y.split('=')[0] === x.split('=')[0]) !== i), 'F2 같은 말이 두 칸에 나오지 않아요');
   await click('[data-ghb="top"]'); await sleep(400); const t = await see(); ok(t.rows.length === 4, 'B1 기억할 골만: ' + t.rows.map(x => x.split('|')[1]).join(', ')); ok(t.cap.startsWith('34′'), 'B2 고른 목록의 첫 골로 넘어가요');
   await click('[data-ghb^="@"]'); await sleep(400); const w = await see(); ok(w.rows.length === 4 && w.rows.every(x => x.includes(sur[1])), 'B3 선수로 거르기 ' + w.rows.length); await click('[data-ghb="all"]');
-  await p.selectOption('[data-ghs="comp"]', 'FA컵'); await sleep(300); ok((await see()).rows.length === 1, 'B4 대회로 거르기'); await p.selectOption('[data-ghs="comp"]', ''); await p.selectOption('[data-ghs="season"]', '2027/28'); await sleep(500);
+  await p.selectOption('[data-ghs="comp"]', '별빛 컵'); await sleep(300); ok((await see()).rows.length === 1, 'B4 대회로 거르기'); await p.selectOption('[data-ghs="comp"]', ''); await p.selectOption('[data-ghs="season"]', '2027/28'); await sleep(500);
   const old = await see(); ok(old.rows.length === 2 && old.rows[1].includes('상대 자책골') && /선제골/.test(old.rows[0]), 'B5 지난 시즌: ' + old.rows.join(' , ')); await p.selectOption('[data-ghs="season"]', '2028/29'); await sleep(300);
   const px = () => p.evaluate(() => { const c = document.querySelector('.gh-st canvas'); if (!c) return 0; const g = c.getContext('2d').getImageData(0, 0, c.width, 720).data; let h = 0; for (let i = 0; i < g.length; i += 97) h = (h * 31 + g[i]) | 0; return h; });
   await p.evaluate(() => document.querySelectorAll('.gh-i')[4].click()); await sleep(900); const h1 = await px(); await sleep(400); ok(h1 !== await px(), 'P1 움직여요'); await click('[data-ghc="run"]'); await sleep(100); const h2 = await px(); await sleep(400); ok(h2 === await px(), 'P2 멈춤'); await click('[data-ghc="run"]');
@@ -84,7 +88,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; co
     const film = await YG.mods.goalfilm._.encode({ w: 320, h: 180, fr }); YG.mods.goalfilm.get = async n => n === 'g1.jpg' ? film : null; localStorage.setItem('yagobi.gfilms', '["g5.jpg"]'); YG.mods.goalhall.open(YG.state.data, 'g1.jpg');
   });
   await sleep(1200); const at = () => p.evaluate(() => [...document.querySelectorAll('.gh-ct [data-ghc]')].map(x => { const r = x.getBoundingClientRect(); return x.dataset.ghc + ':' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width); }).join(' '));
-  if ((await see()).kind === 'film') { const k1 = await at(); await click('[data-ghc="kflat"]'); await sleep(200); const k2 = await at(); if (PIC) { await click('[data-ghc="kpic"]'); await sleep(200); ok(k2 === await at(), 'K1 사진에서도 단추 자리가 그대로예요'); } ok(k1 === k2 && k1.includes('kfilm'), 'K2 영상과 2D에서 단추 자리가 그대로예요: ' + k1); await shot('film-flat.png'); await click('[data-ghc="kfilm"]'); await sleep(300); await shot('film.png'); }
+  if ((await see()).kind === 'film') { const k1 = await at(); await click('[data-ghc="kflat"]'); await sleep(200); const k2 = await at(); { await click('[data-ghc="kpic"]'); await sleep(200); ok(k2 === await at(), 'K1 사진에서도 단추 자리가 그대로예요'); } ok(k1 === k2 && k1.includes('kfilm'), 'K2 영상과 2D에서 단추 자리가 그대로예요: ' + k1); await shot('film-flat.png'); await click('[data-ghc="kfilm"]'); await sleep(300); await shot('film.png'); }
   else ok(false, 'K0 영상 재생 ' + (await see()).kind);
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), click('[data-ghc="save"]')]); await sleep(500);
   ok(dl && /^Yagobi_.*\.mp4$/.test(dl.suggestedFilename()) && await p.evaluate(() => { const t = [...document.querySelectorAll('#toasts .toast')].find(x => /골 영상을 저장했어요/.test(x.textContent)); if (!t) return false; const r = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), 'K3 저장하면 파일이 생기고, 저장했다는 말이 창 위에 보여요: ' + (dl && dl.suggestedFilename())); await shot('saved.png'); await p.keyboard.press('Escape');
@@ -128,11 +132,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; co
   // 48' on the clock is 45+3 in FM's report: the same words on the card, under the match and in the window.
   const late = await p.evaluate(async () => {
     const d = YG.state.data, c = YG.cleanName(d.club), k = YG.careerKey(d, 'matches'), M = YG.loadJson(k, {}), on = '2028-10-17';
-    YG.saveJson(k, { ...M, list: [{ id: on, date: on, home: c, away: '늦은팀', hs: 2, as: 0, mineHome: true, comp: '프리미어 리그', stage: '', ev: [{ t: 45, tx: '45+3', k: 'goal', home: true, who: S[1], sc: '1-0' }, { t: 48, tx: '48', k: 'goal', home: true, who: S[2], sc: '2-0' }] }, ...M.list] });
+    YG.saveJson(k, { ...M, list: [{ id: on, date: on, home: c, away: '늦은팀', hs: 2, as: 0, mineHome: true, comp: '별빛 리그', stage: '', ev: [{ t: 45, tx: '45+3', k: 'goal', home: true, who: S[1], sc: '1-0' }, { t: 48, tx: '48', k: 'goal', home: true, who: S[2], sc: '2-0' }] }, ...M.list] });
     const one = (i, hs, w) => ({ n: 'late' + i + '.jpg', d: on, side: 'h', t: '48', hs, as: 0, h: c, a: '늦은팀', ...(w ? { w } : {}) }); YG.saveJson(YG.careerKey(d, 'gshot'), [one(0, 1, sur(1)), one(1, 2)]);
     const G = YG.mods.goalbook, h = document.createElement('div'); h.innerHTML = G.thumbs(d, on, null); YG.mods.goalhall.open(d); await new Promise(r => setTimeout(r, 500));
     return { card: [...h.querySelectorAll('b')].map(x => x.textContent), rows: [...document.querySelectorAll('.gh-i b')].map(x => x.textContent) };
   });
   ok(late.card[0].startsWith('45+3′') && late.card[1].startsWith('48′') && late.rows.some(t => t.startsWith('45+3′')) && late.rows.some(t => t.startsWith('48′')), 'T9 추가 시간은 어디서나 45+3′: ' + JSON.stringify(late));
-  console.log(pass + '/' + n); await b.close(); srv.kill(); process.exit(pass === n ? 0 : 1);
-})().catch(e => { console.log('💥', e); process.exit(2); });
+  console.log(pass + '/' + n); process.exitCode = pass === n ? 0 : 1;
+}, { timeout: 140000 }).catch(e => { console.error(e); process.exitCode = 2; });

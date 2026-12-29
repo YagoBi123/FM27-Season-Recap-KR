@@ -1,17 +1,14 @@
 // dqb2-v1 (jacob 12-12 "Abc조합 잘해서 넣어바 다", B 큰 후원 순간): a big gift shines once, the 따라 쏘기 after it is ONE growing line,
-// the BJ thanks it with its number, 비서 reads it in the fixed slot (~12 s). usage: node dqb2_test.js <live dir> [port] [shot file]
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
-const LIVE = process.argv[2], PORT = +(process.argv[3] || 27471), SHOT = process.argv[4] || '', RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'dqb2-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 4, start: 1, date: '2027-10-20' }));
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
-  const bye = c => { try { srv.kill(); } catch (e) { } process.exit(c); };
-  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(), errs = [];
+// the BJ thanks it with its number, 비서 reads it in the fixed slot (~12 s). usage: node dqb2_test.js <live dir> [legacy port, ignored] [shot file]
+const { withCase } = require('./r2_mock.cjs');
+const SHOT = process.argv[4] || '';
+withCase(process.argv[2], async ({ browser:b, ctl:send, url:origin }) => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
+  send({ mode: 'live', t0: Date.now() / 1000, speed: 4, start: 1, date: '2027-10-20' });
+  const errs = [];
   const p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: SHOT ? 2 : 1 }); p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.fcdonlook', 'row'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.lcol2', 'chat'); } catch (e) { } });
-  await p.goto('http://127.0.0.1:' + PORT + '/');
+  await p.goto(origin + '/');
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); });
   await p.waitForSelector('.card.fc[data-fc]', { timeout: 30000 }).catch(() => { });
@@ -22,8 +19,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
     C.q.push({ at: now, don: 3000000, who: r[0], tpl: '10경기 무패 이대로 간다', x: {}, dsit: 'kick' }); C.q.sort((a, b) => a.at - b.at); return r.map(w => w.nick).slice(0, 5); });
   await sleep(1400);
   const s1 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), bk = document.querySelector('.card.fc .fc-rows .fc-m.dqb'), pin = document.querySelector('.card.fc .fc-pxpin .dqread');
-    return { blk: bk ? bk.className : '', head: bk ? bk.querySelector('.fc-dh').textContent : '', pin: pin ? pin.textContent : '', anim: bk ? getComputedStyle(bk, '::after').animationName : '' }; });
-  ok('B1', /dqsh/.test(s1.blk) && /dqr5/.test(s1.blk) && /👑/.test(s1.head) && /🪙 \d/.test(s1.head) && s1.anim === 'dqsh', '큰 블록 한 번 반짝 · 👑 · 숫자: ' + s1.blk + ' | ' + s1.head + ' | anim ' + s1.anim);
+    return { blk: bk ? bk.className : '', head: bk ? bk.querySelector('.fc-dh .fc-tg').textContent : '', amount: bk ? bk.querySelector('.fc-db .fc-da').textContent : '', pin: pin ? pin.textContent : '', anim: bk ? getComputedStyle(bk, '::after').animationName : '' }; });
+  ok('B1', /dqsh/.test(s1.blk) && /dqr5/.test(s1.blk) && s1.head === '레전드 후원' && /^\d[\d,]*Y$/.test(s1.amount) && s1.pin.includes('🪙 '+s1.amount.slice(0,-1)+',') && s1.anim === 'dqsh', '큰 블록 한 번 반짝 · 레전드 후원 · 숫자: ' + s1.blk + ' | ' + s1.head + ' ' + s1.amount + ' | anim ' + s1.anim);
   ok('B2', /📌 비서 · .+님 레전드 후원 🪙 \d[\d,]* , ?"10경기 무패 이대로 간다"|📌 비서 · .+님 레전드 후원 🪙 [\d,]+, "10경기 무패 이대로 간다"/.test(s1.pin), '비서가 위 칸에서 읽어 줌: ' + s1.pin);
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.dqAt = Date.now(); C.q = C.q.filter(x => !x.don || x.chain); });   /* no room gift in between for this check */
   /* the room's own kick-off gifts close the 묶음 by design; keep them out while we check it */
@@ -46,5 +43,5 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const s3 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { rel: C.dqRel, pin: !!document.querySelector('.card.fc .fc-pxpin .dqread') }; });
   await p.evaluate(() => clearInterval(window.__dqHold)); ok('B5', (!s3.rel || Date.now() - s3.rel.t0 >= 16000) && !s3.pin, '16초 지나면 묶음 끝 · 비서 읽기 12초 뒤 사라짐 ' + JSON.stringify(s3));
   ok('Z', !errs.length, 'JS 에러 ' + errs.length + (errs.length ? ': ' + errs.slice(0, 2).join(' / ') : ''));
-  await b.close(); console.log((pass === n ? '✅' : '❌') + ' dqb2 ' + pass + '/' + n); bye(pass === n ? 0 : 1);
-})();
+  console.log((pass === n ? '✅' : '❌') + ' dqb2 ' + pass + '/' + n); process.exitCode = pass === n ? 0 : 1;
+}).catch(e => { console.error(e); process.exitCode = 2; });

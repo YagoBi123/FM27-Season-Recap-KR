@@ -23,6 +23,12 @@ var CSS = '.tw-box.twx{width:min(1180px,100%);padding:0;overflow-x:hidden;word-b
   + '.twx-q{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:9px 0 0;font-size:13px;color:var(--muted)}.twx-q u{width:4px;height:14px;background:var(--acc)}.twx-q i{width:20px;height:9px;background:#94a3b8;border-radius:2px;margin-left:6px}'
   + '.twx.live .twx-w{grid-template-columns:40px minmax(0,1.15fr) minmax(0,1.2fr) 80px minmax(110px,1.15fr) 104px 68px 92px}'
   + '.twx.nov .twx-r,.twx.nov .rh,.twx.nov .vl,.twx.nov .g{display:none}.twx.nov .twx-w,.twx.nov.live .twx-w{grid-template-columns:40px minmax(0,1.15fr) minmax(0,1fr) 104px 92px 118px}'
+  + '.tw-box.twx.single{width:min(852px,100%)}.twx-ov.pf-on>.tw-box.twx.single.pf.pf-fix>.tw-x{margin:8px 8px 0 0}.tw-box.twx.single.nov{width:min(702px,100%)}'
+  + '.twx.single .twx-h{gap:12px;padding:12px 50px 12px 16px}.twx.single .twx-s{width:68px;height:68px}.twx.single .twx-s b{font-size:27px}.twx.single .twx-t{min-width:0;overflow-wrap:anywhere}.twx.single .twx-t h2{font-size:20px}'
+  + '.twx.single .twx-k{margin-top:0}.twx.single .twx-k span{padding:0 10px}.twx.single .twx-k b{font-size:18px}.twx.single .twx-b{padding:2px 16px 14px}.twx.single .twx-o{gap:8px}.twx.single .twx-o>div{padding:8px 10px;overflow-wrap:anywhere}'
+  + '@media(min-width:821px){.twx.single .twx-w{column-gap:8px;grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) 68px minmax(65px,.9fr) 94px 60px 80px 108px}.twx.single.live .twx-w{grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) 68px minmax(65px,.9fr) 94px 60px 80px}'
+  + '.twx.single.nov .twx-w{grid-template-columns:40px minmax(0,1.15fr) minmax(0,1fr) 76px 86px 108px}.twx.single.nov.live .twx-w{grid-template-columns:40px minmax(0,1.15fr) minmax(0,1fr) 76px 86px}.twx.single:not(.nov) .twx-r,.twx.single:not(.nov) .rh{display:block}}'
+  + '@media(max-width:640px){.twx.single .twx-k{flex-basis:100%}.twx.single .twx-h{gap:8px 12px}.twx.single .twx-t h2{font-size:18px}.twx.single .twx-k span{display:flex;align-items:center;gap:6px}.twx.single .twx-k b{font-size:16px}}'
   + '@media(max-width:1060px){.twx .twx-r,.twx .rh{display:none}.twx .twx-w{grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) 84px 104px 68px 92px 118px}.twx.live .twx-w{grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) 84px 104px 68px 92px}.twx-h{flex-wrap:wrap}.twx-t{min-width:300px}.twx-k{margin-top:0}.twx-k span:first-child{border:0;padding-left:0}}'
   + '@media(max-width:820px){.twx.nov .twx-w,.twx.nov.live .twx-w{grid-template-columns:40px minmax(0,1fr) auto auto}.twx .twx-w.th,.twx .twx-w .vl{display:none}.twx .twx-w,.twx.live .twx-w{grid-template-columns:40px minmax(0,1fr) auto auto;gap:4px 10px}.twx .twx-w>:first-child{grid-row:1/3}.twx .twx-l{grid-area:2/2}.twx .twx-w>b.r:not(.g){grid-area:1/3}.twx .twx-w>b.g{grid-area:1/4}.twx .twx-e{grid-area:2/3/3/5;justify-self:end}.twx .twx-v{grid-area:3/2/4/5}.twx-o,.twx-o.n2{grid-template-columns:minmax(0,1fr)}}';
 
@@ -110,7 +116,8 @@ function open(d, r) {
   css();
   var was = document.querySelector('.tw-ov'); if (was) { if (typeof was._ygCloseAi === 'function') was._ygCloseAi(); else was.remove(); }
   var ov = document.createElement('div'); ov.className = 'tw-ov twx-ov';
-  ov.innerHTML = '<div class="tw-box twx' + (r.live ? ' live' : '') + ((r.buys || []).length + (r.sells || []).length > 12 ? ' many' : '') + ((r.buys || []).concat(r.sells || []).some(function (x) { return x.mid; }) ? '' : ' nov') + '" role="dialog" aria-label="이적시장 결산">' + html(d, r) + '</div>';
+  var count = (r.buys || []).length + (r.sells || []).length;
+  ov.innerHTML = '<div class="tw-box twx' + (r.live ? ' live' : '') + (count === 1 ? ' single' : count > 12 ? ' many' : '') + ((r.buys || []).concat(r.sells || []).some(function (x) { return x.mid; }) ? '' : ' nov') + '" role="dialog" aria-label="이적시장 결산">' + html(d, r) + '</div>';
   document.body.appendChild(ov);
   var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);

@@ -294,18 +294,27 @@
   }
   // The frames in turn, unpacked a few ahead: next() puts one more on r.c, false while it is still on its way.
   function reel(f) {
-    var size = f.w * f.h * 4, c = document.createElement('canvas'), g, from = new Response(f.pack).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader(), px = new ImageData(f.w, f.h), at = 0, ready = [], held = 0, busy = false, r = { n: -1, c: c };
+    if (![f.w, f.h, f.n].every(function (v) { return Number.isSafeInteger(v) && v > 0; }) || !Number.isFinite(f.rate) || f.rate <= 0) throw Error('damaged goalbar');
+    var size = f.w * f.h * 4, c = document.createElement('canvas'), g, from = new Response(f.pack).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader(), px = new ImageData(f.w, f.h), at = 0, ready = [], held = 0, busy = false, r = { n: -1, c: c, ended: false };
     c.width = f.w; c.height = f.h; g = c.getContext('2d');
     function fill() {
-      if (busy || held > size * 4) return; busy = true;
-      r.more = from.read().then(function (v) { busy = false; if (v.done) { held = Infinity; return; } ready.push(v.value); held += v.value.length; if (held < size) return fill() || r.more; fill(); }, function () { held = Infinity; });
+      if (r.ended || busy || held > size * 4) return;
+      busy = true;
+      r.more = from.read().then(function (v) {
+        busy = false;
+        // Keep the real byte count at EOF. Complete buffered frames are still playable.
+        if (v.done || r.ended) { r.ended = true; return; }
+        ready.push(v.value); held += v.value.length;
+        fill();
+        if (held < size) return r.more;
+      }, function () { busy = false; r.ended = true; });
     }
     r.next = function () {
       if (held < size) { fill(); return false; }
       while (at < size) { var top = ready[0]; if (!top) return false; var m = Math.min(top.length, size - at); px.data.set(m < top.length ? top.subarray(0, m) : top, at); at += m; held -= m; if (m < top.length) ready[0] = top.subarray(m); else ready.shift(); }
       at = 0; r.n++; g.putImageData(px, 0, 0); fill(); return true;
     };
-    r.stop = function () { held = Infinity; ready = []; from.cancel().catch(function () { }); };
+    r.stop = function () { r.ended = true; held = 0; ready = []; from.cancel().catch(function () { }); };
     return r;
   }
   function playBar(canvas, id, o, row) {
@@ -318,11 +327,18 @@
         var c = f.crests[roll.n] || []; for (var i = 0; i < 2; i++) { var img = o.crest && o.crest[i], d = c[i * 4 + 2]; if (img && c[i * 4 + 3] > .01) { g.globalAlpha = c[i * 4 + 3]; g.drawImage(img, c[i * 4] - d / 2, c[i * 4 + 1] - d / 2, d, d); g.globalAlpha = 1; } }
         if (pair) drawPair(g, pair, t - late, still ? 99 : total - late);
       }
-      function first() { return roll.next() ? null : roll.more.then(first); }
+      function first() {
+        if (roll.next()) return;
+        if (roll.ended) { roll.stop(); throw Error('damaged goalbar ' + id); }
+        return roll.more.then(first);
+      }
       function step(now) {
         if (dead || !canvas.isConnected) { roll.stop(); return; }
         t0 = t0 || now; var t = (now - t0) / 1000, want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
-        while (roll.n < want && roll.next()) moved = true;
+        while (roll.n < want) {
+          if (!roll.next()) { if (roll.ended) { roll.stop(); return; } break; }
+          moved = true;
+        }
         if (moved) show(roll.n / f.rate);
         if (t < total) return void requestAnimationFrame(step);
         roll.stop(); if (o.loop) { roll = reel(f); t0 = 0; requestAnimationFrame(step); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); canvas.dispatchEvent(new Event('goalfxend')); }

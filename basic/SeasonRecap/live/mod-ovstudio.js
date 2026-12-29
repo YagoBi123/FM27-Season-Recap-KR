@@ -35,7 +35,7 @@
     if (!isOn(v, k)) return k === 'mo' && !get('yagobi.moments') ? '상점에서 골라요' : '꺼짐';
     var r = timeRow(k), t = r ? C.timeOf(v, r) + '초' : '';
     if (k === 'on') return chatAt();
-    if (k === 'board') return field(v, 'pieces.board.gsq', false) ? '큰 순간만' : t + '마다 바뀜';
+    if (k === 'board') return field(v, 'pieces.board.gsq', field(v, 'pieces.info.gsq', false)) ? '큰 순간만' : t + '마다 바뀜';
     if (k === 'goal') return goalName(v) + (t ? ' · ' + t : '');
     if (own(C.REC, k)) return C.recAt(v, k) === 'chat' ? '채팅 위' : 'FM 안에 따로';
     if (k === 'cast') return C.castOn(v).length + '개 켜짐';
@@ -231,12 +231,12 @@
         sec('채팅 줄', '', c.cur('ovn') === '2' ? '<p>최근 두 줄만 보여요.</p>' : opt('ovn', C.DET.on[1][1][2])) + sec('투명도', c.cur('op') === '1' ? '유리처럼' : c.cur('op') + '% · 연할수록 FM 화면이 비쳐요', opt('op', C.DET.all[1][0][2])) + sec('보이는 때', '', opt('when', C.DET.all[1][1][2])) +
         '<div class="ovs-more2">' + go('chat', '비서 사진과 말투, 조건 알림 ›') + '</div>';
     } else if (k === 'board') {
-      var keep = C.stageGet('yagobi.board.keep') === 'on', sq = field(v, 'pieces.board.gsq', false) === true;
+      var keep = C.stageGet('yagobi.board.keep') === 'on', old = function (n, d) { return field(v, 'pieces.board.' + n, field(v, 'pieces.info.' + n, d)); }, sq = old('gsq', false) === true;   // board-old-v1: as FM reads it
       h = time(v, k) + where(v, k) +
         sec('보이는 때', '', seg([['', '새 소식 때만'], ['on', '계속 켜 두기']], keep ? 'on' : '', function (x) { return 'data-ovkkeep="' + x + '"'; })) +
         '<section class="ovs-fl">' + flip('큰 순간만 보기', '골과 퇴장 때만 나와요', 'data-ovkboard="gsq" data-v="' + (sq ? 0 : 1) + '"', sq, no) +
-        flip('골 · 퇴장 띠', '그때 6초 동안 나와요', toggle('pieces.board.gstrip', field(v, 'pieces.board.gstrip', true)), field(v, 'pieces.board.gstrip', true), no) +
-        flip('실시간 순위표', '정보판이 순위표도 보여줘요', toggle('pieces.board.table', field(v, 'pieces.board.table', true)), field(v, 'pieces.board.table', true), no) + '</section>' +
+        flip('골 · 퇴장 띠', '그때 6초 동안 나와요', toggle('pieces.board.gstrip', old('gstrip', true)), old('gstrip', true), no) +
+        flip('실시간 순위표', '정보판이 순위표도 보여줘요', toggle('pieces.board.table', old('table', true)), old('table', true), no) + '</section>' +
         sec('정보판 카드', '', '<div class="ovs-fl">' + boardCardRows(v).map(function (r) { return flip(r[1], r[2], r[4], r[3], r[7]); }).join('') + '</div>') + dodge(v);
     } else if (k === 'cap') {
       var web = C.side(v, 'cap') === 'web', only = C.side(v, 'cap') !== C.side(v, 'board'), chat = web && C.stageGet('yagobi.stage.cap') === 'chat', now = chat ? 'chat' : C.capOne(v) ? 'one' : C.capSplit(v) ? 'solo' : 'board';
@@ -349,7 +349,7 @@
     all = false;
     body = '<div class="ovs-m"><div class="ovs-l">' + picture(v) + '<div class="ovs-cs">' + MAIN.map(function (k) { return chip(v, k); }).join('') + '</div>' +
       '<button type="button" class="ovs-f" data-ovsrare="1" aria-expanded="' + open + '"><span><b>가끔 쓰는 것</b> · 승리 장면, 교체 카드, 승부차기, 경기 카드, 짧은 알림</span><em>' + (open ? '접기 ▴' : '펼치기 ▾') + '</em></button>' + (open ? '<div class="ovs-cs">' + RARE.map(function (k) { return chip(v, k); }).join('') + '</div>' : '') +
-      '<div class="ovs-rs"><span>옮긴 자리와 바꾼 크기, 시간이 마음에 안 들면 한 번에 되돌려요.</span><button type="button" class="ovs-b" data-ovsfirst="1"' + (no ? ' disabled' : '') + ' title="켜고 끈 것과 시간, 자리, 크기를 처음으로 돌려요. 산 모양은 그대로예요">처음 값으로</button></div></div><aside class="ovs-r">' + panel(v) + '</aside></div>';
+      '<div class="ovs-rs"><span>표시 항목·시간·투명도·골 크기를 초기화해요. 정보판 크기와 직접 옮긴 자리는 유지해요.</span><button type="button" class="ovs-b" data-ovsfirst="1"' + (no ? ' disabled' : '') + ' title="표시 항목과 시간, 투명도, 미리 정한 자리와 골·카드 크기를 처음으로 돌려요. 직접 옮긴 자리와 정보판 크기, 산 모양은 그대로예요.">처음 값으로</button></div></div><aside class="ovs-r">' + panel(v) + '</aside></div>';
     return head + body;
   }
 
@@ -398,14 +398,17 @@
     s.ls.forEach(function (r) { if (r[0] === 'yagobi.ovckprev') C.store(r[0], r[1] == null ? null : JSON.parse(r[1])); });
     if (C.canFm()) { var op = {}; if (s.put.length) op.put = s.put; if (s.z) op.goalSize = s.z; if (s.see) op.see = s.see; if (op.put || op.goalSize || op.see) { C.schedule(op, true); C.timeMirror(C.current()); } }
   }
-  function first() {   // on/off, times, places and sizes as on the first day; looks that were bought stay on
+  function first() {   // Only reset fields that snap() and back() can restore.
     var v = C.current(), o = C.S;
     if (C.preOf(v) !== 'std') { var b = document.createElement('i'); b.setAttribute('data-ovkpre', 'std'); C.act(b); }
     var tm = {}, f = []; C.TIMES.forEach(function (r) { tm[r[0]] = null; });
-    ['scorer.place', 'scorer.place7', 'scorer.scale', 'scorer.season', 'info.place', 'mcard.place', 'notice.place', 'notice.kinds', 'subcard.theirs', 'board.gsq', 'board.gstrip', 'board.table', 'pp.scale', 'pp.alpha', 'pp.sort', 'pp.tired', 'pp.team', 'pp.hurt', 'pp.cards', 'pp.bench'].forEach(function (k) { f.push(['pieces.' + k, undefined]); });
-    o.gz = 100; var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
-    C.schedule({ put: f, time: tm, mo: { castless: '', castslow: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true, see: whole }, true);
-    C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op'].concat(cardKeys));
+    ['scorer.place', 'scorer.place7', 'scorer.scale', 'scorer.season', 'info.place', 'mcard.place', 'notice.place', 'notice.kinds', 'subcard.theirs', 'board.gsq', 'board.gstrip', 'board.table', 'pp.scale', 'pp.alpha', 'pp.sort', 'pp.tired', 'pp.team', 'pp.hurt', 'pp.cards', 'pp.bench'].forEach(function (k) { f.push(['pieces.' + k, /^board/.test(k) && field(v, 'pieces.info.' + k.slice(6), null) != null ? k !== 'board.gsq' : undefined]); });   // board-old-v1: an old value under info would show through
+    var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
+    var op = { put: f, time: tm, mo: { castless: '', castslow: '', mooff: '', mosize: 'm' }, see: whole };
+    // goalReset also forgets a drag. Only the GOAL size has a matching setter in FM.
+    if (C.goalZoom() !== 100) { o.gz = 100; op.goalSize = 100; }
+    C.schedule(op, true);
+    C.timeMirror(C.current()); C.stageDel(['yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op'].concat(cardKeys));
   }
   function toShop(key) { var c = key.split('.')[0]; C.close(); try { Y.shop.open(key.indexOf('.') > 0 ? key : c); } catch (e) { } }
   function toSet(k) { C.close(); try { Y.openSettings(k === 'fm' ? 'infmset' : 'match'); } catch (e) { } }

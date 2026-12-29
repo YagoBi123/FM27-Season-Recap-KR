@@ -18,7 +18,7 @@ const Y = {
   seasonGrowth: () => first && {first, full:true, since:'2027-07-01'}, faceHtml: () => '<img alt="">',
   mcFlow: (r,pts) => { assert.equal(pts, r.pts); flowCalls++; return '<svg id="original-flow"></svg>'; }
 };
-const document = {addEventListener(){}, getElementById(){return null;}, createElement(){return {};}, head:{appendChild(){}}};
+const document = {documentElement:{dataset:{uiskin:'skin'}},addEventListener(){}, getElementById(){return null;}, createElement(){return {};}, head:{appendChild(){}}};
 const ctx = vm.createContext({YG:Y,document,console, YG_COH:()=>Y, YG_CT:()=>({lgTier:e=>e.score>=300? [300,'legend']:null})});
 ctx.window = ctx;
 const names = ['esc','num','rtChip','rtClass','careerKey','parseMoney','monthMvp','radarSvg','pdRankLabel'];
@@ -33,7 +33,7 @@ vm.runInContext('var NUMF={};\n' + app.match(/  var statNames = [^\n]+/)[0] + '\
 for (const f of ['mod-cohist.js','mod-tale.js','mod-viz.js','mod-chron.js','mod-dash.js'])
   vm.runInContext(read(f),ctx,{filename:f});
 const A = Y.dash;
-const club='Bradford', season='2027/28', prev='2026/27', date='2027-09-01';
+const club='Bluebell', season='2027/28', prev='2026/27', date='2027-09-01';
 const p={id:9, name:'Swan', number:9, pos:'ST', apps:10, starts:8, rating:7.25, goals:6, assists:2,
   contract:'2029-06-30', joined:'2026-07-01', stats:[60,71,54,62,43,58], value:'£1.2M – £2.4M'};
 const d={club,career:'Test|club',season,gameDate:date,squad:[p],status:{played:3,remaining:35,position:2},recent:[],next:[]};
@@ -70,9 +70,9 @@ test('keeper radar, first seen vs team, loaned contract and escaping',()=>{
 });
 test('12 recent appearances and one annotation per sampled week',()=>{
   storage.set(key,{9:[['2027-08-24',1e6],['2027-08-31',2e6]]});
-  perf=Array.from({length:16},(_,i)=>({date:'2027-08-'+(31-i),opp:'Birmingham',res:'WDL'[i%3],ps:[{id:9,n:p.name,r:7.1,g:i<2?3:0}]}));
+  perf=Array.from({length:16},(_,i)=>({date:'2027-08-'+(31-i),opp:'Winterwood',res:'WDL'[i%3],ps:[{id:9,n:p.name,r:7.1,g:i<2?3:0}]}));
   const h=A.profile(d,p); assert.equal(hits(h,/data-res=/g),12); assert.equal(hits(h,/data-event=/g),1);
-  assert.match(h,/BIR/); assert.match(h,/해트트릭/);
+  assert.match(h,/WIN/); assert.match(h,/해트트릭/);
 });
 const record=(y,i,win)=>({date:y+'-08-'+(10+i),club,season:y===2027?season:prev,comp:'League One',lg:true,opp:'Club'+i,
   gf:win?2:0,ga:win?0:1,res:win?'W':'L'});
@@ -148,7 +148,7 @@ test('live gate blocks rendering, storage and PNG for both synchronous and late 
 test('no new polling, no eager script tag, park family and archive entry points',()=>{
   assert.doesNotMatch(read('mod-dash.js'),/\b(?:setInterval|setTimeout|requestAnimationFrame|MutationObserver|ResizeObserver|fetch)\s*\(/);
   assert.match(read('mod-park.js'),/var FAM = .*'pval'/);assert.match(app,/state\.mcAn/);
-  assert.match(app,/x\.first = e\.f/);assert.match(app,/modPiece\('dash', 'review'/);
+  assert.match(app,/x\.first = e\.f/);assert.match(read('mod-seasonpages.js'),/modPiece\('dash','review',\[safe,pk\.mvp\]\)/);
   assert.match(read('app.css'),/#drawer\.dp-wide #drawerCard.*92vw.*1180px/);
   assert.doesNotMatch(read('index.html'),/src=["'][^"']*mod-dash\.js/);
 });
