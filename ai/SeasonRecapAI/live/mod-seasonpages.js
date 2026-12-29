@@ -341,9 +341,15 @@
   // An extra panel belongs to its original chapter. It stands outside '원래 기록 펼치기', so a folded chapter still shows it.
   // [chapter, module, the module it reads]. Every one has html(S). The saved picture puts them in with the same dress (mod-recapshot.js).
   const rvExtraList=[['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['club','fcwords','clubgoal']];
+  // The usual look paints some chapters dark even in a light theme: there the app's dark ink would vanish.
+  function rvNightDress(el){
+    const lum=s=>{const m=String(s).match(/[\d.]+/g);return m&&(m[3]==null||+m[3]>.6)?(+m[0]*3+ +m[1]*6+ +m[2])/10:null;};
+    let bg=null;for(let q=el&&el.parentElement;q&&bg==null;q=q.parentElement)bg=lum(getComputedStyle(q).backgroundColor);
+    return bg!=null&&bg<70&&lum(getComputedStyle(el).color)<110?['#17191b','#f5f5f7']:null;
+  }
   // The other looks have no panel of their own here, and the app's text colour is not theirs.
   function rvDress(L,id){
-    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff']}[id];
+    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff']}[id]||rvNightDress(L[0]);
     if(c)for(const e of L){e.style.cssText+=';background:'+c[0]+';color:'+c[1]+';border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #8a8f9a38;padding:'+(e.querySelector('header')?'16px 10px 6px':'16px 22px')+';';
       e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
   }

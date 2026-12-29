@@ -172,7 +172,7 @@
       for(const [key,x] of birth){
         if(L.some(w=>w.key===key))continue;
         const choices=bank[x.kind],tpl=choices[hash(k+key)%choices.length];
-        const nick=short(x.name.split(/\s+/).pop(),4);
+        const nick=short(x.name.split(/\s+/).pop(),12);   // a surname is never cut in the middle
         L.push({...x,key,text:tpl.replace('%',()=>nick),day:t,opp:h?r.away:r.home,
           hits:1,age:0,last:k,forgotten:squad.size>=11 && !squad.has(x.name)});
       }
@@ -184,17 +184,17 @@
   function table(d){
     const L=build(d,Y.mcStore(d)?.list);
     if(!L.length)return '';
-    return '<section style="font-size:14px;line-height:1.65;overflow-wrap:anywhere;padding:15px 12px;text-align:left"><strong style="font-size:17px">유행어 사전</strong>'+
+    return '<details data-fc-life="w" style="font-size:14px;line-height:1.65;overflow-wrap:anywhere;padding:11px 12px;text-align:left"><summary style="cursor:pointer;font-size:15px"><strong>유행어 사전</strong> · '+L.length+'개</summary>'+
       L.map(w=>'<div style="padding:11px 0;border-bottom:1px solid #8295ab50"><div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center">'+
         '<b style="flex:1 1 120px;font-size:16px">'+E(w.text)+'</b><span style="font-size:13px;border-radius:6px;padding:1px 9px;background:'+
         (w.forgotten?'#8896a626':w.age>=8?'#d5a02f2b':'#13b68d2b')+'">'+(w.forgotten?'잊힘':w.age>=8?'가끔':'한창')+'</span>'+
-        '<span>'+w.hits+'경기</span></div><div style="font-size:13px;opacity:.88">'+E(w.day)+' · '+E(w.opp)+'전 · '+E(w.name)+' · '+labels[w.kind]+'</div></div>').join('')+'</section>';
+        '<span>'+w.hits+'경기</span></div><div style="font-size:13px;opacity:.88">'+E(w.day)+' · '+E(w.opp)+'전 · '+E(w.name)+' · '+labels[w.kind]+'</div></div>').join('')+'</details>';
   }
   function recap(d){
     if(!Y.reviewFinal(d) || Y.loadJson('yagobi.fanchat',{})?.words===false)return '';
     const w=build(d,Y.mcStore(d)?.list).sort((a,b)=>b.hits-a.hits||a.age-b.age)[0];
     return w?'<section class="da-box" data-yg-extra="fcwords" style="padding:18px;font-size:15px;line-height:1.6;overflow-wrap:anywhere"><strong>올해의 유행어</strong><div style="font-size:22px;font-weight:750">“'+E(w.text)+'”</div>'+
-      E(w.day)+' '+E(w.opp)+'전에서 나온 말이에요. '+E(w.name)+' · '+labels[w.kind]+' · '+w.hits+'경기</section>':'';
+      +w.day.slice(5,7)+'월 '+ +w.day.slice(8)+'일 '+E(w.opp)+'전에서 나온 말이에요. '+E(w.name)+' · '+labels[w.kind]+(w.hits>1?' · 그 뒤로 '+w.hits+'경기에서 들렸어요':'')+'</section>':'';
   }
   function speak(d,C,s,FC,people) {
     const P=C.prev;

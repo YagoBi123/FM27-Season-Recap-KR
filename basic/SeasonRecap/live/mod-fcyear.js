@@ -17,9 +17,9 @@
     const y=year(d,f.since);
     return y<=parseInt(d.season)?y:0;
   }
-  function badge(d,w,FC,C){
+  function badge(d,w,FC,C,all){   // in the chat only from an earlier season: a first season would mark every line
     const y=group(d,w,FC,C);
-    return y?'<i class="fc-bd" style="font-size:13px;line-height:1.35;white-space:nowrap;color:inherit;background:#669cca36;padding:1px 5px;border-radius:5px" title="'+y+'시즌에 처음 왔어요">'+tag(y)+'</i>':'';
+    return y && (all || y<parseInt(d.season))?'<i class="fc-bd" style="font-size:13px;line-height:1.35;white-space:nowrap;color:inherit;background:#669cca36;padding:1px 5px;border-radius:5px" title="'+y+'시즌에 처음 왔어요">'+tag(y)+'</i>':'';
   }
   function cohorts(d,FC,C,people){
     const g=new Map();
@@ -40,13 +40,13 @@
     const rows=cohorts(d,FC,C);
     if(!rows.length)return '';
     const max=Math.max(...rows.map(r=>r.members.length));
-    return '<section style="padding:14px 12px;font-size:14px;line-height:1.65;overflow-wrap:anywhere;text-align:left">'+
-      '<strong style="font-size:17px">팬 학번</strong><div style="font-size:13px;opacity:.85">처음 함께한 시즌으로 나눴어요.</div>'+
+    return '<details data-fc-life="y" style="padding:11px 12px;font-size:14px;line-height:1.65;overflow-wrap:anywhere;text-align:left">'+
+      '<summary style="cursor:pointer;font-size:15px"><strong>팬 학번</strong> · '+tag(rows[0].y)+(rows.length>1?'부터 '+tag(rows.at(-1).y)+'까지':'')+'</summary><div style="font-size:13px;opacity:.85">처음 함께한 시즌으로 나눴어요.</div>'+
       rows.map(({y,up,fresh,members},i)=>'<div style="padding-top:14px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+
-        badge(d,members[0],FC,C)+'<b>'+members.length+'명</b><span style="margin-left:auto;font-size:13px">'+
+        badge(d,members[0],FC,C,1)+'<b>'+members.length+'명</b><span style="margin-left:auto;font-size:13px">'+
         (up?'승격한 해':fresh?'올해부터':!i?'첫 학번':'')+'</span></div>'+
         '<div style="height:5px;margin:7px 0;border-radius:3px;background:#7b8ea42b"><div style="border-radius:3px;height:100%;width:'+100*members.length/max+'%;background:'+(fresh?'#19afa1':'#6d94d1')+'"></div></div>'+
-        '<div style="font-size:13px">'+members.slice(0,5).map(w=>E(w.nick)).join(' · ')+(members.length>5?' 외 '+(members.length-5)+'명':'')+'</div></div>').join('')+'</section>';
+        '<div style="font-size:13px">'+members.slice(0,5).map(w=>E(w.nick)).join(' · ')+(members.length>5?' 외 '+(members.length-5)+'명':'')+'</div></div>').join('')+'</details>';
   }
   function speak(d,C,s,FC,people) {
     if(!C?.prev || C.over || C.so || C.spW || C.prev.yearTalk || C.ccNick || !s?.scoreOK || s.min<12 || s.min>73 || s.so || s.done || !people?.length)return [];

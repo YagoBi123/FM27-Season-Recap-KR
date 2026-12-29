@@ -3037,7 +3037,7 @@
       badge += (f.ch || 0) >= 2 ? '<i class="cc-bd h">적중 ' + f.ch + '</i>' : fn ? '<i class="cc-bd n">#' + fn + '</i>' : (f.n || 0) >= 8 && h3 !== 2 ? '<i class="cc-bd g">' + f.n + '경기</i>' : '';
     }
     if (f && Y.mods.fcyear && (yearPair || !badge || hue(w.nick)%3===0) && cfg().year) {
-      badge=Y.mods.fcyear.badge(Y.state.data,w,FC,C)||badge;
+      badge=Y.mods.fcyear.badge(Y.state.data,w,FC,C,yearPair)||badge;
     }
     var tip = f && (tr || w.sub || lv >= 5) && Y.scTip ? ' data-mctip="' + Y.scTip((tr ? tr[0] + ' ' : '') + w.nick, [tr ? tr[1] : null, 'Lv.' + lv, f.don ? '보낸 ' + CUR.name + ' ' + wonT(f.don) : null, w.sub ? '구독 ' + w.sub + '개월' : null, '함께한 경기 ' + f.n, f.since ? '처음 온 날 ' + f.since : null, f.fav ? '최애 ' + f.fav : null].filter(Boolean).join(' · ')) + '"' : '';
     return badge + '<b class="fc-n' + (tr ? ' t-' + tr[2] : '') + '" style="--nc:' + col + '"' + tip + '>' + esc(w.nick) + '</b>';

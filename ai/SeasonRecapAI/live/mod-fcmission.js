@@ -228,14 +228,15 @@
     const games=year&&year.season===(d.season||date(C?.id).slice(0,4))?year.games:[];
     const rows=games.filter(g=>!d.gameDate||date(g.id)<=date(d.gameDate)).flatMap(g=>g.r);
     const count=rows.filter(r=>r[1]>0).length, sum=rows.reduce((n,r)=>n+number(r[1]),0);
-    return '<section style="font-size:14px;padding:14px 12px;border-radius:12px;background:#8296ad15;margin-top:12px">'+
-      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;margin-bottom:12px"><strong>올해 미션 '+rows.length+'개 중 '+count+'개 성공</strong><b>+'+coin(sum)+'코인</b></div>'+
-      Object.keys(rules).map(k=>{
+    if(!rows.length)return '';
+    return '<details data-fc-life="m" style="font-size:14px;padding:11px 12px;border-radius:12px;background:#8296ad15;margin-top:12px">'+
+      '<summary style="cursor:pointer;font-size:15px"><strong>올해 미션 '+rows.length+'개 중 '+count+'개 성공</strong> · <b>+'+coin(sum)+'코인</b></summary>'+
+      Object.keys(rules).filter(k=>rows.some(r=>r[0]===k)).map(k=>{
         const results=rows.filter(r=>r[0]===k), win=results.filter(r=>r[1]>0).length;
         return '<div style="display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;font-size:13px"><b>'+rules[k][0]+'</b>'+
           '<div style="display:flex;gap:3px;flex-wrap:wrap">'+results.map(r=>'<span title="'+(r[1]?'성공 · '+coin(r[1])+'코인':'미달성')+'" style="width:16px;height:14px;border-radius:4px;background:'+(r[1]?'#46b887':'#8296ad59')+'"></span>').join('')+'</div>'+
           '<b style="font-variant-numeric:tabular-nums">'+win+' / '+results.length+'</b></div>';
-      }).join('')+'</section>';
+      }).join('')+'</details>';
   }
   Y.mods.fcmission={tick,settle,chip,table,split};
 })();

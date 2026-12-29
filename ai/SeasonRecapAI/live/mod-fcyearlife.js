@@ -263,7 +263,7 @@
         '<div style="margin:4px 0 12px 8px">'+rows+'</div></details>';
     }
     return '<section style="padding:14px 12px;text-align:left;overflow-wrap:anywhere;font-size:14px;line-height:1.6"><strong style="font-size:17px">단골의 한 해</strong>'+
-      '<div style="font-size:13px;opacity:.85">이름을 누르면 지금까지 나눈 이야기가 보여요.</div>'+P.map(detail).join('')+
+      '<div style="font-size:13px;opacity:.85">'+(P.some(p=>p.steps.length)?'이름을 누르면 지금까지 나눈 이야기가 보여요.':'단골 '+P.length+'명이 경기 중 조용할 때 이야기를 꺼내요.')+'</div>'+P.map((p,j)=>p.steps.length?detail(p,j):'').join('')+
       old.filter(x=>x.follow).map((x,j)=>detail({nick:x.nick,k:x.k,title:'지난 시즌 · '+stories[x.k].title,
         steps:L.filter(a=>!a.ask && a.y===x.y && a.nick===x.nick && a.k===x.k).map(a=>({...a,body:line(a.k,a.i,a.end)}))},j+3)).join('')+'</section>';
   }
