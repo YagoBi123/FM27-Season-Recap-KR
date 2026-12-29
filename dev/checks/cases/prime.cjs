@@ -1,0 +1,75 @@
+// node dev/checks/cases/prime.cjs · fictional match archive, both editions.
+'use strict';
+const assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
+const {performance} = require('node:perf_hooks');
+const day = n => new Date(Date.UTC(2026,7,n+1)).toISOString().slice(0,10);
+const club = '산들 FC', d = {club,career:'산들',gameDate:day(365),season:'2027/28',squad:[{name:'김하늘',id:1},{name:'다솔',id:4}]};
+const player = (id,rating,s={}) => {
+  const n = id===4?'다솔':id===5?'<임>':'김하늘';
+  return {n,sub:!!s.sub,min:s.sub?0:90,m:{name:n,id,rating,on:s.on,...s.raw}};
+};
+const game = (i,men,o={}) => ({id:'m'+i,date:day(i),club,men,ev:null,season:i<6?'2026/27':'2027/28',opp:'단풍'+i,home:true,gf:1,ga:0,...o});
+const many = (n,cb)=>Array.from({length:n},(_,i)=>cb(i));
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+for (const ed of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
+  const live = path.resolve(__dirname,'../../..',ed,'live');
+  const read = file => fs.readFileSync(path.join(live,file),'utf8');
+  const Y = {mods:{},esc,careerKey:(_d,k)=>k,isFriendlyComp:()=>false};
+  const doc = {addEventListener(){}, getElementById:()=>({})};
+  for (const file of ['mod-recq.js','mod-prime.js']) new Function('window','document',read(file))({YG:Y},doc);
+  assert.match(read('mod-rooms.js'),/trophy@prime/);
+  assert.match(read('app.js'),/modPiece\('prime', 'html'/);
+  assert.match(read('mod-seasongrow.js'),/trophy@prime/);
+  const {build,render,html} = Y.mods.prime;
+  assert.match(render(build(d,[])),/기다리고 있어요/);
+  assert.match(render(build(d,[game(1,[])])),/점수만 남은/);
+  const short=build(d,many(7,i=>game(i,[player(1,7.3)])));
+  assert.equal(short.waiting[0].need,3);
+  assert.match(render(short),/3경기/);
+  const known=[6,7,7,7,7,7,7,7,7,7,8];
+  const z=build(d,known.map((v,i)=>game(i,[player(1,v),player(2,i===0?8:i===10?4:7),player(4,i===5?null:8,{sub:true,on:90})])));
+  assert.deepEqual(z.ranked.map(p=>p.id),[2,1]); // 7.10 earlier, one namesake already gone
+  assert.equal(z.ranked[0].best,7100);
+  assert.equal(z.ranked[0].now,false);
+  assert.equal(z.ranked[1].start,1);
+  assert.equal(z.ranked[1].end,day(10));
+  assert.equal(z.ranked[1].now,true);
+  assert.equal(z.waiting[0].need,5);
+  assert.equal(z.unrated,1);
+  assert.match(render(z),/7\.10/);
+  const broken=build(d,many(11,i=>game(i,i===5?[]:[player(1,9)])));
+  assert.equal(broken.ranked.length,0);
+  assert.equal(broken.waiting[0].need,5);
+  assert.equal(broken.unknown,1);
+  const sub=build(d,many(11,i=>game(i,[player(1,i===5?null:7,{sub:true,on:i===5?null:90}),player(4,7)])));
+  assert.equal(sub.ranked[0].id,4);
+  assert.equal(sub.ranked[0].start,0); // equal rolling sums retain the earlier stretch
+  assert.equal(sub.ranked[1].games.length,10);
+  assert.equal(sub.ranked[1].best,7000);
+  assert.equal(sub.current.length,2);
+  const gap=build(d,many(11,i=>game(i,[player(1,i===5?null:7)])));
+  assert.equal(gap.ranked.length,0);
+  const split=build(d,many(11,i=>game(i,[player(1,7)],{club:i===5?'다른 구단':club})));
+  assert.equal(split.ranked[0].games.length,10);
+  assert.equal(build({...d,gameDate:day(8)},known.map((v,i)=>game(i,[player(1,v)]))).waiting[0].need,1);
+  const escaped=render(build(d,many(10,i=>game(i,[player(5,8)],{opp:'<img onerror="x">'}))));
+  assert.doesNotMatch(escaped,/<img onerror|<임>/);
+  const noId=build(d,many(10,i=>game(i,[player(i===0?null:1,8)])));
+  assert.equal(noId.ranked[0].id,1);
+  const same=build(d,many(10,i=>game(i,i===5?[player(null,8)]:[player(1,8),player(2,8)])));
+  assert.equal(same.ranked.length,0);
+  assert.equal(same.ambiguous,1);
+  const rows=many(364,i=>game(i,many(16,j=>player(j+1,6+((i*3+j*7)%24)/10,{sub:j>10,on:j>10?76:null}))));
+  const list=rows.map(g=>({id:g.id,date:g.date,season:g.season,home:club,away:g.opp,hs:1,as:0,hMen:g.men.map(a=>a.m)}));
+  let count=0;
+  Y.mcStore=()=>({list}); Y.recordMatches=()=>{count++;return rows};
+  const t=performance.now(), page=html(d), ms=performance.now()-t;
+  assert.equal((page.match(/data-ypm-game=/g)||[]).length,60);
+  assert.equal((page.match(/ypm-bar is-top/g)||[]).length,10);
+  assert.match(page,/364경기/);
+  assert.equal(html({...d}),page);
+  assert.equal(count,1);
+  assert.match(html({...d,gameDate:day(4)}),/5경기/);
+  assert.match(html({...d,club:'다른 구단'}),/기다리고 있어요/);
+  console.log(ed,'prime OK, first rows + windows + HTML (364 x 16)',ms.toFixed(2),'ms');
+}

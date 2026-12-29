@@ -902,13 +902,17 @@ var LS = 'yagobi.outlets';
     var away = function (a, b) { var x = spot(a), y = spot(b); return a === b ? 0 : (x.l < 0 || y.l < 0 ? 3 : Math.abs(x.l - y.l)) + (x.s === y.s ? 0.2 : 0.5); };
     var pairs = function (I, O, gap) { var L = [], ui = {}, uo = {}, R = []; I.forEach(function (a, i) { O.forEach(function (b, j) { var g = gap(a, b); if (g != null) L.push([g * 2 + away(a.pos, b.pos), i, j]); }); });
       L.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) { if (ui[x[1]] || uo[x[2]]) return; ui[x[1]] = uo[x[2]] = 1; R.push([I[x[1]], O[x[2]]]); }); return R; };
+    // yn-xi-v4 (PC 12-29): the pitch puts a man who came on in the place of the starter FM's own list pairs him with (mcShapeHtml: the first eleven, then `_for`) → the same chain read backwards is exact
+    var XI = [], first = {}; try { var K = Y.mcMarkCopy(f.men).filter(Boolean), by = {}; if (K.length >= 11) { K.forEach(function (q) { if (q._for && q._for.name) by[nm(q._for.name)] = q; }); XI = K.slice(0, 11);
+      XI.forEach(function (s) { first[nm(s.name)] = 1; var c = s, n = 0; while (by[nm(c.name)] && n++ < 4) c = by[nm(c.name)]; if (c !== s) off[nm(c.name)] = Y.cleanName(s.name); }); } } catch (e) { }
+    if (!Object.keys(off).length) // no pairs in the list: the minutes, below
     // yn-xi-v1: FM can write the two sides of a change a minute or more apart; a sub who went off again leads back to the starter
     pairs(M.filter(function (m) { return m.on != null; }), M.filter(function (m) { return m.off != null; }), function (m, q) { return q === m || q.on >= m.on || Math.abs(q.off - m.on) > 5 ? null : Math.abs(q.off - m.on); })
       .sort(function (a, b) { return a[0].on - b[0].on; }).forEach(function (x) { off[nm(x[0].name)] = off[nm(x[1].name)] || Y.cleanName(x[1].name); });
     // yn-xi-v2 (PC 12-29): a match nobody followed has no minutes for the changes → the minutes played say it: a man on the pitch at the end with part of the match took the place of one whose minutes fill the rest
     var RW = f.rows || [], full = RW.reduce(function (a, x) { return Math.max(a, +x.m || 0); }, 0), here = {}, gone = {}; Object.keys(off).forEach(function (k) { gone[nm(off[k])] = 1; });
     String(h || '').replace(/<div class="mx-p[^"]*" style="[^"]+" data-pid="([^"]+)"/g, function (_, p) { here[nm(p.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'))] = 1; return _; });
-    if (full >= 85) pairs(RW.filter(function (x) { var k = nm(x.n); return here[k] && !off[k] && x.m > 0 && x.m < full - 2; }), RW.filter(function (q) { return !here[nm(q.n)] && !gone[nm(q.n)] && q.m > 0; }), function (x, q) { var g = Math.abs(q.m + x.m - full); return g > 5 ? null : g; })
+    if (full >= 85) pairs(RW.filter(function (x) { var k = nm(x.n); return here[k] && !off[k] && !first[k] && x.m > 0 && x.m < full - 2; }), RW.filter(function (q) { return !here[nm(q.n)] && !gone[nm(q.n)] && q.m > 0; }), function (x, q) { var g = Math.abs(q.m + x.m - full); return g > 5 ? null : g; })
       .forEach(function (x) { off[nm(x[0].n)] = Y.cleanName(x[1].n); });
     String(h || '').replace(/<div class="mx-p[^"]*" style="([^"]+)" data-pid="([^"]+)"/g, function (_, st, pid) { var n = pid.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'), n2 = off[nm(n)] || n, r = (f.rows || []).filter(function (x) { return sur(x.n) === nm(n2); })[0] || {}; out.push('<div style="' + st + '" class="' + (f.star && sur(f.star.n) === nm(n2) ? 'mom' : r.r < 6.5 ? 'lo' : '') + '"' + ' data-pid="' + esc(n2) + '">' + faceOf(f, n2) + '<em>' + (r.r ? num(r.r, 1) : '–') + '</em><b>' + ko(n2) + (r.g ? ' ⚽' : '') + '</b></div>'); return _; });
     if (out.length < 9) return ''; var R = colCtx(f).r || {};

@@ -10,13 +10,13 @@
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 결과'], ['comps', '참가 대회'], ['analysis', '경기 분석'], ['rival', '라이벌']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '목록'], ['squad@xi', '베스트 11 · TOP 3'], ['squad@mins', '출전 시간'], ['squad@grow', '성장 기록'], ['scout@cmp', '선수 비교']]], ['tactic', '전술'], ['desk@check', '뎁스 · 계약', 0, [['desk@check', '뎁스 · 나이'], ['desk@alert', '계약 · 주급']]], ['training', '훈련'], ['youth', '아카데미']] },
-    { k: 'data', n: '분석실', key: '4', tabs: [['insights', '한눈에'], ['stats', '선수 지표', 0, [['stats', '우리 팀'], ['leaders', '리그 TOP']]], ['records', '팀 지표', 0, [['records', '시즌 기록'], ['trend', '시즌 흐름']]], ['lab', '데이터 랩'], ['predict', '시즌 전망']] },
+    { k: 'data', n: '분석실', key: '4', tabs: [['insights', '한눈에'], ['stats', '선수 지표', 0, [['stats', '우리 팀'], ['leaders', '리그 TOP'], ['duo', '함께 뛰면']]], ['records', '팀 지표', 0, [['records', '시즌 기록'], ['trend', '시즌 흐름']]], ['lab', '데이터 랩'], ['predict', '시즌 전망']] },
     { k: 'buy', n: '이적시장', key: '5', tabs: [['market', '한눈에'], ['scout', '스카우팅'], ['nsp', '보강 계획'], ['desk@ledger', '이적 장부']] },
     { k: 'rec', n: '기록실', key: '6', tabs: [
       ['lobby', '한눈에'],
       ['@report', '시즌 결산'],
-      ['trophy@eleven', '구단 역사', 0, [['trophy@eleven', '열한 자리'], ['trophy@year', '시즌별 기록'], ['trophy@room', '트로피룸'], ['trophy@kits', '유니폼 · 매치볼'], ['trophy@wiki', '구단 위키']]],
-      ['trophy@legend', '역대 선수', 0, [['trophy@legend', '레전드관'], ['club@shirts', '등번호 계보']]],
+      ['trophy@eleven', '구단 역사', 0, [['trophy@eleven', '열한 자리'], ['trophy@year', '시즌별 기록'], ['trophy@room', '트로피룸'], ['trophy@league', '리그 연감'], ['trophy@reclin', '기록 계보'], ['trophy@kits', '유니폼 · 매치볼'], ['trophy@wiki', '구단 위키']]],
+      ['trophy@legend', '역대 선수', 0, [['trophy@legend', '레전드관'], ['trophy@prime', '선수의 전성기'], ['club@shirts', '등번호 계보']]],
       ['mcard', '감독 커리어', 0, [['mcard', '감독 커리어'], ['diary', '다이어리'], ['trophy@stamps', '원정 도장판']]]
     ] },
     { k: 'play', n: '클럽하우스', key: '7', low: 1, tabs: [['story', '신문'], ['club', '기자회견 · 팬', 0, [['club', '기자회견'], ['fans', '팬 광장']]], ['cards', '카드', 0, [['cards', '카드 앨범'], ['deck', '시즌 덱']]], ['ach', '업적', 0, [['ach', '업적'], ['bingo', '시즌 빙고']]], ['shop', '상점']] }
@@ -25,7 +25,7 @@
   // tabs-49-v1: two tabs with one subject are one page now; navGo opens the page an old key points at.
   var NORM = { trophy: 'trophy@room', 'trophy@book': 'mcard', 'trophy@chron': 'mcard', 'trophy@lives': 'mcard', 'trophy@stat2': 'trophy@legend', stand: 'story', recap: '@report', 'desk@value': 'desk@alert', xfer: 'scout', 'trophy@cmp': 'trophy@year', 'trophy@gone': 'trophy@legend', 'trophy@wall': 'ach', pledge: 'ach', track: 'ach', yach: 'ach', desk: 'desk@check', squad: 'squad@now', report: '@report' };
   function norm(key) { return NORM[key] || key; }
-  ['insights','leaders','analysis','trend'].forEach(function (id) {
+  ['insights','leaders','analysis','trend','duo'].forEach(function (id) {
     var base=$('view-matches');
     if (base && !$('view-'+id)) {
       var el=document.createElement('section'); el.className='view'; el.id='view-'+id;
@@ -62,7 +62,7 @@
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 결과: 일정표 · 달력 · 지난 경기', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수', '라이벌: 더비와 상대 전적'],
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간 · 선수 비교', '전술 · 뎁스 · 계약 · 주급 · 훈련 · 아카데미'],
     buy: ['한눈에: 예산 · 이적시장 기간 · 우리 거래', '스카우팅: 후보 찾기 · 선수 비교 · 내 명단', '보강 계획 · 이적 장부: 사고판 기록'],
-    data: ['선수 지표: 우리 팀 · 리그 TOP', '팀 지표: 시즌 기록 · 시즌 흐름', '데이터 랩 · 시즌 전망'],
+    data: ['선수 지표: 우리 팀 · 리그 TOP · 함께 뛰면', '팀 지표: 시즌 기록 · 시즌 흐름', '데이터 랩 · 시즌 전망'],
     rec: ['시즌 결산: 읽던 곳부터 이어 보기 · 공유하기', '구단 역사 · 역대 선수: 시즌 기록 · 트로피 · 위키 · 레전드', '감독 커리어: 감독 점수 · 걸어온 시즌 · 다이어리'],
     play: ['신문 · 기자회견 · 팬 광장: 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
@@ -100,7 +100,7 @@
     if (v === 'scout' && S.scTab === 'cmp') return 'scout@cmp';   // cmp-up-v1 (jacob 12-21 '선수비교는어디있지')
     if (v === 'squad') return 'squad@' + (/^(list|xi|mins|grow)$/.test(S.sqTab) ? S.sqTab : 'now');
     if (v === 'club' && S.chTab === 'shirts') return 'club@shirts';   // ch6-fix-v1: 등번호 계보 is its own chip (기록실 › 역대 선수)
-    if (v === 'trophy') { var tt = S.trTab || 'room'; return tt === 'chron' && wikiOn() ? 'trophy@wiki' : norm('trophy@' + (/^(eleven|year|chron|book|legend|wall|kits|stat2|lives|stamps)$/.test(tt) ? tt : 'room')); }
+    if (v === 'trophy') { var tt = S.trTab || 'room'; return tt === 'chron' && wikiOn() ? 'trophy@wiki' : norm('trophy@' + (/^(eleven|year|league|reclin|chron|book|legend|prime|wall|kits|stat2|lives|stamps)$/.test(tt) ? tt : 'room')); }
     return norm(v);
   }
   function wikiOn() { try { return localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { return false; } }
@@ -399,6 +399,10 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
+    if (r.k === 'match' || r.k === 'squad') {
+      const skin = Y.mods[document.documentElement.dataset.uiskin];
+      if (skin?.roomMark) html += skin.roomMark(S.data, key);
+    }
     if (key === 'game' && live && Y.ovck) html += '<button type="button" class="v6ovck" data-ovck="1" title="경기 화면에 띄우는 것 고르기">👁 경기 오버레이<i>▾</i></button>';
     if (key === 'game' && live && Y.mcLay) { var ml = Y.mcLay(); html += '<select class="v6lay" data-mclay title="매치센터 배치 바꾸기 · 넓은 화면(가로 1900px 이상) · 좁으면 기본으로 보여요">' + [['', '배치: 기본'], ['cast', '배치: 큰 경기장'], ['grid', '배치: 3+3']]   /* lay-two-v1 (jacob 12-11 '바꿔도 딱히 달라지는게없음'): 큰 피치 only grew the pitch a little, so it went; a saved 'pitch' reads as 기본 */.map(function (o) { return '<option value="' + o[0] + '"' + (ml === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] && ml === o[0] && window.innerWidth < (o[0] === 'cast' ? 1280 : 1900) ? ' (좁아서 기본)' : '') + '</option>'; }).join('') + '</select>'; }
     else if (key === 'game' && !live && Y.preLay) { var pl = Y.preLay(); html += '<select class="v6lay pl" data-prelay title="다음 경기 화면 배치 바꾸기">' + [['', '배치: 신문 1면'], ['classic', '배치: 기본 (예전)'], ['hub', '배치: 프리뷰 허브'], ['prog', '배치: 매치데이 프로그램'], ['board', '배치: 작전 보드']].map(function (o) { return '<option value="' + o[0] + '"' + (pl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
@@ -465,7 +469,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var list = [];
     if (v && S.view === 'now') {
       var stop = v.querySelector(':scope > .pk, :scope > .wh, :scope > .nb, :scope > .ih, :scope > .fcho, :scope > .nvh, :scope > .cph, :scope > .own-wait, :scope > .prs-wait, :scope > .h642, :scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .g61');
-      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box,.rr-bar') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
+      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box,.rr-bar,.yf') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
       [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
     }
@@ -632,7 +636,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var v = $('view-game'), d = S.data, m = d && d.liveMatch && d.liveMatch.match, hero = v && v.querySelector('.mtc-sb');
     var want = on() && !!hero && !!m && m.live && !m.done && !sbBig();
     document.body.classList.toggle('vw-live', !!(on() && S.view === 'game' && m && m.live && !m.done));   // paper-w-v1: the live match keeps the whole window
-    document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero()); document.body.classList.toggle('mcbig', want && sbHero() && !!v.querySelector('.cb-flow') && !document.body.classList.contains('ysw-sbst') && !/^(bar|half)$/.test(sbLk()));   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
+    document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero()); document.body.classList.toggle('mcbig', want && sbHero() && !!v.querySelector('.cb-flow') && !v.querySelector('.hts2') && !document.body.classList.contains('ysw-sbst') && !/^(bar|half)$/.test(sbLk()));   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
     var host = $('sbSlim'), tg2 = $('sbBigT'), show = on() && S.view === 'game' && !!hero && !!m && m.live && !m.done;
     if (show) {
       if (!host) { host = document.createElement('div'); host.id = 'sbSlim'; host.className = 'sbs'; v.parentNode.insertBefore(host, v); if (Y.sbSlim) Y.sbSlim._S.sig = ''; }
@@ -743,7 +747,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       '<span class="v6-next-label">다음 경기</span> <time>' + esc(when) + '</time> · <strong>' + esc(game.opp) + '</strong>' + (where ? ' <small>' + where + '</small>' : ''));
   }
   // 메뉴로 옮길 때 원본 버튼과 연결을 보존한다.
-  var MORE = ['yqNav', 'soundBtn', 'coachOn', 'pinBtn', 'miniOn', 'rfBtn', 'helpBtn', 'wnBtn', 'fbBtn', 'lvBtn', 'verPill', 'aiChip', 'achPopBtn', 'ybDoor'], PH = {};
+  var MORE = ['yqNav', 'soundBtn', 'coachOn', 'pinBtn', 'miniOn', 'sideOn', 'rfBtn', 'helpBtn', 'wnBtn', 'fbBtn', 'lvBtn', 'verPill', 'aiChip', 'achPopBtn', 'ybDoor'], PH = {};
   function closeMore(focus) {
     var p = $('v6morep'), b = $('v6moreb'); if (!p || p.hidden) return;
     p.hidden = true; b.setAttribute('aria-expanded', 'false');

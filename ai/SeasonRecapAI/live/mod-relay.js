@@ -1,5 +1,5 @@
 /* one-story-v2 (jacob 12-26 "29가지 다"): the 정보판, the 비서 and the broadcast graphics (mod-bcast.js) tell one story in turn. This file has what the first
-   two add: the 정보판 cards 이 점수면 보통, 이 선수가 뛸 때, 오늘 걸린 기록, 교체 시계, 유망주 출전 시간, 방금 그 선수, 조언한 뒤 and 오늘의 주제, and the 비서's
+   two add: the 정보판 cards 지금 이 흐름, 이 선수가 뛸 때, 오늘 걸린 기록, 교체 시계, 유망주 출전 시간, 방금 그 선수, 조언한 뒤 and 오늘의 주제, and the 비서's
    lines that belong to them. Read during our match only; the past is worked out once a match. Every figure is one FM has shown or our own record of the
    season; what is not known is not said. No forecast, no win %, nothing hidden, nothing about a league in a cup match. */
 (function () {
@@ -109,11 +109,7 @@
     // 오늘의 주제: how the man to watch is doing
     if (play && B.theme && min >= 12) { var q = men(m, false, mh).filter(function (p) { return p.name === B.theme.name && onP(p); })[0];
       if (q) { var g = num(q.goals), T = (g ? [{ k: '골', v: g }] : []).concat([{ k: '슈팅', v: num(q.shots) }], num(q.rating) > 0 ? [{ k: '평점', v: num(q.rating).toFixed(1) }] : [], num(q.keyPasses) ? [{ k: '키패스', v: num(q.keyPasses) }] : []); add('theme', '오늘 지켜볼 ' + B.theme.by, B.theme.by + ' ' + T[0].k + ' ' + T[0].v, '', solo(q, true, T[0].v, T[0].k, T.slice(1)), rows(T.slice(0, 3))); } }
-    // 이 점수면 보통: how this season's matches ended that stood like this at this minute
-    if (play && min >= 20 && min <= 88 && Math.abs(diff) <= 3) {
-      var P = B.R.filter(function (r) { return r.whole && at(r, min) === diff; }), w = wdl(P), how = diff ? N1[Math.abs(diff)] + ' 골 ' + (diff > 0 ? '앞선' : '뒤진') : '비기던';
-      if (P.length >= 5) { var top = Math.max.apply(null, w); add('sofar', '이번 시즌 ' + min + '분에 ' + how + ' ' + P.length + '경기', said(w), '이 점수면 보통 이렇게 끝났어요', { t: 'cells', L: [['이겼어요', 0], ['비겼어요', 1], ['졌어요', 2]].map(function (k) { return { a: k[0], v: String(w[k[1]]), h: '경기', on: w[k[1]] === top ? 1 : undefined }; }) }, [{ a: '', k: '이긴 경기', b: String(w[0]), on: true }, { a: '', k: '비긴 경기', b: String(w[1]) }, { a: '', k: '진 경기', b: String(w[2]) }]); }
-    }
+    // 지금 이 흐름 takes the old sofar slot out of rotation. Only the three checkpoints below can interrupt.
     // 이 선수가 뛸 때
     if (play && min >= 11 && min <= 45) { var V = withMan(B, m, mh), wn = V && B.ln(V.p.name); if (V && onP(V.p)) add('withman', wn + ' 있을 때와 없을 때', '있을 때 ' + said(V.a), '없을 때 ' + said(V.b), { t: 'cells', L: [{ a: '선발 ' + V.na + '경기', v: said(V.a), h: '', on: 1 }, { a: '빠진 ' + V.nb + '경기', v: said(V.b), h: '' }] }, [{ a: '', k: '선발 ' + V.na + '경기', b: said(V.a), on: true }, { a: '', k: '빠진 ' + V.nb + '경기', b: said(V.b) }]); }
     // 오늘 걸린 기록: before the match has a shape, and again when it is coming true
@@ -244,7 +240,8 @@
       if (S && m && S.key === key(m)) {
         retract();
         S.points.clear();
-        S.block = true;
+        S.used['state-' + checkpoint(m)] = true;
+        S.block = S.joined;
       }
     }
     function offer(id, q, fields) {
@@ -421,8 +418,8 @@
       const q = { t, h, u:value(mh ? m.hs : m.as), v:value(mh ? m.as : m.hs), sh:value(a.TotalShots),
         other:value(b.TotalShots), pass:value(a.PassAttempts), pos:value(a.TotalPossession,false),
         x:value(a.ExpectedGoals,false), y:value(b.ExpectedGoals,false) };
-      if (!S || S.key !== id || S.career !== d.career) {
-        S = { key:id, career:d.career, points:new Map(), subs:new Map(), badSub:new Set(), first:new Set(),
+      if (!S || S.key !== id || S.career !== d.career || S.club !== d.club || S.mh !== mh) {
+        S = { key:id, career:d.career, club:d.club, mh, points:new Map(), subs:new Map(), badSub:new Set(), first:new Set(),
           used:{}, ok:{}, trail:[], joined:false };
         publish();
       }
@@ -457,6 +454,7 @@
       const corrected = prev && (['sh','other','pass','x','y'].some(k => prev[k] != null && q[k] != null && q[k] < prev[k]) ||
         prev.by && q.by && [...prev.by].some(([n,v]) => q.by.get(n) < v));
       if (cut || corrected) { S.points.clear(); retract(); }
+      if (cut) S.used['state-' + checkpoint(m)] = true;
       if (changed) {
         // 교차 동점은 관측한 점수 순서와 공식 골 순서가 서로 맞아야 한다.
         const n = q.u + q.v;
@@ -525,8 +523,118 @@
       a[kind] = true;
       return line;
     }
-    function card(m) {
-      return S && m && m.live && !m.done && !S.hidden && S.key === key(m) && S.card || null;
+    // 60:00 is the end of minute 60. mcMinute("60:00") is 61, the minute now in play.
+    function checkpoint(m) {
+      const h = half(m);
+      if (h === 0 || h < 0 && Y.mcHalf && Y.mcHalf(m) === 'ht') return 45;
+      if (h !== 2) return 0;
+      // Between highlights the clock can jump over a whole minute. Up to five minutes later still counts:
+      // pastCard drops it when a goal has been scored since.
+      const mt = /^\s*(\d+)(?::\d\d|['′]?\s*$)/.exec(m.time || ''), t = mt ? +mt[1] : 0;
+      return t >= 60 && t < 65 ? 60 : t >= 80 && t < 85 ? 80 : 0;
+    }
+    // Windowless OverlayFeed accepts relay but cannot load recq. Use the same, already
+    // open, match archive in that case. Never reconstruct a missing goal from a score.
+    function pastRows(d) {
+      if (Y.mods.recq && Y.mods.recq.rows) return Y.mods.recq.rows(d);
+      const out = [], have = new Set(), club = name(d.club);
+      const friendly = Y.isFriendlyComp || (X() || {}).isFriendlyComp || (c => /친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(c || ''));
+      for (const r of Y.mcStore && Y.mcStore(d).list || []) {
+        if (!r || !r.date || friendly(r.comp)) continue;
+        const home = r.mineHome == null ? name(r.home) === club : !!r.mineHome;
+        if (name(home ? r.home : r.away) !== club) continue;
+        const date = String(r.date).slice(0,10);
+        have.add(date);
+        if (!Array.isArray(r.ev)) continue;
+        const ev = r.ev.filter(e => e && e.k === 'goal').map(e => ({
+          t: /^\s*45\s*\+/.test(e.tx || '') ? 45 : value(e.t),
+          us: typeof e.home === 'boolean' ? e.home === home : null
+        }));
+        out.push({ date, home, gf:value(home ? r.hs : r.as), ga:value(home ? r.as : r.hs), ev, shootout:r.penWin || r.penLoss || r.pen === 'W' || r.pen === 'L' });
+      }
+      // As in recq.rows, a logged 0:0 is the only score-only line whose goal list is known.
+      for (const r of Y.recordMatches && Y.recordMatches(d) || []) {
+        if (!r || !r.date || r.club && name(r.club) !== club || friendly(r.comp)) continue;
+        const date = String(r.date).slice(0,10);
+        if (!have.has(date) && value(r.gf) === 0 && value(r.ga) === 0)
+          out.push({ date, home:r.home, gf:0, ga:0, ev:[] });
+      }
+      return out.sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    }
+    // One table per match. Each bucket has two series in chronological order.
+    function pastTable(d, m) {
+      const day = String(m.date).slice(0,10), save = String(d.gameDate || day).slice(0,10);
+      const table = new Map(), club = name(d.club);
+      if (!club || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return table;
+      for (const r of pastRows(d)) {
+        if (!r || !Array.isArray(r.ev) || !r.date || r.date >= day || r.date > save ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(r.date) || r.club && name(r.club) !== club) continue;
+        const parts = String(r.id || '').split('|');
+        if (parts.length === 3 && name(parts[r.home ? 1 : 2]) !== club) continue;
+        const gf = value(r.gf), ga = value(r.ga);
+        if (gf == null || ga == null || r.ev.length !== gf + ga ||
+            r.ev.some(e => !e || !value(e.t) || typeof e.us !== 'boolean') ||
+            r.ev.filter(e => e.us).length !== gf) continue;
+        const penalties = r.shootout || r.pen === 'W' || r.pen === 'L' || r.penWin || r.penLoss;
+        const res = penalties || gf === ga ? 'D' : gf > ga ? 'W' : 'L';
+        for (const t of [45,60,80]) {
+          let diff = 0;
+          for (const e of r.ev) if (e.t <= t) diff += e.us ? 1 : -1;
+          const k = t + ':' + diff;
+          if (!table.has(k)) table.set(k, { all:'', here:'' });
+          const bucket = table.get(k);
+          bucket.all += res;
+          if (r.home === m.mineHome) bucket.here += res;
+        }
+      }
+      return table;
+    }
+    function pastCard(m, d) {
+      const t = checkpoint(m), id = 'state-' + t;
+      const old = S.card && S.card.key === 'state' && S.card;
+      if (old && (old.id !== id || old.hs !== value(m.hs) || old.as !== value(m.as))) S.card = null;
+      if (!t || S.block || m.mineHome == null || !d.club || name(m.mineHome ? m.home : m.away) !== name(d.club)) return;
+      // If a save is rolled back under a still-visible match, retire the old table.
+      const today = String(d.gameDate || m.date).slice(0,10);
+      if (S.pastDay && today < S.pastDay) { if (old) S.card = null; return; }
+      if (S.used[id] || S.alert === half(m) + ':' + Y.mcMinute(m) || S.card && S.card.min >= t - 1) return;
+      try { if (localStorage.getItem('yagobi.board.card.state') === 'off') return; } catch (_) {}
+      const visible = Y.spoilSc ? Y.spoilSc(m, true) : m;
+      if (!visible || visible.ft || visible.wait) return;
+      const hs = value(visible.hs), as = value(visible.as);
+      if (hs == null || as == null || hs !== value(m.hs) || as !== value(m.as)) return;
+      // A 61st-minute goal is already on the screen. Don't attribute it to minute 60.
+      if ((m.hInc || []).concat(m.aInc || []).some(i => {
+        if (!i) return false;
+        const kind = Y.mcIncKind(i.type), minute = parseInt(i.time,10);
+        if (kind === 'goal' || kind === 'og') return t !== 45 && !(minute > 0 && minute <= t);
+        return (kind === 'red' || kind === 'yellow' || String(i.type) === '6' || /injur|부상/i.test(i.type)) && minute >= t;
+      })) return;
+      S.used[id] = true;
+      if (!S.past) { S.past = pastTable(d, m); S.pastDay = today; }
+      const diff = m.mineHome ? hs - as : as - hs, bucket = S.past.get(t + ':' + diff);
+      if (!bucket || bucket.all.length < 5) return;
+      const here = bucket.here.length >= 8, series = here ? bucket.here : bucket.all;
+      // The decision is based on this score margin at this checkpoint, not all home fixtures.
+      const place = here ? (m.mineHome ? '홈' : '원정') : '홈·원정 전체';
+      const w = series.split('W').length - 1, l = series.split('L').length - 1;
+      const main = series.length + '경기 ' + w + '승 ' + (series.length-w-l) + '무 ' + l + '패';
+      const same = [diff, place, main].join('|');
+      if (!S.pastSeen) S.pastSeen = new Set();
+      if (S.pastSeen.has(same)) return;
+      S.pastSeen.add(same);
+      const margin = Math.abs(diff), by = N1[margin] ? N1[margin] + ' 골' : margin + '골';
+      const how = !diff ? '비기고 있던' : by + (diff > 0 ? ' 앞섰던' : ' 뒤졌던');
+      S.card = { key:'state', id, min:t, hs, as, tag:'지난 기록', main, form:series.slice(-14),
+        sub:(t === 45 ? '전반 종료 때 ' : t + '분에 ') + how + ' ' + place + ' 경기' };
+    }
+    function card(m, d) {
+      if (!S || !m || !m.live || m.done || S.hidden || S.key !== key(m) || m.replay === true || m.replay === 'True') return null;
+      if (d) {
+        if (S.club !== d.club || S.career !== d.career || S.mh !== m.mineHome) return null;
+        try { pastCard(m, d); } catch (err) { if (Y.diag) Y.diag('state', err); }
+      }
+      return S.card || null;
     }
     function valid(id) { return !!(reader ? remote && remote.line.id === id : S && S.ok[id]); }
     return { tick:update, take, card, valid, cancel };
