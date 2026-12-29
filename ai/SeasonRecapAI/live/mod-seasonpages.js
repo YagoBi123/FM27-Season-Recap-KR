@@ -7,11 +7,72 @@
     deckAll, deckBuild, deckId, deckTitle, diagNote, dkMonths, engFxOn, engMgrOn, engPlinth, esc, faceHtml,
     fjMomSeason, formLabel, goalShare, gradeInfo, gradeSignings, signOrder, growReportCard, jerseyBack, loadJson,
     loadMod, logoSrc, mcStore, md, moneyRaw, rvMoreTools, monthMvp, num, paperCard, perfAll, pitchHtml, posName, rcEngrave,
-    rcFit, rcGlory, rcLoadImages, rcLogo, rcPng, rvGo, rvSnapKey, seasonColumnHtml, seasonGames, seasonMvpOf, seasonPicks,
+    rcFit, rcLoadImages, rcLogo, rcPng, rvGo, rvSnapKey, seasonColumnHtml, seasonGames, seasonMvpOf, seasonPicks,
     seasonSortKey, setMode, sh3, showView, signingReportCard, srKey, state, teamLogo, tfNet, tierInfo, toast,
     transferNewsHtml, wxIc, xiLayout, ymd, ysMode, ysMvp, rcSlot
     , capsuleKept, matchOnNow, modPiece
   } = hooks;
+  // ① 우승 순간 (the match each trophy was decided in), ② 시즌 도장 (rare feats), ③ 커리어 신기록 (this season among all my
+  // seasons), ④ 커리어 진열장 (every career trophy in one row, this season's NEW). Only data 야고비 already has; same rules as the
+  // Ctrl+F6 결산 (ReportBuilder.Glory.cs). Pure function of the snapshot (dev/checks/cases/glory_test.js).
+  function rcGlory(d, games) {
+    var s = d.status || {}, done = !!d.seasonComplete, nk = function (v) { return String(v || '').replace(/\s+/g, ''); }, out = { stamps: [], moments: {}, shelf: null, recs: null };
+    var T = (d.table || []).filter(function (x) { return x && x.team; }), me = T.filter(function (x) { return x.mine; })[0];
+    var won = [], seen = {}, add = function (nm) { var k = nk(nm); if (k && !seen[k]) { seen[k] = 1; won.push(nm); } };
+    (d.trophies || []).forEach(function (t) { if ((t.seasons || []).indexOf(d.season) >= 0) add(t.name); });
+    (d.cups || []).forEach(function (c) { if (c && c.winner) add(c.name); });
+    if (done && s.position === 1 && d.division) add(d.division);
+    var leagueWon = !!d.division && !!seen[nk(d.division)];
+    // ① season over: the league game after which our points passed every other team's FINAL points (no rival timelines,
+    //    so it says exactly that, not 'decided'); only when the seen league games add up to our table line (every game seen,
+    //    no deduction, no split/play-off round). Mid-season: nothing.
+    var lg = (games || []).filter(function (g) { return g && g.res && (g.lg === true || (g.lg == null && nk(g.comp) === nk(d.division))); });
+    var gp = function (g) { return g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; };
+    if (done && leagueWon && me && T.length > 2 && lg.length >= 5 && lg.length === (me.played || 0) && me.points != null
+      && lg.reduce(function (a, g) { return a + gp(g); }, 0) === me.points) {
+      var others = T.filter(function (x) { return !x.mine && x.points != null; }), hit = null;
+      if (others.length) {
+        var best = Math.max.apply(null, others.map(function (x) { return x.points; })), pts = 0;
+        for (var i = 0; i < lg.length && !hit; i++) { pts += gp(lg[i]); if (pts > best) hit = [lg[i], lg.length - 1 - i]; }
+      }
+      if (hit) out.moments[nk(d.division)] = { head: (hit[1] > 0 ? hit[1] + '경기 남기고' : '마지막 경기에서') + ' 2위 최종 승점 돌파', g: hit[0] };
+    }
+    (d.cupRuns || []).forEach(function (c) {
+      if (!c || !seen[nk(c.name)]) return; var gs = c.games || [], g = gs[gs.length - 1]; if (!g || !(g.res === 'W' || g.penWin || (g.aggF != null && g.aggF > g.aggA))) return;
+      out.moments[nk(c.name)] = { head: g.stage || '마지막 경기', g: { date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, home: g.home, pen: g.penWin ? 'W' : '' } };
+    });
+    // ③ this season among all my seasons (points per league game; totals only against seasons of the same length, at season end)
+    var L = (d.seasonLines || []).filter(l => l && l.played >= 10), cur = L.filter(l => l.current)[0], past = L.filter(l => !l.current);
+    if (cur && past.length) {
+      var ppg = function (l) { return (l.points || 0) / l.played; }, rank = 1 + past.filter(function (l) { return ppg(l) > ppg(cur) + 1e-9; }).length, rows = [];
+      var chk = function (label, get, low, unit) {
+        var same = past.filter(function (l) { return l.played === cur.played && get(l) != null; }); if (!done || !same.length || get(cur) == null) return;
+        var b = same.slice().sort(function (a, c) { return low ? get(a) - get(c) : get(c) - get(a); })[0];
+        if (low ? get(cur) < get(b) : get(cur) > get(b)) rows.push({ label: label, now: get(cur) + unit, before: get(b) + unit, season: b.season });
+      };
+      chk('승점', function (l) { return l.points; }, false, '점'); chk('승리', function (l) { return l.won; }, false, '승'); chk('득점', function (l) { return l.gf; }, false, '골');
+      chk('최소 패배', function (l) { return l.lost; }, true, '패'); chk('최소 실점', function (l) { return l.ga; }, true, '골');
+      out.recs = { seasons: past.length + 1, rank: rank, ppg: ppg(cur), rows: rows, now: !done };
+    }
+    // ② stamps (strongest three; the title one leads)
+    var played = s.played || 0, lost = s.lost == null ? -1 : s.lost, pts0 = s.points || 0, z = me && me.zone || '', st = [];
+    var nT = won.length; if (nT >= 4) st.push(nT + '관왕'); else if (nT === 3) st.push('3관왕'); else if (nT === 2) st.push('2관왕'); else if (nT === 1) st.push(leagueWon ? '리그 우승' : won[0] + ' 우승');
+    if (played >= 10 && lost === 0) st.push(done ? (leagueWon ? '무패 우승' : '무패 시즌') : played + '경기 무패');
+    else if (played >= 15 && lost === 1) st.push(done ? '1패 시즌' : played + '경기 1패');
+    if (done && /promo|up/.test(z)) st.push('승격');
+    var allSeasons = {}; (d.trophies || []).forEach(function (t) { (t.seasons || []).forEach(function (x) { allSeasons[x] = 1; }); });
+    if (nT && (d.seasonLines || []).length >= 2 && Object.keys(allSeasons).every(function (x) { return x === d.season; })) st.push('커리어 첫 우승');
+    if (pts0 >= 100) st.push('승점 ' + pts0);
+    if (out.recs && out.recs.rows.length >= 3) st.push('신기록 ' + out.recs.rows.length + '개');
+    out.stamps = st.slice(0, 3);
+    // ④ the career shelf: every trophy of the career, oldest first, this season's NEW (only when there is more than this season)
+    var items = []; (d.trophies || []).forEach(function (t) { (t.seasons || []).forEach(function (x) { items.push({ name: t.name, season: x, isNew: x === d.season }); }); });
+    won.forEach(function (nm) { if (!items.some(function (it) { return it.isNew && nk(it.name) === nk(nm); })) items.push({ name: nm, season: d.season || '', isNew: true }); });
+    items.sort(function (a, b) { return String(a.season).localeCompare(String(b.season)); });
+    if (items.some(it => !it.isNew)) out.shelf = { items, total: items.length, now: items.filter(it => it.isNew).length };
+    out.won = won;
+    return out;
+  }
   // a surname as it is read, for show only: van Dijk, Mac Allister, St. Juste (hooks.lastName keeps the bare last word)
   const NM_PART = /^(?:van|von|de|der|den|del|della|di|da|do|dos|das|du|la|le|el|al|ter|ten|bin|ben|abu|san|mac|mc|st\.?)$/i;
   const lastName = n => { const w = String(cleanName(n || '')).split(' '); let i = w.length - 1; while (i > 1 && NM_PART.test(w[i - 1])) i--; return w.slice(i).join(' '); };

@@ -2850,8 +2850,15 @@
     if (!Y.mods.oneq) {
       if (!a.loaded && !Y._feed && Y.loadMod && Y.loadJson && Y.careerKey) {
         a.loaded = true;
-        if (Y.loadJson(Y.careerKey(d,'oneq'),null)?.q) Y.loadMod('oneq');
+        if (Y.loadJson(Y.careerKey(d,'oneq'),null)?.q) {
+          // A filed question can refer to the very same decision. Wait for
+          // this match's reader before spending the board's single slot.
+          a.waiting = true;
+          Y.loadMod('oneq', function () { a.waiting = false; },
+            function () { a.waiting = a.loaded = false; });
+        }
       }
+      if (a.waiting) return a;
       return;
     }
     if (end && 'q' in a.seen && !a.seen.q) return;
@@ -2868,6 +2875,7 @@
   function said7Turn(d, m, deck, now, busy) {
     var x, r = PN.said, clock = now - (HOLD.ms || 0);
     try { x = askTurn(d,m,deck,now,clock); } catch (err) { if (Y.diag) Y.diag('ask', err); }
+    if (x && x === PN.ask) return null;
     if (!x && Y.said7) x = Y.said7.card(m,d);
     if (!x || !deck) { if (r) { r.end = clock; r.card = null; } return null; }
     if (!r || r.mid !== deck.mid || r.id !== x.id || r.key !== x.key || x.key === 'ask' && PN.ask.turn !== r)

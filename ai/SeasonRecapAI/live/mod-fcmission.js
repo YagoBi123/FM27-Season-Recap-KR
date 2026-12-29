@@ -161,6 +161,26 @@
       x.cid=api?.chip?.({nick,ms,mission:{k,title,p,am,plus,extra,result}})||0;
     }
   }
+  // Loaded with the live chat. Restore only this club's current match, never
+  // an already paid game or a later point in a rewound one.
+  function live(ctx,k,stSave) {
+    const {C,FC,d,m,s}=ctx;
+    if(C.prev.missionKey!==k) {
+      C.prev.missionKey=k; C.prev.missionUsed=0; delete C.prev.missionCheck;
+      C.prev.missions=[];
+      C.missionWon=0; C.missionActive=false;
+      const prior=Y.loadJson(k+'.live',null);
+      if(prior?.id===C.id && prior.day<=date(d.gameDate || m.date) && prior.min<=s.min+1 && !FC.paid?.[C.id]) {
+        C.prev.missions=prior.items||[];
+        C.prev.missionUsed=Math.max(0,Math.min(2,prior.used|0));
+      }
+    }
+    ctx.save=()=>{
+      Y.saveJson(k+'.live',{id:C.id,day:date(d.gameDate || m.date),min:s.min,used:C.prev.missionUsed||0,items:C.prev.missions});
+      stSave(true);
+    };
+    tick(ctx);
+  }
   function tick(ctx) {
     const {C,FC,d,m,s,lead,enabled,save}=ctx;
     if(!valid(C,d,lead)||!FC||!m||!s||C.settled||C.lost)return;
@@ -212,6 +232,27 @@
     C.missionActive=false;
     return number(mpay)-remaining;
   }
+  function book(d,FC,k) {
+    if (!FC.missionYear || FC.missionYear.k!==k || FC.missionYear.season!==d.season) {
+      FC.missionYear=Y.loadJson(k,null);
+      if (FC.missionYear?.season!==d.season) FC.missionYear={k,season:d.season,games:[]};
+    }
+    return FC.missionYear;
+  }
+  // Keep wallet mutations in the chat. Only label a paid receipt and its log row.
+  function record(ctx,year,receipt,row) {
+    const {C,FC,mpay}=ctx, prior=year.games.find(g=>g.id===C.id);
+    const amount=prior?prior.r.reduce((n,r)=>n+r[1],0):settle(ctx);
+    receipt.mission=Math.max(0,Math.min(mpay,+amount||0));
+    receipt.normal=mpay-receipt.mission;
+    delete receipt.pendingMission;
+    FC.missionYear.k=C.prev.missionKey;
+    Y.saveJson(C.prev.missionKey,FC.missionYear);
+    if (row && row.day===date(C.id)) {
+      row.mission=receipt.mission;
+      row.normal=receipt.normal;
+    }
+  }
   function chip(x) {
     const a=x.mission,ok=a.result==='won',fail=a.result==='lost', pct=Math.min(100,number(a.p));
     const [bg,edge,ink]=ok?['#173e2e','#5bce98','#c2f9d9']:fail?['#282e35','#8d99a6','#eef1f5']:['#302716','#f4c45a','#fff2c9'];
@@ -238,5 +279,5 @@
           '<b style="font-variant-numeric:tabular-nums">'+win+' / '+results.length+'</b></div>';
       }).join('')+'</details>';
   }
-  Y.mods.fcmission={tick,settle,chip,table,split};
+  Y.mods.fcmission={live,book,record,tick,settle,chip,table,split};
 })();

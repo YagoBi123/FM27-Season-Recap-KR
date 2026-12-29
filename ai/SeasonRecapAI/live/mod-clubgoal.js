@@ -73,6 +73,18 @@
     const n=b+(+us||0), left=100-n%100;
     return left<=5 ? {n,left,target:n+left} : null;
   }
+  // Same released score used by the room. Mention a milestone only once per game.
+  function cheer(d,m,us,C,pickChatter,rnd) {
+    const P=C.prev;
+    P.cgScore=us;
+    if(P.cgSaid)return;
+    const near=close(d,m,us);
+    if(!near || near.left>3)return;
+    const fan=pickChatter('crowd');
+    if(!fan)return;
+    P.cgSaid=1;
+    C.q.push({at:Date.now()+1600,who:fan,tpl:rnd(['이제 '+near.left+'골이면 구단 '+near.target+'호네',near.target+'호까지 '+near.left+'골 남았다','벌써 '+near.n+'호야? '+near.target+'호 누가 넣을까']),x:{},sit:'idle',st:1});
+  }
   let last;
   function sync(d,m,store) {
     if(Y.isHelper || !store || !d.club || !m?.live || m.done) return;
@@ -117,5 +129,5 @@
       (bars.length?bars.slice(0,4).join('')+(bars.length>4?'<details><summary>다른 득점자 '+(bars.length-4)+'명</summary>'+bars.slice(4).join('')+'</details>':'')+
       '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:12px">'+marks.join('')+'</div>':'')+'</details>';
   }
-  Y.mods.clubgoal={count,book,base,live,close,sync,season,html,mark,strip,events};
+  Y.mods.clubgoal={count,book,base,live,close,cheer,sync,season,html,mark,strip,events};
 })();
