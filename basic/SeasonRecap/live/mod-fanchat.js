@@ -523,6 +523,8 @@
     shMerge(SH, SK);
     if (SH && FC.shop) {
       if (!fcWrite(SHOP_ALL, FC.shop)) return false;
+      // paid-join-v1: a window opened before the whistle holds a list without this match; saving it back would forget that the match was paid
+      try { var O = Y.loadJson(FC_KEY, null), t = Date.now() - 864e5; for (var k in O && O.paid) if (O.paid[k] > t && !(FC.paid && FC.paid[k])) { (FC.paid = FC.paid || {})[k] = O.paid[k]; if (O.pres && O.pres[k]) (FC.pres = FC.pres || {})[k] = O.pres[k]; } } catch (e) { }
       var keep = FC.shop; delete FC.shop;
       try { Y.saveJson(FC_KEY, FC); } finally { FC.shop = keep; }
     } else if (!fcWrite(FC_KEY, FC)) return false;
