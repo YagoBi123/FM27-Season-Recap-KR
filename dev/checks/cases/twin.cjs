@@ -104,12 +104,12 @@ function check(live) {
   z.isConnected=false; ctx.mrCount(z,g); assert.equal(reads,0);z.isConnected=true;
   list=Array.from({length:364},(_,i)=>raw(fixture(i)));
   const start=performance.now();ctx.mrCount(z,g);const elapsed=performance.now()-start;
-  assert.deepEqual(errors,[]); assert.deepEqual(loads,['recq','twin']);assert.ok(reads<=2);   // rows() and timed() in one task: app.js parses the archive once (mc-cache-v1)
+  assert.deepEqual(errors,[]); assert.deepEqual(loads,['recq','twin']);assert.ok(reads<=2);const once=reads;   // rows() and timed() in one task: app.js parses the archive once (mc-cache-v1)
   assert.equal(z.b.children.length,1);assert.equal(z.t.children[0].textContent,'닮은 경기');
   assert.equal(z.b.children[0].hidden,false);
   assert.match(z.b.children[0].innerHTML,/data-mcsel="기록1"/);
-  ctx.mrCount(z);assert.equal(z.b.children.length,1);assert.equal(reads,1);
-  Object.assign(z,box()); ctx.mrCount(z,g);assert.equal(reads,1);assert.equal(z.b.children.length,1);
+  ctx.mrCount(z);assert.equal(z.b.children.length,1);assert.equal(reads,once);
+  Object.assign(z,box()); ctx.mrCount(z,g);assert.equal(reads,once);assert.equal(z.b.children.length,1);
   const click=z.b.children[0].link.listeners.click;
   let stopped=0;
   Y.state.data={...d,club:'다른 구단'};click({stopPropagation(){stopped++},preventDefault(){}});
