@@ -902,6 +902,13 @@ var LS = 'yagobi.outlets';
       var far = function (q) { return Math.abs(q.off - m.on) * 2 + (q.pos === m.pos ? 0 : 1); };
       var o = M.filter(function (q) { return q.off != null && q !== m && !used[q.name] && Math.abs(q.off - m.on) <= 5 && !(q.on >= m.on); }).sort(function (a, b) { return far(a) - far(b); })[0];
       if (o) { used[o.name] = 1; off[nm(m.name)] = off[nm(o.name)] || Y.cleanName(o.name); } });
+    // yn-xi-v2 (PC 12-29): a match nobody followed has no minutes for the changes → the minutes played say it: a man on the pitch at the end with part of the match took the place of one whose minutes fill the rest
+    var RW = f.rows || [], full = RW.reduce(function (a, x) { return Math.max(a, +x.m || 0); }, 0), here = {}, gone = {}; Object.keys(off).forEach(function (k) { gone[nm(off[k])] = 1; });
+    String(h || '').replace(/<div class="mx-p[^"]*" style="[^"]+" data-pid="([^"]+)"/g, function (_, p) { here[nm(p.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'))] = 1; return _; });
+    if (full >= 85) RW.filter(function (x) { var k = nm(x.n); return here[k] && !off[k] && x.m > 0 && x.m < full - 2; }).sort(function (a, b) { return b.m - a.m; }).forEach(function (x) {
+      var miss = function (q) { return Math.abs(q.m + x.m - full) * 2 + (q.pos === x.pos ? 0 : 1); };
+      var o = RW.filter(function (q) { return !here[nm(q.n)] && !gone[nm(q.n)] && q.m > 0 && Math.abs(q.m + x.m - full) <= 5; }).sort(function (a, b) { return miss(a) - miss(b); })[0];
+      if (o) { gone[nm(o.n)] = 1; off[nm(x.n)] = Y.cleanName(o.n); } });
     String(h || '').replace(/<div class="mx-p[^"]*" style="([^"]+)" data-pid="([^"]+)"/g, function (_, st, pid) { var n = pid.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'), n2 = off[nm(n)] || n, r = (f.rows || []).filter(function (x) { return sur(x.n) === nm(n2); })[0] || {}; out.push('<div style="' + st + '" class="' + (f.star && sur(f.star.n) === nm(n2) ? 'mom' : r.r < 6.5 ? 'lo' : '') + '"' + ' data-pid="' + esc(n2) + '">' + faceOf(f, n2) + '<em>' + (r.r ? num(r.r, 1) : '–') + '</em><b>' + ko(n2) + (r.g ? ' ⚽' : '') + '</b></div>'); return _; });
     if (out.length < 9) return ''; var R = colCtx(f).r || {};
     return '<figure class="jg-pit"><svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true"><path d="M3 3h94v124H3zM3 65h94M26 3v17h48V3M39 3v6h22V3M26 127v-17h48v17M39 127v-6h22v6"/><ellipse cx="50" cy="65" rx="13" ry="12"/></svg><div>' + out.join('') + '</div></figure>'; }

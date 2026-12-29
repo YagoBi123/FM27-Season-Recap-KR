@@ -292,15 +292,16 @@
           return plate(19+6*i,102-h/2,3,h,i<31?gold:mint,2);
         });
     }
+    function code(t) { try { return Y.sbxCode(t); } catch (e) { return t.slice(0,3).toUpperCase(); } }
     function score(id,team) {
       const tower = plate(-33,-15,66,28,'#d7e6f656',2)+repeat(3,n=>path(`M-7 ${13+n*36}l14 36h-14l14 -36Z`,'#dcf0ff77',2))
         +repeat(21,n=>dot(-27+(n%7)*9,-10+Math.floor(n/7)*9,3,'#f7ffff'));
       if(id==='nmatch') return put(tower,33,30,.99,-15)+ put(tower,308,30,.99,15)
         +repeat(80,n=>dot(n*17%342,121+n*7%49,1+n%2*.3,n%3?'#ffd5847f':'#dcf0ff88'))
         +plate(20,68,302,54,'#161c29',4,'#d6e7f677',2)+plate(20,68,96,54,claret,3)+plate(226,68,96,54,'#223963',3)
-        +mid(68,95,team.slice(0,3).toUpperCase(),21)+mid(171,95,'2 – 1',30,white,900)+mid(274,95,'원정',20)
+        +mid(68,95,code(team),21)+mid(171,95,'2 – 1',30,white,900)+mid(274,95,'원정',20)
         +plate(136,121,70,25,'#101720',3)+mid(171,133,'71′',16,white,800);
-      return put(`<foreignObject width="170" height="72"><div xmlns="http://www.w3.org/1999/xhtml" class="s2a-score"><span class="sh-sbst k-${id}"><i class="t h">${esc(team.slice(0,3).toUpperCase())}</i><b class="d h">2</b><em></em><b class="d a">1</b><i class="t a">원정</i><u></u></span></div></foreignObject>`,1,4,2)
+      return put(`<foreignObject width="170" height="72"><div xmlns="http://www.w3.org/1999/xhtml" class="s2a-score"><span class="sh-sbst k-${id}"><i class="t h">${esc(code(team))}</i><b class="d h">2</b><em></em><b class="d a">1</b><i class="t a">원정</i><u></u></span></div></foreignObject>`,1,4,2)
         +mid(171,150,'71′',18,white,900);
     }
     function news(id,team) {
