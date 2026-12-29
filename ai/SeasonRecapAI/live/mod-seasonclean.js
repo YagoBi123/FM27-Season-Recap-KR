@@ -7,6 +7,7 @@
     const { esc: E, N, league, run, person, posKo, cleanName, lastName, bestXi, xiLayout, seasonGames, board, final, state } = H;
     const ok = v => v != null && v !== '' && Number.isFinite(+v), nm = p => E(cleanName(p?.name || '') || '—');
     const pid = p => /^\d+$/.test(String(p?.id ?? '')) ? p.id : null;
+    const first = (players, key) => (key === 'goals' ? '득점 ' : '도움 ') + (players[1] && +players[1][key] === +players[0][key] ? '공동 1위' : '1위');
     const face = (p, c = '') => '<span class="kf ' + c + '">' + (pid(p) != null ? '<img src="/img/face/' + pid(p) + '" alt="" decoding="async" onerror="this.parentNode.classList.add(\'no\');this.remove()">' : '') + '<i>' + E((cleanName(p?.name || '') || '?').slice(0, 1)) + '</i></span>';
     const pts = g => g.r === 'W' ? 3 : g.r === 'D' ? 1 : 0, wdl = L => ['W', 'D', 'L'].map((k, i) => L.filter(g => g.r === k).length + '승무패'[i]).join(' ');
     const day = d => d ? +String(d).slice(5, 7) + '월 ' + +String(d).slice(8, 10) + '일' : '';
@@ -116,13 +117,13 @@
       const nxt = nx.map(([g, i]) => { const q = T.find(t => t.team === g.opp && g.league !== false) || {}, m = (g.meetings || [])[0]; return '<div class="krow" tabindex="0" role="button" data-da-game="' + i + '">' + crest(g.opp, g.logo, 'm') + '<div><b>' + E(g.opp) + '</b><small>' + E([day(g.date), g.home == null ? '' : g.home ? '홈' : '원정', g.comp].filter(Boolean).join(' · ')) + '</small></div><div class="e"><b>' + (q.pos ? q.pos + '위 · ' + N(q.points) + '점' : '') + '</b><small>' + (m ? '지난번 ' + m.gf + '–' + m.ga : '') + '</small></div></div>'; }).join('');
       drop('시즌 흐름', '승점 전망', '시즌의 순간들'); if (r.home && r.away) drop('홈과 원정'); if (nxt) drop('다음 일정');
       const goal = ok(me.gf) && ok(me.ga) && me.played ? '<div class="kvs"><div>' + big(N(me.gf), '골') + '<p>넣은 골<br>경기당 ' + N(me.gf / me.played, '골', 2) + '</p></div><div>' + big(N(me.ga), '골', 'dim') + '<p>내준 골<br>경기당 ' + N(me.ga / me.played, '골', 2) + '</p></div></div><div class="ksplit"><i style="flex:' + me.gf + '"></i><i style="flex:' + me.ga + '"></i></div>' : '';
-      const g1 = by('goals')[0], a1 = by('assists')[0];
+      const g = by('goals'), a = by('assists'), g1 = g[0], a1 = a[0];
       return {
         head, sub, link: link('table', '순위표 보기'), pre: (fa ? fa.cup('kh-cup') : '') + crest(S.club, me.logo, 'xl'),
         art: cast(mid(rated), p => N(+p.rating, '', 2)), band,
         tiles: [
           star ? tile(4, '올해의 선수', '', '<div class="kstar"' + person(star) + '><div><b>' + nm(star) + '</b><p>' + E(posKo(star.pos)) + '<br>' + N(star.apps) + '경기 ' + N(star.goals) + '골 ' + N(star.assists) + '도움</p>' + big(N(+star.rating, '', 2), '', 'g') + '<p>평균 평점</p></div>' + face(star) + '</div>', 'star') : '',
-          tile(4, '시즌 고리', done ? '시즌 종료' : left + '경기 남음', ring), tile(4, '골', '득실 ' + (me.gf - me.ga > 0 ? '+' : '') + (me.gf - me.ga), goal + (g1 ? '<div class="kmini">' + face(g1) + '<span>득점 1위<b>' + nm(g1) + ' ' + g1.goals + '골</b></span>' + (a1 ? face(a1) + '<span>도움 1위<b>' + nm(a1) + ' ' + a1.assists + '개</b></span>' : '') + '</div>' : '')),
+          tile(4, '시즌 고리', done ? '시즌 종료' : left + '경기 남음', ring), tile(4, '골', '득실 ' + (me.gf - me.ga > 0 ? '+' : '') + (me.gf - me.ga), goal + (g1 ? '<div class="kmini">' + face(g1) + '<span>' + first(g, 'goals') + '<b>' + nm(g1) + ' ' + g1.goals + '골</b></span>' + (a1 ? face(a1) + '<span>' + first(a, 'assists') + '<b>' + nm(a1) + ' ' + a1.assists + '개</b></span>' : '') + '</div>' : '')),
           tile(12, '한 경기도 빠짐없이.', '리그 ' + G.length + '경기 · 큰 숫자가 우리 득점', cal, 'cal'),
           tile(5, '', '', sc(r.biggestWin, '가장 크게 이긴 날', 'win') + sc(r.heaviestDefeat, '가장 아팠던 날', 'loss') + (facts.length ? '<div class="kfx">' + facts.map(a => '<span><b>' + a[1] + '</b>' + a[0] + '</span>').join('') + '</div>' : ''), 'clubbg'),
           tile(7, '홈과 원정', r.home && r.away ? '전체 대회 기록 ' + (r.home.played + r.away.played) + '경기' : '', r.home || r.away ? '<div class="ksides">' + side(r.home, '홈') + side(r.away, '원정') + '</div>' : ''),
@@ -157,7 +158,7 @@
       const g = by('goals'), a = by('assists'), ap = sq.map(p => ({ p, v: (+p.goals || 0) + (+p.assists || 0) })).filter(x => x.v).sort((x, y) => y.v - x.v || y.p.goals - x.p.goals), mn = by('minutes')[0], ps = by('apps')[0];
       const yg = sq.filter(p => p.age > 0 && p.apps > 0).sort((x, y) => x.age - y.age)[0], top = g[0];
       const pod = (t, p, v, u, s) => p ? '<figure' + person(p) + '>' + face(p) + '<figcaption><span>' + t + '</span><b>' + nm(p) + '</b>' + big(v, u, 'g') + '<small>' + s + '</small></figcaption></figure>' : '';
-      const band = top ? '<h2 class="kc-h">이름을 남긴 셋.</h2><div class="klineup">' + pod('득점 1위', top, top.goals, '골', N(top.apps) + '경기') + pod('도움 1위', a[0], a[0]?.assists, '도움', N(a[0]?.apps) + '경기') + pod('평점 1위', rated[0], N(+rated[0]?.rating, '', 2), '', posKo(rated[0]?.pos) + ' · ' + N(rated[0]?.apps) + '경기') + '</div>' : '';
+      const band = top ? '<h2 class="kc-h">이름을 남긴 셋.</h2><div class="klineup">' + pod(first(g, 'goals'), top, top.goals, '골', N(top.apps) + '경기') + pod(first(a, 'assists'), a[0], a[0]?.assists, '도움', N(a[0]?.apps) + '경기') + pod('평점 1위', rated[0], N(+rated[0]?.rating, '', 2), '', posKo(rated[0]?.pos) + ' · ' + N(rated[0]?.apps) + '경기') + '</div>' : '';
       const m = Math.max(1, ...ap.map(x => x.v));
       const att = ap.slice(0, 8).map(x => '<div class="kap"' + person(x.p) + '>' + face(x.p) + '<span>' + nm(x.p) + '</span><i><u style="width:' + x.p.goals / m * 100 + '%"></u><u style="width:' + x.p.assists / m * 100 + '%"></u></i><small>' + x.p.goals + '골 ' + x.p.assists + '도움</small><b>' + x.v + '</b></div>').join('');
       let xi = '', shape = '';
@@ -333,8 +334,8 @@
     function tableMore({ S, me, T, G, crest, done }) {
       const lg = {}; T.forEach(t => lg[t.team] = t);
       const P0 = (S.chart?.rounds || []).filter(r => r && r.round > 0 && r.pos > 0).map(r => r.pos), n = T.length || 20, cnt = {}; P0.forEach(p => cnt[p] = (cnt[p] || 0) + 1);
-      const keys = Object.keys(cnt).map(Number).sort((a, b) => a - b), lo = keys[0], hi = keys[keys.length - 1], mx = Math.max(1, ...Object.values(cnt)), home1 = keys.slice().sort((a, b) => cnt[b] - cnt[a] || a - b)[0];
-      const stay = P0.length > 5 && hi - lo < 24 ? '<div class="kstay">' + Array.from({ length: hi - lo + 1 }, (_, i) => { const p = lo + i, v = cnt[p] || 0; return '<div class="' + (p === home1 ? 'pk' : '') + '"><b>' + (v || '') + '</b><i style="--v:' + (v / mx).toFixed(3) + '"></i><span>' + p + '위</span></div>'; }).join('') + '</div>' : '';
+      const keys = Object.keys(cnt).map(Number).sort((a, b) => a - b), lo = keys[0], hi = keys[keys.length - 1], mx = Math.max(1, ...Object.values(cnt)), most = keys.filter(p => cnt[p] === mx);
+      const stay = P0.length > 5 && hi - lo < 24 ? '<div class="kstay">' + Array.from({ length: hi - lo + 1 }, (_, i) => { const p = lo + i, v = cnt[p] || 0; return '<div class="' + (v === mx ? 'pk' : '') + '"><b>' + (v || '') + '</b><i style="--v:' + (v / mx).toFixed(3) + '"></i><span>' + p + '위</span></div>'; }).join('') + '</div>' : '';
       if (G.length < 6) return { more: stay ? group('순위의 뒷면.', [tile(12, '가장 오래 머문 자리.', P0.length + '라운드', stay)]) : '' };
       const O = {}; G.forEach(g => (O[g.o] = O[g.o] || []).push(g));
       const dbl = Object.keys(O).filter(o => O[o].length > 1 && O[o].every(g => g.r === 'W')), nev = Object.keys(O).filter(o => O[o].length > 1 && O[o].every(g => g.r !== 'W')), ord = L => L.sort((a, b) => (lg[a]?.pos || 99) - (lg[b]?.pos || 99));
@@ -344,7 +345,7 @@
       const RN = [['연승', streak(G, g => g.r === 'W')], ['무패', streak(G, g => g.r !== 'L')], ['홈 무패', streak(Hm, g => g.r !== 'L')], ['원정 무패', streak(Aw, g => g.r !== 'L')], ['연속 득점', streak(G, g => g.gf > 0)], ['연속 무실점', streak(G, g => !g.ga)]].filter(a => a[1].n > 1), rm = Math.max(1, ...RN.map(a => a[1].n));
       const w1 = one.filter(g => g.r === 'W').length, c = clock(S, G);
       return {
-        say: say([one.length > 3 ? '한 골로 갈린 경기가 <em class="g">' + one.length + '번.</em>' : '', one.length > 3 ? w1 ? '그중 ' + w1 + '번을 이겼다.' : '아직 한 번도 이기지 못했다.' : '', dbl.length ? '두 번 만나 두 번 다 이긴 팀은 ' + dbl.length + '팀.' : '', c.line || '', P0.length > 5 && home1 <= 6 ? '가장 오래 머문 자리는 <em class="g">' + home1 + '위였다.</em>' : '']),
+        say: say([one.length > 3 ? '한 골로 갈린 경기가 <em class="g">' + one.length + '번.</em>' : '', one.length > 3 ? w1 ? '그중 ' + w1 + '번을 이겼다.' : '아직 한 번도 이기지 못했다.' : '', dbl.length ? '두 번 만나 두 번 다 이긴 팀은 ' + dbl.length + '팀.' : '', c.line || '', P0.length > 5 && most[0] <= 6 ? '가장 오래 머문 자리는 <em class="g">' + most.join('위·') + '위였다.</em>' : '']),
         more: group('순위의 뒷면.', [
           stay ? tile(7, '가장 오래 머문 자리.', P0.length + '라운드 · 막대 위 숫자가 머문 라운드', stay) : '', RN.length > 2 ? tile(5, '가장 길었던 행진', '리그', RN.map(a => bar(a[0], a[1].n + '경기', a[1].n / rm)).join(''), 'runs') : '',
           c.tile || '',
@@ -578,7 +579,7 @@ body.da-open.kn-on #view-review{display:block!important;padding:0!important;heig
 #view-review .rv-looks button:hover .rv-shot{transform:translateY(-6px) scale(1.012);box-shadow:0 0 0 3px #0a84ff,0 34px 80px #00000033}
 .rv-shot>span{display:flex;flex-direction:column;position:absolute;left:0;top:0;transform-origin:0 0;text-align:left;pointer-events:none;overflow:hidden}
 .rv-shot.now,.rv-shot.now>span{background:var(--da-bg);color:var(--da-text)}.rv-shot.now>span{padding:26px}
-.rv-looks button>b{display:block;font-size:clamp(21px,1.6vw,34px);font-weight:680;letter-spacing:-.04em;margin-top:clamp(16px,2.2vh,30px)}.rv-looks button>b i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:-.01em;color:#0066cc;background:#e8f1fb;border-radius:99px;padding:.35em .85em;margin-left:.7em;vertical-align:middle}.rv-looks button>small{font-size:clamp(15px,1vw,20px);color:#6a6a6f;display:block;margin-top:4px}.rv-looks button>em{font-style:normal;font-size:clamp(14px,.92vw,18px);font-weight:700;color:#1d1d1f;display:block;margin-top:5px}.rv-tip{color:#6a6a6f;font-size:clamp(14px,.85vw,17px);margin:clamp(20px,3.4vh,44px) 0 0}
+.rv-looks button>b{display:block;font-size:clamp(21px,1.6vw,34px);font-weight:680;letter-spacing:-.04em;margin-top:clamp(16px,2.2vh,30px)}.rv-looks button>b i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:-.01em;color:#0066cc;background:#e8f1fb;border-radius:99px;padding:.35em .85em;margin-left:.7em;vertical-align:middle}.rv-looks button>small{font-size:clamp(15px,1vw,20px);color:#6a6a6f;display:block;margin-top:4px;text-wrap:balance}.rv-looks button>em{font-style:normal;font-size:clamp(14px,.92vw,18px);font-weight:700;color:#1d1d1f;display:block;margin-top:5px}.rv-tip{color:#6a6a6f;font-size:clamp(14px,.85vw,17px);margin:clamp(20px,3.4vh,44px) 0 0}
 /* ── scenes: one thought a screen. Everything moves on transform and opacity only, tied to the scroll by the browser itself */
 .kpin{background:#000;color:#f5f5f7;--sub:#a1a1a6;--ga:color-mix(in oklab,var(--club) 38%,#ff6482);--gb:#ffb340}.kpin>div{display:grid;grid-template-columns:repeat(var(--n),1fr);padding:clamp(50px,5vw,110px) var(--g);text-align:center}
 .kpin .ks b{display:inline-block;font-size:min(7vw,calc(var(--f)*.86vw/var(--n)));font-weight:700;letter-spacing:-.06em;line-height:1;white-space:nowrap}.kpin .ks b small{font-size:.36em;letter-spacing:-.03em;margin-left:.1em}.kpin .ks p{color:var(--sub);font-size:clamp(17px,1.2vw,25px);font-weight:500;margin-top:14px;padding:0 10px}

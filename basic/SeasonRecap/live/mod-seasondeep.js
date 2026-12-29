@@ -72,13 +72,14 @@
         const R = D.R, NG = '#00ff85', PK = '#ff8dbd', SB = '#e3c9e7'; if (R.length < 5 || !R[0].o) return wait(D, '아직 고를 경기가 모자라요', '리그를 다섯 경기 넘게 치르면 흐름을 바꾼 경기를 골라요.');
         const Q = turns(c, D), i = Math.max(0, Q.findIndex(q => q.g.i === state.dqGame)), g = (state.dqGame == null ? Q.slice().sort((a, b) => b.s - a.s)[0] : Q[i]).g, why = Q.find(q => q.g === g).why;
         const step = q => q.g.pos && q.g.was === q.g.pos ? '<div class="dq-mv"><b>' + q.g.pos + '위 그대로</b></div>' : q.g.pos ? '<div class="dq-mv">' + (q.g.was ? '<b>' + q.g.was + '위</b><svg viewBox="0 0 90 16" aria-hidden="true"><path d="M0 8H82M75 1l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>' : '') + '<b>' + q.g.pos + '위</b></div>' : '';
-        const left = col(380, ...Q.map(q => tile(1, 330, 205, '<div class="dq-g3"><p><span>' + q.g.rd + '라운드, ' + (q.g.h ? '홈' : '원정') + '</span><span>' + day(q.g.d) + '</span></p><div><b class="n">' + q.g.gf + '-' + q.g.ga + '</b><b>' + nm(q.g.o, 185, 27) + '</b></div><strong>' + E(q.why) + '</strong>' + step(q) + '</div>', q.g === g ? 'zq-lit' : '', ' data-dqgame="' + q.g.i + '" role="button" tabindex="0" aria-pressed="' + (q.g === g) + '"')));
+        const left = col(380, ...Q.map(q => tile(1, 330, 205, '<div class="dq-g3"><p><span>' + q.g.rd + '라운드, ' + (q.g.h ? '홈' : '원정') + '</span><span>' + day(q.g.d) + '</span></p><div><b class="n">' + q.g.gf + '-' + q.g.ga + '</b><b>' + nm(q.g.o, 185, 27) + '</b></div><strong>' + E(q.why) + '</strong>' + step(q) + (F => F ? '<em class="dq-if">' + lostWord(q.g) + ' <b>' + F.q + '위</b></em>' : '')(q.if) + '</div>', q.g === g ? 'zq-lit' : '', ' data-dqgame="' + q.g.i + '" role="button" tabindex="0" aria-pressed="' + (q.g === g) + '"')));
         const T = { team: g.o, ...(c.T.find(t => same(t.team, g.o)) || {}) }, L = g.h ? [c.us || { team: c.club }, T] : [T, c.us || { team: c.club }], bar = '<div class="dq-sb">' + L.map((t, k) => '<div class="' + (k ? 'b' : '') + '">' + crest(c, t, 60) + '<b>' + nm(t.team, 330, 32) + '</b></div>').join('<strong>' + (g.h ? g.gf + '-' + g.ga : g.ga + '-' + g.gf) + '</strong>') + '</div>';
         return '<header class="zq-hh"><h1>시즌을 바꾼 세 경기</h1><p>결승골과 순위 변화로 골랐어요</p></header>' + r(1, left, col(1120, tile(96, 1120, 92, bar, 'zq-w zq-bd'), tile(400, 1064, 372, replay(g, NG, PK, SB, why, R), 'zq-w'), r(290, goals(g, c, NG, PK), after(c, D, g, NG))));
       }
     };
 
     // why a match counts as one that turned the season: the highest place, a late or a turned result, the start of a run, the heaviest score
+    // the final table counts too, once it stands: a match whose other result moves us furthest, and never two against one club
     function turns(c, D) {
       const Q = D.R.map(g => { const A = [], last = g.full && g.ev[g.ev.length - 1], low = g.full ? Math.min(0, ...g.ev.map(e => e.a - e.b)) : 0, add = (s, t) => A.push([s, t]);
         if (c.V && g.pos === c.hi && g.i === c.hiAt && g.i && g.was > g.pos) add(74, '시즌 가장 높은 ' + c.hi + '위');
@@ -86,9 +87,15 @@
         if (g.r === 'W' && low < 0) add(64 - low * 6, low < -1 ? num(-low) + ' 골 차를 뒤집은 경기' : '지고 있다가 뒤집은 경기');
         if (c.W && g.i === c.W.i && c.W.gd > 2) add(54 + c.W.gd * 3, '가장 크게 이긴 경기'); if (c.L && g.i === c.L.i && c.L.gd < -2) add(48 - c.L.gd * 3, '가장 크게 진 경기');
         if (c.un.n > 4 && g.i === c.un.a) add(60, c.un.n + '경기 무패의 시작'); if (g.was && g.was - g.pos > 2) add(50, '한 번에 ' + num(g.was - g.pos) + ' 계단 위로'); if (g.r === 'W' && c.T.slice(0, 3).some(t => same(t.team, g.o))) add(47, '상위권을 이긴 날');
-        if (!A.length) add(g.r === 'W' ? 20 + g.gf - g.ga : 10 - g.gf + g.ga, g.r === 'W' ? '승점 3점을 더한 날' : g.r === 'D' ? '승점을 나눈 날' : '아쉽게 진 날'); A.sort((a, b) => b[0] - a[0]); return { g, why: A[0][1], s: A[0][0] + 5 * (A.length - 1) }; }).sort((a, b) => b.s - a.s);
-      const out = []; for (const q of Q) if (out.length < 3 && !out.some(o => Math.abs(o.g.i - q.g.i) < 2)) out.push(q); return out.sort((a, b) => a.g.i - b.g.i);
+        if (!A.length) add(g.r === 'W' ? 20 + g.gf - g.ga : 10 - g.gf + g.ga, g.r === 'W' ? '승점 3점을 더한 날' : g.r === 'D' ? '승점을 나눈 날' : '아쉽게 진 날'); A.sort((a, b) => b[0] - a[0]); const F = g.o && K.flip(c, [g]), mv = F ? Math.abs(F.q - c.us.pos) : 0; return { g, why: A[0][1], s: A[0][0] + 5 * (A.length - 1) + (mv ? mv * 12 + (F.say ? 14 : 0) : 0) - (F && Math.abs(g.gf - g.ga) > 2 ? 34 : 0), if: F }; }).sort((a, b) => b.s - a.s);
+      const out = []; for (const q of Q) if (out.length < 3 && !out.some(o => Math.abs(o.g.i - q.g.i) < 2 || q.if && same(o.g.o, q.g.o))) out.push(q); return out.sort((a, b) => a.g.i - b.g.i);
     }
+    // the reason in one line, with the man who scored it: '88분 Swan 결승골'
+    function told(q) {
+      const g = q.g, L = g.full ? g.ev.filter(e => e.us && !e.og && e.who) : [], m = /^(\S+분) (결승골|동점골)$/.exec(q.why), z = L[L.length - 1]; if (m && z) return m[1] + ' ' + sn({ name: z.who }) + ' ' + m[2];
+      const n = {}; L.forEach(e => { n[e.who] = (n[e.who] || 0) + 1; }); const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return top && n[top] > 1 && /^(승점 3점|상위권)/.test(q.why) ? sn({ name: top }) + ' ' + num(n[top]) + ' 골' : q.why;
+    }
+    const lostWord = g => g.r === 'L' ? '이겼다면' : '졌다면';
     // both expected goals over the ninety minutes, our goals named above and theirs below
     function replay(g, A, B, SB, why, R) {
       // a match the app never watched has no minutes to draw, so the league places around it are shown
@@ -235,7 +242,7 @@
       if (!L.some(b => Object.keys(I).some(k => k.startsWith(b.dataset.dqclip)))) return;
       H.load('goalbook', () => H.load('goalclip', async () => { const G = window.YG.mods.goalclip?._; if (!G) return; for (const b of L) { const k = Object.keys(G.idx()).find(q => q.startsWith(b.dataset.dqclip)); if (!k) continue; const C = (await G.byMatch(k)).filter(x => x.clip && (x.mine === undefined || x.mine === (x.side === 'h'))), x = b.dataset.awMin ? C.find(q => Math.abs(parseInt(q.min, 10) - b.dataset.awMin) < 2) : C[C.length - 1]; if (!x || !b.isConnected) continue; b.dataset.gbg = x.uid; b.dataset.gbk = k; b.hidden = false; b.setAttribute('role', 'button'); b.tabIndex = 0; } }));
     }
-    return { page, run, dig, bestGoals, shotOf, clips, css: K.css('dq-now') + CSS };
+    return { page, run, dig, turns, told, lostWord, bestGoals, shotOf, clips, css: K.css('dq-now') + CSS };
   };
   const CSS = `:is(.ss,.ss-nav,.ss-end).ss-now,body.da-open.dq-now{--y-bg:#111113;--y-card:#19191b;--y-ink:#ededed;--y-sub:#a8a8ad;--y-ln:#2b2b2e;--y-tint:#232326;--y-mid:#77777c;--y-ac:#ffcf5a;--y-ac2:#5ad79a;--y-link:#ffcf5a;--y-loss:#ff7d70;--y-on:#171309;--y-face:#2b2b2e;--y-rad:8px;--y-gap:12px;--y-pad:14px 20px;color-scheme:dark}
 .ss.ss-gd{--y-bg:#150d1f;--y-ink:#fff;--y-sub:#b9aecb;--y-ln:#4a3a5a;--y-ac:#ff4f64;--y-face:#3a2a4b;--y-gap:40px;--y-pad:12px 0;color-scheme:dark}.ss.ss-gd .ss-g{gap:10px}

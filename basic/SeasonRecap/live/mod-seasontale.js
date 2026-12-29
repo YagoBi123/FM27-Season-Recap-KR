@@ -190,6 +190,7 @@
     if (G[0]) B.push('<div class="b"><small>올해의 골</small>' + big(G[0].who + ' ' + G[0].min + '분') + '<p>' + e(kd(G[0].date) + ' ' + (G[0].side === 'h' ? G[0].a : G[0].h) + '전' + (G[0].why ? ', ' + G[0].why : '')) + '</p>' + (G[0].pho ? '<img class="g" src="/img/goal/' + e(G[0].pho) + '" alt="" onerror="this.remove()">' : '') + '</div>');
     const ep = E.filter(x => x.res === 'W').sort((a, b) => (b.gf - b.ga) - (a.gf - a.ga))[0]; if (E.length) add('모두 ' + E.length + '화', big('첫 화, ' + E[0].title) + (E.length > 1 ? '<p>마지막 화, ' + e(E[E.length - 1].title) + '</p>' : ''));
     shot(pics[step * 2]);
+    try { await new Promise(ok => Y.loadMod('saga', ok, ok)); const SG = Y.mods.saga ? Y.mods.saga.season(d, s0) : []; if (SG.length) add('끝난 이야기', '<ul>' + SG.slice(-6).map(x => '<li>' + e(x.t) + ' <i>' + e(kd(x.d) + ' ' + x.o + '전') + '</i></li>').join('') + '</ul>'); } catch (_) { }   // saga-v1
     const L2 = (L, k) => L.filter(x => x.player).map(x => ({ n: x.player, c: x.club, l: x.loan })), came = L2(M.arrivals || []), left = L2(M.departures || []);
     add('새로 온 선수', names(came, x => e(x.c || '')) ); add('떠난 선수', left.length ? names(left, x => e((x.c || '') + (x.l ? ' 임대' : ''))) + '<p>그동안 고마웠어요</p>' : '');
     add('이번 시즌을 함께 뛴 모든 선수', names(most, p => p.r[0]));

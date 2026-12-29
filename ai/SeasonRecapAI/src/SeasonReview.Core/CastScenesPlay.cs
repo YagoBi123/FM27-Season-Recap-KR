@@ -93,7 +93,7 @@ namespace SeasonReview
             for (double d = 1.2; d < far * e - .8; d += 2.2) if (eye.Spot(S.BallX + dx / far * d, S.BallY + dy / far * d, 0, out float p, out float q) && eye.Spot(S.BallX + dx / far * (d + 1.2), S.BallY + dy / far * (d + 1.2), 0, out float r, out float s)) k.Line(p, q, r, s, 0xffffff, Veil, 2.4f);
             Circle(k, eye, S.BallX, S.BallY, 9.15, turn - 34 * b, turn + 34 * b, 0xffc94d, .8f * b, 3.4f); Circle(k, eye, S.BallX, S.BallY, 1, 0, 360, 0xffffff, Veil, 2);
             k.Lay(Z, Dx, Dy); const float h = 46; float o = Ease(t, .1f, .3f), x = 14 - 40 * (1 - o), y = 620 - h, my = y + h / 2; string m = Math.Round(S.Metres).ToString("0", CultureInfo.InvariantCulture) + "m", wall = "벽 " + S.Wall + "명"; float tag = Em(m) * 25 + 24, ww = Em(wall) * 17 + 4, w = tag + 12 + Em("프리킥") * 18 + 18 + ww + 12;
-            k.Card(14, y, w, h); Plate(k, c, x, y, w, h, o, 9); k.Box(x, y, tag, h, 9, 0, 0, 9, Mix(c.From, c.To, .55f), o); k.Say(m, x + 4, my, tag - 8, 25, c.On, o, 0); k.Say("프리킥", x + tag + 12, my, Em("프리킥") * 18 + 4, 18, c.Text, o); k.Say(wall, x + w - 12 - ww, my, ww, 17, 0xffc94d, o, 1);
+            k.Card(14, y, w, h); Plate(k, c, x, y, w, h, o, 9); k.Box(x, y, tag, h, 9, 0, 0, 9, Mix(c.From, c.To, .55f), o); k.Say(m, x + 4, my, tag - 8, 25, c.On, o, 0); k.Say("프리킥", x + tag + 12, my, Em("프리킥") * 18 + 4, 18, c.Text, o); k.Say(wall, x + w - 12 - ww, my, ww, 17, c.Warm, o, 1);
         }
     }
 
@@ -110,7 +110,7 @@ namespace SeasonReview
     internal abstract class CastGoal : CastFront
     {
         internal float X = 14, Y = 330; protected override float Px => X; protected override float Py => Y;
-        internal override string Place => "path"; internal override bool Low => false;
+        internal override string Place => Turf != null ? "corner" : "path"; internal override bool Low => Turf != null;   // on the grass only its line is left, where the lines of the others are
         internal virtual float W => Wide; internal virtual float H => High;
         /// <summary>jacob 12-26 "저 선수카드 밑으로보내면좋을듯", "아니면 오른쪽 상단이나": right under the scorer card; no room between it and FM's line of words =
         /// at the top right, between FM's replay box and the chat. The card in units of CastInk, w 0 = none is up. True = the place is another one.</summary>
@@ -216,13 +216,13 @@ namespace SeasonReview
     /// <summary>12. 바로 되찾기.</summary>
     internal sealed class CastBack : CastFront
     {
-        internal CastPlay.Back S;
+        internal CastPlay.Back S; internal string By = "";   // the man who won it back
         internal CastBack() { Kind = "back"; Length = 6f; }
         internal int Seconds => Math.Max(1, (int)Math.Round(S.Seconds));
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             // back-clear-v1 (jacob 12-28): where it was lost and where it was won back, with the words on the grass; of the men only those near it, and whose they are
-            const int gold = 0xffc94d, near = 16; double from = Math.Min(S.X0, S.X) - 20; int foe = Foe(c); var (p, x, y, e, _) = Open(k, c, Seconds + "초", "만에 되찾음", "뺏기고 바로 되찾았어요", "골문까지 " + M(S.Metres), t, from); Sides(k, c, x, y, e, foe);
+            const int gold = 0xffc94d, near = 16; double from = Math.Min(S.X0, S.X) - 20; int foe = Foe(c); var (p, x, y, e, _) = Open(k, c, Seconds + "초", "만에 되찾음", "공을 잃고 바로 되찾았어요", "골문까지 " + M(S.Metres), t, from); Sides(k, c, x, y, e, foe);
             double Off(CastPlay.Dot m) => Math.Sqrt((m.X - S.X) * (m.X - S.X) + (m.Y - S.Y) * (m.Y - S.Y)); var men = new List<(CastPlay.Dot D, bool Us)>(); foreach (var m in S.Ours) if (Off(m) < near) men.Add((m, true)); foreach (var m in S.Foes) if (Off(m) < near) men.Add((m, false)); men.Sort((a, d) => a.D.Y.CompareTo(d.D.Y));
             float b = Ease(t, .5f, .8f), w = Ease(t, 1.2f, .35f), u0 = p.U(S.X0, S.Y0), v0 = p.V(S.Y0), u1 = p.U(S.X, S.Y), v1 = p.V(S.Y), far = (float)Math.Sqrt((u1 - u0) * (u1 - u0) + (v1 - v0) * (v1 - v0)); bool apart = far > 16, over = v0 <= v1;
             p.Disc(S.X, S.Y, 15 * w, gold, .42f * w, gold); foreach (var (d, us) in men) p.Pin(d.X, d.Y, 7, us ? 0xffffff : foe, e);
@@ -300,7 +300,7 @@ namespace SeasonReview
             const float w = 364, h = 118, side = 112; float e = Ease(t, 0, .35f), b = Ease(t, .3f, .9f), x = X + (X < k.W / 2 ? -40 : 40) * (1 - e), y = Y, at = x + side + 15, room = w - side - 27; k.Card(X, y, w, h); Plate(k, c, x, y, w, h, e);
             k.Box(x, y, side, h, 10, 0, 0, 10, Mix(c.From, c.To, .55f), e); k.Say(((int)Math.Round(Mark * b)).ToString(CultureInfo.InvariantCulture), x + 6, y + 49, side - 12, 54, c.On, e, 0); k.Say("골 난이도", x + 6, y + 95, side - 12, 15.5f, c.On, e, 0);
             string line = Block > 0 ? "앞에 상대 " + CastFront.Count(Block) : "", xg = Chance is double q ? "xG " + q.ToString("0.00", CultureInfo.InvariantCulture) : "";
-            k.Say(CastPlay.HardWord(Mark), at, y + 24, room, 21, 0xffc94d, e); k.Say(Name + ", 골문까지 " + Math.Round(Metres).ToString("0", CultureInfo.InvariantCulture) + "m", at, y + 58, room, 17, c.Text, e); k.Say(line.Length > 0 && xg.Length > 0 ? line + ", " + xg : line + xg, at, y + 87, room, 17, c.Dim, e);
+            k.Say(CastPlay.HardWord(Mark), at, y + 24, room, 21, c.Warm, e); k.Say(Name + ", 골문까지 " + Math.Round(Metres).ToString("0", CultureInfo.InvariantCulture) + "m", at, y + 58, room, 17, c.Text, e); k.Say(line.Length > 0 && xg.Length > 0 ? line + ", " + xg : line + xg, at, y + 87, room, 17, c.Dim, e);
         }
     }
 
@@ -313,8 +313,8 @@ namespace SeasonReview
         {
             const float w = 404, h = 122, z = 50; float e = Ease(t, 0, .35f), b = Ease(t, .4f, .35f); var (x, y) = Card(k, c, "맞대결 중간 점수", "제치거나 뺏으면 1점", w, h, t); float my = y + 65, foot = y + h - 15, name = w / 2 - 20, size = Math.Min(16, name / Math.Max(1, Math.Max(Em(Ours), Em(Theirs))));
             Man(x + 12, Face, Ours, c.To, "우리"); k.Say(Ours, x + 12, foot, name, size, c.Text, e); k.Say(Theirs, x + w - 12 - name, foot, name, size, c.Text, e, 1); Man(x + w - 12 - z, Foe, Theirs, Vivid(c.Them), FoeNo > 0 ? FoeNo.ToString(CultureInfo.InvariantCulture) : "");
-            float mid = x + w / 2, big = 40; k.Say(A.ToString(CultureInfo.InvariantCulture), mid - 58, my, 44, big + (Us ? 4 * (1 - b) : 0), Us ? 0xffc94d : c.Text, e, 1); k.Say("대", mid - 12, my + 3, 24, 19, c.Dim, e, 0); k.Say(B.ToString(CultureInfo.InvariantCulture), mid + 14, my, 44, big + (Us ? 0 : 4 * (1 - b)), Us ? c.Text : 0xffc94d, e);
-            void Man(float px, string face, string who, int rgb, string stand) { k.Dot(px + z / 2, my, z / 2, face != null ? 0x55606a : rgb, e); if (face != null) k.Show(face, px, my - z / 2, z, z, z / 2, e); else k.Say(stand == "우리" ? "" : stand, px, my, z, 24, 0xffffff, e, 0); }
+            float mid = x + w / 2, big = 40; k.Say(A.ToString(CultureInfo.InvariantCulture), mid - 58, my, 44, big + (Us ? 4 * (1 - b) : 0), Us ? c.Warm : c.Text, e, 1); k.Say("대", mid - 12, my + 3, 24, 19, c.Dim, e, 0); k.Say(B.ToString(CultureInfo.InvariantCulture), mid + 14, my, 44, big + (Us ? 0 : 4 * (1 - b)), Us ? c.Text : c.Warm, e);
+            void Man(float px, string face, string who, int rgb, string stand) { k.Dot(px + z / 2, my, z / 2, face != null ? 0x55606a : rgb, e); if (face != null) k.Show(face, px, my - z / 2, z, z, z / 2, e); else k.Say(stand == "우리" ? "" : stand, px, my, z, 24, On(rgb), e, 0); }
         }
     }
 
@@ -336,7 +336,7 @@ namespace SeasonReview
         {
             var (x, y, e) = Strip(k, c, 240, 88, t); if (Passes != _was) { _was = Passes; _at = t; } float pop = 1 - Ease(t, _at, .3f);
             k.Box(x, y, 104, 88, 10, 0, 0, 10, Mix(c.From, c.To, .55f + .3f * pop), e); k.Say(Passes.ToString(CultureInfo.InvariantCulture), x + 4, y + 44, 96, 52 + 7 * pop, c.On, e, 0); k.Say("패스 콤보", x + 118, y + 27, 114, 19, c.Text, e);
-            int n = Math.Min(16, Passes); for (int i = 0; i < n; i++) { float h = 8 + i * 1.3f; k.Box(x + 118 + i * 7, y + 74 - h, 4.6f, h, 2, i >= 10 ? 0xffc94d : Mix(c.Main, 0xffffff, .5f + .05f * Math.Min(i, 10)), e); }
+            int n = Math.Min(16, Passes); for (int i = 0; i < n; i++) { float h = 8 + i * 1.3f; k.Box(x + 118 + i * 7, y + 74 - h, 4.6f, h, 2, i >= 10 ? c.Warm : Mix(c.Main, c.Text, .5f + .05f * Math.Min(i, 10)), e); }
         }
     }
 
@@ -347,23 +347,23 @@ namespace SeasonReview
         internal CastSiege() { Kind = "siege"; }
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
-            var (x, y, e) = Strip(k, c, 306, 80, t); float mx = x + 43, my = y + 40; string s = ((int)Seconds).ToString(CultureInfo.InvariantCulture); k.Start(); for (int i = 0; i < 40; i++) { double q = i * Math.PI / 20; k.To(mx + 25 * (float)Math.Cos(q), my + 25 * (float)Math.Sin(q)); } k.Stroke(Mix(c.Deep, 0xffffff, .25f), e, 6.5f, true);
+            var (x, y, e) = Strip(k, c, 306, 80, t); float mx = x + 43, my = y + 40; string s = ((int)Seconds).ToString(CultureInfo.InvariantCulture); k.Start(); for (int i = 0; i < 40; i++) { double q = i * Math.PI / 20; k.To(mx + 25 * (float)Math.Cos(q), my + 25 * (float)Math.Sin(q)); } k.Stroke(Mix(c.Deep, c.Text, .25f), e, 6.5f, true);
             double part = Math.Clamp(Seconds % 60 / 60, .02, 1); k.Start(); for (int i = 0; i <= 40; i++) { double q = -Math.PI / 2 + part * i / 40 * 2 * Math.PI; k.To(mx + 25 * (float)Math.Cos(q), my + 25 * (float)Math.Sin(q)); } k.Stroke(c.To, e, 6.5f);
-            k.Say(s, mx - 20, my, 40, 21, c.Text, e, 0); k.Say(s + "초째 몰아붙이는 중", x + 84, y + 28, 214, 19, c.Text, e); k.Say(Record > 0 && Seconds > Record ? "오늘 가장 길어요" : "상대 진영에서 공을 지켰어요", x + 84, y + 54, 214, 15.5f, Record > 0 && Seconds > Record ? 0xffc94d : c.Dim, e);
+            k.Say(s, mx - 20, my, 40, 21, c.Text, e, 0); k.Say(s + "초째 몰아붙이는 중", x + 84, y + 28, 214, 19, c.Text, e); k.Say(Record > 0 && Seconds > Record ? "오늘 가장 길어요" : "상대 진영에서 공을 지켰어요", x + 84, y + 54, 214, 15.5f, Record > 0 && Seconds > Record ? c.Warm : c.Dim, e);
         }
     }
 
     /// <summary>15. 따라붙는 간격.</summary>
     internal sealed class CastChase : CastLive
     {
-        internal string Name = "", Face, Foe = ""; internal double Gap; internal int Turn, No; private double _shown = -1;
+        internal string Name = "", Face, Foe = ""; internal double Gap; internal int Turn; internal int No; internal double Seen = -1; private double _shown = -1;
         internal CastChase() { Kind = "chase"; }
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             const float w = 372, h = 72, z = 48; var (x, y, e) = Strip(k, c, w, h, t); float my = y + h / 2; _shown = _shown < 0 ? Gap : _shown + (Gap - _shown) * .12; string gap = _shown.ToString("0.0", CultureInfo.InvariantCulture) + "m", say = Turn > 0 ? "벌어지는 중" : Turn < 0 ? "따라붙는 중" : "쫓기는 중";
             k.Dot(x + 12 + z / 2, my, z / 2, Face != null ? 0x55606a : c.To, e); if (Face != null) k.Show(Face, x + 12, my - z / 2, z, z, z / 2, e); else k.Say(No > 0 ? No.ToString(CultureInfo.InvariantCulture) : "", x + 12, my, z, 21, c.On, e, 0);
-            k.Dot(x + w - 12 - z / 2, my, z / 2 - 1, Vivid(c.Them), e); k.Say(Foe, x + w - 12 - z, my, z, 21, 0xffffff, e, 0); float l = x + 72, r = x + w - 72;
-            k.Say(gap, l, y + 25, 96, 25, c.Text, e, 1); k.Say(say, l + 106, y + 26, r - l - 106, 15.5f, Turn < 0 ? 0xff9a76 : 0xffc94d, e); k.Box(l, y + 48, r - l, 5, 2.5f, Mix(c.Deep, 0xffffff, .22f), e); k.Box(l, y + 48, (r - l) * (float)Math.Clamp(_shown / 9, .04, 1), 5, 2.5f, c.To, e);
+            k.Dot(x + w - 12 - z / 2, my, z / 2 - 1, Vivid(c.Them), e); k.Say(Foe, x + w - 12 - z, my, z, 21, On(Vivid(c.Them)), e, 0); float l = x + 72, r = x + w - 72;
+            k.Say(gap, l, y + 25, 96, 25, c.Text, e, 1); k.Say(say, l + 106, y + 26, r - l - 106, 15.5f, Turn < 0 ? c.Away : c.Warm, e); k.Box(l, y + 48, r - l, 5, 2.5f, Mix(c.Deep, c.Text, .22f), e); k.Box(l, y + 48, (r - l) * (float)Math.Clamp(_shown / 9, .04, 1), 5, 2.5f, c.To, e);
         }
     }
 
@@ -376,7 +376,7 @@ namespace SeasonReview
         {
             const float w = 330, h = 64, z = 42, side = 108; var (x, y, e) = Strip(k, c, w, h, t); float my = y + h / 2, beat = .5f + .5f * (float)Math.Sin(t * 9); k.Box(x, y, side, h, 10, 0, 0, 10, Mix(Mix(c.From, c.To, .55f), c.To, beat), e); k.Say("1 대 1", x + 4, my, side - 8, 27, c.On, e, 0);
             float at = x + side + 13; k.Dot(at + z / 2, my, z / 2, Face != null ? 0x55606a : c.To, e); if (Face != null) k.Show(Face, at, my - z / 2, z, z, z / 2, e); else k.Say(No > 0 ? No.ToString(CultureInfo.InvariantCulture) : "", at, my, z, 19, c.On, e, 0);
-            k.Say(Name, at + z + 10, y + 22, w - side - z - 33, 18, c.Text, e); k.Say("골키퍼만 남았어요", at + z + 10, y + 44, w - side - z - 33, 15.5f, 0xffc94d, e);
+            k.Say(Name, at + z + 10, y + 22, w - side - z - 33, 18, c.Text, e); k.Say("골키퍼만 남았어요", at + z + 10, y + 44, w - side - z - 33, 15.5f, c.Warm, e);
         }
     }
 }

@@ -71,7 +71,7 @@ namespace SeasonReview
                     Side = 0x2a163f, Side2 = 0x2a163f, Side3 = 0xf7478f, Ours = 0xf7478f, Ours2 = 0xf7478f, Theirs = 0x9d86c4, Track = 0x341d52, Quiet = 0xd6c8ea, Row = 0x5c1f4c, Rail = 0x341d52, Mark = 0xffd21f };
                 case "metro": return new Tone { Wear = id, Light = true, Round = 4f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Lit = 0x1f4fd8, Tag = 0x14161a, Ink = 0x14161a, Soft = 0x4b515a, Num = 0x14161a, Axis = 0x9aa2ae,
                     Side = 0x1f4fd8, Side2 = 0x1f4fd8, Side3 = 0xffffff, Ours = 0x1f4fd8, Ours2 = 0x1f4fd8, Theirs = 0x8a1f3f, Track = 0xdde1e8, Quiet = 0x4b515a, Row = 0xdbe5ff, Rail = 0xdde1e8, Mark = 0x00794a };
-                default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = k.Num >= 0 ? k.Num : id is "docu" or "tifo" || k.Light && id != "knit" ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
+                default: return CompArt.Of(id) is { } k ? new Tone { Wear = id, BoardClub = cloth, Light = k.Light, Round = k.Round, Slant = 0f, Bg = k.Bg, Bg2 = k.Bg2, Head = k.Head, Lit = k.Tag, Tag = k.Tag, Ink = k.Ink, Soft = k.Soft, Num = k.Num >= 0 ? k.Num : id is "docu" or "tifo" || k.Light && id != "knit" ? k.Ink : k.Hot, Axis = Mix(k.Line, k.Theirs, .5f),
                     Side = k.Side, Side2 = k.Side, Side3 = k.Fill, Ours = k.Hot, Ours2 = k.Hot, Theirs = k.Theirs, Track = k.Track, Quiet = k.Soft, Row = k.Row, Rail = k.Track, Mark = k.Mark, Fine = true }.Alike(Single.Of(id)) : null;
             }
         }
@@ -214,6 +214,15 @@ namespace SeasonReview
                         k.Side = k.Side2 = id == "nova" ? 0x0a14d0 : ConceptArt.Badge(cloth); k.Low = ConceptArt.Pale(k.Side) ? 0x14161a : 0xffffff; k.Own = k.Clear = true; k.Shift = 212f; k.Badge = 10f; k.BadgeW = 60f; break;
                     case "jersey": k.Cell = Mix(cloth, t.Light ? 0xffffff : 0x000000, t.Light ? .35f : .28f); k.Old = Mix(cloth, t.Light ? 0x000000 : 0xffffff, .32f); k.Pill = t.Num; k.PillInk = t.Light ? 0xffffff : Mix(cloth, 0, .35f); k.Gold = t.Light ? t.Mark : 0xffe08a; k.Low = Mix(cloth, 0, .35f); break;
                 }
+                if (k.Own)
+                {
+                    ScorerDress(k, cloth);
+                    k.FootInk = OnPaper(k.FootInk, k.FootBg);
+                    k.TodayInk = OnPaper(k.TodayInk, k.Today);
+                    k.TileInk = OnPaper(k.TileInk, k.Tile);
+                }
+                k.Quiet = OnPaper(k.Quiet, k.Bg);
+                k.Text = OnPaper(k.Text, k.Bg);
                 return Kits[key] = k;
             }
         }

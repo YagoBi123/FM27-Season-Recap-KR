@@ -13,7 +13,9 @@ def solid_png(rgb, n=16):   # a plain one-colour crest, /img/club/c-RRGGBB (opp-
     import struct
     raw = b''.join(b'\x00' + bytes(rgb) * n for _ in range(n)); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
     return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
-IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
+# Opt-in case runner. Only an ephemeral listener may use its synthetic art.
+CASE = os.environ.get('YAGOBI_CASE_NONCE') if PORT == 0 else None
+IMG = {k: (solid_png((66, 110, 168)) if CASE else open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read()) for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
     try: return json.load(open(CTL))
@@ -66,6 +68,9 @@ def match(c):
             'hMen': them if aw else men, 'aMen': men if aw else them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
     if aw: r['hStats'], r['aStats'] = r['aStats'], r['hStats']
+    if CASE and c.get('comp'): r['comp'] = c['comp']
+    if CASE and c.get('run'): r['gcRun'] = c['run']
+    if CASE and mn >= 93 and c.get('whistle'): r['period'] = 'FullTime'
     if c.get('period'): r['period'] = c['period']   # pp-sub tests: FM's period text (FirstHalf · SecondHalf · HalfTime …)
     if c.get('bench'):   # ctl 'bench' (desk8-v1 ⑥): FM's bench list during play — men 11+ of the squad, fresh legs
         r['hBench'] = [{'name': n, 'cond': 97 - i * 3} for i, n in enumerate(BASE_SQ[11:18]) if not any(p['name'] == n for p in men)]
@@ -99,6 +104,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         # Opt-in loopback contract for the old and new main-window producers.
         if p == '/api/infm' and c.get('infmWord') in ('board', 'info'):
             return self.j(dict(on=True, words=[c['infmWord'], 'cap']))
+        if CASE and p.startswith('/pt-') and p.endswith('.webp') and not os.path.isfile(os.path.join(LIVE, p[1:])):
+            return self.raw(IMG['logo'], 'image/png')  # art is omitted from the source bundle
+        if CASE and p == '/__case': return self.j({'nonce': CASE, 'pid': os.getpid()})
         if p == '/api/version':
             v = {'version': self.ver(c), 'report': True, 'fv': self.fv(c)}
             if 'flags' in c: v['flags'] = dict({'n': int(time.time() * 5), 'p': 1, 'o': 0}, **c['flags'])   # pp-sub-v1 tests: FM's fast flags (p 0 = paused while 'playing' still says True)
@@ -192,4 +200,13 @@ class H(http.server.SimpleHTTPRequestHandler):
     def j(self, o): self.raw(json.dumps(o, ensure_ascii=False).encode(), 'application/json')
     def raw(self, b, t):
         self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
-http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H) as server:
+    if CASE:
+        import threading
+        # If the parent is killed even without a finally block, the pipe closes.
+        def parent_done():
+            try: sys.stdin.buffer.read()
+            finally: server.shutdown()
+        threading.Thread(target=parent_done, daemon=True).start()
+        print(server.server_port, flush=True)
+    server.serve_forever()

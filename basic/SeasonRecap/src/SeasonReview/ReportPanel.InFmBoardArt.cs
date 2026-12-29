@@ -24,6 +24,11 @@ namespace SeasonReview
         private sealed class ArtBoard
         {
             internal LabPart Root, Panel, Crest, Water, Photo, StillPose;
+            internal BoardRun Run;
+            internal BoardArt.History History;
+            internal BoardArt.Part[] FixedParts;
+            internal string League;
+            internal bool Interrupted, Quiet;
             internal VisualElement Under, Still, Minute;   // Under: the picture of the card before, while the new one fades in over it
             internal readonly List<ArtPart> Parts = new();
             internal int Used;
@@ -33,9 +38,10 @@ namespace SeasonReview
             internal readonly Dictionary<string, Texture2D> Sheets = new(StringComparer.Ordinal);   // strips of digits and of ring pictures, by scale and SheetKey
             internal Task<(string Key, ArtworkPixels Pixels)> OwnJob;
             internal readonly Texture2D[] CrestTex = new Texture2D[2];          // ours, theirs
+            internal bool TheirBadge;                                           // the scorer card after an own goal of theirs
             internal readonly Color[] Club = new Color[2];
             internal Task<BoardArt> Loading; internal BoardArt Art;
-            internal Task<(string Stamp, string SetStamp, float Scale, BoardArt.Picture Still, BoardArt.Picture Minute, BoardArt.Picture[] Set, Dictionary<string, BoardArt.Picture> Sheets)> Job;
+            internal Task<BoardPaint> Job;
             internal readonly Dictionary<byte[], Texture2D> Raised = new();   // textures of a finished job that are not all there yet (art-spread-v1)
             internal Task<ArtworkPixels[]> CrestJob; internal string CrestMatch;
             internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf, PhotoKey; internal BoardArt.Tone PhotoTone;
@@ -46,7 +52,18 @@ namespace SeasonReview
             internal DateTime ShownAt, LeftAt, Asked, EnteredAt;
         }
 
-        private enum Shared { Panel, Ball, Ours, Theirs, Bar, Man, Booking, Back, Plain, Count }
+        private sealed class BoardPaint
+        {
+            internal string Stamp, SetStamp, MinuteText;
+            internal float Scale;
+            internal BoardArt.Picture Still, Minute, Prior;
+            internal BoardArt.Picture[] Set;
+            internal Dictionary<string, BoardArt.Picture> Sheets;
+            internal BoardArt.Part[] Parts;
+            internal BoardArt.ChangeSet Changes;
+        }
+
+        private enum Shared { Panel, Ball, Ours, Theirs, Bar, Man, Booking, Back, Plain, Cover, Mark, Count }
         private ArtBoard _artBoard;
         private readonly FlowBook _flowBook = new();
         private BoardModel _boardFlow;
@@ -61,7 +78,7 @@ namespace SeasonReview
             a.Root.Box.style.overflow = _hidden;
             a.Under = BandBox(a.Root.Box);
             a.Still = BandBox(a.Root.Box); a.StillPose = new LabPart(a.Still);
-            a.Minute = BandBox(a.Root.Box);
+            a.Minute = BandBox(a.Still);
             a.Panel = LabBox(a.Root.Box);
             a.Water = LabBox(a.Panel.Box);
             a.Crest = LabBox(a.Panel.Box);
@@ -100,6 +117,7 @@ namespace SeasonReview
         private static void FreeArt(ArtBoard a)
         {
             if (a == null) return;
+            a.Run?.Stop();
             foreach (var part in a.Parts) try { part.Pose.Box.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
             DropBandTexture(ref a.StillTex); DropBandTexture(ref a.MinuteTex); DropArtSet(a); DropArtOwn(a, null); DropArtSheets(a, false); DropRaised(a);
             for (int i = 0; i < 2; i++) DropBandTexture(ref a.CrestTex[i]);
@@ -145,7 +163,7 @@ namespace SeasonReview
         {
             if (a.Broken != null) return;
             a.Broken = why; a.Job = null; a.On = false;
-            try { DropRaised(a); } catch (Exception) { }
+            try { a.Run?.Stop(); DropRaised(a); } catch (Exception) { }
             try { DeskShow(a.Root.Box, false); } catch (Exception) { }
             try { Plugin.L.LogWarning("[board-art] off, the plain card stays: " + why); } catch (Exception) { }
         }
@@ -219,11 +237,14 @@ namespace SeasonReview
                 var card = page != null && !folded && width / d.Unit >= ArtLeast ? ArtCard(a, d, page, one) : null;
                 if (card == null)
                 {
+                    StopBoard(a);
+                    if (a.Job != null) { a.Job = null; DropRaised(a); a.MinuteText = null; }
+                    a.Interrupted = false;
                     a.Dressed = false;
                     if (!a.On) return ArtTurn.Plain;
                     if (_boardVisible && !folded && !LabPart.Still)
                     {
-                        if (!a.Leaving) { a.Leaving = true; a.LeftAt = now; }
+                        if (!a.Leaving) { a.Leaving = true; a.LeftAt = now; a.Quiet = a.League != null && QuietBoard(); }
                         if ((now - a.LeftAt).TotalSeconds < BoardArt.Leaves) return ArtTurn.Wait;
                     }
                     a.On = a.Leaving = false; a.Key = null;
@@ -236,13 +257,42 @@ namespace SeasonReview
                 string set = tone.Id + "|" + scale.ToString("0.###", CultureInfo.InvariantCulture);
                 string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + (card.Tall ? card.K.ToString("0.##", CultureInfo.InvariantCulture) + "|" : "") + card.Stamp;
                 bool still = a.Stamp != stamp; string key = page.Kind is "note" or "strip" ? page.Kind + "|" + page.Main : page.Key;
+                string id = BoardArt.BoardLook.Of(tone).Id;
+                bool league = id != null;
+                string comp = league ? CompMark.Now : null;
+                bool opening = !a.On || a.Leaving;
+                bool pageTurn = !opening && a.Key != key;
+                if (league)
+                {
+                    var h = a.History ??= new BoardArt.History();
+                    var match = LiveMatch.MatchNow;
+                    string game = match == null ? _boardMatch : match.date + "|" + match.home + "|" + match.away + "|" + comp;
+                    int home = Whole(_deskHs), away = Whole(_deskAs);
+                    if (h.Observe(game, tone.Id, d.MineHome ? home : away, d.MineHome ? away : home)) StopBoard(a);
+                    set += "|" + comp;
+                    stamp += "|" + comp + "|" + h.Revision + "|" + key + "|" + card.Turn + "/" + card.Turns;
+                    still = a.Stamp != stamp;
+                }
+                else { a.History = null; a.Interrupted = false; }
+                if (a.Run?.Running == true && (still || pageTurn || a.History?.Scored == true))
+                {
+                    StopBoard(a);
+                    a.Interrupted = true;
+                }
+                BoardPaint ready = null;
                 if (a.Job != null)
                 {
                     if (!a.Job.IsCompleted) return Late(a, now);
                     var job = a.Job;
                     if (!job.IsCompletedSuccessfully) { FailArtBoard(a, job.Exception?.GetBaseException().Message ?? "painting stopped"); return ArtTurn.Plain; }
                     var made = job.Result;
-                    if (!RaiseArt(a, Pictures(made.Set, made.Sheets, made.Still, made.Minute), now)) return a.On && !a.Leaving ? ArtTurn.Show : (now - a.Asked).TotalSeconds > 1.2 ? ArtTurn.Plain : ArtTurn.Wait;
+                    if (made.Stamp != stamp || made.SetStamp != set || made.MinuteText != minute)
+                    {
+                        a.Job = null; a.MinuteText = null; DropRaised(a);
+                        _deskNextPaint = now;
+                        return Late(a, now);
+                    }
+                    if (!RaiseArt(a, Pictures(made.Set, made.Sheets, made.Still, made.Minute, made.Prior), now)) return a.On && !a.Leaving ? ArtTurn.Show : (now - a.Asked).TotalSeconds > 1.2 ? ArtTurn.Plain : ArtTurn.Wait;
                     a.Job = null;
                     if (made.Set != null)
                     {
@@ -253,14 +303,27 @@ namespace SeasonReview
                         a.Dressed = false;
                     }
                     foreach (var strip in made.Sheets) if (!a.Sheets.ContainsKey(strip.Key)) { a.Sheets[strip.Key] = RaisedArt(a, strip.Value); a.Dressed = false; }
-                    if (made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
+                    if (!league && made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
                     {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it. The words of the last card go at once
                         // (PC 12-28: two texts lay over each other): under it is the empty plate, or on the plate shared with the 비서 what is painted there.
-                        a.Turning = true; var plain = a.Set[(int)Shared.Plain]; if (plain != null) SetPicture(a.Under, plain); DeskShow(a.Under, plain != null);
+                        a.Turning = true;
+                        var plain = BoardArt.BoardLook.Of(tone).Id == null ? a.Set[(int)Shared.Plain] : null;
+                        if (plain != null) SetPicture(a.Under, plain); DeskShow(a.Under, plain != null);
                     }
-                    if (made.Still.Rgba != null) { Swap(ref a.StillTex, made.Still, a.Still); a.Stamp = made.Stamp; }
+                    if (made.Still.Rgba != null)
+                    {
+                        if (league)
+                        {
+                            ready = made;
+                            a.FixedParts = made.Parts;
+                            a.Dressed = false;
+                            if (a.Turning) PlainTurn(a, 1f);
+                        }
+                        else { Swap(ref a.StillTex, made.Still, a.Still); a.FixedParts = null; }
+                        a.Stamp = made.Stamp;
+                    }
                     if (made.Minute.Rgba != null) { Swap(ref a.MinuteTex, made.Minute, a.Minute); a.MinuteWide = made.Minute.W / made.Scale; a.K = 0f; }
-                    DropRaised(a);   // a strip that is there already
+                    if (ready == null) DropRaised(a);   // a strip that is there already
                     still = a.Stamp != stamp;
                 }
                 if (still || a.MinuteText != minute || a.SetStamp != set)
@@ -268,19 +331,82 @@ namespace SeasonReview
                     var art = a.Art; bool all = a.SetStamp != set;
                     a.MinuteText = minute; a.Asked = now;
                     var have = all ? new HashSet<string>() : new HashSet<string>(a.Sheets.Keys);
+                    var before = a.History?.Last(key);
+                    if (before is BoardArt.Duel was && card is BoardArt.Duel next && was.Tag != next.Tag &&
+                        was.Tag.Split(" · ", 2)[0] != next.Tag.Split(" · ", 2)[0]) before = null;
+                    var graphics = all && id is ("nova" or "bund") ? LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork : null;
                     a.Job = Task.Run(() =>   // System only on this worker
                     {
-                        var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string id in new List<string>(sheets.Keys)) sheets[id] = BoardArt.Lay(sheets[id]);
-                        return (stamp, set, scale, still ? BoardArt.Lay(art.Still(card, scale, tone, minute)) : default, BoardArt.Lay(art.Minute(minute, scale, tone)),
-                            all ? Array.ConvertAll(new[] { BoardArt.Panel(scale, tone), BoardArt.Ball(scale * 1.5f), BoardArt.Column(tone.Ours, tone.Ours2), BoardArt.Column(tone.Theirs, tone.Theirs),
-                                BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2), tone.Joined ? default : BoardArt.Blank(scale, tone) }, p => p.Rgba == null ? p : BoardArt.Lay(p)) : null,   // in the order of Shared
-                            sheets);
+                        var made = new BoardPaint { Stamp = stamp, SetStamp = set, Scale = scale, MinuteText = minute };
+                        var parts = art.Dressed(card, tone, minute);
+                        if (still)
+                        {
+                            if (league)
+                            {
+                                var plate = art.MotionStill(card, scale, tone, minute, parts);
+                                made.Changes = art.MotionChanges(before, card, tone, minute, parts);
+                                if (pageTurn && made.Changes.Count != 0)
+                                    made.Prior = BoardArt.Lay(before == null ? made.Changes.WaitingForm(plate, scale)
+                                        : art.MotionStill(before, scale, tone, minute, art.Dressed(before, tone, minute)));
+                                made.Still = BoardArt.Lay(plate);
+                            }
+                            else made.Still = BoardArt.Lay(art.Still(card, scale, tone, minute));
+                        }
+                        made.Parts = league ? BoardArt.MotionParts(parts) : parts;
+                        made.Sheets = art.Sheets(made.Parts, scale, have, tone);
+                        foreach (string name in new List<string>(made.Sheets.Keys)) made.Sheets[name] = BoardArt.Lay(made.Sheets[name]);
+                        made.Minute = BoardArt.Lay(art.Minute(minute, scale, tone));
+                        if (all)
+                        {
+                            bool fits = league && CompMark.Fits(id, comp);
+                            var logo = fits ? CompMark.Of(comp) : default;
+                            var ball = fits && graphics != null ? CompMark.Ball(graphics, comp) : default;
+                            float w = card.Tall ? BoardArt.Width : BoardArt.Width - BoardArt.PanelW;
+                            made.Set = Array.ConvertAll(new[] { BoardArt.Panel(scale, tone), BoardArt.Ball(scale * 1.5f), BoardArt.Column(tone.Ours, tone.Ours2), BoardArt.Column(tone.Theirs, tone.Theirs),
+                                BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2),
+                                league ? default : BoardArt.TurnPicture(scale, tone), BoardArt.MotionCover(id, scale, w, BoardArt.Height),
+                                BoardArt.MotionMark(id, scale, logo, ball, art) }, p => p.Rgba == null ? p : BoardArt.Lay(p));   // in the order of Shared
+                        }
+                        return made;
                     });
                     _deskNextPaint = now.AddMilliseconds(40);
                     if (!a.On || a.Leaving) return ArtTurn.Wait;
                     if (still) return ArtTurn.Show;   // the new card's moving parts must not lie on the old picture, nor be dressed before their digits exist
                 }
-                if (a.StillTex == null) return Late(a, now);
+                if (a.StillTex == null && ready == null) return Late(a, now);
+                a.League = id;
+                if (league && (ready != null || opening || a.History.Scored))
+                {
+                    StopBoard(a);
+                    Texture2D outgoing = null;
+                    if (ready != null)
+                    {
+                        outgoing = a.StillTex;
+                        a.StillTex = RaisedArt(a, ready.Still);
+                    }
+                    bool goal = a.History.Scored, update = ready?.Changes?.Count > 0;
+                    bool format = ready?.Set != null && !opening;
+                    bool play = !LabPart.Still && !a.History.Corrected && (goal ||
+                        !a.Interrupted && !format && (opening || pageTurn || update));
+                    if (play)
+                    {
+                        var kind = goal ? BoardArt.MotionKind.Goal : opening ? BoardArt.MotionKind.Open :
+                            pageTurn ? BoardArt.MotionKind.Page : BoardArt.MotionKind.Figure;
+                        var run = a.Run ??= new BoardRun(a.Root.Box, _hidden, false);
+                        run.Host.SendToBack();
+                        var prior = ready != null && ready.Prior.Rgba != null ? RaisedArt(a, ready.Prior) : null;
+                        run.Start(id, kind, now, card.Tall ? BoardArt.Width : BoardArt.Width - BoardArt.PanelW, BoardArt.Height,
+                            0, k, outgoing, a.StillTex, a.Set[(int)Shared.Cover], a.Set[(int)Shared.Mark],
+                            opening || goal ? null : ready?.Changes, prior);
+                        a.Still.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                    }
+                    else
+                    {
+                        SetPicture(a.Still, a.StillTex); DropBandTexture(ref outgoing);
+                    }
+                    DropRaised(a); a.Settled = a.Interrupted = false;
+                    a.History.Accept(key, card);
+                }
                 bool fresh = !a.On || a.Leaving || a.Key != key;
                 if (fresh)
                 {
@@ -346,7 +472,8 @@ namespace SeasonReview
         {
             a.PhotoOf = card.Photo; a.PhotoTone = tone; a.PhotoKey = card.Photo == null ? null : PhotoKey(tone, card.Photo); a.Themed = tone.Wear != "";
             PutArtCrest(a);
-            DressParts(a, a.Art.Dressed(card, tone, _deskMinute), age);
+            DressParts(a, a.FixedParts ?? a.Art.Dressed(card, tone, _deskMinute), age);
+            if (a.League != null) PoseParts(a, 10000f);
             if (a.Sheets.Count > 14 && a.Job == null) DropArtSheets(a, true);
         }
 
@@ -355,7 +482,7 @@ namespace SeasonReview
             float k = a.K;
             var had = new HashSet<string>();
             foreach (var old in a.Parts) if (old.Id != null) had.Add(old.Id);
-            while (a.Parts.Count < parts.Length) { var one = new ArtPart { Pose = LabBox(a.Root.Box) }; a.Parts.Add(one); if (a.Water != null) a.Panel.Box.BringToFront(); }
+            while (a.Parts.Count < parts.Length) { var one = new ArtPart { Pose = LabBox(a.Still ?? a.Root.Box) }; a.Parts.Add(one); if (a.Water != null) a.Panel.Box.BringToFront(); }
             for (int i = 0; i < a.Parts.Count; i++)
             {
                 var slot = a.Parts[i];
@@ -374,7 +501,7 @@ namespace SeasonReview
                 {
                     DeskShow(box, true);
                     float pivot = p.Move == BoardArt.Move.Up ? 100f : p.Move == BoardArt.Move.Down ? 0f : 50f;
-                    box.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(Length.Percent(p.Move == BoardArt.Move.Right ? 0f : p.Move == BoardArt.Move.Left ? 100f : 50f), Length.Percent(pivot), 0f));
+                    box.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(Length.Percent(p.Move == BoardArt.Move.Right ? 0f : p.Move is BoardArt.Move.Left or BoardArt.Move.Uncover ? 100f : 50f), Length.Percent(pivot), 0f));
                     slot.Drawn = false; slot.FaceOf = null;
                     PlainPart(a, slot);
                 }
@@ -579,7 +706,7 @@ namespace SeasonReview
 
         private static void PutArtCrest(ArtBoard a)
         {
-            var badge = a.CrestTex[0];   // always ours: the right end of the board never changes with the card
+            var badge = a.CrestTex[a.TheirBadge ? 1 : 0];   // ours: the right end of the board never changes with the card
              bool on = badge != null;
             Texture2D photo = null; bool face = a.PhotoOf != null && a.Own.TryGetValue(a.PhotoKey, out photo) && photo != null;
             if (a.Water == null) { if (on) SetPicture(a.Crest.Box, badge); a.Settled = false; return; }   // the scorer card decides itself when its badge shows
@@ -601,15 +728,16 @@ namespace SeasonReview
             if (a.Leaving)
             {
                 float gone = (float)(now - a.LeftAt).TotalSeconds;
-                a.Root.Pose(0f, BoardArt.LeaveY(gone) * a.K, BoardArt.LeaveFade(gone));
+                a.Root.Pose(0f, a.Quiet ? 0 : BoardArt.LeaveY(gone) * a.K, BoardArt.LeaveFade(gone));
                 if (gone >= BoardArt.Leaves) _deskNextPaint = default;
                 return;
             }
+            if (a.League != null) { PlayBoard(a, now); return; }
             float t = (float)(now - a.ShownAt).TotalSeconds, k = a.K, end = BoardArt.Moves;
             float came = (float)(now - a.EnteredAt).TotalSeconds;   // the board comes in once; after that only what is on it changes
             a.Root.Pose(0f, BoardArt.EnterY(came) * k, BoardArt.EnterFade(came));
-            a.StillPose.Pose(0f, 0f, a.Turning ? BoardArt.EnterFade(t) : 1f);
-            if (a.Turning && t > .25f) { a.Turning = false; a.Under.style.backgroundImage = new StyleBackground(StyleKeyword.None); DeskShow(a.Under, false); }
+            if (a.Turning) PlainTurn(a, t);
+            else a.StillPose.Pose(0f, 0f, 1f);
             a.Water.Pose(0f, 0f, .2f);   // the badge at the right stands still (jacob 12-23 14:25 KST)
             end = Mathf.Max(end, PoseParts(a, t));
             a.Settled = t > end && came > BoardArt.Moves;
@@ -636,7 +764,7 @@ namespace SeasonReview
                     slot.Pose.Pose((1f - grown) * slot.Part.Dx * k, (1f - grown) * slot.Part.Dy * k, light && (grown <= 0f || grown >= 1f) ? 0f : 1f);
                     continue;
                 }
-                bool column = slot.Part.Move is BoardArt.Move.Up or BoardArt.Move.Down, bar = slot.Part.Move is BoardArt.Move.Right or BoardArt.Move.Left;
+                bool column = slot.Part.Move is BoardArt.Move.Up or BoardArt.Move.Down, bar = slot.Part.Move is BoardArt.Move.Right or BoardArt.Move.Left or BoardArt.Move.Uncover;
                 slot.Pose.Pose(0f, 0f, grown > 0f ? 1f : 0f, column ? 1f : grown, 0f, bar ? 1f : grown);
             }
             return end;

@@ -53,6 +53,8 @@ namespace SeasonReview
             catch (Exception e) { Quit(e); return null; }
         }
 
+        internal static bool Busy => _name != null;   // a goal in the last second: the picture is finished, or given up, after the match
+
         /// <summary>Every frame while our match is live; nothing to do = one comparison.</summary>
         internal static void Tick()
         {

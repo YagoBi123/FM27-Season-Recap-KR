@@ -66,10 +66,10 @@
   }
   function playerOf(F, name) { return F.sq.filter(function (p) { return cn(p.name) === name; })[0] || null; }
   function headline(d, F) {
-    var s = F.s, pos = s.position, size = s.size, z = '';
+    var s = F.s, pos = s.position, size = s.size || d.table?.length, z = '';
     (d.table || []).forEach(function (t) { if (t && t.mine) z = zoneKo(t.zone); });
     if (F.joined && F.G.length) return [ymdKo(F.joined) + '에 맡아서, ' + (z === '강등' ? '버티지 못했다' : z ? z : pos ? pos + '위' : '시즌 끝'), ymdKo(F.joined) + ' 부임 → ' + F.G.length + '경기 ' + F.wdl.W + '승 ' + F.wdl.D + '무 ' + F.wdl.L + '패 → ' + (pos || '–') + '위'];
-    var h = pos === 1 && F.done ? '맨 위에서 끝낸 시즌' : z === '승격' ? '승격의 시즌' : z === '강등' ? '버티지 못한 시즌' : z === 'PO' ? '플레이오프까지' : pos && pos <= 4 ? '상위권에서 보낸 시즌' : pos && size && pos > size - 3 ? '살아남아야 했던 시즌' : '한 시즌의 기록';
+    var h = pos === 1 && F.done ? '맨 위에서 끝낸 시즌' : z === '승격' ? '승격의 시즌' : z === '강등' ? '버티지 못한 시즌' : z === 'PO' ? '플레이오프까지' : pos && pos <= 4 ? '상위권에서 보낸 시즌' : pos && size && pos > Y.objTarget('강등', size, d.table) ? '살아남아야 했던 시즌' : '한 시즌의 기록';
     return [h, leagueLine(d,s,false)];
   }
   function ymdKo(v) { var m = String(v || '').match(/^\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '/' + (+m[2]) : ''; }

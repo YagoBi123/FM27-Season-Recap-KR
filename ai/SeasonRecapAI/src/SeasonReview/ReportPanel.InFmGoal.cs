@@ -587,8 +587,8 @@ namespace SeasonReview
                 {
                     goalOn = InFmCfg.PieceOn("goal"); infoOn = InFmCfg.PieceOn("info"); boardOn = InFmCfg.PieceOn("board"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
                     // take-out-v1: a board just switched on (따로, or its own switch) and last put away small opens at its usual place.
-                    if (_recSeen && infoOn && !_infoPicked) _mvInfo.TakeOut();
-                    if (_recSeen && ppOn && !_ppPicked) _mvPp.TakeOut();
+                    if (_recSeen && infoOn && !_infoPicked) { if (_arOn) _mvInfo.WakeForArrange(); else _mvInfo.TakeOut(); }
+                    if (_recSeen && ppOn && !_ppPicked) { if (_arOn) _mvPp.WakeForArrange(); else _mvPp.TakeOut(); }
                     _recSeen = true; _infoPicked = infoOn; _ppPicked = ppOn;
                     mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); capOn = InFmCfg.PieceOn("cap"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
@@ -881,7 +881,7 @@ namespace SeasonReview
             _igHasIncident = _igBandOwnGoal = _igSettled = _igFullOpacity = false;
             _igHot = _igLmbWasDown = _igDismissAsk = false;
             _igRawName = _igRawAssist = _igRawMin = null;
-            _igBandHold = InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("goal", "hold", 5), 3, 20) : IgBandDefault;
+            _igBandHold = InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("goal", "hold", (int)IgBandDefault), 3, 20) : IgBandDefault;
             _igMode = IgMode.Band;
             string minute = CardMinute(rawMin, period);
             _igGoalPeriod = period;
@@ -1128,6 +1128,7 @@ namespace SeasonReview
         private void DismissInFmGoal(string why)
         {
             GoalPlateGone(why);
+            foreach (var fx in _fxTwo) EndGoalEvent(fx);
             _igTheirs = false;
             _igBind = GoalBind.None;
             _igMode = IgMode.None;
@@ -1419,7 +1420,7 @@ namespace SeasonReview
 
         private void HideInFmGoal(string why)
         {
-            GoalPlateGone(why);
+            GoalPlateGone(why); if (_varEl != null) VarWindowBack();   // without our plate FM's own window tells the check
             if (_gtUp) _igMode = IgMode.None;
             ForgetGoalSample();
             _bandCrestSession = -1;

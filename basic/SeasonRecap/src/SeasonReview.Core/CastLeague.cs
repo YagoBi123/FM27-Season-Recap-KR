@@ -21,7 +21,7 @@ namespace SeasonReview
             "liga" => new(id, 0xffffff, 0xff4b44, 0x1b1210, 0x1b1210, 0x655550, 0xff4b44, 0x1b1210, 0xd02a24, 12, true),
             "bund" => new(id, 0xffffff, 0xd20515, 0xffffff, 0x111111, 0x575757, 0xd20515, 0xffffff, 0xc00413, 0, true),
             "seri" => new(id, 0xffffff, 0x0a6fcb, 0xffffff, 0x0a1a3c, 0x52617c, 0x0a6fcb, 0xffffff, 0x0a6fcb, 3, true),
-            _ => new("", CastInk.Mix(c.Deep, c.Main, .5f), c.From, c.On, c.Text, c.Dim, c.From, c.On, 0xffc94d, 10, false) { HeadTo = c.To, RowTo = c.To },
+            _ => new("", CastInk.Mix(c.Deep, c.Main, .5f), c.From, c.On, c.Text, c.Dim, c.From, c.On, c.Warm, 10, c.Pale) { HeadTo = c.To, RowTo = c.To },
         };
 
         /// <summary>The pattern in a field of the head; the four corners it shares with the card are rounded with it. No pattern = the field stays as it is.</summary>

@@ -141,6 +141,7 @@ namespace SeasonReview
         /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
         public void Shutdown()
         {
+            SlowPlay.Drop();
             LiveServer.CurrentLeague = null;
             try { _reader.Cancel(); } catch (Exception) { }
             try { _flagReader.Cancel(); } catch (Exception) { }
@@ -240,7 +241,7 @@ namespace SeasonReview
                 Compat.Run("office", _officeTick);   // office-v1 감독실: FM control, only while its page is open
                 _inboxReader.HoldAutomatic = GameBusy();
                 if (!_subWriter.Busy) Compat.Run("inbox", _inboxTick);   // 받은 편지함 (read only), only when a page asked
-                if (!LiveMatch.LiveNow && (GoalFilm.Busy || MatchEye.Hung)) { GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1
+                if (!LiveMatch.LiveNow && (GoalShot.Busy || GoalFilm.Busy || MatchEye.Hung)) { GoalShot.Tick(); GoalFilm.Idle(); MatchEye.Tick(); }   // goal-film-v1
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
@@ -637,6 +638,7 @@ namespace SeasonReview
                 Popups.Confirm(pending.Key, pending.GameDate);
             }
             catch (Exception e) { Plugin.L.LogWarning($"Could not remember the season review popup: {e.Message}"); }
+            RecapFun.Shown();
             Plugin.L.LogInfo("Season review popup shown.");
         }
 
@@ -1181,7 +1183,10 @@ namespace SeasonReview
 
         public bool HasAchievementToast => _toast != null;
 
-        private bool AlreadyReported(string key) => (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
+        // safe-keep-v1: the records of this season could not be written six times; asked again only after FM is started again.
+        private string _recordsGaveUp;
+        private int _recordMisses;
+        private bool AlreadyReported(string key) => key != null && key == _recordsGaveUp || (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
 
         private bool NeedsPopup(string key) => Plugin.RecapPanel && Plugin.AutoOpenPanel.Value &&
             _completedPanel?.Key != key && !Popups.Contains(key);
@@ -1520,6 +1525,7 @@ namespace SeasonReview
                 }
                 catch (Exception) { }
                 try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
+                if (LiveMatch.TableNote is { } table) { LiveMatch.TableNote = null; Plugin.L.LogInfo("[live-table] " + table); }
                 if (_matchReads == 8 && MatchByRead) Probe.MatchTree(); // developer flag file only
             }
             catch (Exception e)
@@ -2190,10 +2196,15 @@ namespace SeasonReview
                         _reported ??= new ReportedSeasons(Plugin.StatePath());
                         _reported.Add(saved.Key);
                         _thinReads = 0;
+                        _recordMisses = 0;
                     }
                     Plugin.L.LogInfo("Season review written: " + path);
                 }
-                catch (Exception e) { ReportFailed(saved.Job, e); }
+                catch (Exception e)
+                {
+                    if (e is RecordsNotSavedException && saved.Job == Job.SeasonReport && ++_recordMisses >= 6) { _recordsGaveUp = saved.Key; _recordMisses = 0; }
+                    ReportFailed(saved.Job, e);
+                }
             }
 
             if (_preparingReport is not { } pending || !pending.Work.IsCompleted || GameBusy()) return;
@@ -2269,9 +2280,11 @@ namespace SeasonReview
                         HtmlRenderer.Render(document, interactive: true), MarkdownRenderer.Render(document));
                     if (data.ReadyForFinalReview)
                     {
-                        FinanceHistory.SaveCompleted(data, pending.Folder, message => Plugin.L.LogWarning(message));
-                        SeasonHistory.SavePlayers(data, pending.Folder, message => Plugin.L.LogWarning(message));
-                        SeasonHistory.SaveSeason(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        // safe-keep-v1: the season counts as recorded only when all three are on disk (each is tried, whatever the others did).
+                        bool kept = FinanceHistory.SaveCompleted(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        kept &= SeasonHistory.SavePlayers(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        kept &= SeasonHistory.SaveSeason(data, pending.Folder, message => Plugin.L.LogWarning(message));
+                        if (!kept && pending.Job == Job.SeasonReport) throw new RecordsNotSavedException();
                     }
                     if (data.Unavailable.Count > 0)
                         Plugin.L.LogWarning("Sections without data: " + string.Join(", ", data.Unavailable));
@@ -2280,6 +2293,11 @@ namespace SeasonReview
                 }));
             }
             catch (Exception e) { ReportFailed(pending.Job, e); }
+        }
+
+        private sealed class RecordsNotSavedException : Exception
+        {
+            public RecordsNotSavedException() : base("the records of this season could not be saved") { }
         }
 
         private void ReportFailed(Job job, Exception error)

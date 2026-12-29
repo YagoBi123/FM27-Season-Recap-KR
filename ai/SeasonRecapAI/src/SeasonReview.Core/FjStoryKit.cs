@@ -52,6 +52,23 @@ namespace SeasonReview
             catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
         }
 
+        /// <summary>The drawn card for a goal one of theirs put into his own net: which goal of ours it is, never a goal of his.</summary>
+        internal static string OwnGoal(FjScore score, string who, string number)
+        {
+            bool away = score.Side == "a"; int ours = away ? score.As : score.Hs, theirs = away ? score.Hs : score.As, gap = ours - theirs, n = Math.Max(1, ours);
+            string minute = FjMoments.Minute(score.Min); who = who?.Trim() ?? "";
+            string situation = ours == 1 && theirs == 0 ? "선제골" : gap == 0 ? "동점골" : gap == 1 ? "앞서가는 골" : gap > 1 ? "추가골" : "추격골";
+            return new JsonObject
+            {
+                ["m"] = minute == "" ? "" : minute + "′", ["h"] = "상대 자책골 · " + situation, ["a"] = "", ["af"] = "", ["big"] = 0,
+                ["pre"] = "우리 팀", ["n"] = n, ["was"] = n - 1, ["u"] = "번째 골", ["name"] = who, ["who"] = who,
+                ["sub"] = (away ? score.Home : score.Away) + " 선수", ["no"] = number ?? "", ["t"] = new JsonArray(),
+                ["b"] = new JsonArray(new JsonArray("스코어", gap > 0 ? gap + "골 차 리드" : gap == 0 ? "동점" : -gap + "골 차로 뒤짐", "big", score.Hs + " - " + score.As, ""),
+                    new JsonArray("자책골", away ? score.Home : score.Away, "crest")),
+                ["w"] = null, ["d"] = new JsonArray(new JsonArray("자책골은 선수 득점 기록에 들어가지 않아요", 0))
+            }.ToJsonString(Plain);
+        }
+
         /// <summary>The drawn card without the page. Only what is known is said.</summary>
         internal static string Own(FjEasy easy, FjScore score, string who, string helper, int? season, int? apps)
         {

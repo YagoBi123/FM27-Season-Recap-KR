@@ -39,7 +39,7 @@
     const by = new Map(), key = (dd, o) => dd + '|' + nm(o), from = P[P.length - 1].d, rec = (Y.mcStore(d).list || []), now = day(d.gameDate), old = JSON.stringify(L), rival = d.extras && d.extras.rival && d.extras.rival.team;
     P.forEach(x => { const k = key(x.d, x.side === 'h' ? x.a : x.h); by.has(k) ? by.get(k).push(x) : by.set(k, [x]); });
     // a match played again without a picture gives its card back; anything older than the list stays
-    L = L.filter(c => c.d < from || by.has(key(c.d, c.o)));
+    L = L.filter(c => c.d < from || c.d > now || c.cl !== d.club || by.has(key(c.d, c.o)));
     by.forEach((X, k) => {
       const x0 = X[0], home = x0.side === 'h', opp = home ? x0.a : x0.h, r = rec.find(q => q && !q.live && q.hs != null && day(q.date) === x0.d && nm(home ? q.away : q.home) === nm(opp)), i = L.findIndex(c => key(c.d, c.o) === k);
       if (x0.d > now) return;
@@ -49,7 +49,7 @@
       if (!b) { if (i >= 0) L.splice(i, 1); return; }
       const ev = G()._.eventOf(r, b.x), og = !!(ev && (ev.og || ev.k === 'og')), st = String(r.stage || r.st || '');
       let z = b.z; if (b.r > 1 && /결승(?!골)|^final$/i.test(st) && !/준|8강|4강|semi|quarter/i.test(st)) z += 5; else if (b.r > 1 && /준결승|4강|semi/i.test(st)) z += 3; if (b.r && rival && nm(rival) === nm(opp)) z += 2;
-      const c = { n: b.x.n, d: x0.d, o: opp, H: home ? 1 : 0, s: r.hs + ' : ' + r.as, t: G()._.min(b.x.t), w: og ? '' : b.x.w || (ev && ev.who ? sur(ev.who) : ''), p: b.x.p || '', l: b.l, c: r.comp || '', z, sea: r.season || G()._.seasonOf(x0.d), cl: d.club };
+      const c = { n: b.x.n, d: x0.d, o: opp, H: home ? 1 : 0, s: r.hs + ' : ' + r.as, t: G()._.min(b.x.t), w: og ? '' : b.x.w || (ev && ev.who ? sur(ev.who) : ''), p: b.x.p || '', l: b.l, c: r.comp || '', z, sea: r.season || G()._.seasonOf(x0.d), cl: nm(home ? x0.h : x0.a) === nm(d.club) ? d.club : home ? x0.h : x0.a };
       if (og) c.og = 1; const no = !og && ev && ev.who ? nth(d, { who: ev.who, m: parseInt(ev.t, 10) || b.m }, r, home) : 0, was = i >= 0 ? L[i] : null; if (no) c.i = no; else if (was && was.n === c.n && was.i) c.i = was.i;
       if (was) L[i] = c; else L.push(c);
     });
@@ -61,7 +61,7 @@
   // Newest first; a game loaded from an older save does not show what it has not played yet.
   const cards = (d, sea) => sync(d).filter(c => c.cl === d.club && c.d <= day(d.gameDate) && (!sea || c.sea === sea)).sort((a, b) => a.d < b.d ? 1 : -1);
   const biggest = L => L.filter(c => c.z > 0).sort((a, b) => b.z - a.z || (a.d < b.d ? -1 : 1))[0] || L[L.length - 1] || null;
-  const title = c => (c.og ? '상대 자책골' : c.w || '우리 골') + (c.t ? ' ' + c.t + '′' : ''), game = c => c.o + ' ' + (c.H ? '홈' : '원정') + ' ' + c.s;
+  const title = c => (c.og ? '상대 자책골' : c.w || '우리 골') + (c.t ? ' ' + c.t + '′' : ''), game = c => c.o + ' ' + (c.H ? '홈 ' + c.s : '원정 ' + String(c.s || '').replace(/^(\d+)(\s*:\s*)(\d+)$/, '$3$2$1'));
   function card(c, tag) {
     css(); tag = tag || 'button';
     return '<' + tag + (tag === 'button' ? ' type="button" data-pcbig="' + e(c.n) + '" title="크게 보기"' : '') + ' class="pcd"><img src="' + src(c.n) + '" alt="' + e(title(c) + ' 골 순간') + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + ALT + '\'"><span><b>' + e(title(c)) + '</b><small>' + e(game(c)) + '</small></span></' + tag + '>';
@@ -106,7 +106,7 @@
       E.sort((a, b) => b[2] - a[2] || (a[0] < b[0] ? -1 : 1));
       const L = cards(d, sea), c = biggest(L), n = { e: E.slice(0, 11), g }; if (c) { n.n = c.n; n.t = title(c); n.s = game(c); } if (Y.reviewFinal(d)) n.f = 1;
       const same = q && JSON.stringify([q.e, q.g, q.n, q.t, q.s, q.f]) === JSON.stringify([n.e, n.g, n.n, n.t, n.s, n.f]);
-      if (!same && (n.e.length || q)) { n.at = at; all[k] = n; const K = Object.keys(all); K.slice(0, Math.max(0, K.length - 30)).forEach(x => delete all[x]); save(d, 'gpuz', all); }
+      if (!same && (!q || q.at <= at) && (n.e.length || q)) {   /* an older save only looks */ n.at = at; all[k] = n; const K = Object.keys(all); K.slice(0, Math.max(0, K.length - 30)).forEach(x => delete all[x]); save(d, 'gpuz', all); }
       q = n;
     } else if (q) q = { ...q, f: 1 };
     if (!q || !(q.e || []).length) return null;

@@ -342,7 +342,7 @@ namespace SeasonReview
             var arrange = OvsChip(v.Body, u, 380, 327, 120, 32, "배치 바꾸기", 13);   // arrange-v1
             arrange.style.color = new StyleColor(QuickMint);
             OvsHover(v, arrange, "board", note: "켜 둔 창이 모두 테두리와 함께 떠요. 끌어서 옮기고 노란 모서리로 크기를 바꾼 뒤 다 됐어요를 누르면 여기로 돌아와요.");
-            OvsBind(v, v.Events, arrange, () => { _arBack = true; InFmCfg.AskArrange(true); _ovsAsk = true; });   // this window makes room
+            OvsBind(v, v.Events, arrange, () => { EnterArrangement(back: true); _ovsAsk = true; });   // this window makes room
             var reset = OvsChip(v.Body, u, 506, 327, 120, 32, "처음 자리로", 13);
             OvsBind(v, v.Events, reset, () =>
             {

@@ -11,6 +11,7 @@ namespace SeasonReview
     {
         private sealed class BarPlay
         {
+            internal EventView Events;
             internal LabPart Root, Picture; internal readonly LabPart[] Crest = new LabPart[2]; internal readonly Texture2D[] Club = new Texture2D[2];
             internal GoalFxArt Art; internal GoalFxArt.Scene Scene; internal float U = 1f;
             internal Texture2D Tex; internal byte[] Back; internal Task Job;   // Back: the picture being painted while the last one is shown
@@ -30,6 +31,8 @@ namespace SeasonReview
         // The same texture for every frame and for every goal: only its pixels change, nothing is made or thrown away while it plays.
         private void ShowBar(BarPlay p, GoalFxArt art, GoalFxArt.Scene scene)
         {
+            if (scene.Bar.EventEnabled) { ShowEventBar(p, art, scene); return; }
+            CloseEvent(p);
             p.Art = art; p.Scene = scene; p.Job = null; p.Rests = false; p.Step = -1f; p.On = scene.BarAt;
             p.Back = scene.BarPx; scene.BarPx = null;
             if (p.Tex != null && (p.Tex.width != scene.BarW || p.Tex.height != scene.BarH)) DropBandTexture(ref p.Tex);
@@ -50,6 +53,7 @@ namespace SeasonReview
         {
             p.U = u; p.Still = false; if (p.Scene == null) return;
             for (int i = 0; i < 3; i++) { var e = p.Scene.Items[i]; BandRect((i == 0 ? p.Picture : p.Crest[i - 1]).Box, left + e.X * u, top + e.Y * u, e.W * u, e.H * u); }
+            if (p.Scene.Bar.EventEnabled) p.Events.Layout(p.Scene.Bar, p.Scene.Items[0], left, top, u);
         }
 
         private static void DressBar(BarPlay p, Texture2D home, Texture2D away)
@@ -61,6 +65,13 @@ namespace SeasonReview
         private void TickBar(BarPlay p, float age, float total)
         {
             var scene = p.Scene; if (scene == null) return;
+            if (scene.Bar.EventEnabled) TickEventBar(p, age, total);
+            else TickPaintedBar(p, scene, age, total);
+        }
+
+        // Keep the repaint task's captured locals out of the static plate's frame loop.
+        private void TickPaintedBar(BarPlay p, GoalFxArt.Scene scene, float age, float total)
+        {
             if (p.Job?.IsCompleted == true)
             {
                 var job = p.Job; p.Job = null;
@@ -90,6 +101,7 @@ namespace SeasonReview
         private static void DropBar(BarPlay p)
         {
             if (p == null) return;
+            CloseEvent(p);
             if (p.Tex != null) DropBandTexture(ref p.Tex);
             p.Scene = null; try { p.Root.Box.RemoveFromHierarchy(); } catch (Exception) { }
         }

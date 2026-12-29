@@ -166,14 +166,25 @@ namespace YagobiLoader
             // A start that never reached "healthy" last time: that folder crashed or hung FM27.
             string crashed = Read("starting.txt");
             if (!string.IsNullOrEmpty(crashed) && Good(crashed)) { Delete("starting.txt"); crashed = null; }
+            // An interrupted swap can leave live/lang ahead of current.txt. Restore the
+            // selected version before Start, including when a waiting core fails at boot.
+            string screens = string.IsNullOrEmpty(crashed) ? Read("current.txt") : null;
+            bool PrepareScreens(string dir)
+            {
+                if (string.Equals(screens, dir, StringComparison.OrdinalIgnoreCase)) return true;
+                screens = null; // even a failed copy may have changed some files
+                try { CopyScreens(dir); screens = dir; return true; }
+                catch (Exception e) { _log("[핫] " + dir + " 화면 파일 복사 실패: " + e.Message); return false; }
+            }
             if (!string.IsNullOrEmpty(crashed))
             {
                 MarkBad(crashed, "지난번 FM27이 이 버전을 켜다가 멈췄어요");
                 Delete("starting.txt");
-                if (string.Equals(crashed, Read("current.txt"), StringComparison.OrdinalIgnoreCase) && Usable(Read("previous.txt")))
+                string previous = Read("previous.txt");
+                if (string.Equals(crashed, Read("current.txt"), StringComparison.OrdinalIgnoreCase) && Usable(previous) && PrepareScreens(previous))
                 {
-                    WriteState("current.txt", Read("previous.txt"));
-                    Result("rolledback", crashed, Read("previous.txt"), "FM27 시작 중 멈춤");
+                    WriteState("current.txt", previous);
+                    Result("rolledback", crashed, previous, "FM27 시작 중 멈춤");
                 }
             }
             // A newer core that was waiting (switch off, or FM closed before a quiet moment): it goes in now.
@@ -181,21 +192,16 @@ namespace YagobiLoader
             if (!string.IsNullOrEmpty(next))
             {
                 Delete("next.txt");
-                if (Usable(next) && !string.Equals(next, Read("current.txt"), StringComparison.OrdinalIgnoreCase))
+                if (Usable(next) && !string.Equals(next, Read("current.txt"), StringComparison.OrdinalIgnoreCase) && PrepareScreens(next))
                 {
-                    try
-                    {
-                        CopyScreens(next);
-                        WriteState("previous.txt", Read("current.txt"));
-                        WriteState("current.txt", next);
-                        _log("[핫] FM27 시작: 기다리던 " + next + " 적용");
-                    }
-                    catch (Exception e) { _log("[핫] 기다리던 버전 적용 실패: " + e.Message); }
+                    WriteState("previous.txt", Read("current.txt"));
+                    WriteState("current.txt", next);
+                    _log("[핫] FM27 시작: 기다리던 " + next + " 적용");
                 }
             }
             foreach (var dir in new[] { Read("current.txt"), Read("previous.txt") }.Concat(NewestFirst()).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (dir == null || dir.StartsWith("_") || !Usable(dir)) continue;
+                if (dir == null || dir.StartsWith("_") || !Usable(dir) || !PrepareScreens(dir)) continue;
                 if (TryStart(dir, null, !Good(dir), out string why))
                 {
                     if (!string.Equals(dir, Read("current.txt"), StringComparison.OrdinalIgnoreCase)) WriteState("current.txt", dir);
@@ -205,8 +211,9 @@ namespace YagobiLoader
                 MarkBad(dir, why);
             }
             // Nothing left that is not marked bad: the installed one anyway (a 야고비 that may fail beats none at all).
+            // Its screens are put back when they can be; when that copy fails (a locked file), it starts all the same.
             string last = Read("current.txt");
-            if (!string.IsNullOrEmpty(last) && File.Exists(Path.Combine(_core, last, CoreFile)) && TryStart(last, null, false, out _))
+            if (!string.IsNullOrEmpty(last) && File.Exists(Path.Combine(_core, last, CoreFile)) && (PrepareScreens(last) || true) && TryStart(last, null, false, out _))
             {
                 _log("[핫] 문제가 있었던 " + last + " 을 다시 켜 봤어요");
                 StartWatch();

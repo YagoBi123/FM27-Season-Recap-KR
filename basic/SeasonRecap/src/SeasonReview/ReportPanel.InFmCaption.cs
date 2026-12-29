@@ -31,10 +31,18 @@ namespace SeasonReview
             _deskCapPriority = _deskCapGoal = _deskStripGoal = _deskStoryNew = _deskStoryGoal = false;
         }
 
+        // The official VAR caption can lead the score correction by several seconds.
+        private void DropWaitingCaption()
+        {
+            _deskCapNext = null;
+            _deskCapNextAt = default;
+            _deskCapNextUrgent = false;
+        }
+
         private void ClearInfoCaption()
         {
             if (_deskCapGoal) { _deskCapUntil = default; _capGone = true; }
-            _deskCapNext = null;
+            DropWaitingCaption();
             if (_deskStripGoal) _deskStripUntil = default;
             if (_deskStoryGoal) _deskStoryUntil = default;
             // A retracted goal can change rank, xG and live scores together.

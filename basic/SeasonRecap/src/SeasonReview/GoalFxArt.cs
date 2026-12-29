@@ -565,6 +565,7 @@ namespace SeasonReview
                 Letters = BarLetter, Word = call.Word == "GOAL!" ? "GOAL" : call.Word, Home = call.Home, Away = call.Away, OldHome = call.OldHome, OldAway = call.OldAway, Marks = call.Marks,
                 Doubt = call.Doubt, Fresh = !call.Held, More = call.Plate == "check" ? "VAR" : "", Logo = call.Parts, Whole = call.Parts != null ? null : call.Logo.Rgba != null ? ShapeOf(call.Logo) : _ownMark
             };
+            if (call.Plate == null && call.Parts != null && !bar.HasParts) bar.Whole = call.Logo.Rgba != null ? ShapeOf(call.Logo) : _ownMark;
             call.Set?.Invoke(bar);
             float w = bar.Width * _barZ, h = bar.Height * _barZ, x = 640f - w / 2f, y = _barY - h, q = Math.Min(call.Sharp, 1240f / w);
             var scene = new Scene { Call = call, Bar = bar, Settle = bar.Settle, BarW = (int)MathF.Round(w * q), BarH = (int)MathF.Round(h * q) };

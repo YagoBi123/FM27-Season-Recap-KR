@@ -47,7 +47,9 @@
       c.hi = V ? Math.min(...V) : null; c.lo = V ? Math.max(...V) : null; c.hiAt = V ? V.indexOf(c.hi) : 0; c.loAt = V ? V.indexOf(c.lo) : 0; c.when = i => R[i]?.d ? mon(R[i].d) + '월' : i + 1 + '라운드';
       c.vs = gap == null ? '' : gap ? '예상보다 ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상한 순위 그대로'; c.tag = gap == null ? '' : gap ? '예상 ' + pred + '위, ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상 순위 그대로';
       c.fate = H.fate ? H.fate(S) : null; c.trip = !V || c.hi === c.lo ? '' : c.loAt < c.hiAt ? c.lo + '위에서 ' + c.hi + '위까지' : c.hi + '위에서 ' + c.lo + '위까지'; c.road = !V ? '' : done ? '마지막은 ' + me.pos + '위' : '지금은 ' + me.pos + '위';
-      c.goal = by('goals')[0]; c.help = by('assists')[0]; c.goals = by('goals'); c.helps = by('assists');
+      c.goals = by('goals'); c.helps = by('assists'); c.goal = c.goals[0]; c.help = c.helps[0];
+      c.goalTie = c.goals.length > 1 && +c.goal.goals === +c.goals[1].goals;
+      c.helpTie = c.helps.length > 1 && +c.help.assists === +c.helps[1].assists;
       c.who = nm => nm ? sq.find(p => same(p.name, nm)) : null; c.mvp = c.who(((S.clubAwards || []).find(x => x && x.name === '시즌 MVP') || {}).winner); if (!(c.mvp?.apps > 0)) c.mvp = rated[0]; c.stars = c.mvp && rated.length ? [c.mvp].concat(rated.filter(p => p !== c.mvp)).slice(0, 5) : rated.slice(0, 5);
       // money
       const arr = big(m.arrivals), dep = big(m.departures), join = arr.map(a => c.who(a.player)).filter(p => p && p.apps > 0), share = k => { const t = sum(sq, p => p[k]); return t ? Math.round(100 * sum(join, p => p[k]) / t) : 0; }, tr = ((S.stats && S.stats.transfers) || []).filter(t => t && ok(t.spentRaw) && ok(t.receivedRaw)), mine = tr.find(t => t.mine || t.team === S.club), net = t => t.spentRaw - t.receivedRaw, nt = info?.stats?.[0]?.[1];
@@ -117,8 +119,26 @@
       }
       return { page, run };
     }
+    // what-if-v1: the final table with the named matches ended the other way round (a win or a draw lost, a loss won, the score turned over). null = the table does not add up with our matches
+    function flip(c, L) {
+      const us = c.us, W = { W: 'won', D: 'drawn', L: 'lost' }, back = { W: 'L', D: 'D', L: 'W' }; if (!us || !c.done || c.T.length < 4 || c.R.length !== us.played || c.T.some(t => !ok(t.points) || !ok(t.gf) || !ok(t.ga))) return null;
+      const T = c.T.map(t => ({ ...t })), me = T.find(t => t.team === us.team);
+      for (const g of L) {
+        const o = T.find(t => same(t.team, g.o)); if (!o || o === me || !ok(g.gf) || !ok(g.ga)) return null; const [a, b] = g.r === 'D' ? [g.gf, g.ga + 1] : [g.ga, g.gf], r = g.r === 'L' ? 'W' : 'L';
+        me.gf += a - g.gf; me.ga += b - g.ga; o.gf += b - g.ga; o.ga += a - g.gf; me.points += pts(r) - pts(g.r); o.points += pts(back[r]) - pts(back[g.r]); me[W[g.r]]--; me[W[r]]++; o[W[back[g.r]]]--; o[W[back[r]]]++;
+      }
+      T.sort((a, b) => b.points - a.points || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.pos - b.pos);
+      const q = T.indexOf(me) + 1; return { T, me, q, say: fell(c, us.pos, q) };
+    }
+    // what the other place would have meant; '' where the zones are given to clubs, not to places (a play-off winner in fifth)
+    const zones = c => { const V = c.T.map(t => { const z = t.zone || ''; return /^(champion|up|promotion)/.test(z) ? 4 : /^playoff/.test(z) ? 3 : /^europe/.test(z) ? 2 : /^(down|relegation)/.test(z) ? 0 : 1; }); return V.some((v, i) => i && v > V[i - 1]) ? null : V; };
+    function fell(c, p, q) {
+      const V = p === q ? null : zones(c); if (!V) return '';
+      const a = V[p - 1], b = V[q - 1]; if (p === 1) return '우승을 놓쳤어요'; if (q === 1) return '우승'; if (a === b) return '';
+      return b < a ? b === 0 ? '강등' : a === 4 ? b === 3 ? '바로 승격은 실패' : '승격 실패' : a === 3 ? '승격 도전 끝' : '유럽 대회 탈락' : b === 4 ? '바로 승격' : b === 3 ? '승격 플레이오프' : b === 2 ? '유럽 대회' : '잔류';
+    }
     const game = g => ' data-da-game="' + g.i + '" tabindex="0" role="button"', who = p => p && p.id != null || p?.apps != null ? person(p) : '';
-    return { E, N, ok, sum, cut, num, sn, em, fit, clip, nm, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName, read };
+    return { E, N, ok, sum, cut, num, sn, em, fit, clip, nm, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, flip, zones, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName, read };
   };
   const CSS = `BODY{background:var(--y-bg)!important;background-image:none!important}
 BODY :is(header.top,#v6rooms,#v6bar,aside.side,.v6bar,#rsubs,#v6news,#v6alerts,#v6how,.foot,.rail,.v6crumb){display:none!important}
@@ -148,7 +168,7 @@ article.ss,.ss-nav{max-width:100%}article.ss{position:relative;margin:0 auto;pad
 #view-review .ss-nav .da-tools details>div{background:var(--y-card);border:1px solid var(--y-ln);border-radius:12px;padding:6px;box-shadow:0 12px 30px #0005}#view-review .ss-nav .da-tools details button{display:block;width:100%;text-align:left;border-radius:8px;padding:9px 12px;height:auto;color:var(--y-ink)}#view-review .ss-nav .da-tools details button:hover{background:var(--y-tint)}
 .ss-end{padding:10px 20px 44px;text-align:center}#view-review .ss-end button{font:inherit;font-weight:700;background:none;border:0;box-shadow:none;color:var(--y-ink);cursor:pointer;min-height:0;padding:8px 14px}#view-review .ss-end .n{font-size:26px;color:var(--y-link)}#view-review .ss-end button:hover{text-decoration:underline}.ss-end p{color:var(--y-sub);margin:0}
 .ss.mini{padding-top:40px}
-@media (max-width:1540px){.ss-nav strong{display:none}#view-review .ss-nav{gap:10px}#view-review .ss-nav .ch{gap:0}#view-review .ss-nav .ch button{padding:0 8px}#view-review .ss-nav .da-tools :is(summary,select,.da-look,.da-one){padding:6px 9px}}
+@media (max-width:1350px){#view-review .ss-nav .ch.ch button{padding:0 3px}}@media (max-width:1540px){.ss-nav strong{display:none}#view-review .ss-nav{gap:10px}#view-review .ss-nav .ch{gap:0}#view-review .ss-nav .ch button{padding:0 8px}#view-review .ss-nav .da-tools :is(summary,select,.da-look,.da-one){padding:6px 9px}}
 @media (max-width:1179px){#view-review .ss-nav{height:112px;flex-wrap:wrap;row-gap:0;padding-top:10px}.ss-nav .ch{order:3;width:100%}}
 .ss-all{margin-top:34px;font-size:16px}
 .ss-all{--da-text:var(--y-ink);--da-dim:var(--y-sub);--da-gold:var(--y-gold,#ffd16f);--da-win:var(--y-ac2);--da-loss:var(--y-loss);--da-soft:var(--y-tint);--da-edge:var(--y-ln);--da-card:var(--y-bg);--da-bg:var(--y-bg);--blue:var(--y-link);--good:var(--y-ac2);--bad:var(--y-loss);--ga:var(--y-ac2);--gb:var(--y-ac);--t:var(--y-bg)}.ss h2{font-size:28px;font-weight:800;color:var(--y-ink)}

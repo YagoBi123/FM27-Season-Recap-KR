@@ -168,8 +168,8 @@
   // pre-lay-v1 (12-23 시안 8): 한눈에 before the first league game. Only values we have: FM's media place, the board's goal, the club's own
   //   last season, the first games and match sharpness. Other clubs' media places show only when mod-prs has already read them (never asks FM here).
   function preseason(d,all,me){
-    const N=all.length, zoneLast=re=>{const z=all.filter(r=>re.test(r.zone||''));return z.length?+z[z.length-1].pos:0;}, firstDown=+(all.find(r=>r.zone==='down')||{}).pos||0;
-    const goal=String(d.leagueObjective||''), aim=/강등|잔류/.test(goal)?firstDown-1:/플레이오프/.test(goal)?zoneLast(/^playoff$/):/승격/.test(goal)?zoneLast(/^up$/):/챔피언스/.test(goal)?zoneLast(/^europe$/):/유럽/.test(goal)?zoneLast(/^europe/):/우승/.test(goal)?1:0;
+    const N=all.length, zoneLast=re=>{const z=all.filter(r=>re.test(r.zone||''));return z.length?+z[z.length-1].pos:0;};
+    const goal=String(d.leagueObjective||''), aim=/강등|잔류/.test(goal)?Y.objTarget(goal,N,all):/플레이오프/.test(goal)?zoneLast(/^playoff$/):/승격/.test(goal)?zoneLast(/^up$/):/챔피언스/.test(goal)?zoneLast(/^europe$/):/유럽/.test(goal)?zoneLast(/^europe/):/우승/.test(goal)?1:0;
     const med=ok(d.media)&&+d.media>0&&+d.media<=N?+d.media:0;
     const day=s=>Date.UTC(+String(s).slice(0,4),+String(s).slice(5,7)-1,+String(s).slice(8,10))/864e5;
     const games=d._nxHeld?[]:list(d.next).filter(g=>g.opp&&g.date&&!g.res&&!g.friendly&&!Y.isFriendlyComp(g.comp)&&(g.league||d.division&&g.comp===d.division)&&(!d.gameDate||String(g.date).slice(0,10)>=String(d.gameDate).slice(0,10))).slice(0,5);
@@ -527,13 +527,13 @@
       tiles?'<div class="rl-ys">'+tiles+'</div>':hint('이 구단과 시즌의 기록이 없어요.'),'','rl-year');
     const S=careerSums(d), li=(k,t,s)=>`<button type="button" data-nav="${k}"><b>${e(t)}</b><span title="${e(s)}">${e(s)}</span><i>›</i></button>`;
     const three='<div class="rl-three">'+
-      panel('구단 역사',label('시즌과 트로피'),nums([[rows.length,'시즌'],[S.tro,'커리어 트로피'],[rows.filter(r=>!r.live && parseInt(r.position||r.pos,10)===1).length,'리그 1위']])+'<div class="rl-l">'+
+      panel('구단 역사',label('시즌과 트로피'),nums([[rows.length,'시즌'],[S.tro||null,'커리어 트로피'],[rows.filter(r=>!r.live && parseInt(r.position||r.pos,10)===1).length||null,'리그 1위']])+'<div class="rl-l">'+
         li('trophy@year','시즌별 기록','순위 그래프 · 시즌끼리 비교')+li('trophy@room','트로피룸',S.last?'최근 우승 '+S.last:'첫 우승을 기다려요')+li('trophy@kits','유니폼 · 매치볼','시즌별 유니폼과 기념 공')+li('trophy@wiki','구단 위키','시즌 · 선수 · 상대 문서')+'</div>')+
       panel('역대 선수',label('우리 팀을 거친 선수'),nums([[S.men?S.men+'명':null,'기록된 선수'],[S.g?S.g.goals+'골':null,S.g?'통산 최다 · '+Y.lastName(S.g.n):''],[S.a?S.a.apps+'경기':null,S.a?'최다 출전 · '+Y.lastName(S.a.n):'']])+'<div class="rl-l">'+
         li('trophy@legend','레전드관','통산 순위 · 떠난 선수 근황')+li('club@shirts','등번호 계보','번호를 거쳐 간 선수')+'</div>')+
       panel('감독 커리어',label('내 이야기'),nums([[S.G||null,'리그 경기'],[S.G?Math.round(S.W*100/S.G)+'%':null,'승률'],[S.ups||null,'승격']])+'<div class="rl-l">'+
         li('mcard','감독 커리어','감독 점수 · 걸어온 시즌 · 다른 세이브')+li('diary','다이어리','경기마다 남는 일지와 메모')+li('trophy@stamps','원정 도장판','다녀온 경기장')+'</div>')+'</div>';
-    return '<div class="d-grid rl-top">'+hero+resume+'</div>'+year+(Y.goalPhos?.(d).length?window.YG.modPiece('goalbook','album',[d]):'')+three+museum(d,{...q,club:q.fclub})+health(d,rows,snapshots);
+    return '<div class="d-grid rl-top">'+hero+resume+'</div>'+(rows.length===1&&rows[0].live?'':year)+(   /* first-year-v1: the one season is already in the first box */Y.goalPhos?.(d).length?window.YG.modPiece('goalbook','album',[d]):'')+three+museum(d,{...q,club:q.fclub})+health(d,rows,snapshots);
   }
   function render(view,d){
     const root=document.getElementById('view-'+view), q=state(d);

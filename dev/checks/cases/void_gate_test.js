@@ -46,6 +46,11 @@ const names = d => d.liveMatch.match.hInc.map(i => i.p + i.time).join() + '/' + 
   const T = go('x|H|A|' + (1e6 + 2000)); is(T.CUT.length === 1 && T.state.gs.cur.min === "42'", 'called within 3 s, at the minute it happened');
   is(go('').CUT.length === 0, 'no caption: still 40 s'); is(go('x|H|B|' + (1e6 + 2000)).CUT.length === 0, 'another match'); is(go('x|H|A|' + (1e6 - 60000)).CUT.length === 0, 'an old caption');
 }
+{ // inc-off-v1: no caption, but FM's list has the goal taken back (41) at that minute
+  const go = off => { const T = make(), run = d => { d.liveMatch.match.home = 'H'; d.liveMatch.match.away = 'A'; T.gsTrack(d); };
+    run(read(1, 0, [], [], [], [], 72)); run(read(2, 0, [], [], [], [], 73)); T.at(4); run(read(1, 0, off, [], [], [], 73)); T.at(3); run(read(1, 0, off, [], [], [], 74)); return T.CUT.length; };
+  is(go([G('A', 73, '41')]) === 1, 'taken back in the list: called at once'); is(go([G('A', 20, '41')]) === 0, 'an earlier one says nothing about this'); is(go([G('A', 73, '1')]) === 0, 'a plain goal neither');
+}
 { // void-gate-v2 (버밍엄 2-0 번리): their 42' goal ruled out and kept listed, then our real goal at 61'
   const T = make(), Gr = G('Gray', 14), Da = G('Danns', 42), Fr = G('Fry', 61), run = d => { T.voidGate(d); return names(d); };
   run(read(1, 1, [Gr], [Da], [M('Gray', 1), M('Fry', 0)], [M('Danns', 1)], 42));

@@ -37,18 +37,18 @@ namespace SeasonReview
                 Fill = 0x0f7a43, FillInk = 0xffffff, Track = 0xdfe8e1, Row = 0xa6efbf, Theirs = 0x8b9891, Low = 0x0b4a35, Side = 0x0b4a35, Num = 0x0b6b3a, Edge = "bar", Trim = new[] { 0x34d870 }, Rule = new[] { 0x34d870 } },
             new() { Id = "copa", Face = "copa", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x17163d, Tag = 0xffffff, Cell = 0xf5f3f5, Line = 0xdcd6de, Ink = 0x17163d, Soft = 0x625c74, Dim = 0x625c74, Hot = 0xc4001f, Mark = 0x805d14, Bad = 0x8e1230,
                 Fill = 0xd5042a, FillInk = 0xffffff, Track = 0xe6e1e6, Row = 0xffc9d1, Theirs = 0x9692a2, Low = 0x17163d, Side = 0xe4082f, Num = 0xd5042a, Edge = "disc", Trim = new[] { 0x17163d }, Rule = new[] { 0xe4082f } },
-            new() { Id = "pokal", Face = "nova", Round = 0f, Bg = 0xf4faf6, Bg2 = 0xf4faf6, Head = 0x012023, Tag = 0xc8f3df, Cell = 0xe6f2eb, Line = 0xc4d9ce, Ink = 0x00251e, Soft = 0x48655b, Dim = 0x48655b, Hot = 0x034c43, Mark = 0x7a6128, Bad = 0xb3121f,
-                Fill = 0x034c43, FillInk = 0xc8f3df, Track = 0xd3e5db, Row = 0xb9ead3, Theirs = 0x84988f, Low = 0x012023, Side = 0x034c43, Num = 0x034c43, Edge = "bar", Trim = new[] { 0xa8926a }, Rule = new[] { 0xa8926a } },
+            new() { Id = "pokal", Face = "nova", Light = false, Round = 0f, Bg = 0x034c43, Bg2 = 0x034c43, Head = 0x012023, Tag = 0xffffff, Cell = 0x07302f, Line = 0x377164, Ink = 0xffffff, Soft = 0xb6f0dc, Dim = 0xb6f0dc, Hot = 0xd9b56a, Mark = 0xb6f0dc, Bad = 0xffa49a,
+                Fill = 0xd9b56a, FillInk = 0x012023, Track = 0x225852, Row = 0x156659, Theirs = 0x82afa7, Low = 0x012023, Side = 0x034c43, Num = 0xd9b56a, Edge = "bar", Trim = new[] { 0xd9b56a }, Rule = new[] { 0xd9b56a } },
             new() { Id = "coppa", Face = "dlab", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0f2247, Tag = 0xffffff, Cell = 0xf3f5f7, Line = 0xd6dbe1, Ink = 0x16233f, Soft = 0x56627a, Dim = 0x56627a, Hot = 0x00713a, Mark = 0x137637, Bad = 0xa81f18,
                 Fill = 0x00793c, FillInk = 0xffffff, Track = 0xe1e5ea, Row = 0xbfe6cf, Theirs = 0x8f97a5, Low = 0x0f2247, Side = 0x0f2247, Num = 0x00793c, Edge = "slant", Trim = new[] { 0x008c45 }, Rule = new[] { 0x008c45, 0xffffff, 0xcd212a } },
-            new() { Id = "shield", Face = "isle", Round = 6f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0c1a40, Tag = 0xffffff, Cell = 0xf2f4f9, Line = 0xd3dae7, Ink = 0x0b1b45, Soft = 0x546184, Dim = 0x546184, Hot = 0xaf4803, Mark = 0x0a6ba3, Bad = 0xb3261e,
-                Fill = 0xb84a00, FillInk = 0xffffff, Track = 0xdfe4ee, Row = 0xffd2ae, Theirs = 0x8a93aa, Low = 0x0c1a40, Side = 0x0c1a40, Num = 0xb84a00, Edge = "bar", Trim = new[] { 0x0c1a40 }, Rule = new[] { 0xff7a1a } },
-            new() { Id = "sce", Face = "sce", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x8f0716, Tag = 0xffffff, Cell = 0xf7f3ee, Line = 0xddd3ca, Ink = 0x15110f, Soft = 0x6a5f59, Dim = 0x6a5f59, Hot = 0xb00a1b, Mark = 0x7a5800, Bad = 0xa01000,
-                Fill = 0xb00a1b, FillInk = 0xffffff, Track = 0xe9e1da, Row = 0xffe07a, Theirs = 0x98908a, Low = 0x2a0406, Side = 0xc60b1e, Num = 0xb00a1b, Edge = "bar", Trim = new[] { 0xffc400 }, Rule = new[] { 0xffc400 } },
-            new() { Id = "dsc", Face = "dsc", Light = false, Round = 0f, Bg = 0x14110a, Bg2 = 0x14110a, Head = 0x0e0e10, Tag = 0xf7efdc, Cell = 0x221d12, Line = 0x4a4029, Ink = 0xf7efdc, Soft = 0xcfc2a4, Dim = 0xcfc2a4, Hot = 0xd8b56a, Mark = 0xf2dfae, Bad = 0xff9a86,
-                Fill = 0xd8b56a, FillInk = 0x14110a, Track = 0x3a3220, Row = 0x4a3b19, Theirs = 0x9a9078, Low = 0x0e0e10, Side = 0x0e0e10, Num = 0xd8b56a, Edge = "bar", Trim = new[] { 0xd8b56a }, Rule = new[] { 0xd8b56a } },
-            new() { Id = "sci", Face = "fcut", Round = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = 0x0a1a3c, Tag = 0xf3e3b8, Cell = 0xf7f4ea, Line = 0xddd4ba, Ink = 0x0a1a3c, Soft = 0x5a5f71, Dim = 0x5a5f71, Hot = 0x7d6225, Mark = 0x1a4fc0, Bad = 0xa5161f,
-                Fill = 0x8a6a22, FillInk = 0xffffff, Track = 0xe9e3d0, Row = 0xefdba6, Theirs = 0x8e96a5, Low = 0x0a1a3c, Side = 0xdcc38a, Num = 0x8a6a22, Edge = "slant", Trim = new[] { 0xdcc38a }, Rule = new[] { 0xdcc38a } },
+            new() { Id = "shield", Face = "isle", Light = false, Round = 0f, Bg = 0xb30d18, Bg2 = 0xb30d18, Head = 0x7a0a12, Tag = 0xffffff, Cell = 0x7a0a12, Line = 0xd54a53, Ink = 0xffffff, Soft = 0xffe0e3, Dim = 0xffe0e3, Hot = 0xf3d27a, Mark = 0xffffff, Bad = 0xffced4,
+                Fill = 0xf3d27a, FillInk = 0x7a0a12, Track = 0x6a0b15, Row = 0x91101b, Theirs = 0xe2aeb4, Low = 0x7a0a12, Side = 0xb30d18, Num = 0xf3d27a, Edge = "bar", Trim = new[] { 0xf3d27a }, Rule = new[] { 0xf3d27a } },
+            new() { Id = "sce", Face = "sce", Light = false, Round = 0f, Bg = 0x23103c, Bg2 = 0x23103c, Head = 0x3d1f61, Tag = 0xffffff, Cell = 0x3d1f61, Line = 0x614283, Ink = 0xffffff, Soft = 0xe2d6f2, Dim = 0xe2d6f2, Hot = 0xffb347, Mark = 0xff976d, Bad = 0xff95aa,
+                Fill = 0xff5a1f, FillInk = 0x23103c, Track = 0x553775, Row = 0x532453, Theirs = 0xa197c8, Low = 0x23103c, Side = 0x3d1f61, Num = 0xffb347, Edge = "bar", Trim = new[] { 0xff5a1f }, Rule = new[] { 0xff5a1f } },
+            new() { Id = "dsc", Face = "dsc", Light = false, Round = 0f, Bg = 0x15171b, Bg2 = 0x15171b, Head = 0x25282e, Tag = 0xffffff, Cell = 0x282b32, Line = 0x494d56, Ink = 0xffffff, Soft = 0xd0d3d9, Dim = 0xd0d3d9, Hot = 0xffce00, Mark = 0xffffff, Bad = 0xff9393,
+                Fill = 0xffce00, FillInk = 0x15171b, Track = 0x43464c, Row = 0x50202a, Theirs = 0xbbc0c9, Low = 0x15171b, Side = 0x15171b, Num = 0xffce00, Edge = "slant", Trim = new[] { 0xdd0000, 0xffce00 }, Rule = new[] { 0xdd0000, 0xffce00 } },
+            new() { Id = "sci", Face = "fcut", Light = false, Round = 0f, Bg = 0x0a35e8, Bg2 = 0x0a35e8, Head = 0x071a78, Tag = 0xffffff, Cell = 0x071a78, Line = 0x4667f5, Ink = 0xffffff, Soft = 0xdbe6ff, Dim = 0xdbe6ff, Hot = 0x54dcff, Mark = 0xffffff, Bad = 0xffc3cd,
+                Fill = 0x54dcff, FillInk = 0x071a78, Track = 0x233fa7, Row = 0x1844b4, Theirs = 0xa2bdfb, Low = 0x071a78, Side = 0x0a35e8, Num = 0x54dcff, Edge = "bar", Trim = new[] { 0x54dcff }, Rule = new[] { 0x54dcff } },
             // term-set-v1 (jacob 12-26): no competition, the shop set that goes with the theme claude-term
             new() { Id = "term", Face = "facup", Light = false, Round = 0f, Bg = 0x0a0a0a, Bg2 = 0x0a0a0a, Head = 0x241a09, Tag = 0xffa726, Cell = 0x1d170c, Line = 0x4a391b, Ink = 0xf1e6d3, Soft = 0xd9c7a4, Dim = 0xb7a98f, Hot = 0xffa726, Mark = 0x4ddb8a, Bad = 0xff6a5c,
                 Fill = 0xffa726, FillInk = 0x0a0a0a, Track = 0x33240a, Row = 0x33240a, Theirs = 0xcfc3ab, Low = 0x0a0a0a, Side = 0x0a0a0a, Rule = new[] { 0xffa726 } },
@@ -177,7 +177,7 @@ namespace SeasonReview
                 case "seri": case "sci":        // cut stone: three facets, a tone apart
                 {
                     double one = 640 - (b + 10) * 150 / 440, two = 970 + (b + 10) * 160 / 440; bool blue = Id == "seri";
-                    return a < one ? blue ? 0x0a45bb : 0xd3b678 : a < two ? blue ? 0x1a5fd8 : 0xe6d2a0 : blue ? 0x0b49c4 : 0xd3b678;
+                    return a < one ? blue ? 0x0a45bb : 0x0a35e8 : a < two ? blue ? 0x1a5fd8 : 0x1245ef : blue ? 0x0b49c4 : 0x071a78;
                 }
                 case "liga":                    // stacked squares, a tone deeper
                     return b < 140 ? a >= 1060 && a < 1240 || a >= 1420 ? 0xea3b34 : Side : b < 280 ? a >= 1240 && a < 1420 ? 0xea3b34 : Side : a >= 1060 && a < 1240 || a >= 1420 ? 0xea3b34 : Side;
@@ -209,15 +209,15 @@ namespace SeasonReview
                 {
                     double r = Far(800, 185); for (int i = 0; i < 3; i++) { if (Ring(r, 240 + i * 14)) return 0x259057; if (Ring(r, 292 + i * 14)) return 0xb74a54; } return Side;
                 }
-                case "shield":                  // the plate and its spokes
+                case "shield":                  // raised octagonal rim
                 {
-                    double r = Far(800, 180); if (Ring(r, 205) || Ring(r, 330)) return 0x7480a0; if (r < 205 || r > 330) return Side;
-                    double k = (Math.Atan2(b - 180, a - 800) - (r - 205) * .0008) * 12 / Math.PI; return Math.Abs(k - Math.Round(k)) * r * Math.PI / 12 < fine / 2 ? 0x56638a : Side;
+                    double dx = Math.Abs(a - 800), dy = Math.Abs(b - 210), r = Math.Max(Math.Max(dx, dy), (dx + dy) * .707107);
+                    return Ring(r, 177) || Ring(r, 188) ? 0xf3d27a : r < 177 ? 0x7a0a12 : Side;
                 }
-                case "sce": { double r = Far(1384, 210); return r < 188 ? 0xdc2a1a : Ring(r, 204) ? 0xffc400 : Side; }   // one large disc with a gold rim
-                case "dsc":                     // fine gold lines that rise at the right
+                case "sce": { double r = Far(1384, 310); return b > 310 ? Low : r < 115 ? 0xffb347 : r < 190 ? 0xff5a1f : Side; }
+                case "dsc":                     // three leaning bands
                 {
-                    double at = (a - 1250 - 330 * Math.Pow(Math.Clamp(1 - b / 440, 0, 1), 1.6)) / 26; int i = (int)Math.Round(at); return i is >= 0 and < 8 && Math.Abs(at - i) * 26 < fine / 2 ? 0x9a7f4a : Side;
+                    double at = a + b * .2 - 1420; return at < 0 || at > 148 ? Side : at < 50 ? 0x3a3e46 : at < 100 ? 0xdd0000 : 0xffce00;
                 }
                 case "term":                    // the shots of a match in a low tone: ours stand on the line, theirs hang under it
                 {

@@ -49,7 +49,7 @@
         const h = hero('<div' + who(p) + ' class="zq-ho"><div>' + cap(c.done ? '올해의 선수' : '지금까지의 선수', 22, DIM) + big(sn(p), 92, 680, 'margin-top:4u') + '</div>' + face(p, 290, 'position:absolute;right:0;bottom:0') + '<div style="margin-top:auto">' + big(N(+p.rating, '', 2), 138, 360, 'margin-left:-.03em') + cap('시즌 평균 평점, ' + N(p.apps) + '경기', 22, DIM) + '</div></div>');
         const s = c.stars.slice(1).map((q, i) => one(face(q, 128) + '<div class="zq-hd" style="margin-top:auto;align-items:flex-end"><div style="min-width:0">' + cap(nm(sn(q), 178, 24), 24, 'var(--y-ink)') + cap(c.stars[0] === c.rated[0] ? '팀에서 ' + (i + 2) + '번째' : N(q.apps) + '경기') + '</div>' + big(N(+q.rating, '', 2), 60, 128) + '</div>', who(q)));
         const lead = (p, n, t, s2, q) => !p ? '' : two('<div class="zq-hd" style="height:100%"' + who(p) + '><div>' + cap(nm(sn(p), 300, 20)) + big(n + t, 112, 330, 'margin-top:8u') + cap(s2) + '</div><div style="align-self:center">' + dots(n, q, 10, n > 40 ? 22 : 26, n > 40 ? 7 : 9) + '</div></div>');
-        return r(2, h, s.length > 2 ? col(2, r(1, s[0], s[1]), r(1, s[2], s[3])) : col(1, s[0], s[1])) + r(1, lead(c.goal, c.goal?.goals, '골', '팀에서 가장 많이 넣었어요.', BL), lead(c.help, c.help?.assists, '도움', '팀에서 가장 많이 도왔어요.', TE));
+        return r(2, h, s.length > 2 ? col(2, r(1, s[0], s[1]), r(1, s[2], s[3])) : col(1, s[0], s[1])) + r(1, lead(c.goal, c.goal?.goals, '골', c.goalTie ? '득점 공동 1위' : '팀에서 가장 많이 넣었어요.', BL), lead(c.help, c.help?.assists, '도움', c.helpTie ? '도움 공동 1위' : '팀에서 가장 많이 도왔어요.', TE));
       },
       market(c) {
         const m = c.money, mx = Math.max(m.paidRaw, m.gotRaw, 1), row = (l, v, p, q) => !v ? '' : '<div class="zq-ln"><span>' + l + '</span>' + bar(p, 20, 10, q, '#2c2c2e') + '<b>' + E(v) + '</b></div>';

@@ -38,7 +38,7 @@ namespace SeasonReview
             int n = Math.Min(4, S.All.Count), first = S.All.Count - n; const float gap = 8, one = (w - 24 - 3 * gap) / 4, tall = 58; float left = x + 12 + (w - 24 - n * one - (n - 1) * gap) / 2;
             for (int i = 0; i < n; i++)
             {
-                var s = S.All[first + i]; float a = e * Ease(t, .25f + .3f * i, .3f), l = left + i * (one + gap), top = y + head + 11; if (a <= 0) continue; int ink = s.Result == 'g' ? Gold : s.Result is 's' or 'p' ? 0x7fe0ff : c.Dim, dot = s.Result is 'g' or 's' or 'p' ? ink : 0xffffff;
+                var s = S.All[first + i]; float a = e * Ease(t, .25f + .3f * i, .3f), l = left + i * (one + gap), top = y + head + 11; if (a <= 0) continue; int ink = s.Result == 'g' ? c.Warm : s.Result is 's' or 'p' ? c.Cool : c.Dim, dot = s.Result == 'g' ? Gold : s.Result is 's' or 'p' ? 0x7fe0ff : 0xffffff;
                 // their half and a little more, the goal at the right; what ends outside it is drawn to the edge
                 float U(double m) => l + 3 + (float)(Math.Clamp(m, 50, 105) - 50) / 55 * (one - 9); float V(double m) => top + 3 + (float)Math.Clamp(m / CastMath.Width, 0, 1) * (tall - 6);
                 k.Box(l, top, one, tall, 5, 0x276f39, a); void Area(double d, double half, float q) { k.Start(); k.To(U(105), V(34 - half)); k.To(U(105 - d), V(34 - half)); k.To(U(105 - d), V(34 + half)); k.To(U(105), V(34 + half)); k.Stroke(0xffffff, q * a, 1.3f); }
@@ -81,10 +81,10 @@ namespace SeasonReview
             k.Card(14, y, w, h); Plate(k, c, x, y, w, h, e); k.Box(x, y, tag, h, 10, 0, 0, 10, Mix(c.From, c.To, .55f), e); k.Say(S.Us + " 대 " + S.Them, x + 6, my, tag - 12, 30, c.On, e, 0); float at = x + tag + 14 + step / 2;
             for (int i = 0; i < S.Us + S.Them; i++)
             {
-                bool us = i < S.Us; if (i == S.Us) { k.Box(at - 8, my - 1.5f, 16, 3, 1.5f, Mix(c.Deep, 0xffffff, .4f), e); at += 26; } float a = e * Ease(t, .2f + .1f * i, .25f);
+                bool us = i < S.Us; if (i == S.Us) { k.Box(at - 8, my - 1.5f, 16, 3, 1.5f, Mix(c.Deep, c.Text, .4f), e); at += 26; } float a = e * Ease(t, .2f + .1f * i, .25f);
                 k.Dot(at, my - 11, 6.6f, us ? 0xffffff : foe, a); k.Box(at - 9.5f, my - 2, 19, 19, 9, 9, 2, 2, us ? 0xffffff : foe, a); at += step;
             }
-            at = x + tag + 14 + men + 14; k.Say(Name, at, my - 12, room, 18.5f, c.Text, e); k.Say(Say, at, my + 13, room, 16, Gold, e);
+            at = x + tag + 14 + men + 14; k.Say(Name, at, my - 12, room, 18.5f, c.Text, e); k.Say(Say, at, my + 13, room, 16, c.Warm, e);
         }
     }
 
@@ -115,9 +115,9 @@ namespace SeasonReview
     /// <summary>44. 크로스가 떨어진 자리: at half-time, all that were seen.</summary>
     internal sealed class CastCross : CastPlate
     {
-        internal List<CastPlay.Landing> S = new(); internal int Third, Most;
+        internal List<CastPlay.Landing> S = new(); internal int Third, Most; internal bool Late;   // Late: told in the second half, on the pitch
         internal CastCross() { Kind = "cross"; Length = 8f; When = "하프타임"; }
-        internal override bool Break => true;
+        internal override bool Break => !Late;
         internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
         {
             bool lean = Most * 2 > S.Count; var (x, y, e, _) = Head(k, c, (lean ? Most : S.Count) + "번", lean ? Third == 0 ? "왼쪽" : Third == 1 ? "가운데" : "오른쪽" : "고르게", "크로스가 떨어진 자리", "모두 " + S.Count + "번", t); float b = Ease(t, 1.2f, .5f); int foe = Foe(c); var p = new CastPitch(k, x, y + Top, Wide, High - Top, e, 72); p.Ground(10);

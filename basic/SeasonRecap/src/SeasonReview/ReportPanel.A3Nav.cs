@@ -375,6 +375,7 @@ namespace SeasonReview
                 // Avoid a second scroller where all seven keys already fit.
                 var rail = RxHeight >= 460f ? left : RxScroller(left).contentContainer;
                 RxLabel(RxLine(rail, RxRow), "  목차    " + (_rxIndex + 1) + " / " + A3Count, 14f, DimColor, true);
+                A3StoryButton(rail, true);   // season-story-v1
                 for (int i = 0; i < A3Count; ++i)
                 {
                     int page = i;
@@ -391,6 +392,7 @@ namespace SeasonReview
             if (_a3Rail) return;
             var compact = RxLine(_rxStage);
             compact.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            A3StoryButton(compact, false);
             for (int i = 0; i < A3Count; i++)
             {
                 int page = i;

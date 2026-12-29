@@ -691,14 +691,14 @@ namespace SeasonReview {
                 ClearHot(); _minAsk = _closeAsk = _gearAsk = false; _cb.Clear();
             }
 
-            private void Load() {
+            private void Load(bool preview = false) {
                 _loaded = true;
                 _size.ResetSizes(); _size.Compact = false; _size.See = 1f;
                 try {
                     if (!File.Exists(PlacePath)) return;
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     _savedScale = !InFmSizeState.OnlySee(w);
-                    if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w)) File.WriteAllText(PlacePath, string.Join(" ", w));
+                    if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w) && !preview) File.WriteAllText(PlacePath, string.Join(" ", w));
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && float.IsFinite(x) && float.IsFinite(y) && (x >= 0f && y >= 0f || Array.IndexOf(w, InFmSizeState.OutMark) > 1)) {
                         float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
@@ -830,8 +830,9 @@ namespace SeasonReview {
                     if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
                     // dlg-keep-goal-v1 (jacob 12-21 NOR 1-2 LEY 62′: FM '전술 변경 확인' popup came up with our goal → GOAL band + scorer
                     // card gone for good): an FM dialog only hides the card; it comes back on close and still ends at its own time.
-                    // The tactics screen keeps the old rule (cancel, also a sliced bind before its first visible frame).
-                    else if (!dlg) DismissInFmScorer();
+                    // The tactics screen cancels only a sliced bind before its first visible frame.
+                    // ov-order-v1 (PC 12-28 Everton 55': gone for good after 6.6 of 15 s): a card that is fully up is only hidden there too. One still being made is dropped as before.
+                    else if (!dlg && !ScorerStands) DismissInFmScorer();
                 }
             } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
@@ -846,13 +847,15 @@ namespace SeasonReview {
 
         // dlg-keep-goal-v1b (Fable S-1): FM is paused under its dialog, so the GOAL band / scorer card clocks skip the time it stood open (cap 30 s).
         private DateTime _dlgAsideAt = DateTime.MinValue, _goalAsideAt = DateTime.MinValue;
+        private bool ScorerStands => _scorerShowing && _scorerBind == null && !_scorerPendingGoal && !_scorerPreviewMode && _momentUntil == DateTime.MinValue;
         private void ShiftGoalClocks() {
+            var tactics = _goalAsideAt == DateTime.MinValue ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Clamp((DateTime.UtcNow - _goalAsideAt).TotalSeconds, 0, 15));
             // The centre plate skips the time behind any FM screen: 30 s at most for a dialog, 15 s for the tactics screen.
             if (_goalAsideAt != DateTime.MinValue && _igShownAt != DateTime.MinValue)
                 _igShownAt = _igShownAt.AddSeconds(Math.Clamp((DateTime.UtcNow - _goalAsideAt).TotalSeconds, 0, _dlgAsideAt == DateTime.MinValue ? 15 : 30));
             _goalAsideAt = DateTime.MinValue;
-            if (_dlgAsideAt == DateTime.MinValue) return;
-            var gap = DateTime.UtcNow - _dlgAsideAt; _dlgAsideAt = DateTime.MinValue;
+            if (_dlgAsideAt == DateTime.MinValue && !ScorerStands) return;
+            var gap = _dlgAsideAt == DateTime.MinValue ? tactics : DateTime.UtcNow - _dlgAsideAt; _dlgAsideAt = DateTime.MinValue;
             if (gap <= TimeSpan.Zero) return; if (gap > TimeSpan.FromSeconds(30)) gap = TimeSpan.FromSeconds(30);
             static DateTime Sh(DateTime t, TimeSpan g) => t == DateTime.MinValue || t == DateTime.MaxValue ? t : t + g;
             _scorerShownAt = Sh(_scorerShownAt, gap); _scorerGoalAt = Sh(_scorerGoalAt, gap);

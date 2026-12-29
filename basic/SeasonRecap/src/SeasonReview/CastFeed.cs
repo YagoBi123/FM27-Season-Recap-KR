@@ -13,16 +13,19 @@ namespace SeasonReview
     {
         internal const double StepMs = 250;
         internal readonly CastMath.Ring Ring = new();
-        internal readonly CastMath.Fit Fit = new();
+        internal readonly CastMath.Fit Fit = new(), Pitch = new();   // Pitch: the average of the good looks
+        internal bool Hold;   // something lies on the grass
+        private Vector3 _eyeAt; private bool _eyeKnown;
         private readonly int[] _entity = new int[CastMath.Look.Most], _index = new int[CastMath.Look.Most];
+        private readonly double[] _px = new double[CastMath.Look.Most], _py = new double[CastMath.Look.Most];
         private readonly double[] _world = new double[CastMath.Look.Most * 3];
-        private readonly Dictionary<int, int> _kits = new();       // shirt colour → + ours, − theirs
+        private readonly CastKits _kits = new(); private readonly long[] _shirt = new long[CastMath.Look.Most]; private int _listUs, _listThem;
         private FM.Match.Simulation.Match2DSimulation _sim;
         private FM.Match.MatchPlaybackController _ctl;
         private FM.Match.Match _match;
         private Camera _cam;
-        private DateTime _next, _nextFind, _nextCam, _quietUntil;
-        private int _misses, _fails, _said, _camera;
+        private DateTime _next, _nextFind, _nextCam, _quietUntil, _nextCtl;
+        private int _misses, _fails, _said, _camera, _finds, _men, _known, _strange;
         private bool _turned, _started, _cut; private int _cuts;
         private double _seen, _last = double.NaN, _us, _them, _left, _right;
         private long _movedAt;
@@ -30,6 +33,11 @@ namespace SeasonReview
 
         /// <summary>The camera is known and has been looking at the ball.</summary>
         internal bool Ready => Fit.Good && _cam != null && _seen > .6;
+        /// <summary>Where the pitch lies on the screen is known, also while a replay runs and the men say nothing.</summary>
+        internal bool Laid => Pitch.Settled && _cam != null;
+        /// <summary>Changes when the picture jumps: another camera, or the same one suddenly elsewhere.</summary>
+        internal int Cuts { get; private set; }
+        internal Camera Lens => _cam;
         /// <summary>FM draws the stadium, not the flat picture behind its dressing room.</summary>
         internal bool Stadium => _cam != null;
         /// <summary>Seconds until FM leaves the clip it plays now (four slices a second); -1 = not known.</summary>
@@ -40,12 +48,15 @@ namespace SeasonReview
             start = -1;
             try
             {
-                if (_match == null || _match.WasCollected) return -1;
+                if (_match == null || _match.WasCollected || !Alive()) return -1;   // the picture is gone (the break, the end): nothing of the match is asked any more
                 int now = _match.CurrentTimeSlice; var clip = _match.m_highlightTimes; int end = clip.ChosenHighlightEndTimeSlice; start = clip.ChosenHighlightStartTimeSlice;
                 return start <= now && now < end ? (end - now) / 4d : -1;
             }
             catch (Exception) { _match = null; return -1; }
         }
+        internal int Slice => SliceNow();
+        /// <summary>Nobody else watches this match with us.</summary>
+        internal bool Alone { get { try { return _ctl != null && !_ctl.WasCollected && !_ctl.IsMultiplayerMatch; } catch (Exception) { return false; } } }
         internal bool Moving => Environment.TickCount64 - _movedAt < 1200;
         internal int Camera => _camera;   // changes with every cut to another camera
         /// <summary>+1 = we attack towards x = 105, −1 = towards 0, 0 = not known.</summary>
@@ -55,11 +66,11 @@ namespace SeasonReview
 
         internal void Reset()
         {
-            _sim = null; _ctl = null; _match = null; _cam = null; _started = false; _misses = 0; _nextFind = DateTime.MinValue;
-            _kits.Clear(); _bodies.Clear(); _nextBodies = 0; Turned();
+            _sim = null; _ctl = null; _match = null; _cam = null; _started = false; _misses = _said = _cuts = _finds = _men = _known = _strange = 0; _nextFind = _nextCtl = DateTime.MinValue; _last = double.NaN;
+            _kits.Clear(); _names.Clear(); _named = false; _nameTries = 0; _bodies.Clear(); _nextBodies = 0; Turned();
         }
 
-        private void Turned() { Ring.Clear(); Fit.Off = double.MaxValue; _seen = 0; _us = _them = _left = _right = 0; }
+        private void Turned() { Ring.Clear(); Fit.Off = double.MaxValue; Pitch.Forget(); _seen = 0; _us = _them = _left = _right = 0; }
 
         /// <summary>Every frame while a graphic that needs the pitch is on. laneOf: our man's side of the pitch by his number.</summary>
         internal void Tick(DateTime now, LiveMatch.Detail match, Func<int, int?> laneOf)
@@ -76,10 +87,11 @@ namespace SeasonReview
                     _nextFind = now.AddSeconds(Math.Min(16, 2 << Math.Min(3, _misses)));
                     _sim = UnityEngine.Object.FindObjectOfType<FM.Match.Simulation.Match2DSimulation>();
                     if (_sim == null) { _misses++; return; }
-                    _ctl = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>(); _match = UnityEngine.Object.FindObjectOfType<FM.Match.Match>();
+                    FindMatch(now);
                     _misses = 0;
                     return;   // the search was enough for this frame
                 }
+                if ((_ctl == null || _match == null) && now >= _nextCtl) { FindMatch(now); return; }   // the flat picture can be there before the 3D one
                 if (now >= _nextCam) { _nextCam = now.AddSeconds(1); PickCamera(); }
                 Sample(match, laneOf);
                 _fails = 0;
@@ -90,6 +102,20 @@ namespace SeasonReview
                 if (++_fails >= 5) { _quietUntil = now.AddSeconds(20); _fails = 0; }
                 if (_said++ < 5) Plugin.L.LogWarning("[cast] pitch read failed: " + e.GetBaseException().Message);
             }
+        }
+
+        private void FindMatch(DateTime now)
+        {
+            _nextCtl = now.AddSeconds(Math.Min(16, 2 << Math.Min(3, _finds++)));
+            if (_ctl == null) _ctl = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>();
+            if (_match == null) _match = UnityEngine.Object.FindObjectOfType<FM.Match.Match>();
+        }
+
+        /// <summary>For the log: what is known, and what is still waited for.</summary>
+        internal string State()
+        {
+            int a = 0, b = 0, c = 0; if (Ring.Back(0) is { } l) for (int i = 0; i < l.Men; i++) { if (l.Side[i] == 1) a++; else if (l.Side[i] == 2) b++; else c++; }
+            return FormattableString.Invariant($"picture {_sim != null}, 3D {_ctl != null}, match {_match != null}, camera {_cam != null}, moving {Moving}, laid {Laid}, off {(Fit.Off > 999 ? -1 : Fit.Off):0.00} m, men us {a} them {b} unknown {c}, placed {_men} of {_known} (strange {_strange}), attack {Attack} ({_us:0.0} / {_them:0.0}), listed us {_listUs} them {_listThem}, shirts{_kits.Say()}");
         }
 
         private bool Alive() { try { return _sim != null && !_sim.WasCollected && _sim.isActiveAndEnabled; } catch (Exception) { return false; } }
@@ -109,9 +135,10 @@ namespace SeasonReview
                 if (p == null || p.IsSubstitute) continue;
                 var at = p.Position; int no = p.ShirtNumber;
                 look.X[n] = at.x * CastMath.Length; look.Y[n] = at.y * CastMath.Width; look.No[n] = no;
-                look.Side[n] = SideOf(p.PrimaryColour, no, match);
+                _shirt[n] = (long)Rgb(p.PrimaryColour) << 24 | (uint)Rgb(p.TextColour);
                 _index[n] = i; _entity[n] = p.EntityIndex; sum += at.x * (i + 3) + at.y * (i + 7); n++;
             }
+            SetSides(look, n, match);
             var b = ball.Position; look.BallX = b.x * CastMath.Length; look.BallY = b.y * CastMath.Width; look.Men = n; look.Ms = Environment.TickCount64; look.Slice = SliceNow();
             sum += b.x * 101 + b.y * 211;
             if (sum.Equals(_last)) return;   // the picture stands still: the looks before it stay the newest
@@ -122,14 +149,15 @@ namespace SeasonReview
             _cut = look.Cut;
             Learn(look, laneOf);
             if (_ctl == null) return;
-            int known = _ctl.EntityCount;
+            int known = _ctl.EntityCount, set = 0;
             for (int i = 0; i < n; i++)
             {
-                if (_entity[i] < 0 || _entity[i] >= known) { Fit.Off = double.MaxValue; return; }
-                var at = _ctl.GetEntityWorldTransform(_entity[i]).pos;
-                _world[i * 3] = at.x; _world[i * 3 + 1] = at.y; _world[i * 3 + 2] = at.z;
+                if (_entity[i] < 0 || _entity[i] >= known) continue;   // not in the 3D picture: the others say it without this one
+                var at = _ctl.GetEntityWorldTransform(_entity[i]).pos; _px[set] = look.X[i]; _py[set] = look.Y[i];
+                _world[set * 3] = at.x; _world[set * 3 + 1] = at.y; _world[set * 3 + 2] = at.z; set++;
             }
-            bool good = Fit.Solve(look.X, look.Y, _world, n), inside = false;
+            _men = set; _known = known; _strange = n - set;
+            bool good = Fit.Solve(_px, _py, _world, set), inside = false; if (good) Pitch.Take(Fit, Hold);
             if (good && _cam != null && Aim(1f, 1f) && Spot(look.BallX, look.BallY, 0, out var spot)) inside = spot.x is > -.05f and < 1.05f && spot.y is > -.05f and < 1.05f;
             bool was = Ready;
             _seen = _seen * .88 + (inside ? .12 : 0);
@@ -142,23 +170,39 @@ namespace SeasonReview
 
         private int SliceNow() { try { return _match == null || _match.WasCollected ? -1 : _match.CurrentTimeSlice; } catch (Exception) { return -1; } }
 
-        // Which side a shirt belongs to: the numbers only one team has decide, colour by colour.
-        private int SideOf(Color shirt, int no, LiveMatch.Detail match)
+        // Which side each man is on: by his shirt, and the shirts by the numbers of the men who play (CastKits).
+        private void SetSides(CastMath.Look look, int n, LiveMatch.Detail match)
         {
-            int key = (int)(shirt.r * 255f + .5f) << 16 | (int)(shirt.g * 255f + .5f) << 8 | (int)(shirt.b * 255f + .5f);
-            _kits.TryGetValue(key, out int votes);
-            if (Math.Abs(votes) < 40)
-            {
-                bool ours = Wears(match.mineHome ? match.hMen : match.aMen, no), theirs = Wears(match.mineHome ? match.aMen : match.hMen, no);
-                if (ours != theirs) { if (_kits.Count > 24) _kits.Clear(); _kits[key] = votes += ours ? 1 : -1; }
-            }
-            return votes > 0 ? 1 : votes < 0 ? 2 : 0;
+            var us = match.mineHome ? match.hMen : match.aMen; var them = match.mineHome ? match.aMen : match.hMen; _listUs = Listed(us); _listThem = Listed(them);
+            if (_kits.Stuck && !_named) ReadNames(n);
+            if (!_kits.Done && _listUs + _listThem > 0) { for (int i = 0; i < n; i++) _kits.See(_shirt[i], Wears(us, look.No[i], _entity[i]), Wears(them, look.No[i], _entity[i])); _kits.Settle(ShirtOf(match, true), ShirtOf(match, false)); }
+            for (int i = 0; i < n; i++) look.Side[i] = _kits.Side(_shirt[i], Wears(us, look.No[i], _entity[i]), Wears(them, look.No[i], _entity[i]));
+        }
+        private static int Rgb(Color c) => (int)(c.r * 255f + .5f) << 16 | (int)(c.g * 255f + .5f) << 8 | (int)(c.b * 255f + .5f);
+        private static int Listed(List<LiveMatch.Man> men) { int n = 0; if (men != null) foreach (var m in men) if (m?.no is > 0) n++; return n; }
+
+        private static int ShirtOf(LiveMatch.Detail m, bool ours) { bool home = ours == m.mineHome; int kit = CastKits.Rgb(LiveMatch.HexColour(home ? m.HomeKit : m.AwayKit)); return kit >= 0 ? kit : CastKits.Rgb(LiveMatch.HexColour(home ? m.HomePrimary : m.AwayPrimary)); }
+
+        // A man of this list has the number, and the name on his shirt where it was read and fits somebody at all.
+        private bool Wears(List<LiveMatch.Man> men, int no, int entity)
+        {
+            if (men != null) foreach (var m in men) if (m?.no == no && m.off == null && m.gone != true) return !_names.TryGetValue(entity, out string name) || CastKits.Named(name, m.name);
+            return false;
         }
 
-        private static bool Wears(List<LiveMatch.Man> men, int no)
+        // The names on the shirts in the 3D picture. Only when the numbers say nothing (a friendly: both teams 1 to 11), once in a match; it costs one search of the scene.
+        private readonly Dictionary<int, string> _names = new(); private bool _named; private int _nameTries;
+        private void ReadNames(int men)
         {
-            if (men != null) foreach (var m in men) if (m?.no == no) return true;
-            return false;
+            if (_ctl == null || Environment.TickCount64 < _nextBodies) return; _named = ++_nameTries >= 3;
+            try
+            {
+                FindBodies(); string say = "";
+                foreach (var (entity, body) in _bodies) { string name = $"{body.Man.ShirtName}"; if (name.Trim().Length > 1) _names[entity] = name; if (say.Length < 900) say += $" {entity}:{body.Man.TeamID}/{body.Man.ShirtNumber} {name},"; }
+                if (_names.Count >= 8) _named = true;
+                Plugin.L.LogInfo($"[cast] the numbers do not tell the teams apart, names on the shirts ({_names.Count} of {men}):{say}");
+            }
+            catch (Exception e) { _named = true; _names.Clear(); Plugin.L.LogWarning("[cast] names on the shirts: " + e.GetBaseException().Message); }
         }
 
         // Slowly, over about ten seconds: which goal we attack and which touchline is our left.
@@ -191,7 +235,7 @@ namespace SeasonReview
                 var men = _sim.m_data?.Players;
                 if (men == null || _index[i] >= men.Count || men[_index[i]] is not { } p || p.ShirtNumber != no) return false;
                 var at = p.Position; x = at.x * CastMath.Length; y = at.y * CastMath.Width;
-                if (Fit.Good && Drawn(_entity[i], x, y, out double bx, out double by)) { x = bx; y = by; }
+                if ((Fit.Good || Pitch.Settled) && Drawn(_entity[i], x, y, out double bx, out double by)) { x = bx; y = by; }
                 return true;
             }
             return false;
@@ -217,7 +261,7 @@ namespace SeasonReview
                 }
                 if (body.Hip == null && body.Tries < 40) { body.Tries++; body.Hip = HipOf(body.Man); }
                 var at = body.Hip != null ? body.Hip.position : body.Man.transform.position;
-                if (!Fit.Back(at.x, at.y, at.z, out x, out y)) return false;
+                if (!(Pitch.Settled ? Pitch : Fit).Back(at.x, at.y, at.z, out x, out y)) return false;
                 double off = Math.Sqrt((x - sx) * (x - sx) + (y - sy) * (y - sy));
                 if (_told < 6 && Environment.TickCount64 > _nextTold)
                 {
@@ -275,7 +319,7 @@ namespace SeasonReview
                 if (rank > top) { top = rank; best = c; }
             }
             if (best != null && _cam != null && best.GetInstanceID() == _cam.GetInstanceID()) return;
-            _cam = best; _camera++; _seen *= .5;
+            _cam = best; _camera++; Cuts++; _eyeKnown = false; _seen *= .5;
             if (_said >= 12) return;
             _said++;
             for (int i = 0; all != null && i < all.Length; i++)
@@ -297,6 +341,9 @@ namespace SeasonReview
                 _view.m12 = p.m10 * v.m02 + p.m11 * v.m12 + p.m12 * v.m22 + p.m13 * v.m32; _view.m13 = p.m10 * v.m03 + p.m11 * v.m13 + p.m12 * v.m23 + p.m13 * v.m33;
                 _view.m30 = p.m30 * v.m00 + p.m31 * v.m10 + p.m32 * v.m20 + p.m33 * v.m30; _view.m31 = p.m30 * v.m01 + p.m31 * v.m11 + p.m32 * v.m21 + p.m33 * v.m31;
                 _view.m32 = p.m30 * v.m02 + p.m31 * v.m12 + p.m32 * v.m22 + p.m33 * v.m32; _view.m33 = p.m30 * v.m03 + p.m31 * v.m13 + p.m32 * v.m23 + p.m33 * v.m33;
+                var at = new Vector3 { x = -(v.m00 * v.m03 + v.m10 * v.m13 + v.m20 * v.m23), y = -(v.m01 * v.m03 + v.m11 * v.m13 + v.m21 * v.m23), z = -(v.m02 * v.m03 + v.m12 * v.m13 + v.m22 * v.m23) };
+                float jump = Math.Abs(at.x - _eyeAt.x) + Math.Abs(at.y - _eyeAt.y) + Math.Abs(at.z - _eyeAt.z); if (_eyeKnown && jump > 6f) Cuts++;
+                _eyeAt = at; _eyeKnown = true;
                 return true;
             }
             catch (Exception) { _cam = null; return false; }
@@ -305,7 +352,7 @@ namespace SeasonReview
         /// <summary>A place of the pitch (metres, and metres above the grass) on the screen. False = behind the camera.</summary>
         internal bool Spot(double x, double y, double high, out Vector2 at)
         {
-            Fit.Place(x, y, high, out double wx, out double wy, out double wz);
+            (Pitch.Settled ? Pitch : Fit).Place(x, y, high, out double wx, out double wy, out double wz);
             double w = _view.m30 * wx + _view.m31 * wy + _view.m32 * wz + _view.m33;
             if (!(w > .05)) { at = default; return false; }
             double sx = (_view.m00 * wx + _view.m01 * wy + _view.m02 * wz + _view.m03) / w * .5 + .5, sy = (_view.m10 * wx + _view.m11 * wy + _view.m12 * wz + _view.m13) / w * .5 + .5;

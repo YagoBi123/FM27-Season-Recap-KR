@@ -6,54 +6,75 @@ namespace SeasonReview
     /// 잉글랜드 중계: his photo on the club's colour at the left, green lightning along its edge. 유럽 대항전 중계: the photo melts into the plate at the right, the minute above it.</summary>
     internal sealed partial class BoardArt
     {
-        private const float FieldW = 206f;
-
+        // The cut is a function of the row. Only boundary pixels need antialiasing. Sampling the
+        // photograph, its ground and its trim together avoids another full-sized picture and mask.
         private Picture SideOwn(float scale, Kit k, float height, string number, Picture photo, string minute, string goals, string name, Picture logo)
         {
-            const float w = Scorer.SideW; var c = Canvas.Empty(w, height, scale); string id = k.Wear.Wear;
-            if (CompArt.Of(id) is { Edge: not null } look)
+            var c = Canvas.Empty(Scorer.SideW, height, scale);
+            string id = k.Wear.Wear; bool has = photo.Rgba != null && photo.W > 0 && photo.H > 0;
+            bool cutout = has && photo.Rgba[3] < 96 && photo.Rgba[(photo.W - 1) * 4 + 3] < 96;
+            float fit = has ? Math.Max(204f / photo.W, height * (cutout ? .89f : 1f) / photo.H) : 1f;
+            float ox = 96f - photo.W * fit * .5f, oy = (height - photo.H * fit) * (cutout ? 1f : .08f);
+            float trim = id switch { "isle" => 17f, "seri" or "dsc" => 14f, "coppa" => 21f, "nova" or "facup" or "bund" => 0f, _ => 6f };
+            int edge = id switch { "isle" => 0xff2a86, "liga" => k.Side, "seri" => 0x24c8ff, "roar" => 0xff6a00, "road" => 0x1edc3c, "copa" => 0x1a1033, "dsc" => 0xffce00, "lcup" => 0xffffff, _ => k.Accent };
+            for (int y = 0; y < c.H; y++)
             {
-                var back = Canvas.Empty(FieldW, height, scale); back.Fill(k.Side); Lay(back, 0f, 0f);
-                if (photo.Rgba != null) { float fit = Math.Max(FieldW * 1.04f / photo.W, height * .86f / photo.H); Face(photo, (FieldW - 14f - photo.W * fit) / 2f, height - photo.H * fit, fit, (u, v) => u < FieldW); } else Low();
-                c.Clear = true; Cut(look);
-                if (logo.Rgba != null) Mark(c, logo, 32f, 32f, 42f);   // the user's own logo of the league, over his shoulder
+                float v = (y + .5f) / scale, t = v / height, u = Math.Abs(2f * t - 1f);
+                float inset = id switch
+                {
+                    "roar" => Math.Max(0f, 24f - Math.Min(v, height - v)),
+                    "road" => Curve(36f),
+                    "shield" => Math.Max(0f, 40f - Math.Min(v, height - v)),
+                    "lcup" => t <= .78f ? 0f : 100f * (1f - MathF.Sqrt((1f - t) / .22f)),
+                    "copa" => 95f * (1f - MathF.Sqrt(Math.Max(0f, 1f - u * u))),
+                    "sce" => v < 90f ? Curve(90f) : 0f,
+                    _ => 0f
+                };
+                float Curve(float r) { float d = Math.Max(0f, r - Math.Min(v, height - v)); return r - MathF.Sqrt(Math.Max(0f, r * r - d * d)); }
+                float end = id switch
+                {
+                    "isle" => 215f - 38f * t + (t > .41f ? 15f : 0f),
+                    "seri" or "dsc" => 222f - 50f * t,
+                    "pokal" => 212f - 23f * t,
+                    "coppa" => 207f + 6f * MathF.Sin(t * MathF.PI * 2f),
+                    "sci" => 204f + 7f * MathF.Sin(t * MathF.PI * 2f),
+                    "nova" => 194f,
+                    _ => 202f - inset
+                };
+                float low = Clamp((v / height - .70f) * 3.8f);
+                int ground = Mix(k.Side, Mix(k.Side, 0, .26f), t);
+                float sy = (v - oy) / fit - .5f;
+                for (int x = Math.Max(0, (int)(inset * scale)); x < c.W && x < end * scale; x++)
+                {
+                    float px = (x + .5f) / scale, d = end - px; int ink = ground;
+                    if (has && d > trim - 1f && v >= oy)
+                    {
+                        var (rgb, a) = Pixel(photo, (px - ox) / fit - .5f, sy);
+                        ink = Mix(ink, rgb, a);
+                    }
+                    if (low > 0f) ink = Mix(ink, 0x080d20, .68f * low);
+                    if (d < trim + 1f)
+                    {
+                        int band = id switch
+                        {
+                            "isle" when d > 8f => 0xb52bc9,
+                            "seri" when d < 5f => 0x022b61,
+                            "coppa" => d > 14f ? 0x0a9b4a : d > 7f ? 0xffc61a : 0xe3342f,
+                            "dsc" => d > 9f ? 0x15171b : d > 4f ? 0xdd0000 : 0xffce00,
+                            _ => edge
+                        };
+                        if (trim > 0f) ink = Mix(ink, band, Clamp((trim - d) * scale + .5f));
+                    }
+                    c.Put(x, y, ink, Clamp(Math.Min(end * scale - x, x + 1f - inset * scale)));
+                }
+            }
+            if (logo.Rgba != null) Mark(c, logo, id is "copa" or "sce" or "shield" ? 84f : 34f, 34f, 42f);
+            if (!string.IsNullOrEmpty(number) && Can(number))
+            {
+                float y = height - (id is "copa" or "lcup" ? 43f : 34f);
+                CastText(this, c, number, 900, has ? 32f : 47f, 37f, y, 108f, 0xffffff, .5f);
             }
             return c.Done();
-
-            // Where the photo ends and the plate begins: the shape and the colours of the competition.
-            void Cut(CompArt look)
-            {
-                int end = Math.Min(c.W, (int)Math.Round(FieldW * scale)); for (int y = 0; y < c.H; y++) for (int x = 0; x < end; x++)
-                {
-                    float plate = 0f, trim = 0f;
-                    for (int q = 0; q < 4; q++)
-                    {
-                        float u = (x + ((q & 1) == 0 ? .25f : .75f)) / scale, v = (y + (q < 2 ? .25f : .75f)) / scale, past = Past(u, v);   // past: how far beyond the photo's end, in units
-                        if (past >= 0f) plate += .25f; else if (past >= -Wide()) trim += .25f;
-                    }
-                    if (trim > 0f) c.Blend(x, y, look.TrimAt(y, c.H), trim / Math.Max(.25f, 1f - plate)); if (plate > 0f) c.Blend(x, y, k.Bg, plate);
-                }
-                float Wide() => look.Edge == "bolt" ? 17f : look.Edge == "slant" ? 13f : 7f;
-                float Past(float u, float v)
-                {
-                    float t = v / height;
-                    if (look.Edge == "bolt") return u - (FieldW - 4f - 30f * t - (t < .5f ? 0f : -16f) - (t < .5f ? 6f * t : 0f));
-                    if (look.Edge == "slant") return u - (FieldW - 40f * t);
-                    if (look.Edge == "disc") { float r = height * .66f, dx = u - (FieldW - 2f - r), dy = v - height * .5f; return dx < 0f ? -99f : (float)Math.Sqrt(dx * dx + dy * dy) - r; }
-                    return u - (FieldW - 6f);
-                }
-            }
-            void Low() { if (!string.IsNullOrEmpty(number) && Can(number)) Text(c, number, 900, 44f, 20f, Line(height - 50f, 46f, 44f), k.Low, -3f); }
-            void Lay(Canvas from, float x0, float y0)
-            {
-                int dx = (int)Math.Round(x0 * scale), dy = (int)Math.Round(y0 * scale);
-                for (int y = 0; y < from.H && y + dy < c.H; y++) Buffer.BlockCopy(from.Px, y * from.W * 4, c.Px, ((y + dy) * c.W + dx) * 4, Math.Min(from.W, c.W - dx) * 4);
-            }
-            void Face(Picture p, float x0, float y0, float fit, Func<float, float, bool> seen)
-            {
-                for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++)
-                { float u = (x + .5f) / scale, v = (y + .5f) / scale; if (u < x0 || v < y0 || u >= x0 + p.W * fit || v >= y0 + p.H * fit || !seen(u, v)) continue; var (rgb, a) = Pixel(p, (u - x0) / fit - .5f, (v - y0) / fit - .5f); c.Blend(x, y, rgb, a); }
-            }
         }
 
         internal sealed partial class Voice

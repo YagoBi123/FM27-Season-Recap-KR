@@ -198,6 +198,16 @@ namespace SeasonReview
             if (plus > 0) m += Math.Max(0, SubSide.MinuteIn(d.time.Substring(plus + 1)));
             return m - Minute > (Minute is 45 or 90 or 105 or 120 ? 12 : 4);
         }
+        internal readonly DateTime Known = DateTime.UtcNow;
+        /// <summary>sub-together-v1: the other changes of this side at the same minute, or one minute apart, go into this one. Five at most.</summary>
+        internal void Join(List<SubBatch> queue, LiveMatch.Detail d)
+        {
+            for (int i = 0; i < queue.Count; ++i)
+            {
+                var o = queue[i]; if (o == this || o.Home != Home || o.Restart != Restart || Math.Abs(o.Minute - Minute) > 1 || Pairs.Count + o.Pairs.Count > 5 || !o.Due(d)) continue;
+                Pairs.AddRange(o.Pairs); queue.RemoveAt(i--);
+            }
+        }
         public bool Due(LiveMatch.Detail d)
         {
             int at = Math.Min(d.cs ?? int.MaxValue, d.lcs ?? int.MaxValue);

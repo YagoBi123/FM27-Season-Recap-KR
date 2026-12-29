@@ -54,6 +54,12 @@ namespace SeasonReview
         /// <summary>Which card of how many: small dots after the name of the card. The lit one comes from where the last card's was.</summary>
         internal Part[] Dressed(Card c, Tone tone, string minute)
         {
+            if (c is Duel or Table or Grounds && BoardLook.Of(tone) is { Id: not null } look)
+            {
+                var items = new List<Part>(16);
+                LeaguePage(c, tone, look, minute, null, items);
+                return items.ToArray();
+            }
             var parts = c.Parts(this, tone); if (c.Tall) FitTall(c, parts); float x = DotX(c, tone, minute), y = tone.Tall ? 9.5f : 14f; if (x < 0f) return parts;
             var list = new List<Part>(parts); int under = tone.Head >= 0 ? tone.Head : tone.Plate(x / Width), text = tone.Head >= 0 ? tone.Tag : tone.Ink, dim = Mix(under, text, tone.Head >= 0 ? .45f : .28f), lit = Contrast(tone.Lit, under) >= 3 ? tone.Lit : text;   // on the title band, where the look has one
             for (int i = 0; i < c.Turns; i++) if (i != c.Turn) list.Add(new Part { Id = "turn" + i, Look = Look.Dot, Ink = dim, Fill = dim + 1, Move = Move.None, X = x + DotStep * i + (i > c.Turn ? 7f : 0f), Y = y, W = 5f, H = 5f });

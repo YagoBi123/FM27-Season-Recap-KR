@@ -30,5 +30,8 @@ namespace SeasonReview
 
         private bool A3MidHasApp => !Plugin.RecapOnly;
         private void A3MidOpenApp() => LiveServer.Open();
+
+        // season-story-v1: new pictures lie on the recap; this edition's loader looks every tick
+        private void A3ArtWake() { }
     }
 }

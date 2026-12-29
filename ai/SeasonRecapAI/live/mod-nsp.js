@@ -209,12 +209,12 @@
     return slots;
   }
   function nspPlanLink(summer) {
-    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
+    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '계획 기준 보기') + ' →</button>';
   }
   function needLine(d, slots, today) {
     slots = (slots && slots.summer ? slots : scoutSlots(d)) || slots || Y.scSlots(d) || [];
     var w = Y.urgList(slots);
-    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? '다음 시즌 · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
+    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? soon(d) + ' · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
       + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" ' + (today && slots.summer ? 'data-scslot' : 'data-ndslot') + '="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + Y.scSlotName(d, s.k) + '</button>'; }).join('')
       + '<small>' + (w.length ? Y.urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button>') + '</div>';
   }
@@ -647,7 +647,7 @@
       '<b class="sp-flag lv-' + r.lv + '">' + esc(reason) + '</b></div><div class="sp-count">' + g('지금 명단',current) + '<span>→</span>' + g(base.tg.cal ? '1월 잔류' : '7월 잔류',july) + '<span>→</span>' + g('계획 반영',team.length) + '</div>' +
       '<div class="sp-in"><div><b class="sp-green">구단 안에서</b>　' + esc(inside.slice(0,3).join(' · ') || '바로 쓸 선수 없음') + (inside.length > 3 ? ' 외 ' + (inside.length-3) + '명' : '') + '</div>' +
       alt + compare + changes + '</div><div class="sp-scout"><div class="sp-between"><b>외부 후보 · 지금 주전감</b>' + spButton('data-sp-scout', k,'추천 보기 ›','plain') + '</div>' +
-      thin + (rows.map(function (a,i) { return compareCandidate(a,f,k,board,i,full); }).join('') || '<p>남은 추천 후보가 없어요. 스카우팅에서 조건과 명단을 확인하세요.</p>') + '</div></article>';
+      thin + (rows.map(function (a,i) { return compareCandidate(a,f,k,board,i,full); }).join('') || '<p>남은 추천 후보가 없어요. 스카우팅에서 조건과 명단을 확인해 주세요.</p>') + '</div></article>';
   }
   function removePins(S,n) {
     Object.keys(S.pins).forEach(function (form) {
@@ -908,9 +908,11 @@
   }
   // bo-now-v1 (GPT 개선안 + Fable 12-09): two tabs — 지금 시즌 (mod-nspnow.js, loaded when it opens) · 다음 시즌 준비 (this board).
   function tabOf(d) { return UI.tab || (d.seasonComplete || target(d).pre ? 'next' : 'now'); }   // sp-fix (Fable ⑨): mid-season opens 지금 시즌 like before
+  // season-word-v1 (PC 12-28: '다음 시즌 계획 (26/27)' in August 2026/27): from July until August the plan is for the season FM already shows
+  function soon(d) { return !d.seasonComplete && target(d).pre ? '이번 시즌' : '다음 시즌'; }
   function tabs(d) {
     var t = tabOf(d), b = function (k, l) { return '<button type="button" class="' + (t === k ? 'on' : '') + '" data-nstab="' + k + '">' + l + '</button>'; };
-    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', '다음 시즌 계획 (' + esc(target(d).lab) + ')') + '</div>';
+    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', soon(d) + ' 계획 (' + esc(target(d).lab) + ')') + '</div>';
   }
   function html(d) {
     if (tabOf(d) === 'now') {

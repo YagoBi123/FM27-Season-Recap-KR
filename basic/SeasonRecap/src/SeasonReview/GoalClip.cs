@@ -141,7 +141,7 @@ namespace SeasonReview
             lock (Gate)
                 for (int i = Clips.Count - 1; i >= 0; i--)
                     if (ClipGoals[i].Side == side && ClipGoals[i].Goals > left) { GoneIds.Add(ClipIds[i]); Clips.RemoveAt(i); ClipIds.RemoveAt(i); ClipGoals.RemoveAt(i); }
-            ShotTrack.CallOff(side);
+            ShotTrack.CallOff(side, left);
             if (LiveMatch.MatchNow is { } on && on.mineHome == (side == 'h')) GoalPhotos.CallOff(left);
         }
 
@@ -319,7 +319,7 @@ namespace SeasonReview
             private struct Shot
             {
                 public char Side, Result;
-                public int No, Kit, Defence, Min, Rank;
+                public int No, Kit, Defence, Min, Rank, Goal;   // Goal: our or their how manieth it was, 0 = none
                 public double X, Y, EndX, EndY;
                 public DateTime At;
                 public bool Right, Mouth;
@@ -338,7 +338,17 @@ namespace SeasonReview
             public static void Break() { _prev = null; _flight = default; _dx = _dy = 0; }
             public static void Reset() { Break(); _count = 0; _home = _away = default; }
 
-            public static void CallOff(char side) { if (side == 'h') _home = default; else _away = default; }
+            // void-shot-v1: a goal that was called off is no goal among his shots either.
+            public static void CallOff(char side, int left)
+            {
+                if (side == 'h') _home = default; else _away = default;
+                lock (Gate)
+                {
+                    int kept = 0;
+                    for (int i = 0; i < _count; i++) if (Rows[i].Side != side || Rows[i].Goal <= left) Rows[kept++] = Rows[i];
+                    _count = kept;
+                }
+            }
 
             /// <summary>Whose attack a ball in this goal is: of the two kits with most men the one standing further from it. 0 = not clear.</summary>
             public static char Attacks(string frame, LiveMatch.Detail m, bool right)
@@ -389,7 +399,7 @@ namespace SeasonReview
                     {
                         ref Shot row = ref Rows[i];
                         if (row.Side != goal.Side || !row.Mouth || row.Result != 'm' || (goal.At - row.At).TotalSeconds > 2.5) continue;
-                        row.Result = 'g'; row.Rank = 100;
+                        row.Result = 'g'; row.Rank = 100; row.Goal = Ours(goal);
                         int min = Minute(goal.Min);
                         if (min > 0) row.Min = min;
                         return;
@@ -487,7 +497,7 @@ namespace SeasonReview
                     ref Pending goal = ref (s.Side == 'h' ? ref _home : ref _away);
                     if (goal.Side == s.Side && (now - goal.At).TotalSeconds <= 45)
                     {
-                        s.Result = 'g'; s.Rank = 100;
+                        s.Result = 'g'; s.Rank = 100; s.Goal = Ours(goal);
                         int min = Minute(goal.Min);
                         if (min > 0) s.Min = min;
                         goal = default;

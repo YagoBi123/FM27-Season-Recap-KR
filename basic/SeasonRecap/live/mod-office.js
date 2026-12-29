@@ -53,8 +53,8 @@
   function reports(d) { var by = {}; try { (Y.mcStore(d).list || []).forEach(function (r) { if (r && r.date) by[day(r.date)] = r; }); } catch (e) { } return by; }
   function snap(d) {
     if (S.memo && S.memo.d === d && S.memo.st === S.store && S.memo.ib === S.inbox && S.memo.live === !!Y.matchOn()) return S.memo.s;
-    var file = readFile(d).file, date = day(d.gameDate), P = prefs(d), sq = (d.squad || []).filter(function (p) { return p && p.name; }), G = games(d), R = reports(d), mk = d.market || {}, id = {}, ids = {};
-    sq.forEach(function (p) { var i = p.id != null ? String(p.id) : 'n:' + cn(p.name); if (ids[i]) i += ':' + cn(p.name); ids[i] = 1; id[cn(p.name)] = i; });
+    var file = readFile(d).file, date = day(d.gameDate), P = prefs(d), sq = (d.squad || []).filter(function (p) { return p && p.name; }), G = games(d), R = reports(d), mk = d.market || {}, id = {}, ids = {}, own = new Map(), idOf = function (x) { var i = x.id != null ? String(x.id) : ''; return i && ids[i] ? i : id[cn(x.name)]; };
+    sq.forEach(function (p) { var i = p.id != null ? String(p.id) : 'n:' + cn(p.name); if (ids[i]) i += ':' + cn(p.name); ids[i] = 1; own.set(p, i); if (!id[cn(p.name)]) id[cn(p.name)] = i; });
     var men = function (r) { var mh = r.mineHome != null ? r.mineHome : cn(r.home) === cn(d.club); return (mh ? r.hMen : r.aMen) || []; }, on = function (p) { return p.on != null && p.on !== '' && +p.on > 0; };
     var log = G.map(function (g) { var r = R[day(g.date)]; if (!r) return null; var L = men(r).filter(function (p) { return p && p.name; }); return L.filter(function (p) { return !on(p); }).length === 11 ? L : null; });
     var streak = function (n) { if (!log.length || !log[0]) return null; var c = 0; for (var i = 0; i < log.length; i++) { if (!log[i]) return c >= 1 ? c : null; if (!log[i].some(function (p) { return !on(p) && cn(p.name) === n; })) break; c++; } return c; };
@@ -66,12 +66,12 @@
     var out = {}; (mk.loanedOut || []).forEach(function (n) { out[cn(n)] = 1; });
     var fresh = {}; (mk.arrivals || []).forEach(function (a) { if (a && a.player && a.date && O.daysBetween(day(a.date), date) <= 120) fresh[cn(a.player)] = 1; });
     var roster = sq.map(function (p) { var n = cn(p.name), i = inj[n], a = AM[n] || {};
-      return { id: id[n], name: n, fid: p.id, pos: Y.dkKey(p), also: [], age: num(p.age), weekly: num(p.wage), minutes: num(p.minutes), recentMin: recent(n), starts: num(p.starts), streak: streak(n), level: num(p.card), rating: p.rating != null && +p.rating > 0 ? +p.rating : null,
-        youth: num(p.age) != null && +p.age <= 21, keep: (P.keep || []).indexOf(id[n]) >= 0, fresh: !!fresh[n], injured: !!(i || p.injured), backOn: i && num(i.days) != null ? O.addDays(date, num(i.days)) : null, banned: !!a.sus, away: !!(a.intl || INT[n]), unreg: !!un[n], ill: !!a.ill,
+      return { id: own.get(p), name: n, fid: p.id, pos: Y.dkKey(p), also: [], age: num(p.age), weekly: num(p.wage), minutes: num(p.minutes), recentMin: recent(n), starts: num(p.starts), streak: streak(n), level: num(p.card), rating: p.rating != null && +p.rating > 0 ? +p.rating : null,
+        youth: num(p.age) != null && +p.age <= 21, keep: (P.keep || []).indexOf(own.get(p)) >= 0, fresh: !!fresh[n], injured: !!(i || p.injured), backOn: i && num(i.days) != null ? O.addDays(date, num(i.days)) : null, banned: !!a.sus, away: !!(a.intl || INT[n]), unreg: !!un[n], ill: !!a.ill,
         gone: p.loanedOut || out[n] ? '임대 중' : go[n] ? '이적 합의' : '' }; });
     roster.forEach(function (p) { if (p.ill) { p.injured = true; p.backOn = null; } });
     var xi = (Y.xiNow ? Y.xiNow(d) : d), L = (xi.lineup || []).filter(function (x) { return x && x.name; }), n = {}, slots = [], cur = {}, cover = { GK: 2 };
-    if (L.length === 11) L.forEach(function (x) { var p = Y.dkPosition ? Y.dkPosition(x.pos) : x.pos; n[p] = (n[p] || 0) + 1; var k = p + n[p]; slots.push({ id: k, pos: p }); if (id[cn(x.name)]) cur[k] = id[cn(x.name)]; });
+    if (L.length === 11) L.forEach(function (x) { var p = Y.dkPosition ? Y.dkPosition(x.pos) : x.pos; n[p] = (n[p] || 0) + 1; var k = p + n[p]; slots.push({ id: k, pos: p }); if (idOf(x)) cur[k] = idOf(x); });
     slots.forEach(function (k) { k.label = O.POS[k.pos] + (n[k.pos] > 1 ? ' ' + k.id.slice(k.pos.length) : ''); if (k.pos !== 'GK') cover[k.pos] = n[k.pos] + 1; });
     var fx = (d.next || []).filter(function (g) { return g && g.opp && day(g.date) >= date && !(Y.isFriendlyComp && Y.isFriendlyComp(g.comp)); }).map(function (g) { var t = Y.compTier ? Y.compTier(g) : ''; return { id: day(g.date) + '|' + (g.comp || '') + '|' + g.opp, date: day(g.date), opp: g.opp, comp: g.comp || '', home: g.home === true, logo: g.logo, kind: g.league === true || t === 'league' ? 'league' : g.league === false ? 'cup' : 'unknown' }; });
     var res = G.map(function (g) { var r = R[day(g.date)], ga = num(g.ga), at = null; if (r) { var mh = r.mineHome != null ? r.mineHome : cn(r.home) === cn(d.club), inc = ((mh ? r.aInc : r.hInc) || []).filter(function (e) { return /^(goal|og)$/.test(Y.mcIncKind(e.type)); }).map(Y.mcIncMin); if (inc.length === ga && inc.every(function (v) { return v != null; })) at = inc; } return { id: day(g.date) + '|' + (g.comp || '') + '|' + g.opp, date: day(g.date), opp: g.opp, home: g.home === true, confirmed: ga != null, gf: num(g.gf), ga: ga, at: ga === 0 ? [] : at }; });
@@ -100,9 +100,9 @@
     return out;
   }
   function pullInbox(force) {
-    var live = Y.matchOn(); if (live && (force || !S.phone) || !force && Date.now() - S.inboxAt < 60000) return; S.inboxAt = Date.now();   // 경기 중 GET 은 이미 읽어 둔 목록만 준다(FM 은 새로 읽지 않는다)
+    var live = Y.matchOn(); if (live && (force || !S.phone) || !force && Date.now() - S.inboxAt < 60000) return; S.inboxAt = Date.now(); var ow = S.owner;   // 경기 중 GET 은 이미 읽어 둔 목록만 준다(FM 은 새로 읽지 않는다)
     fetch('/api/inbox', { method: force ? 'POST' : 'GET', cache: 'no-store', body: force ? '{}' : undefined }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (j && j.items && (!S.inbox || S.inbox.at !== j.at)) { S.inbox = j; paint(); } if (live || !j) return; if (j.state === 'empty' || force) setTimeout(function () { S.inboxAt = 0; if (vis() || S.phone) pullInbox(); }, 4000);
+      if (ow !== S.owner) return; if (j && j.items && (!S.inbox || S.inbox.at !== j.at)) { S.inbox = j; paint(); } if (live || !j) return; if (j.state === 'empty' || force) setTimeout(function () { S.inboxAt = 0; if (vis() || S.phone) pullInbox(); }, 4000);
       else if (S.phone && !S.ph.re && Date.now() - j.at > 60000) { S.ph.re = 1; setTimeout(function () { S.inboxAt = 0; if (S.phone) pullInbox(); }, 4000); } }).catch(function () { });
   }
 
@@ -124,18 +124,18 @@
   function messages(c) {
     var s = c.s, out = [], add = function (channel, id, type, text, x) { out.push(Object.assign({ scope: s.scope, channel: channel, id: id, type: type, text: String(text).slice(0, 480), required: false, sourceId: 'fm:' + s.date, at: s.date }, x || {})); };
     s.inbox.forEach(function (i) { var t = i.why + ' ' + i.title, ch = i.chan || (/구단주|이사회|회장|board|chairman/i.test(t + ' ' + i.from) ? 'staff' : /에이전트|대리인|agent/i.test(t) ? 'agent' : /이적|제안|입찰|계약|임대|offer|bid|contract/i.test(t) ? 'transfer' : /불만|우려|면담|선수 실망|부상/i.test(t) ? 'player' : /기자|언론|인터뷰|루머|press|media/i.test(t) ? 'news' : 'staff'); if (i.done) return;
-      add(ch, i.id, 'fact', i.title + (i.body ? '\n' + (i.body.length > 340 ? i.body.slice(0, 340) + '…' : i.body) : ''), { seen: i.seen === true, required: i.required === true, due: i.due || '', from: i.from, sourceId: i.id, to: { inbox: i.id, act: i.required } }); });
+      add(ch, i.id, 'fact', i.title + (i.body ? '\n' + (i.body.length > 340 ? i.body.slice(0, 340) + '…' : i.body) : ''), { seen: i.seen === true, required: i.required === true, due: i.due || '', from: i.from, who: i.who || '', sourceId: i.id, to: { inbox: i.id, act: i.required } }); });
     O.dueMeetings(c.db, s, c.p).forEach(function (m) { add('staff', 'meet:' + m.id, 'advice', m.title + '\n직원들 의견이 갈려요. 회의를 열어 볼까요?', { from: O.STAFF[m.owner], sourceId: m.evidence + '', to: { meet: [m.type, m.sub], act: true } }); });
     c.db.tasks.forEach(function (t) { if (t.state === 'review') add('staff', 'watch:' + t.id, 'advice', '추적하던 후보 목록이 바뀌었어요. ' + t.title, { from: O.STAFF.scout, sourceId: t.id, to: { tab: 'work', act: true } }); });
     s.fixtures.slice(0, 5).forEach(function (f) { add('schedule', f.id, 'fact', O.md(f.date) + ' ' + f.opp + ' · ' + (f.home ? '홈' : '원정') + (f.comp ? ' · ' + f.comp : ''), { sourceId: f.id, to: { tab: 'prep' } }); });
     O.shownAwards(c.db, s).forEach(function (a) { add('album', a.key, 'fact', a.title + '\n' + a.at, { sourceId: a.evidence, at: a.at }); });
-    var g = s.results[0]; if (g) { add('news', 'res:' + g.id, 'fact', g.opp + (g.home ? ' 홈' : ' 원정') + '경기를 ' + g.gf + '대 ' + g.ga + '로 마쳤어요.', { sourceId: g.id, at: g.date });
+    var g = s.results[0]; if (g) { add('news', 'res:' + g.id, 'fact', g.opp + (g.home ? ' 홈' : ' 원정') + ' 경기가 ' + g.gf + '-' + g.ga + (/[036]$/.test(String(g.ga)) ? '으로' : '로') + ' 끝났어요.', { sourceId: g.id, at: g.date });
       add('fans', 'fan:' + g.id, 'story', g.gf > g.ga ? '오늘 경기 정말 좋았어요. 다음에도 응원 갈게요!' : g.gf === g.ga ? '아쉽지만 승점은 챙겼네요. 다음 경기는 꼭 이겨요!' : '속상하지만 끝까지 응원할게요.', { from: '팬', at: g.date }); }
     add('personal', 'home:' + s.date.slice(0, 7), 'story', '요즘 많이 바쁘죠? 경기 없는 날에는 푹 쉬어요.', { from: '가족' });
     return out;
   }
-  function feed(c) { var m = O.stampMessages(c.db.phone, messages(c)); return O.feed(c.s.scope, m.list, c.db.phone, { stories: c.pr.stories === true, quiet: c.pr.quiet === true }, c.s.date); }
-  function badge(n) { var b = document.getElementById('phoneOn'); try { localStorage.setItem('yagobi.office.badge', JSON.stringify({ k: S.d && KEY(S.d), n: n || 0 })); } catch (e) { } if (b) { b.dataset.n = n || ''; b.setAttribute('aria-label', '감독 휴대폰' + (n ? ' · 안 읽은 메시지 ' + n + '개' : '')); } }
+  function feed(c) { var L = messages(c), by = {}; L.forEach(function (x) { if (x.who) by[x.channel + '|' + x.id] = x.who; }); var m = O.stampMessages(c.db.phone, L); return O.feed(c.s.scope, m.list, c.db.phone, { stories: c.pr.stories === true, quiet: c.pr.quiet === true }, c.s.date).map(function (x) { return by[x.key] ? Object.assign(x, { who: by[x.key] }) : x; }); }
+  function badge(n) { try { localStorage.setItem('yagobi.office.badge', JSON.stringify({ k: S.d && KEY(S.d), n: n || 0 })); } catch (e) { } Y.phoneBadge(n); }
 
   // ── FM 조작: 부탁만 한다 ───────────────────────────────────────────────
   var CT = '/api/office/control', CAPS = ['step', 'until', 'swap'];
@@ -338,45 +338,73 @@
     openStory(d, g.id); S.ended = '';
   }
   function openStory(d, id) { S.story = true; S.open.rates = false; S.tab = 'now'; S.meet = null; S.ended = ''; if (prefs(d).story !== id && !readFile(d).ro) setPref(d, 'story', id); }
+  // another save: its own mail only. Called before every first read, or the answer looks like another save's and is dropped
+  function own(d) { var ow = KEY(d); if (S.owner === ow) return; if (S.owner) { S.inbox = S.hold = S.memo = null; S.inboxAt = 0; } S.owner = ow; }
   function draw(d) {
-    var v = document.getElementById('view-office'); S.d = d;
+    var v = document.getElementById('view-office'); S.d = d; own(d);
     if (v && Y.state.view === 'office') {
       css(); var a = document.activeElement, typing = a && v.contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' ? [a.dataset.oc, a.dataset.k] : null, h;
       try { daily(d); } catch (e) { Y.diag && Y.diag('office.daily', e); }
       ending(d); h = html(d); if (h !== S.sig || !v.firstChild) { var sel = typing && a.type === 'text' ? [a.selectionStart, a.selectionEnd] : null, foc = a && v.contains(a) && a.dataset.o ? '[data-o="' + a.dataset.o + '"]' + (a.dataset.v ? '[data-v="' + CSS.escape(a.dataset.v) + '"]' : a.dataset.id ? '[data-id="' + CSS.escape(a.dataset.id) + '"]' : '') : '';
         v.innerHTML = h; S.sig = h; if (typing) { var n = v.querySelector('[data-oc="' + typing[0] + '"]' + (typing[1] ? '[data-k="' + typing[1] + '"]' : '')); if (n) { n.focus({ preventScroll: true }); if (sel) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) { } } } else if (foc) { var b = v.querySelector(foc); if (b) b.focus({ preventScroll: true }); } }
     }
-    if (S.phone) drawPhone(d); try { if (!Y.matchOn()) { var c = ctx(d); badge(feed(c).filter(function (m) { return m.notify && /^(staff|player|agent|transfer)$/.test(m.channel); }).length); } else badge(0); } catch (e) { }
+    if (S.phone) drawPhone(d); try { if (!Y.matchOn()) { var c = ctx(d); badge(feed(c).filter(function (m) { return m.notify && (/^(staff|player|agent|transfer)$/.test(m.channel) || m.required); }).length); } else badge(0); } catch (e) { }
   }
 
   // ── 휴대폰 ─────────────────────────────────────────────────────────────
-  var ICON = { staff: '👥', player: '⚽', agent: '💼', transfer: '🔁', news: '📰', fans: '📣', schedule: '📅', album: '🖼️', personal: '🏠' };
+  // 그리는 일은 mod-phone.js (phone-8apps-v1). 여기는 메시지를 모으고, 여닫고, 읽음을 적는다
   function drawPhone(d) {
     // 경기 중에는 경기 전까지 온 메시지를 한 번만 모아 두고 그대로 보여 준다. 매초 오는 경기 자료로 다시 계산하지 않는다
-    var live = Y.matchOn(), H0 = S.hold, c, L; if (live && H0 && H0.k === KEY(d) && H0.ib === S.inbox && H0.st === S.store) { c = H0.c; L = H0.L; } else { c = ctx(d); L = feed(c); S.hold = live ? { k: KEY(d), ib: S.inbox, st: S.store, c: c, L: L } : null; }
-    var P = S.ph, h, n = function (k) { return L.filter(function (m) { return m.channel === k && m.unread; }).length; }, bub = function (m, on) { return '<li class="t-' + m.type + (m.unread ? ' un' : '') + '"><small>' + esc(m.from || O.APPS[m.channel]) + ' · <i>' + m.label + '</i>' + (m.required ? ' · <b>답변 필요</b>' : '') + (m.late ? ' · 기한 지남' : m.due ? ' · ' + O.md(m.due) + '까지' : '') + '</small><p>' + esc(m.text) + '</p>' + (m.to && on ? '<button type="button" data-p="go" data-id="' + esc(m.key) + '">' + (m.to.meet ? '회의 열기' : m.to.inbox ? '수신함에서 보기' : m.to.tab === 'prep' ? '경기 준비 열기' : '맡긴 일 열기') + '</button>' : '') + '</li>'; };
-    if (P.app) { var M = L.filter(function (m) { return m.channel === P.app; }); h = '<ul class="ofp-l">' + (M.map(function (m) { return bub(m, !live); }).join('') || '<li class="empty">아직 메시지가 없어요.</li>') + '</ul>'; }
-    else { var top3 = L.filter(function (m) { return m.required || m.to && m.to.act; }).slice(0, 3); h = (live ? '<p class="ofp-n">경기 전까지 온 메시지예요. 새 메시지는 경기가 끝나면 들어와요.</p>' : '') + '<h4>' + (live ? '경기 뒤에 결정할 일' : '지금 결정할 일') + '</h4><ul class="ofp-l">' + (top3.map(function (m) { return bub(m, !live); }).join('') || '<li class="empty">' + (live ? '결정할 일은 없어요.' : '지금 결정할 일은 없어요.') + '</li>') + '</ul><h4>대화</h4><div class="ofp-a">' + Object.keys(O.APPS).filter(function (k) { return c.pr.stories || k !== 'fans' && k !== 'personal'; }).map(function (k) { var u = n(k), last = L.filter(function (m) { return m.channel === k; })[0]; return '<button type="button" data-p="app" data-v="' + k + '"><i>' + ICON[k] + '</i><span><b>' + O.APPS[k] + '</b><small>' + esc(last ? last.text.split('\n')[0].slice(0, 40) : '메시지 없음') + '</small></span>' + (u ? '<em>' + u + '</em>' : '') + '</button>'; }).join('') + '</div>'; }
-    var el = S.phone, H = '<header>' + (P.app ? '<button type="button" data-p="back" aria-label="뒤로">←</button>' : '') + '<b id="ofpT">' + (P.app ? O.APPS[P.app] : '감독 휴대폰') + '</b><button type="button" data-p="quiet" aria-pressed="' + !!c.pr.quiet + '">' + (c.pr.quiet ? '🔕 조용히' : '🔔 알림') + '</button><button type="button" data-p="x" aria-label="휴대폰 닫기">✕</button></header><div class="ofp-b">' + h + '</div>';
-    if (el._h !== H) { var b = el.querySelector('.ofp-b'), y = b ? b.scrollTop : 0, keep = el._app === P.app; el.innerHTML = H; el._h = H; el._app = P.app; if (keep) el.querySelector('.ofp-b').scrollTop = y; else if (P.y != null && !P.app) { el.querySelector('.ofp-b').scrollTop = P.y; P.y = null; } }
+    var live = Y.matchOn(), H0 = S.hold, c, L; if (live && H0 && H0.k === KEY(d) && H0.ib === S.inbox && H0.st === S.store) { c = H0.c; L = H0.L; d = H0.d; } else { c = ctx(d); L = feed(c); S.hold = live ? { k: KEY(d), ib: S.inbox, st: S.store, c: c, L: L, d: d } : null; }
+    var P = Y.mods.phone; if (!P || !S.phone) return; if (!S.ph.on) { S.ph.on = 1; P.mount(S.phone, PH, d, L, c, live); } else P.draw(d, L, c, live);
   }
-  // phone-top-v1 (PC 12-28): in the app the window's own buttons sit at the right end of the top line; the phone starts below them.
-  function phoneTop() {
-    var w = document.getElementById('winBtns'), q = S.phone && w && !w.hidden && w.offsetWidth ? w.closest('header').getBoundingClientRect().bottom : 0;
-    if (S.phone) S.phone.style.top = Math.max(0, Math.round(q)) + 'px';
+  var PH = {
+    close: phAside, shut: phAside, big: function () { S.big ? phAside() : phGrow(); }, min: function () { if (phSpace()) phMini(true); phFold(); }, mine: phMine, quiet: function () { setPref(S.d, 'quiet', !prefs(S.d).quiet); draw(S.d); },
+    read: function (tags) { if (!tags.length) return; var c = ctx(cur()); if (readFile(S.d).ro || c.br.st === 'back') return; saveDb(S.d, c.s, Object.assign({}, c.db, { version: c.db.version + 1, phone: O.readPhone(c.db.phone, tags) })); draw(S.d); },
+    go: function (k) { var m = feed(ctx(cur())).filter(function (x) { return x.key === k; })[0]; if (!m || !m.to) return; S.tab = m.to.tab || 'now'; S.meet = m.to.meet || null; S.meetNeed = null; if (m.to.inbox) S.open['i:' + m.to.inbox] = true; phAside(); Y.navGo('office'); paint(); }
+  };
+  // phone-dock-v1 (jacob 12-28): 본문 오른쪽 빈 곳에 서 있고, "크게"를 누르면 가운데로 커진다. 최소화하면 위쪽 휴대폰 단추로 들어가고 그 상태를 기억한다.
+  // 빈 곳이 좁은 창과 화면(시즌 리캡처럼 폭을 다 쓰는 곳)에서는 서 있지 않고, 단추를 누르면 바로 가운데로 뜬다.
+  var MINI = 'yagobi.phone.min', PW = 360, PHH = 782, CTL = 52, TIP = '감독 휴대폰 · 비서 · 메시지 · 라운드 · 일정';
+  function phMini(v) { try { if (v == null) return localStorage.getItem(MINI) === '1'; if (v) localStorage.setItem(MINI, '1'); else localStorage.removeItem(MINI); } catch (e) { } return !!v; }
+  function phSide() { return document.querySelector('html.ysdOn #ysd'); }
+  function phSpace() {
+    var m = document.getElementById('main'), W = document.documentElement.clientWidth, H = innerHeight; if (!m || !m.offsetWidth) return null;
+    var a = phSide(), r = a && a.getBoundingClientRect(), g = W - m.getBoundingClientRect().right, s = Math.min(1, r ? Math.max(.75, r.width / PW) : (g - 26) / PW); if (s < .75) return null;
+    var h = document.querySelector('header.top'), w = document.getElementById('winBtns'), y = Math.max(0, h ? h.getBoundingClientRect().bottom : 0, w && !w.hidden && w.offsetWidth ? w.getBoundingClientRect().bottom : 0) + 14;
+    if (r) y = Math.max(y, Math.min(r.top, H - 10 - (560 + CTL) * s));
+    var ph = Math.min(PHH, (H - y - 10) / s - CTL);
+    return ph < 560 ? null : { x: r ? r.left + Math.max(0, (r.width - PW * s) / 2) : W - g + (g - PW * s) / 2, y: y, s: s, h: ph, g: g };
   }
-  window.addEventListener('resize', phoneTop); window.addEventListener('scroll', phoneTop, { passive: true });
-  function phone(on) {
-    if (on === false || S.phone) { if (S.phone) { S.phone.remove(); S.phone = null; document.body.classList.remove('ofp-on'); var b = document.getElementById('phoneOn'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus({ preventScroll: true }); } } return; }
-    var d = Y.state.data; if (!d || !d.club) return; S.d = d; css(); ask('sched'); var el = document.createElement('section'); el.id = 'ofPhone'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'ofpT'); document.body.appendChild(el); document.body.classList.add('ofp-on'); S.phone = el; S.ph = { app: '', y: null }; phoneTop(); drawPhone(d); pullInbox(); el.querySelector('[data-p="x"]').focus({ preventScroll: true });
-    var o = document.getElementById('phoneOn'); if (o) o.setAttribute('aria-expanded', 'true');
-    el.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-p]'); if (!t) return; var p = t.dataset.p, c = ctx(cur()); if (p === 'x') return phone(false); if (p === 'back') { S.ph.app = ''; drawPhone(S.d); return refocus('[data-p="app"]'); } if (p === 'quiet') { setPref(S.d, 'quiet', !c.pr.quiet); draw(S.d); return; }
-      if (p === 'app') { S.ph.y = el.querySelector('.ofp-b').scrollTop; S.ph.app = t.dataset.v; var tags = feed(c).filter(function (m) { return m.channel === S.ph.app && m.unread; }).map(function (m) { return m.stamp; }); drawPhone(S.d); if (tags.length && !readFile(S.d).ro && c.br.st !== 'back') saveDb(S.d, c.s, Object.assign({}, c.db, { version: c.db.version + 1, phone: O.readPhone(c.db.phone, tags) })); draw(S.d); return refocus('[data-p="back"]'); }
-      if (p === 'go') { var m = feed(c).filter(function (x) { return x.key === t.dataset.id; })[0]; if (!m || !m.to) return; S.tab = m.to.tab || 'now'; S.meet = m.to.meet || null; S.meetNeed = null; if (m.to.inbox) S.open['i:' + m.to.inbox] = true; phone(false); Y.navGo('office'); paint(); }
-    });
-    function refocus(q) { var n = S.phone && S.phone.querySelector(q); if (n) n.focus({ preventScroll: true }); }
+  // 크게 (phone-fold-v1): 글자는 키우지 않고 보이는 것을 늘린다. 옆으로 펼칠 자리가 없거나 경기 중이면 접은 채로 가운데에
+  function phMid() { var W = document.documentElement.clientWidth, H = innerHeight, s = .94, w = 850, h = Math.min(734, (H - 24) / s - CTL), wd = W >= 860 && h >= 540 && !Y.matchOn(); if (!wd) { s = Math.min(1, Math.max(.94, (W - 32) / PW)); w = PW; h = Math.min(PHH, (H - 24) / s - CTL); } return { x: (W - w * s) / 2, y: (H - (h + CTL) * s) / 2, s: s, w: w, h: h, g: 0, wd: wd }; }
+  function phPlace(slow) {
+    var el = S.phone; if (!el) return; if (!S.manual && phSide()) return phEnd(false);
+    var q = phSpace(), z = +document.body.style.zoom || 1, p = S.big ? phMid() : q; el.hidden = !p; document.documentElement.classList.toggle('ysdPhone', !!p); document.body.classList.toggle('ofp-side', !!p && !S.big && p.y + (p.h + CTL) * p.s > innerHeight - 190); if (!p) return;
+    var wd = !!p.wd, e = '.42s cubic-bezier(.2,.85,.25,1)'; el.style.transition = slow ? 'transform ' + e + ',width ' + e + ',height ' + e : ''; el.style.setProperty('--pw', (p.w || PW) + 'px'); el.classList.toggle('wide', wd); if (S.ph.on && Y.mods.phone) Y.mods.phone.wide(wd); el.style.setProperty('--ph', Math.round(p.h) + 'px'); el.style.transform = 'translate(' + Math.round(p.x / z) + 'px,' + Math.round(p.y / z) + 'px) scale(' + (p.s / z).toFixed(4) + ')';
+    if (!S.big) document.body.style.setProperty('--ofg', Math.round(p.g / z) + 'px'); el.classList.toggle('dock', !S.big); el.classList.toggle('big', !!S.big); el.classList.toggle('fit', !!S.big && !!q && !phMini()); var t = el.querySelectorAll('.yp-ctl span'), n = [S.big ? '작게' : '크게', S.big && !q ? '닫기' : '최소화']; for (var i = 0; i < t.length; i++) if (t[i].textContent !== n[i]) { t[i].textContent = n[i]; if (i) t[i].parentNode.dataset.k = q || !S.big ? '' : 'x'; else t[i].parentNode.dataset.k = S.big ? 'sm' : ''; }
   }
+  function phMine() { return !!S.phone && !S.phone.hidden && (S.big || S.phone.contains(document.activeElement)); }   // 지금 쓰고 있는가: 서 있기만 할 때는 초점과 글쇠를 건드리지 않는다
+  function phDim(on) { var x = document.getElementById('ofDim'); if (on && !x) { x = document.createElement('div'); x.id = 'ofDim'; x.addEventListener('click', phAside); document.body.insertBefore(x, S.phone); } else if (!on && x) x.remove(); }
+  function phGrow() { S.manual = S.big = true; phDim(true); phPlace(true); phBtn(); }
+  function phAside() { if (!S.phone) return; if (!phSpace() || phMini()) return phFold(); if (S.big) { S.big = false; phDim(false); phPlace(true); phBtn(); } }   // 가운데에 있으면 제자리로, 자리가 없으면 닫는다
+  function phFold() {   // 위쪽 단추로 들어가며 사라진다
+    var el = S.phone, b = document.getElementById('phoneOn'), r = b && b.getBoundingClientRect(), z = +document.body.style.zoom || 1; if (!el) return; var was = el.contains(document.activeElement) || S.big, c = el.cloneNode(false); phDim(false);
+    if (r && r.width && el.animate && !el.hidden && !matchMedia('(prefers-reduced-motion:reduce)').matches) { var g = el.querySelector('.yp-box').cloneNode(true); c.id = 'ofPhone'; c.setAttribute('aria-hidden', 'true'); c.style.pointerEvents = 'none'; c.style.transition = ''; c.append(g); setTimeout(function () { c.remove(); }, 260); phEnd(was); document.body.append(c); c.animate([{ opacity: 1 }, { transform: 'translate(' + r.left / z + 'px,' + r.top / z + 'px) scale(.12)', opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' }); } else phEnd(was);
+  }
+  function phBtn() { var b = document.getElementById('phoneOn'); if (!b) return; var open = S.phone && !S.phone.hidden; if (open && b.getAttribute('aria-expanded') !== 'true') document.querySelector('.toast.cc-t')?.remove(); b.setAttribute('aria-expanded', open ? 'true' : 'false'); if (S.big) { b.removeAttribute('title'); b.removeAttribute('data-ytt'); } else b.title = TIP; }   // the hint would lie over the open phone
+  function phEnd(focus) { if (!S.phone) return; if (Y.mods.phone) Y.mods.phone.unmount(); S.phone.remove(); S.phone = null; S.big = false; phDim(false); document.documentElement.classList.remove('ysdPhone'); document.body.classList.remove('ofp-side'); phBtn(); var b = document.getElementById('phoneOn'); if (b && focus !== false) b.focus({ preventScroll: true }); }
+  function phMount(big) {
+    var d = Y.state.data; if (!d || !d.club || S.phone || big == null && phSide()) return; if (!Y.mods.phone) return Y.loadMod('phone', function () { if (Y.mods.phone) phMount(big); }, function () { if (big != null) Y.toast('📱', '휴대폰을 열지 못했어요', '잠시 뒤 다시 눌러 주세요.', false); });
+    if (!big && !phSpace()) { if (big == null) return; big = true; }   // 저절로 설 때는 자리가 있어야 하고, 눌러서 열 때는 가운데로 뜬다
+    S.d = d; own(d); css(); ask('sched'); var el = document.createElement('section'); el.id = 'ofPhone'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '감독 휴대폰'); S.manual = big != null; S.big = !!big; document.body.appendChild(el); S.phone = el; S.ph = {}; S.pullAt = Date.now(); if (big) phDim(true); phPlace(); drawPhone(d); phPlace(); pullInbox(); phBtn();
+    if (el.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) el.animate([{ opacity: 0 }, { opacity: 1 }], 260);
+  }
+  // 누르면 열고, 서 있으면 최소화하고, 가운데에 있으면 제자리로
+  function phone(on) { if (on === false) return phEnd(); if (!S.phone) { phMini(false); return phMount(false); } if (S.phone.hidden) return phGrow(); if (S.big) return phAside(); phMini(true); phFold(); }
+  function phStand() { if (S.phone) { if (!S.big) phPlace(); phBtn(); } else if (!phSide() && !phMini() && phSpace()) phMount(); }   // 방을 옮기거나 창 크기가 바뀔 때
+  var phRaf = 0; function phSoon() { if (!phRaf) phRaf = requestAnimationFrame(function () { phRaf = 0; if (S.phone) { phPlace(); phBtn(); } else phStand(); }); }
+  window.addEventListener('resize', phSoon); window.addEventListener('yagobi:view', phSoon); if (window.ResizeObserver && document.getElementById('main')) new ResizeObserver(phSoon).observe(document.getElementById('main')); window.addEventListener('yagobi:uiskin', function () { setTimeout(phSoon, 300); }); window.addEventListener('scroll', function () { if (S.phone && !S.big) phSoon(); }, { passive: true });
 
   // ── 누르기 ─────────────────────────────────────────────────────────────
   function put(c, r, okText, undo) { if (!r.ok) { no(r.reason); return false; } if (!saveDb(c.d, c.s, r.db)) return false; if (okText) yes(okText, undo); return true; }
@@ -423,10 +451,10 @@
   document.addEventListener('change', function (e) { var t = e.target; if (!t.dataset || !S.d || !t.closest('#view-office')) return; if (t.dataset.oc === 'slot') { var c = ctx(cur()); setSlot(c, t.dataset.k, t.value); if (S.exc) { if (S.excOk) S.excOk(); } S.sig = ''; paint(); } if (t.dataset.oc === 'scenAdd' && t.value) { var x = snap(S.d).scouts.filter(function (v) { return v.id === t.value; })[0]; if (x) S.scen = { playerId: x.id, name: x.name, pos: x.pos, cost: { weekly: x.weekly } }; t.blur(); paint(); } });
   document.addEventListener('toggle', function (e) { var t = e.target; if (t.dataset && t.dataset.of && t.closest('#view-office')) { S.open[t.dataset.of] = t.open; S.sig = S.sig + ' '; } }, true);
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && S.phone && !(S.ctl && S.ctl.busy)) { e.preventDefault(); e.stopImmediatePropagation(); if (S.ph.app) { S.ph.app = ''; drawPhone(S.d); } else phone(false); return; }
+    if (e.key === 'Escape' && phMine() && !(S.ctl && S.ctl.busy) && !document.querySelector('.gb-ov,dialog[open]')) { e.preventDefault(); e.stopImmediatePropagation(); if (!Y.mods.phone.back()) { if (S.big) phAside(); else document.activeElement.blur(); } return; }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.oc === 'order' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); A.order(ctx(cur())); paint(); return; }
     if (Y.state.view !== 'office' || !S.d) return; var t = e.target, tag = t && t.tagName, space = e.key === ' ' || e.code === 'Space';
-    var k = O.keyAction({ key: e.key, code: e.code, repeat: e.repeat, isComposing: e.isComposing, keyCode: e.keyCode, altKey: e.altKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, typing: /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || t && t.isContentEditable, onButton: space && /^(BUTTON|SUMMARY|A)$/.test(tag), focused: document.hasFocus(), modal: !!document.querySelector('dialog[open],.cc-ov,.ov-modal,.modal') || !!S.phone }, prefs(S.d).keys === true || e.key === 'Escape' && !!(S.ctl && S.ctl.busy));
+    var k = O.keyAction({ key: e.key, code: e.code, repeat: e.repeat, isComposing: e.isComposing, keyCode: e.keyCode, altKey: e.altKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, typing: /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || t && t.isContentEditable, onButton: space && /^(BUTTON|SUMMARY|A)$/.test(tag), focused: document.hasFocus(), modal: !!document.querySelector('dialog[open],.cc-ov,.ov-modal,.modal') || phMine() }, prefs(S.d).keys === true || e.key === 'Escape' && !!(S.ctl && S.ctl.busy));
     if (k) { e.preventDefault(); e.stopImmediatePropagation(); if (k === 'stop') { if (S.ctl && S.ctl.busy) send('stop'); else if (S.meet) { S.meet = null; paint(); } else if (S.until) { S.until = false; paint(); } } else { var a = O.nextAction(state(), snap(S.d)); if (a.k !== 'step' && !(a.k === 'until' && k !== 'step')) { S.say = { t: a.note }; paint(); } else if (k === 'step') send('step'); else runUntil(k === 'eve' ? 'eve' : null); } }
     else if (space && !/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(tag)) e.stopImmediatePropagation();   // 감독실에서는 옛 진행 단축키가 따로 움직이지 않는다
   }, true);
@@ -452,13 +480,10 @@
       '.of-pol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}.of-pol fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px;align-content:start}.of-pol legend{font-weight:800;padding:0 0 8px}.of-pol label{display:flex;align-items:center;gap:8px;justify-content:space-between}.of-pol label>span:first-child{color:var(--muted);font-size:13px}.of-pol input[type=text]{width:150px}.of-n{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}.of-n input[type=number]{width:84px}.of-pol input[type=checkbox]{width:20px;height:20px}',
       '.of-cap{display:grid;grid-template-columns:150px minmax(0,1fr) auto 48px;align-items:center;gap:4px 14px;min-height:48px;border-bottom:1px solid var(--line);padding:6px 0}.of-cap em{font-style:normal;font-size:13px;font-weight:700;color:var(--muted)}.of-cap+p{margin-top:12px}@container (max-width:620px){.of-cap{grid-template-columns:minmax(0,1fr) auto 48px}.of-cap small{grid-row:2;grid-column:1/-1}.of-go{margin-left:0;justify-content:flex-start}}.of-sw{width:44px;height:24px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:2px;cursor:pointer;position:relative}.of-sw i{display:block;width:18px;height:18px;border-radius:50%;background:var(--muted)}.of-sw[aria-checked=true]{background:var(--acc);border-color:var(--acc)}.of-sw[aria-checked=true] i{margin-left:20px;background:var(--on-acc)}.of-sw:disabled{opacity:.4;cursor:default}',
       '.of-next>div{display:flex;align-items:center;gap:10px;margin-bottom:12px}.of-next img{width:38px;height:38px;object-fit:contain}.of-next p{flex:1;margin:0;min-width:0}.of-next p b{display:block;font-size:16px}.of-next em{font-style:normal;font-weight:800;white-space:nowrap}.of-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.of-vs div{background:var(--soft);border-radius:8px;padding:12px 14px}.of-vs b{display:block;font-size:17px}.of-res{padding:10px 12px;border-radius:8px;background:var(--soft)}.of-pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}',
-      'html[data-uiskin="pixel-town"] #ofPhone :is(p,small,button,span,i,em,.ofp-b b){font-family:"Segoe UI","Malgun Gothic",Arial,sans-serif}',
-      'body.ofp-on #toasts{right:min(356px,24vw)}@media (max-width:760px){body.ofp-on #toasts{display:none}}',
-      '#ofPhone{position:fixed;right:0;top:0;bottom:0;width:min(340px,100vw);z-index:870;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.35);font-size:14px;line-height:1.5}#ofPhone header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}#ofPhone header b{flex:1;font-size:16px}#ofPhone header button,.ofp-l button{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.ofp-b{overflow-y:auto;overscroll-behavior:contain;padding:14px;flex:1}.ofp-b h4{margin:0 0 8px;font-size:13px;color:var(--muted)}',
-      '.ofp-n{margin:0 0 14px;padding:8px 12px;border-radius:8px;background:var(--soft);font-size:13px;word-break:keep-all}.ofp-l{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}.ofp-l li{background:var(--soft);border-radius:4px 12px 12px 12px;padding:10px 12px}.ofp-l li.empty{background:none;padding:4px 0;color:var(--muted)}.ofp-l li.un{box-shadow:inset 3px 0 0 var(--acc)}.ofp-l li.t-story{border:1px dashed var(--line);background:none}.ofp-l small{font-size:12px;color:var(--muted)}.ofp-l small i{font-style:normal}.ofp-l small b{color:var(--bad,#e5604f)}.ofp-l p{margin:4px 0 0;white-space:pre-line;overflow-wrap:anywhere}.ofp-l button{margin-top:8px}.ofp-a{display:grid}.ofp-a button{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ofp-a i{font-style:normal;font-size:20px;width:26px;text-align:center}.ofp-a span{flex:1;min-width:0;display:grid}.ofp-a small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ofp-a em{font-style:normal;font-size:12px;font-weight:800;min-width:20px;text-align:center;border-radius:10px;background:var(--bad,#e5604f);color:#fff}'
+      'body.ofp-side #toasts{right:var(--ofg)!important;left:auto!important}'
     ].join('\n'); document.head.appendChild(c);
   }
 
-  function render(d) { if (!S.booted) { S.booted = true; restoreUi(d); ask('sched', paint); ask('officeplay', paint); setTimeout(loop, 0); } pullInbox(); draw(d); }
-  Y.mods.office = { render: render, phone: phone, story: function (d) { S.d = d; restoreUi(d); S.booted = true; ask('sched', paint); ask('officeplay', function () { paint(); }); Y.navGo('office'); A.story(ctx(d)); paint(); setTimeout(loop, 0); }, ends: function () { return S.story || !!S.ended; }, tick: function (d) { if (S.day === d.gameDate && !S.phone || Y.matchOn()) return; S.day = d.gameDate; draw(d); }, _test: { S: S, ctx: function () { return ctx(S.d); }, loop: loop } };
+  function render(d) { if (!S.booted) { S.booted = true; restoreUi(d); ask('sched', paint); ask('officeplay', paint); setTimeout(loop, 0); } own(d); pullInbox(); draw(d); }
+  Y.mods.office = { render: render, phone: phone, stand: phStand, story: function (d) { S.d = d; restoreUi(d); S.booted = true; ask('sched', paint); ask('officeplay', function () { paint(); }); Y.navGo('office'); A.story(ctx(d)); paint(); setTimeout(loop, 0); }, ends: function () { return S.story || !!S.ended; }, tick: function (d) { if (S.day === d.gameDate && !S.phone || Y.matchOn()) return; S.day = d.gameDate; if (S.phone && Date.now() - (S.pullAt || 0) > 300000) { S.pullAt = Date.now(); pullInbox(); } draw(d); }, _test: { S: S, ctx: function () { return ctx(S.d); }, loop: loop } };
 })();

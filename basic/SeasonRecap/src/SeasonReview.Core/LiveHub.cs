@@ -1270,7 +1270,7 @@ namespace SeasonReview
         // yb-pre-v1 (jacob 12-12 card A "라운드 시작 전"): the same fixture lists also carry the league's games still to come and the ones
         // just played. Kept: every league game from 10 days before to 21 days after the game date (one row per game), so YagoBet can open a
         // slip on the next round before it starts and settle it when the table moves on again. Memory only; the app keeps its own copy.
-        private static List<LiveSnapshot.RoundFx> _round;
+        private static List<LiveSnapshot.RoundFx> _round; private static DateTime _roundDay;
         public static List<LiveSnapshot.RoundFx> Round { get { lock (Gate) return _round; } }
 
         // form5-v1 (jacob 12-22 "여기 마우스올려놓으면 그경기 결과나오게해줘 · 팀이랑 스코어"): the games behind every team's last-5 column,
@@ -1400,9 +1400,13 @@ namespace SeasonReview
                     bool newBook = _book == null || _book.Key != key;
                     if (newBook) { _book = Load(key); _round = null; _last5 = null; }
                     // Identical table totals are possible in different saves or after a rewind.
-                    if (newBook || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
+                    // round-own-v1: the day went back (an older save), so the round of before has not been played yet either.
+                    bool back = d.Date is DateTime gameDay && gameDay.Date < _roundDay; if (d.Date != null) _roundDay = d.Date.Value.Date;
+                    if (newBook || back || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
                     {
+                        if (_fixtureCareer != null && _fixtureCareer != career) { InboxRead.Forget(); RecapFun.Forget(); }   // another save: its mail and its recap are its own
                         _fixtureCareer = career;
+                        _round = null;
                         _exact.Clear();
                         _last5 = null;
                         _triedSig = _exactSig = null;
@@ -1522,7 +1526,7 @@ namespace SeasonReview
         internal sealed class Book
         {
             public string Key;
-            // Recap-only: one current season per save in the same file. Keep the original
+            // One current season per owner in the same file. Keep the original
             // top-level Key and Months for compatibility with the dashboard.
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Owner;
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, Book> Others;
@@ -1571,8 +1575,9 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "");
-                    var owner = RecapOnly ? MonthReadPlan.SaveOf(d) : null;
+                    var owner = MonthReadPlan.SaveOf(d);
                     if (RecapOnly && (owner == null || string.IsNullOrEmpty(d.Club) || string.IsNullOrEmpty(d.Season))) return result;
+                    if (!RecapOnly) owner = "live:" + owner + "|" + d.Club;
                     string month = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
                     string stamp = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                     var now = d.Squad.Where(p => p.Name != null).GroupBy(KeyOf)
@@ -1715,8 +1720,8 @@ namespace SeasonReview
                 catch (Exception) { }
             }
             if (_book != null && _book.Key == key && _book.Owner == owner && _book.Months != null) return;
-            // Pre-upgrade / dashboard books have no save start in the key. Preserve that
-            // slot across edition changes, but do not treat it as a verified recap baseline.
+            // Keep an old dashboard entry until its exact career, club and season return.
+            // It has no save start, so never use it as a recap-only baseline.
             const string dashboard = "live";
             var others = _book?.Others;
             if (_book != null && _book.Owner != owner)
@@ -1728,6 +1733,13 @@ namespace SeasonReview
             if (others != null && others.Remove(owner ?? dashboard, out var saved) &&
                 saved?.Key == key && saved.Owner == owner && saved.Months != null)
                 _book = saved;
+            else if (!RecapOnly && others != null && others.TryGetValue(dashboard, out var legacy) &&
+                legacy?.Key == key && legacy.Owner == null && legacy.Months != null)
+            {
+                others.Remove(dashboard);
+                legacy.Owner = owner;
+                _book = legacy;
+            }
             else
                 _book = new Book { Key = key, Owner = owner };
             _book.Others = others?.Count > 0 ? others : null;

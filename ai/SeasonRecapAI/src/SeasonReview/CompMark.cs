@@ -60,6 +60,23 @@ namespace SeasonReview
             }
         }
 
+        // Workers only. The competition pack can supply a ball as well as a badge.
+        internal static BoardArt.Picture Ball(ReportArtwork art, string comp)
+        {
+            try
+            {
+                var image = art.CompBall(comp);
+                if (image == null) return default;
+                Plugin.LoadArtworkDecoder();
+                var pixels = ArtworkPixels.Decode(image, Size);
+                if (pixels == null) return default;
+                var picture = new BoardArt.Picture { W = pixels.Width, H = pixels.Height, Rgba = (byte[])pixels.Rgba.Clone() };
+                BoardArt.Turn(picture);
+                return picture;
+            }
+            catch (Exception) { return default; }
+        }
+
         /// <summary>The logo cut to what is drawn on it, top row first, with a thin rim so that it stands on a light and on a dark ground. No picture = Rgba null.</summary>
         internal static BoardArt.Picture Of(string comp)
         {

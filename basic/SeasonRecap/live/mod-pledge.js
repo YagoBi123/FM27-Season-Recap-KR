@@ -22,6 +22,10 @@
   function played(d) { return +st(d).played || 0; }
   // pl-base-club-v1 (던디 유나이티드 3/12: '지난 시즌 2026/27 · 18위' was 블랙번's): the base is this club's own last season, none at a new club
   function lastLine(d) { var L = (d.seasonLines || []).filter(function (x) { return x && !x.current && x.played && (!x.club || !d.club || x.club === d.club); }); return L[L.length - 1] || null; }
+  // pl-expect-v1 (PC 12-28, 맨시티 with no season kept yet was offered 12, 10 and 7위): with no season of our own to go by, the press forecast is
+  //   the base. Goals lean the same way: about +0.65 a game for the favourite, -0.65 for the last.
+  function guess(d) { var z = +st(d).size || 20, m = +d.media; return m >= 1 && m <= z ? m : Math.round(z * 0.5); }
+  function lean(d) { var z = +st(d).size || 20; return (0.5 - guess(d) / z) * 1.4; }
   function rec(d) { return d.records || {}; }
   function yDeb(d) { var y = (d.youth || {}).debuts; return Array.isArray(y) ? y.length : +y || 0; }
   function avgAge(d) { var L = (d.squad || []).filter(function (p) { return p && p.age; }); return L.length ? L.reduce(function (a, p) { return a + p.age; }, 0) / L.length : 0; }
@@ -32,13 +36,13 @@
   // ── the pledges: target(d, diff) at announcement; val(d, p) now; kind ge (reach at least) · le (at most at the end) · keep (never break)
   var LIST = [
     { id: 'goals', short: function (n) { return n + '골'; }, ic: '⚽', name: function (n) { return '리그 ' + n + '골'; }, tip: '리그 득점',
-      base: function (d) { var l = lastLine(d); return l ? l.gf / l.played * games(d) : games(d) * 1.35; },
+      base: function (d) { var l = lastLine(d); return l ? l.gf / l.played * games(d) : games(d) * (1.35 + lean(d)); },
       t: { easy: 0.9, normal: 1.05, bold: 1.25 }, kind: 'ge', val: function (d) { return +st(d).goalsFor || 0; }, pace: true },
     { id: 'ga', short: function (n) { return n + '실점 이하'; }, ic: '🧱', name: function (n) { return '리그 실점 ' + n + '골 이하'; }, tip: '리그 실점',
-      base: function (d) { var l = lastLine(d); return l ? l.ga / l.played * games(d) : games(d) * 1.35; },
+      base: function (d) { var l = lastLine(d); return l ? l.ga / l.played * games(d) : games(d) * (1.35 - lean(d) * 0.8); },
       t: { easy: 1.1, normal: 0.95, bold: 0.78 }, kind: 'le', val: function (d) { return +st(d).goalsAgainst || 0; }, pace: true },
     { id: 'pos', short: function (n) { return n + '위 이내'; }, ic: '📈', name: function (n) { return '리그 ' + n + '위 이내'; }, tip: '리그 순위',
-      base: function (d) { var l = lastLine(d), z = +st(d).size || 20; return l && l.division === d.division ? l.pos : Math.round(z * 0.5); },
+      base: function (d) { var l = lastLine(d); return l && l.division === d.division ? l.pos : guess(d); },
       t: { easy: 2, normal: 0, bold: -3 }, add: true, kind: 'le', val: function (d) { return +st(d).position || 0; } },
     { id: 'cs', short: function (n) { return n + '회'; }, ic: '🧤', name: function (n) { return '무실점 ' + n + '경기'; }, tip: '시즌 무실점 경기 (모든 대회)',
       base: function (d) { return games(d) * 0.27; }, t: { easy: 0.8, normal: 1, bold: 1.35 }, kind: 'ge', val: function (d) { return +rec(d).cleanSheets || 0; }, pace: true },
@@ -56,7 +60,10 @@
   function def(id) { return LIST.filter(function (x) { return x.id === id; })[0]; }
   function target(d, P, diff) {
     if (P.fixed) return P.fixed[diff];
-    var b = P.base(d); if (P.add) { var v = b + P.t[diff]; return P.dec ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)); }
+    var b = P.base(d);
+    // a place: three different ones that exist, whatever the forecast (first of twenty, or last of twenty)
+    if (P.id === 'pos') { var z = Math.max(6, +st(d).size || 20); b = Math.round(b); return diff === 'easy' ? Math.max(3, Math.min(z - 1, b + 2)) : diff === 'normal' ? Math.max(2, Math.min(z - 2, b)) : Math.max(1, Math.min(z - 3, b - 3)); }
+    if (P.add) { var v = b + P.t[diff]; return P.dec ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)); }
     return r5(b * P.t[diff]);
   }
   function title(d, P, n) { return P.label ? P.label(d) : P.name(P.dec ? n.toFixed(1) : n); }
@@ -68,6 +75,7 @@
     var P = def(p.id); if (!P) return null;
     var v = P.val(d); if (P.delta) v -= (p.b || 0);
     var g = games(d), pl = played(d), left = Math.max(0, g - pl), n = p.n, out = { v: v };
+    if (P.id === 'pos' && !(v > 0)) return final ? null : { v: v, pct: 0.06, txt: '순위 확인 중', state: 'on' };
     if (P.kind === 'ge') {
       out.pct = Math.min(1, v / Math.max(1, n)); out.txt = num(v) + ' / ' + num(n);
       if (v >= n) out.state = 'ok';
@@ -93,31 +101,42 @@
   // ── season flow ──────────────────────────────────────────
   var S = { d: null, s: null };
   function openFor(d) { return played(d) <= Math.ceil(games(d) / 4) && d.phase !== 'review' && !d.seasonComplete; }
+  // The wallet sits in the coin shop's module: what it could not take yet stays owed and is tried again.
+  function owed(d, s) {
+    if (!(s.owe > 0)) return; if (!(Y.shop && Y.shop.grant)) { if (!owed.ld && Y.loadMod) { owed.ld = 1; Y.loadMod('fanchat', function () { }, function () { owed.ld = 0; }); } return; }
+    var n = s.owe; s.owe = 0; if (Y.saveJson(key(d), s) === false || !(Y.shop.grant(n, '감독 공약') > 0)) { s.owe = n; Y.saveJson(key(d), s); }
+  }
+  var year = function (x) { return parseInt(x, 10) || 0; };
   function settle(d, s, final) {
     var c = s.cur; if (!c || c.done) return;
     if (!c.list.length) { c.done = 1; s.cur = null; save(d, s); return; }   // pl-club-v1: nothing pledged (joined mid-season) = nothing to judge
-    var res = c.list.map(function (p) { var g = prog(final || d, p, true) || { state: 'fail' }; return { id: p.id, n: p.n, diff: p.diff, t: p.t, ok: g.state === 'ok', y: g.state === 'ok' ? p.y : 0 }; });
+    var L = c.list.filter(function (p) { return prog(final || d, p, true); }); if (L.length < c.list.length && d.season === c.season && final === d) return;   // the final place is not read yet
+    if (!L.length) { c.done = 1; s.cur = null; save(d, s); return; }
+    var res = L.map(function (p) { var g = prog(final || d, p, true); return { id: p.id, n: p.n, diff: p.diff, t: p.t, ok: g.state === 'ok', y: g.state === 'ok' ? p.y : 0 }; });
     var got = res.filter(function (x) { return x.ok; }).length, coins = res.reduce(function (a, x) { return a + x.y; }, 0);
     // replay-v1 (v5.22): a season judged once already (the save was loaded back and played again) keeps its grade but pays nothing twice
     var again = s.hist.some(function (h) { return h && h.season === c.season && h.club === d.club; }); if (again) { coins = 0; res.forEach(function (x) { x.y = 0; }); }
     var bold = res.filter(function (x) { return x.ok && x.diff === 'bold'; }).length;
     var grade = got === res.length ? (bold >= 2 ? 'S' : 'A') : got >= res.length - 1 && res.length > 1 ? 'B' : got ? 'C' : 'D';
-    if (coins > 0 && Y.shop && Y.shop.grant) Y.shop.grant(coins, '감독 공약');
+    if (coins > 0) s.owe = (s.owe || 0) + coins;
     c.done = 1; s.hist.unshift({ season: c.season, club: d.club, grade: grade, got: got, of: res.length, y: coins, res: res });
-    s.hist = s.hist.slice(0, 30); s.cur = null; save(d, s);
+    s.hist = s.hist.slice(0, 30); s.cur = null; save(d, s); owed(d, s);
     if (Y.toast) Y.toast('🤝', '공약 결산 · ' + grade, got + ' / ' + res.length + ' 지켰어요' + (coins ? ' · +' + num(coins) + ' Y코인' : ''), 'pledge');
   }
   function tick(d) {
-    if (!d || !d.club) return;
+    if (!d || !d.club || d.archive) return;
     if (S.d && (S.d.career || S.d.club) !== (d.career || d.club)) S.s = null;
     var s = S.s || load(d); S.d = d; S.s = s;
-    var c = s.cur;
+    owed(d, s); var c = s.cur;
+    // an older save was loaded: this season's pledges wait for it to come round again, nothing is judged
+    if (c && !c.done && year(d.season) && year(d.season) < year(c.season)) { if (c.list.length) s.past = [c].concat(s.past || []).slice(0, 2); s.cur = c = null; }
+    if (s.past && (!c || c.season !== d.season && !c.list.length)) { var o = s.past.filter(function (x) { return x.season === d.season && x.club === d.club; })[0]; if (o) { s.cur = c = o; s.past = s.past.filter(function (x) { return x !== o; }); } }
     // pl-club-v1 (버밍엄 → 블랙번 2/23, 12-06: the Birmingham pledge showed at Blackburn): a pledge belongs to the club it was made at.
     // Leaving that club ends it without a grade or Y코인; the new club starts with none until the next season's pledge.
     if (c && !c.done && !c.club) c.club = d.clubJoined && c.locked ? '?' : d.club;
     if (c && !c.done && c.club !== d.club) { s.hist.unshift({ season: c.season, club: c.club === '?' ? '' : c.club, grade: '-', got: 0, of: c.list.length, y: 0, res: [], left: 1 }); s.hist = s.hist.slice(0, 30); s.cur = { season: d.season, list: [], locked: 1, club: d.club, none: 1 }; c = s.cur; save(d, s); }   // a new season started: judge the last one on its last picture
     else if (c && c.locked && (d.phase === 'review' || d.seasonComplete)) settle(d, s, d);
-    if (s.cur && s.cur.locked) { s.lastD = { status: d.status, records: d.records, market: d.market, youth: { debuts: (d.youth || {}).debuts }, extras: { rival: (d.extras || {}).rival }, squad: (d.squad || []).map(function (p) { return { age: p.age }; }), seasonLines: d.seasonLines, division: d.division, phase: d.phase }; }
+    if (s.cur && s.cur.locked) { s.lastD = { status: !+st(d).position && s.lastD && s.cur.season === d.season && s.lastD.season === d.season ? s.lastD.status : d.status, season: d.season, records: d.records, market: d.market, youth: { debuts: (d.youth || {}).debuts }, extras: { rival: (d.extras || {}).rival }, squad: (d.squad || []).map(function (p) { return { age: p.age }; }), seasonLines: d.seasonLines, division: d.division, phase: d.phase }; }
     if (!s.cur || s.cur.season !== d.season) { if (!s.cur || s.cur.done || s.cur.season !== d.season) s.cur = { season: d.season, list: [], locked: 0, club: d.club }; }
     // state changes worth a line in the after-match brief
     if (s.cur.locked) s.cur.list.forEach(function (p) { var g = prog(d, p); if (g && g.state !== p.st) { p.prev = p.st; p.st = g.state; } });
@@ -292,12 +311,15 @@
     var g = opener(d) || (d.next || [])[0] || {}, c = s.cur || { list: [] }, lk = !!c.locked;
     var tot = c.list.reduce(function (a, x) { return a + (x.y || pay(x.diff)); }, 0);
     return '<div class="pl-pop"><div class="pl-ph"><span class="pl-mic">🎙️</span><div><small>' + esc(String(d.season || '')) + ' 개막 기자회견 · ' + esc(d.division || '') + '</small><b>' + (lk ? '이번 시즌 공약을 발표했어요' : '이번 시즌, 무엇을 약속할까요?') + '</b>'
-      + '<em>개막전 ' + (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') + ' 킥오프 전 · 기자들이 공약을 묻고 있어요</em></div>'
+      + '<em>' + popWhen(d, g) + '</em></div>'
       + '<span class="pl-pt"><span>' + (lk ? '📣 발표 완료 · <b>' + c.list.length + '개</b>' : '<b>' + c.list.length + '</b> / ' + MAXP + '개 골랐어요') + '</span>' + (c.list.length ? '<small>다 지키면 +' + num(tot) + ' Y</small>' : '') + '</span></div>'
       + '<div class="pl-pb">' + (lk ? c.list.map(function (p) { return card(d, p, true); }).join('') + '<p class="pl-foot">시즌 결산 때 판정해요. 무모함 공약을 2개 이상 지키고 전부 지키면 S등급. 못 지켜도 코인은 안 빠져요.</p>' : picker(d, s)) + '</div>'
       + '<div class="pl-pf"><small>' + (lk ? '시즌 중엔 🏅 업적 › 🎯 목표에서 진행을 볼 수 있어요' : '나중에 골라도 돼요 · 리그 ' + Math.ceil(games(d) / 4) + '경기째까지 메뉴에서 발표할 수 있어요') + '</small>'
       + '<button type="button" class="' + (lk ? 'pl-btn' : 'ghost') + '" data-plpopx="1">' + (lk ? '확인하고 경기로 ▸' : '나중에 고를게요') + '</button></div></div>';
   }
+  // pl-when-v1: left open over the opener, it went on saying '킥오프 전' (and named the next game)
+  function popWhen(d, g) { return opener(d) ? '개막전 ' + (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') + ' 킥오프 전 · 기자들이 공약을 묻고 있어요' : '리그 ' + Math.ceil(games(d) / 4) + '경기째까지 발표할 수 있어요'; }
+  function popFresh(d) { var em = document.querySelector('#pl-ov .pl-ph em'); if (!em) return; var h = popWhen(d, opener(d) || {}); if (em._w !== h) { em._w = h; em.innerHTML = h; } }
   function popPaint() { var el = document.getElementById('pl-ov'); if (!el || !S.d || !S.s) return; var h = popHtml(S.d, S.s); if (el._h !== h) { el.innerHTML = h; el._h = h; } }
   function popKeyEv(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); popClose(); } }
   function popClose() {
@@ -313,6 +335,7 @@
   }
   var PL_SEEN = null;
   function popTick(d) {
+    popFresh(d);
     try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && !lm.done && (lm.live || lm.period || /[1-9]/.test(String(lm.time || '')))) PL_SEEN = String(d.gameDate || '').slice(0, 10) || null; } catch (e) { }
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;

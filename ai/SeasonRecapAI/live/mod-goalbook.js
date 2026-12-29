@@ -40,7 +40,9 @@
     L.forEach(x => { if (x.w != null && (x.m != null || !added(x))) return; const v = eventOf(gameOf(d, x), x); if (v && v.who) { Object.assign(x, named(x, v)); ch = true; } });
     if (ch) save(d, 'gshot', L);
     const now = day(d.gameDate);   // an older save was loaded: goals of days that have not come yet stay out
-    return L.filter(x => !now || x.d <= now).map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? named(x, v) : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (+b.hs + +b.as) - (+a.hs + +a.as)));
+    /* today's match still to be played (the save was opened again before it): its goals have not come either. A match seen live in the last ten minutes has been played, whatever FM's fixture list still says */
+    const lm = d.liveMatch && d.liveMatch.match, sl = Y.state && Y.state.mcSeenLive, just = sl && Date.now() - (sl.at || 0) < 600000 ? sl.id : '', ahead = x => x.d === now && !(lm && (lm.live || lm.done)) && String(just).slice(0, 10) !== x.d && (d.next || []).some(g => g && day(g.date) === now && (nm(g.opp) === nm(x.h) || nm(g.opp) === nm(x.a)));
+    return L.filter(x => !now || x.d <= now && !ahead(x)).map(x => { if (x.w != null) return x; const v = eventOf(followed(x), x); return v && v.who ? named(x, v) : x; }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (+b.hs + +b.as) - (+a.hs + +a.as)));
   }
   const line = x => (min(x.m || x.t) ? min(x.m || x.t) + '′ ' : '') + (x.w ? x.w : '우리 골') + (x.o ? ' (자책)' : '');
   const thumb = (x, i, sub) => '<button type="button" class="gb-t" data-gbp="' + e(x.n) + '" title="골 장면 보기"><img src="' + src(x.n) + '" alt="' + e(line(x) + ' 골 순간') + '" loading="lazy" decoding="async"><span><b>' + e(line(x)) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
@@ -53,7 +55,7 @@
     const L = photos(d); if (!L.length) return '';
     css(); const now = L.filter(x => seasonOf(x.d) === d.season).length;
     const id = 'gb' + (++seq); setTimeout(() => Y.loadMod('goalhall', () => { const x = document.getElementById(id); if (x) Y.mods.goalhall.fill(d, x).catch(er => U.diag('goalbook', er)); }, () => { }), 0);
-    return '<section id="' + id + '" class="d-panel gb-album"><header><h3>골 극장</h3><span>' + (now ? '이번 시즌 담긴 골 ' + now + '개' : '담긴 골 ' + L.length + '개') + '</span>' + '<button type="button" data-gball>이어 보기 ›</button>' + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
+    return '<section id="' + id + '" class="d-panel gb-album' + (L.length < 4 ? ' few' : '') + '"><header><h3>골 극장</h3><span>' + (now ? '이번 시즌 담긴 골 ' + now + '개' : '담긴 골 ' + L.length + '개') + '</span>' + '<button type="button" data-gball>이어 보기 ›</button>' + '</header><div class="gb-row">' + L.slice(0, 4).map((x, i) => thumb(x, i, md(x.d) + ' ' + versus(x))).join('') + '</div></section>';
   }
   let V = null;
   const drop = v => { cancelAnimationFrame(v.raf); v.el.remove(); if (v.url) URL.revokeObjectURL(v.url); };
@@ -255,6 +257,8 @@
 .gb-t img,.gb-g img{object-view-box:inset(8% 19% 30%)}
 .gb-t span{display:block;padding:6px 9px 7px;line-height:1.35}.gb-t b,.gb-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb-t b{font-size:14px}.gb-t small{font-size:12.5px;color:inherit;opacity:.78}
 .gb-album{margin-bottom:6px}.gb-album>.gb-row{padding:8px 10px 10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.gb-album .gb-t{max-width:440px}
+/* goal-few-v1: one to three goals lie flat side by side and fill the row, instead of a tall row with gaps */
+.gb-album.few>.gb-row{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.gb-album.few .gb-t{max-width:none;display:grid!important;grid-template-columns:minmax(0,190px) minmax(0,1fr);align-items:center}.gb-album.few .gb-t>*{min-width:0}
 .gb-rep{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:8px}
 .gb-ov{position:fixed;inset:0;z-index:9400;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .gb-box{background:var(--panel,#1b1d22);color:var(--ink,#eef1f4);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;min-width:0}

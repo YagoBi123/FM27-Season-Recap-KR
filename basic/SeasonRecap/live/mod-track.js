@@ -52,7 +52,7 @@
   function weekRange(w) { var a = w * 7 - 3; return [a, a + 6]; }
   function fmtDay(n) { var t = new Date(n * 864e5); return (t.getUTCMonth() + 1) + '.' + t.getUTCDate(); }
   function st(d) { return d.status || {}; }
-  function games(d) { var z = +st(d).size || 20; return Math.max(10, (z - 1) * 2); }
+  function games(d) { var t = st(d), z = +t.size || 20; return t.remaining != null && (+t.played || 0) + (+t.remaining || 0) > 0 ? (+t.played || 0) + (+t.remaining || 0) : Math.max(10, (z - 1) * 2); }
   function codex(d) { return +((d.achievements || {}).codexEarned) || 0; }
   function u21apps(d) { return (d.squad || []).reduce(function (a, p) { return a + (p && p.age && p.age <= 21 ? +p.apps || 0 : 0); }, 0); }
   function boardN(d) { try { var b = Y.scStore(d).board || {}; return Object.keys(b).filter(function (k) { var x = b[k]; return x && x.st && x.st !== 'drop'; }).length; } catch (e) { return 0; } }
@@ -102,18 +102,27 @@
   function reward(d, s, l) {
     var c = s.cur, T = themeById(c.theme), got = c.got = c.got || {};
     if (got[l]) return; got[l] = {};
-    if (COIN_LV[l]) { var y = coinsAt(l); if (Y.shop && Y.shop.grant) Y.shop.grant(y, '시즌 트랙'); got[l].y = y; c.coins = (c.coins || 0) + y; }
+    if (COIN_LV[l]) { var y = coinsAt(l); s.owe = (s.owe || 0) + y; got[l].y = y; c.coins = (c.coins || 0) + y; }
     var it = T && T.items[l]; if (it) { var gave = false; try { addItems(); gave = Y.shop && Y.shop.give ? Y.shop.give(it[0], it[1]) : false; } catch (e) { } got[l].item = it[1]; got[l].dup = !gave; }
     (c.ups = c.ups || []).push(l);
     if (Y.toast) Y.toast('🎟', '시즌 트랙 Lv.' + l, (got[l].y ? '+' + num(got[l].y) + ' Y코인' : '') + (it ? (got[l].y ? ' · ' : '') + it[2] + ' 받음' : got[l].y ? '' : '레벨 업!'), 'track');
   }
   function snapB(d) { return { codex: codex(d), u21: u21apps(d), board: boardN(d), pos: +st(d).position || 0, mood: mood(d) }; }
+  // The wallet sits in the coin shop's module: what it could not take yet stays owed and is tried again.
+  function owed(d, s) {
+    if (!(s.owe > 0)) return; if (!(Y.shop && Y.shop.grant)) { if (!owed.ld && Y.loadMod) { owed.ld = 1; Y.loadMod('fanchat', function () { }, function () { owed.ld = 0; }); } return; }
+    var n = s.owe; s.owe = 0; if (Y.saveJson(key(d), s) === false || !(Y.shop.grant(n, '시즌 트랙') > 0)) { s.owe = n; Y.saveJson(key(d), s); }
+  }
+  var year = function (x) { return parseInt(x, 10) || 0; };
   function sync(d) {
-    if (!d || !d.club) return null;
+    if (!d || !d.club || d.archive) return null;
     if (S.d && (S.d.career || S.d.club) !== (d.career || d.club)) S.s = null;
     var s = S.s || load(d); S.d = d; S.s = s;
     // season change → keep the old track in the history
-    if (s.cur && d.season && s.cur.season !== d.season) { var o = s.cur, L = levelOf(o.stars); s.hist.unshift({ season: o.season, theme: o.theme, lv: L.l, stars: o.stars, y: o.coins || 0, club: o.club }); s.hist = s.hist.slice(0, 30); s.cur = null; s.wk = null; }
+    if (s.cur && d.season && s.cur.season !== d.season) { var o = s.cur, L = levelOf(o.stars); s.hist.unshift({ season: o.season, theme: o.theme, lv: L.l, stars: o.stars, y: o.coins || 0, club: o.club }); s.hist = s.hist.slice(0, 30); s.cur = null; s.wk = null;
+      // an older save was loaded, or the newer one again: that season's own track comes back, so no level is paid twice
+      s.past = (s.past || []).filter(function (x) { return x.season !== o.season; }); s.past.unshift(o); s.past = s.past.slice(0, 3);
+      var p = s.past.filter(function (x) { return x.season === d.season && x.club === d.club; })[0]; if (p) { s.cur = p; s.past = s.past.filter(function (x) { return x !== p; }); s.hist = s.hist.filter(function (h) { return h.season !== p.season; }); s.seen = (d.recent || []).map(mKey); s.codex = Math.max(s.codex || 0, codex(d)); s.wm = []; } }
     if (!s.cur) {
       s.cur = { season: d.season, theme: themeOf(d.season).id, stars: 0, got: {}, club: d.club, from: d.gameDate, mid: (+st(d).played || 0) > 0 ? 1 : 0 };
       s.seen = (d.recent || []).map(mKey); s.codex = codex(d); s.wm = [];
@@ -140,6 +149,7 @@
       var w = { k: wk, b: snapB(d), rr: 0 }; w.played0 = weekMatches(d, s, w).length; w.planned = w.played0 + planned(d, w); w.list = pickMissions(d, w); s.wk = w; s.wkDone = (s.wkDone || 0);
     }
     if (s.wk) s.wk.list.forEach(function (x) { if (x.done) return; var M = misDef(x.id), g = misProg(d, s, s.wk, x); if (M && g && !M.end && g.v >= g.n) { x.done = 1; x.at = d.gameDate; s.wkDone = (s.wkDone || 0) + 1; earn(d, s, M.star, '주간 미션 · ' + M.t, M.ic); } });
+    owed(d, s);
     if (fresh.length || !s._t || Date.now() - s._t > 60000) { s._t = Date.now(); save(d, s); }
     return s;
   }

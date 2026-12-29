@@ -12,7 +12,7 @@ namespace SeasonReview
     {
         private const double Reach = 2.2, Clear = .25;
 
-        internal struct Dot { internal double X, Y; internal bool Hot; }
+        internal struct Dot { internal int No; internal double X, Y; internal bool Hot; }
 
         /// <summary>1 = one of ours has the ball, 2 = one of theirs, 0 = nobody or not certain; at = his row in the look.</summary>
         private static int Holder(CastMath.Look l, out int at)
@@ -28,7 +28,7 @@ namespace SeasonReview
         private static double Far(double ax, double ay, double bx, double by) => Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
         private static List<Dot> Men(CastMath.Look l, int side, bool right)
         {
-            var men = new List<Dot>(); for (int i = 0; i < l.Men; i++) if (l.Side[i] == side) men.Add(new Dot { X = X(l.X[i], right), Y = Y(l.Y[i], right) });
+            var men = new List<Dot>(); for (int i = 0; i < l.Men; i++) if (l.Side[i] == side) men.Add(new Dot { No = l.No[i], X = X(l.X[i], right), Y = Y(l.Y[i], right) });
             return men;
         }
 
@@ -57,7 +57,7 @@ namespace SeasonReview
                     double x = X(end.X[m], right); bool behind = false;
                     if (x < p.X1 - .5) for (int n = 0; n < l.Men; n++) if (l.Side[n] == 2 && l.No[n] == end.No[m]) { behind = X(l.X[n], right) > p.X0 + .5; break; }
                     if (behind) p.Beaten++;
-                    p.Foes.Add(new Dot { X = x, Y = Y(end.Y[m], right), Hot = behind });
+                    p.Foes.Add(new Dot { No = end.No[m], X = x, Y = Y(end.Y[m], right), Hot = behind });
                 }
                 return p.Beaten >= least ? p : null;
             }

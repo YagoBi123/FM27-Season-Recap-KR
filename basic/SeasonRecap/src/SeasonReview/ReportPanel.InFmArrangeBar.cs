@@ -6,104 +6,11 @@ using UnityEngine.UIElements;
 
 namespace SeasonReview
 {
-    // pause-all-v1: what '배치 바꾸기' shows beside its frames (ReportPanel.InFmArrange.cs): the bar with the piece in hand, its switch, size and opacity and the names of
-    // all pieces; the small 겹침 that goes to the next of those that lie on each other; and the samples of the pieces that are not on screen. A sample is a plate in
-    // the colours that are worn with a few words, built once when this opens. The button that opens it stands beside 빠른 설정 while FM is paused.
+    // The pause button, overlap selector and light samples. The menu/tray
+    // controls are created for one session in ReportPanel.InFmArrangeMenu.cs.
     internal sealed partial class ReportPanel
     {
-        private const float ArChipH = 27f, ArChipGap = 6f;
-        private const string ArHintText = "상자를 끌어 옮기고, 노란 모서리로 크기를 바꿔요. 투명도를 낮추면 FM 화면이 비쳐요.";
-        private float _arBarH = 86f; private Label[] _arChip; private int[] _arChipLook; private VisualElement _arSwitch, _arKnob; private int _arSwitchLook, _arLapLook;
-        private bool _arCastWas, _arCastOn;
-
-        private void MakeArrangeBar(float sw, float sh)
-        {
-            float u = _arU;
-            var bar = _arBar = QuickBox(_arRoot, u, 0, 0, ArBarW, 86); bar.pickingMode = PickingMode.Position;
-            bar.style.left = (sw - ArBarW * u) * .5f;
-            bar.style.backgroundColor = new StyleColor(P4Rgb(0x121C28)); Round(bar, 8 * u); P4Border(bar, Mathf.Max(1f, u), P4Rgb(0x3A4A5A));
-            _arName = QuickLabel(bar, u, 16, 9, 148, 32, "", 15f, QuickText);
-            _arSwitch = QuickBox(bar, u, 168, 14, 40, 22); Round(_arSwitch, 11 * u); _arSwitch.pickingMode = PickingMode.Position; ArrangePress(_arSwitch, ToggleArrange);
-            _arKnob = QuickBox(_arSwitch, u, 3, 3, 16, 16); Round(_arKnob, 8 * u); _arSwitchLook = -1;
-            QuickLabel(bar, u, 226, 9, 34, 32, "크기", 12.4f, QuickMute);
-            ArrangeButton(260, 32, "-", 18, () => ZoomArrange(ArrangeZoomNow - .1f));
-            _arZoom = QuickLabel(bar, u, 294, 9, 52, 32, "", 13.5f, QuickMint, true);
-            ArrangeButton(348, 32, "+", 18, () => ZoomArrange(ArrangeZoomNow + .1f));
-            QuickLabel(bar, u, 396, 9, 48, 32, "투명도", 12.4f, QuickMute);
-            ArrangeButton(444, 32, "-", 18, () => DimArrange(-.1f));
-            _arSee = QuickLabel(bar, u, 478, 9, 52, 32, "", 13.5f, QuickMint, true);
-            ArrangeButton(532, 32, "+", 18, () => DimArrange(.1f));
-            ArrangeButton(578, 106, "이것만 처음대로", 12.4f, () => FirstPlaces(_arSel, _arCast));
-            ArrangeButton(690, 98, "모두 처음대로", 12.4f, () => FirstPlaces(null));
-            ArrangeButton(794, 70, "되돌리기", 12.4f, UndoArrange);
-            ArrangeButton(870, 78, "다 됐어요", 13.2f, () => _arEnd = "done", true);
-
-            int n = _arPieces.Length; bool cast = _arStage != 2 || _castPick.Contains("race");
-            _arChip = new Label[n + (cast ? 1 : 0)]; _arChipLook = new int[_arChip.Length];
-            float x = 16, y = 50;
-            for (int i = 0; i < _arChip.Length; i++)
-            {
-                var p = i < n ? _arPieces[i] : null; string name = p?.Name ?? "중계 그래픽";
-                float w = TagWide(name + " 꺼짐") + 12f;
-                if (x + w > ArBarW - 16) { x = 16; y += ArChipH + ArChipGap; }
-                var chip = _arChip[i] = QuickLabel(bar, u, x, y, w, ArChipH, name, 11.6f, QuickText, true);
-                Round(chip, ArChipH * .5f * u); chip.style.backgroundColor = new StyleColor(P4Rgb(0x1D2A38)); chip.pickingMode = PickingMode.Position;
-                ArrangePress(chip, () => { if (_arPull != 0) return; if (p == null) SelectArrangeCast(); else SelectArrange(p, true); });
-                _arChipLook[i] = -1; x += w + ArChipGap;
-            }
-            y += ArChipH + 4;
-            _arHint = QuickLabel(bar, u, 16, y, ArBarW - 32, 18, ArHintText, 11.6f, QuickMute);
-            _arBarH = y + 24; bar.style.height = _arBarH * u;
-
-            _arLap = QuickLabel(_arRoot, u, 0, 0, 88, 24, "", 11.8f, QuickInk, true);
-            _arLap.style.backgroundColor = new StyleColor(Color.white); Round(_arLap, 12 * u); _arLap.pickingMode = PickingMode.Position; _arLapLook = 0; P4Show(_arLap, false);
-            ArrangePress(_arLap, NextLap);
-        }
-
-        private void ArrangeButton(float x, float w, string text, float font, Action act, bool main = false)
-        {
-            var b = QuickLabel(_arBar, _arU, x, 9, w, 32, text, font, main ? QuickInk : QuickText, true);
-            b.style.backgroundColor = new StyleColor(P4Rgb(main ? 0xFFCA64 : 0x273644)); Round(b, 5 * _arU);
-            b.pickingMode = PickingMode.Position;
-            ArrangePress(b, act);
-        }
-
-        private void ToggleArrange()
-        {
-            if (_arPull != 0) return;
-            if (_arCast) { InFmCfg.QueueCastAll(!_castAny); _castNextSet = default; }
-            else _arSel?.Switch(!_arSel.On());
-        }
-
-        // Somebody switched a piece, here or in the settings: the bar says so.
-        private void WatchArrange()
-        {
-            bool changed = _arCastOn != _castAny; _arCastOn = _castAny;
-            foreach (var p in _arPieces) { bool on = p.On(); if (on != p.IsOn) { p.IsOn = on; changed = true; _arSort = true; } }
-            if (changed) SayArrange();
-        }
-
-        private void PaintArrangeBar()
-        {
-            bool on = _arCast ? _castAny : _arSel.IsOn;
-            if (_arSwitchLook != (on ? 1 : 0))
-            {
-                _arSwitchLook = on ? 1 : 0; _arKnob.style.left = (on ? 21f : 3f) * _arU;
-                _arSwitch.style.backgroundColor = new StyleColor(P4Rgb(on ? 0xFFCA64 : 0x3A4A5A)); _arKnob.style.backgroundColor = new StyleColor(on ? QuickInk : QuickMute);
-            }
-            for (int i = 0; i < _arChip.Length; i++)
-            {
-                var p = i < _arPieces.Length ? _arPieces[i] : null; bool up = p?.IsOn ?? _castAny, chosen = p == null ? _arCast : !_arCast && ReferenceEquals(p, _arSel);
-                int look = (up ? 1 : 0) | (chosen ? 2 : 0);
-                if (look == _arChipLook[i]) continue;
-                _arChipLook[i] = look; string name = p?.Name ?? "중계 그래픽"; _arChip[i].text = up ? name : name + " 꺼짐";
-                _arChip[i].style.color = new StyleColor(chosen ? P4Rgb(0xFFCA64) : up ? QuickText : P4Rgb(0x93A4B3));
-                P4Border(_arChip[i], Mathf.Max(1f, (chosen ? 2f : 1f) / _arK), P4Rgb(chosen ? 0xFFCA64 : up ? 0x4A5D70 : 0x2B3947));
-            }
-            string say = InFmCfg.QuickError; if (string.IsNullOrEmpty(say)) say = ArHintText;
-            if (_arHint.text != say) _arHint.text = say;
-        }
-
+        private int _arLapLook;
         // ---- 겹침 ------------------------------------------------------------------------------------------------------------------
 
         // Two frames lie on each other when a good third of the smaller one is covered: from there on it is hard to take the right one.
@@ -113,33 +20,63 @@ namespace SeasonReview
             return w > 0f && h > 0f && w * h > .35f * Mathf.Min(a.width * a.height, b.width * b.height);
         }
 
+        private Rect _arLapRect;
         private void PlaceLap()
         {
-            int all = 0, at = 0; var sel = _arCast || _arPull != 0 ? null : _arSel;
-            if (sel is { Up: true })
+            int all = 0, at = 0;
+            Rect r = default;
+            bool haveCast = _castSample && CastSampleRect(out _);
+            if (_arCast && haveCast) CastSampleRect(out r);
+            else if (_arSel is { Up: true }) r = _arSel.Rect;
+            if (_arPull == 0 && r.width > 0)
+            {
                 foreach (var p in _arPieces)
-                {
-                    if (ReferenceEquals(p, sel)) at = ++all;
-                    else if (p.Up && LieTogether(p.Rect, sel.Rect)) all++;
-                }
+                    if (ReferenceEquals(p, _arSel)) at = ++all;
+                    else if (p.Up && LieTogether(p.Rect, r)) all++;
+                if (_arCast) at = ++all;
+                else if (haveCast && CastSampleRect(out var c) && LieTogether(r, c)) all++;
+            }
             int look = all < 2 ? 0 : at * 100 + all;
-            if (look != _arLapLook) { if (look == 0 || _arLapLook == 0) P4Show(_arLap, look != 0); _arLapLook = look; if (look != 0) _arLap.text = "겹침 " + at + "/" + all + "  ›"; }
-            if (look == 0) return;
-            float w = 88 * _arU, h = 24 * _arU, sw = _arW / _arK; var r = sel.Rect;
-            // over the frame at the right, inside it when the name of a narrow one or the edge of the screen is there
-            bool inside = sel.TagLow || r.width < Mathf.Max(132f, TagWide(sel.Said ?? "")) * _arU + w + 6f * _arU;
-            _arLap.style.left = Mathf.Clamp(r.xMax - w - (inside ? 4f * _arU : 0f), 0f, sw - w); _arLap.style.top = inside ? r.yMin + 4f * _arU : r.yMin - h - 2f * _arU;
+            if (look != _arLapLook)
+            {
+                if (look == 0 || _arLapLook == 0) P4Show(_arLap, look != 0);
+                _arLapLook = look;
+                if (look != 0) _arLap.text = "겹침 " + at + "/" + all + "  ›";
+            }
+            if (look == 0) { _arLapRect = default; return; }
+            float w = 96 * _arU, h = 30 * _arU, sw = _arW / _arK;
+            bool inside = _arCast || r.yMin < h + 2f * _arU || _arSel.TagLow || r.width < Mathf.Max(132f, TagWide(_arSel.Said ?? "")) * _arU + w + 6f * _arU;
+            float x = Mathf.Clamp(r.xMax - w - (inside ? 4f * _arU : 0f), 0f, sw - w);
+            float y = Mathf.Clamp(inside ? r.yMin + 4f * _arU : r.yMin - h - 2f * _arU, 0f, _arH / _arK - h);
+            var rect = new Rect(x, y, w, h);
+            if (rect != _arLapRect) { _arLapRect = rect; _arLap.style.left = x; _arLap.style.top = y; }
         }
 
         private void NextLap()
         {
-            var sel = _arSel; if (sel == null || _arPull != 0) return;
-            int from = Array.IndexOf(_arPieces, sel);
-            for (int i = 1; i < _arPieces.Length; i++)
+            if (_arPull != 0 || !_arHasMenu) return;
+            int n = _arPieces.Length, from = _arCast ? n : Array.IndexOf(_arPieces, _arSel);
+            Rect r = _arSel?.Rect ?? default;
+            if (_arCast && !CastSampleRect(out r)) return;
+            for (int i = 1; i <= n; i++)
             {
-                var p = _arPieces[(from + i) % _arPieces.Length];
-                if (p.Up && LieTogether(p.Rect, sel.Rect)) { SelectArrange(p, true); return; }
+                int j = (from + i) % (n + 1);
+                if (j == n)
+                {
+                    if (_castSample && CastSampleRect(out var c) && LieTogether(c, r)) { SelectArrangeCast(); return; }
+                    continue;
+                }
+                var p = _arPieces[j];
+                if (p.Up && LieTogether(p.Rect, r)) { SelectArrange(p, true); return; }
             }
+        }
+
+        private Rect WithCastHandles(Rect card)
+        {
+            float u = _castView.U;
+            var a = _castGrip.Strip; var b = _castGrip.Knob;
+            float x = Mathf.Min(card.x, a.X * u), y = Mathf.Min(card.y, a.Y * u);
+            return new Rect(x, y, Mathf.Max(a.X + a.W, b.X + b.W) * u - x, Mathf.Max(card.yMax, (a.Y + a.H) * u) - y);
         }
 
         private bool CastSampleRect(out Rect r)
@@ -155,7 +92,7 @@ namespace SeasonReview
             "board" => ("정보판", "순위 · 최근 다섯 경기 · 맞대결", "차례로 바뀌며 보여줘요", null),
             "cap" => ("비서", "오른쪽이 계속 뚫리고 있어요.", null, null),
             "goal" => ("GOAL", null, "골이 들어가면 여기에 떠요", null),
-            "scorer" => ("골 선수 카드", null, "골 넣은 선수의 이번 시즌", null),
+            "scorer" => ("득점 카드", null, "골 넣은 선수의 이번 시즌", null),
             "subcard" => ("교체", "들어옴 9번 · 나감 19번", "퇴장 · 부상 소식도 여기에 떠요", null),
             "pktrack" => ("승부차기", "3 : 2", "옮기기 전에는 정보판 자리에 떠요", null),
             "info" => ("경기 기록", null, null, new[] { "54|점유율|46", "9|슈팅|6", "4|유효 슈팅|2", "1.3|기대 득점|0.7", "87%|패스|81%", "5|코너킥|3", "8|반칙|11" }),
@@ -178,15 +115,15 @@ namespace SeasonReview
             if (rows != null)
             {
                 QuickBox(box, t, 0, 0, w, 32).style.backgroundColor = new StyleColor(Set51.Head);
-                QuickLabel(box, t, 12, 0, w - 70, 32, head, 15f, Set51.Text); QuickLabel(box, t, w - 52, 0, 42, 32, "예시", 12f, Set51.Muted, true);
+                QuickLabel(box, t, 12, 0, w - 70, 32, head, 15f, Set51.Text); QuickLabel(box, t, w - 52, 0, 42, 32, "예시", 15f, Set51.Muted, true);
                 const float high = 28f; int n = Math.Min(rows.Length, (int)((h - 36f) / high));
                 for (int i = 0; i < n; i++)
                 {
                     var cell = rows[i].Split('|'); float y = 35f + i * high;
                     if (i > 0) QuickBox(box, t, 10, y, w - 20, 1f).style.backgroundColor = new StyleColor(Set51.Line);
-                    QuickLabel(box, t, 14, y, 60, high, cell[0], 14.5f, Set51.Text);
-                    QuickLabel(box, t, 74, y, w - 148, high, cell[1], 14f, p.Id == "info" ? Set51.Muted : Set51.Text, true);
-                    QuickLabel(box, t, w - 74, y, 60, high, cell[2], 14.5f, Set51.Text, true);
+                    QuickLabel(box, t, 14, y, 60, high, cell[0], 15f, Set51.Text);
+                    QuickLabel(box, t, 74, y, w - 148, high, cell[1], 15f, p.Id == "info" ? Set51.Muted : Set51.Text, true);
+                    QuickLabel(box, t, w - 74, y, 60, high, cell[2], 15f, Set51.Text, true);
                 }
                 return;
             }
@@ -196,10 +133,10 @@ namespace SeasonReview
                 QuickLabel(box, t, 0, h * .5f - big * 1.05f, w, big * 1.3f, head, big, Set51.Gold, true); QuickLabel(box, t, 0, h * .5f + big * .35f, w, 24, under, 15f, Set51.Muted, true);
                 return;
             }
-            float tag = TagWide(head) / 11.6f * 15f + 10f, mid = under != null && h >= 58f ? h * .5f - 12f : h * .5f;
+            float tag = TagWide(head) / 12.5f * 15f + 10f, mid = under != null && h >= 58f ? h * .5f - 12f : h * .5f;
             var plate = QuickLabel(box, t, 12, mid - 14f, tag, 28, head, 15f, Set51.Gold, true); plate.style.backgroundColor = new StyleColor(Set51.Head); Round(plate, 5f * t);
             QuickLabel(box, t, 22 + tag, mid - 14f, w - tag - 32, 28, line, 15f, Set51.Text);
-            if (under != null && h >= 58f) QuickLabel(box, t, 12, mid + 15f, w - 24, 22, under, 13f, Set51.Muted);
+            if (under != null && h >= 58f) QuickLabel(box, t, 12, mid + 15f, w - 24, 22, under, 15f, Set51.Muted);
         }
 
         // As large and as see-through as the piece will be.

@@ -16,5 +16,8 @@ namespace SeasonReview
 
         private bool A3MidHasApp => true;
         private void A3MidOpenApp() => LiveServer.Open();
+
+        // season-story-v1: new pictures lie on the recap; the loader looks again
+        private void A3ArtWake() { _a3ArtDirty = true; }
     }
 }

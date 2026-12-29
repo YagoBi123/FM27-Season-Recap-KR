@@ -8,6 +8,9 @@ namespace SeasonReview
     {
         internal string Who { get; private set; }
         internal bool OwnGoal { get; private set; }
+        // own-name-v1 (jacob 12-28 23:10 KST: no card and no film after their own goal): the opponent who put it into his own net. Apart from Who,
+        // so that he can never become our scorer.
+        internal string OwnBy { get; private set; }
         internal bool Official { get; private set; }
         private string _popup, _rows, _web, _card, _comment;
         private bool _disputed, _popupOwn;
@@ -38,7 +41,7 @@ namespace SeasonReview
         }
 
         internal void Observe(bool record, bool own, string incident, string popup,
-            string rows, string web, string card, string comment, Func<string, string, bool> same, bool popupOwn = false)
+            string rows, string web, string card, string comment, Func<string, string, bool> same, bool popupOwn = false, string ownBy = null)
         {
             if (record)
             {
@@ -47,12 +50,13 @@ namespace SeasonReview
                 Official = true;
                 OwnGoal = own;
                 Who = own ? null : incident;
+                OwnBy = own ? ownBy : null;
                 return;
             }
             if (Official) return;
             // ng-og-v1: FM's popup named an opponent for our goal → own goal until the record says otherwise.
             if (popupOwn) _popupOwn = true;
-            if (_popupOwn) { OwnGoal = true; Who = null; return; }
+            if (_popupOwn) { OwnGoal = true; Who = null; OwnBy = ownBy ?? OwnBy; return; }
             if (popup != null) _popup = popup;
             if (rows != null) _rows = rows;
             if (web != null) _web = web;

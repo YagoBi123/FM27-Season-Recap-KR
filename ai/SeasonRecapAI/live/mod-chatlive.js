@@ -216,6 +216,8 @@
     [/지침|무기력|Lacking|Tired/i, '기운이 떨어져 보여요', '움직임을 지켜볼게요']
   ];
   function coTick(d, m, mh, cur, min, us, ts) {
+    var ev = Y.said7 && Y.said7.coach7(d, m, mh, cur);
+    if (ev) return ev;
     var men = (mh ? m.hMen : m.aMen) || []; cur.clBody = cur.clBody || {}; cur.clAt = cur.clAt == null ? -99 : cur.clAt;
     // 비서②: FM's own body-language word for one of ours turned bad → observation only (once a man, 15 minutes apart)
     if (min - cur.clAt >= 15) for (var i = 0; i < men.length; i++) { var p = men[i]; if (!p || !p.body || p.red || cur.clBody[p.name]) continue; var b = BODY.filter(function (x) { return x[0].test(p.body); })[0];
@@ -228,6 +230,7 @@
     return null;
   }
   function coRecall(ev, cur, min) {
+    if (Y.said7 && Y.said7.recall7(ev, cur)) return null;
     var gm = parseInt(ev.when, 10); if (isNaN(gm)) gm = min; min = gm;   // the goal's own minute (a held-back goal is told a few seconds late)
     var lg = (cur.log || []).filter(function (l) { return l !== ev; }), pr = lg.filter(function (l) { return l.k === 'press'; })[0], pm = pr ? parseInt(pr.when, 10) : NaN;
     if (ev.k === 'conceded' && pr && !isNaN(pm) && pm <= min && min - pm <= 12 && !cur.clC) { cur.clC = 1; return '아까 ' + pm + '분에 걱정한 그 흐름이었어요.'; }
@@ -252,6 +255,8 @@
   try { var st = document.createElement('style'); st.textContent = '.co-p3{list-style:none;margin:6px 0 0;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.05);display:grid;gap:3px;font-size:12.5px;line-height:1.45}.co-p3 li{margin:0}'; document.head.appendChild(st); } catch (e) { }
   Y.chatLive = { beforeGoal: beforeGoal, hab: hab, note: note, line: line, heard: heard, question: question, talk: talk, coTick: coTick, coRecall: coRecall, post3: post3, post3Html: post3Html, _M: function () { return M; } };
   // mytone-v1 · fill the gaps in coVary's 10-match memory. Keep the same observations and all figures.
+  Y.chatLive.coach7 = function (d, m, mh, cur) { return Y.said7 && Y.said7.coach7(d, m, mh, cur); };
+  Y.chatLive.retract7 = function (id) { if (Y.said7) Y.said7.retract7(id); };
   Y.chatLive.coAlt = [
     // say-more-v1: the 수다쟁이 number lines had one or two wordings each and came back every match (fv_test B10s)
     [/^점유율은 반반이에요\.$/, ['공은 양 팀이 비슷하게 갖고 있어요.', '점유율은 어느 쪽도 못 가져왔어요.', '공 가진 시간은 거의 똑같아요.', '점유율 싸움은 팽팽해요.', '점유율로는 우열이 안 갈려요.', '서로 공을 주고받는 경기예요.', '점유율은 딱 반씩 나눠 가졌어요.', '공을 쥔 시간은 서로 비슷해요.', '점유율 차이는 거의 없어요.']],

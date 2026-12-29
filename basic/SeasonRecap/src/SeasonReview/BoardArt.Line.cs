@@ -8,6 +8,18 @@ namespace SeasonReview
     /// System only: it is painted on a worker.</summary>
     internal sealed partial class BoardArt
     {
+        private static int MatchInk(int ink, int paper, double ratio = 4.5)
+        {
+            if (Contrast(ink, paper) >= ratio) return ink;
+            int goal = Contrast(0xffffff, paper) >= ratio ? 0xffffff : 0;
+            for (int i = 1; i < 10; i++)
+            {
+                int shade = Mix(ink, goal, i * .1f);
+                if (Contrast(shade, paper) >= ratio) return shade;
+            }
+            return goal;
+        }
+
         internal sealed partial class Line1
         {
             internal const float H = 42f, Row2 = 32f;
@@ -83,37 +95,45 @@ namespace SeasonReview
                 return true;
             }
 
-            private const float Dot = 19f, DotStep0 = 27f, Badge = 24f, Pip = 10f, PipStep = 14f, ScoreW = 92f, After = 16f;
+            private const float Dot = 19f, DotStep0 = 27f, Badge = 24f, Pip = 10f, PipStep = 14f, ScoreW = 92f, After = 12f;
             private static float Wide(BoardArt art, in Bit b) => b.What switch
             {
                 What.Up or What.Down => 14f, What.Crest => Badge, What.Kicks => b.Text.Length * DotStep0 - (DotStep0 - Dot), What.Form => b.Text.Length * PipStep - (PipStep - Pip),
                 What.Score => Math.Max(ScoreW, art.Measure(b.Text, 900, 27f) + 44f), _ => art.Measure(b.Text, b.Weight, b.Size)
             };
             internal float TabW(BoardArt art) => Tab == "" ? 0f : Math.Max(78f, art.Measure(Tab, 850, 18f) + 34f);
-            private float Start(BoardArt art) => Tab == "" ? 14f : TabW(art) + 14f;
+            private float Start(BoardArt art) => Tab == "" ? 12f : TabW(art) + 12f;
 
             private bool _laid; private float _w;
-            /// <summary>The width of the line. The first call also cuts what gives way when the words are too long.</summary>
+            /// <summary>The width of the line. Narrow type only when necessary. Keep every name and detail.</summary>
             internal float W(BoardArt art)
             {
                 if (_laid) return _w;
-                float Sum() { float s = Start(art) + Last; foreach (var b in Bits) s += b.Gap + Wide(art, b); return s; }
-                float over = Sum() - Most;
-                for (int i = Bits.Count - 1; over > 0f && i >= 0; i--)
+                float FitRow(List<Bit> row, float margin)
                 {
-                    var b = Bits[i]; if (!b.Gives) continue;
-                    float has = Wide(art, b), room = has - over; string cut = room < 60f ? "" : art.Cut(b.Text, b.Weight, b.Size, room);
-                    if (cut == "") Bits.RemoveAt(i); else { b.Text = cut; Bits[i] = b; }
-                    over = Sum() - Most;
+                    float text = 0f;
+                    foreach (var b in row)
+                    {
+                        margin += b.Gap;
+                        if (b.What == What.Text && b.Weight < 900) text += Wide(art, b);
+                        else margin += Wide(art, b);
+                    }
+                    if (margin + text <= Most || text <= 0f) return margin + text;
+                    float k = Math.Max(.5f, (Most - margin - 1f) / text);
+                    for (int i = 0; i < row.Count; i++)
+                    {
+                        var b = row[i];
+                        if (b.What != What.Text || b.Weight >= 900) continue;
+                        b.Size = Math.Min(b.Size, Math.Max(12f, b.Size * k));
+                        row[i] = b;
+                        margin += Wide(art, b);
+                    }
+                    return margin;
                 }
-                for (int i = 0; over > 0f && i < Bits.Count; i++)
-                {   // two very long names: smaller first, then cut
-                    var b = Bits[i]; if (b.What != What.Text || b.Size < 16f || b.Weight == 900) continue;
-                    float has = Wide(art, b); b.Text = art.Fit(b.Text, b.Weight, ref b.Size, Math.Max(70f, has - over), 14f); Bits[i] = b; over = Sum() - Most;
-                }
-                float Low() { float s = 14f + After; foreach (var b in Under) s += b.Gap + Wide(art, b); return s; }
-                while (Under.Count > 0 && Low() > Most) { int last = Under.Count - 1; while (last > 0 && Under[last].Gap < Apart) last--; Under.RemoveRange(last, Under.Count - last); }   // the last part goes, whole
-                _laid = true; return _w = (float)Math.Ceiling(Math.Max(Math.Max(Least, Sum()), Under.Count > 0 ? Low() : 0f));
+                float width = FitRow(Bits, Start(art) + Last);
+                if (Under.Count > 0) width = Math.Max(width, FitRow(Under, 12f + After));
+                _laid = true;
+                return _w = (float)Math.Ceiling(Math.Max(Least, width));
             }
 
             internal Picture Paint(BoardArt art, float scale, Tone tone)
@@ -154,7 +174,7 @@ namespace SeasonReview
                                 {
                                     case 'o': c.Disc(x, mid, r, d.Hot); break;
                                     case 'x': c.Hoop(x, mid, r, 2.5f, d.Foe); c.Stroke(x - q, mid - q, x + q, mid + q, 2.5f, d.Foe); c.Stroke(x - q, mid + q, x + q, mid - q, 2.5f, d.Foe); break;
-                                    case 'n': c.Hoop(x, mid, r, 3f, t.Ink); break;
+                                    case 'n': c.Hoop(x, mid, r, 3f, t.Ink); c.Disc(x, mid, 2.5f, t.Ink); break;
                                     default: c.Hoop(x, mid, r, 2f, d.Off); break;
                                 }
                             }
@@ -171,7 +191,7 @@ namespace SeasonReview
             {
                 if (Under.Count == 0) return;
                 if (!ruled) c.Box(0f, H, w, 1f, rule, rule);
-                float at = 14f, mid = H + Row2 / 2f;
+                float at = 12f, mid = H + Row2 / 2f;
                 foreach (var b in Under)
                 {
                     at += b.Gap;
@@ -247,6 +267,12 @@ namespace SeasonReview
                         else { d.Tab = d.Tab2 = t.Side3; d.TabInk = Contrast(0xffffff, t.Side3) >= 4.5 ? 0xffffff : 0x14161a; }  // a worn look: its accent, flat
                         break;
                 }
+                d.WarnInk = MatchInk(d.WarnInk, d.Warn);
+                d.TabInk = MatchInk(d.TabInk, d.Tab);
+                if (Contrast(d.TabInk, d.Tab2) < 4.5) d.Tab2 = d.Tab;
+                d.Hot = Read(d.Hot, 4.5);
+                d.Bad = Read(d.Bad, 4.5);
+                d.Foe = Read(d.Foe, 4.5);
                 return d;
             }
         }

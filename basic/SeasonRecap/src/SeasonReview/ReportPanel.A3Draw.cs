@@ -4,6 +4,7 @@ namespace SeasonReview
     {
         private void A3Draw(UnityEngine.UIElements.VisualElement host, int index)
         {
+            if (index == 0 && !_a3Mid) A3FateFirst(host);   // big-season-v1: a title, a promotion or a relegation opens the recap
             _a3Hero = _a3Mid ? null : A3Headline(index);
             try { if (_a3Mid) A3MidChapter(host, index); else if (!A3PaintedGraph(host, index) && !A3PaintedChapter(host, index)) A3DrawChapter(host, index); }   // recap-draw-v2, v9
             finally { _a3Hero = null; }

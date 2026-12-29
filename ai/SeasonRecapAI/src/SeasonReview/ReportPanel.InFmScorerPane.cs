@@ -22,12 +22,13 @@ namespace SeasonReview
             internal ArtBoard A; internal LabPart Plate;
             internal readonly List<(LabPart Pose, Texture2D Tex)> Shown = new();
             internal PaneMade Now, Laid; internal Task<PaneMade> Job; internal string Asked;
+            internal string Key, Story; internal BoardArt.Kit Kit; internal float KeyWidth; internal bool Drawn, Race;
             internal bool Want, Up; internal float Ends, Wide; internal DateTime ShutAt;
         }
 
         private PaneArt _pane;
         private string _paneStory, _paneBroken;
-        private const float PaneIn = .28f, PaneOut = .18f, PaneFrom = 34f;
+        private const float PaneIn = .42f, PaneOut = .27f, PaneFrom = 34f;
 
         // Every bind and enrichment of the goal comes through here, whatever the look.
         private void PaneStory(FjData fj, bool newGoal)
@@ -134,7 +135,12 @@ namespace SeasonReview
                 }
                 bool drawn = GoalArtOn; float wide = drawn ? BoardArt.Scorer.W : Mathf.Clamp(v.BaseW, 480f, 620f), zoom = ArtZoom(a, _mvScorer), k = v.Width / wide * zoom; if (k <= 0f) return;
                 float scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), stale = _mvScorer.Placing ? .12f : .004f; var kit = PaneKit(v);
-                string key = kit.Id + "|" + wide + "|" + (drawn ? 1 : 0) + (v.ShowRace ? 1 : 0) + "|" + _paneStory;
+                if (p.Kit != kit || p.KeyWidth != wide || p.Drawn != drawn || p.Race != v.ShowRace || p.Story != _paneStory)
+                {
+                    p.Kit = kit; p.KeyWidth = wide; p.Drawn = drawn; p.Race = v.ShowRace; p.Story = _paneStory;
+                    p.Key = kit.Id + "|" + wide + "|" + (drawn ? 1 : 0) + (v.ShowRace ? 1 : 0) + "|" + _paneStory;
+                }
+                string key = p.Key;
                 if (p.Job?.IsCompleted == true)
                 {
                     var job = p.Job; p.Job = null;
@@ -159,7 +165,8 @@ namespace SeasonReview
                 float t = (float)(now - a.ShownAt).TotalSeconds, open = Mathf.Clamp01(t / PaneIn); open = 1f - (1f - open) * (1f - open) * (1f - open);
                 if (!a.Dressed) { a.Dressed = true; DressParts(a, p.Now.Parts, t); foreach (int i in Enumerable.Range(0, p.Shown.Count)) if (p.Now.Layers[i].Id == "mesh") p.Shown[i].Pose.Box.BringToFront(); }
                 float here = open * (1f - Mathf.Clamp01(gone));
-                a.Root.Pose(0f, (p.Up ? 1f : -1f) * PaneFrom * k * (1f - here), here);
+                if (kit.Own) CastArrival(a.Root, kit.Wear.Wear, here, k, wide, p.Now.Pane.H, p.Up ? -1f : 1f);
+                else a.Root.Pose(0f, (p.Up ? 1f : -1f) * PaneFrom * k * (1f - here), here);
                 if (a.Settled) { if (here >= 1f && !_mvScorer.Placing && Time.frameCount % 12 == 0) a.Root.Sit(zoom); return; }
                 for (int i = 0; i < p.Shown.Count; i++) { var l = p.Now.Layers[i]; float on = l.Id == "plate" ? 1f : BoardArt.Arrive(l, t); p.Shown[i].Pose.Pose(0f, l.Dy * (1f - on) * k, on); }
                 PoseParts(a, t);
@@ -234,7 +241,7 @@ namespace SeasonReview
             p.Up = up; if (Mathf.Abs(a.K - k) >= .0005f) { a.K = k; a.Dressed = false; a.Settled = false; }
             float hidden = BoardArt.Pane.Hidden * k, wide = v.Width * zoom, high = tall * zoom; a.Root.Fit(1f / zoom);
             BandRect(a.Root.Box, 0f, up ? -tall : v.Height, wide, high);
-            BandRect(p.Plate.Box, 0f, up ? 0f : -hidden, ArtPx(wide), ArtPx(high + hidden));
+            BandRect(p.Plate.Box, 0f, up && p.Kit?.Own != true ? 0f : -hidden, ArtPx(wide), ArtPx(high + hidden));
             for (int i = 0; i < p.Shown.Count; i++) { var l = p.Now.Layers[i]; BandRect(p.Shown[i].Pose.Box, l.X * k, l.Y * k, ArtPx(l.W * k), ArtPx(l.H * k)); }
         }
 

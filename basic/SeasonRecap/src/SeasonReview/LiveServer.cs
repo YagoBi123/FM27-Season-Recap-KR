@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -171,7 +171,7 @@ namespace SeasonReview
             {
                 case "/api/version": return "{\"version\":" + LiveHub.Version + ",\"fv\":" + LiveHub.FullVersion + (LiveHub.Flags is string flags && LiveMatch.LiveNow ? ",\"flags\":" + flags : "") + "}";
                 case "/api/live": return url.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet ? LiveHub.MatchPart : LiveHub.Json ?? "{\"version\":0}";
-                case "/api/infm": return InFmPushStore.MarkPolled();
+                case "/api/infm": if (InFmCfg.ArrangeUp || ArrangeRows.Sending) ArrangeRows.ReadPoll(url); return InFmPushStore.MarkPolled();
                 case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
                 case "/api/lab/league": return LeagueJson(url, false);
                 case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";
@@ -388,6 +388,11 @@ namespace SeasonReview
                     {
                         if (length > MidBook.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
                         Send(stream, 200, "application/json", MidBook.Receive(ReadBody(stream, rest, length, MidBook.MaxBodyBytes)) ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/recap/fun")   // season-story-v1: one window at the season's end, never FM's and the page's together
+                    {
+                        Send(stream, 200, "application/json", RecapFun.WindowJson(Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value));
                         return;
                     }
                     if (method == "POST" && path == "/api/recap/fun")   // season-fun-v1: what only the page knows of the finished season, kept in memory
@@ -760,6 +765,12 @@ namespace SeasonReview
                 case "/pt-street9.webp": SendFile(stream, "pt-street9.webp", "image/webp", inm); return;
                 case "/pt-crafts9.webp": SendFile(stream, "pt-crafts9.webp", "image/webp", inm); return;
                 case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
+            }
+            // round-rev-v1: the photos of 라운드 리뷰 and the shirt shapes that take a club's colour.
+            if (path.StartsWith("/rr-", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(path, "^/rr-(?:(?:net|fans|stad|tun)|(?:win|hug|alone|slide|lee)(?:-0)?|duel(?:-[01])?)\\.webp$"))
+            {
+                SendFile(stream, path.Substring(1), "image/webp", inm);
+                return;
             }
             // paper-new-v1: the newspaper's photos.
             if (path.StartsWith("/np-", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(path, "^/np-(?:net|stad|glove|spot|rain|day|bench|boots|scarf|tunnel|board)\\.webp$"))

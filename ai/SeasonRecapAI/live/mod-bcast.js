@@ -86,6 +86,7 @@
 
   // ---- every read of the live data ----
   function tick(d, X) {
+    if (Y.said7) Y.said7.tick(d);
     var m = d && d.liveMatch && d.liveMatch.match, now = Date.now();
     if (!d || !d.club || !m || m.home !== d.club && m.away !== d.club || !m.live) { G = null; return; }
     var id = X.id(m), mine = m.home === d.club;
@@ -276,7 +277,7 @@
     var ours = ((q.mine ? m.hMen : m.aMen) || []).filter(Boolean), theirs = ((q.mine ? m.aMen : m.hMen) || []).filter(Boolean);
     var K = X.clean, known = [d.scouted, d.scoutSearch, d.scouting].some(function (L) { return (L || []).some(function (p) { return p && p.name && p.club && K(p.club) === K(q.opp); }); });
     // Nobody of theirs is known: two men can never be compared, and the clubs need no line-ups (FM gives those up to 15 s later, often too late).
-    if ((ours.length < 11 || theirs.length < 11) && known && Date.now() - q.at < 10000) return;
+    if ((ours.length < 11 || theirs.length < 11) && known && Date.now() - q.at < 5000) return;   // ov-order-v1: ten seconds were longer than the teams stood there (12-28 Bournemouth 7.3 s)
     q.duel = 1;
     var sq = {}, fit = null, ln = function (p) { var s = String(p || '').toUpperCase(); return /^GK/.test(s) ? '' : /^(ST|AM|F)|W$|^RW|^LW/.test(s) ? 'F' : /^(D|WB)/.test(s) && !/^DM/.test(s) ? 'D' : 'M'; };
     (d.squad || []).forEach(function (p) { if (p && p.name) sq[K(p.name)] = p; });
@@ -292,7 +293,7 @@
     if (fit) {
       var u = last(K(fit.a.p.name)), o = last(K(fit.b.p.name));
       Promise.all([X.picture(fit.a.s.id != null ? '/img/face/' + fit.a.s.id : ''), X.picture(fit.b.s.id != null ? '/img/pface/' + fit.b.s.id : '')]).then(function (img) {
-        show('duel', q.id, { title: cut(u, 24), tag: short(d.club) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: short(q.opp) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
+        show('duel', q.id, { title: cut(u, 24), tag: short(d.club) + ' ' + JOB[ln(fit.a.s.pos)], sub: cut(o, 24), note: short(q.opp) + ' ' + JOB[ln(fit.b.s.pos)], mark: num(fit.a.p.no), at: num(fit.b.p.no), man: fit.b.s.id, rows: fit.rows, img: pics(img), wait: 600 }, d, m, X, '오늘은 ' + josa(u, '과', '와') + ' ' + o + ' 쪽을 지켜봐요. 여기서 승부가 갈려요.', ['오늘 ' + u + ' 믿는다', o + ' 만만치 않은데']);
       });
       return;
     }

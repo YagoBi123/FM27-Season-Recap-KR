@@ -31,7 +31,7 @@ namespace SeasonReview
             internal readonly Dictionary<string, Texture2D> Pictures = new();
             internal readonly List<FxSlot> Slots = new();
             internal VisualElement Root; internal LabPart Stage;
-            internal bool Active, Settled, Broken, Warming, Held; internal int Warmed = -1, WarmClub = -1;
+            internal bool Active, Settled, Broken, Warming, Held, EventRun; internal int Warmed = -1, WarmClub = -1;
             internal DateTime Asked;
             internal Texture2D Home, Away;
             internal BarPlay Bar;   // goal-bar-v1: a competition's bar, one repainted picture instead of the slots
@@ -85,6 +85,8 @@ namespace SeasonReview
         private void SyncOneFx()
         {
             string want = GoalFxId;
+            if (_fx is { EventRun: true, Active: true } && want != _fx.Id && _igMode != IgMode.None)
+                DismissInFmGoal("another look");
             if (want != _fx?.Id && !(_fx?.Active == true && _igMode != IgMode.None))
             {
                 ReleaseGoalFx();
@@ -124,6 +126,7 @@ namespace SeasonReview
         {
             var fx = _fx;
             if (fx == null) return;
+            CloseEvent(fx.Bar);
             fx.Broken = true; fx.Active = false; fx.Painting = null; fx.Next = fx.Live = null;
             try { Plugin.L.LogWarning("[goal-fx] " + fx.Id + " off, the usual plate stays: " + why); } catch (Exception) { }
             if (fx.Root != null) SetScorerDisplay(fx.Root, false);
@@ -164,8 +167,11 @@ namespace SeasonReview
             var art = fx.Art; var have = new HashSet<string>(fx.Pictures.Keys);
             fx.Next = null; fx.Upload.Clear();
             string comp = CompMark.Now;
+            bool useEvent = art.IsBar && !call.Warm && GoalBar.EventKind(call.Plate);
+            fx.EventRun = useEvent;
+            if (useEvent) call.Set = EventFacts(call, comp);
             if (fx.Bar != null) call.Into = SpareBar(fx.Bar);
-            fx.Painting = Task.Run(() => { if (art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; if (art.IsBar) call.Parts = CompMark.Parts(art.Id, comp); } return art.Build(call, have, true); });   // System only on this worker
+            fx.Painting = Task.Run(() => { if (!useEvent && art.HasMark && CompMark.Fits(art.Id, comp)) { call.Logo = CompMark.Of(comp); call.LogoOf = comp; if (art.IsBar) call.Parts = CompMark.Parts(art.Id, comp); } return art.Build(call, have, true); });   // System only on this worker
         }
 
         // True once every picture of the painted scene is on the graphics card.
@@ -209,7 +215,7 @@ namespace SeasonReview
             var fx = _fx;
             // The call of a check takes the bar over as it stands: the check's last picture stays until the first one of the call is painted.
             bool held = fx is { Active: true, Live.Bar.Plate: "check", Broken: false } && g.Kind is LabKind.Stands or LabKind.Cancel;
-            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if ((!held || one != fx) && one.Root != null) SetScorerDisplay(one.Root, false); }
+            foreach (var one in _fxTwo) if (one != null) { one.Active = false; if ((!held || one != fx) && one.Root != null) { EndGoalEvent(one); SetScorerDisplay(one.Root, false); } }
             if (fx == null) return false;
             if (fx.Broken || fx.Art == null || fx.Root == null || fx.Id != GoalFxId || !fx.Art.Has(g.Text) || g.Home < 0 || g.Away < 0) { ShowGoalFx(); return false; }
             bool against = g.Kind == LabKind.Against, cancel = g.Kind == LabKind.Cancel, check = g.Kind == LabKind.Check;
@@ -348,7 +354,7 @@ namespace SeasonReview
                     if (!fx.Broken && (DateTime.UtcNow - fx.Asked).TotalSeconds < 1.2) return;
                     // Too slow for this goal: the usual plate takes it, from its own beginning.
                     var g = _igBand.Lab;
-                    fx.Active = false; fx.Painting = null; fx.Next = null;
+                    CloseEvent(fx.Bar); fx.Active = false; fx.Painting = null; fx.Next = null;
                     ShowGoalFx();
                     _igShownAt = DateTime.UtcNow;
                     StartGoalLab(g.Kind, g.Text, g.Marks, plain: true);

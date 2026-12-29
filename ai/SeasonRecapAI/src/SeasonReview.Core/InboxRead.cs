@@ -84,6 +84,9 @@ namespace SeasonReview
 
         public static string Status { get { lock (Gate) return _last; } }
 
+        /// <summary>Another save was opened: the mail of the one before is not shown as its own, and the next read comes at once.</summary>
+        public static void Forget() { lock (Gate) { _last = "{\"state\":\"empty\",\"items\":[]}"; _done = DateTime.MinValue; if (!LiveMatch.LiveNow) _pending = true; } }
+
         public static void Publish(string json) { lock (Gate) { _last = json; _done = DateTime.UtcNow; } }
 
         public static string Json(string state, string date, string source, IList<Item> items, IList<string> lines, bool tasks = false)

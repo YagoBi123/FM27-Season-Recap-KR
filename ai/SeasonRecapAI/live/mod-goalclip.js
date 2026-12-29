@@ -155,6 +155,15 @@
     }).catch(function () { });
   }
 
+  // save-as-v1: the same match, played on under a new save name: its clips are copied to that name
+  function adopt(was, ck, q, run) {
+    var mk = mkey(q[1], q[2], q[0]);
+    return tx('readonly', function (s) { return s.index('mk').getAll(mk); }).then(function (L) {
+      var N = (L || []).filter(function (x) { return x.ck === was && x.gcRun && x.gcId && (!run || run===x.gcRun); }).map(function (x) { return Object.assign({}, x, { ck: ck, uid: JSON.stringify([ck, mk, x.gcRun, x.gcId]) }); }); if (!N.length) return;
+      var J = JSON.parse(localStorage.getItem('yagobi.gclip.runs') || '{}'), o = J[JSON.stringify([was, mk])]; if (o && (!run || !o.gcRun || run===o.gcRun)) { J[JSON.stringify([ck, mk])] = o; localStorage.setItem('yagobi.gclip.runs', JSON.stringify(J)); }
+      return tx('readwrite', function (s) { N.forEach(function (x) { s.put(x); }); }).then(function () { var I = idx(); I[mk] = (I[mk] || 0) + N.length; idxSet(I); });
+    }).catch(function () { });
+  }
   // goal-photo-v1: the DLL kept one picture of FM's own screen at this goal; only its name and the score are written here (mod-goalbook shows them)
   function photo(d, r, name) {
     var k = Y.careerKey(d, 'gshot'), L; try { L = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { } if (!Array.isArray(L)) L = [];
@@ -401,5 +410,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
+  Y.mods.goalclip = { adopt: adopt, tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
 })();

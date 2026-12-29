@@ -63,6 +63,11 @@
       const F = f.w.YG.mods.seasonfun(H); f.funCss = F.css; f.fun = k => ({ page: (S, look, info, w) => F.page(S, look, info, w, k), run: (v, look) => F.run(v, look) }); return f.fun(k);
     }
 
+    async function sceneOf(f, turn) {   // the picture a chapter opens with (mod-seasonscene.js), or the one beside it (mod-seasonturn.js), as pressed on the screen
+      if (!f.scene) { const H = T.tools(() => { f.again = true; }); H.load = () => { }; for (const m of ['seasondata', 'seasonsum', 'seasondeep', 'seasonscene']) await script(f, m); H.data = f.w.YG.mods.seasondata(H); H.sum = f.w.YG.mods.seasonsum(H); H.deeper = f.w.YG.mods.seasondeep(H); f.scene = f.w.YG.mods.seasonscene(H); f.sceneH = H; }
+      if (turn && !f.turn) { await script(f, 'seasonturn'); f.turn = f.w.YG.mods.seasonturn(f.sceneH, f.scene); } return turn ? f.turn : f.scene;
+    }
+
     // ── only the rules this page uses, with the window's own size already filled in
     const px = f => s => s.replace(/"data:[^"]*"|(-?[\d.]+)[dsl]?v(h|w|min|max)\b/g, (m, n, u) => !u ? m : +(n * ({ h: f.vh, w: f.vw, min: Math.min(f.vh, f.vw), max: Math.max(f.vh, f.vw) })[u] / 100).toFixed(2) + 'px');
     // read from the sheets' own text: the browser's copy of a rule loses a shorthand with var() in it (the letters filled with a gradient went missing)
@@ -85,6 +90,7 @@
       if (f.grow && !sheets.some(q => q.id === 'rvLookCss-grow')) sheets.push({ id: 'rvLookCss-grow', on: '', L: parse(f.grow.css) });
       if (f.award && !sheets.some(q => q.id === 'rvLookCss-award')) sheets.push({ id: 'rvLookCss-award', on: '', L: parse(f.award.css) });
       if (f.funCss && !sheets.some(q => q.id === 'rvLookCss-fun')) sheets.push({ id: 'rvLookCss-fun', on: '', L: parse(f.funCss) });
+      for (const k of ['scene', 'turn']) if (f[k] && !sheets.some(q => q.id === 'rvLookCss-' + k)) sheets.push({ id: 'rvLookCss-' + k, on: '', L: parse(f[k].css) });
       if (f.kit?.css && !sheets.some(q => q.id === 'rvLookCss-' + f.look.id)) sheets.push({ id: 'rvLookCss-' + f.look.id, on: '', L: parse(f.kit.css) });
     }
     function rulesOf(f, extra) {
@@ -116,13 +122,15 @@
     const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
       '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
     async function draw(S, key, title, look, shape) {
-      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null; await readSheets(f);
+      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
+      const turn = !deep && T.turn(S, key), top = !deep && (turn || T.scene(S, key)) ? (await sceneOf(f, turn)).draw(S, key, look.id) : null, both = top && !turn && T.open(key); await readSheets(f);
       if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep'); }
       const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');
       const paint = () => {
         f.again = false; const v = f.v;
-        v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (deep ? T.page(S, key, f.kit, deep) : f.kit ? T.page(S, key, f.kit) : T.page(S, key));
-        if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
+        v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (deep ? T.page(S, key, f.kit, deep) : f.kit ? (top || '') + (top && !both ? '' : T.page(S, key, f.kit)) : T.page(S, key));
+        if (top && !f.kit) { const m = v.querySelector('.da-main'); if (m) { m.insertAdjacentHTML('beforebegin', top); if (!both) m.remove(); } }   // the ordinary look keeps its frame around it
+        if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit && (!top || both)) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
         v.querySelectorAll('img[loading]').forEach(i => i.removeAttribute('loading'));   // the page is off screen, a lazy picture would never come
         // '누르면 …' says nothing on a picture
@@ -173,6 +181,20 @@
       return { img, w: Math.round(W * k), h: Math.round(H * k), bg };
     }
 
+    // season-story-v1: one block of a known size with its own css (a story card), k times as large. Same promise as a chapter: bookReady
+    function card(html, css, W, H, k, name) {
+      const c = document.createElement('canvas'); c.className = 'yb-print rc3'; c.width = W * k; c.height = H * k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', name || '');
+      c.bookReady = line = line.then(async () => {
+        if (T.stop()) return false; const t = document.createElement('div'); t.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); t.innerHTML = html; const L = [...t.querySelectorAll('[data-mga]')].flatMap(e => e.dataset.mga.split(' ')); let art = '';
+        for (const n of new Set(L)) try { const r = await fetch('/v6-art-' + n + '.css?b=' + encodeURIComponent(T.tag)); if (r.ok) art += await r.text(); } catch (e) { }
+        await Promise.all([...t.querySelectorAll('img')].map(async i => { const u = await inside(i.getAttribute('src'), Math.max(W, H) * k); for (const a of ['onload', 'onerror']) i.removeAttribute(a); if (u) { i.setAttribute('src', u); if (i.previousSibling?.localName === 'i') i.previousSibling.remove(); } else i.remove(); }));
+        let fonts = await face(['recapbold', 'YgHeavy', '700 900']); await readSheets({}); const walk = L => { for (const [h, b] of L) if (h.startsWith('@font-face')) { if (/YgLatin/.test(b)) fonts += '@font-face{' + b + '}'; } else if (h.startsWith('@media') && Array.isArray(b)) walk(b); }; sheets.forEach(q => walk(q.L)); sheets = null;
+        const text = (fonts.includes('url(/') || /url\(["']?(?!data:)/.test(fonts) ? await cssIn(fonts) : fonts) + '\n' + art.replace(/:root\b/g, 'svg') + '\n' + css, svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W * k + '" height="' + H * k + '" viewBox="0 0 ' + W + ' ' + H + '"><style>' + text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style><foreignObject width="' + W + '" height="' + H + '">' + new XMLSerializer().serializeToString(t) + '</foreignObject></svg>';
+        const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); c.getContext('2d').drawImage(img, 0, 0, W * k, H * k); c.dataset.ready = 'true'; return true;
+      }).catch(e => { T.note('card ' + (e && e.message || e)); return false; });
+      return c;
+    }
+
     // the canvas is there at once, its picture follows (bookReady), so the share window can show it and the save can wait for it. One at a time.
     let line = Promise.resolve();
     function shot(S, key, title, look, shape) {
@@ -184,6 +206,6 @@
       }).catch(e => { T.note('shot ' + look.id + ' ' + key + ' ' + (e && e.message || e)); return false; });
       return c;
     }
-    return { shot, close };
+    return { shot, card, close };
   };
 })();

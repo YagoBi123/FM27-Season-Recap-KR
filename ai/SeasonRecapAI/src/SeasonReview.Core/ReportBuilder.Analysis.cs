@@ -332,6 +332,23 @@ namespace SeasonReview
             if (_d.Club != null) _d.TeamZones.TryGetValue(_d.Club, out zone);
             if (zone == null && _d.ClubLongName != null) _d.TeamZones.TryGetValue(_d.ClubLongName, out zone);
 
+            // Read the first relegation place shown in the report, not the number of marked teams.
+            bool finalZones = _d.SeasonComplete && LeagueRules.FinalZones(_d), markedDown = false;
+            int? firstDown = null;
+            if (_d.SeasonComplete && size > 0 && !_d.LeagueFromFixtures)
+            {
+                foreach (var row in _d.Standings)
+                {
+                    if (row.Team == null || row.Position is not int at || at < 1 || at > size) continue;
+                    if (LeagueRules.TableZone(_d, row.Team, at, finalZones, out bool guessed) != "down") continue;
+                    if (guessed && _d.Standings.Count != size) continue;
+                    markedDown |= !guessed;
+                    if (!firstDown.HasValue || at < firstDown.Value) firstDown = at;
+                }
+            }
+            int lastSafe = firstDown - 1 ?? size - 3;
+            bool StayedUp(int rank) => zone != "down" && rank > 0 && rank <= lastSafe;
+
             // League
             if (champion) Add("champion", BadgeTier.Gold, ("division", _d.Division));
             if (champion && total != null && total.Lost == 0 && total.Played >= 10) Add("invincible", BadgeTier.Legend);
@@ -344,7 +361,7 @@ namespace SeasonReview
             if (position is int place && _d.MediaPrediction is int predicted && predicted > 0)
             {
                 Tiers("underdog", predicted - place, new double[] { 5, 8, 12, 16 }, ("prediction", _s.Ordinal(predicted)), ("position", _s.Ordinal(place)));
-                if (size >= 10 && predicted >= size - 2 && place <= size - 3)
+                if (size >= 10 && predicted >= size - 2 && StayedUp(place))
                     Add("survivor", BadgeTier.Silver, ("prediction", _s.Ordinal(predicted)), ("position", _s.Ordinal(place)));
             }
             if (total != null && total.Played > 0)
@@ -806,7 +823,7 @@ namespace SeasonReview
                         xmas = xmasRank;
                 if (xmas == size) Add("christmaslast", BadgeTier.Bronze);
             }
-            if (_d.SeasonComplete && league.Count >= 10 && league.Take(5).All(m => m.Outcome == 'L') && position is int survived && size > 0 && survived <= size - 3)
+            if (_d.SeasonComplete && league.Count >= 10 && league.Take(5).All(m => m.Outcome == 'L') && position is int survived && size > 0 && StayedUp(survived))
                 Add("badstart", BadgeTier.Gold, ("position", _s.Ordinal(survived)));
             if (total != null)
             {
@@ -920,11 +937,10 @@ namespace SeasonReview
                 if (worst <= 10)
                     Add("steadytop", worst <= 3 ? BadgeTier.Gold : worst <= 6 ? BadgeTier.Silver : BadgeTier.Bronze, ("worst", _s.Ordinal(worst)));
             }
-            int downCount = _d.TeamZones.Values.Count(z => z == "down");
             if (_d.SeasonComplete && positions.Length >= 10 && positions[positions.Length - 2] is int beforeLast)
             {
                 if (champion && beforeLast > 1) Add("lastdaytitle", BadgeTier.Gold, ("before", _s.Ordinal(beforeLast)));
-                if (zone != "down" && size > 0 && downCount > 0 && beforeLast > size - downCount && position is int escaped && escaped <= size - downCount)
+                if (markedDown && beforeLast > lastSafe && beforeLast <= size && position is int escaped && StayedUp(escaped))
                     Add("lastdayescape", BadgeTier.Gold, ("before", _s.Ordinal(beforeLast)), ("position", _s.Ordinal(escaped)));
             }
             int? ownPoints = _d.Standings.Where(r => r.Team == _d.Club || (_d.ClubLongName != null && r.Team == _d.ClubLongName))
@@ -1179,9 +1195,7 @@ namespace SeasonReview
                 if (_d.SeasonComplete && league.Count > 0 && league[league.Count - 1] is { Outcome: 'W' } qLastDay && qLastDay.Opponent != null)
                 {
                     var qRow = _d.Standings.FirstOrDefault(qS => string.Equals(qS.Team, qLastDay.Opponent, StringComparison.OrdinalIgnoreCase));
-                    string qFate = null;
-                    if (qRow.Team != null && !_d.TeamZones.TryGetValue(qRow.Team, out qFate) && qRow.Position is int qAt)
-                        qFate = LeagueRules.Zone(_d.Division, _d.Standings.Count, qAt);
+                    string qFate = LeagueRules.TableZone(_d, qRow.Team, qRow.Position, finalZones, out _);
                     if (qFate == "down") Add("dropzonereaper", BadgeTier.Silver, ("opponent", qLastDay.Opponent));
                 }
 

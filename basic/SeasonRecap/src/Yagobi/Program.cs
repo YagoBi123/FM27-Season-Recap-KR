@@ -22,7 +22,7 @@ namespace Yagobi
         {
             // rpt-v1: "--make-report <answer file>" makes the 오류 신고 zip and ends, without a window (the installer CI checks
             // what goes in and that the user name, e-mails and keys are hidden).
-            if (args.Length >= 2 && args[0] == "--make-report") { BugReport.Cli(args[1]); return; }
+            if (args.Length >= 2 && args[0] == "--make-report") { BugReport.Cli(args[1], args.Length > 2 && args[2] == "dump"); return; }
             // Started by the game (older mod versions did that, and Steam passes SteamAppId to everything the
             // game starts): Steam would count this window as part of FM27 and keep the game "running" after
             // it closed. Yagobi starts itself again through Explorer, outside the game, and this copy ends.
@@ -152,7 +152,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + (StallLab.Has("nostack") ? "" : UiStack(ui))); SysProbe.Start(); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + (StallLab.Has("nostack") ? "" : UiStackSafe(ui))); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                             // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
                             if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
@@ -932,6 +932,8 @@ namespace Yagobi
             {
                 var p = (rest ?? "").Split(new[] { '\u001f' }, 6);
                 string kind = p[0], from = p.Length > 1 ? p[1] : "app", view = p.Length > 3 ? p[3] : "", note = p.Length > 4 ? p[4] : "", page = p.Length > 5 ? p[5] : "";
+                bool dump = from == "app+dump";   // dump-ask-v1: only when the player ticked it for this report
+                if (dump) from = "app";
                 if (note.Length > 4000) note = note.Substring(0, 4000);
                 if (view.Length > 80) view = view.Substring(0, 80);
                 byte[] png = null;
@@ -941,7 +943,7 @@ namespace Yagobi
                     catch (Exception e) { YLog.Write("[알림] 오류 신고 화면 캡처 실패: " + e.Message); }
                 }
                 Script("if(window.yFbShot)yFbShot('mk','" + (png != null ? "ok" : "no") + "');");
-                var r = await Task.Run(() => BugReport.Make(kind, note, page, view, png, from));
+                var r = await Task.Run(() => BugReport.Make(kind, note, page, view, png, from, dump));
                 _reportFile = r.Ok ? r.File : null;
                 _reportIssue = r.Issue;
                 if (r.Ok) BugReport.Reveal(r.File);
@@ -968,18 +970,21 @@ namespace Yagobi
             string folder = SafeName(rest.Substring(0, a)), name = SafeName(rest.Substring(a + 1, b - a - 1)), json = rest.Substring(b + 1);
             Task.Run(() =>
             {
+                string part = null;
                 try
                 {
                     string dir = Path.Combine(BackupRoot(), folder);
                     Directory.CreateDirectory(dir);
                     string file = Path.Combine(dir, name + ".json.gz"), tmp = file + ".tmp";
+                    part = tmp;
                     using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
                     using (var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionLevel.Optimal))
                     using (var w = new StreamWriter(gz, new System.Text.UTF8Encoding(false)))
                         w.Write(json);
                     json = null;   // bk-mem-v1: let the store copy go now, not whenever the next big GC comes
-                    if (File.Exists(file)) File.Delete(file);
-                    File.Move(tmp, file);
+                    // bk-own-v1: the older file is only let go once the new one is whole and in its place
+                    if (File.Exists(file)) File.Replace(tmp, file, null); else File.Move(tmp, file);
+                    part = null;
                     var all = new DirectoryInfo(dir).GetFiles("*.json.gz");
                     Array.Sort(all, (x, y) => y.LastWriteTimeUtc.CompareTo(x.LastWriteTimeUtc));
                     for (int i = 6; i < all.Length; i++) { try { all[i].Delete(); } catch (Exception) { } }
@@ -988,6 +993,7 @@ namespace Yagobi
                 catch (Exception e) { YLog.Write("[알림] 백업 파일 저장 실패: " + e.Message); }
                 finally
                 {
+                    if (part != null) try { File.Delete(part); } catch (Exception) { }
                     // bk-mem-v1 (PC check 12-04: Yagobi.exe 36 -> 40 MB after the first backup): the JSON (several MB, large-object heap)
                     // and the GZip buffers stay in the working set until a full GC. A backup is rare (start + season), so compact once here.
                     json = null;
@@ -1284,7 +1290,7 @@ namespace Yagobi
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
             {
-                try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
+                try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { } WhyHidden();   // why-v1
                 return;
             }
             if (m.Msg == 0x001A || m.Msg == 0x031A || m.Msg == 0x0015 || m.Msg == 0x0320 || m.Msg == 0x007E || m.Msg == 0x0219 || m.Msg == 0x0218 || m.Msg == 0x02B1) NoteBroadcast(ref m);
@@ -1643,10 +1649,12 @@ namespace Yagobi
                 else if (message == "ovck:off") SetCk(false, null);
                 else if (message == "ovst:on") SetStage(true);   // ov-stage-v1
                 else if (message == "ovst:off") SetStage(false);
+                else if (message == "ov:details") BringToFront2();   // 자세한 설정, also when minimized
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (WinMessage(message)) { }
+                else if (WhyMessage(message)) { }   // why-v1
                 else if (message == "kbd:on") { _kbdWant = true; WinNoAct(false); if (Layered && GetForegroundWindow() != Handle) { try { SetForegroundWindow(Handle); YLog.Write("전환: 글 쓰기라 야고비가 키보드를 받음"); } catch (Exception) { } } }
                 else if (message == "kbd:off") { _kbdWant = false; if (Layered && GetForegroundWindow() != Handle) WinNoAct(true); }
                 else if (message != null && message.StartsWith("log:", StringComparison.Ordinal)) YLog.Write("[화면] " + message.Substring(4, Math.Min(240, message.Length - 4)));   // v5.18.5: the page notes what it saw (window switching checks)
@@ -1679,6 +1687,7 @@ namespace Yagobi
                 else if (message == "diag:get") ReportDiag();
                 else if (message != null && message.StartsWith("fb:shot:", StringComparison.Ordinal)) FeedbackShot(message.Substring(8));   // fb-v1
                 else if (message != null && message.StartsWith("fb:make:", StringComparison.Ordinal)) ReportMake(message.Substring(8));   // rpt-v1
+                else if (message == "fb:dump?") Task.Run(() => { if (BugReport.HasDump()) try { BeginInvoke((Action)(() => Script("if(window.yFbDump)yFbDump();"))); } catch (Exception) { } });   // dump-ask-v1
                 else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
                 else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
@@ -1705,7 +1714,7 @@ namespace Yagobi
                 else if (message == "app:restart") RestartForSetting("화면에서 요청");   // restart-self-v1
                 else if (message == "update:check") CheckUpdate(true);
                 // upd-quiet-v1: the game side saw a new version before the hourly look here (PC log 12-27: up to an hour apart)
-                else if (message == "update:seen") { if (AutoUpdate.Enabled && !_autoBusy && !(_update != null && _update.Newer) && DateTime.UtcNow - _updateAt > TimeSpan.FromMinutes(2)) { YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인"); CheckUpdate(true); } }
+                else if (message == "update:seen") { UpdateSeen(true); }
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:press") PressUpdate();   // upd-press-v1
                 else if (message == "update:reinstall") StartUpdate(true);
@@ -2138,7 +2147,7 @@ namespace Yagobi
         private void ShowWaiting()
         {
             if (!_ready) return;
-            _web.CoreWebView2.NavigateToString(WaitingPage);
+            _web.CoreWebView2.NavigateToString(WaitingHtml());   // why-v1
             _retry.Start();
         }
 
@@ -2171,6 +2180,23 @@ namespace Yagobi
                 _web.CoreWebView2.ExecuteScriptAsync("if(window.yUpd)yUpd('" + Js(_updateState) + "','" + Js(_updateText) + "'," + _updatePercent.ToString(CultureInfo.InvariantCulture) + ");");
             }
             catch (Exception) { }
+        }
+
+        /// <summary>upd-seen-v1: the page, fed by the game, has seen a newer version first. Right after our own look GitHub may still have
+        /// answered with the old one, and the page tells it only once: so it is asked again when the two minutes are over, not an hour later.</summary>
+        private async void UpdateSeen(bool wait)
+        {
+            if (!AutoUpdate.Enabled || _autoBusy || _update != null && _update.Newer) return;
+            var left = _updateAt + TimeSpan.FromMinutes(2) - DateTime.UtcNow;
+            if (left > TimeSpan.Zero)
+            {
+                if (!wait) return;
+                await Task.Delay(left + TimeSpan.FromSeconds(1));
+                if (!IsDisposed) UpdateSeen(false);
+                return;
+            }
+            YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인");
+            CheckUpdate(true);
         }
 
         private async void CheckUpdate(bool force)
@@ -2580,9 +2606,9 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .d .ua button{display:inline-block;margin-top:4px}.d #d2{border-color:#e5484d;color:#fca5a5}.d small{display:block;margin-top:8px;color:#8b95a5;font-size:12px}
 </style>
 <div class=tb id=tb><span>Yagobi</span><button onclick=""yPost('win:min')"" title='최소화'>&#8211;</button><button onclick=""yPost('win:max')"" title='크게 / 원래대로'>&#9633;</button><button class=x onclick=""yPost('win:close')"" title='닫기'>&#10005;</button></div>
-<div class=c><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
+<div class=c><div id=wt><div class=logo>Y</div><h1>FM27을 기다리고 있어요</h1><p>게임이 켜지면 자동으로 연결돼요.</p>
 <span class=dot><i></i>연결 대기 중</span>
-<ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
+<ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol></div><div id=why></div>
 <div class=n id=un></div>
 <div class=of id=of><b>그동안 기록 보기</b><small>FM 없이도 마지막으로 본 기록을 그대로 열어요</small><div id=ofl></div></div>
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
@@ -2612,6 +2638,8 @@ document.getElementById('rpt').onclick=function(){var b=this;b.disabled=true;b.t
 window.yFbMade=function(r){var b=document.getElementById('rpt'),n=document.getElementById('rn');b.disabled=false;b.textContent='🐞 오류 신고';n.style.display='block';n.innerHTML=r.ok?'✅ <b>'+r.name+'</b> 파일을 만들었어요 (문서 › 야고비 오류 신고 폴더, 방금 열렸어요).<br>열린 GitHub 양식에 무슨 일이 있었는지 적고, 맨 아래 칸에 이 파일을 끌어다 놓은 뒤 <b>Create</b>를 누르면 끝이에요.':'⚠️ '+(r.why||'파일을 만들지 못했어요')+'. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'};
 document.getElementById('dlt').onclick=function(){var d=document.getElementById('d');d.style.display=d.style.display=='block'?'none':'block'};
 function yDel(all){document.getElementById('d1').disabled=document.getElementById('d2').disabled=true;document.getElementById('dn').textContent='삭제 화면을 여는 중…';yPost(all?'app:uninstall:all':'app:uninstall')}
+/*why*/
+if(window.YGWhy)YGWhy.wait(document.getElementById('why'),document.getElementById('wt'),yPost,function(){document.getElementById('rpt').click()});
 document.getElementById('d1').onclick=function(){yDel(false)};document.getElementById('d2').onclick=function(){yDel(true)};
 window.yUninstall=function(r){document.getElementById('dn').innerHTML=r=='ok'?'✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.':'설치·관리 프로그램이 없어요 (zip 설치). FM27 폴더의 <b>BepInEx\\plugins\\SeasonRecapKR</b> · <b>SeasonRecapAI</b> 폴더와 <b>%LOCALAPPDATA%\\Programs\\Yagobi</b> 폴더를 지우면 돼요. 기록까지 지우려면 <b>%LOCALAPPDATA%\\Yagobi</b> · <b>SeasonRecapKR</b>, 문서의 <b>SeasonReviews-KO</b> 폴더도 지우세요.'};
 </script></html>";

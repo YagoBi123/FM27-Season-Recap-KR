@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace SeasonReview.Tests
@@ -186,9 +187,29 @@ namespace SeasonReview.Tests
         public void The_line_up_takes_its_places_from_left_to_right()
         {
             var seats = CastMath.Seats(new[] { "GK", "DR", "DC", "DC", "DL", "DM", "DM", "AMR", "AMC", "AML", "STC" });
-            Assert.Equal(34, seats[0].Side); Assert.True(seats[4].Side < seats[2].Side && seats[2].Side < seats[3].Side && seats[3].Side < seats[1].Side);
+            Assert.Equal(34, seats[0].Side); Assert.True(seats[4].Side < seats[3].Side && seats[3].Side < seats[2].Side && seats[2].Side < seats[1].Side);   // FM lists a line from right to left
             Assert.True(seats[0].Deep < seats[2].Deep && seats[2].Deep < seats[5].Deep && seats[5].Deep < seats[8].Deep && seats[8].Deep < seats[10].Deep);
             Assert.All(seats, s => Assert.InRange(s.Side, 5, 63));
+        }
+
+        // jacob 12-29 "중미자리 둘이 바꿔서나온거같은데": the masks of that match (4-1-2-2-1). Tunkara 0x200400 played on the right, the card had him on the left.
+        [Fact]
+        public void The_two_men_of_a_central_pair_stand_on_the_side_FM_gives_them()
+        {
+            var places = new[] { ("GK", 0x1), ("DR", 0x4), ("DC", 0x200010), ("DC", 0x100010), ("DL", 0x8), ("DM", 0x80), ("MC", 0x200400), ("MC", 0x100400), ("AMR", 0x800), ("AML", 0x1000), ("ST", 0x4000) }.Select(p => CastMath.PairSide(p.Item1, p.Item2)).ToList();
+            Assert.Equal("4-1-2-2-1", CastMath.Formation(places)); var s = CastMath.Seats(places);
+            Assert.True(s[7].Side < 34 && 34 < s[6].Side); Assert.True(s[4].Side < s[3].Side && s[3].Side < 34 && 34 < s[2].Side && s[2].Side < s[1].Side); Assert.Equal(34, s[5].Side); Assert.Equal(34, s[10].Side);
+            Assert.Equal("GK", CastMath.PairSide("GK", 0x1)); Assert.Equal("DL", CastMath.PairSide("DL", 0x100008)); Assert.Null(CastMath.PairSide(null, 0x100010)); Assert.Equal(0, CastMath.LaneOf("MC<")); Assert.Equal(0, CastMath.LaneOf("ST>"));
+        }
+
+        [Theory]
+        [InlineData("DC")] [InlineData("DM")] [InlineData("MC")] [InlineData("AMC")] [InlineData("ST")]
+        public void A_pair_a_three_and_a_man_beside_the_middle_in_every_line_whatever_the_list_says(string p)
+        {
+            foreach (var list in new[] { new[] { p + "<", p + ">" }, new[] { p + ">", p + "<" } }) { var s = CastMath.Seats(list); Assert.True(s[Array.IndexOf(list, p + "<")].Side < 34 && 34 < s[Array.IndexOf(list, p + ">")].Side); }
+            foreach (var list in new[] { new[] { p, p + "<", p + ">" }, new[] { p + ">", p, p + "<" }, new[] { p + "<", p + ">", p } }) { var s = CastMath.Seats(list); Assert.Equal(34, s[Array.IndexOf(list, p)].Side, 6); Assert.True(s[Array.IndexOf(list, p + "<")].Side < 34 && 34 < s[Array.IndexOf(list, p + ">")].Side); }
+            Assert.Equal(25.5, CastMath.Seats(new[] { p + "<" })[0].Side); Assert.Equal(42.5, CastMath.Seats(new[] { p + ">" })[0].Side); Assert.Equal(34, CastMath.Seats(new[] { p })[0].Side);
+            var plain = CastMath.Seats(new[] { p, p }); Assert.True(plain[1].Side < plain[0].Side);
         }
 
         [Theory]
@@ -496,6 +517,7 @@ namespace SeasonReview.Tests
 
         [Theory]
         [InlineData("GK,DR,DC,DC,DL,DM,DM,AMC,AMR,AML,ST")] [InlineData("GK,DC,DC,DC,WBL,WBR,MC,MC,MC,ST,ST")] [InlineData("GK,DR,DC,DC,DL,DM,MC,MC,AMR,AML,ST")] [InlineData("GK,DR,DC,DC,DL,MR,MC,MC,ML,ST,ST")]
+        [InlineData("GK,DR,DC>,DC<,DL,DM<,MC>,AMR,AMC<,AML,ST>")] [InlineData("GK,DC>,DC,DC<,WBR,WBL,DM>,MC<,AMC>,ST>,ST<")] [InlineData("GK,DR,DC>,DC<,DL,DM>,MC>,MC<,AML,ST>,ST<")]   // lopsided ones
         public void The_line_up_keeps_its_size_and_no_two_names_meet(string shape)
         {
             var places = shape.Split(','); var seats = CastMath.Seats(places); var xi = new CastXi { Shape = "x" };
@@ -516,10 +538,56 @@ namespace SeasonReview.Tests
         {
             var at = new List<float> { 80, 170, 262, 354 }; var says = CastXi.Named(new List<string> { "Alexander-Arnold", "Saliba", "Van Dijk", "Calafiori" }, at, 18, 414, out float size); Assert.True(size >= 12, size.ToString()); Assert.Equal("A-Arnold", says[0]);
             says = CastXi.Named(new List<string> { "Li", "Alexander-Arnold", "Bo" }, new List<float> { 80, 216, 352 }, 18, 414, out size); Assert.Equal("Alexander-Arnold", says[1]); Assert.True(size >= 12);
-            says = CastXi.Named(new List<string> { "한지우", "이든" }, new List<float> { 150, 280 }, 18, 414, out size); Assert.Equal(13.5f, size);
+            says = CastXi.Named(new List<string> { "한지우", "이든" }, new List<float> { 150, 280 }, 18, 414, out size); Assert.Equal(15f, size);
         }
 
         [Fact]
         public void The_scorer_card_is_shorter_when_we_score_many() { Assert.Equal(15, GoalPresentation.Many(15, 3)); Assert.Equal(8, GoalPresentation.Many(15, 4)); Assert.Equal(8, GoalPresentation.Many(15, 9)); Assert.Equal(20, GoalPresentation.Many(20, 6)); Assert.Equal(5, GoalPresentation.Many(5, 6)); }
+
+        // jacob 12-29 "글씨너무안보여": yellow and white words on the paper of the league looks. Every word on a card must stand out from what lies under it, whatever the clubs wear.
+        [Fact]
+        public void Every_word_of_a_card_can_be_read_on_every_look()
+        {
+            CastTone Look(int main, int text, int accent, int dim, int from, int to, int on) => new() { Deep = main, Main = main, Text = text, Accent = accent, Dim = dim, From = from, To = to, On = on };
+            var looks = new List<(string, CastTone)> { ("isle", Look(0xf5f1f8, 0x2a0a33, 0x6a1fc0, 0x65506e, 0x2c0030, 0x37003c, 0xffffff)), ("liga", Look(0xffffff, 0x0f0e1c, 0xcf2a23, 0x625e6b, 0xad2822, 0xd8322b, 0xffffff)), ("bund", Look(0xececee, 0x141414, 0xbd0010, 0x58595c, 0xa9010a, 0xd3010c, 0xffffff)),
+                ("seri", Look(0xffffff, 0x0a1a3c, 0x1a4fd0, 0x53627f, 0x153fa6, 0x1a4fd0, 0xffffff)), ("nova", Look(0x070c47, 0xffffff, 0x7ff0ff, 0xb4c0f5, 0xffffff, 0xffffff, 0x0a1172)), ("e", Look(0xf2ddbb, 0x1c1a17, 0xa12a1c, 0x5e4a36, 0x741a10, 0xa12a1c, 0xfff6e6)), ("purple", new CastTone()) };
+            CastStore.Show Duel() { var s = new CastStore.Show { Kind = "duel", Title = "Kirchler", Sub = "Escobar", Tag = "레이턴 공격수", Note = "맨체스터 수비수", Mark = 10, At = 3 }; for (int i = 0; i < 5; i++) s.Rows.Add(new CastStore.Row { A = "10", B = "시즌 골", C = "7", On = i % 3 }); return s; }
+            var tries = new CastPlay.Tries { No = 9 }; foreach (char r in "bmsg") tries.All.Add(new CastPlay.Try { X = 80, Y = 30, EndX = 105, EndY = 34, Result = r, Min = 12 });
+            var seats = CastMath.Seats("GK,DR,DC,DC,DL,MR,MC,MC,ML,ST,ST".Split(',')); var xi = new CastXi { Shape = "4-4-2" }; for (int i = 0; i < 11; i++) xi.Men.Add(new CastXi.Man { Name = "Man", Rate = "7.0", No = i + 1, Deep = seats[i].Deep, Side = seats[i].Side, Best = i == 4 });
+            CastScene[] All() => new CastScene[] { new CastDuel { S = Duel() }, xi, new CastAfter { S = new CastPlay.After { Title = "바꾼 뒤 10분", Shots0 = 1, Shots1 = 4, Xg0 = .1, Xg1 = .5 } }, new CastScore { Ours = "Kirchler", Theirs = "Escobar", A = 3, B = 1, FoeNo = 3, Us = true }, new CastHard { Mark = 94, Block = 3, Metres = 27, Name = "Kirchler" },
+                new CastSiege { Seconds = 42, Record = 31 }, new CastChase { Name = "Kirchler", Foe = "5", Gap = 1.8, Turn = -1, No = 9 }, new CastChase { Name = "Kirchler", Foe = "5", Gap = 1.8, Turn = 1, No = 9 }, new CastOne { Name = "Kirchler", No = 9 }, new CastHeld { S = new CastPlay.Held { Us = 1, Them = 3 }, Name = "Lopez" }, new CastBat { S = tries, Name = "Kirchler", Turn = 4 },
+                new CastDir { Shares = new[] { 43, 17, 40 }, When = "31′" }, new CastPoint { S = new CastStore.Show { Kind = "point", Title = "우승 포인트", Sub = "한 골 더 넣으면 우승 확정" } } };
+            bool In(CastInk k, CastInk.Shape s, float x, float y) { bool hit = false; for (int i = 0, j = s.Count - 1; i < s.Count; j = i++) { float xi0 = k.Points[s.From + 2 * i], yi = k.Points[s.From + 2 * i + 1], xj = k.Points[s.From + 2 * j], yj = k.Points[s.From + 2 * j + 1]; if (yi > y != yj > y && x < (xj - xi0) * (y - yi) / (yj - yi) + xi0) hit = !hit; } return hit; }
+            var bad = new SortedSet<string>(); int seen = 0;
+            foreach (var (id, look) in looks) foreach (var (us, them) in new[] { (0xc8102e, 0xaab2c4), (0x1b458f, 0xd8dbe2), (0xf0f0f4, 0x101014), (0xf5d020, 0x0a7a3c), (0x101014, 0xf5d020) })
+            {
+                look.Us = CastInk.Seen(us, 0); look.Them = CastInk.Seen(them, 0);
+                foreach (var scene in All())
+                {
+                    var k = new CastInk(); k.Begin(1456, 818); scene.Frame(k, look, null, 4f);
+                    foreach (var w in k.Words)
+                    {
+                        float wide = Math.Min(w.W, CastInk.Em(w.Text) * w.Size), from = w.Align < 0 ? w.X : w.Align > 0 ? w.X + w.W - wide : w.X + (w.W - wide) / 2;
+                        for (int i = 1; i < 6; i++)
+                        {
+                            int ground = -1; foreach (var s in k.Shapes) if (s.Wide == 0 && s.Cuts == 0 && In(k, s, from + wide * i / 6, w.Y)) ground = s.A > .8f ? s.Rgb : ground < 0 ? -1 : CastInk.Mix(ground, s.Rgb, s.A);
+                            if (ground < 0) continue; seen++; double clear = CastInk.Contrast(w.Rgb, ground); if (clear < 3.1) bad.Add(id + " " + scene.Kind + " \"" + w.Text + "\" " + clear.ToString("0.0"));
+                        }
+                    }
+                }
+            }
+            Assert.True(seen > 5000, seen.ToString()); Assert.True(bad.Count == 0, string.Join("\n", bad));
+        }
+
+        // jacob 12-29 "저기 팀 선수안보이고": the page gives the number of their man along, so that his photo can still come while the card is up.
+        [Fact]
+        public void The_duel_knows_whose_photo_it_looks_for()
+        {
+            CastStore.Clear(); const string rows = "\"rows\":[{\"a\":\"10\",\"b\":\"골\",\"c\":\"0\",\"on\":1},{\"a\":\"1\",\"b\":\"도움\",\"c\":\"0\",\"on\":1},{\"a\":\"7\",\"b\":\"평점\",\"c\":\"6\",\"on\":1}]";
+            foreach (var (man, want) in new[] { ("\"man\":2000478239,", 2000478239u), ("\"man\":-4,", 0u), ("\"man\":9999999999,", 0u), ("", 0u) })
+            {
+                Assert.True(CastStore.Receive("{\"show\":{\"key\":\"duel|face" + want + man.Length + "\",\"kind\":\"duel\",\"title\":\"Kirchler\",\"sub\":\"Escobar\",\"mark\":11,\"at\":3," + man + rows + "}}")); var s = CastStore.Take(); Assert.NotNull(s); Assert.Equal(want, s.Man);
+            }
+        }
     }
 }

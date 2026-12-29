@@ -150,7 +150,14 @@
     try {
       var best = R.filter(function (x) { return x.rk === 1; })[0] || null, ranked = R.filter(function (x) { return x.rk; }).length;
       var main = cur || best; if (!main || !d.club || !d.season) return;
-      var b = { Club: String(d.club), Season: String(d.season), Name: main.n, Games: main.p, Ppg: Math.round(main.ppg * 100) / 100, Score: main.rk ? main.sc : null, Best: best ? best.n : null, BestGames: best ? best.p : 0, BestPpg: best ? Math.round(best.ppg * 100) / 100 : null, BestScore: best ? best.sc : null, Count: ranked, At: String(d.gameDate || '').slice(0, 10) };
+      // A live read without careerRaw may already have been mapped to another save by app.js.
+      if (d.version && !d.careerRaw) return;
+      var raw = String(d.careerRaw || d.career || ''), suffix = '#' + d.club;
+      if (raw.endsWith(suffix)) raw = raw.slice(0, -suffix.length);
+      var parts = raw.split('|');
+      if (parts.length !== 2 || parts.some(function (p) { return !p.trim() || p.trim() === '-'; })) return;
+      var career = parts[0] + (d.careerGen || '') + '|' + parts[1];
+      var b = { Career: career, Club: String(d.club), Season: String(d.season), Name: main.n, Games: main.p, Ppg: Math.round(main.ppg * 100) / 100, Score: main.rk ? main.sc : null, Best: best ? best.n : null, BestGames: best ? best.p : 0, BestPpg: best ? Math.round(best.ppg * 100) / 100 : null, BestScore: best ? best.sc : null, Count: ranked, At: String(d.gameDate || '').slice(0, 10) };
       var k = JSON.stringify(b); if (F.sent === k) return; F.sent = k;
       fetch('/api/tactics/book', { method: 'POST', body: k }).catch(function () { F.sent = ''; });
     } catch (e) { }

@@ -25,6 +25,9 @@ C.tick(day('2028-09-20', null, { recent: [{ date: '2028-09-20', comp: 'UEFA 챔�
 is(C.tick(day('2028-09-21')) === '' && same() && !LS['yagobi.comp.now'], 'next day the own look is back', LS); is(themes.pop() === '/', 'own theme back');
 is(C.tick(day('2028-10-04', 'UEFA 챔피언스리그')) === '' && same(), 'the second match day is not free'); is(C.tick(day('2028-10-08', '프리미어 리그', { division: '프리미어 리그' })) === 'epl', 'another competition has its own first day');
 is(C.tick(day('2028-10-08', null, { career: 'B' })) === '' && same(), 'another career: back at once');
+// issue 373: '다시 안 바꾸기' on the notice of a free day
+reset({ 'yagobi.comp.cfg': JSON.stringify({ off: {}, nofree: 1 }) }); is(C.tick(day('2028-09-20', 'UEFA 챔피언스리그')) === '' && same(), 'no free days any more'); is(C.tick(day('2028-10-08', '프리미어 리그')) === '' && same(), 'nor of another competition');
+is(T.pick({ id: 'ucl', at: 'A|2028-09-20', cfg: { on: 1, off: {}, nofree: 1 }, owned: true, ready: C.READY, tried: {} }) !== null, 'a competition the user owns still goes on');
 // live match
 reset(); const lm = c => ({ liveMatch: { match: { live: true, comp: c, date: '2028-09-20' } } });
 is(C.tick(day('2028-09-20', 'UEFA 챔피언스리그', lm('UEFA 챔피언스리그'))) === '' && same(), 'never on during a match'); C.tick(day('2028-09-20', 'UEFA 챔피언스리그')); C.tick(day('2028-09-21', null, lm('x'))); is(LS['yagobi.ovset'] === 'nova', 'never off during a match');

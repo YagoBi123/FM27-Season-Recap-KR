@@ -111,6 +111,11 @@ fi
 python3 "$R/dev/checks/fndup.py" "$W/head" > "$OUTD/fndup.txt"; DRC=$?
 { echo; echo "## 같은 이름 함수 점검: $([ "$DRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/fndup.txt")"; } >> "$OUTD/report.md"
 [ "$DRC" = 0 ] || RC=1
+# 6) 저장공간 가득 (full-storage-v1): localStorage 가 꽉 찬 채로 새 버전을 켜도 기록이 남고 자리가 나는지. 7) 큰 커리어 (big-career-v1): 새 일이 없을 때 앨범과 경기 기록을 통째로 다시 읽고 쓰지 않는지
+node "$P/full_storage.cjs" 27182 "$W/run-head" "$W/seed.json" > "$OUTD/full-storage.txt" 2>&1; SRC=$?
+LIVE_DIR="$W/head" node "$R/dev/checks/cases/big_career_test.js" > "$OUTD/big-career.txt" 2>&1; BRC=$?
+{ echo; echo "## 저장공간 가득 시험: $([ "$SRC" = 0 ] && echo '✅' || echo "❌ $OUTD/full-storage.txt")"; echo; echo "## 큰 커리어 시험: $([ "$BRC" = 0 ] && echo '✅' || echo "❌ $OUTD/big-career.txt")"; } >> "$OUTD/report.md"
+[ "$SRC" = 0 ] && [ "$BRC" = 0 ] || RC=1
 [ -n "$V6" ] && [ -z "${NOMIG:-}" ] && mig
 if [ "$CASES" = 1 ]; then   # 5) 경우의 수 점검: 경기·시즌·세이브·선수단·대회·코인·카드·업적·팝업·신문·이상한 데이터 (새 버전만)
   echo "5) 경우의 수 점검 (새 버전) → $OUTD/cases/report.md"

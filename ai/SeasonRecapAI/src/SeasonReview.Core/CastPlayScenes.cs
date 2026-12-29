@@ -47,10 +47,13 @@ namespace SeasonReview
             return one > 2.2 && two > 2.2 && (ax * bx + ay * by) / (one * two) > .985;
         }
 
+        /// <summary>Why the last look for a shot found none; for the log.</summary>
+        internal static string NoShot = "";
+
         /// <summary>The last shot of one side (1 = ours), a moment after it came to the goal. Places as that side attacks: to the right.</summary>
         internal static Shot Struck(CastMath.Ring ring, bool right, long now, int side = 1, int wait = 1500)
         {
-            if (side == 2) right = !right;
+            if (side == 2) right = !right; Shot No(string why) { NoShot = why; return null; } NoShot = "";
             int Owner(CastMath.Look l, out int m) { int s = Holder(l, out m); return s == 0 ? 0 : s == side ? 1 : 2; }
             bool Near(CastMath.Look l) => X(l.BallX, right) >= 99 && Math.Abs(l.BallY - Mid) <= 12;
             int at = -1; bool goal = false;
@@ -59,17 +62,17 @@ namespace SeasonReview
                 if (X(l.BallX, right) >= 103.7 && Math.Abs(l.BallY - Mid) < 4.2) goal = true;
                 if (Near(l) && ring.Back(i + 1) is { } before && !Near(before)) { at = i; break; }
             }
-            if (at < 0 || now - ring.Back(at).Ms < wait) return null;
+            if (at < 0) return No("not near the goal"); if (now - ring.Back(at).Ms < wait) return No("too soon");
             int shot = -1, man = -1;
-            for (int i = at + 1; ring.Back(i) is { } l && ring.Back(at).Ms - l.Ms <= 2000; i++) { if (!Joined(l, ring.Back(i - 1))) return null; int s = Owner(l, out man); if (s == 0 || Flies(ring, i)) continue; if (s == 2) return null; shot = i; break; }
-            if (shot < 0) return null;
+            for (int i = at + 1; ring.Back(i) is { } l && ring.Back(at).Ms - l.Ms <= 2000; i++) { if (!Joined(l, ring.Back(i - 1))) return No("a cut on its way"); int s = Owner(l, out man); if (s == 0 || Flies(ring, i)) continue; if (s == 2) return No("the other side had it"); shot = i; break; }
+            if (shot < 0) return No("nobody had it in the 2 s before");
             var kick = ring.Back(shot); var there = ring.Back(at); double far = Far(kick.BallX, kick.BallY, there.BallX, there.BallY);
             var r = new Shot { No = kick.No[man], Ms = kick.Ms, X = X(kick.BallX, right), Y = Y(kick.BallY, right), Kicked = shot, Reached = at, Goal = goal };
-            if (r.X is < 65 or > 100 || far < 4 || far / Math.Max(.2, (there.Ms - kick.Ms) / 1000d) < 11) return null;
+            double pace = far / Math.Max(.2, (there.Ms - kick.Ms) / 1000d); if (r.X is < 65 or > 100 || far < 4 || pace < 11) return No(FormattableString.Invariant($"from {r.X:0}, {far:0.0} m, {pace:0.0} m/s"));
             r.Metres = Far(r.X, r.Y, CastMath.Length, Mid);
             // where the line of the shot meets the goal line; the look furthest forward on its way says it best
             var tip = there; for (int i = at; i >= 0 && ring.Back(i).Ms - there.Ms <= 500 && (i == at || !ring.Back(i).Cut); i--) if (X(ring.Back(i).BallX, right) > X(tip.BallX, right) + .2) tip = ring.Back(i);
-            double tx = X(tip.BallX, right), ty = Y(tip.BallY, right); if (tx - r.X < 1) return null;
+            double tx = X(tip.BallX, right), ty = Y(tip.BallY, right); if (tx - r.X < 1) return No("not forward");
             r.EndY = r.Y + (ty - r.Y) * (CastMath.Length - r.X) / (tx - r.X); r.In = Math.Abs(r.EndY - Mid) <= Post + .1;
             int foe = 3 - side, keeper = -1; double deep = 96, room = double.MaxValue;
             for (int i = 0; i < kick.Men; i++) if (kick.Side[i] == foe && X(kick.X[i], right) > deep && Math.Abs(kick.Y[i] - Mid) < 11) { deep = X(kick.X[i], right); keeper = i; }
@@ -78,12 +81,24 @@ namespace SeasonReview
                 if (kick.Side[i] != foe) continue; double mx = X(kick.X[i], right), my = Y(kick.Y[i], right); room = Math.Min(room, Far(mx, my, r.X, r.Y));
                 double q = (mx - r.X) / (CastMath.Length - r.X); bool hot = i != keeper && q is > .02 and < 1.02 && my > r.Y + (Mid - Post - r.Y) * q - .8 && my < r.Y + (Mid + Post - r.Y) * q + .8;
                 if (hot) r.Block++;
-                r.Foes.Add(new Dot { X = mx, Y = my, Hot = hot });
+                r.Foes.Add(new Dot { No = kick.No[i], X = mx, Y = my, Hot = hot });
             }
             r.Room = room == double.MaxValue ? 0 : room;
             if (keeper >= 0) { int k = Row(tip, foe, kick.No[keeper]); if (k >= 0) r.KeeperY = Y(tip.Y[k], right); }
             return r;
         }
+
+        /// <summary>shot-why-v1 (PC 12-28: 17 shots, none found): the last looks in one line, the oldest first: ms before now, FM's clock, the ball, who has it, C = a cut.</summary>
+        internal static string Tell(CastMath.Ring ring, int most = 16)
+        {
+            var say = new System.Text.StringBuilder(); if (ring.Back(0) is not { } now) return "no looks";
+            for (int i = Math.Min(most, ring.Count) - 1; i >= 0; i--) { var l = ring.Back(i); int s = Holder(l, out int m); say.Append(FormattableString.Invariant($" {l.Ms - now.Ms}/{l.Slice} {l.BallX:0.0},{l.BallY:0.0}{(s == 0 ? "" : (s == 1 ? " us" : " them") + l.No[m])}{(l.Cut ? " C" : "")};")); }
+            return say.ToString();
+        }
+
+        /// <summary>The ball is close to one of the goals, or was just hit hard: a shot may have been there.</summary>
+        internal static bool Hot(CastMath.Ring ring) => ring.Back(0) is { } b && (Math.Min(b.BallX, CastMath.Length - b.BallX) < 7 && Math.Abs(b.BallY - Mid) < 14
+            || Math.Min(b.BallX, CastMath.Length - b.BallX) < 32 && !b.Cut && ring.Back(1) is { } a && Far(a.BallX, a.BallY, b.BallX, b.BallY) > 4);
 
         // ---- 7. the last seconds from above ----
 
@@ -163,7 +178,7 @@ namespace SeasonReview
 
         // ---- 12. won back at once ----
 
-        internal sealed class Back { internal double Seconds, X0, Y0, X, Y, Metres; internal int Men; internal long Ms; internal readonly List<Dot> Ours = new(), Foes = new(); }   // X0, Y0: where it was lost; Hot: close to the ball
+        internal sealed class Back { internal double Seconds, X0, Y0, X, Y, Metres; internal int Men, No; internal long Ms; internal readonly List<Dot> Ours = new(), Foes = new(); }   // X0, Y0: where it was lost; Hot: close to the ball
 
         /// <summary>We lost the ball and have it again within five seconds, in their half.</summary>
         internal static Back Regain(CastMath.Ring ring, bool right)
@@ -175,6 +190,7 @@ namespace SeasonReview
             if (lost < 0 || held < 3 || ring.Back(lost + 1) is not { } had || !Joined(had, ring.Back(lost)) || Holder(had, out _) == 2) return null;   // a ball that jumps from leg to leg was never theirs
             var at = ring.Back(won); double x = X(at.BallX, right), y = Y(at.BallY, right); var b = new Back { X0 = X(ring.Back(lost).BallX, right), Y0 = Y(ring.Back(lost).BallY, right), Seconds = CastMath.Seconds(ring.Back(lost), at), X = x, Y = y, Ms = at.Ms, Metres = Far(x, y, CastMath.Length, Mid) };
             if (x < 56 || b.Seconds is < 1.25 or > 5.4) return null;
+            if (Holder(at, out int him) == 1) b.No = at.No[him];
             foreach (var one1 in Men(at, 1, right)) { var d = one1; d.Hot = Far(d.X, d.Y, x, y) < 9; if (d.Hot) b.Men++; b.Ours.Add(d); }
             b.Foes.AddRange(Men(at, 2, right)); return b.Men >= 2 ? b : null;
         }

@@ -26,9 +26,10 @@ namespace SeasonReview
         /// <summary>The minute is a small picture of its own: it changes far more often than the rest.</summary>
         internal const float MinuteX = 14f; internal static float MinuteY(bool tall) => tall ? 3f : 6f; internal static float MinuteH(bool tall) => tall ? 18f : 22f;
         private static float MinuteLine(Tone tone) => tone.Tall ? 13.7f : 15.2f;   // on the joined plate between the line at the top and the card
-        private static float TagSize(Tone tone) => tone.Tall ? 14f : 13f;
+        private static float TagSize(Tone tone) => tone.Tall ? 15f : 14f;
         internal Picture Minute(string text, float scale, Tone tone)
         {
+            if (BoardLook.Of(tone) is { Id: not null } look) return LeagueMinute(text, scale, tone, look);
             float pad = tone.Chip < 0 ? 0f : 7f; var c = Canvas.Empty(MinuteRoom(text, tone) + 5f, MinuteH(tone.Tall), scale);   // only as wide as its text: the name of the card follows
             if (tone.Wear == "") for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Put(x, y, tone.Plate((MinuteX * scale + x + .5f) / (Width * scale)), 1f);
             else   // the piece of the dressed plate that lies under it
@@ -41,11 +42,17 @@ namespace SeasonReview
             return c.Done();
         }
         /// <summary>Room the minute takes before the name of the card.</summary>
-        internal float MinuteRoom(string text, Tone tone) => Measure(text, 800, TagSize(tone)) + (tone.Chip < 0 ? 0f : 14f);
+        internal float MinuteRoom(string text, Tone tone) => Measure(text, 800, TagSize(tone)) + (tone.Chip < 0 && BoardLook.Of(tone).Id == null ? 0f : 14f);
 
         /// <summary>Everything that does not move: plate, name of the card, and what the card itself paints.</summary>
         internal Picture Still(Card c, float scale, Tone tone, string minute)
         {
+            if (c is Duel or Table or Grounds && BoardLook.Of(tone) is { Id: not null } look)
+            {
+                var plate = Canvas.Empty(Width, Height, scale);
+                LeaguePage(c, tone, look, minute, plate, null);
+                return plate.Done();
+            }
             var g = Plate(scale, tone); float x = 16f + MinuteRoom(minute, tone) + 7f;
             float size = TagSize(tone); Text(g, Cut(c.Tag, 700, size, TagEnd(c) - x), 700, size, x, MinuteY(tone.Tall) + MinuteLine(tone), c.Major && tone.Head < 0 ? tone.Mark : tone.Tag);   // the ground never changes (jacob PC 12-23: the whole board turned red)
             if (c.Tall) PaintTall(c, g, scale, tone); else c.Paint(this, g, tone);
@@ -73,14 +80,14 @@ namespace SeasonReview
             }
             internal string UpA, UpB, WasA, WasB;   // by how much a figure rose since this card was last up, and what it was then
             internal Line[] Lines = Array.Empty<Line>();
-            internal override string Stamp { get { string s = (Turned ? "duel2|" : "duel|") + Tag + "|" + A + "|" + B + "|" + Us + "|" + Them + "|" + Lean + "|" + UpA + "/" + UpB; foreach (var l in Lines) s += "|" + l.Side + l.Name + l.A + "/" + l.B; return s; } }
+            internal override string Stamp { get { string s = (Turned ? "duel2|" : "duel|") + Tag + "|" + A + "|" + B + "|" + Us + "|" + Them + "|" + Lean + "|" + UpA + "/" + UpB; foreach (var l in Lines) s += "|" + l.Side + l.Name + l.A + "/" + l.B + "/" + Num(l.Share); return s; } }
 
             // board-fit-v1: the names of the clubs were cut at 104 also where the right side had room to spare
             private float First(BoardArt art) => Part(art, true);
             private float Second(BoardArt art) => Part(art, false);
             private float Part(BoardArt art, bool ours)
             {
-                float a = Math.Max(art.Measure(Steady(A), 900, Lean < 0 ? 28f : 38f, -2f) + art.RiseW(UpA), 22f + art.Measure(Us, 600, 13f)), b = Math.Max(art.Measure(Steady(B), 900, Lean > 0 ? 28f : 38f, -2f) + art.RiseW(UpB), 22f + art.Measure(Them, 600, 13f));
+                float a = Math.Max(art.Measure(Steady(A), 900, Lean < 0 ? 28f : 38f, -2f) + art.RiseW(UpA), 22f + art.Measure(Us, 600, 15f)), b = Math.Max(art.Measure(Steady(B), 900, Lean > 0 ? 28f : 38f, -2f) + art.RiseW(UpB), 22f + art.Measure(Them, 600, 15f));
                 float room = End - 50f - Need(art), half = Math.Max(104f, room / 2f), one = ours ? a : b, other = ours ? b : a, rise = art.RiseW(ours ? UpA : UpB);
                 return Math.Max(52f, Math.Min(Math.Max(104f + rise, room - Math.Min(other, half)), one));
             }
@@ -91,18 +98,18 @@ namespace SeasonReview
                 foreach (var l in Lines)
                 {
                     float w = names + 84f;
-                    if (l.Side == 0) { if (l.A != "" || l.B != "") w += 16f + Math.Max(17f, art.Measure(Steady(l.A), 700, 13f)) + Math.Max(17f, art.Measure(Steady(l.B), 700, 13f)); }
-                    else { w = 28f; foreach (string raw in l.A.Split('·')) { string part = raw.Trim(); w += Results(part) ? 19f * part.Length + 8f : art.Measure(part, 700, 13f) + 10f; } }
+                    if (l.Side == 0) { if (l.A != "" || l.B != "") w += 16f + Math.Max(17f, art.Measure(Steady(l.A), 700, 15f)) + Math.Max(17f, art.Measure(Steady(l.B), 700, 15f)); }
+                    else { w = 28f; foreach (string raw in l.A.Split('·')) { string part = raw.Trim(); w += Results(part) ? 19f * part.Length + 8f : art.Measure(part, 700, 15f) + 10f; } }
                     need = Math.Max(need, w);
                 }
                 return need;
             }
             private static bool Results(string part) => part.Length is >= 2 and <= 6 && part.Trim('승', '무', '패').Length == 0;
             private float LinesX(BoardArt art) => 16f + First(art) + 16f + Second(art) + 18f;
-            private float Names(BoardArt art) { float w = 0f; foreach (var l in Lines) if (Has(l.Name)) w = Math.Max(w, 8f + Math.Max(28f, art.Measure(l.Name, 600, 13f))); return w; }
+            private float Names(BoardArt art) { float w = 0f; foreach (var l in Lines) if (Has(l.Name)) w = Math.Max(w, 8f + Math.Max(28f, art.Measure(l.Name, 600, 15f))); return w; }
             private (float X, float W) Rail(BoardArt art, Line l)
             {
-                bool bare = l.A == "" && l.B == ""; float a = bare ? -8f : Math.Max(17f, art.Measure(Steady(l.A), 700, 13f)), b = bare ? -8f : Math.Max(17f, art.Measure(Steady(l.B), 700, 13f)), x = LinesX(art) + Names(art) + a + 8f;
+                bool bare = l.A == "" && l.B == ""; float a = bare ? -8f : Math.Max(17f, art.Measure(Steady(l.A), 700, 15f)), b = bare ? -8f : Math.Max(17f, art.Measure(Steady(l.B), 700, 15f)), x = LinesX(art) + Names(art) + a + 8f;
                 return (x, End - b - 8f - x);
             }
 
@@ -112,17 +119,17 @@ namespace SeasonReview
                 float s1 = Lean < 0 ? 28f : 38f, s2 = Lean > 0 ? 28f : 38f;
                 art.Figure(g, A, Fig(s1, Lean < 0, tone), 16f, Line(31f, 42f, s1));
                 art.Figure(g, B, Fig(s2, Lean > 0, tone), x2, Line(31f, 42f, s2));
-                float us = 13f, them = 13f; string ours = art.Fit(Us, 600, ref us, First(art) - 22f), theirs = art.Fit(Them, 600, ref them, Second(art) - 22f);
-                art.Text(g, ours, 600, us, 38f, Line(73f, 18f, 13f), tone.Soft);
-                art.Text(g, theirs, 600, them, x2 + 22f, Line(73f, 18f, 13f), tone.Soft);
+                float us = 15f, them = 15f; string ours = art.Fit(Us, 600, ref us, First(art) - 22f), theirs = art.Fit(Them, 600, ref them, Second(art) - 22f);
+                art.Text(g, ours, 600, us, 38f, Line(73f, 18f, 15f), tone.Soft);
+                art.Text(g, theirs, 600, them, x2 + 22f, Line(73f, 18f, 15f), tone.Soft);
                 for (int i = 0; i < Lines.Length; i++)
                 {
                     var l = Lines[i]; float y = Row(i), x = LinesX(art);
-                    if (Has(l.Name)) art.Text(g, l.Name, 600, 13f, x, Line(y, 17f, 13f), tone.Soft);
+                    if (Has(l.Name)) art.Text(g, l.Name, 600, 15f, x, Line(y, 17f, 15f), tone.Soft);
                     if (l.Side > 0) { Said(art, g, l.A, x + 28f, y, End - 28f - x, tone); continue; }
                     var rail = Rail(art, l);
-                    art.Text(g, l.A, 700, 13f, rail.X - 8f - art.Measure(l.A, 700, 13f), Line(y, 17f, 13f), tone.Ink);
-                    art.Text(g, l.B, 700, 13f, rail.X + rail.W + 8f, Line(y, 17f, 13f), tone.Ink);
+                    art.Text(g, l.A, 700, 15f, rail.X - 8f - art.Measure(l.A, 700, 15f), Line(y, 17f, 15f), tone.Ink);
+                    art.Text(g, l.B, 700, 15f, rail.X + rail.W + 8f, Line(y, 17f, 15f), tone.Ink);
                     float thick = Thick(tone); y += 8.5f - thick / 2f; if (Turned) g.Box(rail.X, y, rail.W, thick, tone.Ours, tone.Ours2); else g.Box(rail.X, y, rail.W, thick, tone.Theirs, tone.Theirs);
                 }
             }
@@ -132,13 +139,13 @@ namespace SeasonReview
                 foreach (string raw in text.Split('·'))
                 {
                     string part = raw.Trim(); bool form = Results(part);
-                    if (!form) { float size = 13f; string words = art.Fit(part, 700, ref size, room); float to = art.Text(g, words, 700, size, x, Line(y, 17f, size), tone.Ink) + 10f; room -= to - x; x = to; continue; }
+                    if (!form) { float size = 15f; string words = art.Fit(part, 700, ref size, room); float to = art.Text(g, words, 700, size, x, Line(y, 17f, size), tone.Ink) + 10f; room -= to - x; x = to; continue; }
                     foreach (char ch in part)
                     {
                         if (room < 17f) break;
-                        int ink = ch == '승' ? 0x198552 : ch == '무' ? 0x6b7480 : 0xd23b46; string one = ch.ToString();
+                        int ink = ch == '승' ? 0x12704c : ch == '무' ? 0x566071 : 0xb12b36; string one = ch.ToString();
                         g.Box(x, y, 17f, 17f, ink, ink);
-                        art.Text(g, one, 700, 11f, x + 8.5f - art.Measure(one, 700, 11f) / 2f, y + 8.5f + .356f * 11f, 0xffffff);
+                        art.Text(g, one, 700, 14f, x + 8.5f - art.Measure(one, 700, 14f) / 2f, y + 8.5f + .356f * 14f, 0xffffff);
                         x += 19f; room -= 19f;
                     }
                     x += 8f; room -= 8f;
@@ -177,8 +184,8 @@ namespace SeasonReview
             internal override string Stamp { get { string s = "half|" + Tag + "|" + Score[0] + ":" + Score[1] + Away; foreach (var l in Lines) s += "|" + l.Name + l.A + "/" + l.B; return s; } }
 
             private const float FigW = 41f, NameW = 56f;
-            private Strip Big(int i, Tone tone) { int.TryParse(Score[i], out int own); int.TryParse(Score[1 - i], out int other); return new Strip { Size = 38f, Gap = -1f, Ink = own >= other ? tone.Big : tone.Quiet }; }
-            private static Strip Small(bool less, Tone tone) => new() { Size = 18f, Gap = -.5f, Ink = less ? tone.Quiet : tone.Ink };
+            private Strip Big(int i, Tone tone) { int.TryParse(Score[i], out int own); int.TryParse(Score[1 - i], out int other); return new Strip { Size = 38f, Gap = -1f, Ink = MatchInk(own >= other ? tone.Big : tone.Quiet, tone.Bg, 3) }; }
+            private static Strip Small(bool less, Tone tone) => new() { Size = 18f, Gap = -.5f, Ink = MatchInk(less ? tone.Quiet : tone.Ink, tone.Bg) };
             private float ScoreW(BoardArt art, int i) => Math.Max(30f, art.Measure(Score[i], 900, 38f, -1f));
             private float ScoreX(BoardArt art, int i) => (i == 0 ? 76f : End - ScoreW(art, 1)) + (ScoreW(art, i) - art.Measure(Score[i], 900, 38f, -1f)) / 2f;
             private float Left(BoardArt art) => 92f + ScoreW(art, 0);
@@ -197,7 +204,7 @@ namespace SeasonReview
                     var l = Lines[i]; float y = Row(i);
                     art.Figure(g, l.A, Small(l.X < l.Y, tone), FigureX(art, l.A), Line(y, 19f, 18f));
                     art.Figure(g, l.B, Small(l.Y < l.X, tone), right - FigW, Line(y, 19f, 18f));
-                    art.Text(g, l.Name, 700, 13f, mid - art.Measure(l.Name, 700, 13f) / 2f, Line(y + 2f, 15f, 13f), tone.Soft);
+                    art.BoardWords(g, l.Name, mid - NameW / 2f, y + 9.5f, NameW, 14f, 700, MatchInk(tone.Soft, tone.Bg), 1);
                     g.Box(left + FigW + 8f, y + 4f, bar, 11f, tone.Rail, tone.Rail);
                     g.Box(right - FigW - 8f - bar, y + 4f, bar, 11f, tone.Rail, tone.Rail);
                 }
@@ -238,18 +245,18 @@ namespace SeasonReview
                 x = X(art);
                 for (int i = 0; i < Teams.Length; i++)
                 {
-                    var t = Teams[i]; float y = ListTop + 22f * i, line = Line(y, 22f, 13f), points = End - 8f - art.Measure(t.Points, 900, 13f), name = x + (Badges ? 54f : 30f) + Math.Max(0f, art.Measure(t.Place, 700, 13f) - 12f);
+                    var t = Teams[i]; float y = ListTop + 22f * i, line = Line(y, 22f, 15f), points = End - 8f - art.Measure(t.Points, 900, 15f), name = x + (Badges ? 54f : 30f) + Math.Max(0f, art.Measure(t.Place, 700, 15f) - 12f);
                     if (t.Us) g.Box(x, y, End - x, 22f, tone.Row, tone.Row);
-                    art.Text(g, t.Place, 700, 13f, x + 8f, line, tone.Soft);
-                    art.Text(g, art.Cut(t.Name, 700, 13f, points - 8f - name), 700, 13f, name, line, tone.Ink);
-                    art.Text(g, t.Points, 900, 13f, points, line, tone.Ink);
+                    art.Text(g, t.Place, 700, 15f, x + 8f, line, tone.Soft);
+                    art.Text(g, art.Cut(t.Name, 700, 15f, points - 8f - name), 700, 15f, name, line, tone.Ink);
+                    art.Text(g, t.Points, 900, 15f, points, line, tone.Ink);
                 }
             }
             internal override Part[] Parts(BoardArt art, Tone tone)
             {
                 var list = new List<Part>(); float x = X(art); art.Reels(list, "p", Place, null, Fig(tone), 16f, Line(37.6f, 44f, 44f), .1f);
                 for (int i = 0; Badges && i < Teams.Length; i++) list.Add(new Part { Id = "club" + Teams[i].Name, Look = Teams[i].Us ? Look.OurCrest : Look.Club, Face = Teams[i].Name, Ink = Teams[i].Ink, Move = Move.Pop,
-                    X = x + 28f + Math.Max(0f, art.Measure(Teams[i].Place, 700, 13f) - 12f), Y = ListTop + 22f * i + 2f, W = 18f, H = 18f, At = .1f + .08f * i, For = .3f });
+                    X = x + 28f + Math.Max(0f, art.Measure(Teams[i].Place, 700, 15f) - 12f), Y = ListTop + 22f * i + 2f, W = 18f, H = 18f, At = .1f + .08f * i, For = .3f });
                 return list.ToArray();
             }
         }
@@ -381,10 +388,10 @@ namespace SeasonReview
                 }
                 for (int i = 0; i < List.Length; i++)
                 {
-                    var e = List[i]; float y = ListTop + 22f * i, line = Line(y, 22f, 13f), value = End - 8f - art.Measure(e.Value, 900, 13f);
+                    var e = List[i]; float y = ListTop + 22f * i, line = Line(y, 22f, 15f), value = End - 8f - art.Measure(e.Value, 900, 15f);
                     if (e.Lit) g.Box(ScoreX, y, ScoreW, 22f, tone.Row, tone.Row);
-                    art.Text(g, art.Cut(e.Name, 700, 13f, value - 10f - ScoreX - 8f), 700, 13f, ScoreX + 8f, line, tone.Ink);
-                    art.Text(g, e.Value, 900, 13f, value, line, tone.Ink);
+                    art.Text(g, art.Cut(e.Name, 700, 15f, value - 10f - ScoreX - 8f), 700, 15f, ScoreX + 8f, line, tone.Ink);
+                    art.Text(g, e.Value, 900, 15f, value, line, tone.Ink);
                 }
                 if (Columns.Length > 0) g.Box(ScoreX, Ground, ScoreW, 1f, tone.Axis, tone.Axis);
                 if (List.Length + Columns.Length > 0) return;
@@ -442,21 +449,22 @@ namespace SeasonReview
 
             // board-tall-v1: the name of the card says it already, so the games have the room of the headline
             private bool Said => Tall && Tag.Contains(Head, StringComparison.Ordinal); private float X => Said ? 132f : 158f; private float Right => End; private float Middle => (X + Right) / 2f;
-            private float Step => Said && Games.Length < 3 ? 31f : 22f; private float Mark => Step > 22f ? 20f : 18f; private float Size => Step > 22f ? 15f : 13f;
+            private float Step => Said && Games.Length < 3 ? 31f : 22f; private float Mark => Step > 22f ? 20f : 18f; private float Size => Step > 22f ? 16f : 14f;
             private float ListTop => (Said ? 61.5f : 61f) - Games.Length * Step / 2f;
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
                 float room = X - 32f, head = Math.Min(20f, 20f * room / Math.Max(1f, art.Measure(Head, 800, 20f, -.4f)));
                 if (!Said) art.Text(g, art.Cut(Head, 800, Math.Max(15f, head), room, -.4f), 800, Math.Max(15f, head), 16f, Line(Sub == "" ? 48f : 38.5f, 26f, head), tone.Ink, -.4f);
-                float sub = Said ? 17f : 13f; string under = art.Fit(Sub, Said ? 800 : 600, ref sub, room); art.Text(g, under, Said ? 800 : 600, sub, 16f, Said ? Line(51.5f, 20f, sub) : Line(67.5f, 15f, 13f), Said ? tone.Ink : tone.Soft);
+                float sub = Said ? 17f : 14f; string under = art.Fit(Sub, Said ? 800 : 600, ref sub, room); art.Text(g, under, Said ? 800 : 600, sub, 16f, Said ? Line(51.5f, 20f, sub) : Line(67.5f, 15f, sub), Said ? tone.Ink : MatchInk(tone.Soft, tone.Bg));
                 for (int i = 0; i < Games.Length; i++)
                 {
                     var m = Games[i]; float y = ListTop + Step * i, line = Line(y, Step, Size), w = art.Measure(m.Score, 900, Size), edge = Badges ? Mark + 12f : 8f, side = Middle - X - w / 2f - 8f - edge;
                     if (m.Lit) g.Box(X, y, Right - X, Step, tone.Row, tone.Row);
-                    art.Text(g, m.Score, 900, Size, Middle - w / 2f, line, tone.Ink);
+                    int ink = MatchInk(tone.Ink, m.Lit ? tone.Row : tone.Bg);
+                    art.Text(g, m.Score, 900, Size, Middle - w / 2f, line, ink);
                     float one = Size, two = Size; string home = art.Fit(m.SayHome ?? m.Home, 700, ref one, side), away = art.Fit(m.SayAway ?? m.Away, 700, ref two, side);
-                    art.Text(g, home, 700, one, X + edge, line, tone.Ink);
-                    art.Text(g, away, 700, two, Right - edge - art.Measure(away, 700, two), line, tone.Ink);
+                    art.Text(g, home, 700, one, X + edge, line, ink);
+                    art.Text(g, away, 700, two, Right - edge - art.Measure(away, 700, two), line, ink);
                 }
             }
             internal override Part[] Parts(BoardArt art, Tone tone)

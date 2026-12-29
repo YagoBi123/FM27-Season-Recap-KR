@@ -32,9 +32,11 @@ namespace SeasonReview
         private sealed class CastEye : ICastEye
         {
             internal CastFeed Feed; internal bool Live = true;   // Live: the camera shows the play the places are of (not a replay)
-            public bool Ready => Live && Feed.Ready;
+            internal bool Ground;   // Ground: what is drawn are places of the pitch, which stay where they are in a replay as well
+            public bool Ready => Ground ? Feed.Laid : Live && Feed.Ready;
             public bool Spot(double x, double y, double high, out float sx, out float sy) { bool ok = Feed.Spot(x, y, high, out var at); sx = at.x; sy = at.y; return ok; }
             public bool Man(int side, int no, out double x, out double y) { x = y = 0; return Live && Feed.Now(side, no, out x, out y); }
+            public void Crowd(List<(double X, double Y)> into) { if (Live && Feed.Ring.Back(0) is { } l) for (int i = 0; i < l.Men; i++) into.Add((l.X[i], l.Y[i])); }
         }
 
         private readonly CastFeed _castFeed = new();
@@ -48,19 +50,20 @@ namespace SeasonReview
         private readonly List<Texture2D> _castOwned = new();
         private Task<List<(string Key, ArtworkPixels Pixels)>> _castDecode;
         private CastStore.Show _castDecoding, _castShow;   // _castShow: what the lead was made of
+        private CastStore.Show _castDuelFaceOf; private long _castDuelFaceNext; private bool _castDuelFaceTold;
         private string _castSet, _castMatch;
         private HashSet<string> _castPick = new();   // switched on by the user
         private readonly HashSet<string> _castOn = new();   // of these, what may still come now (cast-amount-v1); what is only counted along goes by _castPick
         private string _castCaps, _castLess; private int _castTrimmed = -1;
         private bool _castAny, _castGrassOn, _castBroken, _castStill, _castXiDone, _castFlipShown, _castGoalHid, _castScorerHid;
-        private DateTime _castGrassSince, _castNextSet, _castNextLook, _castAt, _castGrassFree, _castNextPath, _castGoalGone;
+        private DateTime _castGrassSince, _castGrassAt, _castNextSet, _castNextLook, _castAt, _castGrassFree, _castNextPath, _castGoalGone;
         private int _castDirs, _castRings, _castTags, _castErrors, _castLogs;
         private readonly HashSet<string> _castSaid = new();
         private long _castTicks; private int _castFrames;
         private Func<int, int?> _castLane;
         private LiveMatch.Detail _castDetail;
         // the goal that is told now
-        private long _castGoalKey = -1; private int _castGoalKick; private bool _castGoalOurs, _castFilmDone, _castPathDone;
+        private long _castGoalKey = -1; private int _castGoalKick, _castGoalSum; private bool _castGoalOurs, _castFilmDone, _castPathDone;
         private CastFilm _castFilm; private CastGoal _castPath;
         // cast-tactic-v1: what has changed in the two teams, told at the next fitting moment
         private readonly CastPlay.ShapeWatch _castTheirShape = new(), _castOurShape = new(); private readonly CastPlay.AfterWatch _castAfterWatch = new(); private readonly FlowBook _castFlow = new();
@@ -105,17 +108,18 @@ namespace SeasonReview
                 if (look && CastStore.TakeLost() is { } lost && _castWhys++ < 30) Plugin.L.LogInfo("[cast] " + lost);
                 if (look && _castGrassOn) NoteCastPlay(now, m);
                 if (look && _castDuelTold == 0) NoteCastDuel(m);
-                if (look && !CastOnGrass(m)) _castGrassSince = now;
+                if (look) { if (CastOnGrass(m)) _castGrassAt = now; else _castGrassSince = now; }
                 if (StepCastSample(now)) return;
                 // They kick off, or FM's page of the break comes up under a card of the match: it goes out softly.
                 bool gone = _cast is CastDuel ? !CastBefore(m) : _cast is not (null or CastRace or CastBoard or { Break: true }) && (CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period));
                 if (gone && _castAt > now.AddSeconds(CastScene.Leave - _cast.Length)) _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
                 bool away = IsInFmMomentShowing || _open || _pkVisible || BarUp || R3KickHold() && _cast is not (CastXi or CastDuel);
                 if (_cast != null && (away || IsInFmGoalShowing && _cast is not (CastBoard or CastLead { WithGoal: true }) || !IsInFmGoalShowing && _cast is CastBoard or CastLead { WithGoal: true })) CutCast(now);
-                if (_cast is { Grass: true } && !CastOnGrass(m)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
+                if (_cast is { Follows: true } && !CastOnGrass(m) && (LiveHub.Grass == 0 || (now - _castGrassAt).TotalSeconds > 1)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
                 if (look && chat) { if (CastOver(m) || GoalReplay || PkUp || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
                 if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
-                if (_cast == null && look && !away) PickCast(now, m);
+                if (look) ReadCastGrass(now); MindSlow();
+                if (_cast == null && look && !away && !TryCastGrass(now, m)) PickCast(now, m);
                 if (look) SeatCastPath();
                 if (_cast != null) StepCast(now);
             }
@@ -191,16 +195,18 @@ namespace SeasonReview
         private void CutCast(DateTime now)
         {
             if (_castLeaving) return;   // it is on its way out already
-            bool early = (now - _castAt).TotalSeconds < _cast.Length * .6 && !IsInFmGoalShowing;
+            bool check = VarOn || _igMode == IgMode.Check;   // ov-order-v1: a check ends none of it
+            bool early = (now - _castAt).TotalSeconds < _cast.Length * .6 && (!IsInFmGoalShowing || check);
+            if (check && _cast is CastFilm && (now - _castAt).TotalSeconds < 2.5) _castFilmDone = false;
             if (early && _cast is CastXi) _castXiDone = false;
             if (early && _castShow != null) CastStore.Again(_castShow);
-            if (_open || _cast.Grass || (now - _castAt).TotalSeconds < .2) { DropCast(); return; }   // hardly there yet: nothing to fade
+            if (_open || _cast.Follows || (now - _castAt).TotalSeconds < .2) { DropCast(); return; }   // hardly there yet: nothing to fade
             _castLeaving = true; _castStill = false;   // soft-v1: out the way it goes at its own end, not within one frame
             var end = now.AddSeconds(CastScene.Leave - _cast.Length); if (_castAt > end) _castAt = end;
         }
 
         // They start only while the match is on the pitch. The others belong to the breaks.
-        private static bool CastNeedsGrass(string kind) => kind is not ("duel" or "race" or "board" or "path");   // path: one small card, so it may end over the board of figures
+        private static bool CastNeedsGrass(string kind) => kind is not ("duel" or "race" or "board" or "path");   // path: it bears a blink of the flags, see StepCast
         /// <summary>FM shows the pitch, not its board of figures between two clips: the flags read a few times a second, or the last full read when they are old.</summary>
         private static bool CastOnGrass(LiveMatch.Detail m)
         {
@@ -234,12 +240,13 @@ namespace SeasonReview
 
         private void LeaveCastMatch()
         {
-            HideInFmCast("match over");
-            _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null; _castLogs = _castWhys = 0;   // each match has its own lines in the log
+            HideInFmCast("match over"); SayCastCount();
+            SlowPlay.Clock.Reset(); _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null; _castLogs = _castWhys = 0;   // each match has its own lines in the log
             _castDirs = _castRings = _castTags = 0; _castXiDone = _castFlipShown = false; _castSaid.Clear(); _castGrassFree = default;
             _castTheirShape.Clear(); _castOurShape.Clear(); _castAfterWatch.Clear(); _castTurn = null; _castAfter = null; _castChanges = null; _castTurns = _castAfters = 0; _castTacOpen = false; _castTacticFree = default;
             _castDuelTold = 0; _castReady = 0; _castKept = false; _castPen = null; _castPenMinute = -9;
             ClearCastPlay();
+            _castWaits = 0; if (_castTried == null) _castGrassSet = null;   // a finished test starts again with the next match
             _castFeed.Reset();   // what the page sent stays: the match can be out of sight for a moment on the way to the pitch (CastStore.Keep)
         }
 
@@ -249,7 +256,7 @@ namespace SeasonReview
             DropCast();
             var v = _castView; _castView = null;
             if (v == null) return;
-            _castGrab = null; _castTap = null;
+            _castGrab = null; _castTap = null; DropSheet();
             if (v.Canvas != null) Try(() => v.Canvas.generateVisualContent = null);
             try { if (v.Host != null) UnityEngine.Object.Destroy(v.Host); } catch (Exception) { }
             try { if (v.Own != null) UnityEngine.Object.Destroy(v.Own); } catch (Exception) { }
@@ -265,7 +272,7 @@ namespace SeasonReview
                 _castLogs++;
                 Plugin.L.LogInfo(FormattableString.Invariant($"[cast] {_cast.Kind} · {(DateTime.UtcNow - _castAt).TotalSeconds:0.0} of {_cast.Length:0.0} s · {_castFrames} frames · {_castTicks * 1000d / System.Diagnostics.Stopwatch.Frequency / _castFrames:0.000} ms each, {_castTicks * 1000d / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _castUp):0.000} over all {_castUp} · camera {_castEye.Ready == true} · grass {LiveHub.Grass} · clip left {_castFeed.ClipLeft():0.0} s"));
             }
-            LetCastGo();
+            LetCastGo(); LiftCast();
             _cast = null; _castLeaving = false; _castDecoding = null; _castShow = null; _castTicks = 0; _castFrames = _castUp = 0;
             if (_castView != null) SetScorerDisplay(_castView.Root, false);
             _castPictures.Clear();
@@ -276,7 +283,7 @@ namespace SeasonReview
         // ---- what the match says ----
 
         private int? CastLaneOf(int no) => CastMan(no) is { } man ? CastMath.LaneOf(CastPlace(man)) : null;
-        private static string CastPlace(LiveMatch.Man man) => man.x != null && man.x.TryGetValue("Position", out double at) && at > 0 ? PpMatchPos((int)at) : null;
+        private static string CastPlace(LiveMatch.Man man) => man.x != null && man.x.TryGetValue("Position", out double at) && at > 0 && PpMatchPos((int)at) is { } place ? CastMath.PairSide(place, (int)at) : null;
         private List<LiveMatch.Man> CastOurs => _castDetail == null ? null : _castDetail.mineHome ? _castDetail.hMen : _castDetail.aMen;
         private LiveMatch.Man CastMan(int no) { if (CastOurs is { } men) foreach (var man in men) if (man?.no == no) return man; return null; }
         private static bool CastPlays(LiveMatch.Man man) => man?.no is > 0 && man.gone != true && man.off == null && man.red != true;
@@ -296,7 +303,7 @@ namespace SeasonReview
             {
                 if (_castGoalKey != LabGoalKey)
                 {
-                    _castGoalKey = LabGoalKey; _castGoalOurs = !_igTheirs; _castGoalKick = KickWatch.Last; _castNextPath = now.AddSeconds(.5);
+                    _castGoalKey = LabGoalKey; _castGoalSum = _igHs + _igAs; _castGoalOurs = !_igTheirs; _castGoalKick = KickWatch.Last; _castNextPath = now.AddSeconds(.5);
                     _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; _castFilmDone = _castPathDone = _castPathSaid = false; _castPathWhy = "never looked"; _castFilmStay.Start(-1, -1); CastStore.DropGoal(4000);
                     if (_cast is CastLead old) old.WithGoal = false;   // the ranking of the goal before
                 }
@@ -325,7 +332,8 @@ namespace SeasonReview
                 }
                 if (_goalPair is { Scorer.Name.Length: > 0 } g && _castGoalOurs && !g.Theirs) _castFilm = MakeCastFilm(g);
             }
-            else if (IsInFmGoalShowing) { _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; CastStore.DropGoal(); if (_cast is CastLead old) old.WithGoal = false; }   // looked at again, or taken back
+            else if (IsInFmGoalShowing && _igMode == IgMode.Check) { if (_castGoalKey == LabGoalKey) _castGoalGone = now; }   // ov-order-v1 (PC 12-28 Fulham 15' and 45'): only being looked at: when the goal stands, the film, the way and the ranking still come
+            else if (IsInFmGoalShowing) { _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; CastStore.DropGoal(); if (_cast is CastLead old) old.WithGoal = false; }   // taken back
         }
 
         private CastFilm MakeCastFilm(GoalPair g)
@@ -336,12 +344,15 @@ namespace SeasonReview
             {
                 Name = CastName(g.Scorer.Name), OursHome = _castDetail.mineHome,
                 Over = min.Length > 0 && season.Length > 0 ? min + "′  " + season : min.Length > 0 ? min + "′" : season,
-                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? "도움 " + CastName(helper) : "",
+                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? BarSay("도움 ", "Assist ") + CastName(helper) : "",
                 Hs = ScoreText(GoalShownHs), As = ScoreText(GoalShownAs),
             };
         }
 
         // ---- who is on now ----
+
+        private const double FilmWaits = 5;   // ov-order-v1: after three of our goals on 12-28 the pitch came back 2.5 to 4 s after the GOAL
+        private const double FilmWaitsReplay = 11;   // PC 12-28 23:32, a goal that stood after a check: FM was still going to its replay and the pitch came back 6 to 8 s after our plate. Not without a replay: then it is the next moment of the match
 
         private void PickCast(DateTime now, LiveMatch.Detail m)
         {
@@ -356,30 +367,42 @@ namespace SeasonReview
                 }
                 return;
             }
+            // ov-order-v1: nothing of the goal while FM still looks at it, also between our plate and the one of the check; and nothing at all when FM's score has gone down again.
+            if (_castGoalKey >= 0 && (now - _castGoalGone).TotalSeconds < 12)
+            {
+                if (VarOn || OffShown) { _castGoalGone = now; return; }
+                if (LiveMatch.CardNow is { } score && Whole(score.Hs) is >= 0 and var sh && Whole(score.As) is >= 0 and var sa && sh + sa < _castGoalSum) { _castFilm = null; _castPath = null; _castPathWay = null; _castGoalScene = null; _castGoalRun = null; _castFilmDone = _castPathDone = _castPathSaid = true; }
+            }
             bool half = IsHalfTimePeriod(m.period), over = CastOver(m) || IsFullTimePeriod(m.period), play = !half && !over, replay = GoalReplay;
             // The goal goes on: the film picture, then the way it came. Play that starts again ends both.
-            if (_castGoalKey >= 0 && (now - _castGoalGone).TotalSeconds < 12 && KickWatch.Last == _castGoalKick && play)
+            if (_castGoalKey >= 0 && (now - _castGoalGone).TotalSeconds < (_castPath != null ? 30 : 12) && KickWatch.Last == _castGoalKick && play)
             {
                 // The plate goes just as FM cuts to the replay: the pitch is only back for part of a second then (PC 12-27: Fry, 30'; 0.8 of the 1 s asked for), or the clip of the goal is in its last part of a second and the celebration follows (Millar, 41'). Look again for a moment.
-                if (!_castFilmDone && _castFilm != null && _castOn.Contains("film") && !CastLasts(2, now) && (now - _castGoalGone).TotalSeconds < 2.5) return;
+                // Also when the clip has seconds left but FM is between two pictures (PC 12-29: Haaland 1', the pitch away for 0.0 s as a check began): that lost the film at once.
+                if (!_castFilmDone && _castFilm != null && _castOn.Contains("film") && !(CastOnGrass(m) && CastLasts(2, now)) && (now - _castGoalGone).TotalSeconds < (replay ? FilmWaitsReplay : FilmWaits)) return;
                 if (!_castFilmDone) { _castFilmDone = true; if (_castFilm != null && _castOn.Contains("film") && CastOnGrass(m) && CastLasts(2, now)) { CastCrests(m, out _castFilm.Home, out _castFilm.Away); StartCast(_castFilm, now); return; } CastStayed("film", _castFilm != null, now, m); }
-                // path-grass-v1 (PC 12-28 09:3x): it came up after FM had gone to its board of figures and lay on 경기 모멘텀. It may end over the board, but it starts on the pitch only; the 12 s go on.
-                if (!_castPathSaid && CastOnGrass(m)) { _castPathSaid = _castPathDone = true; bool way = _castPathWay != null; _castPath = MakeCastGoal(m); if (_castPath != null) { StartCast(_castPath, now); return; } CastStayed("path", way, now, m); }
+                if (!_castPathSaid && CastOnGrass(m)) { _castPathSaid = _castPathDone = true; bool way = _castPathWay != null; _castPath = MakeCastGoal(m); _castPathBy = now.AddSeconds(4); if (_castPath == null) CastStayed("path", way, now, m); }
+                // grass-cast-v1: on the pitch as soon as the camera looks there (the replay, or the way back to the middle); after four seconds as a card.
+                // path-grass-v1: over FM's board of figures it hides one of its boxes (PC 12-28): it waits for the pitch, and is dropped with the kick-off.
+                if (_castPath != null) { if (!CastOnGrass(m)) return; if (now < _castPathBy && CastLays(_castPath) && !CastFits(_castPath, now, out _)) return; var told = _castPath; _castPath = null; StartCast(told, now); return; }
             }
             if (_castPen != null && play) { if (MakeCastPen(m) is { } pen) { _castPenShown = now; StartCast(pen, now); } _castPen = null; return; }
             bool calm = Calm(now, CalmGap);   // calm-v1
             if (CastStore.Count > 0 && CastStore.Take(s => { string held = CastHeld(s, now, m, half, over); if (held != null) s.Held = held; return held == null; }) is { } show) { StartCastShow(show, now, m); return; }
+            if (play && !half && !replay && CastCrossDue(now, m) is { } crosses) { StartCast(crosses, now); return; }
             if (half && MakeCastHalf(now) is { } best) { StartCast(best, now); return; }
             if (!play || replay || !CastOnGrass(m)) return;
             int minute = FirstMinuteNumber(m.time ?? "");
             if (minute >= 1 && Calm(now, CalmShort) && MakeCastLive(now, m, minute) is { } live) { StartCast(live, now); return; }
-            if (calm && minute >= 3 && MakeCastTactic(now, m, minute) is { } tactic) { StartCast(tactic, now); _castTacticFree = now.AddSeconds(tactic.Length + CastTacticGap); return; }
+            // on the pitch it covers nothing, so 25 seconds of calm are enough there; a card waits for the whole minute, as calm-v1 has it
+            if ((calm || !_castCards && _castFeed.Laid && Calm(now, CalmShort)) && minute >= 3 && MakeCastTactic(now, m, minute, calm) is { } tactic) { StartCast(tactic, now); _castTacticFree = now.AddSeconds(tactic.Length + (tactic.Turf != null ? CalmShort : CastTacticGap)); return; }
             if (!_castGrassOn) return;
             if (!_castXiDone && _castOn.Contains("xi"))
             {
                 uint since = unchecked((uint)(Environment.TickCount - KickWatch.Last));
-                bool kicked = KickWatch.Last != 0 && since is > 2000 and < 200000 && CastLasts(5, now, 6);   // never in the few seconds FM gives a kick-off
-                if (minute > 2) _castXiDone = true;
+                // ov-order-v1 (12-28: it came in 3 of 7 matches): FM often shows no clip of five seconds in the first two minutes, so it may still come up to the 12th, then like the other calm ones.
+                bool kicked = KickWatch.Last != 0 && since is > 2000 and < 900000 && CastLasts(5, now, 6) && (minute <= 2 || Calm(now, CalmShort));   // never in the few seconds FM gives a kick-off
+                if (minute > 12) _castXiDone = true;
                 else if (kicked) { _castXiDone = true; if (MakeCastXi() is { } xi) { StartCast(xi, now); return; } }
             }
             if (!calm || minute < 3 || !_castFeed.Moving || InFmStatsHeld || IsInFmScorerShowing || now < _castGrassFree || (now - _castGoalGone).TotalSeconds < 45) return;
@@ -400,7 +423,7 @@ namespace SeasonReview
         // goal have their moment. Seconds left for them; 0 = not now: a goal of theirs, too short, or the scorer card or the plate stands where they go. Then they come after it, as before.
         private double LeadLeft(DateTime now, LiveMatch.Detail m)
         {
-            if (!_castGoalOurs || _igMode != IgMode.Band || _igSteps != null || CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) || _goalPair is not { Theirs: false } g || g.Kind == GoalPair.GoalKind.Own) return 0;
+            if (!_castGoalOurs || _igMode is not (IgMode.Band or IgMode.Moment) || _igSteps != null || CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) || _goalPair is not { Theirs: false } g || g.Kind == GoalPair.GoalKind.Own) return 0;
             double age = (now - _igShownAt).TotalSeconds, left = GoalTotalNow() - age - .2;
             if (age < .9 || left < CastLead.Shortest || _igCard == null) return 0;
             float k = PpPanelScale(), u = Mathf.Min(Screen.width / k / CastWide, Screen.height / k / CastHigh);
@@ -489,15 +512,15 @@ namespace SeasonReview
             return all.Count == 11 ? all : null;
         }
 
-        private CastScene MakeCastTactic(DateTime now, LiveMatch.Detail m, int minute)
+        private CastScene MakeCastTactic(DateTime now, LiveMatch.Detail m, int minute, bool calm)
         {
             if (InFmStatsHeld || IsInFmScorerShowing || now < _castTacticFree || (now - _castGoalGone).TotalSeconds < 20) return null;
             string when = minute + "′"; bool lasts = CastLasts(2.5, now);
-            if (_castTurn is { } turn && lasts) { _castTurn = null; if (minute <= _castTurnBy && _castOn.Contains("turn")) { _castTurns++; return turn; } }
-            if (_castAfter is { } after && lasts) { _castAfter = null; if (minute <= _castAfterBy && _castOn.Contains("after")) { _castAfters++; return after; } }
+            if (calm && _castTurn is { } turn && lasts) { _castTurn = null; if (minute <= _castTurnBy && _castOn.Contains("turn")) { _castTurns++; return turn; } }
+            if (calm && _castAfter is { } after && lasts) { _castAfter = null; if (minute <= _castAfterBy && _castOn.Contains("after")) { _castAfters++; return after; } }
             if (_castFeed.Attack is var way && way == 0) return null;
             string Name(int no) => CastMan(no) is { } man ? CastName(man.name) : no + "번"; bool Once(string kind) => _castSaid.Add(kind + minute);   // a second look at the same scene tells nothing new
-            return MakeCastScene(m, way > 0, lasts, minute, when, Name, Once);
+            return MakeCastScene(m, way > 0, lasts, minute, when, Name, Once, scene => calm || CastLays(scene) && CastFits(scene, now, out _));
         }
 
         private CastDir MakeCastDir(LiveMatch.Detail m, int minute)
@@ -634,8 +657,30 @@ namespace SeasonReview
             });
         }
 
+        // duel-face-v1 (jacob 12-29 "저기 팀 선수안보이고"): the page asks for the photo of their man once, often before the packs have been searched for him.
+        // The number stands until it is found, then the photo takes its place. Two looks a second, only while the card is up.
+        private void SeekDuelFace(CastDuel duel)
+        {
+            if (duel.Foe != null || _castDecode != null || _castShow is not { Man: > 0, At: > 0 } s || _castDuelFaceOf == s && Environment.TickCount64 < _castDuelFaceNext) return;
+            if (_castDuelFaceOf != s) { _castDuelFaceOf = s; _castDuelFaceTold = false; }
+            _castDuelFaceNext = Environment.TickCount64 + 500;
+            var art = LiveHub.LastSeasonData?.Artwork; var image = art?.Face(s.Man);
+            if (image == null || ReferenceEquals(image, art.Kit)) image = LabFaces.Image(s.Man);
+            if (!_castDuelFaceTold && (image != null || LabFaces.Looked(s.Man))) { _castDuelFaceTold = true; Plugin.L.LogInfo("[cast] duel: photo of their man " + s.Man + (image != null ? " found" : " is in no pack")); }
+            if (image?.Contents == null) return;
+            _castDuelFaceNext = long.MaxValue;   // read once; what cannot be read stays a number
+            _castDecoding = s; LivePictureDecoder();
+            _castDecode = Task.Run(() =>   // System and Core only on this worker
+            {
+                var done = new List<(string, ArtworkPixels)>();
+                try { if (ArtworkPixels.Decode(image, 320) is { } p) done.Add(("o", p)); } catch (Exception) { }
+                return done;
+            });
+        }
+
         private void TakeCastPictures()
         {
+            if (_cast is CastDuel seeks && !_castLeaving) SeekDuelFace(seeks);
             if (_castDecode is not { IsCompleted: true } done) return;
             _castDecode = null;
             if (!done.IsCompletedSuccessfully || _castShow == null || _castShow != _castDecoding) return;
@@ -677,11 +722,15 @@ namespace SeasonReview
 
         private void StartCast(CastScene scene, DateTime now)
         {
-            LetCastGo();
+            LetCastGo(); LiftCast();
             if (!_castSample) { CastTimes(scene.Kind, true); _castShows++; TrimCastOn(); if (Array.IndexOf(CastSceneKinds, scene.Kind) >= 0 && scene is not CastGoal { Place: "path" } and not { Break: true }) _castScenesUp++; }
             scene.Enter = CastEnter.Of(CastStore.CompOf(_castMatch));   // cast-enter-v1
             _cast = scene; _castAt = _castStep = now; _castLeaving = false; _castStill = false; _castTicks = 0; _castFrames = 0;
             _castTone = CastToneNow();
+            if (!scene.Follows && scene is (CastLead or CastRace or CastFilm) && GoalKitNow() is { } kit)
+                _castTone.Broadcast(kit.Bg, kit.Cell, kit.Ink, kit.Quiet, kit.Gold,
+                    kit.Own ? kit.FootBg : kit.Pill, kit.Round, kit.Line);
+            LayCast(scene, now);
             _castView ??= BuildCast();
             SizeCast(_castView); SeatCastPath();
             SetScorerDisplay(_castView.Root, true); DimCast();
@@ -694,10 +743,10 @@ namespace SeasonReview
         // The scorer card may be folded, pulled elsewhere or opened while the way of the goal is up: looked at four times a second, only then.
         private void SeatCastPath()
         {
-            if (_cast is not CastGoal { Place: "path" } path || _castView is not { } v) return;
+            if (_cast is not CastGoal path || _castView is not { } v) return;
             var card = CastScorerArea(v); var was = _castGrip.Keep; _castGrip.Keep = card;
             if (was.X != card.X || was.Y != card.Y || was.W != card.W || was.H != card.H) _castStill = false;   // cast-one-v1: where the user put it, it gives way as well
-            if (path.Seat(card.X, card.Y, card.W, card.H, Screen.width / v.K / v.U, _castGrip.Zoom(path.Place))) _castStill = false;
+            if (path.Turf == null && path.Seat(card.X, card.Y, card.W, card.H, Screen.width / v.K / v.U, _castGrip.Zoom(path.Place))) _castStill = false;
         }
 
         // The scorer card with what is folded out of it, in units of CastInk; W 0 = none is up.
@@ -759,6 +808,21 @@ namespace SeasonReview
             var c = new CastTone { Deep = look.Deep, Main = look.Main, Text = look.Text, Accent = look.Accent, Dim = look.Dim, From = look.Goal.Deep, To = look.Goal.Main, On = look.Goal.Word };
             c.Us = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.hcol : m.acol, TryGetOurClubColor() ?? Pc(63, 134, 255))), c.Us);
             c.Them = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.acol : m.hcol, Pc(192, 80, 106))), c.Them);
+            // These cards belong to the information board. A shop set can have its own paper
+            // even when the separate goal treatment has no matching competition palette.
+            if (_cast is (CastDir or CastXi or SeasonReview.CastPlate or CastDuel or CastFlip or CastPen) && !_cast.Follows &&
+                FamilyLook("board") is { Concept: true } board && CompArt.Of(board.Id) == null && LookTone(board) is { } skin)
+            {
+                c.Deep = skin.Bg2;
+                c.Main = skin.Bg;
+                c.Text = skin.Ink;
+                c.Dim = skin.Soft;
+                c.Accent = skin.Big;
+                c.From = skin.Head >= 0 ? skin.Head : skin.Side2;
+                c.To = skin.Side3;
+                c.On = BoardArt.Contrast(skin.Tag, c.From) >= 4.5 ? skin.Tag
+                    : BoardArt.Contrast(0xffffff, c.From) >= 4.5 ? 0xffffff : 0;
+            }
             return c;
         }
 
@@ -792,17 +856,18 @@ namespace SeasonReview
                 _castFilmLook = now;
                 bool runs = _castFeed.ClipLeft(out int clip) >= 0; var ball = _castFeed.Ring.Back(0);
                 double x = ball == null ? 0 : ball.BallX - CastMath.Length / 2, y = ball == null ? 0 : ball.BallY - CastMath.Width / 2, spot = ball == null ? -1 : Math.Sqrt(x * x + y * y);
-                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""));
+                _castFilmWhy = CastOver(m) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period) ? "half-time or full time" : _castFilmStay.Look(passed, _pauseHold, GoalReplay, CastOnGrass(m), runs, clip, spot, FirstMinuteNumber(m.time ?? ""), Environment.TickCount64 - System.Threading.Volatile.Read(ref LiveHub.GrassAt) < 3000 ? LiveHub.Slice : -1);
             }
-            return (now - _castAt).TotalSeconds > _cast.Length - CastScene.Leave - .3f ? _castFilmWhy : null;   // his name can be read first
+            return (now - _castAt).TotalSeconds > 2.75 ? _castFilmWhy : null;   // his name can be read first
         }
 
         private void LeaveCastFilm(DateTime now, string why)
         {
+            if (_cast is CastFilm film) film.Large = (now - _castAt).TotalSeconds < CastFilm.Folds;
             _castLeaving = true; _castStill = false; _castAt = now.AddSeconds(CastScene.Leave - _cast.Length);
             _castGoalGone = now;   // the way of the goal may follow
             CastGrabs(false);
-            if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] film leaves after {_castFilmStay.Up:0.0} s: {why}"));
+            if (_castLogs < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[cast] film leaves after {_castFilmStay.Up:0.0} s: {why} · replay {GoalReplay} · pitch away (time/clock ahead){(_castFilmStay.Gaps is { Length: > 0 } g ? g : " never")}"));
         }
 
         /// <summary>How much longer than usual a moment of the match may wait, because the film picture stood in front of it.</summary>
@@ -819,19 +884,21 @@ namespace SeasonReview
             // pause-keep-v1: a graphic waits just before its way out while the match is stopped, and the score board as long as the GOAL under it
             float stay = scene.Length - CastScene.Leave - .3f;
             if (!MindCastMouse(v, scene, now)) return;
+            if (scene is CastGoal { Place: "path" } && !_castLeaving && (now - _castGrassAt).TotalSeconds is > 1.5 and < 60) { EndCast(now); t = (float)(now - _castAt).TotalSeconds; }
             if (scene is CastFilm && !_castLeaving && FilmOver(now) is { } why) { LeaveCastFilm(now, why); t = (float)(now - _castAt).TotalSeconds; }
             if (!_castLeaving && t > stay && stay > 0f && (scene is CastFilm || _pauseHold || now < _castHeld || scene is CastBoard && now < _hdGoal.Until)) { t = stay; _castAt = now.AddSeconds(-stay); }
             if (t >= scene.Length || v.Failed) { bool failed = v.Failed; DropCast(); if (failed) { _castBroken = ++_castPaintFaults >= 3; _castQuiet = now.AddSeconds(60); HideInFmCast(_castBroken ? "drawing failed three times, off until FM starts again" : "drawing failed, again in 60 s"); } return; }
             if (scene is CastBoard board) { string was = board.Name + board.When; NameCastBoard(board); if (was != board.Name + board.When) _castStill = false; }
             TakeCastPictures();
-            bool moves = scene.Grass || t < scene.Rest || t > scene.Length - CastScene.Leave;
+            bool moves = scene.Follows || t < scene.Rest && !scene.Holds(t) || t > scene.Length - CastScene.Leave;
             if (!moves && _castStill) return;
             _castStill = !moves;
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            _castEye.Live = !GoalReplay;
+            _castEye.Live = !GoalReplay; _castEye.Ground = scene.Turf != null;
             float w = Screen.width / v.K / v.U, h = Screen.height / v.K / v.U;
-            if (scene.Grass && !_castFeed.Aim(w, h)) _castEye.Live = false;
-            DrawCast(_castInk, scene, w, h, t);
+            if (scene.Follows && !_castFeed.Aim(w, h)) _castEye.Live = false;
+            if (scene.Turf != null && !MindGrass(scene, now)) return;
+            DrawCast(_castInk, scene, w, h, t); if (scene.Turf is { Deep: true } turf) LaySheet(turf);
             HoldCast(v, scene, w, h);
             PlaceCastPictures(v); PlaceInkWords(v, _castInk);
             v.Canvas.MarkDirtyRepaint();
@@ -858,10 +925,10 @@ namespace SeasonReview
                 // own-math-v1: the fields are written here, the engine's constructors are a native call each
                 var color = new Color { r = (s.Rgb >> 16 & 255) / 255f, g = (s.Rgb >> 8 & 255) / 255f, b = (s.Rgb & 255) / 255f, a = s.A };
                 p.BeginPath();
-                p.MoveTo(new Vector2 { x = ink.Points[s.From] * u, y = ink.Points[s.From + 1] * u });
-                for (int i = 1; i < s.Count; i++) p.LineTo(new Vector2 { x = ink.Points[s.From + i * 2] * u, y = ink.Points[s.From + i * 2 + 1] * u });
+                p.MoveTo(new Vector2 { x = ink.Points[s.From] * u, y = ink.Points[s.From + 1] * u }); int cut = 0;
+                for (int i = 1; i < s.Count; i++) if (cut < s.Cuts && ink.Breaks[s.CutFrom + cut] == i) { cut++; p.ClosePath(); p.MoveTo(new Vector2 { x = ink.Points[s.From + i * 2] * u, y = ink.Points[s.From + i * 2 + 1] * u }); } else p.LineTo(new Vector2 { x = ink.Points[s.From + i * 2] * u, y = ink.Points[s.From + i * 2 + 1] * u });
                 if (s.Closed) p.ClosePath();
-                if (s.Wide > 0f) { p.strokeColor = color; p.lineWidth = s.Wide * u; p.Stroke(); } else { p.fillColor = color; p.Fill(); }
+                if (s.Wide > 0f) { p.strokeColor = color; p.lineWidth = s.Wide * u; p.Stroke(); } else { p.fillColor = color; if (s.Cuts > 0) p.Fill(FillRule.OddEven); else p.Fill(); }
             }
         }
 
