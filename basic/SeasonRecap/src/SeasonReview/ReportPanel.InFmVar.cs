@@ -103,7 +103,11 @@ namespace SeasonReview
                 if (now == _varCap) return;
                 _varCap = now;
                 // void-now-v1 (PC match 3, 12-23): kind 6 came 2 s before the score went down. The page needs it to believe a lower score at once.
-                if (kind == 6) InFmPushStore.SetGoalOff(_varMatch);
+                if (kind == 6)
+                {
+                    DropWaitingCaption();
+                    InFmPushStore.SetGoalOff(_varMatch);
+                }
                 if (_varLogs++ < 60) Plugin.L.LogInfo(FormattableString.Invariant($"[var] caption: kind {kind} call {call} checking {_varWatch.On} listening {_varWatch.Listening(ms)}"));
             }
             catch (Exception e) { _varCapOff = true; Plugin.L.LogInfo("[var] caption not readable: " + e.GetType().Name); }

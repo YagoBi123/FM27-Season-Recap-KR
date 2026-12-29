@@ -140,6 +140,24 @@ namespace SeasonReview
 
     /// <summary>The colours of the look the user wears.</summary>
     internal sealed class CastTone { internal int Deep = 0x1c0b2e, Main = 0x26103c, Text = 0xffffff, Accent = 0xff7fa6, Dim = 0xdccfe8, From = 0x8a2ba6, To = 0xff4d82, On = 0xffffff, Us = 0x3f86ff, Them = 0xc0506a;
+        // A snapshot of the scorer kit, taken once when the scene opens.
+        internal bool Bound;
+        internal float Radius = 9;
+        internal int Stroke = -1, Row, RowInk;
+        internal static int Readable(int ink, int paper)
+        {
+            if (CastInk.Contrast(ink, paper) >= 4.5) return ink;
+            if (CastInk.Contrast(0x14101c, paper) >= 4.5) return 0x14101c;
+            return CastInk.Contrast(0xffffff, paper) >= 4.5 ? 0xffffff : 0;
+        }
+        internal void Broadcast(int paper, int cell, int ink, int dim, int accent, int band, float radius, int outline)
+        {
+            Bound = true; Radius = Math.Clamp(radius, 0f, 14f); Stroke = outline;
+            Deep = Main = paper; Text = Readable(ink, paper); Dim = Readable(dim, paper);
+            Accent = Readable(accent, paper); From = To = band; On = Readable(ink, band);
+            Row = CastInk.Contrast(paper, cell) > 1.18 ? cell : CastInk.Mix(paper, Accent, .17f);
+            RowInk = Readable(ink, Row);
+        }
         // pale-card-v1 (jacob 12-29 "글씨너무안보여"): yellow, light blue and white words were made for dark cards; on the paper of the league looks they take a colour of that look.
         internal bool Pale => CastInk.Light(CastInk.Mix(Deep, Main, .5f)) > .35;
         internal int Warm => Pale ? Accent : 0xffc94d;

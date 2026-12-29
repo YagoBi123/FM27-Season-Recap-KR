@@ -190,6 +190,468 @@
     out.next = again(function (g) { return g.t >= 80; }) ? '막판에 또 실점했어요. 체력 훈련을 넣어 봐요.' : again(function (g) { return g.t <= 15; }) ? '초반에 또 실점했어요. 시작 전에 수비 자리부터 맞춰요.' : ts >= 2 && how && /코너|세트|프리킥|corner|set/i.test(how.k) ? '우리 실점은 ' + how.k + '에서 가장 많아요. 세트피스 수비를 훈련해요.' : sh >= 12 && so * 4 <= sh ? '많이 찼는데 골문으로 잘 안 갔어요. 마무리 훈련을 넣어 봐요.' : yel >= 3 ? '경고가 많았어요. 다음 경기는 태클을 약하게 두고 시작해요.' : ts >= 3 ? '골을 많이 내줬어요. 수비 간격부터 다시 맞춰요.' : '';
     return out.good || out.bad || out.next ? out : null;
   }
+  // 답 7. 누계는 경기 기록을 읽는 창에 한 벌만 둔다. 채팅 전용 창은 확정된 한 건만 읽는다.
+  Y.said7 = (function () {
+    const reader = typeof location !== 'undefined' && /[?&](overlay|mini)=1/.test(location.search) && !Y._feed;
+    const channel = 'yagobi.fcfeed.said7';
+    let S, remote;
+    const name = s => typeof s === 'string' ? (Y.cleanName ? Y.cleanName(s) : s).trim() : '';
+    const short = s => Y.lastName ? Y.lastName(s) : s.split(/\s+/).pop();
+    const key = m => [m.date, m.home, m.away, m.gcRun || ''].join('|');
+    function value(x, whole = true) {
+      if (typeof x !== 'number' && (typeof x !== 'string' || !/^\d+(\.\d+)?$/.test(x.trim()))) return null;
+      return Number.isFinite(+x) && +x >= 0 && (!whole || Number.isSafeInteger(+x)) ? +x : null;
+    }
+    function half(m) {
+      const p = String(m.period || '').trim();
+      if (/^(KickOff|FirstHalf|1st\s*half|전반)$/i.test(p)) return 1;
+      if (/^(HalfTime|HT|하프타임)$/i.test(p)) return 0;
+      if (/^(SecondHalf|2nd\s*half|후반)$/i.test(p)) return 2;
+      return -1;
+    }
+    function notify(id) {
+      for (const mod of [Y.chatLive, Y.mods.fanchat]) {
+        try { if (mod && mod.retract7) mod.retract7(id); } catch (err) { if (Y.diag) Y.diag('said7', err); }
+      }
+    }
+    // 채팅 선도 창이 바뀌어도 이미 쓴 한 줄을 다시 올리지 않는다. 분별 기록은 저장하지 않는다.
+    function publish() {
+      try {
+        if (!S || !S.line) localStorage.removeItem(channel);
+        else localStorage.setItem(channel, JSON.stringify({ key:S.key, line:S.line, at:Date.now() }));
+      } catch (_) {}
+    }
+    function read(m) {
+      let next = null;
+      try { next = JSON.parse(localStorage.getItem(channel)); } catch (_) {}
+      if (!m || !next || !next.line || next.key !== key(m)) next = null;
+      if (remote && !next && m && key(m) === remote.key) notify(remote.line.id);
+      remote = next;
+    }
+    function retract() {
+      if (!S) return;
+      S.card = S.jump = S.fired = null;
+      S.subs.clear();
+      if (S.line) {
+        const id = S.line.id;
+        S.line = null;
+        delete S.ok[id];
+        publish();
+        notify(id);
+      }
+    }
+    function cancel(m) {
+      if (S && m && S.key === key(m)) {
+        retract();
+        S.points.clear();
+        S.block = true;
+      }
+    }
+    function offer(id, q, fields) {
+      if (S.used[id] || S.alert === q.h + ':' + q.t) return;
+      S.used[id] = S.ok[id] = true;
+      S.line = Object.assign({ id, min:q.t, us:q.u, ts:q.v, half:q.h }, fields);
+      S.coach = S.chat = false;
+      publish();
+    }
+    function show(key, id, fields) {
+      if (S.used[id] || S.alert === S.prev.h + ':' + S.prev.t) return;
+      S.used[id] = true;
+      S.card = Object.assign({ key, id, min:S.prev.t }, fields);
+    }
+    // IncOf는 사건이 없는 쪽에 null을 준다. 득점 수와 일치하는 공식 분만 사용한다.
+    function events(m, mh, q) {
+      const goals = [], flags = new Set(), sent = new Set(), hurt = new Set();
+      let complete = true, voids = 0;
+      for (const home of [true, false]) {
+        const us = home === mh, list = home ? m.hInc : m.aInc;
+        let n = 0;
+        for (const i of list || []) {
+          if (!i) continue;
+          const type = String(i.type), who = name(i.p), k = Y.mcIncKind(type);
+          const mt = /^(\d+)(?:\s*\+\s*(\d+))?/.exec(String(i.time || '').trim());
+          const t = mt && +mt[1], extra = mt && +mt[2] || 0;
+          if (type === '41' || /disallow|cancel|취소/i.test(type)) { voids++; continue; }
+          if (k === 'goal' || k === 'og') {
+            if (!t || t > q.t || (q.h === 1 && t + extra > q.t)) complete = false;
+            n++;
+            goals.push({ us, t, at:t + extra / 100, g:who, a:k === 'goal' ? name(i.p2) : '' });
+          } else if (k === 'yellow' || k === 'red' || type === '6' || /injur|부상/i.test(type)) {
+            if (t && t > q.t) continue;
+            flags.add([us, type, who, i.time].join('|'));
+            if (k === 'red') sent.add(us + who);
+            else if (k !== 'yellow') hurt.add(us + who);
+          }
+        }
+        if (n !== (us ? q.u : q.v)) complete = false;
+        for (const p of (home ? m.hMen : m.aMen) || []) {
+          if (!p) continue;
+          if (p.red || p.yellow || p.inj) flags.add([us, p.name, !!p.red, !!p.yellow, !!p.inj].join('|'));
+        }
+      }
+      goals.sort((a,b) => a.at - b.at);
+      return { goals, flags, sent, hurt, complete, voids };
+    }
+    // 남은 벤치는 별도 목록이다. 최초 선발 명단과 교체로 들어온 사람만 참가자로 센다.
+    function lineup(men, us, q, e) {
+      const xi = us ? 'ours' : 'theirs', list = new Map(), counts = new Map();
+      if (!Array.isArray(men)) return null;
+      for (const p of men) {
+        const n = name(p && p.name);
+        if (!n || list.has(n) || typeof p.red !== 'boolean') return null;
+        if (p.on != null && (value(p.on) == null || +p.on > q.t) || p.off != null && value(p.off) == null) return null;
+        list.set(n, p);
+        counts.set(short(n), (counts.get(short(n)) || 0) + 1);
+      }
+      if (!S[xi] && q.h === 1) {
+        const starters = [...list].filter(([,p]) => !+p.on).map(([n]) => n);
+        if (starters.length === 11) S[xi] = new Set(starters);
+      }
+      if (!S[xi] || [...S[xi]].some(n => !list.has(n))) return null;
+      let active = 0, reds = 0;
+      const live = new Set();
+      for (const [n,p] of list) {
+        if (S[xi].has(n) === (+p.on > 0)) return null;
+        if (p.red || e.sent.has(us + n)) { reds++; continue; }
+        if (p.off != null || p.gone || p._mtOff) continue;
+        active++;
+        if (counts.get(short(n)) === 1 && !p.inj && !e.hurt.has(us + n)) live.add(n);
+      }
+      return active + reds === 11 ? { list, live } : null;
+    }
+    function shooting(team, total) {
+      if (!team) return null;
+      const shots = new Map();
+      let sum = 0;
+      for (const [n,p] of team.list) {
+        const x = value(p.shots);
+        if (x == null) return null;
+        shots.set(n, x);
+        sum += x;
+      }
+      return sum === total ? shots : null;
+    }
+    function goalsNow(q, e, team) {
+      const list = e.goals, last = list[list.length - 1], own = list.filter(g => g.us);
+      if (S.line && S.line.id === '01' && (S.pair !== JSON.stringify(own.slice(0,2)) || !team ||
+          !team.live.has(own[1].g) || !team.live.has(own[1].a))) retract();
+      const jump = S.jump;
+      if (!jump || !last || !last.us || q.t - jump.t > 1 || last.t < jump.t - 1 || jump.h !== q.h ||
+          list.some((g,i) => i && g.at === list[i-1].at)) return;
+      if (q.u === 2 && q.v <= 1 && jump.t >= 12 && jump.t <= 84 && team) {
+        const f = own[0], b = own[1];
+        if (b.t < 12 || b.t > 84) return;
+        if ([b.g,b.a].some(n => !team.live.has(n) || +team.list.get(n).on > f.t)) return;
+        if (!f.a || !b.a || f.g === f.a || b.g !== f.a || b.a !== f.g) return;
+        const pair = { g:short(b.g), a:short(b.a) };
+        S.pair = JSON.stringify(own);
+        offer('01', q, pair);
+        show('pair', 'pair', { ...pair, first:f.t, firstExtra:Math.round((f.at - f.t) * 100), second:b.t });
+      }
+      if (q.h === 2 && jump.t >= 50 && jump.t <= 88 && last.t >= 50 && last.t <= 88 && q.u === 2 && q.v === 2 &&
+          list.every((g,i) => g.us === (i % 2 === 1)) &&
+          S.trail.join('|') === '0-1|1-1|1-2|2-2') offer('05', q);
+    }
+    function four(q, team, goals) {
+      const old = S.points.get(q.t - 15);
+      if (!old || !old.by || !q.by || S.fired !== q.t || q.sh - old.sh !== 4 ||
+          q.u !== old.u || q.v !== old.v || q.v < q.u || q.v > q.u + 1 ||
+          !(q.h === 1 ? q.t >= 20 && q.t <= 42 : q.t >= 61 && q.t <= 80) ||
+          goals.some(g => g.t > q.t - 15)) return;
+      for (const n of team.live) {
+        const start = old.by.has(n) ? old.by.get(n) : +team.list.get(n).on > old.t ? 0 : null;
+        if (start != null && q.by.get(n) - start === 4) offer('02', q, { p:short(n) });
+      }
+    }
+    function substitute(q, opp, goals) {
+      if (q.h !== 2 || !opp || q.u !== q.v + 1) { S.subs.clear(); return; }
+      for (const [n,p] of opp.list) {
+        const t = +p.on, shots = value(p.onTarget), r = S.subs.get(n);
+        if (!(t >= 46 && t <= 75 && t <= q.t && q.t <= t + 8) || shots == null ||
+            !opp.live.has(n) || S.first.has(n) || goals.some(g => g.t >= t) ||
+            r && (r.on !== t || shots < r.shots)) {
+          S.subs.delete(n);
+          continue;
+        }
+        if (t === q.t) {
+          if (shots !== 0) { S.badSub.add(n); S.subs.delete(n); }
+          if (!S.badSub.has(n)) S.subs.set(n, { on:t, shots });
+        } else if (r) {
+          if (shots === 2 && r.shots < 2) offer('03', q, { p:short(n) });
+          r.shots = shots;
+        }
+      }
+    }
+    function possession(q) {
+      const start = S.points.get(q.t - 10);
+      if (!(q.h === 1 ? q.t >= 25 && q.t <= 42 : q.t >= 56 && q.t <= 75) ||
+          q.u || q.v || !(q.pos >= 60 && q.pos <= 100) || !start ||
+          [q.pass,q.sh,q.other,start.pass,start.sh,start.other].includes(null)) return;
+      const passes = q.pass - start.pass, shots = q.other - start.other;
+      if (passes < 60 || q.sh !== start.sh || shots < 2) return;
+      offer('09', q);
+      show('last10', 'last10-' + q.h, { passes, shots });
+    }
+    function perShot(q) {
+      if (q.t !== (q.h === 1 ? 30 : 65) || !(q.x > 0 && q.y > 0) ||
+          Math.min(q.sh, q.other) < 5 || Math.abs(q.sh - q.other) < 3) return;
+      const us = q.x / q.sh, them = q.y / q.other, side = q.sh < q.other ? 1 : -1;
+      const hi = side === 1 ? us : them, lo = side === 1 ? them : us;
+      const eps = Number.EPSILON * Math.max(hi,lo);
+      if (hi + eps < lo * 2 || hi - lo + eps < 0.06 || S.edge === side || S.used['xps-' + q.t]) return;
+      if (S.card && S.card.min === q.t && S.card.key !== 'xps') return;
+      S.edge = side;
+      show('xps', 'xps-' + q.t, { us, them });
+    }
+    function tick(d) {
+      const m = d && d.liveMatch && d.liveMatch.match;
+      // 비서와 채팅, 방송, 정보판이 같은 입력을 읽어도 한 번만 처리한다.
+      if (reader) { read(m && m.live && !m.done ? m : null); return; }
+      if (!m || !m.live || m.done || /full.?time|^FT$|shootout|extra.?time|종료|연장/i.test(m.period)) {
+        if (S) { S = null; publish(); }
+        return;
+      }
+      if (m.replay === true || m.replay === 'True') return;
+      const mh = m.mineHome, h = half(m), t = value(Y.mcMinute(m));
+      if (typeof mh !== 'boolean' || !m.home || !m.away || !m.date || d.club && name(mh ? m.home : m.away) !== name(d.club)) {
+        if (S) retract();
+        return;
+      }
+      const id = key(m), a = (mh ? m.hStats : m.aStats) || {}, b = (mh ? m.aStats : m.hStats) || {};
+      const q = { t, h, u:value(mh ? m.hs : m.as), v:value(mh ? m.as : m.hs), sh:value(a.TotalShots),
+        other:value(b.TotalShots), pass:value(a.PassAttempts), pos:value(a.TotalPossession,false),
+        x:value(a.ExpectedGoals,false), y:value(b.ExpectedGoals,false) };
+      if (!S || S.key !== id || S.career !== d.career) {
+        S = { key:id, career:d.career, points:new Map(), subs:new Map(), badSub:new Set(), first:new Set(),
+          used:{}, ok:{}, trail:[], joined:false };
+        publish();
+      }
+      if (!S.joined) {
+        if (h !== 1 || t == null || t > 1 || q.u !== 0 || q.v !== 0) return;
+        S.joined = true;
+      }
+      if (d.version != null && S.version === d.version && S.match === m && !S.hidden && !S.block) return;
+      const vis = Y.spoilSc && Y.spoilSc(m,true);
+      if (vis && (vis.wait || vis.ft)) { S.hidden = true; return; }
+      S.hidden = false;
+      S.match = m; S.version = d.version;
+      if (t == null || h < 0 || q.u == null || q.v == null) { retract(); S.points.clear(); return; }
+      const mine = mh ? m.hMen : m.aMen, theirs = mh ? m.aMen : m.hMen;
+      const fields = men => (men || []).map(p => p && [p.name,p.on,p.off,p.red,p.yellow,p.gone,p.inj,p._mtOff,p.shots,p.onTarget]);
+      const sig = JSON.stringify([q,m.hInc,m.aInc,fields(mine),fields(theirs)]);
+      if (sig === S.sig && !S.block) return;
+      S.sig = sig;
+      const prev = S.prev, e = events(m,mh,q);
+      const changed = prev && (q.u !== prev.u || q.v !== prev.v);
+      const cut = S.block || prev && (q.u < prev.u || q.v < prev.v || e.voids > S.voids);
+      const urgent = S.flags && [...e.flags].some(k => !S.flags.has(k));
+      S.flags = e.flags; S.voids = e.voids; S.block = false;
+      if (h === 1) for (const p of theirs || []) if (p) S.first.add(name(p.name));
+      const team = lineup(mine,true,q,e), opp = lineup(theirs,false,q,e);
+      q.by = shooting(team,q.sh);
+      if (prev && (prev.h !== h || t < prev.t)) {
+        S.points.clear(); S.card = S.jump = S.fired = null;
+        S.subs.clear();
+        if (h === 2 && prev.h === 0) S.points.set(45, { ...prev, t:45 });
+      }
+      const corrected = prev && (['sh','other','pass','x','y'].some(k => prev[k] != null && q[k] != null && q[k] < prev[k]) ||
+        prev.by && q.by && [...prev.by].some(([n,v]) => q.by.get(n) < v));
+      if (cut || corrected) { S.points.clear(); retract(); }
+      if (changed) {
+        // 교차 동점은 관측한 점수 순서와 공식 골 순서가 서로 맞아야 한다.
+        const n = q.u + q.v;
+        if (n <= 4) {
+          S.trail.length = Math.max(0, n - 1);
+          if (n) S.trail[n-1] = q.u + '-' + q.v;
+        }
+        S.card = null;
+        S.subs.clear();
+        S.jump = q.u === prev.u + 1 && q.v === prev.v ? q : null;
+      }
+      if (urgent) { S.alert = h + ':' + t; retract(); }
+      if (prev && prev.sh != null && q.sh > prev.sh && prev.h === h) S.fired = t;
+      S.prev = q;
+      if (!h || cut || corrected || !e.complete) {
+        if (!e.complete) {
+          if (!changed && S.line && S.line.us === q.u && S.line.ts === q.v) retract();
+          S.card = null; S.subs.clear();
+        }
+        return;
+      }
+      // 확정 후에도 정정되거나 출전 상태가 바뀐 줄은 대기열에서 거둔다.
+      const line = S.line;
+      if (line && line.half === h && line.us === q.u && line.ts === q.v) {
+        const present = side => side && [...side.live].some(n => short(n) === line.p);
+        if (line.id === '02' && (!q.by || !present(team)) ||
+            line.id === '03' && (!present(opp) || ![...opp.live].some(n => short(n) === line.p && value(opp.list.get(n).onTarget) >= 2)) ||
+            line.id === '05' && e.goals.some((g,i) => g.us !== (i % 2 === 1) || i && g.at === e.goals[i-1].at) ||
+            line.id === '09' && [q.pos,q.sh,q.pass,q.other].includes(null)) retract();
+      }
+      if (S.card && (S.card.key === 'xps' && [q.x,q.y,q.sh,q.other].includes(null) ||
+          S.card.key === 'last10' && [q.pos,q.sh,q.pass,q.other].includes(null))) S.card = null;
+      S.points.set(t, q);
+      for (const min of S.points.keys()) if (min < t - 15) S.points.delete(min);
+      goalsNow(q,e,team);
+      four(q,team,e.goals);
+      substitute(q,opp,e.goals);
+      possession(q);
+      perShot(q);
+    }
+    function update(d) {
+      try { tick(d); }
+      catch (err) {
+        S = remote = null;
+        if (!reader) publish();
+        if (Y.diag) Y.diag('said7', err);
+      }
+    }
+    function take(kind,d,m) {
+      update(d);
+      const a = reader ? remote : S, line = a && a.line;
+      if (reader && (!remote || Date.now() - remote.at > 30000 || kind !== 'chat')) return null;
+      if (!line || !m || a.hidden || a.key !== key(m) || a[kind] || m.replay === 'True' || m.replay === true ||
+          half(m) !== line.half || Y.mcMinute(m) < line.min || Y.mcMinute(m) > line.min + 1 ||
+          value(m.mineHome ? m.hs : m.as) !== line.us || value(m.mineHome ? m.as : m.hs) !== line.ts) return null;
+      if (kind === 'chat') {
+        try {
+          const row = JSON.parse(localStorage.getItem(channel));
+          if (row && row.key === a.key && row.line.id === line.id) {
+            if (row.chat) return null;
+            row.chat = true;
+            localStorage.setItem(channel, JSON.stringify(row));
+          }
+        } catch (_) {}
+      }
+      a[kind] = true;
+      return line;
+    }
+    function card(m) {
+      return S && m && m.live && !m.done && !S.hidden && S.key === key(m) && S.card || null;
+    }
+    function valid(id) { return !!(reader ? remote && remote.line.id === id : S && S.ok[id]); }
+    return { tick:update, take, card, valid, cancel };
+  })();
+  if (Y.state && Y.state.data) Y.said7.tick(Y.state.data);
+
   Y.relay = { cards: cards, tells: tells, advised: advised, lose: lose, after: after, _b: base, _reset: function () { W = { id: '' }; } };
   (Y.mods = Y.mods || {}).relay = Y.relay;
+})();
+
+// said7-coach
+(function () {
+  'use strict';
+  var Y = window.YG;
+  if (!Y || !Y.said7 || Y.said7.coach7) return;
+  // 답 7 · 완성 대사. 없는 말투에는 차분 여섯 줄만 사용한다.
+  var CO7 = {
+    '01': {
+      calm: ['둘이 또 만날 수 있게 가까이 둬요.', '이번엔 건넨 쪽이 어디로 뛰는지 보죠.', '{g}도 내줄 줄 알아요. 옆을 받쳐 주죠.', '둘에게 시선이 쏠리면 반대쪽을 봐요.', '{a}도 마무리할 자리를 남겨 두죠.', '다음엔 둘 중 공 없는 쪽부터 보죠.'],
+      fire: ['이번엔 거꾸로 해냈어요! 둘 다 살립시다!', '둘 다 끝낼 줄 알아요! 한 명 더 뛰어들죠!'],
+      joker: ['둘이 골 하나씩 주고받고 빚이 없네요.', '득점란이랑 도움란, 이름만 맞바꾸면 되겠어요.'],
+      tsun: ['…두 번째 골까지 보니까 둘을 떼긴 아깝네요.', '누가 넣을진 뻔한 줄 알았죠. 저도요.'],
+      vet: ['내준 사람이 다시 들어갈 길을 터 주게.', '서로 한 골씩 챙겨 주니 보는 맛이 있구먼.'],
+      mz: ['골이랑 도움 자리 바뀐 거 봄? 찰떡이다.', '둘 다 골도 도움도 됨. 다음엔 누가 찰까?'],
+      busan: ['아까 받았다고 이번엔 챙겨 주네. 보기 좋다.', '둘이 붙여 놔 봐라. 누가 찰지 우예 알겠노.']
+    },
+    '02': {
+      calm: ['{p} 옆에서 같이 끝낼 사람을 찾아보죠.', '이번엔 반대편에서 누가 들어오는지 봐요.', '{p} 쪽이 막히면 뒤로 내줄 곳이 필요해요.', '슛이 튈 때 한발 먼저 들어갈 동료를 붙이죠.', '슛을 맡길 곳이 하나 더 있으면 든든하겠어요.', '{p} 쪽으로 수비가 따라오면 그 뒤를 노려요.'],
+      fire: ['{p} 혼자 다 찼어요! 옆에서도 달려듭시다!', '공이 튀면 다 같이! 골문 앞으로 갑시다!'],
+      joker: ['슛 기록 적다가 이름 하나는 다 외웠어요.', '{p} 단독 공연에 듀엣 한 곡 어때요?'],
+      tsun: ['…{p} 옆에 한 명 더 있으면 저도 덜 떨겠네요.', '누가 찰지 저까지 맞히면 좀 아쉽잖아요.'],
+      vet: ['찰 사람이 둘이면 막는 쪽도 한 번 더 보네.', '{p}한테 몰릴 때 먼 쪽에서 들어가 보세.'],
+      mz: ['최근 슛 목록에 {p}만 뜸. 옆자리도 쓰자.', '다음엔 {p}한테 붙으면 뒤에서 한 방 어때?'],
+      busan: ['아까부터 혼자 다 찼네. 옆에 하나 붙이자.', '저짝으로 다 쏠리모 이짝서도 함 차 보자.']
+    },
+    '03': {
+      calm: ['{p}에게 첫 패스가 가는 길부터 살펴요.', '새로 들어온 선수, 돌아설 틈을 줄여 보죠.', '{p} 쪽을 누가 맡고 있는지 확인해요.', '다음엔 저 선수가 어느 쪽으로 빠지나 보죠.', '{p} 쪽으로 붙을 때 뒤도 한 명 남겨요.', '다음엔 슛 전에 공 받는 자리부터 봐요.'],
+      fire: ['또 골문 안쪽이에요! 차기 전에 붙읍시다!', '{p} 발까지 가는 공, 이번엔 먼저 끊어 봐요!'],
+      joker: ['교체 메모에 밑줄을 벌써 두 번 그었네요.', '커피보다 저 선수 슛이 잠 깨는 데 낫네요.'],
+      tsun: ['…저 선수 이름, 이렇게 빨리 외울 줄이야.', '슛이 좋긴 하네요. 더 볼 필요는 없겠죠?'],
+      vet: ['새로 들어온 선수가 돌아서기 전에 붙어야겠네.', '저 친구한테 공이 어디서 오나 거슬러 보세.'],
+      mz: ['들어온 지 얼마나 됐다고 벌써 또 유효야.', '{p} 슛 좀 무섭다. 받기 전부터 보자.'],
+      busan: ['금방 들어온 저 선수 또 찼네. 누가 맡노?', '쟈한테 또 가기 전에 중간서 끊어 보자.']
+    },
+    '05': {
+      calm: ['아까 동점 뒤에 내준 장면부터 떠올려 봐요.', '또 따라왔네요. 이번엔 재개 뒤 첫 공을 봐요.', '이제 쫓을 필요는 없어요. 한 번 쉬어 가죠.', '첫 동점 때보다 뒤를 더 챙기고 나가요.', '두 번 쫓아왔네요. 더 뛸 여력부터 살펴요.', '다음 골은 우리가 먼저 넣고 싶네요.'],
+      fire: ['또 따라붙었어요! 이젠 우리가 앞설 차례죠!', '두 번 살린 경기예요! 재개부터 꽉 잡읍시다!'],
+      joker: ['동점 인사는 오늘 두 번이면 충분하겠죠?', '이번엔 ‘앞서갑니다’도 좀 써 보고 싶어요.'],
+      tsun: ['…두 번 다 믿긴 했어요. 두 번째는 좀 떨렸고요.', '동점도 좋죠. 이젠 먼저 웃어 보면 안 돼요?'],
+      vet: ['따라갈 때 쓴 힘이 아깝지 않게 뒤를 보세.', '한 번 겪은 동점일세. 이번엔 첫 수비부터야.'],
+      mz: ['동점골 또 봄. 이제 앞서는 버전도 보고 싶다.', '또 원점까지 왔다. 이번엔 공부터 챙기자.'],
+      busan: ['또 따라왔데이! 인자 우리가 먼저 가 보자.', '아까 동점 되고 우쨌노. 이번엔 뒤도 보재이.']
+    },
+    '09': {
+      calm: ['돌리는 동안 한 명은 수비 뒤로 뛰어 보죠.', '패스를 받을 자리를 골문 쪽에 하나 더 만들죠.', '저쪽만 슛까지 가네요. 공 뺏긴 뒤를 봐요.', '이번 공격은 슛 자리까지 몇 명이 가는지 보죠.', '한쪽에 오래 머물면 반대편을 일찍 써 봐요.', '공은 충분히 잡아요. 마지막 패스 길을 봐요.']
+    }
+  };
+  function coach7(d, m, mh, cur, ev) {
+    if (!Y.said7 || !m || !ev && cur.sec - cur.t2At < 120) return null;
+    var x = Y.said7.take('coach', d, m, mh);
+    if (!x || !CO7[x.id] || x.id === '01' && !(x.g && x.a) || /^(02|03)$/.test(x.id) && !x.p) return null;
+    var goal = x.id === '01' || x.id === '05';
+    if (goal && ev && !/^(goal|lead2)$/.test(ev.k) || !goal && ev && !/^(press|ontop)$/.test(ev.k)) return null;
+    var cfg = Y.loadJson('yagobi.coach', {}) || {}, tone = cfg.tone;
+    if (cfg.freq === 'off' || cfg.where && cfg.where.live === false ||
+        !goal && (cfg.freq === 'goal' || cfg.mode === 'urgent' || cfg.muteTo > Date.now())) return null;
+    if (!goal && cfg.lv && cfg.lv[x.id === '03' ? 'opp' : 'flow'] === 'off') return null;
+    if (tone === 'busan') {
+      var trial = Y.loadJson('yagobi.tonetrial', null), owned = Y.loadJson('yagobi.tones', []);
+      if (!(trial && trial.tone === tone && trial.left > 0) && !(Array.isArray(owned) && owned.includes(tone))) tone = 'calm';
+    }
+    var bank = CO7[x.id], pool = Object.prototype.hasOwnProperty.call(bank, tone) ? bank[tone] : bank.calm;
+    var seed = Array.from(cur.id + '|' + x.id).reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7);
+    var text = pool[seed % pool.length].replace(/\{([gap])\}/g, function (_, k) { return Y.esc(x[k]); });
+    if (!ev) ev = { k: goal ? 'goal' : 'said7', cls: goal ? 'goal' : 'chat' };
+    if (!goal) ev.id = x.id === '03' ? 'star:said7' : 'alone:said7';
+    ev.said7 = x.id;
+    ev.title = { '01': '주고받은 두 골', '02': '혼자 끝낸 네 번', '03': '들어오자마자 두 번', '05': '두 번 따라잡은 날', '09': '공은 우리, 슛은 상대' }[x.id];
+    // app.js의 공통 어미 변환, 이모티콘, 축약을 거쳐도 이 한 줄은 표의 문장 그대로 남긴다.
+    Object.defineProperty(ev, 'text', { enumerable: true, get: function () { return text; }, set: function () {} });
+    return ev;
+  }
+
+  function retract7(id) {
+    var s = Y.state || {}, cur = s.coPrev, line = '';
+    function keep(ev) {
+      if (!ev || ev.said7 !== id) return true;
+      line = ev.text;
+      return false;
+    }
+    if (cur && cur.log) cur.log = cur.log.filter(keep);
+    if (s.ovList) s.ovList = s.ovList.filter(function (row) { return keep(row.ev); });
+    ['capEv', 'pinEv', 'ovcEv'].forEach(function (k) { if (!keep(s[k])) s[k] = null; });
+    var feed = Y.loadJson('yagobi.cofeed', null);
+    if (feed && cur && feed.id === cur.id && !keep(feed.ev)) Y.saveJson('yagobi.cofeed', null);
+    if (!line) return;
+    if (s.coKeep && String(s.coKeep.h).includes(line)) s.coKeep = null;
+    var toast = typeof document !== 'undefined' && document.querySelector && document.querySelector('.co-toast');
+    if (toast && toast.innerHTML.includes(line)) toast.remove();
+  }
+
+  function recall7(ev, cur) {
+    if (ev.said7) return true;
+    // 득점 때는 coTick이 불리지 않는다. 기존 골 알림에 한 줄만 넣어 VAR 연결도 유지한다.
+    if (Y.said7 && !ev.id && /^(goal|lead2|press|ontop)$/.test(ev.k)) {
+      var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match;
+      if (m && coach7(d, m, m.mineHome != null ? !!m.mineHome : m.home === d.club, cur, ev)) return true;
+    }
+    return false;
+  }
+  Y.said7.coach7 = coach7;
+  Y.said7.recall7 = recall7;
+  Y.said7.retract7 = retract7;
+  // 기본판의 창 없는 OverlayFeed는 chatlive와 matchday를 읽지 못한다. 기존 비서 연결점만 제공한다.
+  if (Y._feed && !Y.chatLive) {
+    Y.chatLive = {
+      coTick: function (d, m, mh, cur) { return coach7(d, m, mh, cur); },
+      coRecall: function (ev, cur) { recall7(ev, cur); return null; },
+      post3: function () { return null; },
+      post3Html: function () { return ''; },
+      coach7: coach7,
+      retract7: retract7
+    };
+    if (!Y.mday) Y.mday = { ev: function (d, m, mh) {
+      if (Y.state.coPrev && !Y.state.addonEv) return coach7(d, m, mh, Y.state.coPrev);
+    } };
+  }
 })();

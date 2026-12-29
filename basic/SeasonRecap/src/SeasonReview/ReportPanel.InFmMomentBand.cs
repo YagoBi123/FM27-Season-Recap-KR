@@ -15,7 +15,7 @@ namespace SeasonReview
         private enum MomentForm { Band, Middle, Small, Card, Thin, Screen, Wall }
 
         // Sizes as drawn in the mockup on a 2405 × 1392 screen.
-        private const float MomentShort = 3.2f, MomentPair = 4.2f, MateWait = 4f, WinShare = .6f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentLiveFor = 25f;
+        private const float MomentShort = 3.2f, MomentPair = 4.2f, MateWait = 4f, WinShare = .6f, MomentIn = .42f, MomentOut = .27f, MomentShutFor = 45f, MomentLiveFor = 25f;
 
         private sealed partial class MomentView
         {
@@ -118,10 +118,11 @@ namespace SeasonReview
                 v.Mate.Clip = BandBox(card);
                 if (_clip) v.Mate.Clip.style.overflow = _hidden;
             }
-            v.Bar = LabBox(card); v.Bar.Box.style.backgroundColor = new StyleColor(MomentPill());   // the time that is left
+            var look = PushLook(FamilyLook("other"));
+            v.Bar = LabBox(card); v.Bar.Box.style.backgroundColor = new StyleColor(look.Accent);   // the time that is left
             v.Row = BandBox(card);
             v.Row.style.justifyContent = Justify.Center;
-            Color ink = Set51.Text, soft = Set51.Muted;
+            Color ink = look.Text, soft = EnsureContrast(look.Dim, look.Bg, 4.5f, look.Light);
             Label Word(string text, Color color)
             {
                 var label = GoalLabel(text, PpPx(16f), color, true);
@@ -130,23 +131,15 @@ namespace SeasonReview
                 return label;
             }
             var (tag, head, sub, figure) = MomentWords(v);
-            v.Pill = Word(tag, Color.white);
-            v.Pill.style.backgroundColor = new StyleColor(MomentPill());
+            v.Pill = Word(tag, P4Contrast(look.Hot));
+            v.Pill.style.backgroundColor = new StyleColor(look.Hot);
             v.Head = Word(head, ink);
             v.Sub = Word(sub, soft);
-            if (figure != null) { v.Figure = BandLabel(card, Set51.Gold, TextAnchor.MiddleRight); v.Figure.text = figure; }
+            if (figure != null) { v.Figure = BandLabel(card, EnsureContrast(look.Accent, look.Bg, 4.5f, look.Light), TextAnchor.MiddleRight); v.Figure.text = figure; }
             else if (v.Kind == "cup" && v.Pictures.ContainsKey("@u")) { v.Crest = BandBox(card); SetPicture(v.Crest, v.Pictures["@u"]); }
             v.Off = MomentButton(v, SceneWords.Say("장면 끄기"), () => _momentOffAsk = true);
             v.Close = MomentButton(v, "×", () => _momentCloseAsk = true);
             v.Hover = HoverReveal(card, v.Off);
-        }
-
-        // White has to read on it (4.5 : 1), whatever the club's colour is.
-        private static Color MomentPill()
-        {
-            Color c = Set51.Edge;
-            for (int i = 0; i < 24 && Mathf.Pow(c.r, 2.2f) * .2126f + Mathf.Pow(c.g, 2.2f) * .7152f + Mathf.Pow(c.b, 2.2f) * .0722f > .183f; i++) c = new Color(c.r * .93f, c.g * .93f, c.b * .93f, 1f);
-            return c;
         }
 
         private Button MomentButton(MomentView v, string text, Action press) => MomentButton(v.Card.Box, v.Kept, text, press);
@@ -181,7 +174,7 @@ namespace SeasonReview
             {
                 case "cup": head = Of("line2").Split(" · ")[0]; sub = Of("score"); if (sub.Length == 0) sub = Of("club"); break;
                 case "mom":
-                    head = Of("name"); if (MomentArt.Em(head) > 11f) head = Of("last");
+                    head = Of("name"); if (head.Length == 0) head = Of("last");
                     sub = Of("stats"); if (sub.Length == 0) sub = SceneWords.Say("오늘 최우수 선수");
                     figure = Of("rate"); break;
                 case "save":
@@ -273,8 +266,9 @@ namespace SeasonReview
             }
             BandRect(v.Holder, x, y, cw, ch);
             OpenGate(v, cw, ch, 1f);
-            v.Card.Box.style.backgroundColor = new StyleColor(screen ? Color.clear : Set51.Panel);
-            float round = screen ? 0f : (v.Form == MomentForm.Card ? v.Marks.Contains("bund") ? 0f : v.Marks.Contains("seri") ? 4f : v.Marks.Contains("liga") ? 14f : 10f : 12f) * q;
+            var look = PushLook(FamilyLook("other"));
+            v.Card.Box.style.backgroundColor = new StyleColor(screen ? Color.clear : look.Bg);
+            float round = screen ? 0f : (v.Form == MomentForm.Card ? v.Marks.Contains("bund") ? 0f : v.Marks.Contains("seri") ? 4f : v.Marks.Contains("liga") ? 14f : 10f : look.Radius) * q;
             Round(v.Card.Box, round);
             v.Clip.style.borderTopLeftRadius = v.Clip.style.borderBottomLeftRadius = new StyleLength(round);
             v.Clip.style.borderTopRightRadius = v.Clip.style.borderBottomRightRadius = new StyleLength(words ? 0f : round);
@@ -355,7 +349,7 @@ namespace SeasonReview
             if (v.Crest != null) SetScorerDisplay(v.Crest, shown && v.Form == MomentForm.Band);
             if (!shown) return;
             bool band = v.Form == MomentForm.Band;
-            float pad = (band ? 34f : 20f) * q, end = (band ? v.Figure != null || v.Crest != null ? 240f : 70f : v.Figure != null ? 170f : 130f) * q;
+            float pad = (band ? 24f : 12f) * q, end = (band ? v.Figure != null || v.Crest != null ? 240f : 70f : v.Figure != null ? 170f : 130f) * q;
             float room = cw - from - pad - end;
             BandRect(v.Row, from + pad, 0f, room, ch);
             var row = v.Row.style;
@@ -366,7 +360,13 @@ namespace SeasonReview
             float tagW = MomentArt.Em(v.Pill.text) * tag + 20f * q, subW = v.Sub.text.Length == 0 ? 0f : MomentArt.Em(v.Sub.text) * small * 1.05f + 18f * q;
             bool sub = v.Sub.text.Length > 0;
             float left = band ? room : room - tagW - 14f * q - subW;
-            if (!band && left < MomentArt.Em(v.Head.text) * big * .72f) { sub = false; left += subW; }   // a long name comes before the small line
+            if (sub)
+            {
+                float budget = band ? room : Mathf.Max(1f, room - tagW - 32f * q);
+                float share = band ? budget : Mathf.Min(subW - 18f * q, budget * .45f);
+                small = Mathf.Min(small, share / Mathf.Max(1f, MomentArt.Em(v.Sub.text) * 1.05f));
+                if (!band) left = budget - share;
+            }
             SetScorerDisplay(v.Sub, sub);
             v.Pill.style.fontSize = new StyleLength(tag);
             v.Pill.style.paddingLeft = v.Pill.style.paddingRight = new StyleLength(9f * q);
@@ -380,7 +380,7 @@ namespace SeasonReview
             {
                 float size = (band ? 84f : 40f) * q;
                 BandRect(v.Figure, cw - (band ? 260f : 150f) * q, 0f, (band ? 190f : 96f) * q, ch);
-                v.Figure.style.fontSize = new StyleLength(size);
+                v.Figure.style.fontSize = new StyleLength(Mathf.Min(size, (band ? 182f : 92f) * q / Mathf.Max(1f, MomentArt.Em(v.Figure.text))));
             }
             if (v.Crest != null)
             {

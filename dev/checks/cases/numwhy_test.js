@@ -58,4 +58,7 @@ t = N.teamBuild(d, row, 'ga', TR); is(t.found === 5 && t.miss === 0, '실점 5 =
 t = N.teamBuild(d, Object.assign({}, row, { lost: 3 }), 'lost', TR); is(t.found === 1 && t.miss === 2 && /기록 부족 2패/.test(N.html(t)), '패 3 중 1경기만 남음 → 기록 부족 2패');
 t = N.teamBuild(d, Object.assign({}, row, { drawn: 0 }), 'drawn', TR); is(t.over === 1 && /순위표가 아직/.test(N.sumLine(t)), '순위표보다 많이 찾으면 두 숫자를 다 말함');
 is(N.teamBuild(d, null, 'won', TR) === null && N.teamBuild(d, row, 'points', TR) === null, 'no row or another column → no box');
+// 10. key-ko-v1: Korean names are told apart (NFD used to take every Hangul name down to nothing, so any two matched)
+b = N.build(d, { name: '손흥민', goals: 1 }, 'goals', [rec('2026-09-01', '챔피언십', 0, { men: [man('김민재', 2), man('손흥민', 1)] })], []);
+is(b.found === 1, 'a Korean name finds its own line, not the first man in the list');
 console.log(ok ? 'ALL OK' : 'FAILED'); process.exit(ok ? 0 : 1);

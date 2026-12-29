@@ -152,7 +152,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + (StallLab.Has("nostack") ? "" : UiStack(ui))); SysProbe.Start(); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + (StallLab.Has("nostack") ? "" : UiStackSafe(ui))); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                             // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
                             if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
@@ -1649,6 +1649,7 @@ namespace Yagobi
                 else if (message == "ovck:off") SetCk(false, null);
                 else if (message == "ovst:on") SetStage(true);   // ov-stage-v1
                 else if (message == "ovst:off") SetStage(false);
+                else if (message == "ov:details") BringToFront2();   // 자세한 설정, also when minimized
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
@@ -1713,7 +1714,7 @@ namespace Yagobi
                 else if (message == "app:restart") RestartForSetting("화면에서 요청");   // restart-self-v1
                 else if (message == "update:check") CheckUpdate(true);
                 // upd-quiet-v1: the game side saw a new version before the hourly look here (PC log 12-27: up to an hour apart)
-                else if (message == "update:seen") { if (AutoUpdate.Enabled && !_autoBusy && !(_update != null && _update.Newer) && DateTime.UtcNow - _updateAt > TimeSpan.FromMinutes(2)) { YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인"); CheckUpdate(true); } }
+                else if (message == "update:seen") { UpdateSeen(true); }
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:press") PressUpdate();   // upd-press-v1
                 else if (message == "update:reinstall") StartUpdate(true);
@@ -2179,6 +2180,23 @@ namespace Yagobi
                 _web.CoreWebView2.ExecuteScriptAsync("if(window.yUpd)yUpd('" + Js(_updateState) + "','" + Js(_updateText) + "'," + _updatePercent.ToString(CultureInfo.InvariantCulture) + ");");
             }
             catch (Exception) { }
+        }
+
+        /// <summary>upd-seen-v1: the page, fed by the game, has seen a newer version first. Right after our own look GitHub may still have
+        /// answered with the old one, and the page tells it only once: so it is asked again when the two minutes are over, not an hour later.</summary>
+        private async void UpdateSeen(bool wait)
+        {
+            if (!AutoUpdate.Enabled || _autoBusy || _update != null && _update.Newer) return;
+            var left = _updateAt + TimeSpan.FromMinutes(2) - DateTime.UtcNow;
+            if (left > TimeSpan.Zero)
+            {
+                if (!wait) return;
+                await Task.Delay(left + TimeSpan.FromSeconds(1));
+                if (!IsDisposed) UpdateSeen(false);
+                return;
+            }
+            YLog.Write("자동 업데이트: 게임 쪽이 새 버전을 먼저 봄 · 바로 확인");
+            CheckUpdate(true);
         }
 
         private async void CheckUpdate(bool force)

@@ -26,6 +26,7 @@ internal static class Program
         Run("new core unhealthy → old back", UnhealthyRollsBack);
         Run("new core keeps throwing → old back", EarlyErrorsRollBack);
         Run("crash at start → bad, previous next time", CrashGuard);
+        Run("waiting core fails at boot → previous screens and language", NextFailsAtBoot);
         Run("clean FM quit right after a swap: not blamed", CleanQuitNotBlamed);
         Run("FM crash on a known-good core: not blamed", GoodCoreNotBlamed);
         Run("only a bad core left: started anyway", OnlyBadLeft);
@@ -63,6 +64,8 @@ internal static class Program
             File.Copy(Path.Combine(_fakes, v, "YagobiCore.dll"), Path.Combine(dir, CoreSwitch.CoreFile), true);
             File.WriteAllText(Path.Combine(dir, "version.txt"), v);
             File.WriteAllText(Path.Combine(dir, "live", "app.js"), screen ?? "app " + v);
+            Directory.CreateDirectory(Path.Combine(dir, "lang"));
+            File.WriteAllText(Path.Combine(dir, "lang", "ko.txt"), "ko " + v);
         }
         public void Stage(string v, string screen = null) { Put(v, screen); File.WriteAllText(Path.Combine(Core, "next.txt"), v); }
         public CoreSwitch New()
@@ -79,6 +82,7 @@ internal static class Program
             for (int i = 1; i <= frames; i++) { _t += 0.1; S.Update(); if (i % 10 == 0) S.Look(); }
         }
         public string Screen => File.ReadAllText(Path.Combine(Plugin, "live", "app.js"));
+        public string Language => File.ReadAllText(Path.Combine(Plugin, "lang", "ko.txt"));
     }
 
     private static Box Fresh(string current = "1.0.0")
@@ -94,6 +98,8 @@ internal static class Program
             b.Put(current);
             File.WriteAllText(Path.Combine(b.Core, "current.txt"), current);
             File.WriteAllText(Path.Combine(b.Plugin, "live", "app.js"), "app " + current);
+            Directory.CreateDirectory(Path.Combine(b.Plugin, "lang"));
+            File.WriteAllText(Path.Combine(b.Plugin, "lang", "ko.txt"), "ko " + current);
         }
         return b;
     }
@@ -233,12 +239,29 @@ internal static class Program
         var b = Fresh(); b.New().Boot(); b.Frames(25);
         b.Stage("2.0.0"); b.Frames(3);
         Is("2.0.0", b.S.RunningDir, "swapped");
+        Is("app 2.0.0", b.Screen, "new app.js before crash");
+        Is("ko 2.0.0", b.Language, "new language before crash");
+        string addon = Path.Combine(b.Plugin, "live", "mod-ystat.js");
+        File.WriteAllText(addon, "addon");
         // FM27 dies within 20 s of the swap (no clean quit): starting.txt is still there
         Is("2.0.0", b.State("starting.txt"), "starting.txt kept until healthy");
         b.S = null; b.New().Boot();
         Is("1.0.0", b.S.RunningDir, "previous at next start");
         Is("1.0.0", b.State("current.txt"), "current");
+        Is("app 1.0.0", b.Screen, "previous app.js at next start");
+        Is("ko 1.0.0", b.Language, "previous language at next start");
+        Is("addon", File.ReadAllText(addon), "add-on kept across crash");
         if (!(b.State("bad.txt") ?? "").Contains("2.0.0")) throw new Exception("crashed core not bad");
+    }
+
+    private static void NextFailsAtBoot()
+    {
+        var b = Fresh(); b.Stage("2.0.0"); b.Mode("2.0.0", "startfail");
+        b.New().Boot();
+        Is(1, Count(b.Calls, "2.0.0 start"), "waiting core attempted");
+        Is("1.0.0", b.S.RunningDir, "previous after failed boot");
+        Is("app 1.0.0", b.Screen, "previous app.js after failed boot");
+        Is("ko 1.0.0", b.Language, "previous language after failed boot");
     }
 
     private static void BadNeverRetried()

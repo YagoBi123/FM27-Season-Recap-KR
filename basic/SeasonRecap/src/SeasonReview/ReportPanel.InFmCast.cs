@@ -118,7 +118,7 @@ namespace SeasonReview
                 if (_cast is { Follows: true } && !CastOnGrass(m) && (LiveHub.Grass == 0 || (now - _castGrassAt).TotalSeconds > 1)) DropCast();   // these lie on the pitch; a card stays its full time, and the film picture knows itself when to go (FilmStay) (jacob 12-26 "뜨려하다 안뜨는경우들이많네")
                 if (look && chat) { if (CastOver(m) || GoalReplay || PkUp || IsInFmGoalShowing || !CastOnGrass(m)) BallTalk.Clear(); else BallTalk.Feed(_castFeed.Ring, _castFeed.Attack, ms); }
                 if (look) { NoteMomentSpot(now); NoteCastPenalty(now, m, away); }
-                if (look) ReadCastGrass(now);
+                if (look) ReadCastGrass(now); MindSlow();
                 if (_cast == null && look && !away && !TryCastGrass(now, m)) PickCast(now, m);
                 if (look) SeatCastPath();
                 if (_cast != null) StepCast(now);
@@ -241,7 +241,7 @@ namespace SeasonReview
         private void LeaveCastMatch()
         {
             HideInFmCast("match over"); SayCastCount();
-            _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null; _castLogs = _castWhys = 0;   // each match has its own lines in the log
+            SlowPlay.Clock.Reset(); _castMatch = null; _castDetail = null; _castGoalKey = -1; _castFilm = null; _castPath = null; _castLogs = _castWhys = 0;   // each match has its own lines in the log
             _castDirs = _castRings = _castTags = 0; _castXiDone = _castFlipShown = false; _castSaid.Clear(); _castGrassFree = default;
             _castTheirShape.Clear(); _castOurShape.Clear(); _castAfterWatch.Clear(); _castTurn = null; _castAfter = null; _castChanges = null; _castTurns = _castAfters = 0; _castTacOpen = false; _castTacticFree = default;
             _castDuelTold = 0; _castReady = 0; _castKept = false; _castPen = null; _castPenMinute = -9;
@@ -344,7 +344,7 @@ namespace SeasonReview
             {
                 Name = CastName(g.Scorer.Name), OursHome = _castDetail.mineHome,
                 Over = min.Length > 0 && season.Length > 0 ? min + "′  " + season : min.Length > 0 ? min + "′" : season,
-                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? "도움 " + CastName(helper) : "",
+                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? BarSay("도움 ", "Assist ") + CastName(helper) : "",
                 Hs = ScoreText(GoalShownHs), As = ScoreText(GoalShownAs),
             };
         }
@@ -727,6 +727,9 @@ namespace SeasonReview
             scene.Enter = CastEnter.Of(CastStore.CompOf(_castMatch));   // cast-enter-v1
             _cast = scene; _castAt = _castStep = now; _castLeaving = false; _castStill = false; _castTicks = 0; _castFrames = 0;
             _castTone = CastToneNow();
+            if (!scene.Follows && scene is (CastLead or CastRace or CastFilm) && GoalKitNow() is { } kit)
+                _castTone.Broadcast(kit.Bg, kit.Cell, kit.Ink, kit.Quiet, kit.Gold,
+                    kit.Own ? kit.FootBg : kit.Pill, kit.Round, kit.Line);
             LayCast(scene, now);
             _castView ??= BuildCast();
             SizeCast(_castView); SeatCastPath();
@@ -805,6 +808,21 @@ namespace SeasonReview
             var c = new CastTone { Deep = look.Deep, Main = look.Main, Text = look.Text, Accent = look.Accent, Dim = look.Dim, From = look.Goal.Deep, To = look.Goal.Main, On = look.Goal.Word };
             c.Us = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.hcol : m.acol, TryGetOurClubColor() ?? Pc(63, 134, 255))), c.Us);
             c.Them = CastInk.Seen(BandRgb(BoardColor(m.mineHome ? m.acol : m.hcol, Pc(192, 80, 106))), c.Them);
+            // These cards belong to the information board. A shop set can have its own paper
+            // even when the separate goal treatment has no matching competition palette.
+            if (_cast is (CastDir or CastXi or SeasonReview.CastPlate or CastDuel or CastFlip or CastPen) && !_cast.Follows &&
+                FamilyLook("board") is { Concept: true } board && CompArt.Of(board.Id) == null && LookTone(board) is { } skin)
+            {
+                c.Deep = skin.Bg2;
+                c.Main = skin.Bg;
+                c.Text = skin.Ink;
+                c.Dim = skin.Soft;
+                c.Accent = skin.Big;
+                c.From = skin.Head >= 0 ? skin.Head : skin.Side2;
+                c.To = skin.Side3;
+                c.On = BoardArt.Contrast(skin.Tag, c.From) >= 4.5 ? skin.Tag
+                    : BoardArt.Contrast(0xffffff, c.From) >= 4.5 ? 0xffffff : 0;
+            }
             return c;
         }
 

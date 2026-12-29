@@ -132,6 +132,11 @@
 
   // ── the 비서 caption hook (app.js coachMatchTick): a record just reached, or the clutch line once ──
   M.ev = function (d, m, mh, min, us, ts) {
+    // 부상·경고·퇴장은 우선하고, 방금 확정된 상황이 일반 흐름 조언에 가리지 않게 한다.
+    if (Y.chatLive && Y.chatLive.coach7 && Y.state && Y.state.coPrev && !Y.state.addonEv) {
+      var scene = Y.chatLive.coach7(d, m, mh, Y.state.coPrev);
+      if (scene) return scene;
+    }
     var L = liveCtx(d, m), S = mst(d, m, L), recs = S.recs || [];
     for (var i = 0; i < recs.length; i++) {
       var r = recs[i], s = recState(r, L, false), k = 'r' + i;

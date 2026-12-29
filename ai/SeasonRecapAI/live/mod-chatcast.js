@@ -48,22 +48,56 @@
     '.ovf-castg .fc-m.sys.cc-g:not(.cc-gd) .cc-gb{display:block;font-size:22px;line-height:24px;font-weight:900;font-style:italic;letter-spacing:1px;text-shadow:0 2px 0 rgba(0,0,0,.35)}',
     '.ovf-castg .fc-m.sys.cc-g:not(.cc-gd) .fc-t{font-size:11.5px!important;line-height:16px!important;color:#ffe3a6!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
     '.ov-fan.ygcast .ovf-row.ovf-gbr{min-height:calc(var(--ovn,10)*19px - 60px)!important}.ovf-castg{flex:none}',
-    '.ovf-castg .cc-in .cc-gb{animation:ccPop .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes ccPop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}',
+    '.ovf-castg .cc-in .cc-gb{animation:ccPop .42s cubic-bezier(.2,.75,.2,1) both}@keyframes ccPop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}',
     // cast-v1b ③: the other big moments use the same banner in their own colour (conceded stays calm)
     '.fc-m.sys.cc-g.cc-k-conc{background:linear-gradient(100deg,#4b5263,#2b2f3a)!important}.fc-m.sys.cc-g.cc-k-redu{background:linear-gradient(100deg,#6b2a26,#2b1a1a)!important}.fc-m.sys.cc-g.cc-k-redt{background:linear-gradient(100deg,#b3261e,#5a120e)!important}',
     '.fc-m.sys.cc-g.cc-k-half,.fc-m.sys.cc-g.cc-k-ftd{background:linear-gradient(100deg,#3a4a66,#1d2330)!important}.fc-m.sys.cc-g.cc-k-ftw{background:linear-gradient(100deg,#0f6b3f,#0a2e1e)!important}.fc-m.sys.cc-g.cc-k-ftl{background:linear-gradient(100deg,#4b5263,#2b2f3a)!important}',
     '.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd) .cc-gb{font-size:16px;font-style:normal;letter-spacing:0;line-height:20px}.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd):after{display:none}.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd) .fc-t{color:#e6ebf5!important}',
-    // cast-plate-v1: the goal as a small plate in the list (one time, in its place). --p0 plate, --p1 the panel behind the score, --p2 accent, --p3 words
-    '.cc-pi{display:flex;align-items:center;gap:12px;height:100%}.fc-m.sys.cc-pl{display:block!important;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;height:52px!important;min-height:0!important;padding:0 12px 0 15px!important;margin:4px 0!important;border:0!important;border-radius:3px!important;background:var(--p0)!important;color:var(--p3)!important;text-align:left!important;line-height:1.2!important;white-space:nowrap;container-type:inline-size;box-shadow:none!important}',
-    '.cc-pl:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--p2)}.cc-pl:after{content:"";position:absolute;z-index:-1;right:-12px;top:0;bottom:0;width:calc(var(--sw,150px) + 26px);background:var(--p1);transform:skewX(-14deg)}',
-    '.cc-pl .cc-pi>b{flex:none;font-size:25px;font-weight:800;letter-spacing:2.5px;color:inherit}.cc-pl .cc-pi>b i{font-style:normal;display:inline-block}.cc-pl .cc-pi>span{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}.cc-pl .cc-pi>span b,.cc-pl .cc-pi>span small{overflow:hidden;text-overflow:ellipsis;color:inherit}.cc-pl .cc-pi>span b{font-size:15.5px;font-weight:800;color:var(--p3)!important}.cc-pl .cc-pi>span small{font-size:13px;font-weight:700;color:var(--p4,var(--p2))}',
-    '.cc-pl .cc-pi>em{flex:none;display:flex;align-items:center;gap:6px;font-style:normal;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--p5,var(--p3))}.cc-pl .cc-pi>em img{width:27px;height:27px;object-fit:contain}.cc-pl .cc-pi>em u{text-decoration:none;display:inline-block;min-width:14px;text-align:center}.cc-pl .cc-pi>em s{text-decoration:none;width:9px;height:3px;background:currentColor}',
-    '.fc-m.sys.cc-pl.conc{height:44px!important}.cc-pl.conc .cc-pi>b{font-size:17px;letter-spacing:0;font-weight:800;opacity:.92}.cc-pl.conc .cc-pi>em{font-size:21px}.cc-pl.conc .cc-pi>span b{font-size:14.5px;font-weight:700}.fc-m.sys.cc-pl.conc{filter:saturate(.6) brightness(.86)}',
-    '@container (max-width:330px){.cc-pl .cc-pi>em img{display:none}.cc-pl .cc-pi>b{font-size:21px;letter-spacing:1px}.cc-pl:after{width:92px}}@container (max-width:250px){.cc-pl .cc-pi>span small{display:none}}',
-    '.ovf-castg .fc-m.sys.cc-pl.conc{margin-bottom:12px!important}',
-    // it plays once: --t is how long ago the goal came, so a redraw goes on where it was
-    '.cc-pl.go{animation:ccIn .4s cubic-bezier(.2,.8,.2,1) var(--t) both}.cc-pl.go .cc-pi>b i{animation:ccUp .3s cubic-bezier(.2,.9,.3,1) calc(var(--t) + .3s + var(--i)*.07s) both}.cc-pl.go .cc-pi>span,.cc-pl.go .cc-pi>em{animation:ccUp .3s ease-out calc(var(--t) + .55s) both}.cc-pl.go .cc-pi>em u.r{animation:ccRoll .4s cubic-bezier(.3,1.4,.5,1) calc(var(--t) + .85s) both}.cc-pl.go.conc .cc-pi>em u.r{animation:none}',
-    '@keyframes ccIn{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}@keyframes ccUp{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}@keyframes ccRoll{0%{transform:translateY(-22px);opacity:0}100%{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.cc-pl.go,.cc-pl.go *{animation:none!important}}',
+    // cast-plate-v2. The row still takes exactly 60px including its margins. The heading,
+    // player and score share that row in the main list, the overlay and the pinned slot.
+    '.fc-m.sys.cc-pl{display:block!important;box-sizing:border-box;container:plate / inline-size;overflow:hidden;position:relative;height:52px!important;min-height:0!important;padding:0!important;margin:4px 0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;line-height:1.15!important;text-align:left!important;animation:none!important}',
+    '#ovFan .ov-fan .ovf-rl .fc-m.sys.cc-pl{display:block!important;-webkit-line-clamp:unset!important}',
+    '.cc-pl .cc-pi{display:flex;height:100%;align-items:center;gap:11px;padding-left:var(--cc-lead,14px);box-sizing:border-box;background:var(--cc-paper,var(--p0));color:var(--p3);white-space:nowrap;letter-spacing:0;font-family:Arial,"Malgun Gothic",sans-serif}',
+    '.cc-pl .cc-pi>b{flex:none;color:var(--p2)!important;font-size:24px;font-weight:900;letter-spacing:-.02em}.cc-pl .cc-pi>span{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px;container-type:inline-size;text-shadow:none!important}',
+    '.cc-pl .cc-pi>span b,.cc-pl .cc-pi>span small{display:block;line-height:1.15;font-weight:700;transform-origin:left center}.cc-pl .cc-pi>span b{font-size:min(15.5px,calc(99cqi / var(--n)));color:var(--p3)!important}.cc-pl .cc-pi>span small{font-size:min(13px,calc(99cqi / var(--m)));color:var(--p4)!important}',
+    '.cc-pl .cc-pi>em{flex:none;display:flex;height:100%;align-items:center;justify-content:center;gap:6px;padding:0 var(--cc-pad,10px);font:900 26px/1.12 Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--p5)!important;background:var(--cc-panel,var(--p1))}',
+    '.cc-pl .cc-pi>em img{width:26px;height:26px;object-fit:contain}.cc-pl .cc-pi>em s{width:.36em;height:.12em;background:currentColor}.cc-pl .cc-pi>em u{display:block;overflow:hidden;position:relative;min-width:.6em;text-align:center;text-decoration:none}.cc-pl .cc-pi>em u i{display:block;font-style:normal}',
+    '.fc-m.sys.cc-pl.conc{height:44px!important;filter:saturate(.66)}.cc-pl.conc .cc-pi>b{font-size:16px;letter-spacing:0}.cc-pl.conc .cc-pi>em{font-size:20px}.ovf-castg .fc-m.sys.cc-pl.conc{margin-bottom:12px!important}',
+    // Room for the assist and injury time even in a narrow window. Keep crests down to the width of the 278px chat in k.js.
+    '@container plate (max-width:355px){.cc-pl .cc-pi{gap:6px;padding-left:var(--cc-lead,10px)}.cc-pl .cc-pi>b{font-size:17px}.cc-pl .cc-pi>em{font-size:22px;gap:3px;padding:0 var(--cc-pad,6px)}.cc-pl .cc-pi>em img{width:20px;height:20px}}',
+    '@container plate (max-width:253px){.cc-pl .cc-pi>em img{display:none}.cc-pl .cc-pi>b{font-size:15px}.cc-pl .cc-pi>em{font-size:18px}}',
+    // A long assist or a two-digit score on a small screen: stack the crests above
+    // the numbers, keeping both visible, and give the name the rest of the row.
+    '@container plate (max-width:355px){.cc-dense .cc-pi{gap:5px}.cc-dense .cc-pi>b{font-size:15px}.cc-dense .cc-pi>em{font-size:18px;gap:2px}.cc-dense .cc-pi>span b,.cc-dense .cc-pi>span small{width:122%;transform:scaleX(.82)}.cc-dense .cc-pi>span b{font-size:min(15.5px,calc(120cqi / var(--n)))}.cc-dense .cc-pi>span small{font-size:min(13px,calc(120cqi / var(--m)))}}',
+    '@container plate (min-width:254px) and (max-width:355px){.cc-dense .cc-pi>em:has(img){display:grid;grid-template-columns:auto auto auto;align-content:center;justify-items:center;gap:1px 3px}.cc-dense .cc-pi>em img{width:18px;height:18px;grid-area:1/1}.cc-dense .cc-pi>em img:last-child{grid-column:3}.cc-dense .cc-pi>em :is(u,s){grid-row:2}}',
+    // The strip and the score tile each keep their own outline at rest.
+    '.cc-epl .cc-pi{border-radius:9px;overflow:hidden;--cc-enter:ccBolt}.cc-epl .cc-pi>em{font-weight:900;letter-spacing:-.02em}',
+    '.cc-liga .cc-pi{--cc-enter:ccPush;--cc-score:ccWing;--cc-panel:linear-gradient(#ed4835 0 3px,#fff 3px)}.cc-liga .cc-pi>b,.cc-bund .cc-pi>b{letter-spacing:-.06em}',
+    '.cc-bund .cc-pi{--cc-enter:ccRoll}.cc-fa .cc-pi{--cc-enter:ccWing}.cc-lc .cc-pi{--cc-enter:ccDrop;box-shadow:inset 4px 0 #00864a}',
+    '.cc-seri .cc-pi,.cc-dsc .cc-pi{--cc-lead:17px;--cc-pad:14px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}.cc-seri .cc-pi{--cc-enter:ccLean}.cc-seri .cc-pi>em,.cc-dsc .cc-pi>em{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}',
+    '.cc-ucl .cc-pi{--cc-enter:ccSlit;--cc-paper:linear-gradient(90deg,#0014f1,#010d93 40%);--cc-panel:linear-gradient(90deg,#0014f1,#010d93,#0014f1)}.cc-ucl .cc-pi>em{border-left:2px solid;border-image:linear-gradient(transparent,#18e4ff,#ff2fd0,#ffd23a,transparent) 1}.cc-ucl .cc-pi>b,.cc-ucl .cc-pi>em{font-weight:600}',
+    '.cc-uel .cc-pi,.cc-uel .cc-pi>em{--cc-edge:10px;--cc-pad:12px;--cc-lead:13px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}',
+    '.cc-ecl .cc-pi,.cc-ecl .cc-pi>em,.cc-cdr .cc-pi,.cc-cdr .cc-pi>em{border-radius:28px;--cc-lead:16px;--cc-pad:13px}.cc-uel .cc-pi,.cc-ecl .cc-pi,.cc-cdr .cc-pi{--cc-enter:ccGrow}',
+    '.cc-shield .cc-pi{--cc-enter:ccFlip;outline:2px solid #f3d27a;outline-offset:-2px}.cc-shield .cc-pi>em{box-shadow:inset 2px 0 #f3d27a}',
+    '.cc-dfb .cc-pi{--cc-enter:ccBands;--cc-paper:linear-gradient(90deg,#034c43,#012023 65%)}.cc-dfb .cc-pi>b{letter-spacing:.02em}.cc-dsc .cc-pi{--cc-enter:ccBands;--cc-paper:linear-gradient(#15171b calc(100% - 4px),#d00 0 calc(100% - 2px),#ffce00 0)}',
+    '.cc-cit .cc-pi{--cc-enter:ccWave;--cc-paper:linear-gradient(#fbfaf6 calc(100% - 5px),#0a9b4a 0 calc(100% - 3px),#ffc61a 0 calc(100% - 2px),#e3342f 0)}.cc-sce .cc-pi{--cc-enter:ccRise}.cc-sci .cc-pi{--cc-enter:ccHalves}.cc-sci .cc-pi>em{border-left:3px solid #54dcff}',
+    // Keep the age offset when the overlay reuses the HTML. No timers, per-frame JS, duplicate text or infinite animation.
+    '@media (prefers-reduced-motion:no-preference){',
+    ':is(html,#ovFan) .fc-m.sys.cc-pl.go .cc-pi{animation:var(--cc-enter,ccLean) .42s cubic-bezier(.2,.75,.2,1) var(--t) backwards!important}',
+    ':is(html,#ovFan) .fc-m.sys.cc-pl.go .cc-pi>em{animation:var(--cc-score,var(--cc-enter,ccLean)) .42s cubic-bezier(.2,.75,.2,1) var(--t) backwards!important}',
+    ':is(html,#ovFan) .fc-m.sys.cc-pl.go .cc-pi u.r i{animation:ccNext .32s ease-in-out calc(var(--t) + .75s) backwards!important}',
+    '.cc-pl.go .cc-pi u.r:before{content:attr(data-old);position:absolute;inset:0;animation:ccPrev .32s ease-in-out calc(var(--t) + .75s) both}',
+    '.cc-liga,.cc-dfb{--cc-to:translateX(-105%);--cc-from:translateX(105%)}.cc-lc{--cc-to:translateY(-105%);--cc-from:translateY(105%)}.cc-ucl{--cc-to:none;--cc-from:none}.cc-shield{--cc-to:scaleX(0);--cc-from:scaleX(0)}.cc-cdr,.cc-ecl{--cc-to:rotate(-85deg) scale(.1);--cc-from:rotate(85deg) scale(.1)}',
+    '.cc-dsc{--cc-to:translateX(-110%) skewX(-24deg);--cc-from:translateX(110%) skewX(-24deg)}.cc-sci{--cc-to:scaleY(0);--cc-from:scaleY(0)}',
+    '@keyframes ccNext{from{transform:var(--cc-to,translateY(105%));opacity:0}}@keyframes ccPrev{to{transform:var(--cc-from,translateY(-105%));opacity:0}}',
+    '@keyframes ccBolt{from{clip-path:polygon(0 0,0 0,-16px 42%,-8px 47%,-24px 100%,0 100%)}to{clip-path:polygon(0 0,calc(100% + 24px) 0,calc(100% + 8px) 42%,calc(100% + 16px) 47%,100% 100%,0 100%)}}',
+    '@keyframes ccPush{from{transform:translateX(-100%)}}@keyframes ccRoll{from{transform:translateY(100%)}}@keyframes ccDrop{from{transform:translateY(-100%)}}',
+    '@keyframes ccLean{from{clip-path:polygon(0 0,0 0,-14px 100%,0 100%)}to{clip-path:polygon(0 0,calc(100% + 14px) 0,100% 100%,0 100%)}}',
+    '@keyframes ccSlit{0%{clip-path:inset(48% 49%)}35%{clip-path:inset(46% 8%)}100%{clip-path:inset(0)}}@keyframes ccWing{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}',
+    '@keyframes ccGrow{from{clip-path:inset(0 47% round var(--cc-edge,26px))}to{clip-path:inset(0 round var(--cc-edge,26px))}}@keyframes ccFlip{from{transform:perspective(420px) rotateY(-90deg)}}',
+    '@keyframes ccBands{from{clip-path:polygon(0 0,0 0,0 33%,100% 33%,100% 67%,0 67%,0 100%,0 100%,0 67%,100% 67%,100% 33%,0 33%)}to{clip-path:polygon(0 0,100% 0,100% 33%,100% 33%,100% 67%,100% 67%,100% 100%,0 100%,0 67%,0 67%,0 33%,0 33%)}}',
+    '@keyframes ccWave{from{clip-path:polygon(0 0,0 0,-8px 25%,0 50%,-8px 75%,0 100%,0 100%)}to{clip-path:polygon(0 0,calc(100% + 8px) 0,100% 25%,calc(100% + 8px) 50%,100% 75%,calc(100% + 8px) 100%,0 100%)}}',
+    '@keyframes ccRise{from{transform:translateY(80%);opacity:0}}@keyframes ccHalves{from{clip-path:polygon(0 0,50% 0,50% 100%,100% 100%,100% 100%,50% 100%,50% 0,0 0)}to{clip-path:polygon(0 0,50% 0,50% 0,100% 0,100% 100%,50% 100%,50% 100%,0 100%)}}}',
     // ⑤ the head band follows the mood of the room
     '.ov-fan.ygcast .ovf-h:has(.cc-hot){background:linear-gradient(90deg,#d9541e,#f5a623 58%,color-mix(in srgb,#f5a623 20%,transparent))!important;box-shadow:0 0 14px rgba(245,166,35,.45)}.ov-fan.ygcast .ovf-h:has(.cc-cold){background:linear-gradient(90deg,#3b4252,rgba(59,66,82,.2))!important}',
     // ⑧ the other side's fans carry their club's colour
@@ -88,7 +122,6 @@
     '.cc-em{display:inline-block;font-style:normal;font-size:10px;line-height:16px;font-weight:900;padding:0 5px;margin:0 1px 0 3px;border-radius:5px;vertical-align:1px;color:#fff;background:var(--yg-cast,#c0303f);transform:rotate(-4deg)}.cc-em.y{background:#f5b83d;color:#14100a;transform:rotate(3deg)}',
     '@media (prefers-reduced-motion:reduce){.ovf-castg .cc-in .cc-gb{animation:none}}'
   ].join('\n');
-  try { var st = document.createElement('style'); st.id = 'yg-chatcast-css'; st.textContent = CSS; document.head.appendChild(st); } catch (e) { }
 
   // the club's colour, read once from its crest (kept per crest; white text must stay readable on it)
   var KEY = 'yagobi.castcol', asked = {}, cur = {};
@@ -138,15 +171,58 @@
       if (a < 7000 && r.html && r.html.indexOf(' cc-g') > 0) return '<div class="ovf-castg">' + (a < 900 ? r.html.replace(' cc-g', ' cc-g cc-in') : r.html) + '</div>'; }
     return '';
   }
-  // cast-plate-v1: [plate, panel, accent, words, small words, score] of each competition, the colours of its GOAL screen (ids of mod-compday.js); any other: the first Yagobi purple
-  var TONE = { ucl: ['#0b0a5e', '#1a1fb0', '#59d3ff', '#fff'], uel: ['#121113', '#2b1a0f', '#ff6a00', '#fff', '#ffb27a'], ecl: ['#0b1410', '#135c25', '#1edc3c', '#fff'], epl: ['#37003c', '#5a1163', '#00ff85', '#fff'], fa: ['#c8102e', '#8f0a20', '#fff', '#fff', '#fff'],
-    lc: ['#006b3b', '#00864a', '#fff', '#fff', '#c9f2dd'], shield: ['#b30d18', '#8d0811', '#f3d27a', '#fff'], liga: ['#d9302b', '#1b1b1f', '#fff', '#fff', '#fff'], bund: ['#c3010b', '#1a1a1c', '#fff', '#fff', '#ffd6d8'], seri: ['#06103f', '#1540a8', '#5fe0ff', '#fff'],
-    cdr: ['#c90029', '#1a1033', '#ff8a9f', '#fff', '#fff'], sce: ['#171233', '#3a2352', '#ff4a14', '#fff', '#ffc64a'], cit: ['#fbfbf8', '#007a3b', '#ce2b37', '#14235c', '#14235c', '#fff'], sci: ['#0a2fd0', '#061a7d', '#19b5ff', '#fff', '#b8d4ff'], dfb: ['#141414', '#5a430c', '#ffce00', '#fff'], dsc: ['#23262b', '#3a3f47', '#ffce00', '#fff'], '': ['#26103c', '#5b1f78', '#ff7fa6', '#fff', '#ffb3cb'] };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  // mod-compday IDs. Each ground, score tile, highlight, name, detail and score follows
+  // the competition mockup. The bright pink and coral on white are darker for 4.5:1.
+  var TONE = {
+    epl:    ['#fff',    '#fff',    '#d81b6f', '#340434', '#7a5a85', '#d81b6f'],
+    fa:     ['#f6f6f4', '#3a3d40', '#c4121f', '#26282b', '#63666a', '#fff'],
+    lc:     ['#fff',    '#e4f1ea', '#d3121a', '#0d2b1c', '#3d5a4c', '#0b1a5a'],
+    shield: ['#b30d18', '#7a0a12', '#f3d27a', '#fff',    '#ffe0e3', '#fff'],
+    liga:   ['#f7f7f7', '#fff',    '#c2301d', '#0a0a0a', '#5e5e70', '#cf3520'],
+    cdr:    ['#e4002b', '#fff',    '#fff',    '#fff',    '#fff',    '#1a1033'],
+    sce:    ['#23103c', '#ff5a1f', '#ffb347', '#fff',    '#e2d6f2', '#23103c'],
+    seri:   ['#022b61', '#fff',    '#24c8ff', '#fff',    '#b7cdee', '#022b61'],
+    cit:    ['#fbfaf6', '#12235c', '#c4231f', '#12235c', '#4e5a85', '#fff'],
+    sci:    ['#0a35e8', '#071a78', '#fff',    '#fff',    '#dbe6ff', '#fff'],
+    bund:   ['#ebebed', '#c8102e', '#c40010', '#1d1d1d', '#5c5c62', '#fff'],
+    dfb:    ['#034c43', '#012023', '#d9b56a', '#fff',    '#b6f0dc', '#fff'],
+    dsc:    ['#15171b', '#fff',    '#ffce00', '#fff',    '#d0d3d9', '#15171b'],
+    ucl:    ['#010d93', '#010d93', '#18e4ff', '#fff',    '#c3ccff', '#fff'],
+    uel:    ['#0a0a0a', '#fff',    '#ff9a4d', '#fff',    '#c9c9cf', '#0a0a0a'],
+    ecl:    ['#0a0a0a', '#fff',    '#8bf59b', '#fff',    '#c9c9cf', '#0a0a0a'],
+    '':     ['#26103c', '#5b1f78', '#ff7fa6', '#fff',    '#ffb3cb', '#fff']
+  };
+  var kits = Object.create(null);
+  Object.keys(TONE).forEach(function (id) {
+    var key = 'cc-' + (id || 'base'); kits[id] = key;
+    CSS += '.cc-pl.' + key + '{' + TONE[id].map(function (ink, i) { return '--p' + i + ':' + ink + ';'; }).join('') + '}';
+  });
+  try { var st = document.createElement('style'); st.id = 'yg-chatcast-css'; st.textContent = CSS; document.head.appendChild(st); } catch (e) { }
+  function entity(c) { return '&#' + c.charCodeAt(0) + ';'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, entity); }
+  // Upper bounds in em for Arial bold and the Korean fallback. Fit to the remaining
+  // column with container units rather than measuring the list on every chat update.
+  var widths = new Uint8Array(128);
+  function setWidth(chars, w) { for (var i = 0; i < chars.length; i++) widths[chars.charCodeAt(i)] = w; }
+  setWidth(' iljI.,', 30); setWidth("frt-'", 40); setWidth('acedsuvxyz0123456789+', 60);
+  setWidth('bghknopq', 64); setWidth('ABCDEFGHJKLNOPQRSTUVXYZw', 80); setWidth('m', 92);
+  function ems(s) {
+    var w = 25;
+    for (var i = 0; i < s.length; i++) w += widths[s.charCodeAt(i)] || 106;
+    return w / 100;
+  }
+  function crest(s) { return s ? '<img src="' + esc(s) + '" alt="" onerror="this.remove()">' : ''; }
+  function figure(n, roll) {
+    return roll && n > 0 ? '<u class="r" data-old="' + (n - 1) + '"><i>' + esc(n) + '</i></u>' : '<u>' + esc(n) + '</u>';
+  }
   function plate(o) {
-    var T = TONE[o.comp] || TONE[''], a = Date.now() - (o.at || 0), im = function (s) { return s ? '<img src="' + esc(s) + '" alt="" onerror="this.remove()">' : ''; }, dg = String(o.h).length + String(o.a).length - 2, own = o.kind === 'goal';
-    return '<div class="fc-m sys ' + (own ? 'goal' : 'conc') + ' cc-pl' + (a < 1500 ? ' go' : '') + (own ? '' : ' conc') + '" style="--t:' + -Math.min(a, 9999) + 'ms;--p0:' + T[0] + ';--p1:' + T[1] + ';--p2:' + T[2] + ';--p3:' + T[3] + (T[4] ? ';--p4:' + T[4] : '') + (T[5] ? ';--p5:' + T[5] : '') + ';--sw:' + ((own ? 137 : 126) + dg * 14) + 'px"><div class="cc-pi"><b>' + (own ? 'GOAL'.split('').map(function (c, i) { return '<i style="--i:' + i + '">' + c + '</i>'; }).join('') : '실점')
-      + '</b><span class="fc-t"><b>' + esc(o.who) + '</b><small>' + esc(o.min) + "'" + (o.ast ? ' 도움 ' + esc(o.ast) : '') + '</small></span><em>' + im(o.hl) + '<u' + (o.roll === 'h' ? ' class="r"' : '') + '>' + o.h + '</u><s></s><u' + (o.roll === 'a' ? ' class="r"' : '') + '>' + o.a + '</u>' + im(o.al) + '</em></div></div>';
+    var age = Math.max(0, Date.now() - (o.at || 0)), own = o.kind === 'goal', name = String(o.who || '');
+    var detail = String(o.min == null ? '' : o.min) + "'" + (o.ast ? ' 도움 ' + o.ast : '');
+    var n = ems(name), m = ems(detail), dense = n > 7 || m > 8 || o.h >= 10 || o.a >= 10;
+    return '<div class="fc-m sys ' + (own ? 'goal' : 'conc') + ' cc-pl' + (age < 1500 ? ' go' : '') + (dense ? ' cc-dense ' : ' ') + (kits[o.comp] || kits['']) + '" style="'
+      + (age < 1500 ? '--t:' + -age + 'ms;' : '') + '--n:' + n + ';--m:' + m + '"><div class="cc-pi"><b>' + (own ? 'GOAL' : '실점')
+      + '</b><span class="fc-t"><b>' + esc(name) + '</b><small>' + esc(detail) + '</small></span><em>' + crest(o.hl)
+      + figure(o.h, age < 1500 && own && o.roll === 'h') + '<s></s>' + figure(o.a, age < 1500 && own && o.roll === 'a') + crest(o.al) + '</em></div></div>';
   }
   Y.chatCast = { head: head, color: color, goal: goal, plate: plate, TONE: TONE };
 })();

@@ -538,7 +538,7 @@ namespace SeasonReview.Tests
         {
             var at = new List<float> { 80, 170, 262, 354 }; var says = CastXi.Named(new List<string> { "Alexander-Arnold", "Saliba", "Van Dijk", "Calafiori" }, at, 18, 414, out float size); Assert.True(size >= 12, size.ToString()); Assert.Equal("A-Arnold", says[0]);
             says = CastXi.Named(new List<string> { "Li", "Alexander-Arnold", "Bo" }, new List<float> { 80, 216, 352 }, 18, 414, out size); Assert.Equal("Alexander-Arnold", says[1]); Assert.True(size >= 12);
-            says = CastXi.Named(new List<string> { "한지우", "이든" }, new List<float> { 150, 280 }, 18, 414, out size); Assert.Equal(13.5f, size);
+            says = CastXi.Named(new List<string> { "한지우", "이든" }, new List<float> { 150, 280 }, 18, 414, out size); Assert.Equal(15f, size);
         }
 
         [Fact]

@@ -213,33 +213,26 @@ namespace SeasonReview
                 }
             }
 
-            // Every line in the same size. A single word wider than the row is the only thing that still ends in "…".
+            // Keep long unbroken names whole. Split() already puts a very wide word on its own page.
             private (float Size, Run[][] Rows) Rows(BoardArt art)
             {
                 lock (_words)
                 {
                     if (_rows is { } known) return known;
                     var words = Cut(_words); float room = Room(art);
-                    for (float size = Joined && Turns == 1 ? 18f : Idle ? 14f : 16f; ; size -= 1f)
+                    for (float size = Joined && Turns == 1 ? 20f : Idle ? 16f : 17f; ; size -= 1f)
                     {
                         var (rows, more) = Wrap(art, words, size, room, Joined ? 1 : 2);
                         if (more && size > 15f) continue;
-                        if (more) foreach (var row in rows) Trim(row, size, row == rows[^1]);
+                        if (more)
+                        {
+                            float total = 0f;
+                            foreach (var word in words) total += Wide(art, word, size) + art.Measure(" ", Weight, size);
+                            size *= Math.Min(1f, Math.Max(1f, room) / Math.Max(1f, total));
+                            (rows, _) = Wrap(art, words, size, room, Joined ? 1 : 2);
+                        }
                         _rows = (size, rows.ConvertAll(r => r.ToArray()).ToArray());
                         return _rows.Value;
-                    }
-
-                    void Trim(List<Run> row, float size, bool dots)
-                    {
-                        float wide = Wide(art, row, size);
-                        if (!dots && wide <= room) return;
-                        float end = art.Measure("…", Weight, size);
-                        while (row.Count > 0 && wide + end > room)
-                        {
-                            var last = row[^1]; wide -= art.Measure(last.Text, Weight, size); row.RemoveAt(row.Count - 1);
-                            if (last.Text.Length > 1) { last.Text = last.Text.Substring(0, last.Text.Length - 1); row.Add(last); wide += art.Measure(last.Text, Weight, size); }
-                        }
-                        row.Add(new Run { Text = "…" });
                     }
                 }
             }
@@ -247,13 +240,13 @@ namespace SeasonReview
             /// <summary>Middle of the first page dot, told inside the box; the others follow every DotStep.</summary>
             internal float DotX(BoardArt art, string minute)
             {
-                float x = TextX + art.Measure(Head, 800, 12.5f) + 7f; string tag = Tag(minute);
-                if (tag != "") x += art.Measure(tag, 700, 12.5f) + 20f;
-                if (Todo != "") x += art.Measure(Task(art, x), 800, 12.5f) + 20f;
+                float x = TextX + art.Measure(Head, 800, 14f) + 7f; string tag = Tag(minute);
+                if (tag != "") x += art.Measure(tag, 700, 14f) + 20f;
+                if (Todo != "") x += art.Measure(Task(art, x), 800, 14f) + 20f;
                 return x + 4.5f;
             }
             // board-fit-v1: two long names ran under the picture at the right; the page dots keep their room too
-            private string Task(BoardArt art, float x) => art.Cut("할 일 · " + Todo, 800, 12.5f, TextX + Room(art) - x - 14f - (Turns > 1 ? 6f + DotStep * Turns : 0f));
+            private string Task(BoardArt art, float x) => art.Cut("할 일 · " + Todo, 800, 14f, TextX + Room(art) - x - 14f - (Turns > 1 ? 6f + DotStep * Turns : 0f));
 
             // ---- pictures ----
             // cap-round-v1 (jacob 12-23 15:02 KST picked B '둥근 얼굴 + 얇은 판', 15:04 B2 '얼굴 92'): the plate runs from behind the picture to the right end; two layers show it.
@@ -271,8 +264,9 @@ namespace SeasonReview
             private Canvas On(BoardArt art, float scale, float wide, float from, float start)   // a layer with its part of the plate; start = where the plate begins to show
             {
                 var plate = Base(art, scale); var c = Canvas.Empty(wide, H(art), scale); int dx = (int)Math.Round(from * scale), dy = (int)Math.Round(Up * scale);
-                for (int y = 0; y < plate.H && y + dy < c.H; y++) for (int x = Math.Max(0, (int)Math.Round((start - from) * scale)); x < c.W && x + dx < plate.W; x++)
-                    Buffer.BlockCopy(plate.Rgba, (y * plate.W + x + dx) * 4, c.Px, ((y + dy) * c.W + x) * 4, 4);
+                int x = Math.Max(0, (int)Math.Round((start - from) * scale)), count = Math.Min(c.W, plate.W - dx) - x;
+                if (count > 0) for (int y = 0; y < plate.H && y + dy < c.H; y++)
+                    Buffer.BlockCopy(plate.Rgba, (y * plate.W + x + dx) * 4, c.Px, ((y + dy) * c.W + x) * 4, count * 4);
                 return c;
             }
 
@@ -361,9 +355,9 @@ namespace SeasonReview
             internal Picture Words(BoardArt art, float scale, string minute)   // the label keeps its line; one row or two are centred in what is left
             {
                 float w = BoxW(art, minute), h = BoxH(art); var (size, rows) = Rows(art); float row = size * Pitch, x = TextX, y = Up + 3f;
-                var c = Canvas.Empty(w, h, scale); c.Clear = true; float line = y + 8f + .356f * 12.5f; string tag = Tag(minute);
+                var c = Canvas.Empty(w, h, scale); c.Clear = true; float line = y + 8f + .356f * 14f; string tag = Tag(minute);
                 bool banded = Skin != null && Skin.Head >= 0 && !Urgent; int over = banded ? Skin.Head : Drawn != null ? Skin.One.Look.Head : PlateAt(.15f), label = Skin == null ? 0xffffff : banded ? Skin.Tag : Drawn != null ? Skin.Soft : White;
-                x = art.Text(c, Head, 800, 12.5f, x, line, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : banded || Drawn != null ? Skin.Tag : Skin.Light ? Skin.Big : Skin.Tag) + 7f;
+                x = art.Text(c, Head, 800, 14f, x, line, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : banded || Drawn != null ? Skin.Tag : Skin.Light ? Skin.Big : Skin.Tag) + 7f;
                 if (tag != "") x = Chip(tag, 700, Mix(over, label, .11f), Skin == null ? Urgent ? 0xffffff : 0xd9d3ee : label) + 6f;
                 if (Todo != "") Chip(Task(art, x), 800, Skin == null ? Pink : label, Skin == null ? Dark : over);
                 for (int i = 0; i < Turns && Turns > 1; i++) c.Disc(DotX(art, minute) + DotStep * i, y + 8f, 3f, i == Turn ? Skin == null ? Urgent ? 0xffffff : Pink : label : Mix(Skin == null ? PlateAt(.4f) : over, label, .3f));
@@ -377,7 +371,7 @@ namespace SeasonReview
 
                 float Chip(string s, int weight, int back, int ink)
                 {
-                    float wide = art.Measure(s, weight, 12.5f) + 14f; Soft(c, x, y, wide, 16f, 3f, back); art.Text(c, s, weight, 12.5f, x + 7f, line, ink); return x + wide;
+                    float wide = art.Measure(s, weight, 14f) + 14f; Soft(c, x, y, wide, 16f, 3f, back); art.Text(c, s, weight, 14f, x + 7f, line, ink); return x + wide;
                 }
             }
 
@@ -411,6 +405,7 @@ namespace SeasonReview
 
             // The picture settles first, then the box comes out from behind it.
             internal const float Length = .8f;
+            internal static float SoloIn(float t) => Out(t / .42f);
             internal static float PhotoIn(float t) => Out(t / .25f);
             internal static float BoxIn(float t) => Out((t - .12f) / .35f);
             internal static float WordsIn(float t) => Clamp((t - .28f) / .2f);

@@ -24,7 +24,7 @@ namespace SeasonReview.Tests
         }
 
         [Theory]
-        [InlineData("강등 피하기", 24, 22)]
+        [InlineData("강등 피하기", 24, 21)]
         [InlineData("하위권", 10, 8)]
         [InlineData("중위권", 10, 6)]
         [InlineData("잔류", 20, 11)]
@@ -55,6 +55,29 @@ namespace SeasonReview.Tests
             d.TeamZones["팀2"] = "up";
             d.TeamZones["팀24"] = "down";
             return d;
+        }
+
+        [Fact]
+        public void GoalUsesFirstMarkedDownPosition()
+        {
+            var d = Table(); // input in descending rank order, only 24th marked
+            d.Objectives.Add(new Objective { Competition = d.Division, Name = "강등 피하기" });
+            Assert.Equal(23, Project(d).Target);
+            d.TeamZones["팀23"] = "down";
+            Assert.Equal(22, Project(d).Target);
+            d.TeamZones["팀22"] = "down";
+            d.TeamZones["팀21"] = "down";
+            Assert.Equal(20, Project(d).Target);
+            d.TeamZones.Clear();
+            Assert.Equal(21, Project(d).Target);
+
+            d = Table();
+            d.Division = "Championship";
+            d.Objectives.Add(new Objective { Competition = d.Division, Name = "강등 피하기" });
+            Assert.Equal(21, Project(d).Target); // only 24th confirmed, others still in play
+            foreach (var row in d.Standings) row.Record.Played = 46;
+            for (int i = 0; i < 45; i++) d.Matches.Add(Game(-6 - i, 0, 1));
+            Assert.Equal(23, Project(d).Target); // completed table has only 24th marked
         }
 
         [Fact]

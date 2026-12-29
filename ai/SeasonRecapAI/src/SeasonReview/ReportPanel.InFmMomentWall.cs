@@ -12,7 +12,7 @@ namespace SeasonReview
     // scene has come to rest, so the posters cost no work while they hang.
     internal sealed partial class ReportPanel
     {
-        private const float PosterW = 352f, PosterH = 442f, PosterWide = 380f, PosterEdge = 6f, PosterTop = 136f, PosterScore = 140f, PosterDrop = .35f, PosterFor = 3.4f, PosterOut = .25f;
+        private const float PosterW = 352f, PosterH = 442f, PosterWide = 380f, PosterEdge = 6f, PosterTop = 136f, PosterScore = 140f, PosterDrop = .42f, PosterFor = 3.4f, PosterOut = .27f;
         private const double WallWait = 1.5, WallFor = 300;
 
         // True = this turn belongs to the wall (or to the wait for it).
@@ -163,26 +163,27 @@ namespace SeasonReview
 
         private void BuildPosters(MomentView v)
         {
+            var look = PushLook(FamilyLook("other"));
             v.Posters = new LabPart[2];
             for (int i = 0; i < 2; i++)
             {
                 var poster = v.Posters[i] = LabBox(v.Card.Box);
-                poster.Box.style.backgroundColor = new StyleColor(Pc(203, 198, 186));   // paper
-                for (int peg = 0; peg < 2; peg++) { v.Pegs[i * 2 + peg] = BandBox(poster.Box); v.Pegs[i * 2 + peg].style.backgroundColor = new StyleColor(Pc(43, 45, 51)); }
+                poster.Box.style.backgroundColor = new StyleColor(look.Rim);   // paper
+                for (int peg = 0; peg < 2; peg++) { v.Pegs[i * 2 + peg] = BandBox(poster.Box); v.Pegs[i * 2 + peg].style.backgroundColor = new StyleColor(look.Accent); }
             }
             v.Posters[0].Box.Add(v.Clip);
             if (v.Mate != null) v.Posters[1].Box.Add(v.Mate.Clip);
             if (v.Kind == "mom" || !v.Play.Hero && ShowsScore(v.Art.Nodes, v.Marks)) return;
-            // The score under a win that has none of its own: our club's colour, both crests, who won.
+            // The score under a win that has none of its own: the selected paper, both crests, who won.
             v.Plate = BandBox(v.Posters[0].Box);
-            v.Plate.style.backgroundColor = new StyleColor(v.Play.Hero ? Set51.Panel : Pc((byte)(v.Ink >> 16), (byte)(v.Ink >> 8), (byte)v.Ink));
+            v.Plate.style.backgroundColor = new StyleColor(look.Bg);
             var n = v.Play.Numbers; var t = v.Play.Text;
             bool home = n.ContainsKey("h") && n.ContainsKey("a");
             string a = home ? "h" : "u", b = home ? "a" : "o";
-            var score = v.Score = BandLabel(v.Plate, Color.white); score.text = n.TryGetValue(a, out var us) && n.TryGetValue(b, out var them) ? us + " : " + them : "";
+            var score = v.Score = BandLabel(v.Plate, look.Text); score.text = n.TryGetValue(a, out var us) && n.TryGetValue(b, out var them) ? us + " : " + them : "";
             string Of(string key) => t.TryGetValue(key, out var text) ? text : "";
             string who = Of("tag") is { Length: > 0 } tag ? SceneWords.Say(tag) : Of("win"), comp = Of("comp");
-            var line = v.Line = BandLabel(v.Plate, Color.white); line.text = v.Play.Hero ? Of("year") : who.Length == 0 ? comp : comp.Length == 0 ? who : who + " · " + comp;
+            var line = v.Line = BandLabel(v.Plate, EnsureContrast(look.Dim, look.Bg, 4.5f, look.Light)); line.text = v.Play.Hero ? Of("year") : who.Length == 0 ? comp : comp.Length == 0 ? who : who + " · " + comp;
             for (int c = 0; c < 2; c++)
             {
                 var crest = v.Crests[c] = BandBox(v.Plate);
@@ -203,7 +204,7 @@ namespace SeasonReview
             if (win && v.Play.Hero) HeroPoster(v, s, w, art);
             else PlaceMomentArt(scene, win ? Mathf.Min(w / MomentArt.Width, art / MomentArt.HalfHigh) : Mathf.Min(w / MomentArt.MateWidth, art / MomentArt.MateHigh), w, art, false);
             if (!plate) return;
-            float ph = PosterScore * s, size = 50f * s, small = 21f * s, half = MomentArt.Em(v.Score.text) * size / 2f + 44f * s, mid = 50f * s;
+            float ph = PosterScore * s, size = Mathf.Min(52f * s, (w - 144f * s) / Mathf.Max(1f, MomentArt.Em(v.Score.text))), small = 21f * s, half = MomentArt.Em(v.Score.text) * size / 2f + 44f * s, mid = 50f * s;
             BandRect(v.Plate, edge, edge + art, w, ph);
             var score = v.Score; var line = v.Line;
             BandRect(score, 0f, mid - size, w, size * 2f); score.style.fontSize = new StyleLength(size);
@@ -225,7 +226,9 @@ namespace SeasonReview
         {
             if (v.Sheet == null) v.Sheet = BandBox(v.Clip);
             var on = v.Sheet; on.Clear(); BandRect(on, 0f, 0f, w, h);
-            on.style.backgroundColor = new StyleColor(Pc((byte)(v.Ink >> 16), (byte)(v.Ink >> 8), (byte)v.Ink));
+            var look = PushLook(FamilyLook("other"));
+            on.style.backgroundColor = new StyleColor(look.Head);
+            Color ink = EnsureContrast(look.HeadText, look.Head, 4.5f, RelLum(look.Head) >= .179f);
             float wide = w / s, high = h / s; bool trophy = v.Pictures.ContainsKey("@t"); string top = trophy ? "@t" : "@u";
             void Show(string key, float x, float y, float box, float tall)
             {
@@ -235,8 +238,8 @@ namespace SeasonReview
             }
             Show(top, wide / 2f, 14f + (high - 134f) / 2f, wide * .62f, high - 134f);
             string Of(string key) => v.Play.Text.TryGetValue(key, out var text) ? text : "";
-            Say(on, SceneWords.Say(Of("tag")), 14f, high - 78f, wide - 28f, 62f, Color.white, s, TextAnchor.MiddleCenter);
-            Say(on, Of("comp"), 14f, high - 26f, wide - 28f, 25f, Color.white, s, TextAnchor.MiddleCenter);
+            Say(on, SceneWords.Say(Of("tag")), 14f, high - 78f, wide - 28f, 62f, ink, s, TextAnchor.MiddleCenter);
+            Say(on, Of("comp"), 14f, high - 26f, wide - 28f, 25f, ink, s, TextAnchor.MiddleCenter);
         }
 
         // One poster at a time: the win, then the MOM; a title's poster comes after the MOM and stays. False = all of them have been seen.

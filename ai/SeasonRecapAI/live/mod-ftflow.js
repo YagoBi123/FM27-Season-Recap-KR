@@ -69,20 +69,142 @@
     const h = (d.injuries || []).filter(x => x && x.player); if (h.length) A.push('부상자가 ' + h.length + '명 있어요. ' + h.slice(0, 3).map(x => sur(x.player)).join(', ') + (h.length > 3 ? ' 등이에요.' : ''));
     return A.slice(0, 3);
   }
-  function drawNext(st, d) {
+  // The v1 clubs arrays belong to pre-match notes (including the ink/town legacy fallback).
+  // Keep our post-match rows alongside them. A score is always read from the result, never the key.
+  const scope = d => JSON.stringify([d?.career, d?.club]);
+  const norm = s => typeof s === 'string' ? s.trim().toLowerCase().replace(/\s+/g, ' ') : '';
+  const iso = s => {
+    const t = day(s);
+    return /^\d{4}-\d\d-\d\d$/.test(t) && Number.isFinite(Date.parse(t)) && new Date(t).toISOString().startsWith(t) ? t : '';
+  };
+  const mine = (d, x) => x && (!x.club || x.club === d.club) && (!x.career || x.career === d.career);
+  const same = (x, y) => iso(x.date) === iso(y.date) && norm(x.opp) === norm(y.opp) &&
+    x.home === y.home && (x.matchId && y.matchId ? String(x.matchId) === String(y.matchId) : norm(x.comp) === norm(y.comp));
+  const final = g => g && !g.fast && iso(g.date) && norm(g.opp) && typeof g.home === 'boolean' &&
+    (norm(g.comp) || g.matchId) && [g.gf, g.ga].every(v => /^\d{1,4}$/.test(String(v))) &&
+    g.res === (+g.gf > +g.ga ? 'W' : +g.gf < +g.ga ? 'L' : 'D');
+  const object = x => x && typeof x === 'object' && !Array.isArray(x);
+  function opponentBook(d, F) {
+    if (!d?.career || !d.club || d.archive || d.noClub || Y.state?.noClub || Y.state?.mode === 'report' ||
+        F.owner !== scope(d) || !iso(d.gameDate)) return;
+    const k = Y.careerKey(d, 'oppnotes'), club = F.owner;
+    const r = Y.loadJson(k, null);
+    if (r === null && k in localStorage) return; // unreadable data must survive
+    const book = r === null ? {v:1, clubs:{}} : r;
+    if (book.v !== 1 || !object(book.clubs) || ('after' in book && !object(book.after))) return;
+    const after = book.after || {}, rows = Object.hasOwn(after, club) ? after[club] : [];
+    if (!Array.isArray(rows) || rows.length > 120 || !rows.every(n => mine(d, n) && iso(n.date) && iso(n.written) >= iso(n.date) &&
+      norm(n.opp) && typeof n.home === 'boolean' && typeof n.note === 'string' && n.note.length <= 180)) return;
+    return {rows, today:iso(d.gameDate), put(next) {
+      after[club] = next.slice(-120);
+      return Y.saveJson(k, {...book, after});
+    }};
+  }
+  function editable(d, F) {
+    const g = F.g;
+    if (!final(g) || !mine(d, g) || !Array.isArray(d.recent)) return;
+    const hits = d.recent.filter(x => mine(d, x) && same(x, g));
+    if (hits.length !== 1 || !final(hits[0]) || +hits[0].gf !== +g.gf || +hits[0].ga !== +g.ga) return;
+    const book = opponentBook(d, F);
+    if (!book || iso(g.date) > book.today) return;
+    const found = book.rows.filter(n => same(n, g));
+    if (found.length > 1 || found[0]?.written > book.today) return;
+    return {...book, prev:found[0]};
+  }
+  function noteField(box, F, d) {
+    const panel = box.querySelector('.fe-r');
+    if (!panel) return;
+    const old = panel.querySelector('.ffl-note'), book = editable(d, F);
+    if (!book) { old?.remove(); return; }
+    if (old) return;
+    const form = document.createElement('form'), field = document.createElement('textarea'), status = document.createElement('span');
+    form.className = 'ffl-note';
+    field.rows = 1; field.wrap = 'soft'; field.maxLength = 180;
+    field.placeholder = '다시 만나면 기억할 것';
+    field.setAttribute('aria-label', field.placeholder);
+    status.setAttribute('role', 'status');
+    let expected = book.prev;
+    field.textContent = expected?.note || '';
+    function save() {
+      const text = field.value.replace(/[\r\n]+/g, ' ').trim().slice(0, 180);
+      if (text === (expected?.note || '')) { status.textContent = ''; return; }
+      try {
+        const b = current(box, F) && editable(Y.data(), F), g = F.g;
+        if (!b || JSON.stringify(b.prev) !== JSON.stringify(expected)) throw Error();
+        const next = b.rows.filter(n => n !== b.prev);
+        const row = text ? {date:iso(g.date), opp:g.opp, comp:g.comp || '', home:g.home, matchId:g.matchId, written:b.today, note:text} : undefined;
+        if (row) next.push(row);
+        if (!b.put(next)) throw Error();
+        expected = row;
+        status.textContent = row ? '저장했어요' : '지웠어요';
+      } catch (_) { status.textContent = '저장하지 못했어요'; }
+    }
+    field.onbeforeinput = ev => { if (ev.inputType === 'insertLineBreak') ev.preventDefault(); };
+    field.oninput = ev => { if (!ev.isComposing) save(); };
+    field.oncompositionend = save;
+    field.onkeydown = ev => {
+      if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); field.blur(); }
+      if (ev.key !== 'Escape') ev.stopPropagation();
+    };
+    field.onblur = () => {
+      if (/[\r\n]/.test(field.value)) { field.textContent = field.value.replace(/[\r\n]+/g, ' '); form.reset(); }
+    };
+    form.onsubmit = ev => ev.preventDefault();
+    form.append(field, status); panel.append(form);
+  }
+  function previousNote(d, g, F) {
+    if (!mine(d, g) || g.gf != null || g.res || !norm(g.opp) || iso(g.date) < iso(d.gameDate)) return;
+    if (F.nextKey !== JSON.stringify([iso(g.date), norm(g.opp), g.home])) return;
+    const book = opponentBook(d, F);
+    if (!book) return;
+    const before = x => mine(d, x) && norm(x.opp) === norm(g.opp) && iso(x.date) && iso(x.date) < iso(g.date) && iso(x.date) <= book.today;
+    const notes = book.rows.filter(n => before(n) && n.written <= book.today).sort((a,b) => b.date.localeCompare(a.date));
+    const n = notes[0];
+    if (!n || notes[1]?.date === n.date) return;
+    const log = Y.loadJson('yagobi.matchlog.' + d.career, []);
+    let prior;
+    for (const rows of [d.recent, Array.isArray(log) && log.filter(x => x?.club === d.club)]) {
+      if (!Array.isArray(rows)) continue;
+      const matches = rows.filter(before);
+      if (matches.some(x => iso(x.date) > n.date && final(x))) return;
+      if (prior) continue; // the recent result has priority over an outdated log score
+      const hit = matches.filter(x => iso(x.date) === n.date);
+      if (hit.length && (hit.length !== 1 || !same(hit[0], n) || !final(hit[0]))) return;
+      prior = hit[0];
+    }
+    if (prior) return {title:'다시 만나면  ·  ' + n.date + '  ·  ' + prior.gf + '–' + prior.ga, text:n.note};
+  }
+  function recall(st, d, g, F) {
+    const pane = st.querySelector('.ffl-in');
+    if (!pane) return;
+    const old = pane.querySelector('.ffl-memory'), data = previousNote(d, g, F);
+    if (!data) { old?.remove(); return; }
+    // The version tick may arrive while someone is reading or selecting the line.
+    const block = old || document.createElement('aside');
+    if (!old) {
+      block.className = 'ffl-memory';
+      block.append(document.createElement('strong'), document.createElement('p'));
+      pane.prepend(block);
+    }
+    if (block.firstChild.textContent !== data.title) block.firstChild.textContent = data.title;
+    if (block.lastChild.textContent !== data.text) block.lastChild.textContent = data.text;
+  }
+  function drawNext(st, d, previous, F) {
     const g = nextOf(d); if (!g) return false; const n = gap(d.gameDate, g.date), later = (d.next || []).concat(d.friendlies || []).filter(x => x && x.date && day(x.date) > day(g.date) && x.gf == null).sort((a, b) => a.date < b.date ? -1 : 1).filter((x, i, L) => !i || L[i - 1].date !== x.date).slice(0, 4), five = (d.recent || []).filter(x => x && x.gf != null).slice(0, 5).reverse(), T = tips(d, g, later);
     let story = ''; try { story = Y.mods.saga && Y.mods.saga.line ? Y.mods.saga.line(d, 'next', g) : ''; } catch (er) { diag('saga', er); }
     st.innerHTML = '<div class="ffl-nx"><section class="ffl-big"><p>' + e([compOf(g), g.stage, place(g)].filter(Boolean).join(' · ')) + '</p><h2>' + until(n) + '<br>' + e(g.opp) + '</h2><div>' + logo(null, d.club) + '<b>' + md(day(g.date)) + '</b>' + logo(g.logo, g.opp) + '</div></section><section class="ffl-in">'
       + (five.length ? '<h3>최근 ' + (KO[five.length] || '') + ' 경기</h3><ul class="ffl-5">' + five.map(x => '<li class="r' + e(x.res || '') + '"><b>' + x.gf + '-' + x.ga + '</b><span>' + e(x.opp) + '</span><small>' + ({ W: '승', D: '무', L: '패' }[x.res] || '') + '</small></li>').join('') + '</ul>' : '')
       + (later.length ? '<h3>그다음 경기</h3><ul class="ffl-la">' + later.map(x => '<li>' + logo(x.logo, x.opp) + '<b>' + e(x.opp) + '</b><span>' + place(x) + '</span><small>' + e(md(day(x.date)) + (compOf(x) ? ', ' + compOf(x) : '')) + '</small></li>').join('') + '</ul>' : '')
       + (story ? '<p class="ffl-tip st">' + e(story) + '</p>' : '') + T.slice(0, story ? 2 : 3).map(t => '<p class="ffl-tip">' + e(t) + '</p>').join('') + '</section></div>';
+    F.nextKey = JSON.stringify([iso(g.date), norm(g.opp), g.home]);
+    try { recall(st, d, g, F); } catch (err) { diag('recall', err); }
     return true;
   }
 
   // ── the paper ────────────────────────────────────────────────
   function drawPaper(st, d, g, F) {
     const wait = Y.npWant(d, g); st.innerHTML = '<div class="ffl-pp"><p class="ffl-w">' + (wait ? '에펨이 결과를 넘겨주면 신문이 바로 실려요.' : '신문을 펼치는 중이에요.') + '</p></div>'; if (wait) { F.redo = true; return true; } F.redo = false;
-    mods(['olcol', 'outlets']).then(() => Y.mods.outlets.kiosk(() => {
+    mods(['olcol', 'outlets']).then(() => F.st === st && Y.mods.outlets.kiosk(() => {
       if (F.st !== st || F.at !== 'paper') return; const P = Y.mods.outlets.front1(d, g), box = st.firstChild; if (!P) { box.innerHTML = '<p class="ffl-w">이 경기 기록이 아직 덜 들어왔어요. 잠시 뒤에 다시 열어 주세요.</p>'; F.redo = true; return; }
       
       box.innerHTML = '<header><b>' + e(P.name) + '</b><span>' + P.date + '</span></header><div class="ffl-pg"><div class="ffl-pt"><h2>' + P.head + '</h2>' + (P.dek ? '<p class="dek">' + e(P.dek) + '</p>' : '') + P.p.map(t => '<p>' + e(t) + '</p>').join('') + '</div><aside><figure><img src="' + e(P.src) + '" alt="' + e(P.cap) + '" class="' + (P.real ? '' : 'mono') + '" style="object-position:' + P.at + '"><figcaption>' + P.cap + '</figcaption></figure>'
@@ -96,6 +218,10 @@
   // ── the goals ────────────────────────────────────────────────
   function stopGoal(F) { cancelAnimationFrame(F.raf); clearTimeout(F.wait); F.raf = 0; F.film = null; }
   function drawGoal(st, d, g, F) {
+    if (F.resumeGoal) {
+      st.innerHTML = '<p class="ffl-w">골 장면을 확인하고 있어요.</p>';
+      return true;
+    }
     const L = F.goals; if (!L.length) return false; const i = F.gi = Math.min(F.gi || 0, L.length - 1), x = L[i]; stopGoal(F);
     const H = window.YG.mods.goalbook._, mn = H.min(x.min), p = (d.squad || []).find(q => q && nm(q.name) === x.full), us = x.home ? x.hs : x.as, th = x.home ? x.as : x.hs, rows = [];
     if (p && +p.goals && !x.og) rows.push(['시즌 득점', p.goals + '골']); rows.push(['이 골로', x.hs + '-' + x.as + (us > th ? ' 리드' : us === th ? ' 동점' : ' 추격')]);
@@ -114,7 +240,12 @@
     try {
       const g = F.g, on = day(g.date), rc = Y.ftRec(d, g) || {}, r = rc.rec, a = nm(r && r.home || (g.home ? d.club : g.opp)), b = nm(r && r.away || (g.home ? g.opp : d.club)), ks = [on + '|' + a + '|' + b, on + '|' + b + '|' + a];
       let I = {}; try { I = JSON.parse(localStorage.getItem('yagobi.gclip.idx') || '{}') || {}; } catch (_) { } const n = ks.reduce((s, k) => s + (+I[k] || 0), 0) + Y.goalPhos(d, on).length, sig = n + '|' + (r && r.ev ? r.ev.length : 0) + '|' + rc.full;
-      if (!n || F.gsig === sig) return; await mods(['goalbook', 'goalclip', 'goalhall']); const L = await Y.mods.goalhall.of(d, ks, r); F.gsig = sig;
+      if (!n || F.gsig === sig) return;
+      await mods(['goalbook', 'goalclip', 'goalhall']);
+      if (F.retired) return;
+      const L = await Y.mods.goalhall.of(d, ks, r);
+      if (F.retired) return;
+      F.gsig = sig;
       const men = ((r && (g.home !== false ? r.hMen : r.aMen)) || []).filter(m => m && +m.goals > 0); if (men.length === 1 && +men[0].goals === +g.gf) L.forEach(x => { if (!x.who && !x.og) { x.full = nm(men[0].name); x.who = sur(x.full); } });   // the report names one scorer and no minutes: every goal is his
       if (L.length !== F.goals.length || F.at !== 'goal') F.goals = L.filter(x => (x.home ? x.hs : x.as) <= +g.gf);
     } catch (er) { diag('goals', er); } finally { F.finding = false; }
@@ -124,7 +255,9 @@
   const DRAW = { goal: drawGoal, paper: drawPaper, next: drawNext, round: (st, d, g) => { const M = Y.mods.roundrev; try { if (M && M.flow && round(d, g) && M.flow(st, d, g)) return true; } catch (er) { diag('roundrev', er); } return drawRound(st, d, g); } };
   const steps = (F, d) => ['res', F.goals.length && 'goal', (d.recent || []).length && 'paper', round(d, F.g) && 'round', nextOf(d) && 'next'].filter(Boolean);
   const label = (k, F, d) => k === 'goal' ? '다음: 골 ' + F.goals.length + '개 보기' : k === 'round' ? '다음: 라운드 리뷰' : k === 'next' ? '다음: ' + nextOf(d).opp + '전' : '다음: ' + NAME[k];
+  const current = (box, F) => box._ffl === F && box._fe?.g === F.g && !F.retired;
   function strip(box, F, d) {
+    if (!current(box, F)) return;
     const card = box.querySelector('.fe'); if (!card) return; let el = card.querySelector('.ffl'); F.S = steps(F, d); if (!F.S.includes(F.at)) F.S.splice(1, 0, F.at);
     if (!el) { el = document.createElement('div'); el.className = 'ffl'; card.append(el); card.classList.add('has-ffl'); }
     const i = F.S.indexOf(F.at), nx = F.S[i + 1], foc = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ffl') : null;
@@ -134,10 +267,22 @@
   }
   function ink(b) { // black or white words on the button, whichever reads better on the set's own colour
     const m = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).slice(0, 3).map(Number), f = m.map(v => (/^color/.test(getComputedStyle(b).backgroundColor) ? v : v / 255)).map(v => v <= .04 ? v / 12.9 : ((v + .055) / 1.055) ** 2.4), L = .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; b.style.color = L > .19 ? '#15120b' : '#fff'; }
-  function go(box, k) {
+  function leave(F) {
+    stopGoal(F);
+    if (!F.st) return;
+    const v = F.st.querySelector('.rr');
+    if (v && Y.mods.roundrev) Y.mods.roundrev.drop(v);
+    F.st.remove();
+    F.st = null;
+  }
+  function go(box, k, pending = false) {
     const F = box._ffl, d = Y.data() || F.d, card = box.querySelector('.fe'); if (!card) return;
     if (k === 'prep') { box.querySelector('.cb-x').click(); Y.prepNext(); return; }
-    stopGoal(F); F.held = false; if (k === 'goal' && F.at === 'goal') F.gi = 0; if (k !== 'goal') F.gi = 0; F.at = k; if (F.st) { const v = F.st.querySelector('.rr'); if (v && Y.mods.roundrev) Y.mods.roundrev.drop(v); F.st.remove(); } F.st = null; const under = card.querySelectorAll('.mra-hero, .fe-r, .fe-ft');
+    leave(F); F.held = false;
+    if (k !== 'goal' || F.at === 'goal' && !F.resumeGoal) F.gi = 0;
+    F.resumeGoal = pending;
+    F.at = k;
+    const under = card.querySelectorAll('.mra-hero, .fe-r, .fe-ft');
     if (k !== 'res') { const st = document.createElement('div'); st.className = 'ffl-st is-' + k; st.tabIndex = -1; card.insertBefore(st, card.querySelector('.ffl')); F.st = st; let ok = false; try { ok = DRAW[k](st, d, F.g, F); } catch (er) { diag(k, er); } if (!ok) { st.remove(); F.st = null; F.at = 'res'; } }
     under.forEach(x => { x.inert = !!F.st; }); card.classList.toggle('ffl-on', !!F.st); card.classList.toggle('ffl-paper', F.at === 'paper'); strip(box, F, d);
   }
@@ -149,21 +294,66 @@
     ev.stopPropagation();
   }
   function dock(box) {
-    const o = box._fe; if (!o || !o.g || !box.querySelector('.fe')) return; css(); const d = Y.data() || o.d; let F = box._ffl;
-    if (!F) { F = box._ffl = { g: o.g, d: o.d, goals: [], at: 'res', gi: 0 }; box.addEventListener('click', click, true); setTimeout(() => tick(box), 4000); }
+    const o = box._fe;
+    if (!o || !o.g || !box.querySelector('.fe')) return;
+    css();
+    const d = Y.data() || o.d, old = box._ffl, swap = old && old.g !== o.g;
+    // The box owns the listener and clock. Each result owns its pages and pending reads.
+    if (!old) {
+      box.addEventListener('click', click, true);
+      setTimeout(() => tick(box), 4000);
+    } else if (swap) {
+      old.retired = true;
+      leave(old);
+    }
+    if (!old || swap) box._ffl = { owner: scope(o.d), g: o.g, goals: [], at: 'res', gi: 0, shown: old?.shown };
+    const F = box._ffl;
+    F.d = o.d;
+    F.ver = '';
+    try { noteField(box, F, d); } catch (err) { diag('note', err); }
     if (!Y.mods.saga) mods(['tale', 'saga']).then(() => { if (box.isConnected) strip(box, F, Y.data() || F.d); }).catch(er => diag('saga', er));
-    F.ver = ''; strip(box, F, d); findGoals(F, d).then(() => { if (box.isConnected || !F.shown) strip(box, F, Y.data() || F.d); });
+    if (swap) {
+      // Keep the selected goal page, with no stale frames while its new list loads.
+      if (old.at === 'goal') {
+        F.gi = old.gi;
+        go(box, 'goal', true);
+      } else go(box, steps(F, d).includes(old.at) ? old.at : 'res');
+    } else strip(box, F, d);
+    findGoals(F, d).then(() => {
+      if (!current(box, F) || (!box.isConnected && F.shown)) return;
+      if (F.resumeGoal && !F.finding) return go(box, F.goals.length ? 'goal' : 'res');
+      strip(box, F, Y.data() || F.d);
+    });
   }
   function tick(box) {
     const F = box._ffl; if (box.isConnected) F.shown = true; else if (F.shown || (F.n = (F.n || 0) + 1) > 900) { stopGoal(F); return; }   // the card may wait behind another window before it is put on the page
     const d = Y.data() || F.d, v = d.version + '|' + (d.recent || []).length + '|' + localStorage.getItem('yagobi.gclip.idx');
-    if (box.isConnected && (v !== F.ver || F.redo) && !document.hidden) { F.ver = v; findGoals(F, d).then(() => { strip(box, F, d); if (F.at === 'paper' && F.redo && !Y.npWant(d, F.g)) go(box, 'paper'); }); }
+    if (box.isConnected && (v !== F.ver || F.redo) && !document.hidden) {
+      if (F.ver !== v) {
+        try {
+          noteField(box, F, d);
+          if (F.at === 'next' && F.st) recall(F.st, d, nextOf(d), F);
+        } catch (err) { diag('notes', err); }
+      }
+      F.ver = v; findGoals(F, d).then(() => { if (!current(box, F)) return; strip(box, F, d); if (F.at === 'paper' && F.redo && !Y.npWant(d, F.g)) go(box, 'paper'); }); }
     setTimeout(() => tick(box), 4000);
   }
 
   let done = false;
   function css() {
     if (done) return; done = true; const s = document.createElement('style'); s.id = 'ffl-css'; s.textContent = `
+.fe .ffl-note,.fe .ffl-memory{color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:8px;box-sizing:border-box;min-width:0}
+.fe .ffl-note{flex:none;display:flex;gap:6px;align-items:center;margin:10px 0 0;padding:0 12px}
+.fe .ffl-note:focus-within{outline:2px solid currentColor;outline-offset:-2px}
+.fe .ffl-note textarea{min-width:0;flex:1 1 auto;width:100%;min-height:44px;max-height:116px;field-sizing:content;resize:none;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;scrollbar-width:thin;box-sizing:border-box;border:0;box-shadow:none;outline:none;margin:0;padding:10px 0;background:transparent;color:inherit;font-weight:500;font-family:inherit;font-size:16px;line-height:24px}
+.fe .ffl-note textarea::placeholder{color:inherit;opacity:.72}
+.fe .ffl-note span{font-size:13px;font-weight:600;color:inherit;opacity:.85;white-space:nowrap}
+.fe .ffl-memory{border-left:4px solid currentColor;padding:14px 18px;margin:0 100px 20px 0;text-align:left}
+.fe .ffl-memory strong{font-size:15px;color:inherit;opacity:.85;line-height:1.5}
+.fe .ffl-memory p{margin:4px 0 0!important;font-size:18px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit}
+@media(max-width:860px){.fe .ffl-memory{margin:0 0 14px;padding:10px 14px}.fe .ffl-memory p{font-size:16px}.fe .is-next .ffl-nx{display:flex;flex-direction:column;gap:14px;padding:20px 16px}.fe .is-next .ffl-in{padding:0;overflow:visible}.fe .is-next .ffl-big{min-height:0;padding:16px}.fe .is-next .ffl-big h2{font-size:26px}.fe .is-next .ffl-big>div{margin-top:10px;gap:16px}.fe .is-next .ffl-big .ffl-c{width:48px;height:48px}}
+.fe .is-next .ffl-big{background-color:#30435e}
+@media(max-width:860px){html[data-theme=light] .fe .ffl{background:#f6f7fa;color:#15243a}html[data-theme=light] .fe .ffl nav button{color:#33445d}html[data-theme=light] .fe .ffl nav .o{color:#13284a;border-top-color:#2854a4}}
 .cb-card.mrcard.fe.has-ffl{grid-template-rows:minmax(0,1fr) auto auto;height:min(96vh,calc(clamp(460px,max(66vh,min(790px,93vh)),920px) + 58px))!important}
 .has-ffl>.mra-hero{grid-area:1/1/3/2}.has-ffl>.fe-r{grid-area:1/2}.has-ffl>.fe-ft{grid-area:2/2}
 body:has(.matchres .has-ffl) #popAll{display:none!important}

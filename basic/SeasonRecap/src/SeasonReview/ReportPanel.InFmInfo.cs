@@ -270,14 +270,19 @@ namespace SeasonReview
         private void SetBoardVisible(bool on)
         {
             if (_boardCard == null || _boardVisible == on) return;
-            if (!on) _mvBoard.ClearHot();
+            if (!on)
+            {
+                StopBoard(_artBoard);
+                if (_voice?.Bottom == false) StopVoiceTurn(_voice);
+                _mvBoard.ClearHot();
+            }
             SoftShow(_boardCard, _boardVisible = on);
         }
 
         private void SetSoloVisible(bool on)
         {
             if (_capCard == null || _capVisible == on) return;
-            if (!on) _mvCap.ClearHot();
+            if (!on) { if (_voice?.Bottom == true) StopVoiceTurn(_voice); _mvCap.ClearHot(); }
             SoftShow(_capCard, _capVisible = on);
         }
 

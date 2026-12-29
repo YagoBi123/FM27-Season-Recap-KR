@@ -6,7 +6,7 @@
   const Y = window.YG; if (!Y || Y.mods.recq) return;
   const day = x => String(x || '').slice(0, 10), num = x => x == null || x === '' || !isFinite(+x) ? null : +x;
   const list = x => Array.isArray(x) ? x.filter(Boolean) : x ? [x] : [];
-  const key = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  const key = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
   const res = (a, b) => a > b ? 'W' : a < b ? 'L' : 'D';
   const PTS = { W: 3, D: 1, L: 0 }, KO = { W: '승', D: '무', L: '패' };
   // What one man did in one match. [name, field in the record, how the matches add up]

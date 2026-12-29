@@ -7,7 +7,7 @@
   const Y = window.YG; if (!Y || Y.mods.numwhy) return;
   const K = { goals: ['골', '골', 'g'], assists: ['도움', '도움', 'a'], apps: ['출전', '경기', null] };
   const day = x => String(x || '').slice(0, 10), fin = x => x != null && x !== '' && isFinite(+x) ? +x : null;
-  const key = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  const key = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
   const friendly = c => { try { return !!Y.isFriendlyComp(c); } catch (e) { return /친선|friendl/i.test(String(c || '')); } };
 
   const clean = n => { try { return Y.cleanName(n); } catch (e) { return n; } }, last = n => { try { return Y.lastName(n); } catch (e) { return String(n || '').split(' ').pop(); } };

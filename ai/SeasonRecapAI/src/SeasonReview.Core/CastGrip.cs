@@ -18,13 +18,23 @@ namespace SeasonReview
         internal int Less;   // the button 덜 보기: 0 = none (it comes once a match anyway), 1 = there, 2 = chosen
 
         internal const float High = 30, Gap = 2, Least = 330, PlainLeast = 130;
-        private const float Button = 24, OffWide = 76, LessWide = 66, UndoWide = 76, Grab = 28;
+        private const float Button = 24, OffWide = 76, LessWide = 66, UndoWide = 76;
+        private float Grab => Plain ? 32f : 28f;
         internal const float Smallest = .7f, Largest = 1.6f;
         internal Area Card, Strip, Knob;   // Knob: pulled, it makes the card larger or smaller
         internal float See = 1f;   // see-v1: how much of the graphics is seen; in the file as one more place, "see - - 0.8", that older versions pass over
         private readonly Dictionary<string, (float X, float Y, float Z)> _places = new();   // X, Y NaN = the first place, only the size is another one
 
         // ---- the places, one line in one file: "corner 14 620 1.2 path - - .9": left edge, the edge that stays (foot or top), size ----
+        // Match corners and goal paths move together. The separate pre-match
+        // and result seats keep their position when the shared size is reset.
+        internal void ResetSample(string place)
+        {
+            See = 1;
+            foreach (string id in CastScene.Places)
+                if (id == place || (place is "corner" or "path") && (id is "corner" or "path")) _places.Remove(id);
+                else if (_places.TryGetValue(id, out var p)) _places[id] = (p.X, p.Y, 1);
+        }
         internal void Read(string text)
         {
             _places.Clear(); See = 1f;
@@ -113,9 +123,10 @@ namespace SeasonReview
         {
             Card = card;
             float w = Math.Max(card.W, Plain ? PlainLeast : Least);   // Least: room for the buttons, which the sample has not
-            Strip = new Area { X = In(card.X, wide - w), Y = card.Y - Gap - High, W = w, H = High };
+            float height = Plain ? 32f : High;
+            Strip = new Area { X = In(card.X, wide - w), Y = card.Y - Gap - height, W = w, H = height };
             var under = Strip; under.Y = card.Y + card.H + Gap;
-            if ((Strip.Y < 0 || Strip.Meets(keep) || Strip.Meets(Bench)) && under.Y + High <= high) Strip = under;
+            if ((Strip.Y < 0 || Strip.Meets(keep) || Strip.Meets(Bench)) && under.Y + height <= high) Strip = under;
             else if (Strip.Y < 0) Strip.Y = 0;
             // Outside the card at the corner that moves; no room there = inside it.
             Knob = new Area { X = card.X + card.W + Gap, Y = Low(scene) ? card.Y : card.Y + card.H - Grab, W = Grab, H = Grab };
@@ -143,11 +154,11 @@ namespace SeasonReview
         /// <summary>said: the words that stand there instead of the buttons once the graphic was switched off.</summary>
         internal void Draw(CastInk k, CastTone c, CastScene scene, Spot hot, string said)
         {
-            const int back = 0x0e1f26, ink = 0xffffff; float y = Strip.Y, mid = y + High / 2, right = Strip.X + Strip.W - 3;
-            k.Box(Strip.X, y, Strip.W, High, 5, back);
+            const int back = 0x0e1f26, ink = 0xffffff; float y = Strip.Y, mid = y + Strip.H / 2, right = Strip.X + Strip.W - 3;
+            k.Box(Strip.X, y, Strip.W, Strip.H, 5, back);
             if (said != null) { k.Say(said, Strip.X + 10, mid, Strip.W - UndoWide - 20, 14, ink); Press(right - UndoWide, UndoWide, Spot.Undo); k.Say("되돌리기", right - UndoWide + 4, mid, UndoWide - 8, 13.5f, ink, 1, 0); return; }
             for (int i = 0; i < 6; i++) k.Dot(Strip.X + 11 + i % 2 * 6, mid - 6 + i / 2 * 6, 1.7f, 0xa1ffd9, 1);
-            k.Say(hot == Spot.Size ? "크기 " + (int)Math.Round(scene.Z * 100) + "%" : "끌어서 옮기기", Strip.X + 26, mid, Plain ? Strip.W - 36 : right - 2 * Button - OffWide - (Less > 0 ? LessWide + 3 : 0) - 14 - Strip.X - 26, 13.5f, 0xa1ffd9);
+            k.Say(hot == Spot.Size ? "크기 " + (int)Math.Round(scene.Z * 100) + "%" : "끌어서 옮기기", Strip.X + 26, mid, Plain ? Strip.W - 36 : right - 2 * Button - OffWide - (Less > 0 ? LessWide + 3 : 0) - 14 - Strip.X - 26, Plain ? 14f : 13.5f, 0xa1ffd9);
             if (!Plain) Buttons();
             // the knob: an arrow with two heads, towards the corner that moves
             float nx = Knob.X, ny = Knob.Y, m = Grab / 2, up = Low(scene) ? -1 : 1; bool on = hot == Spot.Size; int mark = on ? 0x2a1500 : ink;

@@ -86,6 +86,7 @@
 
   // ---- every read of the live data ----
   function tick(d, X) {
+    if (Y.said7) Y.said7.tick(d);
     var m = d && d.liveMatch && d.liveMatch.match, now = Date.now();
     if (!d || !d.club || !m || m.home !== d.club && m.away !== d.club || !m.live) { G = null; return; }
     var id = X.id(m), mine = m.home === d.club;

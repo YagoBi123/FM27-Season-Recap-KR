@@ -27,26 +27,26 @@ const web={on:true};window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:k=>!!web
   await p.evaluate(src => { YG.loadMod = (name, done) => { if (src[name] && !YG.mods[name]) (0, eval)(src[name]); if (src[name] && done) done(); }; }, { ovstudio: src('mod-ovstudio.js') });
   const openSet = async () => { await p.evaluate(() => YG.mods.ovck.toggleMc(document.getElementById('b'))); await p.waitForTimeout(300); await p.click('[data-ovstab="place"]'); await p.waitForSelector('.ovs [data-ovkar]'); };
   await openSet();
-  assert.match(await p.textContent('[data-ovkar]'), /FM 화면에서 맞추기/); assert.ok(await p.$('[data-ovsfirst]'));
+  assert.match(await p.textContent('[data-ovkar]'), /배치 바꾸기/); assert.ok(await p.$('[data-ovsfirst]'));
   if (SHOT) await p.screenshot({ path: path.join(SHOT, 'set-1280.png') });
   for (const w of [960, 1920]) { await p.setViewportSize({ width: w, height: w === 960 ? 540 : 1080 }); await p.waitForTimeout(80);
     const r = await p.$eval('[data-ovkar]', e => { const q = e.getBoundingClientRect(); return [q.left >= 0, q.right <= innerWidth, e.scrollWidth <= e.clientWidth + 1]; }); assert.deepEqual(r, [true, true, true], w + ' ' + r); }
   await p.setViewportSize({ width: 1280, height: 720 }); ok('the button is whole at 960, 1280 and 1920');
   await p.click('[data-ovkar]'); await p.waitForTimeout(400);
-  assert.equal((await p.evaluate(() => posts[posts.length - 1])).arrange, true); assert.equal(await p.evaluate(() => moved), 1); ok('one press: FM is asked, the fan chat goes into its move mode');
+  assert.deepEqual(await p.evaluate(() => posts[posts.length - 1]), {arrange:true}); assert.equal(await p.evaluate(() => moved), 0); ok('one press: the FM tray is asked, without opening the old move-all bar');
   assert.equal(await framed(), true); assert.match(await hot(), /ov:hot:\d/); ok('web pieces: frames and mouse without Alt');
   await st.evaluate(() => { __ovAlt(true); __ovAlt(false); }); assert.equal(await framed(), true); ok('letting go of Alt does not end it');
   const m0 = await st.$eval('#ovBoard', e => e.getBoundingClientRect().left); await st.mouse.move(m0 + 60, 25); await st.mouse.down(); await st.mouse.move(m0 + 200, 200); await st.mouse.up();
   assert.ok(await st.evaluate(() => JSON.parse(localStorage.getItem('yagobi.stage.pos')).board[1] > .1)); ok('a web piece is pulled');
-  await openSet(); assert.match(await p.textContent('[data-ovkar]'), /맞추기 끝내기/); await p.click('[data-ovkar]'); await p.waitForTimeout(400);
+  await openSet(); assert.match(await p.textContent('[data-ovkar]'), /다 됐어요/); await p.click('[data-ovkar]'); await p.waitForTimeout(400);
   assert.equal((await p.evaluate(() => posts[posts.length - 1])).arrange, false); assert.equal(await framed(), false); assert.equal(await hot(), 'ov:hot:'); ok('the same button ends it everywhere');
   assert.ok((await p.evaluate(() => posts)).every(x => !('arrangeUp' in x))); ok('the report is never posted back');
   await st.evaluate(k => localStorage.setItem(k, String(Date.now() - 299000)), KEY); await tick(); await st.evaluate(() => __ovAlt(false)); assert.equal(await framed(), true);
   await st.waitForTimeout(1300); await tick(); assert.equal(await framed(), false); ok('left alone it ends after five minutes');
   await st.evaluate(k => localStorage.removeItem(k), KEY);
-  // only the web and the chat: FM is not asked
+  // The tray is also how disabled FM pieces are re-enabled.
   await p.evaluate(() => { FMON = false; posts.length = 0; }); await p.reload(); await p.evaluate(() => { FMON = false; }); await p.addScriptTag({ content: src('mod-ovck.js') }); await p.evaluate(src => { YG.loadMod = (name, done) => { if (src[name] && !YG.mods[name]) (0, eval)(src[name]); if (src[name] && done) done(); }; }, { ovstudio: src('mod-ovstudio.js') });
-  await openSet(); await p.click('[data-ovkar]'); await p.waitForTimeout(400); assert.ok(!(await p.evaluate(() => posts)).some(x => x.arrange)); assert.equal(await p.evaluate(() => moved), 1); ok('nothing inside FM: only the chat and the web pieces');
+  await openSet(); await p.click('[data-ovkar]'); await p.waitForTimeout(400); assert.ok((await p.evaluate(() => posts)).some(x => x.arrange)); assert.equal(await p.evaluate(() => moved), 0); ok('all FM pieces off: still opens the shared tray');
   await ctx.close();
 
   // the fan chat window on the mock server

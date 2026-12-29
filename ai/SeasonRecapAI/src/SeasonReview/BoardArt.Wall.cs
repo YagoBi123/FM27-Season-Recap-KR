@@ -17,7 +17,7 @@ namespace SeasonReview
         }
 
         internal const float SheetW = 440f, WallLineH = 96f;
-        private const float PhotoH = 380f, ManH = 156f, BandH = 168f, Pad = 32f;
+        private const float PhotoH = 380f, ManH = 156f, BandH = 168f, Pad = 24f;
         /// <summary>How high the sheet is, in its own units: with his photo, with his name only, with the result only.</summary>
         internal static float SheetHeight(WallWords w, bool photo) => !w.HasMan ? BandH + 40f : photo ? 640f : ManH + 14f + BandH;
 
@@ -25,12 +25,12 @@ namespace SeasonReview
 
         private static WallInk Walls(Tone t, int cloth, int club)
         {
-            if (t == null) return new() { Bg = 0x0f1115, Ink = 0xf5f4f1, Soft = 0xb3b5ba, Gold = 0xe9b949, Side = club, On = 0xffffff, Line = 0x33363e, Round = 10f };
-            var kit = KitFor(t.Wear, cloth); int side = kit.Side;
-            int on = Contrast(kit.Band >= 0 ? kit.Band : t.Tag, side) >= 4.5 ? kit.Band >= 0 ? kit.Band : t.Tag : Contrast(0xffffff, side) >= Contrast(0x111111, side) ? 0xffffff : 0x111111;
+            if (t == null) return new() { Bg = 0x0f1115, Ink = 0xf5f4f1, Soft = 0xb3b5ba, Gold = 0xe9b949, Side = club, On = MatchInk(0xffffff, club), Line = 0x33363e, Round = 10f };
+            var kit = KitFor(t.Wear, cloth); int side = CompArt.Of(t.Wear) != null ? kit.FootBg : kit.Side;
+            int on = MatchInk(CompArt.Of(t.Wear) != null ? kit.FootInk : kit.Band >= 0 ? kit.Band : t.Tag, side);
             int gold = t.Wear == "nova" ? kit.Mint : kit.Gold;
             for (int i = 0; i < 40 && Contrast(gold, t.Bg) < 4.5; i++) gold = Mix(gold, t.Light ? 0x000000 : 0xffffff, .06f);
-            return new() { Bg = t.Bg, Ink = t.Ink, Soft = t.Soft, Gold = gold, Side = side, On = on, Line = Mix(t.Bg, t.Ink, .22f), Round = Math.Min(14f, t.Round * 1.3f), Kit = kit };
+            return new() { Bg = t.Bg, Ink = t.Ink, Soft = MatchInk(t.Soft, t.Bg), Gold = gold, Side = side, On = on, Line = Mix(t.Bg, t.Ink, .22f), Round = Math.Min(14f, t.Round * 1.3f), Kit = kit };
         }
 
         /// <summary>The sheet for the left wall. t = the worn set, null = none.</summary>
@@ -56,11 +56,10 @@ namespace SeasonReview
             if (w.HasMan)
             {
                 float y = band - ManH + 12f, figure = w.Rate.Length > 0 ? art.Measure(w.Rate, 900, 50f) : 0f, room = SheetW - 2f * Pad;
-                art.Say(c, w.Label, 600, 22f, Pad, y, 28f, k.Soft);
-                float size = 46f; string name = Fit(Known(w.Man), 800, ref size, room - figure - 18f, 24f);
-                Say(c, name, 800, size, Pad, y + 28f, 60f, k.Ink);
+                art.BoardWords(c, w.Label, Pad, y + 14f, room, 22f, 600, k.Soft);
+                art.BoardWords(c, Known(w.Man), Pad, y + 58f, room - figure - 12f, 46f, 800, k.Ink, 0, 58f);
                 if (figure > 0f) art.Say(c, w.Rate, 900, 50f, SheetW - Pad, y + 28f, 60f, k.Gold, 2);
-                size = 22f; if (w.Stats.Length > 0) Say(c, Fit(Known(w.Stats), 600, ref size, room, 17f), 600, size, Pad, y + 92f, 28f, k.Soft);
+                if (w.Stats.Length > 0) art.BoardWords(c, Known(w.Stats), Pad, y + 106f, room, 22f, 600, k.Soft);
             }
             Result(c, w, k, art, crest, band, high - band);
             if (t != null && t.Wear != "") Edge(c, 0f, t, high, SheetW);
@@ -74,26 +73,27 @@ namespace SeasonReview
             if (k.Kit == null) c.Box(0f, top, SheetW, high, k.Side, Mix(k.Side, 0x000000, .3f)); else c.Box(0f, top, SheetW, high, k.Side, k.Side);
             float x = Pad;
             if (crest.Rgba != null) { float fit = 92f / Math.Max(crest.W, crest.H); Paste(c, crest, x + 46f - crest.W * fit / 2f, mid - crest.H * fit / 2f, fit); x += 92f + 26f; }
-            string us = w.Us.ToString(), them = w.Them.ToString(); float room = SheetW - x - 24f, one = art.Measure(us, 900, 76f), two = art.Measure(them, 900, 76f), said = 23f;
+            string us = w.Us.ToString(), them = w.Them.ToString(); float room = SheetW - x - 24f, one = art.Measure(us, 900, 76f), two = art.Measure(them, 900, 76f), score = Math.Min(76f, 76f * (room - 42f) / Math.Max(1f, one + two));
+            one = art.Measure(us, 900, score);
             string line = Known(w.Line), comp = Known(w.Comp), more = "";
             if (Measure(line, 700, 19f) > room && line.IndexOf(" · ", StringComparison.Ordinal) is > 0 and var cut) { more = line[(cut + 3)..]; line = line[..cut]; if (comp.Length > 0) { more = comp + " · " + more; comp = ""; } }
             if (comp.Length > 0) more = comp;
-            float y = mid - (more.Length > 0 ? 70f : 56f); int dim = Mix(k.Side, k.On, .68f);
-            art.Say(c, us, 900, 76f, x, y, 78f, w.Us >= w.Them ? k.On : dim);
+            float y = mid - (more.Length > 0 ? 70f : 56f); int dim = MatchInk(Mix(k.Side, k.On, .68f), k.Side, 3);
+            art.Say(c, us, 900, score, x, y, 78f, w.Us >= w.Them ? k.On : dim);
             float dot = x + one + 21f; foreach (float at in new[] { 30f, 52f }) c.Box(dot - 4.5f, y + at, 9f, 9f, dim, dim);
-            art.Say(c, them, 900, 76f, x + one + 42f, y, 78f, w.Them >= w.Us ? k.On : dim);
-            line = Fit(line, 700, ref said, room, 16f); Say(c, line, 700, said, x, y + 82f, 28f, k.On);
-            if (more.Length > 0) { said = 20f; more = Fit(more, 600, ref said, room, 15f); Say(c, more, 600, said, x, y + 111f, 26f, Mix(k.Side, k.On, .86f)); }
+            art.Say(c, them, 900, score, x + one + 42f, y, 78f, w.Them >= w.Us ? k.On : dim);
+            art.BoardWords(c, line, x, y + 96f, room, 23f, 700, k.On);
+            art.BoardWords(c, more, x, y + 124f, room, 20f, 600, MatchInk(Mix(k.Side, k.On, .86f), k.Side));
         }
 
         /// <summary>The one line under FM's talk: whom to praise, whom to lift, what comes next.</summary>
         internal Picture WallLine(WallWords w, Tone t, int cloth, float wide, float scale)
         {
             var k = Walls(t, cloth, w.Club); var art = t == null ? this : Faced(t.Wear); var c = Canvas.Empty(wide, WallLineH, scale); c.Fill(k.Bg);
-            int n = w.Cells.Length; float[] want = new float[n]; float sum = 0f, spare; const float Side = 34f;
+            int n = w.Cells.Length; float[] want = new float[n]; float sum = 0f, spare; const float Side = 24f;
             for (int i = 0; i < n; i++)
             {
-                var r = w.Cells[i]; want[i] = 2f * Side + Measure(r[0], 600, 22f) + 20f + Math.Max(Measure(Known(r[1]), 700, 29f), Measure(Known(r[2]), 600, 20f)) + (r[3].Length > 0 ? 28f + art.Measure(r[3], 900, 34f) : 0f); sum += want[i];
+                var r = w.Cells[i]; want[i] = 2f * Side + Measure(r[0], 600, 22f) + 12f + Math.Max(Measure(Known(r[1]), 700, 29f), Measure(Known(r[2]), 600, 20f)) + (r[3].Length > 0 ? 12f + art.Measure(r[3], 900, 34f) : 0f); sum += want[i];
             }
             spare = wide - sum; float x = 0f; c.Box(0f, 0f, 10f, WallLineH, k.Side, k.Side);   // the sheet's band goes on here
             for (int i = 0; i < n; i++)
@@ -101,10 +101,17 @@ namespace SeasonReview
                 var r = w.Cells[i]; float cell = spare >= 0f ? want[i] + spare / n : want[i] * wide / sum, side = spare >= 0f ? Side : Side * .7f;
                 if (i > 0) c.Box(x, 22f, 1.5f, WallLineH - 44f, k.Line, k.Line);
                 float at = x + side, end = x + cell - side, label = Measure(r[0], 600, 22f), figure = r[3].Length > 0 ? art.Measure(r[3], 900, 34f) : 0f;
-                Say(c, r[0], 600, 22f, at, 0f, WallLineH, k.Soft); at += label + 20f;
-                if (figure > 0f) { art.Say(c, r[3], 900, 34f, end, 0f, WallLineH, k.Ink, 2); end -= figure + 20f; }
-                float size = 29f; string name = Fit(Known(r[1]), 700, ref size, end - at, 18f); Say(c, name, 700, size, at, 16f, 34f, k.Ink);
-                size = 20f; string why = Fit(Known(r[2]), 600, ref size, end - at, 14f); Say(c, why, 600, size, at, 53f, 26f, k.Soft);
+                float space = end - at;
+                label = Math.Min(label, space * .29f); figure = Math.Min(figure, space * .28f);
+                art.BoardWords(c, r[0], at, WallLineH / 2f, label, 22f, 600, k.Soft);
+                at += label + 12f;
+                if (figure > 0f)
+                {
+                    art.BoardWords(c, r[3], end - figure, WallLineH / 2f, figure, 34f, 900, k.Gold, 2);
+                    end -= figure + 12f;
+                }
+                art.BoardWords(c, Known(r[1]), at, 33f, end - at, 29f, 700, k.Ink);
+                art.BoardWords(c, Known(r[2]), at, 66f, end - at, 20f, 600, k.Soft);
                 x += cell;
             }
             if (t?.Wear is "manga" or "arcade" or "snack" or "pixel" or "najeon" or "jersey") Edge(c, 0f, t, WallLineH, wide);

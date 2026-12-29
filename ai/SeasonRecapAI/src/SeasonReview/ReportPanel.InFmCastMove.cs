@@ -42,14 +42,15 @@ namespace SeasonReview
             see = InFmSizeState.SeeStep(see);
             bool same = _castGrip.See == see;
             _castGrip.See = see; DimCast();
-            if (!same) KeepCastPlace();
+            if (!same && _arTrack < 0) KeepCastPlace();
         }
         private void DimCast() { if (_castView != null) _castView.Root.style.opacity = new StyleFloat(_castGrip.See); }
 
+        private static class CastWriter { internal static readonly object Gate = new(); }
         private void KeepCastPlace()
         {
             string text = _castGrip.Write(), file = CastPlaceFile; int turn = ++_castSaves;
-            _ = Task.Run(() => { try { if (turn == System.Threading.Volatile.Read(ref _castSaves)) File.WriteAllText(file, text); } catch (Exception) { } });
+            _ = Task.Run(() => { try { lock (CastWriter.Gate) if (turn == System.Threading.Volatile.Read(ref _castSaves)) File.WriteAllText(file, text); } catch (Exception) { } });
             Plugin.L.LogInfo("[cast] places: " + text);
         }
 
@@ -93,19 +94,24 @@ namespace SeasonReview
         private bool StepCastSample(DateTime now)
         {
             if (!_arOn) { _castSampleOff = false; if (_castSample) { DropCast(); _castSample = _castGrip.Plain = false; RaiseCast(false); } return false; }
-            if (_arStage == 2 && !_castPick.Contains("race")) return true;   // only the title scene is there
+            if (_arKind == null)
+            {
+                if (_cast != null) DropCast();
+                _castSample = _castGrip.Plain = false;
+                RaiseCast(false); return true;
+            }
             if (_castSampleOff) return true;   // it could not be shown: the frames of the others go on without it
             if (_open || IsInFmMomentShowing) { if (_cast != null) DropCast(); return true; }
-            if (!_castSample || _cast == null)
+            if (!_castSample || _cast == null || _cast.Kind != _arKind)
             {
-                DropCast(); _castSample = _castGrip.Plain = true; _castWas = _castGrip.Write();
+                DropCast(); _castSample = _castGrip.Plain = true;
                 StartCast(CastSampleNow(), now);
-                _castAt = now.AddSeconds(-3); RaiseCast(true);   // over the frames, so that its knob can be taken
+                _castAt = now.AddSeconds(-3); RaiseCast(true);
             }
             _castHeld = now.AddSeconds(1); StepCast(now);
             return true;
         }
-        private string _castWas; private bool _castSampleOff;
+        private bool _castSampleOff;
 
         // One card stands in for all of them. 맞대결 and 순위 경쟁 have places of their own, on the screens of FM where they come up (ArrangeStage).
         private CastScene CastSampleNow()
@@ -120,29 +126,50 @@ namespace SeasonReview
             {
                 1 => new CastDuel { S = Show("우리 선수", "상대 선수", "예시", "예시", 9, 4, ("7.2", "평점", "6.9", 0, 1), ("12", "골", "3", 0, 1), ("2.4", "슈팅", "0.6", 0, 1), ("81%", "패스", "88%", 0, 2)) },
                 2 => new CastRace { S = Show("작년보다 9점 많아요", "예시", "리그", "", double.NaN, -1, ("", "올해 우리", "", 61, 1), ("", "작년 우리", "", 52, 0), ("", "우리 최고 시즌", "", 64, 0)) },
-                _ => new CastDir { Shares = new[] { 43, 17, 40 }, When = "예시" }
+                0 when _arKind == "dir" => new CastDir { Shares = new[] { 43, 17, 40 }, When = "예시" },
+                _ => new ArrangeCastCard { Kind = _arKind }
             };
         }
 
-        // The bar of '배치 바꾸기' works on the sample while that is the one in hand.
+        // The other kinds use one labelled placement sample. Never start a real
+        // highlight or replay just to edit its frequency.
+        private sealed class ArrangeCastCard : CastScene
+        {
+            internal override void Draw(CastInk k, CastTone c, ICastEye eye, float t)
+            {
+                var (x, y) = Card(k, c, ArrangeRows.CastName(Kind), "예시", 372, 134, t);
+                k.Say("장면 그래픽", x + 18, y + 83, 160, 22, 0xffffff, 1);
+                for (int i = 0; i < 12; i++)
+                {
+                    float h = 8 + 4 * i;
+                    k.Box(x + 197 + i * 13, y + 106 - h, 8, h, 3, i < 9 ? 0xffffff : 0xffbd45, 1);
+                }
+            }
+        }
+
         private float CastSampleZoom => _cast == null ? 1f : _castGrip.Zoom(_cast.Place);
         private void ZoomCastSample(float zoom)
         {
             if (!_castSample || _cast == null || !_castGrip.Size(_cast, zoom)) return;
-            _castStill = false; KeepCastPlace();
+            _castStill = false; if (_arTrack < 0) KeepCastPlace();
         }
 
         // Pieces inside FM share one panel and are stacked by their document (one-panel-v1); only with 'ownpanels' has each its own settings. PC 12-26: they were null here, and all graphics went off.
         private void RaiseCast(bool up)
         {
-            const float Frames = .95f;   // from CastOrder to over the frames of '배치 바꾸기' (3.2)
+            const float Frames = .85f;   // above live overlays but under the menu and tray (3.2)
             if (_castView is not { } v || v.Raised == up) return;
             float by = up ? Frames : -Frames;
             if (v.Own != null) v.Own.sortingOrder += by;
             else if (v.Host != null && v.Host.GetComponent(Il2CppType.Of<UIDocument>())?.TryCast<UIDocument>() is { } document) document.sortingOrder += by * 100f;
             v.Raised = up;
         }
-        private void UndoCast() { if (!_castSample || _castWas == null || _castWas == _castGrip.Write()) return; _castGrip.Read(_castWas); DimCast(); _castStill = false; KeepCastPlace(); SayArrange(); }
+        private void KeepArrangeCast()
+        {
+            if (!_castSample || !_arOn || _arBefore == null) return;
+            Remember(_arBefore); _arBefore = null;
+            ArrangeRows.Refresh();
+        }
 
         /// <summary>The mouse on the card, once a frame while one is up. False = it was closed.</summary>
         private bool MindCastMouse(CastView v, CastScene scene, DateTime now)
@@ -163,7 +190,7 @@ namespace SeasonReview
             if (hot && _castHeld < now.AddSeconds(.6)) _castHeld = now.AddSeconds(.6);
             if (_castSizing)
             {
-                if (!down) { _castSizing = false; _castHeld = now.AddSeconds(3); if (_castPulled) { _castPulled = false; KeepCastPlace(); } return true; }
+                if (!down) { _castSizing = false; _castHeld = now.AddSeconds(3); if (_castPulled) { _castPulled = false; KeepCastPlace(); KeepArrangeCast(); } return true; }
                 if (_castGrip.Size(scene, _castGrip.Pulled(scene, _castGrip.Card, _castFromZ, _castGx, _castGy, x, y))) { _castPulled = true; _castStill = false; SeatCastPath(); if (_castSample) SayArrange(); }
                 return true;
             }
@@ -172,7 +199,7 @@ namespace SeasonReview
                 if (!down)
                 {
                     _castPulling = false; _castHeld = now.AddSeconds(3);
-                    if (_castPulled) { _castPulled = false; KeepCastPlace(); }
+                    if (_castPulled) { _castPulled = false; KeepCastPlace(); KeepArrangeCast(); }
                     return true;
                 }
                 float w = Screen.width / v.K / v.U, h = Screen.height / v.K / v.U; var card = _castGrip.Card;
@@ -182,7 +209,7 @@ namespace SeasonReview
                 return true;
             }
             if (!press || !hot) return true;
-            if (_castSample && spot != CastGrip.Spot.None) SelectArrangeCast();
+            if (_castSample && spot != CastGrip.Spot.None) { SelectArrangeCast(); _arBefore = PlaceUndo(null); }
             switch (spot)
             {
                 case CastGrip.Spot.Size: _castSizing = true; _castGx = x; _castGy = y; _castFromZ = scene.Z; return true;
@@ -229,7 +256,8 @@ namespace SeasonReview
         {
             x = y = 0f; var zero = new TbPoint();
             if (!GameHasFocus() || !GetCursorPos(out var at) || !ClientToScreen(GetForegroundWindow(), ref zero)) return false;
-            x = (at.X - zero.X) / v.K / v.U; y = (at.Y - zero.Y) / v.K / v.U; return true;
+            x = (at.X - zero.X) / v.K / v.U; y = (at.Y - zero.Y) / v.K / v.U;
+            return !_castSample || _castPulling || _castSizing || !CastUnderMenu(x * v.U, y * v.U);
         }
 
         // Draws the scene where it was put.

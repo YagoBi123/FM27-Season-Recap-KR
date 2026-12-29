@@ -35,6 +35,17 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void ChangesAMinuteApartGoIntoOneBar()
+        {
+            SubBatch B(int minute, bool home, params string[] on) { var b = new SubBatch { Home = home, Minute = minute }; foreach (var n in on) b.Pairs.Add((M("x" + n), M(n))); return b; }
+            var first = B(58, true, "A"); var q = new List<SubBatch> { first, B(59, true, "B", "C"), B(58, false, "D"), B(64, true, "E") };
+            first.Join(q, new LiveMatch.Detail { time = "60" });
+            Assert.Equal(new[] { "A", "B", "C" }, first.Pairs.Select(p => p.In.name)); Assert.Equal(3, q.Count);
+            var full = B(70, true, "1", "2", "3"); q = new List<SubBatch> { full, B(70, true, "4", "5", "6") }; full.Join(q, new LiveMatch.Detail { time = "70" });
+            Assert.Equal(3, full.Pairs.Count); Assert.Equal(2, q.Count);
+        }
+
+        [Fact]
         public void AShortListOrAReturningStarterIsNoSub()
         {
             var s = new SubSide(); var q = new List<SubBatch>();

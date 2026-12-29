@@ -2174,7 +2174,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var st1 = '<div class="card te-step"><h3><i>1</i>시작할 전술 고르기</h3>' + ezStep1(d, s, t, ti, W3, wOpen, E) + own + '</div>';
     var st2 = '<div class="card te-step"><h3><i>2</i>바꾸면 좋은 것</h3>' + ezStep2(d, s, t, E, ti, W3) + '</div>';
     var st3 = '<div class="card te-step"><h3><i>3</i>FM에 넣기<button type="button" class="ghost tl-hcfg t3-cfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></h3>'
-      + '<button type="button" class="primary te-big" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 넣어요 · FM에서 불러오기만 하면 돼요">FM에 전술 파일 넣기</button>'
+      + '<div class="te-row"><button type="button" class="ghost sm" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 저장해요">FM 전술 폴더에 저장</button><small>적용은 FM에서 불러오기</small></div>'
       + '<ol class="te-ol"><li>위 버튼을 누르면 FM 전술 폴더에 <b>야고비</b> 파일이 생겨요</li><li>FM <b>전술</b> 화면 → <b>전술 ▸ 전술 불러오기</b>에서 고르기</li><li>파일에 안 들어가는 것(개인 지침 · 세트피스 등)은 <b>옮기는 법</b>을 보고 직접 바꾸기</li></ol>'
       + '<div class="te-row"><button type="button" class="ghost sm" data-tlguide="1">📋 옮기는 법</button><button type="button" class="ghost sm" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 넣었어요') + '</button><button type="button" class="ghost sm" data-tlsave="1">💾 저장</button>' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '' + (s.prev ? '<button type="button" class="ghost sm" data-tlundo="1">↩ 되돌리기</button>' : '') + '</div>'
       + '<p class="te-fine">✅ = FM에 옮겼다고 표시해요 (그때부터 써 본 결과를 모아요) · 💾 = 야고비 ‘내 전술’에 보관 · ↩ = 바로 전 계획으로</p></div>';
@@ -2615,7 +2615,9 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       var button=absenceTarget();
       if (button && Y.mods.slplayer && Y.mods.evidence) Y.mods.slplayer.open(button,true);
     });
-    if (noAttr) return '<div class="tl-wrap">' + actualBoard(d) + simultaneous + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
+    S.d = d;
+    if (noAttr) return '<div class="tl-wrap"><div class="card"><div class="yes"><b>FM에서 스쿼드 화면을 한 번 열어 주세요</b><span>선수 능력치를 받으면 우리 선수에 맞춘 추천이 나와요.</span></div></div>'
+      + actualBoard(d) + simultaneous + head + fmfCard(t) + recentConceded(d) + '</div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
@@ -2625,7 +2627,6 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var tabs = TABS.filter(function (x) { return (x[0] !== 'meta' || CF.meta) && (x[0] !== 'youth' || CF.youth) && (x[0] !== 'roles' || CF.roles) && (x[0] !== 'subs' || CF.subs); }); if (PG_TABS[pg]) tabs = tabs.filter(function (x) { return PG_TABS[pg].indexOf(x[0]) >= 0; }); if (!tabs.some(function (x) { return x[0] === tab; })) { tab = 'xi'; body = rowsTable(E); }
     if (CF.move && CF.autoplay && !S.autoDone) { S.autoDone = 1; setTimeout(function () { if (!S.play) play(true); }, 400); }
     var cmp = ''; if (CF.cmp && S.cmp) { try { cmp = cmpCard(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.cmp', e); } }
-    S.d = d;
     var pan = wOpen ? wayPanel(d, s, ti) : '';
     var fmf = fmfCard(t);
     var lg = ''; if (!noAttr) { try { lg = longCard(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.long', e); } }
