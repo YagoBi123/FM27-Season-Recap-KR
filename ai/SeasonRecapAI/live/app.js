@@ -988,6 +988,7 @@
       // v5.22 ⚡ 즉결 정산: a new result while the coin module is not loaded (a match sent to 즉결) wakes it, so mod-shopx can pay its 30%
       if (!H) try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
       if (!H) try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
+      if (!H && !isMini && state.view !== 'now' && !matchOnNow()) try { window.YG?.mods?.oneq?.filed?.(d); } catch (e) { modDiag('oneq',e); }
       if (!H) try { ctTick(d); } catch (e) { diagNote('ct ' + e); }
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }
       try { var lmSt = d.liveMatch && d.liveMatch.match; if (!MODS.steady && !isMini && lmSt && lmSt.live && !lmSt.done) loadMod('steady'); } catch (e) { }   // steady-v1 (6.0.1): 경기 중에만 — 클릭 지킴이 · 하프타임 팝업 예비 열기   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
@@ -1995,7 +1996,9 @@
   function ownXi(d) { var B = nowXiData(d); return B && B.fm ? { form: B.formation || d.formation || '', list: mxPlace(B.fm, true, 'xi').place.map(function (q) { var p = q.c.s.b && q.c.s.b.p; return { x: q.x, y: q.y, pos: fm642(q.c.s.pos) || q.c.s.pos || '', p: p || null, r: q.c.s.b ? q.c.s.b.fmA : null, attr: p ? 'data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '' }; }) } : null; }
   // The theme module gets the same numbers the usual 홈 uses, so nothing is worked out twice.
   function ownHome(d) {
-    return modPiece(uiSkinWant(), 'home', [d, {
+    const ask = safeCard(function () { return oneQ(d); }) || '';
+    const html = modPiece(uiSkinWant(), 'home', [d, {
+      ask: ask,
       today: topDate(d), more: ownMore(), live: gameLive(d) ? d.liveMatch.match : null, rows: hhRows(state.hhChk, 12),
       tip: function () { try { var x = coachDayTips(d)[0]; return x ? String(x.short || x.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { return ''; } },
       big: !!safeCard(function () { return bigMatchCard(d); }),
@@ -2011,14 +2014,18 @@
       form: function (row) { var f = String(row && row.form || '').slice(-5).replace(/[^WDL]/g, ''); return { f: f, tips: (f && (formTips(d, f, row.mine ? (d.club || row.team) : row.team) || (row.mine ? formTips(d, f) : null))) || [] }; },
       zone: zoneLabel, money: moneyShown, logo: teamLogo, last: lastName, between: daysBetween, pid: pdIdAttr
     }], 'own-wait');
+    state.oqIn = !!ask;
+    return ['claude-white','claude-note','claude-epl'].includes(uiSkinWant()) ? html : html + ask;
   }
   function renderNow(d) {
+    state.oqIn = false;
     var s = d.status || {}, v = $('view-now');
     if (prsHome(d) && !matchOnNow() && UISK.id !== 'pixel-town') {   // prs-home-v2 (jacob 12-22 A 개막 카운트다운): before the first league game 홈 is one page of its own; nothing of the usual 홈 is built
       try { prsTick(d); prsPop(d); state.tdTodo = ''; state.bfFull = (briefCard(d, '', true) || {}).main || ''; } catch (e) { }   // the checklist still feeds 할 일 · 알림함
       try { state.hhChk = window.YG.sched && window.YG.sched.check ? window.YG.sched.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; }
       v.classList.remove('hh-on'); v._landing = null; setView(v, modPiece('prs', 'home', [d], 'prs-wait')); return;
     }
+    if (window.YG.mods.oneq && window.YG.mods.decide && window.YG.mods.tale) safeCard(function () { return oneQ(d); });
     var ownUp = uiSkinOwn() && v6On() && !!d.club && !state.noClub;   // own-look-v1: 깔끔 화이트 · 감독 수첩 draw their own 홈; the usual cards open under it on request
     if (ownUp && !ownMore()) {
       try { prsTick(d); prsPop(d); state.tdTodo = ''; state.bfFull = (briefCard(d, '', true) || {}).main || ''; } catch (e) { }
@@ -3232,14 +3239,24 @@
   // num-why-v4 (director plan 4): our own row of the league table. 승 · 무 · 패 · 득 · 실 above zero open the league matches they are made of (mod-numwhy.js, read on the first press).
   function twGo(r, kind) { return r.mine && +r[kind] > 0 ? ' data-twgo="' + kind + '" title="눌러서 근거 경기 보기"' : ''; }
   document.addEventListener('click', function (e) { var c = e.target.closest ? e.target.closest('td[data-twgo]') : null; if (!c || !state.data) return; var d = state.data; loadMod('numwhy', function () { try { if (state.data === d && c.isConnected) window.YG.mods.numwhy.openTeam(c, d); } catch (er) { modDiag('numwhy', er); } }); });
-  // one-q-v1 (director plan 5): one question under the next match, one answer after it (mod-oneq.js). Nothing is drawn and nothing is
-  // loaded unless a question is possible (a next match and a man with 3 goals) or one is already kept; the place folds away otherwise.
+  // Choose only while rendering home, after both evidence sources are ready.
   function oneQ(d) {
     if (matchOnNow() || state.noClub || !d.club || gameLive(d)) return '';
     var M = window.YG.mods;
-    if (M.oneq && M.recq) return M.oneq.card(d);
-    if (!loadJson(careerKey(d, 'oneq'), null) && !((d.next || [])[0] && (d.squad || []).some(function (p) { return p && +p.goals >= 3; }))) return '';
-    if (!oneQ.asked) { oneQ.asked = 1; loadMod('recq', function () { loadMod('oneq', function () { try { if (state.view === 'now' && state.data && !matchOnNow() && window.YG.mods.oneq.card(state.data)) renderNow(state.data); } catch (er) { modDiag('oneq', er); } }); }); }
+    if (M.oneq && M.recq && M.decide && M.tale) return M.oneq.card(d);
+    if (oneQ.busy || !d.next?.length && !loadJson(careerKey(d,'oneq'),null)) return '';
+    oneQ.busy = true;
+    function stop() { oneQ.busy = false; }
+    loadDecide(function () {
+      loadMod('tale',function () {
+        loadMod('oneq',function () {
+          stop();
+          if (M.oneq && M.tale && state.view === 'now' && state.data && !matchOnNow()) {
+            try { if (M.oneq.card(state.data)) renderNow(state.data); } catch (err) { modDiag('oneq',err); }
+          }
+        },stop);
+      },stop);
+    },stop);
     return '';
   }
   function tblMove(d, rows) {   // home-a-v1: FM gives no "last round" place, so keep the places seen before the table last changed (one small key per career)
@@ -6885,6 +6902,7 @@
   }
   function saveJson(key, value) {
     if (window.YG?.mods?.decide) window.YG.mods.decide.changed(key);
+    window.YG?.mods?.oneq?.changed?.(key,value);
     if (logMemo13 && logMemo13.key === key) logMemo13 = null;
     if (typeof MCC !== 'undefined' && MCC) {
       if (key === MCC.k) MCC.s = null;
@@ -20994,6 +21012,12 @@
   // rb-q-v2: also called by rbTick when a match-day save was loaded (FM's date the same, the match not played again yet):
   // late(date) says what belongs to the dropped play.
   function rbFlush(d, late, gd, why) {
+    // Let the owner prune its history even before the first home render.
+    try {
+      if (loadJson(careerKey(d,'oneq'),null)) loadMod('oneq',function () {
+        try { window.YG.mods.oneq.rewind(d,late,gd); } catch (e) { modDiag('oneq',e); }
+      });
+    } catch (e) { modDiag('oneq',e); }
     var n = celebrateQueue.length; celebrateQueue.length = 0; PM.n = 0; clearTimeout(celebrateTimer);
     if (PMS) { n += PMS.items.length; PMS.items = []; try { pmsClose(); } catch (e) { } }
     [].forEach.call(document.querySelectorAll('.celebrate:not(.out) .cb-x'), function (b) { try { b.click(); } catch (e) { } });

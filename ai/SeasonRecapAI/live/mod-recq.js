@@ -24,7 +24,7 @@
     const a = m >= 7 ? y : y - 1; return a + '/' + String(a + 1).slice(2);
   }
   function goals(r, home, gf, ga) {
-    const ev = list(r.ev).filter(e => e.k === 'goal' && num(e.t) != null).map(e => ({ t: /^\s*45\s*\+/.test(e.tx || '') ? 45 : +e.t, us: !!e.home === home, who: e.who || '' })).sort((a, b) => a.t - b.t);
+    const ev = list(r.ev).filter(e => e.k === 'goal' && num(e.t) != null).map(e => ({ t: /^\s*45\s*\+/.test(e.tx || '') ? 45 : +e.t, us: !!e.home === home, who: e.who || '', ...(e.og ? {og:true} : {}) })).sort((a, b) => a.t - b.t);
     return ev.filter(e => e.us).length === gf && ev.filter(e => !e.us).length === ga ? ev : null;   // a goal without its minute: unknown, never guessed
   }
   function men(l) {
@@ -37,7 +37,7 @@
   function stamp(r) {
     if (!r) return '';
     const man = p => p && [p.id, p.name, p.on, p.off, p.red, p.gone, p.rating, p.goals, p.assists, p.slot, p._slotIn, p.x?.Position];
-    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev, r.form, r.shape, r.hStats?.ExpectedGoals, r.aStats?.ExpectedGoals,
+    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev, r.form, r.shape, r.hStats?.TotalShots, r.aStats?.TotalShots, r.hStats?.ExpectedGoals, r.aStats?.ExpectedGoals,
       r.hMen?.map(man), r.aMen?.map(man), r.extraTime, r.aet, shootout(r)]);
   }
   function row(d, r, by) {
@@ -46,6 +46,9 @@
     const x = { id: r.id, date: day(r.date), opp: home ? r.away : r.home, home, comp: r.comp || '', gf, ga, res: res(gf, ga), st: (home ? r.hStats : r.aStats) || null, ot: (home ? r.aStats : r.hStats) || null };
     x.form = r.form || ''; x.shape = r.shape || '';
     x.season = r.season || seasonOf(x.date, d.season); x.ev = goals(r, home, gf, ga); x.men = men(home ? r.hMen : r.aMen);
+    // Only the particular opponent in a question needs this lineup.
+    const rivals = home ? r.aMen : r.hMen;
+    Object.defineProperty(x, 'rivals', {get: () => men(rivals)});
     const g = by[x.date + '|' + key(x.opp)]; x.league = g && g.lg != null ? !!g.lg : null; if (!x.comp && g) x.comp = g.comp || '';
     x.shootout = shootout(r) || shootout(g);
     return x;
