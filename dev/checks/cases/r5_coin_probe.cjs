@@ -13,7 +13,7 @@ function slice(a, b) {
   return app.slice(i,j);
 }
 // The store is the same extraction as r3_wallet_test. Keep all FC code in its real closure.
-const store = 'var isHelper=/[?&](overlay|mini)=1/.test(location.search);' + slice('  function loadJson(key,', '  var SJ =') + slice('  function recordKind(', '  var records = ');
+const store = slice('  function loadJson(key,', '  var SJ =') + slice('  function recordKind(', '  var records = /');
 const api = String.raw`
   window.lab = {
     start() { return !!fcLoad(Y.state.data); },
