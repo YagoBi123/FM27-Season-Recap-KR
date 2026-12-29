@@ -50,8 +50,13 @@
     var club = last ? (last.mineHome != null ? (last.mineHome ? last.home : last.away) : '') : '';
     return { id: id, n: L.length, late: late, day: last ? String(last.date).slice(0, 10) : '', club: club || (pk && pk.name) || '', bal: sh ? Math.max(0, (+sh.earned || 0) - (+sh.spent || 0)) : null, own: own, at: pk && pk.at || 0, pk: !!pk, suf: sufN(id) };
   }
-  async function rows(d) {
+  async function rows(d, auto) {
     var raw = String(d.careerRaw || d.career || ''), cur = String(d.career || ''), map = jget(CID), ids = family(raw, map, storeIds()), PI = {}; try { PI = Y.store.pkIdx() || {}; } catch (e) { }
+    // An unrelated name cannot pass the suffix-family rule. Only the manual
+    // picker can also offer the observed predecessor and the way back.
+    var prior = !auto && (jget(KEY).prior || {})[raw];
+    if (prior && split(raw).rest && split(prior[0]).rest === split(raw).rest)
+      [prior[0], raw].forEach(function (id) { if (!ids.includes(id)) ids.push(id); });
     if (ids.indexOf(cur) < 0) ids.push(cur);
     var d10 = function (x) { return String(x || '').slice(0, 10); }, ref = d10(d.lastMatch && d.lastMatch.done && d.lastMatch.date), r0 = d10(d.recent && d.recent[0] && d.recent[0].date);
     if (r0 > ref) ref = r0; if (!/^\d{4}-\d\d-\d\d$/.test(ref)) ref = '';
@@ -60,7 +65,7 @@
       var id = ids[i], pk = PI[id] || null, items = pk ? await parked(id) : null;
       var r = sum(id, await readKey('yagobi.matches.' + id, items), await readKey('yagobi.fanclub.' + fcCanon(id), null), pk, id === cur ? '' : ref);
       r.cur = id === cur; if (r.cur && !r.club) r.club = String(d.club || '');
-      if (r.cur || r.n || r.bal) out.push(r);
+      if (r.cur || r.n || r.bal != null || r.own) out.push(r);
     }
     out.sort(function (a, b) { return (b.n - a.n) || String(b.day).localeCompare(String(a.day)); });
     return out;
@@ -78,11 +83,16 @@
   function famKey(raw) { var x = split(raw); return x.rest && base(x.nm) ? base(x.nm) + '|' + x.rest : ''; }
   function later(raw, v) { var S = jget(KEY), k = famKey(raw); S.later = S.later || {}; if (v && k) { S.later[k] = 1; jput(KEY, S); } return !!(k && S.later[k]); }
   function seen(raw, v) { var S = jget(KEY); S.seen = S.seen || {}; if (v) { S.seen[raw] = 1; jput(KEY, S); } return !!S.seen[raw]; }
+  function current(d) {
+    var now = Y.data && Y.data();
+    return !now || (now.career === d.career && (now.careerRaw || now.career) === (d.careerRaw || d.career));
+  }
   function go(d, id) {
     var raw = String(d.careerRaw || d.career || ''), cur = String(d.career || ''); if (ST.busy || !id || id === cur) return;
     if (Y.matchOn && Y.matchOn()) return;
     ST.busy = true;
     var fin = function () {
+      if (!current(d) || (Y.matchOn && Y.matchOn())) { ST.busy = false; close(); return; }
       if (!setFile(raw, id, cur)) { ST.busy = false; var o = document.getElementById('cpkOut'); if (o) o.textContent = '바꾸지 못했어요 (저장 공간을 쓸 수 없어요). 아무것도 바뀌지 않았어요.'; return; }
       try { localStorage.setItem('yagobi.bk.reload', String(Date.now())); } catch (e) { }   // the windows over FM read again too
       setTimeout(function () { location.reload(); }, 250);
@@ -150,8 +160,8 @@
     d = d || (Y.data && Y.data()); if (!d || !d.career || ST.open || ST.busy) return Promise.resolve(false);
     if (Y.matchOn && Y.matchOn()) { if (!auto && Y.toast) Y.toast('💾', '경기가 끝난 뒤에 열 수 있어요', '예전 기록 이어 쓰기는 경기 중에는 열리지 않아요.', false); return Promise.resolve(false); }
     ST.busy = true;
-    return rows(d).then(function (R) {
-      ST.busy = false; if (Y.matchOn && Y.matchOn()) return false;
+    return rows(d, auto).then(function (R) {
+      ST.busy = false; if (!current(d) || (Y.matchOn && Y.matchOn())) return false;
       var cur = R.filter(function (r) { return r.cur; })[0], more = R.some(function (r) { return !r.cur && r.n > (cur ? cur.n : 0); });
       if (auto && !more) return false;   // by itself only when another career of this family looks like the fuller one
       draw(d, R, !!auto); return true;
