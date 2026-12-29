@@ -442,6 +442,7 @@
     FC_SHARED = shopShared(); FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
     fcBase();
+    if (FC_SHARED && fcMark()) setTimeout(function () { fcSave(true); }, 0);
     try { fcClub(d); } catch (e) { }
     try { fcNickSweep(d); } catch (e) { }
     if(switched)try {
@@ -515,6 +516,8 @@
       if (os && os.goods && FC.shop) FC.shop.goods = gdJoin(mg, os.goods); } catch (e) { } }
   var YB_MERGE = ['ybB', 'ybN', 'ybNL', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
   var SHOP_MERGE = YB_MERGE.concat('own eq paid wish snd bet toto ttW ttPin ttFree ttSt ttSE x3 ret3 ret4 ret8 rfd rlog lvx looks tried shop2Deal shop2Off shop2Links shop2ToneBefore wtMirror shop2Trim shop2Detached dex rev'.split(' '));
+  // the shared wallet goes out first: a window closed right on the whistle may leave the pay without its mark in this save's own row
+  function fcMark() { var l = FC.shop && FC.shop.last; if (!l || l.f !== FC_KEY || !l.id || FC.paid && FC.paid[l.id]) return false; (FC.paid = FC.paid || {})[l.id] = l.at; (FC.pres = FC.pres || {})[l.id] = l.res; return true; }
   function fcSave(force) { if (!FC || !FC_KEY || FC_HOLD) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
     // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
@@ -525,8 +528,7 @@
       if (!fcWrite(SHOP_ALL, FC.shop)) return false;
       // paid-join-v1: a window opened before the whistle holds a list without this match; saving it back would forget that the match was paid
       try { var O = Y.loadJson(FC_KEY, null), t = Date.now() - 864e5; for (var k in O && O.paid) if (O.paid[k] > t && !(FC.paid && FC.paid[k])) { (FC.paid = FC.paid || {})[k] = O.paid[k]; if (O.pres && O.pres[k]) (FC.pres = FC.pres || {})[k] = O.pres[k]; }
-        // the wallet goes out first: a window closed right on the whistle may leave the pay without its mark
-        var l = FC.shop.last; if (l && l.f === FC_KEY && l.id && !(FC.paid && FC.paid[l.id])) { (FC.paid = FC.paid || {})[l.id] = l.at; (FC.pres = FC.pres || {})[l.id] = l.res; } } catch (e) { }
+        fcMark(); } catch (e) { }
       var keep = FC.shop; delete FC.shop;
       try { Y.saveJson(FC_KEY, FC); } finally { FC.shop = keep; }
     } else if (!fcWrite(FC_KEY, FC)) return false;
