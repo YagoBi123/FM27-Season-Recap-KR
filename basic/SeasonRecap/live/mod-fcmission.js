@@ -61,7 +61,7 @@
     const unused=k=>!list.some(x=>x.k===k);
     let k,title,p,goal;
     if(v===u+1&&unused('catch')) {k='catch';title=(t+15)+'분까지 동점'}
-    else if(u===v+1&&t>=75&&unused('guard')) {k='guard';title='이대로 끝까지 무실점'}
+    else if(u===v+1&&t>=75&&unused('guard')) {k='guard';title='남은 시간 실점하지 않기'}
     else if(unused('record')&&(goal=Y.mods.clubgoal?.close(d,m,u))) {k='record';title='오늘 구단 '+goal.target+'호 골'}
     else if(unused('rival')&&(C.prev.bf?.derby||C.bm?.kind==='derby')&&u-v<2) {k='rival';title='라이벌전 두 골 차 승리'}
     else if(unused('wait')&&t<60&&(p=waiting(d,s,m))) {k='wait';title=Y.lastName(p.name)+'의 골'}
@@ -218,7 +218,7 @@
     const amount=fail?'0코인':(ok?'+':'')+coin(a.am)+'코인';
     const text=ok?'미션 성공':fail?'미션 끝':x.nick+(a.plus?' 외 1명':'');
     const tip=x.nick+' · '+a.title+(a.plus?' · '+a.plus+'님이 '+coin(a.extra)+'코인을 보탰어요':'');
-    return '<button type="button" class="fc-tk fc-mission" data-fctk="'+number(x.id)+'" data-at="'+number(x.at)+'" title="'+esc(tip)+'" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;width:228px;max-width:100%;box-sizing:border-box;padding:6px 10px;border-radius:9px;border:1px solid '+edge+';background:'+bg+';color:'+ink+';font-size:13px;line-height:1.35;white-space:normal;text-align:left;overflow-wrap:anywhere">'+
+    return '<button type="button" class="fc-tk fc-mission" data-fctk="'+number(x.id)+'" data-at="'+number(x.at)+'" title="'+esc(tip)+'" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;width:clamp(200px,100%,300px);max-width:100%;flex:none;box-sizing:border-box;padding:6px 10px;border-radius:9px;border:1px solid '+edge+';background:'+bg+';color:'+ink+';font-size:13px;line-height:1.35;white-space:normal;text-align:left;overflow-wrap:anywhere">'+
       '<b style="font-weight:500">'+esc(text)+'</b><b style="text-align:right">'+amount+'</b>'+
       '<strong style="grid-column:1/-1;font-size:14px">'+esc(a.title)+'</strong>'+
       '<b style="grid-column:1/-1;display:block;height:4px;border-radius:2px;background:#ffffff30;margin-top:3px"><b style="display:block;border-radius:inherit;height:100%;background:'+edge+';width:'+pct+'%"></b></b></button>';
