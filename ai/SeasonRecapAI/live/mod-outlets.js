@@ -899,19 +899,20 @@ var LS = 'yagobi.outlets';
     var a = f.home, cl = shortClub(f.club), v = function (x, u) { return u === 2 ? num(x, 2) : x + (u || ''); };
     return '<div class="jg-vs"><span' + (a ? ' class="us"' : '') + '>' + crestOf(f, a) + esc(a ? cl : f.opp) + '</span><span' + (a ? '' : ' class="us"') + '>' + esc(a ? f.opp : cl) + crestOf(f, !a) + '</span></div>' + L.map(function (r) { var h = a ? r[1] : r[2], w = a ? r[2] : r[1], t = h + w; return '<div class="jg-bar"><b' + (a ? ' class="us"' : '') + '>' + v(h, r[3]) + '</b><span>' + r[0] + '</span><b' + (a ? '' : ' class="us"') + '>' + v(w, r[3]) + '</b><i><u' + (a ? ' class="us"' : '') + ' style="width:' + Math.round(h / t * 100) + '%"></u><u' + (a ? '' : ' class="us"') + ' style="width:' + Math.round(w / t * 100) + '%"></u></i></div>'; }).join(''); }
   function ynPitch(f) { // the eleven who started, faces and ratings, on the match centre's own places
-    var h = readPitch(f), out = [], used = {}, nm = function (n) { return sur(Y.cleanName(n)); }, off = {}, M = menOf(f);
-    // yn-xi-v1: FM can write the two sides of a change a minute or more apart → the nearest minute first, then the same place; a sub who went off again leads back to the starter
-    M.filter(function (m) { return m.on != null; }).sort(function (a, b) { return a.on - b.on; }).forEach(function (m) {
-      var far = function (q) { return Math.abs(q.off - m.on) * 2 + (q.pos === m.pos ? 0 : 1); };
-      var o = M.filter(function (q) { return q.off != null && q !== m && !used[q.name] && Math.abs(q.off - m.on) <= 5 && !(q.on >= m.on); }).sort(function (a, b) { return far(a) - far(b); })[0];
-      if (o) { used[o.name] = 1; off[nm(m.name)] = off[nm(o.name)] || Y.cleanName(o.name); } });
+    var h = readPitch(f), out = [], nm = function (n) { return sur(Y.cleanName(n)); }, off = {}, M = menOf(f);
+    // yn-xi-v3 (PC 12-29: a defender and a winger off at the same minute stood in each other's places): the nearest minute and the nearest place on the pitch, over all pairs at once
+    var spot = function (p) { p = String(p || '').toUpperCase().trim().replace(/^([RLC])(B|WB|M|AM|W|DM|F)$/, function (_, s, t) { return ({ B: 'D', W: 'AM', F: 'ST' }[t] || t) + s; }).replace(/^SW$/, 'DC'); return { l: /^G/.test(p) ? 0 : /^(WB|D\/WB)/.test(p) ? 3 : /^DM/.test(p) ? 4 : /^D/.test(p) ? 2 : /^AM/.test(p) ? 6 : /^M/.test(p) ? 5 : /^(S|F|A)/.test(p) ? 7 : -1, s: (p.replace(/^(GK|G|D\/WB|WB|DM|D|AM|MC|M|STC|ST|S|F|A)/, '').match(/[LRC]/) || [''])[0] }; };
+    var away = function (a, b) { var x = spot(a), y = spot(b); return a === b ? 0 : (x.l < 0 || y.l < 0 ? 3 : Math.abs(x.l - y.l)) + (x.s === y.s ? 0.2 : 0.5); };
+    var pairs = function (I, O, gap) { var L = [], ui = {}, uo = {}, R = []; I.forEach(function (a, i) { O.forEach(function (b, j) { var g = gap(a, b); if (g != null) L.push([g * 2 + away(a.pos, b.pos), i, j]); }); });
+      L.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) { if (ui[x[1]] || uo[x[2]]) return; ui[x[1]] = uo[x[2]] = 1; R.push([I[x[1]], O[x[2]]]); }); return R; };
+    // yn-xi-v1: FM can write the two sides of a change a minute or more apart; a sub who went off again leads back to the starter
+    pairs(M.filter(function (m) { return m.on != null; }), M.filter(function (m) { return m.off != null; }), function (m, q) { return q === m || q.on >= m.on || Math.abs(q.off - m.on) > 5 ? null : Math.abs(q.off - m.on); })
+      .sort(function (a, b) { return a[0].on - b[0].on; }).forEach(function (x) { off[nm(x[0].name)] = off[nm(x[1].name)] || Y.cleanName(x[1].name); });
     // yn-xi-v2 (PC 12-29): a match nobody followed has no minutes for the changes → the minutes played say it: a man on the pitch at the end with part of the match took the place of one whose minutes fill the rest
     var RW = f.rows || [], full = RW.reduce(function (a, x) { return Math.max(a, +x.m || 0); }, 0), here = {}, gone = {}; Object.keys(off).forEach(function (k) { gone[nm(off[k])] = 1; });
     String(h || '').replace(/<div class="mx-p[^"]*" style="[^"]+" data-pid="([^"]+)"/g, function (_, p) { here[nm(p.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'))] = 1; return _; });
-    if (full >= 85) RW.filter(function (x) { var k = nm(x.n); return here[k] && !off[k] && x.m > 0 && x.m < full - 2; }).sort(function (a, b) { return b.m - a.m; }).forEach(function (x) {
-      var miss = function (q) { return Math.abs(q.m + x.m - full) * 2 + (q.pos === x.pos ? 0 : 1); };
-      var o = RW.filter(function (q) { return !here[nm(q.n)] && !gone[nm(q.n)] && q.m > 0 && Math.abs(q.m + x.m - full) <= 5; }).sort(function (a, b) { return miss(a) - miss(b); })[0];
-      if (o) { gone[nm(o.n)] = 1; off[nm(x.n)] = Y.cleanName(o.n); } });
+    if (full >= 85) pairs(RW.filter(function (x) { var k = nm(x.n); return here[k] && !off[k] && x.m > 0 && x.m < full - 2; }), RW.filter(function (q) { return !here[nm(q.n)] && !gone[nm(q.n)] && q.m > 0; }), function (x, q) { var g = Math.abs(q.m + x.m - full); return g > 5 ? null : g; })
+      .forEach(function (x) { off[nm(x[0].n)] = Y.cleanName(x[1].n); });
     String(h || '').replace(/<div class="mx-p[^"]*" style="([^"]+)" data-pid="([^"]+)"/g, function (_, st, pid) { var n = pid.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'), n2 = off[nm(n)] || n, r = (f.rows || []).filter(function (x) { return sur(x.n) === nm(n2); })[0] || {}; out.push('<div style="' + st + '" class="' + (f.star && sur(f.star.n) === nm(n2) ? 'mom' : r.r < 6.5 ? 'lo' : '') + '"' + ' data-pid="' + esc(n2) + '">' + faceOf(f, n2) + '<em>' + (r.r ? num(r.r, 1) : '–') + '</em><b>' + ko(n2) + (r.g ? ' ⚽' : '') + '</b></div>'); return _; });
     if (out.length < 9) return ''; var R = colCtx(f).r || {};
     return '<figure class="jg-pit"><svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true"><path d="M3 3h94v124H3zM3 65h94M26 3v17h48V3M39 3v6h22V3M26 127v-17h48v17M39 127v-6h22v6"/><ellipse cx="50" cy="65" rx="13" ry="12"/></svg><div>' + out.join('') + '</div></figure>'; }
