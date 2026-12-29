@@ -1,31 +1,27 @@
 'use strict';
-// node dev/checks/cases/ov_one_r2_test.js <live dir> [unused port]
+// node dev/checks/cases/ov_one_r2_test.js <live dir>
 // Browser test against the repository's loopback mock. Uses only a temporary profile.
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const assert = require('node:assert/strict'), cp = require('node:child_process');
-const {chromium} = require('playwright');
-const run = fs.mkdtempSync(path.join(os.tmpdir(), 'ov1-r2-'));
-const live = process.argv[2], port = process.argv[3] || '29474', url = 'http://127.0.0.1:' + port + '/';
-const ctl = o => fs.writeFileSync(path.join(run, 'ctl.json'), JSON.stringify(o));
-const srv = cp.spawn(process.env.OV_PY || 'python3', [path.join(__dirname, '../../perf/mock/srv.py'),port,live,run],{stdio:'ignore'});
-(async()=>{
-  let b;
-  try {
+const assert = require('node:assert/strict'), { withCase, fixture } = require('./r2_mock.cjs');
+const live = process.argv[2];
+// mock/srv.py needs twelve teams besides ours for the three live fixtures.
+const data = fixture();
+for (const team of ['은하','동백','연꽃','물결','한울','미리내']) {
+  const pos=data.table.length+1, drawn=14-pos;
+  data.table.push({team,pos,mine:false,played:8,won:0,drawn,lost:8-drawn,points:drawn,gf:6,ga:pos,gd:6-pos});
+}
+data.status.size=data.table.length;
+withCase(live, async ({ browser: b, url, ctl }) => {
     ctl({mode:'idle'});
-    for (let i=0;i<40;i++) {
-      try { if((await fetch(url+'api/version')).ok) break; } catch {}
-      await new Promise(resolve=>setTimeout(resolve,200));
-    }
-    b=await chromium.launch();
     const p=await b.newPage({viewport:{width:1920,height:1080}});
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    await p.addInitScript(()=>localStorage.setItem('yagobi.whatsnew','9.9.9'));
+    // Since big-pitch-v1 the default cast desk has no players clock. Select the desk this test covers.
+    await p.addInitScript(()=>{localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.mclay2','grid');});
     await p.goto(url);
     await p.waitForFunction(()=>window.YG?.state?.data && document.querySelector('#view-now .card'),null,{timeout:15000});
     await p.waitForFunction(()=>document.querySelector('#view-now .cols.now3') && window.YG.state.sim && localStorage.getItem('yagobi.ovOne.v1')==='1',null,{timeout:12000});
     assert(await p.evaluate(()=>!YG.mods.infmset && !YG.mods.infmprev && !YG.mods.ovck),'settings or legacy checklist loaded on clean dashboard');
-    ctl({mode:'live',start:20,t0:Date.now()/1000,speed:2});
+    ctl({mode:'live',start:20,t0:Date.now()/1000,speed:2,others:1});
     await p.waitForFunction(()=>window.YG.state.data?.liveMatch?.match?.live,null,{timeout:20000});
     await p.evaluate(()=>document.querySelector('[data-view="game"]').click());
     const selector='#view-game [data-mc-block="table"]';
@@ -50,21 +46,16 @@ const srv = cp.spawn(process.env.OV_PY || 'python3', [path.join(__dirname, '../.
     },selector);
     assert(result.timeMoved && result.playerClock && result.tableFilled && result.blocks>=2,JSON.stringify(result));
     assert(result.same, 'clock ticks must preserve the table root');
-    if (result.unchanged) assert.equal(result.mutations,0);
+    assert.equal(result.mutations,0,'clock-only updates must not replace table children');
     const tabs = p.locator('#view-game .dk-ltab');
     const other = tabs.locator('[data-lcol2="other"]');
-    if (await other.count()) {
-      await other.first().click({timeout:3000});
-      await p.waitForSelector('#view-game .dk-oth', {state:'attached', timeout:4000});
-      await tabs.locator('[data-lcol2="table"]').first().click({timeout:3000});
-      await p.waitForSelector(selector+' .gm-race .gm-rr', {state:'attached', timeout:4000});
-      assert.equal(await p.locator(selector+' .gm-race').count(),1);
-      result.returnToTable = true;
-    }
+    assert.equal(await other.count(),1);
+    await other.first().click({timeout:3000});
+    await p.waitForSelector('#view-game .dk-oth', {state:'attached', timeout:4000});
+    await tabs.locator('[data-lcol2="table"]').first().click({timeout:3000});
+    await p.waitForSelector(selector+' .gm-race .gm-rr', {state:'attached', timeout:4000});
+    assert.equal(await p.locator(selector+' .gm-race').count(),1);
+    result.returnToTable = true;
     assert.deepEqual(errors,[]);
     console.log('PASS',live,'dashboard and full forecast, lazy settings, advancing clock and table',JSON.stringify(result));
-  } finally {
-    if(b)await b.close();
-    srv.kill();
-  }
-})().catch(e=>{console.error(e);process.exitCode=1;});
+}, {data}).catch(e=>{console.error(e);process.exitCode=1;});
