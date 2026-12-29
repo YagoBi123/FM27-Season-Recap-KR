@@ -15058,8 +15058,17 @@
       if (state.view !== 'lab' || tab !== (k === 'tenure' ? 'team' : 'race') || isOverlay || isMini || matchOnNow()) return b || '';
       return modPiece('slteam','slot',[d,k,b,labMap]);
     }
+    var eloKey = labLeagueKey(d), eloOn = state.eloKey === eloKey, power = labPower(d);
+    var eloButton = tab !== 'race' || matchOnNow() ? '' : '<button type="button" class="ghost" style="align-self:start;margin-bottom:8px;font-size:14px" data-labelo="' + (eloOn ? 'hide' : 'show') + '" aria-expanded="' + eloOn + '">' + (eloOn ? '리그 힘 곡선 접기' : '리그 힘 곡선 보기') + '</button>';
     var raceH = card('🏁 결승선까지', '목표까지 몇 승 · 남은 일정 · 경쟁 팀 기세', labFinish(d), 'lab-fin wide') + '<div class="lab-quad">' + card(qx('시즌이 끝나면'), '', sl('season',labProbHtml(d)), 'lab-probc lq') + card(qx('기대보다 잘하는 팀 · 못하는 팀'), '득실로 본 기대 승점과 실제 승점', labDumbbell(d), 'lq')
-      + card(qx('우리가 뛰는 레이스'), '지금 승점과 예상 승점', labRace(d), 'lq') + card(qx('파워 랭킹'), '지금 가장 센 팀 · 순위표와 다를 수 있어요', labPower(d), 'lq') + '</div>';
+      + card(qx('우리가 뛰는 레이스'), '지금 승점과 예상 승점', labRace(d), 'lq') + card(qx('파워 랭킹'), '지금 가장 센 팀 · 순위표와 다를 수 있어요', power ? eloButton + power : '', 'lq') + '</div>';
+    if (!power) raceH += eloButton;
+    if (eloOn && tab === 'race' && !matchOnNow()) {
+      var labMemo = state.labLeagueDay, seasonMemo = window.YG.seasonTeams;
+      var playedTeams = (labMemo?.key === eloKey && labMemo.teams) || (seasonMemo?.key === eloKey && seasonMemo.teams) || null;
+      raceH += '<div data-elo-mount tabindex="-1">' + modPiece('elo','panel',[d, playedTeams, seasonDone(d)]) + '</div>';
+    }
+    if (eloOn && tab === 'team') deckH = '<button type="button" class="ghost" style="margin-bottom:10px;font-size:14px" data-labelo="show">리그 힘 곡선으로 돌아가기</button>' + deckH;
     var labPair = function (a, b, cls) { var xs = [a, b].filter(Boolean); return xs.length ? '<div class="rvx-grid g2 lab-grid lab-pair ' + cls + (xs.length < 2 ? ' one' : '') + '">' + xs.map(function (x) { return '<div class="rvx-col">' + x + '</div>'; }).join('') + '</div>' : ''; };
     var lab4 = [card('요즘 순위표', '최근 5경기만으로 매긴 순위', formHtml), card('그날 이후 순위표', '달이 바뀔 때 기억한 순위표와 비교', labSinceHtml(d)),
       card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', (function (m) { return m ? m + modPiece('sfa', 'mapRead', [d]) : ''; })(sl('map',labMap(d)))), card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d))].filter(Boolean);
@@ -15090,7 +15099,10 @@
       var ov = document.createElement('div'); ov.className = 'tw-ov lab-ov lq-ov'; ov.innerHTML = '<div class="tw-box lq-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + c.outerHTML + '</div>';
       document.body.appendChild(ov); var x = ov.querySelector('.lq-x'); if (x) x.remove();
       var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); }, onKey = function (ev) { if (ev.key === 'Escape') close(); };
-      document.addEventListener('keydown', onKey); ov.addEventListener('click', function (ev) { if (ev.target === ov || ev.target.closest('.tw-x')) close(); });
+      document.addEventListener('keydown', onKey); ov.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-labelo]')) { close(); v.querySelector('[data-labelo]')?.click(); return; }
+        if (ev.target === ov || ev.target.closest('.tw-x')) close();
+      });
     });
     v.addEventListener('click', function (e) {
       var b; if (!state.data) return;
@@ -15114,6 +15126,22 @@
       if ((b = e.target.closest('[data-labtab]'))) { state.labTab = b.getAttribute('data-labtab'); try { localStorage.setItem('yagobi.labtab', state.labTab); } catch (er) { } try { renderLab(state.data); } catch (er) { } return; }
       if ((b = e.target.closest('[data-labsnap]'))) { e.stopPropagation(); var sc = b.closest('[data-lcard], .card'); if (sc) loadMod('labx', function () { var m = window.YG.mods.labx; if (m && m.snap) m.snap(sc); }); return; }
       if ((b = e.target.closest('[data-labnav]'))) { state.labCard = (state.labCard || 0) + (+b.getAttribute('data-labnav')); try { renderLab(state.data); } catch (er) { } return; }
+      if ((b = e.target.closest('[data-labelo]'))) {
+        var action = b.getAttribute('data-labelo');
+        state.eloKey = action === 'hide' ? '' : labLeagueKey(state.data);
+        if (action === 'teams') {
+          // Open the existing league cards on the user's click. No separate request or preference write.
+          state.eloPrev = state.labCardScope || '';
+          state.labTab = 'team'; state.labCardScope = 'lg';
+        } else {
+          if (state.eloPrev != null) { state.labCardScope = state.eloPrev; delete state.eloPrev; }
+          state.labTab = 'race';
+        }
+        renderLab(state.data);
+        var target = v.querySelector(action === 'show' ? '[data-elo-mount]' : '[data-labelo]');
+        if (target) { target.focus({preventScroll:true}); target.scrollIntoView({block:'center'}); }
+        return;
+      }
       if ((b = e.target.closest('[data-labpow]'))) { state.labPowAll = !state.labPowAll; try { renderLab(state.data); } catch (er) { } return; }
       if ((b = e.target.closest('[data-labpick]'))) { e.stopPropagation(); labPickPopup(state.data); return; }
       if ((b = e.target.closest('[data-lcpin]'))) { e.stopPropagation(); var pid0 = b.getAttribute('data-lcpin'), P0 = labPins(), k0 = P0.indexOf(pid0); if (k0 >= 0) P0.splice(k0, 1); else if (labCanPin(P0)) P0.unshift(pid0); else return; saveJson('yagobi.labpins', P0.slice(0, 24)); state.labCard = 0; try { renderLab(state.data); } catch (er) { } return; }
