@@ -348,7 +348,7 @@
 .fe .ffl-note textarea{min-width:0;flex:1 1 auto;width:100%;min-height:44px;max-height:116px;field-sizing:content;resize:none;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;scrollbar-width:thin;box-sizing:border-box;border:0;box-shadow:none;outline:none;margin:0;padding:10px 0;background:transparent;color:inherit;font-weight:500;font-family:inherit;font-size:16px;line-height:24px}
 .fe .ffl-note textarea::placeholder{color:inherit;opacity:.72}
 .fe .ffl-note span{font-size:13px;font-weight:600;color:inherit;opacity:.85;white-space:nowrap}
-.fe .ffl-memory{border-left:4px solid currentColor;padding:14px 18px;margin:0 48px 20px 0;text-align:left}
+.fe .ffl-memory{border-left:4px solid currentColor;padding:14px 18px;margin:0 100px 20px 0;text-align:left}
 .fe .ffl-memory strong{font-size:15px;color:inherit;opacity:.85;line-height:1.5}
 .fe .ffl-memory p{margin:4px 0 0!important;font-size:18px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit}
 @media(max-width:860px){.fe .ffl-memory{margin:0 0 14px;padding:10px 14px}.fe .ffl-memory p{font-size:16px}.fe .is-next .ffl-nx{display:flex;flex-direction:column;gap:14px;padding:20px 16px}.fe .is-next .ffl-in{padding:0;overflow:visible}.fe .is-next .ffl-big{min-height:0;padding:16px}.fe .is-next .ffl-big h2{font-size:26px}.fe .is-next .ffl-big>div{margin-top:10px;gap:16px}.fe .is-next .ffl-big .ffl-c{width:48px;height:48px}}
