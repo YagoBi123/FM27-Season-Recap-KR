@@ -3050,11 +3050,13 @@
     if (!S.arr) return S.needAck ? String(S.ack) : '';
     var freq = settings(COACH).freq, chat = host && Y.ovCfg ? (Y.ovCfg().on ? 1 : 0) : -1;
     if (!/^(off|goal|normal|often|chatty)$/.test(freq)) freq = 'unset';
-    return [S.ack || 0, freq, chat, S.webChange || 0, S.webFocus || 0].join(',');
+    var fc = settings('yagobi.fanchat'), rec = chat === 1 ? (fc.rec !== false ? 1 : 0) + (fc.pp !== false ? 2 : 0) : 0;
+    return [S.ack || 0, freq, chat, S.webChange || 0, S.webFocus || 0, rec, S.webAt || ''].join(',');
   }
   function webEvent(e) {
     if (!e.newValue) return;
-    if (e.key === ARR + '.focus') S.webFocus = +e.newValue;
+    if (e.key === ARR + '.at') S.webAt = /^[\d.-]{7,160}$/.test(e.newValue) ? e.newValue : '';   // where the chat stands: FM keeps its own menu clear of it
+    else if (e.key === ARR + '.focus') S.webFocus = +e.newValue;
     else if (e.key === ARR + '.change') { S.webChange = +e.newValue; S.chatBefore = null; }
     else return;
     // A press can arrive just before Undo. Don't wait for another live match event.
@@ -3086,11 +3088,13 @@
       }
       if (match && !S.stage) {
         S.stage = { at: Date.now() };
+        localStorage.removeItem(ARR + '.at'); S.webAt = '';
         window.addEventListener('storage', webEvent);
       }
       var w = S.stage;
       // Both marks run out after five minutes; FM itself closes only when nobody touches it for that long.
       if (match && Date.now() - (w.seen || w.at) >= 60000) { w.seen = Date.now(); localStorage.setItem(ARR, String(w.seen)); }
+      if (w) w.fm = typeof j.arrangeAt === 'string' ? j.arrangeAt : '';
       if (w) w.pieces = S.words.filter(function (k) { return /^(board|cap|scorer)chat$/.test(k); }).map(function (k) { return k.slice(0, -4); });
       if (Array.isArray(j.easy)) j.easy.forEach(function (cmd) {
         if (!cmd || !(cmd.n > (S.ack || 0))) return;
@@ -3123,7 +3127,7 @@
         if (S.webMsg !== msg) { localStorage.setItem(WEB, msg); if (!S.webMsg && Y.arrangeChat) Y.arrangeChat(true); S.webMsg = msg; }
         if (!match) {
           window.removeEventListener('storage', webEvent);
-          localStorage.removeItem(WEB); localStorage.removeItem(ARR + '.reload'); localStorage.removeItem(ARR + '.change'); localStorage.removeItem(ARR + '.focus');
+          localStorage.removeItem(WEB); localStorage.removeItem(ARR + '.reload'); localStorage.removeItem(ARR + '.change'); localStorage.removeItem(ARR + '.focus'); localStorage.removeItem(ARR + '.at');
           S.webFocus = S.webChange = 0; S.stage = S.webMsg = S.chatBefore = null;
           if (Y.arrangeChat) Y.arrangeChat(false);
         }

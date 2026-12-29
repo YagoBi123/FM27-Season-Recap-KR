@@ -25,6 +25,22 @@
     }
     return [Math.round(limit(x, 0, W - w)), Math.round(limit(y, 0, H - h))];
   }
+  // [x, y] clear of what FM shows (the GOAL above all), as near to the piece as it goes.
+  function clear(at, r, w, h, W, H, gap, keep) {
+    const over = (x, y, b) => Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + h, b.bottom) - Math.max(y, b.top));
+    const under = (x, y) => keep.reduce((sum, b) => sum + over(x, y, b), 0);
+    if (!under(at[0], at[1])) return at;
+    const xs = [at[0], W - w, 0], ys = [at[1], H - h, 0];
+    for (const b of [r].concat(keep)) { xs.push(b.left - gap - w, b.right + gap); ys.push(b.top - gap - h, b.bottom + gap); }
+    let best = Infinity, found = at;
+    for (const a of xs) for (const b of ys) {
+      const x = Math.round(limit(a, 0, W - w)), y = Math.round(limit(b, 0, H - h));
+      const far = Math.max(0, r.left - x - w, x - r.right) + Math.max(0, r.top - y - h, y - r.bottom);
+      const cost = under(x, y) + 40 * over(x, y, r) + 20 * far + .1 * (Math.abs(x - at[0]) + Math.abs(y - at[1]));
+      if (cost < best) { best = cost; found = [x, y]; }
+    }
+    return found;
+  }
   const css = [
     '#stRoot.editing>.stp{display:none!important}',
     '#ovEasy,#ovEasy *{box-sizing:border-box;word-break:keep-all}',
@@ -63,7 +79,7 @@
     sheet.textContent = css; document.head.appendChild(sheet);
     root.classList.add('editing'); layer.id = 'ovEasy'; root.appendChild(layer);
     let owner = [], selected = '', menu, fields = '', rects = {}, drag, preview, previous, command, session, reload;
-    let core, loading, hidden = '', stamp = 0;
+    let core, loading, hidden = '', stamp = 0, fm = '', told = '';
     function announce(k) { localStorage.setItem(ARR + k, String(stamp = Math.max(stamp + 1, Date.now()))); }
     function select(k) { selected = k; announce('focus'); stage.fit(); }
     function refresh() {
@@ -79,6 +95,7 @@
     function update(state) {
       const fresh = session !== state.at;
       if (fresh) { session = state.at; previous = command = null; selected = hidden = ''; }
+      fm = state.fm || '';
       const next = state.pieces || [];
       if (next.join() !== owner.join() || reload !== state.reload) {
         owner = next; reload = state.reload; hidden = ''; refresh();
@@ -305,13 +322,20 @@
         el.style.cssText = 'width:' + Math.round(w) + 'px;height:' + h + 'px;left:' + Math.round(limit(x, 0, W - w)) + 'px;top:' + Math.floor(limit(y, 0, stop - h)) + 'px';
         rects[k] = box(el);
       }
+      if (!drag) {
+        const part = (n, of) => Math.round(limit(1000 * n / of, 0, 1000));
+        const at = pieces.map(k => { const b = rects[k]; return [part(b.left, W), part(b.top, H), part(b.width, W), part(b.height, H)].join('-'); }).join('.') || '-';
+        if (at !== told) localStorage.setItem(ARR + 'at', told = at);
+      }
       if (!pieces.includes(selected)) { if (menu) menu.remove(); menu = null; fields = ''; return; }
       const r = rects[selected];
       const overlap = pieces.filter(k => { const b = rects[k]; return b.left < r.right && b.top < r.bottom && b.right > r.left && b.bottom > r.top; });
       panel(selected, overlap);
       const s = Math.min(scale, W / menu.offsetWidth, H / menu.offsetHeight);
       const w = Math.ceil(menu.offsetWidth * s), h = Math.ceil(menu.offsetHeight * s);
-      const at = beside(r, w, h, W, stop >= h ? stop : H, 14 * s);
+      const floor = stop >= h ? stop : H, keep = fm.split('.').map(t => t.split('-').map(Number)).filter(b => b.length === 4)
+        .map(b => ({ left: b[0] * W / 1000, top: b[1] * H / 1000, right: (b[0] + b[2]) * W / 1000, bottom: (b[1] + b[3]) * H / 1000 }));
+      const at = clear(beside(r, w, h, W, floor, 14 * s), r, w, h, W, floor, 14 * s, keep);
       menu.style.cssText = 'left:' + at[0] + 'px;top:' + at[1] + 'px;transform:scale(' + s + ')';
       box(menu);
     }

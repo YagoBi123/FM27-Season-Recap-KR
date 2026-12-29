@@ -52,4 +52,27 @@ foreach (var (lo,hi,step) in new[]{(4,30,1),(5,30,1),(3,20,1),(40,100,5),(70,160
         last=n;
     }
 }
-Console.WriteLine($"PASS {corners} corners, {wide} other positions, 7 slider ranges");
+// The fan chat lies over FM (PC 12-29, 2560×1440: the GOAL menu came up half under it). GOAL .242 to .758, chat from .826.
+int clear = 0;
+foreach (var (width,height) in screens)
+{
+    float u = Unit(width,height), sw = width/u, sh = height/u, mh = Height("goal"), tray = sh - Tray - 12;
+    foreach (float cx in new[]{0,.2f,.5f,.8f,.826f}) foreach (float cy in new[]{0,.2f,.45f}) foreach (float ch in new[]{.3f,.42f})
+    foreach (float gx in new[]{0,.242f,.484f}) foreach (float gy in new[]{0,.36f,.7f})
+    {
+        var keep = new[]{cx,cy,.174f,ch};
+        float x = gx*sw, y = gy*sh, w = .516f*sw, h = .28f*sh;
+        var usual = Beside(sw,sh,x,y,w,h,mh,tray);
+        var (a,b) = Clear(usual,sw,sh,x,y,w,h,mh,tray,keep);
+        bool Hit(float px, float py) => px+Width > cx*sw+.01f && px < (cx+.174f)*sw-.01f && py+mh > cy*sh+.01f && py < (cy+ch)*sh-.01f;
+        if (Hit(a,b)) throw new Exception($"{width}×{height} under the chat: ({cx},{cy},{ch}) ({gx},{gy}) → ({a},{b})");
+        if (a < 0 || b < 0 || a+Width > sw+.01f || b+mh > sh+.01f) throw new Exception("clear: screen");
+        if (!Hit(usual.X,usual.Y) && (a,b) != usual) throw new Exception("clear: moved without need");
+        if (Clear(usual,sw,sh,x,y,w,h,mh,tray,null) != usual) throw new Exception("clear: no chat");
+        clear++;
+    }
+    { var usual = Beside(sw,sh,.242f*sw,.36f*sh,.516f*sw,.28f*sh,mh,tray);
+      var (a,b) = Clear(usual,sw,sh,.242f*sw,.36f*sh,.516f*sw,.28f*sh,mh,tray,new[]{.826f,.42f,.17f,.4f});
+      Console.WriteLine($"{width}x{height} usual {usual.X/sw:0.000},{usual.Y/sh:0.000} now {a/sw:0.000},{b/sh:0.000} (menu {Width/sw:0.000} x {mh/sh:0.000})"); }
+}
+Console.WriteLine($"PASS {clear} places beside the chat,  {corners} corners, {wide} other positions, 7 slider ranges");
