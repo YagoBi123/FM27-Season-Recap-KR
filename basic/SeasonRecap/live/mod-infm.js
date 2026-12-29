@@ -2652,14 +2652,14 @@
       groups = [['fwin','fexc'],['formula','leak'],['xi'],['cost'],['venue','career'],['stake','rank']];
     } else if (min < 46) {
       core = ['stat', run, turn('rank', first(['xrank','way','year'][beat % 3],'xrank','way','year'))]; moment = lately();
-      groups = [['withman'],['streak'],['theme'],['kid'],['fdeal','frank'],['fexc'],['near','dry','source'],['flast','fround'],['clean'],['star','ace','maker'],['tilt','far','cross'],['tackle','air','ballwin','rough','setp'],['luck','def','keep'],['threat','opp','pass'],['tired'],[major, near ? 'other' : '']];
+      groups = [['withman','sofar'],['streak'],['theme'],['kid'],['fdeal','frank'],['fexc'],['near','dry','source'],['flast','fround'],['clean'],['star','ace','maker'],['tilt','far','cross'],['tackle','air','ballwin','rough','setp'],['luck','def','keep'],['threat','opp','pass'],['tired'],[major, near ? 'other' : '']];
       if (min <= 28) [['h2h'],['cost'],['formula','leak'],['venue'],['xi'],['fwin']].forEach(function (g, i) { groups.splice(i * 2, 0, g); });
     } else if (min < 80) {
       core = ['stat', run, min >= 70 ? turn('clinch','rank') : 'rank', turn('tired','slump')]; moment = lately();
-      groups = [['halves', by.flow ? 'half' : ''],['clean'],['subfx','bench','subclock'],['theme'],['kid','streak'],['star','ace','maker','source','near'],['fin','luck','def','keep'],['run','legs','lost'],['tilt','usual','far','cross'],['tackle','air','ballwin','rough','setp'],['opp','threat','pass'],['card'],[near ? 'other' : '','clinch'],['fround'],['stake']];
+      groups = [['halves', by.flow ? 'half' : ''],['clean'],['sofar'],['subfx','bench','subclock'],['theme'],['kid','streak'],['star','ace','maker','source','near'],['fin','luck','def','keep'],['run','legs','lost'],['tilt','usual','far','cross'],['tackle','air','ballwin','rough','setp'],['opp','threat','pass'],['card'],[near ? 'other' : '','clinch'],['fround'],['stake']];
     } else {
       core = ['late', turn('clinch','rank'),'tired','stat']; moment = lately();
-      groups = [['next'],['clean'],['streak'],['subfx','slump'],['theme'],['luck','usual','fin'],['run','legs'],['ace'],['stake']];
+      groups = [['next'],['clean'],['sofar','streak'],['subfx','slump'],['theme'],['luck','usual','fin'],['run','legs'],['ace'],['stake']];
     }
     if (CU.length) {
       core = core.filter(function (k) { return by[k]; });
@@ -2729,7 +2729,7 @@
     R.last = min; cards = castCut(cards, m);
     if (cards.some(function (c) { return key(c) === 'half1'; })) return boardFmTurn(cards, min, m, mh);
     var live = /^(stat|flow|half|late|tired|card|agg|oshape|tac|after|same|mood|zone|boot|first|scene|advice)$/;
-    var sig = function (c) { return /^(rank|kid)$/.test(key(c)) ? String(c.main) : key(c) === 'theme' ? c.tag : [c.main, c.sub, (c.rows || []).map(function (r) { return [r.a, r.k, r.b].join(' '); }).join('/')].join('|'); };
+    var sig = function (c) { return /^(rank|sofar|kid)$/.test(key(c)) ? String(c.main) : key(c) === 'theme' ? c.tag : [c.main, c.sub, (c.rows || []).map(function (r) { return [r.a, r.k, r.b].join(' '); }).join('/')].join('|'); };
     var out = [], idle = [], on = cards.filter(function (c) {
       var s = R.seen[key(c)]; if (!s || live.test(key(c)) || s.sig !== sig(c) || min - s.from < 3 || min - s.end >= 15) return true;
       idle.push(c); return false;
@@ -2826,22 +2826,14 @@
   }
   // A single event slot for both boards. Never store the insert in a cached deck:
   // even a correction in the same minute must remove it on the next update.
-  function said7Turn(d, m, deck, now, busy) {
-    var x = Y.said7 && Y.said7.card(m, d), r = PN.said, clock = now - (HOLD.ms || 0);
+  function said7Turn(d, m, deck, now) {
+    var x = Y.said7 && Y.said7.card(m), r = PN.said, clock = now - (HOLD.ms || 0);
     if (!x || !deck) { if (r) { r.end = clock; r.card = null; } return null; }
     if (!r || r.mid !== deck.mid || r.id !== x.id || r.key !== x.key)
       r = PN.said = { mid:deck.mid, id:x.id, key:x.key, since:clock };
     if (r.end != null && clock >= r.end) { r.card = null; return null; }
     try { if (localStorage.getItem('yagobi.board.card.' + x.key) === 'off') { r.end = clock; return null; } } catch (_) {}
     if (PN.item && PN.until > now && (PN.goal || PN.item.major)) { if (r.card) r.end = clock; return null; }
-    if (x.key === 'state') {
-      var tracker = Y.state && Y.state.gs, last = tracker && tracker.id === deck.mid && tracker.cur;
-      var banner = hasWord('goal') && last && last.at && now - last.at < ovTime('goal', 7, 3, 20) * 1000;
-      if (busy || banner || SCORER_UP.until > now || ntSpoilHolding(d) || ntGoalScreenBusy(d, now)) {
-        if (r.card) r.end = clock;
-        return null;
-      }
-    }
     if (r.card) return r.card;
     if (HOLD.on || ntGoalScreenBusy(d, now)) return null;
     var first = deck.cards[0] || {}, c = { k:'stake', key:x.key, c1:first.c1, c2:first.c2, saidAt:now, saidMs:5000 };
@@ -2860,9 +2852,6 @@
     } else if (x.key === 'last10' && Number.isInteger(x.passes) && Number.isInteger(x.shots)) {
       c.tag = '패스와 슛'; c.main = '최근 10분 · 우리 패스 ' + x.passes + '회';
       c.sub = '슈팅　우리 0　상대 ' + x.shots;
-    } else if (x.key === 'state') {
-      c.tag = x.tag; c.main = x.main; c.sub = x.sub; c.form = x.form; c.saidMs = 6000;
-      if (x.min === 45) c.atHalf = true;
     } else return null;
     r.end = clock + c.saidMs; r.card = c;
     return c;
@@ -2871,14 +2860,7 @@
     // The native reader has a single rotation interval. On a shorter interval
     // keep this one slot until the producer withdraws it. No extra timer.
     var room = deck.id === 'board' && ovTime('board', 8, 4, 30) * 1000 < card.saidMs ? 0 : 4;
-    var next = deck.cards;
-    // The native half-time board stays visible only while a score card is in the deck.
-    if (card.atHalf && deck.id === 'board') {
-      var half = next.filter(function (c) { return c.key === 'half1'; });
-      next = half.concat(next.filter(function (c) { return c.key !== 'half1'; }));
-      room = Math.max(room, half.length);
-    }
-    var cards = [card].concat(next.slice(0, room));
+    var cards = [card].concat(deck.cards.slice(0, room));
     return Object.assign({}, deck, { cards:cards, lead:card.key + '|' + card.saidAt, note:null });
   }
   function collectNotes(d, now, out) {
@@ -2888,21 +2870,16 @@
     var ht = !!(m && Y.mcHalf && Y.mcHalf(m) === 'ht');
     if (!m || isFtPeriod(m.period) || ht) {
       if (!ht) PN.said = null;
-      else if (PN.said && PN.said.key !== 'state') PN.said.end = 0;
+      else if (PN.said) PN.said.end = 0;
       PN.item = null; PN.key = '';
       // break-back-v1 (PC 12-24, two matches: no board and no 비서 for the whole break): FM puts its report up a moment before the period
       // says so, which reads as 'a screen without the pitch' and empties both; nothing fills them again until the second half
       if (m) { S.capField = true; if (!PN.deck) PN.deck = breakDeck(d, m); }
       if (ht && PN.deck && !PN.deck.base) try { PN.deck = boardHalfFresh(PN.deck, m, m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club)); } catch (_) { }
       // half-fm-v1: the break keeps the board of the 45th minute, as the web board does; FM draws it only while it holds 전반 요약
-      if (ht && PN.deck && !ntSpoilHolding(d) && PN.mid === ((Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m))) {
-        var atHalf = Y.said7 && said7Turn(d, m, PN.deck, now);
-        if (atHalf && !atHalf.atHalf) atHalf = null;
-        if (hasWord('board')) {
-          var rest = boardFmDeck(d, m, PN.deck);
-          if (rest.cards.some(function (c) { return c.key === 'half1'; })) out.push(atHalf ? said7Deck(rest, atHalf) : rest);
-        }
-        return atHalf;
+      if (ht && hasWord('board') && PN.deck && !ntSpoilHolding(d) && PN.mid === ((Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m))) {
+        var rest = boardFmDeck(d, m, PN.deck);
+        if (rest.cards.some(function (c) { return c.key === 'half1'; })) out.push(rest);
       }
       // end-fm-v1 (PC 12-24: no board inside FM after the whistle, the web one says how it ended): the same card, with the score and the figures home first
       if (m && isFtPeriod(m.period) && hasWord('board') && !ntSpoilHolding(d)) try { var fin = boardFmEnd(m, d); if (fin) out.push(fin); } catch (_) { }
@@ -2993,17 +2970,13 @@
     if ((!PN.deck || PN.deck.base) && !ntSpoilHolding(d)) PN.deck = boardKeep() ? keepDeck(d, m, mid) : null;
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      var turn = said7Turn(d, m, PN.deck, now, out.some(function (v) { return v.major || v.kind === 'strip'; })), other = false;
-      if (turn && turn.key === 'state') {
-        try { other = collectOtherGoal(d, m, now, out); } catch (_) { S.race87 = null; }
-        if (other) { PN.said.end = 0; turn = null; }
-      }
+      var turn = said7Turn(d, m, PN.deck, now);
       if (hasWord('board')) {
         var fmDeck = boardFmDeck(d, m, PN.deck);
         try { var vc = scorerCut(voiceCut(fmDeck.cards, m, now), now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {}
         out.push(turn ? said7Deck(fmDeck, turn) : fmDeck);
       }
-      if (turn || other) return turn;
+      if (turn) return turn;
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until && !(PN.item.kind === 'note' && voiceNoteOff(PN.item, m, now))) out.push(PN.item);
@@ -3077,11 +3050,13 @@
     if (!S.arr) return S.needAck ? String(S.ack) : '';
     var freq = settings(COACH).freq, chat = host && Y.ovCfg ? (Y.ovCfg().on ? 1 : 0) : -1;
     if (!/^(off|goal|normal|often|chatty)$/.test(freq)) freq = 'unset';
-    return [S.ack || 0, freq, chat, S.webChange || 0, S.webFocus || 0].join(',');
+    var fc = settings('yagobi.fanchat'), rec = chat === 1 ? (fc.rec !== false ? 1 : 0) + (fc.pp !== false ? 2 : 0) : 0;
+    return [S.ack || 0, freq, chat, S.webChange || 0, S.webFocus || 0, rec, S.webAt || ''].join(',');
   }
   function webEvent(e) {
     if (!e.newValue) return;
-    if (e.key === ARR + '.focus') S.webFocus = +e.newValue;
+    if (e.key === ARR + '.at') S.webAt = /^[\d.-]{7,160}$/.test(e.newValue) ? e.newValue : '';   // where the chat stands: FM keeps its own menu clear of it
+    else if (e.key === ARR + '.focus') S.webFocus = +e.newValue;
     else if (e.key === ARR + '.change') { S.webChange = +e.newValue; S.chatBefore = null; }
     else return;
     // A press can arrive just before Undo. Don't wait for another live match event.
@@ -3113,11 +3088,13 @@
       }
       if (match && !S.stage) {
         S.stage = { at: Date.now() };
+        localStorage.removeItem(ARR + '.at'); S.webAt = '';
         window.addEventListener('storage', webEvent);
       }
       var w = S.stage;
       // Both marks run out after five minutes; FM itself closes only when nobody touches it for that long.
       if (match && Date.now() - (w.seen || w.at) >= 60000) { w.seen = Date.now(); localStorage.setItem(ARR, String(w.seen)); }
+      if (w) w.fm = typeof j.arrangeAt === 'string' ? j.arrangeAt : '';
       if (w) w.pieces = S.words.filter(function (k) { return /^(board|cap|scorer)chat$/.test(k); }).map(function (k) { return k.slice(0, -4); });
       if (Array.isArray(j.easy)) j.easy.forEach(function (cmd) {
         if (!cmd || !(cmd.n > (S.ack || 0))) return;
@@ -3150,7 +3127,7 @@
         if (S.webMsg !== msg) { localStorage.setItem(WEB, msg); if (!S.webMsg && Y.arrangeChat) Y.arrangeChat(true); S.webMsg = msg; }
         if (!match) {
           window.removeEventListener('storage', webEvent);
-          localStorage.removeItem(WEB); localStorage.removeItem(ARR + '.reload'); localStorage.removeItem(ARR + '.change'); localStorage.removeItem(ARR + '.focus');
+          localStorage.removeItem(WEB); localStorage.removeItem(ARR + '.reload'); localStorage.removeItem(ARR + '.change'); localStorage.removeItem(ARR + '.focus'); localStorage.removeItem(ARR + '.at');
           S.webFocus = S.webChange = 0; S.stage = S.webMsg = S.chatBefore = null;
           if (Y.arrangeChat) Y.arrangeChat(false);
         }

@@ -1,4 +1,3 @@
-  TH.mark = 'M2 5H22V18H2Z M7 2V8M17 2V8M12 10V16M5 12H9M15 12H19';
   // 분데스리가: 검은 시계와 구단 색 네모 둘. 네모 안에 큰 숫자가 서고, 순위와 선발 명단도 네모난 판이에요. 우리 팀 판만 구단 색이에요.
   function rail(H, T) {
     return '<div class="ud-rl" style="--n:' + T.length + '">' + T.map(function (r, i) { var o = r.mine; return '<button type="button" class="ud-p' + (o ? ' us' : '') + ' z-' + esc(r.zone || 'no') + '" ' + tblGo + ' title="' + esc((r.pos || i + 1) + '위 ' + r.team + (H.K.zone && H.K.zone(r.zone) ? '\n' + H.K.zone(r.zone) : '')) + '">' + crest(H.d, H.K, r.team) + '<b>' + r.points + '</b><em>' + (r.pos || i + 1) + '</em></button>'; }).join('') + '</div>';

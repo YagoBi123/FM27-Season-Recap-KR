@@ -2070,12 +2070,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  // pass-hub-v1 · get() is invalidated on storage events. Do not open another copy.
-  function hub(d, piece) {
-    const maps = get(d).m;
-    if (Object.keys(maps).length < 5) return '';
-    return piece('hub', 'card', [d, maps]);
-  }
-  Y.mods.viz = { hub, file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, goalSpots: goalSpots, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, goalSpots: goalSpots, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

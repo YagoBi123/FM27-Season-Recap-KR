@@ -142,8 +142,7 @@
   function together(A, B, na, nb) {
     var on = [], off = [], ra = [], rb = []; A.forEach(function (x, i) { var y = B[i]; if (!RES[x.g.res]) return; if (x.m > 0 && y.m > 0) { on.push(x.g); if (x.r) ra.push(x.r); if (y.r) rb.push(y.r); } else if (x.m > 0 || y.m > 0) off.push(x.g); });
     if (!on.length) return ''; var av = function (L) { return (sum(L, function (g) { return g.gf; }) / L.length).toFixed(1); }, ag = function (L) { return (sum(L, function (g) { return g.ga; }) / L.length).toFixed(1); };
-    return box('둘이 함께 뛴 경기', '이번 시즌', '<p class="f3-big">' + on.length + '경기 ' + wdl(on) + '</p>' + li([['함께일 때', '경기당 ' + av(on) + '골 넣고 ' + ag(on) + '골 내줌']].concat(off.length > 1 ? [['한 명만 뛰었을 때', '경기당 ' + av(off) + '골 넣고 ' + ag(off) + '골 내줌']] : []).concat([['함께일 때 무실점', on.filter(function (g) { return +g.ga === 0; }).length + '경기']], ra.length && rb.length ? [['함께일 때 평점', esc(na) + ' ' + md2(ra) + ' · ' + esc(nb) + ' ' + md2(rb)]] : []))
-      + (document.getElementById('view-duo') ? '<button type="button" class="f3-go" data-nav="duo">같은 시간에 뛴 짝 비교하기 ›</button>' : ''));
+    return box('둘이 함께 뛴 경기', '이번 시즌', '<p class="f3-big">' + on.length + '경기 ' + wdl(on) + '</p>' + li([['함께일 때', '경기당 ' + av(on) + '골 넣고 ' + ag(on) + '골 내줌']].concat(off.length > 1 ? [['한 명만 뛰었을 때', '경기당 ' + av(off) + '골 넣고 ' + ag(off) + '골 내줌']] : []).concat([['함께일 때 무실점', on.filter(function (g) { return +g.ga === 0; }).length + '경기']], ra.length && rb.length ? [['함께일 때 평점', esc(na) + ' ' + md2(ra) + ' · ' + esc(nb) + ' ' + md2(rb)]] : [])));
   }
 
   // ── 다이어리 ──

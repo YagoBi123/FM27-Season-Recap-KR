@@ -170,8 +170,7 @@ namespace SeasonReview
 
         // dlg-cards-v1. One detached fixture table, replaced as a unit. Never part of
         // LiveSnapshot/MatchPart. Workers only project these values, never GameRecord.
-        // Opp is the zero-based row in this detached LabTable only. Unknown is -1.
-        internal sealed record LabTeam(string Name, long? ClubId, int Mine, (int Day, int Home, int Gf, int Ga, int Opp)[] Games);
+        internal sealed record LabTeam(string Name, long? ClubId, int Mine, (int Day, int Home, int Gf, int Ga)[] Games);
         internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams)
         {
             // Detached, unique home/away pairs. Never serialized to the lab or live endpoints.
@@ -219,7 +218,7 @@ namespace SeasonReview
             {
                 c = career, date = table.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), div = division, season,
                 teams = table.Teams.Select(t => new object[] { t.Name, t.ClubId, t.Mine,
-                    t.Games.Select(g => new[] { g.Day, g.Home, g.Gf, g.Ga, g.Opp }).ToArray() }).ToArray()
+                    t.Games.Select(g => new[] { g.Day, g.Home, g.Gf, g.Ga }).ToArray() }).ToArray()
             });
             return ReferenceEquals(LabResults, table) ? json : "{}";
         }

@@ -83,7 +83,7 @@
       + '<div class="htx-main ' + v0[2] + '"><em>' + v0[0] + '</em><div><b>' + esc(m0.t.h) + '</b><span>후반에 ' + v0[1] + ' · ' + esc(m0.g.why) + '</span></div></div>'
       + '<div class="htx-mid">' + (rows ? '<table class="htx-t"><thead><tr><th></th><th>전반</th><th>후반</th></tr></thead><tbody>' + rows + '</tbody></table>' : '')
       + '<div class="htx-side"><p class="htx-did">' + did + sb + '</p>' + (others ? '<ul class="htx-o">' + others + '</ul>' : '') + '</div></div>'
-      + tl + '<p class="htx-note"><button type="button" class="htx-go" data-cochat="sc">비서 성적표 ›</button> 후반 숫자 = 경기 끝 − 하프타임 · 처방 때문인지는 모르고, 후반이 그 방향으로 갔는지만 봐요</p></div>';
+      + tl + '<p class="htx-note">후반 숫자 = 경기 끝 − 하프타임 · 처방 때문인지는 모르고, 후반이 그 방향으로 갔는지만 봐요</p></div>';
   }
   function css() {
     if (document.getElementById('htx-css')) return; var s = document.createElement('style'); s.id = 'htx-css';
@@ -98,7 +98,7 @@
       + '.htx-o li{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:4px;font-size:12px;line-height:1.35}.htx-o li i{font-style:normal}.htx-o li b{font-weight:700;color:var(--ink)}.htx-o li span{grid-column:2;color:var(--muted)}'
       + '.htx-sum{margin:8px 0 0;font-size:12px;color:var(--ink)}.htx-sum b.up{color:var(--uic5_14_1,#3fbf7f)}.htx-sum b.dn{color:var(--uic1_13_2,#e5604f)}'
       + '.htx-note{margin:6px 0 0;font-size:11px;color:var(--muted);line-height:1.35}'
-      + '.htx-go{float:right;margin:0 0 0 10px;padding:0;border:0;background:none;font:inherit;font-weight:700;color:var(--acc);cursor:pointer}.htx{container-type:inline-size}@container (max-width:600px){.htx-mid{grid-template-columns:minmax(0,1fr)}.htx .htx-t{min-width:0;width:100%!important;max-width:none}}';
+      + '.htx{container-type:inline-size}@container (max-width:600px){.htx-mid{grid-template-columns:minmax(0,1fr)}.htx .htx-t{min-width:0;width:100%!important;max-width:none}}';
     document.head.appendChild(s);
   }
   Y.mods.htrx = { card: card, has: has, grade: grade, tally: tally };

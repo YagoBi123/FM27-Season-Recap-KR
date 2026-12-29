@@ -152,7 +152,7 @@ namespace SeasonReview
                 var table = NewTable(new[] { "tile.position", "details.team", "league.played", "league.won",
                     "league.drawn", "league.lost", "details.goaldifference", "league.points" },
                     false, false, true, true, true, true, true, true);
-                bool guessedZones = false;
+                bool guessedZones = false, finalZones = LeagueRules.FinalZones(_d);
                 var ordered = _d.Standings.OrderBy(row => row.Position ?? int.MaxValue).ToList();
                 table.PanelLeague = PanelStandings.From(_d, _s, ordered);
                 table.HighlightRow = table.PanelLeague?.Club;
@@ -166,13 +166,9 @@ namespace SeasonReview
                         DisplayCount(row.Points ?? (us ? _d.PointsFromTable : null)) });
                     uint? teamId = row.Team != null && _d.TeamIds.TryGetValue(row.Team, out var known) ? (uint?)known : null;
                     table.IllustrateLastRow(1, _d.Artwork?.ClubLogo(teamId));
-                    // The game's fate first; otherwise the usual places of the league (marked as expected in the note).
-                    if (row.Team != null && _d.TeamZones.TryGetValue(row.Team, out var zone)) table.RowZones[table.Rows.Count - 1] = zone;
-                    else if (row.Position is int place && LeagueRules.Zone(_d.Division, _d.Standings.Count, place) is string expected)
-                    {
-                        table.RowZones[table.Rows.Count - 1] = expected;
-                        guessedZones = true;
-                    }
+                    var zone = LeagueRules.TableZone(_d, row.Team, row.Position, finalZones, out bool guessed);
+                    if (zone != null) table.RowZones[table.Rows.Count - 1] = zone;
+                    guessedZones |= guessed;
                 }
                 section.Add(table);
                 var zones = table.RowZones.Values.Distinct().ToList();

@@ -10,14 +10,14 @@ namespace SeasonReview
 {
     /// <summary>
     /// fm-link-v1, the game side of FmLinkState. PC probe 12-26 (link-1225/result): FM's own top bar keeps what is on screen under
-    /// "gameworldsubtabsandbookmarks" (type 1 player, 2 competition, 3 club, 7 match, 0 menu, then PrimaryTab), and an opened screen comes up in
-    /// about 0.25 s. Reading: three values, twice a second, only while a page follows and no match is on. Opening: the event a click
+    /// "gameworldsubtabsandbookmarks" (type 1 player, 2 competition, 3 club, 7 match, 0 menu), and an opened screen comes up in
+    /// about 0.25 s. Reading: two values, twice a second, only while a page follows and no match is on. Opening: the event a click
     /// on a name or on a bookmark sends. Nothing is written to the game. Never throws.
     /// </summary>
     internal sealed class FmLink
     {
         private const string Top = "gameworldsubtabsandbookmarks", Root = "YagobiLink";
-        private const int Player = 1, Comp = 2, Club = 3, Match = 7;
+        private const int Player = 1, Club = 3, Match = 7;
 
         private Il2CppSystem.Object _owner;
         private Bindings.ValueChangedCallback _callback;
@@ -27,7 +27,7 @@ namespace SeasonReview
         private readonly List<Bindings.Key> _keys = new();
 
         private long _pollAt;
-        private int _type, _hash, _tab = -1; // what the last look saw (_tab: FM's main tab on a menu screen, -1 on a player, club …)
+        private int _type, _hash;            // what the last look saw
         private Il2CppSystem.Object _shown;  // the object whose name is being read
         private int _nameFrames;
 
@@ -59,7 +59,7 @@ namespace SeasonReview
                 }
                 else { Check(); return; }
 
-                if (LiveMatch.LiveNow || busy || !FmLinkState.Wanted) { if (_shown != null || _type != 0 || _tab >= 0) Forget(); return; }
+                if (LiveMatch.LiveNow || busy || !FmLinkState.Wanted) { if (_shown != null || _type != 0) Forget(); return; }
                 if (_shown != null) { Names(); return; }
                 long now = Environment.TickCount64;
                 if (now < _pollAt) return;
@@ -75,7 +75,7 @@ namespace SeasonReview
             }
         }
 
-        private void Forget() { Release(); _shown = null; _type = _hash = 0; _tab = -1; FmLinkState.Hide(); }
+        private void Forget() { Release(); _shown = null; _type = _hash = 0; FmLinkState.Hide(); }
 
         // ---- FM → Yagobi ----
 
@@ -83,7 +83,7 @@ namespace SeasonReview
         {
             var b = GameReader.TryGetBindings();
             var top = b == null ? null : GameReader.FindTop(b, Top);
-            int type = 0; Bindings.Node type0 = null, player = null, club = null, fixture = null, comp = null, tab0 = null;
+            int type = 0; Bindings.Node type0 = null, player = null, club = null, fixture = null;
             for (var c = top?.FirstChild; c != null; c = c.NextSibling)
                 switch (c.Name)
                 {
@@ -91,25 +91,14 @@ namespace SeasonReview
                     case "CurrentViewedPlayer": player = c; break;
                     case "CurrentViewedClub": club = c; break;
                     case "CurrentViewedFixture": fixture = c; break;
-                    case "CurrentViewedComp": comp = c; break;
-                    case "PrimaryTab": tab0 = c; break;
                 }
             if (type0 != null) int.TryParse(type0.Value?.AsString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
-            var node = type == Player ? player : type == Club ? club : type == Match ? fixture : type == Comp ? comp : null;
+            var node = type == Player ? player : type == Club ? club : type == Match ? fixture : null;
             var o = node?.Value?.Get()?.TryCast<SI.Interop.InteropReference>();
-            if (o == null)
-            {
-                // side-v1: a menu screen. FM keeps the number of its main tab (0 포털, 2 전술, 3 영입, 4 훈련), one more value of the same node.
-                int tab = -1;
-                if (type != 0 || tab0 == null || !int.TryParse(tab0.Value?.AsString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out tab)) tab = -1;
-                if (_type == 0 && tab == _tab) return;
-                Forget();
-                if (tab >= 0) { _tab = tab; FmLinkState.ShowTab(tab); }
-                return;
-            }
+            if (o == null) { if (_type != 0) Forget(); return; }
             int hash = o.GetHashCode();
             if (type == _type && hash == _hash) return;
-            _type = type; _hash = hash; _tab = -1;
+            _type = type; _hash = hash;
             Hold(b, o, type == Match ? new[] { "HomeTeam.Name", "AwayTeam.Name", "FixtureDate" } : type == Player ? new[] { "Name", MatchLineups.PersonId, "UniqueId" } : new[] { "Name", "UniqueId" });
             _shown = o; _nameFrames = 0;
         }
@@ -133,7 +122,7 @@ namespace SeasonReview
                 if (name == null) FmLinkState.Hide();
                 else
                 {
-                    FmLinkState.Show(_type == Player ? "p" : _type == Comp ? "l" : "c", id, name);
+                    FmLinkState.Show(_type == Player ? "p" : "c", id, name);
                     if (_type == Player && id is uint n) Remember(n, _shown);
                 }
             }
@@ -162,7 +151,7 @@ namespace SeasonReview
             if (id == null && b != null && ++_askFrames < 60) return;
             var ask = _ask; var person = _target;
             _ask = null; _target = null; Release();
-            _type = _hash = 0; _tab = -1; // look at the screen again
+            _type = _hash = 0; // look at the screen again
             if (id != ask.Id) { Book.Remove(ask.Id); FmLinkState.Done(ask, "player"); return; }
             var evt = EmbeddedDataClickedEvent.GetPooled();
             evt.Record = EmbeddedDataClickedEvent.PackValueInRecordForEvent(Ref(person));

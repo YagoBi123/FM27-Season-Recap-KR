@@ -30,14 +30,11 @@ jobs:
           dotnet-version: '10.0.x'
       - name: 오버레이 경량 파일 확인 (ov-lean)
         run: |
-          npm i --no-save --silent acorn@8 esbuild@0.28.2
+          npm i --no-save --silent acorn@8
           node dev/ov/build.cjs ai/SeasonRecapAI/live --check
           node dev/ov/build.cjs basic/SeasonRecap/live --check
           node dev/ov/slim.cjs ai/SeasonRecapAI/live --dry
           node dev/ov/slim.cjs basic/SeasonRecap/live --dry
-          node dev/ov/min_test.cjs
-          node dev/checks/learn_test.cjs
-          node dev/checks/lgbook_test.cjs
       - name: AI판 테스트 빌드
         run: dotnet build ai/SeasonRecapAI/tests/SeasonReview.Tests -c Release --nologo
       - name: 기본판 테스트 빌드

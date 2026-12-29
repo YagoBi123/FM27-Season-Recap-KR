@@ -1,4 +1,3 @@
-  TH.mark = 'M2 4H10V16H2 M10 10H16 M16 6H23V14H16Z';
   // 잉글랜드 컵 (FA컵, 리그컵, 커뮤니티 실드): 단판 승부라 두 팀을 한 판에 마주 세우고, 이번 컵에서 지나온 길을 보여 줘요.
   LUX = { '': ['f', 'Aosx', 'fa'], lc: ['k', 'Cosx', 'lc'], shield: ['f', 'Sfsx', 'shield'] };
   TH.big = function (p) {

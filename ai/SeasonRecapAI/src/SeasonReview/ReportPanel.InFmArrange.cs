@@ -203,7 +203,7 @@ namespace SeasonReview
             }
             foreach (var p in _arPieces) DrawArrangeFrame(p);
             if (_arSort && _arPull == 0) SortArrange();
-            WatchArrange(); PlaceMenu(); PlaceLap();
+            WatchArrange(); PlaceMenu(); PlaceLap(); TellPieces();
         }
 
         // The larger ones underneath: a small piece that lies inside the GOAL scene can always be taken.

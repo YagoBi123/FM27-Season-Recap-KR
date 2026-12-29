@@ -734,6 +734,7 @@ html[data-uiskin="pixel-town"] #toasts .toast.cc-chip:not(:hover,:focus-within){
 html[data-uiskin="pixel-town"] #banner>.lk-line button{border-radius:0.6px}
 html[data-uiskin="pixel-town"] .cc-bet{border-radius:1.2px}
 html[data-uiskin="pixel-town"] .cc-bet .cb-side{border-radius:1px}
+html[data-uiskin="pixel-town"] .cc-adv-list .adv-kpi span{border-radius:1px}
 html[data-uiskin="pixel-town"] .mpc-p{border-radius:1.2px}
 html[data-uiskin="pixel-town"] .mpc-c i{border-radius:0.5px 0.5px 0 0}
 html[data-uiskin="pixel-town"] .mpc-c .dn i{border-radius:0 0 0.5px 0.5px}

@@ -49,20 +49,6 @@ internal static class Program
 
     private static int Main()
     {
-        // Opening the side view while offline, then reconnecting, must not load a full dashboard at 372 px.
-        foreach (string path in new[] { "/", "/_ovmain.html" })
-        {
-            Is("옆 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, true), path + "?mini=1&side=1");
-            Is("큰 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, false), path);
-        }
-        Is("트레이에서 옆 창 복원", WinRules.RestoreTopmost(true, false), true);
-        Is("트레이에서 큰 창 복원", WinRules.RestoreTopmost(false, false), false);
-        Is("트레이에서 고정한 큰 창 복원", WinRules.RestoreTopmost(false, true), true);
-        Is("옆 창을 트레이에 숨김", WinRules.WatchSide(true, false, false), false);
-        Is("옆 창 최소화", WinRules.WatchSide(true, true, true), false);
-        Is("옆 창을 다시 표시", WinRules.WatchSide(true, true, false), true);
-        Is("옆 창에서 큰 창으로", WinRules.WatchSide(false, true, false), false);
-
         // ── asking for the layer ──
         Is("경기: FM이 앞 → 얹기", WinRules.Enter(M.Free, W.Match, E(F.Fm)), A.Show);
         Is("경기: 오버레이·토스트가 앞 → 얹기", WinRules.Enter(M.Free, W.Match, E(F.Neutral)), A.Show);

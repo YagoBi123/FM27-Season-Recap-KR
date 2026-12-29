@@ -34,22 +34,7 @@ const pts = (id, at) => { YG.state.mcS.live = { id, pts: at.map(([t, hh, ah]) =>
 let q = mk(); is(!cards(q, 70, 1, 0).length && !T.tells(q.d, q.m, true, 60, 0, 0, 9).length, 'nothing known, nothing said');
 
 for (let i = 0; i < 6; i++) past.push(rec(i, i < 4 ? [[20, 1]] : [[20, 1], [80, 0]])); past.push(rec(7, [[85, 1]])); let c = card(q = (T._reset(), q), 'sofar', 70, 1, 0);
-is(!c, 'the rotating card must not repeat the checkpoint card');
-{
-  let run = 0;
-  const atSixty = (us, ts, time='60:00') => {
-    const m = Object.assign({}, q.m, { live:true, gcRun:String(++run), hs:us, as:ts, time, period:'SecondHalf' });
-    const d = Object.assign({}, q.d, { liveMatch:{match:m} });
-    YG.mcStore = () => ({list:past}); YG.mcMinute = () => parseInt(time,10) + 1;
-    YG.said7.tick(d); return YG.said7.card(m,d);
-  };
-  c = atSixty(1,0);
-  is(c && c.key === 'state' && c.main === '6경기 4승 2무 0패', '지금 이 흐름: ' + JSON.stringify(c));
-  is(!atSixty(1,0,'70:00'), 'no extra card at 70');
-  is(!atSixty(0,0) && !atSixty(0,1), 'too few such matches: no card');
-  past[0].ev = []; is(/5경기/.test(atSixty(1,0).main), 'a match with a goal missing is not counted');
-  delete YG.mcStore; delete YG.mcMinute;
-}
+is(c && c.tag === '이번 시즌 70분에 한 골 앞선 6경기' && c.main === '4승 2무' && c.pic.L[0].on, '이 점수면 보통: ' + JSON.stringify(c)); is(!card(q, 'sofar', 70, 0, 0) && !card(q, 'sofar', 70, 0, 1), 'too few such matches: no card'); past[0].ev = []; T._reset(); is(/5경기/.test(card(q, 'sofar', 70, 1, 0).tag), 'a match with a goal missing is not counted');
 
 q = mk(); for (let i = 0; i < 9; i++) { const out = i > 5; past.push(rec(i, out ? [[10, 0]] : [[10, 1]], out ? { hMen: names.map(name => ({ name: name === 'Tom Fry' ? 'Bob Else' : name })) } : {})); } c = card(q, 'withman', 20, 0, 0);
 is(c && c.tag === 'Fry 있을 때와 없을 때' && c.main === '있을 때 6승' && c.sub === '없을 때 3패', '이 선수가 뛸 때: ' + JSON.stringify(c)); is(!card(q, 'withman', 60, 0, 0), 'only in the first half'); past.splice(0, 3); T._reset(); is(!card(q, 'withman', 20, 0, 0), 'three matches with him are too few');

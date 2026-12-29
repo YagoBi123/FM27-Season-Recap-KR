@@ -25,5 +25,3 @@ html[data-comp="sce"] .l .cr{margin-right:8em}html[data-comp="sce"] .r .cr{margi
 html[data-comp=cdr]{--p-bg:#fff;--p-in:#221c35;--p-dm:#676078;--p-ac:#b0122f;--p-rl:#dcdbdf;--p-m:#221c35;--p-mi:#fff;--p-hb:#b0122f;--p-hi:#fff;--p-me:#f5e0e4;--p-ln:#b0122f;--p-gd:#d9ab4a}
 html[data-comp=sce]{--p-bg:#fff;--p-in:#15110f;--p-dm:#6d625c;--p-ac:#bb2206;--p-rl:#dad9d9;--p-m:#0f0d0d;--p-mi:#fff;--p-hb:#bb2206;--p-hi:#fff;--p-me:#f6e2df;--p-ln:#d92a0c;--p-gd:#fff}
 @@LUX@@
-.ug-mo{position:relative}.ug-mo:after{content:"";position:absolute;inset:0;border:3px solid var(--x-ac);pointer-events:none}
-@media(max-width:980px){#main .cpq .cp-sb .g{grid-template-columns:repeat(3,minmax(0,1fr))}.ug-mo{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}}

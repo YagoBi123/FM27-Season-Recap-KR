@@ -279,36 +279,9 @@
       return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '리그 ' + r.pos + '위' : '', dg: H.leg ? H.leg[us ? 0 : 1] : ho, u: H.leg ? '1차전' : '', k: H.leg ? 'cpleg' : 'cpha' };
     }
     return { n: n, us: us, cr: crest(H.d, H.K, n, 'big'), sub: p ? '승점 ' + r.points : '', dg: p ? r.pos : '–', u: p ? '위' : '' }; }
-  // The fixture owns both words. Never copy a round from another match in the same cup.
-  TH.roomMark = function (d, key) {
-    if (!d || !TH.mark || !d.club) return '';
-    const iso = x => String(x || '').slice(0, 10), today = iso(d.gameDate);
-    const m = d.liveMatch?.match, past = d.lastMatch;
-    const ours = x => x && (x.home === d.club || x.away === d.club) && iso(x.date) === today;
-    const next = (d.next || []).find(x => x && (!x.date || iso(x.date) >= today));
-    const g = ours(m) && (m.live || m.done && !next) ? m :
-      ours(past) && past.done && !next ? past : next;
-    if (!g) return '';
-    const name = typeof g.comp === "string" ? g.comp.trim() : "";
-    if (!name) return '';
-    const opp = g.opp || (g.home === d.club ? g.away : g.home);
-    let stage = typeof g.stage === 'string' ? stg(g.stage).trim() : '';
-    if (!stage && g.date && opp) {
-      const fx = (d.fixtures || []).filter(x => x && x.c === g.comp && x.o === opp && iso(x.d) === iso(g.date) &&
-        (typeof g.home !== 'boolean' || x.h == null || !!x.h === g.home));
-      if (fx.length === 1 && typeof fx[0].s === 'string') stage = stg(fx[0].s).trim();
-    }
-    const label = name + (stage && !name.endsWith(stage) ? ' · ' + stage : '');
-    return '<span class="cp-mark" style="display:inline-flex;align-items:center;gap:7px;min-height:28px;max-width:100%;padding:3px 0 3px 10px;border-radius:5px;background:var(--x-h1);color:var(--x-h1i);font-size:14px;font-weight:800;line-height:1.4;white-space:normal;overflow-wrap:anywhere">' +
-      '<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" style="flex:none" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="' + TH.mark + '"/></svg>' +
-      '<span style="color:inherit">' + esc(label) + '</span><i aria-hidden="true" style="align-self:stretch;width:23px;flex:none;background:var(--z-art) center/cover,var(--x-ac);border-radius:2px"></i></span>';
-  };
 @@LUX@@
   /*대회>*/
   // ── 이 테마의 모양 ──
 @@THEME@@
   Y.mods[ID] = { paint: paint, close: close, home: home, squad: squad, live: live };
-  /*<대회*/
-  Y.mods[ID].roomMark = TH.roomMark;
-  /*대회>*/
 })();

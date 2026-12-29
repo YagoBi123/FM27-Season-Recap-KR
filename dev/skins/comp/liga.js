@@ -1,4 +1,3 @@
-  TH.mark = 'M2 3H10V9H2Z M13 3H21V9H13Z M7 12H15V18H7Z';
   // 라리가: 둥근 조각이 맞물려요. 앞뒤 아홉 경기가 조각 아홉 장이 되고, 경기 중에는 5분마다 조각 하나가 채워져요.
   LUX = { '': ['l', 'Ktkx', 'liga'], cdr: ['d', 'Tokx', 'cdr'], sce: ['l', 'Vfkx', 'sce'] };
   TH.big = function (p) {

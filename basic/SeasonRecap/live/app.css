@@ -6000,10 +6000,13 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 
 /* Yagobi Stat 모드: one rating (FM 평점 = 야고비 점수), so the second column and the FM/야고비 switches go away. */
 /* v5.18: 조언 성적표 */
+.cc-adv-list .adv-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+.cc-adv-list .adv-kpi span { display: grid; justify-items: center; padding: 6px 4px; border-radius: 10px; background: var(--panel2, rgba(255,255,255,.04)); border: 1px solid var(--line); font-size: 11px; color: var(--mut); }
+.cc-adv-list .adv-kpi b { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cc-adv-list > div:not(.adv-kpi) { display: flex; justify-content: space-between; gap: 8px; } .cc-adv-list > div > b { font-variant-numeric: tabular-nums; }
 .cc-advb b { font-variant-numeric: tabular-nums; }
 .cc-rel { gap: 6px; } .cc-rel .cc-memb { padding-left: 9px; padding-right: 9px; }
-.cc-bet-list { max-height: 260px; overflow: auto; } .cc-adv-list { flex: 1; min-height: 0; overflow: auto; padding: 12px 18px; }
-.cc-ov.sc-on :is(.cc-body, .cc-chips) { display: none; }
+.cc-adv-list, .cc-bet-list { max-height: 260px; overflow: auto; }
 .cc-rel .cc-trust i { width: 44px; } .cc-rel .cc-memb { font-size: 12px; }
 /* v5.18.0 경기 중 (jacob): bigger clock · crests · names on the score header */
 .mtc-live.full .mtc-sb .sc i { font-size: 15px; font-weight: 900; letter-spacing: .02em; } .mtc-live.full .mtc-sb .sc strong { font-size: 42px; }
@@ -10748,12 +10751,12 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .thq-pop button.on { font-weight: 800; color: var(--acc, #f2b134); }
 .thq-pop button.all { margin-top: 4px; border-top: 1px solid var(--line, #333a44); border-radius: 0 0 6px 6px; color: var(--muted, #a3abb5); font-size: 13px; }
 .top.tf2 :is(#lvBtn span, #pinBtn span, #yfBtn em) { display: none; } .top.tf2 #pinBtn i { margin-right: 0; }
-.top.tf2 :is(#coachOn, #miniOn, #sideOn, #refresh, #wnBtn) { font-size: 0 !important; padding-left: 9px; padding-right: 9px; }
-.top.tf2 :is(#coachOn, #miniOn, #sideOn, #refresh, #wnBtn)::before { font-size: 14px; } .top.tf2 #wnBtn .pn-badge { font-size: 9px; }
-.top.tf2 #coachOn::before { content: '🧢'; } .top.tf2 #miniOn::before { content: '📌'; } .top.tf2 #sideOn::before { content: "◨"; } .top.tf2 #refresh::before { content: '↻'; } .top.tf2 #wnBtn::before { content: '📋'; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn) { font-size: 0 !important; padding-left: 9px; padding-right: 9px; }
+.top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn)::before { font-size: 14px; } .top.tf2 #wnBtn .pn-badge { font-size: 9px; }
+.top.tf2 #coachOn::before { content: '🧢'; } .top.tf2 #miniOn::before { content: '📌'; } .top.tf2 #refresh::before { content: '↻'; } .top.tf2 #wnBtn::before { content: '📋'; }
 .top.tf3 :is(#gameDate, #wnBtn, #yct, #liveText) { display: none; } .top.tf3 .brand .who { max-width: 150px; }
 .top.tf3 #aiChip { max-width: 2.4em; padding-left: 7px; padding-right: 7px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
-.top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn, #sideOn) { display: none; }
+.top.tf4 :is(#lvBtn, #yqNav, #pinBtn, #miniOn) { display: none; }
 .top.tf5 :is(.brand .who, #aiChip, #soundBtn, #yfBtn) { display: none; }
 
 .gmd-share { margin-left: 8px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; } .gmd-share:hover { border-color: rgba(var(--acc-rgb),.7); }

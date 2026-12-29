@@ -730,6 +730,7 @@ html[data-uiskin="claude-isle"] #toasts .toast.cc-chip:not(:hover,:focus-within)
 html[data-uiskin="claude-isle"] #banner>.lk-line button{border-radius:4.8px}
 html[data-uiskin="claude-isle"] .cc-bet{border-radius:9.6px}
 html[data-uiskin="claude-isle"] .cc-bet .cb-side{border-radius:8px}
+html[data-uiskin="claude-isle"] .cc-adv-list .adv-kpi span{border-radius:8px}
 html[data-uiskin="claude-isle"] .mpc-p{border-radius:9.6px}
 html[data-uiskin="claude-isle"] .mpc-c i{border-radius:4px 4px 0 0}
 html[data-uiskin="claude-isle"] .mpc-c .dn i{border-radius:0 0 4px 4px}

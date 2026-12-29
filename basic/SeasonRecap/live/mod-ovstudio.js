@@ -62,8 +62,7 @@
   var BOARD_CARDS = [
     ['pair', '서로의 도움', '서로 한 골씩 도운 두 선수를 보여요', '18′ 지호 → 민재', '62′ 민재 → 지호'],
     ['xps', '슛 한 번당 기대 득점', '30분과 65분에 양 팀의 슛을 비교해요', '우리 0.18', '상대 0.07'],
-    ['last10', '최근 10분 패스와 슛', '같은 10분 동안의 패스와 슛을 보여요', '우리 패스 68회', '슈팅 0 대 3'],
-    ['state', '지금 이 흐름', '전반 종료와 60분, 80분에 점수 차가 같았던 지난 경기 결과를 봐요', '지난 기록', '8경기 5승 2무 1패']
+    ['last10', '최근 10분 패스와 슛', '같은 10분 동안의 패스와 슛을 보여요', '우리 패스 68회', '슈팅 0 대 3']
   ];
   PART.board = [['cards', '정보판 카드', '']];
   var cardKeys = BOARD_CARDS.map(function (r) { return 'yagobi.board.card.' + r[0]; });
@@ -349,7 +348,7 @@
     all = false;
     body = '<div class="ovs-m"><div class="ovs-l">' + picture(v) + '<div class="ovs-cs">' + MAIN.map(function (k) { return chip(v, k); }).join('') + '</div>' +
       '<button type="button" class="ovs-f" data-ovsrare="1" aria-expanded="' + open + '"><span><b>가끔 쓰는 것</b> · 승리 장면, 교체 카드, 승부차기, 경기 카드, 짧은 알림</span><em>' + (open ? '접기 ▴' : '펼치기 ▾') + '</em></button>' + (open ? '<div class="ovs-cs">' + RARE.map(function (k) { return chip(v, k); }).join('') + '</div>' : '') +
-      '<div class="ovs-rs"><span>옮긴 자리와 바꾼 크기, 시간이 마음에 안 들면 한 번에 되돌려요.</span><button type="button" class="ovs-b" data-ovsfirst="1"' + (no ? ' disabled' : '') + ' title="켜고 끈 것과 시간, 자리, 크기를 처음으로 돌려요. 산 모양은 그대로예요">처음 값으로</button></div></div><aside class="ovs-r">' + panel(v) + '</aside></div>';
+      '<div class="ovs-rs"><span>표시 항목·시간·투명도·골 크기를 초기화해요. 정보판 크기와 직접 옮긴 자리는 유지해요.</span><button type="button" class="ovs-b" data-ovsfirst="1"' + (no ? ' disabled' : '') + ' title="표시 항목과 시간, 투명도, 미리 정한 자리와 골·카드 크기를 처음으로 돌려요. 직접 옮긴 자리와 정보판 크기, 산 모양은 그대로예요.">처음 값으로</button></div></div><aside class="ovs-r">' + panel(v) + '</aside></div>';
     return head + body;
   }
 
@@ -398,14 +397,17 @@
     s.ls.forEach(function (r) { if (r[0] === 'yagobi.ovckprev') C.store(r[0], r[1] == null ? null : JSON.parse(r[1])); });
     if (C.canFm()) { var op = {}; if (s.put.length) op.put = s.put; if (s.z) op.goalSize = s.z; if (s.see) op.see = s.see; if (op.put || op.goalSize || op.see) { C.schedule(op, true); C.timeMirror(C.current()); } }
   }
-  function first() {   // on/off, times, places and sizes as on the first day; looks that were bought stay on
+  function first() {   // Only reset fields that snap() and back() can restore.
     var v = C.current(), o = C.S;
     if (C.preOf(v) !== 'std') { var b = document.createElement('i'); b.setAttribute('data-ovkpre', 'std'); C.act(b); }
     var tm = {}, f = []; C.TIMES.forEach(function (r) { tm[r[0]] = null; });
     ['scorer.place', 'scorer.place7', 'scorer.scale', 'scorer.season', 'info.place', 'mcard.place', 'notice.place', 'notice.kinds', 'subcard.theirs', 'board.gsq', 'board.gstrip', 'board.table', 'pp.scale', 'pp.alpha', 'pp.sort', 'pp.tired', 'pp.team', 'pp.hurt', 'pp.cards', 'pp.bench'].forEach(function (k) { f.push(['pieces.' + k, undefined]); });
-    o.gz = 100; var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
-    C.schedule({ put: f, time: tm, mo: { castless: '', castslow: '', mooff: '', mosize: 'm' }, goalReset: true, rsz: true, see: whole }, true);
-    C.timeMirror(C.current()); C.K().reset(); C.stageDel(['yagobi.stage.pos', 'yagobi.stage.size', 'yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op'].concat(cardKeys));
+    var whole = {}; Object.keys(C.sees(v)).forEach(function (k) { whole[k] = 100; });
+    var op = { put: f, time: tm, mo: { castless: '', castslow: '', mooff: '', mosize: 'm' }, see: whole };
+    // goalReset also forgets a drag. Only the GOAL size has a matching setter in FM.
+    if (C.goalZoom() !== 100) { o.gz = 100; op.goalSize = 100; }
+    C.schedule(op, true);
+    C.timeMirror(C.current()); C.stageDel(['yagobi.board.keep', 'yagobi.stage.dodge', 'yagobi.stage.op'].concat(cardKeys));
   }
   function toShop(key) { var c = key.split('.')[0]; C.close(); try { Y.shop.open(key.indexOf('.') > 0 ? key : c); } catch (e) { } }
   function toSet(k) { C.close(); try { Y.openSettings(k === 'fm' ? 'infmset' : 'match'); } catch (e) { } }

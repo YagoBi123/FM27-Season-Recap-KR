@@ -70,9 +70,6 @@ jobs:
         run: |
           # only this checkout: the repository keeps its comments. The zips and the DLL's built-in copy both come from here
           foreach ($live in 'ai/SeasonRecapAI/live', 'basic/SeasonRecap/live') { node dev/ov/slim.cjs $live; if ($LASTEXITCODE) { Write-Error "$live slim 실패"; exit 1 } }
-          # min-v1: shorter names too. An error report's line → the repository's: node dev/ov/min.cjs <live> --where <file> <line> <col>
-          npm i --no-save --silent acorn@8 esbuild@0.28.2
-          foreach ($live in 'ai/SeasonRecapAI/live', 'basic/SeasonRecap/live') { node dev/ov/min.cjs $live; if ($LASTEXITCODE) { Write-Error "$live min 실패"; exit 1 } }
 
       - name: zip 두 개 만들기
         if: steps.info.outputs.go == 'yes'

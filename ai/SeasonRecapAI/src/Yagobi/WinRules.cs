@@ -10,11 +10,6 @@
     /// screen came from, 12-02 … 12-06).</summary>
     internal static class WinRules
     {
-        // The side window reuses the dashboard WebView. Keep its page and z-order when the host reconnects or reopens.
-        internal static string DashboardAddress(string main, bool side) => side ? main + "?mini=1&side=1" : main;
-        internal static bool RestoreTopmost(bool side, bool pinned) => side || pinned;
-        internal static bool WatchSide(bool side, bool visible, bool minimized) => side && visible && !minimized;
-
         /// <summary>Free: an ordinary window, nothing managed. Layer: above FM without the activation.</summary>
         internal enum Mode { Free, Layer }
         /// <summary>Why the layer is up. Match: between 3D clips / half-time. Post: after full time. Run: 진행 (날짜 넘기기).</summary>

@@ -51,7 +51,8 @@ namespace SeasonReview
         private void RefillTray(float sw, float sh)
         {
             _arTrayDirty = false; _arOff.Clear();
-            foreach (var p in _arPieces) if (!p.IsOn) _arOff.Add((p.Id, p.Name));
+            // What stands on top of the fan chat is not switched off; its menu there has the switch.
+            foreach (var p in _arPieces) if (!p.IsOn && !ArrangeRows.InChat(p.Id)) _arOff.Add((p.Id, p.Name));
             if (_arStage == 0 && ArrangeRows.ChatOff) _arOff.Add(("chat", "팬 채팅"));
             int afterPieces = _arOff.Count; string first = null;
             foreach (var kind in ArrangeRows.Kinds)
@@ -342,6 +343,8 @@ namespace SeasonReview
             {
                 if (mark) r = WithCastHandles(r);
                 var (x, y) = ArrangeLayout.Beside(sw / u, sh / u, r.x / u, r.y / u, r.width / u, r.height / u, _arMenuHeight, ty / u);
+                var web = ArrangeRows.Web;
+                (x, y) = ArrangeLayout.Clear((x, y), sw / u, sh / u, r.x / u, r.y / u, r.width / u, r.height / u, _arMenuHeight, ty / u, web);
                 var menu = new Rect(x * u, y * u, ArrangeLayout.Width * u, _arMenuHeight * u);
                 if (_arMenuRect != menu)
                 {
@@ -352,11 +355,11 @@ namespace SeasonReview
                 if (tray.Overlaps(r) || tray.Overlaps(menu))
                 {
                     var other = new Rect(tx, 12 * u, _arTrayWidth, _arTrayHeight);
-                    if (!other.Overlaps(r) && !other.Overlaps(menu)) tray = other;
+                    if (!other.Overlaps(r) && !other.Overlaps(menu) && !UnderWeb(other, web, sw, sh)) tray = other;
                     else
                     {
                         other.y = Mathf.Min(r.y, menu.y) - _arTrayHeight - 12 * u;
-                        if (other.y >= 0) tray = other;
+                        if (other.y >= 0 && !UnderWeb(other, web, sw, sh)) tray = other;
                     }
                 }
             }
@@ -365,6 +368,30 @@ namespace SeasonReview
                 _arTrayRect = tray; _arBar.style.left = tray.x; _arBar.style.top = tray.y;
             }
         }
+
+        private static bool UnderWeb(Rect r, float[] web, float sw, float sh)
+        {
+            for (int i = 0; web != null && i + 3 < web.Length; i += 4)
+                if (r.Overlaps(new Rect(web[i] * sw, web[i + 1] * sh, web[i + 2] * sw, web[i + 3] * sh))) return true;
+            return false;
+        }
+
+        // For the menu of the fan chat: what it had better not cover. A few times a second, and never during a pull.
+        private void TellPieces()
+        {
+            if (_arStage != 0 || _arPull != 0 || _arTrack >= 0 || Environment.TickCount - _arToldAt < 400) return;
+            _arToldAt = Environment.TickCount;
+            float sw = _arW / _arK, sh = _arH / _arK; var all = new List<string>();
+            void Add(Rect r)
+            {
+                static int Part(float n, float of) => Math.Clamp(Mathf.RoundToInt(1000 * n / of), 0, 1000);
+                if (r.width > 0) all.Add(Part(r.x, sw) + "-" + Part(r.y, sh) + "-" + Part(r.width, sw) + "-" + Part(r.height, sh));
+            }
+            foreach (var p in _arPieces) if (p.Up) Add(p.Rect);
+            if (_castSample && CastSampleRect(out var c)) Add(c);
+            ArrangeRows.TellPieces(string.Join(".", all));
+        }
+        private int _arToldAt;
 
         private bool CastUnderMenu(float x, float y)
         {

@@ -1,4 +1,3 @@
-  TH.mark = 'M2 3H8V17H2Z M8 6H22V14H8 M12 10H19';
   // 프리미어리그: 실제 중계의 화면 짜임. 두 구단 색이 반씩 갈리는 대진 화면, 흰 판에 색 띠가 붙는 순위표와 일정, 형광 판 앞의 선수 기록표, 원근 경기장의 선발 명단.
   // 우리 색은 FM이 준 구단 색, 상대 색은 경기 자료나 구단 그림에서 읽어요. 가운데 표시는 직접 그린 왕관 쓴 공이에요.
   var MARK = '<svg class="is-mk" viewBox="-4 -4 56 72" aria-hidden="true"><path class="o" d="M8 22 4 4l11 8 9-11 9 11 11-8-4 18zM43 42a19 19 0 1 1-38 0 19 19 0 0 1 38 0z"/><path d="M8 22 4 4l11 8 9-11 9 11 11-8-4 18z" fill="currentColor"/><circle cx="24" cy="42" r="19" fill="currentColor"/><path class="c" d="m24 33 8.6 6.2-3.3 10h-10.6l-3.3-10zM24 23.5v9.500M43 38l-10.400 1.200M35.500 57l-6.200-7.800M12.500 57l6.200-7.800M5 38l10.400 1.200" fill="none" stroke-width="3" stroke-linejoin="round"/></svg>';

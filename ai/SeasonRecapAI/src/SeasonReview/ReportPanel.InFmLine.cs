@@ -199,7 +199,7 @@ namespace SeasonReview
             if (turn == LineTurn.Wait)
             {
                 if (_subLineOn && _subLineView?.Line == _subLine) return true;   // only its size or look is being painted again
-                if (_subLineOf == null || (now - _subStart).TotalSeconds < 1) { _subEnd = now.AddSeconds(_subLine?.Tall > BoardArt.Line1.H ? 8 : 6); return false; }
+                if (_subLineOf == null || (now - _subStart).TotalSeconds < 1) { _subEnd = now.AddSeconds(SubStays(_subLine?.Tall > BoardArt.Line1.H)); return false; }
                 _subLine = _subLineOf(default); _subLineOf = null; return false;
             }
             bool on = turn == LineTurn.Show; float wide = on ? _subLineView.W * LineUnit() : 0f, high = on ? _subLineView.High : 0f;

@@ -344,35 +344,6 @@
   }
   const rvFnCan=(S,page)=>{rvLookS=S;return !!rvLookKits.fun&&rvLookKits.fun.can(S,rvFnAt(S,page));};
   function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(page==='grow')return rvLookKits.grow.page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
-  // First chapter only. Independent of the measured pages, including the notebook's two-page spread.
-  // season-race-v1 · the standings chapter already has the season snapshot and the image writer.
-  function rvRace(v,S,page) {
-    if(page!=='table'||state.rvShot||matchOnNow()||!S||!state.data)return;
-    const at=v.querySelector(':scope > nav, :scope > .da-tools');
-    if(!at)return;
-    const slot=document.createElement('section');
-    slot.setAttribute('aria-label','순위 레이스');at.after(slot);
-    const ready=()=>{
-      if(!slot.isConnected||matchOnNow()||state.rvPage!=='table')return;
-      try{window.YG.mods.race.mount(slot,S,rcPng);}catch(e){slot.remove();diagNote('race '+e);}
-    };
-    const start=()=>window.YG.mods.race?ready():loadMod('race',ready);
-    if(window.YG.mods.seasondata)start();else loadMod('seasondata',start);
-  }
-  function rvSprint(v,S,page) {
-    if(page!=='home'||state.rvShot||matchOnNow()||!S||!state.data)return;
-    const d=state.data, slot=document.createElement('section');
-    slot.setAttribute('aria-label','시즌 지문');
-    const anchor=v.querySelector(':scope > nav, :scope > .da-tools');
-    if(!anchor)return;
-    anchor.after(slot);
-    const ready=()=>{
-      if(!slot.isConnected||matchOnNow()||state.data?.club!==d.club||state.data?.gameDate!==d.gameDate)return;
-      try{window.YG.mods.sprint?.mount(slot,d,S,seasonFate(S),rcPng);}catch(e){slot.remove();diagNote('sprint '+e);}
-    };
-    const start=()=>window.YG.mods.sprint?ready():loadMod('sprint',ready);
-    if(window.YG.mods.recq)start();else loadMod('recq',start);
-  }
   function rvLookDraw(v,S,page,bar){
     const show=rvAw(S,page)&&!state.awBad;if(!rvLookLoad(v,page,show)||rvFnAt(S,page)&&!rvLookLoad(v,page,2)){v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
     const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&state.awTab!=='rec',looks=RV_LOOKS.filter(l=>!l.gone),chapters=RV_PAGES(S),i=Math.max(0,chapters.findIndex(p=>p.key===page));
@@ -400,8 +371,6 @@
       chapters.map(c=>'<button type="button" data-rvpage="'+c.key+'" class="'+(c.key===page?'on':'')+'"'+(c.key===page?' aria-current="page"':'')+'>'+esc(c.title)+'</button>').join('')+'</div>'+bar+'</nav>'+
       (fnCan&&!fn&&page==='players'?rvLookKits.fun.strip(S,look.id):show&&!aw&&!fn?rvLookKits.award.strip(S,look.id):'')+(turn?turn.strip+turn.html:'')+(turn?.html?'':scene?scene+rvSceneFold(page):rvLookPage(S,page,look.id))+'<footer class="'+(look.foot||'ss-end ss-now')+'">'+(nx?'<p>다음 이야기</p><button type="button" class="n" data-rvpage="'+nx.key+'">'+esc(nx.title)+'.</button>':'<p>여기까지예요</p><button type="button" class="n" data-rvpage="home">처음부터 다시.</button>')+
       '<div>'+(pv?'<button type="button" class="klink" data-rvpage="'+pv.key+'">‹ '+esc(pv.title)+'</button>':'')+'<button type="button" class="klink" '+(page==='table'?'data-yb-time':'data-da-detail')+(rvOwn(page)?' hidden':'')+'>'+daLinks[page]+' ›</button></div></footer>';
-    rvSprint(v,S,page);
-    rvRace(v,S,page);
     const runs=()=>{rvLookKits[look.id].run(v,[state.rvCareer,state.rvSeason,page].join('|'));rvMoreFill(v);};
     if(fnCan&&!fn)rvLookKits.fun.back(v);
     if(turn){rvLookKits.turn.run(v,S,page,look.id);if(turn.html){reviewImages(v);return;}}
@@ -2381,8 +2350,6 @@
     const list=rvAw(S,page)&&rvLookKits.award;   // the ceremony's last tab: this page, with the way back above it
     const fun=rvFnAt(S,page)==='team'&&rvFnCan(S,page)&&rvLookKits.fun;
     v.innerHTML=bar+(list?list.strip(S,'now'):fun?fun.strip(S,'now'):'')+(turn?turn.strip:'')+(scene?body.html.replace(main,()=>scene+(turn?.html?'':rvSceneFold(page))):body.html)+bookFooter(page,S);if(list)list.back(v);if(fun)fun.back(v);
-    rvSprint(v,S,page);
-    rvRace(v,S,page);
     if(turn)rvLookKits.turn.run(v,S,page,'now');
     if(turn?.html){}else if(scene)rvSceneRun(v,S,page,()=>main,()=>{daFit(v);daSnug(v);rvMoreFill(v);});else rvMoreFill(v);
     const summary=v.querySelector('.da-summary');
@@ -3659,13 +3626,13 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
   }
   function rcTile(label, big, sub, basis) { return '<div class="rc-n"><small>' + (basis ? basis + ' · ' : '') + esc(label) + '</small><b>' + big + '</b><span>' + esc(sub || '') + '</span></div>'; }
   function rcHeadline(d) {
-    var s = d.status || {}, club = d.club || '우리 팀', pos = s.position, media = d.media, size = s.size || 20, done = !!d.seasonComplete, ai = null;
+    var s = d.status || {}, club = d.club || '우리 팀', pos = s.position, media = d.media, size = s.size || d.table?.length || 20, done = !!d.seasonComplete, ai = null;
     try { ai = aiOn(d) && d.ai.documentary && d.ai.documentary.title ? d.ai.documentary : null; } catch (e) { ai = null; }
     if (ai) return [ai.title, ai.tagline || ''];
     var t = pos === 1 ? (done ? ['챔피언, ' + club, '맨 위에서 끝낸 시즌'] : ['선두를 달리는 ' + club, '지켜야 하는 자리에서'])
       : media && pos && media - pos >= 5 ? ['예상을 뒤집은 ' + club, '시즌 전 예상 ' + media + '위, ' + (done ? '결과는 ' : '지금은 ') + pos + '위']
       : media && pos && pos - media >= 5 ? ['기대에 못 미친 ' + club, '시즌 전 예상 ' + media + '위, ' + (done ? '결과는 ' : '지금은 ') + pos + '위']
-      : pos && pos > size - 3 ? [done ? '버티지 못한 시즌' : '살아남아야 하는 ' + club, (done ? '최종 ' : '현재 ') + pos + '위']
+      : pos && pos > window.YG.objTarget('강등', size, d.table) ? [done ? '버티지 못한 시즌' : '살아남아야 하는 ' + club, (done ? '최종 ' : '현재 ') + pos + '위']
       : pos && pos <= 4 ? ['상위권의 ' + club, (done ? '최종 ' : '현재 ') + pos + '위로 ' + (done ? '마친 시즌' : '달리는 중')]
       : [club + '의 ' + (d.season || '') + ' 시즌', (done ? '최종 ' : '현재 ') + (pos || '–') + '위'];
     return t;

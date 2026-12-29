@@ -27,5 +27,3 @@ html[data-comp="lc"]{--ob:#ffd21f;--skew:-10deg}html[data-comp="shield"]{--ob:#6
 html[data-comp=lc]{--p-bg:#fff;--p-in:#0b1a12;--p-dm:#53675c;--p-ac:#c11a12;--p-rl:#d8dad9;--p-m:#064a34;--p-mi:#fff;--p-hb:#c11a12;--p-hi:#fff;--p-me:#f7e1e0;--p-ln:#e2231a;--p-gd:#fff}
 html[data-comp=shield]{--p-bg:#fff;--p-in:#0b1b45;--p-dm:#5a6788;--p-ac:#af4803;--p-rl:#d8dbe1;--p-m:#0c1a40;--p-mi:#fff;--p-hb:#b84a00;--p-hi:#fff;--p-me:#f6e7de;--p-ln:#ff7a1a;--p-gd:#ff7a1a}
 @@LUX@@
-
-@media(max-width:980px){#main .cpq .cp-sb .g{grid-template-columns:repeat(3,minmax(0,1fr))}.uk-ph :is(.r1,.r2){flex-wrap:wrap;gap:8px}.cpq .uk-ph .cp-p.ph2{flex:1 1 150px;max-width:210px}.cpq .uk-me{flex-wrap:wrap}}

@@ -383,12 +383,8 @@ body.seri-shell #v6rooms .sub.sub.sub.on{background:none;color:var(--x-hi);font-
 .cph .zD td{height:2.9em}.cph .zD .w i{width:2.2em;height:2.2em}.cph .zD :is(td,th):is(:nth-child(-n+2),:nth-child(6)){text-align:left}.zD td.v{width:17%}
 .zM .g{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1em}.zM .g div{display:grid;align-content:center;justify-items:center;gap:.4em;padding:.6em .4em;border-bottom:4px solid var(--x-ln2);text-align:center}.zM .g strong{font-size:3.6em}.zM .now{background:var(--x-ph)}.cph .zM .g .now{border-color:var(--x-ac)}.zM .now strong{color:var(--x-ac2)}.zM li small{width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1180px){.cph>.cx-f{grid-template-columns:minmax(0,1fr)}}
-#main #v6bar:has(.cp-mark) button{padding-inline:7px!important}
-#main:has(.cp-mark) :is(.mt-hero,.mtc-dk,.cx-st,.cp-st,.is-pi,.ug-mo,.nv-xi,.uc-pi,.squad-wrap,.gxp-art){outline:3px solid var(--x-ac);outline-offset:-3px}
-@media(max-width:980px){#main :is(.cpq,.cp-two,.nv-q,.ud-sq,.uk-b2,.ur-b2){grid-template-columns:1fr}}
 .cx-c .bug{--bh:6.8em;--sl:2.6em;grid-template:"e c a n m b" minmax(0,1fr)/7em 13em minmax(0,1fr) 8em 8em minmax(0,1fr);filter:drop-shadow(0 .4em 1em rgba(0,10,40,.35))}
 .b-c .em{z-index:2;align-self:center;width:9.2em;height:9.2em;margin-left:-.4em}.b-c .ck.ck{margin-left:-1.2em;padding-left:1.4em;font-size:3em;clip-path:polygon(0 0,100% 0,calc(100% - .87em) 100%,0 100%)}
 .b-c .tm{margin-left:calc(var(--sl)*-1 + .25em);clip-path:polygon(var(--sl) 0,100% 0,calc(100% - var(--sl)) 100%,0 100%)}.b-c .tm.l{margin-right:-.25em}.b-c .nu.nu{font-size:4.4em}.b-c.n2 .nu.nu{font-size:3.7em}.b-c .nu.l{margin-left:-.54em;padding-left:.4em;clip-path:polygon(.59em 0,101% 0,101% 100%,0 100%)}.b-c .nu.r{padding-right:.4em;clip-path:polygon(0 0,100% 0,calc(100% - .59em) 100%,0 100%)}
 .b-c .tm.r{background:var(--g-nm2,var(--g-nm))}.b-c h2::after{content:"";display:block;width:100%;height:.1em;margin-top:.04em;background:repeating-linear-gradient(90deg,var(--g-da,#24faff) 0 .5em,transparent .5em .62em)}
 html:not([data-comp=sci]) .cx::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#16834a 33.3%,#fff 0 66.6%,#c8343a 0)}html[data-comp=cit] .cx-ln{mask-image:linear-gradient(#000 55%,transparent 76%)}
-@media(max-width:980px){#main .cpq .cp-sb .g{grid-template-columns:repeat(3,minmax(0,1fr))}.ur-ph .g{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}.cpq .ur-me{flex-wrap:wrap}}
