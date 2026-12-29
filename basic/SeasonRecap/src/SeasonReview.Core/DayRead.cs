@@ -54,7 +54,14 @@ namespace SeasonReview
         private static string _dayFile;
         internal static bool FileChanged(string file)
         {
-            lock (Gate) return _json != null && !string.IsNullOrWhiteSpace(file) && !string.IsNullOrEmpty(_dayFile) && file != _dayFile;
+            lock (Gate) return _json != null && !string.IsNullOrWhiteSpace(file) && !string.IsNullOrEmpty(_dayFile) && !SameFile(file, _dayFile);
+        }
+
+        // The game's own rolling copies ("… (v02) (v02)") stay the same career: nothing is cleared for them, the full read follows as before.
+        internal static bool SameFile(string a, string b)
+        {
+            static string Root(string n) { for (int i = 0; i < 20 && CareerLinks.WithoutCopyMark(n) is string cut; i++) n = cut; return n; }
+            return a == b || Root(a) == Root(b);
         }
 
         internal static Task<DayPacket> PrepareDay(GameRecord raw, bool whistle)
@@ -195,7 +202,8 @@ namespace SeasonReview
             {
                 if (whistle || result != null || (string)root["career"] is not string old ||
                     !old.EndsWith("|" + d.CareerStart, StringComparison.Ordinal) ||
-                    root["archive"]?.GetValue<bool>() == true) return null;
+                    root["archive"]?.GetValue<bool>() == true ||
+                    LiveHub.SameFile(old.Substring(0, old.Length - d.CareerStart.Length - 1), d.Career)) return null;
                 priorSquad = (root["squad"] as JsonArray)?.Count ?? 0;
                 root = new JsonObject();
             }
