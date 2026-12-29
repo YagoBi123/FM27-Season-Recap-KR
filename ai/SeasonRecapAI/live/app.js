@@ -11975,25 +11975,40 @@
   // cr-log-v1 (PC 12-09: the trail was gone after '예전 커리어 이어서' reloads): career split lines also go to the mod's log file
   function crLog(t) { diagNote(t); try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[career] ' + t }).catch(function () { }); } catch (e) { } }
   function crMatches(id) { try { return mdRecs(loadJson('yagobi.matches.' + id, {}) || {}); } catch (e) { return []; } }   // cid-restart-v2: with the 'later' shelf (records after FM's date, set aside when an older save was opened)
-  function crFit(d, id) {
+  function crFit(d, id, current) {
     var S0 = loadJson('yagobi.matches.' + id, {}) || {}, L = mdRecs(S0), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0, redo = 0, ta = 0, aLast = '', sc = [], shelf = [];
-    // cr-redo-v3 (PC 12-11 Venezia: the (v02) save loaded again without saving, 5/30 볼로냐 played 0-5 then 1-2 → '새 커리어' bar and a
-    //   date went back before it (an unsaved future of this same save); the same fixture with another score is that match played again
+    // cr-redo-v3: reports set aside after a rollback already identify a replay.
+    let pending;
     var LT = {}; try { (Array.isArray(S0.later) ? S0.later : []).forEach(function (r) { if (r) LT[r.id || (r.date + '|' + r.home + '|' + r.away)] = 1; }); } catch (e) { }
     L.forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (!t) return; (by[t] = by[t] || []).push(r); if (t > gd) fut++; });
     (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10), R = by[t]; if (!R || !x.opp) return;
+      // Only this window's newly filed FT can be corrected. An alias needs independent run evidence.
+      const r=R[0];
+      if(current && x===d.recent[0] && R.length===1 && r===S0.list?.[0] && r.fromLive && r.ftPending && r.ftPending===state.crFt){
+        const M=state.mcLiveMem, L=M?.L, f=d.lastMatch, m=d.liveMatch?.match, age=Date.now()-r.ftPending;
+        const h=r.mineHome, side=h?'home':'away', opp=h?'away':'home';
+        if(age>=0 && age<120000 && M?.k==='yagobi.matches.'+id && L?.id===r.id && r.gcSeen && r.gcSeen===L.gcSeen &&
+           r.gcRun===L.gcRun && (!m?.live || mcIsFT(m) && mcId(m)===r.id && (!m.gcRun || m.gcRun===r.gcRun)) &&
+           (!m?.gcRun || m.date!==t || m.gcRun===r.gcRun) && (!x.gcRun || x.gcRun===r.gcRun) &&
+           x.home===h && r[side]===d.club && /^\d+$/.test(x.gf) && /^\d+$/.test(x.ga) &&
+           (x.opp!==r[opp] || +r.hs!==+(h?x.gf:x.ga) || +r.as!==+(h?x.ga:x.gf)) &&
+           (f?.date!==t ? x.opp===r[opp] : f.done && f[side]===d.club && f[opp]===x.opp &&
+            +(h?f.hs:f.as)===+x.gf && +(h?f.as:f.hs)===+x.ga &&
+            (f.gcRun && r.gcRun ? f.gcRun===r.gcRun : x.opp===r[opp]))){
+          pending=r.ftPending;
+          return;
+        }
+      }
       var hit = R.filter(function (r) { return sameTeam(r.home, x.opp) || sameTeam(r.away, x.opp); })[0];
       if (!hit) { clash++; return; }
       var mh = hit.mineHome != null ? !!hit.mineHome : !sameTeam(hit.home, x.opp), us = +(mh ? hit.hs : hit['as']), th = +(mh ? hit['as'] : hit.hs);
       var known = x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th);
       if (known && (us !== +x.gf || th !== +x.ga)) { if (LT[hit.id || (hit.date + '|' + hit.home + '|' + hit.away)]) shelf.push(t); else sc.push(t); } else { agree++; if (known) { ta++; if (!aLast || t > aLast) aLast = t; } } });
-    //   split): the same fixture with another score after the days that agree is the same career playing a match again (see v2 below)
-    // cr-redo-v2 (Fable 12-09: one same score on the first shared day must not pull another career in): a replay only when 2+ days
-    //   agree with a known score, at most 2 differ, and every one that differs is after the last agreeing day; else they clash
+    // cr-redo-v2: two known results agree and up to two subsequent scores differ.
     var rp = ta >= 2 && sc.length <= 2 && sc.every(function (t) { return t > aLast; });
     sc.forEach(function () { if (rp) redo++; else clash++; });
     redo += shelf.length;
-    return { agree: agree, clash: clash, fut: fut, n: L.length, redo: redo };
+    return { agree: agree, clash: clash, fut: fut, n: L.length, redo: redo, pending };
   }
   // cid-restart-v2 (release thread 12-08: the DLL's 과거 세이브 check (arch-club-v1) keeps one newest season per name + start + club, so a
   // restart after the old career reached a later season came in as an archive visit): a restart generation keeps its own newest season
@@ -12077,10 +12092,7 @@
     if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
     var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { crGenSend(base, state.crMemo.id); if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
     var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base] || { gens: [base], cur: base, keep: {} }; if (!R.gens || !R.gens.length) R.gens = [base]; R.keep = R.keep || {};
-    // cid-restart-v3 (jacob 12-08 PC: the new 브래드퍼드 career began before v1 was in, so its matches went into the old store, the old
-    //   career's 10 rows sat on its 'later' shelf and FM's results AGREED with the list → no split; the old 8/21 웬즈데이 1-1 has the same
-    //   id as tonight's fixture): a shelved row on a day FM played someone else is another career's. When 2+ such rows sit on the
-    //   shelf of the generation in use, the whole shelf moves to a generation of its own ('#o<first day>'), kept for that save.
+    // cid-restart-v3: two shelved clashes identify a different career. Preserve the entire shelf in #o<first day>.
     await records.need('yagobi.matches.'+(R.cur || base));
     try { var cg = R.cur || base, CK = 'yagobi.matches.' + cg, CS = loadJson(CK, null), fmDay = {};
       (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10); if (t && x.opp) (fmDay[t] = fmDay[t] || []).push(x.opp); });
@@ -12118,14 +12130,11 @@
     var F = [];
     for (var gen of R.gens) {
       await records.need('yagobi.matches.' + gen);
-      F.push({ g:gen, f:crFit(d,gen) });
+      F.push({ g:gen, f:crFit(d,gen,gen===R.cur) });
     }
     var ok = F.filter(function (x) { return !x.f.clash; });
-    // cr-tie-v1 (PC 12-10 Venezia: the 4/14 save loaded again after an unsaved 4/18 run came up as '#r2027-04-18', a generation the
-
-    //   that agree with FM's results equally hold the same history = the same career, so the oldest one wins, not the one in use; the one
-    //   in use only breaks a tie when nothing can be compared yet (a new game before its first match)
-    var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (a.f.agree > 0 ? R.gens.indexOf(a.g) - R.gens.indexOf(b.g) : (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0)); })[0], made = false;
+    // cr-tie-v1: oldest shared history wins ties, current when nothing compares. A proven FT stays in its generation.
+    var pick = ok.find(x=>x.f.pending) || ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (a.f.agree > 0 ? R.gens.indexOf(a.g) - R.gens.indexOf(b.g) : (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0)); })[0], made = false;
     var cs = careerStartYmd(d), days = cs ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null, early = days != null && days >= 0 && days <= 60;
     if (pick && pick.f.agree && R.keep[pick.g]) { delete R.keep[pick.g]; REG[base] = R; saveJson('yagobi.crestart', REG); }   // that career played on: a later new game splits again
     if (!pick || (!pick.f.agree && pick.f.fut && early && !R.keep[pick.g])) {
@@ -12134,6 +12143,7 @@
       crLog('cid-restart: ' + base + ' → ' + nid + (ok.length ? ' (records after ' + gd + ')' : ' (results differ)') + ' · ' + F.map(function (x) { return x.g.slice(base.length) + ' a' + x.f.agree + ' c' + x.f.clash + ' f' + x.f.fut + ' r' + x.f.redo + ' n' + x.f.n; }).join(' | ') + ' · recent ' + (d.recent || []).length + ' · start ' + cs);
     }
     if (R.cur !== pick.g || made || !REG[base]) { R.cur = pick.g; REG[base] = R; saveJson('yagobi.crestart', REG); }
+    if(pick.f.pending) d._crFt=pick.f.pending;
     if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g, ar: crArch(d, R, REG, pick.g, base) };
     crGenSend(base, pick.g);
     state.crNew = pick.g !== base && R.from && R.from[pick.g] && !pick.f.n && !R.keep['seen|' + pick.g] ? { base: base, id: pick.g, from: R.from[pick.g], gd: gd } : null;
@@ -20939,14 +20949,22 @@
         hStats:m.hStats||null,aStats:m.aStats||null,hMen:(m.hMen||[]).slice(0,20),aMen:(m.aMen||[]).slice(0,20)};
     }
     try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && lm0.live && d.club && lm0.home && lm0.away && lm0.home !== d.club && lm0.away !== d.club && Date.now() - (state.staleAsk || 0) > 30000) { state.staleAsk = Date.now(); api('/api/refresh', { method: 'POST' }).catch(function () { }); } } catch (e) { }
-    // stub-fill-v1 (jacob 12-25: 지난 경기 with an empty left third, no xG, no scorer): a row made from FM's result list alone
-    //   (rec-fix below, date and score only) is a placeholder. It counted as the report, so the match we had read minute by minute was
-    //   never filed over it.
+    // stub-fill-v1: a result-only placeholder should not block a full report.
     const stubRep=r=>!!(r && r.restored && !r.hMen?.length && !r.aMen?.length && !r.pts?.length);
     var kR = careerKey(d, 'matches'), lmR = d.liveMatch && d.liveMatch.match, jR = state.mcSeenLive;
-    if (!(lmR && lmR.live) && !(jR && Date.now() - (jR.at || 0) < 180000) && !state.mcUnsaved && MCC.active === kR && state.mcS
+    if (!d._crFt && !(lmR && lmR.live) && !(jR && Date.now() - (jR.at || 0) < 180000) && !state.mcUnsaved && MCC.active === kR && state.mcS
       && restSame('mc', d, kR, (Date.now() - (state.rbArm || 0) < 600000 ? state.rbArm : 0) + '|' + (lmR ? [lmR.date, lmR.hs, lmR.as, (lmR.hMen || []).length, (lmR.aMen || []).length].join() : ''))) return state.mcS;   // big-career-v1
     var S = mcStoreFresh(d), ch = false, lm = d.liveMatch && d.liveMatch.match;   // mc-cache-v1: the writer gets its own copy
+    const p=S.list[0];
+    if(d._crFt && d._crFt===p?.ftPending && state.crFt===p.ftPending){
+      const x=d.recent[0], h=p.mineHome, old=p.id;
+      p.hs=h?x.gf:x.ga; p.as=h?x.ga:x.gf;
+      p[h?'away':'home']=x.opp; p.id=mcId(p);
+      if(old!==p.id && S.fin?.id===old) delete S.fin;
+      if(S.live?.id===old) S.live.id=p.id;
+      if(state.mcSeenLive?.id===old) state.mcSeenLive.id=p.id;
+      delete p.ftPending; state.crFt=null; ch=true;
+    }
     // Only a known reload can set a report aside. Restore it once confirmed.
     var armed = Date.now() - (state.rbArm || 0) < 600000;
     try { var gdB = mcGd(d); if (!armed && /^\d{4}-\d{2}-\d{2}$/.test(gdB) && (S.later || []).length) { var seenB = {}, recB = function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']), th = +(mh ? r['as'] : r.hs), opp = cleanName(mh ? r.away : r.home), dt = String(r.date).slice(0, 10); return (d.recent || []).some(function (g) { return g && String(g.date || '').slice(0, 10) === dt && cleanName(g.opp) === opp && +g.gf === us && +g.ga === th; }); };
@@ -21071,9 +21089,7 @@
         var nF = (fin.hMen || []).length + (fin.aMen || []).length; if (!S.fin || S.fin.id !== J0.id || S.fin.n !== nF || S.fin.m?.done!==mcIsFT(fin)) { S.fin = { id: J0.id, at: J0.at, n: nF, m:{...copyReport(fin),gcRun:fin.gcRun,gcStart:fin.gcStart,done:mcIsFT(fin)} }; ch = true; } }
       var fmOk = fm && fm.done && J0 && mcId(fm) === J0.id;
       if (fmOk && mcId(fm) + ' ' + fm.hs + '-' + fm['as'] !== state.mcFm0) state.mcFresh = J0.id;   // ft-flash-v1: FM's own report for this game is in
-      // ft-cut-v2 (jacob 12-22 아스날전: he left the match at 79', 'final whistle 5-1', FM's result 6-2): a match cut short hands over
-      //   'done' with the score of the last minute seen. That is not a result: no report is filed from it (and no card reward is
-      //   worked out from it). FM's own report files the match a little later.
+      // ft-cut-v2: a match cut short needs the FM result before filing or awarding a card.
       var cut9=false; try { var mn9=mcMinute(lm); cut9=!!ft && mn9!=null && mn9<85 && !/full|extra|penalt|shoot/i.test(String(lm.period||'')); if (cut9 && J0 && state.ftCutSaid!==J0.id) { state.ftCutSaid=J0.id; ftLog("report waits for FM's result: match cut short at "+mn9+"'"); } } catch (e) { }
       const instant=!!(ft && !cut9 && J0 && Date.now()-J0.at<21600000 && play?.id===J0.id && J0.id===mcId(lm) && (!play.gcRun || lm.gcRun===play.gcRun));
       if (instant && !fmOk && !again && prior?.fromLive) {
@@ -21112,6 +21128,7 @@
               // Equal point counts and final minutes do not make two replays interchangeable.
               if (typeof MD!=='undefined' && MD?.ok?.[mk0]) delete MD.ok[mk0][prior.id];
             } else try { if ((rl.mineHome?rl.hMen:rl.aMen).length && mrGive(d,rl)) packQueue(state.data||d); } catch(e1) { diagNote('mr '+e1); }
+            if(instant && !again && !stub9 && d.recent?.[0]?.date!==rl.date) rl.ftPending=state.crFt=Date.now();
             fileReport(rl);
             ch=true; diagNote((instant?'FT':'late-rec')+': filed '+J0.id+' '+rl.hs+'-'+rl.as);
           }
@@ -21137,7 +21154,7 @@
           if(fm[k]!=null) rp[k]=fm[k];
         for (const k of ['hMen','aMen']) if(fm[k]?.length) rp[k]=fm[k].slice(0,20);
         if (wait && rp[mine]?.length && !rp.gcOld) try { if(mrGive(d,rp)) packQueue(state.data||d); } catch(e1) { diagNote('mr '+e1); }
-        delete rp.fromLive; ch=true;
+        delete rp.ftPending; delete rp.fromLive; ch=true;
       }
       var gSig = function (ev) { return (ev || []).filter(function (e) { return e && e.k === 'goal'; }).map(function (e) { return (e.t || '') + (e.who || ''); }).join(','); }, lpR = S.live && S.live.pts && S.live.pts[S.live.pts.length - 1];
       var rpOld = !!(rp && state.ftReplaced !== fid + '|' + gSig(S.live && S.live.ev) && mcSameFx(S.live, fid, d) && lpR && lpR.t >= 85 && gSig(S.live.ev) && gSig(S.live.ev) !== gSig(rp.ev));
