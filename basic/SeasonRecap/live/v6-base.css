@@ -2536,6 +2536,9 @@ body.v6 #view-squad[data-sqt=mins] .mn-list .mn-row>b{width:auto}
 #view-market .xc-pick .xc-add{flex:none;white-space:nowrap}
 #view-review .da-tables>.da-box{max-width:100%!important}
 #view-trophy :is(.r2-two,.wk-fold){overflow-x:auto}
+body.v6 #view-now .notes.nt-one{flex-wrap:wrap}
+body.v6 #view-now .notes .nt-add{min-width:0;flex:1 1 100%}
+body.v6 #view-now .nt-add>input{min-width:0;flex:1}
 #view-review .da-box>.da-in,#view-review .ss-nav .ch{gap:8px;min-width:0;overflow-x:auto!important}
 }
 body.v6 #view-desk .contract642{container:deals / inline-size}
