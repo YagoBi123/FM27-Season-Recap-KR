@@ -158,7 +158,7 @@
     me.el.querySelectorAll('.gh-i').forEach(b => b.dataset.ghg === g.key ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
     const r = $('.gh-r'), b = r.querySelector('[aria-current]'); if (b) { const y = b.getBoundingClientRect(), z = r.getBoundingClientRect(); if (y.top < z.top + 40 || y.bottom > z.bottom) r.scrollTop += y.top - z.top - z.height / 3; }
     $('.gh-st').innerHTML = (g.n ? '<img src="' + B.src(g.n) + '" alt="">' : '') + '<div class="gh-cap">' + face(g, me.d) + '<div><b>' + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><span>' + e(md(g.d) + ' ' + g.opp + ' ' + score(g)) + '</span></div>' + badge(g.comp) + '</div>';
-    const pic = $('.gh-st > img'); if (pic) { me.has.pic = true; pic.onerror = () => { if (me.id === id) { me.has.pic = false; pic.remove(); if (me.kind === 'pic') ctl(); } }; }
+    const pic = $('.gh-st > img'); if (pic) { me.has.pic = true; pic.onerror = () => { if (S === me && me.id === id) { me.has.pic = false; pic.remove(); if (me.kind === 'pic') ctl(); } }; }
     me.kind = 'pic'; facts(g); map(); ctl();
     const film = !g.n ? null : lib('goalfilm').then(m => m && m.get(g.n)).catch(() => null), clip = clipOf(me.d, g).catch(() => null);
     const [f, c] = await Promise.all([film, clip]); if (S !== me || me.id !== id) return;

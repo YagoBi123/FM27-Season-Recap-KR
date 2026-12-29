@@ -6,10 +6,15 @@ const {withCase}=require('./r2_mock.cjs'), live=process.argv[2];
 const read=name=>fs.readFileSync(path.join(live,name),'utf8');
 const slice=(str,start,end)=>{const a=str.indexOf(start),b=str.indexOf(end,a+1);assert(a!==-1 && b>a,start);return str.slice(a,b);};
 const app=read('app.js'), chat=read('mod-fanchat.js');
-const store=slice(app,'  function loadJson(key,','  var SJ =')+slice(app,'  function recordKind(','  var records = /');
+const store = 'var isHelper=/[?&](overlay|mini)=1/.test(location.search);' + slice(app,'  function loadJson(key,','  var SJ =')+slice(app,'  function recordKind(','  var records = ');
 const fan=slice(chat,'  var FC = null,','  function shopMode(')+slice(chat,'  function shLedgerKey(','  function shLedgerSync(');
-async function trial(context,url,shared) {
-  const ctx=await context(), main=await ctx.newPage(), side=await ctx.newPage();
+async function trial(context,url,shared,sameMs=false,queued=0) {
+  const ctx=await context();
+  try { await runWallet(ctx,url,shared,sameMs,queued); }
+  finally { await ctx.close(); }
+}
+async function runWallet(ctx,url,shared,sameMs,queued) {
+  const main=await ctx.newPage(), side=await ctx.newPage();
   const load=async (p,remote,seed)=>{
     await p.goto(url+'/api/version'+(remote?'?overlay=1':''));
     await p.evaluate(async ({remote,seed,shared,store,fan})=>{
@@ -30,7 +35,7 @@ async function trial(context,url,shared) {
         ';if(!fcLoad(d)) throw Error("load"); return {r:Y.records, sk:shLedgerKey(), write:Y.saveJson,'+
         'read:()=>[FC.shop.earned,FC.shop.spent], base:()=>[FC_B.e,FC_B.s],'+
         'reload:()=>!!fcLoad(d), merge:shMerge, buy:n=>shStore(o=>{o.spent+=n;o.own.blue=1;}),'+
-        'settle:(id,at,e)=>{var sh=FC.shop;sh.earned+=e;sh.last={id:id,at:at};FC_PAY={id:id,at:at,e:e,sea:"x",pot:0};return fcSave(true);},'+
+        'settle:(id,at,e)=>{var sh=FC.shop;sh.earned+=e;sh.last={id:id,at:at};fcPay(sh,id,e,"x",0);return fcSave(true);},'+
         'pay:(e,s)=>{FC.shop.earned+=e;FC.shop.spent+=s;return fcSave(true);}}')(y,remote,d);
       const post=BroadcastChannel.prototype.postMessage;
       const send=msg=>msg.op==='set'&&msg.k===sk;
@@ -115,12 +120,17 @@ async function trial(context,url,shared) {
   let sum=(await saved())[0], sp=(await saved())[1];
   for(const lost of [false,true])for(const later of [false,true]){
     const id='m'+lost+later, at=Date.now()+(later?1e6:2e6)+(lost?5e6:0);
-    await side.evaluate(async o=>{w.hold();w.settle(o.id,o.at+(o.later?5:-5),10);await w.wait;},{id,at,later});
+    await side.evaluate(async o=>{
+      w.hold();
+      w.settle(o.id,o.sameMs?o.at:o.at+(o.later?5:-5),10);
+      await w.wait;
+      if(o.queued && !w.pay(o.queued,0)) throw Error('second, unrelated credit');
+    },{id,at,later,sameMs,queued});
     await main.evaluate(o=>{w.merge();w.settle(o.id,o.at,10);},{id,at});await flush(main);
     if(lost)await main.evaluate(()=>w.fail(true));
     await side.evaluate(()=>w.send());
     if(lost){await assert.rejects(flush(side),/lost acknowledgement/);await side.evaluate(()=>w.r.read(w.sk,true));await side.evaluate(()=>w.pay(0,0));}
-    await flush(side);sum+=10;
+    await flush(side);sum+=10+queued;
     await check([sum,sp,1].slice(0,(await saved()).length),'same match paid by both '+id);
     await side.evaluate(()=>w.r.read(w.sk,true));await side.evaluate(()=>w.pay(3,0));await flush(side);sum+=3;
     await main.evaluate(()=>{w.merge();w.pay(1,0);});await flush(main);sum+=1;
@@ -129,9 +139,13 @@ async function trial(context,url,shared) {
   await side.evaluate(()=>w.r.flush());const end=[sum,sp];
   await side.close();
   await load(main,false,false);assert.deepEqual(await main.evaluate(()=>w.read()),end);
-  await ctx.close();
 }
 withCase(live,async ({context,url})=>{
   for(const shared of [false,true])await trial(context,url,shared);
+  // Same millisecond, and another credit below, at or above the match pay while the first message is held.
+  for(const shared of [false,true]){
+    await trial(context,url,shared,true);
+    for(const extra of [9,10,17])for(const same of [false,true])await trial(context,url,shared,same,extra);
+  }
   console.log('PASS two-window FC / IndexedDB / shared wallet');
 }).catch(e=>{console.error(e);process.exitCode=1;});

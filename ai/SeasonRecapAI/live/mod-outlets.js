@@ -905,6 +905,13 @@ var LS = 'yagobi.outlets';
       var far = function (q) { return Math.abs(q.off - m.on) * 2 + (q.pos === m.pos ? 0 : 1); };
       var o = M.filter(function (q) { return q.off != null && q !== m && !used[q.name] && Math.abs(q.off - m.on) <= 5 && !(q.on >= m.on); }).sort(function (a, b) { return far(a) - far(b); })[0];
       if (o) { used[o.name] = 1; off[nm(m.name)] = off[nm(o.name)] || Y.cleanName(o.name); } });
+    // yn-xi-v2 (PC 12-29): a match nobody followed has no minutes for the changes → the minutes played say it: a man on the pitch at the end with part of the match took the place of one whose minutes fill the rest
+    var RW = f.rows || [], full = RW.reduce(function (a, x) { return Math.max(a, +x.m || 0); }, 0), here = {}, gone = {}; Object.keys(off).forEach(function (k) { gone[nm(off[k])] = 1; });
+    String(h || '').replace(/<div class="mx-p[^"]*" style="[^"]+" data-pid="([^"]+)"/g, function (_, p) { here[nm(p.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'))] = 1; return _; });
+    if (full >= 85) RW.filter(function (x) { var k = nm(x.n); return here[k] && !off[k] && x.m > 0 && x.m < full - 2; }).sort(function (a, b) { return b.m - a.m; }).forEach(function (x) {
+      var miss = function (q) { return Math.abs(q.m + x.m - full) * 2 + (q.pos === x.pos ? 0 : 1); };
+      var o = RW.filter(function (q) { return !here[nm(q.n)] && !gone[nm(q.n)] && q.m > 0 && Math.abs(q.m + x.m - full) <= 5; }).sort(function (a, b) { return miss(a) - miss(b); })[0];
+      if (o) { gone[nm(o.n)] = 1; off[nm(x.n)] = Y.cleanName(o.n); } });
     String(h || '').replace(/<div class="mx-p[^"]*" style="([^"]+)" data-pid="([^"]+)"/g, function (_, st, pid) { var n = pid.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"'), n2 = off[nm(n)] || n, r = (f.rows || []).filter(function (x) { return sur(x.n) === nm(n2); })[0] || {}; out.push('<div style="' + st + '" class="' + (f.star && sur(f.star.n) === nm(n2) ? 'mom' : r.r < 6.5 ? 'lo' : '') + '"' + ' data-pid="' + esc(n2) + '">' + faceOf(f, n2) + '<em>' + (r.r ? num(r.r, 1) : '–') + '</em><b>' + ko(n2) + (r.g ? ' ⚽' : '') + '</b></div>'); return _; });
     if (out.length < 9) return ''; var R = colCtx(f).r || {};
     return '<figure class="jg-pit"><svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true"><path d="M3 3h94v124H3zM3 65h94M26 3v17h48V3M39 3v6h22V3M26 127v-17h48v17M39 127v-6h22v6"/><ellipse cx="50" cy="65" rx="13" ry="12"/></svg><div>' + out.join('') + '</div></figure>'; }
@@ -1149,31 +1156,30 @@ var LS = 'yagobi.outlets';
   var STS = ST, STP = { idx: 0, pull: null, sp: 0, key: '', fz: null, pm: 1 }, HOST = { stand: null, paper: null };
   function useST(pm) { ST = pm ? STP : STS; }
   // The Daily's reader: page tabs, one or two pages at a time.
-  function readNav(first, f, k) {
-    var pg = pagesOf(f, k), nm = k === 'daily' ? YN : YP[k];
+  function readNav(first, pg, k) {
+    var nm = k === 'daily' ? YN : YP[k];
     return '<nav class="jg-tabs" aria-label="신문 지면">' + pg.map(function (w, i) {
       var here = i === first || ST.pair && i === first + 1, no = +w.slice(-1);
       return '<button type="button" data-olpage="' + i + '"' + (here ? ' class="on"' : '') + (i === ST.leaf ? ' aria-current="page"' : '') + '>' + (nm[no - 1] === '1면' ? '1면' : (i + 1) + '면 ' + nm[no - 1]) + '</button>';
     }).join('') + (pg.length < 2 ? '' : '<button type="button" class="md" data-olpair title="← → 키로도 넘겨요">' + (ST.pair ? '한 면씩 보기' : '두 면 펼쳐 보기') + '</button>') + '</nav>';
   }
-  // pair-def-v1 (jacob 12-22 '한번에 2면씩나오게'): two pages side by side by default; the choice is kept; narrow windows open one page.
   function pairPref() { var v = null; try { v = localStorage.getItem('yagobi.olpair'); } catch (e) { } return v == null ? (window.innerWidth || 0) >= 1400 : v === '1'; }
   function readPaper(f, d, pm) {
     if (ST.pair == null) ST.pair = pairPref();
-    var step = ST.pair ? 2 : 1, k = pm ? 'daily' : prefs().cur, n = pagesOf(f, k).length;
+    var step = ST.pair ? 2 : 1, k = pm ? 'daily' : prefs().cur, pg=pagesOf(f,k), n=pg.length;
     ST.np = n; ST.nsp = Math.ceil(n / step);
     ST.sp = Math.min(ST.nsp - 1, Math.max(0, ST.sp));
     var first = ST.sp * step;
     if (!ST.pair || ST.leaf !== first + 1) ST.leaf = first;
     var two = ST.pair && first + 1 < n;
-    return readNav(first, f, k) + '<div class="jg-sp' + (two ? '' : ' one') + '">' + sheet(f, k, d, first) + (two ? sheet(f, k, d, first + 1) : '') + '</div>' +
+    return readNav(first, pg, k) + '<div class="jg-sp' + (two ? '' : ' one') + '">' + sheet(f, k, d, first) + (two ? sheet(f, k, d, first + 1) : '') + '</div>' +
       (first ? '' : pm ? ynOthers(f, d) : scene(f));
   }
   function goLeaf(n, pair, viaKey) {
     ST.leaf = Math.max(0, Math.min((ST.np || 1) - 1, n));
     ST.pair = !!pair;
     ST.sp = ST.pair ? Math.floor(ST.leaf / 2) : ST.leaf;
-    rerender();
+    rerender(true);
     var host = ST === STP ? HOST.paper : HOST.stand;
     if (!host) return;
     var tabs = host.querySelector('.jg-tabs'), box = host.closest('.pp-box-ov');
@@ -1187,16 +1193,16 @@ var LS = 'yagobi.outlets';
     if (viaKey) tabs.querySelector('[aria-current]').focus({preventScroll:true});
   }
 
-  function render(d, v, mode) {
+  function render(d, v, mode, paging) {
     if(!turn)v._olwait=++ticket;
     if(!turn&&d.recent?.length){
       const id=v._olwait;
       if(!v.firstChild)v.innerHTML='<p class="empty">신문을 펼치는 중이에요…</p>';
-      return news(d,()=>{if(id===v._olwait&&v.isConnected!==false)render(d,v,mode);},mode==='paper'?STP:STS);
+      return news(d,()=>{if(id===v._olwait&&v.isConnected!==false)render(d,v,mode,paging);},mode==='paper'?STP:STS);
     }
     var pm = mode === 'paper'; useST(pm); HOST[pm ? 'paper' : 'stand'] = v;
     css(); try { Y.loadMod('olfont'); Y.loadMod('olserif'); } catch (e) { }
-    var pf = prefs(), list = (d.recent || []).filter(function (g) { return g && g.gf != null; }).slice(0, 8); EN = !!pf.en;
+    var pf = prefs(), list = (d.recent || []).filter(g=>g && g.gf != null).slice(0, 8); EN = !!pf.en;
     if (pm && list.length) { pf.cur = 'daily'; pf.mode = 'one'; pf.sub.daily = true; }
     if (!list.length) { if (pm) { v.innerHTML = ''; return; } v.innerHTML = Y.modPiece('empty', 'page', ['stand', d]); return; }
     if (ST.idx >= list.length) ST.idx = 0;
@@ -1207,7 +1213,7 @@ var LS = 'yagobi.outlets';
         pf.cur = link.k; pf.mode = 'one';
       } else { ST.ofLink = null; ST.ofTrail = []; }
     }
-    var ORD = ordered(pf), subs = ORD.filter(function (o) { return pf.sub[o.k]; }); if (!subs.length) subs = [BY.daily];
+    var ORD = ordered(pf), subs = ORD.filter(o=>pf.sub[o.k]); if (!subs.length) subs = [BY.daily];
     if (!pf.sub[pf.cur]) pf.cur = subs[0].k;
     var dates = list.map(function (g, i) { return '<button type="button" data-oldate="' + i + '" class="' + (!ST.fz && i === ST.idx ? 'on' : '') + '" title="' + esc(g.opp) + ' ' + g.gf + '-' + g.ga + '">' + esc(Y.md(g.date)) + ' <i class="r' + esc(g.res || '') + '">' + esc(g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</i></button>'; }).join('');
     var bookBtn = '<button type="button" class="ol-ordb' + (ST.book ? ' on' : '') + '" data-olbook="t">📌 스크랩북 · 1면 달력</button>';
@@ -1216,30 +1222,43 @@ var LS = 'yagobi.outlets';
       + '<span class="ol-mode"><button type="button" data-olmode="one" class="' + (pf.mode === 'one' ? 'on' : '') + '">한 곳씩</button><button type="button" data-olmode="rack" class="' + (pf.mode === 'rack' ? 'on' : '') + '">진열대</button></span><button type="button" class="ol-ordb' + (ST.ord ? ' on' : '') + '" data-olord="t" title="신문사 순서 바꾸기">⇅ 순서</button><button type="button" class="ol-ordb' + (EN ? ' on' : '') + '" data-olen="t" title="신문 이름(제호)을 영어로">' + (EN ? 'Aa 영어 제호' : '가 한글 제호') + '</button><button type="button" class="ol-ordb' + (ST.pb ? ' on' : '') + '" data-olpb="t">🏅 적중판</button>' + bookBtn + '</div>'
       + bookPanel(d, list) + (ST.pb ? predBoard(d) : '')
       + (ST.ord ? '<div class="ol-ord"><b>신문사 순서</b><small>끌어서 옮기거나 ◀ ▶ 로 바꿔요 · 저장돼요</small><div class="l">' + ORD.map(function (o, i) { return '<span data-oldrag="' + o.k + '"><em>' + (i + 1) + '</em>' + o.ico + ' ' + esc(outName(o, d)) + '<button type="button" data-olmv="' + o.k + ':-1"' + (i ? '' : ' disabled') + ' title="앞으로">◀</button><button type="button" data-olmv="' + o.k + ':1"' + (i < ORD.length - 1 ? '' : ' disabled') + ' title="뒤로">▶</button></span>'; }).join('') + '</div><button type="button" data-olord="reset">기본 순서</button><button type="button" data-olord="t" class="ok">완료</button></div>' : '');
-    var row = '<div class="ol-row">' + ORD.map(function (o) { var on = pf.sub[o.k]; return '<div data-oldrag="' + o.k + '" class="ol-card ol-c-' + o.k + (o.k === pf.cur && pf.mode === 'one' ? ' cur' : '') + (on ? '' : ' off') + '" data-olpick="' + o.k + '" role="button" tabindex="0"><div class="nm"><i>' + o.ico + '</i><b class="t">' + esc(outName(o, d)) + '</b>' + (pf.star === o.k ? '<u title="대표 신문">★</u>' : '') + (extra(f) ? '<s class="ol-xb">호외</s>' : '') + '</div><div class="hl">' + esc(headline(f, o.k)) + '</div><div class="ft"><span>' + esc(o.tone) + (o.sp ? ' · ' + '🌶'.repeat(o.sp) : '') + '</span><button type="button" data-olsub="' + o.k + '" title="' + (on ? '구독 끄기' : '구독하기') + '">' + (on ? '✓' : '+') + '</button><button type="button" data-olstar="' + o.k + '" title="대표 매체로">★</button></div></div>'; }).join('') + '</div>';
+    var row = pm?'':'<div class="ol-row">' + ORD.map(function (o) { var on = pf.sub[o.k]; return '<div data-oldrag="' + o.k + '" class="ol-card ol-c-' + o.k + (o.k === pf.cur && pf.mode === 'one' ? ' cur' : '') + (on ? '' : ' off') + '" data-olpick="' + o.k + '" role="button" tabindex="0"><div class="nm"><i>' + o.ico + '</i><b class="t">' + esc(outName(o, d)) + '</b>' + (pf.star === o.k ? '<u title="대표 신문">★</u>' : '') + (extra(f) ? '<s class="ol-xb">호외</s>' : '') + '</div><div class="hl">' + esc(headline(f, o.k)) + '</div><div class="ft"><span>' + esc(o.tone) + (o.sp ? ' · ' + '🌶'.repeat(o.sp) : '') + '</span><button type="button" data-olsub="' + o.k + '" title="' + (on ? '구독 끄기' : '구독하기') + '">' + (on ? '✓' : '+') + '</button><button type="button" data-olstar="' + o.k + '" title="대표 매체로">★</button></div></div>'; }).join('') + '</div>';
     var body;
-    ST.read = pf.mode === 'one' && pf.cur !== 'board';
+    ST.read = pf.mode==='one'&&pf.cur!=='board';
     if (pf.mode === 'rack') {
       body = kioskV2(f, d, subs, list);
     } else {
       var kk = pf.cur + '|' + (ST.fz ? 'z' + ST.fz.date : ST.idx); if (ST.key !== kk) { ST.key = kk; ST.sp = 0; ST.leaf = 0; }
-      if (pf.cur === 'board') { ST.nsp = 1; ST.sp = 0; v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + '">' + head + (pm ? '' : row) + boardBody(f) + '</div>'; if (!pm) storyTools(v,true); addFolio(v,d,f,'board',pm); var T0 = ((window.YG || {}).mods || {}).oltoon; if (T0 && T0.paint) T0.paint(); return; }
+      if (pf.cur === 'board') { ST.nsp = 1; ST.sp = 0; v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + '">' + head + (pm ? '' : row) + boardBody(f) + '</div>'; if(!pm)storyTools(v,true); addFolio(v,d,f,'board',pm); Y.mods?.oltoon?.paint?.(); return; }
       body = readPaper(f, d, pm);
     }
-    v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + (ST.read ? ' jg-v' : '') + '">' + head + (pm ? '' : row) + body + '</div>';
-    if (pm) { var wb = v.closest('.pp-box-ov'); if (wb) wb.classList.toggle('ol-wide2', !!(ST.read && ST.pair)); }   // pair-pop-v1 (jacob 12-22 '여기도 2면씩보이게')
-    if (!pm) storyTools(v, pf.mode === 'one');
+    // Compare the actual header markup so corrections and changed subscriptions win.
+    const shell=head+row, root=v.firstElementChild;
+    const tabs=paging&&ST.read&&!ST.book&&!ST.ord&&!ST.pb&&root?._head===shell&&root.querySelector(':scope > .jg-tabs');
+    if(tabs){
+      const end=root.querySelector(':scope > .ol-options');
+      for(let n=tabs;n;){
+        const next=n.nextSibling;
+        if(n!==end)n.remove();
+        n=next;
+      }
+      if(end)end.insertAdjacentHTML('beforebegin',body);
+      else root.insertAdjacentHTML('beforeend',body);
+    } else {
+      v.innerHTML='<div class="ol-view'+(pm?' ol-pmode':'')+(ST.read?' jg-v':'')+'">'+shell+body+'</div>';
+      if(ST.read)v.firstElementChild._head=shell;
+      if(!pm)storyTools(v,pf.mode==='one');
+    }
+    if(pm)v.closest('.pp-box-ov')?.classList.toggle('ol-wide2',!!(ST.read&&ST.pair));
     if (pf.mode === 'one') addFolio(v,d,f,pf.cur,pm);
   }
-  // Only the reader inside the current issue. Keep controls and their handlers
-  // alive across outlet changes, and restore the original order for the rack.
   function storyTools(v, one) {
     var page = v.closest('.ch6-pp.olp'), story = page && page.closest('#view-story');
     if (!story) return;
     var bar = story.querySelector('.ch6-bar'), ai = story.querySelector('#ch6AiBox');
     if (!bar) return;
     var placed = v.querySelector('.ol-options');
-    if (one == null) one = !!placed;  // renderStand may reuse the newspaper inside a new story view
+    if (one == null) one = !!placed;
     if (one) page.after(bar); else page.before(bar);
     if (ai) bar.after(ai);
     page.classList.toggle('ol-reading', one);
@@ -1252,7 +1271,6 @@ var LS = 'yagobi.outlets';
     var tools = document.createElement('div');
     tools.className = 'ol-vhead ol-options';
     head.querySelectorAll('.ol-ordb').forEach(function (btn) { tools.appendChild(btn); });
-    // The options own the order, prediction and scrapbook panels between head and row.
     var panels = [];
     for (var panel = head.nextElementSibling; panel && panel !== row; panel = panel.nextElementSibling) panels.push(panel);
     head.parentNode.append(tools, ...panels);
@@ -1273,7 +1291,10 @@ var LS = 'yagobi.outlets';
     };
     if (!old) page.before(notice);
   }
-  function rerender() { var d = Y.data && Y.data(), pm = ST === STP, v = pm ? HOST.paper : document.getElementById('view-stand'); if (d && v && v.isConnected) render(d, v, pm ? 'paper' : ''); }
+  function rerender(paging) {
+    const d=Y.data?.(),pm=ST===STP,v=pm?HOST.paper:document.getElementById('view-stand');
+    if(d&&v?.isConnected)render(d,v,pm?'paper':'',paging);
+  }
   document.addEventListener('click', function click(e) {
     var t = e.target, entry = t && t.closest && t.closest('[data-ol4]');
     if (entry) { e.preventDefault(); comicDesk().open(entry); return; }
@@ -1294,7 +1315,7 @@ var LS = 'yagobi.outlets';
       var ov = b.closest('.pp-ov'); if (ov) ov.remove();
       var stand = document.getElementById('view-stand');
       if (stand) stand._ols = null;
-      if (Y.state) { Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.stand = true; }
+      if (Y.state) { Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.stand = Y.state.dirty.story = true; }   // the paper room may live in the story view
       goTab('stand'); return;
     }
     if ((b = t.closest('[data-olpb]'))) { ST.pb = !ST.pb; rerender(); return; }

@@ -13,4 +13,13 @@ assert.deepEqual(run([['S1', 'ST', 63]], [['A10', 63]]), want, 'same minute');
 assert.deepEqual(run([['S1', 'ST', 64], ['S2', 'AML', 64]], [['A10', 63], ['A9', 63]]), want, 'a minute apart');
 assert.deepEqual(run([['S1', 'DC', 60], ['S2', 'ST', 61]], [['A10', 62], ['A8', 59]]), want, 'other places');
 assert.deepEqual(run([['S1', 'ST', 50, 79], ['S2', 'ST', 80]], [['A10', 50]]), want, 'a sub who went off again');
+// yn-xi-v2: no change minutes at all (nobody followed the match), only the minutes played
+function bare(rows, end) { const html = end.map(n => '<div class="mx-p" style="left:1%" data-pid="' + n + '">').join('');
+  const f = new Function('readPitch', 'sur', 'Y', 'menOf', 'faceOf', 'ko', 'num', 'esc', 'colCtx', s.slice(a, b) + 'return ynPitch;')(() => html, x => x, { cleanName: x => x }, () => rows.map(r => ({ name: r.n })), () => '', x => x, x => x, x => x, () => ({}));
+  return [...f({ rows }).matchAll(/data-pid="([^"]+)"/g)].map(m => m[1]).sort(); }
+const R = (off, on) => start.map(m => ({ n: m.name, pos: m.pos, m: off[m.name] || 90 })).concat(on.map(x => ({ n: x[0], pos: x[1], m: x[2] })));
+assert.deepEqual(bare(R({}, []), want), want, 'no change');
+assert.deepEqual(bare(R({ A2: 45, A7: 45 }, [['S1', 'DC', 45], ['S2', 'AMR', 45]]), want.filter(n => n !== 'A2' && n !== 'A7').concat('S1', 'S2')), want, 'two at half time');
+assert.deepEqual(bare(R({ A10: 61, A8: 80 }, [['S1', 'ST', 30], ['S2', 'ST', 10]]), want.filter(n => n !== 'A10' && n !== 'A8').concat('S1', 'S2')), want, 'two times');
+assert.deepEqual(bare(R({ A4: 50 }, []), want.filter(n => n !== 'A4')), want.filter(n => n !== 'A4'), 'sent off, nobody came on');
 console.log('PASS paper_xi');

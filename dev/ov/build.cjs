@@ -101,9 +101,9 @@ function generate(s,mini,ref,debug){
     const b=F.get(id).body;
     changes.push([b.start,b.end,'{}']);
   }
-  // Both generated documents use the read-through client. The main-only
-  // IndexedDB implementation cannot be reached from either document.
-  if (F.has('makeRecords') && F.has('recordClient')) {
+  // The overlay document uses the read-through client only. The small window
+  // keeps both: in Yagobi.exe it stands in for the main page (solo-v1).
+  if (!mini && F.has('makeRecords') && F.has('recordClient')) {
     const init=body.find(n=>n.type==='VariableDeclaration' && text(n).startsWith('var records = '));
     assert(init && text(init).endsWith('? recordClient() : makeRecords();'));
     changes.push([init.start,init.end,'var records = recordClient();']);
@@ -176,8 +176,8 @@ function build(dir,check=false,debug){
   if(fs.existsSync(path.join(dir,'mod-feedhost.js'))){
     const step="window.YG._feed=function(d){try{state.mcS=mcTick(d)}catch(e){diagNote('mc '+e)}coachMatchTick(d);try{momentTick(d,!state.mq);state.mq=1}catch(e){diagNote('moment '+e)}try{castTick(d)}catch(e){diagNote('cast '+e)}};\n";
     const names=t=>new Set(block(t).filter(decl).map(n=>n.id.name)),lean=files['mod-ovlean.js'].replace(/^.*\n/,''),had=names(lean);
-    const wins='if (isOverlay || isMini) return;\n    var worn';
-    const cast='if (isOverlay || isMini || !m';   // laliga-cast-v1
+    const wins='if (isHelper) return;\n    var worn';
+    const cast='if (isHelper || !m';   // laliga-cast-v1
     if(src.split(wins).length!==2||src.split(cast).length!==2)throw Error('feed: momentTick or castTick changed');
     const own=src.replace(wins,'var worn').replace(cast,'if (!m'),at=own.lastIndexOf('})();');
     const full=generate(own.slice(0,at)+step+own.slice(at),false,ref).out;

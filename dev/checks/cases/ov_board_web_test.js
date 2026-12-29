@@ -19,27 +19,40 @@ async function checklist() {
   assert.equal(x.cfg().ui.thin,false);
   assert.equal(pcs().board.on,true);
   assert.deepEqual(pcs().info,cfg.pieces.info);
-  assert.match(x.html(),/정보판 \(가운데 위\)/);
-  assert.match(x.html(),/경기 기록 \(오른쪽 위\)/);
-  x.click('d','info');
+  // The map replaced the parenthesized positions. Board above centre, records atop chat by default.
+  assert.match(x.html(),/data-ovkm="board"[^>]*style="left:33%;top:4%;width:34%;height:15%"><span>정보판<small>12초/);
+  assert.match(x.html(),/data-ovkm="info"[^>]*style="left:75%;top:44%;width:23%;height:7%"><span>경기 기록<\/span>/);
+  assert.match(x.html(),/data-ovkrec="info" data-v="chat" class="on" aria-pressed="true"/);
+  const apart = await fixture({storage:new Map([...imported,['yagobi.fanchat','{"rec":false}']]), cfg:{...cfg,pieces:{...cfg.pieces,info:{...cfg.pieces.info,on:true}}}});
+  assert.match(apart.html(),/data-ovkm="info"[^>]*style="left:73%;top:14%;width:25%;height:21%"><span>경기 기록<\/span>/);
   assert.doesNotMatch(x.html(),/data-ovkboard/);
-  x.click('d','board');
-  assert.match(x.html(),/data-ovkboard="gsq" data-v="1" class="on"/);
-  x.click('board','gstrip','1');
+  x.click('fold','1');
+  assert.match(x.html(),/data-ovkboard="gsq" data-v="0" role="checkbox" aria-checked="true"/);
   x.click('board','gsq','0');
   x.click('k','board');
   await x.advance();
-  assert.deepEqual(pcs().board,{on:false,gstrip:true,gsq:false});
+  assert.deepEqual(pcs().board,{on:false,gsq:false});
   assert.deepEqual(pcs().info,cfg.pieces.info);
+  assert.match(x.html(),/data-ovkboard="gsq" data-v="1" role="checkbox" aria-checked="false"/);
   x.click('d','cap');
-  assert.match(x.html(),/data-ovkwhere="board" class="on"/);
-  for (const where of ['chat','solo','board','chat']) {
-    x.click('where',where);
+  assert.match(x.html(),/data-ovkcap="board" class="on"/);
+  // Keep the independent FM and web caption choices. Web chat is a stage preference.
+  for (const where of ['solo','one','board','solo']) {
+    x.click('cap',where);
     await x.advance();
     assert.deepEqual(pcs().cap,{ ...cfg.pieces.cap, where });
     assert.equal(pcs().board.on,false);
-    assert.equal(Array.from(x.html().matchAll(/data-ovkwhere="\w+" class="on"/g)).length,1);
-    assert(x.html().includes('data-ovkwhere="'+where+'" class="on"'));
+    assert.equal(Array.from(x.html().matchAll(/data-ovkcap="\w+" class="on"/g)).length,1);
+    assert(x.html().includes('data-ovkcap="'+where+'" class="on"'));
+  }
+  x.click('mode','web'); await x.advance();
+  for(const where of ['chat','solo','board','chat']){
+    x.click('cap',where); await x.advance();
+    assert.equal(x.storage.get('yagobi.stage.cap'),where==='solo'?undefined:where);
+    assert.equal(pcs().cap.extra,11);
+    assert.equal(pcs().board.on,false);
+    assert.equal(Array.from(x.html().matchAll(/data-ovkcap="\w+" class="on"/g)).length,1);
+    assert(x.html().includes('data-ovkcap="'+where+'" class="on"'));
   }
   const saved = await fixture({legacy:{gslive:true}, storage:x.storage, cfg:x.cfg()});
   assert.equal(saved.posts.length,0);
@@ -117,16 +130,16 @@ function relay() {
   const handlers = {}, timers = new Map(), store = new Map();
   const m = { date:'2026-09-01', home:'Home', away:'Away', live:true }, mid = [m.date,m.home,m.away].join('|');
   const localStorage = { getItem:k=>store.get(k) || null, setItem(k,v){store.set(k,v);}, removeItem(k){store.delete(k);} };
-  const list = { appendChild(el) { assert(!card); card=el; el.parentNode=list; } };
+  const list = { insertBefore(el) { assert(!card); card=el; el.parentNode=list; } };
   const host = {querySelector:k=>k==='.ovf-list'?list:null};
   const listen = (k,fn) => {handlers[k]=fn;};
   const line = {style:{},clientHeight:18};
   const document = {hidden:false,addEventListener:listen,head:{appendChild(){}},
-    createElement:()=>({lastElementChild:{lastElementChild:{firstElementChild:line}},
+    createElement:()=>({classList:{contains:()=>false},lastElementChild:{lastElementChild:{firstElementChild:line}},
       remove(){if(card===this)card=null;},animate(){return {cancel(){}};}})};
   const Y = {mods:{},loadJson:()=>feed,coachAv:()=>'<span class="co-av co-def"></span>'};
   const ctx = {window:{YG:Y,addEventListener:listen},Y,document,localStorage,S:{on:true},
-    matchKey:()=>mid,hasWord:w=>words.includes(w),liveMatchOf:()=>m,ntSpoilHolding:()=>false,minuteLabel:()=>'61′',
+    matchKey:()=>mid,hasWord:w=>words.includes(w),liveMatchOf:()=>m,HOLD:{ms:null,on:false},ovTime:(_,def)=>def, ntSpoilHolding:()=>false,minuteShown:()=>"61",minuteLabel:()=>'61′',
     Date:class extends Date{static now(){return now;}},
     setTimeout(fn,delay){timers.set(++serial,{at:now+delay,fn});return serial;},clearTimeout:id=>timers.delete(id)};
   vm.createContext(ctx);
@@ -134,7 +147,9 @@ function relay() {
   assert.match(push,/if \(!hasWord\('capchat'\)\) collectCaption/);
   const start = push.indexOf('var CAP ='), end = push.indexOf('function cancelGoal(',start);
   assert(start >= 0 && end > start);
-  vm.runInContext(push.slice(start,end),ctx);
+  const plain = push.indexOf('  function pnPlain(');
+  assert(plain>=0);
+  vm.runInContext(push.slice(plain,push.indexOf('\n  }',plain)+4)+'\n'+push.slice(start,end),ctx);
   const chat = source('mod-chatcaption.js');
   vm.runInContext(chat,ctx);
   Y.mods.chatcaption.sync(host,mid);
@@ -154,13 +169,14 @@ function relay() {
     now += ms;
     for (const [id,t] of timers) if (t.at <= now) {timers.delete(id);t.fn();}
   }
-  feed = {id:mid,at:now,ev:{text:'<plain text>'}};
-  for (const place of ['board','chat','solo','chat']) assert.equal(beat(place),feed.ev.text);
-  assert(!card.innerHTML.includes('<plain text>'));
-  assert(card.innerHTML.includes('비</span>'));
+  feed = {id:mid,at:now,ev:{text:'<b>plain text</b>'}};
+  for (const place of ['board','chat','solo','chat']) assert.equal(beat(place),'plain text');
+  assert(!card.innerHTML.includes('<b>plain text</b>'));
+  assert(!card.innerHTML.includes('co-def') && card.innerHTML.includes('비서'));
   advance(100);
   feed = {id:mid,at:now,ev:{text:'주의',k:'injury',player:'A',tone:'r'}};
-  assert.equal(beat(),'주의');
+  assert.equal(beat(),'plain text');
+  advance(1200);assert.equal(beat(),'주의');
   assert(card.className.includes('urgent'));
   advance(100);
   feed = {id:mid,at:now,ev:{text:'새 소식'}};
