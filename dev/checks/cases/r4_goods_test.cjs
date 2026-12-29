@@ -190,7 +190,7 @@ async function hearing(owned) {
     console.log('PASS distinct coach lines',owned.length,'and goal pack');
   },{timeout:45000});
 }
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.YG_CHROME,chromiumSandbox:true,
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.YG_CHROME,chromiumSandbox:process.getuid?.()!==0,
   args:['--noerrdialogs','--disable-gpu','--disable-crashpad-for-testing','--disable-breakpad','--disable-crash-reporter',
     '--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
 let tones;try{tones=await main(browser);}finally{await browser.close();}await hearing(tones);})().catch(e=>{console.error(e);process.exitCode=1;});
