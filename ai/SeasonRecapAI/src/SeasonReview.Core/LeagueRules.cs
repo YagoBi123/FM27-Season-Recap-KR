@@ -52,22 +52,6 @@ namespace SeasonReview
             return rule;
         }
 
-        // As in LiveHub, an early down mark may be just the first club already relegated.
-        // Once the full schedule has been played, do not add guessed relegations to official ones.
-        internal static bool FinalZones(SeasonData d) => d.TeamZones.Count > 0 && d.Standings.Count > 1
-            && d.Standings.All(r => (r.Record?.Played ?? 0) >= 2 * (d.Standings.Count - 1));
-
-        internal static string TableZone(SeasonData d, string team, int? rank, bool finalZones, out bool guessed)
-        {
-            guessed = false;
-            if (team != null && d.TeamZones.TryGetValue(team, out var official)) return official;
-            if (rank is not int place) return null;
-            var zone = Zone(d.Division, d.Standings.Count, place);
-            if (finalZones && zone == "down") return null;
-            guessed = zone != null;
-            return zone;
-        }
-
         /// <summary>The zone of a place (champion, europe, up, playoff, down) by the usual rules, or null.</summary>
         public static string Zone(string division, int teams, int position)
         {

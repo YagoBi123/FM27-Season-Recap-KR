@@ -13,9 +13,7 @@ def solid_png(rgb, n=16):   # a plain one-colour crest, /img/club/c-RRGGBB (opp-
     import struct
     raw = b''.join(b'\x00' + bytes(rgb) * n for _ in range(n)); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
     return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
-# Opt-in case runner. Only an ephemeral listener may use its synthetic art.
-CASE = os.environ.get('YAGOBI_CASE_NONCE') if PORT == 0 else None
-IMG = {k: (solid_png((66, 110, 168)) if CASE else open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read()) for k in ('logo', 'face', 'cup')}
+IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
     try: return json.load(open(CTL))
@@ -61,9 +59,6 @@ def match(c):
             'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
             'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
-    if CASE and c.get('comp'): r['comp'] = c['comp']
-    if CASE and c.get('run'): r['gcRun'] = c['run']
-    if CASE and mn >= 93 and c.get('whistle'): r['period'] = 'FullTime'
     if c.get('period'): r['period'] = c['period']   # pp-sub tests: FM's period text (FirstHalf · SecondHalf · HalfTime …)
     if c.get('bench'):   # ctl 'bench' (desk8-v1 ⑥): FM's bench list during play — men 11+ of the squad, fresh legs
         r['hBench'] = [{'name': n, 'cond': 97 - i * 3} for i, n in enumerate(BASE_SQ[11:18]) if not any(p['name'] == n for p in men)]
@@ -91,9 +86,6 @@ class H(http.server.SimpleHTTPRequestHandler):
         # Opt-in loopback contract for the old and new main-window producers.
         if p == '/api/infm' and c.get('infmWord') in ('board', 'info'):
             return self.j(dict(on=True, words=[c['infmWord'], 'cap']))
-        if CASE and p.startswith('/pt-') and p.endswith('.webp') and not os.path.isfile(os.path.join(LIVE, p[1:])):
-            return self.raw(IMG['logo'], 'image/png')  # art is omitted from the source bundle
-        if CASE and p == '/__case': return self.j({'nonce': CASE, 'pid': os.getpid()})
         if p == '/api/version':
             v = {'version': self.ver(c), 'report': True, 'fv': self.fv(c)}
             if 'flags' in c: v['flags'] = dict({'n': int(time.time() * 5), 'p': 1, 'o': 0}, **c['flags'])   # pp-sub-v1 tests: FM's fast flags (p 0 = paused while 'playing' still says True)
@@ -114,7 +106,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': t < 92, 'done': t >= 92, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
                 gf, ga = c['res']
-                d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': (c.get('comp') if CASE else None) or '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
+                d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
                                 'res': 'W' if gf > ga else 'L' if gf < ga else 'D', 'gf': gf, 'ga': ga, 'logo': 5}] + d['recent']
                 lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
                 d['lastMatch'] = lm
@@ -180,13 +172,4 @@ class H(http.server.SimpleHTTPRequestHandler):
     def j(self, o): self.raw(json.dumps(o, ensure_ascii=False).encode(), 'application/json')
     def raw(self, b, t):
         self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
-with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H) as server:
-    if CASE:
-        import threading
-        # If the parent is killed even without a finally block, the pipe closes.
-        def parent_done():
-            try: sys.stdin.buffer.read()
-            finally: server.shutdown()
-        threading.Thread(target=parent_done, daemon=True).start()
-        print(server.server_port, flush=True)
-    server.serve_forever()
+http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

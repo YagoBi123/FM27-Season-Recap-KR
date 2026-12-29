@@ -534,7 +534,7 @@
   function tierOf(w) { var f = FC && FC.fans[w.nick]; if (!f) return null; if (C && C.top === w.nick) return ['👑', '회장', 'king']; if (f.don >= 100000) return ['💜', '열혈팬', 'hot']; if (f.don >= 10000) return ['💚', '팬클럽', 'club']; return null; }
   function newChat(d, m, mh, again) {
     var us = mh ? m.home : m.away, opp = mh ? m.away : m.home;
-    var ctx = { cs: shortName(Y.myTeamName ? Y.myTeamName(d) : d.club) || shortName(us) || '우리', os: shortName(opp) || '상대', y0: 0, fk: fcKeyOf(d), club: d.club || '' };   // wallet-v3: the save this match belongs to
+    var ctx = { cs: shortName(Y.myTeamName ? Y.myTeamName(d) : d.club) || shortName(us) || '우리', os: shortName(opp) || '상대', of: opp || '', y0: 0, fk: fcKeyOf(d), club: d.club || '' };   // wallet-v3: the save this match belongs to
     var cs = (d.careerSeasons || []).map(function (s) { return parseInt(String(s.season || s.year || s.name || '').slice(0, 4), 10); }).filter(function (x) { return x > 1900; });
     var yNow = parseInt(String(d.gameDate || d.season || '2027').slice(0, 4), 10) || 2027;
     ctx.y0 = Math.min.apply(null, cs.length ? cs.concat([yNow - rint(8, 30)]) : [yNow - rint(8, 30)]); ctx.yy = yNow - ctx.y0;
@@ -1785,40 +1785,15 @@
     } catch (e) { }
   }
   Y.fcGenFixPay = genFixPay;
-  // Match a person before abbreviating. A promise only stores the surname, even if we have an ID here.
-  Y.fcGoalMan = function (S, who, promise) {
-    var men = S?.men || [], squad = Y.state?.data?.squad || [];
-    var label = typeof who === 'string', name = label ? who : who?.name, id = String(who?.id ?? '');
-    var matches = id ? men.filter(m => m && String(m.id ?? '') === id) : [];
-    if (!matches.length) {
-      if (!name) return null;
-      matches = men.filter(m => m && (m.name === name || label && last(m.name) === name));
-      if (id && String(matches[0]?.id ?? '')) return null; // conflicting IDs
-    }
-    var p = matches[0];
-    if (matches.length !== 1 || !p.name || p._gone) return null;
-    if (promise || label && name === last(p.name)) {
-      var short = last(p.name), same = x => x && last(x.name) === short;
-      if (!short || promise && (p.on > 0 || last(name) !== short) || men.filter(same).length > 1 || squad.filter(same).length > 1) return null;
-    }
-    var ps = ''; try { ps = (Y.mcBitPos && Y.mcBitPos(p)) || ''; } catch (e) { }
-    ps = ps || p._ps || p.pos;
-    if (!ps) {
-      var uid = String(p.id ?? ''), rows = uid ? squad.filter(x => x && String(x.id ?? '') === uid) : [];
-      if (!rows.length) {
-        rows = squad.filter(x => x && x.name === p.name);
-        if (uid && String(rows[0]?.id ?? '') || men.filter(m => m && m.name === p.name).length > 1) return null;
-      }
-      if (rows.length > 1) return null;
-      ps = rows[0]?.pos;
-    }
-    if (!ps) return p === men[0] ? 0 : 2;   // bare team sheet
+  // bet-man-v1 (PC 12-28: 'Donnarumma 골이면 🪙'): whose goal a fan may promise. 0 the keeper, 1 a defender, 2 a midfielder or forward (or a place nobody knows)
+  Y.fcGoalMan = function (S, name) {
+    var men = (S && S.men) || [], ix = -1; men.some(function (m, i) { return m && m.name && last(m.name) === name && !m._gone && (ix = i, true); }); if (ix < 0) return 2;
+    var p = men[ix], ps = ''; try { ps = (Y.mcBitPos && Y.mcBitPos(p)) || ''; } catch (e) { }
+    if (!ps) { ps = String(p._ps || p.pos || ''); if (!ps) { var q = ((Y.state.data || {}).squad || []).filter(function (x) { return x && x.name === p.name; })[0]; ps = String((q && q.pos) || ''); } }
+    if (!ps) return ix ? 2 : 0;   // the first name on the sheet is the keeper
     return /GK|골키퍼/i.test(ps) ? 0 : /^(SW|CB|[LR]W?B|D ?\(|D[CLR]?$|D\/|WB)|수비수|풀백|센터백/i.test(ps) ? 1 : 2;
   };
-  function goalMan(s) {
-    var ok = s.men.slice(0, 11).filter(p => p && p.name && Y.fcGoalMan(s, p, true) === 2);
-    return ok.length ? last(rnd(ok).name) : '';
-  }
+  function goalMan(s) { var xi = s.men.slice(0, 11), ok = xi.filter(function (p) { return p && p.name && Y.fcGoalMan(s, last(p.name)) === 2; }); return last(rnd(ok.length ? ok : xi).name); }
   // The GOAL band owns cancellations. A later goal may have the very same score.
   // Persist a separate generation per side + ordinal with the room, not the queue.
   function startGoal(ours, n) {
@@ -2051,7 +2026,7 @@
     var liveSo = /pen|shoot|승부|^PK$/i.test(String(m.period || '')) && !/^penalty[ _-]?(awarded|taken|saved|missed|scored|kick|goal)$/i.test(String(m.period || '')) || (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && /^[78]$/.test(i.type); });
     var oldPlay = !!(C && C.id === id && !m.done && ((C.so && !liveSo && rpMin < 120) || (C.tickAt && Date.now() - C.tickAt > 600000)));
     if (oldPlay) { try { fcLog('room-stale-v1: earlier play of ' + id + ' (so ' + !!C.so + ', idle ' + Math.round((Date.now() - (C.tickAt || 0)) / 1000) + ' s) → new room'); } catch (e) { } C = null; }
-    if (!C || C.id !== id || (C.over && !m.done && !FULL.test(m.period) && (!C.so || rpMin < 80) && (rpMin > 0 || /^0+:/.test(m.time)) && ((rpPaid() && rpMin < 80) || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid() && rpMin < 80, R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; if (R && !m.done && ((R.so && !liveSo) || (oldPlay && Date.now() - (R.at || 0) > 600000))) R = null;   /* room-stale-v1 */ C = newChat(d, m, mh, !!R); C.id = id; try { var aT = +(localStorage.getItem('yagobi.fcalt') || 0); if (!R && aT < 3 && cfg().ov) { localStorage.setItem('yagobi.fcalt', String(aT + 1)); sys('mod', '💡 게임 화면 위 채팅은 맨 윗줄을 잡고 끌면 옮겨져요', { raw: 1 }, 6000); } } catch (e) { }   /* qa522b-v1 */ try { if (FC) { if (rep) FC.rep = { id: id, at: Date.now() }; else if (FC.rep && FC.rep.id !== id) delete FC.rep; fcSave(true); } } catch (e) { }   /* replay-v2 */ if (rep) { C.rep = 1; try { var Yr = window.YG; if (Yr && Yr.onNote && !(FC && FC.repSaid === id)) { Yr.onNote('🔁', '다시 하는 경기예요', '세이브를 되돌리기 전에 이미 한 번 한 경기라, 팬 채팅 ' + CUR.name + '·구독자·업적은 처음 받은 그대로예요. 이번 경기로 더 쌓이지 않아요.', ''); if (FC) { FC.repSaid = id; fcSave(true); } } } catch (e) { } }   /* replay-v1; rep-say-v1 (jacob 12-08 '이건 무슨말이지': a cut-off line inside the live chat) → one plain line in 알림함 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = memBuild(); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } try { if (!R && !C.rep) regKick(d, m, mh); } catch (e) { } try { if (!C.rep && FC && FC.part && FC.part.id === id && !(R && R.donSum >= FC.part.don)) C.donSum = FC.part.don; } catch (e) { }   /* edge-v1: gifts already paid for this match count once */ if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', QUIET ? '🎯 승부 예측이 열렸어요 · 10분까지 · <button type="button" class="fc-plink" data-fctab="don">매치센터 › 채팅 › 🎯 예측</button>' : '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
+    if (!C || C.id !== id || (C.over && !m.done && !FULL.test(m.period) && (!C.so || rpMin < 80) && (rpMin > 0 || /^0+:/.test(m.time)) && ((rpPaid() && rpMin < 80) || (C.snap && rpMin < (C.snap.min || 0) - 5)))) { var rep = !m.done && rpPaid() && rpMin < 80, R = stLoad(id); if (R && R.over && !m.done && (rep || rpMin < 85)) R = null; if (R && !m.done && ((R.so && !liveSo) || (oldPlay && Date.now() - (R.at || 0) > 600000))) R = null;   /* room-stale-v1 */ C = newChat(d, m, mh, !!R); C.id = id; try { var aT = +(localStorage.getItem('yagobi.fcalt') || 0); if (!R && aT < 3 && cfg().ov) { localStorage.setItem('yagobi.fcalt', String(aT + 1)); sys('mod', '💡 게임 화면 위 채팅은 맨 윗줄을 잡고 끌면 옮겨져요', { raw: 1 }, 6000); } } catch (e) { }   /* qa522b-v1 */ try { if (FC) { if (rep) FC.rep = { id: id, at: Date.now() }; else if (FC.rep && FC.rep.id !== id) delete FC.rep; fcSave(true); } } catch (e) { }   /* replay-v2 */ if (rep) { C.rep = 1; try { var Yr = window.YG; if (Yr && Yr.onNote && !(FC && FC.repSaid === id)) { Yr.onNote('🔁', '다시 하는 경기예요', '세이브를 되돌리기 전에 이미 한 번 한 경기라, 팬 채팅 ' + CUR.name + '·구독자·업적은 처음 받은 그대로예요. 이번 경기로 더 쌓이지 않아요.', ''); if (FC) { FC.repSaid = id; fcSave(true); } } } catch (e) { } }   /* replay-v1; rep-say-v1 (jacob 12-08 '이건 무슨말이지': a cut-off line inside the live chat) → one plain line in 알림함 */ try { C.e0 = shop() ? shop().earned : 0; } catch (e) { } C.startAt = C.startAt || Date.now(); try { C.mem = lgSay().concat(memBuild()); C.memAt = Date.now() + rint(40000, 90000); } catch (e) { } try { if (!R && !C.rep) regKick(d, m, mh); } catch (e) { } try { if (!C.rep && FC && FC.part && FC.part.id === id && !(R && R.donSum >= FC.part.don)) C.donSum = FC.part.don; } catch (e) { }   /* edge-v1: gifts already paid for this match count once */ if (R) stApply(R); if (!C.econ) { try { C.econ = econCalc(d, m); } catch (e) { } } aiAsk(d, m, mh); try { predRefund(); var p0 = predInfo(); if (p0 && !p0.fr && !R && !C.rep && (C.prev ? 0 : 1) && predOpen()) sys('mod', QUIET ? '🎯 승부 예측이 열렸어요 · 10분까지 · <button type="button" class="fc-plink" data-fctab="don">매치센터 › 채팅 › 🎯 예측</button>' : '🎯 승부 예측이 열렸어요! 10분까지 · <button type="button" class="fc-plink" data-fctab="don">Y코인 탭에서 걸기</button>', { raw: 1 }, 2500); } catch (e) { } }
     if (C.restored && !TIMER && (!C.over || C.waitPk || (C.prev && C.prev.bf && C.prev.bf.wait) || (C.post && C.post.left && Date.now() - C.overAt < 60000) || celOn(Date.now()))) ensureTimer();
     aiLoad(d); C.tickAt = Date.now(); C.lost = 0;   /* edge-v1: FM answers with a live match */
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
@@ -5327,6 +5302,12 @@
     C.q.sort(function (a, b) { return a.at - b.at; }); var room = C; setTimeout(function () { try { if (C === room) momVote(C.snap || sn); } catch (e) { Y.diag('fanchat', e); } }, 22000);
   }
   // 🧠 단골 팬 기억: lines built only from what this chat really saw (past matches, MOM votes, bets)
+  // lgbook-v1: a regular may bring up the opponent's league story, once a match. The main window left the line on match day (careerKey
+  //   'lgline', mod-lgbook keep()); the chat window never loads the league book.
+  function lgSay() {
+    try { var d = Y.state && Y.state.data, o = d && C.ctx.of && Y.loadJson(Y.careerKey(d, 'lgline'), null); if (o && o.t && o.o === C.ctx.of && o.s === (d.season || '')) return [o.t]; } catch (e) { }
+    return [];
+  }
   function memBuild() {
     var s = shop(); if (!s || !C) return []; var o = C.ctx.os, L = [], lg = s.log || [], ml = s.momLog || [], bl = s.betLog || [];
     var gd0 = String(((Y.state && Y.state.data) || {}).gameDate || '').slice(0, 10), past = function (x) { return !(/^\d{4}-\d\d-\d\d$/.test(gd0) && /^\d{4}-\d\d-\d\d/.test(String(x && x.day || '')) && String(x.day).slice(0, 10) >= gd0); };   // past-only-v1: a chat log line dated today or later (an old save loaded again) is not remembered aloud; the log stays

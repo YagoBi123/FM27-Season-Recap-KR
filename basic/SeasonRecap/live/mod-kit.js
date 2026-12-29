@@ -68,7 +68,7 @@ function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)
   }
 
   // ── ① 출전 가능 경보 → 경기 전 점검표에 더하는 줄 ─────────────────
-  function recs(d) { try { var s = (Y.mcStore ? Y.mcStore(d) : Y.loadJson(Y.careerKey(d, 'matches'), {})) || {}; return Array.isArray(s.list) ? s.list : []; } catch (e) { return []; } }
+  function recs(d) { try { var s = Y.loadJson(Y.careerKey(d, 'matches'), {}) || {}; return Array.isArray(s.list) ? s.list : []; } catch (e) { return []; } }
   function ours(r, ev, d) { return !!ev.home === (r.mineHome != null ? !!r.mineHome : r.home === d.club); }
   function checkExtra(d, sq, nk) {
     nk = nk || function (n) { return n; }; var out = [], nx = (d.next || [])[0]; if (!nx) return out;

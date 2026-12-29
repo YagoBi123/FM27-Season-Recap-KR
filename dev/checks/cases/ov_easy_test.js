@@ -76,7 +76,7 @@ const OV='yagobi.overlay', FC='yagobi.fanchat', CO='yagobi.coach', Z='yagobi.ovz
     }
     await ask('goal','freq');
     assert.deepEqual((await read())[CO],{tone:'calm',freq:'goal'});
-    await poll(); assert.match(requests.at(-1),/^\d+,goal,1,\d+,\d+,3,[\d-]+$/);
+    await poll(); assert.match(requests.at(-1),/^\d+,goal,1,\d+,\d+$/);
     await ask('chatty','freq'); assert.deepEqual(await read(),profile);
     await row('off').click(); await chat.waitFor({state:'hidden'});
     assert.deepEqual((await read())[OV],{...profile[OV],on:false});
@@ -144,25 +144,6 @@ const OV='yagobi.overlay', FC='yagobi.fanchat', CO='yagobi.coach', Z='yagobi.ovz
     await ask('on'); await menu.waitFor(); assert.equal((await read())[FC].ov,true);
     await ask('undo'); await chat.waitFor({state:'hidden'}); assert.deepEqual((await read())[FC],dormant);
     reply.arrange=false; await poll(); assert.equal(await main.evaluate(()=>active),false);
-    // PC 12-29, 2560x1440: chat at the right, the GOAL in the middle. The chat tells FM where it stands, and its menu leaves the GOAL alone.
-    await main.evaluate(()=>{ localStorage.removeItem('yagobi.ovbox'); });
-    await put(FC,{on:true,pp:false}); await put(Z,{chat:1});
-    const goals={'1456x819':0,'1920x1080':0,'2560x1440':0};
-    for (const size of Object.keys(goals)) {
-      const [width,height]=size.split('x').map(Number); await stage.setViewportSize({width,height});
-      await put(OV,{on:true,place:'free',fx:.826,fy:.42});
-      reply.arrange=true; reply.arrangeAt='242-360-516-280'; await poll(); await ask('on'); await menu.waitFor(); await stage.waitForTimeout(60);
-      const hit=await stage.evaluate(()=>{ const m=document.querySelector('#ovEasyMenu').getBoundingClientRect(), c=document.querySelector('#ovEasyChat').getBoundingClientRect();
-        const over=(l,t,r,b)=>Math.max(0,Math.min(m.right,r)-Math.max(m.left,l))*Math.max(0,Math.min(m.bottom,b)-Math.max(m.top,t));
-        return [over(.242*innerWidth,.36*innerHeight,.758*innerWidth,.64*innerHeight),over(c.left,c.top,c.right,c.bottom),m.width*m.height].map(Math.round); });
-      console.log('  menu over GOAL, chat, own size', size, hit.join(' '));
-      if (shot) await stage.screenshot({path:path.join(shot,'pc-'+size+'.png')});
-      await poll();
-      assert.match(requests.at(-1),/^\d+,\w+,1,\d+,\d+,1,\d+-\d+-\d+-\d+$/);
-      assert.ok(hit[0]<200,'GOAL covered '+hit);
-    }
-    reply.arrange=false; delete reply.arrangeAt; await poll();
-    assert.equal(await main.evaluate(()=>localStorage.getItem('yagobi.arrange.at')),null);
     // FM quits while it is open: the chat gets its own window back without a closing word from FM.
     reply.arrange=true; await poll(); assert.equal(await main.evaluate(()=>active),true);
     const was = await main.evaluate(()=>{ window.__now=Date.now; Date.now=()=>__now()+70000; return JSON.parse(localStorage.getItem('yagobi.arrange.web')).at; });

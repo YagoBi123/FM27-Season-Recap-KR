@@ -20,13 +20,6 @@ namespace SeasonReview
         private static List<(long N, string Key, string Json)> _outbox;
         private static string _commands;
         internal static volatile bool Sending;
-        // Where things stand, as parts of the screen: ours for the web menu, those of the web for ours.
-        private static volatile float[] _web;
-        private static volatile string _pieces = "";
-        private static volatile int _inChat;
-        internal static float[] Web => WebReady ? _web : null;
-        internal static bool InChat(string id) => WebReady && (_inChat & (id == "info" ? 1 : id == "pp" ? 2 : 0)) != 0;
-        internal static void TellPieces(string at) { if (at != _pieces) { _pieces = at; InFmPushStore.PollAsked = true; } }
         internal static bool Match
         {
             set
@@ -34,9 +27,6 @@ namespace SeasonReview
                 _match = value;
                 Interlocked.Exchange(ref _webAt, 0);
                 _chat = -1;
-                _inChat = 0;
-                _web = null;
-                _pieces = "";
                 _frequency = null;
                 Error = "";
             }
@@ -100,7 +90,7 @@ namespace SeasonReview
             Sending = false;
         }
 
-        // ?easy=ack,freq,chat,change,focus,records in the chat (1 경기, 2 선수),x-y-w-h.x-y-w-h in thousandths of the screen, or just ?easy=ack after closing.
+        // ?easy=ack,freq,chat,change,focus or just ?easy=ack after closing.
         internal static void ReadPoll(string target)
         {
             long now = Environment.TickCount64;
@@ -111,7 +101,7 @@ namespace SeasonReview
             pos += 5;
             int end = target.IndexOf('&', pos);
             int length = (end < 0 ? target.Length : end) - pos;
-            if (length is < 1 or > 220) return;
+            if (length is < 1 or > 110) return;
             var fields = target.Substring(pos, length).Replace("%2C", ",", StringComparison.OrdinalIgnoreCase).Split(',');
             if (!long.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out long ack)) return;
             lock (Pipe)
@@ -123,13 +113,12 @@ namespace SeasonReview
                     if (_outbox.Count == 0) { _outbox = null; Sending = false; }
                     _commands = null;
                 }
-                if (!InFmCfg.ArrangeUp || fields.Length is not (5 or 7) ||
+                if (!InFmCfg.ArrangeUp || fields.Length != 5 ||
                     fields[1] is not ("unset" or "off" or "goal" or "normal" or "often" or "chatty") ||
                     fields[2] is not ("-1" or "0" or "1") ||
                     !long.TryParse(fields[3], NumberStyles.None, CultureInfo.InvariantCulture, out long change) ||
                     !long.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out long focus)) return;
                 bool changed = !WebReady;
-                _web = fields.Length == 7 ? Places(fields[6]) : null;
                 Interlocked.Exchange(ref _webAt, now);
                 if (!Sending) // avoid painting an older poll over a choice awaiting acknowledgement
                 {
@@ -137,9 +126,6 @@ namespace SeasonReview
                     changed |= _frequency != fields[1] || _chat != chat;
                     _frequency = fields[1];
                     _chat = chat;
-                    int records = chat == 1 && fields.Length == 7 && fields[5] is "1" or "2" or "3" ? fields[5][0] - '0' : 0;
-                    changed |= _inChat != records;
-                    _inChat = records;
                 }
                 if (change > _change) { Interlocked.Exchange(ref _change, change); changed = true; }
                 if (focus > _focus) { Interlocked.Exchange(ref _focus, focus); changed = true; }
@@ -147,27 +133,9 @@ namespace SeasonReview
             }
         }
 
-        private static float[] Places(string text)
-        {
-            if (text.Length == 0) return null;
-            var all = text.Split('.');
-            if (all.Length > 8) return null;
-            var to = new float[4 * all.Length];
-            for (int i = 0; i < all.Length; i++)
-            {
-                var part = all[i].Split('-');
-                if (part.Length != 4) return null;
-                for (int j = 0; j < 4; j++)
-                    if (!int.TryParse(part[j], NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n > 1000) return null;
-                    else to[4 * i + j] = n / 1000f;
-            }
-            return to;
-        }
-
         internal static string PollField(long now)
         {
             string stage = !InFmCfg.ArrangeUp ? "" : _match ? "\"arrangeMatch\":true," : "\"arrangeMatch\":false,";
-            if (stage != "" && _pieces != "") stage += "\"arrangeAt\":\"" + _pieces + "\",";
             if (Recent(now, Interlocked.Read(ref _hostAt))) stage += "\"easyHost\":true,";
             lock (Pipe)
             {

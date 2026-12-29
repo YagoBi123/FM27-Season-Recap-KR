@@ -174,14 +174,6 @@ def main():
     a = ap.parse_args()
     os.makedirs(os.path.join(a.out, 'shots'), exist_ok=True)
     base = json.loads(urllib.request.urlopen(a.url.rstrip('/') + '/api/live', timeout=10).read().decode('utf-8'))
-    # form-last-v1 (12-29): 선수단, 매치센터, 신문은 방금 끝난 경기의 11명을 그린다. 연습 서버가 경기 중이거나 쉬는 중이면 끝난 경기가 없어 빈 화면이 되므로 여기서 만든다.
-    lm = (base.get('liveMatch') or {}).get('match') or {}
-    if not lm.get('hMen'):   # 쉬는 중인 서버에는 경기 자체가 없다
-        lm = {'home': base.get('club'), 'away': '밀월', 'comp': '프리미어 리그', 'date': str(base.get('gameDate') or '')[:10], 'mineHome': True, 'hStats': {'ExpectedGoals': 1.4, 'TotalShots': 12, 'TotalPossession': 57}, 'aStats': {'ExpectedGoals': 0.8, 'TotalShots': 7},
-              'hMen': [{'name': x['name'], 'rating': 7.0} for x in base.get('lineup') or []], 'aMen': [{'name': '상대 %d' % i, 'rating': 6.8} for i in range(1, 12)]}
-    if not base.get('lastMatch') and lm.get('hMen'):
-        base['lastMatch'] = dict(lm, hs='2', live=False, done=True, time='93:00', playing='True', overview='False', hMen=[dict(m, rating=m.get('rating') or 7.0) for m in lm['hMen']], **{'as': '1'})
-        base['recent'] = [{'date': lm.get('date'), 'comp': lm.get('comp'), 'opp': lm.get('away'), 'home': True, 'league': True, 'res': 'W', 'gf': 2, 'ga': 1}] + (base.get('recent') or [])
     json.dump(base, open(os.path.join(a.out, 'base.json'), 'w'))
     fxs = [f for f in FIX if not a.only or f in a.only.split(',')]
     views = [v for v in VIEWS if not a.views or v[0] in a.views.split(',')]

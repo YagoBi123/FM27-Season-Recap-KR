@@ -108,7 +108,7 @@ namespace SeasonReview
                     var name = live.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
                     if (CoverKnown(name)) Goal = name;
                 }
-                if (Position.HasValue && Goal != null && size > 0) Target = GoalRank(Goal, size, Rail);
+                if (Position.HasValue && Goal != null && size > 0) Target = GoalRank(Goal, size);
 
                 // Do not turn a missing date, a partial history or a points deduction
                 // into a fictitious recent result. The string of outcomes earns 3/1/0.
@@ -142,11 +142,9 @@ namespace SeasonReview
                 game.Outcome == 'W' ? 3 : game.Outcome == 'D' ? 1 : 0;
 
             // mod-gx7.js lrTarget. Math.round has half-up semantics for positive ranks.
-            private static int? GoalRank(string goal, int teams, string[] rail)
+            private static int? GoalRank(string goal, int teams)
             {
-                // RankRail validated and ordered these rows. Its first zero-based down index is the last safe rank.
-                int down = Array.IndexOf(rail, "down");
-                int rank = goal.Contains("강등") ? (down >= 0 ? down : teams - 3) :
+                int rank = goal.Contains("강등") ? teams - 2 :
                     goal.Contains("하위") ? (int)Math.Round(teams * .75, MidpointRounding.AwayFromZero) :
                     goal.Contains("중위") || goal.Contains("잔류") ? (int)Math.Round(teams * .55, MidpointRounding.AwayFromZero) :
                     goal.Contains("상위") || goal.Contains("유럽") || goal.Contains("플레이오프") ? 6 :
@@ -161,7 +159,6 @@ namespace SeasonReview
                 if (n < 2 || d.LeagueFromFixtures || n != d.LeagueSize || d.LeaguePosition == null) return none;
                 var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var zones = new string[n];
-                bool finalZones = LeagueRules.FinalZones(d);
                 bool found = false;
                 foreach (var row in d.Standings)
                 {
@@ -176,7 +173,9 @@ namespace SeasonReview
                             (d.Total != null && d.Total.Played != played)) return none;
                         found = true;
                     }
-                    zones[rank - 1] = LeagueRules.TableZone(d, row.Team, rank, finalZones, out _) ?? "";
+                    if (!d.TeamZones.TryGetValue(row.Team, out var zone))
+                        zone = LeagueRules.Zone(d.Division, n, rank);
+                    zones[rank - 1] = zone ?? "";
                 }
                 return found ? zones : none;
             }

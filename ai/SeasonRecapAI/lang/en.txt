@@ -831,7 +831,7 @@ badge.continental.how = Finish in a place that qualifies for a continental compe
 badge.topfour.how = Finish in the top four without winning the title (leagues of 8+ teams). (Bronze)
 badge.underdog.how = How many places above the pre-season media prediction you finish (e.g. predicted 10th, finished 2nd = 8).
 badge.underdog.unit = places
-badge.survivor.how = Predicted to finish in the bottom three, but finish outside the relegation zone. (Silver)
+badge.survivor.how = Predicted to finish in the bottom three, but finish at least three places above the drop zone. (Silver)
 badge.points.how = Total league points.
 badge.points.unit = pts
 badge.goals.how = Total league goals scored.

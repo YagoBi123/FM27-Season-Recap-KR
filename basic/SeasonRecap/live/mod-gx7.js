@@ -559,7 +559,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return last;
     }
     function lrTarget(goal, n, rows) {
-      if (/강등/.test(goal)) return Y.objTarget(goal, n, rows);
+      const down = rows ? rows.findIndex(r => r.zone === 'down') : -1;
+      if (/강등/.test(goal)) return down > 0 ? down : n > 3 ? n - 3 : 0;
       const k = /하위/.test(goal) ? Math.round(n*.75) :
         /중위|중하위|잔류/.test(goal) ? Math.round(n*.55) :
         /플레이오프/.test(goal) ? lrZoneEnd(rows, /^playoff$/) || 6 :

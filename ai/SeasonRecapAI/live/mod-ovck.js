@@ -922,7 +922,6 @@
   // arrange-v1: one press for the pieces inside FM (core), the web pieces (mod-ovstage) and the fan chat (its own window)
   function arranging() { var t = 0; try { t = +localStorage.getItem('yagobi.arrange') || 0; } catch (e) { } return t > 0 && Date.now() - t < 300000; }
   function arrange(v, c, on) {
-    if (on && isOv) close();   // pressed in the list over FM
     try { if (on) localStorage.setItem('yagobi.arrange', String(Date.now())); else localStorage.removeItem('yagobi.arrange'); } catch (e) { }
     // Even with everything switched off the FM tray is the way back in.
     if (canFm()) {
@@ -1244,8 +1243,6 @@
       ovRedraw();
     };
     window.addEventListener('storage', function (e) {
-      // 배치 바꾸기 opens: the list makes room (the mark is written again every minute, that is no new one)
-      if (e.key === 'yagobi.arrange' && e.newValue && !(+e.newValue - e.oldValue < 300000) && S.open) { close(); ovRedraw(); return; }
       if (e.key !== 'yagobi.ovckask' || !e.newValue) return;
       var q;
       try { q = JSON.parse(e.newValue); } catch (er) { return; }

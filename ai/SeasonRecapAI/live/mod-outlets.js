@@ -546,7 +546,6 @@ var LS = 'yagobi.outlets';
     var kid = (f.rows || []).filter(function (x) { var a = age(x.n); return a && a <= 21 && x.r >= 7.3 && (x.m == null || x.m >= 45) && !(f.star && sur(f.star.n) === sur(x.n)); })[0];   // kid-star-v1 (PC 12-22: 'Araki(8.3)… 어린 Araki(21세)의 활약(8.3)도') if (kid) c.kid = { n: sur(kid.n), age: age(kid.n), r: kid.r };
     var sub = (f.rows || []).filter(function (x) { return x.m != null && x.m >= 5 && x.m < 45 && x.r >= 6.8; })[0];   // sub0-v1 (PC 12-22: 'Morita는 교체로 0분을 뛰었다') if (sub) c.sub = { n: sur(sub.n), m: sub.m, r: sub.r };
     if (f.latest && f.pos) { c.table = { pos: f.pos, pts: f.pts, played: f.played || s.played, size: s.size || (d.table || []).length, won: s.won, drawn: s.drawn, lost: s.lost, gf: s.goalsFor, ga: s.goalsAgainst, ppg: s.ppg, pace: s.pace };
-      c.table.safe = Y.objTarget('강등', c.table.size, d.table);
       if (f.pos > 1 && s.leader) { c.table.leader = s.leader; c.table.gap = s.gap; }
       var or = (d.table || []).filter(function (r) { return Y.cleanName(r.team) === Y.cleanName(f.opp); })[0]; if (or) c.oppPos = or.pos; }
     if (f.next && !f.next.past) { var np = (d.table || []).filter(function (r) { return Y.cleanName(r.team) === Y.cleanName(f.next.opp); })[0]; c.next = { opp: f.next.opp, home: !!f.next.home, md: Y.md(f.next.date), pos: np ? np.pos : null }; }

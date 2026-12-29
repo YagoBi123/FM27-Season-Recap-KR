@@ -5,16 +5,6 @@ namespace SeasonReview.Tests
 {
     public class CastSlowTests
     {
-        [Fact] public void SlowFlagOnlyOverridesTheSettingDuringATrial()
-        {
-            Assert.False(CastSlow.Enabled("", trial: false, trialSlow: false));
-            Assert.True(CastSlow.Enabled("1", trial: false, trialSlow: false));
-            Assert.False(CastSlow.Enabled("0", trial: true, trialSlow: false));
-            Assert.True(CastSlow.Enabled("0", trial: true, trialSlow: true));
-            Assert.False(CastSlow.Enabled("0", trial: false, trialSlow: true)); // test over, same file
-            Assert.True(CastSlow.Enabled("1", trial: false, trialSlow: true));
-        }
-
         [Fact] public void GoesDownSoftlyAndComesBackByItself()
         {
             double was = 1, sum = 0; for (int ms = 0; ms <= CastSlow.All + 5000; ms += 10)

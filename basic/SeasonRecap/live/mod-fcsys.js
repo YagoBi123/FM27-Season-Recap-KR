@@ -31,7 +31,7 @@
 
   // bet-man-v1: the regular whose favourite may well score: a midfielder or forward first, then a defender, never the keeper
   function betFan(C, FC, R, ok) {
-    var L = R.map(function (w) { var f = FC.fans[w.nick]; return { w: w, k: f && f.fav && onPitch(C, f.fav) && (!ok || ok(f)) ? (Y.fcGoalMan ? Y.fcGoalMan(C.snap, f.fav) : 0) : 0 }; });
+    var L = R.map(function (w) { var f = FC.fans[w.nick]; return { w: w, k: f && f.fav && onPitch(C, f.fav) && (!ok || ok(f)) ? (Y.fcGoalMan ? Y.fcGoalMan(C.snap, f.fav) : 2) : 0 }; });
     return (L.filter(function (x) { return x.k === 2; })[0] || L.filter(function (x) { return x.k === 1; })[0] || {}).w;
   }
 
@@ -60,7 +60,7 @@
       var ww = take(); if (ww && chance(0.6)) { var a2 = A.amt(true); D.pl.push({ k: 'w', nick: ww.nick, am: a2, cid: A.chip({ nick: ww.nick, wait: '이기면 🪙' + A.won(a2), ms: 3 * 3600000 }) }); var s2 = once('오늘 이기면 크게 쏜다'); if (s2) A.say(ww, s2, t); t += 2600; }
     }
     // ② the promise the manager can join: the regular who made today's claim (mod-fcregs.js), else one whose favourite plays
-    var cl = R.filter(function (w) { var f = FC.fans[w.nick]; return f && f.cl && f.cl.id === C.id && onPitch(C, f.cl.p) && Y.fcGoalMan && Y.fcGoalMan(C.snap, f.cl.p) > 0; })[0];
+    var cl = R.filter(function (w) { var f = FC.fans[w.nick]; return f && f.cl && f.cl.id === C.id && onPitch(C, f.cl.p); })[0];
     if (!cl) { cl = betFan(C, FC, R, function (f) { return !(f.cl && f.cl.id === C.id); }); if (cl) { var fc0 = FC.fans[cl.nick], s3 = once('오늘 ' + fc0.fav + ' 한 골 넣는다'); if (s3) { fc0.cl = { id: C.id, p: fc0.fav }; A.say(cl, s3, t); t += 2600; } else cl = null; } }
     if (cl) { D.join = { nick: cl.nick, p: FC.fans[cl.nick].cl.p }; A.join(D.join, t + 2000); }
     save();

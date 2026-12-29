@@ -61,12 +61,6 @@ try
     InFmCfg.ArrangeUp = true;
     Check(Poll("0,chatty,0,0,0")["arrangeMatch"].GetValue<bool>(), "match");
     Check(Rows.ChatOff && Rows.WebReady && Rows.Frequency == 3, "web snapshot");
-    Check(Rows.Web == null && !Rows.InChat("info") && !Rows.InChat("pp"), "an older page says nothing of places");
-    Rows.TellPieces("242-360-516-280");
-    Check(Poll("0,chatty,1,0,0,3,826-400-174-420.0-0-100-100")["arrangeAt"].GetValue<string>() == "242-360-516-280", "our places");
-    Check(Rows.InChat("info") && Rows.InChat("pp") && !Rows.InChat("board") && Rows.Web.Length == 8 && Rows.Web[0] == .826f, "chat place and records");
-    Poll("0,chatty,1,0,0,2,1-2-3"); Check(!Rows.InChat("info") && Rows.InChat("pp") && Rows.Web == null, "a broken place is none");
-    Poll("0,chatty,0,0,0,0,"); Check(!Rows.InChat("pp") && Rows.Web == null && Rows.ChatOff, "chat away");
     Check(!Rows.Joined && !Rows.English && Rows.Amount == 1, "settings");
     Check(Rows.How("wall") == 1 && Rows.How("dir") == 0 && Rows.How("film") == 2, "per kind");
     Check(Rows.Kinds.Distinct().Count() == 45 && Rows.Kinds.All(k => Rows.CastName(k) != k), "all kinds");

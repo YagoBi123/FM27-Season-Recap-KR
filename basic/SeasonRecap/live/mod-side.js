@@ -143,7 +143,7 @@ function sections(d,r,t){
   if(!wiki&&t!=room)add('시즌 기록',records,[['최다 연승',t!='mcard'&&w.longestWin],['최장 무패',w.longestUnbeaten],['무실점',w.cleanSheets]].map(([x,y])=>[x,y&&y+'경기']))
  }
  if(data&&s.played&&s.position&&d.leagueObjective){
-  const goal=window.YG.objTarget?.(d.leagueObjective,s.size||d.table?.length,d.table),gap=goal-s.position
+  const goal=window.YG.objTarget?.(d.leagueObjective,s.size),gap=goal-s.position
   add('리그 목표','now',[[d.leagueObjective,'현재 '+s.position+'위'],[goal&&'목표 '+goal+'위 이내',gap?Math.abs(gap)+'계단 '+(gap>0?'위':'아래'):'목표 순위']])
  }
  if(play)add('진행 중인 목표','ach',list(d.missions).filter(p=>p.state===0).map(p=>[p.name,p.status]))

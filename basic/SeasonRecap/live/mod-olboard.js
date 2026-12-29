@@ -528,7 +528,7 @@
     var on = {}, d = c.gf - c.ga, st = c.st || {}, t = c.table || {}, xo = (X && X.on) || {};
     on[c.res] = 1; on.any = 1; if (c.home) on.home = 1; else on.away = 1; if (c.res === 'W' && !c.ga) on.clean = 1; if (d >= 3) on.bigw = 1; if (d <= -3) on.bigl = 1; if (!c.gf && !c.ga) on.nil = 1;
     if (c.res === 'D' && c.gf >= 2) on.wild = 1; if (xo.late || (c.res === 'W' && V.min >= 85 && d === 1)) on.late = 1; if (xo.comeback) on.comeback = 1; if (xo.lateLoss || (c.res !== 'W' && V.lmin >= 85)) on.latel = 1;
-    if ((c.winRun || 0) >= 3) on.streak = 1; if (V.l3 >= 2) on.slump = 1; if (t.pos === 1) on.top = 1; if (t.pos > 1 && t.pos <= 4 && V.gap != null && V.gap <= 4) on.race = 1; if (t.pos && t.size && t.pos > (t.safe ?? t.size - 3)) on.drown = 1;
+    if ((c.winRun || 0) >= 3) on.streak = 1; if (V.l3 >= 2) on.slump = 1; if (t.pos === 1) on.top = 1; if (t.pos > 1 && t.pos <= 4 && V.gap != null && V.gap <= 4) on.race = 1; if (t.pos && t.size && t.pos > t.size - 3) on.drown = 1;
     if (t.pos && t.pos <= 4) on.high = 1; if (V.who) on.hat = 1; if (V.star && c.star.r >= 7.6) on.star = 1; if (V.low) on.low = 1; if (V.kid) on.kid = 1; if (V.sub) on.sub = 1; if (V.gk) on.gkgood = 1;
     if (st.sh != null && st.osh != null) { if (st.sh >= st.osh + 5) on.shmore = 1; if (st.sh + 3 <= st.osh) on.shless = 1; }
     if (st.xg != null && st.oxg != null) { if (st.xg - st.oxg >= 0.6) on.xgmore = 1; if (st.oxg - st.xg >= 0.4) on.xgless = 1; } if (st.pos >= 60) on.possup = 1;

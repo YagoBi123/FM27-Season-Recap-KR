@@ -82,10 +82,12 @@ def collect(live, host):
     markup = Markup()
     markup.feed((live / 'index.html').read_text(encoding='utf-8-sig'))
     inline = '\n'.join(markup.scripts)
-    selected = re.search(r"window\.__ygEntry\s*=\s*ov\s*\?\s*'/([^']+)'\s*:\s*mini\s*\?\s*'/([^']+)'\s*:\s*'/([^']+)'", inline)
-    styles = re.search(r"""document\.write\(\s*ov\s*\?\s*'<link[^>]*?href="/([^"]+)".*?:\s*'<link[^>]*?href="/([^"]+)""", inline, re.S)
+    # min.cjs shortens this script: other names and quotes, the same two choices. V = a name, Q = any quote.
+    V, Q = r"[\w$]+", r"[\"'`]"
+    selected = re.search(rf"window\.__ygEntry\s*=\s*{V}\s*\?\s*{Q}/([\w.-]+){Q}\s*:\s*{V}\s*\?\s*{Q}/([\w.-]+){Q}\s*:\s*{Q}/([\w.-]+){Q}", inline)
+    styles = re.search(rf"""document\.write\(\s*{V}\s*\?\s*{Q}<link[^>]*?href="/([^"]+)".*?:\s*{Q}<link[^>]*?href="/([^"]+)""", inline, re.S)
     check(selected and styles and inline.count('document.write(') == 3 and
-          "' + window.__ygEntry + '" in inline, 'unknown entry selector: update parser budget')
+          re.search(rf"""{Q}\s*\+\s*window\.__ygEntry\s*\+\s*{Q}|\${{window\.__ygEntry}}""", inline), 'unknown entry selector: update parser budget')
     files = {f.name: f.stat().st_size for f in sorted(live.iterdir()) if f.is_file()}
     groups = {}
     for name, url in ROUTES.items():

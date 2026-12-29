@@ -65,10 +65,10 @@
       var B = d.board || {}, Su = d.supporters || {}; if (!B.overall && !Su.overall) return null;
       var b = lvl(B.overall), s = lvl(Su.overall), sc = score(b, s); if (sc == null) return null;
       var L = rows(d), W = weeks(L, d.gameDate), why = [], adj = 0;
-      // The first marked relegation place and the three places immediately above it.
-      var me = ((d.table || []).filter(function (r) { return r && r.mine; })[0]), n = (d.table || []).length, safe = Y.objTarget('강등', n, d.table);
-      if (me && me.played >= 6 && n >= 10 && me.pos > safe) { adj -= 8; why.push(['dn', '📉 ' + me.pos + '위 · 강등권']); }
-      else if (me && me.played >= 6 && n >= 10 && me.pos > safe - 3) { adj -= 3; why.push(['mid', '📉 ' + me.pos + '위 · 강등권 가까이']); }
+      // FM's own table: the bottom three of a league is the place boards sack from
+      var me = ((d.table || []).filter(function (r) { return r && r.mine; })[0]), n = (d.table || []).length;
+      if (me && me.played >= 6 && n >= 10 && me.pos > n - 3) { adj -= 8; why.push(['dn', '📉 ' + me.pos + '위 · 강등권']); }
+      else if (me && me.played >= 6 && n >= 10 && me.pos > n - 6) { adj -= 3; why.push(['mid', '📉 ' + me.pos + '위 · 강등권 가까이']); }
       // falling: the board 3+ weeks ago was clearly happier
       var old = W.length >= 4 ? W[W.length - 4].b : null, fall = old != null && b != null && old - b >= 20;
       var bw = b != null ? weeksAt(W, 'b', b) : 0;
