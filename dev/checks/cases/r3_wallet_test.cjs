@@ -1,5 +1,5 @@
 // Two independent documents. Only the postMessage delivery order is controlled.
-// Driver: node r3_wallet_test.cjs <live>. No saved data or external service.
+// Driver: node r3_wallet_test.cjs <live> [same-ms|queued]. No saved data or external service.
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const {withCase}=require('./r2_mock.cjs'), live=process.argv[2];
@@ -8,8 +8,13 @@ const slice=(str,start,end)=>{const a=str.indexOf(start),b=str.indexOf(end,a+1);
 const app=read('app.js'), chat=read('mod-fanchat.js');
 const store=slice(app,'  function loadJson(key,','  var SJ =')+slice(app,'  function recordKind(','  var records = /');
 const fan=slice(chat,'  var FC = null,','  function shopMode(')+slice(chat,'  function shLedgerKey(','  function shLedgerSync(');
-async function trial(context,url,shared) {
-  const ctx=await context(), main=await ctx.newPage(), side=await ctx.newPage();
+async function trial(context,url,shared,sameMs=false,queued=0) {
+  const ctx=await context();
+  try { await runWallet(ctx,url,shared,sameMs,queued); }
+  finally { await ctx.close(); }
+}
+async function runWallet(ctx,url,shared,sameMs,queued) {
+  const main=await ctx.newPage(), side=await ctx.newPage();
   const load=async (p,remote,seed)=>{
     await p.goto(url+'/api/version'+(remote?'?overlay=1':''));
     await p.evaluate(async ({remote,seed,shared,store,fan})=>{
@@ -115,12 +120,17 @@ async function trial(context,url,shared) {
   let sum=(await saved())[0], sp=(await saved())[1];
   for(const lost of [false,true])for(const later of [false,true]){
     const id='m'+lost+later, at=Date.now()+(later?1e6:2e6)+(lost?5e6:0);
-    await side.evaluate(async o=>{w.hold();w.settle(o.id,o.at+(o.later?5:-5),10);await w.wait;},{id,at,later});
+    await side.evaluate(async o=>{
+      w.hold();
+      w.settle(o.id,o.sameMs?o.at:o.at+(o.later?5:-5),10);
+      await w.wait;
+      if(o.queued && !w.pay(o.queued,0)) throw Error('second, unrelated credit');
+    },{id,at,later,sameMs,queued});
     await main.evaluate(o=>{w.merge();w.settle(o.id,o.at,10);},{id,at});await flush(main);
     if(lost)await main.evaluate(()=>w.fail(true));
     await side.evaluate(()=>w.send());
     if(lost){await assert.rejects(flush(side),/lost acknowledgement/);await side.evaluate(()=>w.r.read(w.sk,true));await side.evaluate(()=>w.pay(0,0));}
-    await flush(side);sum+=10;
+    await flush(side);sum+=10+queued;
     await check([sum,sp,1].slice(0,(await saved()).length),'same match paid by both '+id);
     await side.evaluate(()=>w.r.read(w.sk,true));await side.evaluate(()=>w.pay(3,0));await flush(side);sum+=3;
     await main.evaluate(()=>{w.merge();w.pay(1,0);});await flush(main);sum+=1;
@@ -129,9 +139,20 @@ async function trial(context,url,shared) {
   await side.evaluate(()=>w.r.flush());const end=[sum,sp];
   await side.close();
   await load(main,false,false);assert.deepEqual(await main.evaluate(()=>w.read()),end);
-  await ctx.close();
 }
 withCase(live,async ({context,url})=>{
   for(const shared of [false,true])await trial(context,url,shared);
+  // Optional independent reproduction. Keep the original +/-5 ms and ACK tests above intact.
+  const probe=process.argv[3];
+  if(probe==='same-ms'||probe==='queued'){
+    const failures=[];
+    // With the first message held, save another credit below, at or above the match pay.
+    for(const shared of [false,true])for(const extra of (probe==='queued'?[9,10,17]:[0])){
+      console.log(probe,shared?'shared':'career','extra',extra);
+      try { await trial(context,url,shared,probe==='same-ms',extra); }
+      catch(e){ failures.push(e); console.error(e.message); }
+    }
+    if(failures.length)throw new AggregateError(failures,probe+' wallet');
+  }
   console.log('PASS two-window FC / IndexedDB / shared wallet');
 }).catch(e=>{console.error(e);process.exitCode=1;});

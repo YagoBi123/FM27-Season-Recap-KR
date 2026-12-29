@@ -80,6 +80,12 @@ withCase(live, async ({ context, url }) => {
   // fields of the old settings page
   await pick(p, 'board'); await p.click('[data-ovsput="pieces.board.table"]'); c = await save(p); assert.equal(c.pieces.board.table, false); await p.click('[data-ovktp="board"][data-v="12"]'); c = await save(p); assert.equal(c.pieces.board.rot, 12); assert.match(await txt(p, '.ovs-c.sel small'), /12초/);
   await p.click('[data-ovsundo]'); await p.click('[data-ovsundo]'); c = await save(p); assert.ok(!('rot' in c.pieces.board) && !('table' in c.pieces.board)); ok('time and single switches save; two steps back leave no trace');
+  // '골 · 퇴장 띠' now lives in the board studio, not the checklist.
+  const strip = '[data-ovsput="pieces.board.gstrip"]';
+  await p.click(strip); c = await save(p); assert.strictEqual(c.pieces.board.gstrip, false);
+  await p.click(strip); c = await save(p); assert.strictEqual(c.pieces.board.gstrip, true);
+  await p.click('[data-ovsundo]'); await p.click('[data-ovsundo]'); c = await save(p);
+  assert.ok(!('gstrip' in c.pieces.board)); ok('board goal strip off, on and undo');
   await tab(p, 'look');
   // looks: an owned set is worn, one on sale opens the shop at that item
   await p.click('[data-ovkwear="ovset.arcade"]'); assert.equal(await p.evaluate(() => worn.ovset), 'ovset.arcade'); await p.click('[data-ovsundo]'); assert.equal(await p.evaluate(() => worn.ovset), 'ovset.base');
