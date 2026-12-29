@@ -47,7 +47,7 @@
     var X = Y.mods.htrx; if (!X) return [];
     var M = matches(d), done = {}; list(d, 'htfix').forEach(function (x) { if (x && x.m) done[x.m] = x; });
     return list(d, 'htrx').map(function (S) {
-      var F = S && done[S.m], r = F && M[S.m]; if (!r || !S.t || !S.t.length || !current(d, r)) return null;
+      var F = S && done[S.m], r = F && M[S.m]; if (!r || !Array.isArray(S.t) || !S.t.length || !current(d, r)) return null;
       var t = F.h ? S.t.find(function (x) { return x && String(x.h || '').indexOf(F.h) === 0; }) : S.t[0];
       if (!t) return null; // a revised half-time snapshot can omit the tip that was actually followed
       var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, g = null;
@@ -77,7 +77,7 @@
 
   // ── the other three ──
   function subCases(d) {
-    var out = []; list(d, 'coadv').forEach(function (r) { if (!r || !current(d, r)) return; (r.it || []).forEach(function (x) { if (x.who && x.gf != null && x.fol != null) out.push({ fol: !!x.fol, ok: x.ga === 0 || x.gf > x.ga, who: x.who, min: x.min, gf: x.gf, ga: x.ga, opp: r.opp, date: r.date }); }); }); return out;
+    var out = []; list(d, 'coadv').forEach(function (r) { if (!r || !current(d, r)) return; (r.it || []).forEach(function (x) { if (x && x.who && x.gf != null && x.ga != null && x.fol != null) out.push({ fol: !!x.fol, ok: x.ga === 0 || x.gf > x.ga, who: x.who, min: x.min, gf: x.gf, ga: x.ga, opp: r.opp, date: r.date }); }); }); return out;
   }
   function dayN(s) { var n = Date.parse(String(s || '').slice(0, 10)); return isNaN(n) ? null : n / 864e5; }
   // a recommended player who is ours now: settled = the minutes the lock asked for. Before a year is over, too few minutes is 'not yet'.
@@ -87,7 +87,7 @@
       var tg = r && r.b2 && Array.isArray(r.b2.target) ? r.b2.target[1] : null, at = r && dayN(r.at); if (!tg || at == null || now == null || r.club !== d.club || at > now) return;
       (r.rows || []).forEach(function (a) {
         var id = a && /^i[1-9]\d*$/.test(a[0]) ? a[0].slice(1) : ''; if (!id || seen[id]) return;
-        var P = (d.squad || []).filter(function (p) { return p && String(p.id) === id; }); if (P.length !== 1) return; seen[id] = 1;
+        var P = (d.squad || []).filter(function (p) { return p && String(p.id) === id; }); if (P.length !== 1 || P[0].minutes == null) return; seen[id] = 1;
         var m = +P[0].minutes || 0, old = now - at >= 365;
         out.push({ who: P[0].name, slot: r.slot || '', min: m, need: tg, ok: m >= tg, wait: m < tg && !old, date: r.at });
       });
@@ -97,11 +97,15 @@
   function trainCases(d) {
     var o = null; try { o = Y.loadJson(Y.careerKey(d, 'trlens'), null); } catch (e) { }
     var S = o && Array.isArray(o.snaps) ? o.snaps : [], mi = function (x) { return +String(x).slice(0, 4) * 12 + +String(x).slice(5, 7); }, now = mi(d.gameDate || '');
-    S = S.filter(function (s) { return s && s.p && mi(s.m) <= now && (!s.club || s.club === d.club); });
+    // Match the training room's transfer rule. An unlabelled snapshot may belong to the previous team.
+    var joined = String(d.clubJoined || '').slice(0, 7);
+    S = S.filter(function (s) { return s && s.p && mi(s.m) <= now && (s.club ? s.club === d.club : !joined || s.m > joined); });
     var base = S.filter(function (s) { return now - mi(s.m) >= 3; }).pop(), out = { L: [], avg: null, no: 0, from: base ? base.m : '', wait: !base && S.length };
-    if (!base) { if (S.length) out.fol = Object.keys(S[S.length - 1].p || {}).filter(function (k) { return S[S.length - 1].p[k][2]; }).length; return out; }
-    var yes = [], sum = 0; (d.squad || []).forEach(function (p) {
-      var b = base.p[p && p.name], A = p && p.attrs, ks = A ? Object.keys(A) : []; if (!b || ks.length !== b[1]) return;
+    if (!base) { if (S.length) out.fol = Object.keys(S[S.length - 1].p || {}).filter(function (k) { return S[S.length - 1].p[k]?.[2]; }).length; return out; }
+    var count = new Map(), squad = d.squad || [];
+    squad.forEach(function (p) { if (p) count.set(p.name, (count.get(p.name) || 0) + 1); });
+    var yes = [], sum = 0; squad.forEach(function (p) {
+      var b = base.p[p && p.name], A = p && p.attrs, ks = A ? Object.keys(A) : []; if (!p || !b || ks.length !== b[1] || (b[3] == null ? count.get(p.name) !== 1 : String(b[3]) !== String(p.id))) return;
       var g = ks.reduce(function (s, k) { return s + (+A[k] || 0); }, 0) - b[0]; if (b[2]) yes.push({ who: p.name, g: g }); else { sum += g; out.no++; }
     });
     out.fol = yes.length; if (out.no >= MIN) { out.avg = sum / out.no; out.L = yes.map(function (x) { x.ok = x.g > out.avg; return x; }).sort(function (a, b) { return b.g - a.g; }); }

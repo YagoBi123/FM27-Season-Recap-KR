@@ -1,4 +1,4 @@
-// Two independent documents. Only the postMessage delivery order is controlled.
+// Two independent documents. Control message order and one late storage read.
 // Driver: node r3_wallet_test.cjs <live>. No saved data or external service.
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
@@ -8,12 +8,12 @@ const slice=(str,start,end)=>{const a=str.indexOf(start),b=str.indexOf(end,a+1);
 const app=read('app.js'), chat=read('mod-fanchat.js');
 const store = 'var isHelper=/[?&](overlay|mini)=1/.test(location.search);' + slice(app,'  function loadJson(key,','  var SJ =')+slice(app,'  function recordKind(','  var records = ');
 const fan=slice(chat,'  var FC = null,','  function shopMode(')+slice(chat,'  function shLedgerKey(','  function shLedgerSync(');
-async function trial(context,url,shared,sameMs=false,queued=0) {
+async function trial(context,url,shared,sameMs=false,queued=0,lag=false) {
   const ctx=await context();
-  try { await runWallet(ctx,url,shared,sameMs,queued); }
+  try { await runWallet(ctx,url,shared,sameMs,queued,lag); }
   finally { await ctx.close(); }
 }
-async function runWallet(ctx,url,shared,sameMs,queued) {
+async function runWallet(ctx,url,shared,sameMs,queued,lag) {
   const main=await ctx.newPage(), side=await ctx.newPage();
   const load=async (p,remote,seed)=>{
     await p.goto(url+'/api/version'+(remote?'?overlay=1':''));
@@ -102,7 +102,19 @@ async function runWallet(ctx,url,shared,sameMs,queued) {
   }
   await check([153,42,1],'eight other chat sessions');
   await side.evaluate(()=>w.r.read(w.sk,true));
+  // A shared localStorage write can become visible AFTER the writer receives
+  // its BroadcastChannel reply. Hold only this read back, not the reply.
+  if(lag)await side.evaluate(()=>{
+    const prior=Storage.prototype.getItem, row=localStorage.getItem(w.sk);
+    w.restore=()=>{Storage.prototype.getItem=prior;};
+    Storage.prototype.getItem=function(k){return k===w.sk?row:prior.call(this,k);};
+  });
   assert(await side.evaluate(()=>w.pay(4,1)));await flush(side);
+  if(lag){
+    const value=await side.evaluate(()=>{w.restore();return w.read();});
+    console.log('ack before localStorage',value);
+    assert.deepEqual(value,[157,43],'a confirmed credit must survive a late storage event');
+  }
   await check([157,43,1],'old receipt evicted');
   // The first submitted snapshot also needs a receipt if the destination is empty.
   await main.evaluate(async()=>{
@@ -141,6 +153,7 @@ async function runWallet(ctx,url,shared,sameMs,queued) {
   await load(main,false,false);assert.deepEqual(await main.evaluate(()=>w.read()),end);
 }
 withCase(live,async ({context,url})=>{
+  await trial(context,url,true,false,0,true);
   for(const shared of [false,true])await trial(context,url,shared);
   // Same millisecond, and another credit below, at or above the match pay while the first message is held.
   for(const shared of [false,true]){

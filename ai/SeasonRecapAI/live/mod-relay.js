@@ -6,18 +6,18 @@
   'use strict';
   var Y = window.YG; if (!Y || Y.relay) return;
   var W = { id: '' }, SEEN = ['tail', 'over', 'sprint', 'dribble', 'open', 'ghost'], N1 = ['', '한', '두', '세', '네'];
-  function X() { return window.YG_COH ? window.YG_COH() : null; }
+  const X = () => window.YG_COH?.() || null;
   function num(v) { return v != null && v !== '' && isFinite(+v) ? +v : 0; }
-  function men(m, ours, mh) { return ((ours === !!mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }); }
+  function men(m, ours, mh) { return ((ours === !!mh ? m.hMen : m.aMen) || []).filter(p => p?.name); }
   function onP(p) { return p.off == null && !p.red && !p.gone && !p._mtOff; }
-  function at(r, t) { return r.G.reduce(function (n, g) { return g.t <= t ? n + (g.us ? 1 : -1) : n; }, 0); }
+  function at(r, t) { return r.G.reduce((n, g) => g.t <= t ? n + (g.us ? 1 : -1) : n, 0); }
   function sgn(v) { return v > 0 ? 1 : v < 0 ? -1 : 0; }
-  function wdl(L) { var w = [0, 0, 0]; L.forEach(function (r) { w[1 - sgn(r.us - r.th)]++; }); return w; }
-  function said(w) { return ['승', '무', '패'].map(function (k, i) { return w[i] ? w[i] + k : ''; }).filter(Boolean).join(' '); }
+  function wdl(L) { var w = [0, 0, 0]; for (const r of L) w[1 - sgn(r.us - r.th)]++; return w; }
+  function said(w) { return ['승', '무', '패'].map((k, i) => w[i] ? w[i] + k : '').filter(Boolean).join(' '); }
   function jo(w, a, b) { return Y.jos ? Y.jos(w, a, b) : w + a; }
   // shots of both sides at a minute of this match: {u, t}; null when the page was not there yet
   function shots(m, mh, t) {
-    var L = Y.state && Y.state.mcS && Y.state.mcS.live, P = L && L.id === W.id && Array.isArray(L.pts) ? L.pts : [], best = null; if (!P.length || +P[0].t > t + 1) return null;
+    var L = Y.state?.mcS?.live, P = L && L.id === W.id && Array.isArray(L.pts) ? L.pts : [], best = null; if (!P.length || +P[0].t > t + 1) return null;
     for (var i = 0; i < P.length && +P[i].t <= t; i++) best = P[i]; best = best || P[0];
     return mh ? { u: num(best.hh), t: num(best.ah) } : { u: num(best.ah), t: num(best.hh) };
   }
@@ -25,18 +25,28 @@
 
   // ── the past, once a match ──
   function base(d, m, mh) {
-    var x = X(); if (!x) return null; var id = x.mcId(m), run = m.gcRun || ''; if (W.id === id && W.run === run) return W;
-    var cn = x.cleanName, day = String(m.date || d.gameDate || '').slice(0, 10), B = { id: id, run: run, cn: cn, ln: function (n) { return x.lastName(cn(n)) || cn(n); }, foe: cn(mh ? m.away : m.home), R: [], log: [], sq: {} };
-    (d.squad || []).forEach(function (p) { if (p && p.name) B.sq[cn(p.name)] = p; });
+    const x = X(); if (!x) return null;
+    const id = x.mcId(m), run = m.gcRun || '', { career, club, season } = d;
+    if (W.id === id && W.run === run && W.career === career && W.club === club && W.season === season && W.mh === mh) return W;
+    const cn = x.cleanName, date = v => String(v).slice(0, 10), day = date(m.date || d.gameDate || '');
+    const B = { id, run, career, club, season, mh, cn, ln: n => x.lastName(cn(n)) || cn(n), foe: cn(mh ? m.away : m.home), R: [], log: [], sq: {} };
+    for (const p of d.squad || []) if (p?.name) B.sq[cn(p.name)] = p;
     try {
-      B.R = ((Y.mcThisSeason && Y.mcThisSeason(d)) || []).filter(function (r) { return r && r.date && String(r.date).slice(0, 10) < day && r.hs != null; }).map(function (r) {
-        var h = r.mineHome != null ? !!r.mineHome : cn(r.home) === cn(d.club), us = num(h ? r.hs : r.as), th = num(h ? r.as : r.hs);
-        var G = (Array.isArray(r.ev) ? r.ev : []).filter(function (e) { return e && e.k === 'goal' && e.t != null && isFinite(+e.t); }).map(function (e) { return { t: +e.t, us: !!e.home === h, who: e.who ? cn(e.who) : '', og: !!e.og }; }).sort(function (a, b) { return a.t - b.t; });
-        return { day: String(r.date).slice(0, 10), opp: cn(h ? r.away : r.home), us: us, th: th, G: G, whole: G.length === us + th && G.filter(function (g) { return g.us; }).length === us, men: ((h ? r.hMen : r.aMen) || []).filter(function (p) { return p && p.name; }) };
-      }).sort(function (a, b) { return a.day < b.day ? -1 : 1; });
+      B.R = (Y.mcThisSeason?.(d) || []).filter(r => r?.date && date(r.date) < day && r.hs != null && r.as != null).map(r => {
+        const h = r.mineHome != null ? !!r.mineHome : cn(r.home) === cn(club), us = num(h ? r.hs : r.as), th = num(h ? r.as : r.hs);
+        const G = (Array.isArray(r.ev) ? r.ev : []).filter(e => e?.k === 'goal' && e.t != null && isFinite(+e.t))
+          .map(e => ({ t: +e.t, us: !!e.home === h, who: e.who ? cn(e.who) : '', og: !!e.og })).sort((a, b) => a.t - b.t);
+        return { day: date(r.date), opp: cn(h ? r.away : r.home), us, th, G, whole: G.length === us + th && G.filter(g => g.us).length === us, men: men(r, true, h) };
+      }).sort((a, b) => a.day < b.day ? -1 : 1);
     } catch (e) { x.diag('relay', e); }
-    try { B.log = (x.recordMatches(d) || []).filter(function (g) { return g && /^[WDL]$/.test(g.res) && g.date && String(g.date).slice(0, 10) < day && (!g.club || g.club === d.club) && !x.isFriendlyComp(g.comp); }).sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : 1; }); } catch (e) { x.diag('relay', e); }
-    B.subs = B.R.map(function (r) { var on = r.men.filter(function (p) { return num(p.on) > 0; }).map(function (p) { return +p.on; }); return on.length && r.whole ? { r: r, t: Math.min.apply(null, on) } : null; }).filter(Boolean);
+    try {
+      B.log = (x.recordMatches(d) || []).filter(g => g?.date && /^[WDL]$/.test(g.res) && date(g.date) < day && (!g.club || g.club === club) && !x.isFriendlyComp(g.comp))
+        .sort((a, b) => String(a.date) < String(b.date) ? -1 : 1);
+    } catch (e) { x.diag('relay', e); }
+    B.subs = B.R.map(r => {
+      const on = r.men.filter(p => num(p.on) > 0).map(p => +p.on);
+      return on.length && r.whole ? { r, t: Math.min(...on) } : null;
+    }).filter(Boolean);
     return (W = B);
   }
 
@@ -179,7 +189,7 @@
   function after(d, m, mh, us, ts) {
     var B = base(d, m, mh); if (!B) return null; var x = X(), out = { good: '', bad: '', next: '' }, p = B.theme && men(m, false, mh).filter(function (p) { return p.name === B.theme.name; })[0];
     if (p) { if (num(p.goals)) out.bad = B.theme.by + '에게 ' + num(p.goals) + '골을 내줬어요'; else out.good = jo(B.theme.by, '을', '를') + ' 끝까지 막았어요'; }
-    var L = Y.state && Y.state.mcS && Y.state.mcS.live, G = L && L.id === B.id && Array.isArray(L.ev) ? L.ev.filter(function (e) { return e && e.k === 'goal' && isFinite(+e.t); }).map(function (e) { return { t: +e.t, us: !!e.home === !!mh }; }) : [];
+    var L = Y.state?.mcS?.live, G = L && L.id === B.id && Array.isArray(L.ev) ? L.ev.filter(function (e) { return e && e.k === 'goal' && isFinite(+e.t); }).map(function (e) { return { t: +e.t, us: !!e.home === !!mh }; }) : [];
     var whole = G.length === us + ts, last = B.R.filter(function (r) { return r.whole; }).slice(-4), again = function (f) { return whole && G.some(function (g) { return !g.us && f(g); }) && last.some(function (r) { return r.G.some(function (g) { return !g.us && f(g); }); }); };
     var st = (mh ? m.hStats : m.aStats) || {}, sh = num(st.TotalShots), so = num(st.ShotsOnTarget), yel = men(m, true, mh).filter(function (p) { return p.yellow; }).length;
     var how = (d.stats && d.stats.hub && d.stats.hub.a && d.stats.hub.a.ah || []).filter(function (h) { return h && h.k && num(h.v) > 0; }).sort(function (a, b) { return b.v - a.v; })[0];
@@ -536,11 +546,11 @@
     // Windowless OverlayFeed accepts relay but cannot load recq. Use the same, already
     // open, match archive in that case. Never reconstruct a missing goal from a score.
     function pastRows(d) {
-      if (Y.mods.recq && Y.mods.recq.rows) return Y.mods.recq.rows(d);
+      if (Y.mods.recq?.rows) return Y.mods.recq.rows(d);
       const out = [], have = new Set(), club = name(d.club);
       const friendly = Y.isFriendlyComp || (X() || {}).isFriendlyComp || (c => /친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(c || ''));
-      for (const r of Y.mcStore && Y.mcStore(d).list || []) {
-        if (!r || !r.date || friendly(r.comp)) continue;
+      for (const r of Y.mcStore?.(d).list || []) {
+        if (!r?.date || friendly(r.comp)) continue;
         const home = r.mineHome == null ? name(r.home) === club : !!r.mineHome;
         if (name(home ? r.home : r.away) !== club) continue;
         const date = String(r.date).slice(0,10);
@@ -553,8 +563,8 @@
         out.push({ date, home, gf:value(home ? r.hs : r.as), ga:value(home ? r.as : r.hs), ev, shootout:r.penWin || r.penLoss || r.pen === 'W' || r.pen === 'L' });
       }
       // As in recq.rows, a logged 0:0 is the only score-only line whose goal list is known.
-      for (const r of Y.recordMatches && Y.recordMatches(d) || []) {
-        if (!r || !r.date || r.club && name(r.club) !== club || friendly(r.comp)) continue;
+      for (const r of Y.recordMatches?.(d) || []) {
+        if (!r?.date || r.club && name(r.club) !== club || friendly(r.comp)) continue;
         const date = String(r.date).slice(0,10);
         if (!have.has(date) && value(r.gf) === 0 && value(r.ga) === 0)
           out.push({ date, home:r.home, gf:0, ga:0, ev:[] });
@@ -604,12 +614,16 @@
       const hs = value(visible.hs), as = value(visible.as);
       if (hs == null || as == null || hs !== value(m.hs) || as !== value(m.as)) return;
       // A 61st-minute goal is already on the screen. Don't attribute it to minute 60.
+      let goals = 0;
       if ((m.hInc || []).concat(m.aInc || []).some(i => {
         if (!i) return false;
         const kind = Y.mcIncKind(i.type), minute = parseInt(i.time,10);
-        if (kind === 'goal' || kind === 'og') return t !== 45 && !(minute > 0 && minute <= t);
+        if (kind === 'goal' || kind === 'og') { goals++; return t !== 45 && !(minute > 0 && minute <= t); }
         return (kind === 'red' || kind === 'yellow' || String(i.type) === '6' || /injur|부상/i.test(i.type)) && minute >= t;
       })) return;
+      // At the whistle or the exact tick the score itself suffices. Later, wait for every
+      // goal's minute before using that score. A late incident can still arrive on the next tick.
+      if (t !== 45 && String(m.time).trim() !== t + ':00' && goals !== hs + as) return;
       S.used[id] = true;
       if (!S.past) { S.past = pastTable(d, m); S.pastDay = today; }
       const diff = m.mineHome ? hs - as : as - hs, bucket = S.past.get(t + ':' + diff);

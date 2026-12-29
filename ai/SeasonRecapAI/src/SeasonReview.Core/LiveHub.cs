@@ -361,6 +361,8 @@ namespace SeasonReview
                 string json = LiveSnapshot.Build(data, document, version, source, money);
                 lock (Gate)
                 {
+                    _dayFile = data.SaveName ?? data.Career;
+                    _awaitFileDetail = false;
                     _json = json;
                     _meritSnapshot = data;
                     _meritWire = null;

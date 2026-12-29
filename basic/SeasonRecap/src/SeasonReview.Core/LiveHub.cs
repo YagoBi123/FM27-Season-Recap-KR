@@ -22,6 +22,8 @@ namespace SeasonReview
     {
         private static readonly object Gate = new();
         // Guarded by Gate, like _json. No reference to a live game object.
+        // A compact read of a new file precedes its real history and analysis.
+        internal static bool _awaitFileDetail;
         internal static SeasonData _meritSnapshot;
         internal static MeritWire _meritWire;
         private static bool MeritBlocked() =>
@@ -116,8 +118,8 @@ namespace SeasonReview
                 {
                     bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
                     string viz = null;
-                    try { viz = VizFm.Json; } catch (Exception) { }
-                    string vht = null; try { if (match && VizFm.IsBreak(LiveMatch.PeriodNow)) vht = VizFm.HtJson; } catch (Exception) { }   // only during a break (the page keeps it as state.vizHt) · rep-viz-v2 (PC 228b: the HT/FT reads ran, but the page reads ?m=1 in a match, which had no vizHt)
+                    try { if (!_awaitFileDetail) viz = VizFm.Json; } catch (Exception) { }
+                    string vht = null; try { if (!_awaitFileDetail && match && VizFm.IsBreak(LiveMatch.PeriodNow)) vht = VizFm.HtJson; } catch (Exception) { }   // only during a break (the page keeps it as state.vizHt) · rep-viz-v2 (PC 228b: the HT/FT reads ran, but the page reads ?m=1 in a match, which had no vizHt)
                     string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
                     return "{\"version\":" + _version.ToString(CultureInfo.InvariantCulture) + ",\"fv\":" + _fullVersion.ToString(CultureInfo.InvariantCulture)
                         + ",\"liveMatch\":" + (match ? _matchJson : "null") + ",\"vizFm\":" + (viz ?? "null") + ",\"vizHt\":" + (vht ?? "null") + ",\"fmDay\":" + (fmDay != null ? "\"" + fmDay + "\"" : "null") + "}";
@@ -164,10 +166,10 @@ namespace SeasonReview
                     bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
                     // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
                     string past = null;
-                    try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
+                    try { if (!_awaitFileDetail && PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
                     string viz = null;
-                    try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
-                    string vht = null; try { vht = VizFm.HtJson; } catch (Exception) { }   // viz-ht-v1
+                    try { if (!_awaitFileDetail) viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
+                    string vht = null; try { if (!_awaitFileDetail) vht = VizFm.HtJson; } catch (Exception) { }   // viz-ht-v1
                     // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
                     // FM's own day from the cheap main-thread peek, when it is past the last full read's day
                     string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
@@ -494,6 +496,8 @@ namespace SeasonReview
                 string json = LiveSnapshot.Build(data, document, version, source, money);
                 lock (Gate)
                 {
+                    _dayFile = data.SaveName ?? data.Career;
+                    _awaitFileDetail = false;
                     _json = json;
                     _meritSnapshot = data;
                     _meritWire = null;

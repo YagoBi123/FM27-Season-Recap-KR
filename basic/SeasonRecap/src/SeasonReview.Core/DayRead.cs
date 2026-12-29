@@ -45,7 +45,24 @@ namespace SeasonReview
         }
 
         internal sealed record DayPacket(string Before, string Json, DateTime Day, DateTime Next, int Played,
-            Dictionary<string, (int, int)> Totals, bool Enrich);
+            Dictionary<string, (int, int)> Totals, bool Enrich)
+        {
+            internal string FileName { get; init; }
+            internal bool Switched { get; init; }
+        }
+
+        private static string _dayFile;
+        internal static bool FileChanged(string file)
+        {
+            lock (Gate) return _json != null && !string.IsNullOrWhiteSpace(file) && !string.IsNullOrEmpty(_dayFile) && !SameFile(file, _dayFile);
+        }
+
+        // The game's own rolling copies ("… (v02) (v02)") stay the same career: nothing is cleared for them, the full read follows as before.
+        internal static bool SameFile(string a, string b)
+        {
+            static string Root(string n) { for (int i = 0; i < 20 && CareerLinks.WithoutCopyMark(n) is string cut; i++) n = cut; return n; }
+            return a == b || Root(a) == Root(b);
+        }
 
         internal static Task<DayPacket> PrepareDay(GameRecord raw, bool whistle)
         {
@@ -67,6 +84,22 @@ namespace SeasonReview
                 // A simultaneous full read or a switch of career wins. Never
                 // roll the match counter back to the worker's starting version.
                 if (!ReferenceEquals(_json, p.Before) || _gameDate is DateTime date && date.Date > p.Day) return false;
+                if (p.Switched)
+                {
+                    // No queued page, match, rankings or merit snapshot from the former file
+                    // may be attached to the compact read. The next full read repopulates them.
+                    ClearMatch();
+                    Release();
+                    _awaitFileDetail = true;
+                    _htmlVersion = _version + 1;
+                    _statsDate = null;
+                    _statsJson = null;
+                    _statsRequested = true;
+                    LastSeasonData = null;
+                    _lastWho = null;
+                    LiveMatch.ResetTimeline();
+                }
+                _dayFile = p.FileName;
                 _json = p.Json;
                 _gameDate = p.Day;
                 _published = DateTime.UtcNow;
@@ -157,9 +190,23 @@ namespace SeasonReview
             if (d.Club == null || d.Season == null || d.Division == null || string.IsNullOrEmpty(d.Career) || d.CareerStart == null) return null;
             string career = d.Career + "|" + d.CareerStart;
             var root = before == null ? new JsonObject() : JsonNode.Parse(before).AsObject();
-            if (before != null && ((string)root["career"] != career || (string)root["season"] != d.Season ||
+            if (before != null && ((string)root["season"] != d.Season ||
                 (string)root["club"] != d.Club || (string)root["division"] != d.Division ||
                 root["capaMode"]?.GetValue<int>() != abilityMode)) return null;
+            // Keep the identity and completeness gates. A different file with the same
+            // start and club can be shown early, but only from its OWN verified rows.
+            // Keep "before" as the compare-and-publish token, never as the content.
+            bool switched = before != null && (string)root["career"] != career;
+            int priorSquad = 0;
+            if (switched)
+            {
+                if (whistle || result != null || (string)root["career"] is not string old ||
+                    !old.EndsWith("|" + d.CareerStart, StringComparison.Ordinal) ||
+                    root["archive"]?.GetValue<bool>() == true ||
+                    LiveHub.SameFile(old.Substring(0, old.Length - d.CareerStart.Length - 1), d.Career)) return null;
+                priorSquad = (root["squad"] as JsonArray)?.Count ?? 0;
+                root = new JsonObject();
+            }
             var fixtures = raw.Items(Fixtures).FirstOrDefault()?.Items(Fixtures);
             if (fixtures == null || fixtures.Count == 0) return null;
             foreach (var f in fixtures)
@@ -217,6 +264,7 @@ namespace SeasonReview
             try { BuildLeague(raw, d, _ => { }); } catch (InvalidOperationException) { }
             var snap = new Snap();
             DaySquad(raw, snap, root, abilityMode);
+            if (snap.squad.Count * 4 < priorSquad * 3) return null;
             var oldTable = root["table"]?.Deserialize<List<Row>>(Options) ?? new List<Row>();
             foreach (var row in oldTable)
                 if (row.team != null && row.logo is int logo && logo > 0) d.TeamIds[row.team] = (uint)logo;
@@ -266,7 +314,7 @@ namespace SeasonReview
             DateTime next = d.Upcoming.Select(m => m.Date).Append(d.NextFriendly?.Date)
                 .Where(x => x.HasValue).Select(x => x.Value.Date).DefaultIfEmpty(DateTime.MinValue).Min();
             return new LiveHub.DayPacket(before, root.ToJsonString(Options), date.Date, next, d.Matches.Count, totals,
-                !tableReady || before == null);
+                !tableReady || before == null || switched) { FileName = d.Career, Switched = switched };
         }
     }
 }

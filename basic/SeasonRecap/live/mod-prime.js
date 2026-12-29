@@ -35,18 +35,27 @@
     for (const r of games) {
       const men = list(r.men);
       if (!men.length) { gap++; unknown++; continue; }
-      const used = new Set();
+      // Resolve duplicates before any rating enters a rolling window. A later invalidation
+      // of the tail cannot undo a false personal best on the tenth appearance.
+      const unique = new Map();
       for (const a of men) {
         const m = a?.m, n = name(a?.n || m?.name), v = points(m?.rating);
         if (!m || !n) continue;
         // An unused substitute is absent, an unrated appearance breaks the run.
         if (v == null && a.sub && m.on == null && !(a.min > 0) && !(m.passes > 0 || m.goals > 0 || m.assists > 0 || m.shots > 0)) continue;
         const k = m.id != null ? who(m.id,n) : names.get(n) ?? who(null,n);
-        if (k === false || used.has(k)) {
-          for (const p of players.values()) if (p.n === n || p.k === k) p.gap = -1;
+        if (k === false) {
+          for (const p of players.values()) if (p.n === n) p.gap = -1;
           ambiguous++; continue;
         }
-        used.add(k);
+        unique.set(k, unique.has(k) ? null : {m, n, v});
+      }
+      for (const [k, item] of unique) {
+        if (!item) {
+          if (players.has(k)) players.get(k).gap = -1;
+          ambiguous++; continue;
+        }
+        const {m, n, v} = item;
         let p = players.get(k);
         if (!p) {
           p = { k, n, id:m.id, games:[], gap, tail:0, sum:0, best:0, start:-1, end:'', rated:0 };
