@@ -5,8 +5,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const keys = 'board info cap pp goal scorer subcard pktrack mcard notice recap'.split(' ').sort();
+const rgb = hex => hex.match(/../g).map(x => parseInt(x,16)/255);
 function luminance(hex) {
-  const [r, g, b] = hex.match(/../g).map(x => parseInt(x,16)/255)
+  const [r, g, b] = (Array.isArray(hex) ? hex : rgb(hex))
     .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
   return .2126*r + .7152*g + .0722*b;
 }
@@ -65,10 +66,16 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(core,/_chatCaption = on && !_capEnabled/);
   assert.match(switches,/InFmCfg\.MasterExplicitlyOff/);
   for (const id of keys) assert(switches.includes('InFmCfg.PieceOn("'+id+'")'),id+' switch missing');
-  for (const name of ['Coin','Ht','Ft','FtPass','FtSides','Bar','BarGoals','BarSkin','BoardSkin','BoardData',
+  for (const name of ['Coin','Ht','Ft','FtPass','FtSides','BarGoals','BarSkin','BoardSkin','BoardData',
       'FmBoard','Lineup','SubQ','SubQSlots','SubQLook','SubsTab','SubsOpen']) {
     assert(!fs.existsSync(path.join(dir,'ReportPanel.InFm'+name+'.cs')),name+' should be retired');
   }
+  // Bar.cs was reused for bar-moments-v1. The retired independent Bar ticker must still be gone.
+  const bars = fm('Bar');
+  assert.doesNotMatch(bars,/\bTickInFmBar\(/);
+  assert.match(bars,/private void TickInFmBars\(\)/);
+  assert.match(bars,/if \(!GoalBar\.Has\(id\) \|\| _barBroken\) id = null;/);
+  assert.match(bars,/if \(id == null\) \{ _barsOn = false;/);
   assert(!fs.existsSync(path.join(src,'SeasonReview.Core/InFmCoin.cs')));
   assert(!fs.existsSync(path.join(src,'SeasonReview.Core/PassMap.cs')));
   assert.doesNotMatch(panel,/\b(?:TickInFm(?:Bar|Coin|Ht|Ft|Lineup|Other|Flow)|TickSubQ|MeasureSubQ)\(/);
@@ -88,7 +95,13 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(layout,/MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive/);
   assert.match(layout,/SoloCaption => FmCaptionOn && \(_capWhere == "solo" \|\| _deskBreak && !_mvBoard\.Folded && !_mvBoard\.IsClosed\(OverlayMatchKey\)\)/);   // ht-seat-v2: in a break it leaves the board
   assert.match(layout,/BoardVisibleNow => \(_boardOn \|\| \(FmCaptionOn && !SoloCaption\)\) && !_ifAside/);
-  assert.match(layout,/!IsInFmGoalShowing && !CastRests\(\) && !_pkVisible && !_mvBoard.IsClosed/);
+  // A goal at the other side of the screen may now coexist with the board.
+  assert.match(layout,/\(!GoalOverBoard\(\) && !CastRests\(\) \|\| _arOn\) && !PkUp && !_mvBoard\.IsClosed/);
+  assert.match(bars,/PkUp => _pkVisible \|\| BarIs\("pens"\)/);
+  const overlap=fm('GoalBoard');
+  assert.match(overlap,/if \(!IsInFmGoalShowing \|\| _igCard == null \|\| !\(_igPlateUp \|\| _gtUp\)\) return false;/);
+  assert.match(overlap,/GoalLiesOver\(_mvBoard\.StripBounds\)/);
+  assert.match(overlap,/if \(Meet\(plate, it, gap\)\) return true;/);
   assert.match(desk,/if \(_boardVisible && !BoardVisibleNow\) SetBoardVisible\(false\)/);
   assert.match(desk,/if \(_capVisible && !SoloVisibleNow\) SetSoloVisible\(false\)/);
   assert.match(layout,/Mathf.Max\(0f, _scaleW \* \.41f - 16f\)/);
@@ -110,11 +123,15 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(board,/bool cap = MayDrawCaption .*bottom \? SoloVisibleNow : top/);
   assert.match(board,/bool show = page != null \|\| cap && !bottom/);
   assert.match(board,/SetSoloVisible\(bottom && cap\)/);
-  assert.match(flow,/if \(!_boardOn \|\| GoalReplay \|\| InFmStatsHeld\) return null;/);
+  // goal-beside-v1 freezes the data source on replay, not rotation of the already released pages.
+  assert.match(flow,/if \(!_boardOn \|\| InFmStatsHeld\) return null;/);
+  assert.match(desk,/bool still = _goalAhead \|\| GoalReplay;[\s\S]*?if \(\(!_infoOn && !_boardOn\) \|\| InFmStatsHeld \|\| still\) return;\s*var m = LiveMatch\.MatchNow;/);
+  assert.match(flow,/_deskStripUntil > now && !\(_deskStripGoal && GoalPlateUp\)/);
   assert.doesNotMatch(board,/CreateDocument(?:Steps)?\(|new (Label|VisualElement)\(/);
   assert.match(build,/_mvBoard\.StripBounds/);
   assert.match(core,/if \(_chatCaption\) return true;/);
-  assert.match(fm("Sub"),/SubBounds\[IpSlotCount \+ 6\]/);
+  assert.match(fm("Sub"),/stackalloc SubBounds\[IpSlotCount \+ 7\]/);
+  assert.match(fm("Sub"),/if \(LiveSceneUp is \{ \} scene\) blocked\[n\+\+\] = SubObstacle\(scene.Host, scene.Holder, root\)/);
   assert.match(fm("Sub"),/SubObstacle\(_infoObject, _boardCard, root\)/);
   assert.match(fm("Sub"),/SubObstacle\(_infoObject, _capCard, root\)/);
   assert.match(flow,/case "board" when _boardOn/);
@@ -137,12 +154,38 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(kick,/KickPart\.Info => _deskSteps == null/);
   assert.match(panel,/_deskSteps != null\) HideInFmInfo\("panel off"\)/);
   assert.doesNotMatch(desk,/CreateDocument(?:Steps)?\(|new (Label|VisualElement)\(/);
-  const palette = name => quick.match(new RegExp(name+' = P4Rgb\\(0x([A-F0-9]{6})'))[1];
+  // Quick now paints from the worn set. Check the actual call sites and both rows of every built-in family.
+  const family = fm('Set51');
+  for (const binding of ['PushLook(FamilyLook("other"))','On(look.HeadText, look.Head)','On(look.HeadAccent, look.Head)',
+    'On(look.Text, look.Cell)','On(look.Dim, look.Cell)','On(look.Dim, look.Bg)','Color.Lerp(look.Cell, accent, .17f)',
+    'On(look.Text, active)','On(accent, active)','onAccent = P4Contrast(accent)',
+    'EnsureContrast(ink, ground, 4.5f, RelLum(ground) >= .179f)']) assert(quick.includes(binding),binding);
+  assert.match(fm('Pp4'),/P4Contrast\(Color bg\) => RelLum\(bg\) >= \.179f \? Color\.black : Color\.white/);
+  assert.match(fm('Parts'),/Color\.Lerp\(fg, target, step \/ 20f\);\s*if \(ContrastRatio\(cand, bg\) >= minRatio\) return cand;/);
+  const mix = (a,b,t) => a.map((x,i) => x+(b[i]-x)*t);
+  const ink = (fg,bg) => {
+    const target=luminance(bg)>=.179 ? [.06,.05,.04] : [.98,.98,.99];
+    for(let step=0;step<=20;step++) {
+      const candidate=mix(fg,target,step/20);
+      if(contrast(candidate,bg)>=4.5) return candidate;
+    }
+    return target;
+  };
+  const colors=[...family.matchAll(/new\("([a-g])",\s*([^;]+)\);/g)];
+  assert.equal(colors.map(m=>m[1]).sort().join(''),'abcdefg');
+  const stock=family.match(/Color\[\] Purple =\s*\{([^}]+)\}/)[1];
+  const purple=[...stock.matchAll(/Pc\((\d+), (\d+), (\d+)\)/g)].map(m=>m.slice(1).map(x=>Number(x)/255));
+  assert.equal(purple.length,15);
+  const palettes=colors.map(([,id,values]) => [id,[...values.matchAll(/0x([a-f0-9]{6})/gi)].map(m=>rgb(m[1]))]);
+  palettes.push(['muk',[purple[0],purple[2],purple[2],purple[4],purple[5],purple[6],purple[6],purple[8]]]);
   let min=Infinity;
-  for(const [fg,bg] of [['QuickText','273644'],['QuickText','204443'],['QuickMute','273644'],
-      ['QuickMute','121C28'],['QuickMint','204443'],['QuickInk','FFCA64']]) {
-    assert(quick.includes('0x'+bg),'Update contrast test for the current palette');
-    min=Math.min(min,contrast(palette(fg),bg));
+  for(const [id,[bg,head,cell,,text,dim,,accent]] of palettes) {
+    const active=mix(cell,accent,.17);
+    for(const [fg,ground] of [[text,cell],[dim,cell],[dim,bg],[text,active],[accent,active],
+        [id==='b'?rgb('ffffff'):text,head],[id==='b'?rgb('7ef5ce'):accent,head]]) {
+      min=Math.min(min,contrast(ink(fg,ground),ground));
+    }
+    min=Math.min(min,contrast(text,bg),contrast(luminance(accent)>=.179?'000000':'ffffff',accent));
   }
   assert(min>=4.5,'Contrast below 4.5:1');
   for (const [w,h] of [[1280,720],[1920,1080],[2203,1390]]) {

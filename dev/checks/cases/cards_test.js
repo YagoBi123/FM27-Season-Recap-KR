@@ -30,14 +30,15 @@ YG.loadMod=k=>{if(k==='talk3'){requested++;run(moduleText)}};
 run(read(f+'mod-pnote.js'));
 const M=YG.mods.pnote;
 let p={name:'김<준',pos:'FW',goals:0,cond:96},
-m={mineHome:true,date:'2028-01-01',time:'00:00',period:'FirstHalf',live:true,home:'레이턴',away:'찰턴',hs:'0',as:'0',hMen:[p],aMen:[],hStats:{ExpectedGoals:0,TotalShots:0,TotalPossession:50},aStats:{ExpectedGoals:0,TotalShots:0,TotalPossession:50},comp:'리그 원'},
-d={club:m.home,squad:[{...p}],rivalsFierce:['찰턴'],liveMatch:{match:m}};
+m={mineHome:true,date:'2028-01-01',time:'00:00',period:'FirstHalf',live:true,home:'은하빛',away:'초롱',hs:'0',as:'0',hMen:[p],aMen:[],hStats:{ExpectedGoals:0,TotalShots:0,TotalPossession:50},aStats:{ExpectedGoals:0,TotalShots:0,TotalPossession:50},comp:'리그 원'},
+d={club:m.home,squad:[{...p}],rivalsFierce:['초롱'],liveMatch:{match:m}};
 function tick(at,kind='any',ms=16000){now+=ms;m.time=at===92?'90+2':at-1+':00';m.period=at>45?'SecondHalf':'FirstHalf';M.board(d,'feed');return M.board(d,kind)}
 assert.equal(requested,0); M.board(d,'feed'); assert.equal(requested,0);
 let a=tick(2);assert.equal(a.id,'t3rival');assert.equal(requested,1);
 assert.equal(tick(3).id,'t3open');
 m.hs='1';p.goals=1;a=tick(7,'sit');assert.equal(a.id,'t3first');assert.ok(a.t.includes('&lt;'));
-assert.equal(M.opta4.live({t:'note',nk:a},{},d,{min:7,match:m}).big,a.op4.big)
+// mod-talk3 now renders the same large line directly in the top strip.
+assert.ok(a.op4.big);assert.equal(a.l1,'<em>'+a.op4.big+'</em>');
 m.hs='2';p.goals=2;a=tick(9,'sit');assert.equal(a.id,'t3multi');assert.equal(a.goal.n,2);assert.equal(a.pic.v,'2–0');
 m.hStats.TotalPossession=69;m.aStats.TotalPossession=31;
 tick(15,'feed');a=tick(16);assert.equal(a.id,'t3pos');
@@ -79,4 +80,4 @@ for(const [_,name,text] of groups) {
   assert.equal(all.size,6,name);
   assert.ok(!all.has(undefined));
 }
-console.log('PASS · gsLive, pnote.board, opta4.live ·',groups.length,'groups · lazy requests',requested);
+console.log('PASS · gsLive, pnote.board, op4.big ·',groups.length,'groups · lazy requests',requested);

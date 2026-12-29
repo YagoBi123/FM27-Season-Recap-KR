@@ -22,7 +22,7 @@ class Bus {
   }
 }
 const c = Function('BroadcastChannel','location','state','localStorage','sjLog',
-  src.slice(start,end)+';return recordClient()')(Bus,{search:'?overlay=1'},{},{getItem:()=>null},()=>{});
+  'var isHelper=true;'+src.slice(start,end)+';return recordClient()')(Bus,{search:'?overlay=1'},{},{getItem:()=>null},()=>{});
 const turn = () => new Promise(resolve=>setImmediate(resolve));
 const ack = async () => { await turn(); assert(wait.length); wait.shift()(); await turn(); };
 const snap = n => JSON.stringify({wallet:n});
