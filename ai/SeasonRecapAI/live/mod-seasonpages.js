@@ -3626,13 +3626,13 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
   }
   function rcTile(label, big, sub, basis) { return '<div class="rc-n"><small>' + (basis ? basis + ' · ' : '') + esc(label) + '</small><b>' + big + '</b><span>' + esc(sub || '') + '</span></div>'; }
   function rcHeadline(d) {
-    var s = d.status || {}, club = d.club || '우리 팀', pos = s.position, media = d.media, size = s.size || 20, done = !!d.seasonComplete, ai = null;
+    var s = d.status || {}, club = d.club || '우리 팀', pos = s.position, media = d.media, size = s.size || d.table?.length || 20, done = !!d.seasonComplete, ai = null;
     try { ai = aiOn(d) && d.ai.documentary && d.ai.documentary.title ? d.ai.documentary : null; } catch (e) { ai = null; }
     if (ai) return [ai.title, ai.tagline || ''];
     var t = pos === 1 ? (done ? ['챔피언, ' + club, '맨 위에서 끝낸 시즌'] : ['선두를 달리는 ' + club, '지켜야 하는 자리에서'])
       : media && pos && media - pos >= 5 ? ['예상을 뒤집은 ' + club, '시즌 전 예상 ' + media + '위, ' + (done ? '결과는 ' : '지금은 ') + pos + '위']
       : media && pos && pos - media >= 5 ? ['기대에 못 미친 ' + club, '시즌 전 예상 ' + media + '위, ' + (done ? '결과는 ' : '지금은 ') + pos + '위']
-      : pos && pos > size - 3 ? [done ? '버티지 못한 시즌' : '살아남아야 하는 ' + club, (done ? '최종 ' : '현재 ') + pos + '위']
+      : pos && pos > window.YG.objTarget('강등', size, d.table) ? [done ? '버티지 못한 시즌' : '살아남아야 하는 ' + club, (done ? '최종 ' : '현재 ') + pos + '위']
       : pos && pos <= 4 ? ['상위권의 ' + club, (done ? '최종 ' : '현재 ') + pos + '위로 ' + (done ? '마친 시즌' : '달리는 중')]
       : [club + '의 ' + (d.season || '') + ' 시즌', (done ? '최종 ' : '현재 ') + (pos || '–') + '위'];
     return t;
