@@ -82,7 +82,7 @@
   // ── the paper ────────────────────────────────────────────────
   function drawPaper(st, d, g, F) {
     const wait = Y.npWant(d, g); st.innerHTML = '<div class="ffl-pp"><p class="ffl-w">' + (wait ? '에펨이 결과를 넘겨주면 신문이 바로 실려요.' : '신문을 펼치는 중이에요.') + '</p></div>'; if (wait) { F.redo = true; return true; } F.redo = false;
-    mods(['olcol', 'outlets']).then(() => Y.mods.outlets.kiosk(() => {
+    mods(['olcol', 'outlets']).then(() => F.st === st && Y.mods.outlets.kiosk(() => {
       if (F.st !== st || F.at !== 'paper') return; const P = Y.mods.outlets.front1(d, g), box = st.firstChild; if (!P) { box.innerHTML = '<p class="ffl-w">이 경기 기록이 아직 덜 들어왔어요. 잠시 뒤에 다시 열어 주세요.</p>'; F.redo = true; return; }
       
       box.innerHTML = '<header><b>' + e(P.name) + '</b><span>' + P.date + '</span></header><div class="ffl-pg"><div class="ffl-pt"><h2>' + P.head + '</h2>' + (P.dek ? '<p class="dek">' + e(P.dek) + '</p>' : '') + P.p.map(t => '<p>' + e(t) + '</p>').join('') + '</div><aside><figure><img src="' + e(P.src) + '" alt="' + e(P.cap) + '" class="' + (P.real ? '' : 'mono') + '" style="object-position:' + P.at + '"><figcaption>' + P.cap + '</figcaption></figure>'
@@ -96,6 +96,10 @@
   // ── the goals ────────────────────────────────────────────────
   function stopGoal(F) { cancelAnimationFrame(F.raf); clearTimeout(F.wait); F.raf = 0; F.film = null; }
   function drawGoal(st, d, g, F) {
+    if (F.resumeGoal) {
+      st.innerHTML = '<p class="ffl-w">골 장면을 확인하고 있어요.</p>';
+      return true;
+    }
     const L = F.goals; if (!L.length) return false; const i = F.gi = Math.min(F.gi || 0, L.length - 1), x = L[i]; stopGoal(F);
     const H = window.YG.mods.goalbook._, mn = H.min(x.min), p = (d.squad || []).find(q => q && nm(q.name) === x.full), us = x.home ? x.hs : x.as, th = x.home ? x.as : x.hs, rows = [];
     if (p && +p.goals && !x.og) rows.push(['시즌 득점', p.goals + '골']); rows.push(['이 골로', x.hs + '-' + x.as + (us > th ? ' 리드' : us === th ? ' 동점' : ' 추격')]);
@@ -114,7 +118,12 @@
     try {
       const g = F.g, on = day(g.date), rc = Y.ftRec(d, g) || {}, r = rc.rec, a = nm(r && r.home || (g.home ? d.club : g.opp)), b = nm(r && r.away || (g.home ? g.opp : d.club)), ks = [on + '|' + a + '|' + b, on + '|' + b + '|' + a];
       let I = {}; try { I = JSON.parse(localStorage.getItem('yagobi.gclip.idx') || '{}') || {}; } catch (_) { } const n = ks.reduce((s, k) => s + (+I[k] || 0), 0) + Y.goalPhos(d, on).length, sig = n + '|' + (r && r.ev ? r.ev.length : 0) + '|' + rc.full;
-      if (!n || F.gsig === sig) return; await mods(['goalbook', 'goalclip', 'goalhall']); const L = await Y.mods.goalhall.of(d, ks, r); F.gsig = sig;
+      if (!n || F.gsig === sig) return;
+      await mods(['goalbook', 'goalclip', 'goalhall']);
+      if (F.retired) return;
+      const L = await Y.mods.goalhall.of(d, ks, r);
+      if (F.retired) return;
+      F.gsig = sig;
       const men = ((r && (g.home !== false ? r.hMen : r.aMen)) || []).filter(m => m && +m.goals > 0); if (men.length === 1 && +men[0].goals === +g.gf) L.forEach(x => { if (!x.who && !x.og) { x.full = nm(men[0].name); x.who = sur(x.full); } });   // the report names one scorer and no minutes: every goal is his
       if (L.length !== F.goals.length || F.at !== 'goal') F.goals = L.filter(x => (x.home ? x.hs : x.as) <= +g.gf);
     } catch (er) { diag('goals', er); } finally { F.finding = false; }
@@ -124,7 +133,9 @@
   const DRAW = { goal: drawGoal, paper: drawPaper, next: drawNext, round: (st, d, g) => { const M = Y.mods.roundrev; try { if (M && M.flow && round(d, g) && M.flow(st, d, g)) return true; } catch (er) { diag('roundrev', er); } return drawRound(st, d, g); } };
   const steps = (F, d) => ['res', F.goals.length && 'goal', (d.recent || []).length && 'paper', round(d, F.g) && 'round', nextOf(d) && 'next'].filter(Boolean);
   const label = (k, F, d) => k === 'goal' ? '다음: 골 ' + F.goals.length + '개 보기' : k === 'round' ? '다음: 라운드 리뷰' : k === 'next' ? '다음: ' + nextOf(d).opp + '전' : '다음: ' + NAME[k];
+  const current = (box, F) => box._ffl === F && box._fe?.g === F.g && !F.retired;
   function strip(box, F, d) {
+    if (!current(box, F)) return;
     const card = box.querySelector('.fe'); if (!card) return; let el = card.querySelector('.ffl'); F.S = steps(F, d); if (!F.S.includes(F.at)) F.S.splice(1, 0, F.at);
     if (!el) { el = document.createElement('div'); el.className = 'ffl'; card.append(el); card.classList.add('has-ffl'); }
     const i = F.S.indexOf(F.at), nx = F.S[i + 1], foc = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ffl') : null;
@@ -134,10 +145,22 @@
   }
   function ink(b) { // black or white words on the button, whichever reads better on the set's own colour
     const m = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).slice(0, 3).map(Number), f = m.map(v => (/^color/.test(getComputedStyle(b).backgroundColor) ? v : v / 255)).map(v => v <= .04 ? v / 12.9 : ((v + .055) / 1.055) ** 2.4), L = .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; b.style.color = L > .19 ? '#15120b' : '#fff'; }
-  function go(box, k) {
+  function leave(F) {
+    stopGoal(F);
+    if (!F.st) return;
+    const v = F.st.querySelector('.rr');
+    if (v && Y.mods.roundrev) Y.mods.roundrev.drop(v);
+    F.st.remove();
+    F.st = null;
+  }
+  function go(box, k, pending = false) {
     const F = box._ffl, d = Y.data() || F.d, card = box.querySelector('.fe'); if (!card) return;
     if (k === 'prep') { box.querySelector('.cb-x').click(); Y.prepNext(); return; }
-    stopGoal(F); F.held = false; if (k === 'goal' && F.at === 'goal') F.gi = 0; if (k !== 'goal') F.gi = 0; F.at = k; if (F.st) { const v = F.st.querySelector('.rr'); if (v && Y.mods.roundrev) Y.mods.roundrev.drop(v); F.st.remove(); } F.st = null; const under = card.querySelectorAll('.mra-hero, .fe-r, .fe-ft');
+    leave(F); F.held = false;
+    if (k !== 'goal' || F.at === 'goal' && !F.resumeGoal) F.gi = 0;
+    F.resumeGoal = pending;
+    F.at = k;
+    const under = card.querySelectorAll('.mra-hero, .fe-r, .fe-ft');
     if (k !== 'res') { const st = document.createElement('div'); st.className = 'ffl-st is-' + k; st.tabIndex = -1; card.insertBefore(st, card.querySelector('.ffl')); F.st = st; let ok = false; try { ok = DRAW[k](st, d, F.g, F); } catch (er) { diag(k, er); } if (!ok) { st.remove(); F.st = null; F.at = 'res'; } }
     under.forEach(x => { x.inert = !!F.st; }); card.classList.toggle('ffl-on', !!F.st); card.classList.toggle('ffl-paper', F.at === 'paper'); strip(box, F, d);
   }
@@ -149,15 +172,40 @@
     ev.stopPropagation();
   }
   function dock(box) {
-    const o = box._fe; if (!o || !o.g || !box.querySelector('.fe')) return; css(); const d = Y.data() || o.d; let F = box._ffl;
-    if (!F) { F = box._ffl = { g: o.g, d: o.d, goals: [], at: 'res', gi: 0 }; box.addEventListener('click', click, true); setTimeout(() => tick(box), 4000); }
+    const o = box._fe;
+    if (!o || !o.g || !box.querySelector('.fe')) return;
+    css();
+    const d = Y.data() || o.d, old = box._ffl, swap = old && old.g !== o.g;
+    // The box owns the listener and clock. Each result owns its pages and pending reads.
+    if (!old) {
+      box.addEventListener('click', click, true);
+      setTimeout(() => tick(box), 4000);
+    } else if (swap) {
+      old.retired = true;
+      leave(old);
+    }
+    if (!old || swap) box._ffl = { g: o.g, goals: [], at: 'res', gi: 0, shown: old?.shown };
+    const F = box._ffl;
+    F.d = o.d;
+    F.ver = '';
     if (!Y.mods.saga) mods(['tale', 'saga']).then(() => { if (box.isConnected) strip(box, F, Y.data() || F.d); }).catch(er => diag('saga', er));
-    F.ver = ''; strip(box, F, d); findGoals(F, d).then(() => { if (box.isConnected || !F.shown) strip(box, F, Y.data() || F.d); });
+    if (swap) {
+      // Keep the selected goal page, with no stale frames while its new list loads.
+      if (old.at === 'goal') {
+        F.gi = old.gi;
+        go(box, 'goal', true);
+      } else go(box, steps(F, d).includes(old.at) ? old.at : 'res');
+    } else strip(box, F, d);
+    findGoals(F, d).then(() => {
+      if (!current(box, F) || (!box.isConnected && F.shown)) return;
+      if (F.resumeGoal && !F.finding) return go(box, F.goals.length ? 'goal' : 'res');
+      strip(box, F, Y.data() || F.d);
+    });
   }
   function tick(box) {
     const F = box._ffl; if (box.isConnected) F.shown = true; else if (F.shown || (F.n = (F.n || 0) + 1) > 900) { stopGoal(F); return; }   // the card may wait behind another window before it is put on the page
     const d = Y.data() || F.d, v = d.version + '|' + (d.recent || []).length + '|' + localStorage.getItem('yagobi.gclip.idx');
-    if (box.isConnected && (v !== F.ver || F.redo) && !document.hidden) { F.ver = v; findGoals(F, d).then(() => { strip(box, F, d); if (F.at === 'paper' && F.redo && !Y.npWant(d, F.g)) go(box, 'paper'); }); }
+    if (box.isConnected && (v !== F.ver || F.redo) && !document.hidden) { F.ver = v; findGoals(F, d).then(() => { if (!current(box, F)) return; strip(box, F, d); if (F.at === 'paper' && F.redo && !Y.npWant(d, F.g)) go(box, 'paper'); }); }
     setTimeout(() => tick(box), 4000);
   }
 
