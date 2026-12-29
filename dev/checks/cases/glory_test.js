@@ -6,7 +6,7 @@ const read = name => fs.readFileSync(path.join(process.argv[2] || '.',name),'utf
 const app = read('app.js');
 const pages = read('mod-seasonpages.js');
 const src = app.slice(0,app.indexOf('  // One page as a PNG:')) + pages.slice(pages.indexOf('  function rcGlory(d, games) {'));
-const i0 = src.indexOf('  // trophy-engrave-v1 (owner'), i = src.indexOf('  function rcGlory(d, games) {'), j = src.indexOf('\n  }\n', i);
+const i0 = src.indexOf('  // trophy-engrave-v1 (jacob'), i = src.indexOf('  function rcGlory(d, games) {'), j = src.indexOf('\n  }\n', i);
 if (i < 0 || j < 0) { console.log('FAIL rcGlory not found'); process.exit(1); }
 const store = {}; const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, esc: x => String(x) };
 vm.createContext(ctx); vm.runInContext(src.slice(i0 < 0 ? i : i0, j + 4) + ';this.rcGlory=rcGlory;this.rcEngrave=typeof rcEngrave!=="undefined"?rcEngrave:null;this.engPlinth=typeof engPlinth!=="undefined"?engPlinth:null;', ctx);

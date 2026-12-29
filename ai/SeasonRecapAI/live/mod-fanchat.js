@@ -4535,7 +4535,7 @@
     } catch (e) { }
   }
   function shGoal() { var h = shEq('horn'); if (h && h !== 'base') shSound('h-' + h); }
-  // ▶ try it for real before buying (owner: see what it looks like): a test alert, a test goal, a test entrance; nothing is paid or counted
+  // ▶ try it for real before buying (jacob: see what it looks like): a test alert, a test goal, a test entrance; nothing is paid or counted
   function shDemo(c, id) {
     var now = Date.now(), it = shItem(c, id);
     if (c === 'horn') return shSound('h-' + id);
@@ -6407,7 +6407,7 @@
     'body.ysk-troom-night .cabinet,.ysk-troom-night .cabinet{border-color:#000;background:linear-gradient(180deg,#07080b,#020203)!important}body.ysk-troom-night .cab-lights i::after{width:150px;height:200px;background:radial-gradient(ellipse 40% 70% at 50% 0%,rgba(255,250,235,.38),rgba(255,250,235,.06) 60%,transparent 75%)!important}body.ysk-troom-night .cab-board,.ysk-troom-night .cab-board{background:linear-gradient(180deg,#2a2a2e,#0b0b0d)!important}'
   ].join(''); (document.head || document.documentElement).appendChild(st); }
   // Original preview requirements (the old stage has since been retired).
-  // 🎬 미리보기 무대 (owner 2026-12-03 "미리보는거 안나와"): trying something on away from the live match showed nothing,
+  // 🎬 미리보기 무대 (jacob 2026-12-03 "미리보는거 안나와"): trying something on away from the live match showed nothing,
   // because the chat, pitch and scoreboard only exist during a match. The stage is a mock 경기 중 screen built from the same
   // classes the skins aim at (.mtc-live.full .card.fc, .fc-al, .fc-n, .mtc-man .rt …), so every look shows exactly as it will.
   // 2026-12-03 (jacob "미리보기에 이미지가 없어"): the caption preview shows the real 비서 photo (or the default face) in the
@@ -6898,7 +6898,7 @@
   (function () {
     if (IS_OV || document.getElementById('ysk-stgcss')) return;
     var r = ''
-      // 🛍 shop v3 (owner 2026-12-03 "팝업을 가운데 · 가로 메뉴는 위"): a centred window, groups + kinds as two tab rows on top,
+      // 🛍 shop v3 (jacob 2026-12-03 "팝업을 가운데 · 가로 메뉴는 위"): a centred window, groups + kinds as two tab rows on top,
       // colours from the chosen 전체 테마 (--sh-a accent) so the shop wears the same look as the app
       + '#ysk-shopbg{position:fixed;inset:0;z-index:8999;background:rgba(var(--uin5r, 3, 6, 12), .66);backdrop-filter:blur(3px);animation:shFade .2s ease-out}@keyframes shFade{from{opacity:0}to{opacity:1}}'
       + '#ysk-shop{--sh-a:var(--acc-rgb,251,191,36);top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(1240px,calc(100vw - 40px))!important;height:min(880px,calc(100vh - 40px));border-radius:20px;border:1px solid rgba(var(--sh-a),.32)!important;box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.03),inset 0 1px 0 rgba(255,255,255,.06)!important;overflow:hidden;animation:shPop .22s cubic-bezier(.2,1.2,.4,1)!important;'
