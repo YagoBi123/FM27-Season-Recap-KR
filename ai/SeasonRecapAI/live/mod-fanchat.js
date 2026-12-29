@@ -477,7 +477,10 @@
   }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
-      if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
+      // coin-2win-v3: both windows paid the same match and the other one's pay is the stored one → take this window's own (never saved) pay back first
+      if (os && ms && FC_PAY && FC_B && os.last && ms.last && os.last.id === FC_PAY.id && ms.last.at === FC_PAY.at && os.last.at !== FC_PAY.at && FC_B.la !== FC_PAY.at) {
+        ms.earned -= FC_PAY.e; if (ms.pot && ms.pot[FC_PAY.sea]) ms.pot[FC_PAY.sea] -= FC_PAY.pot; FC_PAY = null; fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);
+      } else if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
       else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.ret8 && !ms.ret8) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
       else if (os && ms && (os.rev || 0) > (ms.rev || 0)) {
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
@@ -506,7 +509,7 @@
   // (jar, bet, league, paid list) and the other then saves its older copy (a card coin, an achievement page, a title), the match was lost
   // from the jar and the settled bet came back (its stake refunded again at the next match), or the match was settled a second time.
   // FC_B = what this window last read or wrote; a save over a newer settlement starts from the stored copy and adds only this window's own changes.
-  var FC_B = null;
+  var FC_B = null, FC_PAY = null;
   function fcBase(o) { try { var s = o || FC && FC.shop; if (!s) { FC_B = null; return; } var A = s.ach || {}; FC_B = { la: s.last && s.last.at || 0, e: s.earned || 0, s: s.spent || 0, ap: A.paid || 0, pot: JSON.parse(JSON.stringify(s.pot || {})), got: Object.keys(A.got || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}), hid: Object.keys(A.hid || {}).reduce(function (o, k) { o[k] = 1; return o; }, {}) }; } catch (e) { FC_B = null; } }
   function fcAhead(os) { var la = os.last && os.last.at || 0; return !!(FC_B && la && la !== FC_B.la && la > ((FC.shop.last && FC.shop.last.at) || 0)); }
   function fcRebase(os, Of) {
@@ -3683,6 +3686,9 @@
     if (C && !C.settled && shExt('qrPaid', C.id) === true) { C.settled = 1; C.rep = 1; try { sys('mod', '🔁 즉결로 이미 정산한 경기예요 · 이번엔 ' + CUR.name + '이 안 들어와요', {}, 0); } catch (e) { } return; }
     if (noPay()) { if (C) { C.settled = 1; try { if (C.rep) repFix(s); } catch (e) { } } return; }
     var sh = shop(); if (!sh || !C || !C.econ || C.settled) return;
+    // coin-2win-v3: right after the other window wrote, this window's copy of the row is cold and reads as "nothing stored" → ask again before paying (6 s at most)
+    if (!C.quick) try { var cold = Y.records && Y.records.get(shopShared() ? SHOP_ALL : FC_KEY) === undefined;
+      if (cold && (C.stCold = (C.stCold || 0) + 1) <= 12) { var room0 = C; setTimeout(function () { try { if (C === room0 && !C.settled) { econSettle(s); fcSave(true); } } catch (e) { Y.diag('fanchat', e); } }, 500); return; } } catch (e) { }
     try { var SH0 = shopShared(), O0 = Y.loadJson(FC_KEY, null), os0 = SH0 ? Y.loadJson(SHOP_ALL, null) : O0 && O0.shop; if ((O0 && O0.paid && O0.paid[C.id]) || (os0 && os0.last && os0.last.id === C.id)) { C.settled = 1; fcLoad(Y.state && Y.state.data); fcLog('settle: the other window already paid ' + C.id); return; } } catch (e) { }   // coin-2win-v1: read the store, not this window's copy
     try { var pd = String(C.id || '').split('|')[0].slice(0, 10), l0 = (sh.log || [])[0];   // qa523h-v1: one match id is paid once per save
       if (!(Y.crOtherGen && Y.crOtherGen(Y.state && Y.state.data, C.id)) && ((FC.paid && FC.paid[C.id]) || (sh.last && sh.last.id === C.id)) || (l0 && sh.last && Date.now() - (sh.last.at || 0) < 6 * 3600000 && l0.day === pd && l0.opp === C.ctx.os && l0.sc === s.us + '-' + s.ts)) { C.settled = 1; try { fcLog('settle: already paid ' + C.id); } catch (e) { } return; } } catch (e) { }
@@ -3693,11 +3699,12 @@
     var pW = econPW(), xr = RW(s) > 0 ? xiRatio(s) : 0, b6 = RW(s) > 0 && !/친선/.test(String(C.econ.parts[1] && C.econ.parts[1][2])) ? big6Opp() : null, b6b = b6 ? Math.round(C.econ.T * 0.1 / 1000) * 1000 : 0, gkb = Math.round(C.econ.T * gkBonus(xr) / 1000) * 1000 + b6b, rb = Math.round(C.econ.T * econRB(s, pW) / 1000) * 1000 + gkb; total += rb; add = Math.max(0, total - got);
     // 🔁 the double (jacob): a league win home and away over the same big-6 club in one season, paid on the second win
     C.b6dbl = 0; if (b6 && typeof C.home === 'boolean' && /리그/.test(String(C.econ.parts[1] && C.econ.parts[1][2]))) { try { var sd = achSt(), sse = String((Y.state.data || {}).season || '').slice(0, 9); if (sd.b6ds !== sse) { sd.b6ds = sse; sd.b6d = {}; } var rec = sd.b6d[b6.team] = sd.b6d[b6.team] || {}, was = rec.h && rec.a; rec[C.home ? 'h' : 'a'] = 1; if (!was && rec.h && rec.a) { C.b6dbl = 1; var db = Math.round(C.econ.T * 0.1 / 1000) * 1000; b6b += db; gkb += db; rb += db; total += db; add = Math.max(0, total - got); } } catch (e) { } }
-    var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; var mpay = 0; if (QUIET) { mpay = Math.max(Math.round(Math.max(total, got) * ECON_K / 1000) * 1000, C.dqSum || 0);   /* dq-num-v1: the bonus always covers the coins the chat showed */ sh.earned += mpay; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + mpay; potAdd(sh, sea, mpay * 0.5); } else {   /* coin-bal-v1 (jacob 12-12 "너무 타이트하게는 만들지 말고", Fable): match pay goes to the wallet now; the jar keeps a 25% season bonus (×POT_K) */ sh.earned += add; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total; }
+    var sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌'; var mpay = 0, eA = sh.earned || 0; if (QUIET) { mpay = Math.max(Math.round(Math.max(total, got) * ECON_K / 1000) * 1000, C.dqSum || 0);   /* dq-num-v1: the bonus always covers the coins the chat showed */ sh.earned += mpay; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + mpay; potAdd(sh, sea, mpay * 0.5); } else {   /* coin-bal-v1 (jacob 12-12 "너무 타이트하게는 만들지 말고", Fable): match pay goes to the wallet now; the jar keeps a 25% season bonus (×POT_K) */ sh.earned += add; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + total; }
     sh.last = { id: C.id, at: Date.now(), opp: C.ctx.os, cs: C.ctx.cs, club: C.ctx.club || '', sc: s.us + '-' + s.ts, res: RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', home: typeof C.home === 'boolean' ? C.home : (function () { var q = String(C.id || '').split('|'); return q.length >= 3 ? stSide(q, C.ctx.club || '', C.ctx.os) : null; })(), base: Math.max(total, got) - rb, rb: rb - (typeof gkb === 'number' ? gkb : 0), gk: typeof gkb === 'number' ? gkb : 0, e0: C.e0 || 0, seen: QUIET ? 1 : 0 };
     try { if (C.dqPg && !C.dqPg.done) dqPgEnd(0); } catch (e) { }   /* dqbd-v1: a gauge left open (reload) closes unpaid */
     try { sh.last.dq = C.dqN || 0; sh.last.dqs = C.dqSum || 0; sh.last.dqc = C.dqC || 0; try { var tk = dqTop(); if (tk) sh.last.dqk = tk.n; if (C.dqPg && C.dqPg.hit) sh.last.dqp = 1; } catch (e) { } sh.last.pa = QUIET ? mpay : 0; sh.last.v = 2; } catch (e) { }   // mr-coin-v1: what the result card's coin line reads
     gdSell(sh, s, sea);   // club-goods-v1
+    FC_PAY = { id: C.id, at: sh.last.at, e: (sh.earned || 0) - eA, sea: sea, pot: mpay * 0.5 };   // coin-2win-v3
     sh.log = sh.log || [], sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: QUIET ? mpay : add, total: QUIET ? mpay : Math.max(total, got), gd: sh.last.gd ? sh.last.gd.v : undefined }); if (sh.log && sh.log.length > 60) sh.log.length = 60;   // coin-bal-v1: logged again (Y코인 부자 · 3시즌 칭호 · m50 · shPerMatch read it)
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
