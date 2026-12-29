@@ -24,7 +24,6 @@
   function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
   function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
-  function cname() { try { return Y.coachName(); } catch (e) { return '비서'; } }
   function av() { try { return Y.coachAv('sm') || ''; } catch (e) { return ''; } }
   function liveNow(d) { try { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
   function md(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : ''; }
@@ -332,7 +331,6 @@
     LatestScores: '다른 경기 결과', CompetitionHub: '대회', CompetitionOverview: '대회 개요', TransferHub: '이적 센터', ManagerVacancies: '감독 공석', AroundTheWorld: '세계 소식', DataHub: '데이터 허브',
     YouthSetup: '유소년 설정', Training: '훈련', SquadNumbers: '등번호 정하기', PenaltyTakers: '키커 지정', Tactics: '전술', TeamNews: '팀 소식', SubmitTeam: '선발 명단', NeedAction: '확인 필요' };
   function screenOf(st) { var w = String(st.reason || '').split(' · ')[1] || ''; return SCREEN[w] || ''; }
-  function stuckLine(st) { var n = screenOf(st) || (String(st.reason || '').split(' · ')[1] || '').replace(/[^A-Za-z]/g, ''); return 'FM에 ' + (n ? '"' + n + '" 화면' : '확인할 화면') + '이 떠 있어서 멈췄어요. FM에서 확인하고 다시 ▶ 진행을 눌러 주세요.'; }
   var WHY_TIP = { '선수 우려': '우려는 미루면 불만이 돼요', '선수 불만': '빨리 대화하는 게 좋아요', '선수 실망': '한마디 해 주는 게 좋아요', '대화 요청': '면담을 기다리고 있어요', '면담 요청': '면담을 기다리고 있어요', '약속': '약속은 기한을 꼭 지켜야 해요', '출전 시간': '출전 시간 얘기는 불만으로 번지기 쉬워요' };
   function done(st) {
     if (S.mode === 'press' && st.state !== 'pressed' && st.reason === '경기 중') { try { Y.toast('▶', '진행', '경기 중에는 FM에서 진행해 주세요'); } catch (e) { } return; }
@@ -407,13 +405,6 @@
     if (sec >= 18) return { k: 'slow', t: ph === 'processing' ? 'FM이 처리 중 · ' + sec + '초' : 'FM 응답 기다리는 중 · ' + sec + '초', tip: 'FM이 하루를 계산할 때 가끔 오래 걸려요.' };
     var what = ph === 'processing' ? 'FM이 하루 계산 중' : ph === 'inbox' ? '새 소식 읽는 중' : ph === 'pressing' ? '계속 누르는 중' : '진행 중';
     return { k: 'ok', t: what + ' · ' + (sec <= 1 ? '방금' : sec + '초 전') + ' 하루 넘김' };
-  }
-  function setTitle(st, final) {
-    try {
-      if (P.title == null) P.title = document.title;
-      if (final || !st) { if (P.title != null) document.title = P.title; P.title = null; return; }
-      // legends QA 12-03: no title change per day any more (it froze Yagobi's window during 진행); the panel shows the date.
-    } catch (e) { }
   }
 
 
