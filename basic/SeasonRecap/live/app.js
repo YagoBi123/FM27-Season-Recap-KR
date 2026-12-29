@@ -6911,6 +6911,7 @@
       return pending.get(k);
     }
     function get(k) {
+      if (sending.has(k)) return sending.get(k).s;
       var s = localStorage.getItem(k);
       if (s != null || !recordKind(k)) return s;
       var e = lru.get(k); if (e) return e.text;
@@ -6919,24 +6920,28 @@
     var writing = Promise.resolve(), failed, sending = new Map();
     function write(k,s) {
       var old = lru.get(k);
-      if (sending.has(k)) return false;
+      if (sending.has(k)) { sending.get(k).s=s; return true; }
       if (old && old.text === s) return true;
-      // A local leftover is readable but has no verified main-window revision.
-      // Do not acknowledge an edit until the main window has supplied the key.
       if (!old) { request(k); return false; }
-      var v = old.links;
-      sending.set(k,true);
-      writing = writing.catch(function () {}).then(function () {
-        return call('set',k,{text:s,version:v});
-      }).then(function (x) { lru.put(k,x.s,x.v); },function (e) {
-        failed=e; lru.drop(k); sjLog('secondary write pending: ' + e.message); throw e;
+      // Accepted locally. Keep one latest snapshot; flush reports any rejection.
+      var q = {s:s}, v = old.links;
+      sending.set(k,q);
+      writing = writing.then(async function () {
+        try {
+          for (;;) {
+            var x = await call('set',k,{text:s,version:v});
+            if (q.s === s) { lru.put(k,x.s,x.v); break; }
+            s=q.s; v=x.v;
+          }
+        } catch (e) {
+          failed=e; lru.drop(k); sjLog('secondary write failed: '+e.message);
+        } finally { sending.delete(k); }
       });
-      writing = writing.finally(function () { sending.delete(k); });
-      writing.catch(function () {});
       return true;
     }
     return {ready:function () {}, owns:recordKind, get:get, write:write, recent:recent, names:function () {return [];},
       read:async function (k,fresh) {
+        if (sending.has(k)) return get(k);
         var s = localStorage.getItem(k);
         if (s != null) return s;
         return (fresh || !lru.get(k)) ? request(k) : get(k);
