@@ -301,7 +301,7 @@
     // The box owns the listener and clock. Each result owns its pages and pending reads.
     if (!old) {
       box.addEventListener('click', click, true);
-      setTimeout(() => tick(box), 4000);
+      schedule(typeof WeakRef === 'function' ? new WeakRef(box) : { deref: () => box });
     } else if (swap) {
       old.retired = true;
       leave(old);
@@ -325,7 +325,12 @@
       strip(box, F, Y.data() || F.d);
     });
   }
-  function tick(box) {
+  // Waiting cards belong to the queue. The clock must not own a closed card or its data.
+  function schedule(ref) { setTimeout(() => tick(ref), 4000); }
+  function tick(ref) {
+    const box = ref.deref();
+    if (!box) return;
+    if (box.classList?.contains('out')) { stopGoal(box._ffl); return; }
     const F = box._ffl; if (box.isConnected) F.shown = true; else if (F.shown || (F.n = (F.n || 0) + 1) > 900) { stopGoal(F); return; }   // the card may wait behind another window before it is put on the page
     const d = Y.data() || F.d, v = d.version + '|' + (d.recent || []).length + '|' + localStorage.getItem('yagobi.gclip.idx');
     if (box.isConnected && (v !== F.ver || F.redo) && !document.hidden) {
@@ -336,7 +341,7 @@
         } catch (err) { diag('notes', err); }
       }
       F.ver = v; findGoals(F, d).then(() => { if (!current(box, F)) return; strip(box, F, d); if (F.at === 'paper' && F.redo && !Y.npWant(d, F.g)) go(box, 'paper'); }); }
-    setTimeout(() => tick(box), 4000);
+    schedule(ref);
   }
 
   let done = false;
