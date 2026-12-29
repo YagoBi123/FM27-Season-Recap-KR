@@ -125,7 +125,7 @@
       const list=[];
       if(key==='table')list.push('realhist');
       if(key==='table')list.push('receipt');
-      if(key==='players')list.push('goalart');
+      if(key==='players')list.push('goalart','clubgoal');
       if(key==='club')list.push('fcwords','clubgoal');
       return list;
     }
@@ -146,8 +146,9 @@
         if (top && !f.kit) { const m = v.querySelector('.da-main'); if (m) { m.insertAdjacentHTML('beforebegin', top); if (!both) m.remove(); } }   // the ordinary look keeps its frame around it
         // Some looks keep their detail panels folded. The image still includes the records once.
         for(const name of extras) if(!v.querySelector('[data-yg-extra="'+name+'"]')) {
+          if(name==='clubgoal' && key!=='players') continue;   // read by the words of the year, not shown there
           const body=window.YG.mods[name]?.html(S);
-          if(body)(v.querySelector('.da-main')||v).insertAdjacentHTML('beforeend',body);
+          if(body){const at=v.querySelector('.da-main')||v;at.insertAdjacentHTML('beforeend',body);window.YG.rvDress?.([at.lastElementChild],look.id);}
         }
         if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit && (!top || both)) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');

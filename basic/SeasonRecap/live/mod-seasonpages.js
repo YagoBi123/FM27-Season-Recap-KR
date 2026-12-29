@@ -338,13 +338,29 @@
   // recap-more-v1: the added records (mod-recapmore.js) stand after the chapter's own panels, in every look. The file comes with the first chapter that has them.
   // Turning a page costs nothing more: what is in them is put in just before they are scrolled to or unfolded. The saved picture gets them whole,
   // and so does 감독 수첩, which measures its panels to fill a page.
-  // An extra panel belongs to its original chapter, including the image export.
-  function extraRecap(S,key,target,name,render) {
-    if(key!==target || !window.YG.reviewFinal(S)) return '';
-    const m=window.YG.mods[name];
-    if(m) { try { return render(m)||''; } catch(err) { diagNote(name+' '+err); return ''; } }
-    if(!matchOnNow()) loadMod(name,()=>{ if(state.mode==='report') vaultDraw(); });
-    return '';
+  // An extra panel belongs to its original chapter. It stands outside '원래 기록 펼치기', so a folded chapter still shows it.
+  // [chapter, module, the module it reads]. Every one has html(S). The saved picture puts them in with the same dress (mod-recapshot.js).
+  const rvExtraList=[['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['club','fcwords','clubgoal']];
+  // The other looks have no panel of their own here, and the app's text colour is not theirs.
+  function rvDress(L,id){
+    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff']}[id];
+    if(c)for(const e of L){e.style.cssText+=';background:'+c[0]+';color:'+c[1]+';border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #8a8f9a38;padding:'+(e.querySelector('header')?'16px 10px 6px':'16px 22px')+';';
+      e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
+  }
+  window.YG.rvDress=rvDress;
+  function rvExtras(v,S,page){
+    const L=rvExtraList.filter(x=>x[0]===page);
+    if(!L.length||state.rvShot||matchOnNow()||!S||!window.YG.reviewFinal(S))return;
+    const at=v.querySelector('.scn-fold')||v.querySelector(':scope > footer, :scope > .da-foot');
+    if(!at)return;
+    const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1240px,calc(100% - 32px));margin:20px auto;text-align:left';at.before(box);
+    if(v.classList.contains('da-focus'))box.style.width='100%';
+    const M=window.YG.mods,draw=()=>{if(!box.isConnected||matchOnNow())return;
+      box.innerHTML=L.map(([,name,base])=>{try{return M[name]&&(!base||M[base])?M[name].html(S)||'':'';}catch(err){diagNote(name+' '+err);return '';}}).join('');
+      box.hidden=!box.innerHTML;rvDress(box.children,rvLookNow());};
+    box.hidden=true;draw();
+    [...new Set(L.flatMap(x=>x.slice(1)))].forEach(name=>{if(!M[name])loadMod(name,draw);});
+    if(page==='players'){const read=()=>M.goalart.hydrate(S).then(more=>{if(more)draw();}).catch(()=>{});if(M.goalart)read();else loadMod('goalart',read);}
   }
   let rvMoreKit,rvMoreWait=[];
   function rvMoreRow(S,key,look){
@@ -422,6 +438,7 @@
       '<div>'+(pv?'<button type="button" class="klink" data-rvpage="'+pv.key+'">‹ '+esc(pv.title)+'</button>':'')+'<button type="button" class="klink" '+(page==='table'?'data-yb-time':'data-da-detail')+(rvOwn(page)?' hidden':'')+'>'+daLinks[page]+' ›</button></div></footer>';
     rvSprint(v,S,page);
     rvRace(v,S,page);
+    rvExtras(v,S,page);
     const runs=()=>{rvLookKits[look.id].run(v,[state.rvCareer,state.rvSeason,page].join('|'));rvMoreFill(v);};
     if(fnCan&&!fn)rvLookKits.fun.back(v);
     if(turn){rvLookKits.turn.run(v,S,page,look.id);if(turn.html){reviewImages(v);return;}}
@@ -1801,12 +1818,6 @@
       info.html=h;
     }
     {const more=rvMoreRow(S,key,clean);info.html=clean?more+info.html:info.html+more;}   // the other looks print them first under their '모든 기록'
-    info.html+=extraRecap(S,key,'players','clubgoal',m=>{const t=m.season(S);return t?'<section class="da-box" style="padding:16px;font-size:16px"><b>'+esc(t)+'</b></section>':'';});
-    info.html+=extraRecap(S,key,'table','realhist',m=>m.html(S));
-    info.html+=extraRecap(S,key,'table','receipt',m=>m.html(S));
-    info.html+=extraRecap(S,key,'players','goalart',m=>{if(!state.rvShot && !matchOnNow())m.hydrate(S).then(changed=>{if(changed && state.mode==='report')vaultDraw();}).catch(()=>{});return m.html(S);});
-    info.html+=extraRecap(S,key,'club','clubgoal',()=> '');
-    info.html+=extraRecap(S,key,'club','fcwords',m=>m.recap(S));
     if(clean)return {...info,extra:dist+top};
     return {summary:info.summary,main:info.html,html:'<div class="da-book da-'+key+(M?' merit-active':'')+(hero?' da-staged':'')+(aw&&aw.left?' ao-closed':'')+'">'+(hero?hero+(dist?'<div class="da-kpi">'+dist+'</div>':''):'<div class="da-kpi">'+stats+dist+'</div>')+top+'<div class="da-main">'+info.html+'</div></div>'};
   }
@@ -2409,6 +2420,7 @@
     v.innerHTML=bar+(list?list.strip(S,'now'):fun?fun.strip(S,'now'):'')+(turn?turn.strip:'')+(scene?body.html.replace(main,()=>scene+(turn?.html?'':rvSceneFold(page))):body.html)+bookFooter(page,S);if(list)list.back(v);if(fun)fun.back(v);
     rvSprint(v,S,page);
     rvRace(v,S,page);
+    rvExtras(v,S,page);
     if(turn)rvLookKits.turn.run(v,S,page,'now');
     if(turn?.html){}else if(scene)rvSceneRun(v,S,page,()=>main,()=>{daFit(v);daSnug(v);rvMoreFill(v);});else rvMoreFill(v);
     const summary=v.querySelector('.da-summary');

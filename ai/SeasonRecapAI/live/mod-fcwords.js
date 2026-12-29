@@ -193,7 +193,7 @@
   function recap(d){
     if(!Y.reviewFinal(d) || Y.loadJson('yagobi.fanchat',{})?.words===false)return '';
     const w=build(d,Y.mcStore(d)?.list).sort((a,b)=>b.hits-a.hits||a.age-b.age)[0];
-    return w?'<section class="da-box" style="padding:18px;font-size:15px;line-height:1.6;overflow-wrap:anywhere"><strong>올해의 유행어</strong><div style="font-size:22px;font-weight:750">“'+E(w.text)+'”</div>'+
+    return w?'<section class="da-box" data-yg-extra="fcwords" style="padding:18px;font-size:15px;line-height:1.6;overflow-wrap:anywhere"><strong>올해의 유행어</strong><div style="font-size:22px;font-weight:750">“'+E(w.text)+'”</div>'+
       E(w.day)+' '+E(w.opp)+'전에서 나온 말이에요. '+E(w.name)+' · '+labels[w.kind]+' · '+w.hits+'경기</section>':'';
   }
   function speak(d,C,s,FC,people) {
@@ -224,5 +224,5 @@
     }
     return L.slice(0,2).map((w,i)=>[i?people.find(p=>p!==first)||first:first,w.text+'!']);
   }
-  Y.mods.fcwords={build,table,recap,speak,keepSave};
+  Y.mods.fcwords={build,table,html:recap,recap,speak,keepSave};
 })();

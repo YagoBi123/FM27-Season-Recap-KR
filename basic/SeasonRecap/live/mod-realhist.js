@@ -56,6 +56,9 @@
       (story?'8px 6px':'6px 9px')+';'+(x.mine?'background:#f7c55b;color:#211c14;font-weight:850;':'')+'"><b>'+x.rank+'</b><span style="overflow-wrap:anywhere">'+E(x.club)+'</span><span>'+E(x.season)+'</span>'+
       '<i style="display:block;height:9px;border-radius:3px;width:'+Math.max(0,x.points/top*100).toFixed(2)+'%;background:'+(x.mine?'#262322':'#518fde')+'"></i><b style="text-align:right">'+x.points+'</b></div>').join('');
   }
+  // Below every champion a place says nothing. Say how far the lowest one was.
+  const head=(z,short)=>{const low=Math.min(...z.rows.filter(x=>!x.mine).map(x=>x.points)),gap=low-z.points;
+    return gap>0?z.points+'점, '+(short?'우승팀보다 ':'가장 낮은 우승 승점보다 ')+gap+'점 적어요':z.points+(short?'점, ':'점이면 실제 우승팀 사이에서 ')+pos(z);};
   const pos=z=>(z.tied?'공동 ':'')+z.rank+'위';
   function html(S) {
     const z=compare(S); if(!z)return '';
@@ -63,14 +66,14 @@
       ({points:'최다 승점',goals:'최다 득점',unbeaten:'무패 우승'})[kind]+'</b><div>'+E(club)+(n?' '+n+({points:'점',goals:'골',unbeaten:'경기'})[kind]:'')+' · '+E(season)+'</div></div>').join('');
     return '<section class="da-box" data-yg-extra="realhist" style="grid-column:1/-1;min-width:0"><header><b>역사 속 우리</b></header>'+
       '<div class="da-in" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:24px;padding:20px;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere">'+
-      '<div><strong style="font-size:clamp(24px,2vw,34px);line-height:1.3">'+z.points+'점이면 실제 우승팀 사이에서 '+pos(z)+'</strong>'+
+      '<div><strong style="font-size:clamp(24px,2vw,34px);line-height:1.3">'+E(head(z))+'</strong>'+
       '<p style="margin:12px 0 18px">'+z.name+'에서 같은 '+z.played+'경기를 치른 우승팀 '+(z.rows.length-1)+'팀과 비교했어요.</p>'+facts+'</div>'+
       '<div style="align-self:center;min-width:0">'+bars(z,false)+'</div></div></section>';
   }
   function story(S) {
     const z=compare(S);if(!z)return '';
     return '<div style="position:absolute;inset:94px 26px 118px;display:flex;flex-direction:column;justify-content:center;gap:18px;color:white;text-align:left;font-size:17px;line-height:1.35">'+
-      '<b style="font-size:26px">역사 속 우리 · '+z.name+'</b><strong style="font-size:48px;color:#ffda81">'+z.points+'점, '+pos(z)+'</strong>'+
+      '<b style="font-size:26px">역사 속 우리 · '+z.name+'</b><strong style="font-size:48px;color:#ffda81">'+E(head(z,1))+'</strong>'+
       '<div>같은 '+z.played+'경기를 치른 실제 우승팀과 비교했어요.</div><div style="background:#0a1426b5;padding:10px;border-radius:14px">'+bars(z,true)+'</div></div>';
   }
   Y.mods.realhist={compare,html,story};

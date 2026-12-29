@@ -139,7 +139,7 @@
     S.show = S.all.filter(g => inScope(g) && (!S.top || g.top) && (!S.who || g.full === S.who)); const m = new Map(); S.show.forEach(g => { if (!m.has(g.mk)) m.set(g.mk, []); m.get(g.mk).push(g); });
     $('[data-ghn]').textContent = (S.season ? S.season + ' 시즌, ' : '모든 시즌, ') + '담긴 골 ' + S.show.length + '개';
     $('.gh-r').innerHTML = S.show.length ? [...m.values()].map(L => { const g = L[0]; return '<section><h4>' + badge(g.comp) + '<b>' + e(g.opp) + '</b><small>' + e(md(g.d) + (g.home ? ' 홈' : ' 원정')) + '</small><em>' + full(g) + '</em></h4>' + L.map(row).join('') + '</section>'; }).join('') : '<p class="gh-no">여기에 맞는 골이 아직 없어요.</p>';
-    $('.gh-r').insertAdjacentHTML('afterbegin',cg.strip(z,S.all));
+    const wall=$('.cg-wall')?.open; $('.gh-r').insertAdjacentHTML('afterbegin',cg.strip(z,S.all)); if(wall)$('.cg-wall').open=true;
     map();
   }
   const row = g => '<button type="button" class="gh-i" data-ghg="' + e(g.key) + '"' + (S.cur && S.cur.key === g.key ? ' aria-current="true"' : '') + '><i class="gh-p">' + small(g) + '</i>' + face(g, S.d) + '<span><b>' + (g.clubNo ? g.clubNo+'호 · ' : '') + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><small>' + e(g.ast ? '도움 ' + g.ast : score(g)) + '</small></span>' + (g.tag ? '<u' + (g.top ? ' class="on"' : '') + '>' + e(g.tag) + '</u>' : '') + '</button>';

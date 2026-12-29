@@ -67,7 +67,8 @@
     else if(unused('wait')&&t<60&&(p=waiting(d,s,m))) {k='wait';title=Y.lastName(p.name)+'의 골'}
     else if(!u&&!v&&t<30&&half!=='2h'&&unused('first')) {k='first';title='전반 안에 선제골'}
     if(!k)return;
-    const am=1000*Math.min(100,Math.max(1,Math.round(rules[k][1]*(+scale||1))));
+    // At most twice the base, so a rich league keeps the gaps between easy and hard missions.
+    const am=1000*Math.max(1,Math.round(rules[k][1]*Math.min(2,+scale||1)));
     return {k,title,start:t,u,v,am,nick:fan.nick,result:'open',
       name:p?.name,id:p?.id,need:goal?u+goal.left:undefined,target:goal?.target};
   }
