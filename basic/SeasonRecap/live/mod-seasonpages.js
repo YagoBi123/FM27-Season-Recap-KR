@@ -3223,7 +3223,7 @@ body.da-open #view-review.da-focus.on{display:flex!important;flex-direction:colu
  body.v6.da-open .layout>#main{padding:2px 14px 0!important;margin:0!important;width:100%!important}
  body.da-open #main>#rsubs .sub[data-chapter]{font-size:14px!important;flex:1 1 0!important;justify-content:center!important;min-height:30px}
  body.da-open #main>#rsubs .sub[data-chapter] i{font-size:14px}
- body.da-open #main>#rsubs:not([hidden]){padding:2px 0;gap:5px;margin-bottom:0;flex-wrap:wrap}
+ body.da-open #main>#rsubs:not([hidden]){padding:2px 0;gap:2px 5px;margin-bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
  body.da-open #main>#rsubs .sub[data-chapter]{min-width:max-content}
  body.da-open #v6bar{margin-bottom:1px!important}
 }
