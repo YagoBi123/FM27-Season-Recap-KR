@@ -10,6 +10,60 @@ namespace SeasonReview.Tests
     public class CareerLinksTests
     {
         [Fact]
+        public void RelinkingAndUnlinkingOnlyChangeTheSelectedStart()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-links-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(dir);
+                const string start = "2026-07-01", other = "2025-07-01";
+                var path = Path.Combine(dir, CareerLinks.FileName);
+                var seed = new CareerLinks.LinkFile();
+                foreach (string day in new[] { start, other })
+                {
+                    seed.map["X\n" + day] = "A";
+                    seed.modes["A\n" + day] = CareerLinks.Achievements;
+                    seed.imported["A\n" + day] = new List<string> { "Cloud FC|" + day.Substring(0, 4) };
+                }
+                File.WriteAllText(path, JsonSerializer.Serialize(seed));
+                SeasonData Load(string name, string day)
+                {
+                    var d = new SeasonData { Career = name, CareerStart = day, Club = "Cloud FC", Season = "2029/30" };
+                    CareerLinks.Apply(dir, Path.Combine(dir, "reported.txt"), d, _ => { });
+                    return d;
+                }
+                void Act(string body)
+                {
+                    using var reply = JsonDocument.Parse(CareerLinks.Act(body, _ => { }));
+                    Assert.True(reply.RootElement.GetProperty("ok").GetBoolean());
+                }
+
+                Load("B", start);
+                Act("{\"action\":\"link\",\"names\":[\"A\"],\"mode\":\"records\"}");
+                Assert.Equal("A", CareerLinks.GroupOf(dir, "X", other));
+                var moved = Load("X", start);
+                Assert.Equal("B", moved.Career);
+                Assert.Equal(CareerLinks.Records, moved.LinkMode);
+                Assert.Equal("Cloud FC|2026", Assert.Single(moved.ImportedSeasons));
+                Act("{\"action\":\"mode\",\"mode\":\"trophies\"}");
+                Assert.Equal(CareerLinks.Trophies, Load("X", start).LinkMode);
+                Act("{\"action\":\"unlink\"}");
+                Assert.Equal("X", CareerLinks.GroupOf(dir, "X", start));
+                Assert.Equal("B", CareerLinks.GroupOf(dir, "A", start));
+
+                var untouched = Load("X", other);
+                Assert.Equal("A", untouched.Career);
+                Assert.Equal(CareerLinks.Achievements, untouched.LinkMode);
+                Assert.Equal("Cloud FC|2025", Assert.Single(untouched.ImportedSeasons));
+                var saved = JsonSerializer.Deserialize<CareerLinks.LinkFile>(File.ReadAllText(path));
+                Assert.False(saved.imported.ContainsKey("A\n" + start));
+                Assert.False(saved.modes.ContainsKey("A\n" + start));
+                Assert.Equal("X\n" + start + "\nB", Assert.Single(saved.declined));
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
+        [Fact]
         public void TwoSaveNamesOfOneCareerBecomeOneArchiveOnlyWhenLinked()
         {
             var dir = Path.Combine(Path.GetTempPath(), "yagobi-links-" + Guid.NewGuid().ToString("N"));
