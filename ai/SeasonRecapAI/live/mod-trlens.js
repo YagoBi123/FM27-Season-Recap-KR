@@ -171,16 +171,29 @@
   function effect(d, M) {
     var key = H.careerKey(d, 'trlens'), S = H.loadJson(key, null) || {}, m = String(d.gameDate || '').slice(0, 7); if (!m) return null;
     S.snaps = Array.isArray(S.snaps) ? S.snaps : [];
-    var last = S.snaps[S.snaps.length - 1];
-    if (!last || last.m !== m) {
-      var p = {}; M.forEach(function (z) { var a = attrSum(z.x.p.attrs); if (a) p[z.x.p.name] = [a[0], a[1], z.ok ? 1 : 0]; });
-      if (Object.keys(p).length) { S.snaps.push({ m: m, p: p }); S.snaps = S.snaps.slice(-6); try { H.saveJson(key, S); } catch (e) { } }
+    // A manager can open two training rooms in the same month. Legacy snapshots have no
+    // club or day. In a transfer month such a snapshot cannot safely identify the new club.
+    var joined = String(d.clubJoined || '').slice(0, 7);
+    var here = S.snaps.filter(function (s) { return s && s.p && s.m && s.m <= m && (s.club ? s.club === d.club : !joined || s.m > joined); });
+    var count = new Map();
+    M.forEach(function (z) { var n = z.x.p.name; count.set(n, (count.get(n) || 0) + 1); });
+    if (!here.some(function (s) { return s.m === m; })) {
+      var p = {};
+      M.forEach(function (z) {
+        var q = z.x.p, a = attrSum(q.attrs);
+        if (a && count.get(q.name) === 1) p[q.name] = [a[0], a[1], z.ok ? 1 : 0, q.id];
+      });
+      if (Object.keys(p).length) {
+        var snap = { m: m, club: d.club, p: p };
+        here.push(snap); S.snaps.push(snap); S.snaps = S.snaps.slice(-6);
+        try { H.saveJson(key, S); } catch (e) { }
+      }
     }
     var mi = function (x) { return +x.slice(0, 4) * 12 + +x.slice(5, 7); }, now = mi(m);
-    var base = S.snaps.filter(function (s) { return now - mi(s.m) >= 3; }).pop();
-    if (!base) { var first = S.snaps[0]; return { wait: first ? first.m : m }; }
+    var base = here.filter(function (s) { return now - mi(s.m) >= 3; }).pop();
+    if (!base) { var first = here[0]; return { wait: first ? first.m : m }; }
     var g = [[0, 0], [0, 0]];
-    M.forEach(function (z) { var b = base.p[z.x.p.name], a = attrSum(z.x.p.attrs); if (!b || !a || a[1] !== b[1]) return; var k = b[2] ? 0 : 1; g[k][0] += a[0] - b[0]; g[k][1]++; });
+    M.forEach(function (z) { var b = base.p[z.x.p.name], a = attrSum(z.x.p.attrs); if (!b || !a || a[1] !== b[1] || (b[3] == null ? count.get(z.x.p.name) !== 1 : String(b[3]) !== String(z.x.p.id))) return; var k = b[2] ? 0 : 1; g[k][0] += a[0] - b[0]; g[k][1]++; });
     return { from: base.m, ok: g[0][1] ? [g[0][1], g[0][0] / g[0][1]] : null, no: g[1][1] ? [g[1][1], g[1][0] / g[1][1]] : null };
   }
   // 훈련 2.0 layout on the 훈련 view's two-column grid: recommendations full width, week | 코치 체크 side by side, the folded age rule full width.
