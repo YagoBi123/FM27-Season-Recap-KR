@@ -314,15 +314,6 @@
     if (S.inl && !S.inl.wrap.classList.contains('ypt-inl')) S.inl = null;
     if (S.inl) { var st = S.inl.wrap.querySelector('.ypt-inl-st'), t = S.hl ? '● 하이라이트' : S.frames.length && S.still < 12 ? '움직이는 중' : '하이라이트 때 움직여요'; if (st && st._t !== t) { st._t = t; st.textContent = t; st.className = 'ypt-inl-st' + (S.hl ? ' on' : ''); } }
   }
-  function inlineTeams() {
-    var m = S.m || {}, kit = S.teams && S.teams.kit || {}, key = (m.home || '') + '|' + (m.away || '') + '|' + JSON.stringify(kit);
-    if (S.inl._tk === key) return; S.inl._tk = key;
-    ['h', 'a'].forEach(function (s) {
-      var r = S.inl.wrap.querySelector('[data-t=' + s + ']'), c = kit[s], k = r.querySelector('.ypt-kit');
-      r.querySelector('b').textContent = (s === 'h' ? m.home : m.away) || (s === 'h' ? '홈' : '원정');
-      k.style.background = c ? c.bg : ''; k.style.borderColor = c ? c.fg : '';
-    });
-  }
   function drawView(v, big, smp) {
     var W = v.field.clientWidth, H = v.field.clientHeight, msg = v.msg;
     if (!W || !H) return;
