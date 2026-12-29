@@ -530,5 +530,6 @@ function mdy(s){var p = String(s || '').slice(0,10).split('-'); return p.length 
     else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && B.length) { e.preventDefault(); if (B[at]) B[at].className = ''; at = (at + (e.key === 'ArrowDown' ? 1 : B.length - 1)) % B.length; B[at].className = 'at'; B[at].scrollIntoView({ block: 'nearest' }); }
   }, true);
   function show(ui) { Object.keys(ui || {}).forEach(function (k) { UI[k] = ui[k]; }); keep(); redraw(); }   // rec-link-v1: open a page from elsewhere in 기록실
+  Y.mods.wikiResults = { wdl, runs };
   Y.mods.wiki = { page: page, show: show, note: function (d, season, club) { return noteOf(d, { s: season, club: club }); }, _: { seasons: seasons, eras: eras, plain: plain, find: find, turn: turnOf, halves: halves, share: share } };
 })();

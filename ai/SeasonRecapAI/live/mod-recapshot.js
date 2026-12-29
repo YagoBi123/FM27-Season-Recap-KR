@@ -87,7 +87,7 @@
         for (const q of document.styleSheets) { if (q.disabled) continue; const n = q.ownerNode; let t = ''; try { t = n?.localName === 'style' && n.textContent || q.href && await (await fetch(q.href)).text() || ''; } catch (e) { } if (!t.trim()) try { t = [...q.cssRules].map(r => r.cssText).join('\n'); } catch (e) { } sheets.push({ id: n?.id || '', on: q.media.mediaText, L: parse(t) }); }
       }
       if (f.deep && !sheets.some(q => q.id === 'rvLookCss-deep')) sheets.push({ id: 'rvLookCss-deep', on: '', L: parse(f.deep.css) });
-      for (const k of ['decide', 'ask']) if (f[k] && !sheets.some(q => q.id === 'rvLookCss-' + k)) sheets.push({ id: 'rvLookCss-' + k, on: '', L: parse(f[k].css) });
+      for (const k of ['decide', 'ask', 'careerrecap']) if (f[k] && !sheets.some(q => q.id === 'rvLookCss-' + k)) sheets.push({ id: 'rvLookCss-' + k, on: '', L: parse(f[k].css) });
       if (f.grow && !sheets.some(q => q.id === 'rvLookCss-grow')) sheets.push({ id: 'rvLookCss-grow', on: '', L: parse(f.grow.css) });
       if (f.award && !sheets.some(q => q.id === 'rvLookCss-award')) sheets.push({ id: 'rvLookCss-award', on: '', L: parse(f.award.css) });
       if (f.funCss && !sheets.some(q => q.id === 'rvLookCss-fun')) sheets.push({ id: 'rvLookCss-fun', on: '', L: parse(f.funCss) });
@@ -137,7 +137,7 @@
         if(!window.YG.mods.clubgoal) await new Promise(ok=>window.YG.loadMod('clubgoal',ok,ok));
         await window.YG.mods.goalart.hydrate(S).catch(()=>{});
       }
-      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'decide' || key === 'ask' ? (f[key] ||= await T.own(key)) : key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
+      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); const deep = key === 'careerrecap' || key === 'decide' || key === 'ask' ? (f[key] ||= await T.own(key)) : key === 'deep' ? await deepOf(f) : key === 'grow' ? await growOf(f) : T.fun(S, key) ? await funOf(f, key) : key === 'honours' && T.show(S) ? await awardOf(f) : null;
       const turn = !deep && T.turn(S, key), top = !deep && (turn || T.scene(S, key)) ? (await sceneOf(f, turn)).draw(S, key, look.id) : null, both = top && !turn && T.open(key); await readSheets(f);
       if (look.id === 'now') { f.v.classList.toggle('da-focus', !deep); f.d.body.classList.toggle('dq-now', !!deep && key === 'deep'); f.d.body.classList.toggle('sg-any', !!deep && key !== 'deep' && key !== 'decide' && key !== 'ask'); f.d.body.classList.toggle('sd-any', key === 'decide'); f.d.body.classList.toggle('aq-any', key === 'ask'); }
       const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');

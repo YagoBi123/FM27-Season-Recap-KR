@@ -117,7 +117,7 @@
   function rvKW(x) { return /\d/.test(String(x[1]).replace(/<[^>]*>/g, '')) ? '' : ' w'; }
   // season-deep-v1: the seven chapters are the same in every look, the eighth is the look's own page (RV_LOOKS deep, mod-seasondeep.js)
   // season-grow-v1 (jacob 12-27 "결산에 넣자는거"): then 선수 성장 in every look, in that look's colours (mod-seasongrow.js)
-  function RV_PAGES(d) { const L=window.YG.reviewChapters(d),k=rvLookRow(); return matchOnNow()?L:L.concat(k.deep?{key:'deep',title:k.deep}:[],{key:'grow',title:k.grow||'선수 성장'},{key:'decide',title:'결정의 전과 후'},{key:'ask',title:'올해의 질문들'}); }
+  function RV_PAGES(d) { const L=window.YG.reviewChapters(d),k=rvLookRow(); return matchOnNow()?L:L.concat(k.deep?{key:'deep',title:k.deep}:[],{key:'grow',title:k.grow||'선수 성장'},{key:'decide',title:'결정의 전과 후'},{key:'ask',title:'올해의 질문들'}, {key:'careerrecap',title:'커리어 결산'}); }
   function R3_LABELS(d) { return RV_PAGES(d).map(ch => ch.title); }
   function bookSelect(d) {
     const seasons = rvSeasons(d);
@@ -187,7 +187,8 @@
   const RV_DEEP={id:'deep',mod:'seasondeep',needs:['seasondata','seasonsum']},RV_GROW={id:'grow',mod:'seasongrow',needs:['seasondata','seasonsum']},
     RV_DECIDE={id:'decide',mod:'seasondecide',needs:['seasondata','seasonsum','recq','decide']},
     RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','recq','oneq']},
-    rvOwn=p=>p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:p==='ask'?RV_ASK:null;
+    RV_CAREER={id:'careerrecap',mod:'careerrecap',needs:['wiki','chron']},
+    rvOwn=p=>p==='careerrecap'?RV_CAREER:p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:p==='ask'?RV_ASK:null;
   // award-show-v1: a finished season opens 수상·기록 with the ceremony, the same in every look; the look's own list of awards is its last tab (기록)
   const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(state.awTab||'');
   // season-fun-v1: a finished season opens 선수 기록 with 올해의 팀 and 티어표, and 수상·기록 has 감독 카드 among its tabs (mod-seasonfun.js). '' = not here
@@ -248,6 +249,18 @@
     const H={esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,fate:seasonFate,pic:rvPic,state,
     note:(S,p)=>window.YG.xiNoteInfo?.(S,p),homework:S=>seasonHomework(S),marks:S=>seasonMarks(S),months:(S,iso)=>dkMonths(S,iso),load:loadMod,toast,thermo:S=>loadJson(careerKey(S,'thermo'),null)||[],
       redraw:again,askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
+    H.career={
+      seasons:()=>rvSeasons(state.data),
+      save:(model,html,css)=>{
+        if(matchOnNow()||state.rvSaving)return;
+        state.rvSaving=true;
+        const end=ok=>{state.rvSaving=false;rvSaid(ok?'자랑 카드를 저장했어요':'카드를 저장하지 못했어요',ok?'다운로드 폴더에서 볼 수 있어요.':'잠시 뒤에 다시 눌러 주세요.',ok&&window.__yagobiRcOpen);};
+        withShot(()=>{try{
+          const canvas=shotKit.card(html,css,540,675,2,model.title);
+          rcSave({club:model.club,season:'커리어'}, {kind:'season',shape:'port'},[canvas],0,end,1,' 자랑 카드');
+        }catch(e){end(false);}},()=>end(false));
+      }
+    };
     H.award={list:aoList,shut:aoShut,open:(S,k)=>window.YG.awards.open(S,k),say:r=>{let h=0;for(const c of r.k+(rvLookS?.season||'')+r.p.name)h=(h*31+c.charCodeAt(0))%9973;return AO_SAY[r.k][h%4];},film:rvFilm};
     H.fun={merit:S=>meritCurrent(state.data)&&S&&!S._rvArchived?meritCurrent(S):null,subjects:S=>window.YG.mods.mgrcard?.subjects(S),load:(S,k)=>loadJson(careerKey(S,k),{})||{},save:(S,k,v)=>window.YG_MG().saveJson(careerKey(S,k),v),key:seasonSortKey,seg:(S,on)=>rvLookKits.award?.seg?.(S,on)||'',
       season:(s,club)=>{const L=rvSeasons(state.data).filter(x=>x.season===s&&(!x.club||rvClubKey(x.club)===rvClubKey(club)));return (L.find(x=>x.kind==='live'||x.kind==='snap'||x.kind==='vault')||{}).id||'';}};
@@ -2283,6 +2296,7 @@
     var v = $('view-review'); if (!v || !d || state.mode !== 'report') return;
     var page=state.rvPage||'home'; if(page==='old')return;
     if(page==='story')page=state.rvPage='club';
+    if(page==='careerrecap' && !matchOnNow() && rvPicking()){state.rvPick=false;state.rvLook=rvLookSaved()||'now';}
     if(rvOwn(page)&&(matchOnNow()||rvPicking()))page=state.rvPage='home';
     if(page==='deep'&&!rvLookRow().deep)page=state.rvPage='grow';
     // rec-live-v1 (PC tour T21: opening 시즌 결산 during a match gave a blank screen, because nothing was ever drawn while a match is on):
@@ -2297,6 +2311,7 @@
       meritLoad(d,v);
     if(!S||state.rvComparedId!==cur.id||state.rvComparedCareer!==state.rvCareer)state.rvCompare='';
     state.rvComparedId=cur.id;state.rvComparedCareer=state.rvCareer;
+    if(page==='careerrecap')S=d;
     if(rvOwn(page)&&(!S&&page!=='decide'&&page!=='ask'||state.rvCompare||state.daDetail||state.rvTimeline))page=state.rvPage='home';
     var st=(S&&S.status)||{},done=window.YG.reviewFinal(S);
     if(S && S.seasonComplete && !done) S=Object.assign({},S,{seasonComplete:false,_rvPending:true});
@@ -2316,6 +2331,7 @@
     const shell=!plain?'':rvPicking()?'kn-on':rvLookRow().body||(page==='ask'?'aq-any':page==='decide'?'sd-any':page==='deep'?'dq-now':page==='grow'||rvAwOn(S,page)&&!state.awBad||rvFnOn(S,page)&&(!rvLookKits.fun||rvFnCan(S,page))?'sg-any':'');
     RV_LOOKS.concat({body:'dq-now'},{body:'sg-any'},{body:'sd-any'},{body:'aq-any'}).forEach(l=>{if(l.body)document.body.classList.toggle(l.body,shell===l.body);});
     v.classList.toggle('rv-pick',!!plain&&rvPicking());
+    if(plain&&page==='careerrecap'){v.classList.remove('da-focus');return rvLookDraw(v,S,page,bar);}
     if(shell){v.classList.remove('da-focus');return rvLookDraw(v,S,page,bar);}
     if(S&&state.rvCompare){
       v.innerHTML=bar+bookPage(S,page,state.rvCompare,seasons)+bookFooter(page,S);reviewImages(v);

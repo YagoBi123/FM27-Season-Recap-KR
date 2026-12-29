@@ -252,6 +252,17 @@
     if (head) v._landing=null;
     if (head && head===v._yagobiHtml && v._yagobiFirst?.parentNode===v && html.startsWith(head)) v.insertAdjacentHTML('beforeend', html.slice(head.length));
     else v.innerHTML = html;
+    if(v.id==='view-now' && state.crBye && !isHelper && !matchOnNow()) {
+      const b=state.crBye, from=esc(b.from).replace(/"/g,'&quot;');
+      if(state.data?.club===b.to) {
+        v.insertAdjacentHTML('afterbegin','<section class="card" data-cr-bye style="grid-column:1/-1;padding:18px;border-top:2px solid var(--acc);font-size:16px;overflow-wrap:anywhere"><h3>'+from+' · 떠나는 날</h3><p>함께 보낸 시즌을 한곳에 모았어요.</p><button class="btn" data-career-open="'+from+'">커리어 결산 보기</button> <button class="btn" data-career-open="'+from+'" data-career-save>카드 저장</button> <button class="btn" data-cr-close>닫기</button></section>');
+        v.querySelector('[data-cr-close]').onclick=()=>{
+          const k=careerKey(state.data,'crleave'), o=loadJson(k,{});
+          if(o?.bye?.at===b.at && o.bye.to===b.to){delete o.bye;saveJson(k,o);}
+          state.crBye=null; v.querySelector('[data-cr-bye]')?.remove();
+        };
+      }
+    }
     v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } try { zeroMute(v); } catch (e) { } }
   var ZM_SEL = '.rvx-kpis .rvx-k > b, .ykpi > b, .wr-money > div:nth-child(n+3) > b, .kpis .kpi > strong.num, .te-kpis b', ZM_RE = /^(?:[£$€₩]?\s*0(?:[.,]0+)?\s*[A-Za-z가-힣/]*|[–—-]|아직)$/;
   function zeroMute(v) { if (!v || !v.querySelectorAll) return; [].forEach.call(v.querySelectorAll(ZM_SEL), function (b) { var z = ZM_RE.test((b.textContent || '').trim()); if (b.classList.contains('z0') !== z) b.classList.toggle('z0', z); }); }
@@ -11706,6 +11717,17 @@
     if (!d || !d.club || !d.career || !/^\d{4}-\d\d-\d\d/.test(String(d.gameDate || ''))) return;
     var k = careerKey(d, 'clubjoin'), S = loadJson(k, null) || {}, club = String(d.club), gd = String(d.gameDate).slice(0, 10); S.J = S.J || {};
     S.seen = S.seen || {}; if (S.last && !S.seen[S.last]) S.seen[S.last] = 1;   // a club this career already had (an older save loaded again) is never 'new'
+    // Keep a separate high water mark. A prior save can visit an unknown club too.
+    if(!isHelper && !state.offline) {
+      const key=careerKey(d,'crleave'), old=loadJson(key,{})||{};
+      if(!old.day || gd>=old.day) {
+        if(S.last && S.last!==club && !S.J[club] && !S.seen[club] && (!old.club || old.club===S.last))
+          old.bye={from:S.last,to:club,at:gd};
+        if(old.day!==gd || old.club!==club) {old.day=gd;old.club=club;saveJson(key,old);}
+      }
+      const b=old.bye;
+      state.crBye=b && b.to===club && gd>=b.at ? b : null;
+    }
     if (S.last && S.last !== club && !S.J[club] && !S.seen[club]) { var cut = ''; (d.recent || []).forEach(function (g) { var t = String(g && g.date || '').slice(0, 10); if (t > cut && t <= gd) cut = t; }); S.J[club] = { at: gd, cut: cut, sea: d.season || '' }; state.cjNew = k + '|' + club; diagNote('club-join: ' + club + ' from ' + gd + (cut ? ' (its matches to ' + cut + ' are not ours)' : '')); }
     if (S.last !== club || !S.seen[club]) { S.last = club; S.seen[club] = 1; saveJson(k, S); }
     var J = S.J[club]; if (!J) return;
@@ -31942,6 +31964,14 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   window.YG.fjSig = fjSig; window.YG.fjHtRow = fjHtRow; window.YG.fjPick = fjPick;   // fj-sig-v1 · fj-ht-v1 (the early assignment is replaced by this object)
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
   window.YG.isHelper = isHelper;
+  window.YG.careerBook = { start:careerStartYmd, valueMid, reviewOpen };
+  document.addEventListener('click', e => {
+    const b=e.target.closest?.('[data-career-open]');
+    if(!b || matchOnNow())return;
+    state.crClub=b.dataset.careerOpen||''; state.crAll=false;
+    state.crSave=b.hasAttribute('data-career-save');
+    reviewOpen('careerrecap','live');
+  });
   window.YG.receiptGames = function (d) {
     return seasonGames(d).filter(g=>g?.lg && g.date && /^[WDL]$/.test(g.res)).map(g=>({d:g.date,o:g.opp,h:g.home,r:g.res,gf:g.gf,ga:g.ga}));
   };
