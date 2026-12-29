@@ -571,6 +571,7 @@ function isHT(m){
     var say = htSay(C), f = figures(C), x = chart(C);
     return '<div class="ht-pop hti hta' + (C.mh ? '' : ' aw') + '">' + head(C, '하프타임', say[0], say[1]) + '<div class="ht-scroll">'
       + three([manCard(C), changeCard(C), foeCard(C), halvesCard(C), mvpCard(C, B.mvp), cardCard(C), tiredCard(C)])
+      + (!H.pre && (!Y.popOn || Y.popOn('space') && Y.popOn('gclip')) ? '<div data-ht-space hidden></div>' : '')
       + '<div class="hw-m">' + B.pit + '<div class="ht-box hw-f"><h4>전반 기록과 흐름</h4>' + (f || '') + x + (f || x ? '' : '<p class="ht-mu">팀 기록을 게임에서 아직 받지 못했어요</p>') + '</div></div>' + B.changes
       + (P ? '<div class="ht-box"><h4>이대로 끝나면</h4>' + tiles(P.map(function (x, i) { return [x[0], x[1].pos + '위', x[1].pos < P[0][1].pos ? 'up' : '']; })) + '</div>' : '') + '</div></div>';
   }
@@ -766,10 +767,26 @@ function isHT(m){
     if (!ov) { ov = document.createElement('div'); ov.id = 'htOv'; ov.className = 'ht-ov'; document.body.appendChild(ov); window.addEventListener('resize', htFitOpen); }
     var sc = ov.querySelector('.ht-scroll'), top = sc ? sc.scrollTop : 0;
     var hh = html(C), hk = hh + '|' + benchPick;
+    const spKey=[d.career,key,m.gcRun,d.gameDate].join('|');
+    if(ov.__spKey!==spKey){ov.__spKey=spKey;ov.__sp='';}
+    const spMark='<div data-ht-space hidden></div>';
+    if(ov.__sp && !H.ft)hh=hh.replace(spMark,()=>ov.__sp);
     ovPub(key, hh); ov.classList.toggle('ht-away', ovAck());   // rep-ov-v1: shown over FM by its own window; this copy stays hidden while that window answers
     if (ov.__h === hk) return; ov.__h = hk;   // qa522l-v1: same content = keep the DOM, so a click is never lost to a rebuild
     if (!H.ft && H.inId !== key) { H.inId = key; ov.classList.add('hta-in'); setTimeout(function () { ov.classList.remove('hta-in'); }, 1300); }   // ht-a-v1: the score, bars and faces come in once per match
     ov.innerHTML = hh; if (Y.ovtDress) Y.ovtDress(ov.querySelector('.ht-pop')); clubTint(ov.querySelector('.ht-pop')); kmFit(ov); htPosApply(ov);   // qa523g-v1 · ht-drag-v1
+    const spaceBox=ov.querySelector('[data-ht-space]');
+    if(spaceBox&&!H.ft&&!H.pre&&!Y.isHelper){
+      spaceBox.addEventListener('yg-space-half',()=>{
+        if(!H.open||H.ft||!spaceBox.isConnected||ov.__spKey!==spKey)return;
+        ov.__sp=spaceBox.outerHTML;
+        ovPub(key,html(C).replace(spMark,()=>ov.__sp));
+        htFitOpen();
+      });
+      Y.loadMod('space',()=>{
+        if(spaceBox.isConnected&&H.open&&!H.ft)Y.mods.space?.mount(d,m,spaceBox,'half');
+      });
+    }
     if (top) { var s2 = ov.querySelector('.ht-scroll'); if (s2) s2.scrollTop = top; }
     if (benchPick) { var b = ov.querySelector('[data-ht-bench="' + cssEsc(benchPick) + '"]'); if (b) b.classList.add('pick'); ov.classList.add('picking'); }
   }

@@ -619,6 +619,7 @@
         popup('htpop', '하프타임 리포트', true);
         popup('ftpop', '경기 종료 리포트', true);
         popup('gclip', '골 2D 다시 보기', true);
+        popup('space', '공간 싸움', true);
         popup('gshot', '골 순간 사진', true);
         popup('gcpass', '패스 순간 연출', true);
         scalar('linkoffer', '같은 커리어의 다른 세이브 안내', {0:'끔',1:'켬'}, '1', function () { mark('[data-stlkoffer]', true); });

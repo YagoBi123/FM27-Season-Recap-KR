@@ -971,6 +971,16 @@
     const scroll=root.querySelector('.md-select .md-body')?.scrollTop;
     root.innerHTML=html;
     root._markup=html;
+    if(view==='analysis' && report && (!Y.popOn||Y.popOn('space')&&Y.popOn('gclip'))){
+      const target=root.querySelector('.md-duo')||root.querySelector('.md-flowrow');
+      if(target){
+        const box=document.createElement('section');box.hidden=true;
+        target.before(box);
+        Y.loadMod('space',()=>{
+          if(box.isConnected&&state.view===view)Y.mods.space?.mount(d,report,box,'match');
+        });
+      }
+    }
     if (view==='analysis' && root._why) {   // keep the opened reason when the same match is drawn again
       const id=report?.id, btn=root._whyId===id && [...root.querySelectorAll('[data-md642="why"]')].find(x=>x.dataset.value===root._why);
       root._why=''; if (btn) why642(root,btn);

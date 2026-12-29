@@ -99,6 +99,7 @@
     } catch (e) { }
   }
   function tick(d) {
+    if (Y.isHelper) return;
     var lm = d && d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
     if (!on()) { if (!F.offSent && live) { F.offSent = true; fetch('/api/pitch/clips?on=0').catch(function () { }); } return; }
     F.offSent = false;
@@ -108,12 +109,19 @@
     if (!m || m.ck!==Y.careerKey(d,'')) return;
     var now = Date.now(); if (F.busy || now - F.at < POLL) return; F.at = now; F.busy = true;
     if (!live && !--F.tail) films(d, m);
-    fetch('/api/pitch/clips?on=1&pho=' + (Y.popOn && !Y.popOn('gshot') ? 0 : 1) + '&film=' + (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm')) ? 0 : 1) + '&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    const sp = !Y.isHelper && (!Y.popOn || Y.popOn('space'));
+    const spQuery = sp ? '&sp=1&spsince=' + (m.spSince || 0) : '&sp=0';
+    fetch('/api/pitch/clips?on=1&pho=' + (Y.popOn && !Y.popOn('gshot') ? 0 : 1) + '&film=' + (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm')) ? 0 : 1) + '&since=' + F.since + spQuery, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       F.busy = false; if (!j || F.m!==m) return;
       if (j.m && j.m!==[m.home,m.away,m.date].join('|') || m.gcRun && j.gcRun!==m.gcRun) return;
       if (j.gcRun && !m.gcRun) { m.gcRun=j.gcRun; m.gcStart=+j.gcStart || 0; again(d, m, m.gcRun); }
       if (j.gcFirst>0 && m.gcFirst!==j.gcFirst) { m.gcFirst=j.gcFirst; notePlay(m); }
       if (j.max != null && j.max < F.since) { F.since = 0; F.at = 0; return; }   // FM started again: ids count from 1
+      if (sp && Array.isArray(j.sp) && (j.sp.length || m.spRun !== m.gcRun || j.spMax < m.spSince)) {
+        Y.loadMod('space', () => {
+          if (F.m === m && on() && !Y.isHelper) Y.mods.space?.collect(d, m, j, lm).catch(() => {});
+        });
+      }
       callOff(d, m, j);
       (j.clips || []).forEach(function (c) {
         if (!c || m.gcRun && (c.gcRun!==m.gcRun || !(c.id>=m.gcFirst))) return;
@@ -158,6 +166,8 @@
   // save-as-v1: the same match, played on under a new save name: its clips are copied to that name
   function adopt(was, ck, q, run) {
     var mk = mkey(q[1], q[2], q[0]);
+    if (run && !Y.isHelper && on() && (!Y.popOn || Y.popOn('space')))
+      Y.loadMod('space', () => Y.mods.space?.adopt(was, ck, mk, run).catch(() => {}));
     return tx('readonly', function (s) { return s.index('mk').getAll(mk); }).then(function (L) {
       var N = (L || []).filter(function (x) { return x.ck === was && x.gcRun && x.gcId && (!run || run===x.gcRun); }).map(function (x) { return Object.assign({}, x, { ck: ck, uid: JSON.stringify([ck, mk, x.gcRun, x.gcId]) }); }); if (!N.length) return;
       var J = JSON.parse(localStorage.getItem('yagobi.gclip.runs') || '{}'), o = J[JSON.stringify([was, mk])]; if (o && (!run || !o.gcRun || run===o.gcRun)) { J[JSON.stringify([ck, mk])] = o; localStorage.setItem('yagobi.gclip.runs', JSON.stringify(J)); }

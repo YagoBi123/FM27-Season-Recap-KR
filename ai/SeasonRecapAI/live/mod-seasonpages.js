@@ -419,6 +419,22 @@
     const start=()=>window.YG.mods.race?ready():loadMod('race',ready);
     if(window.YG.mods.seasondata)start();else loadMod('seasondata',start);
   }
+  // The tactics section belongs to the same chapter as the season XI.
+  function rvSpace(v,S,page){
+    const Y=window.YG;
+    if(page!=='players'||!S||state.rvShot||matchOnNow()||rvPicking()||state.rvCompare||
+        !S.club||!S.season||Y.popOn&&(!Y.popOn('space')||!Y.popOn('gclip')))return;
+    const slot=document.createElement('section');slot.hidden=true;
+    const foot=v.querySelector(':scope > footer');
+    if(foot)foot.before(slot);else v.appendChild(slot);
+    loadMod('space',()=>{
+      if(!slot.isConnected||state.mode!=='report'||matchOnNow())return;
+      const data={...S,career:state.data.career,gameDate:state.data.gameDate};
+      const games=mcStore(data).list.filter(g=>g&&g.date&&!Y.isFriendlyComp(g.comp)&&
+        (g.season||g.sea||Y.seasonOfDate(g.date))===S.season);
+      Y.mods.space?.mount(data,games,slot,'season');
+    });
+  }
   function rvSprint(v,S,page) {
     if(page!=='home'||state.rvShot||matchOnNow()||!S||!state.data)return;
     const d=state.data, slot=document.createElement('section');
@@ -467,6 +483,7 @@
       (fnCan&&!fn&&page==='players'?rvLookKits.fun.strip(S,look.id):show&&!aw&&!fn?rvLookKits.award.strip(S,look.id):'')+(turn?turn.strip+turn.html:'')+(turn?.html?'':scene?scene+rvSceneFold(page):rvLookPage(S,page,look.id))+'<footer class="'+(look.foot||'ss-end ss-now')+'">'+(nx?'<p>다음 이야기</p><button type="button" class="n" data-rvpage="'+nx.key+'">'+esc(nx.title)+'.</button>':'<p>여기까지예요</p><button type="button" class="n" data-rvpage="home">처음부터 다시.</button>')+
       '<div>'+(pv?'<button type="button" class="klink" data-rvpage="'+pv.key+'">‹ '+esc(pv.title)+'</button>':'')+'<button type="button" class="klink" '+(page==='table'?'data-yb-time':'data-da-detail')+(rvOwn(page)?' hidden':'')+'>'+daLinks[page]+' ›</button></div></footer>';
     rvSprint(v,S,page);
+    rvSpace(v,S,page);
     rvRace(v,S,page);
     rvExtras(v,S,page);
     const runs=()=>{rvLookKits[look.id].run(v,[state.rvCareer,state.rvSeason,page].join('|'));rvMoreFill(v);};
@@ -2457,6 +2474,7 @@
     const fun=rvFnAt(S,page)==='team'&&rvFnCan(S,page)&&rvLookKits.fun;
     v.innerHTML=bar+(list?list.strip(S,'now'):fun?fun.strip(S,'now'):'')+(turn?turn.strip:'')+(scene?body.html.replace(main,()=>scene+(turn?.html?'':rvSceneFold(page))):body.html)+bookFooter(page,S);if(list)list.back(v);if(fun)fun.back(v);
     rvSprint(v,S,page);
+    rvSpace(v,S,page);
     rvRace(v,S,page);
     rvExtras(v,S,page);
     if(turn)rvLookKits.turn.run(v,S,page,'now');
