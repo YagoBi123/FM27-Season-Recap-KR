@@ -80,7 +80,7 @@
         '<svg width="100%" height="'+H+'" aria-hidden="true">'+svg+'</svg>'+
         (end!=null&&(!few||i===0||i===peak||i===L.length-1)?'<b style="top:'+(end<27||few&&!i?end+6:end-23)+'px">'+(+s.pos)+'위</b>':'')+
         (tags&&end!=null&&s.outcome&&!s.cur?'<em style="top:'+(end-44)+'px">'+esc(s.outcome)+'</em>':'')+
-        '<span>'+esc(L.length>10?compact(s.s).slice(0,2):L.length>5?compact(s.s):s.s)+'</span></button>';
+        '<span>'+esc(L.length>10||mini&&L.length>8?compact(s.s).slice(0,2):L.length>5||w<10?compact(s.s):s.s)+'</span></button>';
     }).join('');
     return '<div class="cr-chart" style="--crh:'+H+'px">'+rule+cols+'</div>';
   }
@@ -146,7 +146,7 @@
         const t=d.status||{};
         Object.assign(s,{pos:t.position,teams:t.size,div:d.division,w:t.won,dr:t.drawn,l:t.lost,gf:t.goalsFor,cur:!Y.reviewFinal(d)});
         if(s.pr?.length> (+t.played||0)+1)s.pr=null;
-        if(s.cur){s.outcome='';if(!d.careerSeasons?.some(x=>x.club===d.club&&x.season===s.s&&x.trophies))s.tro=[];}
+        if(s.cur){s.outcome='';if(d.chart?.rounds?.length && d.chart.rounds.length<= (+t.played||0)+1)s.pr=d.chart.rounds.map(r=>+r?.pos||0);else if(d.chart?.rounds?.length===0||!t.played)s.pr=null;if(!d.careerSeasons?.some(x=>x.club===d.club&&x.season===s.s&&x.trophies))s.tro=[];}
       }
       if(!groups.has(s.club))groups.set(s.club,[]);
       groups.get(s.club).push(s);
@@ -155,7 +155,7 @@
     const best=games.reduce((b,m)=>m.res==='W'&&(!b||m.gf-m.ga>b.gf-b.ga||m.gf-m.ga===b.gf-b.ga&&m.gf>b.gf)?m:b,null);
     const days=[],add=(t,m)=>{if(m&&!days.some(x=>x.m===m)&&days.length<3)days.push({t,m});};
     add('첫 승',games.find(m=>m.res==='W'));
-    add('결승에서 거둔 승리',games.find(m=>m.res==='W'&&/^(결승전?|final)$/i.test(m.stage)));
+    add('결승에서 거둔 승리',games.find(m=>m.res==='W'&&/^(결승전?|final)$/i.test(m.st||m.stage)));
     add('가장 큰 승리',best);add('가장 최근 경기',games.at(-1));add('첫 경기',games[0]); add('두 번째 경기',games[1]);
     const start=club?J[club]?.at:'', since=start||(!club||all[0]?.club===club?Y.careerBook.start(d):'');
     const end=club&&club!==d.club?Object.values(J).map(j=>j.at).filter(at=>at>=(day(games.at(-1)?.date)||since)&&at>since&&at<=now).sort()[0]||day(games.at(-1)?.date):now;
@@ -164,7 +164,7 @@
     const title=club&&list.length?headline(club,list):'감독으로 보낸 '+new Set(list.map(s=>s.s)).size+'시즌';
     return {club:club||'감독 인생 전체',all:!club,title,blocks,result,days,best,run:R.runs(games).u,
       trophies:list.reduce((n,s)=>n+(s.tro||[]).length,0),up:list.filter(s=>!s.cur&&/승격|promoted/i.test(s.outcome)).length,
-      date:n>0?since.split('-').map(Number).join('.')+(start?' 부임':' 시작')+' · '+n.toLocaleString('ko-KR')+(end===now?'일째':'일 동안'):list[0]?.s||'커리어 결산'};
+      date:n>0?since.split('-').map(Number).join('.')+(start?' 부임':' 커리어 시작')+' · '+n.toLocaleString('ko-KR')+(end===now?'일째':'일 동안'):list[0]?.s||'커리어 결산'};
   }
   const css=`
 .cr8{max-width:1370px;margin:0 auto;background:var(--bg);border-radius:16px;padding:24px 22px;color:var(--ink);font:500 16px/1.5 "Malgun Gothic",sans-serif;overflow-wrap:anywhere;container-type:inline-size}
@@ -204,7 +204,7 @@
       men.map(p=>'<span>'+esc(p.name)+'</span>'+p.by.map((v,j)=>v==null?
         '<i class="na">'+(L[j].pre?'모름':'·')+'</i>':'<i style="background:color-mix(in srgb,var(--acc) '+Math.min(85,Math.round(8+v*1.55))+'%,var(--panel));color:var('+(v>30?'--on-acc':'--ink')+')">'+v+'</i>').join('')+
         '<b>'+p.apps+'</b><strong>'+p.goals+'</strong>').join('')+'</div></div></div>':'';
-    const compare=rows.length?'<div class="cr-box"><h3>첫 시즌과 '+(L.at(-1).cur?'지금':'마지막 시즌')+'</h3>'+(long?'<div class="cr-tiles">'+rows.map(r=>'<div><small>'+esc(r[0])+'</small><span>'+esc(L[0].s+' '+r[1])+'</span><b>'+esc(L.at(-1).s+' '+r[2])+'</b></div>').join('')+'</div></div>':'<div class="cr-comp"><span></span><small>'+esc(L[0].s)+'</small><b class="cr-hi">'+esc(L.at(-1).s)+'</b>'+
+    const compare=rows.length?'<div class="cr-box"><h3>첫 시즌과 '+(L.at(-1).sid==='live'?'지금':'마지막 시즌')+'</h3>'+(long?'<div class="cr-tiles">'+rows.map(r=>'<div><small>'+esc(r[0])+'</small><span>'+esc(L[0].s+' '+r[1])+'</span><b>'+esc(L.at(-1).s+' '+r[2])+'</b></div>').join('')+'</div></div>':'<div class="cr-comp"><span></span><small>'+esc(L[0].s)+'</small><b class="cr-hi">'+esc(L.at(-1).s)+'</b>'+
        rows.map(r=>'<small>'+esc(r[0])+'</small><span>'+esc(r[1])+'</span><b>'+esc(r[2])+'</b>').join('')+'</div></div>'):'';
     const notes=L.length<7&&L.every(s=>s.pos)?'':L.filter(s=>s.outcome&&!s.cur).map(s=>esc(compact(s.s)+' '+s.outcome)).join(' · ');
     return '<section data-cr-block="'+i+'" class="cr-box"><div class="cr-lead"><h3>'+esc(x.club)+' · 순위 한 줄</h3><small>시즌을 누르면 그해 결산이 열려요</small></div>'+
@@ -217,7 +217,7 @@
       (shot?'':'<div class="cr-nav"><button data-cr-mode="club" aria-pressed="'+(!m.all&&!old)+'">이 구단</button><button data-cr-mode="all" aria-pressed="'+m.all+'">감독 인생 전체</button><button data-rvlive="mcard">감독 커리어</button>'+(m.blocks.length&&!m.all?'<button data-cr-card>자랑 카드 저장</button>':'')+'</div>')+
       '</div>'+stats([['경기',r.p],['승',r.w],['무',r.d],['패',r.l],['트로피',m.trophies],['가장 긴 무패',m.run+'경기'],['가장 크게 이긴 날',score(m.best),m.best&&[dots(m.best.date),m.best.opp].join(' · ')]])+
       '<div class="cr-lead"><small>승무패와 무패 기록은 보관된 공식전 기준이에요.</small></div>'+m.blocks.map(block).join('')+
-      (m.days.length?'<h3>기억에 남은 '+['','한','두','세'][m.days.length]+' 경기</h3><div class="cr-days">'+m.days.map(({t,m})=>'<div class="cr-box"><div class="cr-lead"><b class="cr-hi">'+t+'</b><small>'+esc(dots(m.date))+'</small></div><strong>'+esc([m.club||d.club,score(m),m.opp].join(' '))+'</strong><small>'+esc([m.comp,m.stage].filter(Boolean).join(' · '))+'</small></div>').join('')+'</div>':'')+'</article>';
+      (m.days.length?'<h3>기억에 남은 '+['','한','두','세'][m.days.length]+' 경기</h3><div class="cr-days">'+m.days.map(({t,m})=>'<div class="cr-box"><div class="cr-lead"><b class="cr-hi">'+t+'</b><small>'+esc(dots(m.date))+'</small></div><strong>'+esc([m.club||d.club,score(m),m.opp].join(' '))+'</strong><small>'+esc([m.comp,m.st||m.stage].filter(Boolean).join(' · '))+'</small></div>').join('')+'</div>':'')+'</article>';
   }
   const art=css+`
 .cr8.cr-print{--panel:#142851;--ink:#fff;--line:#ffffff29;--acc:#ffd164;--muted:#cfdbed;--on-acc:#191408;box-sizing:border-box;width:540px;height:675px;background:linear-gradient(150deg,#1e427d,#0b1830 85%);padding:32px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-size:17px}
@@ -236,8 +236,8 @@
     let last;
     function page(S){
       const d=state.data||S;
-      if(state.crCareer!==d.career){if(state.crCareer!=null){state.crAll=false;state.crClub='';}state.crCareer=d.career;}
-      const m=model(d,state.crAll?'':state.crClub||d.club,H);
+      if(state.crCareer!==d.career){if(state.crCareer!=null){state.crAll=false;state.crBookClub='';}state.crCareer=d.career;}
+      const m=model(d,state.crAll?'':state.crBookClub||d.club,H);
       if(!state.rvShot)last=m;
       return render(m,d,state.rvShot);
     }
@@ -248,7 +248,7 @@
       if(state.crSave){state.crSave=false;save();}
       el.onclick=e=>{
         const b=e.target.closest('button'); if(!b)return;
-        if(b.hasAttribute('data-cr-mode')){state.crAll=b.dataset.crMode==='all';state.crClub='';H.redraw();}
+        if(b.hasAttribute('data-cr-mode')){state.crAll=b.dataset.crMode==='all';state.crBookClub='';H.redraw();}
         if(b.hasAttribute('data-cr-card'))save();
         if(b.hasAttribute('data-cr-year')){
           const s=m.blocks[+b.closest('[data-cr-block]').dataset.crBlock].L[+b.dataset.crYear];

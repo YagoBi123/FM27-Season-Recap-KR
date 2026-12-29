@@ -181,11 +181,11 @@
         const date=(+q.g.date.slice(5,7))+'월 '+(+q.g.date.slice(8,10))+'일';
         const n=q.z ? ', '+(q.z.confirmed?'시즌 ':'기록상 ')+q.z.n+'호':'';
         kept.push({k:'play',...clip,cry:'골!',t:q.who+n,s:date+' · '+why,date:q.g.date,
-          min:q.min,home:name(q.x.home),away:name(q.x.away),hs:+q.x.hs,as:+q.x.as,mh:!!q.g.home});
+          min:q.min,home:name(q.x.home),away:name(q.x.away),hs:+q.x.hs,awayGoals:+q.x.as,as:false,mh:!!q.g.home});
         used.add(q.g);
       } catch (_) {} // A malformed or too short clip cannot take the next one's place.
     }
-    return kept.sort((x,y)=>order(x,y)||x.hs+x.as-y.hs-y.as);
+    return kept.sort((x,y)=>order(x,y)||x.hs+x.awayGoals-y.hs-y.awayGoals);
   }
 
   // The review's own SVG supplies grid, line and result colours. A clip rectangle
@@ -265,7 +265,7 @@
       bar(q.mh?90:654,19,556,88,'#1e427f');
       row(q.home,122,80,43,380);
       row(q.hs,580,80,50,88,q.mh?GOLD:'#fff','center');
-      row(q.as,707,80,50,88,q.mh?'#fff':GOLD,'center');
+      row(q.awayGoals,707,80,50,88,q.mh?'#fff':GOLD,'center');
       row(q.away,785,80,43,392);
       if(q.min)row(q.min+'분',1800,81,44,190,GOLD,'right');
     } else if(s.k==='count') {

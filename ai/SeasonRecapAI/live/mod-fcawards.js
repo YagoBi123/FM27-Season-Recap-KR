@@ -209,7 +209,12 @@
     const g=latest(d);
     return !g || day(g.date)===day(room.id) && +g.gf===+room.snap.us && +g.ga===+room.snap.ts;
   }
-  function tick(d,room,lead,send) {
+  function running(room,now) {
+    const z=show?.z;
+    return !!(z && show.room===room && show.lead() && now-z.at<80000 &&
+      (z.step<z.awards.length || show.reply?.length));
+  }
+  function tick(d,room,lead,send,beat) {
     if (!ready(d,room) || !lead()) return;
     const k=key(d);
     if (show?.room===room && show.k===k) {advance(Date.now()); return;}
@@ -220,6 +225,7 @@
           z.score!==room.snap.us+'-'+room.snap.ts || !room.id.split('|').slice(1).some(t=>name(t)===z.opp)) return;
       const at=z.at || Math.max(Date.now(),(room.overAt||0)+6500);
       s.z={...z,at,step:z.step||0};
+      if(running(room,Date.now()))beat?.();
       advance(Date.now());
     }
     if (fits(d,saved)) start(saved); else build(d).pending.then(start);
@@ -244,5 +250,5 @@
       s.send(html);
     } catch (err) { s.z=null;Y.diag('fcawards',err); }
   }
-  Y.mods.fcawards={tick,advance,banner,panel,recap,html:recap,hydrate,collect,_:{games,choose,ready,key,deficit}};
+  Y.mods.fcawards={tick,advance,running,banner,panel,recap,html:recap,hydrate,collect,_:{games,choose,ready,key,deficit}};
 })(window.YG);

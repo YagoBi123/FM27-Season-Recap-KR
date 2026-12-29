@@ -2157,7 +2157,7 @@
             if (w) emit({who:w, tpl:line, x:{}, staff:1, ev:1, echo:1});
           }
           paint(); stSave(true);
-        });
+        },ensureTimer);
       };
       if (Y.mods.fcawards) show(); else Y.loadMod('fcawards',show);
     }
@@ -2797,6 +2797,7 @@
       else burst(sit, {}, 1, 0);
       if (phase() !== 'pk') scheduleIdle(now, c, s, hot, reduced);   // chat-sync-v1
     }
+    if (!Y.mods.fcawards?.running(C,now))
     if (C.over && !celOn(now) && !(B && B.wait && now - (B.freshAt || 0) < 60000) && !C.q.length && now - (C.overAt || (C.overAt = now)) > (C.waitPk ? 180000 : 60000)) { stopTimer(); }
     // viewers wander, jump with the excitement
     var bo = shEq('boost'), bi = bo && bo !== 'base' ? shItem('boost', bo) : null, bm = bi ? bi[3] * (C.econ && C.econ.parts && C.econ.parts[1] && C.econ.parts[1][1] >= 1.3 ? 1.2 : 1) : 1;   // 📈 bought boost (more in a big match)

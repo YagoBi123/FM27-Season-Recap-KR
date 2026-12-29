@@ -31977,7 +31977,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   document.addEventListener('click', e => {
     const b=e.target.closest?.('[data-career-open]');
     if(!b || matchOnNow())return;
-    state.crClub=b.dataset.careerOpen||''; state.crAll=false;
+    state.crBookClub=b.dataset.careerOpen||''; state.crAll=false;
+    state.crCareer=state.data?.career;
+    $('view-review')?.removeAttribute('data-sig');
     state.crSave=b.hasAttribute('data-career-save');
     reviewOpen('careerrecap','live');
   });
