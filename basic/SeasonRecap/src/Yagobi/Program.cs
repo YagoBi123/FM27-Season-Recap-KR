@@ -1447,7 +1447,8 @@ namespace Yagobi
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             TopMost = true;
-            TopMost = _pin;
+            TopMost = WinRules.RestoreTopmost(_side, _pin);
+            if (_side) _sideBack = false;
         }
 
         // ovmem A1. --process-per-site alone would run the dashboard and live overlays on ONE
@@ -1456,6 +1457,7 @@ namespace Yagobi
         private const string IsolatedEntry = "_ovmain.html";
         private bool _ovShare;
         private string MainAddress => _ovShare ? _home + IsolatedEntry : _home;
+        private string DashboardAddress => WinRules.DashboardAddress(MainAddress, _side);
 
         // ovshare-wait-v1: FM's plugin server answers slowly while FM is still loading (PC 6.0.32: one start got no
         // sharing, 7 overlay screens and 0.7 s hitches all match). A timeout retries; a refused/404 answer does not.
@@ -2091,6 +2093,7 @@ namespace Yagobi
             if (on == _mini) return;
             YLog.Write(side ? "옆 창 켬" : _side ? "옆 창 끔" : on ? "미니 모드 켬" + (tiny ? " (아주 작게)" : "") : "미니 모드 끔");
             _mini = on; _side = on && side;
+            if (!on) _sideTimer?.Stop();
             _tiny = on && tiny;
             if (on)
             {
@@ -2108,7 +2111,7 @@ namespace Yagobi
                 }
                 TopMost = true;
                 try { Opacity = side ? 1.0 : _miniOpacity; } catch (Exception) { }
-                if (OnPage) _web.CoreWebView2.Navigate(MainAddress + (side ? "?mini=1&side=1" : "?mini=1"));
+                if (OnPage) _web.CoreWebView2.Navigate(side ? DashboardAddress : MainAddress + "?mini=1");
             }
             else
             {
@@ -2563,7 +2566,7 @@ namespace Yagobi
             OfflineStop();   // off-view-v1
             _onDashboard = true;
             YLog.Write("게임에 연결됨");
-            _web.CoreWebView2.Navigate(MainAddress);
+            _web.CoreWebView2.Navigate(DashboardAddress);
         }
 
         private void NoEngine()

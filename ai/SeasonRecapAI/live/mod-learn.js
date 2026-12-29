@@ -32,13 +32,25 @@
   function list(d, name) { try { var o = Y.loadJson(Y.careerKey(d, name), null); return Array.isArray(o) ? o : o && Array.isArray(o.L) ? o.L : []; } catch (e) { return []; } }
   function matches(d) { var M = {}; try { (Y.mcStore(d).list || []).forEach(function (r) { if (r && r.id) M[r.id] = r; }); } catch (e) { } return M; }
 
+  // A manager can change clubs without changing careerKey. The match id is date|home|away.
+  function current(d, r) {
+    var id = String(r.id || '').split('|'), day = String(r.date || id[0]).slice(0, 10);
+    if (r.club && r.club !== d.club || d.gameDate && /^\d{4}-\d\d-\d\d$/.test(day) && day > String(d.gameDate).slice(0, 10)) return false;
+    if (id.length !== 3 || !d.club) return true;
+    var club = tm(d.club);
+    if (r.mineHome != null) return tm(id[r.mineHome ? 1 : 2]) === club;
+    return (!r.opp || tm(r.opp) !== club) && (tm(id[1]) === club || tm(id[2]) === club);
+  }
+
   // every half-time tip the user wrote down as done, with what the second half did
   function htCases(d) {
     var X = Y.mods.htrx; if (!X) return [];
     var M = matches(d), done = {}; list(d, 'htfix').forEach(function (x) { if (x && x.m) done[x.m] = x; });
     return list(d, 'htrx').map(function (S) {
-      var F = S && done[S.m], r = F && M[S.m]; if (!r || !S.t || !S.t.length) return null;
-      var t = S.t.filter(function (x) { return F.h && String(x.h || '').indexOf(F.h) === 0; })[0] || S.t[0], mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, g = null;
+      var F = S && done[S.m], r = F && M[S.m]; if (!r || !S.t || !S.t.length || !current(d, r)) return null;
+      var t = F.h ? S.t.find(function (x) { return x && String(x.h || '').indexOf(F.h) === 0; }) : S.t[0];
+      if (!t) return null; // a revised half-time snapshot can omit the tip that was actually followed
+      var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, g = null;
       try { g = X.grade(r, mh, S, t); } catch (e) { }
       return g && { k: kind(t), ok: g.v === 'up', v: g.v, why: g.why, h: t.h, home: mh, date: S.at || r.date, opp: mh ? r.away : r.home, us: +(mh ? r.hs : r['as']) || 0, th: +(mh ? r['as'] : r.hs) || 0 };
     }).filter(Boolean);
@@ -65,7 +77,7 @@
 
   // ── the other three ──
   function subCases(d) {
-    var out = []; list(d, 'coadv').forEach(function (r) { (r && r.it || []).forEach(function (x) { if (x.who && x.gf != null && x.fol != null) out.push({ fol: !!x.fol, ok: x.ga === 0 || x.gf > x.ga, who: x.who, min: x.min, gf: x.gf, ga: x.ga, opp: r.opp, date: r.date }); }); }); return out;
+    var out = []; list(d, 'coadv').forEach(function (r) { if (!r || !current(d, r)) return; (r.it || []).forEach(function (x) { if (x.who && x.gf != null && x.fol != null) out.push({ fol: !!x.fol, ok: x.ga === 0 || x.gf > x.ga, who: x.who, min: x.min, gf: x.gf, ga: x.ga, opp: r.opp, date: r.date }); }); }); return out;
   }
   function dayN(s) { var n = Date.parse(String(s || '').slice(0, 10)); return isNaN(n) ? null : n / 864e5; }
   // a recommended player who is ours now: settled = the minutes the lock asked for. Before a year is over, too few minutes is 'not yet'.
@@ -85,7 +97,8 @@
   function trainCases(d) {
     var o = null; try { o = Y.loadJson(Y.careerKey(d, 'trlens'), null); } catch (e) { }
     var S = o && Array.isArray(o.snaps) ? o.snaps : [], mi = function (x) { return +String(x).slice(0, 4) * 12 + +String(x).slice(5, 7); }, now = mi(d.gameDate || '');
-    var base = S.filter(function (s) { return s && s.p && now - mi(s.m) >= 3; }).pop(), out = { L: [], avg: null, no: 0, from: base ? base.m : '', wait: !base && S.length };
+    S = S.filter(function (s) { return s && s.p && mi(s.m) <= now && (!s.club || s.club === d.club); });
+    var base = S.filter(function (s) { return now - mi(s.m) >= 3; }).pop(), out = { L: [], avg: null, no: 0, from: base ? base.m : '', wait: !base && S.length };
     if (!base) { if (S.length) out.fol = Object.keys(S[S.length - 1].p || {}).filter(function (k) { return S[S.length - 1].p[k][2]; }).length; return out; }
     var yes = [], sum = 0; (d.squad || []).forEach(function (p) {
       var b = base.p[p && p.name], A = p && p.attrs, ks = A ? Object.keys(A) : []; if (!b || ks.length !== b[1]) return;
@@ -99,12 +112,12 @@
     var ht = htCases(d), sub = subCases(d), sy = sub.filter(function (x) { return x.fol; }), buy = buyCases(d), bj = buy.filter(function (x) { return !x.wait; }), tr = trainCases(d);
     var row = function (k, n, s, done, none) { return { k: k, n: n, s: s, say: s[0] ? s[0] + done[0] + ' 중 ' + s[1] + done[1] : none }; };
     return { ht: ht, sub: sub, buy: buy, tr: tr, rows: [
-      row('ht', '하프타임 조언', stat(ht), ['번', '번 후반이 나아짐'], '매치센터의 하프타임 조언에서 ‘바꿨으면 눌러서 기록’을 누르면 쌓여요'),
+      row('ht', '하프타임 조언', stat(ht), ['번', '번 후반이 나아짐'], '하프타임에 따른 조언을 기록해 주세요'),
       row('sub', '교체 추천', stat(sy), ['번', '번 효과'], '경기 중 추천한 선수를 바꾸면 쌓여요'),
       row('buy', '영입 추천', stat(bj), ['명', '명 주전으로 정착'], buy.length ? buy.length + '명 영입 · 아직 지켜보는 중' : '자리별 추천을 잠그고 그 선수를 데려오면 쌓여요'),
-      row('tr', '훈련 추천', stat(tr.L), ['명', '명이 남보다 더 자람'], tr.fol ? tr.fol + '명이 따르는 중 · 석 달 뒤부터 봐요' : '훈련 화면의 추천을 따르면 석 달 뒤 비교해요')] };
+      row('tr', '훈련 추천', stat(tr.L), ['명', '명이 평균보다 더 성장'], tr.fol ? tr.fol + '명이 훈련 중이에요. 석 달 뒤에 비교해요' : '훈련 화면의 추천을 따르면 석 달 뒤 비교해요')] };
   }
-  function verdict(s) { var r = s[0] ? s[1] / s[0] : 0; return s[0] < MIN ? ['', '판단 일러요'] : r >= GOOD ? ['up', '믿을 만함'] : r >= WEAK ? ['mid', '반반'] : ['dn', '자주 빗나감']; }
+  function verdict(s) { var r = s[0] ? s[1] / s[0] : 0; return s[0] < MIN ? ['', '기록 부족'] : r >= GOOD ? ['up', '믿을 만함'] : r >= WEAK ? ['mid', '반반'] : ['dn', '자주 빗나감']; }
 
   // ── card ──
   function nm(n) { try { return Y.lastName(Y.cleanName ? Y.cleanName(n) : n); } catch (e) { return String(n || ''); } }
@@ -121,13 +134,13 @@
       + fixed.map(function (k) { return '<tr class="ln-fx"><td></td><th>' + KN[k][0] + '</th><td>' + num(st(k)) + '</td><td title="점수와 상황에 따라 나오는 조언이라 순서를 바꾸지 않아요">순서 고정</td></tr>'; }).join('');
     var why = now.filter(function (t) { return level(st(t.lk)) < 0; }).slice(0, 2).map(function (t) { var a = st(t.lk), b = ot(t.lk); return '<p>‘' + KN[t.lk][0] + '’는 ' + w + ' <b class="dn">' + times(a) + '</b>' + (b[0] ? ', ' + (home ? '원정' : '홈') + ' <b class="' + (b[1] / b[0] >= GOOD ? 'up' : '') + '">' + times(b) + '</b>' : '') + '이에요. 그래서 ' + w + '에서' + (level(b) < 0 ? '도' : '만') + (now.indexOf(t) > base.indexOf(t) ? ' 뒤로 미뤄요.' : ' 뒤쪽에 둬요.') + '</p>'; }).join('');
     return '<div class="ln-v"><span>' + w + '에서 쓰는 순서</span>' + ['a', 'h'].map(function (v) { return '<button type="button" data-lnv="' + v + '" class="' + ((v === 'h') === home ? 'on' : '') + '" aria-pressed="' + ((v === 'h') === home) + '">' + (v === 'h' ? '홈' : '원정') + '</button>'; }).join('') + '</div>'
-      + '<table><thead><tr><td></td><th>조언</th><td>나아짐</td><td>순서</td></tr></thead><tbody>' + rows + '</tbody></table>' + (why || '<p>같은 장소에서 ' + MIN + '번이 쌓이면 자주 빗나간 조언을 뒤로 미뤄요.</p>')
+      + '<table><thead><tr><td></td><th>조언</th><td>나아짐</td><td>순서</td></tr></thead><tbody>' + rows + '</tbody></table>' + (why || '<p>홈과 원정을 나눠서 ' + MIN + '번 이상 본 조언 중 자주 빗나간 건 뒤로 미뤄요.</p>')
       + lines(M.ht.slice(-4).reverse().map(function (x) { return [esc(tm(x.opp)) + ' ' + x.us + '-' + x.th, md(x.date) + ' · ' + esc(KN[x.k][0]) + ' · ' + esc(x.why), x.v === 'same' ? '<i>비슷</i>' : mark(x.ok, x.ok ? '나아짐' : '나빠짐')]; }));
   }
   function evSub(d, M) {
     var y = M.sub.filter(function (x) { return x.fol; }), n = M.sub.filter(function (x) { return !x.fol; }), g = function (L) { return L.reduce(function (s, x) { s[0] += x.gf; s[1] += x.ga; return s; }, [0, 0]); }, a = g(y), b = g(n);
-    if (!M.sub.length) return '<p>아직 기록이 없어요. 추천한 선수를 바꾼 뒤 15분 동안 실점이 없거나 더 많이 넣으면 효과로 세요.</p>';
-    return '<table><thead><tr><th>교체 뒤 15분</th><td>횟수</td><td>득점</td><td>실점</td></tr></thead><tbody><tr><th>추천대로 바꿈</th><td>' + y.length + '</td><td>' + a[0] + '</td><td>' + a[1] + '</td></tr><tr><th>그대로 둠</th><td>' + n.length + '</td><td>' + b[0] + '</td><td>' + b[1] + '</td></tr></tbody></table>'
+    if (!M.sub.length) return '<p>아직 기록이 없어요. 추천 뒤 15분간 무실점이거나 상대보다 더 넣으면 효과로 봐요.</p>';
+    return '<table><thead><tr><th>추천 뒤 15분</th><td>횟수</td><td>득점</td><td>실점</td></tr></thead><tbody><tr><th>추천대로 교체</th><td>' + y.length + '</td><td>' + a[0] + '</td><td>' + a[1] + '</td></tr><tr><th>교체 안 함</th><td>' + n.length + '</td><td>' + b[0] + '</td><td>' + b[1] + '</td></tr></tbody></table><p>추천한 때부터 15분간 봐요. 경기가 먼저 끝나면 그때까지만 세요.</p>'
       + lines(y.slice(-5).reverse().map(function (x) { return [esc(nm(x.who)) + ' ' + x.min + '′', md(x.date) + ' ' + esc(tm(x.opp)) + ' · 득점 ' + x.gf + ' 실점 ' + x.ga, mark(x.ok, x.ok ? '효과' : '빗나감')]; }));
   }
   function evBuy(d, M) {
@@ -144,8 +157,8 @@
     var M = model(d), any = M.rows.some(function (r) { return r.s[0] >= MIN; });
     return '<header><b>비서 성적표</b><span>' + esc(tm(d.club)) + '</span></header>' + M.rows.map(function (r) {
       var v = verdict(r.s), on = UI.k === r.k;
-      return '<button type="button" class="ln-r" data-lnk="' + r.k + '" aria-expanded="' + on + '"><span><b>' + r.n + '</b><small>' + esc(r.say) + '</small></span><u><u class="' + v[0] + '" style="width:' + (v[0] ? Math.round(r.s[1] / r.s[0] * 100) : 0) + '%"></u></u><em class="' + v[0] + '">' + v[1] + '</em></button>' + (on ? '<div class="ln-e">' + EV[r.k](d, M) + '</div>' : '');
-    }).join('') + '<footer>' + (any ? '따른 조언만 세요. 안 따른 조언은 점수에 넣지 않아요.' : '<b>아직 기록이 적어요.</b> ' + MIN + '번이 쌓이기 전에는 점수도, 순서 바꾸기도 하지 않아요.') + '</footer>';
+      return '<button type="button" class="ln-r" data-lnk="' + r.k + '" aria-expanded="' + on + '"><span><b>' + r.n + '</b><small>' + esc(r.say) + '</small></span><u aria-hidden="true"><u class="' + v[0] + '" style="width:' + (v[0] ? Math.round(r.s[1] / r.s[0] * 100) : 0) + '%"></u></u><em class="' + v[0] + '">' + v[1] + '</em></button>' + (on ? '<div class="ln-e">' + EV[r.k](d, M) + '</div>' : '');
+    }).join('') + '<footer>' + (any ? '직접 따른 조언만 평가해요.' : '<b>기록이 더 필요해요.</b> ' + MIN + '번 이상 쌓이면 평가해요.') + '</footer>';
   }
   function html(d) {
     if (!d) return ''; css();
@@ -160,7 +173,7 @@
   });
   function css() {
     if (document.getElementById('ln-css')) return; var s = document.createElement('style'); s.id = 'ln-css';
-    s.textContent = '.ln{--lg:var(--uic5_14_1,#3fbf7f);--lw:var(--uic2_15_1,#f0a142);--lr:var(--uic1_15_1,#ff8f88);container-type:inline-size;max-width:720px;margin:0 auto;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.45;word-break:keep-all;text-align:left}'
+    s.textContent = '.cc-ov.sc-on .cc-box{height:auto;max-height:calc(100vh - 40px)}.cc-ov.sc-on .cc-adv-list{flex:1 1 auto}.ln{overflow-wrap:anywhere;--lg:var(--uic5_14_1,#3fbf7f);--lw:var(--uic2_15_1,#f0a142);--lr:var(--uic1_15_1,#ff8f88);container-type:inline-size;max-width:720px;margin:0 auto;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.45;word-break:keep-all;text-align:left}'
       + 'html[data-theme="light"] .ln{--lg:var(--uic5_9_1,#14603a);--lw:var(--uic2_10_1,#8a4b00);--lr:var(--uic1_10_2,#b3261e)}'
       + '.ln header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--soft)}.ln header b{font-size:15px}.ln header span{color:var(--muted)}'
       + '.ln .ln-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,130px) 84px;gap:12px;align-items:center;width:100%;margin:0;padding:9px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}'
@@ -172,7 +185,8 @@
       + '.ln table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.ln tr,.ln td,.ln th{background:none}.ln td,.ln th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.ln th{text-align:left;font-weight:600;white-space:normal;color:var(--ink)}.ln thead td,.ln thead th{font-size:12px;color:var(--muted)}.ln td:first-child{width:1.6em;text-align:left;font-weight:800}.ln tr.ln-fx th,.ln tr.ln-fx td{color:var(--muted)}'
       + '.ln-l{list-style:none;margin:8px 0 0;padding:0}.ln-l:first-child{margin-top:0}.ln-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:5px 0;border-top:1px solid var(--line)}.ln-l:first-child li:first-child{border-top:0}.ln-l span{grid-row:2;color:var(--muted);font-size:12px}.ln-l i{grid-column:2;grid-row:1/3;align-self:center}'
       + '.ln footer{padding:9px 14px;font-size:12px;color:var(--muted);background:var(--soft)}.ln footer b{color:var(--ink)}'
-      + '@container (max-width:420px){.ln .ln-r{grid-template-columns:minmax(0,1fr) 84px}.ln-r>u{grid-column:1/-1;grid-row:2}}';
+      + '@container (max-width:420px){.ln .ln-r{grid-template-columns:minmax(0,1fr) 84px}.ln-r>u{grid-column:1/-1;grid-row:2}.ln .ln-r{gap:5px 8px;padding:10px 12px}.ln .ln-r>u{height:5px}.ln .ln-e{padding-inline:10px}.ln .ln-e :is(td,th){padding-inline:3px;white-space:normal}.ln .ln-e td:last-child{min-width:4.7em}.ln .ln-l li{overflow-wrap:anywhere}}';
+    s.textContent += '@media(max-width:560px){.cc-ov.sc-on .cc-head{display:grid;grid-template-columns:1fr auto auto;align-items:start;gap:6px;padding:12px}.cc-ov.sc-on .cc-head .co-av,.cc-ov.sc-on .cc-head .cc-kick{display:none}.cc-ov.sc-on .cc-head>div{display:contents}.cc-ov.sc-on .cc-head h2{grid-area:1/1}.cc-ov.sc-on .cc-head [data-ccset]{grid-area:1/2;margin-right:48px}.cc-ov.sc-on .cc-head .tw-x{grid-area:1/3}.cc-ov.sc-on .cc-head>div>*{grid-column:1/-1}.cc-ov.sc-on .cc-head .cc-rel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.cc-ov.sc-on .cc-adv-list{padding:10px}}';
     document.head.appendChild(s);
   }
   Y.mods.learn = { html: html, order: order, model: model, _: { kind: kind, sorted: sorted, venue: venue, level: level } };

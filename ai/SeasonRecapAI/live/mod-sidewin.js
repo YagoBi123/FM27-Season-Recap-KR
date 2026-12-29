@@ -37,8 +37,16 @@
     const need = name => { if (!asked[name] && !H.matchOnNow()) { asked[name] = 1; H.loadMod(name, () => { if (H.state.data) draw(H.state.data); }); } };
 
     const nextGame = d => (d.next || []).filter(g => g && g.opp && D10(g.date) >= day(d))[0] || null;
-    const games = d => H.recordMatches(d).filter(m => m && m.date && (!m.club || m.club === d.club)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const kept = (d, date, opp) => (H.mcStore(d).list || []).filter(r => r && D10(r.date) === D10(date) && (same(r.home, opp) || same(r.away, opp)))[0] || null;
+    const games = d => H.recordMatches(d).filter(m => m && m.date && (!m.club || m.club === d.club) && (!d.clubJoined || D10(m.date) >= D10(d.clubJoined))).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    // Match reports span a career, including the previous club and a replay's later fixtures.
+    const homeSide = (d, r) => r.mineHome != null ? r.mineHome : r.home === d.club || same(r.home, d.club);
+    function ours(d, r) {
+      const dt = D10(r.date), club = homeSide(d, r) ? r.home : r.away;
+      if (!dt || d.clubJoined && dt < D10(d.clubJoined) || !(club === d.club || same(club, d.club))) return false;
+      return d.archive || !d.gameDate || dt <= D10(d.gameDate) || (d.recent || []).some(g => g && D10(g.date) === dt);
+    }
+    const kept = (d, date, opp) => (H.mcStore(d).list || []).find(r => r && D10(r.date) === D10(date) && ours(d, r) && same(homeSide(d, r) ? r.away : r.home, opp)) || null;
+    const safeInfo = (d, info) => info && info.rec && !ours(d, info.rec) ? null : info;
     const table = d => d._tableOld ? [] : (d.table || []).filter(r => r && r.team && r.points != null);
 
     // ---- 우리 선수 ----
@@ -63,7 +71,7 @@
       else if (goals[0]) say = plain(goals[0].t) + ' ' + goals[0].left + goals[0].u + ' 남았어요.';
       else {
         const all = d.squad.filter(q => q.rating > 0 && q.apps >= 3), n = 1 + all.filter(q => q.rating > p.rating).length;
-        say = p.apps > 0 && all.includes(p) && all.length >= 5 ? '팀에서 평점이 ' + n + '번째로 높아요.' : p.apps > 0 ? '이번 시즌 ' + p.apps + '경기에 나왔어요.' : '이번 시즌은 아직 나온 경기가 없어요.';
+        say = p.apps > 0 && all.includes(p) && all.length >= 5 ? '팀 내 평점 ' + n + '위예요.' : p.apps > 0 ? '이번 시즌 ' + p.apps + '경기에 나왔어요.' : '이번 시즌은 아직 나온 경기가 없어요.';
       }
       const keep = [];
       if (left != null) keep.push(row('계약', E(D10(p.contract).slice(0, 7).replace('-', '년 ').replace(/ 0?/, ' ') + '월까지'), left <= 12 ? 'warn' : '', left <= 0 ? '곧 끝나요' : left + '개월 남음'));
@@ -77,7 +85,7 @@
           + sec('최근 ' + (L.length > 1 ? L.length + '경기' : '경기'), form, '상대 · 평점')
           + sec('가까운 기록', goals.map(c => '<div class="sd-t"><div class="sd-r"><span>' + E(plain(c.t)) + '</span><b>' + c.left + c.u + '</b></div>' + bar(c.target - c.left, c.target, plain(c.t)) + '</div>').join(''))
           + sec('잊지 말 것', keep.join('')),
-        btns: go('player', p.id != null ? 'i' + p.id : 'n' + p.name, '기록 전부', true),
+        btns: go('player', p.id != null ? 'i' + p.id : 'n' + p.name, '전체 기록', true),
         nums: [['평점', rate(p.rating), tone(p.rating)], p.keeper ? null : ['골 · 도움', (p.goals || 0) + ' · ' + (p.assists || 0)], avg ? ['최근 ' + rated.length + '경기', num(avg, 2), tone(avg)] : null, left != null ? ['계약', left <= 0 ? '곧 끝' : left + '개월', left <= 12 ? 'warn' : ''] : null], who: H.lastName(cn(p.name))
       };
     }
@@ -88,6 +96,7 @@
       let hit = all.filter(x => v.id && x.raw.id != null && String(x.raw.id) === String(v.id)); if (!hit.length) hit = all.filter(x => x.raw.id == null && same(x.name, v.n));
       if (hit.length !== 1) return { name: '다른 팀 선수', say: '아직 본 적이 없는 선수예요. FM의 선수 검색이나 스카우트 명단에 나오면 여기에 채워져요.', body: head('', cn(v.n), []), btns: '', nums: [], who: H.lastName(cn(v.n)) };
       const x = hit[0], p = x.raw, S = H.scStore(d), b = S.board[x.key], on = b && b.st !== 'done' && b.st !== 'drop';
+      ui.watch = { key: x.key, st: b?.st, on };
       const ours = H.scModel(d).mine.filter(m => m.groups[0] && x.groups.includes(m.groups[0])).sort((a, c) => (c.minutes || 0) - (a.minutes || 0))[0];
       const money = p.valueMin && p.valueMax && p.valueMin !== p.valueMax ? p.valueMin + ' ~ ' + p.valueMax : p.valueMin || p.valueMax || '';
       const ga = m => (m.raw.goals || 0) + (m.raw.assists || 0), gk = x.groups[0] === 'GK';
@@ -111,6 +120,7 @@
       const nx = (d.next || []).filter(g => g && same(g.opp, name) && D10(g.date) >= day(d))[0], n = nx ? until(d, nx.date) : null;
       let odds = null; try { odds = nx && t ? H.matchOdds(H.strengths(d), H.myTeamName(d), nx.opp, nx.home) : null; } catch (e) { }
       let info = null; if (Y.mods.paper) { try { info = (Y.mods.paper.build(d, nx || { date: day(d), opp: t ? t.team : name, home: true, comp: '' }) || {}).oppInfo; } catch (e) { } } else need('paper');
+      info = safeInfo(d, info);
       const men = ((info && info.men) || []).slice(0, 3);
       if (!t && !met.length && !nx) return { name: '다른 팀', say: '우리와 만난 적이 없는 다른 리그 팀이에요.', body: head(crest(d, name), name, []), btns: '', nums: [], who: name };
       const gap = t && me ? me.points - t.points : null;
@@ -131,8 +141,11 @@
     // ---- 포털 ----
     function todo(d, n) {
       if (!Y.sched || !Y.sched.check) { need('sched'); return []; }
-      if (ui.chkV !== d.version) { ui.chkV = d.version; try { ui.chk = Y.sched.check(d) || null; } catch (e) { ui.chk = null; } }
-      return H.hhRows(ui.chk, n || 3);
+      if (!ui.chk || ui.chkV !== d.version || ui.chkDay !== d.gameDate) {
+        ui.chkV = d.version; ui.chkDay = d.gameDate;
+        try { ui.chk = H.hhRows(Y.sched.check(d), 12); } catch (e) { ui.chk = []; }
+      }
+      return n === 12 ? ui.chk : ui.chk.slice(0, n || 3);
     }
     function portal(d) {
       const g = nextGame(d), n = g ? until(d, g.date) : null, all = todo(d, 12), T = all.slice(0, 3), lg = games(d)[0], ago = lg ? until(d, lg.date) : null, s = d.status || {};
@@ -142,7 +155,7 @@
         body: (g ? '<div class="sd-n">' + (crest(d, g.opp) || '') + '<div><small>' + (n ? n + '일 뒤' : '오늘 경기') + '</small><b>' + E(cn(g.opp)) + '</b><span>' + [g.home == null ? '' : g.home ? '홈' : '원정', H.md(D10(g.date)), g.comp].filter(Boolean).map(E).join(' · ') + '</span></div></div>' : '')
           + sec('오늘 할 일', T.length ? T.map(r => '<p class="sd-p"><b class="' + (r.lv === 'bad' ? 'bad' : 'warn') + '">' + (r.lv === 'bad' ? '급함' : '확인') + '</b>' + '<span>' + E(plain(r.t)) + '</span>' + '</p>').join('') : '<p class="sd-p">급한 일이 없어요.</p>', all.length > 3 ? '그 밖에 ' + (all.length - 3) + '개' : '')
           + (lg && ago != null && ago <= 0 && ago >= -7 ? sec('지난 경기', '<div class="sd-g">' + badge(lg.res) + '<span>' + E(cn(lg.opp)) + ' <em>' + lg.gf + '-' + lg.ga + '</em></span><small>' + inDays(ago) + '</small></div>') : '')
-          + (s.position ? sec('우리 순위', '<div class="sd-r"><span>' + E(d.division || '리그') + '</span><b>' + s.position + '위 · ' + (s.points == null ? '' : s.points + '점') + '</b></div>') : ''),
+          + (s.position ? sec('우리 순위', '<div class="sd-r"><span>' + E(d.division || '리그') + '</span><b>' + s.position + '위' + (s.points == null ? '' : ' · ' + s.points + '점') + '</b></div>') : ''),
         btns: go('paper', '', '오늘 신문', true) + go('nav', 'now', '홈'),
         nums: [g ? [cn(g.opp), n ? 'D-' + n : '오늘', 'warn'] : null, ['할 일', all.length + '개', all.some(r => r.lv === 'bad') ? 'bad' : ''], s.position ? ['순위', s.position + '위'] : null], who: ''
       };
@@ -150,8 +163,8 @@
 
     // ---- 전술 ----
     function tactics(d) {
-      const by = {}, L = (H.mcStore(d).list || []).filter(r => r && r.form && r.hs != null && !H.isFriendlyComp(r.comp) && (!r.season || r.season === d.season));
-      L.forEach(r => { const mh = r.mineHome != null ? r.mineHome : r.home === d.club, u = +(mh ? r.hs : r.as) || 0, t = +(mh ? r.as : r.hs) || 0, o = by[r.form] = by[r.form] || { f: r.form, n: 0, w: 0, dr: 0, gf: 0, ga: 0 }; o.n++; o.gf += u; o.ga += t; if (u > t) o.w++; else if (u === t) o.dr++; });
+      const by = {}, L = (H.mcStore(d).list || []).filter(r => r && r.form && r.hs != null && !H.isFriendlyComp(r.comp) && (!r.season || r.season === d.season) && ours(d, r));
+      L.forEach(r => { const mh = homeSide(d, r), u = +(mh ? r.hs : r.as) || 0, t = +(mh ? r.as : r.hs) || 0, o = by[r.form] = by[r.form] || { f: r.form, n: 0, w: 0, dr: 0, gf: 0, ga: 0 }; o.n++; o.gf += u; o.ga += t; if (u > t) o.w++; else if (u === t) o.dr++; });
       const R = Object.values(by).sort((a, b) => b.n - a.n).slice(0, 3), big = R.filter(o => o.n >= 5), best = big.slice().sort((a, b) => (b.w * 3 + b.dr) / b.n - (a.w * 3 + a.dr) / a.n)[0];
       const xi = (d.lineup || []).map(x => (d.squad || []).filter(p => String(p.id) === String(x.id) || same(p.name, x.name))[0]).filter(Boolean), tired = xi.filter(p => p.cond != null).sort((a, b) => a.cond - b.cond);
       const out = xi.filter(p => p.injured);
@@ -170,7 +183,7 @@
       const T = d.training || {}, R = H.trPlayers(d), tip = H.trTips(d, R)[0], rated = R.filter(x => x.rating != null).sort((a, b) => b.rating - a.rating);
       const grown = R.map(x => ({ p: x.p, g: H.seasonGrowth(d, x.p) })).filter(x => x.g && x.g.sum > 0).sort((a, b) => b.g.sum - a.g.sum).slice(0, 3);
       return {
-        name: '훈련', say: tip ? E(plain(tip.text).length > 84 && tip.short ? plain(tip.short) : plain(tip.text)) : '이번 주 훈련은 순조로워요.',
+        name: '훈련', say: T.avg == null && !rated.length ? '이번 주 훈련 기록이 아직 없어요.' : tip ? E(plain(tip.text).length > 84 && tip.short ? plain(tip.short) : plain(tip.text)) : '이번 주 훈련은 순조로워요.',
         body: head('', '팀 훈련', [T.lastWeek ? '지난주 ' + T.lastWeek : '이번 주'])
           + kpi([['팀 평점', T.avg != null ? num(T.avg, 2) : '–', T.avg >= 7.5 ? 'ok' : T.avg > 0 && T.avg <= 6.5 ? 'bad' : ''], ['오른 선수', T.improving != null ? T.improving + '명' : '–', T.improving ? 'ok' : ''], ['내린 선수', T.regressing != null ? T.regressing + '명' : '–', T.regressing ? 'bad' : '']])
           + sec('훈련을 잘한 선수', rated.slice(0, 3).map(x => row(E(cn(x.p.name)), num(x.rating, 2), x.rating >= 7.5 ? 'ok' : '')).join(''))
@@ -183,7 +196,7 @@
     // ---- 대회 순위 ----
     function comp(d, name) {
       const T = table(d), i = T.findIndex(r => r.mine), cup = name && !same(name, d.division) ? (d.cupRuns || []).filter(c => same(c.name, name))[0] : null;
-      if (cup) { const nx = cup.next && cup.next.opp && until(d, cup.next.date) >= 0 ? cup.next : null; return { name: '대회', say: cup.status === 'alive' ? '이 대회는 아직 살아 있어요.' + (cup.objective ? ' 구단 목표는 ' + E(cup.objective) + H.jos(cup.objective, '이에요', '예요').slice(cup.objective.length) + '.' : '') : '이 대회는 끝났어요.', body: head('', cup.name, [d.season]) + sec('다음 경기', nx && nx.opp ? row(E(cn(nx.opp)), E(inDays(until(d, nx.date))), '', [nx.home ? '홈' : '원정', nx.stage].filter(Boolean).map(E).join(' · ')) : '') + sec('지난 경기', (cup.games || []).slice(-4).map(g => '<div class="sd-g">' + badge(g.res) + '<span>' + E(cn(g.opp || '')) + ' <em>' + g.gf + '-' + g.ga + '</em></span><small>' + E(g.stage || '') + '</small></div>').join('')), btns: go('nav', 'comps', '대회 기록 보기', true), nums: [nx && nx.opp ? [cn(nx.opp), inDays(until(d, nx.date))] : null], who: cup.name }; }
+      if (cup) { const nx = cup.next && cup.next.opp && until(d, cup.next.date) >= 0 ? cup.next : null; return { name: '대회', say: cup.status === 'alive' ? '아직 이 대회에 참가 중이에요.' + (cup.objective ? ' 구단 목표는 ' + E(cup.objective) + H.jos(cup.objective, '이에요', '예요').slice(cup.objective.length) + '.' : '') : '이 대회는 끝났어요.', body: head('', cup.name, [d.season]) + sec('다음 경기', nx && nx.opp ? row(E(cn(nx.opp)), E(inDays(until(d, nx.date))), '', [nx.home ? '홈' : '원정', nx.stage].filter(Boolean).map(E).join(' · ')) : '') + sec('지난 경기', (cup.games || []).slice(-4).map(g => '<div class="sd-g">' + badge(g.res) + '<span>' + E(cn(g.opp || '')) + ' <em>' + g.gf + '-' + g.ga + '</em></span><small>' + E(g.stage || '') + '</small></div>').join('')), btns: go('nav', 'comps', '대회 기록 보기', true), nums: [nx && nx.opp ? [cn(nx.opp), inDays(until(d, nx.date))] : null], who: cup.name }; }
       const other = name && !same(name, d.division); if (i < 0) return { name: '대회', say: '아직 순위가 없어요.', body: head('', name || d.division || '', []), btns: '', nums: [], who: '' };
       let f = null; try { f = (H.getSim(d) || []).filter(x => x.mine)[0]; } catch (e) { }
       const z = f ? Object.keys(f.zones).filter(k => f.zones[k] >= 0.005) : [], me = T[i], near = T[i - 1] || T[i + 1];
@@ -191,7 +204,7 @@
       return {
         name: '대회 순위', say: near ? (i ? '한 계단 위 ' : '바로 아래 ') + E(H.jos(cn(near.team), '과', '와')) + ' 승점 ' + Math.abs(near.points - me.points) + '점 차이예요.' : '',
         body: head('', d.division || '리그', [me.pos + '위', me.played + '경기'].concat(other ? ['우리 리그로 보여 드려요'] : []))
-          + sec('순위', '<div class="sd-tb">' + pick.map((k, j) => (j && k - pick[j - 1] > 1 ? '<u></u>' : '') + '<div class="' + (k === i ? 'me' : '') + '"><i>' + T[k].pos + '</i><span>' + E(cn(T[k].team)) + '</span><small>' + (T[k].gd > 0 ? '+' : '') + (T[k].gd == null ? '' : T[k].gd) + '</small><b>' + T[k].points + '</b></div>').join('') + '</div>', '득실 · 승점')
+          + sec('순위', '<div class="sd-tb">' + pick.map((k, j) => (j && k - pick[j - 1] > 1 ? '<u></u>' : '') + '<div class="' + (k === i ? 'me' : '') + '"><i>' + T[k].pos + '</i><span>' + E(cn(T[k].team)) + '</span><small>' + (T[k].gd > 0 ? '+' : '') + (T[k].gd == null ? '–' : T[k].gd) + '</small><b>' + T[k].points + '</b></div>').join('') + '</div>', T.some(r => r.gd != null) ? '득실 · 승점' : '승점')
           + sec('시즌 전망', f ? row('예상 순위', f.likely + '위', '', '예상 승점 ' + num(f.exp, 0) + '점') + z.map(k => row(E((H.zoneLabel(k) || k) + (k === 'playoff' ? ' 이상' : '')), f.zones[k] >= 0.995 ? '확실해요' : Math.round(f.zones[k] * 100) + '%', k === 'down' ? 'bad' : 'ok')).join('') : ''),
         btns: go('nav', 'predict', '시즌 전망 보기', true),
         nums: [['순위', me.pos + '위'], ['승점', me.points], f ? ['예상', f.likely + '위'] : null], who: ''
@@ -202,7 +215,7 @@
     function match(d, v) {
       const opp = same(v.n, d.club) ? v.a : same(v.a, d.club) ? v.n : null; if (!opp) return null;
       const g = games(d).filter(m => same(m.opp, opp) && (!v.d || D10(m.date) === v.d))[0]; if (!g) return team(d, opp);
-      const r = kept(d, g.date, g.opp), mh = r ? (r.mineHome != null ? r.mineHome : r.home === d.club) : g.home;
+      const r = kept(d, g.date, g.opp), mh = r ? homeSide(d, r) : g.home;
       const x = r ? [H.mcSt(r, mh, 'ExpectedGoals'), H.mcSt(r, !mh, 'ExpectedGoals')] : [], sh = r ? [H.mcSt(r, mh, 'TotalShots'), H.mcSt(r, !mh, 'TotalShots')] : [];
       let rv = []; try { rv = r ? H.mcReview(d, r).map(plain) : []; } catch (e) { }
       const ev = ((r && r.ev) || []).filter(e => e.k === 'goal').sort((a, b) => (a.t || 0) - (b.t || 0)), men = r ? ((mh ? r.hMen : r.aMen) || []).filter(m => m.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3) : [];
@@ -250,11 +263,12 @@
     // ---- which panel ----
     const LIST = [['portal', '포털'], ['tactics', '전술'], ['training', '훈련'], ['comp', '대회 순위'], ['match', '지난 경기'], ['scout', '스카우트']];
     const TAB = { 2: 'tactics', 3: 'scout', 4: 'training' };
+    const pinFor = (c, d) => c.pin && c.pin.v && c.pin.career === d.career && c.pin.club === d.club;
     function pick(d) {
       if (H.matchOnNow()) return live(d);
       const c = H.sideCfg(), v = H.fm(), key = JSON.stringify(v || null);
       if (key !== ui.seen) { ui.seen = key; ui.hand = null; }
-      const at = c.pin && c.pin.career === d.career ? c.pin.v : ui.hand || v || { k: 't', t: 0 }; ui.at = at;
+      const at = pinFor(c, d) ? c.pin.v : ui.hand || v || { k: 't', t: 0 }; ui.at = at;
       const hand = at.k === 'h' ? at.h : at.k === 't' ? TAB[at.t] || 'portal' : '';
       if (hand === 'tactics') return tactics(d); if (hand === 'training') return training(d); if (hand === 'scout') return scout(d); if (hand === 'comp') return comp(d, '');
       if (hand === 'match') { const g = games(d)[0]; return g && match(d, { n: d.club, a: g.opp, d: D10(g.date) }) || portal(d); }
@@ -271,15 +285,19 @@
       return '<div class="sd-set"><h4>창 자리</h4>' + seg('place', [['left', 'FM 왼쪽'], ['right', 'FM 오른쪽'], ['other', '다른 모니터']]) + '<h4>야고비를 켰을 때 먼저 뜰 창</h4>' + seg('start', [['main', '큰 창'], ['side', '옆 창']]) + '</div>';
     }
     function draw(d) {
+      if (document.hidden) return;
+      if (d && (ui.club !== d.club || ui.career !== d.career)) {
+        ui.club = d.club; ui.career = d.career; ui.chk = ui.hand = ui.at = ui.watch = null; ui.paper = ui.menu = false;
+      }
       const root = H.$('view-mini'); if (!root) return;
       css();
       if (!d || !d.club) { put(root, '<div class="sd full"><p class="sd-say">커리어를 불러오면 여기에 나와요.</p></div>', 'full'); return; }
       const c = H.sideCfg();
-      if (ui.paper && !H.matchOnNow() && Y.mods.sidepaper) { put(root, '<div class="sd paper">' + Y.mods.sidepaper(H, d, { todo: todo(d, 12), next: nextGame(d), games: games(d), until, table: table(d) }) + '</div>', 'paper'); return; }
-      ui.paper = false;
+      if (ui.paper && H.matchOnNow()) ui.paper = false;
+      if (ui.paper && Y.mods.sidepaper) { put(root, '<div class="sd paper">' + Y.mods.sidepaper(H, d, { todo: todo(d, 12), next: nextGame(d), games: games(d), until, table: table(d), kept, homeSide, safeInfo }) + '</div>', 'paper'); return; }
       if (c.size === 'fold') { const hot = !H.matchOnNow() && todo(d, 12).some(r => r.lv === 'bad'); put(root, '<button type="button" class="sd fold" data-sd="size" data-v="' + c.last + '" title="옆 창 펼치기" aria-label="옆 창 펼치기">' + (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.outerHTML=\'<b>Y</b>\'">' : '<b>Y</b>') + (hot ? '<i title="급한 일이 있어요"></i>' : '') + '</button>', 'fold'); return; }
       let P; try { P = pick(d); } catch (e) { try { window.console.error('Yagobi side', e); } catch (_) { } P = { name: '옆 창', say: '이 화면은 지금 그리지 못했어요. 다른 화면을 열면 다시 나와요.', body: '', btns: '', nums: [], who: '' }; }
-      const pinned = !!(c.pin && c.pin.career === d.career) && !H.matchOnNow(), slim = c.size === 'slim';
+      const pinned = !!(pinFor(c, d)) && !H.matchOnNow(), slim = c.size === 'slim';
       const top = '<header><button type="button" class="sd-ttl" data-sd="menu" aria-expanded="' + ui.menu + '"' + (slim ? '' : ' title="다른 화면 고르기"') + '><i class="' + (pinned || ui.hand ? 'off' : '') + '"></i>' + (slim ? '' : '<small>' + (pinned ? '고정' : ui.hand ? '고른 화면' : 'FM 따라가는 중') + '</small>') + '<b>' + E(P.name) + '</b></button><div>'
         + (slim ? '' : '<button type="button" data-sd="pin" aria-pressed="' + pinned + '" title="' + (pinned ? '고정 풀기' : '이 화면에 고정') + '">📌</button><button type="button" data-sd="opt" aria-pressed="' + ui.set + '" title="옆 창 설정">' + ICON.gear + '</button>')
         + '<button type="button" data-sd="size" data-v="' + (slim ? 'full' : 'slim') + '" aria-label="' + (slim ? '펼치기' : '좁게') + '"' + (slim ? '' : ' title="숫자만 좁게"') + '>' + ICON[slim ? 'wide' : 'slim'] + '</button><button type="button" data-sd="size" data-v="fold" aria-label="접기"' + (slim ? '' : ' title="단추 하나로 접기"') + '>' + ICON.fold + '</button></div></header>';
@@ -296,27 +314,42 @@
         if (k) { const b = [...root.querySelectorAll('[data-sd]')].filter(x => x.dataset.sd === k[0] && (x.dataset.v || '') === (k[1] || ''))[0]; if (b) b.focus({ preventScroll: true }); }
       }
       const el = root.firstElementChild; el.style.width = size === 'paper' ? '' : W[size] + 'px';
-      const h = Math.ceil(size === 'paper' ? 760 : el.getBoundingClientRect().height), a = W[size] + ':' + h + ':' + H.sideCfg().place;
+      const h = size === 'fold' ? W.fold : size === 'paper' ? 760 : Math.ceil(el.getBoundingClientRect().height), a = W[size] + ':' + h + ':' + H.sideCfg().place;
       if (h > 0 && a !== ui.ask) { ui.ask = a; H.sideAsk(W[size], h); }
     }
     function press(b) {
       const d = H.state.data, key = b.dataset.sd, v = b.dataset.v;
+      if (key !== 'paper') ui.paper = false;
       if (key === 'menu') ui.menu = !ui.menu; else ui.menu = false;
       if (key === 'size') H.sideSet(v === 'fold' ? { size: 'fold', last: H.sideCfg().size === 'slim' ? 'slim' : 'full' } : { size: v, last: v });
       else if (key === 'opt') ui.set = !ui.set;
       else if (key === 'set') { const i = v.indexOf(':'); H.sideSet({ [v.slice(0, i)]: v.slice(i + 1) }); }
-      else if (key === 'pin') { const c = H.sideCfg(); H.sideSet({ pin: c.pin && c.pin.career === d.career ? null : { career: d.career, v: ui.at } }); }
+      else if (key === 'pin') { if (H.matchOnNow() || !ui.at) return; H.sideSet({ pin: pinFor(H.sideCfg(), d) ? null : { career: d.career, club: d.club, v: ui.at } }); }
       else if (key === 'hand') { H.sideSet({ pin: null }); ui.hand = { k: 'h', h: v }; }
       else if (key === 'main') { H.sideLeave(null); return; }
       else if (key === 'nav') { H.sideLeave({ attr: 'data-nav', val: v }); return; }
       else if (key === 'match') { H.sideLeave({ attr: 'data-mcsel', val: v }); return; }
       else if (key === 'scout') { H.sideLeave({ scout: v }); return; }
       else if (key === 'player') { const p = d.squad.filter(q => v === (q.id != null ? 'i' + q.id : 'n' + q.name))[0]; if (p) H.sideLeave({ player: { name: p.name, id: p.id } }); return; }
-      else if (key === 'watch') { const S = H.scStore(d), o = S.board[v], x = H.scModel(d).all.filter(q => q.key === v)[0]; if (!x) return; if (o && o.st !== 'done' && o.st !== 'drop') o.st = 'drop'; else S.board[v] = { st: 'watch', pr: 0, name: x.name, t: d.gameDate }; H.scSave(d, S); }
-      else if (key === 'paper') { ui.paper = true; if (!Y.mods.sidepaper) { b.disabled = true; H.loadMod('paper', () => H.loadMod('sidepaper', () => draw(H.state.data), () => { ui.paper = false; b.disabled = false; }), () => { ui.paper = false; b.disabled = false; }); return; } }
-      else if (key === 'back') ui.paper = false;
+      else if (key === 'watch') {
+        // If the other page moved this player, refresh rather than reverse its edit.
+        const x = H.scModel(d).all.find(q => q.key === v && !q.mine), S = H.scStore(d), o = S.board[v];
+        if (x && ui.watch?.key === v && ui.watch.st === o?.st && ui.club === d.club && ui.career === d.career) {
+          if (o) { o.st = ui.watch.on ? 'drop' : 'watch'; o.t2 = d.gameDate; }
+          else S.board[v] = { st: 'watch', pr: 0, name: x.name, t: d.gameDate, own: 1 };
+          H.scSave(d, S);
+        }
+      }
+      else if (key === 'paper') {
+        if (ui.paper) return;
+        ui.paper = true;
+        if (!Y.mods.sidepaper) { H.loadMod('paper', loadPaper, cancelPaper); return; }
+      }
       draw(d);
     }
+    function cancelPaper() { ui.paper = false; }
+    function loadPaper() { if (ui.paper) H.loadMod('sidepaper', () => { if (ui.paper) draw(H.state.data); }, cancelPaper); }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && H.state.data) draw(H.state.data); });
     document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#view-mini [data-sd]'); if (b) press(b); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (ui.paper || ui.menu || ui.set)) { ui.paper = ui.menu = ui.set = false; draw(H.state.data); } });
 
@@ -324,27 +357,27 @@
       if (document.getElementById('sd-css')) return;
       const s = document.createElement('style'); s.id = 'sd-css';
       s.textContent = 'body.mini.sidew{overflow-x:hidden}body.sidew main{padding:0;max-width:none;margin:0}body.sidew .layout>:not(.content),body.sidew .content>:not(main),body.sidew main>:not(#view-mini){display:none!important}body.sidew #view-mini{display:block}body.sidew :is(#toasts,.co-toast,.celebrate,#pm-pill,#overlayRetry+*){display:none!important}'
-        + '.sd{box-sizing:border-box;color:var(--ink);background:var(--panel);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}.sd *{box-sizing:border-box}'
+        + '.sd{box-sizing:border-box;color:var(--ink);background:var(--panel);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}.sd *{box-sizing:border-box}.sd.full{overflow-wrap:anywhere}@media(min-width:240px){.sd.full{max-width:100%}}'
         + '.sd button{font:inherit;color:inherit;cursor:pointer}.sd :focus-visible{outline:2px solid var(--acc);outline-offset:-2px}'
         + '.sd header{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 6px 7px 10px;border-bottom:1px solid var(--line);background:var(--soft)}.sd header>div{display:flex;flex:none}'
         + '.sd header>div button{width:30px;height:30px;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);font-size:14px;display:grid;place-items:center}.sd header button:hover{background:var(--line);color:var(--ink)}.sd header>div button[aria-pressed=true]{background:var(--acc);color:var(--on-acc,#14100a)}'
         + '.sd-ttl{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 7px;border:0;border-radius:7px;background:none;text-align:left}.sd-ttl small{font-size:12.5px;color:var(--muted);white-space:nowrap}.sd-ttl b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sd-ttl b::after{content:" ▾";font-size:11px;color:var(--muted)}'
         + '.sd-ttl>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok,#3fbf7f)}.sd-ttl>i.off{background:var(--faint)}'
         + 'body.frameless .sd header{-webkit-app-region:drag;app-region:drag}body.frameless .sd header button{-webkit-app-region:no-drag;app-region:no-drag}'
-        + '.sd nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.sd.slim nav{grid-template-columns:1fr;padding:8px}.sd nav button,.sd-seg button{padding:7px 4px;border:1px solid var(--line);border-radius:8px;background:none;font-size:13px}.sd nav button:hover{border-color:var(--acc)}'
+        + '@media(min-width:240px) and (max-width:360px){.sd.full .sd-ttl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px}.sd.full .sd-ttl i{grid-row:span 2}.sd.full .sd-ttl small{font-size:12px}.sd.full .sd-k b{font-size:15px}.sd.full .sd-f{gap:1px}.sd.full .sd-f .sd-b{width:15px}.sd.full footer button{padding-inline:6px}}.sd nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.sd.slim nav{grid-template-columns:1fr;padding:8px}.sd nav button,.sd-seg button{padding:7px 4px;border:1px solid var(--line);border-radius:8px;background:none;font-size:13px}.sd nav button:hover{border-color:var(--acc)}'
         + '.sd-set{padding:10px 14px 12px;border-bottom:1px solid var(--line)}.sd-set h4{margin:4px 0 6px;font-size:13px}.sd-seg{display:flex;gap:6px;margin-bottom:8px}.sd-seg button{flex:1}.sd-seg .on{border-color:var(--acc);background:var(--acc);color:var(--on-acc,#14100a);font-weight:700}'
         + '.sd-say{margin:12px 14px 0;padding:9px 12px;border-left:3px solid var(--acc);border-radius:0 9px 9px 0;background:var(--soft);font-size:14.5px;line-height:1.5}'
-        + '.sd-who{display:flex;align-items:center;gap:11px;padding:12px 14px 0}.sd-who>:is(img,.face,span){width:46px;height:46px;flex:none;object-fit:contain}.sd-who>div{min-width:0}.sd-who b{display:block;font-size:19px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sd-who div span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + '.sd-who{display:flex;align-items:center;gap:11px;padding:12px 14px 0}.sd-who>:is(img,.face,span){width:46px;height:46px;flex:none;object-fit:contain}.sd-who>div{min-width:0}.sd-who b{display:block;font-size:19px;line-height:1.25;overflow-wrap:anywhere;white-space:normal}.sd-who div span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}'
         + '.sd-k{display:flex;margin:12px 14px 0;border:1px solid var(--line);border-radius:10px}.sd-k>div{flex:1;padding:7px 4px;text-align:center;min-width:0}.sd-k>div+div{border-left:1px solid var(--line)}.sd-k small{display:block;font-size:12px;color:var(--muted)}.sd-k b{font-size:17px;white-space:nowrap}'
         + '.sd section{padding:12px 14px 0}.sd section h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 3px;font-size:13px;color:var(--ink)}.sd h4 small{font-size:12px;font-weight:400;color:var(--muted)}'
-        + '.sd-r,.sd-g{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:31px;padding:3px 0;border-top:1px solid var(--line)}.sd-r>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sd-r small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sd-r>b,.sd-g>b{flex:none;white-space:nowrap}'
+        + '.sd-r,.sd-g{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:31px;padding:3px 0;border-top:1px solid var(--line)}.sd-r>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sd-r small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sd-r>b,.sd-g>b{flex:none;white-space:nowrap}.sd.full .sd-r>b{max-width:60%;white-space:normal;text-align:right}'
         + 'button.sd-r{width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left}button.sd-r:hover{background:var(--soft)}'
         + '.sd-g>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sd-g em{font-style:normal;font-weight:700}.sd-g small{flex:none;font-size:12.5px;color:var(--muted)}.sd-m{flex:none;width:30px;font-style:normal;color:var(--muted)}'
         + '.sd-b{flex:none;display:inline-block;width:21px;height:21px;border-radius:5px;font-style:normal;font-size:12px;line-height:21px;text-align:center;background:var(--soft);color:var(--ink);border:0}.sd-b.W{background:#1f7a4d;color:#fff}.sd-b.L{background:#a53a34;color:#fff}.sd-b.D{background:#6b6f78;color:#fff}.sd-f{display:inline-flex;gap:2px}.sd-f .sd-b{width:17px;height:19px;line-height:19px;font-size:11px}'
         + '.sd-t{padding-bottom:7px}.sd-bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden;text-decoration:none}.sd-bar i{display:block;height:100%;background:var(--acc)}.sd-now{padding:1px 6px;border-radius:5px;background:var(--acc);color:var(--on-acc,#14100a);font-size:11.5px;font-weight:700;text-decoration:none}'
-        + '.sd-c{display:grid;grid-template-columns:1fr auto 1fr;gap:3px 12px;align-items:center;padding-top:5px;border-top:1px solid var(--line);text-align:center}.sd-c i{font-style:normal;font-size:12.5px;color:var(--muted)}.sd-c>b:first-child,.sd-c>b:nth-child(3){font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + '.sd-c{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px 12px;align-items:center;padding-top:5px;border-top:1px solid var(--line);text-align:center}.sd-c i{font-style:normal;font-size:12.5px;color:var(--muted)}.sd-c>b:first-child,.sd-c>b:nth-child(3){font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '.sd-p{display:flex;gap:8px;margin:0;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}.sd-p>b{flex:none;color:var(--ok,#3fbf7f)}'
-        + '.sd-n{display:flex;align-items:center;gap:11px;margin:12px 14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.sd-n img{width:42px;height:42px;flex:none;object-fit:contain}.sd-n small{display:block;font-weight:700;color:var(--acc);font-size:13px}.sd-n b{display:block;font-size:18px;line-height:1.25}.sd-n span{font-size:13px;color:var(--muted)}'
+        + '.sd-n{display:flex;align-items:center;gap:11px;margin:12px 14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.sd-n img{width:42px;height:42px;flex:none;object-fit:contain}.sd-n>div{min-width:0}.sd-n small{display:block;font-weight:700;color:var(--acc);font-size:13px}.sd-n b{display:block;font-size:18px;line-height:1.25}.sd-n span{font-size:13px;color:var(--muted)}'
         + '.sd-tb>div{display:flex;align-items:center;gap:9px;padding:4px 6px;border-radius:6px}.sd-tb .me{background:var(--soft);font-weight:700;box-shadow:inset 3px 0 0 var(--acc)}.sd-tb i{width:20px;font-style:normal;text-align:right;color:var(--muted)}.sd-tb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sd-tb small{width:34px;text-align:right;color:var(--muted)}.sd-tb b{width:28px;text-align:right}.sd-tb u{display:block;height:0;margin:3px 6px;border-top:1px dashed var(--line)}'
         + '.sd footer{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;padding:11px 14px 13px;border-top:1px solid var(--line)}.sd footer button{flex:1 1 auto;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:none;font-size:13.5px;font-weight:600;white-space:nowrap}.sd footer button:hover{border-color:var(--acc)}.sd footer .main{border-color:var(--acc);background:var(--acc);color:var(--on-acc,#14100a);font-weight:800}.sd button:disabled{opacity:.6}'
         + '.sd .ok{color:var(--ok,#3fbf7f)}.sd .warn{color:var(--warn,#e8b23a)}.sd .bad{color:var(--bad,#ef6a5a)}html[data-theme="light"] .sd .ok,html[data-theme="light"] .sd-p>b{color:#14603a}html[data-theme="light"] .sd .warn{color:#8a4b00}html[data-theme="light"] .sd .bad{color:#b3261e}'
@@ -353,5 +386,24 @@
       document.head.appendChild(s);
     }
     return { draw, _: { pick, ui } };
+  };
+
+  // The native host navigates away from the main page. On its timeout only, read
+  // the verified row without upgrading, migrating, writing, or attaching a listener.
+  window.YG.mods.sidewin.readHistory = async function (key, checked) {
+    const row = await new Promise((resolve, reject) => {
+      const q = indexedDB.open('yagobi-park', 1);
+      q.onupgradeneeded = () => q.transaction.abort();
+      q.onerror = q.onblocked = () => reject(Error('history unavailable'));
+      q.onsuccess = () => {
+        const db = q.result;
+        try {
+          const tx = db.transaction('save', 'readonly'), r = tx.objectStore('save').get([1, key]);
+          tx.oncomplete = () => resolve(r.result);
+          tx.onabort = () => reject(tx.error);
+        } catch (e) { reject(e); } finally { db.close(); }
+      };
+    });
+    return { s: checked(row), v: false };
   };
 })();

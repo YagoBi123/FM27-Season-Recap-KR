@@ -676,7 +676,7 @@
   function fmLinkTick(v) {
     if (isOverlay || isMini && !isSide || /[?&]win=/.test(location.search) || !isSide && !fmFollowOn()) return;
     var live = matchOnNow();
-    if (!live && v.version > 0 && v.offline == null && Date.now() - FML.at > 45000) { FML.at = Date.now(); fmFollowAsk(true); }
+    if (!live && v.version > 0 && v.offline == null && Date.now() - FML.at > 45000 && (!isSide || !document.hidden && !document.body.classList.contains('sd-folded'))) { FML.at = Date.now(); fmFollowAsk(true); }
     var now = live || !state.data ? null : v.fm || null;
     if (!isSide && now && /^[tl]$/.test(now.k)) now = null;   // side-v1: menu tabs and competitions are for the side window
     var k = now ? JSON.stringify(now) : '';
@@ -1220,7 +1220,7 @@
   }
   function xiNow(d) {
     if (!d) return d; if (d.xiSrc) return d;
-    if (d === state.data) xiAsk();
+    if (!isSide && d === state.data) xiAsk();
     if (XN.d === d && XN.r && XN.v === d.version && XN.l === d.lineup) return XN.r;
     var f = XN.key === xiKey(d) ? xiFromFm(d, XN.j) : null, away = {}, r;
     if (f) r = Object.assign({}, d, f, { xiSrc: 'fm', xiSay: 'FM 전술 화면 기준', xiDay: XN.j.at });
@@ -3118,7 +3118,7 @@
     var k = careerKey(d, 'lgbook'), b = loadJson(k, null) || {}, S = Array.isArray(b.S) ? b.S : [];
     if (S.some(function (s) { return s.y === y && s.div === o.division && !s.fm; })) return;
     S = S.filter(function (s) { return !(s.y === y && s.div === o.division); });
-    S.push({ s: o.season, y: y, div: o.division, club: o.club || '', top: o.top || [], T: o.table.map(function (r) { return [r.team, r.pos, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, r.points, r.zone || '', r.mine ? 1 : 0]; }) });
+    S.push({ s: o.season, y: y, div: o.division, club: o.club || '', partial: o.partial, top: o.top || [], T: o.table.map(function (r) { return [r.team, r.pos, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, r.points, r.zone || '', r.mine ? 1 : 0]; }) });
     S.sort(function (a, c) { return a.y - c.y; }); saveJson(k, { v: 1, S: S.slice(-40), H: b.H || {} });
   }
   function lgTop(d) {   // the league's top scorers right now: [name, goals, team, ours]
@@ -3126,16 +3126,16 @@
     return c ? (c.rows || []).filter(function (r) { return r && r.name && parseInt(r.text, 10) > 0; }).slice(0, 3).map(function (r) { return [r.name, parseInt(r.text, 10), r.team || '', r.mine ? 1 : 0]; }) : [];
   }
   function tableCache(d) {
-    if (!d || !(d.career || d.club)) return;
+    if (!d || !(d.career || d.club) || d.archive || (typeof isSide !== 'undefined' && isSide)) return;
     var k = careerKey(d, 'tablelast'), rows = d.table || [];
     const size = (d.status || {}).size;
     if (rows.length >= 4 && (!size || rows.length === size) && rows.some(row => row && row.mine)) {
       const stamp = [k,d.club,d.season,d.division,d.version].join('|');
       if (state.tblSaved !== stamp) {
         state.tblSaved = stamp; const sea = [k,d.club,d.season,d.division].join('|'); let top = lgTop(d);
-        if (state.tblSea !== sea) { const o = loadJson(k, null); state.tblSea = sea; state.tblTop = o && o.season === d.season && o.division === d.division ? o.top || [] : []; try { lgKeep(d, o); } catch (e) { diagNote('lgbook ' + e); } }
+        if (state.tblSea !== sea) { const o = loadJson(k, null); state.tblSea = sea; state.tblTop = o && o.season === d.season && o.division === d.division && o.club === d.club ? o.top || [] : []; try { lgKeep(d, o); } catch (e) { diagNote('lgbook ' + e); } }
         if (top.length) state.tblTop = top; else top = state.tblTop || [];
-        saveJson(k, { division: d.division, season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows, top }); } return; }
+        saveJson(k, { division: d.division, season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows, partial: (d.status || {}).remaining > 0 ? 1 : undefined, top }); } return; }
     var c = loadJson(k, null); if (!c || !Array.isArray(c.table) || c.table.length < 4 || (c.season || '') !== (d.season || '') || (c.club || '') !== (d.club || '')) return;
     if (c.division && c.division !== d.division || size && c.table.length !== size) return;
     if (rows.length && rows.length >= c.table.length) return;
@@ -6670,7 +6670,7 @@
     miniOff = want ? miniOff + 1 : 0;
     miniGhostSet(want && miniOff >= 2); // two answers in a row before hiding; showing again is immediate
   }
-  if (isMini) setInterval(function () { if (miniGhost && Date.now() - miniSeen > 6000) miniGhostSet(false); }, 2000); // no news from the game: show
+  if (isMini && !isSide) setInterval(function () { if (miniGhost && Date.now() - miniSeen > 6000) miniGhostSet(false); }, 2000); // no news from the game: show
   function miniOpacity() { var v = 100; try { v = parseInt(localStorage.getItem('yagobi.miniOpacity') || '100', 10) || 100; } catch (e) { } return v; }
   function miniWin(run, failed) {
     return pane('miniwin', function () { return {
@@ -6690,13 +6690,13 @@
   function sideAsk(w, h) { return hostMessage('side:on:' + sideCfg().place + ':' + Math.round(w) + ':' + Math.round(h)); }
   function sideOpen() { if (!sideAsk(372, 560)) window.open('/?mini=1&side=1', 'yagobiSide', 'width=372,height=720'); }
   function sideLeave(to) {
-    try { if (to) localStorage.setItem('yagobi.side.go', JSON.stringify(Object.assign({ at: Date.now() }, to))); else localStorage.removeItem('yagobi.side.go'); } catch (e) { }
+    try { if (to) localStorage.setItem('yagobi.side.go', JSON.stringify(Object.assign({ at: Date.now(), career: state.data.career, club: state.data.club }, to))); else localStorage.removeItem('yagobi.side.go'); } catch (e) { }
     if (!hostMessage('mini:off')) window.open('/', 'yagobiMain');
   }
   // The big window opens at the place the side window's button named: a player, a kept match or a room. Once, and only right after the press.
   function sideArrive() {
     var g = null; try { g = JSON.parse(localStorage.getItem('yagobi.side.go') || 'null'); if (g) localStorage.removeItem('yagobi.side.go'); } catch (e) { }
-    if (!g || !(Date.now() - g.at < 90000) || !state.data) return;
+    if (!g || !(Date.now() - g.at < 90000) || !state.data || g.career !== state.data.career || g.club !== state.data.club) return;
     if (g.player) { openPlayer(g.player); return; }
     if (g.scout) { scOpen(g.scout); return; }
     if (!g.attr) return;
@@ -6941,8 +6941,8 @@
       try { if (!isOverlay) render(false); } catch (_) {}
     }, 24);
   }
-  // No IndexedDB or migration in an auxiliary window. Contact the main
-  // window only on an actual lookup. Never fabricate an empty writable row.
+  // Ask the main page on demand. Only the side window may read verified history
+  // if nobody answers. Never migrate or fabricate a writable revision here.
   function recordClient() {
     var lru = recordLRU(), pending = new Map(), tx = new Map(), chan, id = 0, client = Math.random().toString(36);
     function call(op,k,s) {
@@ -6965,7 +6965,11 @@
       });
     }
     function request(k) {
-      if (!pending.has(k)) pending.set(k,call('get',k).then(function (x) {
+      if (!pending.has(k)) pending.set(k,call('get',k).catch(e => {
+        // The desktop side replaces the main page. Read its saved history only.
+        if (!isSide || e.message !== 'main window unavailable' || !/^yagobi\.(matches|perf)\./.test(k)) throw e;
+        return window.YG.mods.sidewin.readHistory(k, recordCodec().checked);
+      }).then(function (x) {
         if (x.s !== null && typeof x.s !== 'string') throw Error('unavailable record');
         lru.put(k,x.s,x.v); if (x.s != null && lru.get(k)) recordWake(k,x.s);
         return x.s;
@@ -6981,7 +6985,7 @@
     var writing = Promise.resolve(), failed, sending = new Map();
     function write(k,s) {
       var old = lru.get(k);
-      if (sending.has(k)) return false;
+      if (sending.has(k) || old && old.links === false) return false;
       if (old && old.text === s) return true;
       // A local leftover is readable but has no verified main-window revision.
       // Do not acknowledge an edit until the main window has supplied the key.
@@ -7004,19 +7008,7 @@
         return (fresh || !lru.get(k)) ? request(k) : get(k);
       }, flush:async function () { try { await writing; if (failed) throw failed; } finally { failed=null; } },cacheBytes:lru.bytes};
   }
-  function makeRecords() {
-    var db, opening, initialized, suspended, warned = 0, channel, running, active;
-    var proofs = new Map(), tooLarge = new Set(), missed = new Set(), offline = false, retryAt = 0;
-    var known = new Set(), dirty = new Map(), reads = new Map(), lru = recordLRU(), revisions = new Map();
-    function owns(k) { return recordKind(k) || known.has(k) || dirty.has(k); }
-
-    function warning(e) {
-      sjLog('records: ' + String(e && e.message || e).slice(0, 120));
-      if (Date.now() - warned > 30000) {
-        warned = Date.now();
-        try { toast('⚠️', '기록 저장소를 확인해 주세요', '저장되지 않은 변경이 있을 수 있어요. 창을 닫기 전에 백업해 주세요.', false); } catch (_) {}
-      }
-    }
+  function recordCodec() {
     // hash checks UTF-16 code units, including unpaired surrogates. Migration also compares every byte of the source string.
     function hash(s) {
       var h = 2166136261;
@@ -7051,6 +7043,28 @@
           if (m) ['hMen', 'aMen'].forEach(function (k) { if (Array.isArray(m[k])) m[k] = convert(m[k]); });
         });
       });
+    }
+    function checked(r) {
+      var s = unpack(r);
+      if (r && r.tail != null) s = s.slice(0,r.cut) + r.tail;
+      if (r && (typeof s !== 'string' || hash(s) !== r.sig)) throw Error('record checksum failed');
+      return s;
+    }
+    return {hash,men,unpack,checked};
+  }
+  function makeRecords() {
+    var {hash,men,unpack,checked} = recordCodec();
+    var db, opening, initialized, suspended, warned = 0, channel, running, active;
+    var proofs = new Map(), tooLarge = new Set(), missed = new Set(), offline = false, retryAt = 0;
+    var known = new Set(), dirty = new Map(), reads = new Map(), lru = recordLRU(), revisions = new Map();
+    function owns(k) { return recordKind(k) || known.has(k) || dirty.has(k); }
+
+    function warning(e) {
+      sjLog('records: ' + String(e && e.message || e).slice(0, 120));
+      if (Date.now() - warned > 30000) {
+        warned = Date.now();
+        try { toast('⚠️', '기록 저장소를 확인해 주세요', '저장되지 않은 변경이 있을 수 있어요. 창을 닫기 전에 백업해 주세요.', false); } catch (_) {}
+      }
     }
     // Preserve ALL lineup fields (even unknown ones), key order, nulls and duplicate players.
     // perf.games powers MVP and the month shelf. Older scouting reports have price histories.
@@ -7094,12 +7108,6 @@
         } else return raw;
         return unpack(r) === s ? r : raw;
       } catch (_) { return raw; } // noncanonical JSON, unsupported formats, malformed legacy data
-    }
-    function checked(r) {
-      var s = unpack(r);
-      if (r && r.tail != null) s = s.slice(0,r.cut) + r.tail;
-      if (r && (typeof s !== 'string' || hash(s) !== r.sig)) throw Error('record checksum failed');
-      return s;
     }
     function open() {
       if (db) return Promise.resolve(db);
@@ -31022,7 +31030,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   function gpackOn() { try { return localStorage.getItem('yagobi.gpack') === '1'; } catch (e) { return false; } }
   var GOAL_PACK = ['골이에요!! {us}-{ts}! 저 방금 벤치에서 펄쩍 뛰었어요.', '들어갔어요! {us}-{ts}! 이 장면 오늘 밤 열 번은 돌려 볼래요.', '{us}-{ts}! 감독님 작전 그대로예요. 소름 돋았어요.', '들어갔다아! {us}-{ts}! 관중석 소리 들려요? 다 우리 거예요.', '{us}-{ts}! 이건 하이라이트 첫 장면 확정이에요.', '골! {us}-{ts}! 이 맛에 축구 보는 거죠.', '{us}-{ts}! 방금 그 골, 제 노트에 별 세 개 그려 놨어요.', '와, 골이에요! {us}-{ts}! 오늘 일기 제목 정했어요.'];
   // learn-v1 (big version ①): one 비서 성적표 for every kind of advice (mod-learn.js, loaded when the card opens) in place of the 15-minute rate
-  function advChip() { return '<button type="button" class="cc-memb cc-advb" data-ccadv="1" title="따른 조언이 얼마나 맞았는지 · 하프타임 · 교체 · 영입 · 훈련">비서 성적표<b>보기</b></button>'; }
+  function advChip() { return '<button type="button" class="cc-memb cc-advb" data-ccadv="1" aria-expanded="false" title="따른 조언이 얼마나 맞았는지 · 하프타임 · 교체 · 영입 · 훈련">비서 성적표<b>보기</b></button>'; }
   // ── v5.18: 비서의 성격 · 추억 · 업적 — a profile that opens up with trust, moments the 비서 keeps, and badges for the two of you. ──
   var CC_PROF = {
     home: ['부산', '인천', '대구', '광주', '수원', '전주', '제주', '강릉', '울산', '청주'],
@@ -31315,7 +31323,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (e.target.closest('[data-ccme]')) { var me9 = ov.querySelector('.cc-me-list'); if (me9) { var hid9 = !me9.hidden; me9.outerHTML = ccMeHtml(state.data || d); me9 = ov.querySelector('.cc-me-list'); me9.hidden = hid9; } return; }
       if (e.target.closest('[data-cccard]')) { var cl9 = ov.querySelector('.cc-card-list'); if (cl9) cl9.hidden = !cl9.hidden; return; }
       var rs9 = e.target.closest('[data-ccrecap]'); if (rs9) { var rb9 = ov.querySelector('.cc-recap'); if (rb9) { rb9.innerHTML = coRecapHtml(state.data, rs9.getAttribute('data-ccrecap')); rb9.hidden = false; } return; }
-      if (e.target.closest('[data-ccadv]')) { var al9 = ov.querySelector('.cc-adv-list'); if (al9) { al9.hidden = !al9.hidden; ov.classList.toggle('sc-on', !al9.hidden); if (!al9.hidden) al9.innerHTML = modPiece('learn', 'html', [state.data || d]); } return; }
+      var ab = e.target.closest('[data-ccadv]'); if (ab) { var al9 = ov.querySelector('.cc-adv-list'); if (al9) { al9.hidden = !al9.hidden; ov.classList.toggle('sc-on', !al9.hidden); ab.setAttribute('aria-expanded', !al9.hidden); ab.querySelector('b').textContent = al9.hidden ? '보기' : '접기'; if (!al9.hidden) al9.innerHTML = modPiece('learn', 'html', [state.data || d]); } return; }
       if (e.target.closest('[data-ccbetlog]')) { var bl = ov.querySelector('.cc-bet-list'); if (bl) bl.hidden = !bl.hidden; return; }
       if ((b = e.target.closest('[data-ccpick]'))) { var pk = b.getAttribute('data-ccpick').split('|'); ccPick(state.data || d, +pk[0], +pk[1]); return; }
       if ((b = e.target.closest('[data-ccq]'))) { if (ccLog(state.data || d).some(function (m) { return m.pend; })) return; var q2 = b.getAttribute('data-ccq'); if (aiOn(state.data || d)) ccAsk(state.data || d, q2); return; }

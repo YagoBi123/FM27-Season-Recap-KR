@@ -36,16 +36,27 @@ namespace Yagobi
         private void SideWatch()
         {
             _sideBack = false;
-            if (_sideTimer == null) { _sideTimer = new System.Windows.Forms.Timer { Interval = 500 }; _sideTimer.Tick += (s, e) => SideTick(); }
-            _sideTimer.Start();
+            if (_sideTimer == null)
+            {
+                _sideTimer = new System.Windows.Forms.Timer { Interval = 500 };
+                _sideTimer.Tick += (s, e) => SideTick();
+                VisibleChanged += (s, e) => SideVisibility();
+                Resize += (s, e) => SideVisibility();
+                FormClosed += (s, e) => { _sideTimer.Dispose(); _sideTimer = null; };
+            }
+            SideVisibility();
+        }
+        private void SideVisibility()
+        {
+            if (_sideTimer != null) _sideTimer.Enabled = WinRules.WatchSide(_side, Visible, WindowState == FormWindowState.Minimized);
         }
         private void SideTick()
         {
-            if (!_side) { _sideTimer.Stop(); return; }
+            if (_sideTimer == null || !_sideTimer.Enabled) return;
             try
             {
                 IntPtr front = GetForegroundWindow();
-                if (front == IntPtr.Zero || !Visible) return;
+                if (front == IntPtr.Zero) return;
                 const uint Keep = 0x0001 | 0x0002 | 0x0010; // no size, no move, no activate
                 if (IsFm(front) || IsMine(front)) { if (_sideBack) { _sideBack = false; SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, Keep); } }
                 else if (!_sideBack && _sidePlace != "other" && StealerKind(front) == null && !IsOverlayApp(front)) { _sideBack = true; SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, Keep); SetWindowPos(Handle, front, 0, 0, 0, 0, Keep); }
