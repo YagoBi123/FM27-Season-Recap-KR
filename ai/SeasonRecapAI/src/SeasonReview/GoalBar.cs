@@ -18,6 +18,7 @@ namespace SeasonReview
         internal readonly string Id, Plate;
         internal float Width => _s.W;
         internal float Height => _s.H;
+        internal int ClubNumber;
         internal int Home, Away, OldHome, OldAway; internal string Word = "GOAL"; internal string[] Marks = Array.Empty<string>();
         internal Func<string, char, Glyph?> Letters;
         internal Dictionary<string, GoalBarInk.Shape> Logo;   // the user's logo in flat parts, or null
@@ -37,6 +38,7 @@ namespace SeasonReview
         /// <summary>Seconds since the start into the scene's own time. The moves run out softly and rest; the last half second closes the bar.</summary>
         internal float Clock(float age, float total)
         {
+            if (age < 0 && ClubNumber > 0) return age;
             _age = age; _total = total; float left = total - age; if (left < Closing) return Rest + .03f + (4.5f - Rest - .03f) * Math.Clamp(1f - left / Closing, 0f, 1f);
             if (Plate == null) return Hold(age, total);
             float a = age + _s.From; return a <= 3.3f ? a : 3.3f + .62f * (1f - MathF.Exp(-(a - 3.3f) / .62f));
@@ -45,6 +47,7 @@ namespace SeasonReview
         /// <summary>Where a club's crest stands at this time: its middle and its side in units of the bar, and how much of it is to be seen. The crests are the game's own pictures and lie over the bar.</summary>
         internal (float X, float Y, float D, float O) CrestAt(int side, float at)
         {
+            if (at < 0 && ClubNumber > 0) return (0, 0, 0, 0);
             if (_s.Crests != null) { _t = at; return _s.Crests(side, at); }
             float p = OC(P(at, ScoreStart, .35f)), h = _s.ScoreH; return (W * .63f + (side == 0 ? -1 : 1) * h * ((Two(side) ? 2.37f : 2.05f) + (1f - p) * .6f), H * _s.ScoreY, h * 1.08f, p * (1f - (Plate == null ? P(at, 3.95f, Id == "facup" ? .029f : .049f) : P(at, 3.98f, .2f))));
         }
@@ -127,6 +130,21 @@ namespace SeasonReview
         {
             t = at; c = at < Rest ? at - _s.From : at;
             g.Begin(w, h, w / W, into);
+            if (at < 0 && ClubNumber > 0)
+            {
+                // Keep the competition's own colours, backdrop and logo at the resting pose.
+                t = c = 3.8f; m = f = 1f; u = 1.3f * _s.Push; tt = t + 1.25f * _s.Rush;
+                g.Rect(0, 0, W, H, _s.Back);
+                _s.Under?.Invoke();
+                if (HasParts && _s.Hero != null) _s.Hero(); else AsItIs();
+                _s.Side?.Invoke();
+                float progress = IO(P(at, -1.4f, .4f));
+                var face = Tall(_s.Figures.Face ?? "p", H * .51f);
+                if (progress < 1f) Middle((ClubNumber - 1).ToString(), W * .63f, H * (.5f - progress), face, _s.Ink, 1f - progress, W * .54f);
+                if (progress > 0f) Middle(ClubNumber.ToString(), W * .63f, H * (1.5f - progress), face, _s.Ink, progress, W * .54f);
+                g.Finish(flip, _s.Grey);
+                return;
+            }
             if (Plate == null)
             {
                 if (at >= 4.5f) return;

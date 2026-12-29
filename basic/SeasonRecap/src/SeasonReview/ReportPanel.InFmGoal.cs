@@ -182,12 +182,15 @@ namespace SeasonReview
         private string GoalPlateName => _igMode == IgMode.Var ? "cancelled" : _igMode == IgMode.Check ? "VAR " + _igBand?.Lab?.Text : _igTheirs ? "against " + _foeWord : _igMode == IgMode.Moment ? "special " + _igBand?.Lab?.Text : "goal";
         private void GoalPlateShown()
         {
+            if (_igMode == IgMode.Moment) LatchClubGoal();
+            if (_igMode is IgMode.Var or IgMode.Check) StopClubLead();
             _igPlateUp = true;
             CentreGoal();
             try { Plugin.L.LogInfo(FormattableString.Invariant($"[goal-plate] up · {GoalPlateName} · {_igHs}-{_igAs} · for {GoalTotalNow():0.0} s · replay {GoalReplay}")); } catch (Exception) { }
         }
         private void GoalPlateGone(string why)
         {
+            StopClubLead();
             if (!_igPlateUp) return;
             _igPlateUp = false;
             try { Plugin.L.LogInfo(FormattableString.Invariant($"[goal-plate] gone · {GoalPlateName} · after {(DateTime.UtcNow - _igShownAt).TotalSeconds:0.0} of {GoalTotalNow():0.0} s · {why}")); } catch (Exception) { }
@@ -900,6 +903,7 @@ namespace SeasonReview
             if (_goalVerdict is { } current && current.Serial == GoalEffectSerial &&
                 current.Home == _igHomeScored && current.Hs == _igHs && current.As == _igAs)
                 RefreshInFmGoalDetails(now, current);
+            if (_igBind == GoalBind.Names) LatchClubGoal();
             if (ClaimedByGoalMoment()) return false;
             if (_igHasIncident) BindGoalDetails();
             else
@@ -1038,6 +1042,7 @@ namespace SeasonReview
         private void AnimateInFmGoal(DateTime now)
         {
             AnimateGoalPlate(now);
+            if (_clubDigit != null && now >= _igShownAt) _clubDigit.Hide();
             TickGoalPair(now);   // goal-pair-v1: the scorer and the assister under it
             _goalPairShown = GoalPeopleShowing;   // FM's own goal line stays away only while this is true
         }
@@ -1064,6 +1069,18 @@ namespace SeasonReview
             }
             _igShownFrames++;
             if (GoalLabOn) { AnimateGoalLab((float)age, (float)total); return; }
+            if (_igMode == IgMode.Band && _clubPending) age = BeginClubLead((float)age);
+            if (age < 0 && _igMode == IgMode.Band && ClubNumber > 0)
+            {
+                if (_igBand.Styled) AnimateR3Band(.25, total); else SetBandWidth(100f);
+                _clubHero = true;
+                SetScorerDisplay(_igBand.Lettering, false);
+                SetScorerDisplay(_igBandHero, false);
+                var box = _igBandHero.style;
+                ClubStep((float)age, box.left.value.value, box.top.value.value, box.width.value.value, box.height.value.value, box.color.value);
+                return;
+            }
+            if (_clubHero) StopClubLead();
             if (_igBand.Styled)
             {
                 AnimateR3Band(age, total);
@@ -1414,6 +1431,7 @@ namespace SeasonReview
             _igSettings = null;
             _mvGoal.Detach();
             _igHolder = _igCard = _igDrag = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
+            _clubParent = null; _clubText = null; _clubDigit = null; _clubHero = _clubPending = false;
             _igBandHero = _igBandWho = _igBandMeta = _igBandScore = _igMinute = _igSideH = _igSideA = null;
             _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = null;
             _igRawName = _igRawAssist = _igRawMin = _igGoalPeriod = null;

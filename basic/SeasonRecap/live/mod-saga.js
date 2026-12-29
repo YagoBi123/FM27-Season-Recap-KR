@@ -82,7 +82,12 @@
   const mine = d => x => !x.c || x.c === nm(d.club);
   const marks = x => x.s ? x.s.slice(-6).join('') : 'O'.repeat(Math.min(6, x.n));
 
-  const here = (d, g) => { const S = load(d); return g && S.g === gk(g) && (!S.c || S.c === nm(d.club)) ? S.on.filter(x => !x.done) : []; };
+  function visible(d,g,S) {
+    if (!g || S.g !== gk(g) || S.c && S.c !== nm(d.club)) return [];
+    const q = Y.mods.oneq ? Y.mods.oneq.current(d) : U.loadJson(U.careerKey(d,'oneq'),null)?.q;
+    return S.on.filter(x => !x.done && (!q || gk(q) !== S.g || !(x.p && nm(x.p) === nm(q.name) || x.o && nm(x.o) === nm(q.opp))));
+  }
+  const here = (d,g) => visible(d,g,load(d));
   Y.mods.saga = {
     tick,
     // one line for one place before this match ('next' = 비서), '' when the story is told somewhere else this time
