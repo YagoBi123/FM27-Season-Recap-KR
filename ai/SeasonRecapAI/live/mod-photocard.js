@@ -61,7 +61,7 @@
   // Newest first; a game loaded from an older save does not show what it has not played yet.
   const cards = (d, sea) => sync(d).filter(c => c.cl === d.club && c.d <= day(d.gameDate) && (!sea || c.sea === sea)).sort((a, b) => a.d < b.d ? 1 : -1);
   const biggest = L => L.filter(c => c.z > 0).sort((a, b) => b.z - a.z || (a.d < b.d ? -1 : 1))[0] || L[L.length - 1] || null;
-  const title = c => (c.og ? '상대 자책골' : c.w || '우리 골') + (c.t ? ' ' + c.t + '′' : ''), game = c => c.o + ' ' + (c.H ? '홈' : '원정') + ' ' + c.s;
+  const title = c => (c.og ? '상대 자책골' : c.w || '우리 골') + (c.t ? ' ' + c.t + '′' : ''), game = c => c.o + ' ' + (c.H ? '홈 ' + c.s : '원정 ' + String(c.s || '').replace(/^(\d+)(\s*:\s*)(\d+)$/, '$3$2$1'));
   function card(c, tag) {
     css(); tag = tag || 'button';
     return '<' + tag + (tag === 'button' ? ' type="button" data-pcbig="' + e(c.n) + '" title="크게 보기"' : '') + ' class="pcd"><img src="' + src(c.n) + '" alt="' + e(title(c) + ' 골 순간') + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'' + ALT + '\'"><span><b>' + e(title(c)) + '</b><small>' + e(game(c)) + '</small></span></' + tag + '>';

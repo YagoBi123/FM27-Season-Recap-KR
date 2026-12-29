@@ -599,7 +599,7 @@ add('youth',function(root,d,K){
       var total=n(A.codexTotal), earned=n(A.codexEarned);
       if(total>0&&earned!=null&&earned>=0&&earned<=total){
         var pc=100*earned/total;
-        head+=hasSum?unit('남은 업적',(total-earned)+'개'):unit('업적 도감',earned+' / '+total,K.ring(pc,Math.round(pc)+'%','g'));
+        head+=hasSum?(nextGoal()||unit('남은 업적',(total-earned)+'개')):unit('업적 도감',earned+' / '+total,K.ring(pc,Math.round(pc)+'%','g'));
       }
       if(A.score&&!hasSum)head+=unit('업적 평가',A.score);
       var extra='',players=arr(d.squad).filter(function(p){return p.name&&n(p.card)>0&&p.card<=100;}).sort(function(a,b){return b.card-a.card;});
@@ -672,6 +672,43 @@ add('youth',function(root,d,K){
         var view=K.grid('1.42fr 1fr',K.panel(1,'카드 배치 예시','등록 선발 기준 · '+chosen.length+'명','<div class="g61-c-field">'+field+'</div>',K.tag(Y.formNow(d)||'등록 선발','g'))+
           '<div class="g61-c-stack">'+K.panel(2,'라인별 카드 평균','',bars,K.tag('전체 '+avg(chosen),'a'))+K.panel(3,'선발 외 선수',rest.length+'명',reserve||K.empty('추가 카드가 없어요.'))+'</div>');
         return find('.dk-grid')?'<details class="g61-c-demo"><summary>등록 선발로 본 카드 배치와 라인별 평균</summary>'+view+'</details>':view;
+      }
+      function nextGoal(){
+        var g=Y.nextAny?Y.nextAny(d):arr(d.next)[0];
+        if(!g||!g.opp||d._nxHeld||g.friendly||g.res||g.gf!=null||g.date<String(d.gameDate||'').slice(0,10))return '';
+        // LiveHub sends the localized name and distance, but no badge ID. Only suggest
+        // known match conditions. A season-best run need not be the current run.
+        var goals=arr(A.near).concat(arr(A.earned).filter(x=>x.next));
+        function run(count,test,league){
+          var fx=arr(d.fixtures).filter(m=>m.r&&(!league||m.l));
+          var recent=arr(d.recent).filter(m=>!m.friendly&&(!league||m.league));
+          var last=fx.length?fx.slice(-count):recent.slice(0,count);
+          return last.length===count&&(!fx.length||!recent.length||fx[fx.length-1].d===recent[0].date)&&last.every(test);
+        }
+        for(var x of goals){
+          var match=/^(동|은|금|전설)까지 (\d+) (?:모자람|남음)$/.exec(x.next||x.detail);
+          if(!match||!(+match[2]>0))continue;
+          var left=+match[2],one=left===1,why='',tier=['동','은','금','전설'].indexOf(match[1]);
+          if(x.name==='강행군 완주'&&one)why='경기 완료';
+          if(x.name==='무실점 연승'&&one&&run([2,4,6][tier],m=>m.ga===0&&m.gf>0))why='무실점 승리';
+          if(x.name==='멈추지 않는 득점'&&one&&run([14,24,34][tier],m=>m.gf>0))why='한 골 이상 득점';
+          if(g.league===true)switch(x.name){
+            case '승점 사냥꾼': if(left<=3)why=one?'무승부 이상':'승리';break;
+            case '골 폭격기': why=left+'골 이상 득점';break;
+            case '압도적인 시즌': why=left+'골 차 이상 승리';break;
+            case '클린시트 장인': if(one)why='무실점';break;
+            case '대승 행진': if(one)why='3골 차 이상 승리';break;
+            case '골 잔치': if(one)why='5골 이상 득점';break;
+            case '1골 차 승부사': if(one)why='1골 차 승리';break;
+            case '1-0 장인': if(one)why='1–0 승리';break;
+            case '통산 승리 감독': if(one)why='승리';break;
+            case '연승 행진': if(one&&run([4,6,9,14][tier],m=>(m.r||m.res)==='W',true))why='승리';break;
+            case '무패 행진': if(one&&run([9,14,19,29][tier],m=>/^[WD]$/.test(m.r||m.res),true))why='무승부 이상';break;
+            case '철옹성 행진': if(one&&run([3,5,7][tier],m=>m.ga===0,true))why='무실점';break;
+          }
+          if(why)return unit('다음 경기 · '+x.name,why+' 시 '+match[1]+' 등급');
+        }
+        return '';
       }
       function ach(){
         var best=arr(A.categories).filter(function(c){return c.label&&n(c.total)>0&&n(c.earned)!=null&&c.earned>=0&&c.earned<=c.total;}).sort(function(a,b){return b.earned/b.total-a.earned/a.total;})[0];

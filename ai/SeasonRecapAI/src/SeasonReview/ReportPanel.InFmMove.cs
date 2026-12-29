@@ -691,14 +691,14 @@ namespace SeasonReview {
                 ClearHot(); _minAsk = _closeAsk = _gearAsk = false; _cb.Clear();
             }
 
-            private void Load() {
+            private void Load(bool preview = false) {
                 _loaded = true;
                 _size.ResetSizes(); _size.Compact = false; _size.See = 1f;
                 try {
                     if (!File.Exists(PlacePath)) return;
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     _savedScale = !InFmSizeState.OnlySee(w);
-                    if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w)) File.WriteAllText(PlacePath, string.Join(" ", w));
+                    if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w) && !preview) File.WriteAllText(PlacePath, string.Join(" ", w));
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && float.IsFinite(x) && float.IsFinite(y) && (x >= 0f && y >= 0f || Array.IndexOf(w, InFmSizeState.OutMark) > 1)) {
                         float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units

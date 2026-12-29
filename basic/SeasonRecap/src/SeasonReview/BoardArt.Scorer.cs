@@ -10,7 +10,7 @@ namespace SeasonReview
     /// them. After Ends nothing moves. The words and figures come from labModel(), already chosen and checked there.</summary>
     internal sealed partial class BoardArt
     {
-        internal sealed class Scorer
+        internal sealed partial class Scorer
         {
             internal const float W = 620f, SideW = 244f, SideX = 376f, Slant = 74f, Left = 18f, Room = 350f;
             internal const float InPlate = .45f, InSide = .1f, InCount = .4f, InBox = .6f, BoxStep = .13f, InGraph = .28f;
@@ -107,6 +107,7 @@ namespace SeasonReview
             // ---- layers: pictures that come in as a whole ----------------------------------------------------------------------
             internal Layer[] Layers(BoardArt art, float scale, Kit k)
             {
+                if (k.Own) return CastLayers(art, scale, k);
                 var list = new List<Layer>(); float Left = Scorer.Left + k.Shift, stop = End(k);
                 // the plate: goal minute, how, who helped, the words around the season count
                 var g = Canvas.Empty(W, H, scale); float round = k.Round * scale;
@@ -115,45 +116,50 @@ namespace SeasonReview
                 if (k.Wear != null) { if (!k.Clear) Cloth(g, k.Wear, KitBand); Edge(g, 0f, k.Wear, H, W); }
                 if (k.Strip >= 0 && Boxes.Length > 0) g.Box(Left, BoxY, Math.Min(Room, Boxes.Length * (BoxW + 6f) - 6f), StripH, k.Strip, k.Strip);
                 float cx = CountX(art) + k.Shift, at = Left + PillW(art, k), end = stop;
-                float help = Help == "" ? 0f : art.Measure(Help, 700, 15f, -.2f) + 9f + (Helper != "" ? 35f : 0f);
-                string head = HeadIn(art, end - at - help); at = art.Text(g, head, 700, 15f, at, Line(14f, 26f, 15f), bandInk, -.2f) + 9f;
-                if (Help != "") art.Text(g, Help, 700, 15f, at + (Helper != "" ? 35f : 0f), Line(14f, 26f, 15f), bandInk, -.2f);
+                var (fit, faceX, split) = StockHead(art, at, end);
+                float portrait = Help != "" && Helper != "" ? 35f : 0f;
+                CastText(art, g, Head, 700, 15 * fit, at + (split ? portrait : 0f), split ? 19 : 27, end - at, bandInk);
+                if (Help != "") CastText(art, g, Help, 700, 15 * fit, faceX + portrait, split ? 35 : 27, end - faceX - portrait, bandInk);
                 art.Text(g, Pre, 700, 15f, Left, Line(93f, 19f, 15f), k.Pink, -.3f);
                 float under = cx + art.Measure(Now, 900, 64f, -3f) + 7f; art.Text(g, Under, 700, 15f, under, Line(93f, 19f, 15f), k.Pink, -.3f);
                 list.Add(new Layer { Id = "plate", Picture = g.Done(), W = W, H = H });
                 // GOAL 85′
                 var p = Canvas.Empty(art.Measure(PillText, 800, 14f, -.2f) + 22f, 26f, scale); int gold = Big && k.Band < 0 ? k.Gold : k.Pill;
-                p.Fill(gold); art.Text(p, PillText, 800, 14f, 11f, Line(0f, 26f, 14f), k.PillInk >= 0 ? k.PillInk : k.Bg, -.2f);
-                if (!k.Far) list.Add(new Layer { Id = "pill", Picture = p.Done(), X = Left, Y = 14f, W = p.W / scale, H = 26f, At = .2f, For = .35f, Dx = -14f });
+                p.Fill(gold); art.Text(p, PillText, 800, 14f, 11f, Line(0f, 26f, 14f), OnPaper(k.PillInk >= 0 ? k.PillInk : k.Bg, gold), -.2f);
+                if (!k.Far) list.Add(new Layer { Id = "pill", Picture = p.Done(), X = Left, Y = 14f, W = p.W / scale, H = 26f });
                 // his name
-                float nx = under + art.Measure(Under, 700, 15f, -.3f) + 16f, room = stop - nx, size = 24f; while (size > 17f && art.Measure(Name, 800, size, -.6f) > room) size -= .5f;
+                float nx = under + art.Measure(Under, 700, 15f, -.3f) + 16f, room = stop - nx;
                 var w = Canvas.Empty(room, 53f, scale); w.Clear = true;
-                art.Text(w, art.Cut(Name, 800, size, room, -.6f), 800, size, 0f, Line(0f, 30f, size), k.Ink, -.6f);
-                art.Text(w, art.Cut(Sub, 700, 14f, room, -.2f), 700, 14f, 0f, Line(32f, 21f, 14f), k.Text, -.2f);
-                list.Add(new Layer { Id = "name", Picture = w.Done(), X = nx, Y = 54.5f, W = room, H = 53f, At = .3f, For = .4f, Dx = -12f });
-                if (Times.Length > 0) list.Add(new Layer { Id = "times", Picture = Chips(art, scale, k), X = Left, Y = 122f, W = Room + 28f, H = 26f, At = .5f, For = .35f, Dy = 8f });
+                CastName(art, w, Name, 800, 25, 0, 15, room, k.Ink);
+                CastText(art, w, Sub, 700, 16, 0, 42, room, k.Text);
+                list.Add(new Layer { Id = "name", Picture = w.Done(), X = nx, Y = 54.5f, W = room, H = 53f });
+                if (Times.Length > 0) list.Add(new Layer { Id = "times", Picture = Chips(art, scale, k), X = Left, Y = 122f, W = Room + 28f, H = 26f });
                 for (int i = 0; i < Boxes.Length; i++)
                 {
                     var b = Canvas.Empty(BoxW, 112f, scale); b.Fill(k.Cell); PaintBox(art, b, Boxes[i], k);
-                    list.Add(new Layer { Id = "box" + i, Picture = b.Done(), X = Left + i * (BoxW + 6f), Y = BoxY, W = BoxW, H = 112f, At = InBox + BoxStep * i, For = .35f, Dy = 12f });
+                    list.Add(new Layer { Id = "box" + i, Picture = b.Done(), X = Left + i * (BoxW + 6f), Y = BoxY, W = BoxW, H = 112f });
                 }
                 if (Wide != null)
                 {
                     var b = Canvas.Empty(Room, 112f, scale); b.Fill(k.Cell); PaintWide(art, b, k);
-                    list.Add(new Layer { Id = "wide", Picture = b.Done(), X = Left, Y = BoxY, W = Room, H = 112f, At = InBox, For = .4f, Dy = 12f });
+                    list.Add(new Layer { Id = "wide", Picture = b.Done(), X = Left, Y = BoxY, W = Room, H = 112f });
                 }
                 var f = Canvas.Empty(378f, 18f, scale); f.Clear = true; float fx = 0f;
-                foreach (var q in Foot) fx = art.Text(f, q.Text, q.Lit ? 800 : 700, 14f, fx, Line(0f, 18f, 14f), q.Lit ? k.Ink : k.Quiet, -.2f);
-                list.Add(new Layer { Id = "foot", Picture = f.Done(), X = Left, Y = 244f + Down, W = 378f, H = 18f, At = InBox + .5f, For = .35f });
+                float width = 0;
+                foreach (var q in Foot) width += art.Measure(q.Text, q.Lit ? 800 : 700, 16);
+                float fs = 16 * Math.Min(1f, 376 / Math.Max(1, width));
+                foreach (var q in Foot) fx = art.Text(f, q.Text, q.Lit ? 800 : 700, fs, fx, Line(0f, 18f, fs), q.Lit ? k.Ink : k.Quiet);
+                list.Add(new Layer { Id = "foot", Picture = f.Done(), X = Left, Y = 244f + Down, W = 378f, H = 18f });
                 return list.ToArray();
             }
-            // goal-tidy-v1: a long helper's name leaves no room for "추가골 · 왼발": the kind of goal stays whole, the foot goes
-            private string HeadIn(BoardArt art, float room) { int dot = Head.IndexOf(" · "); return art.Cut(dot > 0 && art.Measure(Head, 700, 15f, -.2f) > room ? Head.Substring(0, dot) : Head, 700, 15f, room, -.2f); }
-            // "Alexander-Arnold 합작": the name gives way, never the word that says what the box is
-            private static string Label(BoardArt art, string t, float room)
+            private (float Fit, float FaceX, bool Split) StockHead(BoardArt art, float x, float right)
             {
-                int gap = t.LastIndexOf(' '); if (gap < 0 || art.Measure(t, 600, 13f, -.2f) <= room) return art.Cut(t, 600, 13f, room, -.2f);
-                string end = t.Substring(gap); return art.Cut(art.Cut(t.Substring(0, gap), 600, 13f, room - art.Measure(end, 600, 13f, -.2f), -.2f) + end, 600, 13f, room, -.2f);
+                float head = art.Measure(Head, 700, 15), assist = art.Measure(Help, 700, 15);
+                float room = right - x - (Help != "" && Helper != "" ? 35f : 0f);
+                float fit = Math.Min(1, (room - 8) / Math.Max(1, head + assist));
+                if (fit < .85f && head > 0 && assist > 0)
+                    return (Math.Min(1, room / Math.Max(head, assist)), x, true);
+                return (fit, x + fit * head + 8, false);
             }
             private string PillText => "GOAL " + Minute;
             private float PillW(BoardArt art, Kit k) => k.Far ? 0f : art.Measure(PillText, 800, 14f, -.2f) + 31f;   // nova says the minute on the photo
@@ -167,7 +173,7 @@ namespace SeasonReview
                 {
                     bool last = i == Times.Length - 1; float w = 39f + art.Measure(Times[i], 800, 15f, -.2f);
                     c.Box(x, 0f, w, 26f, last ? k.Gold : k.Cell, last ? k.Gold : k.Cell); c.Disc(x + 17f, 13f, 6.7f, 0xffffff); c.Pentagon(x + 17f, 13f, 3f, k.Bg);
-                    art.Text(c, Times[i], 800, 15f, x + 29f, Line(0f, 26f, 15f), last ? k.Bg : k.Ink, -.2f); x += w + 6f;
+                    art.Text(c, Times[i], 800, 15f, x + 29f, Line(0f, 26f, 15f), OnPaper(last ? k.Bg : k.Ink, last ? k.Gold : k.Cell), -.2f); x += w + 6f;
                 }
                 return c.Done();
             }
@@ -175,10 +181,20 @@ namespace SeasonReview
             private void PaintBox(BoardArt art, Canvas g, Box b, Kit k)
             {
                 float room = BoxW - 15f, x = 9f, y = 33f, size = 16f; var p = b.Pic;
-                if (k.Strip >= 0) g.Box(0f, 0f, BoxW, StripH, k.Strip, k.Strip);
-                art.Text(g, Label(art, b.Label, room), 600, 13f, x, Line(k.Strip >= 0 ? 7f : 9f, 16f, 13f), k.Strip >= 0 ? 0xffffff : k.Quiet, -.2f);
-                while (size > 13f && art.Measure(b.Value, 800, size, -.6f) > room) size -= .5f;
-                art.Text(g, art.Cut(b.Value, 800, size, room, -.6f), 800, size, x, Line(83f, 20f, size), k.Ink, -.6f);
+                if (k.Own)
+                {
+                    float lean = k.Wear.Wear == "seri" ? 13f : 0f;
+                    room = CellWidth(k)-20f-lean;
+                    CastText(art,g,b.Label,700,15,x+lean,17,room,k.Quiet);
+                    CastText(art,g,b.Value,800,17,x+lean*.15f,94,room,k.Ink);
+                    if (CastGraph(art,g,k,p,x+lean*.5f,y,room)) return;
+                }
+                else
+                {
+                    if (k.Strip >= 0) g.Box(0f, 0f, BoxW, StripH, k.Strip, k.Strip);
+                    CastText(art, g, b.Label, 600, 14, x, k.Strip >= 0 ? 15 : 17, room, k.Strip >= 0 ? Against(k.Strip) : k.Quiet);
+                    CastText(art, g, b.Value, 800, size, x, 93, room, k.Ink);
+                }
                 if (p.Kind == "ball") for (int i = 0; i < p.On.Length; i++) { if (p.On[i] == 0) g.Hoop(x + 7.5f + 18f * i, y + 21f, 7.5f, 2f, Mix(k.Cell, k.Quiet, .6f)); }
                 else if (p.Kind is "climb" or "heap") for (int i = 0; i < p.On.Length; i++) { bool on = i == p.On.Length - 1; string t = Num(p.On[i]); art.Text(g, t, on ? 800 : 700, 12f, x + 22f * i + 9f - art.Measure(t, on ? 800 : 700, 12f) / 2f, Line(y + 42f - Step(p, i) - 15f, 15f, 12f), on ? k.Gold : k.Quiet); }
                 else if (p.Kind == "ring") { g.Hoop(x + 21f, y + 21f, 21f, 5f, k.Old); art.Text(g, p.A, 800, 13f, x + 21f - art.Measure(p.A, 800, 13f, -.6f) / 2f, Line(y, 42f, 13f), k.Ink, -.6f); }
@@ -210,8 +226,11 @@ namespace SeasonReview
             private void PaintWide(BoardArt art, Canvas g, Kit k)
             {
                 float x = 12f; int gold = Gold(k), name = k.Ink, lit = gold, note = k.Quiet; if (k.Strip >= 0) { g.Box(0f, 0f, Room, StripH, k.Strip, k.Strip); name = note = 0xffffff; lit = k.Lamp; }
-                foreach (var q in Title) x = art.Text(g, q.Text, q.Lit ? 800 : 700, 16f, x, Line(9f, 20f, 16f), q.Lit ? lit : name, -.2f);
-                art.Text(g, Note, 600, 13f, Room - 12f - art.Measure(Note, 600, 13f, -.2f), Line(9f, 20f, 13f), note, -.2f);
+                float titleW=art.Measure(Note,600,13);
+                foreach (var q in Title) titleW+=art.Measure(q.Text,q.Lit?800:700,16);
+                float fit = Math.Min(1, (Room-34)/Math.Max(1,titleW));
+                foreach (var q in Title) x = art.Text(g, q.Text, q.Lit ? 800 : 700, 16f*fit, x, Line(9f, 20f, 16f*fit), q.Lit ? lit : name, -.2f);
+                art.Text(g, Note, 600, 13f*fit, Room - 12f - art.Measure(Note, 600, 13f*fit, -.2f), Line(9f, 20f, 13f*fit), note, -.2f);
                 var rows = Wide.Rows; int n = rows.Length; float y = 36f;
                 if (Wide.Kind == "clock")
                 {
@@ -225,7 +244,7 @@ namespace SeasonReview
                 else if (Wide.Kind == "bars") for (int i = 0; i < n; i++)
                 {
                     float top = RowY(i); bool on = rows[i].Lit; int ink = on ? gold : k.Quiet, w = on ? 800 : 600;
-                    art.Text(g, art.Cut(rows[i].Name, w, 14f, BarX - 20f, -.2f), w, 14f, 12f, Line(top, 20f, 14f), ink, -.2f);
+                    CastText(art,g,rows[i].Name,w,14,12,top+10,BarX-20,ink);
                     float h = n == 2 ? 16f : 8f; g.Box(BarX, top + 10f - h / 2f, BarFull, h, Mix(k.Cell, 0, .2f), Mix(k.Cell, 0, .2f));
                     art.Text(g, rows[i].Value, 800, 16f, Room - 12f - art.Measure(rows[i].Value, 800, 16f, -.6f), Line(top, 20f, 16f), on ? gold : k.Ink, -.6f);
                 }
@@ -239,7 +258,11 @@ namespace SeasonReview
                     }
                     else { Mid(rows[i].Value, 800, 15f, mid, Line(y + 49f - Tall(i) - 20f, 20f, 15f), on ? gold : k.Ink); Mid(rows[i].Name, 600, 13f, mid, Line(y + 49f, 19f, 13f), on ? gold : k.Quiet); }
                 }
-                void Mid(string t, int w, float size, float at, float line, int ink) => art.Text(g, t, w, size, at - art.Measure(t, w, size, -.4f) / 2f, line, ink, -.4f);
+                void Mid(string t, int w, float size, float at, float line, int ink)
+                {
+                    float room=326f/n-3;
+                    CastText(art,g,t,w,size,at-room/2,line-.356f*size,room,ink,.5f);
+                }
             }
             private const string DebutWord = "만에 골";
             private float DebutW(BoardArt art) => 8f + Math.Max(art.Measure(Wide.A, 700, 24f), art.Measure(DebutWord, 400, 14f));
@@ -252,16 +275,23 @@ namespace SeasonReview
             // ---- parts: what grows, pops and rolls ----------------------------------------------------------------------------
             internal Part[] Parts(BoardArt art, Kit k)
             {
+                if (k.Own) return CastParts(art, k);
                 var list = new List<Part>(); float Left = Scorer.Left + k.Shift, face = Left + PillW(art, k);
                 art.Reels(list, "n", Now, Now == Was ? null : Was, Count(k), CountX(art) + k.Shift, Line(50f, 62f, 64f), InCount);
                 if (Help != "" && Helper != "")
                 {
-                    float help = art.Measure(Help, 700, 15f, -.2f) + 44f; face += art.Measure(HeadIn(art, End(k) - face - help), 700, 15f, -.2f) + 9f;
-                    list.Add(Portrait("help", Helper, face, 14f, 26f, 0f, k.Old, .35f));
+                    face = StockHead(art, face, End(k)).FaceX;
+                    list.Add(Portrait("help", Helper, face, 14f, 26f, 0f, k.Old, 0f));
                 }
                 for (int i = 0; i < Boxes.Length; i++) Graph(art, list, "b" + i, Boxes[i].Pic, Left + i * (BoxW + 6f) + 9f, BoxY + 33f, BoxW - 15f, InBox + BoxStep * i + InGraph, k);
                 if (Wide != null) Story(art, list, k);
-                if (Big) list.Add(Sweep(.55f, W, H));   // a milestone: one light over the whole card
+                // The outer card moves once. A changed figure can turn in its own cell.
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var part = list[i]; part.At = part.Dx = part.Dy = 0;
+                    part.Move = Move.None; part.For = part.Look == Look.Reel ? .42f : .01f;
+                    list[i] = part;
+                }
                 return list.ToArray();
             }
 
@@ -284,16 +314,17 @@ namespace SeasonReview
                     case "crest": list.Add(new Part { Id = id + "t", Look = Look.TheirCrest, Move = Move.Pop, X = x, Y = y, W = 42f, H = 42f, At = at, For = .35f }); break;
                 }
             }
-            /// <summary>The large words of a box ("15경기"): pictures of their own, so they can pop.</summary>
+            /// <summary>The large words of a box ("15경기"): attached to the plate from the first frame.</summary>
             internal Layer[] Words(BoardArt art, float scale, Kit k)
             {
+                if (k.Own) return Array.Empty<Layer>();  // printed in the cells from the first frame
                 var list = new List<Layer>(); float Left = Scorer.Left + k.Shift;
                 for (int i = 0; i < Boxes.Length; i++)
                 {
                     var p = Boxes[i].Pic; if (p.Kind != "big") continue;
                     float size = 29f, room = BoxW - 15f, unit = p.B == "" ? 0f : art.Measure(p.B, 900, 15f) + 2f; while (size > 17f && art.Measure(p.A, 900, size, -1.2f) + unit > room) size -= .5f;
                     var c = Canvas.Empty(room + 3f, 42f, scale); c.Clear = true; float x = art.Text(c, p.A, 900, size, 0f, Line(0f, 42f, size), k.Gold, -1.2f); if (unit > 0f) art.Text(c, p.B, 900, 15f, x + 2f, Line(0f, 42f, size), k.Gold);
-                    list.Add(new Layer { Id = "word" + i, Picture = c.Done(), X = Left + i * (BoxW + 6f) + 9f, Y = BoxY + 33f, W = room + 3f, H = 42f, At = InBox + BoxStep * i + InGraph, For = .4f, Pop = true });
+                    list.Add(new Layer { Id = "word" + i, Picture = c.Done(), X = Left + i * (BoxW + 6f) + 9f, Y = BoxY + 33f, W = room + 3f, H = 42f });
                 }
                 return list.ToArray();
             }
@@ -332,16 +363,15 @@ namespace SeasonReview
         }
 
         /// <summary>A picture that comes in as a whole: fades, and moves in from Dx/Dy, or pops.</summary>
-        internal struct Layer { internal string Id; internal Picture Picture; internal float X, Y, W, H, At, For, Dx, Dy; internal bool Pop; }
-        internal static float Arrive(in Layer l, float t) => l.For <= 0f ? 1f : Out((t - l.At) / l.For);
-        internal static float Grown(in Layer l, float t) => l.Pop ? Back((t - l.At) / l.For) : 1f;
-        /// <summary>The whole card slides in from the left, the panel with his photo from the right.</summary>
+        internal struct Layer { internal string Id; internal Picture Picture; internal float X, Y, W, H, At, For, Dy; }
+        internal static float Arrive(in Layer l, float t) => l.For <= 0f ? 1f : l.Id == "past" ? 1f - Out((t - l.At) / l.For) : Out((t - l.At) / l.For);
+        /// <summary>The portrait and the plate enter together.</summary>
         internal static float SlideIn(float t) => -40f * (1f - Out(t / Scorer.InPlate));
-        internal static float SideIn(float t) => 90f * (1f - Out((t - Scorer.InSide) / .5f));
 
         /// <summary>The colours of the scorer card.</summary>
         internal sealed class Kit
         {
+            internal int Accent, FootBg, FootInk, Tile, TileInk, Today, TodayInk;
             internal int Bg = 0x1d0a33, Cell = 0x35184f, Old = 0x5b3a7a, Quiet = 0xcdb4e0, Gold = 0xffc84a, Pink = 0xff9dbf, Mint = 0x5ff0c0, Pill = 0xff4a86, Ink = 0xffffff, Text = 0xe5d3f3, Side = 0x4b1580, Side2 = 0xd23a8e;
             internal float Round = 8f; internal string Id = "lab";
             internal int Line = -1;   // the outline of its boxes, for a look whose boxes have the colour of the plate

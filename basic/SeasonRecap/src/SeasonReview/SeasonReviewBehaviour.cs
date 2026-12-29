@@ -141,6 +141,7 @@ namespace SeasonReview
         /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
         public void Shutdown()
         {
+            SlowPlay.Drop();
             LiveServer.CurrentLeague = null;
             try { _reader.Cancel(); } catch (Exception) { }
             try { _flagReader.Cancel(); } catch (Exception) { }

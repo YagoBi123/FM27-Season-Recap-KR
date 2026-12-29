@@ -632,10 +632,21 @@
     if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; CAP.shownAt = 0; CAP.waitAt = 0; CAP.dropAt = 0; }
     // dip-talk-v1: the score has just gone back, so a line about the lead it gave leaves at once, read or not
     var gs = Y.state && Y.state.gs, off = gs && (gs.dip || gs.cut), stale = function (t, w) { return !!off && w <= off.at && off.at - w < 120000 && Y.ov3 && Y.ov3.scoreTalk && Y.ov3.scoreTalk(t); };
-    if (CAP.item && !CAP.goal && stale(CAP.lastText, CAP.lastBeatAt)) { CAP.item = null; CAP.until = CAP.shownAt = 0; }
+    // A retraction outranks the read timer. Never let the same feed item reclaim the empty slot.
+    if (CAP.waitAt && off && CAP.waitAt <= off.at && off.at <= now && now - off.at < 120000) {
+      CAP.dropAt = CAP.waitAt;
+      CAP.waitSince = CAP.waitAt = 0;
+    }
+    if (CAP.item && !CAP.goal && !CAP.retraction && stale(CAP.lastText, CAP.lastBeatAt)) { CAP.item = null; CAP.until = CAP.shownAt = 0; }
+    // 화면을 읽을 시간을 보장하더라도 이미 정정된 대사를 붙들지 않는다.
+    if (CAP.item && CAP.said7 && CAP.said7.item === CAP.item && (!Y.said7 || !Y.said7.valid(CAP.said7.id))) {
+      CAP.item = CAP.said7 = null;
+      CAP.until = CAP.shownAt = 0;
+    }
     var hold12 = !brk && !ALERT.item && capBusy(now, 1200);   // cap-read-v1: an urgent line waits out the first 1.2 s of the line on show
     if (!brk && !hold12 && collectUrgent(m, now, out)) return;
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev;
+    if (ev && ev.said7 && (!Y.said7 || !Y.said7.valid(ev.said7))) ev = null;
     if (brk && !(ev && ev.k === 'half')) { CAP.item = ALERT.item = null; return; }
     var at = fd && +fd.at, txt = ev && typeof ev.text === 'string' ? ev.text.trim() : '';
     /* cap-plain-v1 (jacob PC 12-22 46': the half-time summary stayed in the feed after the restart, the strip above only ran during the
@@ -649,6 +660,8 @@
     if (txt) txt = txt.replace(/&lt;|&gt;|<|>/g, ' ').replace(/\s+/g, ' ').trim();
     if (txt) txt = txt.replace(/^\d{1,3}(?:\+\d+)?['′]\s*,?\s*(?=\S)/, '');   // the caption's own label already says the minute
     // cap-read-v1: the line on show is still being read: it stays, whatever the feed now holds
+    var retraction = !!ev && /^(varus|varthem)$/.test(ev.k);
+    if (txt && !retraction && stale(txt, at)) { CAP.dropAt = at; txt = ''; }
     var same = at === CAP.lastBeatAt && txt === CAP.lastText;
     var spent = now - at >= 15000 + (same ? CAP.slack || 0 : 0);
     if ((capBusy(now, capRead(CAP.lastText)) && (!same || spent)) || (HOLD.on && CAP.item && !same)) {
@@ -659,7 +672,7 @@
       return;
     }
     if (!same && txt && CAP.waitAt === at && now - CAP.waitSince > 6000) CAP.dropAt = at;   // waited too long: its moment has passed
-    if (txt && CAP.dropAt === at && !same) txt = '';
+    if (txt && CAP.dropAt === at && !same && !retraction) txt = '';
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
         at > now || spent || /승리\s*확률/.test(txt)) {
@@ -668,8 +681,10 @@
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
       CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt)); CAP.local = ''; CAP.cells = cells; CAP.shownAt = now; CAP.slack = 0;
+      CAP.retraction = retraction;
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: ovTime('cap', 15, 5, 30), goalPin: !!ev.goal, urgent: false };
+      CAP.said7 = ev.said7 ? { id: ev.said7, item: CAP.item } : null;
     }
     CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
     out.push(CAP.item);
@@ -1185,7 +1200,7 @@
       return !Y.lgTalk([c.tag, c.top, c.main, c.sub, c.la, c.lb].concat((c.rows || []).map(function (r) { return r ? [r.a, r.k, r.b].join(' ') : ''; })).join(' '), cup.name);
     }) : cards;
   }
-  function relayBoardChat(m, now) {
+  function relayBoardChat(m, now, eventCard) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
     if (!deck) {
       if (boardValue !== '') try { localStorage.removeItem(BOARD_KEY); boardValue = ''; } catch (_) {}
@@ -1326,7 +1341,8 @@
       sg.last = inNow;
     } catch (_) {}
     try { if (isFtPeriod(m.period) && !ntSpoilHolding(S.lastData)) { var ec = boardEndCard(m, S.lastData || {}); if (ec) { cards = [ec]; note = null; } } } catch (_) {}
-    var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteShown(m) });
+    var show = { cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteShown(m) };
+    var body = JSON.stringify(eventCard ? said7Deck(show, eventCard) : show);
     if (body === boardValue && now - boardAt < 2500) return;
     try {
       localStorage.setItem(BOARD_KEY, '{"mid":' + JSON.stringify([m.date || '', m.home || '', m.away || ''].join('|')) +
@@ -1340,6 +1356,7 @@
 
   // Use app.js's shared GOAL rollback. A later valid goal can have the same score and name.
   function cancelGoal(m, ours, us, ts) {
+    if (Y.said7) Y.said7.cancel(m);
     var mid = [m.date || '', m.home || '', m.away || ''].join('|');
     function cut(g) { return g && g.id === mid && g.ours === ours && g.n > (ours ? us : ts); }
     if (cut(CAP.goal)) {
@@ -2328,7 +2345,7 @@
       if (close) star('near', '한 골 남은 선수', ln(close.name) + ' 시즌 ' + num(close.goals) + '골', (num(close.goals) + 1) + '호 골까지 1골', [{ v:String(num(close.goals)), k:'시즌 골', hi:true }], close, { pic:picSolo(d, close, num(close.goals), '시즌 골', [], { goal:num(close.goals) + 1 }) });
     }
     // ㊼ today's eleven against the last one
-    if (min <= 28 && S.lastXi) {
+    if (min <= 28 && S.lastXi && us === 0 && th === 0) {
       var xi = men.filter(function (p) { return p.on == null; }).map(function (p) { return cn(p.name); }), fresh = xi.filter(function (n) { return S.lastXi.indexOf(n) < 0; });
       if (xi.length === 11) star('xi', '오늘 선발', fresh.length ? '지난 경기에서 ' + fresh.length + '명 바뀜' : '지난 경기와 같은 11명', fresh.length ? boardText(fresh.slice(0,3).map(ln).join(', ') + (fresh.length > 3 ? ' 외' : ''),40) : '', [], null, { pips:{ n:11, on:11 - fresh.length } });
     }
@@ -2807,12 +2824,53 @@
     if (KEEP.mid === mid && KEEP.deck && KEEP.sc === m.hs + '-' + m.as && Math.abs(Y.mcMinute(m) - KEEP.min) <= 5) return KEEP.deck;
     return keepDeck(d, m, mid);
   }
+  // A single event slot for both boards. Never store the insert in a cached deck:
+  // even a correction in the same minute must remove it on the next update.
+  function said7Turn(d, m, deck, now) {
+    var x = Y.said7 && Y.said7.card(m), r = PN.said, clock = now - (HOLD.ms || 0);
+    if (!x || !deck) { if (r) { r.end = clock; r.card = null; } return null; }
+    if (!r || r.mid !== deck.mid || r.id !== x.id || r.key !== x.key)
+      r = PN.said = { mid:deck.mid, id:x.id, key:x.key, since:clock };
+    if (r.end != null && clock >= r.end) { r.card = null; return null; }
+    try { if (localStorage.getItem('yagobi.board.card.' + x.key) === 'off') { r.end = clock; return null; } } catch (_) {}
+    if (PN.item && PN.until > now && (PN.goal || PN.item.major)) { if (r.card) r.end = clock; return null; }
+    if (r.card) return r.card;
+    if (HOLD.on || ntGoalScreenBusy(d, now)) return null;
+    var first = deck.cards[0] || {}, c = { k:'stake', key:x.key, c1:first.c1, c2:first.c2, saidAt:now, saidMs:5000 };
+    if (x.key === 'pair') {
+      // The existing GOAL band, scorer and strip finish before the two names return.
+      var gs = Y.state && Y.state.gs, goal = gs && gs.id === deck.mid && gs.cur;
+      if (SCORER_UP.until > now || (hasWord('goal') && (goal && goal.at ? now - goal.at : clock - r.since) < ovTime('goal', 7, 3, 20) * 1000)) return null;
+      var g = boardText(x.g, 16), a = boardText(x.a, 16);
+      if (!g || !a || g === a || !(x.first > 0 && x.second > x.first)) return null;
+      c.tag = '합작'; c.main = '서로 한 골씩 도왔다'; c.saidMs = 6000;
+      var firstMinute = x.first + (x.firstExtra > 0 ? '+' + x.firstExtra : '');
+      c.sub = firstMinute + '′ ' + g + ' → ' + a + '　' + x.second + '′ ' + a + ' → ' + g;
+    } else if (x.key === 'xps' && Number.isFinite(x.us) && Number.isFinite(x.them)) {
+      c.tag = '슈팅'; c.main = '슛 한 번당 기대 득점';
+      c.sub = '우리 ' + x.us.toFixed(2) + '　상대 ' + x.them.toFixed(2);
+    } else if (x.key === 'last10' && Number.isInteger(x.passes) && Number.isInteger(x.shots)) {
+      c.tag = '패스와 슛'; c.main = '최근 10분 · 우리 패스 ' + x.passes + '회';
+      c.sub = '슈팅　우리 0　상대 ' + x.shots;
+    } else return null;
+    r.end = clock + c.saidMs; r.card = c;
+    return c;
+  }
+  function said7Deck(deck, card) {
+    // The native reader has a single rotation interval. On a shorter interval
+    // keep this one slot until the producer withdraws it. No extra timer.
+    var room = deck.id === 'board' && ovTime('board', 8, 4, 30) * 1000 < card.saidMs ? 0 : 4;
+    var cards = [card].concat(deck.cards.slice(0, room));
+    return Object.assign({}, deck, { cards:cards, lead:card.key + '|' + card.saidAt, note:null });
+  }
   function collectNotes(d, now, out) {
     if (!boardWord() || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (m && Y.clinchDay && !isFtPeriod(m.period)) Y.clinchDay(d, m);   // title-day-v1: the table before this match
     var ht = !!(m && Y.mcHalf && Y.mcHalf(m) === 'ht');
     if (!m || isFtPeriod(m.period) || ht) {
+      if (!ht) PN.said = null;
+      else if (PN.said) PN.said.end = 0;
       PN.item = null; PN.key = '';
       // break-back-v1 (PC 12-24, two matches: no board and no 비서 for the whole break): FM puts its report up a moment before the period
       // says so, which reads as 'a screen without the pitch' and empties both; nothing fills them again until the second half
@@ -2912,7 +2970,13 @@
     if ((!PN.deck || PN.deck.base) && !ntSpoilHolding(d)) PN.deck = boardKeep() ? keepDeck(d, m, mid) : null;
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      if (hasWord('board')) { var fmDeck = boardFmDeck(d, m, PN.deck); try { var vc = scorerCut(voiceCut(fmDeck.cards, m, now), now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {} out.push(fmDeck); }
+      var turn = said7Turn(d, m, PN.deck, now);
+      if (hasWord('board')) {
+        var fmDeck = boardFmDeck(d, m, PN.deck);
+        try { var vc = scorerCut(voiceCut(fmDeck.cards, m, now), now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {}
+        out.push(turn ? said7Deck(fmDeck, turn) : fmDeck);
+      }
+      if (turn) return turn;
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until && !(PN.item.kind === 'note' && voiceNoteOff(PN.item, m, now))) out.push(PN.item);
@@ -2961,10 +3025,11 @@
     stageWant(m, now);
     if (m && boardWord()) {
       collectStrip(d, m, now, items);
-      collectNotes(d, now, items);
-      relayBoardChat(m, now);
+      var turn = collectNotes(d, now, items);
+      relayBoardChat(m, now, turn);
     } else {
       relayBoardChat(null, now);
+      if (!liveMatchOf(d, true)) PN.said = null;
       PN.item = PN.deck = PN.source = null; PN.key = ''; PN.calcAt = 0; S.race87 = null;
     }
     var res = { v: 1, spoil: readSpoil(), items: items };
@@ -2977,15 +3042,98 @@
   }
 
   // arrange-v1: '배치 바꾸기' opened or closed inside FM; the web pieces and the fan chat follow (and the other way round, see mod-ovck.js)
-  function arrangeSeen(on) {
-    if (on === !!S.arr) return;
-    S.arr = on;
+  // Only the page that owns this layout answers the existing poll. The basic
+  // edition also runs this producer without a DOM and can still edit frequency.
+  var ARR = 'yagobi.arrange', WEB = ARR + '.web', COACH = 'yagobi.coach';
+  function settings(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } }
+  function easyQuery(host) {
+    if (!S.arr) return S.needAck ? String(S.ack) : '';
+    var freq = settings(COACH).freq, chat = host && Y.ovCfg ? (Y.ovCfg().on ? 1 : 0) : -1;
+    if (!/^(off|goal|normal|often|chatty)$/.test(freq)) freq = 'unset';
+    var fc = settings('yagobi.fanchat'), rec = chat === 1 ? (fc.rec !== false ? 1 : 0) + (fc.pp !== false ? 2 : 0) : 0;
+    return [S.ack || 0, freq, chat, S.webChange || 0, S.webFocus || 0, rec, S.webAt || ''].join(',');
+  }
+  function webEvent(e) {
+    if (!e.newValue) return;
+    if (e.key === ARR + '.at') S.webAt = /^[\d.-]{7,160}$/.test(e.newValue) ? e.newValue : '';   // where the chat stands: FM keeps its own menu clear of it
+    else if (e.key === ARR + '.focus') S.webFocus = +e.newValue;
+    else if (e.key === ARR + '.change') { S.webChange = +e.newValue; S.chatBefore = null; }
+    else return;
+    // A press can arrive just before Undo. Don't wait for another live match event.
+    if (!S.pollBusy && S.lastData) Y.mods.infm.refresh();
+  }
+  function refreshSettings() {
+    var page = Y.mods.ovck;
+    if (page && page.isOpen()) page.core.reload();
+  }
+  // The tray may need to wake the stage before there is any chat to click.
+  function wakeChat() {
+    var ov = 'yagobi.overlay', fc = 'yagobi.fanchat', before = [];
+    [ov, fc].forEach(function (key) {
+      var item = settings(key), old = {};
+      (key === ov ? ['on'] : ['on', 'ov']).forEach(function (k) {
+        if (item[k] === false) { old[k] = item[k]; item[k] = true; }
+      });
+      if (Object.keys(old).length) { before.push([key, old]); localStorage.setItem(key, JSON.stringify(item)); }
+    });
+    S.chatBefore = before;
+  }
+  function arrangeSeen(j, host) {
+    if (!host && j.easyHost) return;
+    var on = j.arrange === true, match = host && on && j.arrangeMatch !== false, feed = typeof __http === 'function';
     try {
-      if (!on) { localStorage.removeItem('yagobi.arrange'); return; }
-      if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) return;   // it was started from here
-      localStorage.setItem('yagobi.arrange', String(Date.now()));
-      if (Y.arrangeChat) Y.arrangeChat();
-    } catch (e) { }
+      if (on && !S.arr) {
+        S.arr = true;
+        if (Date.now() - (+localStorage.getItem(ARR) || 0) >= 300000) localStorage.setItem(ARR, String(Date.now()));
+      }
+      if (match && !S.stage) {
+        S.stage = { at: Date.now() };
+        localStorage.removeItem(ARR + '.at'); S.webAt = '';
+        window.addEventListener('storage', webEvent);
+      }
+      var w = S.stage;
+      // Both marks run out after five minutes; FM itself closes only when nobody touches it for that long.
+      if (match && Date.now() - (w.seen || w.at) >= 60000) { w.seen = Date.now(); localStorage.setItem(ARR, String(w.seen)); }
+      if (w) w.fm = typeof j.arrangeAt === 'string' ? j.arrangeAt : '';
+      if (w) w.pieces = S.words.filter(function (k) { return /^(board|cap|scorer)chat$/.test(k); }).map(function (k) { return k.slice(0, -4); });
+      if (Array.isArray(j.easy)) j.easy.forEach(function (cmd) {
+        if (!cmd || !(cmd.n > (S.ack || 0))) return;
+        var value = cmd.value;
+        if (cmd.key === 'freq' && /^(off|goal|normal|often|chatty|unset)$/.test(value)) {
+          var c = settings(COACH);
+          if (value === 'unset') delete c.freq; else c.freq = value;
+          if (Object.keys(c).length) localStorage.setItem(COACH, JSON.stringify(c)); else localStorage.removeItem(COACH);
+          refreshSettings();
+        } else if (cmd.key === 'details' && !feed && Y.loadMod) {
+          Y.loadMod('ovck', function () {
+            var page = Y.mods.ovck; if (page && !page.isOpen()) page.toggleMc();
+            if (host && page) window.chrome.webview.postMessage('ov:details');
+          });
+        } else if (cmd.key === 'refresh') {
+          if (w) w.reload = cmd.n;
+          refreshSettings();
+        } else if (cmd.key === 'chat' && host) {
+          if (value === 'on') { wakeChat(); refreshSettings(); }
+          if (value === 'undo' && S.chatBefore) {
+            S.chatBefore.forEach(function (row) { localStorage.setItem(row[0], JSON.stringify(Object.assign(settings(row[0]), row[1]))); });
+            S.chatBefore = null; value = 'blur'; refreshSettings();
+          }
+          if (w) { w.select = value; w.n = cmd.n; }
+        }
+        S.ack = cmd.n; S.needAck = true;
+      });
+      if (w) {
+        var msg = JSON.stringify(w);
+        if (S.webMsg !== msg) { localStorage.setItem(WEB, msg); if (!S.webMsg && Y.arrangeChat) Y.arrangeChat(true); S.webMsg = msg; }
+        if (!match) {
+          window.removeEventListener('storage', webEvent);
+          localStorage.removeItem(WEB); localStorage.removeItem(ARR + '.reload'); localStorage.removeItem(ARR + '.change'); localStorage.removeItem(ARR + '.focus'); localStorage.removeItem(ARR + '.at');
+          S.webFocus = S.webChange = 0; S.stage = S.webMsg = S.chatBefore = null;
+          if (Y.arrangeChat) Y.arrangeChat(false);
+        }
+      }
+      if (!on && S.arr) { S.arr = false; localStorage.removeItem(ARR); refreshSettings(); }
+    } catch (e) { if (Y.diag) Y.diag('arrange', e); }
   }
   // rec-out-v1: 경기 기록 or 선수 기록 was switched on in '모든 오버레이 설정' inside FM, so it leaves the chat (what recSet of mod-ovck.js does for '따로'); false = back,
   // but only what was taken out here. One turn is said on several polls.
@@ -3354,6 +3502,7 @@
     var cpp = false; try { cpp = cppWant(d, now); } catch (e) { }
     if (cpp || S.cpp) gap = Math.min(gap, cpp ? 3000 : 0);
     try { if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) gap = Math.min(gap, 900); } catch (e) { }   // arrange-v1: '다 됐어요' in FM ends the web side at once
+    if (S.needAck) gap = Math.min(gap, 900);
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.cpp = cpp;
     S.pollBusy = true;
@@ -3362,7 +3511,10 @@
     // one-host-v1 (jacob PC 12-23 "왔다갔다한다": a second page opened in a plain browser said web=0 every second and the looks flipped
     // between web and in-FM): only a page inside Yagobi's own window may say which look is on; any other page leaves the word out.
     var inHost = !!(window.chrome && window.chrome.webview);
-    fetch('/api/infm' + (inHost ? '?web=' + (webHostOk(now) ? 1 : 0) + pagePicks() + '&cpp=' + (cpp ? 1 : 0) : ''), { cache: 'no-store' })
+    var query = inHost ? '?web=' + (webHostOk(now) ? 1 : 0) + pagePicks() + '&cpp=' + (cpp ? 1 : 0) : '';
+    var easy = easyQuery(inHost);
+    if (easy) query += (query ? '&' : '?') + 'easy=' + easy;
+    fetch('/api/infm' + query, { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
@@ -3374,7 +3526,15 @@
           PN.deck = PN.source = null; PN.calcAt = 0;
         }
         relayChatCaption(S.lastData || d, j && j.capChatUntil);
-        if (inHost && j && typeof j.arrange === 'boolean') arrangeSeen(j.arrange);
+        if (j && inHost && !S.firstArrange) {
+          S.firstArrange = true;
+          if (!j.arrange && localStorage.getItem(WEB)) {
+            localStorage.removeItem(WEB); localStorage.removeItem(ARR);
+          }
+        }
+        if (j) S.okAt = Date.now();
+        if (j && easy) S.needAck = false;
+        if (j && (S.arr || j.arrange || j.easy)) arrangeSeen(j, inHost);
         if (inHost && j) recSeen(j.rec);
         S.fmFace = j && typeof j.face === 'string' ? j.face : null;
         S.cfg = (j && j.cfg) || null;
@@ -3405,7 +3565,11 @@
         if (!S.on) { S.lastSig = S.acceptedBoard = ''; S.race87 = null; }
         else sendIfNeeded(S.lastData || d);
       })
-      .catch(function () { S.pollBusy = false; });
+      .catch(function () {
+        S.pollBusy = false;
+        // FM closed in the middle of it: ten seconds without an answer give the chat its own window back.
+        if (S.stage && Date.now() - S.okAt > 10000) arrangeSeen({ arrange: false }, true);
+      });
   }
 
   function shouldRun(d) {
@@ -3414,6 +3578,7 @@
   }
 
   function tick(d) {
+    if (Y.said7) Y.said7.tick(d);
     S.lastData = d;
     if (chatValue && !liveMatchOf(d, true)) clearChatCaption();
     if (S.on && fjWanted()) fjTick(d);

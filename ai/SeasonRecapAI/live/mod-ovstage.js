@@ -18,6 +18,28 @@
   const IDS = { board: 'stBoard', cap: 'ovCapS', scorer: 'ovScorer' };
   let root, send, op = 0, mid = '', alt = false, key = false, drag = null, shape = '', hot = '', vis = '', beat = 0, queued = 0, loading = false;
 
+  // The full-size stage can draw outside the narrow chat window. It only
+  // loads these controls for the duration of an in-match arrangement.
+  const WEB = 'yagobi.arrange.web';
+  let editor = null, requested = false;
+  function syncMenu() {
+    let state;
+    try { state = JSON.parse(get(WEB)); } catch (_) {}
+    if (!state || Date.now() - (state.seen || state.at) >= 300000 || Date.now() - (+get('yagobi.arrange') || 0) >= 300000) {
+      if (editor) { editor.destroy(); editor = null; fit(); }
+      return;
+    }
+    if (!Y.mods.ovmenu) {
+      if (!requested && Y.loadMod) {
+        requested = true;
+        Y.loadMod('ovmenu', function () { requested = false; if (Y.mods.ovmenu) syncMenu(); }, function () { requested = false; });
+      }
+      return;
+    }
+    if (!editor) editor = Y.mods.ovmenu.open(root, { fit, dim, clamp, spot, POS, SIZE, SEE });
+    editor.update(state);
+    fit();
+  }
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function saved() { try { const v = JSON.parse(get(POS) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
   function own(k) { return spot(k) !== DEF[k]; }   // put there by hand
@@ -166,8 +188,12 @@
       const v = String(t || '').split(',').map(Number); chat = v.length === 4 && v.every(isFinite) && v[2] > 0 && v[3] > 0 ? v : null; fit();
     };
     window.__ovAlt = function (on) { key = !!on; frames(); };
-    window.addEventListener('storage', function (e) { if (e.key === 'yagobi.arrange' || e.key === null) frames(); });
-    frames();
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'yagobi.arrange' || e.key === null) frames();
+      if (e.key === WEB || e.key === 'yagobi.arrange' || e.key === null) syncMenu();
+      else if (editor) editor.storage(e.key);
+    });
+    frames(); syncMenu();
   }
 
   function size(el, k) {
@@ -254,9 +280,10 @@
   }
   function fit() {
     if (!root || !send) return;
-    dress(); place();
+    if (!editor) { dress(); place(); }
     const boxes = [], hots = [];
-    Object.keys(IDS).forEach(function (k) {
+    if (editor) editor.draw(boxes, hots);
+    else Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]), r = el && size(el, k); if (!r) return;
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
       const dz = dim(k), z = dz ? dz[1] : 1;
@@ -380,6 +407,7 @@
     }
     // The heartbeat tells the chat window that this window draws the board (see mod-chatboard.js stageUp).
     if (now - beat > 2000) { beat = now; try { localStorage.setItem(ALIVE, String(now)); } catch (e) { } }
+    if (editor) { if (!alt) syncMenu(); if (editor) { fit(); return; } }
     const B = Y.mods.chatboard;
     if (B) B.sync(document.getElementById('stHost'), mid);
     else if (live && !loading && Y.loadMod) { loading = true; Y.loadMod('chatboard', function () { loading = false; tick(d, post); }, function () { loading = false; }); }

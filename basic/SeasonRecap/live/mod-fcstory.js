@@ -27,7 +27,7 @@
     reset(C); var s = C.snap || {}, t = +((x && x.m) != null ? x.m : s.min) || 0; x = x || {};
     // added-1h-v1 (PC 12-24 번리전 45+2' goal: '후반 시작하자마자 골', '47분에 넣었다'): the minute counts on in first-half added time. Until the second
     // half has begun, 46-59 is still the first half: 45 for every line that says a minute.
-    if (t > 45 && t < 60 && !(C.seen && C.seen.half2) && firstHalf(C)) t = 45;
+    if (t > 45 && t < 60 && firstHalf(C)) t = 45;
     if (sit === 'goal') { var n = +x.gn || s.us || 0; if (!n || M.goals.some(function (g) { return g.n === n; })) return;
       var ts = s.ts || 0, was = M.conc.length ? 1 : 0;
       M.goals.push({ n: n, t: t, us: n, ts: ts, kind: n - ts === 1 && n > 1 && ts > 0 && behindBefore(n, ts) ? 'turn' : n === ts ? 'eq' : n - ts === 1 && ts === 0 && n === 1 ? 'open' : n - ts === 1 ? 'lead' : n > ts ? 'more' : 'back', osh: s.oshOK ? s.osh : null, was: was, kf: kindOf || null, who0: x.g ? last(x.g) : '' });
@@ -38,7 +38,12 @@
     else if (sit === 'sub' && x.p) { if (!M.subs.some(function (u) { return u.p === x.p; })) { M.subs.push({ p: x.p, t: t }); M.echo.push({ k: 'sub', p: x.p, due: t + 14 }); } }
     else if (sit === 'redU') M.redU = { t: t, p: x.p || '' }; else if (sit === 'redT') M.redT = { t: t, p: x.p || '' };
   }
-  function firstHalf(C) { var m = liveM(C); return !(C.seen && C.seen.half) || !!m && (/^\s*45\s*\+/.test(String(m.time || '')) || /first|^1/i.test(String(m.period || '')) || /half[ _-]?time/i.test(String(m.period || ''))); }
+  function firstHalf(C) {
+    var m = liveM(C), per = String(m && m.period || '');
+    if (/^\s*45\s*\+/.test(String(m && m.time || '')) || /first|^1|half[ _-]?time|^HT$|전반/i.test(per)) return true;
+    if (!/extra|penalt|shoot|연장/i.test(per) && /second|^2|후반/i.test(per)) return false;
+    return !(C.seen && C.seen.half2);
+  }
   function behindBefore(n, ts) { return M.conc.some(function (c) { return c.ts > c.us; }); }
   // a goal the referee took back (mod-fanchat cancelGoal): forget it
   function cancel(ours, n, C) { if (!M || !C || M.id !== C.id) return; if (ours) { M.goals = M.goals.filter(function (g) { return g.n !== n; }); M.echo = M.echo.filter(function (e) { return !(e.k === 'goal' && e.n === n); }); } else M.conc = M.conc.filter(function (g) { return g.n !== n; }); }
@@ -103,14 +108,17 @@
       if (g.kind === 'eq' && V.tc) F.push(['eq', '{tc}분 실점 {nc}분 만에 갚았다', '{nc}분 만에 다시 원점', '실점하고 {nc}분 만에 동점', '{nc}분 만에 따라붙었다', '{tc}분 실점은 이제 없던 일', '동점골이 이렇게 빨리 나오네']);
       if (g.kind === 'open') F.push(['open', '{t}분 선제골 크다', '먼저 넣으니까 마음 편하다', '{o} 상대로 먼저 넣었다', '{t}분에 먼저 웃는다', '선제골 넣은 날은 느낌이 좋다', '{o}전 첫 골은 우리 거']);
       if (g.kind === 'more') F.push(['more', '{d}골 차 이제 숨 쉰다', '{t}분에 쐐기 박았다', '{d}골 차면 편하게 본다', '{d}골 차 어깨 펴고 본다', '{t}분 이 골로 한숨 돌렸다', '{o} 상대로 {d}골 차 기분 좋다']);
-      if (g.kind === 'back') F.push(['back', '한 골 따라갔다 {left}분 남음', '아직 {left}분 있다 하나 더', '{t}분 만회골 분위기 온다', '{t}분 추격골 이제 시작이다', '한 골 넣으니까 경기장 공기가 다르다', '따라가는 골 나왔다 포기 없다']);
+      if (g.kind === 'back') F.push(['back', '한 골 따라갔다 {left}분 남음', '아직 {left}분 있다 하나 더', '{t}분 만회골 분위기 온다', '{t}분 추격골 이제 시작이다', '한 골 넣으니까 나도 힘이 난다', '따라가는 골 나왔다 포기 없다']);
       if (g.kind === 'lead' && V.tc) F.push(['lead', '{tc}분에 따라잡혔는데 다시 앞선다', '다시 리드 잡았다', '{tc}분 동점은 잠깐이었다', '다시 앞서 간다 이 맛이다', '리드 되찾았다 {t}분']);
       // fcmore-v1: more moments, all from the minute, the score and the goals already noted
       if (V.g && g.cnt === 3) F.push(['hat', '{g} 해트트릭이다', '{g} 오늘 세 골 실화냐', '{g} 공 챙겨 가라 오늘', '세 번째도 {g} 미쳤다']);
       var pg0 = M.goals.filter(function (q) { return q.n < g0.n; }).pop(); if (pg0 && g.t - pg0.t <= 6 && g.t > pg0.t) { V.q = g.t - pg0.t; F.push(['quick', '{q}분 만에 또 넣었다', '연속 골이다 정신없다', '숨 돌릴 틈도 없이 또 골', '{q}분 사이 두 골 뭐냐']); }
       if (g.kind === 'open' && g.t <= 8) F.push(['gearly', '{t}분 만에 넣었다 자리 앉기도 전에', '시작하자마자 골이다', '{t}분 골 늦게 온 사람 못 봤겠다', '초반부터 터진다 오늘']);
       if (g.t >= 41 && g.t <= 45) F.push(['gb4', '하프타임 직전 골 제일 좋다', '전반 끝나기 전에 넣었다', '{t}분 골 들고 쉬러 간다']);
-      if (g.t >= 46 && g.t <= 50) F.push(['gaht', '후반 시작하자마자 골', '후반 {t}분 만에 터졌다', '하프타임에 뭘 먹었길래']);
+      if (g.t >= 46 && g.t <= 50 && !firstHalf(C)) {
+        V.ht = g.t - 45;
+        F.push(['gaht', '후반 시작하자마자 골', '쉬는 시간에 잠깐 나갔으면 놓칠 뻔', '후반 {ht}분 만에 터졌다', '하프타임에 뭘 먹었길래']);
+      }
       if (g.t >= 85 && V.d === 1) F.push(['glate', '{t}분 극장골이다', '이 시간에 골이라니 소름', '{t}분 골 목 다 쉬었다', '막판에 이런 골 반칙이다', '{t}분 이래서 끝까지 본다']);
       if (V.d >= 3) F.push(['rout', '{d}골 차 오늘 잔칫날이다', '{o} 상대로 {d}골 차 꿈이냐', '골 잔치다 계속 가자', '오늘 하이라이트 길겠다']);
       if (V.g && g.cnt === 2) F.push(['multi', '{g} 오늘만 두 골', '{g} 멀티골 ㄷㄷ', '{g|이} 또 넣었다 오늘 두 번째', '{g} 두 번째 골 오늘 날이다', '{g} 한 경기 두 골 실화냐', '{g} 오늘 골문이 크게 보이나 봐']);
@@ -120,7 +128,7 @@
       if (V.g && g.type === 'head') F.push(['type', '{g} 머리로 넣었다', '{g} 헤더 타이밍 봐라', '{g} 높이가 다르다', '헤더 골은 언제 봐도 시원하다', '{g} 머리에 정확히 맞았다']);
       if (V.g && g.type === 'free') F.push(['type', '{g} 프리킥 그대로 꽂았다', '프리킥을 저렇게 차네', '{g} 프리킥 궤적 봤냐', '프리킥 골 오랜만에 본다', '{g} 킥 감각 살아 있다']);
       if (V.g && g.type === 'long') F.push(['type', '{g} 중거리 미쳤다', '저 거리에서 저게 들어가네', '{g} 저걸 때릴 생각을 하네', '중거리 골은 반칙이다 너무 멋있다', '{g} 슛 소리 여기까지 들린다']);
-      if (V.g && g.type === 'pkGoal') F.push(['type', '{g} PK 침착했다', 'PK인데 내가 더 떨림', '{g} PK 찰 때 숨 참았다', 'PK 넣는 것도 실력이다', '{g} 표정 하나 안 변하네']);
+      if (V.g && g.type === 'pkGoal') F.push(['type', '{g} PK 침착했다', 'PK인데 내가 더 떨림', '{g} PK 찰 때 숨 참았다', 'PK 넣는 것도 실력이다', '{g} 믿고 봤다']);
       if (V.g && g.sub) F.push(['sub', '교체로 들어온 {g|이} 해냈다', '{g} 넣으려고 들어왔네', '교체 카드가 골이 됐다', '{g} 들어오자마자 보여 준다', '벤치에서 나온 골 더 짜릿하다', '{g} 몸 풀 때부터 느낌 왔다']);
       if (V.g && g.full) { var k = streak(C, g.full); V.k = k + 1; if (k >= 1 && g.cnt === 1) F.push(['streak', '{g} {k}경기 연속 골', '{g} 요즘 매 경기 넣는다', '{g} {k}경기째 골 맛 본다', '{g} 연속 골 안 끊긴다', '{g} {k}경기째 넣는 중 무섭다', '{g} 골 감 식을 줄 모른다']); }
       if (V.g && g.sea >= 3 && g.cnt === 1 && s.gsOK) F.push(['sea', '{g} 시즌 {sea}호', '{g} 벌써 시즌 {sea}골째', '{g} {sea}호 골 축하한다', '{g} 시즌 {sea}골 쌓인다', '{sea}번째 골도 {g}답다']);
@@ -129,7 +137,7 @@
       if (s.livePos && lg(C) && mn >= 20) { V.pos = s.livePos; F.push(['pos', '이대로 끝나면 {pos}위', '지금 이대로면 {pos}위다', '{pos}위 자리 보인다', '이 골로 {pos}위까지 올라간다']); }
       if (g.og) F.push(cp(5, ['ogus', '상대 자책골이다 고맙게 받자', '저쪽이 넣어 줬네 ㅋㅋ', '자책골도 똑같은 한 골', '우리가 몰아붙이니까 나온 거다', '{t}분 자책골 잘 받았다', '운도 우리 편이다 오늘', '{o} 수비가 급했다', '들어갔으면 됐다 누가 넣든']));   // og-side-v1
       if (V.g) F.push(cp(3, ['gname', '{g} 해줄 줄 알았다', '{g} 골 감 살아 있네', '{t}분 {g} 골 저장', '역시 {g} 이럴 때 넣는다', '{g} 오늘 뭔가 할 줄 알았다', '{g} 이름 크게 불러 줘라', '{g} 세리머니 다시 보여 줘', '{t}분은 {g}의 시간']));
-      F.push(cp(2, ['gopp', '{o} 골문 드디어 열었다', '{o} 수비 무너뜨렸다', '{o} 상대로 {t}분에 넣었다', '{t}분 이 골 오래 기억한다', '{o} 팬들 조용해졌겠다']));
+      F.push(cp(2, ['gopp', '{o} 골문 드디어 열었다', '{o} 수비 무너뜨렸다', '{o} 상대로 {t}분에 넣었다', '{t}분 이 골 오래 기억한다', '{o}전 골 장면 다시 보자']));
       var gl = choose(C, F, V, 6); if (gl) g0.sn = (g0.sn || 0) + 1; return gl;
     }
     if (sit === 'conc') {
@@ -141,7 +149,7 @@
       if (pc0 && c0.t - pc0.t <= 6 && c0.t > pc0.t) F.push(['cquick', '연달아 실점 잠깐 숨 고르자', '몇 분 사이 두 골은 아프다', '정신 차리고 다시 가자']);
       if (c0.t <= 8 && c0.ts === 1) F.push(['cearly', '{t}분 실점 아직 시간 많다', '시작하자마자 한 방 맞았다', '초반 실점 괜찮다 이제 시작']);
       if (c0.t >= 41 && c0.t <= 45) F.push(['cb4', '하프타임 직전 실점 아쉽다', '전반 끝나기 전에 이건 아깝다', '쉬는 시간에 털고 나오자']);
-      if (c0.t >= 46 && c0.t <= 50) F.push(['caht', '후반 시작하자마자 실점이라니', '후반 초반에 한 방 맞았다', '후반 아직 길다 괜찮다']);
+      if (c0.t >= 46 && c0.t <= 50 && !firstHalf(C)) F.push(['caht', '후반 시작하자마자 실점이라니', '후반 초반에 한 방 맞았다', '후반 아직 길다 괜찮다']);
       if (c0.t >= 85 && c0.ts >= c0.us) F.push(['clate', '{t}분에 이건 너무 아프다', '막판 실점 할 말이 없다', '이 시간 실점 가슴 아프다', '끝까지 응원한다 그래도']);
       if (dU < 0 && mn <= 80) F.push(['time', '{left}분이면 충분히 따라간다', '아직 {left}분 남았다 고개 들자', '{left}분 남았다 아직 모른다', '{left}분이면 두 골도 넣는다', '남은 {left}분 믿고 본다']);
       if (c0.us === c0.ts) F.push(cp(2, ['cdraw', '다시 원점 {left}분 남았다', '{t}분에 동점 됐다 아직 괜찮다', '동점이면 다시 하면 된다', '동점 됐다 여기서부터 다시', '{t}분 동점 허용 아쉽지만 괜찮다']));
@@ -160,7 +168,7 @@
     if (sit === 'bigT') {
       if (!rep && i < 1) return null; if (!chance(0.75)) return null; var nt = M.bigT.length, p3 = prevBig(mn, M.bigT), kp = gk(C); V.tt = p3; V.gk = kp;
       if (nt >= 2 && p3 && mn - p3 <= 12) { V.n = mn - p3; F.push(['wave', '{n}분 사이 두 번째 위기', '{tt}분에 이어 또 흔들린다', '연달아 위험하다 정신 차리자', '{tt}분도 지금도 가슴 철렁']); }
-      if (kp) F.push(['gk', '{gk} 없었으면 벌써 먹었다', '{gk} 오늘 몇 개째 막는 거냐', '{gk} 덕에 산다 오늘', '{gk} 손끝이 살렸다', '{gk} 오늘 벽이다', '{gk} 이름 한 번 외치자']);
+      if (kp) F.push(['gk', '{gk} 없었으면 벌써 먹었다', '{gk} 오늘 몇 개째 막는 거냐', '{gk} 덕에 산다 오늘', '{gk} 한 번 더 외쳐 보자', '{gk} 오늘 벽이다', '{gk} 이름 한 번 외치자']);
       if (dU === 1) F.push(['hold', '한 골 차라 심장 떨어지는 줄', '이 한 골 꼭 지키자', '한 골 차에 이런 장면은 반칙이다', '리드 날아가는 줄 알았다']);
       F.push(cp(2, ['topp', '{o} 이번 건 진짜 위험했다', '{mn}분 가슴 쓸어내렸다', '{mn}분 장면 심장 철렁했어', '{o} 이런 거 한 번씩 무섭다', '{mn}분 그건 들어간 줄 알았다']));
       return choose(C, F, V, 5);
@@ -171,7 +179,15 @@
       if (V.age && V.age <= 19) F.push(['sage', '{p} {age}살 기회 왔다', '{age}살 {p} 보여 줘라', '{age}살 {p} 떨지 말고 해라', '{p} 오늘 이름 알리자']);
       if (mn < 55 && mn > 5 && !s.paused) F.push(['early', '{mn}분 교체면 빠르네', '교체를 {mn}분에 쓴다', '{mn}분에 벌써 교체 카드', '이른 교체다 {mn}분']);
       if (mn >= 78 && dU > 0) F.push(['lock', '{p} 넣고 잠그러 가나', '{p} 남은 시간 잘 지켜 줘', '{p} 들어와서 뒤를 채운다', '{p} 남은 시간 든든하게']);
-      if (mn >= 70 && dU < 0) F.push(['card', '{p} 마지막 카드다', '{p} 들어가서 뭐라도 해 줘', '{p} 오늘 마지막 교체다', '{p}까지 나왔다 이제 끝까지 간다']);
+      if (mn >= 70 && dU < 0) {
+        var card = ['card', '{p} 이름 보니까 또 기대하게 되네', '{p} 들어가서 뭐라도 해 줘', '{p} 나왔다 같이 힘내자'];
+        var match = liveM(C);
+        // Only FM's own remaining count, with exactly one identified arrival in this minute.
+        if (match && match.qsSubs === 0 && pm && +pm.on === mn && pm.off == null && !pm.red && !pm.gone &&
+            men.filter(function (p) { return p && (+p.on === mn || last(p.name) === x.p); }).length === 1)
+          card.push('{p} 마지막 카드다', '{p} 오늘 마지막 교체다');
+        F.push(card);
+      }
       if (mn >= 70 && dU === 0) F.push(['card', '{p} 한 방만 부탁한다', '{p} 들어가서 결판 내자', '{p} 들어왔다 분위기 바꾸자', '{p} 발끝에 걸어 본다']);
       return choose(C, F, V, 3);
     }
@@ -183,13 +199,13 @@
     }
     if (sit === 'half') {
       if (i < 1 || !chance(0.75)) return null; var hg = lastGoal(), hc = M.conc[M.conc.length - 1]; V.n = M.bigU.length; V.us = s.us || 0;
-      if (hg) { var h1 = who(C, hg); V.g = h1.who || ''; V.t = hg.t; if (V.g && M.goals.length === 1) F.push(['hgoal', '전반은 {g} 골이 다 했다', '{t}분 {g} 골로 앞선 전반', '전반 하이라이트는 {t}분 {g}', '{g} 골 덕에 편한 하프타임']); }
+      if (hg) { var h1 = who(C, hg); V.g = h1.who || ''; V.t = hg.t; if (V.g && V.us === 1 && M.goals.length === 1) F.push(['hgoal', '전반은 {g} 골이 다 했다', dU > 0 ? '{t}분 {g} 골로 앞선 전반' : '{t}분 {g} 골이 기억난다', '전반 하이라이트는 {t}분 {g}', dU > 0 ? '{g} 골 덕에 편한 하프타임' : '{g} 후반에도 한 번 더']); }
       if (hc && dU < 0) { V.tc = hc.t; add(F, 'c' + hc.t, ['hconc', '{tc}분 실점만 아니었으면', '{tc}분 그 장면만 빼면 괜찮았다', '전반 옥에 티는 {tc}분', '{tc}분 빼고는 할 만했다']); }
-      if (!M.goals.length && !M.conc.length && M.bigU.length + M.bigT.length <= 1) F.push(['hquiet', '전반은 탐색전이었다', '전반은 서로 조심만 했네', '전반은 간만 봤다', '전반은 조용히 지나갔다', '후반에 진짜가 나온다']);
-      if (M.bigU.length >= 2 && !M.goals.length) F.push(['hbig', '큰 찬스 {n}번에 0골은 아쉽다', '전반에 넣을 건 넣었어야', '찬스 {n}번이 계속 눈에 밟힌다', '전반에 하나만 들어갔어도']);
+      if (!s.us && !s.ts && !M.goals.length && !M.conc.length && M.bigU.length + M.bigT.length <= 1) F.push(['hquiet', '전반은 탐색전이었다', '전반은 서로 조심만 했네', '전반은 간만 봤다', '전반은 조용히 지나갔다', '후반에 진짜가 나온다']);
+      if (M.bigU.length >= 2 && !s.us && !M.goals.length) F.push(['hbig', '큰 찬스 {n}번에 0골은 아쉽다', '전반에 넣을 건 넣었어야', '찬스 {n}번이 계속 눈에 밟힌다', '전반에 하나만 들어갔어도']);
       var kh = gk(C); if (kh && M.bigT.length >= 2) { V.gk = kh; F.push(['hgk', '전반은 {gk|이} 지켰다', '내 전반 최고는 {gk}', '{gk} 덕에 무사히 전반 끝', '전반 박수는 {gk}에게']); }
       var hb = onPitch(C).sort(function (a, b) { return b.rating - a.rating; })[0]; if (hb && hb.rating >= 7.2) { V.p = last(hb.name); F.push(cp(2, ['hbest', '전반은 {p|이} 제일 좋았다', '{p} 전반 내내 잘 보였다', '후반에도 {p} 믿는다', '내 전반 MVP는 {p}', '전반 내 눈엔 {p}만 보였다', '{p} 전반 몸이 가볍더라', '{p} 후반에도 이대로만'])); }
-      F.push(cp(2, dU > 0 ? ['hsc', '{o} 상대로 앞선 채 전반 끝', '이대로 후반 45분만 가자', '전반은 우리가 가져왔다', '앞서서 쉬는 하프타임 좋다', '전반 스코어 마음에 든다', '후반도 이 분위기로 가자'] : dU < 0 ? ['hsc', '후반 45분이면 충분하다', '{o} 후반엔 잡는다', '한 골이면 다시 원점이다', '전반은 잊고 후반 보자', '후반에 분위기 바꾸자', '아직 절반 남았다 괜찮다'] : ['hsc', '후반 45분에 갈린다', '{o}전 후반이 진짜다', '동점으로 후반 간다', '전반은 팽팽했다', '후반 첫 골이 다 정한다', '하프타임 물 마시고 다시 집중']));
+      F.push(cp(2, dU > 0 ? ['hsc', '{o} 상대로 앞선 채 전반 끝', '이대로 후반 45분만 가자', '전반은 우리가 가져왔다', '앞서서 쉬는 하프타임 좋다', '전반 스코어 마음에 든다', '후반도 이 분위기로 가자'] : dU < 0 ? ['hsc', dU === -1 ? '한 골이면 다시 원점이다' : '후반엔 한 골부터 따라가자', '{o} 후반엔 꼭 잡자', '후반 첫 골만 우리 거였으면', '전반은 잊고 후반 보자', '후반에 분위기 바꾸자', '아직 절반 남았다 괜찮다'] : ['hsc', '후반에 승부 보자', '{o}전 후반이 진짜다', '동점으로 후반 간다', '전반 끝 점수는 똑같네', '후반 첫 골 누구 거일까', '하프타임 물 마시고 다시 집중']));
       return choose(C, F, V, 5);
     }
     if (sit === 'half2') {
@@ -252,8 +268,8 @@
       var e = M.echo.filter(function (q) { return mn >= q.due && mn - q.due <= 12; })[0];
       if (e && chance(0.5)) { M.echo = M.echo.filter(function (q) { return q !== e; });
         if (e.k === 'goal') { var eg = M.goals.filter(function (g) { return g.n === e.n; })[0]; if (!eg) return null; var e1 = who(C, eg); V.t = eg.t; V.g = e1.who || ''; V.a = e1.ast && e1.ast !== e1.who ? e1.ast : ''; V.n = mn - eg.t;
-          if (eg.osh != null && s.oshOK && s.osh === eg.osh && dU > 0) F.push(['e-shut', '{o} {t}분 뒤로 슛이 없네', '{t}분 골 뒤로 {o} 조용하다', '{t}분 골 뒤로 {o} 잠잠하다', '{o} 골 먹고 기가 죽었다']);
-          if (V.g) F.push(['e-goal', '아까 {g} 골 아직도 여운 있다', '{t}분 {g} 골 다시 보고 싶다', '{g} 골 장면 계속 생각남', '{g} 골 머릿속에서 계속 돈다', '{t}분 {g} 골 또 보고 싶다', '{g} 골 생각에 아직 웃는 중']);
+          if (eg.osh != null && s.oshOK && s.osh === eg.osh && dU > 0) F.push(['e-shut', '{o} {t}분 뒤로 슛이 없네', '{t}분 골 뒤로 {o} 조용하다', '{t}분 골 뒤로 {o} 잠잠하다', '아까 그 골 뒤로 상대 슛은 없네']);
+          if (V.g) F.push(['e-goal', '아까 {g} 골 아직도 여운 있다', '{t}분 {g} 골 다시 보고 싶다', '{g} 골 장면 계속 생각남', '다음 골도 {g} 거였으면', '오늘 날짜 옆에 {g} 골이라고 써 둠', '{g} 골 생각에 아직 웃는 중']);
           if (V.a) F.push(['e-ast', '아까 {a} 패스 다시 봐도 좋다', '{a} 그 패스 계속 생각남', '{a} 패스 아직 눈에 선하다', '{a} 그 패스 오늘의 장면']);
           if (dU === 1) F.push(['e-hold', '{t}분 골 {n}분째 지키는 중', '{t}분에 넣고 {n}분 버텼다', '{t}분 골 아직 살아 있다', '{n}분째 리드 지킨다 좋다']);
           return choose(C, F, V, 4); }
@@ -273,7 +289,7 @@
       if (dU === 1 && mn < 55) F.push(cp(2, ['i-w1a', '한 골로는 아직 모른다', '{o} 상대로 한 골 더 가자', '앞서니까 보기 편하다', '한 골 차 방심은 없다', '이 리드 소중하게 보자']));
       if (dU >= 2) F.push(cp(3, ['i-w2', '{d}골 차라 편하게 본다', '{o} 상대로 {d}골 차 실화냐', '{us}대{ts} 스코어 보기 좋다', '오늘은 걱정 없이 본다', '{d}골 차 이 맛에 본다']));
       if (dU === 0 && s.us > 0) F.push(cp(3, ['i-d1', '{us}대{us} 다음 골이 진짜다', '{o}전 다음 골이 갈린다', '동점인데 분위기는 모르겠다', '다음 골 우리가 넣자 제발', '팽팽하다 숨 막힌다', '동점이라 더 재밌다', '다음 골 넣는 쪽이 웃는다', '{o|과} 한 치 양보 없다']));
-      if (dU === 0 && !s.us && mn >= 25) F.push(cp(3, ['i-d0', '{mn}분째 0대0 누가 먼저 넣냐', '{o} 골문 언제 열리냐', '{mn}분인데 아직 0대0', '한 골이면 끝날 경기 같다', '0대0인데 눈을 못 떼겠다']));
+      if (dU === 0 && !s.us && mn >= 25) F.push(cp(3, ['i-d0', '{mn}분째 0대0 누가 먼저 넣냐', '{o} 골문 언제 열리냐', '{mn}분인데 아직 0대0', '첫 골 나올 때까지 못 일어나겠다', '0대0인데 눈을 못 떼겠다']));
       if (dU === -1) F.push(cp(3, ['i-l1', '한 골이면 원점이다', '{left}분 남았다 한 골만', '{o} 상대로 이대로 못 끝낸다', '한 골 차는 금방이다', '아직 {left}분 있다 믿는다']));
       if (dU <= -2) F.push(cp(2, ['i-l2', '한 골부터 넣고 보자', '{left}분 끝까지 본다 나는', '하나만 넣으면 분위기 온다', '하나 넣으면 달라진다 믿는다', '끝날 때까지 응원한다']));
       // the men who stand out today (no numbers: the 정보판 shows those)
@@ -287,7 +303,7 @@
       if (M.bigU.length >= 2 && dU <= 0) { V.nb = M.bigU.length; F.push(cp(2, ['i-nb', '찬스 {nb}번인데 한 골이 안 난다', '찬스는 오는데 마무리가 아쉽다', '{nb}번 두드렸다 곧 열린다', '{nb}번 문 두드렸다 열려라', '찬스 {nb}번 이제 들어갈 때 됐다'])); }
       if (M.bigT.length >= 2 && !M.conc.length) { V.nt = M.bigT.length; F.push(cp(2, ['i-nt', '위기 {nt}번 다 넘겼다', '{nt}번 넘겼으니 이제 우리 차례', '{nt}번 막았다 수비 박수', '위기 {nt}번 넘기고 웃는다'])); }
       if (!s.ts && mn >= 55) F.push(cp(2, ['i-cs', '{mn}분째 무실점 이대로 가자', '오늘 수비 한 번도 안 뚫렸다', '무실점으로 끝내 보자', '{o} 아직 골이 없다 좋다']));
-      if (dU > 0 && mn >= 30) F.push(cp(2, ['i-of', '{o} 팬들 조용해졌다', '{o} 급해지는 게 보인다', '{o} 이제 올라올 수밖에 없다', '{o} 쪽 응원 소리 작아졌다', '{o} 표정 굳었다']));
+      if (dU > 0 && mn >= 30) F.push(cp(2, ['i-of', '앞서는데 왜 내가 더 조용해지냐', '{o}전 이대로 갔으면 좋겠다', '이기고 있어도 손에 힘 들어감', '앞서니까 자꾸 시계 보게 돼', '여기서 한 골 더 보고 싶다']));
       if (M.conc.length && dU < 0) { var rc = M.conc[M.conc.length - 1]; if (mn - rc.t >= 6) { V.tc = rc.t; add(F, 'c' + rc.t, ['i-conc', '{tc}분 전까지는 좋았는데', '{tc}분 그 장면만 아니었으면', '{tc}분만 아니었으면 웃고 있다', '{tc}분이 자꾸 걸린다']); } }
       if (s.livePos && lg(C) && mn >= 30) { V.pos = s.livePos; F.push(['i-pos', '이대로 끝나면 {pos}위', '지금 이대로면 {pos}위다', '{pos}위 자리 보인다', '이 골로 {pos}위까지 올라간다']); }
       // the clock

@@ -65,7 +65,7 @@ namespace SeasonReview
 
         /// <summary>One thing that lies on the plate and may move. X/Y/W/H in board units; At = seconds after the card appeared.</summary>
         internal enum Look : byte { Ours, Theirs, Ball, Face, OurCrest, TheirCrest, Bar, Plain, Man, Club, Booking, Dot, Reel, Dial, Back, Badge, Glint, Fade, Tip, Rise }
-        internal enum Move : byte { Up, Down, Pop, None, Right, Left, Glide }
+        internal enum Move : byte { Up, Down, Pop, None, Right, Left, Glide, Uncover }
         /// <summary>Face = the player (Face, Man) or the club (Club); Ink = colour of a Plain box, of the ring of a photo, of a club without a badge.</summary>
         internal struct Part { internal string Id, Face; internal Look Look; internal Move Move; internal int Ink; internal float X, Y, W, H, At, For, Edge, Dx, Dy; internal int From, Fill; internal string Shirt; }
         /* Back: the bar the other way round, for one that grows to the left. Fill: colour inside a Dot plus one, 0 = white. Reel: one digit of a large figure behind a window, H = the window, Face = the digit, From = the digit it rolls
@@ -73,7 +73,7 @@ namespace SeasonReview
            Badge: a count (Face) on a white round; Glint: a light; Fade: a bar from Fill to Ink; Tip: the point of an arrow; Rise: by how much a figure went up (Face). Glide: comes from Dx/Dy to its place. Shirt: number a Man without a photo wears, on Fill. */
 
 
-        internal static float Pose(in Part p, float t) => p.Move == Move.None ? 1f : p.Move == Move.Pop ? Back((t - p.At) / p.For) : Out((t - p.At) / p.For);
+        internal static float Pose(in Part p, float t) => p.Move == Move.None ? 1f : p.Move == Move.Pop ? Back((t - p.At) / p.For) : p.Move == Move.Uncover ? 1f - Out((t - p.At) / p.For) : Out((t - p.At) / p.For);
 
         internal static Picture Blank(float scale, Tone tone) => Plate(scale, tone).Done();
         /// <summary>The plate every card starts from, with rounded corners.</summary>

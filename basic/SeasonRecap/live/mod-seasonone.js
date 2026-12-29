@@ -13,10 +13,15 @@
       const sq = L, done = final(S), when = done ? '시즌' : '지금까지', by = k => sq.filter(q => +q[k] > 0).sort((a, b) => b[k] - a[k]), rk = (k, q = p) => { const A = by(k).filter(x => k !== 'rating' || x.apps >= 5); return A.includes(q) ? 1 + A.filter(x => +x[k] > +q[k]).length : 0; };
       const X = D.read(S, true), V = D.versus(S, p, X.base), xg = V?.raw?.xg, dif = ok(xg) && p.goals > 2 ? p.goals - xg : 0, goals = sum(sq, q => q.goals), helps = sum(sq, q => q.assists), full = Math.max(...sq.map(q => +q.minutes || 0)), st = S.status || {}, n = (st.won || 0) + (st.drawn || 0) + (st.lost || 0);
       const r = D.role(p), fit = V ? V.L.filter(m => /ST|W|AM/.test(r) ? m.g < 2 || m.k === 'hdc' : /CB|FB/.test(r) ? m.g > 0 && (r === 'FB' || !/xa|cc/.test(m.k)) : 1) : [], B = (fit.length > 3 ? fit : V?.L || []).slice().sort((a, b) => b.p - a.p), bars = B.length > 5 ? B.slice(0, 4).concat(B[B.length - 1]) : B, best = B[0], came = ((S.market || {}).arrivals || []).find(a => a && same(a.player, p.name)), at = h => h ? '팀 ' + h + '위' : '';
+      const standing = k => {
+        const n = rk(k), joint = n === 1 && sq.some(q => q !== p && +q[k] === +p[k]);
+        return { n, joint, label: joint ? '팀 공동 1위' : at(n), note: joint ? '팀 공동 1위예요.' : n === 1 ? '팀에서 가장 많아요.' : '팀에서 ' + n + '번째로 많아요.' };
+      };
+      const scorer = standing('goals'), helper = standing('assists');
       const prize = (S.awards || []).concat(S.clubAwards || []).filter((x, k, Z) => x && x.name && same(x.winner, p.name) && Z.findIndex(y => y && y.name === x.name && y.detail === x.detail && same(y.winner, x.winner)) === k);
       const title = dif >= 1.5 ? '기대보다 ' + dif.toFixed(1) + '골 더 넣은 ' + (done ? '시즌' : '선수')
-        : p.goals > 4 && rk('goals') === 1 ? '팀에서 가장 많이 넣은 선수'
-        : p.assists > 3 && rk('assists') === 1 ? '골을 가장 많이 만들어 준 선수'
+        : p.goals > 4 && scorer.n === 1 ? scorer.joint ? '팀 득점 공동 1위' : '팀에서 가장 많이 넣은 선수'
+        : p.assists > 3 && helper.n === 1 ? helper.joint ? '팀 도움 공동 1위' : '골을 가장 많이 만들어 준 선수'
         : p.age > 0 && p.age <= 20 && p.apps >= 15 ? p.age + '세에 ' + p.apps + '경기를 뛴 선수'
         : p.apps >= 10 && rk('rating') === 1 ? '평점이 팀에서 가장 높은 선수'
         : p.minutes > 900 && rk('minutes') === 1 ? '팀에서 가장 오래 뛴 선수'
@@ -24,12 +29,12 @@
         : came && p.apps >= 10 ? '첫 시즌부터 ' + p.apps + '경기에 나온 새 얼굴'
         : p.age >= 33 && p.apps >= 15 ? p.age + '세에도 ' + p.apps + '경기를 뛴 선수'
         : p.goals > 2 ? p.goals + '골을 보탠 선수' : p.minutes >= full * .6 ? '꾸준히 자리를 지킨 선수' : p.apps + '경기에서 힘을 보탠 선수';
-      const nums = (p.keeper ? [[N(p.apps), '경기', p.starts > 0 ? '선발 ' + Math.min(p.starts, p.apps) + '번' : '']] : [[N(p.goals || 0), '골', p.goals ? at(rk('goals')) : ''], [N(p.assists || 0), '도움', p.assists ? at(rk('assists')) : '']]).concat([[p.rating > 0 ? N(+p.rating, '', 2) : '–', '평점', at(rk('rating'))]], p.keeper ? [[N(p.minutes || 0), '분', at(rk('minutes'))]] : [[N(p.apps), '경기', N(p.minutes || 0) + '분']]);
+      const nums = (p.keeper ? [[N(p.apps), '경기', p.starts > 0 ? '선발 ' + Math.min(p.starts, p.apps) + '번' : '']] : [[N(p.goals || 0), '골', p.goals ? scorer.label : ''], [N(p.assists || 0), '도움', p.assists ? helper.label : '']]).concat([[p.rating > 0 ? N(+p.rating, '', 2) : '–', '평점', at(rk('rating'))]], p.keeper ? [[N(p.minutes || 0), '분', at(rk('minutes'))]] : [[N(p.apps), '경기', N(p.minutes || 0) + '분']]);
       const share = goals ? p.goals / goals : 0, k = share ? Math.round(1 / share) : 0, cards = [];
       if (prize.length) cards.push(['받은 상 ' + cnt(prize.length) + ' 개', prize.slice(0, 3).map(x => x.name + (x.detail ? ', ' + String(x.detail).split(' · ').pop() : ''))]);
       if (p.keeper && n && p.minutes >= n * 70) cards.push(['골문 앞 기록', ['팀은 리그 ' + n + '경기에서 ' + (st.goalsAgainst || 0) + '골을 내줬어요.', ...(S.records?.cleanSheets > 0 ? ['무실점 경기는 모든 대회에서 ' + S.records.cleanSheets + '번이에요.'] : [])]]);
-      if (p.goals > 1 && k > 1 && k < 11) cards.push(['팀 골의 ' + cnt(k) + ' 골 중 한 골', [goals + '골 가운데 ' + p.goals + '골을 넣었어요.', rk('goals') === 1 ? '팀에서 가장 많아요.' : '팀에서 ' + rk('goals') + '번째로 많아요.']]);
-      if (p.assists > 1 && helps) cards.push(['만들어 준 골 ' + p.assists + '개', ['팀 도움 ' + helps + '개 가운데 ' + Math.round(100 * p.assists / helps) + '%예요.', rk('assists') === 1 ? '팀에서 가장 많아요.' : '팀에서 ' + rk('assists') + '번째로 많아요.']]);
+      if (p.goals > 1 && k > 1 && k < 11) cards.push(['팀 골의 ' + cnt(k) + ' 골 중 한 골', [goals + '골 가운데 ' + p.goals + '골을 넣었어요.', scorer.note]]);
+      if (p.assists > 1 && helps) cards.push(['만들어 준 골 ' + p.assists + '개', ['팀 도움 ' + helps + '개 가운데 ' + Math.round(100 * p.assists / helps) + '%예요.', helper.note]]);
       if (came) cards.push(['올해 온 선수', [(came.club ? came.club + '에서 ' : '') + (came.loan ? '임대로' : came.fee ? came.fee + '에' : '이적료 없이') + ' 왔어요.']]);
       if (p.minutes > 0 && full) cards.push(['뛴 시간 ' + N(p.minutes) + '분', ['팀에서 ' + rk('minutes') + '번째로 오래 뛰었어요.', ...(p.apps > 4 ? ['한 경기에 평균 ' + Math.round(p.minutes / p.apps) + '분이에요.'] : [])]]);
       const m = p.contract ? H.months(S, p.contract) : null; if (m != null && m >= 0 && m <= 13) cards.push(['계약이 곧 끝나요', [(m < 1 ? '이번 달' : Math.round(m) + '개월 뒤') + '까지예요.']]);

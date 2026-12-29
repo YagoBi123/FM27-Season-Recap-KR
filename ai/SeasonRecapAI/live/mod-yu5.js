@@ -229,7 +229,7 @@ const date = day(g.date), opp = clean(g.opp);
     const numbers = refs.concat(...list.map(r => r.line.filter(Number.isFinite)));
     const low = Math.min(...numbers) - .15, high = Math.max(...numbers) + .15;
     const title = m => esc([m.date,m.opp,m.home == null ? '' : m.home ? '홈' : '원정',
-      m.gf != null && m.ga != null ? (m.home === false ? [m.ga,m.gf] : [m.gf,m.ga]).join(' – ') : ''].filter(Boolean).join(' · '));
+      m.gf != null && m.ga != null ? [m.gf,m.ga].join(' – ') : ''].filter(Boolean).join(' · '));
     const head = recent.map(m => '<div role="columnheader" title="' + title(m) + '"><div class="yu5-fo">' +
       (Y.teamLogo?.(d,m.opp,'yu5-fcrest') || '') + esc(short(m.opp)) + '</div><small>' +
       esc(m.date.slice(5,10).replace('-','.')) + (m.home == null ? '' : m.home ? ' · H' : ' · A') + '</small></div>').join('');

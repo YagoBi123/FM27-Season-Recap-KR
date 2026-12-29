@@ -793,6 +793,8 @@
     return ['선택됨'].concat(parts).join(' · ');
   }
 
+  // Same local switches as 경기 화면 설정 > 정보판과 비서.
+  var boardCards = { pair:'서로의 도움', xps:'슛 한 번당 기대 득점', last10:'최근 10분 패스와 슛' };
   function pieceExtraHtml(id, pcfg) {
     if (id === 'subcard') {
       return '<div class="ifs-row"><span>상대 교체도 보기</span>'
@@ -802,6 +804,10 @@
       return '<div class="ifs-row"><span>골 · 퇴장 띠 (6초)</span>' + segHtml('pbool', 'board.gstrip', [['1', '켜기'], ['0', '끄기']], pcfg.gstrip ? '1' : '0') + '</div>'
         + '<div class="ifs-row"><span>큰 순간만 보기</span>' + segHtml('pbool', 'board.gsq', [['1', '켜기'], ['0', '끄기']], pcfg.gsq ? '1' : '0') + '</div>'
         + '<div class="ifs-row"><span>실시간 순위표 페이지</span>' + segHtml('pbool', 'board.table', [['1', '켜기'], ['0', '끄기']], pcfg.table ? '1' : '0') + '</div>'
+        + Object.keys(boardCards).map(function (k) {
+          var on = true; try { on = localStorage.getItem('yagobi.board.card.' + k) !== 'off'; } catch (_) {}
+          return '<div class="ifs-row"><span>' + boardCards[k] + '</span>' + segHtml('boardcard', k, [['1', '켜기'], ['0', '끄기']], on ? '1' : '0') + '</div>';
+        }).join('')
         + '<div class="ifs-row"><span>페이지 넘김 시간</span>' + segHtml('pint', 'board.rot', [[4, '4초'], [8, '8초'], [12, '12초'], [20, '20초']], pcfg.rot) + '</div>';
     }
     if (id === 'pp') {
@@ -1056,6 +1062,11 @@
     var b = e.target && e.target.closest ? e.target.closest('[data-ifs]') : null;
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-ifs'), k = b.getAttribute('data-k') || '', v = b.getAttribute('data-v') || '';
+    if (act === 'boardcard' && Object.prototype.hasOwnProperty.call(boardCards, k)) {
+      var cardKey = 'yagobi.board.card.' + k;
+      try { if (v === '0') localStorage.setItem(cardKey, 'off'); else localStorage.removeItem(cardKey); } catch (_) {}
+      selected = 'board'; render(); return;
+    }
     if (act === 'panel') {
       b.dispatchEvent(new CustomEvent('sv2-goto', { bubbles: true, detail: { selector: '[data-nsig]' } }));
       return;

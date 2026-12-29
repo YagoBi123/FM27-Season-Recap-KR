@@ -54,6 +54,9 @@ namespace SeasonReview
             }
             catch (Exception) { _match = null; return -1; }
         }
+        internal int Slice => SliceNow();
+        /// <summary>Nobody else watches this match with us.</summary>
+        internal bool Alone { get { try { return _ctl != null && !_ctl.WasCollected && !_ctl.IsMultiplayerMatch; } catch (Exception) { return false; } } }
         internal bool Moving => Environment.TickCount64 - _movedAt < 1200;
         internal int Camera => _camera;   // changes with every cut to another camera
         /// <summary>+1 = we attack towards x = 105, −1 = towards 0, 0 = not known.</summary>

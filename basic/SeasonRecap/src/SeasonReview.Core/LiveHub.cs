@@ -1526,7 +1526,7 @@ namespace SeasonReview
         internal sealed class Book
         {
             public string Key;
-            // Recap-only: one current season per save in the same file. Keep the original
+            // One current season per owner in the same file. Keep the original
             // top-level Key and Months for compatibility with the dashboard.
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Owner;
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, Book> Others;
@@ -1575,8 +1575,9 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "");
-                    var owner = RecapOnly ? MonthReadPlan.SaveOf(d) : null;
+                    var owner = MonthReadPlan.SaveOf(d);
                     if (RecapOnly && (owner == null || string.IsNullOrEmpty(d.Club) || string.IsNullOrEmpty(d.Season))) return result;
+                    if (!RecapOnly) owner = "live:" + owner + "|" + d.Club;
                     string month = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
                     string stamp = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                     var now = d.Squad.Where(p => p.Name != null).GroupBy(KeyOf)
@@ -1719,8 +1720,8 @@ namespace SeasonReview
                 catch (Exception) { }
             }
             if (_book != null && _book.Key == key && _book.Owner == owner && _book.Months != null) return;
-            // Pre-upgrade / dashboard books have no save start in the key. Preserve that
-            // slot across edition changes, but do not treat it as a verified recap baseline.
+            // Keep an old dashboard entry until its exact career, club and season return.
+            // It has no save start, so never use it as a recap-only baseline.
             const string dashboard = "live";
             var others = _book?.Others;
             if (_book != null && _book.Owner != owner)
@@ -1732,6 +1733,13 @@ namespace SeasonReview
             if (others != null && others.Remove(owner ?? dashboard, out var saved) &&
                 saved?.Key == key && saved.Owner == owner && saved.Months != null)
                 _book = saved;
+            else if (!RecapOnly && others != null && others.TryGetValue(dashboard, out var legacy) &&
+                legacy?.Key == key && legacy.Owner == null && legacy.Months != null)
+            {
+                others.Remove(dashboard);
+                legacy.Owner = owner;
+                _book = legacy;
+            }
             else
                 _book = new Book { Key = key, Owner = owner };
             _book.Others = others?.Count > 0 ? others : null;

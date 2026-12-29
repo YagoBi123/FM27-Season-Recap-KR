@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -171,7 +171,7 @@ namespace SeasonReview
             {
                 case "/api/version": return "{\"version\":" + LiveHub.Version + ",\"fv\":" + LiveHub.FullVersion + (LiveHub.Flags is string flags && LiveMatch.LiveNow ? ",\"flags\":" + flags : "") + "}";
                 case "/api/live": return url.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet ? LiveHub.MatchPart : LiveHub.Json ?? "{\"version\":0}";
-                case "/api/infm": return InFmPushStore.MarkPolled();
+                case "/api/infm": if (InFmCfg.ArrangeUp || ArrangeRows.Sending) ArrangeRows.ReadPoll(url); return InFmPushStore.MarkPolled();
                 case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
                 case "/api/lab/league": return LeagueJson(url, false);
                 case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";

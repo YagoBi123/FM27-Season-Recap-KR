@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework Condition="'$(CheckTarget)'==''">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(CheckTarget)'!=''">$(CheckTarget)</TargetFramework>
+    <Ed Condition="'$(Ed)'==''">ai/SeasonRecapAI</Ed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../$(Ed)/src/SeasonReview.Core/ArrangeLayout.cs" Link="ArrangeLayout.cs" />
+  </ItemGroup>
+</Project>

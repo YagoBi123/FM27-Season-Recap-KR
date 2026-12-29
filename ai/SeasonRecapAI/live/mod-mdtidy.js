@@ -444,6 +444,7 @@
 #view-game .mdt.mta .mta-pitch::before{left:-2px}#view-game .mdt.mta .mta-pitch::after{right:-2px}
 #view-game .mdt.mta .mta-man{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:1;display:grid;justify-items:center;gap:2px}
 #view-game .mdt.mta .mta-man i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:10px;font-weight:900;line-height:1;letter-spacing:-.02em;font-style:normal;color:#17130a;background:var(--mta-us);border:2px solid #fff}
+#view-game .mdt.mta .mta-man i.absent{color:#fff;background:#972d32;font-size:11px}
 #view-game .mdt.mta .mta-man span{font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.62);padding:1px 6px;border-radius:3px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #view-game .mdt.mta .mta-out{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;font-size:var(--mt-note)}
 #view-game .mdt.mta .mta-out b{background:color-mix(in srgb,currentColor 14%,transparent);padding:2px 8px;border-radius:4px}
@@ -856,23 +857,36 @@
   }
   function lineup(d) {
     d = Y.xiNow(d);   // form-pc-v1: FM's tactics screen first, the season's most used eleven under its own name otherwise
+    const fm = d.xiSrc === 'fm', title = fm ? '선발 배치' : '시즌 최다 선발';
     const list = (Array.isArray(d.lineup) ? d.lineup : []).filter(p => p && p.name).slice(0, 11);
     const hurt = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.injured && p.name);
+    const injured = p => hurt.some(q => p.id != null && q.id != null
+      ? String(p.id) === String(q.id) : Y.cleanName(p.name) === Y.cleanName(q.name));
+    for (const i of Array.isArray(d.injuries) ? d.injuries : []) {
+      if (!i || !i.player) continue;
+      const p = {name:i.player, id:i.playerId ?? i.id};
+      if (!injured(p)) hurt.push(p);
+    }
     const out = hurt.length ? div('mta-out', node('b', 'mt-bad', '부상 ' + hurt.length + '명'),
       hurt.slice(0, 3).map(p => surname(Y.cleanName ? Y.cleanName(p.name) : p.name)).join(' · ') + (hurt.length > 3 ? ' 외 ' + (hurt.length - 3) + '명' : '')) : null;
     // form-all-v1: the one shared layout, attacking right (left of FM's tactics screen = top); this card used to flip the sides
     // and centre every man who stood alone in his line.
     const spots = Y.xiAcross(list.filter(p => fin(p.line) != null));
-    if (!spots.length) return card('', '선발 배치', '', div('mt-empty', 'FM에 등록된 선발 정보가 없어요.'), out);
+    if (!spots.length) return card('', title, '', div('mt-empty', '선발 정보가 없어요.'), out);
     const pitch = div('mta-pitch');
+    let missing = 0;
     spots.forEach(({ it: p, at, y }) => {
-      const dot = div('mta-man', node('i', '', String(p.pos || '').replace(/[^A-Za-z]/g, '').slice(0, 3) || '·'), node('span', '', surname(p.name) + (p.away ? ' (임대)' : '')));
+      const absent = p.injured || injured(p);
+      if (absent) missing++;
+      const mark = absent ? node('i', 'absent', '결장') : node('i', '', String(p.pos || '').replace(/[^A-Za-z]/g, '').slice(0, 3) || '·');
+      const dot = div('mta-man', mark, node('span', '', surname(p.name) + (p.away ? ' (임대)' : '')));
       dot.style.left = 7 + 86 * at + '%';
       dot.style.top = y + '%';
-      dot.title = [p.pos, p.name].filter(Boolean).join(' ');
+      dot.title = [p.pos, p.name, absent && '부상 결장'].filter(Boolean).join(' ');
       pitch.append(dot);
     });
-    const panel = card('', '선발 배치', d.xiSay, pitch, out);
+    const panel = card('', title, fm && d.xiSay, pitch, out);
+    if (missing) one(panel, '.mt-title b').after(node('span', 'mt-bad', '결장 ' + missing + '명'));
     if (d.formation) one(panel, '.mt-title').insertBefore(node('em', 'mta-tag', Y.formNow(d)), one(panel, '.mt-title small'));
     return panel;
   }

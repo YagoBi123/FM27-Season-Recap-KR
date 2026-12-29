@@ -47,7 +47,9 @@
       c.hi = V ? Math.min(...V) : null; c.lo = V ? Math.max(...V) : null; c.hiAt = V ? V.indexOf(c.hi) : 0; c.loAt = V ? V.indexOf(c.lo) : 0; c.when = i => R[i]?.d ? mon(R[i].d) + '월' : i + 1 + '라운드';
       c.vs = gap == null ? '' : gap ? '예상보다 ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상한 순위 그대로'; c.tag = gap == null ? '' : gap ? '예상 ' + pred + '위, ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상 순위 그대로';
       c.fate = H.fate ? H.fate(S) : null; c.trip = !V || c.hi === c.lo ? '' : c.loAt < c.hiAt ? c.lo + '위에서 ' + c.hi + '위까지' : c.hi + '위에서 ' + c.lo + '위까지'; c.road = !V ? '' : done ? '마지막은 ' + me.pos + '위' : '지금은 ' + me.pos + '위';
-      c.goal = by('goals')[0]; c.help = by('assists')[0]; c.goals = by('goals'); c.helps = by('assists');
+      c.goals = by('goals'); c.helps = by('assists'); c.goal = c.goals[0]; c.help = c.helps[0];
+      c.goalTie = c.goals.length > 1 && +c.goal.goals === +c.goals[1].goals;
+      c.helpTie = c.helps.length > 1 && +c.help.assists === +c.helps[1].assists;
       c.who = nm => nm ? sq.find(p => same(p.name, nm)) : null; c.mvp = c.who(((S.clubAwards || []).find(x => x && x.name === '시즌 MVP') || {}).winner); if (!(c.mvp?.apps > 0)) c.mvp = rated[0]; c.stars = c.mvp && rated.length ? [c.mvp].concat(rated.filter(p => p !== c.mvp)).slice(0, 5) : rated.slice(0, 5);
       // money
       const arr = big(m.arrivals), dep = big(m.departures), join = arr.map(a => c.who(a.player)).filter(p => p && p.apps > 0), share = k => { const t = sum(sq, p => p[k]); return t ? Math.round(100 * sum(join, p => p[k]) / t) : 0; }, tr = ((S.stats && S.stats.transfers) || []).filter(t => t && ok(t.spentRaw) && ok(t.receivedRaw)), mine = tr.find(t => t.mine || t.team === S.club), net = t => t.spentRaw - t.receivedRaw, nt = info?.stats?.[0]?.[1];

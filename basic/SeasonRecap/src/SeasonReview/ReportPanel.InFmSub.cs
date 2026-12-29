@@ -75,7 +75,8 @@ namespace SeasonReview
                 if (!StepSubLine(now)) return;
                 if (!PlaceSub(now)) return;
                 if (_subDecode?.IsCompleted == true) EnqueueBuild("subcard", _subUpload ??= UploadSubFace, true);
-                float f = Mathf.Clamp01((float)Math.Min((now - _subStart).TotalSeconds, (_subEnd - now).TotalSeconds) / 0.4f);
+                float enter = Mathf.Clamp01((float)(now - _subStart).TotalSeconds / .42f);
+                float f = Mathf.Clamp01(Mathf.Min(SoftSeen(enter), (float)(_subEnd - now).TotalSeconds / .27f));
                 if (f == _subAlpha) return;
                 _subAlpha = f; _subBox.style.opacity = new StyleFloat(f);
             }
@@ -100,6 +101,8 @@ namespace SeasonReview
         }
 
         private DateTime _subAskedAt;
+        // sub-together-v1 (PC 12-29: three at once, the last one told 50 s later): with more of them waiting each card is shorter.
+        private double SubStays(bool tall) => _subQueue.Count > 0 ? 4.5 : tall ? 8 : 6;
         private void LookSub()
         {
             var d = LiveMatch.MatchNow;
@@ -127,6 +130,8 @@ namespace SeasonReview
                     var q = _subQueue[i]; if (!q.Due(d)) continue;
                     if (_barsOn)
                     {
+                        if ((q.Home ? _subHome : _subAway).Waiting && (DateTime.UtcNow - q.Known).TotalSeconds < 6) continue;   // sub-together-v1: his men still come in, they go into the same bar
+                        q.Join(_subQueue, d);
                         _subQueue.RemoveAt(i--); bool late = q.Late(d); Plugin.L.LogInfo("[sub] " + (q.Home ? "home " : "away ") + q.Minute + ", " + q.Pairs.Count + " on, known at " + d.time + (late ? ": too late for a bar" : ""));
                         if (late) continue;
                         SubBar(d, q); break;
@@ -139,7 +144,7 @@ namespace SeasonReview
                     break;
                 }
             }
-            if (_subVisible && (_subUnit != 1f / InFmTextK() || _subFontFloor != 11.5f / PpPanelScale())) DropSubView();
+            if (_subVisible && (_subUnit != 1f / InFmTextK() || _subFontFloor != 12f / PpPanelScale())) DropSubView();
         }
 
         // PP can appear during the queued paint, after this frame's subcard tick.
@@ -300,7 +305,7 @@ namespace SeasonReview
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmSub", 2.02f, out _subSettings);
             _subObject = host; root.pickingMode = PickingMode.Ignore;
-            float u = _subUnit = 1f / InFmTextK(), floor = _subFontFloor = 11.5f / PpPanelScale();
+            float u = _subUnit = 1f / InFmTextK(), floor = _subFontFloor = 12f / PpPanelScale();
             var look = _igLook;
             bool stock = look.Id == "muk";
             float Fs(float px) => Mathf.Max(px * u, floor);
@@ -341,7 +346,7 @@ namespace SeasonReview
 
             var off = MakeFtRow();
             off.style.alignItems = new StyleEnum<Align>(Align.Center);
-            var outArrow = GoalLabel("▼", Fs(11.5f), stock ? Set51.Red : look.CancelEdge, true);
+            var outArrow = GoalLabel("▼", Fs(12f), stock ? Set51.Red : look.CancelEdge, true);
             outArrow.style.marginRight = new StyleLength(5f * u);
             outArrow.style.flexShrink = new StyleFloat(0f);
             off.Add(outArrow);
@@ -413,10 +418,10 @@ namespace SeasonReview
                 catch (Exception) { _subImage = null; _subDecode = null; }
             }
             string rated = !InFmStatsHeld && outgoing.rating is double mark && mark > 0 && double.IsFinite(mark) ? mark.ToString("0.0", CultureInfo.InvariantCulture) : "";
-            string minute = FormatMinute(ScoreText(q.Minute)), comes = _subInName.text, goes = NoEmoji(FtName(outgoing.name)), club = ours ? "" : NoEmoji(ShortClub(q.Home ? d.home : d.away));
+            string minute = FormatMinute(ScoreText(q.Minute)), comes = NoEmoji(incoming.name ?? ""), goes = NoEmoji(outgoing.name ?? ""), club = ours ? "" : NoEmoji((q.Home ? d.home : d.away) ?? "");
             string under = SubUnder(incoming, outgoing, ours, showPosition ? _subPos.text : "");
             _subLine = null; _subLineOf = badge => BoardArt.Line1.Sub(minute, comes, goes, rated, ours ? default : badge, club).Below(under);
-            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(under == "" ? 6 : 8); }
+            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(SubStays(under != "")); }
             _subAlpha = 0f; _subBox.style.opacity = new StyleFloat(0f);
             _subBox.style.display = DisplayStyle.Flex; _subVisible = true;
             InvalidateSubPlacement();
