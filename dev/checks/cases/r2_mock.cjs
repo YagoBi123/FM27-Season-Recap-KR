@@ -29,7 +29,18 @@ async function withCase(live, test, options={}) {
 async function oneCase(live, test, options) {
   const base=options.data||fixture(), nonce=randomUUID(), dir=fs.mkdtempSync(path.join(os.tmpdir(),'yg-case-'));
   const file=path.join(dir,'base.json'), write=(name,o)=>fs.writeFileSync(path.join(dir,name),JSON.stringify(o));
-  const ctl=o=>{write('next.json',{opp,comp,...o});fs.renameSync(path.join(dir,'next.json'),path.join(dir,'ctl.json'));};
+  const ctl=o=>{
+    write('next.json',{opp,comp,...o});
+    // Windows briefly locks the destination while srv.py reads it. Publish
+    // the same complete input atomically; never rerun the case or its checks.
+    for(let i=0;;i++){
+      try {fs.renameSync(path.join(dir,'next.json'),path.join(dir,'ctl.json'));return;}
+      catch(e){
+        if(process.platform!=='win32'||i>=20||!['EACCES','EPERM','EBUSY'].includes(e.code))throw e;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,5);
+      }
+    }
+  };
   let server, browser, closed, timeout, ending=false, stage='bind';
   const abort=()=>{if(server && server.exitCode===null)server.kill();};
   let fail;
@@ -67,7 +78,8 @@ async function oneCase(live, test, options) {
         return ctx;
       }
       stage='test';
-      return test({url,port,dir,ctl,context,base});
+      const pages=browser && {newContext:context,newPage:async cfg=>(await context(cfg)).newPage(),close:()=>browser.close()};
+      return test({url,port,dir,ctl,context,base,browser:pages});
     };
     return await Promise.race([run(),stopped]);
   } finally {
