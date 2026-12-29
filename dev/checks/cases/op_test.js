@@ -1,13 +1,11 @@
-// ov-parts-v1: coin-shop overlay parts + 클럽하우스 extras. usage: node op_test.js <live dir> [port] → exit 0 = all pass. Mock data only.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
-const LIVE = process.argv[2], PORT = +(process.argv[3] || 27291);
-const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'op-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+// ov-parts-v1: coin-shop overlay parts + 클럽하우스 extras. usage: node op_test.js <live dir> → exit 0 = all pass. Mock data only.
+const fs = require('node:fs'), path = require('node:path');
+const { withCase } = require('./r2_mock.cjs');
+const LIVE = process.argv[2];
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 2, start: 20, date: '2027-10-20' }));
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }); const errs = [];
+withCase(LIVE, async ({browser:b,port:PORT,ctl}) => {
+  ctl({ mode: 'live', t0: Date.now() / 1000, speed: 2, start: 20, date: '2027-10-20' });
+  const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }); const errs = [];
   await ctx.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); } catch (e) { } });
   const main = await ctx.newPage(); main.on('pageerror', e => errs.push('main ' + e.message)); await main.goto('http://127.0.0.1:' + PORT + '/');
   for (let i = 0; i < 40; i++) { await sleep(500); if (await main.evaluate(() => !!(window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data && YG.state.data.club)).catch(() => false)) break; }
@@ -17,12 +15,31 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   // P1 nothing worn → nothing loaded
   ok('P1 idle', !(await main.evaluate(() => !!document.getElementById('ovpCss'))) && !(await chat.evaluate(() => !!document.getElementById('ovpCss'))) && (await main.evaluate(() => localStorage.getItem('yagobi.ovparts') || '')) === '', 'no part → no v6-ovparts.css on either page');
   // P2 catalog
-  const cat = await main.evaluate(() => { const X = YG.shop.__x; X.ensure(); const r = {}; ['ovchat', 'ovnick', 'ovtop', 'ovgoal', 'ovpred', 'ovbadge', 'cback', 'cpack', 'nplate', 'jar'].forEach(c => { const g = X.cat(c); r[c] = g ? g.items.filter(it => it[0] !== 'base' && !/^s\d\d$/.test(it[0])).map(it => it[2] / 1000) : null; }); const cg = X.cat('cap'); r.cap = ['press', 'l3'].map(id => (cg.items.find(it => it[0] === id) || [0, 0, 0])[2] / 1000); return r; });
-  const n = Object.keys(cat).filter(k => k !== 'cap').reduce((a, k) => a + (cat[k] ? cat[k].length : 0), 0);
-  ok('P2 catalog', n === 49 /* shop-new-20: +4 ovchat +4 ovtop */ && cat.cap[0] === 900 && cat.cap[1] === 7500 && cat.ovgoal.join() === '400,1200,3000,9000', n + ' new items + cap ' + cat.cap.join('/'));
-  // P3 previews
-  const pv = await main.evaluate(() => { const X = YG.shop.__x; return ['ovchat', 'ovnick', 'ovtop', 'ovgoal', 'ovpred', 'ovbadge', 'cback', 'cpack', 'nplate', 'jar'].filter(c => X.cat(c).items.filter(it => it[0] !== 'base').every(it => /class="ovpv"/.test(X.sample(c, it[0], it)))).length; });
-  ok('P3 previews', pv === 10, pv + '/10 kinds draw a preview');
+  const counts = {ovchat:17, ovnick:4, ovtop:44, ovgoal:61, ovpred:4, ovbadge:4, cback:7, cpack:6, nplate:6, jar:4};
+  const cat = await main.evaluate(kinds => {
+    const X = YG.shop.__x; X.ensure();
+    const r = {};
+    for (const c of kinds) r[c] = X.cat(c).items.filter(([id]) => id !== 'base' && !/^s\d\d$/.test(id)).length;
+    const prices = (c, ids) => ids.map(id => X.cat(c).items.find(it => it[0] === id)[2] / 1000);
+    return {counts:r, cap:prices('cap',['press','l3']), goal:prices('ovgoal',['net','flood','mosaic','smoke'])};
+  }, Object.keys(counts));
+  ok('P2 catalog', Object.keys(counts).every(c => cat.counts[c] === counts[c]) &&
+    cat.cap.join() === '900,7500' && cat.goal.join() === '400,1200,3000,9000', JSON.stringify(cat));
+  // P3 시즌 한정과 기존 보유자용도 전수 확인. 세트 부품과 낱개는 서로 다른 미리보기를 쓴다.
+  const pv = await main.evaluate(kinds => {
+    const X = YG.shop.__x, bad = [], family = {ovtop:0, ovgoal:0}, el = document.createElement('div');
+    for (const c of kinds) for (const it of X.cat(c).items) {
+      const id = it[0]; if (id === 'base') continue;
+      el.innerHTML = X.sample(c, id, it);
+      if (X.bridge.family(c,id)) {
+        family[c]++;
+        const card = el.querySelector('.ys-mini');
+        if (!card?.style.background || !card.textContent.includes(c === 'ovgoal' ? 'GOAL' : '점유율64%')) bad.push(c + '.' + id);
+      } else if (!el.querySelector('.ovpv .ysk-' + c + '-' + id)) bad.push(c + '.' + id);
+    }
+    return {bad, family};
+  }, Object.keys(counts));
+  ok('P3 previews', pv.family.ovtop === 32 && pv.family.ovgoal === 32 && !pv.bad.length, JSON.stringify(pv));
   // P4 wear → overlay wears it
   await main.evaluate(() => { const X = YG.shop.__x, s = X.shop(); [['ovchat', 'booth'], ['ovgoal', 'net'], ['ovtop', 'dot'], ['cap', 'press'], ['nplate', 'gold']].forEach(([c, id]) => { s.own[c + '.' + id] = 1; s.eq[c] = id; }); X.save(); X.apply(); });
   await sleep(2500);
@@ -49,5 +66,5 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('P10 errors', errs.length === 0, errs.slice(0, 3).join(' | ') || 'none');
   rows.forEach(r => console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + ' · ' + r[2]));
   console.log(rows.filter(r => r[1]).length + '/' + rows.length);
-  await b.close(); srv.kill(); process.exit(rows.every(r => r[1]) ? 0 : 1);
-})();
+  if (!rows.every(r => r[1])) throw Error('op');
+}).catch(e => { console.error(e); process.exitCode = 1; });

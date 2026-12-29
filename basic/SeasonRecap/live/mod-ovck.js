@@ -252,7 +252,8 @@
       // ov-time-v1: whole seconds per piece (pieces.board.rot = the board's turn, pieces.<id>.hold = how long it stays); null = first value again
       if (op.time) Object.keys(op.time).forEach(function (k) {
         var f = k === 'board' ? 'rot' : 'hold', p = cfg.pieces[k] = Object.assign({}, cfg.pieces[k]);
-        if (op.time[k] == null) delete p[f]; else p[f] = op.time[k];
+        if (op.time[k] == null && k === 'board' && piece(cfg, 'info').rot != null) p[f] = TIMES[0][5];   // board-old-v1: taking it out would bring the old value back
+        else if (op.time[k] == null) delete p[f]; else p[f] = op.time[k];
       });
       // ov-studio-v1: single fields by path ([['pieces.scorer.season', false], …]); undefined takes the field out again
       if (op.put) op.put.forEach(function (one) {
@@ -776,8 +777,10 @@
       (disabled ? ' disabled' : '') + '>' + (op ? '▴' : '▾') + '</button>' : '<span class="ovk-dt" aria-hidden="true"></span>') +
       (op ? fm ? fmDetail(v, k) : '<div class="ovk-d">' + (DET.on[0] ? '<p>' + esc(DET.on[0]) + '</p>' : '') + segs('on') + segs('all') + '</div>' : '') + '</div>';
   }
+  // board-old-v1: settings saved before the board had its own row kept these four under info; FM still reads them there (InFmPush), so the app shows the same
+  function boardAt(v, n) { var b = piece(v.cfg, 'board')[n]; return b == null ? piece(v.cfg, 'info')[n] : b; }
   function quietHtml(v) {
-    var on = Object.assign({}, piece(v.cfg, 'info'), piece(v.cfg, 'board')).gsq === true, no = !canFm();
+    var on = boardAt(v, 'gsq') === true, no = !canFm();
     return '<div class="ovk-rw' + (no ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') + '" data-ovkboard="gsq" data-v="' + (on ? 0 : 1) +
       '" role="checkbox" aria-checked="' + on + '"' + (no ? ' disabled' : '') + '><span class="ovk-ic" aria-hidden="true">🤫</span><b>큰 순간만 보기</b><small>정보판이 골 · 퇴장 때만</small>' +
       '<i class="ovk-sw" aria-hidden="true"></i></button><span class="ovk-dt" aria-hidden="true"></span></div>';
@@ -792,7 +795,7 @@
   var PACE = ['짧게', '보통', '길게'];
   function tab() { var t = S.tab || stageGet(TAB); return TABS.some(function (r) { return r[0] === t; }) ? t : 'on'; }
   function timeOf(v, r) {
-    var p = piece(v.cfg, r[0]), n = +(r[0] === 'board' ? p.rot : p.hold);
+    var p = piece(v.cfg, r[0]), n = +(r[0] === 'board' ? boardAt(v, 'rot') : p.hold);
     return n > 0 ? Math.max(r[3], Math.min(r[4], Math.round(n))) : r[5];
   }
   // the web windows (and a core that does not send the times back yet) read this copy

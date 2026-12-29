@@ -33,7 +33,7 @@ withCase(live, async ({url,context})=>{
     main.write(key,snap(125));await main.flush();pass();
     let err;try{await side.flush();}catch(e){err=e.message;}
     return {ok,spent,earned,pic,err,kept:await main.read(key,true),seen:await side.read(key)};
-  },s.slice(s.indexOf('  function recordKind('),s.indexOf('  var records = /')));
+  },'var isHelper=true;'+s.slice(s.indexOf('  function recordKind('),s.indexOf('  var records = ')));
   assert.deepEqual(result,{ok:[true,true,true,true],spent:'{"wallet":110}',earned:'{"wallet":130}',pic:'second',
     err:undefined,kept:'{"wallet":150}',seen:'{"wallet":150}'});
   console.log('PASS IDB + BroadcastChannel: earn, spend, clear and replace photo, last writer wins, nothing refused');

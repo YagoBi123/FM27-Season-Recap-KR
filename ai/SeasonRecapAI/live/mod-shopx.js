@@ -4,7 +4,7 @@
    📖 도감       : 종류마다 모은 수, 다 모으면 칭호 (동 · 은 · 금 · 전설 리본). 전체 수집률 25/50/75/100% 칭호. Y코인 보너스는 없어요.
    🏆 각인       : 우승해야 살 수 있는 스코어보드 명판. 우승한 시즌이 한 줄씩 새겨져요. 평소엔 정지, 우리 골 때만 금빛 한 번.
    ↩ 50% 환불    : 산 것은 언제든 절반 돌려받기, 시즌마다 3번. 각인 · 비밀 · 시즌 트랙 · 도감 · 공짜로 받은 것은 빼요. 세트는 통째로.
-   Everything here runs on clicks, the 2.5-second shop tick, or the settlement card: nothing draws per frame. */
+   Event-driven. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.shopx) return;
@@ -12,7 +12,6 @@
   var esc = Y.esc, PER = X.CUR.per, OV = !!X.ov;
   var M = Y.mods.shopx = {};
 
-  // ── catalogue additions ───────────────────────────────────
   // 🏆 각인: prices in Y코인 as shown (×PER raw). 신화 starts above 11,250.
   var ENGR = [['base', '각인 없음', 0, '·'], ['lg', '리그 우승 · 방패 명판', 25000, '🛡️', 'engr:lg'], ['cup', '컵 우승 · 리본 명판', 15000, '🎗️', 'engr:cup'], ['unb', '무패 시즌 · 백금 명판', 40000, '💠', 'engr:unb']];
   if (!X.cat('engr')) { X.SHOP.push({ cat: 'engr', name: '🏆 우승 각인', note: '우승해야 살 수 있어요 · 스코어보드 아래 명판에 우승한 시즌이 한 줄씩 새겨져요 · 평소엔 조용, 우리 골 때만 금빛 한 번', items: ENGR.map(function (x) { return [x[0], x[1], x[2] * PER, x[3], x[4]]; }) }); X.SECRET.engr = ['unb', '무패 시즌 · 백금 명판', '💠']; }
@@ -222,7 +221,14 @@
   (function () { var o = Y.shop.trophy; if (typeof o !== 'function' || o.__x) return;
     Y.shop.trophy = function (name, comp) { var r = o.apply(this, arguments); try { var d = dat(), div = String((d && d.division) || ''), cs = String(comp || name || ''), lg = div && (cs.indexOf(div) >= 0 || div.indexOf(cs) >= 0 || /리그|League|Division|Championship|Liga|Serie|Bundesliga/i.test(cs) && !/컵|Cup|코파|코퍼|포칼|쿠프|타사|베커|왕배|황배|copa|coppa|pokal|coupe|ta[cç]a|beker|kupa|puchar|Trophy|Shield|Copa|Coppa|Pokal/i.test(cs)); engrAdd(lg ? 'lg' : 'cup', cs, d); } catch (e) { } return r; }; Y.shop.trophy.__x = 1; })();
   function engrLines() { var E = engr(); return E ? E.lines.slice(0, 3) : []; }
-  function engrVar() { try { var L = engrLines(), t = L.map(function (l) { return l.s + '   ' + l.comp + ' · ' + (l.k === 'cup' ? '우승' : '우승') + (l.pts ? '   ' + l.pts + '점' : ''); }).join('\\A '); document.documentElement.style.setProperty('--ysk-engr', '"' + t.replace(/"/g, '') + '"'); document.documentElement.style.setProperty('--ysk-engrn', String(Math.max(1, L.length))); } catch (e) { } }
+  var lastPlate;
+  function engrVar(e) {
+    if (e !== undefined && e === lastPlate) return;
+    var L = (e || (S() || {}).engr || {}).lines || [];
+    var t = (Array.isArray(L) ? L : []).slice(0,3).filter(Boolean).map(function (l) { return (l.s+'   '+l.comp+' · 우승'+(l.pts?'   '+l.pts+'점':'')).replace(/["\\\r\n]/g,''); }).join('\\A ');
+    document.documentElement.style.setProperty('--ysk-engr',t ? '"'+t+'"' : 'none');
+    lastPlate = e;
+  }
   function engrSample(id) {
     var L = engrLines(), ln = (L.length ? L : [{ s: '2028/29', comp: '리그 우승 예시', pts: 94 }]).slice(0, 2).map(function (l) { return '<i>' + esc(l.s) + ' · ' + esc(l.comp) + (l.pts ? ' · ' + l.pts + '점' : '') + '</i>'; }).join('');
     return '<span class="shx-es k-' + esc(id) + '"><span class="pl"><b>HOME</b><em>2–1</em><b>AWAY</b></span><span class="lns">' + ln + '</span></span>';
@@ -261,10 +267,9 @@
     save(s); RF_ASK = ''; try { X.apply(); } catch (e) { } X.draw(); toast('↩', '환불했어요', X.wonN(R.v) + ' Y코인을 돌려받았어요 · 이번 시즌 ' + (RF_MAX - st.n) + '번 남음');
   }
 
-  // ── wiring ────────────────────────────────────────────────
   Y.shop.__ext = Object.assign(Y.shop.__ext || {}, {
     qrPaid: function (id) { try { var s = X.shop(), Q = s && s.qr, day = String(id || '').split('|')[0].slice(0, 10); if (!Q || !day) return false; for (var k in Q.done) if (k.slice(0, 10) === day && Q.done[k] > 0) return true; } catch (e) { } return false; },
-    looks: looksBar, piggy: piggy, dex: dexHtml, refund: refundHtml, sample: engrSample,
+    looks: looksBar, piggy: piggy, dex: dexHtml, refund: refundHtml, sample: engrSample, engr: engrVar,
     reqOk: function (r) { var s = S(); if (!s) return false; if (/^engr:/.test(r)) { var E = engr(); return !!(E && E.got[r.slice(5)]); } if (/^dex:/.test(r)) return !!(s.dex && s.dex[r.slice(4).replace(/^(?!dx)/, 'dx_')]); return false; },
     reqTxt: function (r) { if (/^engr:lg/.test(r)) return '리그 우승을 한 뒤'; if (/^engr:cup/.test(r)) return '컵 대회 우승을 한 뒤'; if (/^engr:unb/.test(r)) return '리그를 무패로 우승한 뒤'; if (/^dex:dx\d/.test(r)) return '꾸미기 도감 ' + r.replace(/\D/g, '') + '%를 모은 뒤'; return '도감에서 이 종류를 다 모은 뒤'; }
   });
@@ -321,10 +326,10 @@
     + '.shx-es .pl b{background:var(--uin8, #141722);color:var(--uic3_18_0, #f3e3b5);padding:0 6px;display:flex;align-items:center}.shx-es .pl em{font-style:normal;background:linear-gradient(180deg,var(--uic3_18_1, #fbe39a),var(--uic3_14_1, #c79531) 55%,var(--uic3_11_1, #8f6516));color:var(--uin9, #2a1a00);padding:0 7px;display:flex;align-items:center;font-size:12px;font-weight:900}'
     + '.shx-es .lns{display:flex;flex-direction:column;gap:2px;width:100%}.shx-es .lns i{font-style:normal;font-size:8.5px;letter-spacing:.6px;color:var(--uic3_16_1, #d8bf7d);border:1px solid var(--uic3_8_0, #5c4a22);border-radius:3px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.shx-es.k-cup .pl em{background:linear-gradient(180deg,var(--uic3_18_1, #f6d77d),var(--uic3_13_1, #b88a2b))}.shx-es.k-unb{background:radial-gradient(80% 120% at 50% 0,var(--uin12, #28323c),var(--uin6, #0b0c10) 78%)}.shx-es.k-unb .pl{box-shadow:0 0 0 1px var(--uin36, #cfe3ef)}.shx-es.k-unb .pl em{background:linear-gradient(180deg,var(--uin39, #f2f8fc),var(--uin31, #9fb6c6));}';
-  // 🏆 the engraving under the real scoreboard (야고비 경기 화면 + FM 위 패널): a plaque, still; gold passes once on our goal (mod-matchday adds .md-sw)
+  // v6 and legacy scoreboards
   var ECSS = 'body.ysw-engr .bx{position:relative;overflow:visible}'
-    + 'body.ysw-engr .bx::after{content:var(--ysk-engr,"");position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:pre;text-align:center;font:700 10.5px/1.55 inherit;letter-spacing:1.2px;color:#d8bf7d;padding:3px 12px;border:1px solid #6d5626;border-radius:4px;background:linear-gradient(90deg,rgba(20,16,8,.85),rgba(40,30,12,.92),rgba(20,16,8,.85));pointer-events:none;z-index:3}'
-    + 'body.ysk-engr-cup .bx::after{border-color:#8a6d2a;color:#f0d68a}body.ysk-engr-unb .bx::after{border-color:#8fa6b6;color:#e4f0f8;background:linear-gradient(90deg,rgba(14,18,24,.85),rgba(30,40,50,.92),rgba(14,18,24,.85))}'
+    + 'body.ysw-engr .bx::after{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%)}body.ysw-engr :is(.bx,.sbd-wrap)::after{content:var(--ysk-engr,none);align-self:center;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:pre;text-align:center;font:700 12px/1.4 sans-serif;color:#d8bf7d;padding:3px 12px;border:1px solid #6d5626;border-radius:4px;background:linear-gradient(90deg,rgba(20,16,8,.85),rgba(40,30,12,.92),rgba(20,16,8,.85));pointer-events:none;z-index:3}'
+    + 'body.ysk-engr-cup :is(.bx,.sbd-wrap)::after{border-color:#8a6d2a;color:#f0d68a}body.ysk-engr-unb :is(.bx,.sbd-wrap)::after{border-color:#8fa6b6;color:#e4f0f8;background:linear-gradient(90deg,rgba(14,18,24,.85),rgba(30,40,50,.92),rgba(14,18,24,.85))}'
     + 'body.ysw-engr .bx .bx-d{position:relative;overflow:hidden}body.ysw-engr .md-sw .bx .bx-d::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,248,214,.85),transparent);animation:mdSweep .8s ease-out 1 both;animation-delay:var(--mdsw,0ms);pointer-events:none}'
     + '@keyframes mdSweep{to{left:120%}}';
   if (!document.getElementById('shx-css')) { var st = document.createElement('style'); st.id = 'shx-css'; st.textContent = (OV ? '' : CSS) + ECSS; document.head.appendChild(st); }

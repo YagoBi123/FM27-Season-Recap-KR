@@ -45,6 +45,27 @@
 @P(ovchat-booth) .ov-fan .fc-t{color:#f5e6cf}
 @P(ovchat-booth) .ov-fan .fc-n{color:#f2b632}
 @P(ovchat-booth) .ov-fan .ovf-h b:before{content:'중계석 · ';color:#caa36a;letter-spacing:.08em}
+/* Paid chat windows. Keep the normal nickname colours above the dimmed broadcast default.
+   The small donation and subscription rows are single ribbons, not block messages. */
+body.ysw-ovchat #ovRoot #ovFan .ovf-rl .fc-n{opacity:1!important}
+body.ysw-ovchat #ovRoot #ovFan .ovf-rl>.fc-m:is(.dq,.subm):not(.pxh){display:flex!important}
+body.ysw-ovchat #ovRoot #ovFan .ovf-rl>.fc-m:is(.dq,.subm) .fc-t{white-space:nowrap!important}
+body.ysw-ovchat #ovRoot #ovFan .ovf-rl .dqb :is(.fc-dh em,.fc-da small){color:#d6cabe!important}
+#ovRoot #ovFan .ygcf-skin:is(.ygcf-group,.ygcf-forum,.ygcf-washline,.ygcf-phone,.ygcf-prog) .ovf-al>.fc-al{background:var(--cf-head)!important;border-color:var(--cf-rule)!important}
+#ovRoot #ovFan .ygcf-skin:is(.ygcf-group,.ygcf-forum,.ygcf-washline,.ygcf-phone,.ygcf-prog) .ovf-al>.fc-al :is(b,em){color:var(--cf-ink)!important;text-shadow:none!important}
+
+/* The wood frame has no chatframes module. Carry its walnut and brass to the strip and both donation rows. */
+body.ysk-ovchat-booth #ovRoot #ovFan .ovf-rl>.fc-m:is(.dq,.dqb,.subm){background:linear-gradient(95deg,#543219,#3b2311)!important;border-color:#d99749!important}
+body.ysk-ovchat-booth #ovRoot #ovFan .ovf-rl .fc-m:is(.dq,.dqb,.subm) :is(.fc-n,.fc-da,.fc-dc,.fc-dk){color:#ffda91!important}
+body.ysk-ovchat-booth #ovRoot #ovFan .ovf-rl>.fc-m[data-yg-f] .fc-n{color:#f2b632!important}
+body.ysk-ovchat-booth #ovRoot #ovFan .ovf-rl .fc-m:is(.dq,.dqb,.subm) .fc-t{color:#fff1d9!important}
+body.ysk-ovchat-booth #ovFan .ov-fan :is(.ovf-pp,.ovf-al>.fc-al){background:#311c0e!important;border-color:#956039!important;color:#fff2dc}
+body.ysk-ovchat-booth #ovFan .ovf-pp :is(.p3>div,.tg){background:#58351d;border-color:#de9e5b}
+body.ysk-ovchat-booth #ovFan .ovf-pp :is(.pt small,.p3 small,.pt u){color:#ffcf85}
+body.ysk-ovchat-booth #ovFan .ovf-pp .pbar{background:#815336}
+body.ysk-ovchat-booth #ovFan .ovf-pp .pbar s{background:#f2b632}
+body.ysk-ovchat-booth #ovRoot #ovFan .ovf-al>.fc-al :is(b,em){color:#ffdea3!important}
+
 @P(ovchat-prog) .ov-fan{background:#f3ecdc;border-radius:3px;border-top:7px solid #7a1f2b;box-shadow:0 0 0 1px #c9b994,0 8px 20px rgba(0,0,0,.3)}
 @P(ovchat-prog) .ov-fan .fc-t,@P(ovchat-prog) .ov-fan .ovf-h,@P(ovchat-prog) .ov-fan .ovf-h span,@P(ovchat-prog) .ov-fan .ovf-h em{color:#2a2117}
 @P(ovchat-prog) .ov-fan .fc-n{color:#7a1f2b}

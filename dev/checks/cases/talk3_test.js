@@ -26,15 +26,15 @@ const errors=[];
 const YG={mods:{},state:{}};
 let now=10**12;
 const box={YG,localStorage:storage,sessionStorage:storage,state:YG.state,
-  location:{search:''},MD:null, logMemo13:null, isOverlay:true, isMini:false,
+  location:{search:''},records:null, MD:null, logMemo13:null, isOverlay:true, isMini:false,
   Date:class extends Date {static now(){return now;}},
   setTimeout:()=>1, clearTimeout:()=>{},diagNote:s=>errors.push(s),
   recordMatches:()=>[], ovCfg:()=>({capLen:'short'}), document:{querySelectorAll:()=>[],addEventListener:()=>{},createElement:()=>({set innerHTML(t){this.textContent=plain(t)}})},
   addEventListener:()=>{},loadMod:()=>false};
 box.window=box;
 const ctx=vm.createContext(box), run=(text,name)=>vm.runInContext(text,ctx,{filename:name||'legacy-unit.js',timeout:5000});
-const vars=('columns ACUTE_RE NM_RE CN_MEMO posMap NUMF HOLD1206 MH SPOIL MC_BITS COACH_TONES COACH_PAID COACH_WRAP COACH_EMO COACH_PLAIN EMO_RUN EMO_ONE COACH_SRC COACH_LINES CO_ALT COACH_CHAT_WRAP COM CO_CAT OPP_ROW TIP_TW LG_M7 COLOG').split(' ');
-const functions=('esc hs2 cleanName lastName fixAccents posName num jos loadJson saveJson careerKey held isFriendlyComp seasonGames capsuleKept '+
+const vars=('CO_T10 columns ACUTE_RE NM_RE CN_MEMO posMap NUMF HOLD1206 MH SPOIL MC_BITS COACH_TONES COACH_PAID COACH_WRAP COACH_EMO COACH_PLAIN EMO_RUN EMO_ONE COACH_SRC COACH_LINES CO_ALT COACH_CHAT_WRAP COM CO_CAT OPP_ROW TIP_TW LG_M7 COLOG').split(' ');
+const functions=('planShort cupDay coachLineLru gwOgFor gwIncGoal coOwnLoad coOwn coOwnOld coOwnTable coOwnTip coOwnEv coTone10 coTone10Add esc hs2 cleanName lastName fixAccents posName num jos mdIsKey recent loadJson saveJson careerKey held isFriendlyComp seasonGames capsuleKept '+
  'mnMineHome mcIsFT mcMinute mcHalf mcSt mcId mcMarkMt mcFresh mcOnMin mcBitPos mcBenchHas mcAltIn mcGrp mcGrps mcOver mcDeskOn mcLeagueMatch mcLabel '+
  'spoilFt spoilMs spoilAuto spoilHt spoilSc coachToneOwned coachCfg mcIncKind mcIncMin coWhen coNext coNxOf capShort capPreCut capPlain coNum coachFill coachLine coachVoice coachEmo emoTrim coachWrap coachFlavor coachSide '+
  'coachNextGame coachTips oppShapeTip oppShapeOf coSubRisk lgIdx lateBase lateGear coLabel coCat coFirst coLevel coDescribe coTipEvent coMuted coBreak coSeconds coFollowEvent bsvOn tipTw '+
@@ -57,7 +57,9 @@ Object.assign(YG,{mcLeagueMatch:box.mcLeagueMatch,mcMinute:box.mcMinute,spoilSc:
 run(read(path.join(live,'mod-chatlive.js')),'mod-chatlive.js');
 const fc=read(path.join(live,'mod-fanchat.js')), cut=fc.indexOf('  var FEED_AT = 0;');
 assert.ok(cut>0);
-run(fc.slice(0,cut)+fc.slice(fc.indexOf('  function typed('),fc.indexOf('  function nickHtml('))+
+const emotes=fc.slice(fc.indexOf('  var EMO_OK ='),fc.indexOf('  function shEmoSay('));
+assert.match(emotes,/function emoFor\(/);
+run(fc.slice(0,cut)+emotes+fc.slice(fc.indexOf('  function typed('),fc.indexOf('  function nickHtml('))+
   'function feed(){return true} function shTitle(){} function shEmotes(){return []} function shEntry(){} function achAdd(){} '+
   'window.fcUnit={set:r=>{C=r},nickFor,PER,snapOf,t2View,matchBooks,burst,concedeBurst,vBurst,emit,startGoal,goalLive,umSave,t2Ready,t2Key,t2Free};})();','mod-fanchat.logic');
 const F=box.fcUnit, requested=[];
@@ -76,18 +78,18 @@ assert.equal(YG.mods.talk3,undefined,'loaded before live request');
 assert.equal(YG.talk2,undefined);
 
 
-const club='레이턴 오리엔트';
+const club='은하빛 원더스';
 const people=['헤일','이준혁','김승호','리드','정현우','장우진','최민규','윤태호','노아','한도윤','이든','류진','이준호','린든'];
 const side=(ours)=>people.map((name,i)=>({name:ours?name:'상대 '+['조','정','이','김','차','최','유','황','장','신','오','양','공','권'][i]+'우성',pos:i===0?'GK':i<=4?'D (C)':i>=9?'ST (C)':'M (C)',rating:6.8,cond:96,goals:0,assists:0}));
 const stat=()=>({TotalShots:0,ShotsOnTarget:0,ExpectedGoals:0,TotalPossession:50});
 const fixtures=[
-  ['찰턴',true, [[8,'yelT'],[12,'goal'],[19,'bigU'],[24,'yelU'],[33,'wood'],[39,'goal'],[52,'bigT'],[55,'sub'],[61,'conc'],[68,'bigT'],[79,'rank',1],[84,'goal'],[92,'late']]],
-  ['위컴',false, [[9,'conc'],[14,'bigT'],[17,'yelU'],[25,'conc'],[33,'bigU'],[37,'wood'],[48,'sub'],[55,'goal'],[62,'bigT'],[65,'redT'],[73,'bigU'],[78,'rank',3],[85,'bigU'],[92,'goal']]],
-  ['볼턴',true, [[7,'bigU'],[13,'yelT'],[18,'goal'],[23,'bigT'],[35,'conc'],[41,'yelU'],[48,'bigU'],[58,'redU'],[63,'sub'],[71,'conc'],[77,'rank',21],[85,'bigT'],[90,'wood'],[93,'late']]]
+  ['초롱',true, [[8,'yelT'],[12,'goal'],[19,'bigU'],[24,'yelU'],[33,'wood'],[39,'goal'],[52,'bigT'],[55,'sub'],[61,'conc'],[68,'bigT'],[79,'rank',1],[84,'goal'],[92,'late']]],
+  ['첫별',false, [[9,'conc'],[14,'bigT'],[17,'yelU'],[25,'conc'],[33,'bigU'],[37,'wood'],[48,'sub'],[55,'goal'],[62,'bigT'],[65,'redT'],[73,'bigU'],[78,'rank',3],[85,'bigU'],[92,'goal']]],
+  ['푸른',true, [[7,'bigU'],[13,'yelT'],[18,'goal'],[23,'bigT'],[35,'conc'],[41,'yelU'],[48,'bigU'],[58,'redU'],[63,'sub'],[71,'conc'],[77,'rank',21],[85,'bigT'],[90,'wood'],[93,'late']]]
 ];
 const count3={card:0,co:0,fan:0};
-const md=['# 레이턴 오리엔트의 세 경기','',
-'상황별로 만든 가상 경기다. 소속·선수·순위·더비 설정은 예시용이다. 표의 점수는 모두 레이턴 기준이다. 경기 시계 00:00부터 1분으로 세며 90+4분에 종료했다. 세 경기는 서로 다른 시즌의 막바지를 가정했다.','',
+const md=['# 은하빛 원더스의 세 경기','',
+'상황별로 만든 가상 경기다. 소속·선수·순위·더비 설정은 예시용이다. 표의 점수는 모두 은하빛 기준이다. 경기 시계 00:00부터 1분으로 세며 90+4분에 종료했다. 세 경기는 서로 다른 시즌의 막바지를 가정했다.','',
 '같은 분에 선택된 카드 본문과 실제로 전송된 채팅, 비서 원문을 모았다. 띄우는 시각과 길이는 표시 옵션에 따라 달라질 수 있다. 빈칸은 해당 분에 출력이 없다는 뜻이다. ▶는 비서의 다음 행동 안내다. 상대 팬은 〈상대〉로 표시했다.','',''];
 const sitName={derby:'더비',kick:'킥오프',goal:'득점',conc:'실점',bigU:'우리 기회',bigT:'상대 기회',wood:'골대',yelU:'우리 경고',yelT:'상대 경고',redU:'우리 퇴장',redT:'상대 퇴장',sub:'교체 투입',rank:'실시간 순위',half:'전반 종료',half2:'후반 시작',late:'막판',ftW:'승리',ftD:'무승부',ftL:'패배'};
 const logs=[], totals=[], covered=new Set();
@@ -101,7 +103,7 @@ for(const [ix,[opp,home,events]] of fixtures.entries()) {
   const day='203'+ix+'-04-'+['12','19','26'][ix], mine=side(true), other=side(false);
   const u=stat(),v=stat();
   const m={date:day,time:'00:00',home:home?club:opp,away:home?opp:club,mineHome:home,live:true,done:false,playing:'True',replay:'False',period:'FirstHalf',
-    comp:'EFL 리그 원',hs:'0',as:'0',hInc:[],aInc:[],hStats:home?u:v,aStats:home?v:u,hMen:(home?mine:other).slice(0,11),aMen:(home?other:mine).slice(0,11),hBench:[],aBench:[]};
+    comp:'별빛 리그',hs:'0',as:'0',hInc:[],aInc:[],hStats:home?u:v,aStats:home?v:u,hMen:(home?mine:other).slice(0,11),aMen:(home?other:mine).slice(0,11),hBench:[],aBench:[]};
   const d={club,career:'orient',next:[],status:{},squad:mine.map((p,j)=>({...p,goals:j===9?0:2,apps:j+8})),gameDate:day,liveMatch:{match:m,table:[]},table:[]};
   const place=[0,2,19][ix], played=43+ix;
   d.table=Array.from({length:24},(_,j)=>({mine:j===place,team:j===place?club:j===[1,1,20][ix]?opp:'구단'+(j+1),
@@ -113,7 +115,7 @@ for(const [ix,[opp,home,events]] of fixtures.entries()) {
   box.saveJson(box.careerKey(d,'medret'),{back:{[mine[11+ix].name]:{from:day.slice(0,4)+'-02-10',d:day}}});
   const id=box.mcId(m), timeline=[];
   YG.state.data=d;YG.state.mcS={live:{id,ev:timeline}};
-  const ctx={cs:'레이턴',os:opp,fk:'yagobi.fanclub.orient',y0:2000,yy:29}, roster=[],used={};
+  const ctx={cs:'은하빛',os:opp,fk:'yagobi.fanclub.wonders',y0:2000,yy:29}, roster=[],used={};
   const C={id,ctx,roster,prev:{},seen:{},q:[],msgs:[],hl:[],recent:[],mood:56,hype:0,total:0,viewers:5000};
   F.set(C);
   F.matchBooks(m); F.matchBooks(m);

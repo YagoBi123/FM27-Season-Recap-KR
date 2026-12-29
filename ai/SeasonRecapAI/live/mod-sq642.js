@@ -162,6 +162,78 @@
   const drawer = document.getElementById('drawerCard');
   if (drawer) new MutationObserver(()=>prepare(drawer)).observe(drawer,{childList:true});
 
+  // Keep the same static squad wall. Reset the panels below it if any panel
+  // changed since we painted it, including an expanded dressing room.
+  function replaceTail(after, html) {
+    const rendered=()=>{
+      let out='';
+      for (let n=after.nextSibling;n;n=n.nextSibling) out+=n.outerHTML??n.textContent;
+      return out;
+    };
+    if (after._tail===html && after._dom===rendered()) return;
+    while (after.nextSibling) after.nextSibling.remove();
+    after.insertAdjacentHTML('afterend',html);
+    after._tail=html;
+    after._dom=rendered();
+  }
+  function overview(view, top, tail) {
+    view.querySelector(':scope > #v6fmt')?.remove();
+    const first=view.firstElementChild, wall=view.querySelector(':scope > .sqw');
+    if (wall && wall._top===top && wall._head===first) replaceTail(wall,tail);
+    else {
+      view.innerHTML=top+tail;
+      const fresh=view.querySelector(':scope > .sqw');
+      if (fresh) { fresh._top=top; fresh._head=view.firstElementChild; }
+    }
+    return true;
+  }
+  // Reorder connected rows so Chromium can retain their layout and decoded faces.
+  // The caller compares each rendered row and drops the old node on any change.
+  function relist(view, entries, tools, off, head, empty, tail) {
+    // rooms inserts its own FM card before the toolbar. As on a full repaint,
+    // remove that copy and let rooms supply its current card on the next draw.
+    view.querySelector(':scope > #v6fmt')?.remove();
+    const bar=view.firstElementChild, wrap=bar?.nextElementSibling;
+    if (!bar?.matches('.toolbar') || !wrap?.matches('.squad-wrap')) return false;
+    const table=wrap.firstElementChild, body=table?.tBodies?.[0];
+    if (!table?.tHead || !body) return false;
+    bar.outerHTML=tools;
+    if (table.className!=='squad'+off) table.className='squad'+off;
+    table.tHead.innerHTML=head;
+    const rows=Array.from(body.rows), order=new Map(rows.map((row,i)=>[row,i]));
+    const keep=new Set(entries.map(m=>m.row));
+    for (const row of rows) if (!keep.has(row)) row.remove();
+
+    // A longest increasing subsequence of old row positions can stay put.
+    // Walk the new order backwards, using those rows as insertion anchors.
+    const tops=[], prior=[];
+    entries.forEach(({row},i)=>{
+      const pos=order.get(row);
+      if (pos==null) return;
+      let lo=0, hi=tops.length;
+      while (lo<hi) {
+        const mid=(lo+hi)>>1;
+        if (order.get(entries[tops[mid]].row)<pos) lo=mid+1;
+        else hi=mid;
+      }
+      prior[i]=tops[lo-1]; tops[lo]=i;
+    });
+    let fixed=tops[tops.length-1], next=null;
+    for (let i=entries.length-1;i>=0;i--) {
+      const m=entries[i];
+      if (i===fixed) fixed=prior[i];
+      else if (!m.row) {
+        const temp=document.createElement('tbody');
+        temp.innerHTML=m.html;
+        m.row=body.insertBefore(temp.firstChild,next);
+      } else if (m.row.parentNode===body && body.moveBefore) body.moveBefore(m.row,next);
+      else body.insertBefore(m.row,next);
+      next=m.row;
+    }
+    if (!entries.length) body.innerHTML=empty;
+    replaceTail(wrap,tail);
+    return true;
+  }
   function season(d,q) {
     const key=[d.career,d.club,d.season].join('|');
     if (q.lastKey!==key || d.status?.played>0) { q.lastKey=key; q.previous=false; }
@@ -246,5 +318,5 @@
     return '<div class="dl"><section class="card dc-card"><h3>'+(due.length?'지금 정할 계약':'다음에 끝나는 계약')+'<small>'+(due.length?due.length+'명 · 먼저 끝나는 순':'빠른 순')+'</small></h3>'+(groups?'<div class="dl-l">'+groups+'</div>':'<p class="empty">1년 안에 끝나는 계약이 없어요.'+(soon?' 가장 먼저 끝나는 선수부터 보여 드려요.':'')+'</p>'+(soon?'<div class="dl-l">'+soon+'</div>':''))+'</section>'
       +'<div class="dl-r"><section class="card"><h3>언제 몰려 있나<small>'+(all?'막대는 팀 주급에서 차지하는 몫':'막대는 인원 비중')+'</small></h3>'+later+'</section>'+(H.side||'')+'</div></div>';
   }
-  Y.mods.sq642 = {render,sort,season,wages,deals};
+  Y.mods.sq642 = {render,sort,season,wages,deals,relist,overview};
 })();
