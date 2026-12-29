@@ -2065,6 +2065,8 @@ body.v6 .match642.md-analysis .md-shots .md-head strong{white-space:nowrap;flex:
 /* night-rooms-v1: small repairs inside the boxes of 홈, 기록실 and 커리어 */
 #view-now.ha-on .td-goal .tg-main>p>span>:is(b,span){display:inline}
 @media (min-width:2640px){#view-now.ha-on .card.today>.td-sides .ts-run~.tsl-ppg>span{display:none}}
+/* night-rooms-v2: the first home row in a window 2060 to 2639 px wide: one line for the points, and nothing cut off at the edges */
+@media (min-width:2060px) and (max-width:2639px){#view-now.ha-on .card.today>.td-sides .tsl-top>.tsl-ppg>span{display:inline}#view-now.ha-on .card.today>.td-sides .tsl-top>.tsl-ppg>b~span{display:none}#view-now.ha-on .card.today>.td-sides .tsl-lv svg{width:22px;height:22px}#view-now.ha-on .card.today>.td-sides .tsl-lv.cur svg{width:28px;height:28px}#view-now.ha-on .card.today>.td-sides .tsl-lv{gap:2px}#view-now.ha-on .card.today>.td-sides .tsl-form i{padding-block:1px}#view-now.ha-on .td-goal .tg-form{display:none!important}#view-now.ha-on .td-goal>small{display:flex;align-items:center;min-width:0}#view-now.ha-on .td-goal>small>u{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-now.ha-on .td-goal>small>em{flex:none;white-space:nowrap}}
 #view-now.ha-on .card.today>.td-sides .tsl-bot{gap:4px}#view-now.ha-on .card.today>.td-sides .tsl-bot>em{letter-spacing:-.04em}
 #view-trophy .recap-trail{margin-top:14px;opacity:.8}
 .ch-top>.ch-tro{flex:0 0 auto}

@@ -32149,17 +32149,18 @@
     const slot = JSON.stringify([d.club,d.season]), day = x => String(x || '').slice(0,10), now = day(d.gameDate);
     p = p || loadJson(careerKey(d,'memo'),{})?.picks?.[slot];
     if (!p || typeof p.o !== 'string' || !p.o.trim() || !p.at || !p.w || ![p.gf,p.ga].every(n => Number.isInteger(n) && n >= 0 && n < 100) || p.at > now || p.w > now || p.w < day(d.clubJoined) || !now) return;
-    // The live report can send digit strings while the notebook stores numbers. Never coerce a missing score to zero.
-    const score = n => typeof n === 'string' && /^\d{1,2}$/.test(n) ? +n : n;
-    const same = (a,b) => score(a) === p.gf && score(b) === p.ga;
-    const fx = (d.fixtures || []).filter(f => day(f?.d) === p.w);
+    const n = x => x == null || x === '' ? NaN : +x, same = (a,b) => n(a) === p.gf && n(b) === p.ga;   // a watched match keeps FM's score as text
+    // On the day itself FM's fixture row can still be without a score: that is no news, not another result.
+    const fx = (d.fixtures || []).filter(f => day(f?.d) === p.w && (p.w !== now || f.gf != null || f.r));
     if (fx.length > 1 || fx.some(f => f.o !== p.o || !!f.h !== p.h || !same(f.gf,f.ga) || f.c && p.c && f.c !== p.c || !/^[WDL]$/.test(f.r))) return;
     const recent = (d.recent || []).filter(g => day(g?.date) === p.w);
     if (recent.some(g => g.opp !== p.o || g.home != null && !!g.home !== p.h || !same(g.gf,g.ga))) return;
     const last = d.lastMatch;
     if (last?.done && day(last.date) === p.w && ((p.h ? last.away : last.home) !== p.o ||
       !(p.h ? same(last.hs,last.as) : same(last.as,last.hs)))) return;
-    const reports = (mcStore(d).list || []).filter(r => day(r?.date) === p.w && (p.h ? r.home : r.away) === d.club);
+    let reports = (mcStore(d).list || []).filter(r => day(r?.date) === p.w && (p.h ? r.home : r.away) === d.club);
+    // A match played again after loading leaves two reports. The one that was picked counts, but only when FM's own list tells the score.
+    if (reports.length > 1 && p.id && (fx.length || recent.length)) reports = reports.filter(r => r.id === p.id && (p.h ? same(r.hs,r.as) : same(r.as,r.hs))).slice(0,1);
     const r = reports[0];
     if (reports.length > 1 || !r && (p.id || !fx.length && !recent.length)) return;
     if (r && (r.live || r.done === false || r.season && r.season !== d.season || p.id && r.id !== p.id ||

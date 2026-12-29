@@ -21,7 +21,15 @@ assert.ok(!pick({ ...D(), gameDate: '2029-04-20' }), 'an older save: the match h
 assert.ok(!pick({ ...D(), clubJoined: '2029-05-10' }), 'before we came to the club');
 reports = [{ ...R(), hs: 2 }]; assert.ok(!pick(D()), 'replayed with another score');
 reports = [{ ...R(), live: true }]; assert.ok(!pick(D()), 'still being played');
-reports = [R(), { ...R(), id: 'm2' }]; assert.ok(!pick(D()), 'two reports of one day');
+reports = [{ ...R(), id: 'm2', hs: 0 }, R()]; assert.ok(pick(D()), 'played again after loading: FM\'s list and the picked report agree');
+assert.ok(!pick({ ...D(), fixtures: [] }), 'two reports of one day and nothing of FM\'s to tell them apart');
+assert.ok(!pick(D(), { ...P, id: 'm2' }), 'the other play of that day');
+reports = [R(), R()]; assert.ok(pick(D()), 'two reports under one name');
+reports = [{ ...R(), hs: '3', as: '1' }]; assert.ok(pick({ ...D(), lastMatch: { done: true, date: '2029-04-28T15:00', home: '우리', away: '상대', hs: '3', as: '1' } }), 'a watched match: FM gives its score as text');
+assert.ok(!pick({ ...D(), lastMatch: { done: true, date: '2029-04-28', home: '우리', away: '상대', hs: '2', as: '1' } }), 'text of another score');
+reports = [R()]; const today = { ...D(), gameDate: '2029-04-28', fixtures: [{ d: '2029-04-28', o: '상대', h: true, c: '리그' }] };
+assert.ok(pick(today, { ...P, at: '2029-04-28' }), 'on the day itself the fixture row has no score yet');
+assert.ok(!pick({ ...today, gameDate: '2029-05-02' }), 'a past row without a score is no confirmation');
 reports = []; assert.ok(!pick(D()), 'the report is gone');
 const sig = JSON.stringify([[true, 20, '가', false]]); reports = [R()];
 assert.ok(pick(D(), { ...P, sig })); reports[0].ev[0].who = '나'; assert.ok(!pick(D(), { ...P, sig }), 'other scorers');

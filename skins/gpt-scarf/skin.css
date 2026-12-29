@@ -152,3 +152,11 @@ html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642,#view-lob
 html[data-theme="light"] #main#main .gx7-cap .gx7-side,html[data-theme="light"] #main#main .gx7-cap .gx7-side>*{color:var(--muted)}
 body.v6 #main#main > #v6bar.bc-rail > :is(button[data-v6tab].on,button.v6q){border-radius:3px 3px 0 0;min-height:32px}
 html[data-theme="light"] #main#main #view-analysis .sty-line,html[data-theme="light"] #main#main #view-analysis .sty-line>*{color:var(--ink)}
+html[data-theme="light"] #main#main #view-now .sf-wx>span{background:var(--soft);color:var(--ink)}
+html[data-theme="light"] #main#main #view-now .sf-wx>span :is(em,i,small){color:var(--muted)}
+html[data-theme="light"] #main#main #view-now .sf-wx>span :is(b,strong){color:var(--ink)}
+html[data-theme="light"] #main#main #view-now .sf-sw button{color:var(--muted)}
+html[data-theme="light"] #main#main #view-now .sf-sw button.on{background:var(--ink);color:var(--panel)}
+html[data-theme="light"] #main#main #view-now .ha-top3 :is(.t3-ttl,.t3-ttl>b,.t3-tt,.t3-tt>*){color:var(--ink)}
+html[data-theme="light"] #main#main #view-now .td-goal .obj-ok{color:#0f7a3d}
+body.v6 #main#main#main #view-now .ha642 .ha-ask p b{color:#f2b134}
