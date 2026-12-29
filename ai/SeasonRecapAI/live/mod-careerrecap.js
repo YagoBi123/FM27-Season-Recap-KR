@@ -54,11 +54,13 @@
     const {rows,height,offset,width,widths}=bands(L), H=mini?175:Math.max(185,Math.min(360,rows.length*108));
     const tags=!mini&&L.length<7&&L.some(s=>s.outcome&&!s.cur), top=tags?48:12, y=x=>Math.round(top+x*(H-12-top)/Math.max(1,height));
     const rule=rows.map((n,i)=>'<div class="cr-rule" style="top:'+(i?y(offset.get(n)):0)+'px"><span>'+esc(n)+'</span></div>').join('');
+    // A small card holds the places of a long career, not every round, and names three of them.
+    const few=mini&&L.length>8, peak=few?L.reduce((b,s,i)=>{const v=s.pos>0&&offset.has(s.div)?offset.get(s.div)+ +s.pos:Infinity;return v<b[0]?[v,i]:b;},[Infinity,-1])[1]:-1;
     let last=null;
     const cols=L.map((s,i)=>{
       const n=widths[i], w=n/width*100;
       const known=s.teams>1&&offset.has(s.div), pos=v=>v>0&&(!known||v<=s.teams)?(known?y(offset.get(s.div)+v-.5):H-10):null;
-      const end=pos(+s.pos), history=known?s.pr:null;
+      const end=pos(+s.pos), history=known&&!few?s.pr:null;
       let svg='',prev=null;
       const line=(x1,y1,x2,y2,dash)=>'<line x1="'+x1+'%" y1="'+y1+'" x2="'+x2+'%" y2="'+y2+'" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"'+(dash?' stroke-dasharray="3 6"':'')+'/>';
       if(history?.length)history.forEach((v,j)=>{
@@ -69,14 +71,14 @@
         prev={x,y:yy};
       });
       if(end!=null){
-        if(known&&!history?.length)svg+=line(1,last??end,96,end,true);
+        if(known&&!history?.length&&!(few&&last==null))svg+=line(few?-4:1,last??end,96,end,!few);
         svg+='<circle cx="96%" cy="'+end+'" r="4.6" fill="currentColor"/>';
       }
       last=known?end:null;
       const label=s.s+' · '+(s.div||'리그 미상')+(end==null?'':' '+s.pos+'위')+(s.outcome?' · '+s.outcome:'');
       return '<button type="button" class="cr-col" style="width:'+w+'%" data-cr-year="'+i+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
         '<svg width="100%" height="'+H+'" aria-hidden="true">'+svg+'</svg>'+
-        (end!=null?'<b style="top:'+(end<27?end+6:end-23)+'px">'+(+s.pos)+'위</b>':'')+
+        (end!=null&&(!few||i===0||i===peak||i===L.length-1)?'<b style="top:'+(end<27||few&&!i?end+6:end-23)+'px">'+(+s.pos)+'위</b>':'')+
         (tags&&end!=null&&s.outcome&&!s.cur?'<em style="top:'+(end-44)+'px">'+esc(s.outcome)+'</em>':'')+
         '<span>'+esc(L.length>10?compact(s.s).slice(0,2):L.length>5?compact(s.s):s.s)+'</span></button>';
     }).join('');
