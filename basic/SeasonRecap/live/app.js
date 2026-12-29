@@ -4832,6 +4832,7 @@
     // pass-hub-v1 · the same cached pass maps as the match reports, only in team records.
     if (d.club && state.view === 'records' && !matchOnNow()) html += modPiece('viz', 'hub', [d, modPiece]);
     if (d.club && state.view === 'records') html += modPiece('mytables', 'card', [d]);   // mytab-v1: 내 기록표
+    if (d.club && state.view === 'records') html += modPiece('decrecord', 'card', [d]);
     if (vizGoals(d)) html += modPiece('viz', 'season', [d]);   // viz-v1: ⚽ 시즌 골 지도 (only once a match has a map)
     // League-wide team records from the table
     var table = (d._tableOld ? [] : d.table || []).filter(function (t) { return t.team && t.played; });
