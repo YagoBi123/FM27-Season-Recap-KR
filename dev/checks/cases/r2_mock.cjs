@@ -68,7 +68,7 @@ async function oneCase(live, test, options) {
       if (ending) return;
       if (!options.serverOnly) {
         stage='launch';
-        browser=await require('playwright').chromium.launch({headless:true,chromiumSandbox:process.getuid?.()!==0,executablePath:process.env.YG_CHROME||undefined,
+        browser=await require('playwright').chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' },headless:true,chromiumSandbox:process.getuid?.()!==0,executablePath:process.env.YG_CHROME||undefined,
           args:['--noerrdialogs','--disable-gpu','--disable-crashpad-for-testing','--disable-crash-reporter','--disable-breakpad','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
       }
       if (ending) return browser?.close();
