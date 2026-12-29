@@ -14,7 +14,9 @@
     const up=done.filter(s=>/승격|promoted/i.test(s.outcome));
     const titles=done.filter(s=>s.pos===1 || /리그 우승|league champions/i.test(s.outcome));
     const euro=done.find(s=>/유럽.*진출|챔피언스리그 진출|유로파리그 진출/i.test(s.outcome));
-    if(euro)return club+'에서 처음 기록한 유럽 진출 · '+euro.s;
+    const from=done[0]&&done[0]!==euro&&done[0].pos>0&&done[0].div?done[0].div+' '+done[0].pos+'위에서 ':'';
+    if(titles.length>1)return club+'에서 리그 우승 '+titles.length+'번';
+    if(euro)return from?from+'유럽까지':club+'에서 이룬 첫 유럽 진출';
     if(up.length&&titles.some(s=>up.includes(s)))return club+'에서 리그 우승과 승격까지';
     if(up.length)return club+'에서 일군 승격 '+up.length+'번';
     if(titles.length)return club+'에서 리그 우승 '+titles.length+'번';
@@ -30,7 +32,10 @@
       sizes.set(s.div,Math.max(sizes.get(s.div)||0,+s.teams));
     }
     const above=new Map(order.map(n=>[n,new Set()]));
-    const level=n=>+(/(\d+)\s*부/.exec(n)||[])[1]||(/프리미어\s*리그|Premier League|라리가|분데스리가|세리에 A/i.test(n)?1:/챔피언십|Championship/i.test(n)?2:0);
+    // One country's ladder: the first match wins, so 2부 names come before the 1부 names inside them.
+    const LV=[[2,/챔피언[십쉽]|championship|k ?리그 ?2|k league 2|j2|2\. ?(분데스|bundes)|(세리에|serie) ?b|리그 ?(되|2$)|ligue 2|세군다|segunda|(라 ?리가|la ?liga) ?2/i],[3,/리그 ?원|league one|3\. ?(리가|liga)|(세리에|serie) ?c|k3|j3/i],[4,/리그 ?투|league two|(세리에|serie) ?d|k4|레기오날|regionalliga/i],
+      [6,/(내셔널 ?리그|national league) ?(북부|남부|노스|사우스|north|south)/i],[5,/^(잉글랜드 |vanarama |바나라마 )?(내셔널 ?리그|national league)$/i],[1,/프리미어 ?리그$|premier league$|라 ?리가|la ?liga|프리메라|분데스리가|bundesliga|(세리에|serie) ?a|리그 ?앙|ligue 1|k ?리그 ?1|k league 1|j1|에레디비시|eredivisie/i]];
+    const level=n=>+(/(\d+)\s*부/.exec(n)||[])[1]||(LV.find(q=>q[1].test(n))||[0])[0];
     for(const a of order)for(const b of order)if(level(a)>0&&level(a)<level(b))above.get(b).add(a);
     L.forEach((s,i)=>{
       const p=L[i-1]; if(!p||p.div===s.div||!above.has(s.div)||!above.has(p.div))return;
@@ -47,7 +52,7 @@
   }
   function chart(L,mini=false) {
     const {rows,height,offset,width,widths}=bands(L), H=mini?175:Math.max(185,Math.min(360,rows.length*108));
-    const y=x=>Math.round(12+x*(H-24)/Math.max(1,height));
+    const tags=!mini&&L.length<7&&L.some(s=>s.outcome&&!s.cur), top=tags?48:12, y=x=>Math.round(top+x*(H-12-top)/Math.max(1,height));
     const rule=rows.map((n,i)=>'<div class="cr-rule" style="top:'+(i?y(offset.get(n)):0)+'px"><span>'+esc(n)+'</span></div>').join('');
     let last=null;
     const cols=L.map((s,i)=>{
@@ -72,6 +77,7 @@
       return '<button type="button" class="cr-col" style="width:'+w+'%" data-cr-year="'+i+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
         '<svg width="100%" height="'+H+'" aria-hidden="true">'+svg+'</svg>'+
         (end!=null?'<b style="top:'+(end<27?end+6:end-23)+'px">'+(+s.pos)+'위</b>':'')+
+        (tags&&end!=null&&s.outcome&&!s.cur?'<em style="top:'+(end-44)+'px">'+esc(s.outcome)+'</em>':'')+
         '<span>'+esc(L.length>10?compact(s.s).slice(0,2):L.length>5?compact(s.s):s.s)+'</span></button>';
     }).join('');
     return '<div class="cr-chart" style="--crh:'+H+'px">'+rule+cols+'</div>';
@@ -156,10 +162,10 @@
     const title=club&&list.length?headline(club,list):'감독으로 보낸 '+new Set(list.map(s=>s.s)).size+'시즌';
     return {club:club||'감독 인생 전체',all:!club,title,blocks,result,days,best,run:R.runs(games).u,
       trophies:list.reduce((n,s)=>n+(s.tro||[]).length,0),up:list.filter(s=>!s.cur&&/승격|promoted/i.test(s.outcome)).length,
-      date:n>0?since.replaceAll('-','.')+(start?' 부임':' 시작')+' · '+n.toLocaleString('ko-KR')+(end===now?'일째':'일 동안'):list[0]?.s||'커리어 결산'};
+      date:n>0?since.split('-').map(Number).join('.')+(start?' 부임':' 시작')+' · '+n.toLocaleString('ko-KR')+(end===now?'일째':'일 동안'):list[0]?.s||'커리어 결산'};
   }
   const css=`
-.cr8{max-width:1370px;margin:0 auto;padding:24px 22px;color:var(--ink);font:500 16px/1.5 "Malgun Gothic",sans-serif;overflow-wrap:anywhere;container-type:inline-size}
+.cr8{max-width:1370px;margin:0 auto;background:var(--bg);border-radius:16px;padding:24px 22px;color:var(--ink);font:500 16px/1.5 "Malgun Gothic",sans-serif;overflow-wrap:anywhere;container-type:inline-size}
 .cr8 *{box-sizing:border-box;min-width:0}.cr8 button{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);color:inherit;border-radius:7px;background:var(--soft);padding:8px 13px}
 .cr8 button:hover,.cr8 button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .cr8 .cr-top,.cr8 .cr-nav,.cr8 .cr-lead{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
@@ -181,10 +187,12 @@
 .cr8 .cr-mat>span{text-align:left;font-weight:650}.cr8 .cr-mat i{font-style:normal;border-radius:4px;padding:5px 0;font-weight:700}
 .cr8 .cr-mat i.na{color:var(--muted);font-size:13px;font-weight:500;border:1px dashed var(--line)}
 .cr8 .cr-comp{display:grid;grid-template-columns:1.1fr 1fr 1fr;align-items:stretch;font-size:15px}.cr8 .cr-comp>*{border-bottom:1px solid var(--line);padding:8px 4px}
-.cr8 .cr-wide{grid-template-columns:1fr}.cr8 .cr-pair+.cr-box{margin-top:20px}
+.cr8 .cr-col em{position:absolute;right:3%;font-style:normal;font-size:14px;line-height:1.15;color:var(--acc);max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.cr8 .cr-wide{grid-template-columns:1fr}.cr8 .cr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px 26px}.cr8 .cr-tiles div{border-top:1px solid var(--line);padding-top:9px}.cr8 .cr-tiles small,.cr8 .cr-tiles span,.cr8 .cr-tiles b{display:block}.cr8 .cr-pair+.cr-box{margin-top:20px}
 @container(max-width:790px){.cr8 .cr-stats{grid-template-columns:repeat(4,1fr)}.cr8 .cr-scroll{overflow-x:auto}.cr8 .cr-mat{min-width:var(--crmin)}}
 @container(max-width:1000px){.cr8 .cr-col span{font-size:13px}.cr8 .cr-box{padding:16px}}
 `;
+  const dots=v=>day(v).split('-').map(Number).join('.');
   const score=m=>m?m.gf+'-'+m.ga:'기록 없음';
   const stats=rows=>'<div class="cr-box cr-stats">'+rows.map(([t,n,h])=>'<div><small>'+t+'</small><b>'+esc(n)+'</b>'+(h?'<small>'+esc(h)+'</small>':'')+'</div>').join('')+'</div>';
   function block(x,i){
@@ -194,20 +202,20 @@
       men.map(p=>'<span>'+esc(p.name)+'</span>'+p.by.map((v,j)=>v==null?
         '<i class="na">'+(L[j].pre?'모름':'·')+'</i>':'<i style="background:color-mix(in srgb,var(--acc) '+Math.min(85,Math.round(8+v*1.55))+'%,var(--panel));color:var('+(v>30?'--on-acc':'--ink')+')">'+v+'</i>').join('')+
         '<b>'+p.apps+'</b><strong>'+p.goals+'</strong>').join('')+'</div></div></div>':'';
-    const compare=rows.length?'<div class="cr-box"><h3>첫 시즌과 '+(L.at(-1).cur?'지금':'마지막 시즌')+'</h3><div class="cr-comp"><span></span><small>'+esc(L[0].s)+'</small><b class="cr-hi">'+esc(L.at(-1).s)+'</b>'+
-       rows.map(r=>'<small>'+esc(r[0])+'</small><span>'+esc(r[1])+'</span><b>'+esc(r[2])+'</b>').join('')+'</div></div>':'';
-    const notes=L.filter(s=>s.outcome&&!s.cur).map(s=>esc(compact(s.s)+' '+s.outcome)).join(' · ');
+    const compare=rows.length?'<div class="cr-box"><h3>첫 시즌과 '+(L.at(-1).cur?'지금':'마지막 시즌')+'</h3>'+(long?'<div class="cr-tiles">'+rows.map(r=>'<div><small>'+esc(r[0])+'</small><span>'+esc(L[0].s+' '+r[1])+'</span><b>'+esc(L.at(-1).s+' '+r[2])+'</b></div>').join('')+'</div></div>':'<div class="cr-comp"><span></span><small>'+esc(L[0].s)+'</small><b class="cr-hi">'+esc(L.at(-1).s)+'</b>'+
+       rows.map(r=>'<small>'+esc(r[0])+'</small><span>'+esc(r[1])+'</span><b>'+esc(r[2])+'</b>').join('')+'</div></div>'):'';
+    const notes=L.length<7&&L.every(s=>s.pos)?'':L.filter(s=>s.outcome&&!s.cur).map(s=>esc(compact(s.s)+' '+s.outcome)).join(' · ');
     return '<section data-cr-block="'+i+'" class="cr-box"><div class="cr-lead"><h3>'+esc(x.club)+' · 순위 한 줄</h3><small>시즌을 누르면 그해 결산이 열려요</small></div>'+
-      (L.some(s=>s.pos||s.pr)?'<div class="cr-scroll">'+chart(L)+'</div><small>점선은 마지막 순위만 있어요. 팀 수를 모르면 점만 남겨요.</small>':'<small>리그 순위가 들어오면 여기에 이어져요.</small>')+
+      (L.some(s=>s.pos||s.pr)?'<div class="cr-scroll">'+chart(L)+'</div>'+(L.some(s=>s.pos&&!(s.pr&&s.teams>1))?'<small style="display:block;margin-top:9px">점선은 마지막 순위만 있어요. 팀 수를 모르면 점만 남겨요.</small>':''):'<small>리그 순위가 들어오면 여기에 이어져요.</small>')+
       (notes?'<div class="cr-hi">'+notes+'</div>':'')+'</section><div class="cr-pair'+(long?' cr-wide':'')+'">'+mat+compare+'</div>';
   }
   function render(m,d,shot){
     const r=m.result, old=!m.all&&m.club!==d.club;
     return '<article class="cr8"><div class="cr-top"><div><span class="cr-hi">'+esc(m.date)+'</span><h2>'+esc(m.title)+'</h2></div>'+
       (shot?'':'<div class="cr-nav"><button data-cr-mode="club" aria-pressed="'+(!m.all&&!old)+'">이 구단</button><button data-cr-mode="all" aria-pressed="'+m.all+'">감독 인생 전체</button><button data-rvlive="mcard">감독 커리어</button>'+(m.blocks.length&&!m.all?'<button data-cr-card>자랑 카드 저장</button>':'')+'</div>')+
-      '</div>'+stats([['경기',r.p],['승',r.w],['무',r.d],['패',r.l],['트로피',m.trophies],['가장 긴 무패',m.run+'경기'],['가장 크게 이긴 날',score(m.best),m.best&&[day(m.best.date),m.best.opp].join(' · ')]])+
+      '</div>'+stats([['경기',r.p],['승',r.w],['무',r.d],['패',r.l],['트로피',m.trophies],['가장 긴 무패',m.run+'경기'],['가장 크게 이긴 날',score(m.best),m.best&&[dots(m.best.date),m.best.opp].join(' · ')]])+
       '<div class="cr-lead"><small>승무패와 무패 기록은 보관된 공식전 기준이에요.</small></div>'+m.blocks.map(block).join('')+
-      (m.days.length?'<h3>기억에 남은 '+['','한','두','세'][m.days.length]+' 경기</h3><div class="cr-days">'+m.days.map(({t,m})=>'<div class="cr-box"><div class="cr-lead"><b class="cr-hi">'+t+'</b><small>'+esc(day(m.date))+'</small></div><strong>'+esc([m.club||d.club,score(m),m.opp].join(' '))+'</strong><small>'+esc([m.comp,m.stage].filter(Boolean).join(' · '))+'</small></div>').join('')+'</div>':'')+'</article>';
+      (m.days.length?'<h3>기억에 남은 '+['','한','두','세'][m.days.length]+' 경기</h3><div class="cr-days">'+m.days.map(({t,m})=>'<div class="cr-box"><div class="cr-lead"><b class="cr-hi">'+t+'</b><small>'+esc(dots(m.date))+'</small></div><strong>'+esc([m.club||d.club,score(m),m.opp].join(' '))+'</strong><small>'+esc([m.comp,m.stage].filter(Boolean).join(' · '))+'</small></div>').join('')+'</div>':'')+'</article>';
   }
   const art=css+`
 .cr8.cr-print{--panel:#142851;--ink:#fff;--line:#ffffff29;--acc:#ffd164;--muted:#cfdbed;--on-acc:#191408;box-sizing:border-box;width:540px;height:675px;background:linear-gradient(150deg,#1e427d,#0b1830 85%);padding:32px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-size:17px}

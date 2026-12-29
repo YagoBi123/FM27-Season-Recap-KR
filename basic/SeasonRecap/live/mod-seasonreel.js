@@ -181,7 +181,7 @@
         const date=(+q.g.date.slice(5,7))+'월 '+(+q.g.date.slice(8,10))+'일';
         const n=q.z ? ', '+(q.z.confirmed?'시즌 ':'기록상 ')+q.z.n+'호':'';
         kept.push({k:'play',...clip,cry:'골!',t:q.who+n,s:date+' · '+why,date:q.g.date,
-          min:q.min,home:name(q.x.home),away:name(q.x.away),hs:+q.x.hs,as:+q.x.as});
+          min:q.min,home:name(q.x.home),away:name(q.x.away),hs:+q.x.hs,as:+q.x.as,mh:!!q.g.home});
         used.add(q.g);
       } catch (_) {} // A malformed or too short clip cannot take the next one's place.
     }
@@ -262,10 +262,10 @@
       const q=s.q;
       kit.play(g,M,q,u,s.len);
       bar(90,19,1120,88,'#101411ed');
-      bar(90,19,556,88,'#1e427f');
+      bar(q.mh?90:654,19,556,88,'#1e427f');
       row(q.home,122,80,43,380);
-      row(q.hs,580,80,50,88,GOLD,'center');
-      row(q.as,707,80,50,88,'#fff','center');
+      row(q.hs,580,80,50,88,q.mh?GOLD:'#fff','center');
+      row(q.as,707,80,50,88,q.mh?'#fff':GOLD,'center');
       row(q.away,785,80,43,392);
       if(q.min)row(q.min+'분',1800,81,44,190,GOLD,'right');
     } else if(s.k==='count') {
@@ -472,7 +472,7 @@
       if(!ok())return;
       const b=document.createElement('button');
       b.type='button';
-      place.style.cssText='width:min(100%,1420px);margin:10px auto 0;text-align:right';
+      place.style.cssText='box-sizing:border-box;width:min(100%,1420px);margin:10px auto 0;padding:0 16px;text-align:right';
       b.style.cssText='font:700 15px/1.45 "Malgun Gothic",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:8px 16px;cursor:pointer';
       b.textContent='▶ 시즌 영상 한 편 · 저장';
       b.title='보면서 저장해요. 2D 골이 세 개보다 적으면 순위와 경기 결과를 담아요.';

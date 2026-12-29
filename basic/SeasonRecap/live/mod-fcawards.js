@@ -164,9 +164,9 @@
   }
   function panel(d,z) {
     if (!z?.awards?.length) return '';
-    return '<section class="da-box" style="'+line+'font-size:15px;padding:16px;grid-column:1/-1;min-width:0">'+ribbon(d,'상 '+z.awards.length+'개')+
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:9px 20px;margin-top:8px">'+
-      z.awards.map(a=>'<div style="border-top:1px solid #8793a645;padding-top:8px;min-width:0"><div style="font-size:14px">'+esc(titles[a.kind])+
+    return '<section class="da-box" style="'+line+'font-size:15px;padding:16px;grid-column:1/-1;min-width:0;max-width:1370px">'+ribbon(d,'상 '+z.awards.length+'개')+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,'+(z.awards[0].top?330:305)+'px),1fr));gap:12px 26px;margin-top:8px">'+
+      z.awards.map(a=>'<div style="'+(a.top&&z.awards.length>3?'grid-row:span 2;':'')+'border-top:1px solid #8793a645;padding-top:8px;min-width:0"><div style="font-size:14px">'+esc(titles[a.kind])+
         '</div><strong style="font-size:18px">'+esc(a.who)+'</strong><div style="font-size:14px">'+esc(a.why)+'</div>'+bars(a)+'</div>').join('')+
       '</div>'+phrase(z)+'</section>';
   }
