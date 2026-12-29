@@ -146,7 +146,7 @@
     if(story)return '<div style="position:absolute;inset:98px 24px 116px;display:flex;justify-content:center;flex-direction:column;gap:19px;color:#fff">'+
       '<strong style="font-size:38px;letter-spacing:-1.4px">'+title+'</strong>'+pitch+'<div style="padding:8px 12px;background:#0c1826cc;border-radius:12px">'+main+
       (rest.length?item(['다른 선수',rest.reduce((a,r)=>a+r[1],0)],4):'')+'</div></div>';
-    return '<section class="da-box" data-yg-extra="goalart" style="grid-column:1/-1;min-width:0"><header><b>골 길 한 장</b></header>'+
+    return '<section class="da-box" data-yg-extra="goalart" style="grid-column:1/-1;min-width:0"><header style="padding:4px 6px 10px;font-size:16px"><b>골 길 한 장</b></header>'+
       '<div class="da-in" style="padding:16px;display:flex;flex-wrap:wrap;gap:22px;align-items:center;background:#101c29;color:#f5f8fa;border-radius:14px;line-height:1.45">'+
       '<div style="flex:2 1 410px;min-width:0">'+pitch+'</div><div style="flex:1 1 218px;min-width:0">'+
       '<strong style="font-size:clamp(20px,1.7vw,31px);line-height:1.3">'+title+'</strong><div style="font-size:14px;color:#c0ccda;padding:7px 0">점은 슛을 한 자리예요. 이름을 누르면 그 선수의 길만 보여요.</div>'+main+
