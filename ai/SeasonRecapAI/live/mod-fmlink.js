@@ -119,6 +119,7 @@
     const dr = document.getElementById('drawer'), open = dr && !dr.hidden && S.player;
     const p = cur.k === 'p' ? (d.squad || []).filter(q => cur.id ? String(q.id) === String(cur.id) : fold(q.name) === fold(cur.n))[0] : null;
     if (open && p) { if (String(S.player.id || '') !== String(p.id || '') && !typing()) Y.openPlayer({ name: p.name, id: p.id, row: p }); if (!box) return; }
+    if (cur.k === 'p' && !p && d.manager && fold(cur.n) === fold(d.manager)) return rest(); // our own manager is not a player
     if (shut === k) return hide();
     let c = null;
     try { c = p ? mine(d, p) : cur.k === 'p' ? scouted(d, cur) : cur.k === 'c' ? club(d, cur) : match(d, cur); } catch (e) { c = null; }
@@ -126,8 +127,8 @@
     if (!c) return rest();
     if (!box && Date.now() - moved < 900) { late = setTimeout(() => show(cur), 300); return; }
     css(); if (!box) { box = document.createElement('aside'); box.id = 'fmlink'; box.setAttribute('aria-label', 'FM에서 보는 중'); const m = document.getElementById('main'); m.parentNode.insertBefore(box, m); }
-    box.classList.remove('old'); box.innerHTML = '<small>FM에서 보는 중</small><div class="fml-m">' + c.html + '</div>' + (c.act && c.go ? btn('go', c.go) : '') + '<button type="button" class="fml-x" data-fml="x" aria-label="닫기" title="닫기 (다른 걸 열면 다시 나와요)">✕</button>';
-    box.onclick = e => { const b = e.target.closest('[data-fml]'); if (!b) return; shut = k; hide(); if (b.dataset.fml === 'go') c.act(); };
+    box.classList.remove('old'); box.innerHTML = '<small>FM에서 보는 중</small><div class="fml-m">' + c.html + '</div>' + (c.act && c.go ? btn('go', c.go) : '') + (Y.sideOpen ? '<button type="button" class="fml-x" data-fml="side" title="FM 옆에 좁은 창으로 띄워요">옆 창으로</button>' : '') + '<button type="button" class="fml-x" data-fml="x" aria-label="닫기" title="닫기 (다른 걸 열면 다시 나와요)">✕</button>';
+    box.onclick = e => { const b = e.target.closest('[data-fml]'); if (!b) return; if (b.dataset.fml === 'side') { Y.sideOpen(); return; } shut = k; hide(); if (b.dataset.fml === 'go') c.act(); };
   }
 
   function css() {
@@ -142,7 +143,7 @@
       + '.fml-f{margin:0;font-size:14px;font-weight:700;white-space:nowrap}.fml-f.ok{color:var(--ok,#3fbf7f)}.fml-f.warn{color:var(--warn,#e8b23a)}.fml-f.bad{color:var(--bad,#ef6a5a)}html[data-theme="light"] .fml-f.ok{color:#14603a}html[data-theme="light"] .fml-f.warn{color:#8a4b00}html[data-theme="light"] .fml-f.bad{color:#b3261e}'
       + '.fml-r{display:flex;gap:3px;font-style:normal}.fml-r u{text-decoration:none;font-size:12px;line-height:19px;width:19px;text-align:center;border-radius:4px;background:var(--soft);color:var(--ink)}.fml-r .W{background:#1f7a4d;color:#fff}.fml-r .L{background:#a53a34;color:#fff}'
       + '.fml-b{flex:none;padding:8px 14px;border:0;border-radius:9px;background:var(--acc,#f2ad3d);color:var(--on-acc,#14100a);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}'
-      + '#fmlink :focus-visible{outline:2px solid var(--ink);outline-offset:2px}@media(max-width:760px){#fmlink{margin:8px 10px 0;padding-right:44px}#fmlink>.fml-x{position:absolute;right:6px;top:6px}}';
+      + '#fmlink :focus-visible{outline:2px solid var(--ink);outline-offset:2px}@media(max-width:760px){#fmlink{margin:8px 10px 0;padding-right:44px}#fmlink>[data-fml=x]{position:absolute;right:6px;top:6px}}';
     document.head.appendChild(s);
   }
   Y.mods.fmlink = { go, show, redraw: () => { if (cur) show(cur); }, fact, last5 };

@@ -1000,8 +1000,13 @@ namespace Yagobi
 
         /// <summary>The main Yagobi window (set by MainForm); a panel hides only where it would sit on top of it.</summary>
         public static Form Main;
+        /// <summary>side-chat-v1: the side and mini windows are made to stand beside FM's panels, so they never hide one.</summary>
+        public static volatile bool MainIsSmall;
+        /// <summary>Where the fan chat stands now; empty = not on show.</summary>
+        internal static Rectangle ChatAt { get { try { var c = _chatForm; return c != null && !c.IsDisposed && c._shown && c._addon == null && c.Opacity > 0.05 ? c.Bounds : Rectangle.Empty; } catch (Exception) { return Rectangle.Empty; } } }
         private bool OverMain()
         {
+            if (MainIsSmall) return false;
             // ov-area-v1: Yagobi's rect clipped to its own monitor (no invisible border / maximised spill onto FM's screen),
             // and only a real overlap hides a panel
             try { var m = Main; if (m == null || m.IsDisposed || !m.Visible || m.WindowState == FormWindowState.Minimized) return false; if (Screen.FromRectangle(m.Bounds).DeviceName != Screen.FromRectangle(Bounds).DeviceName) return false;   /* ov-mon-v1: Yagobi on another monitor never hides FM's panels */ var r = m.Bounds; r.Intersect(Screen.FromRectangle(r).Bounds); var o = Rectangle.Intersect(r, Bounds); return o.Width >= 24 && o.Height >= 24; }

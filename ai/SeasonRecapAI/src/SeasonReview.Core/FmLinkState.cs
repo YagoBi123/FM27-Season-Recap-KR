@@ -27,6 +27,8 @@ namespace SeasonReview
             _view = b.Append('}').ToString();
         }
         internal static void Hide() => _view = null;
+        /// <summary>side-v1: a menu screen, by the number of FM's main tab. Kinds: p player, c club, l competition, m match, t tab.</summary>
+        internal static void ShowTab(int tab) => _view = "{\"k\":\"t\",\"t\":" + tab.ToString(CultureInfo.InvariantCulture) + "}";
 
         // The page says every so often that it follows; without that nothing is read in the game.
         private static long _wantAt = long.MinValue / 2;

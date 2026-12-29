@@ -122,6 +122,9 @@
     function run(v, look, shot) {
       F[look].run(v); if (look === 'note' && !window.YG.mods.recappen) H.load('recappen', () => { });   // the handwriting of 감독 수첩
       const el = v.querySelector('.ss'); if (shot || !el || el.sgOn) return; el.sgOn = 1;
+      const foot = v.querySelector(':scope > footer.ss-end > div');
+      if (foot && !state.rvShot && state.rvSeason === 'live' && !foot.querySelector('[data-nav="trophy@prime"]'))
+        foot.insertAdjacentHTML('beforeend', '<button type="button" class="klink" style="font-size:14px" data-nav="trophy@prime">평점으로 본 선수의 전성기 ›</button>');
       const act = e => { const b = e.target.closest('[data-dqg]'); if (!b || e.type === 'keydown' && (b.localName === 'button' || !/^(Enter| )$/.test(e.key))) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.dqg, x = k.slice(k.indexOf(':') + 1);
         if (k[0] === 'c') return H.capa.set(+x); if (k[0] === 'v') state.sgV = x; else { state.sgV = 'one'; state.sgP = x; }
         const g = v.querySelector('.ss-g'), t = document.createElement('template'); t.innerHTML = draw(last, look); g.replaceChildren(t.content); [...g.querySelectorAll('[data-dqg]')].find(b => b.dataset.dqg === (k[0] === 'v' ? k : 'v:one'))?.focus({ preventScroll: true }); };

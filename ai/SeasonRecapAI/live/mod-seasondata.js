@@ -9,6 +9,13 @@
     let lab = {};
     const isLive = S => !S._rvArchived && S.club === state.data?.club && S.season === state.data?.season;
     const keep = S => [S.careerRaw ?? S.career ?? '', S.club, S.season].join('|');
+    // season-race-v1 · pass on the last result of an existing read. Match app.js labLeagueKey.
+    const teamKey = S => JSON.stringify([S.careerRaw || S.career, S.career, S.club, S.division, S.season,
+      String(S.gameDate || '').slice(0,10), sum(S.table || [], t => t?.played)]);
+    function share(S, T, f) {
+      if (f?.all && f.cum) window.YG.seasonFlow = { key:teamKey(S), teams:T.map(t=>t.team), f };
+      return f;
+    }
     function read(S, want) {
       if (!isLive(S) || typeof fetch !== 'function') return {};
       const c = S.careerRaw || S.career, k = [c, S.club, S.division, S.season, S.gameDate, sum(S.table || [], t => t.played)].join('|');
@@ -18,6 +25,8 @@
         fetch('/api/lab/' + n + '?' + q + 'c=' + encodeURIComponent(c), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(x => {
           m.busy = 0; m.at = Date.now() + 75000; if (mine !== lab || !x || x.c !== c || x.div !== S.division || x.season !== S.season) return;
           if (n === 'teams' ? !Array.isArray(x.teams) || x.teams.length < 4 : !x.q || !x.n || !Array.isArray(x.p)) return;
+          if (n === 'teams' && (!x.date || x.date <= String(S.gameDate || '').slice(0,10)))
+            window.YG.seasonTeams = {key:teamKey(S),teams:x.teams};
           m.v = x; redraw();
         });
       };
@@ -40,10 +49,10 @@
             const O = i === D.length - 1 ? rows.slice().sort((a, b) => a.t.pos - b.t.pos) : rows.slice().sort((a, b) => b.p - a.p || b.d - a.d || b.f - a.f || a.t.pos - b.t.pos);
             O.forEach((r, j) => { P[r.t.pos].push(j + 1); C[r.t.pos].push(i === D.length - 1 && ok(r.t.points) ? +r.t.points : r.p); });
           });
-          const out = { n: D.length, us: P[me.pos], pts: C[me.pos], all: P, cum: C }; if (out.us) { save(S, T, out); return out; }
+          const out = { n: D.length, us: P[me.pos], pts: C[me.pos], all: P, cum: C }; if (out.us) { save(S, T, out); return share(S, T, out); }
         }
       }
-      return load(S, T, me) || solo;
+      return share(S, T, load(S, T, me) || solo);
     }
     const KEY = 'yagobi.rc.graph';
     function save(S, T, F) {
@@ -53,7 +62,17 @@
     function load(S, T, me) {
       try {
         const x = JSON.parse(localStorage.getItem(KEY) || '[]').find(q => q && q.k === keep(S)); if (!x || x.n !== me.played || x.t.length !== T.length || x.t.some((t, i) => T[i].team !== t)) return null;
-        const un = s => { const o = {}; s.split('~').forEach((r, i) => { o[T[i].pos] = [...r].map(c => c.charCodeAt(0) - 40); }); return o; }, P = un(x.p), C = un(x.c);
+        // The delimiter '~' is also the character for 86 points. Rows have a fixed width.
+        const un = s => {
+          if (s.length !== (x.n+1)*T.length-1) throw Error('graph length');
+          const o = {};
+          T.forEach((t,i) => {
+            const start = i*(x.n+1);
+            if (i && s[start-1] !== '~') throw Error('graph boundary');
+            o[t.pos] = Array.from(s.slice(start,start+x.n), c => c.charCodeAt(0)-40);
+          });
+          return o;
+        }, P = un(x.p), C = un(x.c);
         return P[me.pos]?.length === x.n ? { n: x.n, us: P[me.pos], pts: C[me.pos], all: P, cum: C } : null;
       } catch (_) { return null; }
     }

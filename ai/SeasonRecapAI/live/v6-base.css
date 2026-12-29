@@ -1210,7 +1210,7 @@ body.v6 header.top #v6morep > button:not(#aiChip) {
   border-radius:5px; border:1px solid var(--line);
 }
 body.v6 header.top #v6morep > button:hover { border-color:var(--bar-key)!important; background:var(--soft)!important; }
-body.v6 header.top #v6morep > :is(#soundBtn,#coachOn,#pinBtn,#miniOn,#rfBtn,#helpBtn,#wnBtn,#fbBtn) { grid-column:auto; }
+body.v6 header.top #v6morep > :is(#soundBtn,#coachOn,#pinBtn,#miniOn,#sideOn,#rfBtn,#helpBtn,#wnBtn,#fbBtn) { grid-column:auto; }
 body.v6 header.top #v6morep > :is(#aiChip,#lvBtn,#yqNav,#verPill,#achPopBtn) { grid-column:1/-1; }
 body.v6 header.top #v6morep > #yqNav { order:-1; }
 body.v6 header.top #v6morep > #lvBtn { max-width:none; }
