@@ -5,7 +5,7 @@
   'use strict';
   const Y = window.YG; if (!Y || Y.mods.memo) return;
   const esc = Y.esc, KEY = d => Y.careerKey(d, 'memo'), cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-  const load = d => { const s = Y.loadJson(KEY(d), null) || {}; return { ed: s.ed || {}, own: Array.isArray(s.own) ? s.own : [] }; }, save = (d, s) => Y.saveJson(KEY(d), s);
+  const load = d => { const s = Y.loadJson(KEY(d), null) || {}; return { picks: s.picks, ed: s.ed || {}, own: Array.isArray(s.own) ? s.own : [] }; }, save = (d, s) => Y.saveJson(KEY(d), s);
   const L = n => Y.lastName(n), key = x => x.date + '|' + x.opp;
   // 야고비's own line: the one thing about the match that a season story would keep. `past` = the matches before it, oldest first.
   function plain(x, past) {
