@@ -869,6 +869,10 @@ namespace SeasonReview
             if (GoalFxActive) { AnimateGoalFx(age, total); return; }
             if (FoeLineUp) { AnimateFoeLine(age, total); return; }
             var g = _igBand.Lab;
+            if (_clubPending) age = BeginClubLead(age);
+            bool step = age < 0 && ClubNumber > 0 && !g.Folded;
+            float before = age;
+            if (step) age = 0;
             PumpLongGoal(g, age, total);
             PumpLabWord(g);
             g.Seen = Environment.TickCount;
@@ -918,8 +922,10 @@ namespace SeasonReview
                 float p = LabSeg(t, .7f + i * .13f, .24f);
                 g.Mins[i].Pose(0, 0, p * 2f * (1f - back), .4f + .6f * LabBack(p));
             }
-            if (pre <= 0f && g.Kind != LabKind.Special) return;
-            PlayLabScene(g, age, pre, u);
+            if (pre > 0f || g.Kind == LabKind.Special) PlayLabScene(g, age, pre, u);
+            if (!step) return;
+            g.Plate.Pose(0, 0, 1f);
+            ClubStep(before, g.PlateX * u, LabTop * u, g.PlateW * u, g.PlateH * u, LabInk(LabToneOf(g.Look, g.Kind).Word));
         }
 
         // The short scene before the word: each special goal has its own.

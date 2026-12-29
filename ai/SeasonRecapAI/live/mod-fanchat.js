@@ -2,6 +2,9 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
+  // Older generated shells keep the same flag private. WebView side panels can be the owner.
+  if(Y.isHelper==null && window.location)Y.isHelper=/[?&]overlay=1/.test(window.location.search) ||
+    /[?&]mini=1/.test(window.location.search) && !window.chrome?.webview;
   function noPay() { try { var d = Y.state && Y.state.data; return !!(d && d.archive) || repOn(); } catch (e) { return false; } }
   function repOn() { try { if (C && C.rep) return true; var R = FC && FC.rep; if (!R || !R.id || Date.now() - (R.at || 0) > 2 * 3600000) return false; return !(C && C.id && C.id !== R.id); } catch (e) { return false; } }   // replay-v1: a replayed (already settled) match pays nothing
   var esc = Y.esc;
@@ -2161,6 +2164,17 @@
     } else if (C.sus && s.ts !== P.ts + 1) C.sus = null;
     if (s.ts > P.ts) startGoal(false,s.ts);
     if (!C.spW) m2Tick(d,m,s);
+    if (P && LEAD && !Y.isHelper && !C.rep && !s.so && !s.done && !C.spW && s.scoreOK && Y.mods.clubgoal && P.cgScore!==s.us) {
+      P.cgScore=s.us;
+      var near=Y.mods.clubgoal.close(d,m,s.us);
+      if (near && !P.cgSaid && near.left<=3) {
+        var fan=pickChatter('crowd');
+        if (fan) {
+          P.cgSaid=1;
+          C.q.push({at:Date.now()+1600,who:fan,tpl:rnd(['이제 '+near.left+'골이면 구단 '+near.target+'호네',near.target+'호까지 '+near.left+'골 남았다','벌써 '+near.n+'호야? '+near.target+'호 누가 넣을까']),x:{},sit:'idle',st:1});
+        }
+      }
+    }
     try { if (!C.over || !C.pulse) C.pulse = fanPulse(d, s); } catch (e) { }   /* fan-pulse-v1: after the hold, so the number never moves before the chat shows the goal */
     if (s.us !== P.us || s.ts !== P.ts) C.q = C.q.filter(function (j) { return j.sit !== 'conc' && j.sys !== 'conc'; });
     if (s.us > P.us) {

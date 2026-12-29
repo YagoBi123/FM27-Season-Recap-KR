@@ -29,6 +29,8 @@ namespace SeasonReview
             if (!_overlaySession.Observe(m.date, m.home, m.away, m.mineHome, replay,
                 LiveMatchOver(m.done, m.period, m.time), opening)) return;
 
+            // A reloaded save can play precisely the same fixture again. Only a new web hint counts.
+            if (opening) LiveServer.ClearClubGoal();
             // Old document data belongs to the previous fixture. Invalidate cheap state
             // here; each piece performs its own normal cleanup in its guarded tick.
             _igSpoilHome = _igSpoilAway = null;
