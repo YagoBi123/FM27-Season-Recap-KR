@@ -252,6 +252,17 @@
       '@container (min-width:460px){#ovBoard .cb.st-history .st-run{display:block}}',
       '@container (max-width:350px){#ovBoard .cb.st-history .st-copy strong{font-size:15px}}'
     ].join('');
+    node.textContent += [
+      '#ovBoard:is(.w1,.w2) .cb.fo-card,#stBoard #ovBoard:is(.w1,.w2) .cb.fo-card{height:auto;min-height:60px;container-type:inline-size;background:#181711;color:#fff;box-shadow:inset 0 3px #ffcb55;border-radius:8px!important}',
+      '#ovBoard .fo-card:before,#ovBoard .fo-card:after{display:none}#ovBoard .fo-wrap{box-sizing:border-box;flex:1;min-width:0;padding:9px 12px 7px;line-height:1.25;font-size:14px}',
+      '#ovBoard .fo-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}#ovBoard .fo-top>b{color:#ffcf66;font-size:13px}',
+      '#ovBoard .fo-person{display:flex;gap:8px;min-width:0;align-items:center}#ovBoard .fo-person.right{flex-direction:row-reverse;text-align:right}#ovBoard .fo-person>div{min-width:0;overflow-wrap:anywhere}',
+      '#ovBoard .fo-person small{display:none;color:#d5cfc2;font-size:13px}#ovBoard .fo-person>span{display:none;place-items:center;background:#244eb1;color:white;font-size:16px;font-weight:800;border-radius:50%;width:32px;height:32px;flex:none}#ovBoard .fo-person.right>span{background:#eee;color:#15171b}',
+      '#ovBoard .fo-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:5px;font-size:13px;text-align:center;color:#d5cfc2}#ovBoard .fo-values strong{display:block;color:#fff;font-weight:500}#ovBoard .fo-values b:first-child{color:#ffcf66}',
+      '#ovBoard .fo-values div div{height:4px;border-radius:4px;margin-top:3px}#ovBoard .fo-prev{margin-top:5px;text-align:center;color:#e9dfc8;font-size:13px}',
+      '@container(min-width:490px){#ovBoard .fo-person>span{display:grid}#ovBoard .fo-person small{display:block}#ovBoard .fo-top>b,#ovBoard .fo-person b{font-size:16px}}',
+      '@container(min-width:570px){#ovBoard .fo-values>div>strong{display:inline-block;margin-left:6px;font-size:15px}#ovBoard .fo-values{gap:14px;margin-top:9px}#ovBoard .fo-wrap{padding:12px 18px}}'
+    ].join('');
     document.head.appendChild(node);
   }
 
@@ -734,8 +745,26 @@
       (strip ? '<div class="st-run"><span>최근 ' + recent.length + '경기</span><div>' + strip + '</div></div>' : '') +
       turn[1] + '</div>';
   }
+  // Keep a single compact board above chat. Wider stage cards also show the
+  // two positions and numbers, without depending on a portrait or logo.
+  function faceHtml(c, turn) {
+    const {pair,metric,t}=c.face;
+    const person=(p,i)=>'<div class="fo-person'+(i?' right':'')+'">'+
+      (p.no?'<span>'+esc(p.no)+'</span>':'')+'<div><b>'+esc(p.n)+'</b><small>'+esc(p.pos)+'</small></div></div>';
+    const stat=r=>{
+      const sum=+r.a + +r.b;
+      const share=Number.isFinite(sum) && sum>0 ? Math.max(0,Math.min(100,Math.round(100*r.a/sum))) : 50;
+      return '<div><span>'+esc(r.k)+'</span><strong><b>'+esc(r.a)+'</b> : <b>'+esc(r.b)+'</b></strong>'+
+        '<div style="background:linear-gradient(to right,#ffc858 '+share+'%,#9b9ba6 '+share+'%)"></div></div>';
+    };
+    return '<div class="cb fo-card"><div class="fo-wrap"><div class="fo-top">'+person(pair[0],0)+
+      '<b>'+esc(c.tag)+' · '+esc(t)+'분</b>'+person(pair[1],1)+'</div><div class="fo-values">'+
+      metric.map(stat).join('')+'</div>'+(c.sub?'<div class="fo-prev">'+esc(c.sub)+'</div>':'')+
+      '</div>'+turn[1]+'</div>';
+  }
   function cardRaw(c, d) {
     const turn = turnHtml(d, c);
+    if (c.key === 'face' && c.face?.pair?.length===2 && c.face.metric?.length===4) return faceHtml(c,turn);
     if (c.key === 'state' || c.key === 'decide' || c.key === 'ask') return pastHtml(c, turn);
     if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
     if (V2() && c.key === 'ace' && c.pic) return aceHtml(c, d, turn);
@@ -1104,4 +1133,5 @@
   // short while; '' takes it away. look() tells it which of the two web looks is on ('w1' | 'w2').
   Y.mods.chatboard = { ownsCap: false, look: look, why() { return !host ? 'no host' : !mid ? 'no live match' : why; }, sync(el, id) { host = el; mid = id; refresh(); },
     extra(html) { html = typeof html === 'string' ? html : ''; if (html === extra) return; extra = html; refresh(); } };
+  Y.mods.chatboard.faceHtml = c => faceHtml(c,['','']);
 })(window.YG);

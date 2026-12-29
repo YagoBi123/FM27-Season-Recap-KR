@@ -8223,6 +8223,12 @@
       + (pk || tie ? '<p class="fe-pk">' + pk + tie + '</p>' : '') + (gl || (rec && rec.scorers ? '<p class="mra-line">득점 ' + esc(String(rec.scorers)) + '</p>' : '')
         || C.filter(function (x) { return x[0] === '흐름' || x[0] === '무패'; }).map(function (x, i) { return '<p class="mra-line' + (i ? ' nx' : '') + '">' + (x[0] === '무패' ? x[1].replace(/연속/, '연속 무패') : x[1]) + '</p>'; }).join(''))
       + (star ? '<div class="mra-star"><div class="mra-ph">' + faceHtml(star.id, star.n, 'mra-f', 'me') + '</div><div><small>' + star.lab + '</small><b>' + esc(star.n) + '</b><p><strong data-cnt="' + num(star.r, 1) + '" data-dec="1">' + num(star.r, 1) + '</strong>' + (star.sub ? '<span>' + star.sub + '</span>' : '') + '</p></div></div>' : '') + '</div>';
+    if (!state.feSample) {
+      try {
+        const line = window.YG.mods.faceoff?.result(d,g,rec);
+        if (line) hero = hero.slice(0,-6) + '<div style="font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin-top:8px">' + esc(line) + '</div></div>';
+      } catch (_) {}
+    }
     // the foot: where the result leaves us and who is next. The place shows once FM has handed over this round's table; until then nothing stands there.
     var mt = mrMiniTable(prev, d, g), wait = mt.indexOf('ft-tw') >= 0, mine = (d.table || []).filter(function (r) { return r && r.mine; })[0], F = '', cup = after && g.league ? '' : mrCupLine(d, g).replace(/^(<div[^>]*>)(?:✅|🏳️)\s*/, '$1');
     if (after && g.league && !wait) F += '<div class="fe-pos"><small>리그 순위</small><p><b>' + after + '위</b>' + (mine && mine.points != null ? '승점 ' + mine.points : '') + (before && before !== after ? ' · ' + Math.abs(before - after) + '계단 ' + (after < before ? '위로' : '아래로') : '') + '</p></div>';
@@ -17146,6 +17152,10 @@
   }
   function v52Tick(d) {
     try { mtagTick(d); } catch (e) { }   // mtag-v1
+    try {
+      if (!isHelper && d?.liveMatch?.match?.live && !d.liveMatch.match.done && localStorage.getItem('yagobi.board.card.face')!=='off')
+        loadMod('faceoff',function () { window.YG.mods.faceoff?.observe(state.data); });
+    } catch (_) {}
     try { pundGameTick(d); } catch (e) { }
     try { var lmp = d && d.liveMatch && d.liveMatch.match; if (!isMini && !window.__v6no2d && !/[?&]overlay=1/.test(location.search) && (MODS.pitch === true || lmp && lmp.live && !lmp.done)) loadMod('pitch', function () { var m = window.YG.mods.pitch; if (m && state.data) m.tick(state.data); }); } catch (e) { } // v5.18.2: on every answer, not only when 현황 draws (the window switch lives there)
     try { if (d && d.club && d.phase !== 'review') loadMod('paper', function () { var m = window.YG.mods.paper; if (m && state.data) m.tick(state.data); }); } catch (e) { }
@@ -31989,6 +31999,11 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   window.YG.fjSig = fjSig; window.YG.fjHtRow = fjHtRow; window.YG.fjPick = fjPick;   // fj-sig-v1 · fj-ht-v1 (the early assignment is replaced by this object)
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
   window.YG.isHelper = isHelper;
+  // Position seen from the other goal. The tactics board and the live comparison share one lookup.
+  window.YG.facingSlot = function (pos, slots) {
+    const re = /^L/.test(pos) ? /^(RB|RWB)$/ : /^R/.test(pos) ? /^(LB|LWB)$/ : null;
+    return re && slots.find(sl=>sl.man && re.test(sl.pos));
+  };
   window.YG.careerBook = { start:careerStartYmd, valueMid, reviewOpen };
   document.addEventListener('click', e => {
     const b=e.target.closest?.('[data-career-open]');

@@ -3065,6 +3065,21 @@
         try { other = collectOtherGoal(d, m, now, out); } catch (_) { S.race87 = null; }
         if (other) { PN.said.end = 0; turn = null; }
       }
+      // Use the board producer's settled goals, tactical overlay and replay gates.
+      // One object goes through both said7Deck calls, with no second scheduler.
+      try {
+        if (Y.mods.faceoff && S.on && !Y.isHelper) {
+          const app=Y.state || {}, gs=app.gs?.id===mid && app.gs.cur;
+          const blocked=PN.deck.base || !S.capField || HOLD.on || other || readSpoil()==='ft' ||
+            out.some(v=>v.major || v.kind==='strip' || v.id==='goal') || SCORER_UP.until>now ||
+            gs?.at && now-gs.at<ovTime('goal',7,3,20)*1000 || ntGoalScreenBusy(d,now) ||
+            PN.item && PN.until>now && (PN.goal || PN.item.major) ||
+            app.fmTcAt && now-app.fmTcAt<1500 || app.fmFl && now-app.fmFlAt<4000 && app.fmFl.r===1;
+          const face=Y.mods.faceoff.turn(d,m,now,now-(HOLD.ms||0),blocked,turn?.key,PN.deck.cards[0],
+            ()=>other=!!collectOtherGoal(d,m,now,out));
+          if (!turn && face) turn=face;
+        }
+      } catch (_) {}
       if (hasWord('board')) {
         var fmDeck = boardFmDeck(d, m, PN.deck);
         try { var vc = scorerCut(voiceCut(fmDeck.cards, m, now), now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {}
