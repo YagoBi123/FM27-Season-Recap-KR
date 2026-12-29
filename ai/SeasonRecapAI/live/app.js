@@ -8111,6 +8111,18 @@
   function mrCount(box, g) {
     try {
       box._mrG = g = g || box._mrG; if (!box.isConnected) return;
+      // The same result box can wait in the summary, be replaced after the quick score, or be refilled.
+      if (g && !g.fast && box._fe && box.classList.contains('matchres') && box.querySelector('.fe')) {
+        var shown = box._fe;
+        loadMod('recq', function () {
+          if (!box.isConnected || box._fe !== shown) return;
+          loadMod('twin', function () {
+            if (!box.isConnected || box._fe !== shown || box.classList.contains('out')) return;
+            try { window.YG.mods.twin.dock(box, state.data || shown.d, g, feShow); }
+            catch (er) { modDiag('twin', er); }
+          });
+        });
+      }
       var els = box.querySelectorAll('.mra [data-cnt]'); if (!els.length || !g) return;
       var key = (g.date || '') + '|' + (g.opp || '') + '|' + g.gf + '-' + g.ga, done = (state.ftCnt = state.ftCnt || {});
       [].forEach.call(els, function (el) {
