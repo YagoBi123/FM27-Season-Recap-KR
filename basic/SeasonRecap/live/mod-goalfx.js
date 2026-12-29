@@ -262,6 +262,10 @@
       var name = i ? 'h' : 'm'; if (kind === 2 && at[name + 'c']) name += 'c';
       var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302;
       var cell = { m: m, w: w, x: x, y: spec.y, img: bmp(pixels(spec, name, T)), s: at[name], hole: spec.hole[i], tx: spec.text[i], round: spec.round, big: !i, name: css(spec.ink.name), sub: css(spec.ink.sub) };
+      if (!i && o.clubGoal) {
+        cell.extra = (m.line ? ' · ' : '') + (o.en ? 'Club goal #' + o.clubGoal : '구단 ' + o.clubGoal + '호');
+        if (o.clubGoal % 50 === 0) cell.name = cell.sub = '#ffd469';
+      }
       if (!m.crest) cell.shirt = bmp(pixels(spec, 'shirt', T));
       return cell;
     });
@@ -280,7 +284,10 @@
       g.drawImage(c.img, c.s[3], c.s[4]);
       g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
-      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
+      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px YgLatin,Pretendard, sans-serif';
+      var label = c.m.line || '', room = c.w - c.tx - 26;
+      if (c.extra && g.measureText(label + c.extra).width <= room) label += c.extra;
+      g.fillText(label, c.tx, c.big ? 94 : 93, room);
       g.restore();
     });
   }
@@ -317,6 +324,30 @@
     r.stop = function () { r.ended = true; held = 0; ready = []; from.cancel().catch(function () { }); };
     return r;
   }
+  // Freeze the number before waiting for the artwork. Only sample scenes use a made-up value.
+  function numbered(o) {
+    var n = o.demoNumber || 0;
+    if (o.kind === 'calm') n = 0;
+    else if (!n && Number.isSafeInteger(o.us) && o.us > 0) {
+      var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, cg = Y.mods.clubgoal;
+      try { if (m && cg && cg.live) n = cg.live(d, m, o.us); } catch (e) { }
+    }
+    if (!Number.isSafeInteger(n) || n < 1) n = 0;
+    return Object.assign({}, o, { clubGoal: n, lead: n && n % 100 === 0 && o.at == null ? 1.45 : 0 });
+  }
+  function countIn(canvas, g, n, t) {
+    var f = ease('o', clamp(t / .45)), z = Math.min(canvas.width / 1280, canvas.height / 360);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
+    g.translate(canvas.width / 2, canvas.height / 2); g.scale(z, z);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 152px YgLatin,Pretendard,sans-serif';
+    g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#211a11';
+    g.beginPath(); g.rect(-600, -90, 1200, 180); g.clip();
+    function digit(value, y, color) {
+      g.fillStyle = color; g.strokeText(value, 0, y, 1140); g.fillText(value, 0, y, 1140);
+    }
+    if (f < 1) digit(n - 1, -180 * f, '#fff');
+    digit(n, 180 * (1 - f), '#ffd469'); g.restore();
+  }
   function playBar(canvas, id, o, row) {
     var still = o.at != null, w = still ? 40 : 70;
     return film(id, KIND[o.kind] || 0, o.en, w, still).then(function (f) {
@@ -334,7 +365,10 @@
       }
       function step(now) {
         if (dead || !canvas.isConnected) { roll.stop(); return; }
-        t0 = t0 || now; var t = (now - t0) / 1000, want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
+        t0 = t0 || now; var t = (now - t0) / 1000;
+        if (t < o.lead) { countIn(canvas, g, o.clubGoal, t); return void requestAnimationFrame(step); }
+        t -= o.lead;
+        var want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
         while (roll.n < want) {
           if (!roll.next()) { if (roll.ended) { roll.stop(); return; } break; }
           moved = true;
@@ -348,12 +382,15 @@
   }
   // Plays one scene on a canvas. Stops by itself when the canvas leaves the page.
   function play(canvas, id, o) {
+    o = numbered(o);
     if (BARS.indexOf(id) >= 0) return load('row-' + id).catch(function () { return null; }).then(function (row) { return playBar(canvas, id, o, o.men && row); });
     return Promise.all([load(id), o.men ? load('row-' + id).catch(function () { return null; }) : null]).then(function (both) {
       var spec = both[0], pair = both[1] && pairOf(both[1], o, 1.2), g = canvas.getContext('2d'), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = Math.max(settle(spec, list), pair ? 1.8 : 0), total = o.total || rest + 2.6, dead = false;
       function step(now) {
         if (dead || !canvas.isConnected) return;
         var t = (now - t0) / 1000;
+        if (t < o.lead) { if (t >= 0) countIn(canvas, g, o.clubGoal, t); return void requestAnimationFrame(step); }
+        t -= o.lead;
         if (t > total) { if (o.loop) { t0 = now + 500; t = 0; } else { canvas.dispatchEvent(new Event('goalfxend')); return; } }
         if (o.still && t > rest && t < total - .25) { setTimeout(function () { requestAnimationFrame(step); }, 120); return; }
         paintAt(Math.max(0, t)); requestAnimationFrame(step);
@@ -366,8 +403,8 @@
 
   // ---- coin shop ----
   var SCENES = [
-    { kind: 'goal', word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34', men: [[9, '득점 선수', '시즌 3호 골'], [8, '도움 선수', '시즌 5호 도움']] },
-    { kind: 'special', word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'], men: [[9, '득점 선수', '시즌 5호 골']] },
+    { kind: 'goal', demoNumber: 298, word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34', men: [[9, '득점 선수', '시즌 3호 골'], [8, '도움 선수', '시즌 5호 도움']] },
+    { kind: 'special', demoNumber: 300, word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'], men: [[9, '득점 선수', '시즌 5호 골']] },
     { kind: 'calm', word: '실점', home: 3, away: 2, oldHome: 3, oldAway: 1, head: '실점', minute: '90+2', men: [[7, '득점 선수', '득점'], [10, '도움 선수', '도움']] }
   ], EN = { '해트트릭!': 'HAT-TRICK!', '실점': 'CONCEDED', '골 도착': 'GOAL IN', '득점 선수': 'Scorer', '도움 선수': 'Assister', '시즌 3호 골': '3rd goal this season', '시즌 5호 골': '5th goal this season', '시즌 5호 도움': '5th assist this season', '득점': 'Goal', '도움': 'Assist' }, stills = {}, crests = null, crestOf = null, running = [], queue = Promise.resolve();
   // Same rule as GoalFxClub in C#: white letters lie on the club colour, so it is brought down; a white or grey club gets red.

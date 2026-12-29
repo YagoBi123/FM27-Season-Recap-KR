@@ -111,6 +111,7 @@ namespace SeasonReview
                         + ",\"gcFirst\":" + (_clipId + 1).ToString(CultureInfo.InvariantCulture);
                     Clips.Clear(); ClipIds.Clear(); ClipGoals.Clear(); _n = 0; Pal.Clear(); PalKeys.Clear();
                     ShotTrack.Reset();
+                    ShotTrack.Space.Reset();
                 }
                 return;
             }
@@ -273,6 +274,9 @@ namespace SeasonReview
         {
             _lastAsk = DateTime.UtcNow;
             long since = 0;
+            int spSince = 0;
+            bool wantSpace = false, setSpace = false;
+            (int max, ShotTrack.Space.Scene[] rows) space = default;
             if (!string.IsNullOrEmpty(query))
                 foreach (var part in query.Split('&'))
                 {
@@ -280,13 +284,20 @@ namespace SeasonReview
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
                     else if (part == "pho=1") GoalShot.On = true; else if (part == "pho=0") GoalShot.On = false;
                     else if (part.StartsWith("film=")) GoalFilm.On = GoalFilm.Offered && part == "film=1";
+                    else if (part == "sp=1") setSpace = wantSpace = true;
+                    else if (part == "sp=0") setSpace = true;
+                    else if (part.StartsWith("spsince=", StringComparison.Ordinal))
+                        int.TryParse(part.AsSpan(8), NumberStyles.None, CultureInfo.InvariantCulture, out spSince);
                 }
+            // A status read by an older client does not change the explicit setting.
+            if (setSpace || !On) ShotTrack.Space.Switch(wantSpace && On);
             var sb = new StringBuilder(1024);
             sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture));
             lock (Gate)
             {
                 if (_runJson != null) sb.Append(_runJson).Append(",\"m\":\"").Append(Esc(_match)).Append('"');
                 if (GoneIds.Count > 0) sb.Append(",\"gone\":[").Append(string.Join(",", GoneIds)).Append(']');
+                if (wantSpace) space = ShotTrack.Space.Snapshot(spSince, _lastAsk);
                 sb.Append(",\"max\":").Append(_clipId.ToString(CultureInfo.InvariantCulture)).Append(",\"clips\":[");
                 bool first = true;
                 for (int i = 0; i < Clips.Count; i++)
@@ -296,6 +307,7 @@ namespace SeasonReview
                     sb.Append(Clips[i]); first = false;
                 }
             }
+            if (wantSpace) ShotTrack.Space.Append(sb, space);
             return sb.Append("]}").ToString();
         }
 
@@ -316,6 +328,361 @@ namespace SeasonReview
         private static class ShotTrack
         {
             private const double Length = 105, Width = 68, Post = 3.66;
+            // space-v1. This collector has no simulation reference. Its only inputs are the
+            // packed pictures already in the ring and the match detail already on the tick.
+            public static class Space
+            {
+                private const int Limit = 40;
+                private static readonly object Sync = new object();
+                private static Scene[] Saved;
+                private static Scene _best;
+                private static Lanes _lanes;
+                private static string _before;
+                private static DateTime _at;
+                private static int _count, _stopped;
+                private static bool _rev, _failed;
+                public static volatile bool Enabled;
+
+                public struct Lanes
+                {
+                    public int A, B, C, D, E;
+                    public void Count(double y)
+                    {
+                        switch ((int)(y * 5 / Width))
+                        {
+                            case 0: ++A; break;
+                            case 1: ++B; break;
+                            case 2: ++C; break;
+                            case 3: ++D; break;
+                            default: ++E; break;
+                        }
+                    }
+                }
+
+                public struct Scene
+                {
+                    public int Id, H, A, Sec, Min, Kit, Def, G, Dg, No, Dt;
+                    public bool Right;
+                    public char Side;
+                    public double Distance2;
+                    public string Frame, Previous;
+                    public Lanes Counts;
+                }
+
+                public static void Reset()
+                {
+                    lock (Sync)
+                    {
+                        if (_count != 0) Array.Clear(Saved, 0, _count);
+                        _count = 0;
+                        _failed = false;
+                        Clear();
+                    }
+                }
+
+                private static void Clear()
+                {
+                    _best = default;
+                    _lanes = default;
+                    _before = null;
+                    _stopped = 0;
+                }
+
+                public static void Switch(bool enable)
+                {
+                    lock (Sync)
+                    {
+                        if (enable) Saved ??= new Scene[Limit]; // allocate once on the HTTP thread
+                        Enabled = enable;
+                        if (!enable) Clear();
+                    }
+                }
+
+                // A replay flag may arrive late. Compare identities, even if the picture
+                // was turned around or the order of the shirts changed in the replay.
+                private static bool Repeat(in Scene s, in Scene old)
+                {
+                    if (s.Side != old.Side || s.H != old.H || s.A != old.A || Math.Abs(s.Sec - old.Sec) > 6) return false;
+                    string f = s.Frame, p = old.Frame;
+                    bool flip = s.Right != old.Right;
+                    double Delta(int i, int j) =>
+                        Sq(X(f, i) - (flip ? Length - X(p, j) : X(p, j))) +
+                        Sq(Y(f, i + 2) - (flip ? Width - Y(p, j + 2) : Y(p, j + 2)));
+                    if (Delta(0, 0) > 9) return false;
+                    int same = 0;
+                    for (int i = 4; i + 7 <= f.Length; i += 7)
+                        for (int j = 4; j + 7 <= p.Length; j += 7)
+                            if (f[i] == p[j] && f[i + 1] == p[j + 1] && f[i + 2] == p[j + 2] && Delta(i + 3, j + 3) <= 9)
+                            { ++same; break; }
+                    return same * 4 >= (f.Length - 4) / 7 * 3;
+                }
+
+                private static void Finish()
+                {
+                    if (_best.Frame != null && _count < Limit)
+                    {
+                        int i = 0;
+                        while (i < _count && !Repeat(_best, Saved[i])) ++i;
+                        if (i == _count)
+                        {
+                            _best.Id = _count + 1;
+                            _best.Counts = _lanes;
+                            Saved[_count++] = _best;
+                        }
+                    }
+                    Clear();
+                }
+
+                public static void Sample(string f, DateTime now, bool reverse, LiveMatch.Detail m)
+                {
+                    if (!Enabled || _failed || _count >= Limit) return;
+                    lock (Sync)
+                    {
+                        try
+                        {
+                            if (Enabled) Observe(f, now, reverse, m);
+                        }
+                        catch (Exception) { _failed = true; Clear(); }
+                    }
+                }
+
+                private static void Observe(string f, DateTime now, bool reverse, LiveMatch.Detail m)
+                {
+                    if (m == null || m.gcRun == null || m.gcRun != _run || m.done || m.replay == "True" ||
+                        m.playing == "False" || m.commentary == "True" || m.highlight == "False" || m.overview == "True" ||
+                        m.period == "HalfTime" || m.period == "FullTime" ||
+                        m.period?.IndexOf("Shoot", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        m.period?.IndexOf("Penalties", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        f.Length < 4 + 7 * 14 || f.Length > 4 + 7 * 22 || (f.Length - 4) % 7 != 0)
+                    { Finish(); return; }
+                    double x = X(f, 0), y = Y(f, 2);
+                    if (x <= 0 || x >= Length || y < 0 || y > Width)
+                    { Finish(); return; }
+                    int sec = LiveMatch.ClockSeconds(m.matchClock);
+                    if (sec < 0 || _hs < 0 || _as < 0) { Finish(); return; }
+                    bool right = x >= Length / 2;
+                    if (_before != null)
+                    {
+                        double step = Sq(X(_before, 0) - x) + Sq(Y(_before, 2) - y);
+                        if (reverse != _rev || now <= _at || (now - _at).TotalMilliseconds > 700 || step > 256)
+                            Finish();
+                        else if (step < Sq(.20))
+                        {
+                            if (++_stopped >= 3)
+                            {
+                                Finish();
+                                _stopped = 3;
+                                _before = f; _at = now;
+                                return;
+                            }
+                        }
+                        else _stopped = 0;
+                    }
+                    // A short pass back across the boundary does not start a new attack.
+                    if (_count >= Limit || _before == null && x > Length / 3 && x < 2 * Length / 3) return;
+                    char side = Attacks(f, m, right);
+                    if (side == '\0') { Finish(); return; }
+                    if (_best.Frame != null && _best.Side != side) Finish();
+                    var s = new Scene { Frame = f, Side = side, Right = right, Sec = sec, Min = Minute(m.matchClock),
+                        H = _hs, A = _as, Previous = _before, Dt = _before == null ? 0 : (int)(now - _at).TotalMilliseconds };
+                    _before = f; _at = now; _rev = reverse;
+                    int control = Find(ref s, m, x, y);
+                    if (control < 0) { Finish(); return; }
+                    // Count the ball in flight between touches as well. An unclaimed
+                    // picture cannot become the representative of an attack.
+                    _lanes.Count(right ? y : Width - y);
+                    if (control > 0 && s.No > 0 && s.Distance2 > _best.Distance2) _best = s;
+                }
+
+                private static int Keeper(List<LiveMatch.Man> men)
+                {
+                    int no = 0;
+                    if (men != null)
+                        foreach (var p in men)
+                            if (p.no > 0 && p.off == null && p.gone != true && !p.red &&
+                                p.x != null && p.x.TryGetValue("Position", out var mask) && ((int)mask & 1) != 0)
+                            {
+                                if (no != 0) return -1;
+                                no = p.no.Value;
+                            }
+                    return no;
+                }
+
+                // Same two main strips and same depth ordering as Attacks. When a
+                // keeper shares a strip we require his actual match position. A
+                // shirt number such as 1, or just being deepest, is not a position.
+                private static bool Strips(ref Scene s, LiveMatch.Detail m)
+                {
+                    string f = s.Frame;
+                    Span<int> n = stackalloc int[36];
+                    Span<double> sum = stackalloc double[36];
+                    n.Clear(); sum.Clear();
+                    for (int i = 4; i + 7 <= f.Length; i += 7)
+                    {
+                        int k = Digit(f[i]);
+                        ++n[k]; sum[k] += X(f, i + 3);
+                    }
+                    int a = -1, b = -1;
+                    for (int k = 0; k < n.Length; ++k)
+                        if (n[k] >= 5)
+                        {
+                            if (n[k] > 11 || b >= 0) return false;
+                            if (a < 0) a = k; else b = k;
+                        }
+                    if (b < 0) return false;
+                    if (sum[a] / n[a] > sum[b] / n[b] == s.Right) (a, b) = (b, a);
+                    s.Kit = a; s.Def = b;
+                    int ag = Keeper(s.Side == 'h' ? m.hMen : m.aMen);
+                    int dg = Keeper(s.Side == 'h' ? m.aMen : m.hMen);
+                    if (ag < 0 || dg < 0) return false;
+                    for (int i = 4; i + 7 <= f.Length; i += 7)
+                    {
+                        int k = Digit(f[i]), no = Pair(f, i + 1);
+                        if (k == a || k == b)
+                        {
+                            if (k == a && ag != 0 && no == ag) s.G = i;
+                            if (k == b && dg != 0 && no == dg) s.Dg = i;
+                            continue;
+                        }
+                        bool attack = X(f, i + 3) < Length / 2 == s.Right;
+                        if (ag != 0 && dg != 0 && ag != dg)
+                        {
+                            if (no != ag && no != dg) return false;
+                            attack = no == ag;
+                        }
+                        if (attack)
+                        {
+                            if (s.G != 0 || ag != 0 && no != ag) return false;
+                            s.G = i;
+                        }
+                        else
+                        {
+                            if (s.Dg != 0 || dg != 0 && no != dg) return false;
+                            s.Dg = i;
+                        }
+                    }
+                    return s.G > 0 && s.Dg > 0 &&
+                        (n[a] <= 10 || Digit(f[s.G]) == a) && (n[b] <= 10 || Digit(f[s.Dg]) == b);
+                }
+
+                // -1: attack ended or unknowable. 0: ball in flight or contested.
+                // 1: a player of the attacking team has the nearest clear touch.
+                private static int Find(ref Scene s, LiveMatch.Detail m, double x, double y)
+                {
+                    if (!Strips(ref s, m)) return -1;
+                    string f = s.Frame;
+                    Span<(double x, double y)> defenders = stackalloc (double, double)[11];
+                    int n = 0;
+                    double first = -1, second = -1, nearest = double.MaxValue, other = double.MaxValue;
+                    for (int i = 4; i + 7 <= f.Length; i += 7)
+                    {
+                        double px = X(f, i + 3), py = Y(f, i + 5);
+                        if (px < 0 || py < 0 || px > Length || py > Width) return -1;
+                        double d = Sq(px - x) + Sq(py - y);
+                        if (i == s.G || Digit(f[i]) == s.Kit) { nearest = Math.Min(nearest, d); continue; }
+                        other = Math.Min(other, d);
+                        defenders[n++] = (px, py);
+                        double z = s.Right ? px : Length - px;
+                        if (z > first) { second = first; first = z; }
+                        else if (z > second) second = z;
+                    }
+                    if (other < Sq(1.5) && other + .25 < nearest) return -1;
+                    if (nearest > Sq(2.5) || other <= nearest + .25) return 0;
+                    // The keeper counts for the second-last opponent, even when he
+                    // is not last. Being level with the ball or opponent is onside.
+                    double line = Math.Max(Length / 2, Math.Max(s.Right ? x : Length - x, second));
+                    for (int i = 4; i + 7 <= f.Length; i += 7)
+                    {
+                        if (Digit(f[i]) != s.Kit || i == s.G) continue;
+                        int no = Pair(f, i + 1);
+                        double px = X(f, i + 3), py = Y(f, i + 5);
+                        double up = s.Right ? px : Length - px;
+                        if (no == 0 || up > line) continue;
+                        // A free man is one the ball could have gone to: in their half, not far
+                        // behind the ball, and not the man on it. Else our own centre back always wins.
+                        if (up < Math.Max(Length / 2, (s.Right ? x : Length - x) - 15) || Sq(px - x) + Sq(py - y) < Sq(2.5)) continue;
+                        double d = double.MaxValue;
+                        for (int j = 0; j < n && d > s.Distance2; ++j)
+                            d = Math.Min(d, Sq(px - defenders[j].x) + Sq(py - defenders[j].y));
+                        if (d > s.Distance2) { s.No = no; s.Distance2 = d; }
+                    }
+                    return 1;
+                }
+
+                // The HTTP thread can close the last play even after the final tick.
+                // Only copy immutable completed rows while locked. Encode after release.
+                public static (int max, Scene[] rows) Snapshot(int since, DateTime now)
+                {
+                    lock (Sync)
+                    {
+                        if (!Enabled || _failed) return default;
+                        try
+                        {
+                            if (_before != null && (now - _at).TotalMilliseconds > 700) Finish();
+                            if (since >= _count) return (_count, null);
+                            since = Math.Max(0, since);
+                            var rows = new Scene[_count - since];
+                            Array.Copy(Saved, since, rows, 0, rows.Length);
+                            return (_count, rows);
+                        }
+                        catch (Exception) { _failed = true; Clear(); return default; }
+                    }
+                }
+
+                // Give the two keepers distinct unused colour indices on the wire
+                // even when the picture uses team colours. Never change the ring.
+                private static string Label(string f, in Scene s, int gk, int dg)
+                {
+                    if (f == null) return "";
+                    int g = s.G, d = s.Dg;
+                    if (f != s.Frame)
+                    {
+                        if (f.Length != s.Frame.Length) return "";
+                        for (int i = 4; i + 7 <= f.Length; i += 7)
+                            if (f[i] != s.Frame[i] || f[i + 1] != s.Frame[i + 1] || f[i + 2] != s.Frame[i + 2]) return "";
+                    }
+                    if (f[g] == B36[gk] && f[d] == B36[dg]) return f;
+                    var chars = f.ToCharArray();
+                    chars[g] = B36[gk]; chars[d] = B36[dg];
+                    return new string(chars);
+                }
+
+                public static void Append(StringBuilder sb, (int max, Scene[] rows) snapshot)
+                {
+                    int mark = sb.Length;
+                    try
+                    {
+                        sb.Append("],\"spMax\":").Append(snapshot.max).Append(",\"sp\":[");
+                        if (snapshot.rows == null) return;
+                        bool first = true;
+                        foreach (var s in snapshot.rows)
+                        {
+                            int gk = 0, dg = 0;
+                            while (gk == s.Kit || gk == s.Def) ++gk;
+                            while (dg == s.Kit || dg == s.Def || dg == gk) ++dg;
+                            string f = Label(s.Frame, s, gk, dg), p = Label(s.Previous, s, gk, dg);
+                            if (!first) sb.Append(',');
+                            first = false;
+                            sb.Append("{\"id\":").Append(s.Id).Append(",\"side\":\"").Append(s.Side)
+                              .Append("\",\"min\":").Append(s.Min).Append(",\"right\":").Append(s.Right ? 1 : 0)
+                              .Append(",\"kit\":").Append(s.Kit).Append(",\"def\":").Append(s.Def)
+                              .Append(",\"gk\":").Append(gk).Append(",\"dg\":").Append(dg)
+                              .Append(",\"no\":").Append(s.No).Append(",\"dist\":")
+                              .Append(Math.Sqrt(s.Distance2).ToString("0.0", CultureInfo.InvariantCulture))
+                              .Append(",\"lanes\":[").Append(s.Counts.A).Append(',').Append(s.Counts.B)
+                              .Append(',').Append(s.Counts.C).Append(',').Append(s.Counts.D).Append(',').Append(s.Counts.E)
+                              .Append("],\"f\":\"").Append(f).Append("\",\"prev\":\"").Append(p)
+                              .Append("\",\"dt\":").Append(p.Length == 0 ? 0 : s.Dt).Append('}');
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        sb.Length = mark;
+                        lock (Sync) { _failed = true; Clear(); }
+                    }
+                }
+            }
+
             private struct Shot
             {
                 public char Side, Result;
@@ -549,6 +916,7 @@ namespace SeasonReview
 
             public static void Sample(string f, DateTime now, bool rev, LiveMatch.Detail m)
             {
+                if (Space.Enabled) Space.Sample(f, now, rev, m);
                 if (m == null || m.gcRun == null || m.gcRun != _run || m.replay == "True" ||
                     m.period?.IndexOf("Shoot", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     m.period?.IndexOf("Penalties", StringComparison.OrdinalIgnoreCase) >= 0)

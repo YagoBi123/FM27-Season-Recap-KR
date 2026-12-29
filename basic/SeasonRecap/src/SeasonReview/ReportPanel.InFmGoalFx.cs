@@ -364,28 +364,40 @@ namespace SeasonReview
                 _igShownAt = DateTime.UtcNow; age = 0f; total = (float)GoalTotalNow();   // the clock starts with the first picture
             }
             var scene = fx.Live;
+            if (_clubPending) age = BeginClubLead(age);
+            bool step = age < 0 && ClubNumber > 0;
             float u = _igBand.Lab.U, leave = _igMode == IgMode.BandPullback ? 1f - Mathf.Clamp01(age / (float)IgBandPullback) : Mathf.Clamp01((total - age) / .2f);
             if (_igMode == IgMode.BandPullback) { fx.Stage.Pose(0, 0, leave); return; }
             if (fx.Bar != null)   // it closes in its own way, there is nothing to fade
             {
+                if (step) scene.Bar.ClubNumber = _clubNumber;
                 try { fx.Stage.Pose(0, 0, 1f); TickBar(fx.Bar, age, total); } catch (Exception e) { FailGoalFx(e.GetBaseException().Message); }
                 return;
             }
             if (fx.Settled && leave >= 1f) return;   // nothing left to move: no writes until the end
-            var all = GoalFxArt.Pose(fx.Art.Stage, null, 0, 1, age);
+            float clock = step ? scene.Settle : age;
+            var all = GoalFxArt.Pose(fx.Art.Stage, null, 0, 1, clock);
             fx.Stage.Pose(all.X * u, all.Y * u, leave, 1f, all.R);
             if (fx.Settled) return;
             for (int i = 0; i < scene.Items.Count; i++)
             {
                 var item = scene.Items[i]; var slot = fx.Slots[i];
                 if (slot.Empty) { slot.Outer.Hide(); continue; }
-                var p = fx.Art.At(item, age, out float slide, out int flap);
+                if (step && (item.Node.Part == GoalFxArt.Part.Word || item.Key?.StartsWith("shadow", StringComparison.Ordinal) == true))
+                { slot.Outer.Hide(); continue; }
+                var p = fx.Art.At(item, clock, out float slide, out int flap);
                 float cut = slot.Wipes ? (1f - p.W) * item.W * (item.Node.FromRight ? 1f : -1f) : 0f;
                 slot.Outer.Pose((p.X + cut) * u, p.Y * u, p.O, p.Sx, p.R, p.Sy);
                 slot.Inner.Pose(-cut * u, slide * u, 1f);
                 if (slot.Pool == null || flap == slot.Flap) continue;
                 slot.Flap = flap;
                 SetPicture(slot.Inner.Box, flap < 0 ? slot.Own : slot.Pool[(flap * 3 + item.I * 5 + 1) % slot.Pool.Length]);
+            }
+            if (step)
+            {
+                var word = fx.Art.Word;
+                float top = word.Floor > 0f ? word.Floor - word.H : word.Y - word.H / 2f;
+                ClubStep(age, (word.X - FxLeft) * u, (top - FxTop) * u, word.W * u, word.H * u, Pc(255, 211, 95));
             }
             fx.Settled = age > scene.Settle;
         }

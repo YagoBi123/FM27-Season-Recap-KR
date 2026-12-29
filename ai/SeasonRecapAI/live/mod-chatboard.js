@@ -238,8 +238,30 @@
       '#stBoard #ovBoard.w1 .st-history .st-copy strong{font-size:23px}#stBoard #ovBoard.w1 .st-history .st-copy small{font-size:14px;line-height:21px}',
       '#stBoard #ovBoard.w1 .st-history .st-run div{grid-template-columns:repeat(7,24px);gap:4px}#stBoard #ovBoard.w1 .st-history .st-run b{line-height:24px;font-size:14px}',
       '#stBoard #ovBoard.w1 .st-history .st-run span{margin-bottom:5px}#ovBoard.w2 .cb.st-history{background:#0c1322eb}',
+      '#ovBoard .cb.st-ask .st-copy{white-space:normal;overflow-wrap:anywhere;word-break:normal}#ovBoard .cb.st-ask .st-copy strong{display:inline;line-height:1.14}',
+      '#ovBoard .ask-strip{display:none;flex:none;text-align:left;color:#cfdaec;font-size:13px}#ovBoard .ask-strip>div{display:flex;gap:5px;margin-top:3px;border-bottom:2px solid #b4ae91;padding-bottom:3px}',
+      '#ovBoard .ask-strip em{display:flex;flex-direction:column;gap:2px;width:12px;height:24px;justify-content:flex-end;align-items:center}#ovBoard .ask-strip b{font:700 13px/1.3 sans-serif;color:#ffd071}',
+      '#ovBoard .cb .ask-strip em i{display:block;width:min(11px,calc(26px / var(--n) - 2px));flex:none;aspect-ratio:1;background:#b8c8df;border-radius:50%}#ovBoard .cb .ask-strip em i.gold{background:#ffd071}',
+      '#ovBoard .ask-strip em s{width:9px;height:2px;background:#b4ae91}#ovBoard .ask-strip em u{width:9px;background:#b8c8df;border-radius:2px 2px 0 0}',
+      '#stBoard #ovBoard.w1 .ask-strip em{height:37px;width:16px}#stBoard #ovBoard.w1 .ask-strip em i{width:min(16px,calc(39px / var(--n) - 2px))}#stBoard #ovBoard.w1 .ask-strip>div{margin-top:9px}',
+      '#ovBoard .cb.st-ask.long .st-copy small,#ovBoard .cb.st-ask.long .ask-strip{display:none}#ovBoard .cb.st-ask.long .st-copy strong{font-size:14px}',
+      '#stBoard #ovBoard.w1 .cb.st-ask.long .st-copy strong{font-size:18px}#stBoard #ovBoard.w1 .cb.st-ask .st-copy small{font-size:15px;line-height:18px}',
+      '@container (min-width:570px){#ovBoard .cb.st-ask .ask-strip{display:block}}',
+      '@container (max-width:569px){#ovBoard .cb.st-ask .st-copy small{display:none}#stBoard #ovBoard.w1 .cb.st-ask .st-copy strong{font-size:19px}#stBoard #ovBoard.w1 .cb.st-ask:not(.long) .st-copy small{display:block;font-size:13px}}',
+      '@container (max-width:390px){#ovBoard .cb.st-ask .st-copy strong{font-size:14px}#stBoard #ovBoard.w1 .cb.st-ask .st-copy strong{font-size:16px}}',
       '@container (min-width:460px){#ovBoard .cb.st-history .st-run{display:block}}',
       '@container (max-width:350px){#ovBoard .cb.st-history .st-copy strong{font-size:15px}}'
+    ].join('');
+    node.textContent += [
+      '#ovBoard:is(.w1,.w2) .cb.fo-card,#stBoard #ovBoard:is(.w1,.w2) .cb.fo-card{height:auto;min-height:60px;container-type:inline-size;background:#181711;color:#fff;box-shadow:inset 0 3px #ffcb55;border-radius:8px!important}',
+      '#ovBoard .fo-card:before,#ovBoard .fo-card:after{display:none}#ovBoard .fo-wrap{box-sizing:border-box;flex:1;min-width:0;padding:9px 12px 7px;line-height:1.25;font-size:14px}',
+      '#ovBoard .fo-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}#ovBoard .fo-top>b{color:#ffcf66;font-size:13px}',
+      '#ovBoard .fo-person{display:flex;gap:8px;min-width:0;align-items:center}#ovBoard .fo-person.right{flex-direction:row-reverse;text-align:right}#ovBoard .fo-person>div{min-width:0;overflow-wrap:anywhere}',
+      '#ovBoard .fo-person small{display:none;color:#d5cfc2;font-size:13px}#ovBoard .fo-person>span{display:none;place-items:center;background:#244eb1;color:white;font-size:16px;font-weight:800;border-radius:50%;width:32px;height:32px;flex:none}#ovBoard .fo-person.right>span{background:#eee;color:#15171b}',
+      '#ovBoard .fo-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:5px;font-size:13px;text-align:center;color:#d5cfc2}#ovBoard .fo-values strong{display:block;color:#fff;font-weight:500}#ovBoard .fo-values b:first-child{color:#ffcf66}',
+      '#ovBoard .fo-values div div{height:4px;border-radius:4px;margin-top:3px}#ovBoard .fo-prev{margin-top:5px;text-align:center;color:#e9dfc8;font-size:13px}',
+      '@container(min-width:490px){#ovBoard .fo-person>span{display:grid}#ovBoard .fo-person small{display:block}#ovBoard .fo-top>b,#ovBoard .fo-person b{font-size:16px}}',
+      '@container(min-width:570px){#ovBoard .fo-values>div>strong{display:inline-block;margin-left:6px;font-size:15px}#ovBoard .fo-values{gap:14px;margin-top:9px}#ovBoard .fo-wrap{padding:12px 18px}}'
     ].join('');
     document.head.appendChild(node);
   }
@@ -687,7 +709,34 @@
       hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + signed(foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face), key) + '</div>';
   }
   function cardHtml(...a) { const h = cardRaw(...a); return ST ? (Y.tint || String)(h) : h; }   // club-col-v1: the purples inside a card can be the club's colour
+  function askStrip(run) {
+    if (!run || !Array.isArray(run.cells) || !run.cells.length || run.cells.length > 9) return '';
+    const cells = run.cells, marks = [], labels = [];
+    const top = run.type === 'shots' ? Math.max(1,...cells) : 1;
+    for (const cell of cells) {
+      let mark;
+      if (run.type === 'first' && /^[승무패]$/.test(cell)) {
+        mark = '<b>' + esc(cell) + '</b>'; labels.push(cell);
+      } else if (run.type === 'shots' && Number.isInteger(cell) && cell >= 0) {
+        mark = cell ? '<u style="height:' + Math.max(2,Math.round(100 * cell / top)) + '%"></u>' : '<s></s>';
+        labels.push(cell + '개');
+      } else if (run.type === 'goals' && Array.isArray(cell) && cell.length === 2 && cell.every(n => Number.isInteger(n) && n >= 0) && cell[0]+cell[1] <= 6) {
+        mark = '<i></i>'.repeat(cell[1]) + '<i class="gold"></i>'.repeat(cell[0]) || '<s></s>';
+        labels.push((cell[0] + cell[1]) + '골 중 ' + cell[0] + '골');
+      } else return '';
+      const n = run.type === 'goals' ? Math.max(1,cell[0] + cell[1]) : 1;
+      marks.push('<em style="--n:' + n + '">' + mark + '</em>');
+    }
+    return '<div class="ask-strip" role="img" aria-label="' + esc(run.label + ', ' + labels.join(', ')) + '"><span>' +
+      esc(run.label) + '</span><div>' + marks.join('') + '</div></div>';
+  }
   function pastHtml(c, turn) {
+    if (c.key === 'ask') {
+      const long = String(c.main).length > 27 || String(c.sub).length > 48;
+      return '<div class="cb st-history st-ask' + (long ? ' long' : '') + '"><div class="st-copy"><span>' +
+        esc(c.tag) + '</span><strong>' + esc(c.main) + '</strong><small>' + esc(c.sub) + '</small></div>' +
+        askStrip(c.run) + turn[1] + '</div>';
+    }
     const labels = { W:'승', D:'무', L:'패' };
     const recent = String(c.form || '').replace(/[^WDL]/g,'').slice(V2() ? -14 : -7);
     const strip = recent.split('').map(k => '<b class="' + k + '">' + labels[k] + '</b>').join('');
@@ -696,9 +745,27 @@
       (strip ? '<div class="st-run"><span>최근 ' + recent.length + '경기</span><div>' + strip + '</div></div>' : '') +
       turn[1] + '</div>';
   }
+  // Keep a single compact board above chat. Wider stage cards also show the
+  // two positions and numbers, without depending on a portrait or logo.
+  function faceHtml(c, turn) {
+    const {pair,metric,t}=c.face;
+    const person=(p,i)=>'<div class="fo-person'+(i?' right':'')+'">'+
+      (p.no?'<span>'+esc(p.no)+'</span>':'')+'<div><b>'+esc(p.n)+'</b><small>'+esc(p.pos)+'</small></div></div>';
+    const stat=r=>{
+      const sum=+r.a + +r.b;
+      const share=Number.isFinite(sum) && sum>0 ? Math.max(0,Math.min(100,Math.round(100*r.a/sum))) : 50;
+      return '<div><span>'+esc(r.k)+'</span><strong><b>'+esc(r.a)+'</b> : <b>'+esc(r.b)+'</b></strong>'+
+        '<div style="background:linear-gradient(to right,#ffc858 '+share+'%,#9b9ba6 '+share+'%)"></div></div>';
+    };
+    return '<div class="cb fo-card"><div class="fo-wrap"><div class="fo-top">'+person(pair[0],0)+
+      '<b>'+esc(c.tag)+' · '+esc(t)+'분</b>'+person(pair[1],1)+'</div><div class="fo-values">'+
+      metric.map(stat).join('')+'</div>'+(c.sub?'<div class="fo-prev">'+esc(c.sub)+'</div>':'')+
+      '</div>'+turn[1]+'</div>';
+  }
   function cardRaw(c, d) {
     const turn = turnHtml(d, c);
-    if (c.key === 'state') return pastHtml(c, turn);
+    if (c.key === 'face' && c.face?.pair?.length===2 && c.face.metric?.length===4) return faceHtml(c,turn);
+    if (c.key === 'state' || c.key === 'decide' || c.key === 'ask') return pastHtml(c, turn);
     if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
     if (V2() && c.key === 'ace' && c.pic) return aceHtml(c, d, turn);
     if (V2() && c.k !== 'stat' && c.rows && c.rows.length && c.rows.every(r => r && r.a !== '' && r.b !== '' && Number.isFinite(+r.a) && Number.isFinite(+r.b)) && c.k !== 'rank') return cmpHtml(c, d, turn, Object.assign({ c1: hex(c.c1, '#7a2a9a'), c2: hex(c.c2, '#7d3535') }, d.tm));
@@ -1066,4 +1133,5 @@
   // short while; '' takes it away. look() tells it which of the two web looks is on ('w1' | 'w2').
   Y.mods.chatboard = { ownsCap: false, look: look, why() { return !host ? 'no host' : !mid ? 'no live match' : why; }, sync(el, id) { host = el; mid = id; refresh(); },
     extra(html) { html = typeof html === 'string' ? html : ''; if (html === extra) return; extra = html; refresh(); } };
+  Y.mods.chatboard.faceHtml = c => faceHtml(c,['','']);
 })(window.YG);

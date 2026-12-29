@@ -164,7 +164,7 @@ tok = tok.trim(); if (!tok) return;
       var top = M.them.filter(function (p) { return p && p.rating != null && !p.red; }).sort(function (a, b) { return b.rating - a.rating; })[0];
       if (top && top.rating >= 7.3) {
         var tp = ''; try { tp = Y.mcBitPos(top) || ''; } catch (e) { }
-        var mine = null; if (tp && side(tp)) { var want = side(tp) < 0 ? /^(RB|RWB)$/ : /^(LB|LWB)$/; mine = A.slots.filter(function (sl) { return want.test(sl.pos); })[0]; }
+        var mine = Y.facingSlot(tp, A.slots);
         w.push(['o', '👀 상대 ' + last(top.name) + (tp ? ' (' + tp + ')' : '') + ' 평점 ' + (+top.rating).toFixed(1) + (mine && mine.man ? ' · 맞붙는 ' + last(mine.man.name) + (mine.man.cond != null ? ' 체력 ' + mine.man.cond + '%' : '') : ' · 조심')]);
       }
       var tGoal = M.them.filter(function (p) { return p && p.goals; }).sort(function (a, b) { return b.goals - a.goals; })[0];
