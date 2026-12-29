@@ -17387,7 +17387,19 @@
   //   the in-FM recap (MvpLine.cs, keep the two in step): [[number, label, key] x4]. A number that is 0 or not known gives its place to the next one that is above 0.
   function mvpPos(p) { var s = String(p && p.pos || ''), m = /^(GK|DM|AM|WB|ST|D|M)\s*\(?([LRC])?/.exec(s) || [], a = m[1], b = m[2]; return /^[A-Z]{2,3}$/.test(s) && !/^(DM|AM|WB)$/.test(s) ? s : a === 'D' || a === 'WB' ? b === 'L' ? 'LB' : b === 'R' ? 'RB' : 'CB' : a === 'DM' ? 'CDM' : a === 'M' ? b === 'L' ? 'LM' : b === 'R' ? 'RM' : 'CM' : a === 'AM' ? b === 'L' ? 'LW' : b === 'R' ? 'RW' : 'CAM' : a || s.slice(0, 3); }
   function mvpKind(p) { var s = mvpPos(p); return p && p.keeper || s === 'GK' ? 'gk' : /B$/.test(s) ? 'df' : /M$/.test(s) ? 'mf' : 'fw'; }
-  function mvpStats(d, p) { var L = d && d.stats && (!d.stats.club || cleanName(d.stats.club) === cleanName(d.club || '')) && d.stats.players || [], q = L.filter(function (x) { return x && x.s && (x.id != null && p.id != null ? String(x.id) === String(p.id) : cleanName(x.name) === cleanName(p.name)); })[0]; return q ? q.s : null; }
+  function mvpStats(d, p) {
+    var z = d?.stats, L = z?.players, id = pdUid(p.id);
+    if (!L || z.club && cleanName(z.club) !== cleanName(d.club)) return null;
+    var rows = id ? L.filter(x => x && pdUid(x.id) === id) : [];
+    if (!rows.length) {
+      var name = cleanName(p.name);
+      rows = L.filter(x => x && name && cleanName(x.name) === name);
+      if (rows.length !== 1 || id && pdUid(rows[0].id)) return null;
+      var sq = pdMatches(d, name), uid = id || pdUid(rows[0].id);
+      if (sq.length > 1 || uid && pdUid(sq[0]?.id) && pdUid(sq[0].id) !== uid) return null;
+    }
+    return rows.length === 1 ? rows[0].s : null;
+  }
   function mvpLine(d, p) {
     var s = mvpStats(d, p) || {}, V = { apps: [p.apps, '경기'], goals: [p.goals, '골'], assists: [p.assists, '도움'], rating: [p.rating, '평점'], sv: [s.sv, '선방'], cs: [s.cs, '무실점'], tkc: [s.tkc, '태클'], int: [s.int, '가로채기'], cc: [s.cc, '기회 창출'], kp: [s.kp, '키패스'] };
     var K = { gk: ['apps', 'sv', 'cs', 'rating'], df: ['apps', 'tkc', 'int', 'rating'], mf: ['apps', 'assists', 'cc', 'rating'], fw: ['apps', 'goals', 'assists', 'rating'] }[mvpKind(p)].slice(), has = function (k) { return +V[k][0] > 0; };
@@ -28134,12 +28146,12 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     AM: [['cc', '찬스 메이킹', '', 0], ['kp', '키패스', '', 0]], W: [['cc', '찬스 메이킹', '', 0], ['drb', '드리블', '', 0]], ST: [['xg', 'xG', '', 1], ['sot', '유효 슈팅', '', 0]]
   };
   function xiKeyStats(d, p, role) {
-    var st = null; ((d.stats && d.stats.players) || []).some(function (x) { if (x && ((p.id != null && x.id === p.id) || cleanName(x.name) === cleanName(p.name))) { st = x.s || null; return true; } return false; });
+    var st = mvpStats(d, p);
     if (!st) return [];
     return (XI_KEY[role] || []).map(function (k) { var v = k[0] === 'ti' ? (st.tkc != null || st['int'] != null ? (+st.tkc || 0) + (+st['int'] || 0) : null) : st[k[0]]; return v == null || !isFinite(+v) || (+v === 0 && k[0] !== 'cs') ? null : k[1] + ' ' + num(+v, k[2] === '%' ? 0 : k[3]) + k[2]; }).filter(Boolean);
   }
   function xiKS(p, role) { try { return xiKeyStats(state.data || {}, p, role); } catch (e) { return []; } }
-  function xiKT(p, role) { var k = xiKS(p, role); return k.length ? ' · ' + k.join(' · ') : ''; }
+  function xiKT(k) { return k.length ? ' · ' + k.join(' · ') : ''; }
   function xiTier(v) { return v == null ? 'n' : v >= 7 ? 'g' : v >= 6 ? 'o' : 'r'; }
   function xiBest(X, key) { var m = null; X.forEach(function (s) { var v = s.b && s.b[key]; if (v != null && (m == null || v > m)) m = v; }); return m; }
   function xiCell(o) { // o: {pid, id, name, val, tier, pos, title, diff, empty}
@@ -28153,7 +28165,8 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var pitch = xiPitchHtml(X, function (s, dp, st) {
       if (!s.b) return xiCell({ empty: 1, pos: s.pos, dp: dp, st: st });
       var b = s.b, diff = !inOther[b.k], v = which === 'fm' ? b.fmA : b.ysA; if (diff) nDiff++;
-      return xiCell({ pid: b.p.name, id: b.p.id, name: b.p.name, val: v != null ? num(v, 1) : '–', tier: xiTier(v), star: v != null && v === xiBest(X, which === 'fm' ? 'fmA' : 'ysA'), no: b.p.number, g: b.p.goals, a: b.p.assists, ks: xiKS(b.p, s.role), pos: s.pos, diff: diff, dp: dp, st: st, title: cleanName(b.p.name) + ' · ' + b.n + '경기 · ' + (b.p.goals || 0) + '골 ' + (b.p.assists || 0) + '도움' + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + num(b.ysA, 2) + (diff ? ' · ' + (which === 'fm' ? 'FM' : '야고비') + ' 쪽에만 뽑힘' : '') });
+      var stats = xiKS(b.p, s.role);
+      return xiCell({ pid: b.p.name, id: b.p.id, name: b.p.name, val: v != null ? num(v, 1) : '–', tier: xiTier(v), star: v != null && v === xiBest(X, which === 'fm' ? 'fmA' : 'ysA'), no: b.p.number, g: b.p.goals, a: b.p.assists, ks: stats, pos: s.pos, diff: diff, dp: dp, st: st, title: cleanName(b.p.name) + ' · ' + b.n + '경기 · ' + (b.p.goals || 0) + '골 ' + (b.p.assists || 0) + '도움' + xiKT(stats) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + num(b.ysA, 2) + (diff ? ' · ' + (which === 'fm' ? 'FM' : '야고비') + ' 쪽에만 뽑힘' : '') });
     }, 'bx2');
     return pitch + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준' + (B.one ? '' : ' · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선 테두리)' : '두 기준이 <b>같은 11명</b>을 뽑았어요. 평점만 달라요')) + '</p>';
   }
@@ -28236,13 +28249,13 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
         var s = q.c.s, st = ' style="left:' + (cmp ? Math.max(13, Math.min(87, q.x)) : q.x) + '%;top:' + Math.round(q.y) + 'px"', pos = String(posName(s.pos) || '');
         if (!s.b) { cells.push('<div class="mx-p empty"' + st + '><span class="mx-f"><em>?</em></span><span class="mx-t"><b>빈 자리</b><small><u>' + esc(fm642(pos)) + '</u></small></span></div>'); return; }
         var b = s.b, v = b[key], diff = !inOther[b.k], star = v != null && v === best; if (diff) nDiff++;
-        var ks = cmp ? '' : (xiKS(b.p, s.role)[0] || ''); MX_SHORT.forEach(m => { ks = ks.replace(m[0], m[1]); });
+        var stats = xiKS(b.p, s.role), ks = cmp ? '' : (stats[0] || ''); MX_SHORT.forEach(m => { ks = ks.replace(m[0], m[1]); });
 
         var g = B.per ? b.g : +b.p.goals || 0, a = B.per ? b.a : +b.p.assists || 0;
         if (cmp && (g || a)) ks = (g ? g + '골' : '') + (g && a ? ' ' : '') + (a ? a + '도움' : '');
         var gaX = !xi6 && !cmp && (g || a) ? '<em class="mx-ga">' + gaIco(g, a) + '</em>' : '';   // xi6-v1: drawn ball · boot icons on the name plate   // xi-ga-v1: goals · assists beside the position (one line shorter)
         var xr = xi6 ? ' xr-' + (v == null ? 'n' : star ? 's' : v >= 7.5 ? '1' : v >= 7 ? '2' : v >= 6.5 ? '3' : '4') : '', stx = xi6 && v != null ? st.replace(/"$/, ';--rv:' + Math.round(Math.max(0, Math.min(1, (v - 6) / 2.5)) * 100) / 100 + '"') : st;   // xi-ring-v1 (jacob 12-22 KST 시안 C '평점 고리 + 배지'): ring = rating 6.0–8.5, white badge goals, blue badge assists, always shown (0 dimmed)
-        cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + xr + '"' + stx + ' data-pid="' + esc(b.p.name) + '"' + (big === 'xi' ? pdIdAttr(b.p.id) : '') + ' title="' + esc(cleanName(b.p.name) + ' · ' + (B.per ? '이달 ' : '') + b.n + '경기 · ' + g + '골 ' + a + '도움' + (B.per ? ' (시즌 ' + (+b.p.goals || 0) + '골 ' + (+b.p.assists || 0) + '도움)' : '') + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
+        cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + xr + '"' + stx + ' data-pid="' + esc(b.p.name) + '"' + (big === 'xi' ? pdIdAttr(b.p.id) : '') + ' title="' + esc(cleanName(b.p.name) + ' · ' + (B.per ? '이달 ' : '') + b.n + '경기 · ' + g + '골 ' + a + '도움' + (B.per ? ' (시즌 ' + (+b.p.goals || 0) + '골 ' + (+b.p.assists || 0) + '도움)' : '') + xiKT(stats) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
           + (xi6 && (B.per || !mvp1 ? star : cleanName(b.p.name) === mvp1) ? '<i class="mx-mvp">★ ' + (B.per ? '이달' : '시즌') + ' MVP</i>' : '')
           + '<span class="mx-f">' + (B.partial?'<em>'+esc(String(b.p.number||'·'))+'</em>':faceHtml(b.p.id, b.p.name, 'face', 'me')) + (cmp && pos ? '<i class="mx-pos">' + esc(fm642(pos)) + '</i>' : '') + (xi6 ? '<i class="mx-ba' + (a ? '' : ' z') + '" title="도움 ' + a + '"><b>' + a + '</b>' + XI_BOOT + '</i><i class="mx-bg' + (g ? '' : ' z') + '" title="골 ' + g + '">' + XI_BALL + '<b>' + g + '</b></i>' : '') + (v != null ? '<i class="mx-r t-' + (star ? 'star' : xiTier(v)) + '">' + num(v, 1) + (star ? '★' : '') + '</i>' : '') + '</span>'
           + '<span class="mx-t"><b>' + (xi6 && pos ? (function () { var pt = xiPosTag(q); return '<i class="mx-pc ' + pt[1] + '" title="' + esc(fm642(pos)) + '">' + pt[0] + '</i>'; })() : '') + esc(lastName(cleanName(b.p.name))) + '</b>'
