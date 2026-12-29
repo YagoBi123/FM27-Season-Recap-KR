@@ -260,7 +260,7 @@
     const key = JSON.stringify([d.career,d.club,g.date,g.home,g.opp,g.gf,g.ga]);
     let item = memo.get(box);
     if (!item || item.key !== key || item.wait && item.wait !== body) {
-      const rows = Y.mods.recq.rows(d), current = latest(d,g,rows);
+      const Q = Y.mods.recq, rows = (Q.timed || Q.rows)(d), current = latest(d,g,rows);
       // The app already refills this pane when a detailed report arrives. A missing
       // timeline may be retried on that refill, but a decision is made just once.
       if (!sequence(current)) { memo.set(box,{key,wait:body}); return; }

@@ -319,7 +319,7 @@
     const sig = JSON.stringify([club, d.season, day(d.gameDate), list?.length, Q.stamp?.(list?.[0]), d.recent?.[0]]);
     if (prev?.sig === sig && box.querySelector('.duo-app')) { box._yagobiSame = true; return; }
     css();
-    const s = { d: { club:d.club, season:d.season, gameDate:d.gameDate, squad:d.squad }, rows: Q.rows(d), club, sig, cache: {}, limit: 8, all: prev?.club === club && prev.all,
+    const s = { d: { club:d.club, season:d.season, gameDate:d.gameDate, squad:d.squad }, rows: (Q.timed || Q.rows)(d), club, sig, cache: {}, limit: 8, all: prev?.club === club && prev.all,
       three: prev?.club === club && prev.three };
     box._duo = s;
     draw(box, s);

@@ -27,7 +27,7 @@ function setup(edition) {
   const ui = Y.mods.duo;
   function build(list,log=[],d=data) {
     Y.state.mcS={list}; Y.log=log;
-    const rows = Y.mods.recq.rows(d);
+    const rows = Y.mods.recq.timed(d);
     const out = ui.prepare(rows,d,true);
     return {rows,out, find:(...ids)=>ids.map(i=>out.people.find(p=>p.key==='i:'+i))};
   }
@@ -128,6 +128,9 @@ function verify(edition) {
   }
   const fake = {querySelector(sel){return sel==='.duo-app' && this.innerHTML?{}:null;}};
   ui.render(data,fake);
+  // A saved chart loads on its first read and stays: neither the shared rows nor this page may ask for one per match.
+  let charts=0; const lazy=x=>Object.defineProperty(x,'pts',{get(){charts++;return [{t:120}];}});
+  build([lazy(report([man(1),man(2)],[goal(10)])),lazy(report([man(1),man(2)],[goal(12)],{id:'b',date:'2027-06-03'}))]); assert.equal(charts,0,'charts read for every match');
   const prev=reads(); ui.render({...data},fake);
   assert.equal(reads(),prev);
   console.log(edition,'OK | 364경기 (ms) | recq', (afterRows-start).toFixed(2),'| duo 최초 계산+HTML',(first-afterRows).toFixed(2),'| 둘 합계',(first-start).toFixed(2),'| 셋씩 전환',(end-first).toFixed(2));
