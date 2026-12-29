@@ -20,7 +20,7 @@ const api = String.raw`
     prepare(d,m) {
       C = newChat(d,m,true,true);
       C.snap = snapOf(d,m,true);
-      C.prev = {us:1,ts:1,min:89,ckAt:Date.now(),ck:m.time,cards:{},on:{}};
+      C.prev = {us:m.hs,ts:m.as,min:parseInt(m.time,10),ckAt:Date.now(),ck:m.time,cards:{},on:{}};
       C.home = true;
       C.econ = {T:7000,parts:[[],[1,1,'리그']]};
       C.dqSum = 10000;
@@ -30,6 +30,29 @@ const api = String.raw`
     view() {
       return {active:LEAD, owner:leadNow(), sync:!!C.syncAt, over:!!C.over, paid:!!C.settled,
         minute:C.snap.min, bet:FC.shop.bet?.pick, marker:JSON.parse(localStorage.getItem(LEAD_K)||'null')?.who};
+    },
+    early() {
+      // Keep all controls on the same unspent wager. Every guard must refuse.
+      const d=Y.state.data, m={...d.liveMatch.match,done:true}, original=C.snap;
+      const premature=[];
+      C.over=true;
+      for (const [name, match, snap, flag, career] of [
+        ['not done',{done:false}], ['no score',{as:null}], ['score changed',{hs:2}],
+        ['wrong fixture',{date:'2027-10-27'}], ['other career',{}, {}, '', '새별|2027-07-01'],
+        ['too early',{}, {min:70}], ['clock still live',{}, {per:'SecondHalf'}],
+        ['cup',{}, {cup:true}], ['extra kicks',{}, {so:true}], ['pending',{}, {}, 'waitPk'],
+        ['lost',{}, {}, 'lost'], ['quick',{}, {}, 'qf']
+      ]) {
+        C.snap={...original,per:'FullTime',min:93,...snap};
+        if (flag) C[flag]=1;
+        reportPay(career?{...d,career}:d,{...m,...match});
+        if (flag) C[flag]=0;
+        if (C.settled || !FC.shop.bet) premature.push(name);
+      }
+      C.snap={...original,per:'FullTime',min:93};
+      reportPay(d,m);
+      reportPay({...d,lastMatch:{...m,live:false}});
+      return premature;
     },
     finish() {
       const d=Y.state.data;
@@ -43,11 +66,12 @@ const end = chat.lastIndexOf('})();');
 assert(end > 0 && !chat.slice(end+5).trim());
 const injected = chat.slice(0,end) + api + chat.slice(end);
 
-async function setup(page, url, remote, shared, pick) {
+async function setup(page, url, remote, shared, pick, bonus) {
   await page.goto(url + '/api/version' + (remote ? '?overlay=1' : ''));
-  await page.evaluate(async ({remote,shared,store,injected,pick}) => {
+  await page.evaluate(async ({remote,shared,store,injected,pick,bonus}) => {
     const m = {date:'2027-10-20',home:'한솔 시티',away:'해솔 유나이티드',mineHome:true,time:'89:59',
       hs:1,as:1,period:'SecondHalf',hMen:[],aMen:[],hInc:[],aInc:[],live:true,comp:'별빛 리그'};
+    if (bonus==='nil') {m.hs=m.as=0;m.time='90:03';}
     const d = {career:'한솔|2027-07-01',club:m.home,season:'2027/28',gameDate:m.date,
       liveMatch:{match:m},table:[],squad:[],fixtures:[],recent:[],status:{}};
     const key = 'yagobi.fanclub.' + d.career, sk = shared ? 'yagobi.shopall' : key;
@@ -64,7 +88,7 @@ async function setup(page, url, remote, shared, pick) {
       const id = [m.date,m.home,m.away].join('|');
       // The stake is already included in spent. No first-open gifts, upgrades or credit floor.
       const s = {earned:1000000,spent:20000,rev:7,v2:1,v3:1,own:{},eq:{},wish:{},sea:{},log:[],
-        ach:{st:{},got:{},paid:0},bet:{id,pick,amt:10000,odds:2,sc:pick==='d'?[1,1]:[2,1]}};
+        ach:{st:bonus==='oracle'?{predRun:2}:{},got:{},paid:0},bet:{id,pick,amt:10000,odds:2,sc:pick==='d'?[1,1]:[2,1]}};
       for (let j=1; j<=10; j++) s['ret'+j] = 1;
       await r.read(key,true);
       if (shared && !y.saveJson(sk,s)) throw Error('shared seed');
@@ -84,7 +108,7 @@ async function setup(page, url, remote, shared, pick) {
     window.key = key;
     window.saved = async () => {
       const row = JSON.parse(await r.read(sk,true)), s = row.shop || row;
-      return {values:[s.earned,s.spent],hit:s.last?.pr?.h,matchPay:s.last?.pa,logs:s.betLog?.length};
+      return {values:[s.earned,s.spent],hit:s.last?.pr?.h,matchPay:s.last?.pa,logs:s.betLog?.length,ach:s.ach.paid};
     };
     // As in r3_wallet_test, delay exactly the first wallet write, with its original payload.
     window.hold = () => {
@@ -95,16 +119,16 @@ async function setup(page, url, remote, shared, pick) {
         window.send = () => post.call(this,msg);
       };
     };
-  }, {remote,shared,store,injected,pick});
+  }, {remote,shared,store,injected,pick,bonus});
 }
 
-async function run({context,url}, shared, pick, handoff, delta) {
+async function run({context,url}, shared, pick, handoff, delta, bonus) {
   const ctx = await context(), errors = [];
   try {
     const main = await ctx.newPage(), side = await ctx.newPage();
     for (const p of [main,side]) p.on('pageerror', e => errors.push(String(e)));
-    await setup(main,url,false,shared,pick);
-    await setup(side,url,true,shared,pick);
+    await setup(main,url,false,shared,pick,bonus);
+    await setup(side,url,true,shared,pick,bonus);
     for (const p of [main,side]) assert(await p.evaluate(async () => {await r.read(key,true);return lab.start();}));
     assert(await side.evaluate(() => lab.beat(true)));
     await main.waitForFunction(() => lab.view().marker === 'ov',null,{timeout:4000});
@@ -119,7 +143,7 @@ async function run({context,url}, shared, pick, handoff, delta) {
     assert.deepEqual(beats,[false,false,false,false,false,true]);
     const a = await main.evaluate(() => lab.view()), b = await side.evaluate(() => lab.view());
     assert(a.active && a.owner && a.sync && b.active && !b.owner && !b.sync);
-    for (const v of [a,b]) assert(!v.over && !v.paid && v.minute === 89 && v.bet === pick);
+    for (const v of [a,b]) assert(!v.over && !v.paid && v.minute === (bonus==='nil'?90:89) && v.bet === pick);
     if (handoff) await side.evaluate(async () => {advance(2300);lab.beat();await r.flush();});
     const t = handoff ? 2350 : 2150;
     const second = await side.evaluate(o => {
@@ -144,9 +168,13 @@ async function run({context,url}, shared, pick, handoff, delta) {
     assert.equal(actual.matchPay, 11000);
     assert.equal(actual.logs, 1);
     const expected = pick === 'd' ? [1021000,10000] : [1011000,20000];
+    // bonus cases include the hidden award before and during prediction settlement.
+    const award = bonus==='nil' ? 12000 : bonus==='oracle' && pick==='d' ? 100000 : 0;
+    assert.equal(actual.ach,award);
+    expected[0]+=award;
     const ok = actual.values[0] === expected[0] && actual.values[1] === expected[1];
     console.log(ok ? 'PASS' : 'MISMATCH', JSON.stringify({
-      shared, pick, handoff, delta, settled:[first.paid,second.paid], expected, actual
+      shared, pick, handoff, delta, bonus, settled:[first.paid,second.paid], expected, actual
     }));
     return ok;
   } finally { await ctx.close(); }
@@ -154,11 +182,27 @@ async function run({context,url}, shared, pick, handoff, delta) {
 
 withCase(live, async cfg => {
   let failed = 0;
-  for (const shared of [false,true]) {
+  for (const bonus of ['plain','nil','oracle']) for (const shared of [false,true]) {
     for (const [pick,handoff,delta] of [['d',true,0],['w',false,0],['d',false,0],['d',false,5]]) {
-      if (!await run(cfg,shared,pick,handoff,delta)) failed++;
+      if (!await run(cfg,shared,pick,handoff,delta,bonus)) failed++;
     }
   }
-  console.log('Balance mismatches:',failed,'/ 8');
+  console.log('Balance mismatches:',failed,'/ 24');
   if (failed) process.exitCode = 1;
-},{timeout:90000}).catch(e => {console.error(e);process.exitCode=1;});
+  const ctx=await cfg.context();
+  try {
+    const page=await ctx.newPage();
+    await setup(page,cfg.url,false,false,'d','plain');
+    const result=await page.evaluate(async()=>{
+      if (!lab.beat(true)) throw Error('no primary');
+      const premature=lab.early();
+      await r.flush();
+      return {premature,row:await saved(),errors:diags};
+    });
+    assert.deepEqual(result.premature,[]);
+    assert.deepEqual(result.errors,[]);
+    assert.equal(result.row.logs,1);
+    assert.deepEqual(result.row.values,[1021000,10000]);
+    console.log('PASS 12 early-payment guards and whistle followed by report');
+  } finally {await ctx.close();}
+},{timeout:180000}).catch(e => {console.error(e);process.exitCode=1;});
