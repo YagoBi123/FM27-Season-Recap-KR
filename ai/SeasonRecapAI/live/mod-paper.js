@@ -240,12 +240,6 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
   }
 
   // ── Drawing ──
-  function manCard(m, side, g, op) {
-    if (!m && g) return '<div class="np-man ' + side + ' team">' + Y.clubLogo(g.logo != null ? g.logo : op && op.logo) + '<b>' + esc(g.opp) + '</b><small>' + (op ? '경기당 ' + ((+op.gf || 0) / Math.max(1, +op.played || 0)).toFixed(1) + '골 · 맞대결 기록이 쌓이면 선수가 나와요' : '맞대결 기록이 쌓이면 선수가 나와요') + '</small></div>';
-    if (!m) return '<div class="np-man ' + side + ' none"><b>?</b><small>기록 없음</small></div>';
-    return '<div class="np-man ' + side + '">' + (m.id != null ? Y.faceHtml(m.id, m.name, 'np-face') : '<i class="np-face nf">' + esc(shortName(m.name).slice(0, 1)) + '</i>') + '<b>' + esc(Y.cleanName(m.name)) + '</b><small>'
-      + (m.goals != null && m.apps != null ? (m.goals || 0) + '골 ' + (m.assists || 0) + '도움 · 평점 ' + (+m.rating ? (+m.rating).toFixed(2) : '-') : '지난 맞대결 평점 ' + (+m.rating ? (+m.rating).toFixed(1) : '-')) + '</small></div>';
-  }
   // ── v5.18 layout helpers: a real pitch, a form graph, the table's what-ifs ──
   function posSide(pos) { var p = String(pos || '').toUpperCase(); if (/^(L|ML|DL|AML|WBL)|L$/.test(p) && !/^CL/.test(p)) return 'L'; if (/^(R|MR|DR|AMR|WBR)|R$/.test(p)) return 'R'; return 'C'; }
   function pitchHtml(P, d) {
