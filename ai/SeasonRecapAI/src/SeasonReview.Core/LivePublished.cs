@@ -38,6 +38,8 @@ namespace SeasonReview
                 return !MeritBlocked() && ReferenceEquals(wire, _meritWire) &&
                     ReferenceEquals(wire.Stats, _statsJson) ? json : "{}";
         }
+        // A compact read of a new file precedes its real history and analysis.
+        internal static bool _awaitFileDetail;
         internal static string _json, _html;
         internal static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         internal static long _version, _htmlVersion;
@@ -101,9 +103,9 @@ namespace SeasonReview
                 if (_json == null && (http || !partial)) return http ? Waiting : null;
                 bool match = HasMatchPayload && now - _matchAt < TimeSpan.FromMinutes(2);
                 string past = null, viz = null, ht = null;
-                try { if (!partial && PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
-                try { viz = VizFm.Json; } catch (Exception) { }
-                try { if (!partial || (match && VizFm.IsBreak(LiveMatch.PeriodNow))) ht = VizFm.HtJson; } catch (Exception) { }
+                try { if (!_awaitFileDetail && !partial && PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
+                try { if (!_awaitFileDetail) viz = VizFm.Json; } catch (Exception) { }
+                try { if (!_awaitFileDetail && (!partial || (match && VizFm.IsBreak(LiveMatch.PeriodNow)))) ht = VizFm.HtJson; } catch (Exception) { }
                 DateTime? day = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.Date : null;
                 parts = new LiveParts(partial, _version, _fullVersion, partial ? null : _json,
                     partial ? null : _statsJson, past, match ? _matchJson : null, viz, ht, day, match ? _matchUtf8 : null);

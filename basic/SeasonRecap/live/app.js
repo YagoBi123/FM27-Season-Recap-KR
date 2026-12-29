@@ -956,7 +956,9 @@
       setTimeout(function () { bigMatchTick(d, 0); }, 6000);
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
-      logoKeep(d); etLive(d); state.data = d; state.version = d.version; window.YG?.mods?.side?.();
+      logoKeep(d); etLive(d); state.data = d; state.version = d.version;
+      if(prev&&d.career&&d.career!==prev.career)try{window.YG?.shop?.wallet();}catch(e){diagNote("wallet "+e);}
+      window.YG?.mods?.side?.();
       if(first)state.pmStart=d.gameDate;
       if(state.pmHeld && state.pmHeld!==d.gameDate && !celebrating)state.pmHeld=null;
       matchJust();   // notes the time of the last read with a match on
@@ -7749,16 +7751,28 @@
   // mod-cidpick.js may ask once which one it continues. Here only the cheap test, once per file a session, never in a match.
   var CPT = { raw: '' };
   function cpTick(d) {
-    if (isOverlay || isMini || !d || !d.career || !d.careerRaw || state.noClub || matchOnNow() || CPT.raw === d.careerRaw) return;
-    var raw = String(d.careerRaw), S = loadJson('yagobi.cidpick', {}) || {}, note = S.note === raw;
-    if (!note && ((window.performance && performance.now()) || 0) < 60000) return;
-    CPT.raw = raw;
-    if (!note) { if (S.seen && S.seen[raw]) return;
-      var cut = function (c) { c = String(c); var i = c.indexOf('|'), n = (i < 0 ? c : c.slice(0, i)).replace(/^"|"$/g, ''), b; for (var k = 0; k < 40; k++) { b = n.replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, ''); if (b === n || !b) break; n = b; } return n.replace(/\s+/g, ' ').trim().toLowerCase() + '|' + (i < 0 ? '' : c.slice(i + 1).replace(/\s+/g, ' ').trim()); };
-      var map = loadJson('yagobi.cid', {}) || {}, me = cut(raw), any = false; if (me.slice(-1) === '|') return; if (S.later && S.later[me]) return;   // pick-later-v1: '나중에' holds for every autosave name of this career
-      Object.keys(map).forEach(function (k) { if (!any && k.charAt(0) === '=' && map[k] !== d.career && cut(k.slice(1)) === me) any = true; });
-      if (!any) return; }
-    loadMod('cidpick', function () { var m = window.YG.mods.cidpick; if (m && !matchOnNow()) m.auto(state.data || d); });
+    const raw=d?.careerRaw;
+    if(isOverlay||isMini||!d?.career||!raw||state.noClub||matchOnNow()||CPT.raw===raw)return;
+    const S=loadJson('yagobi.cidpick',{})||{};
+    if(S.note!==raw){
+      if(!(window.performance?.now()>=60000))return;
+      CPT.raw=raw;
+      if(S.seen?.[raw])return;
+      const cut=c=>{
+        let [n,...rest]=c.split('|');
+        n=n.replace(/^"|"$/g,'');
+        for(let i=0;i<40;i++){
+          const b=cidCut(n);
+          if(!b||n===b)break;
+          n=b;
+        }
+        return n.toLowerCase().replace(/\s+/g,' ').trim()+'|'+rest.join('|').replace(/\s+/g,' ').trim();
+      };
+      const map=loadJson('yagobi.cid',{})||{}, me=cut(raw);
+      if(me.endsWith('|')||S.later?.[me])return;   // pick-later-v1: '나중에' holds for every autosave name of this career
+      if(!Object.keys(map).some(k=>k[0]==='='&&map[k]!==d.career&&cut(k.slice(1))===me))return;
+    }else CPT.raw=raw;
+    loadMod('cidpick',()=>{if(!matchOnNow())window.YG.mods.cidpick?.auto(state.data||d);});
   }
   if (!isOverlay && !isMini) setTimeout(function () { try { cpTick(state.data); } catch (e) { } }, 66000);   // also when FM's data does not move
   var BKT = { k: '', at: 0 };
@@ -12246,7 +12260,7 @@
       var cur = crMatches(raw), old = []; R.gens.forEach(function (g) { if (g !== raw && /#o\d{4}-/.test(g)) old = old.concat(crMatches(g)); }); if (!cur.length || !old.length) return;
       var oldId = {}; old.forEach(function (r) { if (r && r.id) oldId[r.id] = r; });
       var both = cur.filter(function (r) { return r && r.id && oldId[r.id]; }), only = cur.filter(function (r) { return r && r.id && !oldId[r.id]; });
-      var FCk = (function (c) { var p = String(c).split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return 'yagobi.fanclub.' + p.join('|'); })(raw);   // = mod-fanchat fcKeyOf
+      var FCk = 'yagobi.fanclub.' + careerCanon(raw);   // = mod-fanchat fcKeyOf
       var FC = FCk ? loadJson(FCk, null) : null, paid = (FC && FC.paid) || {}, t0 = 0;
       only.forEach(function (r) { var t = +paid[r.id] || 0; if (t && (!t0 || t < t0)) t0 = t; }); if (t0) t0 -= 6 * 3600000;
       var res = function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']), th = +(mh ? r['as'] : r.hs); return { us: us, th: th, sc: us + '-' + th, opp: cleanName(mh ? r.away : r.home), day: String(r.date || '').slice(0, 10), r: us > th ? 'W' : us < th ? 'L' : 'D' }; };
@@ -12345,7 +12359,8 @@
   // 경기 기록 · 일기 started over (only Y코인 and 백업 knew better, each with its own copy of this rule). Now one rule for every key:
   // the same career (name without (v03) / 복사본 / quotes + same start) always uses the id it was first stored under. Nothing is moved or
   // deleted: the id is only chosen once per career and remembered in 'yagobi.cid' (canon → id). d.careerRaw keeps FM's own text.
-  function careerCanon(c) { var p = String(c || '').split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
+  function cidCut(n){return n.replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i,'');}
+  function careerCanon(c) { var p = String(c || '').split('|'); p[0] = cidCut(p[0].replace(/^"|"$/g,'')).replace(/\s+/g, ' ').trim(); return p.join('|'); }
   var CIDM = { raw: null, id: null };
   function careerAlias(d) {
     if (!d || !d.career) return; var raw = String(d.careerRaw || d.career); d.careerRaw = raw;
@@ -12355,17 +12370,38 @@
     // own (a v5 'save as' copy that was played, or one back from the 세이브 창고) keeps them; only a file with none joins the
     // career's id. Before, the first file opened in 6 chose for all of them and the other copy's v5 records went out of sight.
     var rk = '=' + raw; if (map[rk]) { d.career = map[rk]; CIDM.raw = raw; CIDM.id = map[rk]; return; }
-    var cnt = {}, k, m, i, keys = sjKeys().concat(records.names());
-    for (i = 0; i < keys.length; i++) { k = keys[i]; m = k && /^yagobi\.[a-z0-9]+\.(.+)$/i.exec(k); if (m && m[1].indexOf('|') > 0 && careerCanon(m[1]) === cn) cnt[m[1]] = (cnt[m[1]] || 0) + 1; }
-    try { var PI = pkIdx(); Object.keys(PI).forEach(function (x) { if (x.indexOf('\u0002') < 0 && careerCanon(x) === cn) cnt[x] = (cnt[x] || 0) + (PI[x].n || 1); }); } catch (e) { }   // parked copies count too
+    const cnt={};
+    for(const k of sjKeys().concat(records.names())){
+      const x=/^yagobi\.[a-z0-9]+\.(.+)$/i.exec(k)?.[1];
+      if(x?.indexOf('|')>0&&careerCanon(x)===cn)cnt[x]=(cnt[x]||0)+1;
+    }
+    try{for(const [x,r] of Object.entries(pkIdx()))if(!x.includes('\u0002')&&careerCanon(x)===cn)cnt[x]=(cnt[x]||0)+(r.n||1);}catch{}   // parked copies count too
     // the exact name if it has records, else the id this career already uses, else the copy with the most records, else this name
     // cid-chain-v1 (PC 12-23: FM's autosave kept adding to the file name, '… (v02) (v02) (v02)', and from the second suffix on every new
     //   name was a new career: empty 지갑 · 산 물건 · 카드 · 기록. The rule above takes off one suffix only): a file with no records of its
     //   own whose name is a file this PC already decided ('=' + name) plus more suffixes joins THAT file's id, nearest first. Same start
     //   date only, nothing copied, moved or merged; files decided before keep their id.
-    var par = null; if (!cnt[raw] && !map[cn]) try { var bar = raw.indexOf('|'), nm0 = bar < 0 ? raw : raw.slice(0, bar), rest = bar < 0 ? '' : raw.slice(bar), qd = /^".*"$/.test(nm0), inn = qd ? nm0.slice(1, -1) : nm0, hop = 0;
-      while (hop++ < 20) { var cut = inn.replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, ''); if (cut === inn || !cut) break; inn = cut; var pid = map['=' + (qd ? '"' + inn + '"' : inn) + rest]; if (pid) { par = pid; break; } } } catch (e) { par = null; }
-    var id = raw; if (!cnt[raw]) { if (map[cn]) id = map[cn]; else if (par) id = par; else Object.keys(cnt).forEach(function (x) { if (id === raw || cnt[x] > cnt[id]) id = x; }); }
+    let id=raw;
+    if(!cnt[raw]){
+      let [name,...rest]=raw.split('|');
+      const q=/^".*"$/.test(name)?'"':'', tail=rest.length?'|'+rest.join('|'):'';
+      if(q)name=name.slice(1,-1);
+      let parent=map[cn];
+      for(let n=0;!parent&&n<20;n++){
+        const cut=cidCut(name);
+        if(!cut||cut===name)break;
+        name=cut;
+        parent=map['='+q+name+q+tail];
+      }
+      if(parent)id=parent;
+      else for(const x of Object.keys(cnt))if(id===raw||cnt[x]>cnt[id])id=x;
+    }
+    const p=state.data, start=raw.slice(raw.indexOf('|'));
+    if(id===raw&&!cnt[raw]&&p?.career&&p.club===d.club&&p.season===d.season&&p.division===d.division
+        &&p.gameDate&&p.gameDate===d.gameDate&&start.length>1&&start[0]==='|'&&p.career.endsWith(start)&&careerCanon(p.career)!==cn){
+      const k='yagobi.cidpick', t=loadJson(k,{})||{};
+      (t.prior ||= {})[raw]=[p.career];saveJson(k,t);
+    }
     if (!map[cn]) map[cn] = id; map[rk] = id; try { localStorage.setItem('yagobi.cid', JSON.stringify(map)); } catch (e) { }
     d.career = id;
     CIDM.raw = raw; CIDM.id = id;
