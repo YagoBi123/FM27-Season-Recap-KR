@@ -1505,7 +1505,8 @@
   // What other parts (the fan-chat module's achievements and settlement card) need from the card album and the deck.
   function collectInfo(day) {
     var d = state.data; if (!d) return { dex: 0, got: 0, types: 0, deck: 0 };
-    var S = cardsAll(d), mine = S.list.filter(function (c) { return c.club === d.club; }), types = {};
+    if (!day && collectInfo.last && restSame('collect', d, cardsKey(d), records ? (records.get(deckKey(d)) || '').length : 0)) return collectInfo.last;   // big-career-v1
+    var S = cardsView(d), mine = S.list.filter(function (c) { return c.club === d.club; }), types = {};
     mine.forEach(function (c) { types[c.t] = 1; });
     var got = Object.keys(types).filter(function (t) { return CARD_ORDER.indexOf(t) >= 0; }).length, all = CARD_ORDER.length;
     var best = 0, G = { D: 1, C: 2, B: 3, A: 4, S: 5 };
@@ -1513,6 +1514,7 @@
     var r = { dex: all ? Math.floor(got * 100 / all) : 0, got: got, types: all, deck: best };
     // a card album born today (first run on an old save) dates every card today: those are not 'new' for the match
     if (day) r.cards = !mine.some(function (c) { var x = String(c.date || '').slice(0, 10); return x && x < day; }) ? [] : mine.filter(function (c) { return c.t !== 'base' && String(c.date || '').slice(0, 10) === day; }).map(function (c) { var T = CARD_T[c.t] || CARD_T.base; return { icon: T.icon, name: T.ko, who: c.n }; });
+    else collectInfo.last = r;
     return r;
   }
   // view-cool-v1 (lightness pass 12-11): sw-cv-v1 keeps every hidden room laid out so switching back is instant, but after a
@@ -6798,6 +6800,7 @@
       if (key === MCC.k) MCC.s = null;
       if (key === MCC.active) MCC.active = null;
     }
+    if (typeof CDV !== 'undefined' && CDV && key === CDV.k) CDV.s = null;
     var s;
     try {
       if (/^yagobi\.fcused\./.test(key)) value = recent(value);
@@ -12019,11 +12022,28 @@
     state.crGenTry = { k: k, t: now };
     try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }
   }
+  // big-career-v1 (PC 12-29: a career of 7 seasons, 364 matches): the archive was read whole again on every answer to look up one id
+  var crIdMemo = {};
+  function crHas(g, id) {
+    var k = 'yagobi.matches.' + g, n = records ? (records.get(k) || '').length : 0, M = crIdMemo[g];
+    if (!M || !n || M.n !== n || Date.now() - M.t > 20000) { M = { n: n, t: Date.now(), s: new Set(crMatches(g).map(function (r) { return r && r.id; })) }; if (n) crIdMemo[g] = M; }
+    return M.s.has(id);
+  }
+  // Only the live match part of an answer is new when FM's full read (fv) is the same one. The card and record steps then find
+  // nothing, yet read and write the whole album and archive: they rest until something they use changes, 20 s at most.
+  var restMemo = {};
+  function restSame(name, d, key, extra) {
+    var F = state.liveFull, lm = d.liveMatch && d.liveMatch.match || {}, n = records ? (records.get(key) || '').length : 0;
+    if (!F || F.fv == null || !n) return false;
+    var sig = [F.fv, key, n, d.gameDate, d.phase, !!lm.live, !!lm.done, lm.period === 'Full Time', lm.home, lm.away, extra].join('|'), M = restMemo[name];
+    if (M && M.sig === sig && Date.now() - M.t < 20000) return true;
+    restMemo[name] = { sig: sig, t: Date.now() }; return false;
+  }
   // gen-mark-v1 (jacob 12-08 '이번경기는 불러오기 안 했는데': a new same-club career's 8/2x match was called 'already settled' because the
   //   of a sibling generation's matches and not one of this generation's own
   function crOtherGen(d, id) {
     try { if (!d || !d.career || !id) return false; var raw = String(d.career), base = raw.replace(/#[ro]\d{4}-\d{2}-\d{2}$/, ''), R = (loadJson('yagobi.crestart', {}) || {})[base]; if (!R || !R.gens || R.gens.length < 2) return false;
-      var has = function (g) { return crMatches(g).some(function (r) { return r && r.id === id; }); }; if (has(raw)) return false;
+      var has = function (g) { return crHas(g, id); }; if (has(raw)) return false;
       return R.gens.some(function (g) { return g !== raw && has(g); }); } catch (e) { return false; }
   }
   // gen-fix-v1 (jacob 12-08, read-only PC check 15:36: the new 브래드퍼드 career's 8/29 · 9/01 had no 정산 (the old career's fan club 'paid'
@@ -12838,6 +12858,9 @@
   function cardsKnow(S) { if (S && Array.isArray(S.list)) S.list.forEach(function (c) { if (c && c.t && !Object.prototype.hasOwnProperty.call(CARD_T, c.t)) CARD_T[c.t] = CARD_UNK; }); return S; }
   function cardsLoad(d, fb) { return cardsKnow(loadJson(cardsKey(d), fb)); }
   function cardsAll(d) { return cardsLoad(d, { list: [], seen: {}, packs: [], rt: {} }); }
+  // big-career-v1: for readers only, one parse per task (ten achievements, the home cards and the album figures each read it whole)
+  var CDV = { k: null, s: null, t: 0 };
+  function cardsView(d) { var k = cardsKey(d); if (CDV.s && CDV.k === k) return CDV.s; CDV.k = k; CDV.s = cardsAll(d); if (!CDV.t) CDV.t = setTimeout(function () { CDV.t = 0; CDV.s = null; }, 0); return CDV.s; }
   function cardBase(p) {
     if (p.card) return Math.max(40, Math.min(95, p.card));
     if (p.stats && p.stats.length) return Math.round(p.stats.reduce(function (t, v) { return t + v; }, 0) / p.stats.length);
@@ -13342,7 +13365,7 @@
     var packNow = !first && (S.packs || []).length && lvr && lvr.fresh, packStale = !first && (S.packs || []).length && !packNow && S.packAt && d.gameDate && daysBetween(S.packAt, d.gameDate) >= 7;
     if (packStale) { if (!CARD_QUIET) toast('🎴', '카드 ' + S.packs.length + '장이 앨범에 들어갔어요', '한 주 동안 경기가 없어서 팩 없이 넣었어요', 'cards'); S.packs = []; S.packAt = ''; }
     try { cardNwAdd(d, S, first ? [] : fresh.concat(grown), !first && lvr ? lvr.ups : null, lvr && lvr.gm); } catch (eNw) { }   // album-v1
-    saveJson(cardsKey(d), S);
+    if (!CARD_QUIET) saveJson(cardsKey(d), S);   // big-career-v1: the quiet branch below saves once, after it cleared the pack
     if (first && made.length && !isMini && !CARD_QUIET && !(document.body.classList.contains('v6') && (function () { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return m && m.live && !m.done; })())) toast('🎴', '카드 앨범이 열렸어요', made.length + '장의 카드가 들어갔어요. 경기에서 활약하면 스페셜 카드가 나와요!', 'cards');
     if (!first && !CARD_QUIET) grown.forEach(function (c) { toast(c.stage === 3 ? '🌳' : '🌿', '퓨처 스타 진화! · ' + lastName(c.n), (c.stage === 3 ? '최종 진화' : '2단계 진화') + ' · 카드 숫자 ' + c.ovr, 'cards'); });
     // album-v1: quiet notes go to the 🔔 알림함 only (no toast): the album opening once, then each match's new cards.
@@ -15175,7 +15198,7 @@
     if ((b = t.closest('[data-ycard]')) && !t.closest('.packpop') && !t.closest('.yc-ov')) openCard(state.data, b.getAttribute('data-ycard'));
   });
   function cardsNowCard(d) {
-    var S = cardsAll(d), list = S.list.filter(function (c) { return c.club === d.club && CARD_T[c.t].rar >= 2; }).slice(-4).reverse();
+    var S = cardsView(d), list = S.list.filter(function (c) { return c.club === d.club && CARD_T[c.t].rar >= 2; }).slice(-4).reverse();
     if (!list.length) return '';
     return '<div class="card cd-now"><h3>🎴 최근 받은 카드<small>카드 탭에서 전부 볼 수 있어요</small><button type="button" class="srv-more" data-go="cards">앨범 →</button></h3><div class="cd-mini">' + list.map(function (c) { return cardHtml(c, S, { small: true }); }).join('') + '</div></div>';
   }
@@ -15427,16 +15450,16 @@
 
   // Achievements for the album and the ballot box
   yAch.push(
-    { id: 'cd30', name: '카드 수집가', tier: 'bronze', cat: '카드', how: '카드 30장 모으기', test: function (d) { return cardsAll(d).list.length >= 30; } },
-    { id: 'cd100', name: '카드 마니아', tier: 'silver', cat: '카드', how: '카드 100장 모으기', test: function (d) { return cardsAll(d).list.length >= 100; } },
-    { id: 'cd300', name: '걸어 다니는 카드 박물관', tier: 'gold', cat: '카드', how: '카드 300장 모으기', test: function (d) { return cardsAll(d).list.length >= 300; } },
-    { id: 'cdrare15', name: '황금 세대', tier: 'gold', cat: '카드', how: '한 시즌 레어(★) 이상 카드 15장', test: function (d) { var n = {}; cardsAll(d).list.forEach(function (c) { if (CARD_T[c.t].rar >= 3) n[c.club + c.sea] = (n[c.club + c.sea] || 0) + 1; }); return Object.keys(n).some(function (k) { return n[k] >= 15; }); } },
-    { id: 'cdshiny', name: '반짝반짝', tier: 'silver', cat: '카드', how: '✨ 샤이니 카드 얻기', test: function (d) { return cardsAll(d).list.some(function (c) { return c.shiny; }); } },
-    { id: 'cdsecret', name: '시크릿 레어', tier: 'legend', cat: '카드', hidden: true, how: '✦ 시크릿 레어 카드 얻기', test: function (d) { return cardsAll(d).list.some(function (c) { return CARD_T[c.t].rar >= 6; }); } },
-    { id: 'cdevo', name: '최종 진화', tier: 'gold', cat: '카드', how: '퓨처 스타 카드를 3단계 🌳까지 진화', test: function (d) { return cardsAll(d).list.some(function (c) { return c.t === 'future' && c.stage >= 3; }); } },
-    { id: 'cddex', name: '도감 절반', tier: 'gold', cat: '카드', how: '카드 종류 절반 이상 모으기', test: function (d) { var t = {}; cardsAll(d).list.forEach(function (c) { t[c.t] = 1; }); return Object.keys(t).length >= Math.ceil(CARD_ORDER.length / 2); } },
-    { id: 'cdmoment', name: '명장면 수집가', tier: 'silver', cat: '카드', how: '해트트릭·거인 사냥·더비 영웅 카드 합쳐 3장', test: function (d) { return cardsAll(d).list.filter(function (c) { return /^(hat|poker|giant|derby)$/.test(c.t); }).length >= 3; } },
-    { id: 'cdshame', name: '흑역사도 역사다', tier: 'bronze', cat: '카드 · 웃픈', hidden: true, how: '🫣 흑역사 카드 3장', test: function (d) { return cardsAll(d).list.filter(function (c) { return c.t === 'shame'; }).length >= 3; } },
+    { id: 'cd30', name: '카드 수집가', tier: 'bronze', cat: '카드', how: '카드 30장 모으기', test: function (d) { return cardsView(d).list.length >= 30; } },
+    { id: 'cd100', name: '카드 마니아', tier: 'silver', cat: '카드', how: '카드 100장 모으기', test: function (d) { return cardsView(d).list.length >= 100; } },
+    { id: 'cd300', name: '걸어 다니는 카드 박물관', tier: 'gold', cat: '카드', how: '카드 300장 모으기', test: function (d) { return cardsView(d).list.length >= 300; } },
+    { id: 'cdrare15', name: '황금 세대', tier: 'gold', cat: '카드', how: '한 시즌 레어(★) 이상 카드 15장', test: function (d) { var n = {}; cardsView(d).list.forEach(function (c) { if (CARD_T[c.t].rar >= 3) n[c.club + c.sea] = (n[c.club + c.sea] || 0) + 1; }); return Object.keys(n).some(function (k) { return n[k] >= 15; }); } },
+    { id: 'cdshiny', name: '반짝반짝', tier: 'silver', cat: '카드', how: '✨ 샤이니 카드 얻기', test: function (d) { return cardsView(d).list.some(function (c) { return c.shiny; }); } },
+    { id: 'cdsecret', name: '시크릿 레어', tier: 'legend', cat: '카드', hidden: true, how: '✦ 시크릿 레어 카드 얻기', test: function (d) { return cardsView(d).list.some(function (c) { return CARD_T[c.t].rar >= 6; }); } },
+    { id: 'cdevo', name: '최종 진화', tier: 'gold', cat: '카드', how: '퓨처 스타 카드를 3단계 🌳까지 진화', test: function (d) { return cardsView(d).list.some(function (c) { return c.t === 'future' && c.stage >= 3; }); } },
+    { id: 'cddex', name: '도감 절반', tier: 'gold', cat: '카드', how: '카드 종류 절반 이상 모으기', test: function (d) { var t = {}; cardsView(d).list.forEach(function (c) { t[c.t] = 1; }); return Object.keys(t).length >= Math.ceil(CARD_ORDER.length / 2); } },
+    { id: 'cdmoment', name: '명장면 수집가', tier: 'silver', cat: '카드', how: '해트트릭·거인 사냥·더비 영웅 카드 합쳐 3장', test: function (d) { return cardsView(d).list.filter(function (c) { return /^(hat|poker|giant|derby)$/.test(c.t); }).length >= 3; } },
+    { id: 'cdshame', name: '흑역사도 역사다', tier: 'bronze', cat: '카드 · 웃픈', hidden: true, how: '🫣 흑역사 카드 3장', test: function (d) { return cardsView(d).list.filter(function (c) { return c.t === 'shame'; }).length >= 3; } },
     { id: 'fv1', name: '민주주의', tier: 'bronze', cat: '팬 투표', how: '팬 투표 처음 참여', test: function (d) { return votesAll(d).st.v >= 1; } },
     { id: 'fv30', name: '투표왕', tier: 'silver', cat: '팬 투표', how: '팬 투표 30번', test: function (d) { return votesAll(d).st.v >= 30; } },
     { id: 'fvrun5', name: '팬들의 대변인', tier: 'gold', cat: '팬 투표', how: '팬 1위와 5번 연속 같은 선택', test: function (d) { return votesAll(d).st.best >= 5; } },
@@ -16653,9 +16676,10 @@
     var add = function (ic, t, go, hot) { bits.push('<button type="button" class="td-chip' + (hot ? ' hot' : '') + '" data-go="' + go + '">' + ic + ' ' + t + '</button>'); };
     try { var pv = fvPending(d).length; if (pv) add('🗳️', '열린 투표 ' + pv + '개', 'fans', true); } catch (e) { }
     try { var pc = pressAll(d).list.filter(function (x) { return x.club === d.club && !x.done && !x.closed; }).length; if (pc) add('🎙️', '기자회견 ' + pc + '건', 'club', true); } catch (e) { }
-    try { var pk = (cardsAll(d).packs || []).length; if (pk) add('🎁', '안 연 카드 ' + pk + '장', 'cards', true); } catch (e) { }
+    var cdS = {}; try { cdS = cardsView(d); } catch (e) { }
+    try { var pk = (cdS.packs || []).length; if (pk) add('🎁', '안 연 카드 ' + pk + '장', 'cards', true); } catch (e) { }
     try { var al = dkAlerts(d).filter(function (a) { return a.lv === 'bad'; }).length; if (al) add('⏰', '영입 데스크 경보 ' + al + '건', 'desk'); } catch (e) { }
-    try { var dk = (deckAll(d).decks || {})[deckId(d)], pk2 = dk && dk.picks ? Object.keys(dk.picks).filter(function (k) { return dk.picks[k]; }).length : 0; if (pk2 < 11 && (cardsAll(d).list || []).length) add('🃏', pk2 ? '시즌 덱 빈자리 ' + (11 - pk2) + '곳' : '시즌 덱 꾸리기', 'deck'); } catch (e) { }
+    try { var dk = (deckAll(d).decks || {})[deckId(d)], pk2 = dk && dk.picks ? Object.keys(dk.picks).filter(function (k) { return dk.picks[k]; }).length : 0; if (pk2 < 11 && (cdS.list || []).length) add('🃏', pk2 ? '시즌 덱 빈자리 ' + (11 - pk2) + '곳' : '시즌 덱 꾸리기', 'deck'); } catch (e) { }
     try { var twL = windowLive(d); if (twL) add('💼', '이적시장 D-' + (twL.days != null ? twL.days : '?') + (twL.r && twL.r.grade[0] !== '?' ? ' · 예상 ' + twL.r.grade[0] : ''), 'market', twL.days != null && twL.days <= 7); } catch (e) { }
     try { var idays = (d.youth || {}).intakeDays; if (idays != null && idays >= 0 && idays <= 45) add('🌱', '유스 입단 D-' + idays, 'youth'); } catch (e) { }
     var form = (s.form || '').slice(-5).split('').map(function (c) { return '<b class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>'; }).join('');
@@ -16801,7 +16825,7 @@
     try { dkLedgerTick(d); } catch (e) { diagNote('ledger ' + e); }
     try { pressTick(d); } catch (e) { diagNote('press ' + e); }
     try { votesTick(d); } catch (e) { diagNote('votes ' + e); }
-    try { cardsTick(d); } catch (e) { diagNote('cards ' + e); }
+    try { if (!restSame('cards', d, cardsKey(d), MODS.cardrec + '|' + ((state.mcS && state.mcS.list && state.mcS.list[0] || {}).id || ''))) cardsTick(d); } catch (e) { diagNote('cards ' + e); }
     try { lifeTick(d); } catch (e) { diagNote('life ' + e); }
     // The first official result may be a cup game on the same day. Do this before archiving the finished report.
     try {
@@ -20923,6 +20947,9 @@
     //   (rec-fix below, date and score only) is a placeholder. It counted as the report, so the match we had read minute by minute was
     //   never filed over it.
     const stubRep=r=>!!(r && r.restored && !r.hMen?.length && !r.aMen?.length && !r.pts?.length);
+    var kR = careerKey(d, 'matches'), lmR = d.liveMatch && d.liveMatch.match, jR = state.mcSeenLive;
+    if (!(lmR && lmR.live) && !(jR && Date.now() - (jR.at || 0) < 180000) && !state.mcUnsaved && MCC.active === kR && state.mcS
+      && restSame('mc', d, kR, (Date.now() - (state.rbArm || 0) < 600000 ? state.rbArm : 0) + '|' + (lmR ? [lmR.date, lmR.hs, lmR.as, (lmR.hMen || []).length, (lmR.aMen || []).length].join() : ''))) return state.mcS;   // big-career-v1
     var S = mcStoreFresh(d), ch = false, lm = d.liveMatch && d.liveMatch.match;   // mc-cache-v1: the writer gets its own copy
     // Only a known reload can set a report aside. Restore it once confirmed.
     var armed = Date.now() - (state.rbArm || 0) < 600000;
