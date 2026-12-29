@@ -1179,7 +1179,20 @@ namespace SeasonReview
         private const string DayRoot = MainRoot + "Date";
         private static IntPtr _dayTree, _dayGame;
         private static Bindings.ValueChangedCallback _dayCb;
-        private static Bindings.Key _dayKey;
+        private static Bindings.Key _dayKey, _fileKey;
+
+        // Save As does not have to advance CurrentGameDate. Listen under the same private
+        // root, with the same lifetime. This hint can only trigger a verified DayPlan read.
+        internal static string DayFileName(Bindings bindings)
+        {
+            try
+            {
+                var key = _fileKey;
+                string name = bindings.Pointer == _dayTree && key.IsValid() ? bindings.Get(ref key)?.AsString() : null;
+                return SeasonEnd.CareerName(SeasonDataBuilder.Text(string.IsNullOrWhiteSpace(name) ? Peek(bindings, "GameName") : name));
+            }
+            catch (Exception) { return null; }
+        }
         private static int _dayFail;
         private static long _dayRetry, _dayBoundAt, _dayLogAt;
         private static Il2CppSystem.Object _dayOwner;
@@ -1188,6 +1201,7 @@ namespace SeasonReview
         {
             if (bindings != null && bindings.Pointer == _dayTree)
             {
+                try { if (_fileKey.IsValid()) { var k = _fileKey; bindings.Unbind(ref k, _dayCb); } } catch (Exception) { }
                 try { if (_dayKey.IsValid()) { var k = _dayKey; bindings.Unbind(ref k, _dayCb); } } catch (Exception) { }
                 try
                 {
@@ -1198,7 +1212,7 @@ namespace SeasonReview
                 catch (Exception) { }
             }
             _dayTree = _dayGame = IntPtr.Zero;
-            _dayKey = default;
+            _dayKey = _fileKey = default;
             _dayOwner = null;
             _dayCb = null;
         }
@@ -1223,6 +1237,12 @@ namespace SeasonReview
                     var root = bindings.Set(ref source, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
                     var path = Il2CppMemory.AsSpan("CurrentGameDate");
                     _dayKey = bindings.Bind(ref root, ref path, _dayOwner, _dayCb);
+                    try
+                    {
+                        var file = Il2CppMemory.AsSpan("GameName");
+                        _fileKey = bindings.Bind(ref root, ref file, _dayOwner, _dayCb);
+                    }
+                    catch (Exception) { _fileKey = default; } // the date subscription is independent
                     if (!_dayKey.IsValid()) throw new InvalidOperationException("invalid day key");
                     _dayBoundAt = now;
                     return null;

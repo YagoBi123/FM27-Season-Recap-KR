@@ -1230,6 +1230,13 @@
       const at=cat==='sea'?['calendar']:TABS[cat]||OLD[cat]||/^(mine|all|ledger)$/.test(cat)?[cat]:places[cat]&&tabOf(cat+'.-')||['room'];
       nav(at[0],at[1]);
     }
+    // Only the first visit in a new, per-file shop. The old balance is a manual
+    // choice in Backup, never a transfer or a reason to open another dialog.
+    const raw=data().careerRaw||data().career, id='yagobi.cidpick', state=Y.loadJson(id,{}), prior=state?.prior?.[raw];
+    if(!B.shared()&&prior&&!prior[1]&&data().career===raw){
+      ui.notice='이전 지갑 보관 중 · 기록 백업 › 예전 기록 이어 쓰기';
+      prior[1]=1;Y.saveJson(id,state);
+    }
     draw();
     root.querySelector('[data-do="close"]')?.focus({preventScroll:true});
   }
@@ -1440,7 +1447,13 @@
     if(root.contains(e.target))e.stopPropagation();
   }
   X.shop2Tx=tx;
-  S.shop2={open:mount,close:unmount,refresh:draw,quote,price,refundInfo,refund,
+  function switchFile(){
+    if(!root)return;
+    const back=quit;
+    unmount(); // also discard a pending confirmation, try-on, extras and undo
+    mount('mine',back);
+  }
+  S.shop2={open:mount,close:unmount,refresh:draw,switchFile,quote,price,refundInfo,refund,
     off:group=>feature.off?.(group),
     find(q){if(!root)return;nav('all');ui.q=q;draw();},
     preview(o){if(!root)return;const c=Object.keys(o||{})[0];if(c)detail(c==='__set'?'set.'+o[c]:c+'.'+o[c]);draw();},

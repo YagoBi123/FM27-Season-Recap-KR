@@ -384,7 +384,7 @@
   // The fan club now lives under the save's name without that suffix, so every file of the same career shares it; the old keys stay as backups.
   function fcCanon(c) { var p = String(c).split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
   function fcKeyOf(d) { return d && d.career ? 'yagobi.fanclub.' + fcCanon(d.career) : d && d.club ? Y.careerKey(d, 'fanclub') : null; }
-  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && (k !== FC_KEY || FC_SHARED !== shopShared())) { if (FC && FC_KEY && FC_SHARED === shopShared()) { try { fcSave(true); } catch (e) { } } return fcLoad(d); } return FC; }
+  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && (!FC || k !== FC_KEY || FC_SHARED !== shopShared())) { if (FC && FC_KEY && FC_SHARED === shopShared()) { try { fcSave(true); } catch (e) { } } return fcLoad(d); } return FC; }
   var walletBusy = false;
   function walletReady(k, toggle) {
     var R = Y.records, raw = R.get(k), shared = toggle || shopShared();
@@ -433,13 +433,22 @@
   }
   function fcLoad(d) {
     var k0 = fcKeyOf(d); if (!k0) return FC;
-    if (k0 === FC_KEY && FC_SHARED === shopShared() && FC_Q) return FC;
-    if (!walletReady(k0)) return null;
+    if (FC && k0 === FC_KEY && FC_SHARED === shopShared() && FC_Q) return FC;
+    const switched=FC_KEY && FC_KEY!==k0;
+    if (!walletReady(k0)) {
+      if(switched){ FC=null; if(SH_OPEN)shOpen(false); }
+      return null;
+    }
     FC_SHARED = shopShared(); FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
     fcBase();
     try { fcClub(d); } catch (e) { }
     try { fcNickSweep(d); } catch (e) { }
+    if(switched)try {
+      SH_PRE=STG_KEEP=null;
+      shApply();
+      if(SH_OPEN)Y.shop.shop2?.switchFile();
+    } catch(e){Y.diag('wallet',e);}
     return FC;
   }
   // fc-club-v1 (블랙번 8/7 ㊶: after the move the chat still had '버밍엄공식TV' · '버밍엄사랑53' · '1998부터버밍엄2'): the regulars and the club's PR
