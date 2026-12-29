@@ -75,6 +75,12 @@ namespace SeasonReview
         private static string _dir, _statePath, _save, _start, _club, _season;
 
         private static string Key(string name, string start) => name + "\n" + start;
+        // The same primary name can belong to independent careers on different start dates.
+        private static IEnumerable<string> GroupKeys(LinkFile links, string primary, string start)
+        {
+            string suffix = "\n" + start;
+            return links.map.Where(x => x.Value == primary && x.Key.EndsWith(suffix, StringComparison.Ordinal)).Select(x => x.Key);
+        }
         /// <summary>The year in the game's start date ("잉글랜드 - 2026년/7월/13일", "2026-07-01").</summary>
         internal static int? StartYear(string start)
         {
@@ -108,8 +114,8 @@ namespace SeasonReview
                     {
                         d.LinkMode = Mode(links.modes.TryGetValue(group, out var m) ? m : null);
                         d.ImportedSeasons = new HashSet<string>(seasons, StringComparer.Ordinal);
-                        d.LinkMembers = links.map.Where(x => x.Value == d.Career && x.Key.EndsWith("\n" + d.CareerStart, StringComparison.Ordinal))
-                            .Select(x => x.Key.Substring(0, x.Key.Length - d.CareerStart.Length - 1)).Append(d.Career)
+                        d.LinkMembers = GroupKeys(links, d.Career, d.CareerStart)
+                            .Select(k => k.Substring(0, k.Length - d.CareerStart.Length - 1)).Append(d.Career)
                             .Where(n => n != d.SaveName).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
                     }
                     d.LinkCandidates = Candidates(links, d.SaveName, d.Career, d.CareerStart, d.Club);
@@ -317,8 +323,7 @@ namespace SeasonReview
                     foreach (var name in names.Append(_save).Distinct())
                     {
                         string from = Group(name);
-                        // Everyone who pointed at the old group name follows it.
-                        foreach (var k in links.map.Where(x => x.Value == from).Select(x => x.Key).ToList()) links.map[k] = primary;
+                        foreach (var k in GroupKeys(links, from, _start).ToList()) links.map[k] = primary;
                         if (name != primary) links.map[Key(name, _start)] = primary; else links.map.Remove(Key(name, _start));
                         if (from != primary && !moved.Contains(from))
                         {
