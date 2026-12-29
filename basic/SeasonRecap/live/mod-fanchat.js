@@ -478,6 +478,8 @@
     g.r.push({ id: C.id, o: C.ctx.os, w: res, v: GD_Y[res] }); sh.earned += v; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + v; sh.last.gd = { n: g.who, k: g.k, v: GD_Y[res], end: g.r.length === 5 ? 1 : 0 };
   }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
+    // coin-2win-v4: this window owns the store and the row is no longer the one it wrote → the other window saved on top of ours while the disk was still busy
+    if (FC_Q && FC_Q.key === SK && FC_Q.raw && !FC_Q.failed && Y.records.get(SK) !== FC_Q.raw && Y.records.get(SK) != null) { FC_B = FC_Q.next; FC_Q = null; }
     // get() returns our speculative snapshot while the store is writing it.
     if (FC_Q && FC_Q.key === SK && (!FC_Q.failed || FC_Q.raw && Y.records.get(SK) === FC_Q.raw)) return;
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop, mg = ms && ms.goods;
@@ -540,7 +542,7 @@
       FC_Q = q; return true;
     } else if (Y.saveJson(key, row) === false) return false;
     if (!R.flush || R.owns && !R.owns(key) && !R.wallet) { FC_B = next; return true; }
-    q.raw = R.get(key); FC_Q = q;
+    q.raw = R.get(key); q.next = next; FC_Q = q;
     R.flush().then(function () {
       if (FC_Q !== q) return;
       FC_Q = null; FC_B = next;
