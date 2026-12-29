@@ -160,7 +160,7 @@
   //   took it as full time and switched every FM-top window (chat, 정보, caption) off for all of extra time. While FM still plays extra
   //   time or penalties the match is not done.
   function etLive(d) { try { var m = d && d.liveMatch && d.liveMatch.match; if (m && m.done && m.live !== false && /^(ExtraTime(KickOff|FirstHalf|HalfTime|SecondHalf)|Penalt\w*)$/i.test(String(m.period || ''))) m.done = false; } catch (e) { } }
-  function ckRelay() { return !isOverlay && !isMini && state.ckHost && state.ckHost !== 'ovck:off'; }
+  function ckRelay() { return !isHelper && state.ckHost && state.ckHost !== 'ovck:off'; }
   function api(path, opts) {
     // Keep the original version timeout for the checklist host.
     var ms = path === '/api/version' ? 10000 : path.indexOf('/api/live') === 0 ? 45000 : 0, ac = null, timer = 0;
@@ -987,7 +987,7 @@
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }
       try { var lmSt = d.liveMatch && d.liveMatch.match; if (!MODS.steady && !isMini && lmSt && lmSt.live && !lmSt.done) loadMod('steady'); } catch (e) { }   // steady-v1 (6.0.1): 경기 중에만 — 클릭 지킴이 · 하프타임 팝업 예비 열기   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
-      if (!isOverlay && !isMini) try { addonTick(H || state.offline ? null : d,coEv); } catch (e) { modDiag('addon.alerts',e); }
+      if (!isHelper) try { addonTick(H || state.offline ? null : d,coEv); } catch (e) { modDiag('addon.alerts',e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       if (!H) try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       if (!H) try { rrTick(d); } catch (e) { diagNote('round ' + e); }
@@ -1002,9 +1002,9 @@
       try { momentTick(d, !wprev); } catch (e) { }   // moment-v1
       try { castTick(d); } catch (e) { }   // laliga-cast-v1
       if (!H && !isOverlay && !isMini) try { phoneUp(); } catch (e) { diagNote('phone ' + e); }
-      if (!H && !isOverlay && !isMini) try { compDayTick(d); } catch (e) { diagNote('compday ' + e); }   // comp-day-v1
-      if (!H && !isOverlay && !isMini) try { midBookTick(d); } catch (e) { }   // mid-look-v1
-      if (!H && !isOverlay && !isMini) try { recapFunTick(d); } catch (e) { }   // season-fun-v1
+      if (!H && !isHelper) try { compDayTick(d); } catch (e) { diagNote('compday ' + e); }   // comp-day-v1
+      if (!H && !isHelper) try { midBookTick(d); } catch (e) { }   // mid-look-v1
+      if (!H && !isHelper) try { recapFunTick(d); } catch (e) { }   // season-fun-v1
       try { koTuck(); lhFlush(); } catch (e) { }   // live-hold-v1
       try { announce(prev, d); } catch (e) { }
       try { ftLateTick(d); } catch (e) { }   // ft-late-v1
@@ -5456,7 +5456,7 @@
   // moment-v1 (jacob 12-22 "나오는 타이밍도 잘 만들어"): win, title/promotion, MOM and save scenes from the coin shop. The shop writes what is worn
   // to yagobi.moments; nothing worn and no match = one storage read and nothing is loaded. The rules are in mod-moment.js.
   function momentTick(d, quiet) {
-    if (isOverlay || isMini) return;
+    if (isHelper) return;
     var worn = ''; try { worn = localStorage.getItem('yagobi.moments') || ''; } catch (e) { }
     var M = window.YG.mods && window.YG.mods.moment, g0 = d && d.liveMatch && d.liveMatch.match;
     // moment-why-v1: said once a match, so a match without a win scene can be told from a broken one (PC 12-26: the test save had bought none).
@@ -5493,7 +5493,7 @@
   // laliga-cast-v1 (jacob 12-26): the broadcast graphics over FM that need the page's figures. The rules are in mod-bcast.js; FM says which are switched on.
   function castTick(d) {
     var m = d && d.liveMatch && d.liveMatch.match, M = window.YG.mods && window.YG.mods.bcast;
-    if (isOverlay || isMini || !m || !m.live || m.done && !M) return;
+    if (isHelper || !m || !m.live || m.done && !M) return;
     var X = {
       id: mcId, minute: mcMinute, clean: cleanName, live: liveProj, league: mcLeagueMatch,
       mem: function (q) { var K = state.mcLiveMem && state.mcLiveMem.L; return K && K.id === mcId(q) ? K : null; },
@@ -6592,6 +6592,9 @@
 
   // ── Mini window ────────────────────────────────────────────
   var isMini = /[?&]mini=1/.test(location.search);
+  // solo-v1 (PC 12-29): in Yagobi.exe the small window takes the main page's place, so it keeps the records, the coins and the graphics over FM
+  //   itself. isHelper = a page with a main page beside it: the windows over FM, and a small window opened in a browser.
+  var isHelper = /[?&]overlay=1/.test(location.search) || isMini && !(window.chrome && window.chrome.webview);
   // Inside the Yagobi window without a Windows title bar: the top bar moves the window and carries its buttons.
   try {
     if (window.__yagobiFrameless && window.chrome && window.chrome.webview) {
@@ -6921,7 +6924,7 @@
   function recordLRU() {
     // d2-fix-v1 (PC 12-22 03:07, Leyton save: cards 1.3 MB + fanclub 1.4 MB + matches 0.9 MB): a 2 MB cap could not hold one career's
     //   live rows, so sync reads kept missing (empty 비서 photo/정보판, refused chat writes). Main keeps the career's rows; side windows less.
-    var entries = new Map(), n = 0, max = /[?&](overlay|mini)=1/.test(location.search) ? 24000000 : 64000000;
+    var entries = new Map(), n = 0, max = isHelper ? 24000000 : 64000000;
     function drop(k) {
       var v = entries.get(k);
       if (v) { n -= v.size; entries.delete(k); }
@@ -7574,7 +7577,7 @@
       move:move,apply:function (p,r) { return bulk(p,r,'restore'); },adopt:function (p) { return bulk(p,null,'adopt'); },
       recent:recent,suspend:function () {suspended = true;}};
   }
-  var records = /[?&](?:overlay|mini)=1/.test(location.search) ? recordClient() : makeRecords();
+  var records = isHelper ? recordClient() : makeRecords();
 
 
   var sjDueReport = false;
@@ -16911,7 +16914,7 @@
     return pre ? (pre === 'stock' ? 'fm' : 'ys') : '';
   }
   function mtagTick(d) {
-    if (isMini || /[?&]overlay=1/.test(location.search)) return;
+    if (isHelper) return;
     var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !m.date) return;
     var id = mcId(m); if (state.mtagId === id) return;
     var t = mtagNow(); if (!t) return;   // Yagobi.exe has not said yet: the next tick asks again
@@ -16941,8 +16944,8 @@
     try { if (d && d.club && !isMini && !/[?&]overlay=1/.test(location.search) && localStorage.getItem('yagobi.infm') === '1') { if (MODS.infm === true && !(window.YG.mods && window.YG.mods.infm) && Date.now() - (MOD_RE.infm || 0) > 60000) { MOD_RE.infm = Date.now(); delete MODS.infm; }   /* infm-reload-v1 (PC 12-14): a mod-infm.js read while it was 0 B (restored PC) is fetched again, once a minute, past the cache */
       loadMod('infm', function () { var m = window.YG.mods.infm; if (m && state.data) m.tick(state.data); }); } } catch (e) { } // infm-notice-v1: off-match too
 
-    try { var lmc = d && d.liveMatch && d.liveMatch.match; if (!isMini && !/[?&]overlay=1/.test(location.search) && (MODS.goalclip === true || (lmc && lmc.live && !lmc.done && popOn('gclip')))) loadMod('goalclip', function () { var m = window.YG.mods.goalclip; if (m && state.data) m.tick(state.data); }); } catch (e) { }
-    try { var lmg = d && d.lastMatch; if (lmg && lmg.done && (lmg.hMgr || lmg.aMgr) && !isMini && !matchOnNow()) { var mgk = String(lmg.date || '').slice(0, 10) + '|' + cleanName(lmg.home || '') + '|' + cleanName(lmg.away || ''); if (state.mgK !== mgk) { state.mgK = mgk; if (localStorage.getItem(careerKey(d, 'mgrh2h.last')) !== mgk) loadMod('mgrh2h', function () { var m = window.YG.mods.mgrh2h; if (m && state.data) m.tick(state.data); }); } } } catch (e) { }
+    try { var lmc = d && d.liveMatch && d.liveMatch.match; if (!isHelper && (MODS.goalclip === true || (lmc && lmc.live && !lmc.done && popOn('gclip')))) loadMod('goalclip', function () { var m = window.YG.mods.goalclip; if (m && state.data) m.tick(state.data); }); } catch (e) { }
+    try { var lmg = d && d.lastMatch; if (lmg && lmg.done && (lmg.hMgr || lmg.aMgr) && !isHelper && !matchOnNow()) { var mgk = String(lmg.date || '').slice(0, 10) + '|' + cleanName(lmg.home || '') + '|' + cleanName(lmg.away || ''); if (state.mgK !== mgk) { state.mgK = mgk; if (localStorage.getItem(careerKey(d, 'mgrh2h.last')) !== mgk) loadMod('mgrh2h', function () { var m = window.YG.mods.mgrh2h; if (m && state.data) m.tick(state.data); }); } } } catch (e) { }
     try { if (d && d.club) loadMod('wall', function () { var m = window.YG.mods.wall; if (m && state.data) m.tick(state.data); }); } catch (e) { }
     try { if (d && d.club && !isMini && !/[?&]overlay=1/.test(location.search)) ['rooms', 'find', 'brief', 'pledge', 'xfer', 'track', 'qol', 'fun'].forEach(function (n) { if (n === 'fun' && matchOnNow() && !window.YG.mods.fun) return;   /* fun-perf: not loaded for a match */ loadMod(n, function () { var m = window.YG.mods[n]; if (m && m.tick && state.data) m.tick(state.data); }); }); } catch (e) { } // ideasPack
     try { if (d && d.club && !isMini && !/[?&]overlay=1/.test(location.search) && !matchOnNow() && !state.kitAt) { state.kitAt = 1; var kitGo = function () { loadMod('kit', function () { var m = window.YG.mods.kit; if (m && state.data) m.tick(state.data); state.kitAt = 2; }); }; if (window.requestIdleCallback) requestIdleCallback(kitGo, { timeout: 6000 }); else setTimeout(kitGo, 2500); } else if (state.kitAt === 2 && d && d.club) { var mk = window.YG.mods.kit; if (mk) mk.tick(d); } } catch (e) { } // kit-v1: 출전 경보 · 재정 · 내보내기 · Esc · 보기 편하게 (idle-loaded, never during a live match)

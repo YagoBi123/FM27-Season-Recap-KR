@@ -1620,6 +1620,13 @@ button.primary { padding: 12px 18px; border-radius: 10px; border: 0; background:
 }
 #view-mini .mh-t:has(#mnNews:not([hidden])) {min-width:78px}
 #view-mini .t-top:has(#mnNews:not([hidden])) {gap:4px}
+/* mini-fit-v1 (PC 12-29): nothing wider than the window; the buttons go to their own row when the first one is full */
+body.mini #view-mini {grid-template-columns:minmax(0,1fr)}
+body.mini #hubbar {display:none}
+body.mini .mini-head2 {flex-wrap:wrap; row-gap:6px}
+body.mini #view-mini .mini-head2 .mh-t {min-width:90px}
+body.mini .mini-head2 .mh-btn {margin-left:auto}
+@media (max-width:360px) {#view-mini .sbx-bug {zoom:.8}}
 /* very small mini */
 body.tinymode main { padding: 6px 8px; }
 .tiny { display: grid; gap: 4px; }
