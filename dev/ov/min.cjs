@@ -2,7 +2,7 @@
 'use strict';
 // min-v1: names, spaces and line breaks are shortened in what players get, never in the repository. Run on the same COPY as
 // slim.cjs, right after it (release.yml, gate.sh):
-//   node dev/ov/min.cjs ai/SeasonRecapAI/live             rewrites every .js and .css there
+//   node dev/ov/min.cjs ai/SeasonRecapAI/live             rewrites every .js and .css there, and the scripts inside index.html
 //   node dev/ov/min.cjs ai/SeasonRecapAI/live --dry       only reports the sizes
 //   node dev/ov/min.cjs ai/SeasonRecapAI/live --where app.js 812 95
 //        an error report says app.js:812:95 → the place in the repository's file. Check the reported version's tag out first.
@@ -25,6 +25,9 @@ function one(file,src,map=false) {
   return esbuild().transformSync(src,{loader:js?'js':'css',target:'chrome109',charset:'utf8',legalComments:'none',lineLimit:LINE,
     minifyWhitespace:true,minifySyntax:js,minifyIdentifiers:js,sourcemap:map?'external':false,sourcefile:file,logLevel:'silent'});
 }
+function page(src) {
+  return src.replace(/<script>([\s\S]*?)<\/script>/g,(all,js)=>{ const out=one('index.html.js',js).code.trim(); return /<\/script/i.test(out)||out.length>=js.length?all:'<script>'+out+'</script>'; });
+}
 function skipped(dir) { return fs.existsSync(path.join(dir,'mod-feedpart.js'))?FEED:new Set(); }
 function min(dir,dry=false) {
   let before=0,after=0; const skip=skipped(dir);
@@ -37,6 +40,12 @@ function min(dir,dry=false) {
     }
     before+=Buffer.byteLength(src); after+=Buffer.byteLength(out);
     if(!dry&&out!==src) fs.writeFileSync(file,out);
+  }
+  const ix=path.join(dir,'index.html');   // the scripts written inside the page are read at every start, by every window
+  if(fs.existsSync(ix)){
+    const src=fs.readFileSync(ix,'utf8'), out=page(src);
+    before+=Buffer.byteLength(src); after+=Buffer.byteLength(out);
+    if(!dry&&out!==src) fs.writeFileSync(ix,out);
   }
   console.log(dir,Math.round(before/1024)+' KB →',Math.round(after/1024)+' KB');
 }
@@ -63,7 +72,7 @@ function where(dir,file,line,col=1) {
   }
   return best&&{...best,text:src.split('\n')[best.line-1].trim().slice(0,160)};
 }
-module.exports={min,one,where,FEED};
+module.exports={min,one,page,where,FEED};
 if(require.main===module){
   const [dir='ai/SeasonRecapAI/live',...rest]=process.argv.slice(2), w=rest.indexOf('--where');
   if(w<0) min(dir,rest.includes('--dry'));
