@@ -95,7 +95,8 @@
     const players=[p,...pool.slice(0,10)], at=new Map(), spots=[];
     let labels='';
     for(const q of players){
-      const x=55+q.x*650,y=40+q.y*345,chosen=q===p,r=chosen?24:14+Math.min(7,7*q.avg/p.avg);
+      // The legend encodes involvement, not selection. Only the colours follow the picked player.
+      const x=55+q.x*650,y=40+q.y*345,chosen=q===p,r=14+10*q.avg/m.rows[0].avg;
       const text=short(q);
       const w=18+wide(text);
       // Keep the measured dot in place. Move a colliding label only, with its own leader.

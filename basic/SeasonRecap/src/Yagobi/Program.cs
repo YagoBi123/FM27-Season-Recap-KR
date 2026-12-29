@@ -1447,7 +1447,7 @@ namespace Yagobi
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             TopMost = true;
-            TopMost = WinRules.RestoreTopmost(_side, _pin);
+            TopMost = WinRules.RestoreTopmost(_side, _pin, _mini);
             if (_side) _sideBack = false;
         }
 
@@ -1457,7 +1457,7 @@ namespace Yagobi
         private const string IsolatedEntry = "_ovmain.html";
         private bool _ovShare;
         private string MainAddress => _ovShare ? _home + IsolatedEntry : _home;
-        private string DashboardAddress => WinRules.DashboardAddress(MainAddress, _side);
+        private string DashboardAddress => WinRules.DashboardAddress(MainAddress, _side, _mini);
 
         // ovshare-wait-v1: FM's plugin server answers slowly while FM is still loading (PC 6.0.32: one start got no
         // sharing, 7 overlay screens and 0.7 s hitches all match). A timeout retries; a refused/404 answer does not.
@@ -2111,7 +2111,7 @@ namespace Yagobi
                 }
                 TopMost = true;
                 try { Opacity = side ? 1.0 : _miniOpacity; } catch (Exception) { }
-                if (OnPage) _web.CoreWebView2.Navigate(side ? DashboardAddress : MainAddress + "?mini=1");
+                if (OnPage) _web.CoreWebView2.Navigate(DashboardAddress);
             }
             else
             {

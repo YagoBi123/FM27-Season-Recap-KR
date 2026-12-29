@@ -31,14 +31,16 @@
     const old = list(book.S).find(r => r && r.club === d.club && r.s === s && !r.fm &&
       (!line || !line.division || line.division === r.div));
     const table = list(old && old.T), row = table.find(r => r && r[0] === d.club);
-    const complete = row && table.length >= 4 && row[2] >= 2 * (table.length - 1) && table.every(r => r && +r[2] === +row[2]);
+    const complete = row && !old.partial && table.length >= 4 && row[2] >= 2 * (table.length - 1) && table.every(r => r && +r[2] === +row[2]);
     const current = s === d.season;
     const m = current && list(d.table).find(r => r && (r.team === d.club || r.mine && !r.team));
     const stat = current && d.status;
     const played = current ? m?.played ?? stat?.played ?? line?.played : line?.played ?? (complete ? row[2] : null);
     const gf = current ? m?.gf ?? stat?.goalsFor ?? line?.gf : line?.gf ?? (complete ? row[6] : null);
     const division = (current && d.division) || line?.division || old?.div;
-    return { played, gf, division, old: !current && row && valid(played) && +row[2] === +played &&
+    // In a three- or four-round league even equal counts after two rounds can be provisional.
+    const partial = !current && old?.partial && !valid(line?.played);
+    return { played, gf, division, partial, old: !current && row && !old.partial && valid(played) && +row[2] === +played &&
       (!valid(gf) || +row[6] === +gf) && (complete || line) ? old : null };
   }
 
@@ -208,7 +210,7 @@
     for (const y of years) {
       const s = y.season, all = groups.get(s), info = official(d,s,book);
       const lg = all.filter(g => g.league != null ? g.league : info.division && g.comp === info.division);
-      const incomplete = valid(info.played) && +info.played !== lg.length || valid(info.gf) && +info.gf !== lg.reduce((n,g) => n + +g.gf,0);
+      const incomplete = info.partial || valid(info.played) && +info.played !== lg.length || valid(info.gf) && +info.gf !== lg.reduce((n,g) => n + +g.gf,0);
       if (incomplete) {
         gaps.wins.add(s);
         gaps.unbeaten.add(s);
@@ -306,7 +308,7 @@
     };
     missing('goals','리그 골','리그 경기나 선수 합계가 부족해');
     missing('assists','도움','선수 기록이 부족해');
-    missing('wins','연승과 무패','리그 경기 수나 점수가 맞지 않아');
+    missing('wins','연승과 무패','리그 기록이 덜 모였거나 점수가 맞지 않아');
     if (z.noAtt && z.noAtt < z.n) t.push('관중 수가 없는 ' + z.noAtt + '경기는 관중 기록에서 뺐어요.');
     return t.length ? '<div class="rln-notes">' + t.map(x => '<p>' + esc(x) + '</p>').join('') + '</div>' : '';
   }
