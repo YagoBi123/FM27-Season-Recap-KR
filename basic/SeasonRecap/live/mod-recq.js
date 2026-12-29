@@ -31,31 +31,47 @@
     // The record lists the first eleven first. A substitute without his minute keeps min = null.
     return list(l).map((m, i) => { const sub = m.on != null || i > 10; return { m, n: m.name, sub, min: sub && m.on == null ? null : Math.max(0, (m.off != null ? +m.off : 90) - (num(m.on) || 0)) }; });
   }
+  const shootout = r => !!r && !!(r.penWin || r.penLoss || r.pen === 'W' || r.pen === 'L');
+  // Never read r.pts here for every match: a saved chart is fetched from the record store on its first read and stays in memory.
+  // A late line-up or a replay can change the minutes without changing the score or array lengths.
+  function stamp(r) {
+    if (!r) return '';
+    const man = p => p && [p.id, p.name, p.on, p.off, p.red, p.gone, p.rating, p.goals, p.assists];
+    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev,
+      r.hMen?.map(man), r.aMen?.map(man), r.extraTime, r.aet, shootout(r)]);
+  }
   function row(d, r, by) {
     const home = r.mineHome != null ? !!r.mineHome : r.home === d.club, gf = num(home ? r.hs : r.as), ga = num(home ? r.as : r.hs);
     if (gf == null || ga == null) return null;
     const x = { id: r.id, date: day(r.date), opp: home ? r.away : r.home, home, comp: r.comp || '', gf, ga, res: res(gf, ga), st: (home ? r.hStats : r.aStats) || null, ot: (home ? r.aStats : r.hStats) || null };
     x.season = r.season || seasonOf(x.date, d.season); x.ev = goals(r, home, gf, ga); x.men = men(home ? r.hMen : r.aMen);
     const g = by[x.date + '|' + key(x.opp)]; x.league = g && g.lg != null ? !!g.lg : null; if (!x.comp && g) x.comp = g.comp || '';
+    x.shootout = shootout(r) || shootout(g);
     return x;
   }
   // Every match on record up to today, oldest first: full reports plus older results that kept only the score.
   let memo = { k: '', v: [] };
   function rows(d) {
-    const S = Y.mcStore(d).list || [], log = Y.recordMatches(d) || [], gd = [day(d.gameDate), d.lastMatch && d.lastMatch.done ? day(d.lastMatch.date) : ''].sort().pop();
-    const k = [d.career, d.club, gd, S.length, log.length, S[0] && [S[0].id, S[0].hs, S[0].as, (S[0].ev || []).length, (S[0].hMen || []).length]].join('|');
+    const S = Y.mcStore(d).list || [], log = Y.recordMatches(d) || [], gd = day(d.gameDate) || (d.lastMatch?.done ? day(d.lastMatch.date) : '');
+    const k = [d.career, d.club, gd, d.season, S.length, log.length, stamp(S[0]), JSON.stringify(log.at(-1))].join('|');
     if (memo.k === k) return memo.v;
     const by = {}, have = {}, out = [];
-    log.forEach(m => { by[day(m.date) + '|' + key(m.opp)] = m; });
+    log.forEach(m => { if (!m || m.club && m.club !== d.club) return; by[day(m.date) + '|' + key(m.opp)] = m; });
     const fr = c => { try { return Y.isFriendlyComp(c); } catch (e) { return /친선|friendly/i.test(c); } };
     S.forEach(r => {
       if (!r || !r.date || day(r.date) > gd || fr(r.comp)) return;
-      if (r.home !== d.club && r.away !== d.club && r.mineHome == null) return;
+      if (d.club && (r.mineHome == null ? r.home !== d.club && r.away !== d.club : (r.mineHome ? r.home : r.away) !== d.club)) return;
       const x = row(d, r, by); if (x) { out.push(x); have[x.date] = 1; }
     });
-    log.forEach(m => { if (!m || !m.date || have[day(m.date)] || day(m.date) > gd || num(m.gf) == null || m.club && m.club !== d.club || fr(m.comp)) return;
-      out.push({ date: day(m.date), opp: m.opp, home: !!m.home, comp: m.comp || '', gf: +m.gf, ga: +m.ga, res: m.res || res(+m.gf, +m.ga), season: m.season || seasonOf(day(m.date), d.season), ev: +m.gf + +m.ga ? null : [], men: [], league: m.lg != null ? !!m.lg : null }); });
+    log.forEach(m => { if (!m || !m.date || have[day(m.date)] || day(m.date) > gd || num(m.gf) == null || num(m.ga) == null || m.club && m.club !== d.club || fr(m.comp)) return;
+      out.push({ date: day(m.date), opp: m.opp, home: !!m.home, shootout: shootout(m), comp: m.comp || '', gf: +m.gf, ga: +m.ga, res: m.res || res(+m.gf, +m.ga), season: m.season || seasonOf(day(m.date), d.season), ev: +m.gf + +m.ga ? null : [], men: [], league: m.lg != null ? !!m.lg : null }); });
     out.sort((a, b) => a.date.localeCompare(b.date)); memo = { k, v: out }; return out;
+  }
+  // The same rows with the original clock labels, dismissals and the final tick. Made on request, not kept by rows().
+  // The chart is asked for its last tick only after a shootout: extra time that was won has a goal after 90 minutes.
+  function timed(d) {
+    const by = new Map((Y.mcStore(d).list || []).map(r => [r && r.id, r]));
+    return rows(d).map(x => { const r = x.id && by.get(x.id); return r ? { ...x, timeline: { events: r.ev || [], last: x.shootout ? r.pts?.at(-1)?.t : undefined, extra: !!(r.extraTime || r.aet || +r.duration === 120) } } : x; });
   }
   const league = (d, x) => x.league != null ? x.league : !!d.division && x.comp === d.division;
   const seasons = d => [...new Set(rows(d).map(x => x.season))];
@@ -212,5 +228,5 @@
       + (n ? '<details><summary>근거 ' + n + '경기 보기</summary>' + v.m.map(x => x.r.length ? (v.m.length > 1 ? '<h5>' + Y.esc(x.t) + ' · ' + x.k.map(Y.esc).join(', ') + '</h5>' : '') + html(x) + (x.all > x.r.length ? '<h5>나머지 ' + (x.all - x.r.length) + '경기는 줄였어요</h5>' : '') : '').join('') + '</details>' : '') + '</div>';
   }
   document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.cc-ov [data-mcsel]'); if (o) setTimeout(() => { const v = document.querySelector('.cc-ov'); if (v) v.remove(); }); });
-  Y.mods.recq = { keep, shown, html, rows, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
+  Y.mods.recq = { keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
 })();

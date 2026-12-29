@@ -49,6 +49,27 @@ internal static class Program
 
     private static int Main()
     {
+        // side-chat-v1: beside FM at 1456x819 the chat stands at 1203,325; the side window ends above it and never covers it.
+        Is("채팅 위에서 끝남", WinRules.SideHeight(1084, 88, 372, 560, 1203, 325, 252, 340, 8, 200), 229);
+        Is("채팅에 안 닿으면 그대로", WinRules.SideHeight(1084, 88, 372, 200, 1203, 325, 252, 340, 8, 200), 200);
+        Is("왼쪽 옆 창은 그대로", WinRules.SideHeight(0, 88, 372, 560, 1203, 325, 252, 340, 8, 200), 560);
+        Is("채팅 없음", WinRules.SideHeight(1084, 88, 372, 560, 0, 0, 0, 0, 8, 200), 560);
+        Is("위에 남는 자리가 너무 작음", WinRules.SideHeight(1084, 200, 372, 560, 1203, 325, 252, 340, 8, 200), 560);
+        Is("채팅 아래의 옆 창", WinRules.SideHeight(1084, 700, 372, 300, 1203, 325, 252, 340, 8, 200), 300);
+        // Opening the side view while offline, then reconnecting, must not load a full dashboard at 372 px.
+        foreach (string path in new[] { "/", "/_ovmain.html" })
+        {
+            Is("옆 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, true), path + "?mini=1&side=1");
+            Is("큰 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, false), path);
+        }
+        Is("트레이에서 옆 창 복원", WinRules.RestoreTopmost(true, false), true);
+        Is("트레이에서 큰 창 복원", WinRules.RestoreTopmost(false, false), false);
+        Is("트레이에서 고정한 큰 창 복원", WinRules.RestoreTopmost(false, true), true);
+        Is("옆 창을 트레이에 숨김", WinRules.WatchSide(true, false, false), false);
+        Is("옆 창 최소화", WinRules.WatchSide(true, true, true), false);
+        Is("옆 창을 다시 표시", WinRules.WatchSide(true, true, false), true);
+        Is("옆 창에서 큰 창으로", WinRules.WatchSide(false, true, false), false);
+
         // ── asking for the layer ──
         Is("경기: FM이 앞 → 얹기", WinRules.Enter(M.Free, W.Match, E(F.Fm)), A.Show);
         Is("경기: 오버레이·토스트가 앞 → 얹기", WinRules.Enter(M.Free, W.Match, E(F.Neutral)), A.Show);

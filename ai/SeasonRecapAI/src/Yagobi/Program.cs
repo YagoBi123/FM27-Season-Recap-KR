@@ -1447,7 +1447,8 @@ namespace Yagobi
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
             TopMost = true;
-            TopMost = _pin;
+            TopMost = WinRules.RestoreTopmost(_side, _pin);
+            if (_side) _sideBack = false;
         }
 
         // ovmem A1. --process-per-site alone would run the dashboard and live overlays on ONE
@@ -1456,6 +1457,7 @@ namespace Yagobi
         private const string IsolatedEntry = "_ovmain.html";
         private bool _ovShare;
         private string MainAddress => _ovShare ? _home + IsolatedEntry : _home;
+        private string DashboardAddress => WinRules.DashboardAddress(MainAddress, _side);
 
         // ovshare-wait-v1: FM's plugin server answers slowly while FM is still loading (PC 6.0.32: one start got no
         // sharing, 7 overlay screens and 0.7 s hitches all match). A timeout retries; a refused/404 answer does not.
@@ -1639,10 +1641,11 @@ namespace Yagobi
             };
             void OnPageMessage(string message)
             {
-                if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !message.StartsWith("overlay:place", StringComparison.Ordinal) && !SameOnAgain(message)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
+                if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !(_side && message.StartsWith("side:on:", StringComparison.Ordinal)) && !message.StartsWith("overlay:place", StringComparison.Ordinal) && !SameOnAgain(message)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
+                else if (SideMessage(message)) { }   // side-v1
                 else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tr");
                 else if (message == "overlay:off") SetOverlay(false, null);
                 else if (message != null && message.StartsWith("ovck:on", StringComparison.Ordinal)) SetCk(true, message.Length > 8 ? message.Substring(8) : "free:0.2050:0.0120");   // ov-ck-v1
@@ -1722,7 +1725,7 @@ namespace Yagobi
                     && int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int percent))
                 {
                     _miniOpacity = Math.Max(30, Math.Min(100, percent)) / 100.0;
-                    try { if (_mini && !_ghost) Opacity = _miniOpacity; } catch (Exception) { }
+                    try { if (_mini && !_side && !_ghost) Opacity = _miniOpacity; } catch (Exception) { }
                 }
             };
             // Links out of the dashboard (the download page, for one) open in the usual browser.
@@ -2071,7 +2074,7 @@ namespace Yagobi
             }
         }
 
-        private void SetMini(bool on, bool tiny)
+        private void SetMini(bool on, bool tiny, bool side = false)
         {
             if (!_ready) return;
             if (!on) SetGhost(false);
@@ -2079,7 +2082,7 @@ namespace Yagobi
             if (on && _mini)
             {
                 // Already small: only the size changes (the very small strip or the bigger mini card).
-                if (tiny == _tiny) return;
+                if (tiny == _tiny || _side) return;
                 _tiny = tiny;
                 MinimumSize = tiny ? new Size(240, 120) : new Size(300, 360);
                 var now = Bounds;
@@ -2088,8 +2091,9 @@ namespace Yagobi
                 return;
             }
             if (on == _mini) return;
-            YLog.Write(on ? "미니 모드 켬" + (tiny ? " (아주 작게)" : "") : "미니 모드 끔");
-            _mini = on;
+            YLog.Write(side ? "옆 창 켬" : _side ? "옆 창 끔" : on ? "미니 모드 켬" + (tiny ? " (아주 작게)" : "") : "미니 모드 끔");
+            _mini = on; _side = on && side; OverlayForm.MainIsSmall = on;
+            if (!on) _sideTimer?.Stop();
             _tiny = on && tiny;
             if (on)
             {
@@ -2098,12 +2102,16 @@ namespace Yagobi
                 _covered = false; _coverTries = 0;
                 WindowState = FormWindowState.Normal;
                 MinimumSize = tiny ? new Size(240, 120) : new Size(300, 360);
-                var area = Screen.FromControl(this).WorkingArea;
-                int width = (int)((tiny ? 320 : 380) * scale), height = (int)((tiny ? 190 : 600) * scale);
-                Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
+                if (side) { SidePut(true); SideWatch(); }
+                else
+                {
+                    var area = Screen.FromControl(this).WorkingArea;
+                    int width = (int)((tiny ? 320 : 380) * scale), height = (int)((tiny ? 190 : 600) * scale);
+                    Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
+                }
                 TopMost = true;
-                try { Opacity = _miniOpacity; } catch (Exception) { }
-                if (OnPage) _web.CoreWebView2.Navigate(MainAddress + "?mini=1");
+                try { Opacity = side ? 1.0 : _miniOpacity; } catch (Exception) { }
+                if (OnPage) _web.CoreWebView2.Navigate(side ? DashboardAddress : MainAddress + "?mini=1");
             }
             else
             {
@@ -2558,7 +2566,7 @@ namespace Yagobi
             OfflineStop();   // off-view-v1
             _onDashboard = true;
             YLog.Write("게임에 연결됨");
-            _web.CoreWebView2.Navigate(MainAddress);
+            _web.CoreWebView2.Navigate(DashboardAddress);
         }
 
         private void NoEngine()

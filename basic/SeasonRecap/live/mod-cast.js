@@ -183,7 +183,7 @@
     + '@media (min-width:1901px){body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh:has(.sbh-gs>*):has(.pz) .sbh-co{max-width:calc(100% - 830px);position:relative;left:96px}}'
     + 'html[data-uiskin=claude-note] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-nm{font-size:clamp(22px,1.5vw,40px)!important}'
     + 'body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-sl{overflow:visible!important}'
-    + 'body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>*{flex:none}body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>span{flex:0 1 auto}'
+    + 'body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>*{flex:none}body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>span{flex:0 1 auto}body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co .co-av{min-width:26px}'
     + 'html[data-theme=light][data-uiskin=claude-classic] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>span{color:#23262d!important}html[data-theme=light][data-uiskin=claude-classic] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co .co-nx{color:#704300!important}'   // the big board is light here, so its 비서 line needs dark letters
     // ── full time (cast-ft-v1): the same frame after the whistle ──
     + '.cft{display:grid;gap:12px;min-width:0}.cft .cst-g{grid-template-columns:minmax(0,760fr) minmax(0,730fr) minmax(0,620fr)}'

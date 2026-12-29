@@ -223,6 +223,24 @@
       '#stBoard #ovBoard.go .gl{animation:v2Glove .35s .3s cubic-bezier(.2,1.4,.4,1) both}#stBoard #ovBoard.go .sh{animation:v2Shot .35s .05s ease-in both}#stBoard #ovBoard.go .fp{animation:v2Flip .45s .2s both}',
       '@media (prefers-reduced-motion:reduce){#stBoard #ovBoard.go *,#stBoard #ovBoard.go .cb{animation:none!important}}'
     ].join(''));
+    // Same footprint as the board. On the slim and chat layouts the words take priority.
+    node.textContent += [
+      '#ovBoard .cb.st-history{container-type:inline-size;padding:0 14px;justify-content:space-between;gap:12px;box-shadow:inset 4px 0 #ffd071;background:#101a28ee;color:#fff}',
+      '#ovBoard .st-history:before{display:none}#ovBoard .st-history .st-copy{min-width:0;white-space:nowrap;line-height:1.2}',
+      '#ovBoard .st-history .st-copy span{display:inline-block;font-size:13px;line-height:20px;font-weight:750;vertical-align:middle;color:#ffd071;margin-right:10px}',
+      '#ovBoard .st-history .st-copy strong{display:inline-block;font-size:17px;font-weight:850;letter-spacing:-.4px;vertical-align:middle}',
+      '#ovBoard .st-history .st-copy small{display:block;font-size:13px;line-height:17px;font-weight:550;color:#dbe5ef;margin-top:2px}',
+      '#ovBoard .st-history .st-run{display:none;flex:none;text-align:right}#ovBoard .st-history .st-run span{display:block;font-size:13px;line-height:18px;margin-bottom:2px;color:#dbe5ef}',
+      '#ovBoard .st-history .st-run div{display:grid;grid-template-columns:repeat(7,20px);gap:3px}#ovBoard .st-history .st-run b{font-size:13px;line-height:20px;text-align:center;border-radius:4px;font-weight:800;color:#161c27;background:#b7c8de}',
+      '#ovBoard .st-history .st-run b.W{background:#ffd071}#ovBoard .st-history .st-run b.L{background:#ff897b}',
+      '#stBoard #ovBoard.w1 .cb.st-history{box-shadow:inset 4px 0 #ffd071;background:linear-gradient(108deg,#122439,#0c1322);padding:0 20px}',
+      '#stBoard #ovBoard.w1 .st-history .st-copy span{display:block;width:max-content;font-size:13px;line-height:20px;border-radius:4px;padding:0 7px;background:#ffd071;color:#101926;margin-bottom:5px}',
+      '#stBoard #ovBoard.w1 .st-history .st-copy strong{font-size:23px}#stBoard #ovBoard.w1 .st-history .st-copy small{font-size:14px;line-height:21px}',
+      '#stBoard #ovBoard.w1 .st-history .st-run div{grid-template-columns:repeat(7,24px);gap:4px}#stBoard #ovBoard.w1 .st-history .st-run b{line-height:24px;font-size:14px}',
+      '#stBoard #ovBoard.w1 .st-history .st-run span{margin-bottom:5px}#ovBoard.w2 .cb.st-history{background:#0c1322eb}',
+      '@container (min-width:460px){#ovBoard .cb.st-history .st-run{display:block}}',
+      '@container (max-width:350px){#ovBoard .cb.st-history .st-copy strong{font-size:15px}}'
+    ].join('');
     document.head.appendChild(node);
   }
 
@@ -669,8 +687,18 @@
       hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + signed(foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face), key) + '</div>';
   }
   function cardHtml(...a) { const h = cardRaw(...a); return ST ? (Y.tint || String)(h) : h; }   // club-col-v1: the purples inside a card can be the club's colour
+  function pastHtml(c, turn) {
+    const labels = { W:'승', D:'무', L:'패' };
+    const recent = String(c.form || '').replace(/[^WDL]/g,'').slice(V2() ? -14 : -7);
+    const strip = recent.split('').map(k => '<b class="' + k + '">' + labels[k] + '</b>').join('');
+    return '<div class="cb st-history"><div class="st-copy"><span>' + esc(c.tag) + '</span><strong>' +
+      esc(c.main) + '</strong><small>' + esc(c.sub) + '</small></div>' +
+      (strip ? '<div class="st-run"><span>최근 ' + recent.length + '경기</span><div>' + strip + '</div></div>' : '') +
+      turn[1] + '</div>';
+  }
   function cardRaw(c, d) {
     const turn = turnHtml(d, c);
+    if (c.key === 'state') return pastHtml(c, turn);
     if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
     if (V2() && c.key === 'ace' && c.pic) return aceHtml(c, d, turn);
     if (V2() && c.k !== 'stat' && c.rows && c.rows.length && c.rows.every(r => r && r.a !== '' && r.b !== '' && Number.isFinite(+r.a) && Number.isFinite(+r.b)) && c.k !== 'rank') return cmpHtml(c, d, turn, Object.assign({ c1: hex(c.c1, '#7a2a9a'), c2: hex(c.c2, '#7d3535') }, d.tm));
