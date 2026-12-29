@@ -1757,7 +1757,7 @@
         return fill(t,x).length <= 22;
       }
       if (t.indexOf('{') < 0) return true;
-    if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== s.us) return false;
+    if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== C.snap?.us) return false;
       if ((!x.k && t.indexOf('{k}') >= 0) || (!x.ps && t.indexOf('{ps}') >= 0)) return false;
       return t.replace(/\{(k|gk|o|ps)\}/g, function (_, k) { return k === 'o' ? C.ctx.os : k === 'gk' ? x.keeper || '우리 키퍼' : x[k]; }).length <= 22;
     });
