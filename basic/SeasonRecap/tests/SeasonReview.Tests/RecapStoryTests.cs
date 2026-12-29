@@ -42,6 +42,51 @@ namespace SeasonReview.Tests
             for (int i = 0; i < s.Cards.Length; i++) for (int a = -1; a < 3; a++) for (float t = 0f; t < 4f; t += .2f) { s.Draw(ink, i, t, a); Assert.NotEmpty(ink.Shapes); }
         }
 
+        private static string WithMatch(string opponent, string date, string score, string line = "", string scorers = "")
+        {
+            var cards = new System.Collections.Generic.List<object>();
+            for (int i = 0; i < 9; i++) cards.Add(new { k = "cover", t = "앞 장" });
+            cards.Add(new { k = "end", T = new[] { new[] { "3위", "리그 순위" } } });
+            cards.Add(new { k = "mine", go = "turn", o = opponent, sc = score, w = date, line, scorers });
+            cards.Add(new { k = "cover", t = "범위 밖" });
+            return JsonSerializer.Serialize(new { club = "고요별", season = "2028", story = new { club = "고요별", season = "2028", cards } });
+        }
+
+        [Fact]
+        public void A_chosen_match_follows_the_summary_even_when_all_ten_cards_are_present()
+        {
+            string words = new string('꿈', 29) + "🌠" + new string('빛', 22) + "<끝>";
+            var story = Read(WithMatch("구름섬", "2028-02-29", "3-1", words, "한노을 2골, 최은하"));
+            Assert.Equal(11, story.Cards.Length); Assert.Equal("end", story.Cards[9].Kind);
+            var last = story.Cards[10]; Assert.Equal("mine", last.Kind); Assert.Equal(-1, RecapStory.Chapter(last));
+            Assert.Equal(0f, RecapStory.Moves(last)); Assert.Equal(words, string.Concat(last.Said));
+            Assert.EndsWith("🌠", last.Said[0]);
+            var ink = new CastInk(); story.Draw(ink, 10, 0f);
+            foreach (var s in new[] { "내가 고른 한 경기", "구름섬", "3-1", "2028-02-29", "한노을 2골, 최은하", last.Said[0], last.Said[1] })
+                Assert.Contains(ink.Words, word => word.Text == s);
+        }
+
+        [Fact]
+        public void A_goalless_match_needs_neither_a_note_nor_scorers()
+        {
+            var story = Read(WithMatch("구름섬", "2028-08-09", "0-0"));
+            var card = story.Cards.Last(); Assert.Equal("mine", card.Kind); Assert.Empty(card.Said); Assert.Empty(card.Lines);
+            var ink = new CastInk(); story.Draw(ink, 10, 99f);
+            Assert.DoesNotContain(ink.Words, w => w.Text == "우리 득점");
+        }
+
+        [Theory]
+        [InlineData(" ", "2028-02-29", "0-0")]
+        [InlineData("구름섬", "2028-02-30", "1-0")]
+        [InlineData("구름섬", "2028-02-29", "")]
+        [InlineData("구름섬", "2028-02-29", "1-X")]
+        [InlineData("구름섬", "2028-02-29", "1--2")]
+        public void A_bad_match_leaves_the_summary_last(string opponent, string day, string score)
+        {
+            var story = Read(WithMatch(opponent, day, score));
+            Assert.Equal(10, story.Cards.Length); Assert.Equal("end", story.Cards.Last().Kind);
+        }
+
         private static (int, int?, string, bool)[] Table(int pos, params (int Pos, string Zone)[] zones) => Enumerable.Range(1, 24).Select(i => (i, (int?)(92 - 2 * i), zones.FirstOrDefault(z => z.Pos == i).Zone ?? "", i == pos)).ToArray();
         private static readonly (int, string)[] Z = { (1, "champion"), (2, "up"), (3, "playoff"), (4, "playoff"), (22, "down"), (23, "down"), (24, "down") };
         private static string Kind(int pos, (int, string)[] z, string line = "", bool won = false) => SeasonFate.Of(pos, 92 - 2 * pos, Table(pos, z), line, won, 16, null)?.Kind;

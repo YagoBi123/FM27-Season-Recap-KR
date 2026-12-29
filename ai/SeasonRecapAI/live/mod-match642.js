@@ -615,6 +615,56 @@
   function whyLine(d,date,opp) { const list=archive(d), m=list.find(g=>g.when===day(date) && g.opp===opp); if (!m) return null; const F=whyFacts(list,m);
     return F.xg[0]==null && F.sot[0]==null && !F.told ? null : {id:m.id,res:F.res,html:whyReason(m,F).html.replace(/<br>/g,' ')}; }
 
+  // Only this report can change the last page. Keep the notebook and the town's archived ticket independent.
+  function choiceOf(d,m) {
+    if (!d || !m || d.archive || d._rvArchived || m.season!==d.season || !valid(day(d.gameDate)) || !Y.storyPick) return;
+    const p={w:m.when,o:m.opp,h:m.home,c:m.comp,gf:m.gf,ga:m.ga,id:m.r.id||'',at:day(d.gameDate)};
+    const ref=Y.storyPick(d,p);
+    if (!ref) return;
+    const key=Y.careerKey(d,'memo'), book=Y.loadJson(key,{})||{}, prev=book.picks?.[ref.slot];
+    const selected=prev && Y.storyPick(d,prev) && prev.w===p.w && prev.o===p.o && prev.h===p.h;
+    const token=JSON.stringify([key,ref.slot,{...p,at:null},ref.sig]);
+    return {ref,key,book,prev,selected,token};
+  }
+  function pickBox(d,m) {
+    const a=choiceOf(d,m);
+    if (!a) return '';
+    const label=a.selected?'한 줄 저장':a.prev?'이 경기로 바꾸기':'이 경기 고르기';
+    return '<form class="md-pick" autocomplete="off"><label><strong><span aria-hidden="true">'+(a.selected?'★':'☆')+'</span> 내 한 경기</strong>'+
+      '<input aria-label="결산에 남길 한 줄" maxlength="60" placeholder="이날을 기억할 한 줄을 적어 보세요"></label>'+
+      '<div><button type="submit">'+label+'</button>'+(a.prev?'<button type="button" data-clear-pick>선택 지우기</button>':'')+'</div>'+
+      '<small role="status"></small></form>';
+  }
+  function wirePick(root,d,m) {
+    const f=root.querySelector('.md-pick'), a=f && choiceOf(d,m);
+    if (!a) return;
+    const field=f.querySelector('input'), status=f.querySelector('small'), prev=a.prev;
+    const current=prev && Y.storyPick(d,prev);
+    const hint='결산 마지막 장과 공유 그림에 이 한 줄만 실려요.';
+    status.textContent=(a.selected?'이 경기를 골랐어요. ':current?md(prev.w)+' '+prev.o+'전을 골랐어요. ':prev?'기록이 달라져 지난 선택을 숨겼어요. ':'')+hint;
+    if (a.selected) field.value=prev.line||'';
+    function commit(clear) {
+      const now=state.data, q=choiceOf(now,archive(now).find(x=>x.id===m.id));
+      if (!q || q.ref.p.at<a.ref.p.at || q.token!==a.token || JSON.stringify(q.prev)!==JSON.stringify(prev)) {
+        status.textContent='기록이 달라졌어요. 경기를 다시 열어 주세요.'; return;
+      }
+      const {ref,key,book}=q, picks={...book.picks};
+      if (clear) delete picks[ref.slot];
+      else picks[ref.slot]={...ref.p,sig:ref.sig,line:field.value.trim().slice(0,60)};
+      if (!Y.saveJson(key,{...book,picks})) { status.textContent='저장하지 못했어요. 기기 용량을 확인해 주세요.'; return; }
+      const fresh=pickBox(now,m);
+      root._markup=root._markup?.replace(/<form class="md-pick"[^]*?<\/form>/,fresh) || '';
+      f.outerHTML=fresh;
+      wirePick(root,now,m);
+      const next=root.querySelector('.md-pick');
+      next.querySelector('small').textContent=(clear?'선택을 지웠어요. ':'이 경기를 저장했어요. ')+hint;
+      next.querySelector('input').focus({preventScroll:true});
+    }
+    f.onsubmit=e=>{e.preventDefault();commit(false);};
+    const clear=f.querySelector('[data-clear-pick]');
+    if (clear) clear.onclick=()=>commit(true);
+  }
+
   function analysis(d,list) {
     if (!list.length) return Y.modPiece('empty','page',['analysis',d]);
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
@@ -711,7 +761,7 @@
     const flowrow=body||interval ? el('flowrow',body+interval) : '';
     const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
     const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
-    return el('history',selection+totalStats)+el('sheet',(friendly(m)?'':Y.modPiece('seasontale','line',[d,m.when,m.opp]))+score+reason.html+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
+    return el('history',selection+totalStats)+el('sheet',(friendly(m)?'':Y.modPiece('seasontale','line',[d,m.when,m.opp]))+score+pickBox(d,m)+reason.html+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
   }
 
   // tr-flow-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the season-flow mockup): the season as one story. Every played fixture is a bar, months under them,
@@ -897,12 +947,12 @@
     // A newly attached map can have the same fixture date and version as the score.
     const freshMap=view==='analysis' && root._viz!==viz;
     if (!force && !freshMap && d.version!=null && root._stamp===stamp && !root.querySelector('.s642:empty')) return;
-    let html, report;
+    let html, report, picked;
     if (view==='comps') html=competition(d);
     else {
       const list=archive(d);
       if (view==='matches') html=schedule(d,list);
-      if (view==='analysis') { html=analysis(d,list); report=(list.find(g=>g.id===state.mcSel)||list[0])?.r; }
+      if (view==='analysis') { html=analysis(d,list); picked=list.find(g=>g.id===state.mcSel)||list[0]; report=picked?.r; }
       if (view==='trend') html=trend(d,list);
     }
     if (html==null) return;
@@ -971,6 +1021,7 @@
     const scroll=root.querySelector('.md-select .md-body')?.scrollTop;
     root.innerHTML=html;
     root._markup=html;
+    if (picked) wirePick(root,d,picked);
     if (view==='analysis' && root._why) {   // keep the opened reason when the same match is drawn again
       const id=report?.id, btn=root._whyId===id && [...root.querySelectorAll('[data-md642="why"]')].find(x=>x.dataset.value===root._why);
       root._why=''; if (btn) why642(root,btn);
