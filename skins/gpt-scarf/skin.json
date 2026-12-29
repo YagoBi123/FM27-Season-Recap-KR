@@ -1,0 +1,14 @@
+{
+  "id": "gpt-scarf",
+  "name": "시즌 머플러",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "우리 팀 색으로 리그 한 경기마다 한 칸씩 짜요.",
+  "modes": {
+    "dark": {"bg":"#151b1a","bg2":"#1b2321","panel":"#222d2a","soft":"#2e3a35","line":"#51615b","faint":"#adad99","muted":"#d5ccba","ink":"#fff7e9","accent":"#ffb191"},
+    "light": {"bg":"#f1ebdf","bg2":"#eae0ce","panel":"#fffaf0","soft":"#f6edda","line":"#c3b49b","faint":"#76664f","muted":"#605440","ink":"#192f2b","accent":"#92361f"}
+  },
+  "hues": {"green":"#147561","teal":"#126859","red":"#b14430","amber":"#e0a74a"},
+  "saturation": 0.92,
+  "layout": {"radius": 1, "density": 1}
+}
