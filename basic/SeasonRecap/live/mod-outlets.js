@@ -1303,7 +1303,7 @@ var LS = 'yagobi.outlets';
       var ov = b.closest('.pp-ov'); if (ov) ov.remove();
       var stand = document.getElementById('view-stand');
       if (stand) stand._ols = null;
-      if (Y.state) { Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.stand = true; }
+      if (Y.state) { Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.stand = Y.state.dirty.story = true; }   // the paper room may live in the story view
       goTab('stand'); return;
     }
     if ((b = t.closest('[data-olpb]'))) { ST.pb = !ST.pb; rerender(); return; }
