@@ -184,7 +184,7 @@
     if (p) return k === p[0]+id;
     p = /^yagobi\.(clubgoal|donmission|fcwords|fcyearlife|goalart)\./.exec(k);
     if (p) return k.startsWith(p[0]+id+'.');
-    p = /^yagobi\.(fanclub|fcstory|fcused)\./.exec(k);
+    p = /^yagobi\.(fanclub|fcstory|fcused|fcjoin)\./.exec(k);
     if (p) return k === p[0]+id || k === p[0]+canon(id);
   }
   function mine(k, w) {
