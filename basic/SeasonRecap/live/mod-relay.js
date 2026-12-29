@@ -628,10 +628,68 @@
       S.card = { key:'state', id, min:t, hs, as, tag:'지난 기록', main, form:series.slice(-14),
         sub:(t === 45 ? '전반 종료 때 ' : t + '분에 ') + how + ' ' + place + ' 경기' };
     }
+    // The latest confirmed decision only. League points never include a cup result.
+    function decisionLine(d, m, day, api) {
+      const model = api.read(d, d.season), e = model.events.at(-1);
+      // A replay of today's fixture cannot confirm a change or add a result to the count.
+      if (!e || !e.date || e.date >= day || e.confirmed >= day) return;
+      const games = model.all.filter(g => g.date < day && (g.date > e.date || (e.inclusive && g.date === e.date)));
+      const n = games.length, milestone = n === 4 || n === 9;
+      const opp = name(m.mineHome ? m.away : m.home);
+      const reunion = (e.kind === 'in' || e.kind === 'starter') && opp && name(e.from) === opp;
+      if (!milestone && !reunion) return;
+      const player = name(e.name).replace(/[<>&\x00-\x1f]/g, '');
+      const who = Array.from(player).length > 7 ? short(player) : player;
+      const label = Array.from(who).length > 9 ? Array.from(who).slice(0, 8).join('') + '…' : who;
+      const shape = String(e.to || '').match(/^\d(?:-\d){2,4}$/);
+      const change = shape ? shape[0] + (/[036]$/.test(shape[0]) ? '으로' : '로') + ' 바꾸고' : '포메이션 변경 뒤';
+      const what = { in:label + ' 영입 뒤', out:label + ' 방출 뒤', starter:label + ' 주전 기용 뒤',
+        form:change, tactic:'전술 변경 뒤' }[e.kind];
+      if (!what || (!label && ['in','out','starter'].includes(e.kind))) return;
+      const tag = '공식전', main = what + ' ' + (n + 1) + '번째 경기';
+      if (reunion) return { tag, main, sub:'오늘 상대는 ' + label + '의 옛 팀이에요' };
+      const results = games.map(g => g.shootout || g.gf === g.ga ? 'D' : g.gf > g.ga ? 'W' : 'L');
+      const w = results.filter(r => r === 'W').length, draws = results.filter(r => r === 'D').length;
+      const league = games.every(g => model.games.includes(g));
+      return { tag, main, sub:league ? '지난 ' + n + '경기 승점 ' + (3*w + draws) + '점' :
+        '지난 공식전 ' + n + '경기 ' + w + '승 ' + draws + '무 ' + (n-w-draws) + '패' };
+    }
+    let lastDecision;
+    function decisionCard(m, d) {
+      const day = String(m.date).slice(0,10), today = String(d.gameDate || day).slice(0,10);
+      const old = S.card && S.card.key === 'decide', h = half(m), t = value(Y.mcMinute(m));
+      if (old && (today < day || S.decideSeason !== d.season || checkpoint(m) || h < 1)) S.card = null;
+      if (S.used.decide || (lastDecision && lastDecision.match === S.key && lastDecision.career === d.career && lastDecision.club === d.club) ||
+          S.card || S.block || h < 1 || t == null || checkpoint(m) || S.alert === h + ':' + t ||
+          !d.season || !d.club || today < day || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+          name(m.mineHome ? m.home : m.away) !== name(d.club)) return;
+      try { if (localStorage.getItem('yagobi.board.card.decide') === 'off') return; } catch (_) {}
+      const visible = Y.spoilSc ? Y.spoilSc(m, true) : m;
+      if (!visible || visible.wait || visible.ft || value(m.hs) == null || value(m.as) == null ||
+          value(visible.hs) !== value(m.hs) || value(visible.as) !== value(m.as)) return;
+      const fixture = !m.comp && (d.next || []).find(g => g && String(g.date).slice(0,10) === day && name(g.opp) === name(m.mineHome ? m.away : m.home));
+      const comp = m.comp || fixture && fixture.comp;
+      if (!comp || (Y.isFriendlyComp ? Y.isFriendlyComp(comp) : /친선|friendl|프리시즌|pre-?season|testimonial/i.test(comp))) return;
+      // Only an active board requests the modules. The next normal tick reads the current match,
+      // never a stale callback. The standalone windowless feed cannot load page modules.
+      if (!Y.mods.decide && !S.decideAsked && !Y._feed) {
+        S.decideAsked = true;
+        if (Y.loadDecide) Y.loadDecide(function () {});
+        else if (Y.loadMod) Y.loadMod('recq', () => Y.loadMod('decide'));
+      }
+      if (!Y.mods.decide) return;
+      S.used.decide = true;
+      const line = decisionLine(d, m, day, Y.mods.decide);
+      if (!line) return;
+      lastDecision = { match:S.key, career:d.career, club:d.club };
+      S.decideSeason = d.season;
+      S.card = { key:'decide', id:'decide-' + (m.gcRun || ''), min:t, ...line };
+    }
     function card(m, d) {
       if (!S || !m || !m.live || m.done || S.hidden || S.key !== key(m) || m.replay === true || m.replay === 'True') return null;
       if (d) {
         if (S.club !== d.club || S.career !== d.career || S.mh !== m.mineHome) return null;
+        try { decisionCard(m, d); } catch (err) { if (Y.diag) Y.diag('decide', err); }
         try { pastCard(m, d); } catch (err) { if (Y.diag) Y.diag('state', err); }
       }
       return S.card || null;

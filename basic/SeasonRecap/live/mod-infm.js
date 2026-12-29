@@ -2834,7 +2834,7 @@
     if (r.end != null && clock >= r.end) { r.card = null; return null; }
     try { if (localStorage.getItem('yagobi.board.card.' + x.key) === 'off') { r.end = clock; return null; } } catch (_) {}
     if (PN.item && PN.until > now && (PN.goal || PN.item.major)) { if (r.card) r.end = clock; return null; }
-    if (x.key === 'state') {
+    if (x.key === 'state' || x.key === 'decide') {
       var tracker = Y.state && Y.state.gs, last = tracker && tracker.id === deck.mid && tracker.cur;
       var banner = hasWord('goal') && last && last.at && now - last.at < ovTime('goal', 7, 3, 20) * 1000;
       if (busy || banner || SCORER_UP.until > now || ntSpoilHolding(d) || ntGoalScreenBusy(d, now)) {
@@ -2860,6 +2860,8 @@
     } else if (x.key === 'last10' && Number.isInteger(x.passes) && Number.isInteger(x.shots)) {
       c.tag = '패스와 슛'; c.main = '최근 10분 · 우리 패스 ' + x.passes + '회';
       c.sub = '슈팅　우리 0　상대 ' + x.shots;
+    } else if (x.key === 'decide') {
+      c.tag = x.tag; c.main = x.main; c.sub = x.sub; c.saidMs = 6000;
     } else if (x.key === 'state') {
       c.tag = x.tag; c.main = x.main; c.sub = x.sub; c.form = x.form; c.saidMs = 6000;
       if (x.min === 45) c.atHalf = true;
@@ -2994,7 +2996,7 @@
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
       var turn = said7Turn(d, m, PN.deck, now, out.some(function (v) { return v.major || v.kind === 'strip'; })), other = false;
-      if (turn && turn.key === 'state') {
+      if (turn && (turn.key === 'state' || turn.key === 'decide')) {
         try { other = collectOtherGoal(d, m, now, out); } catch (_) { S.race87 = null; }
         if (other) { PN.said.end = 0; turn = null; }
       }

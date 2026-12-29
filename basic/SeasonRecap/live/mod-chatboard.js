@@ -698,7 +698,7 @@
   }
   function cardRaw(c, d) {
     const turn = turnHtml(d, c);
-    if (c.key === 'state') return pastHtml(c, turn);
+    if (c.key === 'state' || c.key === 'decide') return pastHtml(c, turn);
     if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
     if (V2() && c.key === 'ace' && c.pic) return aceHtml(c, d, turn);
     if (V2() && c.k !== 'stat' && c.rows && c.rows.length && c.rows.every(r => r && r.a !== '' && r.b !== '' && Number.isFinite(+r.a) && Number.isFinite(+r.b)) && c.k !== 'rank') return cmpHtml(c, d, turn, Object.assign({ c1: hex(c.c1, '#7a2a9a'), c2: hex(c.c2, '#7d3535') }, d.tm));
