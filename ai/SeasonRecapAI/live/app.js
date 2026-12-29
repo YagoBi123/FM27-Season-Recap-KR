@@ -6925,28 +6925,28 @@
       request(k);
     }
     var writing = Promise.resolve(), failed, sending = new Map();
-    function write(k,s) {
+    function write(k,s,coin,done) {
       var old = lru.get(k);
-      if (sending.has(k)) { sending.get(k).s=s; return true; }
-      if (old && old.text === s) return true;
-      if (!old) { request(k); return false; }
+      if (sending.has(k)) { sending.get(k).s=s; sending.get(k).coin=coin; sending.get(k).done=done; return true; }
+      if (!coin && old && old.text === s) return true;
+      if (!coin && !old) { request(k); return false; }
       // Accepted locally. Keep one latest snapshot; flush reports any rejection.
-      var q = {s:s}, v = old.links;
+      var q = {s:s,coin:coin,done:done}, v = old && old.links;
       sending.set(k,q);
       writing = writing.then(async function () {
         try {
           for (;;) {
-            var x = await call('set',k,{text:s,version:v});
-            if (q.s === s) { lru.put(k,x.s,x.v); break; }
-            s=q.s; v=x.v;
+            var x = await call('set',k,{text:s,version:v,coin:coin});
+            if (q.s === s && q.coin === coin) { lru.put(k,x.s,x.v); q.ok=true; break; }
+            s=q.s; coin=q.coin; v=x.v;
           }
         } catch (e) {
           failed=e; lru.drop(k); sjLog('secondary write failed: '+e.message);
-        } finally { sending.delete(k); }
+        } finally { sending.delete(k); if (q.done) q.done(q.ok); }
       });
       return true;
     }
-    return {ready:function () {}, owns:recordKind, get:get, write:write, recent:recent, names:function () {return [];},
+    return {ready:function () {}, owns:recordKind, get:get, write:write, wallet:write, recent:recent, names:function () {return [];},
       read:async function (k,fresh) {
         if (sending.has(k)) return get(k);
         var s = localStorage.getItem(k);
@@ -7452,7 +7452,8 @@
           if (seen) warm(k,true).catch(warning);
           return;
         }
-        if (!x.from || !recordKind(k) || !['get','set'].includes(x.op)) return;
+        var all=k==='yagobi.shopall', coin=x.s && x.s.coin;
+        if (!x.from || !(recordKind(k) || all && coin) || !['get','set'].includes(x.op)) return;
         var reply = {n:x.n,to:x.from};
         try {
           await init();
@@ -7467,7 +7468,27 @@
             await flush();
             // d2-fix-v1: a side window that has read the row writes last-writer-wins, as localStorage did before D2 (the chat window
             //   and main both write fanclub; the version check refused the chat and stopped it). Blind writes stay refused client-side.
-            if (!write(k,x.s.text)) throw Error('main write failed');
+            var data=x.s.text;
+            if (coin && (all || k.startsWith('yagobi.fanclub.'))) {
+              // Cumulative per chat window. A repeated delivery has zero remaining delta.
+              var row=JSON.parse(data), prev=JSON.parse(get(k)||'null'), a=all?row:row.shop, b=all?prev:prev?.shop;
+              if (a) {
+                var list=b?._coins||[], last=list.find(function(c){return c[0]===coin[0];})||[0,coin[4],coin[5]];
+                if (b) {
+                  if (last[3]>=coin[3]) return channel.postMessage(Object.assign(reply,{s:get(k),v:revisions.get(k)}));
+                  var bt=b.last?.at||0, at=a.last?.at||0;
+                  if (bt>at || bt===at && (b.rev||0)>(a.rev||0)) Object.assign(a,b);
+                  if (!all && prev.paid) row.paid=Object.assign({},row.paid,prev.paid);
+                  var pay=coin[6], twice=pay && b.last && b.last.id===pay[0] && b.last.at!==pay[1] && coin[1]-last[1]>=pay[2] ? pay[2] : 0;   // both windows paid the same match: once is enough (a repeated delivery has no pay left to take off)
+                  a.earned=(b.earned||0)+coin[1]-last[1]-twice;
+                  a.spent=Math.max(0,(b.spent||0)+coin[2]-last[2]);
+                }
+                a._coins=[coin.slice(0,4)].concat(list.filter(function(c){return c[0]!==coin[0];})).slice(0,8);
+                data=JSON.stringify(row);
+              }
+            }
+            if (all && !owns(k)) localStorage.setItem(k,data);
+            else if (!write(k,data)) throw Error('main write failed');
             await flush();
           }
           reply.s = get(k); reply.v = revisions.get(k);
