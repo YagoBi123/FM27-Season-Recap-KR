@@ -6,7 +6,7 @@ const {withCase}=require('./r2_mock.cjs'), live=process.argv[2];
 const read=name=>fs.readFileSync(path.join(live,name),'utf8');
 const slice=(str,start,end)=>{const a=str.indexOf(start),b=str.indexOf(end,a+1);assert(a!==-1 && b>a,start);return str.slice(a,b);};
 const app=read('app.js'), chat=read('mod-fanchat.js');
-const store=slice(app,'  function loadJson(key,','  var SJ =')+slice(app,'  function recordKind(','  var records = /');
+const store = 'var isHelper=/[?&](overlay|mini)=1/.test(location.search);' + slice(app,'  function loadJson(key,','  var SJ =')+slice(app,'  function recordKind(','  var records = ');
 const fan=slice(chat,'  var FC = null,','  function shopMode(')+slice(chat,'  function shLedgerKey(','  function shLedgerSync(');
 async function trial(context,url,shared,sameMs=false,queued=0) {
   const ctx=await context();

@@ -477,7 +477,7 @@
     var res = RW(s) > 0 ? 'w' : RW(s) < 0 ? 'l' : 'd', v = GD_Y[res] * CUR.per;
     g.r.push({ id: C.id, o: C.ctx.os, w: res, v: GD_Y[res] }); sh.earned += v; sh.sea = sh.sea || {}; sh.sea[sea] = (sh.sea[sea] || 0) + v; sh.last.gd = { n: g.who, k: g.k, v: GD_Y[res], end: g.r.length === 5 ? 1 : 0 };
   }
-  function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
+  function shMerge(SH, SK) { if (!FC || FC_HOLD || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     // coin-2win-v4: this window owns the store and the row is no longer the one it wrote → the other window saved on top of ours while the disk was still busy
     if (FC_Q && FC_Q.key === SK && FC_Q.raw && !FC_Q.failed && Y.records.get(SK) !== FC_Q.raw && Y.records.get(SK) != null) { FC_B = FC_Q.next; FC_Q = null; }
     // get() returns our speculative snapshot while the store is writing it.
@@ -493,7 +493,7 @@
       }
       // coin-2win-v3: both windows paid the same match and the other one's pay is the stored one → take this window's own (never saved) pay back first
       if (os && ms && FC_PAY && FC_B && os.last && ms.last && os.last.id === FC_PAY.id && ms.last.at === FC_PAY.at && os.last.w !== FC_WRITER && FC_B.la !== FC_PAY.at) {
-        if (FC_B.coin[1] < FC_PAY.p) ms.earned -= FC_PAY.e;   /* already sent: the main window left it out itself */ if (ms.pot && ms.pot[FC_PAY.sea]) ms.pot[FC_PAY.sea] -= FC_PAY.pot; FC_PAY = null; fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);
+        if (FC_B.coin[1] < FC_PAY.p) { var yb = os.last.yb || [0, 0]; ms.earned -= FC_PAY.e + Math.min(yb[0], FC_PAY.yb[0]); ms.spent = (ms.spent || 0) + Math.min(yb[1], FC_PAY.yb[1]); }   /* already sent: the main window left it out itself */ if (ms.pot && ms.pot[FC_PAY.sea]) ms.pot[FC_PAY.sea] -= FC_PAY.pot; FC_PAY = null; fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);
       } else if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
       else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.ret8 && !ms.ret8) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
       else if (os && ms) {
@@ -505,7 +505,7 @@
       }
       if (os && os.goods && FC.shop) FC.shop.goods = gdJoin(mg, os.goods); } catch (e) { } }
   var YB_MERGE = ['ybB', 'ybN', 'ybNL', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
-  function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
+  function fcSave(force) { if (!FC || !FC_KEY || FC_HOLD) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
     // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
     var SH = shopShared(), SK = SH ? SHOP_ALL : FC_KEY;
@@ -525,7 +525,17 @@
   var FC_B = null, FC_PAY = null, FC_Q = null, FC_SEQ = 0, FC_WRITER = Math.random().toString(36).slice(2);
   // coin-2win-v5 (found by GPT): who paid is told by the window's own name, not by the clock (both can settle in the same millisecond), and p = where this
   //   window's running total stood right after the pay, so the main window takes a double pay off exactly once, whatever else was earned meanwhile
-  function fcPay(s, id, e, sea, pot) { s.last.w = FC_WRITER; FC_PAY = { id: id, at: s.last.at, e: e, sea: sea, pot: pot, p: FC_B ? FC_B.coin[1] + (s.earned || 0) - FC_B.e : 0 }; }
+  function fcPay(s, id, e, sea, pot) { s.last.w = FC_WRITER; FC_PAY = { id: id, at: s.last.at, e: e, sea: sea, pot: pot, yb: s.last.yb = [0, 0], p: FC_B ? FC_B.coin[1] + (s.earned || 0) - FC_B.e : 0 }; }
+  // coin-2win-v6 (found by GPT): the bets settled with the match are paid by both windows too. yb = [winnings, stake given back], kept next to the pay in last,
+  //   so the window that comes second takes off only what the first one really paid. Nothing is saved or merged in between: the pay and its bets go out as one.
+  var FC_HOLD = 0;
+  function fcBets(sn) {
+    var s = shop(), P = FC_PAY && s.last && s.last.at === FC_PAY.at ? FC_PAY : null, w = s.ybE || 0, x = s.spent || 0;
+    FC_HOLD = 1; try { predSettle(sn); } catch (e) { Y.diag('fanchat', e); } finally { FC_HOLD = 0; }
+    if (!P || FC.shop !== s) return;
+    P.yb = s.last.yb = [Math.max(0, (s.ybE || 0) - w), Math.max(0, x - (s.spent || 0))];
+    if (FC_B) P.p = FC_B.coin[1] + (s.earned || 0) - FC_B.e;
+  }
   function fcReceipt(s) {
     return (s._coins || []).find(function (c) { return c[0] === FC_WRITER; }) || [FC_WRITER, 0, 0];
   }
@@ -535,7 +545,7 @@
     // window can then fold even coalesced edits into the latest row in one turn.
     if (R.wallet && next && B) {
       next.coin = [FC_WRITER, B.coin[1] + next.e - B.e, B.coin[2] + next.s - B.s, ++FC_SEQ, B.coin[1], B.coin[2],
-        FC_PAY && s.last && s.last.at === FC_PAY.at && B.la !== FC_PAY.at ? [FC_PAY.id, FC_PAY.p, FC_PAY.e] : 0];   // the main window may have paid this match already
+        FC_PAY && s.last && s.last.at === FC_PAY.at && B.la !== FC_PAY.at ? [FC_PAY.id, FC_PAY.p, FC_PAY.e].concat(FC_PAY.yb) : 0];   // the main window may have paid this match already
       if (!R.wallet(key, JSON.stringify(row), next.coin, function (ok) {
         if (FC_Q !== q) return;
         if (!ok) { q.failed = true; return; }
@@ -3779,7 +3789,7 @@
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
     try { var aT = achSt(); if (!fr) aT.match = (aT.match || 0) + 1; /* fc-friendly-v1 */ if (!fr) resSync(Y.state && Y.state.data, String(C.id || '').split('|')[0].slice(0, 10)); /* fc-runs-v1 */ if (fr) { } else if (RW(s) > 0) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
     try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); fhSave(s, featCheck(s)); } } catch (e) { }
-    try { predSettle(s); } catch (e) { }
+    fcBets(s);
     try { if (!fr) lvSettled(s, { home: C.home, late: !!C.late, low: C.low || 0 }); } catch (e) { }   // shoplv: 스킨 미션 (lv-lazy-v2: loads the module first when it is not there yet)
     try { var chd = chSettle(s, fr, xr, b6); sh.last.chd = chd; sh.last.chn = FC.ch.subs; if (chd) sys('mod', (chd > 0 ? '📈 구독자 +' : '📉 구독자 ') + chd.toLocaleString('ko-KR') + ' · 지금 ' + FC.ch.subs.toLocaleString('ko-KR') + '명', {}, 9600); } catch (e) { }
     fcSave(true); setTimeout(achCheck, 6000);
