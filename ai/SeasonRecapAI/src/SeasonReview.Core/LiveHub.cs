@@ -1145,6 +1145,9 @@ namespace SeasonReview
                 var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 var last5 = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 var runIn = lab == null ? null : new HashSet<(DateTime Day, string Home, string Away)>();
+                // Resolve the opponent only once all team names are known. Reuse the strings
+                // already read in this pass. No additional GameRecord fields or fixture visits.
+                var labOpponents = lab == null ? null : new List<string[]>(rows.Count);
                 foreach (var row in rows)
                 {
                     string team = SeasonDataBuilder.Text(row.Get("Team.Name"));
@@ -1174,7 +1177,8 @@ namespace SeasonReview
                         {
                             long? id = live.TeamIds != null && live.TeamIds.TryGetValue(team, out var teamId) ? (long?)teamId : null;
                             lab.Add(new LivePublished.LabTeam(team, id, team == live.Club || team == live.ClubLongName ? 1 : 0,
-                                ordered.Select(g => (g.When.Year * 10000 + g.When.Month * 100 + g.When.Day, g.Home, g.Gf, g.Ga)).ToArray()));
+                                ordered.Select(g => (g.When.Year * 10000 + g.When.Month * 100 + g.When.Day, g.Home, g.Gf, g.Ga, -1)).ToArray()));
+                            labOpponents.Add(ordered.Select(g => g.Opp).ToArray());
                         }
                     }
                     if (ordered.Length == 0) continue;
@@ -1185,6 +1189,18 @@ namespace SeasonReview
                         last5[gd + "|" + gh + "|" + ga] = new LiveSnapshot.RoundFx { d = gd, h = gh, a = ga, hs = g.Home == 1 ? g.Gf : g.Ga, @as = g.Home == 1 ? g.Ga : g.Gf, r = true };
                     }
                     found[team] = (played, new string(ordered.Select(g => g.Gf > g.Ga ? 'W' : g.Gf < g.Ga ? 'L' : 'D').ToArray()));
+                }
+                if (lab != null && lab.Count == rows.Count)
+                {
+                    var index = new Dictionary<string, int>(StringComparer.Ordinal);
+                    for (int i = 0; i < lab.Count; i++) index[lab[i].Name] = i;
+                    for (int i = 0; i < lab.Count; i++)
+                    {
+                        var fixtures = lab[i].Games;
+                        for (int j = 0; j < fixtures.Length; j++)
+                            if (labOpponents[i][j] is string opponent && index.TryGetValue(opponent, out int other) && other != i)
+                                fixtures[j].Opp = other;
+                    }
                 }
                 lock (Gate) { if (round.Count > 0) _round = round.Values.OrderBy(x => x.d).ThenBy(x => x.h).Take(120).ToList(); }
                 lock (Gate)
