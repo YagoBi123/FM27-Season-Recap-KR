@@ -344,7 +344,7 @@ namespace SeasonReview
             {
                 Name = CastName(g.Scorer.Name), OursHome = _castDetail.mineHome,
                 Over = min.Length > 0 && season.Length > 0 ? min + "′  " + season : min.Length > 0 ? min + "′" : season,
-                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? "도움 " + CastName(helper) : "",
+                Under = !own && g.Assist?.Name is { Length: > 0 } helper ? BarSay("도움 ", "Assist ") + CastName(helper) : "",
                 Hs = ScoreText(GoalShownHs), As = ScoreText(GoalShownAs),
             };
         }

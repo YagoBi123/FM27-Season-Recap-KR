@@ -101,6 +101,8 @@ namespace SeasonReview
         }
 
         private DateTime _subAskedAt;
+        // sub-together-v1 (PC 12-29: three at once, the last one told 50 s later): with more of them waiting each card is shorter.
+        private double SubStays(bool tall) => _subQueue.Count > 0 ? 4.5 : tall ? 8 : 6;
         private void LookSub()
         {
             var d = LiveMatch.MatchNow;
@@ -128,6 +130,8 @@ namespace SeasonReview
                     var q = _subQueue[i]; if (!q.Due(d)) continue;
                     if (_barsOn)
                     {
+                        if ((q.Home ? _subHome : _subAway).Waiting && (DateTime.UtcNow - q.Known).TotalSeconds < 6) continue;   // sub-together-v1: his men still come in, they go into the same bar
+                        q.Join(_subQueue, d);
                         _subQueue.RemoveAt(i--); bool late = q.Late(d); Plugin.L.LogInfo("[sub] " + (q.Home ? "home " : "away ") + q.Minute + ", " + q.Pairs.Count + " on, known at " + d.time + (late ? ": too late for a bar" : ""));
                         if (late) continue;
                         SubBar(d, q); break;
@@ -417,7 +421,7 @@ namespace SeasonReview
             string minute = FormatMinute(ScoreText(q.Minute)), comes = NoEmoji(incoming.name ?? ""), goes = NoEmoji(outgoing.name ?? ""), club = ours ? "" : NoEmoji((q.Home ? d.home : d.away) ?? "");
             string under = SubUnder(incoming, outgoing, ours, showPosition ? _subPos.text : "");
             _subLine = null; _subLineOf = badge => BoardArt.Line1.Sub(minute, comes, goes, rated, ours ? default : badge, club).Below(under);
-            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(under == "" ? 6 : 8); }
+            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(SubStays(under != "")); }
             _subAlpha = 0f; _subBox.style.opacity = new StyleFloat(0f);
             _subBox.style.display = DisplayStyle.Flex; _subVisible = true;
             InvalidateSubPlacement();
