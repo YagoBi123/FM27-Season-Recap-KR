@@ -167,6 +167,11 @@
   var PLANS = [['plus', 'ChatGPT Plus', 'normal', ['g', 'g', 'y'], ['편하게', '편하게', '조금 신경']], ['cpro', 'Claude Pro', 'normal', ['g', 'y', 'r'], ['편하게', '조금 신경', '자주 멈춤']],
     ['max', 'Claude Max · ChatGPT Pro', 'rich', ['g', 'g', 'g'], ['편하게', '편하게', '편하게']], ['api', 'API 키', 'lite', ['y', 'y', 'r'], ['시즌 ~2천원', '시즌 ~1만원', '시즌 ~2.5만원']], ['local', '내 PC의 AI', 'lite', ['y', 'r', 'r'], ['PC 잠깐 바쁨', 'FM 느려질 수', '추천 안 함']]];
   var FEATS = [['paper', '📰', '신문', '경기 뒤 · 가볍게부터'], ['art', '✍️', '경기 기사 · 예고', '경기 뒤 · 보통부터'], ['chat', '💬', '팬 채팅 대사', '경기 전 미리 · 보통부터'], ['co', '👩‍💼', '비서 경기 대사', '경기 전 미리 · 보통부터'], ['toon', '🎨', '만평 말풍선', '경기 뒤 · 보통부터'], ['room', '💬', '리그 팬 단톡방', '방을 열었을 때 · 보통부터'], ['news', '🗞️', '신문사 여러 곳', '풍부하게 · 준비 중']];
+  if(Y.fresh7?.()){
+    FEATS[1][2]='경기마다 자동으로 쓰기';
+    FEATS[1][3]='경기 기사 · 예고 · 보통부터';
+    LVS[2][3][1]='경기 기사 · 예고는 따로 켜요';
+  }
   var LV_KO = { off: '끄기', lite: '가볍게', normal: '보통', rich: '풍부하게' }, SRV = { off: 'save', lite: 'save', normal: 'normal', rich: 'rich' };
   function levelHtml(u) {
     if (!Y.aiLevel) return '';
@@ -199,6 +204,8 @@
     var lv = plan ? plan[2] : button.getAttribute('data-as-lv'), local = !!L.career && !plan;
     if (!LV_KO[lv]) return;
     var next = local ? c : Object.assign({}, c, { lv: lv, feats: Y.aiLvPreset(lv) }), rows = [];
+    // For new users a plan or level must not opt them into one long AI request per match.
+    if (!local && Y.fresh7?.()) next.feats.art = c.feats.art;
     function diff(title, a, b) {
       if (a !== b) rows.push('<li><span>' + esc(title) + '</span><span>' + esc(a) + ' → <b>' + esc(b) + '</b></span></li>');
     }

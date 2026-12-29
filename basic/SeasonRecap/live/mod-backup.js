@@ -216,17 +216,19 @@
   // ── restore (all or nothing) ──
   // items: {key: string}. mdet: {matchesKey: {id: pts}}. opt.replace: a save whose other keys are removed (a snapshot restore).
   function apply(items, mdet, opt, cb) {
+    Y.beforeRestore7?.(); // Import can precede the first save and the database list.
     opt = opt || {}; mdet = mdet || {};
     var career = opt.allSaves ? null : (opt.replace || who(Y.data && Y.data())).id;
     var skip = scrubAddons(items,career), cb0 = cb; cb = function (r) { if (r && r.ok) r.addonSkip = skip; cb0(r); };
+    // A file cannot opt this device in. Apply legacy defaults with the other
+    // imported values, so a failed restore also rolls the marker back.
+    opt.legacy7 = opt.allSaves && items?.['yagobi.install7'] !== 'new' && Y.fresh7?.();
     var W = {}, keys = Object.keys(items || {}).filter(function (k) {
-      if (!opt.allSaves && k.indexOf('yagobi.scobs.') === 0 && (!career || k !== 'yagobi.scobs.' + career)) return false;
-      if (!opt.allSaves && k.indexOf('yagobi.slprof.') === 0 && (!career || k !== 'yagobi.slprof.' + career)) return false;
-      if (!opt.allSaves && k.indexOf('yagobi.scout.') === 0 && (!career || k !== 'yagobi.scout.' + career)) return false;
-      if (!opt.allSaves && k.indexOf('yagobi.slxp.') === 0 && (!career || k !== 'yagobi.slxp.' + career)) return false;
-      if (!opt.allSaves && k.indexOf('yagobi.desk10.') === 0 && (!career || k !== 'yagobi.desk10.' + career)) return false;
-      if (!opt.allSaves && k.indexOf('yagobi.slxr.') === 0 && (!career || k !== 'yagobi.slxr.' + career)) return false;
-      if (!opt.allSaves && k.indexOf('yagobi.slxg.') === 0 && (!career || k !== 'yagobi.slxg.' + career)) return false;
+      if (k === 'yagobi.install7') return false;
+      if (!opt.allSaves) {
+        var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
+        if (prefix && (!career || k !== prefix[0] + career)) return false;
+      }
       return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0);
     });
     if (!keys.length) return cb({ ok: false, why: 'empty' });
@@ -252,6 +254,7 @@
     if (opt.replace) rows.forEach(function (k) {
       if (!(k in W) && mine(k, opt.replace) && !/^yagobi\.recovery\./.test(k)) remove.push(k);
     });
+    if (opt.legacy7) desk['yagobi.install7'] = 'old';
     var undo = {}, result = write(desk, opt, undo);
     if (!result.ok) return result;
     try {

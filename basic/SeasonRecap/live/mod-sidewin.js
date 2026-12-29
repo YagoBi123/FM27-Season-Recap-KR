@@ -439,20 +439,21 @@
 
   // The native host navigates away from the main page. On its timeout only, read
   // the verified row without upgrading, migrating, writing, or attaching a listener.
-  window.YG.mods.sidewin.readHistory = async function (key, checked) {
-    const row = await new Promise((resolve, reject) => {
-      const q = indexedDB.open('yagobi-park', 1);
-      q.onupgradeneeded = () => q.transaction.abort();
-      q.onerror = q.onblocked = () => reject(Error('history unavailable'));
-      q.onsuccess = () => {
-        const db = q.result;
+  window.YG.mods.sidewin.readHistory=async(k,checked)=>{
+    const rows=await new Promise((ok,no)=>{
+      const q=indexedDB.open('yagobi-park',1);
+      q.onupgradeneeded=()=>q.transaction.abort();
+      q.onerror=q.onblocked=()=>no(Error('history unavailable'));
+      q.onsuccess=()=>{
+        const db=q.result;
         try {
-          const tx = db.transaction('save', 'readonly'), r = tx.objectStore('save').get([1, key]);
-          tx.oncomplete = () => resolve(r.result);
-          tx.onabort = () => reject(tx.error);
-        } catch (e) { reject(e); } finally { db.close(); }
+          const tx=db.transaction('save'), st=tx.objectStore('save');
+          const r=st.get([1,k]), t=k.startsWith('yagobi.matches.') && st.get([4,k]);
+          tx.oncomplete=()=>ok([r.result,t && t.result]);
+          tx.onabort=()=>no(tx.error);
+        } catch(e) { no(e); } finally { db.close(); }
       };
     });
-    return { s: checked(row), v: false };
+    return {s:checked(...rows),v:false};
   };
 })();

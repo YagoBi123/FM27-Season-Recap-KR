@@ -292,17 +292,19 @@
   // ── restore (all or nothing) ──
   // items: {key: string}. mdet: {matchesKey: {id: pts}}. opt.replace: a save whose other keys are removed (a snapshot restore).
   function apply(items, mdet, opt, cb) {
+    Y.beforeRestore7?.(); // Import can precede the first save and the database list.
     opt = opt || {};
     var career = (opt.replace || who(Y.data && Y.data())).id;
     var skip = scrubAddons(items,opt.allSaves ? null : career), cb0 = cb; cb = function (r) { if (r && r.ok) r.addonSkip = skip; cb0(r); };
     var copy = Object.assign({},items);
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.scobs.') === 0 && k !== 'yagobi.scobs.' + career) delete copy[k]; });
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slprof.') === 0 && k !== 'yagobi.slprof.' + career) delete copy[k]; });
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.scout.') === 0 && k !== 'yagobi.scout.' + career) delete copy[k]; });
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxp.') === 0 && k !== 'yagobi.slxp.' + career) delete copy[k]; });
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.desk10.') === 0 && k !== 'yagobi.desk10.' + career) delete copy[k]; });
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxr.') === 0 && k !== 'yagobi.slxr.' + career) delete copy[k]; });
-    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxg.') === 0 && k !== 'yagobi.slxg.' + career) delete copy[k]; });
+    // Never import another device's opt-in. A pre-change file restored on a
+    // clean install goes back to legacy defaults in the same rollback unit.
+    opt.legacy7 = opt.allSaves && copy['yagobi.install7'] !== 'new' && Y.fresh7?.();
+    delete copy['yagobi.install7'];
+    if (!opt.allSaves) Object.keys(copy).forEach(k => {
+      var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
+      if (prefix && k !== prefix[0] + career) delete copy[k];
+    });
     toonFilter(copy,career);
     if (copy[T4 + career] != null) return toonTransfer({items:copy,toon4:opt.toon4,toon4Digest:opt.toon4Digest},career,true)
       .then(function () { applyReady(copy,mdet,opt,cb); },function () { cb({ok:false,why:'toon4'}); });
@@ -334,6 +336,7 @@
     if (opt.replace) rows.forEach(function (k) {
       if (!(k in W) && mine(k, opt.replace) && !/^yagobi\.recovery\./.test(k)) remove.push(k);
     });
+    if (opt.legacy7) desk['yagobi.install7'] = 'old';
     var undo = {}, result = write(desk, opt, undo);
     if (!result.ok) return result;
     try {

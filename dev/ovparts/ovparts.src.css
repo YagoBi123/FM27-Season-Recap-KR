@@ -35,7 +35,7 @@
 .ovpv .fpl-tbl .tr{display:flex;gap:5px;padding:2px 2px}.ovpv .fpl-tbl .fpl-pts{margin-left:auto;font-weight:800}.ovpv .fpl-tbl .fpl-me{background:rgba(242,182,50,.13);border-radius:3px}
 
 /* ── 💬 채팅 창 틀 (ovchat) · overlay fan chat box ── */
-@P(ovchat-glass) .ov-fan{background:rgba(13,17,23,.55);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.2);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@P(ovchat-glass) .ov-fan{background:#17202e;border:1px solid rgba(255,255,255,.2);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 @P(ovchat-glass) .ov-fan .ovf-h{border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:3px}
 @P(ovchat-led) .ov-fan{background:#050608;border-radius:3px;box-shadow:inset 0 0 0 1px #3f3f46,inset 0 0 0 3px #050608,inset 0 0 0 4px #27272a;background-image:radial-gradient(rgba(253,230,138,.07) 1px,transparent 1.2px);background-size:3px 3px}
 @P(ovchat-led) .ov-fan .fc-t{color:#fde68a;font-family:Consolas,ui-monospace,monospace}
@@ -75,7 +75,7 @@ body.ysk-ovchat-booth #ovRoot #ovFan .ovf-al>.fc-al :is(b,em){color:#ffdea3!impo
 /* 🛡 우리 팀 로고 워터마크 (ov-crest-v1): the crest FM gives us (/img/crest → --ovp-crest set by ovPartSync), faint, centred behind the lines; no background change so every 중계 세트 keeps its look; static (no fps cost) */
 @P(ovchat-crest) .ov-fan{position:relative;isolation:isolate}
 @P(ovchat-crest) .ov-fan::before{content:'';position:absolute;inset:8% 10%;z-index:-1;pointer-events:none;background:var(--ovp-crest,none) center/contain no-repeat;opacity:.1;filter:grayscale(.2)}
-html body[class*="ysk-ovset-paper"].ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest .ov-fan::before,html body[class*="ysk-ovset-day"].ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest .ov-fan::before{opacity:.13!important}
+html body.ysk-ovset-paper.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest .ov-fan::before,html body.ysk-ovset-day.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest.ysk-ovchat-crest .ov-fan::before{opacity:.13!important}
 
 /* ── 🏷 내 닉 스타일 (ovnick) · my own chat lines (badge .fc-bd.me + nick .fc-n.st-me) ── */
 @P(ovnick-init) .fc-bd.me{background:#7a1f2b;color:#f2b632;border-radius:999px;padding:0 6px;box-shadow:0 0 0 1px #f2b632}
@@ -131,8 +131,8 @@ html.overlay #ovRoot.cap.sk-l3 p .con{color:#fde68a}
 @P(ovgoal-smoke) .gs.gl:not(.bad):not(.gs-live){animation:gtgo .22s ease-out both,ovpSmoke 1.5s .1s ease-out 1 both}
 @P(ovgoal-smoke) .ov-fan .fc-m.sys.goal.fcnew{animation:ovpSmoke 1.5s ease-out 1 both}
 @keyframes ovpSmoke{0%{box-shadow:inset 0 -6px 16px -4px rgba(249,115,22,.9)}40%{box-shadow:inset 0 -60px 40px -10px rgba(249,115,22,.65)}100%{box-shadow:inset 0 -90px 50px -40px rgba(249,115,22,0)}}
-@media (prefers-reduced-motion:reduce){body[class*="ysk-ovgoal-"] .gs.gl,body[class*="ysk-ovgoal-"] .fc-m.sys.goal,body[class*="ysk-ovgoal-"] .gs.gl::after,body[class*="ysk-ovgoal-"] .fc-m.sys.goal::after{animation:none!important;opacity:0!important}}
-html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovgoal-"] .fc-m.sys.goal{animation:none!important}html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl::after,html.yl-lite body[class*="ysk-ovgoal-"] .fc-m.sys.goal::after{animation:none!important;opacity:0!important}
+@media (prefers-reduced-motion:reduce){body.ysw-ovgoal .gs.gl,body.ysw-ovgoal .fc-m.sys.goal,body.ysw-ovgoal .gs.gl::after,body.ysw-ovgoal .fc-m.sys.goal::after{animation:none!important;opacity:0!important}}
+html.yl-lite body.ysw-ovgoal .gs.gl,html.yl-lite body.ysw-ovgoal .fc-m.sys.goal{animation:none!important}html.yl-lite body.ysw-ovgoal .gs.gl::after,html.yl-lite body.ysw-ovgoal .fc-m.sys.goal::after{animation:none!important;opacity:0!important}
 
 /* ── 🔮 예측 티켓 (ovpred) · the 승부 예측 card (.fc-pred), main window and overlay ── */
 @P(ovpred-ticket) .fc-pred:not(.off){background:#f4efe3;color:#1f1a14;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px #c9b994}

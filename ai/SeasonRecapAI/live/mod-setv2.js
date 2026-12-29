@@ -648,7 +648,10 @@
           var toggles = {ck:'오버레이 버튼'};
           // Never re-enable chat via ovckSet (it also edits fan settings). Removing an explicit off
           // is safe only when the legacy source is on.
-          if (obj.on === false) {
+          if (Y.fresh7?.()) {
+            raw('yagobi.fanchat'); // persist checks both keys before changing overlay.on.
+            add('on', '팬 채팅 자동 열기', {true:'켬',false:'끔'}, false, function () { mark('[data-stovt="on"]', Y.ovck?.is('on')); });
+          } else if (obj.on === false) {
             try {
               var host = JSON.parse(raw('yagobi.fanchat') || '{}');
               if (host && host.ov !== false && host.on !== false)
@@ -679,6 +682,11 @@
           rewind:'시즌 리와인드',review:'시즌 결산',trophy:'트로피',challenge:'챌린지 완료',whatsnew:'패치 노트',bigmatch:'빅매치 특집',
           program:'경기 전 프로그램',lab:'데이터 카드',paper:'신문 · 칼럼',toast:'작은 알림 전체','t-market':'이적 소식 알림',
           't-cards':'카드 알림','t-club':'기자회견 알림','t-fans':'팬 투표 알림'};
+        if (Y.fresh7?.()) {
+          delete labels.paper;
+          popup('paper', '도착 알림 따로 받기', false);
+          popup('round', '라운드 요약 따로 보기', false);
+        }
         Object.keys(labels).forEach(function (k) { popup(k, labels[k], true); });
         function pm(k, label, names, value) {
           scalar(k, label, names, value, function () { pick('[data-stpm="' + k + '"]','data-v',value); });
