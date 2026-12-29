@@ -48,7 +48,7 @@
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, rec: c.rec !== false, pp: c.pp !== false /* match mod-chatpp and the stage */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (owner 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, mission: c.mission !== false, coin: c.coin !== false && c.coins !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, rec: c.rec !== false, pp: c.pp !== false /* match mod-chatpp and the stage */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
@@ -669,7 +669,80 @@
   // live tick, even if an AI voice or another window owns the current line.
   // Keep fixture detection synchronous so joining late never loses the first event.
   var PP = { id: null, m: {} }, bookRetry = 0;
+  function missionOn() {
+    var c=cfg();
+    return !!(c.on && c.mission && c.don && c.coin && tickMode() && QUIET);
+  }
+  function writer() { return LEAD && !Y.isHelper && !C.syncAt && leadNow() && !noPay(); }
+  function missionKey(d) { return Y.careerKey(d,'donmission')+'.'+encodeURIComponent(d.club); }
+  function missionBook(d) {
+    var k=missionKey(d);
+    if (!FC.missionYear || FC.missionYear.k!==k || FC.missionYear.season!==d.season) {
+      FC.missionYear=Y.loadJson(k,null);
+      if (FC.missionYear?.season!==d.season) FC.missionYear={k:k,season:d.season,games:[]};
+    }
+    return FC.missionYear;
+  }
+  function missionTick(d,m,s) {
+    var mod=Y.mods.fcmission;
+    if(!mod || !C.prev || !FC || !d?.club || !writer()) return;
+    var k=missionKey(d);
+    if(C.prev.missionKey!==k) {
+      C.prev.missionKey=k; C.prev.missionUsed=0; delete C.prev.missionCheck;
+      C.prev.missions=[];
+      C.missionWon=0; C.missionActive=false;
+      var prior=Y.loadJson(k+'.live',null);
+      if(prior?.id===C.id && prior.day<=String(d.gameDate || m.date).slice(0,10) && prior.min<=s.min+1 && !FC.paid?.[C.id]) {
+        C.prev.missions=prior.items||[];
+        C.prev.missionUsed=Math.max(0,Math.min(2,prior.used|0));
+      }
+    }
+    mod.tick({C,FC,d,m,s,half:Y.mcHalf?.(m),scale:econScale(),lead:true,enabled:missionOn(),api:sysApi(),
+      save:function () {
+        Y.saveJson(k+'.live',{id:C.id,day:String(d.gameDate || m.date).slice(0,10),min:s.min,used:C.prev.missionUsed||0,items:C.prev.missions});
+        stSave(true);
+      }});
+  }
+  function missionTable() {
+    var d=Y.state.data;
+    if (!missionOn() || !Y.mods.fcmission || !d || !FC) return '';
+    return Y.mods.fcmission.table(C,Object.assign({},FC,{missionYear:missionBook(d)}),d);
+  }
+  // Only allocate the existing match pay. FC.paid is still the only wallet transaction.
+  function missionPay(room,s,mpay,sh,d) {
+    if (!room.prev?.missions?.length || room.prev.missionKey!==missionKey(d) || !missionOn()) return;
+    var receipt=sh.last;
+    if (!receipt || receipt.id!==room.id || receipt.mission!=null) return;
+    if (!writer() || !Y.mods.fcmission) {
+      // An overlay can finish the existing transaction while the owner is suspended.
+      // Carry just the decision inputs with its receipt, never a second credit.
+      receipt.pendingMission={k:room.prev.missionKey,items:room.prev.missions,us:s.us,ts:s.ts,mh:s.mh,quick:!!room.quick,mpay,season:d.season};
+      return;
+    }
+    var year=missionBook(d), prior=year.games.find(g=>g.id===room.id);
+    var amount=prior?prior.r.reduce((n,r)=>n+r[1],0):
+      Y.mods.fcmission.settle({C:room,FC,d,s,mpay,lead:true,enabled:true,api:room===C?sysApi():{chip:()=>0,unchip:()=>{}}});
+    receipt.mission=Math.max(0,Math.min(mpay,+amount||0));
+    receipt.normal=mpay-receipt.mission;
+    delete receipt.pendingMission;
+    FC.missionYear.k=missionKey(d);
+    Y.saveJson(missionKey(d),FC.missionYear);
+    if (sh.log?.[0] && sh.log[0].day===String(room.id).split('|')[0].slice(0,10)) {
+      sh.log[0].mission=receipt.mission;
+      sh.log[0].normal=receipt.normal;
+    }
+  }
+  function missionResume(d) {
+    if (!C || !FC || !d || !writer() || !missionOn()) return;
+    var sh=shop(), last=sh?.last, p=last?.pendingMission;
+    if (!p || p.k!==missionKey(d) || p.season!==d.season || !FC.paid?.[last.id] || last.id.slice(0,10)>String(d.gameDate||'').slice(0,10)) return;
+    if (!Y.mods.fcmission) { Y.loadMod('fcmission'); return; }
+    var room={id:last.id,quick:p.quick,prev:{missionKey:p.k,missions:p.items}};
+    missionPay(room,{us:p.us,ts:p.ts,mh:p.mh,min:90,done:true},p.mpay,sh,d);
+    fcSave(true);
+  }
   function matchBooks(m) {
+    if (m?.live && missionOn() && !Y.mods.fcmission) Y.loadMod('fcmission');
     if ((Y.fcLines && Y.fcPhase && Y.talk2 && Y.mods && Y.mods.talk3 && (Y.fcStory || !storyOn())) || !Y.loadMod || Date.now() < bookRetry) return;
     bookRetry = Date.now() + 4000;
     if (!(Y.mods && Y.mods.talk3) && (!m || Y.mcMinute && Y.mcMinute(m)>0)) try { Y.loadMod('talk3'); } catch (e) { }
@@ -696,7 +769,7 @@
     don: function (who, amt, tx, ms) { if (!who || !C || !cfg().don) return; C.q.push({ at: Date.now() + (ms || 0), don: amt, who: who, tpl: String(tx), x: {}, dsit: 'idle' }); C.q.sort(function (a, b) { return a.at - b.at; }); },
     amt: function (big) { return Math.max(1000, Math.round((big ? rnd([10000, 20000]) : rnd([3000, 5000, 10000])) * econScale() / 1000) * 1000); },
     donOn: function () { return !!cfg().don && tickMode(); },
-    chip: function (o) { if (!C || !tickMode()) return 0; var now = Date.now(), it = { id: C.mid = (C.mid || 0) + 1, at: now, until: now + o.ms, nick: o.nick, sub: o.sub, wait: o.wait, text: '' }; tickReset([it].concat(C.tick || []), C.tkOpen); tickRefresh(); return it.id; },
+    chip: function (o) { if (!C || !tickMode()) return 0; if (o.mission) return tickAdd(o,null); var now = Date.now(), it = { id: C.mid = (C.mid || 0) + 1, at: now, until: now + o.ms, nick: o.nick, sub: o.sub, wait: o.wait, text: '' }; tickReset([it].concat(C.tick || []), C.tkOpen); tickRefresh(); return it.id; },
     unchip: function (id) { if (!C || !C.tick || !id) return; C.tick.forEach(function (x) { if (x.id === id) x.until = 0; }); tickReset(C.tick, C.tkOpen); tickRefresh(); },
     join: function (d, ms) { setTimeout(function () { if (C && !C.over) pxGo('join', C.snap, d); }, ms || 0); },
     joinHit: function (g) { pxGo('joinHit', g); } }; return SYS_API; }
@@ -2164,6 +2237,7 @@
     } else if (C.sus && s.ts !== P.ts + 1) C.sus = null;
     if (s.ts > P.ts) startGoal(false,s.ts);
     if (!C.spW) m2Tick(d,m,s);
+    if (!C.spW && !s.done) try { missionTick(d,m,s); } catch(e) { Y.diag('mission',e); }
     if (P && LEAD && !Y.isHelper && !C.rep && !s.so && !s.done && !C.spW && s.scoreOK && Y.mods.clubgoal && P.cgScore!==s.us) {
       P.cgScore=s.us;
       var near=Y.mods.clubgoal.close(d,m,s.us);
@@ -2432,7 +2506,7 @@
     var R = C.roster.map(function (w) { return { per: w.per, nick: w.nick, sub: w.sub || 0, w: w.w || 1, staff: w.staff || undefined, mutedTill: w.mutedTill || undefined, ip: w.ip || undefined, cc: w.cc || undefined }; }), ix = {};
     C.roster.forEach(function (w, i) { ix[w.nick + '|' + (w.staff || '')] = i; });
     try { Y.saveJson(ST_KEY, { id: C.id, at: now, roster: R, msgs: C.msgs.slice(-60).map(function (x) { var o = { html: x.html, at: x.at, t: x.t, id: x.id }; if (x.qa) o.qa = x.qa; if (x.rid) o.rid = x.rid; if (x.sys) o.sys = x.sys; if (x.dq) { o.dq = x.dq; if (x.am) { o.am = x.am; o.yt = x.yt; } if (x.rg) o.rg = x.rg; } if (x.blk) o.blk = x.blk; if (x.sub) o.sub = x.sub; if (x.px) o.px = x.px; if (x.re) o.re = x.re; if (x.who) { var wi = C.roster.indexOf(x.who); o.w = wi >= 0 ? wi : ix[x.who.nick + '|' + (x.who.staff || '')]; } return o; }), ccNick: C.ccNick || '',
-      tick: C.tick, tkOpen: C.tkOpen,
+      tick: C.tick, tkOpen: C.tkOpen, missionActive:C.missionActive, missionWon:C.missionWon,
       so: C.so || 0, pso: C.pso || 0, pkQuiet: !!C.pkQuiet, ftKind: C.ftKind, waitPk: !!C.waitPk, overAt: C.overAt, post: C.post,
       dons: C.dons, hl: C.hl, fl: C.fl, banned: C.banned, total: C.total, prev: C.prev, seen: C.seen, mood: C.mood, hype: C.hype, viewers: C.viewers, vBase: C.vBase, pred: C.pred, predP: C.predP, mid: C.mid || 0, over: !!C.over, econ: C.econ, donSum: C.donSum || 0, settled: C.settled || 0, entered: C.entered || {}, evd: C.evd || undefined, pxd: C.pxd || undefined, dqN: C.dqN || 0, dqSum: C.dqSum || 0, dqC: C.dqC || 0, dqPg: C.dqPg || undefined, dqBig: C.dqBig || 0, dqAt: C.dqAt || 0, dpSaid: C.dpSaid || 0, ctx: { momOf: C.ctx.momOf } }); } catch (e) { }
   }
@@ -2441,7 +2515,11 @@
     var beforeAsk = C.prev && C.prev.coAsk;
     if (beforeAsk && !sameAsk(beforeAsk, R.prev && R.prev.coAsk)) unlinkAsk(beforeAsk);
     C.roster = R.roster; C.ccNick = R.ccNick || ''; C.msgs = (R.msgs || []).map(function (o) { var x = { html: o.html, at: o.at, t: o.t, id: o.id }; if (o.qa) x.qa = o.qa; if (o.rid) x.rid = o.rid; if (o.sys) x.sys = o.sys; if (o.dq) { x.dq = o.dq; if (o.am) { x.am = o.am; x.yt = o.yt; } if (o.rg) x.rg = o.rg; } if (o.blk) x.blk = o.blk; if (o.sub) x.sub = o.sub; if (o.px) x.px = o.px; if (o.re) x.re = o.re; if (o.w != null && R.roster[o.w]) x.who = R.roster[o.w]; return x; }).filter(function (x) { return x.sys || x.who; });
-    ['so', 'pso', 'pkQuiet', 'ftKind', 'waitPk', 'overAt', 'post', 'dons', 'hl', 'fl', 'banned', 'total', 'prev', 'seen', 'mood', 'hype', 'viewers', 'vBase', 'pred', 'predP', 'mid', 'over', 'econ', 'donSum', 'settled', 'entered', 'evd', 'pxd', 'dqN', 'dqSum', 'dqC', 'dqPg', 'dqBig', 'dqAt', 'dpSaid'].forEach(function (k) { if (R[k] != null) C[k] = R[k]; });
+    ['missionActive','missionWon','so', 'pso', 'pkQuiet', 'ftKind', 'waitPk', 'overAt', 'post', 'dons', 'hl', 'fl', 'banned', 'total', 'prev', 'seen', 'mood', 'hype', 'viewers', 'vBase', 'pred', 'predP', 'mid', 'over', 'econ', 'donSum', 'settled', 'entered', 'evd', 'pxd', 'dqN', 'dqSum', 'dqC', 'dqPg', 'dqBig', 'dqAt', 'dpSaid'].forEach(function (k) { if (R[k] != null) C[k] = R[k]; });
+    if(C.prev?.missionKey && Y.state?.data && C.prev.missionKey!==missionKey(Y.state.data)) {
+      C.missionActive=false; C.missionWon=0; C.prev.missions=[]; C.prev.missionUsed=0; delete C.prev.missionCheck;
+      R.tick=(R.tick||[]).filter(x=>!x.mission);
+    }
     if (tickMode()) C.msgs = C.msgs.filter(tickKeepRow);
     tickReset(tickMode() && Array.isArray(R.tick) ? R.tick : [], R.tkOpen);
     if (C.prev && C.prev.bf) C.stake = C.prev.bf.stake || null;
@@ -2617,6 +2695,7 @@
     if (!C.over) pacePing(now);
     if (!leadOk()) { PACE.nl++; if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && (R0.mid !== C.mid || (R0.prev && R0.prev.varRev) !== (C.prev && C.prev.varRev)) && !(R0.over && !C.over)) { stApply(R0); paint(); }   /* pr122-f: never an earlier play's finished room */ } return; }
     if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1 && !(R1.over && !C.over)) { stApply(R1); C.q = []; }   /* pr122-f */ try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
+    if (FC?.shop?.last?.pendingMission) try { missionResume(Y.state.data); } catch(e) { Y.diag('mission.resume',e); }
     if (!c.on) { PACE.off++; C.q = []; return; }
     if (C.peek && C.peek.on && now >= C.peek.end && Y.fcPeek) { try { Y.fcPeek.step(C, peekApi(), now); FEED_AT = 0; feed(); paint(); } catch (ePk) { } }   // peek-end-v1 (jacob 12-26 '한번씩 이렇게나와'): a look into the other room ends on time also while FM does not answer; the hold below returned before the step, so the other room stayed on screen until FM answered again
     if (!C.over && Y.state && Y.state.fails >= 1) { PACE.fail++; if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
@@ -2966,7 +3045,7 @@
         + (rank.length ? '<div class="fc-drank">' + rank.map(function (n, i) { return '<span><i>' + ['🥇', '🥈', '🥉'][i] + '</i>' + esc(n) + ' <b>' + won(top[n]) + '</b></span>'; }).join('') + '</div>' : '')
         + (C.dons.length ? C.dons.map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><b>' + esc(x.who) + '</b><u>' + won(x.amt) + '</u><span>' + x.html + '</span></div>'; }).join('') : '<p class="fc-empty">아직 ' + CUR.name + '이 안 들어왔어요. 골이 터지면 쏟아져요</p>') + '</div>';
     }
-    if (C.tab === 'reg') { if (!Y.fcSys) { try { Y.loadMod('fcsys', function () { redraw(); }); } catch (eT) { } return '<div class="fc-hl"><p class="fc-empty">불러오는 중…</p></div>'; } return '<div class="fc-hl">' + Y.fcSys.table(C, FC) + '</div>'; }   // sys-v1 ④
+    if (C.tab === 'reg') { if (!Y.fcSys) { try { Y.loadMod('fcsys', function () { redraw(); }); } catch (eT) { } return '<div class="fc-hl"><p class="fc-empty">불러오는 중…</p></div>'; } return '<div class="fc-hl">' + missionTable() + Y.fcSys.table(C, FC) + '</div>'; }   // sys-v1 ④
     if (C.tab === 'hl') {
       return '<div class="fc-hl">' + cardsStrip() + (C.hl.length ? C.hl.map(function (h) { return '<div class="fc-hi"><em>' + h.m + '\'</em><i>' + h.icon + '</i><div><b>' + esc(h.title) + '</b>' + (h.best ? '<span>' + h.best + '</span>' : '') + '</div></div>'; }).join('') : '<p class="fc-empty">골 · 퇴장 같은 장면이 나오면 채팅 반응과 함께 여기 모여요.</p>') + '</div>';
     }
@@ -3009,6 +3088,7 @@
     return '<div class="fc-set"><label>채팅 컨셉</label>' + seg('concept', [['', '스트리머'], ['global', '글로벌'], ['gall', '갤러리'], ['away', '응원석'], ['tac', '분석실']]) + '<label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
       + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>상대 팬 방 엿보기 (우리 골 뒤 20초쯤, 상대 팬이 있음일 때)</label>' + seg('peek', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']]) + '<label>방송 꾸밈</label>' + seg('cast', [[true, '있음'], [false, '없음']]) + '<label>단골 팬</label>' + seg('regs', [[true, '있음'], [false, '없음']]) + '<label>팬끼리 수다 (서로 대답·늦게 온 사람·지난 맞대결·다음 경기)</label>' + seg('real', [[true, '있음'], [false, '없음']]) + '<label>공 따라 외치기</label>' + seg('ball', [[true, '있음'], [false, '없음']]) + '<label>팬과 감독 (예언 같이 걸기·약속 후원·반응)</label>' + seg('sys', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 경기 기록</label>' + seg('rec', [[true, '있음'], [false, '없음']]) + '<label>채팅 위 선수 기록</label>' + seg('pp', [[true, '있음'], [false, '없음']]) + '<label>감독 한마디 단추 (FM 위 채팅 창 아래 · 한 번 눌러 말하기, 투표 열기, 공약)</label>' + seg('play', [[true, '있음'], [false, '없음']])
       + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']])
+      + '<label>후원 미션</label>' + seg('mission', [[true, '있음'], [false, '없음']])
       + '<label>후원·구독 알림</label>' + seg('donlook', [['tick', '위쪽 띠(기본)'], ['row', '예전처럼 채팅 안에']])
       + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])
       + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>FM 위 채팅 글씨</label>' + seg('fs', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']]) + '<label>게임 화면 위 채팅</label>' + (function () { var a = overlay.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + (overlay.look === 'c' ? '<span>최근 2줄</span>' : seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [24, '24줄'], [28, '28줄']])) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
@@ -3090,6 +3170,7 @@
     var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval');
     if (k === 'donlook') { if ((v === 'tick') !== tickMode()) { localStorage.setItem(TICK_KEY, v); tickSwitch(); } return; }
     if (k === 'heat') setCfg('troll', v !== 'mild'); setCfg(k, k === 'speed' || k === 'heat' || k === 'concept' || k === 'fs' ? v : k === 'ovn' ? +v : v === 'true' || v === '1'); if (k === 'me' && v === 'true') setTimeout(function () { var i = document.querySelector('[data-fcin]'); if (i) i.focus(); }, 80);
+    if (C && (k==='mission'||k==='don')) { C.tkStrip=null; if(!missionOn()) { C.missionActive=false; C.missionWon=0; tickReset((C.tick||[]).filter(x=>!x.mission),C.tkOpen); } }
     if (k === 'on' && v === '1') { C = null; try { tick(Y.state.data); } catch (er) { } }
     setPaint();
     redraw();
@@ -3745,7 +3826,8 @@
     gdSell(sh, s, sea);   // club-goods-v1
     FC_PAY = { id: C.id, at: sh.last.at, e: (sh.earned || 0) - eA, sea: sea, pot: mpay * 0.5 };   // coin-2win-v3
     sh.log = sh.log || [], sh.log.unshift({ day: String(C.id || '').split('|')[0].slice(0, 10), opp: C.ctx.os, sc: s.us + '-' + s.ts, comp: C.econ.parts[1] ? C.econ.parts[1][2] : '', don: got, settle: QUIET ? mpay : add, total: QUIET ? mpay : Math.max(total, got), gd: sh.last.gd ? sh.last.gd.v : undefined }); if (sh.log && sh.log.length > 60) sh.log.length = 60;   // coin-bal-v1: logged again (Y코인 부자 · 3시즌 칭호 · m50 · shPerMatch read it)
-    C.lastSettle = { don: got, settle: add, res: res, gl: gl };
+    try { if (QUIET) missionPay(C,s,mpay,sh,Y.state.data); } catch(e) { Y.diag('mission.pay',e); }
+    C.lastSettle = { mission:sh.last.mission||0, normal:sh.last.normal, don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
     try { var aT = achSt(); if (!fr) aT.match = (aT.match || 0) + 1; /* fc-friendly-v1 */ if (!fr) resSync(Y.state && Y.state.data, String(C.id || '').split('|')[0].slice(0, 10)); /* fc-runs-v1 */ if (fr) { } else if (RW(s) > 0) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
     try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); fhSave(s, featCheck(s)); } } catch (e) { }
@@ -4795,6 +4877,10 @@
       .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   }
   function tickAdd(m, job) {
+    if (m.mission) {
+      var at=Date.now(), mi={id:C.mid=(C.mid||0)+1,at:at,until:at+m.ms,nick:m.nick,mission:m.mission};
+      tickReset([mi].concat((C.tick||[]).filter(t=>!t.mission)),C.tkOpen);tickRefresh();return mi.id;
+    }
     var now = Date.now(), ms = m.gift ? 45000 : m.sub ? (m.sub === 1 ? 45000 : 30000) : m.yt === 5 ? 180000 : m.dq === 3 ? 90000 : m.dq === 2 ? 60000 : 30000;
     var item = { id: C.mid = (C.mid || 0) + 1, at: now, until: now + ms, nick: m.who.nick, rid: reactionId(job),
       dq: m.dq, yt: m.yt, am: m.am, sub: m.sub, gift: m.gift, text: tickText(m.html) };
@@ -4804,6 +4890,8 @@
   function tickReset(items, open) {
     var now = Date.now();
     var live = items.filter(function (x) { return x && x.until > now; }).slice(0, 12);
+    var at=live.findIndex(x=>x.mission);
+    if(at>0) live.unshift(live.splice(at,1)[0]);
     if (!C.tick || live.length !== C.tick.length || live.some(function (x, i) { return x.id !== C.tick[i].id || x.at !== C.tick[i].at; })) {
       C.tick = live; C.tkStrip = null;
     }
@@ -4841,6 +4929,7 @@
     return x.am ? wonN(x.am) : '후원';   /* Fable 3: coin icon on the chip already says the unit */
   }
   function tickChip(x) {
+    if(x.mission) return missionOn() && Y.mods.fcmission ? Y.mods.fcmission.chip(x) : '';
     var big = x.dq === 3, label = esc(tickLabel(x)), nick = esc(x.nick);
     return '<button type="button" class="fc-tk' + (x.sub ? ' sub' : big ? ' big' : '') + (x.wait && !x.sub ? ' wait' : '') + '" data-fctk="' + (+x.id) + '" data-at="' + (+x.at) + '" title="' + nick + ' · ' + label + '">'
       + '<i aria-hidden="true">' + (x.sub ? '★' : x.wait ? '⏳' : 'Y') + '</i><span>' + nick + '</span>' + label + (x.hrt ? '<em class="fc-tkh" style="font-style:normal;color:#ff6b81;margin-left:4px">♥</em>' : '')
@@ -4858,6 +4947,7 @@
     if (!C.tkOpen) return '';
     var x = C.tick.find(function (t) { return t.id === C.tkOpen.id; });
     if (!x) return '';
+    if (x.mission) return missionOn() ? '<div style="font-size:13px">'+esc(x.mission.title)+' · 경기 정산에 포함돼요</div>' : '';
     var text = x.wait && !x.sub ? '약속을 걸어 뒀어요' : x.sub ? (x.gift ? '구독 선물 고마워요!' : x.sub === 1 ? '새 구독자님, 환영해요!' : '오래 함께해 줘서 고마워요!') : '“' + x.text + '”';
     return '<div class="fc-tkopen' + (x.sub ? ' sub' : '') + '" data-tkopen="' + (+x.id) + '"><b>' + esc(x.nick) + ' · ' + esc(tickLabel(x) + (x.am && !x.sub && !x.gift ? ' ' + CUR.mark : '')) + '</b> · ' + esc(text) + (x.hrt ? ' · <span style="color:#ff6b81">♥ 감독이 고마워했어요</span>' : !x.wait && !x.sub && sysOn() ? ' · <small>한 번 더 누르면 ♥</small>' : '') + '</div>';
   }
@@ -4866,6 +4956,7 @@
     tickExpire();
     if (!C.tick.length) return '';
     // Stable siblings let ovFanKids change just the detail without resetting horizontal scroll.
+    if (C.tkMission!==missionOn()) { C.tkStrip=null; C.tkMission=missionOn(); }
     if (!C.tkStrip || C.tkSum !== C.dqSum) {
       C.tkSum = C.dqSum;
       C.tkStrip = '<div class="fc-tks" role="group" aria-label="후원·구독 알림">' + C.tick.map(tickChip).join('') + '</div>'
@@ -5005,7 +5096,7 @@
   var DQ_PGHIT = ['{p} 공약 터졌다!! 다들 감사합니다!!', '공약 달성!! {p} 최고!!', '{p} 골에 공약 다 같이 터졌어요!!'];
   var DQ_PGCH = ['⚽ {p}! {p}! {p}!', '{p} 공약 성공 ㅋㅋㅋ', '오늘의 주인공 {p}', '공약 걸길 잘했다'];
   function dqOne() { return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 3 / 1000) * 1000 : 1e12; }
-  function dqRoom() { var G = C.dqPg && !C.dqPg.done ? C.dqPg.sum : 0; return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 1000) * 1000 - (C.dqSum || 0) - G : 1e12; }
+  function dqRoom() { var G = C.dqPg && !C.dqPg.done ? C.dqPg.sum : 0; return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 1000) * 1000 - (C.dqSum || 0) - (C.missionWon || 0) - G : 1e12; }
   function dqTop() { var M = {}, best = null; (C.dons || []).forEach(function (x) { if (!x.q) return; M[x.who] = (M[x.who] || 0) + (x.am || 0); if (!best || M[x.who] > M[best]) best = x.who; }); return best ? { n: best, am: M[best] } : null; }
   function dqBoardHtml(ov) { if (!C || !QUIET || !cfg().don) return ''; var L = tickMode() ? [] : (C.dons || []).filter(function (x) { return x.q; }), G = C.dqPg, h = '', PX1 = ov ? ' px pxone' : '';
     if (L.length && C.dqSum) { var tp = dqTop(); h += '<div class="fc-m sys pxpin dqbd' + PX1 + '"><span class="fc-t">🪙 오늘 후원 <b>' + wonN(C.dqSum) + '</b>코인 · ' + (C.dqC || L.length) + '건' + (tp && !ov ? '<em>1위 ' + esc(tp.n) + '</em>' : '') + '</span></div>'; }
