@@ -63,8 +63,8 @@
   var RUN = {
     kick: function (A, s, d) {
       var e = E(A); if (!e || e.k) return; e.k = 1; var F = fx(); e.fx = F;
-      var p = scorer(A, s, d), w = p && A.don0() && (F === 'plg' || A.chance(0.6)) ? A.pick('jjin') : null;
-      if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); if (A.plgOpen) { var cid0 = A.C() && A.C().id, pg0 = e.plg; setTimeout(function () { try { if (e.plg === pg0 && !pg0.done && A.C() && A.C().id === cid0) pg0.bd = A.plgOpen(w, p) ? 1 : 0; } catch (x) { } }, 6600); }   /* dqbd-v1: the pledge opens the 골 공약 gauge other fans join */ var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); if (F === 'plg') fxUse(A, F); }
+      var p = scorer(A, s, d), w = p && !A.C()?.missionActive && A.don0() && (F === 'plg' || A.chance(0.6)) ? A.pick('jjin') : null;
+      if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); if (A.plgOpen) { var cid0 = A.C() && A.C().id, pg0 = e.plg; setTimeout(function () { try { if (e.plg === pg0 && !pg0.done && A.C() && !A.C().missionActive && A.C().id === cid0) pg0.bd = A.plgOpen(w, p) ? 1 : 0; } catch (x) { } }, 6600); }   /* dqbd-v1: the pledge opens the 골 공약 gauge other fans join */ var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); if (F === 'plg') fxUse(A, F); }
       if (F === 'relay' && A.don0()) { var rw = A.pick('jjin'); if (rw) { e.rlF = 1; A.don(rw, line('relSet'), 11000, true); fxUse(A, F); } }
       if (F === 'bt' && A.pred()) { e.btF = 1; var ba = A.pick('crowd'); if (ba) A.say(ba, line('btAsk'), 12500); }
       if (F && F !== 'side' && !(F === 'plg' ? e.plg : F === 'relay' ? e.rlF : F === 'bt' ? e.btF : 1)) A.sys('🎙 고른 팬 이벤트 (' + EVN[F] + ')는 오늘 못 열었어요 · 다음 경기로 넘겨요', 5000);   // Fable: say it, don't wait silently

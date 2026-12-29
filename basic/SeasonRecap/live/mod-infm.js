@@ -1251,6 +1251,7 @@
           try { extra = extra.concat(boardFarCards(m, d2, mh2, min2, BT)); } catch (_) {}
           extra = extra.filter(function (c) { return c && c.k && !pnWinProb(String(c.top || '') + String(c.main || '') + String(c.sub || '')); });
           var turn = boardRest(cards.concat(extra), min2, m, mh2, 'web');
+          if (!hasWord('board')) clubLine(turn,d2,m,mh2,BT);
           if (Array.isArray(turn) && turn.length) cards = turn.slice(0, 12);
         }
       }
@@ -1976,6 +1977,16 @@
     return same ? deck : Object.assign({}, deck, { cards:cards });
   }
   var BT = {};
+  function clubLine(cards,d,m,mh,teams) {
+    if (!Y.mods.clubgoal || !d || !m || !m.live || m.done || !cards || boardLate(m) || ntSpoilHolding(d) || m.hs==null || m.as==null) return;
+    var id=Y.careerKey(d,'cg')+matchKey(m);
+    if (PN.cgMid===id) return;
+    var cg=Y.mods.clubgoal.close(d,m,mh?m.hs:m.as);
+    if (cg) {
+      PN.cgMid=id;
+      cards.unshift({k:'stake',key:'clubgoal',tag:'구단 기록',top:'',main:cg.target+'호 골까지 '+cg.left+'골 남았어요',sub:'',c1:teams.c1,c2:teams.c2,rows:[]});
+    }
+  }
   function boardDeck(d,m,sh,mid) {
     var pages = sh && sh.pages;
     if (!pages || ntSpoilHolding(d)) return null;
@@ -2758,6 +2769,7 @@
           var fm = fmCard(d, c, teams); if (fm && !pnWinProb(String(fm.top || '') + fm.main + (fm.sub || ''))) cards.push(fm);
         });
         cards = boardRest(cards, min, m, mh, 'fm');
+        clubLine(cards,d,m,mh,teams);
         // title-day-v1: FM's half-time window has the match figures in large, so what it does not have comes first and the figures last
         var hf = cards.filter(function (c) { return c.key === 'half1'; }), oth = cards.filter(function (c) { return c.key !== 'half1' && (c.key || c.k) !== 'stat'; });
         if (hf.length) cards = oth.concat(hf, cards.filter(function (c) { return oth.indexOf(c) < 0 && hf.indexOf(c) < 0; }));

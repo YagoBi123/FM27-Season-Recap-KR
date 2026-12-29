@@ -989,6 +989,11 @@
       if (!H) try { var qr0 = (d.recent || [])[0], qrk = qr0 ? qr0.date + '|' + qr0.opp : ''; if (qrk && qrk !== qrWake.k) { if (qrWake.k != null && !(window.YG && window.YG.shop)) loadMod('fanchat'); qrWake.k = qrk; } } catch (e) { }
       if (!H) try { state.mcS = mcTick(d); } catch (e) { diagNote('mc ' + e); }
       if (!H && !isMini && state.view !== 'now' && !matchOnNow()) try { window.YG?.mods?.oneq?.filed?.(d); } catch (e) { modDiag('oneq',e); }
+      if (!H && !isHelper && d.liveMatch?.match?.live) {
+        loadMod('clubgoal', function () {
+          if (state.data===d && records.get(careerKey(d,'matches'))!==undefined) window.YG.mods.clubgoal.sync(d,d.liveMatch.match,state.mcS);
+        });
+      }
       if (!H) try { ctTick(d); } catch (e) { diagNote('ct ' + e); }
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }
       try { var lmSt = d.liveMatch && d.liveMatch.match; if (!MODS.steady && !isMini && lmSt && lmSt.live && !lmSt.done) loadMod('steady'); } catch (e) { }   // steady-v1 (6.0.1): 경기 중에만 — 클릭 지킴이 · 하프타임 팝업 예비 열기   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
@@ -10646,6 +10651,14 @@
   //   since the figures behind them are not. The goal counts come from a later read, so a snapshot without them gets one more try.
   function rvMoreTools() { return { E: esc, money: moneyRaw, clean: cleanName, last: lastName, final: reviewFinal }; }
   function rvMoreKeep(d, id, old) {
+    if (!isHelper && old && reviewFinal(d) && !old._receipt) {
+      loadMod('receipt',function () {
+        var all=loadJson(rvSnapKey(d),[]), x=all.find(q=>q.id===id);
+        if (!x?.d || x.d._receipt) return;
+        var z=window.YG.mods.receipt.calc(Object.assign({},d,{table:x.d.table}),mcStore(d).list);
+        if(z){x.d._receipt=z;saveJson(rvSnapKey(d),all);}
+      });
+    }
     var hub = !!(d.stats && d.stats.hub), key = id + hub;
     if (!old || isOverlay || isMini || state.rvMoreTry === key || (old.more && (old.more.h || !hub))) return;
     state.rvMoreTry = key;
@@ -13545,11 +13558,26 @@
         var rt = {}; L0.forEach(function (g0) { g0.ps.forEach(function (x) { if (x.r && by[x.n]) { var e0 = rt[x.n] = rt[x.n] || [0, 0]; e0[0] += x.r; e0[1]++; } }); });
         var bestN = Object.keys(rt).filter(function (n) { return rt[n][1] >= 2; }).sort(function (a, b) { return rt[b][0] / rt[b][1] - rt[a][0] / rt[a][1]; })[0];
         if (bestN) add(cardGive(d, S, by[bestN], 'unbeatenm', 'um|' + club + '|' + m0, m0.replace('-', '년 ') + '월 무패 ' + L0.length + '경기 · 평균 평점 ' + num(rt[bestN][0] / rt[bestN][1], 2))); });
-      // Team milestones: our 100th, 250th, 500th goal that Yagobi saw
-      S.tg = S.tg || { n: 0, seen: {} }; var mile = [100, 250, 500, 1000];
-      games.forEach(function (gm) { if (!gm || S.tg.seen[gm.id]) return; S.tg.seen[gm.id] = 1; var b0 = S.tg.n; S.tg.n += gm.gf || 0;
-        mile.forEach(function (m1) { if (b0 < m1 && S.tg.n >= m1 && gm.ps) { var sc = gm.ps.filter(function (x) { return x.g >= 1 && by[x.n]; }); if (sc.length) { var who = sc.sort(function (a, b) { return b.g - a.g; })[0]; add(cardGive(d, S, by[who.n], 'team100', 't100|' + club + '|' + m1, '야고비가 기록한 우리 팀 ' + m1 + '번째 골 · ' + vsx(gm))); } } }); });
-      var tgk = Object.keys(S.tg.seen); if (tgk.length > 500) tgk.slice(0, tgk.length - 500).forEach(function (k) { delete S.tg.seen[k]; });
+      // The match archive is authoritative. Card ownership is permanent, even after a replay.
+      if (!isHelper && records.get(careerKey(d,'matches'))!==undefined) {
+        var cg = window.YG.mods.clubgoal;
+        if (!cg) {
+          if (!state.cgWait) {
+            state.cgWait = true;
+            loadMod('clubgoal',function () { state.cgWait=false; if (state.data && !compatHeld()) cardsTick(state.data,true); },function () { state.cgWait=false; });
+          }
+        } else {
+          var book = cg.book(d,true);
+          if (!book.uncertain) {
+            S.tg = { n:book.n, club:club, seen:{} };
+            book.goals.forEach(function (g) {
+              if (![100,250,500,1000].includes(g.no) || g.og || !g.v?.who) return;
+              var p=by[g.who], k='t100|'+club+'|'+g.no;
+              if (p && !S.seen[k] && !S.list.some(c=>c.k===k)) add(cardGive(d,S,p,'team100',k,'야고비가 기록한 우리 팀 '+g.no+'번째 골 · '+g.x.t));
+            });
+          }
+        }
+      }
       // Half-way place, for the turnaround card at the end
       var stH = d.status || {}, sizeH = stH.size || (d.table || []).length || 20, totH = (sizeH - 1) * 2;
       S.half = S.half || {}; if (stH.played && stH.played >= totH / 2 && S.half[pre] == null && !first) S.half[pre] = stH.position;
@@ -25250,6 +25278,14 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     G.cur = { at: Date.now(), id: id, ours: ours, mean: gsMean(u0, t0, u, t, G, min), min: (function () { if (gi0 && gi0.min) return gi0.min; return sp.lb ? sp.lb + "'" : min != null ? min + "'" : ''; })(),
       home: cleanName(m.home), away: cleanName(m.away), hs: sc[0], as: sc[1], p0: p0, p1: p1, who: '', n: 0, today: 0, fr: isFriendlyComp(m.comp) };
     try { if ((gi0 && gi0.mn != null && min != null && min - gi0.mn > 6)) G.cur.old = 1; } catch (e) { }   /* a goal while the strip is off stays unshown */   // gs-off-v1: a goal read long after it happened is not news
+    // Use the held score once per event, never a later score or a corrected player row.
+    if (ours && u === prevU + 1 && t === prevT && !G.cur.fr && !G.cur.old && !/^(1|true)$/i.test(m.replay)) {
+      try {
+        var cg = window.YG && window.YG.mods && window.YG.mods.clubgoal;
+        var gn = cg && cg.live && cg.live(d, m, u);
+        if (Number.isSafeInteger(gn) && gn > 0) G.cur.clubGoal = gn;
+      } catch (e) { }
+    }
     G.cur.review = G.smReview || 0;
     G.cur.smSkip = u !== prevU + 1 || t !== prevT || /^(1|true)$/i.test(m.replay);
     G.cur.wasBehind = G.behind; G.cur.wasAhead = G.ahead;
@@ -25633,6 +25669,19 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var pr = c.p0 != null && c.p1 != null ? '승리 확률 ' + gsPct(c.p0) + '% → ' + gsPct(c.p1) + '%' + (dlt ? ' <span class="' + (dlt > 0 ? 'up' : 'dn') + '">' + (dlt > 0 ? '▲' : '▼') + Math.abs(dlt) + '</span>' : '') : '';
     if (pr) { var mnL = 90 - (c.nowMin != null ? c.nowMin : (parseInt(c.min, 10) || 0)); pr = c.ht ? '하프타임' : mnL > 0 ? '남은 ' + mnL + '분' : ''; }   // gs-nowp-v1 (jacob 12-08: 승리 확률 out everywhere — goal strip too); was gs-flat-v1 (PC 12-07 '승리 확률 1% → 1%'): an unchanged number says nothing
     var l2 = [who, pr, c.fr ? '친선 경기' : ''].filter(Boolean).join(' · ');
+    if (c.ours && !c.fr && Number.isSafeInteger(c.clubGoal) && c.clubGoal > 0) {
+      // The optional last item wraps as a unit, out of view on a narrow strip.
+      if (c.clubGoal % 50 === 0 && who) l2 = l2.replace('<b>', '<b style="color:#ffd469">');
+      l2 = '<span style="display:block;white-space:normal;line-height:1.5;max-height:1.5em;overflow:hidden"><span style="white-space:nowrap">' + l2 +
+        '</span><wbr><span style="display:inline-block;white-space:nowrap;' + (c.clubGoal % 50 === 0 ? 'color:#ffd469;font-weight:800' : '') + '">' +
+        (l2 ? '&nbsp;·&nbsp;' : '') + '구단 ' + c.clubGoal + '호</span></span>';
+      var elapsed=Date.now()-c.at;
+      if(!sample && c.clubGoal%100===0 && elapsed>=0 && elapsed<1450) {
+        l2='<style>@keyframes ygGoalRoll{0%{transform:translateY(0)}31%,99.9%{transform:translateY(-1.5em)}100%{transform:translateY(-3em)}}</style>'+
+          '<span style="display:block;overflow:hidden;height:1.5em;line-height:1.5"><span style="display:block;animation:ygGoalRoll 1450ms ease-out -'+elapsed+'ms both">'+
+          '<span style="display:block;height:1.5em">구단 '+(c.clubGoal-1)+'호</span><span style="display:block;height:1.5em;color:#ffd469;font-weight:bold">구단 '+c.clubGoal+'호</span>'+l2+'</span></span>';
+      }
+    }
     return '<div class="gs gl' + (c.ours ? '' : ' bad') + (sample ? ' smp' : '') + '"><span class="side"></span><span class="min">' + esc(c.min || '') + '</span><span class="tx"><span class="l1">' + l1 + '</span>' + (l2 ? '<span class="l2">' + l2 + '</span>' : '') + '</span></div>';
   }
   // 매치센터: the line on top of the live view (main window only)
@@ -31889,6 +31938,10 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   window.YG.htMaps = function (d, m, mh) { try { if (!d) return ''; if (!d.vizHt) { if (!state.vizHt || !m || !m.home || !m.away || String(state.vizHt.key || '').indexOf(m.home + '|' + m.away + (m.date ? '|' + String(m.date).slice(0, 10) : '')) !== 0) return '';   /* fallback only for this match (Fable) */ var d2 = Object.create(d); d2.vizHt = state.vizHt; d = d2; } var V = window.YG.mods.viz; if (!V) { loadMod('viz', function () { }); return ''; } return V.htMaps ? V.htMaps(d, m, mh) || '' : ''; } catch (e) { return ''; } };
   window.YG.fjSig = fjSig; window.YG.fjHtRow = fjHtRow; window.YG.fjPick = fjPick;   // fj-sig-v1 · fj-ht-v1 (the early assignment is replaced by this object)
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
+  window.YG.isHelper = isHelper;
+  window.YG.receiptGames = function (d) {
+    return seasonGames(d).filter(g=>g?.lg && g.date && /^[WDL]$/.test(g.res)).map(g=>({d:g.date,o:g.opp,h:g.home,r:g.res,gf:g.gf,ga:g.ga}));
+  };
   window.YG.votesAll = votesAll; window.YG.isFriendlyComp = isFriendlyComp; window.YG.seasonOfDate = seasonOfDate;
   window.YG.potmResume = function () { if (celebrateQueue.length) nextCelebration(); };
   // potm-v1: use the album and career achievement stores silently, without creating packs.

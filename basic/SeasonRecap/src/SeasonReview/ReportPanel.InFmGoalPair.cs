@@ -21,7 +21,8 @@ namespace SeasonReview
             internal Label ShirtNo, Name, Sub, Chip;
             internal Texture2D PlateArt, Shown;
             internal string Who, FaceKey, No, Line, Note, Min;   // Line, Note, Min: the words of the sheet's row, put together in LayoutSheetRow
-            internal bool Theirs, Ours;
+            internal bool Theirs, Ours, Golden;
+            internal string Club;
             internal float X, W;   // units
         }
 
@@ -41,6 +42,81 @@ namespace SeasonReview
         }
 
         private PairRow _pair;
+
+        // Freeze the identity and number at release. A late POST cannot change the word or
+        // start an introduction halfway through a goal. A withdrawal changes LabGoalKey.
+        private int _clubNumber, _clubMatch = -1;
+        private long _clubKey = -1;
+        private bool _clubPending, _clubHero;
+        private const float ClubLead = 1.60f; // .20s on the old number, .40s for one step, 1s still
+        private LabPart _clubDigit;
+        private Label _clubText;
+        private VisualElement _clubParent;
+        private int ClubNumber => !_gtUp && !_igTheirs && !VarOn && _igMode is IgMode.Band or IgMode.Moment &&
+            _clubMatch == OverlayMatchSerial && _clubKey == LabGoalKey ? _clubNumber : 0;
+        private bool ClubGold => ClubNumber > 0 && ClubNumber % 50 == 0;
+        private string ClubSuffix => SceneWords.English ? "Club #" + ClubNumber : "구단 " + ClubNumber + "호";
+
+        private void LatchClubGoal()
+        {
+            if (_gtUp || _scorerPreviewMode || _igTheirs || _igMode is not (IgMode.Band or IgMode.Moment) ||
+                _clubMatch == OverlayMatchSerial && _clubKey == LabGoalKey) return;
+            _clubKey = LabGoalKey; _clubMatch = OverlayMatchSerial;
+            _clubNumber = 0; _clubPending = false;
+            var d = LiveMatch.MatchNow;
+            if (d == null || d.done || d.home != _igHomeRaw || d.away != _igAwayRaw || d.mineHome != _igHomeScored ||
+                GoalShootout(d.period, d.time) || GoalReplay || VarOn || string.Equals(d.replay, "True", StringComparison.OrdinalIgnoreCase)) return;
+            _clubNumber = LiveServer.ClubGoalNumber(d.date, d.home, d.away, d.mineHome, d.mineHome ? _igHs : _igAs);
+            _clubPending = _clubNumber > 0 && _clubNumber % 100 == 0 && !_igBand.Folded;
+        }
+
+        // Use the existing plate clock. Art that arrives asynchronously starts the same
+        // lead-in from its first picture. No clock carries over to a check or cancellation.
+        private float BeginClubLead(float age)
+        {
+            if (!_clubPending) return age;
+            _clubPending = false;
+            if (ClubNumber <= 0 || _igBand.Folded) return age;
+            _igShownAt = _igShownAt.AddSeconds(ClubLead);
+            return age - ClubLead;
+        }
+
+        private void StopClubLead()
+        {
+            _clubPending = false;
+            _clubDigit?.Hide();
+            if (!_clubHero) return;
+            _clubHero = false;
+            if (_igBand == null || _igBandHero == null) return;
+            bool art = _igBand.Styled ? _igBand.R3.HasWord : _igBand.WordTexture != null;
+            _igBandHero.text = _igBandHeroCache ?? "";
+            bool visible = !_igBand.Styled || !_igBandOwnGoal;
+            SetScorerDisplay(_igBandHero, !art && visible);
+            SetScorerDisplay(_igBand.Lettering, art && visible);
+        }
+
+        // Two adjacent numbers share the existing word slot, never its surrounding art.
+        private void ClubStep(float age, float x, float y, float w, float h, Color ink)
+        {
+            var parent = _clubHero ? _igMainRow : _igCard;
+            if (_clubDigit == null || _clubParent != parent)
+            {
+                if (_clubDigit != null) { _clubDigit.Hide(); _clubText.RemoveFromHierarchy(); }
+                _clubParent = parent;
+                _clubDigit = LabLabel(parent, out _clubText, ink);
+            }
+            float p = LabSeg(age + ClubLead, .20f, .40f);
+            bool next = p >= .5f;
+            string number = (_clubNumber - (next ? 0 : 1)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (_clubText.text != number)
+            {
+                _clubText.style.color = new StyleColor(ink);
+                _clubText.text = number;
+                _clubText.style.fontSize = Mathf.Min(h * .73f, w / (BandEm(number) * 1.15f));
+                BandRect(_clubText, x, y, w, h);
+            }
+            _clubDigit.Pose(0, (next ? 1f - p : -p) * h * .48f, Mathf.Abs(2f * p - 1f));
+        }
 
         // True only while the names really are on screen, so FM's own caption stays whenever ours could not come.
         internal bool GoalPeopleShowing => _pair?.Up == true || FoeLineNamed ||
@@ -210,6 +286,9 @@ namespace SeasonReview
             m.Sub.style.color = new StyleColor(lab != null ? LabInk(lab.Dim) : flat ? r.Look.Accent : Ink(spec.Sub, 0));
             m.Chip.style.color = new StyleColor(lab != null ? LabInk(LabOn(lab.Accent)) : flat ? r.Look.Bg : Ink(spec.Chip, 1));
             m.Chip.style.backgroundColor = new StyleColor(lab != null ? LabInk(lab.Accent) : flat ? r.Look.Accent : Ink(spec.Chip, 0));
+            m.Club = i == 0 && ClubNumber > 0 ? ClubSuffix : "";
+            m.Golden = i == 0 && ClubGold;
+            if (m.Golden) m.Sub.style.color = new StyleColor(Pc(255, 211, 95));
             m.Line = line; m.Note = chip.Length > 0 ? "PK" : "";
             if (r.Pill) line = chip = "";
             m.Sub.text = line; m.Chip.text = chip; m.ShirtNo.text = no ?? "";
@@ -282,8 +361,22 @@ namespace SeasonReview
                 LayoutPairPhoto(r, m);
                 float tx = flat ? main ? 156f : 132f : spec.Text[i], room = m.W - tx - 26f;
                 string shown = PairName(m.Who, room, main ? 51.4f : 34.3f, main ? 38f : 27f, out float size);   // pair-name-v1 (jacob 12-23 17:51 KST "이름40퍼는 줄여도될듯"): with PairSize and GoalFit a name is 60 % of what it was
+                m.Name.enableRichText = false;
                 PairText(m.Name, shown, tx, main ? 45f : 49f, room, size, u);
                 float line = main ? 37f : 31f, em = BandEm(m.Sub.text) * 1.15f /* pair-fit-v1 (PC 12-23 "시즌 25호…"): FM's letters are wider than the estimate */, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 24f : 0f;
+                if (main && m.Club.Length > 0)
+                {
+                    // The PK chip is anchored to the end of the existing line. Leave it alone.
+                    string tail = m.Line.Length == 0 ? m.Club : " · " + m.Club;
+                    float need = BandEm(m.Line) * line + BandEm(tail) * 26f;
+                    if (chip <= 0f && need * 1.15f <= room && 26f * u * PpPanelScale() >= 13f)
+                    {
+                        m.Sub.enableRichText = true;
+                        m.Sub.text = PanelText.Escape(m.Line) + FormattableString.Invariant($"<size={26f * u:0.##}>") + tail + "</size>";
+                        em = 1.15f * need / line;
+                    }
+                    else { m.Sub.text = m.Line; em = BandEm(m.Line) * 1.15f; }
+                }
                 float wide = Mathf.Min(room - (chip > 0f ? chip + 16f : 0f), em * line);
                 PairText(m.Sub, m.Sub.text, tx, main ? 93f : 92f, chip > 0f ? wide + 12f : room, Mathf.Min(line, wide / em), u);
                 if (chip <= 0f) continue;
@@ -322,8 +415,9 @@ namespace SeasonReview
                 LayoutPairPhoto(r, m);
                 m.Name.enableRichText = m.Sub.enableRichText = true;
                 var (count, unit) = GoalCount.Split(m.Line);
-                string figure = count.Length == 0 ? Size(26f) + Ink(g.Look.Dim) + PanelText.Escape(unit) + "</color></size>"
-                    : Size(46f) + Ink(main && !m.Theirs ? g.Look.Accent : g.Look.Text) + count + "</color></size>" + Size(22f) + Ink(g.Look.Dim) + " " + unit + "</color></size>";
+                string FigureInk(int rgb) => Ink(m.Golden ? 0xffd35f : rgb);
+                string figure = count.Length == 0 ? Size(26f) + FigureInk(g.Look.Dim) + PanelText.Escape(unit) + "</color></size>"
+                    : Size(46f) + FigureInk(main && !m.Theirs ? g.Look.Accent : g.Look.Text) + count + "</color></size>" + Size(22f) + FigureInk(g.Look.Dim) + " " + unit + "</color></size>";
                 float wide = count.Length == 0 ? BandEm(unit) * 27f : BandEm(count) * 48f + BandEm(unit) * 24f + 8f;
                 bool alone = main && !both;
                 float room = m.W - RowText - wide - 18f, more = 0f, size = 0f; string name = "", after = "";
@@ -335,6 +429,22 @@ namespace SeasonReview
                     if (keep > 0 && !string.IsNullOrEmpty(m.Min)) Behind(m.Min, g.Look.Dim);
                     if (keep > 1 && !string.IsNullOrEmpty(m.Note)) Behind(m.Note, g.Look.Accent);
                     name = PairName(m.Who, room - more, 35f, 28f, out size);
+                }
+                // Reuse the sheet's otherwise hidden chip in genuinely free space. Keep every
+                // existing name, minute, season count, divider and plate rectangle unchanged.
+                if (main && m.Club.Length > 0)
+                {
+                    float edge = RowText + BandEm(name) * size + more;
+                    float extraWidth = BandEm(m.Club) * 20.5f;
+                    float x = alone ? edge + 26f + wide + 12f : m.W - wide - extraWidth - 12f;
+                    bool fits = x >= edge + 12f && x + extraWidth <= m.W - 8f && 18.5f * u * PpPanelScale() >= 13f;
+                    SetScorerDisplay(m.Chip, fits);
+                    if (fits)
+                    {
+                        m.Chip.style.backgroundColor = new StyleColor(Color.clear);
+                        m.Chip.style.color = new StyleColor(LabInk(m.Golden ? 0xffd35f : g.Look.Dim));
+                        PairText(m.Chip, m.Club, x, RowHigh * .5f, extraWidth, 18.5f, u);
+                    }
                 }
                 m.Sub.style.unityTextAlign = new StyleEnum<TextAnchor>(alone ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
                 PairText(m.Name, PanelText.Escape(name) + after, RowText, RowHigh * .5f, room, size, u);

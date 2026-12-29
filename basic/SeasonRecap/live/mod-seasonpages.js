@@ -276,9 +276,21 @@
     return ['seasondata','seasonsum','seasondeep','seasonturn','seasonstory','recapbold'].reduce((q,m)=>q.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,()=>m==='recapbold'?ok():no(m)))),Promise.resolve()).then(()=>{
       rvLookS=S;if(!rvLookKits.story){rvLookKits.story=window.YG.mods.seasonstory(rvKitTools(()=>{}));const css=document.createElement('style');css.id='rvLookCss-story';css.textContent=rvLookKits.story.css;document.head.appendChild(css);}return rvLookKits.story;});
   }
+  const webStoryModules=['realhist'];
+  webStoryModules.push('clubgoal','goalart');
   function storyOpen(S,ready){
     if(!S||matchOnNow()||!window.YG.reviewFinal(S)){ready?.();return;}
     const bad=()=>{ready?.();if(!(window.YG&&window.YG.selfReopen&&window.YG.selfReopen()))toast('📖','스토리를 열지 못했어요','야고비를 다시 켠 뒤에 한 번 더 눌러 주세요.');};
+    const pending=webStoryModules.filter(n=>!window.YG.mods[n]);
+    if(storyOpen.prepared)pending.length=0;
+    if(pending.length && !storyOpen.waiting && S && window.YG.reviewFinal(S) && !matchOnNow()) {
+      storyOpen.waiting=true;
+      Promise.all(pending.map(n=>new Promise(ok=>loadMod(n,ok,ok)))).then(()=>{try{storyOpen(S,ready);}finally{storyOpen.waiting=false;}});return;
+    }
+    if(window.YG.mods.goalart && !storyOpen.prepared && !matchOnNow()) {
+      storyOpen.prepared=true;
+      Promise.resolve(window.YG.mods.goalart.hydrate(S)).catch(()=>{}).then(()=>{try{storyOpen(S,ready);}finally{storyOpen.prepared=false;}});return;
+    }
     storyKit(S).then(k=>{
       ready?.();const go=(page,tab)=>{document.querySelector('.sr-ov .tw-x')?.click();state.turn=state.turn||{};if(page==='table'||page==='club')state.turn[page]=tab?1:0;let to=page;if(tab&&page==='table'&&rvLookNow()==='air')to='deep';if(state.mode!=='report')setMode('report',true);state.daDetail=false;state.rvCompare='';rvGo(to);};
       if(!k.open(S,{go,stop:matchOnNow,save:(V,tell)=>storySave(S,k,V,tell)}))toast('📖','이 시즌은 스토리로 볼 기록이 모자라요','결산에서는 그대로 볼 수 있어요.');
@@ -330,6 +342,36 @@
   // recap-more-v1: the added records (mod-recapmore.js) stand after the chapter's own panels, in every look. The file comes with the first chapter that has them.
   // Turning a page costs nothing more: what is in them is put in just before they are scrolled to or unfolded. The saved picture gets them whole,
   // and so does 감독 수첩, which measures its panels to fill a page.
+  // An extra panel belongs to its original chapter. It stands outside '원래 기록 펼치기', so a folded chapter still shows it.
+  // [chapter, module, the module it reads]. Every one has html(S). The saved picture puts them in with the same dress (mod-recapshot.js).
+  const rvExtraList=[['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['club','fcwords','clubgoal']];
+  // The usual look paints some chapters dark even in a light theme: there the app's dark ink would vanish.
+  function rvNightDress(el){
+    const lum=s=>{const m=String(s).match(/[\d.]+/g);return m&&(m[3]==null||+m[3]>.6)?(+m[0]*3+ +m[1]*6+ +m[2])/10:null;};
+    let bg=null;for(let q=el&&el.parentElement;q&&bg==null;q=q.parentElement)bg=lum(getComputedStyle(q).backgroundColor);
+    return bg!=null&&bg<70&&lum(getComputedStyle(el).color)<110?['#17191b','#f5f5f7']:null;
+  }
+  // The other looks have no panel of their own here, and the app's text colour is not theirs.
+  function rvDress(L,id){
+    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff']}[id]||rvNightDress(L[0]);
+    if(c)for(const e of L){e.style.cssText+=';background:'+c[0]+';color:'+c[1]+';border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #8a8f9a38;padding:'+(e.querySelector('header')?'16px 10px 6px':'16px 22px')+';';
+      e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
+  }
+  window.YG.rvDress=rvDress;
+  function rvExtras(v,S,page){
+    const L=rvExtraList.filter(x=>x[0]===page);
+    if(!L.length||state.rvShot||matchOnNow()||!S||!window.YG.reviewFinal(S))return;
+    const at=v.querySelector('.scn-fold')||v.querySelector(':scope > footer, :scope > .da-foot');
+    if(!at)return;
+    const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1240px,calc(100% - 32px));margin:20px auto;text-align:left';at.before(box);
+    if(v.classList.contains('da-focus'))box.style.width='100%';
+    const M=window.YG.mods,draw=()=>{if(!box.isConnected||matchOnNow())return;
+      box.innerHTML=L.map(([,name,base])=>{try{return M[name]&&(!base||M[base])?M[name].html(S)||'':'';}catch(err){diagNote(name+' '+err);return '';}}).join('');
+      box.hidden=!box.innerHTML;rvDress(box.children,rvLookNow());};
+    box.hidden=true;draw();
+    [...new Set(L.flatMap(x=>x.slice(1)))].forEach(name=>{if(!M[name])loadMod(name,draw);});
+    if(page==='players'){const read=()=>M.goalart.hydrate(S).then(more=>{if(more)draw();}).catch(()=>{});if(M.goalart)read();else loadMod('goalart',read);}
+  }
   let rvMoreKit,rvMoreWait=[];
   function rvMoreRow(S,key,look){
     if(!S||!/^(home|table|players|market|honours)$/.test(key))return '';
@@ -406,6 +448,7 @@
       '<div>'+(pv?'<button type="button" class="klink" data-rvpage="'+pv.key+'">‹ '+esc(pv.title)+'</button>':'')+'<button type="button" class="klink" '+(page==='table'?'data-yb-time':'data-da-detail')+(rvOwn(page)?' hidden':'')+'>'+daLinks[page]+' ›</button></div></footer>';
     rvSprint(v,S,page);
     rvRace(v,S,page);
+    rvExtras(v,S,page);
     const runs=()=>{rvLookKits[look.id].run(v,[state.rvCareer,state.rvSeason,page].join('|'));rvMoreFill(v);};
     if(fnCan&&!fn)rvLookKits.fun.back(v);
     if(turn){rvLookKits.turn.run(v,S,page,look.id);if(turn.html){reviewImages(v);return;}}
@@ -2392,6 +2435,7 @@
     v.innerHTML=bar+(list?list.strip(S,'now'):fun?fun.strip(S,'now'):'')+(turn?turn.strip:'')+(scene?body.html.replace(main,()=>scene+(turn?.html?'':rvSceneFold(page))):body.html)+bookFooter(page,S);if(list)list.back(v);if(fun)fun.back(v);
     rvSprint(v,S,page);
     rvRace(v,S,page);
+    rvExtras(v,S,page);
     if(turn)rvLookKits.turn.run(v,S,page,'now');
     if(turn?.html){}else if(scene)rvSceneRun(v,S,page,()=>main,()=>{daFit(v);daSnug(v);rvMoreFill(v);});else rvMoreFill(v);
     const summary=v.querySelector('.da-summary');
