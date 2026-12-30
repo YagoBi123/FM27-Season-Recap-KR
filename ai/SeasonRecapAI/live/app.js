@@ -6088,7 +6088,7 @@
   }
   // pop-gate-v1 (jacob 12-05 17:29 KST '팝업 겹치지 않게'): ONE 'is a big pop-up on screen / waiting?' check for every auto pop-up
   // (빅매치 · 패치 노트 · 월간 보고 · 유스 입단식 · 데이터 카드 · mod-matchday 프로그램 · mod-pledge 공약). Before, each had its own list.
-  var POP_BUSY = '.pm-dialog[open], .celebrate:not(.out), .packpop, .tw-ov, .wn-ov, .pn-ov, .modal.on, .diag-ov, #ysk-settle, #md-prog, #pl-ov, .intake-ov, #htOv, #updateBox:not([hidden])';
+  var POP_BUSY = '.pm-dialog[open],.celebrate:not(.out),.packpop,.tw-ov,.wn-ov,.pn-ov,.sty-ov,.modal.on,.diag-ov,#ysk-settle,#md-prog,#pl-ov,.intake-ov,#htOv,#updateBox:not([hidden])';
   // Only automatic openings use this slot. Explicit clicks and the FT card bypass it.
   function autoPop(d) {
     if(state.pmHeld)return false;

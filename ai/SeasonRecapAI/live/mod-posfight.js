@@ -215,7 +215,9 @@
       '<div style="margin-top:10px;font-size:13px">색을 채운 칸은 해당 자리 선발이에요. 부상은 ‘부’, 출전 정지는 ‘정’, 기록이 없는 경기는 물음표로 표시해요.'+
       (selected.some(q=>!attack(q.p)&&!back(q.p)&&q.p!=='GK')?' 기회 창출은 키패스로 세요.':'')+'</div></section>';
   }
-  function desk(d) {return html(d,source(d));}
+  function desk(d) {
+    return html(d,source(d)) || '<p class="card" style="font-size:14px">자리 싸움 · 최근 공식전 10경기 안에 같은 한 자리에 두 선수가 각각 2번 이상 선발로 뛴 기록이 있으면 보여요.</p>';
+  }
   function recap(d) {
     const list=switches(d,source(d,true));
     if (!list.length) return '';

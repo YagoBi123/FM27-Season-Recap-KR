@@ -433,6 +433,7 @@
       root.innerHTML = '<div class="dc"><div class="dc-head"><div><div class="dc-topline">' +
         E([d.club,model.cup || model.division || '리그',model.games.length+'경기'].filter(Boolean).join(' · ')) +
         '</div><h2>결정의 전과 후</h2></div>' + menus + '</div>' +
+        (ui.season===d.season ? '<p>정보판 카드를 켜면 확인된 최근 결정 뒤 공식전 5·10번째와 영입 선수나 새 주전의 옛 팀을 만날 때 알려요.</p>' : '') +
         timeline(model,visible,active,width,ui) +
         (active ? '<div class="dc-duo">' + detail(active,visible) + race(visible,active) + '</div>' : '') + legend + '</div>';
       // Percent positions from a wide view squeeze the marks after resizing.
