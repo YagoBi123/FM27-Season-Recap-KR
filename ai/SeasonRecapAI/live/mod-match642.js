@@ -631,7 +631,7 @@
     if (!a) return '';
     const label=a.selected?'한 줄 저장':a.prev?'이 경기로 바꾸기':'이 경기 고르기';
     return '<form class="md-pick" autocomplete="off"><label><strong><span aria-hidden="true">'+(a.selected?'★':'☆')+'</span> 내 한 경기</strong>'+
-      '<input aria-label="결산에 남길 한 줄" maxlength="60" placeholder="이날을 기억할 한 줄을 적어 보세요"></label>'+
+      '<input aria-label="결산에 남길 한 줄" maxlength="60" placeholder="기억할 한 줄"></label>'+
       '<div><button type="submit">'+label+'</button>'+(a.prev?'<button type="button" data-clear-pick>선택 지우기</button>':'')+'</div>'+
       '<small role="status"></small></form>';
   }

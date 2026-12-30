@@ -12,6 +12,6 @@ function lean(live,map){
     gen.build(live);
   } finally {fs.readFileSync=read;fs.writeFileSync=save;}
   assert(built.has('mod-minilean.js')&&built.has('mod-ovlean.js'));
-  for(const [k,s] of built)if(k.endsWith('.js'))map.set(k,s);
+  for(const [k,s] of built)if(k.endsWith('.js')||k==='v6-ovlean.css')map.set(k,s);
 }
 module.exports=lean;
