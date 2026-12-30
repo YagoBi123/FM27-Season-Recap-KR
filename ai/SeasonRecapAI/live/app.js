@@ -24942,24 +24942,6 @@
     const m=d?.liveMatch?.match;
     return c.chat7&&m?.live&&!m.done&&c.chat7.id===efMatch(d)?c.chat7.on===true:c.on===true;
   }
-  function chatButtons7(d,key) {
-    const m=d?.liveMatch?.match;
-    if(!m?.live||m.done||!fresh7())return '';
-    const c=loadJson('yagobi.overlay',{})||{}, f=loadJson('yagobi.fanchat',{})||{};
-    const now=f.ov!==false&&ovChat7(c,d), auto=f.ov!==false&&c.on===true;
-    if(key) {
-      const on=key==='now7'?!now:now;
-      if(f.ov===false){f.ov=true;c.on=false;if(!saveJson('yagobi.fanchat',f))return;}
-      if(key==='auto7')c.on=!auto;
-      if(on===(c.on===true))delete c.chat7;
-      else c.chat7={id:efMatch(d),on};
-      if(saveJson('yagobi.overlay',c))ovckDone();
-      return;
-    }
-    const b=(k,on,t)=>'<button type="button" data-fcset="'+k+'" aria-pressed="'+on+'" class="'+(on?'on':'')+'">'+t+'</button>';
-    return '<div class="fc-seg" role="group" aria-label="팬 채팅 옆 창" style="padding:6px 10px;align-items:center;font-size:12px;word-break:keep-all">옆 창'+
-      b('now7',now,now?'지금 닫기':'지금 열기')+b('auto7',auto,(auto?'✓ ':'')+'다음 경기부터 자동으로 열기')+'</div>';
-  }
   function ovCfg() {
     var c = loadJson('yagobi.overlay', {}) || {}, fc = loadJson('yagobi.fanchat', {}) || {};
     return {
@@ -32098,7 +32080,7 @@
     goalNote, cancelledNote, cancelledGoal, expiredGoalNote, mcThisSeason,
     get toon4Ready() { return !!(aiState.status && aiState.status.toon4Ready); },
     ovAllows,
-    ovChat7,chatButtons7,
+    ovChat7,efMatch,ovckDone,
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, ovCfg: function () { return ovCfg(); }, ovSample: ovFanSample, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
     dealsLeft: function (d) { try {   // board-far-v1: days to the transfer deadline; about = England's usual day, until FM's news names it. Elsewhere the day is unknown before that
       var w = openWindow(d), g = String(d.gameDate || '').slice(0, 10), M = loadJson(xferDlKey(d), {}) || {}; if (!w) return null;
