@@ -14,11 +14,12 @@
   };
   const allowed = d => !Y.isHelper && enabled() && current(d);
   const visible = (d, mk) => !!mk && (!day(d.gameDate) || mk.slice(0, 10) <= day(d.gameDate));
+  const int = Number.isInteger;
   const roster = list => {
     const names = {};
     for (const p of list || []) {
       const no = +(p?.no || p?.num);
-      if (Number.isInteger(no) && no > 0 && no < 1296 && p.name) names[no] = clean(p.name);
+      if (int(no) && no > 0 && no < 1296 && p.name) names[no] = clean(p.name);
     }
     return names;
   };
@@ -97,14 +98,14 @@
     return bytes.slice(0, i);
   }
   function unpack(a) {
-    if (!a || !(a instanceof Uint8Array) || a.length > 1000 || a.length < 24) return;
+    if (!(a instanceof Uint8Array) || a.length > 1000 || a.length < 24) return;
     const v = new DataView(a.buffer, a.byteOffset, a.byteLength);
     let i = 3 + a[2];
     const result = { gcRun: decoder.decode(a.subarray(3,i)), n: a[1], ball: [], players: [] };
     for (let j = 0; j < 5; j++, i += 4) result.ball.push(v.getUint32(i, true));
     if (a[0]) {
-      result.open = Array.from(a.subarray(i, i+5)); i += 5;
-      result.grid = Array.from(a.subarray(i, i+294)); i += 294;
+      result.open = [...a.subarray(i, i+5)]; i += 5;
+      result.grid = [...a.subarray(i, i+294)]; i += 294;
     }
     for (let j = a[i++]; j > 0; j--) {
       const no = v.getUint16(i,true), n = a[i+2], sum = v.getUint16(i+3,true)/10, size = a[i+5];
@@ -116,13 +117,13 @@
   }
   const frame = f => typeof f === 'string' && f.length >= 102 && f.length <= 158 &&
     (f.length - 4) % 7 === 0 && /^[0-9a-z]+$/.test(f);
-  const valid = s => s && Number.isInteger(s.id) && s.id > 0 && s.id <= 96 &&
+  const valid = s => s && int(s.id) && s.id > 0 && s.id <= 96 &&
     (s.side === 'h' || s.side === 'a') && (s.right === 1 || s.right === 0) &&
-    Number.isInteger(s.no) && s.no > 0 && s.no < 1296 &&
-    Number.isFinite(s.dist) && s.dist > 0 && s.dist <= 126 && Number.isInteger(s.min) &&
-    [s.kit,s.def,s.gk,s.dg].every(k => Number.isInteger(k) && k >= 0 && k < 36) &&
+    int(s.no) && s.no > 0 && s.no < 1296 &&
+    Number.isFinite(s.dist) && s.dist > 0 && s.dist <= 126 && int(s.min) &&
+    [s.kit,s.def,s.gk,s.dg].every(k => int(k) && k >= 0 && k < 36) &&
     new Set([s.kit,s.def,s.gk,s.dg]).size === 4 && frame(s.f) && (!s.prev || frame(s.prev)) &&
-    Array.isArray(s.lanes) && s.lanes.length === 5 && s.lanes.every(b => Number.isInteger(b) && b >= 0 && b < 100000);
+    Array.isArray(s.lanes) && s.lanes.length === 5 && s.lanes.every(b => int(b) && b >= 0 && b < 100000);
   function pending(x) {
     const ball = [0,0,0,0,0];
     for (const s of x.rows) for (let i = 0; i < 5; i++) ball[i] += s.lanes[i];
@@ -166,11 +167,11 @@
     });
     m.spRun = run;
     m.spSince = Math.max(m.spSince || 0, +j.spMax || 0);
-    if (changed) backlog.delete(ck);
-    if (changed) for (const k of ['half', 'match']) {
-      const w = watch[k];
-      if (!w?.el?.isConnected) { delete watch[k]; continue; }
-      if (w.ck === ck && w.mk === mk) mount(d, w.r, w.el, k);
+    if (!changed) return;
+    backlog.delete(ck);
+    for (const k of ['half', 'match']) {
+      const el=watch[k]?.deref(), w=mounts.get(el);
+      if (el?.isConnected && w?.ck===ck && w.mk===mk && w.kind===k) mount(d,w.r,el,k);
     }
   }
 
@@ -190,9 +191,9 @@
   }
 
   function select(d, r) {
-    const list = Array.isArray(r) ? r : (Y.mcStore?.(d)?.list || []).filter(g =>
+    const many = Array.isArray(r), list = many ? r : (Y.mcStore?.(d)?.list || []).filter(g =>
       (g.season || g.sea || Y.seasonOfDate?.(g.date)) === (r?.season || d.season));
-    const club = clean(Array.isArray(r) ? d.club : r?.club || d.club);
+    const club = clean(many ? d.club : r?.club || d.club);
     const games = new Map();
     for (const g of list) {
       if (!g?.date || !g.home || !g.away || g.live && !g.done || !visible(d, String(g.date))) continue;
@@ -202,8 +203,8 @@
     return games;
   }
   const rangeOf = (ck, games) => {
-    const dates = Array.from(games.keys()).sort();
-    return IDBKeyRange.bound([ck,dates[0]], [ck,dates[dates.length-1]]);
+    const dates = [...games.keys()].sort();
+    return IDBKeyRange.bound([ck,dates[0]], [ck,dates.at(-1)]);
   };
   function read(ck, games) {
     return transaction('readonly', (raw, summary) => {
@@ -282,7 +283,8 @@
       const ck = career(d), season = kind === 'season', mk = season ? '' : key(r);
       const games = season ? select(d,r) : new Map([[mk,r]]);
       if (!games.size || !season && !visible(d,mk)) return;
-      if (!season) watch[kind] = {ck,mk,r,el};
+      // Drop closed panels between clips.
+      if (!season) { Object.assign(token,{ck,mk,r,kind}); watch[kind]=new WeakRef(el); }
       const loaded = await read(ck,games);
       if (!open()) return;
       const sums = new Map(), raw = new Map(loaded.scenes.map(x => [x.mk,x]));

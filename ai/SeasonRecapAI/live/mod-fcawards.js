@@ -198,7 +198,7 @@
     if (!m.z && redraw && !m.wait) { m.wait=true; m.pending.then(v=>{if (v && memo===m) redraw();}); }
     return panel(d,m.z,hasWords);
   }
-  // SeasonComplete covers cups and play-offs. The dated final review gate opens later.
+  // SeasonComplete includes play-offs and cups, before dated review.
   function ready(d,room) {
     if (Y.isHelper || !d?.seasonComplete || !d.club || !d.season || d.archive || d._rvArchived || d.status?.remaining>0 ||
         !room?.over || room.rep || room.waitPk || room.lost || !room.snap || Y.state?.offline || Y.state?.fails>0) return false;
@@ -230,7 +230,7 @@
     }
     if (fits(d,saved)) start(saved); else build(d).pending.then(start);
   }
-  // Called by the room's existing pump. Commit the cursor before each announcement.
+  // Room pump. Commit before each line.
   function advance(now) {
     const s=show, z=s?.z;
     if (!z || now<z.at || s.next>now) return;
@@ -250,5 +250,6 @@
       s.send(html);
     } catch (err) { s.z=null;Y.diag('fcawards',err); }
   }
-  Y.mods.fcawards={tick,advance,running,banner,panel,recap,html:recap,hydrate,collect,_:{games,choose,ready,key,deficit}};
+  function leave(r){if(show?.room===r)show=null;}
+  Y.mods.fcawards={tick,advance,running,leave,banner,panel,recap,html:recap,hydrate,collect,_:{games,choose,ready,key,deficit}};
 })(window.YG);

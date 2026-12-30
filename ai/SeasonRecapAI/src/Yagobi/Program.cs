@@ -1205,6 +1205,21 @@ namespace Yagobi
             int w = wa.Width * 4 / 5, h = wa.Height * 4 / 5;
             return new Rectangle(wa.Left + (wa.Width - w) / 2, wa.Top + (wa.Height - h) / 2, w, h);
         }
+        // WebView can report visible even when the game completely obscures it.
+        // Reuse the existing window check; never suspend the page or its chat lease.
+        private bool _behindGame;
+        private void BehindGame(bool value)
+        {
+            if (value == _behindGame) return;
+            try
+            {
+                if (_web?.CoreWebView2 == null || !_onDashboard || _mini) return;
+                _web.CoreWebView2.ExecuteScriptAsync(value ? "window.yCovered?.(true)" : "window.yCovered?.(false)");
+                _behindGame = value;
+            }
+            catch (Exception) { }
+        }
+
         private void CoverTick()
         {
             // A maximised window is kept inside the work area by Windows (SetWindowPos on it is undone), so the maximised
@@ -1213,7 +1228,7 @@ namespace Yagobi
             {
                 if (_mini || !Visible) return;
                 var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
-                bool fmFull = false;
+                bool fmFull = false, obscured = WindowState == FormWindowState.Minimized;
                 var fm = FmWindow();
                 // max-fit-v2 (#244, PC: FM 창 모드 still covered): a windowed FM sized to the monitor has a window rect (title bar
                 // and frame included) that reaches past the monitor. Full screen = no title bar and FM's picture (client area)
@@ -1222,8 +1237,12 @@ namespace Yagobi
                 {
                     var tl = new Point(fc.Left, fc.Top); ClientToScreen(fm, ref tl);
                     bool caption = (GetWindowLong(fm, -16) & 0x00C00000) == 0x00C00000;   // GWL_STYLE, WS_CAPTION
-                    fmFull = !caption && new Rectangle(tl.X, tl.Y, fc.Right - fc.Left, fc.Bottom - fc.Top).Contains(b);
+                    var picture = new Rectangle(tl.X, tl.Y, fc.Right - fc.Left, fc.Bottom - fc.Top);
+                    fmFull = !caption && picture.Contains(b);
+                    if (!obscured && GetForegroundWindow() == fm && !TopMost)
+                        obscured = picture.Contains(_web.RectangleToScreen(_web.ClientRectangle));
                 }
+                BehindGame(obscured);
                 if (!_covered)
                 {
                     if (WindowState != FormWindowState.Maximized) { if (_coverTries >= 99 && WindowState == FormWindowState.Normal) _wasNormal = true; return; }
@@ -1378,7 +1397,7 @@ namespace Yagobi
             ResizeEnd += (s, e) => YLog.Write("[창] 위치 끝 " + Left + "," + Top + " " + Width + "x" + Height);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
-            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (!StallLab.Has("nofocus") && _web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); }   /* stall-ab-v1 */ catch (Exception) { } };
+            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); BehindGame(false); try { if (!StallLab.Has("nofocus") && _web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); }   /* stall-ab-v1 */ catch (Exception) { } };
             Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
@@ -1751,6 +1770,7 @@ namespace Yagobi
             };
             core.NavigationCompleted += (s, e) =>
             {
+                _behindGame = false; // A new page starts visible.
                 // The waiting screen is up: show what is known about updates, and look once.
                 if (_offline) { if (e.IsSuccess) PushAuto(); return; }   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen; settings › 자동 업데이트 switch still gets its state
                 if (!_onDashboard) { PushUpdate(); PushNews(); PushOffline(); CheckUpdate(false); return; }

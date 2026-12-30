@@ -36,7 +36,7 @@
         const v=(q.x-p.x)**2+(q.y-p.y)**2;
         if(v<dist){dist=v;p.mark=q;}
       }
-      p.m=Math.sqrt(dist);p.name=s.names?.[p.no]||(p.no===s.no?s.name:'')||'';
+      p.m=sqrt(dist);p.name=s.names?.[p.no]||(p.no===s.no?s.name:'')||'';
       if(!free||p.m>free.m)free=p;
     }
     if(!free)return null;
@@ -195,9 +195,11 @@
     const list=scenes.map(scene).filter(Boolean), S=summary(scenes);
     if(!S.n)return;
     const k=compare(S);
-    let i=list.reduce((a,x,j)=>x.free.m>list[a].free.m?j:a,0);
-    // All scenes count in the numbers. The strip keeps the twenty with the freest man, in match order.
-    const shown=list.map((x,j)=>j).sort((a,b)=>list[b].free.m-list[a].free.m).slice(0,20).sort((a,b)=>a-b);
+    // Count all. Keep positions only for the 20 clickable scenes, in match order.
+    const shown=[...list.keys()].sort((a,b)=>list[b].free.m-list[a].free.m);
+    let i=shown[0];
+    for(const j of shown.splice(20))list[j]=null;
+    shown.sort((a,b)=>a-b);
     el.innerHTML='<section class="sp8"><style>'+css+'</style>'+badge(S.n)+'<div class="spz-title">'+k.text+'</div>'+
       '<div class="spz-grid" aria-live="polite">'+detail(list[i],S,k)+'</div>'+
       '<div class="spz-box" style="margin-top:14px"><div class="spz-head"><strong>공격 '+S.n+'장면</strong><span class="spz-sub">'+(list.length>20?'많이 비어 있던 20장면이에요. ':'')+'누르면 그 장면이 크게 보여요</span></div><div class="spz-strip">'+
