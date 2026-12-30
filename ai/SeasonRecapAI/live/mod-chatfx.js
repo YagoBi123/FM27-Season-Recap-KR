@@ -47,7 +47,7 @@
   }
   // once per second with the chat window's own tick
   function sync(fe, on) {
-    var box = fe && fe.querySelector('.ov-fan:not(.ovf-chip):not(.ov-fan-sample)'); if (!on || !box || !Y.loadJson) return; var c = Y.loadJson('yagobi.fanchat', null) || {}, F = Y.loadJson('yagobi.fcfeed', null), plain = !document.documentElement.classList.contains('ovl-c'); if (!F) return; css();
+    var box = fe && fe.querySelector('.ov-fan:not(.ovf-chip):not(.ov-fan-sample)'); if (!on || !box || !Y.loadJson) return; var c = Y.loadJson('yagobi.fanchat', null) || {}, F = (Y.state || {}).fcF || Y.loadJson('yagobi.fcfeed', null) /* the copy the chat was just drawn from */, plain = !document.documentElement.classList.contains('ovl-c'); if (!F) return; css();
     var st = stand(box, plain && c.stand !== false), q = calm() || c.fx === false, em = box.querySelectorAll('.ovf-rl .fc-ep');
     if (em.length) { if (Y.fcEmo) Y.fcEmo.css([].map.call(em, function (e) { return e.getAttribute('data-e'); })); else if (Y.loadMod) Y.loadMod('fcemo'); }
     if (EMO && Y.fcEmo) [].forEach.call(em, function (e) { if (EMO.has(e)) return; EMO.add(e); if (!q && e.animate && Y.fcEmo) { Y.fcEmo.play(e); e.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); } });

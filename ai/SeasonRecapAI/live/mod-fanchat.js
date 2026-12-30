@@ -898,6 +898,7 @@
     amt: function (big) { return Math.max(1000, Math.round((big ? rnd([10000, 20000]) : rnd([3000, 5000, 10000])) * econScale() / 1000) * 1000); },
     donOn: function () { return !!cfg().don && tickMode(); },
     chip: function (o) { if (!C || !tickMode()) return 0; if (o.mission) return tickAdd(o,null); var now = Date.now(), it = { id: C.mid = (C.mid || 0) + 1, at: now, until: now + o.ms, nick: o.nick, sub: o.sub, wait: o.wait, text: '' }; tickReset([it].concat(C.tick || []), C.tkOpen); tickRefresh(); return it.id; },
+    chipMission: function (id, ms, mission) { var it = C && C.tick && C.tick.find(function (x) { return x.id === id && x.mission; }); if (!it) return 0; it.mission = mission; it.until = Date.now() + ms; C.tick = C.tick.slice(); C.tkStrip = null; tickSelect(C.tkOpen); [].forEach.call(document.querySelectorAll('[data-fc] .fc-alw'), tickPaint); feed(); return id; },
     unchip: function (id) { if (!C || !C.tick || !id) return; C.tick.forEach(function (x) { if (x.id === id) x.until = 0; }); tickReset(C.tick, C.tkOpen); tickRefresh(); },
     join: function (d, ms) { setTimeout(function () { if (C && !C.over) pxGo('join', C.snap, d); }, ms || 0); },
     joinHit: function (g) { pxGo('joinHit', g); } }; return SYS_API; }

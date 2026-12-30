@@ -446,13 +446,24 @@
     const words=L.find(x=>x[1]==='fcwords'), detail=words&&panel(words);
     return L.map(x=>[x[1],x===words?detail:panel(x,!!detail)]);
   }
+  // As wide as the boxes above it, whatever the look's own size and margins are, with letters that grow along.
+  function rvAlign(box){
+    const page=box.previousElementSibling,ref=page?.querySelector(':scope>.kgrid')||page;if(!ref||!window.ResizeObserver)return;
+    const set=()=>{
+      if(!box.isConnected){watch.disconnect();return;}
+      const c=getComputedStyle(ref),r=ref.getBoundingClientRect(),k=ref.offsetWidth?r.width/ref.offsetWidth:1;
+      const w=(ref.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight))*k;if(!(w>320))return;
+      const z=Math.min(1.3,Math.max(1,w/1000));box.style.zoom=z.toFixed(3);box.style.width=(w/z).toFixed(1)+'px';
+    };
+    const watch=new ResizeObserver(set);watch.observe(ref);set();
+  }
   function rvExtras(v,S,page){
     const L=rvExtraList.filter(x=>x[0]===page);
     if(!L.length||state.rvShot||matchOnNow()||!S||!window.YG.reviewFinal(S))return;
     const at=v.querySelector('.scn-fold')||v.querySelector(':scope > footer, :scope > .da-foot');
     if(!at)return;
-    const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1400px,calc(100% - 40px));zoom:max(1,var(--z,1));margin:20px auto;text-align:left';at.before(box);
-    if(v.classList.contains('da-focus'))box.style.width='100%';
+    const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1400px,calc(100% - 40px));margin:20px auto;text-align:left';at.before(box);
+    if(v.classList.contains('da-focus'))box.style.width='100%';else rvAlign(box);
     const M=window.YG.mods,draw=()=>{if(!box.isConnected||matchOnNow())return;
       box.innerHTML=rvExtraPanels(S,page,draw).map(x=>x[1]).join('');
       box.hidden=!box.innerHTML;rvDress(box.children,rvLookNow());};

@@ -17,6 +17,11 @@ const cs=fs.readFileSync(path.join(L,'../src/Yagobi/Overlay.cs'),'utf8');ok(/__o
 new Function('window','document','localStorage',src('mod-chatsay.js'))(win,doc,{getItem(){return null},setItem(){}});
 const now=Date.now(),J={id:'m',m:'pick',at:now,until:now+9e4,d:{r:[['a','하나'],['b','둘'],['c','셋']]}},H=w=>(Y.mods.chatsay._html({id:'m',at:now,left:5,b:[]},w,now,J).match(/j:p:/g)||[]).length;
 ok(H(500)===2&&H(700)===3,'고를 팬 말은 읽히게 둘, 아주 넓으면 셋');
+// test build 3: weight and look
+{const q=src('mod-fcmission.js');ok(/Math\.floor\(x\.p\/5\)\*5/.test(q)&&/chipMission\?\.\(x\.cid/.test(q)&&/k==='p'\|\|k==='shown'\?undefined:v/.test(q),'후원 미션의 진행만 바뀔 땐 채팅을 다시 저장하지 않아요');
+ok(/chipMission: function/.test(src('mod-fanchat.js'))&&/state\.fcF = loadJson\('yagobi\.fcfeed'/.test(src('app.js'))&&/\.fcF \|\| Y\.loadJson/.test(src('mod-chatfx.js')),'채팅 창은 채팅을 한 번만 읽어요');
+ok(/toDataURL\('image\/webp'/.test(src('mod-fcemo.js')),'이모티콘은 한 번만 그려 둬요');
+ok(/scenes\[j\]\.min===scenes\[i\]\.min&&scenes\[j\]\.side===scenes\[i\]\.side/.test(src('mod-spacemap.js')),'같은 분, 같은 편의 장면은 하나로 묶어요');}
 (async()=>{const box=(k,...b)=>{const d=Buffer.concat(b),h=Buffer.alloc(8);h.writeUInt32BE(d.length+8);h.write(k,4);return Buffer.concat([h,d]);},hd=(n,sc,at)=>{const b=Buffer.alloc(n);if(sc)b.writeUInt32BE(sc,at);return b;};
 const film=Buffer.concat([box('ftyp',hd(8)),box('moov',box('mvhd',hd(100,1000,12)),box('trak',box('tkhd',hd(84)),box('mdia',box('mdhd',hd(24,30000,12))))),box('moof',hd(40)),box('mdat',hd(70000))]);
 const st=Y.mods.seasonreel._.stamp,o=await st(new Blob([film],{type:'video/mp4'}),53),b=Buffer.from(await o.arrayBuffer()),at=(k,n)=>b.readUInt32BE(b.indexOf(k)+4+n);

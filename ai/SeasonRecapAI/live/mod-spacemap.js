@@ -59,7 +59,27 @@
     cache.set(s,item);
     return item;
   }
+  // One attack often comes in several pieces (a second ball, a cut in the picture). The same side in the
+  // same minute is one scene: the one with the freest man, with every piece's share of the ball.
+  const joined=new WeakMap();
+  function attacks(scenes){
+    const out=[];
+    for(let i=0;i<scenes.length;){
+      let j=i+1;while(j<scenes.length&&scenes[j].min===scenes[i].min&&scenes[j].side===scenes[i].side)j++;
+      const g=scenes.slice(i,j).filter(scene);i=j;
+      if(g.length<2){out.push(...g);continue;}
+      let one=joined.get(g.at(-1));
+      if(!one||one.parts!==g.length){
+        const best=g.reduce((a,b)=>scene(b).free.m>scene(a).free.m?b:a);
+        one={...best,parts:g.length,lanes:best.lanes.map((_,k)=>g.reduce((n,s)=>n+s.lanes[k],0))};
+        joined.set(g.at(-1),one);
+      }
+      out.push(one);
+    }
+    return out;
+  }
   function summary(scenes){
+    scenes=attacks(scenes);
     const sum=new Float64Array(size),open=five(),ball=five(),players=new Map();
     let n=0;
     for(const s of scenes){
@@ -171,6 +191,7 @@
       '</div><div class="spz-sub">'+summary.n+'장면의 열린 넓이와 공격 중 공의 위치를 비교했어요.</div></div></div>';
   }
   function match(scenes,el){
+    scenes=attacks(scenes);
     const list=scenes.map(scene).filter(Boolean), S=summary(scenes);
     if(!S.n)return;
     const k=compare(S);
@@ -192,6 +213,7 @@
     };
   }
   function half(scenes,el){
+    scenes=attacks(scenes);
     const S=summary(scenes);if(S.n<4)return;
     const list=scenes.map(scene).filter(Boolean),q=list.at(-1),p=q.free, k=compare(S);
     const side=Math.min(4,Math.floor(p.y*5/68));
