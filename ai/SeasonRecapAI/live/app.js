@@ -11,6 +11,8 @@
     try {
       var saved = localStorage.getItem(installKey7);
       if (saved == null) {
+        // Only once. Older installs, including install7=new, keep their play default.
+        if (clean && !localStorage.getItem('yagobi.fanchat')) localStorage.setItem('yagobi.fanchat','{"play":false}');
         localStorage.setItem(installKey7, clean ? 'new' : 'old');
         saved = localStorage.getItem(installKey7);
       }

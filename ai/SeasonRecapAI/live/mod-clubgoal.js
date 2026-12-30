@@ -82,8 +82,9 @@
     if(!near || near.left>3)return;
     const fan=pickChatter('crowd');
     if(!fan)return;
-    P.cgSaid=1;
-    C.q.push({at:Date.now()+1600,who:fan,tpl:rnd(['이제 '+near.left+'골이면 구단 '+near.target+'호네',near.target+'호까지 '+near.left+'골 남았다','벌써 '+near.n+'호야? '+near.target+'호 누가 넣을까']),x:{},sit:'idle',st:1});
+    const rid=P.fanGoals?.['us'+us]?.rid;
+    P.cgSaid=rid||1;
+    C.q.push({at:Date.now()+(rid?5400:1600),rid,cg:us,keep:1,ev:1,who:fan,tpl:rnd(['이제 '+near.left+'골이면 구단 '+near.target+'호네',near.target+'호까지 '+near.left+'골 남았다','벌써 '+near.n+'호야? '+near.target+'호 누가 넣을까']),x:{},sit:'idle',st:1});
   }
   let last;
   function sync(d,m,store) {
