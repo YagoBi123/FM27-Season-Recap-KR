@@ -57,7 +57,8 @@ withCase(live,async({context,url,ctl})=>{
     const flags=()=>panel.evaluate(el=>[...el.querySelectorAll('details')].map(x=>x.open));
     assert.deepEqual(await flags(),[true,false,false,false,false]);
     const keys=await panel.evaluate(el=>new Set(Array.from(el.querySelectorAll('[data-fcset]'),x=>x.dataset.fcset)).size);
-    console.log('keys',keys);assert.equal(keys,31);
+    console.log('keys',keys);   // 31 and the emoticon switch
+    assert.equal(keys,32);
     const heads=panel.locator('summary');
     for(let i=1;i<=4;i++)await heads.nth(i).click();
     await p.waitForTimeout(160);
