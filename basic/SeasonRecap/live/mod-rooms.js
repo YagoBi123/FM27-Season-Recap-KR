@@ -52,7 +52,7 @@
   function icon(k) { return '<svg class="v6ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[k] || '') + '</svg>'; }
   // 경기 중 접기 설정은 경기 종료 시 해제.
   var LF = { k: '', v: null };
-  function liveKey() { try { var m = S.data && S.data.liveMatch && S.data.liveMatch.match; return m && m.live && !m.done ? (m.home || '') + '|' + (m.away || '') + '|' + (m.date || '') : ''; } catch (e) { return ''; } }
+  function liveKey() { try { var m = S.data?.liveMatch?.match; return m && m.live && !m.done ? (m.home || '') + '|' + (m.away || '') + '|' + (m.date || '') : ''; } catch (e) { return ''; } }
   function saved() { try { return localStorage.getItem('yagobi.v6.side') === 'mini'; } catch (e) { return false; } }
   function folded() { var k = liveKey(); if (!k) return saved(); if (LF.k !== k) { LF.k = k; LF.v = null; } return LF.v == null ? true : LF.v; }
   function setFold(v) { var k = liveKey(); if (k) { LF.k = k; LF.v = v; } else { try { localStorage.setItem('yagobi.v6.side', v ? 'mini' : ''); } catch (e) { } } }
@@ -88,7 +88,7 @@
   function label(t) { if (t[0].indexOf('@') > 0) return t[1]; var b = old(t[0]), sp = b && b.querySelector('span'), on0 = b && b.getAttribute('data-oname'); return sp && on0 && sp.textContent.trim() && sp.textContent.trim() !== on0 ? sp.textContent.trim() : t[1]; }
   function pinsHtml() {
     var p = []; try { p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]') || []; } catch (e) { }
-    var h = p.map(norm).filter(function (v, i, a) { return has(v) && !hidden(v) && a.indexOf(v) === i; }).map(function (v) { var r = roomOf(v), t = r && flat(r).filter(function (x) { return x[0] === v; })[0]; return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
+    var h = p.map(norm).filter(function (v, i, a) { return has(v) && !hidden(v) && a.indexOf(v) === i; }).map(function (v) { var r = roomOf(v), t = r && flat(r).find(x => x[0] === v); return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
     return h ? '<p class="v6pins-h">★ 고정</p>' + h : '';
   }
   // the tab on show now, in navGo form
@@ -106,7 +106,7 @@
   function wikiOn() { try { return localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { return false; } }
   function roomOf(key) {
     if (key === 'scout@cmp' && S.v6rm === 'buy') key = 'scout';
-    key = norm(key); var v = String(key).split('@')[0], hs = ROOMS.filter(function (r) { return flat(r).some(function (t) { return t[0] === key; }); }), hit = hs.filter(function (r) { return r.k === S.v6rm; })[0] || hs[0] || null;   // cmp-up-v1: a tab in two rooms stays in the room it was opened from
+    key = norm(key); var v = String(key).split('@')[0], hs = ROOMS.filter(function (r) { return flat(r).some(function (t) { return t[0] === key; }); }), hit = hs.find(r => r.k === S.v6rm) || hs[0] || null;   // cmp-up-v1: a tab in two rooms stays in the room it was opened from
     if (!hit) ROOMS.forEach(function (r) { if (!hit && flat(r).some(function (t) { return t[0].split('@')[0] === v; })) hit = r; });
     return hit;
   }
@@ -321,7 +321,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var isGem = on() && ownUi();
     Object.keys(Y.mods || {}).forEach(function (k) { if (/^claude-(white|note|epl|isle|fcut|nova|liga|bund|seri|roar|road|cups|term|docu)$/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
     if (!isGem || !room) return;
-    var api = Y.mods && Y.mods[uid];
+    var api = Y.mods?.[uid];
     if (api && api.paint) { api.paint(ROOMS, room, key, live); return; }
     if (Y.loadMod && Date.now() - (ownLoadAt[uid] || 0) > 30000) { ownLoadAt[uid] = Date.now(); Y.loadMod(uid, function () { draw(); try { window.dispatchEvent(new Event('yagobi:ownready')); } catch (e) { } }); }
   }
@@ -375,7 +375,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   }
   function clubTint(want) {
     var root = document.documentElement, st = root.style, theme = root.getAttribute('data-theme') || 'dark';
-    var col = ''; try { col = (S.data && S.data.color) || ''; } catch (e) { }
+    var col = ''; try { col = S.data?.color || ''; } catch (e) { }
     var rgb = want && !ownUi() && clubTintOn() ? clubTintColor(col, theme) : '', k = rgb + '|' + theme;
     if (CT.k === k) return; CT.k = k;
     document.body.classList.toggle('v6club', !!rgb);
@@ -398,8 +398,8 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
     var key = curKey(), r = roomOf(key), live = false; if (r) S.v6rm = r.k;
     sheet('v6-bcast', !!r && !ownUi());
-    try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
-    [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
+    try { var lm = S.data?.liveMatch?.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
+    document.querySelectorAll('#v6rooms .sub').forEach(function (b) {
       var k = b.getAttribute('data-v6room'); b.classList.toggle('on', !!r && r.k === k); if (k === 'match') { b.classList.toggle('live', live && !(r && r.k === 'match')); b.classList.toggle('lv', live); }   // side-6-v1: LIVE chip replaces the old LIVE button
       if (k === 'play') b.classList.toggle('dim', live);
       var c = count(k), n = b.querySelector('.v6n');
@@ -482,7 +482,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   }
   // Sum legacy badges by room.
   function count(k) {
-    var R = ROOMS.filter(function (x) { return x.k === k; })[0], o = { n: 0, w: 0, t: '' }; if (!R) return o;
+    var R = ROOMS.find(x => x.k === k), o = { n: 0, w: 0, t: '' }; if (!R) return o;
     flat(R).forEach(function (t) {
       var v = t[0].split('@')[0], d = document.querySelector('#subs .sub[data-view="' + v + '"] .nv-new'); if (!d || t[0].indexOf('@') > 0) return;
       var x = parseInt(d.textContent, 10) || 1, w = /f0b23c/i.test(d.getAttribute('style') || '') || /rgb\(240, 178, 60\)/.test(d.style.background || '');
@@ -494,9 +494,9 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   var NF = { mo: null, t: 0 };
   function nfClick(e) {
     var bar = $('v6alerts');
-    if (e.target.closest && e.target.closest('[data-nfbell]')) { e.stopPropagation(); try { Y.qol.alarm('tasks'); } catch (er) { } return; }
-    var ib = e.target.closest && e.target.closest('[data-nfins]'); if (ib) { NF.insOpen = !NF.insOpen; if (bar) bar._h = ''; nfold(); return; }
-    var t = e.target.closest && e.target.closest('[data-nfi], [data-nfall]'); if (!t) return;
+    if (e.target.closest?.('[data-nfbell]')) { e.stopPropagation(); try { Y.qol.alarm('tasks'); } catch (er) { } return; }
+    var ib = e.target.closest?.('[data-nfins]'); if (ib) { NF.insOpen = !NF.insOpen; if (bar) bar._h = ''; nfold(); return; }
+    var t = e.target.closest?.('[data-nfi], [data-nfall]'); if (!t) return;
     if (t.hasAttribute('data-nfall')) { document.body.classList.toggle('nf-open'); NF.one = null; }
     else { var x = (NF.list || [])[+t.getAttribute('data-nfi')]; document.body.classList.remove('nf-open'); NF.one = NF.one === x ? null : x; }
     if (bar) bar._h = ''; nfold();
@@ -507,7 +507,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (v && S.view === 'now') {
       var stop = v.querySelector(':scope > .pk, :scope > .wh, :scope > .nb, :scope > .ih, :scope > .fcho, :scope > .nvh, :scope > .cph, :scope > .own-wait, :scope > .prs-wait, :scope > .h642, :scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .g61');
       for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box,.rr-bar,.yf') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
-      [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
+      v.querySelectorAll(':scope > .nf').forEach(function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
     }
     var INS = []; if (v && S.view === 'now') { try { INS = Y.insFacts ? Y.insFacts(S.data) || [] : []; } catch (e) { INS = []; } }
@@ -570,7 +570,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (!live && S.view === 'now') {
       try { var g = (d.next || [])[0], t0 = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate), t1 = g && Date.parse(g.date); if (g && t1 - t0 >= 0 && t1 - t0 <= 864e5) items.push('<button type="button" data-npopen="1">📰 내일 경기 신문 도착</button>'); } catch (e) { }
       // yc-quiet-v1: coins stay inside 클럽하우스 (its own badge), not on 홈
-      try { var tl = Y.mods && Y.mods.tale && Y.mods.tale.newsItems ? Y.mods.tale.newsItems(d) : []; (tl || []).slice(0, 2).forEach(function (x) { if (typeof x === 'string' && x) items.push(x); }); } catch (e) { } // 재미 2탄 마일스톤 (mod-tale)
+      try { var tl = Y.mods?.tale?.newsItems ? Y.mods.tale.newsItems(d) : []; (tl || []).slice(0, 2).forEach(function (x) { if (typeof x === 'string' && x) items.push(x); }); } catch (e) { } // 재미 2탄 마일스톤 (mod-tale)
       try { var tp = Y.tfPost ? Y.tfPost.items(d) : []; if (tp && tp.length) { lab = '📸 이적 확정 · 포스터'; items = tp.concat(items); } } catch (e) { }   // tf-post-v1: the day's moves lead the line (its label names them in the 알림 chip)
       try { var c = document.querySelector('#subs .sub[data-view="cards"] .nv-new'); if (c) items.push('<button type="button" data-v6tab="cards">🎴 새 카드<i>' + esc(c.textContent) + '</i></button>'); } catch (e) { }
     }
@@ -592,7 +592,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   function fmt() {
     var old = $('v6fmt'), c = on() && S.mode === 'live' && !(S.view === 'predict' && (document.querySelector('#view-predict .fsee,#view-predict .mod-wait') || Y.mods.prs && Y.mods.prs.on(S.data))) && !(S.view === 'squad' && S.sqTab !== 'list') && S.view !== 'matches' && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
     if (!c || !v || !d) { if (old) old.remove(); return; }
-    if (!(Y.mods && Y.mods.fmtab)) { if (!FML && Y.loadMod) { FML = 1; try { Y.loadMod('fmtab', function () { fmt(); }); } catch (e) { } } return; }
+    if (!Y.mods?.fmtab) { if (!FML && Y.loadMod) { FML = 1; try { Y.loadMod('fmtab', function () { fmt(); }); } catch (e) { } } return; }
     var op = fmtOpen(S.view); try { if (S.view === 'predict' && Y.prsSeason && Y.prsSeason(d) && localStorage.getItem('yagobi.v6.fmt.predict') == null) op = false; } catch (e) { }   // prs-v1: before the first league game the 0-point table folds under the season preview
     var sig = S.view + '|' + (d.version || '') + '|' + (d.gameDate || '') + '|' + op + '|' + document.body.classList.contains('yl') + '|' + (d.capaMode || 0) + '|' + (function () { try { return localStorage.getItem('yagobi.sq.capav') || 0; } catch (e) { return 0; } })();   // capa-scout-v1: CA/PA 칸 켜고 끄면 바로
     if (!old) { old = document.createElement('details'); old.id = 'v6fmt'; old.className = 'card v6fmt'; old.style.order = '-1'; } // 스쿼드처럼 order 로 줄 세우는 화면에서도 맨 위
@@ -600,7 +600,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       var h = ''; if (op) { try { h = Y.mods.fmtab.table(c[0], d, c[1]); } catch (e) { h = ''; } }
       if (op && !h) { old.remove(); old._sig = ''; return; }
       old.open = op; old.innerHTML = '<summary>' + esc(c[2]) + '<small>FM 순서 · 야고비 숫자 더함</small></summary><div class="v6fmt-b">' + h + '</div>'; old._sig = sig;
-      if (c[0] === 'fixtures') [].forEach.call(old.querySelectorAll('.fmt-rs, .fmt-h'), function (x) { if (x.classList.contains('fmt-rs') || /지난 결과/.test(x.textContent)) x.remove(); else if (/다가오는 경기/.test(x.textContent)) x.remove(); });
+      if (c[0] === 'fixtures') old.querySelectorAll('.fmt-rs, .fmt-h').forEach(function (x) { if (x.classList.contains('fmt-rs') || /지난 결과/.test(x.textContent)) x.remove(); else if (/다가오는 경기/.test(x.textContent)) x.remove(); });
     }
     var pr = $('v6fmtpair'); if (pr && pr.parentNode === v && old.parentNode === pr) old = pr;   // bud-side-v1: the pair moves as one
     var at = c[4] === 'end' ? null : ($('v6news') && $('v6news').parentNode === v ? $('v6news').nextSibling : v.firstChild);
@@ -618,15 +618,15 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (bu.parentNode !== pr) { if (!home || !v.contains(home)) { home = document.createElement('i'); home.id = 'v6buhome'; home.hidden = true; } bu.parentNode.insertBefore(home, bu); pr.appendChild(bu); }
   }
   document.addEventListener('click', function (e) {
-    var tr = e.target.closest && e.target.closest('#v6fmtpair #v6fmt tbody tr'); if (!tr) return; var nm = tr.querySelector('td.tm'); if (!nm || !(Y.mods && Y.mods.desk10 && Y.mods.desk10.budPick)) return;
-    [].forEach.call(document.querySelectorAll('#v6fmtpair #v6fmt tr.bp-on'), function (x) { x.classList.remove('bp-on'); }); tr.classList.add('bp-on'); Y.mods.desk10.budPick(nm.textContent.trim());
+    var tr = e.target.closest?.('#v6fmtpair #v6fmt tbody tr'); if (!tr) return; var nm = tr.querySelector('td.tm'); if (!nm || !(Y.mods && Y.mods.desk10 && Y.mods.desk10.budPick)) return;
+    document.querySelectorAll('#v6fmtpair #v6fmt tr.bp-on').forEach(function (x) { x.classList.remove('bp-on'); }); tr.classList.add('bp-on'); Y.mods.desk10.budPick(nm.textContent.trim());
   });
   // Add the layout row when settings opens.
   function setRow() {
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
     var r = $('v6layrow');
     if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '화면 모양 레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>화면 모양</b><small>Lite = FM처럼 표를 촘촘하게 보여 줘요</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div>'; g.insertBefore(r, (g.classList.contains('st-quick') ? g.children[2] : g.firstChild) || null); }
-    [].forEach.call(r.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
+    r.querySelectorAll('[data-v6lay]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
   }
   if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });
   // first time on: a 30-second note, once
@@ -695,10 +695,10 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       try { var gp = v.querySelector('.gm-pause'); if (gp && !gp.hidden) op.pause = (gp.firstChild && gp.firstChild.nodeType === 3 ? gp.firstChild.nodeValue : gp.textContent).replace(/[^\uAC00-\uD7A3\s]/g, '').trim() || '일시정지'; } catch (e) { }
       try { var fl = v.querySelector('.dk-srcl'), fr = v.querySelector('.dk-srcr'); if (fl && fl.innerHTML) op.fl = fl.innerHTML; if (fr && fr.innerHTML) op.fr = fr.innerHTML; } catch (e) { }   // mc-desk-v3: 점수판 양옆 = 경기 기록 · 교체 체크
       try { var gsm = v.querySelector('.gs-mc'); op.gs = gsm ? gsm.innerHTML : ''; } catch (e) { }   // gs-top-v1: the goal strip rides in the board's top row
-      try { var cb = v.querySelector('.mtc-sb .sbx-co .co-b'), cp = cb && cb.querySelector('p'), ct = cb && cb.querySelector('b small'), cc = cb && cb.querySelector('.co-cat'), cn = cb && cb.querySelector('.co-nx'); var cx = cp ? cp.textContent.trim().replace(/(^|\s)\p{Extended_Pictographic}\uFE0F?(?=[^\s\uFE0F\u200D])/gu, '$1') : '', cw = ct ? ct.textContent.trim() : ''; if (cc && cw && cc.textContent.indexOf(cw) >= 0) cw = ''; if (cx) op.co = [cw, cx, cc ? cc.textContent.trim() : '', cc ? (cc.getAttribute('data-tone') || '') : '', cn ? cn.textContent.trim() : '']; } catch (e) { }
+      try { var cb = v.querySelector('.mtc-sb .sbx-co .co-b'), cp = cb?.querySelector('p'), ct = cb?.querySelector('b small'), cc = cb?.querySelector('.co-cat'), cn = cb?.querySelector('.co-nx'); var cx = cp ? cp.textContent.trim().replace(/(^|\s)\p{Extended_Pictographic}\uFE0F?(?=[^\s\uFE0F\u200D])/gu, '$1') : '', cw = ct ? ct.textContent.trim() : ''; if (cc && cw && cc.textContent.indexOf(cw) >= 0) cw = ''; if (cx) op.co = [cw, cx, cc ? cc.textContent.trim() : '', cc ? (cc.getAttribute('data-tone') || '') : '', cn ? cn.textContent.trim() : '']; } catch (e) { }
     }
     try { Y.sbSlim.render(host, m, op); } catch (e) { }
-    try { if (op.co && op.co[1]) { var k0 = op.co[1].replace(/\s+/g, '').slice(0, 24); [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { if (k0 && (t.textContent || '').replace(/\s+/g, '').indexOf(k0) >= 0) t.remove(); }); } } catch (e) { }
+    try { if (op.co && op.co[1]) { var k0 = op.co[1].replace(/\s+/g, '').slice(0, 24); document.querySelectorAll('.co-toast').forEach(function (t) { if (k0 && (t.textContent || '').replace(/\s+/g, '').indexOf(k0) >= 0) t.remove(); }); } } catch (e) { }
   }
   let pending;
   function cancel() {
@@ -733,11 +733,11 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   }
   function enter(key) { if (key === '@report') { if (Y.reviewOpen) { Y.reviewOpen('home', 'live'); setTimeout(draw, 0); return; } var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key==='scout' && S.scTab==='cmp'?'scout@today':key); } catch (e) { draw(); } }
   function openRoom(k) {
-    var r = ROOMS.filter(function (x) { return x.k === k; })[0]; if (!r) return;
+    var r = ROOMS.find(x => x.k === k); if (!r) return;
     if (k === 'data') return go('insights');
     if (k === 'rec' && has('lobby') && !hidden('lobby')) { go('lobby'); return; }
     S.v6rm=k;
-    var last = norm(LAST[k]), first = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); })[0];
+    var last = norm(LAST[k]), first = flat(r).find(t => has(t[0]) && t[0] !== 'shop' && !hidden(t[0]));
     try { var dd = S.data || {}, sk = String(dd.career || dd.club || '') + '|' + String(dd.season || dd.gameDate || '').slice(0, 9); if (k === 'buy' && has('nsp') && dd.seasonComplete && (LAST.nspSeen || {})[sk] !== 1) { var NS0 = LAST.nspSeen && typeof LAST.nspSeen === 'object' ? LAST.nspSeen : {}; NS0[sk] = 1; var ks = Object.keys(NS0); if (ks.length > 40) delete NS0[ks[0]]; LAST.nspSeen = NS0; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } go('nsp'); return; } } catch (e) { }
     if (k === 'play' && (!last || last === 'story') &&
         !(S.data?.recent || []).some(g=>g && g.gf != null) && !S.data?.paper?.headline) {
@@ -801,7 +801,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       next.onclick = function () { Y.navGo(next._fixture === 'live' ? 'game' : 'matches'); };
       bar.insertBefore(next, $('liveDot'));
     }
-    var pan = $('v6morep'); if (pan) [].forEach.call(pan.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
+    var pan = $('v6morep'); if (pan) pan.querySelectorAll('[data-v6lay]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
     MORE.forEach(function (id) {
       var e = $(id); if (!e) return;
       if (o && pan && e.parentNode !== pan) { if (!PH[id]) { PH[id] = document.createComment('v6:' + id); e.parentNode.insertBefore(PH[id], e); } pan.appendChild(e); }
@@ -812,7 +812,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   function tg() {
     var b = $('v6tg');
     if (!b) {
-      var anchor = [$('wnBtn'), $('verPill'), $('v6more')].filter(function (x) { return x && x.parentNode && !x.closest('#v6morep'); })[0]; if (!anchor) return;   // tb-more-v1: never inside ⋯
+      var anchor = [$('wnBtn'), $('verPill'), $('v6more')].find(x => x && x.parentNode && !x.closest('#v6morep')); if (!anchor) return;   // tb-more-v1: never inside ⋯
       b = document.createElement('button'); b.type = 'button'; b.id = 'v6tg'; b.className = 'verpill';
       b.title = REL ? '예전 메뉴(왼쪽 긴 목록)로 돌아가요. 다시 누르면 방 7개로. 기록·설정은 그대로예요.' : '야고비 6 미리보기: 메뉴를 방 7개로 바꿔 봐요. 다시 누르면 지금 메뉴로 돌아가요. 기록·설정은 그대로예요.';
       anchor.parentNode.insertBefore(b, anchor.nextSibling);
@@ -825,7 +825,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   }
   document.addEventListener('toggle', function (e) { var t = e.target; if (!t || t.id !== 'v6fmt' || !FMT[S.view]) return; if (t.open === fmtOpen(S.view)) return; try { localStorage.setItem('yagobi.v6.fmt.' + S.view, t.open ? '1' : '0'); } catch (er) { } fmt(); }, true);
   document.addEventListener('click', function (e) {
-    var fd = e.target && e.target.closest && e.target.closest('[data-v6fold]'); if (fd) { setFold(!folded()); draw(); try { window.dispatchEvent(new Event('resize')); } catch (er) { } return; }
+    var fd = e.target && e.target.closest?.('[data-v6fold]'); if (fd) { setFold(!folded()); draw(); try { window.dispatchEvent(new Event('resize')); } catch (er) { } return; }
     var t = e.target.closest ? e.target : null; if (!t) return;
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
     if (mb && mp) { mp.hidden = !mp.hidden; mb.setAttribute('aria-expanded', String(!mp.hidden)); return; }
@@ -859,7 +859,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     }
     // In the book the existing numeric shortcuts address chapters, not rooms.
     if (S.mode === 'report' && /^[1-8]$/.test(e.key)) return;
-    var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
+    var r = ROOMS.find(x => x.key === e.key);
     if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }
     if (e.key === '[' || e.key === ']') { e.preventDefault(); e.stopImmediatePropagation(); step(e.key === ']' ? 1 : -1); }
@@ -869,52 +869,102 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   setInterval(function () { if (on() && !document.hidden) draw(); }, 4000);   /* cons-tick-v1: nothing to redraw while 야고비 is hidden/minimized */
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
-  ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
+  ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data?.liveMatch?.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
   // snug-v1 (jacob 12-26 '모든방 다 검수해' · names ending in '…'): text that does not fit its one line is first made a little smaller, then a
   // player goes by surname and a club by its short name, and only then may it take a second line. The full text stays in the tooltip.
   // Only what was just drawn is looked at, before it is painted; nothing runs on a timer.
   (function () {
     if (!window.MutationObserver || !window.WeakMap || !on()) return;
-    var W = new WeakMap(), K = { d: null, l: [] }, Q = [], q = 0, main = $('main') || document.querySelector('main');
+    var W = new WeakMap(), K = { d: null, l: [] }, Q = new Set(), q = 0, held = false;
+    const main = $('main') || document.querySelector('main'), roots = [main, $('drawer')].filter(Boolean);
+    const covered = () => document.querySelector('body > .celebrate.matchres');
     function names() {   // the players and clubs on screen, long names first
       var d = S.data || {}; if (K.d === d.squad && K.l.length) return K.l;
       var o = { 'UEFA Champions League': '챔피언스리그', 'UEFA Europa League': '유로파리그', 'UEFA Conference League': '컨퍼런스리그' }, cl = function (n) { n = Y.cleanName ? Y.cleanName(n || '') : String(n || ''); if (!n || o[n]) return; var w = n.split(' '); if (!/[가-힣]/.test(n) || w.length < 2) return; o[n] = /^맨체스터 유/.test(n) ? '맨유' : /^맨체스터 시/.test(n) ? '맨시티' : w[0].length >= 2 && !/^(FC|AS|AC|SC|CF|파리|레알|레드불)$/.test(w[0]) ? w[0] : ''; if (!o[n]) delete o[n]; };
-      (d.squad || []).forEach(function (p) { var n = Y.cleanName ? Y.cleanName(p && p.name || '') : p && p.name || '', w = n.split(' '); if (w.length > 1 && !/[가-힣]/.test(n)) o[n] = o[n[0] + '. ' + w[w.length - 1]] = w[w.length - 1]; });
-      (d.table || []).forEach(function (r) { cl(r && r.team); }); (d.next || []).concat(d.recent || []).forEach(function (g) { cl(g && g.opp); });
-      K.d = d.squad; K.l = Object.keys(o).sort(function (a, b) { return b.length - a.length; }).map(function (k) { return [k, o[k]]; }); return K.l;
+      for (const p of d.squad || []) {
+        const raw = p?.name || '', n = Y.cleanName ? Y.cleanName(raw) : raw, w = n.split(' ');
+        if (w.length > 1 && !/[가-힣]/.test(n)) o[n] = o[n[0] + '. ' + w.at(-1)] = w.at(-1);
+      }
+      for (const r of d.table || []) cl(r?.team);
+      for (const g of (d.next || []).concat(d.recent || [])) cl(g?.opp);
+      K.d = d.squad; K.l = Object.entries(o).sort((a,b) => b[0].length - a[0].length); return K.l;
     }
     function over(e) { return e.scrollWidth > e.clientWidth + 1; }
     function smaller(e, k, w) { var f = parseFloat(getComputedStyle(e).fontSize), r = e.clientWidth / e.scrollWidth, m = f < 13 || w ? 11 : 12, n = Math.floor(f * r * 10 - 1) / 10; if (r < k && (w || n < 14) || r < .5 || n < m) return false; e.style.setProperty('font-size', n + 'px', 'important'); return !over(e); }
+    function narrow(e, full) {
+      smaller(e, .6, 1) || over(e) && smaller(e, .6, 1);
+      if (!e.title) e.title = full;
+    }
     function fix(e) {
       var c = getComputedStyle(e); if (c.textOverflow !== 'ellipsis' || c.overflowX === 'visible' || !/nowrap|pre$/.test(c.whiteSpace)) return;
       var full = e.textContent.trim(); if (!full || full.length > 90 || W.get(e) === full) return;
       var f0 = e.style.fontSize; if (smaller(e, .86)) { W.set(e, full); return; }
-      var hit = 0, t, w = document.createTreeWalker(e, 4); while (t = w.nextNode()) { var s = t.data; names().forEach(function (n) { if (s.indexOf(n[0]) >= 0) { s = s.split(n[0]).join(n[1]); hit = 1; } }); if (s !== t.data) t.data = s; }
-      if (hit && !e.title && !(e.parentElement && e.parentElement.title)) e.title = full;
+      var hit = 0, t, w = document.createTreeWalker(e, 4); while (t = w.nextNode()) { var s = t.data; for (const [name,short] of names()) if (s.includes(name)) { s = s.split(name).join(short); hit = 1; } if (s !== t.data) t.data = s; }
+      if (hit && !e.title && !e.parentElement?.title) e.title = full;
       if (hit) e.style.fontSize = f0;   // the short name starts again at the full size
-      if (over(e) && !smaller(e, .8)) { e.style.fontSize = f0; if (!/[\s-]/.test(e.textContent.trim())) { smaller(e, .6, 1) || over(e) && smaller(e, .6, 1); if (!e.title) e.title = full; W.set(e, e.textContent.trim()); return; } var h = e.offsetHeight, p = e.parentElement; e.style.whiteSpace = 'normal'; e.style.wordBreak = 'keep-all'; e.style.overflowWrap = 'normal'; for (var i = 0, bad = e.offsetHeight > h * 2.4 || over(e) || !!p && (function (a, b) { return a.top < b.top - 1 || a.bottom > b.bottom + 1; })(e.getBoundingClientRect(), p.getBoundingClientRect()); p && i < 3 && !bad; i++, p = p.parentElement) if (p.scrollHeight > p.clientHeight + 2 && p.clientHeight && /hidden|clip/.test(getComputedStyle(p).overflowY)) bad = true; if (bad) { e.style.whiteSpace = ''; e.style.wordBreak = ''; smaller(e, .6, 1) || over(e) && smaller(e, .6, 1); if (!e.title) e.title = full; } }
+      if (over(e) && !smaller(e, .8)) { e.style.fontSize = f0; if (!/[\s-]/.test(e.textContent.trim())) { narrow(e, full); W.set(e, e.textContent.trim()); return; } var h = e.offsetHeight, p = e.parentElement; e.style.whiteSpace = 'normal'; e.style.wordBreak = 'keep-all'; e.style.overflowWrap = 'normal'; for (var i = 0, bad = e.offsetHeight > h * 2.4 || over(e) || !!p && (function (a, b) { return a.top < b.top - 1 || a.bottom > b.bottom + 1; })(e.getBoundingClientRect(), p.getBoundingClientRect()); p && i < 3 && !bad; i++, p = p.parentElement) if (p.scrollHeight > p.clientHeight + 2 && p.clientHeight && /hidden|clip/.test(getComputedStyle(p).overflowY)) bad = true; if (bad) { e.style.whiteSpace = ''; e.style.wordBreak = ''; narrow(e, full); } }
       W.set(e, e.textContent.trim());
     }
     function run() {
-      q = 0; var L = Q; Q = []; if (document.hidden) return;
+      q = 0; const L = Q; Q = new Set(); if (document.hidden) return;
       // Only the room on screen: the others stay in the page, and to go through all of them cost 0.2 s at every change of room.
-      if (main && L.indexOf(main) >= 0) L = L.filter(function (r) { return !main.contains(r); }).concat([].filter.call(main.children, function (x) { return !x.classList.contains('view') || x.classList.contains('on'); }));
-      var top = new Set(L); L = L.filter(function (r) { for (var p = r.parentElement; p; p = p.parentElement) if (top.has(p)) return false; return r.isConnected; });
+      // Wait for removal (including the fade). Keep one dirty bit, never the room's old subtree.
+      const wait = covered();
+      if (main && (wait || L.has(main))) {
+        for (const r of L) if (main.contains(r)) { L.delete(r); held = !!wait; }
+        if (!wait) for (const x of main.children) if (!x.matches('.view:not(.on)')) L.add(x);
+      }
       var cut = [], T = [], moves = [];   // first everything is read, then written: one layout, not one per name
-      L.forEach(function (r) {
-        if (!r.offsetWidth) return; if (over(r)) cut.push(r);
-        for (var a = r.getElementsByTagName('*'), k = 0, n = a.length; k < n; k++) { var x = a[k], w; if (x.firstChild && x.childElementCount < 4 && (w = x.clientWidth) && x.scrollWidth > w + 1) cut.push(x); }
-        T.push.apply(T, r.querySelectorAll('svg text.nm,svg.in-svg text'));
+      L.forEach(r => {
+        if (!r.isConnected) return;
+        for (let p = r.parentElement; p; p = p.parentElement) if (L.has(p)) return;
+        if (!r.offsetWidth) return;
+        if (over(r)) cut.push(r);
+        for (let a = r.getElementsByTagName('*'), k = 0, n = a.length; k < n; k++) {
+          const x = a[k]; let w;
+          if (x.firstChild && x.childElementCount < 4 && (w = x.clientWidth) && x.scrollWidth > w + 1) cut.push(x);
+        }
+        T.push(...r.querySelectorAll('svg text.nm,svg.in-svg text'));
       });
       T.forEach(function (t) { try { var vb = t.ownerSVGElement.viewBox.baseVal, bb = t.getBBox(), dx = vb && vb.width ? Math.min(0, vb.x + vb.width - 1 - bb.x - bb.width) || Math.max(0, vb.x + 1 - bb.x) : 0; if (Math.abs(dx) > 1 && bb.width < vb.width && !t.getAttribute('transform')) moves.push([t, dx]); } catch (x) { } });
-      cut.forEach(fix); moves.forEach(function (m) { m[0].setAttribute('transform', 'translate(' + m[1].toFixed(1) + ' 0)'); });   // a chart label stays inside its chart
+      cut.forEach(fix); for (const [t,dx] of moves) t.setAttribute('transform', 'translate(' + dx.toFixed(1) + ' 0)');   // a chart label stays inside its chart
       M.takeRecords();
     }
-    function ask(r) { if (Q.indexOf(r) < 0) Q.push(r); if (!q) q = requestAnimationFrame(run); }
-    var M = new MutationObserver(function (m) { m.forEach(function (x) { if (x.target !== document.body) ask(x.target); else [].forEach.call(x.addedNodes, function (n) { if (n.nodeType === 1 && n.id !== 'toasts') { ask(n); setTimeout(function () { ask(n); }, 700); } }); }); });
-    M.observe(document.body, { childList: true }); [main, $('drawer')].forEach(function (x) { if (x) { M.observe(x, { childList: true, subtree: true }); ask(x); } });
-    var rz = 0; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { W = new WeakMap(); [main, $('drawer')].forEach(function (x) { if (x) ask(x); }); }, 200); });
-    window.addEventListener('yagobi:view', function () { if (main) ask(main); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (main) ask(main); });
+    function ask(r) {
+      if (document.hidden || !r?.isConnected) return;
+      Q.add(r);
+      if (!q) q = requestAnimationFrame(run);
+    }
+    const room = () => ask(main), late = ref => ask(ref.deref());
+    const M = new MutationObserver(rows => {
+      if (document.hidden) return;
+      if (held && !covered()) room();
+      for (const x of rows) {
+        if (x.target !== document.body) ask(x.target);
+        else for (const n of x.addedNodes) if (n.nodeType === 1 && n.id !== 'toasts') {
+          ask(n);
+          setTimeout(late, 700, new WeakRef(n));
+        }
+      }
+    });
+    M.observe(document.body, { childList: true });
+    for (const x of roots) { M.observe(x, { childList:true, subtree:true }); ask(x); }
+    document.addEventListener('visibilitychange', () => {
+      Q.clear();
+      cancelAnimationFrame(q);
+      q = 0;
+      if (!document.hidden) {
+        roots.forEach(ask);
+        document.querySelectorAll('body > .celebrate').forEach(ask);
+      }
+    });
+    let rz;
+    window.addEventListener('resize', () => {
+      clearTimeout(rz);
+      rz = setTimeout(() => { W = new WeakMap(); roots.forEach(ask); }, 200);
+    });
+    window.addEventListener('yagobi:view', room);
+    document.fonts?.ready?.then(room);
   })();
   Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); fixture(d); }, draw: draw, open: openRoom, on: on, more: more, norm: norm, curKey: curKey, flat: flat };
   window.__v6no2d = on();

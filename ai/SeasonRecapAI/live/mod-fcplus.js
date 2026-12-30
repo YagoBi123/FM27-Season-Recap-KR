@@ -304,7 +304,7 @@
     poll: function (A, s) { return pollOpen(A, s, 'ht'); },
     mpoll: function (A, s) { return pollOpen(A, s, 'mgr'); }, mchant: function (A, s, p) { return p ? chant(A, s, 'pl', { cs: A.cs(), p: p }, 900) : false; },   // chat-play-v1
     big: function (A, s, d) { if (Math.random() < 0.5) { var p = topScorer(s, d); chant(A, s, p && Math.random() < 0.6 ? 'pl' : 'ch', { cs: A.cs(), p: p }, 2500); } },
-    goalUs: function (A, s, d) { pollResolve(A, s, 'us'); mtGoal(A, s, d, 'u'); if (Math.random() < 0.4) { var g = s.g || ''; chant(A, s, 'goal', { cs: A.cs(), g: g || A.cs() }, 14000); } },
+    goalUs: function (A, s, d) { pollResolve(A, s, 'us'); mtGoal(A, s, d, 'u'); if (Math.random() < 0.4) { var g = s.scorerOK && s.g || ''; chant(A, s, 'goal', { cs: A.cs(), g: g || A.cs() }, 14000); } },
     goalThem: function (A, s, d) { pollResolve(A, s, 'them'); mtGoal(A, s, d, 't'); },
     end: function (A, s, k) { pollResolve(A, s, 'end'); var e = E(A), o = e && e.mt; if (!o) return; var r = k === 'ftW' ? 'W' : k === 'ftL' ? 'L' : 'D', x = { o: A.os(), cs: A.cs(), n: o.mile };
       if (o.main) mtSay(A, o.main, r, x, 2, 20000); if (o.rev) mtSay(A, 'rev', r, x, 1, 27000); if (o.mile) mtSay(A, 'mile', r, x, 1, 31000); },

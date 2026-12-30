@@ -332,7 +332,7 @@ namespace SeasonReview
             // packed pictures already in the ring and the match detail already on the tick.
             public static class Space
             {
-                private const int Limit = 40;
+                private const int Limit = 96;
                 private static readonly object Sync = new object();
                 private static Scene[] Saved;
                 private static Scene _best;
@@ -340,7 +340,9 @@ namespace SeasonReview
                 private static string _before;
                 private static DateTime _at;
                 private static int _count, _stopped;
-                private static bool _rev, _failed;
+                private static bool _rev, _failed, _dead, _seenRev;
+                private static double _seenX, _seenY;
+                private static DateTime _seen;
                 public static volatile bool Enabled;
 
                 public struct Lanes
@@ -402,13 +404,21 @@ namespace SeasonReview
                 // was turned around or the order of the shirts changed in the replay.
                 private static bool Repeat(in Scene s, in Scene old)
                 {
-                    if (s.Side != old.Side || s.H != old.H || s.A != old.A || Math.Abs(s.Sec - old.Sec) > 6) return false;
+                    if (s.Side != old.Side) return false;
+                    int late = Math.Abs(s.Sec - old.Sec);
+                    // The score rises between a goal and its replay, so another score alone
+                    // does not make it another scene. After our goal the others kick off:
+                    // what the same side "attacks" with in the next half minute is the replay.
+                    int mine = s.Side == 'h' ? s.H - old.H : s.A - old.A, theirs = s.Side == 'h' ? s.A - old.A : s.H - old.H;
+                    if (theirs != 0 || mine < 0 || mine > 1 || late > 30) return false;
+                    if (mine == 1) return true;
+                    if (late > 6) return false;
                     string f = s.Frame, p = old.Frame;
                     bool flip = s.Right != old.Right;
                     double Delta(int i, int j) =>
                         Sq(X(f, i) - (flip ? Length - X(p, j) : X(p, j))) +
                         Sq(Y(f, i + 2) - (flip ? Width - Y(p, j + 2) : Y(p, j + 2)));
-                    if (Delta(0, 0) > 9) return false;
+                    if (Delta(0, 0) > 36) return false; // the replay is sampled at other moments: a fast ball moves 5 m between two pictures
                     int same = 0;
                     for (int i = 4; i + 7 <= f.Length; i += 7)
                         for (int j = 4; j + 7 <= p.Length; j += 7)
@@ -456,7 +466,14 @@ namespace SeasonReview
                         f.Length < 4 + 7 * 14 || f.Length > 4 + 7 * 22 || (f.Length - 4) % 7 != 0)
                     { Finish(); return; }
                     double x = X(f, 0), y = Y(f, 2);
-                    if (x <= 0 || x >= Length || y < 0 || y > Width)
+                    // After a goal the scorers run to a corner and stand deeper than the men who
+                    // let it in, which reads as an attack the other way. Nothing counts until the
+                    // picture is cut, or the ball is back on the centre spot.
+                    if (reverse != _seenRev || (now - _seen).TotalMilliseconds > 700 || now < _seen ||
+                        Sq(x - _seenX) + Sq(y - _seenY) > 256 || Sq(x - Length / 2) + Sq(y - Width / 2) < 1) _dead = false;
+                    _seen = now; _seenX = x; _seenY = y; _seenRev = reverse;
+                    if ((x <= 0 || x >= Length) && y > Width / 2 - 3.9 && y < Width / 2 + 3.9 || Huddle(f, x, y)) _dead = true;
+                    if (_dead || x <= 0 || x >= Length || y < 0 || y > Width)
                     { Finish(); return; }
                     int sec = LiveMatch.ClockSeconds(m.matchClock);
                     if (sec < 0 || _hs < 0 || _as < 0) { Finish(); return; }
@@ -492,6 +509,20 @@ namespace SeasonReview
                     // picture cannot become the representative of an attack.
                     _lanes.Count(right ? y : Width - y);
                     if (control > 0 && s.No > 0 && s.Distance2 > _best.Distance2) _best = s;
+                }
+
+                // Four men of one side together by a corner flag with the ball elsewhere: a celebration.
+                private static bool Huddle(string f, double bx, double by)
+                {
+                    Span<int> n = stackalloc int[144];
+                    n.Clear();
+                    for (int i = 4; i + 7 <= f.Length; i += 7)
+                    {
+                        double x = X(f, i + 3), y = Y(f, i + 5);
+                        bool far = x > Length - 9, high = y > Width - 13;
+                        if ((far || x < 9) && (high || y < 13) && Sq(bx - (far ? Length : 0)) + Sq(by - (high ? Width : 0)) > 400 && ++n[Digit(f[i]) * 4 + (far ? 2 : 0) + (high ? 1 : 0)] >= 4) return true;
+                    }
+                    return false;
                 }
 
                 private static int Keeper(List<LiveMatch.Man> men)

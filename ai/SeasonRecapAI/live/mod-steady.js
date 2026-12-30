@@ -12,35 +12,46 @@
   'use strict';
   var Y = window.YG; if (!Y || (Y.mods && Y.mods.steady)) return;
   Y.mods = Y.mods || {};
-  function live() { try { var m = Y.state.data.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
+  const match = () => Y.state?.data?.liveMatch?.match;
+  const live = m => m?.live && !m.done;
 
   // ── 1) 클릭 지킴이 ──
   var SH = [], WIN = 700, MIN = 6, blockUntil = 0, PO = null;
+  // A quiet layout can outlast the match. Keep the displacement, never a detached card.
+  function trim(now) {
+    while (SH.length && SH[0].t < now - WIN) SH.shift();
+  }
   function start() {
     if (PO || typeof PerformanceObserver !== 'function') return;
     try {
-      PO = new PerformanceObserver(function (l) {
-        if (!live()) return;
-        l.getEntries().forEach(function (e) { if (e.hadRecentInput || !e.sources || !e.sources.length) return; SH.push({ t: Date.now(), s: e.sources.map(function (x) { return { n: x.node, p: x.previousRect, c: x.currentRect }; }) }); });
-        var cut = Date.now() - WIN; while (SH.length && SH[0].t < cut) SH.shift();
+      PO = new PerformanceObserver(l => {
+        if (!live(match())) return;
+        const t = Date.now();
+        trim(t);
+        for (const e of l.getEntries()) if (!e.hadRecentInput) {
+          for (const {node, previousRect:p, currentRect:c} of e.sources || []) {
+            if (!node) continue;
+            const dx = (c.x || c.left || 0) - (p.x || p.left || 0);
+            const dy = (c.y || c.top || 0) - (p.y || p.top || 0);
+            if (Math.abs(dx) >= MIN || Math.abs(dy) >= MIN)
+              SH.push({t, n:new WeakRef(node), dx, dy});
+          }
+        }
       });
       PO.observe({ type: 'layout-shift', buffered: false });
     } catch (e) { PO = null; }
   }
   function moved(t, x, y) {
-    var cut = Date.now() - WIN, btn = t.closest && t.closest('button,a,[role="button"],[data-v6tab],[data-pid],label,input,select,summary');
-    if (!btn || !SH.length) return false;
-    var r = btn.getBoundingClientRect();
-    for (var i = SH.length - 1; i >= 0; i--) {
-      var h = SH[i]; if (h.t < cut) break;
-      for (var j = 0; j < h.s.length; j++) {
-        var s = h.s[j]; if (!s.n || !s.n.contains || !(s.n === btn || s.n.contains(btn))) continue;
-        var dx = (s.c.x || s.c.left || 0) - (s.p.x || s.p.left || 0), dy = (s.c.y || s.c.top || 0) - (s.p.y || s.p.top || 0);
-        if (Math.abs(dx) < MIN && Math.abs(dy) < MIN) continue;
-        // where the button was before the shift: the pointer was not on it then → it slid under the pointer
-        var px = r.left - dx, py = r.top - dy;
-        if (!(x >= px && x <= px + r.width && y >= py && y <= py + r.height)) return true;
-      }
+    trim(Date.now());
+    if (!SH.length) return false;
+    const btn = t.closest?.('button,a,[role="button"],[data-v6tab],[data-pid],label,input,select,summary');
+    if (!btn) return false;
+    const r = btn.getBoundingClientRect();
+    for (const {n,dx,dy} of SH) {
+      if (!n.deref()?.contains(btn)) continue;
+      // where the button was before the shift: the pointer was not on it then → it slid under the pointer
+      const px = r.left - dx, py = r.top - dy;
+      if (!(x >= px && x <= px + r.width && y >= py && y <= py + r.height)) return true;
     }
     return false;
   }
@@ -52,40 +63,54 @@
     clearTimeout(el._t); el._t = setTimeout(function () { el.style.opacity = '0'; }, 1600);
   }
   document.addEventListener('pointerdown', function (e) {
-    if (!PO || !live() || e.button !== 0 || !e.isTrusted) return;
+    if (!PO || !live(match()) || e.button !== 0 || !e.isTrusted) return;
     if (moved(e.target, e.clientX, e.clientY)) { blockUntil = Date.now() + 600; e.preventDefault(); e.stopImmediatePropagation(); tip(e.clientX, e.clientY); try { Y.diagNote && Y.diagNote('steady: click held after layout shift'); } catch (er) { } }
   }, true);
   ['mousedown', 'mouseup', 'click'].forEach(function (k) { document.addEventListener(k, function (e) { if (Date.now() < blockUntil && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); if (k === 'click') blockUntil = 0; } }, true); });
 
   // ── 2) 하프타임 팝업 예비 열기 ──
   var HL = 0;
-  function htKick() {
+  function report() {
+    const HT = Y.mods.halftime;
+    if (!HT && !HL && Y.loadMod) {
+      HL = 1;
+      const load = () => Y.loadMod('halftime');
+      if (Y.mods.subs) load();
+      else Y.loadMod('subs', load);   // ht-info-v5: mod-subs knows who is on the pitch now (subs, positions); its own buttons are off
+    }
+    return HT;
+  }
+  const off = k => localStorage.getItem('yagobi.' + k) === 'off';
+  function htKick(m) {
     try {
-      var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done) return;
-      if (!/Half.?Time/i.test(String(m.period || ''))) return;
-      if (localStorage.getItem('yagobi.ht.auto') === 'off' || localStorage.getItem('yagobi.pop.htpop') === 'off') return;   // ht-info-v4: no lab gate
-      var HT = Y.mods.halftime;
-      if (!HT) { if (!HL && Y.loadMod) { HL = 1; if (Y.mods.subs) Y.loadMod('halftime'); else Y.loadMod('subs', function () { Y.loadMod('halftime'); }); } /* ht-info-v5: mod-subs knows who is on the pitch now (subs, positions); its own buttons are off */ return; }
-      if (HT.tick) HT.tick();
+      if (!/Half.?Time/i.test(m.period) || off('ht.auto') || off('pop.htpop')) return;   // ht-info-v4: no lab gate
+      report()?.tick?.();
     } catch (e) { }
   }
 
   // ft-rep-v1 (jacob 12-14 KST "경기끝나면 … 조합해서"): the 📊 경기 끝 리포트 opens once when a match we saw live ends
-  var SEEN = {}, FTK = {};
-  function ftKick() {
+  let seen, prior;   // The live date can briefly disappear before FT.
+  function ftKick(m) {
     try {
-      var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
-      var id = [m.date || '', m.home || '', m.away || ''].join('|');
-      if (m.live && !m.done && !/full\s*-?\s*time/i.test(String(m.period || ''))) { SEEN[id] = 1; delete FTK[id]; return; }   /* Fable ft #1: back in play after a false end */
-      if (!SEEN[id] || FTK[id]) return;
-      if (!(m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')))) return;
-      if (localStorage.getItem('yagobi.pop.ftpop') === 'off') { FTK[id] = 1; return; }
-      var HT = Y.mods.halftime;
-      if (!HT) { if (!HL && Y.loadMod) { HL = 1; if (Y.mods.subs) Y.loadMod('halftime'); else Y.loadMod('subs', function () { Y.loadMod('halftime'); }); } return; }
-      FTK[id] = 1; if (HT.ftOpen) HT.ftOpen();
+      if (!m) return;
+      const id = [m.date || '', m.home || '', m.away || ''].join('|');
+      if (live(m) && !/full\s*-?\s*time/i.test(m.period)) { if (seen !== id) { prior = seen; seen = id; } return; }   /* Fable ft #1: back in play after a false end */
+      if ((seen !== id && prior !== id) || !(m.done || /^\s*full\s*-?\s*time\s*$/i.test(m.period))) return;
+      if (off('pop.ftpop')) { seen = prior = null; return; }
+      const HT = report();
+      if (!HT) return;
+      seen = prior = null;
+      HT.ftOpen?.();
     } catch (e) { }
   }
-  var T = setInterval(function () { ftKick(); if (!live()) return; start(); htKick(); }, 2000);
+  var T = setInterval(() => {
+    const m = match();
+    ftKick(m);
+    if (!live(m)) { SH.length = 0; return; }
+    trim(Date.now());
+    start();
+    htKick(m);
+  }, 2000);
   start();
-  Y.mods.steady = { stop: function () { clearInterval(T); if (PO) { try { PO.disconnect(); } catch (e) { } PO = null; } } };
+  Y.mods.steady = { stop: function () { clearInterval(T); SH.length = 0; seen = prior = null; if (PO) { try { PO.disconnect(); } catch (e) { } PO = null; } } };
 })();

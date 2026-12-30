@@ -58,18 +58,10 @@
 
   const CSS = `
 body.da-open.sd-any,body.sd-any :is(.ss-nav,.ss-end).ss-now{--y-bg:var(--bg,#111719);--y-ink:var(--ink,#eaf1f2);--y-sub:var(--muted,#abb6bd);--y-card:var(--panel,#1a2325);--y-ln:var(--line,#394346);--y-tint:var(--soft,#253034);--y-ac:var(--acc,#89d5ce);--y-link:var(--ink,#eaf1f2);--y-on:var(--bg,#111719);--y-rad:9px}
-#view-review:has(>.sd-report)>nav:has(.ch){zoom:1;width:100%;height:auto;min-height:74px;padding-block:10px;flex-wrap:wrap;row-gap:8px}
-#view-review:has(>.sd-report)>nav .ch{flex-wrap:wrap;min-width:0}
-#view-review:has(>.sd-report)>nav .ch button{font-size:clamp(14px,1vw,17px);padding-inline:clamp(7px,.6vw,12px)!important}
-@media(max-width:1580px){
-  #view-review:has(>.sd-report)>nav:has(.ch){display:flex}
-  #view-review:has(>.sd-report)>nav .ch{order:3;width:100%;justify-content:center}
-  #view-review:has(>.sd-report)>nav .da-tools{margin-left:auto}
-}
-#view-review .sd-report{--sd-bg:#121a20;--sd-txt:#f0f5fa;--sd-sub:#b5c1ca;--sd-pt:#7fe1d0;--sd-rule:#394550;--sd-grey:#abb3bc;
+#view-review .sd-report{--sd-bg:var(--y-card,#121a20);--sd-txt:var(--y-ink,#f0f5fa);--sd-sub:var(--y-sub,#b5c1ca);--sd-pt:var(--y-link,#7fe1d0);--sd-rule:var(--y-ln,#394550);--sd-grey:var(--y-sub,#abb3bc);
   color:var(--sd-txt);background:var(--sd-bg);box-sizing:border-box;max-width:1780px;margin:14px auto 24px;padding:clamp(22px,2.4vw,48px);border-radius:20px;
   font:500 clamp(16px,1.04vw,20px)/1.55 YgLatin,"Pretendard Variable","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
-html[data-theme="light"] #view-review .sd-report,#view-review .sd-report.sd-light{--sd-bg:#f6f8f9;--sd-txt:#152a30;--sd-sub:#465e66;--sd-pt:#006f63;--sd-rule:#ccd9de;--sd-grey:#57636e}
+html[data-theme="light"] #view-review .sd-report,#view-review .sd-report.sd-light{--sd-bg:var(--y-card,#f6f8f9);--sd-txt:var(--y-ink,#152a30);--sd-sub:var(--y-sub,#465e66);--sd-pt:var(--y-link,#006f63);--sd-rule:var(--y-ln,#ccd9de);--sd-grey:var(--y-sub,#57636e)}
 #view-review .sd-report *{box-sizing:border-box;min-width:0}
 #view-review .sd-report :is(h1,h2,p,ul,ol,li){margin:0;padding:0;list-style:none;color:inherit;font:inherit}
 #view-review .sd-report h1{font-size:clamp(30px,2.8vw,52px);font-weight:850;line-height:1.25;letter-spacing:-.055em}

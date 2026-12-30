@@ -33,9 +33,11 @@ const ctx = {
 };
 // Bound the former microtask loop even when testing a broken checkout. No timer can stop it.
 const instrumented = source.replace('function first() {', "function first() { if (++tries > 8) throw Error('repeated wait');")
-  .replace('    return r;\n  }\n  function playBar', '    reels.push(r); return r;\n  }\n  function playBar')
+  // Instrument the reel itself. Helpers can sit between it and playBar.
+  .replace(/(function reel\(f\) \{[\s\S]*?\n    )return r;/, '$1reels.push(r); return r;')
   .replace('Y.mods.goalfx = {', 'Y.mods.goalfx = {drained:()=>queue,');
 assert.match(instrumented,/repeated wait/);
+assert.match(instrumented,/reels\.push\(r\); return r;/);
 vm.runInNewContext(instrumented,ctx);
 const fx = ctx.window.YG.mods.goalfx;
 (async()=>{

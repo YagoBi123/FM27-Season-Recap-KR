@@ -31,5 +31,5 @@ P._day().at = 0; C2.snap = { min: 50, us: 0, ts: 0, scoreOK: true, men }; P.act(
 const bad = /바보|멍청|경질|못하|교체해|빼라/; ok('T1', !bad.test(fs.readFileSync(path.join(LIVE, 'mod-fcplay.js'), 'utf8')), '선수·감독 탓이나 지시하는 말 없음');
 try { const root = path.resolve(LIVE, '..'), rd = f => fs.readFileSync(f, 'utf8'), app = rd(path.join(LIVE, 'app.js')), fc = rd(path.join(LIVE, 'mod-fanchat.js')), pl = rd(path.join(LIVE, 'mod-fcplus.js')), cs = rd(path.join(root, 'src/Yagobi/Overlay.cs'));
   ok('W1', /yagobi\.ovplay/.test(app) && /yagobi\.ovplay/.test(fc) && /window\.__ovHot >= 2 \? 6 : 4/.test(app) && /\.ovf-say/.test(app) && /mpoll:/.test(pl) && /play: c\.play !== false/.test(fc), '창 사이 연결과 설정');
-  ok('W2', /window\.__ovHot=2;/.test(cs) && /\? 8 : 6\)/.test(cs) && /\? 1400 : 480,/.test(cs), '실행 파일: 넓은 누르는 자리 여섯 곳'); } catch (e) { ok('W0', false, String(e)); }
+  ok('W2', /window\.__ovHot=3;/.test(cs) && /\? 8 : 6\)/.test(cs) && /\? 1400 : 900,/.test(cs), '실행 파일: 넓은 누르는 자리 여섯 곳'); } catch (e) { ok('W0', false, String(e)); }
 console.log(all ? 'OK chatplay' : 'FAIL chatplay'); process.exit(all ? 0 : 1);

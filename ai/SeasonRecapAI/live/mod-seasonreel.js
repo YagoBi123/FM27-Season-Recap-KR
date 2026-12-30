@@ -70,8 +70,11 @@
     for (const t of S.cups || []) if(t?.name && t.winner) trophies.add(name(t.name));
     if(done && pos===1 && S.division) trophies.add(name(S.division));
     const results=games.length ? games.map(result) : rounds.map(q=>q.res).filter(Boolean);
+    // The last page stands under the league place, so its record is the league's alone.
+    const own=[st.won,st.drawn,st.lost].map(nat), lr=league.map(result);
+    const wdl=own.every(n=>n!=null) ? own : [...'WDL'].map(w=>lr.filter(q=>q===w).length);
     return {club,season:String(S.season),color:/^#[0-9a-f]{6}$/i.test(S.color)?S.color:'#325c74',
-      games,ranks,rounds,results,scope:games.length?'기록된 공식전':'리그',pos,done,trophies:[...trophies],
+      games,ranks,rounds,results,scope:games.length?'기록된 공식전':'리그',leagueWdl:wdl,pos,done,trophies:[...trophies],
       division:name(S.division),teams:Math.max(nat(S.chart?.teams)||nat(st.size)||2,...ranks.map(q=>q.pos)),
       incomplete:played!=null && played!==league.length, squad:S.squad || []};
   }
@@ -303,8 +306,8 @@
           center('트로피 '+M.trophies.length+'개',812,64);
           center(M.trophies.slice(0,3).join('   ·   ')+(M.trophies.length>3?' 외 '+(M.trophies.length-3)+'개':''),914,49);
         } else {
-          const h=M.results;
-          center(h.length?['승','무','패'].map((v,i)=>h.filter(r=>r==='WDL'[i]).length+v).join('   '):'시즌 결산',836,62);
+          const n=M.pos?M.leagueWdl:[...'WDL'].map(w=>M.results.filter(r=>r===w).length);
+          center(n.some(Boolean)?(M.pos?'리그 ':'')+['승','무','패'].map((v,i)=>n[i]+v).join('   '):'시즌 결산',836,62);
         }
       }
     }
@@ -317,6 +320,38 @@
   }
 
   const types=['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  // The recorder writes a streamed MP4 with no length in its head, and Windows shows such a film as 0:00.
+  // Write the seconds into the three duration fields, in place. Anything unexpected leaves the film as it was.
+  async function stamp(blob,secs) {
+    if(!/mp4/i.test(blob.type) || !(secs>0))return blob;
+    try {
+      const size=Math.min(blob.size,65536), v=new DataView(await blob.slice(0,size).arrayBuffer());
+      const kind=i=>String.fromCharCode(v.getUint8(i+4),v.getUint8(i+5),v.getUint8(i+6),v.getUint8(i+7));
+      let scale=0, wrote=0;
+      const put=(i,at,rate)=>{
+        const n=Math.round(secs*rate), wide=v.getUint8(i+8)===1;
+        if(wide){v.setUint32(i+at[1],0);v.setUint32(i+at[1]+4,n);}else v.setUint32(i+at[0],n);
+        ++wrote;
+      };
+      const walk=(i,end)=>{
+        while(i+8<=end){
+          const n=v.getUint32(i), k=kind(i);
+          if(n<8 || i+n>end)return;
+          const wide=v.getUint8(i+8)===1;
+          if(k==='moov'||k==='trak'||k==='mdia'||k==='mvex')walk(i+8,i+n);
+          else if(k==='mvhd')put(i,[24,32],scale=v.getUint32(i+(wide?28:20)));
+          else if(k==='tkhd'&&scale)put(i,[28,36],scale);
+          else if(k==='mdhd')put(i,[24,32],v.getUint32(i+(wide?28:20)));
+          else if(k==='mehd'&&scale)put(i,[12,12],scale);
+          if(k==='moov')return;
+          i+=n;
+        }
+      };
+      walk(0,size);
+      return wrote>2 ? new Blob([v.buffer,blob.slice(size)],{type:blob.type}) : blob;
+    } catch (_) { return blob; }
+  }
+
   function record(cv,box,finish,fail) {
     const formats=types.slice();
     while(formats.length){
@@ -426,8 +461,8 @@
       if(!still())return close();
       const g=cv.getContext('2d',{alpha:false}),progress=marks(P);
       paint(g,scene,P,0);
-      const done=blob=>{
-        try{if(still())save(blob,M);close();}catch(_){fail();}
+      const done=async blob=>{
+        try{blob=await stamp(blob,P.duration);if(still())save(blob,M);close();}catch(_){fail();}
       };
       try{job=record(cv,box,done,fail);}catch(_){job=null;}
       clearTimeout(watchdog);
@@ -480,5 +515,5 @@
       place.append(b);place.hidden=false;
     } catch(_) { place.hidden=true; }
   }
-  Y.mods.seasonreel={mount,_:{model,clips,choose,timeline,paint,record,graph,view,active}};
+  Y.mods.seasonreel={mount,_:{model,stamp,clips,choose,timeline,paint,record,graph,view,active}};
 })(window.YG);

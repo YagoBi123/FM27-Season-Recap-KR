@@ -36,7 +36,7 @@
         const v=(q.x-p.x)**2+(q.y-p.y)**2;
         if(v<dist){dist=v;p.mark=q;}
       }
-      p.m=Math.sqrt(dist);p.name=s.names?.[p.no]||(p.no===s.no?s.name:'')||'';
+      p.m=sqrt(dist);p.name=s.names?.[p.no]||(p.no===s.no?s.name:'')||'';
       if(!free||p.m>free.m)free=p;
     }
     if(!free)return null;
@@ -59,7 +59,27 @@
     cache.set(s,item);
     return item;
   }
+  // One attack often comes in several pieces (a second ball, a cut in the picture). The same side in the
+  // same minute is one scene: the one with the freest man, with every piece's share of the ball.
+  const joined=new WeakMap();
+  function attacks(scenes){
+    const out=[];
+    for(let i=0;i<scenes.length;){
+      let j=i+1;while(j<scenes.length&&scenes[j].min===scenes[i].min&&scenes[j].side===scenes[i].side)j++;
+      const g=scenes.slice(i,j).filter(scene);i=j;
+      if(g.length<2){out.push(...g);continue;}
+      let one=joined.get(g.at(-1));
+      if(!one||one.parts!==g.length){
+        const best=g.reduce((a,b)=>scene(b).free.m>scene(a).free.m?b:a);
+        one={...best,parts:g.length,lanes:best.lanes.map((_,k)=>g.reduce((n,s)=>n+s.lanes[k],0))};
+        joined.set(g.at(-1),one);
+      }
+      out.push(one);
+    }
+    return out;
+  }
   function summary(scenes){
+    scenes=attacks(scenes);
     const sum=new Float64Array(size),open=five(),ball=five(),players=new Map();
     let n=0;
     for(const s of scenes){
@@ -171,14 +191,19 @@
       '</div><div class="spz-sub">'+summary.n+'장면의 열린 넓이와 공격 중 공의 위치를 비교했어요.</div></div></div>';
   }
   function match(scenes,el){
+    scenes=attacks(scenes);
     const list=scenes.map(scene).filter(Boolean), S=summary(scenes);
     if(!S.n)return;
     const k=compare(S);
-    let i=list.reduce((a,x,j)=>x.free.m>list[a].free.m?j:a,0);
+    // Count all. Keep positions only for the 20 clickable scenes, in match order.
+    const shown=[...list.keys()].sort((a,b)=>list[b].free.m-list[a].free.m);
+    let i=shown[0];
+    for(const j of shown.splice(20))list[j]=null;
+    shown.sort((a,b)=>a-b);
     el.innerHTML='<section class="sp8"><style>'+css+'</style>'+badge(S.n)+'<div class="spz-title">'+k.text+'</div>'+
       '<div class="spz-grid" aria-live="polite">'+detail(list[i],S,k)+'</div>'+
-      '<div class="spz-box" style="margin-top:14px"><div class="spz-head"><strong>공격 '+S.n+'장면</strong><span class="spz-sub">누르면 그 장면이 크게 보여요</span></div><div class="spz-strip">'+
-      list.map((q,j)=>'<button type="button" class="spz-mini" aria-pressed="'+(i===j)+'" data-sp-scene="'+j+'">'+pitch(q,'thumb')+q.min+'분 · '+q.free.no+'번</button>').join('')+
+      '<div class="spz-box" style="margin-top:14px"><div class="spz-head"><strong>공격 '+S.n+'장면</strong><span class="spz-sub">'+(list.length>20?'많이 비어 있던 20장면이에요. ':'')+'누르면 그 장면이 크게 보여요</span></div><div class="spz-strip">'+
+      shown.map(j=>'<button type="button" class="spz-mini" aria-pressed="'+(i===j)+'" data-sp-scene="'+j+'">'+pitch(list[j],'thumb')+list[j].min+'분 · '+list[j].free.no+'번</button>').join('')+
       '</div></div></section>';
     el.querySelector('.spz-strip').onclick=e=>{
       const b=e.target.closest('button[data-sp-scene]');if(!b)return;
@@ -190,6 +215,7 @@
     };
   }
   function half(scenes,el){
+    scenes=attacks(scenes);
     const S=summary(scenes);if(S.n<4)return;
     const list=scenes.map(scene).filter(Boolean),q=list.at(-1),p=q.free, k=compare(S);
     const side=Math.min(4,Math.floor(p.y*5/68));

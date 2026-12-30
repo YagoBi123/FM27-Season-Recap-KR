@@ -164,10 +164,10 @@
   }
   function panel(d,z,hasWords) {
     if (!z?.awards?.length) return '';
-    return '<section class="da-box" style="'+line+'font-size:15px;padding:16px;grid-column:1/-1;min-width:0;max-width:1370px">'+ribbon(d,'상 '+z.awards.length+'개')+
+    return '<section class="da-box" style="'+line+'font-size:17px;padding:20px;grid-column:1/-1;min-width:0">'+ribbon(d,'상 '+z.awards.length+'개')+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,'+(z.awards[0].top?330:305)+'px),1fr));gap:12px 26px;margin-top:8px">'+
-      z.awards.map(a=>'<div style="'+(a.top&&z.awards.length>3?'grid-row:span 2;':'')+'border-top:1px solid #8793a645;padding-top:8px;min-width:0"><div style="font-size:14px">'+esc(titles[a.kind])+
-        '</div><strong style="font-size:18px">'+esc(a.who)+'</strong><div style="font-size:14px">'+esc(a.why)+'</div>'+bars(a)+'</div>').join('')+
+      z.awards.map(a=>'<div style="'+(a.top&&z.awards.length>3?'grid-row:span 2;':'')+'border-top:1px solid #8793a645;padding-top:8px;min-width:0"><div style="font-size:15px">'+esc(titles[a.kind])+
+        '</div><strong style="font-size:24px;line-height:1.3">'+esc(a.who)+'</strong><div style="font-size:16px">'+esc(a.why)+'</div>'+bars(a)+'</div>').join('')+
       '</div>'+(hasWords?'':phrase(z))+'</section>';
   }
   const latest = d => (d.recent||[]).find(g=>official(g) && score(g.gf) && score(g.ga) && inSeason(d,day(g.date),g.season));
@@ -198,7 +198,7 @@
     if (!m.z && redraw && !m.wait) { m.wait=true; m.pending.then(v=>{if (v && memo===m) redraw();}); }
     return panel(d,m.z,hasWords);
   }
-  // SeasonComplete covers cups and play-offs. The dated final review gate opens later.
+  // SeasonComplete includes play-offs and cups, before dated review.
   function ready(d,room) {
     if (Y.isHelper || !d?.seasonComplete || !d.club || !d.season || d.archive || d._rvArchived || d.status?.remaining>0 ||
         !room?.over || room.rep || room.waitPk || room.lost || !room.snap || Y.state?.offline || Y.state?.fails>0) return false;
@@ -230,7 +230,7 @@
     }
     if (fits(d,saved)) start(saved); else build(d).pending.then(start);
   }
-  // Called by the room's existing pump. Commit the cursor before each announcement.
+  // Room pump. Commit before each line.
   function advance(now) {
     const s=show, z=s?.z;
     if (!z || now<z.at || s.next>now) return;
@@ -250,5 +250,6 @@
       s.send(html);
     } catch (err) { s.z=null;Y.diag('fcawards',err); }
   }
-  Y.mods.fcawards={tick,advance,running,banner,panel,recap,html:recap,hydrate,collect,_:{games,choose,ready,key,deficit}};
+  function leave(r){if(show?.room===r)show=null;}
+  Y.mods.fcawards={tick,advance,running,leave,banner,panel,recap,html:recap,hydrate,collect,_:{games,choose,ready,key,deficit}};
 })(window.YG);

@@ -177,7 +177,7 @@
   // goal-photo-v1: the DLL kept one picture of FM's own screen at this goal; only its name and the score are written here (mod-goalbook shows them)
   function photo(d, r, name) {
     var k = Y.careerKey(d, 'gshot'), L; try { L = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { } if (!Array.isArray(L)) L = [];
-    if (L.some(function (x) { return x.n === name; })) return;
+    if (L.some(x => x.n === name)) return;
     L.push({ n: String(name), d: r.date, side: r.side, t: String(r.min || ''), hs: r.hs, as: r.as, h: r.home, a: r.away, r: r.gcRun });
     try { localStorage.setItem(k, JSON.stringify(L.slice(-240))); } catch (e) { }
   }
@@ -185,8 +185,8 @@
   function films(d, m) {
     if (Y.popOn && !(Y.popOn('gshot') && Y.popOn('gfilm'))) return;
     try {
-      var L = JSON.parse(localStorage.getItem(Y.careerKey(d, 'gshot')) || '[]').filter(function (x) { return x.d === day(m.date) && x.h === cn(m.home) && x.a === cn(m.away); });
-      if (L.length) Y.loadMod('goalfilm', function () { Y.mods.goalfilm.sweep(L.map(function (x) { return x.n; })); }, function () { });
+      var L = JSON.parse(localStorage.getItem(Y.careerKey(d, 'gshot')) || '[]').filter(x => x.d === day(m.date) && x.h === cn(m.home) && x.a === cn(m.away));
+      if (L.length) Y.loadMod('goalfilm', function () { Y.mods.goalfilm.sweep(L.map(x => x.n)); }, function () { });
     } catch (e) { }
   }
   // goal-month-v1: one still picture of a clip, at the moment the ball goes in
@@ -235,16 +235,17 @@
         var ours = x.mine === (x.side === 'h'), w = who(r, x);
         return '<button type="button" class="gc-b' + (ours ? ' us' : '') + '" data-gcplay="' + esc(x.uid) + '">▶ ' + label(minute(x.min)) + (w ? esc(w) + ' ' : '') + '<em>' + esc(x.hs + '-' + x.as) + '</em>' + (x.pin ? ' ⭐' : '') + '</button>';
       }).join('');
-      S.r = r;
+      el._gcReport = r;
+      S.strip = new WeakRef(el);  // Let the report go with its buttons.
       // gapfreeze-v1: the report has the clips already. Don't decode any frames until a user opens one.
-      if (Y.loadMod && L.some(function (x) { return x.mine !== (x.side === 'h'); })) {
+      if (Y.loadMod && L.some(x => x.mine !== (x.side === 'h'))) {
         Y.loadMod('gapfreeze', function () { if (el.isConnected && Y.mods.gapfreeze) Y.mods.gapfreeze.report(el, L, d, r); });
       }
     }).catch(function () { });
   }
 
   // ── the player ───────────────────────────────────────────────
-  var S = { r: null, raf: 0, el: null };
+  var S = { raf: 0, el: null };
   var D36 = '0123456789abcdefghijklmnopqrstuvwxyz';
   function q(s, i) { return ((D36.indexOf(s.charAt(i)) * 36 + D36.indexOf(s.charAt(i + 1))) - 100) / 1000; }
   function decode(c) {
@@ -265,12 +266,13 @@
     var def = dist(ks[0]) < dist(ks[1]) ? ks[0] : ks[1];
     return { scorer: def === ks[0] ? ks[1] : ks[0], conceder: def };
   }
+  const stripReport = () => S.strip?.deref()?._gcReport;
   function open(uid) {
-    const d=Y.data(), r=S.r;
+    const d=Y.data(), r=stripReport();
     if (!d || !r) return;
-    byMatch(rKey(r),d,r).then(function (rows) {
+    byMatch(rKey(r),d,r).then(rows => {
       const x=rows.find(c=>c.uid===uid);
-      if (x && x.clip?.f?.length>=2 && S.r===r && Y.careerKey(Y.data(),'')===x.ck) show(x);
+      if (x && x.clip?.f?.length>=2 && stripReport()===r && Y.careerKey(Y.data(),'')===x.ck) show(x,undefined,r);
     }).catch(function () { });
   }
   // EF-7a. Only the finished report can enable this. Never touch the collector or its 8-second poll.
@@ -279,7 +281,7 @@
     return !!(d && r && !r.live && r.done !== false && r.hs != null && r.as != null && !(lm && lm.live && !lm.done));
   }
   function passShare() {
-    var f = S.fx, el = S.el;
+    const {fx:f,el} = S;
     if (!f || S.rec || !afterMatch(f.report)) return;
     Y.loadMod('share', function () {
       if (S.el !== el || S.fx !== f || S.rec || !afterMatch(f.report) || !Y.mods.share) return;
@@ -289,9 +291,9 @@
       Y.mods.share.open(Y.data(), f.report, { image: cv, minute: f.minute });
     });
   }
-  function show(x, event) {
+  function show(x, event, r = stripReport()) {
     close(); addCss();
-    var C = decode(x.clip), T = teams(C), ours = x.mine === (x.side === 'h'), w = who(S.r && rKey(S.r) === x.mk ? S.r : null, x, event);
+    var C = decode(x.clip), T = teams(C), ours = x.mine === (x.side === 'h'), report = r && rKey(r) === x.mk ? r : null, w = who(report, x, event);
     if (!C.fr.length) return;
     var us = x.mine ? x.home : x.away, them = x.mine ? x.away : x.home, kUs = T ? (ours ? T.scorer : T.conceder) : null, kThem = T ? (ours ? T.conceder : T.scorer) : null;
     var dot = function (k) { var p = C.pal[k]; return p ? '<i class="gc-dot" style="background:' + p.bg + ';border-color:' + p.fg + '"></i>' : ''; };
@@ -303,11 +305,11 @@
       + '<div class="gc-ctl"><button type="button" data-gcpp>❚❚ 멈춤</button><span class="gc-sp">' + [0.5, 1, 1.5].map(function (v) { return '<button type="button" data-gcsp="' + v + '"' + (v === 1 ? ' class="on"' : '') + '>' + v + '배</button>'; }).join('') + '</span>'
       + '<button type="button" data-gcpin>' + (x.pin ? '⭐ 보관됨' : '☆ 보관') + '</button>' + (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? '<button type="button" data-gcrec>🎬 영상 저장</button>' : '')
       + '<button type="button" data-gcpass hidden>패스 순간 공유</button>'
-      + '<small>골 직전 약 ' + Math.round(((C.fr[C.fr.length - 1] || {}).t || 0) / 1000) + '초 · FM 2D 화면이 보여 준 자리 그대로 · 점선 = 공이 지나간 길</small></div></div>';
+      + '<small>골 직전 약 ' + Math.round((C.fr.at(-1)?.t || 0) / 1000) + '초 · FM 2D 화면이 보여 준 자리 그대로 · 점선 = 공이 지나간 길</small></div></div>';
     S.trigger=document.activeElement; document.body.appendChild(el); el.querySelector('[data-gcclose]')?.focus?.({preventScroll:true}); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
     var cv = el.querySelector('canvas'), g = cv.getContext('2d');
-    var end = (C.fr[C.fr.length - 1] || { t: 0 }).t + 800;
-    var report = S.r && rKey(S.r) === x.mk ? S.r : null, share = el.querySelector('[data-gcpass]');
+    var end = C.fr.at(-1).t + 800;
+    var share = el.querySelector('[data-gcpass]');
     S.fx = null;
     if (T && afterMatch(report) && Y.popOn && Y.popOn('gcpass') && Y.loadMod) Y.loadMod('gcpass', function () {
       if (S.el !== el || !afterMatch(report)) return;
@@ -388,26 +390,28 @@
   function startRec() {
     if (!S.el || rec) return; var cv = S.el.querySelector('canvas'), chunks = [];
     try { rec = recorder(cv, ['video/webm;codecs=vp9', 'video/webm']).media; } catch (e) { rec = null; return; }
-    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = function () {
-      var x = S.x || {}, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
-      a.download = 'Yagobi_골2D_' + (x.date || '') + '_' + String(x.min || '').replace(/[^\d+]/g, '') + '분.webm'; document.body.appendChild(a); a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); rec = null; S.rec = false; var b = S.el && S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = false; b.textContent = '🎬 영상 저장'; }
+    // stop can arrive after closing or opening another goal.
+    const {date,min} = S.x;
+    rec.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+      a.download = 'Yagobi_골2D_' + (date || '') + '_' + String(min || '').replace(/[^\d+]/g, '') + '분.webm'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); rec = null; S.rec = false; const b = S.el?.querySelector('[data-gcrec]'); if (b) { b.disabled = false; b.textContent = '🎬 영상 저장'; }
     };
     if (S.fx) S.fx.elapsed = 0;
     S.t = 0; S.last = 0; S.spd = 1; S.play = true; S.rec = true; rec.start();
     var b = S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = true; b.textContent = '⏺ 녹화 중…'; }
   }
   function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); S.rec = false; }
-  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); if(S.trigger && S.trigger.isConnected) S.trigger.focus?.({preventScroll:true}); S.trigger = S.el = S.fx = null; }
+  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); S.el?.remove(); if(S.trigger?.isConnected) S.trigger.focus?.({preventScroll:true}); S.trigger = S.el = S.fx = S.x = S.C = null; }
   document.addEventListener('click', function (e) {
     var t = e.target, b;
     if (!t || !t.closest) return;
     if ((b = t.closest('[data-gcplay]'))) { e.preventDefault(); open(b.getAttribute('data-gcplay')); return; }
-    if (!S.el || !S.el.contains(t)) { if (S.el && t === S.el) close(); return; }
+    if (!S.el?.contains(t)) return;
     if (t === S.el || t.closest('[data-gcclose]')) { close(); return; }
     if ((b = t.closest('[data-gcpp]'))) { S.play = !S.play; b.textContent = S.play ? '❚❚ 멈춤' : '▶ 재생'; return; }
-    if ((b = t.closest('[data-gcsp]'))) { S.spd = +b.getAttribute('data-gcsp') || 1; [].forEach.call(S.el.querySelectorAll('[data-gcsp]'), function (z) { z.classList.toggle('on', z === b); }); return; }
+    if ((b = t.closest('[data-gcsp]'))) { S.spd = +b.getAttribute('data-gcsp') || 1; for(const z of S.el.querySelectorAll('[data-gcsp]')) z.classList.toggle('on', z === b); return; }
     if ((b = t.closest('[data-gcpin]'))) { var x = S.x; x.pin = !x.pin; put(x).catch(function () { }); b.textContent = x.pin ? '⭐ 보관됨' : '☆ 보관'; var sb = document.querySelector('[data-gcplay="' + (window.CSS && CSS.escape ? CSS.escape(x.uid) : x.uid) + '"]'); if (sb) sb.innerHTML = sb.innerHTML.replace(/ ⭐$/, '') + (x.pin ? ' ⭐' : ''); return; }
     if (t.closest('[data-gcpass]')) { passShare(); return; }
     if ((b = t.closest('[data-gcrec]'))) { startRec(); return; }
@@ -434,6 +438,6 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { adopt: adopt, tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
+  Y.mods.goalclip = { adopt: adopt, tick: tick, strip: strip, open: open, fromReport: (x,r,event) => show(x,event,r || null), _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put, draw: draw, at: at, still: still, photo: photo } };
   Y.mods.goalclip._.recorder = recorder;
 })();

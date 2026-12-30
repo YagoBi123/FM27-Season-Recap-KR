@@ -151,13 +151,16 @@
     C.missionActive=!!current;
     C.missionWon=list.reduce((n,x)=>n+(x.result==='won'?x.am:0),0);
     for(const x of list) {
-      const sig=current===x?[x.p,x.result,x.am].join('/'):'';
+      const step=x.result==='open'?Math.max(1,Math.floor(x.p/5)*5):x.p;   // the bar moves in steps of five: every match minute redrew and saved the whole chat
+      const sig=current===x?[step,x.result,x.am].join('/'):'';
       if((x.shown||'')===sig&&(!sig||!C.tick||C.tick.some(i=>i.id===x.cid&&i.mission)))continue;
-      if(x.cid&&(!C.tick||C.tick.some(i=>i.id===x.cid&&i.mission)))api?.unchip?.(x.cid);
-      x.cid=0;x.shown=sig;
-      if(!sig)continue;
-      const {k,title,p,am,plus,extra,result,nick}=x;
+      const {k,title,am,plus,extra,result,nick}=x, p=step;
       const ms=result==='open'?3*3600000:Math.max(1,x.until-now);
+      x.shown=sig;
+      if(sig&&x.cid&&api?.chipMission?.(x.cid,ms,{k,title,p,am,plus,extra,result}))continue;   // the same chip, new numbers
+      if(x.cid&&(!C.tick||C.tick.some(i=>i.id===x.cid&&i.mission)))api?.unchip?.(x.cid);
+      x.cid=0;
+      if(!sig)continue;
       x.cid=api?.chip?.({nick,ms,mission:{k,title,p,am,plus,extra,result}})||0;
     }
   }
@@ -194,7 +197,8 @@
     }
     if(C.spW||s.scoreOK===false||C.so||s.so||C.over||s.done||
       !Number.isInteger(s.us)||!Number.isInteger(s.ts))return;
-    const list=P.missions||(P.missions=[]), before=JSON.stringify(list);
+    const key=l=>JSON.stringify(l,(k,v)=>k==='p'||k==='shown'?undefined:v);   // progress alone needs no save, it is worked out again
+    const list=P.missions||(P.missions=[]), before=key(list);
     while(list.length&&list.at(-1).start>s.min+1){const x=list.pop();if(x.cid)ctx.api?.unchip?.(x.cid);delete P.missionCheck}
     const points=list.length&&s.us+s.ts?evidence(ctx):null;
     for(const x of list)refresh(x,ctx,false,points);
@@ -207,7 +211,7 @@
       }
     }
     show(ctx,list);
-    if(before!==JSON.stringify(list))save?.();
+    if(before!==key(list))save?.();
   }
   // Called inside econSettle after its replay, leader and saved-payment checks.
   // Never credit a second wallet. Even instant results split only the actual pay.
