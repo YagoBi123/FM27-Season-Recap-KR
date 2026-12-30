@@ -141,6 +141,15 @@
   const key=d=>Y.careerKey(d,'fcyearlife')+'.'+encodeURIComponent(d.club);
   const age=d=>(+day(d.gameDate).slice(0,4)-year(d))*12 + +day(d.gameDate).slice(5,7)-(String(d.season).includes('/')?7:1);
   const history=d=>(Y.loadJson(key(d),[])||[]).filter(x=>x && x.t<=day(d.gameDate) && x.y<=year(d) && x.y>=year(d)-1);
+  // Fan club storage follows the manager. A chat room can outlive an
+  // appointment, or a national fixture can run beside the club calendar.
+  function active(d,C){
+    if(!d?.club || d.archive || d._rvArchived || d.noClub || Y.state?.noClub ||
+       C?.ctx?.club && C.ctx.club!==d.club)return false;
+    const m=d.liveMatch?.match;
+    if(!m?.live || !m.home || !m.away)return true;
+    return m.mineHome==null ? m.home===d.club || m.away===d.club : (m.mineHome ? m.home : m.away)===d.club;
+  }
   function reason(d){
     function mark(kind,hint,end='good'){return {kind,hint,end};}
     const table=d.table||[], r=table.find(r=>r.mine), pos=+r?.pos;
@@ -152,7 +161,8 @@
     }
     for(const cup of d.cupRuns||[]) {
       const t=day(cup?.games?.at(-1)?.date), gap=Date.parse(day(d.gameDate))-Date.parse(t);
-      if(cup?.status==='out' && gap>=0 && gap<=30*86400000)return mark('out','컵 탈락 뒤','calm');
+      const first=year(d)+(String(d.season).includes('/')?'-07-01':'-01-01');
+      if(cup?.status==='out' && t>=first && gap>=0 && gap<=30*86400000)return mark('out','컵 탈락 뒤','calm');
     }
     const n=+d.status?.winRun;
     if(Number.isInteger(n) && n>=3)return mark('win',n+'연승 중','fun');
@@ -195,7 +205,8 @@
       .map(x=>({...x,follow:L.find(a=>a.y===y && a.nick===x.nick && a.i===4)}));
   }
   function heard(d,x){
-    if(!x || !d?.club || Y.isHelper || d.archive || x.t!==day(d.gameDate) || x.scope!==key(d))return false;
+    if(!x || !active(d) || Y.isHelper || x.t!==day(d.gameDate) || x.scope!==key(d) ||
+       x.y!==year(d)-(x.i===4?1:0))return false;
     const L=history(d);
     if(L.some(a=>a.y===x.y && a.nick===x.nick && a.i===x.i && !!a.ask===!!x.ask))return false;
     if(!x.final && L.filter(a=>!a.final && month(a.t)===month(x.t)).length>=2)return false;
@@ -211,7 +222,7 @@
       !(C.q||[]).some(j=>j.x?.priority || j.sys==='goal' || j.sys==='conc' || /^(goal|red|pk|inj)/.test(j.sit||'')));
   }
   function speak(d,C,s,FC,people){
-    if(!quiet(C,s) || C.prev.lifeLine || Y.isHelper || d?.archive || !d?.gameDate || !people?.length)return [];
+    if(!quiet(C,s) || C.prev.lifeLine || Y.isHelper || !active(d,C) || !d.gameDate || !people?.length)return [];
     const t=day(d.gameDate),m=month(t),y=year(d),L=history(d),elapsed=age(d);
     const count=L.filter(x=>month(x.t)===m && !x.final).length;
     if(count>=2 || elapsed<0 || elapsed>11 || day(C.id)>t)return [];
@@ -239,7 +250,7 @@
     return lines;
   }
   function finish(d,FC,C){
-    if(Y.isHelper || d?.archive || !Y.reviewFinal?.(d))return;
+    if(Y.isHelper || !active(d,C) || !Y.reviewFinal?.(d))return;
     const fact=reason(d);
     for(const {steps,k,nick} of plan(d,FC,C))if(steps.length===3)
       heard(d,{scope:key(d),t:day(d.gameDate),y:year(d),nick,k,i:3,hint:fact.hint,end:fact.end,final:1});

@@ -22,6 +22,9 @@
   function matches(q,g) {
     if (!q || !g || day(g.date) !== q.date) return false;
     const h = typeof g.home === 'boolean' ? g.home : g.mineHome ?? q.home;
+    // A match for the national side may have the same opponent and date.
+    if (q.club && typeof g.home === 'string' && typeof h === 'boolean' &&
+        key(h ? g.home : g.away) !== key(q.club)) return false;
     const opp = g.opp || (h ? g.away : g.home);
     return !!opp && key(q.opp) === key(opp) && (h == null || q.home == null || h === q.home)
       && (!g.comp || !q.comp || key(g.comp) === key(q.comp));
@@ -313,24 +316,31 @@
       if (!p?.date || !p.opp || !p.name) return null;
       const yr = +p.date.slice(0,4) - (p.date.slice(5,7) < '07' ? 1 : 0);
       const season = String(d.season).includes('/') ? yr + '/' + String(yr+1).slice(-2) : p.date.slice(0,4);
-      const q = {kind:'streak',date:p.date,opp:p.opp,home:p.home,season,club:d.club,pid:p.pid,name:p.name,n:p.n,ev:(p.qev || p.ev || []).slice(-8)};
+      // Do not relabel an older notebook just because its first read is at a new club.
+      const club = p.club || v.club || (d.clubJoined && p.date <= day(d.clubJoined) ? '' : d.club);
+      const q = {kind:'streak',date:p.date,opp:p.opp,home:p.home,season,club,pid:p.pid,name:p.name,n:p.n,ev:(p.qev || p.ev || []).slice(-8)};
       if (!p.st) return q;
       const today = p.gf == null ? undefined : {date:p.date,opp:p.opp,home:p.home,id:p.id,gf:p.gf,ga:p.ga,g:p.g || 0};
       return {...q,st:p.st,was:p.was ?? (p.st === 'on' ? p.n-1 : p.n),g:p.g,fix:p.fix,shown:p.shown,opened:p.opened,change:0,today};
     }
     const a = old(v.a), log = (v.log || []).map(old).filter(Boolean);
     if (a && a.st !== 'moved') {
-      const i = log.findIndex(x => matches(a,x)); if (i >= 0) a.opened ||= log.splice(i,1)[0].opened;
+      const i = log.findIndex(x => x.club === a.club && matches(a,x)); if (i >= 0) a.opened ||= log.splice(i,1)[0].opened;
       log.unshift(a);
     }
     return {q:old(v.q),a,log,migrated:true};
   }
+  // Keep filing late evidence to its own season. Only the current club and
+  // season may occupy the home card or block a new question.
+  const here = (d,q) => q?.club === d.club && q?.season === d.season;
+  const latest = (d,log) => log.find(a => here(d,a)) || null;
+  const idle = d => !d?.club || d.noClub || Y.state?.noClub;
   function load(d) {
     const v = Y.loadJson(KEY(d),null);
     if (!v) return {log:[]};
     if (v.v !== 2) return migrate(d,v);
     const log = v.log.map(unpack);
-    return {gd:v.gd,q:unpack(v.q),log,a:log.find(x => x.club === d.club) || null};
+    return {gd:v.gd,q:unpack(v.q),log,a:latest(d,log)};
   }
   function save(d,s) {
     Y.saveJson(KEY(d),{v:2,gd:s.gd,q:pack(s.q),log:s.log.map(pack)});
@@ -361,18 +371,18 @@
     const rewind = !!(s.gd && gd < s.gd);
     if (rewind || s.log.some(a => a.date > gd)) {
       s.log = s.log.filter(a => a.date <= gd && !(a.date === gd && matches(a,nx) && !rows.some(x => matches(a,x))));
-      s.a = s.log.find(a => a.club === d.club) || null;
+      s.a = latest(d,s.log);
       if (s.a?.shown > gd) delete s.a.shown;
       if (s.q?.date > gd || s.q?.at > gd) s.q = null;
       dirty = true;
     }
     if (s.q && (s.q.club !== d.club || s.q.season !== d.season && gd <= s.q.date && !rows.some(x => matches(s.q,x)))) { s.q = null; dirty = true; }
-    if (s.a && s.a.club !== d.club) s.a = s.log.find(x => x.club === d.club) || null;
+    if (s.a && !here(d,s.a)) s.a = latest(d,s.log);
     // Recheck saved answers against their own rows, including late and same-score reports.
     const index = new Map(rows.map(r => [r.date,r]));
     for (let i=0; i<s.log.length; i++) {
       const prev = s.log[i], row = index.get(prev.date);
-      if (prev.club !== d.club || !row || !matches(prev,row) || prev.season !== d.season && prev !== s.a) continue;
+      if (prev.club !== d.club || !row || !matches(prev,row) || prev.season !== d.season && i !== 0) continue;
       const a = answer(d,prev,[row],games,by);
       if (!a || a.st === 'moved' || prev.st !== 'missing' && a.st === 'missing' && prev.today?.gf === row.gf && prev.today?.ga === row.ga && !lines(row,by)?.replay) continue;
       if (a.st === prev.st && a.shootout === prev.shootout && a.g === prev.g && a.today?.gf === prev.today?.gf && a.today?.ga === prev.today?.ga
@@ -386,7 +396,7 @@
       if (a) {
         s.q = null; dirty = true;
         if (a.st !== 'moved') {
-          s.a = a;
+          if (here(d,a)) s.a = a;
           s.log = [a,...s.log.filter(t => t.club !== d.club || !matches(q,t))];
         }
       } else if (choose && gd <= q.date && !index.has(q.date) &&
@@ -422,11 +432,11 @@
   window.addEventListener?.('storage',e => changed(e.key));
   // Read the lock without touching any match data, even in another window.
   function current(d) {
-    if (!d?.club) return null;
+    if (idle(d)) return null;
     const v = Y.loadJson(KEY(d),null);
     if (!v?.q || v.gd > day(d.gameDate) && d.gameDate) return null;
     const q = v.v === 2 ? unpack(v.q) : migrate(d,v).q;
-    return q?.club === d.club ? q : null;
+    return here(d,q) ? q : null;
   }
   function history(d,season=d.season) {
     const gd = day(d.gameDate);
@@ -445,8 +455,8 @@
     if (v && (matches(v.q,m) || matches(v.log?.[0],m))) result(d,m,true);
   }
   function result(d,m,background=false) {
-    if (!d?.club || !m?.date || m.fast || day(m.date) > day(d.gameDate)) return null;
-    const s = load(d), find = () => s.log.find(a => a.club === d.club && matches(a,m));
+    if (idle(d) || !m?.date || m.fast || day(m.date) > day(d.gameDate)) return null;
+    const s = load(d), find = () => s.log.find(a => here(d,a) && matches(a,m));
     if (!matches(s.q,m) && !find()) return null;
     if (!Y.mods.recq || d.archive || d._rvArchived) return find() || null;
     const rows = Y.mods.recq.rows(d);
@@ -460,7 +470,7 @@
     return Y.state?.mode === 'live' && Y.state.view === 'now' && !Y.state.rvShot && !!Y.reviewOpen && !!Y.way9?.('ask');
   }
   function card(d) {
-    if (!d?.club || !Y.mods.recq || d._rvArchived || d.archive || Y.matchOn?.()) return '';
+    if (idle(d) || !Y.mods.recq || d._rvArchived || d.archive || Y.matchOn?.()) return '';
     const nx = next(d), gd = day(d.gameDate), m = d.lastMatch;
     const sig = JSON.stringify([KEY(d),d.club,d.season,gd,nx?.date,nx?.opp,nx?.home,nx?.comp,nx?.league,d._nxHeld,
       m?.date,m?.hs,m?.as,m?.done,d.injuries?.map(x => x?.player || x?.name),d.market?.departures?.map(t => [t?.date,t?.id,t?.player]),
@@ -472,7 +482,7 @@
     let dirty = step(d,s,rows,Y.perfAll(d)?.games || []);
     if (!s.q && s.a && !s.a.shown) { s.a.shown = gd; dirty = true; }
     if (dirty) save(d,s);
-    const q = attach(s.q || s.a || s.log.find(a => a.club === d.club),rows);
+    const q = attach(here(d,s.q) ? s.q : s.a,rows);
     // Only a filed answer that will appear on this season's page can claim the daily hint.
     const year = q?.st && q.st !== 'missing' && q.st !== 'moved' && q.club === d.club &&
       d.season && q.season === d.season && /^\d{4}-\d{2}-\d{2}$/.test(q.date) && q.date <= gd && s.log.includes(q);

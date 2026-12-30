@@ -33,6 +33,8 @@ if(stage){
   }
   if(!after.has('app.css'))after.set('app.css',before.get('app.css'));
 }
+// Rebuild the incoming side too when comparing an overlaid update.
+if(process.env.YG_REBUILD_PAIR==='1')require('./r6_lean.cjs')(live,before);
 require('./r6_lean.cjs')(live,after);
 const feed=fs.existsSync(path.join(live,'mod-feedpart.js'));
 function openResult(){
@@ -63,7 +65,14 @@ function prepare(i,k){
     const small=min.one(k,code).code;
     if(small.trim()&&Buffer.byteLength(small)<=Buffer.byteLength(code))code=small;
   }
+  // Never charge the in-page result test hook to the release payload.
+  let deployed=Buffer.byteLength(code);
+  if(k==='app.js'&&process.env.YG_REQUESTS==='1'){
+    const plain=strip(raw.replace(/\r\n/g,'\n'),true),small=min.one(k,plain).code;
+    deployed=Math.min(Buffer.byteLength(plain),Buffer.byteLength(small.trim()?small:plain));
+  }
   const body={contentType:(html?'text/html':js?'text/javascript':'text/css')+'; charset=utf-8',body:Buffer.from(code)};
+  Object.defineProperty(body,'deployed',{value:deployed});
   shared.set(k,{raw,body});out.set(k,body);return body;
 }
 for(const k of entries.concat(['index.html','app.css','v6-ovlean.css','v6-uiskin-claude-white.css']))
@@ -154,10 +163,15 @@ withCase(live,async({context,url,ctl})=>{
         const requests=await p.evaluate(()=>performance.getEntriesByType('resource')
           .filter(r=>r.startTime<=3000&&/\.js$/.test(new URL(r.name).pathname))
           .map(r=>new URL(r.name).pathname.slice(1)));
-        const bytes=requests.reduce((n,k)=>n+prepare(i,k).body.length,0);
+        const styles=await p.evaluate(()=>performance.getEntriesByType('resource')
+          .filter(r=>r.startTime<=3000&&/\.css$/.test(new URL(r.name).pathname))
+          .map(r=>new URL(r.name).pathname.slice(1)));
+        const total=keys=>keys.reduce((n,k)=>n+prepare(i,k).deployed,0);
+        const bytes=total(requests);
+        console.log('CSS',n,mode,i?'after':'before',styles.length,total(styles),styles.join(','));
         const watch=requests.filter(k=>/^(app|mod-(?:recq|decide|oneq|tale|fcmission|fcwords|fcyear|fcyearlife|fanchat|ovlean|minilean))\.js$/.test(k));
         console.log('REQUESTS',n,mode,i?'after':'before',requests.length,bytes,
-          JSON.stringify(watch.map(k=>[k,prepare(i,k).body.length])));
+          JSON.stringify(watch.map(k=>[k,prepare(i,k).deployed])));
         console.log('FILES',n,mode,i,requests.sort().join(','));
       }
       if(mode==='home'){

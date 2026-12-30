@@ -39,7 +39,7 @@
     const gd = day(d.gameDate || (d.lastMatch?.done ? d.lastMatch.date : ''));
     const m = d.lastMatch || {}, head = Y.state?.mcS?.list;
     const moves = a => list(a).map(p => [p?.id,p?.date,p?.club,p?.player || p?.name,p?.loan]);
-    const sig = JSON.stringify([d.career,d.club,d.season,d.division,!!d._rvArchived,
+    const sig = JSON.stringify([d.career,d.club,d.season,d.clubJoined,d.division,!!d._rvArchived,
       m.date,m.done,m.hs,m.as,head?.length,head?.[0]?.id,
       list(d.recent).map(g => [g?.date,g?.opp,g?.gf,g?.ga,g?.league]),
       moves(d.market?.departures),moves(d.market?.arrivals),moves(d.gone),list(d.youth?.players).map(p => [p?.id,p?.name,p?.firstTeam]),list(d.table).map(p => [p?.team,p?.pos])]);
@@ -54,7 +54,10 @@
     const all = rows.filter(g => g.date && g.date <= gd);
     const years = [...new Set([d.season, ...all.map(g => g.season)].filter(Boolean))].sort().reverse();
     const signings = list(load(d,'signings').list).filter(t => t && t.club === d.club && t.n && valid(day(t.date)));
-    const manual = list(load(d,'tactic').chg).filter(t => t && valid(day(t.d)) && (!t.club || t.club === d.club));
+    // Older manual marks have no club. A change on the day the manager
+    // switched clubs needs an explicit owner (as in the tactic card).
+    const manual = list(load(d,'tactic').chg).filter(t => t && valid(day(t.d)) &&
+      (t.club ? t.club === d.club : !d.clubJoined || day(t.d) > day(d.clubJoined)));
     const gone = [...list(d.gone), ...Object.values(load(d,'legend.' + d.club).g || {})];
     const next = [...list(head), ...signings, ...manual, ...gone, ...list(d.market?.departures), ...list(d.market?.arrivals)]
       .map(t => day(t?.date || t?.d)).filter(t => t > gd).sort()[0] || '9999-12-31';
@@ -133,7 +136,7 @@
     }
     for (const t of B.manual) {
       const date = day(t.d);
-      if (!sameSeason(date)) continue;
+      if (!sameSeason(date) || t.season && t.season !== season) continue;
       const label = [t.w,t.to].filter(Boolean).join(' · ') || t.txt || t.name;
       add({kind:'tactic',date,title:label ? '전술 변경 · ' + label : '직접 표시한 전술 변경'});
     }
@@ -286,22 +289,24 @@
   const options = (set,value) => set.map(([v,name]) => '<option value="' + E(v) + '"' + (v === value ? ' selected' : '') + '>' + E(name) + '</option>').join('');
   // The surname, cut with an ellipsis when it is long: initials say nobody's name. The full
   // title is always in the comparison, the picker, the race, the tooltip and the accessible label.
-  function tiny(s) {
+  function tiny(s,limit) {
     const last = Array.from(String(s).trim().split(/\s+/).at(-1));
-    return last.length <= 9 ? last.join('') : last.slice(0,8).join('') + '…';
+    return last.length <= limit ? last.join('') : last.slice(0,limit-1).join('') + '…';
   }
-  function pinName(e) {
-    if (e.kind === 'form') return e.title;
-    if (e.kind === 'in' && e.loan) return tiny(e.name) + ' 임대';
+  function pinName(e,w) {
+    // Reserve the action even for a long surname. Full title in the picker and accessible label.
+    const limit = Math.max(2, Math.min(9, Math.floor((w-16)/16) - (e.kind === 'starter' ? 4 : 3)));
+    if (e.kind === 'form') return w<154 ? e.to : e.title;
+    if (e.kind === 'in' && e.loan) return tiny(e.name,limit) + ' 임대';
     if (e.kind === 'tactic') return '전술 변경';
-    return tiny(e.name) + ' ' + label[e.kind];
+    return tiny(e.name,limit) + ' ' + label[e.kind];
   }
   function timeline(model,items,sel,width,ui) {
     const G = model.games, n = G.length;
     const hasX = G.some(g => xg(g.st) != null && xg(g.ot) != null), useX = hasX && !ui.score;
     const gaps = G.map(g => !useX ? g.gf-g.ga : xg(g.st) == null || xg(g.ot) == null ? null : xg(g.st)-xg(g.ot));
     const max = Math.max(1,...gaps.map(v => Math.abs(v)));
-    const groups = [], end = [-1,-1], w = Math.min(174, Math.max(118,width*.128),width);
+    const groups = [], end = [-1,-1], w = Math.min(190,width);
     // Fit two tracks, then group only adjacent marks. The picker keeps every full name.
     for (const e of items) {
       const x = e.before.length / (n || 1) * width;
@@ -313,7 +318,7 @@
     const pins = groups.map(g => {
       const active = g.items.includes(sel), e = active ? sel : g.items[0];
       const x = e.before.length/(n||1)*100;
-      const text = g.items.length === 1 ? pinName(e) : '결정 ' + g.items.length + '건 보기';
+      const text = g.items.length === 1 ? pinName(e,w) : '결정 ' + g.items.length + (w<154 ? '건' : '건 보기');
       const attr = g.items.length === 1 ? 'data-dc-id="' + E(e.id) + '"' : 'data-dc-group="' + items.indexOf(g.items[0]) + ',' + g.items.length + '"';
       return '<i class="dc-vertical' + (active ? ' dc-hot' : '') + '" style="left:' + Math.min(99.9,x) + '%;top:' + (g.row*41+32) + 'px"></i>' +
         button(attr + ' aria-label="' + E(g.items.length > 1 ? text : e.title) + '" title="' + E(g.items.map(x => x.title).join(' · ')) + '" class="dc-pin" style="left:' + 100*g.l/width + '%;width:' + 100*w/width + '%;top:' + g.row*41 + 'px"',E(text),active);
@@ -408,7 +413,9 @@
     if (target || ui.identity !== identity || !years.includes(ui.season))
       ui = {identity,season:target?.season || d.season,id:target?.id,filter:'all',cup:''};
     target = null;
+    let watch;
     function draw() {
+      watch?.disconnect();
       const model = read(d,ui.season,ui.cup);
       ui.cup = model.cup;
       const visible = model.events.filter(e => ui.filter === 'all' ||
@@ -422,11 +429,26 @@
         '<p>공식전 ' + model.all.length + '경기 중 ' + model.shapes + '경기에 선발 위치나 경기별 모양이 남아 있어요. 포메이션은 앞뒤 5경기 중 각각 4번 이상 쓴 모양이 달라져야 해요. 새 주전은 앞 8경기 선발 2번 이하, 뒤 8경기 6번 이상이에요.</p>' +
         '<p>월별 순위는 경기 전 마지막 표에서 승점과 골 차이, 득점 순으로 다시 셌어요. 순위가 비면 이번 시즌만 지금 순위를 써요. 기대 득점은 각 구간에 5경기 이상 기록이 남은 항목만 보여 줘요.</p>' +
         model.folded.map(t => '<div><b>' + E(t.date+' · '+t.title) + '</b> ' + E(t.reason) + '</div>').join('') + '</details>';
+      let width = Math.max(100,root.clientWidth-64);
       root.innerHTML = '<div class="dc"><div class="dc-head"><div><div class="dc-topline">' +
         E([d.club,model.cup || model.division || '리그',model.games.length+'경기'].filter(Boolean).join(' · ')) +
         '</div><h2>결정의 전과 후</h2></div>' + menus + '</div>' +
-        timeline(model,visible,active,Math.max(200,root.clientWidth-64),ui) +
+        timeline(model,visible,active,width,ui) +
         (active ? '<div class="dc-duo">' + detail(active,visible) + race(visible,active) + '</div>' : '') + legend + '</div>';
+      // Percent positions from a wide view squeeze the marks after resizing.
+      // Reuse the model and keep the other controls, notes and chart intact.
+      if (typeof ResizeObserver === 'function') {
+        const pane = root.firstElementChild;
+        watch = new ResizeObserver((_,obs) => {
+          if (!pane.isConnected) return obs.disconnect();
+          const plot = pane.querySelector('.dc-plot');
+          if (!plot?.clientWidth || width === plot.clientWidth) return;
+          width = plot.clientWidth;
+          const season = pane.querySelector('.dc-season');
+          season.outerHTML = timeline(model,visible,active,width,ui);
+        });
+        watch.observe(pane);
+      }
       root.onclick = ev => {
         const el = ev.target.closest('button');
         if (!el || !root.contains(el)) return;
@@ -483,7 +505,7 @@ html[data-theme="light"] .dc{--gold:#915400;--up:#077c60;--dn:#be4535;--fg:#1423
 .dc .dc-plot{position:relative;padding-top:var(--pad);margin:22px 3px 0}
 .dc .dc-vertical{border-left:1px dashed var(--sub);position:absolute;bottom:0;pointer-events:none;opacity:.6}
 .dc .dc-hot{border-left:2px solid var(--gold);opacity:1;z-index:1}
-.dc button.dc-pin{position:absolute;z-index:2;padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;background:var(--tint);border-color:var(--old);color:var(--fg)}
+.dc button.dc-pin{position:absolute;z-index:2;padding:4px 5px;font-size:14px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-weight:700;background:var(--tint);border-color:var(--old);color:var(--fg)}
 .dc .dc-pin[aria-pressed=true]{background:#f5c660;color:#171e24;border-color:#f5c660}
 .dc .dc-track{display:flex;height:clamp(132px,11cqw,195px);position:relative;isolation:isolate}
 .dc .dc-track:before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--old)}
@@ -542,6 +564,12 @@ html[data-theme="light"] .dc{--gold:#915400;--up:#077c60;--dn:#be4535;--fg:#1423
 .dc .dc-notes{margin:15px 0 25px;padding:12px 16px;border-radius:12px;background:var(--bgdc)}
 .dc .dc-notes summary{cursor:pointer;font-weight:700}
 .dc .dc-notes div{padding-top:8px}
+@container(max-width:350px){
+ .dc .dc-results button{display:grid;grid-template-columns:10px minmax(0,1fr);gap:4px 7px}
+ .dc .dc-results b{grid-column:2}
+ .dc .dc-dates span:nth-child(even):not(:last-child){display:none}
+ .dc .dc-sheet{padding:12px}
+}
 @container(max-width:1100px){.dc .dc-duo{grid-template-columns:100%}.dc .dc-race{--ht:225px}}
 @container(max-width:550px){.dc .dc-stat{gap:4%}.dc .dc-gauge i{display:none}.dc .dc-gauge{justify-content:flex-end}.dc .dc-lineup{gap:8px}.dc .dc-filter button{padding:5px 8px}.dc .dc-fair{grid-template-columns:100%}}
 `; document.head.appendChild(s);

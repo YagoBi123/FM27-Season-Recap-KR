@@ -21027,11 +21027,18 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ftpos]'); if (!b) return; try { localStorage.setItem('yagobi.mc.ftrt', MC_FT.pos ? '1' : '0'); } catch (er) { }   /* mtc-pos-v1: 1 = 평점 순 */ try { if (state.data) renderGame(state.data); } catch (er) { } });
   // pso-ft-v1 (블랙번 8/7 요크 2-2 · 승부차기 5-6 패 ㉟: 경기 종료 카드 · 점수판 FT · 승리 확률 '무 100%' all said 2-2 무): one read of a
   function psoOf(d, m) { if (!m) return null; try {
-    d = d || state.data || {}; var mh = m.home === d.club, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0; if (us !== ts) return null;
-    var day = String(m.date || d.gameDate || '').slice(0, 10), op = mh ? m.away : m.home, g = (d.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day && (!r.opp || !op || r.opp === op); })[0];
-    var sc = String(m.mscore || ''), x = sc.match(/\(\s*(\d+)\s*[-:]\s*(\d+)\s*\)/), inc = (m.hInc || []).concat(m.aInc || []), so = inc.some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); });
+    d ||= state.data || {};
+    const mh=m.mineHome??(m.home===d.club), day=String(m.date||d.gameDate||'').slice(0,10), op=mh?m.away:m.home;
+    const g=d.recent?.find(r=>r&&String(r.date||'').slice(0,10)===day&&(!r.opp||!op||r.opp===op));
+    const sc=String(m.mscore||''), x=sc.match(/\(\s*(\d+)\s*[-:]\s*(\d+)\s*\)/);
+    const kicks=L=>(L||[]).filter(i=>/^[78]$/.test(i?.type)),H=kicks(m.hInc),A=kicks(m.aInc),so=H.length+A.length;
+    // A second leg can go to penalties despite a win on the night. Require actual kicks or FM's verdict.
+    if(+m.hs!==+m.as&&!so&&!g?.penWin&&!g?.penLoss)return null;
     var h = null, a = null; if (x && +x[1] !== +x[2]) { h = +x[1]; a = +x[2]; }
-    else if (so) { var mp = loadJson('yagobi.psomap', null) || '7', cnt = function (L) { return (L || []).filter(function (i) { return i && String(i.type) === mp; }).length; }; if (mp) { h = cnt(m.hInc); a = cnt(m.aInc); if (h === a) h = a = null; } }
+    else if(so){
+      const hit=loadJson('yagobi.psomap',null)||'7',cnt=L=>L.filter(i=>String(i.type)===hit).length;
+      h=cnt(H);a=cnt(A);if(h===a)h=a=null;
+    }
     var w = g && (g.penWin || g.penLoss) ? (g.penWin ? 'W' : 'L') : h != null ? ((mh ? h > a : a > h) ? 'W' : 'L') : null;
     if (!w && !so && !x && !/pen|shoot|승부/i.test(String(m.period || '')) && !/(^|\s)p\s*\d|\d\s*p(\s|$)|\bpso\b|\bpens?\b|승부차기/i.test(sc)) return null;
     return { w: w, u: h == null ? null : mh ? h : a, t: h == null ? null : mh ? a : h, txt: '승부차기' + (h != null ? ' ' + (mh ? h + '-' + a : a + '-' + h) : '') + (w ? ' ' + (w === 'W' ? '승' : '패') : '') };
@@ -22293,7 +22300,7 @@
   // jacob 12-04 (화면 점검 G1): at full time the 이대로 card becomes the result card: score, points and place, MOM, xG,
   // whether we deserved it, the goals that decided it, then 경기 리포트 / 다음 경기.
   function mcFtCard(d, m, mh, ev) {
-    var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, res = us > ts ? 'w' : us < ts ? 'l' : 'd', pk = res === 'd' ? psoOf(d, m) : null;   // pso-ft-v1
+    var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, res = us > ts ? 'w' : us < ts ? 'l' : 'd', pk = psoOf(d, m);   // pso-ft-v1
     if (pk && pk.w) res = pk.w === 'W' ? 'w' : 'l';
     var hs = m.hStats || {}, as = m.aStats || {}, xu = +((mh ? hs : as).ExpectedGoals) || 0, xt = +((mh ? as : hs).ExpectedGoals) || 0;
     var pl = null; try { if (mcLeagueMatch(d, m)) pl = flPlace(d, m, mh, us, ts); } catch (e) { pl = null; }
@@ -24605,18 +24612,21 @@
   // Cheap: a few array scans, cached per date|score.
   function cupAggOf(d, m) {
     try { if (held('cup-agg') || !d || !m) return null;
-      var day = String(m.date || d.gameDate || '').slice(0, 10), key = day + '|' + m.hs + '|' + m['as'] + '|' + (d.version || ''), C = state.cupAggC;
-      if (C && C.k === key) return C.v;
-      var v = null, mine = m.mineHome != null ? !!m.mineHome : cleanName(m.home || '') === cleanName(d.club || ''), opp = cleanName(mine ? m.away : m.home);
-      var nx = (d.next || []).filter(function (g) { return g && g.leg2 && String(g.date || '').slice(0, 10) === day && cleanName(g.opp || '') === opp; })[0];
-      if (nx) {
-        var first = (d.recent || []).filter(function (r) { return r && r.gf != null && r.ga != null && String(r.date || '').slice(0, 10) < day && r.comp === nx.comp && cleanName(r.opp || '') === opp; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
-        if (first) {
-          var us = +(mine ? m.hs : m['as']) || 0, them = +(mine ? m['as'] : m.hs) || 0, f = first.gf + us, a = first.ga + them;
+      const day=String(m.date||d.gameDate||'').slice(0,10),mine=m.mineHome??(cleanName(m.home||'')===cleanName(d.club));
+      const opp=cleanName(mine?m.away:m.home),key=[d.career,d.club,d.season,day,m.home,m.away,mine,m.comp,m.stage,m.leg2,m.hs,m.as,d.version].join('|'),C=state.cupAggC;
+      if(C?.k===key&&C.n===d.next&&C.r===d.recent)return C.v;
+      let v=null;
+      const nx=d.next?.find(g=>g?.leg2&&String(g.date||'').slice(0,10)===day&&cleanName(g.opp||'')===opp);
+      const comp=nx?.comp||m.comp;
+      if(comp&&(nx||m.leg2||/2\s*차전|(?:2nd|second) leg/i.test(m.stage))){
+        const first=d.recent?.filter(r=>r?.comp===comp&&cleanName(r.opp||'')===opp&&r.date<day&&Date.parse(day)-Date.parse(r.date)<=40*864e5)
+          .sort((a,b)=>b.date.localeCompare(a.date))[0];
+        if(first&&[first.gf,first.ga,m.hs,m.as].every(x=>/^\d+$/.test(x))){
+          const f=+first.gf+ +(mine?m.hs:m.as),a=+first.ga+ +(mine?m.as:m.hs);
           v = { f: f, a: a, cls: f > a ? 'thru' : f < a ? 'out' : 'lvl', txt: '우리 기준 합계 ' + f + '-' + a + (f === a ? ' 동점' : '') + ' · 1차전 ' + first.gf + '-' + first.ga + (f > a ? ' · 지금대로면 진출' : f < a ? ' · 지금대로면 탈락 · ' + (a - f) + '골이면 동점' : '') };   // cup-agg-v1b (Fable FIX-3): ours first, said so
         }
       }
-      state.cupAggC = { k: key, v: v }; return v;
+      state.cupAggC = { k:key, v, n:d.next, r:d.recent }; return v;
     } catch (e) { return null; }
   }
   function cupAggLine(d, m, live) { var t = live ? cupAggOf(d, m) : null; return t ? '<div class="cup-agg ' + t.cls + '">🧮 ' + esc(t.txt) + '</div>' : ''; }
@@ -26346,18 +26356,21 @@
     try { if (!fanHtml && !mv && c.on && live && m && !m.done && !preKo && chipOk && !away) { var Fq = loadJson('yagobi.fcfeed', null); if (!fcOff && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     if (!mv && !chatStay && (fmTac(now) || m && m.overview === 'True' || fm2dView(now, m))) fanHtml = '';   // chat-stay-v1
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ ovFanSet(fe, fanHtml); try {
-      const activeChat=!!(fanHtml&&!mv&&live&&!away);
+      const visibleChat=fanHtml && live && !mv, activeChat=!!(visibleChat&&!away);
+      function loadChatPart(key) {
+        loadMod(key, () => { if (YG.mods[key]) overlayTick(state.data); });
+      }
       if (YG.mods.chatboard) YG.mods.chatboard.sync(fe, activeChat ? mcId(m) : '');   // board-web-v1: 정보판 in the chat window (drawn above the chat, before the caption decides where it goes)
-      else if (fanHtml && live && !mv && localStorage.getItem('yagobi.boardchat.v1')) loadMod('chatboard', function () { if (YG.mods.chatboard) overlayTick(state.data); });
+      else if (visibleChat && localStorage.getItem('yagobi.boardchat.v1')) loadChatPart('chatboard');
       if (YG.mods.chatcaption) YG.mods.chatcaption.sync(fe, activeChat ? mcId(m) : '');
-      else if (fanHtml && live && !mv && localStorage.getItem('yagobi.capchat.v1')) loadMod('chatcaption', function () { if (YG.mods.chatcaption) overlayTick(state.data); });
+      else if (visibleChat && localStorage.getItem('yagobi.capchat.v1')) loadChatPart('chatcaption');
       // chat-pp-v1 (jacob 12-22 picked 'A 채팅 위 기록 띠'): the 선수 기록 strip of the chat window (채팅 설정 › 채팅 위 선수 기록), after the 비서 slot has taken its place
       if (YG.mods.chatpp) YG.mods.chatpp.sync(fe, activeChat ? m : null, state.data, m && (m.mineHome != null ? !!m.mineHome : m.home === state.data.club));
-      else if (fanHtml && live && !mv && (fcq.pp!==false||fcq.rec!==false)) loadMod('chatpp', function () { if (YG.mods.chatpp) overlayTick(state.data); });
+      else if (visibleChat && (fcq.pp!==false||fcq.rec!==false)) loadChatPart('chatpp');
       // chat-play-v1: the manager's row under the lines (mod-chatsay.js; an exe that knows wide click spots, and only while our match is live)
-      if (YG.mods.chatfx) YG.mods.chatfx.sync(fe, !!(fanHtml && !mv)); else if (fanHtml && live && !mv) loadMod('chatfx');   // chat-live-v1: what moves at a goal, the little stand, the emoticons
-      if (YG.mods.chatsay) YG.mods.chatsay.sync(fe, activeChat);
-      else if (activeChat && window.__ovHot >= 2 && fcq.play!==false) loadMod('chatsay', function () { if (YG.mods.chatsay) overlayTick(state.data); });
+      if (YG.mods.chatfx) YG.mods.chatfx.sync(fe, !!(fanHtml && !mv)); else if (visibleChat) loadMod('chatfx');   // chat-live-v1: what moves at a goal, the little stand, the emoticons
+      if (YG.mods.chatsay) YG.mods.chatsay.sync(fe, activeChat && fcq.play!==false);
+      else if (activeChat && window.__ovHot >= 2 && fcq.play!==false) loadChatPart('chatsay');
       if (window.__ovHot) {
         var hm = 'ov:hot:', zones = [];
         var hotT = mv ? 0 : [].filter.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *)'), function (bt) { var r = bt.getBoundingClientRect(); return r.width && r.height; }).length, hotN = Math.max(0, (window.__ovHot >= 2 ? 6 : 4) - hotT) /* chat-play-v1: a newer exe takes six spots */, ppE = mv ? null : fe.querySelector('.ovf-pp .tg');   // chat-pp-v1: the host allows four spots; the tools keep theirs and the rest is shared out below
