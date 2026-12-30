@@ -2116,7 +2116,8 @@ function draw20(top=0,a='',k=''){
  hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
  $('#ynotice').textContent=store.writerNotice||store.staleResult|| (store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice);
- if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
+ const frame=tab==='film'&&$('.yframe');
+ if(frame&&sel.play){frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
  if(tab==='career'){
   const map=$('#ygeo');
   map.onclick=e=>{const b=map.getBoundingClientRect(),point={club:sel.mapClub,x:Math.round(1000*(e.clientX-b.left)/b.width),y:Math.round(1000*(e.clientY-b.top)/b.height)};
@@ -2124,7 +2125,7 @@ function draw20(top=0,a='',k=''){
  }
  if(tab==='town')townBind();
  if(tab==='tactics')labBind();
- if(tab==='film')filmBind();worldBind();if(sel.arc)archive?.bind();bindAI100();
+ if(frame)filmBind();worldBind();if(sel.arc)archive?.bind();bindAI100();
  const focus=(k&&$('[data-v="'+k+'"]'))||(a&&!a.startsWith('tab:')&&main.querySelector('[data-a="'+a+'"]'))||$('nav .sel');
  focus?.focus({preventScroll:true});$('nav .sel')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
