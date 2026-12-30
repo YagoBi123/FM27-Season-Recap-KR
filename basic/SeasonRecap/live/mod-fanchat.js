@@ -63,7 +63,7 @@
     options = cfg();
     try { return run(d); } finally { options = outer; }
   }
-  function cfg() { if (options) return options; var c = Y.loadJson(CFG_KEY,null)||{}, o=c.ov!==false&&(Y.loadJson('yagobi.overlay',{})||{}); return { on: c.on !== false, ov: !!o&&(Y.fresh7?.()?Y.ovChat7(o):o.on!==false), me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck?.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, mission: c.mission !== false, words: c.words !== false, year: c.year !== false, yearlife: c.yearlife !== false, coin: c.coin !== false && c.coins !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, rec: c.rec !== false, pp: c.pp !== false /* match mod-chatpp and the stage */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, live: c.live !== false, emo: c.emo !== false, fx: c.fx !== false, stand: c.stand !== false /* chat-live-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
+  function cfg() { if (options) return options; var c = Y.loadJson(CFG_KEY,null)||{}, o=c.ov!==false&&(Y.loadJson('yagobi.overlay',{})||{}); return { on: c.on !== false, ov: !!o&&(Y.fresh7?.()?Y.ovChat7(o):o.on!==false), me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck?.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, peek: c.peek !== false /* chat-peek-v1 */, don: c.don !== false, mission: c.mission !== false, words: c.words !== false, year: c.year !== false, yearlife: c.yearlife !== false, coin: c.coin !== false && c.coins !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, sys: c.sys !== false /* sys-v1 */, rec: c.rec !== false, pp: c.pp !== false /* match mod-chatpp and the stage */, play: c.play !== false /* chat-play-v1 */, real: c.real !== false /* chat-real-v1 */, live: c.live !== false, emo: c.emo !== false, pem: c.pem !== false /* chat-man-v1 */, fx: c.fx !== false, stand: c.stand !== false /* chat-live-v1 */, ball: c.ball !== false /* ball-chat-v1 */, fs: c.fs === 'l' || c.fs === 'xl' ? c.fs : 'm' /* chat-read-a-v1b */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { options = null; var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
     if(k==='pred'&&Y.fresh7?.())ybDoor(Y.state.data);
@@ -926,7 +926,7 @@
   function nowApi() { if (NOW_API) return NOW_API; var P0 = playApi(); NOW_API = { C: P0.C, pick: P0.pick, say: P0.say, rival: function () { return !!cfg().rival; } }; return NOW_API; }
   // chat-men-v1 (jacob 12-28 '과거에있던 선수들이야기 · 우리팀에 누가있어서 다행이다 · 모든버전'): talks about our players, the ones who left and the ones we have (mod-fcmen.js)
   var MEN_API = null;
-  function menApi() { if (MEN_API) return MEN_API; var P0 = playApi(); MEN_API = { C: P0.C, pick: P0.pick, os: P0.os, say: function (who, tx, ms, re) { if (!who || !C) return; C.q.push({ at: Date.now() + (ms || 0), who: who, tpl: String(tx), x: {}, echo: 1, ev: 1, men: 1, re: re || undefined }); C.q.sort(function (a, b) { return a.at - b.at; }); } }; return MEN_API; }
+  function menApi() { if (MEN_API) return MEN_API; var P0 = playApi(); MEN_API = { C: P0.C, pick: P0.pick, os: P0.os, say: function (who, tx, ms, re, pm) { if (!who || !C) return; C.q.push({ at: Date.now() + (ms || 0), who: who, tpl: String(tx), x: {}, echo: 1, ev: 1, men: 1, pm: pm, re: re || undefined }); C.q.sort(function (a, b) { return a.at - b.at; }); } }; return MEN_API; }
   function menGoal(slot) { var g = C && C.prev && C.prev.fanGoals && C.prev.fanGoals[slot]; return g && g.rid ? goalApi(menApi(), g.rid) : null; }
   function menEnd(k, cup) { if (cup) { fxGo('goal'); lvRun(function (L, A) { L.title(C, A); }); } try { if (Y.fcMen && FC && LEAD && !C.rep && storyOn() && !ccx() && !C.spW) Y.fcMen.end(C, menApi(), k, cup); } catch (e) { Y.diag('fanchat', e); } }
   function nowGoal(slot) { var g = C && C.prev && C.prev.fanGoals && C.prev.fanGoals[slot]; return g && g.rid ? goalApi(nowApi(), g.rid) : null; }   // no such goal any more = nothing is said
@@ -3300,7 +3300,7 @@
   }
   function lvEmo(j, tx) {
     if (!EMO_ON || cfg().emo === false) return '';
-    const k = lvRun(L => L.emo(C, j.sit || '', String(tx || j.tpl).replace(/<[^>]*>/g, ''), j.who));
+    const k = lvRun(L => L.emo(C, j.sit || '', String(tx || j.tpl).replace(/<[^>]*>/g, ''), j.who, cfg().pem === false ? null : j.pm || {}));
     if (!k) return '';
     fanArt(k);
     return ' <i class="fc-ep" data-e="' + k + '"></i>';
@@ -3562,7 +3562,8 @@
         row('concept','분위기','',[['','스트리머'],['global','글로벌'],['gall','갤러리'],['away','응원석'],['tac','분석실']])+
         row('rival','상대 팬')+row('peek','상대 팬 방','상대 팬을 켜면 득점 약 20초 뒤에 엿봐요.')+
         row('real','팬끼리 수다','서로 답하고 지난 경기와 다음 경기도 이야기해요.')+
-        row('live','짧은 외침','골이나 실점 때 짧게 외쳐요.')+(EMO_ON?row('emo','이모티콘','경기당 여덟 번까지 써요.'):'')+
+        row('live','짧은 외침','골이나 실점 때 짧게 외쳐요.')+(EMO_ON?row('emo','이모티콘','경기당 여덟 번까지 써요.')+row('pem','우리 선수 이모티콘','골, 선방, 선수 이야기 때 그 선수가 나와요.')+
+          row('pman','선수 모습','머리와 얼굴색을 직접 골라요.','<button type="button" data-fcman="1">바꾸기</button>'):'')+
         row('ball','공 따라 외치기')+row('story','경기 이야기'))+
       group(3,'감독 참여와 후원',
         row('play','감독 참여','FM 위에서 한마디, 골 연타, 질문, 퀴즈, 투표와 공약을 써요.')+
@@ -3662,7 +3663,7 @@
   }
   function redraw() { if (Y.rerender) Y.rerender(); setTimeout(paint, 30); }
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-fctab],[data-fcset],[data-fcgear],[data-fctop],[data-fcpred],[data-fcamt],[data-fcbet],[data-fcbetx],[data-fcsc],[data-fctp],[data-fcta],[data-fctgo],[data-fctco],[data-fctrc],[data-fcybk]') : null; if (!t) return;
+    var t = e.target && e.target.closest ? e.target.closest('[data-fctab],[data-fcman],[data-fcset],[data-fcgear],[data-fctop],[data-fcpred],[data-fcamt],[data-fcbet],[data-fcbetx],[data-fcsc],[data-fctp],[data-fcta],[data-fctgo],[data-fctco],[data-fctrc],[data-fcybk]') : null; if (!t) return;
     e.preventDefault();
     if (t.hasAttribute('data-fctop')) { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.top = t.getAttribute('data-fctop'); Y.saveJson('yagobi.overlay', o); setPaint(); return; }
     if (t.hasAttribute('data-fctab')) { if (C) C.tab = t.getAttribute('data-fctab'); [].forEach.call(document.querySelectorAll('[data-fctab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-fctab') === (C && C.tab)); }); paint(); return; }
@@ -3676,6 +3677,7 @@
     if (t.hasAttribute('data-fcsc')) { if (!C || t.disabled) return; dpScore(t.getAttribute('data-fcsc')); paint(); return; }
     if (t.hasAttribute('data-fcbet')) { if (!t.disabled) predPlace(); paint(); return; }
     if (t.hasAttribute('data-fcbetx')) { predCancel(); paint(); return; }
+    if (t.hasAttribute('data-fcman')) { if (Y.loadMod) Y.loadMod('fcman', function () { Y.fcMan.open(); }); return; }
     if (t.hasAttribute('data-fcgear')) { if (C) C.setOpen = !C.setOpen; setPaint(); redraw(); return; }
     var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval');
     if(k==='now7'||k==='auto7'){Y.chatButtons7(Y.state.data,k);redraw();return;}

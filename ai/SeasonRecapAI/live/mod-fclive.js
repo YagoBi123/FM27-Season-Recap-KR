@@ -4,7 +4,7 @@
      B  short talk    a third of the quiet lines are a word or two; one person says one thought in two lines; an earlier word comes back after a goal
      C  the moment    a goal taken back, every kick of a shoot-out, extra time, the first and the second leg, a title, a player's round numbers,
                       a goal against us by a man who used to be ours
-     D  emoticons     at most 8 a match, never two on the screen at a time (art: mod-fcemo.js)
+     D  emoticons     at most 8 a match, never two on the screen at a time (art: mod-fcemo.js; our own players: mod-fcman.js)
    A line = plain text; facts only from the match and Yagobi's records, nothing known = nothing said. Runs in the window that leads the chat. */
 (function () {
   var Y = window.YG; if (!Y || Y.fcLive) return;
@@ -172,7 +172,7 @@
 
   // the chat's own clock, about once a second while the match runs
   function tick(C, A, goalA) {
-    if (C.over || C.rep || !C.snap) return; var D = day(C), s = C.snap, now = Date.now(), min = s.min || 0, g = lead(C), ph = A.phase(), k = D.k, p = D.p;
+    if (C.over || C.rep || !C.snap) return; var D = day(C); watch(C, D); var s = C.snap, now = Date.now(), min = s.min || 0, g = lead(C), ph = A.phase(), k = D.k, p = D.p;
     if (C.so || ph === 'pk') return; if (!s.scoreOK) return;
     if (g < 0) p.bh = 1; if (g <= 0) D.up = 0; else if (!D.up) D.up = now; else if (now - D.up > 30000) p.bh = 0;   // 역전 is said only for the goal that turned it
     if (D.us == null) { D.us = s.us; D.ts = s.ts; } if (s.us < D.us) { D.us = s.us; if (D.g && D.g.o) D.g = null; } if (s.ts < D.ts) { D.ts = s.ts; if (D.g && !D.g.o) D.g = null; }   // a goal in doubt: nothing more is said of it
@@ -207,12 +207,27 @@
   // all four preference lists against the drawing module.
   const families = { duck: ['hing', 'run', 'melt', 'love'], man: ['pang', 'smirk', 'roar', 'ohno'], cat: ['jam', 'stare', 'nap', 'snack'], txt: ['goal', 'kkk', 'dd', 'gaja'] };
   function likes(n) { var h = 7; n = String(n || ''); for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return ['duck', 'man', 'cat', 'txt'][h % 4]; }
-  function emo(C, sit, tx, who) {
+  // chat-man-v1: one of our own men as the emoticon (mod-fcman.js), only when it is known who it was. w = { n: name, k: kind of talk, x: he left us }
+  var MEN = { gGoal: 'goal', gDay: 'king', gWin: 'king', gTitle: 'king', glad: 'heart', gGK: 'heart', gOld: 'heart', gYoung: 'back', gNew: 'back', gLoan: 'heart', gPair: 'heart', gDown: 'back' };
+  function watch(C, D) {   // a shot of one man, a save of our keeper
+    var s = C.snap, n = Date.now(), O = D.mw || {}, N = {}, up = [], sv = ''; (s.men || []).forEach(function (m) { if (!m || !m.name) return; var a = N[m.name] = [num(m.shots) ? +m.shots : null, num(m.saves) ? +m.saves : null, +m.goals || 0], b = O[m.name]; if (!b) return; if (a[0] != null && b[0] != null && a[0] > b[0]) up.push(a[2] > b[2] ? '' : m.name); if (a[1] != null && b[1] != null && a[1] > b[1]) sv = m.name; });
+    D.mw = N; if (up.length) D.shot = up.length === 1 && up[0] ? { n: up[0], at: n } : null; if (sv) D.save = { n: sv, at: n };
+    if (Y.fcMan) { if (!D.warm || n - D.warm > 3000) { D.warm = n; Y.fcMan.warm(s.men); } } else if (Y.loadMod && !D.ask) { D.ask = 1; try { Y.loadMod('fcman'); } catch (e) { } } }
+  function manEmo(C, D, sit, w) {
+    if (!w || !Y.fcMan) return ''; var s = C.snap || {}, n = Date.now(), L = s.men || [], r = '', p = ''; function at(x) { return L.filter(function (m) { return m && m.name === x; })[0]; }
+    if (w.n) { p = w.x ? 'bye' : MEN[w.k]; return p && Math.random() < 0.7 ? Y.fcMan.key(w.n, p, !!w.x, at(w.n)) : ''; }
+    if (sit === 'goal' && s.scorerOK && s.t3Scorer) { r = s.t3Scorer; p = !s.mh && Math.random() < 0.35 ? 'shh' : 'goal'; } else if (sit === 'bigU' && D.shot && n - D.shot.at < 15000) { r = D.shot.n; p = 'miss'; } else if (sit === 'bigT' && D.save && n - D.save.at < 15000) { r = D.save.n; p = 'save'; } else if (sit === 'ftW' && s.best && s.best.rating >= 7.3) { r = s.best.name; p = 'king'; }
+    return r && Math.random() < 0.6 ? Y.fcMan.key(r, p, false, at(r)) : '';
+  }
+  function emo(C, sit, tx, who, w) {
     if (!who || /^(rival|troll|mom|press|caster)$/.test(who.per) || who.staff || C.so) return ''; var D = day(C), p = D.p, big = /^(goal|conc|red|ft|late)/.test(sit || ''), k = '', L;
-    if (p.emo >= 8 || (C.total || 0) - p.emoAt < 26 || Date.now() - p.emoT < (big ? 40000 : 150000) || tx.length > 13) return '';
+    if (p.emo >= 8 || (C.total || 0) - p.emoAt < 26 || tx.length > (w && w.n ? 16 : 13)) return ''; var gap = Date.now() - p.emoT;
+    if (gap > 15000) { var me = manEmo(C, D, sit, w); if (me && me !== p.emoK) { p.emo++; p.emoAt = C.total || 0; p.emoT = Date.now(); p.emoK = me; return me; }
+      if (!me && w && Y.fcMan && sit === 'goal' && !(C.snap || {}).scorerOK && Math.random() < 0.7) return ''; }   // the scorer's name comes a few seconds after the goal: mostly wait for it
+    if (gap < (big ? 40000 : 150000) || !big && p.emo >= 5) return '';   // the last three are kept for a goal or the end
     if (/졸리|하품|눈 감/.test(tx)) k = 'sleep'; else if (/ㅋㅋㅋ/.test(tx) && !/^(conc|ftL|redU|bigU)$/.test(sit)) k = 'lol'; else if (/제발|하나만|한 골만/.test(tx)) k = 'pray'; else if (/ㄷㄷ|헐/.test(tx)) k = 'shock'; else if (/ㅠㅠ/.test(tx) && !/^(goal|ftW)$/.test(sit)) k = 'cry'; else if (EMO[sit] && Math.random() < (big ? 0.5 : 0.12)) k = sit;
     L = (EMO[k] || []).filter(e => e !== p.emoK); if (!L.length) return ''; var F = families[likes(who.nick)], M1 = L.filter(e => F.includes(e));
     k = rnd(M1.length ? M1 : L); p.emo++; p.emoAt = C.total || 0; p.emoT = Date.now(); p.emoK = k; return k;
   }
-  Y.fcLive = { shout: shout, quiet: quiet, marked: marked, echo: function (A) { return rnd(ECHO); }, conc: conc, cancel: cancel, kick: kick, tick: tick, end: end, title: title, emo: emo, _E: EMO, _likes: likes, _S: S, _T: T, _Q: Q, _talk: talk, _steps: steps, _fill: fill, _day: day, _first: firstLeg };
+  Y.fcLive = { shout: shout, quiet: quiet, marked: marked, echo: function (A) { return rnd(ECHO); }, conc: conc, cancel: cancel, kick: kick, tick: tick, end: end, title: title, emo: emo, _E: EMO, _likes: likes, _S: S, _T: T, _Q: Q, _talk: talk, _steps: steps, _fill: fill, _day: day, _first: firstLeg, _watch: watch };
 })();
