@@ -54,7 +54,7 @@ body.v6 .dk-pitch { padding-bottom: 40px !important; }
 body.v6 #view-market .wr .wr-money{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 body.v6 #view-market .wr .need1>.dk-tag:nth-of-type(n+5){display:none}
 .wr-bd.wr-none{display:flex;flex-direction:row;align-items:center;text-align:left;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}.wr-none b{color:var(--ink);margin-right:8px}.wr-none button{flex:none}
-body.v6 #view-market .wr .wr-clock.off>b{color:var(--ink)}body.v6 #view-market .wr .wr-money>div:nth-child(3)>b{font-size:24px;line-height:1.35}body.v6 #view-market .xc-pick select{min-width:220px}
+body.v6 #view-market .wr .wr-clock.off>b{color:var(--ink)}body.v6 #view-market .wr .wr-money>div:nth-child(3)>b{font-size:24px;line-height:1.35}#view-market .xc-pick{min-width:0;flex:auto}
 .xc.empty .xc-res{display:none}
 /* ov-map-v1 (ideas8 #10): the FM 화면 group holds the 자리 지도, so it takes the full row */
 body.v6 .st-ovgrp:has(.om) { grid-column: 1 / -1; }

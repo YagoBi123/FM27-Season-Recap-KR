@@ -3,7 +3,7 @@ body.v6 .view > .match642 {
   --md-mint:#71e4c4;--md-gold:#ffce75;--md-red:#ff9699;--md-blue:#91c3ff;
   --md-muted:#bcc7d6;--md-panel:#151920;--md-edge:#303946;--md-paper:#f6f9ff;
   --pad:clamp(8px, .83vw, 18px);--gap:clamp(6px, .64vw, 14px);
-  --size:clamp(12px, .755vw, 16px);--tiny:clamp(11px, .685vw, 14px);
+  --size:clamp(13px,.755vw,16px);--tiny:clamp(13px,.685vw,14px);
   --available:max(505px,calc(100dvh - 165px));
   display:grid;min-width:0;gap:var(--gap);width:100%;line-height:1.4;
   font-size:var(--size);font-variant-numeric:tabular-nums;color:var(--md-paper);
@@ -160,7 +160,7 @@ body.v6 .match642 :is(.md-grid,.md-body){scrollbar-width:thin}
   body.v6 .match642 :is(.md-body,.md-panel){gap:.26em}
   body.v6 .match642 .md-panel{padding:7px}
   body.v6 .match642 .md-head{padding-bottom:.2em}
-  body.v6 .match642 .md-body{font-size:11px}
+  body.v6 .match642 .md-body{font-size:13px}
   body.v6 .match642 .md-tag{padding:.08em .28em}
   body.v6 .match642 .md-flex{gap:.3em}
   body.v6 .match642 :is(.md-path,.md-tie,.md-leaders,.md-caph){padding:.5em}

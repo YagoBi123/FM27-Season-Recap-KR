@@ -6088,7 +6088,7 @@
   }
   // pop-gate-v1 (jacob 12-05 17:29 KST '팝업 겹치지 않게'): ONE 'is a big pop-up on screen / waiting?' check for every auto pop-up
   // (빅매치 · 패치 노트 · 월간 보고 · 유스 입단식 · 데이터 카드 · mod-matchday 프로그램 · mod-pledge 공약). Before, each had its own list.
-  var POP_BUSY = '.pm-dialog[open], .celebrate:not(.out), .packpop, .tw-ov, .wn-ov, .pn-ov, .modal.on, .diag-ov, #ysk-settle, #md-prog, #pl-ov, .intake-ov, #htOv, #updateBox:not([hidden])';
+  var POP_BUSY = '.pm-dialog[open],.celebrate:not(.out),.packpop,.tw-ov,.wn-ov,.pn-ov,.sty-ov,.modal.on,.diag-ov,#ysk-settle,#md-prog,#pl-ov,.intake-ov,#htOv,#updateBox:not([hidden])';
   // Only automatic openings use this slot. Explicit clicks and the FT card bypass it.
   function autoPop(d) {
     if(state.pmHeld)return false;
@@ -14832,14 +14832,19 @@
       + '<p class="lab-key">기대 승점 = 득점·실점으로 따져 본 "받았어야 할" 승점 · 초록이 길수록 결과가 내용보다 좋고, 빨강이 길수록 내용보다 결과가 아쉬운 팀</p></div>';
   }
   function labMap(d) {
-    var rows = (d.table || []).filter(function (r) { return r && r.played >= 3; }); if (rows.length < 4) return '';
-    var pts = rows.map(function (r) { return { r: r, x: r.gf / r.played, y: r.ga / r.played }; });
-    var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-    var med = function (a) { a = a.slice().sort(function (p, q) { return p - q; }); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
-    var X = function (v) { return 6 + (v - x0) * 88 / Math.max(0.01, x1 - x0); }, Y = function (v) { return 8 + (v - y0) * 84 / Math.max(0.01, y1 - y0); }; // fewer conceded = higher up
-    return '<div class="lab-map"><i class="mp-v" style="left:' + X(med(xs)).toFixed(1) + '%"></i><i class="mp-h" style="top:' + Y(med(ys)).toFixed(1) + '%"></i><b class="mp-q q1">잘 넣고 잘 막는</b><b class="mp-q q2">막는 건 잘하는</b><b class="mp-q q3">넣는 건 잘하는</b><b class="mp-q q4">고전 중</b>'
-      + pts.map(function (p) { return '<span class="mp-p' + (p.r.mine ? ' mine' : '') + '" style="left:' + X(p.x).toFixed(1) + '%;top:' + Y(p.y).toFixed(1) + '%" title="' + esc(p.r.team + ' · 경기당 ' + num(p.x, 2) + '골 · ' + num(p.y, 2) + '실점') + '">' + (p.r.logo != null ? clubLogo(p.r.logo) : '<i class="logo"></i>') + (p.r.mine ? '<u>' + esc(p.r.team) + '</u>' : '') + '</span>'; }).join('')
-      + '<em class="mp-ax x">경기당 득점 →</em><em class="mp-ax y">↑ 경기당 실점이 적음</em></div>';
+    const rows=(d.table||[]).filter(r=>r?.played>=3);
+    if(rows.length<4)return '';
+    const pts=rows.map(r=>({r,x:r.gf/r.played,y:r.ga/r.played}));
+    const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+    const med=a=>{a=a.slice().sort((p,q)=>p-q);const i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2;};
+    const axis=(a,pad)=>{
+      const low=Math.min(...a),span=Math.max(.01,Math.max(...a)-low);
+      return v=>pad+(v-low)*(100-pad*2)/span;
+    };
+    const X=axis(xs,6), Y=axis(ys,8); // fewer conceded = higher up
+    return '<div class="lab-map"><i class="mp-v" style="left:'+X(med(xs)).toFixed(1)+'%"></i><i class="mp-h" style="top:'+Y(med(ys)).toFixed(1)+'%"></i><b class="mp-q q1">잘 넣고 잘 막는</b><b class="mp-q q2">막는 건 잘하는</b><b class="mp-q q3">넣는 건 잘하는</b><b class="mp-q q4">고전 중</b>'
+     +pts.map(p=>'<span class="mp-p'+(p.r.mine?' mine':'')+'" style="left:'+X(p.x).toFixed(1)+'%;top:'+Y(p.y).toFixed(1)+'%" title="'+esc(p.r.team+' · 경기당 '+num(p.x,2)+'골 · '+num(p.y,2)+'실점')+'">'+(p.r.logo != null?clubLogo(p.r.logo):'<i class="logo"></i>')+(p.r.mine?'<u style="position:absolute;top:100%;left:50%;transform:translateX(-'+X(p.x).toFixed(1)+'%)">'+esc(p.r.team)+'</u>':'')+'</span>').join('')
+     +'<em class="mp-ax x">경기당 득점 →</em><em class="mp-ax y">↑ 경기당 실점이 적음</em></div>';
   }
   // The league table as it stood at the first read of each month, so "the table since then" can be worked out.
   // next major Data Lab: 6 cards from the goals and line-ups of the games Yagobi filed (지난 경기 기록).
@@ -18458,7 +18463,7 @@
     return list.slice().sort(function (a, b) { return (a.done - b.done) || (b.pin - a.pin) || (b.date || '').localeCompare(a.date || ''); });
   }
   function noteInput(id, withDate) {
-    return '<form class="nt-add" data-noteform="' + id + '"><input type="text" maxlength="300" placeholder="예: 1월 이적시장에 센터백 영입하기" aria-label="새 메모">'
+    return '<form class="nt-add" data-noteform="' + id + '"><input type="text" maxlength="300" placeholder="예) 1월에 센터백 영입" aria-label="새 메모">'
       + (withDate ? '<label class="nt-when" title="이 게임 날짜가 되면 알려 줘요">⏰<input type="date" aria-label="알림 날짜"></label>' : '') + '<button type="submit" class="primary">추가</button></form>';
   }
   function noteWhenOpts(d) {

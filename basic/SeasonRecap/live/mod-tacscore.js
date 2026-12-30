@@ -77,12 +77,50 @@
     md.forEach(function (m) { out.push({ w: GRP[m.g] + ' › ' + m.k, from: m.v, to: m.want, eff: EFF[m.k] || '', src: 'FMAX 테스트 상위 경향' }); });
     return out.slice(0, 3);
   }
-  // 바꾼 뒤 5경기 vs 바꾸기 전 5경기
-  function beforeAfter(L, c) {
-    var pre = L.filter(function (g) { return g.date < c.d; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 5),
-      post = L.filter(function (g) { return g.date >= c.d; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 5);
-    var m = function (G) { var p = 0, x = 0, xn = 0; G.forEach(function (g) { p += g.gf > g.ga ? 3 : g.gf === g.ga ? 1 : 0; if (g.xf != null && g.xa != null) { x += g.xf - g.xa; xn++; } }); return { n: G.length, ppg: G.length ? p / G.length : null, x: xn ? x / xn : null }; };
-    return { a: m(pre), b: m(post) };
+  function changes(s, d) {
+    // The notebook follows a manager across clubs. An untagged entry on
+    // the day of a move may belong to either club. Keep it in storage.
+    const today = String(d.gameDate || '').slice(0,10);
+    const marks = new Map();
+    for (const c of Array.isArray(s.chg) ? s.chg : []) {
+      const day = String(c?.d || '').slice(0,10);
+      if (!/^\d{4}-\d\d-\d\d$/.test(day) || day > today || !Number.isFinite(Date.parse(day)) ||
+          new Date(day).toISOString().slice(0,10) !== day) continue;
+      if (c.club ? c.club !== d.club : d.clubJoined && day <= String(d.clubJoined).slice(0,10)) continue;
+      if (d.season && ((c.season && c.season !== d.season) || (Y.seasonOfDate?.(day) || d.season) !== d.season)) continue;
+      const label = [c.w,c.to].filter(Boolean).join(' · ') || c.txt || c.name || '';
+      const key = day + '|' + label;
+      marks.set(key, { key, day, text:day.slice(5).replace('-', '.') + ' · ' + (label || '직접 표시한 전술 변경'), txt:c.txt });
+    }
+    return Array.from(marks.values()).reverse().sort((a,b) => b.day.localeCompare(a.day));
+  }
+
+  function compareLink(marks) {
+    if (!marks.length) return '';
+    const item = marks[0];
+    const choice = marks.length === 1 ? '<span>' + esc(item.text) + '</span>' :
+      '<select data-tscmark aria-label="비교할 전술 변경">' + marks.map(m =>
+        '<option value="' + esc(m.key) + '">' + esc(m.text) + '</option>').join('') + '</select>';
+    return '<div class="tsc-compare">' + choice + '<button type="button" class="linkbtn" data-tsccompare value="' +
+      esc(item.key) + '">결정의 전과 후에서 비교해요 →</button></div>';
+  }
+
+  // Use the saved calendar day AND instruction. Two changes can share a
+  // date, and a write in the other window can reorder the notebook.
+  function compareMark(button,d) {
+    const wanted = button.parentElement.querySelector('[data-tscmark]')?.value || button.value;
+    const here = () => {
+      const now = Y.state.data;
+      return Y.state.view === 'tactic' && now && now.career === d.career && now.club === d.club &&
+        now.season === d.season && now.clubJoined === d.clubJoined && !Y.state.noClub;
+    };
+    Y.loadDecide(m => {
+      if (!here()) return;
+      const now = Y.state.data;
+      const mark = m.read(now).events.find(e => e.kind === 'tactic' && e.date + '|' + e.mark === wanted);
+      if (mark) m.open(now.season,mark.id);
+      else Y.toast('전술 변경', '이 표시를 찾을 수 없어요. 전술 성적을 다시 열어 주세요.');
+    }, () => { if (here()) Y.toast('전술 변경', '기록을 불러오지 못했어요. 다시 눌러 주세요.'); });
   }
 
   function chalkboard(d, t, fm) {
@@ -131,22 +169,15 @@
     var tab = R.length ? '<table class="tl-tab sm tsc-tab"><thead><tr><th>#</th><th>저장한 전술 이름</th><th>기간</th><th>경기</th><th>승-무-패</th><th>승점/경기</th><th>xG차/경기</th><th>최근</th><th>점수</th></tr></thead><tbody>'
       + R.map(function (x) { return '<tr class="' + (x.n === curName ? 'cur' : '') + '"><td class="rk">' + (x.rk || '–') + '</td><td><b>' + esc(x.n) + '</b>' + (x.n === curName ? ' <em class="tl-xi">지금</em>' : '') + (x.rk ? '' : ' <small>맛보기</small>') + '</td><td><small>' + esc(x.from.slice(5).replace('-', '.')) + '~' + esc(x.to.slice(5).replace('-', '.')) + '</small></td><td>' + x.p + '</td><td>' + x.w + '-' + x.d + '-' + x.l + '</td><td>' + r2(x.ppg) + '</td><td>' + (x.xn ? sgn((x.xf - x.xa) / x.xn) : '–') + '</td><td class="tsc-f">' + x.last.slice(-5).map(function (r) { return '<i class="' + r + '">' + (r === 'W' ? '승' : r === 'D' ? '무' : '패') + '</i>'; }).join('') + '</td><td><b>' + (x.rk ? x.sc : '–') + '</b>' + (x.prep == null && x.rk ? '<small title="준비 점검 없이 기록만">기록</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
       : curName ? '' : '<p class="tsc-hint">위에서 지금 FM에 건 전술을 고르면 그날부터 경기가 이름별로 쌓여요.</p>';
-    // TOP 3 + 전·후 비교
+    // TOP 3 + 변경 표시
     var Pl = P; if (!Pl && t) { try { Pl = prepOf(A, d, t); } catch (e) { Pl = null; } }
-    // The notebook follows a manager across clubs. An untagged entry on
-    // the day of a move may belong to either club. Keep it in storage.
-    var recs = Pl ? recsOf(Pl, cur) : [], chg = (s.chg || []).filter(c => c && c.d &&
-      (c.club ? c.club === d.club : !d.clubJoined || c.d > d.clubJoined) &&
-      (!d.season || (c.season || Y.seasonOfDate?.(c.d) || d.season) === d.season));
+    var recs = Pl ? recsOf(Pl, cur) : [], chg = changes(s,d);
     var rec = '<div class="tsc-recs"><h5>바꿔 볼 지침 TOP 3 <small>FM 전술 화면에서 직접 · ' + (linked ? esc(curName) : '연구실 계획 "' + esc(t ? t.name : '') + '"') + ' 기준</small></h5>'
-      + (recs.length ? recs.map(function (r, i) { var done = chg.some(function (c) { return c.txt === (r.w + (r.to || r.h)); }); return '<div class="tsc-rec"><b class="no">' + (i + 1) + '</b><div><small>' + esc(r.w) + '</small><p class="chg">' + (r.from ? '<s>' + esc(r.from) + '</s> → <b>' + esc(r.to) + '</b>' : '<b>' + esc(r.h) + '</b>') + '</p>' + (r.why ? '<p class="why">' + esc(r.why) + '</p>' : '') + (r.eff ? '<span class="eff">예상: ' + esc(r.eff) + '</span>' : '') + '<span class="src">근거: ' + esc(r.src) + '</span>' + (done ? '<span class="eff">✓ 바꿈 · 전·후 비교에 넣었어요</span>' : '<button type="button" class="ghost sm" data-tscdone="' + esc(r.w + '\u0001' + (r.to || r.h)) + '">✓ FM에서 바꿨어요</button>') + '</div></div>'; }).join('')
-        + '<p class="tsc-hint">한 번에 하나씩 바꾸길 권해요 → 5경기 뒤 전·후 비교가 무엇 때문에 달라졌는지 알려 줘요. 예상 효과는 테스트 경향이라 우리 팀에선 다를 수 있어요.</p>'
+      + (recs.length ? recs.map(function (r, i) { var done = chg.some(function (c) { return c.txt === (r.w + (r.to || r.h)); }); return '<div class="tsc-rec"><b class="no">' + (i + 1) + '</b><div><small>' + esc(r.w) + '</small><p class="chg">' + (r.from ? '<s>' + esc(r.from) + '</s> → <b>' + esc(r.to) + '</b>' : '<b>' + esc(r.h) + '</b>') + '</p>' + (r.why ? '<p class="why">' + esc(r.why) + '</p>' : '') + (r.eff ? '<span class="eff">예상: ' + esc(r.eff) + '</span>' : '') + '<span class="src">근거: ' + esc(r.src) + '</span>' + (done ? '<span class="eff">✓ 바꿨어요</span>' : '<button type="button" class="ghost sm" data-tscdone="' + esc(r.w + '\u0001' + (r.to || r.h)) + '">✓ FM에서 바꿨어요</button>') + '</div></div>'; }).join('')
+        + '<p class="tsc-hint">한 번에 하나씩 바꾸길 권해요. 예상 효과는 테스트 경향이라 우리 팀에선 다를 수 있어요.</p>'
         : '<p class="tsc-ok">✓ 부딪히는 지침도, 테스트 경향과 크게 다른 줄도 없어요</p>') + '</div>';
-    var ba = chg.length ? '<div class="tsc-ba"><h5>바꾼 뒤 전·후 비교 <small>바꾸기 전 5경기 ↔ 뒤 5경기</small></h5>' + chg.slice(-4).reverse().map(function (c) { var B = beforeAfter(R0.L, c), a = B.a, b = B.b, ok = b.n >= 5;
-      var verdict = !ok ? '<em>' + b.n + '/5경기 지남</em>' : b.ppg - a.ppg >= 0.4 || (b.x != null && a.x != null && b.x - a.x >= 0.3) ? '<em class="up">✓ 좋아졌어요</em>' : a.ppg - b.ppg >= 0.4 || (b.x != null && a.x != null && a.x - b.x >= 0.3) ? '<em class="dn">✗ 나빠졌어요 · 되돌려 보기</em>' : '<em>≈ 비슷해요</em>';
-      return '<p><small>' + esc(c.d.slice(5).replace('-', '.')) + '</small> ' + esc(c.w) + ' → <b>' + esc(c.to) + '</b> · 승점/경기 ' + (a.ppg == null ? '–' : r2(a.ppg)) + ' → ' + (b.ppg == null ? '–' : r2(b.ppg)) + (a.x != null && b.x != null ? ' · xG차 ' + sgn(a.x) + ' → ' + sgn(b.x) : '') + ' ' + verdict + '</p>'; }).join('') + '</div>' : '';
     book(d, R, cur);
-    return '<div class="tsc"><button type="button" class="linkbtn" style="font-size:14px;white-space:normal" data-nav="lab@decide">결정의 전과 후 보기 · 여기서는 당일부터 5경기, 거기서는 당일을 빼고 리그 최대 8경기씩 세요.</button>' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + ba + '</div></div></div>';
+    return '<div class="tsc">' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + compareLink(chg) + '</div></div></div>';
   }
 
   // 결산 한 줄용 요약을 DLL에 맡겨요 (바뀔 때만)
@@ -169,6 +200,7 @@
 
   function click(A, e, d, s, t) {
     var b;
+    if ((b = e.target.closest('[data-tsccompare]'))) { compareMark(b,d); return true; }
     if ((b = e.target.closest('[data-tscnew]'))) { setUse(A, d, s, b.getAttribute('data-tscnew')); return true; }
     if ((b = e.target.closest('[data-tscfill]'))) { var L = A.matchList(d), n = 0; s.games = s.games || {}; L.forEach(function (g) { if (!s.games[g.id] && s.use) { s.games[g.id] = s.use.name; n++; } }); A.save(d, s); Y.toast && Y.toast('📊', n + '경기를 ' + s.use.name + '로 채웠어요', '잘못 채웠으면 다른 이름을 골라 다시 채우면 돼요'); A.redraw(); return true; }
     if ((b = e.target.closest('[data-tsclink]'))) { if (s.use && t) { s.use.lab = t.name; A.save(d, s); A.redraw(); } return true; }
@@ -187,13 +219,13 @@
 
   var CSS = '.tsc-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px;font-size:14px}.tsc-pick>span{font-weight:700}.tsc-pick select{max-width:280px;font-size:14px;padding:3px 6px}.tsc-pick em{font-style:normal;opacity:.8}'
     + '.tsc-hint{font-size:12px;opacity:.72;margin:4px 0 8px;line-height:1.5}.tsc-g{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:16px;align-items:start;margin-top:8px}.tsc-board{display:flex;justify-content:center;gap:16px;background:var(--soft);padding:10px;border-radius:8px;margin-bottom:10px}.tsc-board figure{margin:0;flex:1;max-width:374px}.tsc-board figcaption{font-weight:bold;text-align:center;margin-bottom:6px}.tsc-board svg{width:100%;display:block}.tsc-pick b{overflow-wrap:anywhere}@media(max-width:1500px){.tsc-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:1050px){.tsc-g{grid-template-columns:1fr}}.tsc-tw{overflow-x:auto}'
-    + '.tsc-big{display:flex;gap:14px;align-items:center;margin-bottom:6px}.tsc-sc{font-size:46px;font-weight:800;line-height:1;color:var(--acc,var(--uic9_12_1, #3d7bd9))}.tsc-sc small{font-size:15px;opacity:.6;font-weight:600}.tsc-nm{font-size:16px}.tsc-big p{margin:3px 0 0;font-size:13px;opacity:.85}'
+    + '.tsc-big{display:flex;gap:14px;align-items:center;margin-bottom:6px}.tsc-big>div+div{min-width:0;overflow-wrap:anywhere}.tsc-sc{flex:none;white-space:nowrap;font-size:46px;font-weight:800;line-height:1;color:var(--acc,var(--uic9_12_1, #3d7bd9))}.tsc-sc small{font-size:15px;opacity:.6;font-weight:600}.tsc-nm{font-size:16px}.tsc-big p{margin:3px 0 0;font-size:13px;opacity:.85}'
     + '.tsc-bar{display:grid;grid-template-columns:100px 1fr 30px;gap:2px 8px;align-items:center;margin:5px 0;font-size:13px}.tsc-bar i{height:8px;border-radius:4px;background:var(--line,var(--uin13, #2a3442));overflow:hidden}.tsc-bar u{display:block;height:100%;background:var(--uic5_13_1, #3aa76d)}.tsc-bar u.w{background:var(--uic2_15_1, #e0a03a)}.tsc-bar b{text-align:right}.tsc-bar small{grid-column:2/4;font-size:12px;opacity:.72}'
     + '.tsc-link{font-size:13px;margin:6px 0}.tsc-tab td.rk{font-weight:800}.tsc-tab tr.cur td{background:rgba(var(--uic5_13_1r, 58, 167, 109), .10)}.tsc-tab small{opacity:.7;font-size:11px;margin-left:3px}.tsc-f i{display:inline-block;width:17px;height:17px;border-radius:3px;font-style:normal;font-size:11px;text-align:center;line-height:17px;margin-right:2px;color:#fff}.tsc-f i.W{background:var(--uic5_12_1, #2e9e5b)}.tsc-f i.D{background:var(--uin22, #6b7280)}.tsc-f i.L{background:var(--uic1_11_2, #c0392b)}'
-    + '.tsc-recs h5,.tsc-ba h5{margin:4px 0 6px;font-size:14px}.tsc-recs h5 small,.tsc-ba h5 small{font-weight:400;opacity:.7;font-size:12px;margin-left:4px}.tsc-rec{display:flex;gap:9px;border:1px solid var(--line,var(--uin13, #2a3442));border-radius:9px;padding:8px 11px;margin-bottom:7px}.tsc-rec .no{color:var(--acc,var(--uic9_12_1, #3d7bd9));font-size:16px}.tsc-rec small{opacity:.75;font-size:12px}.tsc-rec .chg{margin:2px 0 4px;font-size:14px}.tsc-rec .chg s{opacity:.6}.tsc-rec .why{margin:0 0 4px;font-size:12px;opacity:.85;line-height:1.45}'
-    + '.tsc-rec .eff,.tsc-rec .src{display:inline-block;font-size:12px;border-radius:5px;padding:1px 7px;margin:0 5px 4px 0}.tsc-rec .eff{background:rgba(var(--uic5_13_1r, 58, 167, 109), .16)}.tsc-rec .src{background:var(--soft,rgba(var(--uin24r, 127, 127, 127), .12))}.tsc-rec button{margin-top:2px}.tsc-ok{font-size:13px}.tsc-recs,.tsc-ba{max-width:780px}.tsc-tab{max-width:980px}'
-    + '.tsc-ba p{font-size:13px;margin:4px 0;line-height:1.5}.tsc-ba em{font-style:normal;font-weight:700;margin-left:4px}.tsc-ba em.up{color:var(--uic5_13_1, #3aa76d)}.tsc-ba em.dn{color:var(--uic1_12_2, #d9534f)}';
+    + '.tsc-recs h5{margin:4px 0 6px;font-size:14px}.tsc-recs h5 small small{font-weight:400;opacity:.7;font-size:12px;margin-left:4px}.tsc-rec{display:flex;gap:9px;border:1px solid var(--line,var(--uin13, #2a3442));border-radius:9px;padding:8px 11px;margin-bottom:7px}.tsc-rec .no{color:var(--acc,var(--uic9_12_1, #3d7bd9));font-size:16px}.tsc-rec small{opacity:.75;font-size:12px}.tsc-rec .chg{margin:2px 0 4px;font-size:14px}.tsc-rec .chg s{opacity:.6}.tsc-rec .why{margin:0 0 4px;font-size:12px;opacity:.85;line-height:1.45}'
+    + '.tsc-rec .eff,.tsc-rec .src{display:inline-block;font-size:12px;border-radius:5px;padding:1px 7px;margin:0 5px 4px 0}.tsc-rec .eff{background:rgba(var(--uic5_13_1r, 58, 167, 109), .16)}.tsc-rec .src{background:var(--soft,rgba(var(--uin24r, 127, 127, 127), .12))}.tsc-rec button{margin-top:2px}.tsc-ok{font-size:13px}.tsc-recs{max-width:780px}.tsc-tab{max-width:980px}'
+    + '.tsc-compare{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;margin-top:10px;font-size:14px;line-height:1.55}.tsc-compare span{overflow-wrap:anywhere}.tsc-compare select{min-width:0;max-width:100%;font:inherit}.tsc-compare .linkbtn{font-size:14px;white-space:normal}';
   if (!document.getElementById('tsc-css')) { var st = document.createElement('style'); st.id = 'tsc-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  Y.mods.tacscore = { html: html, click: click, change: change, files: files, _t: { score: score, recsOf: recsOf, metaRows: metaRows, beforeAfter: beforeAfter, rowsOf: rowsOf, MIN: MIN } };
+  Y.mods.tacscore = { html: html, click: click, change: change, files: files, _t: { score: score, recsOf: recsOf, metaRows: metaRows, rowsOf: rowsOf, MIN: MIN } };
 })();

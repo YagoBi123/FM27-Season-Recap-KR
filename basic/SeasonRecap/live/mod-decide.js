@@ -52,12 +52,16 @@
     const rows = Y.mods.recq.rows(d);
     if (book && book.sig === sig && book.rows === rows && book.gd === gd) return book;
     const all = rows.filter(g => g.date && g.date <= gd);
-    const years = [...new Set([d.season, ...all.map(g => g.season)].filter(Boolean))].sort().reverse();
     const signings = list(load(d,'signings').list).filter(t => t && t.club === d.club && t.n && valid(day(t.date)));
     // Older manual marks have no club. A change on the day the manager
     // switched clubs needs an explicit owner (as in the tactic card).
     const manual = list(load(d,'tactic').chg).filter(t => t && valid(day(t.d)) &&
       (t.club ? t.club === d.club : !d.clubJoined || day(t.d) > day(d.clubJoined)));
+    // A season with only a manual mark must remain selectable even if
+    // its match reports are gone. Do not reveal changes after a rewind.
+    const marked = manual.filter(t => day(t.d) <= gd && (!t.season || t.season === seasonOf(day(t.d),d.season)))
+      .map(t => seasonOf(day(t.d),d.season));
+    const years = [...new Set([d.season, ...all.map(g => g.season), ...marked].filter(Boolean))].sort().reverse();
     const gone = [...list(d.gone), ...Object.values(load(d,'legend.' + d.club).g || {})];
     const next = [...list(head), ...signings, ...manual, ...gone, ...list(d.market?.departures), ...list(d.market?.arrivals)]
       .map(t => day(t?.date || t?.d)).filter(t => t > gd).sort()[0] || '9999-12-31';
@@ -138,7 +142,7 @@
       const date = day(t.d);
       if (!sameSeason(date) || t.season && t.season !== season) continue;
       const label = [t.w,t.to].filter(Boolean).join(' · ') || t.txt || t.name;
-      add({kind:'tactic',date,title:label ? '전술 변경 · ' + label : '직접 표시한 전술 변경'});
+      add({kind:'tactic',date,mark:label || '',title:label ? '전술 변경 · ' + label : '직접 표시한 전술 변경'});
     }
     const tally = (a,id) => a.reduce((n,g) => n + Number(g.start.has(id)),0);
     const injuries = B.injuries ||= load(d,'injlog');
@@ -231,7 +235,7 @@
     }
     return summary;
   }
-  function compare(event,events,games,rank) {
+  function compare(event,events,games,rank,competition) {
     const {date,inclusive} = event;
     const before = games.filter(g => g.date < date), after = games.filter(g => g.date > date || inclusive && g.date === date);
     const n = Math.min(before.length,after.length,rules.window), ready = n === rules.window;
@@ -241,7 +245,10 @@
     const others = events.filter(x => x !== event && x.date >= start && x.date <= end)
       .map(x => ({id:x.id,title:x.title,date:x.date}));
     // Before the first match there is nothing to compare with, and there never will be.
-    const reason = ready ? '' : !before.length ? '시즌 첫 경기 전이라 견줄 앞 경기가 없어요.' : (before.length <= after.length ? '앞선 경기' : '그 뒤의 경기') +
+    const reason = ready ? '' : event.kind === 'tactic' ?
+      (!games.length ? competition : competition + ' 경기가 변경 전 ' + before.length + '번, 뒤 ' + after.length +
+        '번이에요. 앞뒤 ' + rules.window + '경기씩 있어야 차이를 판단해요.') :
+      !before.length ? '시즌 첫 경기 전이라 견줄 앞 경기가 없어요.' : (before.length <= after.length ? '앞선 경기' : '그 뒤의 경기') +
       (n ? '가 ' + n + '번뿐이라 아직 몰라요.' : '가 없어서 아직 몰라요.');
     const known = a.rank != null && b.rank != null;
     // A place or two is not a different kind of opponent. Harder opponents are said as plainly as easier ones.
@@ -273,7 +280,9 @@
     if (!cups.includes(cup)) cup = '';
     if (!views.has(cup)) {
       const games = cup ? all.filter(g => !league(g) && g.comp === cup) : all.filter(league);
-      const events = detected.events.map(e => compare(e,detected.events,games,cup ? () => null : rank));
+      const competition = games.length ? (cup ? '이 대회' : '리그') :
+        cups.length && all.every(g => cups.includes(g.comp)) ? '컵 경기만 있어 리그 성적을 견줄 수 없어요.' : '이 시즌에 확인된 리그 경기가 없어요.';
+      const events = detected.events.map(e => compare(e,detected.events,games,cup ? () => null : rank,competition));
       views.set(cup,{ ...detected,season,all,division,cup,cups,games,events });
     }
     return views.get(cup);
@@ -346,7 +355,7 @@
       '<div class="dc-plot" style="--pad:' + (items.length ? tracks*41+6 : 0) + 'px">' + pins +
       '<div class="dc-track">' + band(boundary-count,'prior') + band(after,'post') + bars + '</div></div><div class="dc-dates">' + bottom + '</div>') +
       (picks.length ? '<div class="dc-picks">' + picks.map(e => jump(e,days(e.date)+' · '+E(e.title),sel===e)).join('') + '</div>' : '') +
-      (sel ? '<div class="dc-lineup dc-foot">' + legend + '<span>' + (useX ? '우리 기대 득점에서 상대 기대 득점을 뺐어요.' +
+      (sel && !n ? '' : sel ? '<div class="dc-lineup dc-foot">' + legend + '<span>' + (useX ? '우리 기대 득점에서 상대 기대 득점을 뺐어요.' +
         (gaps.includes(null) ? ' 빈 동그라미는 기록이 없어요.' : '') : '득점에서 실점을 뺐어요.') + '</span></div>' :
         '<p class="dc-none">' + (model.events.length ? '이 종류의 결정은 없어요.' : '이 시즌에는 확인할 수 있는 결정이 없어요.') + '</p>') + '</section>';
   }
@@ -433,6 +442,7 @@
       root.innerHTML = '<div class="dc"><div class="dc-head"><div><div class="dc-topline">' +
         E([d.club,model.cup || model.division || '리그',model.games.length+'경기'].filter(Boolean).join(' · ')) +
         '</div><h2>결정의 전과 후</h2></div>' + menus + '</div>' +
+        (ui.season===d.season ? '<p>정보판 카드를 켜면 확인된 최근 결정 뒤 공식전 5·10번째와 영입 선수나 새 주전의 옛 팀을 만날 때 알려요.</p>' : '') +
         timeline(model,visible,active,width,ui) +
         (active ? '<div class="dc-duo">' + detail(active,visible) + race(visible,active) + '</div>' : '') + legend + '</div>';
       // Percent positions from a wide view squeeze the marks after resizing.
