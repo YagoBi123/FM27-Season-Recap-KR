@@ -946,9 +946,13 @@
     stSave(true);
   }
   function askHalf(s) {
+    C.halfAsk = 0;
     // Give the break to a playable quiz. Keep the usual poll if this team has no question or no answer bar.
     if (FC && Y.fcJoin && playOn() && askBar() && Y.fcJoin._quiz(C).length) return;
-    if (!pxGo('poll', s) && !Y.fcPlus) poll(4000);
+    if (pxGo('poll', s)) return;
+    if (!Y.fcPlus) return poll(4000);
+    // A goal burst or a fan's question can still hold the row at the whistle. Look again while the break lasts.
+    if (C.prev && !(C.prev.askN >= 4)) C.halfAsk = Date.now() + 3000;
   }
   var JN_API = null;
   function jnApi() { if (JN_API) return JN_API; JN_API = Object.create(lvApi()); JN_API.ai = sayAi; JN_API.ask = askSlot; JN_API.countAsk = askCount; return JN_API; }
@@ -2531,6 +2535,7 @@
     // half-time, second half, the last ten minutes
     var HV = Y.mcHalf ? Y.mcHalf(m) : (s.min >= 46 && !s.paused ? '2h' : s.min >= 45 && s.paused ? 'ht' : '1h');   // half-v1: FM's half-time, not any pause after 45'
     if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { try { aiHt(d, m, mh, s); } catch (eH) { } C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); if (castOn()) { var hr = castRecap(); if (hr) sys('htrec', hr, { raw: 1 }, 7000); } donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); askHalf(s); }
+    if (C.halfAsk && HV === 'ht' && Date.now() > C.halfAsk) askHalf(s);
     if (C.seen.half && !C.seen.half2 && HV === '2h' && !s.paused) { C.seen.half2 = 1; C.q = C.q.filter(function (j) { return j.sit !== 'half'; }); sys('mod', MODL.half2[0], {}, 0); burst('half2', {}, rint(3, 5), 5000); }
     /* chat-plan-v1 (audit 12-09, jacob '6개 전부'): the fans talk about the fixture list, a manager who has not used a sub, and the place this score gives */
     try { if (!C.seen.sched && s.min >= 58 && s.min <= 72 && Y.coachNextGame) { var ngF = Y.coachNextGame(d, m); C.seen.sched = 1; if (ngF && ngF.opp && ngF.dd >= 1 && ngF.dd <= 4) burst('sched', { n: ngF.dd, p: Y.cleanName ? Y.cleanName(ngF.opp) : ngF.opp }, rint(2, 3), 6000); }
