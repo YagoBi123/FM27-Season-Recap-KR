@@ -2392,7 +2392,8 @@
     var v = $('view-review'); if (!v || !d || state.mode !== 'report') return;
     var page=state.rvPage||'home'; if(page==='old')return;
     if(page==='story')page=state.rvPage='club';
-    if(page==='careerrecap' && !matchOnNow() && rvPicking()){state.rvPick=false;state.rvLook=rvLookSaved()||'now';}
+    // An answer opens the chapter even before a first look is saved. Keep an explicit look change available.
+    if((page==='careerrecap'||page==='ask'&&!state.rvPick) && !matchOnNow() && rvPicking()){state.rvPick=false;state.rvLook=rvLookSaved()||'now';}
     if(rvOwn(page)&&(matchOnNow()||rvPicking()))page=state.rvPage='home';
     if(page==='deep'&&!rvLookRow().deep)page=state.rvPage='grow';
     // rec-live-v1 (PC tour T21: opening 시즌 결산 during a match gave a blank screen, because nothing was ever drawn while a match is on):
@@ -2437,7 +2438,7 @@
     if(state.rvTimeline&&page==='table')page='timeline';
     var card = function (title, small, inner, cls) { return inner ? '<div class="card rvx-card ' + (cls || '') + '"><h3>' + title + (small ? '<small>' + small + '</small>' : '') + '</h3>' + inner + '</div>' : ''; };
     var rc = function (inner, cls) { return inner ? '<div class="rvx-rc ' + (cls || '') + '">' + inner + '</div>' : ''; };
-    var go = function (view, label) { return '<button type="button" class="linkbtn" data-rvlive="' + view + '">' + label + ' →</button>'; };
+    var go = function (view, label) { return '<button type="button" class="linkbtn" data-rvlive="' + view + '">' + label + ' ›</button>'; };
     var html = bar;
     if (cur.kind === 'past') {
       // A season from before 야고비 was linked: what the save's history keeps (순위 · 성적 · MVP · 트로피), nothing made up.

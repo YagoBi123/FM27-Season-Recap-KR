@@ -740,11 +740,11 @@
         form:change, tactic:'전술 변경 뒤' }[e.kind];
       if (!what || (!label && ['in','out','starter'].includes(e.kind))) return;
       const tag = '공식전', main = what + ' ' + (n + 1) + '번째 경기';
-      if (reunion) return { tag, main, sub:'오늘 상대는 ' + label + '의 옛 팀이에요' };
+      if (reunion) return { decision:e.id, tag, main, sub:'오늘 상대는 ' + label + '의 옛 팀이에요' };
       const results = games.map(g => g.shootout || g.gf === g.ga ? 'D' : g.gf > g.ga ? 'W' : 'L');
       const w = results.filter(r => r === 'W').length, draws = results.filter(r => r === 'D').length;
       const league = games.every(g => model.games.includes(g));
-      return { tag, main, sub:league ? '지난 ' + n + '경기 승점 ' + (3*w + draws) + '점' :
+      return { decision:e.id, tag, main, sub:league ? '지난 ' + n + '경기 승점 ' + (3*w + draws) + '점' :
         '지난 공식전 ' + n + '경기 ' + w + '승 ' + draws + '무 ' + (n-w-draws) + '패' };
     }
     let lastDecision;

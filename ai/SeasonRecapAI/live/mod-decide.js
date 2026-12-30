@@ -453,6 +453,7 @@
       root.querySelector('[data-dc-select="'+k+'"]')?.focus({preventScroll:true});
     };
     draw();
+    if (root.isConnected && Y.state?.view === 'lab' && Y.state.labTab === 'decide') Y.way9?.('decide','visit');
   }
   Y.mods.decide = { rules, read, seasons, open, mount, changed };
   function style() {

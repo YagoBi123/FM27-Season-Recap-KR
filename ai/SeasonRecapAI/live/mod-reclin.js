@@ -320,7 +320,7 @@
       (r && z.years.length > 1 ? '<nav aria-label="기록 선택">' +
         z.records.map(x => pill(x.key,x.label,r.key)).join('') + '</nav>' : '') + '</header>';
     let body;
-    if (!z.n) body = '<section class="card"><h3>아직 보관한 경기가 없어요</h3><p>이 구단의 첫 공식 경기를 보관하면 기록이 쌓여요.</p></section>';
+    if (!z.n) body = Y.modPiece('empty', 'page', ['reclin', Y.data?.()]);
     else if (!r) body = '<section class="card"><h3>기록을 확인할 자료가 더 필요해요</h3></section>' + notes(z);
     else if (z.years.length === 1) body = leaders(z) + notes(z);
     else {

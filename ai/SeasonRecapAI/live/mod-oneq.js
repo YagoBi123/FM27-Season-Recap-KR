@@ -405,6 +405,11 @@
   }
   let memo, perfStamp;
   function changed(k,v) {
+    // The home view can stay mounted behind the book. Drop its hint on a visit or a same-day collision.
+    if (k === 'yagobi.way9' && (v ? v.ask || v.only && v.only !== 'ask' : !Y.way9?.('ask','check'))) {
+      memo = null;
+      document.querySelector('#view-now [data-way9="ask"]')?.remove();
+    }
     if (!k || k.startsWith('yagobi.availmail.')) { checklist = null; memo = null; }
     if (k?.startsWith('yagobi.perf.') && v?.games) {
       const g = v.games[0], stamp = JSON.stringify([k,v.games.length,g?.date,g?.gf,g?.ga,g?.replay,g?.multi,g?.ps?.map(p => [p.id,p.n,p.g])]);
@@ -451,6 +456,9 @@
     if (dirty) save(d,s);
     return attach(find(),rows) || null;
   }
+  function offerYear() {
+    return Y.state?.mode === 'live' && Y.state.view === 'now' && !Y.state.rvShot && !!Y.reviewOpen && !!Y.way9?.('ask');
+  }
   function card(d) {
     if (!d?.club || !Y.mods.recq || d._rvArchived || d.archive || Y.matchOn?.()) return '';
     const nx = next(d), gd = day(d.gameDate), m = d.lastMatch;
@@ -458,15 +466,19 @@
       m?.date,m?.hs,m?.as,m?.done,d.injuries?.map(x => x?.player || x?.name),d.market?.departures?.map(t => [t?.date,t?.id,t?.player]),
       d.training?.players?.filter(t => t?.injured).map(t => t.name),!!Y.sched?.amOf,
       d.squad?.map(p => [p?.id,p?.name,p?.goals,!!(p?.injured || p?.suspended || p?.banned || p?.sold || p?.gone || p?.loanedOut)])]);
-    if (memo?.sig === sig) return memo.html;
+    if (memo?.sig === sig && (!memo.year || memo.hint === offerYear())) return memo.html;
     checklist = null;
     const s = load(d), rows = Y.mods.recq.rows(d);
     let dirty = step(d,s,rows,Y.perfAll(d)?.games || []);
     if (!s.q && s.a && !s.a.shown) { s.a.shown = gd; dirty = true; }
     if (dirty) save(d,s);
     const q = attach(s.q || s.a || s.log.find(a => a.club === d.club),rows);
-    const html = q ? q.st ? aHtml(q) : qHtml(q) : '';
-    memo = {sig,html};
+    // Only a filed answer that will appear on this season's page can claim the daily hint.
+    const year = q?.st && q.st !== 'missing' && q.st !== 'moved' && q.club === d.club &&
+      d.season && q.season === d.season && /^\d{4}-\d{2}-\d{2}$/.test(q.date) && q.date <= gd && s.log.includes(q);
+    const hint = !!year && offerYear();
+    const html = q ? box(q,!!q.st,hint) : '';
+    memo = {sig,html,year,hint};
     return html;
   }
 
@@ -587,13 +599,14 @@
         E(clean(x.opp))+'</b><span>'+E(x.gf)+' 대 '+E(x.ga)+'</span><strong>'+(names(q,x,rows) ?? E(label(q,x)))+'</strong></'+tag+'>';
     }).join('')+'</div>').join('') + '</div></div>';
   }
-  function box(q,answered) {
+  function box(q,answered,hint) {
     css();
     const n = q.ev.length + (q.today ? 1 : 0);
     const note = q.st === 'missing' ? '기록 부족 · 답 유보' : q.kind === 'streak' && q.st === 'absent' ? '결장 · 기록은 그대로 '+q.was+'경기' : q.kind === 'streak' && !answered ? last(q.name) + ', 리그 ' + (q.n+1) + '경기 연속 골에 도전' : '';
     return '<article class="oq"'+(note ? ' title="'+E(note)+'"' : '')+' data-oq="'+(answered ? 'a' : 'q')+'"><div class="oq-main"><div class="oq-copy"><div><strong>'+
       (answered ? '지난 질문의 답' : '오늘의 질문')+'</strong> '+(q.fix ? '정정 · ' : '')+E(clean(q.opp))+'전</div>'+
       (answered ? '<p>'+E(question(q))+'</p>' : '')+'<h3>'+E(answered ? reply(q) : question(q))+'</h3>'+
+      (hint ? '<button type="button" data-way9="ask">올해의 질문들 보기 <span aria-hidden="true">→</span></button>' : '')+
       (answered ? '' : '<p>'+E(reason(q))+'</p>')+'</div>'+graph(q)+'</div>'+
       '<details'+(answered ? ' data-oqopen' : '')+'><summary aria-label="근거 '+n+'경기 보기">'+n+'경기 모두 보기</summary>'+evidence(q)+'</details></article>';
   }
@@ -646,6 +659,7 @@ html:is([data-theme=light],[data-uiskin=claude-note],[data-uiskin=claude-white],
 .oq .oq-copy>div strong{display:inline-block;color:#251b05;background:var(--oq-ac);font-size:inherit;padding:.22em .65em;border-radius:5px;margin-right:8px}
 .oq .oq-copy h3{font-size:clamp(21px,2.48cqw,38px);line-height:1.32;font-weight:800;color:inherit;letter-spacing:-.04em;display:block;margin:12px 0;border:none;padding:0;white-space:normal;overflow:visible}
 .oq .oq-copy p{margin:10px 0 0;color:var(--muted,inherit);line-height:1.65;font-size:inherit}
+.oq [data-way9="ask"]{background:none;border:0;padding:4px 0;color:var(--oq-hi);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:.23em}
 .oq details{margin-top:16px}
 .oq summary{font-size:inherit;cursor:pointer;color:inherit;font-weight:650;list-style:none;width:fit-content;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:6px;padding:.48em 1em}
 .oq details[open] summary,.oq summary:hover{border-color:var(--oq-ac);color:var(--oq-hi)}
@@ -654,6 +668,13 @@ html:is([data-theme=light],[data-uiskin=claude-note],[data-uiskin=claude-white],
 `;
     document.head.appendChild(el);
   }
+  document.addEventListener('click',e => {
+    if (!e.target.closest?.('#view-now [data-way9="ask"]')) return;
+    const d = Y.state?.data;
+    if (!d?.club || Y.matchOn?.() || !Y.way9?.('ask','check') || !history(d).length) return;
+    Y.state.rvPick = false;
+    Y.reviewOpen('ask','live');
+  });
   document.addEventListener('toggle',e => {
     if (!e.target?.open || !e.target.matches?.('details[data-oqopen]')) return;
     const d = Y.state?.data; if (!d?.club || d.archive || d._rvArchived) return;

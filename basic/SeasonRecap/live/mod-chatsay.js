@@ -26,8 +26,8 @@
   // what waits for the manager now ('' = the usual row)
   function joinHtml(J, w, now) {
     if (!J || J.off || !J.m || now > J.until || now - (J.at || 0) > 150000) return ''; var d = J.d || {};
-    if (J.m === 'mash') { if (!MASH || MASH.key !== J.until) MASH = { key: J.until, n: 0, t0: now, sent: 0 }; if (now - MASH.t0 > 6000) return ''; return wrap(b('mash', '<span>골ㄹㄹㄹ 눌러요!!</span><i></i>', 'm pr go', '6초 동안 연타') + (d.best && w >= 340 ? '<p style="flex:0 0 auto"><b>시즌 최고</b>' + (+d.best || 0) + '번</p>' : '')); }
-    if (J.m === 'q' || J.m === 'quiz') { var z = J.m === 'quiz'; return wrap('<p><b>' + (z ? '퀴즈' : esc(d.n)) + '</b>' + esc(d.t) + '</p>' + (d.a || []).slice(0, 3).map(function (t, i) { return b((z ? 'j:z:' : 'j:a:') + i, esc(t), 'f go', t); }).join('') + X, ' two'); }
+    if (J.m === 'mash') { if (!MASH || MASH.key !== J.until) MASH = { key: J.until, n: d.n || 0, t0: d.start || now, sent: 0 }; if (now - MASH.t0 > 6000) return ''; return wrap(b('mash', '<span>골ㄹㄹㄹ 눌러요!!</span><i></i>', 'm pr go', '6초 동안 연타') + (d.best && w >= 340 ? '<p style="flex:0 0 auto"><b>시즌 최고</b>' + (+d.best || 0) + '번</p>' : '')); }
+    if (J.m === 'q' || J.m === 'quiz') { var z = J.m === 'quiz'; return wrap('<p><b>' + (z ? '퀴즈' : esc(d.n)) + '</b>' + esc(d.t) + '</p>' + (d.a || []).slice(0, 3).map(function (t, i) { return b((z ? 'j:z:' : 'j:a:') + i + (z && d.key ? ':' + d.key : ''), esc(t), 'f go', t); }).join('') + X, ' two'); }
     if (J.m === 'res') return wrap('<p><b>' + esc(d.t) + '</b>' + esc(d.s) + ' · 감독 ' + (+d.w || 0) + ' 대 채팅 ' + (+d.l || 0) + '</p>' + X);
     if (J.m === 'pick') return wrap((d.r || []).slice(0, w >= 420 ? 3 : 2).map(function (r, i) { return b('j:p:' + i, esc(r[0]) + '<small>' + esc(r[1]) + '</small>', 'f go', r[0] + ' · ' + r[1]); }).join('') + X);
     if (J.m === 'pick2') return wrap('<p><b>' + esc(d.n) + '</b>' + esc(d.t) + '</p>' + b('j:h:0', '❤️', 'ic go', '하트') + b('j:r:0', '답하기', 'k pr go', '답하기') + b('j:n:0', '📌', 'ic go', '고정') + X);
@@ -48,7 +48,7 @@
     FE = fe; var box = fe && fe.querySelector('.ov-fan:not(.ovf-chip)'), old = box && box.querySelector(':scope > .ovf-say'), now = Date.now(), J = read('yagobi.fcjoin');
     var h = on && box && window.__ovHot >= 2 ? html(read(), box.clientWidth, now, J) : '';
     if (!h) { if (TYPE) typeOff(true); if (old) old.remove(); LAST = ''; return; }
-    if (J && J.m === 'quiz' && J.d && J.d.wait && SEEN !== J.until && !document.hidden) { SEEN = J.until; send('j:seen'); }   // the quiz starts to count when he can see it
+    if (J && J.m === 'quiz' && J.d && J.d.wait && SEEN !== J.until && !document.hidden) { SEEN = J.until; send('j:seen:0:' + J.d.key); }   // the quiz starts to count when he can see it
     css();
     if (old && old.parentNode === box && box.lastElementChild === old && h === LAST) return;
     if (old && h === LAST) { box.appendChild(old); return; }
@@ -62,10 +62,26 @@
   function typeOn() { TYPE = 1; MENU = 0; redraw(); host('ov:type:1'); var i = FE && FE.querySelector('.ov-fan > .ovf-say input'); if (!i) return; i.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') say(); else if (e.key === 'Escape') typeOff(); }); var f = function () { if (TYPE) i.focus(); }; f(); setTimeout(f, 120); setTimeout(f, 400); }
   function say() { var i = FE && FE.querySelector('.ov-fan > .ovf-say input'), t = i ? i.value.trim() : ''; if (t) send('j:say:' + t.slice(0, 40)); typeOff(); }
   window.__ovTyped = function () { if (TYPE) { TYPE = 0; redraw(); } };   // the exe gave the keyboard back to the game
+  // Flush the last partial batch on close. Bind it to this goal so the
+  // delayed callback cannot feed another burst after VAR or a quick second goal.
+  function flush(m) {
+    if (!m || !m.pending) return;
+    m.pending = 0; m.sent = Date.now();
+    send('j:mash:' + m.n + ':' + m.key + ':' + m.t0);
+  }
+  // Run before the same window releases its chat lease.
+  window.addEventListener('pagehide', function () { flush(MASH); }, true);
   // a press: the row rests for the engine's gap at once, before the engine's own answer arrives. true = app.js sends it to the engine
   function hit(bt) {
     var k = bt && bt.getAttribute && bt.getAttribute('data-ovsay'), now = Date.now(); if (!bt || bt.classList.contains('no')) return false;
-    if (k === 'mash') { if (!MASH || now - MASH.t0 > 6000) return false; MASH.n++; bt.firstChild.textContent = mashText(MASH.n) + ' ' + MASH.n; if (now - MASH.sent > 350) { MASH.sent = now; send('j:mash:' + MASH.n); } else { clearTimeout(MASH.tm); MASH.tm = setTimeout(function () { send('j:mash:' + MASH.n); }, 360); } return false; }
+    if (k === 'mash') {
+      var m = MASH; if (!m || now - m.t0 > 6000) return false;
+      m.n++; bt.firstChild.textContent = mashText(m.n) + ' ' + m.n;
+      m.pending = 1; clearTimeout(m.tm);
+      if (now - m.sent > 350) flush(m);
+      else m.tm = setTimeout(function () { flush(m); }, 360);
+      return false;
+    }
     if (k === 'menu') { MENU = now < MENU ? 0 : now + 9000; redraw(); return false; } if (k === 'type') { if (TYPE) typeOff(); else typeOn(); return false; } if (k === 'send') { say(); return false; }
     if (/^j:/.test(k || '')) { if (now < JW) return false; JW = now + 700; MENU = 0; bt.classList.add('hit'); LAST = ''; return true; }
     if (bt.parentNode && bt.parentNode.classList.contains('cd') || now < LOCAL) return false; LOCAL = now + 15000; MENU = 0; bt.classList.add('hit'); LAST = ''; return true;

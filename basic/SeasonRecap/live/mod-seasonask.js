@@ -130,6 +130,7 @@
       if (mode === 'shot') return;
       const root = v.querySelector('.aq-review'), rows = visible;
       visible = null;
+      if (root && !state.rvShot && v.id === 'view-review' && state.mode === 'report' && state.rvPage === 'ask') Y.way9?.('ask','visit');
       if (!root || !rows?.length) return;
       const day = root.querySelector('.aq-day');
       root.onclick = ev => {

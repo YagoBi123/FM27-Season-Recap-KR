@@ -25,7 +25,7 @@ withCase(live, async ({browser}) => {
         {club:'달빛',division:'새벽 리그',season:'2038',position:'2위'}]};
     const hist=Array.from({length:13},(_,i)=>[2039-i,i?'푸른 언덕':opp,'들샘']);
     const globalState={data:d,mcS:{list:[]}};
-    window.YG={mods:{},state:globalState,data:()=>globalState.data,mcStore:()=>globalState.mcS,recordMatches:()=>[],
+    window.YG={mods:{},modPiece:(n,f,a)=>`<div class="em1" data-em="${a[0]}"></div>`,state:globalState,data:()=>globalState.data,mcStore:()=>globalState.mcS,recordMatches:()=>[],
       esc:v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
       careerKey:(x,k)=>k,isFriendlyComp:()=>false,cleanName:String,lastName:String,jos:(v,j)=>v+j,
       loadJson:k=>k==='lgbook'?{S:[],H:{[division]:hist}}:null,matchOn:()=>false};

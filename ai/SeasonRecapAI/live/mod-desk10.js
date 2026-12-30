@@ -148,13 +148,13 @@
     var col = function (x, i) {
       var L0 = 'ABC'.charAt(i), on = BL.pick === x.k;
       return '<div class="d10b-c' + (on ? ' on' : '') + '"><div class="d10b-l"><b>' + L0 + '</b><small>' + esc(x.posKo || '') + '</small></div><dl>' + rows.map(function (r) { var v = x[r[0]]; return '<dt>' + r[1] + '</dt><dd class="' + (v != null && +v === top[r[0]] && rows.length ? 'best' : '') + '">' + (v != null && !isNaN(+v) ? r[2](+v) : '—') + '</dd>'; }).join('') + '</dl>'
-        + (BL.open ? '<div class="d10b-id">' + (Y.faceHtml ? Y.faceHtml(x.id, x.name, 'face sm', x.clubId != null ? x.clubId : null) : '') + '<div><b>' + esc(x.name) + '</b><small>' + esc([x.age ? x.age + '세' : '', x.club || ''].filter(Boolean).join(' · ')) + '</small><small>주급 ' + esc(x.wage || '–') + ' · 몸값 ' + esc(x.money || '–') + '</small></div></div><button type="button" class="d10-btn" data-scp="' + esc(x.k) + '">선수 보기 →</button>'
+        + (BL.open ? '<div class="d10b-id">' + (Y.faceHtml ? Y.faceHtml(x.id, x.name, 'face sm', x.clubId != null ? x.clubId : null) : '') + '<div><b>' + esc(x.name) + '</b><small>' + esc([x.age ? x.age + '세' : '', x.club || ''].filter(Boolean).join(' · ')) + '</small><small>주급 ' + esc(x.wage || '–') + ' · 몸값 ' + esc(x.money || '–') + '</small></div></div><button type="button" class="d10-btn" data-scp="' + esc(x.k) + '">선수 보기 ›</button>'
           : '<button type="button" class="d10-btn' + (on ? ' p' : '') + '" data-d10bp="' + esc(x.k) + '" aria-pressed="' + on + '">' + (on ? '✓ 고른 후보' : '이 후보 고르기') + '</button>') + '</div>';
     };
     var picked = O.filter(function (x) { return x.k === BL.pick; })[0];
     return '<div class="d10 d10-bl">' + head + '<div class="d10b-g">' + O.map(col).join('') + '</div>'
       + '<div class="d10b-top">' + (BL.open ? '<b style="font-size:13.5px">' + (picked ? '고른 후보: ' + esc(picked.name) + ' (' + 'ABC'.charAt(O.indexOf(picked)) + ')' : '') + '</b><button type="button" class="d10-btn" data-d10bx>다시 가리기</button>'
-        : '<button type="button" class="d10-btn p" data-d10bo' + (BL.pick ? '' : ' disabled') + '>후보 신원 공개 →</button><button type="button" class="d10-btn" data-d10bs>순서 섞기</button><small style="font-size:12px;color:var(--muted)">' + (BL.pick ? '' : '한 명을 먼저 고르면 공개할 수 있어요') + '</small>') + '</div>'
+        : '<button type="button" class="d10-btn p" data-d10bo' + (BL.pick ? '' : ' disabled') + '>후보 신원 공개 ›</button><button type="button" class="d10-btn" data-d10bs>순서 섞기</button><small style="font-size:12px;color:var(--muted)">' + (BL.pick ? '' : '한 명을 먼저 고르면 공개할 수 있어요') + '</small>') + '</div>'
       + '<p class="d10-note">초록 숫자 = 그 줄에서 가장 좋은 기록 · 기록은 지난 경기들의 공개 숫자예요 (출전 300분이 안 되면 90분당 숫자는 비어요). 이름을 몰라도 같은 기준으로 보려고 가려요.</p></div>';
   }
 

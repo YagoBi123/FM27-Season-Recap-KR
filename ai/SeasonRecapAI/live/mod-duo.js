@@ -281,8 +281,7 @@
       <div class="duo-pills" role="group" aria-label="인원">${control('two','둘씩', !s.three)}${control('three','셋씩',s.three)}</div>
       <div class="duo-pills" role="group" aria-label="기간">${control('this','이번 시즌',!s.all)}${control('all','전체',s.all)}</div>
     </div>`;
-    if (data.order.length < (s.three ? 3 : 2)) return header + `<div class="duo-box duo-empty"><h3>같이 뛴 기록을 기다리고 있어요</h3>
-      <p>출전 시간과 골 시간이 남은 경기부터 세요. 300분이 모이면 짝을 비교할 수 있어요.</p><p>${seen(data)}</p></div>`;
+    if (data.order.length < (s.three ? 3 : 2)) return header + `<p class="duo-empty">${seen(data)}</p>` + Y.modPiece('empty', 'page', ['duo', d]);
     const top = rank.enough.length ? `<div class="duo-summary">90분당 골 차가 팀 평균과 얼마나 다른지 보여 줘요.</div>
       <div class="duo-leaders">${leaders(rank.best,true,chosen)}${leaders(rank.low,false,chosen)}</div>` : '';
     const panel = chosen?.min >= MIN ? details(data, chosen, rank) : rank.enough.length ?
@@ -408,8 +407,8 @@
 .duo-app .duo-games table{border-collapse:collapse}.duo-app .duo-games :is(td,th){padding:5px 4px;text-align:right;white-space:nowrap}
 .duo-app .duo-games td{border-top:1px solid var(--line)}.duo-app .duo-games :is(td,th):first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .duo-app .duo-games button{padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px}
-.duo-app :is(.duo-empty,.duo-wait,.duo-none){padding:42px 24px;text-align:center}
-.duo-app .duo-empty{margin-top:16px}.duo-app .duo-wait h3{margin-top:8px}
+.duo-app :is(.duo-wait,.duo-none){padding:42px 24px;text-align:center}
+.duo-app .duo-empty{margin:14px 0 0;color:var(--muted)}.duo-app .duo-wait h3{margin-top:8px}
 .duo-app .duo-wait strong{display:block;margin-top:20px;color:var(--key);font-size:22px}
 .duo-app .duo-progress{margin:12px auto 18px;max-width:280px;--tone:var(--acc)}
 @container (max-width:1040px){.duo-app .duo-body{grid-template-columns:1fr}.duo-app .duo-rank{gap:6px}.duo-app .duo-legend{flex-wrap:wrap}}
