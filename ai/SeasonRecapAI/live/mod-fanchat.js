@@ -2759,7 +2759,7 @@
   const ST_KEYS = ST_ZERO.concat(ST_FLAG,'missionActive missionWon ftKind overAt post dons hl fl banned total prev seen mood hype viewers vBase pred predP econ entered evd pxd dqPg'.split(' '));
   function stMsg(x) { var o = { html: x.html, at: x.at, t: x.t, id: x.id }; if (x.yearPair) o.yearPair = 1; if (x.qa) o.qa = x.qa; if (x.rid) o.rid = x.rid; if (x.sys) o.sys = x.sys; if (x.dq) { o.dq = x.dq; if (x.am) { o.am = x.am; o.yt = x.yt; } if (x.rg) o.rg = x.rg; } if (x.blk) o.blk = x.blk; if (x.sub) o.sub = x.sub; if (x.px) o.px = x.px; if (x.re) o.re = x.re; return o; }
   function stSave(force) {
-    if (!C || !C.prev || (TIMER && !LEAD)) return; var now = Date.now(); if (!force && now - ST_AT < 2500) return; ST_AT = now;
+    if (!C || !C.prev || C.syncAt || (TIMER && !LEAD)) return; var now = Date.now(); if (!force && now - ST_AT < 2500) return; ST_AT = now;
     const ix = {}, R = C.roster.map(({per,nick,sub,w,staff,mutedTill,ip,cc}, i) => {
       ix[nick + '|' + (staff || '')] = i;
       return {per,nick,sub:sub||0,w:w||1,staff:staff||undefined,mutedTill:mutedTill||undefined,ip:ip||undefined,cc:cc||undefined};
