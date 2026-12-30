@@ -34,14 +34,22 @@
       (S.careerRaw&&d.careerRaw&&S.careerRaw!==d.careerRaw)||date(S.gameDate)>date(d.gameDate)||
       parseInt(S.season,10)>parseInt(d.season,10))return {reason:'이 시즌의 전체 순위표가 없어요.'};
     const k=key(S),cached=Y.seasonFlow,lab=Y.state.labLeagueDay;
-    const shared=cached?.key===k&&cached.teams.length===T.length&&T.every((t,i)=>cached.teams[i]===t.team)?cached.f:null;
+    const shared=cached?.key===k&&cached.teams?.length===T.length&&T.every((t,i)=>cached.teams[i]===t.team)?cached.f:null;
     const teams=S._rvArchived?null:Y.seasonTeams?.key===k?Y.seasonTeams.teams:lab?.key===k?lab.teams:null;
     const fingerprint=JSON.stringify([k,T.map(t=>[t.team,t.points,t.zone,t.played]),!!S._rvArchived]);
     if(memo?.fingerprint===fingerprint && memo.shared===shared && memo.teams===teams)return memo.value;
     // Flow can use the existing table cache or decode the archived graph. Never call its read() method.
     const kit=Y.mods.seasondata({state:Y.state,final:()=>false});
-    const F=shared || kit.flow(S,me,T,{teams});
-    const value=model(S,T,F);
+    // A partially decoded team list must never drop the whole chapter or treat a missing score as zero.
+    const usable=teams==null || Array.isArray(teams)&&teams.length===T.length&&teams.every(t=>{
+      if(!Array.isArray(t)||!Array.isArray(t[3]))return false;
+      const row=(t[1]!=null&&T.find(r=>r.logo===t[1])) || T.find(r=>r.team===t[0]) || (t[2]&&me);
+      return row && (row.played==null||row.played===t[3].length) &&
+        t[3].every(g=>Array.isArray(g)&&g.length>=4&&Number.isInteger(g[0])&&g[0]>0&&
+          Number.isInteger(g[2])&&g[2]>=0&&Number.isInteger(g[3])&&g[3]>=0);
+    });
+    const F=usable&&shared || kit.flow(S,me,T,{teams:usable?teams:null});
+    const value=!usable&&!F?.all ? {reason:'리그 전체 기록에서 빠진 팀이나 점수가 있어 아직 재생할 수 없어요.'} : model(S,T,F);
     memo={fingerprint,shared:F?.all?F:null,teams,value};
     return value;
   }

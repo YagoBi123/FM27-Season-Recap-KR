@@ -1479,6 +1479,12 @@ namespace SeasonReview
                 _busySince = DateTime.UtcNow;   // fm-day-v2: not held now
                 // fm-day-v3: FM keeps CurrentGameDate fresh only while it is bound; the lasting subscription first, the old peek as a fallback
                 DateTime? day = GameText.TryParseGameDate(GameReader.KeepDay(bindings, _owner) ?? GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
+                // A new file on the same day otherwise waits for the 90 s refresh and two
+                // partial misses. Use the existing idle turn, never the in-match reader.
+                if (_dayMisses < 2 && !LiveHub.RefreshPending && day is DateTime fileDay &&
+                    LiveHub.GameDate is DateTime previous && fileDay.Date == previous.Date &&
+                    LiveHub.FileChanged(GameReader.DayFileName(bindings)))
+                    return TryDayRefresh(bindings, false);
                 if (!LiveHub.WantsRefresh(day) && !EnrichmentDue)
                 {
                     // my-tac-v1: the tactic in use (전술 › 내 전술), read only, once per game day or when the window asks.

@@ -45,12 +45,12 @@ c=await see({k:'p',id:99999,n:D.scouting[0].name},'scouted');ok(/우리 주전�
 await p.click('[data-sd=watch]');await sleep(400);ok(/관심 목록에 있음|관심 목록에 넣기/.test((await st()).t)&&(await st()).t!==c.t,'watch list turns');
 c=await see({k:'p',id:5,n:'Nobody Known'},'unknown');ok(/아직 본 적이 없는/.test(c.t),'unknown player');
 c=await see({k:'c',id:1,n:opp},'opponent',3500);ok(/지난 맞대결/.test(c.t)&&/5일 뒤/.test(c.t),'opponent');
-c=await see({k:'c',id:1,n:'레알 마드리드'},'stranger');ok(/만난 적이 없는/.test(c.t),'unknown team');
+c=await see({k:'c',id:1,n:'레알 마드리드'},'stranger');ok(/아직 확인할 수 없어요/.test(c.t),'unknown team');
 c=await see({k:'l',id:1,n:D.division},'table',4000);ok(/시즌 전망/.test(c.t),'table');
 c=await see({k:'l',id:2,n:'FA 컵'},'cup');ok(/FA 컵/.test(c.t),'cup');
 c=await see({k:'m',n:MY,a:'카디프',d:'2029-04-19'},'match');ok(/2-1/.test(c.t)&&/1.84/.test(c.t)&&/골 순서/.test(c.t),'match');
 c=await see({k:'t',t:2},'tactics');ok(/전술별 기록/.test(c.t),'tactics');
-c=await see({k:'t',t:1},'squad');ok(/선수단/.test(c.t)&&/뛸 수 있음/.test(c.t)&&/평점이 높은 선수/.test(c.t),'squad');
+c=await see({k:'t',t:1},'squad');ok(/선수단/.test(c.t)&&/부상 표시 없음/.test(c.t)&&/평점이 높은 선수/.test(c.t),'squad');
 {const LG=[{title:'평균 평점',rows:[{name:'Zed Leaguer',id:777001,team:'밀월',text:'7.61',mine:false}]}],r=LG[0].rows[0];await p.evaluate(L=>{const d=YG.state.data;d.stats=Object.assign({},d.stats||{},{club:d.club,league:L})},LG);c=await see({k:'p',id:r.id,n:r.name},'league-list');ok(/우리 리그/.test(c.t)&&/위 선수예요/.test(c.t),'a player only the league lists hold')}
 {const P=['GK','DR','DCR','DCL','DL','DMCR','DMCL','AMR','AMC','AML','STC'],men=D.squad.slice(0,11).map((x,i)=>({name:x.name,id:x.id,ipPos:P[i],oopPos:P[i]}));let asks=0;await ctx.route('**/api/tactics/mine',r=>{asks++;r.fulfill({json:{ok:true,at:day,readAt:new Date().toISOString(),men}})});
 await p.reload();await p.waitForFunction(()=>window.YG&&YG.state&&YG.state.data&&document.querySelector('.sd'),null,{timeout:30000});c=await see({k:'t',t:2},'tactics-fm',4000);ok(/4-2-3-1 지금 전술/.test(c.t),"FM's own tactic is the one called now");ok(asks>0&&asks<6,'asks FM rarely: '+asks)}

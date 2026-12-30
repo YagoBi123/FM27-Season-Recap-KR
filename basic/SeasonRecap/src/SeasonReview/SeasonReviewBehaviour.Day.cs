@@ -109,6 +109,7 @@ namespace SeasonReview
                     (_dayAtWhistle && (_dayRun != _whistle.Run || !LiveMatch.SameWhistle(_whistle))) ||
                     GameReader.Peek(b, "GameProcessing") == "True" ||
                     (GameText.TryParseGameDate(GameReader.KeepDay(b, _owner), out var day) && day.Date != packet.Day) ||
+                    (GameReader.DayFileName(b) is { Length: > 0 } file && file != packet.FileName) ||
                     !LiveHub.PublishDay(packet))
                 {
                     DayMiss("incomplete or superseded");

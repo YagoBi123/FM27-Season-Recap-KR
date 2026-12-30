@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace SeasonReview
 {
-    /// <summary>season-story-v1 (jacob 12-28 "스토리로보기 … 단추하나"): the season as up to ten wide cards inside FM, one thing on each. The words and figures are the
+    /// <summary>season-story-v1 (jacob 12-28 "스토리로보기 … 단추하나"): up to ten wide cards and an optional match chosen by the manager. The words and figures are the
     /// page's own (live/mod-seasonstory.js build(), posted with RecapFun), or a shorter set from FM's numbers when 야고비's page is not open (ReportPanel.A3Story).
     /// Drawn into CastInk, so System only: 1456 × 770 is one card. Pictures: "#me" our crest, "#t" the league's trophy, "#c12" a club, "f34" a man's face.</summary>
     internal sealed class RecapStory
@@ -54,10 +54,11 @@ namespace SeasonReview
             var story = new RecapStory { Club = Str(at, "club", 60), Season = Str(at, "season", 12) };
             if (at.TryGetProperty("col", out var col) && col.ValueKind == JsonValueKind.Object) { story.Main = Rgb(col, "m", story.Main); story.Accent = Rgb(col, "a", story.Accent); story.Accent2 = Rgb(col, "a2", story.Accent2); story.Deep = Rgb(col, "dk", story.Deep); }
             var cards = new List<Card>();
-            foreach (var q in List(at, "cards", 10))
+            foreach (var q in List(at, "cards", 11))
             {
                 if (q.ValueKind != JsonValueKind.Object) continue;
                 var c = new Card { Kind = Str(q, "k", 8), Go = Str(q, "go", 10), Title = Words(q, "t"), Said = Words(q, "s") }; bool ok = c.Title.Length > 0;
+                if (cards.Count == 10 && c.Kind != "mine") break;
                 switch (c.Kind)
                 {
                     case "cover": c.Fate = Str(q, "f", 6); break;
@@ -74,11 +75,40 @@ namespace SeasonReview
                     case "quiz": c.Men = List(q, "P", 3).Select(One).ToArray(); c.Right = Int(q, "a", 2); ok &= c.Men.Length == 3; break;
                     case "mvp": c.Best = One(q); c.N = Int(q, "big", 999); c.Facts = Pairs(q, "N"); ok = c.Best.Name.Length > 0; break;
                     case "end": c.Facts = Pairs(q, "T"); if (q.TryGetProperty("mvp", out var best) && best.ValueKind == JsonValueKind.Object) c.Best = One(best); ok = c.Facts.Length > 0; break;
+                    case "mine":
+                        if (cards.LastOrDefault()?.Kind != "end") continue;
+                        c.Go = ""; c.Under = Str(q, "o", 80).Trim(); c.Score = Str(q, "sc", 8); c.Day = Str(q, "w", 11);
+                        string[] scores = c.Score.Split('-');
+                        if (c.Under.Length == 0 || c.Under.Any(char.IsControl) || scores.Length != 2 ||
+                            !scores.All(s => s.Length is 1 or 2 && s.All(ch => ch >= '0' && ch <= '9')) ||
+                            !DateTime.TryParseExact(c.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) continue;
+                        c.Title = new[] { "내가 고른 한 경기" };
+                        c.Said = MatchRows(Str(q, "line", 240), 30, 2);
+                        c.Lines = MatchRows(Str(q, "scorers", 360), 30, 3).Select(s => new Line { Text = s }).ToArray();
+                        ok = true; break;
                     default: ok = false; break;
                 }
                 if (ok) cards.Add(c);
+                if (c.Kind == "mine") break;
             }
             story.Cards = cards.ToArray(); return story.Fix() is { Cards: { Length: > 2 } } ? story : null;
+        }
+
+        // Break long Korean text once on receipt. Keep each grapheme intact and use plain, non-rich FM labels.
+        private static string[] MatchRows(string text, int width, int limit)
+        {
+            text = text.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ').Trim();
+            if (text.Length == 0) return Array.Empty<string>();
+            if (char.IsHighSurrogate(text[^1])) text = text[..^1];
+            var at = StringInfo.ParseCombiningCharacters(text);
+            var rows = new List<string>();
+            for (int i = 0; i < at.Length && rows.Count < limit; i += width)
+            {
+                bool more = i + width < at.Length, cut = more && rows.Count + 1 == limit;
+                int end = more ? at[i + width - (cut ? 1 : 0)] : text.Length;
+                rows.Add(text[at[i]..end] + (cut ? "…" : ""));
+            }
+            return rows.ToArray();
         }
 
         /// <summary>A question without its answer card, or the answer without the question before it, would give the man away.</summary>
@@ -91,7 +121,7 @@ namespace SeasonReview
         /// <summary>The chapter of the recap that tells more about a card (0–6), −1 = none.</summary>
         internal static int Chapter(Card c) => c?.Go switch { "home" => 0, "table" or "turn" => 1, "players" => 2, "market" => 3, "honours" => 4, "club" or "say" => 5, _ => -1 };
         /// <summary>How long a card moves; after that it stands still and nothing is drawn any more.</summary>
-        internal static float Moves(Card c) => c?.Kind switch { "place" => 2.4f, "goals" => 2.2f, "fans" => 2.2f, "turn" => 2f, "month" => 1.9f, _ => 1.4f };
+        internal static float Moves(Card c) => c?.Kind switch { "mine" => 0f, "place" => 2.4f, "goals" => 2.2f, "fans" => 2.2f, "turn" => 2f, "month" => 1.9f, _ => 1.4f };
         /// <summary>Where the three answers lie on the card, for the panel's click areas.</summary>
         internal static (float X, float Y, float W, float H) Answer(int i) => (690f, 150f + i * 186f, 700f, 166f);
 
@@ -110,6 +140,7 @@ namespace SeasonReview
                 case "fans": Fans(g, c, t); break;
                 case "quiz": Quiz(g, c, t, answer); break;
                 case "mvp": Best(g, c, t); break;
+                case "mine": Mine(g, c); break;
                 default: Whole(g, c, t); break;
             }
             float w = (Wide - 56f - (Cards.Length - 1) * 6f) / Cards.Length;
@@ -242,6 +273,31 @@ namespace SeasonReview
             g.Box(0, 0, Wide, High, 0, Accent); float q = CastInk.Ease(t, .1f, .7f); Rays(g, Wide, High, 1030f, 330f, Accent2, .55f);   // words lie over pictures, so no number behind him as on the page
             g.Box(0, 540f, Wide, High - 540f, 0, Main); Man_(g, c.Best, 790f, 60f + (1f - q) * 40f, 480f, q, Accent2, Night);
             Words(g, "올해의 선수", 54f, 340f, 34f, 600f, Night, t, .3f); Title(g, new[] { c.Best.Name }, 50f, 440f, 120f, 700f, Night, t, .4f); Facts(g, c.Facts, 54f, 630f, 190f, White, t, .7f, 72f);
+        }
+
+        private void Mine(CastInk g, Card c)
+        {
+            // A ticket, read from our side even for away matches. No empty caption when the goals or note are unknown.
+            g.Box(0, 0, Wide, High, 0, Night);
+            float y = c.Said.Length == 0 ? 294f : 220f;
+            g.Say(c.Title[0], 54f, y - 66f, 900f, 62f, White);
+            g.Say(c.Day, 980f, y - 62f, 420f, 36f, White, 1f, 1);
+            g.Box(50f, y, 1356f, 304f, 28f, White);
+            g.Box(78f, y + 24f, 388f, 256f, 18f, Main);
+            int ink = CastInk.Contrast(Main, White) >= 4.5 ? White : 0;
+            g.Say(Club, 98f, y + 83f, 348f, 32f, ink, 1f, 0);
+            g.Say(c.Score, 98f, y + 181f, 348f, 106f, ink, 1f, 0);
+            g.Dot(500f, y, 15f, Night, 1f); g.Dot(500f, y + 304f, 15f, Night, 1f);
+            for (int i = 0; i < 13; i++) g.Box(498f, y + 26f + i * 20f, 4f, 10f, 2f, Night, .28f);
+            float mid = y + 152f - c.Lines.Length * 19f;
+            g.Say("상대", 540f, mid - 50f, 800f, 26f, 0x444c58);
+            g.Say(c.Under, 540f, mid + 10f, 824f, 52f, Night);
+            if (c.Lines.Length > 0) g.Say("우리 득점", 540f, mid + 73f, 138f, 26f, 0x444c58);
+            for (int i = 0; i < c.Lines.Length; i++) g.Say(c.Lines[i].Text, 690f, mid + 73f + i * 36f, 672f, 28f, Night);
+            if (c.Said.Length == 0) return;
+            float top = c.Said.Length == 1 ? 632f : 604f;
+            g.Box(56f, top - 26f, 8f, 52f + (c.Said.Length - 1) * 56f, 4f, Accent);
+            for (int i = 0; i < c.Said.Length; i++) g.Say(c.Said[i], 92f, top + i * 56f, 1288f, 42f, White);
         }
 
         private void Whole(CastInk g, Card c, float t)

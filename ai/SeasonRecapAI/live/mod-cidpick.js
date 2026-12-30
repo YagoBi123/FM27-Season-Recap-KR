@@ -50,8 +50,13 @@
     var club = last ? (last.mineHome != null ? (last.mineHome ? last.home : last.away) : '') : '';
     return { id: id, n: L.length, late: late, day: last ? String(last.date).slice(0, 10) : '', club: club || (pk && pk.name) || '', bal: sh ? Math.max(0, (+sh.earned || 0) - (+sh.spent || 0)) : null, own: own, at: pk && pk.at || 0, pk: !!pk, suf: sufN(id) };
   }
-  async function rows(d) {
+  async function rows(d, auto) {
     var raw = String(d.careerRaw || d.career || ''), cur = String(d.career || ''), map = jget(CID), ids = family(raw, map, storeIds()), PI = {}; try { PI = Y.store.pkIdx() || {}; } catch (e) { }
+    // An unrelated name cannot pass the suffix-family rule. Only the manual
+    // picker can also offer the observed predecessor and the way back.
+    var prior = !auto && (jget(KEY).prior || {})[raw];
+    if (prior && split(raw).rest && split(prior[0]).rest === split(raw).rest)
+      [prior[0], raw].forEach(function (id) { if (!ids.includes(id)) ids.push(id); });
     if (ids.indexOf(cur) < 0) ids.push(cur);
     var d10 = function (x) { return String(x || '').slice(0, 10); }, ref = d10(d.lastMatch && d.lastMatch.done && d.lastMatch.date), r0 = d10(d.recent && d.recent[0] && d.recent[0].date);
     if (r0 > ref) ref = r0; if (!/^\d{4}-\d\d-\d\d$/.test(ref)) ref = '';
@@ -60,7 +65,7 @@
       var id = ids[i], pk = PI[id] || null, items = pk ? await parked(id) : null;
       var r = sum(id, await readKey('yagobi.matches.' + id, items), await readKey('yagobi.fanclub.' + fcCanon(id), null), pk, id === cur ? '' : ref);
       r.cur = id === cur; if (r.cur && !r.club) r.club = String(d.club || '');
-      if (r.cur || r.n || r.bal) out.push(r);
+      if (r.cur || r.n || r.bal != null || r.own) out.push(r);
     }
     out.sort(function (a, b) { return (b.n - a.n) || String(b.day).localeCompare(String(a.day)); });
     return out;
@@ -78,11 +83,16 @@
   function famKey(raw) { var x = split(raw); return x.rest && base(x.nm) ? base(x.nm) + '|' + x.rest : ''; }
   function later(raw, v) { var S = jget(KEY), k = famKey(raw); S.later = S.later || {}; if (v && k) { S.later[k] = 1; jput(KEY, S); } return !!(k && S.later[k]); }
   function seen(raw, v) { var S = jget(KEY); S.seen = S.seen || {}; if (v) { S.seen[raw] = 1; jput(KEY, S); } return !!S.seen[raw]; }
+  function current(d) {
+    var now = Y.data && Y.data();
+    return !now || (now.career === d.career && (now.careerRaw || now.career) === (d.careerRaw || d.career));
+  }
   function go(d, id) {
     var raw = String(d.careerRaw || d.career || ''), cur = String(d.career || ''); if (ST.busy || !id || id === cur) return;
     if (Y.matchOn && Y.matchOn()) return;
     ST.busy = true;
     var fin = function () {
+      if (!current(d) || (Y.matchOn && Y.matchOn())) { ST.busy = false; close(); return; }
       if (!setFile(raw, id, cur)) { ST.busy = false; var o = document.getElementById('cpkOut'); if (o) o.textContent = '바꾸지 못했어요 (저장 공간을 쓸 수 없어요). 아무것도 바뀌지 않았어요.'; return; }
       try { localStorage.setItem('yagobi.bk.reload', String(Date.now())); } catch (e) { }   // the windows over FM read again too
       setTimeout(function () { location.reload(); }, 250);
@@ -90,7 +100,7 @@
     try { Y.records.flush().then(fin, fin); } catch (e) { fin(); }
   }
   // ── window ──
-  var CSS = '#cpk{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}'
+  var CSS = '#cpk{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:20px}'
     + '#cpk .cpk-b{width:860px;max-width:100%;max-height:100%;overflow:auto;background:var(--panel,#121a26);border:1px solid var(--line,#233046);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);padding:24px 26px 20px;color:var(--ink,#eef2f8)}'
     + '#cpk h3{margin:0 0 6px;font-size:22px}#cpk .cpk-s{color:var(--muted,#9aa8bc);font-size:14px;line-height:1.55;margin:0 0 8px}#cpk .cpk-s b{color:var(--ink,#eef2f8)}#cpk .cpk-w{margin-bottom:16px}'
     + '#cpk .cpk-h,#cpk .cpk-r{display:grid;grid-template-columns:26px minmax(0,1fr) 84px 104px 112px;gap:10px;align-items:center}'
@@ -105,7 +115,7 @@
     + '#cpk .cpk-safe{display:flex;gap:10px;border:1px solid rgba(63,191,127,.3);background:rgba(63,191,127,.08);border-radius:10px;padding:11px 13px;margin:12px 0 16px;font-size:14px;line-height:1.5}'
     + '#cpk .cpk-f{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}#cpk .cpk-f em{margin-right:auto;font-style:normal;color:var(--muted,#9aa8bc);font-size:13px}'
     + '#cpk .cpk-e{color:var(--muted,#9aa8bc);font-size:15px;padding:8px 0 4px}'
-    + '@media (max-width:760px){#cpk .cpk-h{display:none}#cpk .cpk-r{grid-template-columns:26px minmax(0,1fr) 70px 90px}#cpk .cpk-r .cpk-c:last-child{display:none}}';
+    + '@media (max-width:760px){#cpk .cpk-h{display:none}#cpk .cpk-r{grid-template-columns:26px minmax(0,1fr) 70px 90px}#cpk .cpk-r .cpk-c:last-child{display:none}}@media(max-width:580px){#cpk .cpk-b{padding:16px}#cpk .cpk-r{grid-template-columns:20px 1fr 2fr}#cpk .cpk-d{grid-row:1/3}#cpk .cpk-n{grid-column:2/-1;overflow-wrap:anywhere}#cpk .cpk-n small,#cpk .cpk-c b{white-space:normal;overflow-wrap:anywhere}}';
   function coin(v) { return v == null ? '–' : 'Y ' + Math.round(v / 1000).toLocaleString('ko-KR'); }
   function dayKo(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : ''; }
   function whenKo(at) { if (!at) return '이 PC에 있음'; var t = new Date(at), n = new Date(), same = t.toDateString() === n.toDateString(), hm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); return same ? '오늘 ' + hm : (t.getMonth() + 1) + '월 ' + t.getDate() + '일'; }
@@ -150,8 +160,8 @@
     d = d || (Y.data && Y.data()); if (!d || !d.career || ST.open || ST.busy) return Promise.resolve(false);
     if (Y.matchOn && Y.matchOn()) { if (!auto && Y.toast) Y.toast('💾', '경기가 끝난 뒤에 열 수 있어요', '예전 기록 이어 쓰기는 경기 중에는 열리지 않아요.', false); return Promise.resolve(false); }
     ST.busy = true;
-    return rows(d).then(function (R) {
-      ST.busy = false; if (Y.matchOn && Y.matchOn()) return false;
+    return rows(d, auto).then(function (R) {
+      ST.busy = false; if (!current(d) || (Y.matchOn && Y.matchOn())) return false;
       var cur = R.filter(function (r) { return r.cur; })[0], more = R.some(function (r) { return !r.cur && r.n > (cur ? cur.n : 0); });
       if (auto && !more) return false;   // by itself only when another career of this family looks like the fuller one
       draw(d, R, !!auto); return true;

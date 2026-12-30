@@ -185,7 +185,7 @@
     function card(html, css, W, H, k, name) {
       const c = document.createElement('canvas'); c.className = 'yb-print rc3'; c.width = W * k; c.height = H * k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', name || '');
       c.bookReady = line = line.then(async () => {
-        if (T.stop()) return false; const t = document.createElement('div'); t.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); t.innerHTML = html; const L = [...t.querySelectorAll('[data-mga]')].flatMap(e => e.dataset.mga.split(' ')); let art = '';
+        if (T.stop()) return false; const t = document.createElement('div'); t.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); if (typeof html === "string") t.innerHTML = html; else t.appendChild(html); const L = [...t.querySelectorAll('[data-mga]')].flatMap(e => e.dataset.mga.split(' ')); let art = '';
         for (const n of new Set(L)) try { const r = await fetch('/v6-art-' + n + '.css?b=' + encodeURIComponent(T.tag)); if (r.ok) art += await r.text(); } catch (e) { }
         await Promise.all([...t.querySelectorAll('img')].map(async i => { const u = await inside(i.getAttribute('src'), Math.max(W, H) * k); for (const a of ['onload', 'onerror']) i.removeAttribute(a); if (u) { i.setAttribute('src', u); if (i.previousSibling?.localName === 'i') i.previousSibling.remove(); } else i.remove(); }));
         let fonts = await face(['recapbold', 'YgHeavy', '700 900']); await readSheets({}); const walk = L => { for (const [h, b] of L) if (h.startsWith('@font-face')) { if (/YgLatin/.test(b)) fonts += '@font-face{' + b + '}'; } else if (h.startsWith('@media') && Array.isArray(b)) walk(b); }; sheets.forEach(q => walk(q.L)); sheets = null;

@@ -14,7 +14,11 @@
   function cn(t) { return Y.cleanName ? Y.cleanName(t || '') : String(t || ''); }
   function same(a, b) { return !!a && !!b && cn(a) === cn(b); }
   function yearOf(s) { var m = String(s || '').match(/\d{4}/); return m ? +m[0] : 0; }
-  function sl(y) { return String(y % 100).padStart(2, '0') + '/' + String((y + 1) % 100).padStart(2, '0'); }
+  // Keep calendar leagues on one year, including FM's roll before we have a table.
+  function seasonLabel(y, format, short) {
+    if (/^\d{4}$/.test(String(format))) return String(y);
+    return (short ? String(y % 100).padStart(2, '0') : String(y)) + '/' + String((y + 1) % 100).padStart(2, '0');
+  }
   function live(d) { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live); }
   function clubLast(t) { return Y.jos(t, '과', '와'); }
 
@@ -32,20 +36,20 @@
         b.H[div] = J.hist.map(function (h) { return [h.y, h.win, h.second || '']; }).sort(function (x, z) { return z[0] - x[0]; }).slice(0, 100); ch = true;
       }
       if (J.last && J.last.length >= 4 && !find(b, J.y - 1, J.div || div)) {
-        b.S.push({ s: (J.y - 1) + '/' + String(J.y % 100).padStart(2, '0'), y: J.y - 1, div: J.div || div, club: '', fm: 1, T: J.last.map(function (r) { return [r.team, r.pos, r.p, r.w, r.d, r.l, r.gf, r.ga, r.pts, r.zone || '', 0]; }), top: [] }); ch = true;
+        b.S.push({ s: seasonLabel(J.y - 1, d.season), y: J.y - 1, div: J.div || div, club: '', fm: 1, T: J.last.map(function (r) { return [r.team, r.pos, r.p, r.w, r.d, r.l, r.gf, r.ga, r.pts, r.zone || '', 0]; }), top: [] }); ch = true;
       }
       if (ch) { b.S.sort(function (x, z) { return x.y - z.y; }); if (b.S.length > 40) b.S = b.S.slice(-40); try { Y.saveJson(Y.careerKey(d, 'lgbook'), { v: 1, S: b.S, H: b.H }); } catch (e) { } }
     }
     MEMO.d = d; MEMO.b = b; return b;
   }
-  function find(b, y, div) { return b.S.filter(function (s) { return s.y === y && s.div === div; })[0] || null; }
+  function find(b, y, div) { return b.S.find(s => s.y === y && s.div === div) || null; }
   // every club played the same, full number of games (some leagues play each other 3 or 4 times: any equal count from one full round on)
   function done(s) { if (s.partial) return false; var n = s.T.length, p = s.T.map(function (r) { return +r[2] || 0; }), lo = Math.min.apply(null, p), hi = Math.max.apply(null, p); return s.fm === 1 || (n >= 4 && lo === hi && lo >= n - 1 && lo % (n - 1) === 0) || (n >= 4 && lo === hi && lo >= 2 * (n - 1)); }
   function games(s) { return Math.max.apply(null, s.T.map(function (r) { return +r[2] || 0; })); }
   function champ(b, y, div) {
-    var h = (b.H[div] || []).filter(function (x) { return x[0] === y; })[0]; if (h) return h[1];
+    var h = (b.H[div] || []).find(x => x[0] === y); if (h) return h[1];
     var s = find(b, y, div); if (!s || !done(s)) return '';
-    var r = s.T.filter(function (x) { return x[1] === 1; })[0]; return r ? r[0] : '';
+    var r = s.T.find(x => x[1] === 1); return r ? r[0] : '';
   }
 
   // The roll of honour is read by the season preview's reader: only while our page or a story asks, never in a match, a few tries at most.
@@ -76,12 +80,12 @@
     var b = book(d), Yn = yearOf(d.season), out = {};
     Object.keys(b.H).forEach(function (div) { b.H[div].forEach(function (h) { if (h[0] < Yn && same(h[1], team)) out[h[0]] = { y: h[0], pos: 1, div: div, win: true, n: 0, zone: 'champion' }; else if (h[0] < Yn && same(h[2], team)) out[h[0]] = { y: h[0], pos: 2, div: div, n: 0, zone: '' }; }); });
     b.S.forEach(function (s) {
-      if (s.y >= Yn) return; var r = s.T.filter(function (x) { return same(x[0], team); })[0]; if (!r) return;
-      var full = done(s), win = same(champ(b, s.y, s.div), team); if (full || !out[s.y]) out[s.y] = { y: s.y, pos: r[1], div: s.div, win: win, n: s.T.length, zone: full ? r[9] : '', part: full ? 0 : games(s) };
+      if (s.y >= Yn) return; var r = s.T.find(x => same(x[0], team)); if (!r) return;
+      var full = done(s), win = same(champ(b, s.y, s.div), team); if (full || !out[s.y]) out[s.y] = { y: s.y, season: s.s, pos: r[1], div: s.div, win: win, n: s.T.length, zone: full ? r[9] : '', part: full ? 0 : games(s) };
     });
     return Object.keys(out).map(function (y) { return out[y]; }).sort(function (a, z) { return a.y - z.y; });
   }
-  function nowRow(d, team) { return (d.table || []).filter(function (r) { return same(r.team, team); })[0] || null; }
+  function nowRow(d, team) { return (d.table || []).find(r => same(r?.team, team)) || null; }
   function h2h(d, team) {
     var o = [0, 0, 0]; try { Y.recordMatches(d).forEach(function (m) { if (same(m.opp, team) && (!m.club || m.club === d.club) && /^[WDL]$/.test(m.res)) o[m.res === 'W' ? 0 : m.res === 'D' ? 1 : 2]++; }); } catch (e) { } return o;
   }
@@ -92,7 +96,7 @@
     if (!d || !team || same(team, d.club)) return null;
     var Yn = yearOf(d.season), div = d.division || '', b = book(d), L = clubYears(d, team), r = nowRow(d, team), early = !r || (+r.played || 0) < 6;
     if (!Yn || !L.length && !r) return null;
-    var ago = function (y) { return y === Yn - 1 ? '지난 시즌' : (Yn - y) + '년 전'; }, last = L.filter(function (x) { return x.y === Yn - 1 && !x.part; })[0] || null;
+    var ago = function (y) { return y === Yn - 1 ? '지난 시즌' : (Yn - y) + '년 전'; }, last = L.find(x => x.y === Yn - 1 && !x.part) || null;
     var W = L.filter(function (x) { return x.win && x.div === div; }), w = W[W.length - 1], pos = r && !early ? r.pos : 0, n = (d.table || []).length, low = pos && (r.zone === 'down'), up = W.length > 1;
     if (w && w.y >= Yn - 5) {
       if (low) return { k: 'fall', say: ago(w.y) + ' 챔피언이 지금은 강등권이에요.', fan: ago(w.y) + ' 챔피언이 강등권이라니 ㄷㄷ' };
@@ -107,8 +111,8 @@
     if (last && last.div !== div) return { k: 'new', say: '지난 시즌에는 ' + last.div + '에서 ' + (last.win ? '우승했어요.' : last.pos + '위였어요.'), fan: '작년엔 ' + last.div + '에 있던 팀임' };
     var s = find(b, Yn - 1, div);
     if (s && done(s) && !s.T.some(function (x) { return same(x[0], team); }) && r) return { k: 'new', say: '이번 시즌에 우리 리그로 새로 온 팀이에요.', fan: '이번 시즌 새로 온 팀이라 정보가 별로 없네' };
-    if (w && w.y < Yn - 5) return { k: 'old', say: '리그 우승이 ' + (up ? W.length + '번 있고, 마지막은 ' : '한 번 있는데, ') + w.y + '/' + String((w.y + 1) % 100).padStart(2, '0') + ' 시즌이에요.', fan: '저기 마지막 우승이 ' + (Yn - w.y) + '년 전이래' };
-    var se = L.filter(function (x) { return x.pos === 2 && !x.part && x.y === Yn - 1 && x.div === div; })[0]; if (se) return { k: 'second', say: '지난 시즌 준우승 팀이에요.' + (pos ? ' 지금은 ' + pos + '위예요.' : ''), fan: '작년 준우승 팀임 쉽지 않다' };
+    if (w && w.y < Yn - 5) return { k: 'old', say: '리그 우승이 ' + (up ? W.length + '번 있고, 마지막은 ' : '한 번 있는데, ') + seasonLabel(w.y, w.season || d.season) + ' 시즌이에요.', fan: '저기 마지막 우승이 ' + (Yn - w.y) + '년 전이래' };
+    var se = L.find(x => x.pos === 2 && !x.part && x.y === Yn - 1 && x.div === div); if (se) return { k: 'second', say: '지난 시즌 준우승 팀이에요.' + (pos ? ' 지금은 ' + pos + '위예요.' : ''), fan: '작년 준우승 팀임 쉽지 않다' };
     return null;
   }
   function line(d, team) { try { var s = story(d, team); return s ? s.say : ''; } catch (e) { return ''; } }
@@ -120,7 +124,7 @@
     Y.saveJson(k, { o: g.opp, s: d.season || '', t: t });
   }
   // the club card's sentence: what happened over the seasons on the card
-  function path(d, team, L) {
+  function path(d, team, L, shown) {
     var P = L.filter(function (x) { return !x.part; }), a = P[P.length - 2], z = P[P.length - 1], t = '';
     var consec = a && z && z.y === a.y + 1 && a.div === z.div;
     if (consec && a.win && z.win) t = '두 시즌 연속 우승했어요.';
@@ -128,27 +132,34 @@
     else if (consec && z.win) t = a.pos + '위에서 한 시즌 만에 우승까지 갔어요.';
     else if (consec && Math.abs(z.pos - a.pos) >= 5) t = a.pos + '위에서 ' + z.pos + '위' + (z.pos > a.pos ? '로 내려왔어요.' : '로 올라왔어요.');
     else if (a && z && z.y === a.y + 1 && a.div !== z.div) t = a.div + '에서 ' + z.div + '로 옮겨 ' + (z.win ? '우승했어요.' : z.pos + '위를 했어요.');
-    else { var s = same(team, d.club) ? null : story(d, team); t = s ? s.say : ''; }
+    else { var s = same(team, d.club) || shown ? null : story(d, team); t = s ? s.say : ''; }
     var hh = same(team, d.club) ? '' : h2hText(d, team); return [t, hh].filter(Boolean).join(' ');
   }
 
   // ── screens ──
   function zoneText(z, top) { return z === 'champion' ? '우승' : z === 'up' ? '승격' : z === 'playoff' ? '플레이오프' : z === 'down' ? '강등' : /^europe/.test(z || '') ? '유럽 대항전' : ''; }
   function divs(d) {
-    var b = book(d), L = [], add = function (x, y) { if (!x) return; var o = L.filter(function (q) { return q.n === x; })[0]; if (o) o.y = Math.max(o.y, y); else L.push({ n: x, y: y }); };
-    var y = yearOf(d.season); add(d.division, 9999);
-    b.S.forEach(function (s) { if (s.y < y) add(s.div, s.y); });
-    Object.keys(b.H).forEach(function (k) { if (b.H[k].some(function (h) { return h[0] < y; })) add(k, 0); });
-    return L.sort(function (p, q) { return q.y - p.y; });
+    const b = book(d), y = yearOf(d.season), last = new Map();
+    function add(n, yr) { if (n) last.set(n, Math.max(yr, last.get(n) || 0)); }
+    add(d.division, 9999);
+    for (const s of b.S) if (s.y < y) add(s.div, s.y);
+    for (const k of Object.keys(b.H)) if (b.H[k].some(h => h[0] < y)) add(k, 0);
+    return [...last].map(([n,y]) => ({n,y})).sort((a,b) => b.y - a.y);
   }
   function ourPlace(d, b, y, div) {
-    var s = find(b, y, div), r = s && s.T.filter(function (x) { return x[10]; })[0];
-    if (r) return { t: r[1] + '위', part: !done(s), club: same(s.club, d.club) ? '' : cn(s.club) };
-    var c = (d.careerSeasons || []).filter(function (x) { return yearOf(x.season) === y; }).pop();
-    if (c) return c.division === div && c.position ? { t: /위$/.test(c.position) ? c.position : c.position + '위', club: same(c.club, d.club) ? '' : cn(c.club) } : { t: '다른 리그', dim: 1 };
-    var p = d.past && (!d.past.club || same(d.past.club, d.club)) && (d.past.league || []).filter(function (x) { return +x.y === y; })[0];
-    if (p) return p.comp === div && p.pos ? { t: p.pos + '위' } : p.comp && p.comp !== div ? { t: '다른 리그', dim: 1 } : { t: '기록 없음', dim: 1 };
-    return { t: '기록 없음', dim: 1 };
+    const s = find(b, y, div), r = s?.T.find(x => x[10]);
+    const club = name => same(name, d.club) ? '' : cn(name);
+    if (r?.[1] > 0) return { t: r[1] + '위', part: !done(s), club: club(s.club) };
+    // A transfer may leave two rows in one year. '-' is the report's missing rank.
+    const rows = (d.careerSeasons || []).filter(x => yearOf(x?.season) === y);
+    const c = rows.findLast(x => x.division === div);
+    const pos = /^(\d+)(?:위|st|nd|rd|th)?$/.exec(String(c?.position).trim());
+    if (+pos?.[1]) return { t: +pos[1] + '위', club: club(c.club) };
+    const other = { t: '다른 리그', dim: 1 };
+    if (!c && rows.length && rows.every(x => x.division)) return other;
+    const p = (!d.past?.club || same(d.past.club, d.club)) && d.past?.league?.find(x => +x?.y === y);
+    if (p?.comp === div && p.pos) return { t: p.pos + '위' };
+    return p?.comp && p.comp !== div ? other : { t: '기록 없음', dim: 1 };
   }
   function scorer(s) { var t = s && s.top && s.top[0]; if (!t || !done(s)) return '<span class="lgk-dim">기록 없음</span>'; var tie = s.top.filter(function (x) { return x[1] === t[1]; }); return '<span class="' + (t[3] ? 'lgk-us' : '') + '">' + esc(Y.lastName(cn(t[0]))) + ' ' + t[1] + '골' + (tie.length > 1 ? ' <small>공동 ' + tie.length + '명</small>' : '') + '</span>'; }
   function who(t, cls) { return '<button type="button" class="lgk-t' + (cls || '') + '" data-lgbteam="' + esc(t) + '">' + esc(cn(t)) + '</button>'; }
@@ -164,29 +175,32 @@
     var b = book(d), Yn = yearOf(d.season), ys = {}; (b.H[div] || []).forEach(function (h) { if (h[0] < Yn) ys[h[0]] = 1; }); b.S.forEach(function (s) { if (s.div === div && s.y < Yn) ys[s.y] = 1; });
     return Object.keys(ys).map(Number).sort(function (a, z) { return z - a; }).map(function (y) { var w = champ(b, y, div), us = ourPlace(d, b, y, div); return { y: y, win: w, s: find(b, y, div), us: us.dim && w && same(w, d.club) ? { t: '1위' } : us }; });
   }
-  function club(d, team) {
-    var all = clubYears(d, team), Yn = yearOf(d.season), L = all.filter(function (x) { return x.y >= Yn - 3; }), r = nowRow(d, team);
+  function club(d, team, shown) {
+    var all = clubYears(d, team), Yn = yearOf(d.season), L = all.filter(x => x.y >= Yn - 3), r = nowRow(d, team);
     if (!all.length) return '<p class="lgk-n">' + esc(cn(team)) + '의 지난 시즌 기록은 아직 없어요.' + (r && r.played ? ' 지금은 ' + r.pos + '위예요.' : '') + ' ' + esc(same(team, d.club) ? '' : h2hText(d, team)) + '</p>';
-    var W = all.filter(function (x) { return x.win; }), tx = path(d, team, L.length > 1 ? L : all.slice(-3)), cell = function (x) { return x.none ? '<div class="none"><i>' + sl(x.y) + '</i><span>기록 없음</span></div>' : '<div class="' + (x.win ? 'win' : x.zone === 'down' ? 'down' : '') + '"><i>' + sl(x.y) + '</i><b>' + (x.win ? '우승' : x.pos === 2 && !x.n ? '준우승' : x.pos + '위') + '</b>' + (x.part ? '<small>' + x.part + '경기까지</small>' : x.div !== d.division ? '<small>' + esc(x.div) + '</small>' : '') + '</div>'; };
-    var show = L.length ? [Yn - 3, Yn - 2, Yn - 1].map(function (y) { return L.filter(function (x) { return x.y === y; })[0] || { y: y, none: 1 }; }) : all.slice(-3);
+    var W = all.filter(x => x.win), tx = path(d, team, L.length > 1 ? L : all.slice(-3), shown), cell = x => {
+      const label = seasonLabel(x.y, x.season || d.season, true);
+      return x.none ? '<div class="none"><i>' + label + '</i><span>기록 없음</span></div>' : '<div class="' + (x.win ? 'win' : x.zone === 'down' ? 'down' : '') + '"><i>' + label + '</i><b>' + (x.win ? '우승' : x.pos === 2 && !x.n ? '준우승' : x.pos + '위') + '</b>' + (x.part ? '<small>' + x.part + '경기까지</small>' : x.div !== d.division ? '<small>' + esc(x.div) + '</small>' : '') + '</div>'; };
+    var show = L.length ? [Yn - 3, Yn - 2, Yn - 1].map(y => L.find(x => x.y === y) || { y, none: 1 }) : all.slice(-3);
     return '<div class="lgk-c3">' + show.map(cell).join('') + (r && r.played ? '<div class="' + (r.zone === 'down' ? 'down' : '') + ' cur"><i>지금</i><b>' + r.pos + '위</b><small>' + r.played + '경기</small></div>' : '') + '</div>'
       + (tx || W.length > 1 ? '<p class="lgk-s">' + esc(tx) + (W.length > 1 ? (tx ? ' ' : '') + '기록에 남은 리그 우승은 ' + W.length + '번이에요.' : '') + '</p>' : '');
   }
   function body(d) {
     var key = scope(d);
     if (UI.key !== key) UI = { key: key, div: '', y: 0, team: '', all: false };
-    var D = divs(d), div = D.some(function (x) { return x.n === UI.div; }) ? UI.div : d.division || (D[0] || {}).n || '', R = rowsOf(d, div), g = (d.next || [])[0], us = cn(d.club) || '우리 팀';
-    var opp = g && g.opp || '', team = UI.team || opp || (R[0] && R[0].win) || '', sel = R.filter(function (r) { return r.y === UI.y; })[0], own = R.filter(function (r) { return r.s; }).length, cut = UI.all ? R : R.slice(0, SHOW);
+    var D = divs(d), div = D.some(x => x.n === UI.div) ? UI.div : d.division || D[0]?.n || '', R = rowsOf(d, div), g = d.next?.[0], us = cn(d.club) || '우리 팀';
+    var opp = g?.opp || '', team = UI.team || opp || R[0]?.win || '', sel = R.find(r => r.y === UI.y), own = R.some(r => r.s), cut = UI.all ? R : R.slice(0, SHOW);
     var tabs = D.length > 1 ? '<div class="segs lgk-seg">' + D.map(function (x) { return '<button type="button" data-lgbdiv="' + esc(x.n) + '" class="' + (x.n === div ? 'on' : '') + '">' + (x.n === d.division ? '지금 리그' : esc(x.n)) + '</button>'; }).join('') + '</div>' : '';
     var wait = !R.length && !d.archive && (ASK.k !== key || ASK.n < 12) && div === d.division && !live(d);
     var tab = R.length ? '<table class="lgk-y"><thead><tr><th>시즌</th><th>우승</th><th>득점왕</th><th>' + esc(us) + '</th></tr></thead><tbody>' + cut.map(function (r) {
-      var on = sel === r;
-      return '<tr class="' + (on ? 'on' : '') + (r.s ? '' : ' thin') + '"><td>' + (r.s ? '<button type="button" class="lgk-sea" data-lgby="' + r.y + '" aria-expanded="' + on + '">' + sl(r.y) + '<i aria-hidden="true">' + (on ? '⌃' : '⌄') + '</i></button>' : '<span class="lgk-sea">' + sl(r.y) + '</span>') + '</td><td><small class="lgk-label">우승</small>' + (r.win ? who(r.win, same(r.win, d.club) ? ' us' : '') : '<span class="lgk-dim">기록 없음</span>') + '</td><td><small class="lgk-label">득점왕</small>' + scorer(r.s) + '</td><td class="' + (r.us.dim ? 'lgk-dim' : 'lgk-p') + '"><small class="lgk-label">우리 팀</small>' + esc(r.us.t) + (r.us.club ? ' <small>' + esc(r.us.club) + '</small>' : r.us.part ? ' <small>시즌 중</small>' : '') + '</td></tr>'
+      var on = sel === r, label = seasonLabel(r.y, r.s?.s || d.season, true);
+      return '<tr class="' + (on ? 'on' : '') + (r.s ? '' : ' thin') + '"><td>' + (r.s ? '<button type="button" class="lgk-sea" data-lgby="' + r.y + '" aria-expanded="' + on + '">' + label + '<i aria-hidden="true">' + (on ? '⌃' : '⌄') + '</i></button>' : '<span class="lgk-sea">' + label + '</span>') + '</td><td><small class="lgk-label">우승</small>' + (r.win ? who(r.win, same(r.win, d.club) ? ' us' : '') : '<span class="lgk-dim">기록 없음</span>') + '</td><td><small class="lgk-label">득점왕</small>' + scorer(r.s) + '</td><td class="' + (r.us.dim ? 'lgk-dim' : 'lgk-p') + '"><small class="lgk-label">우리 팀</small>' + esc(r.us.t) + (r.us.club ? ' <small>' + esc(r.us.club) + '</small>' : '') + (r.us.part ? ' <small>시즌 중</small>' : '') + '</td></tr>'
         + (on ? '<tr class="lgk-d"><td colspan="4">' + detail(d, r.s) + '</td></tr>' : '');
     }).join('') + '</tbody></table>' : '<p class="lgk-n">' + (wait ? 'FM에서 지난 우승팀 목록을 읽고 있어요. 잠시 뒤에 채워져요.' : '이 리그의 지난 기록을 아직 못 읽었어요. 이번 시즌이 끝나면 첫 줄이 생겨요.') + '</p>';
-    var foot = R.length ? '<div class="lgk-f"><span>' + (own ? '시즌을 누르면 그때의 순위표가 열려요.' : '우승팀은 FM에 남은 목록이에요. 순위표와 득점왕은 이번 시즌부터 쌓여요.') + '</span>' + (R.length > cut.length || UI.all && R.length > SHOW ? '<button type="button" class="ghost sm" data-lgball="1">' + (UI.all ? '최근만 보기' : '전체 ' + R.length + '시즌 보기') + '</button>' : '') + '</div>' : '';
-    var say = opp ? line(d, opp) : '', names = []; (d.table || []).forEach(function (r) { if (r.team && names.indexOf(r.team) < 0) names.push(r.team); }); if (team && names.indexOf(team) < 0) names.unshift(team);
-    var right = (team ? '<div class="card lgk-card"><h3>팀 이야기<small>지난 3시즌</small></h3>' + (names.length > 1 ? '<label class="lgk-pick"><span>팀</span><select data-lgbsel="1">' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === team ? ' selected' : '') + '>' + esc(cn(n)) + (same(n, opp) ? ' (다음 상대)' : '') + '</option>'; }).join('') + '</select></label>' : '') + club(d, team) + '</div>' : '')
+    var foot = R.length ? '<div class="lgk-f"><span>' + (own ? '시즌을 누르면 그때의 순위표가 열려요.' : '우승팀은 FM에 남은 목록이에요. 순위표와 득점왕은 이번 시즌부터 쌓여요.') + '</span>' + (R.length > SHOW ? '<button type="button" class="ghost sm" data-lgball="1">' + (UI.all ? '최근만 보기' : '전체 ' + R.length + '시즌 보기') + '</button>' : '') + '</div>' : '';
+    var say = opp ? line(d, opp) : '', names = [...new Set((d.table || []).map(r => r?.team).filter(Boolean))];
+    if (team && !names.includes(team)) names.unshift(team);
+    var right = (team ? '<div class="card lgk-card"><h3>팀 이야기<small>지난 3시즌</small></h3>' + (names.length > 1 ? '<label class="lgk-pick"><span>팀</span><select data-lgbsel="1">' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === team ? ' selected' : '') + '>' + esc(cn(n)) + (same(n, opp) ? ' (다음 상대)' : '') + '</option>'; }).join('') + '</select></label>' : '') + club(d, team, say && same(team, opp)) + '</div>' : '')
       + (say ? '<div class="card lgk-card"><h3>다음 경기<small>' + esc(cn(opp)) + ' ' + (g.home ? '홈' : '원정') + '</small></h3><div class="lgk-say"><b>비서</b><p>' + esc(say) + '<small>경기 날 화면과 신문, 채팅에서도 볼 수 있어요.</small>' + '</p></div></div>' : '');
     return '<div class="lgk-l"><div class="card lgk-card"><h3>리그 연감<small>' + esc(div) + '</small></h3>' + tabs + tab + foot + '</div></div><div class="lgk-r">' + right + '</div>';
   }

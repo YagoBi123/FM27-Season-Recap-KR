@@ -60,9 +60,12 @@ internal static class Program
         foreach (string path in new[] { "/", "/_ovmain.html" })
         {
             Is("옆 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, true), path + "?mini=1&side=1");
+            Is("미니 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, false, true), path + "?mini=1");
+            Is("옆 창 우선 " + path, WinRules.DashboardAddress(path, true, true), path + "?mini=1&side=1");
             Is("큰 창에서 FM 재연결 " + path, WinRules.DashboardAddress(path, false), path);
         }
         Is("트레이에서 옆 창 복원", WinRules.RestoreTopmost(true, false), true);
+        Is("트레이에서 미니 창 복원", WinRules.RestoreTopmost(false, false, true), true);
         Is("트레이에서 큰 창 복원", WinRules.RestoreTopmost(false, false), false);
         Is("트레이에서 고정한 큰 창 복원", WinRules.RestoreTopmost(false, true), true);
         Is("옆 창을 트레이에 숨김", WinRules.WatchSide(true, false, false), false);
