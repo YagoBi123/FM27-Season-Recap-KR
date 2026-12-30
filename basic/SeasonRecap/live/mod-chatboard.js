@@ -1054,6 +1054,17 @@
     shown = '';
   }
 
+  // A web lease can be hidden behind a pinned page. Only the card actually
+  // painted into this box counts. The stage confirms after sizing its outline.
+  let decisionAt;
+  function decisionVisible() {
+    const a = box?.dc;
+    if (!a || a.row.at === decisionAt || !box.isConnected || !box.offsetWidth || !box.offsetHeight) return;
+    try {
+      localStorage.setItem('yagobi.dcshown.' + a.career, JSON.stringify(a.row));
+      decisionAt = a.row.at;
+    } catch (_) {}
+  }
   function refresh() {
     clearTimeout(timer); timer = 0;
     // st-seen-v1 (PC 12-22: the stage drew nothing): a stage window with no box yet has an empty outline, so the browser calls the
@@ -1076,6 +1087,7 @@
     if (up) { clear(); timer = setTimeout(refresh, 1000); return; }   // the stage window shows it all
     if (ST && get(WHERE) === 'chat') return clear();
     const card = live && pick(live, now);
+    const dc = card?.key === 'decide' && card.saidAt === live.dc?.row?.at && live.dc;
     // sce3-glass-v1: the goal-scorer card (S1/S2) arrives as its own lease with an end time (mod-infm.js relayScorerChat).
     const g = read(FJ); if (g[0] !== fjRaw) { fjRaw = g[0]; fj = g[1]; }
     const goal = fj && fj.mid === mid && typeof fj.html === 'string' && Number.isFinite(fj.until) && fj.until > now &&
@@ -1103,6 +1115,7 @@
         // The turn's start time is part of the comparison, so the line starts again when the same card begins a new turn.
         const same = top.replace(/animation-delay:-[\d.]+s/, 'T' + Math.round(at - (heldMs || 0)));
         if (same !== shown && (!going || !shown)) { box.innerHTML = top; shown = same; } fitHead(box);
+        box.dc = same === shown && dc;
       }
       if (Y.mods.ovstage) Y.mods.ovstage.fit();
       timer = setTimeout(refresh, 1000);
@@ -1119,6 +1132,8 @@
     }
     if (box.className !== cls) box.className = cls;
     if (html !== shown) { box.innerHTML = shown = html; }
+    box.dc = dc;
+    if (dc) decisionVisible();
     timer = setTimeout(refresh, 1000);
   }
 
@@ -1131,7 +1146,7 @@
   document.addEventListener('visibilitychange', refresh);
   // extra(html): another overlay (the goal-scorer card) may show its own trusted markup under the board for a
   // short while; '' takes it away. look() tells it which of the two web looks is on ('w1' | 'w2').
-  Y.mods.chatboard = { ownsCap: false, look: look, why() { return !host ? 'no host' : !mid ? 'no live match' : why; }, sync(el, id) { host = el; mid = id; refresh(); },
+  Y.mods.chatboard = { decisionVisible, ownsCap: false, look: look, why() { return !host ? 'no host' : !mid ? 'no live match' : why; }, sync(el, id) { host = el; mid = id; refresh(); },
     extra(html) { html = typeof html === 'string' ? html : ''; if (html === extra) return; extra = html; refresh(); } };
   Y.mods.chatboard.faceHtml = c => faceHtml(c,['','']);
 })(window.YG);

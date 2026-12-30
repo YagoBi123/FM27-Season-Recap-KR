@@ -184,7 +184,7 @@
     var m = (rawM && isOurFixture(d, rawM)) ? rawM : null;
     var card = null;
     if (m && m.live && !m.done && !isFtPeriod(m.period)) {
-      var id = matchKey(m), mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+      var id = matchKey(m), mh = m.mineHome ?? (cn(m.home) === cn(d.club));
       var half = Y.mcHalf ? Y.mcHalf(m) : '';
       var mn = Y.mcMinute ? Y.mcMinute(m) : null;
       if (half === 'ht') {
@@ -205,13 +205,12 @@
     queue: [], active: null, scanAt: 0, nextShowAt: 0
   };
 
-  function ntCn(s) { return Y.cleanName ? Y.cleanName(s || '') : String(s || '').trim(); }
-  function ntLn(s) { return Y.lastName ? Y.lastName(ntCn(s)) : ntCn(s); }
+  function ntLn(s) { return Y.lastName ? Y.lastName(cn(s)) : cn(s); }
   function ntJos(w, a, b) { return Y.jos ? Y.jos(w, a, b) : (w + a); }
   function ntDayOf(d) { return String((d && d.gameDate) || '').slice(0, 10) || new Date().toISOString().slice(0, 10); }
-  function ntBaseKey(d) { return (Y.careerKey ? Y.careerKey(d, 'infm.ntbase') : String((d && d.career) || '')) + '|' + ntCn(d && d.club); }
+  function ntBaseKey(d) { return (Y.careerKey ? Y.careerKey(d, 'infm.ntbase') : String((d && d.career) || '')) + '|' + cn(d && d.club); }
   function ntDayStore(d, save) {
-    var day = ntDayOf(d), sk = Y.careerKey ? Y.careerKey(d, 'infm.ntday') : ('yagobi.infm.ntday.' + ntCn(d && d.club));
+    var day = ntDayOf(d), sk = Y.careerKey ? Y.careerKey(d, 'infm.ntday') : ('yagobi.infm.ntday.' + cn(d && d.club));
     var st = (Y.loadJson && Y.loadJson(sk, null)) || { day: day, n: 0, map: {} };
     if (st.day !== day) st = { day: day, n: 0, map: {} };
     if (save && Y.saveJson) Y.saveJson(sk, st);
@@ -286,8 +285,8 @@
 
   function ntSeedBaseline(d) {
     NT.seededKey = ntBaseKey(d); NT.queue = []; NT.active = null;
-    NT.injKnown = {}; (d.injuries || []).forEach(function (x) { if (x && x.player) NT.injKnown[ntCn(x.player) + '|' + (x.what || '')] = 1; });
-    NT.tfKnown = {}; (Y.recentTransfers ? Y.recentTransfers(d, true) : []).forEach(function (e) { if (e && e.x) NT.tfKnown[(e.inbound ? 'in|' : 'out|') + ntCn(e.x.player) + '|' + (e.x.date || '')] = 1; });
+    NT.injKnown = {}; (d.injuries || []).forEach(function (x) { if (x && x.player) NT.injKnown[cn(x.player) + '|' + (x.what || '')] = 1; });
+    NT.tfKnown = {}; (Y.recentTransfers ? Y.recentTransfers(d, true) : []).forEach(function (e) { if (e && e.x) NT.tfKnown[(e.inbound ? 'in|' : 'out|') + cn(e.x.player) + '|' + (e.x.date || '')] = 1; });
     NT.sigKnown = {}; ((Y.loadJson && Y.loadJson('yagobi.fj.sig', [])) || []).forEach(function (s) { if (s && s.id) NT.sigKnown[s.id] = 1; });
     NT.achKnown = {}; (Y.yAchGot ? Y.yAchGot(d) : []).forEach(function (a) { if (a && a.id) NT.achKnown[a.id] = 1; });
   }
@@ -325,19 +324,19 @@
   function ntScanSources(d) {
     if (!d || !d.club) return;
     if (NT.seededKey !== ntBaseKey(d)) { ntSeedBaseline(d); return; }
-    var sq = d.squad || [], findPid = function (nm) { var p = sq.filter(function (q) { return q && ntCn(q.name) === ntCn(nm); })[0]; return p && p.id != null ? p.id : null; };
+    var sq = d.squad || [], findPid = function (nm) { var p = sq.filter(function (q) { return q && cn(q.name) === cn(nm); })[0]; return p && p.id != null ? p.id : null; };
 
     // 1a. Live match our-player injuries
     var m = liveMatchOf(d);
     if (m) {
-      var mid = [m.date || '', ntCn(m.home), ntCn(m.away)].join('|'), mh = m.mineHome != null ? m.mineHome : ntCn(m.home) === ntCn(d.club);
+      var mid = [m.date || '', cn(m.home), cn(m.away)].join('|'), mh = m.mineHome ?? (cn(m.home) === cn(d.club));
       var incs = (mh ? m.hInc : m.aInc) || [], firstSee = NT.incMid !== mid;
       if (firstSee) { NT.incMid = mid; NT.incKnown = {}; }
       incs.forEach(function (inc) {
         if (!inc || !inc.p) return;
         var kind = Y.mcIncKind ? Y.mcIncKind(inc.type) : (String(inc.type) === '6' ? 'inj' : '');
         if (kind !== 'inj' && !/injur|부상/i.test(String(inc.type || ''))) return;
-        var ik = ntCn(inc.p) + '|' + (inc.time || '');
+        var ik = cn(inc.p) + '|' + (inc.time || '');
         if (NT.incKnown[ik]) return;
         NT.incKnown[ik] = 1;
         if (!firstSee) ntEnqueue(d, 'minj|' + mid + '|' + ik, '경기 중 부상', ntJos(ntLn(inc.p), '이', '가') + ' 경기 중 부상 신호예요 (' + minuteLabel({ time: inc.time }) + ').', 'bad', false, findPid(inc.p), { tab: '부상', warn: true, name: ntLn(inc.p), note: [minuteLabel({ time: inc.time }), '경기 중 부상 신호'].filter(Boolean).join(' '), under: standIn(d, inc.p, ((mh ? m.hBench : m.aBench) || []), onNow((mh ? m.hMen : m.aMen))) });
@@ -350,7 +349,7 @@
     var newInj = [];
     (d.injuries || []).forEach(function (x) {
       if (!x || !x.player) return;
-      var ik = ntCn(x.player) + '|' + (x.what || ''); if (NT.injKnown[ik]) return;
+      var ik = cn(x.player) + '|' + (x.what || ''); if (NT.injKnown[ik]) return;
       NT.injKnown[ik] = 1; newInj.push({ x: x, ik: ik });
     });
     if (newInj.length === 1) {
@@ -363,14 +362,14 @@
     // 2. Completed transfers & loans (same phrasing as transferNewsHtml)
     (Y.recentTransfers ? Y.recentTransfers(d, true) : []).forEach(function (e) {
       if (!e || !e.x || e.x.pending || e.days > 1) return;
-      var x = e.x, tk = (e.inbound ? 'in|' : 'out|') + ntCn(x.player) + '|' + (x.date || '');
+      var x = e.x, tk = (e.inbound ? 'in|' : 'out|') + cn(x.player) + '|' + (x.date || '');
       if (NT.tfKnown[tk]) return;
       NT.tfKnown[tk] = 1;
       var ttl = e.inbound ? (x.loan ? '임대 영입 완료' : '이적 영입 완료') : (x.loan ? '임대 이적 완료' : '이적 완료');
       var msg = e.inbound
-        ? ntCn(x.player) + ' · ' + (x.club ? x.club + '에서 ' : '') + (x.loan ? '임대로 합류했어요.' : (x.free || !x.amount ? '자유 계약으로 영입했어요.' : '이적료 ' + (Y.moneyText ? Y.moneyText(d, x.fee, x.amount) : x.fee || '') + '에 영입했어요.'))
-        : ntCn(x.player) + ' · ' + (x.club ? window.YG.ro(x.club) + ' ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
-      ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player), { tab: e.inbound ? '영입' : x.loan ? '임대' : '이적', name: ntCn(x.player),
+        ? cn(x.player) + ' · ' + (x.club ? x.club + '에서 ' : '') + (x.loan ? '임대로 합류했어요.' : (x.free || !x.amount ? '자유 계약으로 영입했어요.' : '이적료 ' + (Y.moneyText ? Y.moneyText(d, x.fee, x.amount) : x.fee || '') + '에 영입했어요.'))
+        : cn(x.player) + ' · ' + (x.club ? window.YG.ro(x.club) + ' ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
+      ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player), { tab: e.inbound ? '영입' : x.loan ? '임대' : '이적', name: cn(x.player),
         note: e.inbound ? [x.club ? x.club + '에서' : '', x.loan ? '임대로 합류' : x.free || !x.amount ? '자유 계약으로 합류' : (Y.moneyText ? Y.moneyText(d, x.fee, x.amount) : x.fee || '') + '에 영입'].filter(Boolean).join(' ')
           : [x.club ? window.YG.ro(x.club) : '', x.loan ? '임대 떠남' : '이적'].filter(Boolean).join(' '),
         under: e.inbound ? manUnder(d, x.player) : '' });
@@ -391,12 +390,12 @@
 
     // 4. Imminent contract-expiry notices (<= 6 months, bundled into one card per burst)
     if (d.gameDate) {
-      var ck = Y.careerKey ? Y.careerKey(d, 'infm.ct.' + (d.season || '') + '.' + ntCn(d.club)) : ('yagobi.infm.ct.' + ntCn(d.club));
+      var ck = Y.careerKey ? Y.careerKey(d, 'infm.ct.' + (d.season || '') + '.' + cn(d.club)) : ('yagobi.infm.ct.' + cn(d.club));
       var seenCt = (Y.loadJson && Y.loadJson(ck, null)) || {}, gd = Date.parse(d.gameDate), ctList = [];
       if (!isNaN(gd)) {
         for (var i = 0; i < sq.length; i++) {
           var p = sq[i]; if (!p || !p.name || p.loanedIn || !p.contract || (+p.apps || 0) < 5) continue;
-          var pk = ntCn(p.name); if (seenCt[pk]) continue;
+          var pk = cn(p.name); if (seenCt[pk]) continue;
           var mos = (Date.parse(p.contract) - gd) / (86400000 * 30.4375);
           if (isNaN(mos) || mos <= 0 || mos > 6) continue;
           seenCt[pk] = 1; ctList.push({ pk: pk, mos: Math.max(1, Math.round(mos)), id: p.id });
@@ -703,7 +702,7 @@
     if (FULL.mid !== mid && String(m.hs) === String(m.as) && Y.mcLeagueMatch && !Y.mcLeagueMatch(d, m) && !cupEnd(d, m)) { CAP.item = null; return; }
     if (FULL.mid !== mid) {
       FULL.mid = mid; FULL.at = now; FULL.item = null; FULL.more = null; FULL.n = 0;
-      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
+      var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
       if (Number.isFinite(us) && Number.isFinite(th) && !ntSpoilHolding(d)) {
         var best = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && Number.isFinite(+p.rating) && +p.rating >= 7; })
           .sort(function (a, b) { return b.rating - a.rating; })[0];
@@ -718,7 +717,7 @@
     // cup-day-v1: a cup won or lost, a tie decided: said as that, in place of the plain result, and after a title up to two more lines while the
     // cup is lifted (the way here, the scorer, the records on file). The competition's file may arrive a moment after the whistle.
     if (FULL.item && !FULL.more && now - FULL.at < 60000) {
-      var cr = cupEnd(d, m), cs = cr && Y.cup.say(d, m, cr), hm = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), cd = cr || !Y.clinchDay ? null : Y.clinchDay(d, m, +(hm ? m.hs : m.as), +(hm ? m.as : m.hs));
+      var cr = cupEnd(d, m), cs = cr && Y.cup.say(d, m, cr), hm = m.mineHome ?? (cn(m.home) === cn(d.club)), cd = cr || !Y.clinchDay ? null : Y.clinchDay(d, m, +(hm ? m.hs : m.as), +(hm ? m.as : m.hs));
       if (cd) cs = cd.say;   // title-day-v1: the title or the promotion first, and no next match that day
       if (cs && cs.length && !ntSpoilHolding(d)) { FULL.more = cs; FULL.n = 0; FULL.at = now; FULL.item = fullLine(cs[0]); }
     }
@@ -766,7 +765,7 @@
         // The board shows the first-half figures itself; the 비서 then keeps to what to do (jacob 12-23: the two must not say the same).
         if (CAP.cells && !boardWord()) more.cells = CAP.cells;
       } else { more.end = ALERT.until; more.from = ALERT.until - 6000; }
-      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), text = String(item.sub || ''), names = [], pl = null, said = [];
+      var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), text = String(item.sub || ''), names = [], pl = null, said = [];
       var fid = function (p) {   // face-id-v1 (PC 12-22 '김' instead of 김민수's photo): the match row may carry no id, the squad row does
         if (/^\d+$/.test(String(p.id))) return String(p.id);
         var q = (d.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(p.name); });
@@ -801,7 +800,7 @@
     return more;
   }
   function capMan(cat, pl, row) {
-    var num = function (v) { return Number.isFinite(+v) ? +v : 0; }, some = function (v, k) { return num(v) > 0 ? [String(num(v)), k] : null; };
+    var num = v => Number.isFinite(+v) ? +v : 0, some = function (v, k) { return num(v) > 0 ? [String(num(v)), k] : null; };
     var rt = num(row.rating) > 0 ? [num(row.rating).toFixed(1), '평점'] : null;
     var st = (cat === 'fit' ? [pl.cond ? [pl.cond + '%', '체력'] : null, rt] : [rt, some(row.goals, '골'), some(row.assists, '도움'), some(row.shots, '슈팅')]).filter(Boolean).slice(0, 3);
     return { t:'man', n:pl.n, nm:row.name, id:pl.id, no:pl.no, op:pl.op, st:st };
@@ -934,7 +933,7 @@
   //   star = our best-rated man on the pitch (from 20′, rating 7.3+): rating, goals, assists, condition
   //   late = from 80′ with at most one goal between the sides: what is at stake and how many legs are gone
   function boardWebCards(m, deck) {
-    var out = [], d = S.lastData || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+    var out = [], d = S.lastData || {}, mh = m.mineHome ?? (cn(m.home) === cn(d.club));
     var min = Y.mcMinute ? +Y.mcMinute(m) : NaN, first = deck.cards[0] || {}, c1 = first.c1, c2 = first.c2;
     if (!Number.isFinite(min)) return out;
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) {
@@ -971,7 +970,7 @@
   var HALF = { mid:'', card:null };
   function boardMoreCards(m, d, mh, min, c1, c2, men, out) {
     var c2x = BT.c2 || boardColour(mh ? m.acol : m.hcol) || c2, usN = BT.us || (mh ? m.home : m.away), thN = BT.th || (mh ? m.away : m.home), top = usN + ' / ' + thN;
-    var num = function (v) { return Number.isFinite(+v) ? +v : 0; };
+    var num = v => Number.isFinite(+v) ? +v : 0;
     var on = function (L) { return (L || []).filter(function (p) { return p && p.name; }); };
     var mine = on(mh ? m.hMen : m.aMen), opp = on(mh ? m.aMen : m.hMen);
     var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
@@ -1164,7 +1163,7 @@
       if (BOOTQ.g) src = BOOTQ;
     }
     if (!src) return null;
-    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = (mh ? m.hMen : m.aMen) || [], top = +src.g[0].v;
+    var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), men = (mh ? m.hMen : m.aMen) || [], top = +src.g[0].v;
     var rows = src.g.slice(0, 6).map(function (r) {
       var o = { rk:r.rk, n:boardText(r.n, 24), v:r.v, gap:Math.max(0, top - r.v), team:boardText(r.team, 12) };
       if (r.me) { o.me = true; if (r.out) o.out = true;
@@ -1215,7 +1214,7 @@
     // pitch carries his photo and today's figures; the name must match exactly one player, otherwise the note stays as it was
     try {
       if (note && PN.item.ours !== false && /득점|골/.test(note.tag) && !/실점|상대/.test(note.tag) && note.sub) {
-        var dn = S.lastData || {}, mhn = m.mineHome != null ? m.mineHome : cn(m.home) === cn(dn.club), nm = cn(String(note.sub).split('·')[0]);
+        var dn = S.lastData || {}, mhn = m.mineHome ?? (cn(m.home) === cn(dn.club)), nm = cn(String(note.sub).split('·')[0]);
         var hit = ((mhn ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && (cn(p.name) === nm || ln(p.name) === nm); });
         if (hit.length === 1 && (+hit[0].goals || 0) > 0) {
           var hp = hit[0], st = [{ v:m.hs + '–' + m.as, k:'스코어', hi:true }, { v:String(+hp.goals || 0), k:'오늘 골' }];   // home first, like the scoreboard
@@ -1230,7 +1229,7 @@
     } catch (_) {}
     try {
       if (note && PN.item.sf) {
-        var ds = S.lastData || {}, mhs = m.mineHome != null ? m.mineHome : cn(m.home) === cn(ds.club), ms = (mhs ? m.hMen : m.aMen) || [];
+        var ds = S.lastData || {}, mhs = m.mineHome ?? (cn(m.home) === cn(ds.club)), ms = (mhs ? m.hMen : m.aMen) || [];
         note.sf = PN.item.sf.slice(0, 2).map(function (r) {
           var p = ms.filter(function (q) { return q && q.name === r.name; });
           return { n:boardText(r.label || ln(r.name), 24), on:+r.on || 0, el:+r.elapsed || 0, it:(r.items || []).slice(0, 3).map(function (v) { return [boardText(v[0], 8), boardText(v[1], 10)]; }), tone:r.tone || '', f:p.length === 1 ? faceOf(ds, p[0]) : undefined };
@@ -1243,7 +1242,7 @@
     // the web board carries the same new cards in the same order of at most five a turn. Without them nothing changes here.
     try {
       if (typeof boardFmTurn === 'function') {
-        var d2 = S.lastData || {}, mh2 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d2.club), min2 = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN, extra = [];
+        var d2 = S.lastData || {}, mh2 = m.mineHome ?? (cn(m.home) === cn(d2.club)), min2 = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN, extra = [];
         if (Number.isFinite(min2)) {
           if (typeof boardNewCards === 'function') try { extra = extra.concat(boardNewCards(m, d2, mh2, min2, BT)); } catch (_) {}
           if (typeof boardDeepCards === 'function') try { extra = extra.concat(boardDeepCards(m, d2, mh2, min2, BT)); } catch (_) {}
@@ -1260,7 +1259,7 @@
     // photo and (for a single player) the figures FM shows for him now. A name must match exactly one player on our side.
     var tmx = deck.tm;
     try {
-      var d3 = S.lastData || {}, mh3 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d3.club), ours3 = (mh3 ? m.hMen : m.aMen) || [];
+      var d3 = S.lastData || {}, mh3 = m.mineHome ?? (cn(m.home) === cn(d3.club)), ours3 = (mh3 ? m.hMen : m.aMen) || [];
       tmx = Object.assign({}, deck.tm, { nu:boardText(mh3 ? m.home : m.away, 40), nt:boardText(mh3 ? m.away : m.home, 40) });
       // shirt numbers of our men on the pitch: a man without a photo shows his shirt
       tmx.no = {}; ours3.forEach(function (p) { var q = p && p.name && squadMan(d3, p.name); if (q && +q.number > 0) tmx.no[boardText(ln(p.name), 24)] = +q.number; });
@@ -1343,6 +1342,8 @@
     } catch (_) {}
     try { if (isFtPeriod(m.period) && !ntSpoilHolding(S.lastData)) { var ec = boardEndCard(m, S.lastData || {}); if (ec) { cards = [ec]; note = null; } } } catch (_) {}
     var show = { cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteShown(m) };
+    // Only the web lease needs the local record. FM already gets the lead token.
+    if (eventCard?.key === 'decide' && S.dc?.row?.at === eventCard.saidAt) show.dc = S.dc;
     var body = JSON.stringify(eventCard ? said7Deck(show, eventCard) : show);
     if (body === boardValue && now - boardAt < 2500) return;
     try {
@@ -1733,7 +1734,7 @@
   function seasonEarlyCards(d, m) {
     var out = [], min = Y.mcMinute ? +Y.mcMinute(m) : NaN, me = findRow(d.table, '__mine__');
     if (!Number.isFinite(min) || !me || !(+me.played <= 3) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return out;
-    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
+    var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
     var c1 = boardColour(mh ? m.hcol : m.acol) || undefined, c2 = boardColour(mh ? m.acol : m.hcol) || undefined;
     var sq = function (p) { var L = (d.squad || []).filter(function (q) { return q && q.name && cn(q.name) === cn(p.name); }); return L.length === 1 ? L[0] : null; };
     var face = function (p) { return faceOf(d, p); };
@@ -1781,11 +1782,11 @@
     if (!d || !m || !Number.isFinite(min) || m.done || half === 'ht') return out;
     var mid = [m.date || '', m.home || '', m.away || ''].join('|');
     if (SIT.mid !== mid) SIT = { mid:mid, red:{}, inj:{}, ht:null };
-    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+    var mh = m.mineHome ?? (cn(m.home) === cn(d.club));
     var on = function (L) { return (L || []).filter(function (p) { return p && p.name; }); };
     var mine = on(mh ? m.hMen : m.aMen), opp = on(mh ? m.aMen : m.hMen);
     var c1 = boardColour(mh ? m.hcol : m.acol) || undefined, c2 = boardColour(mh ? m.acol : m.hcol) || undefined;
-    var num = function (v) { return Number.isFinite(+v) ? +v : 0; }, st = function (ours, k) { var v = stVal(m, ours ? mh : !mh, k); return v == null ? null : +v; };
+    var num = v => Number.isFinite(+v) ? +v : 0, st = function (ours, k) { var v = stVal(m, ours ? mh : !mh, k); return v == null ? null : +v; };
     var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs), per = String(m.period || '');
     var sq = function (p) { var L = (d.squad || []).filter(function (q) { return q && q.name && cn(q.name) === cn(p.name); }); return L.length === 1 ? L[0] : null; };
     var face = function (p) { return faceOf(d, p); }, nm = function (p) { return boardText(ln(p.name), 24); };
@@ -1990,7 +1991,7 @@
   function boardDeck(d,m,sh,mid) {
     var pages = sh && sh.pages;
     if (!pages || ntSpoilHolding(d)) return null;
-    var tm = sh.tm || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+    var tm = sh.tm || {}, mh = m.mineHome ?? (cn(m.home) === cn(d.club));
     var teams = {min:Y.mcMinute ? Y.mcMinute(m) : NaN, us:tm.us || (mh ? m.home : m.away), th:tm.th || (mh ? m.away : m.home),
       c1:boardColour(tm.cu || (mh ? m.hcol : m.acol)), c2:boardColour(tm.ct || (mh ? m.acol : m.hcol))};
     BT = teams;
@@ -2073,7 +2074,7 @@
       rows:list.length ? list : undefined, pic:fmPic(c), tiles:!c.rows && !c.fmr && c.stats && c.stats.length || c.big && !(c.pic && c.pic.t) ? true : undefined, img:img && img !== 'none' ? boardText(img,96) : undefined, major:c.urgent || undefined };
   }
   function boardNewCards(m, d, mh, min, teams) {
-    var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; };
+    var out = [], num = v => Number.isFinite(+v) ? +v : 0;
     var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
     var ux = stVal(m, mh, 'ExpectedGoals'), tx = stVal(m, !mh, 'ExpectedGoals');
     var sign = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1); };
@@ -2197,7 +2198,7 @@
     DEEP.id = id; DEEP.s = s; return s;
   }
   function boardDeepCards(m, d, mh, min, teams) {
-    var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; }, sum = function (a) { return a.reduce(function (x, y) { return x + num(y); }, 0); };
+    var out = [], num = v => Number.isFinite(+v) ? +v : 0, sum = function (a) { return a.reduce(function (x, y) { return x + num(y); }, 0); };
     var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs), S = boardSeason(d, m, mh), hub = d.stats && d.stats.hub;
     var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
@@ -2386,7 +2387,7 @@
   function boardShape(v) { var g = /[3-5](?:-[1-6]){1,4}(?!\d)/.exec(String(v || '').replace(/\s*[-–]\s*/g, '-')); return g && g[0].split('-').reduce(function (n, x) { return n + +x; }, 0) === 10 ? g[0] : ''; }
   function boardRo(v) { return v + (/[36]$/.test(v) ? '으로' : '로'); }
   function boardPlusCards(m, d, mh, min, teams) {
-    var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; }, us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
+    var out = [], num = v => Number.isFinite(+v) ? +v : 0, us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
     var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); }, S = boardSeason(d, m, mh), face = function (p) { return faceOf(d, p); };
     var who = function (p) { return boardText(p.name,60); }, no = function (p) { var q = num(p.no) ? null : squadMan(d, p.name); return num(p.no) || num(q && q.number) || undefined; };   // full name and shirt: the in-FM card finds the photo by them
     var on = function (L) { return (L || []).filter(function (p) { return p && p.name && !p.gone && p.off == null && !p.red; }); }, mine = on(mh ? m.hMen : m.aMen), opp = on(mh ? m.aMen : m.hMen);
@@ -2476,7 +2477,7 @@
   // whom the sides around us meet, our next three, the transfer deadline, who is coming back and whose contract runs out. Read from what this page already holds;
   // league lists know only our own league, so in a cup against another league those cards stay out.
   function boardFarCards(m, d, mh, min, teams) {
-    var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; }, day = String(m.date || d.gameDate || '').slice(0,10), t0 = Date.parse(day), T = (d.table || []).filter(function (r) { return r && r.team; });
+    var out = [], num = v => Number.isFinite(+v) ? +v : 0, day = String(m.date || d.gameDate || '').slice(0,10), t0 = Date.parse(day), T = (d.table || []).filter(function (r) { return r && r.team; });
     var foe = mh ? m.away : m.home, is = function (a, b) { return !!a && cn(a) === cn(b); }, row = function (n) { return T.find(function (r) { return is(r.team, n); }); }, me = findRow(T, '__mine__') || row(d.club), it = row(foe);
     var tn = function (n) { return boardClub(T, n); };
     var place = function (n) { var r = row(n); return r && num(r.pos) > 0 && T.some(function (x) { return num(x.played) >= 3; }) ? num(r.pos) + '위' : ''; };
@@ -2561,7 +2562,7 @@
     return null;
   }
   function boardEndCard(m, d) {
-    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs); if (!Number.isFinite(us) || !Number.isFinite(th)) return null;
+    var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs); if (!Number.isFinite(us) || !Number.isFinite(th)) return null;
     var cup = cupEnd(d, m), cw = cup && Y.cup.board(cup), cl = Y.clinchDay ? Y.clinchDay(d, m, us, th) : null, pl = cup ? null : Y.ftPlace && Y.ftPlace(d, m, mh, us, th), me = findRow(d.table, '__mine__'), a = pl && me ? +me.pos : 0, b = pl ? +pl.pos : 0;
     // end-draw-v1 (PC 12-24, league 2-2): a level cup tie may still have extra time to come; a level league match is over. Without this the
     // board went on turning the cards of the last minutes (체력, 실시간 순위) after the whistle.
@@ -2690,7 +2691,7 @@
   function boardKeep() { try { return localStorage.getItem('yagobi.board.keep') === 'on'; } catch (_) { return false; } }
   function keepDeck(d, m, mid) {
     try {
-      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), n = function (k) { var a = stVal(m, mh, k), b = stVal(m, !mh, k); return a != null && b != null ? [a, b] : null; };
+      var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), n = function (k) { var a = stVal(m, mh, k), b = stVal(m, !mh, k); return a != null && b != null ? [a, b] : null; };
       var po = n('TotalPossession'), sh = n('TotalShots'), so = n('ShotsOnTarget'), rows = [];
       if (sh) rows.push({ k:'슈팅', a:String(sh[0]), b:String(sh[1]) });
       if (so) rows.push({ k:'유효 슛', a:String(so[0]), b:String(so[1]) });
@@ -2759,7 +2760,7 @@
     if (FMD.src !== deck || FMD.min !== min) {
       FMD.src = deck; FMD.min = min; FMD.deck = null;
       try {
-        var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), teams = BT, cards = deck.cards.slice();
+        var mh = m.mineHome ?? (cn(m.home) === cn(d.club)), teams = BT, cards = deck.cards.slice();
         var deep = []; try { deep = boardDeepCards(m, d, mh, min, teams); } catch (_) { } try { deep = deep.concat(boardPlusCards(m, d, mh, min, teams)); } catch (_) { } try { deep = deep.concat(boardFarCards(m, d, mh, min, teams)); } catch (_) { }
         try { var boot = bootCard(d, m, (cards[0] || {}).c1, (cards[0] || {}).c2); if (boot) deep.push(boot); } catch (_) { }
         var late = boardLate(m);
@@ -2917,6 +2918,12 @@
       PN.ask.score = m.hs + '-' + m.as; PN.ask.period = m.period;
       PN.ask.turn = r; r.x = x;
     } else if (x.key === 'decide') {
+      // This is still a candidate. A goal, a pin or a hidden board can prevent display.
+      if (x.decision) {
+        var dcHome = m.mineHome == null ? cn(m.home) === cn(d.club) : !!m.mineHome;
+        S.dc = { career:d.career || d.club, row:{ id:x.decision, at:now, season:d.season, club:d.club,
+          date:String(m.date).slice(0,10), opp:dcHome ? m.away : m.home, home:dcHome, run:String(m.gcRun || m.gcStart || '') } };
+      } else S.dc = null;
       c.tag = x.tag; c.main = x.main; c.sub = x.sub; c.saidMs = 6000;
     } else if (x.key === 'state') {
       c.tag = x.tag; c.main = x.main; c.sub = x.sub; c.form = x.form; c.saidMs = 6000;
@@ -2962,7 +2969,7 @@
       // break-back-v1 (PC 12-24, two matches: no board and no 비서 for the whole break): FM puts its report up a moment before the period
       // says so, which reads as 'a screen without the pitch' and empties both; nothing fills them again until the second half
       if (m) { S.capField = true; if (!PN.deck) PN.deck = breakDeck(d, m); }
-      if (ht && PN.deck && !PN.deck.base) try { PN.deck = boardHalfFresh(PN.deck, m, m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club)); } catch (_) { }
+      if (ht && PN.deck && !PN.deck.base) try { PN.deck = boardHalfFresh(PN.deck, m, m.mineHome ?? (cn(m.home) === cn(d.club))); } catch (_) { }
       // half-fm-v1: the break keeps the board of the 45th minute, as the web board does; FM draws it only while it holds 전반 요약
       if (ht && PN.deck && !ntSpoilHolding(d) && PN.mid === ((Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m))) {
         var atHalf = Y.said7 && said7Turn(d, m, PN.deck, now);
@@ -3609,6 +3616,10 @@
     return S.ppRun < 10000;
   }
 
+  function decisionVisible(token) {
+    var a = S.dc;
+    if (a && token === 'decide|' + a.row.at && Y.saveJson && Y.saveJson('yagobi.dcshown.' + a.career, a.row) !== false) S.dc = null;
+  }
   function poll(d) {
     var now = Date.now();
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
@@ -3639,6 +3650,7 @@
         S.pollBusy = false;
         var hadBoard = S.on && boardWord(), hadScorer = S.on && hasWord('scorer');
         S.on = !!(j && j.on);
+        if (j?.dcSeen) decisionVisible(j.dcSeen);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         if (hadBoard !== (S.on && boardWord())) {
           S.lastSig = S.acceptedBoard = '';
