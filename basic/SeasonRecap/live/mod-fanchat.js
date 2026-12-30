@@ -940,7 +940,7 @@
   function askSlot(k) {
     var p = C && C.prev, now = Date.now();
     if (!p || C.so || C.over || C.rep || C.spW || C.syncAt || (TIMER && !LEAD)) return false;
-    if (k !== 'mgr' && (p.askN >= 4 || now < p.askAt || now < C.bigTo || now < C.hush)) return false;
+    if (k !== 'mgr' && (p.askN >= (C.seen && C.seen.half ? 4 : 3) /* one turn waits for the half-time quiz */ || now < p.askAt || now < C.bigTo || now < C.hush)) return false;
     if (C.q.some(j => j.x?.px?.open || j.x?.staffPoll) || C.msgs.some(x => x.px?.c === 'poll' && x.px.open)) return false;
     if (k === 'bar') return askBar(); // fcjoin checks its own open row, then counts only a real question
     if (Y.fcJoin?.busy?.(C)) return false;

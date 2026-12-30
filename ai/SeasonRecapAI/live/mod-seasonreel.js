@@ -320,6 +320,38 @@
   }
 
   const types=['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  // The recorder writes a streamed MP4 with no length in its head, and Windows shows such a film as 0:00.
+  // Write the seconds into the three duration fields, in place. Anything unexpected leaves the film as it was.
+  async function stamp(blob,secs) {
+    if(!/mp4/i.test(blob.type) || !(secs>0))return blob;
+    try {
+      const size=Math.min(blob.size,65536), v=new DataView(await blob.slice(0,size).arrayBuffer());
+      const kind=i=>String.fromCharCode(v.getUint8(i+4),v.getUint8(i+5),v.getUint8(i+6),v.getUint8(i+7));
+      let scale=0, wrote=0;
+      const put=(i,at,rate)=>{
+        const n=Math.round(secs*rate), wide=v.getUint8(i+8)===1;
+        if(wide){v.setUint32(i+at[1],0);v.setUint32(i+at[1]+4,n);}else v.setUint32(i+at[0],n);
+        ++wrote;
+      };
+      const walk=(i,end)=>{
+        while(i+8<=end){
+          const n=v.getUint32(i), k=kind(i);
+          if(n<8 || i+n>end)return;
+          const wide=v.getUint8(i+8)===1;
+          if(k==='moov'||k==='trak'||k==='mdia'||k==='mvex')walk(i+8,i+n);
+          else if(k==='mvhd')put(i,[24,32],scale=v.getUint32(i+(wide?28:20)));
+          else if(k==='tkhd'&&scale)put(i,[28,36],scale);
+          else if(k==='mdhd')put(i,[24,32],v.getUint32(i+(wide?28:20)));
+          else if(k==='mehd'&&scale)put(i,[12,12],scale);
+          if(k==='moov')return;
+          i+=n;
+        }
+      };
+      walk(0,size);
+      return wrote>2 ? new Blob([v.buffer,blob.slice(size)],{type:blob.type}) : blob;
+    } catch (_) { return blob; }
+  }
+
   function record(cv,box,finish,fail) {
     const formats=types.slice();
     while(formats.length){
@@ -429,8 +461,8 @@
       if(!still())return close();
       const g=cv.getContext('2d',{alpha:false}),progress=marks(P);
       paint(g,scene,P,0);
-      const done=blob=>{
-        try{if(still())save(blob,M);close();}catch(_){fail();}
+      const done=async blob=>{
+        try{blob=await stamp(blob,P.duration);if(still())save(blob,M);close();}catch(_){fail();}
       };
       try{job=record(cv,box,done,fail);}catch(_){job=null;}
       clearTimeout(watchdog);
@@ -483,5 +515,5 @@
       place.append(b);place.hidden=false;
     } catch(_) { place.hidden=true; }
   }
-  Y.mods.seasonreel={mount,_:{model,clips,choose,timeline,paint,record,graph,view,active}};
+  Y.mods.seasonreel={mount,_:{model,stamp,clips,choose,timeline,paint,record,graph,view,active}};
 })(window.YG);

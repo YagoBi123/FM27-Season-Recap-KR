@@ -17,4 +17,9 @@ const cs=fs.readFileSync(path.join(L,'../src/Yagobi/Overlay.cs'),'utf8');ok(/__o
 new Function('window','document','localStorage',src('mod-chatsay.js'))(win,doc,{getItem(){return null},setItem(){}});
 const now=Date.now(),J={id:'m',m:'pick',at:now,until:now+9e4,d:{r:[['a','하나'],['b','둘'],['c','셋']]}},H=w=>(Y.mods.chatsay._html({id:'m',at:now,left:5,b:[]},w,now,J).match(/j:p:/g)||[]).length;
 ok(H(500)===2&&H(700)===3,'고를 팬 말은 읽히게 둘, 아주 넓으면 셋');
-console.log(all?'OK r11_fix':'FAIL r11_fix');process.exit(all?0:1);
+(async()=>{const box=(k,...b)=>{const d=Buffer.concat(b),h=Buffer.alloc(8);h.writeUInt32BE(d.length+8);h.write(k,4);return Buffer.concat([h,d]);},hd=(n,sc,at)=>{const b=Buffer.alloc(n);if(sc)b.writeUInt32BE(sc,at);return b;};
+const film=Buffer.concat([box('ftyp',hd(8)),box('moov',box('mvhd',hd(100,1000,12)),box('trak',box('tkhd',hd(84)),box('mdia',box('mdhd',hd(24,30000,12))))),box('moof',hd(40)),box('mdat',hd(70000))]);
+const st=Y.mods.seasonreel._.stamp,o=await st(new Blob([film],{type:'video/mp4'}),53),b=Buffer.from(await o.arrayBuffer()),at=(k,n)=>b.readUInt32BE(b.indexOf(k)+4+n);
+ok(b.length===film.length&&at('mvhd',16)===53000&&at('tkhd',20)===53000&&at('mdhd',16)===1590000,'영상 파일에 길이 53초가 적혀요');
+const bad=new Blob([hd(300)],{type:'video/mp4'}),web=new Blob([film],{type:'video/webm'});ok(await st(bad,53)===bad&&await st(web,53)===web,'모르는 파일은 그대로 둬요');
+console.log(all?'OK r11_fix':'FAIL r11_fix');process.exit(all?0:1);})();
