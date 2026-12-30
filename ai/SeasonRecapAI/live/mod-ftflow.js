@@ -322,7 +322,7 @@
       const k=x?'decide':'pick';
       if(!Y.way9(k,x&&id&&Y.way9('ask','check')?'only':''))return '';
       F.way={k,id:x?x.id:id};
-      return '<button type="button" data-way9="'+k+'">'+(x?'경기 중 본 결정의 전과 후를 살펴봐요':'이 경기를 ‘내 한 경기’로 남겨 봐요')+' →</button>';
+      return '<button type="button" data-way9="'+k+'">'+(x?'결정의 전과 후를 봐요':'‘내 한 경기’로 남겨요')+'&nbsp;→</button>';
     }catch(err){diag('route',err);return '';}
   }
   function jump9(box,F,k) {
