@@ -198,12 +198,18 @@
   function title(C, A) { var D = day(C); if (D.k.ttl) return; D.k.ttl = 1; burstOf(C, A, S.cup, {}, 7, 1500, 330); talk(C, A, 'ttl', {}, 6500); talk(C, A, 'ttl', {}, 17500); talk(C, A, 'ttl', {}, 30500); }
 
   // ---- D. emoticons: which one fits this line ('' = none) ----
-  var EMO = { goal: ['goal', 'gaja', 'clap'], conc: ['cry', 'soul', 'angry'], redU: ['shock', 'soul'], redT: ['shock', 'pop'], bigU: ['cry', 'angry'], bigT: ['shock', 'pray'], late: ['pray', 'gaja'], ftW: ['clap', 'lol', 'cool'], ftL: ['cry', 'soul'], ftD: ['soul'], kick: ['gaja'], half: ['pop'], idleW: ['cool', 'pop'], idleL: ['pray', 'gaja'], idleD: ['pop', 'pray'], idle0: ['pop', 'gaja'] };
+  // every fan has one family he likes (duck, man, cat, lettering); with none of it for this feeling he takes another
+  var EMO = {
+    goal: ['goal', 'roar', 'run', 'jam', 'gaja', 'pang'], conc: ['hing', 'ohno', 'stare', 'melt'], redU: ['dd', 'ohno', 'melt', 'stare'], redT: ['dd', 'smirk', 'snack'], bigU: ['ohno', 'melt', 'stare'], bigT: ['dd', 'melt', 'stare'],
+    late: ['dd', 'hing', 'stare', 'gaja'], ftW: ['love', 'jam', 'roar', 'pang'], ftL: ['hing', 'ohno', 'melt'], ftD: ['melt', 'stare'], kick: ['gaja', 'run', 'jam', 'roar'], half: ['snack'], idleW: ['smirk', 'jam', 'snack', 'love'], idleL: ['hing', 'stare', 'gaja'], idleD: ['snack', 'stare'], idle0: ['snack', 'stare', 'gaja'],
+    lol: ['kkk', 'pang'], pray: ['hing', 'stare'], shock: ['dd', 'stare', 'ohno'], cry: ['hing', 'ohno'], sleep: ['nap', 'melt'] };
+  function likes(n) { var h = 7; n = String(n || ''); for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return ['duck', 'man', 'cat', 'txt'][h % 4]; }
   function emo(C, sit, tx, who) {
-    if (!who || /^(rival|troll|mom|press|caster)$/.test(who.per) || who.staff || C.so) return ''; var D = day(C), p = D.p, big = /^(goal|conc|red|ft|late)/.test(sit || ''), k = '';
-    if (p.emo >= 8 || (C.total || 0) - p.emoAt < 26 || Date.now() - p.emoT < (big ? 40000 : 150000)) return '';
-    if (/졸리|하품|눈 감/.test(tx)) k = 'sleep'; else if (/ㅋㅋㅋ/.test(tx)) k = 'lol'; else if (/제발|하나만|한 골만/.test(tx)) k = 'pray'; else if (/ㄷㄷ|헐/.test(tx)) k = 'shock'; else if (/ㅠㅠ/.test(tx)) k = 'cry'; else if (EMO[sit] && Math.random() < (big ? 0.5 : 0.12)) k = rnd(EMO[sit]);
-    if (!k || k === p.emoK || tx.length > 13) return ''; p.emo++; p.emoAt = C.total || 0; p.emoT = Date.now(); p.emoK = k; return k;
+    if (!who || /^(rival|troll|mom|press|caster)$/.test(who.per) || who.staff || C.so) return ''; var D = day(C), p = D.p, big = /^(goal|conc|red|ft|late)/.test(sit || ''), k = '', L;
+    if (p.emo >= 8 || (C.total || 0) - p.emoAt < 26 || Date.now() - p.emoT < (big ? 40000 : 150000) || tx.length > 13) return '';
+    if (/졸리|하품|눈 감/.test(tx)) k = 'sleep'; else if (/ㅋㅋㅋ/.test(tx) && !/^(conc|ftL|redU|bigU)$/.test(sit)) k = 'lol'; else if (/제발|하나만|한 골만/.test(tx)) k = 'pray'; else if (/ㄷㄷ|헐/.test(tx)) k = 'shock'; else if (/ㅠㅠ/.test(tx) && !/^(goal|ftW)$/.test(sit)) k = 'cry'; else if (EMO[sit] && Math.random() < (big ? 0.5 : 0.12)) k = sit;
+    L = (EMO[k] || []).filter(function (e) { return e !== p.emoK; }); if (!L.length) return ''; var F = Y.fcEmo && Y.fcEmo.fam[likes(who.nick)] || [], M1 = L.filter(function (e) { return F.indexOf(e) >= 0; });
+    k = rnd(M1.length ? M1 : L); p.emo++; p.emoAt = C.total || 0; p.emoT = Date.now(); p.emoK = k; return k;
   }
-  Y.fcLive = { shout: shout, quiet: quiet, marked: marked, echo: function (A) { return rnd(ECHO); }, conc: conc, cancel: cancel, kick: kick, tick: tick, end: end, title: title, emo: emo, _S: S, _T: T, _Q: Q, _talk: talk, _steps: steps, _fill: fill, _day: day, _first: firstLeg };
+  Y.fcLive = { shout: shout, quiet: quiet, marked: marked, echo: function (A) { return rnd(ECHO); }, conc: conc, cancel: cancel, kick: kick, tick: tick, end: end, title: title, emo: emo, _E: EMO, _likes: likes, _S: S, _T: T, _Q: Q, _talk: talk, _steps: steps, _fill: fill, _day: day, _first: firstLeg };
 })();

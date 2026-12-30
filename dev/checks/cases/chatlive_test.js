@@ -6,7 +6,7 @@ const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] :
 const data = { squad: ['Wood', 'Brown', 'Kemp', 'Happe', 'James'].map((n, i) => ({ name: 'A ' + n, goals: 12 - i * 2, assists: i * 2 })), recent: [1, 2, 3, 4, 5].map(i => ({ opp: '밀월', date: '2027-10-0' + i, gf: i % 3, ga: 1 })), liveMatch: { match: {} } };
 const win = { YG: { mods: {}, state: { data }, jos: (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 > 0 ? a : b), loadJson: (k, d) => { try { return store[k] ? JSON.parse(store[k]) : d; } catch (e) { return d; } }, saveJson: (k, v) => { store[k] = JSON.stringify(v); }, careerKey: k => k, diag() { }, loadMod() { } } };
 global.window = win; global.document = { hidden: false, head: { appendChild() { } }, createElement: () => ({ style: {} }), documentElement: { classList: { contains: () => false } } };
-for (const f of ['mod-fclive.js', 'mod-fcjoin.js']) new Function('window', fs.readFileSync(path.join(LIVE, f), 'utf8'))(win);
+for (const f of ['mod-fclive.js', 'mod-fcjoin.js', 'mod-fcemo.js']) new Function('window', fs.readFileSync(path.join(LIVE, f), 'utf8'))(win);
 const Y = win.YG, L = Y.fcLive, J = Y.fcJoin, T = L._T, flat = o => Array.isArray(o) ? o : [].concat(...Object.values(o));
 const V = { g: 'Wood', o: '밀월', k: 'Brown', gk: 'Hughes', ps: '4-3', n: 100, x: 'Kemp', agg: '3-2', sc: '2-1', n0: '레이턴원정길' };
 // the words
@@ -33,6 +33,10 @@ ok('K6', K({ mine: false, hit: false, save: false, u: 1, t: 0, a: 1, b: 1 }).eve
 C = room(); out = []; L.cancel(C, A, true, 0, 0, 'Wood'); ok('C1', out.length >= 6 && !out.some(x => /골!!|와아/.test(x.t)), '우리 골 취소: 짧은 탄식 뒤 이야기'); 
 // emoticons
 C = room(); let em = 0, near = 0, lastAt = -99; const now0 = Date.now; let clk = now0(); Date.now = () => clk; for (let i = 0; i < 4000; i++) { C.total = i; clk += 1500; if (L.emo(C, 'goal', 'ㅋㅋㅋ', who(1)) || L.emo(C, 'conc', 'ㅠㅠ', who(2))) { em++; if (i - lastAt < 26) near++; lastAt = i; } } Date.now = now0; ok('E1', em === 8 && !near, '이모티콘은 한 경기 여덟 번까지, 한 화면에 하나 (' + em + ')');
+const FE = Y.fcEmo, KS = FE.keys, inFam = [].concat(...Object.values(FE.fam)), inMood = new Set([].concat(...Object.values(L._E)));
+ok('E2', KS.length === 16 && KS.every(k => inFam.indexOf(k) >= 0 && inMood.has(k)) && [...inMood].every(k => KS.indexOf(k) >= 0), '열여섯 개 모두 쓸 자리가 있고, 없는 그림은 안 부름');
+ok('E3', KS.every(k => { const s = FE.svg(k, '#112233'); return !/NaN|undefined|var\(/.test(s) && (s.match(/<svg /g) || []).length === 5 && s.indexOf('<text') < 0; }), '그림마다 네 장, 빈 숫자 없음');
+ok('E4', (() => { let bad = 0; const D0 = Date.now; let t = D0(); Date.now = () => t; for (let n = 0; n < 400; n++) { const c = room(); t += 1e6; c.total = 500; const k = L.emo(c, 'conc', '아...', who(n)), g = L.emo(room(), 'goal', '골!!', who(n)); if (/goal|gaja|love|pang|jam|kkk|run/.test(k) || /hing|ohno|melt|nap/.test(g)) bad++; } Date.now = D0; return !bad; })(), '실점에 웃는 그림, 골에 우는 그림 없음');
 // the quiz: the right answer is the record's
 const Q = J._quiz(room()); ok('Q1', Q.length >= 3 && Q.every(q => q[3].length === 2 && q[3].indexOf(q[2]) < 0 && q[3][0] !== q[3][1]) && Q.filter(q => q[0] === 'sg')[0][2] === 'Wood', '퀴즈 ' + Q.length + '문제, 답은 기록 그대로이고 보기 셋이 다 다름');
 ok('Q2', Q.filter(q => q[0] === 'w5')[0][2] === data.recent.filter(g => g.gf > g.ga).length + '번', '최근 다섯 경기 승수');

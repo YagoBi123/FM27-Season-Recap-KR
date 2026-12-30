@@ -3117,7 +3117,7 @@
       if (!j.staff) shEntry(j.who);
       msg = { who: j.who, re: j.re || undefined, html: j.mem ? body + '<i class="fc-mem">기억</i>' : rendered + (!j.staff && !j.qa && !j.re && j.sit && castOn() && (j.who.per !== 'rival') ? castEm(j.sit) : '') };   /* cast-v1: a sticker word on some lines of a big moment */
       var EM = !j.qa && !j.staff && !j.re && j.who.per !== 'rival' && msg.html.indexOf('cc-em') < 0 ? emoFor(j.sit, tx0, j.who, msg.html) : []; if (EM.length) { var RE = C.emoR || (C.emoR = []), ef = EM.filter(function (e) { return RE.indexOf(e) < 0; }); if (ef.length) { var e1 = rnd(ef); RE.push(e1); if (RE.length > 4) RE.shift(); C.emoAt = C.total; msg.html += shEmoSay(e1); } }   // 🛍 the club emotes the manager bought
-      if (msg.html.indexOf('fc-emo') < 0 && msg.html.indexOf('cc-em') < 0 && !j.staff && !j.qa) { var fe2 = lvEmo(j, tx0); if (fe2) msg.html += fe2; }
+      if (msg.html.indexOf('fc-emo') < 0 && msg.html.indexOf('fc-ep') < 0 && msg.html.indexOf('cc-em') < 0 && !j.staff && !j.qa) { var fe2 = lvEmo(j, tx0); if (fe2) msg.html += fe2; }
       // someone agrees: 2222, ㄹㅇ, ㅇㅈ
       if (chance(0.1) && !j.echo && !j.staff && !j.qa && !j.ev) { var e2 = pickChatter('crowd'); if (e2 && e2 !== j.who && Y.fcLive && liveOn()) C.q.push({ at: Date.now() + rint(500, 1500), who: e2, tpl: Y.fcLive.echo(), x: {}, sh: 1 }); else if (e2 && e2 !== j.who) C.q.push({ at: Date.now() + rint(700, 2200), who: e2, tpl: pickFresh(['그러게 말이야','나도 그렇게 봤어','이건 인정','내 말이 그 말','다들 같은 생각이네','그 마음 알지'],C.recent), x: {}, echo: 1 }); }
       // a troll may be muted by the manager a moment later, and the crowd enjoys it
@@ -3144,8 +3144,8 @@
   }
 
   // chat-live-v1: the fans' own emoticon at the end of a line (drawn by mod-fcemo.js; at most 8 a match, one on the screen)
-  var EMO_ON = 0;   // the emoticon art waits for jacob's word (12-30): 1 = in
-  function lvEmo(j, tx) { if (!EMO_ON || cfg().emo === false) return ''; if (!Y.fcEmo) { if (Y.loadMod && !lvEmo.ask) { lvEmo.ask = 1; try { Y.loadMod('fcemo'); } catch (e) { } } return ''; } Y.fcEmo.css(); var k = lvRun(function (L) { return L.emo(C, j.sit || '', String(tx || j.tpl).replace(/<[^>]*>/g, ''), j.who); }); return k ? ' <i class="fc-emo" data-e="' + k + '"></i>' : ''; }
+  var EMO_ON = 1;   // the art picked by jacob 12-30 '이대로 넣기'
+  function lvEmo(j, tx) { if (!EMO_ON || cfg().emo === false) return ''; if (!Y.fcEmo) { if (Y.loadMod && !lvEmo.ask) { lvEmo.ask = 1; try { Y.loadMod('fcemo'); } catch (e) { } } return ''; } var k = lvRun(function (L) { return L.emo(C, j.sit || '', String(tx || j.tpl).replace(/<[^>]*>/g, ''), j.who); }); Y.fcEmo.css(Y.fcEmo.used(C.msgs).concat(k || [])); return k ? ' <i class="fc-ep" data-e="' + k + '"></i>' : ''; }
 
   // year-line-v1 (jacob 12-28 '올해의 한마디'): up to three chat lines of every match stay with the save, for the season recap (mod-seasonturn.js, mod-seasonstory.js).
   // Fans' own words at a goal, a red card or the final whistle; a goal that is taken back takes its lines with it. careerKey 'fanlines' = { list: [match], pick: { 'season|club': key } }
