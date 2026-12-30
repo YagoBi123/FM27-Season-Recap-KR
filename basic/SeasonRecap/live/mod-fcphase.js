@@ -476,13 +476,14 @@
     return MOMENT[sit];
   }
   function sideOf(C) { const s=C.snap||{},g=C.prev?.bf?.gap??(s.us||0)-(s.ts||0); return g > 0 ? 'W' : g < 0 ? 'L' : 'D'; }
+  const owns = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
   function pool(per, sit, C) {
     if (!C) return null;
     var A = C.prev && C.prev.m2;
-    if (Object.prototype.hasOwnProperty.call(MOMENT,sit) &&
-        (!Object.prototype.hasOwnProperty.call(PHASE,sit) || (A && !C.so && !(C.snap && C.snap.so) && !C.over))) return momentPool(per,sit,A || {});
-    if (Object.prototype.hasOwnProperty.call(FINISH, sit)) return finishPool(per,sit,C);
-    if (Object.prototype.hasOwnProperty.call(PHASE, sit)) {
+    if (owns(MOMENT,sit) &&
+        (!owns(PHASE,sit) || (A && !C.so && !(C.snap && C.snap.so) && !C.over))) return momentPool(per,sit,A || {});
+    if (owns(FINISH, sit)) return finishPool(per,sit,C);
+    if (owns(PHASE, sit)) {
       if (per === 'caster' || per === 'bj') return MIC[sit];
       if (!FANP.test(per) && !/^(stat|newb|doom|fmer|tac|prophet)$/.test(per)) return null;
       if (sit !== 'et') return PHASE[sit];
@@ -491,7 +492,7 @@
     return null;
   }
   function has(sit) {
-    return Object.prototype.hasOwnProperty.call(PHASE, sit) || Object.prototype.hasOwnProperty.call(FINISH, sit) || Object.prototype.hasOwnProperty.call(MOMENT, sit);
+    return owns(PHASE, sit) || owns(FINISH, sit) || owns(MOMENT, sit);
   }
   function bfChoice(pool, j, C, phase, chance) {
     var B = C.prev.bf || {}, s = C.snap, extra = [];

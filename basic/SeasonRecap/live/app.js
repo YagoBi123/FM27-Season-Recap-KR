@@ -26360,18 +26360,21 @@
     try { if (!fanHtml && !mv && c.on && live && m && !m.done && !preKo && chipOk && !away) { var Fq = loadJson('yagobi.fcfeed', null); if (!fcOff && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     if (!mv && !chatStay && (fmTac(now) || m && m.overview === 'True' || fm2dView(now, m))) fanHtml = '';   // chat-stay-v1
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ ovFanSet(fe, fanHtml); try {
-      const activeChat=!!(fanHtml&&!mv&&live&&!away);
+      const visibleChat=fanHtml && live && !mv, activeChat=!!(visibleChat&&!away);
+      function loadChatPart(key) {
+        loadMod(key, () => { if (YG.mods[key]) overlayTick(state.data); });
+      }
       if (YG.mods.chatboard) YG.mods.chatboard.sync(fe, activeChat ? mcId(m) : '');   // board-web-v1: 정보판 in the chat window (drawn above the chat, before the caption decides where it goes)
-      else if (fanHtml && live && !mv && localStorage.getItem('yagobi.boardchat.v1')) loadMod('chatboard', function () { if (YG.mods.chatboard) overlayTick(state.data); });
+      else if (visibleChat && localStorage.getItem('yagobi.boardchat.v1')) loadChatPart('chatboard');
       if (YG.mods.chatcaption) YG.mods.chatcaption.sync(fe, activeChat ? mcId(m) : '');
-      else if (fanHtml && live && !mv && localStorage.getItem('yagobi.capchat.v1')) loadMod('chatcaption', function () { if (YG.mods.chatcaption) overlayTick(state.data); });
+      else if (visibleChat && localStorage.getItem('yagobi.capchat.v1')) loadChatPart('chatcaption');
       // chat-pp-v1 (jacob 12-22 picked 'A 채팅 위 기록 띠'): the 선수 기록 strip of the chat window (채팅 설정 › 채팅 위 선수 기록), after the 비서 slot has taken its place
       if (YG.mods.chatpp) YG.mods.chatpp.sync(fe, activeChat ? m : null, state.data, m && (m.mineHome != null ? !!m.mineHome : m.home === state.data.club));
-      else if (fanHtml && live && !mv && (fcq.pp!==false||fcq.rec!==false)) loadMod('chatpp', function () { if (YG.mods.chatpp) overlayTick(state.data); });
+      else if (visibleChat && (fcq.pp!==false||fcq.rec!==false)) loadChatPart('chatpp');
       // chat-play-v1: the manager's row under the lines (mod-chatsay.js; an exe that knows wide click spots, and only while our match is live)
-      if (YG.mods.chatfx) YG.mods.chatfx.sync(fe, !!(fanHtml && !mv)); else if (fanHtml && live && !mv) loadMod('chatfx');   // chat-live-v1: what moves at a goal, the little stand, the emoticons
-      if (YG.mods.chatsay) YG.mods.chatsay.sync(fe, activeChat);
-      else if (activeChat && window.__ovHot >= 2 && fcq.play!==false) loadMod('chatsay', function () { if (YG.mods.chatsay) overlayTick(state.data); });
+      if (YG.mods.chatfx) YG.mods.chatfx.sync(fe, !!(fanHtml && !mv)); else if (visibleChat) loadMod('chatfx');   // chat-live-v1: what moves at a goal, the little stand, the emoticons
+      if (YG.mods.chatsay) YG.mods.chatsay.sync(fe, activeChat && fcq.play!==false);
+      else if (activeChat && window.__ovHot >= 2 && fcq.play!==false) loadChatPart('chatsay');
       if (window.__ovHot) {
         var hm = 'ov:hot:', zones = [];
         var hotT = mv ? 0 : [].filter.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *)'), function (bt) { var r = bt.getBoundingClientRect(); return r.width && r.height; }).length, hotN = Math.max(0, (window.__ovHot >= 2 ? 6 : 4) - hotT) /* chat-play-v1: a newer exe takes six spots */, ppE = mv ? null : fe.querySelector('.ovf-pp .tg');   // chat-pp-v1: the host allows four spots; the tools keep theirs and the rest is shared out below

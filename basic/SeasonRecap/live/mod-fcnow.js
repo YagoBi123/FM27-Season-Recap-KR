@@ -80,7 +80,7 @@
     var s = C.snap || {}, d = data(), m = (d.liveMatch || {}).match || {}, B = C.prev && C.prev.bf, k = [C.id, s.us, s.ts, s.min, s.paused ? 1 : 0, C.over ? 1 : 0, B && B.two ? 1 : 0].join('|');
     if (FA && FA.k === k && FA.d === d) return FA;
     var o = { k: k, d: d, ok: !!s.scoreOK && !C.so && !s.so, lead: (s.us || 0) - (s.ts || 0), us: s.us || 0, min: s.min || 0, comp: String(m.comp || '') }, day0 = String(m.date || '').slice(0, 10), opp = clean(s.mh ? m.away : m.home);
-    var nx = (d.next || []).filter(function (g) { return g && g.leg2 && String(g.date || '').slice(0, 10) === day0 && clean(g.opp) === opp; })[0], st = String(m.stage || '');
+    var nx = d.next?.find(g => g?.leg2 && String(g.date || '').slice(0,10) === day0 && clean(g.opp) === opp), st = String(m.stage || '');
     var l1 = m.home && C.id === [m.date, m.home, m.away].join('|') ? leg1(d, m, !!s.mh, !!(m.leg2 || nx || (B && B.two) || /2\s*차전|(?:2nd|second) leg/i.test(st))) : null;
     if (l1) { o.l1 = l1; o.af = l1.f + o.us; o.aa = l1.a + (s.ts || 0); o.gap = o.af - o.aa; o.agg = o.af + '-' + o.aa; }
     o.fin = /(^|[^가-힣])결승|\bfinal\b/i.test(st) && !/준|quarter|semi/i.test(st); o.home = !!s.mh; o.neutral = !!(B && B.neutral);
