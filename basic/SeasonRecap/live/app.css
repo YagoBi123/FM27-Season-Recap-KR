@@ -2945,6 +2945,7 @@ html[data-theme="light"] .rvx-rc .rc-pl { color: #fff; }
 @media (max-width: 1150px){ .rvx-grid.g2, .rvx-grid.g3{ grid-template-columns:minmax(0, 1fr);} .rvx-hero{ grid-template-columns:minmax(0, 1fr);gap:16px;padding:22px 24px;} .rvx-crest{ width:84px;height:84px;} .rvx-pos{ text-align:left;padding:0;} .rvx-kpis, .rvx-kpis.n4{ grid-template-columns:repeat(2, minmax(0, 1fr));} .rvx-rc .rc-three{ grid-template-columns:1fr 1fr;} }
 /* Waiting for a save is not loading: the spinner stops and the ways out are listed */
 .overlay.idle .spinner { animation: none; opacity: .35; border-top-color: transparent; }
+.overlay > .winbtns { position: absolute; top: 10px; right: 14px; }
 .overlay-acts { margin-top: 16px; text-align: left; } .overlay-acts[hidden] { display: none; } .overlay-acts .primary { display: block; margin: 0 auto 14px; }
 .overlay-acts ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); } .overlay-acts b { color: var(--ink); }
 .rvx-fxs { display: grid; gap: 6px; } .rvx-fx { display: grid; grid-template-columns: 62px 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: rgba(var(--uin24r, 127, 127, 127), .07); font-size: 14px; }

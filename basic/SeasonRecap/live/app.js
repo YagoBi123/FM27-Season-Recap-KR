@@ -6743,7 +6743,10 @@
   try {
     if (window.__yagobiFrameless && window.chrome && window.chrome.webview) {
       document.body.classList.add('frameless');
-      var wb = document.getElementById('winBtns'); if (wb) { wb.hidden = false; wb.addEventListener('click', function (e) { var b = e.target.closest('[data-win]'); if (b) { try { window.chrome.webview.postMessage('win:' + b.getAttribute('data-win')); } catch (er) { } } }); }
+      var wb = document.getElementById('winBtns'); if (wb) {
+        wb.hidden = false; var w2 = wb.cloneNode(true); w2.removeAttribute('id'); $('overlay').append(w2);   // the waiting page covers the top bar
+        [wb, w2].forEach(function (w) { w.addEventListener('click', function (e) { var b = e.target.closest('[data-win]'); if (b) { try { window.chrome.webview.postMessage('win:' + b.getAttribute('data-win')); } catch (er) { } } }); });
+      }
     }
   } catch (e) { }
   // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
