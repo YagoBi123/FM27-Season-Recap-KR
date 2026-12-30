@@ -3,7 +3,8 @@
 const fs = require('fs'), path = require('path'); const LIVE = process.argv[2]; if (!LIVE) { console.log('usage: node chatplay_test.js <live dir>'); process.exit(2); }
 let all = true; const ok = (id, c, t) => { if (!c) all = false; console.log((c ? 'ok   ' : 'FAIL ') + id + ' ' + t); };
 const store = {}, ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-const win = { YG: { mods: {}, state: { data: {} } }, __ovHot: 2 }; global.localStorage = ls; global.window = win; global.document = { head: { appendChild() { } }, createElement: () => ({}) };
+const events=new EventTarget();
+const win = { addEventListener:(...args)=>events.addEventListener(...args), YG: { mods: {}, state: { data: {} } }, __ovHot: 2 }; global.localStorage = ls; global.window = win; global.document = { head: { appendChild() { } }, createElement: () => ({}) };
 new Function('window', fs.readFileSync(path.join(LIVE, 'mod-fcplay.js'), 'utf8'))(win); new Function('window', fs.readFileSync(path.join(LIVE, 'mod-chatsay.js'), 'utf8'))(win);
 const P = win.YG.fcPlay, S = win.YG.mods.chatsay;
 const mk = (id, snap) => ({ id, ctx: { fk: 'x'.repeat(15) + 'save' }, snap, msgs: [], roster: [{ nick: '단골1', reg: 1 }] });
