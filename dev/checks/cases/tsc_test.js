@@ -1,11 +1,15 @@
 // tsc-v1 (jacob 12-11 '전술 점수 · 순위 · 바꿀 지침', 순위 = 저장한 전술 이름): 전술 연구실 › 📊 써 본 전술 성적 › 🏅 점수·순위.
 // Names come from /api/tactics/files (mock: four saved names); picking one, filling this season's games, linking the lab plan,
-// TOP 3 changes with ✓ → 전·후 비교, and the season summary POSTed for the in-FM recap line.
+// TOP 3 changes with ✓ → 결정의 전과 후, and the season summary POSTed for the in-FM recap line.
 // usage: node tsc_test.js <live dir> [port]   (TSC_SHOTS=<dir> saves screenshots at 1280 / 1600 / 1920)
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27461), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'tsc-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2027-10-20', gdate: '2028-10-27' }));
+// Keep the mark in the supplied fixture's season and after its last result.
+const fixture = process.env.MOCK_LIVE && JSON.parse(fs.readFileSync(process.env.MOCK_LIVE, 'utf8'));
+const last = fixture && (fixture.recent || []).filter(g => g && g.gf != null && g.date).map(g => g.date.slice(0,10)).sort().pop();
+const gdate = last ? new Date(Date.parse(last)+86400000).toISOString().slice(0,10) : '2028-10-27';
+fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2027-10-20', gdate }));
 (async () => {
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: process.env.MOCK_LIVE || path.resolve(__dirname, '../../tmp/live_keep.json') }) });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
@@ -18,7 +22,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   await sleep(5000);
   for (let i = 0; i < 30; i++) { await p.evaluate(() => YG.navGo('tactic')); await sleep(700); if (await p.evaluate(() => !!(YG.mods.tacscore && document.querySelector('#view-tactic .tsc-pick select')))) break; }
   await sleep(800);
-  const q = () => p.evaluate(() => { const v = document.querySelector('#view-tactic .tsc'); if (!v) return null; return { opts: [...v.querySelectorAll('.tsc-pick option')].map(o => o.value).filter(Boolean), nw: (v.querySelector('[data-tscnew]') || {}).textContent || '', fill: (v.querySelector('[data-tscfill]') || {}).textContent || '', sc: (v.querySelector('.tsc-sc') || {}).textContent || '', bars: v.querySelectorAll('.tsc-bar').length, rows: [...v.querySelectorAll('.tsc-tab tbody tr')].map(r => r.textContent.replace(/\s+/g, ' ').trim()), recs: v.querySelectorAll('.tsc-rec').length, ok: !!v.querySelector('.tsc-ok'), ba: (v.querySelector('.tsc-ba') || {}).textContent || '', link: !!v.querySelector('[data-tsclink]'), seg: (document.querySelector('#view-tactic [data-tlminev].on') || {}).textContent || '' }; });
+  const q = () => p.evaluate(() => { const v = document.querySelector('#view-tactic .tsc'); if (!v) return null; return { opts: [...v.querySelectorAll('.tsc-pick option')].map(o => o.value).filter(Boolean), nw: (v.querySelector('[data-tscnew]') || {}).textContent || '', fill: (v.querySelector('[data-tscfill]') || {}).textContent || '', sc: (v.querySelector('.tsc-sc') || {}).textContent || '', bars: v.querySelectorAll('.tsc-bar').length, rows: [...v.querySelectorAll('.tsc-tab tbody tr')].map(r => r.textContent.replace(/\s+/g, ' ').trim()), recs: v.querySelectorAll('.tsc-rec').length, ok: !!v.querySelector('.tsc-ok'), jump: v.querySelector('[data-tsccompare]')?.textContent || '', mark: v.querySelector('.tsc-compare span')?.textContent || '', stale: !!v.querySelector('.tsc-ba') || /바꾼 뒤 전·후 비교|비슷해요|당일부터 5경기/.test(v.textContent), link: !!v.querySelector('[data-tsclink]'), seg: (document.querySelector('#view-tactic [data-tlminev].on') || {}).textContent || '' }; });
   let A = await q();
   ok('C1', !!A && /점수·순위/.test(A.seg), '써 본 전술 성적 첫 화면 = ' + (A && A.seg));
   ok('C2', !!A && A.opts.length === 4 && /Yagobi_Central_9/.test(A.nw), '저장 이름 ' + (A && A.opts.length) + '개 · 새로 저장 알림: ' + (A && A.nw.trim()));
@@ -33,8 +37,12 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   A = await q();
   ok('C5', !!A && A.bars === 3 && !A.link, '연구실 계획 연결 → 준비 점검 막대 ' + (A && A.bars));
   ok('C6', !!A && (A.recs >= 1 && A.recs <= 3 || A.ok), '바꿔 볼 지침 ' + (A && A.recs) + '개' + (A && A.ok ? ' (없음 ✓)' : ''));
-  if (A && A.recs) { await p.click('#view-tactic [data-tscdone]'); await sleep(700); A = await q(); }
-  ok('C7', !!A && (!A.recs || /전·후 비교/.test(A.ba) && /\d\/5경기 지남|좋아졌|나빠졌|비슷/.test(A.ba)), '✓ 바꿨어요 → ' + (A && A.ba.replace(/\s+/g, ' ').slice(0, 100)));
+  let label = '';
+  if (A && A.recs) {
+    label = (await p.getAttribute('#view-tactic [data-tscdone]','data-tscdone')).split('\u0001').join(' · ');
+    await p.click('#view-tactic [data-tscdone]'); await sleep(700); A = await q();
+  }
+  ok('C7', !!A && !A.stale && (label ? A.mark.endsWith(' · '+label) && A.jump==='결정의 전과 후에서 비교해요 →' : !A.recs && !A.jump), '✓ 바꿨어요 → ' + (A && A.mark+' '+A.jump));
   // pick another saved name from the list → new matches go to it, old ones stay
   await p.selectOption('#view-tactic .tsc-pick select', 'Yagobi_V2_Central_9'); await sleep(700);
   const st = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem(YG.careerKey(YG.state.data, 'tactic'))); return { use: s.use && s.use.name, src: s.use && s.use.src, kept: Object.values(s.games || {}).filter(x => x === 'Yagobi_Central_9').length }; });
