@@ -451,7 +451,7 @@
     if(!L.length||state.rvShot||matchOnNow()||!S||!window.YG.reviewFinal(S))return;
     const at=v.querySelector('.scn-fold')||v.querySelector(':scope > footer, :scope > .da-foot');
     if(!at)return;
-    const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1240px,calc(100% - 32px));margin:20px auto;text-align:left';at.before(box);
+    const box=document.createElement('div');box.className='yg-extras l-'+rvLookNow();box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(1400px,calc(100% - 40px));zoom:max(1,var(--z,1));margin:20px auto;text-align:left';at.before(box);
     if(v.classList.contains('da-focus'))box.style.width='100%';
     const M=window.YG.mods,draw=()=>{if(!box.isConnected||matchOnNow())return;
       box.innerHTML=rvExtraPanels(S,page,draw).map(x=>x[1]).join('');

@@ -474,13 +474,14 @@
     }
     if (!hdFit.re) { hdFit.re = 1; setTimeout(function () { hdFit.key = ''; hdFit(); hdFit.re = 0; }, 500); }   // once more when the new width has settled
   }
+  window.addEventListener('resize', function () { clearTimeout(hdFit.rs); hdFit.rs = setTimeout(function () { if (!isOverlay && v6On()) hdFit(); }, 120); });   // the next poll can be seconds away
   function setLive(kind) {
     var dot = $('liveDot'), text = $('liveText');
     var d = state.data;
     var wy = whyChip(kind); if (wy) { if (text.__h !== wy[1]) { text.innerHTML = wy[1]; text.__h = wy[1]; dot.title = '누르면 어디서 막혔는지 보여 줘요'; } if (dot.className !== wy[0]) dot.className = wy[0]; if (v6On()) { if (!document.body.classList.contains('lt-keep')) document.body.classList.add('lt-keep'); hdFit(); } return; }   // why-v1
     // live-ago-v1 (idle QA 09:55: '11분 전 갱신' during a live match while everything moves): 실시간 while our match is on; the text is
     // only written when it changes (this runs five times a second).
-    if (kind === 'on' && state.offline) { var oh = 'FM 꺼짐 <small>· ' + esc(offDay()) + ' 기록 보는 중</small>'; if (text.__h !== oh) { text.innerHTML = oh; text.__h = oh; } if (dot.className !== 'live-dot off') dot.className = 'live-dot off'; return; }   // off-view-v1
+    if (kind === 'on' && state.offline) { var oh = 'FM 꺼짐 <small>· ' + esc(offDay()) + ' 기록 보는 중</small>'; if (text.__h !== oh) { text.innerHTML = oh; text.__h = oh; } if (dot.className !== 'live-dot off') dot.className = 'live-dot off'; if (v6On()) hdFit(); return; }   // off-view-v1; the longer words need the header measured again
 
 
     var six = v6On(), fw = six && window.YG && YG.fmWaitNow;

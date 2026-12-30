@@ -116,7 +116,7 @@
   }
   const frame = f => typeof f === 'string' && f.length >= 102 && f.length <= 158 &&
     (f.length - 4) % 7 === 0 && /^[0-9a-z]+$/.test(f);
-  const valid = s => s && Number.isInteger(s.id) && s.id > 0 && s.id <= 40 &&
+  const valid = s => s && Number.isInteger(s.id) && s.id > 0 && s.id <= 96 &&
     (s.side === 'h' || s.side === 'a') && (s.right === 1 || s.right === 0) &&
     Number.isInteger(s.no) && s.no > 0 && s.no < 1296 &&
     Number.isFinite(s.dist) && s.dist > 0 && s.dist <= 126 && Number.isInteger(s.min) &&

@@ -175,10 +175,12 @@
     if(!S.n)return;
     const k=compare(S);
     let i=list.reduce((a,x,j)=>x.free.m>list[a].free.m?j:a,0);
+    // All scenes count in the numbers. The strip keeps the twenty with the freest man, in match order.
+    const shown=list.map((x,j)=>j).sort((a,b)=>list[b].free.m-list[a].free.m).slice(0,20).sort((a,b)=>a-b);
     el.innerHTML='<section class="sp8"><style>'+css+'</style>'+badge(S.n)+'<div class="spz-title">'+k.text+'</div>'+
       '<div class="spz-grid" aria-live="polite">'+detail(list[i],S,k)+'</div>'+
-      '<div class="spz-box" style="margin-top:14px"><div class="spz-head"><strong>공격 '+S.n+'장면</strong><span class="spz-sub">누르면 그 장면이 크게 보여요</span></div><div class="spz-strip">'+
-      list.map((q,j)=>'<button type="button" class="spz-mini" aria-pressed="'+(i===j)+'" data-sp-scene="'+j+'">'+pitch(q,'thumb')+q.min+'분 · '+q.free.no+'번</button>').join('')+
+      '<div class="spz-box" style="margin-top:14px"><div class="spz-head"><strong>공격 '+S.n+'장면</strong><span class="spz-sub">'+(list.length>20?'많이 비어 있던 20장면이에요. ':'')+'누르면 그 장면이 크게 보여요</span></div><div class="spz-strip">'+
+      shown.map(j=>'<button type="button" class="spz-mini" aria-pressed="'+(i===j)+'" data-sp-scene="'+j+'">'+pitch(list[j],'thumb')+list[j].min+'분 · '+list[j].free.no+'번</button>').join('')+
       '</div></div></section>';
     el.querySelector('.spz-strip').onclick=e=>{
       const b=e.target.closest('button[data-sp-scene]');if(!b)return;
