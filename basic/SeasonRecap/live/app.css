@@ -13415,3 +13415,8 @@ html.overlay #ovFan .ov-fan .ovf-rl > .fc-m.fc-pkr.sys { background: color-mix(i
 html.overlay #ovFan .ov-fan .ovf-rl > .fc-m.fc-pkr.sys .fc-pkg, html.overlay #ovFan .ov-fan .ovf-rl > .fc-m.fc-pkr.sys .fc-t { color: color-mix(in srgb, var(--yg-cast2, #b3243f) 70%, #000) !important; font-weight: 900; }
 html.overlay #ovFan .ov-fan .ovf-rl > .fc-m.fc-pkr:last-child { border-bottom: 2px solid var(--yg-cast2, #b3243f) !important; border-radius: 0 0 11px 11px !important; margin-bottom: 9px !important; }
 @media (prefers-reduced-motion: reduce) { html.overlay #ovFan .ov-fan .ovf-rl > .fc-m.fc-pkt .fc-pkbar { animation: none; } }
+
+/* reach-v1 (#380): 올 만함 · 어려움 · 꿈 */
+.sc-rch{display:inline-block;margin-left:6px;width:auto;flex:none;justify-self:start;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;line-height:1.5;font-style:normal;white-space:nowrap;vertical-align:middle;border:1px solid currentColor;cursor:help}
+.sc-rch.ok{color:var(--green,#3fb27f)}.sc-rch.hard{color:var(--orange,#e0a04a)}.sc-rch.dream{color:var(--red,#e06a6a)}
+.pl-rch.on{border-color:var(--amber,#e0a04a);color:var(--amber,#e0a04a)}

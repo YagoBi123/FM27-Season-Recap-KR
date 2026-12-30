@@ -126,6 +126,8 @@
     var rows = pos === 'ALL' ? L : L.filter(function (r) { return r.pl.groups.indexOf(pos) >= 0; });
     var lgF = S.plLg || ''; if (lgF && !L.some(function (r) { return lgOf(r.pl) === lgF; })) lgF = S.plLg = '';   // lg-map-v1: a league tile filters the list
     if (lgF) rows = rows.filter(function (r) { return lgOf(r.pl) === lgF; });
+    // reach-v1 (#380): the same '올 만한 선수만' switch as 추천 (men marked 꿈 leave while it is on)
+    var rOn = Y.scReachOn ? Y.scReachOn() : false, rAll = rows.length; if (rOn) rows = rows.filter(function (r) { return !Y.scDream(d, r.pl); }); var rHid = rAll - rows.length;
     rows.sort(sort === 'new' ? function (a, b) { return (a.age == null ? 1e9 : a.age) - (b.age == null ? 1e9 : b.age) || b.ev.total - a.ev.total; }
       : sort === 'trend' ? function (a, b) { return (b.tr == null ? -9 : b.tr) - (a.tr == null ? -9 : a.tr) || b.ev.total - a.ev.total; }
       : sort === 'deal' ? function (a, b) { return (a.pl.months == null ? 999 : a.pl.months) - (b.pl.months == null ? 999 : b.pl.months) || b.ev.total - a.ev.total; }
@@ -137,6 +139,7 @@
     var left = '<div class="card pl-card"><h3>🗂️ 후보 풀<small>' + rows.length + '명 · 출처 상관없이 한 사람은 한 번만</small>' + (lgF ? '<button type="button" class="ghost sm pl-lgx" data-pllg="">리그: ' + esc(lgF) + ' ✕</button>' : '') + '</h3>'
       + '<div class="pl-kpis">' + kp(L.length, '전체', '지금 켜 둔 출처의 후보') + kp(fresh, '이번 주 새 얼굴', '7일 안에 처음 본 선수', fresh ? 'hi' : '') + kp(rising, '몸값 오름', '처음 본 뒤 10% 넘게 오른 선수', rising ? 'warn' : '') + kp(deal, '사전 계약', '계약 6개월 이하', deal ? 'hi' : '') + kp(onIt, '스카우트 중', '지금 스카우트가 보고 있는 선수') + '</div>'
       + '<div class="pl-ctl"><div class="seg small sc-pos"><button type="button" data-plpos="ALL" class="' + (pos === 'ALL' ? 'on' : '') + '">전체</button>' + Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }).map(function (p) { var n = groups[p[0]] || 0; return '<button type="button" data-plpos="' + p[0] + '" class="' + (pos === p[0] ? 'on' : '') + (n ? '' : ' zero') + '" data-mctip="' + tip(p[1], n + '명') + '">' + esc(SHORT[p[0]] || p[1]) + '<em>' + n + '</em></button>'; }).join('') + '</div>'
+      + (Y.scReachOn ? '<button type="button" class="ghost sm pl-rch' + (rOn ? ' on' : '') + '" data-screach title="몸값 · 주급 · 리그 수준으로 보아 우리 팀에 오기 어려운 선수를 빼요 (추정)">' + (rOn ? '✓ ' : '') + '올 만한 선수만' + (rHid ? ' · ' + rHid + '명 숨김' : '') + '</button>' : '')
       + '<div class="seg small pl-sort">' + SORTS.map(function (s) { return '<button type="button" data-plsort="' + s[0] + '" class="' + (sort === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>'
       + (rows.length ? '<div class="pl-rows">' + shown.map(function (r, i) { return rowHtml(d, r, i, board); }).join('') + '</div>' + (rows.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 8) + '명)') + '</button>' : '')
         : '<p class="empty">' + (L.length ? '이 포지션 후보가 없어요. 게임에서 이 포지션 선수를 검색하거나 쇼트리스트에 넣어 보세요.' : '켜 둔 출처에 후보가 없어요. 위의 출처 버튼을 켜 보세요.') + '</p>') + '</div>';
@@ -153,7 +156,7 @@
     var hist = e && e.h ? e.h.filter(function (p) { return p[1]; }) : [];
     var trTip = hist.length ? tip('몸값 흐름 · ' + hist.length + '번 기록', hist.slice(-4).map(function (p) { return Y.ymd(p[0]) + ' ' + M$(p[1]); }).join(' · ')) : tip('몸값 흐름', '두 번 넘게 보면 선이 그려져요');
     return '<div class="sc-row pl-row' + (pl.src && pl.src.mem ? ' mem' : '') + '" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face')
-      + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (stg ? '<i class="pl-stg" data-mctip="' + tip('영입 보드: ' + stg[1]) + '">' + stg[2] + '</i>' : '') + (pl.raw.onIt ? '<i class="pl-on" data-mctip="' + tip('스카우트가 지금 보는 중') + '">🔎</i>' : '') + '</b><small>' + Y.scSub(pl) + '</small>'
+      + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (stg ? '<i class="pl-stg" data-mctip="' + tip('영입 보드: ' + stg[1]) + '">' + stg[2] + '</i>' : '') + (pl.raw.onIt ? '<i class="pl-on" data-mctip="' + tip('스카우트가 지금 보는 중') + '">🔎</i>' : '') + (Y.scReachTag ? Y.scReachTag(d, pl) : '') + '</b><small>' + Y.scSub(pl) + '</small>'
       + '<span class="pl-meta">' + (Y.scSrcBadges ? Y.scSrcBadges(pl) : '') + (seen ? '<em data-mctip="' + tip('처음 본 날 ' + Y.ymd(e.f), firstSrc ? '처음 본 곳: ' + srcName(firstSrc) : '') + '">' + esc(seen) + '</em>' : '') + (pl.months != null && pl.months >= 0 && pl.months <= 12 ? '<em class="ct">계약 ' + pl.months + '개월</em>' : '') + rec + '</span></div>'
       + '<div class="pl-tr" data-mctip="' + trTip + '">' + spark(e && e.h) + '<small>' + esc(Y.scMoneyText(pl)) + '</small>' + trTxt + '</div>'
       + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.ev.total, null, null, r.pl) : '<b>' + Math.round(r.ev.total) + '</b>') + '<small>' + (r.slot && Y.scSlotName ? Y.scSlotName(d, r.slot) + ' 자리' : esc(Y.SC_GKO[r.g] || r.g)) + '</small></div></div>';

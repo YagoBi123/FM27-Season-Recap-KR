@@ -82,6 +82,9 @@
       if(state.scHungry&&mods.xai)rs=mods.xai.hungryRank(d,one,rs,mode);
       if(state.scUnder)rs=rs.filter(r=>r.ev.under);
     }
+    // reach-v1 (#380): while '올 만한 선수만' is on, the men marked 꿈 leave the list (the board keeps everybody)
+    let dream=0;
+    if(c.tab!=='board'&&Y.scReachOn()){const all=rs.length;rs=rs.filter(r=>!Y.scDream(d,r.pl));dream=all-rs.length;}
     const shown=Y.scShownOrder(d,rs,mode);
     const under=shown.filter(r=>r.ev.under).length;
     const eligible=r=>!r.pl.moved&&!r.pl.agreed&&!Y.scBlocked(r.pl)&&!r.ev.wb;
@@ -92,7 +95,7 @@
     const compare=mode==='now'?main:Y.scRank(d,one,'now');
     const vs=compare.find(r=>r.up!=null&&r.vs&&(!ref||r.vs===mine));
     const score=ref&&vs?Math.round(vs.ev.total-vs.up):null;
-    return {top,main,under,better,mine:ref?(mine||vs?.vs):null,score,ref,slot,i};
+    return {top,main,under,dream,better,mine:ref?(mine||vs?.vs):null,score,ref,slot,i};
   }
   function prepare(c){
     c.mode=c.tab==='rank'?c.purpose:'now';
@@ -153,7 +156,7 @@
       <select data-scform aria-label="전술">${options(forms,FO,k=>k==='lab'?'연구실 · '+(LC.name||LC.form):k==='auto'?'자동 · '+(Y.formNow(d)||'현재 전술'):k)}</select>
       ${lx?lx.head(sel.k):`<select data-scrole="${sel.k}" aria-label="역할">${options(roles,S.roles[sel.k]||'',k=>k?Y.SC_ROLES[k][0]:'역할 자동')}</select>`}
       ${c.SC_PURPOSE.map(([k,t])=>button('scpur',e(t),k,k===c.mode?'ez-on on':'')).join('')}
-      ${button('scunder','저평가만 '+c.site.under,'',state.scUnder?'ez-on':'')}${action('reset','기본값')}${action('legacy','추가 조건 ›')}</div>`;
+      ${button('scunder','저평가만 '+c.site.under,'',state.scUnder?'ez-on':'')}${button('screach','올 만한 선수만'+(c.site.dream?' · '+c.site.dream+'명 숨김':''),'',Y.scReachOn()?'ez-on':'','title="몸값 · 주급 · 리그 수준으로 보아 우리 팀에 오기 어려운 선수를 빼요. 다시 누르면 모두 보여요 (추정)"')}${action('reset','기본값')}${action('legacy','추가 조건 ›')}</div>`;
   }
 
   function insideOptions(c){
@@ -414,7 +417,7 @@
       ${row('<b>'+(i?i+1+'번 칸 · 교체 가능':'1위 · 고정')+'</b>',button('cmpadd','비교에 담기',p.key,'cmp-add'))}
       ${row(portrait(p)+action('pick','<strong>'+e(p.name)+'</strong><small>'+valid(p.club)+'</small>',p.key),check(p))}
       ${bar(c,r)}<div class="ez-attrs">${info||miss}</div>
-      ${row('<b>'+delta(c,r)+'</b>',price(c,p))}
+      ${row('<b>'+delta(c,r)+'</b>'+Y.scReachTag(c.d,p),price(c,p))}
       <p>${r.ev.flags?.some(f=>f[0]==='near')?'옆 자리에서 전환 · 적응 확인':facts(c,p,1)+' · '+valid(Y.scContract(p))}</p>
     </article>`;
   }
@@ -422,11 +425,12 @@
     const attrs=attributes(c,c.cards.filter(Boolean).map(r=>r.pl)).slice(0,3);
     const cards=[0,1,2].map(i=>rankCard(c,c.cards[i],i,attrs)).join('');
     const first=c.cards[0], base=c.site.score;
+    const d0=c.d;
     const list=c.site.main.map((r,i)=>{
       const p=r.pl;
       const swap=[1,2].map(n=>action('swap'+n,n+1+'번',p.key,'',r===first||!first||r===c.cards[n]?'disabled':'')).join('');
       return `<div class="ez-entry ${c.pick===r?'ez-current':''}">
-        <b>${i+1}</b>${check(p)}${action('pick',e(p.name)+'<small>'+valid(p.pos)+' · '+delta(c,r)+'</small>',p.key)}
+        <b>${i+1}</b>${check(p)}${action('pick',e(p.name)+'<small>'+valid(p.pos)+' · '+delta(c,r)+'</small>'+Y.scReachTag(d0,p),p.key)}
         <b>${grade(r.ev.total)}</b>${price(c,p)}<div>${action('open','i',p.key,'ez-i',`aria-label="${e(p.name)} 선수 창 열기" title="능력치 · 기록 보기"`)}${swap}</div></div>`;
     }).join('');
     return answer(c,Y.scSlotName(c.d,c.sel.k)+' · '+(first?'추천 1위 <em>'+e(first.pl.name)+'</em>':'추천 조건을 확인하세요'),
