@@ -2018,6 +2018,7 @@
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
       comp:m.comp,
       scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK, t3Scorer: scorerOK && lg.who,
+      gw: S && S.live && C && S.live.id === C.id && +ng > 0 && ours.length === +ng ? ours.map(function (e) { return e.og || !e.who ? '' : last(e.who); }) : null,   // who scored each of our goals, only once FM's list has caught up with the score
       gsOK: !!(scorerOK && gsq && gm && t2Score(gsq.goals) && t2Score(gm.goals) && +gm.goals > 0),
       shOK: t2Score(st(mh,'TotalShots')), oshOK: t2Score(st(!mh,'TotalShots')),
       livePos: live && t2Score(live.pos) && +live.pos > 0 ? +live.pos : null,
@@ -2503,7 +2504,7 @@
           if (chance(0.4)) sys('mod', rnd(MODL.slow), {}, 6000);
           if (chance(0.3)) { var gw = pickChatter('jjin'); if (gw) C.q.push({ at: Date.now() + rint(9000, 15000), subMsg: 1, gift: rnd([5, 10, 20]), who: gw, tpl: '', x: {} }); }
           staffSay('bj', 'goal', gx, 2600); try { shGoal(); } catch (e) { } if (chance(0.25)) staffSay('bj', 'joke', gx, 9000);
-          if (!gx.multi) peekGoal(gx); highlight('⚽', '골! ' + hsc(s.us, s.ts)); C.hl[0].rid = turn.rid; evGo('goalUs', s, undefined, turn.rid); pxGo('goalUs', s, d, turn.rid);
+          if (!gx.multi) peekGoal(gx); highlight('⚽', '골! ' + hsc(s.us, s.ts)); C.hl[0].rid = turn.rid; evGo('goalUs', s, P.us + g + 1, turn.rid); pxGo('goalUs', s, d, turn.rid);
         });
       }
     }
