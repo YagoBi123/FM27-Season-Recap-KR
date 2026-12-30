@@ -360,15 +360,15 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   var CT = { k: null };
   function artWanted() { if (ownUi()) return false; try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
-  function clubTintColor(hex, theme) {
+  function clubTintColor(hex, theme) {   // theme 'deep' (club-ground-v1): the club's own hue, dark enough for white text
     if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return '';
     var r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
     var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
-    if (s < 0.12 || d < 0.08) return theme === 'light' ? '84,93,106' : '150,159,172';   // neutral-club-v1: a black or white club fell to the red written in the styles
+    if (s < 0.12 || d < 0.08) return theme === 'deep' ? '62,67,77' : theme === 'light' ? '84,93,106' : '150,159,172';   // neutral-club-v1: a black or white club fell to the red written in the styles
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h = (h * 60 + 360) % 360;
     var light = theme === 'light';
-    s = Math.min(0.82, Math.max(0.45, s)); l = light ? Math.min(0.46, Math.max(0.32, l)) : Math.min(0.74, Math.max(0.58, l));
+    s = Math.min(0.82, Math.max(0.45, s)); l = theme === 'deep' ? (h > 40 && h < 200 ? 0.2 : 0.28) : light ? Math.min(0.46, Math.max(0.32, l)) : Math.min(0.74, Math.max(0.58, l));
     var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, rgb;
     rgb = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
     return rgb.map(function (v) { return Math.round((v + m) * 255); }).join(',');
@@ -379,8 +379,8 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var rgb = want && !ownUi() && clubTintOn() ? clubTintColor(col, theme) : '', k = rgb + '|' + theme;
     if (CT.k === k) return; CT.k = k;
     document.body.classList.toggle('v6club', !!rgb);
-    if (!rgb) { ['--club-acc', '--club-acc-soft', '--club-acc-glow'].forEach(function (n) { st.removeProperty(n); }); return; }
-    st.setProperty('--club-acc', 'rgb(' + rgb + ')'); st.setProperty('--club-acc-soft', 'rgba(' + rgb + ',.12)'); st.setProperty('--club-acc-glow', 'rgba(' + rgb + ',.45)');
+    if (!rgb) { ['--club-acc', '--club-acc-soft', '--club-acc-glow', '--club-deep'].forEach(function (n) { st.removeProperty(n); }); return; }
+    st.setProperty('--club-acc', 'rgb(' + rgb + ')'); st.setProperty('--club-acc-soft', 'rgba(' + rgb + ',.12)'); st.setProperty('--club-acc-glow', 'rgba(' + rgb + ',.45)'); st.setProperty('--club-deep', 'rgb(' + clubTintColor(col, 'deep') + ')');
   }
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   // A single hook on the existing room lifecycle. Nothing is loaded at kickoff.

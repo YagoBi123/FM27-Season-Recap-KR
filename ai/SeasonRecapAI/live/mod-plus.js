@@ -90,7 +90,7 @@
       return '<div class="ypl-dp"><em>' + esc(Y.fm642(r.k)) + '<small>' + esc(KO[r.k] || '') + (r.need > 1 ? ' ×' + r.need : '') + '</small></em><div class="ypl-chs">' + chs + '</div><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span>' + why + '</div>';
     }).join('');
     var key = '<div class="ypl-key"><span>테두리 진한 칸 = 주전 (출전 시간 순)</span><span>숫자 = 시즌 평점</span><span><i class="ypl-t-inj">부상</i> <i class="ypl-t-ct">계약</i> 6개월 이하 <i class="ypl-t-old">31세+</i> <i class="ypl-t-yng">20세−</i> <i class="ypl-t-new">새 영입</i></span></div>';
-    var ft = holes.length ? '<div class="ypl-ft">🔎 <span>보강이 필요한 자리 <b>' + holes.map(k=>esc(Y.fm642(k))).join(' · ') + '</b></span><button type="button" class="ghost sm" data-yplgo="scout">스카우팅에서 찾기 →</button></div>'
+    var ft = holes.length ? '<div class="ypl-ft">🔎 <span>보강이 필요한 자리 <b>' + holes.map(k=>esc(Y.fm642(k))).join(' · ') + '</b></span><button type="button" class="ghost sm" data-yplgo="scout">스카우팅에서 찾기 ›</button></div>'
       : '<div class="ypl-ft">✅ <span>모든 자리에 뛸 수 있는 백업이 있어요</span></div>';
     return '<div class="card ypl-card"><h3>🧱 뎁스 차트<small>포지션마다 주전 → 백업 → 3번째 · 가장 많이 쓴 포메이션 기준 · 점수 목록과 같은 계산</small></h3>' + key + html + ft + '</div>';
   }

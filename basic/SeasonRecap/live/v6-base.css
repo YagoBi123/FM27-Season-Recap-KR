@@ -2557,3 +2557,4 @@ body.v6 #view-squad .pitch-cols .pitch.cardsmode{row-gap:14px}
 body.v6 #view-squad .pitch-cols .pitch.cardsmode .prow.xy{flex-shrink:0}
 body.v6 #view-squad .pitch .pp.pcard>.pga{top:calc(278px*var(--pk) - 6px)}
 body.v6 #view-squad .pitch .pp.pcard>.prt{top:-10px;padding:0 7px;font-size:12px}
+#view-squad .sqw-gk{display:none}
