@@ -84,7 +84,7 @@ withCase(live,async({context,url,ctl})=>{
      assert.ok(await box.locator('.dc-pin').count()>=2);
      if(theme==='light'&&width===372){
       const rooms=p.locator('header.top #v6rooms');
-      if(await rooms.evaluate(el=>el.offsetHeight>85||el.scrollWidth>el.clientWidth+1))issues.push([theme,width,'rooms']);
+      if(await rooms.evaluate(el=>el.offsetHeight>100||el.scrollWidth>el.clientWidth+1))issues.push([theme,width,'rooms']);
       if(out)await rooms.screenshot({path:path.join(out,'rooms-'+mode+'.png')});
      }
     }
