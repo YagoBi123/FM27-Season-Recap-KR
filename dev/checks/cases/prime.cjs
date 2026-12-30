@@ -14,14 +14,14 @@ const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 for (const ed of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const live = path.resolve(__dirname,'../../..',ed,'live');
   const read = file => fs.readFileSync(path.join(live,file),'utf8');
-  const Y = {mods:{},esc,careerKey:(_d,k)=>k,isFriendlyComp:()=>false};
+  const Y = {mods:{},esc,careerKey:(_d,k)=>k,isFriendlyComp:()=>false,modPiece:(n,f,a)=>Y.mods[n][f](...a)};
   const doc = {addEventListener(){}, getElementById:()=>({})};
-  for (const file of ['mod-recq.js','mod-prime.js']) new Function('window','document',read(file))({YG:Y},doc);
+  for (const file of ['mod-recq.js','mod-empty.js','mod-prime.js']) new Function('window','document',read(file))({YG:Y},doc);
   assert.match(read('mod-rooms.js'),/trophy@prime/);
   assert.match(read('app.js'),/modPiece\('prime', 'html'/);
   assert.match(read('mod-seasongrow.js'),/trophy@prime/);
   const {build,render,html} = Y.mods.prime;
-  assert.match(render(build(d,[])),/기다리고 있어요/);
+  assert.match(render(build(d,[])),/열 경기가 모이면/);
   assert.match(render(build(d,[game(1,[])])),/점수만 남은/);
   const short=build(d,many(7,i=>game(i,[player(1,7.3)])));
   assert.equal(short.waiting[0].need,3);
@@ -70,6 +70,6 @@ for (const ed of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.equal(html({...d}),page);
   assert.equal(count,1);
   assert.match(html({...d,gameDate:day(4)}),/5경기/);
-  assert.match(html({...d,club:'다른 구단'}),/기다리고 있어요/);
+  assert.match(html({...d,club:'다른 구단'}),/열 경기가 모이면/);
   console.log(ed,'prime OK, first rows + windows + HTML (364 x 16)',ms.toFixed(2),'ms');
 }

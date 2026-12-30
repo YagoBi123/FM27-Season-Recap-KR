@@ -4572,20 +4572,21 @@
     { k: 'p90', t: '90분당 공격포인트', v: function (p) { return p.minutes >= 270 ? (p.goals + p.assists) * 90 / p.minutes : -1; }, f: function (v, i) { return i === 0 ? '<span class="lp g">' + num(v, 2) + '</span>' : '<b>' + num(v, 2) + '</b>'; } },
     { k: 'mins', t: '출전 시간', v: function (p) { return p.minutes; }, f: function (v, i) { return i === 0 ? '<span class="lp m">' + num(v) + "'" + '</span>' : '<b>' + num(v) + "'" + '</b>'; } }];
   // Leader cards: top three, and the full top ten behind "모두".
-  function top3Box(groups, warn) {   // top3-box-v1
+  function top3Box(groups, warn) {   // top3-box-v1; few boxes = five rows, so the column keeps up with the pitch beside it
+    var n = groups.reduce(function (t, g) { return t + g.boxes.length; }, 0) > 8 ? 3 : 5;
     var body = groups.filter(function (g) { return g.boxes.length; }).map(function (g) {
       return (g.t ? '<div class="t3-gh">' + esc(g.t) + '</div>' : '') + '<div class="t3-gr">' + g.boxes.map(function (x) {
-        return '<div class="t3-cd"' + (x.tip ? ' title="' + esc(x.tip) + '"' : '') + '><div class="t3-t"><span>' + esc(x.t) + '</span>' + (x.u ? '<small>' + esc(x.u) + '</small>' : '') + '</div>' + x.rows.map(function (r, i) {
+        return '<div class="t3-cd"' + (x.tip ? ' title="' + esc(x.tip) + '"' : '') + '><div class="t3-t"><span>' + esc(x.t) + '</span>' + (x.u ? '<small>' + esc(x.u) + '</small>' : '') + '</div>' + x.rows.slice(0, n).map(function (r, i) {
           return '<div class="t3-p' + (i === 0 ? ' t3-1' : '') + '" data-pid="' + esc(r.p.name) + '"' + pdIdAttr(r.p.id) + (r.why ? ' title="' + esc(r.why) + '"' : '') + '><i>' + (i + 1) + '</i><span>' + esc(lastName(r.p.name)) + '</span><b' + (r.neg ? ' class="dn"' : '') + '>' + r.v + '</b></div>';
         }).join('') + '</div>';
       }).join('') + '</div>';
     }).join('');
-    return body ? '<div class="card sq-top t3box"><h3>부문별 TOP 3<small>선수를 누르면 상세</small></h3>' + body + warn + '</div>' : '';
+    return body ? '<div class="card sq-top t3box"><h3>부문별 TOP ' + n + '<small>선수를 누르면 상세</small></h3>' + body + warn + '</div>' : '';
   }
   function leadersHtml(players, keys) {
     var boards = leaderBoards.filter(function (b) { return !keys || keys.indexOf(b.k) >= 0; });
     if (v6On() && keys) {   // top3-box-v1: same boxes when only FM's season totals are there
-      var lb = boards.filter(b => b.k !== 'ga').map(function (b) { var all = players.filter(p => b.v(p) > 0).sort((x, y) => b.v(y) - b.v(x)); return all.length ? { t: String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '').replace(/ 순위$/, ''), u: { goals: '골', assists: '개', p90: '골+도움', mins: '분' }[b.k] || '', rows: all.slice(0, 3).map(function (p) { var v = b.v(p); return { p, v: b.k === 'rating' || b.k === 'p90' ? num(v, 2) : num(v) }; }) } : null; }).filter(Boolean);
+      var lb = boards.filter(b => b.k !== 'ga').map(function (b) { var all = players.filter(p => b.v(p) > 0).sort((x, y) => b.v(y) - b.v(x)); return all.length ? { t: String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '').replace(/ 순위$/, ''), u: { goals: '골', assists: '개', p90: '골+도움', mins: '분' }[b.k] || '', rows: all.slice(0, 5).map(function (p) { var v = b.v(p); return { p, v: b.k === 'rating' || b.k === 'p90' ? num(v, 2) : num(v) }; }) } : null; }).filter(Boolean);
       return lb.length ? top3Box([{ t: '', boxes: lb }], '') : '';
     }
     return '<div class="leaders' + (keys ? ' l' + keys.length : '') + '">' + boards.map(function (b) {
@@ -4630,7 +4631,7 @@
       var T3U = { 'x-goals': '골', 'x-assists': '개', 'x-kp': '개', 'x-p90': '골+도움', 'x-rating': '', 'x-form': '리그·컵', 'x-mom': '회', 'x-fin': '골 − xG', 'x-tk': '회', 'x-cs': '경기', 'x-mins': '분', 'x-starts': '경기' };
       var t3v = function (k, v) { return k === 'x-rating' || k === 'x-form' || k === 'x-p90' ? num(v, 2) : k === 'x-fin' ? ((v - 100) >= 0 ? '+' : '−') + num(Math.abs(v - 100), 1) : num(v); };
       var t3g = [['공격', ['x-goals', 'x-assists', 'x-kp', 'x-p90']], ['평점 · 효율', ['x-rating', 'x-form', 'x-mom', 'x-fin']], ['수비 · 출전', ['x-tk', 'x-cs', 'x-mins', 'x-starts']]];
-      var t3 = t3g.map(function (g) { return { t: g[0], boxes: g[1].filter(function (k) { return av[k]; }).map(function (k) { var b = av[k].b; return { t: String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '').replace(/\s*\(.*\)$/, ''), u: T3U[k], tip: b.tip, rows: av[k].all.slice(0, 3).map(function (p) { return { p: p, v: t3v(k, b.v(p)), neg: k === 'x-fin' && b.v(p) < 100, why: b.why ? b.why(p) : '' }; }) }; }) }; });
+      var t3 = t3g.map(function (g) { return { t: g[0], boxes: g[1].filter(function (k) { return av[k]; }).map(function (k) { var b = av[k].b; return { t: String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '').replace(/\s*\(.*\)$/, ''), u: T3U[k], tip: b.tip, rows: av[k].all.slice(0, 5).map(function (p) { return { p: p, v: t3v(k, b.v(p)), neg: k === 'x-fin' && b.v(p) < 100, why: b.why ? b.why(p) : '' }; }) }; }) }; });
       if (t3.some(function (g) { return g.boxes.length && g.boxes.length < 4; })) t3 = [{ t: '', boxes: [].concat.apply([], t3.map(function (g) { return g.boxes; })) }];   // a short group would leave holes → one packed grid
       var dipL = av['x-dip'] ? av['x-dip'].all.slice(0, 3) : [];
       return top3Box(t3, dipL.length ? '<div class="t3-warn" title="' + esc(av['x-dip'].b.tip || '') + '"><b>⚠ 폼 떨어진 선수</b><small>최근 5경기 vs 시즌</small>' + dipL.map(function (p, i) { return '<span data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) + '>' + (i + 1) + ' ' + esc(lastName(p.name)) + ' <em>▼' + num(dip(p), 2) + '</em></span>'; }).join('') + '</div>' : '');

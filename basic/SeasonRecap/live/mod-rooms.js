@@ -9,7 +9,7 @@
     { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘'], ['office', '감독실']] },
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 결과'], ['comps', '참가 대회'], ['analysis', '경기 분석'], ['rival', '라이벌']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
-    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '목록'], ['squad@xi', '베스트 11 · TOP 3'], ['squad@mins', '출전 시간'], ['squad@grow', '성장 기록'], ['scout@cmp', '선수 비교']]], ['tactic', '전술'], ['desk@check', '뎁스 · 계약', 0, [['desk@check', '뎁스 · 나이'], ['desk@alert', '계약 · 주급']]], ['training', '훈련'], ['youth', '아카데미']] },
+    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '목록'], ['squad@xi', '베스트 11 · 순위'], ['squad@mins', '출전 시간'], ['squad@grow', '성장 기록'], ['scout@cmp', '선수 비교']]], ['tactic', '전술'], ['desk@check', '뎁스 · 계약', 0, [['desk@check', '뎁스 · 나이'], ['desk@alert', '계약 · 주급']]], ['training', '훈련'], ['youth', '아카데미']] },
     { k: 'data', n: '분석실', key: '4', tabs: [['insights', '한눈에'], ['stats', '선수 지표', 0, [['stats', '우리 팀'], ['leaders', '리그 TOP'], ['duo', '함께 뛰면']]], ['records', '팀 지표', 0, [['records', '시즌 기록'], ['trend', '시즌 흐름']]], ['lab', '데이터 랩'], ['predict', '시즌 전망']] },
     { k: 'buy', n: '이적시장', key: '5', tabs: [['market', '한눈에'], ['scout', '스카우팅'], ['nsp', '보강 계획'], ['desk@ledger', '이적 장부']] },
     { k: 'rec', n: '기록실', key: '6', tabs: [

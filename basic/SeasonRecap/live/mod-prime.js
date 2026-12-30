@@ -164,9 +164,7 @@
       (Y.matchOn?.() ? '' : '<button type="button" data-ypm-grow>시즌 결산의 선수 성장 ›</button>') +
       '</nav></header>';
     const out = h => '<div class="ypm">' + head + h + '</div>';
-    if (!z.all.length) return out('<section class="card"><h3>선수별 출전 기록을 기다리고 있어요</h3><p>' +
-      (z.unknown?'점수만 남은 경기는 평점을 확인할 수 없어요. ':'') +
-      '평점이 10경기 이어지면 첫 순위가 나와요.</p></section>');
+    if (!z.all.length) return out(Y.modPiece('empty', 'page', ['prime', Y.data?.()]));
     const options = tabs(z), active = options.find(t=>t[0]===ui.tab && t[2].length) || options.find(t=>t[2].length);
     const pool = active[2], p = pool.find(x=>x.i===ui.i) || pool[0];
     ui.tab = active[0]; ui.i = p.i;
