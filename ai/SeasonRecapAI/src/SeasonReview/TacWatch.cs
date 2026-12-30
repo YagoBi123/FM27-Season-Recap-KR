@@ -64,7 +64,7 @@ namespace SeasonReview
             try
             {
                 int id = (int)evt.ID;
-                if (_open.Contains(id)) { if (unchecked(Environment.TickCount - OwnUntil) < 0 || !LiveMatch.LiveNow) return; OpenAt = Environment.TickCount | 1; Say("open", id); }
+                if (_open.Contains(id)) { int own = OwnUntil;   /* tac-wrap-v1 (FMK 등찌 12-30, chat stayed on FM's tactics screen): with no own event OwnUntil is 0, and after 24.9 days of Windows uptime TickCount is negative, so every open event was dropped */ if ((own != 0 && unchecked(Environment.TickCount - own) < 0) || !LiveMatch.LiveNow) return; OpenAt = Environment.TickCount | 1; Say("open", id); }
                 else if (_close.Contains(id)) { if (OpenAt != 0) Say("close", id); OpenAt = 0; }
             }
             catch (Exception) { }

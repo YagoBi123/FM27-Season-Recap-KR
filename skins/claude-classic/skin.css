@@ -165,7 +165,7 @@ body.v6 #main#main #view-squad .sqw-g h3 { border-left: 0; padding-left: 0; font
 body.v6 #main#main #view-squad .sqw-c { background: var(--soft) !important; border-color: transparent; box-shadow: none; }
 body.v6 #main#main #view-squad .sqw-c.top { box-shadow: inset 0 0 0 1px var(--acc); }
 /* 경기 중 점수판: 두 구단 색은 양 끝에만 옅게 */
-body.mcbig :is(#sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh, #main#main#main#main#main .cb-flow) { background: linear-gradient(90deg, color-mix(in srgb, var(--hh) 16%, var(--panel)), var(--panel) 26% 74%, color-mix(in srgb, var(--aa) 16%, var(--panel))) !important; }
+body.mcbig :is(#sbSlim#sbSlim#sbSlim#sbSlim#sbSlim .sbh, #main#main#main#main#main .cb-flow) { background: linear-gradient(90deg, color-mix(in srgb, var(--hh) 16%, var(--cbP)), var(--cbP) 26% 74%, color-mix(in srgb, var(--aa) 16%, var(--cbP))) !important; }
 html[data-theme="light"] #main#main#main > #view-squad > .kpis .kpi :is(span, strong, em) { color: var(--ink); }
 /* 홈 */
 #view-now .ha642 .ha-wrap.ha-wrap { font-size: clamp(13.5px, .95vw, 18px); }

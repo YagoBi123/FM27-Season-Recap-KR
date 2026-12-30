@@ -26,7 +26,7 @@ const errors=[];
 const YG={mods:{},state:{}};
 let now=10**12;
 const box={YG,localStorage:storage,sessionStorage:storage,state:YG.state,
-  location:{search:''},records:null, MD:null, logMemo13:null, isOverlay:true, isMini:false,
+  location:{search:''},records:null, fresh7:()=>false, MD:null, logMemo13:null, isOverlay:true, isMini:false,
   Date:class extends Date {static now(){return now;}},
   setTimeout:()=>1, clearTimeout:()=>{},diagNote:s=>errors.push(s),
   recordMatches:()=>[], ovCfg:()=>({capLen:'short'}), document:{querySelectorAll:()=>[],addEventListener:()=>{},createElement:()=>({set innerHTML(t){this.textContent=plain(t)}})},

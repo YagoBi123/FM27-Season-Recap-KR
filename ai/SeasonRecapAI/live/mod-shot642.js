@@ -274,7 +274,9 @@
     scorerLine(r.scorers).forEach((list,i)=>list.forEach(x=>{
       // A replayed match can list a scorer on the wrong side. With a known team, his club decides.
       let h=!i;
-      if(ours.size>5){ const mine=ours.has(sur(x.who)); h=(mine!==x.og)===home; }
+      if(ours.size>5){ const mine=ours.has(sur(x.who)), own=(mine!==x.og)===home;
+        // The same surname can be in both clubs: when his side has no goal left to fill, the listed side keeps it.
+        if(short(own)>0 || near(own,x.t)) h=own; }
       if(short(h)>0 && !near(h,x.t) && !(x.t==null && goals.some(g=>sur(g.v.who||g.c?.who)===sur(x.who)))) goals.push({v:{...x,home:h}});
     }));
     for(const h of [true,false]){

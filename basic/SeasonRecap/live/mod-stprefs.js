@@ -349,7 +349,7 @@
     // set-v2 · one preview for the three existing bulk actions. Only the callbacks write.
     // Keep the settings-only mirror aligned with mod-brief.js TEMPO/POPK. Never call setTempo to preview.
     var tempoKeys = 'match ach pack walk window rewind review trophy challenge bigmatch lab paper program'.split(' ');
-    var tempoSkip = { fast: 'match ach walk lab paper bigmatch challenge program'.split(' '), normal: ['walk', 'lab'], deep: [] };
+    var tempoSkip = { fast: 'match ach walk lab paper bigmatch challenge program'.split(' '), normal: YG.fresh7?.()?['walk','lab','paper']:['walk','lab'], deep: [] };
     var tempoNames = { fast: '빠른', normal: '보통', deep: '몰입' };
     function noticePlan(kind, value) {
       var tempo = kind === 'tempo', preset = kind === 'preset', changed = [], total = 0, on = 0, off = 0;
@@ -472,7 +472,15 @@
     // Which AI writes now (shown on the AI 고르기 tile); an edition without AI keeps the plain line.
     try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : r.status === 404 ? { edition: false } : null; }).then(function (a) { var s0 = ov.querySelector('.st-ai'); if (a && typeof a.edition === 'boolean') { ov.dataset.sv2Ai = a.edition ? '1' : '0'; if (ov.__sv) ov.__sv.refresh(); } if (!s0 || !a) return; s0.innerHTML = a.edition === false ? '기본판에는 AI가 없어요 · AI판으로 설치하면 써요' : a.ready === false ? '<b class="st-warn">연결된 AI 없음</b> · 눌러서 골라요' : '지금: <b>' + esc(a.engine || 'AI') + '</b> · Claude · ChatGPT · Gemini · 로컬 AI'; }).catch(function () { }); } catch (e) { }
     var set = function (k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'ach') achPopButton(); };
-    var close = function () { ov.dispatchEvent(new CustomEvent('sv2-close')); ov.remove(); document.removeEventListener('keydown', onKey); };
+    const roundAtOpen = window.YG.fresh7?.() ? popOn('round') : null;
+    var close = function () {
+      ov.dispatchEvent(new CustomEvent('sv2-close')); ov.remove(); document.removeEventListener('keydown', onKey);
+      // FM may stay paused on the same date. Publish individual and preset edits together.
+      if (roundAtOpen != null && roundAtOpen !== popOn('round')) {
+        (state.dirty || (state.dirty = {})).now = true;
+        if (state.view === 'now' && state.data) render(false, false);
+      }
+    };
     ov.__svClose = close;
     var onKey = function (e) { if (!ov.isConnected || document.querySelector('dialog[open]')) return; if (e.key === 'Escape') { if (ov.__sv && ov.__sv.escape && ov.__sv.escape()) return; if (q.value) { q.value = ''; filter(); return; } close(); } else if ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) { e.preventDefault(); q.focus(); q.select(); } };
     document.addEventListener('keydown', onKey);

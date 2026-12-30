@@ -5,7 +5,7 @@
   var Y = window.YG; if (!Y || !Y.store) return;
   var ST = Y.store, R = Y.records, IDX = 'yagobi.park.idx';
   var P = { busy: false };
-  var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|linkseen\.|shopall)/;
+  var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|fcstory\.|fcused\.|late7(?:\.|$)|linkseen\.|shopall)/;
   var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'scobs', 'slprof', 'scout', 'slxp', 'desk10', 'slxr', 'slxg', 'xcart', 'xdl', 'pval'];
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -33,8 +33,11 @@
   }
   // the save id only as a whole key part ('.id', '.id|…', '.club.id', '.id#n'), as in mod-backup
   function part(k, id) {
-    var p = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
+    // Keep the same save boundaries as snapshots, including names with dots.
+    var p = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg|oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4)\./.exec(k);
     if (p) return k === p[0] + id;
+    p = /^yagobi\.(clubgoal|donmission|fcwords|fcyearlife|goalart)\./.exec(k);
+    if (p) return k.startsWith(p[0]+id+'.');
     for (var i = k.indexOf(id); i > 0; i = k.indexOf(id, i + 1)) { var a = k.charAt(i - 1), z = k.charAt(i + id.length); if ((a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#')) return true; }
     return false;
   }
