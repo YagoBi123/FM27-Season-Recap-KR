@@ -19500,10 +19500,15 @@
   // the same spot above the dim; it opens the same form, and the capture still shows the popup.
   if (!isOverlay && !isMini && $('fbBtn')) (function () {
     var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .mp-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
+    // pop-live-v1 (queue D3: this 0.7 s check was a third of the page's script time at rest): the same test as SEL, asked of live class
+    // lists the browser keeps up to date, in place of a 15-part selector walked over the whole page each time.
+    var POP1 = ['ynote-wrap', 'intake-ov', 'np-ov', 'mp-ov', 'tw-ov', 'rw-ov', 'celebrate', 'diag-ov'], POP2 = ['pl-ov', 'pn-ov', 'gc-ov', 'ysh-ov', 'yz-ov'], popL = {};
+    var popList = function (c) { return popL[c] || (popL[c] = document.getElementsByClassName(c)); }, popHas = function (c) { return popList(c).length > 0; };
+    var popOn = function () { var a = popList('drawer'), o = popList('overlay'), i; for (i = 0; i < a.length; i++) if (a[i].tagName === 'ASIDE' && !a[i].hasAttribute('hidden')) return true; for (i = 0; i < o.length; i++) if (o[i].tagName === 'DIV' && !o[i].hasAttribute('hidden')) return true; return POP1.some(popHas); };
     var tick = function () {
       try {   // toast-modal-v2 (gate 12-12: a body:has() rule tripled in-match style work): the same 0.7 s check marks an open popup on <body>, CSS hides #toasts under it
-        var ov = !document.hidden && !!document.querySelector(SEL + ', .pl-ov, .pn-ov, .gc-ov, .ysh-ov, .yz-ov'); if (document.body.classList.contains('ov-open') !== ov) document.body.classList.toggle('ov-open', ov);
-        var b = $('fbBtn'), on = ov && b && !b.hidden && !!document.querySelector(SEL) && !document.querySelector('.st-ov.pf-on');   // st-nolift-v1 (PC tour T19): the full-window 설정 has its own header (the copy covered the season text) and its own 오류 신고 row
+        var ov = !document.hidden && (popOn() || POP2.some(popHas)); if (document.body.classList.contains('ov-open') !== ov) document.body.classList.toggle('ov-open', ov);
+        var b = $('fbBtn'), on = ov && b && !b.hidden && popOn() && !document.querySelector('.st-ov.pf-on');   // st-nolift-v1 (PC tour T19): the full-window 설정 has its own header (the copy covered the season text) and its own 오류 신고 row
         if (!on) { if (fl && !fl.hidden && !fl.classList.contains('on')) fl.hidden = true; return; }
         if (!fl) {
           fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.style.transition = 'none'; fl.title = b.title; fl.innerHTML = b.innerHTML;
