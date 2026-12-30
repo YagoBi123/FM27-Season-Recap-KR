@@ -8,4 +8,4 @@ FM27 시즌 결산 [기본판 · AI 기능 없음] 설치
 @@step done
 설치 완료 (게임 안 시즌 결산만). FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요. 시즌 끝과 시즌 중간에는 저절로 떠요.
 야고비 설치·관리 프로그램도 새 버전으로 바꾸고 있어요.
-야고비 설치·관리 프로그램은 예전 버전 그대로예요: Exception calling "DownloadString" with "1" argument(s): "The remote server returned an error: (404) Not Found."
+야고비 설치·관리 프로그램은 예전 버전 그대로예요: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
