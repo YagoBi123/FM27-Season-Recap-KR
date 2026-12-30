@@ -222,7 +222,7 @@
       + '<div class="pn-acts"><button type="button" class="pn-btn" data-pnback="1">← 목록</button>'
       + '<button type="button" class="pn-btn" data-pncard="' + esc(ver.v) + '|' + ((i + n - 1) % n) + '">‹ 이전</button>'
       + '<button type="button" class="pn-btn" data-pncard="' + esc(ver.v) + '|' + ((i + 1) % n) + '">다음 ›</button>'
-      + (c[3] ? '<button type="button" class="pn-btn pri" data-pngo="' + esc(c[3]) + '" data-pntab="' + esc(c[4] || '') + '">이 화면 열어 보기 →</button>' : '')
+      + (c[3] ? '<button type="button" class="pn-btn pri" data-pngo="' + esc(c[3]) + '" data-pntab="' + esc(c[4] || '') + '">이 화면 열어 보기 ›</button>' : '')
       + '</div></div></div>';
   }
 

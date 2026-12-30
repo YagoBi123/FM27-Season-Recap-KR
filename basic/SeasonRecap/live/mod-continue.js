@@ -962,8 +962,9 @@
   }
   // pop-under-v1 (PC 12-06: '2027년 1월 정리' opened UNDER the panel): while one of 야고비's own full-screen popups is up,
   // the desk, strip and pill drop below it (popup rule: no overlaps); they come back when it closes.
+  var lowL = {}; function lowList(c) { return lowL[c] || (lowL[c] = document.getElementsByClassName(c)); } function lowHas(c) { return lowList(c).length > 0; }
   function lowTick() {
-    var on = !!document.querySelector('.tw-ov, .rw-ov, .wn-ov, .packpop, .celebrate:not(.out)');
+    var on = lowHas('tw-ov') || lowHas('rw-ov') || lowHas('wn-ov') || lowHas('packpop'); if (!on) { var ce = lowList('celebrate'); for (var ci = 0; ci < ce.length && !on; ci++) on = !ce[ci].classList.contains('out'); }   // pop-live-v1: live class lists, same test as '.tw-ov, .rw-ov, .wn-ov, .packpop, .celebrate:not(.out)'
     if (document.body.classList.contains('yc-low') !== on) document.body.classList.toggle('yc-low', on);
   }
   // ── fmwait-v1 (FM코리아 12-05: "야고비 안에서 노느라 스페이스바를 안 누르니까 진행이 잘 안 됨") ──

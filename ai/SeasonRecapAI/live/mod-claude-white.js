@@ -60,7 +60,14 @@
   function day(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? { m: +m[2], d: +m[3], w: '일월화수목금토'[new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()] } : null; }
   function md(s) { var x = day(s); return x ? x.m + '월 ' + x.d + '일' : ''; }
   function dots(K, row) { var F = K.form(row); return F.f ? '<span class="wf" role="img" aria-label="최근 ' + F.f.split('').map(function (c) { return RES[c]; }).join(' ') + '">' + F.f.split('').map(function (c, i) { return '<i class="' + c + '"' + (F.tips[i] ? ' title="' + esc(F.tips[i]) + '"' : ' title="' + RES[c] + '"') + '></i>'; }).join('') + '</span>' : ''; }
-  function crest(d, K, name, cls) { return name === d.club ? (d.hasCrest ? '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="' + cls + '"></i>') : K.logo(d, name, cls) || '<i class="' + cls + ' no">' + esc(String(name || '').slice(0, 1)) + '</i>'; }
+  function crest(d, K, name, cls) {
+    // Keep both sides legible without a club image. A missing badge uses the same initial as the opponent.
+    const mark = '<i class="' + cls + ' no" aria-hidden="true">' + esc(Array.from(String(name || '').trim())[0] || '') + '</i>';
+    if (name !== d.club) return K.logo(d, name, cls) || mark;
+    if (!d.hasCrest) return mark;
+    return '<img class="' + cls + '" src="/img/crest?v=' + encodeURIComponent(d.club || '') +
+      '" alt="" onerror="this.nextElementSibling.hidden=false;this.remove()">' + mark.replace('<i ', '<i hidden ');
+  }
   function josa(w, a, b) { var c = String(w || '').charCodeAt(String(w || '').length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : a); }
   function pitch(d, me, T, nx) {   // 이 경기를 이기면
     if (!nx) return '';
@@ -188,7 +195,7 @@
     if (f5) R.push({ l: '최근 ' + f5.length + '경기', s: fp + ' / ' + f5.length * 3, v: fp / (f5.length * 3), c: '#ff9f0a', t: '#8f5200' });
     var rg = R.length ? card('rg', '시즌 고리', OK(left) && +played ? played + ' / ' + (+played + +left) + '경기' : '', rings(R)) : '';
     var up = pc || rg ? '' : boardCard(d) + moneyCard(d);   // prs-day-v1: no league game yet = no points and rings, so 이사회 · 예산 stand there
-    return '<div class="wh' + (K.more ? ' more' : '') + '">' + hero(d, K, T, me, L ? L[0] : null) + '<section class="wh-bt' + (T.length ? '' : ' notb') + '"><div class="wh-l"><div class="r1">' + (up || pc + rg) + '</div><div class="r2">' + todo(K) + xiCard(K) + '<div class="wh-st">' + lastCard(d, K) + nextCard(d, K, L || []) + '</div></div></div>' + table(d, K, T) + '</section><section class="wh-b2">' + menCard(d) + (up ? '' : boardCard(d) + moneyCard(d)) + '</section>'
+    return '<div class="wh' + (K.more ? ' more' : '') + '">' + hero(d, K, T, me, L ? L[0] : null) + (K.ask || '') + '<section class="wh-bt' + (T.length ? '' : ' notb') + '"><div class="wh-l"><div class="r1">' + (up || pc + rg) + '</div><div class="r2">' + todo(K) + xiCard(K) + '<div class="wh-st">' + lastCard(d, K) + nextCard(d, K, L || []) + '</div></div></div>' + table(d, K, T) + '</section><section class="wh-b2">' + menCard(d) + (up ? '' : boardCard(d) + moneyCard(d)) + '</section>'
       + '<p class="wh-mr"><button type="button" class="wh-lk" data-ownmore="' + (K.more ? 0 : 1) + '">' + (K.more ? '홈 카드 접기' : '홈 카드 더 보기') + '</button></p></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ownmore]'); if (!b) return; try { localStorage.setItem('yagobi.own.more', b.getAttribute('data-ownmore')); } catch (er) { } if (S.data && Y.redrawNow) Y.redrawNow(); });

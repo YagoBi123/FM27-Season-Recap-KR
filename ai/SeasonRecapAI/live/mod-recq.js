@@ -24,7 +24,7 @@
     const a = m >= 7 ? y : y - 1; return a + '/' + String(a + 1).slice(2);
   }
   function goals(r, home, gf, ga) {
-    const ev = list(r.ev).filter(e => e.k === 'goal' && num(e.t) != null).map(e => ({ t: /^\s*45\s*\+/.test(e.tx || '') ? 45 : +e.t, us: !!e.home === home, who: e.who || '' })).sort((a, b) => a.t - b.t);
+    const ev = list(r.ev).filter(e => e.k === 'goal' && num(e.t) != null).map(e => ({ t: /^\s*45\s*\+/.test(e.tx || '') ? 45 : +e.t, us: !!e.home === home, who: e.who || '', ...(e.og ? {og:true} : {}) })).sort((a, b) => a.t - b.t);
     return ev.filter(e => e.us).length === gf && ev.filter(e => !e.us).length === ga ? ev : null;   // a goal without its minute: unknown, never guessed
   }
   function men(l) {
@@ -36,15 +36,19 @@
   // A late line-up or a replay can change the minutes without changing the score or array lengths.
   function stamp(r) {
     if (!r) return '';
-    const man = p => p && [p.id, p.name, p.on, p.off, p.red, p.gone, p.rating, p.goals, p.assists];
-    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev,
+    const man = p => p && [p.id, p.name, p.on, p.off, p.red, p.gone, p.rating, p.goals, p.assists, p.slot, p._slotIn, p.x?.Position];
+    return JSON.stringify([r.id, r.date, r.home, r.away, r.hs, r.as, r.ev, r.form, r.shape, r.hStats?.TotalShots, r.aStats?.TotalShots, r.hStats?.ExpectedGoals, r.aStats?.ExpectedGoals,
       r.hMen?.map(man), r.aMen?.map(man), r.extraTime, r.aet, shootout(r)]);
   }
   function row(d, r, by) {
     const home = r.mineHome != null ? !!r.mineHome : r.home === d.club, gf = num(home ? r.hs : r.as), ga = num(home ? r.as : r.hs);
     if (gf == null || ga == null) return null;
     const x = { id: r.id, date: day(r.date), opp: home ? r.away : r.home, home, comp: r.comp || '', gf, ga, res: res(gf, ga), st: (home ? r.hStats : r.aStats) || null, ot: (home ? r.aStats : r.hStats) || null };
+    x.form = r.form || ''; x.shape = r.shape || '';
     x.season = r.season || seasonOf(x.date, d.season); x.ev = goals(r, home, gf, ga); x.men = men(home ? r.hMen : r.aMen);
+    // Only the particular opponent in a question needs this lineup.
+    const rivals = home ? r.aMen : r.hMen;
+    Object.defineProperty(x, 'rivals', {get: () => men(rivals)});
     const g = by[x.date + '|' + key(x.opp)]; x.league = g && g.lg != null ? !!g.lg : null; if (!x.comp && g) x.comp = g.comp || '';
     x.shootout = shootout(r) || shootout(g);
     return x;
@@ -64,8 +68,8 @@
       const x = row(d, r, by); if (x) { out.push(x); have[x.date] = 1; }
     });
     log.forEach(m => { if (!m || !m.date || have[day(m.date)] || day(m.date) > gd || num(m.gf) == null || num(m.ga) == null || m.club && m.club !== d.club || fr(m.comp)) return;
-      out.push({ date: day(m.date), opp: m.opp, home: !!m.home, shootout: shootout(m), comp: m.comp || '', gf: +m.gf, ga: +m.ga, res: m.res || res(+m.gf, +m.ga), season: m.season || seasonOf(day(m.date), d.season), ev: +m.gf + +m.ga ? null : [], men: [], league: m.lg != null ? !!m.lg : null }); });
-    out.sort((a, b) => a.date.localeCompare(b.date)); memo = { k, v: out }; return out;
+      out.push({ form: '', shape: '', date: day(m.date), opp: m.opp, home: !!m.home, shootout: shootout(m), comp: m.comp || '', gf: +m.gf, ga: +m.ga, res: m.res || res(+m.gf, +m.ga), season: m.season || seasonOf(day(m.date), d.season), ev: +m.gf + +m.ga ? null : [], men: [], league: m.lg != null ? !!m.lg : null }); });
+    out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); memo = { k, v: out }; return out;
   }
   // The same rows with the original clock labels, dismissals and the final tick. Made on request, not kept by rows().
   // The chart is asked for its last tick only after a shootout: extra time that was won has a goal after 90 minutes.
@@ -228,5 +232,66 @@
       + (n ? '<details><summary>근거 ' + n + '경기 보기</summary>' + v.m.map(x => x.r.length ? (v.m.length > 1 ? '<h5>' + Y.esc(x.t) + ' · ' + x.k.map(Y.esc).join(', ') + '</h5>' : '') + html(x) + (x.all > x.r.length ? '<h5>나머지 ' + (x.all - x.r.length) + '경기는 줄였어요</h5>' : '') : '').join('') + '</details>' : '') + '</div>';
   }
   document.addEventListener('click', e => { const o = e.target.closest && e.target.closest('.cc-ov [data-mcsel]'); if (o) setTimeout(() => { const v = document.querySelector('.cc-ov'); if (v) v.remove(); }); });
-  Y.mods.recq = { keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
+  // A single established shape cannot create a shots question. Use the same
+  // XI fallback as decide, once per row, without reading any saved chart.
+  const lineShapes = new WeakMap();
+  function twoShapes(season) {
+    const counts = new Map();
+    let found = 0;
+    for (const g of season) {
+      if (!lineShapes.has(g)) {
+        const xi = (g.men || []).filter(p => !p.sub);
+        lineShapes.set(g,(xi.length === 11 && Y.startShape?.(xi)) || g.shape || '');
+      }
+      const shape = lineShapes.get(g);
+      if (!shape) continue;
+      const n = (counts.get(shape) || 0) + 1;
+      if (n === 4 && ++found === 2) return true;
+      counts.set(shape,n);
+    }
+    return false;
+  }
+  // A negative test only. Keep the ranking, roster and evidence rules in oneq.
+  // A score-only match can still unlock a winless series. A past season can
+  // supply a rematch. Never discard a pending answer or an older save here.
+  function askPlan(d,nx,saved) {
+    if (saved && Y.mods.decide) return 1;
+    if (!nx || !d.gameDate || d.archive || d._rvArchived) return saved ? 1 : 0;
+    const date = day(nx.date), gd = day(d.gameDate);
+    if (date < gd) return saved ? 1 : 0;
+    const all = rows(d), season = all.filter(r => !r.season || r.season === d.season);
+    // decide.read needs at least three results on BOTH sides in one competition.
+    // Only an arrival or a confirmed change of shape can supply this question.
+    if (season.length >= 6 && (league(d,nx) || nx.comp)) {
+      // The decision model can recover a missing division from a marked row.
+      const division = d.division || season.find(r => r.league && r.comp)?.comp;
+      const games = league(d,nx) ? season.filter(r => r.league ?? (!!division && r.comp === division))
+                                 : season.filter(r => r.comp === nx.comp);
+      if (games.length >= 6) {
+        const between = t => day(t?.date) > games[2].date && day(t.date) < games.at(-3).date &&
+          (games.length <= 10 || day(t.date) >= games.at(-11).date);
+        if (list(d.market?.arrivals).some(between) ||
+            list(Y.loadJson(Y.careerKey(d,'signings'),null)?.list).some(between) ||
+            season.length >= 10 && games.filter(r => r.st?.TotalShots != null).length >= 6 &&
+            twoShapes(season)) return Y.mods.decide ? 1 : 2;
+      }
+    }
+    if (saved) return 1;
+    if (!all.length) return 0;
+    // A hat-trick may be enough for a personal record, even in one match.
+    if (d.squad?.some(p => p?.goals >= 3) && season.reduce((n,r) => n + Math.max(0,r.gf),0) >= 3 &&
+        (season.some(r => r.men?.length) || Y.perfAll(d)?.games?.length)) return 1;
+    if (season.length >= 4 && season.filter(r => r.ev?.some(e => !e.us && e.t >= 75)).length >= 2) return 1;
+    const name = n => String(Y.cleanName(n || '') || '').trim().normalize('NFC').toLowerCase();
+    const opp = name(nx.opp), vs = all.filter(r => name(r.opp) === opp);
+    return vs.length >= 3 || vs.some(r => r.ev?.some(e => !e.us && !e.og && e.who)) ? 1 : 0;
+  }
+  function earlyChange(k) {
+    if (!k || /^yagobi\.(matches|matchlog)\./.test(k)) memo.k = '';
+  }
+  window.addEventListener?.('storage',e => {
+    if (!Y.mods.oneq && !Y.mods.decide) earlyChange(e.key);
+  });
+  Y.mods.recq = { askPlan, earlyChange, invalidate() { memo.k = ''; }, keep, shown, html, rows, timed, stamp, run, clean, chips, total, table, compare, lines, shape, seasons, who, P, T, label };
+  Y.mods.recq.lineup = men;   // Pure reader for just one recorded lineup.
 })();

@@ -54,7 +54,7 @@
     var an = R.filter(function (w) { var f = FC.fans[w.nick]; return f && w.sub && [3, 6, 12, 24, 36].indexOf(w.sub) >= 0 && f.an !== w.sub; })[0];
     if (an) { FC.fans[an.nick].an = an.sub; D.subs++; A.chip({ nick: an.nick, sub: an.sub, wait: '오늘로 ' + an.sub + '개월', ms: 45000 }); var a1 = once(an.sub >= 12 ? '오늘로 ' + an.sub + '개월 됐다 같이 가자' : an.sub + '개월째 같이 본다'); if (a1) A.say(an, a1, t); var pal = take(); if (pal && pal !== an) A.say(pal, rnd([an.nick + '님 ' + an.sub + '개월 축하', an.nick + '님 오래 봅시다']), t + 2400); t += 5000; }
     // ⑦ gifts promised on a goal / on a win
-    if (A.donOn()) {
+    if (A.donOn() && !C.missionActive) {
       var pw = betFan(C, FC, R);
       if (pw && chance(0.8)) { used[pw.nick] = 1; var p1 = FC.fans[pw.nick].fav, a = A.amt(false); D.pl.push({ k: 'g', p: p1, nick: pw.nick, am: a, cid: A.chip({ nick: pw.nick, wait: p1 + ' 골이면 🪙' + A.won(a), ms: 3 * 3600000 }) }); var s1 = once(p1 + ' 골 넣으면 쏜다'); if (s1) A.say(pw, s1, t); t += 2600; }
       var ww = take(); if (ww && chance(0.6)) { var a2 = A.amt(true); D.pl.push({ k: 'w', nick: ww.nick, am: a2, cid: A.chip({ nick: ww.nick, wait: '이기면 🪙' + A.won(a2), ms: 3 * 3600000 }) }); var s2 = once('오늘 이기면 크게 쏜다'); if (s2) A.say(ww, s2, t); t += 2600; }

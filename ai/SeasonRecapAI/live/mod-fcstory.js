@@ -315,7 +315,11 @@
     return null;
   }
   // saga-v1: the stories of this match (careerKey 'saga'), read once a match
-  function saga(C) { if (M.sg) return M.sg; M.sg = []; try { var m = liveM(C), U = window.YG_COH(), S = U.loadJson(U.careerKey(data(), 'saga'), null); if (m && S && S.g && S.g.slice(0, 10) === String(m.date || '').slice(0, 10) && [m.home, m.away].some(function (t) { return S.g.slice(11) === U.cleanName(t); })) M.sg = S.on || []; } catch (e) { } return M.sg; }
+  function saga(C) { if (M.sg) return M.sg; M.sg = []; try { var m = liveM(C), U = window.YG_COH(), S = U.loadJson(U.careerKey(data(), 'saga'), null); if (m && S && S.g && S.g.slice(0, 10) === String(m.date || '').slice(0, 10) && [m.home, m.away].some(function (t) { return S.g.slice(11) === U.cleanName(t); })) {
+      const d = data(), v = U.loadJson(U.careerKey(d,'oneq'), null), q = v && v.q;
+      const held = q && (!q.club || q.club === d.club) && q.date + '|' + U.cleanName(q.opp) === S.g;
+      M.sg = (S.on || []).filter(x => !x.done && !(held && (x.p && U.cleanName(x.p) === U.cleanName(q.name || '') || x.o && U.cleanName(x.o) === U.cleanName(q.opp))));
+    } } catch (e) { } return M.sg; }
   function lg(C) { try { var d = data(), m = liveM(C); return !!(m && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)); } catch (e) { return false; } }
 
   // cast-v1b ⑦: the three moments of the first half, oldest first: [[minute, kind, text]…]

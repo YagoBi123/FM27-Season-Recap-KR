@@ -142,7 +142,7 @@
       var verdict = !ok ? '<em>' + b.n + '/5경기 지남</em>' : b.ppg - a.ppg >= 0.4 || (b.x != null && a.x != null && b.x - a.x >= 0.3) ? '<em class="up">✓ 좋아졌어요</em>' : a.ppg - b.ppg >= 0.4 || (b.x != null && a.x != null && a.x - b.x >= 0.3) ? '<em class="dn">✗ 나빠졌어요 · 되돌려 보기</em>' : '<em>≈ 비슷해요</em>';
       return '<p><small>' + esc(c.d.slice(5).replace('-', '.')) + '</small> ' + esc(c.w) + ' → <b>' + esc(c.to) + '</b> · 승점/경기 ' + (a.ppg == null ? '–' : r2(a.ppg)) + ' → ' + (b.ppg == null ? '–' : r2(b.ppg)) + (a.x != null && b.x != null ? ' · xG차 ' + sgn(a.x) + ' → ' + sgn(b.x) : '') + ' ' + verdict + '</p>'; }).join('') + '</div>' : '';
     book(d, R, cur);
-    return '<div class="tsc">' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + ba + '</div></div></div>';
+    return '<div class="tsc"><button type="button" class="linkbtn" style="font-size:14px;white-space:normal" data-nav="lab@decide">결정의 전과 후 보기 · 여기서는 당일부터 5경기, 거기서는 당일을 빼고 리그 최대 8경기씩 세요.</button>' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + ba + '</div></div></div>';
   }
 
   // 결산 한 줄용 요약을 DLL에 맡겨요 (바뀔 때만)

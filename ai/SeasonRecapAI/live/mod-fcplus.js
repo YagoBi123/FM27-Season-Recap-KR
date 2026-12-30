@@ -109,7 +109,7 @@
     if (lead >= 3) ks = (mg && (s.min || 0) >= 30 ? ['mom'] : []).concat(when === 'ht' ? ['tot', 'g2h', 'mom'] : ['tot']); else if (lead <= -3) ks = when === 'ht' ? ['f2h', 'g2h', 'mom'] : ['nx'];   // chat-now-v1: nobody asks who wins at 5-0
     ks = ks.filter(function (k) { return k === 'tot' || e.pv.indexOf(k) < 0; }); if (!R) R = Y.loadJson(RK, {}) || {}; var lru = R.pvk || [];
     if (!mg) ks.sort(function (a, b) { return lru.indexOf(a) - lru.indexOf(b); }); var k = null, def = null;
-    for (var i = 0; i < ks.length && !def; i++) { def = PK[ks[i]](cs, os, s); k = def ? ks[i] : null; } if (!def) return false;
+    for (var i = 0; i < ks.length && !def; i++) { def = PK[ks[i]](cs, os, s); k = def ? ks[i] : null; } if (!def || (A.ask && !A.ask(when))) return false;
     lru = lru.filter(function (x) { return x !== k; }); lru.push(k); R.pvk = lru.slice(-4); try { Y.saveJson(RK, R); } catch (er) { }
     e.pv.push(k); if (mg) { e.mp = (e.mp || 0) + 1; def.q = String(def.q).replace('감독 투표', '감독이 연 투표'); }
     // how the room leans: the favourite option by the score and the mood, never more than 72%
@@ -135,7 +135,7 @@
   }
   // sys-v1 ②: a regular's promise of a goal, with a spot for the manager to join ('나도'). No coins; the record stays with the regular.
   function joinOpen(A, s, d) {
-    var C = A.C(), e = E(A); if (!C || !e || e.jn || !d || !d.nick || !d.p) return false; e.jn = 1;
+    var C = A.C(), e = E(A); if (!C || !e || e.jn || !d || !d.nick || !d.p || (A.ask && !A.ask('join'))) return false; e.jn = 1;
     var n = Math.max(40, Math.min(1800, Math.round(A.viewers() * (0.015 + Math.random() * 0.02)))), sp0 = 0.5 + Math.random() * 0.2;
     var px = { c: 'poll', id: 'jn' + Date.now(), k: 'join', q: d.nick + '님 예언 · 오늘 ' + d.p + ' 골', o: ['나도 건다', '난 안 건다'], a: ['나도', '글쎄'], nm: null, jp: d.p, jn: d.nick, v: [0, 0], sp: [sp0, 1 - sp0], n: n, me: -1, open: true, t0: Date.now(), cl: Math.min(89, (s.min || 0) + 10), res: null, g0: (s.us || 0) + (s.ts || 0), u0: s.us || 0, t0s: s.ts || 0 };
     pinB(A, px, '🧣 ' + px.q, 600); return true;

@@ -281,10 +281,11 @@
   function fit() {
     if (!root || !send) return;
     if (!editor) { dress(); place(); }
-    const boxes = [], hots = [];
+    const boxes = [], hots = []; let board = false;
     if (editor) editor.draw(boxes, hots);
     else Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]), r = el && size(el, k); if (!r) return;
+      if (k === 'board') board = true;
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
       const dz = dim(k), z = dz ? dz[1] : 1;
       // st-corner-v1 (jacob PC 12-22 "코너쪽에 검정색으로 이상하게 나와"): the outline follows the corners of the card that is drawn, whatever
@@ -319,6 +320,7 @@
       const to = alt ? 100 : Math.max(40, Math.min(100, +get(SEE) || 100));
       if (vis !== 'show' || op !== to) send('ov:op:' + (op = to));
       if (vis !== 'show') { vis = 'show'; send('ov:show:800x600'); }
+      if (board && !small) Y.mods.chatboard?.decisionVisible?.();
     }
     const hm = 'ov:hot:' + hots.join(';'); if (hm !== hot) { hot = hm; send(hm); }
     // st-seen-v1 · st-diag-v1: one line for Yagobi.log (the main window passes it on). It starts with 'N box · show|hide' (web-host-v2

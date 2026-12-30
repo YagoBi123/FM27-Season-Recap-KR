@@ -17,14 +17,14 @@ const get = (z,key) => z.records.find(r=>r.key===key);
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 for (const ed of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const live = path.resolve(__dirname,'../../..',ed,'live');
-  const Y = {mods:{},esc,careerKey:(d,k)=>k, isFriendlyComp:()=>false};
+  const Y = {mods:{},esc,careerKey:(d,k)=>k, isFriendlyComp:()=>false, modPiece:(n,f,a)=>Y.mods[n][f](...a)};
   const doc = {addEventListener(){},getElementById:()=>({})};
-  for (const mod of ['recq','reclin']) new Function('window','document',fs.readFileSync(path.join(live,'mod-'+mod+'.js'),'utf8'))({YG:Y},doc);
+  for (const mod of ['recq','empty','reclin']) new Function('window','document',fs.readFileSync(path.join(live,'mod-'+mod+'.js'),'utf8'))({YG:Y},doc);
   const {build,render,html} = Y.mods.reclin;
   const d1=info(0,[1]);
   const zero = build(d1,[]);
   assert.equal(zero.records.length,0);
-  assert.match(render(zero),/아직 보관한 경기가 없어요/);
+  assert.match(render(zero),/첫 공식 경기부터/);
   const one = build(d1,[game(0,0,2,0)]);
   assert.match(render(one),/첫 기록이 세워지고 있어요/);
   assert.match(render(one),/지금 1위/);

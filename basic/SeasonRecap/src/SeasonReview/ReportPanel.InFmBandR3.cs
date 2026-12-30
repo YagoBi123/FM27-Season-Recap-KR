@@ -629,6 +629,20 @@ namespace SeasonReview
 
         private void LayoutBandTypeR3()
         {
+            FitBandTypeR3();
+            // These bands print the scorer inside the plate, leaving the pair row to his helper.
+            if (ClubNumber <= 0 || !_igHasIncident || _igBand.Folded) return;
+            var who = _igBandWho;
+            if (ClubGold) who.style.color = new StyleColor(_igBand.R3.Style is "b" or "e" ? Pc(135, 89, 5) : Pc(255, 211, 95));
+            if (who.text != _igBand.R3.Announcement) return;
+            string full = who.text + " · " + ClubSuffix;
+            float size = who.style.fontSize.value.value;
+            if (size > 0f && BandEm(full) * size * 1.15f <= who.style.width.value.value)
+                who.text = full;
+        }
+
+        private void FitBandTypeR3()
+        {
             var v = _igBand;
             var s = v.R3;
             bool b = s.Style == "b", c = s.Style == "c", bar = v.Folded || s.Special || (!b && !c);

@@ -9,7 +9,7 @@
     { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘'], ['office', '감독실']] },
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 결과'], ['comps', '참가 대회'], ['analysis', '경기 분석'], ['rival', '라이벌']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
-    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '목록'], ['squad@xi', '베스트 11 · TOP 3'], ['squad@mins', '출전 시간'], ['squad@grow', '성장 기록'], ['scout@cmp', '선수 비교']]], ['tactic', '전술'], ['desk@check', '뎁스 · 계약', 0, [['desk@check', '뎁스 · 나이'], ['desk@alert', '계약 · 주급']]], ['training', '훈련'], ['youth', '아카데미']] },
+    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '목록'], ['squad@xi', '베스트 11 · 순위'], ['squad@mins', '출전 시간'], ['squad@grow', '성장 기록'], ['scout@cmp', '선수 비교']]], ['tactic', '전술'], ['desk@check', '뎁스 · 계약', 0, [['desk@check', '뎁스 · 나이'], ['desk@alert', '계약 · 주급']]], ['training', '훈련'], ['youth', '아카데미']] },
     { k: 'data', n: '분석실', key: '4', tabs: [['insights', '한눈에'], ['stats', '선수 지표', 0, [['stats', '우리 팀'], ['leaders', '리그 TOP'], ['duo', '함께 뛰면']]], ['records', '팀 지표', 0, [['records', '시즌 기록'], ['trend', '시즌 흐름']]], ['lab', '데이터 랩'], ['predict', '시즌 전망']] },
     { k: 'buy', n: '이적시장', key: '5', tabs: [['market', '한눈에'], ['scout', '스카우팅'], ['nsp', '보강 계획'], ['desk@ledger', '이적 장부']] },
     { k: 'rec', n: '기록실', key: '6', tabs: [
@@ -114,7 +114,44 @@
     if ($('v6-css')) return;
     var st = document.createElement('style'); st.id = 'v6-css';
     st.textContent = [
-      `/* Small labels on dark panels, light rating chips and paper surfaces. */
+      `/* round8: these selectors apply to the web rooms only. No rules for the FM overlay. */
+body.v6 #view-now .today .tg-riv .rr-r > b{grid-column:2}
+body.v6 #view-now .today .tg-riv .rr-r > i:last-child{grid-column:-2}
+/* A late date or notification count must fit even before hdFit next measures the header.
+   Keep the rooms centered while there is space, then let the club column give way. */
+html[data-uiskin="claude-white"] body.v6.own-shell header.top {
+ grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)
+}
+html[data-uiskin="claude-white"] #view-now {
+ & .wh .wh-cr[hidden]{display:none!important}
+ & .wh-top .wh-s .wh-cr.no{font-size:clamp(24px,2.45vw,48px);font-weight:700}
+ /* With too few matchdays for a graph, do not stretch the points card to the next row's height. */
+ & .wh-l:has(>.r1>.pt):not(:has(.wh-ch)){grid-template-rows:auto auto;align-content:start}
+ & .r1:has(>.pt):not(:has(.wh-ch)) .wh-rg{max-height:10em}
+ & .td-goal small .obj-ok{color:#106032!important;background:#e1f3e7!important}
+ & .rr-swap{opacity:1!important}
+ & .td-goal .gold>b{color:#88500c!important}
+}
+html[data-uiskin="claude-classic"]:not([data-theme]) #view-now {
+ & .team .mv{opacity:1}
+ & tr.mine .team .tn{color:#9fc9ff!important}
+ & .ha-todo .ha-bs{font-size:max(.84em,11px)!important}
+ & .mx-pc.la{background:#a63739!important}
+ & .mx-pc.ld{background:#265d99!important}
+}
+html:is([data-uiskin="claude-classic"],[data-uiskin="claude-white"]) body.v6 #main {
+ & #view-game .cbp-r.ok>.cst-rt.hi{color:#fff!important;background:#087049!important}
+ & #view-records .d8p-st.none{opacity:.82}
+ & #view-records #yk-exp .yk-ex button:disabled{cursor:not-allowed;opacity:1!important;color:var(--muted)!important;background:var(--soft)!important;border:1px dashed var(--muted)!important}
+ & #view-story .ol-dates button i{opacity:1;font-size:12px}
+ & #view-story .ol-card .ft>span, & #view-matches .md-head .md-note{font-size:max(.82em,11px)!important}
+ & #view-story .ol-c-whistle{background:#a63c2c!important}
+ & #view-story .ol-c-chron .nm b.t{color:#972e20!important}
+}
+html[data-uiskin="claude-white"] #main #view-story .ol-dates button.on i{color:inherit!important}
+html[data-uiskin="claude-white"] #main #view-matches .md-wdl .md-mint{color:#116532!important}
+html[data-uiskin="claude-classic"]:not([data-theme]) #view-records .rqt-L{color:#f19387!important}
+/* Small labels on dark panels, light rating chips and paper surfaces. */
 html[data-uiskin="claude-classic"]:not([data-theme]) body.v6:not(#uisk) {--faint:#909090}
 @media(min-width:810px) and (max-width:960px){
  html.ypt200 body.v6 #pxStage[data-format=squad]{
@@ -323,15 +360,15 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   var CT = { k: null };
   function artWanted() { if (ownUi()) return false; try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
-  function clubTintColor(hex, theme) {
+  function clubTintColor(hex, theme) {   // theme 'deep' (club-ground-v1): the club's own hue, dark enough for white text
     if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return '';
     var r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
     var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
-    if (s < 0.12 || d < 0.08) return theme === 'light' ? '84,93,106' : '150,159,172';   // neutral-club-v1: a black or white club fell to the red written in the styles
+    if (s < 0.12 || d < 0.08) return theme === 'deep' ? '62,67,77' : theme === 'light' ? '84,93,106' : '150,159,172';   // neutral-club-v1: a black or white club fell to the red written in the styles
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     h = (h * 60 + 360) % 360;
     var light = theme === 'light';
-    s = Math.min(0.82, Math.max(0.45, s)); l = light ? Math.min(0.46, Math.max(0.32, l)) : Math.min(0.74, Math.max(0.58, l));
+    s = Math.min(0.82, Math.max(0.45, s)); l = theme === 'deep' ? (h > 40 && h < 200 ? 0.2 : 0.28) : light ? Math.min(0.46, Math.max(0.32, l)) : Math.min(0.74, Math.max(0.58, l));
     var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, rgb;
     rgb = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
     return rgb.map(function (v) { return Math.round((v + m) * 255); }).join(',');
@@ -342,8 +379,8 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var rgb = want && !ownUi() && clubTintOn() ? clubTintColor(col, theme) : '', k = rgb + '|' + theme;
     if (CT.k === k) return; CT.k = k;
     document.body.classList.toggle('v6club', !!rgb);
-    if (!rgb) { ['--club-acc', '--club-acc-soft', '--club-acc-glow'].forEach(function (n) { st.removeProperty(n); }); return; }
-    st.setProperty('--club-acc', 'rgb(' + rgb + ')'); st.setProperty('--club-acc-soft', 'rgba(' + rgb + ',.12)'); st.setProperty('--club-acc-glow', 'rgba(' + rgb + ',.45)');
+    if (!rgb) { ['--club-acc', '--club-acc-soft', '--club-acc-glow', '--club-deep'].forEach(function (n) { st.removeProperty(n); }); return; }
+    st.setProperty('--club-acc', 'rgb(' + rgb + ')'); st.setProperty('--club-acc-soft', 'rgba(' + rgb + ',.12)'); st.setProperty('--club-acc-glow', 'rgba(' + rgb + ',.45)'); st.setProperty('--club-deep', 'rgb(' + clubTintColor(col, 'deep') + ')');
   }
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   function draw() {

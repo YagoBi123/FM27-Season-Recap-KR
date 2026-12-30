@@ -75,7 +75,7 @@ async function open(b, o) {
     await q.evaluate(() => YG.ovRedraw()); await q.waitForTimeout(200); await q.evaluate(() => YG.ovRedraw()); await q.waitForSelector('.ovk-ask');
     await q.evaluate(() => { const t = Date.now.bind(Date); Date.now = () => t() + 61000; YG.ovRedraw(); }); assert.equal(await q.$('.ovk-ask'), null); assert.equal(q.S.posts, 0); assert.equal(await q.ls('yagobi.ovpre.ask'), null);
     const z = await open(b, { ov: true }); await z.evaluate(() => YG.ovRedraw()); await z.waitForTimeout(150); await z.evaluate(() => YG.ovRedraw()); assert.equal(await z.$('.ovk-ask'), null);
-    assert.ok(app.includes("localStorage.setItem('yagobi.welcome', 'show'); localStorage.setItem('yagobi.ovpre.ask', '1');"));
+    assert.ok(app.includes("if(probe7)probe7.ask=true;else localStorage.setItem('yagobi.ovpre.ask','1');") && app.includes("else if(probe7?.ask)localStorage.setItem('yagobi.ovpre.ask','1');"));   // a new install is not asked twice (round 9)
     ok('asked once, new installs only; no answer in a minute changes nothing');
   };
   await Promise.all([settings(), small(), ask()]);

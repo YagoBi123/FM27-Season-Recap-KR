@@ -23,8 +23,8 @@ const nx = R._rec.nextGame(d, C); ok('R3', nx && nx.o === '브렌트퍼드' && n
 ok('R4', R._rec.fullHome(d) && !R._rec.fullHome({ crowd: { last: 50000, best: 74310, homeGames: 12 } }) && !R._rec.lastMeet({ recent: [], liveMatch: d.liveMatch }, C) && !R._rec.newMan({ gameDate: '2028-10-28' }), '관중이 최고에 가까울 때만 꽉 찼다고 함, 기록이 없으면 말 없음');
 ok('S1', R._score({ us: 0, ts: 0 }) === '아직 0-0이야' && /^2-1 이기는/.test(R._score({ us: 2, ts: 1 })) && /^0-1 지는/.test(R._score({ us: 0, ts: 1 })) && /^1-1 비기는/.test(R._score({ us: 1, ts: 1 })), '점수 물음에는 실제 점수로 답함');
 const fc = fs.readFileSync(path.join(LIVE, 'mod-fanchat.js'), 'utf8'), css = fs.readFileSync(path.join(LIVE, 'app.css'), 'utf8');
-ok('W1', /Y\.fcReal\.tick\(C, FC, playApi\(\)\)/.test(fc) && /Y\.fcReal\.end\(/.test(fc) && /seg\('real'/.test(fc) && /real: c\.real !== false/.test(fc), '채팅 엔진 연결과 설정 줄');
+ok('W1', /Y\.fcReal\.tick\(C, FC, playApi\(\)\)/.test(fc) && /Y\.fcReal\.end\(/.test(fc) && /row\('real'/.test(fc) && /real: c\.real !== false/.test(fc), '채팅 엔진 연결과 설정 줄');
 ok('W2', /chat-read-a-v1/.test(css) && /\.cc-em \{ display: none !important; \}/.test(css), '읽기 편한 줄 모양');
 const app = fs.readFileSync(path.join(LIVE, 'app.js'), 'utf8');
-ok('W3', /chat-read-a-v1b/.test(css) && /ovf-fs-xl/.test(css) && /' ovf-fs-' \+ z/.test(app) && /seg\('fs'/.test(fc) && /k === 'fs' \? v/.test(fc), '닉네임 색 세 계열, 글씨 크기 설정');
+ok('W3', /chat-read-a-v1b/.test(css) && /ovf-fs-xl/.test(css) && /' ovf-fs-' \+ z/.test(app) && /row\('fs'/.test(fc) && /k === 'fs' \? v/.test(fc), '닉네임 색 세 계열, 글씨 크기 설정');
 console.log(all ? 'OK fcreal' : 'FAIL fcreal'); process.exit(all ? 0 : 1);

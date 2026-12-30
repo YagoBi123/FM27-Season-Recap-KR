@@ -59,7 +59,7 @@
     }
     if (/^(idle|first|hi)/.test(sit)) {
       if (!chance(0.4)) return null;
-      if (V.pal && !M.k['p' + w.nick] && mn < 30 && (C.roster || []).some(function (r) { return r.nick === V.pal; })) { M.k['p' + w.nick] = 1; t = say(C, w, ['{pal}님 오늘도 오셨네', '{pal}님이랑 오늘도 같이 본다', '{pal}님 자리 맡아 놨어요', '{pal}님 안 오시면 허전해요', '{pal}님 오늘도 옆자리네요', '{pal}님 반가워요 또 뵙네요', '{pal}님 오늘은 뭐 드시면서 봐요'], V); return t ? { t: t, re: [w.nick, rnd(['님도 개근이시네', '님 반가워요 오늘도 가 봅시다', '님 빠지면 섭섭하죠', '님 오늘도 같이 소리 질러요', '님 덕에 채팅이 재밌어요'])], by: V.pal } : null; }
+      if (V.pal && (M.palN || 0) < 2 && !M.k['p' + w.nick] && mn < 30 && (C.roster || []).some(function (r) { return r.nick === V.pal; })) { M.k['p' + w.nick] = 1; M.palN = (M.palN || 0) + 1; t = say(C, w, ['{pal}님 오늘도 오셨네', '{pal}님이랑 오늘도 같이 본다', '{pal}님 자리 맡아 놨어요', '{pal}님 안 오시면 허전해요', '{pal}님 오늘도 옆자리네요', '{pal}님 반가워요 또 뵙네요', '{pal}님 오늘은 뭐 드시면서 봐요'], V); return t ? { t: t, re: [w.nick, rnd(['님도 개근이시네', '님 반가워요 오늘도 가 봅시다', '님 빠지면 섭섭하죠', '님 오늘도 같이 소리 질러요', '님 덕에 채팅이 재밌어요'])], by: V.pal } : null; }
       if (favOn) { t = say(C, w, ['{fav}만 보고 있다 나는', '{fav} 유니폼 입고 보는 중', '{fav} 오늘 공 잡을 때마다 설렌다', '나는 {fav} 보러 온다', '{fav} 오늘 컨디션 좋아 보인다', '{fav} 화면에 잡히면 기분 좋다', '{fav} 응원 피켓 들고 왔다', '오늘도 {fav} 이름 외친다', '{fav} 뛰는 것만 봐도 좋다', '{fav} 오늘 한 건 할 것 같다', '내 눈은 {fav}만 따라간다', '{fav} 등번호 마킹 새로 했다', '{fav} 팬 여기 손', '{fav} 볼 터치 하나하나 본다'], V); return t ? { t: t } : null; }
       return null;
     }

@@ -639,6 +639,11 @@
     const f=root.querySelector('.md-pick'), a=f && choiceOf(d,m);
     if (!a) return;
     const field=f.querySelector('input'), status=f.querySelector('small'), prev=a.prev;
+    // Rendering the analysis page in the background is not a visit.
+    field.onfocus=()=>{
+      if(state.view==='analysis'&&!document.hidden&&field.getClientRects().length&&field.closest('#view-analysis.on'))
+        Y.way9?.('pick','visit');
+    };
     const current=prev && Y.storyPick(d,prev);
     const hint='결산 마지막 장과 공유 그림에 이 한 줄만 실려요.';
     status.textContent=(a.selected?'이 경기를 골랐어요. ':current?md(prev.w)+' '+prev.o+'전을 골랐어요. ':prev?'기록이 달라져 지난 선택을 숨겼어요. ':'')+hint;
@@ -1022,6 +1027,16 @@
     root.innerHTML=html;
     root._markup=html;
     if (picked) wirePick(root,d,picked);
+    if(view==='analysis' && report && (!Y.popOn||Y.popOn('space')&&Y.popOn('gclip'))){
+      const target=root.querySelector('.md-duo')||root.querySelector('.md-flowrow');
+      if(target){
+        const box=document.createElement('section');box.hidden=true;
+        target.before(box);
+        Y.loadMod('space',()=>{
+          if(box.isConnected&&state.view===view)Y.mods.space?.mount(d,report,box,'match');
+        });
+      }
+    }
     if (view==='analysis' && root._why) {   // keep the opened reason when the same match is drawn again
       const id=report?.id, btn=root._whyId===id && [...root.querySelectorAll('[data-md642="why"]')].find(x=>x.dataset.value===root._why);
       root._why=''; if (btn) why642(root,btn);
@@ -1044,5 +1059,18 @@
       });
     }
   }
-  Y.mods.match642={render,whyLine};
+  function openPick9(d,id,close) {
+    const m=archive(d).find(g=>g.id===id);
+    if(!m||!choiceOf(d,m))return;
+    close();
+    state.mcSel=id;
+    state.mcDirect=true;
+    Y.navGo('analysis');
+    const root=document.querySelector('#view-analysis.on .match642');
+    if(root?.querySelector('.md-game.md-on')?.dataset.value!==id)return;
+    const field=root.querySelector('.md-pick input');
+    field?.scrollIntoView({block:'center'});
+    field?.focus({preventScroll:true});
+  }
+  Y.mods.match642={render,whyLine,openPick9};
 })(window.YG);
