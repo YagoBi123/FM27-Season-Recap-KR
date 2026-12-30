@@ -35,7 +35,7 @@
       if (wOver && wOver !== 'full') out.push(['r', '주급 예산 ' + esc(moneyRaw(d, wOver)) + '/주 넘음', '주급 ' + scWageText(pl) + ' · FM 재정에서 주급 예산을 확인하세요']);
       if (pl.raw.inj || pl.raw.injured) out.push(['r', yic('inj', '🩹', '부상') + ' 부상' + (pl.raw.injText ? ' · ' + esc(pl.raw.injText) : '') + (pl.raw.injDays > 0 ? ' · 약 ' + pl.raw.injDays + '일' : '')]);   // sc-inj-v1
       if (pl.old && pl.months != null && pl.months <= 12) out.push(['w', '📼 계약 다시 확인', (pl.old !== '?' ? ymd(pl.old) + '에 본 계약이에요' : '예전에 본 계약이에요') + ' · FM에서 지금 소속을 확인하세요']);
-      else if (!scFree(pl) && pl.months != null && pl.months <= 12) out.push(['w', pl.months < 0 ? '계약 끝남' : '⏳ 계약 ' + scContract(pl) + (pl.months <= 6 ? ' · 사전 계약' : '')]);
+      else if (!scFree(pl) && pl.months != null && pl.months <= 12) out.push(['w', pl.months < 0 ? '계약 끝남' : '⏳ 계약 ' + scContract(pl) + (Y.scPreNow(state.data, pl) ? ' · 사전 계약' : '')]);
       if (pl.age && pl.age >= 33) out.push(['w', pl.age + '세 · 단기용', '길게 보면 다른 선수가 필요해요']);
       if (pl.age && pl.age <= 21 && pl.attrs) { var sp = Math.max(pl.attrs.Pace || 0, pl.attrs.Acceleration || 0); out.push(['y', '🌱 ' + pl.age + '세' + (sp >= 14 ? ' · 주력 ' + sp : ''), '21세까지는 주력 · 가속도가 성장의 열쇠예요']); }
       if (ev && ev.xhChip) out.unshift(ev.xhChip);   // xai X4 · same priority and +N fold as the other judgements

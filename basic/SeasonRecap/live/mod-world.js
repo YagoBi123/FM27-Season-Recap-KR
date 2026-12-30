@@ -38,6 +38,8 @@
     // attr-range-v1: ranges FM shows (masking on) ride after '|', two letters per attribute (low, high), '__' when exact
     if (p.arng && Object.keys(p.arng).length) s += '|' + ak.map(function (k) { var r = p.arng[k]; return r && r[0] >= 1 && r[1] <= 20 && r[0] < r[1] ? String.fromCharCode(64 + r[0]) + String.fromCharCode(64 + r[1]) : '__'; }).join('');
     return s; }
+  // bosman-v1: which country each league is in (a man at a club abroad may talk to us months earlier). The listing leads with our own league, which has no country of its own there.
+  function lgNat(j) { var o = {}, n = 0; (j.list || []).forEach(function (c) { if (c && c[0] && c[1]) { o[c[0]] = c[1]; n++; } }); return n ? o : undefined; }
   function save(d, j, players) {
     var list = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000), ak = [], seen = {};
     list.forEach(function (p) { if (p.attrs) Object.keys(p.attrs).forEach(function (k) { if (!seen[k]) { seen[k] = 1; ak.push(k); } }); });
@@ -45,7 +47,7 @@
     // capa-scout-v1: CA/PA (only sent while 🔍 CA/PA 보기 is on) stay in memory, never in the career store
     var cp = {}; list.forEach(function (p) { if (p && p.id != null && p.ca != null) cp[p.id] = [p.ca, p.pa == null ? null : p.pa]; }); S.capaW = cp;
     var rows = list.map(function (p) { var r = pack(p); r.push(ak.length ? packA(p, ak) : null); var st = p.st ? SK.map(function (k) { return p.st[k] == null ? null : p.st[k]; }) : null; if (p.sl || st) { r.push(p.sl ? 1 : 0); if (st) r.push(st); } if (p.clubPlayed != null || p.leaguePlayed != null) r[23] = p.clubPlayed != null ? p.clubPlayed : p.leaguePlayed; return r; });
-    try { Y.saveJson(key(d), { v: 2, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
+    try { Y.saveJson(key(d), { v: 2, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', ln: lgNat(j), done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }
   function fetchPlayers(d) {

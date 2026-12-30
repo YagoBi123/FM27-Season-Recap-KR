@@ -31,7 +31,7 @@
     out.sort(function (a, b) { return b.w - a.w; });
     return out.slice(0, MAX).map(function (o) { return o.x; });
   }
-  function sig(x) { var r = x.raw || {}; return { n: x.name, c: r.club || '', v: x.value != null ? Math.round(x.value) : null, vt: Y.scMoneyText ? Y.scMoneyText(x) : '', m: x.months, i: (r.inj || r.injured) ? 1 : 0, it: r.injText || '', r: r1(x.rating), a: r.apps || 0 }; }
+  function sig(x) { var r = x.raw || {}; return { n: x.name, c: r.club || '', v: x.value != null ? Math.round(x.value) : null, vt: Y.scMoneyText ? Y.scMoneyText(x) : '', m: x.months, pc: Y.scPreNow(Y.state.data, x) ? 1 : 0, i: (r.inj || r.injured) ? 1 : 0, it: r.injText || '', r: r1(x.rating), a: r.apps || 0 }; }
   function snap(d, M) { var p = {}; watched(d, M).forEach(function (x) { p[x.key] = sig(x); }); return { dt: d.gameDate || '', p: p }; }
   function days(a, b) { var x = Date.parse(String(a || '').slice(0, 10)), y = Date.parse(String(b || '').slice(0, 10)); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function md(iso) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(iso || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; }
@@ -44,7 +44,7 @@
     if (o.v && n.v && Math.abs(n.v - o.v) / o.v >= 0.1) out.push([n.v > o.v ? 'dn' : 'up', '몸값 ' + (n.v > o.v ? '▲' : '▼') + ' ' + (n.vt || ''), '지난번 ' + (o.vt || '') + ' → 지금 ' + (n.vt || '') + (n.v > o.v ? ' · 비싸졌어요' : ' · 싸졌어요')]);
     if (n.m != null && o.m != null) {
       if (n.m < 0 && o.m >= 0) out.push(['wa', '계약 끝남', 'FM에서 새 계약과 소속을 확인하세요.']);
-      else if (o.m > 6 && n.m <= 6) out.push(['up', '⏰ 계약 ' + Math.max(0, n.m) + '개월 남음 · 사전 계약 검토', '계약이 6개월 이하로 남았어요. 해외 구단 선수면 FM에서 사전 계약(무료 이적)이 되는지 확인해 보세요']);
+      else if (o.pc === 0 && n.pc) out.push(['up', '⏰ 계약 ' + Math.max(0, n.m) + '개월 남음 · 사전 계약 가능', '이제 이적료 없이 합의할 수 있는 때예요 (추정). FM에서 확인해 보세요']);
       else if (o.m > 12 && n.m <= 12) out.push(['wa', '⏰ 계약 마지막 해', '계약이 1년 안으로 남아서 이적료가 내려갈 수 있어요']);
     }
     if (n.a - o.a >= 3 && o.r != null && n.r != null && Math.abs(n.r - o.r) >= 0.2) out.push([n.r > o.r ? 'up' : 'dn', '평점 ' + o.r.toFixed(1) + ' → ' + n.r.toFixed(1), '그 사이 ' + (n.a - o.a) + '경기를 더 뛰었어요 (시즌 평균 평점)']);

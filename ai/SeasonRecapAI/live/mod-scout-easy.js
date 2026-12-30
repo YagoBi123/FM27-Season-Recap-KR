@@ -41,11 +41,11 @@
     reset(d);
     const count=Object.values(S.board||{}).filter(b=>b&&b.st!=='done'&&b.st!=='drop').length;
     const find=tabs.find(x=>x[0]==='find')[2], isFind=find.includes(tab);
-    const list=['board','pool','follow','blind','timing','evidence'].filter(x=>x!=='blind'||v6);
+    const list=['board','pool','follow','blind','evidence'].filter(x=>x!=='blind'||v6);
     const names={board:'우리 보드',pool:'전체 후보 '+M.list.length,kw:'조건으로 찾기',rec:'말로 찾기',sim:'닮은 선수',
-      world:'전체 선수 훑기',follow:'계속 지켜보기'+(state.fwNew?' +'+e(state.fwNew):''),timing:'계약 시점',blind:'이름 가리고 비교'};
+      world:'전체 선수 훑기',follow:'계속 지켜보기'+(state.fwNew?' +'+e(state.fwNew):''),blind:'이름 가리고 비교'};
     const links=keys=>keys.map(k=>tabBtn(k,names[k]||sub[k],k===tab)).join('');
-    const navigation=[['today','오늘'],['rank','자리별 추천'],['kw','찾기'],['board','내 명단 <small>'+count+'</small>'],['cmp','선수 비교']];   // tabs-49-v1: 선수 비교 is one press from here, no longer a room tab
+    const navigation=[['today','오늘'],['rank','자리별 추천'],['timing','자유계약'],['kw','찾기'],['board','내 명단 <small>'+count+'</small>'],['cmp','선수 비교']];   // tabs-49-v1: 선수 비교 is one press from here, no longer a room tab
     const menu=navigation.map(([k,t])=>tabBtn(k,t,tab===k||(k==='kw'&&isFind)||(k==='board'&&list.includes(tab)))).join('');
     const details=`<div class="ez-meta">${date(d.gameDate)}　·　${FO==='lab'?e(LC?.name||LC?.form):FO==='auto'?'실전 전술 '+e(Y.formNow(d)):e(FO)}　·　남은 주급 ${valid(d.market?.wageLeft)}
         ${action('guide','처음 사용 안내')}${action('how','이적시장 안내')}</div>
@@ -247,7 +247,9 @@
   function preContract(p){
     if(!p||p.months==null)return '계약 일정 '+miss;
     if(p.months<0)return '계약 경과 · 현재 소속 확인';
-    return (p.months>6?'사전 계약 검토까지 '+(p.months-6)+'개월':'사전 계약 가능 여부 확인')+' · 자유 계약 가능까지 '+p.months+'개월';
+    const pre=Y.scPre(state.data,p);
+    if(!pre)return '계약 '+p.months+'개월 남음';
+    return (pre.k==='free'?'지금 자유계약':pre.k==='pre'?'지금 사전 계약 가능':pre.k==='unk'?'사전 계약 가능 여부는 FM에서 확인':'사전 계약까지 '+pre.dd+'일')+(pre.k==='free'?'':' · 계약 끝까지 '+pre.left+'일');
   }
   function wage(c,p){
     return p&&!p.wageOdd?valid(c.H.scWageText(p).replace(/ p\/w$/i,'')):miss;
@@ -294,7 +296,7 @@
     const items=Object.values(c.S.board).filter(Boolean);
     const buttons=Object.entries(stages).map(([k,t])=>action('stage',`${t} <b>${items.filter(b=>b.st===k).length}</b>`,k,ui.stage===k?'ez-on':'')).join('');
     return `<section class="ez-panel ez-steps">
-      ${row('<strong>영입 진행</strong>',tabBtn('timing','계약 시점 ›'))}
+      ${row('<strong>영입 진행</strong>',tabBtn('timing','자유계약 ›'))}
       <p class="ez-clock">${market}</p>
       ${c.pick?'<p>'+last(c.pick.pl)+' · '+preContract(c.pick.pl)+'</p>':''}
       <div>${buttons}</div>
@@ -384,7 +386,7 @@
       <section class="ez-col4 ez-map4">${h4('어디가 비었나','',tabBtn('rank','조건 바꾸기 ›'))}${field(c)}</section>
       <section class="ez-col4 ez-picks4">${h4('누구를 볼까','',more)}${inside(c)}<div class="ez-choices">${people(c)||'<p>지금 조건에 맞는 추천이 없어요. '+tabBtn('rank','전체 후보 보기 ›')+'</p>'}</div>
         ${row(action('profile','선수 자세히 · '+last(c.pick?.pl)+' ›'),compareCall(),'ez-pfoot')}${box('profile','선수 자세히 · '+last(c.pick?.pl),profile(c,c.pick),'ez-expanded')}
-        ${h4('남은 계약','짧을수록 데려오기 쉬워요',tabBtn('timing','계약 시점 ›'))}${contracts(c)}</section></div>`)}
+        ${h4('남은 계약','짧을수록 데려오기 쉬워요',tabBtn('timing','자유계약 ›'))}${contracts(c)}</section></div>`)}
       <section class="ez-news">${h4('지난번 이후')}<div class="ez-news4" data-ez-changes></div></section></div>`;
   }
   function guideBox(){
@@ -405,7 +407,7 @@
         ${box('profile','선수 자세히 · '+last(c.pick?.pl),profile(c,c.pick),'ez-expanded')}</section>
       <section class="ez-col4 ez-do4">${h4('지금 FM에서 할 일')}<div>${todo(c)}</div>${action('stage','계약과 영입 단계 보기　→','','ez-primary')}
         <div class="ez-flow4">${h4('영입 진행','',tabBtn('pool','후보 명단 ›'))}${flow(c)}</div></section>
-      </div><div class="ez-under"><section>${h4('남은 계약','짧을수록 데려오기 쉬워요',tabBtn('timing','계약 시점 ›'))}${contracts(c)}</section>
+      </div><div class="ez-under"><section>${h4('남은 계약','짧을수록 데려오기 쉬워요',tabBtn('timing','자유계약 ›'))}${contracts(c)}</section>
         <section>${h4('세 가지 길',spot+' 자리를 채우는 다른 방법')}${paths(c)}</section>
         <section class="ez-news">${h4('지난번 이후')}<div class="ez-news4" data-ez-changes></div></section></div>`;
   }

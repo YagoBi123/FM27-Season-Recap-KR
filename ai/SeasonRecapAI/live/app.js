@@ -19857,7 +19857,7 @@
     need = dkNeeds(d); return Object.keys(need).length ? need : scFormNeed('4-2-3-1');
   }
   var SC_STAGES = [['watch', '관찰 중', '👀'], ['scout', '스카우팅 중', '🔎'], ['talk', '협상 중', '🤝'], ['done', '영입 완료', '✅'], ['drop', '포기', '✖️']];
-  var SC_CONDS = [['u19', '원석 (19세 이하)'], ['u21', '유망주 (21세 이하)'], ['prime', '전성기 (24~29세)'], ['veteran', '베테랑 (30세 이상)'], ['grow', '성장 여지 큼'], ['bargain', '가성비'], ['expiring', '계약 12개월 이하'], ['free', '사전 계약 가능 (6개월 이하)'], ['proven', '검증된 실전파']];
+  var SC_CONDS = [['u19', '원석 (19세 이하)'], ['u21', '유망주 (21세 이하)'], ['prime', '전성기 (24~29세)'], ['veteran', '베테랑 (30세 이상)'], ['grow', '성장 여지 큼'], ['bargain', '가성비'], ['expiring', '계약 12개월 이하'], ['free', '지금 사전 계약 가능'], ['proven', '검증된 실전파']];
   var SC_ATTR_MORE = { TendencyToPunch: '펀칭 성향', Eccentricity: '기행', PenaltyTaking: '페널티킥' };
   function scAttrKo(n) { return ATTR_KO[n] || SC_ATTR_MORE[n] || n; }
   function scKey(d) { return careerKey(d, 'scout'); }
@@ -19935,7 +19935,7 @@
     var A = loadJson(k, null), rows = null, meta = null;
     if (A && A.p && A.p.length) {
       var age = A.date && d.gameDate ? lfDays(A.date, d.gameDate) : null;
-      meta = { at: A.at, st: A.st || 0, date: A.date, n: A.n || 0, seen: A.seen || 0, kept: A.p.length, done: !!A.done, age, att: A.ak ? A.p.filter(r => r && r[20]).length : 0, sl: A.p.filter(r => r && r[21]).length };
+      meta = { at: A.at, st: A.st || 0, date: A.date, scope: A.scope || '', ln: A.ln || null, n: A.n || 0, seen: A.seen || 0, kept: A.p.length, done: !!A.done, age, att: A.ak ? A.p.filter(r => r && r[20]).length : 0, sl: A.p.filter(r => r && r[21]).length };
       if (age == null || age >= 0 && age <= 120) rows = A.p.map(function (r) { return { id: r[0], name: r[1], age: r[2], pos: r[3], club: r[4], clubId: r[5], nation: r[6], apps: A.v === 1 && r[7] === 0 ? null : r[7], starts: r[8], goals: r[9], assists: r[10], rating: r[11], minutes: A.v === 1 && r[12] === 0 ? null : r[12], clubPlayed: r[23], contract: r[13], valueMin: r[14], valueMax: r[15], inj: r[16] ? true : null, lvl: r[17], lg: r[18], wage: r[19], attrs: scWorldA(r[20], A.ak), arng: scWorldR(r[20], A.ak), sl: r[21] ? true : null, st: scWorldS(r[22]), world: true }; });
     }
     state.scWorld = { k: k, on: d.gameDate, rows: rows, meta: meta };
@@ -20141,7 +20141,7 @@
     if (pl.months != null && pl.months <= 12) {
       if (pl.old) flags.push(['contract', '계약 다시 확인', '예전에 본 계약이에요.']);
       else if (scFree(pl) || pl.months < 0) flags.push(['contract', scContract(pl), 'FM에서 현재 계약을 확인하세요.']);
-      else if (pl.months <= 6) flags.push(['contract', '사전 계약', '계약이 ' + scContract(pl) + ' 남았어요.']);
+      else if (scPreNow(d, pl)) flags.push(['contract', '사전 계약', '계약이 ' + scContract(pl) + ' 남았어요.']);
       else flags.push(['contract', '계약 ' + scContract(pl), '싸게 데려올 기회예요.']);
     }
     if (pl.age && pl.age <= 21 && grow >= 75) flags.push(['kid', '유망주', pl.age + '세, 성장 여지가 커요']);
@@ -20383,13 +20383,44 @@
   }
   // reach-v1 (#380, jacob 12-31 "다 만들어바"): would he come to a club like ours? An ESTIMATE from numbers FM shows and we already read:
   // his value against the fee budget and against our dearest player, his wage against our top wage and the wage room, and (🌍 rows only)
-  // his league against ours. ok 올 만함 · hard 어려움 · dream 꿈. A free agent or a contract inside 6 months costs no fee and moves one
+  // his league against ours. ok 올 만함 · hard 어려움 · dream 꿈. A free agent or a man free to sign a pre-contract (scPre) costs no fee and moves one
   // step up. Nothing new is read from FM; FM's own "interested" text is not read (PC probe later).
+  // bosman-v1 (jacob 12-31): when can we talk to a man whose contract runs out? One rule for every scouting screen.
+  // Without a club: at once. A club abroad: the last six months. Our own country: the last six months too, except between two clubs
+  // in England, where it is the last month (and a man under 24 may cost compensation). Dates come from FM's contract day. Real-life
+  // rule (FA) plus what players report about FM; not confirmed in FM27 itself, so the screens say 추정 / FM에서 확인.
+  function scEngland(d) { return /잉글랜드|england/i.test(leagueNation(d)); }
+  var SC_ENG_DIV = /^(?:the |efl |sky ?bet |english |vanarama |enterprise |잉글랜드 ?|잉글리시 ?|스카이벳 ?)*(?:premier (?:league|division)|championship|league (?:one|two)|national league(?: (?:north|south))?|프리미어 ?(?:리그|디비전)|챔피언십|리그 ?(?:원|투)|내셔널 ?리그.*)$/i;
+  // true = his club plays in our country, false = abroad, null = not known. Asked only for England, the one country where it changes the day.
+  function scHome(d, pl) {
+    var r = pl.raw || {}, div = String(r.division || '').trim(), lg = String(pl.lg || r.lg || '').trim(), own = String(d.division || '').trim();
+    if ((own && (div === own || lg === own))) return true;
+    if (lg) { var m = scWorldMeta(d), ln = m && m.ln && m.ln[lg]; if (ln) return /잉글랜드|england/i.test(ln); if (m && m.scope === 'nation' && !div) return true; }
+    var t = div || lg; if (t) return SC_ENG_DIV.test(t);
+    var c = String(r.club || '').trim(); if (c && (d.table || []).some(function (x) { return x && x.team === c; })) return true;
+    return null;
+  }
+  function scDayUtc(iso) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; }
+  function scMonBack(t, n) { var x = new Date(t), d0 = x.getUTCDate(), y = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() - n, 1)), last = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() + 1, 0)).getUTCDate(); return Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), Math.min(d0, last)); }
+  // k: free 소속 팀 없음 · pre 지금 합의 가능 · soon 해외, 아직 · dom 잉글랜드 안, 아직 · unk 나라 모름. open/join = ms (UTC day), dd = days until open
+  function scPre(d, pl) {
+    if (!d || !pl) return null;
+    if (scFree(pl)) return { k: 'free', dd: 0 };
+    var now = scDayUtc(d.gameDate), end = scDayUtc(pl.raw && pl.raw.contract); if (now == null || end == null || end < now) return null;
+    var DAY = 864e5, join = end + DAY, eng = scEngland(d), home = eng ? scHome(d, pl) : null, open = scMonBack(join, home === true ? 1 : 6), dd = Math.round((open - now) / DAY);
+    var o = { home: home, eng: eng, open: open, join: join, dd: dd, left: Math.round((join - now) / DAY) };
+    // his age on the last day is not known (FM gives the age only): the age now plus the whole years left
+    o.comp = home === true && pl.age > 0 && pl.age + Math.floor(o.left / 365) < 24;
+    if (eng && home === null) { o.home1 = scMonBack(join, 1); o.k = 'unk'; if (o.home1 <= now) o.k = 'pre'; }
+    else o.k = dd <= 0 ? 'pre' : home === true ? 'dom' : 'soon';
+    return o;
+  }
+  function scPreNow(d, pl) { var p = scPre(d, pl); return !!p && p.k === 'pre'; }
   function scReachOn() { try { return localStorage.getItem('yagobi.sc.reach') !== '0'; } catch (e) { return true; } }
   function scReach(d, pl) {
     if (!pl || pl.mine) return null;
     var M = scModel(d), C = M.reachC || (M.reachC = {}); if (C[pl.key]) return C[pl.key];
-    var why = [], lv = 0, seen = 0, free = scFree(pl), soon = !free && pl.months != null && pl.months >= 0 && pl.months <= 6, b = scBudget(d);
+    var why = [], lv = 0, seen = 0, free = scFree(pl), soon = !free && scPreNow(d, pl), b = scBudget(d);   // bosman-v1
     var hit = function (n, t) { seen++; if (n > 0) { why.push(t); if (n > lv) lv = n; } };
     var times = function (r) { return r >= 10 ? '10배 이상' : (Math.round(r * 10) / 10) + '배'; };
     if (M.reachTop === undefined) { var vs = M.mine.map(function (x) { return x.value; }).filter(function (v) { return v > 0; }); M.reachTop = vs.length >= 6 ? Math.max.apply(null, vs) : null; }
@@ -20503,8 +20534,8 @@
     if (ch) scSave(d, S);
     state.scS = S; return S;
   }
-  var SC_TABS = [['today', '오늘 할 일', ['today']], ['rank', '자리별 추천', ['rank']], ['find', '찾기', ['kw', 'rec', 'sim', 'world']], ['pool', '후보 명단', ['pool', 'evidence', 'follow']], ['board', '영입 보드', ['board', 'cmp', 'blind', 'timing']]];
-  var SC_SUB = { pool: '전체 목록', evidence: '영입 분석실', kw: '🔑 조건으로 찾기', sim: '🧬 닮은 선수', follow: '★ 팔로우', rec: '🧑‍💼 비서에게 말로', world: '🌍 전체 선수 훑기', board: '📋 자리별 1·2·3순위', cmp: '⚖️ 선수 비교', blind: '🙈 이름 가리고 비교', timing: '⏳ 영입 타이밍' };
+  var SC_TABS = [['today', '오늘 할 일', ['today']], ['rank', '자리별 추천', ['rank']], ['find', '찾기', ['kw', 'rec', 'sim', 'world']], ['pool', '후보 명단', ['pool', 'evidence', 'follow']], ['board', '영입 보드', ['board', 'cmp', 'blind']], ['free', '자유계약', ['timing']]];
+  var SC_SUB = { pool: '전체 목록', evidence: '영입 분석실', kw: '🔑 조건으로 찾기', sim: '🧬 닮은 선수', follow: '★ 팔로우', rec: '🧑‍💼 비서에게 말로', world: '🌍 전체 선수 훑기', board: '📋 자리별 1·2·3순위', cmp: '⚖️ 선수 비교', blind: '🙈 이름 가리고 비교', timing: '🆓 자유계약' };
   var scPtr = { on: false, t: 0 }, scAct = 0;
   function scHoldNow() { return scPtr.on && Date.now() - scAct > 400 && Date.now() - scPtr.t < 8000; }
   document.addEventListener('pointermove', function (e) { var on = !!(e.target && e.target.closest && e.target.closest('#view-scout [data-scp]')); if (on && !scPtr.on) scPtr.t = Date.now(); scPtr.on = on; }, { passive: true });
@@ -20600,7 +20631,7 @@
     else if (tab === 'follow') html += modPiece('follow', 'tab', [d, M]); // ★ 팔로우 (mod-follow.js)
     else if (tab === 'pool') { var WF = scWorldF(d); html += modPiece('pool', 'poolTab', [d, WF ? Object.assign({}, M, { list: M.list.filter(function (x) { return !scWorldOut(x, WF); }) }) : M]); }
     else if (tab === 'blind') html += scBlindHtml(d, M, S) || '<div class="card"><p class="empty">영입 보드에 아직 안 데려온 후보가 2명 이상 있으면, 이름·나이·소속·주급을 가리고 기록만으로 비교해 볼 수 있어요.</p><button type="button" class="ghost" data-sctab="board">📋 영입 보드로</button></div>';
-    else if (tab === 'timing') html += modPiece('scoutx', 'timing', [d, M, slots, 'now']);
+    else if (tab === 'timing') html += modPiece('freeag', 'page', [d, M, slots]);   // freeag-v1 자유계약 · 보스만
     else if (!M.list.length && tab !== 'board' && tab !== 'cmp') html += pages.empty(d, slots);
     else if (tab === 'rank') { html += pages.rank(d, M, S, slots, sel, purpose, cache);
       if (v6On() && sel) { try { var RK = (cache[sel.k] = cache[sel.k] || scRank(d, sel, purpose)), byK31 = {}; M.all.forEach(function (x) { byK31[x.key] = x; });   // desk10-v1 ㉛ 추천 복기: lock today's list, read it again later
@@ -32195,7 +32226,7 @@
     ftPlace: function (d, m, mh, us, ts) { try { return mcLeagueMatch(d, m) ? flPlace(d, m, mh, us, ts) : null; } catch (e) { return null; } }, daysBetween,   // ft-rep-v1 (mod-halftime 경기 끝 리포트)
     xiGive: function (men) { var d = state.data; if (!d || !d.gameDate) return; XN.gave = Date.now(); XN.key = xiKey(d); XN.sig = ''; XN.j = { ok: true, at: String(d.gameDate).slice(0, 10), men: men }; XN.d = null; },   // office-v1: the eleven 감독실 just read on FM's team selection
     shapeName: shapeOfPos,   // shape-one-v1 (PC 12-23 웨스트햄: 4-1-2-2-1 at half-time and in the paper, 4-3-3 in the match centre): one name per shape, FM's way
-    liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, restRank, mcStore, mcSeason: mcThisSeason, mcFlow, mcMinute, spoilSc, flPlace, liveProj, mcLeagueMatch, mcConfirmedFT, coachNextGame, mcHalf, mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return !state.pmHeld && pmHome(); }, preLeague, seasonGames, perfAll, state, scModel, scPreDue, scMk, scWorldRows, scWorldMeta, labOn, lfDays, scStore, scTick, scSlots, scRank, scShownOrder, scReach, scReachOn, scDream, scReachTag, scTop5, scPerf, scWorldF, scWorldFSet, scAttrT, scEstM, scBlocked, scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName, scBest, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick, needLine, urgList, urgCount, nspSummer, scGradeText, scPosEn, wrWindow: function (d) { return wrWindow(d); }, pendOutSet, leaveSet, unregSet, compSet, regInfo, scFormNeed, scAutoNeed, dkPos, SC_FORM_LIST, scFace, scVerdict, scGrade, scGradeHtml, scGradeVs, SC_STAGES, SC_GKO, windowLive, parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scWageCost: function (w) { return scWageCost(w, moneyRate(state.data)); }, scOpen, tenureOf, tenBadge, moraleLevel, lastName, chronSeasons, chHeadline, albumKey, museumKey, lfSeasonOf, compPic, scEval, scTrait, scTraitsOf, SC_TRAITS, SC_POSN, SC_CONDS, scSub, scMoneyText, scContract, num, scBestRole, scRoleFit, SC_W, SC_ROLES, scSave, scMove, SC_SRC, scSrcOn, scSrcBadges, scTip, scId, scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod, loadDecide, modPiece, vizPlan, diag: modDiag, previewCard, v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
+    liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, restRank, mcStore, mcSeason: mcThisSeason, mcFlow, mcMinute, spoilSc, flPlace, liveProj, mcLeagueMatch, mcConfirmedFT, coachNextGame, mcHalf, mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return !state.pmHeld && pmHome(); }, preLeague, seasonGames, perfAll, state, scModel, scPreDue, scMk, scWorldRows, scWorldMeta, labOn, lfDays, scStore, scTick, scSlots, scRank, scShownOrder, scReach, scReachOn, scPre, scPreNow, scEngland, scWageText, scDream, scReachTag, scTop5, scPerf, scWorldF, scWorldFSet, scAttrT, scEstM, scBlocked, scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName, scBest, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick, needLine, urgList, urgCount, nspSummer, scGradeText, scPosEn, wrWindow: function (d) { return wrWindow(d); }, pendOutSet, leaveSet, unregSet, compSet, regInfo, scFormNeed, scAutoNeed, dkPos, SC_FORM_LIST, scFace, scVerdict, scGrade, scGradeHtml, scGradeVs, SC_STAGES, SC_GKO, windowLive, parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scWageCost: function (w) { return scWageCost(w, moneyRate(state.data)); }, scOpen, tenureOf, tenBadge, moraleLevel, lastName, chronSeasons, chHeadline, albumKey, museumKey, lfSeasonOf, compPic, scEval, scTrait, scTraitsOf, SC_TRAITS, SC_POSN, SC_CONDS, scSub, scMoneyText, scContract, num, scBestRole, scRoleFit, SC_W, SC_ROLES, scSave, scMove, SC_SRC, scSrcOn, scSrcBadges, scTip, scId, scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod, loadDecide, modPiece, vizPlan, diag: modDiag, previewCard, v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   function slp(k,label) {
     return matchOnNow() ? '' : '<section class="card" data-slp="'+k+'"><button type="button" class="ghost" data-slp-open>'+label+' ▸</button></section>';
   }

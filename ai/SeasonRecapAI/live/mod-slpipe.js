@@ -477,7 +477,7 @@
     }).join('')+'</div>';
 
     return note('주전 중 30세 이상 또는 계약 12개월 이하를 살펴봐요. ‘대체 후보 없음’은 다른 팀에서 대체할 선수를 아직 찾지 못한 자리예요. 내부 후보는 자리별 대안이라 중복될 수 있어요.')+rows+
-      `<div class="slp-line">${tab('sim','닮은 선수')}${tab('timing','영입 타이밍')}${tab('board','보드 우선순위')}</div>`;
+      `<div class="slp-line">${tab('sim','닮은 선수')}${tab('timing','자유계약')}${tab('board','보드 우선순위')}</div>`;
   }
   function decisionView(c,k){
     const b=c.store.board[ui.id],x=c.by.get(ui.id);
