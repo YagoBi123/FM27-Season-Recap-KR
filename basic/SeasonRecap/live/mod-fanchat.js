@@ -78,7 +78,9 @@
     n = String(n || '').trim(); if (!n) return '';
     var w = n.split(/\s+/), drop = /^(FC|AFC|CF|SC|시티|유나이티드|타운|로버스|애슬레틱|원더러스|앨비언|호트스퍼|카운티|아가일|빌라|노스엔드|웬즈데이)$/;
     if (w.length > 1 && drop.test(w[w.length - 1])) w.pop();
-    var s = w.join(' '); return s.length > 6 ? w[0] : s;
+    var s = w.join(' ');
+    if (/^맨체스터 [유시]/.test(n)) return /^맨체스터 유/.test(n) ? '맨유' : '맨시티';   // derby-name-v1: both were 맨체스터 on the 다음 골 buttons
+    return s.length > 6 ? w[0].length < 3 && w[1] ? w[0] + ' ' + w[1] : w[0] : s;
   }
   function last(n) { return Y.lastName ? Y.lastName(n) : String(n || '').split(' ').pop(); }
   function hue(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
