@@ -11,12 +11,14 @@
     try {
       var saved = localStorage.getItem(installKey7);
       if (saved == null) {
-        // Only once. Older installs, including install7=new, keep their play default.
-        if (clean && !localStorage.getItem('yagobi.fanchat')) localStorage.setItem('yagobi.fanchat','{"play":false}');
         localStorage.setItem(installKey7, clean ? 'new' : 'old');
         saved = localStorage.getItem(installKey7);
+        // Only once. Older installs, including install7=new, keep their play default.
+        const k='yagobi.fanchat';
+        if(saved==='new'&&!localStorage.getItem(k))localStorage.setItem(k,'{"play":false}');
       }
       if (saved === 'new') { install7 = saved; quiet7(); }
+      else if(probe7?.ask)localStorage.setItem('yagobi.ovpre.ask','1');
     } catch (_) {}
     probe7 = null;
   }
@@ -5855,7 +5857,9 @@
   }
   // welcome-v1 (jacob 12-05 "아무것도 모르는 사람 기준"): a brand-new install (no patch notes ever seen, almost no saved keys)
   // gets a three-tile welcome band on the dashboard instead of a patch-notes popup about versions it never had.
-  try { if (!localStorage.getItem('yagobi.welcome') && !localStorage.getItem('yagobi.notes.seen') && !localStorage.getItem('yagobi.whatsnew') && Object.keys(localStorage).filter(function (k) { return k !== installKey7 && k.indexOf('yagobi.') === 0; }).length < 12) { localStorage.setItem('yagobi.welcome', 'show'); localStorage.setItem('yagobi.ovpre.ask', '1'); } } catch (e) { }
+  try { if (!localStorage.getItem('yagobi.welcome') && !localStorage.getItem('yagobi.notes.seen') && !localStorage.getItem('yagobi.whatsnew') && Object.keys(localStorage).filter(function (k) { return k !== installKey7 && k.indexOf('yagobi.') === 0; }).length < 12) { localStorage.setItem('yagobi.welcome', 'show');
+    // Wait for the existing two-store check. Leave pending choices alone.
+    if(probe7)probe7.ask=true;else localStorage.setItem('yagobi.ovpre.ask','1'); } } catch (e) { }
   function welcomeOn() { try { return localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) { return false; } }
   // Waits until no other popup is on screen. Automated browser tests skip it so it cannot cover what they click.
   // back-v1: when this career was last played (a new game day, or 야고비 opened), and the 지난 이야기 card after three real days.
