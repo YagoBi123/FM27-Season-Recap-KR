@@ -95,28 +95,33 @@
   // ── 진행 템포 ────────────────────────────────────────────
   var TEMPO = {
     fast: { name: '빠른', icon: '⏩', note: '경기 뒤엔 3줄 띠만. 나머지는 메뉴 점으로', off: ['match', 'ach', 'walk', 'lab', 'paper', 'bigmatch', 'challenge', 'program'] },
-    normal: { name: '보통', icon: '▶️', note: '결과 팝업 · 카드 팩 · 업적 카드까지', off: ['walk', 'lab'] },
+    normal: { name: '보통', icon: '▶️', note: '결과 팝업 · 카드 팩 · 업적 카드까지', get off(){return Y.fresh7?.()?['walk','lab','paper']:['walk','lab']} },
     deep: { name: '몰입', icon: '🎬', note: '팝업 · 연출 · 신문 · 데이터 카드 전부', off: [] }
   };
-  var POPK = ['match', 'ach', 'pack', 'walk', 'window', 'rewind', 'review', 'trophy', 'challenge', 'bigmatch', 'lab', 'paper', 'program'];
+  const POPK='match ach pack walk window rewind review trophy challenge bigmatch lab paper program'.split(' ');
   function tempo() { try { return localStorage.getItem('yagobi.tempo') || ''; } catch (e) { return ''; } }
   function setPop(k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } }
   function setTempo(t, quiet) {
     var T = TEMPO[t]; if (!T) return;
     try { localStorage.setItem('yagobi.tempo', t); } catch (e) { }
-    POPK.forEach(function (k) { setPop(k, T.off.indexOf(k) < 0); });
+    const off=T.off; for(const k of POPK)setPop(k,!off.includes(k));
     if (!quiet && Y.toast) Y.toast(T.icon, '진행 템포: ' + T.name, T.note, false);
     paint();
   }
   // the pop-up switches were changed by hand in 설정 → the tempo shows "직접"
-  function tempoNow() { var t = tempo(); if (!TEMPO[t]) return ''; var T = TEMPO[t], ok = POPK.every(function (k) { var on = Y.popOn ? Y.popOn(k) : true; return on === (T.off.indexOf(k) < 0); }); return ok ? t : 'own'; }
+  function tempoNow() {
+    const t=tempo(), off=TEMPO[t]?.off;
+    return !off?'':POPK.every(k=>(Y.popOn?.(k)??true)===!off.includes(k))?t:'own';
+  }
   // 빅매치 뒤엔 몰입: on a derby · final · title match day the fast tempo lets the pop-ups through, and comes back after
   function bigDay(d, s) {
     if (tempo() !== 'fast' || s.noBig) return;
-    var nx = (d.next || [])[0], bm = null; try { bm = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { }
-    var today = String(d.gameDate || ''), on = !!(bm && nx && nx.date === today);
-    if (on && !s.bigOn) { s.bigOn = today; POPK.forEach(function (k) { setPop(k, true); }); save(d, s); }
-    else if (!on && s.bigOn && s.bigOn !== today) { s.bigOn = ''; POPK.forEach(function (k) { setPop(k, TEMPO.fast.off.indexOf(k) < 0); }); save(d, s); }
+    let bm; try { bm=Y.bigMatchOf?.(d); } catch (_) {}
+    const today=String(d.gameDate||''), on=!!bm && d.next?.[0]?.date===today;
+    if (on ? s.bigOn : (!s.bigOn || s.bigOn===today)) return;
+    s.bigOn=on?today:'';
+    for (const k of POPK) if (k!=='paper'||!Y.fresh7?.()) setPop(k,on||!TEMPO.fast.off.includes(k));
+    save(d,s);
   }
 
   // ── 새 소식 점 (a dot on the menu item until it is looked at) ──
