@@ -70,8 +70,11 @@
     for (const t of S.cups || []) if(t?.name && t.winner) trophies.add(name(t.name));
     if(done && pos===1 && S.division) trophies.add(name(S.division));
     const results=games.length ? games.map(result) : rounds.map(q=>q.res).filter(Boolean);
+    // The last page stands under the league place, so its record is the league's alone.
+    const own=[st.won,st.drawn,st.lost].map(nat), lr=league.map(result);
+    const wdl=own.every(n=>n!=null) ? own : [...'WDL'].map(w=>lr.filter(q=>q===w).length);
     return {club,season:String(S.season),color:/^#[0-9a-f]{6}$/i.test(S.color)?S.color:'#325c74',
-      games,ranks,rounds,results,scope:games.length?'기록된 공식전':'리그',pos,done,trophies:[...trophies],
+      games,ranks,rounds,results,scope:games.length?'기록된 공식전':'리그',leagueWdl:wdl,pos,done,trophies:[...trophies],
       division:name(S.division),teams:Math.max(nat(S.chart?.teams)||nat(st.size)||2,...ranks.map(q=>q.pos)),
       incomplete:played!=null && played!==league.length, squad:S.squad || []};
   }
@@ -303,8 +306,8 @@
           center('트로피 '+M.trophies.length+'개',812,64);
           center(M.trophies.slice(0,3).join('   ·   ')+(M.trophies.length>3?' 외 '+(M.trophies.length-3)+'개':''),914,49);
         } else {
-          const h=M.results;
-          center(h.length?['승','무','패'].map((v,i)=>h.filter(r=>r==='WDL'[i]).length+v).join('   '):'시즌 결산',836,62);
+          const n=M.pos?M.leagueWdl:[...'WDL'].map(w=>M.results.filter(r=>r===w).length);
+          center(n.some(Boolean)?(M.pos?'리그 ':'')+['승','무','패'].map((v,i)=>n[i]+v).join('   '):'시즌 결산',836,62);
         }
       }
     }

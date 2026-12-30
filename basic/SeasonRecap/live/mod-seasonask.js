@@ -148,11 +148,11 @@
   const CSS = `
 body.da-open.aq-any,body.aq-any :is(.ss-nav,.ss-end).ss-now{--y-bg:var(--bg,#181714);--y-ink:var(--ink,#f1efe6);--y-sub:var(--muted,#c7bfb2);--y-card:var(--panel,#23201c);--y-ln:var(--line,#423b31);--y-tint:var(--soft,#342e21);--y-ac:var(--acc,#efb947);--y-link:var(--ink,#f1efe6);--y-on:var(--bg,#211e16);--y-rad:7px}
 #view-review .aq-review{
- --aq-bg:#181714;--aq-box:#22201b;--aq-ink:#f2efe6;--aq-dim:#c9c3b4;--aq-gold:#efbb4e;--aq-ln:#403b32;--aq-pad:clamp(19px,1.5vw,30px);
+ --aq-bg:var(--y-card,#181714);--aq-box:var(--y-tint,#22201b);--aq-ink:var(--y-ink,#f2efe6);--aq-dim:var(--y-sub,#c9c3b4);--aq-gold:var(--y-link,#efbb4e);--aq-ln:var(--y-ln,#403b32);--aq-pad:clamp(19px,1.5vw,30px);
  color:var(--aq-ink);background:var(--aq-bg);border-radius:14px;box-sizing:border-box;max-width:1340px;margin:14px auto 24px;padding:clamp(20px,2.2vw,42px);
  font:500 clamp(16px,.94vw,19px)/1.5 YgLatin,"Pretendard Variable","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
 html:is([data-theme=light],[data-uiskin=claude-white],[data-uiskin=claude-note]) #view-review .aq-review,#view-review .aq-review.aq-light{
- --aq-bg:#f7f6f2;--aq-box:#fff;--aq-ink:#252119;--aq-dim:#635a4c;--aq-gold:#90600b;--aq-ln:#ddd8ce}
+ --aq-bg:var(--y-card,#f7f6f2);--aq-box:var(--y-tint,#fff);--aq-ink:var(--y-ink,#252119);--aq-dim:var(--y-sub,#635a4c);--aq-gold:var(--y-link,#90600b);--aq-ln:var(--y-ln,#ddd8ce)}
 #view-review .aq-review *{box-sizing:border-box;min-width:0}
 #view-review .aq-review :is(h1,h2,h3,p){margin:0;padding:0;line-height:1.4;font-size:inherit;color:inherit;border:0;white-space:normal;overflow-wrap:anywhere}
 #view-review .aq-review h1{font-size:2.3em;line-height:1.22;letter-spacing:-.055em;font-weight:850}

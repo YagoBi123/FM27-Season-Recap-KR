@@ -402,13 +402,21 @@ namespace SeasonReview
                 // was turned around or the order of the shirts changed in the replay.
                 private static bool Repeat(in Scene s, in Scene old)
                 {
-                    if (s.Side != old.Side || s.H != old.H || s.A != old.A || Math.Abs(s.Sec - old.Sec) > 6) return false;
+                    if (s.Side != old.Side) return false;
+                    int late = Math.Abs(s.Sec - old.Sec);
+                    // The score rises between a goal and its replay, so another score alone
+                    // does not make it another scene. After our goal the others kick off:
+                    // what the same side "attacks" with in the next half minute is the replay.
+                    int mine = s.Side == 'h' ? s.H - old.H : s.A - old.A, theirs = s.Side == 'h' ? s.A - old.A : s.H - old.H;
+                    if (theirs != 0 || mine < 0 || mine > 1 || late > 30) return false;
+                    if (mine == 1) return true;
+                    if (late > 6) return false;
                     string f = s.Frame, p = old.Frame;
                     bool flip = s.Right != old.Right;
                     double Delta(int i, int j) =>
                         Sq(X(f, i) - (flip ? Length - X(p, j) : X(p, j))) +
                         Sq(Y(f, i + 2) - (flip ? Width - Y(p, j + 2) : Y(p, j + 2)));
-                    if (Delta(0, 0) > 9) return false;
+                    if (Delta(0, 0) > 36) return false; // the replay is sampled at other moments: a fast ball moves 5 m between two pictures
                     int same = 0;
                     for (int i = 4; i + 7 <= f.Length; i += 7)
                         for (int j = 4; j + 7 <= p.Length; j += 7)
