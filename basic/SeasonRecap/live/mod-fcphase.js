@@ -475,7 +475,7 @@
     if (sit === 'boss' && A.boss) return MOMENT[A.boss];
     return MOMENT[sit];
   }
-  function sideOf(C) { var s = C.snap || {}, g = (s.us || 0) - (s.ts || 0); return g > 0 ? 'W' : g < 0 ? 'L' : 'D'; }
+  function sideOf(C) { const s=C.snap||{},g=C.prev?.bf?.gap??(s.us||0)-(s.ts||0); return g > 0 ? 'W' : g < 0 ? 'L' : 'D'; }
   function pool(per, sit, C) {
     if (!C) return null;
     var A = C.prev && C.prev.m2;

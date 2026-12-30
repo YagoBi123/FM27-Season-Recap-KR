@@ -39,7 +39,7 @@
     const gd = day(d.gameDate || (d.lastMatch?.done ? d.lastMatch.date : ''));
     const m = d.lastMatch || {}, head = Y.state?.mcS?.list;
     const moves = a => list(a).map(p => [p?.id,p?.date,p?.club,p?.player || p?.name,p?.loan]);
-    const sig = JSON.stringify([d.career,d.club,d.season,d.division,!!d._rvArchived,
+    const sig = JSON.stringify([d.career,d.club,d.season,d.clubJoined,d.division,!!d._rvArchived,
       m.date,m.done,m.hs,m.as,head?.length,head?.[0]?.id,
       list(d.recent).map(g => [g?.date,g?.opp,g?.gf,g?.ga,g?.league]),
       moves(d.market?.departures),moves(d.market?.arrivals),moves(d.gone),list(d.youth?.players).map(p => [p?.id,p?.name,p?.firstTeam]),list(d.table).map(p => [p?.team,p?.pos])]);
@@ -54,7 +54,10 @@
     const all = rows.filter(g => g.date && g.date <= gd);
     const years = [...new Set([d.season, ...all.map(g => g.season)].filter(Boolean))].sort().reverse();
     const signings = list(load(d,'signings').list).filter(t => t && t.club === d.club && t.n && valid(day(t.date)));
-    const manual = list(load(d,'tactic').chg).filter(t => t && valid(day(t.d)) && (!t.club || t.club === d.club));
+    // Older manual marks have no club. A change on the day the manager
+    // switched clubs needs an explicit owner (as in the tactic card).
+    const manual = list(load(d,'tactic').chg).filter(t => t && valid(day(t.d)) &&
+      (t.club ? t.club === d.club : !d.clubJoined || day(t.d) > day(d.clubJoined)));
     const gone = [...list(d.gone), ...Object.values(load(d,'legend.' + d.club).g || {})];
     const next = [...list(head), ...signings, ...manual, ...gone, ...list(d.market?.departures), ...list(d.market?.arrivals)]
       .map(t => day(t?.date || t?.d)).filter(t => t > gd).sort()[0] || '9999-12-31';
@@ -133,7 +136,7 @@
     }
     for (const t of B.manual) {
       const date = day(t.d);
-      if (!sameSeason(date)) continue;
+      if (!sameSeason(date) || t.season && t.season !== season) continue;
       const label = [t.w,t.to].filter(Boolean).join(' · ') || t.txt || t.name;
       add({kind:'tactic',date,title:label ? '전술 변경 · ' + label : '직접 표시한 전술 변경'});
     }

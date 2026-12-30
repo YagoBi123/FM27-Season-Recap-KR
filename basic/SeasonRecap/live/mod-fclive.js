@@ -70,8 +70,8 @@
     l1W: ['01차전 잡았다|0이제 반 왔다|12차전까지 떨리겠네', '01차전 {sc}|0이거 들고 2차전 간다|1좋다', '0웃으면서 2차전 기다린다|1며칠을 어떻게 기다려'],
     l1D: ['01차전은 비겼네|0결판은 2차전이다', '0똑같이 2차전 가는 거네|1벌써 떨린다'],
     l1L: ['01차전일 뿐이야|0아직 한 번 남았다|1맞아 2차전 있다', '01차전 {sc}|02차전에 뒤집으면 전설이다|1믿는다'],
-    agU: ['0합계로 뒤집었다!!|1{agg} 맞지?|0맞아 우리가 앞이야', '0잠깐 계산 좀|0합계 {agg}|0우리가 앞이다!!'], agE: ['0합계 {agg}|0똑같아졌다!!|1심장 터진다', '01차전 진 거 다 갚았다|1이제부터 시작'],
-    agD: ['0합계로 밀리네|0{agg}|1한 골이면 된다', '01차전 거 다 없어졌다 ㅠㅠ|1다시 넣으면 돼'],
+    agU: ['0합계로 뒤집었다!!|1{agg} 맞지?|0맞아 우리가 앞이야', '0잠깐 계산 좀|0합계 {agg}|0우리가 앞이다!!'], agE: ['0합계 {agg}|0똑같아졌다!!|1심장 터진다', '0합계로 동점이야|1이제부터 시작'],
+    agD: ['0합계로 밀리네|0{agg}|1한 골이면 된다', '0합계로 한 골 뒤야|1다시 넣으면 돼'],
     l2W: ['0합계 {agg}|0올라갔다!!!|1두 경기 고생했다', '0두 경기 다 봤다|0내가 다 뛴 기분|1ㅋㅋㅋ 올라갔다', '01차전부터 길었다|0드디어 올라간다'], l2W0: ['0오늘은 졌는데|0올라간다 ㅋㅋㅋ|1합계가 {agg}', '0지고도 웃는 날이 있네|1{agg} 올라갔잖아'],
     l2L: ['0합계 {agg}|0여기까지네|1고생했다 다들', '0두 경기 다 봤는데|0아쉽다 진짜|1다음에 또 오자'], l2L0: ['0오늘은 이겼는데|0합계가...|1그래도 끝까지 잘했다', '0이기고도 우는 날이네|1{agg} 아깝다'],
     // a final and a title
@@ -168,7 +168,7 @@
   function lm(C) { var m = (data().liveMatch || {}).match || {}; return m.home && C.id === [m.date, m.home, m.away].join('|') ? m : null; }
   // the first of two legs: FM's own list already has the second game (same cup, same club, other ground, soon)
   function firstLeg(C) { var m = lm(C), s = C.snap || {}; if (!m) return false; if (/1\s*차전|(?:1st|first) leg/i.test(String(m.stage || ''))) return true; var o = clean(s.mh ? m.away : m.home), d = data(); return (d.next || []).some(function (g) { if (!g || !g.leg2 || clean(g.opp) !== o || g.comp && m.comp && g.comp !== m.comp) return false; var n = gdays(m.date, g.date); return n > 0 && n <= 40; }); }
-  function isFinal(C) { var B = C.prev && C.prev.bf, F = facts(C); return !!(B && B.cup === 'final' || F && F.fin); }
+  function isFinal(C) { const B=C.prev?.bf; return !B?.first&&!B?.two&&(B?.cup==='final'||facts(C)?.fin); }
 
   // the chat's own clock, about once a second while the match runs
   function tick(C, A, goalA) {
@@ -178,7 +178,7 @@
     if (D.us == null) { D.us = s.us; D.ts = s.ts; } if (s.us < D.us) { D.us = s.us; if (D.g && D.g.o) D.g = null; } if (s.ts < D.ts) { D.ts = s.ts; if (D.g && !D.g.o) D.g = null; }   // a goal in doubt: nothing more is said of it
     if (s.us > D.us) { D.us = s.us; D.g = { o: 1, n: s.us, at: now }; } else if (s.ts > D.ts) { D.ts = s.ts; D.g = { o: 0, n: s.ts, at: now }; }
     if (D.g) { var a = now - D.g.at; if (a > 45000) D.g = null; else if (a > 9000 && (!D.g.o || s.scorerOK || a > 20000)) { var G = D.g, ga = goalA((G.o ? 'us' : 'them') + G.n); D.g = null; if (ga && goalFact(C, ga, D, !!G.o)) D.at = now + 60000; } return; }
-    if (ph === 'et') { if (!k.et0) { k.et0 = 1; if (min <= 97) { talk(C, A, 'et0', {}, 1500); D.at = now + 45000; return; } } if (!k.et2 && min >= 105 && min < 113 && !s.paused) { k.et2 = 1; talk(C, A, 'et2', {}, 1200); D.at = now + 45000; return; } if (!k.etP && min >= 114 && (facts(C) || {}).l1 == null && g === 0) { k.etP = 1; talk(C, A, 'etP', {}, 600); return; } }
+    if (ph === 'et') { if (!k.et0) { k.et0 = 1; if (min <= 97) { talk(C, A, 'et0', {}, 1500); D.at = now + 45000; return; } } if (!k.et2 && min >= 105 && min < 113 && !s.paused) { k.et2 = 1; talk(C, A, 'et2', {}, 1200); D.at = now + 45000; return; } if (!k.etP && min >= 114 && (C.prev?.bf?.gap ?? g) === 0) { k.etP = 1; talk(C, A, 'etP', {}, 600); return; } }
     if (isFinal(C)) { if (!k.fin && min >= 1 && min < 20) { k.fin = 1; talk(C, A, 'fin', {}, 9000); D.at = now + 60000; return; } if (!k.finL && g > 0 && min >= 82) { k.finL = 1; talk(C, A, 'finL', {}, 800); D.at = now + 45000; return; } }
     if (now < D.at || now < (C.bigTo || 0) || (C.q || []).filter(function (j) { return j.at <= now + 3000; }).length > 3) return;
     if (!k.l1 && min >= 2 && min < 25) { k.l1 = 1; if (firstLeg(C)) { talk(C, A, 'l1k', {}, 300); D.at = now + 70000; return; } }
@@ -187,7 +187,7 @@
   }
   // full time: two legs, a lost final, a debt paid, the biggest win of the season
   function end(C, A, kind) {
-    var D = day(C); if (D.k.end || C.so) return; D.k.end = 1; var s = C.snap || {}, F = facts(C) || {}, m = lm(C), V = { sc: s.us + '-' + s.ts, agg: F.agg || (F.l1 ? F.af + '-' + F.aa : '') }, d = data();
+    var D = day(C); if (D.k.end || C.so) return; D.k.end = 1; var s = C.snap || {}, F = facts(C) || {}, m = lm(C), V = { sc: s.us + '-' + s.ts, agg: F.agg }, d = data();
     if (F.l1 && F.gap) return talk(C, A, F.gap > 0 ? (kind === 'ftL' ? 'l2W0' : 'l2W') : kind === 'ftW' ? 'l2L0' : 'l2L', V, 9000);
     if (!F.l1 && firstLeg(C)) return talk(C, A, kind === 'ftW' ? 'l1W' : kind === 'ftL' ? 'l1L' : 'l1D', V, 9000);
     if (kind === 'ftL' && isFinal(C)) return talk(C, A, 'ttlL', {}, 9000);

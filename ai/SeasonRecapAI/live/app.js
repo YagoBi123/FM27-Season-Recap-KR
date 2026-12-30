@@ -21027,11 +21027,18 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ftpos]'); if (!b) return; try { localStorage.setItem('yagobi.mc.ftrt', MC_FT.pos ? '1' : '0'); } catch (er) { }   /* mtc-pos-v1: 1 = 평점 순 */ try { if (state.data) renderGame(state.data); } catch (er) { } });
   // pso-ft-v1 (블랙번 8/7 요크 2-2 · 승부차기 5-6 패 ㉟: 경기 종료 카드 · 점수판 FT · 승리 확률 '무 100%' all said 2-2 무): one read of a
   function psoOf(d, m) { if (!m) return null; try {
-    d = d || state.data || {}; var mh = m.home === d.club, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0; if (us !== ts) return null;
-    var day = String(m.date || d.gameDate || '').slice(0, 10), op = mh ? m.away : m.home, g = (d.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day && (!r.opp || !op || r.opp === op); })[0];
-    var sc = String(m.mscore || ''), x = sc.match(/\(\s*(\d+)\s*[-:]\s*(\d+)\s*\)/), inc = (m.hInc || []).concat(m.aInc || []), so = inc.some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); });
+    d ||= state.data || {};
+    const mh=m.mineHome??(m.home===d.club), day=String(m.date||d.gameDate||'').slice(0,10), op=mh?m.away:m.home;
+    const g=d.recent?.find(r=>r&&String(r.date||'').slice(0,10)===day&&(!r.opp||!op||r.opp===op));
+    const sc=String(m.mscore||''), x=sc.match(/\(\s*(\d+)\s*[-:]\s*(\d+)\s*\)/);
+    const kicks=L=>(L||[]).filter(i=>/^[78]$/.test(i?.type)),H=kicks(m.hInc),A=kicks(m.aInc),so=H.length+A.length;
+    // A second leg can go to penalties despite a win on the night. Require actual kicks or FM's verdict.
+    if(+m.hs!==+m.as&&!so&&!g?.penWin&&!g?.penLoss)return null;
     var h = null, a = null; if (x && +x[1] !== +x[2]) { h = +x[1]; a = +x[2]; }
-    else if (so) { var mp = loadJson('yagobi.psomap', null) || '7', cnt = function (L) { return (L || []).filter(function (i) { return i && String(i.type) === mp; }).length; }; if (mp) { h = cnt(m.hInc); a = cnt(m.aInc); if (h === a) h = a = null; } }
+    else if(so){
+      const hit=loadJson('yagobi.psomap',null)||'7',cnt=L=>L.filter(i=>String(i.type)===hit).length;
+      h=cnt(H);a=cnt(A);if(h===a)h=a=null;
+    }
     var w = g && (g.penWin || g.penLoss) ? (g.penWin ? 'W' : 'L') : h != null ? ((mh ? h > a : a > h) ? 'W' : 'L') : null;
     if (!w && !so && !x && !/pen|shoot|승부/i.test(String(m.period || '')) && !/(^|\s)p\s*\d|\d\s*p(\s|$)|\bpso\b|\bpens?\b|승부차기/i.test(sc)) return null;
     return { w: w, u: h == null ? null : mh ? h : a, t: h == null ? null : mh ? a : h, txt: '승부차기' + (h != null ? ' ' + (mh ? h + '-' + a : a + '-' + h) : '') + (w ? ' ' + (w === 'W' ? '승' : '패') : '') };
@@ -22293,7 +22300,7 @@
   // jacob 12-04 (화면 점검 G1): at full time the 이대로 card becomes the result card: score, points and place, MOM, xG,
   // whether we deserved it, the goals that decided it, then 경기 리포트 / 다음 경기.
   function mcFtCard(d, m, mh, ev) {
-    var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, res = us > ts ? 'w' : us < ts ? 'l' : 'd', pk = res === 'd' ? psoOf(d, m) : null;   // pso-ft-v1
+    var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, res = us > ts ? 'w' : us < ts ? 'l' : 'd', pk = psoOf(d, m);   // pso-ft-v1
     if (pk && pk.w) res = pk.w === 'W' ? 'w' : 'l';
     var hs = m.hStats || {}, as = m.aStats || {}, xu = +((mh ? hs : as).ExpectedGoals) || 0, xt = +((mh ? as : hs).ExpectedGoals) || 0;
     var pl = null; try { if (mcLeagueMatch(d, m)) pl = flPlace(d, m, mh, us, ts); } catch (e) { pl = null; }
@@ -24605,18 +24612,21 @@
   // Cheap: a few array scans, cached per date|score.
   function cupAggOf(d, m) {
     try { if (held('cup-agg') || !d || !m) return null;
-      var day = String(m.date || d.gameDate || '').slice(0, 10), key = day + '|' + m.hs + '|' + m['as'] + '|' + (d.version || ''), C = state.cupAggC;
-      if (C && C.k === key) return C.v;
-      var v = null, mine = m.mineHome != null ? !!m.mineHome : cleanName(m.home || '') === cleanName(d.club || ''), opp = cleanName(mine ? m.away : m.home);
-      var nx = (d.next || []).filter(function (g) { return g && g.leg2 && String(g.date || '').slice(0, 10) === day && cleanName(g.opp || '') === opp; })[0];
-      if (nx) {
-        var first = (d.recent || []).filter(function (r) { return r && r.gf != null && r.ga != null && String(r.date || '').slice(0, 10) < day && r.comp === nx.comp && cleanName(r.opp || '') === opp; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
-        if (first) {
-          var us = +(mine ? m.hs : m['as']) || 0, them = +(mine ? m['as'] : m.hs) || 0, f = first.gf + us, a = first.ga + them;
+      const day=String(m.date||d.gameDate||'').slice(0,10),mine=m.mineHome??(cleanName(m.home||'')===cleanName(d.club));
+      const opp=cleanName(mine?m.away:m.home),key=[d.career,d.club,d.season,day,m.home,m.away,mine,m.comp,m.stage,m.leg2,m.hs,m.as,d.version].join('|'),C=state.cupAggC;
+      if(C?.k===key&&C.n===d.next&&C.r===d.recent)return C.v;
+      let v=null;
+      const nx=d.next?.find(g=>g?.leg2&&String(g.date||'').slice(0,10)===day&&cleanName(g.opp||'')===opp);
+      const comp=nx?.comp||m.comp;
+      if(comp&&(nx||m.leg2||/2\s*차전|(?:2nd|second) leg/i.test(m.stage))){
+        const first=d.recent?.filter(r=>r?.comp===comp&&cleanName(r.opp||'')===opp&&r.date<day&&Date.parse(day)-Date.parse(r.date)<=40*864e5)
+          .sort((a,b)=>b.date.localeCompare(a.date))[0];
+        if(first&&[first.gf,first.ga,m.hs,m.as].every(x=>/^\d+$/.test(x))){
+          const f=+first.gf+ +(mine?m.hs:m.as),a=+first.ga+ +(mine?m.as:m.hs);
           v = { f: f, a: a, cls: f > a ? 'thru' : f < a ? 'out' : 'lvl', txt: '우리 기준 합계 ' + f + '-' + a + (f === a ? ' 동점' : '') + ' · 1차전 ' + first.gf + '-' + first.ga + (f > a ? ' · 지금대로면 진출' : f < a ? ' · 지금대로면 탈락 · ' + (a - f) + '골이면 동점' : '') };   // cup-agg-v1b (Fable FIX-3): ours first, said so
         }
       }
-      state.cupAggC = { k: key, v: v }; return v;
+      state.cupAggC = { k:key, v, n:d.next, r:d.recent }; return v;
     } catch (e) { return null; }
   }
   function cupAggLine(d, m, live) { var t = live ? cupAggOf(d, m) : null; return t ? '<div class="cup-agg ' + t.cls + '">🧮 ' + esc(t.txt) + '</div>' : ''; }
