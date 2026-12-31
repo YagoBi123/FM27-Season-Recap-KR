@@ -21,8 +21,30 @@
  const fmt=(k,n)=>n==null?'기록 없음':percent(k)?Math.round(n)+'%':Number(n).toFixed(2);
  const pos=k=>Y.DK_KO[k]||k||'자리 미확인';
  const value=t=>!t||/^[-–—]$/.test(t)?'미확인':esc(t);
- const money=p=>Y.scFree(p)?'이적료 없음':value(Y.scMoneyText(p));
- const wage=p=>value(Y.scWageText(p).replace(/\s*p\/w$/i,''));
+ // These are FM display amounts, never raw wages or midpoints. Preserve the
+ // written currency; moneyShown always chooses either £ or 원 for the save.
+ // Round in hundredths before division so £1345000 shows as £1.35M.
+ function shortMoney(text){
+  const t=String(text??'').trim(),s=t.replace(/\s+/g,'');
+  if(!s)return '미확인';
+  if(/^\d+$/.test(s))return value(Y.moneyText(c.d,t));
+  const won=/[₩원조억만천]/.test(s)&&/^₩?\d[\d,.천백만억조]*원?$/.test(s);
+  const m=!won&&s.match(/^([A-Z]{0,3}[$£€¥])(\d+(?:,\d{3})*(?:\.\d+)?|\d+,\d{1,2})(?:[KMB]|bn)?$/i);
+  if(!won&&!m)return value(t);
+  const n=Y.parseMoney(s);
+  if(!Number.isFinite(n)||n<0)return value(t);
+  const unit=(by,label)=>Math.round(n/(by/100))/100+label;
+  if(won)return n>=1e12?unit(1e12,'조원'):n>=1e8?unit(1e8,'억원'):n>=1e4?unit(1e4,'만원'):n+'원';
+  return esc(m[1])+(n>=1e9?unit(1e9,'B'):n>=1e6?unit(1e6,'M'):n>=1e3?unit(1e3,'K'):n);
+ }
+ const feeText=p=>Y.scFree(p)?'이적료 없음':Y.scMoneyText(p);
+ function money(p){
+  const [lo,hi]=String(feeText(p)).split(' ~ '),a=shortMoney(lo);
+  if(!hi)return a;
+  const b=shortMoney(hi);
+  return a===b?'약 '+a:a+'~'+b;
+ }
+ const wage=p=>shortMoney(Y.scWageText(p).replace(/\s*p\/w$/i,''));
  const score=r=>r?.s?`<b class="sm-score">${r.s.v}</b>${r.s.tmp?'<small>잠정</small>':''}`:'우리 팀';
  const css=document.createElement('link');css.rel='stylesheet';
  css.addEventListener('error',()=>{cssFailed=true;},{once:true});
@@ -54,6 +76,15 @@
   if(c&&S.view==='scout'&&v.querySelector('.sm')&&nextClub(d)===ui.id){jump(key);draw();return;}
   S.scMapJump=key;Y.navGo('scout@rank');
  }
+ // Enter once. A subsequent "전체", a redraw or an explicit position wins.
+ function firstPitch(ctx){
+  if(ui.slot)return;
+  const urgent=Y.urgList(ctx.slots).find(s=>s.lv==='bad');
+  if(!urgent)return;
+  const place=ctx.H.scLayout(ctx.slots).findIndex(o=>o.s.k===urgent.k&&!o.s.st?.[o.i]?.name);
+  Object.assign(ui,{slot:urgent.k,place,axis:'auto',offset:0,limit:12,extra:null});
+  S.scSlot=urgent.k;
+ }
  function mount(ctx){
   if(!css.sheet&&!cssFailed){
    if(!cssPending){
@@ -75,9 +106,10 @@
    delete S.scAnsPrev.openMap;
    if(ui.list==='rec')S.scAnsPrev.mapQuery??=ui.q;
   }
-  if(ui.list!==list||ui.tab!==tab||incoming){
+  const entering=ui.list!==list||ui.tab!==tab||incoming;
+  if(entering){
    ui.view=book.mapView==='pitch'?'pitch':'map';
-   resetFilter();ui.slot='';ui.extra=null;ui.compare=tab==='cmp';ui.paths=false;ui.list=list;ui.tab=tab;if(list==='rec'&&ctx.purpose!=='now')ui.order='purpose';
+   resetFilter();ui.hide=false;ui.slot='';ui.extra=null;ui.compare=tab==='cmp';ui.paths=false;ui.list=list;ui.tab=tab;if(list==='rec'&&ctx.purpose!=='now')ui.order='purpose';
   }
   if(tab==='rank')ui.slot=S.scSlot||'';
   if(S.scPathJump&&list==='rec'){
@@ -90,6 +122,7 @@
   if(!d.club||S.noClub||d.jobless||d.unemployed){
    c=null;v.innerHTML='<section class="card"><h3>스카우팅</h3><p>맡은 구단이 생기면 우리 팀에 필요한 자리와 후보를 보여 드려요.</p></section>';return;
   }
+  if(entering&&ui.view==='pitch'&&!S.scMapJump)firstPitch(ctx);
   const model=m.freeag.model(d,M,slots),index=new Map(M.all.map(p=>[p.key,p]));
   const follow=Y.loadJson(Y.careerKey(d,'follow'),{})?.p||{};
   const mine=new Set([...Object.keys(book.board),...Object.keys(follow)]);
@@ -165,7 +198,10 @@
   }
   if(q)rows=rows.filter(({pl:p,b})=>norm([p.name,p.club,p.pos,pos(b.slot),p.lg].join(' ')).includes(q));
   let hidden=0;
-  if(Y.scReachOn()&&ui.list!=='mine')rows=rows.filter(r=>!Y.scDream(d,r.pl)||(++hidden,false));
+  // Each row already has scReach from freeag.model. Read the option once
+  // for this draw, including the funnel, instead of reopening it per player.
+  c.reachOn=Y.scReachOn();
+  if(c.reachOn&&ui.list!=='mine')rows=rows.filter(r=>r.rch?.lv!==2||(++hidden,false));
   if(ui.order==='date')rows.sort((a,b)=>(a.pre?.dd??1e6)-(b.pre?.dd??1e6));
   else if(ui.order==='value')rows.sort((a,b)=>(a.pl.value??Infinity)-(b.pl.value??Infinity));
   else if(labels[ui.order])rows.sort((a,b)=>(stats(b.pl)[ui.order]??-Infinity)-(stats(a.pl)[ui.order]??-Infinity));
@@ -215,7 +251,7 @@
    ${e('intro','처음 사용 안내')}<button type="button" data-ndplan data-nav="nsp@plan">다음 시즌 기준 보기</button>
    ${tab('pool','전체 목록')}${tab('evidence','영입 분석실')}${tab('follow','팔로우 관리')}
    ${ui.list==='rec'?e('old','지난 후보 포함','',!!S.scOld)+e('under',underLabel(),'',!!S.scUnder):''}${lessPlayed()}${c.capaSeg(d)||''}
-   </div><div class="sm-line sm-funnel">후보 ${M.list.length} · 주전보다 나음 ${c.model.rows.filter(r=>r.b.up>=12&&!Y.scOver(d,r.pl)&&!Y.scDream(d,r.pl)).length} · 내 명단 ${c.mine.size} · FM 읽기만</div>${c.scSrcBar(M)}<div class="sc-subt"></div></details>`;
+   </div><div class="sm-line sm-funnel">후보 ${M.list.length} · 주전보다 나음 ${c.model.rows.filter(r=>r.b.up>=12&&(!c.reachOn||r.rch?.lv!==2)&&!Y.scOver(d,r.pl)).length} · 내 명단 ${c.mine.size} · FM 읽기만</div>${c.scSrcBar(M)}<div class="sc-subt"></div></details>`;
  }
  function header(){
   const {d,M,slots,hidden}=c,wm=Y.scWorldMeta(d);
@@ -234,7 +270,7 @@
    <div class="sm-line sm-filters">
     <div class="sm-q"><input type="search" aria-label="선수, 구단, 자리 찾기" data-sm-find placeholder="선수, 구단, 자리 찾기" value="${esc(ui.q)}"><div>${links}</div></div>
     ${ui.list==='rec'?`<select aria-label="영입 목적" data-sm-purpose>${c.SC_PURPOSE.map(([k,t])=>opt(k,t,c.purpose)).join('')}</select>`:''}
-    ${ui.list==='mine'?tab('follow','팔로우 관리'):`<label class="sm-reach"><input type="checkbox" role="switch" data-sm-reach ${Y.scReachOn()?'checked':''}>올 만한 선수만${hidden?' · '+hidden+'명 숨김':''}</label>`}
+    ${ui.list==='mine'?tab('follow','팔로우 관리'):`<label class="sm-reach"><input type="checkbox" role="switch" data-sm-reach ${c.reachOn?'checked':''}>올 만한 선수만${hidden?' · '+hidden+'명 숨김':''}</label>`}
     ${ui.list==='rec'&&c.sel?e('paths',ui.paths?'세 가지 길 접기':'살까 · 그냥 갈까 · 키울까','',ui.paths,'aria-expanded="'+!!ui.paths+'"'):''}
     ${tools()}<span class="sm-spacer"></span>
     <div class="sm-line sm-switch" role="group" aria-label="보기">
@@ -456,10 +492,40 @@
   if(!vs)return '비교할 우리 주전이 없어 후보의 공개 정보만 봤어요.';
   return '이 자리에서 공개된 능력치와 영입 조건을 함께 봤어요.';
  }
+ // Only the open file. scRoleFit is monotone for the same set of known
+ // attributes. Require one role to win even at the least favourable endpoints.
+ function roleLine(p,vs,slot){
+  if(!slot?.group||!vs?.attrs||!p.attrs||p.mine)return '';
+  function ends(x){
+   let lo=x,hi=x;
+   const ranges=x.attrR||x.raw?.attrR||x.raw?.arng;
+   if(ranges)for(const [k,r] of Object.entries(ranges)){
+    if(!Array.isArray(r)||r.length!==2||!Number.isInteger(r[0])||!Number.isInteger(r[1])||r[0]<1||r[1]>20||r[0]>r[1]||x.attrs[k]==null)return null;
+    if(lo===x){lo={attrs:{...x.attrs}};hi={attrs:{...x.attrs}};}
+    lo.attrs[k]=r[0];hi.attrs[k]=r[1];
+   }
+   return [lo,hi];
+  }
+  const a=ends(p),b=ends(vs);
+  if(!a||!b)return '';
+  let best='',lead=0,bestHigh=0,next=0;
+  for(const k of c.scRolesFor(slot.group)){
+   const x=Y.scRoleFit(a[0],k),y=Y.scRoleFit(b[1],k);
+   if(x?.cov!==1||y?.cov!==1)return '';
+   const low=x.fit-y.fit;
+   const high=(a[0]===a[1]?x:Y.scRoleFit(a[1],k)).fit-(b[0]===b[1]?y:Y.scRoleFit(b[0],k)).fit;
+   if(!Number.isFinite(low)||!Number.isFinite(high))return '';
+   if(low>lead){next=Math.max(next,bestHigh);best=k;lead=low;bestHigh=high;}
+   else next=Math.max(next,high);
+  }
+  if(!best||lead-next<=1e-8)return '';
+  return '<p class="sm-role-line">'+esc(Y.ro(Y.SC_ROLES[best][0]))+' 쓰면 주전보다 가장 많이 앞서요.</p>';
+ }
+ function compareStarter(slot){return starter(slot,ui.view==='pitch'&&ui.slot===slot?.k?c.H.scLayout(c.slots)[ui.place]?.i||0:0);}
  function file(r){
   if(!r)return `<aside class="sm-card sm-file"><h3>선수 파일</h3><p>${ui.list==='mine'?'관심 있는 선수를 추천 후보에서 내 명단에 담아 보세요.':ui.list==='free'?'계약 기간이 알려진 후보가 없으면 이 목록이 비어 있어요.':'FM에서 선수나 스카우트 명단을 열어 본 뒤 새로고침해 보세요.'}</p>${ui.list==='rec'?tab('kw','조건으로 찾기'):e('tab','추천 후보 보기','rec')}</aside>`;
   const p=r.pl,k=p.key,slot=c.sel||r.slot||c.slots.find(x=>x.k===r.b.slot);
-  const own=p.mine,vs=own?null:starter(slot,ui.view==='pitch'&&ui.slot===slot?.k?c.H.scLayout(c.slots)[ui.place]?.i||0:0),b=c.S.board[k],f=m.freeag;
+  const own=p.mine,vs=own?null:compareStarter(slot),b=c.S.board[k],f=m.freeag;
   const detail=`<div class="sm-id"><div class="sm-photo" aria-hidden="true">${Y.scFace({...p,clubId:null},'face')}<span>${esc(String(p.name||'?').trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase())}</span></div><div><small>선수 파일 · ${esc(pos(slot?.k||p.pos))}</small>
    <h3>${esc(p.name)}</h3><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 미확인'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span>${c.scCapa(p)}</div>
    <div class="sm-grade">${own?'':'<small>추천도</small>'}${score(r)}</div></div>`;
@@ -480,13 +546,13 @@
    <details><summary>${esc(known+flags)} · 계산 근거</summary>
    <p>${esc(plan||'이 자리의 선수 수와 남은 계약을 봤어요.')}</p><p>${esc(r.rch?.tip||'협상 가능성은 FM에서 확인하세요.')}</p>
    <p>${r.pre?'계약을 기다린다고 보고 주급과 보상금을 봤어요.':'주급과 몸값을 남은 예산에 견줬어요.'} 실제 이적료와 주급은 협상에 따라 달라져요.</p></details>`}
-   <div class="sm-money"><span>몸값 <b>${money(p)}</b></span><span>주급 <b>${wage(p)}</b></span><span>계약 만료 <b>${Y.scFree(p)?'해당 없음':value(p.raw.contract?.slice(0,10))}</b></span></div>${term}
+   <div class="sm-money"><span>몸값 <b title="${esc(feeText(p))}">${money(p)}</b></span><span>주급 <b title="${esc(Y.scWageText(p))}">${wage(p)}</b></span><span>계약 만료 <b>${Y.scFree(p)?'해당 없음':value(p.raw.contract?.slice(0,10))}</b></span></div>${term}
    ${steps}${stage(p,b)}
    ${own?compareButton(p):chips(r)}
    ${b?.memo?'<details><summary>메모 읽기</summary><p>'+esc(b.memo)+'</p></details>':''}
    ${vs?`<h4>우리 주전 · ${esc(vs.name)}과 비교</h4>`:''}
    ${m.evidence.scStats(c.d,p,vs,slot)}
-   ${!own?f.attrHtml(c.d,p,slot,vs):''}
+   ${roleLine(p,vs,slot)}${!own?f.attrHtml(c.d,p,slot,vs):''}
   </aside>`;
  }
  function compareButton(p){
@@ -510,7 +576,7 @@
     <div class="sm-who"><span class="sm-no">${ui.offset+i+1}</span>${e('pick',name,p.key)}${mark}</div><small>${esc(info)}</small></th>
     <td>${score(r)}${p.mine?'':e('add',on?'✓':'담기',p.key,false,'aria-label="'+name+' 내 명단" aria-pressed="'+on+'"')}</td>
     ${cols.map((k,i)=>`<td${size(i)} style="--weight:${max[i]&&st[k]!=null?Math.round(st[k]*15/max[i]):0}%">${fmt(k,st[k])}</td>`).join('')}
-    <td>${money(p)}</td><td>${e('compare',c.picks.includes(p.key)?'✓':'＋',p.key,c.picks.includes(p.key),'aria-label="'+name+' 비교"')}</td></tr>`;
+    <td class="sm-price">${money(p)}</td><td>${e('compare',c.picks.includes(p.key)?'✓':'＋',p.key,c.picks.includes(p.key),'aria-label="'+name+' 비교"')}</td></tr>`;
   }).join('');
   const order=['score',...cols,'value'];
   return `<section class="sm-card sm-table"><div class="sm-line"><h3>후보 기록</h3>
@@ -521,16 +587,77 @@
     ${!left&&c.rows.length>60||ui.view==='pitch'&&c.rows.length>60?pager(true):''}</div></section>`;
  }
  function comparison(){
-  const cards=c.picks.map(k=>{
+  const hidden=ui.hide, f=m.freeag;
+  const head=`<div class="sm-line"><h3>선수 비교 · ${c.picks.length}/3</h3>
+   ${c.picks.length?e('hide',hidden?'이름 보기':'이름 가리고 비교','',hidden,'aria-pressed="'+!!hidden+'"'):''}
+   ${e('showcmp','닫기')}</div>`;
+  if(!c.picks.length)return `<section class="sm-card sm-cmp">${head}<p>선수 파일이나 아래 표에서 비교할 선수를 세 명까지 담으세요.</p></section>`;
+  // Resolve every pick independently. Opening a keeper's file must not
+  // compare the winger already in the tray to the keeper.
+  const roster=c.picks.map((k,i)=>{
    const p=c.index.get(k),r=c.model.row(p);
-   return `<section>${e('pick',esc(p.name),k)} ${score(r)}
-    <p>${esc([p.club,p.pos].filter(Boolean).join(' · '))} · ${money(p)} · 주급 ${wage(p)}</p>
-    ${Object.entries(labels).map(([id])=>`<div><span>${unit(id)}</span><b>${fmt(id,stats(p)[id])}</b></div>`).join('')}
-    ${compareButton(p)}</section>`;
+   const slot=c.sel&&p.groups?.includes(c.sel.group)?c.sel:r?.slot||c.slots.find(s=>s.st?.some(x=>Y.scId(x)===k));
+   const ref=compareStarter(slot),vs=ref?.key===k?null:ref;
+   const parts=f.attributes(c.d,p,slot,vs), role=Y.SC_ROLES[parts[0]?.role]?.[0];
+   return {p,r,slot,i,role,vs,parts};
+  });
+  const first=roster[0], mixed=roster.some(x=>x.slot?.k!==first.slot?.k);
+  const common=!mixed&&first.vs&&roster.every(x=>x.vs===first.vs)&&roster.some(x=>x.parts.some(a=>a.candidate&&a.starter));
+  const all=[...new Map(roster.flatMap(x=>x.parts.map(a=>[a.key,a]))).values()];
+  const cols=common?[{p:first.vs,slot:first.slot,home:true},...roster]:roster;
+  const names=cols.map(({p,vs,slot,i,role,home})=>{
+   const id=home?'우리 주전':'후보 '+(i+1);
+   const title=hidden?id:home?esc(p.name):e('pick',esc(p.name),p.key);
+   const line=[hidden?'':id,pos(slot?.k||p.groups?.[0]),role].filter(Boolean);
+   return `<th scope="col" class="${home?'sm-starter':'sm-candidate'}">${title}<small>${esc(line.join(' · '))}</small>
+    ${mixed?'<small>'+(vs?'주전 · '+(hidden?'이름 가림':esc(vs.name)):'주전 미확인')+'</small>':''}</th>`;
   }).join('');
-  return `<section class="sm-card sm-cmp"><div class="sm-line"><h3>선수 비교 · ${c.picks.length}/3</h3>
-   ${tab('blind','이름 가리고 비교')}${e('showcmp','닫기')}</div>
-   ${cards?'<div>'+cards+'</div>':'선수 파일이나 아래 표에서 비교할 선수를 세 명까지 담으세요.'}</section>`;
+  const row=(id,name,write)=>`<tr data-sm-field="${esc(id)}"><th scope="row">${esc(name)}</th>${cols.map(x=>'<td>'+write(x)+'</td>').join('')}</tr>`;
+  const summary=row('summary','주전과 비교',x=>{
+   if(x.home)return '비교 기준';
+   if(!x.vs)return '주전 미확인';
+   if(!x.parts.length)return '역할 미확인';
+   return ['앞섬','같음','뒤짐','아직 몰라요'].map(t=>{
+    const n=x.parts.filter(a=>a.verdict===t).length;
+    return n?'<span>'+t+' '+n+'</span>':'';
+   }).filter(Boolean).join(' · ');
+  });
+  // Only use the intervals and decisions shown in the file. Never
+  // substitute the midpoint of an unknown range, even for drawing bars.
+  const attrs=all.map(a=>row('attr-'+a.key,a.label,x=>{
+   const cell=x.home?a:x.parts.find(z=>z.key===a.key);
+   if(!cell)return '—';
+   const range=x.home?cell.starter:cell.candidate;
+   const tag=x.home?'':cell.verdict;
+   const tone=tag==='앞섬'?'ahead':tag==='뒤짐'?'behind':tag==='아직 몰라요'?'unsure':'';
+   const band=range?`<i aria-hidden="true" style="--lo:${range[0]*5}%;--hi:${range[1]*5}%"></i>`:'';
+   return `<div class="sm-measure ${tone}">${band}<b>${f.rangeText(range)}</b>${tag?'<span>'+tag+'</span>':''}</div>`;
+  })).join('');
+  const keep=x=>x.slot?.group==='GK'||(!x.slot&&!!x.p.keeper);
+  const measures=['rating','g','a','kp','int','tkp','aer','svp'].filter(k=>{
+   if(k==='rating')return true;
+   if(k==='svp')return cols.some(keep);
+   return cols.some(x=>!keep(x)&&(k!=='int'&&k!=='tkp'&&k!=='aer'||/^(CB|RB|LB|CDM|CM|DM)$/.test(x.slot?.k||x.p.groups?.[0])));
+  });
+  const matches=row('minutes','출전 시간',({p})=>{
+   const t=stats(p);return t.minutes==null?'기록 없음':t.minutes+'분'+(t.low?' · 출전 적음':'');
+  })+measures.map(k=>row('stat-'+k,unit(k),x=>k!=='rating'&&keep(x)!==(k==='svp')?'—':fmt(k,stats(x.p)[k]))).join('');
+  const fees=row('price','몸값',x=>money(x.p))+row('wage','주급',x=>wage(x.p))+
+    row('contract','계약 만료',({p})=>Y.scFree(p)?'해당 없음':value(p.raw.contract?.slice(0,10)));
+  const actions=row('actions','선택',({p,home,i})=>{
+   if(home)return '—';
+   const b=c.S.board[p.key], label=hidden?'후보 '+(i+1):p.name;
+   const add=p.mine?'':e('add',b?'내 명단 · '+status[b.st]:'+ 내 명단',p.key,!b,'aria-label="'+esc(label)+' 내 명단"');
+   return '<div class="sm-line">'+add+e('compare','비교에서 빼기',p.key,false,'aria-label="'+esc(label)+' 비교에서 빼기"')+'</div>';
+  });
+  const note=mixed?'자리마다 우리 주전과 견줬어요. — 는 그 역할에 쓰지 않는 항목이에요.':common?'빗금은 확인된 능력치 범위예요.':'비교할 주전이나 능력치 자료가 부족해 후보만 표시해요.';
+  return `<section class="sm-card sm-cmp">${head}
+   <div class="sm-scroll" tabindex="0" role="region" aria-label="선수 비교표">
+    <table class="sm-compare" style="--players:${cols.length}">
+     <thead><tr><th scope="col">${esc(mixed?'여러 자리':pos(first.slot?.k))}</th>${names}</tr></thead>
+     <tbody>${summary}${row('score','추천도',x=>x.home?'기준 선수':score(x.r))}${attrs}${matches}${fees}${actions}</tbody>
+    </table>
+   </div><small>${note}</small></section>`;
  }
  function chips(r,short=false){
   const row=c.mask?.get(r.pl.key)||r.b;
@@ -597,6 +724,14 @@
   if(!c)return;
   filter();
   c.picks=m.cmp.picks(c.d,c.M,c.H).filter(p=>c.index.has(p.key)).slice(0,3).map(p=>p.key);
+  if(!ui.compare||!c.picks.length)ui.hide=false;
+  // The file, search field, reports and list can all identify a blind pick.
+  // Leave them out of both the visible and accessible trees until reveal.
+  if(ui.hide){
+   observer?.disconnect();
+   v.innerHTML=`<div class="sm" data-sm-list="${ui.list}"><div class="sm-main">${comparison()}</div></div>`;
+   return;
+  }
   const update=keep&&v.querySelector('.sm-main');
   const body=paths()+(ui.compare?comparison():'')+`<div class="sm-duo${ui.view==='map'?(c.page.length>8?' sm-many':' sm-few'):''}"><div class="sm-left">${ui.view==='pitch'?m.smpitch.render(c):graph()}${heat()}</div>${file(c.active)}</div>${bottom()}${watch()}`;
   if(update){
@@ -693,6 +828,7 @@
   if(a.smUp||a.smDown)return shift(a.smUp||a.smDown,a.smUp?-1:1);
   if('smPaths'in a){ui.paths=!ui.paths;ui.pathFail=false;draw();v.querySelector('[data-sm-paths]')?.focus({preventScroll:true});return;}
   if(a.smView){
+   if(a.smView==='pitch'&&ui.view!=='pitch')firstPitch(c);
    ui.view=a.smView;
    // Re-read the latest store so a new note from another view is kept.
    const s=Y.scStore(c.d);s.mapView=ui.view;Y.scSave(c.d,s);S.scS=c.S=s;
@@ -715,6 +851,12 @@
   if(a.smAdd)return add(a.smAdd);
   if(a.smFollow)return follow(a.smFollow);
   if(a.smCompare)return toggleCompare(a.smCompare);
+  if('smHide'in a){
+   ui.hide=!ui.hide;
+   draw();
+   v.querySelector('.sm-cmp [data-sm-hide]')?.focus();
+   return;
+  }
   if('smShowcmp'in a)ui.compare=!ui.compare;
   else if('smBoard'in a)ui.board=!ui.board;
   else if(a.smAxis)ui.axis=a.smAxis;

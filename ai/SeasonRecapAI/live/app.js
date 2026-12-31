@@ -20083,14 +20083,15 @@
   }
   function scSrcBadges(x) { return '<span class="sc-srcb">' + SC_SRC.filter(function (s) { return x.src && x.src[s[0]]; }).map(function (s) { return '<i class="sb-' + s[0] + '" data-mctip="' + scTip(s[1] + ' ' + s[2], s[0] === 'mem' && x.memT ? '마지막으로 본 날 ' + ymd(x.memT) + ' · 값은 그날 기준' : x.sticky ? s[3] + ' · 마지막으로 본 날 ' + ymd(x.sticky) + ' (FM 화면이 바뀌어도 7일은 남겨 둬요)' : s[3]) + '">' + s[1] + '</i>'; }).join('') + '</span>'; }
   var SC_GATT = {};
-  function scGAtt(g) { var o = {}; Object.keys(SC_ROLES).forEach(function (k) { var r = SC_ROLES[k]; if (r[1][0] === g) r[3].concat(r[4]).forEach(function (a) { o[a] = 1; }); }); return Object.keys(o); }
+  function scGAtt(g) { return Object.values(SC_ROLES).filter(r => r[1][0] === g).flatMap(r => r[3].concat(r[4])); }
   function scRoleFit(pl, rk) {
     var r = SC_ROLES[rk]; if (!r || !pl.attrs) return null;
     var acc = 0, tw = 0, ex = 0;
     [[r[3], 2], [r[4], 1]].forEach(function (x) { x[0].forEach(function (a) { ex += x[1]; var v = pl.attrs[a]; if (v == null) return; acc += v * x[1]; tw += x[1]; }); });
     if (!tw) return null;
     // every attribute the spot's roles use — the role's key few alone over-rated one-trick men (Morita 77 fit, CA 124)
-    var gs = {}, ga = 0, gn = 0; r[1].forEach(function (g) { (SC_GATT[g] || (SC_GATT[g] = scGAtt(g))).forEach(function (k) { gs[k] = 1; }); }); Object.keys(gs).forEach(function (k) { var v = pl.attrs[k]; if (v != null) { ga += v; gn++; } });
+    var ga = 0, gn = 0, keys = SC_GATT[rk] ||= [...new Set(r[1].flatMap(scGAtt))];
+    keys.forEach(function (k) { var v = pl.attrs[k]; if (v != null) { ga += v; gn++; } });
     var f0 = (acc / tw - 1) / 19 * 100, g0 = gn >= 8 ? (ga / gn - 1) / 19 * 100 : f0;   // gn: shown attributes of the spot
     return { fit: Math.max(0, Math.min(100, f0 * (1 - 0.6) + g0 * 0.6)), cov: tw / ex };
   }

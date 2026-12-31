@@ -1,12 +1,12 @@
 'use strict';
-// node dev/checks/cases/r12_scout.cjs <live> before|s1|s2|s2b|s3 [bench|flow|themes|edges]
+// node dev/checks/cases/r12_scout.cjs <live> before|s1|s2|s2b|s3|s2c [bench|flow|themes|edges|compare|shots2c]
 // The only remote origin is the ephemeral loopback server owned by withCase.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const testRoot=fs.existsSync(path.join(__dirname,'r2_mock.cjs'))?__dirname:path.resolve('dev/checks/cases');
 const {withCase}=require(path.join(testRoot,'r2_mock.cjs'));
 const {data,ready,setup}=require(path.join(testRoot,'r5_fixture.cjs'));
 const [live,stage='s1',group='all']=process.argv.slice(2),before=stage==='before',out=process.env.YG_RUN;
-assert(['before','s1','s2','s2b','s3'].includes(stage));assert(['all','bench','flow','themes','edges'].includes(group));
+assert(['before','s1','s2','s2b','s3','s2c'].includes(stage));assert(['all','bench','flow','themes','edges','compare','shots2c'].includes(group));
 const light='claude-white',dark='claude-classic',keys='Acceleration AerialReach Aggression Agility Anticipation Balance Bravery CommandOfArea Communication Composure Concentration Crossing Decisions Dribbling Finishing FirstTouch Flair Handling Heading JumpingReach Kicking LongShots Marking Movement OneOnOnes Pace Passing Positioning Reflexes RushingOut Stamina Strength Tackling Teamwork Technique Throwing Vision WorkRate'.split(' ');
 function fixture(n){
  const d=data('mid'),attrs=i=>Object.fromEntries(keys.map((k,j)=>[k,7+(i*3+j*5)%11]));
@@ -35,22 +35,23 @@ function fixture(n){
  d.scouting=men.slice(0,Math.min(n,4));d.scouted=men.slice(4);d.scoutSearch=[];
  return d;
 }
-async function pageFor(env,d,skin=light,width=1280,height=800,mode='idle'){
+async function pageFor(env,d,skin=light,width=1280,height=800,mode='idle',inkMode=null){
  const ctx=await env.context({viewport:{width,height},reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(16000);
  try{
   env.ctl({mode,date:d.gameDate,patch:d,bump:12,start:13,speed:1e8,t0:Date.now()/1000});
   await setup(p,skin);
   const men=d.scouting.concat(d.scouted);
-  await p.addInitScript(({career,dt,a,b})=>{
+  await p.addInitScript(({career,dt,a,b,inkMode})=>{
+   if(inkMode)localStorage.setItem('yagobi.theme',inkMode);
    const save=(k,v)=>localStorage.setItem('yagobi.'+k+'.'+career,JSON.stringify(v));
    localStorage.setItem('yagobi.welcome','done');
    for(const k of ['whatsnew','program','bigmatch'])localStorage.setItem('yagobi.pop.'+k,'off');
    if(career==='Case|2027-08-03')return;
-   if(a)save('scout',{board:{['i'+a.id]:{st:'talk',pr:2,name:a.name,t:dt,own:1,memo:'왼발 확인 후 연락'}},snaps:{},roles:{}});
+   if(a)save('scout',{board:{['i'+a.id]:{st:'talk',pr:2,name:a.name,t:dt,own:1,memo:'왼발 확인 후 연락'}},snaps:{},roles:inkMode?{RW:'n_wgip',LW:'n_wgip',GK:'n_bpgk'}:{}});
    if(b)save('follow',{v:1,p:{['i'+b.id]:{n:b.name,lvl:'norm',id:b.id,c:b.club,cid:b.clubId,pos:b.pos,t0:dt}},c:{},last:{p:{},c:{}},log:[]});
    save('scsearch',[{name:'저장한 공격수',q:{pos:'ST',t:{},c:{},vmax:1200000,wmax:9000,nat:''}}]);
-  },{career:d.career,dt:d.gameDate,a:men[0],b:men[8]});
+  },{career:d.career,dt:d.gameDate,a:men[0],b:men[8],inkMode});
   await p.goto(env.url);await ready(p,skin);
   assert.equal(await p.evaluate(()=>YG.data().scouting.length+YG.data().scouted.length),men.length);
   return {p,errors,close:async()=>{await ctx.close();assert.deepEqual(errors,[]);}};
@@ -104,7 +105,7 @@ async function bench(env){
  }finally{await close();}
 }
 
-const css='#view-scout .sm[data-sm-list]',file=css+' .sm-file',later=stage!=='s1'&&stage!=='before',compact=stage==='s2b'||stage==='s3';
+const css='#view-scout .sm[data-sm-list]',file=css+' .sm-file',later=stage!=='s1'&&stage!=='before',compact=stage==='s2b'||stage==='s3'||stage==='s2c';
 const pause=p=>p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
 async function openFile(p,key){
  await p.evaluate(k=>{YG.state.scMapJump=k;YG.navGo('scout@rank');},key);
@@ -237,6 +238,10 @@ async function flow(env){
    for(const list of ['rec','free','mine']){
     await tab(p,list);
     await room.locator('[data-sm-view=pitch]').click();
+    if(stage==='s2c'&&!await room.locator('.sm-options [data-sm-try]').count()){
+     assert(await room.locator('[data-sm-slot].sm-on small').count());
+     await room.locator('[data-sm-slot=""]').click();
+    }
     await room.locator('.sm-options [data-sm-try]').first().waitFor();
     await score(p);
     assert.equal(await p.evaluate(()=>YG.scStore(YG.data()).mapView),'pitch');
@@ -537,12 +542,284 @@ async function edges(env){
   }finally{await close();}
  }
 }
+
+// S2c: the visible controls fill, clear and re-open the table. Read expected
+// roles from the player file model, never from the cells under test.
+function cmpData(noKeeper=false){
+ const d=fixture(12),attr=v=>Object.fromEntries(keys.map(k=>[k,v]));
+ for(const p of d.squad)Object.assign(p,{attrs:attr(12),contract:'2029-06-30'});
+ const names=['안 하늘','이 지후','정 시온','최 노을','배 서우'];
+ const players=[...d.scouted.slice(0,4),d.scouted[5]];
+ const profiles=[
+  [15,16,14,13,12,15], [14,11,15,12,14,10], [13,14,13,12,11,14]
+ ];
+ const role='Crossing Dribbling Pace Acceleration Technique Agility'.split(' ');
+ for(const [i,p] of players.entries()){
+  Object.assign(p,{name:names[i],pos:i===3?'GK':'AM (R)',keeper:i===3,
+   age:21+i,minutes:1350,apps:16,rating:7.35-i*.11,goals:i===3?0:7-i,assists:i+3,
+   wage:7200+i*375,wageText:'£'+(7200+i*375),contract:'2029-06-30',
+   valueMin:'£'+(1345000+i*87000),valueMax:'£'+(1414000+i*87000),
+   st:{kp:19+i,int:6+i,sv:30,svp:71},attrs:attr(11+i)});
+  delete p.arng;
+  if(i<3)role.forEach((key,j)=>{p.attrs[key]=profiles[i][j];});
+ }
+ players[0].arng={Pace:[10,15]}; // crosses 12, even though the source also has an exact value
+ delete players[4].attrs;
+ if(noKeeper){
+  d.squad=d.squad.filter(x=>!x.keeper);
+  d.lineup=d.lineup.filter(x=>!x.keeper);
+ }
+ return {d,ks:players.map(x=>'i'+x.id)};
+}
+async function cmpRead(p,ks){
+ return p.evaluate(ks=>{
+  const d=YG.data(),M=YG.scModel(d),slots=YG.scSlots(d),free=YG.mods.freeag,model=free.model(d,M,slots);
+  return ks.map(k=>{
+   const r=model.rows.find(r=>r.pl.key===k),pl=r.pl,slot=r.slot;
+   const raw=slot?.st?.[0],vs=raw&&M.mine.find(x=>x.key===YG.scId(raw)||x.name===YG.cleanName(raw.name));
+   return {k,name:pl.name,club:pl.club,group:slot?.group,slot:slot?.k,vs:vs?.name,team:vs?.club,
+    value:r.s.v,attrs:free.attributes(d,pl,slot,vs||null),metrics:YG.mods.evidence.scMetrics(d,pl)};
+  });
+ },ks);
+}
+async function cmpFill(p,ks){
+ for(const k of ks){
+  await openFile(p,k);
+  const add=p.locator(file+' [data-sm-compare="'+k+'"]');
+  assert.equal(await add.getAttribute('aria-pressed'),'false');
+  await add.click();await pause(p);
+  assert.equal(await add.getAttribute('aria-pressed'),'true');
+ }
+ await p.locator(css+' [data-sm-showcmp]').first().click();
+ await p.locator(css+' .sm-cmp .sm-scroll > table.sm-compare').waitFor();
+ await pause(p);
+}
+async function cmpMoney(p,k){
+ const q=p.locator(css+' .sm-table [data-sm-row="'+k+'"]');
+ await q.waitFor();
+ const money=await q.evaluate(row=>{
+  const tag=row.querySelector('td:nth-last-child(2)'),r=document.createRange();
+  r.selectNodeContents(tag);
+  const tips=[...document.querySelectorAll('#view-scout .sm-file .sm-money b[title]')];
+  return {price:tag.innerText,lines:new Set([...r.getClientRects()].filter(b=>b.width).map(b=>Math.round(b.top))).size,
+   h:row.getBoundingClientRect().height,tips:tips.map(e=>[e.innerText,e.title.replace(/[,\s]/g,'')])};
+ });
+ console.log('MONEY',money);
+ assert.equal(money.price.replace(/\s/g,''),'£1.35M~£1.41M');
+ assert.equal(money.lines,1);assert(money.h<=46.5,'row height '+money.h);
+ assert(money.tips.some(([text,title])=>text.replace(/\s/g,'')==='£1.35M~£1.41M'&&title.includes('1345000')&&title.includes('1414000')));
+ assert(money.tips.some(([,title])=>title.includes('7200')));
+}
+async function cmpMatrix(p,rows,kind){
+ const area=p.locator(css+' .sm-cmp'),table=area.locator('.sm-scroll > table.sm-compare');
+ assert.equal(await area.locator('table').count(),1);
+ const t=await table.evaluate(tab=>{
+  const cols=[...tab.querySelectorAll('thead th[scope="col"]')],lines=[...tab.querySelectorAll('tbody tr')];
+  return {heads:cols.map(h=>[h.className,h.innerText]),keys:lines.map(r=>r.dataset.smField),
+   body:Object.fromEntries(lines.map(r=>[r.dataset.smField,[r.querySelector('th[scope="row"]')?.innerText,
+    ...[...r.querySelectorAll('td')].map(e=>e.innerText.replace(/\s+/g,' ').trim())]]))};
+ });
+ const home=kind==='same',mixed=kind==='mixed',first=1+Number(home),by=t.body;
+ assert.equal(t.heads.length,first+rows.length,kind+' headers');
+ if(home){
+  assert.equal(t.heads[1][0],'sm-starter');
+  assert(rows[0].vs&&t.heads[1][1].includes(rows[0].vs));
+  assert.equal(new Set(rows.map(x=>x.slot)).size,1);
+ }else assert(!t.heads.some(([cls])=>cls==='sm-starter'));
+ if(mixed)assert.equal(new Set(rows.map(x=>x.slot)).size,2);
+ if(kind==='unknown')assert(rows[0].attrs.length&&rows[0].attrs.every(a=>!a.candidate));
+ if(kind==='empty')assert(rows.every(x=>!x.vs));
+ const attrs=[...new Set(rows.flatMap(r=>r.attrs.map(a=>'attr-'+a.key)))],stats=t.keys.filter(k=>k?.startsWith('stat-'));
+ assert(attrs.length>0);
+ assert.deepEqual(t.keys,['summary','score',...attrs,'minutes',...stats,'price','wage','contract','actions']);
+ assert(stats.includes('stat-rating'));
+ assert.equal(stats.includes('stat-svp'),rows.some(x=>x.group==='GK'));
+ assert.equal(stats.includes('stat-g'),rows.some(x=>x.group==='W'));
+ for(const key of t.keys){
+  assert.equal(by[key].length,t.heads.length,'aligned '+key);
+  assert(by[key][0],'row heading '+key);
+ }
+ const range=r=>!r?'모름':r[0]===r[1]?String(r[0]):r.join('~');
+ for(const [i,r] of rows.entries()){
+  const j=first+i,h=t.heads[j];
+  assert.equal(h[0],'sm-candidate');assert(h[1].includes(r.name),h[1]+' / '+r.name);
+  if(mixed)assert(r.vs&&h[1].includes('주전 · '+r.vs),h[1]);
+  assert.equal(Number(by.score[j].match(/\d+/)?.[0]),r.value);
+  const summary=by.summary[j];
+  if(!r.vs)assert.match(summary,/주전 미확인/);
+  else for(const tag of ['앞섬','같음','뒤짐','아직 몰라요']){
+   const n=r.attrs.filter(x=>x.verdict===tag).length;
+   assert.equal(+(summary.match(new RegExp(tag+'\\s*(\\d+)'))?.[1]||0),n,tag+' '+summary);
+  }
+  for(const x of r.attrs){
+   const cells=by['attr-'+x.key];
+   assert.equal(cells[0],x.label);
+   if(home)assert.equal(cells[1],range(x.starter));
+   assert.equal(cells[j].replace(/\s/g,''),(range(x.candidate)+x.verdict).replace(/\s/g,''),x.key+' '+r.k);
+  }
+  for(const name of stats){
+   const key=name.slice(5),value=r.metrics[key];
+   if(key!=='rating'&&((r.group==='GK')!==(key==='svp')))assert.equal(by[name][j],'—');
+   else if(value!=null){
+    const label=['svp','tkp','aer'].includes(key)?Math.round(value)+'%':value.toFixed(2);
+    assert.equal(by[name][j],label,key+' '+r.k);
+   }
+  }
+  assert.equal(by.contract[j],'2029-06-30');assert.match(by.wage[j],/£/);
+  if(r.k==='i61005')assert.equal(by.price[j].replace(/\s/g,''),'£1.35M~£1.41M');
+  for(const key of ['add','compare'])assert.equal(await table.locator('[data-sm-'+key+'="'+r.k+'"]').count(),1);
+ }
+ console.log('COMPARE',kind,rows.length,t.heads.length,t.keys.length,'rows',rows.map(r=>r.slot).join('/'));
+}
+async function cmpAudit(p,width){
+ await p.setViewportSize({width,height:960});await p.evaluate(()=>document.fonts.ready);await pause(p);
+ const x=await p.locator(css+' .sm-cmp .sm-scroll').evaluate(async box=>{
+  const r=e=>e.getBoundingClientRect(), t=box.querySelector('table'),
+   headers=Array.from(t.querySelectorAll('tr > th:first-child')),last=t.querySelector('thead th:last-child');
+  box.scrollLeft=0;
+  const hs=headers.map(h=>r(h).left),right=r(last).right,dx=box.scrollWidth-box.clientWidth;
+  const overflow=[document.documentElement,document.body,document.getElementById('view-scout'),box.closest('.sm'),box.closest('.sm-cmp')]
+    .map(n=>n.scrollWidth-n.clientWidth);
+  const sticky=headers.every(h=>getComputedStyle(h).position==='sticky');
+  const fill=r(t).width/box.clientWidth,unused=r(t).right-right;
+  box.scrollLeft=dx;await new Promise(done=>requestAnimationFrame(done));
+  const delta=box.scrollLeft,moved=right-r(last).right;
+  const drift=Math.max(...headers.map((h,i)=>Math.abs(hs[i]-r(h).left)));
+  const clipped=[...t.querySelectorAll('th,td')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.innerText.slice(0,40));
+  box.scrollLeft=0;
+  return {dx,overflow,sticky,fill,unused,delta,moved,drift,clipped};
+ });
+ console.log('WIDTH',width,JSON.stringify(x));
+ assert(x.overflow.every(v=>v<=1),'page overflow '+JSON.stringify(x.overflow));
+ assert(x.fill>=.99&&x.unused<3,'right blank space');assert.deepEqual(x.clipped,[]);
+ if(width<=1024){
+  assert(x.sticky,'fixed heading cells');
+  if(x.dx>1)assert(x.delta>0&&Math.abs(x.moved-x.delta)<2&&x.drift<2,'only player cells should scroll');
+ }else assert(x.dx<=1,'wide table overflow '+x.dx);
+ return x.dx;
+}
+async function cmpPrivacy(p,rows){
+ const room=p.locator(css),hide=room.locator('.sm-cmp [data-sm-hide]');
+ await hide.click();await pause(p);
+ assert.equal(await hide.getAttribute('aria-pressed'),'true');
+ assert.equal(await room.locator('.sm-duo,.sm-file,.face,img,[data-sm-pick]').count(),0);
+ const all=await room.evaluate(root=>[root.textContent,...[...root.querySelectorAll('*')].flatMap(e=>
+  ['title','aria-label','alt','aria-description','data-title'].map(attr=>e.getAttribute(attr)))].join(' '));
+ for(const {name,club,vs,team} of rows)for(const s of [name,club,vs,team])if(s)assert(!all.includes(s),'identity leaked '+s);
+ const names=await room.locator('.sm-cmp th.sm-candidate').allInnerTexts();
+ assert.equal(names.length,rows.length);
+ names.forEach((name,i)=>assert(name.includes('후보 '+(i+1))));
+ await hide.click();await pause(p);
+ assert.equal(await hide.getAttribute('aria-pressed'),'false');
+ assert.equal(await room.locator('.sm-file').count(),1);
+ assert.equal(await room.locator('[data-sctab="blind"]').count()>0,true);
+}
+async function compare2c(env,shots){
+ if(shots)assert(out,'set YG_RUN for comparison pictures');
+ for(const mode of shots?['light','dark']:['dark']){
+  const {d,ks}=cmpData(),{p,close}=await pageFor(env,d,'claude-classic',1456,960,'idle',mode);
+  try{
+   await jump(p,'today');
+   const area=p.locator(css+' .sm-cmp');
+   assert.deepEqual(await p.evaluate(()=>[document.documentElement.dataset.uiskin,document.documentElement.dataset.theme||'dark']),['claude-classic',mode]);
+   const rows=await cmpRead(p,ks);
+   assert(rows.slice(0,3).every(r=>r.group==='W'&&r.vs));
+   assert.equal(rows[0].attrs.find(a=>a.key==='Pace')?.verdict,'아직 몰라요');
+   assert.equal(rows[0].attrs.filter(a=>a.verdict==='앞섬').length,4);
+   assert.equal(rows[0].attrs.filter(a=>a.verdict==='같음').length,1);
+   if(shots){
+    await cmpFill(p,ks.slice(0,3));await cmpMatrix(p,rows.slice(0,3),'same');
+    for(const w of [1456,1024]){
+     await cmpAudit(p,w);
+     await p.locator('.co-toast .co-x,.toast.cc-t>button[aria-label=닫기]').evaluateAll(nodes=>nodes.forEach(n=>n.click()));
+     await area.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+     await shot(p,'compare-ink-'+mode+'-'+w);
+    }
+    continue;
+   }
+   await openFile(p,ks[0]);await cmpMoney(p,ks[0]);
+   for(let n=1;n<=3;n++){
+    await cmpFill(p,[ks[n-1]]);
+    await cmpMatrix(p,rows.slice(0,n),'same');
+    await cmpAudit(p,1456);
+   }
+   for(const w of [900,1024])assert(await cmpAudit(p,w)>1,'three candidates scroll within the table at '+w);
+   await cmpPrivacy(p,rows.slice(0,3));
+   await cmpMatrix(p,rows.slice(0,3),'same');
+   const remove=k=>area.locator('[data-sm-compare="'+k+'"]').click();
+   await remove(ks[2]);await cmpMatrix(p,rows.slice(0,2),'same');
+   await cmpFill(p,[ks[3]]);
+   const mixed=[rows[0],rows[1],rows[3]];
+   await cmpMatrix(p,mixed,'mixed');await cmpAudit(p,900);
+   await cmpPrivacy(p,mixed);
+   await cmpMatrix(p,mixed,'mixed');
+   await area.locator('[data-sm-add="'+ks[0]+'"]').click();
+   await p.waitForFunction(k=>!!YG.scStore(YG.data()).board[k],ks[0]);
+   await stored(p);
+  }finally{await close();}
+ }
+ if(!shots)for(const kind of ['unknown','empty']){
+  const {d,ks}=cmpData(kind==='empty'),key=ks[kind==='empty'?3:4];
+  const {p,close}=await pageFor(env,d,'claude-classic',1024,960,'idle','light');
+  try{
+   await jump(p,'today');await cmpFill(p,[key]);
+   await cmpMatrix(p,await cmpRead(p,[key]),kind);await cmpAudit(p,1024);
+  }finally{await close();}
+ }
+}
+async function rolePitch(env){
+ const d=fixture(60),uniform=n=>Object.fromEntries(keys.map(k=>[k,n]));
+ // The starting keeper has a long injury. The six reports separate
+ // actual leadership from an overlapping interval, equality and a tie.
+ for(const x of d.squad)Object.assign(x,{age:24,rating:7.5,attrs:uniform(10)});
+ for(const x of d.squad.filter(x=>x.keeper)){
+  x.rating=6;
+  d.injuries.push({player:x.name,days:65,what:'발목'});
+ }
+ const keepers=[...d.scouting,...d.scouted].filter(x=>x.keeper);
+ assert.equal(keepers.length,6);
+ for(const x of keepers){x.attrs=uniform(10);delete x.arng;}
+ keepers[0].attrs.RushingOut=19;
+ keepers[1].attrs.RushingOut=14;keepers[1].arng={RushingOut:[8,20]};
+ keepers[3].attrs=uniform(14);
+ keepers[4].attrs.RushingOut=19;delete keepers[4].attrs.Handling;
+ keepers[5].attrs.RushingOut=19;keepers[5].arng={RushingOut:[18,20]};
+ const {p,close}=await pageFor(env,d);
+ try{
+  await jump(p,'today');
+  const room=p.locator(css),hint=room.locator('.sm-file .sm-role-line');
+  for(const [i,x] of keepers.entries()){
+   await openFile(p,'i'+x.id);await pause(p);
+   assert.equal(await room.locator('.sm-file .sm-attr-row').count()>0,true);
+   if(i===0||i===5){
+    assert.equal(await hint.innerText(),'스위퍼 키퍼로 쓰면 주전보다 가장 많이 앞서요.');
+    assert.equal(await room.locator('.sm-file .sm-role-line + .sm-attr').count(),1);
+   }else assert.equal(await hint.count(),0,'role withheld for '+x.id);
+  }
+  await room.locator('[data-sm-slot=""]').click();
+  const first=await p.evaluate(()=>YG.urgList(YG.scSlots(YG.data())).find(s=>s.lv==='bad')?.k);
+  assert.equal(first,'GK');
+  const change=v=>room.locator('[data-sm-view="'+v+'"]').click();
+  const place=room.locator('[data-sm-place][aria-pressed="true"] small');
+  await change('pitch');assert.match(await place.innerText(),/^GK\b/);
+  assert.equal(await room.locator('[data-sm-slot].sm-on').getAttribute('data-sm-slot'),first);
+  await room.locator('[data-sm-slot=""]').click();await pause(p);
+  assert.equal(await place.count(),0,'manual all clears urgency');
+  await change('map');await room.locator('[data-sm-slot="ST"]').click();
+  await change('pitch');assert.match(await place.innerText(),/^ST\b/);
+  console.log('ROLE core complete, two endpoint wins, overlap, equal, tied and missing. PITCH first urgent, clear, explicit ST');
+ }finally{await close();}
+}
+
 withCase(live,async env=>{
  if(group==='all'||group==='bench')await bench(env);
  if(!before){
   if(group==='all'||group==='flow')await flow(env);
   if(group==='all'||group==='themes')await themes(env);
   if(group==='all'||group==='edges')await edges(env);
+  if(group==='compare'||group==='shots2c')assert.equal(stage,'s2c');
+  if(stage==='s2c'&&['all','compare','shots2c'].includes(group))await compare2c(env,group==='shots2c');
+  if(stage==='s2c'&&['all','compare'].includes(group))await rolePitch(env);
  }
  console.log('PASS',stage,group);
 },{timeout:600000}).catch(e=>{console.error(e);process.exitCode=1;});
