@@ -3,13 +3,13 @@
 const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const LIVE = path.resolve(process.argv[2]), PORT = +(process.argv[3] || 27311), U = 'http://127.0.0.1:' + PORT;
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'roomsmap-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8'));
+const BASE = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8'));
 fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, speed: 5, start: 5, club: BASE.club }));
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (id, c, t) => { if (!c) bad++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
 const OLD = { trophy: 'trophy@room', 'trophy@cmp': 'trophy@year', 'trophy@gone': 'trophy@legend', 'trophy@wall': 'ach', pledge: 'ach', yach: 'ach', desk: 'desk@check', 'squad@list': 'squad@list', stand: 'story', 'desk@value': 'desk@alert', xfer: 'scout', 'trophy@stat2': 'trophy@legend', 'trophy@chron': 'mcard', 'trophy@book': 'mcard', 'trophy@lives': 'mcard' };
 const FIND = { '여름 계획': '보강 계획', '시즌 리캡': '시즌 결산', '클럽 위키': '구단 위키', '스쿼드 플랜': '뎁스 · 나이', '감독 인생': '감독 커리어', '이적 일기': '스카우팅', '가판대': '신문', '통산 순위': '레전드관', '팔 선수': '계약 · 주급' };
 (async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' }); await sleep(1500); const b = await chromium.launch();
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' }); await sleep(1500); const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } }), er = []; p.on('pageerror', e => er.push(e.message));
     await p.addInitScript(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); });

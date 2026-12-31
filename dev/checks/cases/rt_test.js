@@ -1,29 +1,70 @@
-// rt-bye-v1: a man of ours aged 30+ gone at the new season with no departure gets the RETIRED 작별 card; under-30 and sold players do not. usage: node rt_test.js <live dir> (needs /tmp/sa/bfd_ret.json = Bradford mock minus Morgan/Connolly)
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
-const LIVE = process.argv[2], RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'rt2-')), SRV = '/home/user/fm27-season-recap-kr/dev/perf/mock/srv.py';
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2028-10-27' }));
-(async () => {
-  const start = (port, file) => cp.spawn('python3', [SRV, String(port), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: file }) });
-  const b = await chromium.launch(), errs = []; const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); } catch (e) { } });
-  let srv = start(27492, '/mnt/project-files/yagobi/ui-redo/home-sample/src/bfd_idle.json'); await sleep(1500);
-  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('http://127.0.0.1:27492/'); await sleep(9000);
-  const seed = await p.evaluate(() => { const d = YG.state.data, k = 'yagobi.cards.' + (d.career || d.club), S = JSON.parse(localStorage.getItem(k)); const M = S.sqm;
-    const f = n => M[n] = Object.assign({}, M[n] || {}, { ag: 34, sea: '2027/28', ap: 31, gl: 2 });
-    f('Kieran Morgan'); M['Callum Connolly'] = Object.assign({}, M['Callum Connolly'], { ag: 27, sea: '2027/28' });   // too young → no card
-    M['Kieran Dowell'] = { id: 1, pos: 'AM', card: 70, st: [], kp: false, at: d.gameDate, ag: 33, sea: '2027/28' };   // sold (in departures) → no card
-    localStorage.setItem(k, JSON.stringify(S)); window.__keep = JSON.stringify(S); window.__k = k; return Object.keys(M).length; }); const KEEP = await p.evaluate(() => [window.__k, window.__keep]); await p.goto('about:blank'); await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('rtSeeded')) { sessionStorage.setItem('rtSeeded', '1'); localStorage.setItem(k, v); } }, KEEP);
-  console.log('seed', seed); await p.close(); srv.kill(); await sleep(800);
-  srv = start(27493, '/tmp/sa/bfd_ret.json'); await sleep(1500);
-  const q = await ctx.newPage(); q.on('pageerror', e => errs.push(String(e)));
-  await q.goto('http://127.0.0.1:27493/'); await sleep(10000);
-  const r = await q.evaluate(() => { const d = YG.state.data, k = 'yagobi.cards.' + (d.career || d.club), S = JSON.parse(localStorage.getItem(k));
-    return [S.dep ? Object.keys(S.dep).length : 'nodep', JSON.stringify(S.sqm['Kieran Morgan']), Object.keys(S.seen).filter(x => /^ret/.test(x)).join(), d.season, (d.squad||[]).length].concat(S.list.filter(c => c.t === 'bye').map(c => c.n + ' | ' + c.note)); });
-  console.log(JSON.stringify(r));
-  await q.evaluate(() => { const o = document.querySelector('.pack-x,.cb-x,[data-packlater]'); o && o.click(); });
-  await q.evaluate(() => YG.navGo('cards@bye')); await sleep(2000);
-  const el = await q.$('#view-cards .fw-sea'); if (el) await el.screenshot({ path: '/tmp/sa/rt2.png' }); else await q.screenshot({ path: '/tmp/sa/rt2.png' });
-  console.log('errs', errs.slice(0, 3)); await b.close(); srv.kill();
-})();
+// rt-idb-12. An absent player aged 30+ without a transfer gets the RETIRED card.
+// Run against a disposable same-origin store across two synthetic seasons.
+'use strict';
+const assert=require('node:assert/strict'), path=require('node:path');
+const {withCase}=require('./r2_mock.cjs'), {data}=require('./r12_fixtures.cjs');
+const before=data('idle'), after=data('retired');
+const older='Naru Loanbench', younger='Siru Watchpost', sold='Rico Oldfoot';
+Object.assign(before,{season:'2027/28',gameDate:'2028-05-28',recent:[],next:[]});
+before.market.departures=[];
+Object.assign(before.squad.find(p=>p.name===older),{age:34,apps:31,goals:2});
+Object.assign(before.squad.find(p=>p.name===younger),{age:27});
+before.squad.push({...before.squad[8],name:sold,id:9945,age:33,number:33});
+Object.assign(after,{gameDate:'2028-08-12',recent:[],
+  next:[{date:'2028-08-15',opp:after.table[1].team,home:true,league:true,comp:after.division}]});
+after.market.departures[0].club=after.market.departures[0].to;
+assert.ok([older,younger,sold].every(n=>!after.squad.some(p=>p.name===n)));
+assert.equal(before.career,after.career);
+assert.equal(before.club,after.club);
+withCase(process.argv[2],async({url,context,ctl,dir})=>{
+  const ctx=await context({viewport:{width:1600,height:900},deviceScaleFactor:2});
+  await ctx.addInitScript(()=>{try{
+    localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.v6.tour','1');
+    localStorage.setItem('yagobi.whatsnew','9.9.9');
+  }catch{}});
+  const p=await ctx.newPage(),errs=[];
+  p.on('pageerror',e=>errs.push(String(e)));
+  async function open(d) {
+    const {version,...patch}=d;
+    ctl({mode:'idle',date:d.gameDate,season:d.season,patch});
+    await p.goto(url+'/');
+    await p.waitForFunction(({year,first,sold})=>{
+      const D=window.YG?.state?.data;
+      if(D?.season!==year||!YG.records?.flush)return false;
+      const S=YG.loadJson(YG.careerKey(D,'cards'),null);
+      return first ? S?.sqm?.[sold]?.sea===year : !!S?.dep?.[sold];
+    },{year:d.season,first:d===before,sold},{timeout:20000});
+    return p.evaluate(async()=>{
+      const key=YG.careerKey(YG.state.data,'cards');
+      await YG.records.flush();
+      return JSON.parse(await YG.records.read(key,true));
+    });
+  }
+  const seed=await open(before);
+  for(const [n,age] of [[older,34],[younger,27],[sold,33]]) {
+    assert.equal(seed.sqm[n].ag,age);
+    assert.equal(seed.sqm[n].sea,before.season);
+    assert.ok(!seed.dep?.[n]);
+  }
+  assert.equal(seed.sqm[older].ap,31);
+  assert.equal(seed.sqm[older].gl,2);
+  assert.equal(seed.list.filter(c=>c.t==='bye').length,0);
+  await p.goto('about:blank');
+  const S=await open(after);
+  const flags=Object.keys(S.seen).filter(k=>k.startsWith('ret|'));
+  assert.match(flags.join(),/Loanbench/,'older player without a departure retires');
+  assert.doesNotMatch(flags.join(),/Watchpost|Oldfoot/,'younger and sold players do not retire');
+  assert.deepEqual(flags,['ret|'+after.club+'|'+older]);
+  const bye=S.list.filter(c=>c.t==='bye');
+  assert.deepEqual(bye.map(c=>c.n).sort(),[older,sold].sort());
+  assert.match(bye.find(c=>c.n===older).note,/현역 은퇴 · 34세 · 2027\/28 시즌을 끝으로 \(마지막 시즌 31경기 2골\)/);
+  assert.match(bye.find(c=>c.n===sold).note,/별빛 시티.*떠남/);
+  await p.evaluate(()=>{document.querySelector('.pack-x,.cb-x,[data-packlater]')?.click();YG.navGo('cards@bye');});
+  await p.waitForSelector('#view-cards .fw-sea .fwcard');
+  const rendered=await p.locator('#view-cards .fw-sea .fwcard').evaluateAll(nodes=>
+    nodes.map(e=>[e.querySelector('.fw-nm').textContent,e.querySelector('.fw-rb').textContent]).sort());
+  assert.deepEqual(rendered,[['Loanbench','RETIRED'],['Oldfoot','THANK YOU']]);
+  if(process.env.SHOT)await p.screenshot({path:path.join(dir,'rt2.png')});
+  assert.deepEqual(errs,[]);
+  console.log('PASS rt · one retirement, one transfer, younger absent · persisted and rendered');
+},{data:before}).catch(e=>{console.error(e);process.exitCode=1;});

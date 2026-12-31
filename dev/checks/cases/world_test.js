@@ -96,7 +96,10 @@ function players(n, clubId) {
       r.forEach(x => { const w = !x.pl.attrs && x.pl.src.world; if (w) { out.wb++; seenWb = true; if (x.ev.total > 61.5) out.over++; if (x.pl.groups.indexOf(s.group) < 0) out.near++; if (x.up != null) out.fitTxt++; } else { out.rated++; if (seenWb) out.order++; } }); });
     return out; });
   ok('blind world', wb.wb > 0 && !wb.over && !wb.near && !wb.order && !wb.fitTxt, JSON.stringify(wb));
-  const wbh = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data); const h = document.querySelectorAll('#view-scout .sc-wbh').length; YG.state.scMore = false; return h; });
+  // r12-world. Wait for the lazy map before examining visible rows.
+  await pg.evaluate(()=>{YG.state.scSlot='';YG.state.scPurpose='now';YG.navGo('scout@rank');});
+  await pg.locator('#view-scout [data-sm-list=rec] [data-sm-row]').first().waitFor();
+  const wbh=await pg.locator('#view-scout .sc-wbh').count();
   ok('blind header', wbh <= 1, wbh + ' header(s)');
   // sc-review-v1 (PC 베네치아): unrated 🌍 rows never lead 미래 유망주 · 되팔기용 when rated men exist; a 매각 불가 / long-injured man goes after the rest
   const rv = await pg.evaluate(() => { const d = YG.state.data, out = { fut: 0, res: 0, blk: 0 };
@@ -109,9 +112,43 @@ function players(n, clubId) {
   const rcb = await pg.evaluate(() => { const t = { mine: false, raw: { valueMin: '매각 불가' } }, u = { mine: false, raw: { injDays: 40 } }, ok = { mine: false, raw: {} }; return { f: typeof YG.scBlocked === 'function' && typeof YG.scNoSale === 'function', a: YG.scBlocked(t), b: YG.scBlocked(u), c: !YG.scBlocked(ok), n: YG.scNoSale(t) }; });
   const rcSrc = fs.readFileSync(path.join(LIVE, 'mod-recruit.js'), 'utf8');
   ok('recruit blocked last', rcb.f && rcb.a && rcb.b && rcb.c && rcb.n && /blkLast\(SQ\.run\(d, M2, q\)\)/.test(rcSrc) && /filter\(function \(r\) \{ return !blk\(r\.pl\); \}\)\.slice\(0, 2\)/.test(rcSrc), JSON.stringify(rcb));
-  // sc-grade-v1 (release shots: pitch badge B- but row only '능력치 미확인'): an attribute-less row shows the same grade + '성적만'
-  const wg = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .sc-r2')].filter(r => [...r.querySelectorAll('.na')].some(e => /성적만/.test(e.textContent))); return { n: rs.length, g: rs.filter(r => r.querySelector('.scg') && /성적만/.test(r.textContent)).length }; });
-  ok('blind grade', wg.n === 0 || wg.g === wg.n, JSON.stringify(wg));
+  async function expandRows(page){
+    await page.evaluate(()=>{
+      const rows=()=>[...document.querySelectorAll('#view-scout .sm-table [data-sm-row]')].map(x=>x.dataset.smRow);
+      for(let i=0;i<5;i++){
+        const more=document.querySelector('#view-scout .sm-table [data-sm-expand]:not([disabled])');
+        if(!more)return;
+        const old=rows();more.click();
+        const next=rows();
+        if(next.length<=old.length||next.length>Math.min(60,old.length+12)||old.some((k,j)=>k!==next[j]))
+          throw Error('목록을 펼칠 때 앞선 후보나 순서가 바뀌었어요.');
+      }
+      throw Error('한 지도에서 60명을 넘게 펼치고 있어요.');
+    });
+  }
+  // The same provisional recommendation must appear in the file, map and table.
+  // The reach axis, unlike price, includes players with unknown valuations.
+  const target=await pg.evaluate(()=>{
+    const d=YG.data(), M=YG.scModel(d);
+    return YG.mods.freeag.model(d,M,YG.scSlots(d)).rows.find(r=>r.pl.src.world&&!r.pl.attrs)?.pl.key;
+  });
+  await pg.evaluate(k=>YG.mods.scmap.open(YG.data(),k),target);
+  await pg.locator('#view-scout .sm-file[data-sm-key="'+target+'"]').waitFor();
+  await pg.locator('#view-scout .sm-axes [data-sm-axis=base]').click();
+  await expandRows(pg);
+  const wg=await pg.evaluate(()=>{
+    const d=YG.data(), M=YG.scModel(d), root=document.querySelector('#view-scout [data-sm-list=rec]');
+    const results=YG.mods.freeag.model(d,M,YG.scSlots(d)).rows;
+    const by=new Map(results.filter(r=>r.pl.src.world&&!r.pl.attrs).map(r=>[r.pl.key,r.s.v]));
+    const rows=Array.from(root.querySelectorAll('[data-sm-row]')).filter(row=>by.has(row.dataset.smRow));
+    function good(n,k){return n?.querySelector('.sm-score')?.textContent===String(by.get(k))&&n.innerText.includes('잠정');}
+    const file=root.querySelector('.sm-file');
+    return {n:rows.length,g:rows.filter(row=>{
+      const k=row.dataset.smRow;
+      return good(row,k)&&root.querySelector('[data-sm-dot="'+k+'"]')?.textContent===String(by.get(k));
+    }).length,file:good(file,file.dataset.smKey)};
+  });
+  ok('blind grade',wg.n>0 && wg.g===wg.n && wg.file,JSON.stringify(wg));
   // sc-tune-2/3: 미래 유망주 = 24세까지; a weak young man (score < 50, or ≤17 with fit < 45 unless 🎯) goes after the stronger ones
   const ft = await pg.evaluate(() => { const d = YG.state.data, o = { old: 0, weakFirst: 0 }; YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'future'); o.old += r.filter(x => x.pl.age > 24).length; const low = x => x.ev.total < 50 || (x.pl.age && x.pl.age <= 17 && (x.ev.fit == null || x.ev.fit < 45) && !(x.pl.src && x.pl.src.focus)); const m = YG.scShownOrder(d, r, 'future').filter(x => !x.ev.wb); const iw = m.findIndex(low), is = m.map(x => !low(x)).lastIndexOf(true); if (iw >= 0 && is > iw) o.weakFirst++; }); return o; });
   ok('future rules', !ft.old && !ft.weakFirst, JSON.stringify(ft));
@@ -124,18 +161,35 @@ function players(n, clubId) {
   ok('dump', dmp.skip || dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));
   const snp = await pg.evaluate(() => { const o = YG.mods.worlddev.dump(YG.state.data); if (!o.stages) return { skip: 1 }; const g = o.stages.filter(x => x.purpose === "now"); return { n: o.stages.length, elig: g.reduce((a, x) => a + Object.keys(x.elig || {}).length, 0), top5: g.every(x => x.top5.length <= 5 && x.top5.every(id => id == null || (id in x.elig))), st: g.filter(x => x.starter != null).length, gs: g.length }; });
   ok("snapshot", snp.skip || (snp.n > 0 && snp.elig > 0 && snp.top5 && snp.st > 0), JSON.stringify(snp));
-  // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
+  // Two-digit ranks and visible map labels stay single-line at every width.
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
-    const wr = await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);
+    await pg.evaluate(()=>{YG.state.scTab='rank';YG.state.scPurpose='now';YG.renderScout(YG.data());});
+    await pg.locator('#view-scout .sm-axes [data-sm-axis=base]').click();
+    await expandRows(pg);
+    await pg.locator('#view-scout .sm-map .sm-name').first().waitFor();
+    await pg.evaluate(()=>document.fonts.ready);
+    const wr=await pg.evaluate(()=>{
       const lh = el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
-      const no = [...document.querySelectorAll('#view-scout .sc-r2 .no')], nm = [...document.querySelectorAll('#view-scout .sc-slot > b')];
-      const r = { rows: no.length, big: no.filter(x => x.textContent.length > 1).length, noWrap: no.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length, names: nm.length, nmWrap: nm.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length };
-      YG.state.scMore = false; return r; });
-    ok('wrap ' + WD, wr.big > 0 && !wr.noWrap && wr.names > 0 && !wr.nmWrap, JSON.stringify(wr)); }
+      const no = [...document.querySelectorAll('#view-scout [data-sm-row] .sm-no')], nm = [...document.querySelectorAll('#view-scout .sm-map .sm-name')];
+      const r = { rows: no.length, big: no.filter(x => parseInt(x.textContent)>=10).length, noWrap: no.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length, names: nm.length, nmWrap: nm.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length };
+      return {...r,visible:no.concat(nm).every(x=>x.getBoundingClientRect().width>0&&x.scrollWidth<=x.clientWidth+1)}; });
+    ok('wrap ' + WD, wr.visible && wr.big > 0 && !wr.noWrap && wr.names > 0 && !wr.nmWrap, JSON.stringify(wr)); }
   const strip = await pg.evaluate(() => { YG.state.scTab = 'world'; YG.renderScout(YG.state.data); return (document.querySelector('#view-scout .wd-strip') || {}).textContent || ''; });
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
-  const chip = await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });
-  ok('league chip', chip > 0, chip + ' rows show the league');
+  await pg.evaluate(()=>{YG.state.scTab='rank';YG.renderScout(YG.data());});
+  await expandRows(pg);
+  const chip=await pg.evaluate(()=>{
+    const by=new Map(YG.scModel(YG.data()).list.map(x=>[x.key,x]));
+    for(const row of document.querySelectorAll('#view-scout .sm-table [data-sm-row]')){
+      const k=row.dataset.smRow,p=by.get(k),lg=p?.lg||p?.raw.division;
+      if(!p?.src.world||!/리그 원|챔피언십|프리미어 리그|리그 투/.test(lg))continue;
+      row.querySelector('[data-sm-pick]').click();
+      const file=document.querySelector('#view-scout .sm-file');
+      return Number(file?.dataset.smKey===k&&file.innerText.includes(lg));
+    }
+    return 0;
+  });
+  ok('league chip', chip > 0, chip + ' selected player file shows the matching league');
   // our own club never; the source switch takes them out
   const mine = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), mn = {}; M.mine.forEach(x => mn[x.name] = 1); return M.list.filter(x => mn[x.name]).length; });
   ok('no own', mine === 0, mine + ' of ours in the pool');
@@ -191,7 +245,7 @@ function players(n, clubId) {
     localStorage.removeItem(k); localStorage.removeItem('yagobi.world.f'); S.scM = null;
     return { n: wo.length, bad, all, all2, regrade, others, r1: r1.length, legacy, drop, row: !!(YG.mods.world && YG.mods.world.bar && /data-wdf="nat"/.test(YG.mods.world.bar(d))) }; });
   const wt = await pg.evaluate(async () => { const d = YG.state.data, out = []; for (const s of YG.scSlots(d)) { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now'), top = YG.scTop5(so, 'now', s); out.push(top.length && top.every(r => r.ev.wb) ? 0 : so.filter(r => r.ev.wb && top.indexOf(r) < 0 && !(YG.scBlocked && YG.scBlocked(r.pl))).length); }
-    YG.state.scTab = 'rank'; YG.navGo('scout'); YG.state.scM = null; YG.renderScout(d); await new Promise(r => setTimeout(r, 800)); const w = document.querySelector('#view-scout .sc-watch'); return { need: out, shown: !!w, li: w ? w.querySelectorAll('li').length : 0, small: w ? [...w.querySelectorAll('li')].filter(x => parseFloat(getComputedStyle(x).fontSize) < 12).length : 0 }; });
+    YG.state.scTab = 'rank'; YG.navGo('scout'); YG.state.scM = null; YG.renderScout(d); await new Promise(r => setTimeout(r, 800)); const w = document.querySelector('#view-scout .sc-watch'); return { need: out, shown: !!w && w.getBoundingClientRect().width>0 && !!w.querySelector("li"), li: w ? w.querySelectorAll('li').length : 0, small: w ? [...w.querySelectorAll('li')].filter(x => parseFloat(getComputedStyle(x).fontSize) < 12).length : 0 }; });
   ok('watch list', (wt.need.every(n => !n) || wt.shown) && wt.li <= 3 && !wt.small, JSON.stringify(wt));
   if (process.env.SHOTS) for (const w of [1280, 1600, 1920]) { await pg.setViewportSize({ width: w, height: 1100 }); await new Promise(r => setTimeout(r, 500)); await (await pg.$('#view-scout')).screenshot({ path: process.env.SHOTS + '/rank-' + w + '.png' }); }
   ok('world filter', wf.n > 0 && !wf.bad && wf.all === wf.all2 && !wf.regrade && wf.others > wf.r1 && wf.legacy && wf.drop && wf.row, JSON.stringify(wf));

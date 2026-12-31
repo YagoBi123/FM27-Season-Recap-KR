@@ -6,7 +6,7 @@ const store = {}; global.localStorage = { getItem: k => (k in store ? store[k] :
 const data = { squad: ['Wood', 'Brown', 'Kemp', 'Happe', 'James'].map((n, i) => ({ name: 'A ' + n, goals: 12 - i * 2, assists: i * 2 })), recent: [1, 2, 3, 4, 5].map(i => ({ opp: '밀월', date: '2027-10-0' + i, gf: i % 3, ga: 1 })), liveMatch: { match: {} } };
 const win = { YG: { mods: {}, state: { data }, jos: (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 > 0 ? a : b), loadJson: (k, d) => { try { return store[k] ? JSON.parse(store[k]) : d; } catch (e) { return d; } }, saveJson: (k, v) => { store[k] = JSON.stringify(v); }, careerKey: k => k, diag() { }, loadMod() { } } };
 global.window = win; global.document = { hidden: false, head: { appendChild() { } }, createElement: () => ({ style: {} }), documentElement: { classList: { contains: () => false } } };
-for (const f of ['mod-fclive.js', 'mod-fcjoin.js', 'mod-fcemo.js']) new Function('window', fs.readFileSync(path.join(LIVE, f), 'utf8'))(win);
+for (const f of ['mod-fclive.js', 'mod-fcjoin.js', 'mod-fcemo.js', 'mod-fcman.js']) new Function('window', fs.readFileSync(path.join(LIVE, f), 'utf8'))(win);
 const Y = win.YG, L = Y.fcLive, J = Y.fcJoin, T = L._T, flat = o => Array.isArray(o) ? o : [].concat(...Object.values(o));
 const V = { g: 'Wood', o: '밀월', k: 'Brown', gk: 'Hughes', ps: '4-3', n: 100, x: 'Kemp', agg: '3-2', sc: '2-1', n0: '레이턴원정길' };
 // the words
@@ -37,6 +37,18 @@ const FE = Y.fcEmo, KS = FE.keys, inFam = [].concat(...Object.values(FE.fam)), i
 ok('E2', KS.length === 16 && KS.every(k => inFam.indexOf(k) >= 0 && inMood.has(k)) && [...inMood].every(k => KS.indexOf(k) >= 0), '열여섯 개 모두 쓸 자리가 있고, 없는 그림은 안 부름');
 ok('E3', KS.every(k => { const s = FE.svg(k, '#112233'); return !/NaN|undefined|var\(/.test(s) && (s.match(/<svg /g) || []).length === 5 && s.indexOf('<text') < 0; }), '그림마다 네 장, 빈 숫자 없음');
 ok('E4', (() => { let bad = 0; const D0 = Date.now; let t = D0(); Date.now = () => t; for (let n = 0; n < 400; n++) { const c = room(); t += 1e6; c.total = 500; const k = L.emo(c, 'conc', '아...', who(n)), g = L.emo(room(), 'goal', '골!!', who(n)); if (/goal|gaja|love|pang|jam|kkk|run/.test(k) || /hing|ohno|melt|nap/.test(g)) bad++; } Date.now = D0; return !bad; })(), '실점에 웃는 그림, 골에 우는 그림 없음');
+// our own players as emoticons (chat-man-v1)
+{ const FM = Y.fcMan, R0 = Math.random, one = (snap, sit, w, prep) => { const c = room(); Object.assign(c.snap, snap); c.total = 500; const D = L._day(c); if (prep) prep(D); Math.random = () => 0.4; const k = L.emo(c, sit, '와', who(3), w); Math.random = R0; return k; };
+  data.squad[0].number = 9; data.squad.push({ name: 'A Hughes', number: 1, pos: 'GK' }); const now = { at: Date.now() };
+  ok('M1', FM.poses.length === 8 && FM.poses.every(p => FM._HS.every(h => [0, 1].every(g => { const t = FM.svg(['p', p, g ? 'x' : 23, h, 2, 3, g, g].join('_'), '#112233'); return t && !/NaN|undefined|<text/.test(t) && (t.match(/<svg /g) || []).length === 5; }))), '여덟 동작, 일곱 머리 모두 그려짐');
+  ok('M2', FM.svg('p_goal_9_nohair_2_3_0_0', '#112233') === '' && FM.svg('p_none_9_short_2_3_0_0', '#112233') === '', '모르는 이름은 안 그림');
+  ok('M3', /^p_goal_9_/.test(one({ t3Scorer: 'A Wood' }, 'goal', {})) && !/^p_/.test(one({ scorerOK: false, t3Scorer: false }, 'goal', {})), '골 넣은 선수를 알 때만 그 선수');
+  ok('M4', /^p_save_1_.*_1$/.test(one({}, 'bigT', {}, D => { D.save = { n: 'A Hughes', at: now.at }; })) && !/^p_/.test(one({}, 'bigT', {})), '선방 기록이 있을 때만 골키퍼 그림, 장갑');
+  ok('M5', !/^p_/.test(one({}, 'conc', {})) && !/^p_/.test(one({}, 'redU', {})) && !/^p_/.test(one({}, 'ftL', {})), '실점, 퇴장, 진 경기에는 우리 선수 그림 없음');
+  ok('M6', /^p_bye_x_/.test(one({}, '', { n: 'B Gone', k: 'miss', x: 1 })) && one({}, '', { n: 'B Gone', k: 'glad' }) === '', '떠난 선수는 번호 없이 인사');
+  ok('M7', !/^p_/.test(one({ t3Scorer: 'A Wood' }, 'goal', null)), '끄면 안 나옴');
+  { const c = room(), D = L._day(c), m = (n, sh, sv, g) => ({ name: n, shots: sh, saves: sv, goals: g || 0 }), t = L._watch; c.snap.men = [m('A Wood', 1, 0), m('A Brown', 0, 0)]; t(c, D); c.snap.men = [m('A Wood', 2, 0), m('A Brown', 0, 0)]; t(c, D); const a = D.shot && D.shot.n; c.snap.men = [m('A Wood', 3, 0), m('A Brown', 1, 0)]; t(c, D); const b = D.shot; c.snap.men = [m('A Wood', 4, 0, 1), m('A Brown', 1, 0)]; t(c, D); ok('M8', a === 'A Wood' && b === null && D.shot === null, '슛한 선수가 한 명일 때만 앎, 골이면 아쉬운 그림 없음'); }
+  data.squad.pop(); }
 // the quiz: the right answer is the record's
 const Q = J._quiz(room()); ok('Q1', Q.length >= 3 && Q.every(q => q[3].length === 2 && q[3].indexOf(q[2]) < 0 && q[3][0] !== q[3][1]) && Q.filter(q => q[0] === 'sg')[0][2] === 'Wood', '퀴즈 ' + Q.length + '문제, 답은 기록 그대로이고 보기 셋이 다 다름');
 ok('Q2', Q.filter(q => q[0] === 'w5')[0][2] === data.recent.filter(g => g.gf > g.ga).length + '번', '최근 다섯 경기 승수');

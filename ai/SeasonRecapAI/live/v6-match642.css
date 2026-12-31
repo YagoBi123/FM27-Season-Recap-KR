@@ -1,9 +1,41 @@
+/* room-css-12: open642 links this sheet only for the match centre.
+   Keep these v6 rules before the original sheet, in v6-base order. */
+body.v6 .view>.match642.md-analysis{height:auto!important}body.v6 .match642.md-analysis .md-sheet{height:auto!important;overflow:visible}
+body.v6 .match642 .md-wdl :is(b,i){display:inline-block;min-width:2.6em;text-align:right;font-style:normal}
+body.v6 .match642 .md-mon>summary>.md-note:last-child{min-width:8.4em;text-align:right;font-variant-numeric:tabular-nums}
+body.v6 .match642 .md-past table.md-table.md-fxp{table-layout:fixed}
+body.v6 .match642 .md-rk{flex:0 1 9.5em;min-width:0}body.v6 .match642 .md-rk~b{min-width:3.2em;text-align:right}
+body.v6 .match642.md-analysis .md-flowrow{height:auto;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));grid-auto-rows:minmax(218px,1fr)}body.v6 .match642.md-analysis .md-flows{display:contents}body.v6 .match642.md-analysis .md-flowrow .md-plot{min-height:96px}
+body.v6 .match642.md-analysis .md-duo[data-flow=l]{grid-template-rows:auto 1fr}body.v6 .match642.md-analysis .md-duo[data-flow=l]>.md-side{grid-column:2;grid-row:1/3}body.v6 .match642.md-analysis .md-duo[data-flow=l]>.md-flowrow{grid-column:1;grid-row:2;align-self:stretch}body.v6 .match642.md-analysis .md-duo[data-flow]:not([data-flow=""])>.md-flowrow{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}body.v6 .match642.md-analysis .md-duo[data-flow=l]>.md-squad{align-self:start}
+body.v6 .match642.md-analysis .md-duo[data-flow=r]{grid-template-rows:auto 1fr}body.v6 .match642.md-analysis .md-duo[data-flow=r]>.md-squad{grid-row:1/3}body.v6 .match642.md-analysis .md-duo[data-flow=r]>.md-flowrow{grid-column:2;grid-row:2;align-self:stretch}
+body.v6 .match642.md-analysis .md-shots .md-head strong{white-space:nowrap;flex:none}body.v6 .match642.md-analysis .md-shots .md-head .md-note{text-align:right}
+body.v6 .match642.md-matches .md-context>.md-panel:last-child:nth-child(odd){grid-column:1/-1}
+body.v6 .match642.md-matches .md-head>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.v6 .match642.md-matches :is(.md-head,.md-pair)>.md-note{flex:none;white-space:nowrap}
+body.v6 .match642 .md-competitions table.md-table.md-standings :is(td,th):first-child{padding-left:.8em!important}body.v6 .match642 .md-competitions table.md-table.md-standings :is(td,th):last-child{padding-right:.8em!important}
+body.v6 .match642.md-matches .md-context .md-head{gap:.3em}@media(max-width:1700px){body.v6 .match642.md-matches .md-context .md-head>strong{padding-left:.6em;padding-right:0;letter-spacing:-.04em}body.v6 .match642.md-matches .md-context .md-head>.md-note{font-size:.72em;letter-spacing:-.03em}}
+@media(min-width:1101px){body.v6 .match642.md-analysis .md-select>.md-body{max-height:max(300px,calc(100vh - 250px));overflow-y:auto;scrollbar-width:thin}body.v6 .match642.md-analysis .md-history:has(>.md-select+.md-panel) .md-select>.md-body{max-height:max(260px,46vh)}}
+body.v6 .match642.md-analysis .md-sheet:not(:has(.md-squad,.md-evstrip,.md-flowrow,.s642-map:not([hidden]),.s642-goals:not([hidden]))) .md-result-context{display:block}
+@media (min-width:1360px) and (max-width:2230px){
+body.v6 #main #view-matches .md-lower{grid-template-columns:minmax(0,1fr)}
+body.v6 #main #view-matches .md-context{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.v6 #main #view-matches .md-context>.md-panel:last-child:nth-child(5){grid-column:span 2}
+}
+body.v6 .md-leaders .md-pair>:last-child{white-space:nowrap;flex:none}
+body.v6 .md-leaders .md-pair .md-flex{min-width:0;flex:1}body.v6 .md-leaders .md-flex>:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+body.v6 #view-comps .md-flex>.md-note:first-child{flex:none;white-space:nowrap}body.v6 #view-comps .md-pair>:is(.md-mint,.md-red,.md-chip,b):last-child{flex:none;white-space:nowrap}
+body.v6 #view-comps .md-leaders .md-pair>.md-flex:last-child{justify-content:flex-end}
+body.v6 .md-squad .md-body :is(th,td){padding-inline:5px!important}
+body.v6 .md-squad .md-body td{font-size:13px}
+body.v6 .md-squad .md-body :is(th,td){padding-inline:3px!important}
+body.v6 .md-squad .md-body td{font-size:12.5px;letter-spacing:-.01em}
+body.v6 .md-game .md-flex>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
 /* Match centre: loaded only with the host view. Scroll long lists independently. */
 body.v6 .view > .match642 {
   --md-mint:#71e4c4;--md-gold:#ffce75;--md-red:#ff9699;--md-blue:#91c3ff;
   --md-muted:#bcc7d6;--md-panel:#151920;--md-edge:#303946;--md-paper:#f6f9ff;
   --pad:clamp(8px, .83vw, 18px);--gap:clamp(6px, .64vw, 14px);
-  --size:clamp(12px, .755vw, 16px);--tiny:clamp(11px, .685vw, 14px);
+  --size:clamp(13px,.755vw,16px);--tiny:clamp(13px,.685vw,14px);
   --available:max(505px,calc(100dvh - 165px));
   display:grid;min-width:0;gap:var(--gap);width:100%;line-height:1.4;
   font-size:var(--size);font-variant-numeric:tabular-nums;color:var(--md-paper);
@@ -160,7 +192,7 @@ body.v6 .match642 :is(.md-grid,.md-body){scrollbar-width:thin}
   body.v6 .match642 :is(.md-body,.md-panel){gap:.26em}
   body.v6 .match642 .md-panel{padding:7px}
   body.v6 .match642 .md-head{padding-bottom:.2em}
-  body.v6 .match642 .md-body{font-size:11px}
+  body.v6 .match642 .md-body{font-size:13px}
   body.v6 .match642 .md-tag{padding:.08em .28em}
   body.v6 .match642 .md-flex{gap:.3em}
   body.v6 .match642 :is(.md-path,.md-tie,.md-leaders,.md-caph){padding:.5em}
@@ -578,3 +610,24 @@ body.v6 #view-analysis .md-analysis .md-pick small{flex:1 0 100%;color:#d6dfea;f
  body.v6 #view-analysis .md-analysis .md-score:has(+.md-pick) .md-meta{flex-direction:row;justify-content:center;flex-wrap:wrap}
  body.v6 #view-analysis .md-analysis .md-score:has(+.md-pick) .md-vs{gap:5px}
 }
+/* tidy-1231: light theme paints this button pale, so what is written on it goes dark */
+html[data-theme="light"] body.v6 .match642 .md-person{--md-muted:#575348;--md-mint:#0b6b4f;--md-gold:#7a5200;--md-red:#b0252b;--md-blue:#1f5c9e;--md-paper:#171716}
+html[data-theme=light] #view-matches .ys-d.m>.ys-res.W{color:#fff}
+
+/* Use deeper text on the tinted tags, not on the dark competition header. */
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 :is(.md-game,.md-meta,td) .md-tag.md-blue,
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 td .md-chip.md-mid{color:color-mix(in srgb,var(--md-blue) 40%,#18213b)}
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 :is(.md-game,.md-meta,td) .md-tag.md-mint,
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 td .md-chip:is(.md-good,.md-top){color:#104b35}
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 td .md-chip.md-low{color:#891b2c}
+
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 .md-game .md-tag.md-gold{color:color-mix(in srgb,var(--md-gold) 55%,#341b10)}
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 .md-game b.md-mint{color:#104c37}
+
+html[data-uiskin=claude-nova] body.v6 #main .match642 .md-game.md-on .md-tag.md-blue{background:#121d3c;color:#e5ecff}
+
+/* 사건 표식 양 끝 여백과 분 표시 자리. 원문은 기존 title로도 확인. */
+body.v6 .match642 .md-evstrip .md-evline{margin-inline:3em}
+body.v6 .match642 .md-evstrip .md-evaxis{margin-inline:2.25em}
+body.v6 .match642 .md-evline .md-mark{width:max-content;max-width:8em;box-sizing:border-box;padding-right:2.15em;overflow:hidden;text-overflow:ellipsis}
+body.v6 .match642 .md-evline .md-mark > em{position:absolute;top:0;right:0;margin-left:0}

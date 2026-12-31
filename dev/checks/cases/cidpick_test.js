@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27273);
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'cidp-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8'));
+const BASE = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const START = '|잉글랜드 - 2026년/7월/1일', START2 = '|잉글랜드 - 2027년/7월/1일';
 const nm = (n, s) => '"고르기 테스트' + ' (v02)'.repeat(n) + '"' + (s || START);
@@ -15,7 +15,7 @@ const games = (n, club) => ({ list: Array.from({ length: n }, (_, i) => ({ id: '
 const wallet = (e, s, own) => JSON.stringify({ fans: { a: { xp: 1 } }, shop: { earned: e, spent: s, own: own || {}, eq: {} } });
 (async () => {
   ctl(nm(3));
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const errs = [];
   const open = async seed => { const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }); const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
@@ -47,6 +47,7 @@ const wallet = (e, s, own) => JSON.stringify({ fans: { a: { xp: 1 } }, shop: { e
   // 2. opens by itself (a sibling has more matches); nothing chosen, nothing changed
   r = await mod(pg, 'auto'); let D = await dlg(pg);
   ok('auto-open', r === true && D && D.rows.length === 2, 'two careers listed (other start date left out): ' + (D && D.rows.length));
+  if(!D || D.rows.length!==2) throw Error('auto-open: expected two career rows');
   ok('rows', D && /경기 ?47/.test(D.rows[0].t) && /Y 2,778/.test(D.rows[0].t) && /산 물건 1개/.test(D.rows[0].t) && /경기 ?3/.test(D.rows[1].t) && D.rows[1].t.indexOf('Y ' + Math.round(+String(s0[KS[4]]).split(':')[1].split('/')[0] / 1000).toLocaleString('ko-KR')) >= 0 && /지금 쓰는 기록/.test(D.rows[1].t), 'matches, coins, bought items per career: ' + JSON.stringify(D && D.rows.map(x => x.t)));
   ok('no-default', D && D.go === true && D.rows[1].on && !D.rows[0].on, 'the button is off until the user picks; the career in use is the marked one');
   await pg.screenshot({ path: path.join(RUN, 'dlg-1280.png') });

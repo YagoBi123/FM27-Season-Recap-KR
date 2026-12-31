@@ -6,13 +6,13 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27497), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'ybp-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const SD = process.env.YB_SHOTS || '';
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
-const B = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8')), T = B.table.filter(r => !r.mine).map(r => r.team);
+const B = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8')), T = B.table.filter(r => !r.mine).map(r => r.team);
 let bump = 0; const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ bump: ++bump }, o)));
 const nx = (dt, opp) => [{ date: dt, comp: '프리미어 리그', opp: opp, home: true, league: true }];
 const R1 = [[T[0], T[6]], [T[1], T[9]], [T[2], T[11]]].map(([h, a]) => ({ d: '2027-10-20', h, a, r: false }));
 ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'), roundFx: R1 } });
 (async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), errs = [];
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(String(e)));

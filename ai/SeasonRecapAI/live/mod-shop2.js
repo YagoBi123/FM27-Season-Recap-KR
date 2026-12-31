@@ -4,6 +4,63 @@
   const Y=window.YG, S=Y && Y.shop;
   if(!S || !S.__x || S.__x.ov || /[?&]overlay=1(?:&|$)/.test(location.search)) return;
   const X=S.__x, Z=S.__x3, B=X.bridge;
+  // Miniature only. Live and overlay scoreboards have separate rules.
+  const scoreSheet=typeof document!=='undefined' && document.getElementById?.('ysk-sbs');
+  if (scoreSheet && !scoreSheet.textContent) scoreSheet.textContent=`/* shop card sample: scoreboard skins (scoreboards thread). Team colours are fixed sample colours. */
+.sh-sbst { --hc: #d71920; --ac: #1d4ed8; --bg: #1a1030; --tb: #0e1422; --pl: rgba(14,20,34,.92); --dg: #fff; --tk: #fff;
+  position: relative; display: inline-flex; align-items: center; width: 150px; height: 44px; padding: 0 6px; border-radius: 8px; overflow: hidden; background: var(--bg); font-weight: 900; isolation: isolate; }
+.sh-sbst .t { --c: var(--hc); flex: 1; height: 24px; display: grid; place-items: center; font-style: normal; font-size: 10px; letter-spacing: .04em; color: var(--tk); background: var(--tb); border-radius: 4px 0 0 4px; }
+.sh-sbst .t.a { --c: var(--ac); border-radius: 0 4px 4px 0; }
+.sh-sbst .d { width: 20px; height: 30px; display: grid; place-items: center; font-size: 19px; color: var(--dg); background: var(--pl); }
+.sh-sbst em { width: 12px; height: 30px; background: var(--pl); position: relative; } .sh-sbst em::after { content: ""; position: absolute; left: 3px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: #e5e7eb; }
+.sh-sbst u { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* basic looks */
+.sh-sbst.k-base { --bg: linear-gradient(135deg, #2a1748, #120a24);  }
+.sh-sbst.k-base .t.a { background: radial-gradient(ellipse 60% 90% at 20% 50%, color-mix(in srgb, var(--c) 50%, transparent), transparent); }
+.sh-sbst.k-minimal { --bg: #f4f6fb; --tb: transparent; --tk: #0b1020; --pl: transparent; --dg: #0b1020; box-shadow: inset 0 0 0 1px #d5dbe6; }
+.sh-sbst.k-gloss {  --pl: linear-gradient(180deg, #3b2a6e, #1a1036); }
+.sh-sbst.k-slim .t, .sh-sbst.k-slim .d, .sh-sbst.k-slim em { height: 18px; } .sh-sbst.k-slim { --tb: #111827; --pl: #f4f6fb; --dg: #0b1020; } .sh-sbst.k-slim .t { box-shadow: inset 3px 0 0 var(--c); }
+.sh-sbst.k-split .t { height: 32px; background: var(--c); font-style: italic; } .sh-sbst.k-split { --pl: transparent; }
+.sh-sbst.k-flat {  --pl: #14161c; }
+.sh-sbst.k-bcast { --tb: linear-gradient(180deg, #1b2438, #0c1222); --pl: #fff; --dg: #0b1020; } .sh-sbst.k-bcast .t { box-shadow: inset 4px 0 0 var(--c); } .sh-sbst.k-bcast .t.a { box-shadow: inset -4px 0 0 var(--c); }
+/* animated */
+@keyframes shSk { from { transform: translateY(0); } to { transform: translateY(var(--sy, 20px)); } }
+@keyframes shBl { 50% { opacity: .3; } }
+.sh-sbst.k-arcade { --bg: #0d0b24;  --pl: #000; --dg: #ffe066; font-family: ui-monospace, Consolas, monospace; } .sh-sbst.k-arcade .d { text-shadow: 2px 2px 0 #e0306a; } .sh-sbst.k-arcade u { background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 70%, #81e6ff, transparent); animation: shBl 1s steps(1) infinite; }
+.sh-sbst.k-neon { --bg: #0a0414; --tb: transparent; --pl: transparent; --dg: #fff; } .sh-sbst.k-neon .t { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 6px var(--c); border-radius: 5px; } .sh-sbst.k-neon .d { text-shadow: 0 0 6px #ff3df2, 0 0 12px #ff3df2; animation: shBl 2.4s infinite; } .sh-sbst.k-neon .d.a { text-shadow: 0 0 6px #2bf0ff, 0 0 12px #2bf0ff; }
+.sh-sbst.k-led { --bg: #07080a; --tb: #050505; --pl: #050505; --dg: #ffb21e; --tk: #ffcf5a; font-family: ui-monospace, Consolas, monospace; } .sh-sbst.k-led .d { text-shadow: 0 0 6px #ff9500; }
+.sh-sbst.k-synth { --bg: linear-gradient(180deg, #1a0638, #b8236b 70%, #ff8a3d); --tb: rgba(20,4,40,.8); --pl: rgba(14,2,30,.85); --dg: #8fc7ff; } .sh-sbst.k-synth u { top: 60%; background: linear-gradient(90deg, rgba(255,80,220,.8) 1px, transparent 1px) 0 0 / 12px 100%, linear-gradient(0deg, rgba(255,80,220,.8) 1px, transparent 1px) 0 0 / 100% 6px; --sy: 6px; animation: shSk .6s linear infinite; }
+.sh-sbst.k-chrome { --tb: linear-gradient(180deg, #f6f8fb, #8b939e 50%, #d5dae1); --tk: #1b2230; --pl: linear-gradient(180deg, #4b525d, #14171c 50%, #3a404a); }
+.sh-sbst.k-flame { --bg: radial-gradient(120% 90% at 50% 130%, #c42204, #2a0703 70%); --tb: #2a0a05; --pl: #3a0c04; --dg: #ffb21e; } .sh-sbst.k-flame u { top: auto; height: 16px; background: radial-gradient(6px 14px at 15% 100%, #ffb21e, transparent), radial-gradient(7px 16px at 45% 100%, #ff5a1f, transparent), radial-gradient(6px 13px at 75% 100%, #ffd23e, transparent); animation: shBl .7s infinite; }
+.sh-sbst.k-storm { --bg: linear-gradient(180deg, #2a3348, #0a0d16); --tb: #151a28; --pl: #0f1420; --dg: #f4f8ff; } .sh-sbst.k-storm u { top: -20px; background: repeating-linear-gradient(105deg, transparent 0 8px, rgba(170,200,255,.3) 8px 9px, transparent 9px 18px); animation: shSk .5s linear infinite; }
+.sh-sbst.k-holo { --bg: #06182e; --tb: rgba(10,30,60,.6); --pl: rgba(4,14,32,.6); --dg: #f2feff; } .sh-sbst.k-holo u { background: linear-gradient(100deg, rgba(255,0,200,.25), rgba(0,255,240,.25), rgba(255,240,0,.2)) 0 0 / 300% 100%; animation: shBl 3s infinite; }
+.sh-sbst.k-night { --bg: radial-gradient(90% 70% at 50% 130%, #14532d, #050914 70%);  --pl: #0f1b33; } .sh-sbst.k-night u { background: linear-gradient(160deg, rgba(255,252,230,.35), transparent 40%), linear-gradient(200deg, rgba(255,252,230,.35), transparent 40%); animation: shBl 3s infinite; }
+.sh-sbst.k-aurora { --bg: linear-gradient(180deg, #030a1a, #0b2433); --tb: rgba(4,16,32,.7); --pl: rgba(3,12,26,.7); --dg: #f2fffb; } .sh-sbst.k-aurora u { background: linear-gradient(180deg, transparent, rgba(52,255,170,.45) 40%, rgba(120,140,255,.35) 60%, transparent); animation: shBl 4s infinite; }
+.sh-sbst.k-gold { --bg: #120c02; --tb: #2a1d06; --tk: #ffe7a3; --pl: linear-gradient(180deg, #fff1b8, #f2c94c 30%, #b8841c 62%, #e7b84a); --dg: #4a3104; }
+.sh-sbst.k-champ { --bg: radial-gradient(80% 120% at 50% 0%, #1e3a8a, #050d26);  --pl: linear-gradient(180deg, #fff6d0, #f2c94c 35%, #b8841c); --dg: #1e2a5a; } .sh-sbst.k-champ u { top: -20px; background: linear-gradient(#f2c94c, #f2c94c) 15% 20% / 3px 5px no-repeat, linear-gradient(#e11d48, #e11d48) 55% 60% / 3px 5px no-repeat, linear-gradient(#38bdf8, #38bdf8) 85% 30% / 3px 5px no-repeat, linear-gradient(#fff, #fff) 35% 80% / 3px 5px no-repeat; animation: shSk 1.6s linear infinite; }
+.sh-sbst.k-cosmic { --bg: radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 80% 60%, #c7d2fe, transparent), #05030f; --tb: #1e0b46; --pl: radial-gradient(#7c3aed, #0b0620); }
+.sh-sbst.k-dragon { --bg: linear-gradient(180deg, #0b0b10, #14080a); --tb: #160606; --pl: #2a0a05; --dg: #ffb21e; --tk: #ffe3c4; } .sh-sbst.k-dragon u { top: auto; height: 14px; background: radial-gradient(70% 100% at 50% 100%, rgba(255,80,0,.6), transparent); animation: shBl 1.2s infinite; }
+.sh-sbst.k-base .t { --tb: radial-gradient(ellipse 60% 90% at 80% 50%, color-mix(in srgb, var(--c) 50%, transparent), transparent); }
+.sh-sbst.k-gloss .t { --tb: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c) 50%, color-mix(in srgb, var(--c) 70%, #000)); }
+.sh-sbst.k-flat .t { --tb: var(--c); }
+.sh-sbst.k-arcade .t { --tb: var(--c); }
+.sh-sbst.k-night .t { --tb: var(--c); }
+.sh-sbst.k-champ .t { --tb: var(--c); }
+@media (prefers-reduced-motion: reduce) { .sh-sbst u, .sh-sbst .d { animation: none !important; } }
+/* round 3 + rarity runners (전설 gold, 신화 prism) */
+.sh-sbst.k-glitch { --bg: #07040f; --tb: #120a22; --pl: #000; } .sh-sbst.k-glitch .d { text-shadow: 2px 0 0 #ff00c8, -2px 0 0 #00fff0; animation: shBl 1.3s steps(1) infinite; }
+.sh-sbst.k-sakura { --bg: linear-gradient(180deg, #3a1530, #c05a86); --tb: #ffe3ef; --tk: #5a1a3a; --pl: #5a1a3a; } .sh-sbst.k-sakura u { top: -20px; background: radial-gradient(3px 2px at 20% 30%, #ffc4dd 98%, transparent), radial-gradient(3px 2px at 70% 60%, #fff 98%, transparent), radial-gradient(3px 2px at 45% 85%, #ff9cc6 98%, transparent); animation: shSk 2s linear infinite; }
+.sh-sbst.k-ice { --bg: radial-gradient(120% 80% at 50% 0%, #1e5a86, #0a1f33); --tb: rgba(220,245,255,.2); --pl: linear-gradient(180deg, #e6f8ff, #aadcf5); --dg: #0a2d4a; } .sh-sbst.k-ice u { top: -20px; background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 75% 70%, #fff, transparent); animation: shSk 2.4s linear infinite; }
+.sh-sbst.k-scarf { --bg: #0b1426; --pl: #fff; --dg: #0b1020; } .sh-sbst.k-scarf .t { border-radius: 4px; } .sh-sbst.k-scarf u { top: auto; height: 8px; background: repeating-linear-gradient(90deg, #d71920 0 8px, #fff 8px 11px, #1d4ed8 11px 19px, #fff 19px 22px); }
+.sh-sbst.k-galaxy { --bg: radial-gradient(60% 120% at 50% 50%, #1e1145, #05030f 70%); --tb: rgba(20,10,50,.75); --pl: radial-gradient(#3b1d7a, #0b0620); --dg: #fde68a; } .sh-sbst.k-galaxy u { background: conic-gradient(from 0deg, transparent, rgba(167,139,250,.5), transparent 30%, rgba(244,114,182,.4) 55%, transparent 70%); animation: shSpin 4s linear infinite; scale: 3; }
+.sh-sbst.k-phoenix { --bg: radial-gradient(60% 130% at 50% 40%, #7a1a04, #0b0202); --tb: #2a0a05; --tk: #fff1b8; --pl: #3a0c04; --dg: #ffd23e; } .sh-sbst.k-phoenix u { background: repeating-conic-gradient(rgba(255,178,30,.25) 0 8deg, transparent 8deg 18deg); animation: shSpin 8s linear infinite; scale: 3; }
+@keyframes shSpin { to { rotate: 360deg; } }
+.sh-sbst:is(.k-aurora, .k-gold, .k-champ, .k-galaxy) { box-shadow: 0 0 0 2px #f2c94c, 0 0 10px rgba(242,201,76,.5); }
+.sh-sbst:is(.k-cosmic, .k-dragon, .k-phoenix) { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff3df2, 0 0 14px rgba(167,139,250,.7); }
+.sh-sbst.k-eclipse { --bg: radial-gradient(circle at 50% 50%, #020205 0 12px, #fffbe8 13px 15px, rgba(255,248,220,.35) 16px 30px, #020205 31px); --tb: #0a0a12; --tk: #fffbe8; --pl: rgba(2,2,5,.75); box-shadow: 0 0 0 2px #fffbe8, 0 0 16px rgba(255,255,255,.7); }
+.sh-sbst.k-eclipse u { background: repeating-conic-gradient(rgba(255,248,220,.5) 0 2deg, transparent 2deg 9deg); -webkit-mask: radial-gradient(circle, transparent 0 14px, #000 16px, transparent 40px); mask: radial-gradient(circle, transparent 0 14px, #000 16px, transparent 40px); animation: shSpin 10s linear infinite; }
+`;
+
 
   const feature={}, slots=['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
   // fm-only-v1: old 중계 items that the new web windows don't wear (jacob 12-22: keep, mark as FM-inside only)

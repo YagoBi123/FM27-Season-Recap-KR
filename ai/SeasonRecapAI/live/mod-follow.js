@@ -21,7 +21,7 @@ var LV =[['min','최소','피드에도 큰일만'],['norm','보통','큰일은 �
   var K ={
 match:['⚽','match','경기'],mile:['🎯','match','기록'],res:['🏟️','match','경기 결과'],rank:['📈','match','순위'],streak:['🔥','match','흐름'],
 move:['🔁','move','이적'],inj:['🩹','inj','부상'],back:['💪','inj','복귀'],
-val:['💰','money','몸값'],free:['📝','money','계약'], news: ['📰', 'news', 'FM 뉴스'], lost: ['👀', 'info', '안내'], start: ['★', 'info', '팔로우']
+val:['💰','money','몸값'],free:['📝','money','계약'],ext:['✍️','money','재계약'], news: ['📰', 'news', 'FM 뉴스'], lost: ['👀', 'info', '안내'], start: ['★', 'info', '팔로우']
   };
   var FILTERS = [['all', '전체'], ['big', '⭐ 큰 소식'], ['match', '⚽ 경기'], ['move', '🔁 이적'], ['inj', '🩹 부상'], ['money', '💰 몸값·계약'], ['news', '📰 FM 뉴스'], ['digest', '📬 월간 요약']];
 
@@ -46,7 +46,7 @@ val:['💰','money','몸값'],free:['📝','money','계약'], news: ['📰', 'ne
     (M.all || []).forEach(function (x) {
       var stale = x.src && x.src.mem && Object.keys(x.src).length === 1;
       out[x.key] = { name: x.name, id: x.raw && x.raw.id, club: x.club, clubId: x.clubId, age: x.age, pos: x.pos, apps: x.raw.apps || 0, goals: x.raw.goals || 0, assists: x.raw.assists || 0,
-        rating: x.rating, value: x.value, months: x.months, inj: x.raw.inj === true ? (x.raw.injDays != null ? x.raw.injDays : 0) : x.raw.inj === false ? -1 : null, injText: x.raw.injText || null, stale: stale, mine: !!x.mine, raw: x.raw };
+        rating: x.rating, value: x.value, months: x.months, pre: Y.scPreNow(d, x), inj: x.raw.inj === true ? (x.raw.injDays != null ? x.raw.injDays : 0) : x.raw.inj === false ? -1 : null, injText: x.raw.injText || null, stale: stale, mine: !!x.mine, raw: x.raw };
     });
     // players who left us: where they are now (read by the mod for the 떠난 선수 cards)
     (d.gone || []).forEach(function (g) {
@@ -105,7 +105,8 @@ val:['💰','money','몸값'],free:['📝','money','계약'], news: ['📰', 'ne
       var ch = now.value / L.value - 1;
       if (Math.abs(ch) >= 0.15) out.push(add(F, d, 'p', k, n, 'val', (ch > 0 ? '+' : '') + Math.round(ch * 100) + '% · ' + M$(L.value) + ' → ' + M$(now.value), Math.abs(ch) >= 0.4, { up: ch > 0 ? 1 : 0 }));
     }
-    if (now.months != null && now.months >= 0 && now.months <= 6 && !(L.months != null && L.months <= 6) && !f.free) { f.free = d.gameDate; out.push(add(F, d, 'p', k, n, 'free', '계약 ' + now.months + '개월 남음 · 사전 계약 가능', true)); }
+    if (L.months != null && L.months >= 0 && now.months != null && now.months - L.months >= 6) { f.free = null; out.push(add(F, d, 'p', k, n, 'ext', '새 계약 · ' + now.months + '개월 남음', true)); }   // freeag-v1: he signed again
+    if (now.pre && L.pre === false && !f.free) { f.free = d.gameDate; out.push(add(F, d, 'p', k, n, 'free', '계약 ' + now.months + '개월 남음 · 사전 계약 가능', true)); }
     if (now.inj != null && L.inj != null) {
       if (now.inj >= 0 && L.inj < 0) out.push(add(F, d, 'p', k, n, 'inj', (now.injText || '부상') + (now.inj > 0 ? ' · 복귀까지 약 ' + (now.inj >= 14 ? Math.round(now.inj / 7) + '주' : now.inj + '일') : ''), now.inj >= 21));
       else if (now.inj < 0 && L.inj >= 0) out.push(add(F, d, 'p', k, n, 'back', '부상에서 돌아왔어요', false));
@@ -127,7 +128,7 @@ val:['💰','money','몸값'],free:['📝','money','계약'], news: ['📰', 'ne
       else if (Math.abs(row.pos - L.pos) >= 3) out.push(add(F, d, 'c', k, n, 'rank', L.pos + '위 → ' + row.pos + '위', false, { up: up ? 1 : 0 }));
     }
   }
-  function snapP(now) { return { club: now.club || '', clubId: now.clubId != null ? now.clubId : null, apps: now.apps || 0, goals: now.goals || 0, assists: now.assists || 0, rating: now.rating || null, value: now.value || null, months: now.months, inj: now.inj }; }
+  function snapP(now) { return { club: now.club || '', clubId: now.clubId != null ? now.clubId : null, apps: now.apps || 0, goals: now.goals || 0, assists: now.assists || 0, rating: now.rating || null, value: now.value || null, months: now.months, pre: now.months == null ? null : !!now.pre, inj: now.inj }; }
   function snapC(row) { return { pos: row.pos, pl: row.played, pts: row.points, form: String(row.form || ''), zone: row.zone || '' }; }
 
   // FM inbox items that name a followed one (only when 받은 편지함 already read them; nothing is asked of FM for this).

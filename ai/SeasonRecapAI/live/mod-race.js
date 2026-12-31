@@ -65,7 +65,7 @@
         pin:j>0&&row.rank!==list[j-1].rank+1,scale:clamp(row.pts/f.max,0,1)};
     });
   }
-  const css=`.race-box,.race-box *{box-sizing:border-box}.race-box{display:block;width:min(100%,1420px);margin:18px auto 24px;flex:none;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:24px clamp(14px,3vw,42px);color:var(--ink);text-align:left;font:15px/1.5 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;container-type:inline-size;--race-h:41px;--race-zone:94px;--race-d:98px}
+  const css=`.race-none{flex:none;margin:8px auto 12px;padding:0 20px;font:600 clamp(14px,.85vw,19px)/1.5 "Malgun Gothic",sans-serif;text-align:center;word-break:keep-all}.race-box,.race-box *{box-sizing:border-box}.race-box{display:block;width:min(100%,1420px);margin:18px auto 24px;flex:none;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:24px clamp(14px,3vw,42px);color:var(--ink);text-align:left;font:15px/1.5 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;container-type:inline-size;--race-h:41px;--race-zone:94px;--race-d:98px}
 .race-box .race-head,.race-box .race-actions,.race-box .race-kpi,.race-box .race-caps{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .race-head{justify-content:space-between;margin-bottom:16px}.race-head b{display:block;font-size:26px;font-weight:850;letter-spacing:-.04em}.race-box .race-info{font-size:14px;color:var(--muted);margin:4px 0}
 .race-kpi{font-weight:700;font-size:16px}.race-kpi strong{color:var(--acc);font-size:26px}.race-kpi span{border-left:1px solid var(--line);padding:2px 0 2px 14px}
@@ -93,7 +93,6 @@
 @container(max-width:700px){.race-row{grid-template-columns:60px 32px 1fr 44px 66px;font-size:14px}.race-band b{padding:0 8px}.race-box .race-actions button{padding:7px 9px}.race-box .race-head{gap:4px}.race-kpi strong{font-size:20px}}
 `;
   function html(m) {
-    if(m.reason)return '<div class="race-head"><b>순위 레이스</b></div><div class="race-info">'+esc(m.reason)+'</div>';
     const paths=m.frames.map((f,i)=>[1000*i/(m.n-1),50*(f.rank-1)/(m.T.length-1)].map(k=>k.toFixed(2)).join(',')).join(' ');
     const button=(id,label)=>'<button type="button" data-race="'+id+'">'+label+'</button>';
     return '<div class="race-head"><div><b>순위 레이스</b><div class="race-info">'+esc([m.club,m.season,m.division].filter(Boolean).join(' · '))+'</div></div>'+
@@ -131,8 +130,12 @@
     if(!document.getElementById('race-css')){
       const style=document.createElement('style');style.id='race-css';style.textContent=css;document.head.appendChild(style);
     }
+    if(m.reason){   // a note, not a card: the colour is the look's own (its menu), the app's is unreadable on light looks
+      const nav=el.parentElement?.querySelector(':scope > nav .ch button:not([aria-current])');
+      el.className='race-none';el.textContent='순위 레이스: '+m.reason;if(nav)el.style.color=getComputedStyle(nav).color;
+      return;
+    }
     el.className='race-box';el.innerHTML=html(m);
-    if(m.reason)return;
     const q=s=>el.querySelector(s), button=id=>q('[data-race="'+id+'"]'), range=q('.race-range'), marker=q('.race-pin i');
     const rows=[...el.querySelectorAll('.race-row')], path=q('.race-path polyline').getAttribute('points').split(' ');
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');

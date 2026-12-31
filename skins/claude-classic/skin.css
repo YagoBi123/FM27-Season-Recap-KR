@@ -293,3 +293,8 @@ body.v6 #main#main button:is(#v6sub > *, .seg > *, .segs > *, .dk-ltab > *, .ypl
 body.v6 #main#main button:is(#v6sub > *, .seg > *, .segs > *, .dk-ltab > *, .ypl-seg > *, .gr-sw > *, .sc-subt > *, .sfa-chips > *, .dlc-switch > *, .ol-dates > *, .ol-mode > *, .ach-tabs > *, .ns-tabs > *, .lgx-f > *, .jg-tabs > *, .md-btn, .cst-btn, .ef-seg-btn, .ol-ordb):is(.on, .sel, [aria-pressed="true"], [aria-selected="true"]), body.v6 #main#main button:is(.primary, .ez-primary, .nsx-b1, .of-b.pri):not(:disabled) { background: var(--acc) !important; border: 1px solid var(--acc) !important; color: var(--on-acc) !important; box-shadow: none !important; }
 body.v6 #main#main :is(.seg, .segs, .dlc-switch) { border: 0; border-radius: 0; background: none; overflow: visible; gap: 4px; padding: 0; }
 body.v6 #main#main :is(.seg, .segs) > button + button { margin-left: 0; }
+
+/* ── one-button-v2 (12-31): 팝업에 남아 있던 둥근 단추(도움말, 찾기, 오류 신고)도 같은 네모로 ── */
+body.v6 .hp-ov.hp-ov.hp-ov button:not(.tw-x), body.v6 .yf-ov.yf-ov .yf-it, body.v6 .fbbtn.fb-lift.fb-lift { border-radius: 4px !important; }
+/* sq-light-v1: 밝은 화면의 강조색은 어두워서 늘 어두운 선수단 카드 아래의 출전 시간 막대가 묻혔다 */
+html[data-theme="light"] body.v6.v6club #main#main #view-squad .sqw-t u i { background: color-mix(in srgb, var(--acc) 45%, #fff); }

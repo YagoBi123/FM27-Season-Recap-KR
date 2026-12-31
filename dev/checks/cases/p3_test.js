@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const { chromium } = require('playwright');
 const live = path.resolve(process.argv[2] || path.join(__dirname, '../../../ai/SeasonRecapAI/live'));
 const dev = process.env.P3_DEV || path.resolve(__dirname, '../..');
-const base = JSON.parse(fs.readFileSync(path.join(dev, 'livetest/live_desk8_bfd.json'), 'utf8'));
+const base = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('desk'), 'utf8'));
 const squad = base.squad.map(p => ({ ...p, loanedOut: false }));
 const twin = 'Lee Test';
 Object.assign(squad[1], { id: 9901, name: twin, age: 19, pos: 'CB', number: 31, goals: 2 });
@@ -35,7 +35,7 @@ async function main() {
       if (p === '/api/version') return route.fulfill({ json: { version: d.version, report: true, fv: 1 } });
       if (p === '/api/live') return route.fulfill({ json: d });
       if (p.startsWith('/api/')) return route.fulfill({ json: {} });
-      if (p.startsWith('/img/')) return route.fulfill({path: path.join(dev, 'perf/mock/mock_face.png')});
+      if (p.startsWith('/img/')) return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#426ea8"/></svg>'});
       const f = path.join(live, p === '/' ? 'index.html' : path.basename(p));
       return /\.(html|js|css)$/.test(f) && fs.existsSync(f) ?
         route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' });
@@ -73,6 +73,8 @@ async function main() {
     const read = k => pg.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
     const close = () => hit('#drawerClose');
     const note = async txt => {
+      const fold=pg.locator('#drawer details.pw2-memo:not([open]) > summary');
+      if(await fold.count())await fold.click();
       await pg.locator('#drawer [data-noteform="pl"] input').fill(txt);
       await hit('#drawer [data-noteform="pl"] button');
     };
@@ -85,7 +87,7 @@ async function main() {
     check(old[1].pickPlayer && !old[1].playerId && !old[3].playerId, 'ambiguous and ordinary notes remain unbound');
     await note('Only second');
     check((await read(key))[0].playerId === '9902' && /Only second/.test(await body()), 'form submission writes the selected ID and reopens it');
-    await hit('[data-pdtab="stats"]'); await hit('[data-pdtab="profile"]');
+    await hit('[data-pdtab="match"]'); await hit('[data-pdtab="profile"]');
     check(await face('9902') && /Only second/.test(await body()), 'tab redraw keeps ID');
     await hit('#drawer [data-cmpadd]');
     await pg.waitForFunction(() => YG.state.scCmp?.includes('i9902'));
@@ -111,9 +113,13 @@ async function main() {
     check(await face('9902') && /Unresolved memo/.test(await body()) && (await read(key)).find(n => n.id === 'two').playerId === '9902', 'only the selected memo is reassigned');
     await close(); await hit('[data-note="orphan"] [data-pid]');
     check(await pg.locator('#drawer[hidden]').count(), 'missing ID does not reopen a namesake');
-    await pg.evaluate(() => { YG.navGo('scout@cmp'); YG.state.scTab = 'cmp'; YG.renderScout(); });
-    await pg.waitForFunction(() => !!YG.mods.cmp && !!document.querySelector('#view-scout .cmp-top'));
-    await pg.evaluate(() => YG.renderScout());
+    // Legacy picks, unresolved IDs and the four-player search are in the squad tab.
+    const compare=async()=>{
+      await pg.evaluate(()=>YG.navGo('squad@list'));
+      await pg.locator('#v6sub [data-v6tab="scout@cmp"]').click();
+      await pg.locator('#view-scout .cmp-top [data-cmpq]').waitFor();
+    };
+    await compare();
     check(await pg.locator('.cmp-pc img[src*="/img/face/9902"]').count() && !(await pg.locator('.cmp-pc img[src*="/img/face/9901"]').count()), 'comparison hero photo uses the second player');
     await hit('[data-cmpold][data-cmpid="i9901"]');
     check((await read(cmp)).join() === 'i' + squad[0].id + ',i9902,i9901' && !(await read(cmp + '.p3')).pending.length, 'both comparison IDs coexist after choosing legacy owner');
@@ -139,9 +145,8 @@ async function main() {
       ];
       d.market.arrivals = [{ id: 9992, player: twin.name, club: 'Town United' }];
       YG.state.scM = null;
-      YG.navGo('scout@cmp'); YG.state.scTab = 'cmp'; YG.renderScout();
     });
-    await pg.waitForFunction(() => !!YG.mods.cmp && !!document.querySelector('#view-scout .cmp-top'));
+    await compare();
     const pools = await pg.evaluate(() => {
       const d = YG.state.data;
       return [YG.scModel(d), YG.cmpModel(d)].map(M => M.all.filter(p => /^i999/.test(p.key)).map(p => p.key));

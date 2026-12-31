@@ -36,8 +36,16 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const inj = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); if (!C) return { none: 1 }; const r = C.roster.filter(w => !w.staff && w.per === 'jjin'); const now = Date.now();
     C.q.push({ at: now, don: 200000, who: r[0], tpl: '오늘 이기면 한 번 더 쏩니다', x: {}, dsit: 'kick' }); C.q.push({ at: now + 400, don: 1000, who: r[1] || r[0], tpl: '응원 화력 지원!', x: {}, dsit: 'goal' }); C.q.sort((a, b) => a.at - b.at); return { n: r.length, nick: r[0] && r[0].nick }; });
   await sleep(4000);
-  const dq = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { lines: C.msgs.filter(m => m.dq).map(m => m.dq + ':' + (m.who && m.who.nick)), big: C.msgs.filter(m => m.blk).map(m => m.blk), blk: document.querySelectorAll('.card.fc .fc-m.dqb').length, fb: localStorage.getItem('yagobi.fcbig'), pop: document.querySelectorAll('.fc-al.don, .fc-al').length, gold: document.querySelectorAll('.card.fc .fc-m.dq, .card.fc .fc-m.dqb').length, amt: [].some.call(document.querySelectorAll('.card.fc .fc-m.dq, .card.fc .fc-m.dqb'), e => /Y코인/.test(e.textContent)), num: [].every.call(document.querySelectorAll('.card.fc .fc-m.dq .fc-dc, .card.fc .fc-m.dqb .fc-dh em'), e => /🪙 \d/.test(e.textContent)) && C.msgs.filter(m => m.dq).every(m => m.am >= 1000 && m.yt >= 1), tier: [].map.call(document.querySelectorAll('.card.fc .fc-m.dq .fc-dc'), e => e.className.replace('fc-dc ', '') + ' ' + e.textContent), sum: C.dqSum, prom: C.evd && C.evd.prom }; });
-  ok('D1', dq.lines.length >= 2 && dq.lines.some(x => x[0] === '3') && dq.gold >= 2 && !dq.pop && !dq.amt && dq.num, '후원 = 채팅 금색 줄 + 🪙 숫자·등급 색 (팝업 0) ' + JSON.stringify(dq.tier) + ' 합 ' + dq.sum + ' gold ' + dq.gold + ' pop ' + dq.pop);
+  const dq = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { lines: C.msgs.filter(m => m.dq).map(m => m.dq + ':' + (m.who && m.who.nick)), big: C.msgs.filter(m => m.blk).map(m => m.blk), blk: document.querySelectorAll('.card.fc .fc-m.dqb').length, fb: localStorage.getItem('yagobi.fcbig'), pop: document.querySelectorAll('.fc-al.don, .fc-al').length, gold: document.querySelectorAll('.card.fc .fc-m.dq, .card.fc .fc-m.dqb').length, amt: [].some.call(document.querySelectorAll('.card.fc .fc-m.dq, .card.fc .fc-m.dqb'), e => /Y코인/.test(e.textContent)), num: (() => {
+    const rows=[...document.querySelectorAll('.card.fc .fc-m.dq, .card.fc .fc-m.dqb')];
+    return rows.length>=2 && rows.every(r=>{
+      const big=r.classList.contains('dqb'), el=r.querySelector(big?'.fc-da':'.fc-dc');
+      const unit=el&&/^([\d,]+)\s*Y$/.exec(el.textContent.trim());
+      const tier=/\bdqr([1-5])\b/.exec(r.className);
+      return unit&&tier&&C.msgs.some(m=>m.dq&&!!m.blk===big&&m.yt===+tier[1]&&Math.round(m.am/1000).toLocaleString('ko-KR')===unit[1]);
+    });
+  })() && C.msgs.filter(m => m.dq).every(m => m.am >= 1000 && m.yt >= 1), tier: [].map.call(document.querySelectorAll('.card.fc .fc-m.dq .fc-dc'), e => e.className.replace('fc-dc ', '') + ' ' + e.textContent), sum: C.dqSum, prom: C.evd && C.evd.prom }; });
+  ok('D1', dq.lines.length >= 2 && dq.lines.some(x => x[0] === '3') && dq.gold >= 2 && !dq.pop && !dq.amt && dq.num, '후원 = 채팅 금색 줄 + Y 숫자·등급 색 (팝업 0) ' + JSON.stringify(dq.tier) + ' 합 ' + dq.sum + ' gold ' + dq.gold + ' pop ' + dq.pop);
   ok('D2', dq.big.length >= 1 && dq.big.length <= 2 && dq.blk >= 1 && !dq.fb, '큰 후원 → 채팅 속 금색 블록 ' + JSON.stringify(dq.big) + ' (화면 ' + dq.blk + '개, 상단 창 신호 없음)');
   ok('D3', dq.prom === inj.nick, '"이기면 한 번 더" 약속 기억: ' + dq.prom);
   const ev0 = await p.evaluate(() => ({ mod: !!YG.fcEvt, evd: JSON.stringify(YG.mods.fanchat._debug().evd || {}) }));

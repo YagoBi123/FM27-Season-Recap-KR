@@ -19,7 +19,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // per-piece-v2: the window is asked for by a board lease OR the fresh 'stage wanted' flag (any web piece on), and the stage draws the line and the scorer card with no board
   assert.ok(app.includes("(localStorage.getItem('yagobi.boardchat.v1') || Date.now() - (parseInt(localStorage.getItem('yagobi.stage.want'), 10) || 0) < 10000) && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'"));
   { const im = rd('live/mod-infm.js');
-    assert.ok(im.includes("hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')")); assert.ok(im.includes("    stageWant(m, now);\n    if (m && boardWord()) {"));
+    assert.ok(im.includes("hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')")); assert.match(im,/var boardMatch\s*=\s*m\s*\|\|\s*finalBoard\(d,\s*now\);\s*stageWant\(boardMatch,\s*now\);\s*if \(boardMatch && boardWord\(\)\) \{\s*if \(m\) collectStrip\(d,\s*m,\s*now,\s*items\);[\s\S]*?relayBoardChat\(boardMatch,\s*now,\s*turn\);/);
     assert.ok(im.includes("else if (due && (WH.since += gap) > 30000) { WH.fail = true; return false; }")); }
   assert.ok(cb.includes("const say = !inChat && (live || ST) && cap && cap.mid === mid &&")); assert.ok(cb.includes("Y.mods.chatboard.ownsCap = (!!live || up) && get(CAPW) !== 'chat';"));
   assert.match(app,/if \(isST\) \{ var SG = YG\.mods && YG\.mods\.ovstage;/);

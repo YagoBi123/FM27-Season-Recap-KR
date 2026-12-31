@@ -910,7 +910,7 @@
     if (!d || !d.club || S.run || !cfg().watch || liveNow(d) || document.querySelector('.ycd, .ycbar, .ycpill')) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date;
       // date-sync-v3 (블랙번 7/13: top bar stayed on 7/11 while FM said 7/13): FM's date is still read, slowly, with the watch strip off
       // or while 야고비 runs its own continue, so the top bar never needs the strip to follow FM.
-      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { j.at = Date.now(); WT.fm = j; dateSync(S.d, Date.now()); } }).catch(function () { }); } } catch (e) { }
+      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { j.at = Date.now(); WT.fm = j; dateSync(S.d, Date.now()); } else WT.fmNo = Date.now(); }).catch(function () { WT.fmNo = Date.now(); }); } } catch (e) { }
       return; }
     // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
     var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
@@ -928,9 +928,9 @@
     if (now - WT.fmAt > (WT.shown ? 2500 : document.hidden ? 20000 : 6000)) {
       WT.fmAt = now;
       fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-        if (!j || !j.known) return; j.at = Date.now(); WT.fm = j; FMT.soft = !!j.soft; FMT.forced = !!j.forced;
+        if (!j || !j.known) { WT.fmNo = Date.now(); return; } j.at = Date.now(); WT.fm = j; FMT.soft = !!j.soft; FMT.forced = !!j.forced;   // fm-no-read-v1: an answer of 'FM not known' is shared too, see the ⏸ strip's read
         if (j.processing && !WT.shown && now - WT.closedAt > 15000 && (FMT.soft || FMT.forced || WT.moveAt)) { WT.shown = true; WT.start = WT.start || WT.date; }
-      }).catch(function () { });
+      }).catch(function () { WT.fmNo = Date.now(); });
     }
     var busy = WT.fm && WT.fm.processing;
     // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
@@ -993,7 +993,8 @@
     if (!v2 && !strip) { FW.since = 0; fwDraw(null); return; }
     // FM's state: the 👀 panel's read when it is fresh, otherwise one small read of our own every 5 s.
     var fm = WT.fm && FW.fm ? ((WT.fm.at || 0) >= (FW.fm.at || 0) ? WT.fm : FW.fm) : (WT.fm || FW.fm);
-    if ((!fm || now - (fm.at || 0) > 9500) && now - FW.at > 5000) {
+    // fm-no-read-v1 (queue D3): with FM closed or at its menu the 👀 read comes back 'not known', so this one asked again every 5 s on top of it (17 a minute for nothing). A fresh 'not known' counts as an answer.
+    if ((!fm || now - (fm.at || 0) > 9500) && now - FW.at > 5000 && now - (WT.fmNo || 0) > 9500) {
       FW.at = now;
       fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { if (!j.at) j.at = Date.now(); FW.fm = j; } }).catch(function () { });
     }

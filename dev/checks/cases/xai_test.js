@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const live = path.resolve(process.argv[2] || path.join(__dirname, '../../../ai/SeasonRecapAI/live'));
-const base = require('../../livetest/live_desk8_bfd.json');
+const base = require('./r12_fixtures.cjs').data('desk');
 const stats = 'Pace Acceleration Stamina WorkRate Finishing Composure OffTheBall Movement FirstTouch Technique Dribbling Heading JumpingReach Strength Anticipation Decisions Passing Vision Teamwork Bravery Balance Agility Concentration Determination Flair LongShots Crossing Marking Tackling Positioning';
 const attrs = n => Object.fromEntries(stats.split(' ').map(k => [k, n]));
 const squad = base.squad.map((p,i) => ({ ...p, attrs:attrs(10), valueMin:'£400K', valueMax:'£800K',
@@ -45,6 +45,7 @@ async function run() {
       localStorage.setItem('yagobi.v6.tour','1');
       localStorage.setItem('yagobi.v6','1');
       localStorage.setItem('yagobi.uiskin','claude-classic');
+      localStorage.setItem('yagobi.rc.look','now');
       window.check=(condition,label)=>{if(!condition)throw new Error(label);console.log('ok '+label);};
     });
     async function open(){
@@ -70,7 +71,8 @@ async function run() {
       add('buy','i801'); add('buy','i802');
       check(q('.xc-col[data-side=buy]').textContent.includes('주급 모름'),'unknown wage is explicit');
       check(q('.xc-r[data-k=fee]').textContent.includes('£9.0M'),'two midpoints, no wage double charge');
-      check(q('.xc-r[data-k=wage]').dataset.lv==='tight' && q('.xc-r[data-k=wage]').textContent.includes('미확인 1명'),'partial weekly projection labelled');
+      check(q('.xc-r[data-k=wage]').dataset.lv==='tight' && q('.xc-r[data-k=wage]').textContent.includes('모름 1명 제외') &&
+        q('.xc-r[data-k=wage] .xc-val').textContent==='£41K','partial weekly projection labelled');
       const key=y.careerKey(data,'xcart'), cart=()=>y.loadJson(key,{});
       for(let i=3;i<=5;i++)add('buy','i80'+i);
       for(const p of data.squad.slice(0,5))add('sell',p.name);
@@ -168,17 +170,39 @@ async function run() {
       y.state.scSlot=y.scSlots(y.state.data).find(s=>s.group==='ST').k;
       y.navGo('scout@rank');
     });
-    await pg.waitForSelector('.sc-lcard [data-xhonly]',{state:'attached'});
+    await pg.waitForSelector('#view-scout .sm-tools [data-xhonly]',{state:'attached'});
     await pg.evaluate(()=>{
       const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
-      const chip=q('.sc-lcard .xh-chip');
-      check(chip && chip.textContent.includes('출전 기근'),'rank row renders chip');
-      check(chip.parentElement.querySelectorAll('.sc-ch').length<=5 && [...chip.parentElement.children].slice(4).every(c=>/^\+\d+$/.test(c.textContent)),'at most four chips and +N');
-      q('.sc-lcard [data-xhonly]').click();
-      check(YG.state.scHungry && all('.sc-lcard .sc-r2').length===1,'rank filter');
+      const row=q('.sm-table [data-sm-row="i801"]'), chip=row?.querySelector('.xh-chip');
+      check(chip && chip.textContent.includes('출전 적음') && chip.title.includes('539분') && chip.title.includes('30% 미만'),'rank row renders chip');
+      row.querySelector('[data-sm-pick]').click();
+      const file=q('.sm-file[data-sm-key="i801"] .sm-chips'), tags=file && [...file.children];
+      check(tags && tags.some(t=>t.classList.contains('xh-chip')) &&
+        all('.sm-table [data-sm-row]').every(r=>r.querySelectorAll('.sc-ch').length<=1) &&
+        tags.filter(t=>t.classList.contains('sc-ch')).length<=3 &&
+        tags.every((t,i)=>i<3 && t.classList.contains('sc-ch') || i===3 && t.classList.contains('sc-rest') && /^\+\d+$/.test(t.textContent)),
+        'one chip per table row, at most three chips and +N in file');
+    });
+    await pg.fill('[data-sm-find]','Candidate 2');
+    await pg.evaluate(()=>check(document.querySelector('.sm-tools [data-xhonly]').textContent.trim().endsWith(' 0'),
+      'search excludes the low-minute candidate from the count'));
+    await pg.fill('[data-sm-find]','');
+    await pg.evaluate(()=>check(document.querySelector('.sm-tools [data-xhonly]').textContent.trim().endsWith(' 1'),
+      'clearing search restores the count'));
+    await pg.click('.sm-tools > summary');
+    await pg.evaluate(()=>YG.mods.scmap.open(YG.state.data,'i807'));
+    await pg.waitForSelector('.sm-file[data-sm-key="i807"]');
+    await pg.evaluate(()=>check(!/ 0$/.test(document.querySelector('.sm-tools [data-xhonly]').textContent.trim()),
+      'no invented zero before all positions are checked'));
+    await pg.click('.sm-tools [data-xhonly]');
+    await pg.evaluate(()=>{
+      const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+      check(YG.state.scHungry && all('.sm-table [data-sm-row]').length===1 && q('.sm-table [data-sm-row="i801"] .xh-chip'),'rank filter');
+      // Restore the striker view after checking a direct player link.
+      q('.sm-slots [data-sm-slot="ST"]').click();
       const btn=document.createElement('button'); btn.dataset.ndslot=YG.state.scSlot;document.body.appendChild(btn);btn.click();btn.remove();
-      check(!YG.state.scHungry && q('[data-scansback]')?.textContent.includes('출전 기근만'),'today clears filter and offers restore');
-      q('[data-scansback]').click();check(YG.state.scHungry,'restore filter');
+      check(!YG.state.scHungry && q('[data-scansback]')?.textContent.includes('적게 뛴 선수만'),'today clears filter and offers restore');
+      q('[data-scansback]').click();check(YG.state.scHungry && all('.sm-table [data-sm-row]').length===1,'restore filter');
     });
     await pg.evaluate(()=>{
       const y=YG, data=y.state.data; y.state.scHungry=false;
@@ -187,19 +211,20 @@ async function run() {
       check(store(1).minutes===null && store(2).minutes===0,'world legacy unknown and current zero distinguished');
       y.navGo('scout@world');
     });
-    await pg.waitForFunction(()=>!!YG.mods.world);
+    await pg.waitForSelector('#view-scout [data-xhonly=world]');
     await pg.evaluate(()=>{
       const pack=YG.mods.world._t.pack;
       check(pack({})[12]===null && pack({minutes:0})[12]===0 && pack({})[7]===null,'new world rows keep unknown minutes and apps');
       document.querySelector('[data-xhonly=world]').click();
-      check(YG.state.scHungry && YG.state.scTab==='rank' && document.querySelectorAll('.sc-lcard .xh-chip').length===2,'world shortcut and same-club data merge');
+      check(YG.state.scHungry && YG.state.scTab==='rank' && document.querySelectorAll('.sm-table [data-sm-row]').length===2 &&
+        ['i801','i802'].every(id=>document.querySelector('.sm-table [data-sm-row="'+id+'"] .xh-chip')),'world shortcut and same-club data merge');
     });
     await open();
     await pg.evaluate(()=>{
       const y=YG; y.state.scSlot=y.scSlots(y.state.data).find(s=>s.group==='ST').k;
       y.navGo('scout@rank');
     });
-    await pg.waitForSelector('#view-scout .xh-chip',{state:'attached'});
+    await pg.waitForSelector('#view-scout .sm-table [data-sm-row=i801] .xh-chip',{state:'attached'});
     await pg.evaluate(()=>check(!!document.querySelector('#view-scout [data-xhonly]'),'cold rank loads chips and toggle'));
     await pg.evaluate(()=>YG.navGo('market'));
     await pg.waitForSelector('#view-market .xc',{state:'attached'});
@@ -231,11 +256,21 @@ async function run() {
       check(line.length===1 && line[0].textContent.includes('성사 1명'),'one line in season transfer review');
       document.querySelector('[data-rv=recap]').click();
     });
-    await pg.waitForFunction(()=>YG.state.rcPages?.some(p=>p.includes('xc-recap')));
+    // The share panel now builds each chapter from an offscreen document.
+    // Count the actual rendered label in the transfer image, not the main page.
+    await pg.waitForSelector('#yb-share-panel canvas[data-print=market][data-ready=true]',{timeout:20000});
     await pg.evaluate(()=>{
-      check(YG.state.rcPages.filter(p=>p.includes('성사 1명')).length===1,'transfer recap image footer once');
-      YG.navGo('desk@ledger');
+      const canvas=document.querySelector('#yb-share-panel canvas[data-print=market]');
+      const source=[...document.querySelectorAll('iframe[aria-hidden=true]')].map(f=>f.contentDocument)
+        .find(d=>d?.querySelector('#view-review .sh-foot'));
+      const lines=source?.querySelectorAll('#view-review .xc-recap');
+      check(canvas.width>0 && canvas.height>0 && lines?.length===1 && lines[0].getBoundingClientRect().height>0 &&
+        lines[0].textContent.includes('성사 1명') && source.body.innerText.split('성사 1명').length===2,
+        'transfer recap image footer once');
+      document.querySelector('#yb-share-panel [data-dismiss]').click();
     });
+    await pg.waitForSelector('#yb-share-panel',{state:'detached'});
+    await pg.evaluate(()=>YG.navGo('desk@ledger'));
     await pg.waitForSelector('.lgx-strip .xc-recap',{state:'attached'});
     await pg.evaluate(()=>check(document.querySelector('.lgx-strip .xc-recap').textContent.includes('성사 1명'),'ledger line'));
     await pg.evaluate(()=>new Promise(resolve=>YG.loadMod('park',resolve)));

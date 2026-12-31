@@ -7,12 +7,15 @@ const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-')); const SRV = path.reso
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
 const U = 'http://127.0.0.1:' + PORT;
 (async () => {
-  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.5, start: 1, date: '2027-10-20', others: 1, more: 1, bench: 1 }));
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.5, start: 1, date: '2027-10-20', others: 1, more: 1, bench: 1, patch:{division:'프리미어 리그'} }));
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } }); const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); });
+  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); // The cast layout owns a different right column. Choose the normal desk.
+    localStorage.setItem('yagobi.v6.mclay2','');
+    localStorage.setItem('yagobi.install7','old');
+    localStorage.setItem('yagobi.v6.tour', '1'); });
   await pg.goto(U + '/'); await sleep(4000);
   await pg.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); });
   try { await pg.waitForSelector('.mtc-desk .dk-d', { timeout: 30000 }); } catch (e) { }

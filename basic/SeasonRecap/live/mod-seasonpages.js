@@ -3299,6 +3299,7 @@ body.da-open #view-review.da-focus.on{display:flex!important;flex-direction:colu
 @media(max-width:1700px){#view-review .da-sx{display:none}}#view-review :is(.ss-air,.ss-studio,.ss-tile) .da-sx{display:none}@media(min-width:2000px) and (max-width:2500px){#view-review#view-review :is(.dh-table,.dh-market) .dh-t h2{font-size:1.4vw}}@media(max-width:1980px){#view-review .kn-nav .da-sx{display:none}}
 #view-review .da-tools select{display:block;max-width:170px}
 #view-review .da-tools details{position:relative;flex:none}
+#view-review .da-tools details:not([open])>div{display:none}
 #view-review .da-extra summary{font-weight:900;letter-spacing:1px}
 #view-review .da-share summary{background:var(--da-gold);color:var(--da-bg);font-weight:800}
 #view-review .da-tools details>div{position:absolute;right:0;top:calc(100% + 6px);padding:6px;min-width:195px;border:1px solid var(--da-edge);border-radius:9px;background:var(--da-card);box-shadow:0 12px 28px #0006}

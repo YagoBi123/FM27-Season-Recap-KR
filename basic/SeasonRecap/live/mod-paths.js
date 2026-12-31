@@ -1,5 +1,5 @@
-/* 살까, 그냥 갈까, 키울까 (이적시장 › 스카우팅 › 오늘): one position, three ways side by side, and later whether the chosen way worked.
-   A choice is written only in 야고비's own store ('paths'); nothing goes to FM. mod-scout-easy.js hands over the room's own readings. */
+/* 살까, 그냥 갈까, 키울까 (이적시장 › 스카우팅 › 추천 후보 › 자리 선택): one position, three ways side by side, and later whether the chosen way worked.
+   A choice is written only in 야고비's own store ('paths'); nothing goes to FM. The scout map supplies its current position and candidate. */
 (function (Y) {
   'use strict';
   const H = window.YG_NX(), e = x => H.esc(String(x == null ? '' : x)), st = Y.state, list = x => Array.isArray(x) ? x.filter(Boolean) : [];
@@ -48,7 +48,7 @@
     const young = others.filter(x => !x.loan && x.p.age && x.p.age <= 21 && x.tag.indexOf('주전') < 0 && (!mine || x.p.name !== mine.name))[0] || null;
     const second = others.filter(x => !x.loan && x !== young && x.tag.indexOf('주전') < 0 && (!mine || x.p.name !== mine.name))[0] || null;
     let ys = null; if (young && mine && base != null && (young.p.attrs || young.p.minutes >= 450)) { const a = total(young.p), b = total(mine); if (a != null && b != null) ys = Math.round(base + a - b); }
-    const f = pick ? k.ranges(c, pick.pl) : null, bs = pick && !pick.ev.wb ? Math.round(pick.ev.total) : null, gap = bs != null && base != null ? bs - Math.round(base) : null;
+    const f = pick ? k.ranges(c, pick.pl) : null, bs = pick && !pick.ev.wb ? Math.round(pick.ev.total) : null, gap = bs != null && pick.vs === mine && pick.up != null ? pick.up : null;
     const afford = !f || !f.known || f.lo <= f.cap, ok = !!pick && !pick.pl.moved && !pick.pl.agreed && !Y.scBlocked(pick.pl);
     const fits = young && !young.p.raw.injured && (!Y.dkPos(young.pos) || Y.dkPos(young.pos) === sel.k), proven = young && (young.p.minutes >= 450 || +young.p.raw.apps >= 10),   // a youth player with no first-team minutes has only his attributes to go by: shown, never recommended over a regular
       ready = fits && proven && ys != null && ys >= base && (bs == null || ys >= bs - 3);   // our own young man is as good as the one we would buy
@@ -69,7 +69,7 @@
   }
   function card(way, X, on, chosen, o) {
     return `<section class="nsx-way ${on ? 'nsx-on' : ''}"><div><span class="nsx-wt">${WAY[way][0]}${on ? '<i>추천</i>' : ''}</span><b class="nsx-wn">${o.who ? e(o.who.name) : o.none}</b><span class="nsx-sm">${o.sub || ''}</span></div>
-      ${o.who ? `<div class="nsx-pt"><b>${o.pt == null ? '–' : o.pt + '점'}</b><span>${o.note}</span></div><p class="nsx-lb">${X.when.next ? '다음 시즌' : '이번 시즌'} 리그 ${X.games}경기 예상</p>${bars(o.split, X.games)}
+      ${o.who ? `<div class="nsx-pt"><span>${o.note}</span></div><p class="nsx-lb">${X.when.next ? '다음 시즌' : '이번 시즌'} 리그 ${X.games}경기 예상</p>${bars(o.split, X.games)}
       <dl>${o.rows.map(r => `<dt>${r[0]}</dt><dd class="${r[2] ? 'nsx-' + r[2] : ''}">${r[1]}</dd>`).join('')}</dl>
       <button type="button" class="nsx-b ${on && !chosen || chosen === way ? 'nsx-b1' : ''}" data-nsxway="${way}" aria-pressed="${chosen === way}">${chosen === way ? '정했어요. 누르면 취소' : WAY[way][1] + ' 정하기'}</button>` : `<p class="nsx-mu nsx-no">${o.why}</p>`}</section>`;
   }
@@ -79,13 +79,13 @@
     const now = apps(me), stayN = me ? clamp(now > G * 0.35 ? now : G * 0.65, G * 0.5, G * 0.85) : 0, stay2 = s2 ? clamp((G - stayN) * (y ? 0.6 : 1), 0, G - stayN) : 0;
     const diff = X.ys != null && X.base != null ? X.base - X.ys : 6, growN = y ? clamp(G * 0.56 - diff * 0.5, G * 0.3, G * 0.65) : 0, growM = me ? clamp((G - growN) * (s2 ? 0.8 : 1), 0, G - growN) : 0;
     const f = X.f, other = list(c.urgent).filter(s => s !== c.sel)[0];
-    const bfit = !f || !f.known ? ['FM이 몸값을 아직 안 알려 줬어요', ''] : f.hi <= f.cap ? ['예산 안이에요', 'ok'] : f.lo <= f.cap ? [`위쪽 값이면 ${e(Y.moneyShown(f.hi - f.cap))} 모자라요`, 'bad'] : [`${e(Y.moneyShown(f.lo - f.cap))} 모자라요`, 'bad'];
+    const bfit = !f || !f.known ? ['몸값이나 이적 예산을 아직 몰라요', ''] : f.hi <= f.cap ? ['예산 안이에요', 'ok'] : f.lo <= f.cap ? [`위쪽 값이면 ${e(Y.moneyShown(f.hi - f.cap))} 모자라요`, 'bad'] : [`${e(Y.moneyShown(f.lo - f.cap))} 모자라요`, 'bad'];
     const w = me && worry(c, X), g = q => [q.raw.goals ? q.raw.goals + '골' : '', q.raw.assists ? q.raw.assists + '도움' : ''].filter(Boolean).join(' ');
-    return card('buy', X, X.rec === 'buy', chosen, p ? { who: p, sub: [p.age ? p.age + '세' : '', e(p.club || '')].filter(Boolean).join(', '), pt: X.bs, note: X.bs == null ? '보고서가 있어야 점수가 나와요' : X.gap == null ? '' : X.gap > 0 ? `주전보다 ${X.gap}점 위` : X.gap < 0 ? `주전보다 ${-X.gap}점 아래` : '주전과 같아요',
-      split: [[p.name, buyN, 'cg'], [me && me.name, restMine, 'cn'], [y && y.p.name, left - restMine, 'cy']], rows: [['돈', k.money(p)], ['예산', ...bfit], ['주급', k.wage(c, p) + rank(M, p)], me ? ['밀리는 사람', now > restMine ? `${last(me.name)}, ${now}경기에서 ${restMine}경기로` : `${jos(me.name, '과', '와')} 나눠 뛰어요`, now > restMine ? 'bad' : ''] : ['지금 주전', '정해진 사람이 없어요']] } : { none: '후보 없음', why: '조건에 맞는 후보가 아직 없어요. 자리별 추천에서 범위를 넓혀 보세요.' })
-    + card('stay', X, X.rec === 'stay', chosen, me ? { who: me, sub: [me.age ? me.age + '세' : '', '지금 주전'].filter(Boolean).join(', '), pt: X.base == null ? null : Math.round(X.base), note: g(me) ? '이번 시즌 ' + g(me) : now ? '이번 시즌 ' + now + '경기' : '',
+    return card('buy', X, X.rec === 'buy', chosen, p ? { who: p, sub: [p.age ? p.age + '세' : '', e(p.club || '')].filter(Boolean).join(', '), note: c.rec ? '추천도 ' + c.rec.v + (c.rec.tmp ? ' · 잠정' : '') : '추천도 미확인',
+      split: [[p.name, buyN, 'cg'], [me && me.name, restMine, 'cn'], [y && y.p.name, left - restMine, 'cy']], rows: [['돈', k.money(p)], ['예산', ...bfit], ['주급', k.wage(c, p) + rank(M, p)], me ? ['밀리는 사람', now > restMine ? `${last(me.name)}, ${now}경기에서 ${restMine}경기로` : `${jos(me.name, '과', '와')} 나눠 뛰어요`, now > restMine ? 'bad' : ''] : ['지금 주전', '정해진 사람이 없어요']] } : { none: '후보 없음', why: '조건에 맞는 후보가 아직 없어요. 추천 후보에서 범위를 넓혀 보세요.' })
+    + card('stay', X, X.rec === 'stay', chosen, me ? { who: me, sub: [me.age ? me.age + '세' : '', '지금 주전'].filter(Boolean).join(', '), note: g(me) ? '이번 시즌 ' + g(me) : now ? '이번 시즌 ' + now + '경기' : '',
       split: [[me.name, stayN, 'cg'], [s2 && s2.p.name, stay2, 'cn'], [y && y.p.name, G - stayN - stay2, 'cy']], rows: [['돈', '더 드는 돈 없음', 'ok'], ['예산', !bud ? '그대로 남아요' : other ? `${bud}, ${e(Y.scSlotName(d, other.k))}에 쓸 수 있어요` : `${bud}, 그대로 남아요`, 'ok'], ['계약', until(k, me)], ['걱정', w[0], w[1]]] } : { none: '주전 없음', why: '이 자리에 정해진 주전이 없어요.' })
-    + card('grow', X, X.rec === 'grow', chosen, y ? { who: y.p, sub: [y.p.age + '세', y.academy ? '우리 유스' : '우리 팀'].join(', '), pt: X.ys, note: X.ys == null ? '기록이 더 쌓이면 점수가 나와요' : !X.proven ? '능력치로만 본 점수예요' : X.ys >= X.base ? '벌써 주전만큼 해요' : `주전과 ${Math.round(X.base - X.ys)}점 차`,
+    + card('grow', X, X.rec === 'grow', chosen, y ? { who: y.p, sub: [y.p.age + '세', y.academy ? '우리 유스' : '우리 팀'].join(', '), note: !X.proven ? '1군 경험이 적어요' : X.ys == null ? '기록이 더 필요해요' : X.ys >= X.base ? '벌써 주전만큼 해요' : '아직 주전보다 부족해요',
       split: [[y.p.name, growN, 'cy'], [me && me.name, growM, 'cn'], [s2 && s2.p.name, G - growN - growM, 'cx']], rows: [['돈', '더 드는 돈 없음', 'ok'], ['지금', apps(y.p) ? `${apps(y.p)}경기${y.p.rating ? ', 평점 ' + y.p.rating.toFixed(2) : ''}` : '1군 경기 기록 없음'], ['계약', until(k, y.p)], ['걱정', ...(y.p.raw.injured ? ['부상 중이에요', 'bad'] : Y.dkPos(y.pos) && Y.dkPos(y.pos) !== c.sel.k ? ['본래 자리가 달라요', 'bad'] : apps(y.p) < 10 ? ['1군 경험이 적어요', 'bad'] : ['기복이 있을 나이예요', ''])]] } : { none: '아직 없음', why: '이 자리를 볼 수 있는 21세 이하 선수가 없어요.' });
   }
   function head(X) {
@@ -100,14 +100,16 @@
     const go = (q, t) => q && q.raw && q.raw.id != null ? Y.fmGo('player', q.raw.id, `FM에서 ${H.lastName(clean(q.name))} 열기`) : t || '';
     let t = '', s = wt, b = '';
     if (way === 'buy' && p) { const near = !p.attrs || X.pick.ev.wb || list(X.pick.ev.flags).some(f => f[0] === 'near'); t = near ? `${last(p.name)} 스카우트 보고서부터 받으세요` : w && w.open ? `${last(p.name)}에게 제안을 넣을 때예요` : `${last(p.name)} 예상 이적료를 먼저 물어보세요`; s = [near ? e(X.spot) + ' 적응도를 아직 몰라요.' : '', wt].filter(Boolean).join(' '); b = go(p); }
-    else if (way === 'grow' && y) { t = `${last(y.name)}에게 남은 경기부터 맡겨 보세요`; s = '다음 시즌 전에 열 경기쯤 뛰면 점수가 또렷해져요.'; b = go(y); }
+    else if (way === 'grow' && y) { t = `${last(y.name)}에게 남은 경기부터 맡겨 보세요`; s = '다음 시즌 전에 열 경기쯤 뛰면 비교하기가 더 쉬워져요.'; b = go(y); }
     else if (me) { t = me.months != null && me.months <= 18 ? `${last(me.name)} 재계약부터 챙기세요` : '돈은 다른 자리에 쓰면 돼요'; s = me.months != null && me.months <= 18 ? `계약이 ${Math.max(0, me.months)}개월 남았어요.` : wt; b = go(me); }
     return t ? `<section><h3>${chosen ? WAY[way][1] + ' 했으니, 다음은' : WAY[way][0] + '면, 다음은'}</h3><p class="nsx-l">${t}</p><p class="nsx-mu">${s}</p>${b ? `<p class="nsx-go">${b}</p>` : ''}</section>` : '';
   }
-  // k = helpers of mod-scout-easy.js (money, wage, term, ranges, action, tabBtn)
+  // No retained player or career objects in the document listener.
   function today(c, k) {
-    const X = read(c, k), now = X.when = when(c.d), saved = store(c.d).list.filter(x => x.slot === c.sel.k && x.win === now.win && x.club === c.d.club)[0], chosen = saved && saved.way, way = chosen || X.rec, h = head(X), old = history(c.d, now);
-    today.x = { c, X, now };
+    const X = read(c, k), now = X.when = when(c.d), saved = store(c.d).list.filter(x => x.slot === c.sel.k && x.win === now.win && x.club === c.d.club)[0], target = {buy:X.pick?.pl.name, stay:X.mine?.name, grow:X.young?.p.name},
+      chosen = saved && saved.who === clean(target[saved.way]) ? saved.way : '',  way = chosen || X.rec, h = head(X), old = history(c.d, now);
+    today.x = { id: key(c.d), club: c.d.club, now, name: X.spot, slot: c.sel.k,
+      who: target };
     const chips = list(c.urgent).slice(0, 8).map(s => k.action('slot', e(Y.scSlotName(c.d, s.k)), s.k + ':0', '', `aria-pressed="${s === c.sel}" title="${e((s.why || []).join(' · '))}"`)).join('') + (list(c.urgent).indexOf(c.sel) < 0 ? k.action('slot', e(X.spot), c.sel.k + ':0', '', 'aria-pressed="true"') : '');
     return `<div class="nsx nsx-paths"><nav class="nsx-ps" aria-label="보강 순서"><span>${list(c.urgent).length ? '보강 순서' : '보는 자리'}</span>${chips}${k.tabBtn('rank', '다른 후보 ' + c.site.main.length + '명 ›')}</nav>
       <div class="nsx-hd"><div><h2>${h.join('<br>')}</h2><p>셋 중 하나를 고르면, 시즌이 끝날 때 어땠는지 알려 드려요.</p></div></div>
@@ -116,11 +118,50 @@
   }
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-nsxway]'); if (!b || !today.x || !st.data || st.view !== 'scout' || H.compatHeld()) return;
-    const d = st.data, { X, now } = today.x, way = b.getAttribute('data-nsxway'), p = way === 'buy' ? X.pick && X.pick.pl : way === 'grow' ? X.young && X.young.p : X.mine; if (!p || today.x.c.d.career !== d.career) return;
-    const s = store(d), same = x => x.slot === X.sel.k && x.win === now.win && x.club === d.club, had = s.list.filter(same)[0];
-    s.list = s.list.filter(x => !same(x)); if (!had || had.way !== way) s.list.push({ slot: X.sel.k, name: X.spot, way, who: clean(p.name), at: String(d.gameDate || '').slice(0, 10), win: now.win, season: now.season, club: d.club });
+    const d = st.data, { id, club, now, slot, name, who } = today.x, way = b.getAttribute('data-nsxway');
+    if (!who[way] || id !== key(d) || club !== d.club || now.win !== when(d).win || now.season !== when(d).season) return;
+    const s = store(d), same = x => x.slot === slot && x.win === now.win && x.club === d.club, had = s.list.find(x => same(x) && x.who === clean(who[way]));
+    s.list = s.list.filter(x => !same(x)); if (!had || had.way !== way) s.list.push({ slot, name, way, who: clean(who[way]), at: String(d.gameDate || '').slice(0, 10), win: now.win, season: now.season, club: d.club });
     s.list = s.list.slice(-40); H.saveJson(key(d), s); Y.renderScout(d);
     const n = document.querySelector(`#view-scout [data-nsxway="${way}"]`); if (n) n.focus({ preventScroll: true });
   });
-  Y.mods.paths = { today, judge, when, nextSeason };
+  // Only compare men in the visible candidate set. Use the same
+  // current-role comparison as before, never show its internal scale.
+  function panel(c) {
+    const {d, M, sel, ui} = c, chosen = ui.view === 'pitch' && c.H.scLayout(c.slots)[ui.place];
+    const i = chosen && chosen.s.k === sel.k ? chosen.i : 0;
+    const one = sel.n > 1 ? {...sel, st:sel.st.slice(i, i+1)} : sel;
+    const mine = c.starter(sel, i);
+    const all = c.purpose === 'now' && one === sel && c.mask ? c.mask : new Map(Y.scRank(d, one, 'now').map(r=>[r.pl.key,r]));
+    const row = c.active, pick = row && all.get(row.pl.key);
+    const vs = mine && (pick?.vs === mine && pick.up != null ? pick :
+      [...all.values()].find(r=>r.vs === mine && r.up != null));
+    const site = {mine, score:vs ? Math.round(vs.ev.total - vs.up) : null, main:c.rows};
+    const starting = new Set(c.slots.flatMap(s=>s.st.map(p=>clean(p.name))));
+    const inside = [], seen = new Set(starting);
+    function add(raw, p, academy) {
+      if(!raw?.name || seen.has(clean(raw.name)))return;
+      if(raw.group !== sel.group && !p?.groups?.includes(sel.group) && Y.dkPos(raw.pos) !== sel.k)return;
+      seen.add(clean(raw.name));
+      p = p || Y.scMk(d, {...raw}, true);
+      if(!p)return;
+      const loan = raw.path === 'onloan' || raw.loanedOut || raw.loanClub;
+      inside.push({p, pos:raw.pos || p.pos, academy, tag:academy?'유스':'1군 후보', loan});
+    }
+    M.mine.forEach(p=>add(p.raw,p,false));
+    list(d.youth?.players).forEach(p=>add(p,null,true));
+    inside.sort((a,b)=>Number(!!a.p.raw.injured)-Number(!!b.p.raw.injured) || Number(b.academy)-Number(a.academy) || b.p.minutes-a.p.minutes);
+    const helpers = {
+      money:c.money, wage:(_,p)=>p.wageOdd?'미확인':e(Y.scWageText(p).replace(/\s*p\/w$/i,'')) || '미확인',
+      term:p=>p.months == null?'기간 미확인':p.months>0?p.months+'개월 남음':'계약 만료',
+      ranges:(_,p)=>{
+        const cap=c.H.scBudget(d), lo=Y.scFree(p)?0:Y.parseMoney(p.raw.valueMin), hi=Y.scFree(p)?0:Y.parseMoney(p.raw.valueMax);
+        return {lo, hi, cap, known:lo!=null && hi!=null && cap!=null && hi>=lo};
+      },
+      action:(_,t,id,cls,attr)=>`<button type="button" data-sm-slot="${e(id.split(':')[0])}" ${attr}>${t}</button>`,
+      tabBtn:(_,t)=>`<button type="button" data-sm-paths>${t}</button>`
+    };
+    return today({d, M, S:c.S, sel, slots:c.slots, site, pick, inside, urgent:Y.urgList(c.slots), SC_UP:12, rec:row?.s}, helpers);
+  }
+  Y.mods.paths = { today, panel, judge, when, nextSeason };
 })(window.YG);

@@ -111,7 +111,7 @@
     const b = ev.target.closest && ev.target.closest('[data-nsx11]'); if (!b || !st.data) return; const v = b.getAttribute('data-nsx11'), i = v.indexOf(':'), k = i < 0 ? v : v.slice(0, i), a = v.slice(i + 1), P = page.t;
     if (k === 'png') return save(b);
     if (k === 'year') return Y.reviewOpen('home', a);
-    if (k === 'go') { st.scSlot = a; st.scTab = 'today'; Y.navGo('scout'); window.scrollTo(0, 0); return; }
+    if (k === 'go') { st.scSlot = st.scPathJump = a; Y.navGo('scout@rank'); window.scrollTo(0, 0); return; }
     if (k === 'row') pick = +a; else if (P) from = Math.max(0, P.lo + (k === 'old' ? -SHOW + 1 : SHOW - 1));
     draw(); const n = document.querySelector(`#view-trophy [data-nsx11="${v}"]`); if (n) n.focus({ preventScroll: true });
   });

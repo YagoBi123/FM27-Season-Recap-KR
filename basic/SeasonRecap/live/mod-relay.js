@@ -730,7 +730,14 @@
       const n = games.length, milestone = n === 4 || n === 9;
       const opp = name(m.mineHome ? m.away : m.home);
       const reunion = (e.kind === 'in' || e.kind === 'starter') && opp && name(e.from) === opp;
-      if (!milestone && !reunion) return;
+      if (!milestone && !reunion) {
+        // An offered card can be hidden by a goal or a pinned item. Only
+        // the native/Web display receipt counts, never the offer here.
+        if (n < 10 || !Y.loadJson) return;
+        const seen = Y.loadJson(Y.careerKey(d, 'dcshown'), null);
+        if (seen?.id && seen.season === d.season && seen.club === d.club &&
+            seen.date >= String(d.clubJoined || '').slice(0,10) && seen.date <= day) return;
+      }
       const player = name(e.name).replace(/[<>&\x00-\x1f]/g, '');
       const who = Array.from(player).length > 7 ? short(player) : player;
       const label = Array.from(who).length > 9 ? Array.from(who).slice(0, 8).join('') + '…' : who;

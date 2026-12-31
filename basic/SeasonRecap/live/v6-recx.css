@@ -1,3 +1,90 @@
+/* room-css-12: showView links this sheet for the records rooms.
+   :where(body.v6) preserves the v6-base switch without adding specificity. */
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: 14px; align-items: start; }
+  body.v6 #view-predict.view > * { grid-column: 1 / -1; }
+  body.v6 #view-predict.on > #v6news { order: -3; }
+  body.v6 #view-predict.on > #v6fmt { grid-column: 1; order: -2 !important; }
+  body.v6 #view-predict.on > .predtop, body.v6 #view-predict.on > .predtop > .stack { display: contents; }
+  body.v6 #view-predict.on > .predtop .card { margin: 0 0 12px; min-width: 0; }
+  body.v6 #view-predict.on > .predtop .pred-final { grid-column: 2; order: -1; }
+  body.v6 #view-predict.on .v6fmt-b > .fmt { max-width: none; }
+}
+@media (min-width: 1440px) {
+  body.v6 #view-predict.view .pred-final table.predict tr > :last-child { display: none; }
+}
+/* pred-row-v2 (PC 191): side by side the 순위표 card scrolled inside its 620px box and cut its legend line → show it whole */
+@media (min-width: 1440px) { body.v6 #view-predict.on .v6fmt-b { max-height: none; overflow-y: visible; } }
+body.v6 #view-predict .ypl-wis .ypl-wi1 { display: block; }
+body.v6 #view-predict .ypl-wis .ypl-wr { padding: 4px 0; }
+body.v6 #view-predict #ypl-race:empty { display: none; }
+body.v6 #view-predict #ypl-race > * { margin: 0 0 12px; }
+/* rc-fold-v1: 팀 기록 아래쪽 긴 묶음 접기 */
+body.v6 #view-records>.rc-fold{margin-top:14px}
+body.v6 #view-records>.rc-fold>:nth-child(2){margin-top:0!important}
+body.v6 #view-trophy .r2-grid{max-width:none}
+/* rv-lg-v1: 라이벌 판이 화면 폭을 다 쓰게 */
+body.v6 #view-rival .card.rv{max-width:none!important;inline-size:auto!important}
+@media(min-width:1700px){
+body.v6 #view-lab .lab-quad:has(>.lq:nth-child(3):last-child){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+}
+@media(min-width:1200px){
+body.v6 #view-lab .lab-pair:has(>.rvx-col:last-child>.card:only-child>.empty) .lab-ft{display:block;columns:2;column-gap:36px}
+body.v6 #view-lab .lab-pair:has(>.rvx-col:last-child>.card:only-child>.empty) .lab-ft>*{break-inside:avoid}
+}
+@media(min-width:1200px) and (max-width:1699px){body.v6 #view-lab .lab-pair:has(>.rvx-col:last-child>.card:only-child>.empty){grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:1699px){body.v6 #view-lab .lab-quad>.lq:nth-child(3):last-child{grid-column:1/-1}}
+@media(min-width:1101px) and (max-width:1439px){
+body.v6 #view-predict .gx7-pace>.gxp-grid>*{break-inside:avoid;margin:0 0 12px!important}
+body.v6 #view-predict .gx7-pace,body.v6 #view-predict .gx7-pace>.gxp-grid{display:block;margin:0}
+body.v6 #view-predict.on .v6fmt-b{max-height:none;overflow-y:visible}
+}
+@media (min-width:1440px){body.v6 #view-predict.on.pv-end>#v6fmt{grid-row:span 3}body.v6 #view-predict.on>.pv-over{grid-column:2;display:block;order:-1}body.v6 #view-predict.on>.pv-over>.stack{margin:0 0 12px}}
+@media (min-width:1360px) and (max-width:2230px){
+body.v6 #main #view-predict.on{grid-template-columns:minmax(0,4fr) minmax(0,3fr)}
+body.v6 #main #view-mcard .mo-g{grid-template-columns:300px minmax(0,1fr)}
+body.v6 #main #view-mcard .mo-g>section:last-child{grid-column:1/-1;border-left:0;padding-left:0;margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
+body.v6.da-open #view-review.da-focus .dh-k small{display:none}
+body.v6.da-open #view-review.da-focus .dh-m .dh-c b{font-size:16px}
+body.v6.da-open #view-review.da-focus .dh-m .dh-crest{display:none}
+}
+/* low-trophy-v1: compact first shelf. */
+@media (max-height:920px) and (min-width:900px){
+body.v6 #view-trophy:not([data-recap-stage]) .tr-hero{padding:6px 20px;margin-bottom:8px}
+body.v6 #view-trophy:not([data-recap-stage]) .tr-crest{width:44px;height:44px}
+body.v6 #view-trophy:not([data-recap-stage]) .tr-hero .tr-kick{display:none}
+body.v6 #view-trophy:not([data-recap-stage]) .tr-stats{display:inline-flex;margin:0 14px 8px 0;vertical-align:middle}
+body.v6 #view-trophy:not([data-recap-stage]) .tr-stats>.tr-stat{flex:none;min-width:0;padding:5px 14px 5px 8px}
+body.v6 #view-trophy:not([data-recap-stage]) .tr-cabsw{vertical-align:middle;margin-bottom:8px}
+}
+:where(body.v6) #view-review#view-review .dh-c>small{white-space:nowrap}
+:where(body.v6) #view-review#view-review .da-attack .da-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(body.v6) #view-review#view-review .dh-out>div>span{min-width:5.4em}
+:where(body.v6) #view-review#view-review .dh-m>.dh-c.pic{flex-grow:1.7}
+:where(body.v6) #view-review#view-review .dh-k .dh-v{flex:none;white-space:nowrap;font-weight:inherit;color:inherit}:where(body.v6) #view-review#view-review .dh-k .dh-v i{margin-left:1px}
+:where(body.v6) #view-review#view-review .dh-art :is(b,i,strong,u),:where(body.v6) #view-review#view-review .dh-pod>div>div{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+:where(body.v6) #view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-art{flex-wrap:wrap;overflow:hidden;row-gap:20em;align-content:flex-start}
+:where(body.v6) #view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-art>*{flex:0 0 auto;max-width:none}
+:where(body.v6) #view-review#view-review .dh-art .dh-medals{height:100%}
+:where(body.v6) #view-review#view-review .dh-art:has(.dh-aw) .dh-path{display:none}
+:where(body.v6) #view-review#view-review .dh-aw>div>small{white-space:nowrap}
+:where(body.v6) #view-review#view-review .da-hero.dh-honours{grid-template-columns:auto minmax(0,.5fr) minmax(0,1.9fr)}:where(body.v6) #view-review#view-review .da-hero.dh-players{grid-template-columns:auto minmax(0,.66fr) minmax(0,1.8fr);column-gap:18px}:where(body.v6) #view-review#view-review .dh-market .dh-k>div{gap:1em .35em;padding:0 8px;font-size:.86em}:where(body.v6) #view-review#view-review .da-hero.dh-market{grid-template-columns:auto minmax(0,.62fr) minmax(0,1.6fr);column-gap:18px}
+:where(body.v6) #view-review#view-review .dh-paper{flex:0 0 11em;min-width:0}
+@media(max-width:1899px){:where(body.v6) #view-review#view-review .dh-home .dh-c:nth-child(3),:where(body.v6) #view-review#view-review .dh-home .dh-c:nth-child(4){display:none}
+:where(body.v6) #view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-face.xl{height:min(74%,7.4em)}:where(body.v6) #view-review#view-review :is(.dh-market,.dh-honours,.dh-players) .dh-art{column-gap:14px}
+:where(body.v6) #view-review#view-review .dh-club .dh-stand svg{height:60%}:where(body.v6) #view-review#view-review .dh-pod>div>div b{font-size:2em}:where(body.v6) #view-review#view-review .dh-sign strong{font-size:1.15em}
+:where(body.v6) #view-review#view-review .dh-table .dh-t h2{font-size:clamp(1.1em,1.4vw,1.9em)}}
+@media(max-width:1899px){:where(body.v6) #view-review#view-review :is(.dh-honours,.dh-players) .dh-face.xl{height:min(70%,6.6em)}:where(body.v6) #view-review#view-review .dh-players .dh-pod>div>div b{font-size:1.8em}:where(body.v6) #view-review#view-review .dh-medals{gap:12px}:where(body.v6) #view-review#view-review .dh-medals i:first-child{width:38px}:where(body.v6) #view-review#view-review .dh-medals b{font-size:1.5em}}
+:where(body.v6) #view-review#view-review .dh-t>span{white-space:nowrap!important;flex:none}
+:where(body.v6) #view-review#view-review .dh-home .dh-star>div>span{display:block}
+:where(body.v6) #view-review#view-review .da-book .do-rank td:nth-child(2) *{white-space:nowrap}
+:where(body.v6) #view-review#view-review .da-book .do-rank :is(td,th){font-size:13px}
+:where(body.v6) #view-review#view-review .da-book .do-rank .do-form b{padding:1px;font-size:11px;min-width:17px;width:17px}
+:where(body.v6) #view-review#view-review .dh-club .dh-t{container-type:normal}:where(body.v6) #view-review#view-review .dh-club .dh-t h2{font-size:clamp(17px,1.55vw,2em)}
+:where(body.v6) #view-review#view-review .dh-club .dh-stand{flex:0 1 auto;min-width:0}
+:where(body.v6) #view-review#view-review .dh-club .dh-stand svg{flex:0 1 auto;min-width:0}
+:where(body.v6) #view-review#view-review .dh-club .dh-stand>div{flex:none}
+
 /* recap-major-1219: 기록실·결산 room fixes, loaded only when a 기록실 view opens (keeps app.css at its size). */
 /* Recap & records review. Live DOM only. Image styles stay in the renderer. */
 /* 070 / 075 / 076 / 081. Let the card grow; no hidden text behind an ellipsis. */
@@ -144,3 +231,78 @@ body.v6 #view-stats .leaders:has(.lead:only-child){grid-template-columns:repeat(
 body.v6 #view-records .tb .lrow.me .lr{color:#f6d699!important}
 body.v6 #view-rival i{font-size:max(11px,.88em)}
 body.v6 #view-predict .dist>div>span,body.v6 #view-records .pm-t.pm-empty b{font-size:11px!important}
+/* 12-3: only the explanation wraps, never the standings header or graph. */
+#view-review .race-box>.race-info{max-inline-size:48em}
+/* Keep lazy targets measurable and every record, message or chart intact. */
+#view-review .rm-more>.rm-b.rm-w1:not([data-rm],.rm-wait):not(:has([data-rm],.rm-wait)):is(:empty,:has(>.da-in:last-child:empty,>.da-in:last-child>.rm:only-child:empty,>.da-in:last-child>.rm:only-child>.rm-l:only-child:empty)){display:none}
+
+/* Match the reader surface to the tokens used by its headings and footers.
+   The video frame and the actual progress fill belong to the movie. */
+
+body.v6 #reel11{
+ background-color:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important
+}
+body.v6 #reel11 button{
+ background-color:var(--soft)!important;color:var(--ink)!important;border-color:var(--muted)!important
+}
+body.v6 #reel11 [role=status]{color:color-mix(in srgb,var(--acc) 50%,var(--ink))!important}
+body.v6 #reel11 [data-reel-line]>div{color:var(--ink)!important}
+body.v6 #view-review .scn-f.dim{opacity:.9}
+body.v6 #view-lab .lab-map .mp-q{opacity:1;color:color-mix(in srgb,var(--muted) 50%,var(--ink))}
+html[data-theme=light] body.v6 #view-lab .xp-row.mine .xp-x{color:#11543c}
+html[data-theme=light] #view-review .da-book :is(.da-res.da-win,.xn-gr .g){color:#12563b}
+html[data-theme=light] #view-review .da-book .da-res.da-loss{color:#932237}
+html[data-theme=light] #view-review .da-book :is(.xn-gr>b,.xn-gr>em,.xb-rt.o,.xb-sg.a){
+ color:color-mix(in srgb,var(--da-gold) 55%,var(--da-text))
+}
+
+/* Respect the width available beside the XI, even for a surname with no spaces. */
+html.ypt200 #main #view-review .merit-grid .da-squad :is(th,td){font-size:14px}
+html.ypt200 #view-review .merit-grid .da-squad .da-name{max-width:13em}
+html.ypt200 #view-review .merit-grid .da-squad .da-name b{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#view-review .da-book .da-bottom table.da-last :is(th,td){font-size:13px;padding-inline:2px}
+#view-review .da-book table.da-last .yb-club{gap:3px}
+#view-review .da-book table.da-last td:nth-child(2){min-width:7.5em}
+#view-review .da-book table.da-last td:nth-child(2) small{display:block}
+
+/* The recap accent is also small text on tinted rows. Preserve the hero's
+   separate local gold on club banners. */
+html:is([data-uiskin=claude-bund],[data-uiskin=claude-liga],[data-uiskin=claude-road],[data-uiskin=claude-seri],[data-uiskin=claude-nova]) body.v6.da-open{
+ --da-gold:color-mix(in srgb,var(--acc) 64%,var(--ink))
+}
+@media(max-width:1400px){
+ html[data-uiskin=claude-note] #view-review .merit-grid .da-squad .da-name{max-width:10em}
+ html[data-uiskin=claude-note] #view-review .merit-grid .da-squad .da-name b{min-width:0;white-space:normal;overflow-wrap:anywhere}
+}
+
+/* 올해의 팀 두 선수 이름은 길면 두 줄, 안내와 보기 전환 단추는 제자리. */
+html.ypt200 #view-review .ss.k-fun:not(.one) .fn-hh:has([data-fn-tab="team"][aria-pressed="true"]) > h1{
+  min-width:0;font-size:28px;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-wrap:balance
+}
+html.ypt200 #view-review .ss.k-fun:not(.one) .fn-hh:has([data-fn-tab="team"][aria-pressed="true"]) > p{flex:1 0 17em}
+
+/* daSnug가 자동 조절한 표 안에서는 셀 크기도 해당 표가 정한다. */
+html.ypt200 #view-review.da-focus .da-main .da-book table.da-snug :is(th,td){font-size:inherit}
+
+
+/* 감독 카드 숫자와 직함은 좌표가 정해져 있다. 본문 줄 간격을 쓰지 않는다. */
+.ss.k-fun .fn-cd.fn-big > :is(b,em){line-height:1}
+
+/* 긴 선수·구단명만 줄바꿈. 순위와 라운드는 원래대로 한 줄. */
+#view-review .scn :is(.scn-if,.scn-3){grid-template-columns:minmax(0,1fr);min-width:0}
+#view-review .scn :is(.scn-if,.scn-3) > button{min-width:0;max-width:100%;white-space:normal}
+#view-review .scn :is(.scn-if button > span,.scn-3 button > span,.scn-3 .b > span){min-width:0;overflow-wrap:anywhere}
+
+/* 마지막 5경기에서 긴 상대 이름이 옆 표를 덮지 않게 한다. */
+#view-review.da-focus .da-main table.da-last td:nth-child(2),
+#view-review.da-focus .da-main table.da-last td:nth-child(2) :is(.yb-club,b){white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 선수·상대·주요 순간만 줄바꿈. 더 좁으면 각 표 안에서만 가로 이동. */
+#view-lab .lab-grid .rvx-col > .card.mlb:has(> .mlb-tb){min-width:0;overflow-x:auto}
+#view-lab .lab-grid .rvx-col > .card.mlb > .mlb-tb td:is(:nth-child(2),:nth-child(5):nth-last-child(2)){min-width:4.5em;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}
+#view-lab .lab-grid .rvx-col > .card.mlb > .mlb-tb td:has(> .mlb-hb){min-width:56px!important}
+
+/* 팀 안 순위의 두 열을 표 안에서 나누고 수치는 지킨다. */
+#view-review .rvx-col:has(.rvx-lbs){grid-template-columns:minmax(0,1fr)}
+#view-review .rvx-lbs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-review .rvx-lbs .rvx-lb .rvx-kv > b{flex:none;white-space:nowrap}

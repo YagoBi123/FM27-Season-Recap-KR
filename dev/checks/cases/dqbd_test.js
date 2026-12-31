@@ -40,7 +40,14 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   // his goal → everyone pays at once (one line), BJ + chant, total grows
   const before = await p.evaluate(() => YG.mods.fanchat._debug().dqSum);
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.dqPg.sum = Math.max(C.dqPg.sum, C.dqPg.goal); YG.mods.fanchat._dqPg(null, null, 1); });
-  await sleep(6500);
+  // The chant and the BJ arrive through a separate queue. Synchronise
+  // with that queue while the live gauge is still on screen (20 s).
+  await p.waitForFunction(()=>{
+    const L=YG.mods.fanchat._debug().msgs;
+    return L.some(m=>m.sys==='dqpgw')&&
+      L.some(m=>/⚽ (\S+)! \1! \1!/.test(m.html))&&
+      L.some(m=>m.who?.staff==='bj'&&/공약/.test(m.html));
+  },null,{timeout:12000}).catch(()=>{});
   const s4 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), g = document.querySelector('.card.fc .fc-pxpin .dqpg'); return { line: C.msgs.filter(m => m.sys === 'dqpgw').map(m => m.html.replace(/<[^>]*>/g, '')), g: g ? g.className + ' ' + g.textContent : '', sum: C.dqSum, ch: C.msgs.filter(m => /⚽ (\S+)! \1! \1!/.test(m.html)).length, bj: C.msgs.filter(m => m.staff || (m.who && m.who.staff === 'bj')).some(m => /공약/.test(m.html)), dons: C.dons.filter(x => x.pg).length }; });
   ok('C4', s4.line.length === 1 && /공약 달성 · \S+ 골! 팬 \d+명이 🪙 [\d,]+ 쐈어요/.test(s4.line[0]) && s4.sum > before && /hit/.test(s4.g) && s4.ch === 1 && s4.bj && s4.dons >= 1, '골 → 한 줄로 다 같이 쏨 + BJ + 응원가: ' + s4.line[0] + ' | 합 ' + before + '→' + s4.sum + ' | ' + s4.g);
   // a second pledge the same match is refused (one gauge per match); the result card names the top fan
