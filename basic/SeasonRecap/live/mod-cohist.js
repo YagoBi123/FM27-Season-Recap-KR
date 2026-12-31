@@ -159,7 +159,7 @@
       back: nx && dist(nx.date) <= 8 ? (d.injuries || []).filter(function (x) { return x && x.player && +x.days > 0 && +x.days <= dist(nx.date); }) : [] };
   }
   function tellNow(d, m, mh, min, us, ts, S, busy) {
-    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }), on = men.filter(function (p) { return p.off == null && !p.red && !p.gone; }), bench = (mh ? m.hBench : m.aBench) || [], used = men.filter(function (p) { return p.on != null; }).length, left = 5 - used, diff = us - ts, out = [], cn = S.cn, is = S.is;
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }), on = men.filter(function (p) { return p.off == null && !p.red && !p.gone; }), bench = (mh ? m.hBench : m.aBench) || [], used = men.filter(function (p) { return p.on != null; }).length, left = m.qsSubs != null && +m.qsSubs >= 0 ? +m.qsSubs : 5 - used, diff = us - ts, out = [], cn = S.cn, is = S.is;
     var who = function (n) { return E(ln(cn(n))); }, jo = function (w, a, b) { return /[가-힣]$/.test(w) ? josa(w, a, b) : w + (/([lmn]|ng|[013678])$/i.test(w) ? a : b); }, ga = function (n) { return jo(who(n), '이', '가'); }, eul = function (n) { return jo(who(n), '을', '를'); };
     var at = function (r, t) { var v = 0; r.G.forEach(function (g) { if (g.t <= t) v += g.us ? 1 : -1; }); return v; }, sq = function (n) { return S.sq.filter(function (q) { return q && is(q.name, n); })[0]; }, sgn = function (v) { return v > 0 ? 1 : v < 0 ? -1 : 0; };
     var met = S.foe.length <= 7 ? '지난 ' + E(S.foe) + '전' : '지난 맞대결', add = function (kind, key, say) { out.push({ kind: kind, key: 'tell:' + kind + ':' + key, say: say }); };

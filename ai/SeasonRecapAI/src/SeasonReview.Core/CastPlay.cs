@@ -220,7 +220,7 @@ namespace SeasonReview
 
         // ---- 5. ten minutes after a change of ours ----
 
-        internal sealed class After { internal string Title; internal double Xg0, Xg1; internal double? Shots0, Shots1; }
+        internal sealed class After { internal string Title; internal double Xg0, Xg1, Against0, Against1; internal double? Shots0, Shots1; }
 
         internal sealed class AfterWatch
         {
@@ -237,7 +237,7 @@ namespace SeasonReview
                 if (_at < 0 || minute < _at + Span) return null;
                 int at = _at; _at = -1;
                 if (at < Span || minute > at + Span + 2 || !book.Since(at, out var late) || !book.Since(at - Span, out var all)) return null;
-                var r = new After { Title = Title(_rank, _to), Xg1 = late.Xu, Xg0 = Math.Max(0, all.Xu - late.Xu), Shots1 = late.Su, Shots0 = all.Su is double s && late.Su is double l && s >= l ? s - l : null };
+                var r = new After { Title = Title(_rank, _to), Xg1 = late.Xu, Xg0 = Math.Max(0, all.Xu - late.Xu), Against1 = late.Xt, Against0 = Math.Max(0, all.Xt - late.Xt), Shots1 = late.Su, Shots0 = all.Su is double s && late.Su is double l && s >= l ? s - l : null };
                 if (r.Shots0 == null || r.Shots1 == null) r.Shots0 = r.Shots1 = null;
                 return (r.Shots0 ?? 0) + (r.Shots1 ?? 0) + r.Xg0 + r.Xg1 > .02 ? r : null;
             }

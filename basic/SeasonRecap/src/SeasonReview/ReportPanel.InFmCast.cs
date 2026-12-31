@@ -797,7 +797,7 @@ namespace SeasonReview
                 case CastCount c: return new[] { c.Seconds.ToString(CultureInfo.InvariantCulture) };
                 case CastTurn n: return new[] { n.From, n.To };
                 case CastPen p: return new[] { p.Name, p.Ours ? "us" : "" };
-                case CastAfter a: return new[] { a.S.Shots0?.ToString("0", CultureInfo.InvariantCulture) ?? "", a.S.Shots1?.ToString("0", CultureInfo.InvariantCulture) ?? "" };
+                case CastAfter a: return new[] { a.S.Shots0?.ToString("0", CultureInfo.InvariantCulture) ?? "", a.S.Shots1?.ToString("0", CultureInfo.InvariantCulture) ?? "", a.S.Xg0.ToString("0.00", CultureInfo.InvariantCulture), a.S.Xg1.ToString("0.00", CultureInfo.InvariantCulture), a.S.Against0.ToString("0.00", CultureInfo.InvariantCulture), a.S.Against1.ToString("0.00", CultureInfo.InvariantCulture) };
                 default: return Array.Empty<string>();
             }
         }
