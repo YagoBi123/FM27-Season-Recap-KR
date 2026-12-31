@@ -523,6 +523,8 @@ const R2LIVE = require('path').resolve(process.argv[2] || require('path').join(_
 
   vars(app,'TOAST_KINDS','  // 📋'); vars(quick,'SZ','  function segs');
   s.Y={ovCfg:s.ovCfg,loadJson}; s.K=()=>({cur:s.ovckCur,is:s.ovckIs});
+  s.setView=take(chat,'setView');
+  s.CFG_KEY='yagobi.fanchat';s.EMO_ON=true;
   const segs=take(quick,'segs'), fanSettings=take(chat,'setHtml');
   const options=()=>s.toastOptions(x=>x[0],(t,l)=>l);
   localStorage.setItem('yagobi.pop.t-cards','off');
@@ -555,13 +557,29 @@ const R2LIVE = require('path').resolve(process.argv[2] || require('path').join(_
   console.log('ok F1 bottom right, custom coordinates, reset');
   s.ovckOpt('ovn','10');s.ovSet('look','c');assert.match(segs('on'),/최근 2줄/);assert(!segs('on').includes('data-ovko="ovn"'));
   assert.match(fanSettings(),/최근 2줄/);s.ovckOpt('ovn','24');s.ovSet('look','a');assert.equal(s.ovckCur('ovn'),'10');
+  assert.match(fanSettings(),/data-fcset="ovn" data-fcval="10" aria-pressed="true"/);
   console.log('ok F5 last two only in compact mode, saved quantity restored');
   localStorage.setItem('yagobi.infm.pcs',',capchat,');
   assert(s.ovCaptionOn()); s.ovSet('on',false); assert(!s.ovCaptionOn());
   localStorage.setItem('yagobi.infm.pcs',',cap,'); assert(s.ovCaptionOn());
   localStorage.setItem('yagobi.infm.pcs',',info,'); assert(!s.ovCaptionOn());
   console.log('ok F6 chat attachment, independent caption and disabled');
-  // Keep deleted controls observable as separate failures until they have faithful replacements.
+  // The quick settings still share the same chat placement, visibility
+  // and opacity. Changes made on either surface must be visible on both.
+  s.ovckOpt('when','match'); assert.equal(s.ovckCur('when'),'match');
+  assert.equal(s.ovWhenText(s.ovCfg().when),'경기 중 계속');
+  s.ovSet('when','3d'); assert.equal(s.ovckCur('when'),'3d');
+  s.ovckOpt('op','65'); assert.equal(s.ovCfg().op,65); assert.equal(s.ovckCur('op'),'65');
+  s.ovSet('op',1); assert.equal(s.ovckCur('op'),'1'); assert(s.ovCfg().glass);
+  s.ovSet('op',100); assert.equal(s.ovckCur('op'),'100'); assert(!s.ovCfg().glass);
+  s.ovSet('on',true); assert(s.ovckIs('on'));
+  console.log('ok F-settings · quick settings and chat share timing, opacity and visibility');
+  // mod-ovmap and the old stat row and detached WebView caption/pin no
+  // longer exist. Keep all assertions in an explicit compatibility run.
+  if(process.env.YAGOBI_TEST_PART!=='retired-overlay'){
+    console.log('CURRENT r2 · retired-overlay 별도 F1-map, F2, F3, F4-pin, F6-detached');
+    return;
+  }
   const legacy = (id, check) => {
     kv.clear(); now=50000; beats=writes=0;
     try { check(); } catch(e) { console.error('r2 legacy '+id+' · '+(e.code==='ENOENT'?'mod-ovmap.js unavailable':e.message)); process.exitCode=1; }

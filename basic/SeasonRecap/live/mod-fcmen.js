@@ -96,7 +96,7 @@
     var D = day(C), t = pick(C, D, kinds, V); if (!t) return false; var W = {}, at = ms || 0, ok = true, used = [];
     t.s.forEach(function (st) { if (W[st[0]]) return; var w = null; for (var i = 0; i < 7 && !w; i++) { w = A.pick(rnd(st[0] ? ['jjin', 'crowd', 'joke', 'live'] : ['old', 'jjin', 'crowd', 'xfer'])); if (w && (w.per === 'rival' || used.indexOf(w) >= 0)) w = null; } if (w) { W[st[0]] = w; used.push(w); } else ok = false; });
     if (!ok) return false; D.said[t.id] = 1; D.men[clean(V.full)] = 1; var S = store(C); push(S.t, t.id, 130); push(S.m, clean(V.full), 24); save();
-    t.s.forEach(function (st, i) { if (i) at += ri(2300, 3800); A.say(W[st[0]], st[1], at, st[2] != null && W[st[2]] ? W[st[2]].nick : undefined); }); return true;
+    t.s.forEach(function (st, i) { if (i) at += ri(2300, 3800); A.say(W[st[0]], st[1], at, st[2] != null && W[st[2]] ? W[st[2]].nick : undefined, { n: V.full, k: kinds[0], x: V.S ? 1 : 0 }); }); return true;
   }
   // a man of the list: not one of today's talks, the ones talked about longest ago first, the bigger names more often
   function man(C, L, f) {

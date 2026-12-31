@@ -59,12 +59,13 @@ g.EMO=E;g.DEF=DEF;
   function svg(k, c) { var o = ''; for (var i = 0; i < 4; i++) o += '<svg x="' + i * 144 + '" width="144" height="144" viewBox="-8 -8 144 144"><g filter="url(#eO)">' + E[k][1](i) + '</g></svg>'; return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 144">' + G0.DEF + o.replace(/var\(--a\)/g, c) + '</svg>'; }
   function css(keys) {
     var c = col(), st = document.getElementById('fcemo-css'); if (!st) { st = document.createElement('style'); st.id = 'fcemo-css'; document.head.appendChild(st); COL = ''; }
-    if (COL !== c) { COL = c; keys = (keys || []).concat(Object.keys(HAVE)); HAVE = {}; st.textContent = '.fc-ep{display:inline-block;width:2.1em;height:2.1em;margin:-.6em 0 -.6em .1em;vertical-align:middle;background:0 0/400% 100% no-repeat}'; }
-    (keys || []).forEach(function (k) { if (!E[k] || HAVE[k]) return; HAVE[k] = 1; draw(k, c, function (u) { if (COL === c) st.appendChild(document.createTextNode('.fc-ep[data-e=' + k + ']{background-image:url("' + u + '")}')); }); }); }
+    if (COL !== c) { COL = c; keys = (keys || []).concat(Object.keys(HAVE)); HAVE = {}; st.textContent = '.fc-ep{display:inline-block;width:2.1em;height:2.1em;margin:-.6em 0 -.6em .1em;vertical-align:middle;position:relative;top:-.12em;background:0 0/400% 100% no-repeat}#ovFan .ovf-rl .fc-m:has(.fc-ep){overflow:visible}#ovFan .ovf-rl .fc-m:last-child .fc-ep{top:-.5em}'   /* the row over the game is lower than the picture: a shirt number stands at its foot */; }
+    (keys || []).forEach(function (k) { if (HAVE[k]) return; var P = !E[k] && /^p_\w+$/.test(k); if (P && !Y.fcMan && Y.loadMod) Y.loadMod('fcman', function () { css([k]); });   // one of our players: mod-fcman.js draws him
+      var v = E[k] ? svg(k, c) : P && Y.fcMan ? Y.fcMan.svg(k, c) : ''; if (!v) return; HAVE[k] = 1; draw(v, function (u) { if (COL === c) st.appendChild(document.createTextNode('.fc-ep[data-e=' + k + ']{background-image:url("' + u + '")}')); }); }); }
   // Drawn once into a small picture. As live SVG its outline filter ran on the graphics card at every new chat line (+33 MB, four times the work).
-  function draw(k, c, done) {
-    var src = 'data:image/svg+xml,' + encodeURIComponent(svg(k, c)).replace(/'/g, '%27'), im; if (typeof Image !== 'function') return done(src); im = new Image();
-    im.onload = function () { var u = src; try { var v = document.createElement('canvas'); v.width = 384; v.height = 96; v.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, 384, 96); u = v.toDataURL('image/webp', 0.92); } catch (e) { u = src; } done(u); };
+  function draw(v, done) {
+    var src = 'data:image/svg+xml,' + encodeURIComponent(v).replace(/'/g, '%27'), im; if (typeof Image !== 'function') return done(src); im = new Image();
+    im.onload = function () { var u = src; try { var b = document.createElement('canvas'); b.width = 384; b.height = 96; b.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, 384, 96); u = b.toDataURL('image/webp', 0.92); } catch (e) { u = src; } done(u); };
     im.onerror = function () { done(src); }; im.src = src; }
   // the emoticons standing in some lines: [{ html }]
   function used(L) { var o = []; (L || []).forEach(function (m) { var q = /class="fc-ep" data-e="(\w+)"/.exec(m && m.html || ''); if (q) o.push(q[1]); }); return o; }

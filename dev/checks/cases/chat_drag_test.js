@@ -6,7 +6,7 @@ const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'cdrag-')), SRV = path.resolve
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let all = true; const ok = (id, c, t) => { if (!c) all = false; console.log((c ? 'ok   ' : 'FAIL ') + id + ' ' + t); };
 (async () => {
   fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 8, start: 64, date: '2029-04-21', opp: '옥스포드' }));
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: path.resolve(__dirname, '../../livetest/live_desk8_bfd.json') }) });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: require('./r12_fixtures.cjs').file('desk') }) });
   for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), errs = [];
   const look = async (ov, bar) => {

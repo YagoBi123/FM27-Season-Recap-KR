@@ -175,11 +175,12 @@ html[data-theme=light] .sp-actions .sp-save{color:white}html[data-theme=light] .
     }
     const all = last.all.filter(g=>g.n);
     if (!all.length) {
-      const n = last.all[0]?.missing;
+      const n = last.all[0]?.missing, nav = slot.parentElement?.querySelector(':scope > nav .ch button:not([aria-current])');
+      slot.style.cssText = 'flex:none;margin:8px auto 12px;padding:0 20px;font-size:clamp(14px,.85vw,19px);font-weight:600;text-align:center;word-break:keep-all' + (nav ? ';color:' + getComputedStyle(nav).color : '');
       slot.textContent = n ? '리그 '+n+'경기의 점수가 없어 시즌 지문을 그리지 못했어요.' : '리그 첫 경기 점수가 남으면 시즌 지문이 생겨요.';
       return;
     }
-    slot.className = 'sp-book sp-enter';
+    slot.style.cssText = ''; slot.className = 'sp-book sp-enter';
     let at = 0;
     function paint(i) {
       at=i; slot.innerHTML=card(all[i])+gallery(all,i);

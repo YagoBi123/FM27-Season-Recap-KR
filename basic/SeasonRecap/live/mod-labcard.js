@@ -39,7 +39,8 @@
     + '.lab-cards>.mod-wait{height:416px}@media(min-width:2200px){.opc{font-size:11px}.opc.big{font-size:12px}.lab-cards>.mod-wait{height:458px}}';
   function css() {
     if (document.getElementById('labcard-css')) return;
-    var s = document.createElement('style'); s.id = 'labcard-css'; s.textContent = FONT + CSS; document.head.appendChild(s);
+    var s = document.createElement('style'); s.id = 'labcard-css'; s.textContent = FONT + CSS + fileCSS; document.head.appendChild(s);
+    document.addEventListener('click',goFile,true);
     // Korean stays in the app's own font, set by name because `inherit` cannot sit inside a font list.
     try { document.documentElement.style.setProperty('--opc-f', getComputedStyle(document.body).fontFamily); } catch (e) { }
   }
@@ -73,9 +74,70 @@
     var n = m ? m[1] : t, u = m ? m[2].trim() : '', len = n.length + u.length * .6 + (u && /[가-힣]/.test(u) ? .3 : 0);
     return '<div class="opc-n' + (len > 7.4 || (!m && t.length > 3) ? ' s' : len > 5.4 ? ' m' : '') + '">' + esc(n) + (u ? '<u>' + esc(u) + '</u>' : '') + '</div>';
   }
+  // Scout rows have a stable key. Older league decks can have only a
+  // name and club. Never jump on a surname, team row, or ambiguous tuple.
+  let lastScope,scopeId=0;
+  function fileScope(d){
+    const key=JSON.stringify([d.career,d.careerGen,d.club,d.season]);
+    if(key!==lastScope){lastScope=key;scopeId++;}
+    return scopeId;
+  }
+  const candidateIndex=new WeakMap();
+  function candidate(c,r){
+    if(c.scFile)return r.smKey;
+    if(H.state.view!=='lab'||r.mine||r.pid||!r.name||!H.state.data?.club||!Y.scModel)return;
+    if(!r.fid&&(!r.small||!/^lg\d+$/.test(c.id)&&!HEAD[c.id]))return;
+    const M=Y.scModel(H.state.data);
+    let idx=candidateIndex.get(M);
+    if(!idx){
+      idx=new Map();
+      for(const pl of M.list){
+        if(pl.mine||!pl.name||pl.moved||pl.agreed||pl.old)continue;
+        if(pl.key.startsWith('i'))idx.set(pl.key,pl);
+        if(pl.club){
+          const label=JSON.stringify([pl.name,pl.club]);
+          idx.set(label,idx.has(label)?null:pl);
+        }
+      }
+      candidateIndex.set(M,idx);
+    }
+    const hit=idx.get(r.fid?'i'+r.fid:JSON.stringify([r.name,r.small]));
+    return hit?.name===r.name?hit.key:null;
+  }
+  function playerName(c,r){
+    const k=candidate(c,r);
+    if(!k)return esc(r.name);
+    return '<button class="opc-file" type="button" data-smplayer="'+esc(k)+'" data-smscope="'+fileScope(H.state.data)+
+      '" aria-label="'+esc(r.name+' 선수 파일 열기')+'">'+esc(r.name)+'</button>';
+  }
+  function goFile(e){
+    const b=e.target;
+    if(!b.dataset?.smplayer||!b.closest('.opc'))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const d=H.state.data,k=b.dataset.smplayer;
+    b.closest('.lab-ov')?.querySelector('.tw-x')?.click();
+    if(!d||H.state.noClub||String(fileScope(d))!==b.dataset.smscope)return;
+    const matches=Y.scModel(d).all.filter(p=>p.key===k&&p.name===b.textContent);
+    if(matches.length!==1)return Y.toast('스카우팅','현재 명단에서 선수를 확인할 수 없어요.');
+    if(H.state.view==='scout'&&Y.mods.scmap)return Y.mods.scmap.open(d,k);
+    H.state.scMapJump=k;
+    Y.navGo('scout@rank');
+  }
+  const fileCSS=`
+.opc .opc-file{display:block;max-width:100%;min-width:0;height:auto;text-align:inherit;white-space:inherit;overflow:hidden;text-overflow:ellipsis;padding:0;margin:0;border:none;box-shadow:none;border-radius:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:.13em}
+.opc .opc-file:is(:focus-visible,:hover){outline:2px solid currentColor;outline-offset:-2px}
+.opc.big.sc-file .opc-r:not(.opc-th){height:auto;max-height:none;min-height:4.6em}
+.opc.big.sc-file .opc-nm{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:.6em .8em}
+.opc.big.sc-file .opc-nm small{flex:auto}
+.opc.big.sc-file :is(.opc-w,.opc-nm b,.opc-nm small,.opc-s){white-space:normal;overflow-wrap:anywhere}
+.opc.big.sc-file .opc-he{height:auto;min-height:11.2em}
+.opc.big.sc-file .opc-ph{display:none}
+.opc.big.sc-file .opc-tx{padding-right:1.6em;gap:.8em}
+.opc.big.sc-file .opc-v{background:var(--cell)}
+`;
   function card(c, isBig, pinned) {
     css();
-    want(c.rows);
+    if(!c.scFile)want(c.rows);
     var all = c.rows, lg = !!c.league, max = isBig ? all.length : lg || c.id === 'mine' ? 8 : 5, rows = all.slice(0, max), b = c.best;
     // Our own row always stays in view, with its real rank.
     var tail = all.slice(max).filter(function (r) { return r.mine; })[0] || (b ? { n: b.rank, name: b.name, small: '우리 팀 최고', val: b.val, mine: true, pic: crest() } : null);
@@ -85,18 +147,18 @@
     var noN = c.id === 'x-age' || c.id === 'x-home' && !lg, who = WHO[c.id] || (/^(t-|tm)/.test(c.id) || lg && c.id === 'x-home' ? '팀' : noN ? '구분' : '선수');
     var title = lg ? esc(c.title) : c.title, sub = c.heroSub || c.sub || '';
     // Two or three rows leave room: the one-line reading goes there. The popup always has it.
-    var labx = Y.mods.labx, say = isBig || rows.length <= 3 ? (labx && labx.cardLead ? labx.cardLead(c) : '') : '';
+    var labx = Y.mods.labx, say = !c.scFile && (isBig || rows.length <= 3) ? (labx && labx.cardLead ? labx.cardLead(c) : '') : '';
     var v = c.venue, sw = v ? '<span class="dlc-switch" role="group" aria-label="경기 장소">' + [['home', '홈', !v.away, v.h], ['away', '원정', v.away, v.a]].map(function (x) { return '<button type="button" data-labvenue="' + x[0] + '" aria-pressed="' + !!x[2] + '"' + (x[3] ? '' : ' disabled') + '>' + x[1] + '</button>'; }).join('') + '</span>' : '';
-    return '<div class="opc' + (isBig ? ' big' : '') + (pinned ? ' pin' : '') + '" data-lcard="' + esc(c.id) + '"><div class="opc-hd"><h4>' + title + '</h4>' + sw
+    return '<div class="opc' + (isBig ? ' big' : '') + (c.scFile?' sc-file':'') + (pinned ? ' pin' : '') + '" data-lcard="' + esc(c.id) + '"><div class="opc-hd"><h4>' + title + '</h4>' + sw
       + (!isBig && all.length > rows.length ? '<button type="button" class="opc-all">' + (c.id === 'mine' ? '전체' : all.length + '위까지') + ' ›</button>' : '') + '</div>'
-      + '<div class="opc-he"><div class="opc-tx">' + big(c.id, top.val) + '<div><div class="opc-w">' + esc(top.name) + '</div><div class="opc-s" title="' + esc(sub) + '">' + esc(sub) + '</div></div></div><div class="opc-ph' + fcls(top) + '"' + fatt(top) + '>' + fimg(top) + (top.pic && !/lc-pos/.test(top.pic) ? top.pic : crest()) + '</div></div>'
+      + '<div class="opc-he"><div class="opc-tx">' + big(c.id, top.val) + '<div><div class="opc-w">' + playerName(c,top) + '</div><div class="opc-s" title="' + esc(sub) + '">' + esc(sub) + '</div></div></div><div class="opc-ph' + fcls(top) + '"' + fatt(top) + '>' + fimg(top) + (top.pic && !/lc-pos/.test(top.pic) ? top.pic : c.scFile ? '' : crest()) + '</div></div>'
       + '<div class="opc-tb"><div class="opc-r opc-th"><span>' + (noN || c.id === 'ev-first' ? '' : '#') + '</span><span>' + who + '</span><span>' + esc(HEAD[c.id] || String(c.metric || '기록').slice(0, 7)) + '</span></div>'
       + rows.map(function (r, i) {
         var n = c.id === 'ev-first' ? '승무패'[i] : noN ? '' : r.n != null ? r.n : all.indexOf(r) + 1, val = lg ? esc(r.val) : String(r.val), rk = '';
         if (!lg) val = val.replace(/<small[^>]*>([\s\S]*?)<\/small>/, function (_, x) { rk = x.replace(/ \/ .*/, ''); return ''; });
         var small = esc(r.small || '') + (rk ? (r.small ? ' · ' : '') + rk : '');
         return '<div class="opc-r' + (r.mine ? ' me' : '') + '"' + (r.pid ? ' data-pid="' + esc(r.pid) + '"' : '') + ' title="' + esc([r.name, r.small, plain(r.val)].filter(Boolean).join(' · ')) + '"><span class="opc-i">' + esc(n) + '</span><span class="opc-nm">'
-          + (r.pic && !/lc-pos/.test(r.pic) ? '<span class="opc-p' + fcls(r) + '"' + fatt(r) + '>' + fimg(r) + r.pic + '</span>' : '') + '<b>' + esc(r.name) + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span><span class="opc-v" style="--w:' + h[i].toFixed(2) + '">' + val + '</span></div>';
+          + (r.pic && !/lc-pos/.test(r.pic) ? '<span class="opc-p' + fcls(r) + '"' + fatt(r) + '>' + fimg(r) + r.pic + '</span>' : '') + '<b>' + playerName(c,r) + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span><span class="opc-v" style="--w:' + h[i].toFixed(2) + '">' + val + '</span></div>';
       }).join('') + say + '</div>'
       + '<div class="opc-ft"><b>YAGOBI DATA LAB</b><span>' + esc(c.kick || '') + '</span>'
       + (isBig ? '' : '<button type="button" class="lc-snap" data-labsnap="1" title="이미지로 저장">📷</button><button type="button" class="lc-pin' + (pinned ? ' on' : '') + '" data-lcpin="' + esc(c.id) + '" aria-pressed="' + !!pinned + '" title="' + (pinned ? '고정 풀기' : '이 카드를 맨 앞에 고정') + '">📌</button>') + '</div></div>';

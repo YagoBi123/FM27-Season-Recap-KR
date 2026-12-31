@@ -30,7 +30,10 @@ const server = http.createServer((req, res) => {
   const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' }[path.extname(file)];
   if (!mime || !/^[\w.-]+$/.test(file) || !fs.existsSync(path.join(live, file))) { res.statusCode = 404; return res.end(); }
   res.setHeader('Content-Type', mime + '; charset=utf-8');
-  return fs.createReadStream(path.join(live, file)).pipe(res);
+  return fs.promises.readFile(path.join(live, file)).then(
+    bytes => res.end(bytes),
+    () => { res.statusCode = 500; res.end(); }
+  );
 });
 
 // Same base36 stream as mod-goalclip.decode. The unique maximum is a 0.205 × 68 m gap at t=6750 ms.
@@ -56,7 +59,7 @@ function clip({ mine = true, right = false, five = false, same = false, scored =
   });
   const home = mine ? club : opp, away = mine ? opp : club, side = scored === mine ? 'h' : 'a', min = scored ? '17' : '72';
   const mk = [date, home, away].join('|');
-  return { uid: [mk, min, side].join('|'), mk, ck: 'yagobi..' + career, at: Date.now(), date, mine, side, min, hs: '1', as: scored ? '0' : '1', home, away,
+  return { uid: [mk, min, side].join('|'), mk, ck: 'yagobi..' + career, at: Date.UTC(2027,9,17,15,+min), date, mine, side, min, hs: '1', as: scored ? '0' : '1', home, away,
     clip: { f, pal: ['6a1928ffffff', 'f0f0f0101020', 'dce100000000', '3d36deffffff'] } };
 }
 let n = 0;
@@ -73,6 +76,7 @@ function ok(c, msg) { assert.ok(c, msg); console.log('PASS ' + (++n) + ' ' + msg
     await p.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await p.addInitScript(({ report, career }) => {
       localStorage.setItem('yagobi.v6', '1');
+      localStorage.setItem('yagobi.v6.mclay2', 'cast');
       localStorage.setItem('yagobi.v6.tour', '1');
       localStorage.setItem('yagobi.whatsnew', '9.9.9');
       localStorage.setItem('yagobi.tl.pg', 'rec');
@@ -130,7 +134,7 @@ function ok(c, msg) { assert.ok(c, msg); console.log('PASS ' + (++n) + ' ' + msg
       await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(process.env.GAPFREEZE_SHOT, file) });
     };
-    const lab = '.gzp-lab', rep = '#view-matches .gc-strip';
+    const lab = '.gzp-lab', rep = '#view-game .gx-cft .s642-game .s642-goals.gc-strip';
     await p.locator(lab + ' .gzp-btn').first().click();
     await checkMap(lab, false);
     ok(await p.evaluate(() => window.calls === 1), '첫 클릭만 디코드');
@@ -139,9 +143,16 @@ function ok(c, msg) { assert.ok(c, msg); console.log('PASS ' + (++n) + ' ' + msg
     await checkMap(lab, true);
     await p.locator(lab + ' .gzp-btn').nth(1).click();
     ok(await p.evaluate(() => !document.querySelector('.gzp-map') && window.calls === 2), '다시 눌러 닫기 · 재계산 없음');
-    await p.evaluate(() => YG.go('matches'));
+    // 일정은 목록이다. 경기 센터 → 지난 경기에서 실제 리포트와 두 골의 2D 단추를 연다.
+    await p.evaluate(() => YG.go('game'));
+    const last = p.locator('#view-game [data-gx="last"]');
+    await last.click();
+    await p.waitForSelector('#view-game [data-gx="last"].on');
     await p.waitForSelector(rep + ' .gzp-btn');
     ok(await p.locator(rep + ' .gzp-btn').count() === 1 && await p.locator(rep + ' .gzp-pair [data-gcplay]:not(.us)').count() === 1 && await p.locator(rep + ' .gc-b').count() === 2 && await p.evaluate(() => window.calls === 2), '리포트의 실점 옆에만 버튼 · 기존 재생 버튼 보존');
+    ok(await p.locator(rep + ' .gzp-pair [data-gcplay]').getAttribute('data-gcplay') === x.uid &&
+      await p.locator(rep + ' .gc-b.us').getAttribute('data-gcplay') === clip({ scored: true }).uid,
+      '지난 경기 72분 실점 장면에만 멈춤 그림 연결 · 17분 득점 장면 별도 재생');
     await p.locator(rep + ' .gzp-btn').click();
     await checkMap(rep, false);
     await shot(rep, 'preview-report.png');

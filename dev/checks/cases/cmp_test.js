@@ -1,17 +1,18 @@
-// ⚖️ 선수 비교 (cmp-v2, jacob 12-12 "우리팀선수랑 다른팀선수 · 다른팀 선수 둘"). Same Bradford fixture as scchg_test.
+// ⚖️ 선수 비교 (cmp-v2, jacob 12-12 "우리팀선수랑 다른팀선수 · 다른팀 선수 둘"). Same Fictional fixture as scchg_test.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
-const LIVE = process.argv[2], SHOTS = process.argv[3] || '', PORT = +(process.env.PORT || 27352);   // usage: node cmp_test.js <live> [shotdir]
+const portOnly=/^\d+$/.test(process.argv[3]||'');
+const LIVE = process.argv[2], SHOTS = portOnly?'':process.argv[3] || '', PORT = +(portOnly?process.argv[3]:process.env.PORT || 27352);   // usage: node cmp_test.js <live> [shotdir]
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'cmp-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASEF = path.resolve(__dirname, '../../livetest/live_desk8_bfd.json'); const BASE = JSON.parse(fs.readFileSync(BASEF, 'utf8'));
+const BASEF = require('./r12_fixtures.cjs').file('desk'); const BASE = JSON.parse(fs.readFileSync(BASEF, 'utf8'));
 const AK = ['Pace', 'Acceleration', 'Stamina', 'WorkRate', 'Finishing', 'Composure', 'OffTheBall', 'Movement', 'FirstTouch', 'Technique', 'Dribbling', 'Heading', 'JumpingReach', 'Strength', 'Anticipation', 'Decisions', 'Passing', 'Vision', 'Teamwork', 'Bravery', 'Balance', 'Agility', 'Concentration', 'Determination', 'Flair', 'LongShots', 'Crossing', 'Marking', 'Tackling', 'Positioning'];
 const AT = b => { const o = {}; AK.forEach((k, j) => { o[k] = Math.max(3, Math.min(20, b + (j % 3) - 1)); }); return o; };
 // our squad: values, minutes, contracts (2028/29 summer window), xG via stats.players
-const P = { 'Adam Phillips': { age: 28, pos: 'RW', minutes: 3100, apps: 40, starts: 38, goals: 14, rating: 7.32, contract: '2029-06-30', valueMin: '£3M', valueMax: '£4.5M', xg: 8.1 },
-  'Calum Kavanagh': { age: 34, pos: 'ST', minutes: 2300, apps: 33, starts: 26, goals: 11, rating: 7.05, contract: '2029-12-31', valueMin: '£300K', valueMax: '£600K', xg: 10.2 },
-  'Kieran Morgan': { age: 25, pos: 'ST', minutes: 520, apps: 14, starts: 4, goals: 2, rating: 6.71, contract: '2029-06-30', valueMin: '£4M', valueMax: '£6M', xg: 2.4 },
-  'Jenson Metcalfe': { age: 21, pos: 'CM', minutes: 3000, apps: 41, starts: 39, goals: 3, rating: 7.41, contract: '2032-01-31', valueMin: '£2M', valueMax: '£3M', xg: 2.1 },
-  'Will Swan': { age: 20, pos: 'ST', minutes: 2600, apps: 38, starts: 30, goals: 12, rating: 7.22, contract: '2031-01-31', valueMin: '£1.5M', valueMax: '£2.5M', xg: 11.0 },
-  'Bobby Pointon': { age: 24, pos: 'AMC', minutes: 2900, apps: 38, starts: 35, goals: 8, rating: 7.1, contract: '2031-06-30', valueMin: '£2M', valueMax: '£3M', xg: 7.5 } };
+const P = { 'Rumi Wingtest': { age: 28, pos: 'RW', minutes: 3100, apps: 40, starts: 38, goals: 14, rating: 7.32, contract: '2029-06-30', valueMin: '£3M', valueMax: '£4.5M', xg: 8.1 },
+  'Dano Centretest': { age: 34, pos: 'ST', minutes: 2300, apps: 33, starts: 26, goals: 11, rating: 7.05, contract: '2029-12-31', valueMin: '£300K', valueMax: '£600K', xg: 10.2 },
+  'Naru Loanbench': { age: 25, pos: 'ST', minutes: 520, apps: 14, starts: 4, goals: 2, rating: 6.71, contract: '2029-06-30', valueMin: '£4M', valueMax: '£6M', xg: 2.4 },
+  'Rono Middle': { age: 21, pos: 'CM', minutes: 3000, apps: 41, starts: 39, goals: 3, rating: 7.41, contract: '2032-01-31', valueMin: '£2M', valueMax: '£3M', xg: 2.1 },
+  'Mino Reserve': { age: 20, pos: 'ST', minutes: 2600, apps: 38, starts: 30, goals: 12, rating: 7.22, contract: '2031-01-31', valueMin: '£1.5M', valueMax: '£2.5M', xg: 11.0 },
+  'Binu Creator': { age: 24, pos: 'AMC', minutes: 2900, apps: 38, starts: 35, goals: 8, rating: 7.1, contract: '2031-06-30', valueMin: '£2M', valueMax: '£3M', xg: 7.5 } };
 const SQ = BASE.squad.map((p, i) => { const x = P[p.name] || {}; const q = Object.assign({}, p, { attrs: AT(11), minutes: p.minutes || 900 + i * 60, apps: p.apps || 12, starts: p.starts || 8, valueMin: p.valueMin || '£400K', valueMax: p.valueMax || '£800K' }, x); delete q.xg; return q; });
 const STATS = Object.assign({}, BASE.stats || {}, { club: BASE.club, players: SQ.map(p => ({ name: p.name, id: p.id, s: { xg: (P[p.name] || {}).xg != null ? P[p.name].xg : Math.max(0, (p.goals || 0) - 0.5), xa: 1 } })) });
 // candidates for ST and RW: price vs quality spread, one cheap good one (저평가), one unlucky forward, one clearly worse cheap one
@@ -22,7 +23,7 @@ const SCO = [C(101, 'Pricey Star', 16, { valueMin: '£9M', valueMax: '£12M', wa
   C(108, 'Wing Fair', 14, { pos: 'AM (R)', group: 'W', valueMin: '£2M', valueMax: '£3M' }), C(109, 'Wing Cheap', 15, { pos: 'AM (R)', group: 'W', valueMin: '£600K', valueMax: '£1M', age: 21 }),
   C(110, 'Kav Twin', 11, { age: 30, goals: 11, minutes: 2300, apps: 33, rating: 7.05, st: { xg: 10.2 } }),
   C(111, 'Loan Kid', 15, { age: 20, minutes: 600, apps: 9, starts: 4, valueMin: '£18M', valueMax: '£22M' }), C(112, 'Cheap Kid', 14, { age: 20, minutes: 500, apps: 7, starts: 3, valueMin: '£100K', valueMax: '£200K' }),
-  C(113, 'Busy Kid', 15, { age: 21, minutes: 2500, apps: 30, starts: 28, valueMin: '£18M', valueMax: '£22M' })];   // scout-up: one man shaped like Kavanagh (🧬 ≥65%)
+  C(113, 'Busy Kid', 15, { age: 21, minutes: 2500, apps: 30, starts: 28, valueMin: '£18M', valueMax: '£22M' })];   // scout-up: one man shaped like Centretest (🧬 ≥65%)
 SCO.push(C(130, 'Blind Wing', 12, { pos: 'AM (L)', group: 'W', attrs: null, src: 'world' }));
 const GKA = { Reflexes: 15, Handling: 13, OneOnOnes: 14, CommandOfArea: 12, AerialReach: 13, Kicking: 11, Throwing: 12, Communication: 12, RushingOut: 10, TendencyToPunch: 8, Eccentricity: 6, Decisions: 13, Positioning: 14, Concentration: 13, Anticipation: 12, Pace: 9, Acceleration: 10, Agility: 13, Composure: 12, Determination: 14, Bravery: 13, Passing: 10, FirstTouch: 9, Technique: 8 };
 SCO.push(C(131, 'Keeper Two', 13, { pos: 'GK', group: 'GK', attrs: GKA }));
@@ -43,10 +44,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await pg.evaluate(() => document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()));
     return pg;
   };
-  const scout = async (pg, slot, pur) => { await pg.evaluate(([s, p]) => { YG.state.scTab = 'rank'; YG.state.scSlot = s; YG.state.scPurpose = p; YG.state.scUnder = false; YG.navGo('scout'); YG.renderScout(); }, [slot, pur]);
-    for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!(YG.mods.dbuy && YG.mods.scchg && document.querySelector('#view-scout .sc-r2')))) break; }
-    await pg.evaluate(() => YG.renderScout()); await sleep(400); };
-  const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => (x.querySelector('.sc-nm') || x).textContent.trim()));
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
     const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
@@ -55,7 +52,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
 
 
   const pg = await open(1280);
-  const cmp = async () => { await pg.evaluate(() => { YG.navGo('scout@cmp'); YG.renderScout(); }); for (let i = 0; i < 30; i++) { await sleep(200); if (await pg.evaluate(() => !!YG.mods.cmp && !!document.querySelector('#view-scout .cmp-top'))) break; } await pg.evaluate(() => YG.renderScout()); await sleep(300); };
+  // The squad tab retains the four-way comparison. The map has a separate inline view.
+  const cmp = async () => {
+    await pg.evaluate(()=>YG.navGo('squad@list'));
+    await pg.locator('#v6sub [data-v6tab="scout@cmp"]').click();
+    await pg.locator('#view-scout .cmp-top [data-cmpq]').waitFor();
+    await pg.evaluate(()=>document.fonts.ready.then(()=>true));
+  };
   await pg.evaluate(() => { YG.state.scCmp = ['-']; }); await cmp();
   // fill3-v1: nobody picked → the closest pair of our squad is already compared, with the way to add others above it
   for (let i = 0; i < 20 && !await pg.evaluate(() => !!document.querySelector('#view-scout .f3-cp')); i++) await sleep(200);
@@ -66,13 +69,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await pg.keyboard.press('Enter'); await sleep(500);
   ok('C2 Enter adds him, search box keeps focus', (await pg.evaluate(() => [...document.querySelectorAll('.cmp-pick')].map(x => x.textContent).join('|'))).includes('Star') && await pg.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-cmpq')));
   // ⚖️ 담기 from our squad's player drawer
-  await pg.evaluate(() => YG.openPlayer ? YG.openPlayer('Will Swan') : null); await sleep(300);
-  let drawer = await pg.$('[data-cmpadd="Will Swan"]');
-  if (!drawer) { await pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-cmpadd', 'Will Swan'); b.id = 'tmpadd'; document.body.appendChild(b); }); drawer = await pg.$('#tmpadd'); }
-  await drawer.evaluate(e => e.click()); await sleep(700);
+  await pg.evaluate(() => YG.openPlayer ? YG.openPlayer('Mino Reserve') : null); await sleep(300);
+  const drawer=pg.locator('#drawerCard [data-cmpadd="i1021"]').first();
+  await drawer.click();
+  await pg.waitForFunction(()=>YG.state.scCmp?.includes('i1021'));
   const n2 = await pg.evaluate(() => (YG.state.scCmp || []).filter(k => k && k !== '-').length);
   ok('C3 ⚖️ 담기 from the squad adds our player (2 picked) + toast', n2 === 2 && /비교에 담았어요/.test(await pg.evaluate(() => (document.getElementById('toasts') || document.body).textContent)), 'n=' + n2);
-  await pg.evaluate(() => { const d = document.getElementById('drawerClose'); if (d) d.click(); const t = document.getElementById('tmpadd'); if (t) t.remove(); });
+  await pg.evaluate(() => { const d = document.getElementById('drawerClose'); if (d) d.click(); });
   await cmp();
   const v = await pg.evaluate(() => { const q = s => document.querySelectorAll('#view-scout ' + s).length; return { hero: q('.cmp-pc'), vs: q('.cmp-vs'), say: (document.querySelector('#view-scout .cmp-say') || {}).textContent || '', radar: q('.cmp-radar polygon[style]'), spot: q('.cmp-sp.on'), fit: q('.cmp-fit'), money: q('.cmp-mrow'), bf: q('.cmp-bf'), st: q('.cmp-tb tr'), more: q('.cmp-more > div') }; });
   ok('C4 one screen: 2 hero cards + VS, 비서 line (지금 당장 · 3년 뒤)', v.hero === 2 && v.vs === 1 && /지금 당장/.test(v.say) && /3년 뒤/.test(v.say), v.say.slice(0, 90));
@@ -80,32 +83,49 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('C4 차이 큰 능력치 rows 2–8, season table, 더 볼 것 per player', v.bf >= 2 && v.bf <= 8 && v.st >= 4 && v.more === 2, JSON.stringify(v));
   const fold = await pg.evaluate(() => { const dt = document.querySelector('#view-scout .cmp-card details'); return dt ? { open: dt.open, rows: dt.querySelectorAll('.cmp-fr').length } : null; });
   ok('C4 full attribute list folded (all rows inside)', fold && !fold.open && fold.rows >= 20, JSON.stringify(fold));
-  // 4 players: table mode, max 4
-  for (const nm of ['Cheap Gem', 'Blind Wing', 'Mid One']) { await pg.evaluate(n => { const M = YG.scModel(YG.state.data), x = M.all.find(p => p.name === n); YG.mods.cmp.add(YG.state.data, { state: YG.state }, x.key); }, nm); }
-  await cmp();
-  const v4 = await pg.evaluate(() => ({ picks: document.querySelectorAll('#view-scout .cmp-pick').length, cols: getComputedStyle(document.querySelector('#view-scout .cmp-hero')).gridTemplateColumns.split(' ').length, tb: !!document.querySelector('#view-scout .cmp-card .cmp-tb'), dis: document.querySelector('#view-scout [data-cmpq]').disabled, names: [...document.querySelectorAll('.cmp-pick')].map(x => x.textContent).join('|'), say: document.querySelector('#view-scout .cmp-say').textContent }));
-  ok('C5 never more than 4 (oldest drops), 4 cards in a row, table mode, search off', v4.picks === 4 && v4.cols === 4 && v4.tb && v4.dis && !/Star/.test(v4.names), JSON.stringify(v4).slice(0, 160));
+  // At capacity the owner now chooses whom to remove. A fifth pick
+  // must never enter directly or displace someone on cancel.
+  const offer=async name=>{
+    await pg.fill('#view-scout [data-cmpq]',name);
+    await pg.locator('#view-scout [data-cmppick]').first().waitFor();
+    await pg.keyboard.press('Enter');
+  };
+  await offer('Cheap Gem'); await offer('Blind Wing');
+  const keys=()=>pg.evaluate(()=>YG.state.scCmp.join(','));
+  const full='i101,i1021,i102,i130';
+  await offer('Mid One');
+  await pg.locator('[data-cmpswap]').waitFor();
+  ok('C5a fifth blocked until a choice',await keys()===full && await pg.locator('[data-cmpswap] [data-cmpout]').count()===4);
+  await pg.click('[data-cmpcancel]');
+  ok('C5b cancel leaves all four',await keys()===full && !await pg.$('[data-cmpswap]'));
+  await offer('Mid One');
+  await pg.click('[data-cmpswap] [data-cmpout="i101"]');
+  await pg.waitForFunction(()=>YG.state.scCmp?.includes('i104'));
+  const v4 = await pg.evaluate(() => ({ picks: document.querySelectorAll('#view-scout .cmp-pick').length, cols: getComputedStyle(document.querySelector('#view-scout .cmp-hero')).gridTemplateColumns.split(' ').length, tb: !!document.querySelector('#view-scout .cmp-card .cmp-tb'), swap: !document.querySelector('#view-scout [data-cmpq]').disabled && document.querySelector('#view-scout [data-cmpq]').placeholder.includes('교체'), names: [...document.querySelectorAll('.cmp-pick')].map(x => x.textContent).join('|'), say: document.querySelector('#view-scout .cmp-say').textContent }));
+  ok('C5 never more than 4 (oldest selected for removal), 4 cards in a row, table mode, replacement search', v4.picks === 4 && v4.cols === 4 && v4.tb && v4.swap && !/Star/.test(v4.names) && await keys()==='i104,i1021,i102,i130', JSON.stringify(v4).slice(0, 160));
   ok('C6 a player without attributes is named in the 비서 line (성적으로만)', /능력치를 아직 못 봐서/.test(v4.say), v4.say.slice(-90));
   // keeper vs keeper: keeper axes
-  await pg.evaluate(() => { const M = YG.scModel(YG.state.data), a = M.all.find(p => p.name === 'Keeper Two'), b = M.all.find(p => p.name === 'Sam Walker'); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [a.key, b.key]); }); await cmp();
+  await pg.evaluate(() => { const M = YG.scModel(YG.state.data), a = M.all.find(p => p.name === 'Keeper Two'), b = M.all.find(p => p.name === 'Tori Handsafe'); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [a.key, b.key]); }); await cmp();
   ok('C7 keepers compare on keeper groups (선방 · 핸들링)', await pg.evaluate(() => /선방/.test(document.querySelector('#view-scout .cmp-radar').textContent) && /핸들링/.test(document.querySelector('#view-scout .cmp-radar').textContent)));
   // ⚖️ on a ranking row adds without opening the player popup
-  await pg.evaluate(() => { YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, []); YG.state.scTab = 'rank'; YG.renderScout(); }); await sleep(500);
-  const rb = await pg.$('#view-scout .sc-r2 .cmp-add');
-  if (rb) { await rb.click(); await sleep(500); }
-  ok('C8 ⚖️ on a ranking row adds him, no player popup opens', rb && !(await pg.$('.sc-ov')) && await pg.evaluate(() => (YG.state.scCmp || []).filter(k => k && k !== '-').length === 1));
+  await pg.evaluate(() => { YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, []); YG.state.scSlot='ST'; YG.navGo('scout@rank'); });
+  const rb=pg.locator('#view-scout [data-sm-row] [data-sm-compare]').first();
+  await rb.waitFor();
+  const picked=await rb.getAttribute('data-sm-compare');
+  await rb.click(); await pg.waitForFunction(k=>YG.state.scCmp?.includes(k),picked);
+  ok('C8 ⚖️ on a ranking row adds him, no player popup opens', await keys()===picked && !(await pg.$('.sc-ov')) && await pg.evaluate(() => (YG.state.scCmp || []).filter(k => k && k !== '-').length === 1));
   // persistence
-  await pg.evaluate(() => { const M = YG.scModel(YG.state.data); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [M.all.find(p => p.name === 'Pricey Star').key, M.all.find(p => p.name === 'Kieran Morgan').key]); });
+  await pg.evaluate(() => { const M = YG.scModel(YG.state.data); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [M.all.find(p => p.name === 'Pricey Star').key, M.all.find(p => p.name === 'Naru Loanbench').key]); });
   await pg.reload(); for (let i = 0; i < 30; i++) { await sleep(300); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false)) break; }
   await pg.evaluate(() => { YG.state.scCmp = null; }); await cmp();
-  ok('C9 picks survive a restart (careerKey cmp)', (await pg.evaluate(() => [...document.querySelectorAll('.cmp-pick')].map(x => x.textContent).join('|'))).includes('Morgan'));
+  ok('C9 picks survive a restart (careerKey cmp)', (await pg.evaluate(() => [...document.querySelectorAll('.cmp-pick')].map(x => x.textContent).join('|'))).includes('Loanbench'));
   const own = await pg.evaluate(() => document.querySelector('#view-scout .cmp-more').textContent);
   ok('C12 our own man is not told "싸게 데려올 기회" · gets 재계약 hint instead', !/싸게 데려올/.test(own) && /재계약/.test(own), own.slice(0, 160));
   // Fable 12-12: a ⚖️ press right after a restart (tab never drawn) keeps the saved picks
   await pg.reload(); for (let i = 0; i < 30; i++) { await sleep(300); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club && YG.mods && YG.mods.cmp)).catch(() => false)) break; if (i === 5) await pg.addScriptTag({ url: '/mod-cmp.js' }).catch(() => {}); }
   const keep = await pg.evaluate(() => { YG.state.scCmp = null; const M = YG.scModel(YG.state.data), k = M.all.find(p => p.name === 'Keeper Two').key; const r = YG.mods.cmp.add(YG.state.data, { state: YG.state }, k, M); return r.n; });
   ok('C13 ⚖️ after a restart adds to the saved picks (2 → 3), not over them', keep === 3, String(keep));
-  await pg.evaluate(() => { const M = YG.scModel(YG.state.data); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [M.all.find(p => p.name === 'Pricey Star').key, M.all.find(p => p.name === 'Kieran Morgan').key]); }); await cmp();
+  await pg.evaluate(() => { const M = YG.scModel(YG.state.data); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [M.all.find(p => p.name === 'Pricey Star').key, M.all.find(p => p.name === 'Naru Loanbench').key]); }); await cmp();
   // widths
   for (const W of [1000, 1280, 1600, 1920]) {
     await pg.setViewportSize({ width: W, height: 1000 }); await sleep(300); await pg.evaluate(() => YG.renderScout()); await sleep(300);

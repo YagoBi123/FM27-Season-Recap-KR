@@ -398,5 +398,10 @@
     if ((a = t.getAttribute('data-d10pb'))) { var s3 = st(d); s3.print.back = s3.print.back || {}; var v = t.value.trim().slice(0, 40); if (v) s3.print.back[a] = v; else delete s3.print.back[a]; put(d, s3); if (PR.side === 'back') prRedraw('[data-d10pb]'); return; }
   });
 
-  Y.mods = Y.mods || {}; Y.mods.desk10 = { budget: budget, budPick: budPick, review: review, rules: rules, blind: blind, reunion: reunion, balls: balls, envelope: envelope, envFill: envFill, printOpen: printOpen, _balls: ballsOf, _replay: replay };
+  Y.mods = Y.mods || {}; Y.mods.desk10 = {
+    leaveScout() {
+      delete LA.bl; delete LA.rv;
+      BL={keys:'',pick:'',open:0,order:null}; RV={i:0,cur:null};
+    },
+    budget: budget, budPick: budPick, review: review, rules: rules, blind: blind, reunion: reunion, balls: balls, envelope: envelope, envFill: envFill, printOpen: printOpen, _balls: ballsOf, _replay: replay };
 })();

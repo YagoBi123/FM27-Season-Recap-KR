@@ -1,15 +1,60 @@
 'use strict';
 // Run with Node + Playwright against mock/srv.py only.
-// ctl.json = {"mode":"idle","gdate":"2029-04-21"}, MOCK_LIVE = dev/livetest/live_bradford_scout.json.
+// ctl.json = {"mode":"idle","gdate":"2029-04-21"}, synthetic r12_fixtures.cjs.
 // Set NSP_BEFORE_LIVE to the original attachment's app/ai/SeasonRecapAI/live
 // to reproduce B1 first. Only /mod-nsp.js is substituted, in a separate context.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const origin = 'http://127.0.0.1:27127';
+// Start the bundled synthetic server and use only its allocated port.
+let origin;
+async function startMock(){
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'r12-plan-'));
+  fs.writeFileSync(path.join(dir,'ctl.json'),JSON.stringify({mode:'idle',gdate:'2029-04-21'}));
+  // plan-current-map-r12. Keep these specific contract and career cases local.
+  const seed=require('./r12_fixtures.cjs').data('nsp_plan');
+  // summer-return-r12. A regular U21 player is not an outgoing loan.
+  // This player is currently away, with no reported wage.
+  const away=seed.youth.players.find(p=>p.name==='Juru Newleaf');
+  assert.ok(away && away.wage==null && !seed.squad.some(p=>p.name===away.name));
+  // return-ovr-r12. The normal data reader drops youth without a name, OVR or age.
+  Object.assign(away,{ovr:67,onLoan:true,loanClub:'가람 구단'});
+  // The sheet lists one starting RB, who usually plays CB. Keep his two
+  // eligible positions on the player, and only the actual role in the XI.
+  seed.lineup=seed.lineup.map((p,i)=>i===1?{...p,pos:'D (R)'}:p);
+  const gk=seed.squad.find(p=>p.id===1012), cb=seed.squad.find(p=>p.id===1013);
+  [gk.name,cb.name]=[cb.name,gk.name];  // Doru Rightline is the expiring third CB
+  // A comparable top valuation makes the three targets reachable. All three
+  // are qualified senior options, not D/E prospects omitted from the plan.
+  Object.assign(seed.squad[2],{valueMin:'£7M',valueMax:'£9M'});
+  seed.scouting.forEach((r,i)=>{
+    if(!i)delete r.id;  // v1 can identify him only by his name and club
+    if(i)for(const k of Object.keys(r.attrs))r.attrs[k]=Math.min(19,r.attrs[k]+(i===1?2:4));
+  });
+  const sample=path.join(dir,'club.json');
+  fs.writeFileSync(sample,JSON.stringify(seed));
+  const python = process.env.YG_PYTHON || (process.platform==='win32'?'python':'python3');
+  const server = require('node:child_process').spawn(python,
+    ['-B','-u',path.resolve(__dirname,'../../perf/mock/srv.py'),'0',path.resolve(process.argv[2]),dir],
+    {windowsHide:true,stdio:['pipe','pipe','inherit'],env:{...process.env,
+      YAGOBI_CASE_NONCE:require('node:crypto').randomUUID(),PYTHONUTF8:'1',
+      MOCK_LIVE:sample}});
+  const close=()=>{if(server.exitCode===null)server.kill();};
+  process.once('exit',close);
+  let line='';
+  const port = await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{close();reject(Error('mock start timeout'));},10000);
+    server.once('error',e=>{clearTimeout(timer);reject(e);});
+    server.once('close',()=>{clearTimeout(timer);reject(Error('mock stopped'));});
+    server.stdout.on('data',s=>{line+=s;if(line.includes('\n')){clearTimeout(timer);resolve(Number(line.trim()));}});
+  });
+  assert(Number.isInteger(port)&&port>0&&port<65536);
+  origin='http://127.0.0.1:'+port;
+  return close;
+}
 const date = '2029-04-21';
-const club = '브래드포드 시티';
+const club = '한솔 시티';
 const nsp = '#view-nsp ';
 
 function getMock(endpoint) {
@@ -19,7 +64,7 @@ function getMock(endpoint) {
       if (res.statusCode !== 200 || !/^SimpleHTTP\/0\.6 Python\/3\./.test(res.headers.server) ||
           !/^application\/json/.test(res.headers['content-type'])) {
         res.destroy();
-        reject(new Error('Expected the bundled Python mock on 127.0.0.1:27127'));
+        reject(new Error('Expected the bundled Python mock on loopback'));
         return;
       }
       let body = '';
@@ -49,7 +94,7 @@ async function checkMock() {
   assert.equal(d.liveMatch.match.live, false);
   assert.equal(d.squad.length, 22);
   assert.equal(d.market.transferBudgetNext, '£18M');
-  assert.equal(d.squad.find(p => p.name === 'Matty Platt').wage, 42000);
+  assert.equal(d.squad.find(p => p.name === 'Koro Highwall').wage, 42000);
   return v.version;
 }
 
@@ -95,13 +140,16 @@ async function visit(browser, original, test, finished = false) {
     }), [club, date, version]);
     // Open scouting first to populate its normal watch board, without seeding any keys.
     await page.evaluate(() => { YG.navGo('scout@today'); });
-    await page.locator('#view-scout [data-sctab]').first().waitFor();
+    await page.locator('#view-scout .sm [data-sm-row]').first().waitFor();
+    const scoutOrder=await page.locator('#view-scout .sm-slots [data-sm-slot]').evaluateAll(
+      items=>items.map(el=>el.dataset.smSlot).filter(Boolean));
+    assert.ok(scoutOrder.length,'positions visible in scouting before leaving');
     await page.evaluate(() => { YG.navGo('nsp@plan'); });
     const next = page.locator(nsp + '[data-nstab="next"]');
     await next.waitFor();
     if (!await next.evaluate(e => e.classList.contains('on'))) await next.click();
     assert.equal(servedOriginal, !!original);
-    await test(page);
+    await test(page,scoutOrder);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -156,7 +204,7 @@ async function checkSeason(page) {
       read(calendar), read({...calendar, status: {played: 22, remaining: 0}})];
   });
   assert.equal(today.summer, false);
-  assert.match(today.link, /다음 시즌 기준 보기/);
+  assert.match(today.link, /계획 기준 보기/);
   assert.equal(calendar.summer, false);
   for (const stage of [finished, summer, lastGame]) {
     assert.equal(stage.summer, true);
@@ -167,7 +215,7 @@ async function checkSeason(page) {
   console.log('PASS scouting | season end, summer window and calendar league priorities match');
 }
 
-async function verifyShared(page) {
+async function verifyShared(page,scoutOrder) {
   const expected = await page.evaluate(() => {
     const d = YG.state.data, slots = YG.scSlots(d), board = YG.mods.nsp.summerSlots(d);
     return {
@@ -180,8 +228,8 @@ async function verifyShared(page) {
   assert.equal(expected.summer, true);
   assert.ok(expected.urgent.length > 0);
   assert.deepEqual(expected.shared, expected.urgent);
-  const scout = await page.locator('#view-scout .ez-short [data-ez="slot"]').evaluateAll(
-    items => items.map(el => el.dataset.arg.split(':')[0]));
+  assert.deepEqual(scoutOrder,expected.order,'entire position strip follows the summer board');
+  const scout=scoutOrder.slice(0,expected.urgent.length);
   assert.deepEqual(scout, expected.shared);
   const at = selector => page.locator(nsp + selector);
   const cards = () => at('[data-sp-pos]').evaluateAll(items => items.map(el => el.dataset.spPos));
@@ -202,13 +250,19 @@ async function checkNavigation(page) {
   }
   // b642 opens the real room. In the compact UI the detailed ranking can be folded.
   await page.evaluate(() => YG.navGo('scout@rank'));
-  await page.locator('#view-scout .sc-pitch').first().waitFor({state: 'attached'});
-  assert.equal(await page.locator('#view-scout .sc-pitch .sc-slot').count(), 11);
-  assert.ok(await page.locator('#view-scout .sc-main [data-scp]').count() > 0);
+  await page.locator('#view-scout [data-sm-view="pitch"]').click();
+  await page.locator('#view-scout .sm-pitch [data-sm-place]').first().waitFor();
+  assert.equal(await page.locator('#view-scout .sm-pitch [data-sm-place]').count(),11);
+  assert.ok(await page.locator('#view-scout .sm-main [data-sm-row]').count()>0);
+  await page.locator('#view-scout [data-sm-view="map"]').click();
   await page.evaluate(() => YG.navGo('scout@today'));
   const link = page.locator('#view-scout [data-nav="nsp@plan"]').first();
-  await link.waitFor({state: 'attached'});
-  await link.evaluate(el => el.click());
+  const tools=page.locator('#view-scout details.sm-tools');
+  await tools.waitFor();
+  if(!await tools.evaluate(el=>el.open))await tools.locator('summary').click();
+  await link.waitFor();
+  assert.match(await link.innerText(),/다음 시즌 기준 보기/);
+  await link.click();
   await page.locator(nsp + '[data-sp-pos]').first().waitFor();
   assert.equal(await page.evaluate(() => YG.state.view), 'nsp');
   console.log('PASS b642 | four pages, lazy ranking, scouting → summer board');
@@ -244,22 +298,22 @@ async function verify(page) {
   assert.equal(initial.f.wages, 198500);
   console.log('PASS B1 after | LW shown', shown, 'including watched', name, '| order', pos.join(','));
 
-  // Halliday is the lone CB until two of the three expiring CBs are kept.
+  // Quickback is the lone CB until two of the three expiring CBs are kept.
   const transfer = at('[data-sp-move="RB"]');
   assert.equal(await transfer.count(), 0);
   const setCB = async decision => {
     await at('.sp-subtabs [data-sp-page="renew"]').click();
-    await at('[data-sp-choice="' + decision + ':Matty Platt"]').click();
-    await at('[data-sp-choice="' + decision + ':Aden Baldwin"]').click();
+    await at('[data-sp-choice="' + decision + ':Koro Highwall"]').click();
+    await at('[data-sp-choice="' + decision + ':Doru Rightline"]').click();
     await at('[data-sp-page="board"]').click();
   };
   await setCB('keep');
   assert.equal(await transfer.count(), 1);
   await transfer.click();
   const spots = await page.evaluate(() => YG.mods.nsp.plan(YG.state.data).SP
-    .filter(s => s.st?.x.n === 'Brad Halliday' || s.bk?.x.n === 'Brad Halliday').map(s => s.k));
+    .filter(s => s.st?.x.n === 'Moru Quickback' || s.bk?.x.n === 'Moru Quickback').map(s => s.k));
   assert.deepEqual(spots, ['RB']);
-  await at('[data-sp-undo="Brad Halliday"]').first().click();
+  await at('[data-sp-undo="Moru Quickback"]').first().click();
   await setCB('hold');
   assert.equal(await transfer.count(), 0);
   assert.deepEqual((await readPlan(page)).f, initial.f);
@@ -293,20 +347,20 @@ async function verify(page) {
   assert.ok(!(await at('[data-sp-candidate]').evaluateAll(rows => rows.map(r => r.dataset.spCandidate))).includes(name));
   console.log('PASS purchase | remaining GBP', bought.f.min, '..', bought.f.max, '| known wages', bought.f.partial);
 
-  await at('[data-sp-pos="RB"] [data-sp-candidate="Tiago Santos"] [data-sp-buy]').click();
+  await at('[data-sp-pos="RB"] [data-sp-candidate="Yuri Shoremoss"] [data-sp-buy]').click();
   const pair = await readPlan(page);
   assert.deepEqual([pair.f.buys, pair.f.min, pair.f.max, pair.f.shortfall, pair.f.wages],
     [2, -8100000, 2000000, 8100000, 223800]);
   assert.match(await at('.sp-summary .risk').innerText(), /£8\.1M/);
-  await at('.sp-change').filter({hasText:'Tiago Santos'}).locator('[data-sp-undo]').click();
+  await at('.sp-change').filter({hasText:'Yuri Shoremoss'}).locator('[data-sp-undo]').click();
   assert.deepEqual((await readPlan(page)).f, bought.f);
   console.log('PASS combined purchases | 2 players, remaining -8100000 .. 2000000, undo restores first');
 
   const legacy = await page.evaluate(() => {
     const d = YG.state.data, N = YG.mods.nsp, L = N.plan(d);
     const key = YG.careerKey(d,'nsplan'), old = localStorage.getItem(key);
-    const target = L.SP.find(s => s.k === 'LW'), p = d.scouting.find(p => p.name === 'Oscar Gloukh');
-    const v1 = {v:1, keep:{'Matty Platt':1}, pins:{[L.F.f]:{[target.id]:[p.name,null]}},
+    const target = L.SP.find(s => s.k === 'LW'), p = d.scouting.find(p => p.name === 'Dini Cloudfall');
+    const v1 = {v:1, keep:{'Koro Highwall':1}, pins:{[L.F.f]:{[target.id]:[p.name,null]}},
       add:[{n:p.name, club:p.club, age:p.age, k:'LW'}]};
     try {
       localStorage.setItem(key, JSON.stringify(v1));
@@ -336,14 +390,14 @@ async function verify(page) {
   assert.equal(count, 1);
   console.log('PASS duplicate pins | one placement across LW and RW, including backups');
 
-  const choice = kind => at('[data-sp-choice="' + kind + ':Matty Platt"]').click();
+  const choice = kind => at('[data-sp-choice="' + kind + ':Koro Highwall"]').click();
   await at('[data-sp-page="renew"]').first().click();
   await choice('keep');
   const kept = (await readPlan(page)).f;
   assert.equal(kept.partial, bought.f.partial + 42000);
   assert.equal(kept.raises, 0);
   assert.equal(kept.kept, 1);
-  await at('[data-sp-raise="Matty Platt"]').fill('10');
+  await at('[data-sp-raise="Koro Highwall"]').fill('10');
   const raised = (await readPlan(page)).f;
   assert.equal(raised.raises, 4200);
   assert.equal(raised.partial, bought.f.partial + 46200);
@@ -354,7 +408,7 @@ async function verify(page) {
   assert.equal(sold.sales, 0);
   assert.equal(sold.min, bought.f.min);
   assert.equal(sold.partial, bought.f.partial);
-  await at('[data-sp-sale="Matty Platt"]').fill('1250000');
+  await at('[data-sp-sale="Koro Highwall"]').fill('1250000');
   const paid = (await readPlan(page)).f;
   assert.equal(paid.sales, 1250000);
   assert.equal(paid.min, bought.f.min + 1250000);
@@ -375,27 +429,35 @@ async function verify(page) {
   assert.deepEqual(edge, [12400000, null, null, null]);
   await at('[data-sp-page="board"]').click();
   await at('[data-sp-tools="manage"]').first().click();
-  await at('[data-sp-choice="loan:George Pratt"]').click();
+  await at('[data-sp-choice="loan:Mino Reserve"]').click();
   const out = (await readPlan(page)).f;
   assert.equal(out.count, bought.f.count - 1);
   assert.equal(out.wages, bought.f.wages - 9000);
-  await at('[data-sp-choice="hold:George Pratt"]').click();
-  await at('[data-sp-choice="up:Finley Marsh"]').click();
+  await at('[data-sp-choice="hold:Mino Reserve"]').click();
+  assert.ok(await page.evaluate(()=>YG.state.data.youth?.players?.some(p=>
+    p.name==='Juru Newleaf' && p.onLoan && p.age===18 && p.ovr===67 && p.wage==null)),
+    'youth loan survives import with unknown wage');
+  await at('[data-sp-choice="up:Juru Newleaf"]').click();
   const back = (await readPlan(page)).f;
-  assert.equal(back.unknownWages, 1);
+  assert.equal(back.count,bought.f.count+1);
+  assert.equal(back.unknownWages, 1,'returning loan salary remains unknown');
   assert.equal(back.wages, null);
   assert.equal(back.partial, bought.f.wages);
-  assert.match(await at('.sp-summary').innerText(), /모름/);
+  assert.match(await at('.sp-summary').innerText(), /1명 모름/);
+  await at('[data-sp-choice="hold:Juru Newleaf"]').click();
+  assert.deepEqual((await readPlan(page)).f,bought.f,'undo loan return restores count, fees and known wages');
   console.log('PASS loan | loan out -9000, return with missing wages remains unknown');
   console.log('PASS fallback | current budget 12400000, missing fee bound stays unknown');
 }
 
 (async () => {
+  const close = await startMock();
+  try {
   await checkMock();
   const {chromium} = require('playwright');
   const channel = process.env.NSP_BROWSER || 'chrome';
   assert.ok(['chrome', 'chromium'].includes(channel));
-  const browser = await chromium.launch({channel, headless: true, args: ['--disable-background-networking']});
+  const browser = await chromium.launch({...(process.env.YG_CHROME?{executablePath:process.env.YG_CHROME}:{channel}), headless: true, args: ['--disable-background-networking']});
   try {
     if (process.env.NSP_BEFORE_LIVE) {
       const root = path.resolve(process.env.NSP_BEFORE_LIVE);
@@ -404,6 +466,7 @@ async function verify(page) {
     } else console.log('SKIP original reproduction | set NSP_BEFORE_LIVE to the attachment live folder');
     await visit(browser, null, verify);
     await visit(browser, null, verifyShared, true);
-    console.log('PASS nsp_plan_test | Bradford, 2029-04-21, mock 127.0.0.1:27127');
+    console.log('PASS nsp_plan_test | Fictional, 2029-04-21, mock loopback');
   } finally { await browser.close(); }
+  } finally { close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

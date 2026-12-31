@@ -30,6 +30,9 @@ let all = true; const ok = (id, c, t) => { if (!c) all = false; console.log((c ?
   const EV = [[12, 'h', 9], [20, 'h', 10], [28, 'h', 9], [33, 'h', 8], [35, 'h', 10], [62, 'a'], [70, 'h', 9]];
   await ctx.route(/\/api\/live/, async r => { const x = await r.fetch(), t = await x.text(); let j; try { j = JSON.parse(t); } catch (e) { return r.fulfill({ response: x, body: t }); }
     const m = j.liveMatch && j.liveMatch.match; if (m && m.hs != null) { const mn = parseInt(m.time, 10) || 0, on = EV.filter(e => e[0] <= mn), nm = i => (j.squad || [])[i] ? j.squad[i].name : (m.hMen[i] || {}).name;
+      // While ratings are unavailable a manager poll at +5 must use
+      // goals. With ratings available it may legitimately choose MOM.
+      if(mn<62)m.hMen.forEach(p=>delete p.rating);
       const names = m.hMen.map(p => p.name); m.comp = '챔피언스리그'; m.stage = '16강'; m.leg2 = true; m.hs = String(on.filter(e => e[1] === 'h').length); m.as = String(on.filter(e => e[1] === 'a').length);
       m.hInc = on.filter(e => e[1] === 'h').map(e => ({ type: '1', time: String(e[0]), p: names[e[2]], p2: names[7] })); m.aInc = on.filter(e => e[1] === 'a').map(e => ({ type: '1', time: String(e[0]), p: m.aMen[9].name })); m.hMen.forEach(p => { p.goals = m.hInc.filter(e => e.p === p.name).length; p.assists = m.hInc.filter(e => e.p2 === p.name).length; });
       const S0 = parseInt(j.season, 10), sea = k => (S0 - k) + '/' + String((S0 - k + 1) % 100).padStart(2, '0'), exs = [['Joe Pigott', 'ST', 61, 120, '노리치', '£7M'], ['Omar Bexley', 'CB', 6, 88, '밀월', '£2M'], ['Dan Agyei', 'LW', 22, 75, '번리', null], ['Tom Jarvis', 'RB', 7, 60, null, '£1M']];   // chat-men-v1
@@ -45,7 +48,17 @@ let all = true; const ok = (id, c, t) => { if (!c) all = false; console.log((c ?
     const r = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { min: C.snap.min, over: !!C.over, D: YG.fcMen && !C.over ? (d => ({ n: d.n, k: d.k, m: d.m, wait: d.at - Date.now(), men: Object.keys(d.men), said: Object.keys(d.said) }))(YG.fcMen._day(C)) : null, q: C.q.length, us: C.snap.us, ts: C.snap.ts, hot: C.hype, m: C.msgs.map(m => ({ id: m.id, t: m.t, w: m.who && (m.who.staff || m.who.per) || m.sys || '', re: m.re || '', em: /fc-ems/.test(m.html || ''), px: m.px ? m.px.q || m.px.tx : '', x: String(m.html || '').replace(/<[^>]+>/g, '') })), poll: C.msgs.filter(m => m.px && m.px.c === 'poll').map(m => [m.px.q, m.px.nt || '']), b: (JSON.parse(localStorage.getItem('yagobi.fcplay') || '{}').b || []).map(x => x.t) }; });
     r.m.forEach(m => { if (!seen.has(m.id)) { seen.add(m.id); log.push(Object.assign(m, { sc: r.us + '-' + r.ts })); } }); r.poll.forEach(x => { polls.add(x[0]); if (x[1]) note = x[1]; }); r.b.forEach(x => btn.add(x));
     const h = await o.evaluate(() => { const L = [...document.querySelectorAll('.ov-fan .fc-m')].filter(e => !e.classList.contains('sys')); return L.filter(e => e.getBoundingClientRect().height > 44).map(e => e.className + ' ' + Math.round(e.getBoundingClientRect().height) + ' ' + e.textContent); }); if (h.length) { tall += h.length; tallEx = h[0]; h.forEach(x => tallSet.add(x)); }
-    if (r.min >= 50 && !shots) { shots = 1; await p.evaluate(() => YG.mods.fanchat._play('poll')); } if (r.min >= 54 && shots === 1) { shots = 2; await p.evaluate(() => YG.mods.fanchat._play('be')); }
+    if(r.min>=48&&!shots){
+      shots=await p.evaluate(()=>{
+        const F=YG.mods.fanchat,C=F._debug();
+        // The break now reserves the same interaction slot for a quiz.
+        // Exercise its normal controls. Do not clear the question internally.
+        if(YG.fcJoin?.busy?.(C)==='quiz'){F._play('j:seen');F._play('j:z:0');}
+        if(YG.fcJoin?.busy?.(C))return 0;
+        if(!C.msgs.some(m=>m.px?.c==='poll'&&m.px.open))F._play('poll');
+        return C.msgs.some(m=>m.px?.c==='poll'&&m.px.open)||C.q.some(j=>j.x?.px?.open)?1:0;
+      });
+    } if (r.min >= 54 && shots === 1) { shots = 2; await p.evaluate(() => YG.mods.fanchat._play('be')); }
     if (SHOT && (r.min !== +fs.existsSync(SHOT + '/x') && !fs.existsSync(SHOT + '/ov-' + r.min + '.png'))) await o.screenshot({ path: SHOT + '/ov-' + String(r.min).padStart(2, '0') + '.png' });
     r.D && (men = r.D); if (r.over && log.length && shots < 90) shots = 90; else if (shots >= 90) shots++; if (shots > 100) break; await sleep(1500);
   }

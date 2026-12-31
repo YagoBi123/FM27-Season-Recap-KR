@@ -1680,7 +1680,135 @@ html[data-uiskin="pixel-town"] .yev .ye-studio>strong{font-family:PT11,var(--yg-
       choice.opened=kept.slice(-12);
     }else if(['notes','sources'].includes(info))choice[info]=t.open;
   }
+  // The file and map use the evidence cutoffs. Keep one sample together:
+  // scModel can attach a world stats block to a different scout observation.
+  const fileKeys=['g','a','kp','int','tkp','aer','svp','rating'];
+  const worldIndex=new WeakMap();
+  function worldSample(d,pl){
+    const s=Y?.state, rows=s?.scM?.d===d&&s.scM.world;
+    if(!Array.isArray(rows)||!id(pl.raw.id))return null;
+    let idx=worldIndex.get(rows);
+    if(!idx){
+      idx=new Map();
+      for(const p of rows){
+        const k=id(p?.id);
+        if(k)idx.set(k,idx.has(k)?null:p);
+      }
+      worldIndex.set(rows,idx);
+    }
+    const w=idx.get(id(pl.raw.id)),p=pl.raw;
+    if(!w||p.name!==w.name||p.club&&w.club&&p.club!==w.club||p.clubId&&w.clubId&&String(p.clubId)!==String(w.clubId))return null;
+    return w;
+  }
+  function squadSample(d,p){
+    const rows=d?.stats?.players||[];
+    const matches=id(p.id)?rows.filter(r=>r&&id(r.id)===id(p.id)):[];
+    if(matches.length===1)return matches[0].s;
+    if(matches.length||!p.name||d.squad?.filter(q=>q?.name===p.name).length!==1)return null;
+    const byName=rows.filter(r=>r&&!id(r.id)&&r.name===p.name);
+    return byName.length===1?byName[0].s:null;
+  }
+  function scMetrics(d,pl){
+    let p=pl?.raw||pl||{};
+    if(pl?.old||pl?.sticky)p={};
+    else if(pl?.mine||!pl?.raw&&d?.squad?.includes(p)){
+      const st=squadSample(d,p);
+      if(st)p={...p,st};
+    }else if(pl?.src?.world||p.world){
+      const age=Y?.scWorldMeta?.(d)?.age;
+      const fresh=!Y?.scWorldMeta||Number.isInteger(age)&&age>=0&&age<=30;
+      if(!p.world&&pl.raw){
+        const w=fresh&&worldSample(d,pl);
+        if(w&&count(w.minutes,12000)!=null)p=w;
+        else if(p.st)p={...p,st:null};
+      }else if(!fresh)p={};
+    }
+    const minutes=count(p.minutes,12000),m=metrics(p,true,15);
+    return {g:m.g,a:m.a,kp:m.kp,int:m.int,tkp:m.tkp,aer:m.aer,svp:m.svp,rating:m.rating,
+      minutes,low:minutes!=null&&minutes<450};
+  }
+  function fileValue(k,v){
+    if(v==null)return '기록 없음';
+    return ['tkp','aer','svp'].includes(k)?v.toFixed(1)+'%':v.toFixed(2);
+  }
+  const minutesText=m=>[m.minutes==null?'출전 시간 미상':commas(m.minutes)+'분',m.low?'출전 적음':''].filter(Boolean).join(' · ');
+  function filePair(d,pl,starter){
+    const pair=[pl];
+    if(starter&&!starter.raw){
+      const hits=Y.scModel(d).mine.filter(p=>id(starter.id)?id(p.raw.id)===id(starter.id):starter.name&&p.raw.name===starter.name);
+      starter=hits.length===1?hits[0]:null;
+    }
+    if(starter&&starter.key!==pl.key)pair.push(starter);
+    return pair.map(p=>({pl:p,m:scMetrics(d,p)}));
+  }
+  function scKeys(pl,slot){
+    const group=slot?.group||Y?.SC_DK2G?.[slot?.k||slot]||pl.groups?.[0]||'ST';
+    return fileKeys.filter(k=>(profiles[group]||profiles.ST)[k]);
+  }
+  function scStats(d,pl,starter,slot){
+    const pair=filePair(d,pl,starter),keys=scKeys(pl,slot);
+    const names=pair.map(({pl:p,m})=>'<span><b>'+esc(p.name)+'</b> · '+minutesText(m)+'</span>').join('');
+    const available=keys.filter(k=>pair.some(x=>x.m[k]!=null));
+    const info='90분당 기록은 450분 이상, 성공률은 시도나 선방 15회 이상일 때 보여요.';
+    if(!available.length)return '<div class="sm-stats"><strong>기록 없음</strong>'+names+'<span>'+info+'</span></div>';
+    const buttons=available.map(k=>{
+      const max=k==='rating'?10:['tkp','aer','svp'].includes(k)?100:Math.max(...pair.map(x=>x.m[k]||0));
+      const cells=pair.map(({pl:p,m})=>{
+        const v=m[k],bar=v==null?'':'<i aria-hidden="true"><u style="width:'+(max?v*100/max:0).toFixed(2)+'%"></u></i>';
+        return '<span aria-label="'+esc(p.name+' '+fileValue(k,v))+'">'+fileValue(k,v)+bar+'</span>';
+      }).join('');
+      return '<button type="button" data-smstat="'+k+'" aria-haspopup="dialog"><b>'+labels[k]+' ›</b>'+cells+'</button>';
+    }).join('');
+    const absent=keys.filter(k=>!available.includes(k)).map(k=>labels[k]);
+    return '<div class="sm-stats" data-smpair="'+esc(JSON.stringify(pair.map(x=>x.pl.key)))+'"><strong>'+
+      (pair.length===2?'주전과 기록 비교':'선수 기록')+' · 기록을 눌러 데이터 랩 열기</strong><div>'+names+'</div>'+
+      buttons+(absent.length?'<span>'+absent.join(' · ')+' 기록 없음</span>':'')+'<span>'+info+'</span></div>';
+  }
+  function fileCard(b){
+    const state=Y.state,d=state.data,k=b.dataset.smstat;
+    if(!d||state.view!=='scout'||!fileKeys.includes(k)||b.disabled)return;
+    const keys=JSON.parse(b.closest('[data-smpair]').dataset.smpair);
+    const all=Y.scModel(d).all,rows=[];
+    for(const key of keys){
+      const pl=all.find(p=>p.key===key);
+      if(!pl)return;
+      const m=scMetrics(d,pl);
+      rows.push({n:'',name:pl.name,smKey:key,mine:pl.mine,small:(pl.mine?'우리 팀 · ':'')+minutesText(m),
+        val:fileValue(k,m[k]),w:m[k]});
+    }
+    if(!rows.some(r=>r.w!=null))return;
+    rows.sort((a,b)=>(b.w??-1)-(a.w??-1));
+    const open=()=>{
+      b.disabled=false;
+      if(!b.isConnected||state.view!=='scout'||state.data!==d)return;
+      Y.labOpenCard({id:'sc-'+k,scFile:true,title:labels[k],metric:labels[k],rows,
+        sub:'이름을 누르면 선수 파일이 열려요.',kick:'스카우팅 · '+d.season});
+      document.querySelector('.lab-ov [data-smplayer]')?.focus({preventScroll:true});
+    };
+    if(Y.mods.labcard)return open();
+    b.disabled=true;
+    Y.loadMod('labcard',open,()=>{
+      b.disabled=false;
+      if(b.isConnected&&state.view==='scout'&&state.data===d)Y.toast('데이터 랩','카드를 불러오지 못했어요. 다시 눌러 주세요.');
+    });
+  }
+  const fileCSS=`
+.sm-stats{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.45;color:var(--sm-text)}
+.sm-stats>span,.sm-stats>div{font-size:12px;color:var(--sm-muted)}
+.sm-stats>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sm-stats b{color:var(--sm-text)}
+.sm-stats button[data-smstat]{display:grid;align-items:center;width:100%;min-width:0;height:auto;margin:0;padding:5px 8px;border:1px solid var(--sm-line);border-radius:6px;grid-template-columns:minmax(68px,.85fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;font:inherit;font-weight:600;white-space:normal;text-align:left;color:var(--sm-text);background:var(--sm-bg);cursor:pointer;font-variant-numeric:tabular-nums}
+.sm-stats button[data-smstat]:is(:hover,:focus-visible){background:var(--sm-soft);outline:2px solid var(--sm-accent);outline-offset:-2px}
+.sm-stats button[data-smstat]>span{text-align:right;color:inherit;font-size:13px}
+.sm-stats button[data-smstat] i,.sm-stats button[data-smstat] u{display:block;height:5px;border-radius:4px;background:var(--sm-line)}
+.sm-stats button[data-smstat] u{background:var(--sm-accent)}
+.sm-stats button[data-smstat] span+span u{background:var(--sm-muted)}
+`;
   function control(e){
+    if(e.type==='click'&&e.target.closest?.('#view-scout [data-smstat]')){
+      e.preventDefault();e.stopImmediatePropagation();
+      return fileCard(e.target.closest('[data-smstat]'));
+    }
     const el=e.target.closest?.('#view-scout .yev');
     if(!el)return;
     if(e.type==='compositionstart'&&e.target.dataset.ye==='find'){ime=e.target;return;}
@@ -1751,11 +1879,18 @@ html[data-uiskin="pixel-town"] .yev .ye-studio>strong{font-family:PT11,var(--yg-
   }
   function install(){
     if(document.getElementById('yev-css'))return;
-    const style=document.createElement('style');style.id='yev-css';style.textContent=css+studioCSS+contractCSS+journalCSS+configCSS+matrixCSS;document.head.appendChild(style);
+    const style=document.createElement('style');style.id='yev-css';style.textContent=css+studioCSS+contractCSS+journalCSS+configCSS+matrixCSS+fileCSS;document.head.appendChild(style);
     document.addEventListener('toggle',toggle,true);
     for(const type of ['click','change','input','keydown','compositionstart','compositionend'])document.addEventListener(type,control,true);
   }
-  return {model,compare,successors,snapshot,review,validSnap,act,handle,focus,owner,day,runRate,
+  function leaveScout(){
+    // Keep any unsaved temporary journal. Release the rendered analysis only.
+    revision++;
+    frame=ime=null;
+    scoreCache.clear();scoreOwner='';
+    choice={};panelOwner=seasonOwner=lastDate=returnKey='';
+  }
+  return {leaveScout,scKeys,scMetrics,scStats,model,compare,successors,snapshot,review,validSnap,act,handle,focus,owner,day,runRate,
     contractRate,journalRead,slFrame:()=>active()&&frame?.d===Y.state.data?frame:null,slCost:()=>active()&&frame?.d===Y.state.data?frame.current.m:null,
     deal,amount,draft,setDraft,wageBudget,contract,contractEdit,dealKey,render,project,assess,metrics,fit,attrs,money,profiles,percentile,transferBudget,install,panel:yePanel,yeLocked,yeOwner};
 });

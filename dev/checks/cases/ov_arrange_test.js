@@ -52,7 +52,7 @@ const web={on:true};window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:k=>!!web
   // the fan chat window on the mock server
   const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'arr-')), U = 'http://127.0.0.1:' + PORT, errs = [];
   fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 8, start: 64, date: '2029-04-21', opp: '옥스포드' }));
-  const srv = cp.spawn('python3', [path.resolve(__dirname, '../../perf/mock/srv.py'), String(PORT), live, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: path.resolve(__dirname, '../../livetest/live_desk8_bfd.json') }) });
+  const srv = cp.spawn('python3', [path.resolve(__dirname, '../../perf/mock/srv.py'), String(PORT), live, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: require('./r12_fixtures.cjs').file('desk') }) });
   try {
     for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await new Promise(r => setTimeout(r, 250)); }
     const c2 = await b.newContext({ viewport: { width: 480, height: 420 }, deviceScaleFactor: SHOT ? 2 : 1 }), c = await c2.newPage(); c.on('pageerror', e => errs.push(String(e)));

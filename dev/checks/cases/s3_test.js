@@ -1,3 +1,176 @@
+// Shop2 kept the season set, displays, trims and the old one-match tickets.
+// Run the unaltered 6.0.9 screen checks with YAGOBI_TEST_PART=legacy-shop3.
+if (process.env.YAGOBI_TEST_PART !== 'legacy-shop3') {
+  const assert = require('node:assert/strict');
+  const { withCase } = require('./r2_mock.cjs'), F = require('./r5_fixture.cjs');
+  const d = JSON.parse(JSON.stringify(F.data('mid')).replace(/202[678](?=-)/g, y=>String(+y+1)));
+  d.season='2028/29';
+  d.careerSeasons.forEach(r=>r.season=r.current?d.season:'2027/28');
+  withCase(process.argv[2], async ({context,ctl,url})=>{
+    ctl({mode:'idle',date:d.gameDate,season:d.season});
+    const ctx=await context({viewport:{width:1366,height:768}});
+    const p=await ctx.newPage(), errors=[];
+    p.setDefaultTimeout(4500);
+    p.on('pageerror',e=>errors.push(e.message));
+    await F.setup(p,'claude-classic');
+    await p.goto(url+'/'); await F.ready(p,'claude-classic');
+    await p.waitForFunction(()=>window.YG?.shop?.__x?.ensure()&&YG.shop.__x3,{},{timeout:15000});
+    const el=(op,k)=>p.locator('#ys2 [data-do="'+op+'"]'+(k==null?'':'[data-val="'+k+'"]')+':visible').first();
+    const tap=(op,k)=>el(op,k).click();
+    const details=async k=>{
+      await p.evaluate(k=>YG.shop.open(k.replace('.',':')),k);
+      await p.locator('#ys2 .ys2-detail .ys2-cta[data-val="'+k+'"]').waitFor();
+    };
+    const paid=()=>p.evaluate(()=>YG.shop.__x.shop().spent);
+    const keys=()=>p.locator('#ys2 .ys2-grid [data-do=pick]').evaluateAll(a=>a.map(e=>e.dataset.val).sort());
+    const mirror=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('yagobi.sh3')||'{}'));
+    const accept=async (k,raw)=>{
+      const was=await paid();
+      await tap('buy',k);
+      assert.equal(await paid(),was,k+' waits for confirmation');
+      await tap('accept');
+      assert.equal(await paid(),was+raw,k+' charge');
+      if(!k.startsWith('use.')){
+        const bill=await p.evaluate(k=>{const s=YG.shop.__x.shop();return [s.own[k],s.paid[k]?.[0]];},k);
+        assert.deepEqual(bill,[1,raw],k+' ownership and receipt');
+      }
+    };
+    await p.evaluate(()=>YG.shop.open());
+    await p.waitForFunction(()=>document.querySelector('#ys2 .ys2-frame')&&!!document.querySelector('#ysShopStyle')?.sheet);
+    const start=await p.evaluate(()=>{
+      const X=YG.shop.__x;
+      if(!X.shop2Tx(s=>{s.earned=(s.spent||0)+60000000;delete s.shop2Deal;}))throw Error('synthetic wallet');
+      YG.shop.shop2.refresh();
+      return [X.shop().spent,X.shop().earned];
+    });
+    const nav=await p.locator('#ys2 .ys2-nav button').evaluateAll(btn=>btn.map(b=>b.dataset.val));
+    assert.deepEqual(nav,['room','sets','mine'],'current shop top');
+    assert.match(await p.locator('#ys2 .ys2-wallet').innerText(),/60,000\s*Y/);
+    await tap('go','sets');await tap('tab','season');
+    const season=['ovchat','ovtop','ovpred','cback','nplate','ovgoal'].map(c=>c+'.s28');
+    assert.deepEqual(await keys(),season.slice().sort(),'exactly the six season editions');
+    const sale=await p.evaluate(()=>{
+      const X=YG.shop.__x,Z=YG.shop.__x3;
+      const chat=X.item('ovchat','s28');
+      return [Z.yy(),chat[2],chat[4],!!X.item('ovchat','s27'),YG.shop.shop2.price('ovchat.s28')];
+    });
+    assert.deepEqual(sale,[28,900000,'sea:28',false,800],'season, catalogue and present tier');
+    console.log('PASS S1-2 shop, wallet and season');
+    for(const [i,key] of season.entries()){
+      if(i)await details(key);else await tap('detail',key);
+      if(!i)assert.match(await p.locator('#ys2 .ys2-detail-panel h3').first().innerText(),/28\/29/);
+      await accept(key,800000);
+      if(!i){
+        await p.waitForFunction(()=>!!document.querySelector('#ovpCss')?.sheet);
+        const worn=await p.evaluate(()=>[document.body.className,localStorage.getItem('yagobi.ovparts'),getComputedStyle(document.body).getPropertyValue('--ovchat-l')]);
+        for(const id of ['ovchat-s28','ovchat-sea']){
+          assert.ok(worn[0].split(/\s+/).includes('ysk-'+id),id+' applied');
+          assert.ok((worn[1]||'').split(' ').includes(id),id+' exported');
+        }
+        assert.match(worn[2],/28\/29/,'season colour sheet carries the stamp');
+      }
+      assert.equal(!!(await mirror()).pl?.includes('28/29'),i===5,'season plaque only after all six');
+    }
+    const past=await p.evaluate(()=>{
+      const X=YG.shop.__x, S=YG.shop.shop2;
+      if(!X.shop2Tx(s=>{s.own['ovtop.s27']=1;}))throw Error('old season item');
+      return [!!X.item('ovtop','s27'),X.own('ovtop','s27'),!!S.quote('ovchat.s27').blocked,!!S.quote('ovtop.s26').blocked,!!S.refundInfo('ovtop.s27')];
+    });
+    assert.deepEqual(past,[true,true,true,true,false],'old season retained, no new purchase or refund');
+    console.log('PASS S3-5 season stamp, full set and old records');
+
+    await tap('go','room');await tap('tab','ticket');
+    assert.deepEqual(await keys(),['use.frame','use.gold','use.rem'],'record tickets only');
+    for(const key of ['use.chant','use.evt','use.paper']){
+      await details(key);
+      assert.ok(await el('buy',key).isDisabled(),key+' cannot be sold by a deep link');
+    }
+    // These older reservations remain usable. They were paid in a prior version.
+    const queue=await p.evaluate(()=>{
+      const X=YG.shop.__x;
+      if(!X.shop2Tx(s=>{
+        const x=s.x3||(s.x3={});
+        x.q={chant:{at:7},evt:{at:8,v:'side'},paper:{at:9}};
+        s.ttLog=[{id:'2028-11-03|case',at:100,res:'w',legs:[{}],odds:2,win:500000}];
+      }))throw Error('old reservations');
+      // Check the persisted state independently of the helper used by the match-day poster.
+      const readMirror=()=>JSON.parse(localStorage.getItem('yagobi.sh3')||'{}');
+      const held=readMirror().paperQ;
+      const before=X.wallet(), tests=['chant','evt','paper'].map(k=>[
+        YG.fcHas(k,'m1'),YG.fcUse(k,'m1'),YG.fcUse(k,'m1'),YG.fcUse(k,'m2'),YG.fcHas(k,'m2')
+      ]);
+      const m=readMirror();
+      return [tests,X.wallet()-before,Object.keys(X.shop().x3.q),held,m.paperQ||0,m.paperMk];
+    });
+    assert.deepEqual(queue,[[[true,true,true,false,false],['side','side','side','',''],[true,true,true,false,false]],0,[],1,0,'m1'],'once per match, no second debit');
+    console.log('PASS S5b-7 old tickets blocked and used once');
+    await details('use.frame');
+    assert.ok(await el('buy','use.frame').isDisabled());
+    await el('sp-choose','use.frame').selectOption('2028-11-03|case|100');
+    await accept('use.frame',800000);
+    assert.deepEqual((await mirror()).frame.map(f=>f.id),['2028-11-03|case|100']);
+    assert.ok(await el('buy','use.frame').isDisabled(),'one use for the same record');
+    assert.equal(await el('sp-choose','use.frame').count(),0);
+    console.log('PASS S8 record ticket and one record');
+
+    // shop2-gold-r12. The current fictional side earned summit (first
+    // after twelve games), but not clean20. Exercise the actual picker.
+    await details('use.gold');
+    assert.ok(await el('buy','use.gold').isDisabled());
+    const ids=await p.locator('#ys2 select[data-val="use.gold"] option').evaluateAll(L=>L.map(e=>e.value));
+    assert.ok(ids.includes('summit')&&!ids.includes('clean20'),'gold lists only earned achievements');
+    await el('sp-choose','use.gold').selectOption('summit');
+    await accept('use.gold',800000);
+    assert.deepEqual((await mirror()).gold,['summit']);
+    assert.equal(await p.locator('#ys2 select[data-val="use.gold"] option[value="summit"]').count(),0);
+    console.log('PASS S8b earned achievement marked once');
+    const player=d.squad[0];
+    await details('big.statue');
+    assert.ok(await el('buy','big.statue').isDisabled());
+    await el('sp-choose','big.statue').selectOption(player.id+'|'+player.name);
+    await accept('big.statue',8100000);
+    await details('big.stand');
+    assert.ok(await el('buy','big.stand').isDisabled());
+    await el('sp-name','big.stand').fill('한솔 스탠드');await tap('sp-accept','big.stand');
+    await accept('big.stand',3600000);
+    const m=await mirror();
+    assert.deepEqual([m.statue.id,m.statue.n,m.stand],[player.id,player.name,'한솔 스탠드']);
+    assert.equal(await p.evaluate(()=>YG.sh3().stand),m.stand,'stand exposed to match-day poster');
+    console.log('PASS S9 statue and stand');
+    await details('ovchat.s28');
+    const cost=await paid();await tap('sp-level','ovchat.s28|trim|2');
+    assert.equal(await paid(),cost,'trim now free');
+    assert.deepEqual(await p.evaluate(()=>[YG.shop.__x.shop().shop2Trim['ovchat.s28'],document.body.classList.contains('ysk-lv2-ovchat'),localStorage.getItem('yagobi.ovparts').split(' ').includes('lv2-ovchat')]),[2,true,true]);
+    console.log('PASS S10 trim');
+    await tap('close');await p.evaluate(()=>YG.navGo('trophy@room'));
+    await p.waitForFunction(()=>document.querySelector('#view-trophy .ysh-stat')&&!!document.querySelector('#sh3Css')?.sheet);
+    assert.equal((await p.locator('#view-trophy .ysh-stat .ysh-st-pl b').innerText()).trim(),player.name.split(' ').at(-1));
+    assert.match(await p.locator('#view-trophy .ysh-pl').first().innerText(),/28\/29/);
+    assert.ok(await p.locator('#view-trophy .ysh-fr').first().isVisible());
+    await p.evaluate(()=>YG.navGo('ach@car'));
+    const play=p.locator('#view-ach .yach details[data-yasec="play"]');
+    await play.waitFor();
+    if(!await play.evaluate(e=>e.open))await play.locator('summary').click();
+    const badge=play.locator('.badge.ysk-gild');
+    await badge.waitFor();
+    assert.equal((await badge.locator('b').innerText()).trim(),'정상에 서다');
+    assert.equal((await badge.locator('.ysk-gl').innerText()).trim(),'금박');
+    console.log('PASS S11 trophy cabinet and achievement');
+    const h=await p.evaluate(()=>YG.shop.hist());
+    const total=6*800000+2*800000+8100000+3600000;
+    assert.equal(h.earned,start[1]);
+    assert.equal(h.spent,start[0]+total);
+    assert.equal(h.wallet,60000000-total);
+    assert.equal(h.buys.filter(i=>/28\/29/.test(i.nm)).length,6,'season receipts');
+    assert.ok(h.buys.some(i=>i.pr===800000&&/정상에 서다/.test(i.nm)));
+    assert.ok(h.buys.some(i=>i.pr===8100000&&/동상/.test(i.nm)));
+    assert.ok(h.buys.some(i=>i.pr===3600000&&/응원석/.test(i.nm)));
+    assert.ok(h.buys.some(i=>i.pr===800000&&/2028-11-03/.test(i.nm)));
+    assert.deepEqual(errors,[]);
+    console.log('PASS S12-13 receipts, exact wallet, JS errors');
+    await ctx.close();
+  },{data:d}).catch(e=>{console.error(e);process.exitCode=1;});
+} else {
 // 코인샵 3차 (shop round 3, 6.0.9): 시즌 에디션 · 한 번 쓰기 · 큰 목표 · 부품 다듬기 · new shop top. usage: node s3_test.js <live dir> [port]
 // Mock data only (bfd_idle sample, season 2028/29). exit 0 = all pass.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
@@ -68,3 +241,4 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   console.log(rows.filter(r => r[1]).length + '/' + rows.length);
   await b.close(); srv.kill(); process.exit(rows.every(r => r[1]) ? 0 : 1);
 })();
+}

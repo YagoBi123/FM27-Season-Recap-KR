@@ -1,6 +1,6 @@
 // coin-audit-v1 (jacob 12-11 "코인 시스템 다시 활성화하니까 문제없는지도 다 돌아보고"): Y코인 end to end after dp-v1 brings the 🎯 승부 예측 back.
 // One browser profile (= one PC), four matches on the mock server:
-//   M1  bet + exact score → the stake comes back, the winnings ×2 go into the season jar, paid once (FC.paid), league +1
+//   M1  bet + exact score → the stake comes back, winnings go to the wallet, paid once (FC.paid), league +1
 //   M1' the same match played again from the start (save reloaded) → nothing more: no bet, no jar, no league, no wallet change
 //   M2  a bet placed, then FM loads another save before full time, then the first save plays its next match → the stake comes back once
 //   M3  main window + overlay window (main held back, overlay settles) → paid once; a save from the stale main window right after
@@ -12,11 +12,33 @@ const LIVE = process.argv[2], PORT = +(process.argv[3] || 27461), RUN = fs.mkdte
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0, SRVP = null; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
 const SPEED = 0.22, U = 'http://127.0.0.1:' + PORT;
 const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ t0: Date.now() / 1000, speed: SPEED }, o)));
-const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.data.season || '').slice(0, 9) || '시즌', A = s.ach || {}; const FCx = JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => k.indexOf('yagobi.fanclub.') === 0 && k.indexOf('Test') > 0)[0]) || '{}');
-  return { w: YG.shop.wallet(), earned: s.earned, spent: s.spent, pot: (s.pot || {})[sea] || 0, potPaid: (s.potPaid || {})[sea] || 0, ap: A.paid || 0, xtra: Object.values(s.xtra || {}).reduce((a, b) => a + b, 0), bl: (s.betLog || []).length, bet: s.bet || null, paid: Object.keys((FCx && FCx.paid) || {}).length, pl: (FCx.pl && FCx.pl.n) || 0, last: s.last || null, sea: sea, rlog: (s.rlog || []).length }; };
+const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.data.season || '').slice(0, 9) || '시즌', A = s.ach || {}; const FCx = YG.loadJson(X.career(),{});
+  return { w: YG.shop.wallet(), earned: s.earned, spent: s.spent, pot: (s.pot || {})[sea] || 0, potPaid: (s.potPaid || {})[sea] || 0, ap: A.paid || 0, xtra: Object.values(s.xtra || {}).reduce((a, b) => a + b, 0), bl: (s.betLog || []).length, bet: s.bet || null, paid: Object.keys((FCx && FCx.paid) || {}).length, pl: (FCx.pl && FCx.pl.n) || 0, last: s.last || null, sea: sea,
+    receipts:(s.log||[]).filter(x=>x.pot).map(x=>({total:x.total,settle:x.settle,day:x.day})),
+    instant:(s.log||[]).filter(x=>x.qr).length, rlog: (s.rlog || []).length }; };
 (async () => {
   ctl({ mode: 'idle', date: '2027-10-19' });
-  const srv = SRVP = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  // coin-ledger-r12. Start before M1, with no later scores in 'recent'.
+  // A result dated Oct 26 or Nov 25 would earn its own instant-result pay.
+  // A non-champion earning ordinary home wins avoids a separate trophy card.
+  const club=require('./r2_mock.cjs').fixture();
+  const opponents=['밀월','레스터','포츠머스','셰필드'];
+  const matchDays=['2027-10-20','2027-10-27','2027-11-03','2027-11-10'];
+  const [first,second]=club.table;
+  Object.assign(first,{team:second.team,mine:false});
+  Object.assign(second,{team:club.club,mine:true});
+  Object.assign(club.status,{position:second.pos,points:second.points,won:second.won,drawn:second.drawn,
+    lost:second.lost,goalsFor:second.gf,goalsAgainst:second.ga});
+  club.gameDate='2027-10-19';club.seasonComplete=false;
+  club.recent[0].opp=club.table[2].team;
+  club.next=opponents.map((opp,i)=>{
+    club.table[4+i].team=opp;
+    return {date:matchDays[i],opp,home:true,league:true,comp:club.division};
+  });
+  const base=path.join(RUN,'season.json');
+  fs.writeFileSync(base,JSON.stringify(club),{flag:'wx'});
+  const srv=SRVP=cp.spawn(process.env.NSP_PYTHON || process.env.YG_PYTHON || 'python3',
+    [SRV,String(PORT),LIVE,RUN],{stdio:'ignore',windowsHide:true,env:{...process.env,MOCK_LIVE:base}});
   for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }), errs = [];
   await ctx.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.lcol2', 'chat'); } catch (e) { } });
@@ -79,7 +101,7 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
   // the stale main window saves right after (a shop click, a title tick …) before it read the other window's settle
   await p.evaluate(() => { const X = YG.shop.__x; X.save(); });
   await sleep(500);
-  const st4 = await p.evaluate(() => { const k = Object.keys(localStorage).filter(k => k.indexOf('yagobi.fanclub.') === 0 && k.indexOf('Test') > 0)[0], o = JSON.parse(localStorage.getItem(k)), s = o.shop, sea = '2028/29'; return { blx: (s.betLog || []).map(x => x.day + ':' + x.amt), pot: (s.pot || {})[sea] || 0, bet: s.bet || null, bl: (s.betLog || []).length, spent: s.spent, earned: s.earned, last: s.last && s.last.id }; });
+  const st4 = await p.evaluate(() => { const k = YG.shop.__x.career(), o = YG.loadJson(k,null), s = o.shop, sea = String(YG.state.data.season).slice(0,9); return { blx: (s.betLog || []).map(x => x.day + ':' + x.amt), pot: (s.pot || {})[sea] || 0, bet: s.bet || null, bl: (s.betLog || []).length, spent: s.spent, earned: s.earned, last: s.last && s.last.id }; });
   const win3 = b3 ? Math.round(b3.amt * (b3.odds - 1) / 1000) * 1000 : 0;
   ok('W1', ovSet && st4.last && /2027-11-10/.test(st4.last), '창 두 개: 위 화면 창이 정산 ' + st4.last);
   ok('W2', !st4.bet && st4.bl === s4a.bl + 1 && st4.pot >= s4a.pot && st4.earned - s4a.earned >= win3 && st4.spent === s4a.spent, '정산 직후 예전 창이 저장해도: 항아리 ' + s4a.pot + ' → ' + st4.pot + ' · 지갑 번 돈 +' + (st4.earned - s4a.earned) + ' (예측 ' + win3 + ' 포함) · 남은 걸기 ' + JSON.stringify(st4.bet) + ' · 쓴 돈 ' + s4a.spent + ' → ' + st4.spent);
@@ -88,18 +110,44 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
   ok('W3', s4.paid === s4a.paid + 1 && s4.pot === ov4.pot && s4.bl === s4a.bl + 1 && !s4.bet, '두 창 모두: 한 번만 정산 (정산 ' + s4a.paid + ' → ' + s4.paid + ') · 항아리 같음 ' + s4.pot + '/' + ov4.pot);
   await ov.close();
   // ── END season ──
-  ctl({ mode: 'idle', date: '2028-05-20', patch: { seasonComplete: true } }); await sleep(7000);
-  const s5 = await snap(p);
-  ok('E1', s5.potPaid === s4.pot && s5.earned - s4.earned >= Math.round(s4.pot * 0.5 / 1000) * 1000, '시즌 끝: 항아리 ' + s4.pot + ' 의 절반 +' + (s5.earned - s4.earned));
-  await p.evaluate(() => { const s = YG.shop.__x.shop(); ['2026/27', '2027/28'].forEach(k => s.log.push({ day: k.slice(5) + '-05-20', opp: '', sc: '', comp: '🏁 ' + k + ' 시즌 기록 보상', don: 0, settle: 11800000, total: 11800000, pot: 1 })); });   // two earlier quiet seasons
-  const pm = await p.evaluate(() => ({ pm: YG.shop.__x.perMatch(), T: (YG.shop.__x.econ(YG.state.data, null) || {}).T }));
-  ok('E1b', pm.pm <= pm.T * 2, '시즌 보상 줄이 한 경기 값으로 안 잡힘: 경기당 ' + Math.round(pm.pm) + ' (경기 기준 ' + pm.T + ') → 예측 한도 · 업적 보상 크기 그대로');
+  ctl({mode:'idle',date:'2028-05-20',patch:{seasonComplete:true,next:[]}});await sleep(7000);
+  const s5=await snap(p), half=Math.round(s4.pot*0.5/1000)*1000;
+  const single=a=>a.receipts.length===1&&a.receipts[0].total===half&&a.receipts[0].settle===half&&a.receipts[0].day==='2028-05-20';
+  const audit=(a,b)=>JSON.stringify({season:b.sea,pot:[a.pot,b.pot],paid:[a.potPaid,b.potPaid],earned:b.earned-a.earned,
+    achievements:b.ap-a.ap,extra:b.xtra-a.xtra,spent:b.spent-a.spent,instant:b.instant,receipts:b.receipts});
+  ok('E1',s4.sea==='2027/28'&&s4.sea===s5.sea&&s4.pot>0&&s4.potPaid===0&&!s4.receipts.length&&
+    s5.pot===s4.pot&&s5.potPaid===s4.pot&&single(s5)&&!s5.instant&&s5.spent===s4.spent&&
+    s5.earned-s4.earned>=half&&s5.earned-s4.earned===half+(s5.ap-s4.ap)+(s5.xtra-s4.xtra),
+    '시즌 끝 · 항아리 절반 '+half+' 한 번 '+audit(s4,s5));
+  // Reconstruct the mean from the three match days. Neither the new receipt
+  // nor the two older season rewards belong in a per-game calculation.
+  const pm=await p.evaluate(days=>{
+    const X=YG.shop.__x,s=X.shop(),before=X.perMatch(),n=s.log.length;
+    const rows=s.log.filter(x=>days.includes(x.day));
+    const expected=rows.reduce((a,x)=>a+x.total,0)/days.length;
+    try{
+      for(const k of ['2025/26','2026/27'])s.log.push({day:'20'+k.slice(5)+'-05-20',opp:'',sc:'',
+        comp:'🏁 '+k+' 시즌 기록 보상',don:0,settle:11800000,total:11800000,pot:1});
+      return {before,pm:X.perMatch(),T:X.econ(YG.state.data,null).T,expected,days:rows.map(x=>x.day)};
+    }finally{s.log.length=n;}
+  },[matchDays[0],matchDays[2],matchDays[3]]);
+  ok('E1b',pm.days.length===3&&new Set(pm.days).size===3&&pm.expected>0&&
+    pm.before===pm.expected&&pm.pm===pm.expected&&pm.pm<=pm.T*2,
+    '시즌 보상을 넣기 전후 모두 실제 세 경기 평균 · 경기 기준 2배 이하 '+JSON.stringify(pm));
+  await p.evaluate(async()=>{await YG.records.flush();});
   await p.reload(); await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }); await p.evaluate(() => YG.shop.__x.ensure()); await sleep(6000);
-  const s6 = await snap(p);
-  ok('E2', s6.earned - s5.earned === s6.ap - s5.ap && s6.potPaid === s5.potPaid, '다시 켜도 두 번 안 받음 (번 돈 ' + s5.earned + ' → ' + s6.earned + ')');
-  ctl({ mode: 'idle', date: '2028-07-02', season: '2029/30' }); await sleep(6000);
-  const s7 = await snap(p);
-  ok('E3', s7.earned - s6.earned === s7.ap - s6.ap && s7.pot === 0, '새 시즌: 새 항아리 0 · 더 들어온 것 없음');
+  const s6=await snap(p);
+  ok('E2',s6.sea===s5.sea&&s6.spent===s5.spent&&s6.earned-s5.earned===s6.ap-s5.ap&&
+    s6.pot===s5.pot&&s6.potPaid===s5.potPaid&&single(s6),'다시 켜도 중복 지급 없음 '+audit(s5,s6));
+  // The new season starts with no results or appearances of its own.
+  const squad=club.squad.map(x=>({...x,apps:0,goals:0,assists:0,minutes:0,rating:null}));
+  const table=club.table.map(x=>({...x,played:0,won:0,drawn:0,lost:0,gf:0,ga:0,gd:0,points:0}));
+  const status={played:0,size:8,remaining:28,position:0,points:0,won:0,drawn:0,lost:0,goalsFor:0,goalsAgainst:0};
+  ctl({mode:'idle',date:'2028-07-02',season:'2028/29',
+    patch:{seasonComplete:false,next:[],recent:[],squad,lineup:squad.slice(0,11),table,status}});await sleep(6000);
+  const s7=await snap(p);
+  ok('E3',s7.sea==='2028/29'&&s7.sea!==s6.sea&&s7.spent===s6.spent&&s7.earned-s6.earned===s7.ap-s6.ap&&
+    s7.pot===0&&s7.potPaid===0&&single(s7)&&!s7.instant,'새 시즌 항아리 0 · 추가 지급 없음 '+audit(s6,s7));
   const pops = await p.evaluate(() => document.querySelectorAll('.fc-al, #ysk-settle').length);
   ok('Z1', !pops, '코인 팝업 · 정산 창 ' + pops);
   ok('Z', !errs.length, 'JS 에러 ' + errs.length + (errs.length ? ': ' + errs.slice(0, 3).join(' / ') : ''));

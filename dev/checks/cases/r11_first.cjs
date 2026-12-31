@@ -154,8 +154,18 @@ withCase(live,async({context,ctl,url})=>{
     stage='개막일';
     await idle(date,25);await snap('킥오프 전',3550);await clear();
     await snap('경기 대기',1800);await clear();
+    const goLive='#view-now .gm-ban[data-go="game"]';
+    assert.equal(await p.locator(goLive+':visible').count(),0);
     await step('킥오프',1,'FirstHalf');
     const kickoff=Date.now();
+    await p.waitForFunction(s=>YG.state.view==='game'||document.querySelector(s)?.getClientRects().length,goLive,{timeout:1500});
+    const prompt=await p.evaluate(s=>{
+      if(YG.state.view!=='now')return 'auto';
+      const e=document.querySelector(s);
+      return e?.getClientRects().length?e.querySelector(':scope > b')?.textContent:null;
+    },goLive);
+    assert(['auto','경기 화면 열기'].includes(prompt));
+    emit('DIRECT',{beforeAuto:prompt});
     await snap('첫 경기 신호',100);await clear();
     const automatic=await p.waitForFunction(()=>YG.state.view==='game',null,{timeout:18000}).then(()=>true,()=>false);
     emit('OPEN',{automatic,fromFirstLiveReadMs:Date.now()-kickoff});
@@ -165,6 +175,21 @@ withCase(live,async({context,ctl,url})=>{
       if(await p.evaluate(()=>YG.state.view!=='game'))await click('#v6bar [data-v6tab="game"]','경기 중');
     }
     await snap('경기 화면',1850);
+    assert.equal(await p.locator(goLive+':visible').count(),0);
+    // Deliberately leaving the match must keep the manual route open.
+    assert(await click('#v6rooms [data-v6room="today"]','경기 중 직접 홈으로'));
+    const trigger=p.locator(goLive);
+    await trigger.waitFor({state:'visible'});
+    assert.equal(await trigger.count(),1);
+    assert.equal(await trigger.locator(':scope > b').innerText(),'경기 화면 열기');
+    assert(await trigger.evaluate(el=>{
+      const score=el.querySelector('span.sbx')?.getBoundingClientRect();
+      const label=el.querySelector(':scope > b').getBoundingClientRect();
+      return score&&score.width>0&&label.left-score.right<40&&label.bottom<=innerHeight;
+    }));
+    await trigger.click();
+    await p.waitForFunction(()=>YG.state.view==='game');
+    assert.equal(await p.locator(goLive+':visible').count(),0);
     await step('전반 선제골',13,'FirstHalf');
     await snap('득점',900);await clear();
     await step('전반 동점',34,'FirstHalf');
@@ -195,6 +220,7 @@ withCase(live,async({context,ctl,url})=>{
     stage='기록 확인';
     await click('#v6rooms [data-v6room="today"]','홈');
     await snap('오늘');await clear();
+    assert.equal(await p.locator(goLive+':visible').count(),0);
     await click('#v6rooms [data-v6room="match"]','매치센터');
     await click('#v6bar [data-v6tab="analysis"]','경기 분석');
     await wait('#view-analysis',6000);

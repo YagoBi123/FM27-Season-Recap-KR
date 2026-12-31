@@ -176,7 +176,6 @@
   // at half-time the match screen opens on one sheet: 후반 계획 3줄 (전술 · 교체 · 팀 토크, the same lines the 비서 says) beside
   // 전반 한눈에 (two-sided bars; the 15분 표 is already on the slim scoreboard above), then 후반에 걸린 것 (points and league place, ht-stake-pts-v1; no win %) and the players to watch on both
   // sides. Everything else on the match screen folds under it. Read and guide only: nothing is sent to FM.
-  function pctS(v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; }
   // ht-done-v1 (PC 12-07 5cae80c9: Ramsay → Litherland already made at HT in FM, the sheet never said so): subs already made, in order
   function subsDone(m, mh) {
     var all = (mh ? m.hMen : m.aMen) || [], on = all.filter(function (p) { return p && p.name && +p.on > 0; }).sort(function (a, b) { return a.on - b.on; }),

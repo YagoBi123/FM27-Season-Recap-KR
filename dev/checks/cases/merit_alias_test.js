@@ -6,7 +6,7 @@ const fs = require('node:fs'), path = require('node:path');
 const {chromium} = require('playwright');
 const root = path.resolve(process.argv[2]);
 const origin = 'http://127.0.0.1:' + Number(process.argv[3] || 30941);
-const d = require('../../tmp/live_keep.json');
+const d = require('./r12_fixtures.cjs').data('keep');
 Object.assign(d, {version:1, fv:1, liveMatch:{match:{live:false}}});
 const players = d.squad.map(({id,name}, i) => ({
   id:String(id), name, score:i===2 ? 96 : 80-i, grade:i===2 ? 'S+' : i===0 ? 'A' : i<=10 ? 'B' : 'C',
@@ -53,6 +53,25 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
     await p.goto(origin+'/?ydev=1');
     await p.waitForFunction(()=>window.YG?.data?.()?.squad?.length && document.querySelector('#rsubs [data-rv="home"]'));
     assert.equal(gets,0,'startup');
+    // merit-controls-r12. A completed season starts on 올해의 팀 / 티어표.
+    // 선수 기록 opens the goals/assists picture; the tabular data is built on expansion.
+    const playersBook=loc('#view-review[data-rvp="players"]');
+    async function playerTable(id='live'){
+      await playersBook.locator('[data-yb-season] option:checked[value="'+id+'"]').waitFor({state:'attached'});
+      if(id==='live'){
+        const rec=playersBook.locator('[data-fn-tab="rec"]');
+        await rec.waitFor();
+        if(await rec.getAttribute('aria-pressed')==='false')await rec.click();
+        await playersBook.locator('[data-fn-tab="rec"][aria-pressed="true"]').waitFor();
+      }
+      const fold=playersBook.locator('.scn-fold');
+      await fold.waitFor();
+      if(await fold.getAttribute('aria-expanded')==='false')await fold.click();
+      await playersBook.locator('.scn-fold[aria-expanded="true"]').waitFor();
+      await playersBook.locator('.da-squad').waitFor();
+    }
+    const identity=await p.evaluate(()=>{const a=YG.data();return [a.careerRaw,a.career];});
+    assert.deepEqual(identity,[career,'Test (v02)|2026-07-01'],'wire career and local identity');
     await p.evaluate(() => {
       const d=window.YG.data(), season='2027/28';
       const snap={id:'old',club:d.club,season,d:{...d,season}};
@@ -61,12 +80,13 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
     await p.keyboard.press('Escape');
     await chapter('home');
     await loc('.merit-top').waitFor();
-    assert.equal(await loc('.merit-top button').count(),3);
+    assert.equal(await loc('.merit-top button').count(),3,'three graded leaders');
     await chapter('players');
+    await playerTable();
     await loc('.merit-pitch').waitFor();
     const rows=loc('.da-squad tbody tr'), first=()=>rows.first().getAttribute('data-puid');
     assert.equal(await rows.count(),d.squad.length);
-    assert.equal(await first(),'1002','Theo Archibald with trailing accent');
+    assert.equal(await first(),'1002','Tori Proofí with trailing accent');
     await loc('[data-da-sort="score"]').click();
     assert.equal(await first(),String(d.squad.at(-1).id));
     await loc('[data-da-sort="grade"]').click();
@@ -89,8 +109,11 @@ const wire = {career,club,season,gameDate,played:d.status.played,pending:true,pl
     assert.match(await loc('.merit-facts').innerText(),/우리 팀 상위 10%/);
     await p.keyboard.press('Escape');
     await loc('[data-yb-season]').selectOption('old');
+    await playerTable('old');
     assert.equal(await loc('.merit-active').count(),0,'archive');
+    assert.equal(await loc('[data-da-sort="score"]').count(),0,'archive has no live grades');
     await loc('[data-yb-season]').selectOption('live');
+    await playerTable();
     await loc('.merit-pitch').waitFor();
     assert.equal(gets,1,'reuse active snapshot');
     assert.deepEqual(errors,[]);

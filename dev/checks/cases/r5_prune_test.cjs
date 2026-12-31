@@ -14,8 +14,16 @@ const groups = {
   'mod-halftime.js': 'bodyFace curMod moodAfter crGuide crApply',
   'mod-paper.js': 'manCard',
   'mod-pitch.js': 'inlineTeams',
-  'mod-seasonpages.js': 'chartSvg R3_LABELS rvLeft'
+  'mod-seasonpages.js': before?'chartSvg R3_LABELS rvLeft':'R3_LABELS rvLeft'
 };
+// The season reel now uses exactly one chart helper. Keep the other
+// retired identifiers under the original no-reference check.
+if (!before) {
+  const pages = read('mod-seasonpages.js');
+  assert.equal((pages.match(/function chartSvg[(]/g)||[]).length,1);
+  assert.match(pages,/seasonreel[?][.]mount[(]place,S,rvFilmKit,chartSvg[)]/);
+  assert.equal((pages.match(/chartSvg/g)||[]).length,2);
+}
 const retired = new Set((
   'ca-wrap ch-clubs ch-none db-d db-dot gm-idle mini-form mini-head mini-now mini-op now-brief ' +
   'rvx-ach rvx-flow rvx-hl rvx-kick rvx-pos sg-head sg-quip sg-stat sg-top sr-awards sr-matches sr-note sr-two ' +
@@ -86,7 +94,9 @@ assert.match(goal({var: true}), /득점 취소.*확인 중/);
 assert.equal(goal({old: true}), '');
 assert.equal(goal({}, true), '');
 assert.match(read('mod-goalclip.js'), /gc-strip/);
-assert.match(read('mod-scoutplan.js'), /today:\s*scTodayRoom\b[\s\S]+function scTodo\(/);
+assert.match(read('mod-scoutplan.js'), /pages:\{empty:scEmptyHtml/);
+assert.match(read('mod-scmap.js'), /function mount\([\s\S]*function graph\([\s\S]*function file\([\s\S]*m\.scmap=\{mount,open\}/);
+assert.match(read('mod-scmap.js'), /Y\.mods\.smpitch=\{render,click\}/);
 assert.match(read('mod-fanchat.js'), /Y\.shop\.__x3\s*=[^\n]*\bshWornHtml\(/);
 assert.match(read('mod-shop2.js'), /S\.shop2\s*=\s*\{open:mount,close:unmount,refresh:draw,/);
 const calls = [], callbacks = [];
@@ -146,4 +156,4 @@ function checkDir(dir) {
 }
 for (const dir of [live, path.join(live, '../src'), path.join(live, '../infm'), path.resolve(__dirname, '../../skins/comp')]) checkDir(dir);
 console.log('PASS', path.basename(path.dirname(live)), before ? 'before' : 'after',
-  '45 functions, 2 constants, 144 CSS rules, goals, VAR, shop, scouting, host and skins');
+  'retired bindings, 144 CSS rules, goals, VAR, shop, scouting, host and skins');

@@ -1285,5 +1285,5 @@
   function counts(d) { try { var L = planM(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab, seen: !!L.S.seen }; } catch (e) { return null; } }
   function dkRows(d) { try { var L = planM(d), rows = L.rows || []; return { rows: rows, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0], nsp: 1 }; } catch (e) { return null; } }
   Y.nspRanks = nspRanks;
-  Y.mods.nsp = { scoutSlots:scoutSlots, needLine:needLine, summerSlots:summerSlots, openPlan:openPlan, finance:finance, recRows:recRows, autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed, laneHint: laneHint };
+  Y.mods.nsp = { leaveScout(){ MEMO={k:'',L:null}; S0.d=null; }, scoutSlots:scoutSlots, needLine:needLine, summerSlots:summerSlots, openPlan:openPlan, finance:finance, recRows:recRows, autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed, laneHint: laneHint };
 })();

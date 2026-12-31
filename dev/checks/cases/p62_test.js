@@ -1,9 +1,9 @@
 // 6.2 확장팩 검사: 💷 구단 금고(coffer-v1) · 🩺 부상 · 복귀 관리(med-v1) · 🧑‍💼 감독 맞대결(mgr-h2h-v1) · 🎞 골 2D 다시 보기(gclip-v1).
-// usage: node p62_test.js <live dir> [port]   (fixture: dev/livetest/mk_62_bfd.py → Bradford live_desk8 + finance/medical)
+// usage: node p62_test.js <live dir> [port]   (fixture: r12_fixtures.cjs → finance/medical)
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27362);
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'p62-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const FIX = path.join(RUN, 'live62.json'); cp.execFileSync('python3', [path.resolve(__dirname, '../../livetest/mk_62_bfd.py'), FIX]);
+const FIX = require('./r12_fixtures.cjs').file('p62');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
 const U = 'http://127.0.0.1:' + PORT;
@@ -39,13 +39,13 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
   await pg.evaluate(() => YG.navGo('training')); await sleep(2500);
   const tr = await pg.evaluate(() => { const c = document.getElementById('md-card'); if (!c) return null; return { rows: [...c.querySelectorAll('.md-r:not(.md-hd)')].map(r => r.textContent), cal: c.querySelectorAll('.md-m').length, now: (c.querySelector('.md-now') || {}).textContent || '' }; });
   ok('md-card', tr && tr.rows.length === 3, '3 players back within 21 days (' + (tr && tr.rows.length) + ')');
-  ok('md-cap', tr && /Andy Cook.*25′/.test(tr.rows[0]) && /Morgan.*45′/.test(tr.rows[1]) && /Platt.*60′/.test(tr.rows[2]), 'caps 25/45/60 by sharpness');
+  ok('md-cap', tr && /Sora Bluepath.*25′/.test(tr.rows[0]) && /Loanbench.*45′/.test(tr.rows[1]) && /Highwall.*60′/.test(tr.rows[2]), 'caps 25/45/60 by sharpness');
   ok('md-cal', tr && tr.cal === 10, 'calendar Jul–Apr');
-  ok('md-now', tr && /Kavanagh/.test(tr.now) && /Neufville/.test(tr.now), 'current injuries line');
-  const r3 = await pg.evaluate(() => YG.mods.med.cap(YG.data(), 'Andy Cook'));
+  ok('md-now', tr && /Centretest/.test(tr.now) && /Crossover/.test(tr.now), 'current injuries line');
+  const r3 = await pg.evaluate(() => YG.mods.med.cap(YG.data(), 'Sora Bluepath'));
   ok('md-r3', r3 === 25, 'same cap for 🔄 다음 3경기 선발 계획');
   // tracked return: an injured player who is no longer in the active list gets today's date as the day he came back
-  const tk = await pg.evaluate(() => { const d = JSON.parse(JSON.stringify(YG.data())); YG.mods.med.card(d, []); const d2 = JSON.parse(JSON.stringify(d)); d2.medical.log.forEach(x => { if (x.player === 'Calum Kavanagh') x.active = false; }); d2.squad.forEach(p => { if (p.name === 'Calum Kavanagh') { p.injured = false; p.sharp = 48; } }); YG.mods.med.card(d2, []); return (YG.mods.med._last.filter(x => x.name === 'Calum Kavanagh')[0] || {}).cap; });
+  const tk = await pg.evaluate(() => { const d = JSON.parse(JSON.stringify(YG.data())); YG.mods.med.card(d, []); const d2 = JSON.parse(JSON.stringify(d)); d2.medical.log.forEach(x => { if (x.player === 'Dano Centretest') x.active = false; }); d2.squad.forEach(p => { if (p.name === 'Dano Centretest') { p.injured = false; p.sharp = 48; } }); YG.mods.med.card(d2, []); return (YG.mods.med._last.filter(x => x.name === 'Dano Centretest')[0] || {}).cap; });
   ok('md-track', tk === 25, 'a healed player seen injured before gets a cap (' + tk + ')');
   // ── manager h2h ──
   ok('mh-load', await load('mgrh2h'), 'mod-mgrh2h loads');

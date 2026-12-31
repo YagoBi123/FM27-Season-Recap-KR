@@ -98,9 +98,10 @@ async function run(dir){
       await p.locator('.hp-ov .tw-x').click();
       await p.locator('.hp-ov').waitFor({state:'detached'});
       await p.evaluate(()=>YG.navGo('desk@check'));
-      await p.locator('#view-desk').getByText('자리 싸움 · 최근 공식전 10경기',{exact:false}).waitFor();
+      await p.locator('#view-desk').getByText('자리 싸움 · 최근 공식전 20경기',{exact:false}).waitFor();
+      await p.locator('#view-desk').getByText(/최근 20경기 중 선발을 확인한 경기 \d+/).first().waitFor();
       await p.evaluate(()=>YG.navGo('lab@decide'));
-      await p.locator('#view-lab .dc p').filter({hasText:'정보판 카드'}).first().waitFor();
+      await p.locator('#view-lab .dc p').filter({hasText:/정보판 카드.*5·10번째.*11번째/}).first().waitFor();
       assert.deepEqual(errors,[]);
     }finally{await ctx.close()}
   },{data});

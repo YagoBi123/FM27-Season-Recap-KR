@@ -1579,7 +1579,6 @@
     if (wasOk) M.filter(function (m) { return m.to && m.b.l === 1 && m.to.l > 1; }).sort(function (a, b) { return a.dist - b.dist; }).forEach(function (m) { if (backOk()) return; m.to = null; m.none = 1; m.back = 1; });
     return { T: T, R0: R0, B: B, M: M, near: M.filter(function (m) { return m.dist < 4; }).length, n: U.length, U: U, date: SB.date, same: shapesB(B).indexOf(W[0]) >= 0 };
   }
-  function shapeB(B) { var c = [0, 0, 0, 0, 0]; B.forEach(function (b) { if (b.l >= 1 && b.l <= 5) c[b.l - 1]++; }); return c.filter(Boolean).join('-'); }
   // the names FM itself would give: a lone holder + a lone central midfielder is a pair of two (4-1-1-3-1 = 4-2-3-1)
   function shapesB(B) { var c = [0, 0, 0, 0, 0]; B.forEach(function (b) { if (b.l >= 1 && b.l <= 5) c[b.l - 1]++; }); var o = [c.filter(Boolean).join('-')]; if (c[1] && c[2]) o.push([c[0], c[1] + c[2], c[3], c[4]].filter(Boolean).join('-')); if (c[2] && c[3]) o.push([c[0], c[1], c[2] + c[3], c[4]].filter(Boolean).join('-')); return o; }
   function boardSvg(B, M) {
