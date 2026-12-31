@@ -490,19 +490,21 @@
   const rvFnCan=(S,page)=>{rvLookS=S;return !!rvLookKits.fun&&rvLookKits.fun.can(S,rvFnAt(S,page));};
   function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(rvOwn(page))return rvLookKits[page].page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
   // First chapter only. Independent of the measured pages, including the notebook's two-page spread.
-  // season-race-v1 · the standings chapter already has the season snapshot and the image writer.
+  // rank-tale-v1 · the standings chapter: the season in a few stops, the rank lines, our scorers. One read of the league for all three.
   function rvRace(v,S,page) {
     if(page!=='table'||state.rvShot||matchOnNow()||!S||!state.data)return;
-    const at=v.querySelector(':scope > nav, :scope > .da-tools');
+    const at=v.querySelector(':scope > nav, :scope > .da-tools'), M=window.YG.mods;
     if(!at)return;
     const slot=document.createElement('section');
-    slot.setAttribute('aria-label','순위 레이스');at.after(slot);
+    slot.setAttribute('aria-label','순위 변화');at.after(slot);
     const ready=()=>{
       if(!slot.isConnected||matchOnNow()||state.rvPage!=='table')return;
-      try{window.YG.mods.race.mount(slot,S,rcPng);}catch(e){slot.remove();diagNote('race '+e);}
+      try{
+        const me={career:state.data.career,club:S.club,season:S.season}, games=S._rvArchived?(perfAll(me)?.games||[]):window.YG.seasonGames(S);
+        M.ranktale.mount(slot,S,{png:rcPng,face:faceHtml,fate:seasonFate(S),done:!!window.YG.reviewFinal(S),games,log:perfAll(me)?.games});
+      }catch(e){slot.remove();diagNote('race '+e);}
     };
-    const start=()=>window.YG.mods.race?ready():loadMod('race',ready);
-    if(window.YG.mods.seasondata)start();else loadMod('seasondata',start);
+    ['seasondata','race','rankline','ranktale'].reduceRight((go,name)=>()=>M[name]?go():loadMod(name,go),ready)();
   }
   // The tactics section belongs to the same chapter as the season XI.
   function rvSpace(v,S,page){

@@ -45,29 +45,40 @@
   const at = (a, m, t) => { const i = Math.min(a.length - 1, Math.floor(t)), j = Math.min(a.length - 1, i + 1), q = t - i, u = 1 - q; return (a[i] * (1 + 2 * q) + m[i] * q) * u * u + (a[j] * (3 - 2 * q) - m[j] * u) * q * q; };
   const ZONE = z => z === 'champion' ? '우승' : /^europe/.test(z) ? '유럽' : /^(up|promotion)$/.test(z) ? '승격' : z === 'playoff' ? 'PO' : /^(down|relegation)$/.test(z) ? '강등' : '';
   const ink = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return v[0] * .3 + v[1] * .59 + v[2] * .11 > 125 ? '#120a1a' : '#fff'; };
+  const crest = (r, R, src) => src ? '<circle r="' + R + '" fill="#fff" stroke="' + r.c + '" stroke-width="' + (r.i ? 2.5 : 3.5) + '"/><image href="' + E(src) + '" x="' + -R * .7 + '" y="' + -R * .7 + '" width="' + R * 1.4 + '" height="' + R * 1.4 + '"/>' : '<circle r="' + R + '" fill="' + r.c + '" stroke="#fff" stroke-width="' + (r.i ? 1.5 : 2.5) + '"/><text y="' + R * .38 + '" text-anchor="middle" font-size="' + (R * 1.05).toFixed(1) + '" font-weight="800" fill="' + ink(r.c) + '">' + E(r.name.slice(0, 1)) + '</text>';
+  // The clubs of a season as rows: ours is number 0.
+  function clubs(m, S) {
+    const T = m.T, us = T.find(t => t.mine || t.team === S.club), P = pick(T, us), look = P.big ? LOOK.epl : LOOK.any, of = (t, i) => ({ t, i, now: t.pos, name: t.team.replace(/ (FC|AFC|CF)$/i, ''), at: m.frames.map(f => f.rows.find(r => r.id === t.pos).rank), pts: m.frames.map(f => f.rows.find(r => r.id === t.pos).pts), c: i === 0 ? look.us : look.c[i - 1] || '#8f8799' });
+    return { us, big: P.big, look, main: P.L.map(of), rest: T.filter(t => !P.L.includes(t)).map(t => of(t, 9)) };
+  }
+  // A crest takes its place once it is there; until then, and without one, the first letter.
+  const crests = (L, us, put) => L.forEach(r => { const src = r.t.logo != null || r.t === us ? Y.logoSrc && Y.logoSrc(r.t.logo, r.t.team) : ''; if (!src) return; const im = new Image(); im.onload = () => { if (im.naturalWidth) put(r, src); }; im.src = src; });
+  const css = () => { if (document.getElementById('yrl-css')) return; const st = document.createElement('style'); st.id = 'yrl-css'; st.textContent = CSS; document.head.appendChild(st); };
   const CSS = `
-#yrl{--us:#c98f10;--hot:#ffc94d;--bg:#200f30;--hd:#8a2ba6;border:0;padding:0;margin:auto;width:min(1600px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;background:#17141c;color:#f3f1f6;color-scheme:dark;border-radius:10px;font:15px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;text-align:left}
-#yrl::backdrop{background:rgba(8,5,14,.72)}#yrl *{box-sizing:border-box;min-width:0}
-#yrl .hd{display:flex;align-items:center;gap:14px;height:60px;padding:0 10px 0 20px;background:var(--hd);position:relative;overflow:hidden;white-space:nowrap}
-#yrl .hd svg.fx{position:absolute;right:0;top:0;width:210px;height:100%}#yrl .hd b{font-size:20px;font-weight:800;position:relative;overflow:hidden;text-overflow:ellipsis}#yrl .hd span{font-size:15px;font-weight:600;position:relative;color:#fff}
-#yrl .hd .rd{margin-left:auto;font-size:20px;font-weight:800;background:var(--bg);padding:3px 12px;border-radius:6px}
-#yrl button{font:700 15px/1.2 inherit;font-family:inherit;color:#f3f1f6;background:#2c2833;border:1px solid #57505f;border-radius:8px;min-height:42px;padding:0 16px;cursor:pointer;white-space:nowrap;box-shadow:none;text-shadow:none;width:auto}
-#yrl .hd button{position:relative;width:42px;padding:0;font-size:20px;background:var(--bg);border-color:transparent}
-#yrl button:hover{border-color:#fff}#yrl button:focus-visible,#yrl input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#yrl .go{background:var(--hot);border-color:var(--hot);color:#120a1a;min-width:104px}
-#yrl .pl{background:var(--bg)}#yrl .pl svg{display:block;width:100%;touch-action:pan-y}#yrl .pl text{font-family:inherit}
-#yrl .cap{min-height:54px;padding:8px 20px 14px;font-size:20px;font-weight:750;line-height:1.4;color:var(--hot);word-break:keep-all;transition:background-color .35s}#yrl .cap.win{background:var(--hot);color:#120a1a;padding-top:11px;padding-bottom:11px;font-weight:850}
-#yrl .rg{transform-box:fill-box;transform-origin:center;opacity:0}
-#yrl .ctl,#yrl .chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 20px 0}#yrl .ctl input{flex:1 1 180px;height:42px;margin:0;accent-color:var(--hot);cursor:pointer}
-#yrl .chips{gap:8px}#yrl .chips button{display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px}#yrl .chips button[aria-pressed=true],#yrl .all[aria-pressed=true]{background:#4b4555;border-color:#fff}
-#yrl .chips i{width:13px;height:13px;border-radius:50%;flex:none}#yrl .nt{margin:0;padding:12px 20px 16px;color:#c6bfce;font-size:13px;word-break:keep-all}#yrl .wt{padding:56px 24px;text-align:center;font-size:17px;word-break:keep-all}
-#yrl .hdg{transition:opacity .2s}@media(max-width:620px){#yrl .hd span:not(.rd),#yrl .hd .fx{display:none}#yrl .hd{padding-left:14px}#yrl .hd b,#yrl .hd .rd,#yrl .cap{font-size:17px}#yrl .cap,#yrl .ctl,#yrl .chips,#yrl .nt{padding-left:14px;padding-right:14px}}
-@media(prefers-reduced-motion:reduce){#yrl .hdg{transition:none}}`;
+:is(#yrl,#yrl-in,#yrg){--us:#c98f10;--hot:#ffc94d;--bg:#200f30;--hd:#8a2ba6;border:0;padding:0;background:#17141c;color:#f3f1f6;color-scheme:dark;border-radius:10px;font:15px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+#yrl{margin:auto;width:min(1600px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto}#yrl-in,#yrg{overflow:hidden}
+#yrl::backdrop{background:rgba(8,5,14,.72)}:is(#yrl,#yrl-in,#yrg) *{box-sizing:border-box;min-width:0}
+:is(#yrl,#yrl-in,#yrg) .hd{display:flex;align-items:center;gap:14px;height:60px;padding:0 10px 0 20px;background:var(--hd);position:relative;overflow:hidden;white-space:nowrap}
+:is(#yrl,#yrl-in,#yrg) .hd svg.fx{position:absolute;right:0;top:0;width:210px;height:100%}:is(#yrl,#yrl-in,#yrg) .hd b{font-size:20px;font-weight:800;position:relative;overflow:hidden;text-overflow:ellipsis}:is(#yrl,#yrl-in,#yrg) .hd span{font-size:15px;font-weight:600;position:relative;color:#fff}
+:is(#yrl,#yrl-in,#yrg) .hd .rd{margin-left:auto;font-size:20px;font-weight:800;background:var(--bg);padding:3px 12px;border-radius:6px}
+:is(#yrl,#yrl-in,#yrg) button{font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;color:#f3f1f6;background:#2c2833;border:1px solid #57505f;border-radius:8px;min-height:42px;padding:0 16px;cursor:pointer;white-space:nowrap;box-shadow:none;text-shadow:none;width:auto}
+:is(#yrl,#yrl-in,#yrg) .hd button{position:relative;width:42px;padding:0;font-size:20px;background:var(--bg);border-color:transparent}
+:is(#yrl,#yrl-in,#yrg) button:hover{border-color:#fff}:is(#yrl,#yrl-in,#yrg) button:focus-visible,:is(#yrl,#yrl-in,#yrg) input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:is(#yrl,#yrl-in,#yrg) .go{background:var(--hot);border-color:var(--hot);color:#120a1a;min-width:104px}
+:is(#yrl,#yrl-in,#yrg) .pl{background:var(--bg)}:is(#yrl,#yrl-in,#yrg) .pl svg{display:block;width:100%;touch-action:pan-y}:is(#yrl,#yrl-in,#yrg) .pl text{font-family:inherit}
+:is(#yrl,#yrl-in,#yrg) .cap{min-height:54px;padding:8px 20px 14px;font-size:20px;font-weight:750;line-height:1.4;color:var(--hot);word-break:keep-all;transition:background-color .35s}:is(#yrl,#yrl-in,#yrg) .cap.win{background:var(--hot);color:#120a1a;padding-top:11px;padding-bottom:11px;font-weight:850}
+:is(#yrl,#yrl-in,#yrg) .rg{transform-box:fill-box;transform-origin:center;opacity:0}
+:is(#yrl,#yrl-in,#yrg) .ctl,:is(#yrl,#yrl-in,#yrg) .chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 20px 0}:is(#yrl,#yrl-in,#yrg) .ctl input{flex:1 1 180px;height:42px;margin:0;accent-color:var(--hot);cursor:pointer}
+:is(#yrl,#yrl-in,#yrg) .chips{gap:8px}:is(#yrl,#yrl-in,#yrg) .chips button{display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px}:is(#yrl,#yrl-in,#yrg) .chips button[aria-pressed=true],:is(#yrl,#yrl-in,#yrg) .all[aria-pressed=true]{background:#4b4555;border-color:#fff}
+:is(#yrl,#yrl-in,#yrg) .chips i{width:13px;height:13px;border-radius:50%;flex:none}:is(#yrl,#yrl-in,#yrg) .nt{margin:0;padding:12px 20px 16px;color:#c6bfce;font-size:13px;word-break:keep-all}:is(#yrl,#yrl-in,#yrg) .wt{padding:56px 24px;text-align:center;font-size:17px;word-break:keep-all}
+:is(#yrl,#yrl-in,#yrg) .hdg{transition:opacity .2s}@media(max-width:620px){:is(#yrl,#yrl-in,#yrg) .hd span:not(.rd),:is(#yrl,#yrl-in,#yrg) .hd .fx{display:none}:is(#yrl,#yrl-in,#yrg) .hd{padding-left:14px}:is(#yrl,#yrl-in,#yrg) .hd b,:is(#yrl,#yrl-in,#yrg) .hd .rd,:is(#yrl,#yrl-in,#yrg) .cap{font-size:17px}:is(#yrl,#yrl-in,#yrg) .cap,:is(#yrl,#yrl-in,#yrg) .ctl,:is(#yrl,#yrl-in,#yrg) .chips,:is(#yrl,#yrl-in,#yrg) .nt{padding-left:14px;padding-right:14px}}
+@media(prefers-reduced-motion:reduce){:is(#yrl,#yrl-in,#yrg) .hdg{transition:none}}
+#yrl-in .ctl,#yrg .ctl{padding-bottom:4px}`;
   const busy = () => { const m = Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match; return !!(m && m.live && !m.done); };
 
   function open(S) {
     document.getElementById('yrl')?.close(); if (busy()) return null;
-    if (!document.getElementById('yrl-css')) { const st = document.createElement('style'); st.id = 'yrl-css'; st.textContent = CSS; document.head.appendChild(st); }
+    css();
     const box = document.createElement('dialog'), back = document.activeElement; box.id = 'yrl'; box.setAttribute('aria-label', '순위 변화 그래프');
     let off = () => { }, timer = 0;
     box.addEventListener('close', () => { off(); clearTimeout(timer); box.remove(); if (back && back.isConnected) back.focus({ preventScroll: true }); });
@@ -81,27 +92,26 @@
       wait('리그 전체 기록을 읽고 있어요.');
       // One read, as the recap does. No answer in ten seconds = say why.
       Y.mods.seasondata({ state: Y.state, redraw: go, final: () => false }).read(S, false);
-      timer = setTimeout(() => { if (!shown && box.isConnected) wait(/순위 레이스|레이스를|재생할/.test(m.reason) ? '이 시즌은 다른 팀들의 라운드별 기록이 없어서 그릴 수 없어요. 이번 시즌이라면 몇 경기 뒤에 다시 열어 주세요.' : m.reason); }, 10000);
+      timer = setTimeout(() => { if (!shown && box.isConnected) wait(m.reason); }, 10000);
     } else go();
     box.showModal(); return box;
   }
 
-  function draw(box, m, S) {
-    const T = m.T, us = T.find(t => t.mine || t.team === S.club), P = pick(T, us), look = P.big ? LOOK.epl : LOOK.any, N = m.n, short = t => t.replace(/ (FC|AFC|CF)$/i, '');
-    const row = (t, i) => ({ t, i, now: t.pos, name: short(t.team), at: m.frames.map(f => f.rows.find(r => r.id === t.pos).rank), pts: m.frames.map(f => f.rows.find(r => r.id === t.pos).pts), c: i === 0 ? look.us : look.c[i - 1] || '#8f8799' });
-    const main = P.L.map(row), rest = T.filter(t => !P.L.includes(t)).map(t => row(t, 9)), MO = moments(m, main); let all = false, spot = -1, t = N - 1, on = false, raf = 0, prev = 0, hold = 0, G = null, round = -1, dead = false;
+  // opt (the recap page): { save: a picture of it }. There nothing starts by itself and the rivals stand back.
+  let made = 0;
+  function draw(box, m, S, opt) {
+    const { us, big, look, main, rest } = clubs(m, S), T = m.T, N = m.n, MO = moments(m, main), cid = 'yrlc' + ++made; let all = false, spot = -1, t = N - 1, on = false, raf = 0, prev = 0, hold = 0, G = null, round = -1, dead = false;
     for (const k of ['us', 'hot', 'bg']) box.style.setProperty('--' + k, look[k]); box.style.setProperty('--hd', look.head);
-    box.innerHTML = '<div class="hd"><svg class="fx" viewBox="0 0 210 60" preserveAspectRatio="none" aria-hidden="true">' + look.fx + '</svg><b>' + E(m.division || '리그') + '</b><span>' + (P.big ? '빅6 순위 변화' : '순위 경쟁 ' + main.length + '팀') + '</span><span class="rd"></span><button type="button" data-x aria-label="닫기">×</button></div>' +
-      '<div class="pl"><svg role="img"></svg><div class="cap" aria-live="polite"></div></div><div class="ctl"><button type="button" class="go">재생</button><input type="range" min="1" max="' + N + '" step="1" aria-label="라운드 이동"><button type="button" class="all" aria-pressed="false">나머지 팀도 보기</button></div>' +
+    box.innerHTML = '<div class="hd"><svg class="fx" viewBox="0 0 210 60" preserveAspectRatio="none" aria-hidden="true">' + look.fx.replace(/yrlq/g, cid + 'q') + '</svg><b>' + E(opt ? '순위 변화 그래프' : m.division || '리그') + '</b><span>' + (opt ? E([m.division, m.season].filter(Boolean).join(' ')) : big ? '빅6 순위 변화' : '순위 경쟁 ' + main.length + '팀') + '</span><span class="rd"' + (opt ? ' style="margin-right:10px"' : '') + '></span>' + (opt ? '' : '<button type="button" data-x aria-label="닫기">×</button>') + '</div>' +
+      '<div class="pl"><svg role="img"></svg><div class="cap" aria-live="polite"></div></div><div class="ctl"><button type="button" class="go">재생</button><input type="range" min="1" max="' + N + '" step="1" aria-label="라운드 이동">' + (opt ? '<button type="button" class="sv">그림으로 저장</button></div>' : '<button type="button" class="all" aria-pressed="false">나머지 팀도 보기</button></div>' +
       '<div class="chips" role="group" aria-label="한 팀만 밝게 보기">' + main.map(r => '<button type="button" data-i="' + r.i + '" aria-pressed="false"><i style="background:' + r.c + '"></i>' + E(r.name) + '</button>').join('') + '</div>' +
-      '<p class="nt">우리 팀 경기일 기준이에요. 중간 순위는 승점, 골 차, 득점 순으로 다시 셌어요.</p>';
+      '<p class="nt">우리 팀 경기일 기준이에요. 중간 순위는 승점, 골 차, 득점 순으로 다시 셌어요.</p>');
     const q = s => box.querySelector(s), svg = q('.pl svg'), cap = q('.cap'), rg = q('.ctl input'), btn = q('.go'), rd = q('.rd'), pics = {};
-    if (!rest.length) q('.all').hidden = true;
-    // A crest takes its place once it is there; until then, and without one, the first letter.
-    main.forEach(r => { const src = r.t.logo != null || r.t === us ? Y.logoSrc && Y.logoSrc(r.t.logo, r.t.team) : ''; if (!src) return; const im = new Image(); im.onload = () => { if (dead || !im.naturalWidth) return; pics[r.i] = src; const e = svg.querySelector('[data-h="' + r.i + '"] .bd'); if (e) e.innerHTML = badge(r); }; im.src = src; });
-    const badge = r => { const R = G.R + (r.i ? 0 : 2); return pics[r.i] ? '<circle r="' + R + '" fill="#fff" stroke="' + r.c + '" stroke-width="' + (r.i ? 2.5 : 3.5) + '"/><image href="' + E(pics[r.i]) + '" x="' + -R * .7 + '" y="' + -R * .7 + '" width="' + R * 1.4 + '" height="' + R * 1.4 + '"/>' : '<circle r="' + R + '" fill="' + r.c + '" stroke="#fff" stroke-width="' + (r.i ? 1.5 : 2.5) + '"/><text y="' + R * .38 + '" text-anchor="middle" font-size="' + (R * 1.05).toFixed(1) + '" font-weight="800" fill="' + ink(r.c) + '">' + E(r.name.slice(0, 1)) + '</text>'; };
+    if (!opt && !rest.length) q('.all').hidden = true;
+    crests(main, us, (r, src) => { if (dead) return; pics[r.i] = src; const e = svg.querySelector('[data-h="' + r.i + '"] .bd'); if (e) e.innerHTML = badge(r); });
+    const badge = r => crest(r, G.R + (r.i ? 0 : 2), pics[r.i]);
     function build() {
-      const W = Math.round(svg.parentNode.clientWidth); if (!W) return; const s = W < 620, H = Math.round(clamp(Math.min(W * .47, innerHeight - (s ? 330 : 310)), 300, 720)), l = s ? 34 : 88, longest = Math.max(...main.map(r => r.name.length * (/[가-힣]/.test(r.name) ? 1 : .6))), r = s ? clamp(longest * 12 + 34, 80, 130) : clamp(longest * 16 + 96, 150, 270), top = 30, b = 32;
+      const W = Math.round(svg.parentNode.clientWidth); if (!W) return; const s = W < 620, H = Math.round(opt ? clamp(W * .42, 300, 600) : clamp(Math.min(W * .47, innerHeight - (s ? 330 : 310)), 300, 720)), l = s ? 34 : 88, longest = Math.max(...main.map(r => r.name.length * (/[가-힣]/.test(r.name) ? 1 : .6))), r = s ? clamp(longest * 12 + 34, 80, 130) : clamp(longest * 16 + 96, 150, 270), top = 30, b = 32;
       const L = all ? main.concat(rest) : main, sc = scale(L, T.length, all), X = i => l + 16 + i * (W - l - r - 16) / (N - 1), one = (H - top - b - 14) / sc.total, Yy = v => top + sc.y(v) * one, R = clamp(one * .5, s ? 8 : 9, s ? 12 : 16);
       G = { X, Y: Yy, R, l: X(0), w: X(1) - X(0), W, s };
       let o = ''; const zones = []; T.forEach(t => { const n = ZONE(t.zone || ''), z = zones[zones.length - 1]; if (z && z.n === n) z.b = t.pos; else zones.push({ n, a: t.pos, b: t.pos }); });
@@ -111,13 +121,15 @@
       for (const r of L) { r.y = r.at.map(Yy); r.m = slope(r.y); }
       const line = r => { let d = 'M' + X(0).toFixed(1) + ' ' + r.y[0].toFixed(1), w = X(1) - X(0); for (let i = 1; i < N; i++) d += r.y[i] === r.y[i - 1] ? 'H' + X(i).toFixed(1) : 'C' + (X(i - 1) + w / 3).toFixed(1) + ' ' + (r.y[i - 1] + r.m[i - 1] / 3).toFixed(1) + ' ' + (X(i) - w / 3).toFixed(1) + ' ' + (r.y[i] - r.m[i] / 3).toFixed(1) + ' ' + X(i).toFixed(1) + ' ' + r.y[i].toFixed(1); return d; };
       const dim = r => spot >= 0 && r.i !== spot && r.i, back = r => r.i === spot ? 2 : r.i ? 0 : 1, order = main.slice().reverse().sort((a, b) => back(a) - back(b));
-      o += '<defs><clipPath id="yrlc"><rect x="0" y="0" height="' + H + '" width="0"/></clipPath></defs><g clip-path="url(#yrlc)" fill="none" stroke-linejoin="round" stroke-linecap="round">' + (all ? rest.map(r => '<path d="' + line(r) + '" stroke="' + r.c + '" stroke-width="1.3" opacity=".45"/>').join('') : '') + order.map(r => '<path d="' + line(r) + '" stroke="' + r.c + '" stroke-width="' + (r.i === spot ? 5 : r.i ? 3 : 6) + '" opacity="' + (dim(r) ? .25 : 1) + '"/>').join('') + '</g>' +
+      o += '<defs><clipPath id="' + cid + '"><rect x="0" y="0" height="' + H + '" width="0"/></clipPath></defs><g clip-path="url(#' + cid + ')" fill="none" stroke-linejoin="round" stroke-linecap="round">' + (all ? rest.map(r => '<path d="' + line(r) + '" stroke="' + r.c + '" stroke-width="1.3" opacity=".45"/>').join('') : '') + order.map(r => '<path d="' + line(r) + '" stroke="' + r.c + '" stroke-width="' + (r.i === spot ? 5 : r.i ? (opt ? 2.5 : 3) : 6) + '" opacity="' + (dim(r) ? .25 : opt && r.i ? .5 : 1) + '"/>').join('') + '</g>' +
         order.map(r => '<g data-h="' + r.i + '" class="hdg" opacity="' + (dim(r) ? .4 : 1) + '">' + (r.i ? '' : '<circle class="rg" r="' + (R + 2) + '" fill="none" stroke="' + look.hot + '" stroke-width="3"/>') + '<g class="bd"></g><text x="' + (R + 9) + '" y="5" font-size="' + (s ? 13 : r.i ? 15 : 17) + '" font-weight="' + (r.i ? 650 : 850) + '" fill="' + (r.i ? '#f3f1f6' : look.hot) + '" stroke="' + look.bg + '" stroke-width="4" paint-order="stroke">' + E(r.name) + (s ? '' : ' <tspan font-weight="500" fill="#d9cfe6" font-size="14"></tspan>') + '</text></g>').join('');
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px'; svg.innerHTML = o; G.clip = svg.querySelector('clipPath rect'); G.heads = main.map(r => svg.querySelector('[data-h="' + r.i + '"]')); G.pts = G.heads.map(h => h.querySelector('tspan')); main.forEach(r => { G.heads[r.i].querySelector('.bd').innerHTML = badge(r); }); G.nums = [...svg.querySelectorAll('[data-p]')]; round = -1; put();
     }
     function put() {
       if (!G) return; const x = G.X(t), i = Math.round(t); G.clip.setAttribute('width', x.toFixed(1)); main.forEach(r => G.heads[r.i].setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + at(r.y, r.m, t).toFixed(1) + ')'));
-      let c = null; for (const o of MO) if (o.r <= t + .01) c = o; if (c && cap.textContent !== c.t) cap.textContent = c.t; cap.classList.toggle('win', !!(c && c.win && t >= N - 1));
+      let c = null; for (const o of MO) if (o.r <= t + .01) c = o;
+      // Long after a moment its words no longer fit the picture: say where we stand instead.
+      const F = m.frames[i], w = c && (c.end || i - c.r < 5 || MO.some(o => o.r - i === 1)) ? c.t : i === round ? cap.textContent : (i + 1) + '라운드, ' + (main[0].at[i] === 1 ? '1위를 지키고 있어요' : main[0].at[i] + '위예요. 1위와 ' + (F.rows[0].pts - F.pts ? F.rows[0].pts - F.pts + '점 차' : '승점이 같아요')); if (cap.textContent !== w) cap.textContent = w; cap.classList.toggle('win', !!(c && c.win && t >= N - 1));
       btn.textContent = still.matches ? '한 라운드씩' : on ? '멈추기' : t >= N - 1 ? '재생' : '이어서 재생'; if (i === round) return; round = i;
       main.forEach(r => { if (G.pts[r.i]) G.pts[r.i].textContent = r.pts[i] + '점'; }); G.nums.forEach(e => { const o = +e.dataset.p === main[0].at[i]; e.setAttribute('fill', o ? look.hot : '#cdbfe0'); e.setAttribute('font-weight', o ? 850 : 500); }); rd.textContent = (i + 1) + '라운드'; rg.value = i + 1; rg.setAttribute('aria-valuetext', (i + 1) + '라운드');
       if (!on) svg.setAttribute('aria-label', (i + 1) + '라운드 순위. ' + main.slice().sort((a, b) => a.at[i] - b.at[i]).map(r => r.name + ' ' + r.at[i] + '위').join(', '));
@@ -126,19 +138,23 @@
     const ring = () => { const e = svg.querySelector('.rg'); if (e && e.animate && !still.matches) e.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 950, easing: 'ease-out' }); };
     const stop = () => { on = false; cancelAnimationFrame(raf); round = -1; if (!dead) put(); }, set = v => { on = false; cancelAnimationFrame(raf); round = -1; t = clamp(v, 0, N - 1); put(); };
     function step(n) {
-      if (!on || dead) return; if (document.hidden) return stop(); if (busy()) return box.close();
+      if (!on || dead) return; if (document.hidden || opt && !box.getClientRects().length) return stop(); if (busy()) return opt ? stop() : box.close();
       const dt = Math.min(60, n - prev); prev = n;
       if (n >= hold) { const o = t; t = Math.min(N - 1, t + dt / 1000 * N / 15); const h = MO.find(x => x.r > o && x.r <= t && !x.end); if (h) { t = h.r; hold = n + 1300; ring(); } put(); }
       if (t >= N - 1) { stop(); return ring(); } raf = requestAnimationFrame(step);
     }
-    function play() { if (still.matches) return set(t >= N - 1 ? 0 : Math.floor(t) + 1); if (t >= N - 1) t = 0; on = true; round = -1; prev = performance.now(); hold = prev + 600; put(); raf = requestAnimationFrame(step); }
+    function play() { if (still.matches) return set(t >= N - 1 ? 0 : Math.floor(t) + 1); if (t >= N - 1) t = 0; on = true; if (opt) opt.alone(); round = -1; prev = performance.now(); hold = prev + 600; put(); raf = requestAnimationFrame(step); }
     btn.onclick = () => on ? stop() : play(); rg.oninput = () => set(rg.value - 1);
     svg.onpointermove = e => { if (on || !G || e.pointerType === 'touch') return; const b = svg.getBoundingClientRect(), v = Math.round((e.clientX - b.left - G.l) / G.w); if (v >= 0 && v < N && v !== t) set(v); }; svg.onpointerleave = () => { if (!on && t !== N - 1 && document.activeElement !== rg) set(N - 1); };
-    q('.chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; spot = spot === +b.dataset.i ? -1 : +b.dataset.i; box.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.i === spot))); build(); };
-    q('.all').onclick = e => { all = !all; e.currentTarget.setAttribute('aria-pressed', String(all)); build(); };
+    if (opt) q('.sv').onclick = e => { stop(); opt.save(box, e.currentTarget, rd.textContent); };
+    else {
+      q('.chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; spot = spot === +b.dataset.i ? -1 : +b.dataset.i; box.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.i === spot))); build(); };
+      q('.all').onclick = e => { all = !all; e.currentTarget.setAttribute('aria-pressed', String(all)); build(); };
+    }
     let w = 0; const see = new ResizeObserver(() => { const k = svg.parentNode.clientWidth * 10000 + innerHeight; if (k !== w) { w = k; build(); } }); see.observe(svg.parentNode); const size = () => { w = 0; build(); }; window.addEventListener('resize', size);
-    build(); if (!still.matches) play(); setTimeout(() => btn.isConnected && btn.focus({ preventScroll: true }), 0);
+    build(); if (opt) return { stop, off() { dead = true; on = false; cancelAnimationFrame(raf); see.disconnect(); window.removeEventListener('resize', size); } };
+    if (!still.matches) play(); setTimeout(() => btn.isConnected && btn.focus({ preventScroll: true }), 0);
     return () => { dead = true; on = false; cancelAnimationFrame(raf); see.disconnect(); window.removeEventListener('resize', size); };
   }
-  Y.mods.rankline = { open, _t: { pick, moments, scale, at, slope } };
+  Y.mods.rankline = { open, draw, css, CSS, clubs, crests, crest, slope, at, busy, zone: ZONE, _t: { pick, moments, scale, at, slope } };
 })();
