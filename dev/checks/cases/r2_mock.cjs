@@ -80,7 +80,8 @@ async function oneCase(live, test, options) {
       if (ending) return browser?.close();
       async function context(cfg={}) {
         const ctx=await browser.newContext({locale:'ko-KR',...cfg,serviceWorkers:'block'});
-        await ctx.route('**/*',r=>new URL(r.request().url()).origin===url?r.continue():r.abort());
+        await ctx.route('**/*',r=>(new URL(r.request().url()).origin===url?r.continue():r.abort())
+          .catch(e=>{ if (!/already handled|has been closed/.test(e.message)) throw e; }));   // a page closing under load
         return ctx;
       }
       stage='test';
