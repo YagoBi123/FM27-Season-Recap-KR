@@ -141,11 +141,12 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   }
   // tf-net-v1 (PC 12-07: 결산 −82.41억 vs 장부 '순지출 +89.64억'): the big number is THIS season's 이적 수지 from the same calculator as 결산 · 이적 목록
   // (H.tfNet on d.market.netRaw, + = 번 돈이 더 많음); the ledger's own whole-career sum sits under it with its label, so two numbers never look like one.
-  function kpiNet(d, net, ga) {
+  function kpiNet(d, net, ga, hid) {
     var m = d.market || {}, T = H.tfNet || function (d0, r) { return { v: (r < 0 ? '+' : r > 0 ? '−' : '') + M(d0, Math.abs(r)), sub: r < 0 ? '번 돈이 더 많음' : '쓴 돈이 더 많음' }; };
     var se = m.netRaw != null ? T(d, +m.netRaw) : null;
     var cr = net == null ? {v:'합계 미확인',sub:'환산할 수 없는 금액이 있어요'} : T(d, net);
-    return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se ? ' · 커리어 ' + esc(cr.v) : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
+    if (hid && net != null) cr.sub += ' · 금액 모르는 ' + hid + '건 빼고';
+    return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se ? ' · 커리어 ' + esc(cr.v) + (hid && net != null ? ' (금액 모르는 ' + hid + '건 빼고)' : '') : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
   }
   // dbuy-v1 ④ (jacob 12-11 데이터 영입 "사고팔기 성적"): under the strip, one row about money: the best buy for what he cost, the dearest
   //   miss, and what the sales made over what we had paid (a sale whose buy we know: an earlier 영입 row or FM's past deal; free = 0)
@@ -171,7 +172,9 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     var IN = R.filter(function (r) { return r.t === 'in'; }), J = IN.filter(function (r) { return r.gr !== 'W'; }), hit = J.filter(function (r) { return /S|A|B/.test(r.gr); }).length;
     var spent = IN.reduce(function (t, r) { return t + (r.amt || 0); }, 0), got = R.filter(function (r) { return r.t === 'out'; }).reduce(function (t, r) { return t + (r.amt || 0); }, 0), net = spent - got;
     // A missing rate for a display-only fee is not evidence of a free transfer.
-    if (R.some(r=>(r.t==='in'||r.t==='out')&&!r.loan&&!r.free&&!(r.amt>0))) net=null;
+    // The sum keeps the known ones and says how many are left out; none known = no sum.
+    var hid = R.filter(r=>(r.t==='in'||r.t==='out')&&!r.loan&&!r.free&&!(r.amt>0)).length;
+    if (hid && !R.some(r=>(r.t==='in'||r.t==='out')&&r.amt>0)) net=null;
     var ga = IN.reduce(function (t, r) { return t + (r.now.g || 0) + (r.now.x || 0); }, 0);
     var by = {}; IN.forEach(function (r) { if (!r.sea) return; var s = by[r.sea] = by[r.sea] || { n: 0, ok: 0, p: 0, j: 0 }; s.n++; if (r.gr !== 'W') { s.j++; s.p += r.pts || 0; if (/S|A|B/.test(r.gr)) s.ok++; } });
     var ss = Object.keys(by).sort(function (a, b) { return H.seasonSortKey(b) - H.seasonSortKey(a); }).slice(0, 5);
@@ -179,7 +182,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     // lg-lay4-v1 (jacob 12-23 '화면정리는 다하고'): one line on top (수지 · 적중 · 시즌 · 성적표 button). 버릇 and 사고팔기 rows come only when they say something.
     var wait = IN.length - J.length;
     return '<div class="card lgx-strip"><div class="lgx-top">'
-      + kpiNet(d, net, ga)   // lg-tidy-v1 (jacob 12-10 '이적 장부 창도 더 다듬자'): 이적 수지 first
+      + kpiNet(d, net, ga, hid)   // lg-tidy-v1 (jacob 12-10 '이적 장부 창도 더 다듬자'): 이적 수지 first
       + '<div class="lgx-kpi" title="B 이상으로 끝난 결정"><small>판단 적중</small><b>' + (J.length ? hit + ' / ' + J.length : '–') + '</b>' + (wait ? '<u>평가 대기 ' + wait + '명</u>' : '') + '</div>'
       + '<div class="lgx-kpi" title="시즌별 단장 성적 · 누르면 그 시즌만"><small>시즌</small><div class="lgx-sea">' + (ss.length ? ss.map(function (s) { var o = by[s], g = o.j ? letter(o.p / o.j) : 'W', cur = s === d.season;
         return '<button type="button" data-lgxf="sea:' + esc(s) + '" class="' + (UI.f === 'sea:' + s ? 'on' : '') + '">' + esc(shortSea(s)) + (cur ? ' 진행' : '') + (o.j ? ' · ' + o.ok + '/' + o.j + ' <span class="lgx-g ' + g + '">' + g + '</span>' : ' · 평가 전') + '</button>'; }).join('') : '<small>영입이 생기면 시즌마다 매겨요</small>') + '</div></div>'
