@@ -108,6 +108,7 @@
       if (X.leads) leaders(d, m, X, q, us, them);
     }
     if (!ht && !ft && min >= 8 && min < 40 && !q.road && S.on.run && !X.league(d, m)) run(d, m, X, q);
+    if (ht && !q.climb && S.on.climb && X.flow && X.league(d, m)) { q.climb = 1; climb(d, m, X, q); }
     if (ft && !q.race && S.on.race && X.league(d, m)) { q.race = 1; season(d, m, X, q, us, them); }
   }
 
@@ -272,6 +273,24 @@
     dressed(d, X, q, { title: r.title, sub: r.n + '경기까지', rows: r.rows, wait: 90 }, { u: X.crest(d, d.club) }).then(function (b) { show('race', q.id, b, d, m, X, '', talk); });
   }
 
+  // rank-line-v1 (jacob 12-31, card "A + B 둘 다"): the places after our last eight league matches, once at half-time: ours and the clubs right beside us in the table before today's match.
+  function near8(T, F) {
+    var me = T.filter(function (r) { return r.mine; })[0], n = F && F.n; if (!me || !F.all || n < 6 || T.length < 6) return null;
+    var k = Math.min(8, n), a = Math.max(0, Math.min(T.indexOf(me) - 1, T.length - 4)), was = F.all[me.pos][n - k], now = me.pos, all = F.all[me.pos].slice(n - k), rows = T.slice(a, a + 4).map(function (r) { return { a: String(r.pos), team: r.team, logo: r.logo, c: F.all[r.pos].slice(n - k).join(','), on: r.mine ? 1 : 0 }; });
+    if (rows.every(function (r) { return r.c.split(',').every(function (p, i, L) { return p === L[0]; }); })) return null;   // four flat lines tell nothing
+    var top = Math.min.apply(null, all), low = Math.max.apply(null, all);
+    return { n: n, k: k, rows: rows, title: was > now ? k + '라운드 만에 ' + was + '위에서 ' + now + '위로' : was < now ? k + '라운드 사이 ' + was + '위에서 ' + now + '위로 내려왔어요' : top === low ? k + '라운드째 ' + now + '위예요' : '최고 ' + top + '위, 최저 ' + low + '위, 지금 ' + now + '위' };
+  }
+  function climb(d, m, X, q) {
+    var T = (d.table || []).filter(function (r) { return r && r.pos > 0; }).sort(function (a, b) { return a.pos - b.pos; });
+    X.flow(d, T).then(function (F) {
+      var r = near8(T, F), src = {}; if (!r || G !== q) return;
+      r.rows.forEach(function (o, i) { src[o.on ? 'u' : i] = o.on ? X.crest(d, d.club) : X.badge(o.logo, o.team); });
+      var body = { title: r.title, sub: '최근 ' + r.k + '라운드', rows: r.rows.map(function (o) { return { a: o.a, b: cut(X.clean(o.team), /[가-힣]/.test(X.clean(o.team)) ? 9 : 13), c: o.c, on: o.on }; }), wait: 240 };
+      dressed(d, X, q, body, src, 96).then(function (b) { if (G === q) show('climb', q.id, b, d, m, X, ''); });
+    }).catch(function () { });
+  }
+
   // Today's duel: two men when both have figures of this season, else the two clubs of the table.
   function duel(d, m, X, q) {
     var ours = ((q.mine ? m.hMen : m.aMen) || []).filter(Boolean), theirs = ((q.mine ? m.aMen : m.hMen) || []).filter(Boolean);
@@ -413,5 +432,5 @@
       S.n = j.n || 0; return j;
     });
   }
-  Y.mods.bcast = { tick: tick, _t: { sway: sway, flip: flip, range: range, point: point, inks: inks, race: race, compare: compare, clubs: clubs, josa: josa }, _s: S, _g: function () { return G; } };
+  Y.mods.bcast = { tick: tick, _t: { sway: sway, flip: flip, range: range, point: point, inks: inks, race: race, compare: compare, near8: near8, clubs: clubs, josa: josa }, _s: S, _g: function () { return G; } };
 })();

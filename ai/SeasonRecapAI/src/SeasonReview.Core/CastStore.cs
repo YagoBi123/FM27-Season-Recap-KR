@@ -15,17 +15,19 @@ namespace SeasonReview
         private const string PictureKeys = "polu" + CastList.Keys;   // two faces, the league, our crest, the crest of each row
 
         /// <summary>All graphics, in the order of the settings. "board" is the goal on the scoreboard: a look to choose instead of the big GOAL, so it is off at first.</summary>
-        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,lead,run,race,duel,point,tag,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal const string Kinds = "long,dir,ring,path,film,xi,board,flow,tower,lead,run,race,climb,duel,point,tag,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
         /// <summary>What came later than the switches: whoever has saved a list before (no "v2" in it) gets the new ones on as well, once; all switched off stays off.</summary>
-        internal const string Later = "lead,run,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal const string Later = "lead,run,climb,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
         internal static string Full(string list)
         {
-            if (string.IsNullOrEmpty(list)) list = First; var has = new List<string>(list.Split(',')); if (has.Contains("none") || has.Contains("v3")) return list;
-            if (has.Contains("v2")) { if (has.Contains("film")) foreach (string late in new[] { "lead", "run" }) if (!has.Contains(late)) has.Add(late); has.Add("v3"); return string.Join(",", has); }   // cast-lead-v1: who has the film after a goal gets the ranking after it as well, and the way through a cup (cast-run-v1); 적게 stays as short as it is
-            foreach (string kind in Later.Split(',')) if (!has.Contains(kind)) has.Add(kind); has.Add("v2"); has.Add("v3"); return string.Join(",", has);
+            if (string.IsNullOrEmpty(list)) list = First; var has = new List<string>(list.Split(',')); if (has.Contains("none") || has.Contains("v4")) return list;
+            if (has.Contains("v2") && has.Contains("race") && !has.Contains("climb")) has.Add("climb");   // rank-line-v1: who has the points beside last year's gets the lines of the places as well
+            if (has.Contains("v3")) { has.Add("v4"); return string.Join(",", has); }
+            if (has.Contains("v2")) { if (has.Contains("film")) foreach (string late in new[] { "lead", "run" }) if (!has.Contains(late)) has.Add(late); has.Add("v3"); has.Add("v4"); return string.Join(",", has); }   // cast-lead-v1: who has the film after a goal gets the ranking after it as well, and the way through a cup (cast-run-v1); 적게 stays as short as it is
+            foreach (string kind in Later.Split(',')) if (!has.Contains(kind)) has.Add(kind); has.Add("v2"); has.Add("v3"); has.Add("v4"); return string.Join(",", has);
         }
         internal static string On() => Full(InFmCfg.GetStr("ui", "cast", First));
-        internal const string First = "long,dir,path,film,xi,tower,lead,run,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
+        internal const string First = "long,dir,path,film,xi,tower,lead,run,race,climb,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen";
 
         internal sealed class Row { internal string A = "", B = "", C = ""; internal double V, W, X = double.NaN; internal int On, Ink = -1; }
 
@@ -105,7 +107,7 @@ namespace SeasonReview
         internal static void Told(string kind, params string[] words) { lock (Gate) { _told++; _kind = kind; _words = words; } }
 
         /// <summary>The answer to every post: taken or not, the graphics that are switched on, and the one shown last.</summary>
-        internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = On().Replace(",v2", "").Replace(",v3", ""), n = _told, kind = _kind, w = _words }); }
+        internal static string Status(bool ok) { lock (Gate) return JsonSerializer.Serialize(new { ok, on = On().Replace(",v2", "").Replace(",v3", "").Replace(",v4", ""), n = _told, kind = _kind, w = _words }); }
         internal static bool IsOn(string kind) => Array.IndexOf(On().Split(','), kind) >= 0;
 
         /// <summary>Another match: what waits for an older one goes. What the page sent for this one stays, also when it came before FM's pitch was looked at.</summary>
@@ -173,7 +175,7 @@ namespace SeasonReview
             if (e.ValueKind != JsonValueKind.Object) return null;
             var s = new Show { Key = Text(e, "key", 160), Kind = Text(e, "kind", 8), Title = Text(e, "title", 60), Sub = Text(e, "sub", 80), Note = Text(e, "note", 80), Tag = Text(e, "tag", 40), League = Text(e, "lg", 8),
                 Us = Colour(e, "us"), Them = Colour(e, "them") };
-            if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point" or "lead" or "run")) return null;
+            if (s.Key.Length == 0 || s.Kind is not ("flow" or "tower" or "race" or "duel" or "point" or "lead" or "run" or "climb")) return null;
             s.Goal = Number(e, "goal", 0) == 1; s.At = (int)Math.Clamp(Number(e, "at", -1), -1, 1000); s.Mark = Number(e, "mark", double.NaN); s.Man = Number(e, "man", 0) is >= 1 and <= uint.MaxValue and var man ? (uint)man : 0;
             s.Until = Environment.TickCount64 + (long)(Math.Clamp(Number(e, "wait", 25), 1, 600) * 1000);
             if (e.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
@@ -182,8 +184,8 @@ namespace SeasonReview
                     if (s.Rows.Count >= MaxRows || r.ValueKind != JsonValueKind.Object) break;
                     s.Rows.Add(new Row { A = Text(r, "a", 24), B = Text(r, "b", 24), C = Text(r, "c", 24), V = Number(r, "v", 0), W = Number(r, "w", 0), X = Number(r, "x", double.NaN), On = (int)Math.Clamp(Number(r, "on", 0), 0, 255), Ink = Colour(r, "ink") });
                 }
-            int least = s.Kind switch { "flow" => 6, "tower" or "lead" => 3, "race" => 2, "duel" => 3, "run" => 2, _ => 0 };
-            if (s.Rows.Count < least || s.Kind == "point" && s.Title.Length == 0) return null;
+            int least = s.Kind switch { "flow" => 6, "tower" or "lead" => 3, "race" => 2, "duel" => 3, "run" or "climb" => 2, _ => 0 };
+            if (s.Rows.Count < least || s.Kind == "point" && s.Title.Length == 0 || s.Kind == "climb" && !CastClimb.Whole(s)) return null;
             if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object)
                 foreach (var one in img.EnumerateObject())
                     if (s.Pictures.Count < MaxPictures && one.Name.Length == 1 && PictureKeys.Contains(one.Name[0]) && one.Value.ValueKind == JsonValueKind.String && one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) s.Pictures[one.Name] = bytes;

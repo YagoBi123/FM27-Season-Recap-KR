@@ -224,7 +224,7 @@ namespace SeasonReview
             {
                 "cap" => "비서", "scorer" => "9", "goal" => "GOAL", "info" => "57:43", "pp" => "7.8",
                 "subcard" => "교체", "pktrack" => "3 : 2", "chat" => "LIVE", "mocup" => "우승", "combo" => "14",
-                "chase" => "1.8m", "pen" => "PK", "board" => "1.26", "duel" => "VS", "race" => "1위",
+                "chase" => "1.8m", "pen" => "PK", "board" => "1.26", "duel" => "VS", "race" => "1위", "climb" => "7→4",
                 _ => name.Substring(0, Math.Min(name.Length, 3)).Trim()
             };
             bool talk = kind is "cap" or "chat" or "subcard" or "barlow" or "scorer" or "barmid";

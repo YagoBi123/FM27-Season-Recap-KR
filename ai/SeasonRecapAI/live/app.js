@@ -3367,6 +3367,12 @@
       c.classList.add('hfold'); h.appendChild(b); set();
     });
   }
+  // rank-line-v1: the big graph of the places (live/mod-rankline.js), read only when somebody opens it and never during a match
+  function rankLineOk(d) { var me = (d.table || []).filter(r => r && r.mine)[0]; return !isHelper && !isOverlay && !isMini && !matchOnNow() && !d._tableOld && !!me && me.played > 2 && d.table.length > 3; }
+  function rankLine(S) {
+    if (matchOnNow()) return;
+    ['seasondata', 'race', 'rankline'].reduceRight(function (go, name) { return function () { loadMod(name, go); }; }, function () { if (!matchOnNow()) window.YG.mods.rankline.open(S); })();
+  }
   function tableCard(d) {
     var rows = (d.table || []).length ? d.table : (d._tableShow || []);
     if(preLeague(d))return '<div class="card">'+leagueHead(d)+'</div>';
@@ -3395,7 +3401,7 @@
     var legend = Object.keys(zones).map(function (z) { return '<span><i class="dot z-' + z + '"></i>' + zoneLabel(z) + '</span>'; }).join('');
     return '<div class="card ltable fmt' + (XG && state.tblXg ? ' xgon' : '') + '">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>구단</th>'
       + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r gfa">득</th><th class="r gfa">실</th><th class="r">득실</th><th class="r">승점</th>' + (XG ? '<th class="r xgc" title="FM xG 표 · 기대 득점">xG</th><th class="r xgc" title="실제 득점 − 기대 득점 · +면 기대보다 많이 넣음">±xG</th>' + (xgA ? '<th class="r xgc" title="상대에게 내준 기대 득점 (xGA)">xGA</th>' : '') : '') + '<th class="formcol" title="' + (d.formAllComps ? '전체 대회' : '리그 경기만') + ' · 위 = 승, 가운데 = 무, 아래 = 패 · 오른쪽이 가장 최근 경기">최근 전적</th></tr></thead><tbody>'
-      + body + '</tbody></table></div><div data-nwbox data-twbox hidden></div>' + '<div class="zlegend">' + legend + '</div>' + (XG ? ltXgFoot(d, XG, rows) : '')
+      + body + '</tbody></table></div><div data-nwbox data-twbox hidden></div>' + '<div class="zlegend">' + legend + (rankLineOk(d) ? '<button type="button" class="ghost" data-rankline style="margin-left:auto">순위 변화 그래프</button>' : '') + '</div>' + (XG ? ltXgFoot(d, XG, rows) : '')
       + '</div>';
   }
   // num-why-v4 (director plan 4): our own row of the league table. 승 · 무 · 패 · 득 · 실 above zero open the league matches they are made of (mod-numwhy.js, read on the first press).
@@ -5708,6 +5714,13 @@
       up: function (q) { var c = zoneCuts((q.table || []).map(r => r.zone || '')); return c.up ? c.up.to + 1 : 0; },
       upper: function (q) { return !/프리미어|premier league|라리가|la ?liga$|^분데스리가|^bundesliga|세리에 ?a|serie a|리그 ?앙|ligue 1|k ?리그 ?1/i.test(String(q.division || '')); },
       rank: function () { try { return /(^|\s)one-rank(\s|$)/.test(localStorage.getItem('yagobi.moments') || ''); } catch (e) { return false; } },   // the coin shop's own scene tells the same
+      // rank-line-v1: every club's place after each of our league matches, read once a match; the same sums as 순위 레이스
+      flow: function (q, T) {
+        return new Promise(function (ok, no) { loadMod('seasondata', ok, no); }).then(function () { return api('/api/lab/teams?c=' + encodeURIComponent(q.careerRaw || q.career)); }).then(function (x) {
+          var me = T.filter(r => r.mine)[0]; if (!me || !x || x.div !== q.division || x.season !== q.season || !Array.isArray(x.teams)) return null;
+          return window.YG.mods.seasondata({ state: state, final: () => false }).flow(q, me, T, { teams: x.teams });
+        });
+      },
       history: function (q) { return window.YG.coHist && window.YG.coHist.history ? window.YG.coHist.history(q, recordMatches(q)) : null; },
       ink: function (q, g, side) { var c = String(sbxCol(X.logo(q, g, side)) || '').match(/\d+/g); return c && c.length === 3 ? '#' + c.map(n => (+n + 256).toString(16).slice(1)).join('') : ''; },   // the crest's own colour, once it is read
       logo: function (q, g, side) { return g[side] === q.club && q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : g[side + 'Logo'] != null ? logoSrc(g[side + 'Logo'], g[side]) : ''; },
@@ -32567,6 +32580,7 @@
   window.YG.matchVerdict = caBuild;   // office-play-v1: 감독실's page after a match shows the same 비서 평가
   window.YG.ccSync = ccSync; window.YG.ccDraw = ccRender; window.YG.ccAsk = ccAsk;   // look-v1, shot-v1
   window.YG.sbxKind = sbxKind;   // bc-board-v1: the 6 broadcast board colours its competition tab by the same kinds as the old board
+  window.YG.rankLine = rankLine; document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-rankline]') && state.data) rankLine(state.data); });
   window.YG.logoSrc = logoSrc;   // crest-src-v1: big boards use the same crest source as the rest of the app (own club → /img/crest)
   window.YG.pkX = function (d, g, out) { return pkX(d, g, out, true); };   // pre-check-v1
   window.YG.labOn = labOn; window.YG.win = WINAPI; window.YG.winSwOn = winSwOn; window.YG.winSwHide = WINSW_HIDE; window.YG.wnGo = wnGo; // 📋 패치 노트 (mod-notes.js)

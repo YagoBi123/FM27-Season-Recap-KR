@@ -101,10 +101,10 @@ namespace SeasonReview
             "flow" => "흐름 뒤집힘", "tower" => "실시간 순위", "run" => "컵에서 여기까지 온 길", "point" => "우승·승격 포인트",
             "over" => "상대를 넘긴 패스", "more" => "수적 우위", "count" => "역습 시계", "turn" => "상대가 바꿨다",
             "after" => "전술 바꾼 뒤", "offside" => "오프사이드 선", "cross" => "크로스가 떨어진 자리",
-            "pen" => "페널티킥 차기 직전", "duel" => "맞대결", "race" => "순위 경쟁", _ => kind
+            "pen" => "페널티킥 차기 직전", "duel" => "맞대결", "race" => "순위 경쟁", "climb" => "최근 순위 그래프", _ => kind
         };
 
-        // Tray construction visits all 45 kinds. Expand an older list only once per change.
+        // Tray construction visits all 46 kinds. Expand an older list only once per change.
         private static string _cast, _full;
         private static string Active()
         {
@@ -128,11 +128,11 @@ namespace SeasonReview
         private static List<string> CastListOf(string text)
         {
             var list = new List<string>(CastStore.Full(text).Split(',', StringSplitOptions.RemoveEmptyEntries));
-            list.RemoveAll(k => k is "none" or "v2" or "v3");
+            list.RemoveAll(k => k is "none" or "v2" or "v3" or "v4");
             return list;
         }
         // Keep both version markers even when enabling the first kind from 'none'.
-        private static string CastText(List<string> list) => list.Count == 0 ? "none" : string.Join(",", list) + ",v2,v3";
+        private static string CastText(List<string> list) => list.Count == 0 ? "none" : string.Join(",", list) + ",v2,v3,v4";
         internal static Action SetHow(string kind, int mode)
         {
             if (Array.IndexOf(Kinds, kind) < 0 || mode is < 0 or > 2 || mode == How(kind)) return null;
