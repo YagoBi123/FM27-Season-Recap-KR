@@ -377,6 +377,11 @@ body.v6 .match642 .md-mark i{font-style:normal;margin-right:.2em}
 body.v6 .match642 .md-mark em{font-style:normal;color:var(--md-muted);font-weight:400;margin-left:.3em}
 body.v6 .match642 .md-mark.k-sub{font-weight:400;opacity:.8}
 body.v6 .match642 .md-evaxis{display:flex;justify-content:space-between;margin:0 1.1em;font-size:.8em}
+body.v6 .match642 .md-eleven>.md-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.4em .9em;align-items:center}
+body.v6 .match642 .md-now{display:flex;align-items:center;gap:.6em;min-width:0;padding:.3em 0}
+body.v6 .match642 .md-now>span{min-width:0;display:grid}
+body.v6 .match642 .md-now :is(b,.md-note){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.v6 .match642 .md-now0 .md-note{color:var(--md-mint)}
 body.v6 .match642 .md-duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--gap);align-items:start}
 body.v6 .match642 .md-duo.md-solo,body.v6 .match642 .md-duo:has(.md-shots[hidden]):has(.s642:empty),body.v6 .match642 .md-duo:has(.md-shots[hidden]):has(.s642-no-map.s642-no-goals){grid-template-columns:minmax(0,1fr)}
 body.v6 .match642 .md-duo>.md-squad{align-self:stretch}
@@ -615,11 +620,11 @@ html[data-theme="light"] body.v6 .match642 .md-person{--md-muted:#575348;--md-mi
 html[data-theme=light] #view-matches .ys-d.m>.ys-res.W{color:#fff}
 
 /* Use deeper text on the tinted tags, not on the dark competition header. */
-html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 :is(.md-game,.md-meta,td) .md-tag.md-blue,
-html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 td .md-chip.md-mid{color:color-mix(in srgb,var(--md-blue) 40%,#18213b)}
-html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 :is(.md-game,.md-meta,td) .md-tag.md-mint,
-html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 td .md-chip:is(.md-good,.md-top){color:#104b35}
-html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 td .md-chip.md-low{color:#891b2c}
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 .md-game .md-tag.md-blue,html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white],[data-uiskin=claude-classic]) body.v6 #main .match642 :is(.md-meta,td) .md-tag.md-blue,
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white],[data-uiskin=claude-classic]) body.v6 #main .match642 td .md-chip.md-mid{color:color-mix(in srgb,var(--md-blue) 40%,#18213b)}
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 .md-game .md-tag.md-mint,html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white],[data-uiskin=claude-classic]) body.v6 #main .match642 :is(.md-meta,td) .md-tag.md-mint,
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white],[data-uiskin=claude-classic]) body.v6 #main .match642 td .md-chip:is(.md-good,.md-top){color:#104b35}
+html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white],[data-uiskin=claude-classic]) body.v6 #main .match642 td .md-chip.md-low{color:#891b2c}
 
 html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 .md-game .md-tag.md-gold{color:color-mix(in srgb,var(--md-gold) 55%,#341b10)}
 html[data-theme=light]:not([data-uiskin=gpt-scarf],[data-uiskin=pixel-town],[data-uiskin=claude-white]) body.v6 #main .match642 .md-game b.md-mint{color:#104c37}
@@ -631,3 +636,6 @@ body.v6 .match642 .md-evstrip .md-evline{margin-inline:3em}
 body.v6 .match642 .md-evstrip .md-evaxis{margin-inline:2.25em}
 body.v6 .match642 .md-evline .md-mark{width:max-content;max-width:8em;box-sizing:border-box;padding-right:2.15em;overflow:hidden;text-overflow:ellipsis}
 body.v6 .match642 .md-evline .md-mark > em{position:absolute;top:0;right:0;margin-left:0}
+/* md-light-v1: the ink theme keeps dark cards in light mode. Only the match buttons are pale there. */
+html[data-uiskin=claude-classic][data-theme=light] body.v6 .match642 .md-game{--md-muted:#575348;--md-mint:#0b6b4f;--md-gold:#7a5200;--md-red:#b0252b;--md-blue:#1f5c9e}
+html[data-uiskin=claude-classic][data-theme=light] body.v6 #main .match642 .md-men th{color:var(--md-muted)}
