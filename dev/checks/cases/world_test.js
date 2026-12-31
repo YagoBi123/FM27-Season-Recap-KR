@@ -112,13 +112,30 @@ function players(n, clubId) {
   const rcb = await pg.evaluate(() => { const t = { mine: false, raw: { valueMin: '매각 불가' } }, u = { mine: false, raw: { injDays: 40 } }, ok = { mine: false, raw: {} }; return { f: typeof YG.scBlocked === 'function' && typeof YG.scNoSale === 'function', a: YG.scBlocked(t), b: YG.scBlocked(u), c: !YG.scBlocked(ok), n: YG.scNoSale(t) }; });
   const rcSrc = fs.readFileSync(path.join(LIVE, 'mod-recruit.js'), 'utf8');
   ok('recruit blocked last', rcb.f && rcb.a && rcb.b && rcb.c && rcb.n && /blkLast\(SQ\.run\(d, M2, q\)\)/.test(rcSrc) && /filter\(function \(r\) \{ return !blk\(r\.pl\); \}\)\.slice\(0, 2\)/.test(rcSrc), JSON.stringify(rcb));
+  async function expandRows(page){
+    await page.evaluate(()=>{
+      const rows=()=>[...document.querySelectorAll('#view-scout .sm-table [data-sm-row]')].map(x=>x.dataset.smRow);
+      for(let i=0;i<5;i++){
+        const more=document.querySelector('#view-scout .sm-table [data-sm-expand]:not([disabled])');
+        if(!more)return;
+        const old=rows();more.click();
+        const next=rows();
+        if(next.length<=old.length||next.length>Math.min(60,old.length+12)||old.some((k,j)=>k!==next[j]))
+          throw Error('목록을 펼칠 때 앞선 후보나 순서가 바뀌었어요.');
+      }
+      throw Error('한 지도에서 60명을 넘게 펼치고 있어요.');
+    });
+  }
   // The same provisional recommendation must appear in the file, map and table.
+  // The reach axis, unlike price, includes players with unknown valuations.
   const target=await pg.evaluate(()=>{
     const d=YG.data(), M=YG.scModel(d);
     return YG.mods.freeag.model(d,M,YG.scSlots(d)).rows.find(r=>r.pl.src.world&&!r.pl.attrs)?.pl.key;
   });
   await pg.evaluate(k=>YG.mods.scmap.open(YG.data(),k),target);
   await pg.locator('#view-scout .sm-file[data-sm-key="'+target+'"]').waitFor();
+  await pg.locator('#view-scout .sm-axes [data-sm-axis=base]').click();
+  await expandRows(pg);
   const wg=await pg.evaluate(()=>{
     const d=YG.data(), M=YG.scModel(d), root=document.querySelector('#view-scout [data-sm-list=rec]');
     const results=YG.mods.freeag.model(d,M,YG.scSlots(d)).rows;
@@ -147,6 +164,8 @@ function players(n, clubId) {
   // Two-digit ranks and visible map labels stay single-line at every width.
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
     await pg.evaluate(()=>{YG.state.scTab='rank';YG.state.scPurpose='now';YG.renderScout(YG.data());});
+    await pg.locator('#view-scout .sm-axes [data-sm-axis=base]').click();
+    await expandRows(pg);
     await pg.locator('#view-scout .sm-map .sm-name').first().waitFor();
     await pg.evaluate(()=>document.fonts.ready);
     const wr=await pg.evaluate(()=>{
@@ -157,8 +176,20 @@ function players(n, clubId) {
     ok('wrap ' + WD, wr.visible && wr.big > 0 && !wr.noWrap && wr.names > 0 && !wr.nmWrap, JSON.stringify(wr)); }
   const strip = await pg.evaluate(() => { YG.state.scTab = 'world'; YG.renderScout(YG.state.data); return (document.querySelector('#view-scout .wd-strip') || {}).textContent || ''; });
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
-  const chip = await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sm-table [data-sm-row] th small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });
-  ok('league chip', chip > 0, chip + ' rows show the league');
+  await pg.evaluate(()=>{YG.state.scTab='rank';YG.renderScout(YG.data());});
+  await expandRows(pg);
+  const chip=await pg.evaluate(()=>{
+    const by=new Map(YG.scModel(YG.data()).list.map(x=>[x.key,x]));
+    for(const row of document.querySelectorAll('#view-scout .sm-table [data-sm-row]')){
+      const k=row.dataset.smRow,p=by.get(k),lg=p?.lg||p?.raw.division;
+      if(!p?.src.world||!/리그 원|챔피언십|프리미어 리그|리그 투/.test(lg))continue;
+      row.querySelector('[data-sm-pick]').click();
+      const file=document.querySelector('#view-scout .sm-file');
+      return Number(file?.dataset.smKey===k&&file.innerText.includes(lg));
+    }
+    return 0;
+  });
+  ok('league chip', chip > 0, chip + ' selected player file shows the matching league');
   // our own club never; the source switch takes them out
   const mine = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), mn = {}; M.mine.forEach(x => mn[x.name] = 1); return M.list.filter(x => mn[x.name]).length; });
   ok('no own', mine === 0, mine + ' of ours in the pool');

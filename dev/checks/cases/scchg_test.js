@@ -46,7 +46,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await pg.waitForFunction(([s,p])=>YG.mods.scchg && document.querySelector('#view-scout [data-sm-purpose]')?.value===p && document.querySelector('#view-scout [data-sm-slot].sm-on')?.dataset.smSlot===s,[slot,pur]);
     await pg.evaluate(()=>YG.renderScout()); await sleep(400);
   };
-  const listNames = pg => pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row] th [data-sm-pick]'),b=>b.textContent.trim()));
+  async function expandRows(page){
+    await page.evaluate(()=>{
+      const rows=()=>[...document.querySelectorAll('#view-scout .sm-table [data-sm-row]')].map(x=>x.dataset.smRow);
+      for(let i=0;i<5;i++){
+        const more=document.querySelector('#view-scout .sm-table [data-sm-expand]:not([disabled])');
+        if(!more)return;
+        const old=rows();more.click();
+        const next=rows();
+        if(next.length<=old.length||next.length>Math.min(60,old.length+12)||old.some((k,j)=>k!==next[j]))
+          throw Error('목록을 펼칠 때 앞선 후보나 순서가 바뀌었어요.');
+      }
+      throw Error('한 지도에서 60명을 넘게 펼치고 있어요.');
+    });
+  }
+  const listNames=async pg=>{
+    await expandRows(pg);
+    return pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row] [data-sm-pick]'),b=>b.textContent.trim()));
+  };
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
     const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 12);
@@ -86,7 +103,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('① 추천 후보에서 지도와 농도 표 다음에 후보 변화가 있어요', await pg.evaluate(()=>{
     const root=document.querySelector('#view-scout [data-sm-list=rec]');
     const a=root?.querySelector('.sm-map'),c=root?.querySelector('.scg-card'),m=root?.querySelector('.sm-table');
-    return !!(a && c && m && (a.compareDocumentPosition(m)&4) && (m.compareDocumentPosition(c)&4));
+    const file=root?.querySelector('.sm-file'),left=root?.querySelector('.sm-left');
+    return !!(a && c && m && file && left?.contains(a) && left.contains(m) && !left.contains(file) &&
+     (a.compareDocumentPosition(m)&4) && (m.compareDocumentPosition(file)&4) &&
+     (file.compareDocumentPosition(c)&4) && c.getBoundingClientRect().top>=
+      Math.max(m.getBoundingClientRect().bottom,file.getBoundingClientRect().bottom)-1);
   }), '');
   const changed = pg.locator('#view-scout .scg-row').first();
   const changedName = await changed.locator('b').first().textContent();
@@ -101,7 +122,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const L = await listNames(pg);
   ok('② 임대: Loan Kid (20, 600분, over budget) in', L.includes('Loan Kid'), L.join(','));
   ok('② 임대: cheap kid / busy kid / 25-year-olds out', !L.includes('Cheap Kid') && !L.includes('Busy Kid') && !L.includes('Pricey Star') && !L.includes('Mid One'), L.join(','));
-  const chip = await pg.evaluate(() => { const r = [...document.querySelectorAll('#view-scout [data-sm-row]')].find(x => /Loan Kid/.test(x.textContent)); return r ? [...r.querySelectorAll('.sc-ch')].map(e => e.textContent + '|' + (e.title || '')) : []; });
+  const chip=await pg.evaluate(()=>{
+    const r=[...document.querySelectorAll('#view-scout [data-sm-row]')].find(x=>/Loan Kid/.test(x.textContent));
+    if(!r)return [];
+    const key=r.dataset.smRow;
+    r.querySelector('[data-sm-pick]').click();
+    const file=document.querySelector('#view-scout .sm-file');
+    if(file?.dataset.smKey!==key)throw Error('Loan Kid file missing');
+    return [...file.querySelectorAll('.sc-ch')].map(e=>e.textContent+'|'+(e.title||''));
+  });
   ok('② 임대 chip with why, no fee-budget chip', chip.some(c => /^✈️ 임대 후보\|20세 · 이번 시즌 선발 4경기 · 600분 · 이적료 예산보다 비싼 몸값/.test(c)) && !chip.some(c => /예산 .*넘음/.test(c)), chip.join(' ; '));
   ok('② 임대 tab: chip button + explanation line', await pg.evaluate(() => !!document.querySelector('[data-sm-purpose] option[value="loan"]:checked') && /23세 이하 · 이번 시즌 덜 뛴/.test(document.querySelector('#view-scout .sm[data-sm-list=rec]').textContent)), '');
   await scout(pg, STK, 'now');

@@ -47,7 +47,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await pg.waitForFunction(([s,p])=>YG.mods.scchg && document.querySelector('#view-scout [data-sm-purpose]')?.value===p && document.querySelector('#view-scout [data-sm-slot].sm-on')?.dataset.smSlot===s,[slot,pur]);
     await pg.evaluate(()=>YG.renderScout()); await sleep(400);
   };
-  const listNames = pg => pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row] th [data-sm-pick]'),b=>b.textContent.trim()));
+  async function expandRows(page){
+    await page.evaluate(()=>{
+      const rows=()=>[...document.querySelectorAll('#view-scout .sm-table [data-sm-row]')].map(x=>x.dataset.smRow);
+      for(let i=0;i<5;i++){
+        const more=document.querySelector('#view-scout .sm-table [data-sm-expand]:not([disabled])');
+        if(!more)return;
+        const old=rows();more.click();
+        const next=rows();
+        if(next.length<=old.length||next.length>Math.min(60,old.length+12)||old.some((k,j)=>k!==next[j]))
+          throw Error('목록을 펼칠 때 앞선 후보나 순서가 바뀌었어요.');
+      }
+      throw Error('한 지도에서 60명을 넘게 펼치고 있어요.');
+    });
+  }
+  const listNames=async pg=>{
+    await expandRows(pg);
+    return pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row] [data-sm-pick]'),b=>b.textContent.trim()));
+  };
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
     const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 12);
@@ -60,6 +77,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const s6 = await pg.evaluate(() => { const d = YG.state.data, B = YG.scBest(d, 'now'); let n = 0, bad = []; YG.scSlots(d).forEach(s => YG.scRank(d, s, 'now').forEach(r => { const b = B[r.pl.key]; if (b && b.slot === s.k) { n++; if (b.ev.total !== r.ev.total) bad.push(r.pl.name); } })); return { n, bad, keys: Object.keys(B).length }; });
   ok('S6 scBest = 🎯 추천 row of his best spot', s6.n >= 5 && !s6.bad.length, JSON.stringify(s6));
   await pg.evaluate(() => { YG.state.scTab = 'pool'; YG.navGo('scout'); YG.renderScout(); }); for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!document.querySelector('#view-scout [data-sm-list=rec] [data-sm-row]'))) break; }
+  await expandRows(pg);
   const s6p=await pg.evaluate(()=>{
     const d=YG.data(), M=YG.scModel(d), B=YG.mods.freeag.model(d,M,YG.scSlots(d));
     const by=new Map(B.rows.map(r=>[r.pl.key,r]));
@@ -77,13 +95,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
       pool:!!root.querySelector('[data-sctab="pool"]'),board:!!root.querySelector('[data-sm-tab="mine"]')}:null;
   });
   ok('S3 요약, 전체 목록과 내 명단으로 이동, 읽기만 안내',f3 && !f3.guide && /후보/.test(f3.t) && /주전보다 나음/.test(f3.t) && /내 명단/.test(f3.t) && /읽기만/.test(f3.t+' '+f3.tip) && f3.pool && f3.board,JSON.stringify(f3));
-  // S4 chips ≤ 3 (+N)
+  // One compact tag per table row. Open each file to check the original
+  // three full labels and the +N explanation, including rows below 12.
   await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.renderScout(); }); await sleep(500);
-  const c4=await pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row]'),r=>{
-    const chips=[...r.querySelectorAll('.sc-ch:not(.sc-rest)')],more=[...r.querySelectorAll('.sc-rest')];
-    return {n:chips.length,more:more.map(x=>x.title),ok:more.every(x=>/^\+\d+$/.test(x.textContent.trim())&&x.title.length>2)};
-  }));
-  ok('S4 한 줄 칩은 세 개까지, +N에 나머지 이름',c4.length>=3&&c4.some(x=>x.n>0)&&c4.every(x=>x.n<=3&&x.ok),JSON.stringify(c4.slice(0,5)));
+  await expandRows(pg);
+  const ids=await pg.locator('#view-scout [data-sm-row]').evaluateAll(rs=>rs.map(r=>r.dataset.smRow));
+  const c4=[];
+  for(const id of ids){
+    await expandRows(pg);
+    c4.push(await pg.evaluate(k=>{
+      const row=[...document.querySelectorAll('#view-scout [data-sm-row]')].find(x=>x.dataset.smRow===k);
+      const tag=[...row.querySelectorAll('.sc-ch:not(.sc-rest)')].map(e=>e.textContent.trim());
+      row.querySelector('[data-sm-pick]').click();
+      const file=document.querySelector('#view-scout .sm-file');
+      if(file?.dataset.smKey!==k)throw Error('file selection '+k);
+      const chips=[...file.querySelectorAll('.sc-ch:not(.sc-rest)')],more=[...file.querySelectorAll('.sc-rest')];
+      return {n:chips.length,tag,more:more.map(x=>x.title),ok:tag.length<=1&&
+        more.every(x=>/^\+\d+$/.test(x.textContent.trim())&&x.title.length>2)};
+    },id));
+  }
+  ok('S4 표 한 개, 선수 파일 세 개까지, +N에 나머지 이름',c4.length>=3&&c4.some(x=>x.n>0)&&
+    c4.some(x=>x.tag.length===1)&&c4.every(x=>x.n<=3&&x.ok),JSON.stringify(c4.slice(0,5)));
   // S1 닮은 선수 (from the sell row)
   await pg.evaluate(() => { YG.state.dkTab = 'value'; YG.navGo('desk'); }); for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!document.querySelector('#view-desk [data-dbsim]'))) break; }
   const simBtn = await pg.evaluate(() => { const b = document.querySelector('#view-desk [data-dbsim]'); return b ? b.getAttribute('data-dbsim') : null; });
@@ -126,6 +158,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const BL4 = await pg.evaluate(() => { const keep = YG.mods.scup; delete YG.mods.scup; YG.state.scBdPos = ''; YG.state.scBoardView = null; YG.renderScout(); const b = [...document.querySelectorAll('#view-scout .sc-bvs button')].filter(x => x.textContent === '단계별')[0]; b && b.click(); const st = YG.state.scBoardView, kb = !!document.querySelector('#view-scout .sc-board'); YG.mods.scup = keep; YG.state.scBoardView = null; YG.renderScout(); return { st, kb }; });
   ok('B4 view seg works before mod-scup loads (Fable FIX-1)', BL4.st === 'stage' && BL4.kb, JSON.stringify(BL4));
   await scout(pg,STK,'now');
+  await expandRows(pg);
   const BL3=await pg.evaluate(()=>{
     const d=YG.data(),S=YG.scStore(d),ad=[...document.querySelectorAll('#view-scout [data-sm-row] [data-sm-add]')];
     const allOn=ad.length>0&&ad.every(b=>(b.getAttribute('aria-pressed')==='true'||/✓|빼기|담김|명단에 있음/.test(b.textContent))===!!S.board[b.dataset.smAdd]);

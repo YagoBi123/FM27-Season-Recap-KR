@@ -47,7 +47,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await pg.waitForFunction(([s,p])=>YG.mods.scchg && document.querySelector('#view-scout [data-sm-purpose]')?.value===p && document.querySelector('#view-scout [data-sm-slot].sm-on')?.dataset.smSlot===s,[slot,pur]);
     await pg.evaluate(()=>YG.renderScout()); await sleep(400);
   };
-  const listNames = pg => pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row] th [data-sm-pick]'),b=>b.textContent.trim()));
+  async function expandRows(page){
+    await page.evaluate(()=>{
+      const rows=()=>[...document.querySelectorAll('#view-scout .sm-table [data-sm-row]')].map(x=>x.dataset.smRow);
+      for(let i=0;i<5;i++){
+        const more=document.querySelector('#view-scout .sm-table [data-sm-expand]:not([disabled])');
+        if(!more)return;
+        const old=rows();more.click();
+        const next=rows();
+        if(next.length<=old.length||next.length>Math.min(60,old.length+12)||old.some((k,j)=>k!==next[j]))
+          throw Error('목록을 펼칠 때 앞선 후보나 순서가 바뀌었어요.');
+      }
+      throw Error('한 지도에서 60명을 넘게 펼치고 있어요.');
+    });
+  }
+  const listNames=async pg=>{
+    await expandRows(pg);
+    return pg.evaluate(()=>Array.from(document.querySelectorAll('#view-scout [data-sm-row] [data-sm-pick]'),b=>b.textContent.trim()));
+  };
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
     const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 12);
@@ -93,14 +110,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const due = await pg.evaluate(() => [YG.scPreDue('2028-12-10'), YG.scPreDue('2029-02-01')]);
   ok('Fable: pre-contract due = next 7/1 (Dec → next year)', due[0] === '2029-07-04' && due[1] === '2029-07-04', due.join(','));
   // 오늘의 답 / other readers of scRank
-  const ans = await pg.evaluate(()=>{
+  await pg.evaluate(()=>{
     YG.state.scTab='today';YG.renderScout();
+  });
+  await expandRows(pg);
+  const recommendation=await pg.evaluate(()=>{
     const root=document.querySelector('#view-scout [data-sm-list=rec]');
     const items=Array.from(root.querySelectorAll('.sm-map,.sm-file,.sm-table'));
     if(items.length!==3||!root.querySelector('[data-sm-row]'))throw Error('no recommendation results');
     return items.map(n=>n.textContent).join(' ');
   });
-  ok('오늘 할 일 never names the 3', !/Pricey Star|Cheap Gem|Mid Two/.test(ans.replace(/✈️[^]*?뺌/, '')), '');
+  ok('오늘 할 일 never names the 3', !/Pricey Star|Cheap Gem|Mid Two/.test(recommendation.replace(/✈️[^]*?뺌/, '')), '');
   // pool tab keeps them with the chip, detail explains
   const det = await pg.evaluate(() => { const M = YG.scModel(YG.state.data); const x = M.list.find(x => x.name === 'Pricey Star'); return x && x.moved ? JSON.stringify(x.moved) : ''; });
   ok('Pricey Star kept in the pool as moved → 레스터', /레스터/.test(det), det);

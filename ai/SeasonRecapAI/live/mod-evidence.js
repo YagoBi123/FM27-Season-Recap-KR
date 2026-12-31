@@ -1741,9 +1741,12 @@ html[data-uiskin="pixel-town"] .yev .ye-studio>strong{font-family:PT11,var(--yg-
     if(starter&&starter.key!==pl.key)pair.push(starter);
     return pair.map(p=>({pl:p,m:scMetrics(d,p)}));
   }
+  function scKeys(pl,slot){
+    const group=slot?.group||Y?.SC_DK2G?.[slot?.k||slot]||pl.groups?.[0]||'ST';
+    return fileKeys.filter(k=>(profiles[group]||profiles.ST)[k]);
+  }
   function scStats(d,pl,starter,slot){
-    const pair=filePair(d,pl,starter),group=slot?.group||Y?.SC_DK2G?.[slot?.k||slot]||pl.groups?.[0]||'ST';
-    const keys=fileKeys.filter(k=>(profiles[group]||profiles.ST)[k]);
+    const pair=filePair(d,pl,starter),keys=scKeys(pl,slot);
     const names=pair.map(({pl:p,m})=>'<span><b>'+esc(p.name)+'</b> · '+minutesText(m)+'</span>').join('');
     const available=keys.filter(k=>pair.some(x=>x.m[k]!=null));
     const info='90분당 기록은 450분 이상, 성공률은 시도나 선방 15회 이상일 때 보여요.';
@@ -1880,7 +1883,7 @@ html[data-uiskin="pixel-town"] .yev .ye-studio>strong{font-family:PT11,var(--yg-
     document.addEventListener('toggle',toggle,true);
     for(const type of ['click','change','input','keydown','compositionstart','compositionend'])document.addEventListener(type,control,true);
   }
-  return {scMetrics,scStats,model,compare,successors,snapshot,review,validSnap,act,handle,focus,owner,day,runRate,
+  return {scKeys,scMetrics,scStats,model,compare,successors,snapshot,review,validSnap,act,handle,focus,owner,day,runRate,
     contractRate,journalRead,slFrame:()=>active()&&frame?.d===Y.state.data?frame:null,slCost:()=>active()&&frame?.d===Y.state.data?frame.current.m:null,
     deal,amount,draft,setDraft,wageBudget,contract,contractEdit,dealKey,render,project,assess,metrics,fit,attrs,money,profiles,percentile,transferBudget,install,panel:yePanel,yeLocked,yeOwner};
 });

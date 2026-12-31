@@ -1,12 +1,12 @@
 'use strict';
-// node dev/checks/cases/r12_scout.cjs <live> before|s1|s2|s3 [bench|flow|themes|edges]
+// node dev/checks/cases/r12_scout.cjs <live> before|s1|s2|s2b|s3 [bench|flow|themes|edges]
 // The only remote origin is the ephemeral loopback server owned by withCase.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const testRoot=fs.existsSync(path.join(__dirname,'r2_mock.cjs'))?__dirname:path.resolve('dev/checks/cases');
 const {withCase}=require(path.join(testRoot,'r2_mock.cjs'));
 const {data,ready,setup}=require(path.join(testRoot,'r5_fixture.cjs'));
 const [live,stage='s1',group='all']=process.argv.slice(2),before=stage==='before',out=process.env.YG_RUN;
-assert(['before','s1','s2','s3'].includes(stage));assert(['all','bench','flow','themes','edges'].includes(group));
+assert(['before','s1','s2','s2b','s3'].includes(stage));assert(['all','bench','flow','themes','edges'].includes(group));
 const light='claude-white',dark='claude-classic',keys='Acceleration AerialReach Aggression Agility Anticipation Balance Bravery CommandOfArea Communication Composure Concentration Crossing Decisions Dribbling Finishing FirstTouch Flair Handling Heading JumpingReach Kicking LongShots Marking Movement OneOnOnes Pace Passing Positioning Reflexes RushingOut Stamina Strength Tackling Teamwork Technique Throwing Vision WorkRate'.split(' ');
 function fixture(n){
  const d=data('mid'),attrs=i=>Object.fromEntries(keys.map((k,j)=>[k,7+(i*3+j*5)%11]));
@@ -104,7 +104,7 @@ async function bench(env){
  }finally{await close();}
 }
 
-const css='#view-scout .sm[data-sm-list]',file=css+' .sm-file',later=stage==='s2'||stage==='s3';
+const css='#view-scout .sm[data-sm-list]',file=css+' .sm-file',later=stage!=='s1'&&stage!=='before',compact=stage==='s2b'||stage==='s3';
 const pause=p=>p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
 async function openFile(p,key){
  await p.evaluate(k=>{YG.state.scMapJump=k;YG.navGo('scout@rank');},key);
@@ -157,6 +157,23 @@ async function flow(env){
   console.log('FOLD',chart,s);
   const dots=room.locator('.sm-map [data-sm-dot]'),ids=()=>dots.evaluateAll(els=>els.map(e=>e.dataset.smDot));
   const first=await ids();assert.equal(first.length,60);assert.equal(new Set(first).size,60);
+  if(compact){
+   const rows=room.locator('[data-sm-row]'),map=room.locator('.sm-map');
+   assert.equal(await map.getAttribute('data-sm-map-axis'),'price');
+   assert.equal(await map.locator('.sm-axes button').last().getAttribute('data-sm-axis'),'base');
+   assert.equal(await room.locator('.sm-left .sm-table').count(),1);
+   assert.equal(await rows.count(),12);
+   assert.equal(await rows.locator('.face,img').count(),0);
+   assert(await f.locator('.sm-reason').isVisible());
+   assert(await f.locator('.sm-actions [data-sm-follow]').isVisible());
+   assert(await f.locator('.sm-actions [data-scp]').isVisible());
+   for(let n=24;n<=60;n+=12){
+    await room.locator('[data-sm-expand]').click();
+    assert.equal(await rows.count(),n);
+    assert.deepEqual(await ids(),first);
+   }
+   await score(p);
+  }
   const candidate=first.find(x=>x!==first[0]);
   const point=room.locator('[data-sm-dot="'+candidate+'"]').first();
   await point.focus();await p.keyboard.press('Enter');
@@ -503,7 +520,9 @@ async function edges(env){
      assert.equal(n,0);assert.equal(await room.locator('[data-sm-row]').count(),0);
      assert.match(await room.innerText(),/없|찾|비어|기다/);
     }else{
-     if(kind==='one'){assert.equal(n,1);await tab(p,'free');await tab(p,'mine');await tab(p,'rec');}
+     if(kind==='one'){assert.equal(n,1);await tab(p,'free');
+       if(compact)assert.equal(await room.locator('.sm-map').getAttribute('data-sm-map-axis'),'price');
+       await tab(p,'mine');await tab(p,'rec');}
      assert(n>0);await score(p);
      if(kind==='live')assert(await p.evaluate(()=>YG.data().liveMatch.match.live));
      if(kind==='records'){

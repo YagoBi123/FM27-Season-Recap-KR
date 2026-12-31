@@ -50,7 +50,7 @@ html[data-theme=light] #view-scout .sm,html[data-uiskin=claude-white] #view-scou
 .sm .sm-reach{cursor:pointer;color:var(--sm-text);font-size:13px;gap:6px;margin-inline:4px}
 .sm .sm-reach input{accent-color:var(--sm-accent);width:16px;height:16px;margin:0}
 .sm .sm-spacer{flex:1}
-.sm .sm-duo{display:grid;gap:12px;align-items:start;grid-template-columns:minmax(0,1.32fr) minmax(345px,1fr)}
+.sm .sm-duo{display:grid;gap:12px;align-items:start;grid-template-columns:minmax(0,1.23fr) minmax(345px,1fr)}
 .sm .sm-page{margin-left:auto;font-size:13px}
 #view-scout .sm .sm-axes button{padding:4px 7px}
 .sm .sm-blank{display:grid;gap:10px;place-content:center;min-height:250px}
@@ -98,7 +98,7 @@ html[data-theme=light] #view-scout .sm,html[data-uiskin=claude-white] #view-scou
 .sm .sm-parts b{display:block;color:var(--sm-text);font-size:17px}
 #view-scout .sm .sm-file summary{padding:1px 0;background:transparent;color:var(--sm-muted);min-height:0;border:none;text-align:left}
 #view-scout .sm .sm-file p{margin:4px 0}
-#view-scout .sm .sm-links button{border:none;min-height:0;color:var(--sm-accent);padding:0 4px}
+#view-scout .sm .sm-actions button{padding:4px 7px;min-height:30px}
 .sm .sm-stats,.sm .sm-attr{border-top:1px solid var(--sm-line);padding-top:10px}
 .sm .sm-cmp>div+div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .sm .sm-cmp section{padding:10px;background:var(--sm-soft);border-radius:8px}
@@ -117,14 +117,10 @@ html[data-theme=light] #view-scout .sm,html[data-uiskin=claude-white] #view-scou
 #view-scout .sm .sm-table th [data-sm-pick]{font-size:15px;text-align:left}
 #view-scout .sm .sm-table .sm-current{background:var(--sm-soft)}
 #view-scout .sm .sm-chips :is(em,span){font:inherit;font-size:12px;padding:2px;color:var(--sm-muted);background:none;border:none;white-space:normal}
-@container scouting (max-width:800px){
+@container scouting (max-width:750px){
  .sm .sm-duo{grid-template-columns:1fr}
  .sm .sm-cmp>div+div{grid-template-columns:1fr}
- #view-scout .sm .sm-table tr{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;align-items:center}
- #view-scout .sm .sm-table :is(th,td){border:none}
- #view-scout .sm .sm-table th:first-child{width:auto;grid-column:1/-1}
- #view-scout .sm .sm-table th:last-child{width:auto}
- .sm .sm-nav>span{margin-left:0}
+
 }
 
 @media(max-height:850px){
@@ -149,7 +145,7 @@ html[data-theme=light] #view-scout .sm,html[data-uiskin=claude-white] #view-scou
 .sm .sm-map .sm-name{font-weight:650}
 .sm .sm-dots svg{opacity:.38}
 #view-scout .sm .sc-watch li{font-size:14px}
-#view-scout .sm .sm-table td [data-sm-add]{display:block;padding:1px 2px;min-height:0;margin:3px auto;font-size:12px;color:var(--sm-accent)}
+
 
 /* v6 sets a fixed small size. Keep all labels legible, including the shared panels. */
 html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{font-size:12px!important}
@@ -206,7 +202,7 @@ html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{fo
 #view-scout .sm .sm-switch button+button{border-radius:0 8px 8px 0}
 #view-scout .sm .sm-pitch{grid-row:1/span 2}
 #view-scout .sm .sm-stage{padding-top:6px}
-@container scouting (max-width:800px){
+@container scouting (max-width:750px){
  #view-scout .sm .sm-pitch{grid-row:auto}
 }
 
@@ -217,3 +213,104 @@ html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{fo
 #view-scout .sm .sm-pitch{gap:7px}
 #view-scout .sm .sm-sums{margin-top:0}
 #view-scout .sm .sm-pitch p{margin-block:0}
+/* Scouting map. The outlines carry the same distinction without colour. */
+.sm .sm-map .sm-scale,.sm .sm-map .sm-legend,.sm .sm-map .sm-legend span{
+ display:flex;align-items:center;flex-wrap:wrap;gap:5px
+}
+.sm .sm-map .sm-scale{justify-content:space-between}
+.sm .sm-map .sm-legend{font-size:12px;color:var(--sm-muted);gap:5px 7px}
+.sm .sm-map .sm-legend span{white-space:nowrap;flex-wrap:nowrap}
+.sm .sm-map .sm-legend i{width:12px;height:12px}
+.sm .sm-map [data-sm-chance=hard]{--edge-style:dashed;--edge-shape:22%;--edge-ink:var(--sm-warn)}
+.sm .sm-map [data-sm-chance=dream]{--edge-style:double;--edge-shape:2px;--edge-size:3px;--edge-ink:var(--sm-muted)}
+.sm .sm-map [data-sm-chance=unknown]{--edge-style:dotted;--edge-ink:var(--sm-muted)}
+#view-scout .sm .sm-map button.sm-dot.sm-mini:not(:hover):not(:focus){background:var(--sm-bg)}
+#view-scout .sm .sm-map :is(i[data-sm-chance],button.sm-dot){
+ border:var(--edge-size,2px) var(--edge-style,solid) var(--edge-ink,var(--sm-accent));
+ border-radius:var(--edge-shape,50%)
+}
+#view-scout .sm .sm-map button.sm-dot:is(:hover,:focus,[aria-pressed=true]){border-color:var(--sm-invert)}
+.sm .sm-map .sm-ticks span:only-child{margin-inline:auto}
+.sm .sm-map .sm-dots svg{pointer-events:none}
+.sm .sm-map .sm-blank{min-height:160px}
+.sm .sm-map .sm-tip .sm-name{position:static;transform:none;white-space:normal}
+#view-scout .sm .sm-map .sm-axes{gap:4px}
+#view-scout .sm .sm-map :is(.sm-axes,.sm-page) button{font-size:12px;min-height:28px;padding:3px 6px}
+.sm .sm-map .sm-chart{gap:5px}
+.sm .sm-map .sm-plot{margin-block:10px 29px}
+@media(max-height:850px){
+ .sm .sm-map{gap:6px;padding:10px 12px}
+ .sm .sm-map .sm-plot{height:clamp(150px,21vh,178px)}
+ .sm .sm-map .sm-tip{padding:5px 8px;min-height:29px}
+}
+
+/* Keep the two panels independent. Only the columns that fit are shown,
+   and the sort menu still offers every measure at the narrowest width. */
+.sm .sm-left{display:grid;gap:12px;container:smleft / inline-size}
+.sm .sm-file{container:smcard / inline-size}
+.sm .sm-id{align-items:center}
+.sm .sm-id>:nth-last-child(2){flex:1}
+.sm .sm-id>:first-child{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover}
+.sm .sm-file .sm-reason{font-weight:650;line-height:1.55}
+.sm .sm-file .sm-attr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.sm .sm-file .sm-attr>:not(.sm-attr-row){grid-column:1/-1;margin:0}
+.sm .sm-file .sm-attr-row{margin:0;gap:4px 6px;align-content:end}
+.sm .sm-file .sm-attr-row .sm-attr-meter{height:10px}
+.sm .sm-file .sm-attr-meter>i.sm-attr-ref{border:2px solid #27364a;background:#fff;top:-3px;height:16px;box-shadow:0 0 0 1px #fff;min-width:7px}
+@container smcard (max-width:565px){
+ .sm .sm-file .sm-attr-row{grid-template-columns:1fr auto;font-size:12px}
+ .sm .sm-file .sm-attr-row>span:nth-child(2){grid-column:1/-1;grid-row:2}
+ .sm .sm-file .sm-attr-result{grid-area:1/2}
+}
+.sm .sm-table{padding:10px;gap:8px}
+#view-scout .sm .sm-table .sm-line{gap:6px}
+#view-scout .sm .sm-table select{margin-left:auto;min-height:26px;padding:3px 4px}
+#view-scout .sm .sm-table :is(td,th){padding:3px 2px;line-height:1.3;vertical-align:middle;font-variant-numeric:tabular-nums}
+#view-scout .sm .sm-table th:first-child{width:32%}
+#view-scout .sm .sm-table th:nth-last-child(2){width:12%}
+#view-scout .sm .sm-table th:last-child{width:37px}
+#view-scout .sm .sm-table tbody tr{height:46px}
+#view-scout .sm .sm-table .sm-who{display:flex;align-items:center;gap:3px}
+#view-scout .sm .sm-table .sm-no{flex:none;min-width:2ch}
+#view-scout .sm .sm-table .sm-who [data-sm-pick]{padding:0;min-height:21px;font-size:14px;line-height:1.3;flex-shrink:1}
+#view-scout .sm .sm-table .sm-who .sc-ch{font-size:12px;border:none;border-radius:4px;padding:1px 3px;margin:0;background:var(--sm-soft);color:var(--sm-muted);line-height:1.35;flex:none}
+#view-scout .sm .sm-table th small{color:var(--sm-muted);margin:1px 0 0}
+#view-scout .sm .sm-table td button{font-size:13px;min-height:24px;padding:2px 4px}
+#view-scout .sm .sm-table td [data-sm-add]{display:block;font-size:12px;margin:1px auto 0;padding:0 2px;min-height:17px;color:var(--sm-accent)}
+#view-scout .sm .sm-table td small{display:inline-block}
+#view-scout .sm .sm-table thead th button{padding:0;font-size:12px}
+@container smleft (max-width:820px){.sm .sm-table .sm-col4{display:none}}
+@container smleft (max-width:715px){.sm .sm-table .sm-col3{display:none}}
+@container smleft (max-width:620px){
+ .sm .sm-table .sm-col2{display:none}
+ #view-scout .sm .sm-table th:first-child{width:40%}
+ #view-scout .sm .sm-table th:nth-last-child(2){width:16%}
+ #view-scout .sm .sm-table :is(td,th){font-size:12px}
+}
+.sm .sm-photo{display:grid;place-items:center;position:relative;overflow:hidden;background:var(--sm-soft)}
+#view-scout .sm .sm-photo .initials{display:none!important}
+#view-scout .sm .sm-photo img:not([hidden]){display:block;width:100%;height:100%;object-fit:cover}
+#view-scout .sm .sm-photo img[hidden],.sm .sm-photo img:not([hidden])~span{display:none!important}
+.sm .sm-photo>span:last-child{font-size:15px;font-weight:700;color:var(--sm-accent)}
+.sm .sm-file .sm-chips{display:flex;gap:5px;flex-wrap:wrap}
+#view-scout .sm .sm-file .sm-chips>*{font-size:12px;color:var(--sm-muted);background:var(--sm-soft);padding:3px 6px;border:0;border-radius:5px}
+.sm .sm-many .sm-file{gap:14px}
+.sm .sm-many .sm-file .sm-attr{gap:16px}
+.sm .sm-many .sm-file .sm-stats{gap:10px}
+#view-scout .sm .sm-many .sm-file [data-smstat]{padding-block:9px}
+.sm .sm-few .sm-file{gap:7px}
+.sm .sm-few .sm-file .sm-attr{gap:7px 12px}
+.sm .sm-attr-meter>i.sm-attr-ref{transform:translateX(-1px)}
+@media(min-height:851px){
+ .sm .sm-few .sm-map .sm-plot{height:clamp(295px,38vh,380px)}
+}
+@container smleft (max-width:520px){
+ #view-scout .sm .sm-table th small{line-height:1.18;letter-spacing:-.025em}
+ #view-scout .sm .sm-table :is(td,th){padding:2px 1px;line-height:1.18}
+ #view-scout .sm .sm-table .sm-who [data-sm-pick]{font-size:13px;min-height:20px}
+}
+@container smcard (min-width:566px){
+ .sm .sm-many .sm-attr-row{grid-template-columns:1fr auto;gap:5px}
+ .sm .sm-many .sm-attr-row>span:nth-child(2){grid-column:1/-1;grid-row:2}
+ .sm .sm-many .sm-attr-result{grid-area:1/2}
+}
