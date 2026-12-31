@@ -42,17 +42,19 @@
       if (L && mine && L.length === T.length && mine[3].length === me.played && me.played > 2) {
         const rows = L.map(t => ({ t: T.find(q => t[1] != null && q.logo === t[1]) || T.find(q => q.team === t[0]) || (t[2] ? T.find(q => q.mine) : null), g: t[3].slice().sort((a, b) => a[0] - b[0]) }));
         if (rows.every(r => r.t) && new Set(rows.map(r => r.t)).size === T.length) {
-          const D = rows.find(r => r.t === me || r.t.mine).g.map(g => g[0]), P = {}, C = {};
+          // Nth game of each team for the moving map. Keep the date-based recap cache separate.
+          const D = X.byRound ? Array.from({length:Math.max(...rows.map(r=>r.g.length))},(_,i)=>i) :
+            rows.find(r => r.t === me || r.t.mine).g.map(g => g[0]), P = {}, C = {};
           rows.forEach(r => { P[r.t.pos] = []; C[r.t.pos] = []; r.i = r.p = r.d = r.f = 0; });
           D.forEach((d, i) => {
-            rows.forEach(r => { while (r.i < r.g.length && (r.g[r.i][0] <= d || i === D.length - 1)) { const g = r.g[r.i++]; r.p += g[2] > g[3] ? 3 : g[2] === g[3] ? 1 : 0; r.d += g[2] - g[3]; r.f += g[2]; } });
+            rows.forEach(r => { while (r.i < r.g.length && (X.byRound ? r.i <= i : r.g[r.i][0] <= d || i === D.length - 1)) { const g = r.g[r.i++]; r.p += g[2] > g[3] ? 3 : g[2] === g[3] ? 1 : 0; r.d += g[2] - g[3]; r.f += g[2]; } });
             const O = i === D.length - 1 ? rows.slice().sort((a, b) => a.t.pos - b.t.pos) : rows.slice().sort((a, b) => b.p - a.p || b.d - a.d || b.f - a.f || a.t.pos - b.t.pos);
             O.forEach((r, j) => { P[r.t.pos].push(j + 1); C[r.t.pos].push(i === D.length - 1 && ok(r.t.points) ? +r.t.points : r.p); });
           });
-          const out = { n: D.length, us: P[me.pos], pts: C[me.pos], all: P, cum: C }; if (out.us) { save(S, T, out); return share(S, T, out); }
+          const out = { n: D.length, us: P[me.pos], pts: C[me.pos], all: P, cum: C }; if (out.us) { if(X.byRound)return out; save(S, T, out); return share(S, T, out); }
         }
       }
-      return share(S, T, load(S, T, me) || solo);
+      return X?.byRound ? null : share(S, T, load(S, T, me) || solo);
     }
     const KEY = 'yagobi.rc.graph';
     function save(S, T, F) {
