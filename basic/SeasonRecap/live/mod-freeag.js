@@ -102,12 +102,12 @@
     var a = first(L);
     if (a) {
       var v = Y.scMoneyText(a.pl), has = /\d/.test(v);
-      return box('오늘 할 일', esc(posKo(a.b.slot)) + ' ' + esc(a.pl.name) + ' 선수에게 먼저 연락하세요', a.pre.k === 'free' ? '소속 팀이 없어서 이적료 없이 바로 데려올 수 있어요.' : (has ? '지금 사면 ' + esc(v) + ', ' : '') + '오늘 합의하면 이적료 없이 ' + day(a.pre.join, now) + '에 와요.', '<button type="button" class="ez-primary" data-fasel="' + esc(a.pl.key) + '">이유 보기</button>');
+      return box('오늘 할 일', esc(posKo(a.b.slot)) + ' ' + esc(a.pl.name) + ' 선수에게 먼저 연락해 보세요', a.pre.k === 'free' ? '소속 팀이 없어서 이적료 없이 바로 데려올 수 있어요.' : (has ? '지금 사면 ' + esc(v) + ', ' : '') + '오늘 합의하면 이적료 없이 ' + day(a.pre.join, now) + '에 와요.', '<button type="button" class="ez-primary" data-fasel="' + esc(a.pl.key) + '">이유 보기</button>');
     }
     var N = L.filter(function (r) { return r.pre.k === 'soon' || r.pre.k === 'dom'; }).sort(function (x, y) { return x.pre.dd - y.pre.dd; })[0];
     if (N) {
       var same = L.filter(function (r) { return r.pre.k === N.pre.k && r.pre.open === N.pre.open; }), o = own.filter(function (x) { return x.open === N.pre.open; })[0];
-      return box('가장 가까운 날 · D-' + N.pre.dd, day(N.pre.open, now) + ', ' + (N.pre.k === 'dom' ? '같은 나라' : '다른 나라') + ' 구단 선수 ' + same.length + '명에게 연락할 수 있어요', o ? '같은 날 우리 ' + esc(o.x.name) + ' 선수도 해외 구단에 열려요. 그 전에 재계약부터 정하세요.' : '가장 추천하는 선수는 ' + esc(same[0].pl.name) + ' 선수예요.', '<button type="button" class="ez-primary" data-fasel="' + esc(same[0].pl.key) + '">추천 1위 보기</button>');
+      return box('가장 가까운 날 · D-' + N.pre.dd, day(N.pre.open, now) + ', ' + (N.pre.k === 'dom' ? '같은 나라' : '다른 나라') + ' 구단 선수 ' + same.length + '명에게 연락할 수 있어요', o ? '같은 날 우리 ' + esc(o.x.name) + ' 선수도 해외 구단에 열려요. 그 전에 재계약부터 정해 주세요.' : '가장 추천하는 선수는 ' + esc(same[0].pl.name) + ' 선수예요.', '<button type="button" class="ez-primary" data-fasel="' + esc(same[0].pl.key) + '">추천 1위 보기</button>');
     }
     return box('오늘 할 일', L.length ? '오늘 서두를 선수는 없어요' : '이적료 없이 데려올 후보가 아직 없어요', L.length ? '아래 명단에서 추천도가 높은 선수부터 보세요.' : '전체 선수를 훑으면 계약이 곧 끝나는 선수를 찾아 줘요.', L.length ? '' : '<button type="button" class="ez-primary" data-sctab="world">전체 선수 훑기</button>');
   }
@@ -181,7 +181,7 @@
   }
   function rules(eng) {
     var r = [['소속 팀 없음', '언제든']].concat(eng ? [['다른 나라 구단', '끝나기 6개월 전부터'], ['같은 나라 구단', '마지막 한 달부터'], ['같은 나라 · 24세 미만', '보상금이 붙을 수 있음']] : [['계약이 끝나는 선수', '끝나기 6개월 전부터']]);
-    return '<div class="fa-c"><h4>보스만 규칙<small>' + (eng ? '우리가 잉글랜드 구단일 때' : '우리 리그 기준') + ' · 추정</small></h4><table class="fa-rule">' + r.map(function (x) { return '<tr><td>' + x[0] + '</td><td><b>' + x[1] + '</b></td></tr>'; }).join('') + '</table><p class="fa-none">실제 협상 가능 여부는 FM 선수 화면에서 확인하세요.</p></div>';
+    return '<div class="fa-c"><h4>보스만 규칙<small>' + (eng ? '우리가 잉글랜드 구단일 때' : '우리 리그 기준') + ' · 추정</small></h4><table class="fa-rule">' + r.map(function (x) { return '<tr><td>' + x[0] + '</td><td><b>' + x[1] + '</b></td></tr>'; }).join('') + '</table><p class="fa-none">실제 협상 가능 여부는 FM 선수 화면에서 확인해 주세요.</p></div>';
   }
 
   function page(d, M, slots) {
