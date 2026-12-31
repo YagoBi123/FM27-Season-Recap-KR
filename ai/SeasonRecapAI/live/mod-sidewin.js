@@ -24,8 +24,15 @@
     const kpi = (a, cls = 'sd-k') => `<div class="${cls}">${a.filter(Boolean).map(([l, v, t]) => `<div><small>${l}</small>${bold(v,t)}</div>`).join('')}</div>`;
     const bar = (now, max, label) => '<u class="sd-bar" role="img" aria-label="' + E(label || '') + '"><i style="width:' + Math.max(2, Math.min(100, Math.round(100 * now / (max || 1)))) + '%"></i></u>';
     const badge = r => '<i class="sd-b ' + r + '">' + (RES[r] || '') + '</i>';
-    const go = (key, val, label, main) => '<button type="button" data-sd="' + key + '" data-v="' + E(val ?? '') + '"' + (main ? ' class="main"' : '') + '>' + label + '</button>';
+    const BTN='<button type="button" data-sd="';
+    const go=(key,val,label,main)=>BTN+key+'" data-v="'+E(val??'')+'"'+(main?' class="main"':'')+'>'+label+'</button>';
     const last = n => E(H.lastName(cn(n || '')));
+    const playerKey = p => p.id != null ? 'i' + p.id : 'n' + p.name;
+    const pct = p => Math.round(p.cond)+'%';
+    const tiredFirst = (men,max) => men.filter(p => p.cond != null && (max==null || p.cond < max)).sort((a,b)=>a.cond-b.cond);
+    const byRating = (a,b) => b.rating-a.rating;
+    const ratedFirst = men => men.filter(p=>p.rating>0).sort(byRating);
+    const injury = (d,p) => (d.injuries || []).find(x => x && same(x.player,p.name));
     const rate = v => v > 0 ? num(+v, 2) : '–';
     const tone = v => !(v > 0) ? '' : v >= 7.2 ? 'ok' : v < 6.5 ? 'bad' : '';
     const crest = (d, t) => same(t, d.club) ? (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.remove()">' : '') : H.teamLogo(d, t, '');
@@ -67,7 +74,7 @@
       const st = d.stats?.players?.find(x => x && p.id != null && String(x.id) === String(p.id)), yc = +st?.s?.yc || 0;
       const goals = H.cdItems(d).filter(c => c.n && same(c.n, p.name) && c.left > 0 && c.target).slice(0, 2);
       let say;
-      if (p.injured) { const i = (d.injuries || []).filter(x => same(x.player, p.name))[0]; say = '지금 다쳐서 쉬고 있어요.' + (i && i.duration ? ' ' + E(i.what || '부상') + ', ' + E(i.duration) + ' 걸려요.' : ''); }
+      if (p.injured) { const i = injury(d,p); say = '지금 다쳐서 쉬고 있어요.' + (i && i.duration ? ' ' + E(i.what || '부상') + ', ' + E(i.duration) + ' 걸려요.' : ''); }
       else if (rated.length >= 2 && avg - p.rating >= 0.3) say = '최근 ' + rated.length + '경기 평점이 시즌 평균보다 ' + num(avg - p.rating, 2) + ' 높아요. 지금 흐름이 좋아요.';
       else if (rated.length >= 2 && p.rating - avg >= 0.3) say = '최근 ' + rated.length + '경기 평점이 시즌 평균보다 ' + num(p.rating - avg, 2) + ' 낮아요. 한 경기 쉬게 하는 것도 방법이에요.';
       else if (goals[0]) say = plain(goals[0].t) + ' ' + goals[0].left + goals[0].u + ' 남았어요.';
@@ -88,7 +95,7 @@
           + sec('최근 ' + (L.length > 1 ? L.length + '경기' : '경기'), form, '상대 · 평점')
           + sec('가까운 기록', goals.map(c => '<div class="sd-t"><div class="sd-r"><span>' + E(plain(c.t)) + '</span><b>' + c.left + c.u + '</b></div>' + bar(c.target - c.left, c.target, plain(c.t)) + '</div>').join(''))
           + sec('잊지 말 것', keep.join('')),
-        btns: go('player', p.id != null ? 'i' + p.id : 'n' + p.name, '전체 기록', true),
+        btns: go('player', playerKey(p), '전체 기록', true),
         nums: [...stats, avg ? ['최근 ' + rated.length + '경기', num(avg, 2), tone(avg)] : null, left != null ? ['계약', left <= 0 ? '곧 끝' : left + '개월', left <= 12 ? 'warn' : ''] : null], who: H.lastName(cn(p.name))
       };
     }
@@ -186,13 +193,13 @@
         const all = d.squad || [], hit = x.id == null ? [] : all.filter(p => p?.id != null && String(p.id) === String(x.id));
         const found = hit.length ? hit : all.filter(p => p && (x.id == null || p.id == null) && same(p.name, x.name));
         return found.length === 1 ? found[0] : null;
-      }).filter(Boolean), tired = xi.filter(p => p.cond != null).sort((a, b) => a.cond - b.cond);
+      }).filter(Boolean), tired = tiredFirst(xi);
       const out = xi.filter(p => p.injured);
       return {
         name: '전술', say: out.length ? '선발에 다친 선수가 있어요. ' + out.slice(0, 2).map(p => last(p.name)).join(', ') + ' 자리를 바꿔 주세요.' : big.length > 1 ? E(best.f) + '일 때 경기당 승점이 ' + num((best.w * 3 + best.dr) / best.n, 2) + '점으로 가장 좋아요.' : L.length ? '전술을 견주려면 경기가 더 필요해요. 아직 판단은 일러요.' : '다음 경기부터 전술별 기록이 여기에 쌓여요.',
         body: head('', shape || '전술', [fm ? '지금 전술' : '이번 시즌 가장 자주 쓴 전술'])
           + sec('전술별 기록', R.map(o => '<div class="sd-t"><div class="sd-r"><span>' + E(o.f) + (fm && f0(o.f) === shape ? ' <u class="sd-now">지금</u>' : '') + '<small>' + o.n + '경기 · 득 ' + num(o.gf / o.n, 1) + ' · 실 ' + num(o.ga / o.n, 1) + '</small></span><b>' + (o.n >= 5 ? '승률 ' + Math.round(100 * o.w / o.n) + '%' : o.w + '승') + '</b></div>' + bar(o.w, o.n, '승률') + '</div>').join(''), '이번 시즌')
-          + sec('선발 중 체력이 낮은 선수', tired.filter(p => p.cond < 90).slice(0, 3).map(p => row(E(cn(p.name)), Math.round(p.cond) + '%', p.cond < 75 ? 'bad' : 'warn')).join('')),
+          + sec('선발 중 체력이 낮은 선수', tired.filter(p => p.cond < 90).slice(0, 3).map(p => row(E(cn(p.name)), pct(p), p.cond < 75 ? 'bad' : 'warn')).join('')),
         btns: go('nav', 'tactic', '전술별 기록 전부', true),
         nums: [[fm ? '지금' : '자주 씀', E(shape || '–')]].concat(R.slice(0, 2).map(o => [E(o.f), o.w + '승 ' + o.dr + '무 ' + (o.n - o.w - o.dr) + '패'])), who: ''
       };
@@ -200,8 +207,8 @@
 
     // ---- 선수단 ----
     function squad(d) {
-      const S = (d.squad || []).filter(p => p && p.name && !p.loanedOut), hurt = S.filter(p => p.injured), when = p => ((d.injuries || []).filter(x => same(x.player, p.name))[0] || {}).duration || '부상';
-      const fit = S.filter(p => !p.injured), tired = fit.filter(p => p.cond != null && p.cond < 80).sort((a, b) => a.cond - b.cond), best = S.filter(p => p.rating > 0 && p.apps >= 3).sort((a, b) => b.rating - a.rating);
+      const S = (d.squad || []).filter(p => p && p.name && !p.loanedOut), hurt = S.filter(p => p.injured), when = p => injury(d,p)?.duration || '부상';
+      const fit = S.filter(p => !p.injured), tired = tiredFirst(fit,80), best = S.filter(p => p.rating > 0 && p.apps >= 3).sort(byRating);
       const left = p => p.contract && day(d) ? H.daysBetween(day(d), D10(p.contract)) : null, ending = S.filter(p => { const n = left(p); return n != null && n >= 0 && n <= 183; }).sort((a, b) => left(a) - left(b));
       const health = [['부상 표시 없음', fit.length + '명'], ['부상', hurt.length + '명', hurt.length ? 'bad' : '']];
       const rows = (L, f) => L.slice(0, 3).map(f).join(''), more = L => L.length > 3 ? '그 밖에 ' + (L.length - 3) + '명' : '';
@@ -210,7 +217,7 @@
         body: head(crest(d, d.club), cn(d.club), [S.length + '명'])
           + kpi([...health, ['계약 반년 안', ending.length + '명', ending.length ? 'warn' : '']])
           + sec('다친 선수', rows(hurt, p => row(E(cn(p.name)), E(when(p)), 'bad')), more(hurt))
-          + sec('체력이 낮은 선수', rows(tired, p => row(E(cn(p.name)), Math.round(p.cond) + '%', p.cond < 70 ? 'bad' : 'warn')), more(tired))
+          + sec('체력이 낮은 선수', rows(tired, p => row(E(cn(p.name)), pct(p), p.cond < 70 ? 'bad' : 'warn')), more(tired))
           + sec('평점이 높은 선수', rows(best, p => row(E(cn(p.name)), rate(p.rating), tone(p.rating))), '이번 시즌')
           + sec('곧 끝나는 계약', rows(ending, p => row(E(cn(p.name)), E(D10(p.contract).replace(/-/g, '.')), 'warn')), more(ending)),
         btns: go('nav', 'squad', '선수단 방 열기', true),
@@ -220,7 +227,7 @@
 
     // ---- 훈련 ----
     function training(d) {
-      const T = d.training || {}, R = H.trPlayers(d), tip = H.trTips(d, R)[0], rated = R.filter(x => x.rating != null).sort((a, b) => b.rating - a.rating);
+      const T = d.training || {}, R = H.trPlayers(d), tip = H.trTips(d, R)[0], rated = R.filter(x => x.rating != null).sort(byRating);
       const grown = R.map(x => ({ p: x.p, g: H.seasonGrowth(d, x.p) })).filter(x => x.g && x.g.sum > 0).sort((a, b) => b.g.sum - a.g.sum).slice(0, 3);
       const nums = [['팀 평점', T.avg != null ? num(T.avg, 2) : '–'], ['오른 선수', T.improving != null ? T.improving + '명' : '–', 'ok'], ['내린 선수', T.regressing != null ? T.regressing + '명' : '–', T.regressing ? 'bad' : '']];
       return {
@@ -259,7 +266,7 @@
       const r = kept(d, g.date, g.opp), mh = r ? homeSide(d, r) : g.home;
       const pair = k => r ? [H.mcSt(r, mh, k), H.mcSt(r, !mh, k)] : [], x = pair('ExpectedGoals'), sh = pair('TotalShots');
       let rv = []; try { rv = r ? H.mcReview(d, r).map(plain) : []; } catch (e) { }
-      const ev = (r?.ev || []).filter(e => e.k === 'goal').sort((a, b) => (a.t || 0) - (b.t || 0)), men = r ? ((mh ? r.hMen : r.aMen) || []).filter(m => m.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 3) : [];
+      const ev = (r?.ev || []).filter(e => e.k === 'goal').sort((a, b) => (a.t || 0) - (b.t || 0)), men = r ? ratedFirst((mh ? r.hMen : r.aMen) || []).slice(0, 3) : [];
       return {
         name: '지난 경기', say: rv[1] ? E(rv[1].split(/(?<=[.])\s+/).slice(0, 2).join(' ')) : (g.home ? '홈' : '원정') + '에서 ' + g.gf + '-' + g.ga + ' ' + H.jos({ W: '승리', D: '무승부', L: '패배' }[g.res], '이었어요', '였어요') + '.',
         body: head(crest(d, opp), cn(opp) + '전 ' + g.gf + '-' + g.ga + (RES[g.res] ? ' ' + RES[g.res] : ''), [g.home ? '홈' : '원정', H.md(D10(g.date)), g.comp])
@@ -287,20 +294,26 @@
 
     // ---- 경기 중 ---- (the info board, the assistant and the chat stay over FM where they are; here only what they do not hold)
     function live(d) {
-      const m = d.liveMatch.match, mh = H.mnMineHome(d, m), sc = H.spoilSc(m) || m, u = +(mh ? sc.hs : sc.as) || 0, t = +(mh ? sc.as : sc.hs) || 0, opp = mh ? m.away : m.home;
-      const on = H.mcOnPitch((mh ? m.hMen : m.aMen) || []), tired = on.filter(p => p.cond != null).sort((a, b) => a.cond - b.cond).slice(0, 4), booked = on.filter(p => p.yellow && !p.red);
-      const fin = !!m.done || /^FullTime$/i.test(String(m.period || '')), pk = /penalt|shoot/i.test(String(m.period || '')), end = u > t ? '승' : u < t ? '패' : pk ? '승부차기' : '무';
-      const best = fin ? ((mh ? m.hMen : m.aMen) || []).filter(p => +p.rating > 0).sort((a, b) => b.rating - a.rating).slice(0, 4) : [];
-      const near = fin ? [] : H.cdItems(d).filter(c => c.left > 0 && c.left <= 2 && (!c.n || on.some(p => same(p.name, c.n)))).slice(0, 3);
+      const m=d.liveMatch.match, mh=H.mnMineHome(d, m), sc=H.spoilSc(m)||m, u=+(mh?sc.hs:sc.as)||0, t=+(mh?sc.as:sc.hs)||0, opp=mh?m.away:m.home;
+      const men=(mh?m.hMen:m.aMen)||[], on=H.mcOnPitch(men), tired=tiredFirst(on).slice(0, 4), booked=on.filter(p=>p.yellow&&!p.red);
+      const fin=!!m.done||/^FullTime$/i.test(String(m.period||'')), pk=/penalt|shoot/i.test(String(m.period||'')), end=u>t?'승':u<t?'패':pk?'승부차기':'무';
+      const best=fin?ratedFirst(men).slice(0, 4):[];
+      const near=fin?[]:H.cdItems(d).filter(c=>c.left>0&&c.left<=2&&(!c.n||on.some(p=>same(p.name, c.n)))).slice(0, 3);
+      const score=u+'-'+t, tint=p=>p.cond<=65?'bad':p.cond<=75?'warn':'';
+      const blocks=[
+        head(crest(d, opp), score+' '+(fin?end:u>t?'리드':u<t?'뒤짐':'동점'), [cn(opp)+'전', mh?'홈':'원정', !fin&&H.mcMinute(m)!=null?H.mcMinute(m)+'분':'', m.comp]),
+        sec('평점이 높은 선수', best.map(p=>row(E(cn(p.name)), num(+p.rating, 1))).join('')),
+        sec('체력이 낮은 순', (fin?[]:tired).map(p=>'<div class="sd-t">'+row(E(cn(p.name)), pct(p),tint(p))+bar(p.cond, 100, '체력')+'</div>').join(''), '체력'),
+        sec('경고', (fin?[]:booked).slice(0, 3).map(p=>row(E(cn(p.name)), '1장', 'warn')).join('')),
+        sec('오늘 나올 수 있는 기록', near.map(c=>row(E(plain(c.t)), c.left+c.u)).join(''))
+      ];
       return {
-        name: fin ? '경기 끝' : '경기 중', say: fin ? '경기가 끝났어요.' + (best[0] ? ' ' + last(best[0].name) + '의 평점이 ' + num(+best[0].rating, 1) + '점으로 가장 높아요.' : '') : tired[0] && tired[0].cond <= 65 ? last(tired[0].name) + '의 체력이 ' + Math.round(tired[0].cond) + '%까지 내려갔어요. 교체를 생각해 보세요.' : booked.length ? '경고를 받은 선수가 ' + booked.length + '명 있어요.' : !tired.length ? '선수 체력을 아직 확인할 수 없어요.' : '체력이 낮은 선수부터 보여 드려요.',
-        body: head(crest(d, opp), u + '-' + t + ' ' + (fin ? end : u > t ? '리드' : u < t ? '뒤짐' : '동점'), [cn(opp) + '전', mh ? '홈' : '원정', !fin && H.mcMinute(m) != null ? H.mcMinute(m) + '분' : '', m.comp])
-          + sec('평점이 높은 선수', best.map(p => row(E(cn(p.name)), num(+p.rating, 1))).join(''))
-          + sec('체력이 낮은 순', (fin ? [] : tired).map(p => '<div class="sd-t">' + row(E(cn(p.name)), Math.round(p.cond) + '%', p.cond <= 65 ? 'bad' : p.cond <= 75 ? 'warn' : '') + bar(p.cond, 100, '체력') + '</div>').join(''), '체력')
-          + sec('경고', (fin ? [] : booked).slice(0, 3).map(p => row(E(cn(p.name)), '1장', 'warn')).join(''))
-          + sec('오늘 나올 수 있는 기록', near.map(c => row(E(plain(c.t)), c.left + c.u)).join('')),
-        btns: '',
-        nums: [['점수', u + '-' + t]].concat(fin ? best.slice(0, 3).map(p => [H.lastName(cn(p.name)), num(+p.rating, 1)]) : tired.slice(0, 3).map(p => [H.lastName(cn(p.name)), Math.round(p.cond) + '%', p.cond <= 65 ? 'bad' : p.cond <= 75 ? 'warn' : ''])), who: ''
+        name: fin?'경기 끝':'경기 중', say: fin?'경기가 끝났어요.'+(best[0]?' '+last(best[0].name)+'의 평점이 '+num(+best[0].rating, 1)+'점으로 가장 높아요.':''):tired[0]&&tired[0].cond<=65?last(tired[0].name)+'의 체력이 '+Math.round(tired[0].cond)+'%까지 내려갔어요. 교체를 생각해 보세요.':booked.length?'경고를 받은 선수가 '+booked.length+'명 있어요.':!tired.length?'선수 체력을 아직 확인할 수 없어요.':'체력이 낮은 선수부터 보여 드려요.',
+        blocks, body: blocks.join(''), btns: '', who: '',
+        nums: [['점수',score], ...(fin?best:tired).slice(0,3).map(p=>{
+          const n=H.lastName(cn(p.name));
+          return fin?[n,num(+p.rating,1)]:[n,pct(p),tint(p)];
+        })]
       };
     }
 
@@ -308,9 +321,9 @@
     const LIST = [['portal', '포털'], ['squad', '선수단'], ['tactics', '전술'], ['training', '훈련'], ['comp', '대회 순위'], ['match', '지난 경기'], ['scout', '스카우트']];
     const TAB = { 1: 'squad', 2: 'tactics', 3: 'scout', 4: 'training' };
     const pinFor = (c, d) => c.pin?.v && c.pin.career === d.career && c.pin.club === d.club;
-    function pick(d) {
-      if (H.matchOnNow()) return live(d);
-      const c = H.sideCfg(), v = H.fm(), key = JSON.stringify(v || null);
+    function pick(d, c=H.sideCfg(), playing=H.matchOnNow()) {
+      if (playing) return live(d);
+      const v=H.fm(), key=JSON.stringify(v||null);
       if (key !== ui.seen) { ui.seen = key; ui.hand = null; }
       const at = pinFor(c, d) ? c.pin.v : ui.hand || v || { k: 't', t: 0 }; ui.at = at;
       const hand = at.k === 'h' ? at.h : at.k === 't' ? TAB[at.t] || 'portal' : '';
@@ -325,45 +338,62 @@
     }
 
     // ---- drawing ----
-    function settings() {
-      const c = H.sideCfg(), seg = (key, opts) => '<div class="sd-seg">' + opts.map(o => '<button type="button" data-sd="set" data-v="' + key + ':' + o[0] + '" class="' + (c[key] === o[0] ? 'on' : '') + '" aria-pressed="' + (c[key] === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
-      return '<div class="sd-set"><h4>창 자리</h4>' + seg('place', [['left', 'FM 왼쪽'], ['right', 'FM 오른쪽'], ['other', '다른 모니터']]) + '<h4>야고비를 켰을 때 먼저 뜰 창</h4>' + seg('start', [['main', '큰 창'], ['side', '옆 창']]) + '</div>';
+    function settings(c) {
+      const seg = (key, opts) => '<div class="sd-seg">'+opts.map(([value, title])=>{
+        const on = c[key]===value;
+        return BTN+'set" data-v="'+key+':'+value+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+title+'</button>';
+      }).join('')+'</div>';
+      return '<div class="sd-set"><h4>창 자리</h4>'+seg('place', [['left', 'FM 왼쪽'], ['right', 'FM 오른쪽'], ['other', '다른 모니터']])+'<h4>야고비를 켰을 때 먼저 뜰 창</h4>'+seg('start', [['main', '큰 창'], ['side', '옆 창']])+'</div>';
     }
     function draw(d) {
       if (document.hidden) return;
       if (d && (ui.club !== d.club || ui.career !== d.career)) {
-        ui.club = d.club; ui.career = d.career; ui.chk = ui.hand = ui.at = ui.watch = null; ui.paper = ui.menu = false;
+        ui.club = d.club; ui.career = d.career; ui.chk = ui.hand = ui.at = ui.watch = null; ui.paper = ui.menu = false; ui.html = '';
       }
       const root = H.$('view-mini'); if (!root) return;
       css();
       if (!d || !d.club) { put(root, '<div class="sd full"><p class="sd-say">커리어를 불러오면 여기에 나와요.</p><footer>' + go('main', '', '큰 창 열기') + '</footer></div>', 'full'); return; }
-      const c = H.sideCfg();
-      if (ui.paper && H.matchOnNow()) ui.paper = false;
+      const c = H.sideCfg(), playing = H.matchOnNow();
+      if (playing) ui.paper = false;
       if (ui.paper && Y.mods.sidepaper) { put(root, '<div class="sd paper">' + Y.mods.sidepaper(H, d, { todo: todo(d, 12), next: nextGame(d), games: games(d), until, table: table(d), kept, homeSide, safeInfo }) + '</div>', 'paper'); return; }
-      if (c.size === 'fold') { const hot = !H.matchOnNow() && todo(d, 12).some(r => r.lv === 'bad'); put(root, '<button type="button" class="sd fold" data-sd="size" data-v="' + c.last + '" title="옆 창 펼치기" aria-label="옆 창 펼치기">' + (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.outerHTML=\'<b>Y</b>\'">' : '<b>Y</b>') + (hot ? '<i title="급한 일이 있어요"></i>' : '') + '</button>', 'fold'); return; }
-      let P; try { P = pick(d); } catch (e) { try { window.console.error('Yagobi side', e); } catch (_) { } P = { name: '옆 창', say: '이 화면은 지금 그리지 못했어요. 다른 화면을 열면 다시 나와요.', body: '', btns: '', nums: [], who: '' }; }
-      const playing = H.matchOnNow(), pinned = !!pinFor(c, d) && !playing, slim = c.size === 'slim';
+      if (c.size === 'fold') { const hot = !playing && todo(d, 12).some(r => r.lv === 'bad'); put(root, '<button type="button" class="sd fold" data-sd="size" data-v="' + c.last + '" title="옆 창 펼치기" aria-label="옆 창 펼치기">' + (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.outerHTML=\'<b>Y</b>\'">' : '<b>Y</b>') + (hot ? '<i title="급한 일이 있어요"></i>' : '') + '</button>', 'fold'); return; }
+      let P; try { P = pick(d,c,playing); } catch (e) { try { window.console.error('Yagobi side', e); } catch (_) { } P = { name: '옆 창', say: '이 화면은 지금 그리지 못했어요. 다른 화면을 열면 다시 나와요.', body: '', btns: '', nums: [], who: '' }; }
+      const pinned = !!pinFor(c, d) && !playing, slim = c.size === 'slim';
       // While the live panel owns the window, changing pages would silently clear a saved pin.
       if (playing) ui.menu = false;
-      const top = '<header>' + (playing ? '<span class="sd-ttl"><i></i><b>경기 중</b></span>' : '<button type="button" class="sd-ttl" data-sd="menu" aria-expanded="' + ui.menu + '"' + (slim ? '' : ' title="다른 화면 고르기"') + '><i class="' + (pinned || ui.hand ? 'off' : '') + '"></i>' + (slim ? '' : '<small>' + (pinned ? '고정' : ui.hand ? '고른 화면' : 'FM 따라가는 중') + '</small>') + '<b>' + E(P.name) + '</b></button>') + '<div>'
-        + (slim || playing ? '' : '<button type="button" data-sd="pin" aria-pressed="' + pinned + '" title="' + (pinned ? '고정 풀기' : '이 화면에 고정') + '">📌</button>')
-        + (slim ? '' : '<button type="button" data-sd="opt" aria-pressed="' + ui.set + '" title="옆 창 설정">' + ICON.gear + '</button>')
-        + '<button type="button" data-sd="size" data-v="' + (slim ? 'full' : 'slim') + '" aria-label="' + (slim ? '펼치기' : '좁게') + '"' + (slim ? '' : ' title="숫자만 좁게"') + '>' + ICON[slim ? 'wide' : 'slim'] + '</button><button type="button" data-sd="size" data-v="fold" aria-label="접기"' + (slim ? '' : ' title="단추 하나로 접기"') + '>' + ICON.fold + '</button></div></header>';
-      const menu = ui.menu ? '<nav>' + LIST.map(([key, label]) => go('hand', key, label)).join('') + '</nav>' : '';
-      const body = slim ? (P.who ? '<p class="sd-w">' + E(P.who) + '</p>' : '') + kpi(P.nums, 'sd-ns')
-        : (ui.set ? settings() : '') + (P.say ? '<p class="sd-say">' + P.say + '</p>' : '') + P.body;
-      put(root, '<div class="sd ' + c.size + '">' + top + menu + body + '<footer>' + (slim ? '' : P.btns) + go('main', '', slim ? '큰 창' : '큰 창 열기') + '</footer></div>', c.size);
+      const top='<header>'+(playing?'<span class="sd-ttl"><i></i><b>경기 중</b></span>':'<button type="button" class="sd-ttl" data-sd="menu" aria-expanded="'+ui.menu+'"'+(slim?'':' title="다른 화면 고르기"')+'><i class="'+(pinned||ui.hand?'off':'')+'"></i>'+(slim?'':'<small>'+(pinned?'고정':ui.hand?'고른 화면':'FM 따라가는 중')+'</small>')+'<b>'+E(P.name)+'</b></button>')+'<div>'
+       +(slim||playing?'':BTN+'pin" aria-pressed="'+pinned+'" title="'+(pinned?'고정 풀기':'이 화면에 고정')+'">📌</button>')
+       +(slim?'':BTN+'opt" aria-pressed="'+ui.set+'" title="옆 창 설정">'+ICON.gear+'</button>')
+       +BTN+'size" data-v="'+(slim?'full':'slim')+'" aria-label="'+(slim?'펼치기':'좁게')+'"'+(slim?'':' title="숫자만 좁게"')+'>'+ICON[slim?'wide':'slim']+'</button>'+BTN+'size" data-v="fold" aria-label="접기"'+(slim?'':' title="단추 하나로 접기"')+'>'+ICON.fold+'</button></div></header>';
+      const menu=ui.menu?'<nav>'+LIST.map(([key, label])=>go('hand', key, label)).join('')+'</nav>':'';
+      const body=slim?[P.who?'<p class="sd-w">'+E(P.who)+'</p>':'', kpi(P.nums,'sd-ns')]
+       :[ui.set?settings(c):'', P.say?'<p class="sd-say">'+P.say+'</p>':'', ...(P.blocks||[P.body])];
+      const parts=[top,menu,...body,'<footer>'+(slim?'':P.btns)+go('main','',slim?'큰 창':'큰 창 열기')+'</footer>'];
+      put(root, '<div class="sd '+c.size+'">'+parts.join('')+'</div>', c.size, P.blocks&&parts);
     }
-    function put(root, html, size) {
-      document.body.classList.toggle('sd-folded', size === 'fold');
-      if (html !== ui.html) {
-        const f = document.activeElement, k = f && root.contains(f) && f.dataset.sd ? [f.dataset.sd, f.dataset.v] : null, y = window.scrollY;
-        ui.html = html; root.innerHTML = html; window.scrollTo(0, ui.kind === size ? y : 0); ui.kind = size;
-        if (k) { const b = [...root.querySelectorAll('[data-sd]')].find(x => x.dataset.sd === k[0] && (x.dataset.v || '') === (k[1] || '')); b?.focus({ preventScroll: true }); }
+    function put(root, html, size, parts) {
+      document.body.classList.toggle('sd-folded', size==='fold');
+      if (html!==ui.html) {
+        const f=document.activeElement, k=root.contains(f)&&f.dataset.sd, y=window.scrollY;
+        const box=root.firstElementChild, old=ui.html&&box?._sd;
+        // One optional node per slot, always followed by the footer.
+        if (parts && old?.length===parts.length && ui.kind===size && box.childElementCount===old.filter(Boolean).length) {
+          let i=0;
+          parts.forEach((h,j)=>{
+            if (old[j]!==h) {
+              if (old[j]) box.children[i].outerHTML=h;
+              else box.children[i].insertAdjacentHTML('beforebegin',h);
+            }
+            if (h) i++;
+          });
+        } else root.innerHTML=html;
+        root.firstElementChild._sd=parts;
+        ui.html=html; window.scrollTo(0,ui.kind===size?y:0); ui.kind=size;
+        if (k&&!root.contains(f)) [...root.querySelectorAll('[data-sd]')].find(x=>x.dataset.sd===k&&(x.dataset.v||'')===(f.dataset.v||''))?.focus({preventScroll:true});
       }
-      const el = root.firstElementChild; el.style.width = size === 'paper' ? '' : W[size] + 'px';
-      const h = size === 'fold' ? W.fold : size === 'paper' ? 760 : Math.ceil(el.getBoundingClientRect().height), a = W[size] + ':' + h + ':' + H.sideCfg().place;
-      if (h > 0 && a !== ui.ask) { ui.ask = a; H.sideAsk(W[size], h); }
+      const el=root.firstElementChild; el.style.width=size==='paper'?'':W[size]+'px';
+      const h=size==='fold'?W.fold:size==='paper'?760:Math.ceil(el.getBoundingClientRect().height), a=W[size]+':'+h+':'+H.sideCfg().place;
+      if (h>0&&a!==ui.ask) { ui.ask=a; H.sideAsk(W[size], h); }
     }
     function press(b) {
       const d = H.state.data, key = b.dataset.sd, v = b.dataset.v;
@@ -375,11 +405,10 @@
       else if (key === 'set') { const i = v.indexOf(':'); H.sideSet({ [v.slice(0, i)]: v.slice(i + 1) }); }
       else if (key === 'pin') { if (H.matchOnNow() || !ui.at) return; H.sideSet({ pin: pinFor(H.sideCfg(), d) ? null : { career: d.career, club: d.club, v: ui.at } }); }
       else if (key === 'hand') { H.sideSet({ pin: null }); ui.hand = { k: 'h', h: v }; }
-      else if (key === 'main') { H.sideLeave(null); return; }
-      else if (key === 'nav') { H.sideLeave({ attr: 'data-nav', val: v }); return; }
-      else if (key === 'match') { H.sideLeave({ attr: 'data-mcsel', val: v }); return; }
-      else if (key === 'scout') { H.sideLeave({ scout: v }); return; }
-      else if (key === 'player') { const p = d.squad.find(q => v === (q.id != null ? 'i' + q.id : 'n' + q.name)); if (p) H.sideLeave({ player: { name: p.name, id: p.id } }); return; }
+      else if (key === 'main') return H.sideLeave(null);
+      else if (key === 'nav' || key === 'match') return H.sideLeave({ attr: key === 'nav' ? 'data-nav' : 'data-mcsel', val: v });
+      else if (key === 'scout') return H.sideLeave({ scout: v });
+      else if (key === 'player') { const p = d.squad.find(q => v === playerKey(q)); if (p) H.sideLeave({ player: { name: p.name, id: p.id } }); return; }
       else if (key === 'watch') {
         // If the other page moved this player, refresh rather than reverse its edit.
         const x = H.scModel(d).all.find(q => q.key === v && !q.mine), S = H.scStore(d), o = S.board[v];

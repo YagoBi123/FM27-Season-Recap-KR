@@ -344,10 +344,12 @@
     const i = F.S.indexOf(F.at), nx = F.S[i + 1], foc = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ffl') : null;
     let end = []; try { end = F.at === 'res' && Y.mods.saga ? Y.mods.saga.ended(d, F.g) : []; } catch (er) { diag('saga', er); }
     const html = route9(d,F,end) + (end.length ? '<div class="ffl-end">' + end.map(x => '<p><small>이어 온 이야기</small><b>' + e(x.t) + '</b><i aria-hidden="true">' + [...x.m].map(c => '<u class="' + c + '">' + ({ D: '무', L: '패', O: '0' }[c] || '') + '</u>').join('') + '<u class="y">' + (x.k === 'opp' || x.k === 'away' ? '승' : x.k === 'rec' ? '★' : '골') + '</u></i></p>').join('') + '</div>' : '') + '<nav aria-label="경기 뒤 순서">' + F.S.map((k, j) => '<button type="button" data-ffl="' + k + '" class="' + (j < i ? 'd' : j === i ? 'o' : '') + '"' + (k === 'round' && Y.fresh7?.() ? ' title="닫은 뒤에는 시즌 전망에서 다시 봐요."' : '') + (j === i ? ' aria-current="step"' : '') + '>' + NAME[k] + '</button>').join('') + '</nav>' + (nx || F.at === 'next' ? '<button type="button" class="ffl-go1" data-ffl="' + (nx || 'prep') + '">' + e(nx ? label(nx, F, d) : '경기 준비 열기') + '</button>' : '');
-    if (el._h !== html) { el.innerHTML = el._h = html; const b = el.querySelector('.ffl-go1'); if (b) ink(b); if (foc) { const z = el.querySelector('[data-ffl="' + foc + '"]') || b; if (z) z.focus({ preventScroll: true }); } }
+    if (el._h !== html) { el.innerHTML = el._h = html; const b = el.querySelector('.ffl-go1'); if (b) requestAnimationFrame(() => { if (b.isConnected) ink(b); }); if (foc) { const z = el.querySelector('[data-ffl="' + foc + '"]') || b; if (z) z.focus({ preventScroll: true }); } }
   }
   function ink(b) { // black or white words on the button, whichever reads better on the set's own colour
-    const m = (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).slice(0, 3).map(Number), f = m.map(v => (/^color/.test(getComputedStyle(b).backgroundColor) ? v : v / 255)).map(v => v <= .04 ? v / 12.9 : ((v + .055) / 1.055) ** 2.4), L = .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; b.style.color = L > .19 ? '#15120b' : '#fff'; }
+    // Measure once just before paint. A replaced result can no longer force a layout.
+    const bg = getComputedStyle(b).backgroundColor;
+    const m = (bg.match(/[\d.]+/g) || []).slice(0, 3).map(Number), f = m.map(v => (/^color/.test(bg) ? v : v / 255)).map(v => v <= .04 ? v / 12.9 : ((v + .055) / 1.055) ** 2.4), L = .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; b.style.color = L > .19 ? '#15120b' : '#fff'; }
   function leave(F) {
     stopGoal(F);
     if (!F.st) return;

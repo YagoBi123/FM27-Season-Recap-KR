@@ -1569,7 +1569,7 @@
     if (!h) { bar.hidden = true; bar.innerHTML = ''; hubBadge(); return; }
     var html = '<div class="hb-tabs">' + HUBS[h].map(function (x) { return '<button type="button" data-hub="' + x[0] + '" class="' + (x[0] === cur ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (h === 'now') html += hubChips();
-    if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
+    paintHtml(bar, html);
     bar.hidden = false; hubBadge();
   }
   // 대시보드 chips: wallet · the nearest coin achievement · how full the card 도감 is (each opens its screen)
@@ -2330,7 +2330,7 @@
       var K = state.haCards || (state.haCards = {}), el = T.querySelector(':scope > .' + cls); if (!html) { if (el) el.remove(); return after; }
       if (!el) { el = K[cls] && K[cls]._h === html ? K[cls] : document.createElement('div'); el.className = 'card ' + cls; K[cls] = el; }
       if (cls === 'ha-last') el.classList.toggle('one', html.indexOf('hl-sts') < 0 || html.indexOf('hl-ft') < 0);   // same values = the same nodes go back in (no re-parse, the graph is redrawn only when a value changes)
-      if (el._h !== html) { el.innerHTML = html; el._h = html; }
+      paintHtml(el, html);
       if (after ? after.nextSibling !== el : T.firstChild !== el) T.insertBefore(el, after ? after.nextSibling : T.firstChild);
       return el;
     };
@@ -4023,12 +4023,21 @@
   function simulate(d, runs) {
     var st = strengths(d);
     if (!st) return null;
-    var rows = st.rows, n = rows.length, mine = rows.filter(function (r) { return r.mine; })[0];
+    var rows = st.rows, n = rows.length, mine = rows.find(r => r.mine);
     var total = mine && d.status && d.status.remaining != null && isFinite(+d.status.remaining) && (+d.status.remaining > 0 || (mine.played >= Math.max(10, n - 1) && mine.played % (n - 1) === 0) || (d.chart && d.chart.length >= 10 && mine.played >= d.chart.length)) ? mine.played + (+d.status.remaining) : (d.chart && d.chart.length) || (n - 1) * 2;
-    var counts = rows.map(function () { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; });
-    var rs = 2166136261; rows.forEach(function (r) { var t = r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga + '|'; for (var q = 0; q < t.length; q++) { rs ^= t.charCodeAt(q); rs = Math.imul(rs, 16777619); } }); rs = (rs ^ runs) >>> 0;
-    function rnd() { rs = (rs + 0x6D2B79F5) | 0; var x = Math.imul(rs ^ (rs >>> 15), 1 | rs); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }
-    var ptsSum = rows.map(function () { return 0; }), placePts = rows.map(function () { return 0; });
+    var counts = rows.map(() => Array(n).fill(0));
+    var rs = 2166136261;
+    for (var r of rows) {
+      var t = r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga + '|';
+      for (var q = 0; q < t.length; q++) { rs ^= t.charCodeAt(q); rs = Math.imul(rs, 16777619); }
+    }
+    rs = (rs ^ runs) >>> 0;
+    function draw(seed) {
+      var x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return (x ^ (x >>> 14)) >>> 0;
+    }
+    var ptsSum = Array(n).fill(0), placePts = Array(n).fill(0);
     // split-round-v1: 12 clubs, 33 rounds, then five more inside the top and the bottom six (K리그1, Scotland): FM lists the five only after the split, and nobody crosses the line
     var splitLg = n === 12 && (total === 38 || (total === 33 && /k\s*-?\s*(?:리그|league)\s*1|스코티시|스코틀랜드|scottish/i.test(d.division || '')));
     if (splitLg) total = 38;
@@ -4037,38 +4046,40 @@
     if (left.every(function (x) { return x === 0; })) return null;
     // Win/draw chances and expected goal difference for every pairing, worked out once
     // (exact Poisson sums); each simulated game is then a single random draw.
-    var pw = [], pd = [], gdx = [];
-    for (var a = 0; a < n; a++) {
-      pw.push([]); pd.push([]); gdx.push([]);
-      for (var b = 0; b < n; b++) {
-        if (a === b) { pw[a].push(null); pd[a].push(null); gdx[a].push(null); continue; }
-        var A = st.map[rows[a].team], B = st.map[rows[b].team], w2 = [], d2 = [], g2 = [];
-        [1.12, 0.9].forEach(function (adv) {
-          var la = st.avg * A.att * B.def * adv, lb = st.avg * B.att * A.def * (adv > 1 ? 0.9 : 1.12);
-          var qa = poissonTable(la), qb = poissonTable(lb), w = 0, dr = 0, tot = 0;
-          for (var x = 0; x <= 10; x++) for (var y = 0; y <= 10; y++) { var pr = qa[x] * qb[y]; tot += pr; if (x > y) w += pr; else if (x === y) dr += pr; }
-          w2.push(w / tot); d2.push(dr / tot); g2.push(la - lb);
-        });
-        pw[a].push(w2); pd[a].push(d2); gdx[a].push(g2);
-      }
-    }
     // Flat tables and reused arrays: no allocation inside the loop.
-    var W = new Float64Array(n * n * 2), D = new Float64Array(n * n * 2), G = new Float64Array(n * n * 2);
-    for (var a2 = 0; a2 < n; a2++) for (var b2 = 0; b2 < n; b2++) for (var h2 = 0; h2 < 2; h2++) {
-      if (a2 === b2) continue;
-      var k2 = (a2 * n + b2) * 2 + h2; W[k2] = pw[a2][b2][h2]; D[k2] = W[k2] + pd[a2][b2][h2]; G[k2] = gdx[a2][b2][h2];
+    // Skip self pairs here, preserving both the opponent order and the home/away bit.
+    var span = (n - 1) * 2, size = n * span, unit = 4294967296, scale = span / unit;
+    var W = new Float64Array(size), D = new Float64Array(size), G = new Float64Array(size), idx = 0;
+    for (var a = 0; a < n; a++) {
+      var A = st.map[rows[a].team];
+      for (var b = 0; b < n; b++) {
+        if (a === b) continue;
+        var B = st.map[rows[b].team];
+        for (var h = 0; h < 2; h++) {
+          var la = st.avg * A.att * B.def * (h ? 0.9 : 1.12), lb = st.avg * B.att * A.def * (h ? 1.12 : 0.9);
+          var qa = poissonTable(la), qb = poissonTable(lb), w = 0, dr = 0, tot = 0;
+          for (var x = 0; x <= 10; x++) for (var y = 0; y <= 10; y++) {
+            var pr = qa[x] * qb[y]; tot += pr;
+            if (x > y) w += pr; else if (x === y) dr += pr;
+          }
+          // Scale by 2^32 only after the separate divisions and addition.
+          W[idx] = (w / tot) * unit;
+          D[idx] = (w / tot + dr / tot) * unit;
+          G[idx++] = la - lb;
+        }
+      }
     }
     var pts = new Float64Array(n), gd = new Float64Array(n), tie = new Float64Array(n), order = [], base = rows.map(function (r) { return r.points || 0; }), baseGd = rows.map(function (r) { return r.gd; });
     for (var i0 = 0; i0 < n; i0++) order.push(i0);
-    var cmp = function (x, y) { return (half ? half[x] - half[y] : 0) || pts[y] - pts[x] || gd[y] - gd[x] || tie[y] - tie[x]; }, span = (n - 1) * 2;
+    var cmp = function (x, y) { return (half ? half[x] - half[y] : 0) || pts[y] - pts[x] || gd[y] - gd[x] || tie[y] - tie[x]; };
     for (var run = 0; run < runs; run++) {
       for (var t = 0; t < n; t++) {
-        var p0 = base[t], g0 = baseGd[t], row0 = t * n * 2;
-        for (var g = 0; g < left[t]; g++) {
-          var r2 = Math.floor(rnd() * span), o = r2 >> 1; if (o >= t) o++;
-          var k = row0 + o * 2 + (r2 & 1), u = rnd();
+        var p0 = base[t], g0 = baseGd[t], row0 = t * span, games = left[t];
+        for (var g = 0; g < games; g++) {
+          var k = row0 + ((draw(rs = (rs + 0x6D2B79F5) | 0) * scale) | 0);
+          var u = draw(rs = (rs + 0x6D2B79F5) | 0);
           // Only this team's side of the game counts: the opponent plays its own games in its own loop.
-          p0 += u < W[k] ? 3 : u < D[k] ? 1 : 0;
+          p0 += (3 * (u < W[k])) | (u < D[k]); // 3 | 1 is still a win
           g0 += G[k];
         }
         pts[t] = p0; gd[t] = g0; tie[t] = Math.random();
@@ -4081,12 +4092,12 @@
     var cut = zoneCuts(zoneAt);
     return rows.map(function (r, i) {
       var probs = counts[i].map(function (c) { return c / runs; }), zones = {};
+      // po-math-v1: settle what the points already decide, whatever the draws said
+      var myMax = (r.points || 0) + 3 * left[i], myNow = r.points || 0;
+      var stayAbove = rows.filter(function (q, j) { return j !== i && (q.points || 0) > myMax; }).length, stayBelow = rows.filter(function (q, j) { return j !== i && (q.points || 0) + 3 * left[j] < myNow; }).length;
       Object.keys(cut).forEach(function (z) {
         var c = cut[z], sum = 0;
         probs.forEach(function (p, place) { if (c.down ? place >= c.from : place <= c.to) sum += p; });
-        // po-math-v1: settle what the points already decide, whatever the draws said
-        var myMax = (r.points || 0) + 3 * left[i], myNow = r.points || 0;
-        var stayAbove = rows.filter(function (q, j) { return j !== i && (q.points || 0) > myMax; }).length, stayBelow = rows.filter(function (q, j) { return j !== i && (q.points || 0) + 3 * left[j] < myNow; }).length;
         if (!c.down && stayAbove > c.to) sum = 0; else if (!c.down && stayBelow >= n - 1 - c.to) sum = 1;
         if (c.down && stayBelow >= n - c.from) sum = 0; else if (c.down && stayAbove >= c.from) sum = 1;
         zones[z] = sum;
@@ -7000,6 +7011,10 @@
     var s = (Date.now() - Date.parse(iso)) / 1000;
     return s < 60 ? '방금' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : Math.floor(s / 86400) + '일 전';
   }
+  // Keep nodes and focus when a poll or room change produces the same markup.
+  function paintHtml(el, h) {
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
   function renderVersion(u) {
     state.upd = u;
     var pill = $('verPill'), foot = $('modVersion');
@@ -7009,12 +7024,12 @@
       : u.checkedAt ? '<span class="vs ok">✓ 최신 버전</span>' : '<span class="vs wait">아직 확인 전</span>';
     pill.hidden = false;
     pill.className = 'verpill ' + (u.available ? 'new' : u.checkError ? 'bad' : 'ok');
-    pill.innerHTML = 'v' + esc(u.current || '') + (u.available ? ' → <b>v' + esc(u.latest) + '</b>' : u.checking ? ' · 확인 중' : u.checkedAt ? ' · 최신' : '');
+    paintHtml(pill, 'v' + esc(u.current || '') + (u.available ? ' → <b>v' + esc(u.latest) + '</b>' : u.checking ? ' · 확인 중' : u.checkedAt ? ' · 최신' : ''));
     pill.title = u.available ? '새 버전을 설치하려면 누르세요' : '눌러서 지금 업데이트 확인';
-    foot.innerHTML = '시즌 결산 모드 ' + esc(u.edition || '') + ' <b>v' + esc(u.current || '') + '</b> · ' + status
+    paintHtml(foot, '시즌 결산 모드 ' + esc(u.edition || '') + ' <b>v' + esc(u.current || '') + '</b> · ' + status
       + (u.checkedAt ? ' <em>(마지막 확인 ' + agoText(u.checkedAt) + ')</em>' : '')
       + ' <button type="button" class="ghost tiny" id="verCheck"' + (u.checking ? ' disabled' : '') + '>업데이트 확인</button>'
-      + (u.available ? ' <button type="button" class="ghost tiny acc" id="verInstall">설치</button>' : '');
+      + (u.available ? ' <button type="button" class="ghost tiny acc" id="verInstall">설치</button>' : ''));
     $('verCheck').onclick = function () { askUpdateCheck(true); };
     if ($('verInstall')) $('verInstall').onclick = function () { showUpdate(u); };
   }
@@ -21319,14 +21334,14 @@
       var v = b.getAttribute('data-view'), star = b.querySelector('.nv-star');
       if (!star) { star = document.createElement('u'); star.className = 'nv-star'; star.setAttribute('title', '자주 쓰는 화면에 고정'); b.appendChild(star);
         star.addEventListener('click', function (e) { e.stopPropagation(); var p = navPinsGet(), i = p.indexOf(v); if (i >= 0) p.splice(i, 1); else p.push(v); saveJson('yagobi.pins', p.slice(0, 8)); navPins(); }); }
-      var on = pins.indexOf(v) >= 0; star.textContent = on ? '★' : '☆'; star.classList.toggle('on', on);
+      var on = pins.indexOf(v) >= 0; const mark = on ? '★' : '☆'; if (star.textContent !== mark) star.textContent = mark; star.classList.toggle('on', on);
     });
     pins.forEach(function (v) {
       var b = nav.querySelector('.sub[data-view="' + v + '"]'); if (!b || b.classList.contains('mn-hide')) return;
       var ic = b.querySelector('i'), sp = b.querySelector('span'), kb = b.querySelector('kbd');
       html += '<button type="button" class="sub' + (state.view === v ? ' on' : '') + '" data-pinview="' + esc(v) + '"><i>' + esc(ic ? ic.textContent : '') + '</i><span>' + esc(sp ? sp.textContent : v) + '</span>' + (kb ? '<kbd>' + esc(kb.textContent) + '</kbd>' : '') + '</button>';
     });
-    box.innerHTML = html ? '<p>자주 쓰는 화면</p>' + html : '';
+    paintHtml(box, html ? '<p>자주 쓰는 화면</p>' + html : '');
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -27351,7 +27366,7 @@
     if (isMini || !h || state.view !== 'game' || !mn) { if (host) host.hidden = true; return; }
     if (!host) { host = document.createElement('div'); host.id = 'gmFirst'; mn.insertBefore(host, mn.firstChild); }
     if (!host._top) { host._top = 1; try { var hd = document.querySelector('header.top'), setTop = function () { var pz = hd ? getComputedStyle(hd).position : ''; host.style.top = (pz === 'fixed' || pz === 'sticky') ? hd.offsetHeight + 'px' : '0px'; }; setTop(); if (hd && window.ResizeObserver) new ResizeObserver(setTop).observe(hd); else window.addEventListener('resize', setTop); } catch (e) { } }   // Fable: header wraps in narrow windows
-    if (host._h !== h) { host.innerHTML = h; host._h = h; } host.hidden = false;
+    paintHtml(host, h); host.hidden = false;
     // gf-late-v1 (jacob 12-25 '한눈에 안 들어와': the score twice, the big board cut under this strip): it waits while the big board's score is on
     //   screen and then lies over the page (no height of its own), so nothing below it moves.
     if (!host._late) { host._late = 1; var late = function () { try { var sc = document.querySelector('#sbSlim .sbh-sc'), b = sc && sc.getBoundingClientRect(), on = !!(b && b.height), top = parseFloat(host.style.top) || 0, seen = on && b.top + b.height / 2 > top; host.classList.toggle('gf-over', on); host.classList.toggle('gf-wait', !!seen); } catch (e) { } }; host._sync = late; window.addEventListener('scroll', late, { passive: true }); window.addEventListener('resize', late); }
