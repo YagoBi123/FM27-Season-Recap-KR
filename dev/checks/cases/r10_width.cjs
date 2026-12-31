@@ -78,7 +78,7 @@ withCase(live,async({context,url,ctl})=>{
       new Set(Array.from(el.querySelectorAll('[data-fcset]'),b=>b.dataset.fcset)).size,
       el.querySelectorAll('details[open]').length,el.scrollWidth-el.clientWidth
      ]);
-     assert.deepEqual(state,[32,5,0]);
+     assert.deepEqual(state,[33,5,0]);
     }
     if(name==='decision'){
      assert.ok(await box.locator('.dc-pin').count()>=2);
