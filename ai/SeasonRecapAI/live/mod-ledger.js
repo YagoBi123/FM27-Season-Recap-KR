@@ -130,7 +130,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     R = (R || rows(d)).filter(function (r) { return r.t === 'in' && r.gr !== 'W'; });
     var M5 = 5e6, M10 = 1e7, ok = function (r) { return /S|A|B/.test(r.gr); };
     var bk = [
-      ['23세 이하 · ' + M(d, M5) + ' 이하', function (r) { return r.ag && r.ag <= 23 && r.amt <= M5 && !r.loan; }],
+      ['23세 이하 · ' + M(d, M5) + ' 이하', function (r) { return r.ag && r.ag <= 23 && (r.free || r.amt>0) && r.amt <= M5 && !r.loan; }],
       ['24~27세', function (r) { return r.ag >= 24 && r.ag <= 27; }],
       ['28세+ · ' + M(d, M10) + '+', function (r) { return r.ag >= 28 && r.amt >= M10; }],
       ['자유 이적 · 임대', function (r) { return r.free || r.loan; }],
@@ -143,7 +143,8 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   // (H.tfNet on d.market.netRaw, + = 번 돈이 더 많음); the ledger's own whole-career sum sits under it with its label, so two numbers never look like one.
   function kpiNet(d, net, ga) {
     var m = d.market || {}, T = H.tfNet || function (d0, r) { return { v: (r < 0 ? '+' : r > 0 ? '−' : '') + M(d0, Math.abs(r)), sub: r < 0 ? '번 돈이 더 많음' : '쓴 돈이 더 많음' }; };
-    var se = m.netRaw != null ? T(d, +m.netRaw) : null, cr = T(d, net);
+    var se = m.netRaw != null ? T(d, +m.netRaw) : null;
+    var cr = net == null ? {v:'합계 미확인',sub:'환산할 수 없는 금액이 있어요'} : T(d, net);
     return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se ? ' · 커리어 ' + esc(cr.v) : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
   }
   // dbuy-v1 ④ (jacob 12-11 데이터 영입 "사고팔기 성적"): under the strip, one row about money: the best buy for what he cost, the dearest
@@ -152,9 +153,9 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     var IN = R.filter(function (r) { return r.t === 'in' && r.gr && r.gr !== 'W' && !r.loan; }), paid = IN.filter(function (r) { return r.amt > 0; });
     var best = paid.slice().sort(function (a, b) { return ((PTS[b.gr] || 0) + 4) / b.amt - ((PTS[a.gr] || 0) + 4) / a.amt; })[0];
     if (best && !/S|A|B/.test(best.gr)) best = null;
-    var freeHit = IN.filter(function (r) { return !r.amt && /S|A/.test(r.gr); });
+    var freeHit = IN.filter(function (r) { return r.free && /S|A/.test(r.gr); });
     var miss = paid.filter(function (r) { return /C|D/.test(r.gr); }).sort(function (a, b) { return b.amt - a.amt; })[0];
-    var buyOf = function (n) { var x = R.filter(function (r) { return (r.t === 'in' || r.t === 'past') && r.n === n && !r.loan; })[0]; return x ? x.amt || 0 : null; };
+    var buyOf = function (n) { var x = R.filter(function (r) { return (r.t === 'in' || r.t === 'past') && r.n === n && !r.loan; })[0]; return x && (x.amt>0 || x.free || x.t==='past') ? x.amt || 0 : null; };
     var fl = R.filter(function (r) { return r.t === 'out' && r.amt > 0; }).map(function (r) { var b = buyOf(r.n); return b == null ? null : { r: r, b: b, p: r.amt - b }; }).filter(Boolean);
     var unk = R.filter(function (r) { return r.t === 'out' && r.amt > 0; }).length - fl.length;
     if (!best && !miss && !fl.length && !freeHit.length) return '';
@@ -169,6 +170,8 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   function strip(d, R, score) {
     var IN = R.filter(function (r) { return r.t === 'in'; }), J = IN.filter(function (r) { return r.gr !== 'W'; }), hit = J.filter(function (r) { return /S|A|B/.test(r.gr); }).length;
     var spent = IN.reduce(function (t, r) { return t + (r.amt || 0); }, 0), got = R.filter(function (r) { return r.t === 'out'; }).reduce(function (t, r) { return t + (r.amt || 0); }, 0), net = spent - got;
+    // A missing rate for a display-only fee is not evidence of a free transfer.
+    if (R.some(r=>(r.t==='in'||r.t==='out')&&!r.loan&&!r.free&&!(r.amt>0))) net=null;
     var ga = IN.reduce(function (t, r) { return t + (r.now.g || 0) + (r.now.x || 0); }, 0);
     var by = {}; IN.forEach(function (r) { if (!r.sea) return; var s = by[r.sea] = by[r.sea] || { n: 0, ok: 0, p: 0, j: 0 }; s.n++; if (r.gr !== 'W') { s.j++; s.p += r.pts || 0; if (/S|A|B/.test(r.gr)) s.ok++; } });
     var ss = Object.keys(by).sort(function (a, b) { return H.seasonSortKey(b) - H.seasonSortKey(a); }).slice(0, 5);
@@ -265,7 +268,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     left += '<div class="lgx-box" style="margin-top:0">'
       + chk(big ? '⚽ 주전 (출전 60%+)' : '🔁 로테이션 (출전 30%+)', wait || share == null ? null : share >= (big ? 0.6 : 0.3), share != null ? '출전 ' + Math.round(share * 100) + '%' : '아직')
       + (att ? chk('🥅 공격 포인트 경기당 0.4+', wait ? null : per >= 0.4, ga + '개 · ' + num(per, 2)) : chk('📊 평점 6.90+', wait || !n.r ? null : n.r >= 6.9, n.r ? num(n.r, 2) : '–'))
-      + (r.amt > 0 ? chk('💷 재판매 가치 ≥ 이적료', v == null ? null : v >= r.amt, v != null ? M(d, v) : '가치 정보 없음') : chk('🎁 공짜로 와서 5경기+', wait ? null : n.a >= 5, n.a + '경기'))
+      + (r.amt > 0 ? chk('💷 재판매 가치 ≥ 이적료', v == null ? null : v >= r.amt, v != null ? M(d, v) : '가치 정보 없음') : r.free ? chk('🎁 공짜로 와서 5경기+', wait ? null : n.a >= 5, n.a + '경기') : '')
       + '</div>';
     left += first100(d, r);
     if (s && s.alt && s.alt.length) {

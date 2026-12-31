@@ -862,9 +862,16 @@
     if (document.querySelector('.tw-ov, .pn-ov, .modal.on, .diag-ov, .celebrate')) return;
     state.mvReloading = true;
     diagNote('새 버전 ' + state.mv + ' → ' + v.mv + ' · 화면 새로고침');
-    try { sessionStorage.setItem('yagobi.hot.view', state.view || ''); sessionStorage.setItem('yagobi.hot.y', String(window.scrollY || 0)); } catch (e) { }
-    setTimeout(function () { try { location.reload(); } catch (e) { } }, 50);
+    hotSave();
+    hotReload(50);
   }
+  function hotSave() {
+    try {
+      sessionStorage.setItem('yagobi.hot.view', state.view || '');
+      sessionStorage.setItem('yagobi.hot.y', String(window.scrollY || 0));
+    } catch (e) { }
+  }
+  function hotReload(ms) { setTimeout(function () { try { location.reload(); } catch (e) { } }, ms); }
   function hotRestore() {
     var view = '', y = 0;
     try { view = sessionStorage.getItem('yagobi.hot.view') || ''; y = +sessionStorage.getItem('yagobi.hot.y') || 0; sessionStorage.removeItem('yagobi.hot.view'); sessionStorage.removeItem('yagobi.hot.y'); } catch (e) { return; }
@@ -896,6 +903,7 @@
     try { if (!/[?&](cap|note|rep)=1/.test(location.search) && !compatHeld()) fanTick(d); } catch (e) { }
   }
   function liveGates(d) {
+    if ((state.data?.career||state.data?.club)!==(d.career||d.club)) state.fmDate=null;
     try { ftKeep(d); } catch (e) { }   // ft-zero-v1: before the spoiler gate lowers a held score
     try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
     try { voidGate(d); } catch (e) { diagNote('void ' + e); }
@@ -4832,7 +4840,7 @@
     var L = loadJson(dkLedgerKey(d), { list: [] }).list.filter(function (x) { return pdRecord({ id: x.pid, n: x.n }, p, shared) && x.club === d.club; })[0], V = votesAll(d), mom = 0;
     Object.keys(V.mom).forEach(function (k) { if (V.mom[k].club === d.club && V.mom[k].win === n) mom++; });
     var cell = function (a, b) { return b === '–' ? '' : '<div><span>' + a + '</span><b>' + b + '</b></div>'; };
-    html += '<div class="pd-sec"><h3>이 클럽에서</h3><div class="pd-grid">' + cell('합류', L ? esc((L.date || L.sea || '').slice(0, 7).replace('-', '.')) : '기록 전부터') + cell('이적료', L ? esc(L.loan ? '임대' : L.free || !L.amount ? '자유 이적' : L.fee) : '–') + cell('영입 판정', L ? DK_V[dkVerdict(L).key][0] : '–')
+    html += '<div class="pd-sec"><h3>이 클럽에서</h3><div class="pd-grid">' + cell('합류', L ? esc((L.date || L.sea || '').slice(0, 7).replace('-', '.')) : '기록 전부터') + cell('이적료', L ? esc(L.loan ? '임대' : isFreeDeal(L) ? '자유 이적' : L.fee) : '–') + cell('영입 판정', L ? DK_V[dkVerdict(L).key][0] : '–')
       + cell('팬 MOM', shared ? '–' : mom + '회') + cell('모은 카드', mine.length + '장') + cell('거친 등번호', nums.length ? nums.join(' → ') + '번' : '–') + '</div></div>';
     html += '<div class="pd-sec"><h3>이 선수의 카드<small>' + mine.length + '장 · 귀한 순</small></h3>' + (mine.length ? '<div class="cd-pcards">' + mine.slice(0, 10).map(function (c) { return cardHtml(c, S, { small: true }); }).join('') + (mine.length > 10 ? '<span class="cd-plus">+' + (mine.length - 10) + '</span>' : '') + '</div>' : '<p class="empty">경기에 나서면 카드가 생겨요.</p>') + '</div>';
     return html;
@@ -5854,7 +5862,7 @@
       var kind = function (e) { return e.inbound ? (e.x.loan ? '임대 영입' : '영입') : e.x.pending ? (e.x.loan ? '임대 합의' : '이적 합의') : e.x.comp ? '보상금 이적' : (e.x.loan ? '임대 이적' : '이적'); };
       if (trNew.length === 1) { var e1 = trNew[0], who = cleanName(e1.x.player);
         toast(dl ? '🚨' : '📰', (dl ? '데드라인 데이 속보 · ' : '') + (e1.inbound || !e1.x.pending ? '오피셜 · ' : '') + kind(e1) + ' · ' + who,
-          (e1.inbound ? (e1.x.club ? e1.x.club + '에서 합류' : '합류') : e1.x.club ? ro(e1.x.club) + (e1.x.pending ? ' 가기로 합의' : ' 떠남') : '팀을 떠남') + (e1.x.loan ? '' : e1.x.free || !e1.x.amount ? (e1.x.pending ? '' : ' · 자유 이적') : e1.x.fee ? ' · ' + e1.x.fee : '') + ' — 스토리 신문에서 기사 보기', 'story'); }
+          (e1.inbound ? (e1.x.club ? e1.x.club + '에서 합류' : '합류') : e1.x.club ? ro(e1.x.club) + (e1.x.pending ? ' 가기로 합의' : ' 떠남') : '팀을 떠남') + (e1.x.loan ? '' : isFreeDeal(e1.x) ? (e1.x.pending ? '' : ' · 자유 이적') : e1.x.fee ? ' · ' + e1.x.fee : '') + ' — 스토리 신문에서 기사 보기', 'story'); }
       else if (trNew.length > 1) toast(dl ? '🚨' : '📰', (dl ? '데드라인 데이 속보 · ' : '') + '이적 소식 ' + trNew.length + '건',
         trNew.slice(0, 4).map(function (e) { return lastName(cleanName(e.x.player)) + ' ' + kind(e); }).join(' · ') + (trNew.length > 4 ? ' 외 ' + (trNew.length - 4) + '건' : '') + ' — 스토리 신문에서 기사 보기', 'story');
       saveJson(trKey, trSeen);
@@ -8132,9 +8140,9 @@
       var a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return false;
       sessionStorage.setItem(k, String(Date.now())); state.mvReloading = true;
       diagNote('화면 파일을 못 읽음 · 화면을 한 번 새로 열어요');
-      try { sessionStorage.setItem('yagobi.hot.view', state.view || ''); sessionStorage.setItem('yagobi.hot.y', String(window.scrollY || 0)); } catch (e) { }
+      hotSave();
       try { toast('↻', '화면을 새로 여는 중이에요', '잠깐이면 돼요'); } catch (e) { }
-      setTimeout(function () { try { location.reload(); } catch (e) { } }, 700);
+      hotReload(700);
       return true;
     } catch (e) { return false; }
   }
@@ -8144,8 +8152,8 @@
     try {
       if (/[?&]overlay=1/.test(location.search) || state.mvReloading || matchOnNow()) return false;
       state.mvReloading = true; diagNote('설정 적용 · 화면을 새로 열어요');
-      try { sessionStorage.setItem('yagobi.hot.view', state.view || ''); sessionStorage.setItem('yagobi.hot.y', String(window.scrollY || 0)); } catch (e) { }
-      setTimeout(function () { try { location.reload(); } catch (e) { } }, 900);
+      hotSave();
+      hotReload(900);
       return true;
     } catch (e) { return false; }
   }
@@ -10189,20 +10197,15 @@
     if (!items.length) return '';
     var nr = items.filter(function (x) { return x.cat === 'r'; }).length;
     // home-right-v1 (tidy-1210 S1): under 6 four rows show, the next two wait in a '+N개 더' fold with their names
-    var cdN = v6On() ? 4 : 6, cdX = v6On() ? items.slice(4, 6) : [];
+    var cdX = v6On() ? items.slice(4, 6) : [];
     var cdRow = function (x) {
       var C = CD_CAT[x.cat];
       return '<div class="mile"' + (x.n ? ' data-pid="' + esc(x.n) + '"' : '') + '>' + (x.n ? faceHtml(x.id, x.n) : '<span class="initials">' + (x.cat === 'r' ? '▲' : '🎯') + '</span>') + '<span class="cd-t"><i class="cd-c ' + C[1] + '">' + C[0] + '</i>' + x.t + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>'
         + (x.left != null ? '<span class="cd-n"><b>' + x.left + '</b>' + esc(x.u) + '</span>' : '<span class="cd-n go">진행 중</span>') + '</div>';
     };
-    if (cdX.length) return '<div class="card miles-card cd-one"><h3>이정표 카운트다운<small>시즌 · 통산 · 구단 기록</small></h3><div class="miles">' + items.slice(0, cdN).map(cdRow).join('') + '</div>'
-      + '<details class="cd-x"><summary>+ ' + cdX.length + '개 더 <small>' + cdX.map(function (x) { return esc(x.n ? lastName(x.n) : '') ; }).filter(Boolean).join(' · ') + '</small></summary><div class="miles">' + cdX.map(cdRow).join('') + '</div></details>'
-      + ((nr || (tl && tl._)) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">분석실 팀 지표에서 전체 보기 ›</button>' : '') + '</div>';
-    return '<div class="card miles-card cd-one"><h3>이정표 카운트다운<small>시즌 · 통산 · 구단 기록</small></h3><div class="miles">' + items.slice(0, 6).map(function (x) {
-      var C = CD_CAT[x.cat];
-      return '<div class="mile"' + (x.n ? ' data-pid="' + esc(x.n) + '"' : '') + '>' + (x.n ? faceHtml(x.id, x.n) : '<span class="initials">' + (x.cat === 'r' ? '▲' : '🎯') + '</span>') + '<span class="cd-t"><i class="cd-c ' + C[1] + '">' + C[0] + '</i>' + x.t + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>'
-        + (x.left != null ? '<span class="cd-n"><b>' + x.left + '</b>' + esc(x.u) + '</span>' : '<span class="cd-n go">진행 중</span>') + '</div>';
-    }).join('') + '</div>' + (v6On() && (nr || (tl && tl._)) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">분석실 팀 지표에서 전체 보기 ›</button>' : '') + '</div>';
+    return '<div class="card miles-card cd-one"><h3>이정표 카운트다운<small>시즌 · 통산 · 구단 기록</small></h3><div class="miles">' + items.slice(0, cdX.length ? 4 : 6).map(cdRow).join('') + '</div>'
+      + (cdX.length ? '<details class="cd-x"><summary>+ ' + cdX.length + '개 더 <small>' + cdX.map(function (x) { return esc(x.n ? lastName(x.n) : '') ; }).filter(Boolean).join(' · ') + '</small></summary><div class="miles">' + cdX.map(cdRow).join('') + '</div></details>' : '')
+      + (v6On() && (nr || (tl && tl._)) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">분석실 팀 지표에서 전체 보기 ›</button>' : '') + '</div>';
   }
 
   // ── 🎯 목표 (merge K, next major): every "to do / to reach" in one list — 추천 목표 · 시즌 미션 · 챌린지 · 감독 공약 ·
@@ -10649,6 +10652,8 @@
   // wf-all-v1 (브라이튼 8/8: Benito's signing had no article): the paper kept only the three newest moves of the last three weeks,
   // so a busy window pushed older ones out unseen. All moves of the last 21 days are returned now; the paper writes the newest three
   // in full and lists the rest as one-line briefs. A move dated in the future (FM's agreed date) counts as an agreed move.
+  // A display fee (e.g. 2억) may arrive before its raw amount.
+  function isFreeDeal(t) { return t.free || (!(t.amount > 0) && !(parseMoney(t.fee) > 0)); }
   function recentTransfers(d, all) {
     var m = d.market || {}, today = Date.parse(d.gameDate || ''), list = [];
     if (!today) return list;
@@ -10716,16 +10721,16 @@
     var when = function (days) { return days === 0 ? '오늘' : days === 1 ? '어제' : days + '일 전'; };
     var GROUP = { GK: '골키퍼', LB: '수비', RB: '수비', CB: '수비', LWB: '수비', RWB: '수비', CDM: '미드필드', CM: '미드필드', LM: '미드필드', RM: '미드필드', CAM: '공격', LW: '공격', RW: '공격', ST: '공격' };
     var arts = list.map(function (e, i) {
-      var x = e.x, name = nm(x.player), fee = x.loan ? '임대' : x.free || !x.amount ? '자유 이적' : x.fee;
+      var x = e.x, name = nm(x.player), free = isFreeDeal(x), fee = x.loan ? '임대' : free ? '자유 이적' : x.fee;
       var head, body = [];
       if (e.inbound) {
-        var p = sq.filter(function (q) { return (x.id != null && q.id === x.id) || nm(q.name) === name; })[0];
+        var p = sq.find(q => (x.id != null && q.id === x.id) || nm(q.name) === name);
         var pos = p && posName(p.pos), group = pos && GROUP[pos];
         head = x.loan ? pick([club + ', ' + jos(name, '을', '를') + ' 임대로 품다', name + ' 임대 합류… ' + club + ' 즉시 전력 보강'], i)
-          : x.free || !x.amount ? pick([club + ', ' + name + ' 자유 계약으로 영입', '공짜 영입? ' + jos(name, '이', '가') + ' ' + club + ' 유니폼을 입는다'], i)
+          : free ? pick([club + ', ' + name + ' 자유 계약으로 영입', '공짜 영입? ' + jos(name, '이', '가') + ' ' + club + ' 유니폼을 입는다'], i)
           : x.amount >= maxIn && x.amount > 0 ? pick([club + ', ' + x.fee + ' 들여 ' + name + ' 영입 — 이번 시즌 최고액', '이적료 ' + x.fee + '! ' + jos(club, '이', '가') + ' ' + jos(name, '을', '를') + ' 데려왔다'], i)
           : pick([club + ', ' + x.club + '에서 ' + name + ' 영입', name + ', ' + x.fee + '에 ' + club + ' 합류'], i);
-        body.push(jos(club, '이', '가') + ' ' + when(e.days) + ' ' + x.club + '에서 ' + jos(name, '을', '를') + ' ' + (x.loan ? '임대로 데려왔다.' : x.free || !x.amount ? '자유 계약으로 영입했다.' : '이적료 ' + x.fee + '에 영입했다.'));
+        body.push(jos(club, '이', '가') + ' ' + when(e.days) + ' ' + x.club + '에서 ' + jos(name, '을', '를') + ' ' + (x.loan ? '임대로 데려왔다.' : free ? '자유 계약으로 영입했다.' : '이적료 ' + x.fee + '에 영입했다.'));
         if (p) {
           var same = group ? sq.filter(function (q) { return q !== p && GROUP[posName(q.pos)] === group; }).length : 0;
           body.push(p.age + '세 ' + (pos || '') + '. ' + (p.age <= 21 ? '미래를 보고 데려온 영입이다.' : p.age >= 30 ? '경험으로 당장 힘을 보탤 베테랑이다.' : '전성기에 접어든 나이다.')
@@ -10741,10 +10746,10 @@
       } else {
         head = x.loan ? pick([name + ', ' + ro(x.club) + ' 임대 — 경험 쌓으러 떠난다', club + ', ' + jos(name, '을', '를') + ' ' + x.club + '에 임대'], i)
           : x.expired ? pick([name + ', 계약 만료로 ' + jos(club, '을', '를') + ' 떠나다', '작별 인사… ' + name + ', 계약 만료'], i)   // gone-free-v1
-          : x.free || !x.amount ? pick([name + ', 자유 계약으로 ' + jos(club, '을', '를') + ' 떠나다', '작별 인사… ' + name + ' ' + x.club + '행'], i)
+          : free ? pick([name + ', 자유 계약으로 ' + jos(club, '을', '를') + ' 떠나다', '작별 인사… ' + name + ' ' + x.club + '행'], i)
           : x.amount >= maxOut && x.amount > 0 ? pick([club + ', ' + jos(name, '을', '를') + ' ' + x.fee + '에 매각 — 이번 시즌 최고 수익', name + ' ' + x.club + '행, 이적료 ' + x.fee], i)
           : pick([name + ', ' + ro(x.club) + ' 이적', club + ', ' + jos(name, '을', '를') + ' ' + x.fee + '에 ' + ro(x.club) + ' 보내다'], i);
-        body.push(x.expired ? jos(name, '은', '는') + ' ' + when(e.days) + ' 계약이 끝나 ' + jos(club, '을', '를') + ' 떠났다. 아직 새 팀은 정해지지 않았다.' : jos(club, '이', '가') + ' ' + when(e.days) + ' ' + jos(name, '을', '를') + ' ' + ro(x.club) + ' ' + (x.loan ? '임대 보냈다.' : x.free || !x.amount ? '떠나보냈다. 이적료는 없다.' : x.fee + '에 팔았다.'));
+        body.push(x.expired ? jos(name, '은', '는') + ' ' + when(e.days) + ' 계약이 끝나 ' + jos(club, '을', '를') + ' 떠났다. 아직 새 팀은 정해지지 않았다.' : jos(club, '이', '가') + ' ' + when(e.days) + ' ' + jos(name, '을', '를') + ' ' + ro(x.club) + ' ' + (x.loan ? '임대 보냈다.' : free ? '떠나보냈다. 이적료는 없다.' : x.fee + '에 팔았다.'));
         if (!x.loan && x.amount) body.push(pick(['이 돈이 다음 영입의 씨앗이 될지 지켜볼 일이다.', '구단 금고엔 반가운 소식이다.', '아쉬움과 실리 사이, 구단은 실리를 택했다.'], i + 3));
         if (x.loan) body.push('돌아올 때는 한층 성장한 모습이길 기대한다.');
         else body.push(pick(['함께한 시간에 박수를 보낸다.', '팬들의 반응은 엇갈린다.', '빈자리를 누가 채울지가 다음 관심사다.'], i + 5));
@@ -12079,7 +12084,7 @@
     var v = dealValue(p && (p.valueMin || p.valueMax) ? { a: p.valueMin, b: p.valueMax } : { a: t.vmin, b: t.vmax }, w && { a: w.min, b: w.max });
     var fee = parseMoney(t.fee), key, ratio = null;
     if (t.loan) key = 'loan';
-    else if (t.free || !(t.amount > 0)) key = 'free';
+    else if (isFreeDeal(t)) key = 'free';
     else if (!v.mid || !fee) key = 'unknown';
     else { ratio = fee / v.mid; key = ratio <= 0.6 ? 'steal' : ratio <= 0.88 ? 'bargain' : ratio <= 1.2 ? 'fair' : ratio <= 1.6 ? 'pricey' : 'ripoff'; }
     return { name: nm, id: t.id, clubId: t.clubId, club: t.club, fee: t.fee, date: t.date, key: key, ratio: ratio, value: v.text, mid: v.mid, lo: v.lo, hi: v.hi, age: p ? p.age : t.age || null, pos: p || y ? posName((p || y).pos) : null };
@@ -12087,7 +12092,7 @@
   function judgeSell(d, t, mem) {
     var nm = cleanName(t.player), w = mem && mem[nm], v = dealValue(w && { a: w.min, b: w.max }, { a: t.vmin, b: t.vmax }), fee = parseMoney(t.fee), key, ratio = null;
     if (t.loan) key = 'loan';
-    else if (t.free || !(t.amount > 0)) key = 'free';
+    else if (isFreeDeal(t)) key = 'free';
     else if (!v.mid || !fee) key = 'unknown';
     else { ratio = fee / v.mid; key = ratio >= 1.5 ? 'cashin' : ratio >= 1.1 ? 'good' : ratio >= 0.8 ? 'fair' : 'cheap'; }
     var g = (d.gone || []).filter(function (x) { return x && (t.id != null ? x.id === t.id : cleanName(x.name) === nm); })[0];
