@@ -15665,7 +15665,10 @@
     var labPair = function (a, b, cls) { var xs = [a, b].filter(Boolean); return xs.length ? '<div class="rvx-grid g2 lab-grid lab-pair ' + cls + (xs.length < 2 ? ' one' : '') + '">' + xs.map(function (x) { return '<div class="rvx-col">' + x + '</div>'; }).join('') + '</div>' : ''; };
     var lab4 = [card('요즘 순위표', '최근 5경기만으로 매긴 순위', formHtml), card('그날 이후 순위표', '달이 바뀔 때 기억한 순위표와 비교', labSinceHtml(d)),
       card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', (function (m) { return m ? m + modPiece('sfa', 'mapRead', [d]) : ''; })(sl('map',labMap(d)))), card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d))].filter(Boolean);
-    for (var l4 = 0; l4 < lab4.length; l4 += 2) raceH += labPair(lab4[l4], lab4[l4 + 1], l4 ? 'lab-maps' : 'lab-tabs2');
+    // move-wide-v1: once every round is known the map moves, and it takes a row of its own
+    var mapMove = tab === 'race' && !matchOnNow() && ((state.labLeagueDay?.key === eloKey && state.labLeagueDay.teams) || (window.YG.seasonTeams?.key === eloKey && window.YG.seasonTeams.teams)) ? lab4.findIndex(function (x) { return x.indexOf('공격 · 수비 지도') >= 0; }) : -1, mapRow = mapMove < 0 ? '' : lab4.splice(mapMove, 1)[0];
+    for (var l4 = 0; l4 < lab4.length; l4 += 2) raceH += (l4 >= 2 && mapRow ? mapRow + (mapRow = '') : '') + labPair(lab4[l4], lab4[l4 + 1], l4 ? 'lab-maps' : 'lab-tabs2');
+    raceH += mapRow;
     if (tab === 'race' && !matchOnNow()) raceH += modPiece('mlb','season',[d,'imp',sl]) + sl('grade');
     var teamH = deckH + sl('tenure') + '<div class="rvx-grid g2 lab-grid lab-xn"><div class="rvx-col">' + modPiece('labx', 'xg', [d]) + '</div><div class="rvx-col">' + modPiece('labx', 'net', [d]) + '</div></div>' /* lab-xn-v1 (jacob 12-16 '가로 반씩 줄여서 한줄에'): xG 추세 | 골 연결망 */ + '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + modPiece('mlb', 'season', [d, 'lead']) + '</div><div class="rvx-col">' + modPiece('mlb', 'drama', [d]) + '</div></div>';   // mlb-v1
     if (tab === 'team') teamH += gx7Slot('shotPaths', [d], '');

@@ -70,7 +70,8 @@
 .imgr-panel .imgr-result{margin-top:10px;color:#ffdf98;font-weight:700;font-size:16px}
 .imgr-panel .imgr-round{min-width:80px}`;
   const goals=(p,n)=>p?.events.findLast(v=>v[0]<=n)?.[1]||0;
-  const fmt=p=>p.name+(p.id!=null?' · '+p.id:'');
+  // FM's number only tells two men of the same name apart.
+  const fmt=(p,all)=>p.name+(p.id!=null&&all?.some(q=>q.key!==p.key&&q.name===p.name)?' · '+p.id:'');
   function model(d,z,mode='league'){
     const cup=mode==='cup',snaps=cup?Y.xb?.snaps?.(d)||[]:[];
     const seasons=[];
@@ -124,8 +125,9 @@
       const n=ymax*j/5,y=Y(n);ctx.fillStyle='#b9cde0';ctx.textAlign='right';ctx.fillText(n,26,y+5);
       ctx.fillStyle='#385067';ctx.fillRect(36,y,w-64,1);
     }
-    for(let i=0;i<=Math.min(6,r.max);i++){
-      const n=Math.round(i*r.max/Math.min(6,r.max));
+    const step=[1,2,5,10,20].find(k=>r.max/k<=8)||50,marks=[];
+    for(let n=0;n<r.max-step*.5;n+=step)marks.push(n);
+    for(const n of [...marks,r.max]){
       ctx.fillStyle='#ceddec';ctx.textAlign='center';ctx.fillText(n===r.max?n+'경기':n,X(n),h-10);
     }
     function line(p,end,color,ghost,until=t){
@@ -171,15 +173,15 @@
     function pairUp(){
       stop();if(!m)return;
       r=pair(m,+q('player').value,+q('ghost').value);
-      if(!m.ghosts.length)q('ghost').innerHTML=option(0,'팀 동료 · '+fmt(r.b));
+      if(!m.ghosts.length)q('ghost').innerHTML=option(0,'팀 동료 · '+fmt(r.b,m.now.people));
       bar.max=r.n;paint(r.n);q('result').textContent=verdict(m,r);
     }
     function load(){
       stop();r=null;m=model(d,z,q('mode').value);
       q('race').hidden=!m;q('missing').hidden=!!m;
       if(!m)return;
-      q('player').innerHTML=m.now.people.map((p,i)=>option(i,fmt(p)+' · '+p.total+'골')).join('');
-      q('ghost').innerHTML=m.ghosts.map((p,i)=>option(i,p.season+' · '+fmt(p)+' · '+p.total+'골'+(p.partial?' · 일부만 기록':''))).join('');
+      q('player').innerHTML=m.now.people.map((p,i)=>option(i,fmt(p,m.now.people)+' · '+p.total+'골')).join('');
+      q('ghost').innerHTML=m.ghosts.map((p,i)=>option(i,p.season+' · '+fmt(p,m.ghosts)+' · '+p.total+'골'+(p.partial?' · 일부만 기록':''))).join('');
       q('ghost').disabled=!m.ghosts.length;
       pairUp();
     }

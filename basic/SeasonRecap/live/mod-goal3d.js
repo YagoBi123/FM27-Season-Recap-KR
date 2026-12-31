@@ -90,9 +90,9 @@
     const k=Math.min(2,devicePixelRatio||1),x=c.getContext('2d');
     if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k);}
     x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,w,h);
-    const cs=Math.cos(angle),sn=Math.sin(angle),D=z.depth,max=z.cells[0].goals.length,top=h*.32;
-    const scale=Math.min((w-28)/(68*Math.abs(cs)+D*Math.abs(sn)),(h-top-25)/(.56*(68*Math.abs(sn)+D*Math.abs(cs))));
-    const point=(a,b,u=0)=>[w/2+scale*((a-34)*cs-(b-D/2)*sn),(h+top)/2+.56*scale*((a-34)*sn+(b-D/2)*cs)-u];
+    const cs=Math.cos(angle),sn=Math.sin(angle),D=z.depth,max=z.cells[0].goals.length,top=h*.29,tilt=.48;
+    const scale=Math.min((w-28)/(68*Math.abs(cs)+D*Math.abs(sn)),(h-top-25)/(tilt*(68*Math.abs(sn)+D*Math.abs(cs))));
+    const point=(a,b,u=0)=>[w/2+scale*((a-34)*cs-(b-D/2)*sn),(h+top)/2+tilt*scale*((a-34)*sn+(b-D/2)*cs)-u];
     function poly(points,fill,line,width=1){
       x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();
       if(fill){x.fillStyle=fill;x.fill();}

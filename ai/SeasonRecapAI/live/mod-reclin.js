@@ -202,7 +202,7 @@
     const rival=prior?.people[0]||now.people[1];if(!rival)return '';
     const n=Math.min(now.n,prior?.n??now.n),at=p=>p.events.filter(x=>x[0]<=n).at(-1)?.[1]||0;
     const gap=at(p)-at(rival);
-    return '<button type="button" class="imgr-brief" data-nav="trophy@reclin" style="display:block;width:100%;white-space:normal;margin:10px 0;padding:12px 16px;font-size:15px;text-align:left;background:#18293b;color:#ffe09a;border-radius:12px">골 경주 · '+
+    return '<button type="button" class="imgr-brief" data-nav="trophy@reclin" style="display:block;width:100%;white-space:normal;margin:10px 0;padding:12px 16px;font-size:15px;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px">골 경주 · '+
       esc(p.name)+' · '+n+'경기째 '+(prior?esc(prior.season)+' 시즌 최고 득점자':'팀 내 2위')+'와 비교해 '+(gap?Math.abs(gap)+'골 '+(gap>0?'앞서요':'뒤져요'):'동점이에요')+'</button>';
   }
   function build(d, rows, book = {}, reports = []) {

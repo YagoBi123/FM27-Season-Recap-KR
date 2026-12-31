@@ -75,8 +75,9 @@
 .imlm-panel .imlm-bar{gap:8px;padding-top:10px;margin-top:10px}
 .imlm-panel .imlm-round{font-size:14px;min-width:72px}
 .imlm-panel .imlm-note{font-size:13px}`;
-  function axis(values){
-    const a=values.sort((u,v)=>u-v),lo=Math.max(0,a[Math.floor(a.length*.03)]-.08),hi=Math.max(lo+.6,a[Math.floor(a.length*.97)]+.08);
+  function axis(core,values){
+    core.sort((u,v)=>u-v);
+    const a=values.sort((u,v)=>u-v),lo=Math.max(0,core[Math.floor(core.length*.02)]-.04),hi=Math.max(lo+.6,core[Math.floor(core.length*.98)]+.04);
     // Two short gutters retain the outliers without squeezing the main cluster.
     const l=a[0]<lo?.09:0,r=a.at(-1)>hi?.09:0;
     return v=>v<lo?l*(v-a[0])/(lo-a[0]):v>hi?1-r+r*(v-hi)/(a.at(-1)-hi):l+(1-l-r)*(v-lo)/(hi-lo);
@@ -98,8 +99,10 @@
     const kit=Y.mods.seasondata({state:Y.state,final:()=>false});
     const F=kit.flow(d,me,T,{teams,byRound:true});
     if(!F?.all||!F.cum)return;
-    const all=clubs.flatMap(c=>c.path.slice(Math.min(4,c.path.length-1)));
-    const X=axis(all.map(g=>g.gf)),A=axis(all.map(g=>g.ga));
+    const every=clubs.flatMap(c=>c.path.slice(Math.min(4,c.path.length-1)));
+    // The later half sets the scale. The first rounds jump about and may use the gutters.
+    const late=clubs.flatMap(c=>c.path.slice(Math.min(Math.max(4,Math.floor(F.n/2)),c.path.length-1)));
+    const X=axis(late.map(g=>g.gf),every.map(g=>g.gf)),A=axis(late.map(g=>g.ga),every.map(g=>g.ga));
     const median=l=>{l.sort((a,b)=>a-b);return (l[Math.floor((l.length-1)/2)]+l[Math.floor(l.length/2)])/2;};
     const frames=[];
     for(let i=4;i<F.n;i++){
