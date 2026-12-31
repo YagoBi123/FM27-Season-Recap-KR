@@ -51,4 +51,5 @@ async function run(name, o) {
     assert.deepEqual(errs, []); console.log(name, 'ok');
   }, { data: d, timeout: 80000 });
 }
-(async () => { const jobs = { big6: () => run('big6', { play: 1 }), bham: () => run('bham', {}), low: () => run('low', {}), none: () => run('bham', { none: 1 }) }; for (const k of process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(jobs)) await jobs[k](); })().catch(e => { console.error(e); process.exit(1); });
+module.exports = { season, CASES, clamp };
+if (require.main === module) (async () => { const jobs = { big6: () => run('big6', { play: 1 }), bham: () => run('bham', {}), low: () => run('low', {}), none: () => run('bham', { none: 1 }) }; for (const k of process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(jobs)) await jobs[k](); })().catch(e => { console.error(e); process.exit(1); });
