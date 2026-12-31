@@ -32330,11 +32330,11 @@
     var bits = runs.slice(0, 4).map(function (c) { return '<span class="chh-c">' + esc(c.name) + ' <i class="' + (c.status === 'out' ? 'o' : c.status === 'winner' ? 'w' : 'a') + '">' + (c.status === 'out' ? '탈락' : c.status === 'winner' ? '우승' : c.next ? esc(String(c.next.stage || '진행 중').split(' · ')[0]) : '진행 중') + '</i></span>'; }).join('');
     return '<button type="button" class="card chh" data-v6tab="comps"><b>참가 대회 ' + n + '</b>' + (lg && d.division ? '<span class="chh-c">' + esc(d.division) + ' <i class="a">리그</i></span>' : '') + bits + '<span class="chh-go">' + (on ? '컵 ' + on + '개 진행 중 · ' : '') + (win ? '우승 ' + win + ' · ' : '') + (out ? '탈락 ' + out + ' · ' : '') + '한눈에 보기 ›</span></button>';
   }
-  function renderRival(d) { var v = $('view-rival'); if (!v) return; var mg = rvTab() === 'mgr';   // rival-v1: 기록 › 라이벌 (mod-rival.js, loaded on open)
+  function renderRival(d) { var v = $('view-rival'); if (!v) return; var tb = rvTab(), mg = tb === 'mgr', fo = tb === 'foes';   // rival-v1: 기록 › 라이벌 (mod-rival.js, loaded on open)
     // mgr-h2h-v1 (6.2 ⑥): [🔥 구단 라이벌 | 🧑‍💼 감독 맞대결] — the second is mod-mgrh2h.js (lazy)
-    var chips = '<div class="ach-tabs rv-tabs" role="tablist"><button type="button" role="tab" class="' + (mg ? '' : 'on') + '" data-rvtab="club">🔥 구단 라이벌</button><button type="button" role="tab" class="' + (mg ? 'on' : '') + '" data-rvtab="mgr">🧑‍💼 감독 맞대결</button></div>';
-    setView(v, chips + (mg ? modPiece('mgrh2h', 'html', [d]) : modPiece('rival', 'html', [d]))); }
-  function rvTab() { try { return localStorage.getItem('yagobi.rv.tab') === 'mgr' ? 'mgr' : 'club'; } catch (e) { return 'club'; } }
+    var chips = '<div class="ach-tabs rv-tabs" role="tablist"><button type="button" role="tab" class="' + (mg || fo ? '' : 'on') + '" data-rvtab="club">🔥 구단 라이벌</button><button type="button" role="tab" class="' + (mg ? 'on' : '') + '" data-rvtab="mgr">🧑‍💼 감독 맞대결</button><button type="button" role="tab" class="' + (fo ? 'on' : '') + '" data-rvtab="foes">💥 우리를 울린 11명</button></div>';
+    setView(v, chips + (fo ? modPiece('fun4', 'foes', [d]) : mg ? modPiece('mgrh2h', 'html', [d]) : modPiece('rival', 'html', [d]))); }
+  function rvTab() { try { var t = localStorage.getItem('yagobi.rv.tab'); return t === 'mgr' || t === 'foes' ? t : 'club'; } catch (e) { return 'club'; } }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-rvtab]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.rv.tab', b.getAttribute('data-rvtab')); } catch (er) { } if (state.data) renderRival(state.data); });
   function renderTactic(d) { var v = $('view-tactic'); if (v) setView(v, modPiece('tactic', 'html', [d])); }
   // v5.25 재미 묶음 (mod-fun.js): ▦ 시즌 빙고 (목표 · 업적 탭) · 🃏 감독 카드 (기록 탭)

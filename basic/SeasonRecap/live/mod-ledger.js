@@ -17,7 +17,7 @@ var CSS = '.lgx-top{display:flex;flex-wrap:wrap;gap:8px clamp(16px,2.2cqw,30px);
 + '.lgx-g{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:6px;font-weight:900;font-size:13px;color:var(--uin8, #10151d)}.lgx-g.S{background:var(--uic3_17_1, #f5c84b)}.lgx-g.A{background:var(--uic5_14_1, #3fbf7f)}.lgx-g.B{background:var(--uic9_13_2, #4f8dff);color:#fff}.lgx-g.C{background:var(--uic2_15_1, #f0a142)}.lgx-g.D{background:var(--uic1_13_2, #e5604f);color:#fff}.lgx-g.W{background:var(--line);color:var(--muted)}.lgx-g.big{min-width:52px;height:46px;font-size:24px;border-radius:10px}'
 + '.lgx-hab{margin-top:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}.lgx-hab small{color:var(--muted);font-size:12px}.lgx-hab i{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;margin-right:6px}.lgx-hab .ok i{background:rgba(var(--uic5_14_1r, 63, 191, 127), .18);color:var(--uic5_14_1, #3fbf7f)}.lgx-hab .no i{background:rgba(var(--uic1_13_2r, 229, 96, 79), .18);color:var(--uic1_13_2, #e5604f)}'
 + '.lgx-f{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.lgx-lc .lgx-f button{font-size:12px;padding:3px 9px}.lgx-rc{display:flex;flex-direction:column;gap:12px;min-width:0}.lgx-rc>.card{margin:0}.lgx-note u{text-decoration:none;color:var(--faint)}.lgx-f button{font:inherit;font-size:13px;font-weight:750;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.lgx-f button.on{border-color:var(--acc);color:var(--acc)}'
-+ '.lgx-page,.lgx-wrap{container-type:inline-size}.lgx-two{display:grid;grid-template-columns:minmax(260px,.95fr) minmax(0,2fr);gap:28px;align-items:start}@container (max-width:820px){.lgx-two{grid-template-columns:minmax(0,1fr)}}'
++ '.lgx-page,.lgx-wrap{container-type:inline-size}.lgx-vw{margin-bottom:16px}.lgx-vw button{font-size:14px;padding:7px 13px}.lgx-two{display:grid;grid-template-columns:minmax(260px,.95fr) minmax(0,2fr);gap:28px;align-items:start}@container (max-width:820px){.lgx-two{grid-template-columns:minmax(0,1fr)}}'
 + '.lgx-list{max-height:max(560px,calc(100vh - 340px));overflow:auto}.lgx-gh{font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 4px}.lgx-gh:first-child{margin-top:0}.lgx-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}.lgx-row:hover{background:var(--soft)}.lgx-row.on{border-color:var(--acc);background:var(--soft)}.lgx-row .face,.lgx-row .initials{width:30px;height:30px;flex:none}'
 + '.lgx-row .lgx-nm{flex:1;min-width:0}.lgx-row b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-row small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-tg{font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--line);color:var(--muted);white-space:nowrap}.lgx-tg.good{background:rgba(var(--uic5_14_1r, 63, 191, 127), .16);color:var(--uic5_14_1, #3fbf7f)}.lgx-tg.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--uic1_13_2, #e5604f)}.lgx-tg.miss{background:rgba(var(--uic10_13_2r, 155, 123, 234), .18);color:var(--uic10_15_1, #b59cf5)}'
 + '.lgx-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}.lgx-shot{flex:none;font:inherit;font-size:15px;line-height:1;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.lgx-shot:hover{border-color:var(--acc)}.lgx-shot.sm{font-size:12px;font-weight:800;padding:3px 8px;margin-left:8px;vertical-align:1px}.lgx-hd h4{margin:0;font-size:19px}.lgx-hd small{color:var(--muted);font-size:13px;flex:1;min-width:0}.lgx-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@container (max-width:620px){.lgx-cols{grid-template-columns:1fr}}'
@@ -38,7 +38,7 @@ var CSS = '.lgx-top{display:flex;flex-wrap:wrap;gap:8px clamp(16px,2.2cqw,30px);
     + 'body.v6 #main .lgx-st .stocks .stk{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(60px,1.2fr) minmax(150px,auto) 58px 56px;gap:14px;align-items:center;margin:0;padding:10px 2px;border:0;border-bottom:1px solid var(--lgh);border-radius:0;background:none}.lgx-st .mv-n{display:flex;align-items:center;gap:9px;min-width:0}.lgx-st .mv-n span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-st :is(.face,.initials){flex:none;width:28px;height:28px}.lgx-vb{display:flex;height:11px;border-radius:5px;background:var(--soft);overflow:hidden}.lgx-vb u{background:var(--faint)}.lgx-vb s{background:var(--uic5_14_1,#3fbf7f)}.lgx-vb s.d{background:var(--uic1_13_2,#e5604f)}.lgx-pr,.lgx-st .stk>em,.lgx-st .stk>small{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lgx-st .stk>em{font-style:normal;font-weight:800}.lgx-st .stk>small{color:var(--muted)}'
     + '@container (max-width:820px){.lgx-rc{border-left:0;padding-left:0}}@container (max-width:980px){body.v6 #main .lgx-st .stocks .stk{grid-template-columns:minmax(0,1fr) minmax(40px,.7fr) auto 52px}.lgx-st .stk>small{display:none}}';
 function css() { if (document.getElementById('lgx-css')) return; var s = document.createElement('style'); s.id = 'lgx-css'; s.textContent = CSS; document.head.appendChild(s); }
-  var UI = { f: 'all', sel: null };
+  var UI = { f: 'all', sel: null, v: 'book' }, VIEWS = [['book', '📒 장부'], ['versus', '⚖️ 산 11명 대 판 11명'], ['money', '💰 돈의 족보']];   // fun4-v1
   var PTS = { S: 4.5, A: 2.5, B: 0.5, C: -1.5, D: -3 }, DKG = { jackpot: 'S', hit: 'A', ok: 'B', miss: 'C', flop: 'D', wait: 'W' };
   function letter(p) { return p >= 4 ? 'S' : p >= 1.8 ? 'A' : p >= -0.8 ? 'B' : p >= -2.5 ? 'C' : 'D'; }
   function M(d, v) { return v > 0 ? H.moneyRaw(d, v) : '0'; }
@@ -307,7 +307,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   }
 
   function page(d, f, stk) {
-    css(); if (f && UI.f0 !== f) { UI.f = f; UI.f0 = f; }
+    css(); if (f && UI.f0 !== f) { UI.f = f; UI.f0 = f; UI.v = 'book'; }
     var R = rows(d), cnt = function (k) { var f0 = UI.f; UI.f = k; var n = R.filter(pass).length; UI.f = f0; return n; };
     var L = R.filter(pass); if (!UI.sel || !R.some(function (r) { return r.k === UI.sel; })) { var first = L.filter(function (r) { return r.t === 'in' && r.gr !== 'W'; })[0] || L[0]; UI.sel = first ? first.k : null; }
     var sel = R.filter(function (r) { return r.k === UI.sel; })[0];
@@ -317,16 +317,20 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     // the 성적표 opens from the button in the top line; one that waits for '오늘 결과 고정' (.b2-due) shows by itself
     var sc = !(Y.matchOn() || document.body.classList.contains('hts-on'));
     return '<div class="lgx-page' + (UI.sc ? ' sc-on' : '') + '">' + strip(d, R, sc) + (sc ? Y.modPiece('slreview', 'scorecard', [d, R]) : '')
+      + '<div class="lgx-f lgx-vw" role="group" aria-label="장부 보기">' + VIEWS.map(function (x) { return '<button type="button" data-lgxv="' + x[0] + '" aria-pressed="' + (UI.v === x[0]) + '" class="' + (UI.v === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + (UI.v !== 'book' ? Y.modPiece('fun4', UI.v, [d]) + '</div>' :
+      ''
       + '<button type="button" class="linkbtn" style="font-size:14px;white-space:normal;margin-bottom:10px" data-nav="lab@decide">결정의 전과 후 보기 · 장부는 선수 기록을, 결정 화면은 이적 앞뒤 리그 최대 8경기씩 팀 기록을 비교해요.</button>'
       + '<div class="lgx-wrap"><div class="lgx-two"><div class="card lgx-lc"><h3>📒 장부<small>최근 순</small>' + (winList(d, R).length >= 2 ? '<button type="button" class="lgx-shot sm" data-lgxshotall="1" title="이번 시즌 영입을 한 장에">📸 이번 시즌 영입 ' + winList(d, R).length + '명</button>' : '') + '</h3>' + FL + '<div class="lgx-list">' + list(d, R) + '</div></div>'
       + '<div class="lgx-rc"><div class="card lgx-dt">' + (sel ? (sel.t === 'in' ? detailIn(d, sel, R) : detailOther(d, sel)) : '<p class="empty">왼쪽에서 한 명을 고르면 그때와 지금을 나란히 보여 줘요.</p>') + '</div>' + (stocks(d, R) || stk) + '</div></div></div>'
-      + '<p class="lgx-note" title="영입 날 스냅숏 (야고비) · 경기 기록 · 영입 성적표 등급 · 📼 FM 과거 기록. 놓친 후보 기록은 FM 영입 명단 · 검색에 남은 선수만 새로 바뀌어요 (팔로우와 같은 방식).">ⓘ 쓰는 데이터: 영입 날 스냅숏 · 경기 기록 · 영입 성적표 등급 · FM 과거 기록 <u>(올려 두면 자세히)</u></p></div>';
+      + '<p class="lgx-note" title="영입 날 스냅숏 (야고비) · 경기 기록 · 영입 성적표 등급 · 📼 FM 과거 기록. 놓친 후보 기록은 FM 영입 명단 · 검색에 남은 선수만 새로 바뀌어요 (팔로우와 같은 방식).">ⓘ 쓰는 데이터: 영입 날 스냅숏 · 경기 기록 · 영입 성적표 등급 · FM 과거 기록 <u>(올려 두면 자세히)</u></p></div>');
   }
   function swap() { var c = document.querySelector('.lgx-page'), d = Y.state && Y.state.data; if (!c || !d) return; var t = document.createElement('div'); t.innerHTML = page(d); c.replaceWith(t.firstChild); }
   document.addEventListener('click', function (e) {
     var sb = e.target.closest && e.target.closest('[data-lgxsc]'); if (sb) { var pg = sb.closest('.lgx-page'), se = pg.querySelector('.d10-score'); UI.sc = !(se && se.offsetHeight); pg.classList.toggle('sc-on', UI.sc); if (se && !UI.sc) se.classList.remove('b2-due'); sb.setAttribute('aria-expanded', UI.sc); sb.textContent = '추천 성적표 ' + (UI.sc ? '접기' : '›'); return; }
     var b; if (!e.target.closest) return;
-    if ((b = e.target.closest('[data-lgxf]'))) { UI.f = b.getAttribute('data-lgxf'); UI.sel = null; swap(); }
+    if ((b = e.target.closest('[data-lgxv]'))) { UI.v = b.getAttribute('data-lgxv'); swap(); }
+    else if ((b = e.target.closest('[data-lgxf]'))) { UI.v = 'book'; UI.f = b.getAttribute('data-lgxf'); UI.sel = null; swap(); }
     else if ((b = e.target.closest('[data-lgxshot]'))) { var d1 = Y.state && Y.state.data, k1 = b.getAttribute('data-lgxshot'); if (!d1) return; var R1 = rows(d1, {}), r1 = R1.filter(function (r) { return r.k === k1; })[0]; if (r1) Y.loadMod('poster', function () { Y.mods.poster.open(d1, r1, R1); }); }
     else if ((b = e.target.closest('[data-lgxshotall]'))) { var d2 = Y.state && Y.state.data; if (!d2) return; var L2 = winList(d2, rows(d2, {})); Y.loadMod('poster', function () { Y.mods.poster.openGroup(d2, L2); }); }
     else if ((b = e.target.closest('[data-lgxsel]'))) { UI.sel = b.getAttribute('data-lgxsel'); swap(); }
@@ -452,5 +456,5 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     if (!r) return false;
     Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length ? q : null); }); return true;
   }
-  Y.mods.ledger = { openReview:function(row){UI.f='all';UI.sel=row.k;swap();}, page: page, habits: habits, shot: posterShot, trade: tradeRow };
+  Y.mods.ledger = { rows: rows, val: val, win: win, openReview:function(row){UI.v='book';UI.f='all';UI.sel=row.k;swap();}, page: page, habits: habits, shot: posterShot, trade: tradeRow };
 })();

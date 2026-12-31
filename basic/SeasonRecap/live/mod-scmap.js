@@ -851,7 +851,8 @@
   const own=ui.list==='free'?`<section class="sm-card sm-risk"><h3>계약이 끝나 가는 우리 선수</h3>${model.own.map(o=>`<p>${e('pick',esc(o.x.name),o.x.key)} · ${esc(o.x.raw.contract.slice(0,10))} 만료 · 해외 구단 ${o.dd>0?'D-'+o.dd:'협상 가능'}</p>`).join('')||'1년 안에 계약이 끝나는 선수가 없어요.'}</section>`:'';
   const board=ui.list==='mine'&&ui.board?'<div class="sm-legacy">'+c.scBoardTab(d,M,book)+'</div>':'';
   const changes=m.scchg?.html(d,M,c)||'';
-  return own+review()+board+changes+(ui.list==='mine'?c.modPiece('xfer','log',[d]):'');
+  const duel=ui.list==='rec'&&!c.matchOnNow()?c.modPiece('fun4','eyes',[d]):'';   // fun4-v1
+  return own+review()+board+duel+changes+(ui.list==='mine'?c.modPiece('xfer','log',[d]):'');
  }
  // No extra request when opening the room or switching places.
  function paths(){
