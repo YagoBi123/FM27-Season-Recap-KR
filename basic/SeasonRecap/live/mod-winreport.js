@@ -108,6 +108,7 @@ function html(d, r) {
     + '<div class="twx-k">' + (P.buys.length ? '<span><small>영입 ' + P.buys.length + '명</small><b>' + (T.sp ? amt(d, T.sp) : '0') + '</b></span>' : '') + (P.sells.length ? '<span><small>방출 ' + P.sells.length + '명</small><b>' + (T.got ? amt(d, T.got) : '0') + '</b></span>' : '') + (net ? '<span><small>이적 수지</small><b class="' + (net > 0 ? 'dn' : 'up') + '">' + (net > 0 ? '−' : '+') + amt(d, net) + '</b></span>' : '') + '</div></div>'
     + '<div class="twx-b">' + part(true, '영입', T.sp) + part(false, '방출', T.got)
       + (all.some(function (z) { return z.x.mid; }) ? '<p class="twx-q"><u></u>이적료 <i></i>게임이 보여 주는 몸값 범위' + (r.live ? '' : ' · 내 생각을 눌러 두면 한 달 뒤 실제 활약과 맞춰 봐요') + '</p>' : '')
+    + Y.modPiece('tide', 'duelBox', [d, r])   // tide-v1
     + (O.length ? '<div class="twx-o' + (O.length < 3 ? ' n2' : '') + '">' + O.join('') + '</div>' : '')
     + '</div>';
 }

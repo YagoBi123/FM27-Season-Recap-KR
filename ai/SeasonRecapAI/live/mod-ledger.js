@@ -38,7 +38,7 @@ var CSS = '.lgx-top{display:flex;flex-wrap:wrap;gap:8px clamp(16px,2.2cqw,30px);
     + 'body.v6 #main .lgx-st .stocks .stk{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(60px,1.2fr) minmax(150px,auto) 58px 56px;gap:14px;align-items:center;margin:0;padding:10px 2px;border:0;border-bottom:1px solid var(--lgh);border-radius:0;background:none}.lgx-st .mv-n{display:flex;align-items:center;gap:9px;min-width:0}.lgx-st .mv-n span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-st :is(.face,.initials){flex:none;width:28px;height:28px}.lgx-vb{display:flex;height:11px;border-radius:5px;background:var(--soft);overflow:hidden}.lgx-vb u{background:var(--faint)}.lgx-vb s{background:var(--uic5_14_1,#3fbf7f)}.lgx-vb s.d{background:var(--uic1_13_2,#e5604f)}.lgx-pr,.lgx-st .stk>em,.lgx-st .stk>small{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lgx-st .stk>em{font-style:normal;font-weight:800}.lgx-st .stk>small{color:var(--muted)}'
     + '@container (max-width:820px){.lgx-rc{border-left:0;padding-left:0}}@container (max-width:980px){body.v6 #main .lgx-st .stocks .stk{grid-template-columns:minmax(0,1fr) minmax(40px,.7fr) auto 52px}.lgx-st .stk>small{display:none}}';
 function css() { if (document.getElementById('lgx-css')) return; var s = document.createElement('style'); s.id = 'lgx-css'; s.textContent = CSS; document.head.appendChild(s); }
-  var UI = { f: 'all', sel: null, v: 'book' }, VIEWS = [['book', '📒 장부'], ['versus', '⚖️ 산 11명 대 판 11명'], ['money', '💰 돈의 족보']];   // fun4-v1
+  var UI = { f: 'all', sel: null, v: 'book' }, VIEWS = [['book', '📒 장부'], ['versus', '⚖️ 산 11명 대 판 11명'], ['money', '💰 돈의 족보'], ['duel', '⚔️ 라이벌 대결'], ['index', '📈 팀 주가지수']];   // fun4-v1
   var PTS = { S: 4.5, A: 2.5, B: 0.5, C: -1.5, D: -3 }, DKG = { jackpot: 'S', hit: 'A', ok: 'B', miss: 'C', flop: 'D', wait: 'W' };
   function letter(p) { return p >= 4 ? 'S' : p >= 1.8 ? 'A' : p >= -0.8 ? 'B' : p >= -2.5 ? 'C' : 'D'; }
   function M(d, v) { return v > 0 ? H.moneyRaw(d, v) : '0'; }
@@ -318,7 +318,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     var sc = !(Y.matchOn() || document.body.classList.contains('hts-on'));
     return '<div class="lgx-page' + (UI.sc ? ' sc-on' : '') + '">' + strip(d, R, sc) + (sc ? Y.modPiece('slreview', 'scorecard', [d, R]) : '')
       + '<div class="lgx-f lgx-vw" role="group" aria-label="장부 보기">' + VIEWS.map(function (x) { return '<button type="button" data-lgxv="' + x[0] + '" aria-pressed="' + (UI.v === x[0]) + '" class="' + (UI.v === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
-      + (UI.v !== 'book' ? Y.modPiece('fun4', UI.v, [d]) + '</div>' :
+      + (UI.v !== 'book' ? Y.modPiece(UI.v === 'duel' || UI.v === 'index' ? 'tide' : 'fun4', UI.v, [d]) + '</div>' :
       ''
       + '<button type="button" class="linkbtn" style="font-size:14px;white-space:normal;margin-bottom:10px" data-nav="lab@decide">결정의 전과 후 보기 · 장부는 선수 기록을, 결정 화면은 이적 앞뒤 리그 최대 8경기씩 팀 기록을 비교해요.</button>'
       + '<div class="lgx-wrap"><div class="lgx-two"><div class="card lgx-lc"><h3>📒 장부<small>최근 순</small>' + (winList(d, R).length >= 2 ? '<button type="button" class="lgx-shot sm" data-lgxshotall="1" title="이번 시즌 영입을 한 장에">📸 이번 시즌 영입 ' + winList(d, R).length + '명</button>' : '') + '</h3>' + FL + '<div class="lgx-list">' + list(d, R) + '</div></div>'

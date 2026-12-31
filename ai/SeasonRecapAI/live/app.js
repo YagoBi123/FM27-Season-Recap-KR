@@ -17509,6 +17509,8 @@
     try { if (d && d.club && (d.scouting || d.scouted || d.scoutSearch)) loadMod('pool', function () { var m = window.YG.mods.pool; if (m && state.data) m.tick(state.data); }); } catch (e) { }
     // next major ★ 팔로우: once per game day, only when this career follows someone (the module itself skips our live match).
     try { if (d && d.club && d.gameDate && state.fwChk !== d.gameDate && !isMini && !/[?&]overlay=1/.test(location.search)) { var fwLive = d.liveMatch?.match && d.liveMatch.match.live && !d.liveMatch.match.done; if (!fwLive) { state.fwChk = d.gameDate; if (localStorage.getItem(careerKey(d, 'follow'))) loadMod('follow', function () { var m = window.YG.mods.follow; if (m && state.data) m.tick(state.data); }); } } } catch (e) { }
+    // tide-v1: 유망주 50 · 이적시장 대결 · 팀 주가지수 keep a small record on the days one is due (mod-tide.js says which day comes next)
+    try { if (d && d.club && d.gameDate && !isMini && !isOverlay && !matchOnNow() && state.tideD !== d.gameDate + d.club + !!d.seasonComplete) { state.tideD = d.gameDate + d.club + !!d.seasonComplete; var tdQ = loadJson(careerKey(d, 'tide'), null); if (!tdQ || tdQ.c !== d.club || d.gameDate >= tdQ.n || d.gameDate < tdQ.g || d.seasonComplete && tdQ.e !== d.season) loadMod('tide', function () { if (state.data) window.YG.mods.tide.tick(state.data); }); } } catch (e) { }
     try { var lmB = d?.liveMatch?.match; if (lmB && lmB.live && !lmB.done) { var btT = document.querySelector('.toast.cc-t'); if (btT) btT.remove(); }   /* qa522d-v1: every talk toast, not only the bet */ } catch (e) { }   // qa522b-v1: the bet offer is over at kickoff
     try { ccEvents(d); } catch (e) { diagNote('ccEvents ' + e); }
     try { var lmm = d?.liveMatch?.match; if (!isMini && !window.__v6no2d && (MODS.pitch === true || lmm && lmm.live && !lmm.done)) loadMod('pitch', function () { var m = window.YG.mods.pitch; if (m && state.data) m.tick(state.data); }); } catch (e) { } // v5.18: 2D 경기장
@@ -20824,6 +20826,7 @@
     if (tab === 'rec') html += modPiece('recruit', 'tab', [d, M]);
     else if (tab === 'sim') html += modPiece('scup', 'sim', [d, M]);   // scout-up-v1 S1 🧬 닮은 선수 찾기
     else if (tab === 'world') html += modPiece('world', 'bar', [d]) + scWorldNote(d, M, wN);   // world-v1 🌍 전체 선수 훑기 (sc-rooms-v1: one place, 찾기)
+    else if (tab === 'young') html += modPiece('tide', 'young', [d]);   // tide-v1 유망주 50
     else if (tab === 'follow') html += modPiece('follow', 'tab', [d, M]); // ★ 팔로우 (mod-follow.js)
     else if (tab === 'blind') html += scBlindHtml(d, M, S) || '<div class="card"><p class="empty">영입 보드에 아직 안 데려온 후보가 2명 이상 있으면, 이름·나이·소속·주급을 가리고 기록만으로 비교해 볼 수 있어요.</p><button type="button" class="ghost" data-sctab="board">📋 영입 보드로</button></div>';
     else if (tab === 'kw') html += pages ? pages.empty(d,slots) : scKwTab(d, M);
