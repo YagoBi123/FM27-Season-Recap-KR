@@ -356,7 +356,9 @@
     var scl = function (s) { var by = {}, order = [], ogN = {}; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = (g.og ? 'og|' : '') + (g.p || '?'); if (!by[n]) { by[n] = []; order.push(n); } if (!g.og) ogN[n] = 1; by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
       return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>' + (Y.evIc ? Y.evIc({ k: 'goal', og: /^og\|/.test(n) }) : '⚽') + ' <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
-    var fmL = sbLook() === 'fm';
+    // The large FM-style board force-shows its side columns. While the
+    // half-time report is open, use the two-sided board's compact rules.
+    var boardLook = opts.htSmall ? 'half' : sbLook(), fmL = boardLook === 'fm';
     var team = function (s) {
       var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos && !(Y.noLeagueYet && Y.noLeagueYet(Y.state.data)) ? t.pos + '위 ' : '') + fm(t.form);
       var nmW = String(nm || '').split(/\s+/).reduce(function (x, w) { return Math.max(x, w.length); }, 0);   // sbh-name-fit-v1 (PC 12-08 미들즈브러 HT: '미들스브 / 러'): a long single word gets smaller letters, never a break inside the word
@@ -419,7 +421,7 @@
       if (bp) it.push('<span class="pm">★ ' + bp.k + '<b>' + esc(last(bp.n) || bp.n) + '</b>' + (typeof bp.r === 'number' ? '<i>' + bp.r.toFixed(bp.r >= 10 ? 1 : 2).replace(/0$/, '') + '</i>' : '') + '</span>');
       fmInf = '<div class="sbfm-inf">' + it.join('') + '</div>';
     }
-    return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc bc2' + (sbLook() !== 'half' ? ' sbbar' + (sbLook() === 'fm' ? ' sbfm' : '') + ((opts._w || 1750) < 1400 ? ' sbnar' : '') : '') + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp).replace('style="', 'style="--bk:' + Math.max(.62, Math.min(1.08, (opts._w || 1750) / 1750)).toFixed(3) + ';') + '>' +
+    return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc bc2' + (boardLook !== 'half' ? ' sbbar' + (fmL ? ' sbfm' : '') + ((opts._w || 1750) < 1400 ? ' sbnar' : '') : '') + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp).replace('style="', 'style="--bk:' + Math.max(.62, Math.min(1.08, (opts._w || 1750) / 1750)).toFixed(3) + ';') + '>' +
       '<div class="sbh-meta">' + (comp && !fmL ? '<span class="cp">' + cpLogo(comp) + '<span>' + esc(comp) + '</span></span>' : '') + (opts.line && !fmL ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.agg ? '<span class="sbh-agg ' + esc(opts.agg.cls) + '">🧮 ' + esc(opts.agg.txt) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button><button type="button" class="ls2" data-sbh="look" title="큰 점수판 모양 바꾸기: FM 판 → 띠 판 → 반반 판">' + LOOKN[LOOKX[sbLook()]] + '</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause">' + esc(opts.pause) + '</button>' : '') + '</div>' + ev +
       '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' + (opts.fl ? '' : ' sbh-l0') + (opts.fr ? '' : ' sbh-r0') : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l' + (/mfl-none/.test(opts.fl || '') ? ' fl-none' : '') + '">' + (opts.fl || '') + '</div>' : '') + (fmL ? fmTop : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b>' + (sbLook() === 'bar' ? bdHtml(comp) : '') + '<u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + (fmL ? fmPk : '') + htS + wpb + '</div>' + team('a') + (fmL ? fmInf : '') + (opts.fl || opts.fr ? '<div class="sbh-fl r' + (/mfl-none/.test(opts.fr || '') ? ' fl-none' : '') + '">' + (opts.fr || '') + '</div>' : '') + '</div>' +
       (tlTop ? '' : tl) + (stats ? '<div class="sbh-st">' + stats + '</div>' : '') + (opts.fl || opts.fr ? '<div class="sbh-un"><div class="sbh-fl l">' + (opts.fl || '') + '</div><div class="sbh-fl r">' + (opts.fr || '') + '</div></div>' : '') + (opts.co ? '<div class="sbh-co' + (opts.co[4] ? ' has-nx' : '') + '" title="' + esc(opts.co[1] + (opts.co[4] ? ' ' + opts.co[4] : '')) + '"><button type="button" class="sbh-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요" aria-label="비서 말 닫기">✕</button>' + (Y.coachAv ? Y.coachAv('sbh-av') : '') + '<b>' + esc(Y.coachName ? Y.coachName() : '비서') + '</b>' + (opts.co[2] ? '<em class="co-cat t-' + esc(opts.co[3] || '0') + '" data-tone="' + esc(opts.co[3] || '') + '">' + esc(opts.co[2]) + '</em>' : '') + (opts.co[0] ? '<small>' + esc(opts.co[0]) + '</small>' : '') + '<span>' + esc(opts.co[1]) + '</span>' + (opts.co[4] ? '<div class="co-nx">' + esc(opts.co[4]) + '</div>' : '') + (/하프타임/.test(opts.co[2] || '') && Y.mods.htcheck && Y.mods.htcheck.fixBtn ? Y.mods.htcheck.fixBtn(Y.state.data, m, mine === 'h') : '') + '</div>' : '') + '</div></div>';   // ls15-off-v1 (jacob 12-08 '그냥 빼자 안이쁘다'): the big board no longer opens the 15분 점수판 table (button + HT auto-open gone); the desk's 15분 구간표 card stays
@@ -447,6 +449,8 @@
     sig += '|' + (opts && opts.agg ? opts.agg.txt : '');   // cup-agg-v1
     try { sig += '|' + goalsOf(m).map(function (g) { return g.side + g.t + (g.p || ''); }).join(','); } catch (e) { }   // sb-ev-v1: a goal named from the timeline redraws the board
     sig += '|' + ((opts && opts.gs) || '').length + ((opts && opts.gs) || '').slice(-60);   // gs-top-v1
+    var htSmall = host.id === 'sbSlim' && opts?.hero && !opts.ft && document.body.classList.contains('hts-on');
+    if (htSmall) { sig += '|ht-sheet'; opts = Object.assign({},opts,{htSmall:true}); }
     if (sig === S.sig) return; S.sig = sig;
     var H = opts && opts.hero; if (H) { hcss(); opts._w = host.clientWidth || 1200; }
     host.classList.toggle('sbh-host', !!H);
@@ -465,16 +469,19 @@
   // back without measuring; a new name, scorer line or board width is measured once.
   function heroFit(host, W) {
     if (S.fitW !== W || S.fitK !== S.key) { S.fitC = {}; S.fitW = W; S.fitK = S.key; }
+    // In the big desktop layout the skin sets font-size with !important.
+    // Match its priority for overflow corrections, including the cached size.
+    var priority = host.id === 'sbSlim' && document.body.classList.contains('mcbig') ? 'important' : '';
     var C = S.fitC, over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
     [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n, ix) {
       var full = n.getAttribute('title') || n.textContent, key = 'n' + ix + '|' + full + '|' + n.clientWidth + '|' + document.body.className, r = C[key];   // the cell's own width (side panels arriving change it at the same board width), skin / name-language classes
-      if (r !== undefined) { if (r) { if (r.t && n.textContent !== r.t) n.textContent = r.t; n.style.fontSize = r.fs; } return; }
+      if (r !== undefined) { if (r) { if (r.t && n.textContent !== r.t) n.textContent = r.t; n.style.setProperty('font-size', r.fs, priority); } return; }
       if (!n.clientWidth) return;
       if (!over(n)) { C[key] = null; return; }
       var base = parseFloat(getComputedStyle(n).fontSize) || 30, i;
-      for (i = 0; i < 2; i++) { n.style.fontSize = Math.round(base * (i ? .72 : .85)) + 'px'; if (!over(n)) { C[key] = { fs: n.style.fontSize }; return; } }
+      for (i = 0; i < 2; i++) { n.style.setProperty('font-size', Math.round(base * (i ? .72 : .85)) + 'px', priority); if (!over(n)) { C[key] = { fs: n.style.fontSize }; return; } }
       var sh = /[가-힣]/.test(full) && Y.sbxCode ? Y.sbxCode(full) : '';
-      if (sh && sh !== full) { n.textContent = sh; n.style.fontSize = Math.round(base * .85) + 'px'; if (over(n)) n.style.fontSize = Math.round(base * .72) + 'px'; C[key] = { t: sh, fs: n.style.fontSize }; }
+      if (sh && sh !== full) { n.textContent = sh; n.style.setProperty('font-size', Math.round(base * .85) + 'px', priority); if (over(n)) n.style.setProperty('font-size', Math.round(base * .72) + 'px', priority); C[key] = { t: sh, fs: n.style.fontSize }; }
       else C[key] = { fs: n.style.fontSize };
     });
     [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d, ix) {

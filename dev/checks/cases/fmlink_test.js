@@ -3,10 +3,10 @@ const { chromium } = require('playwright'); const fs=require('fs'),cp=require('c
 const R=path.resolve(__dirname,'../../..')+'/',LIVE=path.resolve(process.argv[2]),PORT=+(process.argv[3]||27561),OUT=process.argv[4]?path.resolve(process.argv[4])+'/':'';if(OUT)fs.mkdirSync(OUT,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));let all=true;const ok=(c,t)=>{if(!c)all=false;console.log((c?'ok   ':'FAIL ')+t)};
 (async()=>{const RUN=fs.mkdtempSync(os.tmpdir()+'/fml-');fs.writeFileSync(RUN+'/ctl.json',JSON.stringify({mode:'idle',date:'2028-10-22'}));
-const J=JSON.parse(fs.readFileSync(R+'dev/livetest/live_bradford_scout.json'));J.scouting[0].id=99999;fs.writeFileSync(RUN+'/live.json',JSON.stringify(J));
+const J=JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('scout')));J.scouting[0].id=99999;fs.writeFileSync(RUN+'/live.json',JSON.stringify(J));
 const srv=cp.spawn('python3',[R+'dev/perf/mock/srv.py',''+PORT,LIVE,RUN],{stdio:'ignore',env:{...process.env,MOCK_LIVE:RUN+'/live.json'}});
 const U='http://127.0.0.1:'+PORT;for(let i=0;i<40;i++){try{if((await fetch(U+'/api/version')).ok)break}catch(e){}await sleep(250)}
-const D=JSON.parse(fs.readFileSync(R+'dev/livetest/live_bradford_scout.json'));
+const D=JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('scout')));
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1600,height:900}});
 await ctx.addInitScript(()=>{localStorage.setItem('yagobi.pop.whatsnew','off');window.__sent=[];window.chrome=window.chrome||{};window.chrome.webview={postMessage:m=>__sent.push(m),addEventListener(){}}});
 let fm=null,asks=[],opens=[],st={n:0,state:'idle'},why=null,follow=0;
@@ -19,7 +19,7 @@ await p.keyboard.press('Escape');await sleep(500);
 ok(follow===1,'asks to follow once '+asks);ok(await p.evaluate(()=>!YG.mods.fmlink),'module not loaded before use');
 const card=()=>p.evaluate(()=>{const e=document.getElementById('fmlink');if(!e)return null;const q=e.getBoundingClientRect();return{t:e.innerText.replace(/\n/g,' '),r:[q.left,q.top,q.width,q.height].map(Math.round),over:e.scrollWidth>e.clientWidth+1}});
 const see=async(v,name)=>{fm=v;await sleep(2300);const c=await card();if(name)await p.screenshot({path:OUT+name+'.png'});console.log('   ',name,JSON.stringify(c));return c};
-const m=D.squad[3];let c=await see({k:'p',id:m.id,n:m.name},'own');ok(c&&c.t.includes('Gillesphey')&&c.t.includes('자세히')&&!c.over,'our player');
+const m=D.squad[3];let c=await see({k:'p',id:m.id,n:m.name},'own');ok(c&&c.t.includes('Deepfield')&&c.t.includes('자세히')&&!c.over,'our player');
 c=await see({k:'p',id:99999,n:D.scouting[0].name},'scout');ok(c&&c.t.includes('영입 분석'),'scouted player');
 await p.click('#fmlink [data-fml=go]');await sleep(1500);ok(await p.evaluate(()=>{const a=document.querySelector('.sc-ov .fmopen'),x=document.querySelector('.sc-ov .tw-x');if(!a)return false;const r=a.getBoundingClientRect(),q=x.getBoundingClientRect();return r.right<q.left||r.top>q.bottom}),'scout sheet: button clear of ✕');await p.screenshot({path:OUT+'scoutsheet.png'});await p.keyboard.press('Escape');
 c=await see({k:'p',id:5,n:'Nobody Known'},'unknown');ok(c&&c.t.includes('아직 기록이 없는'),'unknown player');

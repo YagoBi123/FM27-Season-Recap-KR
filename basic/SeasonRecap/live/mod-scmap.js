@@ -47,7 +47,7 @@
  }
  function jump(key){
   const p=c.index.get(key);if(!p)return;
-  resetFilter();ui.key=key;ui.slot=S.scSlot='';ui.extra=key;ui.compare=false;ui.view='map';
+  resetFilter();ui.paths=false;ui.key=key;ui.slot=S.scSlot='';ui.extra=key;ui.compare=false;ui.view='map';
   ui.focus=true;
  }
  function open(d,key){
@@ -68,11 +68,23 @@
   if(!ui||ui.id!==id){
    ui={id,slot:'',view:book.mapView==='pitch'?'pitch':'map',compare:false,tools:false,tryouts:{}};resetFilter();
   }
-  if(ui.list!==list||ui.tab!==tab){
-   ui.view=book.mapView==='pitch'?'pitch':'map';
-   resetFilter();ui.slot='';ui.extra=null;ui.compare=tab==='cmp';ui.list=list;ui.tab=tab;if(list==='rec'&&ctx.purpose!=='now')ui.order='purpose';
+  // Enter a position once, without carrying over an old file exception
+  // or search. Keep the search with the filters the back button restores.
+  const incoming=tab==='rank'&&S.scAnsPrev?.openMap;
+  if(incoming){
+   delete S.scAnsPrev.openMap;
+   if(ui.list==='rec')S.scAnsPrev.mapQuery??=ui.q;
   }
-  if(tab==='rank'&&S.scSlot)ui.slot=S.scSlot;
+  if(ui.list!==list||ui.tab!==tab||incoming){
+   ui.view=book.mapView==='pitch'?'pitch':'map';
+   resetFilter();ui.slot='';ui.extra=null;ui.compare=tab==='cmp';ui.paths=false;ui.list=list;ui.tab=tab;if(list==='rec'&&ctx.purpose!=='now')ui.order='purpose';
+  }
+  if(tab==='rank')ui.slot=S.scSlot||'';
+  if(S.scPathJump&&list==='rec'){
+   const k=S.scPathJump;delete S.scPathJump;
+   resetFilter();ui.extra=null;ui.slot=S.scSlot=k;ui.place=null;ui.paths=true;ui.compare=false;
+  }
+  if(list!=='rec'||!ui.slot||!slots.some(s=>s.k===ui.slot))ui.paths=false;
   if(!ui.extra&&book.mapView==='pitch')ui.view='pitch';
   if(ui.slot&&!slots.some(x=>x.k===ui.slot))ui.slot='';
   if(!d.club||S.noClub||d.jobless||d.unemployed){
@@ -90,7 +102,8 @@
    if(b.easyGone?.at!==move.at||b.easyGone?.to!==move.to){b.easyGone=move;changed=true;}
   }
   if(changed)Y.scSave(d,book);
-  c={...ctx,id,ui,index,follow,mine,model,starter,select,refresh:draw,score,money};
+  const resume=c?.id===id&&c.d!==d&&c.tab===tab&&c.sel?.k===(ui.slot||undefined)?ui.key:null;
+  c={...ctx,id,ui,index,follow,mine,model,starter,select,refresh:draw,score,money,resume};
   if(S.scMapJump){const key=S.scMapJump;delete S.scMapJump;jump(key);}
   if((S.scPurpose||'now')!==ui.purpose){
    ui.limit=12;ui.offset=0;ui.purpose=S.scPurpose||'now';
@@ -162,11 +175,36 @@
    if(i<0)rows.unshift(extra.mine?{pl:extra,b:{slot:slots.find(s=>s.st.some(p=>Y.scId(p)===extra.key))?.k}}:c.model.row(extra));
    else ui.offset=Math.floor(i/60)*60;
   }
+  if(c.resume){
+   if(!ui.extra&&ui.key===c.resume&&rows.length>60){
+    const at=rows.findIndex(r=>r.pl.key===c.resume);
+    if(at>=0)ui.offset=Math.floor(at/60)*60;
+   }
+   c.resume=null;
+  }
   if(ui.offset>=rows.length){ui.limit=12;ui.offset=0;}
   const page=rows.slice(ui.offset,ui.offset+60);
   const active=page.find(x=>x.pl.key===ui.key)||page[0];ui.key=active?.pl.key;
   Object.assign(c,{rows,page,active,hidden,mask});
  }
+ // Same candidate subset as the switch, before paging. Don't rank all slots just for a counter.
+ function underLabel(){
+  const n=c.mask&&c.rows.reduce((n,r)=>n+(c.mask.get(r.pl.key)?.ev.under?1:0),0);
+  return '저평가만'+(n==null?'':' '+n+'명');
+ }
+ function lessPlayed(){
+  if(ui.list!=='rec'||c.matchOnNow()||!m.xai)return '';
+  // No all-position scan until a filter is selected. An unknown count
+  // must not appear as zero. null is reserved by hungryButton for loading.
+  const n=c.mask?c.rows.reduce((n,r)=>n+(c.mask.get(r.pl.key)?.ev.xhChip?1:0),0):'';
+  return m.xai.hungryButton(c.d,n);
+ }
+  function scAnsBar(d, sel) {
+    var P = S.scAnsPrev; if (!P || !sel || P.k !== sel.k) return '';
+    var back = P.pur !== 'now' || P.under || P.hungry || P.rank || P.mapQuery;
+    if (!back && !P.why) return '';
+    return '<div class="sc-ansbar">' + (P.why ? '<span>🚨 <b>' + esc(Y.scSlotName(d, sel.k)) + '</b> · ' + esc((sel.why || []).join(' · ') || P.why) + '</span>' : '<span>지금 주전감 기준으로 보고 있어요</span>') + (back ? '<button type="button" class="ghost sm" data-scansback>↩ 원래 조건: ' + esc([P.pur !== 'now' ? ((c.SC_PURPOSE.filter(function (x) { return x[0] === P.pur; })[0] || [])[1] || '') : '', P.under ? '저평가만' : '', P.hungry ? '적게 뛴 선수만' : '', P.rank ? '필수 조건' : '', P.mapQuery ? '검색어' : ''].filter(Boolean).join(' · ')) + '</button>' : '') + '</div>';
+  }
  function tools(){
   const {d,S:book,M,sel}=c,LC=c.scLabCur(d),FO=book.form||'auto',lab=c.scLabX(d);
   const forms=['auto',...(LC?['lab']:[]),...Y.SC_FORM_LIST];
@@ -176,7 +214,7 @@
    ${!sel?'자리를 고르면 역할도 바꿀 수 있어요.':lab?lab.head(sel.k):`<label>역할 <select data-scrole="${esc(sel.k)}">${['',...c.scRolesFor(sel.group)].map(k=>opt(k,k?Y.SC_ROLES[k][0]:'자동',book.roles?.[sel.k]||'')).join('')}</select></label>`}
    ${e('intro','처음 사용 안내')}<button type="button" data-ndplan data-nav="nsp@plan">다음 시즌 기준 보기</button>
    ${tab('pool','전체 목록')}${tab('evidence','영입 분석실')}${tab('follow','팔로우 관리')}
-   ${ui.list==='rec'?e('old','지난 후보 포함','',!!S.scOld)+e('under','저평가만','',!!S.scUnder):''}${ui.list==='rec'&&!c.matchOnNow()&&m.xai?m.xai.hungryButton(d,c.rows.filter(r=>c.mask?.get(r.pl.key)?.ev.xhChip).length):''}${c.capaSeg(d)||''}
+   ${ui.list==='rec'?e('old','지난 후보 포함','',!!S.scOld)+e('under',underLabel(),'',!!S.scUnder):''}${lessPlayed()}${c.capaSeg(d)||''}
    </div><div class="sm-line sm-funnel">후보 ${M.list.length} · 주전보다 나음 ${c.model.rows.filter(r=>r.b.up>=12&&!Y.scOver(d,r.pl)&&!Y.scDream(d,r.pl)).length} · 내 명단 ${c.mine.size} · FM 읽기만</div>${c.scSrcBar(M)}<div class="sc-subt"></div></details>`;
  }
  function header(){
@@ -197,13 +235,14 @@
     <div class="sm-q"><input type="search" aria-label="선수, 구단, 자리 찾기" data-sm-find placeholder="선수, 구단, 자리 찾기" value="${esc(ui.q)}"><div>${links}</div></div>
     ${ui.list==='rec'?`<select aria-label="영입 목적" data-sm-purpose>${c.SC_PURPOSE.map(([k,t])=>opt(k,t,c.purpose)).join('')}</select>`:''}
     ${ui.list==='mine'?tab('follow','팔로우 관리'):`<label class="sm-reach"><input type="checkbox" role="switch" data-sm-reach ${Y.scReachOn()?'checked':''}>올 만한 선수만${hidden?' · '+hidden+'명 숨김':''}</label>`}
+    ${ui.list==='rec'&&c.sel?e('paths',ui.paths?'세 가지 길 접기':'살까 · 그냥 갈까 · 키울까','',ui.paths,'aria-expanded="'+!!ui.paths+'"'):''}
     ${tools()}<span class="sm-spacer"></span>
     <div class="sm-line sm-switch" role="group" aria-label="보기">
      ${e('view','지도','map',ui.view==='map')}${e('view','전술판','pitch',ui.view==='pitch')}</div>
     ${e('showcmp','비교 '+c.picks.length+'/3','',ui.compare)}${tab('blind','이름 가리기')}
    </div>
    ${ui.list==='rec'&&c.purpose!=='now'?e('order','목적에 맞는 순서','purpose',ui.order==='purpose'):''}
-   ${ui.list==='rec'&&c.sel?c.scAnsBar(d,c.sel)||'':''}
+   ${ui.list==='rec'&&c.sel?scAnsBar(d,c.sel)||'':''}
    ${S.scMapGuide?'<div class="sm-line">자리와 선수를 고르고 우리 주전과 비교하세요. 전술판에 넣어 본 선수는 FM에 반영되지 않아요.'+e('guide','접기')+'</div>':''}
    ${ui.list==='free'?freeNav():''}
    ${ui.list==='rec'&&ui.slot&&ui.tab!=='pool'&&c.purpose!=='loan'?'<div class="sm-line"><small>예산이 넘는 선수는 전체 목록에 있어요.</small>'+tab('pool','전체 목록')+'</div>':''}
@@ -422,7 +461,7 @@
   const p=r.pl,k=p.key,slot=c.sel||r.slot||c.slots.find(x=>x.k===r.b.slot);
   const own=p.mine,vs=own?null:starter(slot,ui.view==='pitch'&&ui.slot===slot?.k?c.H.scLayout(c.slots)[ui.place]?.i||0:0),b=c.S.board[k],f=m.freeag;
   const detail=`<div class="sm-id"><div class="sm-photo" aria-hidden="true">${Y.scFace({...p,clubId:null},'face')}<span>${esc(String(p.name||'?').trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase())}</span></div><div><small>선수 파일 · ${esc(pos(slot?.k||p.pos))}</small>
-   <h3>${esc(p.name)}</h3><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 미확인'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span></div>
+   <h3>${esc(p.name)}</h3><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 미확인'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span>${c.scCapa(p)}</div>
    <div class="sm-grade">${own?'':'<small>추천도</small>'}${score(r)}</div></div>`;
   const why=own?'':`<div class="sm-parts">${f.parts.map(([t,n],i)=>`<span>${esc(t)}<b>${r.s.c[i]} <small>/ ${n}</small></b></span>`).join('')}</div>`;
   const note=r.pre?f.when(r,c.model.now):null;
@@ -465,7 +504,8 @@
    const p=r.pl,st=stats(p),name=esc(p.name),key=esc(p.key),on=!!c.S.board[p.key];
    const info=[p.age?p.age+'세':'',p.club||(Y.scFree(p)?'무소속':''),pos(r.b.slot)].filter(Boolean).join('·');
    const tag=st.low?'출전 적음':p.old?'이전 기록':p.agreed?'합의':r.pre&&ui.list==='free'?m.freeag.when(r,c.model.now)[0]:'';
-   const mark=tag?'<em class="sc-ch">'+esc(tag)+'</em>':chips(r,true);
+   // The existing display preference only. Never feed CA/PA to the map, scores or saved rows.
+   const mark=c.scCapa(p)||(c.mask?.get(p.key)?.ev?.xhChip?chips(r,true):tag?'<em class="sc-ch">'+esc(tag)+'</em>':chips(r,true));
    return `<tr data-sm-row="${key}" class="${p.key===ui.key?'sm-current':''}"><th scope="row">
     <div class="sm-who"><span class="sm-no">${ui.offset+i+1}</span>${e('pick',name,p.key)}${mark}</div><small>${esc(info)}</small></th>
     <td>${score(r)}${p.mine?'':e('add',on?'✓':'담기',p.key,false,'aria-label="'+name+' 내 명단" aria-pressed="'+on+'"')}</td>
@@ -496,16 +536,20 @@
   const row=c.mask?.get(r.pl.key)||r.b;
   if(!row?.ev)return '';
   const flags=(row.ev.flags||[]).map(x=>[x[1],x[2]]);
-  if(c.purpose==='value'&&row.dv?.n)flags.unshift(['가성비 '+row.dv.n+'위','해당 자리에서 주급과 몸값 대비 적합도 순서']);
+  const under=ui.list==='rec'&&row.ev.under;
+  const cost=ui.list==='rec'&&c.purpose==='value'&&row.dv?.n&&row.ev.dvc?.[2];
+  if(under)flags.unshift(['저평가',under]);
+  if(cost)flags.unshift(['가성비 '+row.dv.n+'위',cost]);
   if(row.ev.loanWhy)flags.unshift(['✈️ 임대 후보',row.ev.loanWhy]);
+  const hungry=ui.list==='rec'&&row.ev.xhChip;
+  if(hungry)flags.unshift([hungry[1],hungry[2],true]);
   if(r.pl.moved)flags.unshift(['이적',r.pl.moved.to]);
   if(!flags.length)return '';
-  if(short){
-   const [label,title]=flags[0];
-   return '<em class="sc-ch" title="'+esc(title||label)+'">'+esc(label)+'</em>';
-  }
-  return '<div class="sm-chips">'+flags.slice(0,3).map(([n,t])=>`<em class="sc-ch" title="${esc(t||n)}">${esc(n)}</em>`).join('')+
-    (flags.length>3?`<span class="sc-rest" title="${esc(flags.slice(3).map(x=>x[0]).join(' · '))}">+${flags.length-3}</span>`:'')+'</div>';
+  const mark=([n,t,h])=>'<em class="sc-ch'+(h?' xh-chip':'')+'" title="'+esc(t||n)+'">'+esc(n)+'</em>';
+  if(short)return mark(flags[0]);
+  return '<div class="sm-chips">'+flags.slice(0,3).map(mark).join('')+
+    (flags.length>3?`<span class="sc-rest" title="${esc(flags.slice(3).map(x=>x[0]).join(' · '))}">+${flags.length-3}</span>`:'')+'</div>'+
+    [cost,under].filter(Boolean).map(t=>'<p class="sm-dbuy">'+esc(t)+'</p>').join('');
  }
  function watch(){
   if(ui.list!=='rec'||c.purpose!=='now')return '';
@@ -530,13 +574,38 @@
   const changes=m.scchg?.html(d,M,c)||'';
   return own+review()+board+changes+(ui.list==='mine'?c.modPiece('xfer','log',[d]):'');
  }
+ // No extra request when opening the room or switching places.
+ function paths(){
+  if(!ui.paths||ui.list!=='rec'||!c.sel)return '';
+  if(m.paths?.panel){
+   try{return m.paths.panel(c);}catch(err){Y.diag('paths',err);}
+  }else if(!ui.pathFail){
+   if(!ui.pathWait){
+    const target=ui;
+    const finish=()=>{
+     target.pathWait=false;target.pathFail=!m.paths?.panel;
+     if(target===ui&&ui.paths&&S.view==='scout'&&v.querySelector('.sm'))draw();
+    };
+    ui.pathWait=true;
+    Y.loadMod('paths',finish,finish);
+   }
+   if(!ui.pathFail)return '<p role="status">세 가지 길을 견주는 중이에요.</p>';
+  }
+  return '<p class="sm-path-fail" role="status">세 가지 길을 불러오지 못했어요. 아래에서 후보를 볼 수 있어요.</p>';
+ }
  function draw(keep=false){
   if(!c)return;
   filter();
   c.picks=m.cmp.picks(c.d,c.M,c.H).filter(p=>c.index.has(p.key)).slice(0,3).map(p=>p.key);
   const update=keep&&v.querySelector('.sm-main');
-  const body=(ui.compare?comparison():'')+`<div class="sm-duo${ui.view==='map'?(c.page.length>8?' sm-many':' sm-few'):''}"><div class="sm-left">${ui.view==='pitch'?m.smpitch.render(c):graph()}${heat()}</div>${file(c.active)}</div>${bottom()}${watch()}`;
-  if(update)update.innerHTML=body;
+  const body=paths()+(ui.compare?comparison():'')+`<div class="sm-duo${ui.view==='map'?(c.page.length>8?' sm-many':' sm-few'):''}"><div class="sm-left">${ui.view==='pitch'?m.smpitch.render(c):graph()}${heat()}</div>${file(c.active)}</div>${bottom()}${watch()}`;
+  if(update){
+   update.innerHTML=body;
+   const button=v.querySelector('[data-sm-under]');
+   if(button)button.textContent=underLabel();
+   const hungry=v.querySelector('.sm-tools [data-xhonly]');
+   if(hungry)hungry.outerHTML=lessPlayed();
+  }
   else v.innerHTML=`<div class="sm" data-sm-list="${ui.list}">${header()}<div class="sm-main">${body}</div></div>`;
   if(!update&&ui.tools)c.scPipe(c.d,v);
   const dots=v.querySelector('.sm-dots');
@@ -612,9 +681,17 @@
  v.addEventListener('click',ev=>{
   const summary=ev.target.closest('details[data-sm-fold]>summary');
   if(summary)ui[summary.parentNode.dataset.smFold]=!summary.parentNode.open;
+  if(ui&&ev.target.closest('[data-xhonly],[data-scansback],[data-sm-under]')){
+   // A player opened from a lab card is allowed in an unfiltered list,
+   // but must not bypass the next explicit filter.
+   ui.extra=null;ui.limit=12;ui.offset=0;
+   if(ev.target.closest('[data-scansback]'))ui.q=S.scAnsPrev?.mapQuery||'';
+   if(ev.target.closest('[data-xhonly=world]'))ui.q='';
+  }
   const b=ev.target.closest('.sm button');if(!c||!b)return;
   const a=b.dataset;
   if(a.smUp||a.smDown)return shift(a.smUp||a.smDown,a.smUp?-1:1);
+  if('smPaths'in a){ui.paths=!ui.paths;ui.pathFail=false;draw();v.querySelector('[data-sm-paths]')?.focus({preventScroll:true});return;}
   if(a.smView){
    ui.view=a.smView;
    // Re-read the latest store so a new note from another view is kept.
@@ -641,7 +718,7 @@
   if('smShowcmp'in a)ui.compare=!ui.compare;
   else if('smBoard'in a)ui.board=!ui.board;
   else if(a.smAxis)ui.axis=a.smAxis;
-  else if('smSlot'in a){ui.place=null;S.scSlot=ui.slot=a.smSlot;ui.axis='auto';ui.limit=12;ui.offset=0;ui.extra=null;}
+  else if('smSlot'in a){if(!a.smSlot)ui.paths=false;ui.place=null;S.scSlot=ui.slot=a.smSlot;ui.axis='auto';ui.limit=12;ui.offset=0;ui.extra=null;}
   else if('smClear'in a){resetFilter();ui.slot=S.scSlot='';ui.extra=null;S.scPurpose='now';S.scUnder=S.scHungry=false;refresh();return;}
   else if('smExpand'in a){
    const index=ui.limit;ui.limit+=12;

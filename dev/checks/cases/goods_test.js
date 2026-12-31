@@ -3,7 +3,11 @@
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
 const LIVE = path.resolve(process.argv[2]), PORT = +(process.argv[3] || 27466), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'goods-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py'), U = 'http://127.0.0.1:' + PORT, PART = process.argv[4] || 'ab';
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + t); };
-const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ t0: Date.now() / 1000, speed: .22 }, o)));
+// The common club also played on Oct 16, against a different opponent.
+ // Keep the mock result and the stored winning goal identical: otherwise reload
+ // correctly starts another career, whose wallet has never bought this poster.
+const day16 = {date:'2027-10-16',opp:'스톡포트',home:true,comp:'리그 원',league:true,gf:2,ga:1,res:'W'};
+const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ t0: Date.now() / 1000, speed: .22, patch: {recent:[day16]} }, o)));
 (async () => {
   ctl({ mode: 'idle', date: '2027-10-19' });
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
@@ -27,7 +31,16 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Obj
   await p.evaluate(() => { const x = document.querySelector('.gdg'); x.click(); x.click(); const y = document.querySelector('[data-do="goods"]'); if (y) y.click(); }); await sleep(600);
   const s1 = await snap(p); ok(s1.g.length === 1 && s1.sp - s0.sp === 400 * s1.u && s1.e === s0.e, 'G3 여러 번 눌러도 하나만, 400 Y만 나가요 (' + (s1.sp - s0.sp) / s1.u + ')');
   ok(await p.evaluate(() => !document.querySelector('.gdg') && document.querySelectorAll('.gdm span').length === 5), 'G4 파는 동안에는 새로 만들 수 없어요');
-  await p.reload(); await waitC(p, () => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, 40000); await p.evaluate(() => YG.shop.__x.ensure()); await sleep(1200); ok((await snap(p)).g.length === 1, 'G5 다시 열어도 남아 있어요');
+  // The ledger is now in IndexedDB. Wait for the actual write and read
+  // it back before testing a fresh document, without issuing a second save.
+  const originalKey=await p.evaluate(async()=>{
+    const k=YG.shop.__x.career();
+    await YG.records.flush();
+    if(JSON.parse(await YG.records.read(k,true))?.shop?.goods?.length!==1)
+      throw Error('G5 상품이 저장되지 않음');
+    return k;
+  });
+  await p.reload(); await waitC(p, () => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, 40000); await p.evaluate(() => YG.shop.__x.ensure()); await sleep(1200); ok(await p.evaluate(()=>YG.shop.__x.career())===originalKey && (await snap(p)).g.length === 1, 'G5 다시 열어도 남아 있어요');
 
   // ── a match sells once
   if (PART.includes('a')) {
@@ -52,8 +65,8 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Obj
   ctl({ mode: 'idle', date: '2027-11-11' }); await sleep(2500); await p.evaluate(() => YG.navGo('trophy')); ok(await p.waitForSelector('.gdw .gds', { timeout: 15000 }).then(() => true, () => false), 'W3 다 팔면 트로피룸 벽에 걸려요');
   }
   // ── coin-2win-v2: the shop opened between two saves of the other window; its match pay came in twice before
-  const tw = await p.evaluate(() => { const X = YG.shop.__x, k = X.career(), e = () => X.shop().earned; X.save(); const e0 = e(), put = f => { const o = JSON.parse(JSON.stringify(YG.loadJson(k, null))); f(o.shop, o); YG.saveJson(k, o); };
-    put((s, o) => { s.earned += 1e6; s.last = { id: 'z|a|b', at: Date.now() + 1 }; o.paid = o.paid || {}; o.paid['z|a|b'] = 1; }); YG.shop.__x3.sync(); const read = e() - e0; put(s => { s.rev = Date.now() + 5000; }); X.save(); return [read, e() - e0, YG.loadJson(k, null).shop.earned - e0]; });
+  const tw = await p.evaluate(async () => { const X = YG.shop.__x, k = X.career(), e = () => X.shop().earned; X.save(); await YG.records.flush(); const e0 = e(), put = async f => { const o = JSON.parse(JSON.stringify(YG.loadJson(k, null))); f(o.shop, o); YG.saveJson(k, o); await YG.records.flush(); };
+    await put((s, o) => { s.earned += 1e6; s.last = { id: 'z|a|b', at: Date.now() + 1 }; o.paid = o.paid || {}; o.paid['z|a|b'] = 1; }); YG.shop.__x3.sync(); const read = e() - e0; await put(s => { s.rev = Date.now() + 5000; }); X.save(); await YG.records.flush(); return [read, e() - e0, JSON.parse(await YG.records.read(k,true)).shop.earned - e0]; });
   ok(tw.every(v => v === 1e6), 'W4 다른 창이 정산한 뒤 상점을 열어도 경기 코인은 한 번만 ' + tw.join('/'));
   ok(!errs.length, 'E0 오류 없음 ' + errs.slice(0, 2).join(' | '));
   console.log(pass + '/' + n); await b.close(); srv.kill(); process.exit(pass === n ? 0 : 1);

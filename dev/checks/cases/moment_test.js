@@ -2,7 +2,7 @@
 // The real app.js runs against the mock server; the page is handed one read after another and every scene it asks FM for is caught.
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), os = require('os'), path = require('path');
 const LIVE = path.resolve(process.argv[2] || path.join(__dirname, '../../../ai/SeasonRecapAI/live')), PORT = +process.argv[3] || 27421, RUN = fs.mkdtempSync(os.tmpdir() + '/mo-');
-const BASEF = path.resolve(__dirname, '../../livetest/live_desk8_bfd.json'), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+const BASEF = require('./r12_fixtures.cjs').file('desk'), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
 (async () => {
   fs.writeFileSync(RUN + '/ctl.json', JSON.stringify({ mode: 'idle', t0: 0, speed: 1, patch: {} }));
@@ -55,6 +55,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     return R;
   });
   pure.forEach(r => rows.push(r));
+  // Report prerequisite failures before a missing scene can hide them.
+  if(pure.some(r=>!r[1])){
+    for(const [title,pass,info] of pure)if(!pass)console.log('FAIL '+title+' · '+info);
+    throw Error('결과 판정에 실패하여 장면을 검사할 수 없음');
+  }
 
   // Whole matches with app.js's own helpers: they are taken from the first read it hands over with an item worn, then app.js is unplugged.
   await pg.evaluate(() => { const M = window.__M = YG.mods.moment, t = M.tick; M.tick = function (d, w, X) { window.__X = window.__X || X; }; window.__tick = t; window.__w = setInterval(() => localStorage.setItem('yagobi.moments', 'win-scarf'), 20); });

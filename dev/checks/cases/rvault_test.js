@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27281), U = 'http://127.0.0.1:' + PORT;
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'rvault-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8'));
+const BASE = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CAR = '"보관 시험"|잉글랜드 - 2014년/7월/1일', CLUB = BASE.club, sea = y => y + '/' + String(y + 1).slice(2);
 let bump = 1;
@@ -15,7 +15,7 @@ const snap = y => ({ id: CLUB + '|' + sea(y), season: sea(y), club: CLUB, pos: 1
 const page = y => ({ id: CLUB + '|' + sea(y), season: sea(y), club: CLUB, pos: 3, title: '옛 결산', html: '<h2>옛 결산 ' + sea(y) + '</h2>', at: (y + 1) + '-06-01' });
 (async () => {
   ctl(2028);
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), errs = [];
   const open = async seed => { const c = await b.newContext({ viewport: { width: 1600, height: 900 } }), pg = await c.newPage(); pg.on('pageerror', e => errs.push(String(e).slice(0, 160)));

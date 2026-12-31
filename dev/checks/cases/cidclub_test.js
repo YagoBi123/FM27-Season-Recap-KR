@@ -3,14 +3,14 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27283);
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'cidc-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const CLUB = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8')).club;
+const CLUB = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8')).club;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SAVE = '"가나 - 앞 구단 (v02)"', START = '잉글랜드 - 2026년/7월/13일', CAREER = SAVE + '|' + START;
 const ctl = (club, gdate) => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', career: CAREER, club, season: '2026/27', gdate, patch: { recent: [], lastMatch: null, liveMatch: { scores: [] }, careerLink: { save: SAVE, linked: '"가나 - 앞 구단"', candidates: [] } } }));
 const rows = []; const ok = (id, cond, msg) => rows.push([id, !!cond, msg]);
 (async () => {
   ctl(CLUB, '2026-07-14');
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const errs = [];
   const run = async split => {

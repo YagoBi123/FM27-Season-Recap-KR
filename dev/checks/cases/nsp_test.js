@@ -8,7 +8,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
 fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdate: '2027-06-02', season: '2026/27', patch: { seasonComplete: true } }));
 (async () => {
-  const srv = cp.spawn(process.env.NSP_PYTHON || 'python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const sample=path.join(RUN,'nsp.json');
+  fs.writeFileSync(sample,JSON.stringify(require('./r5_fixture.cjs').data('mid')));
+  const srv = cp.spawn(process.env.NSP_PYTHON || 'python3', [SRV, String(PORT), LIVE, RUN], { stdio:'ignore', windowsHide:true, env:{...process.env,MOCK_LIVE:sample} });
   process.once('exit', () => { if (!srv.killed) srv.kill(); });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch({channel: process.env.NSP_BROWSER || undefined}); const errs = [];
@@ -110,32 +112,63 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
     ok('fable promo', F.promo === true && F.efl === true, 'promotion → 챔피언십 · EFL 22 ' + F.promo + ' ' + F.efl); ok('fable gk', F.gk === true, 'GK 33 not red: ' + F.gkI);
     ok('fable pin', F.pinOff === true, 'pinned CB at ST warns ' + F.pinOff); ok('fable hole', F.hole === true, 'one hole line per position ' + F.hole); ok('fable one', F.one === true, 'dkUrgent follows the board after the season ' + F.one);
     // nsp-rec-v1 (jacob 12-09 '스카우팅이랑 연계해서 빈자리 추천'): a red/yellow spot opens the scouting ranking for that place; '계획에 넣기' pins the man there
-    const SCL = (() => { try { return JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../tmp/live_keep.json'), 'utf8')).scouting || []; } catch (e) { return []; } })();
+    // Force a genuine empty position. Keep the rest of this fictional squad
+    // intact and restore it before the existing manager-actions scenarios.
+    const SCL=Array.from({length:4},(_,i)=>({
+      id:55800+i,name:'가상 골키퍼 '+(i+1),club:'하늘 구단',age:23+i,pos:'GK',keeper:true,apps:20,minutes:1800,rating:7,
+      valueMin:'£50K',valueMax:'£100K',wage:500,contract:'2028-06-30',
+      attrs:Object.fromEntries('AerialReach CommandOfArea Communication Handling Kicking OneOnOnes Reflexes RushingOut Throwing Agility Positioning'.split(' ').map(k=>[k,11+i]))
+    }));
     for (const withPool of [false, true]) {
-    const RC = await pg.evaluate(async ([withPool, SCL]) => { const d = YG.state.data, m = YG.mods.nsp; if (withPool) { d._sc0 = d.scouting; d.scouting = SCL; } else { d.scouting = d._sc0 || d.scouting; } if (YG.state) YG.state.scM = null; m.paint(d);
+    const RC = await pg.evaluate(async ([withPool,SCL])=>{
+      const d=YG.state.data,m=YG.mods.nsp;
+      const prior={squad:d.squad,scouting:d.scouting,scouted:d.scouted,scoutSearch:d.scoutSearch};
+      d.squad=d.squad.filter(p=>!p.keeper&&!/^GK/.test(p.pos||''));
+      d.scouting=withPool?SCL:[];d.scouted=[];d.scoutSearch=[];
+      YG.state.scM=null;m.ui.edit=false;m.ui.rec=null;m.paint(d);
       const q = s => document.querySelector('#view-nsp ' + s), clk = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true })), o = {};
       o.pool = (d.scouting || []).length + (d.scouted || []).length + (d.scoutSearch || []).length;
-      const hd = q('.ns-sp.recb'); o.has = !!hd; const sid = hd && hd.getAttribute('data-nsrec'); clk(hd); o.open = !!q('.ns-recp'); o.rows = document.querySelectorAll('#view-nsp .ns-rr').length; o.none = !!q('.ns-recp .ns-none');
+      const hd = q('.ns-sp.recb[data-nsrec^="GK"]'); o.has = !!hd; const sid = hd && hd.getAttribute('data-nsrec'); clk(hd); o.open = !!q('.ns-recp'); o.rows = document.querySelectorAll('#view-nsp .ns-rr').length; o.none = !!q('.ns-recp .ns-none');
       const nm = q('.ns-rr .ns-ri2 b'); o.name = nm && nm.textContent; clk(q('[data-nsrecin="0"]')); o.closed = !q('.ns-recp');
       o.pinned = !!(o.name && [...document.querySelectorAll('#view-nsp [data-nsslot="' + sid + '"][data-nsj="0"] [data-nsn]')].some(e => e.getAttribute('data-nsn') === o.name || (e.getAttribute('title') || '').indexOf(o.name) === 0));   // sp-plan: a pinned target is stored by its ref (id/name·club·age), the chip title keeps the name
       const td = q('[data-nsgo^="rec:"]'); clk(td); o.todo = !td || !!q('.ns-recp'); clk(q('.ns-recp [data-nsrec=""]'));
-      localStorage.removeItem(YG.careerKey(d, 'nsplan')); if (withPool) { d.scouting = d._sc0; delete d._sc0; if (YG.state) YG.state.scM = null; } m.paint(d); return o; }, [withPool, SCL]);
+      localStorage.removeItem(YG.careerKey(d, 'nsplan')); Object.assign(d,prior);YG.state.scM=null;m.ui.rec=null;m.paint(d); return o; }, [withPool, SCL]);
     ok('rec ' + (withPool ? 'pool' : 'empty'), RC.has && RC.open && (withPool ? RC.pool > 0 && RC.rows > 0 && RC.closed && RC.pinned : !RC.pool && RC.none) && RC.todo, JSON.stringify(RC));
     }
     // the manager's own moves
     const M = await pg.evaluate(() => { const q = s => document.querySelector('#view-nsp ' + s), clk = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true })), o = {};
-      const chip = q('.ns-chips [data-nsn]') || q('.ns-prs [data-nsn]'); const n = chip && chip.getAttribute('data-nsn'); o.n = n;
-      clk(chip); clk(q('[data-nsslot="GK1"][data-nsj="1"]')); o.pin = (q('[data-nsslot="GK1"][data-nsj="1"]') || {}).textContent || '';
-      clk(q('[data-nsreset]')); o.reset = !q('[data-nsreset]');
-      const k = q('[data-nskeep]'); o.kept = k && k.getAttribute('data-nskeep'); clk(k); o.keepOn = !!q('.ns-tg.on[data-nskeep]');
+      // manager-actions-r12. Exactly one spare goalkeeper, a renewable contract and one dated task.
+      // Use a private scenario so these inputs cannot change the earlier 11-slot and rec checks.
+      const base=YG.state.data,mod=YG.mods.nsp;
+      const d={...base,squad:base.squad.map((p,i)=>i===1?{...p,contract:'2027-06-30'}:p),
+        youth:{...(base.youth||{}),intakeDays:40}};
+      d.squad.push({id:99171,name:'Nero Standby',keeper:true,pos:'GK',age:22,minutes:0,starts:0,apps:0,
+        contract:'2029-06-30',card:36,wage:310});
+      mod.paint(d);
+      const read=()=>YG.loadJson(YG.careerKey(d,'nsplan'),{});
+      const chip=q('.ns-chips [data-nsn="Nero Standby"]'),target='[data-nsslot="GK1"][data-nsj="1"]';
+      o.n=chip?.dataset.nsn;
+      clk(chip);clk(q(target));
+      o.pin=q(target)?.textContent||'';
+      o.bound=q(target+' .ns-chip.pin')?.dataset.nsn===o.n && read().pins?.auto?.GK1?.[1]===o.n;
+      clk(q('[data-nsreset]'));
+      o.reset=!q('[data-nsreset]')&&!q(target+' .ns-chip.pin')&&!read().pins?.auto?.GK1?.[1];
+      const k=q('[data-nskeep]');o.kept=k?.dataset.nskeep;clk(k);
+      o.keepOn=q('.ns-tg.on[data-nskeep]')?.dataset.nskeep===o.kept && !!read().keep?.[o.kept];
       clk(q('[data-nsadd]')); const a = document.getElementById('nsAddN'); if (a) { a.value = '테스트 선수'; document.getElementById('nsAddK').value = 'ST'; clk(q('[data-nsaddok]')); } o.add = !!q('[data-nsn="테스트 선수"]');
       clk(q('[data-nsn="테스트 선수"]')); clk(q('[data-nsslot="ST1"][data-nsj="0"]')); o.addPin = !!q('[data-nsslot="ST1"][data-nsj="0"] [data-nsn="테스트 선수"]');
-      clk(q('[data-nsdone]')); o.done = !!q('.ns-td.ok');
-      const S = JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(x => /nsplan/.test(x))[0]) || '{}'); o.saved = !!(S.add && S.add.length && S.done);
+      const task='yi-'+d.season,button='[data-nsdone="'+task+'"]';
+      clk(q(button));
+      o.done=!!q('.ns-td.ok '+button) && !!read().done?.[task];
+      clk(q(button));
+      o.undone=!!q(button)&&!q('.ns-td.ok '+button)&&!read().done?.[task];
+      clk(q(button));
+      const S=read();o.saved=!!(S.add?.some(x=>x.n==='테스트 선수')&&S.done?.[task]&&S.keep?.[o.kept]);
+      mod.paint(base);
       return o; });
-    ok('pin', M.n && M.pin.indexOf(M.n.split(' ').slice(-1)[0]) >= 0, 'pinned ' + M.n + ' → ' + M.pin);
-    ok('reset', M.reset, 'reset clears the pins'); ok('keep', !M.kept || M.keepOn, 'keep toggles ' + M.kept); ok('add', M.add && M.addPin, 'own entry added and pinned');
-    ok('done', M.done, 'to-do ticks'); ok('saved', M.saved, 'plan stored per career');
+    ok('pin', M.bound && M.n && M.pin.indexOf(M.n.split(' ').slice(-1)[0]) >= 0, 'pinned ' + M.n + ' → ' + M.pin);
+    ok('reset', M.reset, 'reset clears the pins'); ok('keep', M.kept && M.keepOn, 'keep toggles ' + M.kept); ok('add', M.add && M.addPin, 'own entry added and pinned');
+    ok('done', M.done && M.undone, 'to-do ticks and clears'); ok('saved', M.saved, 'plan stored per career');
     await pg.close();
   }
   ok('errors', !errs.length, errs.slice(0, 3).join(' | '));

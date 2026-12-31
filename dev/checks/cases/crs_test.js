@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27267);
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'crs-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8'));
+const BASE = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CAREER = '"crs 테스트"|잉글랜드 - 2026년/7월/13일', CLUB = BASE.club;
 const g = (date, opp, home, gf, ga) => ({ date, comp: '세리에 A', opp, home, league: true, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', gf, ga });
@@ -13,7 +13,7 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Obj
 const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
 (async () => {
   ctl({ gdate: '2027-05-31', patch: { recent: [g('2027-05-30', '볼로냐', true, 1, 2), g('2027-05-23', '제노아', false, 1, 0)], lastMatch: null, liveMatch: { scores: [] } } });
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const pg = await b.newPage();
   await pg.route('**/api/career-link', rt => rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));

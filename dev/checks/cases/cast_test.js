@@ -2,7 +2,7 @@
 // The real app.js runs against the mock server; the module is handed one read after another and every post to /api/cast is caught.
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), os = require('os'), path = require('path');
 const LIVE = path.resolve(process.argv[2] || path.join(__dirname, '../../../ai/SeasonRecapAI/live')), PORT = +process.argv[3] || 27431, RUN = fs.mkdtempSync(os.tmpdir() + '/ca-');
-const BASEF = path.resolve(__dirname, '../../livetest/live_desk8_bfd.json'), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+const BASEF = require('./r12_fixtures.cjs').file('desk'), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 // The settings window alone, as ov_time_test.js opens it.
 const PAGE = `<!doctype html><html><body><button id="b" style="position:fixed;right:10px;top:4px">o</button><script>
 window.chrome={webview:{postMessage(){}}};window.posts=[];
@@ -57,6 +57,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     // --- whole matches through app.js: castTick makes X from the first read of a live match ---
     const base = JSON.parse(JSON.stringify(YG.state.data)), OPP = base.table[6].team, DAY = '2029-04-28', real = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms));
+    // Match 44 follows 43 league results below. The generic desk team led
+    // its league and could not rise two places while this match was on.
+    const table=base.table;
+    [table[0],table[4]]=[table[4],table[0]];
+    table.forEach((r,i)=>{
+      const points=[96,92,86,86,84][i] ?? 89-2*i;
+      const drawn=points%3+6, won=(points-drawn)/3, lost=43-won-drawn;
+      const gf=82-i, ga=41+i;
+      Object.assign(r,{mine:r.team===base.club,pos:i+1,played:43,won,drawn,lost,gf,ga,gd:gf-ga,points});
+    });
+    Object.assign(base.status,{position:5,played:43,remaining:3,points:84,won:26,drawn:6,lost:11,goalsFor:78,goalsAgainst:45});
     const F = window.fetch; let got = [], on = 'dir,ring,path,xi,flow,tower,race,duel,point,tag,tail', n = 1, last = ['', []], off = 0; Date.now = () => real() + off;
     const whys = []; let cups = { why: 'not read yet' }; window.fetch = (u, o) => { if (String(u) === '/api/log' && /no lead/.test(o && o.body)) whys.push(o.body); if (String(u) === '/api/comp-scorers') return cups === 'down' ? Promise.reject(new Error('down')) : Promise.resolve(new Response(JSON.stringify(cups))); if (String(u) !== '/api/cast') return F(u, o); const j = JSON.parse(o.body); if (j.show) { got.push(j.show); n++; last = [j.show.kind, []]; } if (j.rat) { got.rat = j.rat; got.app = j.app; } return Promise.resolve(new Response(JSON.stringify({ ok: true, on, n, kind: last[0], w: last[1] }))); };
     const X = window.__X && Object.assign({}, window.__X), tick = window.__tick;
@@ -65,6 +76,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok('app.js hands over its helpers', !!X); if (!X) return R;
     const say = [], chat = []; X.say = t => t && say.push(t); X.chat = L => chat.push(L[0]); let L = { pts: [], ev: [] }; X.mem = () => L;
     const step = async (d, wait) => { off += wait || 3000; tick(d, X); await sleep(25); }, kinds = () => got.map(g => g.kind).join(), clear = () => { got = []; say.length = 0; chat.length = 0; mk.run = (mk.run || 0) + 1; M._s.at = 0; };
+    const start=mk(0,0,0);
+    const position=(us,ts)=>X.live(start,start.liveMatch.match,us,ts)?.me?.pos;
+    ok('tower: projected draw and loss stay fifth, win goes third',position(0,0)===5 && position(0,1)===5 && position(2,1)===3);
     clear(); await step(mk(0, 0, 0)); await step(mk(0, 0, 0)); await sleep(300); await step(mk(0, 0, 0));
     ok('duel before kick-off, once', kinds() === 'duel' && got[0].rows.length >= 3, got[0] && Object.assign({}, got[0], { img: Object.keys(got[0].img || {}) })); ok('duel: the 비서 and the chat go on with it', say.length === 1 && chat.length === 1, [say, chat]); ok('ratings sent once', got.rat ? Object.keys(got.rat).length > 0 : true, got.rat);
     { clear(); const none = { hMen: [], aMen: [] }, d = mk(0, 0, 0, none); await step(d); await step(d); await sleep(300); ok('duel: the two clubs before FM names the line-ups', kinds() === 'duel' && got[0].at === 0 && /\|r\d+$/.test(got[0].key), got[0] && got[0].key);
@@ -154,7 +168,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   rows.push(['no page errors', !errs.length, errs.slice(0, 3).join(' | ')]);
   for (const w of [1280, 1920]) {
     const q = await b.newPage({ viewport: { width: w, height: 800 } }), ok = (n, c, m) => rows.push([n + ' (' + w + ')', !!c, JSON.stringify(m)]);
-    await q.route('http://ck.test/', r => r.fulfill({ contentType: 'text/html', body: PAGE })); await q.goto('http://ck.test/');
+    const local='http://127.0.0.1:'+PORT+'/cast-settings'; await q.route(local, r => r.fulfill({ contentType: 'text/html', body: PAGE })); await q.goto(local);
     await q.addScriptTag({ content: fs.readFileSync(path.join(LIVE, 'mod-ovck.js'), 'utf8') });
     await q.addStyleTag({ content: fs.readFileSync(path.join(LIVE, 'v6-ovstudio.css'), 'utf8') });
     const mods = Object.fromEntries(['ovstudio', 'goalpick'].map(n => [n, fs.readFileSync(path.join(LIVE, 'mod-' + n + '.js'), 'utf8')]));

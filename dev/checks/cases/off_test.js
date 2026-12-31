@@ -3,7 +3,13 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27541), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'off-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 2.0, start: 1, date: '2027-10-20', others: 1 }));
+// 'others' uses table rows 0,1,2,6,9,11 after excluding our club.
+const table12=require('./r2_mock.cjs').fixture().table;
+while(table12.filter(x=>!x.mine).length<12){
+  const pos=table12.length+1;
+  table12.push({...table12[table12.length-1],team:'가상 구단 '+pos,pos,points:0,mine:false,logo:99000+pos});
+}
+fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 2.0, start: 1, date: '2027-10-20', others: 1, patch: {table:table12} }));
 (async () => {
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }

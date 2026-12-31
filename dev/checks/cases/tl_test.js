@@ -4,9 +4,21 @@
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27441), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
+// This scenario needs a specific synthetic squad and no imported save.
+const base12=require('./r2_mock.cjs').fixture();
+const fields12='Acceleration AerialReach Aggression Agility Anticipation Balance Bravery CommandOfArea Communication Composure Concentration Crossing Decisions Dribbling Finishing FirstTouch Flair Handling Heading JumpingReach Kicking LongShots Marking Movement OneOnOnes Pace Passing Positioning Reflexes RushingOut Stamina Strength Tackling Teamwork Technique Throwing Vision WorkRate'.split(' ');
+base12.squad.forEach((p,i)=>{
+  p.attrs=Object.fromEntries(fields12.map((k,j)=>[k,9+(i*3+j*5)%9]));
+  p.injured=false;
+});
+// The mock lineup otherwise has two strikers. The tested fallback has one.
+base12.lineup[8].pos='AM (R)';
+base12.formation='4-2-3-1';
+const file12=path.join(RUN,'club12.json');
+fs.writeFileSync(file12,JSON.stringify(base12),{flag:'wx'});
 fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2027-10-20' }));
 (async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: process.env.MOCK_LIVE || path.resolve(__dirname, '../../tmp/live_keep.json') }) });   // a squad with visible attributes
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: file12 }) });   // a squad with visible attributes
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), errs = [];
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(String(e)));

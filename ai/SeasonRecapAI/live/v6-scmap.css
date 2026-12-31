@@ -314,3 +314,7 @@ html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{fo
  .sm .sm-many .sm-attr-row>span:nth-child(2){grid-column:1/-1;grid-row:2}
  .sm .sm-many .sm-attr-result{grid-area:1/2}
 }
+#view-scout .sm .capa-pair{display:inline-flex;flex:none;margin:0;gap:2px}
+#view-scout .sm .capa-pair .capa{font-size:12px;padding:0 2px;color:var(--sm-text);background:var(--sm-soft)}
+#view-scout .sm .sm-who:has(.capa-pair){flex-wrap:wrap}
+#view-scout .sm .sm-id .capa-pair{display:flex;flex-wrap:wrap;margin-top:4px}

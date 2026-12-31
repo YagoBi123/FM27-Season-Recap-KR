@@ -1,5 +1,9 @@
 // node dev/checks/cases/potm_look_test.js <live directory> [screenshot folder]
 const fs=require('node:fs'),path=require('node:path'),{run}=require('./potm_test');
+// The old WebView-only assertions are retained under a separate explicit run.
+// A current pass makes no claim about those removed windows or native FM rendering.
+const retired = process.env.YAGOBI_TEST_PART === 'retired-overlay';
+console.log(retired ? 'RETIRED overlay checks requested' : 'CURRENT · 이달의 선수 화면과 중계 노트 3종 / retired-overlay 별도');
 const dest=process.argv[3] && path.resolve(process.argv[3]);
 const inks = require('../../../skins/claude-classic/inks.json');
 const skins = ['claude-classic', ...inks.map(i => 'claude-classic+' + i.id)];   // a theme, or 'theme+colour'
@@ -41,7 +45,7 @@ async function setup(page) {
     return r.fulfill(id===99 ? {status:404,body:''} : {contentType:'image/svg+xml',body:sample(id)});
   });
   await page.waitForFunction(()=>document.getElementById('pm-style')?.sheet);
-  await page.evaluate(()=>{
+  await page.evaluate(retired=>{
     const {d}=pmTest, P=YG.potm;
     localStorage.setItem('yagobi.v6.tour','1');
     document.querySelector('#v6tour button')?.click();
@@ -64,6 +68,16 @@ async function setup(page) {
       ranking:P.ranking(d,'kp'),leaders:P.leaderHtml(d,'2027-11'),
       fallback:P.leaderHtml(d,'2027-11').replace(/\/img\/face\/\d+/g,'/img/face/99')
     };
+    window.pmLegacy=retired;
+    // Test all three note payloads used by the active board. Only its old
+    // 480x64 browser renderer (six sizes/skins) has gone away.
+    for(const [id,l1,l2] of [['lgrank',/Pointon/,/공동 2위/],['mlead',/Devlin/,/Pointon/],['potmc',/Swan.*4골/,/경기 · 평균 평점/]]){
+      const n=pmNote(id), el=document.createElement('div');
+      if(!n||!l1.test(n.l1)||!l2.test(n.l2))throw Error('note payload '+id);
+      el.innerHTML=n.g;
+      if(!el.querySelector('.pm-note-'+id))throw Error('missing note picture '+id);
+    }
+    if(retired){
     const prior=YG.loadJson('yagobi.overlay',{})||{};
     let notes='';
     for(const slim of [false,true]){
@@ -75,14 +89,15 @@ async function setup(page) {
     }
     YG.saveJson('yagobi.overlay',prior);
     pmPanels.notes='<div style="display:grid;gap:32px">'+notes+'</div>';
-    pmPanels.all=['poster','candidates','shelf','ranking','leaders','notes'].map(x=>'<div style="width:'+(x==='leaders'?630:930)+'px">'+pmPanels[x]+'</div>').join('');
+    }
+    pmPanels.all=['poster','candidates','shelf','ranking','leaders'].concat(retired?['notes']:[]).map(x=>'<div style="width:'+(x==='leaders'?630:930)+'px">'+pmPanels[x]+'</div>').join('');
     window.putPanel=(key,w)=>{
       node.innerHTML='<div style="width:'+w+'px;display:grid;justify-items:center">'+pmPanels[key]+'</div>';
       node.querySelectorAll('img').forEach(i=>i.loading='eager');
       node.scrollTop=0;
     };
     putPanel('all',940);
-  });
+  },retired);
 }
 function audit() {
   const root=document.getElementById('pm-scene'), $=s=>root.querySelector(s), all=s=>[...root.querySelectorAll(s)];
@@ -91,7 +106,7 @@ function audit() {
   const box=e=>e.getBoundingClientRect();
   assert(all('.pm-c')[0].offsetTop===all('.pm-c')[3].offsetTop && all('.pm-c')[4].offsetTop!==all('.pm-c')[3].offsetTop,'4×2 grid');
   assert($('.pm-post').offsetWidth===420 && $('.pm-post').offsetHeight===560,'poster');
-  assert(all('.gs').length===6 && all('.gs').every(e=>e.offsetWidth===480 && e.offsetHeight===64),'480×64 info window');
+  if(window.pmLegacy)assert(all('.gs').length===6 && all('.gs').every(e=>e.offsetWidth===480 && e.offsetHeight===64),'480×64 info window');
   const cut=all('.pm-c-n,.pm-k b,.pm-lc b,.pm-lg li b,.pm-lg li small,.pm-post-nm strong,.pm-c small,.g2-tx b,.gt-v,.gt-k,.g2-tx>span,.pm-post-st small')
     .filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+1).map(e=>e.className+' '+e.textContent);
   assert(!cut.length,'cropped text '+cut.join(','));
@@ -152,7 +167,7 @@ async function checks(page) {
         if(document.querySelector('.pm-dialog'))document.querySelector('.pm-dialog .pm-x').click();
         const stage=document.getElementById('pm-scene');stage.hidden=false;stage.style.display='grid';
       });
-      for(const [key,w] of Object.entries({poster:420,candidates:900,shelf:1040,ranking:730,leaders:610,notes:510})) {
+      for(const [key,w] of Object.entries({poster:420,candidates:900,shelf:1040,ranking:730,leaders:610,...(retired?{notes:510}:{})})) {
         await page.evaluate(([k,w])=>window.putPanel(k,w),[key,w]);
         await page.waitForFunction(()=>[...document.querySelectorAll('#pm-scene img')].every(i=>i.complete));
         await page.screenshot({path:path.join(out,key+'.png')});
@@ -187,6 +202,7 @@ async function checks(page) {
     return r.top>=0 && r.bottom<=innerHeight && r.width<=innerWidth && Math.abs(post.offsetWidth/post.offsetHeight-.75)<.01;
   });
   if(!small) throw Error('small poster bounds');
-  console.log('PASS 11 skins × 2 widths, 6 note layouts, fallback and small window');
+  if(!retired)console.log('PASS',skins.length,'skins × 2 widths, 3 note payloads, fallback and small window');
+  else console.log('PASS 11 skins × 2 widths, 6 note layouts, fallback and small window');
 }
 run(path.resolve(process.argv[2]),checks).catch(e=>{console.error(e);process.exitCode=1;});

@@ -5,8 +5,11 @@ const R=path.resolve(__dirname,'../../..')+'/',LIVE=path.resolve(process.argv[2]
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));let all=true;const ok=(c,t)=>{if(!c)all=false;console.log((c?'ok   ':'FAIL ')+t)};
 process.on("unhandledRejection",e=>{console.log("FAILED",e);process.exit(1)});process.on("exit",()=>{try{srv.kill()}catch(e){}});let srv;
 (async()=>{const RUN=fs.mkdtempSync(os.tmpdir()+'/side-');
-const D=JSON.parse(fs.readFileSync(R+'dev/livetest/live_bradford_scout.json')),MY=D.club,opp=D.next[0].opp,ME=D.squad[11];ME.apps=38;ME.goals=17;ME.assists=6;ME.rating=7.31;ME.minutes=3210;ME.contract='2030-06-30';D.squad[19].minutes=3000;
+const D=JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('scout'))),MY=D.club,opp=D.next[0].opp,ME=D.squad[11];ME.apps=38;ME.goals=17;ME.assists=6;ME.rating=7.31;ME.minutes=3210;ME.contract='2030-06-30';D.squad[19].minutes=3000;
 // what the sample save does not hold: training, condition, a match with its record, our player's last games
+// This panel resolves a competition against our own cup runs. The FM tab name alone isn't a run.
+D.cupRuns=[{name:'FA 컵',status:'out',outStage:'8강',games:[
+  {date:'2029-03-10',opp:'파랑새 시티',stage:'8강',home:false,res:'L',gf:1,ga:2}]}];
 D.training={avg:7.21,improving:6,regressing:2,players:D.squad.slice(0,12).map((p,i)=>({name:p.name,rating:6.4+i*.13,sharp:60+i*3}))};
 D.squad.forEach((p,i)=>{p.cond=96-(i*7)%31});
 D.recent.unshift({date:'2029-04-19',comp:D.division,opp:'카디프',home:true,league:true,res:'W',gf:2,ga:1,logo:100});
@@ -41,13 +44,19 @@ let c;const PART=process.env.PART,on=x=>!PART||PART===x; // PART=panels|sizes|pa
 if(on('panels')){c=await see({k:'t',t:0},'portal',3000);ok(c.t.includes('오늘 신문')&&c.t.includes(opp),'portal');
 c=await see({k:'p',id:ME.id,n:ME.name},'mine');ok(/우리 선수/.test(c.t)&&/최근 3경기/.test(c.t)&&/카디프/.test(c.t),'our player');
 c=await see({k:'p',id:D.squad[0].id,n:D.squad[0].name},'keeper');ok(!/골 · 도움/.test(c.t),'keeper has no goals box');
-c=await see({k:'p',id:99999,n:D.scouting[0].name},'scouted');ok(/우리 주전과 비교/.test(c.t),'other player');
-await p.click('[data-sd=watch]');await sleep(400);ok(/관심 목록에 있음|관심 목록에 넣기/.test((await st()).t)&&(await st()).t!==c.t,'watch list turns');
+// A known name with a different FM ID must not expose another player's report.
+const known=D.scouting[0];
+c=await see({k:'p',id:99999,n:known.name},'namesake');
+ok(/아직 본 적이 없는/.test(c.t)&&!(await p.locator('[data-sd=watch]').count()),'same name, different ID');
+c=await see({k:'p',id:known.id,n:known.name},'scouted');
+ok(/우리 주전과 비교/.test(c.t)&&c.t.includes(known.name),'other player');
+await p.click('[data-sd=watch]');await sleep(400);
+ok(/관심 목록에 넣기/.test(c.t)&&/관심 목록에 있음/.test((await st()).t)&&await p.evaluate(id=>YG.scStore(YG.state.data).board['i'+id]?.st==='watch',known.id),'watch list turns');
 c=await see({k:'p',id:5,n:'Nobody Known'},'unknown');ok(/아직 본 적이 없는/.test(c.t),'unknown player');
 c=await see({k:'c',id:1,n:opp},'opponent',3500);ok(/지난 맞대결/.test(c.t)&&/5일 뒤/.test(c.t),'opponent');
 c=await see({k:'c',id:1,n:'레알 마드리드'},'stranger');ok(/아직 확인할 수 없어요/.test(c.t),'unknown team');
 c=await see({k:'l',id:1,n:D.division},'table',4000);ok(/시즌 전망/.test(c.t),'table');
-c=await see({k:'l',id:2,n:'FA 컵'},'cup');ok(/FA 컵/.test(c.t),'cup');
+c=await see({k:'l',id:2,n:'FA 컵'},'cup');ok(/FA 컵/.test(c.t)&&/8강/.test(c.t)&&/1-2/.test(c.t)&&!/우리 리그로/.test(c.t),'cup');
 c=await see({k:'m',n:MY,a:'카디프',d:'2029-04-19'},'match');ok(/2-1/.test(c.t)&&/1.84/.test(c.t)&&/골 순서/.test(c.t),'match');
 c=await see({k:'t',t:2},'tactics');ok(/전술별 기록/.test(c.t),'tactics');
 c=await see({k:'t',t:1},'squad');ok(/선수단/.test(c.t)&&/부상 표시 없음/.test(c.t)&&/평점이 높은 선수/.test(c.t),'squad');

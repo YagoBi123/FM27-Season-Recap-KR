@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27301), U = 'http://127.0.0.1:' + PORT;
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'wikifind-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/live_v52.json'), 'utf8')), CAR = '"위키 시험"|잉글랜드 - 2014년/7월/1일';
+const BASE = JSON.parse(fs.readFileSync(require('./r12_fixtures.cjs').file('v52'), 'utf8')), CAR = '"위키 시험"|잉글랜드 - 2014년/7월/1일';
 fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, speed: 5, start: 5, career: CAR, club: BASE.club, season: '2039/40', date: '2040-02-01', gdate: '2040-02-01', bump: 2, patch: { gameDate: '2040-02-01', season: '2039/40', liveMatch: { scores: [] } } }));
 const rows = [], ok = (id, c, m) => rows.push([id, !!c, m || '']);
 // 26 seasons at one club; every season starts badly and turns on the 15th league match
@@ -18,7 +18,7 @@ function fixture(club) {
   return { log, S: { seasons: S, order }, P: [{ k: 'a', n: 'José Álvarez', pos: 'ST', apps: 120, goals: 60, assists: 9, rating: 7.1, cur: true, seasons: ['2038/39'], rows: { '2038/39': [40, 20, 3, 7.1] } }, { k: 'b', n: '김공격', pos: 'ST', apps: 220, goals: 160, assists: 9, rating: 7.3, cur: false, seasons: ['2028/29', '2029/30', '2030/31'], rows: { '2028/29': [44, 9, 3, 7.0], '2029/30': [44, 14, 5, 7.0, 1], '2030/31': [40, 20, 3, 7.1] } }] };
 }
 (async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { env: {...process.env, MOCK_LIVE: require('./r12_fixtures.cjs').file('v52')}, windowsHide:true, stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await new Promise(r => setTimeout(r, 250)); }
   const b = await chromium.launch(), errs = [], c = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: process.env.SHOT ? 2 : 1 }), pg = await c.newPage(); pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.chwiki', '1'); });
@@ -26,7 +26,8 @@ function fixture(club) {
     await pg.evaluate(f => { const F = (0, eval)('(' + f + ')')(YG.state.data.club); YG.recordMatches = () => F.log; YG.chronSeasons = () => F.S; YG.lgAll = () => F.P; YG.navGo('trophy@wiki'); }, fixture.toString());
     await pg.waitForSelector('#wk-wrap .wk-page h2', { timeout: 15000 }); await pg.evaluate(() => YG.mods.wiki.show({ t: 'season', s: '2030/31|' + YG.state.data.club })); };
   await start(); const T = () => pg.evaluate(() => document.querySelector('#wk-wrap .wk-page').innerText), H = () => pg.evaluate(() => document.querySelector('#wk-wrap h2').textContent);
-  const type = async q => { await pg.fill('#wk-q', q); return pg.evaluate(() => [...document.querySelectorAll('#wk-res button')].map(x => x.innerText.replace(/\n/g, ' '))); };
+  const type = async q => { await pg.fill('#wk-q', q);
+    require('node:assert/strict').equal(await pg.locator('#wk-res').count(),1,'wiki search result box missing'); return pg.evaluate(() => [...document.querySelectorAll('#wk-res button')].map(x => x.innerText.replace(/\n/g, ' '))); };
   // the turning point
   let t = await T(); const tp = (t.match(/시즌 전환점[^\n]+/) || [''])[0]; ok('turn', /그전 1[45]경기는 경기당 0\.\d\d점, 그 뒤 1[56]경기는 2\.\d\d점/.test(tp), tp);
   // the band

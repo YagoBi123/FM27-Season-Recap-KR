@@ -1,6 +1,7 @@
 // cup-agg-v1: in-match 2nd leg line under the scoreboard. usage: node cupagg_test.js <live dir> [shot dir]
 const { chromium } = require('playwright'); const fs=require('fs'),cp=require('child_process'),os=require('os'),path=require('path');
-const LIVE=process.argv[2], SHOTS=process.argv[3]||'', PORT=27399, RUN=fs.mkdtempSync(os.tmpdir()+'/agg-'), BASEF=path.resolve(__dirname,'../../livetest/live_desk8_bfd.json');
+const portOnly=/^\d+$/.test(process.argv[3]||'');
+const LIVE=process.argv[2], SHOTS=portOnly?'':process.argv[3]||'', PORT=portOnly?+process.argv[3]:27399, RUN=fs.mkdtempSync(os.tmpdir()+'/agg-'), BASEF=require('./r12_fixtures.cjs').file('desk');
 const SRV=path.resolve(__dirname,'../../perf/mock/srv.py');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const rows=[];const ok=(id,c,m)=>rows.push([id,!!c,m||'']);
 const B=JSON.parse(fs.readFileSync(BASEF,'utf8'));

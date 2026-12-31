@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const LIVE = path.resolve(process.argv[2]), PORT = +(process.argv[3] || 27447), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'fun9-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2028-10-21' }));
+fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', season:'2028/29', t0: Date.now() / 1000, date: '2028-10-21' }));
 let pass = 0, n = 0; const ok = (c, m) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + m); };
 
 // ── the coin gap, straight from the source: over a season the expected pay must not move

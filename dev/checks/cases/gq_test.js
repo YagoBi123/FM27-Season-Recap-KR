@@ -2,10 +2,14 @@
 // (GOAL → the scorer) unless 설정 › 골 화면 크기 = 크게 (the 900-px card). Checks: both beats fit the box, no clipped text, numbers from FM's leaders.
 // usage: node gq_test.js <live dir> [port]
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
+// The historical WebView assertions remain accessible in a separate run.
+// A current pass does not cover the removed windows or native FM rendering.
+const retired=process.env.YAGOBI_TEST_PART==='retired-overlay';
+console.log(retired?'RETIRED overlay checks requested':'CURRENT · 큰·작은 득점 카드, 실점, VAR, 정보판 회전, 채팅 설정 / retired-overlay 별도');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27512), U = 'http://127.0.0.1:' + PORT; const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'gq-'));
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
 (async () => {
-  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.25, start: 1, date: '2027-10-20', others: 1, more: 1, bench: 1 }));
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: retired ? 0.25 : 300, start: retired ? 1 : 36, date: '2027-10-20', others: 1, more: 1, bench: 1 }));
   const srv = cp.spawn('python3', [path.resolve(__dirname, '../../perf/mock/srv.py'), String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(); const errs = [];
@@ -13,6 +17,134 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await ctx.addInitScript(() => { window.chrome = window.chrome || {}; window.chrome.webview = { postMessage: () => { }, addEventListener: () => { } }; });
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.lab.fjcard', '1'); localStorage.setItem('yagobi.fjmode', 'all'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); });
+  await pg.goto(U + '/');
+  await pg.waitForFunction(()=>window.YG?.state?.data && YG.ov3?.fjHelp && YG.loadMod);
+  await pg.evaluate(()=>{YG.ov3.fjHelp();YG.loadMod('fjcard');});
+  await pg.waitForFunction(()=>YG.mods.fjcard?.calm && !!YG.fjH);
+  const current=await pg.evaluate(()=>{
+    const lb = (t, rows) => ({ title: t, rows: rows.map(r => ({ name: r[0], team: r[1], value: r[2], mine: r[1] === 'Bradford' })) });
+    const d = { club: 'Bradford', squad: [{ name: 'Will Swan', goals: 25, apps: 36 }, { name: 'Bobby Pointon', assists: 13, apps: 36 }], stats: { league: [lb('골', [['Will Swan', 'Bradford', 25], ['Richard Koné', 'QPR', 20], ['Jay Stansfield', 'Birmingham', 20], ['Mathys Detourbet', 'Bradford', 18]]), lb('도움', [['Bobby Pointon', 'Bradford', 13], ['Andre Brooks', 'Norwich', 13], ['Harvey Vale', 'QPR', 12]])] } };
+    const sh = (who, tdy, ast) => ({ fjIn: { who, ast: ast || '', tdy, tdyA: ast ? 1 : 0, lg: 1 }, cx: {}, home: '브래드포드 시티', away: '셰필드 웬즈데이', hs: 2, as: 1, side: 'h', min: "63'", col: '#7a1f2b', mean: '앞서가는 골' });
+
+    d.squad.push({name:'Mathys Detourbet',goals:18,apps:35});
+    d.season='2027/28';d.gameDate='2027-10-20';d.division='리그';
+    d.stats.league.forEach((t,j)=>{t.key=j?'assists':'goals';});
+    const game=(who,goals,ast)=>{
+      const x=sh(who,goals,ast),home=d.club,away='QPR',date=d.gameDate;
+      const hs=goals===3?3:2,as=hs-1;
+      Object.assign(x,{date,mid:[date,home,away].join('|'),hs,as,home,away,comp:d.division,mineHome:true,at:Date.now()});
+      const hMen=d.squad.map(p=>({name:p.name,goals:p.name===who?goals:0,assists:p.name===ast?1:0}));
+      d.liveMatch={match:{date,home,away,hs,as,mineHome:true,hMen,aMen:[],league:true,comp:d.division,live:true,time:'63:05',
+        hInc:[13,34,63].slice(-goals).map((time,i)=>({type:'1',time:String(time),p:who,p2:i===goals-1?ast:''}))}};
+      return x;
+    };
+    const M=YG.mods.fjcard, root=document.createElement('div');
+    root.style.cssText='position:fixed;left:0;top:0;width:520px;z-index:30';
+    document.body.appendChild(root);
+    function inspect(name,n,ast){
+      const x=game(name,n,ast), card=M.goalModel(d,x), box=M.calm(d,x);
+      root.innerHTML=box.html;
+      const el=root.querySelector('yg-fj-card.fj-easy.mini'), bb=el.getBoundingClientRect();
+      const nodes=[el,...el.querySelectorAll('div,b,span,small,strong,button')];
+      const cut=nodes.filter(t=>t.offsetParent && t.scrollWidth>t.clientWidth+1);
+      const text=el.innerText.replace(/\s+/g,' ');
+      const g=card.rank.g, a=card.rank.a.find(r=>r.as);
+      return {fit:box.w===520&&box.h===102&&bb.width===520&&bb.height===102&&!cut.length,
+        text,who:el.querySelector('.fje-name').textContent,score:el.querySelector('.fje-head b').textContent,
+        total:card.wm,rank:g.find(r=>r.me)?.rk,leader:g[0].v,second:g[1].v,
+        ast:card.ast,asRank:a?.rk,race:card.easy.race,record:card.easy.record,cut:cut.map(t=>t.className)};
+    }
+    const result=[inspect('Will Swan',1,'Bobby Pointon'),inspect('Mathys Detourbet',1,''),inspect('Will Swan',3,'Bobby Pointon')];
+    const x=game('Will Swan',1,'Bobby Pointon');
+    localStorage.setItem('yagobi.fj.line','0');localStorage.setItem('yagobi.fj.mini','0');
+    localStorage.setItem('yagobi.fj.detail','0');
+    const full=M.goal(d,x);
+    root.innerHTML=full.html;
+    const fullEl=root.querySelector('yg-fj-card.fj-easy');
+    const noClip=[...fullEl.querySelectorAll('.fje-head b,.fje-name')].every(el=>el.scrollWidth<=el.clientWidth+1);
+    const max=fullEl.getBoundingClientRect(),compact=fullEl.classList.contains('mini');
+    localStorage.setItem('yagobi.fj.mini','1');
+    const mini=M.goal(d,x);
+    localStorage.setItem('yagobi.fj.line','1');
+    const line=M.goal(d,x);
+    for(const k of ['line','mini','detail'])localStorage.removeItem('yagobi.fj.'+k);
+    const other=M.goal(d,{...x,side:'a'});
+    const denied=['var','old','shootout','replay','og'].every(k=>M.goal(d,{...x,[k]:true})===null);
+    result.push({big:full.w===520 && full.h===248 && max.width===520 && max.height===248 && !compact && noClip,
+      mini:mini.h===102&&mini.html.includes('fj-easy mini'),line:line.h===38&&line.html.includes('line'),
+      opponent:other?.w===120&&other.h===38&&other.html==='<strong>GOAL</strong>',denied,
+      width:max.width,height:max.height,host:full.h});
+    root.remove();
+    return result;
+  });
+  const [first,other,triple]=current;
+  ok('Q1-current',first.fit&&first.score==='2–1'&&/Will Swan/.test(first.who)&&
+    first.total===26&&first.rank==='1'&&first.total-first.second===6&&
+    /도움 Pointon/.test(first.text)&&first.ast.name==='Bobby Pointon'&&first.ast.season===14&&
+    first.asRank==='=1'&&/26호 골/.test(first.record),JSON.stringify(first));
+  ok('Q2-current',other.fit&&other.total===19&&other.rank==='4'&&other.leader-other.total===6&&
+    other.race.pct===19/25&&/앞서가는 골/.test(other.text)&&/Detourbet/.test(other.who),JSON.stringify(other));
+  ok('Q3-current',triple.fit&&triple.total===28&&/해트트릭/.test(triple.text)&&triple.score==='3–2',JSON.stringify(triple));
+  const sizes=current[3];
+  ok('Q4-current',sizes.big&&sizes.mini&&sizes.line,'보통·작게·한 줄 크기 확인 '+JSON.stringify(sizes));
+  ok('Q5-current',sizes.opponent&&sizes.denied,'상대 골은 한 줄, VAR·지난 골·승부차기·재생·자책골은 득점 카드 제외');
+  // var-again-v1 (PC Round 6: VAR took our 62′ goal, the 75′ goal made the same score again → no GOAL): FM's goal record is the second witness
+  { const V = await pg.evaluate(() => { const A = YG.ov3.gwAgain, now = Date.now(), G = {}, mk = L => ({ hInc: L.map(x => ({ type: '1', time: x[0] + "'", p: x[1] })) });
+      const r0 = A(G, mk([[62, 'Stansfield']]), true, now); G.chAt = now - 120000; G.lastMn = 62;
+      const r1 = A(G, mk([[62, 'Stansfield']]), true, now); const r2 = A(G, mk([[75, 'Stansfield']]), true, now);
+      const H = { chAt: now - 5000, lastMn: 30 }; A(H, mk([]), true, now); const r3 = A(H, mk([[30, 'Swan']]), true, now);   // a normal goal: the record comes a few seconds after the score
+      const r3b = A(H, mk([[30, 'Swan']]), true, now + 20000);   // and stays quiet once the guard has passed
+      const F = { chAt: now - 3000, lastMn: 62 }; A(F, mk([]), true, now); const r4 = A(F, mk([[75, 'Swan']]), true, now), r5 = A(F, mk([[75, 'Swan']]), true, now + 16000);   // Fable R-4: a fast match, 75′ inside the guard fires once it passes
+      return [r0, r1, r2, r3 || r3b, r4, r5]; });
+    ok('V1', !V[0] && !V[1] && V[2] && !V[3] && !V[4] && V[5], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
+  {
+    const R5 = await pg.evaluate(() => {
+      const S=YG.state,m={home:'홈',away:'원정',date:'2027-10-20',hs:0,as:0,mineHome:true,
+        live:true,time:'20:00',highlight:'True',overview:'False',hInc:[],aInc:[],hMen:[],aMen:[],
+        hStats:{ExpectedGoals:.84},aStats:{ExpectedGoals:.17}};
+      const d={club:m.home,gameDate:m.date,career:'rotation',liveMatch:{match:m},
+        recent:['2027-10-12','2027-10-05','2027-09-30'].map(date=>({date,res:'W',comp:'리그'}))};
+      S.gslC=null; let t = Date.now() + 100000; const seen = [], clips = [];
+      for (let c = 0; c < 4; c++) { const cs = []; for (let k = 0; k < 12; k++) { const r = YG.ov3.gsLive(d, t); if (r && r.pages[r.i]) { const ty = r.pages[r.i].t; if (cs[cs.length - 1] !== ty) cs.push(ty); if (seen.indexOf(ty) < 0) seen.push(ty); } t += 1000; } clips.push(cs); t += 5000; }
+      return { n: (S.gslC.pages || []).length, seen, clips }; });
+    ok('C5-current', R5.n>=2 && R5.clips.length===4 && R5.clips.every(c => c.length >= Math.min(c.includes('rank') ? 2 : 3, R5.n)), '12초 하이라이트마다 카드 3장 (현행 5초씩, 순위는 9초): ' + JSON.stringify(R5));
+  }
+  { const ck = await ctx.newPage(); ck.on('pageerror', e => errs.push('CK ' + e)); await ck.goto(U + '/?overlay=1&ck=1');
+    await ck.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await ck.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); });
+    await ck.waitForFunction(()=>YG.mods.ovck?.isOpen);
+    await sleep(2500); const c0 = await ck.evaluate(() => ({ pill: !!document.querySelector('#ovRoot .ovk-pill'), list: !!document.querySelector('#ovRoot .ovk'), last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    await pg.evaluate(()=>{
+      const m=YG.state.data.liveMatch.match;
+      const stamp=Date.now(), row={at:stamp,html:'<div class="fc-m"><b class="fc-n">팬</b> <span class="fc-t">응원해요</span></div>'};
+      YG.saveJson('yagobi.fcfeed',{id:YG.ov3.mcId(m),at:stamp,rows:[row]});
+    });
+    const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('GN ' + e));
+    // Overlay.cs advertises the grip when the document is created. The gear shares it.
+    await nw.addInitScript(()=>{window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=3;window.__ovBar=1;window.__ovType=1;});
+    await nw.goto(U + '/?overlay=1'); await nw.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 });
+    await nw.evaluate(() => { window.chrome.webview.postMessage = () => { }; }); await nw.waitForSelector('#ovRoot [data-ovgear]', { timeout: 15000 }).catch(() => { });
+    const hasG = await nw.evaluate(() => { const g = document.querySelector('#ovRoot [data-ovgear]'); if (g) g.click(); return g ? g.getAttribute('data-ovgear') : ''; });
+    await sleep(1800); const c1 = await ck.evaluate(() => ({ head: (() => { const h = document.querySelector('#ovRoot .ovk-h'), x = document.querySelector('#ovRoot .ovk-x'); if (!h || !x) return 'none'; const r = h.getBoundingClientRect(), q = x.getBoundingClientRect(); return r.height > 20 && r.top >= 0 && q.width > 8 && q.top >= 0 && !window.scrollY ? 'ok' : JSON.stringify([r.top, r.height, q.top, q.width, window.scrollY]); })(), list: !!document.querySelector('#ovRoot .ovk'), open: (document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]') || {}).getAttribute ? document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]').getAttribute('data-ovkk') : '', last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    ok('K-current-gear', !c0.pill && !c0.list && /hide|^$/.test(c0.last) && hasG === 'on' && c1.list && c1.open === 'on' && /^ov:show/.test(c1.last), '창의 ⚙ → FM 목록이 그 창 줄을 펼친 채 열림 · 평소엔 FM 위 버튼 없음: ' + JSON.stringify({ c0, hasG, c1 }));
+    ok('K-current-head', c1.head === 'ok', '⚙ 목록 맨 위 제목 + ✕ 보임 (PC 225 G1: 제목 · ✕ 없이 열렸음) ' + c1.head);
+    // ov-gear-close-v1 (PC 225 G1): ⚙ again closes the list
+    await nw.evaluate(() => { const g = document.querySelector('#ovRoot [data-ovgear]'); if (g) g.click(); }); await sleep(1800);
+    const c2 = await ck.evaluate(() => ({ list: !!document.querySelector('#ovRoot .ovk'), last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    ok('K-current-gear2', !c2.list && /hide/.test(c2.last), '⚙ 한 번 더 → 목록 닫힘: ' + JSON.stringify(c2));
+    await nw.close(); await ck.close(); }
+  if(!retired){
+    console.log('CURRENT gq · 이전 별도 창 배치 검사는 retired-overlay');
+    ok('current-errors',!errs.length,errs.join(' | '));
+    for(const [id,pass,msg] of rows)console.log(pass?'PASS':'FAIL',id,msg);
+    await b.close();srv.kill();process.exit(rows.every(r=>r[1])?0:1);
+  }
+  const host12=await pg.evaluate(()=>['gwCalm','fjPh','fjBigZ','fjGoalWait'].every(k=>typeof YG.ov3[k]==='function'));
+  if(!host12){
+    ok('legacy',false,'옛 GOAL 창과 위치별 WebView API가 없음. 이전 검사는 원본 보존.');
+    ok('E0',!errs.length,'페이지 오류 없음 '+errs.slice(0,3).join(' | '));
+    for(const [key,pass,msg] of rows)console.log(pass?'PASS':'FAIL',key,msg);
+    await b.close();srv.kill();process.exit(1);
+  }
   await pg.goto(U + '/?overlay=1&goal=1');
   await pg.waitForFunction(() => window.YG && YG.mods && YG.mods.fjcard && YG.fjH && YG.ov3 && YG.state && YG.state.data, null, { timeout: 40000 });
   const R = await pg.evaluate(() => {
@@ -122,15 +254,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await pg.evaluate(() => localStorage.removeItem('yagobi.ovfj')); }
   // the main window asks the exe for the card window during a match, and the move-all list names it
   { const P = await pg.evaluate(async () => { await new Promise(r => setTimeout(r, 300)); return window.__ovPlaces ? window.__ovPlaces() : ''; }); ok('F-pl', P.split('|').length >= 7, '모두 옮기기 목록에 득점 카드 · 선수 기록 판 자리: ' + P); }
-  // var-again-v1 (PC Round 6: VAR took our 62′ goal, the 75′ goal made the same score again → no GOAL): FM's goal record is the second witness
-  { const V = await pg.evaluate(() => { const A = YG.ov3.gwAgain, now = Date.now(), G = {}, mk = L => ({ hInc: L.map(x => ({ type: '1', time: x[0] + "'", p: x[1] })) });
-      const r0 = A(G, mk([[62, 'Stansfield']]), true, now); G.chAt = now - 120000; G.lastMn = 62;
-      const r1 = A(G, mk([[62, 'Stansfield']]), true, now); const r2 = A(G, mk([[75, 'Stansfield']]), true, now);
-      const H = { chAt: now - 5000, lastMn: 30 }; A(H, mk([]), true, now); const r3 = A(H, mk([[30, 'Swan']]), true, now);   // a normal goal: the record comes a few seconds after the score
-      const r3b = A(H, mk([[30, 'Swan']]), true, now + 20000);   // and stays quiet once the guard has passed
-      const F = { chAt: now - 3000, lastMn: 62 }; A(F, mk([]), true, now); const r4 = A(F, mk([[75, 'Swan']]), true, now), r5 = A(F, mk([[75, 'Swan']]), true, now + 16000);   // Fable R-4: a fast match, 75′ inside the guard fires once it passes
-      return [r0, r1, r2, r3 || r3b, r4, r5]; });
-    ok('V1', !V[0] && !V[1] && V[2] && !V[3] && !V[4] && V[5], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
   // ov-gear-v1 (jacob card B): a window's ⚙ opens the FM list with that row open; no button over FM while something is on
@@ -141,7 +264,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await nw.evaluate(() => { window.chrome.webview.postMessage = () => { }; }); await nw.waitForSelector('#ovRoot [data-ovgear]', { timeout: 15000 }).catch(() => { });
     const hasG = await nw.evaluate(() => { const g = document.querySelector('#ovRoot [data-ovgear]'); if (g) g.click(); return g ? g.getAttribute('data-ovgear') : ''; });
     await sleep(1800); const c1 = await ck.evaluate(() => ({ head: (() => { const h = document.querySelector('#ovRoot .ovk-h'), x = document.querySelector('#ovRoot .ovk-x'); if (!h || !x) return 'none'; const r = h.getBoundingClientRect(), q = x.getBoundingClientRect(); return r.height > 20 && r.top >= 0 && q.width > 8 && q.top >= 0 && !window.scrollY ? 'ok' : JSON.stringify([r.top, r.height, q.top, q.width, window.scrollY]); })(), list: !!document.querySelector('#ovRoot .ovk'), open: (document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]') || {}).getAttribute ? document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]').getAttribute('data-ovkk') : '', last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
-    if (process.env.SHOT) { await ck.screenshot({ path: '/tmp/ck/list.png', clip: { x: 0, y: 0, width: 380, height: 640 } }); await nw.hover('#ovRoot'); await sleep(300); await nw.screenshot({ path: '/tmp/ck/info.png', clip: { x: 0, y: 0, width: 460, height: 140 } }); }
+    if (process.env.SHOT) { await ck.screenshot({ path: path.join(RUN,'list.png'), clip: { x: 0, y: 0, width: 380, height: 640 } }); await nw.hover('#ovRoot'); await sleep(300); await nw.screenshot({ path: path.join(RUN,'info.png'), clip: { x: 0, y: 0, width: 460, height: 140 } }); }
     ok('K-gear', !c0.pill && !c0.list && /hide|^$/.test(c0.last) && hasG === 'gslive' && c1.list && c1.open === 'gslive' && /^ov:show/.test(c1.last), '창의 ⚙ → FM 목록이 그 창 줄을 펼친 채 열림 · 평소엔 FM 위 버튼 없음: ' + JSON.stringify({ c0, hasG, c1 }));
     ok('K-head', c1.head === 'ok', '⚙ 목록 맨 위 제목 + ✕ 보임 (PC 225 G1: 제목 · ✕ 없이 열렸음) ' + c1.head);
     // ov-gear-close-v1 (PC 225 G1): ⚙ again closes the list
