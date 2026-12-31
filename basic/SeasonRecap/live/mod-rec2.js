@@ -19,7 +19,9 @@
   // ── ④ 통산 순위 ──
   var MEMO = { k: null, v: null };
   function players(d) {
-    var key = [d.gameDate, d.club, d.season].join('|'); if (MEMO.k === key && MEMO.v) return MEMO.v;
+    // rank-now-v1: the same day can bring a finished match or another save of the same club, so the career and what our men have done count too
+    var sum = (d.squad || []).reduce(function (t, p) { return [t[0] + (+p.apps || 0), t[1] + (+p.goals || 0), t[2] + (+p.assists || 0), t[3] + (+p.rating || 0)]; }, [0, 0, 0, 0]), own = ''; try { own = h().careerKey(d, 'rank'); } catch (e) { }
+    var key = [own, d.gameDate, d.club, d.season, (d.squad || []).length, sum.join(','), (d.careerSeasons || []).length].join('|'); if (MEMO.k === key && MEMO.v) return MEMO.v;
     var L = []; try { L = h().lgAll(d) || []; } catch (e) { L = []; }
     MEMO.k = key; MEMO.v = L; return L;
   }

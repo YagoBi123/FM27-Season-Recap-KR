@@ -430,10 +430,18 @@ namespace SeasonReview.Tests
             FlowBook Until(int last) { var book = new FlowBook(); for (int m = 1; m <= last; m++) book.Add("m", m, m <= 60 ? m * .01 : .6 + (m - 60) * .05, 0, m <= 60 ? m / 10 : 6 + (m - 60) / 3, 0); return book; }
             var w = new CastPlay.AfterWatch(); w.Note(60, 1, ""); w.Note(60, 3, "공격형"); w.Note(61, 1, "");
             var at70 = Until(70); Assert.Null(w.Take(69, at70)); var r = w.Take(70, at70);
-            Assert.Equal("공격형으로 바꾼 뒤 10분", r.Title); Assert.Equal((1d, 3d), (r.Shots0.Value, r.Shots1.Value)); Assert.Equal(.1, r.Xg0, 3); Assert.Equal(.5, r.Xg1, 3); Assert.Null(w.Take(71, at70));
+            Assert.Equal("공격형으로 바꾼 뒤 10분", r.Title); Assert.Equal((1d, 3d), (r.Shots0.Value, r.Shots1.Value)); Assert.Equal(.1, r.Xg0, 3); Assert.Equal(.5, r.Xg1, 3); Assert.Null(w.Take(71, at70)); Assert.Equal((0d, 0d), (r.Against0, r.Against1));
             w.Note(5, 3, "공격형"); Assert.Null(w.Take(15, at70)); w.Note(60, 2, "3-5-2"); Assert.Null(w.Take(80, at70)); w.Note(60, 1, ""); Assert.Null(w.Take(70, new FlowBook()));
             Assert.Equal("3-4-3으로", "3-4-3" + CastPlay.Ro("3-4-3")); Assert.Equal("로", CastPlay.Ro("3-5-2")); Assert.Equal("공격형", CastPlay.Mind("Attacking")); Assert.Equal("극단적 수비형", CastPlay.Mind("Very Defensive")); Assert.Equal("지배형", CastPlay.Mind("지배형")); Assert.Equal("", CastPlay.Mind("1131965302"));
             Assert.Equal("4-2-3-1", CastPlay.Digits("4-2-3-1 Wide")); Assert.Equal("", CastPlay.Digits("Custom 11"));
+        }
+
+        [Fact]
+        public void After_a_change_their_chances_count_too()
+        {
+            var book = new FlowBook(); for (int m = 1; m <= 70; m++) book.Add("m", m, m * .01, m <= 60 ? m * .01 : .6 + (m - 60) * .05, 0, 0);
+            var w = new CastPlay.AfterWatch(); w.Note(60, 1, ""); w.Note(60, 3, "공격형"); var r = w.Take(70, book);
+            Assert.Equal(.1, r.Against0, 3); Assert.Equal(.5, r.Against1, 3); Assert.Equal(.1, r.Xg1, 3);
         }
 
         [Fact]

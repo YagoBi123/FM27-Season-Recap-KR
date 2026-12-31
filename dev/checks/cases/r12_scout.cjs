@@ -977,7 +977,7 @@ async function cmpMatrix(p,rows,kind){
  if(kind==='empty')assert(rows.every(x=>!x.vs));
  const attrs=[...new Set(rows.flatMap(r=>r.attrs.map(a=>'attr-'+a.key)))],stats=t.keys.filter(k=>k?.startsWith('stat-'));
  assert(attrs.length>0);
- assert.deepEqual(t.keys,['summary','score',...attrs,'minutes',...stats,'price','wage','contract','actions']);
+ assert.deepEqual(t.keys,['summary','score','shape-now','shape-other',...attrs,'minutes',...stats,'price','wage','contract','actions']);
  assert(stats.includes('stat-rating'));
  assert.equal(stats.includes('stat-svp'),rows.some(x=>x.group==='GK'));
  assert.equal(stats.includes('stat-g'),rows.some(x=>x.group==='W'));

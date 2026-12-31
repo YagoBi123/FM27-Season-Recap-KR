@@ -128,6 +128,12 @@ html[data-theme=light] #view-scout .sm,html[data-uiskin=claude-white] #view-scou
 #view-scout .sm .sm-compare .sm-line{justify-content:center}
 #view-scout .sm .sm-compare td button{padding:4px 7px;font-size:12px;min-height:30px}
 #view-scout .sm .sm-compare .sm-measure{display:flex;align-items:center;justify-content:flex-end;gap:7px;--fill:var(--sm-muted)}
+#view-scout .sm .sm-compare tbody th small{display:block;font-weight:500;color:var(--sm-muted)}
+#view-scout .sm .sm-compare th select{display:block;width:100%;max-width:100%;margin-top:3px;min-height:28px;font-size:12px}
+#view-scout .sm .sm-shape span{font-weight:650}
+#view-scout .sm .sm-shape small{display:block;color:var(--sm-muted);font-size:12px}
+#view-scout .sm .sm-shape.ahead span{color:var(--sm-accent)}
+#view-scout .sm .sm-shape.behind span{color:var(--sm-warn)}
 #view-scout .sm .sm-measure.ahead{--fill:var(--sm-accent)}
 #view-scout .sm .sm-measure.behind{--fill:var(--sm-warn)}
 #view-scout .sm .sm-measure span{color:var(--fill);font-weight:600;text-align:right;font-size:12px;width:5.6em;white-space:nowrap}

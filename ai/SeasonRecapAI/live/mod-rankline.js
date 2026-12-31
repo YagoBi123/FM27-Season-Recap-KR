@@ -7,8 +7,8 @@
   const E = Y.esc, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const BIG = [/^arsenal|아스[널날]/i, /^man(chester|\.)? ?city|맨체스터 ?시티|^맨 ?시티/i, /^liverpool|리버풀/i, /^chelsea|첼시/i, /^man(chester|\.)? ?u|맨체스터 ?유|^맨 ?유/i, /^tottenham|^spurs|토트넘/i];
   const LOOK = {
-    epl: { us: '#00b56c', hot: '#00e58a', bg: '#1d0a2e', head: '#2b0a3d', fx: '<path d="M50 60L120 0H210V60z" fill="#3d1457"/><path d="M110 60L165 0H210V20L172 60z" fill="#00e58a"/><path d="M172 60L210 20V48L198 60z" fill="#ff2d78"/>', c: ['#a84482', '#42acd2', '#3c53cd', '#905211', '#8a7bff', '#c9bfd6'] },
-    any: { us: '#c98f10', hot: '#ffc94d', bg: '#200f30', head: '#8a2ba6', fx: '<defs><linearGradient id="yrlq"><stop stop-color="#8a2ba6"/><stop offset="1" stop-color="#d6336c"/></linearGradient></defs><path d="M0 0H210V60H0z" fill="url(#yrlq)"/>', c: ['#3c53cd', '#9b3876', '#397500', '#29a895', '#7a97fb', '#c9bfd6'] },
+    epl: { us: '#00b56c', hot: '#00e58a', bg: '#1d0a2e', head: '#2b0a3d', fx: '<path d="M50 60L120 0H210V60z" fill="#3d1457"/><path d="M110 60L165 0H210V20L172 60z" fill="#00e58a"/><path d="M172 60L210 20V48L198 60z" fill="#ff2d78"/>', c: ['#e6ca53', '#f29bf8', '#15a0ab', '#e4434f', '#9a62ea', '#c9bfd6'] },
+    any: { us: '#dd9d16', hot: '#ffc94d', bg: '#200f30', head: '#8a2ba6', fx: '<defs><linearGradient id="yrlq"><stop stop-color="#8a2ba6"/><stop offset="1" stop-color="#d6336c"/></linearGradient></defs><path d="M0 0H210V60H0z" fill="url(#yrlq)"/>', c: ['#34c8fd', '#ee7d8d', '#95e53c', '#4a78f0', '#6a9c2a', '#c9bfd6'] },
   };
   // Which clubs: the big six where all six play (and ours beside them when it is none of them), else ours and the five nearest in the table. Ours first, the others by their place now.
   function pick(T, us) {
@@ -27,7 +27,7 @@
       else if (u[i] !== 1 && u[i - 1] === 1 && i - last > 1) { L.push({ r: i, t: (i + 1) + '라운드, 1위를 ' + name(i) + '에 내줬어요', k: 1 }); last = i; }
     } else { const up = u.indexOf(top); if (up > 0 && up < n - 1 && u[0] - top >= 2) L.push({ r: up, t: (up + 1) + '라운드, 가장 높은 ' + top + '위' }); }
     const F = m.frames[n - 1], us = u[n - 1], gap = us === 1 ? F.pts - (F.rows[1] ? F.rows[1].pts : 0) : F.rows[0].pts - F.pts, done = n >= (m.T.length - 1) * 2;
-    L.push({ r: n - 1, end: 1, t: n + '라운드까지 ' + us + '위' + (us === 1 ? (gap ? (done ? ', 승점 ' + gap + '점 차 우승' : ', 2위와 ' + gap + '점 차') : '') : gap ? ', 1위와 ' + gap + '점 차' : ', 1위와 승점이 같아요') });
+    L.push({ r: n - 1, end: 1, win: us === 1 && done, t: n + '라운드까지 ' + us + '위' + (us === 1 ? (gap ? (done ? ', 승점 ' + gap + '점 차 우승' : ', 2위와 ' + gap + '점 차') : '') : gap ? ', 1위와 ' + gap + '점 차' : ', 1위와 승점이 같아요') });
     L.sort((a, b) => a.r - b.r || (a.k || 0) - (b.k || 0));
     const K = L.filter((x, i) => x.end || !L[i + 1] || L[i + 1].r !== x.r);
     // Six stops are enough: of a season with many changes at the top the last ones stay.
@@ -40,7 +40,9 @@
     if (all) hi = size; const end = new Set(R.map(r => r.now)), w = r => all || end.has(r) && end.has(r + 1) ? 1 : end.has(r) || end.has(r + 1) ? .6 : .36, sum = [0]; for (let r = lo; r < hi; r++) sum.push(sum[r - lo] + w(r));
     return { hi, named: v => all || end.has(v), total: Math.max(1, sum[hi - lo]), y: r => { const i = Math.floor(r) - lo, q = r - Math.floor(r); return sum[i] + (q ? (sum[i + 1] - sum[i]) * q : 0); } };
   }
-  const glide = q => q * q * (3 - 2 * q), at = (a, t) => { const i = Math.min(a.length - 1, Math.floor(t)), j = Math.min(a.length - 1, i + 1); return a[i] + (a[j] - a[i]) * glide(t - i); };
+  // rank-line-v2 (jacob 12-31 "다 더 다듬어바"): one smooth line through all rounds. A climb over several rounds is one slope, not a stair of small waves, and it never swings past a place (monotone cubic).
+  const slope = a => a.map((_, i) => { const p = i ? a[i] - a[i - 1] : 0, q = i < a.length - 1 ? a[i + 1] - a[i] : 0; return p * q > 0 ? 2 * p * q / (p + q) : 0; });
+  const at = (a, m, t) => { const i = Math.min(a.length - 1, Math.floor(t)), j = Math.min(a.length - 1, i + 1), q = t - i, u = 1 - q; return (a[i] * (1 + 2 * q) + m[i] * q) * u * u + (a[j] * (3 - 2 * q) - m[j] * u) * q * q; };
   const ZONE = z => z === 'champion' ? '우승' : /^europe/.test(z) ? '유럽' : /^(up|promotion)$/.test(z) ? '승격' : z === 'playoff' ? 'PO' : /^(down|relegation)$/.test(z) ? '강등' : '';
   const ink = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return v[0] * .3 + v[1] * .59 + v[2] * .11 > 125 ? '#120a1a' : '#fff'; };
   const CSS = `
@@ -54,7 +56,8 @@
 #yrl button:hover{border-color:#fff}#yrl button:focus-visible,#yrl input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #yrl .go{background:var(--hot);border-color:var(--hot);color:#120a1a;min-width:104px}
 #yrl .pl{background:var(--bg)}#yrl .pl svg{display:block;width:100%;touch-action:pan-y}#yrl .pl text{font-family:inherit}
-#yrl .cap{min-height:54px;padding:8px 20px 14px;font-size:20px;font-weight:750;line-height:1.4;color:var(--hot);word-break:keep-all}
+#yrl .cap{min-height:54px;padding:8px 20px 14px;font-size:20px;font-weight:750;line-height:1.4;color:var(--hot);word-break:keep-all;transition:background-color .35s}#yrl .cap.win{background:var(--hot);color:#120a1a;padding-top:11px;padding-bottom:11px;font-weight:850}
+#yrl .rg{transform-box:fill-box;transform-origin:center;opacity:0}
 #yrl .ctl,#yrl .chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 20px 0}#yrl .ctl input{flex:1 1 180px;height:42px;margin:0;accent-color:var(--hot);cursor:pointer}
 #yrl .chips{gap:8px}#yrl .chips button{display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px}#yrl .chips button[aria-pressed=true],#yrl .all[aria-pressed=true]{background:#4b4555;border-color:#fff}
 #yrl .chips i{width:13px;height:13px;border-radius:50%;flex:none}#yrl .nt{margin:0;padding:12px 20px 16px;color:#c6bfce;font-size:13px;word-break:keep-all}#yrl .wt{padding:56px 24px;text-align:center;font-size:17px;word-break:keep-all}
@@ -103,27 +106,30 @@
       G = { X, Y: Yy, R, l: X(0), w: X(1) - X(0), W, s };
       let o = ''; const zones = []; T.forEach(t => { const n = ZONE(t.zone || ''), z = zones[zones.length - 1]; if (z && z.n === n) z.b = t.pos; else zones.push({ n, a: t.pos, b: t.pos }); });
       for (const z of zones) { if (!z.n || z.a > sc.hi) continue; const y0 = z.a === 1 ? Yy(1) - Math.min(one * .5, 18) : (Yy(z.a) + Yy(z.a - 1)) / 2, e = Math.min(z.b, sc.hi), y1 = e < sc.hi ? (Yy(e) + Yy(e + 1)) / 2 : Yy(e) + Math.min(one * .5, 14); o += '<rect x="' + l + '" y="' + y0.toFixed(1) + '" width="' + (W - l) + '" height="' + (y1 - y0).toFixed(1) + '" fill="#fff" opacity="' + (z.a === 1 ? .1 : .05) + '"/>' + (s || y1 - y0 < 13 ? '' : '<text x="12" y="' + ((y0 + y1) / 2 + 5).toFixed(1) + '" font-size="14" font-weight="700" fill="#e6dcf2">' + z.n + '</text>'); }
-      let last = -99; for (let v = 1; v <= sc.hi; v++) { const y = Yy(v); let next = v + 1; while (next <= sc.hi && !sc.named(next)) next++; if (y - last < 14.5 || !sc.named(v) && next <= sc.hi && Yy(next) - y < 14.5) continue; last = y; o += '<text x="' + (l - 8) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="end" font-size="14" fill="#cdbfe0">' + v + '</text>'; }
+      let last = -99; for (let v = 1; v <= sc.hi; v++) { const y = Yy(v); let next = v + 1; while (next <= sc.hi && !sc.named(next)) next++; if (y - last < 14.5 || !sc.named(v) && next <= sc.hi && Yy(next) - y < 14.5) continue; last = y; o += '<text data-p="' + v + '" x="' + (l - 8) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="end" font-size="14" fill="#cdbfe0">' + v + '</text>'; }
       for (const v of [1, 10, 20, 30, 40, N].filter((v, i, A) => v <= N && A.indexOf(v) === i && (v === N || v < N - (s ? 6 : 4)))) o += '<text x="' + X(v - 1).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="13" fill="#cdbfe0">' + v + (s ? '' : '라운드') + '</text>';
-      const line = r => { let d = ''; for (let i = 0; i < N - 1; i++) for (let k = 0; k < 8; k++) d += (d ? 'L' : 'M') + X(i + k / 8).toFixed(1) + ' ' + Yy(at(r.at, i + k / 8)).toFixed(1); return d + 'L' + X(N - 1).toFixed(1) + ' ' + Yy(r.at[N - 1]).toFixed(1); };
+      for (const r of L) { r.y = r.at.map(Yy); r.m = slope(r.y); }
+      const line = r => { let d = 'M' + X(0).toFixed(1) + ' ' + r.y[0].toFixed(1), w = X(1) - X(0); for (let i = 1; i < N; i++) d += r.y[i] === r.y[i - 1] ? 'H' + X(i).toFixed(1) : 'C' + (X(i - 1) + w / 3).toFixed(1) + ' ' + (r.y[i - 1] + r.m[i - 1] / 3).toFixed(1) + ' ' + (X(i) - w / 3).toFixed(1) + ' ' + (r.y[i] - r.m[i] / 3).toFixed(1) + ' ' + X(i).toFixed(1) + ' ' + r.y[i].toFixed(1); return d; };
       const dim = r => spot >= 0 && r.i !== spot && r.i, back = r => r.i === spot ? 2 : r.i ? 0 : 1, order = main.slice().reverse().sort((a, b) => back(a) - back(b));
       o += '<defs><clipPath id="yrlc"><rect x="0" y="0" height="' + H + '" width="0"/></clipPath></defs><g clip-path="url(#yrlc)" fill="none" stroke-linejoin="round" stroke-linecap="round">' + (all ? rest.map(r => '<path d="' + line(r) + '" stroke="' + r.c + '" stroke-width="1.3" opacity=".45"/>').join('') : '') + order.map(r => '<path d="' + line(r) + '" stroke="' + r.c + '" stroke-width="' + (r.i === spot ? 5 : r.i ? 3 : 6) + '" opacity="' + (dim(r) ? .25 : 1) + '"/>').join('') + '</g>' +
-        order.map(r => '<g data-h="' + r.i + '" class="hdg" opacity="' + (dim(r) ? .4 : 1) + '"><g class="bd"></g><text x="' + (R + 9) + '" y="5" font-size="' + (s ? 13 : r.i ? 15 : 17) + '" font-weight="' + (r.i ? 650 : 850) + '" fill="' + (r.i ? '#f3f1f6' : look.hot) + '" stroke="' + look.bg + '" stroke-width="4" paint-order="stroke">' + E(r.name) + (s ? '' : ' <tspan font-weight="500" fill="#d9cfe6" font-size="14"></tspan>') + '</text></g>').join('');
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px'; svg.innerHTML = o; G.clip = svg.querySelector('clipPath rect'); G.heads = main.map(r => svg.querySelector('[data-h="' + r.i + '"]')); G.pts = G.heads.map(h => h.querySelector('tspan')); main.forEach(r => { G.heads[r.i].firstChild.innerHTML = badge(r); }); round = -1; put();
+        order.map(r => '<g data-h="' + r.i + '" class="hdg" opacity="' + (dim(r) ? .4 : 1) + '">' + (r.i ? '' : '<circle class="rg" r="' + (R + 2) + '" fill="none" stroke="' + look.hot + '" stroke-width="3"/>') + '<g class="bd"></g><text x="' + (R + 9) + '" y="5" font-size="' + (s ? 13 : r.i ? 15 : 17) + '" font-weight="' + (r.i ? 650 : 850) + '" fill="' + (r.i ? '#f3f1f6' : look.hot) + '" stroke="' + look.bg + '" stroke-width="4" paint-order="stroke">' + E(r.name) + (s ? '' : ' <tspan font-weight="500" fill="#d9cfe6" font-size="14"></tspan>') + '</text></g>').join('');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px'; svg.innerHTML = o; G.clip = svg.querySelector('clipPath rect'); G.heads = main.map(r => svg.querySelector('[data-h="' + r.i + '"]')); G.pts = G.heads.map(h => h.querySelector('tspan')); main.forEach(r => { G.heads[r.i].querySelector('.bd').innerHTML = badge(r); }); G.nums = [...svg.querySelectorAll('[data-p]')]; round = -1; put();
     }
     function put() {
-      if (!G) return; const x = G.X(t), i = Math.round(t); G.clip.setAttribute('width', x.toFixed(1)); main.forEach(r => G.heads[r.i].setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + G.Y(at(r.at, t)).toFixed(1) + ')'));
-      let c = ''; for (const o of MO) if (o.r <= t + .01) c = o.t; if (cap.textContent !== c) cap.textContent = c;
+      if (!G) return; const x = G.X(t), i = Math.round(t); G.clip.setAttribute('width', x.toFixed(1)); main.forEach(r => G.heads[r.i].setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + at(r.y, r.m, t).toFixed(1) + ')'));
+      let c = null; for (const o of MO) if (o.r <= t + .01) c = o; if (c && cap.textContent !== c.t) cap.textContent = c.t; cap.classList.toggle('win', !!(c && c.win && t >= N - 1));
       btn.textContent = still.matches ? '한 라운드씩' : on ? '멈추기' : t >= N - 1 ? '재생' : '이어서 재생'; if (i === round) return; round = i;
-      main.forEach(r => { if (G.pts[r.i]) G.pts[r.i].textContent = r.pts[i] + '점'; }); rd.textContent = (i + 1) + '라운드'; rg.value = i + 1; rg.setAttribute('aria-valuetext', (i + 1) + '라운드');
+      main.forEach(r => { if (G.pts[r.i]) G.pts[r.i].textContent = r.pts[i] + '점'; }); G.nums.forEach(e => { const o = +e.dataset.p === main[0].at[i]; e.setAttribute('fill', o ? look.hot : '#cdbfe0'); e.setAttribute('font-weight', o ? 850 : 500); }); rd.textContent = (i + 1) + '라운드'; rg.value = i + 1; rg.setAttribute('aria-valuetext', (i + 1) + '라운드');
       if (!on) svg.setAttribute('aria-label', (i + 1) + '라운드 순위. ' + main.slice().sort((a, b) => a.at[i] - b.at[i]).map(r => r.name + ' ' + r.at[i] + '위').join(', '));
     }
+    // A ring round our crest at every stop and at the end.
+    const ring = () => { const e = svg.querySelector('.rg'); if (e && e.animate && !still.matches) e.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 950, easing: 'ease-out' }); };
     const stop = () => { on = false; cancelAnimationFrame(raf); round = -1; if (!dead) put(); }, set = v => { on = false; cancelAnimationFrame(raf); round = -1; t = clamp(v, 0, N - 1); put(); };
     function step(n) {
       if (!on || dead) return; if (document.hidden) return stop(); if (busy()) return box.close();
       const dt = Math.min(60, n - prev); prev = n;
-      if (n >= hold) { const o = t; t = Math.min(N - 1, t + dt / 1000 * N / 15); const h = MO.find(x => x.r > o && x.r <= t && !x.end); if (h) { t = h.r; hold = n + 1300; } put(); }
-      if (t >= N - 1) return stop(); raf = requestAnimationFrame(step);
+      if (n >= hold) { const o = t; t = Math.min(N - 1, t + dt / 1000 * N / 15); const h = MO.find(x => x.r > o && x.r <= t && !x.end); if (h) { t = h.r; hold = n + 1300; ring(); } put(); }
+      if (t >= N - 1) { stop(); return ring(); } raf = requestAnimationFrame(step);
     }
     function play() { if (still.matches) return set(t >= N - 1 ? 0 : Math.floor(t) + 1); if (t >= N - 1) t = 0; on = true; round = -1; prev = performance.now(); hold = prev + 600; put(); raf = requestAnimationFrame(step); }
     btn.onclick = () => on ? stop() : play(); rg.oninput = () => set(rg.value - 1);
@@ -134,5 +140,5 @@
     build(); if (!still.matches) play(); setTimeout(() => btn.isConnected && btn.focus({ preventScroll: true }), 0);
     return () => { dead = true; on = false; cancelAnimationFrame(raf); see.disconnect(); window.removeEventListener('resize', size); };
   }
-  Y.mods.rankline = { open, _t: { pick, moments, scale, at } };
+  Y.mods.rankline = { open, _t: { pick, moments, scale, at, slope } };
 })();
