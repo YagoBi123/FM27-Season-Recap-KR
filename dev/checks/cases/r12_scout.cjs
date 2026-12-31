@@ -198,6 +198,36 @@ async function flow(env){
   await p.waitForFunction(()=>!!YG.scStore(YG.data()).board.i61013);
   await tab(p,'mine');await score(p);await stored(p);
   console.log('FLOW score, tabs, add, stored board, note, follow and filter');
+  if(later){
+   await room.locator('[data-sm-row="i61013"] [data-sm-pick]').click();
+   for(const phase of ['scout','talk','done','drop','watch']){
+    await f.locator('[data-sm-move="i61013"]').selectOption(phase);
+    await p.waitForFunction(t=>YG.scStore(YG.data()).board.i61013?.st===t,phase);
+    await room.locator('[data-sm-stage="'+phase+'"]').click();
+    await room.locator('[data-sm-row="i61013"]').waitFor();
+    await room.locator('[data-sm-stage=""]').click();
+   }
+   await room.locator('[data-sm-row="i61013"] [data-sm-pick]').click();
+   await f.locator('[data-sm-up]').click();
+   assert(await p.evaluate(()=>YG.scStore(YG.data()).easyOrder.includes('i61013')));
+   await stored(p);
+   const me=await p.evaluate(()=>YG.scModel(YG.data()).mine[0].key);
+   await openFile(p,me);
+   await room.locator('[data-sm-axis="g-kp"]').click();
+   await room.locator('.sm-file[data-sm-key="'+me+'"]').waitFor();
+   assert.equal(await f.locator('.sm-score').count(),0);
+   assert(await room.locator('.sm-dot').count()<=60);
+   for(const list of ['rec','free','mine']){
+    await tab(p,list);
+    await room.locator('[data-sm-view=pitch]').click();
+    await room.locator('.sm-options [data-sm-try]').first().waitFor();
+    await score(p);
+    assert.equal(await p.evaluate(()=>YG.scStore(YG.data()).mapView),'pitch');
+    await room.locator('[data-sm-view=map]').click();
+    assert.equal(await p.evaluate(()=>YG.scStore(YG.data()).mapView),'map');
+   }
+   console.log('FLOW stages, manual order, own axis, both views and all lists');
+  }
   await openFile(p,'i61006');await f.locator('.sm-stats').waitFor();
   assert.match(await f.locator('.sm-stats').innerText(),/기록 없음/);
   await openFile(p,'i61007');assert.match(await f.locator('.sm-stats').innerText(),/출전 적음/);
@@ -343,6 +373,19 @@ async function themes(env){
      }
     };
     await audit('map');
+    // Optional expansion exercises all three disclosure bodies together.
+    if(process.env.YG_SCOUT_OPEN){
+     for(const q of ['.sm-scan','.sm-tools','.sm-file details']){
+      const el=room.locator(q).first();
+      await el.locator(':scope > summary').evaluate(n=>{if(!n.parentElement.open)n.click();});
+      await el.locator(':scope > :not(summary)').first().waitFor({state:'visible'});
+     }
+     await audit('expanded');
+     for(const q of ['.sm-scan','.sm-tools','.sm-file details']){
+      await room.locator(q).first().locator(':scope > summary').evaluate(n=>{if(n.parentElement.open)n.click();});
+     }
+     await pause(p);
+    }
     if(main&&width===900)await shot(p,'narrow-map-'+skin);
     await tab(p,'free');await audit('free');
     await tab(p,'mine');await audit('mine');
@@ -403,6 +446,11 @@ async function pitch(p,shape){
   assert.equal(await sum.locator('strong[data-over]').count(),2);
   assert.notEqual(totals[2],rest[2]);
   stages.push(k);
+  if(i===1&&shape==='3-5-2'&&out){
+   await p.setViewportSize({width:1456,height:1220});
+   await room.locator('.sm-pitch').scrollIntoViewIfNeeded();
+   await shot(p,'pitch-two');
+  }
  }
  assert.equal(stages.length,/^\d/.test(shape)?2:1);
  if(stages.length===2){

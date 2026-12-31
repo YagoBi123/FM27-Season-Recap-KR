@@ -563,7 +563,7 @@
     if(op==='more')return fold('more');
     if(op==='how'){document.querySelector('[data-v6how="buy"]')?.click();return;}
     if(op==='guide'||op==='dismiss'){
-      ui.guide=op==='guide';saveGuide();if(ui.guide)state.scTab='today';refresh();return;
+      ui.guide=state.scMapGuide=op==='guide';saveGuide();if(ui.guide)state.scTab='today';refresh();return;
     }
     if(!sameView())return;
     const c=active;
@@ -666,6 +666,7 @@
   }
   let waiting=false;
   function map(c,v){
+    reset(c.d);
     active=null;
     if (mods.scmap && mods.freeag && mods.evidence && mods.cmp && mods.scoutx) {
       return mods.scmap.mount(c,v);
