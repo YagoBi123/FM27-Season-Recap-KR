@@ -474,7 +474,9 @@ namespace SeasonReview
             {
                 if (who == _lastWho && played < _lastPlayed && (data.Date == null || _gameDate == null || data.Date.Value >= _gameDate.Value))
                 {
-                    if (++_shortReads <= 3)
+                    // empty-read-v1: right after a load FM can hand out an empty fixture list for a minute or two (7.11.1 on the PC: four in a row, 21:04 to 21:05).
+                    // On the same day a season with played matches cannot lose all of them, so that is waited out for longer.
+                    if (++_shortReads <= (played == 0 && data.Date != null && _gameDate != null && data.Date.Value.Date == _gameDate.Value.Date ? 20 : 3))
                     {
                         Trace?.Invoke("Yagobi: a read came back with " + played + " matches instead of " + _lastPlayed + "; kept the last one.");
                         RequestTableRefresh();   // FM was still turning the page (the season's last match): ask again soon, not at the next long read
