@@ -37,7 +37,7 @@
     const find=tabs.find(x=>x[0]==='find')[2], isFind=find.includes(tab);
     const list=['board','follow','blind','evidence'].filter(x=>x!=='blind'||v6);
     const names={board:'내 명단',pool:'전체 후보 '+M.list.length,kw:'조건으로 찾기',rec:'말로 찾기',sim:'닮은 선수',
-      world:'전체 선수 훑기',follow:'계속 지켜보기'+(state.fwNew?' +'+e(state.fwNew):''),blind:'이름 가리고 비교'};
+      world:'전체 선수 훑기',young:'유망주 50',follow:'계속 지켜보기'+(state.fwNew?' +'+e(state.fwNew):''),blind:'이름 가리고 비교'};
     const links=keys=>keys.map(k=>tabBtn(k,names[k]||sub[k],k===tab)).join('');
     const navigation=[['today','추천 후보'],['timing','자유계약'],['board','내 명단 <small>'+count+'</small>'],['kw','찾기'],['cmp','선수 비교']];   // tabs-49-v1: 선수 비교 is one press from here, no longer a room tab
     const menu=navigation.map(([k,t])=>tabBtn(k,t,tab===k||(k==='kw'&&isFind)||(k==='board'&&list.includes(tab)))).join('');
@@ -134,8 +134,8 @@
     }
     notifications();
   }
-  var SC_TABS = [['today', '오늘 할 일', ['today']], ['rank', '자리별 추천', ['rank']], ['find', '찾기', ['kw', 'rec', 'sim', 'world']], ['pool', '후보 명단', ['pool', 'evidence', 'follow']], ['board', '영입 보드', ['board', 'cmp', 'blind']], ['free', '자유계약', ['timing']]];
-  var SC_SUB = { pool: '전체 목록', evidence: '영입 분석실', kw: '🔑 조건으로 찾기', sim: '🧬 닮은 선수', follow: '★ 팔로우', rec: '🧑‍💼 비서에게 말로', world: '🌍 전체 선수 훑기', board: '📋 자리별 1·2·3순위', cmp: '⚖️ 선수 비교', blind: '🙈 이름 가리고 비교', timing: '🆓 자유계약' };
+  var SC_TABS = [['today', '오늘 할 일', ['today']], ['rank', '자리별 추천', ['rank']], ['find', '찾기', ['kw', 'rec', 'sim', 'world', 'young']], ['pool', '후보 명단', ['pool', 'evidence', 'follow']], ['board', '영입 보드', ['board', 'cmp', 'blind']], ['free', '자유계약', ['timing']]];
+  var SC_SUB = { pool: '전체 목록', evidence: '영입 분석실', kw: '🔑 조건으로 찾기', sim: '🧬 닮은 선수', follow: '★ 팔로우', rec: '🧑‍💼 비서에게 말로', world: '🌍 전체 선수 훑기', young: '🌟 유망주 50', board: '📋 자리별 1·2·3순위', cmp: '⚖️ 선수 비교', blind: '🙈 이름 가리고 비교', timing: '🆓 자유계약' };
   function scFreshHtml(d, M) {
     var G = (M.list || []).filter(x=>x.moved), msg = state.scFreshMsg && Date.now() - state.scFreshMsg.t < 12000 ? state.scFreshMsg.s : '';
     var tip = G.slice(0, 8).map(function (x) { return x.name + ' → ' + ((x.moved && x.moved.to) || (x.raw && x.raw.club) || '?'); }).join(' · ') + (G.length > 8 ? ' 외 ' + (G.length - 8) + '명' : '');

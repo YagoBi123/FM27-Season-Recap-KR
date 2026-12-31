@@ -361,7 +361,7 @@
      <div class="ez-scan-f">${m.scoutEasy.fresh(d,M)}</div></div>
     ${busy?'<small>경기가 끝나면 전체 선수를 읽을 수 있어요.</small>':''}${tab('world','훑을 범위와 기록')}</details>`;
   const badge=c.hits?`<button type="button" data-sctab="kw" data-sm-new title="저장한 검색에 새 후보 ${c.hits}명 · 이번 주">새 후보 ${c.hits}명</button>`:'';
-  const links=tab('kw','조건으로 찾기')+tab('sim','닮은 선수')+tab('rec','비서에게 말로')+tab('world','전체 선수 훑기');
+  const links=tab('kw','조건으로 찾기')+tab('sim','닮은 선수')+tab('rec','비서에게 말로')+tab('world','전체 선수 훑기')+tab('young','유망주 50');
   return `<header class="sc-head" data-ez-room="${esc(c.tab)}">
    <div class="sm-nav"><nav aria-label="스카우팅 목록">${names}</nav><span>이적 예산 <b>${value(d.market?.transferBudget)}</b></span>${scan}</div>
    <div class="sm-line sm-slots">${e('slot','전체','',!ui.slot)}${slots.map(s=>e('slot',esc(pos(s.k))+(s.lv==='bad'?'<small>급함</small>':''),s.k,s.k===ui.slot,'title="'+esc((s.why||[]).join(' · '))+'"')).join('')}</div>
