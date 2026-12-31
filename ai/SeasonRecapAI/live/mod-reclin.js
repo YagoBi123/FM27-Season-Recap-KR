@@ -172,6 +172,39 @@
     return {key,label,title,unit,owners,events,columns,best,changes:Math.max(0,owners.length-1)};
   }
 
+  // Reuse the exact league season boundary, completeness check and record of the lineage.
+  // Sparse changes only. In particular, do not retain raw reports or lineup objects.
+  function series(games,season){
+    const people=new Map();
+    for(const [i,g] of games.entries()){
+      for(const {n,m} of g.men){
+        const name=n||m.name,key=ident(m.id,name);
+        if(!people.has(key))people.set(key,{name,id:m.id,key,season,total:0,events:[]});
+        const p=people.get(key);
+        if(+m.goals){p.total+=+m.goals;p.events.push([i+1,p.total]);}
+      }
+    }
+    const sorted=[...people.values()].sort((a,b)=>b.total-a.total);
+    return {season,n:games.length,people:sorted.filter((p,i)=>i<2||p.total>0)};
+  }
+  function brief(d){
+    if(!Y.mods.recq){
+      Y.loadMod('recq',()=>{
+        const e=document.getElementById('imgr-load');
+        if(e&&Y.mods.recq)e.outerHTML=brief(Y.data?.()||d);
+      });
+      return '<div id="imgr-load"></div>';
+    }
+    const z=snapshot(d),now=z.tracks.find(t=>t.season===d.season)?.league;
+    if(!now?.people[0]?.total)return '';
+    const p=now.people[0],prior=z.tracks.filter(t=>t.season!==d.season&&t.league?.people[0]?.total)
+      .map(t=>t.league).sort((a,b)=>b.people[0].total-a.people[0].total)[0];
+    const rival=prior?.people[0]||now.people[1];if(!rival)return '';
+    const n=Math.min(now.n,prior?.n??now.n),at=p=>p.events.filter(x=>x[0]<=n).at(-1)?.[1]||0;
+    const gap=at(p)-at(rival);
+    return '<button type="button" class="imgr-brief" data-nav="trophy@reclin" style="display:block;width:100%;white-space:normal;margin:10px 0;padding:12px 16px;font-size:15px;text-align:left;background:#18293b;color:#ffe09a;border-radius:12px">골 경주 · '+
+      esc(p.name)+' · '+n+'경기째 '+(prior?esc(prior.season)+' 시즌 최고 득점자':'팀 내 2위')+'와 비교해 '+(gap?Math.abs(gap)+'골 '+(gap>0?'앞서요':'뒤져요'):'동점이에요')+'</button>';
+  }
   function build(d, rows, book = {}, reports = []) {
     const today = day(d.gameDate), club = d.club;
     const raw = new Map();
@@ -191,7 +224,7 @@
     }
     const years = [...groups.keys()].map(season => ({season, live:season === d.season && !d.seasonComplete &&
       !(d.status?.remaining === 0 && +d.status?.played > 0)}));
-    const entries = {}, gaps = {};
+    const entries = {}, gaps = {}, tracks = [];
     for (const [key] of specs) { entries[key] = new Map(); gaps[key] = new Set(); }
     function add(k, x) {
       const a = entries[k];
@@ -217,6 +250,9 @@
         gaps.assists.add(s);
       }
       let leaders = !incomplete && valid(info.played) ? seasonBest(lg,'goals') : null;
+      const league=leaders?series(lg,s):null;
+      const cup=!incomplete&&valid(info.played)&&seasonBest(all,'goals')?series(all,s):null;
+      tracks.push({season:s,league,cup});
       if (!leaders) {
         leaders = backup(d,s,info,end(lg)?.date || end(all).date);
         if (!leaders.length) gaps.goals.add(s);
@@ -232,7 +268,7 @@
     const records = all.filter(r => r.best);
     const longest = records.flatMap(r => r.owners.filter(o => o.count).map(o => ({r,o}))).sort((a,b) => b.o.count - a.o.count).slice(0,3);
     const often = records.filter(r => r.changes).sort((a,b) => b.changes - a.changes).slice(0,3);
-    return { club, years, records, longest, often, noAtt, n:games.length, season:d.season,
+    return { club, years, tracks, records, longest, often, noAtt, n:games.length, season:d.season,
       omitted:all.filter(r => !r.best).map(r => r.label), gaps };
   }
 
@@ -423,6 +459,11 @@
       });
       return '<div class="card" id="rln-load">경기 기록을 확인하고 있어요.</div>';
     }
+    const z=snapshot(d);
+    const race=Y.modPiece&&(Y.loadMod||Y.mods.goalrace)?Y.modPiece('goalrace','html',[d,z]):'';
+    return race+render(z,selected);
+  }
+  function snapshot(d) {
     const k = stamp(d);
     if (memo?.k !== k) {
       if (d.club !== memo?.z.club || d.career !== memo?.career) selected = '';
@@ -434,7 +475,7 @@
         Y.loadJson && Y.careerKey ? Y.loadJson(Y.careerKey(d,'lgbook'), null) : null;
       memo = { k:stamp(d), career:d.career, bookKey, book, z:build(d, rows, book || {}, raw) };
     }
-    return render(memo.z, selected);
+    return memo.z;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest?.('.rln [data-rln]');
@@ -450,5 +491,5 @@
     next.querySelector('nav [aria-pressed=true]')?.focus({preventScroll:true});
     if (next.getBoundingClientRect().top < 0) next.scrollIntoView({block:'start'});
   });
-  Y.mods.reclin = {build,render,html};
+  Y.mods.reclin = {build,render,html,brief};
 })();

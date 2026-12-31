@@ -219,6 +219,7 @@
     var nums = [['기록한 공식전', M.n], ['승', M.w], ['무', M.dr], ['패', M.lo], ['연감 트로피 · ' + period, M.tro], ['연감 승격 · ' + period, M.up]];
     return '<div class="lb-wrap lh-home"><div class="lh-top"><h2>기록실 홈</h2><span>' + E([offline ? 'FM 없이 보기' : '', date ? date + (offline ? ' 저장본' : ' 기준') : ''].filter(Boolean).join(' · ')) + '</span>'
       + '<button type="button" data-lbgo="show">커리어 감상 모드  ›</button></div>'
+      + (Y.modPiece?.('reclin','brief',[d])||'')
       + '<div class="lh-grid">' + hero(d, M, final) + resume(d, M) + yearbook(d, M, final) + competition(d, M) + '</div>'
       + '<details class="lh-guide"><summary><strong>항상 켜 둬야 하나요?</strong> 결산은 나중에도 볼 수 있어요. 경기 중 흐름을 남기려면 시작부터 종료까지 야고비를 켜 두세요.</summary>'
       + '<p>설치 전 시즌은 설정 › 지난 기록에서 불러온 FM 기록만 보여요. 야고비가 모은 경기에도 결과만 남아 있을 수 있어요. 게임을 끈 뒤에는 마지막 저장본을 읽어요.</p></details>'

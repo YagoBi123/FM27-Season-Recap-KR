@@ -533,7 +533,7 @@
         li('trophy@legend','레전드관','통산 순위 · 떠난 선수 근황')+li('club@shirts','등번호 계보','번호를 거쳐 간 선수')+'</div>')+
       panel('감독 커리어',label('내 이야기'),nums([[S.G||null,'리그 경기'],[S.G?Math.round(S.W*100/S.G)+'%':null,'승률'],[S.ups||null,'승격']])+'<div class="rl-l">'+
         li('mcard','감독 커리어','감독 점수 · 걸어온 시즌 · 다른 세이브')+li('diary','다이어리','경기마다 남는 일지와 메모')+li('trophy@stamps','원정 도장판','다녀온 경기장')+'</div>')+'</div>';
-    return '<div class="d-grid rl-top">'+hero+resume+'</div>'+(rows.length===1&&rows[0].live?'':year)+(   /* first-year-v1: the one season is already in the first box */Y.goalPhos?.(d).length?window.YG.modPiece('goalbook','album',[d]):'')+three+museum(d,{...q,club:q.fclub})+health(d,rows,snapshots);
+    return '<div class="d-grid rl-top">'+hero+resume+'</div>'+(Y.modPiece?.('reclin','brief',[d])||'')+(rows.length===1&&rows[0].live?'':year)+(   /* first-year-v1: the one season is already in the first box */Y.goalPhos?.(d).length?window.YG.modPiece('goalbook','album',[d]):'')+three+museum(d,{...q,club:q.fclub})+health(d,rows,snapshots);
   }
   function render(view,d){
     const root=document.getElementById('view-'+view), q=state(d);
