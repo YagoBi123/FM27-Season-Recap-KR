@@ -41,6 +41,16 @@ async function test({url,context,ctl}){
       // Shape of ReadHttpJson when there is no config. No FM process is involved.
       return r.fulfill({json:{startFm:['board','cap','scorer'],cfg:{},cfgTag:'0'.repeat(64),txt:''}});
     });
+    assert.equal(await p.evaluate(()=>localStorage.getItem('yagobi.ovpre.ask')),null);
+    await q.goto(url+'/?overlay=1&ck=1');
+    await q.locator('.ovk-pill').waitFor();
+    await q.evaluate(()=>YG.mods.ovck.ovTick(true,()=>{}));
+    assert.deepEqual(await q.evaluate(()=>[!!document.querySelector('.ovk-ask'),YG.ovCfg().on,
+      localStorage.getItem('yagobi.ovpre.last')]),[false,false,null]);
+    assert.deepEqual(writes,[]);
+    // Preserve the full timeout test for a pending choice from a previous release.
+    await q.goto(url+'/api/version');
+    await p.evaluate(()=>localStorage.setItem('yagobi.ovpre.ask','1'));
     assert.equal(await p.evaluate(()=>localStorage.getItem('yagobi.ovpre.ask')),'1');
     await q.goto(url+'/?overlay=1&ck=1');
     const ask=q.locator('.ovk-ask');
@@ -80,6 +90,8 @@ async function test({url,context,ctl}){
       await wait(p,()=>window.YG?.mods?.fanchat?._debug()?.snap?.min>=7);
       assert.equal(await p.evaluate(()=>localStorage.getItem('yagobi.install7')),'new');
       await verify(p,false);await assertNoAuto(p);
+      assert.deepEqual(await p.evaluate(()=>[YG.mods.fanchat.cfg().play,!!YG.fcJoin,
+        localStorage.getItem('yagobi.ovpre.ask')]),[false,false,null]);
       if(skin==='claude-white')await firstChoice(ctx,p);
     }
     await setup(p,skin);
@@ -109,6 +121,10 @@ async function test({url,context,ctl}){
     }
     await wait(p,()=>document.querySelector('#view-game [data-fc] .fc-rows .fc-m')?.offsetHeight>0);
     await click(gear);
+    assert.equal(await p.evaluate(()=>YG.mods.fanchat.cfg().play),!fresh);
+    const group=card.locator('.fc-set details:has([data-fcset="pred"])');
+    assert.equal(await group.evaluate(g=>g.open),false);
+    await click(group.locator('summary'));
     const pred=setting('pred');
     await pred.first().waitFor();
     assert.deepEqual(await pred.allTextContents(),fresh?['승부 예측 켜기','끄기']:['있음','없음']);
@@ -135,6 +151,10 @@ async function test({url,context,ctl}){
     if(out)await card.screenshot({path:path.join(out,'chat-'+skin+'-'+(fresh?'new':'old')+'.png'),animations:'disabled'});
     await click(pred.first());await checkBet(true);
     if(fresh)assert(await p.evaluate(()=>!!document.querySelector('#ybDoor:not([hidden])')));
+    if(fresh){
+      await click(setting('play').first());
+      assert.equal(await p.evaluate(()=>YG.mods.fanchat.cfg().play),true);
+    }
     await click(gear);
     if(fresh){
       await click(now);await verify(p,true);await pressed('now7',true);await pressed('auto7',false);

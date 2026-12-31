@@ -288,6 +288,7 @@ namespace SeasonReview
             }
             bool changed = _boardVisible != show;
             SetBoardVisible(show);
+            if (show && !folded && !thinLine && page?.Key == "decide") InFmPushStore.DecisionVisible(_boardLead);
             SetSoloVisible(bottom && cap);
             if ((changed || _infoBuiltPlace == null) && _infoOn) RepositionDesk();
         }

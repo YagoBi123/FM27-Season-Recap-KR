@@ -642,16 +642,156 @@
       S.card = { key:'state', id, min:t, hs, as, tag:'지난 기록', main, form:series.slice(-14),
         sub:(t === 45 ? '전반 종료 때 ' : t + '분에 ') + how + ' ' + place + ' 경기' };
     }
+    // Only a filed question can enter the board. The clocks belong to infm.
+    function askMatch(d, m, q) {
+      return !!q && typeof m.mineHome === 'boolean' && (!q.season || q.season === d.season) &&
+        name(m.mineHome ? m.home : m.away) === name(d.club) && String(d.gameDate || m.date).slice(0,10) >= q.date &&
+        Y.mods.oneq.matches(q,m);
+    }
+    function askRun(q, today) {
+      const goals = q.kind !== 'first' && q.kind !== 'shots', them = q.kind === 'late' || q.kind === 'mark';
+      const decision = q.kind === 'share' || q.kind === 'shots';
+      const previous = (q.ev || []).slice(-(decision ? q.n : 8)).slice(-8);
+      if (!previous.length) return;
+      const rows = today ? previous.concat(today) : previous;
+      const cells = rows.map(r => {
+        if (q.kind === 'shots') return value(r.shots);
+        const gf = value(r.gf), ga = value(r.ga);
+        if (q.kind === 'first') return gf == null || ga == null ? null : gf > ga ? '승' : gf < ga ? '패' : '무';
+        const n = them ? ga : gf, g = value(r.g);
+        return n == null || g == null || g > n || n > 6 ? null : [g,n-g];
+      });
+      if (cells.includes(null)) return;
+      const label = (decision ? q.kind === 'share' ? '영입 뒤 ' : '변경 뒤 ' : '지난 ') + previous.length + '경기';
+      return { type:goals ? 'goals' : q.kind, label:label + (today ? '와 오늘' : ''), cells };
+    }
+    function askCard(d, m, seen, end) {
+      const api = Y.mods.oneq;
+      if (!api || !m.live || !d.club || d.archive || /^(true|1)$/i.test(m.replay) ||
+          (!end && (m.done || half(m) < 1 || !S || S.key !== key(m) || S.block || S.hidden)) ||
+          (end ? seen.end : seen.start && seen.play)) return;
+      const sc = Y.spoilSc ? Y.spoilSc(m, true) : m;
+      if (!sc || sc.wait || sc.ft || value(sc.hs) == null || value(sc.as) == null ||
+          value(sc.hs) !== value(m.hs) || value(sc.as) !== value(m.as)) return;
+      const mh = m.mineHome, us = value(mh ? sc.hs : sc.as), them = value(mh ? sc.as : sc.hs);
+      const min = value(Y.mcMinute(m));
+      if (end && Y.mcConfirmedFT && !Y.mcConfirmedFT(d,m) && !/^After(ExtraTime|Penalties)$/i.test(m.period)) return;
+      if (!end && !('q' in seen)) seen.q = api.current(d);
+      const q = end ? api.result(d,m) : seen.q;
+      if (!askMatch(d,m,q)) return;
+      function line(phase, main, sub, today) {
+        if (!main) return;
+        return { key:'ask', id:'ask-' + phase, phase, tag:'오늘의 질문', main, sub, run:askRun(q,today) };
+      }
+      if (end) {
+        if (!q.st || q.st === 'moved' || q.today && (+q.today.gf !== us || +q.today.ga !== them)) return;
+        return line('end', api.reply(q), api.question(q), q.today);
+      }
+      const time = parseInt(m.time,10);
+      if (!min || !Number.isFinite(time)) return;
+      if (!seen.start && !seen.play && !us && !them && half(m) === 1 && time < 3 && /[1-9]/.test(m.time))
+        return line('start', api.question(q), api.reason(q).split(/\.\s+/)[0]);
+      if (seen.play) return;
+      const subject = s => Y.jos(short(name(s)), '이', '가');
+      if (q.kind === 'share' || q.kind === 'streak' || q.kind === 'best' || q.kind === 'mark') {
+        const ourGoal = q.kind !== 'mark', count = ourGoal ? us : them;
+        if (!count || q.kind === 'share' && count !== 1 || !q.name) return;
+        const side = ourGoal ? mh : !mh;
+        const incidents = (side ? m.hInc : m.aInc) || [];
+        const goals = incidents.filter(i => i && Y.mcIncKind(i.type) === 'goal');
+        if (goals.length !== count) return;
+        const hit = goals.find(i => !i.og && name(i.p) && (q.kind === 'share' || name(i.p) === name(q.name)));
+        if ((m.ev || []).some(i => i && i.k === 'goal' && i.og && i.home === side)) return;
+        const at = hit && parseInt(hit.time,10);
+        if (!at || at > min || min - at > 5) return;
+        const g = name(hit.p) === name(q.name) ? 1 : 0;
+        const lead = q.kind === 'share' ? g ? ' 오늘도 먼저 넣었어요' : ' 먼저 답했어요' : ourGoal ? ' 골을 넣었어요' : ' 또 넣었어요';
+        return line('play', subject(hit.p) + lead, api.question(q), count === 1 ? { gf:us, ga:them, g } : null);
+      }
+      if (half(m) !== 2) return;
+      const t = { shots:60, late:75, first:80 }[q.kind];
+      if (!t || time < t || time >= t + 5) return;
+      if (q.kind === 'shots') {
+        const shots = value(((mh ? m.hStats : m.aStats) || {}).TotalShots);
+        if (shots != null) return line('play', time + '분까지 슈팅 ' + shots + '개예요', api.question(q), {shots});
+        return;
+      }
+      const score = us === them ? '비기고 있어요' : us > them ? '앞서고 있어요' : '뒤지고 있어요';
+      return line('play', time + '분 · ' + us + ' 대 ' + them + ' ' + score, api.question(q));
+    }
+    // The latest confirmed decision only. League points never include a cup result.
+    function decisionLine(d, m, day, api) {
+      const model = api.read(d, d.season), e = model.events.at(-1);
+      // A replay of today's fixture cannot confirm a change or add a result to the count.
+      if (!e || !e.date || e.date >= day || e.confirmed >= day) return;
+      const asked = Y.mods.oneq?.current(d);
+      if (asked?.decision && asked.decision === e.id && askMatch(d,m,asked)) return;
+      const games = model.all.filter(g => g.date < day && (g.date > e.date || (e.inclusive && g.date === e.date)));
+      const n = games.length, milestone = n === 4 || n === 9;
+      const opp = name(m.mineHome ? m.away : m.home);
+      const reunion = (e.kind === 'in' || e.kind === 'starter') && opp && name(e.from) === opp;
+      if (!milestone && !reunion) return;
+      const player = name(e.name).replace(/[<>&\x00-\x1f]/g, '');
+      const who = Array.from(player).length > 7 ? short(player) : player;
+      const label = Array.from(who).length > 9 ? Array.from(who).slice(0, 8).join('') + '…' : who;
+      const shape = String(e.to || '').match(/^\d(?:-\d){2,4}$/);
+      const change = shape ? shape[0] + (/[036]$/.test(shape[0]) ? '으로' : '로') + ' 바꾸고' : '포메이션 변경 뒤';
+      const what = { in:label + ' 영입 뒤', out:label + ' 방출 뒤', starter:label + ' 주전 기용 뒤',
+        form:change, tactic:'전술 변경 뒤' }[e.kind];
+      if (!what || (!label && ['in','out','starter'].includes(e.kind))) return;
+      const tag = '공식전', main = what + ' ' + (n + 1) + '번째 경기';
+      if (reunion) return { decision:e.id, tag, main, sub:'오늘 상대는 ' + label + '의 옛 팀이에요' };
+      const results = games.map(g => g.shootout || g.gf === g.ga ? 'D' : g.gf > g.ga ? 'W' : 'L');
+      const w = results.filter(r => r === 'W').length, draws = results.filter(r => r === 'D').length;
+      const league = games.every(g => model.games.includes(g));
+      return { decision:e.id, tag, main, sub:league ? '지난 ' + n + '경기 승점 ' + (3*w + draws) + '점' :
+        '지난 공식전 ' + n + '경기 ' + w + '승 ' + draws + '무 ' + (n-w-draws) + '패' };
+    }
+    let lastDecision;
+    function decisionCard(m, d) {
+      const day = String(m.date).slice(0,10), today = String(d.gameDate || day).slice(0,10);
+      const old = S.card && S.card.key === 'decide', h = half(m), t = value(Y.mcMinute(m));
+      if (old && (today < day || S.decideSeason !== d.season || checkpoint(m) || h < 1)) S.card = null;
+      if (S.used.decide || (lastDecision && lastDecision.match === S.key && lastDecision.career === d.career && lastDecision.club === d.club) ||
+          S.card || S.block || h < 1 || t == null || checkpoint(m) || S.alert === h + ':' + t ||
+          !d.season || !d.club || today < day || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+          name(m.mineHome ? m.home : m.away) !== name(d.club)) return;
+      try { if (localStorage.getItem('yagobi.board.card.decide') === 'off') return; } catch (_) {}
+      const visible = Y.spoilSc ? Y.spoilSc(m, true) : m;
+      if (!visible || visible.wait || visible.ft || value(m.hs) == null || value(m.as) == null ||
+          value(visible.hs) !== value(m.hs) || value(visible.as) !== value(m.as)) return;
+      const fixture = !m.comp && (d.next || []).find(g => g && String(g.date).slice(0,10) === day && name(g.opp) === name(m.mineHome ? m.away : m.home));
+      const comp = m.comp || fixture && fixture.comp;
+      if (!comp || (Y.isFriendlyComp ? Y.isFriendlyComp(comp) : /친선|friendl|프리시즌|pre-?season|testimonial/i.test(comp))) return;
+      // Only an active board requests the modules. The next normal tick reads the current match,
+      // never a stale callback. The standalone windowless feed cannot load page modules.
+      if ((!Y.mods.decide || !Y.mods.recq) && !S.decideAsked && !Y._feed) {
+        const own = S;
+        own.decideAsked = true;
+        // Do not consume a milestone on a slow read or a failed first load.
+        const retry = () => { own.decideAsked = false; };
+        if (Y.loadDecide) Y.loadDecide(function () {}, retry);
+        else if (Y.loadMod) Y.loadMod('recq', () => Y.loadMod('decide', null, retry), retry);
+      }
+      if (!Y.mods.decide || Y.loadDecide && !Y.mods.recq) return;
+      S.used.decide = true;
+      const line = decisionLine(d, m, day, Y.mods.decide);
+      if (!line) return;
+      lastDecision = { match:S.key, career:d.career, club:d.club };
+      S.decideSeason = d.season;
+      S.card = { key:'decide', id:'decide-' + (m.gcRun || ''), min:t, ...line };
+    }
     function card(m, d) {
       if (!S || !m || !m.live || m.done || S.hidden || S.key !== key(m) || m.replay === true || m.replay === 'True') return null;
       if (d) {
         if (S.club !== d.club || S.career !== d.career || S.mh !== m.mineHome) return null;
+        try { decisionCard(m, d); } catch (err) { if (Y.diag) Y.diag('decide', err); }
         try { pastCard(m, d); } catch (err) { if (Y.diag) Y.diag('state', err); }
       }
       return S.card || null;
     }
     function valid(id) { return !!(reader ? remote && remote.line.id === id : S && S.ok[id]); }
-    return { tick:update, take, card, valid, cancel };
+    return { tick:update, take, card, askCard, valid, cancel };
   })();
   if (Y.state && Y.state.data) Y.said7.tick(Y.state.data);
 

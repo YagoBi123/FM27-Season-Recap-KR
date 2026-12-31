@@ -256,13 +256,94 @@
   const steps = (F, d) => ['res', F.goals.length && 'goal', (d.recent || []).length && 'paper', round(d, F.g) && 'round', nextOf(d) && 'next'].filter(Boolean);
   const label = (k, F, d) => k === 'goal' ? '다음: 골 ' + F.goals.length + '개 보기' : k === 'round' ? '다음: 라운드 리뷰' : k === 'next' ? '다음: ' + nextOf(d).opp + '전' : '다음: ' + NAME[k];
   const current = (box, F) => box._ffl === F && box._fe?.g === F.g && !F.retired;
+  // Invite only when the filed score can still be picked. Never open a
+  // neighbouring report from a replay, a quick result or an old result box.
+  function pick9(d,F,end=[]) {
+    const g=F.g;
+    if(F.at!=='res'||!final(g)||!d?.club||!mine(d,g)||F.owner!==scope(d)||
+       d.archive||d._rvArchived||d.noClub||Y.state?.noClub||Y.state?.mode==='report'||
+       !iso(d.gameDate)||!Y.storyPick||Y.storyPick(d))return;
+    const h=g.home, w=iso(g.date), gf=+g.gf, ga=+g.ga;
+    const list=(Y.mcStore(d)?.list||[]).filter(r=>r&&day(r.date)===w&&(r.home===d.club||r.away===d.club));
+    const r=list[0];
+    if(list.length!==1||!r.id||r.live||r.done===false||r.friendly||Y.isFriendlyComp?.(r.comp)||
+       (r.season||Y.seasonOfDate(w))!==d.season||(h?r.home:r.away)!==d.club||
+       r.mineHome!=null&&!!r.mineHome!==h||g.comp&&norm(g.comp)!==norm(r.comp))return;
+    const ref=Y.storyPick(d,{w,o:g.opp,h,c:r.comp||'',gf,ga,id:r.id,at:day(d.gameDate)});
+    if(!ref)return;
+    const id=String(r.id);
+    if(gf-ga>=3||end.some(x=>x.k==='rec'&&(!x.s||x.s===d.season)))return id;
+    if(gf>ga&&ga){
+      // A tied minute cannot tell us who led first. Check only complete scores.
+      const goals=ref.goals.filter(x=>!x.cancelled&&!x.void&&!x.so&&!x.shootout);
+      if(goals.length===gf+ga&&goals.every(x=>typeof x.home==='boolean'&&+x.t>0&&Number.isFinite(+x.t))&&
+         goals.filter(x=>x.home===h).length===gf){
+        let margin=0;
+        goals.sort((a,b)=>a.t-b.t);
+        for(const [i,x] of goals.entries()){
+          margin+=x.home===h?1:-1;
+          if(margin<0&&+goals[i+1]?.t!==+x.t)return id;
+        }
+      }
+    }
+    const before=gf&&Y.mods.clubgoal?.base(d,r);
+    if(before>=0&&before%100+gf>=100)return id;
+  }
+  function openPick9(d,F,id,box) {
+    if(!id||F.owner!==scope(d))return;
+    Y.loadMod('match642',()=>{
+      const now=Y.data();
+      if(!box.isConnected||box.closest('.out')||!current(box,F)||!now||scope(now)!==F.owner)return;
+      const end=Y.mods.saga?.ended(now,F.g);
+      if(pick9(now,F,end)!==id)return;
+      const close=box.closest('.pms')?.querySelector('.pms-ok')||box.querySelector('.cb-x');
+      if(close)Y.mods.match642?.openPick9(now,id,()=>close.click());
+    });
+  }
+  // An FM acknowledgement or a visible web board is required. A candidate
+  // alone (or a successful push) never creates a shortcut.
+  function decision9(d,g) {
+    const x=Y.loadJson(Y.careerKey(d,'dcshown'),null);
+    if(!x?.id||x.date!==iso(g.date)||x.season!==d.season||x.club!==d.club||
+       x.home!==g.home||norm(nm(x.opp))!==norm(nm(g.opp)))return;
+    const m=d.liveMatch?.match,run=g.gcRun||g.gcStart||
+      (m&&day(m.date)===x.date&&(m.gcRun||m.gcStart));
+    if(run&&x.run&&String(run)!==x.run)return;
+    return x;
+  }
+  function route9(d,F,end) {
+    F.way=null;
+    if(F.at!=='res'||F.owner!==scope(d)||!final(F.g)||!mine(d,F.g)||!Y.way9||
+       d.noClub||Y.state.noClub||Y.state.mode==='report')return '';
+    try {
+      const x=Y.way9('decide','check')&&decision9(d,F.g);
+      const id=Y.way9('pick','check')&&pick9(d,F,end);
+      if(!x&&!id)return '';
+      const k=x?'decide':'pick';
+      if(!Y.way9(k,x&&id&&Y.way9('ask','check')?'only':''))return '';
+      F.way={k,id:x?x.id:id};
+      return '<button type="button" data-way9="'+k+'">'+(x?'결정의 전과 후를 봐요':'‘내 한 경기’로 남겨요')+'&nbsp;→</button>';
+    }catch(err){diag('route',err);return '';}
+  }
+  function jump9(box,F,k) {
+    const d=Y.data(),a=F.way;
+    if(!d||!a||a.k!==k||!current(box,F)||F.at!=='res'||F.owner!==scope(d))return;
+    if(k==='pick')return openPick9(d,F,a.id,box);
+    Y.loadDecide(m=>{
+      const now=Y.data();
+      if(!box.isConnected||box.closest('.out')||!current(box,F)||F.way!==a&&F.way?.id!==a.id||
+         F.owner!==scope(now)||d.season!==now.season||decision9(now,F.g)?.id!==a.id)return;
+      const close=box.closest('.pms')?.querySelector('.pms-ok')||box.querySelector('.cb-x');
+      if(close){ close.click(); m.open(now.season,a.id); }
+    });
+  }
   function strip(box, F, d) {
     if (!current(box, F)) return;
     const card = box.querySelector('.fe'); if (!card) return; let el = card.querySelector('.ffl'); F.S = steps(F, d); if (!F.S.includes(F.at)) F.S.splice(1, 0, F.at);
     if (!el) { el = document.createElement('div'); el.className = 'ffl'; card.append(el); card.classList.add('has-ffl'); }
     const i = F.S.indexOf(F.at), nx = F.S[i + 1], foc = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-ffl') : null;
     let end = []; try { end = F.at === 'res' && Y.mods.saga ? Y.mods.saga.ended(d, F.g) : []; } catch (er) { diag('saga', er); }
-    const html = (end.length ? '<div class="ffl-end">' + end.map(x => '<p><small>이어 온 이야기</small><b>' + e(x.t) + '</b><i aria-hidden="true">' + [...x.m].map(c => '<u class="' + c + '">' + ({ D: '무', L: '패', O: '0' }[c] || '') + '</u>').join('') + '<u class="y">' + (x.k === 'opp' || x.k === 'away' ? '승' : x.k === 'rec' ? '★' : '골') + '</u></i></p>').join('') + '</div>' : '') + '<nav aria-label="경기 뒤 순서">' + F.S.map((k, j) => '<button type="button" data-ffl="' + k + '" class="' + (j < i ? 'd' : j === i ? 'o' : '') + '"' + (k === 'round' && Y.fresh7?.() ? ' title="닫은 뒤에는 시즌 전망에서 다시 봐요."' : '') + (j === i ? ' aria-current="step"' : '') + '>' + NAME[k] + '</button>').join('') + '</nav>' + (nx || F.at === 'next' ? '<button type="button" class="ffl-go1" data-ffl="' + (nx || 'prep') + '">' + e(nx ? label(nx, F, d) : '경기 준비 열기') + '</button>' : '');
+    const html = route9(d,F,end) + (end.length ? '<div class="ffl-end">' + end.map(x => '<p><small>이어 온 이야기</small><b>' + e(x.t) + '</b><i aria-hidden="true">' + [...x.m].map(c => '<u class="' + c + '">' + ({ D: '무', L: '패', O: '0' }[c] || '') + '</u>').join('') + '<u class="y">' + (x.k === 'opp' || x.k === 'away' ? '승' : x.k === 'rec' ? '★' : '골') + '</u></i></p>').join('') + '</div>' : '') + '<nav aria-label="경기 뒤 순서">' + F.S.map((k, j) => '<button type="button" data-ffl="' + k + '" class="' + (j < i ? 'd' : j === i ? 'o' : '') + '"' + (k === 'round' && Y.fresh7?.() ? ' title="닫은 뒤에는 시즌 전망에서 다시 봐요."' : '') + (j === i ? ' aria-current="step"' : '') + '>' + NAME[k] + '</button>').join('') + '</nav>' + (nx || F.at === 'next' ? '<button type="button" class="ffl-go1" data-ffl="' + (nx || 'prep') + '">' + e(nx ? label(nx, F, d) : '경기 준비 열기') + '</button>' : '');
     if (el._h !== html) { el.innerHTML = el._h = html; const b = el.querySelector('.ffl-go1'); if (b) ink(b); if (foc) { const z = el.querySelector('[data-ffl="' + foc + '"]') || b; if (z) z.focus({ preventScroll: true }); } }
   }
   function ink(b) { // black or white words on the button, whichever reads better on the set's own colour
@@ -288,7 +369,8 @@
   }
   function click(ev) {
     const box = ev.currentTarget, F = box._ffl, t = ev.target; if (!t.closest || !F) return; let b; const own = t.closest('.ffl, .ffl-st'); if (!own) return;
-    if ((b = t.closest('[data-ffl]'))) go(box, b.getAttribute('data-ffl')); else if ((b = t.closest('[data-ffl-g]'))) { F.gi = +b.getAttribute('data-ffl-g'); F.held = true; drawGoal(F.st, Y.data() || F.d, F.g, F); }
+    if ((b=t.closest('[data-way9]')))jump9(box,F,b.dataset.way9);
+    else if ((b = t.closest('[data-ffl]'))) go(box, b.getAttribute('data-ffl')); else if ((b = t.closest('[data-ffl-g]'))) { F.gi = +b.getAttribute('data-ffl-g'); F.held = true; drawGoal(F.st, Y.data() || F.d, F.g, F); }
     else if (t.closest('[data-ffl-again]')) { F.held = true; if (F.again && F.film) F.again(); else drawGoal(F.st, Y.data() || F.d, F.g, F); } else if ((b = t.closest('[data-ffl-slow]'))) { F.slow = !F.slow; b.setAttribute('aria-pressed', F.slow); }
     else if (t.closest('[data-ffl-all]')) Y.openPaper(Y.data() || F.d, F.g); else return;
     ev.stopPropagation();
@@ -363,7 +445,8 @@
 .has-ffl>.mra-hero{grid-area:1/1/3/2}.has-ffl>.fe-r{grid-area:1/2}.has-ffl>.fe-ft{grid-area:2/2}
 body:has(.matchres .has-ffl) #popAll{display:none!important}
 .ffl{grid-column:1/-1;grid-row:3;display:flex;align-items:center;gap:24px;padding:12px 36px 14px;border-top:1px solid var(--fl);background:color-mix(in srgb,currentColor 4%,transparent);min-width:0;z-index:4;position:relative}
-.ffl:has(.ffl-end){flex-wrap:wrap;row-gap:8px}.ffl-end{flex:1 0 100%;display:flex;gap:8px 40px;flex-wrap:wrap}.fe .ffl-end p{margin:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:18px;line-height:1.35}.ffl-end small{font-size:14px;color:var(--fs)}.ffl-end i{display:flex;gap:4px;font-style:normal}.ffl-end u{min-width:24px;height:24px;padding:0 4px;border-radius:5px;display:grid;place-items:center;text-decoration:none;font-size:13px;font-weight:700;background:color-mix(in srgb,currentColor 16%,transparent)}.ffl-end .y{background:#f2b134;color:#1a1408}.ffl nav{flex:1;display:flex;gap:8px;min-width:0}.fe .ffl nav button{flex:1;min-width:0;max-width:240px;padding:9px 0 5px;border:0;border-top:4px solid var(--fl);background:none;color:var(--fs);font-size:15px;font-weight:500;text-align:left;white-space:nowrap}.fe .ffl nav .d{border-color:color-mix(in srgb,var(--fg) 55%,transparent);color:inherit}.fe .ffl nav .o{border-color:var(--fg);color:inherit;font-weight:800}.fe .ffl nav button:hover{color:inherit;border-color:color-mix(in srgb,var(--fg) 75%,transparent)}
+.fe .ffl>[data-way9]{flex:1 0 100%;text-align:left;padding:5px 0;background:none;border:0;color:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;word-break:keep-all;cursor:pointer}
+.ffl:has(.ffl-end,[data-way9]){flex-wrap:wrap;row-gap:8px}.ffl-end{flex:1 0 100%;display:flex;gap:8px 40px;flex-wrap:wrap}.fe .ffl-end p{margin:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:18px;line-height:1.35}.ffl-end small{font-size:14px;color:var(--fs)}.ffl-end i{display:flex;gap:4px;font-style:normal}.ffl-end u{min-width:24px;height:24px;padding:0 4px;border-radius:5px;display:grid;place-items:center;text-decoration:none;font-size:13px;font-weight:700;background:color-mix(in srgb,currentColor 16%,transparent)}.ffl-end .y{background:#f2b134;color:#1a1408}.ffl nav{flex:1;display:flex;gap:8px;min-width:0}.fe .ffl nav button{flex:1;min-width:0;max-width:240px;padding:9px 0 5px;border:0;border-top:4px solid var(--fl);background:none;color:var(--fs);font-size:15px;font-weight:500;text-align:left;white-space:nowrap}.fe .ffl nav .d{border-color:color-mix(in srgb,var(--fg) 55%,transparent);color:inherit}.fe .ffl nav .o{border-color:var(--fg);color:inherit;font-weight:800}.fe .ffl nav button:hover{color:inherit;border-color:color-mix(in srgb,var(--fg) 75%,transparent)}
 .fe .ffl-go1{flex:none;min-height:46px;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 24px;border:0;border-radius:10px;background:var(--fg);font-size:17px;font-weight:800}.fe .ffl-go1:hover{filter:brightness(1.07)}.fe :is(.ffl,.ffl-st) button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .ffl-st{grid-column:1/-1;grid-row:1/3;z-index:3;min-width:0;min-height:0;overflow:hidden auto;scrollbar-width:thin;outline:0;background:var(--fbg,var(--b121a26,var(--uin9,#121a26)));color:var(--tpi,var(--ink));font-size:16px;line-height:1.5;word-break:keep-all;display:grid}.ffl-st>div{min-width:0;min-height:0}.ffl-st :is(h2,h3,ul,ol,dl,dd,figure){margin:0;padding:0;list-style:none}.ffl-st h3{font-size:18px;font-weight:800;margin-bottom:12px}.fe .ffl-st h3 small{display:inline;font-size:15px;font-weight:500;color:var(--fs);margin-left:8px}
 .fe.ffl-on>:is(.mra-hero,.fe-r,.fe-ft){visibility:hidden}.fe.ffl-paper .cb-x{color:#1b1a17!important;background:#e9e4d8!important;border-color:#bdb5a3!important}

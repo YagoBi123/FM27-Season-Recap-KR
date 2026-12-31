@@ -99,7 +99,7 @@
         return '<div style="--c:' + c + '" title="' + esc((x.comp || '') + (x.stage ? ' · ' + x.stage : '')) + '"><small>' + md(x.date) + ' · ' + (x.home ? '홈' : '원정') + '</small><b>' + esc(x.opp) + '</b><em>' + (row ? row.pos + '위 · ' : '') + esc(x.comp || '') + '</em></div>';
       }).join('') + '</div>';
     }
-    h += '<div class="hx-act">' + (paper || '') + '<button type="button" class="linkbtn" data-goto="tactic">🧠 맞춤 전술 →</button><button type="button" class="linkbtn" data-goto="predict">🔮 시즌 전망 →</button></div>';
+    h += '<div class="hx-act">' + (paper || '') + '<button type="button" class="linkbtn" data-goto="tactic">🧠 맞춤 전술 ›</button><button type="button" class="linkbtn" data-goto="predict">🔮 시즌 전망 ›</button></div>';
     return h + '</div>';
   }
 
@@ -117,7 +117,7 @@
       var mv = (r.pos || 0) - (order.indexOf(r) + 1);
       return '<tr class="' + (r.mine ? 'me' : '') + '"><td><b>' + (order.indexOf(r) + 1) + '</b> ' + esc(r.team) + '</td><td>' + (r.pos || '–') + '위' + (mv ? ' <small class="' + (mv > 0 ? 'up' : 'dn') + '">' + (mv > 0 ? '▲' : '▼') + Math.abs(mv) + '</small>' : '') + '</td><td>' + Math.round(r.exp) + '</td>' + (z1 ? '<td>' + pc(r.zones[z1] || 0) + '</td>' : '') + '</tr>';
     }).join('') + '</tbody></table>';
-    return '<div class="card predw hx-pred hx"><h3>🔮 시즌 예측<small>' + esc(simLabel()) + ' 시뮬레이션 · <button type="button" class="linkbtn" data-goto="predict">전체 →</button></small></h3>'
+    return '<div class="card predw hx-pred hx"><h3>🔮 시즌 예측<small>' + esc(simLabel()) + ' 시뮬레이션 · <button type="button" class="linkbtn" data-goto="predict">전체 ›</button></small></h3>'
       + '<div class="hx-pt"><div class="lk"><small>가장 유력</small><b>' + me.likely + '위</b></div>' + tiles + '</div>' + tb + '</div>';
   }
   function simLabel() { var r = (H.state && H.state.simRuns) || 10000; return r >= 10000 ? '1만 번' : r + '번'; }
@@ -141,7 +141,7 @@
     var oth = Object.keys(other).sort(function (a, b) { return other[b] - other[a]; })[0];
     var k = n ? [['이 포메이션으로', n + '경기', w + '승 ' + dr + '무 ' + l + '패'], ['경기당 득점', num(gf / n, 2), xn ? 'xG ' + num(xf / xn, 2) : ''], ['경기당 실점', num(ga / n, 2), xn ? 'xGA ' + num(xa / xn, 2) : ''], ['점유', pn ? Math.round(pos / pn) + '%' : '–', '평균']]
       : [['이 포메이션으로', '0경기', '경기마다 기록돼요'], ['경기당 득점', '–', ''], ['경기당 실점', '–', ''], ['점유', '–', '']];
-    return '<div class="card hx hx-tac" data-go="tactic" title="눌러서 전술 연구실로"><h3>🧠 지금 전술<small><button type="button" class="linkbtn" data-goto="tactic">전술 연구실 →</button></small></h3>'
+    return '<div class="card hx hx-tac" data-go="tactic" title="눌러서 전술 연구실로"><h3>🧠 지금 전술<small><button type="button" class="linkbtn" data-goto="tactic">전술 연구실 ›</button></small></h3>'
       + '<div class="hx-tn"><b>' + esc(t.name || t.form) + '</b><span class="pl">' + esc(t.form) + (d.formation && digits(d.formation) && digits(d.formation) !== f0 ? ' · FM 지금 ' + esc(digits(d.formation)) : '') + '</span></div>'
       + '<div class="hx-k4">' + k.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + x[1] + '</b><em>' + esc(x[2]) + '</em></div>'; }).join('') + '</div>'
       + (seq.length ? '<div class="hx-sq"><span>최근</span>' + seq.slice(-8).map(function (c) { return '<i class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</i>'; }).join('') + (oth ? '<span style="margin-left:auto">' + esc(oth) + ' ' + other[oth] + '경기</span>' : '') + '</div>' : '')

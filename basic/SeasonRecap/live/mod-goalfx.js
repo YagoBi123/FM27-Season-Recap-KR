@@ -72,11 +72,11 @@
     return { b: b, map: map };
   }
   function load(id) {
-    return packs[id] || (packs[id] = fetchRaw(id).then(function (buf) {
+    return packs[id] ||= fetchRaw(id).then(buf => {
       var spec = parsePack(buf);
-      return Promise.all(spec.fonts.map(function (f) { return fonts[f] || (fonts[f] = fetchRaw('font-' + f).then(parseFont)); }))
-        .then(function (list) { spec.font = {}; spec.fonts.forEach(function (f, i) { spec.font[f] = list[i]; }); return spec; });
-    }).catch(function (e) { delete packs[id]; throw e; }));
+      return Promise.all(spec.fonts.map(f => fonts[f] ||= fetchRaw('font-' + f).then(parseFont)))
+        .then(list => { spec.font = {}; spec.fonts.forEach((f,i) => spec.font[f] = list[i]); return spec; });
+    }).catch(e => { delete packs[id]; throw e; });
   }
 
   function rgb(hex) { var n = parseInt(String(hex).replace('#', ''), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -85,7 +85,7 @@
     if (c === 'C') return tint[0]; if (c === 'D') return tint[1];
     return rgb(c);
   }
-  function tints(spec, kind, club, second) { return spec.tint[kind].map(function (c, i) { return c === 'C' ? club : c === 'D' ? second : c === 'E' ? club.map(function (v) { return v * .46; }) : rgb(c); }); }
+  function tints(spec, kind, club, second) { return spec.tint[kind].map(function (c, i) { return c === 'C' ? club : c === 'D' ? second : c === 'E' ? club.map(v => v * .46) : rgb(c); }); }
   function pixels(spec, name, tint) {
     var a = spec.art[name], out = new Uint8ClampedArray(a.w * a.h * 4), P = spec.pal6;
     for (var i = 0; i < a.px.length; i++) {
@@ -183,9 +183,9 @@
     var kind = KIND[o.kind] || 0, T = tints(spec, kind, o.club, o.second), out = [], word = spec.word, C = {}, hot = o.home !== o.oldHome ? 0 : 1;
     function bmp(p) { if (!p) return null; var c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.px, p.w, p.h), 0, 0); return c; }
     function art(name) { return C[name] || (C[name] = bmp(pixels(spec, name, T))); }
-    function push(node, i, n, x, y, w, h, img, more) { out.push(Object.assign({ node: node, i: i, n: n, x: x, y: y, w: w, h: h, img: img }, more || {})); }
+    function push(node, i, n, x, y, w, h, img, more) { out.push({node,i,n,x,y,w,h,img,...more}); }
     var hangul = o.word.length > 1 && o.word.charCodeAt(o.word.length - 2) > 0x1100;
-    var face = Object.assign({}, word, { gap: hangul ? word.gh || 0 : word.gap || 0 });
+    var face = {...word, gap: (hangul ? word.gh : word.gap) || 0};
     var mh = word.h * (kind === 2 ? .8 : 1), L = line(spec, face, o.word, word.w, mh);
     spec.nodes.forEach(function (node) {
       if (node.only && node.only.indexOf(kind) < 0 || node.lang && node.lang !== (o.en ? 'en' : 'ko')) return;
@@ -214,7 +214,7 @@
         var to = node.side ? o.away : o.home, was = node.side ? o.oldAway : o.oldHome, on = to !== was;
         [was, to].forEach(function (v, j) {
           if (!on && !j) return;
-          var sp = spec.num, t = String(v), l = line(spec, Object.assign({}, sp, { gap: 0 }), t, sp.w || 92, 1e6), cap = line(spec, Object.assign({}, sp, { gap: 0 }), '0', 1e6, sp.h); l.s = Math.min(l.s, cap.s); l.h = (l.up + 0) * l.s; l.w = 0;
+          var sp = spec.num, t = String(v), l = line(spec, {...sp, gap:0}, t, sp.w || 92, 1e6), cap = line(spec, {...sp, gap:0}, '0', 1e6, sp.h); l.s = Math.min(l.s, cap.s); l.h = (l.up + 0) * l.s; l.w = 0;
           var lo = 1e9, hi = -1e9; l.list.forEach(function (g) { lo = Math.min(lo, g.x0); hi = Math.max(hi, g.x1); }); l.h = cap.h * l.s / cap.s;
           a = paint(spec, on ? sp.hot : sp.dim, l, 0, t.length, kind, T, q, sp.skew || 0, sp.pix);
           push(node, 0, 1, node.x - a.uw / 2, node.y - a.uh / 2, a.uw, a.uh, bmp(a), { num: on ? j ? 'to' : 'from' : '', box: node.box || sp.h * 1.15 });
@@ -245,7 +245,7 @@
       var ox = e.node.k === 'word' && spec.word.floor ? spec.word.floor - y : e.h / 2;
       if (p.w < 1) { g.beginPath(); g.rect(e.node.wr ? x + e.w * (1 - p.w) : x, y - 200, e.w * p.w, e.h + 400); g.clip(); }
       g.translate(x + e.w / 2 + p.x, y + ox + p.y); g.rotate(p.r * Math.PI / 180); g.scale(p.sx, p.sy);
-      var img = e.img; if (e.show >= 0) { var pool = list.filter(function (z) { return z.node === e.node; }); img = pool[(e.show * 3 + e.i * 5 + 1) % pool.length].img; }
+      var img = e.img; if (e.show >= 0) { var pool = list.filter(z => z.node === e.node); img = pool[(e.show * 3 + e.i * 5 + 1) % pool.length].img; }
       if (img) g.drawImage(img, -e.w / 2, -ox, e.w, e.h);
       if (e.label) { g.font = '900 ' + e.ls + 'px YgLatin,Pretendard, sans-serif'; g.textBaseline = 'middle'; g.textAlign = e.al || (e.lx != null ? 'center' : 'left'); g.fillStyle = 'rgb(' + e.lc.join() + ')'; g.fillText(e.label, e.lx != null ? -e.w / 2 + e.lx : 0, 2); }
       g.restore();
@@ -262,6 +262,10 @@
       var name = i ? 'h' : 'm'; if (kind === 2 && at[name + 'c']) name += 'c';
       var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302;
       var cell = { m: m, w: w, x: x, y: spec.y, img: bmp(pixels(spec, name, T)), s: at[name], hole: spec.hole[i], tx: spec.text[i], round: spec.round, big: !i, name: css(spec.ink.name), sub: css(spec.ink.sub) };
+      if (!i && o.clubGoal) {
+        cell.extra = (m.line ? ' · ' : '') + (o.en ? 'Club goal #' + o.clubGoal : '구단 ' + o.clubGoal + '호');
+        if (o.clubGoal % 50 === 0) cell.name = cell.sub = '#ffd469';
+      }
       if (!m.crest) cell.shirt = bmp(pixels(spec, 'shirt', T));
       return cell;
     });
@@ -280,21 +284,23 @@
       g.drawImage(c.img, c.s[3], c.s[4]);
       g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
-      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px YgLatin,Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
+      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px YgLatin,Pretendard, sans-serif';
+      var label = c.m.line || '', room = c.w - c.tx - 26;
+      if (c.extra && g.measureText(label + c.extra).width <= room) label += c.extra;
+      g.fillText(label, c.tx, c.big ? 94 : 93, room);
       g.restore();
     });
   }
   // goal-bar-v1: the 16 leagues and cups are one bar that FM paints anew for every frame. The page asks for that very film (GoalBarFilm.cs) and only shows it.
-  var films = {};
-  function film(id, goal, en, w, still) {
+  function film(id, goal, en, w, still, films = {}) {
     var key = [id, goal, en ? 1 : 0, w, still ? 1 : 0].join('-');
-    return films[key] || (films[key] = fetch('/goalbar/' + key).then(function (r) { if (!r.ok) throw new Error('goalbar ' + id); return r.arrayBuffer(); }).then(function (buf) {
+    return films[key] ||= fetch('/goalbar/' + key).then(r => { if (!r.ok) throw new Error('goalbar ' + id); return r.arrayBuffer(); }).then(buf => {
       var len = new DataView(buf).getInt32(3, true), f = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 7, len))); f.pack = new Uint8Array(buf, 7 + len); if (still) delete films[key]; return f;
-    }).catch(function (e) { delete films[key]; throw e; }));
+    }).catch(e => { delete films[key]; throw e; });
   }
   // The frames in turn, unpacked a few ahead: next() puts one more on r.c, false while it is still on its way.
   function reel(f) {
-    if (![f.w, f.h, f.n].every(function (v) { return Number.isSafeInteger(v) && v > 0; }) || !Number.isFinite(f.rate) || f.rate <= 0) throw Error('damaged goalbar');
+    if (![f.w,f.h,f.n].every(v => Number.isSafeInteger(v) && v > 0) || !Number.isFinite(f.rate) || f.rate <= 0) throw Error('damaged goalbar');
     var size = f.w * f.h * 4, c = document.createElement('canvas'), g, from = new Response(f.pack).body.pipeThrough(new DecompressionStream('deflate-raw')).getReader(), px = new ImageData(f.w, f.h), at = 0, ready = [], held = 0, busy = false, r = { n: -1, c: c, ended: false };
     c.width = f.w; c.height = f.h; g = c.getContext('2d');
     function fill() {
@@ -317,9 +323,33 @@
     r.stop = function () { r.ended = true; held = 0; ready = []; from.cancel().catch(function () { }); };
     return r;
   }
+  // Freeze the number before waiting for the artwork. Only sample scenes use a made-up value.
+  function numbered(o) {
+    var n = o.demoNumber || 0;
+    if (o.kind === 'calm') n = 0;
+    else if (!n && Number.isSafeInteger(o.us) && o.us > 0) {
+      var d = Y.state?.data, m = d?.liveMatch?.match, cg = Y.mods.clubgoal;
+      try { if (m && cg?.live) n = cg.live(d, m, o.us); } catch (e) { }
+    }
+    if (!Number.isSafeInteger(n) || n < 1) n = 0;
+    return { ...o, clubGoal: n, lead: n && n % 100 === 0 && o.at == null ? 1.45 : 0 };
+  }
+  function countIn(canvas, g, n, t) {
+    var f = ease('o', clamp(t / .45)), z = Math.min(canvas.width / 1280, canvas.height / 360);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
+    g.translate(canvas.width / 2, canvas.height / 2); g.scale(z, z);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 152px YgLatin,Pretendard,sans-serif';
+    g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#211a11';
+    g.beginPath(); g.rect(-600, -90, 1200, 180); g.clip();
+    function digit(value, y, color) {
+      g.fillStyle = color; g.strokeText(value, 0, y, 1140); g.fillText(value, 0, y, 1140);
+    }
+    if (f < 1) digit(n - 1, -180 * f, '#fff');
+    digit(n, 180 * (1 - f), '#ffd469'); g.restore();
+  }
   function playBar(canvas, id, o, row) {
     var still = o.at != null, w = still ? 40 : 70;
-    return film(id, KIND[o.kind] || 0, o.en, w, still).then(function (f) {
+    return film(id, KIND[o.kind] || 0, o.en, w, still, o.films).then(f => {
       var g = canvas.getContext('2d'), pair = row && pairOf(row, o, 1.2), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, roll = reel(f), t0 = 0, dead = false, b = f.box, late = f.settle - .35 - 1.2, total = f.n / f.rate;
       function show(t) {
         g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, (canvas.width - 1280 * z) / 2, (canvas.height / z / 2 - (pair ? 384 : b[1] + b[3] / 2)) * z);
@@ -334,7 +364,10 @@
       }
       function step(now) {
         if (dead || !canvas.isConnected) { roll.stop(); return; }
-        t0 = t0 || now; var t = (now - t0) / 1000, want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
+        t0 = t0 || now; var t = (now - t0) / 1000;
+        if (t < o.lead) { countIn(canvas, g, o.clubGoal, t); return void requestAnimationFrame(step); }
+        t -= o.lead;
+        var want = Math.min(f.n - 1, Math.floor(t * f.rate)), moved = false;
         while (roll.n < want) {
           if (!roll.next()) { if (roll.ended) { roll.stop(); return; } break; }
           moved = true;
@@ -348,12 +381,16 @@
   }
   // Plays one scene on a canvas. Stops by itself when the canvas leaves the page.
   function play(canvas, id, o) {
-    if (BARS.indexOf(id) >= 0) return load('row-' + id).catch(function () { return null; }).then(function (row) { return playBar(canvas, id, o, o.men && row); });
-    return Promise.all([load(id), o.men ? load('row-' + id).catch(function () { return null; }) : null]).then(function (both) {
+    o = numbered(o);
+    const row = () => load('row-' + id).catch(() => null);
+    if (BARS.includes(id)) return row().then(r => playBar(canvas, id, o, o.men && r));
+    return Promise.all([load(id), o.men ? row() : null]).then(both => {
       var spec = both[0], pair = both[1] && pairOf(both[1], o, 1.2), g = canvas.getContext('2d'), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = Math.max(settle(spec, list), pair ? 1.8 : 0), total = o.total || rest + 2.6, dead = false;
       function step(now) {
         if (dead || !canvas.isConnected) return;
         var t = (now - t0) / 1000;
+        if (t < o.lead) { if (t >= 0) countIn(canvas, g, o.clubGoal, t); return void requestAnimationFrame(step); }
+        t -= o.lead;
         if (t > total) { if (o.loop) { t0 = now + 500; t = 0; } else { canvas.dispatchEvent(new Event('goalfxend')); return; } }
         if (o.still && t > rest && t < total - .25) { setTimeout(function () { requestAnimationFrame(step); }, 120); return; }
         paintAt(Math.max(0, t)); requestAnimationFrame(step);
@@ -366,24 +403,24 @@
 
   // ---- coin shop ----
   var SCENES = [
-    { kind: 'goal', word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34', men: [[9, '득점 선수', '시즌 3호 골'], [8, '도움 선수', '시즌 5호 도움']] },
-    { kind: 'special', word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'], men: [[9, '득점 선수', '시즌 5호 골']] },
+    { kind: 'goal', demoNumber: 298, word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34', men: [[9, '득점 선수', '시즌 3호 골'], [8, '도움 선수', '시즌 5호 도움']] },
+    { kind: 'special', demoNumber: 300, word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'], men: [[9, '득점 선수', '시즌 5호 골']] },
     { kind: 'calm', word: '실점', home: 3, away: 2, oldHome: 3, oldAway: 1, head: '실점', minute: '90+2', men: [[7, '득점 선수', '득점'], [10, '도움 선수', '도움']] }
   ], EN = { '해트트릭!': 'HAT-TRICK!', '실점': 'CONCEDED', '골 도착': 'GOAL IN', '득점 선수': 'Scorer', '도움 선수': 'Assister', '시즌 3호 골': '3rd goal this season', '시즌 5호 골': '5th goal this season', '시즌 5호 도움': '5th assist this season', '득점': 'Goal', '도움': 'Assist' }, stills = {}, crests = null, crestOf = null, running = [], queue = Promise.resolve();
   // Same rule as GoalFxClub in C#: white letters lie on the club colour, so it is brought down; a white or grey club gets red.
   function clubInk(hex) {
-    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
+    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max(...c), low = Math.min(...c);
     if (top - low < 31 && top > 89) c = [213, 18, 46]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
     function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
-    for (var i = 0; i < 16 && lum() > .25; i++) c = c.map(function (v) { return v * .86; });
+    for (var i = 0; i < 16 && lum() > .25; i++) c = c.map(v => v * .86);
     return c;
   }
   // 응원 머플러 is dyed as CompArt.Yarn() says: cream reads on it, a white or grey club knits in charcoal, a yellow one in amber
   function knitInk(hex) {
-    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), i;
-    if (top - Math.min.apply(0, c) < 31 && top > 89) c = [45, 52, 64]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
+    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max(...c), i;
+    if (top - Math.min(...c) < 31 && top > 89) c = [45, 52, 64]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
     function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
-    for (i = 0; i < 30 && .878 / (lum() + .05) < 5; i++) c = c.map(function (v) { return v * .94; });
+    for (i = 0; i < 30 && .878 / (lum() + .05) < 5; i++) c = c.map(v => v * .94);
     return c;
   }
   function shield(col) {
@@ -403,30 +440,47 @@
   }
   // Tiles show one still picture, painted once and kept. Only the big preview moves: goal, special goal, conceded, and again.
   function shop(root, d, en) {
-    running.forEach(function (r) { r.stop(); }); running = []; films = {};
+    // A closed shelf must release its canvases and bar films even if never opened again.
+    for (const ref of running) ref.deref()?._gxStop?.();
+    const batch = running = [], films = {};
     var ours = Y.ourCast(d, en), ink = clubInk(d && d.color), yarn = knitInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var list = [].slice.call(root.querySelectorAll('canvas[data-gx]'));
+    const list = root.querySelectorAll('canvas[data-gx]');
     if (Object.keys(stills).length > 60) stills = {};
-    crestPair(d, ink).then(function (pair) {
-      list.forEach(function (c) {
+    crestPair(d, ink).then(pair => {
+      if (batch !== running) return;
+      list.forEach(c => {
         var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), only = c.hasAttribute('data-gxn'), first = +c.getAttribute('data-gxn') || 0   /* goal-foe-v1: the settings show one look, ours or against */, h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: /^(knit|tifo|tick)$/.test(id) ? yarn : ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m, i) { return { no: s.kind !== 'calm' ? ours.men[i].no : m[0], name: s.kind !== 'calm' && ours.men[i].real ? ours.men[i].n : en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: /^(knit|tifo|tick)$/.test(id) ? yarn : ink, second: ink.map(v => v * .76), crest: pair }, s, { men: s.men.map(function (m, i) { return { no: s.kind !== 'calm' ? ours.men[i].no : m[0], name: s.kind !== 'calm' && ours.men[i].real ? ours.men[i].n : en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
           var n = first, run = null, dead = false;
-          running.push({ stop: function () { dead = true; if (run) run.stop(); } });
-          c.addEventListener('goalfxend', function () { if (!only) n = (n + 1) % SCENES.length; setTimeout(next, only ? 900 : 350); });
-          var next = function () { if (!dead && c.isConnected) play(c, id, Object.assign(look(n), { still: true })).then(function (r) { run = r; if (dead) r.stop(); }, function () { }); };
+          const advance = () => {
+            run = null;
+            if (!only) n = (n + 1) % SCENES.length;
+            setTimeout(next, only ? 900 : 350);
+          };
+          c._gxStop = () => {
+            dead = true;
+            run?.stop();
+            c.removeEventListener('goalfxend', advance);
+            delete c._gxStop;
+          };
+          batch.push(new WeakRef(c));
+          c.addEventListener('goalfxend', advance);
+          function next() {
+            if (!dead && c.isConnected) play(c, id, {...look(n), still:true, films})
+              .then(r => { if (dead) r.stop(); else run = r; }, () => {});
+          }
           next(); return;
         }
         var key = [id, c.getAttribute('data-season') || '', ink.map(Math.round).join('.'), crestOf, ours.id, w, h, en ? 'en' : '', first].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;
-          return play(c, id, Object.assign(look(first), { at: 3, total: 9 })).then(function () {
+          return play(c, id, {...look(first), at:3, total:9}).then(() => {
             var keep = document.createElement('canvas'); keep.width = w; keep.height = h; keep.getContext('2d').drawImage(c, 0, 0); stills[key] = keep;
-            return new Promise(function (r) { setTimeout(r, 16); });
+            return new Promise(r => setTimeout(r, 16));
           });
         }).catch(function () { });
       });

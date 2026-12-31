@@ -186,6 +186,7 @@ namespace Yagobi
         protected override void Dispose(bool disposing)
         {
             if (disposing) { try { _sizeTimer?.Stop(); _sizeTimer?.Dispose(); _sizeTimer = null; _sizeHeld = null; } catch (Exception) { } }
+            if (disposing && _typing) { _typing = TypeOn = false; }
             if (disposing) { try { _altTimer.Stop(); _altTimer.Dispose(); } catch (Exception) { } try { if (_back != null) { _back.Close(); _back.Dispose(); _back = null; } } catch (Exception) { } }
             base.Dispose(disposing);
         }
@@ -200,6 +201,7 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             FollowFm();
+            if (_typing && (!_shown || _moving || NowMs > _typeUntil || GetForegroundWindow() != Handle && NowMs > _typeFrom + 700)) TypeEnd(false);   // chat-type-v1: never keeps the keyboard
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_fgEvery == 0) ChatSpot();   // dodge-v1
@@ -595,7 +597,7 @@ namespace Yagobi
             RefreshFit();
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=2;window.__ovBar=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=3;window.__ovBar=1;window.__ovType=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
             try { if (WebZoom(_zoom) < 0.999) _web.ZoomFactor = WebZoom(_zoom); } catch (Exception) { }   // ov-fit-small-v3: small from the first paint
             core.Navigate(_url);
         }
@@ -611,14 +613,16 @@ namespace Yagobi
             // ov-wake-v1 (jacob 12-19 BOL v LEY: 정보창·채팅 showed as empty light boxes; the page logged 'paint doc=hidden raf=0'):
             //   a shown window whose page says it is hidden gets its web view switched off and on, which makes WebView2 paint again.
             if (message == "ov:wake") { Wake(); return; }   // ov-wake-v2: logged, faster, and a window-level retry when the first switch did not help
-            if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, small spots), "ov:hot:" = none   // chat-play-v1: six spots up to 480 x 60 (the manager's row under the chat); the page reads window.__ovHot = 2
+            if (message == "ov:type:1") { TypeBegin(); return; }   // chat-type-v1
+            if (message == "ov:type:0") { TypeEnd(true); return; }
+            if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, small spots), "ov:hot:" = none   // chat-play-v1: six spots (the manager's row under the chat); the page reads window.__ovHot: 2 = up to 480 x 60, 3 = up to 900 x 120
             {
                 var list = new System.Collections.Generic.List<Rectangle>();
                 foreach (var part in message.Substring(7).Split(';'))
                 {
                     var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ckWin || _stWin ? 8 : 6)) continue; var hn = new int[4]; bool okq = true;
                     for (int i = 0; i < 4; i++) okq &= int.TryParse(hq[i], NumberStyles.None, CultureInfo.InvariantCulture, out hn[i]);
-                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ckWin || _stWin ? 1400 : 480, hn[2]), Math.Min(_ckWin || _stWin ? 900 : 60, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
+                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ckWin || _stWin ? 1400 : 900, hn[2]), Math.Min(_ckWin || _stWin ? 900 : 120, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
                 }
                 _hots = list.ToArray();
                 return;
@@ -1019,8 +1023,40 @@ namespace Yagobi
             catch (Exception) { return false; }
         }
 
+        // chat-type-v1 (jacob 12-30 card '시안 전부', 6: FM 위에서 직접 쓰기): the manager writes one line in the chat over the game. Only after a press on the
+        // ✏ button of our own row: the chat window takes the keyboard for up to 30 s, and Enter, Esc, a click elsewhere or the time gives it back to FM.
+        // Nothing is ever sent to FM; without the press the window stays the one that never takes the focus.
+        private static long NowMs => DateTime.UtcNow.Ticks / 10000;
+        private static bool TypeOn;
+        private bool _typing; private long _typeUntil, _typeFrom; private IntPtr _typeBack = IntPtr.Zero;
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        private void NoFocus(bool on)
+        {
+            const int ExStyle = -20, NoActivate = 0x08000000; int style = GetWindowLong(Handle, ExStyle);
+            SetWindowLong(Handle, ExStyle, on ? style | NoActivate : style & ~NoActivate);
+        }
+        private void TypeBegin()
+        {
+            if (_typing) { _typeUntil = NowMs + 30000; return; }
+            if (_addon != null || _ckWin || _stWin || _moving || !_shown || Opacity < 0.05) return;
+            try
+            {
+                _typeBack = GetForegroundWindow(); _typing = TypeOn = true; _typeFrom = NowMs; _typeUntil = _typeFrom + 30000;
+                NoFocus(false); SetForegroundWindow(Handle); _web.Focus(); UiOp.Note(Kind + " type on");
+            }
+            catch (Exception) { TypeEnd(false); }
+        }
+        private async void TypeEnd(bool back)
+        {
+            if (!_typing) return; _typing = TypeOn = false;
+            try { bool mine = GetForegroundWindow() == Handle; NoFocus(true); var fm = FmMain(); if ((back || mine) && fm != IntPtr.Zero && _typeBack == fm) SetForegroundWindow(fm); UiOp.Note(Kind + " type off"); } catch (Exception) { }
+            _typeBack = IntPtr.Zero;
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovTyped&&window.__ovTyped()"); } catch (Exception) { }
+        }
+
         private static bool SelfFront()
         {
+            if (TypeOn) return false;   // chat-type-v1: the chat has the keyboard for a line; the panels stay on the game
             try { var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return false; GetWindowThreadProcessId(fg, out uint pid); return pid == SelfId; }
             catch (Exception) { return false; }
         }

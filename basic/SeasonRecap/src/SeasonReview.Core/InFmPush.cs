@@ -19,6 +19,16 @@ namespace SeasonReview
         internal static volatile bool PollAsked;
         /// <summary>Fable 611 FIX-1: the lab channel is on (the live answer carries infm:true so the page loads mod-infm.js only then).</summary>
         internal static volatile bool On;
+        // A pushed deck may never be drawn. Echo only the selected card's lead
+        // through the existing poll, briefly, without a UI query on the HTTP thread.
+        private static volatile string _dcSeen;
+        private static long _dcWhen;
+        internal static void DecisionVisible(string lead)
+        {
+            if (lead == null || lead == _dcSeen || lead.Length > 32 || !lead.StartsWith("decide|", StringComparison.Ordinal)) return;
+            Interlocked.Exchange(ref _dcWhen, Environment.TickCount64);
+            _dcSeen = lead;
+        }
         /// <summary>ng-web-v1: 'date|home|away|ourGoalNo|og|name' of FM's goal pop-up scorer (main thread writes, HTTP thread reads).</summary>
         private static volatile string _nativeGoal;
         private static long _nativeGoalAt;
@@ -118,6 +128,9 @@ namespace SeasonReview
                 }
             }
             if (InFmCfg.ArrangeUp || ArrangeRows.Sending) rec += ArrangeRows.PollField(now);
+            var seen = _dcSeen;
+            if (seen != null && now - Interlocked.Read(ref _dcWhen) < 15000)
+                rec += "\"dcSeen\":" + JsonSerializer.Serialize(seen) + ",";
             if (until != 0) st = "{\"capChatUntil\":" + until.ToString(CultureInfo.InvariantCulture) + "," + st.Substring(1);
             st = "{" + rec + "\"face\":" + JsonSerializer.Serialize(CapFace) + "," + st.Substring(1);
             var ng = NativeGoalFresh();

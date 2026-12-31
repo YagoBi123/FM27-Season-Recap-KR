@@ -4,7 +4,7 @@ for (const ed of ['ai/SeasonRecapAI', 'basic/SeasonRecap']) {
   const live = path.join(__dirname, '../..', ed, 'live'), store = {}, app = fs.readFileSync(path.join(live, 'app.js'), 'utf8');
   const loadJson = (k, f) => (store[k] ? JSON.parse(JSON.stringify(store[k])) : f), saveJson = (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); }, careerKey = (d, k) => k;
   const src = app.slice(app.indexOf('  function lgKeep('), app.indexOf('  function homeCkFill(')), state = {};
-  const keep = new Function('seasonSortKey', 'careerKey', 'loadJson', 'saveJson', 'state', 'diagNote', src + 'return tableCache;')((s) => +(String(s).match(/\d{4}/) || [0])[0], careerKey, loadJson, saveJson, state, (e) => { throw new Error(e); });
+  const keep = new Function('seasonSortKey', 'careerKey', 'loadJson', 'saveJson', 'state', 'diagNote', app.match(/  function gameLive\(d\) .*/)[0] + '\n' + src + 'return tableCache;')((s) => +(String(s).match(/\d{4}/) || [0])[0], careerKey, loadJson, saveJson, state, (e) => { throw new Error(e); });
   let log = [];
   const Y = { mods: {}, esc: String, cleanName: (s) => String(s), lastName: (s) => String(s), jos: (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + ((c - 0xAC00) % 28 ? a : b); }, careerKey, loadJson, saveJson, recordMatches: () => log, loadMod() {}, modPiece: () => '' };
   global.window = { YG: Y }; global.document = { addEventListener() {}, getElementById: () => ({}) };

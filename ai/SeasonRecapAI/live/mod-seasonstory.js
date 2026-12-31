@@ -31,9 +31,11 @@
       }).join(' · ');
       return { o:p.o, sc:p.gf+'-'+p.ga, w:p.w, scorers, line:typeof p.line==='string'?p.line.slice(0,60):'' };
     }
-    let kept = null;
-    function build(S) {
-      if (kept && kept.S === S) return kept.V; const c = K.read(S, 'table', null, 0), L = [], add = (k, go, o) => L.push({ k, go, ...o }), n = c.T.length, me = c.me, f = c.fate, Z = K.zones(c), z = Z && c.pos ? Z[c.pos - 1] : null;
+    // FM can request its own story while a longer web story is still playing or
+    // being saved. Keep the season for the scarf with that deck, off the wire.
+    const mineSeason = new WeakMap();
+    function build(S, web = false) {
+      const c = K.read(S, 'table', null, 0), L = [], add = (k, go, o) => L.push({ k, go, ...o }), n = c.T.length, me = c.me, f = c.fate, Z = K.zones(c), z = Z && c.pos ? Z[c.pos - 1] : null;
       const po = (S.cupRuns || []).find(x => x && /플레이오프|play-?off/i.test(x.name || ''));
       // 1 how it was seen before the season, or what it became
       const T1 = f ? [f.word === '챔피언' ? '챔피언' : f.word, ''] : c.pred && c.pred > c.pos ? [c.pred + '위라던', '우리 팀'] : c.pred && c.pred === c.pos ? ['예상 그대로', c.pos + '위'] : [c.season, '우리 시즌'];
@@ -68,11 +70,19 @@
         if (O.length === 2) { const P = O.slice(); P.splice(h, 0, M); add('quiz', '', { t: ['올해의', '선수는?'], P: P.map(p => ({ n: sn(p), id: pid(p), h: say(p) })), a: h }); }
         const big = M.goals > 4 ? M.goals : M.assists > 4 ? M.assists : M.apps; add('mvp', 'honours', { n: sn(M), id: pid(M), big, N: [[M.apps, '경기'], M.goals > 0 ? [M.goals, '골'] : null, M.assists > 0 ? [M.assists, '도움'] : null, M.rating > 0 ? [(+M.rating).toFixed(2), '평점'] : null].filter(Boolean) });
       }
+      if (web) {
+        const history=window.YG.mods.realhist?.story(S);
+        if(history) add('realhist','table',{body:history});
+        const routes=window.YG.mods.goalart?.story(S);
+        if(routes) add('goalart','players',{body:routes});
+      }
       // 10 the season on one card
       add('end', '', { T: [[c.pos + '위', c.pred ? '예상 ' + c.pred + '위' : n + '팀 가운데'], [me.points + '점', wdl({ w: me.won, d: me.drawn, l: me.lost })], c.us ? [c.us.gf + '골', '리그 득점 ' + gr + '위'] : null, b ? [b.m + '월', b.p + '점, 최고의 달'] : null].filter(Boolean), mvp: M && M.apps > 0 ? { n: sn(M), id: pid(M) } : null });
       const mine = chosen(S);
       if (mine) add('mine', '', mine);
-      const V = { club: c.club, season: c.season, crest: +c.us?.logo > 0 ? +c.us.logo : 0, own: S.hasCrest && S.club === state.data?.club ? 1 : 0, col: paint(S), cards: L }; kept = { S, V }; return V;
+      const V = { club: c.club, season: c.season, crest: +c.us?.logo > 0 ? +c.us.logo : 0, own: S.hasCrest && S.club === state.data?.club ? 1 : 0, col: paint(S), cards: L };
+      if (mine) mineSeason.set(V, S);
+      return V;
     }
 
     // ── one card as html, 540 wide and 960 high
@@ -89,6 +99,8 @@
           (k.scorers ? '<div class="sy-by" style="font-size:'+Math.max(16,fit(k.scorers,22,422))+'px">'+E(k.scorers)+'</div>' : '')+
           '</div><div class="sy-own" dir="auto"></div>'+actions(o);
       },
+      realhist: k=>k.body,
+      goalart: k=>k.body,
       cover: (k, V) => '<div class="sy-bg sy-azoom"' + H.pic(k.f ? 'fate-' + k.f : 'story-cover') + '></div><div class="sy-tint"></div><div class="sy-sh"></div>' + big(k.t, 104, k.t.length > 1 ? 112 : 150, .35) + '<div class="sy-s sy-aup" style="top:' + (low(k.t, 104, k.t.length > 1 ? 112 : 150) + 24) + 'px;font-size:28px;--d:.8s">' + k.s.map(E).join('<br>') + '</div>' + (k.f === 'champ' ? '' : ''),
       place(k) {
         const P = k.V.length > 4 ? line(k.V, 466, 150) : null, n = P && P.length - 1, lo = P && k.lo && P[k.lo[0]] ? k.lo : null, lx = lo && Math.min(370, Math.max(0, P[lo[0]][0] - 14));
@@ -114,19 +126,27 @@
       const box = document.createElement('div');
       box.innerHTML = html;
       box.querySelector('.sy-own').textContent = k.line;
-      if (kept?.V === V) window.YG.mods.scarf?.mini?.(kept.S, box.firstElementChild);
+      if (mineSeason.has(V)) window.YG.mods.scarf?.mini?.(mineSeason.get(V), box.firstElementChild);
       return box.firstElementChild;
     }
     function put(el, body) {
       if (typeof body === 'string') el.innerHTML = body;
       else el.replaceChildren(body);
     }
-    const can = S => { try { return !!S && H.final(S) && build(S).cards.length > 5; } catch (e) { console.warn('[story]', e); return false; } };
+    function story(S, web) {
+      try {
+        const V = S && H.final(S) && build(S, web);
+        return V && V.cards.length > 5 ? V : null;
+      } catch (e) { console.warn('[story]', e); return null; }
+    }
+    const can = S => !!story(S, false);
 
     // ── the player: one card on the screen, its neighbours dim beside it. Keys and presses turn it; it goes on by itself until the last card
     let on = null;
     function open(S, o = {}) {
-      if (on) on.shut(); kept = null; if (!can(S)) return false; const V = build(S), n = V.cards.length, was = document.activeElement, slow = window.matchMedia('(prefers-reduced-motion:reduce)').matches; let i = 0, got = null, t = 0, last = 0, hold = false, raf = 0, wait = 0;
+      if (on) on.shut();
+      const V = story(S, true); if (!V) return false;
+      const n = V.cards.length, was = document.activeElement, slow = window.matchMedia('(prefers-reduced-motion:reduce)').matches; let i = 0, got = null, t = 0, last = 0, hold = false, raf = 0, wait = 0;
       const box = document.createElement('div'); box.className = 'sy-ov'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '스토리로 보는 시즌 결산'); box.tabIndex = -1;
       box.innerHTML = '<div class="sy-side"></div><button type="button" class="sy-ar l" data-sy="prev" aria-label="앞 장">‹</button><div class="sy-main"></div><button type="button" class="sy-ar r" data-sy="next" aria-label="다음 장">›</button><div class="sy-side"></div><div class="sy-top"><button type="button" data-sy="hold" aria-pressed="false">멈춤</button><button type="button" data-sy="close" aria-label="스토리 닫기">닫기</button></div><p class="sy-live" aria-live="polite"></p>'; document.body.appendChild(box);
       const side = box.querySelectorAll('.sy-side'), main = box.querySelector('.sy-main'), live = box.querySelector('.sy-live'), size = () => { const z = Math.min((innerHeight - 40) / HH, (innerWidth - 40) / W); box.style.setProperty('--z', z.toFixed(4)); box.classList.toggle('thin', innerWidth < W * z * 2.3); };
@@ -134,7 +154,7 @@
       const show = () => {
         const k = V.cards[i]; t = 0; clearTimeout(wait); put(main, card(V, i, { live: 1, got: k.k === 'quiz' ? got : null, still: slow }));
         side[0].innerHTML = i ? card(V, i - 1, { still: 1, got: V.cards[i - 1].k === 'quiz' ? got : null }) : ''; const nx = V.cards[i + 1]; put(side[1], nx && !['mvp','end','mine'].includes(nx.k) ? card(V, i + 1, { still: 1 }) : '');   // the answer and the last card, which names him too, are not given away
-        box.querySelector('.l').disabled = !i; box.querySelector('.r').disabled = i === n - 1; live.textContent = i + 1 + ' / ' + n + ', ' + (main.querySelector('.sy-t, .sy-ticket h2')?.innerText || k.n || '').replace(/\n/g, ' ');
+        box.querySelector('.l').disabled = !i; box.querySelector('.r').disabled = i === n - 1; live.textContent = i + 1 + ' / ' + n + ', ' + (main.querySelector('.sy-t, .sy-ticket h2, .sy-realhist > div > b, .sy-goalart > div > strong')?.innerText || k.n || '').replace(/\n/g, ' ');
       };
       const turn = d => { const j = i + d; if (j < 0 || j >= n) return; if (V.cards[i].k === 'quiz' && d > 0 && got == null) { answer(-1); return; } i = j; show(); };
       const answer = q => { got = q; const b = main.querySelector('.sy-q'); if (b) { b.classList.add('done'); [...b.children].forEach((x, j) => { x.classList.toggle('sy-yes', j === V.cards[i].a); x.classList.toggle('sy-no', j === q && j !== V.cards[i].a); }); const h = main.querySelector('.sy-h'); if (h) h.textContent = q < 0 ? '올해의 선수예요' : q === V.cards[i].a ? '맞혔어요' : '아쉬워요, 정답은 ' + V.cards[i].P[V.cards[i].a].n; } const on1 = () => { if (!on || V.cards[i].k !== 'quiz') return; if (hold) { wait = setTimeout(on1, 300); return; } i++; show(); }; wait = setTimeout(on1, 1500); };
@@ -167,6 +187,8 @@ html.sy-on{overflow:hidden!important}.sy-ov{position:fixed;inset:0;z-index:10000
 .sy-turn>.sy-bg[data-mga]{background-image:var(--mga-story-net,none)}.sy-fans>.sy-bg[data-mga]{background-image:var(--mga-story-stand,none)}.sy-fans>.sy-bg{filter:brightness(.6)}
 .sy-sh{position:absolute;inset:0;background:linear-gradient(#000b,#0006 34%,#0000 58%,#000c 92%)}.sy-sh.deep{background:linear-gradient(#000b,#0000 34%,#0003 45%,#000e 82%)}
 .sy-t{position:absolute;left:32px;right:28px;font-weight:900;letter-spacing:-.045em;line-height:1.02;white-space:nowrap}.sy-s{white-space:nowrap;position:absolute;left:33px;right:30px;font-weight:600;line-height:1.38}
+/* The goal map belongs between its count and legend, unlike a chart layered on a card. */
+.sy-goalart.sy-card svg{position:static;overflow:hidden;flex:none}
 .sy-card svg{position:absolute;overflow:visible}.sy-card .dr{fill:none;stroke:#fff;stroke-width:6;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;animation:sy-draw 1.5s ease-in-out both .7s}.sy-card svg text{letter-spacing:-.02em}
 .sy-c{flex:none;display:inline-grid;place-items:center}.sy-c img{max-width:100%;max-height:100%;object-fit:contain}
 .sy-row{display:flex;align-items:center;gap:14px;margin-bottom:7px;border-radius:13px;padding:0 18px;font-weight:750;background:var(--k);color:#fff}.sy-row span:nth-child(2){flex:1;white-space:nowrap}.sy-row b{font-size:32px;font-weight:900}.sy-row.sy-no{background:none;color:var(--k);box-shadow:inset 0 0 0 2.5px var(--k)}
@@ -201,6 +223,6 @@ html.sy-on{overflow:hidden!important}.sy-ov{position:fixed;inset:0;z-index:10000
 @keyframes sy-up{from{opacity:0;transform:translateY(34px)}}@keyframes sy-pop{0%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.05)}}@keyframes sy-zoom{from{transform:scale(1)}to{transform:scale(1.08)}}@keyframes sy-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes sy-fade{from{opacity:0}}@keyframes sy-left{from{opacity:0;transform:translateX(60px)}}
 .sy-card .sy-aup{animation:sy-up .5s cubic-bezier(.2,.8,.2,1) both var(--d,.2s)}.sy-card .sy-apop{animation:sy-pop .45s ease-out both var(--d,.3s)}.sy-card .sy-azoom{animation:sy-zoom 7s linear both}.sy-card .sy-afd{animation:sy-fade .4s both var(--d,.2s)}.sy-card .sy-alf{animation:sy-left .45s cubic-bezier(.2,.8,.2,1) both var(--d,.2s)}
 .sy-card.still,.sy-card.still *{animation:none!important}`;
-    return { can, build, open, card, css, forFm: S => (kept = null, can(S)) ? build(S) : null, get on() { return on; } };
+    return { can, build, open, card, css, forFm: S => story(S, false), get on() { return on; } };
   };
 })();

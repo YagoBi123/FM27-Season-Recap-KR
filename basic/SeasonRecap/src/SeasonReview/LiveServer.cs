@@ -16,6 +16,39 @@ namespace SeasonReview
     /// </summary>
     internal static class LiveServer
     {
+        // One immutable hint for the current fixture. The web ledger is the sole authority.
+        // The HTTP worker never queries Unity, the save, or FM.
+        private sealed record ClubGoalHint(string Date, string Home, string Away, bool MineHome, int Base, long At);
+        private static volatile ClubGoalHint _clubGoal;
+
+        internal static void ClearClubGoal() => _clubGoal = null;
+
+        private static bool ReceiveClubGoal(string body)
+        {
+            if (string.IsNullOrEmpty(body) || body.Length > 2048) return false;
+            try
+            {
+                using var json = System.Text.Json.JsonDocument.Parse(body, new System.Text.Json.JsonDocumentOptions { MaxDepth = 2 });
+                var r = json.RootElement;
+                int prior = r.GetProperty("base").GetInt32();
+                if (prior == -1) { _clubGoal = null; return true; }
+                string date = r.GetProperty("date").GetString(), home = r.GetProperty("home").GetString(), away = r.GetProperty("away").GetString();
+                if (prior is < 0 or > 9999999 || string.IsNullOrWhiteSpace(date) || string.IsNullOrWhiteSpace(home) ||
+                    string.IsNullOrWhiteSpace(away) || home == away) return false;
+                _clubGoal = new ClubGoalHint(date, home, away, r.GetProperty("mineHome").GetBoolean(), prior, Environment.TickCount64);
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        internal static int ClubGoalNumber(string date, string home, string away, bool mineHome, int goals)
+        {
+            var hint = _clubGoal;
+            if (hint == null || hint.Date != date || hint.Home != home || hint.Away != away || hint.MineHome != mineHome ||
+                goals is <= 0 or > 99 || Environment.TickCount64 - hint.At >= 60000) return 0;
+            return hint.Base + goals;
+        }
+
         private static TcpListener _listener;
         private static volatile bool _running;
         private static int _port;
@@ -174,6 +207,7 @@ namespace SeasonReview
                 case "/api/infm": if (InFmCfg.ArrangeUp || ArrangeRows.Sending) ArrangeRows.ReadPoll(url); return InFmPushStore.MarkPolled();
                 case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
                 case "/api/lab/league": return LeagueJson(url, false);
+                case "/api/clubgoal": return method == "POST" && ReceiveClubGoal(body) ? "{\"ok\":true}" : "{\"ok\":false}";
                 case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";
                 case "/api/cast/ball": return BallTalk.Ask(Environment.TickCount64);   // ball-chat-v1
                 case "/api/cast": return CastStore.Status(method == "POST" && CastStore.Receive(body));   // laliga-cast-v1
@@ -362,6 +396,13 @@ namespace SeasonReview
                         }
                     }
                     if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ InFmPushStore.MarkWebHost(target); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "POST" && path == "/api/clubgoal")
+                    {
+                        if (length > 2048) { Send(stream, 413, "application/json", "{\"ok\":false}"); return; }
+                        bool ok = ReceiveClubGoal(ReadBody(stream, rest, length, 2048));
+                        Send(stream, 200, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/moment")   // momentfx-v1: one scene to play, or which save scene is worn
                     {
                         if (length > InFmMomentStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }

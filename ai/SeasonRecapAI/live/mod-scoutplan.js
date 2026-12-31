@@ -135,7 +135,7 @@
         var upN = {}, upT = 0; uw.forEach(function (s) { var n = (cache[s.k] || (cache[s.k] = scRank(d, s, purpose))).filter(function (r) { return r.up != null && r.up >= SC_UP && !scOver(d, r.pl) && !scBlocked(r.pl) && !scOld(r.pl); }).length; if (n) { upN[s.k] = n; upT += n; } });
         var g0 = (uw.filter(function (s) { return !upN[s.k]; })[0] || uw[0]).group;
         return '<div class="sc-ans0 warn">🚨 보강이 필요한 자리 ' + uw.slice(0, 4).map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" data-scslot="' + s.k + '"' + (upN[s.k] ? ' title="주전보다 나은 후보 ' + upN[s.k] + '명"' : '') + '>' + scSlotName(d, s.k) + (upN[s.k] ? ' ▲' + upN[s.k] : '') + '</button>'; }).join('') + (uw.length > 4 ? '<small>+' + (uw.length - 4) + '</small>' : '')
-          + (upT ? ' · ▲ 자리엔 주전보다 나은 후보가 있어요. 자리를 누르면 자리별 추천에서 비교해요.' : ' · 지금 후보 중엔 주전보다 확실히 나은 선수가 아직 없어요.') + '<button type="button" class="ghost sm" data-scfind="' + esc(g0) + '">🔎 찾기에서 더 모으기 →</button></div>'; }
+          + (upT ? ' · ▲ 자리엔 주전보다 나은 후보가 있어요. 자리를 누르면 자리별 추천에서 비교해요.' : ' · 지금 후보 중엔 주전보다 확실히 나은 선수가 아직 없어요.') + '<button type="button" class="ghost sm" data-scfind="' + esc(g0) + '">🔎 찾기에서 더 모으기 ›</button></div>'; }
       return '<div class="sc-ansg">' + cards.slice(0, 3).map(function (c, i) {
         return '<button type="button" class="sc-ans ' + c.lv + '" data-slpid="' + esc(c.scp || '') + '" data-scslot="' + c.k + '"><i class="n">' + (i + 1) + '</i><span class="b"><small>' + c.slot + '</small><b>' + c.h + '</b>' + (c.fit || '') + '<span class="p">' + c.p + '</span><span class="chips">' + c.chips + '</span></span>'
           + (c.fit ? '' : '<span class="sc"><b class="scg scg-' + String(c.sc).charAt(0) + '">' + c.sc + '</b><em>' + c.dl + '</em></span>') + '</button>';
@@ -182,7 +182,7 @@
     // v5.16.7: an empty shortlist is not an error: one clear guide instead of a pitch full of "후보 없음".
     function scEmptyHtml(d, slots, today) {
       const intro = !today ? '' : slots.summer ? needLine(d, slots, true) :
-        '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">다음 시즌 기준 보기 →</button>';
+        '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">다음 시즌 기준 보기 ›</button>';
       var need = urgList(slots);
       return intro + '<div class="card sc-empty"><div class="sce-ico">🔭</div><h2>아직 후보가 없어요</h2><p>영입 명단이 없어도 괜찮아요. 게임의 <b>선수 검색</b> 결과나 <b>스카우트 보고</b>만 있어도 야고비가 자리별로 줄 세워 드려요.</p>'
         + '<ol class="sce-steps"><li><b>1</b><span>FM <em>선수 검색</em>에서 포지션·나이·몸값으로 걸러 두거나, 선수를 <em>쇼트리스트에 추가</em>해요</span></li><li><b>2</b><span>야고비가 바로 읽어서 <em>자리별 추천 순위</em>를 만들어요</span></li><li><b>3</b><span>스카우트 리포트가 쌓일수록 <em>점수가 정확</em>해져요</span></li></ol>'
@@ -259,7 +259,7 @@
       var c0 = purpose === 'now' ? cache : {};
       var summer = !!slots.summer;
       var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>' + (summer ? '보강 계획과 같은 다음 시즌 기준' : '지금 시즌 기준')
-        + ' · 누르면 그 자리 추천으로 가요' + (scWorldF(d) ? ' · 🌍 좁힌 후보 기준' : '') + '</small>' + (summer ? '' : '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">다음 시즌 기준 보기 →</button>') + '</h3>';
+        + ' · 누르면 그 자리 추천으로 가요' + (scWorldF(d) ? ' · 🌍 좁힌 후보 기준' : '') + '</small>' + (summer ? '' : '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">다음 시즌 기준 보기 ›</button>') + '</h3>';
       if (summer) ans += needLine(d, slots, true);
       else {
         try { var lb = lgBase(d); if (lb && lb.F.length) ans += lgBaseHtml(d, lb); } catch (e) { }

@@ -133,7 +133,11 @@
       : curName ? '' : '<p class="tsc-hint">위에서 지금 FM에 건 전술을 고르면 그날부터 경기가 이름별로 쌓여요.</p>';
     // TOP 3 + 전·후 비교
     var Pl = P; if (!Pl && t) { try { Pl = prepOf(A, d, t); } catch (e) { Pl = null; } }
-    var recs = Pl ? recsOf(Pl, cur) : [], chg = s.chg || [];
+    // The notebook follows a manager across clubs. An untagged entry on
+    // the day of a move may belong to either club. Keep it in storage.
+    var recs = Pl ? recsOf(Pl, cur) : [], chg = (s.chg || []).filter(c => c && c.d &&
+      (c.club ? c.club === d.club : !d.clubJoined || c.d > d.clubJoined) &&
+      (!d.season || (c.season || Y.seasonOfDate?.(c.d) || d.season) === d.season));
     var rec = '<div class="tsc-recs"><h5>바꿔 볼 지침 TOP 3 <small>FM 전술 화면에서 직접 · ' + (linked ? esc(curName) : '연구실 계획 "' + esc(t ? t.name : '') + '"') + ' 기준</small></h5>'
       + (recs.length ? recs.map(function (r, i) { var done = chg.some(function (c) { return c.txt === (r.w + (r.to || r.h)); }); return '<div class="tsc-rec"><b class="no">' + (i + 1) + '</b><div><small>' + esc(r.w) + '</small><p class="chg">' + (r.from ? '<s>' + esc(r.from) + '</s> → <b>' + esc(r.to) + '</b>' : '<b>' + esc(r.h) + '</b>') + '</p>' + (r.why ? '<p class="why">' + esc(r.why) + '</p>' : '') + (r.eff ? '<span class="eff">예상: ' + esc(r.eff) + '</span>' : '') + '<span class="src">근거: ' + esc(r.src) + '</span>' + (done ? '<span class="eff">✓ 바꿈 · 전·후 비교에 넣었어요</span>' : '<button type="button" class="ghost sm" data-tscdone="' + esc(r.w + '\u0001' + (r.to || r.h)) + '">✓ FM에서 바꿨어요</button>') + '</div></div>'; }).join('')
         + '<p class="tsc-hint">한 번에 하나씩 바꾸길 권해요 → 5경기 뒤 전·후 비교가 무엇 때문에 달라졌는지 알려 줘요. 예상 효과는 테스트 경향이라 우리 팀에선 다를 수 있어요.</p>'
@@ -142,7 +146,7 @@
       var verdict = !ok ? '<em>' + b.n + '/5경기 지남</em>' : b.ppg - a.ppg >= 0.4 || (b.x != null && a.x != null && b.x - a.x >= 0.3) ? '<em class="up">✓ 좋아졌어요</em>' : a.ppg - b.ppg >= 0.4 || (b.x != null && a.x != null && a.x - b.x >= 0.3) ? '<em class="dn">✗ 나빠졌어요 · 되돌려 보기</em>' : '<em>≈ 비슷해요</em>';
       return '<p><small>' + esc(c.d.slice(5).replace('-', '.')) + '</small> ' + esc(c.w) + ' → <b>' + esc(c.to) + '</b> · 승점/경기 ' + (a.ppg == null ? '–' : r2(a.ppg)) + ' → ' + (b.ppg == null ? '–' : r2(b.ppg)) + (a.x != null && b.x != null ? ' · xG차 ' + sgn(a.x) + ' → ' + sgn(b.x) : '') + ' ' + verdict + '</p>'; }).join('') + '</div>' : '';
     book(d, R, cur);
-    return '<div class="tsc">' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + ba + '</div></div></div>';
+    return '<div class="tsc"><button type="button" class="linkbtn" style="font-size:14px;white-space:normal" data-nav="lab@decide">결정의 전과 후 보기 · 여기서는 당일부터 5경기, 거기서는 당일을 빼고 리그 최대 8경기씩 세요.</button>' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + ba + '</div></div></div>';
   }
 
   // 결산 한 줄용 요약을 DLL에 맡겨요 (바뀔 때만)
@@ -168,7 +172,7 @@
     if ((b = e.target.closest('[data-tscnew]'))) { setUse(A, d, s, b.getAttribute('data-tscnew')); return true; }
     if ((b = e.target.closest('[data-tscfill]'))) { var L = A.matchList(d), n = 0; s.games = s.games || {}; L.forEach(function (g) { if (!s.games[g.id] && s.use) { s.games[g.id] = s.use.name; n++; } }); A.save(d, s); Y.toast && Y.toast('📊', n + '경기를 ' + s.use.name + '로 채웠어요', '잘못 채웠으면 다른 이름을 골라 다시 채우면 돼요'); A.redraw(); return true; }
     if ((b = e.target.closest('[data-tsclink]'))) { if (s.use && t) { s.use.lab = t.name; A.save(d, s); A.redraw(); } return true; }
-    if ((b = e.target.closest('[data-tscdone]'))) { var p = b.getAttribute('data-tscdone').split('\u0001'); s.chg = (s.chg || []).concat([{ d: String(d.gameDate || '').slice(0, 10), w: p[0], to: p[1], txt: p[0] + p[1], name: s.use && s.use.name }]).slice(-12); A.save(d, s); A.redraw(); return true; }
+    if ((b = e.target.closest('[data-tscdone]'))) { var p = b.getAttribute('data-tscdone').split('\u0001'); s.chg = (s.chg || []).concat([{ d: String(d.gameDate || '').slice(0, 10), club: d.club, season: d.season, w: p[0], to: p[1], txt: p[0] + p[1], name: s.use && s.use.name }]).slice(-12); A.save(d, s); A.redraw(); return true; }
     return false;
   }
   function change(A, e, d, s) {

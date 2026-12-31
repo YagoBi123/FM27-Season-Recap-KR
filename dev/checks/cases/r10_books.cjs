@@ -1,0 +1,52 @@
+"use strict";
+// One deterministic room, virtual time and memory-only storage. Exercise the real chat APIs together.
+const assert=require("node:assert/strict"), vm=require("node:vm"), fs=require("node:fs"), path=require("node:path");
+const read = name => fs.readFileSync(path.join(process.argv[2],name),"utf8");
+const mem=new Map(), storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
+const squad=["솔","비","여울","별"].map((name,i)=>({name,goals:6-i,assists:4-i}));
+const data={club:"노을",season:"2028/29",squad};
+const Y={mods:{},state:{data},loadJson:(k,x)=>mem.has(k)?JSON.parse(mem.get(k)):x,
+  saveJson(k,x){storage.setItem(k, JSON.stringify(x));return true;},diag(k,e){throw e;},esc:String};
+let now=1e12;
+const box={YG:Y,location:{search:""},localStorage:storage,sessionStorage:storage,
+  document:{createElement:()=>({}),head:{appendChild(){}},addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null,body:{className:""}},
+  setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},addEventListener(){},Date:class extends Date{static now(){return now;}}};
+box.window=box;
+const ctx=vm.createContext(box);
+const run=(code,filename)=>vm.runInContext(code,ctx,{filename,timeout:3000});
+run("Math.random=()=>0.38","fixed");
+const base=read("mod-fanchat.js"), tail=base.lastIndexOf("Y.mods.fanchat = {");
+assert.ok(tail>0);
+run(base.slice(0,tail)+"window.api={room:r=>{C=r;LEAD=true;FC={fans:{}}},lvEmo,matchBooks,optBooks,pxGo};})();","fanchat");
+const room={id:'game',total:30,ctx:{},prev:{},snap:{min:12},roster:[],msgs:[],q:[]};
+const F=box.api,calls=[],styles=[];
+F.room(room);
+let paint;
+Y.loadMod=(k,ok)=>{calls.push(k);if(k==='fcemo')paint=ok;};
+const config={play:false,on:true,ov:true,live:true,emo:true};
+const set=opts=>Y.saveJson('yagobi.fanchat',Object.assign(config,opts));
+set({});
+F.matchBooks();
+assert.ok(calls.includes('fclive'));
+assert.ok(!calls.includes('fcjoin')&&!calls.includes('fcplay')&&!calls.includes('fcemo'));
+F.pxGo('kick');
+assert.ok(calls.includes('fcplus'));
+set({play:true});F.optBooks();
+assert.ok(calls.includes('fcjoin')&&calls.includes('fcplay'));
+run(read('mod-fclive.js'),'live');
+const who={nick:'서포터',per:'jjin'},message=tpl=>F.lvEmo({sit:'idleD',tpl,who});
+assert.equal(message('경기장에서 아주 긴 일반 글을 남겨요'),'');
+set({emo:false});assert.equal(message('ㅋㅋㅋ'),'');assert.equal(paint,undefined);
+set({emo:true});
+const html=message('ㅋㅋㅋ'),key=html.match(/data-e="(\w+)"/)?.[1];
+assert.ok(key);assert.equal(calls.filter(x=>x==='fcemo').length,1);
+room.msgs.push({html});
+assert.equal(message('ㅋㅋㅋ'),'');
+box.document.createElement=()=>({appendChild(s){styles.push(s);}});
+box.document.createTextNode=s=>s;
+run(read('mod-fcemo.js'),'art');
+paint();
+assert.equal(styles.length,1);assert.ok(styles[0].includes('[data-e='+key+']'));
+assert.deepEqual(run('('+read('mod-fclive.js').match(/const families = (\{.+?\});/)[1]+')','preferences'),Y.fcEmo.fam);
+assert.equal(room.prev.lv.emo,1);
+console.log('PASS first artwork, disabled books, shared events, key retained',key);

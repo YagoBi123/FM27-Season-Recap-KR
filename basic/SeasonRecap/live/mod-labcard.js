@@ -88,7 +88,7 @@
     var labx = Y.mods.labx, say = isBig || rows.length <= 3 ? (labx && labx.cardLead ? labx.cardLead(c) : '') : '';
     var v = c.venue, sw = v ? '<span class="dlc-switch" role="group" aria-label="경기 장소">' + [['home', '홈', !v.away, v.h], ['away', '원정', v.away, v.a]].map(function (x) { return '<button type="button" data-labvenue="' + x[0] + '" aria-pressed="' + !!x[2] + '"' + (x[3] ? '' : ' disabled') + '>' + x[1] + '</button>'; }).join('') + '</span>' : '';
     return '<div class="opc' + (isBig ? ' big' : '') + (pinned ? ' pin' : '') + '" data-lcard="' + esc(c.id) + '"><div class="opc-hd"><h4>' + title + '</h4>' + sw
-      + (!isBig && all.length > rows.length ? '<button type="button" class="opc-all">' + (c.id === 'mine' ? '전체' : all.length + '위까지') + ' →</button>' : '') + '</div>'
+      + (!isBig && all.length > rows.length ? '<button type="button" class="opc-all">' + (c.id === 'mine' ? '전체' : all.length + '위까지') + ' ›</button>' : '') + '</div>'
       + '<div class="opc-he"><div class="opc-tx">' + big(c.id, top.val) + '<div><div class="opc-w">' + esc(top.name) + '</div><div class="opc-s" title="' + esc(sub) + '">' + esc(sub) + '</div></div></div><div class="opc-ph' + fcls(top) + '"' + fatt(top) + '>' + fimg(top) + (top.pic && !/lc-pos/.test(top.pic) ? top.pic : crest()) + '</div></div>'
       + '<div class="opc-tb"><div class="opc-r opc-th"><span>' + (noN || c.id === 'ev-first' ? '' : '#') + '</span><span>' + who + '</span><span>' + esc(HEAD[c.id] || String(c.metric || '기록').slice(0, 7)) + '</span></div>'
       + rows.map(function (r, i) {

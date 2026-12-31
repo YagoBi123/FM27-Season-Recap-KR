@@ -486,16 +486,17 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
   var NP_ONCE = {};   // qa523c-v1: once per session too (a save that did not stick toasted on every read)
   function tick(d) {
     if (!d || !d.club) return;
+    // A second career can play the same opponent on the same date in this window.
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
     if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
-    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', tagOf(EDITIONS[editionOf(d, g)], d, g) + ' 도착', dayWord(d, g) + ' ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
+    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE[K + '|p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE[K + '|p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', tagOf(EDITIONS[editionOf(d, g)], d, g) + ' 도착', dayWord(d, g) + ' ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
     var last = (d.recent || [])[0];
-    if (last && last.date && !A['c' + last.date + '|' + last.opp] && !NP_ONCE['c' + last.date + '|' + last.opp]) {
-      var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; NP_ONCE['c' + last.date + '|' + last.opp] = 1; ch = true;   // qa523c-v1
+    if (last && last.date && !A['c' + last.date + '|' + last.opp] && !NP_ONCE[K + '|c' + last.date + '|' + last.opp]) {
+      var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; NP_ONCE[K + '|c' + last.date + '|' + last.opp] = 1; ch = true;   // qa523c-v1
       if (!first && Y.popOn('paper')) {
         var v = (Y.loadJson(voteKey(d), {}) || {})[last.date + '|' + last.opp], hit = v ? (v === last.res ? ' · 내 예상 적중 🎯' : ' · 내 예상은 빗나감') : '';
-        toastOpen('✍️', '칼럼 도착', last.opp + '전 ' + last.gf + '-' + last.ga + hit + ' · 누가 맞혔는지 확인', function () { Y.go('story'); }, { game: gid(last) });
+        toastOpen('✍️', '칼럼 도착', last.opp + '전' + hit + ' · 예측 결과를 확인해요', function () { Y.go('story'); }, { game: gid(last) });
       }
     }
     if (!A.init) { A.init = 1; ch = true; }
@@ -504,7 +505,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
   // next major 🗞 지난 호: the front page of each edition, kept once per game (from 2 days before kick-off), last 150.
   function archive(d, g) {
     var dt = daysTo(d, g); if (dt == null || dt < 0 || dt > 2 || !Y.careerKey) return;
-    var id = gid(g); if (archive.done === id || /[?&](mini|overlay)=1/.test(location.search)) return; archive.done = id;   // once per game per window, even when the save fails (a full store)
+    var id = gid(g), scope = Y.careerKey(d, 'paperarc') + '|' + id; if (archive.done === scope || /[?&](mini|overlay)=1/.test(location.search)) return; archive.done = scope;   // once per game per window, even when the save fails (a full store)
     var K = Y.careerKey(d, 'paperarc'), A = Y.loadJson(K, null) || {}; A.list = A.list || [];
     if (A.list.some(function (x) { return x.id === id; })) return;
     var P = build(d); if (!P) return; var E = EDITIONS[P.ed] || EDITIONS.regular;
