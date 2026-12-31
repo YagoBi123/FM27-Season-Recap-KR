@@ -82,11 +82,24 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
   // totals, slim rows and empty state still have their own exact contract.
   await pg.evaluate(()=>YG.mods.comphub.paint(YG.state.data));
   await pg.waitForSelector('#view-comps .ch-la');
-  const A = await pg.evaluate(() => { const t = s => [...document.querySelectorAll('#view-comps .ch-pan')].filter(p => p.getAttribute('data-chc') === s)[0]; const v = n => [...t(n).querySelectorAll('.ch-pc')].map(x => x.querySelector('small').textContent + '|' + x.querySelector('b').textContent + '|' + x.querySelector('em').textContent);
+  const A = await pg.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const t = s => [...document.querySelectorAll('#view-comps .ch-pan')].find(p => p.dataset.chc === s);
+    // mod-rooms snug-v1 can show a surname on narrow cards. The click target
+    // must keep the whole name. A shortened label also needs the full tooltip.
+    const v = n => [...t(n).querySelectorAll('.ch-pc')].map(x => {
+      const b = x.querySelector('small + b'), full = x.dataset.chpl, shown = b.textContent.trim();
+      const short = full && shown === full.split(' ').at(-1) && b.title === full;
+      if (!full || !shown || !b.getClientRects().length || (shown !== full && !short)) {
+        throw Error('대회 선수 표시·연결 불일치 ' + JSON.stringify([n, full, shown, b.title]));
+      }
+      return [x.querySelector('small').textContent, full, x.querySelector('em').textContent].join('|');
+    });
     return { lg: v('EFL 리그 원'), cup: v('EFL 컵'), tr: v('EFL 트로피'), rows: t('EFL 리그 원').querySelectorAll('.ch-tb tbody tr:not(.ch-gap)').length, me: (t('EFL 리그 원').querySelector('tr.me .ps') || {}).textContent, trp: t('EFL 트로피').querySelector('.ch-pl').textContent, cupok: !!t('EFL 컵').querySelector('.ch-ok'), sum: document.querySelector('#view-comps .ch-sum').textContent }; });
   ok('lgGoals', A.lg.indexOf('최다 득점|Sora Bluepath|5') >= 0, A.lg.join(' / '));
   ok('lgAst', A.lg.indexOf('최다 도움|Rumi Wingtest|3') >= 0, 'league assists = per-game sum');
-  ok('cupOnly', A.cup.every(x => !/Wingtest/.test(x)) && A.cup.some(x => /Naru Loanbench/.test(x)), 'cup leaders only from cup games: ' + A.cup.join(' / '));
+  ok('cupOnly', A.cup.every(x => !/Wingtest/.test(x)) && A.cup.includes('최다 득점|Naru Loanbench|4'), 'cup leaders only from cup games: ' + A.cup.join(' / '));
   ok('trAst', A.tr.indexOf('최다 도움|Hani Anchor|2') >= 0, A.tr.join(' / '));
   ok('window', A.rows >= 8 && A.rows <= 10 && A.me === '6', 'table window around us (' + A.rows + ' rows, us ' + A.me + ')');
   ok('group', /조별/.test(A.trp), 'group stage is not "통과": ' + A.trp);

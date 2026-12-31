@@ -150,8 +150,15 @@ const U = 'http://127.0.0.1:' + PORT;
     const c = O.gsLive(d, Date.now() + 9e5); const r = c && c.pages.filter(p => p.t === 'rank')[0]; return r ? r.l1.replace(/<[^>]+>/g, '') : (c ? c.pages.map(p => p.t).join(',') : 'null'); });
   ok('L8', /이대로 끝나면 2위/.test(RK), '순위 쪽: 라이브 순위표가 비고, 순위 · 내 팀 표시가 없고, 팀 이름이 달라도 문장이 나옴 (place-pc-v1): ' + RK);
   // note-board-v1: the 62 중계 노트 cards feed the board (situation first, then a random one with something to say, once a match)
-  await pg.evaluate(()=>new Promise(resolve=>YG.loadMod('pnote',resolve)));
-  await pg.waitForFunction(() => window.YG && YG.mods && YG.mods.pnote && YG.mods.pnote.board, null, { timeout: 15000 }).catch(() => { });
+  // The real board has time between turns. A tight synchronous loop would
+  // exhaust the common cards before the requested rare cards can arrive.
+  await pg.evaluate(async () => {
+    for (const id of ['pnote','pnoterare','talk3']) {
+      if (!YG.mods[id]) await new Promise((ok,bad)=>YG.loadMod(id,ok,()=>bad(Error(id))));
+      if (!YG.mods[id]) throw Error('중계 노트 모듈 누락 '+id);
+    }
+  });
+  await pg.waitForFunction(() => YG.mods.pnote.board, null, { timeout: 15000 });
   const NB = await pg.evaluate(async retired => { const O = YG.ov3, M = YG.mods.pnote; if (!M || !M.board) return { no: 1 }; const d = await (await fetch('/api/live')).json(); d.liveMatch = d.liveMatch || {}; d.liveMatch.match = Object.assign({ home: d.club || '우리', away: '상대', mineHome: true, hMen: [], aMen: [], hInc: [], aInc: [], hStats: {}, aStats: {} }, d.liveMatch.match || {}, { live: true, done: false, date: '2027-12-30', time: '50:10', hs: 0, as: 0 });
     const m=d.liveMatch.match;
     m.comp=d.division; m.hMen=(d.squad||[]).slice(0,11);m.aMen=(d.squad||[]).slice(11,22);
@@ -160,9 +167,21 @@ const U = 'http://127.0.0.1:' + PORT;
     d.recent=[1,2,3,4,5].map(i=>({res:'W',opp:'상대'+i,gf:2,ga:0,comp:d.division,league:true,date:'2027-12-'+(30-i*4)}));
     d.records={cleanSheets:5,longestWin:5,longestUnbeaten:5,home:{played:3,won:3},away:{played:2,won:2}};
     d.chart={rounds:[5,5,4,4,3,2].map(pos=>({pos}))};d.fans={mood:85};
-    O.gsLive(d,Date.now(),'infm');
-    const ids = []; let bad = 0; for (let i = 0; i < 80; i++) { const k = M.board(d, 'any'); if (!k) break; ids.push(k.id); if (!k.l1 || /^(flow|half|basic|tired|avgr|mini|pnote|with)$/.test(k.id)) bad++; }
-    if(!retired)return {n:ids.length,uniq:new Set(ids).size,bad};
+    const ids = [];
+    let bad = 0;
+    function record(k) {
+      ids.push(k.id);
+      if (!k.id || !k.l1 || /^(flow|half|basic|tired|avgr|mini|pnote|with)$/.test(k.id)) bad++;
+    }
+    // gsLive may already have drawn one of the notes on this very turn.
+    const first = O.gsLive(d,Date.now(),'infm')?.pages?.find(p=>p.t==='note')?.nk;
+    if (first) record(first);
+    for (let i=0;i<80;i++) {
+      const k=M.board(d,'any');
+      if (!k) break;
+      record(k);
+    }
+    if(!retired)return {n:ids.length,uniq:new Set(ids).size,bad,ids};
     const html = O.gsLiveHtml({ pages: [{ t: 'note', nk: { tag: '시즌', t: '클린시트', l1: '무실점 <em>4</em>경기', l2: '오늘 지키면 5경기' }, cls: ' even' }, { t: 'x', l1: 'x', cls: '' }], i: 0, tm: { us: '블랙번', th: '밀월' } });
     let r = document.getElementById('ovRoot'); if (!r) { r = document.createElement('div'); r.id = 'ovRoot'; document.body.appendChild(r); } r.innerHTML = html; const e = r.querySelector('.gs'), b = e.querySelector('.gm-note b'), i2 = e.querySelector('.gm-note i');
     return { n: ids.length, uniq: new Set(ids).size, bad, h: Math.round(e.getBoundingClientRect().height), fs: parseFloat(getComputedStyle(b).fontSize), fs2: parseFloat(getComputedStyle(i2).fontSize), hide: (window.__msgs || []).length }; },retired);
