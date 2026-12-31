@@ -809,7 +809,7 @@
      <thead><tr><th scope="col">${esc(mixed?'여러 자리':pos(first.slot?.k))}</th>${names}</tr></thead>
      <tbody>${summary}${row('score','추천도',x=>x.home?'기준 선수':score(x.r))}${shapes(row)}${attrs}${matches}${fees}${actions}</tbody>
     </table>
-   </div><small>${note}</small></section>`;
+   </div><small>${note} 전술 줄의 숫자는 우리 선수와의 역할 적합도 차이고, 12점보다 작으면 비슷하다고 봐요.</small></section>`;
  }
  function chips(r,short=false){
   const row=c.mask?.get(r.pl.key)||r.b;

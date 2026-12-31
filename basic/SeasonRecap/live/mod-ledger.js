@@ -31,6 +31,7 @@ var CSS = '.lgx-top{display:flex;flex-wrap:wrap;gap:8px clamp(16px,2.2cqw,30px);
 + 'html[data-theme="light"] .lgx-chk em.y,html[data-theme="light"] .lgx-tg.good,html[data-theme="light"] .lgx-hab .ok i{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-chk em.n,html[data-theme="light"] .lgx-tg.bad,html[data-theme="light"] .lgx-hab .no i{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .lgx-tg.miss{color:var(--uic10_9_2, #5b3fb0)}'
     // sold-tag-v1: the verdict box on a sale (잘 팔았다 · 본전 · 아쉽다 + the funny line + 근거)
     + '.lgx-vd{display:grid;gap:2px;margin:0 0 10px}.lgx-vd>b{font-size:14px;font-weight:900;color:var(--ink)}.lgx-vd p,.lgx-vd small{margin:0;font-size:13px;color:var(--muted)}.lgx-vd small{font-size:12px}.lgx-vd.good{border-color:rgba(var(--uic5_14_1r, 63, 191, 127), .45)}.lgx-vd.good>b{color:var(--uic5_14_1, #3fbf7f)}.lgx-vd.bad{border-color:rgba(var(--uic1_13_2r, 229, 96, 79), .45)}.lgx-vd.bad>b{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .lgx-vd.good>b{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-vd.bad>b{color:var(--uic1_9_2, #a3241a)}'
+    + '.lgx-prog{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lgx-prog u{display:block;height:100%;border-radius:4px;background:var(--acc)}.lgx-100{margin-top:16px}.lgx-100 .lgx-vd{margin:0 0 8px}.lgx-100 .lgx-cells{margin:0}.lgx-100 .lgx-c b small{display:inline;font-size:12px;font-weight:650;margin-left:3px}'
     // lg-lay4-v1: no box in a box. A theme can give the four cards a fill again (.lgx-page .card); --lay-line = the hairline colour.
     + '.lgx-page{--lgh:var(--lay-line,var(--line))}html[data-uiskin="pixel-town"] .lgx-page{--lay-pad:12px}body.v6 #main .lgx-page .card{margin:0;padding:var(--lay-pad,0);border:0;border-radius:0;background:none;box-shadow:none}body.v6 #main .lgx-page .lgx-strip{padding:max(4px,var(--lay-pad,0px)) max(2px,var(--lay-pad,0px)) 12px;margin-bottom:14px;border-bottom:1px solid var(--lgh)}.lgx-rc{gap:20px;border-left:1px solid var(--lgh);padding-left:28px}.lgx-c,.lgx-box{border:0;border-radius:0;background:none;padding-inline:0}.lgx-cells{border-bottom:1px solid var(--lgh)}.lgx-cols{gap:28px}.lgx-bdg span{border:0;background:none;padding-left:0;margin-right:10px}.lgx-row{border-radius:0;border-width:0 0 0 3px}.lgx-page:not(.sc-on)>.d10-score:not(.b2-due){display:none}'
     + '.lgx-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding:12px 2px;border-bottom:1px solid var(--lgh);font-size:15px;color:var(--muted)}.lgx-sum b{margin-left:6px;font-size:26px;font-weight:850;color:var(--ink)}.lgx-sum em{font-style:normal;font-size:21px;font-weight:850}.lgx-sum small{margin-left:auto;font-size:13px}.lgx-st em.up{color:var(--ok,var(--uic5_14_1,#3fbf7f))}.lgx-st em.dn{color:var(--bad,var(--uic1_13_2,#e5604f))}'
@@ -69,7 +70,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
       var b = x.b, n = b.now || {}, k = cn(b.n), l = dk[k] || null; seen[k] = 1;
       if (l && ((b.id != null && l.pid != null && String(l.pid) !== String(b.id)) || (b.date && l.date && String(b.date).slice(0, 10) !== String(l.date).slice(0, 10)))) l = null;
       out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : (l && +l.amount > 0 ? +l.amount : FEE(d, b.fee)), date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
-        gr: x.j.gr, pts: x.j.pts, badges: x.j.badges || [], share: x.j.share, ratio: x.j.r, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, tp: n.tp || 0, v1: n.v1, v2: n.v2 }, cp: b.cp || {}, snap: l && l.snap, seas: l && l.seas || {} });
+        gr: x.j.gr, pts: x.j.pts, badges: x.j.badges || [], share: x.j.share, ratio: x.j.r, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, tp: n.tp || 0, v1: n.v1, v2: n.v2 }, cp: b.cp || {}, d100: b.d100 || null, snap: l && l.snap, seas: l && l.seas || {} });
     });
     Object.keys(dk).forEach(function (k) {
       if (seen[k]) return; var l = dk[k], v = H.dkVerdict(l), g = DKG[v.key] || 'W', last = l.seas[Object.keys(l.seas).pop()] || {};
@@ -240,6 +241,20 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   // 📸 포스터 (mod-poster.js, loaded only when pressed)
   function shot(r) { return r.t === 'in' || r.t === 'out' || r.t === 'loan' ? '<button type="button" class="lgx-shot" data-lgxshot="' + esc(r.k) + '" title="SNS용 포스터 이미지">📸</button>' : ''; }
   function winList(d, R) { var s = d.season; return R.filter(function (r) { return r.t === 'in' && r.sea === s; }); }
+  // first100-v1: the report card of his first 100 days. app.js keeps the figures of that day (byTick); a signing from before that shows nothing.
+  function first100(d, r) {
+    if (r.loan && !r.here && !r.d100) return '';
+    var f = r.d100, day = Y.lfDays(r.date, d.gameDate), box = function (sub, body) { return '<div class="lgx-box lgx-100"><h5>🗓️ 첫 100일<small>' + sub + '</small></h5>' + body + '</div>'; };
+    if (!f) {
+      if (r.sea !== d.season || !r.here || day == null || day < 0 || day >= 100) return '';
+      var due = new Date(Date.parse(String(r.date).slice(0, 10)) + 864e7).toISOString().slice(0, 10);
+      return box(day + '일째', '<i class="lgx-prog" role="img" aria-label="100일 중 ' + day + '일"><u style="width:' + day + '%"></u></i><p class="lgx-note">' + esc(H.ymd(due)) + '에 그때까지의 성적표를 남겨 드려요.</p>');
+    }
+    var share = f.m >= 5 ? Math.min(1, f.a / f.m) : null, few = share != null ? share < 0.25 : f.a < 5;
+    var v = few ? ['기회가 적었어요', '아직 판단하기 일러요. 출전 시간을 더 준 뒤에 보세요.', ''] : f.r >= 7 && (share == null || share >= 0.5) ? ['빠르게 자리 잡았어요', '꾸준히 뛰면서 평점도 좋았어요.', 'good'] : f.r && f.r < 6.6 ? ['적응이 더 필요해요', '뛴 경기에 비해 평점이 낮았어요.', 'bad'] : ['무난하게 시작했어요', '크게 튀지 않고 제 몫을 했어요.', ''];
+    return box(H.ymd(f.d) + ' · ' + f.day + '일째 기록', '<div class="lgx-vd ' + v[2] + '"><b>' + v[0] + '</b><p>' + v[1] + '</p></div>'
+      + cells([['출전', f.a + '경기' + (share != null ? ' / ' + f.m : '')], ['골 · 도움', f.g + ' · ' + f.x], ['평점', f.r ? num(f.r, 2) + (f.rk ? ' <small>팀 ' + f.rk + '위</small>' : '') : '–']]));
+  }
   function detailIn(d, r, R) {
     var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n, d), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
     var big = r.amt >= 1e7 || s && s.bud >= 30, h = '';
@@ -252,6 +267,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
       + (att ? chk('🥅 공격 포인트 경기당 0.4+', wait ? null : per >= 0.4, ga + '개 · ' + num(per, 2)) : chk('📊 평점 6.90+', wait || !n.r ? null : n.r >= 6.9, n.r ? num(n.r, 2) : '–'))
       + (r.amt > 0 ? chk('💷 재판매 가치 ≥ 이적료', v == null ? null : v >= r.amt, v != null ? M(d, v) : '가치 정보 없음') : chk('🎁 공짜로 와서 5경기+', wait ? null : n.a >= 5, n.a + '경기'))
       + '</div>';
+    left += first100(d, r);
     if (s && s.alt && s.alt.length) {
       var all = {}; try { (H.scModel(d).all || []).forEach(function (x) { all[x.key] = x; }); } catch (e) { }
       left += '<div class="lgx-box"><h5>🔁 그때 다른 후보<small>안 산 후보는 1년 자동 팔로우 (최대 10명)</small></h5>' + s.alt.map(function (a) { var x = all[a.k], nr = x ? x.rating : null, ng = x ? x.raw.goals || 0 : null, better = nr && n.r && nr > n.r + 0.15;
