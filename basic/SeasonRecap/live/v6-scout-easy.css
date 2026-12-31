@@ -180,3 +180,10 @@ html[data-theme="light"] #view-scout .ez .toast{color:var(--ink)}/* nsx-light-v1
 html[data-theme="light"] #view-scout .ez :is(.ez-today,.ez-under) .ez-top1{color:color-mix(in srgb,var(--pc) 45%,#111)}
 
 html[data-theme="light"] #view-scout .ez .ez-today button:not(:disabled):not(.ez-pin):not(.ez-primary):hover{color:var(--ink);background-color:#dcdcd4}
+
+#view-scout .yev .ye-tabs button[aria-pressed=true]{color:var(--on-acc)!important;background-color:var(--acc)!important}
+html[data-theme=light] #view-scout .ra-chip.m>i,html[data-theme=light] #view-scout .ra-narrow>b{color:#764306}
+#view-scout .ra-sc-h>em,#view-scout .ra-sc-leg .z{color:var(--ink);opacity:1}
+
+/* 팔로우 후보의 4번째 자식은 사진 칸(24px) 대신 이름 아래에 둔다. */
+#view-scout .fw-cand > .slp-fit:not(.slp-missing){grid-area:2/2/3/-1;justify-self:start;min-width:0;margin-inline:0}

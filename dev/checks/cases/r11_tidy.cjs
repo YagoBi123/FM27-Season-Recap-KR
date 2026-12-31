@@ -1,5 +1,5 @@
 'use strict';
-// node dev/checks/cases/r11_tidy.cjs <edition/live> [all|rooms|pop|live|other|header|sheets|side|overlay|windows] [end,start] [light,dark] [1920,900,1280,2200] [keys] [capture|sheet]
+// node dev/checks/cases/r11_tidy.cjs <edition/live> [all|rooms|pop|live|other|header|sheets|side|overlay|windows|skins] [end,start] [light,dark] [1920,900,1280,2200] [keys] [capture|sheet]
 // YG_RUN receives pages.tsv, issues.tsv, exceptions.tsv, failures.tsv and optional PNGs.
 // An exact page or a parent key (now,lab,report,shop,pop/settings,live) can be replayed.
 // YG_TIDY_SHOTS = JSON array of {key,selector,name,skin?,phase?,width?}. No outside URLs.
@@ -13,8 +13,11 @@ const csv=(x,a)=>x&&x!=='all'&&x!=='-'?x.split(','):a;
 const themes={light:'claude-white',dark:'claude-classic'};
 const skins=csv(skinList,Object.keys(themes)).map(k=>themes[k]||k);
 const rest=fs.readdirSync(live).filter(f=>/^v6-uiskin-.*\.css$/.test(f)).map(f=>f.slice(10,-4)).filter(k=>!Object.values(themes).includes(k)).sort();
-const widths=csv(widthList,mode==='header'?[372,480,599]:[1920,900,1280,2200]).map(Number);
-const phases=csv(phaseList,mode==='header'||mode==='sheets'?['end']:['end','start']);
+// skin-coverage-v12. Run complete rooms, popups and the match view, never concurrently.
+// e.g. skins end all 1280,1920   or   skins end pixel-town@light,gpt-scarf 1280
+const sweep=mode==='skins';
+const widths=csv(widthList,sweep?[1280,1920]:mode==='header'?[372,480,599]:[1920,900,1280,2200]).map(Number);
+const phases=csv(phaseList,sweep||mode==='header'||mode==='sheets'?['end']:['end','start']);
 const shotPlan=process.env.YG_TIDY_SHOTS?JSON.parse(process.env.YG_TIDY_SHOTS):[];
 const targets=csv(keyList,shotPlan.map(t=>t.key)), want=k=>!targets.length||targets.some(t=>k===t||k.startsWith(t+'/')||t.startsWith(k+'/'));
 const before=process.env.YG_TIDY_PATCH?versions(live,process.env.YG_TIDY_PATCH):new Map();
@@ -65,6 +68,25 @@ log('nav',['폭','테마','시점','방 수','높이','넘침','눌린 단추'],
 log('close',[...base,'닫기 방식','가림 없음','정리 전 닫힘','단추'],true);
 log('stages',['단계','폭','테마','시점','검사','오류','초','끝까지','선택 검사'],true);
 let failures=0,total=0,skips=0;
+if(sweep){
+ log('palette',[...base,'상자','실제 바탕','글자','테마 바탕','테마 글자','카드 색','배경 추정','본문'],true);
+ log('themes',['테마','모드','폭','단계','시점','실제 모드'],true);
+}
+function skinJobs(){
+ if(!sweep)return skins.map(s=>[s,'']);
+ const declared=/var UISK_OWN\s*=\s*\{([^}]+)\}/.exec(source('app.js'));
+ assert(declared,'themeNow fixed palettes');
+ const fixed=Object.fromEntries(Array.from(declared[1].matchAll(/'([^']+)'\s*:\s*'(light|dark)'/g),m=>[m[1],m[2]]));
+ const names=csv(skinList,rest), jobs=[];
+ for(const spec of names){
+  const [key,forced]=spec.split('@'),skin=themes[key]||key;
+  assert(/^[a-z][a-z0-9-]+$/.test(skin)&&fs.existsSync(path.join(live,'v6-uiskin-'+skin+'.css')),skin);
+  const modes=fixed[skin]?[fixed[skin]]:key in themes?[key]:['light','dark'];
+  if(forced)assert(modes.includes(forced),spec);
+  for(const palette of forced?[forced]:modes)jobs.push([skin,palette,!fixed[skin]]);
+ }
+ return jobs;
+}
 function problem(row,kind,e){
  const why=String(e?.message||e).split('\n')[0].slice(0,220);
  log('failures',[...row,kind,why]);
@@ -88,6 +110,17 @@ function squad(phase){
   const fields='Acceleration AerialReach Aggression Agility Anticipation Balance Bravery CommandOfArea Communication Composure Concentration Crossing Decisions Dribbling Finishing FirstTouch Flair Handling Heading JumpingReach Kicking LongShots Marking Movement OneOnOnes Pace Passing Positioning Reflexes RushingOut Stamina Strength Tackling Teamwork Technique Throwing Vision WorkRate'.split(' ');
   const metrics=i=>Object.fromEntries(fields.map((k,j)=>[k,9+(i*3+j*5)%9]));
   long.squad.forEach((p,i)=>{p.attrs=metrics(i);});
+  // Scouting needs data for all three lists. A long name is intentional.
+  if(sweep){
+   const targets=long.squad.slice(0,15).map((p,i)=>({
+    id:9100+i,name:i===4?'민 산들바람다리마을동산저편푸른잔디':('가상 영입후보 '+(i+1)),pos:p.pos,
+    club:i%4?long.table[1+i%6].team:'',clubId:i%4?1000+i%6:0,age:19+i,keeper:p.keeper,
+    minutes:800+i*40,rating:6.5+i%9/10,goals:i%6,assists:i%3,attrs:metrics(i+2),
+    valueMin:i%4?'£310,000':null,valueMax:i%4?'£600,000':null,wage:2400+i*120,
+    contract:i%4?'2028-06-30':null,division:i%4?comp:''
+   }));
+   long.scouting=targets.slice(0,6);long.scouted=targets.slice(6);
+  }
   long.youth={intakeDays:24,players:long.squad.slice(0,12).map((p,i)=>({
     ...p,id:800+i,name:'유스 '+p.name,age:16+i%4,ovr:62+i,score:68+i,first:60+i,grade:'B',team:'U18',attrs:metrics(i),all:metrics(i),
     group:['GK','FB','CB','CB','FB','DM','AM','CM','ST','AM','ST','GK'][i],
@@ -181,6 +214,8 @@ async function tab({selector,attr,id}){
 // Geometry and computed colors are review leads. Spatial proximity cannot tell
 // us whether the content itself is related or important.
 function audit(input){
+ const collect=typeof input==='object'&&input?.palette;
+ if(collect)input=input.selector;
  const root=input==='[data-r5pop]'?window.__r5root:document.querySelector(input);
  if(!root||!root.getClientRects().length)throw Error('영역을 열지 못했어요. '+input);
  const entries=new Map(),styles=new Map(),rects=new Map(),bg=new Map(),bins=new Map(),seen=new Map();
@@ -326,8 +361,14 @@ function audit(input){
   }
   if(size>65&&Math.max(...rr.map(r=>r.width))>fs*56)note('긴 한 줄',e,rnd(Math.max(...rr.map(r=>r.width))/fs)+'em',t);
  }
+ const surfaces=new Map();
+ // Keep one sample per visible surface. Repeated identical colors between themes
+ // are leads, not automatic failures. A chart key and a dialog serve different roles.
+ const shell=style(document.documentElement);
+ const token=k=>shell.getPropertyValue(k).trim();
+ const interests='[data-fc],.dc,.dc-sheet,.dc-lineup,.dc-stat,.dc-band,.oq,.oq-main,.oq-copy,.oq-list,.fe-ask,.fe-ask-copy,.sm-card,.sm-name,.fp-a,.fpt-box,.fc-set,.fp-card,.fcy,.fc-m,.sy-page,.sl-card,.sd-report,.sd-top,.sd-list>li,.sd-short li,.aq-review,.aq-box,.aq-day,.aq-lead>div>strong,.aq-memory,.oq-graph,.fe-ask-page,.sm-compare,.sm-compare th,.sm-compare td,.sm-measure,.lab-box,.cr8,#reel11 button,#reel11 [role=status],#reel11 [data-reel-line]>div';
  const boxes='.card,.panel,.tile,.box,.kpi,article,section,dialog,aside,[role=dialog],[class*="-box"],[class*="-card"],[class*="-tile"],[class*="-sheet"]';
- for(const e of [root,...root.querySelectorAll(boxes+',table,[class*="scroll"],[class*="tabs"],[role=tablist],input[placeholder]')]){
+ for(const e of [root,...root.querySelectorAll(boxes+(collect?','+interests:'')+',table,[class*="scroll"],[class*="tabs"],[role=tablist],input[placeholder]')]){
    if(!e.offsetWidth||!e.offsetHeight||style(e).visibility!=='visible'||layer(e).opacity<.05)continue;
    const b=box(e),s=style(e);
    if(e.scrollWidth>e.clientWidth+3&&/auto|scroll/.test(s.overflowX)){
@@ -338,6 +379,13 @@ function audit(input){
     const ctx=document.createElement('canvas').getContext('2d');ctx.font=s.font;
     const diff=ctx.measureText(e.placeholder).width+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)-e.clientWidth;
     if(diff>2)note('입력 안내 잘림',e,rnd(diff)+'px',e.placeholder);
+   }
+   if(collect&&b.width>=72&&b.height>=28&&(e===root||e.matches(boxes+','+interests))){
+    const name=describe(e),lay=layer(e);
+    if(!surfaces.has(name)){
+      const sample=norm(e.textContent).slice(0,36);
+      if(sample)surfaces.set(name,[name,lay.b.map(rnd).join(','),s.color,token('--bg'),token('--ink'),token('--card'),Number(lay.estimate),sample]);
+    }
    }
    if(b.width<72||b.height<30||!e.matches(boxes))continue;
    const text=norm(e.innerText),media=e.querySelector('canvas,picture,svg,video,img,input,textarea,button,select,iframe,progress,[role=img]');
@@ -358,10 +406,14 @@ function audit(input){
  if(top&&box(top).top-box(root).top>innerHeight)note('첫 제목·동작 위치',top,rnd(box(top).top-box(root).top)+'px',top.innerText);
  const doc=document.documentElement;
  if(doc.scrollWidth>innerWidth+3)note('문서 가로 넘침',root,(doc.scrollWidth-innerWidth)+'px','');
- return {rows:[...entries.values()],count,preview:norm(root.innerText).slice(0,40)};
+ return {surfaces:[...surfaces.values()],rows:[...entries.values()],count,preview:norm(root.innerText).slice(0,40)};
 }
 
 function report(row,selector,r){
+ if(sweep&&r.surfaces?.length){
+  const lines=r.surfaces.map(t=>[...row,...t].map(v=>String(v??'').replace(/[\t\r\n]+/g,' ')).join('\t'));
+  fs.appendFileSync(path.join(out,'palette.tsv'),lines.join('\n')+'\n');
+ }
  let n=0,x=0;
  const chunks=[[],[]];
  for(const [k,s,why,t,c,skip] of r.rows){
@@ -430,9 +482,9 @@ async function seedMap(){
     {id,home,club:d.club,opp:g.opp,date:g.date,season:d.season,form:d.formation,hs,as,hShots:hs+1,aShots:as+1}))
     throw Error('가상 경기 지도를 저장하지 못함');
 }
-async function walk(env,d,phase,skin,width,area){
+async function walk(env,d,phase,skin,width,area,palette,dual){
  const {context,url,ctl}=env;
- const theme=shortSkin(skin), liveGame=area==='live';
+ const theme=dual?skin+'@'+palette:shortSkin(skin), liveGame=area==='live';
  const tag=[theme,phase,width,area].join('-'),t0=Date.now(),n0=total,f0=failures;
  const frames=[];let index=0,complete=false;
  const wantSheet=area==='rooms'&&phase==='end'&&width===1920&&(mode==='sheets'||save==='sheet');
@@ -485,7 +537,7 @@ async function walk(env,d,phase,skin,width,area){
  async function inspect(row,selector){
    current=row;
    try{
-    const data=await p.evaluate(audit,selector);report(row,selector,data);
+    const data=await p.evaluate(audit,sweep?{palette:true,selector}:selector);report(row,selector,data);
     await capture(row,selector);
    }catch(e){
     // 구단 본부는 기본 비활성이라 방 동기화가 예시 창을 닫을 수 있다. 이탈을 기록하고 같은 탭만 한 번 더 본다.
@@ -495,7 +547,7 @@ async function walk(env,d,phase,skin,width,area){
      assert.equal((await p.evaluate(api.openCase,'club13')).status,'shown');
      const tab=row[5].split('/')[2];
      if(tab)await hubTab(tab.replace('=',':'));
-     report(row,selector,await p.evaluate(audit,selector));
+     report(row,selector,await p.evaluate(audit,sweep?{palette:true,selector}:selector));
      await capture(row,selector);
     }catch(retry){problem(row,'화면',retry);}
    }
@@ -696,7 +748,207 @@ async function walk(env,d,phase,skin,width,area){
    if(!info.ok||await p.evaluate(()=>!!(YG.state.rvTimeline||YG.state.daDetail)))problem(child,'결산 복귀',r.ch);
   }
  }
+ // Keep every old entry point after migrating the room to the map. The dynamic
+ // search menu and closed scan panel are not visible data-sctab buttons.
+ async function subsection(row,key,title,run){
+  const route=row[5]+'/'+key;
+  if(!want(route))return;
+  const id=identify(route,row[0],title);current=id;
+  try{await run(id);}catch(e){problem(id,title,e);}finally{current=row;}
+ }
+ async function unfold(id,host,sel){
+  const box=p.locator(sel).first(),toggle=box.locator(':scope > summary');
+  await toggle.waitFor({timeout:2300});
+  const old=await box.evaluate(e=>e.open);
+  try{
+   if(!old)await toggle.evaluate(e=>e.click());
+   assert(await box.evaluate(e=>e.open),sel);
+   await inspect(id,host);
+  }finally{
+   if(!old&&await box.evaluate(e=>e.open))await toggle.evaluate(e=>e.click());
+   assert.equal(await box.evaluate(e=>e.open),old,sel+' 복원');
+  }
+ }
+ async function extraRoom(row,r){
+  if(r.k==='now')await subsection(row,'ask','오늘 · 지난 질문의 답과 근거',async id=>{
+   if(await p.evaluate(()=>document.body.dataset.pt==='map')){
+    await p.locator('#ptHud [data-pt=tools]').first().evaluate(x=>x.click());
+    await p.waitForFunction(()=>document.body.dataset.pt!=='map');
+   }
+   await p.evaluate(()=>{(YG.state.dirty||={}).now=true;YG.navGo('now');});
+   const home='#view-now .oq[data-oq=a]';
+   // now-question-diagnose-v12. Preserve the timeout and failure. Read
+   // existing records only. Do not call card(), which can advance the log.
+   try{
+    await p.locator(home+' .oq-graph').first().waitFor({timeout:3500});
+   }catch(error){
+    const info=await p.evaluate(()=>{
+     const d=YG.state.data,a=YG.mods.oneq?.history(d).at(-1),host=document.querySelector('#view-now');
+     return {
+      skin:document.documentElement.dataset.uiskin,own:YG.ownUi?.()===true,
+      state:YG.state.view,rendered:!!host?.querySelector('.cph'),
+      cards:host?.querySelectorAll('.oq').length,graphs:host?.querySelectorAll('.oq-graph').length,
+      latest:a?.date===d.recent[0]?.date,shown:a?.shown===d.gameDate,
+      answer:a?.kind+'/' + a?.st,prior:a?.ev?.length||0,
+      ready:['recq','oneq','tale'].every(k=>!!YG.mods[k])
+     };
+    });
+    const clip=JSON.stringify(info);
+    const omits=info.skin==='claude-epl'&&info.state==='now'&&info.own&&info.rendered&&info.cards===0&&
+     info.latest&&info.shown&&info.answer==='late/safe'&&info.prior===6&&info.ready&&
+     source('app.js').includes("['claude-white','claude-note','claude-epl'].includes(uiSkinWant()) ? html : html + ask")&&
+     !/\bask\b/.test(source('mod-claude-epl.js'));
+    const reason=omits?'EPL 홈에서 지난 답 누락. app.js ownHome은 이미 포함된 것으로 처리하나 mod-claude-epl.js는 K.ask 미사용':
+     info.cards===0?'오늘 질문 본문 없음':'오늘 질문 그래프가 보이지 않음';
+    log('issues',[...id,'질문 카드 미표시',home,reason,clip,1]);
+    throw Error(reason+' · '+info.answer+' · 이전 '+info.prior+'경기 · .oq '+info.cards+'개 · 그래프 '+info.graphs+'개 · '+String(error.message).split('\n')[0]);
+   }
+   assert.equal(await p.locator('#view-now .oq').count(),1,'오늘 질문 카드가 한 번만 표시되어야 함');
+   const fact=await p.evaluate(()=>{
+    const d=YG.state.data,a=YG.mods.oneq.history(d).at(-1);
+    return a?.kind==='late'&&a.st==='safe'&&a.date===d.recent[0].date&&a.ev.length===6;
+   });
+   assert(fact,'오늘 질문 근거와 최근 경기 불일치');
+   await unfold(id,home,home+' details[data-oqopen]');
+  });
+  if(r.ch==='ask')await subsection(row,'day','올해의 질문들 · 날짜 상세',async id=>{
+   const root='#view-review .aq-review',days=p.locator(root+' [data-ask-day]');
+   await p.locator(root+' .aq-lead').waitFor({timeout:2500});
+   assert(await days.count()>=5,'질문 5개 미만');
+   const b=days.last(),h=p.locator(root+' .aq-day h3');
+   try{
+    await b.evaluate(e=>e.click());await h.waitFor({timeout:1300});
+    await inspect(id,root);
+   }finally{
+    if(await b.getAttribute('aria-pressed')==='true')await b.evaluate(e=>e.click());
+    await h.waitFor({state:'hidden',timeout:1200});
+   }
+  });
+  if(r.ch==='careerrecap')await subsection(row,'all','감독 커리어 · 감독 인생 전체',async id=>{
+   const base='#view-review [data-cr-mode',all=p.locator(base+'=all]');
+   await all.waitFor({timeout:2500});
+   const old=await all.getAttribute('aria-pressed')==='true';
+   try{
+    if(!old)await all.evaluate(e=>e.click());
+    await p.locator(base+'=all][aria-pressed=true]').waitFor({timeout:2000});
+    await inspect(id,'#view-review');
+   }finally{
+    if(!old){
+     await p.locator(base+'=club]').evaluate(e=>e.click());
+     await p.locator(base+'=club][aria-pressed=true]').waitFor({timeout:2000});
+    }
+   }
+  });
+  if(r.ch==='decide')await subsection(row,'detail','결산에서 결정의 전과 후 열기',async id=>{
+   const b=p.locator('#view-review .sd-report .sd-list [data-sd-open^="tactic|"]').first();
+   await b.waitFor({timeout:2600});
+   const selected=await b.getAttribute('data-sd-open');
+   try{
+    await b.evaluate(e=>e.click());
+    const root='#view-lab .dc';
+    await p.locator(root+' .dc-detail:not(.dc-wait) .dc-stat').first().waitFor({timeout:3500});
+    assert.equal(await p.locator(root+' [data-dc-select=id]').inputValue(),selected);
+    await unfold(id,root,root+' details.dc-notes');
+   }finally{
+    const info=await p.evaluate(enter,r);
+    assert(info.ok,'결정에서 결산 복귀');
+    await b.waitFor({timeout:2400});
+   }
+  });
+ }
+ async function scoutLinks(row,selector){
+  const views={today:'.sm[data-sm-list=rec]',timing:'.sm[data-sm-list=free]',board:'.sm[data-sm-list=mine]',
+    rank:'.sm[data-sm-list=rec]',pool:'[data-ez-room=pool]',cmp:'.sm-cmp',evidence:'.yev'};
+  for(const key of ['kw','sim','rec','world','follow','blind'])views[key]='[data-ez-room='+key+']';
+  for(const [key,check] of Object.entries(views)){
+   const route=row[5]+'/sctab='+key;if(!want(route))continue;
+   const id=identify(route,row[0],row[1]+' · '+key);current=id;
+   try{
+    await p.evaluate(k=>YG.navGo('scout@'+k),key);
+    await p.waitForFunction(k=>YG.state.view==='scout'&&YG.state.scTab===k,key);
+    await p.locator('#view-scout '+check).first().waitFor();
+    if(phase==='end'&&['today','timing','board','rank'].includes(key))await p.locator('#view-scout [data-sm-row]').first().waitFor();
+    await inspect(id,selector);
+    if(phase==='end'&&key==='today'){
+     // Expand the two read-only panels. Never trigger a refresh or a scan.
+     for(const [name,label] of [['tools','전술과 후보 설정'],['scan','전체 선수 훑기 안내']])
+      await subsection(id,name,label,child=>unfold(child,selector,'#view-scout details.sm-'+name));
+     await subsection(id,'stat','선수 파일 · 기록 비교 팝업',async child=>{
+      const stat=p.locator('#view-scout .sm-file button[data-smstat]').first();
+      await stat.waitFor({timeout:1800});
+      const k=await stat.getAttribute('data-smstat'),panel='.lab-ov';
+      try{
+       await stat.click({timeout:2100});
+       await p.locator(panel+' [data-lcard="sc-'+k+'"] [data-smplayer]').first().waitFor({timeout:2500});
+       await inspect(child,panel);
+      }finally{
+       const modal=p.locator(panel).last();
+       if(await modal.isVisible()){
+        const x=modal.locator('.tw-x').first(),hit=await x.evaluate(e=>{
+         const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+        });
+        if(!hit)log('issues',[...child,'닫기 가림','.lab-ov .tw-x','단추 가운데 가림','닫기',1]);
+        await x.evaluate(e=>e.click());
+        const closed=await modal.waitFor({state:'hidden',timeout:900}).then(()=>true,()=>false);
+        log('close',[...child,'닫기',hit,closed,'선수 파일 · 기록 비교']);
+        if(!closed)await p.keyboard.press('Escape');
+        assert(closed,'선수 파일 기록 팝업이 닫히지 않음');
+       }
+      }
+     });
+    }
+    if(phase==='end'&&key==='cmp')await subsection(id,'filled','스카우팅 · 비교표',async child=>{
+     const pool='#view-scout .sm-table ',tray='#view-scout .sm-cmp';
+     const old=await p.locator(tray+' [data-sm-compare]').evaluateAll(a=>a.map(e=>e.dataset.smCompare));
+     try{
+      const keys=await p.locator(pool+' [data-sm-compare]').evaluateAll(a=>a.map(e=>e.dataset.smCompare));
+      for(const k of keys.filter(k=>!old.includes(k)).slice(0,3-old.length)){
+       await p.locator(pool+'[data-sm-compare="'+k+'"]').first().evaluate(e=>e.click());
+      }
+      const candidates=p.locator(tray+' .sm-compare .sm-candidate');
+      assert(await candidates.count()>=2,'비교할 후보 두 명 미만');
+      await p.locator(tray+' [data-sm-field=price]').waitFor();
+      await inspect(child,tray);
+      if(want(child[5]+'/hidden')){
+       const hide=p.locator(tray+' [data-sm-hide]');
+       await hide.evaluate(e=>e.click());
+       assert.equal(await hide.getAttribute('aria-pressed'),'true');
+       await inspect(identify(child[5]+'/hidden',row[0],'스카우팅 · 비교표 이름 가림'),tray);
+      }
+     }finally{
+      const off=p.locator(tray+' [data-sm-hide][aria-pressed=true]');
+      if(await off.count())await off.evaluate(e=>e.click());
+      const saved=await p.locator(tray+' [data-sm-compare]').evaluateAll(a=>a.map(e=>e.dataset.smCompare));
+      for(const k of saved.filter(k=>!old.includes(k)))
+       await p.locator(tray+' [data-sm-compare="'+k+'"]').evaluate(e=>e.click());
+      const x=p.locator(tray+' [data-sm-showcmp]');
+      if(await x.count())await x.evaluate(e=>e.click());
+      await p.locator(tray).waitFor({state:'hidden',timeout:1300});
+     }
+    });
+    if(key==='today'&&want(route+'/pitch')){
+     const pitch=p.locator('#view-scout [data-sm-view=pitch]');
+     if(await pitch.count()){
+      await pitch.click();await p.locator('#view-scout .sm-pitch [data-sm-place]').first().waitFor();
+      await inspect(identify(route+'/pitch',row[0],'스카우팅 · 전술판'),selector);
+      await p.locator('#view-scout [data-sm-view=map]').click();await p.locator('#view-scout .sm-map').waitFor();
+     }
+    }
+    if(phase==='end'&&key==='board'&&want(route+'/legacy')){
+     const legacy=p.locator('#view-scout .sm-legacy');
+     if(!await legacy.isVisible())await p.locator('#view-scout [data-sm-board]').click();
+     await legacy.waitFor();
+     for(const [kind,view] of [['list','.sc-bdt'],['lane','.scl-lane'],['stage','.sc-board']]){
+      await legacy.locator('[data-sclview="'+kind+'"]').first().click();
+      await legacy.locator(view).first().waitFor();
+      await inspect(identify(route+'/legacy/'+kind,row[0],'내 명단 · '+kind),'#view-scout .sm-legacy');
+     }
+    }
+   }catch(e){problem(id,'스카우팅',e);}
+  }
+ }
  async function switches(row,selector,group,retry){
+  if(sweep&&group==='scout'&&await p.locator('#view-scout .sm[data-sm-list]').isVisible())return scoutLinks(row,selector);
   const attrs=groups[group];if(!attrs)return;
   for(const attr of attrs.split(' ')){
    if(attr==='sctab')await p.waitForFunction(()=>document.querySelectorAll('#view-scout [data-sctab]').length>=13,null,{timeout:2600}).catch(()=>{});
@@ -775,6 +1027,7 @@ async function walk(env,d,phase,skin,width,area){
  try{
   ctl(liveGame?playing(d):idle(d));
   await F.setup(p,skin);await p.addInitScript(setPage,area);
+  if(palette)await p.addInitScript(t=>localStorage.setItem('yagobi.theme',t),palette);
   for(const [name,{before:body}] of before){
    if(!name.endsWith('.js')&&!name.endsWith('.css'))continue;
    await p.route(u=>u.origin===url&&u.pathname==='/'+name,r=>r.fulfill({contentType:name.endsWith('.css')?'text/css':'application/javascript',body}));
@@ -813,6 +1066,30 @@ async function walk(env,d,phase,skin,width,area){
   await p.goto(url+'/');await F.ready(p,skin);
   if(phase==='end'&&!liveGame&&area!=='header'){
     await p.evaluate(seed);
+    if(sweep)await p.evaluate(()=>{
+     // skin-extra-v12. A dated manual note, well inside this season, suffices
+     // even if all recorded starting XI roles produce the same formation.
+     const d=YG.state.data,k=t=>YG.careerKey(d,t),get=t=>YG.loadJson(k(t),{}),put=(t,v)=>YG.saveJson(k(t),v);
+     const mark=get('tactic'),date=d.matches[12].date;
+     put('tactic',{...mark,chg:[...(mark.chg||[]),{club:d.club,season:d.season,d:date,w:'수비 라인',to:'높게'}]});
+     const store=get('oneq'),facts=get('matches').list;
+     const latest=d.recent[0],past=d.matches.filter(x=>x.date<latest.date).slice(-6);
+     // Use the 75'+ rule on the recorded goals. Do not manufacture a goal
+     // for a player without appearances in the visitors' incomplete XI.
+     const tuple=x=>{
+      const g=facts.find(r=>r.date===x.date);
+      const times=g.ev.filter(e=>e.k==='goal'&&e.home!==x.home).map(e=>e.t);
+      if(times.length!==x.ga)throw Error('실점 기록 불일치 '+x.date);
+      const late=times.filter(t=>t>=75);
+      return [+x.date.replace(/-/g,''),+x.home,x.gf,x.ga,late.length,...late];
+     };
+     const ev=past.map(tuple),today=tuple(latest),n=ev.reduce((a,x)=>a+x[4],0);
+     if(ev.length!==6||ev.filter(x=>x[4]).length<2||!ev.slice(-4).some(x=>x[4])||today[4])throw Error('막판 실점 질문 근거 부족');
+     const a={club:d.club,season:d.season,kind:'late',comp:latest.comp,date:latest.date,home:latest.home,
+      opp:latest.opp,n,was:n,g:today[4],st:'safe',change:n,teams:past.map(x=>x.opp),ev,today};
+     put('oneq',{...store,log:[a,...store.log.filter(q=>q.date!==a.date).map(q=>q.kind==='streak'&&q.st==='on'?{...q,change:1}:q)]});
+     (YG.state.dirty||={}).now=true;
+    });
     await p.evaluate(()=>YG.records?.flush?.());
   }
   for(let i=0;i<5&&await p.locator('body.ov-open,body.pm-open,.sy-sum').count();i++){
@@ -820,6 +1097,10 @@ async function walk(env,d,phase,skin,width,area){
   }
   const state=await p.evaluate(()=>[YG.data().status.played,document.documentElement.dataset.theme||'dark']);
   assert.equal(state[0],d.status.played);
+  if(palette){
+   log('themes',[skin,palette,width,area,phase,state[1]]);
+   assert.equal(state[1],palette,theme+' palette');
+  }
   if(theme==='light'||theme==='dark')assert.equal(state[1],theme);
   if(area==='header'){
    const row=identify('rooms', '방 메뉴','방 일곱 개 · 125%');
@@ -858,11 +1139,36 @@ async function walk(env,d,phase,skin,width,area){
     try{
      if(q.id==='mvp')await p.emulateMedia({reducedMotion:'no-preference'});
      if(q.id==='club13')await p.waitForTimeout(2200);
+     if(sweep&&phase==='end'&&q.id==='match')await p.evaluate(()=>{
+      const item=window.__r5cases.find(x=>x.id==='match');
+      item.mods+=' recq oneq';
+     });
      const r=await p.evaluate(api.openCase,q.id);
+     // pop-css-ready-v12
+     if(sweep&&r.status==='shown'&&['shop','builder'].includes(q.id)){
+      const style=q.id==='shop'?'ysShopStyle':'yg-addonbuilder-style';
+      await p.waitForFunction(k=>!!document.getElementById(k)?.sheet,style,{timeout:3000});
+      // A linked sheet can still be painting the transition from the previous popup.
+      await p.waitForTimeout(350);
+      await p.evaluate(async()=>{await document.fonts.ready;await new Promise(requestAnimationFrame);});
+     }
      if(q.id==='aisetup'&&r.status==='shown')await p.waitForSelector('.as-ov .as-grid',{timeout:3000});
      if(q.id==='ovck'&&r.status==='shown')await p.waitForFunction(()=>
        document.querySelector('#ovsCss')?.sheet&&!window.__r5root?.querySelector('.ovs-msg')?.textContent.includes('불러오는 중'),null,{timeout:4000});
      if(r.status!=='shown'){
+      if(sweep&&q.id==='intro'&&!dual&&r.status==='missing'){
+       const proof=await p.evaluate(()=>({
+        skin:document.documentElement.dataset.uiskin,mode:document.documentElement.dataset.theme||'dark',
+        own:YG.ownUi?.()===true,shell:document.body.classList.contains('own-shell'),
+        tour:!!document.querySelector('#v6tour'),attempted:localStorage.getItem('yagobi.v6.tour')==='1',
+        welcome:localStorage.getItem('yagobi.welcome')==='show',held:!!YG.state.pmHeld,celebrate:!!document.querySelector('.celebrate')
+       }));
+       if(proof.own&&proof.skin===skin&&proof.mode===palette&&proof.attempted&&!proof.tour&&!proof.welcome&&!proof.held&&!proof.celebrate){
+        log('exceptions',[...row,'스킨 전용 예외','#v6tour','mod-rooms.js tour()의 ownUi() 분기로 왼쪽 메뉴 소개를 만들지 않음',JSON.stringify(proof),1]);
+        continue;
+       }
+       problem(row,'소개 조건 불일치',JSON.stringify(proof));continue;
+      }
       if(q.id==='intro'&&theme==='light'&&await p.evaluate(()=>document.body.classList.contains('own-shell')&&document.documentElement.dataset.uiskin==='claude-white')){
        log('exceptions',[...row,'스킨 전용 예외','#v6tour','밝은 스킨은 방 메뉴가 위에 있어 왼쪽 안내를 명시적으로 숨김','',1]);
        continue;
@@ -875,6 +1181,22 @@ async function walk(env,d,phase,skin,width,area){
      await inspect(row,selector);
      if(['settings','ovck','state','player','league','help','patch','aisetup'].includes(q.id))await switches(row,selector,q.id);
      if(q.id==='club13')await clubhouse(row,selector,api);
+     if(sweep&&phase==='end'&&q.id==='match'&&want('pop/match/ask')){
+      const detail=identify('pop/match/ask',row[0],'경기 결과 · 오늘의 질문 근거');current=detail;
+      const ask=p.locator(selector+' [data-fe-ask]'),page=p.locator(selector+' .fe-ask-page');
+      try{
+       await ask.waitFor({timeout:2300});
+       await ask.click();await page.locator('.oq-graph').waitFor({timeout:2300});
+       await inspect(detail,selector);
+      }catch(e){problem(detail,'질문 근거',e);}
+      finally{
+       if(await page.isVisible()){
+        await page.locator('[data-fe-back]').click();
+        await page.waitFor({state:'hidden',timeout:1400});
+       }
+       current=row;
+      }
+     }
      close=q.id==='fmoff'?{state:'markup'}:await p.evaluate(api.dismiss);
      if(q.id==='phone'&&close.state==='none'){
       const min=p.locator('#ofPhone.dock [data-min]');
@@ -955,6 +1277,7 @@ async function walk(env,d,phase,skin,width,area){
     }
     if(area==='rooms'&&mode!=='sheets'){
      await switches(row,info.selector,r.ch?'report':r.k,()=>p.evaluate(enter,r));
+     if(sweep&&phase==='end')await extraRoom(row,r);
      if(r.k==='youth'&&phase==='end')await youth(row,info.selector);
      if(r.ch&&phase==='end'){
       if(['home','table','players','market','club','next'].includes(r.ch))
@@ -971,8 +1294,12 @@ async function walk(env,d,phase,skin,width,area){
        marks({duration:12,scenes:['시작','시즌 순위','경기 결과','결산'].map((title,i)=>({title,a:i*3}))})(6);
        document.body.append(root);root.showModal();
       });
-      await inspect(identify('report/home/reel',r.rn,'시즌 영상 · 저장 화면 미리보기'),'#reel11');
-      await p.evaluate(()=>{const x=document.querySelector('#reel11');x.close();x.remove();});
+      const movie=identify('report/home/reel',r.rn,'시즌 영상 · 저장 화면 미리보기');
+      try{await inspect(movie,'#reel11');}
+      finally{
+       await p.evaluate(()=>{const x=document.querySelector('#reel11');x.close();x.remove();});
+       if(sweep)log('close',[...movie,'미리보기 닫기','',await p.locator('#reel11').count()===0,'저장 없이 닫음']);
+      }
      }
     }
    }catch(e){problem(row,'방',e);}
@@ -1100,7 +1427,7 @@ async function windowWalk({context,url,ctl},d,phase,skin,width,area){
   if(m.failed||m.live!==wantLive)state.push('경기 상태 또는 그리기');
   if(m.skin!==skin)state.push('스킨 확인');
   log('windows',[...current,urls[kind],m.entry,h,...m.ask,m.w,m.h,m.width,m.height,m.skin,+m.visible,state.join(' · ')||'열림']);
-  const r=await p.evaluate(audit,selector);
+  const r=await p.evaluate(audit,sweep?{palette:true,selector}:selector);
   const note=(k,why)=>r.rows.push([k,selector,why,name,1,false]);
   if(state.length)note('보조 창 상태',state.join(' · '));
   if(m.left< -2||m.width+m.left>m.w+2||!side&&(m.top< -2||m.height+m.top>m.h+2))
@@ -1213,15 +1540,15 @@ async function windowWalk({context,url,ctl},d,phase,skin,width,area){
 }
 
 async function main(){
- assert.ok(['all','rooms','pop','live','other','header','sheets','side','overlay','windows'].includes(mode));
- const areas=['side','overlay','windows'].includes(mode)?[]:mode==='all'?['rooms','pop','live']:mode==='sheets'?['rooms']:mode==='other'?[]:[mode];
+ assert.ok(['all','rooms','pop','live','other','header','sheets','side','overlay','windows','skins'].includes(mode));
+ const areas=['side','overlay','windows'].includes(mode)?[]:mode==='all'||sweep?['rooms','pop','live']:mode==='sheets'?['rooms']:mode==='other'?[]:[mode];
  for(const phase of phases){
   const d=squad(phase);
   await withCase(live,async env=>{
-   for(const skin of skins)for(const width of widths)for(const area of areas){
+   for(const [skin,palette,dual] of skinJobs())for(const width of widths)for(const area of areas){
     if(mode==='sheets'&&width!==1920)continue;
     if(area==='pop'&&!want('pop')||area==='live'&&!want('live')||area==='rooms'&&targets.length&&targets.every(key=>/^(pop|live|overlay|side)(\/|$)/.test(key)))continue;
-    await walk(env,d,phase,skin,width,area);
+    await walk(env,d,phase,skin,width,area,palette,dual);
    }
    if(['all','side','overlay','windows'].includes(mode)){
     for(const skin of skins)for(const width of widths)for(const area of ['side','overlay']){
@@ -1232,7 +1559,7 @@ async function main(){
     const other=mode==='other'?csv(skinList,rest):rest;
     for(const skin of other)await walk(env,d,phase,skin,1920,'other');
    }
-  },{data:d,timeout:3000000});
+  },{data:d,timeout:sweep?10800000:3000000});
  }
  console.log('총 화면',total,'열기 실패·오류',failures,'판별 미포함',skips);
  assert.ok(total>0,'no matching screens');
