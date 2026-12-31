@@ -336,6 +336,51 @@ html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{fo
  #view-scout .sm .sm-table th:nth-last-child(2){width:108px}
  #view-scout .sm .sm-table :is(td,th){font-size:12px}
 }
+/* Keep info and profile as separate targets, even on a compact row. */
+.sm .sm-file-name,.sm .sm-q{display:flex;align-items:center;gap:4px}
+.sm .sm-q:has([data-sm-new]){flex-basis:240px}
+@container smleft (max-width:520px){
+ #view-scout .sm .sm-table table:has([data-sm-age]) th:first-child{width:42.5%}
+ #view-scout .sm .sm-table .sm-who [data-sm-age]{padding-inline:1px}
+}
+#view-scout .sm [data-sm-new]{
+ flex:none;white-space:nowrap;background:var(--sm-soft);color:var(--sm-accent);font-size:12px;padding:4px 6px
+}
+#view-scout .sm :is(.sm-file-name,.sm-table .sm-who) [data-scai]{
+ display:inline-grid;place-content:center;flex:none;min-width:21px;min-height:21px;
+ font-size:16px;line-height:1;color:var(--sm-accent);border:0;padding:0;background:transparent
+}
+#view-scout .sm :is(.sm-file-name,.sm-table .sm-who) [data-scai]:hover{background:var(--sm-soft)}
+#view-scout .sm .sm-table .sm-who [data-sm-pick],#view-scout .sm .sm-table tbody th small{
+ min-width:0;overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis
+}
+/* fitNames owns this label. Avoid a second font reduction by the room-wide
+   ellipsis handler, which could leave the button below 12px on a narrow row. */
+#view-scout .sm .sm-table .sm-who [data-sm-pick]{text-overflow:clip}
+#view-scout .sm .sm-table .sm-who .sm-no{min-width:1.2ch}
+@container smleft (max-width:455px){
+ #view-scout .sm .sm-table table th:first-child,
+ #view-scout .sm .sm-table table:has([data-sm-age]) th:first-child{width:46%}
+ #view-scout .sm .sm-table th:nth-last-child(2){width:87px}
+}
+#view-scout .sm .sm-table .sm-who .sc-ch{white-space:nowrap}
+#view-scout .sm .sm-table .sm-who [data-sm-age],#view-scout .sm .sm-file [data-sm-age]{
+ color:var(--sm-warn);font-weight:650;letter-spacing:-.035em
+}
+#view-scout .sm [data-sm-status]{
+ display:inline-block;vertical-align:middle;white-space:nowrap;line-height:1.35;
+ background:var(--sm-soft);color:var(--sm-warn);font-weight:650;font-size:12px;padding:1px 4px;border-radius:4px
+}
+/* The map also needs compact controls during the header's 250 ms resize delay.
+   Keep this rule local to the map so it works without the tactics board patch. */
+@media (max-width:1120px){
+ body.v6:has(#view-scout.on .sm-map) header.top .state{flex:1 1 auto;min-width:0}
+ body.v6:has(#view-scout.on .sm-map) header.top #liveDot{margin-left:0}
+ body.v6:has(#view-scout.on .sm-map) header.top #liveText{display:none}
+ body.v6:has(#view-scout.on .sm-map) header.top #refresh{font-size:0!important;padding-inline:9px}
+ body.v6:has(#view-scout.on .sm-map) header.top #refresh::before{content:'↻';font-size:14px}
+}
+@media(max-width:1130px){#sc-aipop.sc-aipop{width:calc(50vw - 32px)}}
 .sm .sm-photo{display:grid;place-items:center;position:relative;overflow:hidden;background:var(--sm-soft)}
 #view-scout .sm .sm-photo .initials{display:none!important}
 #view-scout .sm .sm-photo img:not([hidden]){display:block;width:100%;height:100%;object-fit:cover}

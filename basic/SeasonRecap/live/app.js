@@ -20639,7 +20639,6 @@
   function scReachTag(d, pl) { var r = scReach(d, pl); return r && !r.unk ? '<em class="sc-rch ' + r.k + '" title="' + esc(r.tip) + '">' + r.t + '</em>' : ''; }
   function scReachSet(on) { try { localStorage.setItem('yagobi.sc.reach', on ? '1' : '0'); } catch (e) { } }
   function scBoardAge(d) { try { var B = loadJson(careerKey(d, 'boardage'), null); return B && B.age >= 17 && B.age <= 40 && (!B.at || !d.gameDate || daysBetween(B.at, d.gameDate) <= 400) ? B.age : null; } catch (e) { return null; } }
-  function scBoardOver(d, pl) { var a = scBoardAge(d); return !!(a && pl && pl.age && pl.age >= a); }
   function scNoSale(pl) { var r = pl && pl.raw || {}; return /매각\s*불가|판매\s*불가|not\s*for\s*sale/i.test([r.valueMin, r.valueMax, r.value, r.asking].join(' ')); }
   // sc-review-v1 (PC 베네치아 12-09: '매각 불가' Verratti · 82일 부상 Mbemba in TOP 5): men we cannot buy or use soon go after the rest
   function scBlocked(pl) { return !!(pl && !pl.mine && (scNoSale(pl) || ((pl.raw || {}).injDays > 30))); }
@@ -20647,8 +20646,6 @@
   // sc-wage-v1: weekly wage against what is left of the wage budget (raw values from FM); 'full' when it is already over
   function scWageOver(d, pl) { var m = d.market || {}, L = m.wageLeftRaw; if (pl.mine || pl.wage == null || L == null || isNaN(+L)) return 0; L = +L; return L <= 0 ? 'full' : pl.wage > L ? pl.wage - L : 0; }
   function scLeave(d, x) { try { var c = x && x.raw && x.raw.contract, n = c && d.gameDate ? daysBetween(d.gameDate, c) : null; if (n == null || n < 0 || n > 183) return null; var w = cwarnOf(d)[x.raw.name || x.name]; return { days: n, cw: !!w, no: !!(w && w.no) }; } catch (e) { return null; } }
-  function scNewIn(d) { var o = {}, g = Date.parse(String(d.gameDate || '').slice(0, 10)) || 0; ((d.market || {}).arrivals || []).forEach(function (t) { var at = Date.parse(String(t && t.date || '').slice(0, 10)); if (t && t.player && at && g - at <= 30 * 864e5 && g >= at) o[cleanName(t.player)] = 1; }); return o; }   // sc-fill-v1: signed in the last 30 days
-  function scLoanIn(d) { var o = {}; ((d.market || {}).arrivals || []).forEach(function (t) { if (t && t.loan && t.player) o[cleanName(t.player)] = 1; }); return o; }
   // sc-one-v1 (S6 점수 하나로, jacob 12-11): one grade per man everywhere — his best 🎯 추천 row over the formation's spots (same scRank:
   // spot · role · vs the starter). B[key] = best overall, B[key + '|' + group] = best inside that position group. ~20 ms for 10 spots ×
   // 140 men, cached on the model + purpose + role picks; 후보 전체 '추천순', 비서 추천 and the keyword search read it.
@@ -20795,6 +20792,7 @@
     var S = scTick(d), M = scModel(d), tab = state.scTab || 'today', purpose = state.scPurpose || 'now', slots = scSlots(d);
     if (!ez.SC_TABS.some(function (t) { return t[2].indexOf(tab) >= 0; })) tab = 'today';
     if (ez.primary(tab)) return ez.map({d,M,S,slots,tab,purpose,H:scCmpH(),SC_PURPOSE,
+      scBoardAge,scLeave,
       scRolesFor,scLabCur,scLabX,scBoardAdd,scWorldOut,scSrcBar,scPipe,scReachSet,scBoardTab,scBlindHtml,modPiece,scCmpTab,capaSeg,scCapa,matchOnNow},v);
     var bySc = slots.summer ? slots : slots.slice().sort(function (a, b) { return a.score - b.score; }), cache = {};
     var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || urgList(slots)[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
@@ -20926,6 +20924,7 @@
   }
   // sc-rooms-v1: 🙈 이름 가리고 비교 (desk10-v1 ㉓) on its own — board players not yet signed, numbers only; '' when fewer than two
   function scBlindHtml(d, M, S) {
+    $('sc-aipop')?.remove();
     if (!v6On()) return ''; var by = {}; (M.pool || M.list).forEach(function (x) { by[x.key] = x; });
     var d10b = ''; try { var C10 = Object.keys(S.board).filter(function (k) { return S.board[k].st !== 'done' && S.board[k].st !== 'drop' && by[k]; }).sort(function (a, b) { return (S.board[b].pr || 0) - (S.board[a].pr || 0); }).slice(0, 12).map(function (k) { var pl = by[k]; return { k: k, id: pl.raw.id, name: pl.name, age: pl.age, club: pl.club, clubId: pl.clubId, group: pl.groups[0] || '', posKo: SC_GKO[pl.groups[0]] || pl.pos || '', wage: scWageText(pl), money: scMoneyText(pl), minutes: pl.minutes, rating: pl.rating, g90: pl.g90, a90: pl.a90, kp90: pl.kp90, prog90: pl.prog90, xgp90: pl.xgp90, tkp: pl.tkp, int90: pl.int90, aer: pl.aer, svp: pl.svp }; }); if (C10.length >= 2) d10b = modPiece('desk10', 'blind', [d, C10]); } catch (e) { }
     return d10b;
@@ -21005,25 +21004,41 @@
   // sc-ai-v1 (jacob 12-13 '이름옆에 I놓고 클릭하거나 마우스올려놓으면 능력치'): ⓘ next to a name in 추천 순위 — hover shows the
   // attributes, a click pins them (another click, Esc or a click elsewhere closes). One floating box for the whole page.
   function scAiShow(btn, pin) {
-    var d = state.data, k = btn.getAttribute('data-scai'), pl = d && scModel(d).all.filter(function (x) { return x.key === k; })[0], box = $('sc-aipop');
+    const d=state.data, k=btn.dataset.scai, pl=d&&scModel(d).all.find(x=>x.key===k);
+    let box=$('sc-aipop');
     if (!pl) return; if (!box) { box = document.createElement('div'); box.id = 'sc-aipop'; box.className = 'sc-aipop'; document.body.appendChild(box); }
-    box.innerHTML = '<h5 class="sc-ai-h">' + esc(pl.name) + '<small>' + esc(SC_GKO[pl.groups[0]] || '') + (pin ? ' · 닫기 Esc' : '') + '</small></h5>' + (pl.attrs ? scAttrGrid(pl, pl.groups[0], btn.getAttribute('data-scrole') || null, 'mini') + (pl.attrR ? '<p class="rt-key">범위로 보이는 능력치는 FM에서 아직 다 못 본 거예요</p>' : '') : '<p class="empty">아직 능력치를 보지 못했어요. 게임에서 스카우트를 보내면 채워져요.</p>');
+    box.innerHTML = '<h5 class="sc-ai-h">' + esc(pl.name) + '<small>' + esc(SC_GKO[pl.groups[0]] || '') + (pin ? ' · 닫기 Esc' : '') + '</small></h5>' + (pl.attrs ? scAttrGrid(pl, pl.groups[0], btn.dataset.scrole || null, 'mini') + (pl.attrR ? '<p class="rt-key">범위로 보이는 능력치는 FM에서 아직 다 못 본 거예요</p>' : '') : '<p class="empty">아직 능력치를 보지 못했어요. 게임에서 스카우트를 보내면 채워져요.</p>');
     box.setAttribute('data-k', k); box.classList.toggle('pin', !!pin); box.style.display = 'block';
     var r = btn.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, W = window.innerWidth, H = window.innerHeight, x = Math.max(8, Math.min(W - w - 8, r.left - 20)), y = r.bottom + 6;
     if (y + h > H - 8) { y = r.top - h - 6;   // sc-ai-v2 (Fable FIX-1): no room below or above → beside the ⓘ, never on top of it
       if (y < 8) { y = Math.max(8, Math.min(H - h - 8, r.top - h / 2)); x = r.right + 10 + w <= W - 8 ? r.right + 10 : Math.max(8, r.left - w - 10); } }
     box.style.left = x + 'px'; box.style.top = y + 'px';
   }
-  window.addEventListener('scroll', function (e) { var bx = $('sc-aipop'); if (bx && bx.style.display === 'block' && !(e.target && e.target.nodeType === 1 && bx.contains(e.target))) scAiHide(1); }, { passive: true, capture: true });   // R-2: a scroll leaves no box behind
-  function scAiHide(all) { var box = $('sc-aipop'); if (box && (all || !box.classList.contains('pin'))) { box.style.display = 'none'; box.classList.remove('pin'); } }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-scai]'), box = $('sc-aipop');
-    if (b) { e.preventDefault(); e.stopPropagation(); if (box && box.classList.contains('pin') && box.getAttribute('data-k') === b.getAttribute('data-scai')) scAiHide(1); else scAiShow(b, 1); return; }
-    if (box && box.style.display === 'block' && !(e.target.closest && e.target.closest('#sc-aipop'))) scAiHide(1);
-  }, true);
-  document.addEventListener('mouseover', function (e) { var b = e.target.closest && e.target.closest('[data-scai]'); if (!b) return; var box = $('sc-aipop'); if (box && box.classList.contains('pin')) return; scAiShow(b, 0); });
-  document.addEventListener('mouseout', function (e) { var b = e.target.closest && e.target.closest('[data-scai]'); if (b && !(e.relatedTarget && b.contains(e.relatedTarget))) scAiHide(0); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') scAiHide(1); });
+  function scAiHide(all) {
+    const box=$('sc-aipop');
+    if (all || !box?.classList.contains('pin')) box?.remove();
+  }
+  const scAiButton=e=>e.target.closest?.('[data-scai]');
+  window.addEventListener('scroll', e=>{
+    const box=$('sc-aipop');
+    if(box && !(e.target.nodeType && box.contains(e.target))) scAiHide(true);
+  }, {passive:true,capture:true});
+  document.addEventListener('click', e=>{
+    const b=scAiButton(e), box=$('sc-aipop');
+    if (!b) { if(box && !box.contains(e.target)) scAiHide(true); return; }
+    e.preventDefault(); e.stopPropagation();
+    if(box?.classList.contains('pin') && box.dataset.k===b.dataset.scai) scAiHide(true);
+    else scAiShow(b,1);
+  },true);
+  document.addEventListener('mouseover', e=>{
+    const b=scAiButton(e);
+    if(b && !$('sc-aipop')?.classList.contains('pin')) scAiShow(b,0);
+  });
+  document.addEventListener('mouseout', e=>{
+    const b=scAiButton(e);
+    if(b && !b.contains(e.relatedTarget)) scAiHide(false);
+  });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') scAiHide(true); });
   function scOpen(key) {
     var d = state.data; if (!d) return; var M = scModel(d), S = state.scS || scStore(d), pl = M.all.filter(function (x) { return x.key === key; })[0]; if (!pl) return;
     var slots = scSlots(d), purpose = state.scPurpose || 'now', group = pl.groups[0] || 'CM', slot = slots.filter(function (s) { return pl.groups.indexOf(s.group) >= 0; }).sort(function (a, b) { return a.score - b.score; })[0];

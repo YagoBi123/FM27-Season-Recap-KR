@@ -63,6 +63,58 @@
   const matches=own.filter(x=>x.name===Y.cleanName(raw.name));
   return matches.length===1?matches[0]:null;
  }
+ function ability(r){
+  const p=r.pl,role=(c.mask?.get(p.key)||r.b)?.ev?.role;
+  return `<button type="button" class="sc-ai" data-scai="${esc(p.key)}"${role?' data-scrole="'+esc(role)+'"':''}
+   title="능력치 보기 · 누르면 고정" aria-label="${esc(p.name)} 능력치 보기">ⓘ</button>`;
+ }
+ // Only the scouting room needs the signing history and age labels.
+ function scBoardOver(p){return !!(c.age && p.age>=c.age);}
+ function scLoanIn(d){
+  const players=new Set();
+  for(const t of d.market?.arrivals||[])if(t?.loan&&t.player)players.add(Y.cleanName(t.player));
+  return players;
+ }
+ function scNewIn(d){
+  // sc-fill-v1: signed in the last 30 days
+  const players=new Set(),now=Date.parse(String(d.gameDate||'').slice(0,10));
+  for(const t of d.market?.arrivals||[]){
+   if(!t?.player)continue;
+   const at=Date.parse(String(t.date||'').slice(0,10));
+   if(at&&now>=at&&now-at<=30*864e5)players.add(Y.cleanName(t.player));
+  }
+  return players;
+ }
+ function ageRule(p){
+  return !p.mine&&scBoardOver(p)?'구단 방침 '+c.age+'세 이상':'';
+ }
+ function starterMark(p,pitch=false){
+  if(!p)return '';
+  const d=c.d,leaving=c.scLeave(d,p);
+  let label,reason;
+  if(leaving){
+   const when=leaving.days?'계약 D-'+leaving.days:'계약 만료일';
+   label=pitch?'만료':when;
+   reason=when+(leaving.no?' · 재계약 거부':'');
+  }else if((c.loanIn??=scLoanIn(d)).has(p.name))label='임대';
+  else if((c.newIn??=scNewIn(d)).has(p.name))label='새로 옴';
+  else return '';
+  return ` <span data-sm-status title="${esc(reason||label)}">${esc(label)}</span>`+
+   (!pitch&&leaving?.no?' <small>재계약 거부</small>':'');
+ }
+ function recentHits(d){
+  // Read this career's saved results only when pool is already available.
+  // A single player can match several searches. A later save can have future hits.
+  if(!m.pool?.load)return 0;
+  const hits=m.pool.load(d)?.hits,now=Date.parse(d.gameDate);
+  if(!hits||!Number.isFinite(now))return 0;
+  const people=new Set();
+  for(const k in hits){
+   const dt=now-Date.parse(hits[k]),at=k.lastIndexOf('|');
+   if(dt>=0&&dt<=7*864e5&&at>=0&&at<k.length-1)people.add(k.slice(at+1));
+  }
+  return people.size;
+ }
  function nextClub(d){return [Y.careerKey(d,'scout'),d.club,d.clubJoined,d.season].join('|');}
  function resetFilter(){
   Object.assign(ui,{offset:0,axis:'auto',limit:12,q:'',key:null,group:'',stage:'',order:'score',advanced:false});
@@ -140,6 +192,9 @@
   if(changed)Y.scSave(d,book);
   const resume=c?.id===id&&c.d!==d&&c.tab===tab&&c.sel?.k===(ui.slot||undefined)?ui.key:null;
   c={...ctx,id,ui,index,follow,mine,model,starter,select,refresh:draw,score,money,resume};
+  c.starterMark=starterMark;
+  c.age=list==='rec'&&tab!=='pool'?ctx.scBoardAge(d):null;
+  c.hits=recentHits(d);
   if(S.scMapJump){const key=S.scMapJump;delete S.scMapJump;jump(key);}
   if((S.scPurpose||'now')!==ui.purpose){
    ui.limit=12;ui.offset=0;ui.purpose=S.scPurpose||'now';
@@ -240,6 +295,13 @@
   if(ui.order==='date')rows.sort((a,b)=>(a.pre?.dd??1e6)-(b.pre?.dd??1e6));
   else if(ui.order==='value')rows.sort((a,b)=>(a.pl.value??Infinity)-(b.pl.value??Infinity));
   else if(labels[ui.order])rows.sort((a,b)=>(stats(b.pl)[ui.order]??-Infinity)-(stats(a.pl)[ui.order]??-Infinity));
+  // Preserve the order chosen by the user inside each group. An age
+  // policy changes the order of the shortlist, never a player's score.
+  if(c.age){
+   const first=[],last=[];
+   for(const r of rows)(scBoardOver(r.pl)?last:first).push(r);
+   rows=first.concat(last);
+  }
   const extra=c.index.get(ui.extra);
   if(extra){
    const i=rows.findIndex(x=>x.pl.key===extra.key);
@@ -298,12 +360,13 @@
     <div class="ez ez-scan"><div class="ez-scan-w">${m.world?.mini(d)||'훑기 준비 중'}</div>
      <div class="ez-scan-f">${m.scoutEasy.fresh(d,M)}</div></div>
     ${busy?'<small>경기가 끝나면 전체 선수를 읽을 수 있어요.</small>':''}${tab('world','훑을 범위와 기록')}</details>`;
+  const badge=c.hits?`<button type="button" data-sctab="kw" data-sm-new title="저장한 검색에 새 후보 ${c.hits}명 · 이번 주">새 후보 ${c.hits}명</button>`:'';
   const links=tab('kw','조건으로 찾기')+tab('sim','닮은 선수')+tab('rec','비서에게 말로')+tab('world','전체 선수 훑기');
   return `<header class="sc-head" data-ez-room="${esc(c.tab)}">
    <div class="sm-nav"><nav aria-label="스카우팅 목록">${names}</nav><span>이적 예산 <b>${value(d.market?.transferBudget)}</b></span>${scan}</div>
    <div class="sm-line sm-slots">${e('slot','전체','',!ui.slot)}${slots.map(s=>e('slot',esc(pos(s.k))+(s.lv==='bad'?'<small>급함</small>':''),s.k,s.k===ui.slot,'title="'+esc((s.why||[]).join(' · '))+'"')).join('')}</div>
    <div class="sm-line sm-filters">
-    <div class="sm-q"><input type="search" aria-label="선수, 구단, 자리 찾기" data-sm-find placeholder="선수, 구단, 자리 찾기" value="${esc(ui.q)}"><div>${links}</div></div>
+    <div class="sm-q"><input type="search" aria-label="선수, 구단, 자리 찾기" data-sm-find placeholder="선수, 구단, 자리 찾기" value="${esc(ui.q)}">${badge}<div>${links}</div></div>
     ${ui.list==='rec'?`<select aria-label="영입 목적" data-sm-purpose>${c.SC_PURPOSE.map(([k,t])=>opt(k,t,c.purpose)).join('')}</select>`:''}
     ${ui.list==='mine'?tab('follow','팔로우 관리'):`<label class="sm-reach"><input type="checkbox" role="switch" data-sm-reach ${c.reachOn?'checked':''}>올 만한 선수만${hidden?' · '+hidden+'명 숨김':''}</label>`}
     ${ui.list==='rec'&&c.sel?e('paths',ui.paths?'세 가지 길 접기':'살까 · 그냥 갈까 · 키울까','',ui.paths,'aria-expanded="'+!!ui.paths+'"'):''}
@@ -562,7 +625,7 @@
   const p=r.pl,k=p.key,slot=c.sel||r.slot||c.slots.find(x=>x.k===r.b.slot);
   const own=p.mine,vs=own?null:compareStarter(slot),b=c.S.board[k],f=m.freeag;
   const detail=`<div class="sm-id"><div class="sm-photo" aria-hidden="true">${Y.scFace({...p,clubId:null},'face')}<span>${esc(String(p.name||'?').trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase())}</span></div><div><small>선수 파일 · ${esc(pos(slot?.k||p.pos))}</small>
-   <h3>${esc(p.name)}</h3><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 미확인'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span>${c.scCapa(p)}</div>
+   <div class="sm-file-name"><h3>${esc(p.name)}</h3>${ability(r)}</div><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 미확인'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span>${c.scCapa(p)}</div>
    <div class="sm-grade">${own?'':'<small>추천도</small>'}${score(r)}</div></div>`;
   const why=own?'':`<div class="sm-parts">${f.parts.map(([t,n],i)=>`<span>${esc(t)}<b>${r.s.c[i]} <small>/ ${n}</small></b></span>`).join('')}</div>`;
   const note=r.pre?f.when(r,c.model.now):null;
@@ -574,7 +637,7 @@
    </div>`;
   const reach=r.rch&&!r.rch.unk?r.rch.t:'올 가능성 미확인';
   const flags=p.moved?'다른 팀으로 이적':p.agreed?'이적 합의':p.old?'이전 기록 · '+p.old:Y.scBlocked(p)?'영입 조건 확인':reach;
-  const plan=slot?.why?.join(' · ');
+  const plan=slot?.why?.join(' · '),policy=ageRule(p);
   const known=r.s?.tmp?'공개 능력치가 부족해 잠정 추천도예요. ':'';
   return `<aside class="sm-card sm-file" tabindex="-1" aria-label="선수 파일" data-sm-key="${esc(k)}">
    ${detail}${why}${own?'':`<p class="sm-reason">${esc(reason(p,vs,slot))}</p>
@@ -582,10 +645,11 @@
    <p>${esc(plan||'이 자리의 선수 수와 남은 계약을 봤어요.')}</p><p>${esc(r.rch?.tip||'협상 가능성은 FM에서 확인하세요.')}</p>
    <p>${r.pre?'계약을 기다린다고 보고 주급과 보상금을 봤어요.':'주급과 몸값을 남은 예산에 견줬어요.'} 실제 이적료와 주급은 협상에 따라 달라져요.</p></details>`}
    <div class="sm-money"><span>몸값 <b title="${esc(feeText(p))}">${money(p)}</b></span><span>주급 <b title="${esc(Y.scWageText(p))}">${wage(p)}</b></span><span>계약 만료 <b>${Y.scFree(p)?'해당 없음':value(p.raw.contract?.slice(0,10))}</b></span></div>${term}
+   ${policy?`<p data-sm-age>${esc(policy)}은 영입할 수 없어요.</p>`:''}
    ${steps}${stage(p,b)}
    ${own?compareButton(p):chips(r)}
    ${b?.memo?'<details><summary>메모 읽기</summary><p>'+esc(b.memo)+'</p></details>':''}
-   ${vs?`<h4>우리 주전 · ${esc(vs.name)}과 비교</h4>`:''}
+   ${vs?`<h4>우리 주전 · ${esc(vs.name)}과 비교${starterMark(vs)}</h4>`:''}
    ${m.evidence.scStats(c.d,p,vs,slot)}
    ${roleLine(p,vs,slot)}${!own?f.attrHtml(c.d,p,slot,vs):''}
   </aside>`;
@@ -606,9 +670,10 @@
    const info=[p.age?p.age+'세':'',p.club||(Y.scFree(p)?'무소속':''),pos(r.b.slot)].filter(Boolean).join('·');
    const tag=st.low?'출전 적음':p.old?'이전 기록':p.agreed?'합의':r.pre&&ui.list==='free'?m.freeag.when(r,c.model.now)[0]:'';
    // The existing display preference only. Never feed CA/PA to the map, scores or saved rows.
-   const mark=c.scCapa(p)||(c.mask?.get(p.key)?.ev?.xhChip?chips(r,true):tag?'<em class="sc-ch">'+esc(tag)+'</em>':chips(r,true));
+   const policy=ageRule(p);
+   const mark=policy?`<em class="sc-ch" data-sm-age>${esc(policy)}</em>`:c.scCapa(p)||(c.mask?.get(p.key)?.ev?.xhChip?chips(r,true):tag?'<em class="sc-ch">'+esc(tag)+'</em>':chips(r,true));
    return `<tr data-sm-row="${key}" class="${p.key===ui.key?'sm-current':''}"><th scope="row">
-    <div class="sm-who"><span class="sm-no">${ui.offset+i+1}</span>${e('pick',name,p.key)}${mark}</div><small>${esc(info)}</small></th>
+    <div class="sm-who"><span class="sm-no">${ui.offset+i+1}</span>${e('pick',name,p.key,false,'title="'+name+'" aria-label="'+name+'"')}${ability(r)}${mark}</div><small>${esc(info)}</small></th>
     <td>${score(r)}${p.mine?'':e('add',on?'✓':'담기',p.key,false,'aria-label="'+name+' 내 명단" aria-pressed="'+on+'"')}</td>
     ${cols.map((k,i)=>`<td${size(i)} style="--weight:${max[i]&&st[k]!=null?Math.round(st[k]*15/max[i]):0}%">${fmt(k,st[k])}</td>`).join('')}
     <td class="sm-price">${money(p)}</td><td>${e('compare',c.picks.includes(p.key)?'✓':'＋',p.key,c.picks.includes(p.key),'aria-label="'+name+' 비교"')}</td></tr>`;
@@ -764,6 +829,7 @@
   // The file, search field, reports and list can all identify a blind pick.
   // Leave them out of both the visible and accessible trees until reveal.
   if(ui.hide){
+   document.getElementById('sc-aipop')?.remove();
    observer?.disconnect();
    v.innerHTML=`<div class="sm" data-sm-list="${ui.list}"><div class="sm-main">${comparison()}</div></div>`;
    return;
@@ -782,9 +848,48 @@
   const dots=v.querySelector('.sm-dots');
   observer?.disconnect();
   if(dots){if(observer)observer.observe(dots);else arrange();}
+  watchTable();
   if(ui.focus){ui.focus=false;v.querySelector('.sm-file')?.focus({preventScroll:true});}
  }
- const observer=window.ResizeObserver?new ResizeObserver(arrange):null;
+ // Fit only overflowing labels, keeping both the full tooltip and accessible
+ // name. Use the room's existing resize callback, with one batch of DOM writes.
+ function fitNames(table){
+  const updates=[];
+  let pen;
+  for(const b of table.querySelectorAll('.sm-who [data-sm-pick]')){
+   if(!b.clientWidth||b.textContent===b.title&&b.scrollWidth<=b.clientWidth)continue;
+   const row=b.parentElement,items=[...row.children];
+   const width=row.clientWidth-items.reduce((n,x)=>x===b?n:n+x.offsetWidth,0)
+     -(items.length-1)*parseFloat(getComputedStyle(row).columnGap)-2;
+   pen??=document.createElement('canvas').getContext('2d');
+   const style=getComputedStyle(b);
+   pen.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+   const fits=t=>pen.measureText(t).width<=width;
+   let text=b.title;
+   if(!fits(text)){
+    const last=Y.lastName(text);
+    if(last&&fits(last))text=last;
+    else{
+     const chars=Array.from(last||text).slice(0,48);
+     while(chars.length>1&&!fits(chars.join('')+'…'))chars.pop();
+     text=chars.join('')+'…';
+    }
+   }
+   if(text!==b.textContent)updates.push([b,text]);
+  }
+  for(const [b,text] of updates)b.textContent=text;
+ }
+ function watchTable(){
+  const table=v.querySelector('.sm-table');
+  if(table){if(observer)observer.observe(table);else fitNames(table);}
+ }
+ const observer=window.ResizeObserver?new ResizeObserver(entries=>{
+  for(const {target} of entries){
+   if(!v.contains(target))continue;
+   if(target.matches('.sm-table'))fitNames(target);
+   else arrange();
+  }
+ }):null;
 
  function select(k){
   if(c.page.some(r=>r.pl.key===k)){ui.key=k;if(ui.extra!==k)ui.extra=null;}
@@ -823,6 +928,7 @@
  v.addEventListener('pointerover',ev=>tip(ev.target));
  v.addEventListener('keydown',ev=>{
   if(!c||!ev.target.closest('.sm'))return;
+  if(ev.key==='Escape'&&document.getElementById('sc-aipop'))return;
   if(ev.key==='Escape'&&ui.compare){ui.compare=false;draw();v.querySelector('[data-sm-showcmp]')?.focus();return;}
   if(!ev.target.matches('.sm-dot')||!/^Arrow(Left|Up|Right|Down)$/.test(ev.key))return;
   ev.preventDefault();
@@ -901,7 +1007,9 @@
   else if('smExpand'in a){
    const index=ui.limit;ui.limit+=12;
    const table=v.querySelector('.sm-table');
+   observer?.unobserve(table);
    table.outerHTML=heat();
+   watchTable();
    v.querySelectorAll('.sm-table [data-sm-pick]')[index]?.focus({preventScroll:true});
    return;
   }
@@ -973,7 +1081,7 @@
    const label=p?'추천도 '+p.s.v+(p.s.tmp?' 잠정':''):trial?'교체':({bad:'급함',warn:'주의',good:'탄탄'})[lv]||'확인 전';
    const title=[pos(o),p?p.pl.name+' · '+(name?name+' 대신':'빈자리에 넣음'):name,label,...(o.s.why||[])].filter(Boolean).join(' · ');
    cells.push(`<button type="button" class="sm-person" data-sm-place="${o.id}" data-need="${esc(lv)}" aria-pressed="${o.id===c.ui.place}" aria-label="${esc(title)}" title="${esc(title)}" style="grid-area:${lines.length}/${left+1}/auto/${right+1}">
-    <small>${esc(o.s.k)}${o.s.n>1?' '+(o.i+1):''} · ${label}</small><b>${esc(p?p.pl.name:name||'빈자리')}</b></button>`);
+    <small>${esc(o.s.k)}${o.s.n>1?' '+(o.i+1):''} · ${label}</small><b>${esc(p?p.pl.name:name||'빈자리')}${!p&&name?c.starterMark(c.starter(o.s,o.i),true):''}</b></button>`);
   });
   if(!cells.length)return '<p>아직 진형을 읽지 못했어요.</p>';
   return `<div class="sm-ground" role="group" aria-label="자리별 주전">

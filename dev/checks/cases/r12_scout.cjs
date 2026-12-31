@@ -144,6 +144,12 @@ async function score(p){
  return actual.rows;
 }
 async function flow(env){
+ // node dev/checks/cases/r12_scout.cjs <live> s2c flow restore2d
+ if(stage==='s2c'&&group==='all')await restore2d(env);
+ if(process.argv[5]==='restore2d'){
+  assert.equal(stage,'s2c');
+  return restore2d(env);
+ }
  const d=fixture(185),ref=d.scouting[1];
  // A real league leaderboard with a known candidate and an unrelated name.
  d.stats.league=[{title:'평점',rows:[{id:ref.id,name:ref.name,team:ref.club,value:ref.rating},{id:82004,name:'미등록 가상선수',team:ref.club,value:6.3}]}];
@@ -411,6 +417,12 @@ async function themes(env){
     if(main&&width===900)await shot(p,'narrow-map-'+skin);
     await tab(p,'free');await audit('free');
     await tab(p,'mine');await audit('mine');
+    const long=room.locator('.sm-who [data-sm-pick="i61004"]');
+    if(await long.count()){
+     assert.equal(await long.getAttribute('aria-label'),d.scouting.concat(d.scouted).find(x=>x.id===61004).name);
+     assert.equal(await long.getAttribute('title'),await long.getAttribute('aria-label'));
+     assert((await long.innerText()).trim().length>0);
+    }
     if(later){
      await tab(p,'rec');await room.locator('[data-sm-view=pitch]').click();await room.locator('.sm-pitch').waitFor();await audit('pitch');
      if(main&&[900,1280].includes(width))await shot(p,'pitch-'+width+'-'+skin);
@@ -826,6 +838,124 @@ async function cmpMoney(p,k){
  assert(money.tips.some(([text,title])=>text.replace(/\s/g,'')==='£1.35M~£1.41M'&&title.includes('1345000')&&title.includes('1414000')));
  assert(money.tips.some(([,title])=>title.includes('7200')));
 }
+// The FM starting XI wins over bench alternatives. The keeper is on loan
+// and nearly out of contract. Both loanees arrived this week.
+async function restore2d(env){
+ for(const theme of ['light','dark']){
+  const d=fixture(8),men=d.scouting.concat(d.scouted);
+  const pos=['GK','D (R)','ST (C)','D (C)','AM (R)','DM','M (C)','AM (L)'];
+  const labels=['문 가람','조 은찬','오 하늘','신 건우','배 현준','임 태호','이 지수','서 윤호'];
+  const attrs=keys.concat('LongThrows Corners PenaltyTaking FreeKicks Leadership Determination NaturalFitness TendencyToPunch Eccentricity'.split(' '));
+  for(const [i,x] of men.entries()){
+   Object.assign(x,{name:labels[i],pos:pos[i],keeper:i===0,age:[25,24,28,19,20,21,22,23][i],
+    club:d.table[1].team,clubId:71001,division:d.division,apps:17,rating:7.5-i/10,minutes:1400,
+    valueMin:'£300000',valueMax:'£440000',wage:3500,wageText:'£3500',contract:'2029-06-30',
+    attrs:Object.fromEntries(attrs.map(k=>[k,17-i]))});
+   delete x.arng;
+  }
+  const starters=[d.squad[0],d.squad[1],d.squad[10]];
+  d.lineup=d.squad.slice(0,11);
+  const day=n=>new Date(Date.parse(d.gameDate)+n*86400000).toISOString().slice(0,10);
+  starters[0].contract=day(34);
+  d.market.arrivals=starters.map((x,i)=>({date:day(-3),loan:i<2,player:x.name,name:x.name,club:d.table[2].team,pos:x.pos}));
+  const {p,close}=await pageFor(env,d,'claude-classic',1456,960,'idle',theme);
+  try{
+   const room=p.locator(css),panel=p.locator(file),pop=p.locator('#sc-aipop');
+   const row=i=>room.locator('[data-sm-row="i'+men[i].id+'"]');
+   const who=i=>row(i).locator('.sm-who [data-sm-pick]');
+   const order=()=>room.locator('[data-sm-row]').evaluateAll(ns=>ns.map(n=>n.dataset.smRow));
+   await jump(p,'today');await pause(p);
+   assert.deepEqual(await p.evaluate(()=>[document.documentElement.dataset.uiskin,document.documentElement.dataset.theme||'dark']),['claude-classic',theme]);
+   assert.equal(await room.locator('[data-sm-age],[data-sm-new]').count(),0);
+   const start=await order(),blocked=['i61001','i61003'];
+   assert.equal(start.length,men.length);
+   const expected=start.filter(k=>!blocked.includes(k)).concat(start.filter(k=>blocked.includes(k)));
+   assert.notDeepEqual(start,expected,'age rule must change the order');
+   await p.evaluate(async ({player,ago})=>{
+    const d=YG.data(),key=k=>YG.careerKey(d,k);
+    YG.saveJson(key('boardage'),{age:25,at:d.gameDate});
+    YG.saveJson('yagobi.cwarn.'+d.career,{[player]:{at:d.gameDate,no:1}});
+    if(!YG.mods.pool)await new Promise((ok,bad)=>YG.loadMod('pool',ok,bad));
+    const pool=YG.mods.pool.load(d);
+    pool.hits={'저장한 공격수|i61003':d.gameDate,'다른 조건|i61003':d.gameDate,'저장한 공격수|i61002':ago[0],'저장한 공격수|i61007':ago[1]};
+    YG.saveJson(key('scpool'),pool);
+    YG.renderScout(d);
+   },{player:starters[0].name,ago:[day(-3),day(-8)]});
+   const recent=room.locator('[data-sm-new]');
+   await recent.waitFor();assert.match(await recent.innerText(),/새 후보\s*2명/);
+   assert.deepEqual(await order(),expected);
+   for(let i=0;i<men.length;i++){
+    const age=row(i).locator('[data-sm-age]');
+    assert.equal(await age.count(),men[i].age>=25?1:0,'policy '+men[i].age);
+    if(men[i].age>=25)assert.match(await age.innerText(),/구단 방침\s*25세 이상/);
+   }
+   await who(1).click();await pause(p);
+   assert.equal(await panel.getAttribute('data-sm-key'),'i61002');
+   assert.equal(await panel.locator('[data-sm-age]').count(),0);
+   await who(0).click();await pause(p);
+   assert.equal(await panel.getAttribute('data-sm-key'),'i61001');
+   assert.match(await panel.locator('[data-sm-age]').innerText(),/구단 방침\s*25세 이상/);
+   await score(p);
+   for(const w of [1456,1024]){
+    await p.setViewportSize({width:w,height:960});await pause(p);
+    await p.locator('.co-toast .co-x,.toast.cc-t>button[aria-label=닫기]').evaluateAll(ns=>ns.forEach(n=>n.click()));
+    const sizes=await room.locator('[data-sm-row]').evaluateAll(ns=>ns.map(n=>{
+     const rect=s=>n.querySelector('.sm-who '+s).getBoundingClientRect(),a=rect('[data-scai]'),b=rect('[data-sm-pick]');
+     return [n.getBoundingClientRect().height,a.width,b.width,Math.min(a.right,b.right)-Math.max(a.left,b.left)];
+    }));
+    assert.equal(sizes.length,8);
+    assert(sizes.every(([h,x,y,over])=>Math.abs(h-46)<.6&&x>0&&y>0&&over<1),'row or ⓘ overlap '+JSON.stringify(sizes));
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(out){
+     await p.evaluate(()=>window.scrollTo(0,0));await pause(p);
+     await p.screenshot({path:path.join(out,'restore-ink-'+theme+'-'+w+'-s2d.png'),animations:'disabled',fullPage:true});
+    }
+    console.log('RESTORE ROWS',theme,w,sizes.map(x=>x[0]).join(','));
+   }
+   const info=row(2).locator('[data-scai="i61003"]');
+   await info.scrollIntoViewIfNeeded();await pause(p);await info.hover();await pop.waitFor();
+   assert.match(await pop.locator('.sc-ai-h').innerText(),/오 하늘/);
+   const values=await pop.locator('.sc-attrs p b').allTextContents();
+   assert.deepEqual(values,Array(36).fill('15'));
+   assert.equal(await panel.getAttribute('data-sm-key'),'i61001','ⓘ must not select');
+   await info.click();await p.mouse.move(3,3);await pause(p);
+   assert(await p.locator('#sc-aipop.pin').isVisible());
+   await p.keyboard.press('Escape');assert(!await pop.isVisible());
+   await who(2).click();await pause(p);
+   assert.equal(await panel.getAttribute('data-sm-key'),'i61003');
+   const icon=panel.locator('[data-scai="i61003"]');
+   await icon.scrollIntoViewIfNeeded();await pause(p);await icon.click();assert(await p.locator('#sc-aipop.pin').isVisible());
+   await p.mouse.click(3,3);assert(!await pop.isVisible());
+   await cmpFill(p,['i61003']);
+   await icon.scrollIntoViewIfNeeded();await pause(p);
+   await icon.click();assert(await pop.isVisible());
+   const hide=room.locator('.sm-cmp [data-sm-hide]');
+   await hide.evaluate(el=>el.click());await pause(p);
+   assert.equal(await hide.getAttribute('aria-pressed'),'true');
+   assert(!await pop.isVisible());assert(!((await room.innerText()).includes(labels[2])));
+   assert.equal(await room.locator('[data-scai]').count(),0);
+   await hide.click();await pause(p);
+   await room.locator('[data-sm-view=pitch]').click();
+   for(const [i,tag] of ['계약 D-34','임대','새로 옴'].entries()){
+    const cell=room.locator('.sm-person').filter({hasText:starters[i].name});
+    const status=cell.locator('[data-sm-status]');
+    assert.equal(await status.count(),1);
+    assert.equal((await status.innerText()).trim(),i?tag:'만료');
+    await cell.click();await pause(p);
+    await who(i).click();await pause(p);
+    const badge=panel.locator('h4 [data-sm-status]');
+    assert.equal(await badge.count(),1);assert.equal((await badge.innerText()).trim(),tag);
+    assert((await badge.evaluate(e=>e.closest('h4').innerText)).includes(starters[i].name));
+    if(!i)for(const e of [badge,status])assert.match((await e.getAttribute('title'))||'',/재계약 거부/);
+   }
+   await recent.click();
+   await p.locator('#view-scout .sq-presets').waitFor();
+   assert.match(await p.locator('#view-scout .sq-presets').innerText(),/저장한 공격수/);
+   console.log('RESTORE',theme,'policy 25, ⓘ hover/pin/close/hide, 3 starters, 2 search hits');
+  }finally{await close();}
+ }
+}
+
 async function cmpMatrix(p,rows,kind){
  const area=p.locator(css+' .sm-cmp'),table=area.locator('.sm-scroll > table.sm-compare');
  assert.equal(await area.locator('table').count(),1);
