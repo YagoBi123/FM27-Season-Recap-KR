@@ -437,14 +437,27 @@
   window.YG.rvDress=rvDress;
   // The picture and the screen use the same order. Keep the short award line only
   // when the separate catchphrase panel cannot be drawn (e.g. missing old reports).
+  rvExtraList.push(['players','goal3d','goalart']);
   function rvExtraPanels(S,page,draw){
     const M=window.YG.mods, L=rvExtraList.filter(x=>x[0]===page);
+    let paths;
+    if(page==='players'&&M.goalart&&M.clubgoal){
+      try{paths=M.goalart.collect(S);}catch(err){diagNote('goalart '+err);}
+    }
     const panel=([,name,base],hasWords)=>{
-      try{return M[name]&&(!base||M[base])?M[name].html(S,draw,hasWords)||'':'';}
+      try{return M[name]&&(!base||M[base])?M[name].html(S,draw,hasWords,paths)||'':'';}
       catch(err){diagNote(name+' '+err);return '';}
     };
     const words=L.find(x=>x[1]==='fcwords'), detail=words&&panel(words);
-    return L.map(x=>[x[1],x===words?detail:panel(x,!!detail)]);
+    const sections=L.map(x=>[x[1],x===words?detail:panel(x,!!detail)]);
+    if(draw&&page==='players'){
+      const art=sections.find(x=>x[0]==='goalart'), map=sections.find(x=>x[0]==='goal3d');
+      if(art?.[1]&&map?.[1]){
+        art[1]='<div data-yg-extra="goalart" style="min-width:0">'+map[1]+art[1]+'</div>';
+        map[1]='';
+      }
+    }
+    return sections;
   }
   // As wide as the boxes above it, whatever the look's own size and margins are, with letters that grow along.
   function rvAlign(box){

@@ -130,6 +130,7 @@
       if(key==='players')list.push('recq','posfight');
       if(key==='club')list.push('fcwords','clubgoal');
       if(key==='club')list.push('fcawards','clip642');
+      if(key==='players')list.push('goal3d');
       return list;
     }
     async function draw(S, key, title, look, shape) {

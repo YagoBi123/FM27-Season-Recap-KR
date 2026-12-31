@@ -71,7 +71,8 @@
       const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(v.sc||'');
       if(m ? +m[1]!==+hs || +m[2]!==+as :
           (v.hs!=null && +v.hs!==+hs) || (v.as!=null && +v.as!==+as)) return;
-      found.set(g.no,{name:g.who,p:w.p,x:w.x,sure:w.who!==0});
+      found.set(g.no,{name:g.who,p:w.p,x:w.x,sure:w.who!==0,date:g.x.t,
+        opp:game.h?game.r.away:game.r.home,minute:v.tx||v.t});
     };
     const photos=Y.loadJson(Y.careerKey(S,'gshot'),[]);
     if(Array.isArray(photos)) for(const x of photos) {
@@ -167,10 +168,9 @@
     const b=event.target.closest?.('[data-ga-pick]'),root=b?.closest('[data-yg-extra="goalart"]');
     if(root)select(root,b.getAttribute('aria-pressed')==='true'?'all':b.dataset.gaPick);
   });
-  function draw(S,story){
+  function draw(S,story,z=collect(S)){
     if(!Y.reviewFinal(S))return '';
-    const z=collect(S);
     return z?.paths?.length?paint(z,story):'';
   }
-  Y.mods.goalart={collect,hydrate,remember,select,html:S=>draw(S,false),story:S=>draw(S,true)};
+  Y.mods.goalart={collect,hydrate,remember,select,html:(S,again,words,z)=>draw(S,false,z),story:S=>draw(S,true)};
 })();
