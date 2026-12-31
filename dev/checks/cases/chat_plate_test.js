@@ -1,13 +1,13 @@
 // cast-plate-v1 (jacob 12-28 01:20 KST): a goal stands once in the fan chat, as a plate with the scorer, the minute and the score; a cancelled one goes away.
-// usage: node chat_plate_test.js <live dir> <port> [shot dir]
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
-const LIVE = process.argv[2], PORT = +process.argv[3], SHOT = process.argv[4], RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'cpl-')), SRV = path.join(__dirname, '../../perf/mock/srv.py'), U = 'http://127.0.0.1:' + PORT, sleep = ms => new Promise(r => setTimeout(r, ms));
-const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ mode: 'live', t0: Date.now() / 1000, speed: 3, date: '2027-10-20' }, o)));
-ctl({ start: 1, speed: 60 });
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' }); for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+// usage: node chat_plate_test.js [live | repo root] [port] [shot dir]
+const main = require('./r13_case.cjs');
+const fs = require('node:fs'), path = require('node:path'), sleep = ms => new Promise(r => setTimeout(r, ms));
+const SHOT = main.extra;
+main.run(async ({url:U,dir:RUN,browser:b}) => {
+  const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ mode: 'live', t0: Date.now() / 1000, speed: 3, date: '2027-10-20' }, o)));
+  ctl({ start: 1, speed: 60 });
   let all = true; const ok = (id, c, t) => { if (!c) all = false; console.log((c ? 'ok   ' : 'FAIL ') + id + ' ' + t); };
-  const b = await chromium.launch(), errs = [], ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
+  const errs = [], ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
   await ctx.addInitScript(() => { try { for (const [k, v] of [['v6', '1'], ['v6.tour', '1'], ['whatsnew', '9.9.9']]) localStorage.setItem('yagobi.' + k, v); if (!localStorage.getItem('yagobi.ovbox')) localStorage.setItem('yagobi.ovbox', JSON.stringify({ chat: { w: 455, h: 600 } })); } catch (e) { } });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(U + '/');
   await p.waitForFunction(() => window.YG && YG.mods && YG.mods.fanchat && YG.mods.fanchat._debug() && YG.mods.fanchat._debug().snap, null, { timeout: 60000 });
@@ -36,5 +36,5 @@ ctl({ start: 1, speed: 60 });
     document.documentElement.appendChild(box); return out; });
   ok('C1', g.every(x => x[1] >= 4.5 && x[2] >= 4.5 && x[3] >= 4.5), '모든 대회 글자 대비 4.5 이상: ' + JSON.stringify(g.filter(x => Math.min(x[1], x[2], x[3]) < 4.5)));
   await o.setViewportSize({ width: 1010, height: 1050 }); await sleep(500); const wide = await o.evaluate(() => [...document.querySelectorAll('#pg .cc-pl')].filter(e => { const E = e.querySelector('em').getBoundingClientRect(), S = e.querySelector('span').getBoundingClientRect(), R = e.getBoundingClientRect(); return E.right > R.right + 1 || S.width < 40 || Math.abs(E.top + E.height / 2 - R.top - R.height / 2) > 3; }).length); ok('C2', wide === 0, '좁은 창에서도 점수가 밖으로 안 나감 ' + wide); const nm = await o.evaluate(() => [...document.querySelectorAll('#pg .cc-pl')].filter(e => { const c = s => { const n = document.createElement('i'); n.style.color = getComputedStyle(e).getPropertyValue(s); document.body.appendChild(n); const v = getComputedStyle(n).color; n.remove(); return v; }; return getComputedStyle(e.querySelector('span b')).color !== c('--p3'); }).length); ok('C3', nm === 0, '이름이 대회 글자색으로 보임 ' + nm); if (SHOT) await o.screenshot({ path: SHOT + '/all.png' });
-  ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 2).join(' ')); console.log(all ? 'OK chat-plate' : 'FAIL chat-plate'); await b.close(); srv.kill(); process.exit(all ? 0 : 1);
-})();
+  ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 2).join(' ')); console.log(all ? 'OK chat-plate' : 'FAIL chat-plate'); process.exitCode = all ? 0 : 1;
+}).catch(main.fail);

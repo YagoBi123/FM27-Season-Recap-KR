@@ -1,7 +1,7 @@
 // sce3-glass-v1: the goal-scorer card in the web looks S1 (방송 유리판) / S2 (유리 알약), its lease and its reader.
-// usage: node dev/checks/cases/sce3_glass_test.js [repo root]
+// usage: node dev/checks/cases/sce3_glass_test.js [repo root | live]
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
-const root=path.resolve(process.argv[2]||'.');
+const root=require('./r13_case.cjs').paths().root;
 for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const live=path.join(root,tree,'live');
   const store={}, ls={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};

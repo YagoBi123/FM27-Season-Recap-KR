@@ -1,9 +1,9 @@
 'use strict';
-// node dev/checks/cases/fj4_test.js . (append --model-only for a source bundle without mod-infm.js)
+// node dev/checks/cases/fj4_test.js [repo root | live] (append --model-only for a source bundle without mod-infm.js)
 // Real model and in-FM JSON sender in isolated VMs, with no browser, FM or network.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const root = process.argv[2] || path.resolve(__dirname, '../../..');
+const root = require('./r13_case.cjs').paths().root;
 for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) run(edition);
 
 function run(edition) {

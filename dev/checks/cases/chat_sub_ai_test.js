@@ -1,13 +1,12 @@
 // sub-seen-v2 · ai-now-v1 (PC 12-28, 웨스트햄 3-2 버밍엄): FM gives no 'came on' minute in a live match, so no fan spoke of a sub; an AI line with an old
 // score ('0대1 일단 방심 유도 성공' at 2-2) and a sum nobody would type ('우리 슛당 0.056골꼴') stood in the chat.
-// usage: node chat_sub_ai_test.js <live dir> <port>   about 50 s
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
-const LIVE = process.argv[2], PORT = +process.argv[3], RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'csa-')), SRV = path.join(__dirname, '../../perf/mock/srv.py'), U = 'http://127.0.0.1:' + PORT, sleep = ms => new Promise(r => setTimeout(r, ms));
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 6, start: 70, date: '2027-10-20' }));
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' }); for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+// usage: node chat_sub_ai_test.js [live | repo root] [port]   about 50 s
+const main = require('./r13_case.cjs');
+const fs = require('node:fs'), path = require('node:path'), sleep = ms => new Promise(r => setTimeout(r, ms));
+main.run(async ({url:U,dir:RUN,browser:b}) => {
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 6, start: 70, date: '2027-10-20' }));
   let all = true; const ok = (id, c, t) => { if (!c) all = false; console.log((c ? 'ok   ' : 'FAIL ') + id + ' ' + t); };
-  const b = await chromium.launch(), errs = [], ctx = await b.newContext({ viewport: { width: 1600, height: 900 } });
+  const errs = [], ctx = await b.newContext({ viewport: { width: 1600, height: 900 } });
   await ctx.addInitScript(() => { try { for (const [k, v] of [['v6', '1'], ['v6.tour', '1'], ['whatsnew', '9.9.9']]) localStorage.setItem('yagobi.' + k, v); } catch (e) { } });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); let came = '';
   await p.route(/\/api\/live/, async r => { const x = await r.fetch(), t = await x.text(); let j; try { j = JSON.parse(t); } catch (e) { return r.fulfill({ response: x, body: t }); }
@@ -23,5 +22,5 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const seen = await p.evaluate(() => [...__s]), xi = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { on: Object.keys(C.prev.on) }; });
   ok('B1', !!came && xi.on.length === 1 && xi.on[0] === came, "'들어온 시간' 없이도 교체를 앎 (" + xi.on.join() + '), 선발의 옛 시간은 교체가 아님'); ok('B2', subs.length > 0, '들어온 선수 이름을 부름: ' + subs.slice(0, 4).join(' / '));
   ok('B3', seen.length > 10 && !seen.some(t => /옛 점수/.test(t)), '옛 점수 말이 채팅에 안 올라옴 (본 말 ' + seen.length + '줄)');
-  ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 2).join(' ')); console.log(all ? 'OK chat-sub-ai' : 'FAIL chat-sub-ai'); await b.close(); srv.kill(); process.exit(all ? 0 : 1);
-})();
+  ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 2).join(' ')); console.log(all ? 'OK chat-sub-ai' : 'FAIL chat-sub-ai'); process.exitCode = all ? 0 : 1;
+}).catch(main.fail);

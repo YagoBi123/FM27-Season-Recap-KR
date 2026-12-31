@@ -1,12 +1,16 @@
 'use strict';
-// node dev/checks/cases/tlsim_test.js [path-to-mod-tlsim.js]
+// node dev/checks/cases/tlsim_test.js [live-dir | mod-tlsim.js | repo-root]
 // Runs the actual browser worker source in an isolated Node worker thread.
 const assert = require('node:assert/strict');
 const { Worker } = require('node:worker_threads');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const file=path.resolve(process.argv[2] || ('ai/SeasonRecapAI/live/mod-tlsim.js'));
+// The suite supplies a directory. Keep the direct module path for isolated Worker runs.
+const entry=path.resolve(process.argv[2] || path.join(__dirname,'../../..'));
+const file=!fs.statSync(entry).isDirectory() ? entry :
+  fs.existsSync(path.join(entry,'mod-tlsim.js')) ? path.join(entry,'mod-tlsim.js') :
+  path.join(entry,'ai/SeasonRecapAI/live/mod-tlsim.js');
 const script=fs.readFileSync(file,'utf8');
 assert(Buffer.byteLength(script,'utf8') <= 200000);
 const blobs = new Map();

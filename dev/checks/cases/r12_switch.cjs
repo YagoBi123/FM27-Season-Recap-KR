@@ -35,7 +35,10 @@ try:
  print(json.dumps([a.private,a.ws]))
 finally:k.CloseHandle(h)
 `;
-const sample=pid=>JSON.parse(cp.execFileSync(process.env.YG_PYTHON||'python',['-B','-c',mem,String(pid)],{windowsHide:true,timeout:5000,encoding:'utf8'}));
+// Only the OS process counters depend on Win32. Keep the CDP heap,
+// save isolation and retention checks on all platforms.
+const winMem = process.platform === 'win32' && !process.argv.includes('--portable');
+const sample=pid=>!winMem ? [null,null] : JSON.parse(cp.execFileSync(process.env.YG_PYTHON||'python',['-B','-c',mem,String(pid)],{windowsHide:true,timeout:5000,encoding:'utf8'}));
 async function renderer(ctx,p){
  const session=await ctx.browser().newBrowserCDPSession();
  try{
@@ -233,7 +236,9 @@ withCase(live,async({context,ctl,url})=>{
    ctl({mode:'idle',career:A,date:'2027-12-01',bump:100});
    await p.goto(url+'/');await watch(A,'2027-12-01');
    await p.waitForFunction(()=>YG.mods.rooms?.ROOMS?.length&&YG.records?.legacy);
-   pid=await renderer(ctx,p);isolate=(await cdp.send('Runtime.getIsolateId')).id;
+   if(winMem)pid=await renderer(ctx,p);
+   else console.log('SKIP Win32 private bytes / working set (unavailable)');
+   isolate=(await cdp.send('Runtime.getIsolateId')).id;
    console.log('archive',await p.evaluate(seedArchive,mode==='smoke'?15:96));
    await p.evaluate(()=>YG.navGo('game'));
    for(let game=mode==='smoke'?3:1;game<=4;game++){
@@ -285,7 +290,7 @@ withCase(live,async({context,ctl,url})=>{
        if(mode==='full')await sleep(Math.max(0,start+n*1050-Date.now()));
        step(n);
        if([12,31,45,60,71,90,93].includes(n))await p.waitForFunction(n=>{const c=YG.mods.fanchat?._debug();return n===93?c?.over:c?.snap?.min>=n+1;},n);
-       if([31,60,90].includes(n)){
+       if(winMem&&[31,60,90].includes(n)){
          const [privateB,workingB]=sample(pid);during.push({n,privateB,workingB});
        }
      }

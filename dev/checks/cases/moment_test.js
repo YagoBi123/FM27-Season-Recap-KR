@@ -1,15 +1,10 @@
 // moment-v1: when the coin shop's win, title/promotion, MOM and save scenes may play. usage: node moment_test.js [live dir]
 // The real app.js runs against the mock server; the page is handed one read after another and every scene it asks FM for is caught.
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), os = require('os'), path = require('path');
-const LIVE = path.resolve(process.argv[2] || path.join(__dirname, '../../../ai/SeasonRecapAI/live')), PORT = +process.argv[3] || 27421, RUN = fs.mkdtempSync(os.tmpdir() + '/mo-');
-const BASEF = require('./r12_fixtures.cjs').file('desk'), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
-(async () => {
+const main=require('./r13_case.cjs');
+const fs=require('node:fs'), rows=[];
+main.run(async ({browser:b, dir:RUN, port:PORT}) => {
   fs.writeFileSync(RUN + '/ctl.json', JSON.stringify({ mode: 'idle', t0: 0, speed: 1, patch: {} }));
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: BASEF }) });
-  process.on('exit', () => { try { srv.kill(); } catch (e) { } });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(), errs = [];
+  const errs = [];
   const pg = await b.newPage({ viewport: { width: 1280, height: 800 } }); pg.on('pageerror', e => errs.push(String(e)));
   await pg.addInitScript("localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.v6','1');");
   await pg.goto('http://127.0.0.1:' + PORT + '/'); await pg.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.loadMod, null, { timeout: 20000 });
@@ -66,15 +61,53 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
   fs.writeFileSync(RUN + '/ctl.json', JSON.stringify({ mode: 'idle', t0: 0, speed: 1, bump: 5, patch: {} }));
   await pg.waitForFunction(() => window.__X, null, { timeout: 20000 });
   await pg.evaluate(() => { clearInterval(__w); __M.tick = __tick; YG.mods.moment = { tick() { }, off() { }, wait: () => 0 }; localStorage.removeItem('yagobi.moments'); });
-  // SHARD=0/4 … 3/4 plays every fourth match, so four processes share the waiting.
+  // SHARD remains optional. An unsharded run exercises every match in order.
   const res = await pg.evaluate(async ([part, parts]) => {
     const M = window.__M, X = window.__X, T = M._t, base = JSON.parse(JSON.stringify(YG.state.data)), out = []; let got = [], count = 0, skipped = false; const add = out.push.bind(out); out.push = r => skipped ? 0 : add(r);   // a check after a match belongs to that match
-    const sleep = ms => new Promise(r => setTimeout(r, ms)), OPP = '밀월', DAY = '2027-10-20';
+    const OPP = '밀월', DAY = '2027-10-20';
+    // Drive the original tick, settle, retry and refusal callbacks in deadline
+    // order. Keep I/O and image decoding real, independent of machine speed.
+    const NativeImage=window.Image, later=window.setTimeout, cancel=window.clearTimeout;
+    const timers=new Map(), loading=new Set();
+    let time=Date.now(), ticket=-1;
+    window.Image=function(...args) {
+      const image=new NativeImage(...args);
+      const pending=new Promise(done=>{
+        image.addEventListener('load',done,{once:true});
+        image.addEventListener('error',done,{once:true});
+      });
+      loading.add(pending);
+      pending.then(()=>loading.delete(pending));
+      return image;
+    };
+    window.Image.prototype=NativeImage.prototype;
+    window.setTimeout=(fn,ms,...xs)=>{
+      const key=ticket--;
+      timers.set(key,{at:time+Math.max(0,Number(ms)||0),run:()=>fn(...xs)});
+      return key;
+    };
+    window.clearTimeout=id=>{if (!timers.delete(id)) cancel.call(window,id);};
+    async function sleep(ms) {
+      const end=time+ms;
+      for (;;) {
+        // Yield to the browser so chained promises can enqueue more work.
+        do {
+          if (loading.size) await Promise.all([...loading]);
+          await new Promise(resolve=>later.call(window,resolve,0));
+        } while (loading.size);
+        let key, next;
+        for (const [id,t] of timers)
+          if (t.at<=end && (!next || t.at<next.at)) { key=id; next=t; }
+        if (!next) break;
+        timers.delete(key); time=next.at; next.run();
+      }
+      time=end;
+    }
     let refuse = []; T.hook((o, no) => { got.push(o); if (o.play && refuse.includes(o.play.key[0])) { o.no = 1; setTimeout(no, 5); } });   // refuse: kinds switched off in FM
     let cur = null;
     Object.defineProperty(YG.state, 'data', { get: () => cur || base, set() { }, configurable: true });
     const usual = 'win-scarf cup-lift mom-card save-glove', real = Date.now; let worn = usual, off = 0, now = {};
-    X.worn = () => worn; Date.now = () => real() + off;
+    X.worn = () => worn; Date.now = () => time + off;
     const place = X.place; X.ev = m => m._ev || []; X.place = (d, m, ...a) => m._place || (now.place ? now.place : place(d, m, ...a)); X.derby = () => !!now.derby; X.wins = () => now.wins || { row: 0, league: 0 };
     async function match(o) {
       worn = o.worn || usual; now = o; T.reset(); got = []; localStorage.removeItem('yagobi.momentdone'); localStorage.removeItem('yagobi.momentup.' + (base.career || base.club));
@@ -191,6 +224,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     await castRun('novaw'); more('goals in one line and the numbers', t => t.g0 === 'Swan 23′, 90+1′' && t.o0 === 'Man 40′' && t.x0h === '1.84' && t.x1a === '8' && t.x2h === '57%');
     await castRun('fcutw'); more('the calm look says the same as the competitions', t => t.g0 === 'Swan 23′, 90+1′' && t.x1h === '14' && t.x2a === '43%');
     worn = usual; Date.now = real; skipped = false;
+    window.Image=NativeImage; window.setTimeout=later; window.clearTimeout=cancel;
     // saves: armed with our keeper's name, disarmed after
     T.reset(); got = []; const gk = (base.squad || []).filter(p => p.keeper)[0];
     cur = Object.assign({}, base, { liveMatch: { match: { live: true, date: DAY, home: base.club, away: OPP, hs: 0, as: 0, time: '10:00', period: 'FirstHalf', hMen: [{ name: gk && gk.name }], aMen: [] } } }); M.tick(cur, worn, X, false);
@@ -201,5 +235,5 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
   }, (process.env.SHARD || '0/1').split('/').map(Number));
   res.forEach(r => rows.push(r)); rows.push(['no page errors', !errs.length, errs.slice(0, 2).join(' | ')]);
   rows.forEach(r => { if (!r[1] || process.env.ALL) console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + ' · ' + r[2]); }); const f = rows.filter(r => !r[1]).length; console.log(f ? 'FAIL ' + f + '/' + rows.length : 'ALL PASS ' + rows.length);
-  await b.close(); process.exit(f ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  process.exitCode = f ? 1 : 0;
+}, {data:require('./r12_fixtures.cjs').data('desk')}).catch(main.fail);
