@@ -1,12 +1,12 @@
 'use strict';
-// node dev/checks/cases/r12_scout.cjs <live> before|s1|s2|s2b|s3|s2c [bench|flow|themes|edges|compare|shots2c]
+// node dev/checks/cases/r12_scout.cjs <live> before|s1|s2|s2b|s3|s2c [bench|flow|themes|edges|compare|shots2c|budget]
 // The only remote origin is the ephemeral loopback server owned by withCase.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const testRoot=fs.existsSync(path.join(__dirname,'r2_mock.cjs'))?__dirname:path.resolve('dev/checks/cases');
 const {withCase}=require(path.join(testRoot,'r2_mock.cjs'));
 const {data,ready,setup}=require(path.join(testRoot,'r5_fixture.cjs'));
 const [live,stage='s1',group='all']=process.argv.slice(2),before=stage==='before',out=process.env.YG_RUN;
-assert(['before','s1','s2','s2b','s3','s2c'].includes(stage));assert(['all','bench','flow','themes','edges','compare','shots2c'].includes(group));
+assert(['before','s1','s2','s2b','s3','s2c'].includes(stage));assert(['all','bench','flow','themes','edges','compare','shots2c','budget'].includes(group));
 const light='claude-white',dark='claude-classic',keys='Acceleration AerialReach Aggression Agility Anticipation Balance Bravery CommandOfArea Communication Composure Concentration Crossing Decisions Dribbling Finishing FirstTouch Flair Handling Heading JumpingReach Kicking LongShots Marking Movement OneOnOnes Pace Passing Positioning Reflexes RushingOut Stamina Strength Tackling Teamwork Technique Throwing Vision WorkRate'.split(' ');
 function fixture(n){
  const d=data('mid'),attrs=i=>Object.fromEntries(keys.map((k,j)=>[k,7+(i*3+j*5)%11]));
@@ -312,7 +312,7 @@ function inspect(root){
   cache.set(n,r);return r;
  }
  let count=0,estimated=0,min=999,max=0;
- const desc=n=>n.tagName.toLowerCase()+Array.from(n.classList).map(c=>'.'+c).join('');
+ const desc=n=>n?n.tagName.toLowerCase()+Array.from(n.classList).map(c=>'.'+c).join(''):'document';
  function note(k,n,t,v){
   const id=k+' '+desc(n.parentElement)+' '+desc(n),old=bad.get(id);
   if(old)old[2]++;else bad.set(id,[id,t.slice(0,54)+' '+v,1]);
@@ -423,6 +423,222 @@ async function themes(env){
  for(const [k,v] of problems)console.log('ISSUE',k,JSON.stringify(v));
  assert.equal(problems.size,0,'check theme issues');
 }
+// The first XI has three urgent places (GK + two centre-backs) and a
+// caution at right back. Create them through the actual depth calculation.
+function budgetData(kind){
+ const many=['large','stress','tight'].includes(kind),d=fixture(many?1000:14);
+ const attrs=n=>Object.fromEntries(keys.map(k=>[k,n]));
+ const xi=['GK','D (R)','D (C)','D (C)','D (L)','DM','AM (C)','M (C)','AM (R)','AM (L)','ST (C)'];
+ d.squad.forEach((p,i)=>{
+  const pos=xi[i%11],urgent=kind==='stress'||pos==='GK'||pos==='D (C)';
+  Object.assign(p,{pos,age:24,rating:urgent?6:pos==='D (R)'?6.3:7.5,contract:'2030-06-30',attrs:attrs(10)});
+  if(urgent)d.injuries.push({player:p.name,days:65,what:'발목'});
+ });
+ d.lineup=d.squad.slice(0,11);
+ if(many){
+  if(kind==='tight')return d;
+  // Fund three even at the top of each generated price range. The tight
+  // budgets and the two independent caps are tested on the named roster.
+  Object.assign(d.market,{transferBudget:'£6,000,000',transferBudgetRaw:6000000,wageLeftRaw:40000});
+  return d;
+ }
+ // The two £220k players have the same score but different wages.
+ // The more expensive one is deliberately earlier in the data.
+ const reports=[
+  ['김 재민','GK',18,1800,0],['서 지율','D (C)',17,2400,200],
+  ['강 수호','D (C)',12,3000,220],['남 현빈','D (R)',20,1200,80],
+  ['권 승우','GK',10,2000,50],['윤 시현','D (C)',12,2800,220],
+  ['장 민규','D (C)',20,1000,120,{injDays:1}],
+  ['유 영호','D (C)',20,1000,120,{attrs:null}],
+  ['나 시우','D (C)',20,null,120],
+  ['하 준혁','D (C)',20,1000,120,{valueMin:null,valueMax:null}],
+  ['신 연우','D (C)',20,1000,120,{age:29}],
+  ['송 성민','D (C)',20,1000,120,{lvl:2}],
+  ['차 현준','D (C)',20,1000,120,{asking:'매각 불가'}],
+  ['금 태윤','ST (C)',20,1000,120]
+ ].map(([name,pos,n,wage,fee,opt],i)=>({
+  id:61001+i,name,pos,age:24,keeper:pos==='GK',attrs:attrs(n),club:fee?d.table[1].team:'',
+  clubId:fee?72001:0,contract:fee?'2030-06-30':null,division:fee?d.division:'',
+  valueMin:fee?'£'+Math.min(fee*1000,100000):null,valueMax:fee?'£'+fee*1000:null,
+  wage,wageText:wage?'£'+wage:null,apps:12,minutes:960,rating:7.1,goals:0,assists:0,nation:'한국',...opt
+ }));
+ reports[1].contract='2027-12-31'; // Available on expiry, still costs money now.
+ d.scouting=reports.slice(0,4);d.scouted=reports.slice(4);
+ const fee=kind==='upper'?199999:470000;
+ Object.assign(d.market,{transferBudget:'£'+fee,transferBudgetRaw:fee,wageLeftRaw:8800});
+ if(kind==='unknown'){delete d.market.transferBudget;delete d.market.transferBudgetRaw;}
+ if(kind==='pay-unknown')delete d.market.wageLeftRaw;
+ if(kind==='weekly')d.market.wageLeftRaw=1800;
+ if(kind==='none')d.market.wageLeftRaw=999;
+ return d;
+}
+async function budget(env){
+ const sorted=xs=>xs.slice().sort(),ideal=sorted(['김 재민','서 지율','윤 시현']);
+ async function run(kind,mode){
+  const many=['large','stress','tight'].includes(kind),d=budgetData(kind);
+  const {p,close}=await pageFor(env,d,dark,1456,1080,'idle',mode);
+  try{
+   if(!many)await p.evaluate(()=>{
+    const d=YG.data();
+    YG.saveJson(YG.careerKey(d,'boardage'),{age:29,at:d.gameDate});
+   });
+   await jump(p,'today');await pause(p);
+   const room=p.locator(css),fit=room.locator('[data-sm-fit]'),pitch=room.locator('.sm-pitch');
+   const totals=room.locator('[data-sm-totals]'),sum=()=>totals.locator('b').allTextContents();
+   const button=k=>room.locator('[data-sm-line="'+k+'"]');
+   const entries=pitch.locator('[data-sm-place]');
+   const view=()=>entries.evaluateAll(xs=>xs.map(x=>({
+    place:x.dataset.smPlace,group:x.querySelector('small').textContent.split(' ')[0],
+    trial:x.dataset.need==='trial',name:x.querySelector('b').textContent.trim(),text:x.textContent
+   })));
+   const picks=async()=>sorted((await view()).filter(q=>q.trial).map(q=>q.name));
+   const reset=async()=>{
+    await room.locator('[data-sm-reset]').click();await pause(p);
+    assert.equal((await sum())[0],'0명');
+    assert.equal(await room.locator('[data-sm-line]').count(),0);
+   };
+   const arrange=async()=>{
+    await fit.click();await pause(p);
+    const chosen=await picks(),s=await sum(),msg=await room.locator('[data-sm-fit-msg]').innerText();
+    console.log('FIT',kind,chosen.join('/'),s.join('/'),msg);
+    assert.equal(chosen.length,new Set(chosen).size,'one person per place');
+    assert.equal(s[0],chosen.length+'명');
+    return {chosen,s,msg};
+   };
+   const side=()=>p.evaluate(()=>JSON.stringify([YG.data().lineup,YG.data().market,YG.scStore(YG.data()).board]));
+   await room.locator('[data-sm-view=pitch]').click();await fit.waitFor();await pause(p);
+   assert.match(await fit.innerText(),/예산 안에서 맞춰 보기/);
+   const before=await side(),initial=await view(),entry=room.locator('[data-sm-slot].sm-on');
+   assert.equal(initial.length,11);
+   assert.equal(await room.locator('[data-sm-line]').count(),0);
+   if(many){
+    assert.equal(await p.evaluate(()=>YG.scModel(YG.data()).list.length),1000);
+    await room.locator('[data-sm-slot=""]').click();await pause(p);
+    await fit.scrollIntoViewIfNeeded();await p.evaluate(()=>document.fonts.ready);
+    const timings=[];let expected;
+    for(let i=0;i<5;i++){
+     if(i)await reset();
+     const t=await fit.evaluate(async b=>{
+      const pitch=b.closest('.sm'),start=performance.now();
+      b.click();
+      const sync=performance.now()-start;
+      pitch.querySelector('.sm-ground').getBoundingClientRect();
+      const layout=performance.now()-start;
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      return [sync,layout,performance.now()-start].map(x=>+x.toFixed(1));
+     });
+     const selected=(await view()).filter(q=>q.trial);
+     assert.equal(selected.length,kind==='tight'?2:3);
+     assert.equal(new Set(selected.map(q=>q.name)).size,selected.length);
+     assert.equal(await totals.locator('strong[data-over=false]').count(),2);
+     if(i)assert.deepEqual(selected,expected,'same inputs must select the same people in the same places');
+     else expected=selected;
+     timings.push(t);
+    }
+    const range=[0,1,2].map(j=>{
+     const a=timings.map(t=>t[j]).sort((x,y)=>x-y);return [a[2],a[0],a[4]];
+    });
+    console.log('FIT1000',kind,'click/layout/frame ms',JSON.stringify(timings),'median min max',JSON.stringify(range));
+    assert.equal(await side(),before);return;
+   }
+   const slots=await p.evaluate(()=>YG.scSlots(YG.data()).map(s=>[s.k,s.lv,s.n]));
+   assert.deepEqual(sorted(slots.filter(s=>s[1]==='bad').flatMap(s=>Array(s[2]).fill(s[0]))),['CB','CB','GK']);
+   assert.deepEqual(slots.filter(s=>s[1]==='warn').map(s=>s[0]),['RB']);
+   const auto=await entry.getAttribute('data-sm-slot');
+   assert(['GK','CB'].includes(auto));
+   const first=await arrange();
+   assert.equal(await entry.getAttribute('data-sm-slot'),auto,'fit must not change the selected place');
+   assert.equal(await side(),before);
+   if(kind==='unknown'||kind==='pay-unknown'||kind==='none'){
+    assert.deepEqual(first.chosen,[]);
+    assert.match(first.msg,kind==='unknown'?/이적 예산을 아직 몰라요/:kind==='none'?/두 예산에 모두 맞는 후보가 없어요/:/주급/);
+    assert.equal(await button('after').count(),0);
+    return;
+   }
+   if(kind==='weekly'||kind==='upper'){
+    // Only the keeper is free. The £200k and £220k upper bounds both exceed
+    // £199,999 even though each midpoint is within the transfer budget.
+    assert.deepEqual(first.chosen,kind==='weekly'?['김 재민']:sorted(['김 재민','남 현빈']));
+    assert.match(first.msg,kind==='weekly'?/2\s*자리/:/1\s*자리/);
+    assert.equal(first.s[2],kind==='weekly'?'£1,800':'£3,000');
+    if(kind==='weekly')assert.equal(first.s[1],'£0');
+    return;
+   }
+   assert.deepEqual(first.chosen,ideal);
+   assert.deepEqual(first.s,['3명','£200,000 ~ £420,000','£7,000']);
+   assert.equal(await totals.locator('strong[data-over=false]').count(),2);
+   const final=await view();
+   assert.deepEqual(sorted(final.filter(q=>q.trial).map(q=>q.group)),['CB','CB','GK']);
+   assert.deepEqual(await p.evaluate(()=>[document.documentElement.dataset.uiskin,document.documentElement.dataset.theme||'dark']),[dark,mode]);
+   const scores=await p.evaluate(()=>{
+    const d=YG.data(),m=YG.mods.freeag.model(d,YG.scModel(d),YG.scSlots(d));
+    return Object.fromEntries(m.rows.map(r=>[r.pl.name,r.s.v]));
+   });
+   assert.equal(scores['강 수호'],scores['윤 시현']);
+   assert(scores['남 현빈']>scores['윤 시현'],'an urgent centre-back beats a better-rated caution');
+   assert.equal(await button('after').getAttribute('aria-pressed'),'true');
+   for(const width of [1456,1024]){
+    await p.setViewportSize({width,height:1080});await pause(p);
+    for(const which of ['now','after']){
+     await button(which).click();await pause(p);
+     assert.equal(await button(which).getAttribute('aria-pressed'),'true');
+     assert.deepEqual(await sum(),first.s);
+     const a=await view();
+     if(which==='after')assert.deepEqual(a,final);
+     else for(let i=0;i<a.length;i++){
+      assert(a[i].text.includes(initial[i].name));
+      assert.equal(a[i].text.includes('교체'),final[i].trial);
+     }
+     const issues=(await pitch.evaluate(inspect)).issues;
+     console.log('FITVIEW',mode,width,which,JSON.stringify(issues));
+     assert.deepEqual(issues.filter(x=>/^(overflow|clip|overlap) /.test(x[0])),[]);
+     await p.locator('.co-toast .co-x,.toast.cc-t>button[aria-label=닫기]').evaluateAll(ns=>ns.forEach(n=>n.click()));
+     await pitch.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+     await shot(p,'pitch-'+which+'-ink-'+mode+'-'+width);
+    }
+   }
+   await button('now').click();
+   await p.evaluate(()=>YG.navGo('squad@list'));await p.locator('#view-squad').waitFor();
+   await p.evaluate(()=>YG.navGo('scout@rank'));await fit.waitFor();await pause(p);
+   assert.equal(await button('after').getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await picks(),ideal);
+   await reset();
+   // Keep the weaker manually selected keeper and include his fee in both totals.
+   await room.locator('[data-sm-slot="GK"]').click();
+   await room.locator('[data-sm-try="i61005"]').click();await pause(p);
+   assert.deepEqual(await picks(),['권 승우']);
+   const held=await arrange();
+   assert.deepEqual(held.chosen,sorted(['권 승우','서 지율','윤 시현']));
+   assert.deepEqual(held.s,['3명','£250,000 ~ £470,000','£7,200']);
+   await reset();
+   await room.locator('[data-sm-slot=""]').click();
+   const search=room.locator('[data-sm-find]');
+   await search.fill('서 지율');await pause(p);
+   const single=await arrange();
+   assert.deepEqual(single.chosen,['서 지율'],'same eligible player for both centre-back places');
+   assert.match(single.msg,/2\s*자리/);
+   assert.equal(await search.inputValue(),'서 지율');
+   assert.equal(single.s[1],'£100,000 ~ £200,000');
+   const other=(await view()).find(x=>x.group==='CB'&&!x.trial);
+   await pitch.locator('[data-sm-place="'+other.place+'"]').click();
+   const move=room.locator('[data-sm-try="i61002"]');
+   assert.match(await move.innerText(),/옮기기/);await move.click();await pause(p);
+   assert.equal((await view()).find(x=>x.trial).place,other.place);
+   assert.deepEqual(await sum(),single.s,'moving a trial must keep today’s fee');
+   await room.locator('[data-sm-slot=""]').click();
+   await reset();
+   await search.fill('금 태윤');await pause(p);
+   assert.equal(await room.locator('[data-sm-row]').count(),1);
+   assert.deepEqual((await arrange()).chosen,[],'never fill a strong spot');
+   await search.fill('');await pause(p);
+   assert.deepEqual((await arrange()).chosen,ideal);
+   assert.equal(await side(),before);
+  }finally{await close();}
+ }
+ for(const mode of ['dark','light'])await run('full',mode);
+ for(const kind of ['upper','weekly','unknown','pay-unknown','none','tight','large','stress'])await run(kind,'dark');
+}
+
 async function pitch(p,shape){
  const room=p.locator(css);
  await room.locator('[data-sm-view=pitch]').click();
@@ -812,6 +1028,8 @@ async function rolePitch(env){
 }
 
 withCase(live,async env=>{
+ if(group==='budget')assert.equal(stage,'s2c');
+ if(stage==='s2c'&&['all','budget'].includes(group))await budget(env);
  if(group==='all'||group==='bench')await bench(env);
  if(!before){
   if(group==='all'||group==='flow')await flow(env);

@@ -106,7 +106,10 @@
       var p = Y.scPre(d, { raw: { contract: x.raw.contract, club: '-', division: '-' }, age: x.age });   // '-' = any club abroad: the first who may come
       return p && p.dd <= 183 ? { x: x, dd: p.dd, open: p.open, end: end } : null;
     }).filter(Boolean).sort(function (a, b) { return near(a.dd) - near(b.dd) || (b.x.minutes || 0) - (a.x.minutes || 0); });
-    const result = { rows, free:rows.filter(r => r.pre), own, now, row };
+    // scBest already indexes eligible positions, including the adjacent
+    // ones. Reuse the same fit on the tactics board, without scoring again.
+    const result = { rows, free:rows.filter(r => r.pre), own, now, row,
+      forGroup:(pl,group)=>best[pl.key+'|'+group] };
     cache.set(M,{sig,lab,result});
     return result;
   }

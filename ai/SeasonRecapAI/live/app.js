@@ -20239,23 +20239,32 @@
     return '<div class="sc-src"><small>후보 ' + M.list.length + '명</small>' + SC_SRC.map(function (s) { var c = n[s[0]] || 0; return '<button type="button" data-scsrc="' + s[0] + '" class="' + (on[s[0]] ? 'on' : '') + (c ? '' : ' none') + '" data-mctip="' + scTip(s[1] + ' ' + s[2] + ' ' + c + '명', s[3] + (c ? ' · 누르면 후보 목록에서 ' + (on[s[0]] ? '빼요' : '더해요') : s[0] === 'search' ? ' · 게임에서 선수 검색 화면을 열면 채워져요' : s[0] === 'scouted' ? ' · 스카우트 보고가 올라오면 채워져요' : s[0] === 'mem' ? ' · 목록에서 빠진 선수가 생기면 채워져요' : '')) + '"><i>' + s[1] + '</i>' + s[2] + '<b>' + c + '</b></button>'; }).join('') + '<span class="sc-cap" data-mctip="' + scTip('목록마다 읽는 인원', '📋 영입 명단 최대 100명 · 🔍 FM 검색 앞에서 60명 (비서 추천에서 깊게 읽으면 300명) · 🔭 스카우트 보고 40명 · 🎯 스카우트 집중 60명 · 📼 기록 300명. 게임이 느려지지 않게 정해 둔 상한이에요. 겹치는 선수는 한 번만 세요.') + '">ⓘ 상한</span></div>';
   }
   function scSrcBadges(x) { return '<span class="sc-srcb">' + SC_SRC.filter(function (s) { return x.src && x.src[s[0]]; }).map(function (s) { return '<i class="sb-' + s[0] + '" data-mctip="' + scTip(s[1] + ' ' + s[2], s[0] === 'mem' && x.memT ? '마지막으로 본 날 ' + ymd(x.memT) + ' · 값은 그날 기준' : x.sticky ? s[3] + ' · 마지막으로 본 날 ' + ymd(x.sticky) + ' (FM 화면이 바뀌어도 7일은 남겨 둬요)' : s[3]) + '">' + s[1] + '</i>'; }).join('') + '</span>'; }
-  var SC_GATT = {};
+  // Only role definitions are shared. Never keep a player's scores here.
+  var SC_GATT = {}, SC_IP=Object.create(null);
   function scGAtt(g) { return Object.values(SC_ROLES).filter(r => r[1][0] === g).flatMap(r => r[3].concat(r[4])); }
   function scRoleFit(pl, rk) {
     var r = SC_ROLES[rk]; if (!r || !pl.attrs) return null;
-    var acc = 0, tw = 0, ex = 0;
-    [[r[3], 2], [r[4], 1]].forEach(function (x) { x[0].forEach(function (a) { ex += x[1]; var v = pl.attrs[a]; if (v == null) return; acc += v * x[1]; tw += x[1]; }); });
+    let acc=0,tw=0;
+    const ex=r[3].length*2+r[4].length;
+    for (let i=3;i<=4;i++) {
+      const w=i===3?2:1;
+      for (const k of r[i]) {
+        const v=pl.attrs[k];
+        if (v!=null) { acc+=v*w; tw+=w; }
+      }
+    }
     if (!tw) return null;
     // every attribute the spot's roles use — the role's key few alone over-rated one-trick men (Morita 77 fit, CA 124)
     var ga = 0, gn = 0, keys = SC_GATT[rk] ||= [...new Set(r[1].flatMap(scGAtt))];
-    keys.forEach(function (k) { var v = pl.attrs[k]; if (v != null) { ga += v; gn++; } });
+    for (const k of keys) { const v=pl.attrs[k]; if(v!=null) { ga+=v; gn++; } }
     var f0 = (acc / tw - 1) / 19 * 100, g0 = gn >= 8 ? (ga / gn - 1) / 19 * 100 : f0;   // gn: shown attributes of the spot
     return { fit: Math.max(0, Math.min(100, f0 * (1 - 0.6) + g0 * 0.6)), cov: tw / ex };
   }
   function scRolesFor(group, phase) { return Object.keys(SC_ROLES).filter(function (k) { var r = SC_ROLES[k]; return r[1].indexOf(group) >= 0 && (!phase || r[2] === phase); }); }
   function scBestRole(pl, group) {
     var best = null;
-    scRolesFor(group, 'ip').forEach(function (k) { var f = scRoleFit(pl, k); if (f && f.cov >= 0.4 && (!best || f.fit > best.fit)) best = { key: k, fit: f.fit, cov: f.cov }; });
+    const roles=SC_IP[group] ||= scRolesFor(group,'ip');
+    roles.forEach(function (k) { var f = scRoleFit(pl, k); if (f && f.cov >= 0.4 && (!best || f.fit > best.fit)) best = { key: k, fit: f.fit, cov: f.cov }; });
     return best;
   }
   function scPctOf(M, group, field, v) {
@@ -20263,7 +20272,8 @@
     var k = group + '|' + field, arr = M.pct[k];
     if (!arr) { arr = M.pct[k] = M.all.filter(x => x.groups.indexOf(group) >= 0 && x.minutes >= 450 && x[field] != null).map(x => x[field]).sort((a, b) => a - b); }
     if (arr.length < 3) return null;
-    var below = 0, same = 0; arr.forEach(function (x) { if (x < v) below++; else if (x === v) same++; });
+    let below=0,same=0;
+    for(const x of arr) { if(x<v) below++; else if(x===v) same++; }
     return (below + same / 2) / arr.length * 100;
   }
   function scP90(st, k, mins) { return st && st[k] != null && mins >= 300 ? st[k] * 90 / mins : null; }
@@ -20273,23 +20283,39 @@
     ST: [['rating', .5], ['g90', .35], ['a90', .15]], W: [['rating', .5], ['g90', .25], ['a90', .25]], AM: [['rating', .5], ['g90', .2], ['a90', .3]], CM: [['rating', .6], ['g90', .1], ['a90', .15], ['prog90', .15]] };
   function scPerf(M, pl, group) {
     if (!pl.minutes || pl.rating == null) return { perf: null, rel: 0 };
-    var parts = (SC_PERF[group] || [['rating', 1]]).map(function (x) { return [scPctOf(M, group, x[0], pl[x[0]]), x[1]]; }), s = 0, t = 0;
-    parts.forEach(function (x) { if (x[0] != null && x[1]) { s += x[0] * x[1]; t += x[1]; } });
+    let s=0,t=0;
+    for(const [field,weight] of SC_PERF[group] || [['rating',1]]) {
+      const v=scPctOf(M,group,field,pl[field]);
+      if(v!=null && weight) { s+=v*weight; t+=weight; }
+    }
     var base = t ? s / t : Math.max(0, Math.min(100, (pl.rating - 6.2) / 1.4 * 100)), rel = Math.min(1, pl.minutes / 1500);
     // world-v1: a 7.3 in a league half as strong as ours is not a 7.3 here (league reputation next to ours, FM's own number)
     if (pl.lvl != null && pl.lvl > 0) base = Math.max(0, Math.min(100, base * Math.max(0.5, Math.min(1.3, 0.55 + 0.45 * pl.lvl))));
     return { perf: 50 + (base - 50) * rel, rel: rel };
   }
-  function scAgeGrow(age) { if (age == null) return 40; var t = [[18, 100], [20, 95], [21, 88], [22, 78], [23, 66], [24, 52], [25, 40], [26, 30], [27, 22], [28, 15], [29, 10], [30, 6]]; for (var i = 0; i < t.length; i++) if (age <= t[i][0]) return t[i][1]; return 3; }
-  function scAttrAvg(pl) { if (!pl.attrs) return null; var ks = Object.keys(pl.attrs), s = 0; ks.forEach(function (k) { s += pl.attrs[k]; }); return ks.length ? s / ks.length : null; }
+  const SC_GROWTH=[[18,100],[20,95],[21,88],[22,78],[23,66],[24,52],
+                   [25,40],[26,30],[27,22],[28,15],[29,10],[30,6]];
+  function scAgeGrow(age) {
+    if(age==null) return 40;
+    for(const band of SC_GROWTH) if(age<=band[0]) return band[1];
+    return 3;
+  }
+  function scAttrAvg(pl) {
+    if(!pl.attrs) return null;
+    const values=Object.values(pl.attrs);
+    return values.length ? values.reduce((s,x)=>s+x,0)/values.length : null;
+  }
   // val-money-v1 (jacob 12-22 review): FM's value text is in the shown money (원), a wage is raw £. Half of three years' wage in the SAME money as the value;
   //   the one place for it (scEval's 가성비 part and mod-dbuy both use it).
   function scWageCost(wage, rate) { return (+wage || 0) * (rate || 1) * 52 * 3 * 0.5; }
   function scEval(d, M, pl, group, roleKey, purpose) {
-    var w = SC_W[purpose] || SC_W.now, role = roleKey && SC_ROLES[roleKey] ? { key: roleKey } : scBestRole(pl, group), f = role ? scRoleFit(pl, role.key) : null;
+    var w = SC_W[purpose] || SC_W.now, role = roleKey && SC_ROLES[roleKey] ? { key: roleKey } : scBestRole(pl, group), f = role?.fit!=null ? role : role && scRoleFit(pl, role.key);
     var pf = scPerf(M, pl, group), fit = f && f.cov >= 0.4 ? f.fit : null, quality = fit != null ? fit : pf.perf != null ? pf.perf : 40;
-    var grow = scAgeGrow(pl.age), snap = (state.scS || {}).snaps ? state.scS.snaps[pl.key] : null, avg = scAttrAvg(pl), trend = null;
-    if (snap && snap.a && avg != null && snap.t !== d.gameDate) { trend = avg - snap.a; grow += Math.max(-15, Math.min(15, trend * 30)); }
+    var grow = scAgeGrow(pl.age), snap = state.scS?.snaps?.[pl.key], trend = null;
+    if (snap?.a && snap.t !== d.gameDate) {
+      const avg=scAttrAvg(pl);
+      if (avg!=null) { trend=avg-snap.a; grow+=Math.max(-15,Math.min(15,trend*30)); }
+    }
     if (pl.age && pl.age <= 21 && pl.attrs) { var spd = Math.max(pl.attrs.Pace || 0, pl.attrs.Acceleration || 0); if (spd) grow += Math.max(-9, Math.min(12, (spd - 12) * 3)); }
     if (pl.lvl != null && pl.lvl > 0 && pl.lvl < 1) grow *= Math.max(0.4, pl.lvl);
     // sc-tune-1 (표본: 15~16세 CA 36~61이 유망 TOP 5, PA는 80~128): age alone is not potential. A young man already good for his age
@@ -20839,7 +20865,12 @@
     return modPiece('search', 'kwTab', [d, M]);
   }
   function scCmpH() { return { state, esc, num, moraleLevel, lastName, cleanName, scSlots, scEval, scGrade, scFace, scSub, scMoneyText, scWageText,
-    SC_GKO: SC_GKO, SC_ROLES: SC_ROLES, scSlotName: scSlotName, scLayout: scLayout, scBudget: scBudget, scAttrKo: scAttrKo, scAttrT: scAttrT, scStore: scStore, stageKo: function (k) { var s = SC_STAGES.filter(function (x) { return x[0] === k; })[0]; return s ? s[2] + ' ' + s[1] : k || ''; } }; }
+    SC_GKO, SC_ROLES, scSlotName, scBoardAge, scLayout: scLayout, scBudget: scBudget, scAttrKo, scAttrT, scStore,
+    stageKo(k) {
+      const s=SC_STAGES.find(x=>x[0]===k);
+      return s ? s[2]+' '+s[1] : k||'';
+    }
+  }; }
   // The signing filter intentionally excludes names already at the club from recommendations.
   // In comparison only, keep confirmed different players from another club. Do not change the ranking pool.
   function cmpModel(d) {

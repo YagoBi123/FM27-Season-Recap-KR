@@ -49,7 +49,7 @@
  const css=document.createElement('link');css.rel='stylesheet';
  css.addEventListener('error',()=>{cssFailed=true;},{once:true});
  css.href='/v6-scmap.css?'+(document.currentScript?.src.split('?')[1]||'');document.head.appendChild(css);
- let ui,c,cssPending=false,cssFailed=false;
+ let ui,c,cssPending=false,cssFailed=false,returnPitch;
  const metrics=new WeakMap();
  function stats(pl){
   if(!pl)return {};
@@ -98,6 +98,8 @@
   const id=nextClub(d),list=tab==='board'?'mine':tab==='timing'?'free':'rec';
   if(!ui||ui.id!==id){
    ui={id,slot:'',view:book.mapView==='pitch'?'pitch':'map',compare:false,tools:false,tryouts:{}};resetFilter();
+   if(returnPitch?.id===id)Object.assign(ui,returnPitch);
+   returnPitch=null;
   }
   // Enter a position once, without carrying over an old file exception
   // or search. Keep the search with the filters the back button restores.
@@ -109,6 +111,7 @@
   const entering=ui.list!==list||ui.tab!==tab||incoming;
   if(entering){
    ui.view=book.mapView==='pitch'?'pitch':'map';
+   ui.original=false;ui.fitMsg='';
    resetFilter();ui.hide=false;ui.slot='';ui.extra=null;ui.compare=tab==='cmp';ui.paths=false;ui.list=list;ui.tab=tab;if(list==='rec'&&ctx.purpose!=='now')ui.order='purpose';
   }
   if(tab==='rank')ui.slot=S.scSlot||'';
@@ -168,6 +171,41 @@
   return model.rows.filter(r=>!c.scWorldOut(r.pl,wf)&&(ui.tab==='pool'||
     (!r.pl.moved&&!r.pl.agreed&&!board[r.pl.key]?.easyGone&&(!r.pl.old||r.pl.sticky||S.scOld)&&(!r.pl.age||r.pl.age<36||S.scOld))));
  }
+ function matches({pl:p,b},q){
+  return norm([p.name,p.club,p.pos,pos(b.slot),p.lg].join(' ')).includes(q);
+ }
+ function ranking(d,slot,mode){
+  let found=Y.scRank(d,slot,mode);
+  if(S.scQ?.rank&&m.search)found=found.filter(r=>m.search.passMust(d,r));
+  if(m.xai&&!c.matchOnNow())found=m.xai.hungryRank(d,slot,found,mode);
+  return found;
+ }
+ // A selected pitch cell is the destination of a manual click. For a
+ // multi-place plan apply the same list, search and filters to EACH vacancy.
+ // Never include the extra row opened from a file outside the filters.
+ function fitRows(){
+  const q=norm(ui.q),rec=ui.list==='rec',mode=rec?c.purpose:'now';
+  const rows=q?allRows().filter(r=>matches(r,q)):allRows();
+  const advanced=rec&&(mode!=='now'||S.scUnder||S.scHungry||S.scQ?.rank);
+  const masks=new Map();
+  return {rows,accept(r,slot){
+   if(!rec)return r.pl.groups.includes(slot.group);
+   if(!advanced){
+    const fit=c.model.forGroup(r.pl,slot.group);
+    return !!fit&&!fit.ev.wb&&fit.ev.fit!=null;
+   }
+   if(!masks.has(slot.k)){
+    const ids=new Set();
+    for(const x of ranking(c.d,slot,mode)){
+     if(x.ev.wb||x.ev.fit==null||S.scUnder&&!x.ev.under)continue;
+     if(mode==='value'&&m.dbuy&&!x.dv?.n)continue;
+     ids.add(x.pl.key);
+    }
+    masks.set(slot.k,ids);
+   }
+   return masks.get(slot.k).has(r.pl.key);
+  }};
+ }
  function filter(){
   const {d,slots}=c,q=norm(ui.q),s=c.sel=slots.find(x=>x.k===ui.slot);
   let rows=allRows(),mask;
@@ -178,10 +216,7 @@
   if(rec&&(mode!=='now'||s||S.scUnder||S.scHungry||S.scQ?.rank)){
    mask=new Map();
    for(const slot of s?[s]:slots){
-    let found=Y.scRank(d,slot,mode);
-    if(S.scQ?.rank&&m.search)found=found.filter(r=>m.search.passMust(d,r));
-    if(m.xai&&!c.matchOnNow())found=m.xai.hungryRank(d,slot,found,mode);
-    for(const r of found){
+    for(const r of ranking(d,slot,mode)){
      if(S.scUnder&&!r.ev.under)continue;
      if(s&&ui.list==='rec'&&ui.tab!=='pool'&&mode!=='loan'&&Y.scOver(d,r.pl))continue;
      if(mode==='value'&&m.dbuy&&!r.dv?.n)continue;
@@ -196,7 +231,7 @@
     rows.sort((a,b)=>priority(mask.get(b.pl.key))-priority(mask.get(a.pl.key)));
    }
   }
-  if(q)rows=rows.filter(({pl:p,b})=>norm([p.name,p.club,p.pos,pos(b.slot),p.lg].join(' ')).includes(q));
+  if(q)rows=rows.filter(r=>matches(r,q));
   let hidden=0;
   // Each row already has scReach from freeag.model. Read the option once
   // for this draw, including the funnel, instead of reopening it per player.
@@ -722,6 +757,7 @@
  }
  function draw(keep=false){
   if(!c)return;
+  ui.fitMsg='';
   filter();
   c.picks=m.cmp.picks(c.d,c.M,c.H).filter(p=>c.index.has(p.key)).slice(0,3).map(p=>p.key);
   if(!ui.compare||!c.picks.length)ui.hide=false;
@@ -829,13 +865,13 @@
   if('smPaths'in a){ui.paths=!ui.paths;ui.pathFail=false;draw();v.querySelector('[data-sm-paths]')?.focus({preventScroll:true});return;}
   if(a.smView){
    if(a.smView==='pitch'&&ui.view!=='pitch')firstPitch(c);
-   ui.view=a.smView;
+   ui.view=a.smView;ui.original=false;ui.fitMsg='';
    // Re-read the latest store so a new note from another view is kept.
    const s=Y.scStore(c.d);s.mapView=ui.view;Y.scSave(c.d,s);S.scS=c.S=s;
    draw();return;
   }
   if('smStage'in a){ui.stage=a.smStage;ui.limit=12;ui.offset=0;ui.extra=null;draw();return;}
-  if('smPlace'in a||a.smTry||'smReset'in a||'smUndo'in a){
+  if('smPlace'in a||a.smTry||'smReset'in a||'smUndo'in a||'smFit'in a||a.smLine){
    m.smpitch.click(c,b);S.scSlot=ui.slot;return;
   }
   if(a.smTab){S.scTab=route[a.smTab];S.scSlot='';refresh();return;}
@@ -881,9 +917,13 @@
  });
  function leaveScout(){
   observer?.disconnect();
+  // Keep only the last board's keys in memory, never player rows or a
+  // reference to the save. A different team, season or formation resets it.
+  if(ui) returnPitch=Object.keys(ui.tryouts).length?
+   {id:ui.id,tryShape:ui.tryShape,tryouts:ui.tryouts,immediate:ui.immediate}:null;
   ui=c=null;
  }
- m.scmap={mount,open,leaveScout};
+ m.scmap={mount,open,leaveScout,fitRows};
 })(window.YG);
 (function(Y){
  // Only the scouting room uses this board. Trial picks stay in the room's
@@ -897,15 +937,16 @@
   const shape=JSON.stringify([ui.id,c.S.form,layout.map(o=>[o.s.k,o.i])]);
   if(ui.tryShape!==shape){
    if(ui.tryShape)ui.place=null;
-   ui.tryShape=shape;ui.tryouts={};
+   ui.tryShape=shape;ui.tryouts={};ui.immediate={};ui.original=false;ui.fitMsg='';
   }
   const picks=new Map(),used=new Map();
   for(const [n,key] of Object.entries(ui.tryouts)){
    const p=c.index?.get(key),r=p?c.model.row(p):c.model.rows.find(x=>x.pl.key===key);
-   if(!layout[n]||!usable(r)||used.has(key)){delete ui.tryouts[n];continue;}
+   if(!layout[n]||!usable(r)||used.has(key)){delete ui.tryouts[n];delete ui.immediate[n];ui.fitMsg="";continue;}
    picks.set(+n,r);used.set(key,+n);
   }
   if(layout[ui.place]?.s.k!==ui.slot)ui.place=layout.findIndex(o=>o.s.k===ui.slot);
+  if(!picks.size)ui.original=false;
   return {layout,picks,used,here:layout[ui.place]};
  }
  function target(b,r){
@@ -927,8 +968,9 @@
     row={y:o.y,cards:[]};lines.push(row);
    }
    row.cards.push([left,right]);
-   const p=b.picks.get(o.id),name=own(o),lv=p?'trial':!name?'bad':o.s.lv;
-   const label=p?'추천도 '+p.s.v+(p.s.tmp?' 잠정':''):({bad:'급함',warn:'주의',good:'탄탄'})[lv]||'확인 전';
+   const trial=b.picks.get(o.id),p=c.ui.original?null:trial,name=own(o);
+   const lv=p?'trial':!name?'bad':o.s.lv;
+   const label=p?'추천도 '+p.s.v+(p.s.tmp?' 잠정':''):trial?'교체':({bad:'급함',warn:'주의',good:'탄탄'})[lv]||'확인 전';
    const title=[pos(o),p?p.pl.name+' · '+(name?name+' 대신':'빈자리에 넣음'):name,label,...(o.s.why||[])].filter(Boolean).join(' · ');
    cells.push(`<button type="button" class="sm-person" data-sm-place="${o.id}" data-need="${esc(lv)}" aria-pressed="${o.id===c.ui.place}" aria-label="${esc(title)}" title="${esc(title)}" style="grid-area:${lines.length}/${left+1}/auto/${right+1}">
     <small>${esc(o.s.k)}${o.s.n>1?' '+(o.i+1):''} · ${label}</small><b>${esc(p?p.pl.name:name||'빈자리')}</b></button>`);
@@ -940,28 +982,98 @@
     <circle vector-effect="non-scaling-stroke" cx="50" cy="50" r="12"/></svg>${cells.join('')}</div>`;
  }
  const valid=n=>n!==''&&n!=null&&Number.isFinite(+n);
- function totals(c,b){
+ function budget(c){
   const market=c.d.market||{},rate=Y.moneyRate(),raw=market.wageLeftRaw;
   const currency=[market.transferBudget,market.wageBudget,market.wages].join(' ');
   const won=rate>0||/[원₩]/.test(currency),other=/[€$¥]/.test(currency);
   const visible=Y.parseMoney(market.transferBudget),limit=valid(raw)?+raw:null;
   const cap=valid(visible)?visible:rate&&valid(market.transferBudgetRaw)?market.transferBudgetRaw*rate:null;
+  return {cap,limit,rate,won,other};
+ }
+ function cost({pl,pre},won,now){
+  // A manual expiration trial retains its original join date. Automatic
+  // purchases reserve the upper bound today, even for an expiring contract.
+  const pay=!pl.wageOdd&&valid(pl.wage)&&pl.wage>0?+pl.wage:null;
+  if(Y.scFree(pl)||pre&&!now)return {low:0,high:0,pay};
+  const {valueMin:a,valueMax:z}=pl.raw,v=String(a)+' '+z,x=Y.parseMoney(a),y=Y.parseMoney(z);
+  if(Y.scNoSale(pl)||/[€$¥]/.test(v)||(won?/£/.test(v):/[원₩]/.test(v))||
+     !valid(x)||!valid(y)||x<0||y<x||!y)return {pay};
+  return {low:x,high:y,pay};
+ }
+ function sum(c,b,wallet){
   let lo=0,hi=0,wage=0,noFee=0,noWage=0,expiry=0,comp=0;
-  for(const {pl,pre} of b.picks.values()){
-   // Use the public range, not its midpoint. No transfer fee for an
-   // out-of-contract move. Youth compensation is still an open cost.
-   if(pre||Y.scFree(pl)){
-    if(pre&&pre.k!=='free')expiry++;
-    if(pre?.comp)comp++;
-   }else{
-    const {valueMin:a,valueMax:z}=pl.raw,v=String(a)+' '+z,x=Y.parseMoney(a),y=Y.parseMoney(z);
-    if(Y.scNoSale(pl)||/[€$¥]/.test(v)||(won?/£/.test(v):/[원₩]/.test(v))||
-       !valid(x)||!valid(y)||x<0||y<x||!y)noFee++;
-    else{lo+=x;hi+=y;}
-   }
-   if(!pl.wageOdd&&valid(pl.wage)&&pl.wage>0)wage+=+pl.wage;
-   else noWage++;
+  for(const [i,r] of b.picks){
+   const now=c.ui.immediate?.[i]===r.pl.key;
+   const {low,high,pay}=cost(r,wallet.won,now);
+   if(high==null)noFee++;else{lo+=low;hi+=high;}
+   if(pay==null)noWage++;else wage+=pay;
+   if(!now&&r.pre&&r.pre.k!=='free')expiry++;
+   if(!now&&r.pre?.comp)comp++;
   }
+  return {lo,hi,wage,noFee,noWage,expiry,comp};
+ }
+ function fit(c,b){
+  const funds=budget(c),{cap,limit,won,other,rate}=funds;
+  const left=3-b.picks.size;
+  if(left<=0)return '이미 세 자리 이상에 선수를 넣었어요.';
+  if(cap==null||other)return '이적 예산을 아직 몰라요.';
+  if(limit==null||won&&!rate)return '주급 예산을 아직 몰라요.';
+  const spent=sum(c,b,funds);
+  if(spent.noFee||spent.noWage)return '먼저 넣은 선수의 몸값이나 주급을 아직 몰라요.';
+  const fee=cap-spent.hi,pay=limit-spent.wage;
+  if(fee<0||pay<0)return '먼저 넣은 선수만으로 예산을 넘었어요.';
+  const spots=[];
+  for(const level of ['bad','warn']){
+   b.layout.forEach(({s},at)=>{
+    if(!b.picks.has(at)&&s.lv===level)spots.push({at,s,urgent:level==='bad'?1:0,choices:[]});
+   });
+  }
+  if(!spots.length)return '더 채울 급한 자리나 주의 자리가 없어요.';
+  const {rows,accept}=Y.mods.scmap.fitRows(),age=c.H.scBoardAge(c.d),options=[];
+  for(const r of rows){
+   const p=r.pl;
+   if(!usable(r)||r.s.tmp||b.used.has(p.key)||r.rch?.lv===2||c.S.board[p.key]?.easyGone||
+      p.raw.injured||p.raw.inj||p.raw.injDays>0||Y.scBlocked(p)||age&&p.age>=age)continue;
+   const price=cost(r,won,true);
+   if(price.high==null||price.high>fee||price.pay==null||price.pay>pay)continue;
+   options.push({r,key:p.key,value:r.s.v,fee:price.high,pay:price.pay});
+  }
+  // Tie resolution is independent of the current table sort. A player may
+  // be considered for two positions, but not occupy both in the same plan.
+  options.sort((a,z)=>z.value-a.value||a.pay-z.pay||(a.key<z.key?-1:a.key>z.key?1:0));
+  for(const x of spots){
+   for(const opt of options){
+    if(!accept(opt.r,x.s))continue;
+    x.choices.push(opt);
+    if(x.choices.length===8)break;
+   }
+  }
+  const path=[],used=new Set();
+  let best=[],urgent=-1,score=-1,wages=Infinity;
+  function choose(start,n,value,cost,salary){
+   if(n>urgent||n===urgent&&(value>score||value===score&&salary<wages)){
+    urgent=n;score=value;wages=salary;best=path.slice();
+   }
+   if(path.length>=left)return;
+   for(let i=start;i<spots.length;i++){
+    const place=spots[i];
+    for(const opt of place.choices){
+     if(cost+opt.fee>fee||salary+opt.pay>pay||used.has(opt.key))continue;
+     path.push([place.at,opt.key]);used.add(opt.key);
+     choose(i+1,n+place.urgent,value+opt.value,cost+opt.fee,salary+opt.pay);
+     used.delete(opt.key);path.pop();
+    }
+   }
+  }
+  choose(0,0,0,0,0);
+  if(!best.length)return '두 예산에 모두 맞는 후보가 없어요.';
+  for(const [at,key] of best)c.ui.tryouts[at]=c.ui.immediate[at]=key;
+  const rest=Math.min(left,spots.length)-best.length;
+  return best.length+'명을 넣었어요.'+(rest?' '+rest+'자리 남았어요.':'');
+ }
+ function totals(c,b){
+  const funds=budget(c),{cap,limit,won,rate,other}=funds;
+  const {lo,hi,wage,noFee,noWage,expiry,comp}=sum(c,b,funds);
   // The budget and estimates use FM's displayed money. Wages and
   // remaining payroll both use the same internal weekly units.
   function amount(n,pay=false){
@@ -1015,10 +1127,31 @@
    n<11?'선발 '+n+'명 확인 · 나머지는 자리별 주전':'선발 우선 · 자리별 주전';
   return `<section class="sm-card sm-pitch"><h3>우리 진형 <small>${esc(source)}</small></h3>
    <p>자리를 누르고 후보의 ‘넣기’를 눌러 보세요. FM에는 반영되지 않아요.</p>
-   ${totals(c,b)}${field(c,b)}</section>${options(c,b)}`;
+   ${totals(c,b)}
+   <div class="sm-fit">
+    <button type="button" data-sm-fit>예산 안에서 맞춰 보기</button>
+    ${b.picks.size?`<div role="group" aria-label="선발 비교">
+     <button type="button" data-sm-line="now" aria-pressed="${!!c.ui.original}">지금</button>
+     <button type="button" data-sm-line="after" aria-pressed="${!c.ui.original}">넣은 뒤</button>
+    </div>`:''}
+   </div>
+   <p data-sm-fit-msg role="status">${esc(c.ui.fitMsg||'급함부터 최대 세 자리 · 소속 선수는 몸값 상한으로 계산해요.')}</p>
+   ${field(c,b)}</section>${options(c,b)}`;
  }
  function click(c,button){
   const {ui}=c,b=setup(c),t=button.dataset;
+  if('smFit'in t||t.smLine){
+   if(t.smLine)ui.original=t.smLine==='now';
+   else{ui.original=false;ui.fitMsg=fit(c,b);}
+   // This action changes neither the list nor its active file.
+   const host=button.closest('.sm-left');
+   if(!host)return c.refresh();
+   host.querySelector('.sm-options')?.remove();
+   host.querySelector('.sm-pitch').outerHTML=render(c);
+   host.querySelector(t.smLine?'[data-sm-line="'+t.smLine+'"]':'[data-sm-fit]')?.focus({preventScroll:true});
+   return;
+  }
+  ui.fitMsg='';
   if(t.smPlace!=null){
    const i=+t.smPlace,o=b.layout[i];if(!o)return;
    Object.assign(ui,{place:i,slot:o.s.k,key:b.picks.get(i)?.pl.key,offset:0,limit:12,extra:null});
@@ -1027,12 +1160,14 @@
    if(!usable(r))return;
    const n=target(b,r);
    if(n==null)return;
-   const prior=b.used.get(r.pl.key);
-   if(prior!=null)delete ui.tryouts[prior];
+   const prior=b.used.get(r.pl.key),now=prior!=null&&ui.immediate[prior]===r.pl.key;
+   if(prior!=null){delete ui.tryouts[prior];delete ui.immediate[prior];}
+   ui.original=false;
+   if(now)ui.immediate[n]=r.pl.key;else delete ui.immediate[n];
    ui.tryouts[n]=r.pl.key;
    ui.key=r.pl.key;ui.offset=Math.floor(i/60)*60;
-  }else if(t.smUndo!=null)delete ui.tryouts[+t.smUndo];
-  else if(t.smReset!=null)ui.tryouts={};
+  }else if(t.smUndo!=null){delete ui.tryouts[+t.smUndo];delete ui.immediate[+t.smUndo];}
+  else if(t.smReset!=null){ui.tryouts={};ui.immediate={};}
   else return;
   c.refresh();
  }

@@ -141,12 +141,12 @@ html[data-theme=light] #view-scout .sm,html[data-uiskin=claude-white] #view-scou
 #view-scout .sm .sm-file .sm-role-line{color:var(--sm-accent);font-weight:650}
 /* In the dark shell the status area still reserves all desktop controls at 1024. */
 @media (max-width:1120px){
- body.v6:has(#view-scout .sm-cmp) header.top .state{flex:1 1 auto;min-width:0}
- body.v6:has(#view-scout .sm-cmp) header.top #liveDot{margin-left:0}
+ body.v6:has(#view-scout.on :is(.sm-cmp,.sm-pitch)) header.top .state{flex:1 1 auto;min-width:0}
+ body.v6:has(#view-scout.on :is(.sm-cmp,.sm-pitch)) header.top #liveDot{margin-left:0}
  /* Match the compact controls while the header is still measuring the new width. */
- body.v6:has(#view-scout .sm-cmp) header.top #liveText{display:none}
- body.v6:has(#view-scout .sm-cmp) header.top #refresh{font-size:0!important;padding-inline:9px}
- body.v6:has(#view-scout .sm-cmp) header.top #refresh::before{content:'↻';font-size:14px}
+ body.v6:has(#view-scout.on :is(.sm-cmp,.sm-pitch)) header.top #liveText{display:none}
+ body.v6:has(#view-scout.on :is(.sm-cmp,.sm-pitch)) header.top #refresh{font-size:0!important;padding-inline:9px}
+ body.v6:has(#view-scout.on :is(.sm-cmp,.sm-pitch)) header.top #refresh::before{content:'↻';font-size:14px}
 }
 @media (max-width:1024px){
  #view-scout .sm .sm-compare{min-width:calc(108px + var(--players)*214px)}
@@ -367,3 +367,10 @@ html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{fo
 #view-scout .sm .capa-pair .capa{font-size:12px;padding:0 2px;color:var(--sm-text);background:var(--sm-soft)}
 #view-scout .sm .sm-who:has(.capa-pair){flex-wrap:wrap}
 #view-scout .sm .sm-id .capa-pair{display:flex;flex-wrap:wrap;margin-top:4px}
+#view-scout .sm .sm-fit{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:5px}
+#view-scout .sm .sm-fit [data-sm-fit]{font-weight:750;border-color:var(--sm-accent);color:var(--sm-invert);background:var(--sm-accent);padding:7px 14px}
+#view-scout .sm .sm-fit [role=group]{display:inline-flex;gap:2px;background:var(--sm-soft);border-radius:9px;padding:3px}
+#view-scout .sm .sm-fit [data-sm-line]{background:transparent;color:var(--sm-muted);border-color:transparent}
+#view-scout .sm .sm-fit [aria-pressed=true]{background:var(--sm-bg);border-color:var(--sm-line);color:var(--sm-accent);font-weight:750}
+#view-scout .sm .sm-ground .sm-person[data-need=trial]{background:color-mix(in srgb,var(--sm-accent) 12%,var(--sm-bg));border-color:var(--sm-accent)}
+#view-scout .sm .sm-ground .sm-person[data-need=trial] small{color:var(--sm-accent)}
