@@ -41,11 +41,11 @@
     reset(d);
     const count=Object.values(S.board||{}).filter(b=>b&&b.st!=='done'&&b.st!=='drop').length;
     const find=tabs.find(x=>x[0]==='find')[2], isFind=find.includes(tab);
-    const list=['board','pool','follow','blind','evidence'].filter(x=>x!=='blind'||v6);
-    const names={board:'우리 보드',pool:'전체 후보 '+M.list.length,kw:'조건으로 찾기',rec:'말로 찾기',sim:'닮은 선수',
+    const list=['board','follow','blind','evidence'].filter(x=>x!=='blind'||v6);
+    const names={board:'내 명단',pool:'전체 후보 '+M.list.length,kw:'조건으로 찾기',rec:'말로 찾기',sim:'닮은 선수',
       world:'전체 선수 훑기',follow:'계속 지켜보기'+(state.fwNew?' +'+e(state.fwNew):''),blind:'이름 가리고 비교'};
     const links=keys=>keys.map(k=>tabBtn(k,names[k]||sub[k],k===tab)).join('');
-    const navigation=[['today','오늘'],['rank','자리별 추천'],['timing','자유계약'],['kw','찾기'],['board','내 명단 <small>'+count+'</small>'],['cmp','선수 비교']];   // tabs-49-v1: 선수 비교 is one press from here, no longer a room tab
+    const navigation=[['today','추천 후보'],['timing','자유계약'],['board','내 명단 <small>'+count+'</small>'],['kw','찾기'],['cmp','선수 비교']];   // tabs-49-v1: 선수 비교 is one press from here, no longer a room tab
     const menu=navigation.map(([k,t])=>tabBtn(k,t,tab===k||(k==='kw'&&isFind)||(k==='board'&&list.includes(tab)))).join('');
     const details=`<div class="ez-meta">${date(d.gameDate)}　·　${FO==='lab'?e(LC?.name||LC?.form):FO==='auto'?'실전 전술 '+e(Y.formNow(d)):e(FO)}　·　남은 주급 ${valid(d.market?.wageLeft)}
         ${action('guide','처음 사용 안내')}${action('how','이적시장 안내')}</div>
@@ -650,5 +650,41 @@
     }
     notifications();
   }
-  mods.scoutEasy={header,body,sync};
+  var SC_TABS = [['today', '오늘 할 일', ['today']], ['rank', '자리별 추천', ['rank']], ['find', '찾기', ['kw', 'rec', 'sim', 'world']], ['pool', '후보 명단', ['pool', 'evidence', 'follow']], ['board', '영입 보드', ['board', 'cmp', 'blind']], ['free', '자유계약', ['timing']]];
+  var SC_SUB = { pool: '전체 목록', evidence: '영입 분석실', kw: '🔑 조건으로 찾기', sim: '🧬 닮은 선수', follow: '★ 팔로우', rec: '🧑‍💼 비서에게 말로', world: '🌍 전체 선수 훑기', board: '📋 자리별 1·2·3순위', cmp: '⚖️ 선수 비교', blind: '🙈 이름 가리고 비교', timing: '🆓 자유계약' };
+  function scFreshHtml(d, M) {
+    var G = (M.list || []).filter(x=>x.moved), msg = state.scFreshMsg && Date.now() - state.scFreshMsg.t < 12000 ? state.scFreshMsg.s : '';
+    var tip = G.slice(0, 8).map(function (x) { return x.name + ' → ' + ((x.moved && x.moved.to) || (x.raw && x.raw.club) || '?'); }).join(' · ') + (G.length > 8 ? ' 외 ' + (G.length - 8) + '명' : '');
+    // sc-scanbar-v1 (jacob 12-23 '전체선수훑기랑 새로고침은 잘보이는곳에나오게해줘'): right half of the bar under the scouting tabs
+    return '<div class="ez-scan-c"><b>🔄 후보 목록</b>' + (msg ? '<span class="sc-fresh-ok" role="status">' + e(msg) + '</span>' : '')
+      + '<span class="ez-scan-s">지금 후보 ' + ((M.list || []).length - G.length) + '명' + (G.length ? ' · <span class="sc-gone" title="' + e('다른 팀으로 간 선수는 추천에서 뺐어요 · 후보 명단엔 ✈️ 표시로 남아요\n' + tip) + '">✈️ 다른 팀 이적 ' + G.length + '명 뺌</span>' : ' · FM에서 새로 본 선수까지 다시 읽어요') + '</span></div>'
+      + '<button type="button" class="sc-fresh" data-scfresh title="FM 목록을 지금 모습대로 다시 읽어요 · 전에 본 FM 화면에서 남겨 둔 후보는 빼고, 다른 팀으로 간 선수는 추천에서 빼요 · FM은 건드리지 않아요">새로고침</button>';
+  }
+  function primary(tab) {
+    return ['today','rank','timing','pool','board'].includes(tab) ||
+      (tab==='cmp' && state.v6rm!=='squad');
+  }
+  let waiting=false;
+  function map(c,v){
+    active=null;
+    if (mods.scmap && mods.freeag && mods.evidence && mods.cmp && mods.scoutx) {
+      return mods.scmap.mount(c,v);
+    }
+    if(waiting)return;
+    waiting=true;
+    v.innerHTML='<p class="empty" role="status">선수와 기록을 모으고 있어요.</p>';
+    const needed=['freeag','evidence','cmp','scoutx','scmap'];
+    let left=needed.length;
+    function done(){
+      if(--left)return;
+      waiting=false;
+      if(!needed.every(k=>mods[k])){
+        if(state.view==='scout'&&primary(state.scTab||'today'))v.innerHTML='<button type="button" data-sctab="today">스카우팅 다시 열기</button>';
+        return;
+      }
+      refresh();
+    }
+    needed.forEach(k=>Y.loadMod(k,done,done));
+  }
+  mods.scoutEasy={header,body,sync,primary,map,SC_TABS,SC_SUB,fresh:scFreshHtml};
 })(window.YG);

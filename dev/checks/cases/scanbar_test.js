@@ -1,8 +1,9 @@
+// r12-map: generated scout fixtures, test the actual map and entry points.
 // sc-scanbar-v1: 🌍 전체 선수 훑기 + 새로고침 in one bar under the scouting tabs, on every scouting page and in every walk state.
 // usage: node scanbar_test.js <live> [shotdir] [port]; THEME=light, SKIN=pixel-town for looks.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const LIVE = process.argv[2], SHOTS = process.argv[3] || '', PORT = +(process.argv[4] || 27371), SKIN = process.env.SKIN || '', THEME = process.env.THEME || '';
-const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'scanbar-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py'), BASEF = path.resolve(__dirname, '../../livetest/live_bradford_scout.json');
+const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'scanbar-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py'), BASEF = require('./r12_scout_fixture.cjs').writeScoutFixture(RUN, true);
 const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [], ok = (id, c, m) => rows.push([id, !!c, m || '']);
 const W = o => fs.writeFileSync(path.join(RUN, 'world.json'), JSON.stringify(o));
 const CTL = live => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: live ? 'live' : 'idle', gdate: '2029-04-21', season: '2028/29' }));
@@ -20,14 +21,25 @@ const scan = { state: 'scan', pct: 43, leagues: 8, leaguesDone: 3, seen: 2310, k
   const wait = async (f, a) => { for (let i = 0; i < 60; i++) { if (await pg.evaluate(f, a).catch(() => false)) return true; await sleep(200); } return false; };
   await wait(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club));
   await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'today'; YG.navGo('scout'); });
-  const tab = async t => { await pg.evaluate(t => { YG.state.scTab = t; YG.renderScout(YG.state.data); scrollTo(0, 0); }, t); await wait(() => !!document.querySelector('#view-scout .wd-mini')); await sleep(350); };
+  const tab = async t => {
+    await pg.evaluate(t => { YG.navGo('scout@'+t); scrollTo(0,0); }, t);
+    await pg.locator('#view-scout .sc-head[data-ez-room="'+t+'"] .wd-mini').waitFor({state:'attached'});
+    const fold=pg.locator('#view-scout .sm-scan:not([open]) > summary');
+    if(await fold.count())await fold.click();
+    // world uses the full strip; the duplicate compact control is hidden by v6-scout-easy.css.
+    await pg.locator(t==='world'?'#view-scout .wd-strip .wd-btn[data-wdgo]':'#view-scout .ez-scan .wd-mbtn').waitFor();
+    await pg.locator('#view-scout .ez-scan [data-scfresh]').waitFor();
+    if(t==='world')ok('world has exactly one visible scan action',
+      await pg.locator('#view-scout [data-wdgo]:visible').count()===1 && await pg.locator('#view-scout .ez-scan .wd-mbtn').isHidden());
+    await sleep(350);
+  };
   const look = () => pg.evaluate(() => { const v = document.getElementById('view-scout').getBoundingClientRect(), s = document.querySelector('#view-scout .ez-scan'); if (!s) return null; const r = s.getBoundingClientRect();
     const all = [...s.querySelectorAll('*')].filter(x => x.getBoundingClientRect().width), leaf = all.filter(x => !x.childElementCount && x.textContent.trim());
-    return { h: Math.round(r.height), gap: Math.round(r.top - document.querySelector('#view-scout .ez-top').getBoundingClientRect().bottom), out: all.filter(x => { const q = x.getBoundingClientRect(); return q.right > r.right + 1 || q.left < r.left - 1 || q.right > v.right + 1; }).length, cut: leaf.filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible').length,
+    return { h: Math.round(r.height), gap: Math.round(r.top - (s.closest('.sm-scan')?.querySelector('summary') || document.querySelector('#view-scout .ez-top')).getBoundingClientRect().bottom), out: all.filter(x => { const q = x.getBoundingClientRect(); return q.right > r.right + 1 || q.left < r.left - 1 || q.right > v.right + 1; }).length, cut: leaf.filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible').length,
       tiny: leaf.filter(x => parseFloat(getComputedStyle(x).fontSize) < 12).length, bars: document.querySelectorAll('#view-scout .ez-scan').length, scan: (s.querySelector('.wd-mbtn') || {}).textContent, fresh: (s.querySelector('[data-scfresh]') || {}).textContent, t: (s.querySelector('.wd-mini') || {}).textContent, f: (s.querySelector('.ez-scan-f') || {}).textContent }; });
-  const good = f => f && !f.out && !f.cut && !f.tiny && f.bars === 1;
+  const good = f => f && f.h > 0 && !f.out && !f.cut && !f.tiny && f.bars === 1;
   const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, n + '.jpg'), quality: 88 }); } };
-  await tab('today'); await wait(() => !!document.querySelector('#view-scout .ez-today')); await sleep(500);
+  await tab('today'); await wait(() => !!document.querySelector('#view-scout .sm[data-sm-list=rec] .sm-map')); await sleep(500);
   for (const w of [1280, 1600, 1920, 2203]) { await pg.setViewportSize({ width: w, height: w > 2000 ? 1390 : 1000 }); await sleep(350); const f = await look(); ok('never run, ' + w, good(f) && f.scan === '훑기 시작' && f.fresh === '새로고침' && f.h < 90 && f.gap >= 0 && f.gap < 20, JSON.stringify(f)); await shot('today-' + w); }
   await pg.setViewportSize({ width: 1600, height: 1000 });
   for (const t of ['rank', 'kw', 'sim', 'rec', 'world', 'board', 'pool', 'follow', 'timing']) { await tab(t); const f = await look(); ok('page ' + t, good(f) && f.scan && f.fresh, JSON.stringify(f)); if (t === 'rank' || t === 'world') await shot(t + '-1600'); }

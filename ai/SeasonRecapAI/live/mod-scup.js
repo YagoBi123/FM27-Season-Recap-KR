@@ -41,7 +41,11 @@
   var S0 = Y.state;
   function lastName(n) { try { return Y.lastName(n); } catch (e) { return n; } }
   function grade(d, pl) { var B = Y.scBest ? Y.scBest(d, 'now') : {}, b = B[pl.key]; return b ? b : null; }
-  function gradeHtml(v, pl) { try { return Y.scGradeHtml(v, null, null, pl); } catch (e) { return '<b>' + Math.round(v) + '</b>'; } }
+  function gradeHtml(d, pl) {
+    if (!Y.mods.freeag) { Y.loadMod('freeag',()=>{if(Y.state.view==='scout')Y.renderScout(Y.state.data);});return '…'; }
+    const M=Y.scModel(d);
+    return Y.mods.freeag.badge(d,M,pl);
+  }
   function groupOf(d, pl) { var g = (pl.groups || [])[0]; if (!g && pl.pos) { try { var k = Y.dkPos(pl.pos); g = { GK: 'GK', CB: 'CB', LB: 'FB', RB: 'FB', LWB: 'FB', RWB: 'FB', CDM: 'DM', CM: 'CM', CAM: 'AM', LW: 'W', RW: 'W', LM: 'W', RM: 'W', ST: 'ST' }[k]; } catch (e) { } } return g || 'CM'; }
 
   // ── S1 🧬 닮은 선수 찾기 ──
@@ -90,14 +94,14 @@
     var rows = shown.map(function (r, i) {
       var x = r.x, b = grade(d, x), pc = r.sim >= 80 ? 'hi' : r.sim >= 65 ? 'mid' : '';
       return (i === hiN && hiN > 0 && r.sim < 65 ? '<tr class="scu-div"><td colspan="6">덜 닮은 후보 · 스타일이 일부만 비슷해요</td></tr>' : '') + '<tr data-scp="' + esc(x.key) + '"><td class="scu-pc ' + pc + '">' + r.sim + '%</td><td><div class="scu-who">' + Y.scFace(x, 'face') + '<span><b>' + esc(x.name) + '</b><small>' + Y.scSub(x) + '</small></span></div></td>'
-        + '<td>' + (b ? gradeHtml(b.ev.total, x) : '<span class="scu-why">–</span>') + '</td><td class="scu-mo">' + esc(Y.scMoneyText(x)) + '</td>'
+        + '<td>' + (b ? gradeHtml(d, x) : '<span class="scu-why">–</span>') + '</td><td class="scu-mo">' + esc(Y.scMoneyText(x)) + '</td>'
         + '<td class="scu-why">' + esc(r.why.join(' · ') || '') + (r.kind === 'stat' ? (r.why.length ? ' · ' : '') + '기록만 닮음 (능력치 모름)' : r.kind === 'attr' ? (r.why.length ? ' · ' : '') + '능력치로만 비교' : '') + '</td>'
         + '<td class="scu-act"><button type="button" data-scsimcmp="' + esc(x.key) + '" title="⚖️ 선수 비교에 넣기">⚖️</button><button type="button" data-scsimbd="' + esc(x.key) + '" title="📋 영입 보드에 넣기">📋</button></td></tr>';
     }).join('');
     return '<div class="card scu"><h3>🧬 닮은 선수 찾기<small>' + esc(GKO[g] || g) + ' · 후보 ' + L0.length + '명 중 40% 넘게 닮은 ' + L.length + '명</small></h3>'
       + '<div class="scu-subj"><div class="sc-ctl">' + sel + '</div><span class="muted">' + (subj.mine ? '이 선수를 대신할 · 비슷한 스타일의 후보' : '이 후보와 비슷한 다른 후보 (플랜 B 찾기)') + '</span></div>'
       + (L0.length && !hiN ? '<p class="scu-note" style="margin:0 0 6px">많이 닮은 후보(65% 이상)가 아직 없어요 · FM에서 같은 포지션으로 선수 검색을 하면 후보가 늘어요</p>' : '')
-      + (L.length ? '<table class="scu-t"><tr><th>닮음</th><th>후보</th><th>등급</th><th style="text-align:right">몸값</th><th>어디가 닮았나</th><th></th></tr>' + rows + '</table>'
+      + (L.length ? '<table class="scu-t"><tr><th>닮음</th><th>후보</th><th>추천도</th><th style="text-align:right">몸값</th><th>어디가 닮았나</th><th></th></tr>' + rows + '</table>'
         + (L.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (Math.min(20, L.length) - 8) + '명)') + '</button>' : '')
         : L0.length ? '' : '<p class="scu-note">이 자리 후보 중에 비교할 능력치나 기록이 있는 선수가 아직 없어요. FM에서 같은 포지션으로 선수 검색을 하거나 스카우트를 보내 보세요.</p>')
       + '<p class="scu-note">닮음 = 20–80 도구 모양(보이는 능력치) 60% + 이 포지션 90분당 기록 모양 40% · 실력 높낮이보다 <b>스타일</b>이 비슷한 순 · 등급은 자리별 추천과 같은 계산 · 숨은 능력치는 안 써요</p></div>';
@@ -120,7 +124,7 @@
       return '<div class="scl-c' + (i === 0 ? ' p1' : i >= 2 ? ' pb' : '') + '"' + (pl ? ' data-scp="' + esc(k) + '"' : '') + '><span class="rk">' + rk + '</span><span class="stg">' + esc(STG[b.st] || '') + '</span>'
         + (i > 0 ? '<button type="button" class="up" data-sclup="' + esc(k) + '" data-sk="' + esc(sk) + '" title="순위 올리기">▲</button>' : '')
         + '<b class="n">' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? (pl.age ? pl.age + '세' : '') + (/\d/.test(Y.scMoneyText(pl)) ? ' · ' + esc(Y.scMoneyText(pl)) : '') + (pl.months != null && pl.months <= 12 ? ' · ' + (pl.months < 0 ? Y.scContract(pl) : '계약 ' + Y.scContract(pl)) : '') : '게임 명단에서 빠졌어요') + '</small>'
-        + (bs ? '<span class="gr">' + gradeHtml(bs.ev.total, pl) + '</span>' : '') + '</div>'; };
+        + (bs ? '<span class="gr">' + gradeHtml(d, pl) + '</span>' : '') + '</div>'; };
     var empty = function (sk, what) { return '<div class="scl-e"><span>' + what + ' · <button type="button" data-sclgo="' + esc(sk) + '">자리별 추천에서 채우기 ›</button></span></div>'; };
     var html = '', calm = [], bare = [];
     order.forEach(function (s) {

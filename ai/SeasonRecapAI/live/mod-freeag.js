@@ -31,38 +31,166 @@
 
   // ── 추천도 ──
   function level(v) { return v >= 85 ? ['꼭 잡기', 'g'] : v >= 70 ? ['추천', 'b'] : v >= 55 ? ['볼 만함', 'y'] : ['뒤로', 's']; }
-  function score(d, pl, pre, best, slot) {
-    var ev = best.ev, tmp = !!ev.wb || ev.fit == null, t = ev.wb && ev.pre != null ? ev.pre : ev.total;
-    var skill = 40 * clamp((t - 30) / 50, 0, 1);
-    var mine = slot && slot.st || [], ends = mine.some(function (p) { var m = p && p.contract && !p.loanedIn ? Y.daysBetween(d.gameDate, p.contract) : null; return m != null && m >= 0 && m <= 365; });
-    var need = (slot && slot.lv === 'bad' ? 15 : slot && slot.lv === 'warn' ? 10 : 4) + (ends ? 5 : 0) + (best.up >= 5 ? 5 : best.up > 0 ? 3 : 0);
-    var r = Y.scReach(d, pl), come = (!r || r.unk ? 11 : [18, 10, 3][r.lv]) + (pre.k === 'free' ? 2 : 0);
-    var left = d.market && d.market.wageLeftRaw, w = pl.wage, cash = 9;
-    if (w > 0 && left != null && !isNaN(+left)) cash = w <= left * 0.5 ? 15 : w <= +left ? 12 : 4;
-    if (pre.comp) cash -= 3;
-    var c = [skill, Math.min(25, need), Math.min(20, come), Math.max(0, cash)].map(Math.round);
-    return { c: c, v: c[0] + c[1] + c[2] + c[3], tmp: tmp, ends: ends };
+  // A possible agreement under scPre is evaluated at the existing free
+  // transfer date. Only a fee-paying move calls for a second budget check.
+  function transferBudget(d) {
+    const m = d.market || {}, shown = Y.parseMoney(m.transferBudget);
+    if (Number.isFinite(shown)) return Math.max(0, shown);
+    if (m.transferBudgetRaw == null || !Number.isFinite(+m.transferBudgetRaw)) return null;
+    const factor = Y.moneyRate?.(d);
+    if (factor > 0) return Math.max(0, m.transferBudgetRaw * factor);
+    // Do not mix unconverted raw money with displayed player values.
+    return +m.transferBudgetRaw <= 0 ? 0 : null;
+  }
+  function moneyPoints(amount,left) {
+    if (!(amount > 0) || left == null || !Number.isFinite(+left)) return 9;
+    return amount <= left * .5 ? 15 : amount <= +left ? 12 : 4;
+  }
+  function score(d, pl, pre, best, slot, reach = Y.scReach(d,pl), budget = pre ? null : transferBudget(d)) {
+    const ev = best.ev, tmp = !pl.attrs || !!ev.wb || ev.fit == null;
+    const t = ev.wb && ev.pre != null ? ev.pre : ev.total;
+    const skill = 40 * clamp((t - 30) / 50, 0, 1);
+    const ends = (slot?.st || []).some(p => {
+      const m = p?.contract && !p.loanedIn ? Y.daysBetween(d.gameDate, p.contract) : null;
+      return m != null && m >= 0 && m <= 365;
+    });
+    const need = (slot?.lv === 'bad' ? 15 : slot?.lv === 'warn' ? 10 : 4) +
+      (ends ? 5 : 0) + (best.up >= 5 ? 5 : best.up > 0 ? 3 : 0);
+    const come = (!reach || reach.unk ? 11 : [18, 10, 3][reach.lv]) + (pre?.k === 'free' ? 2 : 0);
+    const pay = moneyPoints(pl.wage, d.market?.wageLeftRaw);
+    const cash = pre ? pay - (pre.comp ? 3 : 0) : (pay + moneyPoints(pl.value,budget)) / 2;
+    const c = [skill, Math.min(25, need), Math.min(20, come), Math.max(0, cash)].map(Math.round);
+    return { c, v: c[0] + c[1] + c[2] + c[3], tmp, ends };
   }
 
-  // ── rows: built once per data change ──
-  var C = { M: null, sig: '', v: null };
+  // One score per player for every list and both views. No row is written
+  // to the save. A new club, scan or season supplies a fresh scModel.
+  const cache = new WeakMap();
   function near(dd) { return dd <= 0 ? 0 : dd <= 31 ? 1 : 2; }
-  function build(d, M, slots) {
-    var sig = [d.gameDate, slots.map(function (s) { return s.k + s.lv; }).join(), (d.market || {}).wageLeftRaw, (d.market || {}).transferBudgetRaw, Y.scReachOn()].join('|');
-    if (C.M === M && C.sig === sig) return C.v;
-    var B = Y.scBest(d, 'now') || {}, by = {}, rows = []; slots.forEach(function (s) { if (!by[s.k]) by[s.k] = s; });
-    M.list.forEach(function (pl) {
-      if (!pl || pl.mine || pl.moved || pl.agreed || pl.old) return;
-      var pre = Y.scPre(d, pl), b = pre && B[pl.key]; if (!pre || !b || (pre.k !== 'free' && pre.dd > HORIZON)) return;
-      rows.push({ pl: pl, pre: pre, b: b, slot: by[b.slot], s: score(d, pl, pre, b, by[b.slot]), rch: Y.scReach(d, pl) });
-    });
-    rows.sort(function (a, b) { return b.s.v - a.s.v || (a.s.tmp ? 1 : 0) - (b.s.tmp ? 1 : 0) || (b.b.ev.total - a.b.ev.total); });
-    var now = today(d), own = M.mine.map(function (x) {
+  function model(d, M, slots) {
+    const prefs = S.scS || Y.scStore(d), lab = prefs.form === 'lab' && Y.mods.scoutx?.lab(d);
+    const sig = JSON.stringify([d.gameDate, d.club, prefs.form, prefs.roles, d.market?.wageLeftRaw,
+      d.market?.transferBudget, d.market?.transferBudgetRaw, slots.map(s =>
+        [s.k, s.n, s.lv, s.st.map(p => [p?.id || p?.name, p?.contract, p?.loanedIn])])]);
+    const old = cache.get(M);
+    if (old && old.sig === sig && old.lab === lab) return old.result;
+    // scBest's key already covers purpose and selected roles, but not a
+    // formation change on the very same FM day.
+    if (old && S.scBestC?.M === M) S.scBestC = null;
+    const best = Y.scBest(d,'now') || {}, by = new Map(), index = new Map(), budget = transferBudget(d);
+    for (const slot of slots) if (!by.has(slot.k)) by.set(slot.k,slot);
+    function row(pl) {
+      if (!pl || pl.mine) return null;
+      if (index.has(pl.key)) return index.get(pl.key);
+      let pre = !pl.moved && !pl.agreed && !pl.old && Y.scPre(d,pl) || null;
+      if (pre && pre.k !== 'free' && pre.dd > HORIZON) pre = null;
+      let b = best[pl.key];
+      if (!b) {
+        // A blind player never fills an adjacent position. When our current
+        // shape omits his group, show him without inventing a starter or gap.
+        const slot = slots.find(s => pl.groups.includes(s.group)), group = slot?.group || pl.groups[0];
+        const key = slot?.k || ({DM:'CDM',AM:'CAM'})[group] || group;
+        const rk = (lab && lab.ip(key)) || prefs.roles?.[key];
+        const ev = group ? Y.scEval(d,M,pl,group,rk,'now') : {total:0,fit:null,flags:[]};
+        b = { ev, group, slot:key || '', up:null };
+      }
+      const slot = by.get(b.slot) || null, rch = Y.scReach(d,pl);
+      const r = { pl, b, slot, pre, s:score(d,pl,pre,b,slot,rch,budget), rch };
+      index.set(pl.key,r);
+      return r;
+    }
+    const rows = M.list.map(row).filter(Boolean).sort((a,b) =>
+      b.s.v - a.s.v || Number(a.s.tmp) - Number(b.s.tmp) || b.b.ev.total - a.b.ev.total);
+    const now = today(d), own = M.mine.map(function (x) {
       var end = x.raw && !x.raw.loanedIn && x.raw.contract ? Date.parse(String(x.raw.contract).slice(0, 10) + 'T00:00:00Z') : NaN; if (isNaN(end) || end < now) return null;
       var p = Y.scPre(d, { raw: { contract: x.raw.contract, club: '-', division: '-' }, age: x.age });   // '-' = any club abroad: the first who may come
       return p && p.dd <= 183 ? { x: x, dd: p.dd, open: p.open, end: end } : null;
     }).filter(Boolean).sort(function (a, b) { return near(a.dd) - near(b.dd) || (b.x.minutes || 0) - (a.x.minutes || 0); });
-    C = { M: M, sig: sig, v: { rows: rows, own: own } }; return C.v;
+    const result = { rows, free:rows.filter(r => r.pre), own, now, row };
+    cache.set(M,{sig,lab,result});
+    return result;
+  }
+  function build(d,M,slots) {
+    const D = model(d,M,slots);
+    return {rows:D.free, own:D.own};
+  }
+
+  // The ranking may already use a role fit, but a public FM interval
+  // must never become an exact number in the player's file or change log.
+  const valid = n => Number.isInteger(n) && n >= 1 && n <= 20;
+  function interval(pl,key) {
+    if (!pl) return null;
+    const raw = pl.raw || pl;
+    for (const ranges of [pl.attrR,raw.attrR,raw.arng]) {
+      if (!ranges || !Object.hasOwn(ranges,key)) continue;
+      const r = ranges[key];
+      return Array.isArray(r) && r.length === 2 && valid(r[0]) && valid(r[1]) && r[0] <= r[1] ? r : null;
+    }
+    const v = pl.attrs?.[key] ?? raw.attrs?.[key];
+    return valid(v) ? [v,v] : null;
+  }
+  function verdict(a,b) {
+    if (a && b) {
+      if (a[0] > b[1]) return '앞섬';
+      if (a[1] < b[0]) return '뒤짐';
+      if (a[0] === a[1] && b[0] === b[1] && a[0] === b[0]) return '같음';
+    }
+    return '아직 몰라요';
+  }
+  function attributes(d,pl,slot,starter = slot?.st?.[0]) {
+    if (!pl) return [];
+    const prefs = S.scS || Y.scStore(d), group = slot?.group || pl.groups?.[0];
+    const lab = prefs.form === 'lab' && Y.mods.scoutx?.lab(d);
+    const role = (lab && lab.ip(slot?.k)) || prefs.roles?.[slot?.k] ||
+      Y.scBestRole(pl,group)?.key || (starter && Y.scBestRole(starter,group)?.key);
+    const core = Y.SC_ROLES[role]?.[3];
+    if (!Array.isArray(core)) return [];
+    return core.map(key => {
+      const a = interval(pl,key), b = interval(starter,key);
+      const label = Y.attrKo(key), result = verdict(a,b);
+      const hint = result === '아직 몰라요' && a && b && b[1] < 20 && a[1] > b[1]
+        ? Y.jos(label,'이','가') + ' ' + (b[1]+1) + ' 이상이면 주전보다 좋아요.' : '';
+      return {key,label,role,candidate:a,starter:b,verdict:result,hint};
+    });
+  }
+  function rangeText(r) {
+    return r ? r[0] === r[1] ? String(r[0]) : r.join('~') : '모름';
+  }
+  function attrStyle() {
+    if (document.getElementById('sm-attr-style')) return;
+    const st = document.createElement('style'); st.id = 'sm-attr-style';
+    st.textContent =
+      '.sm-attr{font-size:13px;color:var(--sm-text);line-height:1.5;overflow-wrap:anywhere}' +
+      '.sm-attr .sm-attr-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-bottom:5px;font-size:14px}' +
+      '.sm-attr .sm-attr-h span,.sm-attr .sm-attr-note{font-size:13px;color:var(--sm-muted)}' +
+      '.sm-attr .sm-attr-hint{border-left:3px solid var(--sm-accent);background:var(--sm-soft);padding:6px 9px;margin:6px 0}' +
+      '.sm-attr-row{margin:10px 0;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 10px;font-variant-numeric:tabular-nums}' +
+      '.sm-attr-row .sm-attr-result{min-width:5.5em;text-align:right;font-weight:650}' +
+      '.sm-attr-meter{display:block;position:relative;grid-column:1/-1;height:8px;background:var(--sm-soft);border-radius:4px;box-shadow:inset 0 0 0 1px var(--sm-line);margin-inline:2px}' +
+      '.sm-attr-meter>i{position:absolute;top:0;height:100%;background:var(--sm-accent);border-radius:3px 0 0 3px}' +
+      '.sm-attr-meter>i.sm-attr-band{border-radius:0 3px 3px 0;background:repeating-linear-gradient(120deg,var(--sm-accent) 0 2px,transparent 2px 5px)}' +
+      '.sm-attr-meter>i.sm-attr-ref{box-sizing:border-box;border:1px solid #27364a;top:-2px;height:12px;border-radius:2px;background:#ffffffb8;box-shadow:inset 1px 0 #fff,inset -1px 0 #fff}';
+    document.head.appendChild(st);
+  }
+  function attrHtml(d,pl,slot,starter = slot?.st?.[0]) {
+    const data = attributes(d,pl,slot,starter);
+    if (!data.length) return '<div class="sm-attr">역할을 고르면 핵심 능력치를 견줄 수 있어요.</div>';
+    attrStyle();
+    const hint = data.find(x => x.hint);
+    return '<section class="sm-attr"><div class="sm-attr-h"><strong>핵심 능력치</strong><span>' +
+      esc(Y.SC_ROLES[data[0].role][0]) + '</span></div>' +
+      (hint ? '<div class="sm-attr-hint">' + esc(hint.hint) + '</div>' : '') +
+      '<div class="sm-attr-note">' + (starter ? '후보 / 주전 ' + esc(starter.name || '') + ' · 빗금은 후보 범위, 흰색은 주전이에요.' :
+        '이 자리의 주전은 아직 몰라요. 빗금은 후보의 공개 범위예요.') + '</div>' +
+      data.map(x => {
+        const a = x.candidate, b = x.starter;
+        const bar = a ? '<i style="left:0;width:' + a[0]*5 + '%"></i>' +
+          (a[1] > a[0] ? '<i class="sm-attr-band" style="left:' + a[0]*5 + '%;width:' + (a[1]-a[0])*5 + '%"></i>' : '') : '';
+        const ref = b ? '<i class="sm-attr-ref" style="left:calc(' + b[0]*5 + '% - 2px);width:calc(' + (b[1]-b[0])*5 + '% + 4px)"></i>' : '';
+        return '<div class="sm-attr-row"><span>' + esc(x.label) + '</span><span>' + rangeText(a) + ' / ' + rangeText(b) +
+          '</span><span class="sm-attr-result">' + x.verdict + '</span>' +
+          (bar || ref ? '<div class="sm-attr-meter" aria-hidden="true">' + bar + ref + '</div>' : '') + '</div>';
+      }).join('') + '</section>';
   }
 
   // ── pieces ──
@@ -76,8 +204,7 @@
   }
   function badge(r) { var l = level(r.s.v); return '<span class="fa-sc ' + l[1] + (r.s.tmp ? ' tmp' : '') + '"><b>' + r.s.v + '</b><small>' + (r.s.tmp ? '잠정' : l[0]) + '</small></span>'; }
   function wage(pl) { var t = pl.wageOdd ? '' : Y.scWageText(pl); return t && !/^[–—-]$/.test(t) ? t.replace(/\s*p\/w$/i, '') : ''; }
-  function grade(r) { var f = r.b.ev.fit; return r.s.tmp || f == null ? '' : Y.scGrade(f); }
-  function sub(r) { var pl = r.pl, g = grade(r); return [g ? '실력 ' + g : '', pl.age ? pl.age + '세' : '', posKo(r.b.slot), r.pre.k === 'free' ? '소속 팀 없음' : pl.club || ''].filter(Boolean).map(esc).join(' · '); }
+  function sub(r) { var pl = r.pl; return [pl.age ? pl.age + '세' : '', posKo(r.b.slot), r.pre.k === 'free' ? '소속 팀 없음' : pl.club || ''].filter(Boolean).map(esc).join(' · '); }
   function why(r) {
     var w = [posKo(r.b.slot)];
     if (r.s.ends) w.push('주전 계약이 끝나는 자리'); else if (r.slot && r.slot.lv === 'bad') w.push('급한 자리'); else if (r.b.up >= 5) w.push('주전보다 좋음'); else if (r.slot && r.slot.lv === 'warn') w.push('보강하면 좋은 자리'); else w.push(r.s.tmp ? '성적으로 찾음' : '백업 후보');
@@ -150,9 +277,8 @@
     return [day(p.open, now) + '까지 기다려야 해요', (p.eng ? '다른 나라 구단이라 ' : '') + '계약이 끝나기 6개월 전부터 연락할 수 있어요.'];
   }
   function detail(d, r, now) {
-    var pl = r.pl, p = r.pre, w = say(r, now), k = esc(pl.key), v = Y.scMoneyText(pl), has = /\d/.test(v), kv = [], g = grade(r), left = (d.market || {}).wageLeftRaw, pay = wage(pl), b = Y.scStore(d).board[pl.key];
+    var pl = r.pl, p = r.pre, w = say(r, now), k = esc(pl.key), v = Y.scMoneyText(pl), has = /\d/.test(v), kv = [], left = (d.market || {}).wageLeftRaw, pay = wage(pl), b = Y.scStore(d).board[pl.key];
     var add = function (a, t, c) { kv.push('<div><small>' + a + '</small><b class="' + (c || '') + '">' + t + '</b></div>'); };
-    if (g && r.b.up != null) add('우리 주전과', g + ' · 주전 ' + Y.scGrade(clamp(r.b.ev.fit - r.b.up, 0, 100)), r.b.up > 0 ? 'ok' : '');
     if (pl.minutes) add('이번 시즌', num(pl.minutes) + '분' + (pl.rating ? ' · 평균 평점 ' + pl.rating.toFixed(2) : ''));
     var over = pl.wage > 0 && left != null && pl.wage > +left;
     add('지금 주급', pay ? esc(pay) + (left != null ? over ? ' · 남은 주급을 넘어요' : ' · 남은 주급 안' : '') : '스카우트를 보내면 나와요', pay ? over ? 'bd' : 'ok' : 'wn');
@@ -218,5 +344,12 @@
     }
   });
 
-  Y.mods.freeag = { page: function (d, M, slots) { try { return page(d, M, slots || []); } catch (e) { try { Y.diag('freeag', e); } catch (x) { } return '<p class="empty">자유계약 명단을 만들지 못했어요. 다른 탭을 눌렀다가 다시 열어 주세요.</p>'; } }, _build: build, _score: score };
+  Y.mods.freeag = {
+    badge(d,M,p){
+      const r=model(d,M,Y.scSlots(d)).row(p);
+      return r?'<b class="sm-score">'+r.s.v+'</b>'+(r.s.tmp?' 잠정':''):'–';
+    },
+    model, score, groups:G, order:ORDER, parts:PARTS, when, say,
+    attributes, verdict, attrHtml, rangeText,
+    page: function (d, M, slots) { try { return page(d, M, slots || []); } catch (e) { try { Y.diag('freeag', e); } catch (x) { } return '<p class="empty">자유계약 명단을 만들지 못했어요. 다른 탭을 눌렀다가 다시 열어 주세요.</p>'; } }, _build: build, _score: score };
 })();
