@@ -686,6 +686,49 @@
    <div class="sm-line">${left?e('expand','표에서 '+Math.min(12,left)+'명 더 보기'):''}
     ${!left&&c.rows.length>60||ui.view==='pitch'&&c.rows.length>60?pager(true):''}</div></section>`;
  }
+ // two-shapes-v1: would he start in this shape? He is put against the last of our men who would start at the
+ // best place for him there. Same role fit as everywhere else. A range that could go either way stays open.
+ function inShape(p,need){
+  if(!p.attrs)return null;
+  const side=Y.scSides(p.raw?.pos||p.pos||''), ends=p.attrR?[0,1].map(i=>({...p,attrs:Object.fromEntries(Object.entries(p.attrs).map(([k,n])=>[k,p.attrR[k]?.[i]??n]))})):[p];
+  let best=null,place=false;
+  for(const k of Object.keys(need)){
+   const g=Y.SC_DK2G[k];
+   if(!g||!p.groups?.includes(g)||/^[LR]/.test(k)&&side&&!side.includes(k[0]))continue;
+   place=true;
+   const fit=Y.scBestRole(p,g);if(!fit)continue;
+   const ours=c.M.mine.filter(x=>{
+    if(x.key===p.key||!x.groups.includes(g))return false;
+    const s=Y.scSides(x.raw?.pos||x.pos||'');return !/^[LR]/.test(k)||!s||s.includes(k[0]);
+   }).map(x=>({x,f:Y.scBestRole(x,g)?.fit})).filter(x=>x.f!=null).sort((a,b)=>b.f-a.f);
+   const rival=ours[need[k]-1];
+   const lift=rival?fit.fit-rival.f:99;
+   if(!best||lift>best.lift){
+    const range=rival?ends.map(x=>Y.scRoleFit(x,fit.key).fit-rival.f):[99];
+    best={k,lift,rival:rival?.x,lo:Math.min(...range),hi:Math.max(...range)};
+   }
+  }
+  return best||(place?null:{none:true});
+ }
+ function shapes(row){
+  const now=Object.fromEntries(c.slots.map(s=>[s.k,s.n])), FO=Y.scFormOf(c.d);
+  const name=FO==='auto'?Y.formNow(c.d)||'지금 모양':FO==='lab'?'전술 연구실 계획':FO;
+  const bare=t=>String(t).match(/\d(?:-\d)+/)?.[0];
+  const other=ui.shape||(bare(name)==='4-3-3'?'4-2-3-1':'4-3-3');
+  const cell=need=>x=>{
+   if(x.home)return '—';
+   const s=inShape(x.p,need);
+   if(!s)return '자료 부족';
+   if(s.none)return '맞는 자리 없음';
+   const open=s.rival&&(s.lo<12&&s.hi>=12||s.lo<=-12&&s.hi>-12);
+   const [t,tone]=!s.rival?['자리 비어 있음','ahead']:open?['아직 몰라요','']:s.lift>=12?['앞섬','ahead']:s.lift<=-12?['뒤짐','behind']:['비슷',''];
+   const n=Math.round(s.lift);
+   return `<div class="sm-shape ${tone}"><b>${esc(pos(s.k))}</b> <span>${t}${s.rival&&!open?' '+(n>0?'+':n<0?'−':'')+Math.abs(n):''}</span>${s.rival?'<small>'+(ui.hide?'주전 이름 가림':esc(s.rival.name)+' 기준')+'</small>':''}</div>`;
+  };
+  const pick='<select data-sm-shape aria-label="견줘 볼 다른 전술">'+Y.SC_FORM_LIST.map(k=>opt(k,k,other)).join('')+'</select>';
+  return row('shape-now','\0now',cell(now)).replace('\0now','우리 전술에서<small>'+esc(name)+'</small>')+
+   row('shape-other','\0alt',cell(Y.scFormNeed(other)||now)).replace('\0alt','다른 전술에서'+pick);
+ }
  function comparison(){
   const hidden=ui.hide, f=m.freeag;
   const head=`<div class="sm-line"><h3>선수 비교 · ${c.picks.length}/3</h3>
@@ -764,7 +807,7 @@
    <div class="sm-scroll" tabindex="0" role="region" aria-label="선수 비교표">
     <table class="sm-compare" style="--players:${cols.length}">
      <thead><tr><th scope="col">${esc(mixed?'여러 자리':pos(first.slot?.k))}</th>${names}</tr></thead>
-     <tbody>${summary}${row('score','추천도',x=>x.home?'기준 선수':score(x.r))}${attrs}${matches}${fees}${actions}</tbody>
+     <tbody>${summary}${row('score','추천도',x=>x.home?'기준 선수':score(x.r))}${shapes(row)}${attrs}${matches}${fees}${actions}</tbody>
     </table>
    </div><small>${note}</small></section>`;
  }
@@ -961,6 +1004,7 @@
   const a=ev.target.dataset;
   if('smSort'in a){ui.order=ev.target.value;ui.limit=12;ui.offset=0;ui.extra=null;draw();return;}
   if(a.smMove&&status[ev.target.value]){Y.scMove(a.smMove,ev.target.value);refresh();return;}
+  if('smShape'in a){ui.shape=ev.target.value;draw(true);v.querySelector('[data-sm-shape]')?.focus();return;}
   if('smPurpose'in a){S.scPurpose=ev.target.value;ui.extra=null;refresh();}
   if('smReach'in a){c.scReachSet(ev.target.checked);ui.limit=12;ui.offset=0;ui.extra=null;draw();}
  });
