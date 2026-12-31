@@ -2093,6 +2093,7 @@
       zone: zoneLabel, money: moneyShown, logo: teamLogo, last: lastName, between: daysBetween, pid: pdIdAttr
     }], 'own-wait', hero=>{
       // Keep the skin's own secondary action style on initial load and after changing skins.
+      if (hero && gameLive(d)) hero=hero.replace('경기 화면 보기</button>', '경기 화면 열기</button>');
       if(!hero || !arrival7(d))return hero;
       return hero.replace(/<button [^>]*data-hhone="1">[\s\S]*?<\/button><button type="button"( class="[^"]*")?[^>]*>[\s\S]*?<\/button>/,
         '$&<button type="button"$1 data-npopen="1">신문 도착</button>');
@@ -2100,20 +2101,28 @@
     state.oqIn = !!ask;
     return ['claude-white','claude-note','claude-epl'].includes(uiSkinWant()) ? html : html + ask;
   }
+  function prepareHome(d) {
+    try { prsTick(d); prsPop(d); state.tdTodo = ''; state.bfFull = briefCard(d, '', true)?.main || ''; } catch (e) { }
+    try {
+      state.hhChk = window.YG.sched?.check?.(d) || null;
+      if (!state.hhChk && !state.hhAsk) {
+        state.hhAsk = 1;
+        loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); });
+      }
+    } catch (e) { state.hhChk = null; }
+  }
   function renderNow(d) {
     state.oqIn = false;
     var s = d.status || {}, v = $('view-now');
     var scarf = UISK.id === 'gpt-scarf' && d.club && !state.noClub ? modPiece('scarf','home',[d]) : '';
     if (prsHome(d) && !matchOnNow() && UISK.id !== 'pixel-town') {   // prs-home-v2 (jacob 12-22 A 개막 카운트다운): before the first league game 홈 is one page of its own; nothing of the usual 홈 is built
-      try { prsTick(d); prsPop(d); state.tdTodo = ''; state.bfFull = (briefCard(d, '', true) || {}).main || ''; } catch (e) { }   // the checklist still feeds 할 일 · 알림함
-      try { state.hhChk = window.YG.sched && window.YG.sched.check ? window.YG.sched.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; }
+      prepareHome(d);   // the checklist still feeds 할 일 · 알림함
       v.classList.remove('hh-on'); v._landing = null; setView(v, scarf + modPiece('prs', 'home', [d], 'prs-wait')); return;
     }
     if (window.YG.mods.oneq && window.YG.mods.decide && window.YG.mods.tale) safeCard(function () { return oneQ(d); });
     var ownUp = uiSkinOwn() && v6On() && !!d.club && !state.noClub;   // own-look-v1: 깔끔 화이트 · 감독 수첩 draw their own 홈; the usual cards open under it on request
     if (ownUp && !ownMore()) {
-      try { prsTick(d); prsPop(d); state.tdTodo = ''; state.bfFull = (briefCard(d, '', true) || {}).main || ''; } catch (e) { }
-      try { state.hhChk = window.YG.sched && window.YG.sched.check ? window.YG.sched.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; }
+      prepareHome(d);
       var ownDl = safeCard(function () { return deadlineOf(d); });
       v.classList.remove('hh-on'); v._landing = null; setView(v, rrBar(d) + (potmWorth(d) ? modPiece('potm', 'home', [d]) : '') + (ownDl ? safeCard(function () { return deadlineCard(d, ownDl); }) : '') + ownHome(d)); return;
     }
@@ -2200,13 +2209,13 @@
     var xiNext = ''; if (colA && colA === mdayHtml && infoLow && infoLow === nextCard) { colB = (kpRow ? kL : '') + mdayHtml + topB; xiNext = nextCard; infoLow = ''; colA = ''; }
     var thHtml = '';   // thermo-v1 strip → side-cards-v1 (jacob 12-08): 내 자리 온도 is a small card under the menu now
     // Scores elsewhere in the league do not put this club into a live match.
-    var lm = d.liveMatch, otherGames = v6On() && !gameLive(d) && !state.noClub && d.club && lm && ((lm.table || []).length || (lm.scores || []).length);
+    var lm = d.liveMatch, playing = gameLive(d) && !mcIsFT(lm.match), otherGames = v6On() && !gameLive(d) && !state.noClub && d.club && lm && ((lm.table || []).length || (lm.scores || []).length);
     var liveToday;
     if (otherGames) {
       var lmKey = JSON.stringify([d.career,d.club,topDate(d)]), lmOpen = state.lmKey642 === lmKey;
       var lmText = [(lm.table || []).length ? '실시간 순위' : '', (lm.scores || []).length ? '다른 경기 '+lm.scores.length+'건' : ''].filter(Boolean).join(' · ');
       liveToday = '<details class="card lm642"'+(lmOpen?' open':'')+' style="padding:9px 12px;margin-bottom:10px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink)">'+lmText+'</summary><div>'+(lmOpen?safeCard(function(){return liveMatchCard(d);}):'')+'</div></details>';
-    } else liveToday = gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); });
+    } else liveToday = playing ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); });
     var dlNow = !gameLive(d) && safeCard(function () { return deadlineOf(d); });
     var deadlineToday = dlNow ? safeCard(function () { return deadlineCard(d, dlNow); }) : '';   // dlstrip hides .dlcard while its strip shows; after its ✕ the card comes back (Fable night re-check)
     var featureToday = safeCard(function () { return bigMatchCard(d); });
@@ -2236,7 +2245,7 @@
     if (d.seasonComplete && !matchOnNow() && !state.noClub)
       lead = '<div style="text-align:right;margin:0 0 8px"><button type="button" class="ghost" data-nav="nsp@plan">보강 계획 열기 ›</button></div>' + lead;
     var oneqH = ''; try { oneqH = state.oqIn && hero ? '' : oneQ(d); } catch (e) { oneqH = ''; } state.oqIn = false;   // one-q-v1: under the lead unless the hero already holds it
-    html = rrBar(d) + scarf + lead + oneqH + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
+    html = (playing && !ownUp ? liveToday : '') + rrBar(d) + scarf + lead + oneqH + (otherGames ? liveToday : '') + tdHtml + thHtml + (playing || otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
     // Paint the top first, then finish from the same inputs if they have not changed.
     if (hero && !liveToday && !matchToday && !v.firstChild && !matchOnNow() && !potmWorth(d) && UISK.id !== 'pixel-town') {
       setView(v, html);
@@ -27404,7 +27413,7 @@
   }
   function gameBanner(d) {
     var m = d.liveMatch.match, K = sbxKind(m.comp);
-    return '<button type="button" class="card gm-ban gm-bug" data-go="game"><span' + sbxAttrs(m, K) + '>' + sbxBug(m, K, '<i class="mtc-lv"><u></u>' + esc(m.time || 'LIVE') + '</i>') + '</span><em>경기 화면 열기 (G) →</em></button>';
+    return '<button type="button" class="card gm-ban gm-bug" data-go="game" aria-keyshortcuts="G"><span' + sbxAttrs(m, K) + '>' + sbxBug(m, K, '<i class="mtc-lv"><u></u>' + esc(m.time || 'LIVE') + '</i>') + '</span><b>경기 화면 열기</b></button>';
   }
 
   function gmJustPlayed(d, S) {

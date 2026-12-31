@@ -17,7 +17,7 @@ const mid=[m.date,m.home,m.away].join('|'),key='yagobi.dcshown.'+d.career,lease=
 const read=k=>JSON.parse(localStorage.getItem(k));
 let now=1800000000000;
 const window={addEventListener(){}, innerWidth:800, innerHeight:600};
-const Y=window.YG={state:{data:d},mods:{},saveJson,esc:String,mcMinute:()=>17,cleanName:String};
+const Y=window.YG={state:{data:d},mods:{},saveJson,loadJson:read,careerKey:(d,k)=>"yagobi."+k+"."+d.career,esc:String,mcMinute:()=>17,cleanName:String};
 const env={window,Y,localStorage,Date:class extends Date {static now(){return now;}},setTimeout(){},clearTimeout(){}};
 const line=vm.runInNewContext(section(mod('relay'),'    function decisionLine(','    let lastDecision;')+'\ndecisionLine',
   {Y, name:s=>s||'', short:String});
@@ -27,7 +27,20 @@ function candidate(n,returning=false) {
   return line(d,m,d.gameDate,{read:()=>({events:[e],all:games,games})});
 }
 assert.equal(candidate(3),undefined);
+// The eleventh match is a fallback only if this club hasn't seen a
+// decision card this season. A stale card may belong to another decision.
+const previous={id:'older',season:d.season,club:d.club,date:'2027-09-20'};
+assert.match(candidate(10).main,/11번째 경기/);
+assert.match(candidate(13).main,/14번째 경기/);
+for (const x of [{club:'다른 구단'},{season:'2026/27'},{date:'2027-10-20'}]) {
+  saveJson(key,{...previous,...x});assert.match(candidate(10).main,/11번째 경기/);
+}
+saveJson(key,previous);
 assert.equal(candidate(10),undefined);
+assert.equal(candidate(11),undefined);
+assert(candidate(10,true)); // reunion and milestones still work
+assert(candidate(4)&&candidate(9));
+db.delete(key);
 assert.equal(candidate(4).decision,candidate(9).decision);
 assert.equal(candidate(2,true).decision,candidate(4).decision);
 const x={key:'decide',id:'decide-r9',...candidate(4)};

@@ -4305,7 +4305,7 @@ html[data-theme="light"] #ftip { background: var(--uin40, #fff); border-color: v
 .gm-s.hot { background: var(--soft); } .gm-s.hot .h, .gm-s.hot .a { font-weight: 800; } .gm-s.live em { color: var(--uic1_14_2, #f87171); }
 .gm-lasth { margin: 18px 0 10px; font-size: 15px; }
 .gm-ban { display: flex !important; align-items: center; gap: 14px; width: 100%; padding: 12px 16px !important; margin: 0 0 12px; cursor: pointer; text-align: left; font: inherit; color: inherit; border: 1px solid rgba(var(--uic1_13_2r, 239, 91, 107), .45) !important; background: linear-gradient(90deg, rgba(var(--uic1_13_2r, 239, 91, 107), .16), transparent 60%), var(--panel) !important; }
-.gm-ban > span{ display:flex;align-items:center;gap:10px;font-size:15px;} .gm-ban img{ width:26px;height:26px;object-fit:contain;} .gm-ban strong{ font-size:22px;font-weight:900;padding:0 6px;font-variant-numeric:tabular-nums;} .gm-ban em{ margin-left:auto;font-style:normal;color:var(--muted);font-size:13px;}
+.gm-ban > span{ display:flex;align-items:center;gap:10px;font-size:15px;} .gm-ban img{ width:26px;height:26px;object-fit:contain;} .gm-ban > b { border:1px solid currentColor;border-radius:8px;padding:9px 14px;color:var(--ink);font-size:15px;white-space:nowrap; }
 #subs .sub-game.live i { animation: gmPulse 1.4s infinite; } #subs .sub-game.live span::after { content: ' ●'; color: var(--uic1_13_2, #ef4444); font-size: 10px; }
 @keyframes gmPulse { 50% { opacity: .4; } }
 /* v5.16.8: data cards: 12 per page, pins, the "where do we finish" card */
@@ -5972,7 +5972,6 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 .mnl-sb.sbx { position: relative; overflow: hidden; background: var(--sb-bg); color: var(--sb-ink); border: 0; box-shadow: inset 0 0 0 1px var(--sb-line); }
 .mnl-sb.sbx::before, .mnl-sb.sbx::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--hc); left: 0; } .mnl-sb.sbx::after { left: auto; right: 0; background: var(--ac); }
 .mnl-sb.sbx .t b { color: var(--sb-ink); } .mnl-sb.sbx .s strong { color: var(--sb-dig); } .mnl-sb.sbx .s small { color: var(--sb-mut); }
-.gm-ban[class*="sbx-"] { --hc: var(--uin27, #8a94a6); --ac: var(--uin27, #8a94a6); background: var(--sb-bg) !important; color: var(--sb-ink) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--sb-line); } .gm-ban.sbx em { color: var(--sb-mut); } .gm-ban.sbx strong { color: var(--sb-dig); }
 
 /* ── 프리미어 리그 · 프리즘: graphite glass, a rainbow edge and a light sweep ── */
 .sbx-pl { --sb-bg: radial-gradient(600px 160px at 15% -20%, rgba(120,90,255,.28), transparent 70%), radial-gradient(600px 180px at 90% 130%, rgba(0,220,200,.22), transparent 70%), linear-gradient(115deg, #12131b, #1a1c28 50%, #10131a); --sb-ink: #f7f8ff; --sb-mut: rgba(230,232,255,.65); --sb-acc: #8be9ff; --sb-dig: #ffffff; --sb-box: rgba(255,255,255,.08); --sb-line: rgba(255,255,255,.1); }
@@ -6322,7 +6321,7 @@ body.fm-off[data-offd]::after { content: "FM 꺼짐 · " attr(data-offd) " 기�
 .sbx-bugt { display: inline-flex; justify-content: center; margin-top: -1px; } .sbx-bugt > * { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
 .mnl-sb.mnl-bug { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0; padding: 14px 10px 10px; }
 .mnl-bug .mnl-sub { margin-top: 6px; color: var(--sb-mut); font-size: 11px; text-align: center; }
-.gm-bug { justify-content: space-between; } .gm-bug > span.sbx { display: flex; flex-direction: column; align-items: center; } .gm-bug .sbx-bug .bt { font-size: 14px; } .sbx-bug .bt, .bx-t .cd { white-space: nowrap; } /* ko-name-v1 */
+.gm-bug { flex-wrap: wrap; } .gm-bug > span.sbx { display: flex; flex-direction: column; align-items: center; } .gm-bug .sbx-bug .bt { font-size: 14px; } .sbx-bug .bt, .bx-t .cd { white-space: nowrap; } /* ko-name-v1 */
 
 /* ── 올드스쿨 2012: a chrome bar with a blue swoosh, full names, a red score box and a blue clock tab with added time ── */
 .sbx.sbx-retro > :not(.sbx-old):not(.sbx-sty):not(.sbx-gl):not(.sbx-lt):not(.sbx-co):not(.sbx-hl) { display: none !important; }
