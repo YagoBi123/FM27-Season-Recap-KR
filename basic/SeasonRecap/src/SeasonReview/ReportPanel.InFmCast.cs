@@ -206,7 +206,7 @@ namespace SeasonReview
         }
 
         // They start only while the match is on the pitch. The others belong to the breaks.
-        private static bool CastNeedsGrass(string kind) => kind is not ("duel" or "race" or "board" or "path");   // path: it bears a blink of the flags, see StepCast
+        private static bool CastNeedsGrass(string kind) => kind is not ("duel" or "race" or "climb" or "board" or "path");   // path: it bears a blink of the flags, see StepCast
         /// <summary>FM shows the pitch, not its board of figures between two clips: the flags read a few times a second, or the last full read when they are old.</summary>
         private static bool CastOnGrass(LiveMatch.Detail m)
         {
@@ -451,6 +451,7 @@ namespace SeasonReview
         private bool CastFits(CastStore.Show s, LiveMatch.Detail m, bool half, bool over) => s.Kind switch
         {
             "duel" => CastBefore(m) && _castFeed.Stadium,   // not in the dressing room, where FM's papers fill the screen
+            "climb" => half && !IsInFmScorerShowing,   // rank-line-v1: at half-time only; before the kick-off FM's line-up stands there
             "race" => over && !IsInFmScorerShowing,   // the same corner
             "run" => !half && !over && !IsInFmScorerShowing && FirstMinuteNumber(m.time ?? "") is >= 0 and <= 45,   // cast-run-v1: the first half only
             "tower" or "point" or "lead" => !half && !over && !IsInFmScorerShowing,   // the scorer card stands in the same column
@@ -626,7 +627,7 @@ namespace SeasonReview
         {
             CastScene scene = s.Kind switch
             {
-                "flow" => new CastFlip { S = s }, "tower" => new CastTower { S = s, Length = s.Goal ? 5.5f : 6.5f }, "lead" => new CastLead(s), "run" => new CastRun { S = s }, "race" => new CastRace { S = s },
+                "flow" => new CastFlip { S = s }, "tower" => new CastTower { S = s, Length = s.Goal ? 5.5f : 6.5f }, "lead" => new CastLead(s), "run" => new CastRun { S = s }, "race" => new CastRace { S = s }, "climb" => new CastClimb { S = s },
                 "duel" => new CastDuel { S = s }, _ => new CastPoint { S = s },
             };
             _castChain = s.Goal ? now : default;   // cast-lead-v1: our place in the table, then the scorers, one right after the other in the same corner

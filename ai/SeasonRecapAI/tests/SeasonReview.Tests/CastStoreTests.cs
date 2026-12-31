@@ -43,7 +43,7 @@ namespace SeasonReview.Tests
         [Fact]
         public void The_answer_names_what_is_on_and_what_was_shown()
         {
-            string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.On().Replace(",v2", "").Replace(",v3", "") + "\"", before); Assert.Contains("\"ok\":true", before);
+            string before = CastStore.Status(true); Assert.Contains("\"on\":\"" + CastStore.On().Replace(",v2", "").Replace(",v3", "").Replace(",v4", "") + "\"", before); Assert.Contains("\"ok\":true", before);
             CastStore.Told("path", "a", "9", "4"); Assert.Contains("\"kind\":\"path\",\"w\":[\"a\",\"9\",\"4\"]", CastStore.Status(false));
             Assert.All(CastStore.First.Split(','), k => Assert.Contains(k, CastStore.Kinds.Split(','))); Assert.False(CastStore.IsOn("board")); Assert.False(CastStore.IsOn("flow")); Assert.False(CastStore.IsOn("ring")); Assert.False(CastStore.IsOn("tag")); Assert.True(CastStore.IsOn("path"));   // the ring and the tags may miss the man, so they wait for a choice
         }
@@ -81,6 +81,10 @@ namespace SeasonReview.Tests
         [Theory]
         [InlineData("path,film,v2", true)] [InlineData("long,path,v2", false)] [InlineData("path,film,v2,v3", false)] [InlineData("none", false)] [InlineData("path", true)] [InlineData("", true)]
         public void The_ranking_after_a_goal_comes_on_once_for_who_has_the_film(string saved, bool on) { string full = CastStore.Full(saved); Assert.Equal(on, full.Split(',').Contains("lead")); Assert.Equal(full, CastStore.Full(full)); }
+
+        [Theory]
+        [InlineData("race,film,v2,v3", true)] [InlineData("race,v2", true)] [InlineData("path,film,v2,v3", false)] [InlineData("race,v2,v3,v4", false)] [InlineData("none", false)] [InlineData("path", true)] [InlineData("", true)]
+        public void The_lines_of_the_places_come_on_once_for_who_has_the_points(string saved, bool on) { string full = CastStore.Full(saved); Assert.Equal(on, full.Split(',').Contains("climb")); Assert.Equal(full, CastStore.Full(full)); }
 
         [Fact]
         public void Ratings_out_of_range_are_left_out()

@@ -512,7 +512,7 @@
     ['rich', '많이', '전부 다', 'high', '선수 기록과 교체 카드까지 모두. 한 경기에 20번까지']];
   var GRP = [['goal', '골 순간'], ['shot', '슛과 선수'], ['flow', '흐름과 전술'], ['board', '정보판과 비서'], ['chat', '팬 채팅'], ['season', '경기 앞뒤와 시즌']], LEV = [['off', '끄기'], ['low', '적게'], ['mid', '보통'], ['high', '많이']];
   // Which group a broadcast graphic is in: the same lists as CastAmount.cs. Without a name here it belongs to 흐름과 전술.
-  var CASTG = { goal: 'long,board,film,path,ghost,hard,lead', shot: 'free,wall,sprint,again,dribble,score,open,chase,mouth,keeper,one,tail,pen,offside,bat,miss,clutch,pull,cross', season: 'duel,race' };
+  var CASTG = { goal: 'long,board,film,path,ghost,hard,lead', shot: 'free,wall,sprint,again,dribble,score,open,chase,mouth,keeper,one,tail,pen,offside,bat,miss,clutch,pull,cross', season: 'duel,climb,race' };
   function castGrp(k) { return ['goal', 'shot', 'season'].filter(function (g) { return (',' + CASTG[g] + ',').indexOf(',' + k + ',') >= 0; })[0] || 'flow'; }
   function castOf(g) { var out = []; CAST.forEach(function (r) { r[1].forEach(function (x) { if (castGrp(x[0]) === g) out.push(x[0]); }); }); return out; }
   function pickOf(g, list) { list = String(list).split(','); return castOf(g).filter(function (k) { return list.indexOf(k) >= 0; }).join(','); }
@@ -520,7 +520,7 @@
     goal: ['', 'long,path', 'long,film,path,hard,lead', 'long,film,path,ghost,hard,lead'],
     shot: ['', 'free,again,one,pen,clutch', 'free,again,one,pen,clutch,wall,open,mouth,score,keeper,bat,miss,offside', CASTG.shot],
     flow: ['', 'point,turn', 'xi,point,turn,tower,run,combo,count,back,best,after', 'xi,dir,point,turn,tower,run,combo,count,back,best,after,siege,over,more'],
-    season: ['', 'duel', 'duel,race', 'duel,race'] };
+    season: ['', 'duel', 'duel,climb,race', 'duel,climb,race'] };
   var CAPS = { shot: [0, 3, 6, 12], flow: [0, 1, 4, 8] };
   function want(g, l) {
     var i = l === 'off' ? 0 : l === 'low' ? 1 : l === 'mid' ? 2 : 3, o = {};
@@ -568,7 +568,7 @@
     if (has) mo.cast = castText(cast);
     Object.keys(CAPS).forEach(function (g) { var n = own(w, 'm_' + g) ? w['m_' + g] : capOf(v, g); if (own(w, 'm_' + g)) caps.on = 1; if (n != null) caps[g] = g + ':' + n; });
     if (caps.on) mo.castmax = [caps.shot, caps.flow].filter(Boolean).join(',');
-    if (old) { mo.cast = CAST_FIRST + ',v2,v3'; mo.castmax = ''; }
+    if (old) { mo.cast = CAST_FIRST + ',v2,v3,v4'; mo.castmax = ''; }
     if (own(w, 'mooff')) mo.mooff = w.mooff;
     if (own(w, 'rot')) op.time = { board: w.rot === TIMES[0][5] ? null : w.rot };
     if (own(w, 'fcball')) popSet('fcball', w.fcball);
@@ -578,7 +578,7 @@
     if (any) { op.master = true; op.prev = null; }
     schedule(op, true); if (op.time) timeMirror(current());
   }
-  function castText(list) { list = list.filter(function (k, i) { return k !== 'v2' && k !== 'v3' && k !== 'none' && list.indexOf(k) === i; }); return list.length ? list.join(',') + ',v2,v3' : 'none'; }
+  function castText(list) { list = list.filter(function (k, i) { return !/^v[234]$/.test(k) && k !== 'none' && list.indexOf(k) === i; }); return list.length ? list.join(',') + ',v2,v3,v4' : 'none'; }
   // Things outside FM's file: a key of their own ('off' = off), the chat that follows the ball in the chat's own settings
   function popIs(k) { return k === 'fcball' ? fcGet().ball !== false : stageGet('yagobi.pop.' + k) !== 'off'; }
   function popSet(k, on) { if (k === 'fcball') { var c = fcGet(); if (on) delete c.ball; else c.ball = false; store('yagobi.fanchat', c); return; } try { if (on) localStorage.removeItem('yagobi.pop.' + k); else localStorage.setItem('yagobi.pop.' + k, 'off'); } catch (e) { } }
@@ -847,13 +847,14 @@
     ['잔디 위', [['xi', '선발 명단'], ['dir', '공격 방향'], ['ring', '발밑 표시'], ['tag', '머리 위 기록']]],
     ['경기 흐름', [['combo', '패스 콤보'], ['siege', '몰아붙인 시간'], ['back', '바로 되찾기'], ['best', '오늘 최고 기록 띠'], ['flow', '흐름 뒤집힘'], ['tower', '실시간 순위'], ['run', '컵에서 여기까지 온 길'], ['point', '우승·승격 포인트']]],
     ['전술', [['over', '상대를 넘긴 패스'], ['more', '수적 우위'], ['count', '역습 시계'], ['turn', '상대가 바꿨다'], ['after', '전술 바꾼 뒤'], ['offside', '오프사이드 선'], ['cross', '크로스가 떨어진 자리'], ['pen', '페널티킥 차기 직전']]],
-    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['race', '승점 비교']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,lead,run,race,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = 'lead,run,' + CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
+    ['경기 앞뒤', [['duel', '오늘의 맞대결'], ['climb', '최근 순위 그래프'], ['race', '승점 비교']]]], CAST_FIRST = 'long,dir,path,film,xi,tower,lead,run,race,climb,duel,point,tail,over,more,count,turn,after,free,wall,sprint,again,combo,dribble,hard,score,back,open,ghost,chase,best,mouth,siege,keeper,one,offside,bat,miss,clutch,pull,cross,pen', CAST_LATER = 'lead,run,climb,' + CAST_FIRST.slice(CAST_FIRST.indexOf('free'));
   // A list saved before cast-scenes-v1 (no v2 in it) has the new ones on as well, as CastStore.Full does.
   function castOn(v) {
     var L = String(v.cfg && v.cfg.ui && v.cfg.ui.cast || CAST_FIRST).split(','), none = L.indexOf('none') >= 0;
     if (!none && L.indexOf('v2') < 0) CAST_LATER.split(',').forEach(function (k) { if (L.indexOf(k) < 0) L.push(k); });
     else if (!none && L.indexOf('v3') < 0 && L.indexOf('film') >= 0) ['lead', 'run'].forEach(function (k) { if (L.indexOf(k) < 0) L.push(k); });   // cast-lead-v1, cast-run-v1
-    return L.filter(function (k) { return k && k !== 'none' && k !== 'v2' && k !== 'v3'; });
+    if (!none && L.indexOf('v2') >= 0 && L.indexOf('v4') < 0 && L.indexOf('race') >= 0 && L.indexOf('climb') < 0) L.push('climb');   // rank-line-v1, as CastStore.Full
+    return L.filter(function (k) { return k && k !== 'none' && !/^v[234]$/.test(k); });
   }
   // see-v1 (FM코리아 12-27): every piece can be made see-through, like the fan chat. A piece inside FM keeps its value beside its place and size (one-shot
   // setAlpha {id: percent}, reported back as alphas); the pieces of the Yagobi window share that window's one value.
@@ -1020,7 +1021,7 @@
       if (canFm()) { var mk = el.getAttribute('data-ovkmo'), ml = moOff(v); ml = ml.indexOf(mk) < 0 ? ml.concat(mk) : ml.filter(function (x) { return x !== mk; }); schedule({ mo: { mooff: ml.join(',') } }, true); }
     }
     else if ((el = t.closest('[data-ovkcast]'))) {
-      if (canFm()) { var ck = el.getAttribute('data-ovkcast'), cl = castOn(v); schedule({ mo: ck === 'all' ? { cast: CAST_FIRST + ',v2,v3', castmax: '', castless: '' } : ck === 'none' ? { cast: 'none' } : castFlip(v, ck, cl.indexOf(ck) < 0) }, true); }
+      if (canFm()) { var ck = el.getAttribute('data-ovkcast'), cl = castOn(v); schedule({ mo: ck === 'all' ? { cast: CAST_FIRST + ',v2,v3,v4', castmax: '', castless: '' } : ck === 'none' ? { cast: 'none' } : castFlip(v, ck, cl.indexOf(ck) < 0) }, true); }
     }
     else if ((el = t.closest('[data-ovkmz]'))) { if (canFm()) schedule({ mo: { mosize: el.getAttribute('data-ovkmz') } }, true); }
     else if (t.closest('[data-ovkmr]')) { if (canFm()) schedule({ moReset: true }, true); }

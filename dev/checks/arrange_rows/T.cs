@@ -53,7 +53,7 @@ try
           "pieces":{"board":{"on":true,"extra":9},"cap":{"on":true,"where":"solo"},
                     "scorer":{"on":true},"goal":{"on":false},"subcard":{"on":true,"theirs":true},
                     "notice":{"on":false,"place":"tr"},"pp":{"on":false},"info":{"on":true}},
-          "ui":{"quick":false,"cast":"dir,wall,v2,v3","castless":"wall","castmax":"shot:6,flow:4","mooff":"rank"}}
+          "ui":{"quick":false,"cast":"dir,wall,v2,v3,v4","castless":"wall","castmax":"shot:6,flow:4","mooff":"rank"}}
         """;
     InFmCfg.SaveHttpJson(initial);
     var before = File.ReadAllText(file);
@@ -69,7 +69,7 @@ try
     Poll("0,chatty,0,0,0,0,"); Check(!Rows.InChat("pp") && Rows.Web == null && Rows.ChatOff, "chat away");
     Check(!Rows.Joined && !Rows.English && Rows.Amount == 1, "settings");
     Check(Rows.How("wall") == 1 && Rows.How("dir") == 0 && Rows.How("film") == 2, "per kind");
-    Check(Rows.Kinds.Distinct().Count() == 45 && Rows.Kinds.All(k => Rows.CastName(k) != k), "all kinds");
+    Check(Rows.Kinds.Distinct().Count() == 46 && Rows.Kinds.All(k => Rows.CastName(k) != k), "all kinds");
     Check(Rows.SetTime("unknown", 10) == null && Rows.SetAmount(10) == null && Rows.SetHow("?", 0) == null && Rows.Toggle("?", true) == null, "invalid rows");
     Check(Rows.SetTime("goal", 5) == null && Rows.SetJoined(false) == null && Rows.SetEnglish(false) == null && Rows.SetFrequency(3) == null, "no default writes");
     InFmCfg.ArrangeUp = false;
@@ -88,9 +88,9 @@ try
     Press("high", () => Rows.SetAmount(2), x => x["ui"]["castmax"] = "shot:12,flow:8");
     Press("less", () => Rows.SetHow("dir", 1), x => x["ui"]["castless"] = "wall,dir");
     Press("normal", () => Rows.SetHow("wall", 0), x => x["ui"]["castless"] = "");
-    Press("off", () => Rows.SetHow("wall", 2), x => { x["ui"]["cast"] = "dir,v2,v3"; x["ui"]["castless"] = ""; });
-    Press("on", () => Rows.SetHow("film", 0), x => x["ui"]["cast"] = "dir,wall,film,v2,v3");
-    Press("all off", () => Rows.SetCastAll(false), x => { x["ui"]["cast"] = "none"; x["ui"]["castwas"] = "dir,wall,v2,v3"; });
+    Press("off", () => Rows.SetHow("wall", 2), x => { x["ui"]["cast"] = "dir,v2,v3,v4"; x["ui"]["castless"] = ""; });
+    Press("on", () => Rows.SetHow("film", 0), x => x["ui"]["cast"] = "dir,wall,film,v2,v3,v4");
+    Press("all off", () => Rows.SetCastAll(false), x => { x["ui"]["cast"] = "none"; x["ui"]["castwas"] = "dir,wall,v2,v3,v4"; });
     Press("mixed", () => Rows.Toggle("subcard", false), x => { x["pieces"]["subcard"]["on"] = false; x["ui"]["mooff"] = "live"; });
     Press("rank", () => Rows.Toggle("morank", true), x => x["ui"]["mooff"] = "");
     foreach (var (id, kind) in new[] { ("mosave","save"), ("mocup","cup"), ("barlow","change"), ("barmid","bell") })
@@ -111,15 +111,15 @@ try
     Check(JsonNode.DeepEquals(Config(), JsonNode.Parse(initial)), "all untouched keys preserved");
     InFmCfg.SaveHttpJson("""{"on":true,"pieces":{"cap":{"where":"one"}},"ui":{"cast":"none","castmax":"shot:0,flow:1"}}""");
     Press("detach", () => Rows.SetJoined(false), x => x["pieces"]["cap"]["where"] = "board");
-    Press("first from none", () => Rows.SetHow("wall", 0), x => { x["ui"]["cast"] = "wall,v2,v3"; x["ui"]["castmax"] = "shot:3,flow:1"; });
-    InFmCfg.SaveHttpJson("""{"on":true,"ui":{"cast":"dir,race,future,v2,v3"}}""");
+    Press("first from none", () => Rows.SetHow("wall", 0), x => { x["ui"]["cast"] = "wall,v2,v3,v4"; x["ui"]["castmax"] = "shot:3,flow:1"; });
+    InFmCfg.SaveHttpJson("""{"on":true,"ui":{"cast":"dir,race,future,v2,v3,v4"}}""");
     Press("keep results and future graphics", () => Rows.SetCastAll(false), x =>
     {
-        x["ui"]["cast"] = "race,future,v2,v3";
-        x["ui"]["castwas"] = "dir,race,future,v2,v3";
+        x["ui"]["cast"] = "race,future,v2,v3,v4";
+        x["ui"]["castwas"] = "dir,race,future,v2,v3,v4";
     });
-    InFmCfg.SaveHttpJson("""{"on":true,"ui":{"cast":"duel,future,v2,v3","castwas":"dir,race,future,v2,v3"}}""");
-    Press("restore only match kinds", () => Rows.SetCastAll(true), x => x["ui"]["cast"] = "duel,future,dir,v2,v3");
+    InFmCfg.SaveHttpJson("""{"on":true,"ui":{"cast":"duel,future,v2,v3,v4","castwas":"dir,race,future,v2,v3,v4"}}""");
+    Press("restore only match kinds", () => Rows.SetCastAll(true), x => x["ui"]["cast"] = "duel,future,dir,v2,v3,v4");
     InFmCfg.SaveHttpJson("""{"on":true}""");
     Press("absent containers", () => Rows.Toggle("subcard", false), x =>
     {
