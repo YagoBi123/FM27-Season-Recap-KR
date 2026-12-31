@@ -1883,7 +1883,14 @@ html[data-uiskin="pixel-town"] .yev .ye-studio>strong{font-family:PT11,var(--yg-
     document.addEventListener('toggle',toggle,true);
     for(const type of ['click','change','input','keydown','compositionstart','compositionend'])document.addEventListener(type,control,true);
   }
-  return {scKeys,scMetrics,scStats,model,compare,successors,snapshot,review,validSnap,act,handle,focus,owner,day,runRate,
+  function leaveScout(){
+    // Keep any unsaved temporary journal. Release the rendered analysis only.
+    revision++;
+    frame=ime=null;
+    scoreCache.clear();scoreOwner='';
+    choice={};panelOwner=seasonOwner=lastDate=returnKey='';
+  }
+  return {leaveScout,scKeys,scMetrics,scStats,model,compare,successors,snapshot,review,validSnap,act,handle,focus,owner,day,runRate,
     contractRate,journalRead,slFrame:()=>active()&&frame?.d===Y.state.data?frame:null,slCost:()=>active()&&frame?.d===Y.state.data?frame.current.m:null,
     deal,amount,draft,setDraft,wageBudget,contract,contractEdit,dealKey,render,project,assess,metrics,fit,attrs,money,profiles,percentile,transferBudget,install,panel:yePanel,yeLocked,yeOwner};
 });

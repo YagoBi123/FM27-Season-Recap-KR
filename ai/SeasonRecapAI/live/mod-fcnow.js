@@ -173,5 +173,5 @@
     if (A.rival() && g >= 4) { ks.push('r5'); if (F.home && !F.neutral && F.min >= 60) ks.push('rBus'); } if (!ks.length) { D.at = now + 15000; return; }
     ks.sort(function () { return Math.random() - 0.5; }); D.at = now + (talk(C, A, ks.slice(0, 2), 300, F) ? (D.n++, ri(70000, 110000)) : 20000);
   }
-  Y.fcNow = { pool: pool, say: function (C, t) { return say(facts(C), t); }, fits: fits, tick: tick, facts: facts, season: season, _L: L, _T: T, _day: function () { return M; }, _talk: talk };
+  Y.fcNow = { leave(){ M=ST=FA=null; }, pool: pool, say: function (C, t) { return say(facts(C), t); }, fits: fits, tick: tick, facts: facts, season: season, _L: L, _T: T, _day: function () { return M; }, _talk: talk };
 })();

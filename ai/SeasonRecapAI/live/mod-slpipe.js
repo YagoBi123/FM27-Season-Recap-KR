@@ -896,5 +896,10 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
     doc.addEventListener('submit',submit,true);
     doc.addEventListener('input',e=>{if(e.target.closest?.('.slp-body')&&e.target.type!=='checkbox')ui.dirty=true;},true);
   }
-  return {mount,editing,successors,context,propose,valid,match,market,distribution,outcome,due,locked};
+  function leaveScout(){
+    observer?.disconnect();
+    observer=ctx=lastPool=lastMarket=null;
+    ui={};
+  }
+  return {leaveScout,mount,editing,successors,context,propose,valid,match,market,distribution,outcome,due,locked};
 });

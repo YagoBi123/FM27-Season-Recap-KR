@@ -11,7 +11,6 @@
 
   function M$(n) { n = +n || 0; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
   function cm(pl) { var m = String(pl.raw.height || '').match(/(\d{3})/); return m ? +m[1] : null; }
-  function vMax(pl) { var b = Y.parseMoney(pl.raw.valueMax), a = Y.parseMoney(pl.raw.valueMin); return b != null ? b : a; }
   // money-twice-v1: limits and budget are raw £, the value text can be won
   function vRate() { return Y.moneyRate && Y.moneyRate() || 1; }
   function vMin(pl) { var a = Y.parseMoney(pl.raw.valueMin), b = Y.parseMoney(pl.raw.valueMax); var v = a != null ? a : b; return v == null ? v : v / vRate(); }

@@ -773,7 +773,7 @@
   refresh();
  }
  function follow(k){
-  if(!m.follow){Y.loadMod('follow',()=>follow(k));return;}
+  if(!m.follow){const owner=ui;Y.loadMod('follow',()=>{if(c&&ui===owner)follow(k);});return;}
   const p=c.index.get(k);
   if(c.follow[k])m.follow.unfollow(c.d,'p',k);
   else if(p)m.follow.follow(c.d,'p',k,{...p.raw,name:p.name});
@@ -879,7 +879,11 @@
   if('smShowcmp'in a)v.querySelector('.sm-cmp [data-sm-showcmp],.sm-filters [data-sm-showcmp]')?.focus();
   if('smMore'in a||'smPrev'in a)v.querySelector('.sm-map')?.scrollIntoView({block:'nearest'});
  });
- m.scmap={mount,open};
+ function leaveScout(){
+  observer?.disconnect();
+  ui=c=null;
+ }
+ m.scmap={mount,open,leaveScout};
 })(window.YG);
 (function(Y){
  // Only the scouting room uses this board. Trial picks stay in the room's

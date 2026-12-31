@@ -149,10 +149,18 @@
   }
   // every draw of the tab: a save switch drops the old save's job; coming back to the tab while a job runs asks for the
   // latest state at once (S.rcIn is cleared by a poll that finds the tab closed); a job whose polls ran out starts them again
+  function resetSearch() {
+    gen++; stop(); askedAt = 0; S.rcDeep = null; S.rcDeepFp = ''; S.rcFpNow = ''; S.rcAutoAt = 0; S.rcSeen = 0;
+    fpC={L:null,v:''};
+  }
+  function leaveScout() {
+    resetSearch();
+    S.rcOwner=''; S.rcIn=0;
+  }
   function tab0(d) {
     var me = saveId(), enter = !S.rcIn; S.rcIn = 1;
     if (S.rcOwner !== me) {
-      if (S.rcOwner) { gen++; stop(); askedAt = 0; S.rcDeep = null; S.rcDeepFp = ''; S.rcFpNow = ''; S.rcAutoAt = 0; S.rcSeen = 0; }
+      if (S.rcOwner) resetSearch();
       S.rcOwner = me;
     }
     if (!S.rcSeen) { S.rcSeen = 1; var my = gen; inflight = my; api('GET', true).then(function (j) { if (inflight === my) inflight = 0; if (my !== gen || !j || !j.state || j.state === 'idle') return; if (take(j) === 'list' || busy()) watch(true); redraw(); }); }
@@ -182,7 +190,8 @@
     S.rcFpNow = fp;
     if (!fp || fp === S.rcDeepFp || live || R.state === 'wait' || R.state === 'reading' || Date.now() - (S.rcAutoAt || 0) < 30000) return;
     try { if (localStorage.getItem('yagobi.rc.auto') === '0') return; } catch (e) { }
-    setTimeout(function () { ask(true); }, 0);
+    const request=gen;
+    setTimeout(function () { if (request===gen) ask(true); }, 0);
   }
   function copyGuide(d) {
     var t = fmGuide(d, Q()).map(function (g) { return g[0] + ': ' + g[1]; }).join('\n');
@@ -349,7 +358,7 @@
   document.addEventListener('keydown', function (e) { if (!(e.target && e.target.hasAttribute && e.target.hasAttribute('data-rcq'))) return; if (e.isComposing || e.keyCode === 229) { ime = true; return; } ime = false; if (e.key === 'Enter') { e.preventDefault(); go(e.target.value); } }, true);
   document.addEventListener('keyup', function (e) { if (!ime || e.key !== 'Enter' || !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-rcq'))) return; ime = false; go(e.target.value); }, true);
 
-  Y.mods.recruit = { _t: { fpOf: fpOf, autoRead: autoRead, watch: watch, ask: ask, tab0: tab0 }, tab: tab, parse: parse, fmGuide: fmGuide, ask: ask };
+  Y.mods.recruit = { leaveScout, _t: { fpOf: fpOf, autoRead: autoRead, watch: watch, ask: ask, tab0: tab0 }, tab: tab, parse: parse, fmGuide: fmGuide, ask: ask };
   // v5.20: 🎯 영입 센터 (mod-xfer.js, 이적시장 hub) hooks: its "비서에게 물어보기" slot opens this tab for that hole, and the
   // deep read's best fits for a hole come in as extra rows (🤖 tag there). It loads this module when it opens.
   document.addEventListener('click', function (e) {

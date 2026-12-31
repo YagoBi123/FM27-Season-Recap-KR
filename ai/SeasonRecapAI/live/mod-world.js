@@ -16,6 +16,17 @@
 
   // world-cid-v1 (Fable #3): every call names our career; the DLL drops a walk of another save, and an answer for another
   // career is never saved or shown here.
+  let generation=0;
+  function leaveScout() {
+    ++generation;
+    stopPoll();
+    Object.assign(W,{j:null,got:0,getAt:0,plAt:0,plKept:-1,err:0,askAt:0});
+  }
+  // Ignore late replies, including older servers without a career field.
+  function request(q,post,done) {
+    const owner=generation;
+    return api(q,post).then(j=>{if(owner===generation)return done(j);});
+  }
   function api(q, post) {
     var c = ''; try { c = S.data ? key(S.data) : ''; } catch (e) { }
     if (c && !/(^|&)c=/.test(q || '')) q = (q ? q + '&' : '') + 'c=' + encodeURIComponent(c);
@@ -52,13 +63,14 @@
   }
   function fetchPlayers(d) {
     W.plAt = Date.now();
-    return api('players=1').then(function (j) {
+    return request('players=1',false,function (j) {
       if (!j || !j.players) return;
-      W.j = j; W.plKept = j.kept;
+      const {players,...summary}=j;
+      W.j=summary; W.plKept=j.kept;
       if (!j.players.length && (Y.scWorldRows(d) || []).length) return;   // a restarted 야고비 has nothing in memory yet: keep the stored list
       var meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null;
       if (running(j) && meta && meta.kept && meta.st !== j.started) { redraw(false); return; }   // a new walk: the old list stays until it ends
-      save(d, j, j.players);
+      save(d, j, players);
       redraw(true);
     });
   }
@@ -76,7 +88,7 @@
   function tick() {
     var d = S.data; if (!d || S.view !== 'scout') { stopPoll(); return; }
     W.getAt = Date.now();
-    api('').then(function (j) {
+    request('',false,function (j) {
       if (!j) { if (++W.err > 5) stopPoll(); return; }
       W.err = 0; var was = W.j; W.j = j;
       var stored = Y.scWorldMeta ? Y.scWorldMeta(d) : null;
@@ -95,9 +107,9 @@
     if (live(d)) return;
     W.askAt = Date.now();
     var maxAge = 34;
-    api('go=1&scope=' + scope() + '&age=' + maxAge + '&c=' + encodeURIComponent(key(d)), true).then(function (j) { if (j) W.j = j; redraw(false); startPoll(); });
+    request('go=1&scope=' + scope() + '&age=' + maxAge + '&c=' + encodeURIComponent(key(d)), true,function (j) { if (j) W.j = j; redraw(false); startPoll(); });
   }
-  function stop() { api('stop=1', true).then(function (j) { if (j) W.j = j; redraw(false); tick(); }); }
+  function stop() { request('stop=1', true,function (j) { if (j) W.j = j; redraw(false); tick(); }); }
 
   function pct(j) { return Math.max(0, Math.min(100, Math.round(j.pct || 0))); }
   function why(w) { return w === 'slow' ? 'FM이 느려져서 스스로 멈췄어요 (멈춤 지킴이)' : w === 'user' ? '멈췄어요' : w === 'noleague' ? 'FM에서 리그 목록을 못 읽었어요' : w === 'match' ? '경기 중이라 쉬는 중이에요' : w === 'busy' ? 'FM이 날짜를 진행 중이라 쉬는 중이에요' : w === 'away' ? '야고비 창이 열려 있을 때만 읽어요' : w === 'nowatch' ? '경기 감지가 꺼져 있어서 쉬는 중이에요 (경기 중엔 읽지 않으려고)' : '읽다가 문제가 생겼어요'; }
@@ -177,7 +189,7 @@
   function bar(d) { try { look(d, 5000); return strip(d); } catch (e) { return ''; } }
   function look(d, gap) {
       // one look at the DLL when the room opens (at most every 5 s on 전체 선수 훑기, once a minute elsewhere); polling only while a walk runs
-      if (Date.now() - W.getAt > gap) { W.getAt = Date.now(); api('').then(function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }
+      if (Date.now() - W.getAt > gap) { W.getAt = Date.now(); request('',false,function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }
   }
 
   document.addEventListener('click', function (e) {
@@ -190,5 +202,5 @@
   // dev tools (ranking dump, replay pack) live in dev/checks/scout-dev/mod-worlddev.js, never in the release; a test PC loads them with
   // localStorage 'yagobi.dev.worlddev' = '1' (Fable 3차 #6)
   try { if (localStorage.getItem('yagobi.dev.worlddev') === '1' && Y.loadMod) Y.loadMod('worlddev'); } catch (e) { }
-  Y.mods.world = { bar: bar, mini: miniBar, _t: { mini: mini, strip: strip, pack: pack, W: W } };
+  Y.mods.world = { leaveScout, bar: bar, mini: miniBar, _t: { mini: mini, strip: strip, pack: pack, W: W } };
 })();

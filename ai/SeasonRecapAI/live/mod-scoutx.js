@@ -147,7 +147,6 @@
 
   // ── S4: buy or grow ──
   var YG2DK = { GK: ['GK'], CB: ['CB'], FB: ['LB', 'RB'], DM: ['CDM'], CM: ['CM', 'CDM', 'CAM'], AM: ['CAM', 'LW', 'RW'], W: ['LW', 'RW'], ST: ['ST'] };
-  function avgA(A) { var ks = Object.keys(A || {}), s = 0; ks.forEach(function (k) { s += +A[k] || 0; }); return ks.length ? s / ks.length : null; }
   function youthGrow(p) {
     // Recent visible growth per month from the academy track (same attributes only), carried two seasons on. 추정.
     var h = p.track && p.track.history; if (!h || h.length < 2) return null;
@@ -210,6 +209,7 @@
 
   function safe(f) { return function () { try { return f.apply(null, arguments) || ''; } catch (e) { try { Y.diag('scoutx', e); } catch (x) { } return ''; } }; }
   Y.mods.scoutx = {
+    leaveScout() { closePop(); BEST = {}; LABC = {}; },
     lab: lab, spot: safe(spot), repPop: repPop, dkOf: dkOf,
     grow: safe(function (d, M, slots, purpose) { return buyGrow(d, M, slots, purpose); }),   // sc-rooms-v1: 자세한 분석 keeps 사 올까 키울까 …
     right: safe(function (d, M, slots, purpose) { return valueMap(d, M, slots, purpose); })

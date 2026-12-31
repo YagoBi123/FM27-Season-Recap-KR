@@ -304,7 +304,6 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   var FM_AB = { n_nngk: 'NGK', n_nncb: 'NCB', n_chm: 'CHM', n_chf: 'CHF', n_skp: 'SK', n_hfb: 'HFB', n_ccb: 'CCB', n_ddm: 'DDM', n_pcm: 'PCM', n_scm: 'SCM', n_twg: 'TWM', n_tcf: 'TCF', n_if: 'IF', n_fb: 'FB', n_wb: 'WB', n_cb: 'CB', n_dm: 'DM', n_cm: 'CM', n_isw: 'IW' };
   var AB_FIX = { n_fbip: 'FB', n_wbip: 'WB', n_dmip: 'DM', n_cmip: 'CM', n_wmip: 'WM', n_amip: 'AM', n_wgip: 'W', n_cfip: 'CF', n_wg: 'W', n_twg: 'TWM', n_wowg: 'WOW' };   // FM27: AM(R/L) out-of-possession tracking role is TWM (PC library test 12-06)
   function roleAb(k) { return FM_AB[k] || AB_FIX[k] || (Y.SC_ROLES[k] ? String(k).replace(/^n_/, '').toUpperCase() : '–'); }
-  function fmAb(k) { return FM_AB[k] ? ' (' + FM_AB[k] + ')' : ''; }
   function roleName(k, short) { var r = Y.SC_ROLES[k]; if (!r) return k || '–'; var n = r[0]; return short ? n.replace(/\s*\(공격 시\)/, '') : n; }
   // tac-fr-memo-v1 (GPT 2차 ② 렉: coming back to 홈 after the tactic module loaded froze 0.6–1.5 s with a 1,000-man list): recommend()
   //   runs every style × formation, and each slot walked the whole scouting list through fitRole. A role's fit only depends on the man's

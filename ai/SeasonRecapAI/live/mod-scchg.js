@@ -144,5 +144,5 @@
       + (rows.length > SHOW ? '<details><summary>' + (rows.length - SHOW) + '명 더 보기</summary>' + rows.slice(SHOW).map(row).join('') + '</details>' : '')
       + (fresh ? '<p class="scg-note">새로 들어온 후보 ' + fresh + '명은 다음 경기 날부터 비교해요.</p>' : '') + '</div>';
   }
-  Y.mods.scchg = { html: html, diff: diff, sig: sig };
+  Y.mods.scchg = { html: html, diff: diff, sig: sig, leaveScout() { last = {}; savedAt = 0; } };
 })();
