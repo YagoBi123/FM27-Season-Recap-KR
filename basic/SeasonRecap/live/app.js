@@ -20596,17 +20596,17 @@
     if (capaMode(d)) setTimeout(function () { capaQaLog(d); }, 1500);
     if (state.view === 'scout' && nspPending(d)) { v.innerHTML = '<p class="empty">보강 계획을 불러오는 중…</p>'; return; }
     var S = scTick(d), M = scModel(d), tab = state.scTab || 'today', purpose = state.scPurpose || 'now', slots = scSlots(d);
+    if (!ez.SC_TABS.some(function (t) { return t[2].indexOf(tab) >= 0; })) tab = 'today';
     if (ez.primary(tab)) return ez.map({d,M,S,slots,tab,purpose,H:scCmpH(),SC_PURPOSE,
       scRolesFor,scLabCur,scLabX,scBoardAdd,scWorldOut,scSrcBar,scPipe,scReachSet,scAnsBar,scBoardTab,scBlindHtml,modPiece,scCmpTab,capaSeg,matchOnNow},v);
-    if (!ez.SC_TABS.some(function (t) { return t[2].indexOf(tab) >= 0; })) tab = 'today';
     var bySc = slots.summer ? slots : slots.slice().sort(function (a, b) { return a.score - b.score; }), cache = {};
     var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || urgList(slots)[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
     var LC = scLabCur(d), FO = scFormOf(d, S), html = scHeader(d, M, S, tab, LC, FO);
     var lead=html;
     var wN = M.list.filter(function (x) { return x.src && x.src.world && !x.src.list && !x.src.scouted && !x.src.focus && !x.src.search; }).length;   // world-v1
-    if ((tab === 'pool' || tab === 'kw') && (M.pool || []).length) html += scSrcBar(M);
+    if (tab === 'kw' && (M.pool || []).length) html += scSrcBar(M);
     var pages;
-    if (tab === 'today' || tab === 'rank' || !M.list.length) {
+    if (!M.list.length && tab === 'kw') {
       var ui = window.YG.mods.scoutplan;
       if (!ui) {
         v.innerHTML = '<p class="empty">스카우팅을 불러오는 중…</p>';
@@ -20615,29 +20615,17 @@
         }, function () { v.innerHTML = '<p class="empty">스카우팅을 다시 열어 주세요.</p>'; });
         return;
       }
-      pages = ui.pages || ui.create({ SC_FUT_AGE, SC_PURPOSE, SC_UP, capaSeg, formLabel, lgBonus, matchOnNow, moneyShown, renderScout,
-      scAddBtn, scAnsBar, scBoardAge, scBoardOver, scBudget, scChgHtml, scChip, scFitPair, scFormOf,
-      scFutAge, scFutLow, scGradeText, scLabCur, scLabX, scLayout, scLeave, scLoanIn, scNewIn, scOld,
-      scOver, scRolesFor, scWageOver, scWageText, scWhy, scContract, scEvidenceLink, fm642, moneyRaw });
+      pages = ui.pages;
     }
-    if (tab === 'today') html += M.list.length ? pages.today(d, M, S, slots, sel, purpose, cache, wN, FO, LC) : pages.empty(d, slots, true);
-    else if (tab === 'rec') html += modPiece('recruit', 'tab', [d, M]);
+    if (tab === 'rec') html += modPiece('recruit', 'tab', [d, M]);
     else if (tab === 'sim') html += modPiece('scup', 'sim', [d, M]);   // scout-up-v1 S1 🧬 닮은 선수 찾기
     else if (tab === 'world') html += modPiece('world', 'bar', [d]) + scWorldNote(d, M, wN);   // world-v1 🌍 전체 선수 훑기 (sc-rooms-v1: one place, 찾기)
     else if (tab === 'follow') html += modPiece('follow', 'tab', [d, M]); // ★ 팔로우 (mod-follow.js)
-    else if (tab === 'pool') { var WF = scWorldF(d); html += modPiece('pool', 'poolTab', [d, WF ? Object.assign({}, M, { list: M.list.filter(function (x) { return !scWorldOut(x, WF); }) }) : M]); }
     else if (tab === 'blind') html += scBlindHtml(d, M, S) || '<div class="card"><p class="empty">영입 보드에 아직 안 데려온 후보가 2명 이상 있으면, 이름·나이·소속·주급을 가리고 기록만으로 비교해 볼 수 있어요.</p><button type="button" class="ghost" data-sctab="board">📋 영입 보드로</button></div>';
-    else if (tab === 'timing') html += modPiece('freeag', 'page', [d, M, slots]);   // freeag-v1 자유계약 · 보스만
-    else if (!M.list.length && tab !== 'board' && tab !== 'cmp') html += pages.empty(d, slots);
-    else if (tab === 'rank') { html += pages.rank(d, M, S, slots, sel, purpose, cache);
-      if (v6On() && sel) { try { var RK = (cache[sel.k] = cache[sel.k] || scRank(d, sel, purpose)), byK31 = {}; M.all.forEach(function (x) { byK31[x.key] = x; });   // desk10-v1 ㉛ 추천 복기: lock today's list, read it again later
-        var row31 = function (pl) { var r = pl.raw || {}; return [pl.key, pl.name, pl.minutes || 0, r.apps || 0, r.goals || 0, r.assists || 0, pl.rating || null, pl.club || '']; };
-        html += modPiece('desk10', 'review', [d, { slot: (SC_GKO[sel.group] || sel.group || '') + ' (' + sel.k + ')', sk: sel.k, purpose: (SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0] || [purpose, purpose])[1], rows: RK.slice(0, 10).map(function (r) { return row31(r.pl); }), now: function (k) { var x = byK31[k]; return x ? row31(x) : null; } }]); } catch (e) { modDiag('desk10.review', e); } } }
-    else if (tab === 'kw') html += scKwTab(d, M);
+    else if (tab === 'kw') html += pages ? pages.empty(d,slots) : scKwTab(d, M);
     else if (tab === 'cmp') html += scCmpTab(d, M);
-    else html += scBoardTab(d, M, S);
     var ctx={d,M,S,slots,sel,tab,purpose,cache,FO,LC,H:scCmpH(),SC_PURPOSE,SC_UP,scRolesFor,scLabX};
-    v.innerHTML=lead+ez.body(ctx,html.slice(lead.length))+(tab==='board'&&v6On()?modPiece('xfer','log',[d]):'');
+    v.innerHTML=lead+ez.body(ctx,html.slice(lead.length));
     scPipe(d,v); ez.sync(ctx,v);
   }
   // v5.16.7: an empty shortlist is not an error: one clear guide instead of a pitch full of "후보 없음".
