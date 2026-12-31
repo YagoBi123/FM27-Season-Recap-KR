@@ -450,3 +450,5 @@ html[data-theme="light"] #view-scout .ez :is(.ez-today,.ez-under) .ez-top1{color
 html[data-theme="light"] #view-scout .ez .ez-today .ez-primary,html[data-theme="light"] #view-scout .ez .ez-steps4 li>i{color:#fff}
 html[data-theme="light"] #view-scout .ez .ez-today button:not(:disabled):not(.ez-pin):not(.ez-primary):hover{color:var(--ink);background-color:#dcdcd4}
 html[data-theme="light"] #view-scout .ez .ez-short button{color:#f7f7f7}
+/* tidy-1231: the two small buttons over an empty list share one row */
+#view-scout>.ez+.n1-go{display:block;position:relative;margin:-29px 0 5px auto}

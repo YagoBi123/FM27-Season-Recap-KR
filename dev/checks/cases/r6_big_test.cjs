@@ -115,7 +115,7 @@ withCase(live, async ({browser}) => {
     YG.seasonFlow=null;
     YG.state.labLeagueDay={key,teams};
     const valid=R.fromReview(d);
-    return {threw,reason:!!slot.querySelector('.race-info'),badRejected,shortRejected,rounds:valid.n};
+    return {threw,reason:slot.className==='race-none',badRejected,shortRejected,rounds:valid.n};
   });
   await shot('race');
   result.hub=await page.evaluate(()=>{

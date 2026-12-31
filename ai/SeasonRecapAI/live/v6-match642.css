@@ -578,3 +578,5 @@ body.v6 #view-analysis .md-analysis .md-pick small{flex:1 0 100%;color:#d6dfea;f
  body.v6 #view-analysis .md-analysis .md-score:has(+.md-pick) .md-meta{flex-direction:row;justify-content:center;flex-wrap:wrap}
  body.v6 #view-analysis .md-analysis .md-score:has(+.md-pick) .md-vs{gap:5px}
 }
+/* tidy-1231: light theme paints this button pale, so what is written on it goes dark */
+html[data-theme="light"] body.v6 .match642 .md-person{--md-muted:#575348;--md-mint:#0b6b4f;--md-gold:#7a5200;--md-red:#b0252b;--md-blue:#1f5c9e;--md-paper:#171716}
