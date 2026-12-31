@@ -5,7 +5,7 @@
   var Y = window.YG; if (!Y || !Y.store) return;
   var ST = Y.store, R = Y.records, IDX = 'yagobi.park.idx';
   var P = { busy: false };
-  var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|fcstory\.|fcused\.|late7(?:\.|$)|linkseen\.|shopall)/;
+  var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|fcstory\.|fcused\.|fcjoin(?:\.|$)|late7(?:\.|$)|linkseen\.|shopall)/;
   var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'scobs', 'slprof', 'scout', 'slxp', 'desk10', 'slxr', 'slxg', 'xcart', 'xdl', 'pval'];
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }

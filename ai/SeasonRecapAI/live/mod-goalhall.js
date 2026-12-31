@@ -92,6 +92,7 @@
   const $ = q => S.el.querySelector(q);
 
   function open(d, name) {
+    if (!Y.mods.clubgoal) return Y.loadMod('clubgoal',()=>open(d,name));
     if (S) shut(); css(); const from = document.activeElement, el = document.createElement('div'); el.className = 'gb-ov gh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '골 극장');
     el.innerHTML = '<div class="gb-box gh-box"><header><b>골 극장</b><span data-ghn></span><div class="gh-fil"></div><button type="button" data-ghx aria-label="닫기">✕</button></header><div class="gh-g"><div class="gh-l"><div class="gh-st"></div><div class="gh-ct"></div><div class="gh-bt"><div class="gh-facts"></div><div class="gh-map"></div></div></div><div class="gh-r" tabindex="0" aria-label="골 목록"></div></div></div>';
     document.body.appendChild(el); const W = U.loadJson(U.careerKey(d, 'gpath4'), {}) || {}, R = new Map(recs(d).filter(Boolean).map(r => [mkey(r.home, r.away, r.date), r]));
@@ -120,6 +121,7 @@
     }
     if (!ch) return; refresh(me); if (!me.cur) play(me.show[0]);
     const live = new Set(me.all.map(g => g.key)), ks = Object.keys(me.W).filter(k => live.has(k)).slice(-KEEP), out = {}; ks.forEach(k => out[k] = me.W[k]); U.saveJson(U.careerKey(me.d, 'gpath4'), out);
+    if(!Y.isHelper) Y.loadMod('goalart',()=>Y.mods.goalart.remember(me.d,me.all,out));
   }
   function refresh(me) { order(me.all); if (!me.season && me.all[0]) me.season = me.all[0].season; const r = $('.gh-r'), y = r.scrollTop; filters(); list(); r.scrollTop = y; if (me.cur) facts(me.cur); }
 
@@ -133,19 +135,21 @@
     f.innerHTML = but('all', !S.top && !S.who, '전체') + (nTop ? but('top', S.top, '기억할 골 ' + nTop) : '') + top.map(n => but('@' + n, S.who === n, face(by[n].g, S.d) + e(sur(n)) + ' ' + by[n].n)).join('') + sel('who', '선수', men, S.who) + sel('comp', '대회', uniq('comp'), S.comp) + sel('season', '시즌', uniq('season').sort().reverse(), S.season);
   }
   function list() {
+    const cg=Y.mods.clubgoal, z=cg.mark(S.d,S.all);
     S.show = S.all.filter(g => inScope(g) && (!S.top || g.top) && (!S.who || g.full === S.who)); const m = new Map(); S.show.forEach(g => { if (!m.has(g.mk)) m.set(g.mk, []); m.get(g.mk).push(g); });
     $('[data-ghn]').textContent = (S.season ? S.season + ' 시즌, ' : '모든 시즌, ') + '담긴 골 ' + S.show.length + '개';
     $('.gh-r').innerHTML = S.show.length ? [...m.values()].map(L => { const g = L[0]; return '<section><h4>' + badge(g.comp) + '<b>' + e(g.opp) + '</b><small>' + e(md(g.d) + (g.home ? ' 홈' : ' 원정')) + '</small><em>' + full(g) + '</em></h4>' + L.map(row).join('') + '</section>'; }).join('') : '<p class="gh-no">여기에 맞는 골이 아직 없어요.</p>';
+    const wall=$('.cg-wall')?.open; $('.gh-r').insertAdjacentHTML('afterbegin',cg.strip(z,S.all)); if(wall)$('.cg-wall').open=true;
     map();
   }
-  const row = g => '<button type="button" class="gh-i" data-ghg="' + e(g.key) + '"' + (S.cur && S.cur.key === g.key ? ' aria-current="true"' : '') + '><i class="gh-p">' + small(g) + '</i>' + face(g, S.d) + '<span><b>' + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><small>' + e(g.ast ? '도움 ' + g.ast : score(g)) + '</small></span>' + (g.tag ? '<u' + (g.top ? ' class="on"' : '') + '>' + e(g.tag) + '</u>' : '') + '</button>';
+  const row = g => '<button type="button" class="gh-i" data-ghg="' + e(g.key) + '"' + (S.cur && S.cur.key === g.key ? ' aria-current="true"' : '') + '><i class="gh-p">' + small(g) + '</i>' + face(g, S.d) + '<span><b>' + e((H.min(g.min) ? H.min(g.min) + '′ ' : '') + (g.who || '우리 골')) + '</b><small>' + (g.clubNo ? g.clubNo + '호 · ' : '') + e(g.ast ? '도움 ' + g.ast : score(g)) + '</small></span>' + (g.tag ? '<u' + (g.top ? ' class="on"' : '') + '>' + e(g.tag) + '</u>' : '') + '</button>';
   function map() {
     const box = $('.gh-map'), L = S.show.filter(g => g.w2 && g.w2.who), c = S.cur && S.cur.w2 && S.cur.w2.who ? S.cur : null; box.hidden = !L.length; S.el.classList.toggle('gh-low', !S.all.some(g => g.w2 && g.w2.who)); if (box.hidden) return;
     const deep = Math.max(...L.map(g => g.w2.p[g.w2.p.length - 1][1]));
     box.innerHTML = svg(clamp(deep + 3, 24, 48), L.filter(g => g !== c).map(g => { const z = g.w2.p[g.w2.p.length - 1]; return '<g data-ghg="' + e(g.key) + '"><title>' + e((g.who || '우리 골') + ' ' + md(g.d) + ' ' + g.opp) + '</title><circle cx="' + z[0] + '" cy="' + z[1] + '" r="2.2" fill="transparent"/><circle cx="' + z[0] + '" cy="' + z[1] + '" r="1" fill="#fff"/></g>'; }).join('') + (c ? line({ ...c.w2, p: c.w2.p.slice(-1) }, 1) : ''), true) + '<p>골을 넣은 자리 ' + L.length + '곳, 점을 누르면 재생해요</p>';
   }
   function facts(g) {
-    const F = []; if (g.tag) F.push([g.tag, '어떤 골']); if (g.ast) F.push([g.ast, '도움']); if (g.w2) { if (g.w2.m && !g.tag.includes('m')) F.push([g.w2.m + 'm', '골대까지 거리']); if (g.w2.fk && !g.ast) { if (g.tag !== '직접 프리킥') F.push(['직접 프리킥', '골이 나오기까지']); } else if (g.w2.n && !g.tag.startsWith('패스')) F.push(['패스 ' + g.w2.n + '번', '골이 나오기까지']); }
+    const F = []; if (g.clubNo) F.push([g.clubNo+'호','구단 골']); if (g.tag) F.push([g.tag, '어떤 골']); if (g.ast) F.push([g.ast, '도움']); if (g.w2) { if (g.w2.m && !g.tag.includes('m')) F.push([g.w2.m + 'm', '골대까지 거리']); if (g.w2.fk && !g.ast) { if (g.tag !== '직접 프리킥') F.push(['직접 프리킥', '골이 나오기까지']); } else if (g.w2.n && !g.tag.startsWith('패스')) F.push(['패스 ' + g.w2.n + '번', '골이 나오기까지']); }
     if (F.length < 4 && g.r && g.r.stage) F.push([g.r.stage, g.comp]); if (F.length < 4 && full(g)) F.push([full(g), '경기 결과']);
     $('.gh-facts').innerHTML = F.slice(0, 4).map(([a, b]) => '<div><b>' + e(a) + '</b><span>' + e(b) + '</span></div>').join('');
   }

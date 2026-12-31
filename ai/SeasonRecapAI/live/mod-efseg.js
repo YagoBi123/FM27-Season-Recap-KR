@@ -1,7 +1,7 @@
 // EF-8b. Loaded by the match-centre buttons only. No saved choice, game reads or timers.
 (function () {
   'use strict';
-  var Y = window.YG; if (!Y || (Y.mods && Y.mods.efseg)) return;
+  var Y = window.YG; if (!Y || Y.mods?.efseg) return;
   var segBook = { id: null, mode: 'all', rows: [] };
   function select(id, mode) {
     if (segBook.id !== id) segBook = { id: id, rows: [] };
@@ -17,7 +17,7 @@
   function totals(s) {
     var q = { passes: first(s, ['PassAttempts', 'TotalPasses', 'PassesAttempted']),
       ok: first(s, ['PassCompleted', 'PassesCompleted']), press: first(s, PRESS) };
-    FIELDS.forEach(function (k) { q[k] = s ? segNum(s[k]) : null; });
+    FIELDS.forEach(k => q[k] = segNum(s?.[k]));
     return q;
   }
   function key(p) { return p.id != null ? '#' + p.id : p.name + '|' + (p.no == null ? '' : p.no); }
@@ -73,7 +73,7 @@
     FIELDS.concat('PassCompletionPercentage').forEach(function (k) {
       if (h[k] != null && a[k] != null) { home[k] = h[k]; away[k] = a[k]; }
     });
-    return Object.keys(home).length ? Object.assign({}, m, { hStats: home, aStats: away }) : null;
+    return Object.keys(home).length ? {...m,hStats:home,aStats:away} : null;
   }
   function players(a, b, all) {
     var by = Object.create(null), start = 0, end = 0, n = 0;
@@ -112,15 +112,17 @@
     else if (q.ExpectedGoals != null) add('기대 득점', q.ExpectedGoals.toFixed(2), 'xG');
     return out ? '<div class="ef-p5-kpis ef-seg-grid">' + out + '</div>' : '';
   }
-  function segmentDesk(id, t, m, home, pts, stale) {
-    var rows = segBook.rows, last = rows[rows.length - 1], mode = segBook.mode;
+  function segmentDesk(id, t, m, home, pts, stale, collectOnly) {
+    var rows = segBook.rows, last = rows.at(-1), mode = segBook.mode;
     if (segBook.id !== id || (last && t != null && t <= 5 && last.t > t && !+m.hs && !+m['as'])) {
       if (segBook.id != null) select(null, 'all');
       return {};
     }
-    var view = { mode: mode }, all = mode === 'all';
+    const now = t == null ? null : sample(rows, t, m, home, stale);
+    if (collectOnly) return;
+    var view = { mode }, all = mode === 'all';
     if (t != null) {
-      var now = sample(rows, t, m, home, stale), hi = t - (mode === 'prev' ? 10 : 0), lo = Math.max(0, hi - 10);
+      var hi = t - (mode === 'prev' ? 10 : 0), lo = Math.max(0, hi - 10);
       if (all || hi > lo) {
         var a = all ? null : at(rows, lo), b = all ? now : at(rows, hi);
         var x = all ? null : at(pts || [], lo), y = all ? null : at(pts || [], hi);
@@ -130,7 +132,7 @@
         else {
           view.lo = lo; view.hi = hi; view.range = lo + '–' + hi + '분';
           view.stats = stats(m, h, z);
-          if (Object.keys(men.by).length) view.chips = function (p) { return chips(men.by[key(p)]); };
+          if (Object.keys(men.by).length) view.chips = p => chips(men.by[key(p)]);
           if (view.tiles || view.stats || view.chips)
             view.caption = (view.tiles ? '우리 팀 · ' : '') + view.range + (view.stats ? '' : ' · 경기 기록은 전체 기준이에요');
         }

@@ -303,7 +303,7 @@
     if (!draw || a.s.closed) return '';
     xaiCss();
     return '<div class="xd-strip" data-d="' + (/DAY/.test(a.label) ? 0 : 1) + '"><b class="xd-d">마감 ' + a.label + '</b><span class="xd-mid"><span class="xd-facts">' + summary.split(' · ').map(function (f) { return '<span class="xd-f">' + esc(f) + '</span>'; }).join('<span class="xd-sep"> · </span>') + '</span></span>'
-      + '<button type="button" class="xd-go" data-xdgo>이적 작전실 →</button>'
+      + '<button type="button" class="xd-go" data-xdgo>이적 작전실 ›</button>'
       + '<button type="button" class="xd-x" data-xdclose="' + esc(a.s.win) + '" aria-label="이번 이적시장 동안 마감 띠 닫기">✕</button></div>';
   }
   function xdDismiss(d, id) {
@@ -397,7 +397,7 @@
     return '<button type="button" class="ghost sc-undb' + (on ? ' on' : '') + '" data-xhonly aria-pressed="' + on + '" title="소속팀에서 덜 뛰지만 점수는 우리 주전 이상인 선수">🍯 적게 뛴 선수만 ' + n + '</button>';
   };
   api.hungryWorld = function (d) {
-    return busy(d) ? '' : '<button type="button" class="ghost" data-xhonly="world">🍯 적게 뛴 선수만 자리별로 보기 →</button>';
+    return busy(d) ? '' : '<button type="button" class="ghost" data-xhonly="world">🍯 적게 뛴 선수만 자리별로 보기 ›</button>';
   };
   api.hungryToggle = function (d, origin) {
     if (busy(d)) return;

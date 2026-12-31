@@ -134,7 +134,7 @@
     if (B.overall) N.push(['이사회', esc(g1(B.overall) || B.overall)]);
     if (M.transferBudget != null) N.push(['이적 예산', esc(M.transferBudget)]);
     return '<div class="nb' + (K.more ? ' more' : '') + '"><div class="npg l">' + calendar(d, K, L) + lastFour(d, K) + '<div class="nlo"><section>' + hd('시즌 흐름', 'data-v6tab="trend"') + chart(d, pts, played, left, pace, tg) + '</section><section>' + hd('숫자 메모') + '<dl class="nkv">' + N.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></section></div></div>'
-      + '<div class="npg r"><div class="nr1">' + sticky(d, K, T, me, L[0]) + todo(K) + '</div><div class="nr2">' + table(d, K, T) + '<div class="nrr">' + xi(d, K) + stars(d, K) + '</div></div></div>'
+      + '<div class="npg r"><div class="nr1">' + sticky(d, K, T, me, L[0]) + todo(K) + '</div>' + (K.ask || '') + '<div class="nr2">' + table(d, K, T) + '<div class="nrr">' + xi(d, K) + stars(d, K) + '</div></div></div>'
       + '<p class="nmr"><button type="button" data-ownmore="' + (K.more ? 0 : 1) + '">' + (K.more ? '홈 카드 접기' : '홈 카드 더 보기') + '</button></p></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ownmore]'); if (!b) return; try { localStorage.setItem('yagobi.own.more', b.getAttribute('data-ownmore')); } catch (er) { } if (S.data && Y.redrawNow) Y.redrawNow(); });

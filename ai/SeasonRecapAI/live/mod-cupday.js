@@ -89,7 +89,7 @@
     var diff = us - th;
     if (o.leg === 2) {
       var A = g && g.aggF != null && g.aggA != null ? { f: +g.aggF, a: +g.aggA } : null;
-      if (!A) { var f1 = o.prev.filter(function (x) { return key(cn(x.opp)) === key(o.opp); }).pop(); if (f1) A = { f: +f1.gf + us, a: +f1.ga + th }; }
+      if (!A) { var f1 = o.prev.filter(x=>key(cn(x.opp))===key(o.opp)&&Date.parse(o.day)-Date.parse(x.date)<=40*864e5).pop(); if (f1) A = { f: +f1.gf + us, a: +f1.ga + th }; }
       if (!A) return null;
       R.agg = A; diff = A.f - A.a;
     }

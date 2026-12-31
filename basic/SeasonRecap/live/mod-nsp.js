@@ -209,14 +209,14 @@
     return slots;
   }
   function nspPlanLink(summer) {
-    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '계획 기준 보기') + ' →</button>';
+    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '계획 기준 보기') + ' ›</button>';
   }
   function needLine(d, slots, today) {
     slots = (slots && slots.summer ? slots : scoutSlots(d)) || slots || Y.scSlots(d) || [];
     var w = Y.urgList(slots);
     return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? soon(d) + ' · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
       + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" ' + (today && slots.summer ? 'data-scslot' : 'data-ndslot') + '="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + Y.scSlotName(d, s.k) + '</button>'; }).join('')
-      + '<small>' + (w.length ? Y.urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button>') + '</div>';
+      + '<small>' + (w.length ? Y.urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 ›</button>') + '</div>';
   }
   function sideOnly(r) { return !!(r && r.ev && (r.ev.flags || []).some(function (f) { return f && f[0] === 'side'; })); }
   function nspRanks(d, k, slots) {
@@ -890,7 +890,7 @@
     var S = L.S, n = TD.filter(function (t) { return S.done[t.id]; }).length;
     return '<div class="card ns-card ns-a-td"><h3>이번 여름 할 일<small>' + n + ' / ' + TD.length + '</small></h3>' + (TD.length ? TD.map(function (t) {
       var ok = !!S.done[t.id];
-      return '<div class="ns-td' + (ok ? ' ok' : '') + '"><button type="button" class="ns-box" data-nsdone="' + esc(t.id) + '" aria-label="했어요"></button><div><b class="' + t.lv + '">' + esc(t.t) + '</b><small>' + esc(t.s) + '</small>' + (t.b ? '<button type="button" class="ns-btn' + (t.lv === 'bad' ? ' main' : '') + '" data-nsgo="' + esc(t.b[0]) + '">' + esc(t.b[1]) + ' →</button>' : '') + '</div></div>';
+      return '<div class="ns-td' + (ok ? ' ok' : '') + '"><button type="button" class="ns-box" data-nsdone="' + esc(t.id) + '" aria-label="했어요"></button><div><b class="' + t.lv + '">' + esc(t.t) + '</b><small>' + esc(t.s) + '</small>' + (t.b ? '<button type="button" class="ns-btn' + (t.lv === 'bad' ? ' main' : '') + '" data-nsgo="' + esc(t.b[0]) + '">' + esc(t.b[1]) + ' ›</button>' : '') + '</div></div>';
     }).join('') : '<p class="ns-none">할 일이 없어요. 이대로 다음 시즌을 맞아도 돼요.</p>') + '</div>';
   }
   function rulesCard(d, RU) {

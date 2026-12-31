@@ -80,9 +80,9 @@
     var s = C.snap || {}, d = data(), m = (d.liveMatch || {}).match || {}, B = C.prev && C.prev.bf, k = [C.id, s.us, s.ts, s.min, s.paused ? 1 : 0, C.over ? 1 : 0, B && B.two ? 1 : 0].join('|');
     if (FA && FA.k === k && FA.d === d) return FA;
     var o = { k: k, d: d, ok: !!s.scoreOK && !C.so && !s.so, lead: (s.us || 0) - (s.ts || 0), us: s.us || 0, min: s.min || 0, comp: String(m.comp || '') }, day0 = String(m.date || '').slice(0, 10), opp = clean(s.mh ? m.away : m.home);
-    var nx = (d.next || []).filter(function (g) { return g && g.leg2 && String(g.date || '').slice(0, 10) === day0 && clean(g.opp) === opp; })[0], st = String(m.stage || '');
+    var nx = d.next?.find(g => g?.leg2 && String(g.date || '').slice(0,10) === day0 && clean(g.opp) === opp), st = String(m.stage || '');
     var l1 = m.home && C.id === [m.date, m.home, m.away].join('|') ? leg1(d, m, !!s.mh, !!(m.leg2 || nx || (B && B.two) || /2\s*차전|(?:2nd|second) leg/i.test(st))) : null;
-    if (l1) { o.l1 = l1; o.af = l1.f + o.us; o.aa = l1.a + (s.ts || 0); o.gap = o.af - o.aa; }
+    if (l1) { o.l1 = l1; o.af = l1.f + o.us; o.aa = l1.a + (s.ts || 0); o.gap = o.af - o.aa; o.agg = o.af + '-' + o.aa; }
     o.fin = /(^|[^가-힣])결승|\bfinal\b/i.test(st) && !/준|quarter|semi/i.test(st); o.home = !!s.mh; o.neutral = !!(B && B.neutral);
     o.half = C.over ? 'ft' : C.seen && C.seen.half && s.paused && o.min >= 44 && o.min <= 47 ? 'ht' : !(C.seen && C.seen.half) && o.min <= 47 ? 'a' : o.min >= 76 ? 'end' : 'b';
     o.kind = /챔피언스|champions/i.test(o.comp) ? 'cl' : /유로파|컨퍼런스|europa|conference/i.test(o.comp) ? 'eu' : s.cup ? 'cup' : '';
@@ -90,7 +90,7 @@
     return (FA = o);
   }
   function say(F, t) {
-    var V = { lk: N1[Math.abs(F.lead)], uk: N1[F.us], agg: F.l1 ? F.af + '-' + F.aa : '', gk: F.l1 ? N1[Math.abs(F.gap)] : '', tk: F.l1 ? N1[F.af] : '', l1: F.l1 ? F.l1.f + '-' + F.l1.a : '' }, bad = 0;
+    var V = { lk: N1[Math.abs(F.lead)], uk: N1[F.us], agg: F.agg || '', gk: F.l1 ? N1[Math.abs(F.gap)] : '', tk: F.l1 ? N1[F.af] : '', l1: F.l1 ? F.l1.f + '-' + F.l1.a : '' }, bad = 0;
     var out = String(t).replace(/\{(lk|uk|agg|gk|tk|l1)\}/g, function (_, k) { if (!V[k]) bad = 1; return V[k] || ''; }); return bad ? '' : out;
   }
   function book() { var o = []; for (var i = 0; i < arguments.length; i++) if (arguments[i]) o = o.concat(L[arguments[i]]); return o; }

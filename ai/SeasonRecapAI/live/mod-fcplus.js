@@ -109,7 +109,7 @@
     if (lead >= 3) ks = (mg && (s.min || 0) >= 30 ? ['mom'] : []).concat(when === 'ht' ? ['tot', 'g2h', 'mom'] : ['tot']); else if (lead <= -3) ks = when === 'ht' ? ['f2h', 'g2h', 'mom'] : ['nx'];   // chat-now-v1: nobody asks who wins at 5-0
     ks = ks.filter(function (k) { return k === 'tot' || e.pv.indexOf(k) < 0; }); if (!R) R = Y.loadJson(RK, {}) || {}; var lru = R.pvk || [];
     if (!mg) ks.sort(function (a, b) { return lru.indexOf(a) - lru.indexOf(b); }); var k = null, def = null;
-    for (var i = 0; i < ks.length && !def; i++) { def = PK[ks[i]](cs, os, s); k = def ? ks[i] : null; } if (!def) return false;
+    for (var i = 0; i < ks.length && !def; i++) { def = PK[ks[i]](cs, os, s); k = def ? ks[i] : null; } if (!def || (A.ask && !A.ask(when))) return false;
     lru = lru.filter(function (x) { return x !== k; }); lru.push(k); R.pvk = lru.slice(-4); try { Y.saveJson(RK, R); } catch (er) { }
     e.pv.push(k); if (mg) { e.mp = (e.mp || 0) + 1; def.q = String(def.q).replace('감독 투표', '감독이 연 투표'); }
     // how the room leans: the favourite option by the score and the mood, never more than 72%
@@ -135,7 +135,7 @@
   }
   // sys-v1 ②: a regular's promise of a goal, with a spot for the manager to join ('나도'). No coins; the record stays with the regular.
   function joinOpen(A, s, d) {
-    var C = A.C(), e = E(A); if (!C || !e || e.jn || !d || !d.nick || !d.p) return false; e.jn = 1;
+    var C = A.C(), e = E(A); if (!C || !e || e.jn || !d || !d.nick || !d.p || (A.ask && !A.ask('join'))) return false; e.jn = 1;
     var n = Math.max(40, Math.min(1800, Math.round(A.viewers() * (0.015 + Math.random() * 0.02)))), sp0 = 0.5 + Math.random() * 0.2;
     var px = { c: 'poll', id: 'jn' + Date.now(), k: 'join', q: d.nick + '님 예언 · 오늘 ' + d.p + ' 골', o: ['나도 건다', '난 안 건다'], a: ['나도', '글쎄'], nm: null, jp: d.p, jn: d.nick, v: [0, 0], sp: [sp0, 1 - sp0], n: n, me: -1, open: true, t0: Date.now(), cl: Math.min(89, (s.min || 0) + 10), res: null, g0: (s.us || 0) + (s.ts || 0), u0: s.us || 0, t0s: s.ts || 0 };
     pinB(A, px, '🧣 ' + px.q, 600); return true;
@@ -304,7 +304,7 @@
     poll: function (A, s) { return pollOpen(A, s, 'ht'); },
     mpoll: function (A, s) { return pollOpen(A, s, 'mgr'); }, mchant: function (A, s, p) { return p ? chant(A, s, 'pl', { cs: A.cs(), p: p }, 900) : false; },   // chat-play-v1
     big: function (A, s, d) { if (Math.random() < 0.5) { var p = topScorer(s, d); chant(A, s, p && Math.random() < 0.6 ? 'pl' : 'ch', { cs: A.cs(), p: p }, 2500); } },
-    goalUs: function (A, s, d) { pollResolve(A, s, 'us'); mtGoal(A, s, d, 'u'); if (Math.random() < 0.4) { var g = s.g || ''; chant(A, s, 'goal', { cs: A.cs(), g: g || A.cs() }, 14000); } },
+    goalUs: function (A, s, d) { pollResolve(A, s, 'us'); mtGoal(A, s, d, 'u'); if (Math.random() < 0.4) { var g = s.scorerOK && s.g || ''; chant(A, s, 'goal', { cs: A.cs(), g: g || A.cs() }, 14000); } },
     goalThem: function (A, s, d) { pollResolve(A, s, 'them'); mtGoal(A, s, d, 't'); },
     end: function (A, s, k) { pollResolve(A, s, 'end'); var e = E(A), o = e && e.mt; if (!o) return; var r = k === 'ftW' ? 'W' : k === 'ftL' ? 'L' : 'D', x = { o: A.os(), cs: A.cs(), n: o.mile };
       if (o.main) mtSay(A, o.main, r, x, 2, 20000); if (o.rev) mtSay(A, 'rev', r, x, 1, 27000); if (o.mile) mtSay(A, 'mile', r, x, 1, 31000); },
