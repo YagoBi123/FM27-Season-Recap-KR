@@ -124,7 +124,7 @@
       '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
     function added(key) {
       const list=[];
-      if(key==='table')list.push('realhist');
+      if(key==='table')list.push('realhist','recq','onematch');
       if(key==='table')list.push('receipt');
       if(key==='players')list.push('goalart','clubgoal');
       if(key==='players')list.push('recq','posfight');

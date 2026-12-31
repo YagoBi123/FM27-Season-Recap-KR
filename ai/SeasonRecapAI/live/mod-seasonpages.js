@@ -350,7 +350,7 @@
     return ['seasondata','seasonsum','seasondeep','seasonturn','seasonstory','recapbold'].reduce((q,m)=>q.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,()=>m==='recapbold'?ok():no(m)))),Promise.resolve()).then(()=>{
       rvLookS=S;if(!rvLookKits.story){rvLookKits.story=window.YG.mods.seasonstory(rvKitTools(()=>{}));const css=document.createElement('style');css.id='rvLookCss-story';css.textContent=rvLookKits.story.css;document.head.appendChild(css);}return rvLookKits.story;});
   }
-  const webStoryModules=['realhist'];
+  const webStoryModules=['realhist','recq','onematch'];
   webStoryModules.push('clubgoal','goalart');
   function storyOpen(S,ready){
     if(!S||matchOnNow()||!window.YG.reviewFinal(S)){ready?.();return;}
@@ -418,7 +418,7 @@
   // and so does 감독 수첩, which measures its panels to fill a page.
   // An extra panel belongs to its original chapter. It stands outside '원래 기록 펼치기', so a folded chapter still shows it.
   // [chapter, module, the module it reads]. Every one has html(S). The saved picture puts them in with the same dress (mod-recapshot.js).
-  const rvExtraList=[['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['players','posfight','recq'],['club','fcawards'],['club','fcwords','clubgoal']];
+  const rvExtraList=[['table','onematch','recq'],['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['players','posfight','recq'],['club','fcawards'],['club','fcwords','clubgoal']];
   // The usual look paints some chapters dark even in a light theme: there the app's dark ink would vanish.
   function rvNightDress(el){
     // The squad chapter is always dark. On later visits its extras can arrive
