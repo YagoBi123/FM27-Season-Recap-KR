@@ -649,7 +649,7 @@
    ${steps}${stage(p,b)}
    ${own?compareButton(p):chips(r)}
    ${b?.memo?'<details><summary>메모 읽기</summary><p>'+esc(b.memo)+'</p></details>':''}
-   ${vs?`<h4>우리 주전 · ${esc(vs.name)}과 비교${starterMark(vs)}</h4>`:''}
+   ${vs?`<h4>우리 주전 · ${esc(Y.jos(vs.name,"과","와"))} 비교${starterMark(vs)}</h4>`:''}
    ${m.evidence.scStats(c.d,p,vs,slot)}
    ${roleLine(p,vs,slot)}${!own?f.attrHtml(c.d,p,slot,vs):''}
   </aside>`;
@@ -703,6 +703,15 @@
   });
   const first=roster[0], mixed=roster.some(x=>x.slot?.k!==first.slot?.k);
   const common=!mixed&&first.vs&&roster.every(x=>x.vs===first.vs)&&roster.some(x=>x.parts.some(a=>a.candidate&&a.starter));
+  // One position, one yardstick: without this each man brings the attributes of
+  // his own best role and half of the table is empty.
+  if(!mixed&&new Set(roster.map(x=>x.parts[0]?.role)).size>1){
+   const key=first.vs&&Y.scBestRole(first.vs,first.slot?.group)?.key||roster.find(x=>x.parts.length)?.parts[0].role;
+   for(const x of roster){
+    x.parts=f.attributes(c.d,x.p,x.slot,x.vs,key);
+    x.role=Y.SC_ROLES[key]?.[0];
+   }
+  }
   const all=[...new Map(roster.flatMap(x=>x.parts.map(a=>[a.key,a]))).values()];
   const cols=common?[{p:first.vs,slot:first.slot,home:true},...roster]:roster;
   const names=cols.map(({p,vs,slot,i,role,home})=>{

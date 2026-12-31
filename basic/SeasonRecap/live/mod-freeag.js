@@ -140,11 +140,11 @@
     }
     return '아직 몰라요';
   }
-  function attributes(d,pl,slot,starter = slot?.st?.[0]) {
+  function attributes(d,pl,slot,starter = slot?.st?.[0],as) {
     if (!pl) return [];
     const prefs = S.scS || Y.scStore(d), group = slot?.group || pl.groups?.[0];
     const lab = prefs.form === 'lab' && Y.mods.scoutx?.lab(d);
-    const role = (lab && lab.ip(slot?.k)) || prefs.roles?.[slot?.k] ||
+    const role = as || (lab && lab.ip(slot?.k)) || prefs.roles?.[slot?.k] ||
       Y.scBestRole(pl,group)?.key || (starter && Y.scBestRole(starter,group)?.key);
     const core = Y.SC_ROLES[role]?.[3];
     if (!Array.isArray(core)) return [];
