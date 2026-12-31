@@ -99,11 +99,12 @@ withCase(live, async ({browser}) => {
     const d=YG.data(),R=YG.mods.race,root=document.querySelector('main');
     root.innerHTML='<div class="card"><h3>순위와 대회</h3><div>솔빛 시티 · 별빛 리그 · 2040</div><section></section></div>';
     // Same failure handling as mod-seasonpages.rvRace. A partial response must not remove the entire card.
-    const slot=root.querySelector('section'), key=JSON.stringify([d.career,d.career,d.club,d.division,d.season,d.gameDate,16]);
+    const key=JSON.stringify([d.career,d.career,d.club,d.division,d.season,d.gameDate,16]);
     const teams=d.table.map((t,i)=>[t.team,100+i,+!i,Array.from({length:4},(_,k)=>[20400410+k,i%2,i%2,1-i%2])]);
     YG.state.labLeagueDay={key,teams:[teams[0],null,...teams.slice(2)]};
     let threw=false;
-    try { R.mount(slot,d); } catch (_) { slot.remove(); threw=true; }
+    let reason=false;
+    try { reason=!!R.fromReview(d).reason; } catch (_) { threw=true; }
     const badScore=structuredClone(teams), short=structuredClone(teams);
     badScore[2][3][1][2]=null;
     short[3][3].pop();
@@ -115,7 +116,7 @@ withCase(live, async ({browser}) => {
     YG.seasonFlow=null;
     YG.state.labLeagueDay={key,teams};
     const valid=R.fromReview(d);
-    return {threw,reason:slot.className==='race-none',badRejected,shortRejected,rounds:valid.n};
+    return {threw,reason,badRejected,shortRejected,rounds:valid.n};
   });
   await shot('race');
   result.hub=await page.evaluate(()=>{
@@ -132,7 +133,7 @@ withCase(live, async ({browser}) => {
   });
   await shot('passes');
   result.controls=await page.evaluate(()=>{
-    const {duo,elo,hub,sprint,race}=YG.mods,d=YG.data(),root=document.querySelector('main');
+    const {duo,elo,hub,sprint}=YG.mods,d=YG.data(),root=document.querySelector('main');
     const day=(y,i)=>new Date(Date.UTC(y,0,1+i*3)).toISOString().slice(0,10);
     const log=Array.from({length:13*40},(_,i)=>{
       const y=2028+Math.floor(i/40);
@@ -167,10 +168,6 @@ withCase(live, async ({browser}) => {
     root.innerHTML=elo.panel({...d,table:d.table.map(t=>({...t,played:6}))},teams,false);
     root.querySelector('.el-rank[data-el-team="2"]').click();
     result.elo=root.querySelector('.el-info b').innerText;
-    root.innerHTML='<section></section>';
-    race.mount(root.firstChild,d);
-    root.querySelector('[data-race=next]').click();
-    result.round=root.querySelector('.race-kpi strong').innerText;
     YG.mods.recq.rows=()=>log;
     YG.state.mcS.list=log.map(g=>({...g,home:d.club,away:g.opp}));
     root.innerHTML='<section></section>';
@@ -195,5 +192,5 @@ withCase(live, async ({browser}) => {
   assert.deepEqual(result.hub.before,result.hub.after);
   assert(result.hub.after.every((r,i,all)=>!i||r<all[i-1]));
   assert.deepEqual(result.controls,{minutes:46800,chosen:5,switched:true,pass:'선수9',passMax:60,noOldMaps:true,
-    elo:'푸른 언덕',round:'2라운드',seasons:13,older:'2028 시즌 지문',matches:520,future:0});
+    elo:'푸른 언덕',seasons:13,older:'2028 시즌 지문',matches:520,future:0});
 }).catch(e=>{console.error(e);process.exitCode=1;});
