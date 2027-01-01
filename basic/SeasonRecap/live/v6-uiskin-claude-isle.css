@@ -249,6 +249,7 @@ html[data-uiskin="claude-isle"] .ih.ih .ix-fx li .h{color:var(--ig)}
 html[data-uiskin="claude-isle"] .ih.ih .ix-fx li .rW{color:var(--ig)}html[data-uiskin="claude-isle"] .ih.ih .ix-fx li .rD{color:#fff}
 html[data-uiskin="claude-isle"] .ih.ih .ix-td li em,
 html[data-uiskin="claude-isle"] .ih.ih .ix-td li .bad{order:3;margin-left:auto;padding:0;background:none;color:#ff8fb1}
+html[data-uiskin="claude-isle"] .ih.ih .ix-td li em.warn{color:#e3cfe6}
 html[data-uiskin="claude-isle"] .ih.ih .ix-td li em::before{content:"";display:inline-block;width:.45em;height:.45em;margin:0 .4em .12em 0;border-radius:50%;background:currentColor}
 html[data-uiskin="claude-isle"] .ih.ih .ix-td .tip{padding:.7em 0 0;border-top:1px solid #6d2a76;border-radius:0;background:none;color:#fff;padding-top:.5em}
 html[data-uiskin="claude-isle"] .ih.ih .ix-td .tip b{color:#e6ff1f}

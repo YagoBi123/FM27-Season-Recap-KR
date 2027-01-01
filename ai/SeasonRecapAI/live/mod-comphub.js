@@ -173,8 +173,11 @@
     if (R.idx && last < c.table.length - 1) h += '<tr class="ch-gap"><td colspan="9">· · · ' + (last + 2) + '–' + c.table.length + '위 · · ·</td></tr>';
     h += '</tbody></table>';
     var zs = {}; c.table.forEach(function (t, k) { var z = zc(t.zone); if (z) (zs[z] = zs[z] || []).push(k + 1); });
-    var zn = { 'chz-up': c.table[0] && c.table[0].zone === 'champion' ? '우승 · 승격' : '승격', 'chz-eu': '유럽 대항전', 'chz-po': '플레이오프', 'chz-dn': '강등' };
-    var leg = Object.keys(zs).map(function (z) { var l = zs[z]; return '<span class="' + z + '"><i></i>' + zn[z] + ' ' + l[0] + (l.length > 1 ? '–' + l[l.length - 1] : '') + '</span>'; }).join('');
+    // zone-leg-v1 (PC 01-02: '승격 1–6' with only 1, 2 and 6 green at a season's end, '우승 · 승격 1' in the top flight): only the places that have the colour
+    var span = function (l) { return l.reduce(function (a, n) { var z = a[a.length - 1]; if (z && n === z[1] + 1) z[1] = n; else a.push([n, n]); return a; }, []).map(function (z) { return z[0] + (z[1] > z[0] ? '–' + z[1] : ''); }).join(', '); };
+    var has = function (z) { return c.table.some(function (t) { return t.zone === z; }); };
+    var zn = { 'chz-up': has('champion') ? (has('up') ? '우승 · 승격' : '우승') : '승격', 'chz-eu': '유럽 대항전', 'chz-po': '플레이오프', 'chz-dn': '강등' };
+    var leg = Object.keys(zs).map(function (z) { var l = zs[z]; return '<span class="' + z + '"><i></i>' + zn[z] + ' ' + span(l) + '위</span>'; }).join('');
     var more = c.table.length > 10 ? '<button type="button" class="ch-lnk" data-chfull="' + esc(c.name) + '">' + (full ? '접기' : '전체 ' + c.table.length + '팀 펼치기') + '</button>' : '';
     return h + '<div class="ch-zl">' + leg + more + '</div>';
   }

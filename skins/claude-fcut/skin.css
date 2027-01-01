@@ -361,6 +361,7 @@ body::before,body::after{background-image:none!important}
 .fcx-td li>*,.fcx-td li{background:none!important}
 .fcx-td li{border-bottom:1px solid #23292e!important;border-radius:0!important}
 .fcx-td li :is(em,i,u,strong)[class],.fcx-td li>button>:last-child{background:none!important;color:#ff8a90!important;font-weight:700!important}
+.fcx-td.fcx-td li>button>em.warn{color:#c3cad4!important}
 .fcx-st .big,.fcx-mo b:not(.big){color:#fff!important}
 .fcx-nx li>:last-child{color:#c6cfd5}
 body header.top{background:#0b0d0f!important;border-bottom:1px solid #23292e!important;backdrop-filter:none!important}

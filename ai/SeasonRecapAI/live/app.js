@@ -2133,7 +2133,7 @@
     const ask = safeCard(function () { return oneQ(d); }) || '';
     const html = modPiece(uiSkinWant(), 'home', [d, {
       ask: ask,
-      today: topDate(d), more: ownMore(), live: gameLive(d) ? d.liveMatch.match : null, rows: hhRows(state.hhChk, 12),
+      today: topDate(d), more: ownMore(), live: gameLive(d) ? d.liveMatch.match : null, rows: homeRows(), rest: n => nextRest(d, n),
       tip: function () { try { var x = coachDayTips(d)[0]; return x ? String(x.short || x.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { return ''; } },
       big: !!safeCard(function () { return bigMatchCard(d); }),
       nextOf: () => d._nxHeld ? null : homeGames(d,6),
@@ -2437,8 +2437,11 @@
     const mark = n => count.set(n,(count.get(n)||0)+1);
     max = max || 4;
     const key = p => /^[1-9]\d*$/.test(p.id) ? String(p.id) : p;
+    // low-calm-v1 (PC 01-02: nine '급함 · 컨디션 낮음' three days before a match hid the injured): tired men are urgent only on the day before and the day itself
+    const nx = nextAny(state.data), to = nx?.date ? daysBetween(topDate(state.data), nx.date) : 0, calm = to > 1 ? x => x.low : () => false;
+    const red = chk?.r || [], LV = {bad:red.filter(x => !calm(x)), warn:(chk?.y || []).concat(red.filter(calm))};
     for (const lv of ['bad','warn']) {
-      for (const x of chk?.[lv === 'bad' ? 'r' : 'y'] || []) {
+      for (const x of LV[lv]) {
         const p = !x.club && x.p, n = p && cleanName(p.name || ''), last = lastName(n);
         if (p) {
           let k = key(p);
@@ -2451,7 +2454,7 @@
           mark(n);
           if (last !== n) mark(last);
         }
-        if (rows.length < max) rows.push({lv, n, last, pid:p && p.name, pos:p && p.pos, t:String(x.t || '').replace(/<[^>]+>/g,''), go:'squad', gn:'선수단'});
+        if (rows.length < max) rows.push({lv, n, last, pid:p && p.name, pos:p && p.pos, t:String(x.t || '').replace(/<[^>]+>/g,''), low:x.low, go:'squad', gn:'선수단'});
       }
       for (const {ic,t,lv:l} of state.bfRows || []) {
         if (rows.length >= max) break;
@@ -2467,6 +2470,19 @@
       r.t = r.n+' · '+r.t;
     }
     return rows;
+  }
+  // One line for all tired men; the theme homes show four or five lines only.
+  function homeRows() {
+    const R = hhRows(state.hhChk, 99), L = R.filter(r => r.low);
+    if (L.length < 2) return R.slice(0, 12);
+    const one = {...L[0], t:'컨디션 낮음 ' + L.length + '명 · ' + L.slice(0,3).map(r => r.n).join(', ') + (L.length > 3 ? ' 외 ' + (L.length - 3) + '명' : '')};
+    return R.flatMap(r => r === L[0] ? [one] : r.low ? [] : [r]).slice(0, 12);
+  }
+  // Rest days before the next match and how strong the opponent is (1 to 5), for the theme homes.
+  function nextRest(d, nx) {
+    const day = String(topDate(d) || '').slice(0,10), was = (d.recent || []).map(r => String(r?.date || '').slice(0,10)).filter(x => x && x <= day && x < String(nx?.date).slice(0,10)).sort().pop();
+    const n = was && nx?.date ? daysBetween(was, nx.date) - 1 : -1, T = d.table || [], r = T.find(x => cleanName(x.team) === cleanName(nx?.opp)), N = T.length;
+    return {days:n < 0 || n > 20 ? '' : n ? n + '일 쉼' : '쉬는 날 없음', lv:nx?.league !== false && N >= 4 && r?.pos > 0 && r.played > 0 ? Math.min(5, 5 - Math.floor((r.pos - 1) * 5 / N) + (nx.home === false)) : 0};
   }
   // home-tasks-v1 (jacob 12-26 '둘 다'): one list of things to do for the 홈 card, the '할 일' count and the 알림함.
   // 라커룸 splits into the men with a complaint and the men with low morale; a promise due within 30 days counts too.
@@ -2936,7 +2952,7 @@
       const n3={}, n3A=pre?'':safeCard(()=>raceN3(d,aligned,table,me,left,day,end,n3));
       const askA=n3A && n3.kind!=='end' && coachOn('app')?safeCard(()=>askBox(d,n3)):'';
       let tipA=''; if (!end && !(askA && n3.kind!=='race')) try { const x=coachDayTips(d)[0]; if (x) tipA=String(x.short||x.text||'').replace(/<[^>]+>/g,''); } catch (_) {}
-      const todoAll=end?[]:hhRows(state.hhChk,12), tipL=tipA.length>22, todos=todoAll.slice(0,tipA?(tipL?2:3):4), shortT=t=>String(t).split(' · ').slice(0,2).join(' ');
+      const todoAll=end?[]:homeRows(), tipL=tipA.length>22, todos=todoAll.slice(0,tipA?(tipL?2:3):4), shortT=t=>String(t).split(' · ').slice(0,2).join(' ');
       // home-tasks-v1: the to-do rows moved to the card above; this box is the way into 경기 전 한 장. 픽셀 타운 still reads the old rows from here.
       const own=end || UISK.id==='pixel-town';
       const todoA=!own?'<section class="ha-todo prep"><h5>경기 준비<span>'+(bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+'</span></h5>'+(tipA?'<p class="ha-bs l2" title="'+esc(tipA)+'"><b>비서</b>'+esc(tipA)+'</p>':'<p class="ha-ok">'+(pre?'선수단과 계약을 확인해 두세요.':usable?'상대 약점과 우리 선발을 확인해요.':'다음 일정을 기다리는 중이에요.')+'</p>')+

@@ -97,7 +97,7 @@
       return '<section class="wh-top solo"><div class="wh-c"><p class="k">' + t[0] + '</p><h1>' + t[1] + '</h1><p class="d">' + t[2] + '</p><p class="a">' + (end ? '<button type="button" class="wh-pill" data-v6tab="@report">시즌 결산 보기</button><button type="button" class="wh-lk" data-nav="nsp@plan">보강 계획</button>' : '<button type="button" class="wh-pill" data-v6tab="squad@now">선수단 보기</button>') + '</p></div></section>';
     }
     var dd = K.today && nx.date ? K.between(K.today, nx.date) : null, D = day(nx.date), opp = Y.cleanName(nx.opp), opR = T.filter(function (r) { return Y.cleanName(r.team) === opp; })[0];
-    var k = [dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? dd + '일 뒤' : '다음 경기', D ? D.m + '월 ' + D.d + '일 ' + D.w + '요일' : '', nx.home == null ? '' : nx.home ? '홈' : '원정', !opR && nx.comp ? nx.comp : ''].filter(Boolean).join(' · ');
+    var k = [dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? dd + '일 뒤' : '다음 경기', D ? D.m + '월 ' + D.d + '일 ' + D.w + '요일' : '', nx.home == null ? '' : nx.home ? '홈' : '원정', K.rest(nx).days, !opR && nx.comp ? nx.comp : ''].filter(Boolean).join(' · ');
     links.push('<button type="button" class="wh-pill" data-hhone="1">경기 전 한 장</button>');
     if (K.big) links.push('<button type="button" class="wh-lk" data-bmopen="1">빅매치 특집</button>');
     links.push('<button type="button" class="wh-lk" data-v6tab="game">상대 분석</button>');
@@ -134,7 +134,7 @@
     if (!T.length) return '';
     var sum = (T.filter(function (r) { return r.mine; })[0] || {}).played, fm = T.some(function (r) { return r.form; });
     var cut = function (r, i) { return T[i + 1] && (r.zone || '') !== (T[i + 1].zone || '') ? ' cut' : ''; };
-    return card('tb', '순위표', esc(d.division || '') + (sum ? ' · ' + sum + '경기' : ''), '<table><thead><tr><th>순위</th><th>구단</th><th class="x2">경기</th><th>승</th><th>무</th><th>패</th><th class="x1">득점</th><th class="x1">실점</th><th>득실</th>' + (fm ? '<th class="x3">최근</th>' : '') + '<th>승점</th></tr></thead><tbody>' + T.map(function (r, i) {
+    return card('tb', '순위표', esc(d.division || '') + (sum ? ' · ' + (T.some(function (r) { return r.played !== sum; }) ? '우리 ' : '') + sum + '경기' : ''), '<table><thead><tr><th>순위</th><th>구단</th><th class="x2">경기</th><th>승</th><th>무</th><th>패</th><th class="x1">득점</th><th class="x1">실점</th><th>득실</th>' + (fm ? '<th class="x3">최근</th>' : '') + '<th>승점</th></tr></thead><tbody>' + T.map(function (r, i) {
       var z = K.zone(r.zone);
       return '<tr class="' + (r.mine ? 'me' : '') + cut(r, i) + '"' + (z ? ' title="' + esc(z) + '"' : '') + '><td class="z-' + esc(r.zone || 'no') + '">' + r.pos + '</td><td><span>' + crest(d, K, r.team, 'wl') + '<u>' + esc(r.team) + '</u></span></td><td class="x2">' + r.played + '</td><td>' + r.won + '</td><td>' + r.drawn + '</td><td>' + r.lost + '</td><td class="x1">' + r.gf + '</td><td class="x1">' + r.ga + '</td><td>' + sign(r.gd != null ? r.gd : r.gf - r.ga) + '</td>' + (fm ? '<td class="x3">' + dots(K, r) + '</td>' : '') + '<td><b>' + r.points + '</b></td></tr>';
     }).join('') + '</tbody></table>' + zones(K, T), 'data-v6tab="predict"');
