@@ -62,7 +62,7 @@
         return head('순위와 대회', c.vs ? '개막 전 ' + c.vs + '예요.' : '') + r(56, line, cups) + (M.length > 1 ? '<div class="sv-rl"><b>' + (c.done ? M.length + '부작으로 본 시즌' : '지금까지 공개된 ' + M.length + '부') + '</b><span>한 달이 한 부예요. 누르면 그달의 회차가 나와요.</span></div>' + r(21, ...M.map(m => partT(m, m.best, 1))) : '') + (c.V && M.length < 2 ? r(26, rk) : '');
       },
       players(c) {
-        const L = c.rated.length > 2 ? c.rated : c.by('apps'); if (L.length < 3) return none(c, '아직 첫 경기 전이에요', '경기를 치르면 출연진이 여기에 모여요.');
+        const L = c.rated.length > 2 ? c.rated : c.by('apps'); if (L.length < 3) return c.n ? none(c, '선수 기록이 부족해요', '출전 기록이 있는 선수가 세 명 이상 필요해요.') : none(c, '아직 첫 경기 전이에요', '경기를 치르면 출연진이 여기에 모여요.');
         const S3 = c.mvp ? [c.mvp].concat(L.filter(p => p !== c.mvp)) : L, rest = S3.slice(3, 11), rt = p => p.rating > 0 ? N(+p.rating, '', 2) : '';
         return head('출연진', c.rated.length > 2 ? '평점이 높은 선수부터 나와요. 누르면 그 선수의 기록이 열려요.' : '많이 뛴 선수부터 나와요.') + r(50, ...S3.slice(0, 3).map((p, i) => lead(c, p, i, role(i), does(c, p), [['평점', rt(p)], ['골', N(p.goals || 0)], ['도움', N(p.assists || 0)], ['경기', N(p.apps || 0)]]))) + (rest.length ? '<div class="sv-rl"><b>함께 만든 선수들</b></div>' + r(17, ...rest.slice(0, 4).map(p => small(p, does(c, p), rt(p)))) + (rest.length > 4 ? r(17, ...rest.slice(4).map(p => small(p, does(c, p), rt(p)))) : '') : '');
       },
@@ -103,7 +103,7 @@
     // ── the list of episodes: this look's own page
     let last = null;
     function deep(c) {
-      last = c; const M = P.months(c); if (!M.length) return none(c, '아직 공개된<br>회차가 없어요', '경기 결과가 쌓이면 달마다 한 부씩 공개돼요.');
+      last = c; const M = P.months(c); if (!M.length) return c.n ? none(c, '경기별 기록이 부족해요', '달별 회차를 나눌 수 없어요.') : none(c, '아직 공개된<br>회차가 없어요', '경기 결과가 쌓이면 달마다 한 부씩 공개돼요.');
       const sel = state.svPart && state.svPart.k === c.season + c.club ? state.svPart.i : -1, m = M[sel] || M.find(x => x.best) || M[M.length - 1], hit = m.L.slice().sort((a, b) => b.gf - b.ga - a.gf + a.ga || b.gf - a.gf)[0], n = m.L.length, two = n > 6, h = two ? 2 : 1;
       const ep = g => bare(1, two ? 490 : 1000, 90, '<div class="sv-ep"><i>' + g.rd + '</i><div class="th">' + art(c, g, .62) + '</div><div class="tx"><p><b>' + nm(g.o + '전', two ? 200 : 420, 24) + '</b><span>' + (g.h == null ? '' : g.h ? '홈, ' : '원정, ') + { W: '승', D: '무', L: '패' }[g.r] + '</span></p><p>' + P.tell(g).slice(0, two ? 1 : 2).map(E).join(' ') + '</p></div></div>', 'sv-er zq-wd', P.go(g));
       const gs = {}; m.L.forEach(g => P.men(g, true).forEach(a => gs[a[0]] = (gs[a[0]] || 0) + a[1].length)); const tp = Object.entries(gs).sort((a, b) => b[1] - a[1])[0];

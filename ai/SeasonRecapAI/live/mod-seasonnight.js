@@ -49,7 +49,7 @@
         return sky() + head('순위와 대회', c.vs ? '개막 전 ' + c.vs + '예요.' : '') + r(60, line, col(1, ...cups.map(x => T(1, 360, 84, '<div class="eu-cu"><p><b>' + nm(x.name, 200, 24) + '</b><span>' + x.rec + '</span></p><b style="font-size:' + fit(x.tail, x.tail.length < 4 ? 46 : 27, 150) + 'u;' + (x.on ? 'color:#7fdcff' : '') + '">' + E(x.tail) + '</b></div>', 'zq-f3')))) + tb;
       },
       players(c) {
-        const Q = c.rated.length > 2 ? c.rated : c.by('apps'); if (Q.length < 3) return sky() + r(1, empty(c, '아직 첫 경기 전', '경기를 치르면 선수들이 여기에 서요'));
+        const Q = c.rated.length > 2 ? c.rated : c.by('apps'); if (Q.length < 3) return sky() + r(1, c.n ? empty(c, '선수 기록이 부족해요', '출전 기록이 있는 선수가 세 명 이상 필요해요.') : empty(c, '아직 첫 경기 전', '경기를 치르면 선수들이 여기에 서요'));
         const p = c.mvp || Q[0], L = Q.filter(x => x !== p).slice(0, 10), rowN = L.length > 7 ? [3, 4, 3] : L.length > 4 ? [3, 4] : [2, 2], S = []; let k = 0; const wide = Math.max(...rowN), step = 205;
         rowN.forEach((n, y) => { for (let i = 0; i < n && k < L.length; i++, k++) S.push([L[k], (wide - n) / 2 * step + i * step, y * 232]); });
         const g2 = c.goals.find(x => x !== p), say = p === c.goal && p.goals > 2 && c.me.gf ? ['팀 골의 ' + Math.round(100 * p.goals / c.me.gf) + '%가<br>이 선수 발끝에서<br>나왔어요', g2 && p.goals > g2.goals ? '두 번째로 많이 넣은 ' + E(sn(g2)) + '보다 ' + (p.goals - g2.goals) + '골 많아요.' : ''] : isGk(p) && c.cs ? ['골문을 잠근<br>' + c.cs + '번의 밤', '리그 ' + c.n + '경기 가운데 ' + c.cs + '경기를 무실점으로 마쳤어요.'] : ['평점 ' + rt(p) + ',<br>팀에서 가장<br>높아요', N(p.apps) + '경기를 뛰며 지킨 평균이에요.'];
@@ -86,7 +86,7 @@
     // ── the brightest nights: this look's own page. A night that is pressed comes into the ball
     let last = null;
     function deep(c) {
-      last = c; const W = P.games(c).filter(g => g.r === 'W').sort((a, b) => b.gf - b.ga - a.gf + a.ga || b.gf - a.gf).slice(0, 7); if (W.length < 2) return sky() + r(1, empty(c, '아직 빛난 밤이 없어요', '이긴 경기가 쌓이면 여기에 모여요'));
+      last = c; const W = P.games(c).filter(g => g.r === 'W').sort((a, b) => b.gf - b.ga - a.gf + a.ga || b.gf - a.gf).slice(0, 7); if (W.length < 2) return sky() + r(1, c.n && !c.G.length ? empty(c, '경기별 기록이 부족해요', '어느 경기를 가장 크게 이겼는지 알 수 없어요.') : empty(c, '아직 빛난 밤이 없어요', '이긴 경기가 쌓이면 여기에 모여요'));
       const L = W.slice().sort((a, b) => a.i - b.i), k = c.season + c.club, on = L.find(g => state.euN && state.euN.k === k && g.i === state.euN.i) || W[0], us = K.short(c.club).replace(/ (시티|유나이티드|FC)$/, ''), s = (A, f) => A.reduce((a, g) => a + f(g), 0);
       const row = g => { const o = g === on, hm = g.h !== false, me = '<b>' + nm(us, 210, 25) + '</b>', op = '<b class="o">' + nm(g.o, 210, 25) + '</b>'; return tile(1, 940, 78, '<div class="eu-gm"><p><b>' + (g.d ? K.mon(g.d) + '월' : g.rd + 'R') + '</b><span>' + g.rd + '라운드</span></p><div class="l">' + (hm ? me + crest(c, null, 42) : op + crest(c, P.team(c, g.o), 42)) + '</div><svg viewBox="0 0 170 70"><polygon points="24,5 146,5 168,35 146,65 24,65 2,35" fill="#fff"/><text x="85" y="48" text-anchor="middle" font-size="37" font-weight="850" fill="#0a1657">' + (hm ? g.gf : g.ga) + ' : ' + (hm ? g.ga : g.gf) + '</text></svg><div class="r">' + (hm ? crest(c, P.team(c, g.o), 42) + op : crest(c, null, 42) + me) + '</div><span>' + (g.h == null ? '' : hm ? '홈' : '원정') + '</span></div>', 'eu-rg zq-wd' + (o ? ' on' : ''), ' data-eu="' + g.i + '" role="button" tabindex="0" aria-pressed="' + o + '"'); };
       const goals = on.ev.filter(e => e.us && e.who).map(e => e.at + '분 ' + E(P.last(cleanName(e.who))) + (e.pen ? ' (PK)' : '')), gl = goals.slice(0, 5);
