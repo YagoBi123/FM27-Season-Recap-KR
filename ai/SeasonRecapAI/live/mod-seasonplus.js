@@ -7,7 +7,7 @@
     const K = H.sum, { E, sum, num, sn, jo, jong, pts, wdl, clip } = K;
     const go = g => g && g.m && !g.S._rvArchived ? ' data-mcsel="' + E(g.m.id || [g.m.date, g.m.home, g.m.away].join('|')) + '" role="button" tabindex="0" title="경기 기록 보기"' : '';
     // the league matches in order with scorers where Yagobi saw them; [] when only the results are known
-    function games(c) { if (c.pg) return c.pg; let L = []; try { L = H.deeper.dig(c).R; } catch (_) { L = c.R.map(g => ({ ...g, ev: [], rd: g.i + 1, pos: c.V ? c.V[g.i] : null, was: c.V && g.i ? c.V[g.i - 1] : null })); } return c.pg = L.filter(g => g.o); }
+    function games(c) { if (c.pg) return c.pg; let L = []; try { L = H.deeper.dig(c).R; } catch (_) { L = c.R.map(g => ({ ...g, ev: [], rd: g.i + 1, pos: c.V ? c.V[g.i] : null, was: c.V && g.i ? c.V[g.i - 1] : null })); } return c.pg = c.G.length ? L.map(g => g.o ? g : { ...g, o: '상대 미상' }) : L.filter(g => g.o); }
     function months(c) {
       if (c.pm) return c.pm; const G = games(c); if (!G.length) return c.pm = [];
       const M = c.months.map((m, i) => { const L = G.slice(m.a, m.z + 1), n = r => L.filter(g => g.r === r).length; return { i, m: m.m, y: +m.k.slice(0, 4), name: m.m + '월', L, p: m.p, pos: m.pos, was: i && c.V ? c.V[m.a - 1] : null, w: n('W'), d: n('D'), l: n('L'), gf: sum(L, g => g.gf), ga: sum(L, g => g.ga), n: L.length, best: m === c.best }; });
