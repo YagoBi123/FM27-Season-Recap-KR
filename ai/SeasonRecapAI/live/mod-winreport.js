@@ -128,7 +128,97 @@ function mwscHtml(d,r) {
 }
 
 
-function css() { if (document.getElementById('twxCss')) return; var s = document.createElement('style'); s.id = 'twxCss'; s.textContent = CSS + mwscCSS; document.head.appendChild(s); }
+
+// Checkpoints are read-only here. A later season must not change an earlier verdict.
+const mwrgCSS=`
+.mwrg{container-type:inline-size;margin:10px 0 16px;padding:15px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.mwrg .mwrg-top,.mwrg-tabs,.mwrg-kpis{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mwrg .mwrg-top{justify-content:space-between}
+.mwrg strong{font-size:19px}
+.mwrg-tabs button{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer;color:var(--ink);background:var(--soft)}
+.mwrg-tabs button:disabled{color:var(--ink);cursor:default;opacity:1;border-style:dashed;font-weight:400;background:none}
+.mwrg-tabs button[aria-pressed=true]{background:#175a71;color:#fff}
+.mwrg :is(button,summary):focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mwrg-kpis{background:var(--soft);border-radius:7px;padding:9px 13px;margin:12px 0;gap:6px 21px}
+.mwrg-kpis b{font-size:19px;margin-left:6px}
+.mwrg-kpis small{margin-left:auto}
+.mwrg small,.mwrg summary,.mwrg details,.mwrg-cell{font-size:13px;color:inherit}
+.mwrg-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(0,3.6fr) 52px minmax(85px,1fr) minmax(100px,1.1fr) minmax(89px,1fr);align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0;font-variant-numeric:tabular-nums}
+.mwrg-row b,.mwrg-row small{display:block}
+.mwrg-strip{display:grid;gap:3px;grid-template-columns:repeat(15,minmax(0,1fr))}
+.mwrg-strip.mwrg-caption{display:block}
+.mwrg-cell{min-height:30px;border-radius:4px;background:var(--soft);display:grid;place-items:center;font-weight:700;line-height:1.2}
+.mwrg-cell.mwrg-hi{color:#093823;background:#97e2c3}
+.mwrg-cell.mwrg-mid{color:#183052;background:#c5dafa}
+.mwrg-cell.mwrg-low{color:#551d18;background:#fac3b9}
+.mwrg-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin-top:13px}
+.mwrg-foot>div{background:var(--soft);border-radius:8px;padding:10px 13px}
+.mwrg-foot p,.mwrg details{margin:6px 0 0;font-size:14px}
+.mwrg summary{cursor:pointer;display:inline list-item}
+@container(max-width:1020px){.mwrg-row{grid-template-columns:repeat(5,minmax(0,1fr))}.mwrg-strip{grid-column:1/-1;grid-row:2}.mwrg-row.mwrg-head .mwrg-strip{display:none}.mwrg-cell{min-height:27px}}
+@container(max-width:540px){.mwrg-strip{grid-template-columns:repeat(8,minmax(0,1fr))}.mwrg-row{gap:5px;font-size:13px}.mwrg-tabs button{padding:5px}.mwrg-kpis small{margin-left:0}}
+`;
+function mwVoteKey(r,x) {
+  const twins=(r.buys||[]).concat(r.sells||[]).filter(p=>p.name===x.name);
+  return x.id!=null && (twins.length>1 || Object.hasOwn(Object.prototype,x.name)) ? '#'+x.id : x.name;
+}
+function mwrgBody(d,r,n) {
+  const c=r.chk?.[n], zero=r.chk?.[0], original=zero?.grade || r.grade[0];
+  if (!c) return '';
+  const range=x=>x?.lo || x?.hi ? amt(d,x.lo||x.hi)+(x.hi>x.lo && x.lo?'~'+amt(d,x.hi):'') : '모름';
+  const result=k=>/^(jackpot|hit|value|good|fine)$/.test(k)?'up':/^(meh|flop|bust|disaster)$/.test(k)?'down':'';
+  const tasks=[];
+  const buys=r.buys.map((b,i)=>{
+    const x=c.buys[i]; if (!x) return '';
+    const vote=r.votes?.[mwVoteKey(r,b)], verdict=result(x.key);
+    const mine=vote?(vote==='up'?'잘했다':'별로'):'기록 없음';
+    const hit=vote && verdict && n ? (vote===verdict?'내 생각과 맞았어요':'내 생각과 달랐어요') : '';
+    const cells=x.values.map((v,j)=>{
+      const tone=v==null?'':v>=7.0?' mwrg-hi':v>=6.5?' mwrg-mid':' mwrg-low';
+      const text=v==null?'':v.toFixed(1), title=day(c.days[j])+' '+(text||'평점 없음');
+      return '<span class="mwrg-cell'+tone+'" title="'+esc(title)+'" aria-label="'+esc(title)+'">'+text+'</span>';
+    }).join('');
+    if (x.key==='wait') tasks.push(b.name+'의 출전 기록을 더 모아 봐요.');
+    else if (verdict==='down') tasks.push(b.name+'의 최근 평점과 맡은 자리를 살펴봐요.');
+    return '<div class="mwrg-row mwrg-buy"><b>'+esc(b.name)+'</b><div class="mwrg-strip">'+cells+'</div><b>'+(x.avg==null?'없음':x.avg.toFixed(2))+'</b>'+
+      '<div><small>'+esc(range(b))+'</small><b>'+esc(range(x))+'</b></div><div><small>'+esc(W.BUY_V[b.key]?.[1]||'보류')+'</small><b>'+
+      esc(x.key==='wait'?'기다리는 중':W.info[x.key]?.[1]||'보류')+'</b></div><div><small>'+esc(mine)+'</small><b>'+esc(hit)+'</b></div></div>';
+  }).join('');
+  const gone=r.sells.map((s,i)=>{
+    const x=c.sells[i];
+    if (!x || !(x.apps!=null || x.rating>0 || x.lo || x.hi)) return '';
+    const paid=s.key!=='loan' && W.parse(s.fee);
+    const words=[x.apps!=null?x.apps+'경기':'',x.rating>0?'평점 '+Number(x.rating).toFixed(2):'',
+      paid>0?'판 값 '+amt(d,paid):'',x.lo || x.hi?'몸값 '+range(x):'',
+      paid>0 && x.hi>0 && paid>x.hi?'지금 몸값보다 비싸게 잘 팔았어요':''].filter(Boolean);
+    return '<p><b>'+esc(s.name)+'</b> · '+esc(words.join(' · '))+'</p>';
+  }).join('');
+  const grade=n?(c.grade||'아직 일러요'):original;
+  const team=c.pre!=null && c.post!=null ? '<span>첫 영입 전 <b>'+c.pre.toFixed(2)+'점</b></span><span>이후 <b>'+c.post.toFixed(2)+'점</b> · 리그 경기당</span>':'';
+  return '<div class="mwrg-kpis"><span class="mwrg-grade">마감 <b>'+esc(original)+'</b>'+(n?' · 다시 매긴 등급 <b>'+esc(grade)+'</b>':'')+'</span>'+team+
+    '<small>'+esc(day(c.at))+' 기록'+(buys?' · '+c.days.length+'경기 중 '+c.recorded+'경기 기록':'')+'</small></div>'+
+    (buys?'<div class="mwrg-row mwrg-head"><span>온 선수</span><span class="mwrg-strip mwrg-caption">최근 경기 평점 · 오른쪽이 최근이에요</span><span>평균</span><span>몸값</span><span>마감과 활약</span><span>내 생각</span></div>'+buys+
+    '<small>몸값은 위가 마감 때, 아래가 선택한 때예요. 빈칸은 미출전 또는 기록이 없는 경기예요. 평균은 평점이 있는 경기만 셌어요.</small>':'')+
+    (gone || tasks.length?'<div class="mwrg-foot">'+(gone?'<div class="mwrg-gone"><b>떠난 선수의 기록</b>'+gone+'</div>':'')+
+    (tasks.length?'<div><b>다음에 할 일</b>'+tasks.slice(0,3).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>':'')+'</div>':'')+
+    '<details><summary>등급은 어떻게 매겼나요?</summary>마감 점수와 4경기 이상 뛴 영입의 활약을 반씩 섞고, 나머지는 마감 점수로 셌어요. 거래 금액이 클수록 무게가 커요.</details>';
+}
+function mwrgHtml(d,r) {
+  if (r.live || r.club!==d.club || !r.chk || !r.to || !Number.isFinite(Date.parse(r.to))) return '';
+  const have=n=>r.chk[n] && r.chk[n].at<=d.gameDate;
+  const selected=[90,30,0].find(have);
+  if (selected==null) return '';
+  const tabs=[0,30,90].map((n,i)=>{
+    const due=new Date(Date.parse(r.to)+n*864e5).toISOString().slice(0,10);
+    return '<button type="button" data-mw-check="'+n+'" aria-pressed="'+(selected===n)+'"'+(have(n)?'':' disabled')+'>'+
+      ['닫힌 날','한 달 뒤','석 달 뒤'][i]+' · '+esc(day(due))+(due<=d.gameDate && !have(n)?' 기록 없음':'')+'</button>';
+  }).join('');
+  return '<section class="mwrg"><div class="mwrg-top"><strong>다시 매긴 이적시장 성적</strong><div class="mwrg-tabs">'+tabs+
+    '</div></div><div class="mwrg-body">'+mwrgBody(d,r,selected)+'</div></section>';
+}
+
+
+function css() { if (document.getElementById('twxCss')) return; var s = document.createElement('style'); s.id = 'twxCss'; s.textContent = CSS + mwscCSS + mwrgCSS; document.head.appendChild(s); }
 function day(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? +p[1] + '월 ' + +p[2] + '일' : ''; }
 // Short amount in the shown money: 792억, 42.5 → 43억, 8.7억, 5,000만, £12M.
 function amt(d, v) {
@@ -160,7 +250,7 @@ function talk(d, r, P) {
 
 function html(d, r) {
   var old = !r.live && r.closedAt && (Date.parse(d.gameDate || '') - Date.parse(r.closedAt)) / 864e5 >= 30, perf = {}, votes = r.votes || {};
-  try { W.perf(d).forEach(function (x) { if (x.p && x.p.apps >= 4) perf[W.clean(x.t.player)] = x.key; }); } catch (e) { }
+  try { W.perf(d).forEach(function (x) { if (x.p && x.p.apps >= 4) perf[mwVoteKey(r,{name:W.clean(x.t.player),id:x.t.id})] = x.key; }); } catch (e) { }
   var P = { buys: r.buys || [], sells: r.sells || [] }; P.eb = W.extremes(P.buys, true); P.es = W.extremes(P.sells, false);
   var T = talk(d, r, P), g = r.grade[0];
   var all = P.buys.map(function (x) { return { x: x, buy: true }; }).concat(P.sells.map(function (x) { return { x: x, buy: false }; }));
@@ -169,10 +259,10 @@ function html(d, r) {
   all.sort(order);
   var top = Math.max.apply(null, all.map(function (z) { return Math.max(z.fee, z.x.hi || 0); }).concat([1])) * 1.03;
   var who = function (x) { return [x.pos ? (Y.fm642 ? Y.fm642(x.pos) : x.pos) : '', x.age ? x.age + '세' : ''].filter(Boolean); };
-  var vote = function (z) { if (r.live) return ''; var v = votes[z.x.name]; return '<span class="twx-v" data-n="' + esc(z.x.name) + '">' + [['up', '잘했다'], ['down', '별로']].map(function (b) { return '<button type="button" data-v="' + b[0] + '" aria-pressed="' + (v === b[0]) + '" aria-label="' + b[1] + '" title="' + b[1] + '"' + (v === b[0] ? ' class="on"' : '') + '>' + b[1] + '</button>'; }).join('') + '</span>'; };
+  var vote = function (z) { if (r.live) return ''; var v = votes[mwVoteKey(r,z.x)]; return '<span class="twx-v" data-n="' + esc(mwVoteKey(r,z.x)) + '">' + [['up', '잘했다'], ['down', '별로']].map(function (b) { return '<button type="button" data-v="' + b[0] + '" aria-pressed="' + (v === b[0]) + '" aria-label="' + b[1] + '" title="' + b[1] + '"' + (v === b[0] ? ' class="on"' : '') + '>' + b[1] + '</button>'; }).join('') + '</span>'; };
   var after = function (z) {
-    var k = perf[z.x.name], I = z.buy && k && k !== 'wait' && k !== 'gone' && W.info[k]; if (!I) return '';
-    var v = votes[z.x.name], good = /jackpot|hit|value|good|fine/.test(k), bad = /flop|bust|disaster|meh/.test(k), hit = old && v && (good || bad) ? ((v === 'up') === good ? ' · 내 예측 적중' : ' · 내 예측 빗나감') : '';
+    var k = perf[mwVoteKey(r,z.x)], I = z.buy && k && k !== 'wait' && k !== 'gone' && W.info[k]; if (!I) return '';
+    var v = votes[mwVoteKey(r,z.x)], good = /jackpot|hit|value|good|fine/.test(k), bad = /flop|bust|disaster|meh/.test(k), hit = old && v && (good || bad) ? ((v === 'up') === good ? ' · 내 예측 적중' : ' · 내 예측 빗나감') : '';
     return ' · 활약 ' + esc(I[1]) + (z.x.rev === 'up' ? ' · 평가 반전' : z.x.rev === 'down' ? ' · 먹튀 판정' : '') + hit;
   };
   var pc = function (v) { return Math.max(0, Math.min(100, v / top * 100)).toFixed(1) + '%'; };
@@ -204,6 +294,7 @@ function html(d, r) {
     + '<div class="twx-k">' + (P.buys.length ? '<span><small>영입 ' + P.buys.length + '명</small><b>' + (T.sp ? amt(d, T.sp) : '0') + '</b></span>' : '') + (P.sells.length ? '<span><small>방출 ' + P.sells.length + '명</small><b>' + (T.got ? amt(d, T.got) : '0') + '</b></span>' : '') + (net ? '<span><small>이적 수지</small><b class="' + (net > 0 ? 'dn' : 'up') + '">' + (net > 0 ? '−' : '+') + amt(d, net) + '</b></span>' : '') + '</div></div>'
     + '<div class="twx-b">' + mwscHtml(d,r) + part(true, '영입', T.sp) + part(false, '방출', T.got)
       + (all.some(function (z) { return z.x.mid; }) ? '<p class="twx-q"><u></u>이적료 <i></i>게임이 보여 주는 몸값 범위' + (r.live ? '' : ' · 내 생각을 눌러 두면 한 달 뒤 실제 활약과 맞춰 봐요') + '</p>' : '')
+    + mwrgHtml(d,r)
     + Y.modPiece('tide', 'duelBox', [d, r])   // tide-v1
     + (O.length ? '<div class="twx-o' + (O.length < 3 ? ' n2' : '') + '">' + O.join('') + '</div>' : '')
     + '</div>';
@@ -219,6 +310,12 @@ function open(d, r) {
   var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   ov.onclick = function (e) {
+    const tab=e.target.closest('[data-mw-check]');
+    if (tab && !tab.disabled) {
+      ov.querySelector('.mwrg-body').innerHTML=mwrgBody(d,r,+tab.dataset.mwCheck);
+      ov.querySelectorAll('[data-mw-check]').forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+      return;
+    }
     const pick=e.target.closest('[data-mw-side]');
     if (pick) {
       const x=mwscData(d,r);
@@ -231,6 +328,8 @@ function open(d, r) {
     if (b) {
       var box = b.parentNode, nm = box.getAttribute('data-n'), all = W.saved(d), rep = all[r.id]; if (!rep) return;
       rep.votes = rep.votes || {}; rep.votes[nm] = rep.votes[nm] === b.getAttribute('data-v') ? undefined : b.getAttribute('data-v'); r.votes = rep.votes; W.save(d, all);
+      const current=ov.querySelector('[data-mw-check][aria-pressed=true]');
+      if (current) ov.querySelector('.mwrg-body').innerHTML=mwrgBody(d,r,+current.dataset.mwCheck);
       [].forEach.call(box.children, function (x) { var on = rep.votes[nm] === x.getAttribute('data-v'); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       return;
     }

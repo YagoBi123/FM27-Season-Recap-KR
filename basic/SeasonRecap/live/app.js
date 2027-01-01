@@ -12168,7 +12168,7 @@
     return x ? { mid: valueMid(x.a, x.b), lo: parseMoney(x.a) || parseMoney(x.b), hi: parseMoney(x.b) || parseMoney(x.a), text: x.a && x.b && x.a !== x.b ? x.a + ' – ' + x.b : x.b || x.a } : { mid: null, lo: null, hi: null, text: null };
   }
   function judgeBuy(d, t, mem) {
-    var nm = cleanName(t.player), p = (d.squad || []).filter(function (q) { return (t.id != null && q.id === t.id) || cleanName(q.name) === nm; })[0], w = mem && mem[nm];
+    var nm = cleanName(t.player), p = mwFind(t,d.squad||[]), w = mem && mem[nm];
     var y = !p && t.id != null && ((d.youth && d.youth.players) || []).filter(function (q) { return q.id === t.id; })[0];   // a signing who went to the youth team
     var v = dealValue(p && (p.valueMin || p.valueMax) ? { a: p.valueMin, b: p.valueMax } : { a: t.vmin, b: t.vmax }, w && { a: w.min, b: w.max });
     var fee = parseMoney(t.fee), key, ratio = null;
@@ -12176,7 +12176,7 @@
     else if (isFreeDeal(t)) key = 'free';
     else if (!v.mid || !fee) key = 'unknown';
     else { ratio = fee / v.mid; key = ratio <= 0.6 ? 'steal' : ratio <= 0.88 ? 'bargain' : ratio <= 1.2 ? 'fair' : ratio <= 1.6 ? 'pricey' : 'ripoff'; }
-    return { name: nm, id: t.id, clubId: t.clubId, club: t.club, fee: t.fee, date: t.date, key: key, ratio: ratio, value: v.text, mid: v.mid, lo: v.lo, hi: v.hi, age: p ? p.age : t.age || null, pos: p || y ? posName((p || y).pos) : null };
+    return { name: nm, id: t.id, clubId: t.clubId, club: t.club, fee: t.fee, date: t.date, key: key, ratio: ratio, value: v.text, mid: v.mid, lo: v.lo, hi: v.hi, amount:t.amount, age: p ? p.age : t.age || null, pos: p || y ? posName((p || y).pos) : null };
   }
   function judgeSell(d, t, mem) {
     var nm = cleanName(t.player), w = mem && mem[nm], v = dealValue(w && { a: w.min, b: w.max }, { a: t.vmin, b: t.vmax }), fee = parseMoney(t.fee), key, ratio = null;
@@ -12190,12 +12190,13 @@
   // What a deal gained (+) or lost (−) against the player's value, in the shown money. null = no fee or no value.
   function dealGain(x, buy) { var f = parseMoney(x.fee); return x.ratio && f ? (buy ? 1 : -1) * (f / x.ratio - f) : null; }
   // Big deals weigh more than small ones; a free or loan move counts a quarter. Unread values for most of the money = no grade.
-  function windowGrade(buys, sells) {
-    var sc = [], blind = 0, seen = 0, add = function (x, V) {
+  function windowGrade(buys, sells, played) {
+    var sc = [], blind = 0, seen = 0, add = function (x, V, form) {
       var s = V[x.key][2], w = Math.max(parseMoney(x.fee) || 0, x.mid || 0); if (s == null) { if (x.key === 'unknown') blind += w; return; }
+      if (form?.score!=null) s=(s+form.score)/2;
       if (x.key === 'free' || x.key === 'loan') w /= 4; seen += w; sc.push({ s: s, w: w });
     };
-    buys.forEach(function (b) { add(b, BUY_V); }); sells.forEach(function (s) { add(s, SELL_V); });
+    buys.forEach(function (b,i) { add(b, BUY_V, played?.[i]); }); sells.forEach(function (s) { add(s, SELL_V); });
     if (!sc.length || blind > seen) return ['?', '평가 보류', '몸값을 읽은 거래가 적어요.'];
     var floor = Math.max.apply(null, sc.map(function (x) { return x.w; })) / 100 || 1, tot = 0, avg = sc.reduce(function (a, x) { var w = Math.max(x.w, floor); tot += w; return a + x.s * w; }, 0) / tot;
     return avg >= 4.3 ? ['S', '이적시장의 신', '이 단장, 다른 구단이 탐낸다'] : avg >= 3.6 ? ['A', '협상의 달인', '돈을 아주 잘 썼어요'] : avg >= 2.9 ? ['B', '무난한 장사', '큰 실수 없이 알차게'] : avg >= 2.2 ? ['C', '반반 장사', '잘한 거래와 아쉬운 거래가 섞였어요'] : avg >= 1.4 ? ['D', '영수증 확인 필요', '비싸게 사고 싸게 판 거래가 많아요'] : ['F', '이적시장 흑역사', '이사회가 면담을 요청했어요…'];
@@ -12248,8 +12249,8 @@
   function buildWindowReport(d, w, mem) {
     var deals = dealsIn(d, w);
     var buys = deals.buys.map(function (t) { return judgeBuy(d, t, mem); }), sells = deals.sells.map(function (t) { return judgeSell(d, t, mem); });
-    var perf = {}; try { gradeSignings(d).forEach(function (g) { perf[cleanName(g.t.player)] = g.key; }); } catch (e) { }
-    buys.forEach(function (b) { b.perf0 = perf[b.name] || 'wait'; });
+    const perf=gradeSignings(d);
+    buys.forEach(b=>{b.perf0=perf.find(g=>mwSame(b,g.t) && g.p?.apps>=4)?.key || 'wait';});
     var spent = 0, got = 0; deals.buys.forEach(function (t) { if (!t.loan && t.amount > 0) spent += t.amount; }); deals.sells.forEach(function (t) { if (!t.loan && t.amount > 0) got += t.amount; });
     return { squad:mwClosing(d,w), id: w.id, name: w.name, from: w.from, to: w.to, closedAt: d.gameDate, club: d.club, season: d.season, buys: buys, sells: sells, grade: windowGrade(buys, sells), spent: spent, got: got, board: d.board && d.board.transfers || null };
   }
@@ -12259,7 +12260,7 @@
     var m = d.market || {}, hit = 0, fix = function (list, deals, judge) {
       (list || []).forEach(function (x, i) {
         if (x.mid || x.key !== 'unknown' && x.id != null) return;
-        var t = (deals || []).filter(function (t) { return t.player && cleanName(t.player) === x.name && t.date === x.date; })[0]; if (!t) return;
+        var t = (deals || []).filter(function (t) { return t.player && mwSame(x,t) && t.date === x.date; })[0]; if (!t) return;
         var n = judge(d, t, mem); if (x.key === 'unknown' ? n.key === 'unknown' : n.id == null) return;
         n.perf0 = x.perf0; if (x.rev) { n.rev = x.rev; n.revAt = x.revAt; } list[i] = n; hit++;
       });
@@ -12273,6 +12274,89 @@
 
   // On each read: the window that just closed (within 30 days) gets its report once, with a pop-up; later,
   // a signing judged one way at the deadline that turned out the other way gets a notice once.
+  // Snapshot only when a deadline actually becomes due. Never load the dialog to do this.
+  const mwReading = new Set();
+  function mwSame(a,b) {
+    return a.id!=null && b.id!=null ? String(a.id)===String(b.id) : cleanName(a.name||a.player)===cleanName(b.name||b.player);
+  }
+  function mwFind(x,list) {
+    if (x.id!=null) {
+      const exact=list.find(p=>p.id!=null && String(p.id)===String(x.id));
+      if (exact) return exact;
+    }
+    const same=list.filter(p=>mwSame(x,p));
+    return same.length===1?same[0]:null;
+  }
+  function mwPoint(d,r,rows) {
+    const first=r.buys.map(b=>b.date).filter(Boolean).sort()[0];
+    const league=rows.filter(g=>g.league===true || g.league==null && d.division && g.comp===d.division);
+    const rate=l=>l.length<5?null:+(l.reduce((n,g)=>n+(+g.gf>+g.ga?3:+g.gf<+g.ga?0:1),0)/l.length).toFixed(2);
+    const pre=first?rate(league.filter(g=>g.date<first)):null, post=first?rate(league.filter(g=>g.date>=first)):null;
+    const games=first?rows.slice(-15):[];
+    const listed=d.market?.arrivals||[];
+    const missing=r.buys.filter(b=>!listed.some(t=>mwSame(b,t) && t.date===b.date))
+      .map(b=>({id:b.id,player:b.name,date:b.date,amount:b.amount,loan:b.key==='loan',free:b.key==='free'}));
+    const perf=gradeSignings(missing.length?{...d,market:{...d.market,arrivals:listed.concat(missing)}}:d);
+    const buys=r.buys.map(b=>{
+      const p=mwFind(b,d.squad||[]);
+      const v=dealValue(p && {a:p.valueMin,b:p.valueMax});
+      const judged=perf.find(x=>mwSame(b,x.t) && x.t.date===b.date && x.p && mwSame(b,x.p));
+      const key=p?.apps>=4 && judged ? judged.key : 'wait';
+      const values=games.map(g=>{
+        if (g.date<b.date) return null;
+        const man=mwFind(b,(g.men||[]).map(e=>e.m).filter(Boolean));
+        return man?.rating>0 && man.rating<=10 ? +man.rating : null;
+      });
+      const marks=values.filter(v=>v!=null);
+      return {id:b.id,key,lo:v.lo,hi:v.hi,values,apps:p?.apps,
+        avg:marks.length?+(marks.reduce((a,x)=>a+x,0)/marks.length).toFixed(2):null,
+        score:key==='wait'?null:judged.score};
+    });
+    const sells=r.sells.map(s=>{
+      const p=mwFind(s,(d.gone||[]).filter(x=>!x.date || !s.date || x.date===s.date));
+      const v=dealValue(p && {a:p.nowVmin,b:p.nowVmax});
+      return {id:s.id,apps:p?.nowApps,rating:p?.nowRating,lo:v.lo,hi:v.hi};
+    });
+    return {at:d.gameDate,buys,sells,pre,post,days:games.map(g=>g.date),recorded:games.filter(g=>g.men?.length).length,
+      grade:buys.some((x,i)=>x.score!=null && BUY_V[r.buys[i].key]?.[2]!=null)?
+        windowGrade(r.buys,r.sells,buys)[0]:null};
+  }
+  function mwChecks(d,all) {
+    const at=d.gameDate, key=windowsKey(d)+'|'+d.club;
+    if (!at || !d.club || mwReading.has(key) || isHelper || state.offline || d.archive || d._rvArchived) return;
+    const pending=[];
+    for (const r of Object.values(all)) {
+      if (!r?.to || r.club!==d.club || !r.closedAt || at<r.closedAt || !(r.buys?.length || r.sells?.length)) continue;
+      const elapsed=daysBetween(r.to,at);
+      for (const n of [0,30,90]) if (!r.chk?.[n] && elapsed>=n && (n || r.closedAt===at)) pending.push([r.id,n]);
+    }
+    if (!pending.length) return;
+    mwReading.add(key);
+    function finish() {
+      try {
+        if (isHelper || state.offline || d.gameDate!==at) return;
+        const book=savedWindows(d), rows=window.YG.mods.recq.rows(d).filter(g=>g.date<=at);
+        let changed=false;
+        const alerts=[];
+        for (const [id,n] of pending) {
+          const r=book[id];
+          if (!r || r.club!==d.club || r.chk?.[n] || r.to!==all[id].to) continue;
+          const snap=mwPoint(d,r,rows);
+          if (!n) snap.grade=r.grade[0];
+          (r.chk ||= {})[n]=snap;
+          changed=true;
+          if (n===90 && popOn('window')) alerts.push(r);
+        }
+        if (changed) saveJson(windowsKey(d),book);
+        if (alerts.length && state.data?.club===d.club && state.data?.career===d.career)
+          toast('📋','이적시장 마감 석 달 뒤',alerts[0].name+' 이적시장을 다시 채점했어요.','market');
+      } finally { mwReading.delete(key); }
+    }
+    if (window.YG?.mods?.recq) finish();
+    else loadMod('recq',finish,()=>mwReading.delete(key));
+  }
+
+
   function checkWindows(d) {
     if (isHelper || state.offline || d.archive || d._rvArchived) return;
     const windows=windowsAround(d);
@@ -12291,12 +12375,13 @@
     });
     Object.keys(all).forEach(function (id) { if (refillWindow(d, all[id], mem)) changed = true; });
     // Second opinions: the deadline verdict against how the player is doing now.
-    var perf = {}; try { gradeSignings(d).forEach(function (x) { perf[cleanName(x.t.player)] = x.key; }); } catch (e) { }
+    const perf=gradeSignings(d);
     Object.keys(all).forEach(function (id) {
+      if (all[id].club!==d.club) return;
       // A second opinion needs time: a month after the deadline at the earliest.
       if (!all[id].closedAt || (Date.parse(g) - Date.parse(all[id].closedAt)) / 86400000 < 30) return;
       (all[id].buys || []).forEach(function (b) {
-        var now = perf[b.name]; if (!now || now === 'wait' || now === 'gone' || b.rev) return;
+        var now = perf.find(x=>mwSame(b,x.t) && x.p?.apps>=4)?.key; if (!now || now === 'wait' || now === 'gone' || b.rev) return;
         if (b.perf0 && b.perf0 === now) return; // the same verdict as at the deadline: nothing new
         var wasBad = b.key === 'pricey' || b.key === 'ripoff', wasGood = b.key === 'steal' || b.key === 'bargain' || b.key === 'fair' || b.key === 'free';
         if (wasBad && /jackpot|hit|value/.test(now)) { b.rev = 'up'; b.revAt = g; changed = true; toast('🔄', '평가 반전 · ' + b.name, '마감 때는 "' + BUY_V[b.key][1] + '"였는데, 지금은 "' + gradeInfo[now][1] + '"! 비싸게 산 게 아니었어요.', 'market'); }
@@ -12304,6 +12389,7 @@
       });
     });
     if (changed) saveJson(windowsKey(d), all);
+    mwChecks(d,all);
   }
 
 
