@@ -48,9 +48,9 @@
   function sh(name, logo, own, big) {
     var nm = String(name || '?').replace(/^(FC|AFC|CF|SC|KKS|FK|SK)\s+/i, '').trim(), ini = /[\uac00-\ud7a3]/.test(nm) ? nm.split(/\s+/)[0].slice(0, 2) : nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
     var src = own ? '/img/crest' : logo != null ? '/img/club/' + logo : '';
-    return '<span class="mpk-sh' + (big ? ' big' : '') + '"><u>' + esc(ini) + '</u>' + (src ? '<img src="' + src + '" alt="" onload="this.parentNode.classList.add(\'ok\')" onerror="this.remove()">' : '') + '</span>';
+    return '<span class="mpk-sh' + (big ? ' big' : '') + '"><u>' + esc(ini) + '</u>' + (src ? '<img src="' + src + '" alt="" onload="this.style.visibility=\'\';this.parentNode.classList.add(\'ok\')"' + (own ? ' style="visibility:hidden" onerror="var i=this,n=+i.dataset.n||0;if(n>4)i.remove();else{i.dataset.n=n+1;setTimeout(function(){i.src=\'/img/crest?r=\'+(n+1)},3000)}"' : ' onerror="this.remove()"') + '>' : '') + '</span>';
   }
-  function crestOf(d, r) { return r ? sh(r.team, r.logo, r.mine && d.hasCrest) : ''; }
+  function crestOf(d, r) { return r ? sh(r.team, r.logo, r.mine) : ''; }
   function meets(d, g) {   // every meeting we know: 야고비's own match log (older seasons too) + FM's list for this fixture
     var seen = {}, out = [];
     // meets-fm-v1 (PC 12-23 버밍엄: the sheet said '1승 1무, 지난번 2-2' while 홈 said '1승 0무'; the 2-2 was a play that was never
@@ -229,7 +229,7 @@
     try { bm = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { } if (bm && bm.days !== 0) bm = null;
     var runOf = function (f) { var s = String(f || ''), c = s.slice(-1), n = 0; for (var i = s.length - 1; i >= 0 && s[i] === c; i--) n++; return n >= 2 && /[WL]/.test(c) ? n + (c === 'W' ? '연승' : '연패') : ''; };
     var side = function (mine) {
-      var r = mine ? my : op, nm = mine ? (d.club || '우리') : g.opp, f = r ? r.form : mine ? st.form : '', lgo = sh(nm, mine ? null : g.logo, mine && d.hasCrest, 1);
+      var r = mine ? my : op, nm = mine ? (d.club || '우리') : g.opp, f = r ? r.form : mine ? st.form : '', lgo = sh(nm, mine ? null : g.logo, mine, 1);
       return '<div class="mpk-side' + (mine ? '' : ' op') + '"><span class="mpk-crest">' + lgo + '</span><div><h2>' + esc(nm) + '</h2><p>' + (r ? (lg ? '' : '리그 ') + '<b>' + r.pos + '</b>위 · ' + r.points + '점 · ' : '') + ((mine ? H : !H) ? '홈' : '원정') + '</p><div class="mp-f">' + formChips(f) + (runOf(f) ? '<span>' + runOf(f) + '</span>' : '') + '</div></div></div>';
     };
     var cup = lg ? null : cupPanel(d, g), kind = cup && cup.fin ? 'final' : bm ? (bm.kind[1] === '더비 매치' || bm.kind[1] === '라이벌전' ? 'derby' : 'big') : '';

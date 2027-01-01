@@ -12,6 +12,15 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void AnEmptyReadKeepsTheMediaPlace()
+        {
+            var d = Read("media-가람", "x"); d.MediaPrediction = 2;
+            Assert.Equal(2, LiveSnapshot.MediaPlace(d));
+            d.MediaPrediction = null; Assert.Equal(2, LiveSnapshot.MediaPlace(d));
+            d.Division = "다른 리그"; Assert.Null(LiveSnapshot.MediaPlace(d));
+        }
+
+        [Fact]
         public void AnEmptyReadKeepsThisSeasonsGoalOnly()
         {
             Assert.Equal("중상위권", LiveSnapshot.LeagueGoal(Read("가람", "중상위권")));
