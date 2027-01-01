@@ -27,6 +27,10 @@
       const by = k => sq.filter(p => +p[k] > 0).sort((a, b) => b[k] - a[k] || (k === 'rating' && window.YG.byRate ? window.YG.byRate(a, b) : 0) || (b.apps || 0) - (a.apps || 0)), rated = by('rating').filter(p => (p.apps || 0) >= min), done = final(S), left = st.remaining > 0 ? st.remaining : 0;
       const own = (S.chart?.rounds || []).filter(r => r && /^[WDL]$/.test(r.res || '')).sort((a, b) => a.round - b.round);
       const R = G.length ? G.map(g => ({ r: g.r, gd: g.gf - g.ga, d: g.d, o: g.o, gf: g.gf, ga: g.ga, h: g.h })) : own.length === n ? own.map(r => ({ r: r.res })) : [];
+      if (me.won == null && n && R.length === n && R.every(g => /^[WDL]$/.test(g.r))) {
+        me.won = me.drawn = me.lost = 0;
+        for (const g of R) me[g.r === 'W' ? 'won' : g.r === 'D' ? 'drawn' : 'lost']++;
+      }
       R.forEach((g, i) => { g.i = i; }); const V = F && F.us.length === R.length && F.us.length > 2 && F.us.every(ok) ? F.us : null;
       const months = []; if (G.length) R.forEach(g => { const k = g.d.slice(0, 7); let m = months[months.length - 1]; if (!m || m.k !== k) months.push(m = { k, m: mon(g.d), L: [], a: g.i }); m.L.push(g); m.z = g.i; }); months.forEach(m => { m.p = sum(m.L, g => pts(g.r)); m.pos = V ? V[m.z] : null; });
       const best = months.slice().sort((a, b) => b.p - a.p || a.L.length - b.L.length)[0] || null;
