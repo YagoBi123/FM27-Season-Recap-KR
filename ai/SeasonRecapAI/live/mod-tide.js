@@ -56,7 +56,7 @@ small{font-size:12px!important}
 .ti-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.ti-now>b{font-size:46px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.ti-now>span{font-size:18px;font-weight:750}.ti-now>div{margin:0 0 0 auto}
 .ti-ch{position:relative;height:320px;margin:26px 0 30px 40px}.ti-ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ti-ch>small{position:absolute;font-size:12px;color:var(--muted);white-space:nowrap}
 .ti-ev{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--ti-gold);background:var(--panel,#15191d);box-shadow:none}button.ti-ev{cursor:pointer}
-.ti-lb{position:absolute;font-size:13px;font-weight:700;white-space:nowrap;transform:translateX(-50%)}.ti-lb.r{transform:translateX(-100%)}.ti-lb.l{transform:none}.ti-lb.u{transform:translateX(-82%)}
+.ti-lb{position:absolute;font-size:13px;font-weight:700;white-space:nowrap;transform:translateX(-50%)}.ti-lb.r{transform:translateX(-100%)}.ti-lb.l{transform:none}.ti-lb.u{transform:translateX(-98%)}
 @container (max-width:820px){.ti-two{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:560px){.ti-50{columns:1}.ti-score{gap:10px}.ti-score b{font-size:17px}.ti-big{font-size:34px}.ti-r{font-size:15px;gap:8px}.ti-ch{height:230px}}
 }

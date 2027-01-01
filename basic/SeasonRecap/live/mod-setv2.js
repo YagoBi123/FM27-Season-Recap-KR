@@ -65,7 +65,8 @@
       many(Q('#st-'+key),'.st-card').forEach(c=>mark(c,g));
     }
     const sound=Q('.st-sound'), font=Q('[data-nsfont]');
-    card('look','basic','업데이트',[container(Q('[data-nsauto]')),container(Q('[data-nshot]')),container(Q('[data-nsback]'))]);
+    const upd=card('look','basic','업데이트',[container(Q('[data-nsauto]')),container(Q('[data-nshot]')),container(Q('[data-nsback]'))]);
+    if(upd.isConnected)Q('[data-nskey="autogame"]')?.closest('.st-card')?.classList.add('sv-tall');   // the short update card and FM과 같이 stack beside it, no hole between them
     card('look','noti','소리',[sound,Q('[data-stsnd]')?.closest('details')]);
     const extra=card('look','screen','글꼴과 접근성',[font?.closest('details')]);
     if(font?.closest('details'))font.closest('details').open=true;
@@ -921,6 +922,7 @@
 .st-ov.st-tabs .sv2 .sv-body>.st-sec:not([hidden]),.st-ov.st-tabs .sv2 .sv-body .st-sec>.st-cards{display:contents!important}
 .sv2 .sv-body [data-sv-owner],.sv2 .sv-body .st-cg,.sv2 .sv-body .st-grid{min-width:0;max-width:100%}
 .st-ov.st-tabs .sv2 .sv-body .st-card:not([hidden]){grid-column:auto;grid-row:auto;display:block;padding:0 16px;background:var(--sv-p);border-radius:4px;border:1px solid var(--sv-h)}
+.st-ov.st-tabs .sv2 .sv-body .st-card.sv-tall:not([hidden]){grid-row:span 2}
 .st-ov .sv2 .sv-body .st-card>h4{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--sv-h);font-size:15px;line-height:1.4;color:var(--sv-f);padding:12px 0;margin:0;background:none}
 .st-ov .sv2 .sv-body .st-card>.st-cg{display:block;padding:0;min-width:0}
 .st-ov .sv2 .sv-body .sv-wide,.st-ov .sv2 .sv-body .st-cwide,.st-ov .sv2 .sv-body .st-csk{grid-column:1/-1!important}

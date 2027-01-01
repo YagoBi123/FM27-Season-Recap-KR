@@ -155,7 +155,7 @@ body.v6 #main#main > #v6bar.bc-rail > :is(.v6lay, .v6ovck) { align-self: center;
 body.v6 #v6how#v6how { background: none; border-bottom: 1px solid var(--line); border-radius: 0; margin-bottom: 14px; }
 /* 판 제목: 색 띠 없이 */
 body.v6 #main#main#main > .view :is(h2, h3, h4, b, header, small, summary, .t3-ttl, .sec-title, .sc-h, .mk-sh, .wr-h, .lb-k, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mt-title) { --bc-edge: transparent; --bc-base: transparent; --bc-label: var(--ink); --bc-sub: var(--muted); }
-html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642, #view-lobby .d642) :is(h2, h3, h4, b, header, small, div) { --bc-label: #f1ede4; --bc-sub: #b6b1a7; }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642 .tf-hero, .d-hero, .d-ohero) :is(h2, h3, h4, b, header, small, div) { --bc-label: #f1ede4; --bc-sub: #b6b1a7; }
 body.v6 #main#main#main > .view :is(.card:not(.paper) > :is(h3, h4:first-child), .d-panel > header, .md-head, .g61-head, .gx7-cap, .yu5-head, .mt-title, .yk-h, .cyr-head) { padding-left: 4px !important; box-shadow: inset 0 -1px var(--line); }
 body.v6 #main#main#main > .view :is(.card:not(.paper) > :is(h3, h4:first-child), .yu5-head, .gx7-cap)::before { content: none; }
 html[data-theme="light"] #main#main .gx7-side, html[data-theme="light"] #main#main .gx7-side * { color: var(--muted) !important; }
@@ -247,7 +247,7 @@ html[data-theme="light"] #view-now#view-now .b1ring b { background: var(--bg); c
 html[data-theme="light"] body.v6 #main#main #view-squad .sqw-n { color: var(--muted); text-shadow: none; }
 /* 밝은 먹빛: 판 제목 띠가 없어졌으니 제목 안 단추와 딱지도 밝은 바탕용 색으로 (title-lite-v1) */
 html[data-theme="light"] body.v6 #main#main#main > .view :is(.sec-title, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mk-sh, .mt-title, .t3-ttl, h2, h3, h4, header) { --bc-btn: var(--soft); }
-html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642, #view-lobby .d642) :is(h2, h3, h4, header, div) { --bc-btn: var(--uin12); }
+html[data-theme="light"] body.v6 #main#main#main > .view :is(.match642 .tf-hero, .d-hero, .d-ohero) :is(h2, h3, h4, header, div) { --bc-btn: var(--uin12); }
 html[data-theme="light"] body.v6 #main#main#main > .view :is(.sec-title, .g61-head, .md-head, .cyr-head, .yu5-head, .gx7-cap, .yk-h, .mk-sh, .mt-title, .t3-ttl, h2, h3, h4, header) > button:not(.on, .linkbtn, [class*="sel"], [aria-pressed="true"]) { background: var(--bc-btn) !important; border: 1px solid var(--line); }
 html[data-theme="light"] body.v6 #main#main .td-goal small .obj-ok { color: #17633a; }
 html[data-theme="light"] body.v6 #main#main :is(.dlc-head .linkbtn, #view-cards .card > h3 .linkbtn, .yz-c > h3 .yz-chip.a) { color: #8a5a00; }
@@ -323,3 +323,14 @@ html:not([data-theme]) body.v6 #main#main #view-now .mx-pc:is(.la, .ld) { color:
 html[data-theme="light"] body.v6 #main#main #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co > :is(small, .sbh-cox) { color: #55524c !important; }
 /* 신문(늘 흰 종이) 최근 경기의 '무'가 어두운 화면에서 흐리던 것 */
 body.v6 #main#main .jg-daily .ol-iform .rD > b { color: #55524c !important; }
+/* white4: 밝은 테마의 포지션 점은 진한 금색이라 글자를 희게, 순위 글자는 한 단계 진하게 */
+html[data-theme="light"] body.v6 #main#main #view-game .mdt.mta .mta-man i{color:#fff}
+html[data-theme="light"] body.v6 #main#main #view-records .val em.good{color:#1f6b45}
+/* 찾기 화면의 훑기 · 새로고침 띠와 찾는 방법 단추도 밝은 종이 위에 */
+html[data-theme="light"] #view-scout :is(.ez-scan, .ez-secondary){ --fog: var(--muted); --ink: #1b1d20; --paper: var(--panel); --rule: var(--line); --blue: #1d5c8c; --green: #1c6b45; --amber: #855400; --red: #a82a33; --orange: #94470a; }
+html[data-theme="light"] #view-scout .ez-secondary > button { background: var(--panel); border: 1px solid var(--line); color: #1b1d20; }
+html[data-theme="light"] #view-scout .ez-secondary > button.ez-on { background: #eadfcb; border-color: #855400; color: #6d4500; }
+html[data-theme="light"] #view-scout :is(.ez-scan, .ez-secondary) button:not(:disabled):hover { background: var(--bg2); color: #1b1d20; }
+html[data-theme="light"] #view-scout .ez.ez-scan .sc-fresh { background: var(--soft); border-color: var(--line); }
+html[data-theme="light"] #view-scout .ez.ez-scan .wd-mbtn.ez-primary { background: #855400; border-color: #855400; color: #fff; }
+html[data-theme="light"] #view-scout .ez.ez-scan .wd-mbtn.ez-primary:hover { background: #6d4500; color: #fff; }
