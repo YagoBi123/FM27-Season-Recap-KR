@@ -142,7 +142,7 @@ withCase(live,async({context,url,ctl})=>{
       };
       const close=async()=>{await p.keyboard.press('Escape');await card.waitFor({state:'detached'})};
       await stage('solo');await stage(0);
-      assert(await tab(30).isDisabled()&&await tab(90).isDisabled());
+      assert.equal(await card.count(),0,'nothing is judged again on the closing day');
       const votes=p.locator('.twx-w').filter({hasText:'윤가온'});
       assert.equal(await votes.count(),2);
       for(const [i,choice] of [[0,'up'],[1,'down']]){

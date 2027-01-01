@@ -143,8 +143,10 @@ const mwrgCSS=`
 .mwrg-kpis b{font-size:19px;margin-left:6px}
 .mwrg-kpis small{margin-left:auto}
 .mwrg small,.mwrg summary,.mwrg details,.mwrg-cell{font-size:13px;color:inherit}
-.mwrg-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(0,3.6fr) 52px minmax(85px,1fr) minmax(100px,1.1fr) minmax(89px,1fr);align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0;font-variant-numeric:tabular-nums}
+.mwrg-row{display:grid;grid-template-columns:minmax(135px,1.2fr) minmax(0,3.5fr) 52px minmax(85px,1fr) minmax(100px,1.1fr) minmax(89px,1fr);align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 0;font-variant-numeric:tabular-nums}
 .mwrg-row b,.mwrg-row small{display:block}
+.mwrg-who{display:flex;align-items:center;gap:8px;min-width:0}.mwrg-who b{min-width:0}
+.twx .mwrg-who :is(.face,.initials){width:34px;height:34px;flex:none}
 .mwrg-strip{display:grid;gap:3px;grid-template-columns:repeat(15,minmax(0,1fr))}
 .mwrg-strip.mwrg-caption{display:block}
 .mwrg-cell{min-height:30px;border-radius:4px;background:var(--soft);display:grid;place-items:center;font-weight:700;line-height:1.2}
@@ -180,7 +182,7 @@ function mwrgBody(d,r,n) {
     }).join('');
     if (x.key==='wait') tasks.push(b.name+'의 출전 기록을 더 모아 봐요.');
     else if (verdict==='down') tasks.push(b.name+'의 최근 평점과 맡은 자리를 살펴봐요.');
-    return '<div class="mwrg-row mwrg-buy"><b>'+esc(b.name)+'</b><div class="mwrg-strip">'+cells+'</div><b>'+(x.avg==null?'없음':x.avg.toFixed(2))+'</b>'+
+    return '<div class="mwrg-row mwrg-buy"><span class="mwrg-who">'+W.face(b.id,b.name,'face')+'<b>'+esc(b.name)+'</b></span><div class="mwrg-strip">'+cells+'</div><b>'+(x.avg==null?'없음':x.avg.toFixed(2))+'</b>'+
       '<div><small>'+esc(range(b))+'</small><b>'+esc(range(x))+'</b></div><div><small>'+esc(W.BUY_V[b.key]?.[1]||'보류')+'</small><b>'+
       esc(x.key==='wait'?'기다리는 중':W.info[x.key]?.[1]||'보류')+'</b></div><div><small>'+esc(mine)+'</small><b>'+esc(hit)+'</b></div></div>';
   }).join('');
@@ -206,8 +208,8 @@ function mwrgBody(d,r,n) {
 function mwrgHtml(d,r) {
   if (r.live || r.club!==d.club || !r.chk || !r.to || !Number.isFinite(Date.parse(r.to))) return '';
   const have=n=>r.chk[n] && r.chk[n].at<=d.gameDate;
-  const selected=[90,30,0].find(have);
-  if (selected==null) return '';
+  const selected=[90,30].find(have);   // on the closing day there is nothing to judge again yet
+  if (!selected) return '';
   const tabs=[0,30,90].map((n,i)=>{
     const due=new Date(Date.parse(r.to)+n*864e5).toISOString().slice(0,10);
     return '<button type="button" data-mw-check="'+n+'" aria-pressed="'+(selected===n)+'"'+(have(n)?'':' disabled')+'>'+
@@ -292,9 +294,8 @@ function html(d, r) {
   var eok = function (v) { return W.rate(d) && v >= 4e9 ? Math.round(v / 1e8) * 1e8 : v; }, net = eok(T.sp) - eok(T.got), tone = g === 'S' || g === 'A' ? 'good' : g === 'D' || g === 'F' ? 'bad' : g === '?' ? 'none' : '';
   return '<button type="button" class="tw-x" aria-label="닫기">✕</button><div class="twx-h"><div class="twx-s ' + tone + '"><small>단장 평가</small><b>' + esc(g) + '</b></div><div class="twx-t"><small>' + esc([r.club, r.name + ' 이적시장', r.live ? '진행 중' : '', r.grade[1]].filter(Boolean).join(' · ')) + '</small><h2>' + esc(T.h) + '</h2><p>' + esc(T.p) + '</p></div>'
     + '<div class="twx-k">' + (P.buys.length ? '<span><small>영입 ' + P.buys.length + '명</small><b>' + (T.sp ? amt(d, T.sp) : '0') + '</b></span>' : '') + (P.sells.length ? '<span><small>방출 ' + P.sells.length + '명</small><b>' + (T.got ? amt(d, T.got) : '0') + '</b></span>' : '') + (net ? '<span><small>이적 수지</small><b class="' + (net > 0 ? 'dn' : 'up') + '">' + (net > 0 ? '−' : '+') + amt(d, net) + '</b></span>' : '') + '</div></div>'
-    + '<div class="twx-b">' + mwscHtml(d,r) + part(true, '영입', T.sp) + part(false, '방출', T.got)
+    + '<div class="twx-b">' + mwrgHtml(d,r) + mwscHtml(d,r) + part(true, '영입', T.sp) + part(false, '방출', T.got)
       + (all.some(function (z) { return z.x.mid; }) ? '<p class="twx-q"><u></u>이적료 <i></i>게임이 보여 주는 몸값 범위' + (r.live ? '' : ' · 내 생각을 눌러 두면 한 달 뒤 실제 활약과 맞춰 봐요') + '</p>' : '')
-    + mwrgHtml(d,r)
     + Y.modPiece('tide', 'duelBox', [d, r])   // tide-v1
     + (O.length ? '<div class="twx-o' + (O.length < 3 ? ' n2' : '') + '">' + O.join('') + '</div>' : '')
     + '</div>';

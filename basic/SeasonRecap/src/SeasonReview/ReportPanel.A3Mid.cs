@@ -64,9 +64,10 @@ namespace SeasonReview
         private void A3MidChapter(VisualElement host, int index)
         {
             _a3MidMain = null;
-            // Keep the former full-page illustrations available, with the interactive view first.
-            if (index < 2 && RxWidth >= 900f && !_a3PaintBroken && !LiveMatch.LiveNow && _rxPixelsPerUnit > 0f)
-                RxButton(RxLine(host), _midOriginal ? "새 결산 보기" : "기존 그림 보기", () => { _midOriginal = !_midOriginal; RxRefresh(); });
+            // The former illustration stays one press away: its button is under the new page, and above the picture to come back.
+            bool picture = index < 2 && RxWidth >= 900f && !_a3PaintBroken && !LiveMatch.LiveNow && _rxPixelsPerUnit > 0f;
+            void Swap() => RxButton(RxLine(host), _midOriginal ? "눌러 보는 결산으로" : "그림으로 보기", () => { _midOriginal = !_midOriginal; RxRefresh(); });
+            if (picture && _midOriginal) Swap();
             if ((index >= 2 || _midOriginal) && A3MidPainted(host, index)) return;
             switch (index)
             {
@@ -81,10 +82,12 @@ namespace SeasonReview
                 A3MidText(RxCard(host, null, RxGap), "이 장에 쓸 기록을 아직 읽지 못했어요. 경기를 더 치르면 채워져요.", 16f, TextColor);
                 return;
             }
+            var last = host.ElementAt(host.childCount - 1);
+            if (picture && !_midOriginal) Swap();
             // The main row of boxes takes what is left of the window; a longer page scrolls as before.
             if (!_a3Rail || _rxRoot.layout.height is not > 200f) return;
             host.style.minHeight = new StyleLength(_rxRoot.layout.height - 2f);
-            var end = _a3MidMain?.parent == host ? _a3MidMain : host.ElementAt(host.childCount - 1);
+            var end = _a3MidMain?.parent == host ? _a3MidMain : last;
             end.style.height = new StyleLength(StyleKeyword.Auto);
             end.style.flexGrow = new StyleFloat(1f);
         }

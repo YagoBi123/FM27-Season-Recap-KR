@@ -92,7 +92,7 @@
   function person({p,summer,loan}) {
     const label=(summer?'여름':'겨울')+(loan?' 임대':'');
     const value=(n,u)=>num(n)?fmt(n)+u:'기록 없음';
-    return '<div class="mwym-person"><span><b>'+esc(p.name)+'</b> <small>'+label+'</small></span><span>'+value(p.minutes,'분')+
+    return '<div class="mwym-person"><span class="mwym-who">'+W.face(p.id,p.name,'face')+'<span><b>'+esc(p.name)+'</b> <small>'+label+'</small></span></span><span>'+value(p.minutes,'분')+
       '</span><b>'+value(p.goals,'골')+'</b><b>'+value(p.assists,'도움')+'</b></div>';
   }
   function history(S,records) {
@@ -149,10 +149,12 @@ html[data-theme=light] .mwym[data-yg-extra],:is(.l-clean,.l-note,.l-rise,.l-tile
 .mwym-bar strong{font-size:19px;min-width:3em;text-align:right}
 .mwym-track{display:flex;height:12px;overflow:hidden;margin-top:5px}
 .mwym-top>small{display:inline;margin-left:10px}
-.mwym-person{display:grid;grid-template-columns:minmax(0,1fr) 19% 13% 16%;text-align:right;align-items:center;gap:4px;border-top:1px solid var(--ym-edge);padding:7px 0}
+.mwym-person{display:grid;grid-template-columns:minmax(0,1fr) 19% 13% 16%;text-align:right;align-items:center;gap:4px;border-top:1px solid var(--ym-edge);padding:5px 0}
 .mwym-person:first-of-type{margin-top:7px}
 .mwym-person>span:first-child{text-align:left}
 .mwym-person small{display:inline-block}
+.mwym-who{display:flex;align-items:center;gap:9px;min-width:0}
+.mwym-who :is(.face,.initials){width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover;overflow:hidden;display:grid;place-items:center}
 .mwym-windows{border-top:1px solid var(--ym-edge);margin-top:14px;padding-top:14px}
 .mwym-windows>strong{font-size:17px}
 .mwym-row{display:grid;grid-template-columns:1.2fr 1.5fr 1.5fr 1.1fr .65fr .65fr;gap:15px;align-items:center;text-align:right;padding:9px 0;border-bottom:1px solid var(--ym-edge)}

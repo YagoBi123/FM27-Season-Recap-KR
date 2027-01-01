@@ -12189,7 +12189,7 @@
   function windowGrade(buys, sells, played) {
     var sc = [], blind = 0, seen = 0, add = function (x, V, form) {
       var s = V[x.key][2], w = Math.max(parseMoney(x.fee) || 0, x.mid || 0); if (s == null) { if (x.key === 'unknown') blind += w; return; }
-      if (form?.score!=null) s=(s+form.score)/2;
+      if (form?.score!=null) s=(s+Math.max(0,form.score))/2;   // deals run 0 to 5: a 대폭망 (-3) counts as 0
       if (x.key === 'free' || x.key === 'loan') w /= 4; seen += w; sc.push({ s: s, w: w });
     };
     buys.forEach(function (b,i) { add(b, BUY_V, played?.[i]); }); sells.forEach(function (s) { add(s, SELL_V); });

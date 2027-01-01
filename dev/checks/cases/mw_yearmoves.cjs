@@ -145,10 +145,10 @@ withCase(live,async({url,context,ctl})=>{
       if(full){
         const season=p.locator(v+' [data-yb-season]');
         await season.selectOption(oldId);
-        await panel.getByText(/천은솔/).first().waitFor();
+        await panel.locator('b').filter({hasText:/천은솔/}).first().waitFor();
         assert.doesNotMatch(await panel.innerText(),/강시윤|2028/);
         await season.selectOption('live');
-        await panel.getByText(/강시윤/).first().waitFor();
+        await panel.locator('b').filter({hasText:/강시윤/}).first().waitFor();
         await p.locator(v+' .da-share summary').click();
         await p.locator(v+' .da-share [data-yb-share]').click();
         const share=p.locator('#yb-share-panel');
