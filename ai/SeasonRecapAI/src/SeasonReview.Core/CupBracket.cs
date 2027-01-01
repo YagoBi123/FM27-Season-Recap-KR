@@ -13,12 +13,15 @@ namespace SeasonReview
     {
         internal const string StageList = "CbStages:", Ties = "CbTies", Pick = "CbPick:", Child = "CbChild", Info = "CbInfo";
         internal const int MaxStages = 24, MaxPicks = 8, MaxTies = 32, Most = 16;
-        /// <summary>FM offers the stages in three places. Which of them answers depends on the time of the season.</summary>
-        internal static readonly string[] Sources = { "CurrentStages", "CreatedStages", "AllStages" };
+        /// <summary>FM offers the stages in two places. On the PC (01-02, June) only AllStages answered.</summary>
+        internal static readonly string[] Sources = { "AllStages", "CurrentStages" };
+        private static string At(int src) => src == 0 ? "RowData.Stage." : "";
+        /// <summary>FM's result of a side of a tie, as its own bracket writes it: 1 won, 2 after extra time, 3 on penalties, 7 over two legs, 10 lost.</summary>
+        internal const int ExtraTime = 2, Penalties = 3, Lost = 10;
 
         internal sealed class Stage { public int src, i, j = -1; public string name; public int count; }
-        internal sealed class Entry { public string round, h, a; public long? hl, al; public int? hs, @as, ah, aa; public bool played, second; public bool? hw, aw; public string date; public int count; }
-        internal sealed class Tie { public string h, a, date; public long? hl, al; public List<int[]> legs = new(); public int[] sum; public int? win; public bool pen, two, away; public string next; }
+        internal sealed class Entry { public string round, h, a; public long? hl, al; public int? hs, @as, ah, aa; public bool played, second; public int? win; public bool pen, et; public string date; public int count; }
+        internal sealed class Tie { public string h, a, date; public long? hl, al; public List<int[]> legs = new(); public int[] sum; public int? win; public bool pen, et, two, away; public string next; }
         internal sealed class Round { public string name; public int size; public bool two; public List<Tie> ties = new(); internal string Last; }
         internal sealed class Result { public string state, comp, at, why, how; public List<Round> rounds = new(); }
 
@@ -77,20 +80,20 @@ namespace SeasonReview
 
         internal static Spec StageSpec(int index, int year)
         {
-            Spec At(string p) => new Spec().Value(p + "StageName", p + "Name", p + "IsCupStage", p + "CupTieCount");
-            return Cup(index, Season(year).List(Sources[0], At(""), MaxStages, StageList + 0).List(Sources[1], At("Stage."), MaxStages, StageList + 1)
-                .List(Sources[2], At("RowData.Stage.").List("ChildList", At("RowData.Stage."), MaxStages, Child), MaxStages, StageList + 2));
+            Spec Head(string p) => new Spec().Value(p + "StageName", p + "Name", p + "IsCupStage", p + "CupTieCount");
+            return Cup(index, Season(year).List(Sources[0], Head(At(0)).List("ChildList", Head(At(0)), MaxStages, Child), MaxStages, StageList + 0).List(Sources[1], Head(At(1)), MaxStages, StageList + 1));
         }
 
         internal static Spec TieSpec(int index, int year, List<Stage> stages)
         {
-            var tie = new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "AggregateHomeScore", "AggregateAwayScore",
-                "Fixture.FixtureDate", "Fixture.HasResult", "Fixture.IsSecondLeg", "Fixture.HomeTeamWon", "Fixture.AwayTeamWon", "Fixture.StageName");
+            // A side of a tie is a place in the draw that holds a team. Its match carries the teams too; for a second leg the other way round.
+            var tie = new Spec().Value("HomeTeam.Team.Name", "AwayTeam.Team.Name", "HomeTeam.Team.Club.UniqueId", "AwayTeam.Team.Club.UniqueId", "HomeScore", "AwayScore", "AggregateHomeScore", "AggregateAwayScore", "HomeResultTypeRaw", "AwayResultTypeRaw",
+                "Fixture.HomeTeam.Name", "Fixture.AwayTeam.Name", "Fixture.HomeTeam.Club.UniqueId", "Fixture.AwayTeam.Club.UniqueId", "Fixture.HomeScore", "Fixture.AwayScore", "Fixture.FixtureDate", "Fixture.HasResult", "Fixture.IsSecondLeg");
             Spec List(string p) => new Spec().List(p + "CupTies", tie, MaxTies, Ties);
             var comp = Season(year);
             for (int k = 0; k < stages.Count; k++)
             {
-                var s = stages[k]; string p = s.src == 0 ? "" : s.src == 1 ? "Stage." : "RowData.Stage.";
+                var s = stages[k]; string p = At(s.src);
                 comp.Chunk(Sources[s.src], s.j < 0 ? List(p) : new Spec().Chunk("ChildList", List(p), s.j, 1, Child), s.i, 1, Pick + k);
             }
             return Cup(index, comp);
@@ -113,8 +116,8 @@ namespace SeasonReview
                         else if (_step == 1) { _stages = Stages(g.Items(Info).FirstOrDefault()); _step = 2; if (_stages.Count == 0) why = "FM names no cup stage"; }
                         else
                         {
-                            r = new Result { state = "ok", comp = c, rounds = Rounds(Entries(g.Items(Info).FirstOrDefault(), _stages)), how = Sources[_stages[0].src] + " " + string.Join(", ", _stages.Select(s => s.name + " " + s.count)) };
-                            if (r.rounds.Count == 0) { r.state = "early"; r.why = "no round of the last 16 yet"; }
+                            r = new Result { state = "ok", comp = c, rounds = Rounds(Entries(g.Items(Info).FirstOrDefault(), _stages, out int nameless), TwoLegs(c)), how = Sources[_stages[0].src] + " " + string.Join(", ", _stages.Select(s => s.name + " " + s.count)) };
+                            if (r.rounds.Count == 0) { r.state = nameless > 0 ? "none" : "early"; r.why = nameless > 0 ? "FM named no club in " + nameless + " played ties" : "no round of the last 16 yet"; }
                         }
                     }
                 }
@@ -146,7 +149,7 @@ namespace SeasonReview
             var best = new List<Stage>(); if (comp == null) return best;
             for (int src = 0; src < Sources.Length; src++)
             {
-                string p = src == 0 ? "" : src == 1 ? "Stage." : "RowData.Stage."; var all = new List<Stage>();
+                string p = At(src); var all = new List<Stage>();
                 void Add(GameRecord s, int i, int j)
                 {
                     int count = Whole(s.Get(p + "CupTieCount")) ?? 0; string cup = s.Get(p + "IsCupStage");
@@ -160,32 +163,45 @@ namespace SeasonReview
             return best.Skip(Math.Max(0, best.Count - MaxPicks)).ToList();
         }
 
-        internal static List<Entry> Entries(GameRecord comp, List<Stage> stages)
+        internal static List<Entry> Entries(GameRecord comp, List<Stage> stages, out int nameless)
         {
-            var all = new List<Entry>(); if (comp == null) return all;
+            nameless = 0; var all = new List<Entry>(); if (comp == null) return all;
             for (int k = 0; k < stages.Count; k++)
             {
                 var at = comp.Items(Pick + k).FirstOrDefault(); if (at != null && stages[k].j >= 0) at = at.Items(Child).FirstOrDefault();
                 foreach (var t in at?.Items(Ties) ?? new List<GameRecord>())
                 {
-                    string h = SeasonDataBuilder.Text(t.Get("HomeTeam.Name"))?.Trim(), a = SeasonDataBuilder.Text(t.Get("AwayTeam.Name"))?.Trim();
-                    if (string.IsNullOrEmpty(h) || string.IsNullOrEmpty(a)) continue;   // not drawn yet
-                    int? hs = Goals(t.Get("HomeScore")), @as = Goals(t.Get("AwayScore")); string done = t.Get("Fixture.HasResult");
-                    string round = SeasonDataBuilder.Text(t.Get("Fixture.StageName"));
+                    string T(string p) { var x = SeasonDataBuilder.Text(t.Get(p))?.Trim(); return string.IsNullOrEmpty(x) ? null : x; }
+                    string th = T("HomeTeam.Team.Name"), ta = T("AwayTeam.Team.Name"), fh = T("Fixture.HomeTeam.Name"), fa = T("Fixture.AwayTeam.Name"), done = t.Get("Fixture.HasResult");
+                    bool second = t.Get("Fixture.IsSecondLeg") == "True", names = fh != null && fa != null;
+                    // turned: the match has the tie's second club at home. Everything below is as the match has it.
+                    bool turned = names && th != null && ta != null && fh != fa ? fh == ta : second;
+                    string h = names ? fh : turned ? ta : th, a = names ? fa : turned ? th : ta;
+                    if (h == null || a == null) { if (done == "True") nameless++; continue; }   // not drawn yet
+                    int? Side(string p, bool home, string q) => Goals(t.Get(p + (home != turned ? "Home" : "Away") + q));
+                    long? Logo(bool home) => TrophyPack.DatabaseId(t.Get("Fixture." + (home ? "Home" : "Away") + "Team.Club.UniqueId")) ?? TrophyPack.DatabaseId(t.Get((home != turned ? "Home" : "Away") + "Team.Team.Club.UniqueId"));
+                    int? hs = Goals(t.Get("Fixture.HomeScore")), @as = Goals(t.Get("Fixture.AwayScore")); if (hs == null || @as == null) { hs = Side("", true, "Score"); @as = Side("", false, "Score"); }
+                    int? hr = Whole(t.Get((turned ? "Away" : "Home") + "ResultTypeRaw")), ar = Whole(t.Get((turned ? "Home" : "Away") + "ResultTypeRaw"));
+                    bool played = hs != null && @as != null && done != "False"; int? win = played && (hr == Lost) != (ar == Lost) ? (ar == Lost ? 0 : 1) : null, how = win == null ? null : win == 0 ? hr : ar;
                     all.Add(new Entry
                     {
-                        round = round ?? stages[k].name ?? "", count = round == null || round == stages[k].name ? stages[k].count : 0, h = h, a = a, hs = hs, @as = @as,
-                        hl = TrophyPack.DatabaseId(t.Get("HomeTeam.Club.UniqueId")), al = TrophyPack.DatabaseId(t.Get("AwayTeam.Club.UniqueId")), ah = Goals(t.Get("AggregateHomeScore")), aa = Goals(t.Get("AggregateAwayScore")),
-                        played = hs != null && @as != null && done != "False", second = t.Get("Fixture.IsSecondLeg") == "True", hw = Bool(t.Get("Fixture.HomeTeamWon")), aw = Bool(t.Get("Fixture.AwayTeamWon")),
-                        date = SeasonDataBuilder.Date(t.Get("Fixture.FixtureDate")) is DateTime d ? Day(d) : null,
+                        round = stages[k].name ?? "", count = stages[k].count, h = h, a = a, hs = hs, @as = @as, hl = Logo(true), al = Logo(false), ah = Side("Aggregate", true, "Score"), aa = Side("Aggregate", false, "Score"),
+                        played = played, second = second, win = win, pen = how == Penalties, et = how == ExtraTime, date = SeasonDataBuilder.Date(t.Get("Fixture.FixtureDate")) is DateTime d ? Day(d) : null,
                     });
                 }
             }
             return all;
         }
 
+        /// <summary>How many of the last places are played over two legs before the second leg is there to tell: the European cups up to the semi-finals, the league cup's semi-finals.</summary>
+        internal static int TwoLegs(string comp)
+        {
+            comp = comp.Replace(" ", ""); bool Has(params string[] w) => w.Any(x => comp.Contains(x, StringComparison.OrdinalIgnoreCase));
+            return Has("챔피언스", "유로파", "컨퍼런스", "콘퍼런스", "championsleague", "europa", "conferenceleague") ? 8 : Has("EFL컵", "EFLCup", "카라바오", "carabao") ? 2 : 0;
+        }
+
         /// <summary>The rounds from the last 16 to the final. Two legs of a tie may come as two entries or as one with the score of both together.</summary>
-        internal static List<Round> Rounds(List<Entry> entries)
+        internal static List<Round> Rounds(List<Entry> entries, int twoLegs = 0)
         {
             var all = new List<Round>();
             foreach (var g in entries.GroupBy(e => e.round))
@@ -205,11 +221,13 @@ namespace SeasonReview
                     if (t.legs.Count > 0) t.sum = new[] { t.legs.Sum(x => x[0]), t.legs.Sum(x => x[1]) };
                     var open = legs.FirstOrDefault(e => !e.played); if (open != null) { t.next = open.date; t.away = open.h != t.h; }   // away: the next leg is at the second club's ground
                     t.date = last.date; r.ties.Add(t);
-                    if (open == null && t.sum != null && t.sum[0] == t.sum[1] && last.hw != last.aw && (last.hw == true || last.aw == true)) { bool home = last.hw == true; if (legs.Count == 1 && !whole || last.hs == last.@as) t.win = (last.h == t.h) == home ? 0 : 1; }
+if (open == null && last.win is int v) { t.win = (last.h == t.h) ? v : 1 - v; t.pen = last.pen; t.et = last.et; }
                 }
                 r.two = r.ties.Any(t => t.two); r.Last = r.ties.Max(t => t.date); int need = Math.Max(r.ties.Count, g.Max(e => e.count)); r.size = 1; while (r.size < need) r.size *= 2;
                 // a stage may count its legs, not its ties
                 if (r.two && r.size > r.ties.Count && r.size / 2 >= r.ties.Count && g.Count() > r.ties.Count) r.size /= 2;
+                // one match played of two: nobody is through yet
+                if (r.two || (r.size > 1 && r.size <= twoLegs)) { r.two = true; foreach (var t in r.ties.Where(t => t.legs.Count < 2)) { t.win = null; t.pen = t.et = false; } }
                 if (r.size <= 8) all.Add(r);
             }
             // two rounds of one size (play-offs before the last 16, a match for third place before the final): the later one
@@ -222,13 +240,12 @@ namespace SeasonReview
                     bool h = later.Contains(t.h), a = later.Contains(t.a);
                     if (h != a) t.win = h ? 0 : 1;
                     else if (t.win == null && t.next == null && t.sum != null && t.sum[0] != t.sum[1] && (!rounds[i].two || t.legs.Count > 1)) t.win = t.sum[0] > t.sum[1] ? 0 : 1;
-                    t.pen = t.win != null && t.sum != null && t.sum[0] == t.sum[1];
+                    t.pen |= t.win != null && t.sum != null && t.sum[0] == t.sum[1];
                 }
             }
             return rounds;
         }
 
-        private static bool? Bool(string s) => s == "True" ? true : s == "False" ? false : null;
         private static int? Whole(string raw) => SeasonDataBuilder.Number(raw) is double d && d >= 0 && d < 10000 ? (int?)Math.Round(d) : null;
         private static int? Goals(string raw) => Whole(raw) is int n && n < 60 ? n : null;
         private static string Day(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

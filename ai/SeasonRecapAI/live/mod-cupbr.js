@@ -7,7 +7,7 @@
 'use strict';
 const Y = window.YG; if (!Y || Y.mods.cupbr) return;
 const esc = s => Y.esc(String(s == null ? '' : s)), day = s => String(s || '').slice(0, 10), md = s => day(s) ? +day(s).slice(5, 7) + '.' + +day(s).slice(8, 10) : '';
-const NM = { 8: '16강', 4: '준준결승', 2: '준결승', 1: '결승' }, WIDE = 860;
+const NM = { 8: '16강', 4: '8강', 2: '준결승', 1: '결승' }, WIDE = 860;
 const bat = s => { const c = String(s).trim().charCodeAt(String(s).trim().length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[lmnr013678]$/i.test(s); };
 const jo = (s, a, b) => esc(s) + (bat(s) ? a : b);
 const C = {};                       // cup → { j: answer, day, who, n: times asked, t: timer }
@@ -100,7 +100,7 @@ function tie(d, t, two) {
   const me = has(t, d.club), row = k => {
     const n = k ? t.a : t.h, w = t.win, s = t.sum;
     return '<div class="cupt-r ' + (w == null ? 'p' : w === k ? 'w' : 'o') + (n === d.club ? ' u' : '') + '">' + crest(d, k ? t.al : t.hl, n) + '<span class="n" title="' + esc(n) + '">' + esc(n) + '</span>' +
-      (t.pen && w === k ? '<em title="승부차기 승">' + (two ? 'PK' : '승부차기') + '</em>' : '') + (two ? [0, 1].map(i => '<i>' + (t.legs && t.legs[i] ? t.legs[i][k] : '–') + '</i>').join('') : '') + '<i class="s">' + (s ? s[k] : '–') + '</i></div>';
+      (t.et && w === k ? '<em title="연장 승">연장</em>' : '') + (t.pen && w === k ? '<em title="승부차기 승">' + (two ? 'PK' : '승부차기') + '</em>' : '') + (two ? [0, 1].map(i => '<i>' + (t.legs && t.legs[i] ? t.legs[i][k] : '–') + '</i>').join('') : '') + '<i class="s">' + (s ? s[k] : '–') + '</i></div>';
   };
   let foot = '';
   if (t.next) { const leg = two ? (t.legs && t.legs.length ? '2차전' : '1차전') : '', home = (t.away ? t.a : t.h) === d.club; foot = '<div class="cupt-d"><span>' + [leg, me ? (home ? '홈' : '원정') : leg ? '' : '예정'].filter(Boolean).join(' ') + '</span><span>' + md(t.next) + '</span></div>'; }
