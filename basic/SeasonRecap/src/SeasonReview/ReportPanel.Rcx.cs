@@ -458,6 +458,8 @@ namespace SeasonReview
             if (_a3Sheet != null) A3ClosePane(true);
             if (page == _rxIndex && !refresh && _rxStage != null) return;
             A3Remember();
+            if (_a3ToTop || _a3Mid && page != _rxIndex) _a3Offsets[page] = Vector2.zero;   // a half-season chapter opens at its top
+            _a3ToTop = false;
             RxShow(page, refresh, _a3Offsets[page]);
         }
 

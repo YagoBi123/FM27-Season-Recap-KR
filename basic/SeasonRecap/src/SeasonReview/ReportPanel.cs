@@ -285,6 +285,7 @@ namespace SeasonReview
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
+                if (_open && _a3MidLack) Guarded("half recap", A3MidTick);   // read-wait-v1
                 if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
                 if (A3PaintBusy && (_open || _a3Keep.Count > 0)) Guarded("recap paint", A3PaintTick);   // recap-draw-v1
                 if (_open || _freshBusySeen || _freshRestoreTicks > 0) Guarded("recap fresh", FreshTick);   // recap-fresh-v1 (v2: only while open)
