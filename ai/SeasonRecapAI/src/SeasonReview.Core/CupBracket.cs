@@ -125,6 +125,7 @@ namespace SeasonReview
                 _next = DateTime.UtcNow.AddSeconds(1);
                 if (why == null && r == null) return null;
                 r ??= new Result { state = "none", comp = c, why = why };
+                FmLogos.Seek(r.rounds.SelectMany(x => x.ties).SelectMany(t => new[] { t.hl, t.al }).OfType<long>().Where(id => id > 0 && id <= uint.MaxValue).Select(id => (uint)id).Distinct(), LabFaces.Folders);
                 r.at = Day(_day); _want = null; _step = _tries = 0;
                 // a read that brings nothing never takes a bracket away that was there
                 if (r.state != "ok" && Kept.TryGetValue(c, out var old) && old.state == "ok") old.at = r.at; else Kept[c] = r;

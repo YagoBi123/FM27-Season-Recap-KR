@@ -378,7 +378,7 @@
    </div>
    ${ui.list==='rec'&&c.purpose!=='now'?e('order','목적에 맞는 순서','purpose',ui.order==='purpose'):''}
    ${ui.list==='rec'&&c.sel?scAnsBar(d,c.sel)||'':''}
-   ${S.scMapGuide?'<div class="sm-line">자리와 선수를 고르고 우리 주전과 비교하세요. 전술판에 넣어 본 선수는 FM에 반영되지 않아요.'+e('guide','접기')+'</div>':''}
+   ${S.scMapGuide?'<div class="sm-line">자리와 선수를 골라 우리 주전과 비교해요. FM 선발은 바뀌지 않아요.'+e('guide','접기')+'</div>':''}
    ${ui.list==='free'?freeNav():''}
    ${ui.list==='rec'&&ui.slot&&ui.tab!=='pool'&&c.purpose!=='loan'?'<div class="sm-line"><small>예산이 넘는 선수는 전체 목록에 있어요.</small>'+tab('pool','전체 목록')+'</div>':''}
    ${ui.list==='mine'?mineNav():''}
@@ -1089,7 +1089,7 @@
    {id:ui.id,tryShape:ui.tryShape,tryouts:ui.tryouts,immediate:ui.immediate}:null;
   ui=c=null;
  }
- m.scmap={mount,open,leaveScout,fitRows};
+ m.scmap={mount,open,leaveScout,fitRows,shortMoney};
 })(window.YG);
 (function(Y){
  // Only the scouting room uses this board. Trial picks stay in the room's
@@ -1245,7 +1245,7 @@
   function amount(n,pay=false){
    if(!valid(n)||other||(pay&&won&&!rate))return '모름';
    const v=Math.round(pay&&won?n*rate:n);
-   return won?v.toLocaleString('ko-KR')+'원':'£'+v.toLocaleString('en-GB');
+   return Y.mods.scmap.shortMoney((won?'':'£')+v.toLocaleString('en-GB')+(won?'원':''));   // as in the table: 12.3억원, not every digit
   }
   const count=b.picks.size;
   function tile(title,min,max,missing,left,pay=false){

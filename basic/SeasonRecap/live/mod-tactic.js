@@ -297,6 +297,8 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   // tl-chat-v1 (QA 3/20 블랙번): a message counts as this week's talk when it was said within 7 days of FM's date
   function chatFresh(d, m) { var gd = String(d && d.gameDate || '').slice(0, 10), a = m && m.at; if (!a || a === 'old' || !gd) return false; var t = (Date.parse(gd) - Date.parse(a)) / 864e5; return t >= 0 && t <= 7; }
   function formOf(d) { return formOfStr(d.formation); }
+  // now-shape-v1 (PC 01-02): d.formation is the shape of the last line-up. What FM has on its tactics screen today comes first when it was read.
+  function nowShape(d) { var j = currentTactic(d); return j && /\d\s*-\s*\d/.test(j.ip || '') ? j.ip : d.formation; }
   function formOfStr(x) { var m = String(x || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
 
   // ── players: our squad, the scouting pool and the academy, one shape ──
@@ -1393,7 +1395,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var prep = function (L) { return (L || []).filter(function (x) { return x && x.f && x.min != null; }).map(function (x) { var k = dg(x.f); return { f: x.f, k: FORMS[k] ? k : '', dg: k, st: x.st, min: +x.min || 0, ch: x.ch == null ? null : +x.ch, pct: x.pct, p90: x.ch != null && x.min > 0 ? x.ch / x.min * 90 : null }; }).sort(function (a, b) { return b.min - a.min; }); };
     var ip = prep(S0.ip), oop = prep(S0.oop); if (!ip.length && !oop.length) return null;
     var cnt = {}; ip.forEach(function (x) { if (x.dg) cnt[x.dg] = (cnt[x.dg] || 0) + 1; }); ip.forEach(function (x) { x.one = !!x.k && cnt[x.dg] === 1; });
-    var now = dg(d.formation); ip.forEach(function (x) { x.now = !!now && x.one && x.dg === now; });
+    var now = dg(nowShape(d)); ip.forEach(function (x) { x.now = !!now && x.one && x.dg === now; });
     return { ip: ip, oop: oop, now: ip.filter(function (x) { return x.now; })[0] || null };
   }
   function shapeCmp(F) {
@@ -1412,7 +1414,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     return memo(d, 'even', function () {
       var T = (d.table || []).filter(function (r) { return r && r.team && +r.pos > 0; }).sort(function (a, b) { return a.pos - b.pos; }), n = T.length; if (n < 6) return null;
       var k = Math.round(n / 3), at = {}; T.forEach(function (r, i) { at[String(r.team).trim()] = i < k ? 0 : i < n - k ? 1 : 2; });
-      var R = resOf(d), now = formOf(d), out = 0, A = Object.keys(R).map(function (f) {
+      var R = resOf(d), now = formOfStr(nowShape(d)), out = 0, A = Object.keys(R).map(function (f) {
         var o = R[f], g = [[0, 0], [0, 0], [0, 0]]; o.ops.forEach(function (x) { var i = at[String(x[0] || '').trim()]; if (i == null) { out++; return; } g[i][0]++; g[i][1] += x[1]; });
         var m = g[0][0] + g[1][0] + g[2][0]; return { f: f, now: f === now, x: o.x, n: m, g: g.map(function (v) { return [v[0], v[0] ? v[1] / v[0] : null]; }), easy: m ? (g[1][0] + 2 * g[2][0]) / m : 0 };
       }).filter(function (s) { return s.n >= 3; }).sort(function (a, b) { return (b.now - a.now) || b.n - a.n; }).slice(0, 2);
@@ -1450,7 +1452,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var say = '';
     if (F && F.now) say = C && !C.wait ? '지금 <b>' + esc(F.now.f) + '</b>은 완벽한 득점 기회 <b>90분당 ' + F.now.p90.toFixed(2) + '번</b>이에요. 가장 오래 쓴 다른 모양 ' + esc(C.other.f) + '(90분당 ' + C.other.p90.toFixed(2) + '번)과 비교하면 <b>' + C.w + '</b>.'
       : '지금 <b>' + esc(F.now.f) + '</b> · ' + F.now.min + '분 · 완벽한 득점 기회 ' + (F.now.ch == null ? '–' : F.now.ch + '번') + '. 다른 모양과 비교는 두 모양 모두 6경기(540분) · 기회 8번을 넘으면 알려 드려요.';
-    else if (F && F.ip.length) say = '지금 FM 전술 모양(' + esc(formOf(d) || '–') + ')과 딱 맞는 줄이 FM 목록에 없어서 표만 보여 드려요.';
+    else if (F && F.ip.length) say = '지금 FM 전술 모양(' + esc(formOfStr(nowShape(d)) || '–') + ')과 딱 맞는 줄이 FM 목록에 없어서 표만 보여 드려요.';
     var body = '';
     if (v === 'shape' && F && F.ip.length) {
       var big = F.ip.filter(function (x) { return x.min >= 90; }), small = F.ip.filter(function (x) { return x.min < 90; });
@@ -2297,7 +2299,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
         j = fmtSeen(j);
         FMT.busy = 0; FMT.at = Date.now(); var ok = j && j.ok ? j : null, sig = ok ? JSON.stringify([ok.name, ok.slotName, ok.at, !!(FMT.failed && !(Date.parse(ok.readAt)>FMT.failed)), ok.ip, ok.oop, ok.men, ok.ti, ok.fam, ok.slot]) : '';
         var extra = ok ? JSON.stringify([ok.intensity, ok.setPieceTakers]) : '';
-        if (sig !== FMT.sig || extra !== (FMT.extra || '')) { FMT.extra = extra; FMT.sig = sig; FMT.j = ok; FMT.tf = null; FMT.tfp = null; S.slotView = null; if (pgGet() === 'mine' || pgGet() === 'tune' || (pgGet()==='rec' && Y.state.view==='tactic') || document.querySelector('#view-tactic .tlx-host')) redraw(); }
+        if (sig !== FMT.sig || extra !== (FMT.extra || '')) { S.mm = null; FMT.extra = extra; FMT.sig = sig; FMT.j = ok; FMT.tf = null; FMT.tfp = null; S.slotView = null; if (pgGet() === 'mine' || pgGet() === 'tune' || (pgGet()==='rec' && Y.state.view==='tactic') || document.querySelector('#view-tactic .tlx-host')) redraw(); }
       }).catch(function () { FMT.busy = 0; FMT.at = Date.now(); });
     } catch (e) { FMT.busy = 0; }
   }

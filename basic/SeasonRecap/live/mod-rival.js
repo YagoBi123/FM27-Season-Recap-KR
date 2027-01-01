@@ -218,6 +218,8 @@ function diaryOld(d) {
     var b = top(them); if (b && them[b] >= 2 && !(xf && same(xf.pn, b))) out.push(['warn', '악몽', b, '우리 상대로 ' + them[b] + '골', null]);
     return out.slice(0, 3);
   }
+  // next-eight-v1 (PC 01-02, after the away derby: '남은 맞대결이 없어요' with the home one still to come): the read brings the next eight matches only
+  function none(d, w) { var n = (d.next || []).length; return n >= 8 ? '다음 ' + n + '경기 안에는 ' + w + ' 없어요' : n || !((d.status || {}).remaining > 0) ? '일정에 남은 ' + w + ' 없어요' : '아직 읽은 일정이 없어요'; }
   // rv-stage-v1 (방 점검 12-26, jacob "셋 다"): both clubs in their own colours with big crests, our record between them, then the last
   //   meetings with our scorers and the next one. G = null: the list below already has every meeting, so only the next one is added.
   function stage(d, t, R, G, sub, tag) {
@@ -229,7 +231,7 @@ function diaryOld(d) {
     var n = nx && nx.date && day ? Math.max(0, Math.round((Date.parse(String(nx.date).slice(0, 10)) - Date.parse(String(day).slice(0, 10))) / 864e5)) : null;
     var gap = nx && nx.league && me && op ? Math.abs((+me.points || 0) - (+op.points || 0)) : null;
     var next = nx ? '<div class="nx"><small>다음 맞대결' + (n == null ? '' : n ? ' · ' + n + '일 뒤' : ' · 오늘') + '</small><b>' + (+String(nx.date).slice(5, 7)) + '월 ' + (+String(nx.date).slice(8, 10)) + '일 ' + (nx.home ? '홈' : '원정') + '</b><span>' + esc(nx.comp || '') + (gap == null ? '' : '<i> · </i>' + (gap ? '지금 승점 ' + gap + '점 차예요' : '지금 승점이 같아요')) + '</span></div>'
-      : '<div class="nx no"><small>다음 맞대결</small><span>일정에 남은 맞대결이 없어요</span></div>';
+      : '<div class="nx no"><small>다음 맞대결</small><span>' + none(d, '맞대결이') + '</span></div>';
     var past = (G || []).slice(-3).map(function (m) {
       var who = m.pen ? '승부차기에서 ' + (m.pen === 'W' ? '이겼어요' : '졌어요') : scorers(d, m);
       return '<div><small>' + esc(Y.ymd(m.date) + ' · ' + (m.home ? '홈' : '원정')) + '</small><b class="r' + esc(m.res) + '">' + m.gf + '-' + m.ga + '</b><span title="' + esc(who) + '">' + esc(who || m.comp || '') + '</span></div>'; }).join('');
@@ -317,7 +319,7 @@ function diaryOld(d) {
       + '<div><small>' + (Y.yic ? Y.yic('rival', '⚔️', '라이벌') + ' ' : '') + '내 라이벌</small><b>' + L.filter(function (x) { return x.tier !== 'cold' && x.tier !== 'cand'; }).length + '<em>팀</em></b><span>더비 ' + cnt('derby') + ' · FM ' + cnt('fm') + ' · 야고비 ' + cnt('born') + (cnt('cand') ? ' · 후보 ' + cnt('cand') : '') + '</span></div>'
       + '<div><small>더비 통산</small><b>' + (dr.n ? dr.w + '-' + dr.d + '-' + dr.l : '–') + '</b><span>' + (dr.n ? dr.n + '경기 · 승률 ' + Math.round(dr.w * 100 / dr.n) + '%' : '야고비가 본 더비가 아직 없어요') + '</span></div>'
       + '<div' + (hot ? ' class="rv-kgo" role="button" tabindex="0" data-rvpick="' + esc(hot.t) + '" title="' + esc(hot.t) + ' 열기"' : '') + '><small>가장 뜨거운 라이벌</small><b class="rv-kt">' + (hot ? badge(d, hot.t) + esc(hot.t) + '<em>' + hot.heat + '</em>' : '–') + '</b><span>' + (hot ? esc((TIER[hot.tier] || TIER.cand)[0]) + (hot.born ? ' · ' + ym(hot.born) + ' 탄생' : '') : '') + '</span></div>'
-      + '<div' + (nx ? ' class="rv-kgo" role="button" tabindex="0" data-rvpick="' + esc(nx.x.t) + '" title="' + esc(nx.x.t) + ' 열기"' : '') + '><small>다음 라이벌전</small><b>' + (nx ? (dd(nx.g) != null ? dTxt(dd(nx.g)) : Y.md(nx.g.date)) + '<em>vs ' + esc(nx.x.t) + '</em>' : '–') + '</b><span>' + (nx ? esc(Y.md(nx.g.date) + ' · ' + (nx.g.home ? '홈' : '원정') + (nx.x.dn ? ' · ' + nx.x.dn : '')) : '일정에 라이벌전이 없어요') + '</span></div></div>';
+      + '<div' + (nx ? ' class="rv-kgo" role="button" tabindex="0" data-rvpick="' + esc(nx.x.t) + '" title="' + esc(nx.x.t) + ' 열기"' : '') + '><small>다음 라이벌전</small><b>' + (nx ? (dd(nx.g) != null ? dTxt(dd(nx.g)) : Y.md(nx.g.date)) + '<em>vs ' + esc(nx.x.t) + '</em>' : '–') + '</b><span>' + (nx ? esc(Y.md(nx.g.date) + ' · ' + (nx.g.home ? '홈' : '원정') + (nx.x.dn ? ' · ' + nx.x.dn : '')) : none(d, '라이벌전이')) + '</span></div></div>';
     var grp = { derby: ['지역 더비', 'FM 숙적 · 실제 더비'], born: ['야고비가 만든 라이벌', '내 세이브의 악연'], cand: ['라이벌 후보', '온도 40 이상 · 조용히 기록만'], fm: ['FM 라이벌', ''], cold: ['식은 라이벌', '온도 30 밑'] }, lastT = null;
     var list = L.map(function (x) {
       var h = x.tier !== lastT ? '<div class="rv-gp">' + tierTag(x) + '<span>' + esc(grp[x.tier][1]) + '</span></div>' : ''; lastT = x.tier; var q = recOf(d, x);

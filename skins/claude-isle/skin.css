@@ -180,6 +180,8 @@ body.v6 #main#main .ih .ix-xi .e{margin:auto;padding:1.5em;text-align:center;wor
 .ih.ih .ix-lt .bug{background:none;color:#fff;padding:0}
 .ih.ih .ix-lt strong{background:#fff;color:#37003c;border-radius:.2em;align-self:center;padding:.05em .5em}
 .ih.ih .ix-lt em{background:none;color:var(--ig);padding:0}
+.ih.ih .ix-lt em.L{color:#ff6b9a}
+.ih.ih .ix-lt em.D{color:#e9d9ef}
 .ih.ih .ix-pos .g{width:43%;height:56%;right:0}
 .ih.ih .ix-pos .s span{background:none;padding:0;white-space:nowrap}
 .ih.ih .ix-pos .g em{font-size:.92em}

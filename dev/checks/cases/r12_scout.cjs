@@ -572,12 +572,12 @@ async function budget(env){
     // £199,999 even though each midpoint is within the transfer budget.
     assert.deepEqual(first.chosen,kind==='weekly'?['김 재민']:sorted(['김 재민','남 현빈']));
     assert.match(first.msg,kind==='weekly'?/2\s*자리/:/1\s*자리/);
-    assert.equal(first.s[2],kind==='weekly'?'£1,800':'£3,000');
+    assert.equal(first.s[2],kind==='weekly'?'£1.8K':'£3K');
     if(kind==='weekly')assert.equal(first.s[1],'£0');
     return;
    }
    assert.deepEqual(first.chosen,ideal);
-   assert.deepEqual(first.s,['3명','£200,000 ~ £420,000','£7,000']);
+   assert.deepEqual(first.s,['3명','£200K ~ £420K','£7K']);
    assert.equal(await totals.locator('strong[data-over=false]').count(),2);
    const final=await view();
    assert.deepEqual(sorted(final.filter(q=>q.trial).map(q=>q.group)),['CB','CB','GK']);
@@ -621,7 +621,7 @@ async function budget(env){
    assert.deepEqual(await picks(),['권 승우']);
    const held=await arrange();
    assert.deepEqual(held.chosen,sorted(['권 승우','서 지율','윤 시현']));
-   assert.deepEqual(held.s,['3명','£250,000 ~ £470,000','£7,200']);
+   assert.deepEqual(held.s,['3명','£250K ~ £470K','£7.2K']);
    await reset();
    await room.locator('[data-sm-slot=""]').click();
    const search=room.locator('[data-sm-find]');
@@ -630,7 +630,7 @@ async function budget(env){
    assert.deepEqual(single.chosen,['서 지율'],'same eligible player for both centre-back places');
    assert.match(single.msg,/2\s*자리/);
    assert.equal(await search.inputValue(),'서 지율');
-   assert.equal(single.s[1],'£100,000 ~ £200,000');
+   assert.equal(single.s[1],'£100K ~ £200K');
    const other=(await view()).find(x=>x.group==='CB'&&!x.trial);
    await pitch.locator('[data-sm-place="'+other.place+'"]').click();
    const move=room.locator('[data-sm-try="i61002"]');

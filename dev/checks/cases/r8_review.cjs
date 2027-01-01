@@ -23,8 +23,8 @@ function details(){
   const nav=document.querySelector('#rsubs'), last=nav.querySelector('[data-rv="careerrecap"]');
   const navOverflow=nav.scrollWidth-nav.clientWidth, lastY=last.getBoundingClientRect().bottom;
   const label=v.querySelector('.dh-sign b'), clip=label?Math.max(0,Math.round(label.closest('.dh-art').getBoundingClientRect().top-label.getBoundingClientRect().top)):0;
-  const out=v.querySelector('.dh-out');
-  const contract=out?.getBoundingClientRect().height?getComputedStyle(out).backgroundColor:'';
+  const out=v.querySelector('.rv-expiry');   // next-merge-v1: names and dates took the place of the faces
+  const contract=out?.getBoundingClientRect().height?out.querySelectorAll('time').length:0;
   const saveY=Math.round(v.querySelector('.sp-save')?.getBoundingClientRect().bottom||0);
   const lists=[nav,v.querySelector('nav .ch')].filter(n=>n?.getBoundingClientRect().width).length;
   return {navOverflow,lastY,clip,saveY,lists,contract,w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight,box:rect(v),over,parts:items.map(x=>[x.className||x.localName,rect(x)])};
@@ -86,7 +86,7 @@ withCase(live,async({url,context,ctl})=>{
     assert.equal(row.issues.scroll,0,id+' horizontal scroll');
     assert.equal(row.issues.empty,0,id+' empty panel');
     if(row.key==='players'||row.key==='careerrecap')assert.equal(row.issues.contrast,0,id+' text contrast');
-    if(row.key==='next'&&row.width===2200&&row.skin==='claude-white')assert.equal(row.contract,'rgb(255, 255, 255)',id+' contract surface');
+    if(row.key==='next'&&row.width===2200&&row.skin==='claude-white'){assert(row.contract>0,id+' ending contracts with dates');assert.equal(row.issues.contrast,0,id+' contract contrast');}
   }
   console.log('OK',rows.length,'chapter views');
 },{data:d,timeout:214000}).catch(e=>{console.error(e);process.exitCode=1;});

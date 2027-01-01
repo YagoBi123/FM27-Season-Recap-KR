@@ -115,8 +115,10 @@
     for(const [i,l] of (list||[]).entries()){
       if(!l?.[0])continue;
       const c=add(l[1]||(!i?home:'나라 미상'));
-      c.leagues.push(l);if(l[6]===1||l[6]===true)lit.add(c.id);
+      c.leagues.push(l);
     }
+    // gold = every league of the country on the list is done, not just one of them
+    for(const c of countries.values())if(c.leagues.length&&c.leagues.every(l=>l[6]===1||l[6]===true))lit.add(c.id);
     const old=active&&j.started&&meta?.st!==j.started;
     const rows=old?[]:Y.scWorldRows(d)||[];
     for(const r of rows)add(r.nation||'국적 미상').people.push(r);
@@ -196,8 +198,8 @@
     const leagues=c.leagues.map(l=>`<li>${E(l[0])}<span>${l[6]?'완료':l[3]>0?E(l[4]??0)+' / '+E(l[3])+'팀':'대기'} · ${num(l[5])}</span></li>`).join('');
     const people=c.people.slice(0,60).map(r=>`<li>${E(r.name)}<span>${E([r.pos,r.club].filter(Boolean).join(' · '))}</span></li>`).join('');
     info.innerHTML=`<strong>${E(c.name||'나라 미상')}</strong>
-      ${leagues?'<ul>'+leagues+'</ul>':'<p class="wm-note">'+(z.known?'이 세이브에 불러온 리그가 없어요':'아직 리그 목록을 확인할 수 없어요.')+'</p>'}
-      ${z.provisional?'<p class="wm-note">후보 국적은 훑는 도중에 받은 명단 기준이에요.</p>':''}
+      ${leagues?'<ul>'+leagues+'</ul>':'<p class="wm-note">'+(z.known?'이 나라에서 불러온 리그가 없어요.':'아직 리그 목록을 확인할 수 없어요.')+'</p>'}
+      ${z.provisional?'<p class="wm-note">지금까지 찾은 후보의 국적만 보여요.</p>':''}
       <b class="wm-blue">이 나라 국적 후보 ${c.people.length}명</b>${people?'<ul>'+people+(c.people.length>60?'<li><span>외 '+(c.people.length-60)+'명은 추천 순위에서 볼 수 있어요.</span></li>':'')+'</ul>':''}
       ${z.kept>z.loaded?'<p class="wm-note">국적은 후보 명단이 반영되면 보여요.</p>':''}
       ${z.legacy?'<p class="wm-note">예전 저장에는 리그별 선수 수가 없어요.</p>':''}`;

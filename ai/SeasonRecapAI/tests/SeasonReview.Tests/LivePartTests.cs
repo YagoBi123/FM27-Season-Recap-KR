@@ -44,5 +44,25 @@ namespace SeasonReview.Tests
             LiveHub.Publish(Read(4), doc, "test");
             Assert.Equal(4, LiveHub.LastSeasonData.Matches.Count);
         }
+        /// <summary>table-keep-v1: a read without the league table does not take the table away.</summary>
+        [Fact]
+        public void AReadWithoutTheLeagueTableKeepsTheLastOne()
+        {
+            SeasonData Read(bool table, int day = 13)
+            {
+                var d = new SeasonData { Career = "table-keep-test", Club = "Test FC", Season = "2026/27", Date = new System.DateTime(2026, 9, day) };
+                for (int i = 0; i < 5; i++) d.Matches.Add(new MatchResult { Date = new System.DateTime(2026, 8, 10).AddDays(i * 7) });
+                if (table) d.Standings.Add(("Test FC", 1, null, 9));
+                return d;
+            }
+            var doc = new ReportDocument();
+            var full = Read(true); LiveHub.Publish(full, doc, "test");
+            for (int i = 0; i < 5; i++) LiveHub.Publish(Read(false), doc, "test");
+            Assert.Same(full, LiveHub.LastSeasonData);
+            var next = Read(true, 14); LiveHub.Publish(next, doc, "test");
+            Assert.Same(next, LiveHub.LastSeasonData);
+            for (int i = 0; i < 4; i++) LiveHub.Publish(Read(false, 15), doc, "test");   // another day: after three it is believed
+            Assert.Empty(LiveHub.LastSeasonData.Standings);
+        }
     }
 }

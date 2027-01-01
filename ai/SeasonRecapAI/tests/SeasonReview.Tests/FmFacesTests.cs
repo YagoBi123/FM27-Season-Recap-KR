@@ -150,6 +150,31 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public async System.Threading.Tasks.Task ACupClubOutsideTheReportGetsItsCrest()
+        {
+            var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                string logos = Path.Combine(root, "graphics", "logos", "clubs");
+                Directory.CreateDirectory(logos);
+                File.WriteAllBytes(Path.Combine(logos, "77100001.png"), ArtworkPixels.Png(new byte[4 * 4 * 4], 4, 4));
+                FmFaces.Root = Path.Combine(root, "fm");
+                FmFaces.Open("A", "2026-07-13");
+                var art = new ReportArtwork();
+                var packs = new ArtworkFolders(new[] { root }, null, Path.Combine(root, "graphics"));
+                await FmLogos.Seek(new uint[] { 77100001, 77100002 }, null);   // the packs' place is not known yet: asked again later
+                Assert.Null(art.ClubLogo(77100001));
+                await FmLogos.Seek(new uint[] { 77100001, 77100002 }, packs);
+                Assert.NotNull(art.ClubLogo(77100001));
+                Assert.Equal(77100002u, FmLogos.Next());                       // no pack has it: FM is asked
+                Assert.False(FmLogos.Any);
+                await FmLogos.Seek(new uint[] { 77100001, 77100002 }, packs);
+                Assert.False(FmLogos.Any);
+            }
+            finally { FmFaces.Open(null, null); FmFaces.Root = null; try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
+
+        [Fact]
         public void OldPhotosMakeRoom()
         {
             var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

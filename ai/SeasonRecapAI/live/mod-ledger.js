@@ -84,6 +84,15 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
       out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, free: !!e.free, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : +e.amount > 0 ? +e.amount : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '', to0: e.to || n.c || '',
         tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.k === 'pre' ? '전임 감독 때' : dl.k === 'unk' ? '판정 없음' : dl.v || '지켜보는 중', fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
+    // sold-list-v1 (PC 01-02): a sale Yagobi did not watch happen is only in FM's own list of this season. It was missing from the sum, the
+    //   산 11명 대 판 11명 and the 돈의 족보.
+    var sold = {}; out.forEach(function (r) { if (r.t === 'out') { sold[r.n] = 1; if (r.id != null) sold['i' + r.id] = 1; } });
+    ((d.market && d.market.departures) || []).forEach(function (x) {
+      if (!x || !x.player || x.loan || !/[A-Za-z가-힣À-ɏ]/.test(x.player)) return;
+      var n = cn(x.player); if (sold[n] || (x.id != null && sold['i' + x.id])) return; sold[n] = 1;
+      out.push({ t: 'out', k: 'out|m' + (x.id != null ? x.id : n), n: n, id: x.id, pos: '', ag: x.age || null, free: !!x.free, fee: x.free ? '자유 방출' : x.fee ? x.fee + ' 판매' : '이적', amt: x.free ? 0 : +x.amount > 0 ? +x.amount : FEE(d, x.fee), date: x.date, sea: d.season || '', to: x.nowClub || x.club || '', to0: x.club || '',
+        tone: '', tag: '지켜보는 중', fun: '', cmp: '', why: '', line: '', us: null, now: { a: x.apps || 0, g: x.goals || 0, x: x.assists || 0, r: x.rating || null, v1: x.vmin, v2: x.vmax } });
+    });
     // 임대 보낸 선수
     ((d.youth && d.youth.players) || []).filter(function (p) { return p.onLoan; }).forEach(function (p) {
       var a = p.loanApps || 0, r = p.loanRating || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
@@ -173,8 +182,11 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     var spent = IN.reduce(function (t, r) { return t + (r.amt || 0); }, 0), got = R.filter(function (r) { return r.t === 'out'; }).reduce(function (t, r) { return t + (r.amt || 0); }, 0), net = spent - got;
     // A missing rate for a display-only fee is not evidence of a free transfer.
     // The sum keeps the known ones and says how many are left out; none known = no sum.
-    var hid = R.filter(r=>(r.t==='in'||r.t==='out')&&!r.loan&&!r.free&&!(r.amt>0)).length;
-    if (hid && !R.some(r=>(r.t==='in'||r.t==='out')&&r.amt>0)) net=null;
+    // career-net-v1 (PC 01-02: 이번 시즌 −74.21억 beside 커리어 −137.94억): this season counts with FM's own figure, the same one the big number shows.
+    var P = R.filter(r=>r.t==='in'||r.t==='out'), sea = d.market && d.market.netRaw != null ? +d.market.netRaw : null;
+    if (sea != null) { P = P.filter(r=>r.sea!==d.season); net = P.reduce((t, r)=>t+(r.t==='in'?1:-1)*(r.amt||0), 0) + sea; }
+    var hid = P.filter(r=>!r.loan&&!r.free&&!(r.amt>0)).length;
+    if (hid && !P.some(r=>r.amt>0)) net=null;
     var ga = IN.reduce(function (t, r) { return t + (r.now.g || 0) + (r.now.x || 0); }, 0);
     var by = {}; IN.forEach(function (r) { if (!r.sea) return; var s = by[r.sea] = by[r.sea] || { n: 0, ok: 0, p: 0, j: 0 }; s.n++; if (r.gr !== 'W') { s.j++; s.p += r.pts || 0; if (/S|A|B/.test(r.gr)) s.ok++; } });
     var ss = Object.keys(by).sort(function (a, b) { return H.seasonSortKey(b) - H.seasonSortKey(a); }).slice(0, 5);

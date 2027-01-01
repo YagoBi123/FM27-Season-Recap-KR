@@ -13,7 +13,7 @@ const ucl={state:'ok',comp:CL,at:'2027-11-28',rounds:[
 const R16=[T(club,'풀럼',[[2,1]],0),T('아스날','더비',[[3,0]],0),T('맨체스터 시티','스토크',[[4,1]],0),T('브라이턴','에버턴',[[0,1]],1),T('리버풀','뉴캐슬',[[1,1]],0,{pen:true}),T('울버햄튼 원더러스','링컨',[[2,0]],0),T('첼시','본머스',[[2,0]],0),T('애스턴 빌라','웨스트햄',[[2,2]],0,{pen:true})];
 const up=(h,a,n,x)=>T(h,a,[],undefined,{next:n,date:n,...x});
 const fa={state:'ok',comp:FA,at:'2027-11-28',rounds:[{name:'5라운드',size:8,ties:R16},{name:'8강전',size:4,ties:[up('첼시','애스턴 빌라','2027-12-21'),up(club,'아스날','2027-12-20'),up('맨체스터 시티','에버턴','2027-12-20'),up('리버풀','울버햄튼 원더러스','2027-12-21')]}]};
-const el={state:'ok',comp:EL,at:'2027-11-28',rounds:[{name:'8강전',size:4,ties:[T(club,'첼시',[[1,2]],1),T('아스날','풀럼',[[2,1]],0,{et:true}),T('리버풀','에버턴',[[3,1]],0),T('브라이턴','스토크',[[1,0]],0)]},{name:'준결승전',size:2,ties:[T('첼시','리버풀',[[1,0]],0),T('아스날','브라이턴',[[0,1]],1)]},{name:'결승전',size:1,ties:[up('첼시','브라이턴','2028-02-27')]}]};
+const el={state:'ok',comp:EL,at:'2027-11-28',rounds:[{name:'8강전',size:4,ties:[T(club,'첼시',[[1,2]],1),T('아스날','풀럼',[[2,1]],0,{et:true,hl:501,al:502}),T('리버풀','에버턴',[[3,1]],0),T('브라이턴','스토크',[[1,0]],0)]},{name:'준결승전',size:2,ties:[T('첼시','리버풀',[[1,0]],0),T('아스날','브라이턴',[[0,1]],1)]},{name:'결승전',size:1,ties:[up('첼시','브라이턴','2028-02-27')]}]};
 const g=(comp,stage,date,opp,home,gf,ga)=>({comp,stage,date,opp,home,gf,ga,res:gf>ga?'W':gf<ga?'L':'D'});
 const d=data('mid');d.injuries=[];d.issues=[];
 d.cupRuns=[{name:CL,objective:'16강 진출',status:'alive',games:[...[0,1,2,3,4,5,6,7].map(i=>g(CL,'리그 페이즈','2027-09-'+(10+i),'상대 '+i,!(i%2),i%3+1,1)),g(CL,'16강','2028-03-03','벤피카',true,2,1),g(CL,'16강','2028-03-10','벤피카',false,0,1)],next:{date:'2028-05-04',comp:CL,stage:'준결승전',opp:'인터',home:false}},
@@ -26,6 +26,9 @@ withCase(live,async env=>{
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(9000);let slow=1;
   const ans={[CL]:ucl,[FA]:fa,[EL]:el};
   await p.route('**/api/cup-bracket*',r=>{const c=new URL(r.request().url()).searchParams.get('c');asked.push(c);r.fulfill({json:slow-->0?{state:'reading',comp:c}:ans[c]||{state:'none'}});});
+  // the plugin finds one crest only after a while, and never the other (cup-logo-v1)
+  const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==','base64');let late=0;
+  await p.route('**/img/club/50*',q=>/501/.test(q.request().url())&&late++?q.fulfill({contentType:'image/png',body:PNG}):q.fulfill({status:404,body:''}));
   env.ctl({mode:'idle',date:d.gameDate,patch:d,bump:w});await setup(p,skin);
   await p.addInitScript(m=>{localStorage.setItem('yagobi.theme',m);localStorage.setItem('yagobi.welcome','done');for(const k of ['whatsnew','program','bigmatch','window','review','rewind'])localStorage.setItem('yagobi.pop.'+k,'off');},mode);
   await p.goto(env.url);await ready(p,skin);await p.addStyleTag({content:'#toasts,.co-toast{display:none!important}'});
@@ -35,7 +38,7 @@ withCase(live,async env=>{
   const B=p.locator('.cupt'),pic=async n=>{
    await p.mouse.move(2,2);
    const bad=await p.locator('.ch-pan').last().evaluate(r=>{const o=[];for(const x of r.querySelectorAll('*')){if(!x.offsetParent)continue;const c=String(x.className.baseVal??x.className);
-     if(x.scrollWidth-x.clientWidth>1&&getComputedStyle(x).display!=='inline'&&!(c==='n'&&x.title))o.push('wide '+c);
+     if(x.matches('.cupt-i.on'))continue;if(x.scrollWidth-x.clientWidth>1&&getComputedStyle(x).display!=='inline'&&!(c==='n'&&x.title))o.push('wide '+c);
      if([...x.childNodes].some(n=>n.nodeType===3&&n.data.trim())){
        if(parseFloat(getComputedStyle(x).fontSize)<11.9&&!x.closest('.ch-bd'))o.push('small '+c+' '+getComputedStyle(x).fontSize+' '+x.textContent.slice(0,12));
        const rgb=s=>{const v=document.createElement('canvas').getContext('2d');v.fillStyle='#000';v.fillStyle=s;v.fillRect(0,0,1,1);return [...v.getImageData(0,0,1,1).data]};
@@ -67,6 +70,8 @@ withCase(live,async env=>{
   await pic('2-fa');
   await p.locator('[data-chsel="'+EL+'"]').click();await p.locator('[data-chtab=tree]').click();await p.locator('.cupt-t').first().waitFor();
   if(wide)assert.equal(await p.locator('.cupt-r em').innerText(),'연장');
+  const mark=n=>p.locator('.cupt-r',{has:p.locator('.n[title="'+n+'"]')}).last().locator('.cupt-i');
+  if(wide){assert.equal(await mark('아스날').innerText(),'아');assert.equal(await mark('풀럼').innerText(),'풀');await p.locator('.cupt-i.on img[data-s$="/501"]').first().waitFor();assert.equal(await p.locator('.cupt-i.on img[data-s$="/502"]').count(),0,'no crest: the letter stays');}
   assert.match(await p.locator('.cupt-o').innerText(),/첼시가 결승에 올랐어요/);await pic('3-out');
   // back on our matches, and nothing is asked twice on one day
   const n=asked.length;await p.locator('[data-chtab=""]').click();assert.equal(await p.locator('.cupt').count(),0);assert.match(await p.locator('.ch-path').last().innerText(),/링컨/);
