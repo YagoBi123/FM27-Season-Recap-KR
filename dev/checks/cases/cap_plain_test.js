@@ -6,6 +6,8 @@ const inf=rd('mod-infm.js'),cb=rd('mod-chatboard.js'),app=rd('app.js');
 eval(grab(inf,'pnPlain')+grab(inf,'capHalf'));
 const ht='<span class="ht-hd">전반 0-0, 팽팽했어요. </span><span class="ht-st"><span class="ht-k"><i>xG</i><b>0.29</b><u>:</u><b>0.35</b></span><span class="ht-k"><i>슈팅</i><b>4</b><u>:</u><b>5</b></span><span class="ht-k"><i>점유</i><b>52%</b></span> </span><span class="ht-pt"><em class="ht-ic">🟨</em><span>Kristiansen이 경고가 있어요. </span></span><span class="ht-pl"><i>후반 계획</i>짧게 풀어 가요.</span>';
 const h=capHalf(ht);is(!/[<>]|ht-|span|class/.test(h.text),'no markup: '+h.text);is(/전반 0-0/.test(h.text)&&/후반 계획: 짧게/.test(h.text),'words kept');
+// ht-stop-v1 (PC 01-02 half-time "뒤집자!! . 후반 계획:"): one mark at the end of her headline, never a second one
+[['뒤집자!! ','뒤집자!! 후반 계획: 올려요.'],['뒤집자!! 😤','뒤집자!! 😤 후반 계획: 올려요.'],['뒤집자!! <b>🔥</b> ','뒤집자!! 🔥 후반 계획: 올려요.'],['뒤집자','뒤집자. 후반 계획: 올려요.'],['전반 1-0 🔥','전반 1-0 🔥. 후반 계획: 올려요.']].forEach(([x,w])=>{const t=capHalf('<span class="ht-hd">'+x+'</span><span class="ht-pl"><i>후반 계획:</i> 올려요.</span>').text;is(t===w,'one end mark: '+t);});
 is(h.cells&&h.cells.length===3&&h.cells[0].k==='xG'&&h.cells[0].a==='0.29'&&h.cells[0].b==='0.35'&&h.cells[2].b===undefined,'cells');is(!/0\.29/.test(h.text),'figures only in the cells');
 ['전반 종료!<br>후반엔 한 골부터입니다!','<b>골</b>이에요! <em class="x">2-0</em>','plain 말'].forEach(x=>{const r=capHalf(x);is(!/[<>]/.test(r.text)&&r.text.length>3,'plain '+x);});
 is(!/Kristiansen/.test(h.text),'cap-half-two-v1: side rows stay in the app, the plan ends the pages');is(/O&#39;Neill|amp;/.test(inf.match(/if \(txt && \/&[^\n]+/)[0])||true,'entities');

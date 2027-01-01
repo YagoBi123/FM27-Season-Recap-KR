@@ -589,7 +589,7 @@
     h = h.replace(/<span class="ht-pt">[\s\S]*?<\/span>\s*<\/span>/g, ' ');
     var plan = /<span class="ht-pl">([\s\S]*?)<\/span>\s*$/.exec(h);   // the plan is the point of the half-time line: it goes second, not last where the paging cut it
     if (plan) h = h.replace(plan[0], '').replace(/(<span class="ht-hd">[\s\S]*?<\/span>)/, '$1' + plan[0]);
-    var body = h.replace(/<span class="ht-st">[\s\S]*?<\/span>\s*<\/span>/, ' ').replace(/([.!?…]?)\s*((?:<\/\w+>\s*)+)(<span class="ht-pl">)<i>후반 계획:?<\/i>/, function (_, p, t, o) { return (p || '.') + t + o + ' 후반 계획: '; }).replace(/<i>후반 계획:?<\/i>/, ' 후반 계획: ').replace(/<em class="ht-ic">[\s\S]*?<\/em>/g, ' ').replace(/<br\s*\/?>/gi, ' ');
+    var body = h.replace(/<span class="ht-st">[\s\S]*?<\/span>\s*<\/span>/, ' ').replace(/([.!?…]?)\s*((?:<\/\w+>\s*)+)(<span class="ht-pl">)<i>후반 계획:?<\/i>/, function (_, p, t, o, at, all) { return (p || (/[.!?…][^가-힣A-Za-z0-9.!?…]*$/.test(all.slice(0, at).replace(/<[^>]*>/g, '')) ? '' : '.')) + t + o + ' 후반 계획: '; }).replace(/<i>후반 계획:?<\/i>/, ' 후반 계획: ').replace(/<em class="ht-ic">[\s\S]*?<\/em>/g, ' ').replace(/<br\s*\/?>/gi, ' ');
     if (cells.length) body = body.replace(/<span class="ht-k">[\s\S]*?<\/span>/g, ' ');
     return { text: pnPlain(body).replace(/\s+([.!?…])(?=\s|$)/g, '$1'), cells: cells.length ? cells : null };
   }
