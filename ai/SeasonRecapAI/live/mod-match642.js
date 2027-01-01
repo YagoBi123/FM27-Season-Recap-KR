@@ -180,7 +180,7 @@
       const head = el('caph',flex(logo + b(c.name,tone)) + pair(note('목표 · '+(c.obj || '미정'))+tag(waiting?'추첨 전':status,c.st==='out'?'red':tone)));
       const players = c.pl.map(p => button('player',p.n,pair(flex(face(d,{name:p.n,id:p.id})+b(p.n))+flex(note(p.t)+b(p.v,'mint'))),'md-person')).join('');
       const leaders = players ? el('leaders',b('활약 선수') + players) : '';   // comp-r6: no empty box when the competition has no player record
-      const foot = flex(button('detail',c.name,'대회 자세히 ›') + button('go',c.lg?'predict':'matches',c.lg?'시즌 전망 ›':'경기 일정 ›'));
+      const foot = flex(button('detail',c.name,'대회 자세히 ›') + (c.lg||/^(shield|usc)$/.test(c.kc)||waiting?'':button('tree',c.name,'대진표 ›')) + button('go',c.lg?'predict':'matches',c.lg?'시즌 전망 ›':'경기 일정 ›'));
       return el('competition',head+(waiting?'':el('cbody',c.lg?league(c):cup(c)))+leaders+foot,' style="--stripe:var(--md-'+tone+')"');
     }
     const only = list.length === 1 && list[0].lg;
@@ -923,7 +923,7 @@
       });
       root.addEventListener('toggle',e=>{ if (e.target.classList.contains('tf-tb') && !!controls.table!==e.target.open) { controls.table=e.target.open?'1':''; if (e.target.open) render(view,state.data,true); } },true);   // the table is built only when it is opened
       root.addEventListener('click',e=>{
-        const t=e.target.closest('[data-md642],[data-chlay],[data-chsel],[data-chopen],[data-chfull]');
+        const t=e.target.closest('[data-md642],[data-chlay],[data-chsel],[data-chopen],[data-chfull],[data-chtab]');
         if (!t) return;
         const command=t.dataset.md642, value=t.dataset.value;
 
@@ -931,6 +931,7 @@
         if (view==='comps') {
           const u=Y.mods.comphub.ui;
           if (t.dataset.chsel) u.sel=t.dataset.chsel;
+          if (t.dataset.chtab!=null) u.tab[t.closest('[data-chc]').dataset.chc]=t.dataset.chtab;   // cup-bracket-v1
           if (t.dataset.chopen) u.open=t.classList.contains('on')?'':t.dataset.chopen;
           if (t.dataset.chfull) {
             const name=t.dataset.chfull;
@@ -958,9 +959,10 @@
           state.mcDirect=true;
           if (command==='open') { Y.navGo('analysis'); return; }
         }
-        if (command==='detail' || command==='layout' || t.hasAttribute('data-chlay')) {
-          if (command==='detail') Y.mods.comphub.ui.sel=value;
-          const layout=command==='detail'?'b':t.dataset.chlay || value;
+        if (command==='detail' || command==='tree' || command==='layout' || t.hasAttribute('data-chlay')) {
+          const one=command==='detail' || command==='tree';
+          if (one) { Y.mods.comphub.ui.sel=value; Y.mods.comphub.ui.tab[value]=command==='tree'?'tree':''; }
+          const layout=one?'b':t.dataset.chlay || value;
           try { localStorage.setItem('yagobi.comphub.lay',layout); } catch (_) {}
         }
         render(view,state.data,true);
@@ -1041,11 +1043,16 @@
         zones(slot);
       },()=>zones(slot));
     }
-    if (root._markup===html && root.firstChild) { shots(); return; }
+    function bracket(){   // cup-bracket-v1: the 대진표 page of a cup
+      const box=view==='comps' && root.querySelector('[data-cb]');
+      if (box) Y.loadMod('cupbr',()=>{ if (box.isConnected) Y.mods.cupbr.mount(box,d,Y.mods.comphub.list(d).find(c=>c.name===box.dataset.cb)); },()=>{ box.textContent='대진표를 불러오지 못했어요.'; });
+    }
+    if (root._markup===html && root.firstChild) { shots(); bracket(); return; }
     const first=root.querySelector('.md-select .md-game')?.dataset.value;
     const scroll=root.querySelector('.md-select .md-body')?.scrollTop;
     root.innerHTML=html;
     root._markup=html;
+    bracket();
     if (picked) wirePick(root,d,picked);
     if(view==='analysis' && report && (!Y.popOn||Y.popOn('space')&&Y.popOn('gclip'))){
       const target=root.querySelector('.md-duo')||root.querySelector('.md-flowrow');

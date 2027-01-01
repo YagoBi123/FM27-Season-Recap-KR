@@ -334,6 +334,7 @@ namespace SeasonReview
             MyTactic.Owner(data.Career, data.Club);
             PiProbe.Owner(data.Career, data.Club);
             CompScorers.Owner(data.Career, data.Club);   // comp-scorers-v1
+            CupBracket.Owner(data.Career, data.Club);   // cup-bracket-v1
             SeasonPreview.Owner(data.Career, data.Club);   // prv-fm-v1   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {

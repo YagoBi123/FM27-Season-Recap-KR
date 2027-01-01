@@ -66,7 +66,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, CompScorers, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, CompScorers, CupBracket, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -537,7 +537,7 @@ namespace SeasonReview
         }
 
         private static bool PanelMayCut(Job job) => job is Job.LiveHeader or Job.LiveRefresh or Job.LiveStats
-            or Job.LiveTactic or Job.LivePreview or Job.CompScorers or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
+            or Job.LiveTactic or Job.LivePreview or Job.CompScorers or Job.CupBracket or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
             or Job.LabChunk or Job.StatTypes or Job.VizFm;
 
         internal bool GameBusy()
@@ -1594,6 +1594,13 @@ namespace SeasonReview
                         _job = Job.CompScorers;
                         return true;
                     }
+                    // cup-bracket-v1: the bracket of a cup, only while its tab is open in the 야고비 window
+                    if (!LiveHub.NoDataYet && !LiveMatch.LiveNow && CupBracket.Wants(day, LiveHub.ClientActive) && _reader.Start(bindings, _owner, CupBracket.Next(), OnCupBracket))
+                    {
+                        _bindings = bindings;
+                        _job = Job.CupBracket;
+                        return true;
+                    }
                     // EF-2: after the first report, while idle. At most one slice per existing refresh turn.
                     if (day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && TryPiProbe(bindings, day.Value)) return true;
                     // stat-types-v1: once per session, idle only, 20 league board headers a read until the 득점/도움 types are known
@@ -2007,6 +2014,14 @@ namespace SeasonReview
                 Plugin.L.LogInfo("Yagobi preview: " + (j.Length > 200 ? j.Substring(0, 200) : j));
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi preview read failed: " + e.Message); }
+        }
+
+        private void OnCupBracket(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            string line = CupBracket.Take(raw);
+            if (line != null) Plugin.L.LogInfo(line);
         }
 
         private void OnCompScorers(GameRecord raw)

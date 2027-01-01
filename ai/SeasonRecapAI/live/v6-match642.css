@@ -505,7 +505,8 @@ body.v6 .match642 .md-step{flex:1;min-width:0;text-align:center;font-size:.85em;
 body.v6 .match642 .md-step>i{display:block;height:7px;border-radius:4px;background:var(--md-mint,#65b68c);margin-bottom:3px}
 body.v6 .match642 .md-step.out>i{background:var(--md-red,#d3685c)}
 body.v6 .match642 .md-step.next>i{background:var(--md-gold,#f2b134)}
-body.v6 .match642 .md-step.next{color:var(--ink);font-weight:700}
+body.v6 .match642 .md-step.next{color:var(--md-paper);font-weight:700}   /* the card stays dark in the light mode too */
+body.v6 .match642.md-comps .md-competitions.n5 .md-competition:not(:first-child) .md-cbody{display:flex}   /* comp-r6 put the steps above the tie: two columns left half of every card empty */
 
 /* tr-flow-v1: 분석실 시즌 흐름 */
 body.v6 .match642.md-trend .md-body{justify-content:flex-start;overflow:visible}body.v6 .match642.md-trend .md-body>*{flex:none}
