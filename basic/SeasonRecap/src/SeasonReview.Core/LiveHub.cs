@@ -348,7 +348,7 @@ namespace SeasonReview
         /// <summary>The dashboard's "refresh now" button.</summary>
         /// <summary>v5.18.5: the league's fixture lists were read: build the table again (not the stats read again).</summary>
         public static void RequestTableRefresh() { _refreshRequested = true; }
-        public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
+        public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; MyTactic.Again(); Touch(); }
 
         /// <summary>
         /// Something happened in the game that the dashboard should show without waiting for the next day:

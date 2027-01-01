@@ -2286,9 +2286,16 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     return j;
   }
   // GET what the DLL has; POST asks it to read again (it does so between reads, never in a match), then look twice
+  // tac-follow-v1 (PC 01-02: another tactic slot was picked in FM and 내 전술 stayed on the old one): while that page is open it asks again
+  //   about once a minute, and at once when the manager comes back from FM's window. Nothing is asked from any other page or during a match.
+  function fmtFollow() {
+    var d = Y.state.data; if (!d || Y.state.view !== 'tactic' || document.hidden || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live)) return;
+    if (pgGet() === 'mine' || document.querySelector('#view-tactic .tlx-host')) fmtFetch(true);
+  }
+  setInterval(fmtFollow, 30000); window.addEventListener('focus', fmtFollow);
   function fmtFetch(ask) {
     var now = Date.now();
-    if (ask && now - FMT.ask > 120000) { FMT.ask = now; try { fetch('/api/tactics/mine', { method: 'POST' }).then(function (r) { if (!r.ok) fmtFailed(); }, fmtFailed); } catch (e) { fmtFailed(); } [8000, 75000].forEach(function (ms) { setTimeout(function () { fmtFetch(false); }, ms); }); }
+    if (ask && now - FMT.ask > 58000) { FMT.ask = now; try { fetch('/api/tactics/mine', { method: 'POST' }).then(function (r) { if (!r.ok) fmtFailed(); }, fmtFailed); } catch (e) { fmtFailed(); } [8000, 25000].forEach(function (ms) { setTimeout(function () { fmtFetch(false); }, ms); }); }
     var owner = Y.state.data || {}, key = [owner.career, owner.club, owner.gameDate].join('|');
     if (FMT.busy || (FMT.request === key && !ask && now - FMT.at < 5000)) return;
     if (FMT.owner && FMT.owner !== key) { FMT.j = FMT.tf = FMT.tfp = null; FMT.sig = ''; FMT.owner = ''; S.slotView = null; }
