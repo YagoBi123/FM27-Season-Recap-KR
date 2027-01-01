@@ -324,8 +324,10 @@
     const years=by(rest.slice().sort((a,b)=>a.contract.localeCompare(b.contract)),p=>p.contract.slice(0,4));
     const sum=(name,L,cls)=>{ const s=share(L), n=Math.round(100*L.length/men.length); return '<div class="dl-y '+cls+'"><b>'+name+'</b><span>'+L.length+'명'+(s!=null?' · 주급 '+s+'%':'')+'</span><i style="--n:'+(s==null?n:s)+'%"></i>'; };
     const later=(due.length?sum('1년 안',year,'now')+'</div>':'')+Array.from(years,([y,L])=>sum(y+'년',L,'')+'<div class="chips">'+L.map(p=>'<button type="button" class="chip fchip" data-pid="'+esc(p.name)+'" title="'+esc(p.name+' · 계약 '+korDay(p.contract)+'까지')+'">'+H.face(p.id,p.name,'face xs')+esc(H.name(p.name))+(p.age?'<em>'+p.age+'</em>':'')+'</button>').join('')+'</div></div>').join('');
-    return '<div class="dl"><section class="card dc-card"><h3>'+(due.length?'지금 정할 계약':'다음에 끝나는 계약')+'<small>'+(due.length?due.length+'명 · 먼저 끝나는 순':'빠른 순')+'</small></h3>'+(groups?'<div class="dl-l">'+groups+'</div>':'<p class="empty">1년 안에 끝나는 계약이 없어요.'+(soon?' 가장 먼저 끝나는 선수부터 보여 드려요.':'')+'</p>'+(soon?'<div class="dl-l">'+soon+'</div>':''))+'</section>'
-      +'<div class="dl-r"><section class="card"><h3>언제 몰려 있나<small>'+(all?'막대는 팀 주급에서 차지하는 몫':'막대는 인원 비중')+'</small></h3>'+later+'</section>'+(H.side||'')+'</div></div>';
+    // order-v1 (jacob 01-02): with few contracts the wages fill the space under them; a long list keeps them on the right
+    const under=!!H.side && (due.length || first.length)<=5;
+    return '<div class="dl">'+(under?'<div class="dl-r">':'')+'<section class="card dc-card"><h3>'+(due.length?'지금 정할 계약':'다음에 끝나는 계약')+'<small>'+(due.length?due.length+'명 · 먼저 끝나는 순':'빠른 순')+'</small></h3>'+(groups?'<div class="dl-l">'+groups+'</div>':'<p class="empty">1년 안에 끝나는 계약이 없어요.'+(soon?' 가장 먼저 끝나는 선수부터 보여 드려요.':'')+'</p>'+(soon?'<div class="dl-l">'+soon+'</div>':''))+'</section>'+(under?H.side+'</div>':'')
+      +'<div class="dl-r"><section class="card"><h3>언제 몰려 있나<small>'+(all?'막대는 팀 주급에서 차지하는 몫':'막대는 인원 비중')+'</small></h3>'+later+'</section>'+(under?'':H.side||'')+'</div></div>';
   }
   Y.mods.sq642 = {render,sort,season,wages,deals,relist,overview};
 })();
