@@ -19,7 +19,16 @@
   // pl-games-v1 (던디 유나이티드 3/12: '리그 29 / 22경기'): a 12-team league is not always 22 games (Scotland plays 33 + 5), so FM's
   // games played + games left wins over the table-size guess
   function games(d) { var t = st(d), z = +t.size || 20, g = Math.max(10, (z - 1) * 2); return t.remaining != null && (+t.played || 0) + (+t.remaining || 0) > 0 ? Math.max((+t.played || 0) + (+t.remaining || 0), +t.played || 0) : g; }
-  function played(d) { return +st(d).played || 0; }
+  // pl-seen-v1 (PC 01-02, 맨시티 3월: the opening-day card came up after 27 games): while FM's table is being read the status says 0 for a moment,
+  //   so the table and the fixtures count too, and a season once past its first games stays past.
+  function played(d) {
+    var me = (d.table || []).filter(function (r) { return r && r.mine; })[0], n = (d.fixtures || []).filter(function (f) { return f && f.l && f.r; }).length;
+    return Math.max(+st(d).played || 0, me && +me.played || 0, n);
+  }
+  function begun(d, s) {
+    if (!s || !d.season) return false; var z = String(d.season); if (s.past === z) return true;
+    if (played(d) < 1) return false; s.past = z; save(d, s); return true;
+  }
   // pl-base-club-v1 (던디 유나이티드 3/12: '지난 시즌 2026/27 · 18위' was 블랙번's): the base is this club's own last season, none at a new club
   function lastLine(d) { var L = (d.seasonLines || []).filter(function (x) { return x && !x.current && x.played && (!x.club || !d.club || x.club === d.club); }); return L[L.length - 1] || null; }
   // pl-expect-v1 (PC 12-28, 맨시티 with no season kept yet was offered 12, 10 and 7위): with no season of our own to go by, the press forecast is
@@ -300,7 +309,7 @@
   // match before kick-off, a press-conference card to pick (or check) this season's pledges. It shows whatever the 진행 템포,
   // and the 매치데이 프로그램 follows once it is closed. "나중에" keeps the normal window (리그 1/4까지) to pick in the menu.
   function opener(d) {
-    var g = (d.next || [])[0]; if (!g || g.league === false || played(d) !== 0 || !openFor(d)) return null;
+    var g = (d.next || [])[0]; if (!g || g.league === false || begun(d, S.s && S.d === d ? S.s : load(d)) || played(d) !== 0 || !openFor(d)) return null;
     if (String(g.date || '').slice(0, 10) !== String(d.gameDate || '').slice(0, 10)) return null;
     // pl-ht-v1 (PC 12-05 프레스턴: the card came up over the half-time locker room): not once our match has started, whatever the live flag says at the break.
     var lm = d.liveMatch && d.liveMatch.match; if (lm && (lm.live || (!lm.done && (lm.period || /[1-9]/.test(String(lm.time || '')))))) return null; return g;
@@ -335,7 +344,7 @@
   }
   var PL_SEEN = null;
   function popTick(d) {
-    popFresh(d);
+    popFresh(d); if (d && S.s) begun(d, S.s);
     try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && !lm.done && (lm.live || lm.period || /[1-9]/.test(String(lm.time || '')))) PL_SEEN = String(d.gameDate || '').slice(0, 10) || null; } catch (e) { }
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;

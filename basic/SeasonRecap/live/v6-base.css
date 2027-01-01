@@ -1509,7 +1509,7 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now.ha-on .nx-card>h3>:is(select,span,button){flex:none}
 /* home-a-v1b: 시즌 흐름이 다음 5경기 칸 아래에 낮은 한 줄로 */
 #view-now .ha642 .ha-fx .ha-body.haswx>div:not(.td-wxf){flex:none}
-#view-now .ha642 .ha-fx .ha-body.haswx>.ha-note{display:none}
+#view-now .ha642 .ha-fx .ha-body.haswx>.ha-note{display:none;padding-bottom:.65em}
 #view-now .ha642 .ha-fx .td-wxf{display:block;margin-top:auto;padding:.45em 0 0;border:0;border-top:1px solid #303030;border-radius:0;background:none;min-height:0;font-size:1em;max-height:none;grid-template-columns:none}
 #view-now .ha642 .ha-fx .td-wx{padding:0;margin:0;background:none;border:0;box-shadow:none;min-height:0;display:block}
 #view-now .ha642 .ha-fx .td-wx>small{display:flex;align-items:center;gap:.5em;margin:0 0 .3em;font-size:.78em;font-weight:800;color:#f4f5f8;white-space:nowrap;overflow:hidden}

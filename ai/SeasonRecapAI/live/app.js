@@ -3255,7 +3255,7 @@
     var ap = sq.filter(function (p) { return (p.goals || 0) + (p.assists || 0) > 0; }).sort(function (a, b) { return ((b.goals || 0) + (b.assists || 0)) - ((a.goals || 0) + (a.assists || 0)) || (b.goals || 0) - (a.goals || 0); })[0];
     var tg = sq.reduce(function (t, p) { return t + (p.goals || 0); }, 0), sh = G[0] ? Math.round(goalShare(d, G[0]) * 100) : 0;
     var t3V = t3View(), t3X = ''; try { t3X = t3Views(d, sq, minApps); } catch (e) { t3X = ''; } if (!t3X) t3V = 'top';
-    return '<div class="td-top3 kpi kt3 t3v2 t3sx' + (R.length ? ' t3x3' : '') + '" data-t3v="' + t3V + '" data-go="squad"><div class="t3-ttl"><span class="t3-tt">' + T3_V.map(function (x) { return '<i data-t3s="' + x[0] + '">' + (x[0] === 'top' ? '득점 · 도움' + (R.length ? ' · 평점' : '') + ' TOP 3' : x[2]) + '</i>'; }).join('') + '</span>' + (t3X ? '<span class="sf-sw t3-sw" role="group" aria-label="보기">' + T3_V.map(function (x) { return '<button type="button" data-t3set="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span>' : '') + '</div><div class="t3-top">' + '<div class="t3-2">' + col('goals', '⚽', '득점', '골', G) + col('assists', '👟', '도움', '도움', A) + (R.length ? col('rating', '⭐', '평점', '', R) : '') + '</div>'
+    return '<div class="td-top3 kpi kt3 t3v2 t3sx' + (R.length ? ' t3x3' : '') + '" data-t3v="' + t3V + '" data-go="squad"><div class="t3-ttl"><span class="t3-tt">' + T3_V.map(function (x) { return '<i data-t3s="' + x[0] + '">' + (x[0] === 'top' ? '득점 · 도움' + (R.length ? ' · 평점' : '') + (t3X ? '' : ' TOP 3') : x[2]) + '</i>'; }).join('') + '</span>' + (t3X ? '<span class="sf-sw t3-sw" role="group" aria-label="보기">' + T3_V.map(function (x) { return '<button type="button" data-t3set="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span>' : '') + '</div><div class="t3-top">' + '<div class="t3-2">' + col('goals', '⚽', '득점', '골', G) + col('assists', '👟', '도움', '도움', A) + (R.length ? col('rating', '⭐', '평점', '', R) : '') + '</div>'
       + (ap ? '<div class="t3-ft">공격P 1위 <b>' + nm(ap) + ' ' + ((ap.goals || 0) + (ap.assists || 0)) + '</b>' + (sh ? ' · 팀 골(모든 대회)의 <b>' + sh + '%</b>가 ' + nm(G[0]) : '') + '</div>' : '') + '</div>' + t3X + '</div>';
   }
   var TS_S = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
@@ -17669,7 +17669,7 @@
     if(preLeague(d))wxNow=null;
     var sfV = sfView(), wxHtml = wxOrder.length >= 1 ?   /* pr122-i: from the first month */ '<div class="td-wx sfx" data-sfv="' + sfV + '" data-sppop="wx" title="누르면 달마다 자세히"><small>시즌 흐름 <u>' + SF_SUB.map(function (x) { return '<i data-sfs="' + x[0] + '">' + x[2] + '</i>'; }).join('') + '</u>' + (wxNow != null ? '<b class="wx-now">지금 <em>' + wxNow + '위</em></b>' : '') + '<span class="sf-sw" role="group" aria-label="시즌 흐름 보기">' + SF_SUB.map(function (x) { return '<button type="button" data-sfset="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></small>' + sfViews(d, wxOrder, wxM, wxPos, wxNow) + '<div class="td-wxr sf-v sf-wx">' + wxOrder.slice(-14).reverse().map(function (k) {
       var q = wxM[k], n = q.w + q.d + q.l, kd = wxKind(q.w, q.d, q.l), mo = (+k.slice(5)) + '월';
-      return '<span class="k' + kd[2] + (d.gameDate && d.gameDate.slice(0, 7) === k ? ' cur' : '') + '" data-spk="' + k + '" data-wxtip="' + esc(mo + ' · ' + kd[1] + (wxPos[k] != null ? ' · 월말 ' + wxPos[k] + '위' : '') + ' · ' + q.w + '승 ' + q.d + '무 ' + q.l + '패 · 경기당 ' + num((q.w * 3 + q.d) / n, 2) + '점') + '">' + (function () { var ps = wxPos[k]; if (ps == null) return '<strong class="wx-ps none">–</strong>'; var ks = wxOrder.slice(0, wxOrder.indexOf(k)).filter(function (x) { return wxPos[x] != null; }), pv = ks.length ? wxPos[ks[ks.length - 1]] : null, dv = pv == null ? 0 : pv - ps; return '<strong class="wx-ps' + (ps === 1 ? ' top' : '') + '">' + ps + '<small>위</small>' + (dv ? '<sup class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</sup>' : '') + '</strong>'; })() + '<i>' + wxIc(kd[0]) + '</i><em>' + mo + '</em><b>' + q.w + '-' + q.d + '-' + q.l + '</b><u class="wx-pp"><u style="width:' + Math.round((q.w * 3 + q.d) / n / 3 * 100) + '%"></u></u></span>'; }).join('') + '</div>' + '<p class="td-wxk" data-wxdef="' + esc(wxDef) + '">' + esc(wxDef) + '</p></div>' : '';
+      return '<span class="k' + kd[2] + (d.gameDate && d.gameDate.slice(0, 7) === k ? ' cur' : '') + '" data-spk="' + k + '" data-wxtip="' + esc(mo + ' · ' + kd[1] + (wxPos[k] != null ? ' · 월말 ' + wxPos[k] + '위' : '') + ' · ' + q.w + '승 ' + q.d + '무 ' + q.l + '패 · 경기당 ' + num((q.w * 3 + q.d) / n, 2) + '점') + '">' + (function () { var ps = wxPos[k]; if (ps == null) return '<strong class="wx-ps none" title="이 달 순위는 기록이 없어요">\u00a0</strong>'; var ks = wxOrder.slice(0, wxOrder.indexOf(k)).filter(function (x) { return wxPos[x] != null; }), pv = ks.length ? wxPos[ks[ks.length - 1]] : null, dv = pv == null ? 0 : pv - ps; return '<strong class="wx-ps' + (ps === 1 ? ' top' : '') + '">' + ps + '<small>위</small>' + (dv ? '<sup class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</sup>' : '') + '</strong>'; })() + '<i>' + wxIc(kd[0]) + '</i><em>' + mo + '</em><b>' + q.w + '-' + q.d + '-' + q.l + '</b><u class="wx-pp"><u style="width:' + Math.round((q.w * 3 + q.d) / n / 3 * 100) + '%"></u></u></span>'; }).join('') + '</div>' + '<p class="td-wxk" data-wxdef="' + esc(wxDef) + '">' + esc(wxDef) + '</p></div>' : '';
     if (wxHtml && wxHtml.indexOf('class="wx-ins') > 0) wxHtml = wxHtml.replace('<div class="td-wx sfx"', '<div class="td-wx sfx wxi"');   // wx-ins-v1: compact tiles when the 인사이트 lines sit under them
     // v5.16.9: the weather takes half of its cell; the season flow (moved up from the middle column) takes the other half.
     var flowHtml = ''; try { flowHtml = tdFlowHtml(d); } catch (e) { flowHtml = ''; }
@@ -29620,10 +29620,11 @@
     return '<div class="mon-side">' + html + (soon ? '<section class="mon-sec"><h4>🗓️ 다음 달 미리</h4>' + soon + '</section>' : '') + '</div>';
   }
 
+  function monRated(L) { return L.reduce(function (n, p) { return Math.max(n, +p.apps || 0); }, 0); }   // how many games the ratings come from
   // mon-v2: show only the available columns. Player ratings never depend on a complete formation.
-  function monV2Ratings(players, player) {
+  function monV2Ratings(players, player, total) {
     if (!players.length) return '';
-    return '<section class="mon-sec mon-rated"><h4>⭐ 경기 평점 <small>상위 ' + players.length + '명</small></h4>'
+    return '<section class="mon-sec mon-rated"><h4>⭐ 경기 평점 <small>상위 ' + players.length + '명' + (monRated(players) && monRated(players) < total ? ', 기록된 ' + monRated(players) + '경기 기준' : '') + '</small></h4>'
       + '<table class="mon-table"><thead><tr><th>선수</th><th>출전 시간</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>'
       + players.map(function (p) {
         return '<tr data-pid="' + esc(p.name) + '"><th scope="row">' + player(p.name) + '</th><td>' + (p.minutes == null ? '–' : num(p.minutes) + '분')
@@ -29686,7 +29687,7 @@
       var n = cleanName(name), p = sq[n] || {};
       return '<span class="mon-player">' + faceHtml(p.id, name, 'face xs', 'me') + '<b title="' + esc(n) + '">' + esc(n) + '</b></span>';
     }
-    var sections = [monV2Schedule(d, s, next), monV2Ratings(monV2Players(d, m, G, jf), player), monV2Training(M, player)].filter(Boolean);
+    var sections = [monV2Schedule(d, s, next), monV2Ratings(monV2Players(d, m, G, jf), player, s.rows.length), monV2Training(M, player)].filter(Boolean);
     var label = esc(yrLabel(m)), title = '⭐ ' + label + ' 베스트 11', xi = '';
     try { if (G.length) xi = mxBlock(d, G, title, 0.4, 'month'); } catch (e) { }
     monXiCtx = xi ? { d: d, G: G, title: title } : null;

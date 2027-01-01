@@ -1,0 +1,24 @@
+// keep-full-v1 + pl-seen-v1 + the words the settings search knows.   node dev/checks/cases/small_0102.cjs <live>
+const path=require('path'),assert=require('assert');const {withCase}=require('./r2_mock.cjs'),fx=require('./r5_fixture.cjs');
+const d=fx.data('mid');
+const man=(i,a)=>({id:61000+i,name:'후보 '+i,club:'별숲 시티',clubId:7,pos:'ST (C)',age:22,apps:9,minutes:700,goals:2,rating:7,attrs:a});
+const A={Finishing:12,Passing:13,Tackling:11,Pace:10,Vision:9,Heading:8,Stamina:14,Flair:7},B=Object.assign({Marking:15},A);
+withCase(path.resolve(process.argv[2]),async({context,ctl,url})=>{ctl(fx.control('mid'));
+  const c=await context({viewport:{width:1456,height:900}}),p=await c.newPage();let J={state:'idle',kept:0};
+  await p.route(/\/api\/scout\/world/,r=>{const o=Object.assign({leagues:3,list:[['별빛 리그','',100,20,20,40,1]],scope:'nation',seen:99},J);if(!/players=1/.test(r.request().url()))delete o.players;r.fulfill({contentType:'application/json',body:JSON.stringify(o)});});
+  await fx.setup(p,'claude-epl');await p.goto(url+'/?ydev=1');await fx.ready(p,'claude-epl');await p.evaluate(()=>YG.navGo('scout'));await p.waitForTimeout(1500);
+  const walk=async(j,men)=>{J=Object.assign({},j,{kept:men.length,players:men});await p.evaluate(()=>{const b=document.querySelector('[data-wdgo],[data-wd="go"]');if(b)b.click();});
+    await p.waitForTimeout(4200);return p.evaluate(()=>{const D=YG.data(),s=YG.loadJson(YG.careerKey(D,'scworld'),null);return s?{n:s.p.length,mix:!!s.mix,done:s.done,last:s.p[s.p.length-1],ak:s.ak,list:(s.list||[]).length}:null;});};
+  const btn=await p.evaluate(()=>[...document.querySelectorAll('#view-scout [class*=wd-] button,#view-scout button[data-wdgo]')].map(b=>b.outerHTML.slice(0,120)));
+  let s=await walk({state:'done',started:1,at:10},Array.from({length:30},(_,i)=>man(i,A)));assert(s,'no store; buttons '+btn.join('\n'));assert.equal(s.n,30);assert.equal(s.done,1);
+  s=await walk({state:'stop',started:2,at:20},Array.from({length:8},(_,i)=>man(i+25,B)));
+  assert.equal(s.n,33,'stopped on the way: the fuller list stays');assert(s.mix);assert.equal(s.list,1);assert.equal(s.last[20].length,s.ak.length,'attributes stay in their own columns');
+  s=await walk({state:'done',started:3,at:30},Array.from({length:12},(_,i)=>man(i,A)));assert.equal(s.n,12,'a finished walk replaces it');assert(!s.mix);
+  const pl=await p.evaluate(async()=>{ if(!YG.pledge)await new Promise(r=>YG.loadMod('pledge',r,r)); const D=Object.assign({},YG.data()),day=D.gameDate.slice(0,10);
+    D.season='2099/00';D.seasonComplete=false;D.phase='season';D.liveMatch=null;D.next=[{league:true,opp:'별숲 시티',date:day,home:true}];D.status=Object.assign({},D.status,{played:0});
+    const zero=x=>Object.assign({},x,{table:(D.table||[]).map(r=>Object.assign({},r,{played:0})),fixtures:[]});
+    const first=YG.pledge.pending(zero(D)), table=YG.pledge.pending(Object.assign(zero(D),{table:[{mine:true,played:22}]})), later=YG.pledge.pending(zero(D));
+    D.season='2100/01';const next=YG.pledge.pending(zero(D));return {first,table,later,next}; });
+  assert.deepEqual(pl,{first:true,table:false,later:false,next:true});
+  const f=await p.evaluate(()=>YG.find._search('지난달').slice(0,6).map(x=>x.t||x.title||JSON.stringify(x).slice(0,60)));assert(f.some(t=>/비서 설정/.test(t)),'search: '+f);
+  console.log('PASS small_0102');await c.close();},{data:d,timeout:100000});
