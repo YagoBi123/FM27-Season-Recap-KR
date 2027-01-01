@@ -6,7 +6,7 @@
   const esc=Y.esc, date=s=>String(s||'').slice(0,10);
   const key=S=>JSON.stringify([S.careerRaw||S.career,S.career,S.club,S.division,S.season,date(S.gameDate),
     (S.table||[]).reduce((sum,t)=>sum+(t?.played||0),0)]);
-  const alone='이 시즌은 다른 팀들의 라운드별 기록이 없어서 그릴 수 없어요. 이번 시즌이라면 몇 경기 뒤에 다시 열어 주세요.';
+  const alone='다른 팀들의 라운드별 기록이 없어서 리그 전체 순위 변화는 그릴 수 없어요.';
   function model(S,T,F) {
     const us=T.find(t=>t.mine || t.team===S.club);
     if(!us || T.length<2 || !F?.all || !F.cum || !Number.isInteger(F.n) || F.n<2)return {reason:alone};

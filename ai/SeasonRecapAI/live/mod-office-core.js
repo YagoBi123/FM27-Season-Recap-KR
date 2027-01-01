@@ -603,7 +603,7 @@
   // ── 8.0 A · D / K · FM 조작 화면 규칙 ─────────────────────────────────
   // 허락과 잠금은 모드가 가진다. 여기는 단추 이름과 보여 줄 문장만 고른다.
   function nextAction(c, s) {
-    if (s && s.phase === 'match') return { k: 'match', label: '경기 화면으로', note: '경기 중에는 기존 화면만 써요' }; if (!c || c.ok !== true) return { k: 'manual', label: 'FM으로 이동', note: '연결을 확인하지 못했어요. FM에서 직접 진행해 주세요' };
+    if (s && s.phase === 'match') return { k: 'match', label: '경기 화면으로', note: '경기 중에는 기존 화면만 써요' }; if (!c || c.ok !== true) return { k: 'manual', label: 'FM으로 이동', note: '여기서는 기록만 읽어요. 진행은 FM에서 해 주세요' };
     if (c.busy) return { k: 'busy', label: '진행 확인 중', note: 'FM 응답을 기다리고 있어요' }; if (c.unconfirmed) return { k: 'resume', label: '다시 확인', note: '지난 요청의 결과를 확인하지 못했어요. 자동으로 다시 보내지 않아요' };
     if (c.phase === 'match') return { k: 'match', label: '경기 화면으로', note: '경기가 시작됐어요' }; if (c.phase === 'decision' || c.required) return { k: 'decide', label: '답변할 안건 보기', note: c.why || 'FM이 답을 기다려요' }; if (c.phase === 'lineup') return { k: 'lineup', label: '명단 확인', note: 'FM이 선발 명단을 기다려요' }; if (c.strange) return { k: 'manual', label: 'FM으로 이동', note: '야고비가 처음 보는 FM 단추예요. FM에서 한 번 눌러 주시면 이어져요' };
     const can = c.caps && c.caps.step, un = c.caps && c.caps.until; if (!(can && can.enabled) && un && un.enabled) return c.phase === 'ready' ? { k: 'until', label: '조건부 진행', note: '어디까지 갈지 고르고 시작해요' } : { k: 'wait', label: '상태 확인 중', note: 'FM 화면을 확인하고 있어요' };

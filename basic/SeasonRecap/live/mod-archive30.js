@@ -1957,7 +1957,7 @@ function v3open(){
   return head('THE PROMISE',first?first.name+' · 출전 약속':'함께할 선수를 기다려요',firstWin&&captain?firstWin.s+'의 약속과 '+captain.date+' 주장 기록을 함께 보관해요.':'기록한 날부터 시즌 종료까지 공개 출전 자료를 대조해요.',tab('memo','선수의 편지 ↗'))+
    (first?block('새 약속',line(person('A',first.id,'약속할 선수'),select('Division3',comps,j,'대상 대회'),select('Unit',types,0,'약속 기준'),textField('목표','Goal',measure==='출전 분'?'900':'10',5),yes('pledge','약속 기록','gold'))+note('동일 선수·시즌·대회·기준마다 한 건이에요. 공식전 전체 또는 해당 대회명과 정확히 일치하는 경기만 봐요.'))+
    frame('창작 인터뷰',first.name,'“'+quote+'”',line(select('Answer',replies,0,'감독의 답변'),ask===1&&partner?person('B',partner.id,'동료',first.id):'',yes('talk','답변 남기기'))+
-    cards(previous.slice(-3).reverse(),t=>row(t.day,t.values[2],'“'+t.values[3]+'”'),note('대화는 이 선수의 기억으로 남고, 공식 출전 집계에는 영향을 주지 않아요.'))):'')+
+    cards(previous.slice(-3).reverse(),t=>row(t.day,t.values[2],'“'+t.values[3]+'”'),'대화는 이 선수의 기억으로 남고, 공식 출전 집계에는 영향을 주지 않아요.')):'')+
    block('약속 장부',cards(audit,(v,i)=>'<details '+(i===0?'open':'')+'><summary>'+esc(v.n+'　·　'+v.s+'　'+(v.c||'공식전')+'　'+v.used+' / '+v.goal+' '+v.metric+'　'+v.state)+'</summary><progress max="'+v.goal+'" value="'+Math.min(v.used,v.goal)+'"></progress>'+note(rows[i].day+'부터 최근 900경기 내 '+v.scope.length+'경기 대조 · 출전 여부 미확인 '+v.miss+'건')+v.hits.map(t=>row(t.date,gameTitle(t),t.comp,unique(t.members,v.id).min+'분')).join('')+'</details>')+note('취소는 타임캡슐의 기억 서랍에서 할 수 있어요. 명단에 없는 선수를 결장으로 추정하지 않아요. 최근 900경기 밖의 과거 약속은 증거가 부족해질 수 있어요.'))
  }
  function feud(){

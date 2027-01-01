@@ -87,7 +87,7 @@
       },
       players(c) {
         const S = c.stars; if (!S.length) return head('선수', '첫 경기를 기다리는 중') + r(1, work(c, 1), contracts(c), hurt(c));
-        return head(S[0] === c.rated[0] ? '평점이 가장 높은 ' + num(S.length) + ' 명' : '시즌 MVP와 평점이 높은 선수', c.min + '경기 넘게 나온 선수, 평균 평점') + r(510, bare(1, 1520, 490, stand('suF2', S.map(p => ({ p, n: sn(p), v: N(+p.rating, '', 2), s: N(p.apps) + '경기' + (p.goals ? ' ' + p.goals + '골' : '') + (p.assists ? ' ' + p.assists + '도움' : ''), at: who(p) })), 1520, 490), 'zq-w')) + r(300, race('골', c.goals, 'goals', '골'), race('도움', c.helps, 'assists', '도움'), race('평균 평점', c.rated, 'rating', ''));
+        return head(S[0] === c.rated[0] ? '평점이 가장 높은 ' + num(S.length) + ' 명' : '시즌 MVP와 평점이 높은 선수', c.min + '경기 이상 나온 선수, 평균 평점') + r(510, bare(1, 1520, 490, stand('suF2', S.map(p => ({ p, n: sn(p), v: N(+p.rating, '', 2), s: N(p.apps) + '경기' + (p.goals ? ' ' + p.goals + '골' : '') + (p.assists ? ' ' + p.assists + '도움' : ''), at: who(p) })), 1520, 490), 'zq-w')) + r(300, race('골', c.goals, 'goals', '골'), race('도움', c.helps, 'assists', '도움'), race('평균 평점', c.rated, 'rating', ''));
       },
       market(c) {
         const m = c.money, A = m.arr.slice(0, 5), L = A.length ? A.map(a => { const p = c.who(a.player); return { p: p || { name: a.player }, n: p ? sn(p) : cleanName(a.player), v: '', s: [m.fee(a) || '영입', p && p.apps ? N(p.apps) + '경기' + (p.goals ? ' ' + p.goals + '골' : '') : a.club ? a.club + '에서' : ''].filter(Boolean).join(', '), at: p ? who(p) : '' }; }) : m.deals.map(p => ({ p, n: sn(p), v: N(+p.rating, '', 2), s: '주급 ' + m.pay(p), at: who(p) }));

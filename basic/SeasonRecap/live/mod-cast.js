@@ -296,7 +296,7 @@
         + duo(fp(hr), fp(ar), meR, '최근 5경기 승점', int, '') + duo(xr[0], xr[1], meR, '예상 xG', x2, '경기 전');
     } else {
       var g = function (k) { return [stat(P, true, k), stat(P, false, k)]; }, T = [['TotalPossession', '점유율', pc], ['TotalShots', '슈팅', int], ['ShotsOnTarget', '유효 슈팅', int], ['ExpectedGoals', 'xG', x2], ['ChancesCreated', '만든 기회', int], ['PassCompletionPercentage', '패스 성공', pc]].concat(all ? [['Corners', '코너킥', int], ['FoulsMade', '파울', int], ['Offsides', '오프사이드', int], ['TackleCompleted', '태클 성공', int]] : []);
-      out = T.map(function (t) { var v = g(t[0]); if (all && t[0] !== 'ShotsOnTarget' && T.indexOf(t) > 5 && v[0] == null && v[1] == null) return ''; return v[0] == null && v[1] == null ? '<div><div class="n"><b>–</b><label>' + t[1] + '</label><b>–</b></div><div class="cst-duo"><i class="l" style="flex:.5"></i><i class="r" style="flex:.5"></i></div></div>' : duo(v[0], v[1], meR, t[1], t[2], ''); }).join('');
+      out = T.map(function (t) { var v = g(t[0]); if (all && t[0] !== 'ShotsOnTarget' && T.indexOf(t) > 5 && v[0] == null && v[1] == null) return ''; return v[0] == null && v[1] == null ? '<div><div class="n"><b>–</b><label>' + t[1] + '</label><b>–</b></div><div class="cst-duo z"><i class="l" style="flex:.5"></i><i class="r" style="flex:.5"></i></div></div>' : duo(v[0], v[1], meR, t[1], t[2], ''); }).join('');
     }
     return out;
   }

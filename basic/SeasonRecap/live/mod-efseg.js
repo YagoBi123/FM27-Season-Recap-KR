@@ -138,7 +138,7 @@
         }
       }
     }
-    if (!all && !view.caption) view.caption = '구간 기록을 모으는 중 · 전체 기록을 보여요';
+    if (!all && !view.caption) { view.wait = true; view.caption = '구간 기록을 모으는 중 · 전체 기록을 보여요'; }   // gpt-see-v1: the button that is lit names what the numbers are
     return view;
   }
   Y.mods = Y.mods || {}; Y.mods.efseg = { select: select, segmentDesk: segmentDesk };
