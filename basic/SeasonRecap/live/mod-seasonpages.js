@@ -882,7 +882,7 @@
     const chapter=j=>String(j+1).padStart(2,'0')+'   '+chapters[j].title;
     function show(){
       const canvas=bookShare(S,chapters[idx].key,shape);
-      panel.dataset.shape=shape;preview.replaceChildren(canvas);
+      panel.dataset.shape=shape;preview.replaceChildren(canvas);preview.scrollTop=0;
       panel.querySelectorAll('[data-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shape===shape)));
       panel.querySelectorAll('[data-jump]').forEach((b,j)=>b.setAttribute('aria-current',j===idx?'page':'false'));
       const focused=document.activeElement;
