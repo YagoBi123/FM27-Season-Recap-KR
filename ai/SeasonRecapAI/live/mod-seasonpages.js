@@ -418,7 +418,7 @@
   // and so does 감독 수첩, which measures its panels to fill a page.
   // An extra panel belongs to its original chapter. It stands outside '원래 기록 펼치기', so a folded chapter still shows it.
   // [chapter, module, the module it reads]. Every one has html(S). The saved picture puts them in with the same dress (mod-recapshot.js).
-  const rvExtraList=[['table','onematch','recq'],['table','realhist'],['table','receipt'],['players','goalart','clubgoal'],['players','clubgoal'],['players','posfight','recq'],['club','fcawards'],['club','fcwords','clubgoal']];
+  const rvExtraList=[['table','onematch','recq'],['table','realhist'],['table','receipt'],['table','bigwin'],['players','goalart','clubgoal'],['players','clubgoal'],['players','posfight','recq'],['club','fcawards'],['club','fcwords','clubgoal']];
   // The usual look paints some chapters dark even in a light theme: there the app's dark ink would vanish.
   function rvNightDress(el){
     // The squad chapter is always dark. On later visits its extras can arrive
