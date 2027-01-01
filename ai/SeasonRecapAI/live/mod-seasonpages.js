@@ -840,8 +840,8 @@
       const label=count===goal?count+'장 저장했어요':goal+'장 가운데 '+count+'장 저장했어요', where=window.__yagobiRcOpen?'다운로드 안 ‘'+folder+'’ 폴더':'다운로드 폴더';
       // rec-folder-v1 (jacob 12-24 "이거 저장하면 어디루가"): the folder opens with one press, in the share window and on the notice
       if(count&&window.__yagobiRcOpen)state.rvSaved=true;
-      if(msg){tell(label+' · '+where);panel.querySelector('[data-folder]').hidden=!state.rvSaved;return;}
-      if(!panel)shotKit.close();
+      if(msg?.isConnected){tell(label+' · '+where);panel.querySelector('[data-folder]').hidden=!state.rvSaved;return;}
+      if(!$('yb-share-panel'))shotKit.close();
       rvSaid(label,count===goal?where+'에 있어요.':'빠진 장은 한 번 더 저장해 주세요.',count&&window.__yagobiRcOpen);
     }
     function next(){
