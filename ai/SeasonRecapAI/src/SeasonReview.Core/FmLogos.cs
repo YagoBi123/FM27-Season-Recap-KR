@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace SeasonReview
 {
@@ -18,6 +20,8 @@ namespace SeasonReview
         private static readonly ConcurrentDictionary<uint, ArtworkImage> Images = new();
         private static readonly ConcurrentDictionary<uint, byte> Known = new();   // asked for since FM was started, found or not
         private static readonly ConcurrentQueue<uint> Line = new();
+        private static readonly ConcurrentDictionary<uint, ArtworkImage> Packs = new();   // cup-logo-v1: clubs outside the report, from the logo packs
+        private static readonly ConcurrentDictionary<uint, byte> Sought = new();
         private static readonly object Gate = new();
         private static string _root;
 
@@ -31,6 +35,26 @@ namespace SeasonReview
             if (!Read()) return;
             foreach (var id in ids)
                 if (id != 0 && !Kept.ContainsKey(id) && Line.Count < MaxWanted && Known.TryAdd(id, 1)) Line.Enqueue(id);
+        }
+
+        /// <summary>
+        /// cup-logo-v1 (01-02, PC: the bracket had crests for our own league only): clubs the report does not know. The logo packs are
+        /// searched once per club on a worker, and what no pack has is asked of FM like the rest.
+        /// </summary>
+        internal static Task Seek(IEnumerable<uint> ids, ArtworkFolders folders)
+        {
+            if (folders == null) return Task.CompletedTask;
+            var wanted = ids.Where(id => id != 0 && Sought.Count < MaxWanted && Sought.TryAdd(id, 1)).ToArray();
+            return wanted.Length == 0 ? Task.CompletedTask : Task.Run(() =>
+            {
+                try
+                {
+                    foreach (var (id, file) in TrophyPack.LocateCrests(wanted, folders.GameFolders ?? Array.Empty<string>(), folders.LogoPack))
+                        if (ReportArtwork.PackImage(file) is { } image) Packs[id] = image;
+                }
+                catch (Exception) { }   // a pack that cannot be read: FM's own crests, or the letter
+                Want(wanted.Where(id => !Packs.ContainsKey(id)));
+            });
         }
 
         private static bool Read()
@@ -52,7 +76,7 @@ namespace SeasonReview
 
         internal static ArtworkImage Image(uint id)
         {
-            if (Images.TryGetValue(id, out var image)) return image;
+            if (Packs.TryGetValue(id, out var image) || Images.TryGetValue(id, out image)) return image;
             if (!Kept.TryGetValue(id, out var file)) return null;
             image = ReportArtwork.PackImage(file);
             if (image == null) Kept.TryRemove(id, out _); else Images[id] = image;

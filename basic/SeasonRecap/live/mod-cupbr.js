@@ -37,7 +37,8 @@ html[data-theme=light] .cupt{--ct-a:color-mix(in srgb,var(--acc) 66%,var(--ink))
 .cupt-r i.s{width:28px;margin-left:0;height:100%;display:grid;place-items:center;font-weight:800;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .cupt-r.w,.cupt-r.p{color:var(--ink)}.cupt-r.w{font-weight:750}.cupt-r.u .n,.cupt-r.u.w i.s{color:var(--ct-a);font-weight:750}
 .cupt-r em{font-style:normal;font-size:12px;font-weight:800;color:var(--ct-o);flex:none}
-.cupt-i{width:18px;height:18px;object-fit:contain;flex:none}.cupt-i.x{display:grid;place-items:center;border-radius:4px;background:color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink);font-size:12px;font-weight:800;line-height:1}
+.cupt-i{position:relative;width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:4px;background:color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink);font-size:12px;font-weight:800;line-height:1}
+.cupt-i img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.cupt-i.on{background:none;font-size:0}.cupt-i.on img{opacity:1}
 .cupt-d{display:flex;justify-content:space-between;gap:8px;height:24px;align-items:center;padding:0 9px;font-size:12.5px;border-top:1px solid var(--line);color:var(--ink);white-space:nowrap}
 .cupt-t.me .cupt-d{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--ct-a);font-weight:750}
 .cupt-e{height:58px;border:1px dashed var(--cb-l);border-radius:5px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px;line-height:1.35}
@@ -94,8 +95,17 @@ function places(j) {
 }
 function crest(d, id, name) {
   const s = Y.logoSrc ? Y.logoSrc(id, name) : '';
-  return s ? '<img class="cupt-i" loading="lazy" src="' + esc(s) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span class="cupt-i x" aria-hidden="true">' + esc(Array.from(name || '?')[0]) + '</span>';
+  return '<span class="cupt-i' + (good[s] ? ' on' : '') + '" aria-hidden="true">' + esc(Array.from(name || '?')[0]) + (s ? '<img src="' + esc(good[s] || s) + '" data-s="' + esc(s) + '" alt="">' : '') + '</span>';
 }
+// cup-logo-v1: the club's letter stands until its crest is there. The plugin looks for the crests of clubs outside our league only now, so a missing one is asked for again.
+const good = {}, WAIT = [3, 5, 8, 15, 30, 60];
+const pic = e => e.target && e.target.tagName === 'IMG' && e.target.parentNode && e.target.parentNode.classList.contains('cupt-i') ? e.target : null;
+document.addEventListener('load', e => { const i = pic(e); if (i) { good[i.dataset.s] = i.getAttribute('src'); i.parentNode.classList.add('on'); } }, true);
+document.addEventListener('error', e => {
+  const i = pic(e); if (!i) return;
+  const n = +i.dataset.n || 0, s = i.dataset.s; i.parentNode.classList.remove('on'); delete good[s];
+  if (n < WAIT.length) setTimeout(() => { if (i.isConnected) { i.dataset.n = n + 1; i.src = s + (s.includes('?') ? '&' : '?') + 'r=' + Date.now(); } }, WAIT[n] * 1000);
+}, true);
 function tie(d, t, two) {
   const me = has(t, d.club), row = k => {
     const n = k ? t.a : t.h, w = t.win, s = t.sum;
