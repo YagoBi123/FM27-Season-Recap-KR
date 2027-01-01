@@ -63,7 +63,7 @@ withCase(live,async env=>{
   await pic('1-ucl');
   await p.locator('[data-chsel="'+FA+'"]').click();await p.locator('[data-chtab=tree]').click();await p.locator('.cupt-t').first().waitFor();
   assert.match(await p.locator('.cupt-way').innerText(),/3라운드 · 노리치.*4라운드 · MK 돈스/s);assert.match(await p.locator('.cupt-o').innerText(),/우승까지 3번/);
-  if(wide){assert.equal(await p.locator('.cupt-e').count(),2);assert.match(await p.locator('.cupt-e').first().innerText(),/8강이 끝나면\s*추첨해요/);assert.equal(await p.locator('.cupt-w').nth(1).locator('path').count(),0,'no line to a round that is drawn later');}
+  if(wide){assert.equal(await p.locator('.cupt-e').count(),2);assert.match(await p.locator('.cupt-e').first().innerText(),/준준결승이 끝나면\s*추첨해요/);assert.equal(await p.locator('.cupt-w').nth(1).locator('path').count(),0,'no line to a round that is drawn later');}
   await pic('2-fa');
   await p.locator('[data-chsel="'+EL+'"]').click();await p.locator('[data-chtab=tree]').click();await p.locator('.cupt-t').first().waitFor();
   assert.match(await p.locator('.cupt-o').innerText(),/첼시가 결승에 올랐어요/);await pic('3-out');

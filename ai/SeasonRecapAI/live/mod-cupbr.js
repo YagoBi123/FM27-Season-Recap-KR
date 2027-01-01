@@ -7,7 +7,7 @@
 'use strict';
 const Y = window.YG; if (!Y || Y.mods.cupbr) return;
 const esc = s => Y.esc(String(s == null ? '' : s)), day = s => String(s || '').slice(0, 10), md = s => day(s) ? +day(s).slice(5, 7) + '.' + +day(s).slice(8, 10) : '';
-const NM = { 8: '16강', 4: '8강', 2: '준결승', 1: '결승' }, WIDE = 860;
+const NM = { 8: '16강', 4: '준준결승', 2: '준결승', 1: '결승' }, WIDE = 860;
 const bat = s => { const c = String(s).trim().charCodeAt(String(s).trim().length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[lmnr013678]$/i.test(s); };
 const jo = (s, a, b) => esc(s) + (bat(s) ? a : b);
 const C = {};                       // cup → { j: answer, day, who, n: times asked, t: timer }
