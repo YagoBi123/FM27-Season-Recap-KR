@@ -69,7 +69,7 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
       cfg(c); YG.state.coPrev=null;
       const d=JSON.parse(JSON.stringify(base)), m=d.liveMatch.match;
       m.date='2032-03-'+String(++num).padStart(2,'0'); m.live=true; m.done=false;
-      m.time='46:00'; m.period='SecondHalf'; m.playing='True'; m.replay='False'; m.hs=m.as='0';
+      m.time='46:00'; m.period='SecondHalf'; m.playing='True'; m.replay='False'; m.hs=m.as='0'; m.qsSubs='5';   // FM's own number of substitutions left (subs-left-v1)
       m.hInc=[];m.aInc=[];m.home=d.club;m.mineHome=true;d.next=[];
       m.hStats={TotalShots:3,ExpectedGoals:.3};m.aStats={TotalShots:2,ExpectedGoals:.2};
       m.hMen=Array.from({length:11},(_,i)=>({name:i===7?'James West':'Home Guy'+i,pos:'M (C)',rating:6.8,cond:i===7?cond:95}));
@@ -82,6 +82,9 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
       let g=game({chat:false}), e=g.tick('46:00');
       const feed=JSON.parse(localStorage.getItem('yagobi.cofeed')||'{}');
       checks.B1=!!(e && e.cat==='sub' && e.tone==='y' && /West → Stone 교체 \(남은 교체 5\)/.test(e.nx) && !/Stone|→/.test(e.text) && feed.ev.nx===e.nx);
+      const bare=game({chat:false}); delete bare.m.qsSubs; const eb=bare.tick('46:00');
+      checks.B1none=!!(eb && eb.cat==='sub' && /West → Stone 교체$/.test(eb.nx));   // not given by FM: no number
+      g=game({chat:false}); g.tick('46:00');
       g.p.off=49; g.p.gone=true;
       const ack=g.tick('49:00'), again=g.tick('49:01'), early=g.tick('58:59');
       g.m.hStats.TotalShots=6;g.m.hStats.ExpectedGoals=.84;
