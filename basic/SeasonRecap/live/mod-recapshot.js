@@ -39,6 +39,7 @@
       const H = T.tools(() => { f.again = true; });
       H.state = Object.create(H.state);   // what a page notes for itself stays in the hidden page
       H.load = (name, done, bad) => { f.busy++; script(f, name).then(() => done && done(), () => bad && bad()).finally(() => setTimeout(() => f.busy--, 30)); };
+      if (/^season(wiki|series|night|wave)$/.test(f.look.mod)) await script(f, 'seasonplus');   // these four share one file
       await script(f, f.look.mod); f.kit = f.w.YG.mods[f.look.mod](H);
     }
 
@@ -131,6 +132,7 @@
       if(key==='club')list.push('fcwords','clubgoal');
       if(key==='club')list.push('fcawards','clip642');
       if(key==='players')list.push('goal3d');
+      if(key==='market')list.push('yearmoves');
       return list;
     }
     async function draw(S, key, title, look, shape) {
@@ -158,7 +160,7 @@
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
         v.querySelectorAll('img[loading]').forEach(i => i.removeAttribute('loading'));   // the page is off screen, a lazy picture would never come
         // '누르면 …' says nothing on a picture
-        const tw = f.d.createTreeWalker(v, 4), hint = []; while (tw.nextNode()) if (/누르면|눌러|카드 열기|제목으로 정렬/.test(tw.currentNode.data) && tw.currentNode.data.length < 80) hint.push(tw.currentNode);
+        const tw = f.d.createTreeWalker(v, 4), hint = []; while (tw.nextNode()) if (/누르면|눌러|카드 열기|제목으로 정렬/.test(tw.currentNode.data) && tw.currentNode.data.length < 80 && !tw.currentNode.parentElement?.closest('.wk-me,.wk-ps.me')) hint.push(tw.currentNode);
         hint.forEach(n => { n.data = n.data.split(/(?<=[.。])\s+|\s*·\s*/).filter(t => !/누르면|눌러|카드 열기|제목으로 정렬/.test(t)).join(' '); const q = n.parentElement; if (!q.textContent.trim() && !q.querySelector('img,svg')) q.style.display = 'none'; });
         f.busy++; T.images(v, () => f.busy--);
       };

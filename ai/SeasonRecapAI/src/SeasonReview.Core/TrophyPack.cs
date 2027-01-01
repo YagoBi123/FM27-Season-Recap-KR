@@ -424,8 +424,7 @@ namespace SeasonReview
                     cancellation.ThrowIfCancellationRequested();
                     if (!IsImageExtension(Path.GetExtension(file))) continue;
                     var stem = Path.GetFileNameWithoutExtension(file);
-                    if (stem.StartsWith("r-", StringComparison.OrdinalIgnoreCase)) stem = stem.Substring(2);
-                    if (DatabaseId(stem) is uint id && wanted.Contains(id)) found.Add((id, file));
+                    if (PersonPictureId(stem) is uint id && wanted.Contains(id)) found.Add((id, file));
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
@@ -445,7 +444,7 @@ namespace SeasonReview
                 var folder = queue.Dequeue();
                 yield return (folder.Path, folder.TrophyFolder);
                 if (folder.Depth >= (skins ? 5 : 10)) continue;
-                var children = Children(folder.Path).OrderByDescending(c => IsArtworkPackName(Path.GetFileName(c)));
+                var children = Children(folder.Path, root).OrderByDescending(c => IsArtworkPackName(Path.GetFileName(c)));
                 // FM26 and later let the folder that sorts last win when two packs have the same picture,
                 // so by default those are looked at first (ReverseOrder = false keeps the old A→Z order).
                 children = ReverseOrder
@@ -457,20 +456,32 @@ namespace SeasonReview
             }
         }
 
-        private static IEnumerable<string> Children(string folder)
+        // pack-link-v1: a pack kept on another drive and linked into the graphics folder (mklink /J) is read as FM reads it. A link to a place inside
+        // the folder being walked is left out: it is walked anyway, and it could lead round in a circle.
+        private static IEnumerable<string> Children(string folder, string root = null)
         {
             try
             {
-                return Directory.GetDirectories(folder, "*", new EnumerationOptions
-                {
-                    IgnoreInaccessible = true,
-                    AttributesToSkip = FileAttributes.ReparsePoint,
-                });
+                return new DirectoryInfo(folder).EnumerateDirectories("*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 })
+                    .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0 || Leads(d, root)).Select(d => d.FullName).ToArray();
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
             {
                 return Array.Empty<string>();
             }
+        }
+
+        private static bool Leads(DirectoryInfo link, string root)
+        {
+            try
+            {
+                if (link.ResolveLinkTarget(true) is not { } to) return true;   // no link (a OneDrive folder)
+                if (!Directory.Exists(to.FullName)) return false;
+                static string End(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + Path.DirectorySeparatorChar;
+                string target = End(to.FullName), here = End(root ?? link.Parent?.FullName ?? link.FullName);
+                return !target.StartsWith(here, StringComparison.OrdinalIgnoreCase) && !here.StartsWith(target, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
         }
 
         private static bool IsTrophyName(string name) =>
@@ -543,9 +554,18 @@ namespace SeasonReview
             if (!target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
                 !target.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ||
                 target.Length <= prefix.Length + suffix.Length) return null;
-            var person = target.AsSpan(prefix.Length, target.Length - prefix.Length - suffix.Length);
-            if (person.StartsWith("r-", StringComparison.OrdinalIgnoreCase)) person = person.Slice(2);
-            return uint.TryParse(person, NumberStyles.None, CultureInfo.InvariantCulture, out uint id) && id > 0 ? id : null;
+            return PersonPictureId(target.AsSpan(prefix.Length, target.Length - prefix.Length - suffix.Length));
+        }
+
+        /// <summary>
+        /// face-mix-v1 (01-02, from another tool's bug list: a real player showed a newgen's face): "r-" marks a made-up player. A pack made for
+        /// an older FM has r- numbers that real players carry in FM27, so r- only counts where FM27 has its newgens.
+        /// </summary>
+        private static uint? PersonPictureId(ReadOnlySpan<char> name)
+        {
+            bool made = name.StartsWith("r-", StringComparison.OrdinalIgnoreCase);
+            if (made) name = name.Slice(2);
+            return uint.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out uint id) && id > 0 && !(made && FmFaces.IsReal(id)) ? id : null;
         }
 
         public static uint? DatabaseId(string value) =>

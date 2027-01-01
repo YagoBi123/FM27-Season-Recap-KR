@@ -155,7 +155,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
     var se = m.netRaw != null ? T(d, +m.netRaw) : null;
     var cr = net == null ? {v:'합계 미확인',sub:'환산할 수 없는 금액이 있어요'} : T(d, net);
     if (hid && net != null) cr.sub += ' · 금액 모르는 ' + hid + '건 빼고';
-    return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se ? ' · 커리어 ' + esc(cr.v) + (hid && net != null ? ' (금액 모르는 ' + hid + '건 빼고)' : '') : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
+    return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' + (m.seasonAll ? ', 내가 온 뒤' : '') : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se && m.seasonAll && m.seasonAll.netRaw != null ? ' · 시즌 전체 ' + esc(T(d, +m.seasonAll.netRaw).v) : '') + (se ? ' · 커리어 ' + esc(cr.v) + (hid && net != null ? ' (금액 모르는 ' + hid + '건 빼고)' : '') : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
   }
   // dbuy-v1 ④ (jacob 12-11 데이터 영입 "사고팔기 성적"): under the strip, one row about money: the best buy for what he cost, the dearest
   //   miss, and what the sales made over what we had paid (a sale whose buy we know: an earlier 영입 row or FM's past deal; free = 0)
@@ -208,7 +208,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   // 선수 주가: what the men on the list cost, what they are worth now, and one bar a man (paid → now). A price that can't be read gets no bar.
   // stk-real-v1 (PC 12-24 Bird: '재판매 가치 172.5억' above, '지금 가치 75.35억' below): the C# board's 'now' is the fee times a grade, not a price. The value FM
   // shows for the man (the same middle the verdict uses) takes its place; the old figure stays only where FM shows none.
-  function stkReal(d, R, x, n) { var r = (R || []).filter(function (q) { return q.t === 'in' && q.n === n && q.amt > 0 && !q.loan; })[0], v = r ? val(r.now, d) : null; return v > 0 ? { name: x.name, grade: x.grade, buy: M(d, r.amt), now: M(d, v), change: (v / r.amt - 1) * 100 } : x; }
+  function stkReal(d, R, x, n) { var r = (R || []).filter(function (q) { return q.t === 'in' && q.n === n && q.amt > 0 && !q.loan; })[0], v = r ? worth(d, r) : null; return v > 0 ? { name: x.name, grade: x.grade, buy: M(d, r.amt), now: M(d, v), change: (v / r.amt - 1) * 100 } : x; }
   function stocks(d, R) {
     var L = ((d.extras || {}).stocks || []).filter(function (x) { return x && x.name; }).map(function (x) { var n = (H.cleanName || String)(x.name); x = stkReal(d, R, x, n); var p = (d.squad || []).filter(function (q) { return q.name === n; }), a = Y.parseMoney(x.buy), b = Y.parseMoney(x.now);
       return { n: n, id: p.length === 1 ? p[0].id : null, x: x, a: a, b: b, ok: a > 0 && b > 0 }; }).sort(function (p, q) { return (+q.x.change || 0) - (+p.x.change || 0); }); if (!L.length) return '';
@@ -255,6 +255,8 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   function cells(a) { return '<div class="lgx-cells">' + a.map(function (c) { return '<div class="lgx-c"><small>' + esc(c[0]) + '</small><b' + (c[2] ? ' style="color:' + c[2] + '"' : '') + '>' + c[1] + '</b></div>'; }).join('') + '</div>'; }
   function chk(t, ok, v) { return '<div class="lgx-chk"><span>' + t + '</span><em class="' + (ok == null ? 'w' : ok ? 'y' : 'n') + '">' + (ok == null ? '… ' : ok ? '✓ ' : '✗ ') + esc(v) + '</em></div>'; }
   function bar(t, v, blue) { v = Math.max(0, Math.min(100, Math.round(v))); return '<div class="lgx-bar"><span>' + esc(t) + '</span><i><u class="' + (blue ? 'b' : '') + '" style="width:' + v + '%"></u></i><b>' + v + '</b></div>'; }
+  // own-value-v1 (PC 01-02): FM's deal list leaves out the value of a man who is still ours; his own line in our squad has it.
+  function worth(d, r) { var v = val(r.now, d); if (v != null || r.t !== 'in' || r.here === false) return v; var p = (d.squad || []).filter(function (q) { return r.id != null && q.id != null ? String(q.id) === String(r.id) : cn(q.name) === r.n; })[0]; return p ? val({ v1: p.valueMin, v2: p.valueMax }, d) : null; }
   function val(n, d) { var f = function (t) { return H.gnMoney(t) == null ? null : FEE(d, t) || null; }, a = f(n && n.v1), b = f(n && n.v2); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
   // 📸 포스터 (mod-poster.js, loaded only when pressed)
   function shot(r) { return r.t === 'in' || r.t === 'out' || r.t === 'loan' ? '<button type="button" class="lgx-shot" data-lgxshot="' + esc(r.k) + '" title="SNS용 포스터 이미지">📸</button>' : ''; }
@@ -274,7 +276,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
       + cells([['출전', f.a + '경기' + (share != null ? ' / ' + f.m : '')], ['골 · 도움', f.g + ' · ' + f.x], ['평점', f.r ? num(f.r, 2) + (f.rk ? ' <small>팀 ' + f.rk + '위</small>' : '') : '–']]));
   }
   function detailIn(d, r, R) {
-    var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n, d), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
+    var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = worth(d, r), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
     var big = r.amt >= 1e7 || s && s.bud >= 30, h = '';
     h += '<div class="lgx-hd">' + face(r.id, r.n) + '<h4 data-pid="' + esc(r.n) + '">' + esc(r.n) + '</h4><span class="lgx-tg good">' + (r.loan ? '임대 영입' : '영입') + '</span><small>' + esc([fmtPos642(r.pos), (r.from ? r.from + ' → ' : '') + (d.club || ''), H.ymd(r.date || ''), r.fee].filter(Boolean).join(' · ')) + '</small><span class="lgx-g big ' + r.gr + '"' + (wait ? ' title="아직 평가 전이에요 · 경기를 더 뛰면 등급이 나와요">평가 대기' : '>' + r.gr) + '</span>' + shot(r) + '</div>';
     var left = '<div class="lgx-lab"><b>그때</b>영입한 날 자동 저장</div>';

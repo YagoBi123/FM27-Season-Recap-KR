@@ -180,7 +180,7 @@
   // "Old.Book" ends in ".Book" on the same start date. These records have
   // known layouts, so match from the prefix instead of searching the whole key.
   function recordOwner(k,id) {
-    var p = /^yagobi\.(oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4)\./.exec(k);
+    var p = /^yagobi\.(oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4|winsquad)\./.exec(k);
     if (p) return k === p[0]+id;
     p = /^yagobi\.(clubgoal|donmission|fcwords|fcyearlife|goalart)\./.exec(k);
     if (p) return k.startsWith(p[0]+id+'.');
@@ -317,7 +317,7 @@
     opt.legacy7 = opt.allSaves && copy['yagobi.install7'] !== 'new' && Y.fresh7?.();
     delete copy['yagobi.install7'];
     if (!opt.allSaves) Object.keys(copy).forEach(k => {
-      var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
+      var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg|winsquad)\./.exec(k);
       if (prefix && k !== prefix[0] + career || opt.replace && recordOwner(k,career) === false) delete copy[k];
     });
     toonFilter(copy,career);
@@ -528,8 +528,8 @@
     order.sort(function (a, b) { return (b === cur) - (a === cur); });
     var seen = jget(SEA, {}), size = {}; ST.sjKeys().forEach(function (k) { order.forEach(function (c) { var g = groups[c][0]; if (mine(k, { c: g.club !== c ? c : '', club: g.club })) size[c] = (size[c] || 0) + k.length + (get(k) || '').length; }); });
     var h = '<div class="bka-head"><b>⏱ 세이브별 자동 백업</b><span>새 시즌이 시작될 때와 야고비 업데이트 전에 저절로 저장돼요' + (hostOk() ? ' · FM 세이브 폴더 옆 <code>야고비 백업</code>에도 파일로 남아요' : '') + '.</span>'
-      + '<div class="bka-acts"><button type="button" class="diag-go" data-bk="now"' + (cur ? '' : ' disabled') + '>💾 지금 백업</button>' + (hostOk() ? '<button type="button" class="diag-go ghost" data-bk="folder">📂 백업 폴더</button>' : '') + (d && d.career ? '<button type="button" class="diag-go ghost" data-bk="pick" title="저장 파일 이름이 달라서 따로 쌓인 기록 가운데 이어 쓸 것을 골라요. 지워지는 것은 없어요.">🔀 예전 기록 이어 쓰기</button>' : '') + '</div></div>';
-    if (!order.length) h += '<p class="bka-empty">' + (B.fail ? '이 PC에서는 자동 백업을 쓸 수 없어요 (브라우저 저장소가 막혀 있어요). 아래 백업 파일 저장을 써 주세요.' : '아직 자동 백업이 없어요. 세이브를 불러오면 첫 백업이 만들어져요.') + '</p>';
+      + '<div class="bka-acts"><button type="button" class="diag-go" data-bk="now"' + (cur ? '' : ' disabled') + '>💾 이 PC에 지금 백업</button>' + (hostOk() ? '<button type="button" class="diag-go ghost" data-bk="folder">📂 백업 폴더</button>' : '') + (d && d.career ? '<button type="button" class="diag-go ghost" data-bk="pick" title="저장 파일 이름이 달라서 따로 쌓인 기록 가운데 이어 쓸 것을 골라요. 지워지는 것은 없어요.">🔀 예전 기록 이어 쓰기</button>' : '') + '</div></div>';
+    if (!order.length) h += '<p class="bka-empty">' + (B.fail ? '이 PC에서는 자동 백업을 쓸 수 없어요 (브라우저 저장소가 막혀 있어요). 아래 옮길 백업 파일 저장을 써 주세요.' : '아직 자동 백업이 없어요. 세이브를 불러오면 첫 백업이 만들어져요.') + '</p>';
     order.forEach(function (c) {
       var g = groups[c], isCur = c === cur, nm = g[0].club || canon(c).split('|')[0], kb = Math.round((size[c] || 0) * 2 / 1024);
       h += '<details class="bka-save' + (isCur ? ' cur' : '') + '"' + (isCur || order.length === 1 ? ' open' : '') + '><summary><b>' + esc(nm) + '</b>' + (isCur ? '<i class="bka-now">지금 세이브</i>' : '') + '<em>' + esc(seen[c] || g[0].season || '') + ' · 백업 ' + g.length + '개' + (kb ? ' · 저장 공간 ' + kbText(kb) : '') + '</em></summary>'

@@ -173,7 +173,7 @@ namespace SeasonReview.Tests
                 File.WriteAllText(Path.Combine(faces, "config.xml"), """
                     <record>
                       <record from="starter" to="graphics/pictures/person/101/portrait"/>
-                      <record from="arrival" to="graphics/pictures/person/r-2001234567/portrait"/>
+                      <record from="arrival" to="graphics/pictures/person/r-2002234567/portrait"/>
                       <record from="mvp" to="graphics/pictures/person/202/portrait"/>
                     </record>
                     """);
@@ -182,7 +182,7 @@ namespace SeasonReview.Tests
                 season.Players.Add(new PlayerSeason { Name = "Starter", PersonId = 101, Starts = 12, Appearances = 12, Minutes = 1080 });
                 season.PlayerOfTheSeason = new PlayerSeason
                     { Name = "Cup Player", PersonId = 202, Appearances = 10, AverageRating = 7.8, Goals = 4, Assists = 3 };
-                season.Arrivals.Add(new TransferDeal { Player = "Arrival", PersonId = 2001234567, OtherClub = "Rival", OtherClubId = 501 });
+                season.Arrivals.Add(new TransferDeal { Player = "Arrival", PersonId = 2002234567, OtherClub = "Rival", OtherClubId = 501 });
                 season.Artwork = ReportArtwork.Load(season, folder, _ => { }, new ArtworkFolders(new[] { folder }, null, null));
                 var strings = TestData.English();
                 var report = ReportBuilder.Build(season, strings, TestData.Money, "test");

@@ -160,11 +160,11 @@
     }
     const extra=list.filter(c=>!points[c.id]);
     const opt=(id,s)=>`<option value="${E(id)}">${E(s)}</option>`;
-    const opts=list.map(c=>opt(c.id,c.name+' · '+c.people.length+'명')).join('')+
+    const opts=list.map(c=>opt(c.id,c.name+(c.people.length?' · 후보 '+c.people.length+'명':''))).join('')+
       labels.map((s,i)=>z.countries.has(i)?'':opt(i,s)).join('');
     const sel=q('select');
     if(options.get(sel)!==opts){sel.innerHTML=opts;options.set(sel,opts);}
-    q('.wm-other').innerHTML=extra.length?'그 밖의 나라 '+extra.map(c=>`<button type="button" data-wm="${E(c.id)}">${E(c.name)} · ${c.people.length}명</button>`).join(' '):'';
+    q('.wm-other').innerHTML=extra.length?'그 밖의 나라 '+extra.map(c=>`<button type="button" data-wm="${E(c.id)}">${E(c.name)}${c.people.length?' · 후보 '+c.people.length+'명':''}</button>`).join(' '):'';
     focus(el);
   }
   // [x, y, w, h] around every country that has a league in this scan

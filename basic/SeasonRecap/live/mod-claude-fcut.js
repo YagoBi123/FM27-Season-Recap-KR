@@ -93,7 +93,7 @@
     var a = m[1], c = m[2], x = c.indexOf('C') >= 0 ? 'C' : c.charAt(0);
     return a === 'GK' ? 'GK' : a === 'SW' ? 'CB' : a === 'D' ? (x === 'L' ? 'LB' : x === 'R' ? 'RB' : 'CB') : a === 'WB' ? (x === 'L' ? 'LWB' : 'RWB') : a === 'DM' ? 'CDM' : a === 'M' ? (x === 'L' ? 'LM' : x === 'R' ? 'RM' : 'CM') : a === 'AM' ? (x === 'L' ? 'LW' : x === 'R' ? 'RW' : 'CAM') : 'ST';
   }
-  function regular(d) { var A = (d.squad || []).filter(function (p) { return p && p.name; }), mx = A.reduce(function (m, p) { return Math.max(m, +p.minutes || 0); }, 1); return A.filter(function (p) { return +p.rating > 0 && +p.apps > 0 && (+p.minutes || 0) >= mx * .4; }).sort(function (a, b) { return b.rating - a.rating || (b.minutes || 0) - (a.minutes || 0); }); }
+  function regular(d) { var A = (d.squad || []).filter(function (p) { return p && p.name; }), mx = A.reduce(function (m, p) { return Math.max(m, +p.minutes || 0); }, 1); return A.filter(function (p) { return +p.rating > 0 && +p.apps > 0 && (+p.minutes || 0) >= mx * .4; }).sort(function (a, b) { return Y.byRate ? Y.byRate(a, b) : b.rating - a.rating; }); }
   var bestOf = null;
   var AT = [['속도', 'Pace'], ['결정', 'Finishing'], ['패스', 'Passing'], ['드리블', 'Dribbling'], ['수비', 'Tackling'], ['몸', 'Strength']], GKA = [['선방', 'Reflexes'], ['잡기', 'Handling'], ['공중', 'AerialReach'], ['킥', 'Kicking'], ['1대1', 'OneOnOnes'], ['위치', 'Positioning']];
   // 카드 한 장. big 이면 FM에 보이는 능력치 여섯 개(1~20)까지. CA · PA 는 쓰지 않아요.
@@ -130,8 +130,8 @@
     }
     var opp = Y.cleanName(nx.opp), oR = T.filter(function (r) { return Y.cleanName(r.team) === opp; })[0], D = day(nx.date), dd = K.today && nx.date ? K.between(K.today, nx.date) : null, W = winLine(d, me, T, nx), away = nx.home === false;
     var mt = (nx.meetings || []).filter(function (x) { return x && x.res; }).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
-    var sub = [oR && oR.played !== 0 ? oR.pos + '위' : esc(nx.comp || ''), mt ? '지난 맞대결 ' + mt.gf + '-' + mt.ga : ''].filter(Boolean).join(', '), t = dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? 'D-' + dd : '다음';
-    return '<article class="fcx fcx-hero" data-tile="1">' + S0 + pic + '<div class="tx"><span class="tag">다음 경기</span><h1' + (/^D/.test(t) ? '' : ' class="ko"') + '>' + t + '</h1><p class="dt">' + (D ? D.m + '월 ' + D.d + '일 ' + D.w + '요일' + (nx.home == null ? '' : away ? ', 원정' : ', 홈') : esc(nx.comp || '')) + '</p><div class="vs">' + C(away ? opp : d.club) + '<b>VS</b>' + C(away ? d.club : opp) + '<p><strong title="' + esc(opp) + '">' + esc(opp) + '</strong><small>' + sub + '</small></p></div>'
+    var sub = [oR && oR.played !== 0 ? oR.pos + '위' : esc(nx.comp || ''), mt ? '지난 맞대결 ' + mt.gf + '-' + mt.ga : ''].filter(Boolean).join(', '), Z = K.rest(nx).days, t = dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? 'D-' + dd : '다음';
+    return '<article class="fcx fcx-hero" data-tile="1">' + S0 + pic + '<div class="tx"><span class="tag">다음 경기</span><h1' + (/^D/.test(t) ? '' : ' class="ko"') + '>' + t + '</h1><p class="dt">' + (D ? D.m + '월 ' + D.d + '일 ' + D.w + '요일' + (nx.home == null ? '' : away ? ', 원정' : ', 홈') + (Z ? ', ' + Z : '') : esc(nx.comp || '')) + '</p><div class="vs">' + C(away ? opp : d.club) + '<b>VS</b>' + C(away ? d.club : opp) + '<p><strong title="' + esc(opp) + '">' + esc(opp) + '</strong><small>' + sub + '</small></p></div>'
       + '<div class="ac"><button type="button" class="go" data-hhone="1">경기 전 한 장</button><button type="button" data-v6tab="game">상대 분석</button>' + (W ? '<p>' + W[0] + (W[1] ? ' <b>' + W[1] + '</b>' : '') + '</p>' : '') + '</div></div></article>';
   }
   function squadTile(d, K, R) {

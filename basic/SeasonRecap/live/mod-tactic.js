@@ -1396,6 +1396,8 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var ip = prep(S0.ip), oop = prep(S0.oop); if (!ip.length && !oop.length) return null;
     var cnt = {}; ip.forEach(function (x) { if (x.dg) cnt[x.dg] = (cnt[x.dg] || 0) + 1; }); ip.forEach(function (x) { x.one = !!x.k && cnt[x.dg] === 1; });
     var now = dg(nowShape(d)); ip.forEach(function (x) { x.now = !!now && x.one && x.dg === now; });
+    // now-fold-v1 (PC 01-02: FM's tactics screen wrote the shape another way, its list has '4-3-3 DM 넓게'): one row of the same family is the one
+    if (now && !ip.some(function (x) { return x.now; })) { var fam = ip.filter(function (x) { return x.one && formOfStr(x.dg) === formOfStr(now); }); if (fam.length === 1) fam[0].now = true; }
     return { ip: ip, oop: oop, now: ip.filter(function (x) { return x.now; })[0] || null };
   }
   function shapeCmp(F) {
@@ -2217,7 +2219,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var st3 = '<div class="card te-step"><h3><i>3</i>FM에 넣기<button type="button" class="ghost tl-hcfg t3-cfg" data-tlcfg="1" title="전술 연구실 설정 · 보이는 것과 비서 도움을 켜고 꺼요">⚙️</button></h3>'
       + '<div class="te-row"><button type="button" class="ghost sm" data-tlfmf="1" title="FM이 만든 가장 가까운 전술 파일을 FM 전술 폴더에 저장해요">FM 전술 폴더에 저장</button><small>적용은 FM에서 불러오기</small></div>'
       + '<ol class="te-ol"><li>위 버튼을 누르면 FM 전술 폴더에 <b>야고비</b> 파일이 생겨요</li><li>FM <b>전술</b> 화면 → <b>전술 ▸ 전술 불러오기</b>에서 고르기</li><li>파일에 안 들어가는 것(개인 지침 · 세트피스 등)은 <b>옮기는 법</b>을 보고 직접 바꾸기</li></ol>'
-      + '<div class="te-row"><button type="button" class="ghost sm" data-tlguide="1">📋 옮기는 법</button><button type="button" class="ghost sm" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ 다 넣었어요') + '</button><button type="button" class="ghost sm" data-tlsave="1">💾 저장</button>' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '' + (s.prev ? '<button type="button" class="ghost sm" data-tlundo="1">↩ 되돌리기</button>' : '') + '</div>'
+      + '<div class="te-row"><button type="button" class="ghost sm" data-tlguide="1">📋 옮기는 법</button><button type="button" class="ghost sm" data-tluse="1">' + (s.use && s.use.name === t.name ? '✅ FM에서 쓰는 중' : '✅ FM에서 불러왔어요') + '</button><button type="button" class="ghost sm" data-tlsave="1">💾 야고비에 보관</button>' + (window.YG.fmGo ? window.YG.fmGo('screen', 'tactics', 'FM 전술 열기') : '') + '' + (s.prev ? '<button type="button" class="ghost sm" data-tlundo="1">↩ 되돌리기</button>' : '') + '</div>'
       + '<p class="te-fine">✅ = FM에 옮겼다고 표시해요 (그때부터 써 본 결과를 모아요) · 💾 = 야고비 ‘내 전술’에 보관 · ↩ = 바로 전 계획으로</p></div>';
     S.ezp = { head: head, st1: st1, st2: st2, st3: st3 };   // my-tac-v1: the pages take these apart
     return head + '<div class="te-steps">' + st1 + st2 + st3 + '</div>';

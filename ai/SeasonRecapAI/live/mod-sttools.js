@@ -11,10 +11,10 @@
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="기록 백업"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>💾 기록 백업 · 다른 PC로 옮기기</h2><p class="diag-lead">카드, 지난 경기 기록, 유스 메모, 업적, 다이어리, 설정(비서 · 메뉴 · 창)은 이 PC의 야고비 안에만 저장돼요. 파일 하나로 내려받아 새 PC에서 열면 그대로 이어져요.</p>'
-      + '<p class="diag-note">🚚 <b>다른 PC로 옮기는 순서</b>: ① 여기서 백업 파일 저장 → ② 새 PC에 야고비 설치 → ③ FM 세이브 파일을 새 PC로 복사 → ④ 새 PC 야고비에서 이 창을 열어 백업 파일 열기. AI 연결(키)은 파일에 넣지 않으니 새 PC에서 한 번 다시 연결해 주세요.</p>'
+      + '<p class="diag-note">🚚 <b>다른 PC로 옮기는 순서</b>: ① 여기서 옮길 백업 파일 저장 → ② 새 PC에 야고비 설치 → ③ FM 세이브 파일을 새 PC로 복사 → ④ 새 PC 야고비에서 이 창을 열어 백업 파일 열기. AI 연결(키)은 파일에 넣지 않으니 새 PC에서 한 번 다시 연결해 주세요.</p>'
       + (function () { var I = pkIdx(), ids = Object.keys(I), kb = 0; ids.forEach(function (k) { kb += I[k].kb || 0; }); return ids.length ? '<p class="diag-note">📦 <b>세이브 창고</b>: 지금 안 하는 세이브 ' + ids.length + '개 (' + (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB') + ')는 큰 창고에 보관돼 있어요. FM에서 그 세이브를 불러오면 저절로 돌아오고, 백업 파일에도 같이 들어가요.</p>' : ''; })()   // park-v1
       + '<div class="bk-auto" id="bkAuto"></div>'   // bk-auto-v1
-      + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>기본 저장소와 기록 창고(IndexedDB)에 있는 모든 세이브의 야고비 기록을 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
+      + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>기본 저장소와 기록 창고(IndexedDB)에 있는 모든 세이브의 야고비 기록을 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 옮길 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
       + '<li><b>백업에서 되살리기</b><span>저장해 둔 .json (또는 야고비 백업 폴더의 .json.gz) 파일을 고르면 기록을 합쳐서 되살려요. 같은 기록은 파일 쪽으로 바뀌어요. 공간이 모자라면 아무것도 바꾸지 않아요.</span><label class="diag-go ghost bk-file">📂 백업 파일 열기<input type="file" id="bkLoad" accept=".json,.gz,application/json" hidden></label><em class="diag-out" id="bkIn"></em></li></ol>'
       + '<p class="diag-note">🔒 파일에는 Yagobi 기록만 들어가요(세이브 파일·계정 정보 없음).</p></div></div>').firstChild;
     document.body.appendChild(ov);
@@ -53,8 +53,8 @@
   var UNINSTALL_STEPS = '<ol class="diag-steps">'
     + '<li><b>FM27을 먼저 꺼 주세요</b><span>게임이 켜져 있으면 모드 파일을 지울 수 없어요.</span></li>'
     + '<li><b>Windows 설정 → 앱 → 설치된 앱</b><span><b>Yagobi · 야고비 (FM27)</b> 옆 ⋯ → <b>제거</b>. 시작 메뉴의 <b>야고비 설치·관리</b> → <b>제거</b>로도 돼요.</span></li>'
-    + '<li><b>목록에 없으면 (zip으로 설치한 경우)</b><span>FM27 폴더의 <code>BepInEx\\plugins\\SeasonRecapKR</code> · <code>SeasonRecapAI</code> 폴더와 <code>%LOCALAPPDATA%\\Programs\\Yagobi</code> 폴더를 지우면 끝이에요.</span></li>'
-    + '<li><b>기록까지 모두 지우려면</b><span>위에 더해 <code>%LOCALAPPDATA%\\Yagobi</code> · <code>SeasonRecapKR</code> 폴더, 문서의 <code>Sports Interactive\\Football Manager 27\\SeasonReviews-KO</code> 폴더, FM27 폴더의 <code>BepInEx\\SeasonRecap-logs</code> 폴더와 <code>BepInEx\\config\\fm27.seasonrecap.ko*.cfg</code> 파일을 지우세요.</span></li>'
+    + '<li><b>위 목록에 없을 때만 (zip으로 설치한 경우)</b><span>FM27 폴더의 <code>BepInEx\\plugins\\SeasonRecapKR</code> · <code>SeasonRecapAI</code> 폴더와 <code>%LOCALAPPDATA%\\Programs\\Yagobi</code> 폴더를 지우면 끝이에요.</span></li>'
+    + '</ol><p class="diag-note"><b>여기까지면 삭제가 끝나요.</b> 야고비 기록은 남아서, 다시 설치하면 그대로 이어져요.</p><ol class="diag-steps more"><li><b>선택 · 기록까지 모두 지우고 싶을 때만</b><span>되돌릴 수 없으니 백업 파일을 먼저 만들어 두세요. 위에 더해 <code>%LOCALAPPDATA%\\Yagobi</code> · <code>SeasonRecapKR</code> 폴더, 문서의 <code>Sports Interactive\\Football Manager 27\\SeasonReviews-KO</code> 폴더, FM27 폴더의 <code>BepInEx\\SeasonRecap-logs</code> 폴더와 <code>BepInEx\\config\\fm27.seasonrecap.ko*.cfg</code> 파일을 지우세요.</span></li>'
     + '</ol><p class="diag-note">💾 FM27 게임 · 세이브 · 다른 모드 · 로고 팩은 그대로 남아요. BepInEx는 다른 모드가 안 쓰면 같이 지워요.</p>';
   function openUninstall() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();

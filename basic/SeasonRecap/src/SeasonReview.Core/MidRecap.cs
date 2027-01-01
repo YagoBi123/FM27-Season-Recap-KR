@@ -250,6 +250,161 @@ namespace SeasonReview
 
         // ── Where the team stands in the league ────────────────────────────
 
+        internal static bool FullRun(string division, int teams, int played, MatchResult[] left, bool complete)
+        {
+            if (!complete || teams < 2 || left.Length < 1 || played < 1) return false;
+            // The fixture reader counts only fixtures already released. A complete first stage can still
+            // be followed by an unpublished championship / relegation group.
+            string league = (division ?? "").ToLowerInvariant().Replace(" ", "");
+            if (league.Contains("k리그1") || league.Contains("kleague1") || league.Contains("scottishpremiership") ||
+                league.Contains("스코틀랜드프리미어십") || league.Contains("austrianbundesliga") ||
+                league.Contains("스위스슈퍼리그") || league.Contains("swisssuperleague") || league.Contains("superligaen") ||
+                league.Contains("belgianproleague") || league.Contains("그리스슈퍼리그")) return false;
+            return (played + left.Length) % (teams - 1) == 0 &&
+                !left.Any(m => Regex.IsMatch(m.Stage ?? "", "스플릿|파이널 [AB]|상위|하위|split|championship group|relegation group",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        }
+
+        // Zero = open, 1 = win, 2 = draw, 3 = loss. Use the most recent prior meeting.
+        internal static int[] Choices(int preset, MatchResult[] games, MatchResult[] played, int position, int[] ranks)
+        {
+            var picks = new int[games.Length];
+            for (int i = 0; i < games.Length; i++)
+            {
+                if (preset == 0)
+                {
+                    var last = played.LastOrDefault(m => string.Equals(m.Opponent, games[i].Opponent, StringComparison.OrdinalIgnoreCase));
+                    picks[i] = last?.Outcome switch { 'W' => 1, 'D' => 2, 'L' => 3, _ => 0 };
+                }
+                else if (preset == 1 && games[i].Home || preset == 2 && position > 0 && ranks[i] > position) picks[i] = 1;
+            }
+            return picks;
+        }
+
+        internal sealed record Projection(int Points, int Picked, int? Rank, int? Line, int[] Totals);
+
+        internal static Projection Project(int points, int played, int[] picks, int[] ranks,
+            RecapRcx.FlowStanding[] table, bool full, int target)
+        {
+            int picked = 0, earned = 0;
+            int Round(double x) => (int)Math.Round(x, MidpointRounding.AwayFromZero);
+            var locked = new int[table.Length];
+            var gained = new int[table.Length];
+            for (int i = 0; i < picks.Length; i++)
+            {
+                int other = ranks[i] - 1;
+                if (other < 0 || other >= table.Length || table[other].IsOurs) full = false;
+                if (picks[i] == 0) continue;
+                picked++;
+                earned += picks[i] == 1 ? 3 : picks[i] == 2 ? 1 : 0;
+                if (!full) continue;
+                locked[other]++;
+                gained[other] += picks[i] == 3 ? 3 : picks[i] == 2 ? 1 : 0;
+            }
+            int total = points + earned + Round((double)points * (picks.Length - picked) / Math.Max(1, played));
+            var partial = new Projection(total, picked, null, null, Array.Empty<int>());
+            if (!full || played < 1 || table.Count(t => t.IsOurs) != 1 || table.Any(t => t.Record?.Played is not > 0 || !t.Points.HasValue)) return partial;
+            int me = Array.FindIndex(table, t => t.IsOurs);
+            if (table[me].Record.Played != played || table[me].Points != points) return partial;
+            var totals = new int[table.Length];
+            int Difference(int i) => table[i].Record.GoalsFor - table[i].Record.GoalsAgainst;
+            int rank = 1;
+            for (int i = 0; i < table.Length; i++)
+            {
+                if (i == me) { totals[i] = total; continue; }
+                int count = table[i].Record.Played, now = table[i].Points.Value;
+                int open = played + picks.Length - count - locked[i];
+                if (open < 0) return partial;
+                totals[i] = now + gained[i] + Round((double)now * open / count);
+                if (totals[i] > total || totals[i] == total && Difference(i) > Difference(me)) rank++;
+            }
+            int? line = target > 0 && target < totals.Length ?
+                totals.Where((_, i) => i != me).OrderByDescending(p => p).ElementAt(target - 1) : null;
+            return new Projection(total, picked, rank, line, totals);
+        }
+
+
+        internal sealed record Boundary(int Rank, string Title, int Gap);
+
+        // The Nth *other* club sets the cutoff even when we occupy that place.
+        internal static Boundary Nearest(string division, RecapRcx.FlowStanding[] table,
+            (int Promotion, int Playoff, int Relegation) bands)
+        {
+            if (table.Length < 2 || table.Any(t => !t.Points.HasValue) || table.Count(t => t.IsOurs) != 1) return null;
+            var us = table.First(t => t.IsOurs);
+            var others = table.Where(t => !t.IsOurs).Select(t => t.Points.Value).OrderByDescending(x => x).ToArray();
+            var lines = new List<Boundary>();
+            void Add(int n, string title)
+            {
+                if (n > 0 && n <= others.Length) lines.Add(new Boundary(n, title, us.Points.Value - others[n - 1]));
+            }
+            Add(bands.Promotion, bands.Promotion + "위 싸움");
+            Add(bands.Playoff, bands.Playoff + "위 싸움");
+            Add(bands.Relegation - 1, "잔류 싸움");
+            for (int i = 1; i < table.Length; i++)
+            {
+                string zone = LeagueRules.Zone(division, table.Length, i);
+                if (zone == "champion") Add(i, "우승 싸움");
+                if ((zone is "europe" or "europe2" or "europe3") && LeagueRules.Zone(division, table.Length, i + 1) != zone)
+                    Add(i, i + "위 싸움");
+            }
+            return lines.OrderBy(x => Math.Abs(x.Gap)).ThenBy(x => Math.Abs(x.Rank - us.Position)).FirstOrDefault();
+        }
+
+        internal sealed record Timeline(int[][] Places, int[][] Behind, int[] Gaps, char[] Results);
+
+        internal static LiveHub.LabTeam[] Aligned(SeasonData d, RecapRcx.FlowStanding[] table, LiveHub.LabTable lab)
+        {
+            if (lab?.Teams == null || table.Length < 2 || lab.Teams.Length != table.Length ||
+                lab.Division != d.Division || lab.Season != d.Season || d.Date?.Date < lab.Day ||
+                lab.Career != (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? "") ||
+                table.Count(t => t.IsOurs) != 1 || lab.Teams.Count(t => t?.Mine == 1) != 1) return null;
+            var rows = new LiveHub.LabTeam[table.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var t = table[i];
+                var found = lab.Teams.FirstOrDefault(x => x != null && (x.Mine == 1) == t.IsOurs &&
+                    (string.Equals(x.Name, t.Team, StringComparison.OrdinalIgnoreCase) || t.IsOurs && Ours(d, x.Name)));
+                if (found?.Games == null || rows.Contains(found) || found.Games.Length != t.Record?.Played ||
+                    found.Games.Any(g => g.Day <= 0 || g.Gf < 0 || g.Ga < 0)) return null;
+                rows[i] = found;
+            }
+            return rows.Sum(x => x.Games.Length) == 2 * lab.Played ? rows : null;
+        }
+
+        // One pass shared with the season graph. The final observation includes official deductions.
+        internal static Timeline RoundTable(SeasonData d, RecapRcx.FlowStanding[] table, int played, LiveHub.LabTable lab, int target)
+        {
+            var rows = Aligned(d, table, lab);
+            if (rows == null) return null;
+            int me = Array.FindIndex(table, t => t.IsOurs);
+            var days = rows[me].Games.Select(x => x.Day).OrderBy(x => x).ToArray();
+            if (days.Length < 3 || days.Length != played || days.Distinct().Count() != played) return null;
+            int n = rows.Length; var at = new int[n]; var pts = new int[n]; var gd = new int[n]; var gf = new int[n];
+            var games = rows.Select(r => r.Games.OrderBy(x => x.Day).ToArray()).ToArray();
+            var places = new int[n][]; var behind = new int[n][];
+            for (int i = 0; i < n; i++) { places[i] = new int[days.Length]; behind[i] = new int[days.Length]; }
+            var gaps = target > 0 && target < n ? new int[days.Length] : null;
+            for (int r = 0; r < days.Length; r++)
+            {
+                bool last = r == days.Length - 1;
+                for (int i = 0; i < n; i++)
+                    while (at[i] < games[i].Length && (games[i][at[i]].Day <= days[r] || last))
+                    {
+                        var x = games[i][at[i]++];
+                        pts[i] += x.Gf > x.Ga ? 3 : x.Gf == x.Ga ? 1 : 0; gd[i] += x.Gf - x.Ga; gf[i] += x.Gf;
+                    }
+                var order = Enumerable.Range(0, n).ToArray();
+                if (!last) order = order.OrderByDescending(i => pts[i]).ThenByDescending(i => gd[i]).ThenByDescending(i => gf[i]).ThenBy(i => i).ToArray();
+                int top = order.Max(i => last ? table[i].Points ?? pts[i] : pts[i]);
+                for (int j = 0; j < n; j++) places[order[j]][r] = j + 1;
+                for (int i = 0; i < n; i++) behind[i][r] = (last ? table[i].Points ?? pts[i] : pts[i]) - top;
+                if (gaps != null)
+                    gaps[r] = behind[me][r] - order.Where(i => i != me).Select(i => behind[i][r]).OrderByDescending(x => x).ElementAt(target - 1);
+            }
+            return new Timeline(places, behind, gaps, games[me].Select(x => x.Gf > x.Ga ? 'W' : x.Gf < x.Ga ? 'L' : 'D').ToArray());
+        }
+
         internal sealed record Standing(string Name, string Value, int Rank, int Teams)
         {
             /// <summary>0 best … 3 worst quarter of the table.</summary>
@@ -283,6 +438,90 @@ namespace SeasonReview
             foreach (var x in Expected(statsJson, n)) result.Add(x);
             return result.ToArray();
         }
+
+        internal sealed record Mark(string Key, Standing Place, double Rate);
+        internal sealed record Card(int Played, int Teams, string Division, Dictionary<string, double> Values, Dictionary<string, int> Ranks);
+
+        internal static SeasonSnapshot Previous(SeasonData d)
+        {
+            string last = FinanceHistory.PreviousSeason(d?.Season);
+            return last == null || string.IsNullOrWhiteSpace(d.Division) ? null :
+                d.PastSeasons?.FirstOrDefault(s => s?.Season == last && s.Division == d.Division);
+        }
+
+        internal static Mark[] Report(SeasonData d, RecapRcx.FlowStanding[] table, string stats, LiveHub.LabTable lab)
+        {
+            int n = table.Length, me = Array.FindIndex(table, x => x.IsOurs);
+            if (d.LeagueFromFixtures || n < 2 || d.LeagueSize != n || me < 0 || table.Count(t => t.IsOurs) != 1 ||
+                table.Any(t => t.Record?.Played is not > 0 || !t.Points.HasValue)) return Array.Empty<Mark>();
+            var result = new List<Mark>();
+            void Add(string key, string name, double[] values, bool high)
+            {
+                int rank = 1 + values.Count(v => high ? v > values[me] + 1e-9 : v < values[me] - 1e-9);
+                result.Add(new Mark(key, new Standing(name, Rate(values[me]), rank, n), values[me]));
+            }
+            double[] Per(Func<RecapRcx.FlowStanding, double> f) => table.Select(t => f(t) / t.Record.Played).ToArray();
+            var xg = new Dictionary<string, (double For, double Against)>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(stats))
+                try
+                {
+                    using var doc = JsonDocument.Parse(stats);
+                    if (doc.RootElement.TryGetProperty("xg", out var rows) && rows.GetArrayLength() == n)
+                        foreach (var row in rows.EnumerateArray())
+                        {
+                            if (!row.TryGetProperty("team", out var team) || team.GetString() is not string name ||
+                                !row.TryGetProperty("xgf", out var f) || !f.TryGetDouble(out var made) || !double.IsFinite(made) || made < 0 ||
+                                !row.TryGetProperty("xga", out var a) || !a.TryGetDouble(out var given) || !double.IsFinite(given) || given < 0) break;
+                            if (Ours(d, name)) name = table[me].Team;
+                            if (row.TryGetProperty("mine", out var mine) && (mine.ValueKind == JsonValueKind.True) !=
+                                string.Equals(name, table[me].Team, StringComparison.OrdinalIgnoreCase)) break;
+                            if (!xg.TryAdd(name, (made, given))) break;
+                        }
+                }
+                catch (Exception e) when (e is JsonException || e is InvalidOperationException) { xg.Clear(); }
+            bool hasXg = xg.Count == n && table.All(t => xg.ContainsKey(t.Team));
+            Add("p", "승점", Per(t => t.Points.Value), true);
+            if (hasXg) Add("x", "만든 기회 (xG)", Per(t => xg[t.Team].For), true);
+            Add("f", "넣은 골", Per(t => t.Record.GoalsFor), true);
+            if (hasXg) Add("y", "내준 기회 (xGA)", Per(t => xg[t.Team].Against), false);
+            Add("a", "내준 골", Per(t => t.Record.GoalsAgainst), false);
+            var clubs = Aligned(d, table, lab);
+            if (clubs != null)
+                foreach (int home in new[] { 1, 0 })
+                {
+                    var sets = clubs.Select(t => t.Games.Where(g => g.Home == home).ToArray()).ToArray();
+                    if (sets.All(g => g.Length > 0))
+                        Add(home == 1 ? "h" : "v", home == 1 ? "홈 승점" : "원정 승점",
+                            sets.Select(g => g.Average(x => x.Gf > x.Ga ? 3d : x.Gf == x.Ga ? 1d : 0d)).ToArray(), true);
+                }
+            return result.ToArray();
+        }
+
+        internal static Card RecordCard(Mark[] rows, int played, string division) =>
+            new(played, rows[0].Place.Teams, division, rows.ToDictionary(r => r.Key, r => Math.Round(r.Rate, 4)),
+                rows.ToDictionary(r => r.Key, r => r.Place.Rank));
+
+        internal static string[] Observations(Card c, int? delta)
+        {
+            var notes = new List<string>();
+            void Compare(string goals, string shots, string kind)
+            {
+                if (!c.Values.TryGetValue(goals, out double g) || !c.Values.TryGetValue(shots, out double x)) return;
+                double diff = (g - x) * c.Played;
+                if (Math.Abs(diff) < Math.Max(3, c.Played * .15)) return;
+                string amount = Math.Abs(diff).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                notes.Add($"{kind} 기회보다 {amount}골 {(diff > 0 ? "더" : "덜")} {(goals == "f" ? "넣었어요" : "내줬어요")}");
+            }
+            Compare("f", "x", "만든");
+            Compare("a", "y", "내준");
+            if (c.Ranks.TryGetValue("h", out int home) && c.Ranks.TryGetValue("v", out int away) &&
+                Math.Abs(home - away) >= Math.Max(4, Math.Ceiling(c.Teams / 4d)))
+                notes.Add($"홈 승점은 {home}위, 원정 승점은 {away}위예요");
+            if (delta is int diff && Math.Abs(diff) >= 4)
+                notes.Add($"작년보다 승점이 {Math.Abs(diff)}점 {(diff > 0 ? "늘었어요" : "줄었어요")}");
+            return notes.Take(3).ToArray();
+        }
+
 
         private static bool Ours(SeasonData d, string team) => !string.IsNullOrWhiteSpace(team) && (
             string.Equals(team, d.Club, StringComparison.OrdinalIgnoreCase) || string.Equals(team, d.ClubLongName, StringComparison.OrdinalIgnoreCase));
@@ -493,8 +732,8 @@ namespace SeasonReview
         /// <summary>Points ahead of (or behind) last season after the same number of matches in the same division.</summary>
         internal static int? AgainstLastSeason(SeasonData d, int played, int points)
         {
-            var past = d?.PastSeasons?.LastOrDefault(s => s != null && s.Season != d.Season);
-            return past?.PointsByMatch != null && past.Division == d.Division && played > 0 && past.PointsByMatch.Count >= played
+            var past = Previous(d);
+            return past?.PointsByMatch != null && (past.Played == 0 || past.PointsByMatch.Count == past.Played) && played > 0 && past.PointsByMatch.Count >= played
                 ? points - past.PointsByMatch[played - 1] : null;
         }
 

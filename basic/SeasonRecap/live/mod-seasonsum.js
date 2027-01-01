@@ -24,9 +24,13 @@
     function read(S, key, info, w) {
       const me = league(S), st = S.status || {}, T = (S.table || []).filter(t => t && t.pos > 0).sort((a, b) => a.pos - b.pos), us = T.find(t => t.mine || t.team === S.club), sq = (S.squad || []).filter(p => p && p.name);
       const G0 = D ? D.games(S) : [], X = D ? D.read(S, key === 'players' && !w) : {}, F = D ? D.flow(S, us || me, T, X) : null, G = G0.length === me.played ? G0 : [], n = me.played || 0, min = Math.max(3, Math.round(n * .3));
-      const by = k => sq.filter(p => +p[k] > 0).sort((a, b) => b[k] - a[k] || (b.apps || 0) - (a.apps || 0)), rated = by('rating').filter(p => (p.apps || 0) >= min), done = final(S), left = st.remaining > 0 ? st.remaining : 0;
+      const by = k => sq.filter(p => +p[k] > 0).sort((a, b) => b[k] - a[k] || (k === 'rating' && window.YG.byRate ? window.YG.byRate(a, b) : 0) || (b.apps || 0) - (a.apps || 0)), rated = by('rating').filter(p => (p.apps || 0) >= min), done = final(S), left = st.remaining > 0 ? st.remaining : 0;
       const own = (S.chart?.rounds || []).filter(r => r && /^[WDL]$/.test(r.res || '')).sort((a, b) => a.round - b.round);
       const R = G.length ? G.map(g => ({ r: g.r, gd: g.gf - g.ga, d: g.d, o: g.o, gf: g.gf, ga: g.ga, h: g.h })) : own.length === n ? own.map(r => ({ r: r.res })) : [];
+      if (me.won == null && n && R.length === n && R.every(g => /^[WDL]$/.test(g.r))) {
+        me.won = me.drawn = me.lost = 0;
+        for (const g of R) me[g.r === 'W' ? 'won' : g.r === 'D' ? 'drawn' : 'lost']++;
+      }
       R.forEach((g, i) => { g.i = i; }); const V = F && F.us.length === R.length && F.us.length > 2 && F.us.every(ok) ? F.us : null;
       const months = []; if (G.length) R.forEach(g => { const k = g.d.slice(0, 7); let m = months[months.length - 1]; if (!m || m.k !== k) months.push(m = { k, m: mon(g.d), L: [], a: g.i }); m.L.push(g); m.z = g.i; }); months.forEach(m => { m.p = sum(m.L, g => pts(g.r)); m.pos = V ? V[m.z] : null; });
       const best = months.slice().sort((a, b) => b.p - a.p || a.L.length - b.L.length)[0] || null;
@@ -71,7 +75,13 @@
       // what comes next
       const go = (S.next || []).map((g, i) => ({ ...g, i })).filter(g => g.opp && (!g.date || !S.gameDate || g.date >= S.gameDate)).slice(0, 5); go.forEach(g => { g.t = T.find(t => t.team === g.opp) || { team: g.opp, logo: g.logo }; g.say = [day(g.date), g.home == null ? '' : g.home ? '홈' : '원정'].filter(Boolean).join(' '); g.comp = short(g.comp); const m0 = (g.meetings || [])[0]; g.last = m0 && ok(m0.gf) ? '지난번 ' + m0.gf + '-' + m0.ga + ' ' + ({ W: '승', D: '무', L: '패' }[m0.res] || '') : ''; });
       const o = go[0] && go[0].t.pos ? go[0].t : null, form = t => t.form ? sum([...String(t.form).slice(-5)], pts) : null, k = (l, fn, up, u) => { const a = +fn(us), b = +fn(o); return ok(fn(us)) && ok(fn(o)) ? { l, a, b, u, w: a === b ? 0 : (up ? a > b : a < b) ? 1 : -1 } : null; };
-      const con = sq.filter(p => /^\d{4}/.test(p.contract || '')), yr = [...new Set(con.map(p => p.contract.slice(0, 4)))].sort().slice(0, 5).map(y => ({ y, L: con.filter(p => p.contract.startsWith(y)).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)) }));
+      const contractDay = String(S.gameDate || '').slice(0, 10);
+      const con = sq.filter(p => {
+        const end = String(p.contract || '').slice(0, 10);
+        if (!/^\d{4}/.test(end)) return false;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(contractDay)) return true;
+        return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end >= contractDay : end.slice(0, 4) >= contractDay.slice(0, 4);
+      }), yr = [...new Set(con.map(p => p.contract.slice(0, 4)))].sort().slice(0, 5).map(y => ({ y, L: con.filter(p => p.contract.startsWith(y)).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)) }));
       c.next = { go, vs: us && o && o !== us && us.played > 0 && o.played > 0 ? [k('순위', t => t.pos, 0, '위'), k('승점', t => t.points, 1, '점'), k('경기당 득점', t => (t.gf / t.played).toFixed(2), 1, ''), k('경기당 실점', t => (t.ga / t.played).toFixed(2), 0, ''), k('최근 5경기 승점', form, 1, '점')].filter(Boolean) : [], inj: (S.injuries || []).filter(x => x && x.player).map(x => ({ p: c.who(x.player) || { name: x.player }, what: x.what || '부상', say: x.duration || '' })), yr, work: H.homework(S), marks: H.marks(S) };
       return c;
     }

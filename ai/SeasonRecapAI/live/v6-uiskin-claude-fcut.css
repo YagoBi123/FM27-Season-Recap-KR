@@ -469,6 +469,7 @@ html[data-uiskin="claude-fcut"] .fcx-td li{background:none!important}
 html[data-uiskin="claude-fcut"] .fcx-td li{border-bottom:1px solid #23292e!important;border-radius:0!important}
 html[data-uiskin="claude-fcut"] .fcx-td li :is(em,i,u,strong)[class],
 html[data-uiskin="claude-fcut"] .fcx-td li>button>:last-child{background:none!important;color:#ff8a90!important;font-weight:700!important}
+html[data-uiskin="claude-fcut"] .fcx-td.fcx-td li>button>em.warn{color:#c3cad4!important}
 html[data-uiskin="claude-fcut"] .fcx-st .big,
 html[data-uiskin="claude-fcut"] .fcx-mo b:not(.big){color:#fff!important}
 html[data-uiskin="claude-fcut"] .fcx-nx li>:last-child{color:#c6cfd5}

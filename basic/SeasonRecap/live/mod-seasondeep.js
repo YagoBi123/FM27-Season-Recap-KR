@@ -220,15 +220,15 @@
       return [[top('내가 내린 결정,', c.done ? '맞았을까?' : '맞고 있을까?'), forms, subs], [pl, good1 || bad ? NT.pair(good1, bad) : '', mind]];
     }
 
-    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', tile: 'ss-tile', air: 'ss-air', studio: 'ss-studio' }, F = {};
+    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', tile: 'ss-tile', air: 'ss-air', studio: 'ss-studio', wiki: 'ss-wiki', series: 'ss-series', night: 'ss-night', wave: 'ss-wave' }, F = {};
     let last = null;
     function page(S, look, info, w, kit) {
       if (look === 'note') return kit.page(S, 'deep', { html: '', deep: NT => note(K.read(S, 'deep', info, w), NT) }, w);
-      F[look] = F[look] || K.frame(window, LOOK[look], { deep: c => { const D = dig(c); last = { c, D, look, kit }; return PAGES[look](c, D, kit); } });
+      F[look] = F[look] || K.frame(window, LOOK[look], { deep: c => { const D = dig(c); last = { c, D, look, kit }; return PAGES[look] ? PAGES[look](c, D, kit) : kit.deep(c, D); } });
       return F[look].page(S, 'deep', { html: '' }, w);
     }
     function run(v, look, kit, shot) {
-      if (look === 'note') return kit.run(v, shot); F[look].run(v); if (shot) return; live = () => { if (v.isConnected && v.querySelector('.ss.' + LOOK[look])) redraw(v, look, kit); };
+      if (look === 'note') return kit.run(v, shot); F[look].run(v); if (shot) return; if (kit.deepRun) { live = null; return kit.deepRun(v); } live = () => { if (v.isConnected && v.querySelector('.ss.' + LOOK[look])) redraw(v, look, kit); };
       const el = v.querySelector('.ss'); if (!el || el.dqOn) return; el.dqOn = 1;
       const act = e => { const b = e.target.closest('[data-dqgame],[data-dqf],[data-dqs]'); if (!b || e.type === 'keydown' && !/^(Enter| )$/.test(e.key)) return; e.preventDefault(); e.stopPropagation();
         if (b.dataset.dqgame != null) { state.dqGame = +b.dataset.dqgame; redraw(v, look, kit); } else { if (b.dataset.dqf != null) state.dqF = b.dataset.dqf; else { const k = b.dataset.dqs; state.dqS = state.dqS === k ? '-' + k : state.dqS === '-' + k ? '' : k; } redraw(v, look, kit); } };

@@ -85,8 +85,8 @@
     }
     var opp = Y.cleanName(nx.opp), opR = T.filter(function (r) { return Y.cleanName(r.team) === opp; })[0], D = day(nx.date), dd = K.today && nx.date ? K.between(K.today, nx.date) : null, away = nx.home === false;
     var mr = me || (d.status && d.status.points != null ? { mine: 1, pos: d.status.position, points: d.status.points, form: d.status.form } : null);
-    var L = [away ? opp : d.club, away ? opR : mr], Rr = [away ? d.club : opp, away ? mr : opR], W = pitchLine(d, me, T, nx);
-    var h = '<section class="ix-hero">' + SHARD + side(d, K, L[0], L[1], 'l', nx.comp) + '<div class="ix-c"><p class="k">' + esc(nx.comp || d.division || '') + '</p><h1>' + (dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? 'D-' + dd : '다음') + '</h1><p class="t">' + (D ? D.m + '월 ' + D.d + '일 ' + D.w + '요일' : '') + '</p>' + (W ? '<p class="w">' + W + '</p>' : '') + '<p class="a"><button type="button" class="ix-bt" data-hhone="1">경기 전 한 장</button><button type="button" class="ix-bt g" data-v6tab="game">상대 분석</button></p></div>' + side(d, K, Rr[0], Rr[1], 'r', nx.comp) + '</section>';
+    var L = [away ? opp : d.club, away ? opR : mr], Rr = [away ? d.club : opp, away ? mr : opR], W = pitchLine(d, me, T, nx), Z = K.rest(nx), rest = [Z.days, Z.lv ? '상대 세기 ' + Z.lv + '/5' : ''].filter(Boolean).join(', ');
+    var h = '<section class="ix-hero">' + SHARD + side(d, K, L[0], L[1], 'l', nx.comp) + '<div class="ix-c"><p class="k">' + esc(nx.comp || d.division || '') + '</p><h1>' + (dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? 'D-' + dd : '다음') + '</h1><p class="t">' + (D ? D.m + '월 ' + D.d + '일 ' + D.w + '요일' : '') + '</p>' + (rest ? '<p class="w">' + rest + '</p>' : '') + (W ? '<p class="w">' + W + '</p>' : '') + '<p class="a"><button type="button" class="ix-bt" data-hhone="1">경기 전 한 장</button><button type="button" class="ix-bt g" data-v6tab="game">상대 분석</button></p></div>' + side(d, K, Rr[0], Rr[1], 'r', nx.comp) + '</section>';
     var R2 = [], od = K.odds(nx), per = function (r, f) { return r && r.played > 0 && OK(r[f]) ? r[f] / r.played : null; }, add = function (l, a, b, f) { if (a == null || b == null) return; var x = away ? b : a, y = away ? a : b; R2.push([l, f(x), f(y), x, y]); };
     var two = function (v) { return n1(v, 2); };
     add('경기당 득점', per(me, 'gf'), per(opR, 'gf'), two); add('경기당 실점', per(me, 'ga'), per(opR, 'ga'), two);
@@ -100,7 +100,7 @@
   function table(d, K, T) {
     if (!T.length) return '';
     var fm = T.some(function (r) { return r.form; }), sum = (T.filter(function (r) { return r.mine; })[0] || {}).played;
-    return box('ix-tb', '순위표', sum ? sum + '경기' : '', '<table><thead><tr><th></th><th>구단</th><th>경기</th><th>득실</th>' + (fm ? '<th class="x1">최근</th>' : '') + '<th>승점</th></tr></thead><tbody>' + T.map(function (r, i) {
+    return box('ix-tb', '순위표', sum ? (T.some(function (r) { return r.played !== sum; }) ? '우리 ' : '') + sum + '경기' : '', '<table><thead><tr><th></th><th>구단</th><th>경기</th><th>득실</th>' + (fm ? '<th class="x1">최근</th>' : '') + '<th>승점</th></tr></thead><tbody>' + T.map(function (r, i) {
       var z = K.zone(r.zone), F = fm ? K.form(r).f : '';
       return '<tr class="' + (r.mine ? 'me' : '') + (T[i + 1] && (r.zone || '') !== (T[i + 1].zone || '') ? ' cut' : '') + '"' + (z ? ' title="' + esc(z) + '"' : '') + '><td class="z-' + esc(r.zone || 'no') + '">' + r.pos + '</td><td><span>' + crest(d, K, r.team, 'ix-cs') + '<em>' + esc(r.team) + '</em></span></td><td>' + r.played + '</td><td>' + sign(+r.gd || 0) + '</td>' + (fm ? '<td class="x1"><span class="ix-d">' + F.split('').map(function (c) { return '<i class="' + c + '"></i>'; }).join('') + '</span></td>' : '') + '<td><b>' + r.points + '</b></td></tr>';
     }).join('') + '</tbody></table>' + zones(K, T), 'data-v6tab="predict"');
@@ -118,7 +118,7 @@
   }
   function short(n) { n = Y.cleanName(n); var i = n.indexOf(' '); return n.length > 14 && i > 0 && /^[A-Za-z\u00c0-\u024f]/.test(n) ? n.charAt(0) + '. ' + n.slice(i + 1) : n; }
   function star(d, k, l, u, cls, fmt, c) {
-    var P = (d.squad || []).filter(function (p) { return p && p.name && c(p); }).sort(function (a, b) { return b[k] - a[k] || (a.minutes || 0) - (b.minutes || 0); }); if (!P.length) return '';
+    var P = (d.squad || []).filter(function (p) { return p && p.name && c(p); }).sort(function (a, b) { return k === 'rating' && Y.byRate ? Y.byRate(a, b) : b[k] - a[k] || (a.minutes || 0) - (b.minutes || 0); }); if (!P.length) return '';
     var p = P[0], r = P.slice(1, 3);
     return '<article class="ix ix-st ' + cls + '"><h2><button type="button" data-v6tab="stats">' + l + '</button></h2>' + Y.faceHtml(p.id, p.name, 'face ix-fc', 'me') + '<button type="button" class="m" data-pid="' + esc(p.name) + '"' + pid(p.id) + '><b>' + fmt(p[k]) + (u ? '<small>' + u + '</small>' : '') + '</b><span title="' + esc(Y.cleanName(p.name)) + '">' + esc(short(p.name)) + '</span></button><ul>' + r.map(function (q) { return '<li><button type="button" data-pid="' + esc(q.name) + '"' + pid(q.id) + '><span>' + esc(Y.cleanName(q.name)) + '</span><b>' + fmt(q[k]) + '</b></button></li>'; }).join('') + '</ul></article>';
   }

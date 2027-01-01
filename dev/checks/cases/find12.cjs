@@ -36,6 +36,14 @@ withCase(live,async env=>{
   YG.scWorldRows=()=>[];YG.scWorldMeta=()=>null;const M=YG.mods.worldmap,z=j=>M.collect(d,{state:'scan',started:1,seen:1,kept:0,list:j},'cont').lit.has(M.idOf('France'));
   return {half:z([['가','France',1,1,1,1,1],['나','France',1,1,1,1,0]]),all:z([['가','France',1,1,1,1,1],['나','France',1,1,1,1,1]])};});
  assert.deepEqual(r,{half:false,all:true});
+ // build 8 on the PC: our own man's value, no standing still during a walk, rows of the settings with words, equal ratings in the recap
+ const r8=await p.evaluate(async()=>{const Y=YG,d=Y.data(),load=k=>new Promise((ok,no)=>Y.mods[k]?ok():Y.loadMod(k,ok,no));await load('world');
+  const W=Y.mods.world,was=W._t.W.j,idle=W.busy();W._t.W.j={state:'scan'};const walking=W.busy();W._t.W.j=was;
+  const two=(d.squad||[]).filter(x=>x.rating===7.29).map(x=>({...x}));return {idle,walking,first:two.slice().sort(Y.byRate)[0].goals,back:two.slice().reverse().sort(Y.byRate)[0].goals};});
+ assert.deepEqual(r8,{idle:false,walking:true,first:5,back:5});
+ await p.evaluate(()=>{YG.data().market.arrivals.forEach(a=>{delete a.nowVmin;delete a.nowVmax;});YG.navGo('desk@ledger');});await p.locator('.lgx-page').waitFor();
+ await p.evaluate(()=>{const r=YG.mods.ledger.rows(YG.data()).find(r=>r.t==='in');r&&document.querySelector('[data-lgxv=book]')?.click();});await p.waitForTimeout(200);
+ assert.ok(!/가치 정보 없음/.test(await p.locator('.lgx-page').innerText()),'the value of a man of ours is known');
  // the pictures of the moments that are not worn
  await p.evaluate(()=>localStorage.setItem('yagobi.moments','win-scarf'));
  assert.deepEqual(errors,[]);await ctx.close();console.log('find12 pass');

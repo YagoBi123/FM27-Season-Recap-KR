@@ -152,7 +152,7 @@
     if (c._pass) {
       var pw = sq ? 810 : W - P * 2, ph = pw * 680 / 1050;
       x.textAlign = 'center'; x.fillStyle = rgb(col.acc); x.font = '800 31px ' + FONT;
-      x.fillText(c._pass.minute + '분 · 패스 순간', W / 2, y);
+      x.fillText((c._pass.minute > 0 ? c._pass.minute + '분 · ' : '') + '패스 순간', W / 2, y);
       x.drawImage(c._pass.image, (W - pw) / 2, y + 18, pw, ph); y += 18 + ph;
     } else {
     // the story line
@@ -251,7 +251,10 @@
     var paint = function () {
       [].forEach.call(ov.querySelectorAll('[data-sz]'), function (b) { b.classList.toggle('on', b.getAttribute('data-sz') === c.size); });
       [].forEach.call(ov.querySelectorAll('[data-op]'), function (b) { b.classList.toggle('on', !!c[b.getAttribute('data-op')]); });
-      try { draw(cv, d, r, c, pass); } catch (e) { msg.textContent = '카드를 그리지 못했어요.'; try { Y.diag && Y.diag('share draw ' + (e && e.message)); } catch (x) { } }
+      var bad = false;
+      try { draw(cv, d, r, c, pass); } catch (e) { bad = true; msg.textContent = '카드를 그리지 못했어요. 창을 닫고 다시 열어 주세요.'; try { Y.diag && Y.diag('share draw ' + (e && e.message)); } catch (x) { } }
+      cv.style.visibility = bad ? 'hidden' : '';   // gpt-see-v1: a card that failed is not offered for copying
+      [].forEach.call(ov.querySelectorAll('[data-copy],[data-save]'), function (b) { b.disabled = bad; b.style.opacity = bad ? '.4' : ''; });
     };
     var go = function () { paint(); };
     try { if (document.fonts && document.fonts.load) document.fonts.load('800 40px YgLatin,Pretendard').then(go, go); else go(); } catch (e) { go(); }

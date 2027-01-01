@@ -107,10 +107,10 @@
       var t = document.createElement('div'); t.innerHTML = strip(S.data); if (t.firstChild) el.replaceWith(t.firstChild);
     } catch (e) { }
   }
-  // Ask the DLL how far it is: every 3 s while the walk runs and the scouting room is open; the players every 25 s while
+  // Ask the DLL how far it is: every 3 s while the walk runs and the scouting room is open; the players once a minute while
   // new ones come in (the ranking fills as it goes) and once at the end.
   function tick() {
-    var d = S.data; if (!d || S.view !== 'scout') { stopPoll(); return; }
+    var d = S.data; if (!d || S.view !== 'scout') { if (!d || !running(W.j)) stopPoll(); return; }   // poll-stay-v1 (PC 01-02: back from 이적 장부 the number stood still for a minute): no asking on other pages, but it goes on at once here
     W.getAt = Date.now();
     request('',false,function (j) {
       if (!j) { if (++W.err > 5) stopPoll(); return; }
@@ -119,7 +119,7 @@
       if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!stored || stored.at !== j.at || stored.kept !== j.kept) && W.plKept !== j.kept) {
         fetchPlayers(d);
         if (was && running(was) && j.state === 'done') Y.toast('🌍', '전체 선수를 다 훑었어요', '리그 ' + j.leagues + '개 · ' + j.seen + '명 중 후보 ' + j.kept + '명이 추천에 들어갔어요', 'info');
-      } else if (running(j) && j.kept > 0 && j.kept !== W.plKept && Date.now() - W.plAt > 25000) fetchPlayers(d);
+      } else if (running(j) && j.kept > 0 && j.kept !== W.plKept && Date.now() - W.plAt > 60000) fetchPlayers(d);
       if (!running(j)) stopPoll();
       if(j.state==='done')keepMap(d,j);
       redraw(false);
@@ -209,7 +209,7 @@
       + '<button type="button" class="wd-mbtn' + (hot ? ' ez-primary' : '') + '" ' + (run ? 'data-wdstop' : 'data-wdgo' + (isLive ? ' disabled' : '')) + '>' + b + '</button>'
       + (run ? '<i class="wd-mbar" role="progressbar" aria-label="전체 선수 훑기" aria-valuenow="' + p + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + p + '%"></i></i>' : '') + '</div>';
   }
-  function miniBar(d) { look(d, running(W.j) && !W.poll ? 3000 : 60000); return mini(d); }
+  function miniBar(d) { look(d, running(W.j) && !W.poll ? 0 : 60000); return mini(d); }
 
   function mapDraw() {
     if(S.view!=='scout'||S.scTab!=='world'||!S.data||live(S.data))return;
@@ -218,7 +218,7 @@
   }
   function bar(d) {
     try {
-      look(d,5000);
+      look(d,running(W.j)&&!W.poll?0:5000);
       if(live(d))return strip(d);
       if(!Y.mods.worldmap)Y.loadMod('worldmap',mapDraw);else queueMicrotask(mapDraw);
       return '<div class="wm-host"></div>'+strip(d);
@@ -226,7 +226,7 @@
   }
   function look(d, gap) {
       // one look at the DLL when the room opens (at most every 5 s on 전체 선수 훑기, once a minute elsewhere); polling only while a walk runs
-      if (Date.now() - W.getAt > gap) { W.getAt = Date.now(); request('',false,function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }
+      if (Date.now() - W.getAt > gap) { W.getAt = Date.now(); request('',false,function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state || running(j)) redraw(false); }); }   // walk-back-v1: coming back to the room shows today's count at once
   }
 
   document.addEventListener('click', function (e) {
@@ -239,5 +239,5 @@
   // dev tools (ranking dump, replay pack) live in dev/checks/scout-dev/mod-worlddev.js, never in the release; a test PC loads them with
   // localStorage 'yagobi.dev.worlddev' = '1' (Fable 3차 #6)
   try { if (localStorage.getItem('yagobi.dev.worlddev') === '1' && Y.loadMod) Y.loadMod('worlddev'); } catch (e) { }
-  Y.mods.world = { leaveScout, bar: bar, mini: miniBar, _t: { mini: mini, strip: strip, pack: pack, W: W } };
+  Y.mods.world = { leaveScout, busy: function () { return running(W.j); }, bar: bar, mini: miniBar, _t: { mini: mini, strip: strip, pack: pack, W: W } };
 })();

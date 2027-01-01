@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 const {withCase}=require('./r2_mock.cjs'),fx=require('./r5_fixture.cjs');
 const live=path.resolve(process.argv[2]||'ai/SeasonRecapAI/live');
-const looks=['now','clean','graph','note','tile','card','air','studio','rise'];
+const looks=['now','clean','graph','note','tile','card','air','studio','rise','wiki','series','night','wave'];
 const order=[6,13,8,4,11,1,9,18,15,3,16,17,0,2,5,7],day=(d,k)=>new Date(Date.parse(d)+k*86400000).toISOString().slice(0,10);
 function sample(phase,n){
  const d=fx.data(phase);
@@ -125,5 +125,5 @@ withCase(live,async({context,ctl,url})=>{
   await check(d,16,'many');
  });
  for(const n of [0,-1])await run('end',n,'claude-classic',async({d,check})=>check(d,n,n?'unknown':'none'));
- console.log('PASS next season, all nine registered looks and the light variant');
-},{timeout:145000}).catch(e=>{console.error(e);process.exitCode=1;});
+ console.log('PASS next season, all registered looks and the light variant');
+},{timeout:200000}).catch(e=>{console.error(e);process.exitCode=1;});

@@ -803,7 +803,7 @@
     const keys = !!men && squad.st.some(q => men[q.no]?.keyPasses != null);
     const rows = squad.st.slice().sort((x,y) => (total(y) ?? -1) - (total(x) ?? -1)).map(q => {
       const target = best[q.no]?.b, pct = r.pt?.[q.no]?.[1];
-      const who = target == null ? '–' : target + (names[target] ? ' ' + ln(names[target]) : '번');
+      const who = target == null ? '–' : target + (names[target] && names[target] !== String(target) ? ' ' + ln(names[target]) : '번');
       const n = total(q), wide = top > 0 && n != null ? Math.round(100 * n / top) : 0;
       return '<tr><td><div><span>' + esc(q.no) + '</span>' + esc(names[q.no] || '–') + '</div></td>'
         + '<td class="vz-pm-inv"><b>' + esc(n ?? '–') + '</b><i><i style="width:' + wide + '%"></i></i></td><td>' + (pct == null ? '–' : esc(pct) + '%') + '</td>'
@@ -851,7 +851,8 @@
       const y = (a.y + b.y) / 2, lane = y < 0.36 ? '왼쪽' : y > 0.64 ? '오른쪽' : '가운데', dx = b.x - a.x;
       return lane + (dx > 0.08 ? ' · 앞으로' : dx < -0.08 ? ' · 뒤로' : ' · 옆으로');
     };
-    const tops = info.shown.slice(0,3).map(l => '<div><b>' + esc(l.a + ' ' + ln(cn(at[l.a].nm) || '')) + ' → ' + esc(l.b + ' ' + ln(cn(at[l.b].nm) || ''))
+    const who = no => { const n = ln(cn(at[no].nm) || ''); return esc(n && n !== String(no) ? no + ' ' + n : no + '번'); };   // gpt-see-v1: no name = "9번", never "9 9"
+    const tops = info.shown.slice(0,3).map(l => '<div><b>' + who(l.a) + ' → ' + who(l.b)
       + '</b><small>' + where(at[l.a],at[l.b]) + ' · ' + esc(levels[l.level]) + '</small></div>').join('');
     return '<div class="vz-pm">' + passPitch(P,info.shown,levels,away ? them : us,weight)
       + '<div class="vz-side">' + toggle + passReading(team,P,at,info) + '<div class="vz-pm-top">' + tops + '</div>' + key + passTable(team,squad,info.best,info,men)
