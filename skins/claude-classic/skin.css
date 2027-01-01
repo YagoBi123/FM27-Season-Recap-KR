@@ -350,3 +350,14 @@ html[data-theme=light] #md-prog .mpk-sh:not(.ok)>u{color:white!important}
 html[data-theme=light] :is(.sv-kicker,.cb-kicker,.yq-nxm>u,.yq-say>b,.odetail>summary,.nw-b>i,.ifs-state>b,#main .dk-tag.warn,#main .dk-hole.warn i,#main .scg-C){color:#774800}
 #main .md-game.md-on{box-shadow:inset 3px 0 var(--acc)}
 html[data-theme=light] #main :is(.mt-day,.rv-vs .rv-bd.big i){color:white}
+
+/* ── new-look-v1 (1-2): 새로 들어온 화면 맞추기 ── */
+/* 이적시장 성적표: 고른 탭이 초록·청록이던 것 */
+body.v6 :is(.mwsc .mwsc-switch, .mwrg .mwrg-tabs):not(#uisk) button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); border-color: var(--acc); }
+body.v6 :is(.mwsc, .mwrg):not(#uisk), body.v6 :is(.mwsc-switch, .mwrg-tabs):not(#uisk) button { border-radius: 4px; }
+/* 위쪽 메뉴: 경기 중에 물러난 클럽하우스가 너무 흐리던 것 */
+body.v6 #v6rooms#v6rooms .sub.dim { opacity: .68; }
+/* 휴대폰 알림 숫자가 '폰' 글자를 덮던 것 */
+body.v6 header.top #phoneOn#phoneOn[data-n]:not([data-n=""])::after { top: -11px; right: -11px; }
+html[data-theme="light"] body.v6 #main#main .d-item > mark { color: var(--on-acc); }
+html[data-theme="light"] body.v6 #main#main .da-share > summary { color: var(--on-acc); }
