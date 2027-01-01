@@ -75,6 +75,7 @@
     many(empty,'.st-cg').forEach(g=>{if(!g.childElementCount)g.parentNode.remove()});
     // Layout and accessibility rows may arrive in a microtask on a cached open.
     if (Q('#v6layrow') && !section(Q('#v6layrow'))) Q('.st-cscr .st-cg').appendChild(Q('#v6layrow'));
+    if (Q('#v6posrow') && !section(Q('#v6posrow'))) Q('.st-cscr .st-cg').appendChild(Q('#v6posrow'));
     const fold=Q('#st-infmset');
     if (fold) {
       const f=mark(fold.closest('.st-card'),'fm',true);
@@ -637,6 +638,10 @@
         scalar('layout', '표와 카드 간격', {lite:'Lite', yg:'야고비'}, 'yg', function () {
           pick('[data-v6lay]', 'data-v6lay', 'yg');
           document.body.classList.remove('yl');
+        });
+        scalar('menupos', '메뉴 자리', {top:'위쪽', left:'왼쪽'}, 'top', function () {
+          pick('[data-v6pos]', 'data-v6pos', 'top');
+          setTimeout(function () { window.YG.menuRedo?.(); }, 0);
         });
         ['cb','rm'].forEach(function (key) {
           scalar('a11y.' + key, key === 'cb' ? '색 구분 돕기' : '움직임 줄이기', {0:'끔',1:'켬'}, '0', function () {

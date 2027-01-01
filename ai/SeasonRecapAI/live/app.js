@@ -454,24 +454,34 @@
   //   asks for one, the rooms first move into the free space on the left, and there are more steps, so nothing lies over a room at any width.
   function hdFit() {
     var b = document.body, r = $('v6rooms'), st = r && r.parentNode && r.closest('header.top') && document.querySelector('header.top .state'), sh = (b.className.match(/[a-z]+-shell/) || [''])[0], tx = $('liveText'), gd = $('gameDate');
-    if (st && !isOverlay && hdFit.on !== r) { hdFit.on = r; if (hdFit.mo) hdFit.mo.disconnect(); try { hdFit.mo = new MutationObserver(function (m) {
-      if (!m.some(function (x) { return !x.target.closest || !x.target.closest('#v6morep'); })) return;
-      var sig = r.textContent + '|' + st.textContent; [r, st].forEach(function (x) { [].forEach.call(x.querySelectorAll('*'), function (k) { sig += '|' + (k.getAttribute('class') || '') + (k.hidden ? '-' : '') + (k.getAttribute('data-n') || ''); }); });
-      if (sig !== hdFit.sig) { hdFit.sig = sig; hdFit.key = ''; }   // the same words written again need no new measure (it cost 1 % of a core in a match)
-    }); [r, st].forEach(function (x) { hdFit.mo.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-n'] }); }); } catch (e) { } }
-    var key = st && !isOverlay ? [window.innerWidth, document.documentElement.getAttribute('data-uiskin'), sh, b.classList.contains('lt-keep'), tx ? tx.textContent.length : 0, gd ? gd.textContent.length : 0].join('|') : '';
-    if (key === (hdFit.key || '')) return; hdFit.key = key;
-    var lv = 0, set = function (n) { for (var i = 1; i < 8; i++) b.classList.toggle('hd' + i, i <= n); }; if (!key) { set(0); hdFit.lv = 0; return; }
+    var wide = function () { var n = 0; [r, st].forEach(function (x) { [].forEach.call(x.children, function (k) { n += k.offsetWidth; }); }); return n; };
     var over = function () {
       var R = r.getBoundingClientRect().right, L = 1e9; [].forEach.call(r.children, function (x) { var q = x.getBoundingClientRect(); if (q.width) R = Math.max(R, q.right); });
       var F = 0; [].forEach.call(st.children, function (x) { var q = x.getBoundingClientRect(); if (q.width > 1) { L = Math.min(L, q.left); F = Math.max(F, q.right); } });
-      var c = $('club'), w = c && c.clientWidth, g = lv < 6 && w && c.scrollWidth > w + 1 && w < 110;   // the club name keeps a readable length, too
-      return R && (L < R + 8 || F > window.innerWidth || g);
+      var c = $('club'), w = c && c.clientWidth, g = (hdFit.now == null ? hdFit.lv || 0 : hdFit.now) < 6 && w && c.scrollWidth > w + 1 && w < 110;   // the club name keeps a readable length, too
+      var E = window.innerWidth - (b.classList.contains('ink-top') ? 15 : 0); hdFit.f = Math.min(L - R - 8, E - F);   // f: the room left in the line
+      return R && (L < R + 8 || F > E || g);
     };
-    if (hdFit.lv !== 0 || over()) {   // a line that is long enough already is only looked at: a class on the page costs a new style for all of it
-      b.classList.add('hdm'); set(0);   // hdm: no transition while measuring (with Windows animations off every size came one step late)
-      while (lv < 7 && over()) set(++lv); void st.offsetWidth; b.classList.remove('hdm'); hdFit.lv = lv;
-    }
+    if (st && !isOverlay && hdFit.on !== r) { hdFit.on = r; if (hdFit.mo) hdFit.mo.disconnect(); try { hdFit.mo = new MutationObserver(function (m) {
+      if (!m.some(function (x) { return !x.target.closest || !x.target.closest('#v6morep'); })) return;
+      var sig = r.textContent + '|' + st.textContent; [r, st].forEach(function (x) { [].forEach.call(x.querySelectorAll('*'), function (k) { sig += '|' + (k.getAttribute('class') || '') + (k.hidden ? '-' : '') + (k.getAttribute('data-n') || ''); }); });
+      if (sig !== hdFit.sig) { hdFit.sig = sig; if (!hdFit.lv || Math.abs(wide() - hdFit.w) > 24 || over()) hdFit.key = ''; }   // hd-fit-v3: every new measure puts classes on the page (20 ms of style work a second in a match), so a line that still fits at about the same length keeps its fold
+    }); [r, st].forEach(function (x) { hdFit.mo.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-n'] }); }); } catch (e) { } }
+    var key = st && !isOverlay ? [window.innerWidth, document.documentElement.getAttribute('data-uiskin'), sh, b.classList.contains('lt-keep'), tx ? tx.textContent.length : 0, gd ? gd.textContent.length : 0].join('|') : '';
+    if (key === (hdFit.key || '') && (key || !hdFit.lv)) return;
+    if (key && !st.clientWidth) { hdFit.key = ''; return; }   // the 결산 picker hides the line: nothing to measure, so what is folded stays folded
+    hdFit.key = key;
+    var lv = 0, set = function (n) { hdFit.now = n; for (var i = 1; i < 8; i++) b.classList.toggle('hd' + i, i <= n); }; if (!key) { set(0); hdFit.lv = 0; return; }
+    // hd-fit-v3: while the window and the theme stay the same the line goes on from the fold it has: one step further when something is over, one step back only
+    //   when the room left holds what that step took away (N). Starting again from 0 cost about 100 ms in a match.
+    var N = hdFit.n || (hdFit.n = []), at = [window.innerWidth, document.documentElement.getAttribute('data-uiskin'), sh, b.classList.contains('ink-top')].join('|'), same = at === hdFit.at, go = function (n) { b.classList.add('hdm'); set(n); };   // hdm: no transition while measuring (with Windows animations off every size came one step late)
+    // the first measure after a start takes the fold this window had last time in one go (climbing from 0 was about 70 ms of style work)
+    if (!hdFit.at) try { var was = JSON.parse(localStorage.getItem('yagobi.hdfit') || '0'); if (was && was.at === at && was.lv > 0 && was.lv < 8 && was.n.length >= was.lv) { N = hdFit.n = was.n; go(hdFit.lv = was.lv); same = true; } } catch (e) { }
+    hdFit.at = at; if (same && hdFit.lv) lv = hdFit.lv; else if (hdFit.lv !== 0) go(0);
+    var from = lv; while (lv < 7 && over()) { N[lv] = wide(); go(++lv); }
+    if (lv === from) while (lv > 0 && hdFit.f > N[lv - 1] - wide() + 16) { go(lv - 1); if (over()) { go(lv); break; } lv--; }
+    if (b.classList.contains('hdm')) { void st.offsetWidth; b.classList.remove('hdm'); } hdFit.lv = lv;
+    hdFit.w = wide(); var keep = lv ? JSON.stringify({ at: at, lv: lv, n: N.slice(0, lv) }) : ''; if (keep && keep !== hdFit.kept) { hdFit.kept = keep; try { localStorage.setItem('yagobi.hdfit', keep); } catch (e) { } }
     if (!hdFit.re) { hdFit.re = 1; setTimeout(function () { hdFit.key = ''; hdFit(); hdFit.re = 0; }, 500); }   // once more when the new width has settled
   }
   window.addEventListener('resize', function () { clearTimeout(hdFit.rs); hdFit.rs = setTimeout(function () { if (!isOverlay && v6On()) hdFit(); }, 120); });   // the next poll can be seconds away
@@ -30602,7 +30612,7 @@
   function v6SideCards(d) {
     var side = document.querySelector('aside.side'); if (!side) return;
     let box = $('v6sidec');
-    if (!v6On() || !d?.club || state.noClub) { box?.remove(); sideCk.h = null; return; }
+    if (!v6On() || !d?.club || state.noClub) { box?.remove(); sideCk.h = null; if (window.YG && YG.sideChips) { YG.sideChips = ''; try { YG.chips?.(); } catch (e) { } } return; }
     const g = nextAny(d), inM = gameLive(d), held = !inM && !!d._nxHeld;
     const TH = window.YG?.mods?.thermo;
     const ck = [d.version,d.gameDate,d.club,d.career,d.season,d.status?.played,d.status?.position,d.status?.points,inM,held,g?.date,g?.opp,!!TH].join('|');
@@ -30610,17 +30620,20 @@
     sideCk.k = ck;
     const s = d.status || {};
     let h = '';
+    const cp = [], chip = (k, go, l, b, sm, cls, tip) => cp.push(`<button type="button" class="tc tc-${k}" ${go} title="${esc(tip)}"><span>${l}</span><b class="${cls}">${esc(b)}</b>${sm ? `<small>${esc(sm)}</small>` : ''}</button>`);   // top-menu-v1: the same facts, short, for the theme with the menu on top
 
 
     if (!inM) {
       try {
         const tb=d.table||[], {pos,pts,matches:played,aligned}=leagueLine(d,tb.find(t=>t?.mine));
+        if (preLeague(d)) chip('r', 'data-go="predict"', '순위', '개막 전', '', '', '리그 개막 전 · 시즌 전망');
         if (preLeague(d)) h+='<div class="v6c v6c-rkc" data-go="predict" title="리그 개막 전 · 시즌 전망"><div class="v6c-h">🏆 순위</div><b>개막 전</b><em class="v6c-m"><u>순위</u>개막 전</em></div>';
         else if (pos>0 && Number.isFinite(pts) && played!=null) {
           const lead=pos===1, oth=aligned && tb.find(t=>!t.mine && +t.pos===(lead?2:1) && t.points!=null);
           const gp = pts - (oth?.points || 0);
           const rival = oth ? ` · ${oth.pos}위 ${oth.team} ${oth.points || 0}점` : '';
           const title = `리그 ${pos}위 · 승점 ${pts} · ${played}경기${rival} · 누르면 시즌 전망`;
+          chip('r', 'data-go="predict"', '순위', pos + '위', '승점 ' + pts, '', title);
           h += `<div class="v6c v6c-rkc" data-go="predict" title="${esc(title)}">`
             + `<div class="v6c-h"><span>🏆 순위</span><small>${played}경기</small></div>`
             + `<div class="v6c-rkl"><b>${pos}위</b><span>승점 ${pts}</span></div>`;
@@ -30650,6 +30663,7 @@
           if (p.name && /poor|abysmal|very low|나쁨|낮음|최악|불만/i.test(p.morale || '')) seenU.add(cleanName(p.name));
         }
         var unh = seenU.size, con = expiringRegulars(d);
+        if (SQ.length) chip('w', 'data-go="squad"', '부상', inj + '명', unh ? '불만·사기 ' + unh + '명' : '', inj ? 'bad' : '', '부상 ' + inj + '명 · 선수 이슈 또는 사기 저하 ' + unh + '명 · 6개월 안에 계약 만료 ' + con + '명 · 누르면 선수단');
         if (SQ.length) h += '<div class="v6c v6c-wl" data-go="squad" title="부상 ' + inj + '명 · 선수 이슈 또는 사기 저하 ' + unh + '명 · 6개월 안에 계약 만료 ' + con + '명 (임대 영입 제외 · 팀 최다 출전 시간의 30% 이상) · 누르면 선수단">'
           + '<div class="v6c-h"><span>🚦 선수단 경고등</span></div><div class="v6c-wlg">' + [['부상', inj, 'hot'], ['이슈·사기', unh, 'warn'], ['계약', con, 'warn']].map(([label,n,c]) => '<span class="' + (n ? c : 'zero') + '">' + label + '<b>' + n + '</b></span>').join('') + '</div></div>';
       } catch (e) { }
@@ -30692,6 +30706,7 @@
         let ts, tm;
         try { ts = TH.side(d); } catch { }
         try { tm = TH.mini(d); } catch { }
+        if (ts && tm) chip('t', 'data-thgo="1"', '내 자리', String(tm.word || '').replace(/^[^가-힣A-Za-z0-9]+/, '') || tm.temp + '°', '', tm.tone === 'dn' ? 'bad' : tm.tone === 'up' ? 'ok' : '', '내 자리 온도 ' + tm.temp + '° · 누르면 이사회와 팬 평가');
         if (ts) h += '<div class="v6c v6c-th">' + ts + (tm ? `<em class="v6c-m" data-thgo="1"><u>${tm.icon}</u><b class="${tm.tone}">${tm.temp}°</b></em>` : '') + '</div>';
       } else if (!sideCk.thLoad) {
         sideCk.thLoad = true;
@@ -30708,6 +30723,7 @@
         const label = zero ? '이적 예산 <small>없음</small>' : tb != null ? '이적 예산' : '주급';
         const big = zero ? '주급 ' + room : tb ?? room;
         const short = zero ? '0' : String(tb ?? (left || wages || '')).replace(/\s*원$/, '');
+        chip('b', 'data-go="market"', zero || tb == null ? '주급' : '이적 예산', zero || tb == null ? room : tb, '', zero && over ? 'bad' : '', title);
         h += `<div class="v6c v6c-bd${zero ? ' v6c-bd0' : ''}" data-go="market" title="${esc(title)}">`
           + `<div class="v6c-h"><span>🪙 ${label}</span></div><b class="v6c-big num${zero && over ? ' dn' : ''}">${esc(big)}</b>`;
         if (!zero && left) h += '<small class="v6c-sub">' + (over ? `<b class="dn">주급 ${esc(room)}</b>` : '주급 여유 ' + esc(left)) + '</small>';
@@ -30718,6 +30734,7 @@
         h += `<em class="v6c-m"><u>🪙</u><b>${esc(short)}</b></em></div>`;
       }
     }
+    const ch = cp.join(''); if (window.YG && YG.sideChips !== ch) { YG.sideChips = ch; try { if (YG.chips) YG.chips(); } catch (e) { } }
     if (h === sideCk.h && box) return; sideCk.h = h;
     if (!box) { box = document.createElement('div'); box.id = 'v6sidec'; var st = side.querySelector('.side-tools'); if (st) side.insertBefore(box, st); else side.appendChild(box); }
     box.innerHTML = h; box.hidden = !h;
@@ -33006,11 +33023,11 @@
     var top = document.querySelector('header.top'), st = top && top.querySelector('.state'); if (!st) return;
     var N = 5, n = 0, t = 0, full = false, rooms = false;
     function over() {
-      if (!top.clientWidth) return false;   // 픽셀 타운의 지도·방에서는 공통 상단이 숨겨져 있다.
+      if (!top.clientWidth || document.body.classList.contains('ink-top')) return false;   // top-menu-v1: with the rooms in this line hdFit folds it · 픽셀 타운의 지도·방에서는 공통 상단이 숨겨져 있다.
       var pad = parseFloat(getComputedStyle(top).paddingRight) || 0;
       return st.getBoundingClientRect().right > top.getBoundingClientRect().right - pad + 1 || top.scrollWidth > top.clientWidth + 1;
     }
-    function shell() { return document.body.classList.contains('v6') + '|' + document.body.classList.contains('own-shell') + '|' + (document.documentElement.getAttribute('data-uiskin') || ''); }
+    function shell() { return document.body.classList.contains('v6') + '|' + document.body.classList.contains('own-shell') + document.body.classList.contains('ink-top') + '|' + (document.documentElement.getAttribute('data-uiskin') || ''); }
     function fit() {
       t = 0; var was = n;
       var grouped = shell();

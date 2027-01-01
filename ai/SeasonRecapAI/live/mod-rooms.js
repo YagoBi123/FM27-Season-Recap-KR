@@ -88,8 +88,8 @@
   function label(t) { if (t[0].indexOf('@') > 0) return t[1]; var b = old(t[0]), sp = b && b.querySelector('span'), on0 = b && b.getAttribute('data-oname'); return sp && on0 && sp.textContent.trim() && sp.textContent.trim() !== on0 ? sp.textContent.trim() : t[1]; }
   function pinsHtml() {
     var p = []; try { p = JSON.parse(localStorage.getItem('yagobi.pins') || '[]') || []; } catch (e) { }
-    var h = p.map(norm).filter(function (v, i, a) { return has(v) && !hidden(v) && a.indexOf(v) === i; }).map(function (v) { var r = roomOf(v), t = r && flat(r).find(x => x[0] === v); return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
-    return h ? '<p class="v6pins-h">★ 고정</p>' + h : '';
+    var h = p.map(norm).filter(function (v, i, a) { return has(v) && !hidden(v) && a.indexOf(v) === i; }).map(function (v) { var r = roomOf(v), t = r && flat(r).find(x => x[0] === v); return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? (t[1] === '한눈에' ? r.n + ' · ' : '') + label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
+    return h ? '<p class="v6pins-h" tabindex="0">★ <span>고정</span></p><div class="v6pins-l">' + h + '</div>' : '';
   }
   // the tab on show now, in navGo form
   function curKey() {
@@ -229,7 +229,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       '.v6news button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}',
       '.v6news button:hover{background:var(--line)}',
       '.v6news i{font-style:normal;color:var(--acc);font-weight:800;margin-left:3px}',
-      '#v6tour{position:fixed;left:244px;top:150px;z-index:60;width:340px;padding:14px 16px;border-radius:10px;background:var(--card,var(--uin10, #1b2130));color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.55}',
+      '#v6tour{position:fixed;left:244px;top:150px;z-index:60;width:340px;padding:14px 16px;border-radius:10px;background:var(--card,var(--uin10, #1b2130));color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.55}body.ink-top #v6tour{left:24px;top:128px}',
       '#v6tour h4{margin:0 0 6px;font-size:14px;font-weight:800}',
       '#v6tour ul{margin:0 0 10px;padding-left:16px}',
       '#v6tour kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12px;font-weight:800;text-align:center}',
@@ -316,6 +316,42 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   // own-look-v1: themes with their own menu and 홈 (mod-<id>.js); they take no photos, title bands or club tint.
   function ownUi() { var r = document.documentElement, u = r.getAttribute('data-uiskin') || ''; return (/^claude-(white|note|epl|liga|bund|seri|road|cups)$/.test(u) && r.getAttribute('data-theme') === 'light' || /^claude-(isle|fcut|nova|roar|term|docu)$/.test(u) && !r.getAttribute('data-theme')) && !document.body.classList.contains('mini'); }   // fcut, nova, roar are dark (no data-theme)
   Y.ownUi = ownUi;
+  // top-menu-v1 (jacob 2027-01-02, card 'B. 한 줄 + 요약'): 먹빛 keeps the seven rooms in the top line, like the themes with their own menu. The same
+  // buttons are moved, so every link stays. What the left column said (순위, 부상, 예산, 내 자리) is a row of short chips at the end of the room's line.
+  // 설정 › 화면 › 메뉴 자리 puts the left column back (jacob 2027-01-02 '설정서 원래대로 왼쪽').
+  var inkHome = null;
+  function menuPos() { try { return localStorage.getItem('yagobi.menupos') === 'left' ? 'left' : 'top'; } catch (e) { return 'top'; } }
+  Y.menuRedo = function () { if (on()) draw(); setRow(); window.dispatchEvent(new Event('resize')); };   // resize: both header folds measure the other line
+  function inkTop() { return on() && document.documentElement.getAttribute('data-uiskin') === 'claude-classic' && menuPos() === 'top' && !document.body.classList.contains('mini') && !/[?&](mini|overlay|win|note)=/.test(location.search); }
+  function inkBack() {
+    if (!inkHome) return;
+    inkHome.reverse().forEach(function (h) { h[1].insertBefore(h[0], h[2] && h[2].parentNode === h[1] ? h[2] : null); });
+    inkHome = null; document.body.classList.remove('ink-top'); var c = $('v6chips'); if (c) c.remove();
+  }
+  function inkMove() {
+    var top = document.querySelector('header.top'), st = top && top.querySelector('.state'), rooms = $('v6rooms'), set = $('notiBtn'), more = $('v6more'); if (!st || !rooms) return;
+    if (!inkHome) { inkHome = [[rooms, rooms.parentNode, rooms.nextSibling]]; top.insertBefore(rooms, st); document.body.classList.add('ink-top'); }
+    if (set && more && set.parentNode !== st) { inkHome.push([set, set.parentNode, set.nextSibling]); st.insertBefore(set, more); if (!set.getAttribute('aria-label')) set.setAttribute('aria-label', '설정'); }
+  }
+  // The chips step back from the right until the room's own tabs fit. Measured only when the line, the chips or the width changed.
+  var CH = { k: '', t: 0 };
+  function chips() {
+    var bar = $('v6bar'), c = $('v6chips'), h = inkHome && Y.sideChips || ''; if (!bar) return;
+    if (!h) { if (c) c.remove(); CH.k = ''; return; }
+    if (!c) { c = CH.el || document.createElement('div'); c.id = 'v6chips'; CH.el = c; }
+    if (c._h !== h) { c.innerHTML = h; c._h = h; }
+    if (c.parentNode !== bar) { bar.insertBefore(c, bar.querySelector('.v6lay,.v6ovck,.v6q')); CH.k = ''; }
+    var k = [window.innerWidth, document.body.style.zoom, h, bar._h].join('|'); if (k === CH.k || !bar.clientWidth) return; CH.k = k;
+    fitChips(bar, c); clearTimeout(CH.t); CH.t = setTimeout(function () { if (c.parentNode === bar) fitChips(bar, c); }, 600);   // once more when fonts and the new width have settled
+  }
+  function fitChips(bar, c) {
+    var q = [].slice.call(c.children), i; q.forEach(function (x) { x.hidden = false; }); c.hidden = false;
+    for (i = q.length - 1; i >= 0 && bar.scrollWidth > bar.clientWidth + 1; i--) q[i].hidden = true;
+    c.hidden = i < 0 && q.every(function (x) { return x.hidden; });
+  }
+  Y.chips = chips;
+  window.addEventListener('resize', function () { clearTimeout(CH.rs); CH.rs = setTimeout(function () { if (inkHome) chips(); }, 140); });
+  document.addEventListener('click', function (e) { var b = inkHome && e.target.closest && e.target.closest('#v6pins .v6pin'); if (b) b.blur(); });
   function ownSkin(room, key, live) {
     var uid = document.documentElement.getAttribute('data-uiskin') || '';
     var isGem = on() && ownUi();
@@ -329,7 +365,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   var smallReview = matchMedia('(width < 1400px), (height < 800px)'), topReview = false, lastPage;
   function reviewTabs() {
     if (!topReview && S.mode !== 'report') return;
-    var top = (smallReview.matches || ownUi()) && S.mode === 'report' && on() && !$('ptReport');
+    var top = (smallReview.matches || ownUi() || inkTop()) && S.mode === 'report' && on() && !$('ptReport');
     var nav = $('rsubs'), target = top ? $('main') : document.querySelector('aside.side');
     if (!nav || !target) return;
     if (top !== topReview) {
@@ -418,10 +454,11 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (pending) return;
     if (window.YgTown) window.YgTown.draw();
     window.__v6no2d = on();
-    if (!on()) { Y.mods.side?.(); reviewTabs(); sync13(S.data); try { ownSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
+    if (!on()) { Y.mods.side?.(); reviewTabs(); sync13(S.data); inkBack(); try { ownSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
     build(); reviewTabs(); if (!document.body.classList.contains('v6')) document.body.classList.add('v6'); tg();
     sync13(S.data);
-    var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo);
+    if (!inkTop()) inkBack();
+    var fo = !inkTop() && (folded() || narrowNow()); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo);
     var eg2 = $('v6edge'), edgeLabel = fo ? '메뉴 펼치기' : '메뉴 접기';
     if (eg2 && eg2.title !== edgeLabel) eg2.title = edgeLabel;
     var fb = document.querySelector('#v6rooms .v6fold'), foldLabel = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)', expanded = fo ? 'false' : 'true';
@@ -442,6 +479,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
     try { ownSkin(r, key, live); } catch (e) { }
+    if (inkTop()) inkMove();
     try { if (Y.art) Y.art.room(key, r && r.k); else if (Y.loadMod && artWanted() && !Y.artWant) { Y.artWant = function () { var k2 = curKey(), r2 = roomOf(k2); Y.art.room(k2, r2 && r2.k); }; setTimeout(function () { Y.loadMod('art'); setTimeout(function () { if (!Y.art) Y.artWant = null; }, 8000); }, 400); } } catch (e) { }
     head(bar,key,r,live);
     if(Y.mods.side)Y.mods.side();
@@ -491,6 +529,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     }
     if (HOW[r.k]) html += '<button type="button" class="v6q' + (howOpen ? ' on' : '') + '" data-v6how="' + r.k + '" aria-controls="v6how" aria-expanded="' + howOpen + '" aria-label="방 안내" title="이 방에서 할 수 있는 것">?</button>';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
+    if (!preview) chips();
     var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('') : '';
     // The book owns its chapter row.
     if (key === '@report') sh = '';
@@ -660,6 +699,9 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
     var r = $('v6layrow');
     if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '화면 모양 레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>화면 모양</b><small>Lite = FM처럼 표를 촘촘하게 보여 줘요</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div>'; g.insertBefore(r, (g.classList.contains('st-quick') ? g.children[2] : g.firstChild) || null); }
+    var mp = $('v6posrow');
+    if (!mp) { mp = document.createElement('div'); mp.id = 'v6posrow'; mp.className = 'st-opt'; mp.setAttribute('data-sttxt', '메뉴 자리 위쪽 왼쪽 상단 사이드바 옆 방 메뉴 원래대로 예전'); mp.innerHTML = '<span class="st-ol"><b>메뉴 자리</b><small>먹빛 테마의 방 메뉴를 맨 윗줄이나 왼쪽에 둬요</small></span><div class="seg"><button type="button" data-v6pos="top">위쪽</button><button type="button" data-v6pos="left">왼쪽</button></div>'; r.parentNode.insertBefore(mp, r.nextSibling); }
+    mp.querySelectorAll('[data-v6pos]').forEach(function (x) { var y = x.getAttribute('data-v6pos') === menuPos(); x.classList.toggle('on', y); x.setAttribute('aria-pressed', y); });
     r.querySelectorAll('[data-v6lay]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
   }
   if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });
@@ -668,7 +710,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu
     if(S.pmHeld || document.querySelector('.celebrate') || ownUi())return;   // own-look-v1: the note describes the left menu
     var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
-    t.innerHTML = '<h4>메뉴가 방 7개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 분석실 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>7</kbd> 위에서부터 차례로 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
+    t.innerHTML = '<h4>메뉴가 방 7개로 바뀌었어요</h4><ul><li>' + (inkTop() ? '맨 윗줄 ' : '왼쪽 ') + '<b>홈 · 매치센터 · 선수단 · 분석실 · 이적시장 · 기록실</b>' + (inkTop() ? ' · ' : ', 맨 아래 ') + '<b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>7</kbd> ' + (inkTop() ? '왼쪽부터' : '위에서부터') + ' 차례로 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
     document.body.appendChild(t);
   }
   function layout() { try { return localStorage.getItem('yagobi.layout') === 'lite' ? 'lite' : 'yg'; } catch (e) { return 'yg'; } }
@@ -864,6 +906,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
     if (mb && mp) { mp.hidden = !mp.hidden; mb.setAttribute('aria-expanded', String(!mp.hidden)); return; }
     if (mp && !mp.hidden && !t.closest('[data-v6lay],#soundBtn,#pinBtn,#achPopBtn')) closeMore(false);
+    var mv = t.closest('[data-v6pos]'); if (mv) { try { localStorage.setItem('yagobi.menupos', mv.getAttribute('data-v6pos')); } catch (er) { } Y.menuRedo(); return; }
     var ly = t.closest('[data-v6lay]'); if (ly) { try { localStorage.setItem('yagobi.layout', ly.getAttribute('data-v6lay')); } catch (er) { } draw(); more(); setRow(); return; }
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); var fx = $('v6fmt'); if (fx) fx.remove();   /* fmt-off-v1 (PC 12-06: the FM-order table stayed in 예전 메뉴 with no v6 CSS → giant crests) */ try { Y.navGo(S.view || 'now'); } catch (er) { } } try { if (Y.rerender) Y.rerender(); } catch (er) { } return; }   /* sq-rooms-v1: both menus redraw rooms that differ (선수단 · 스쿼드 플랜) */
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
