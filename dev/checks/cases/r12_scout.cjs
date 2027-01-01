@@ -856,8 +856,9 @@ async function restore2d(env){
   const starters=[d.squad[0],d.squad[1],d.squad[10]];
   d.lineup=d.squad.slice(0,11);
   const day=n=>new Date(Date.parse(d.gameDate)+n*86400000).toISOString().slice(0,10);
-  starters[0].contract=day(34);
-  d.market.arrivals=starters.map((x,i)=>({date:day(-3),loan:i<2,player:x.name,name:x.name,club:d.table[2].team,pos:x.pos}));
+  // The second one is on loan: his contract is his own club's, so 임대 wins over the days left (round 13-4, as in the squad table).
+  starters[0].contract=starters[1].contract=day(34);
+  d.market.arrivals=starters.slice(1).map((x,i)=>({date:day(-3),loan:!i,player:x.name,name:x.name,club:d.table[2].team,pos:x.pos}));
   const {p,close}=await pageFor(env,d,'claude-classic',1456,960,'idle',theme);
   try{
    const room=p.locator(css),panel=p.locator(file),pop=p.locator('#sc-aipop');
