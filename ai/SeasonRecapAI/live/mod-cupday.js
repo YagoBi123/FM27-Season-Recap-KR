@@ -43,10 +43,10 @@
     if (ENGCUP.test(comp) && md >= '02-01' && md <= '04-30') return 'engcup';
     return '';
   }
-  function runOf(d, comp) { var k = key(comp); return k ? (d.cupRuns || []).filter(function (r) { return r && key(r.name) === k; })[0] || null : null; }
+  function runOf(d, comp) { var k = key(comp); return k ? (d.cupRuns || []).find(r => r && key(r.name) === k) || null : null; }
   function prevGames(d, comp, date) {
     var run = runOf(d, comp), L = run && run.games && run.games.length ? run.games : (d.recent || []).filter(function (g) { return g && !g.friendly && key(g.comp) === key(comp); });
-    return L.filter(function (g) { return g && g.date && day(g.date) < day(date) && g.gf != null && g.ga != null; }).slice().sort(function (a, b) { return day(a.date).localeCompare(day(b.date)); });
+    return L.filter(function (g) { return g && g.date && day(g.date) < day(date) && g.gf != null && g.ga != null; }).sort((a, b) => day(a.date).localeCompare(day(b.date)));
   }
 
   // ---- what this match is ----
@@ -59,8 +59,8 @@
     F.k = k; F.n = d.next; F.r = d.recent; F.c = d.cupRuns; F.v = null;
     var mine = m.mineHome != null ? !!m.mineHome : cn(m.home) === cn(d.club), opp = cn(mine ? m.away : m.home), D = day(m.date || d.gameDate);
     function at(g) { return g && day(g.date || g.d) === D && key(cn(g.opp || g.o)) === key(opp); }
-    var fx = (d.next || []).filter(at)[0] || null, rc = (d.recent || []).filter(at)[0] || null, fs = (d.fixtures || []).filter(at)[0] || null;
-    var comp = String(m.comp || fx && fx.comp || rc && rc.comp || fs && fs.c || '').trim(), run = runOf(d, comp), g0 = run && (run.games || []).filter(at)[0] || null;
+    var fx = (d.next || []).find(at) || null, rc = (d.recent || []).find(at) || null, fs = (d.fixtures || []).find(at) || null;
+    var comp = String(m.comp || fx && fx.comp || rc && rc.comp || fs && fs.c || '').trim(), run = runOf(d, comp), g0 = run && (run.games || []).find(at) || null;
     var league = !!(fx && fx.league || rc && rc.league) || (Y.mcLeagueMatch ? !!Y.mcLeagueMatch(d, m) : false);
     var o = { mine: mine, opp: opp, day: D, comp: comp, name: shortComp(comp), league: league, final: false, semi: false, playoff: false, leg: 0, neutral: false, why: '' };
     if (league || !comp && !fx && !rc) return (F.v = o);
@@ -80,7 +80,7 @@
   // kind: title (우승) · second (준우승) · up / stay (승격 결승) · thru / out (2차전) · win / lose / draw
   function result(d, m) {
     var o = fact(d, m); if (!o || o.league) return null;
-    var g = (d.recent || []).filter(function (r) { return r && day(r.date) === o.day && r.gf != null && r.ga != null && key(cn(r.opp)) === key(o.opp); })[0] || null;
+    var g = (d.recent || []).find(r => r && day(r.date) === o.day && r.gf != null && r.ga != null && key(cn(r.opp)) === key(o.opp)) || null;
     var hs = num(m.hs), as = num(m.as), us = g ? +g.gf : o.mine ? hs : as, th = g ? +g.ga : o.mine ? as : hs; if (us == null || th == null) return null;
     var R = { kind: '', us: us, th: th, comp: o.comp, name: o.name, opp: o.opp, final: o.final, pens: '', extra: /extra|연장/i.test(String(m.period || '')), agg: null };
     var pw = g && (g.penWin || g.penLoss) ? (g.penWin ? 1 : -1) : 0, pTx = '';
@@ -125,7 +125,7 @@
     var o = fact(d, m), T = { run: null, hard: [], scorers: goalsOf(o.mine ? m.hMen : m.aMen), mom: '', top: null, nth: 0, season: 0, clean: false, won: [] };
     var all = o.prev.concat([{ date: o.day, opp: o.opp, gf: R.us, ga: R.th, penWin: !!R.pens && R.kind === 'title', stage: '', aggF: R.agg ? R.agg.f : null, aggA: R.agg ? R.agg.a : null }]);
     if (T.scorers.reduce(function (n, p) { return n + p.g; }, 0) > R.us) T.scorers = [];
-    if (m.potm) { var mm = ((o.mine ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && cn(p.name) === cn(m.potm); })[0]; if (mm) T.mom = cn(mm.name); }
+    if (m.potm) { var mm = ((o.mine ? m.hMen : m.aMen) || []).find(p => p && p.name && cn(p.name) === cn(m.potm)); if (mm) T.mom = cn(mm.name); }
     T.clean = R.th === 0;
     if (o.prev.length) {
       var W = 0, D = 0, L = 0, f = 0, a = 0, z = 0, big = null;
@@ -144,7 +144,7 @@
       try {
         var S = ((Y.mcStore && Y.mcStore(d)) || {}).list || [], by = {}, ok = true;
         o.prev.forEach(function (g) {
-          var r = S.filter(function (x) { return x && day(x.date) === day(g.date) && (key(cn(x.home)) === key(cn(g.opp)) || key(cn(x.away)) === key(cn(g.opp))); })[0];
+          var r = S.find(x => x && day(x.date) === day(g.date) && (key(cn(x.home)) === key(cn(g.opp)) || key(cn(x.away)) === key(cn(g.opp))));
           var mh = r && (r.mineHome != null ? r.mineHome : cn(r.home) === cn(d.club)), men = r && (mh ? r.hMen : r.aMen);
           if (!men || !men.length) { ok = false; return; }
           goalsOf(men).forEach(function (p) { by[p.n] = (by[p.n] || 0) + p.g; });
@@ -154,9 +154,9 @@
     }
     // the trophy room: this club's shelf, without the one won today
     try {
-      var rooms = d.trophyRooms || [], room = rooms.filter(function (r) { return r && key(r.label) === key(d.club); })[0] || (rooms.length === 1 ? rooms[0] : null);
+      var rooms = d.trophyRooms || [], room = rooms.find(r => r && key(r.label) === key(d.club)) || (rooms.length === 1 ? rooms[0] : null);
       if (room) {
-        var sh = (room.shelves || []).filter(function (s) { return s && key(s.name) === key(o.comp); })[0], had = ((sh && sh.wins) || []).filter(function (w) { return w && w.season !== d.season; }).length;
+        var sh = (room.shelves || []).find(s => s && key(s.name) === key(o.comp)), had = ((sh && sh.wins) || []).filter(function (w) { return w && w.season !== d.season; }).length;
         T.nth = had + 1;
         T.season = 1 + (room.shelves || []).reduce(function (n, s) { return n + (key(s.name) === key(o.comp) ? 0 : (s.wins || []).filter(function (w) { return w && w.season === d.season; }).length); }, 0);
       }
@@ -235,12 +235,16 @@
   function ye(w) { return jos(w, '이에요', '예요') + '.'; }
   // One match decides: a final, or a knock-out round of a cup that plays it once. European rounds and a cup's semi-final are often two matches.
   function single(o) { return !o.leg && !o.group && !!o.stage && !/조별|페이즈/.test(o.stage) && (o.final || !UEFA.test(o.comp) && (!o.semi || /FA\s?(컵|cup)/i.test(o.comp))); }
-  var ON = { d: null, m: null, v: null };
+  // League matches skip on(). Keep one cup result without owning its input.
+  var ON = new WeakMap();
   function on(d, m) {   // this match as a cup match, or null (a league match, a friendly, a competition that is not known yet)
-    if (ON.d === d && ON.m === m) return ON.v;
+    if (!d || !m) return null;
+    var hit = ON.get(d);
+    if (hit && hit.m === m) return hit.v;
     var o = fact(d, m);
-    ON = { d: d, m: m, v: !o || o.league || !o.comp || /친선|friendl|프리시즌|pre-?season/i.test(o.comp) || !o.prev ? null : o };
-    return ON.v;
+    var v = !o || o.league || !o.comp || /친선|friendl|프리시즌|pre-?season/i.test(o.comp) || !o.prev ? null : o;
+    ON = new WeakMap().set(d, {m, v});
+    return v;
   }
   function stg(s) {   // FM's stage in one short word; '' when it says nothing sure
     s = stageOf(String(s || '').replace(/\s*·\s*합계.*$/, '')); var q;
@@ -267,9 +271,9 @@
     try { G = (window.YG_COH && window.YG_COH().perfAll(d).games) || []; } catch (e) { G = []; }
     o.prev.forEach(function (g) {
       var same = function (n) { return key(cn(n)) === key(cn(g.opp)); }, L = null;
-      var r = S.filter(function (x) { return x && day(x.date) === day(g.date) && (same(x.home) || same(x.away)); })[0];
+      var r = S.find(x => x && day(x.date) === day(g.date) && (same(x.home) || same(x.away)));
       if (r) { var men = (r.mineHome != null ? r.mineHome : cn(r.home) === cn(d.club)) ? r.hMen : r.aMen; if (men && men.length) L = goalsOf(men); }
-      if (!L) { var p = G.filter(function (x) { return x && !x.multi && day(x.date) === day(g.date) && same(x.opp) && (x.ps || []).length >= 11; })[0]; if (p) L = p.ps.filter(function (x) { return x && x.n && +x.g > 0; }).map(function (x) { return { n: cn(x.n), g: +x.g }; }); }
+      if (!L) { var p = G.find(x => x && !x.multi && day(x.date) === day(g.date) && same(x.opp) && (x.ps || []).length >= 11); if (p) L = p.ps.filter(function (x) { return x && x.n && +x.g > 0; }).map(function (x) { return { n: cn(x.n), g: +x.g }; }); }
       if (!L || L.reduce(function (n, x) { return n + x.g; }, 0) > +g.gf || !L.length && +g.gf > 1) { ok = false; return; }
       L.forEach(function (x) { by[x.n] = (by[x.n] || 0) + x.g; });
     });
@@ -330,11 +334,11 @@
     var nx = nextIn(d, o);
     if (nx) { var w = nx.g.home ? '홈' : '원정', tag = nx.leg2 ? '오늘은 1차전' : N + ' 다음 경기', who = nx.leg2 ? w : cut(nx.g.opp);
       add('cupleg', tag, (nx.leg2 ? '2차전은 ' : '') + nx.days + '일 뒤 ' + (nx.leg2 ? w : cn(nx.g.opp) + ' ' + w), '', { pic: { t: 'figs', L: [{ k: nx.leg2 ? '2차전' : '남은 날', v: String(nx.days), u: '일 뒤', hi: 1 }, { k: nx.leg2 ? '장소' : '상대', v: who, u: nx.leg2 ? '' : w }] }, fmr: [{ a: '', k: nx.leg2 ? '2차전' : '남은 날', b: nx.days + '일 뒤', on: true }, { a: '', k: nx.leg2 ? '장소' : '상대', b: who }] }); }
-    var B = tops(d, m, o), sq = function (n) { return (d.squad || []).filter(function (p) { return p && cn(p.name) === n; })[0] || { name: n }; };
+    var B = tops(d, m, o), sq = function (n) { return (d.squad || []).find(p => p && cn(p.name) === n) || { name: n }; };
     if (B.length >= 3 && B[0].g >= 2) add('cupman', N + ' 우리 득점', h.ln(B[0].n) + ' ' + B[0].g + '골', '', { pic: { t: 'trio', L: B.slice(0, 3).map(function (x, i) { return Object.assign(h.man(d, sq(x.n)), { v: String(x.g), u: '골', on: i ? undefined : 1 }); }) }, fmr: B.slice(0, 3).map(function (x, i) { return { a: '', k: h.text(h.ln(x.n), 16), b: x.g + '골', on: i ? undefined : true }; }) });
     else if (B[0] && B[0].g >= 2 && (!B[1] || B[1].g < B[0].g)) add('cupman', N + ' 우리 팀 최다 득점', h.ln(B[0].n) + ' ' + B[0].g + '골', '', { pic: h.solo(d, sq(B[0].n), String(B[0].g), '이 대회 골', []), fmr: [{ a: '', k: '이 대회 골', b: B[0].g + '골', on: true }] });
     try {
-      var rooms = d.trophyRooms || [], room = rooms.filter(function (r) { return r && key(r.label) === key(d.club); })[0] || (rooms.length === 1 ? rooms[0] : null), sh = room && (room.shelves || []).filter(function (r) { return r && key(r.name) === key(o.comp); })[0], won = ((sh && sh.wins) || []).filter(function (r) { return r && r.season !== d.season; });
+      var rooms = d.trophyRooms || [], room = rooms.find(r => r && key(r.label) === key(d.club)) || (rooms.length === 1 ? rooms[0] : null), sh = room && (room.shelves || []).find(r => r && key(r.name) === key(o.comp)), won = ((sh && sh.wins) || []).filter(function (r) { return r && r.season !== d.season; });
       if (won.length) { var ly = won.map(function (r) { return String(r.season || ''); }).sort().pop(); add('cuproom', '이 대회 우승 기록', N + ' 우승 ' + won.length + '번', ly ? '마지막 우승 ' + ly : '', { big: { v: won.length, u: '번 우승' }, fmr: [{ a: '', k: '우승', b: won.length + '번', on: true }].concat(ly ? [{ a: '', k: '마지막', b: ly }] : []) }); }
     } catch (e) { }
     var run = runOf(d, o.comp), ob = String(run && run.objective || '').trim();
@@ -376,7 +380,7 @@
     var T = ties(g ? o.prev.slice(0, -1) : o.prev, UEFA.test(o.comp)), hard = T.filter(function (t) { return t.pen > 0 || t.two && t.first && t.first.f < t.first.a && t.f > t.a; }).pop();
     if (hard && min >= 20) add('hard', diff < 0 ? 92 : 78, hard.pen > 0 ? [esc(hard.opp) + '전은 승부차기까지 가서 이겼어요. 이 팀은 쉽게 안 무너져요.', '승부차기까지 버틴 팀이에요. ' + esc(hard.opp) + '전을 떠올려요.'] : [esc(hard.opp) + '한테 먼저 지고도 뒤집은 팀이에요. 오늘도 끝까지 가 봐요.', '이 대회에서 이미 한 번 뒤집어 봤어요. ' + esc(hard.opp) + '전처럼 해요.'], '이 대회에서 버텨 낸 팀.');
     if (!g) { var A = o.prev.filter(function (q) { return key(cn(q.opp)) === key(o.opp); }).pop(); if (A) add('met', 82, +A.gf > +A.ga ? ['이 대회에서 한 번 이겨 본 상대예요. 그때보다 더 조심해서 나올 거예요.', opp + '전은 이번이 처음이 아니에요. 지난번에 통한 걸 다시 써 봐요.'] : +A.gf < +A.ga ? ['이 대회에서 먼저 졌던 상대예요. 오늘 갚아 줘요.', opp + '한테 한 번 당했어요. 같은 곳을 또 내주지 말아요.'] : ['이 대회에서 비겼던 상대예요. 오늘은 갈라야죠.', opp + '전은 지난번에 승부를 못 냈어요. 오늘 끝내요.'], '이 대회 재대결.'); }
-    var B = tops(d, m, o)[0], w = B && B.g >= 2 && ((o.mine ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && cn(p.name) === B.n && p.off == null && !p.red && !p.gone; })[0];
+    var B = tops(d, m, o)[0], w = B && B.g >= 2 && ((o.mine ? m.hMen : m.aMen) || []).find(p => p && p.name && cn(p.name) === B.n && p.off == null && !p.red && !p.gone);
     if (w && min >= 12) add('man', 88, [esc(last(B.n)) + ' 선수가 이 대회에서 골을 제일 많이 넣었어요. 박스 근처에서 찾아 줘요.', '이 대회만 되면 ' + esc(last(B.n)) + ' 선수가 살아나요. 공을 더 보내 봐요.'], esc(last(B.n)) + ' 활용.');
     return L;
   }
