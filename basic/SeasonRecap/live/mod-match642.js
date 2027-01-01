@@ -193,7 +193,11 @@
       return el('competition',head+(waiting?'':el('cbody',c.lg?league(c):cup(c)))+leaders+foot,' style="--stripe:var(--md-'+tone+')"');
     }
     const only = list.length === 1 && list[0].lg;
-    const extra = only ? el('single',pace(d) + difficulty(d, upcoming(d)) + preview(d,upcoming(d)[0])) : '';
+    const trend=only && pace(d), official=only && upcoming(d).filter(g=>!friendly(g));
+    // Let the remaining rows use the open space, up to a normal five-match card.
+    // Expanding all standings must not stretch them to the height of a whole league.
+    const fill=only && !trend && official.length>=3 ? ' style="align-content:stretch;max-height:'+ (10+Math.min(5,official.length)*5.25)+'em"' : '';
+    const extra=only ? el('single',trend + difficulty(d,official,true),fill) : '';
     return el('tools',b('참가 대회 '+list.length+'개') + layout) + expected + el('competitions n'+Math.min(list.length,5),list.map(card).join('')+extra);
   }
 
@@ -218,23 +222,37 @@
         (pts.includes(null)?note('점선은 기록이 없는 구간이에요.'):'') :
         (me.form ? pair(note('최근 리그 전적') + form(me.form)):'') + (!Y.preLeague(d) && num(me.pos)>0 ? pair(note('현재 순위') + b(me.pos+'위','gold')):'')));
   }
-  function difficulty(d,nx) {
+  function difficulty(d,nx,inline=false) {
     const n = rows(d.table).length;
     const list = nx.slice(0,5);
-    const body = list.map(g => {
+    const body = list.map((g,i) => {
       const t = lookup(d,g.opp), p = Y.preLeague(d)?null:num(t && t.pos);
       const color = p<=n/3?'red':p>n*2/3?'mint':'gold';
-      return el('difficulty',note(md(g.date)) + ha(g)+team(d,g.opp,g.logo)+ (p>0?bar((n+1-p)/n*100,color)+b(p+'위',color):note('순위 미상')));
+      const rank = p>0 ? bar((n+1-p)/n*100,color)+b(p+'위',color) : '<span class="md-note" style="grid-column:4/-1;text-align:end">순위 미상</span>';
+      const line = el('difficulty',note(md(g.date)) + ha(g)+team(d,g.opp,g.logo)+rank);
+      if (!inline || i) return line;
+      return el('firstmatch',line+preview(d,g,true),' style="padding:.75em .6em;border-top:1px solid var(--md-gold);background:color-mix(in srgb,var(--md-gold) 8%,transparent)"');
     }).join('');
-    return panel('다음 공식전 난이도',note('확인 '+list.length+'경기'),body || note('다음 경기 일정이 없어요.'));
+    return panel(inline?'다음 공식전과 난이도':'다음 공식전 난이도',note('확인 '+list.length+'경기'),body || note('다음 경기 일정이 없어요.'));
   }
-  function preview(d,g) {
+  function preview(d,g,inline=false) {
     if (!g) return panel('다음 상대 미리보기','',note('대진이 확정되면 표시돼요.'));
     const t = lookup(d,g.opp)||{};
     const h = rows(g.meetings).sort((a,c)=>day(c.date).localeCompare(day(a.date))).slice(0,3);
     const leaders = rows(d.stats && d.stats.league).flatMap(cat=>rows(cat.rows).filter(r=>r.team===g.opp && r.name).slice(0,1));
     const info = Y.preLeague(d)?['개막 전']:[num(t.pos)>0?t.pos+'위':'',num(t.points)!=null?t.points+'점':''].filter(Boolean);
     const scores = h.filter(m=>num(m.gf)!=null && num(m.ga)!=null).map(m=>result(m.gf,m.ga));
+    if (inline) {
+      const stats = Y.preLeague(d) ? note('개막 전') :
+        (num(t.points)!=null ? b('승점 '+t.points,'gold') : '') +
+        (num(t.gf)!=null && num(t.ga)!=null ? note('누적 '+t.gf+'득점 · '+t.ga+'실점') : '') +
+        (t.form ? form(t.form) : '');
+      const more = [scores.length?'맞대결':'',leaders.length?'주요 선수':''].filter(Boolean).join(' · ');
+      return (stats ? el('flex',stats,' style="flex-wrap:wrap;gap:1em;margin:.55em 0 0 min(7.5em,16%)"') : '') +
+        (more ? '<details class="md-fold md-opponent" style="margin-top:.6em"><summary>'+more+'</summary>'+
+          (scores.length?pair(note('맞대결')+flex(scores.join(''))):'')+
+          (leaders.length?pair(note('주요 선수')+b(leaders[0].name)):'')+'</details>' : '');
+    }
     return panel('다음 공식전 상대',flex(note(md(g.date))+ha(g)),
       pair(team(d,g.opp,g.logo) + (info.length?note(info.join(' · ')):'') + (t.form?form(t.form):'')) +
       (num(t.gf)!=null && num(t.ga)!=null ? pair(note('누적 득실')+b(t.gf+'득 '+t.ga+'실')) : '') +
