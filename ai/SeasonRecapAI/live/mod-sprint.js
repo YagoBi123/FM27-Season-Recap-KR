@@ -110,7 +110,7 @@
 .sp-pair,.sp-actions,.sp-led{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px;color:var(--muted)}
 .sp-pair{padding:11px 0;border-bottom:1px solid var(--line)}.sp-pair b{color:var(--ink);font-size:18px}.sp-led{justify-content:start;font-size:14px;margin:18px 0 6px}
 .sp-book .sp-help{font-size:14px;color:var(--muted);margin:6px 0 0}.sp-actions{margin-top:18px}.sp-actions button,.sp-book .sp-return{border:1px solid var(--line);border-radius:6px;padding:9px 16px;background:var(--soft);font-weight:bold}
-.sp-actions .sp-save{background:var(--sp-gold);color:#181510;border-color:transparent}
+.sp-actions .sp-save{background:var(--sp-gold);color:var(--on-acc,#181510);border-color:transparent}
 html[data-theme=light] .sp-actions .sp-save{color:white}html[data-theme=light] .sp-book{--sp-d:#43698c;--sp-l:#b94939}
 .sp-book .sp-peek{display:block;text-align:center;min-height:24px;font-size:15px;margin-top:9px;color:var(--ink);overflow-wrap:anywhere}
 .sp-book .sp-library{margin:26px 0 12px;font-weight:750;font-size:18px}.sp-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(216px,100%),1fr))}

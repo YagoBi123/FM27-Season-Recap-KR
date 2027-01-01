@@ -12,7 +12,7 @@ function get(code,re){
   return part[0];
 }
 const block=(name,code=source)=>get(code,new RegExp('^  function '+name+'\\([\\s\\S]*?^  \\}','m'));
-const names=['daHero','daLeague','daPlayers','daRoster','meritSquad','daPanel','daWho','daPerson','daPos',
+const names=['rvExpiry','daHero','daLeague','daPlayers','daRoster','meritSquad','daPanel','daWho','daPerson','daPos',
              'reviewTeam','reviewGroup','denseOther'];
 const parts=names.map(name=>block(name));
 for(const name of ['leadLabel','daNum','daTable']) parts.push(get(source,new RegExp('^  const '+name+'=.*$','m')));
@@ -72,7 +72,11 @@ for (const date of ['2029-01-04','2029-12-05']) {
   assert(html.includes('다음 공식전은 <em>먼저팀</em>'));
   assert(bar.includes('<span>다음 공식전</span><strong class="dh-v"><b>'+short+'</b></strong>'),'날짜는 처음부터 끝까지 원문으로 표시');
   assert.match(bar,/남은 리그<\/span><strong class="dh-v"><b data-cu="12"/,'일반 수치는 계속 카운트업');
-  assert.match(bar,/13개월 내 만료<\/span><strong class="dh-v"><b data-cu="1"/);
+  // The count and list are now one block. Exercise the actual deadline,
+  // keep the inclusive cut and reject a duplicate summary in the KPI row.
+  assert.equal((plain(html).match(/13개월 내 계약 만료 1명/g)||[]).length,1);
+  assert.doesNotMatch(bar,/13개월/);
+  assert(plain(html).includes('2030.02.01'));
   assert.match(html,/title="정상 · 2030-02-01"/);
   assert.doesNotMatch(html,/지난팀|기간밖|오류|종료/);
   assert.match(plain(html),/지난번 3–1 승/);
@@ -82,6 +86,8 @@ for (const date of ['2029-01-04','2029-12-05']) {
 }
 const end=schedule({gameDate:'2029-01-01',seasonComplete:true,next:[],
   squad:[player('재계약',4,7,{contract:'2029-07-01'}),player('미확인',1,8,{contract:'미정'})]});
-assert.match(plain(end.html),/13개월 내 만료 1명/);
+assert.equal((plain(end.html).match(/13개월 내 계약 만료 1명/g)||[]).length,1);
+assert.match(end.html,/재계약 · 2029-07-01/);assert(plain(end.html).includes('2029.07.01'));
+assert.doesNotMatch(end.bar,/13개월/);
 assert.doesNotMatch(end.html,/미확인|다음 공식전/);
 console.log('r13_rating OK · 결산 평점, 다음 공식전, 계약 기준');

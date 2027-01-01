@@ -144,6 +144,7 @@ namespace SeasonReview
         private bool InFmTimeLeft() => _inFmBudget.HasTime(Stopwatch.GetTimestamp());
         private InFmBuildQueue _buildQueue;
         private bool _hitchLab;
+        private int _hitchGc0, _hitchGc2;   // hitch-gc-v1 (PC 01-02: 52 and 38 ms while a goal card was up, and nothing said why): the memory clean-ups before this frame
         private string _slicePiece, _sliceOp;
         private Dictionary<string, long> _hitchLast;
 
@@ -154,7 +155,7 @@ namespace SeasonReview
             _hitchLast ??= new Dictionary<string, long>();
             if (_hitchLast.TryGetValue(piece, out long last) && now - last < 5L * Stopwatch.Frequency) return;
             _hitchLast[piece] = now;
-            try { Plugin.L.LogInfo(FormattableString.Invariant($"[hitch] {piece} {op} {ms:0.000}")); }
+            try { Plugin.L.LogInfo(FormattableString.Invariant($"[hitch] {piece} {op} {ms:0.000} · gc0 +{GC.CollectionCount(0) - _hitchGc0}, gc2 +{GC.CollectionCount(2) - _hitchGc2}, op {_slicePiece ?? "-"} {_sliceOp ?? "-"}")); }
             catch (Exception) { }
         }
 

@@ -174,12 +174,14 @@
     var L = Object.keys(M).map(function (k) { var m = M[k], now, cls = '';
       if (sq[k]) { now = '지금도 우리 팀' + (sq[k].apps ? ' · 이번 시즌 ' + sq[k].apps + '경기' : ''); cls = 'in'; }
       else if (bye[k]) { now = '떠남 · ' + (String(bye[k].note || '').split('·')[0].trim() || (bye[k].sea ? bye[k].sea + ' 시즌' : '')); cls = 'out'; }
-      else { var last = m.P && (m.P.c || []).slice().sort(function (a, b) { return (+b[1] || 0) - (+a[1] || 0); })[0]; now = last && cn(last[2]) !== cn(club) ? '지금 ' + cn(last[2]) + ' (' + last[0] + ')' : '소식 없음'; cls = last && cn(last[2]) !== cn(club) ? 'out' : ''; }
+      else { var last = m.P && (m.P.c || []).slice().sort(function (a, b) { return (+b[1] || 0) - (+a[1] || 0); })[0]; var lent = ((d.market || {}).loanedOut || []).some(function (n) { return cn(n) === k; }), past = last && last[0] !== d.season && !lent;
+        now = lent ? '임대 나가 있음' : last && cn(last[2]) !== cn(club) ? '지금 ' + cn(last[2]) + ' (' + last[0] + ')' : past ? '떠남 · ' + last[0] + ' 시즌까지' : '소식 없음'; cls = lent ? 'in' : past || last && cn(last[2]) !== cn(club) ? 'out' : ''; }
       return { m: m, now: now, cls: cls }; }).sort(function (a, b) { return (b.m.apps ? 1 : 0) - (a.m.apps ? 1 : 0) || (b.m.apps || 0) - (a.m.apps || 0) || (b.m.cards || 0) - (a.m.cards || 0); });
     var stay = L.filter(function (x) { return x.cls === 'in'; }).length;
     var seg = CS.length > 1 ? '<div class="seg small" style="margin-top:8px">' + CS.map(function (s) { return '<button type="button" data-d10ru="' + esc(s.season) + '" class="' + (s.season === sea ? 'on' : '') + '">' + esc(s.season) + '</button>'; }).join('') + '</div>' : '';
     return '<div class="d10 d10-ru"><h3>🎓 ' + (/승격/.test(row.outcome || '') ? '승격' : '우승') + ' 멤버 동창회<small>' + esc(sea) + ' · ' + esc(row.division || '') + ' ' + esc(row.position || '') + ' · ' + esc(row.outcome || '') + '</small></h3>' + seg
       + '<div class="d10u-sum"><span>그때 멤버 <b>' + L.length + '</b>명</span><span>지금도 남은 <b>' + stay + '</b>명</span><span>떠난 <b>' + L.filter(function (x) { return x.cls === 'out'; }).length + '</b>명</span>' + (L.filter(function (x) { return !x.cls; }).length ? '<span>소식 없음 <b>' + L.filter(function (x) { return !x.cls; }).length + '</b>명</span>' : '') + '</div>'
+      + Y.modPiece('tide', 'last', [d, sea])   // lastman-v1
       + (L.length ? '<div class="d10u-l">' + L.slice(0, 40).map(function (x) { var m = x.m; return '<div class="d10u-r">' + face(d, m.n, m.id) + '<div><b>' + esc(m.n) + '</b><small>' + (m.apps ? esc(sea) + ' · ' + m.apps + '경기 ' + m.g + '골 ' + m.a + '도움' : '카드로 확인 · 그 시즌 카드 ' + (m.cards || 1) + '장') + '</small><span class="d10u-now ' + x.cls + '">' + esc(x.now) + '</span></div></div>'; }).join('') + '</div>'
         : '<p class="d10-note">그 시즌 선수 기록이 아직 없어요. 선수 커리어 기록이나 카드가 쌓이면 채워져요.</p>')
       + '<p class="d10-note">그 시즌 5경기 이상 뛴 선수 (선수 커리어 기록) + 그 시즌 카드를 받은 선수 · 떠난 방식은 👋 작별 카드에서 읽어요.</p></div>';

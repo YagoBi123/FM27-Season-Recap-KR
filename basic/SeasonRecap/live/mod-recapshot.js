@@ -125,7 +125,7 @@
     function added(key) {
       const list=[];
       if(key==='table')list.push('realhist','recq','onematch');
-      if(key==='table')list.push('receipt');
+      if(key==='table')list.push('receipt','bigwin');
       if(key==='players')list.push('goalart','clubgoal');
       if(key==='players')list.push('recq','posfight');
       if(key==='club')list.push('fcwords','clubgoal');

@@ -18,6 +18,7 @@ body.mgart .lg-head.lg-ban{background:linear-gradient(90deg,rgba(var(--mgc),.93)
 body.mgart .lg-head.lg-ban svg.lg-std{opacity:0}
 /* ⑤ 빈 화면 그림 */
 body.mgart .card.sc-empty{background:linear-gradient(90deg,rgba(var(--mgc),.25),rgba(var(--mgc),.88) 30%,rgba(var(--mgc),.88) 70%,rgba(var(--mgc),.25)),var(--mga-empty2) 0 100%/1700px auto no-repeat,rgb(var(--mgc))!important}
+html[data-theme=light] body.mgart .card.sc-empty{background-image:linear-gradient(90deg,rgba(var(--mgc),.72),rgba(var(--mgc),.94) 26%,rgba(var(--mgc),.94) 74%,rgba(var(--mgc),.72)),var(--mga-empty2)!important}
 /* ⑥ 기록실 */
 body.mgart .card.tr-hero{background:linear-gradient(90deg,rgba(var(--mgc),.95) 0,rgba(var(--mgc),.62) 40%,rgba(var(--mgc),.32) 100%),var(--mga-arch2) center 35%/cover,rgb(var(--mgc))!important}
 body.mgart #view-trophy .cabinet{background:linear-gradient(rgba(var(--mgc),.8),rgba(var(--mgc),.9)),var(--mga-arch1) center 30%/cover,rgb(var(--mgc))!important}

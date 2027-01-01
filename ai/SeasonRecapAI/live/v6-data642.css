@@ -322,3 +322,75 @@ html[data-theme="light"] .d642 .d-ogrid{margin-inline:0;padding-block:.7em;borde
 .d642 .d-osvg.d-prel text{font-size:13px;fill:#c9c3ba}.d642 .d-osvg.d-prel text.me{font-size:15px;fill:#f2b134}
 @media(max-width:1100px){.d642 .d-ogrid.d-preo>.d-o{grid-column:1/-1!important}.d642 .d-pre>div{flex-wrap:wrap}}
 .d642 .d-museum>:only-child{grid-column:1/-1}
+/* white4: 먹빛 화이트 (jacob 2027-01-01): these rooms are light too; only the headline strips stay dark */
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642{--mt:#00694f;--ye:#7d5700;--bl:#2f5f97;--fg:var(--ink);--sub:var(--muted);--edge:var(--line);--base:var(--panel);--row:var(--soft)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-title{background:var(--panel)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(button,input,select){border:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-panel{box-shadow:0 3px 12px rgba(0,0,0,0.06)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 header,:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 footer{background:linear-gradient(90deg,var(--bg2),transparent)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 th{background:var(--bg2)!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 tr.mine{background:linear-gradient(90deg,rgba(154,100,0,.22),rgba(154,100,0,.05))!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 [data-pick]:hover{background:var(--bg2)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 em{color:#ad525b}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-bar{background:var(--bg2)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .race td:last-child i{background:var(--bg2)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .race td:last-child .d-W{background:var(--soft)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 button:hover:not(:disabled){background:var(--bg2);color:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-chart{background:repeating-linear-gradient(0deg,transparent 0 24%,var(--bg2) 24% 24.4%,transparent 24.4% 25%)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-duo{background:var(--bg2)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-duo b{background:var(--panel)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) body.v6 .d642 table th,:where(html[data-uiskin=claude-classic][data-theme=light]) body.v6 .d642 table th button{color:var(--muted)!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .attack [data-pid]:hover,:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .attack [data-pid]:focus-within{background:var(--bg2)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-health{background:var(--panel)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-diag{border:1px solid var(--line);background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 14%,var(--panel)) 0,var(--panel) 60%)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-diag .d-up>strong,:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-diag small.d-up{color:var(--ok,#2a7e57)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-diag .d-dn>strong,:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-diag small.d-dn{color:var(--bad,#b85045)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-dg{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-oup>b,.d-oup>strong,b.d-up){color:#00703f}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-odn>b,.d-odn>strong){color:#b03a31}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-omid>b,.d-omid>strong){color:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-oxg{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-o2 b{color:#00703f}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-o2 .a b{color:#b03a31}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-olane{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otrk:before{background:linear-gradient(90deg,#2f6b52,var(--bg2) 50%,color-mix(in srgb,var(--soft) 55%,var(--panel)))}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otrk>i{color:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg line{stroke:rgba(23,23,22,0.149)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg circle{fill:#646775}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg circle.now{stroke:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg circle.hi{fill:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg rect.good{fill:rgba(0,132,72,0.102)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg text.me{fill:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg text.gt{fill:#00703f}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otime rect.f{fill:#008448}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otime rect.f.top{fill:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otime rect.a.top{fill:#cd3c34}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg text.n{fill:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otime line{stroke:rgba(23,23,22,0.251)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch.d-opitch .post{fill:var(--ink)!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch.d-opitch .z{fill:#8a5a00!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch.d-opitch text.n{fill:var(--ink)!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch.d-opitch text.t{fill:var(--muted)!important}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch .post{fill:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch .z{fill:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch text.n{fill:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-opitch text.t{fill:var(--muted)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-owho{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-otop{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-onote b{color:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-pre .d-line .d-name{color:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-prel path{stroke:var(--ink)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg.d-prel text.me{fill:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg.d-prel circle.now{fill:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-prek>div{background:rgba(23,23,22,0.044)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-preg{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-aw{color:#4472ae}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-prew{border-top:1px solid var(--line)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-prew>button>b{color:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg.d-prel text{fill:var(--muted)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 .d-osvg.d-prel text.me{fill:#8a5a00}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-hero,.d-ohero){--mt:#73e6c9;--ye:#ffcf77;--bl:#98c7ff;--fg:#f1f4fc;--sub:#c5d1e6;--edge:#333c4f;--base:#151a22;--row:#1c2330;color:var(--fg)}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-hero,.d-ohero) :is(.d-oup>b,.d-oup>strong,b.d-up){color:#5ad79a}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-hero,.d-ohero) :is(.d-odn>b,.d-odn>strong){color:#ff8d80}
+:where(html[data-uiskin=claude-classic][data-theme=light]) .d642 :is(.d-hero,.d-ohero) :is(.d-omid>b,.d-omid>strong){color:#f2b134}
+/* white4 end */

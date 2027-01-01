@@ -151,7 +151,7 @@
       const mx = avg(A, q), my = avg(A, p => p.rating), sx = sum(A, p => (q(p) - mx) ** 2), b = sx ? sum(A, p => (q(p) - mx) * (p.rating - my)) / sx : 0, fit = v => my + b * (v - mx), S1 = A.slice().sort((a, z) => z.rating - fit(q(z)) - a.rating + fit(q(a))), best = S1[0], P = A.map(p => ({ p, x: X(q(p)), y: Y(p.rating) }));
       for (let k = 0; k < 30; k++) P.forEach((a, i) => P.forEach((z, j) => { if (j <= i) return; const dx = z.x - a.x, o = 34 - (Math.hypot(dx, z.y - a.y) || 1); if (o > 0) { const s = dx >= 0 ? 1 : -1; a.x = cut(a.x - s * o / 2, 62, w - 20); z.x = cut(z.x + s * o / 2, 62, w - 20); } }));
       const B = P.map(a => [a.x - 21, a.y - 21, a.x + 21, a.y + 21]), lab = P.map((a, i) => { const t = lastName(a.p.name), l = len(t, 14); for (const [x, y, k] of a.p === best ? [] : [[a.x + 25, a.y + 5, 'start'], [a.x - 25, a.y + 5, 'end'], [a.x, a.y + 36, 'middle'], [a.x, a.y - 25, 'middle']]) { const s = k === 'start' ? x : k === 'end' ? x - l : x - l / 2, r = [s, y - 13, s + l, y + 3]; if (r[0] < 40 || r[2] > w || r[3] > h - 24 || B.some((z, j) => j !== i && r[0] < z[2] && r[2] > z[0] && r[1] < z[3] && r[3] > z[1])) continue; B.push(r); return T_(x, y, E(t), { a: k }); } return ''; });
-      const bp = P.find(a => a.p === best), right = bp.x > w / 2, step = y1 - y0 > .8 ? .5 : .2, tk = Array.from({ length: 12 }, (_, i) => Math.ceil(y0 / step) * step + i * step).filter(v => v <= y1);
+      const bp = P.find(a => a.p === best), hits = d => P.some(o => o !== bp && Math.abs(o.y - bp.y) < 30 && (o.x - bp.x) * d > 10 && (o.x - bp.x) * d < 130), right = bp.x > w / 2 || bp.x > 140 && hits(1) && !hits(-1), step = y1 - y0 > .8 ? .5 : .2, tk = Array.from({ length: 12 }, (_, i) => Math.ceil(y0 / step) * step + i * step).filter(v => v <= y1);
       return { best, two: S1.slice(0, 2), html: svg(w, h, tk.map(v => '<path d="M44 ' + f1(Y(v)) + 'H' + w + '" stroke="' + LN + '"/>' + T_(2, Y(v) + 5, v.toFixed(1), { c: SUB })).join('') + '<path d="M' + f1(X(x0)) + ' ' + f1(Y(fit(x0))) + 'L' + f1(X(x1)) + ' ' + f1(Y(fit(x1))) + '" stroke="' + GREY + '" stroke-width="2" stroke-dasharray="6 6"/>' + lab.join('') + P.map(a => dot(a.p, a.x, a.y, 38)).join('') + ring(bp.x, bp.y, 25, 24) + hw(right ? bp.x - 34 : bp.x + 34, bp.y + 4, '최고 가성비', { a: right ? 'end' : 'start' }).replace('<text', '<text paint-order="stroke" stroke="#fffefa" stroke-width="6"') + T_(62, h - 6, '주급 ' + money(c.S, x0 * x0), { c: SUB }) + T_(w, h - 6, money(c.S, x1 * x1), { a: 'end', c: SUB })) };
     }
 
@@ -230,7 +230,7 @@
 
     let tm, sz = '';
     function fit(v) {   // a page with little on it keeps its pieces together, a full one is brought down to one screen where the letters stay readable
-      const el = v.querySelector('.sn'); if (!el) return; const nav = v.querySelector('.sn-nav'); v.style.setProperty('--z', Z.toFixed(4)); nav.style.width = BW + 'px';
+      const el = v.querySelector('.sn'); if (!el) return; const nav = v.querySelector('.sn-nav'); v.style.setProperty('--z', Z.toFixed(4)); v.style.setProperty('--bw', BW + 'px'); nav.style.width = BW + 'px';
       // a page left half empty (before the season, after the last game) takes panels from 모든 기록 as long as they fit
       const R = [...el.querySelectorAll('.sn-all .sn-p:not(.full)')], tall = p => sum([...p.children], k => k.offsetHeight) + (p.children.length - 1) * 30;
       if (!one) el.querySelectorAll('.sn-pg').forEach(p => {
@@ -313,6 +313,7 @@ article.sn::before{content:"";position:absolute;inset:0 88px 18px 12px;backgroun
 .sn-end{background:none;padding:18px 20px 40px;text-align:center;color:#fff}#view-review .sn-end button{font:inherit;font-weight:700;background:none;border:0;box-shadow:none;color:#fff;cursor:pointer;min-height:0;padding:8px 14px}#view-review .sn-end .n{font-size:24px}#view-review .sn-end button:hover{text-decoration:underline}.sn-end p{color:#ffe9c9}
 .sn-all{position:relative;margin:26px 0 0;padding:20px 32px 6px 34px;background:#fdf9ec;border-radius:10px}.sn h3{color:#23262d}
 
+#view-review>.sn-nav.sn-nav:has([data-rvpage=ask]){height:auto;padding-block:26px 0;row-gap:8px}#view-review>.sn-nav:has([data-rvpage=ask]) .ch{order:3;width:100%}#view-review:has(>.ss)>.sn-nav.sn-nav{width:100%!important;padding-inline:36px}#view-review:has(>.ss)>.sn-nav::before{inset:10px 0 0}#view-review:has(>.ss)>.sn-nav::after{inset:18px 0 0}body.sn-on #view-review:not(:has(>.ss))>:is(.sp-book,.yg-extras,.cr8){box-sizing:border-box;width:calc((var(--bw,100%) - 118px)*var(--z,1));max-width:100%;margin-inline:auto;position:relative;left:calc(-37px*var(--z,1))}
 @media (max-width:1400px){.sn-nav strong{display:none}#view-review .sn-nav .ch button{padding:0 8px}#view-review .sn-nav{gap:6px}#view-review .sn-nav .da-tools{gap:4px}#view-review .sn-nav .da-tools :is(summary,select,.da-look,.da-one){padding:5px 8px}}
 @media (max-width:1179px){#view-review .sn-nav{height:104px;flex-wrap:wrap;row-gap:4px;padding-top:20px}.sn-nav .ch{order:3;width:100%}}
 #view-review .sn .sn-c.np .da-in{font-size:17px;line-height:1.75;padding:14px 0 0}

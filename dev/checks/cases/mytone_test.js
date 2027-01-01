@@ -113,7 +113,7 @@ function ok(value, label) { assert.ok(value, label); console.log('PASS', ++passe
         const d = JSON.parse(JSON.stringify(YG.state.data));
         const m = { date: brief ? '2028-11-03' : '2028-11-01', home:d.club, away:'Leeds', comp:'EFL 리그 원',
           live:true, done:false, mineHome:true, time:'46:00', period:'SecondHalf', playing:'True', replay:'False',
-          hs:'0', as:'0', hInc:[], aInc:[], hStats:{TotalShots:3,ExpectedGoals:.3}, aStats:{TotalShots:2,ExpectedGoals:.2},
+          hs:'0', as:'0', qsSubs:'5', hInc:[], aInc:[], hStats:{TotalShots:3,ExpectedGoals:.3}, aStats:{TotalShots:2,ExpectedGoals:.2},
           hMen:Array.from({length:11},(_,i)=>({name:i===7?'James West':'Home Guy'+i,pos:'M (C)',rating:6.8,cond:i===7?52:95})),
           aMen:[], hBench:[{name:'Joe Stone',pos:'M (C)',cond:97}] };
         d.liveMatch = {match:m};

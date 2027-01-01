@@ -930,6 +930,7 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-card .ns-row.st-tog b{font-size:13px}
 .st-card .ns-row.st-tog small,.st-card .ns-row.st-tog.st-mini small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px}
 .st-card .st-opt,.st-card .st-opt.st-wide{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 0;border-radius:0;background:none}
+.st-back dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:2px 0 10px;font-size:13px;line-height:1.5}.st-back dt{color:var(--muted)}.st-back dd{margin:0;font-weight:600;color:var(--ink)}.st-back .st-note:empty{display:none}
 .st-card .st-opt .st-ol small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .st-card .st-opt .seg,.st-card .st-opts .st-opt .seg{justify-self:auto;align-self:flex-start;display:inline-flex;flex-wrap:wrap;max-width:100%}
 .st-card .st-opt .seg button{flex:none;padding:5px 10px;font-size:12px}

@@ -48,6 +48,7 @@ small{font-size:12px!important}
 .ti-m:hover,.ti-m.on{background:var(--soft)}.ti-m i{font-style:normal;font-weight:800;min-width:24px;text-align:right;font-variant-numeric:tabular-nums}.ti-m b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.ti-m:is(.gold,.red) b{font-weight:800}.ti-m small{font-size:12px;color:var(--muted);white-space:nowrap}
 .ti-m.gold{color:var(--ti-gold)}.ti-m.red{color:var(--ti-red)}
 .ti-50{columns:2;column-gap:28px}.ti-50 .ti-m{break-inside:avoid;height:46px;border-bottom:1px solid var(--ti-line);border-radius:0}.ti-50 .ti-m>span{flex:1;min-width:0}.ti-50 .ti-m>span :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.35}.ti-50 .ti-m>em{font-style:normal;text-align:right;font-weight:700;font-size:14px;white-space:nowrap}.ti-50 .ti-m>em small{display:block;font-weight:400}
+.ti-lm{max-width:860px;margin:14px 0 20px}.ti-lm .ti-say{margin:0 0 12px!important}.ti-lr{display:grid;grid-template-columns:minmax(84px,150px) minmax(0,1fr) 78px;gap:12px;align-items:center;min-height:28px}.ti-lr>b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ti-lr>small{color:var(--muted);white-space:nowrap}.ti-lr>div{position:relative;height:28px}.ti-lr i{position:absolute;left:0;top:9px;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 38%,transparent)}.ti-lr i.in{background:var(--ti-fill)}.ti-lr s{position:absolute;top:0;bottom:0;width:1px;background:var(--ti-line)}.ti-lr.hot i{background:var(--ti-gold)}.ti-lr.hot>b{font-weight:800;color:var(--ti-gold)}.ti-lr.ax{min-height:18px}.ti-lr.ax>div{height:18px}.ti-lr.ax>div small{position:absolute;transform:translateX(-50%);color:var(--muted)}
 & details>summary{cursor:pointer;font-weight:700;padding:12px 0}
 .ti-vs{max-width:900px}.ti-score{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center;text-align:center;padding:4px 0 14px}.ti-score b{display:block;font-size:24px;line-height:1.3}.ti-big{font-size:48px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.ti-big em{font-style:normal;font-size:20px;font-weight:700;color:var(--muted);margin:0 10px}
 .ti-r{display:grid;grid-template-columns:1fr minmax(96px,150px) 1fr;gap:16px;align-items:center;padding:10px 0;border-top:1px solid var(--ti-line);font-size:18px;font-variant-numeric:tabular-nums}.ti-r>div:first-child{text-align:right}.ti-r>em{font-style:normal;font-size:13px;color:var(--muted);text-align:center}.ti-r>div{color:var(--muted);font-weight:600;min-width:0}.ti-r small{display:block;font-size:12px;font-weight:400;color:var(--muted)}.ti-r>.w{font-weight:850}.ti-r>.w.a{color:var(--ti-blue)}.ti-r>.w.b{color:var(--ti-red)}
@@ -55,7 +56,7 @@ small{font-size:12px!important}
 .ti-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.ti-now>b{font-size:46px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.ti-now>span{font-size:18px;font-weight:750}.ti-now>div{margin:0 0 0 auto}
 .ti-ch{position:relative;height:320px;margin:26px 0 30px 40px}.ti-ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ti-ch>small{position:absolute;font-size:12px;color:var(--muted);white-space:nowrap}
 .ti-ev{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--ti-gold);background:var(--panel,#15191d);box-shadow:none}button.ti-ev{cursor:pointer}
-.ti-lb{position:absolute;font-size:13px;font-weight:700;white-space:nowrap;transform:translateX(-50%)}.ti-lb.r{transform:translateX(-100%)}.ti-lb.l{transform:none}.ti-lb.u{transform:translateX(-82%)}
+.ti-lb{position:absolute;font-size:13px;font-weight:700;white-space:nowrap;transform:translateX(-50%)}.ti-lb.r{transform:translateX(-100%)}.ti-lb.l{transform:none}.ti-lb.u{transform:translateX(-98%)}
 @container (max-width:820px){.ti-two{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:560px){.ti-50{columns:1}.ti-score{gap:10px}.ti-score b{font-size:17px}.ti-big{font-size:34px}.ti-r{font-size:15px;gap:8px}.ti-ch{height:230px}}
 }
@@ -291,10 +292,60 @@ function index(d) {
     + `<p class="ti-note">${md(N[0][0])}을 100으로 두고 한 주에 한 번 남겨요. 두 번 모두 우리 팀에 있던 선수끼리만 비교해서, 사고판 것으로는 오르내리지 않아요. 표시한 일은 같은 주에 있었던 일이고 까닭이라고 단정하지는 않아요. 임대로 온 선수는 빼요.</p>`);
 }
 
+// ═════ 승격의 마지막 한 명 (lastman-v1, jacob 01-01) ═════
+// The eleven who played most in a season that ended with a promotion or a title, and the day each of them left. Shown in 승격 멤버 동창회.
+// careerKey 'lastman.<club>' {y:{season:{w:[[name,id,apps]],o:{name:[day,about]},q:{name:day missed},s:said}}} · about 1 = known only to the season.
+const lKey = d => Y.careerKey(d, 'lastman.' + d.club), lSeasons = d => (d.careerSeasons || []).filter(s => s && !s.current && s.season !== d.season && cn(s.club) === cn(d.club) && /승격|우승/.test(s.outcome || ''));
+const lEnd = r => { const y = +r[1] || +String(r[0]).slice(0, 4); return /\//.test(String(r[0])) ? (y + 1) + '-06-30' : y + '-12-31'; };
+function lTick(d) {
+  const C = lSeasons(d).sort((a, b) => String(b.season).localeCompare(String(a.season))).slice(0, 6), back = plus(d.gameDate, 7); if (!C.length || !(d.squad || []).length) return back;
+  const s = Y.loadJson(lKey(d), null) || { v: 1, y: {} }, was = JSON.stringify(s), now = day(d.gameDate), PL = (d.past || {}).players || [], rows = p => (p.c || []).filter(c => c && !c[9] && cn(c[2]) === cn(d.club));
+  const here = {}, sold = {}; (d.squad || []).forEach(p => { if (p && p.name) here[cn(p.name)] = 1; }); ((d.market || {}).loanedOut || []).forEach(n => { here[cn(n)] = 1; }); ((d.youth || {}).players || []).forEach(p => { if (p && p.name && p.onLoan && !p.borrowed) here[cn(p.name)] = 1; });
+  ((d.market || {}).departures || []).forEach(t => { if (t && t.player) { if (t.loan) here[cn(t.player)] = here[cn(t.player)] || 2; else if (t.date) sold[cn(t.player)] = day(t.date); } });
+  const few = (d.squad || []).length < 11;
+  for (const c of C) {
+    let z = s.y[c.season]; const fresh = !z;
+    if (fresh) {
+      const M = PL.map(p => { const r = (p.c || []).find(q => q && q[0] === c.season && cn(q[2]) === cn(d.club)); return r && +r[4] >= 5 ? [cn(p.name), p.id, +r[4]] : null; }).filter(Boolean).sort((a, b) => b[2] - a[2]);
+      if (M.length < 11) continue; z = s.y[c.season] = { w: M.slice(0, 11), o: {}, q: {} };
+    }
+    if (z.s && z.s > now) delete z.s;
+    for (const [n] of z.w) {
+      if (z.o[n] && z.o[n][0] > now) delete z.o[n]; if (z.q[n] > now) delete z.q[n];
+      if (here[n] === 1) { delete z.o[n]; delete z.q[n]; continue; }
+      if (sold[n] && sold[n] <= now) { z.o[n] = [sold[n], 0]; delete z.q[n]; continue; }
+      if (z.o[n] || here[n] || few) continue;
+      if (fresh) { const r = rows(PL.find(p => cn(p.name) === n) || {}).sort((a, b) => a[1] - b[1]).pop(), e = r ? lEnd(r) : ''; if (e && e < now) { z.o[n] = [e, 1]; continue; } }
+      // gone without a move on record: believed only when he is still missing at the next look
+      if (!z.q[n]) z.q[n] = now; else if (z.q[n] < now) { z.o[n] = [z.q[n], 0]; delete z.q[n]; }
+    }
+    if (!z.s && z.w.every(w => z.o[w[0]])) {
+      const [n] = z.w.slice().sort((a, b) => z.o[b[0]][0] < z.o[a[0]][0] ? -1 : 1)[0]; z.s = now;
+      if (!fresh && !z.o[n][1] && days(z.o[n][0], now) <= 21) try { Y.toast('🎓', c.season + ' ' + (/승격/.test(c.outcome) ? '승격' : '우승') + '의 마지막 한 명', jo(n, '이', '가') + ' 떠났어요. 그 시즌 가장 많이 뛴 11명이 이제 모두 팀에 없어요.', 'info'); } catch (e) { }
+    }
+  }
+  if (JSON.stringify(s) !== was) Y.saveJson(lKey(d), s);
+  return back;
+}
+function last(d, sea) {
+  if (!d || !d.club || !d.gameDate) return '';
+  let s = Y.loadJson(lKey(d), null); if (!s || !s.y[sea] || Y.data && d !== Y.data()) { try { lTick(d); } catch (e) { } s = Y.loadJson(lKey(d), null); }
+  const z = s && s.y[sea], c = lSeasons(d).find(x => x.season === sea); if (!z || !c) return '';
+  const now = day(d.gameDate), out = n => z.o[n] && z.o[n][0] <= now ? z.o[n] : null, L = z.w.map(w => ({ n: w[0], a: w[2], o: out(w[0]) })).sort((a, b) => (a.o ? 1 : 0) - (b.o ? 1 : 0) || (a.o && a.o[0] !== b.o[0] ? (a.o[0] < b.o[0] ? 1 : -1) : b.a - a.a));
+  const T = t => Date.parse(t), from = lEnd([sea, +String(sea).slice(0, 4)]), to = L[0].o ? L[0].o[0] : now, w = Math.max(1, T(to) - T(from)), pc = t => Math.max(0, Math.min(100, (T(t) - T(from)) / w * 100)), stay = L.filter(x => !x.o), what = /승격/.test(c.outcome) ? '승격' : '우승';
+  const when = o => o[1] ? o[0].slice(0, 4) + '년쯤' : o[0].slice(0, 4) + '년 ' + +o[0].slice(5, 7) + '월', y0 = +from.slice(0, 4) + 1, y1 = +to.slice(0, 4), step = Math.ceil((y1 - y0 + 1) / 6) || 1, Q = []; for (let y = y0; y <= y1; y += step) if (pc(y + '-01-01') < 97) Q.push(y);
+  const gone = L.filter(x => x.o), first = gone[gone.length - 1], alone = (x, y) => !y || x.o[0] !== y.o[0];   // two men known only to the same season: no name
+  const say = !stay.length ? `${alone(L[0], L[1]) ? esc(L[0].n) + '까지 떠났어요. ' : ''}${what}을 함께한 11명은 이제 아무도 없어요.` : stay.length === 1 ? `${what} 때 11명 가운데 ${esc(stay[0].n)} 한 명만 남았어요.` : stay.length === 11 ? `${what}을 함께한 11명이 모두 남아 있어요.` : `11명 가운데 ${stay.length}명이 남았어요.${alone(first, gone[gone.length - 2]) ? ` 가장 먼저 떠난 선수는 ${esc(jo(first.n, '이에요', '예요'))}.` : ''}`;
+  return wrap('last', `<div class="ti-lm"><p class="ti-say">${say}</p>`
+    + L.map((x, i) => `<div class="ti-lr${i === 0 && stay.length < 2 ? ' hot' : ''}"><b>${esc(x.n)}</b><div>${Q.map(y => `<s style="left:${pc(y + '-01-01').toFixed(1)}%"></s>`).join('')}<i style="width:${Math.max(1, x.o ? pc(x.o[0]) : 100).toFixed(1)}%"${x.o ? '' : ' class="in"'}></i></div><small>${x.o ? when(x.o) : '우리 팀'}</small></div>`).join('')
+    + `<div class="ti-lr ax"><b></b><div>${Q.map(y => `<small style="left:${pc(y + '-01-01').toFixed(1)}%">${y}</small>`).join('')}</div><small></small></div>`
+    + `<p class="ti-note">${esc(sea)} 시즌에 가장 많이 뛴 11명이 팀을 떠난 때예요. 임대로 나간 선수는 남은 것으로 세요. "쯤"은 마지막으로 뛴 시즌만 아는 경우예요.</p></div>`);
+}
+
 // ═════ the day's record and the clicks ═════
 function tick(d) {
   if (!d || !d.club || !d.gameDate || Y.matchOn()) return;
-  const now = day(d.gameDate), n = [iTick, dTick, yTick].map(f => { try { return f(d); } catch (e) { return plus(now, 3); } }).filter(Boolean).sort()[0];
+  const now = day(d.gameDate), n = [iTick, dTick, yTick, lTick].map(f => { try { return f(d); } catch (e) { return plus(now, 3); } }).filter(Boolean).sort()[0];
   Y.saveJson(Y.careerKey(d, 'tide'), { n, c: d.club, g: now, e: d.seasonComplete ? d.season : '' });
 }
 function again(id) {
@@ -311,5 +362,5 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { const b = e.target.closest?.('[data-tirivs]'); if (b && b.value) { const id = b.closest('.ti').id.slice(3); UI.riv = b.value; again(id); } });
 document.addEventListener('toggle', e => { if (e.target.matches?.('[data-tiall]')) UI.all = e.target.open; }, true);
-Y.mods.tide = { young, duel, duelBox, index, tick };
+Y.mods.tide = { young, duel, duelBox, index, last, tick };
 })();

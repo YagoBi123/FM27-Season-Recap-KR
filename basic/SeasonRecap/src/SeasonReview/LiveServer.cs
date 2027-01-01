@@ -562,6 +562,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? SeasonPreview.Request(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "") : SeasonPreview.Json);
                         return;
                     }
+                    if (path == "/api/cup-bracket")
+                    {
+                        // cup-bracket-v1: the bracket of a cup we play in (read only); POST ?c=name = its tab is open, read it
+                        Send(stream, 200, "application/json; charset=utf-8", CupBracket.Ask(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "", method == "POST"));
+                        return;
+                    }
                     if (path == "/api/comp-scorers")
                     {
                         // comp-scorers-v1: the scorers of the competition of our next match (read only)
