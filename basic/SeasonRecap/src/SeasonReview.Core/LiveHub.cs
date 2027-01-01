@@ -2837,9 +2837,25 @@ namespace SeasonReview
             return market;
         }
 
+        // goal-keep-v1 (PC 01-02: four whole reads in a row came without the board's objectives while all players were being walked, and
+        // the league goal went from 홈): an empty list keeps this season's last goal of the same save and league.
+        private static (string key, string goal) _leagueGoal;
+        internal static string LeagueGoal(SeasonData d)
+        {
+            string goal = d.Objectives.FirstOrDefault(o => o.Competition != null && o.Competition == d.Division)?.Name;
+            string key = string.Join("|", d.SaveName ?? d.Career, d.CareerStart, d.Club, d.Season, d.Division);
+            lock (GoalGate)
+            {
+                if (goal != null) _leagueGoal = (key, goal);
+                else if (d.Objectives.Count == 0 && _leagueGoal.key == key) goal = _leagueGoal.goal;
+            }
+            return goal;
+        }
+        private static readonly object GoalGate = new object();
+
         private static void BuildCups(SeasonData d, Snap snap, List<MatchResult> competitive, List<Block> blocks)
         {
-            snap.leagueObjective = d.Objectives.FirstOrDefault(o => o.Competition != null && o.Competition == d.Division)?.Name;
+            snap.leagueObjective = LeagueGoal(d);
             var names = competitive.Where(m => !m.League && !m.PlayOff && m.Competition != null).Select(m => m.Competition)
                 .Concat(d.Upcoming.Where(m => !m.League && !m.PlayOff && m.Competition != null).Select(m => m.Competition))
                 .Distinct(StringComparer.Ordinal).ToList();

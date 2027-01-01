@@ -33,8 +33,8 @@
   if(!won&&!m)return value(t);
   const n=Y.parseMoney(s);
   if(!Number.isFinite(n)||n<0)return value(t);
-  const unit=(by,label)=>Math.round(n/(by/100))/100+label;
-  if(won)return n>=1e12?unit(1e12,'조원'):n>=1e8?unit(1e8,'억원'):n>=1e4?unit(1e4,'만원'):n+'원';
+  const unit=(by,label)=>(Math.round(n/(by/100))/100).toLocaleString('en-US')+label;
+  if(won)return n>=1e12?unit(1e12,'조 원'):n>=1e8?unit(1e8,'억 원'):n>=1e4?unit(1e4,'만 원'):n+'원';
   return esc(m[1])+(n>=1e9?unit(1e9,'B'):n>=1e6?unit(1e6,'M'):n>=1e3?unit(1e3,'K'):n);
  }
  const feeText=p=>Y.scFree(p)?'이적료 없음':Y.scMoneyText(p);

@@ -110,7 +110,7 @@
   // Ask the DLL how far it is: every 3 s while the walk runs and the scouting room is open; the players once a minute while
   // new ones come in (the ranking fills as it goes) and once at the end.
   function tick() {
-    var d = S.data; if (!d || S.view !== 'scout') { stopPoll(); return; }
+    var d = S.data; if (!d || S.view !== 'scout') { if (!d || !running(W.j)) stopPoll(); return; }   // poll-stay-v1 (PC 01-02: back from 이적 장부 the number stood still for a minute): no asking on other pages, but it goes on at once here
     W.getAt = Date.now();
     request('',false,function (j) {
       if (!j) { if (++W.err > 5) stopPoll(); return; }

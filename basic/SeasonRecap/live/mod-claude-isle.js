@@ -118,7 +118,7 @@
   }
   function short(n) { n = Y.cleanName(n); var i = n.indexOf(' '); return n.length > 14 && i > 0 && /^[A-Za-z\u00c0-\u024f]/.test(n) ? n.charAt(0) + '. ' + n.slice(i + 1) : n; }
   function star(d, k, l, u, cls, fmt, c) {
-    var P = (d.squad || []).filter(function (p) { return p && p.name && c(p); }).sort(function (a, b) { return b[k] - a[k] || (a.minutes || 0) - (b.minutes || 0); }); if (!P.length) return '';
+    var P = (d.squad || []).filter(function (p) { return p && p.name && c(p); }).sort(function (a, b) { return k === 'rating' && Y.byRate ? Y.byRate(a, b) : b[k] - a[k] || (a.minutes || 0) - (b.minutes || 0); }); if (!P.length) return '';
     var p = P[0], r = P.slice(1, 3);
     return '<article class="ix ix-st ' + cls + '"><h2><button type="button" data-v6tab="stats">' + l + '</button></h2>' + Y.faceHtml(p.id, p.name, 'face ix-fc', 'me') + '<button type="button" class="m" data-pid="' + esc(p.name) + '"' + pid(p.id) + '><b>' + fmt(p[k]) + (u ? '<small>' + u + '</small>' : '') + '</b><span title="' + esc(Y.cleanName(p.name)) + '">' + esc(short(p.name)) + '</span></button><ul>' + r.map(function (q) { return '<li><button type="button" data-pid="' + esc(q.name) + '"' + pid(q.id) + '><span>' + esc(Y.cleanName(q.name)) + '</span><b>' + fmt(q[k]) + '</b></button></li>'; }).join('') + '</ul></article>';
   }

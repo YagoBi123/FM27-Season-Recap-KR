@@ -3248,7 +3248,7 @@
       var max = L[0][k] || 1, p0 = L[0], tip = function (p) { return ' data-pid="' + esc(p.name) + '" title="' + esc(cleanName(p.name)) + ' · ' + fmtV(k, p[k]) + unit + (p.apps ? ' · ' + p.apps + '경기' : '') + '"'; };
       var per = k === 'rating' ? null : p0.apps ? (p0[k] / p0.apps) : null;
       return '<div class="t3-c t3-' + k + '"><div class="t3-h">' + ic + ' ' + lab + '</div>'
-        + '<div class="t3-lead"' + tip(p0) + '>' + faceHtml(p0.id, p0.name, 'face', 'me') + '<div class="t3-ln"><div class="t3-nm">' + nm(p0) + '</div><div class="t3-sb">' + (per != null ? '경기당 ' + per.toFixed(2) : k === 'rating' ? (p0.apps || 0) + '경기 평균' : '팀 1위') + '</div></div><div class="t3-big">' + fmtV(k, p0[k]) + '</div></div>'
+        + '<div class="t3-lead"' + tip(p0) + '>' + faceHtml(p0.id, p0.name, 'face', 'me') + '<div class="t3-ln"><div class="t3-nm">' + nm(p0) + '</div><div class="t3-sb">' + (per != null ? '경기당 ' + per.toFixed(2) : k === 'rating' ? (p0.apps || 0) + '경기' : '팀 1위') + '</div></div><div class="t3-big">' + fmtV(k, p0[k]) + '</div></div>'
         + L.slice(1).map(function (p, i) { return '<div class="t3-r"' + tip(p) + '><div class="t3-rk">' + (i + 2) + '</div><div class="t3-rn"><div class="t3-nm2">' + nm(p) + '</div><div class="t3-bar"><div style="width:' + Math.max(8, Math.round(k === 'rating' ? Math.max(0, (p[k] - 6) / Math.max(0.01, max - 6)) * 100 : (p[k] || 0) * 100 / max)) + '%"></div></div></div><div class="t3-v">' + fmtV(k, p[k]) + '</div></div>'; }).join('')
         + '</div>';
     };

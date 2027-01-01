@@ -131,6 +131,7 @@
 .mwym[data-yg-extra]{--ym-bg:#1f2227;--ym-fg:#faf9f6;--ym-muted:#d0d4dc;--ym-edge:#444952;--ym-track:#515963;--ym-s:#f5bf57;--ym-w:#7dc2fb;--ym-good:#6fd8b2;--ym-out:#f79d86;container-type:inline-size;
 grid-column:1/-1;min-width:0;width:100%;border-radius:14px;padding:18px 22px!important;text-align:left;background:var(--ym-bg)!important;color:var(--ym-fg)!important;border:1px solid var(--ym-edge);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 html[data-theme=light] .mwym[data-yg-extra],:is(.l-clean,.l-note,.l-rise,.l-tile) .mwym[data-yg-extra]{--ym-bg:#fffefa;--ym-fg:#1f242c;--ym-muted:#474e59;--ym-edge:#d6d9dd;--ym-track:#e5e6e8;--ym-s:#b66a05;--ym-w:#2772ab;--ym-good:#208268;--ym-out:#b64d3b}
+body:is(.kn-on,.gd-on,.sn-on,.st-on,.sc-on,.sa-on,.su-on,.wk-on,.sv-on,.wv-on,.eu-on,.sr-on) #view-review .yg-extras .mwym{--ym-bg:var(--panel);--ym-fg:var(--ink);--ym-muted:var(--muted);--ym-edge:var(--line);--ym-track:var(--line);--ym-s:var(--sp-gold);--ym-w:var(--sp-d)}
 .mwym,.mwym *{box-sizing:border-box}
 .mwym b,.mwym strong{color:inherit;font-size:inherit;font-weight:750}
 .mwym small,.mwym-key,.mwym-label,.mwym-bar span{font-size:13px;color:var(--ym-muted);line-height:1.5}

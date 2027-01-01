@@ -167,7 +167,7 @@
   }
   function menCard(d) {
     var P = (d.squad || []).filter(function (p) { return p && p.name; }), min = Math.max(1, Math.round(((d.status || {}).played || 0) * .15));
-    var pick = function (k, l, f, c) { var L = P.filter(c || function (p) { return +p[k] > 0; }).sort(function (a, b) { return b[k] - a[k] || (a.minutes || 0) - (b.minutes || 0); }).slice(0, 3); return L.length ? '<div><h3>' + l + '</h3>' + L.map(function (p, i) { return '<button type="button" data-pid="' + esc(p.name) + '"' + pid(p.id) + (i ? '' : ' class="t"') + '>' + Y.faceHtml(p.id, p.name, 'face wfc', 'me') + '<span>' + esc(Y.cleanName(p.name)) + '</span><b>' + f(p[k]) + '</b></button>'; }).join('') + '</div>' : ''; };
+    var pick = function (k, l, f, c) { var L = P.filter(c || function (p) { return +p[k] > 0; }).sort(function (a, b) { return k === 'rating' && Y.byRate ? Y.byRate(a, b) : b[k] - a[k] || (a.minutes || 0) - (b.minutes || 0); }).slice(0, 3); return L.length ? '<div><h3>' + l + '</h3>' + L.map(function (p, i) { return '<button type="button" data-pid="' + esc(p.name) + '"' + pid(p.id) + (i ? '' : ' class="t"') + '>' + Y.faceHtml(p.id, p.name, 'face wfc', 'me') + '<span>' + esc(Y.cleanName(p.name)) + '</span><b>' + f(p[k]) + '</b></button>'; }).join('') + '</div>' : ''; };
     var h = pick('goals', '득점', String) + pick('assists', '도움', String) + pick('rating', '평점', function (v) { return n1(v, 2); }, function (p) { return +p.rating > 0 && (+p.apps || 0) >= Math.min(min, 5); });
     return h ? card('mn', '이번 시즌, 우리 선수', '', '<div class="wh-mn">' + h + '</div>', 'data-v6tab="stats"') : '';
   }

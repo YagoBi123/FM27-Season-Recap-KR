@@ -1678,7 +1678,7 @@ body.v6 .v6st .v6st-go{color:#2a1c00!important;background:#f2b134!important;bord
 #view-now .card.ha-last .hl-pm .hl-face{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
 #view-now .card.ha-last .hl-pm>span:not(.initials){min-width:0;flex:1}#view-now .card.ha-last .hl-pm>span>b{display:block;font-size:.95em;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #view-now .card.ha-last .hl-pm>u{flex:none;text-decoration:none;font-weight:900;font-size:1.05em;color:#141414;background:#f2b134;border-radius:6px;padding:.1em .45em}
-#view-now .card.ha-last .hl-st{grid-template-columns:4.6em minmax(0,1fr) 4.6em}#view-now .card.ha-last .hl-st>b{font-size:1em;white-space:nowrap}
+#view-now .card.ha-last .hl-st{grid-template-columns:3.1em minmax(4.9em,1fr) 3.1em}#view-now .card.ha-last .hl-st>b{font-size:1em;white-space:nowrap}
 #view-now .card.ha-last .hl-gl li b{font-size:1em}#view-now .card.ha-last .hl-gl li i{font-size:.92em}#view-now .card.ha-last .hl-sc b{font-size:2.2em}
 /* home-b-v1: tidy pass on the lower home (jacob picked B 12-22) */
 #view-now.ha-on .ha-gs .td-goal .tg-top>b{display:none}
@@ -1907,7 +1907,7 @@ body.v6 table.fmt-lg td.ps,body.v6 .r2-t td.r2-rk{text-align:right;padding-right
 body.v6 table.recs td.rate>b{display:inline-block;min-width:2.8em;text-align:right;font-variant-numeric:tabular-nums}
 /* ha-row1-v1: align first home row from 1500px. */
 @media (min-width:2060px){
-#view-now.ha-on{--r1h:204px}
+#view-now.ha-on{--r1h:236px}
 #view-now.ha-on .stack>.ha-gs,#view-now.ha-on .stack>.td-top3.ha-top3{height:var(--r1h)!important;min-height:0!important;max-height:none!important;box-sizing:border-box;overflow:hidden;margin-bottom:0!important}
 #view-now.ha-on .card.today>.td-sides{margin-bottom:5px;height:calc(var(--r1h) - 8px);min-height:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
 #view-now.ha-on .card.today>.td-sides>small{flex:none;min-height:0;height:auto;padding-block:5px}
@@ -2612,3 +2612,6 @@ html[data-theme=light] .sp-ov .sp-info > b.rd{
  color:color-mix(in srgb,var(--acc) 52%,var(--ink))}
 html[data-theme=light] .as-ov .lv-pl b.g{
  color:color-mix(in srgb,var(--good,#19673a) 54%,var(--ink))}
+/* side-name-v1 (PC 01-02: '단체 관광객' lay over the small icons beside it): the icons share the top edge, the name stands under them */
+body.v6 #view-now .tsl .tsl-lad{align-items:start}body.v6 #view-now .tsl .tsl-lv:not(.cur) svg{margin-top:4px}body.v6 #view-now .tsl .tsl-lv.cur small{line-height:1.3}
+body.v6 #view-now .tsl .tsl-lv.cur:first-child{align-items:flex-start;margin-left:0}body.v6 #view-now .tsl .tsl-lv.cur:last-child{align-items:flex-end;margin-right:0}@media (min-width:2060px) and (max-width:2639px){#view-now.ha-on .card.today>.td-sides .tsl-form{gap:2px;flex:1 1 auto;min-width:0;max-width:100%}#view-now.ha-on .card.today>.td-sides .tsl-form i{flex:1 1 0;min-width:0;padding-inline:0;white-space:nowrap}}
