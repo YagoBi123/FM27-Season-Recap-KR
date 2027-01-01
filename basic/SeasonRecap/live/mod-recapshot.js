@@ -160,7 +160,7 @@
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
         v.querySelectorAll('img[loading]').forEach(i => i.removeAttribute('loading'));   // the page is off screen, a lazy picture would never come
         // '누르면 …' says nothing on a picture
-        const tw = f.d.createTreeWalker(v, 4), hint = []; while (tw.nextNode()) if (/누르면|눌러|카드 열기|제목으로 정렬/.test(tw.currentNode.data) && tw.currentNode.data.length < 80) hint.push(tw.currentNode);
+        const tw = f.d.createTreeWalker(v, 4), hint = []; while (tw.nextNode()) if (/누르면|눌러|카드 열기|제목으로 정렬/.test(tw.currentNode.data) && tw.currentNode.data.length < 80 && !tw.currentNode.parentElement?.closest('.wk-me,.wk-ps.me')) hint.push(tw.currentNode);
         hint.forEach(n => { n.data = n.data.split(/(?<=[.。])\s+|\s*·\s*/).filter(t => !/누르면|눌러|카드 열기|제목으로 정렬/.test(t)).join(' '); const q = n.parentElement; if (!q.textContent.trim() && !q.querySelector('img,svg')) q.style.display = 'none'; });
         f.busy++; T.images(v, () => f.busy--);
       };
