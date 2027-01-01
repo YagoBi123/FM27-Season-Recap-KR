@@ -591,7 +591,7 @@
     if (plan) h = h.replace(plan[0], '').replace(/(<span class="ht-hd">[\s\S]*?<\/span>)/, '$1' + plan[0]);
     var body = h.replace(/<span class="ht-st">[\s\S]*?<\/span>\s*<\/span>/, ' ').replace(/([.!?…]?)\s*((?:<\/\w+>\s*)+)(<span class="ht-pl">)<i>후반 계획:?<\/i>/, function (_, p, t, o, at, all) { return (p || (/[.!?…][^가-힣A-Za-z0-9.!?…]*$/.test(all.slice(0, at).replace(/<[^>]*>/g, '')) ? '' : '.')) + t + o + ' 후반 계획: '; }).replace(/<i>후반 계획:?<\/i>/, ' 후반 계획: ').replace(/<em class="ht-ic">[\s\S]*?<\/em>/g, ' ').replace(/<br\s*\/?>/gi, ' ');
     if (cells.length) body = body.replace(/<span class="ht-k">[\s\S]*?<\/span>/g, ' ');
-    return { text: pnPlain(body).replace(/\s+([.!?…])(?=\s|$)/g, '$1'), cells: cells.length ? cells : null };
+    return { text: pnPlain(body).replace(/(\s+[^\s가-힣A-Za-z0-9.!?…,'"()%:+\/-]+)\.(?= 후반 계획)/, '.$1').replace(/\s+([.!?…])(?=\s|$)/g, '$1'),   /* FM drops the picture at the end of her words: the mark goes before it */ cells: cells.length ? cells : null };
   }
   // cap-read-v1 (jacob 12-23 14:22 KST "무슨 말 하면 1초 정도는 안 바뀌게 · 읽기도 전에 다음 이야기로 넘어가"): a line on show keeps
   // its place until it has been read: 4 s for a short line (up to 24 letters), 6 s for a longer one, 5 s a page when it turns
