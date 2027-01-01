@@ -150,7 +150,7 @@
   function xiCard(K) {
     var X = K.xi(); if (!X) return card('xi', '베스트 11', '', '<p class="wh-em">경기를 더 치르면 자리마다 가장 잘한 선수가 서요.</p>', 'data-v6tab="squad@xi"');
     var ys = X.list.map(function (p) { return p.y; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys) || 1;
-    return card('xi', '베스트 11', esc(X.form), '<div class="wh-pt">' + X.list.map(function (p) {
+    return card('xi', '베스트 11', esc(X.say || X.form), '<div class="wh-pt">' + X.list.map(function (p) {
       return '<button type="button" style="left:' + (50 + (p.x - 50) * 1.02).toFixed(1) + '%;top:' + (9 + (p.y - lo) / (hi - lo || 1) * 78).toFixed(1) + '%" ' + (p.attr || 'disabled') + '>' + (p.p ? Y.faceHtml(p.p.id, p.p.name, 'face wfc', 'me') : '<i class="face wfc"></i>') + '<span>' + (p.p ? esc(K.last(Y.cleanName(p.p.name))) : esc(p.pos)) + (OK(p.r) ? ' <u>' + n1(p.r, 1) + '</u>' : '') + '</span></button>';
     }).join('') + '</div>', 'data-v6tab="squad@xi"');
   }

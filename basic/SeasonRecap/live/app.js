@@ -1377,7 +1377,7 @@
   function xiKey(d) { return [d.career, d.club].join('|'); }
   function xiAsk() {
     var d = state.data, now = Date.now(); if (!d || !d.gameDate || matchOnNow()) return;
-    var k = xiKey(d) + '|' + d.gameDate; if (XN.asked === k && now - XN.ask < 120000) return; XN.asked = k; XN.ask = now;
+    var k = xiKey(d) + '|' + d.gameDate; if (XN.asked === k && now - XN.ask < 60000) return; XN.asked = k; XN.ask = now;
     var get = function () {
       return fetch('/api/tactics/mine', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!state.data || xiKey(state.data) + '|' + state.data.gameDate !== k || !j || !j.ok || XN.gave && !(Date.parse(j.readAt) > XN.gave)) return;
@@ -2142,7 +2142,7 @@
   }
   window.addEventListener('yagobi:ownready', gameRelook);
   function ownMore() { try { return localStorage.getItem('yagobi.own.more') === '1'; } catch (e) { return false; } }
-  function ownXi(d) { var B = nowXiData(d); return B && B.fm ? { form: B.formation || d.formation || '', list: mxPlace(B.fm, true, 'xi').place.map(function (q) { var p = q.c.s.b && q.c.s.b.p; return { x: q.x, y: q.y, pos: fm642(q.c.s.pos) || q.c.s.pos || '', p: p || null, r: q.c.s.b ? q.c.s.b.fmA : null, attr: p ? 'data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '' }; }) } : null; }
+  function ownXi(d) { var B = nowXiData(d); return B && B.fm ? { form: B.formation || d.formation || '', say: B.formation ? xiSaid(d, B.formation) : '', list: mxPlace(B.fm, true, 'xi').place.map(function (q) { var p = q.c.s.b && q.c.s.b.p; return { x: q.x, y: q.y, pos: fm642(q.c.s.pos) || q.c.s.pos || '', p: p || null, r: q.c.s.b ? q.c.s.b.fmA : null, attr: p ? 'data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '' }; }) } : null; }
   // The theme module gets the same numbers the usual 홈 uses, so nothing is worked out twice.
   function ownHome(d) {
     const ask = safeCard(function () { return oneQ(d); }) || '';
@@ -4866,7 +4866,7 @@
     order.forEach(function (sl) { sl.best = pick(function (p) { return p.pos === sl.pos; }); });
     order.forEach(function (sl) { if (!sl.best) sl.best = pick(function (p) { return p.line === sl.line && sl.line >= 0; }); });
     order.forEach(function (sl) { if (!sl.best) sl.best = pick(function (p) { return sl.line === 0 ? p.keeper : !p.keeper; }); });
-    return slots;
+    return xiSideFix(d, slots, 'best');
   }
   function pitchHtml(d) {
     var mode = state.pitchMode || 'best', slots = bestXi(d, mode !== 'best', mode !== 'best'), byName = {};
@@ -16439,7 +16439,7 @@
       if (best) used[best.n] = 1;
       return { pos: s.pos, line: s.line, side: s.side, p: best || null };
     });
-    return { formation: formLabel(name, slots), xi: xi };
+    return { formation: formLabel(name, slots), xi: xiSideFix(d, xi, 'p') };
   }
   function weeksAll(d) {
     var games = perfAll(d).games.filter(function (g) { return !g.multi && g.date; }), weeks = {}, cur = weekOf(d.gameDate), sq = {};
@@ -17107,7 +17107,7 @@
   }
   // After the season is over the "급한 자리" everywhere (홈 소식 · 스카우팅 · 이적창 알림 · AI) follows the 다음 시즌 준비판, so one summer gives one answer.
   function dkUrgent(d) {
-    try { var N = window.YG && window.YG.mods && window.YG.mods.nsp; if (N && N.dkRows && d && d.seasonComplete) { var R = N.dkRows(d); if (R && R.rows && R.rows.length) { var have = {}; R.rows.forEach(function (r) { have[r.k] = 1; }); var C0 = dkCheck(d), rows = R.rows.concat(C0.rows.filter(r => !have[r.k])); return { rows, health: C0.health, worst: rows.slice().sort((a, b) => a.score - b.score)[0], nsp: 1 }; } } } catch (e) { }
+    try { var N = window.YG && window.YG.mods && window.YG.mods.nsp; if (N && N.dkRows && d && d.seasonComplete) { var R = N.dkRows(d); if (R && R.rows && R.rows.length) { var have = {}; R.rows.forEach(function (r) { have[r.k] = 1; }); var C0 = dkCheck(d), rows = R.rows.concat(C0.rows.filter(r => !have[r.k])); return { rows, more: C0.more, health: C0.health, worst: rows.slice().sort((a, b) => a.score - b.score)[0], nsp: 1 }; } } } catch (e) { }
     return dkCheck(d);
   }
   function dkCheck(d) {
@@ -17124,8 +17124,10 @@
       var list = (by[k] || []).slice().sort(function (a, b) { return inXi(b) - inXi(a) || (b.minutes || 0) - (a.minutes || 0) || (b.card || 0) - (a.card || 0); }), n = need[k] || 1;
       var row = dkRow(k, n, list.slice(0, n), list.slice(n), injD, { gd: d.gameDate }); row.opt = !need[k]; if (list.some(function (p) { return /^[LR]WB$/.test(posName(LU[cleanName(p.name)]) || ''); })) row.wb = k === 'LB' ? 'LWB' : 'RWB'; return row;   // opt: a spot the shape does not use
     });
+    // form-one-v1: eleven places. A spot the shape does not use is listed apart (more) and is never a hole
+    var more = rows.filter(function (r) { return r.opt; }); if (more.length < rows.length) rows = rows.filter(function (r) { return !r.opt; }); else more = [];
     var health = rows.length ? Math.round(rows.reduce(function (t, r) { return t + r.score * r.need; }, 0) / rows.reduce(function (t, r) { return t + r.need; }, 0)) : 0;
-    return { rows: rows, health: health, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0] };
+    return { rows: rows, more: more, health: health, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0] };
   }
   // What a signing for this position should look like, in Yagobi's six summary numbers.
   function dkBrief(d, r) {
@@ -17962,16 +17964,16 @@
   function nxSeason(d) {
     var xi = seasonXI(d, true), filled=xi && xi.xi.filter(s=>s.p).length;
     if (!xi || filled < (v6On() ? 5 : 11)) return null;
-    var X = xiSideFix(d, xi.xi.map(s => {
+    var X = xi.xi.map(s => {
       var p = s.p;
       return xiSlot(s, p ? { k: cleanName(p.name), p, n: p.apps || 0, ysA: null, fmA: +p.rating || null } : null);
-    }));
+    });
     return { fm: X, ys: X, formation: xi.formation, partial: filled < 11, games: (d.status || {}).played || 0, season: true };
   }
   function nowXiData(d, open) {
     var forms; try { forms = localStorage.getItem(formKey(d)); } catch (e) { }
     var m = nowXiMemo, sq = d.squad || [], lu = d.lineup || [];
-    var k = JSON.stringify([d.career, d.club, d.season, d.formation, xiForm(d), (d.status || {}).played, state.mcFresh,
+    var k = JSON.stringify([d.career, d.club, d.season, d.formation, xiForm(d), (d.status || {}).played, state.mcFresh, (xiNow(d).lineup || []).map(x => x && x.name),
       (d.recent || []).map(g => g && [g.date, g.opp, g.gf, g.ga])]);
     // Compare the input fields, even when an update reused the same arrays or player objects.
     if (m.k !== k || m.forms !== forms || nxChanged(m.sq, sq) || nxChanged(m.lu, lu)) {
@@ -18013,13 +18015,14 @@
     if (nxFoldMemo.k !== B0 || nxFoldMemo.w !== w) nxFoldMemo = { k: B0, w: w, h: nxSummary(B, 'fm', B.season, w) };
     return nxFoldMemo.h;
   }
+  function xiSaid(d, form) { return d && xiForm(d) ? form : '가장 많이 쓴 ' + form; }   // the season's shape, not the one FM has now
   function nxSummary(B, w, season, w2) {
     var rows = ['', '', '', ''], label = season ? '시즌 FM 평점' : w2 === 'r5' ? '최근 5경기 FM 평점' : 'FM 평점';
     mxPlace(B[w], true, 'xi').place.sort((a, b) => b.y - a.y || a.x - b.x).forEach(q => {
       var s = q.c.s, p = s.b && s.b.p, t = mxBandOf(s), i = !t ? 0 : t <= 2 ? 1 : t <= 4 ? 2 : 3;
       rows[i] += '<span' + (p ? ' data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '') + '><i>' + esc(fm642(s.pos) || s.pos || '') + '</i>' + (p ? esc(lastName(cleanName(p.name))) : '빈 자리') + '</span>';
     });
-    return '<div class="card nx-card nx-folded"><h3>⭐ 시즌 베스트 11<small>' + label + (B.formation ? ' · ' + esc(B.formation) : '') + '</small><button type="button" class="nx-foldb" data-nxfold="1">펼치기 ▾</button></h3>'
+    return '<div class="card nx-card nx-folded"><h3>⭐ 시즌 베스트 11<small>' + label + (B.formation ? ' · ' + esc(xiSaid(state.data, B.formation)) : '') + '</small><button type="button" class="nx-foldb" data-nxfold="1">펼치기 ▾</button></h3>'
       + ['골키퍼', '수비', '중원', '공격'].map((l, i) => rows[i] && '<div class="nx-line"><b>' + l + '</b><div>' + rows[i] + '</div></div>').join('')
       + '<a href="#" data-go="squad">스쿼드에서 보기 →</a></div>';
   }
@@ -18029,7 +18032,7 @@
       + '.nx-folded{padding-bottom:12px}.nx-folded h3 small{margin-left:0}.nx-line{display:grid;grid-template-columns:4em 1fr;border-top:1px solid var(--line);padding:4px 0;font-size:13px;font-weight:700}.nx-line div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8em),1fr));gap:4px;overflow-wrap:anywhere}.nx-line [data-pid]{cursor:pointer}.nx-line i{font:inherit;font-size:11px;color:var(--muted);margin-right:4px}.nx-line b,.nx-folded>a{color:var(--acc);font-size:12px;font-weight:800}';
     document.head.appendChild(st); }
   function nowXiFull(d, B, w, w2) {
-    var pitch = mxHtml(B, w, v6On(), 'xi'), form = esc(B.formation || ''), why = '', note = '', head;
+    var pitch = mxHtml(B, w, v6On(), 'xi'), form = esc(B.formation ? xiSaid(d, B.formation) : ''), why = '', note = '', head;
     if (B.season) {
       head = (B.partial ? xiMinApps(d)+'경기 이상 · ' : '시즌 FM 평점 · ') + form + '</small>';
       pitch = pitch.replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
@@ -18120,7 +18123,7 @@
       out.forEach(s => { if (s.p) return; var best = pool.find(p => !used[p.name] && fit(p, s)) || null; if (best) { s.p = best; used[best.name] = 1; } });
     });
     out.forEach(s => { if (!s.p && group(s.pos) === 'G') { s.p = gk(used) || null; if (s.p) used[s.p.name] = 1; } });
-    return { formation: formLabel(name, slots), games: n, xi: out };
+    return { formation: formLabel(name, slots), games: n, xi: xiSideFix(d, out, 'p') };
   }
   function seasonSubtitle(d) {
     var s = d.status || {}, media = d.media, pos = s.position, club = d.club || '우리 팀', r = d.records || {};
@@ -20671,7 +20674,7 @@
     if (summer) return summer;
     var need = (FO !== 'auto' && scFormNeed(FO === 'lab' ? (scLabCur(d) || {}).form : FO)) || scAutoNeed(d);
     var C = dkUrgent(d), by = {};
-    C.rows.forEach(function (r) { by[r.k] = r; });
+    C.rows.concat(C.more || []).forEach(function (r) { by[r.k] = by[r.k] || r; });
     return DK_POS.filter(function (k) { return need[k]; }).map(function (k) { var r = by[k] || { st: [], bk: [], lv: 'bad', score: 0 }; return { k: k, n: need[k], group: SC_DK2G[k], st: r.st.slice(0, need[k]), lv: r.lv, score: r.score, why: r.why || ['주전 자리가 비어 있어요'], wideMid: !!need.wideMid }; });
   }
   // season alone, so he never claims a role fit, never goes past '지켜볼 만', never fills a spot next door, and goes after the rated men.
@@ -29231,19 +29234,17 @@
   }
   // Match records only say "CB", not which side, so two centre-backs land by rating. When the current tactic shows
   // where a picked player actually lines up (DCL vs DCR), swap them inside slots of the same position to match.
-  function xiSideFix(d, out) {
-    var lu = d.lineup || [], ls = sidesOf(lu), known = {};
-    lu.forEach((s, i) => { if (s && s.name) known[cleanName(s.name)] = ls[i]; });
-    var groups = {};
-    out.forEach(sl => {
-      if (!sl.b) return;
-      var g = posName(sl.pos) + '|' + sl.line;
-      (groups[g] = groups[g] || []).push(sl);
-    });
+  // form-one-v1 (버밍엄 2027-01-01: Fry left and Klarer right, the other way round from FM): what counts is where a man stands on THE standard's
+  // pitch, the season's usual eleven first, FM's own tactic over it. One known man of a pair is enough. key: where a slot keeps its man.
+  function xiSideFix(d, out, key) {
+    key = key || 'b'; var at = {}, where = L => { try { xiLayout(L || [], x => x).forEach(r => r.forEach(q => { if (q.it && q.it.name) at[cleanName(q.it.name)] = q.x; })); } catch (e) { } };
+    where(d.lineup); if (!d.xiSrc) { var nw = xiNow(d); if (nw.xiSrc === 'fm') where(nw.lineup); }
+    var groups = {}, man = s => { var b = s[key]; return at[typeof b.k === 'string' ? b.k : cleanName(b.name || b.n)]; };
+    xiLayout(out, x => x).forEach(r => r.forEach(q => { var s = q.it; if (s[key]) { var g = posName(s.pos) + '|' + s.line; (groups[g] = groups[g] || []).push(s); } }));
     Object.values(groups).forEach(slots => {
-      if (slots.length < 2 || slots.some(s => known[s.b.k] == null)) return;
-      var bs = slots.map(s => s.b).sort((a,b) => known[a.k] - known[b.k]);
-      slots.sort((a,b) => (a.side || 0) - (b.side || 0)).forEach((s,i) => { s.b = bs[i]; });
+      if (slots.length < 2 || !slots.some(s => man(s) != null)) return;
+      var bs = slots.map(s => ({ b: s[key], x: man(s) == null ? 50 : man(s) })).sort((a, b) => a.x - b.x);
+      slots.forEach((s, i) => { s[key] = bs[i].b; });
     });
     return out;
   }

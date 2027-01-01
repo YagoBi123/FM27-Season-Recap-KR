@@ -106,7 +106,7 @@
     var X = K.xi(), no = {}; (d.squad || []).forEach(function (p) { if (p) no[p.id] = p.number || p.no || ''; });
     if (!X) return '<section class="nxi">' + hd('베스트 11', 'data-v6tab="squad@xi"') + '<p class="nem">경기를 더 치르면 자리마다 가장 잘한 선수를 적어요.</p></section>';
     var ys = X.list.map(function (p) { return p.y; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys) || 1;
-    return '<section class="nxi">' + hd('베스트 11', 'data-v6tab="squad@xi"', esc(X.form)) + '<div class="npt"><i class="ntp"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1H99V99H1zM1 50H99M27 1V15H73V1M27 99V85H73V99"/></svg>' + X.list.map(function (p) {
+    return '<section class="nxi">' + hd('베스트 11', 'data-v6tab="squad@xi"', esc(X.say || X.form)) + '<div class="npt"><i class="ntp"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1H99V99H1zM1 50H99M27 1V15H73V1M27 99V85H73V99"/></svg>' + X.list.map(function (p) {
       return '<button type="button" style="left:' + (50 + (p.x - 50) * .92).toFixed(1) + '%;top:' + (10 + (p.y - lo) / (hi - lo || 1) * 78).toFixed(1) + '%" ' + (p.attr || 'disabled') + '><i>' + esc(p.p ? no[p.p.id] || p.pos : String(p.pos).replace(/[ ()]/g, '')) + '</i><span>' + (p.p ? esc(K.last(Y.cleanName(p.p.name))) : '비었음') + (OK(p.r) ? '<em>' + n1(p.r, 1) + '</em>' : '') + '</span></button>';
     }).join('') + '</div></section>';
   }
