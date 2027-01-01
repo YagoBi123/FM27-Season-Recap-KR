@@ -43,7 +43,7 @@ namespace SeasonReview
         private static bool Within(SeasonData d, int before) =>
             d != null && !d.SeasonComplete && d.Date is DateTime day && Middle(d.Season) is DateTime middle &&
             day.Date >= middle.AddDays(-before) && day.Date <= middle.AddDays(OpenAfter) &&
-            d.Matches.Count(m => m != null && m.League && !m.Friendly && !m.PlayOff) >= MinPlayed;
+            Math.Max(d.Matches.Count(m => m != null && m.League && !m.Friendly && !m.PlayOff), d.FixturesUnread ? d.Total?.Played ?? 0 : 0) >= MinPlayed;
 
         // ── Places on the pitch ────────────────────────────────────────────
 

@@ -53,6 +53,7 @@ title = {club}: {season} Sezon Değerlendirmesi
 subtitle = {division} · rapor tarihi {date}
 interim = Ara rapor: lig sezonu henüz bitmedi ({remaining} kaldı).
 interim.playoffs = Ara rapor: lig play-off'ları henüz bitmedi.
+interim.unread = Ara rapor: kalan fikstür okunuyor.
 footer.generated = Season Review {version} tarafından {date} (oyun içi tarih) tarihinde oluşturuldu.
 footer.language = Yönetim ve taraftar görüşleri ile turnuva adları oyundan alıntıdır ve oyunun dilindedir. Yönetim hedefleri, sakatlık adları ve mali durum, lang/tr.txt sözlüğünde karşılığı varsa Türkçeye çevrilir; yoksa oyundaki gibi kalır.
 footer.money = Tutarlar oyunda kullandığınız para biriminde gösterilir.

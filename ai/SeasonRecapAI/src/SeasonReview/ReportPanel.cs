@@ -546,6 +546,7 @@ namespace SeasonReview
         private static bool PartialRead(PanelModel model)
         {
             var d = model?.Document?.Data;
+            if (d?.FixturesUnread == true) return true;   // fixtures-unread-v1
             if (d == null || d.LeagueFixturesRemaining > 0 || d.Upcoming.Count > 0) return false;
             int played = d.Matches.Count(m => m != null && m.League && !m.Friendly);
             if (played < 3) return false;

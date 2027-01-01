@@ -56,6 +56,7 @@ banner.interim = SEASON IN PROGRESS
 banner.pending = FINAL REVIEW PENDING
 interim = Interim report: the league season is not over yet ({remaining} left).
 interim.playoffs = Interim report: the league's play-offs are not over yet.
+interim.unread = Interim report: reading the remaining fixtures.
 interim.cups = Interim report: {remaining} remaining in cup competitions.
 interim.scheduled = Final review opens from {date} in-game.
 interim.dateunavailable = The final review date could not be confirmed.

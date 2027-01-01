@@ -66,7 +66,8 @@ namespace SeasonReview
                     : _s.Get("interim.dateunavailable");
             }
             else
-                doc.Notice = _d.LeagueFixturesRemaining == 0 && _d.PlayOffFixturesRemaining > 0
+                doc.Notice = _d.FixturesUnread ? _s.Get("interim.unread")
+                    : _d.LeagueFixturesRemaining == 0 && _d.PlayOffFixturesRemaining > 0
                     ? _s.Get("interim.playoffs")
                     : _d.LeagueFixturesRemaining == 0 && _d.CupFixturesRemaining > 0
                     ? _s.Format("interim.cups", ("remaining", _s.Count(_d.CupFixturesRemaining, "match")))

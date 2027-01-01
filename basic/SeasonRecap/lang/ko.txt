@@ -46,6 +46,7 @@ banner.interim = 시즌 진행 중
 banner.pending = 최종 결산 대기
 interim = 중간 결산 · {remaining} 남음
 interim.playoffs = 중간 결산 · 리그 플레이오프 진행 중
+interim.unread = 중간 결산 · 남은 일정 읽는 중
 interim.cups = 중간 결산 · 컵 대회 {remaining} 남음
 interim.scheduled = 최종 결산은 게임 내 {date}부터 열립니다.
 interim.dateunavailable = 최종 결산 날짜를 확인할 수 없습니다.

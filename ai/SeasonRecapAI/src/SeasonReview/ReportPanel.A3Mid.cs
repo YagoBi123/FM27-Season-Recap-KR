@@ -111,7 +111,7 @@ namespace SeasonReview
             // Title and band only: say why, instead of an empty page.
             if (host.childCount <= 2)
             {
-                A3MidText(RxCard(host, null, RxGap), "이 장에 쓸 기록을 아직 읽지 못했어요. 경기를 더 치르면 채워져요.", 16f, TextColor);
+                A3MidText(RxCard(host, null, RxGap), Rx.Data.FixturesUnread ? "남은 일정을 읽는 중이에요. 다 읽으면 저절로 채워져요." : "이 장에 쓸 기록을 아직 읽지 못했어요. 경기를 더 치르면 채워져요.", 16f, TextColor);
                 return;
             }
             var last = host.ElementAt(host.childCount - 1);
@@ -568,7 +568,7 @@ namespace SeasonReview
                 detail.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
                 detail.tooltip = note;
             }
-            RxLabel(A3MidLine(right, 26f), (known ? "남은 맞대결 " : "일정이 나온 맞대결 ") + meetings + "경기", 15f, TextColor, true);
+            if (!Rx.Data.FixturesUnread) RxLabel(A3MidLine(right, 26f), (known ? "남은 맞대결 " : "일정이 나온 맞대결 ") + meetings + "경기", 15f, TextColor, true);
             if (race.Left is int leftCount && leftCount > 0 && known)
             {
                 int added = (int)Math.Round((double)v.Total.Points / v.Total.Played * leftCount, MidpointRounding.AwayFromZero);

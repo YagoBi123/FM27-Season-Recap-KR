@@ -35,6 +35,30 @@ namespace SeasonReview.Tests
             Assert.False(MidRecap.Offered(d));
         }
 
+        [Theory]
+        // Birmingham-like: known leagues, table read, no fixtures yet
+        [InlineData("프리미어 리그", "2026/27", 12, 27, 20, 17, true)]
+        [InlineData("프리미어 리그", "2026/27", 12, 28, 20, 19, true)]   // half of the season exactly
+        [InlineData("프리미어 리그", "2026/27", 5, 20, 20, 37, true)]
+        [InlineData("프리미어 리그", "2026/27", 5, 27, 20, 38, false)]   // really over
+        [InlineData("챔피언십", "2026/27", 5, 3, 24, 46, false)]
+        [InlineData("챔피언십", "2026/27", 12, 27, 0, 24, true)]         // the table is not read either
+        [InlineData("챔피언십", "2026/27", 5, 27, 0, 46, false)]
+        [InlineData("Some League", "2026/27", 12, 27, 12, 15, true)]
+        [InlineData("Some League", "2026/27", 12, 27, 12, 11, false)]   // one meeting with every club can be a whole season
+        [InlineData("Some League", "2026/27", 5, 10, 12, 27, false)]
+        [InlineData("Some League", "2026", 11, 30, 14, 27, false)]
+        public void AMissingFixtureListDoesNotEndTheSeason(string division, string season, int month, int day, int teams, int played, bool unread)
+        {
+            int year = season.Length > 4 && month < 7 ? 2027 : 2026;
+            var d = new SeasonData { Season = season, Division = division, Date = new DateTime(year, month, day), Club = "Us", Total = new LeagueRecord { Played = played } };
+            if (teams > 0) d.LeagueSize = teams;
+            Assert.Equal(unread, d.FixturesUnread);
+            if (unread && month == 12) Assert.True(MidRecap.OpensItself(d));
+            d.LeagueFixturesRemaining = 1;
+            Assert.False(d.FixturesUnread);
+        }
+
         [Fact]
         public void TooFewMatchesOrACalendarYearLeagueNeverInventsAWindow()
         {
