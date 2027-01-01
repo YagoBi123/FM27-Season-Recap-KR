@@ -95,7 +95,10 @@ withCase(live,async({context,ctl,url})=>{
     await choice.first().waitFor();
     assert.deepEqual(await choice.evaluateAll(v=>v.map(b=>b.dataset.look)),looks);
     await p.locator('#view-review .rv-looks [data-look='+id+']').click();
-    await p.waitForFunction(k=>YG.state.rvLook===k&&document.querySelector('#view-review>.rv-due'),id);
+    await p.waitForFunction(k=>YG.state.rvLook===k&&!document.querySelector('#view-review .dh-next'),id);
+    // The other looks already list the contracts that end, so the strip stays in the basic look only.
+    assert.equal(await p.locator('#view-review .rv-due,#view-review .rv-expiry').count(),0,id);
+    console.log('PASS',id,'no second list');continue;
    }
    await check(d,7,id);
   }
