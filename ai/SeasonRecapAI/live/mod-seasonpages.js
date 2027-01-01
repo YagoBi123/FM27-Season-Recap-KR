@@ -454,6 +454,7 @@
   // The picture and the screen use the same order. Keep the short award line only
   // when the separate catchphrase panel cannot be drawn (e.g. missing old reports).
   rvExtraList.push(['players','goal3d','goalart']);
+  rvExtraList.push(['market','yearmoves']);
   function rvExtraPanels(S,page,draw){
     const M=window.YG.mods, L=rvExtraList.filter(x=>x[0]===page);
     let paths;

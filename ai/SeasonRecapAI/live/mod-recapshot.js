@@ -131,6 +131,7 @@
       if(key==='club')list.push('fcwords','clubgoal');
       if(key==='club')list.push('fcawards','clip642');
       if(key==='players')list.push('goal3d');
+      if(key==='market')list.push('yearmoves');
       return list;
     }
     async function draw(S, key, title, look, shape) {
