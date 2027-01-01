@@ -6884,6 +6884,7 @@
   function ovFitLearn() {
     try {
       if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
+      if (OVR.vis !== 1) return;   /* fit-hid-v1 (PC 01-02, a second save in one FM): the size was corrected a second after the chat had gone, and that message opened the window again, empty, until kick-off */
       if (document.visibilityState !== 'visible' || Date.now() - (OVR.seenAt || 0) < 1500) return;   /* ov-wake-v2: a page that is not painted reads a stale window size; learning from it set the shared factor wrong (jacob 12-19: 실시간 순위 window with a tall black band after 오버레이 off/on) */
       var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < (+window.__ovMax >= 300 ? +window.__ovMax : 560) - 5 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
 
