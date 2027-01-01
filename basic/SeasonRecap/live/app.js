@@ -15008,7 +15008,6 @@
       html += '<div class="card"><p class="empty">아직 이번 시즌 카드가 없어요. 경기를 치르면 카드가 쌓이고 덱이 자동으로 채워져요.</p></div>';
     } else {
       html += modPiece('ideas3', 'deckScore', [B, bestHall]);
-      html += modPiece('deckpts', 'panel', [d, B, { perf: perfAll(d), redraw: function () { try { if (state.view === 'deck' && state.data) renderDeck(state.data); } catch (e) { } } }]);   // deck-pts-v1: 경기마다 덱 점수 + 오늘의 카드
       var side = '';
       if (pick != null && B.slots.some(function (sl) { return sl.id === pick; })) {
         var sl0 = B.slots.filter(function (sl) { return sl.id === pick; })[0];
@@ -15027,6 +15026,7 @@
         + '</div>';
       if (B.tips.length) side += '<div class="card"><h3>바꿀 만한 카드<small>넣으면 그 자리 숫자가 올라요</small></h3><div class="dk-tips">' + B.tips.map(function (t) { var x = ''; try { x = cardHtml(t.c, CS, { small: true }).replace(/ data-ycard="[^"]*"/, ''); } catch (er) { x = ''; } return '<button type="button" class="dk-opt" data-dkset="' + t.sl.id + '" data-k="' + esc(t.c.k) + '">' + x + '<em>' + esc(fm642(t.sl.pos) || '') + ' 자리 +' + t.gain + '</em></button>'; }).join('') + '</div></div>';
       html += '<div class="rvx-grid g2 dk-grid"><div class="rvx-col"><div class="card"><h3>내 덱' + (d.formation ? ' · ' + esc(formLabel(d.formation, d.lineup)) : '') + '<small>자리를 누르면 카드를 바꿀 수 있어요' + (B.manual ? ' · <button type="button" class="linkbtn" data-dkreset="1">전부 자동으로</button>' : '') + '</small></h3>' + deckPitchHtml(B, CS, pick) + '</div></div><div class="rvx-col">' + side + '</div></div>';
+      html += modPiece('deckpts', 'panel', [d, B, { perf: perfAll(d), redraw: function () { try { if (state.view === 'deck' && state.data) renderDeck(state.data); } catch (e) { } } }]);   // deck-pts-v1: 경기마다 덱 점수 + 오늘의 카드   // order-v1 (jacob 01-02): the deck first, the points under it
     }
     v.innerHTML = html; try { zeroMute(v); } catch (e) { }
     if (v.dkBound) return; v.dkBound = true;
@@ -31412,7 +31412,8 @@
     var table = '<div class="card lg-tbl"><h3>📜 클럽 통산 기록<small>레전드 점수 순 · 경기 + 골×1.5 + 도움 + 트로피×8 + 시즌×4 + 평점</small></h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>선수</th><th>시기</th><th>경기</th><th>골</th><th>도움</th><th>평점</th><th>트로피</th><th>지금</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       + (all.length > 12 ? '<button type="button" class="ghost sc-moreb" data-lgmore>' + (state.lgMore ? '접기 ▴' : '전체 ' + Math.min(60, all.length) + '명 보기 ▾') + '</button>' : '') + '</div>';
     if (v6On()) boards = modPiece('rec2', 'rank', [d]);   // tabs-49-v1: the four lists with the chase line, once
-    return html + '<div class="lg-wall">' + wall + '</div>' + boards + table
+    // order-v1 (jacob 01-02): the whole list first, the eight cards on a tap
+    return html + table + '<details class="card lg-wallf" data-lgwall' + (document.querySelector('[data-lgwall][open]') ? ' open' : '') + '><summary>상위 ' + Math.min(8, all.length) + '명 카드로 보기</summary><div class="lg-wall">' + wall + '</div></details>' + boards
       + '<p class="rt-key">야고비가 시즌을 마칠 때마다 저장한 기록과 지금 시즌을 합쳐요. 📼 표시는 야고비 연결 이전 시즌으로, 게임의 선수 경력 기록(경기 · 골, 도움 · 평점은 리그 기준)에서 불러왔어요. 연결 이전 기록은 업적 · Y코인에는 들어가지 않아요. 트로피는 그 시즌에 5경기 이상 뛴 선수에게 붙어요. 등급: 헌신 110 · 클럽 아이콘 190 · 레전드 300 · 신화 450점.</p>' + pastNote(d) + pastFmLegends(d);
   }
   function goneHtml(d, G) {
