@@ -107,17 +107,17 @@
     if (q) box.push('<div><h4>경기 중에 FM 위에 띄울 것</h4>' + [['board', '정보판', '순위, 흐름, 다른 경기장 소식'], ['cap', '비서', '지금 봐야 할 한마디'], ['on', '팬 채팅', '우리 팬들이 떠드는 창']].filter(function (r) { return q.can(r[0]); }).map(function (r) { var on = q.on(r[0]); return '<button type="button" class="yd-s' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-ydo="' + r[0] + '"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span><i></i></button>'; }).join('') + (q.can('board') ? '' : '<small>정보판과 비서는 FM 안 표시를 켠 뒤 설정에서 고를 수 있어요.</small>') + '</div>');
     if (z) box.push('<div><h4>글자 크기</h4>' + [['90', '작게', 14], ['100', '보통', 16], ['115', '크게', 19]].map(function (r) { return '<button type="button" class="yd-o' + (z === r[0] ? ' on' : '') + '" aria-pressed="' + (z === r[0]) + '" data-ydz="' + r[0] + '" style="font-size:' + r[2] + 'px"><b>' + r[1] + '</b> ' + esc(ex) + '</button>'; }).join('') + '</div>');
     box.push('<div><h4>경기 뒤 알림</h4>' + [['fast', '조금만', '바뀐 것 세 개만 한 줄로'], ['normal', '보통', '결과, 카드, 업적까지'], ['deep', '모두', '신문과 데이터 카드까지 차례로']].map(function (r) { return '<button type="button" class="yd-o' + (S.pick === r[0] ? ' on' : '') + '" aria-pressed="' + (S.pick === r[0]) + '" data-ydt="' + r[0] + '"><b>' + r[1] + '</b><small>' + r[2] + '</small></button>'; }).join('') + '</div>');
-    return '<div class="yd"><section class="yd-a first"><small>세이브를 읽었어요</small><strong>' + esc(nm(d.club)) + '</strong><p>' + esc((f ? f + '. ' : '') + (n && n.opp ? '다음 경기는 ' + (day(n.date) ? day(n.date) + ' ' : '') + nm(n.opp) + ha(n) + jo(n.home == null ? nm(n.opp) : '홈', '이에요', '예요') + '. ' : '') + '게임에는 아무것도 바꾸지 않아요.') + '</p><div class="yd-b">' + box.join('') + '</div><div class="yd-f"><button type="button" class="primary" data-yd="go">이대로 시작</button><em>나중에 설정에서 언제든 바꿀 수 있어요.</em></div></section></div>';
+    return '<div class="yd"><section class="yd-a first"><small>세이브를 읽었어요</small><strong>' + esc(nm(d.club)) + '</strong><p>' + esc((f ? f + '. ' : '') + (n && n.opp ? '다음 경기는 ' + (day(n.date) ? day(n.date) + ' ' : '') + nm(n.opp) + ha(n) + jo(n.home == null ? nm(n.opp) : '홈', '이에요', '예요') + '. ' : '') + 'FM은 바꾸지 않아요.') + '</p><div class="yd-b">' + box.join('') + '</div><div class="yd-f"><button type="button" class="primary" data-yd="go">이대로 시작</button><em>나중에 설정에서 언제든 바꿀 수 있어요.</em></div></section></div>';
   }
 
   // ── 시즌 전망: 야고비 예상, 얼마나 맞았나 ── C = [[win chance, 'W'|'D'|'L'], …] of this season's league matches
   function calls(d, C) {
     var h = '<h3>야고비 예상, 얼마나 맞았나<small>이번 시즌 리그 ' + C.length + '경기</small></h3>';
-    if (C.length < 5) return '<div class="card yd-c">' + h + '<p class="empty">리그 경기 전에 본 이길 확률을 적어 두고 결과와 견줘요. 다섯 경기부터 보여 줘요. 지금 ' + C.length + '경기예요.</p></div>';
+    if (C.length < 5) return '<div class="card yd-c">' + h + '<p class="empty">리그 경기 전 승리 확률과 실제 결과를 비교해요. 5경기부터 볼 수 있어요. 지금 ' + C.length + '경기예요.</p></div>';
     css();
     var p = 0, v = 0, w = 0; C.forEach(function (c) { p += c[0]; v += c[0] * (1 - c[0]); if (c[1] === 'W') w++; });
     var sd = Math.sqrt(v), say = Math.abs(w - p) <= Math.max(1, sd) ? '대체로 맞았어요.' : w > p ? '야고비가 우리를 낮게 봤어요.' : '야고비가 우리를 높게 봤어요.';
-    var B = [['50% 넘게 본 경기', .5, 2], ['30~50%로 본 경기', .3, .5], ['30% 아래로 본 경기', -1, .3]].map(function (b) {
+    var B = [['50% 이상', .5, 2], ['30% 이상 50% 미만', .3, .5], ['30% 미만', -1, .3]].map(function (b) {
       var L = C.filter(c => c[0] >= b[1] && c[0] < b[2]); if (!L.length) return '';
       var k = L.filter(c => c[1] === 'W').length, a = L.reduce((s,c) => s + c[0], 0) / L.length;
       return '<div class="yd-cr"><span>' + b[0] + '</span><i title="예상 ' + Math.round(a * 100) + '% · 실제 ' + Math.round(k / L.length * 100) + '%"><s style="width:' + (100 * k / L.length).toFixed(1) + '%"></s><u style="left:' + (100 * a).toFixed(1) + '%"></u></i><b>' + L.length + '경기 중 ' + k + '승</b></div>';

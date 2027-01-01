@@ -187,7 +187,7 @@
     motion();
     return {stop,motion};
   }
-  const count=z=>z.total+'경기 중 '+z.known+'경기 · 시간을 아는 골만 집계했어요';
+  const count=z=>z.total+'경기 중 '+z.known+'경기 · 득점 시간이 기록된 골만 셌어요';
   function html(S,draw){
     const z=build(S);if(!z)return '';
     const id=draw?bind('om',(el,on)=>play(el,on,z)):'';

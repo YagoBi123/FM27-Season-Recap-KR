@@ -209,9 +209,9 @@
     return `<section class="imgr-panel" id="${id}"><style>${css}</style>
       <div class="imgr-head"><strong class="imgr-title">기록과 달리는 골 경주</strong><select class="imgr-mode" aria-label="대회 범위"><option value="league">리그만</option><option value="cup">공식전 전체</option></select></div>
       <div class="imgr-missing" hidden>선수별 골이 남은 경기 기록이 더 필요해요.</div>
-      <div class="imgr-race"><div class="imgr-choices"><label>이번 시즌 <select class="imgr-player"></select></label><label>그림자 <select class="imgr-ghost"></select></label></div>
+      <div class="imgr-race"><div class="imgr-choices"><label>이번 시즌 <select class="imgr-player"></select></label><label>비교 상대 <select class="imgr-ghost"></select></label></div>
       <div class="imgr-head"><div><b class="imgr-gold imgr-a"></b><br><b class="imgr-blue imgr-b"></b></div><strong class="imgr-score"></strong></div>
-      <canvas role="img" aria-label="팀 경기 수에 따른 누적 득점, 실선은 이번 시즌, 점선은 그림자예요"></canvas>
+      <canvas role="img" aria-label="경기별 누적 득점. 실선은 이번 시즌, 점선은 비교 상대예요."></canvas>
       <div class="imgr-bar"><button type="button" class="imgr-main">경주 재생</button><input class="imgr-range" type="range" min="0" aria-label="팀 경기 수"><b class="imgr-round"></b></div>
       <div class="imgr-result"></div></div></section>`;
   }
