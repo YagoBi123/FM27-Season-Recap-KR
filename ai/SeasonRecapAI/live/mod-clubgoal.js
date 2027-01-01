@@ -105,11 +105,11 @@
     const z=season(S);
     if(!z)return '';
     // one line under the title: who began it, who closed it, who scored most (a title alone said nothing)
-    const who=g=>'<b>'+e(g.who||'이름 모름')+'</b>',n=new Map();
-    for(const g of z.L)if(g.who)n.set(g.who,(n.get(g.who)||0)+1);
+    const ok=g=>g.who&&g.who!=='모름',F=z.L[0],E=z.L.at(-1),who=g=>'<b>'+e(g.who)+'</b>',n=new Map();   // a scorer FM never named is left out
+    for(const g of z.L)if(ok(g)&&!g.og)n.set(g.who,(n.get(g.who)||0)+1);
     const top=[...n].sort((a,b)=>b[1]-a[1])[0];
-    const line=z.L.length===1?who(z.L[0])+'의 골이에요.':'첫 골은 '+who(z.L[0])+', 마지막 골은 '+who(z.L.at(-1))+'.'+(top&&top[1]>1?' 가장 많이 넣은 선수는 <b>'+e(top[0])+'</b> '+top[1]+'골이에요.':'');
-    return '<section class="da-box" data-yg-extra="clubgoal" style="padding:16px;font-size:16px;line-height:1.5"><b>'+e(z.t)+'</b><div style="font-size:14px;margin-top:4px">'+line+'</div></section>';
+    const line=(z.L.length===1?ok(F)?who(F)+(F.og?'이에요.':'의 골이에요.'):'':[ok(F)&&'첫 골은 '+who(F),ok(E)&&'마지막 골은 '+who(E)].filter(Boolean).join(', ')+(ok(F)||ok(E)?'.':''))+(z.L.length<2?'':top&&top[1]>1?' 가장 많이 넣은 선수는 <b>'+e(top[0])+'</b> '+top[1]+'골이에요.':'');
+    return '<section class="da-box" data-yg-extra="clubgoal" style="padding:16px;font-size:16px;line-height:1.5"><b>'+e(z.t)+'</b><div style="font-size:14px;margin-top:4px">'+line.trim()+'</div></section>';
   }
   function mark(d,G,z=book(d)) {
     for(const g of G) {
