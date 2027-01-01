@@ -127,7 +127,7 @@
       const t = on === 'cab' ? E(S.season || '') + ' 시상식' : on === 'scene' ? '올해의 장면' : on === 'odd' ? '올해의 별난 상' : Q.lg.men ? E(lg) + ' 시상대에 ' + num(Q.lg.men).trim() + ' 명' : E(lg) + ' 시상대', left = shut.length, all = on === 'cab' ? left ? '<button type="button" class="aw-all" data-aw-open="*">모두 열기</button>' : win || state.rvShot ? '' : '<button type="button" class="aw-all" data-rvsaveone>그림으로 저장</button>' : '', film = on === 'cab' && A.film && !state.rvShot && L.some(q => q.k === 'mvp') && !shut.includes('mvp') ? '<button type="button" class="aw-flm" data-aw-film>MVP 영상 다시 보기</button>' : '';
       return '<header class="aw-hh"><h1>' + t + '</h1><p></p>' + film + all + seg(TB, on) + '</header>' + (on === 'cab' ? L.length ? stage(c, L, shut, h) : '' : on === 'scene' ? scene(c, Q, h) : on === 'odd' ? odds(c, Q.odd, h) : podiums(c, Q, h));
     }
-    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', note: 'ss-sn', tile: 'ss-tile', card: 'ss-card', air: 'ss-air', studio: 'ss-studio', rise: 'ss-rise', wiki: 'ss-wiki', series: 'ss-series', night: 'ss-night' }, F = {};
+    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', note: 'ss-sn', tile: 'ss-tile', card: 'ss-card', air: 'ss-air', studio: 'ss-studio', rise: 'ss-rise', wiki: 'ss-wiki', series: 'ss-series', night: 'ss-night', wave: 'ss-wave' }, F = {};
     const tint = (h, S) => h.replace('style="', 'style="--a-us:' + ours(S) + ';');
     function page(S, look, info, w) { F[look] = F[look] || K.frame(window, LOOK[look], { award: c => { size(); last = { c, look }; return draw(c, look); } }); return tint(F[look].page(S, 'award', { html: '' }, w), S).replace('ss-g few', 'ss-g'); }
     // press an award, change a tab: only the page itself is drawn again
@@ -177,7 +177,7 @@
     + V('ss-card', '--a-step:#33443c;')
     + V('ss-air', '--a-step:#7a3a83;')
     + V('ss-studio', '--a-step:#2c4a7c;')
-    + V('ss-rise', '--a-step:#d5dce6;') + V('ss-wiki', '--a-step:#d9dde1;') + V('ss-series', '--a-step:#3a3a44;') + V('ss-night', '--a-step:#3550c8;') + `
+    + V('ss-rise', '--a-step:#d5dce6;') + V('ss-wiki', '--a-step:#d9dde1;') + V('ss-series', '--a-step:#3a3a44;') + V('ss-night', '--a-step:#3550c8;') + V('ss-wave', '--a-step:#4b3a80;') + `
 .k-award:not(.one) :is(.zq-t,.zq-c,.zq-r){flex:var(--f) 1 calc(var(--f)*1px)}.k-award:not(.one) .ss-g>.zq-t.aw-big{flex:1 1 0}.k-award:not(.one) .ss-g>.zq-r:has(.aw-two){flex:0 0 calc(var(--f)*1px)}.k-award:not(.one) .zq-t.aw-sp{flex:0 0 96px}
 .k-award.in{margin:0 auto;padding:18px 32px 26px}.k-award .zq-t{background:var(--g-bg);border:0;border-radius:var(--g-r)}.k-award h3{margin:0}
 .k-award .aw-hh{flex:none;height:60px;display:flex;align-items:center;gap:14px}.k-award .aw-hh h1{font-size:42px;font-weight:850;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}.k-award .aw-hh p{flex:1}

@@ -94,7 +94,7 @@
       return sky() + head('빛난 밤 ' + (num(L.length) === '일곱' ? '일곱' : num(L.length)), '가장 크게 이긴 경기들이에요. 누르면 그 밤이 공 안에 떠요.') + r(1, col(1.7, ...L.map(row)), col(1, mid.replace('--f:1', '--f:78'), T(18, 480, 110, '<div class="eu-tt">' + [['넣은 골', s(L, g => g.gf)], ['내준 골', s(L, g => g.ga)], ['무실점', L.filter(g => !g.ga).length + '경기']].map(a => '<div>' + sv(String(a[1]), 48, 150, 'text-align:center') + '<span>' + a[0] + '</span></div>').join('') + '</div>', 'zq-wd')));
     }
     function deepRun(v) {
-      const el = v.querySelector('.ss'); if (!el || el.euOn) return; el.euOn = 1;
+      const el = v.querySelector('.ss-g')?.closest('.ss'); if (!el || el.euOn) return; el.euOn = 1;
       const act = e => { const b = e.target.closest('[data-eu]'); if (!b || !last || e.type === 'keydown' && !/^(Enter| )$/.test(e.key)) return; e.preventDefault(); e.stopPropagation(); state.euN = { i: +b.dataset.eu, k: last.season + last.club }; const t = document.createElement('template'); t.innerHTML = deep(last); v.querySelector('.ss-g').replaceChildren(t.content); v.querySelector('[data-eu="' + state.euN.i + '"]')?.focus({ preventScroll: true }); };
       el.addEventListener('click', act); el.addEventListener('keydown', act);
     }

@@ -117,7 +117,7 @@
     }
     // a part is chosen: on the list only the list is drawn again, from another page it opens the list
     function pick(v) {
-      const el = v.querySelector('.ss'); if (!el || el.svOn) return; el.svOn = 1;
+      const el = v.querySelector('.ss-g')?.closest('.ss'); if (!el || el.svOn) return; el.svOn = 1;
       const act = e => { const b = e.target.closest('[data-sv]'); if (!b || e.type === 'keydown' && !/^(Enter| )$/.test(e.key)) return; e.preventDefault(); e.stopPropagation(); const c = last && v.querySelector('.ss.k-deep') ? last : null, i = +b.dataset.sv; state.svPart = { i, k: (c ? c.season + c.club : v.querySelector('[data-svk]')?.dataset.svk || '') || el.dataset.svk };
         if (!c) { v.querySelector('.ss-nav [data-rvpage="deep"]')?.click(); return; }
         const t = document.createElement('template'); t.innerHTML = deep(c); v.querySelector('.ss-g').replaceChildren(t.content); v.querySelector('[data-sv="' + i + '"]')?.focus({ preventScroll: true }); };

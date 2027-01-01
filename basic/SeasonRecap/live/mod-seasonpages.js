@@ -248,7 +248,9 @@
     // look-story3-v1 (jacob 01-02 "셋다 더 다듬고 업글시키고"): three looks that tell the season as something people already know how to read. own = the chapter opens on the look's own page, not on the page every look shares
     {id:'wiki',own:['players','honours'],scene:[],deep:'역사와 토론',name:'위키 문서',note:'내 시즌이 위키 문서 한 편이 돼요. 직접 한마디도 적어요.',mod:'seasonwiki',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'wk-on',nav:'ss-nav ss-wiki',foot:'ss-end ss-wiki',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'series',own:['players'],scene:[],deep:'회차 목록',name:'시즌 시리즈',note:'달마다 한 부, 경기마다 한 회. 드라마처럼 골라 봐요.',mod:'seasonseries',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'sv-on',nav:'ss-nav ss-series',foot:'ss-end ss-series',vh:1000,font:RV_BOLD,shot:RV_SHOT},
-    {id:'night',own:['players'],scene:[],deep:'빛난 밤',name:'유럽의 밤',note:'큰 경기 날 밤처럼, 별빛과 공 안에 시즌을 담아요.',mod:'seasonnight',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'eu-on',nav:'ss-nav ss-night',foot:'ss-end ss-night',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
+    {id:'night',own:['players'],scene:[],deep:'빛난 밤',name:'유럽의 밤',note:'큰 경기 날 밤처럼, 별빛과 공 안에 시즌을 담아요.',mod:'seasonnight',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'eu-on',nav:'ss-nav ss-night',foot:'ss-end ss-night',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    // jacob 01-02 "파동괜찮아보이는데 한벙 만들어바서보여줘"
+    {id:'wave',own:['players'],scene:[],deep:'골의 파동',name:'빛의 파동',note:'빛이 물결치는 가운데에 시즌이 떠요. 달마다 넣은 골도 빛으로 이어요.',mod:'seasonwave',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'wv-on',nav:'ss-nav ss-wave',foot:'ss-end ss-wave',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
   const RV_DEEP={id:'deep',mod:'seasondeep',needs:['seasondata','seasonsum']},RV_GROW={id:'grow',mod:'seasongrow',needs:['seasondata','seasonsum']},
     RV_DECIDE={id:'decide',mod:'seasondecide',needs:['seasondata','seasonsum','recq','decide']},
     RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','recq','oneq']},
@@ -435,7 +437,7 @@
   }
   // The other looks have no panel of their own here, and the app's text colour is not theirs.
   function rvDress(L,id){
-    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff'],wiki:['#fff','#212529'],series:['#19191f','#fff'],night:['#101c63','#fff']}[id]||rvNightDress(L[0]);
+    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff'],wiki:['#fff','#212529'],series:['#19191f','#fff'],night:['#101c63','#fff'],wave:['#18142f','#fff']}[id]||rvNightDress(L[0]);
     if(c)for(const e of L){e.style.cssText+=';background:'+c[0]+';color:'+c[1]+';border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #8a8f9a38;padding:'+(e.querySelector('header')?'16px 10px 6px':'16px 22px')+';';
       e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
   }
@@ -445,7 +447,7 @@
   const RV_TONE={'kn-on':'#fff #f5f5f7 #1d1d1f #626267 #d8d8dd #fff #c03d08 #fff #d9480f #8e8e96 #3f3f46','gd-on':'#150d1f #21142f #fff #b9aecb #4a3a5a #2e1e40 #ff4f64 #150d1f #ff4f64 #c9bfdb #8a76a8',
     'sn-on':'#f6f0dd #fffdf5 #23262b #5c5e58 #ddd5bd #f3e9cf #1d3fae #fff #1d3fae #958d72 #c3262e','st-on':'#f5f5f7 #fff #1d1d1f #66666b #d2d2d7 #f0f0f3 #0066cc #fff #0071e3 #8e8e93 #e0531f',
     'sc-on':'#0c0e10 #15181b #fff #c3c9ce #2c3338 #1f2427 #19f07c #06130c #19f07c #aab3b9 #ff7f86','sa-on':'#37003c #4a1750 #fff #e3c9e7 #7a3a82 #5a1762 #00ff85 #37003c #00ff85 #d9bfdd #ff7fa9',
-    'su-on':'#071326 #0e2142 #fff #b4c6e6 #24406f #16305c #ffd05a #0b1a33 #ffd05a #9dc0ff #ff8b86','wk-on':'#f5f5f5 #fff #212529 #5f666d #ccc #f1f3f5 #0b7a6c #fff #0b7a6c #8b959e #c0392b','sv-on':'#0c0c0f #19191f #fff #b9b9c1 #34343d #2a2a32 #ff4757 #fff #ff4757 #b9b9c1 #6c6c78','eu-on':'#060b2e #101c63 #fff #b9c8f2 #3a4fa6 #1b2c86 #7fdcff #06103f #7fdcff #8ea2ec #ff9db0',
+    'su-on':'#071326 #0e2142 #fff #b4c6e6 #24406f #16305c #ffd05a #0b1a33 #ffd05a #9dc0ff #ff8b86','wk-on':'#f5f5f5 #fff #212529 #5f666d #ccc #f1f3f5 #0b7a6c #fff #0b7a6c #8b959e #c0392b','sv-on':'#0c0c0f #19191f #fff #b9b9c1 #34343d #2a2a32 #ff4757 #fff #ff4757 #b9b9c1 #6c6c78','wv-on':'#080617 #18142f #fff #c9c3e4 #3b3560 #221c42 #a98cff #140d2c #6fe6ff #9386d8 #ff8dbb','eu-on':'#060b2e #101c63 #fff #b9c8f2 #3a4fa6 #1b2c86 #7fdcff #06103f #7fdcff #8ea2ec #ff9db0',
     'sr-on':'#eef1f6 #fff #14213a #56637b #d3dae5 #e9edf4 #c93510 #fff #14213a #8fa0b8 #f0431f'};
   const RV_TONES=['--bg','--panel','--ink','--muted','--line','--soft','--acc','--on-acc','--sp-gold','--sp-d','--sp-l'],RV_TONEY={'--y-card':1,'--y-ink':2,'--y-sub':3,'--y-ln':4,'--y-tint':5,'--y-link':6};
   function rvToneCss(){

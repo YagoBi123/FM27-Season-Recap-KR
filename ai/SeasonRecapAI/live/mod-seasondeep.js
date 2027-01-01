@@ -220,7 +220,7 @@
       return [[top('내가 내린 결정,', c.done ? '맞았을까?' : '맞고 있을까?'), forms, subs], [pl, good1 || bad ? NT.pair(good1, bad) : '', mind]];
     }
 
-    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', tile: 'ss-tile', air: 'ss-air', studio: 'ss-studio', wiki: 'ss-wiki', series: 'ss-series', night: 'ss-night' }, F = {};
+    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', tile: 'ss-tile', air: 'ss-air', studio: 'ss-studio', wiki: 'ss-wiki', series: 'ss-series', night: 'ss-night', wave: 'ss-wave' }, F = {};
     let last = null;
     function page(S, look, info, w, kit) {
       if (look === 'note') return kit.page(S, 'deep', { html: '', deep: NT => note(K.read(S, 'deep', info, w), NT) }, w);

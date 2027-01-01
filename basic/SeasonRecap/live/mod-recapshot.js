@@ -39,6 +39,7 @@
       const H = T.tools(() => { f.again = true; });
       H.state = Object.create(H.state);   // what a page notes for itself stays in the hidden page
       H.load = (name, done, bad) => { f.busy++; script(f, name).then(() => done && done(), () => bad && bad()).finally(() => setTimeout(() => f.busy--, 30)); };
+      if (/^season(wiki|series|night|wave)$/.test(f.look.mod)) await script(f, 'seasonplus');   // these four share one file
       await script(f, f.look.mod); f.kit = f.w.YG.mods[f.look.mod](H);
     }
 

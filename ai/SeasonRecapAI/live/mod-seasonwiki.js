@@ -154,14 +154,14 @@
       return R.length ? R.join('') : '<p>찾는 문서가 없어요. 선수나 상대 팀 이름으로 찾아보세요.</p>';
     }
     function bar1(v) {
-      const at = v.querySelector('.ss-nav>div:first-child'); if (!at || at.querySelector('.wk-q')) return; at.querySelector('strong').textContent = '야고비위키';
+      const at = v.querySelector('.ss-nav>div:first-child'); if (!at || !at.querySelector('strong') || at.querySelector('.wk-q')) return; at.querySelector('strong').textContent = '야고비위키';
       at.insertAdjacentHTML('beforeend', '<button type="button" class="wk-rn" data-wk="rn">임의 문서</button><div class="wk-q"><input type="search" placeholder="선수, 상대 팀, 문단 찾기" aria-label="위키에서 찾기" autocomplete="off"><div hidden></div></div>');
       const i = at.querySelector('input'), d = i.nextElementSibling, show = () => { const h = found(i.value); d.innerHTML = h; d.hidden = !h; }; i.addEventListener('input', show); i.addEventListener('focus', show);
       at.addEventListener('keydown', e => { const L = [...d.querySelectorAll('div')], k = L.indexOf(document.activeElement); if (e.key === 'Escape') { if (!d.hidden) { e.stopPropagation(); d.hidden = true; i.focus(); } } else if (/^Arrow(Up|Down)$/.test(e.key) && L.length) { e.preventDefault(); e.stopPropagation(); (L[k + (e.key === 'ArrowDown' ? 1 : -1)] || i).focus(); } else if (e.key === 'Enter') { const t = k < 0 ? L[0] : L[k]; if (t) { e.preventDefault(); e.stopPropagation(); t.click(); } } else if (e.target === i) e.stopPropagation(); });
       at.addEventListener('focusout', () => setTimeout(() => { if (!at.contains(document.activeElement)) d.hidden = true; }, 150)); d.addEventListener('click', () => setTimeout(() => { d.hidden = true; }, 0)); at.addEventListener('click', e => { const b = e.target.closest('[data-wk]'); if (b) { e.stopPropagation(); act(v, b); } });
     }
     function bind(v) {
-      const el = v.querySelector('.ss'); bar1(v); if (!el || el.wkOn) return; el.wkOn = 1;
+      const el = v.querySelector('.ss-g')?.closest('.ss'); bar1(v); if (!el || el.wkOn) return; el.wkOn = 1;
       el.addEventListener('click', e => { const q = e.target.closest('.wk [data-rvpage]'), n = q && v.querySelector('.ss-nav [data-rvpage="' + q.dataset.rvpage + '"]'); if (n) { e.preventDefault(); e.stopPropagation(); return n.click(); } const b = e.target.closest('[data-wk]'); if (!b) return; if (b.type !== 'radio') e.preventDefault(); e.stopPropagation(); act(v, b); });
       el.addEventListener('keydown', e => { if (e.target.localName === 'textarea') { e.stopPropagation(); return; } const b = e.target.closest('a[role]'); if (b && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); b.click(); } });
       el.addEventListener('input', e => { if (e.target.id === 'wkT') state.wkTx = e.target.value; if (e.target.id === 'wkC') state.wkCx = e.target.value; });
