@@ -226,37 +226,10 @@ namespace SeasonReview
         // Every club's place after each of our games, from Yagobi's table read (as the web's flow()).
         private static void A3GraphClubs(A3GraphData g, SeasonData d)
         {
-            var lab = LivePublished.LabResults;
-            if (lab == null || lab.Teams.Length != g.Teams || !string.Equals(lab.Division, d.Division, StringComparison.OrdinalIgnoreCase)) return;
-            var rows = new LivePublished.LabTeam[g.Teams];
-            for (int i = 0; i < g.Teams; i++)
-            {
-                var name = g.Table[i].Team;
-                var found = g.Table[i].IsOurs ? lab.Teams.FirstOrDefault(t => t.Mine == 1) : lab.Teams.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
-                if (found == null || rows.Contains(found)) return;
-                rows[i] = found;
-            }
-            var days = rows[g.Me].Games.Select(x => x.Day).OrderBy(x => x).ToArray();
-            if (days.Length < 3 || days.Length != g.Total.Played) return;
-            int n = g.Teams; var at = new int[n]; var pts = new int[n]; var gd = new int[n]; var gf = new int[n];
-            var games = rows.Select(r => r.Games.OrderBy(x => x.Day).ToArray()).ToArray();
-            g.Places = new int[n][]; g.Behind = new int[n][];
-            for (int i = 0; i < n; i++) { g.Places[i] = new int[days.Length]; g.Behind[i] = new int[days.Length]; }
-            for (int r = 0; r < days.Length; r++)
-            {
-                bool last = r == days.Length - 1;
-                for (int i = 0; i < n; i++)
-                    while (at[i] < games[i].Length && (games[i][at[i]].Day <= days[r] || last))
-                    {
-                        var x = games[i][at[i]++];
-                        pts[i] += x.Gf > x.Ga ? 3 : x.Gf == x.Ga ? 1 : 0; gd[i] += x.Gf - x.Ga; gf[i] += x.Gf;
-                    }
-                var order = Enumerable.Range(0, n).ToArray();
-                if (!last) order = order.OrderByDescending(i => pts[i]).ThenByDescending(i => gd[i]).ThenByDescending(i => gf[i]).ThenBy(i => i).ToArray();
-                int top = order.Max(i => last ? g.Table[i].Points ?? pts[i] : pts[i]);
-                for (int j = 0; j < n; j++) g.Places[order[j]][r] = j + 1;
-                for (int i = 0; i < n; i++) g.Behind[i][r] = (last ? g.Table[i].Points ?? pts[i] : pts[i]) - top;
-            }
+            var timeline = MidRecap.RoundTable(d, g.Table, g.Total.Played, LivePublished.LabResults, 0);
+            if (timeline == null) return;
+            g.Places = timeline.Places;
+            g.Behind = timeline.Behind;
             g.Ours = g.Places[g.Me];
         }
 

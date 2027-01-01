@@ -250,6 +250,87 @@ namespace SeasonReview
 
         // ── Where the team stands in the league ────────────────────────────
 
+        internal sealed record Boundary(int Rank, string Title, int Gap);
+
+        // The Nth *other* club sets the cutoff even when we occupy that place.
+        internal static Boundary Nearest(string division, RecapRcx.FlowStanding[] table,
+            (int Promotion, int Playoff, int Relegation) bands)
+        {
+            if (table.Length < 2 || table.Any(t => !t.Points.HasValue) || table.Count(t => t.IsOurs) != 1) return null;
+            var us = table.First(t => t.IsOurs);
+            var others = table.Where(t => !t.IsOurs).Select(t => t.Points.Value).OrderByDescending(x => x).ToArray();
+            var lines = new List<Boundary>();
+            void Add(int n, string title)
+            {
+                if (n > 0 && n <= others.Length) lines.Add(new Boundary(n, title, us.Points.Value - others[n - 1]));
+            }
+            Add(bands.Promotion, bands.Promotion + "위 싸움");
+            Add(bands.Playoff, bands.Playoff + "위 싸움");
+            Add(bands.Relegation - 1, "잔류 싸움");
+            for (int i = 1; i < table.Length; i++)
+            {
+                string zone = LeagueRules.Zone(division, table.Length, i);
+                if (zone == "champion") Add(i, "우승 싸움");
+                if ((zone is "europe" or "europe2" or "europe3") && LeagueRules.Zone(division, table.Length, i + 1) != zone)
+                    Add(i, i + "위 싸움");
+            }
+            return lines.OrderBy(x => Math.Abs(x.Gap)).ThenBy(x => Math.Abs(x.Rank - us.Position)).FirstOrDefault();
+        }
+
+        internal sealed record Timeline(int[][] Places, int[][] Behind, int[] Gaps, char[] Results);
+
+        internal static LivePublished.LabTeam[] Aligned(SeasonData d, RecapRcx.FlowStanding[] table, LivePublished.LabTable lab)
+        {
+            if (lab?.Teams == null || table.Length < 2 || lab.Teams.Length != table.Length ||
+                lab.Division != d.Division || lab.Season != d.Season || d.Date?.Date < lab.Day ||
+                lab.Career != (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? "") ||
+                table.Count(t => t.IsOurs) != 1 || lab.Teams.Count(t => t?.Mine == 1) != 1) return null;
+            var rows = new LivePublished.LabTeam[table.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var t = table[i];
+                var found = lab.Teams.FirstOrDefault(x => x != null && (x.Mine == 1) == t.IsOurs &&
+                    (string.Equals(x.Name, t.Team, StringComparison.OrdinalIgnoreCase) || t.IsOurs && Ours(d, x.Name)));
+                if (found?.Games == null || rows.Contains(found) || found.Games.Length != t.Record?.Played ||
+                    found.Games.Any(g => g.Day <= 0 || g.Gf < 0 || g.Ga < 0)) return null;
+                rows[i] = found;
+            }
+            return rows.Sum(x => x.Games.Length) == 2 * lab.Played ? rows : null;
+        }
+
+        // One pass shared with the season graph. The final observation includes official deductions.
+        internal static Timeline RoundTable(SeasonData d, RecapRcx.FlowStanding[] table, int played, LivePublished.LabTable lab, int target)
+        {
+            var rows = Aligned(d, table, lab);
+            if (rows == null) return null;
+            int me = Array.FindIndex(table, t => t.IsOurs);
+            var days = rows[me].Games.Select(x => x.Day).OrderBy(x => x).ToArray();
+            if (days.Length < 3 || days.Length != played || days.Distinct().Count() != played) return null;
+            int n = rows.Length; var at = new int[n]; var pts = new int[n]; var gd = new int[n]; var gf = new int[n];
+            var games = rows.Select(r => r.Games.OrderBy(x => x.Day).ToArray()).ToArray();
+            var places = new int[n][]; var behind = new int[n][];
+            for (int i = 0; i < n; i++) { places[i] = new int[days.Length]; behind[i] = new int[days.Length]; }
+            var gaps = target > 0 && target < n ? new int[days.Length] : null;
+            for (int r = 0; r < days.Length; r++)
+            {
+                bool last = r == days.Length - 1;
+                for (int i = 0; i < n; i++)
+                    while (at[i] < games[i].Length && (games[i][at[i]].Day <= days[r] || last))
+                    {
+                        var x = games[i][at[i]++];
+                        pts[i] += x.Gf > x.Ga ? 3 : x.Gf == x.Ga ? 1 : 0; gd[i] += x.Gf - x.Ga; gf[i] += x.Gf;
+                    }
+                var order = Enumerable.Range(0, n).ToArray();
+                if (!last) order = order.OrderByDescending(i => pts[i]).ThenByDescending(i => gd[i]).ThenByDescending(i => gf[i]).ThenBy(i => i).ToArray();
+                int top = order.Max(i => last ? table[i].Points ?? pts[i] : pts[i]);
+                for (int j = 0; j < n; j++) places[order[j]][r] = j + 1;
+                for (int i = 0; i < n; i++) behind[i][r] = (last ? table[i].Points ?? pts[i] : pts[i]) - top;
+                if (gaps != null)
+                    gaps[r] = behind[me][r] - order.Where(i => i != me).Select(i => behind[i][r]).OrderByDescending(x => x).ElementAt(target - 1);
+            }
+            return new Timeline(places, behind, gaps, games[me].Select(x => x.Gf > x.Ga ? 'W' : x.Gf < x.Ga ? 'L' : 'D').ToArray());
+        }
+
         internal sealed record Standing(string Name, string Value, int Rank, int Teams)
         {
             /// <summary>0 best … 3 worst quarter of the table.</summary>

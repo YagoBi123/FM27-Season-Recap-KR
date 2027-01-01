@@ -248,5 +248,38 @@ namespace SeasonReview.Tests
             var d = Squad(0);
             Assert.Empty(MidRecap.Form(d, new DateTime(2027, 1, 1)).Rows);
         }
+
+        private static RecapRcx.FlowStanding[] Table(int me, params int[] points) =>
+            points.Select((p, i) => new RecapRcx.FlowStanding(i == me ? "Us" : "Club" + i, i + 1,
+                new LeagueRecord { Played = 3 }, p, i == me)).ToArray();
+
+        [Fact]
+        public void CutoffUsesTheOtherClubsAndLeagueRules()
+        {
+            var pts = Enumerable.Range(1, 24).Select(i => 70 - 2 * i).ToArray();
+            var t = Table(7, pts);
+            Assert.Equal(new MidRecap.Boundary(8, "8위 싸움", 2), MidRecap.Nearest("Championship", t, (2, 8, 22)));
+            Assert.Equal(-2, MidRecap.Nearest("Championship", Table(8, pts), (2, 8, 22)).Gap);
+            Assert.Equal("잔류 싸움", MidRecap.Nearest("Championship", Table(21, pts), (2, 8, 22)).Title);
+            Assert.Equal("우승 싸움", MidRecap.Nearest("Premier League", Table(0, pts.Take(20).ToArray()), default).Title);
+            Assert.Equal(4, MidRecap.Nearest("Premier League", Table(3, pts.Take(20).ToArray()), default).Rank);
+            Assert.Null(MidRecap.Nearest("Unknown", t, default));
+        }
+
+        [Fact]
+        public void RoundGapsFollowMatchDaysAndUseTheLastOfficialTable()
+        {
+            var t = Table(1, 7, 5, 3, 1);
+            var d = new SeasonData { Club = "Us", Division = "L", Season = "2026" };
+            var clubs = t.Select((r, i) => new LivePublished.LabTeam(r.Team, null, r.IsOurs ? 1 : 0,
+                Enumerable.Range(0, 3).Select(k => (20260101 + k, k % 2, i == 0 || i == 1 && k > 0 ? 2 : 0, 1, -1)).ToArray())).ToArray();
+            var lab = new LivePublished.LabTable("|", new DateTime(2026, 1, 4), "L", "2026", 6, clubs);
+            var rounds = MidRecap.RoundTable(d, t, 3, lab, 2);
+            Assert.Equal(new[] { 0, 3, 2 }, rounds.Gaps);
+            Assert.Equal(new[] { -3, -3, -2 }, MidRecap.RoundTable(d, t, 3, lab, 1).Gaps);
+            Assert.Null(MidRecap.RoundTable(d, t, 3, lab with { Season = "2025" }, 2));
+            t[3].Record.Played++;
+            Assert.Null(MidRecap.RoundTable(d, t, 3, lab, 2));
+        }
     }
 }
