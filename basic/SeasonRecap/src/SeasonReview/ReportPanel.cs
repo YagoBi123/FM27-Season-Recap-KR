@@ -238,6 +238,7 @@ namespace SeasonReview
                 if (Plugin.Overlays) TickOvSettings();
                 long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
+                if (_hitchLab) { _hitchGc0 = GC.CollectionCount(0); _hitchGc2 = GC.CollectionCount(2); }
                 using var scaleFrame = BeginInFmScaleFrame();
                 TickSoft();   // soft-v1
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
