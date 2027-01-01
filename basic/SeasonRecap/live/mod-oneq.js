@@ -335,15 +335,21 @@
   const here = (d,q) => q?.club === d.club && q?.season === d.season;
   const latest = (d,log) => log.find(a => here(d,a)) || null;
   const idle = d => !d?.club || d.noClub || Y.state?.noClub;
+  function safeRead(q) {
+    try { return unpack(q); } catch (err) { Y.diag?.('oneq',err); return null; }
+  }
   function load(d) {
     const v = Y.loadJson(KEY(d),null);
     if (!v) return {log:[]};
     if (v.v !== 2) return migrate(d,v);
-    const log = v.log.map(unpack);
-    return {gd:v.gd,q:unpack(v.q),log,a:latest(d,log)};
+    // Show good entries but never overwrite a partially unreadable notebook.
+    const rows = Array.isArray(v.log) ? v.log : [];
+    const q = safeRead(v.q), log = rows.map(safeRead).filter(Boolean);
+    const blocked = rows !== v.log || log.length !== rows.length || (!!v.q && !q);
+    return {gd:v.gd,q,log,a:latest(d,log),blocked};
   }
   function save(d,s) {
-    Y.saveJson(KEY(d),{v:2,gd:s.gd,q:pack(s.q),log:s.log.map(pack)});
+    return !s.blocked && Y.saveJson(KEY(d),{v:2,gd:s.gd,q:pack(s.q),log:s.log.map(pack)}) !== false;
   }
   // The existing reload hook also knows about an unplayed same-day fixture.
   function rewind(d,late,gd) {
@@ -435,7 +441,7 @@
     if (idle(d)) return null;
     const v = Y.loadJson(KEY(d),null);
     if (!v?.q || v.gd > day(d.gameDate) && d.gameDate) return null;
-    const q = v.v === 2 ? unpack(v.q) : migrate(d,v).q;
+    const q = v.v === 2 ? safeRead(v.q) : migrate(d,v).q;
     return here(d,q) ? q : null;
   }
   function history(d,season=d.season) {
@@ -463,7 +469,7 @@
     let dirty = step(d,s,rows,Y.perfAll(d)?.games || [],false);
     const a = find();
     if (a && !a.shown && !background) { a.shown = day(d.gameDate); dirty = true; }
-    if (dirty) save(d,s);
+    if (dirty && !save(d,s)) filing = null;
     return attach(find(),rows) || null;
   }
   function offerYear() {
@@ -481,7 +487,7 @@
     const s = load(d), rows = Y.mods.recq.rows(d);
     let dirty = step(d,s,rows,Y.perfAll(d)?.games || []);
     if (!s.q && s.a && !s.a.shown) { s.a.shown = gd; dirty = true; }
-    if (dirty) save(d,s);
+    if (dirty && !save(d,s)) return '';
     const q = attach(here(d,s.q) ? s.q : s.a,rows);
     // Only a filed answer that will appear on this season's page can claim the daily hint.
     const year = q?.st && q.st !== 'missing' && q.st !== 'moved' && q.club === d.club &&

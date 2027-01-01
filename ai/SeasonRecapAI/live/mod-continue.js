@@ -20,9 +20,11 @@
   // watch-hide-v1 (jacob 12-08 00:57 KST '지켜보기도 빼자'): the 👀 FM 진행 지켜보기 panel/pill and its option are shelved in 6, like 창 전환 (WINSW_HIDE);
   //   code kept, flip to false to bring it back. The ⏸ 'FM이 기다릴 때 알려주기' strip is separate and stays.
   var WATCH_HIDE = true;
-  function cfg() { var c = Y.loadJson(CFG, null) || {}; return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: !WATCH_HIDE && c.watch !== false, quiet: c.quiet === true, auto: c.auto !== false, wait: c.wait !== false }; }
-  function setOpt(k, v) { var c = Y.loadJson(CFG, null) || {}; c[k] = v; Y.saveJson(CFG, c); syncOpts(); }
-  function setTarget(t) { var c = Y.loadJson(CFG, null) || {}; c.target = t; Y.saveJson(CFG, c); }
+  function prefs() { return Y.loadJson(CFG, null) || {}; }
+  function savePref(k, v) { var c = prefs(); c[k] = v; Y.saveJson(CFG, c); }
+  function cfg() { var c = prefs(); return { target: c.target === 'eve' ? 'eve' : 'matchday', pc: false, pt: c.pt !== false, watch: !WATCH_HIDE && c.watch !== false, quiet: c.quiet === true, auto: c.auto !== false, wait: c.wait !== false }; }
+  function setOpt(k, v) { savePref(k, v); syncOpts(); }
+  function setTarget(t) { savePref('target', t); }
   function jos(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
   function av() { try { return Y.coachAv('sm') || ''; } catch (e) { return ''; } }
   function liveNow(d) { try { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
@@ -299,7 +301,7 @@
     if (!(Y.win && Y.win.v2()) || now - RL.keepAt < 2000) return;
     var st = Y.win.state(); if (st.m !== 'layer' || st.why !== 'run') return;
     if (S.run) RL.at = now;
-    if (now - RL.at > 600000 || liveNow(S.d) || !document.querySelector('.ycd, .ycbar, .ycpill')) { if (!S.run) { RL.keepAt = now; Y.win.send('free'); } return; }
+    if (now - RL.at > 600000 || liveNow(S.d) || !deskNode()) { if (!S.run) { RL.keepAt = now; Y.win.send('free'); } return; }
     RL.keepAt = now; Y.win.send('keep');
   }
   function post(mode) {
@@ -319,10 +321,10 @@
   }
   // A page opened while a run goes on (or after F5) picks it up.
   function peek() {
-    fetch('/api/continue', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
+    readLatest(S,st=>{
       if (!st) return; S.last = st; S.shownSeq = st.seq || 0;
       if (st.state === 'running') { S.run = true; S.mode = st.mode; S.seqBefore = (st.seq || 1) - 1; accReset(st.mode, st.start); drawCtl(); desk(st, false); poll(); }
-    }).catch(function () { });
+    });
   }
 
   // ── the 비서's bubble ──
@@ -390,8 +392,8 @@
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   function wd(iso) { var t = Date.parse(iso); return isNaN(t) ? '' : WD[new Date(t).getUTCDay()]; }
   function mdShort(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[2]) + '/' + (+m[3]) : '–'; }
-  function pmin() { try { return !!(Y.loadJson(CFG, null) || {}).pmin; } catch (e) { return false; } }
-  function setPmin(v) { var c = Y.loadJson(CFG, null) || {}; c.pmin = !!v; Y.saveJson(CFG, c); }
+  function pmin() { try { return !!prefs().pmin; } catch (e) { return false; } }
+  function setPmin(v) { savePref('pmin', !!v); }
   var P = { seen: {}, start: null, seq: -1, lastDate: null, moveAt: 0, title: null };
 
   // Health: is the run really moving? The page times the last day change itself (works with any mod version).
@@ -415,8 +417,8 @@
   var LV = { all: { offer: 1, inj: 1, contract: 1, board: 1, media: 1, other: 1 }, mid: { offer: 1, inj: 1, contract: 1, board: 1, media: 0, other: 1 }, fast: { offer: 0, inj: 0, contract: 0, board: 0, media: 0, other: 0 } };
   var LVN = { all: ['꼼꼼히', '확인할 만한 소식이면 다 멈춰요'], mid: ['보통', '언론 소식만 넘기고 나머지는 멈춰요'], fast: ['빠르게', '꼭 필요한 것(우려·불만·약속·기한)만 멈춰요'] };
   var RULES = [['offer', '💰', '이적 제의'], ['inj', '🩹', '부상'], ['contract', '📝', '계약·재계약'], ['board', '🏛', '이사회·회의'], ['media', '📰', '언론·기자회견'], ['other', '📌', '그 밖의 중요한 일']];
-  function lvl() { var c = Y.loadJson(CFG, null) || {}; if (c.lvl === 'all' || c.lvl === 'mid' || c.lvl === 'fast' || c.lvl === 'own') return c.lvl; return c.quiet ? 'fast' : 'mid'; }
-  function rules() { var c = Y.loadJson(CFG, null) || {}, l = lvl(); if (l !== 'own') return LV[l]; var r = {}, o = c.rules || {}; RULES.forEach(function (x) { r[x[0]] = o[x[0]] == null ? LV.mid[x[0]] : o[x[0]] ? 1 : 0; }); return r; }
+  function lvl() { var c = prefs(); if (['all','mid','fast','own'].includes(c.lvl)) return c.lvl; return c.quiet ? 'fast' : 'mid'; }
+  function rules() { var c = prefs(), l = lvl(); if (l !== 'own') return LV[l]; var r = {}, o = c.rules || {}; RULES.forEach(function (x) { r[x[0]] = o[x[0]] == null ? LV.mid[x[0]] : o[x[0]] ? 1 : 0; }); return r; }
   var LOCK = /선수 불만|선수 우려|선수 실망|면담 요청|대화 요청|약속|출전 시간|이적 요청|답장 필요|기한 있음/;
   function kindOf(i) {
     var w = i.why || '';
@@ -430,48 +432,80 @@
   function accReset(mode, start) { A.prev = []; A.prevSteps = 0; A.resumes = 0; A.mode = mode; A.start = start; }
   // The feed on the left: every day's news since the desk began, newest day on top (kept for this session, 80 at most).
   var F = { list: [], keys: {} };
-  function feedAdd(list) { (list || []).forEach(function (i) { var k = (i.id || '') + '|' + (i.title || '') + '|' + (i.date || ''); if (F.keys[k]) return; F.keys[k] = 1; F.list.push(i); }); if (F.list.length > 80) F.list = F.list.slice(-80); feedSave(); }
+  function unreadCount() { return F.list.filter(i => i.unread).length; }
+  function addNews(i) {
+    var k = (i.id || '') + '|' + (i.title || '') + '|' + (i.date || '');
+    if (!F.keys[k]) { F.keys[k] = 1; F.list.push(i); }
+  }
+  function feedAdd(list) {
+    (list || []).forEach(addNews);
+    if (F.list.length > 80) F.list = F.list.slice(-80);
+    feedSave();
+  }
   // fd-save-v1 (jacob 12-06 "ㅇㅇ"): the list survives a 야고비 restart, one list per career (Y.careerKey → save-as/new-club ids follow the app's rules).
   // Kept small: last 80, body cut to 240 chars (the full text comes back from FM's inbox when it is still there).
   function feedKey(d) { try { return d && Y.careerKey ? Y.careerKey(d, 'contfeed') : ''; } catch (e) { return ''; } }
+  var IB, WT, FW, FMT;
+  function resetReaders() {
+    IB = { at: 0, by: {}, date: null, want: true };
+    WT = { date: null, start: null, days: 0, moveAt: 0, seen: null, items: [], fm: null, fmAt: 0, ibAt: 0, ibWant: false, shown: false, closedAt: 0, idleAt: 0 };
+    FW = { since: 0, date: null, st: null, snooze: 0, fm: null, at: 0, key: '' };
+    FMT = { at: 0, soft: false, forced: false };
+  }
+  resetReaders();
+  // Ignore a late read after a new request or a change of career (including A → B → A).
+  function readLatest(slot,take,fail) {
+    const owner=IB, ticket=slot.read={}, current=()=>owner===IB && ticket===slot.read;
+    const url=slot===S ? '/api/continue' : slot===IB || slot===watchInbox ? '/api/inbox' : '/api/continue/fm';
+    fetch(url,{cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(j=>{ if (current()) take(j); })
+      .catch(()=>{ if (current()) fail?.(); });
+  }
   function feedLoad(d) {
-    var k = feedKey(d); if (!k || F.k === k) return; F.k = k; F.list = []; F.keys = {};
+    var k = feedKey(d); if (!k || F.k === k) return;
+    if (F.k) {
+      if (F.t) { clearTimeout(F.t); feedWrite(); }
+      resetReaders();
+      DK.st = DK.open = S.last = null; DK.fin = DK.force = false;
+      accReset(null,null);
+    }
+    F.k = k; F.list = []; F.keys = {};
     var L = Y.loadJson(k, null); if (!Array.isArray(L)) return;
-    L.forEach(function (i) { if (!i || typeof i !== 'object') return; var kk = (i.id || '') + '|' + (i.title || '') + '|' + (i.date || ''); if (F.keys[kk]) return; F.keys[kk] = 1; i.old = 1; F.list.push(i); });
+    L.forEach(function (i) { if (i && typeof i === 'object') { i.old = 1; addNews(i); } });
   }
   function feedSave() {
     if (!F.k || F.t) return;
-    F.t = setTimeout(function () {
-      F.t = 0; if (!F.k) return;
+    F.t = setTimeout(feedWrite, 2000);
+  }
+  function feedWrite() {
+    F.t = 0; if (!F.k) return;
       try { Y.saveJson(F.k, F.list.slice(-80).map(function (i) { var o = {}; ['id', 'title', 'from', 'time', 'date', 'tag', 'why', 'stop', 'keep', 'skip', 'deadline', 'respond', 'unread'].forEach(function (f) { if (i[f] != null && i[f] !== false && i[f] !== '') o[f] = i[f]; }); if (i.body) o.body = String(i.body).slice(0, 240); if (Array.isArray(i.acts) && i.acts.length) o.acts = i.acts.slice(0, 5).map(function (a) { return { t: a.t, rec: a.rec ? 1 : 0 }; }); return o; })); } catch (e) { }
-    }, 2000);
   }
   // FM's inbox mirror (read only): unread messages FM holds show in the feed too, and a click opens the whole text here.
   // /api/inbox is the mod's own read of FM's inbox (new + unread, body up to 4000 chars, FM's answer buttons as acts).
-  var IB = { at: 0, by: {}, date: null, want: true };
   function ageDays(a) { var m = /(\d+)\s*일/.exec(a || ''); return m ? +m[1] : /주/.test(a || '') ? 7 : 0; }
   function inboxSync(force) {
     var now = Date.now(), cur = (WT.fm && WT.fm.date) || (S.d && S.d.gameDate) || '';
     if (S.run || (!force && (now - IB.at < 10000 || (IB.date === cur && !IB.want)))) return;   // only once per FM day (or after a step), never during a run: the read runs on FM's own thread
     IB.at = now; IB.date = cur; IB.want = false;
-    fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    readLatest(IB,function (j) {
       if (!j || !j.items) return; var base = String(j.date || (S.d && S.d.gameDate) || '').slice(0, 10), add = [];
       j.items.forEach(function (i) {
         if (!i || !i.id) return; IB.by[i.id] = i;
-        var old = F.list.filter(function (x) { return x.id === i.id; })[0];
+        var old = F.list.find(x => x.id === i.id);
         if (old) { old.unread = !i.read; if (!old.body || old.body.length < (i.body || '').length) old.body = i.body; if (i.acts) old.acts = i.acts; return; }
         if (i.read) return;
         add.push({ id: i.id, title: i.title, from: i.from, body: i.body, time: i.time, tag: i.tag, why: i.stop ? i.why : null, stop: !!i.stop, keep: false, skip: false, deadline: i.deadline, respond: i.respond, acts: i.acts, unread: true, date: base && ageDays(i.age) ? ymdAdd(base, -ageDays(i.age)) : base });
       });
       if (add.length) feedAdd(add);
       deskRedraw();
-    }).catch(function () { });
+    });
   }
-  function dock() { var c = Y.loadJson(CFG, null) || {}; return c.dock === 'desk' || c.dock === 'off' || c.dock === 'pill' ? c.dock : 'bar'; }
-  function big(k) { var c = Y.loadJson(CFG, null) || {}; return !!(c.big && c.big[k]); }
-  function setBig(k, v) { var c = Y.loadJson(CFG, null) || {}; c.big = c.big || {}; c.big[k] = !!v; Y.saveJson(CFG, c); }
+  function dock() { var k = prefs().dock; return ['desk','off','pill'].includes(k) ? k : 'bar'; }
+  function big(k) { var c = prefs(); return !!(c.big && c.big[k]); }
+  function setBig(k, v) { var c = prefs(); c.big = c.big || {}; c.big[k] = !!v; Y.saveJson(CFG, c); }
   function stripMode() { return document.body.classList.contains('v6'); }   // 야고비 6: the strip is information only (the top bar keeps ▶ 진행 · ⏩)
-  function setDock(v) { var c = Y.loadJson(CFG, null) || {}; c.dock = v; Y.saveJson(CFG, c); DK.force = false; }
+  function setDock(v) { savePref('dock', v); DK.force = false; }
   var DK = { si: 0, force: false, rulesOpen: false, canGo: false, goMode: null, st: null, fin: false };
   var TIP = { '선수 우려': '대화로 약속하거나(출전 늘리기 등) 이유를 설명해요. 미루면 불만으로 바뀌어요.', '선수 불만': '빨리 면담해서 이유를 듣고 답해 주세요.', '선수 실망': '한마디 해 주는 게 좋아요. FM에서 대화를 열어요.',
     '대화 요청': '면담을 기다리고 있어요. FM에서 대화를 시작해요.', '면담 요청': '면담을 기다리고 있어요. FM에서 대화를 시작해요.', '약속': '약속은 기한 안에 꼭 지켜야 해요.', '출전 시간': '다음 경기 명단에 넣거나 이유를 설명해 주세요.',
@@ -482,8 +516,8 @@
   function compOf(nx) { var c = String(nx && (nx.comp || nx.competition) || '').trim(); return c.length > 14 ? c.slice(0, 13) + '…' : c; }
   // The stop card: why it stopped, what to do, by when, and the buttons, in one place.
   function askItem() {   // newest unread inbox message that wants an answer (IB.by = the last /api/inbox read)
-    var L = Object.keys(IB.by).map(function (k) { return IB.by[k]; }).filter(function (i) { return i && !i.read && (i.respond || i.stop); });
-    return L.sort(function (a, b) { return String(b.date || b.time || '').localeCompare(String(a.date || a.time || '')); })[0] || null;
+    var L = Object.values(IB.by).filter(i => i && !i.read && (i.respond || i.stop));
+    return L.sort((a,b) => String(b.date || b.time || '').localeCompare(String(a.date || a.time || '')))[0] || null;
   }
   function stopInfo(st) {
     var reason = String(st.reason || '').split(' · ')[0], nx = next(S.d, st.date), run = st.mode === 'matchday' || st.mode === 'eve';
@@ -563,6 +597,7 @@
       + (DK.rulesOpen ? '<div class="ycd-rules"><span class="ycd-rule ycd-lock">😟 우려·불만·약속<em>항상 🔒</em></span><span class="ycd-rule ycd-lock">⏰ 기한·답장 필요<em>항상 🔒</em></span>'
         + RULES.map(function (x) { return '<label class="ycd-rule">' + x[1] + ' ' + x[2] + '<input type="checkbox" data-ycdr="' + x[0] + '"' + (r[x[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>'; }).join('') + '</div>' : '') + '</div>';
   }
+  function deskNode() { return document.querySelector('.ycd, .ycbar, .ycpill'); }
   function deskIdle() { desk(S.last && !S.run && DK.fin ? DK.st : null, DK.fin); }
   function desk(st, final) {
     var d = S.d; if (!d || !d.club) return;
@@ -623,7 +658,7 @@
         : '<button type="button" class="ycbar-go" data-ycd="step" title="FM에서 하루 진행 (Space)">▶ <kbd>Space</kbd></button>' + (nx && dd > 0 ? '<button type="button" data-ycd="matchday" title="경기 날까지 진행 (중요한 소식에서 멈춰요)">⏩ 경기 날</button>' : ''))
       + '<button type="button" data-ycd="unfold" title="진행 데스크로 펼치기">▲ 펼치기</button>' + (S.run ? '' : '<button type="button" data-ycd="close" title="닫기 (위쪽 ▶ 진행으로 다시 열려요)">✕</button>');
     if (stripMode()) {   // strip-v2 (jacob 12-06 "가운데 상단에는 받은편지함 내용이랑 날짜, 경기 디데이 정도"): information only, a click opens the panel
-      var all = view.concat(F.list), un = F.list.filter(function (i) { return i.unread; }).length, top = all.slice(-1)[0], hot = info && !info.arrive;
+      var all = view.concat(F.list), un = unreadCount(), top = all.slice(-1)[0], hot = info && !info.arrive;
       if (view.length) top = view.slice(-1)[0]; else { var srt = F.list.slice().sort(function (a1, b1) { var x = (a1.date || '') + (a1.time || ''), y = (b1.date || '') + (b1.time || ''); return x < y ? 1 : -1; }); top = srt[0]; }
       html = '<b class="ycbar-dt">' + mdShort(cur) + ' <small>(' + wd(cur) + ')</small></b>'
         + (nx && dd != null ? '<span class="ycbar-nx">' + esc(nx.opp) + ' ' + (dd > 0 ? 'D-' + dd : 'D-DAY') + '</span>' : '')
@@ -639,7 +674,7 @@
   function drawPill(d, st, final, cur, nx, dd, view, steps, info) {
     var p = document.querySelector('.ycpill');
     if (!p) { p = document.createElement('div'); p.className = 'ycpill'; document.body.appendChild(p); p.addEventListener('click', onDesk, true); }
-    var bg = big('pill'), hot = info && !info.arrive, un = F.list.filter(function (i) { return i.unread; }).length;
+    var bg = big('pill'), hot = info && !info.arrive, un = unreadCount();
     var srt = view.length ? view.slice().reverse() : F.list.slice().sort(function (a1, b1) { var x = (a1.date || '') + (a1.time || ''), y = (b1.date || '') + (b1.time || ''); return x < y ? 1 : -1; });
     var btn = S.run ? '<button type="button" class="ycp-pz" data-ycd="pause">⏸ 멈추기</button>'
       : hot && DK.canGo ? '<button type="button" class="ycp-ok" data-ycd="go">확인·계속 <kbd>Space</kbd></button>'
@@ -657,7 +692,7 @@
     if (p.__h !== html) { p.innerHTML = html; p.__h = html; }
   }
   var BD = { on: false };
-  function barPos() { try { return (Y.loadJson(CFG, null) || {}).barPos || null; } catch (e) { return null; } }
+  function barPos() { try { return prefs().barPos || null; } catch (e) { return null; } }
   // bar-dodge-v1 (PC 12-06: the strip covered the dashboard's Y코인 chip): at the default place, a button, link or chip under
   // the strip pushes it down below that row (twice at most). A dragged strip stays where the user put it.
   function barDodge(b) {
@@ -702,39 +737,61 @@
     b.style.left = Math.round(L + (gap - w) / 2) + 'px'; b.style.top = Math.round(T.top + (T.height - (b.offsetHeight || 40)) / 2) + 'px';
     topSync(); return true;
   }
-  function barReset() { var c = Y.loadJson(CFG, null) || {}; delete c.barPos; delete c.pos; Y.saveJson(CFG, c); var b = document.querySelector('.ycbar'); if (b) barPlace(b); var p = document.querySelector('.ycd'); if (p) place(p); }
-  function barDrag(b) {
-    var s = null;
-    b.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || e.target.closest('button')) return;
-      var r = b.getBoundingClientRect(); s = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId, moved: false };
+  function barReset() { var c = prefs(); delete c.barPos; delete c.pos; Y.saveJson(CFG, c); var b = document.querySelector('.ycbar'); if (b) barPlace(b); var p = document.querySelector('.ycd'); if (p) place(p); }
+  function bindDrag(p, bar) {
+    var st = null, cls = bar ? 'ycbar-drag' : 'yp-drag', edge = bar ? 6 : 8;
+    p.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var t = e.target;
+      if (bar ? t.closest('button') : !t.closest('.yp-pb') && (!t.closest('.yp-ph') || t.closest('button'))) return;
+      var r = p.getBoundingClientRect();
+      st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false, id: e.pointerId };
     });
     window.addEventListener('pointermove', function (e) {
-      if (!s || e.pointerId !== s.id) return;
-      var dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
-      if (!s.moved) { s.moved = true; BD.on = true; b.classList.add('ycbar-drag'); try { b.setPointerCapture(s.id); } catch (er) { } }
-      var W = window.innerWidth, H = window.innerHeight, w = b.offsetWidth, h = b.offsetHeight;
-      b.style.transform = 'none'; b.style.bottom = 'auto';
-      b.style.left = Math.max(6, Math.min(W - w - 6, s.l + dx)) + 'px'; b.style.top = Math.max(6, Math.min(H - h - 6, s.t + dy)) + 'px';
+      if (!st || e.pointerId !== st.id) return;
+      var dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.moved) {
+        if (Math.abs(dx) + Math.abs(dy) < 5) return;
+        st.moved = true;
+        if (bar) BD.on = true; else P.dragging = true;
+        p.classList.add(cls);
+        try { p.setPointerCapture(st.id); } catch (er) { }
+      }
+      var W = window.innerWidth, H = window.innerHeight, w = p.offsetWidth, h = p.offsetHeight;
+      if (bar) { p.style.transform = 'none'; p.style.bottom = 'auto'; }
+      else { h = Math.min(h, 120); p.style.right = 'auto'; }
+      p.style.left = Math.max(edge, Math.min(W - w - edge, st.l + dx)) + 'px';
+      p.style.top = Math.max(edge, Math.min(H - h - edge, st.t + dy)) + 'px';
     });
     window.addEventListener('pointerup', function (e) {
-      if (!s || e.pointerId !== s.id) return;
-      if (s.moved) { var r = b.getBoundingClientRect(), c = Y.loadJson(CFG, null) || {}; c.barPos = { x: +(r.left / window.innerWidth).toFixed(4), y: +(r.top / window.innerHeight).toFixed(4) }; Y.saveJson(CFG, c); P.justDragged = Date.now(); b.classList.remove('ycbar-drag'); }
-      BD.on = false; s = null;
+      if (!st || e.pointerId !== st.id) return;
+      if (st.moved) {
+        var r = p.getBoundingClientRect();
+        if (bar) savePref('barPos', { x: +(r.left / window.innerWidth).toFixed(4), y: +(r.top / window.innerHeight).toFixed(4) });
+        else savePref('pos', { x: Math.round(r.left), y: Math.round(r.top) });
+        P.justDragged = Date.now();
+        if (!bar) P.dragging = false;
+        p.classList.remove(cls);
+      }
+      if (bar) BD.on = false;
+      st = null;
     });
+  }
+  function barDrag(b) {
+    bindDrag(b, true);
     b.addEventListener('dblclick', function (e) { if (e.target.closest('.ycbar-grip')) barReset(); });
     window.addEventListener('resize', function () { var x = document.querySelector('.ycbar'); if (x) barPlace(x); });
   }
   function onDeskChange(e) {
     var k = e.target && e.target.getAttribute && e.target.getAttribute('data-ycdr'); if (!k) return;
-    var c = Y.loadJson(CFG, null) || {}, r = rules(); r[k] = e.target.checked ? 1 : 0; c.rules = r; c.lvl = 'own';
+    var c = prefs(), r = rules(); r[k] = e.target.checked ? 1 : 0; c.rules = r; c.lvl = 'own';
     var same = ['all', 'mid', 'fast'].filter(function (l) { return RULES.every(function (x) { return !!LV[l][x[0]] === !!r[x[0]]; }); })[0]; if (same) c.lvl = same;
     Y.saveJson(CFG, c); deskRedraw();
   }
   function deskRedraw() { var el = document.querySelector('.ycd'); if (el) el.__h = null; desk(null, DK.fin); }
   function onDesk(e) {
     if (P.justDragged && Date.now() - P.justDragged < 300) { e.stopPropagation(); e.preventDefault(); return; }
-    var lv = e.target.closest('[data-ycdl]'); if (lv) { var c = Y.loadJson(CFG, null) || {}; c.lvl = lv.getAttribute('data-ycdl'); delete c.quiet; Y.saveJson(CFG, c); try { Y.toast('⏸', '멈춤: ' + LVN[c.lvl][0], LVN[c.lvl][1]); } catch (er) { } deskRedraw(); return; }
+    var lv = e.target.closest('[data-ycdl]'); if (lv) { var c = prefs(); c.lvl = lv.getAttribute('data-ycdl'); delete c.quiet; Y.saveJson(CFG, c); try { Y.toast('⏸', '멈춤: ' + LVN[c.lvl][0], LVN[c.lvl][1]); } catch (er) { } deskRedraw(); return; }
     var fb = e.target.closest('[data-ycdi]'); if (fb) { fmOpen({ id: fb.getAttribute('data-ycdi') }, false); return; }
     var row = e.target.closest('[data-ycdx]'); if (row) { var kx = row.getAttribute('data-ycdx'); DK.open = DK.open === kx ? null : kx; deskRedraw(); return; }
     var sh = e.target.closest('[data-ycshape]'); if (sh) { var v = sh.getAttribute('data-ycshape'), keep = DK.fin; setDock(v); DK.fin = keep; if (v !== 'desk' && keep && DK.st && stopInfo(DK.st) && !stopInfo(DK.st).arrive) DK.fin = keep; deskRedraw(); try { Y.toast('📅', '진행 모양: ' + ({ bar: '띠', desk: '패널', pill: '알약' })[v], v === 'desk' ? '언제든 머리줄에서 바꿔요' : '띠·알약을 누르면 패널이 열려요'); } catch (er) { } return; }
@@ -759,7 +816,7 @@
     if (k === 'fm') { b.disabled = true; var t0 = b.innerHTML; b.textContent = 'FM 여는 중…'; fmOpen(o && o.item && o.item.id ? o.item : null, !!(o && o.task)).then(function () { setTimeout(function () { b.disabled = false; b.innerHTML = t0; }, 1500); }); return; }
   }
   // Drag anywhere (header or the folded pill); the spot is remembered and kept on screen.
-  function ppos() { try { return (Y.loadJson(CFG, null) || {}).pos || null; } catch (e) { return null; } }
+  function ppos() { try { return prefs().pos || null; } catch (e) { return null; } }
   function place(p) {
     var ps = ppos(); if (!p) return;
     if (!ps) { p.style.left = ''; p.style.top = ''; p.style.right = ''; return; }
@@ -768,32 +825,8 @@
     p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.right = 'auto';
   }
   function drag(p) {
-    var st = null;
-    p.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      var t = e.target, onPill = t.closest('.yp-pb'), onHead = t.closest('.yp-ph');
-      if (!onPill && (!onHead || t.closest('button'))) return;
-      var r = p.getBoundingClientRect();
-      st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false, id: e.pointerId };
-    });
-    window.addEventListener('pointermove', function (e) {
-      if (!st || e.pointerId !== st.id) return;
-      var dx = e.clientX - st.x, dy = e.clientY - st.y;
-      if (!st.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
-      if (!st.moved) { st.moved = true; P.dragging = true; p.classList.add('yp-drag'); try { p.setPointerCapture(st.id); } catch (er) { } }
-      var W = window.innerWidth, H = window.innerHeight, w = p.offsetWidth, h = p.offsetHeight;
-      var x = Math.max(8, Math.min(W - w - 8, st.l + dx)), y = Math.max(8, Math.min(H - Math.min(h, 120) - 8, st.t + dy));
-      p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.right = 'auto';
-    });
-    window.addEventListener('pointerup', function (e) {
-      if (!st || e.pointerId !== st.id) return;
-      if (st.moved) {
-        var r = p.getBoundingClientRect(), c = Y.loadJson(CFG, null) || {}; c.pos = { x: Math.round(r.left), y: Math.round(r.top) }; Y.saveJson(CFG, c);
-        P.justDragged = Date.now(); P.dragging = false; p.classList.remove('yp-drag');
-      }
-      st = null;
-    });
-    p.addEventListener('dblclick', function (e) { if (!e.target.closest('.yp-ph') || e.target.closest('button')) return; var c = Y.loadJson(CFG, null) || {}; delete c.pos; Y.saveJson(CFG, c); place(p); }); // back to the corner
+    bindDrag(p, false);
+    p.addEventListener('dblclick', function (e) { if (!e.target.closest('.yp-ph') || e.target.closest('button')) return; var c = prefs(); delete c.pos; Y.saveJson(CFG, c); place(p); }); // back to the corner
     window.addEventListener('resize', function () { place(p); });
   }
   // ── Space = one step (FM's own key), outside a live match; on a stop card it means "확인, 계속" ──
@@ -896,7 +929,6 @@
   // When the manager runs FM's own continue (or its auto-continue) with 야고비 on top: today's date, whether FM is
   // working or waiting, and the messages that come in. Nothing is sent to FM; the inbox is read only after a day has
   // moved and FM is not busy, at most every 8 s, so the reading never competes with FM's own day.
-  var WT = { date: null, start: null, days: 0, moveAt: 0, seen: null, items: [], fm: null, fmAt: 0, ibAt: 0, ibWant: false, shown: false, closedAt: 0, idleAt: 0 };
   function dateSync(d, now) {
     var busy = WT.fm && WT.fm.processing;
     try { var fd = WT.fm && WT.fm.date && String(WT.fm.date).slice(0, 10), dd0 = d.gameDate && String(d.gameDate).slice(0, 10); if (fd && dd0 && /^\d{4}-\d\d-\d\d$/.test(fd)) { try { var Ys = Y.state; if (Ys && (Ys.fmDate !== fd || now - (Ys.fmDateAt || 0) > 30000)) { Ys.fmDate = fd; Ys.fmDateAt = now; var ge = document.getElementById('gameDate'), p3 = fd.split('-'), tx = p3[0] + '.' + (+p3[1]) + '.' + (+p3[2]); if (ge && fd > dd0 && ge.textContent !== tx) { ge.textContent = tx; ge.hidden = false; drawCtl(); try { if (Y.rerender) Y.rerender(); } catch (e4) { } } } } catch (e3) { } } /* date-sync-v2: top bar + D-chip follow FM at once */
@@ -907,10 +939,10 @@
   function dockMark() { var p = document.querySelector('.ycw'), on = !!(p && p.classList.contains('yp-pill') && !ppos()); if (document.body.classList.contains('ycw-dock') !== on) document.body.classList.toggle('ycw-dock', on); }
   function watchTick() {
     var d = S.d, el = document.querySelector('.ycw');
-    if (!d || !d.club || S.run || !cfg().watch || liveNow(d) || document.querySelector('.ycd, .ycbar, .ycpill')) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date;
+    if (!d || !d.club || S.run || !cfg().watch || liveNow(d) || deskNode()) { if (el) el.remove(); WT.shown = false; WT.date = d && d.gameDate || WT.date;
       // date-sync-v3 (블랙번 7/13: top bar stayed on 7/11 while FM said 7/13): FM's date is still read, slowly, with the watch strip off
       // or while 야고비 runs its own continue, so the top bar never needs the strip to follow FM.
-      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { j.at = Date.now(); WT.fm = j; dateSync(S.d, Date.now()); } else WT.fmNo = Date.now(); }).catch(function () { WT.fmNo = Date.now(); }); } } catch (e) { }
+      try { var n3 = Date.now(); if (d && d.club && !liveNow(d) && !document.hidden && n3 - WT.fmAt > 8000) { WT.fmAt = n3; readLatest(WT,function (j) { if (j && j.known) { j.at = Date.now(); WT.fm = j; dateSync(S.d, Date.now()); } else WT.fmNo = Date.now(); },()=>{ WT.fmNo = Date.now(); }); } } catch (e) { }
       return; }
     // FM's own date when the mod reports it (the dashboard's data can lag a day or two while FM runs on its own).
     var now = Date.now(), g = (WT.fm && WT.fm.date) || d.gameDate;
@@ -927,10 +959,10 @@
     //   this read as fresh and asked again every 5 s. Each answer is stamped here and shared; a minimised window asks every 20 s.
     if (now - WT.fmAt > (WT.shown ? 2500 : document.hidden ? 20000 : 6000)) {
       WT.fmAt = now;
-      fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      readLatest(WT,function (j) {
         if (!j || !j.known) { WT.fmNo = Date.now(); return; } j.at = Date.now(); WT.fm = j; FMT.soft = !!j.soft; FMT.forced = !!j.forced;   // fm-no-read-v1: an answer of 'FM not known' is shared too, see the ⏸ strip's read
         if (j.processing && !WT.shown && now - WT.closedAt > 15000 && (FMT.soft || FMT.forced || WT.moveAt)) { WT.shown = true; WT.start = WT.start || WT.date; }
-      }).catch(function () { WT.fmNo = Date.now(); });
+      },()=>{ WT.fmNo = Date.now(); });
     }
     var busy = WT.fm && WT.fm.processing;
     // date-sync-v1 (idle QA 12-04: top bar 10.20 while FM and this panel said 10/23): FM moved on but the dashboard's own read did not.
@@ -944,8 +976,9 @@
     watchDraw();
   }
   function watchInbox() {
+    const owner=IB;
     var take = function (j) {
-      if (!j || !j.items) return; try { if (Y.xferLearn) Y.xferLearn(j); } catch (e) { } // xfer-dl-v1
+      if (!j?.items) return; try { if (Y.xferLearn) Y.xferLearn(j); } catch (e) { } // xfer-dl-v1
       var first = !WT.seen; if (first) WT.seen = {}; WT.seeding = false;
       // wt-press-v1 (㊸: 'Johnson, 의욕에 대한 불안감을 일축' — a press story where he brushes it off — came up as '선수 우려'): a title that
       // says the worry was dismissed or denied is 언론 news, nothing to answer
@@ -956,9 +989,10 @@
       watchDraw();
     };
     // The first answer is the last read; ask again a moment later for the one FM just finished.
-    fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      take(j); setTimeout(function () { fetch('/api/inbox', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(take).catch(function () { }); }, 3000);
-    }).catch(function () { });
+    readLatest(watchInbox,j=>{
+      take(j);
+      setTimeout(()=>{ if (owner===IB) readLatest(watchInbox,take); },3000);
+    });
   }
   // pop-under-v1 (PC 12-06: '2027년 1월 정리' opened UNDER the panel): while one of 야고비's own full-screen popups is up,
   // the desk, strip and pill drop below it (popup rule: no overlaps); they come back when it closes.
@@ -972,7 +1006,6 @@
   // in front, FM not working, same date) a slim line under the top bar says so, in plain words: press Space in FM.
   // Read only: nothing is sent to FM. The button only puts the FM window in front (the same as the half-time checklist's
   // "FM으로"); the Space press stays the manager's own. ✕ hides it for 20 minutes; 설정 › FM 진행 turns it off.
-  var FW = { since: 0, date: null, st: null, snooze: 0, fm: null, at: 0, key: '' };
   var FW_ASK = /^(NeedAction|NeedHumanManager|NeedHumanManagerAndSaving|PressConference|TeamTalk|FullTimeTeamTalk|TunnelInterview|SubmitTeam|TeamNews|Tactics)$/;
   var FW_WHAT = { PressConference: '기자회견', TeamTalk: '팀 토크', FullTimeTeamTalk: '팀 토크', TunnelInterview: '인터뷰', SubmitTeam: '선발 명단', TeamNews: '선발 명단', Tactics: '선발 명단' };
   var FW_MINI = /[?&](mini|overlay)=1/.test(location.search);
@@ -987,7 +1020,7 @@
   function fwTick() {
     var d = S.d, now = Date.now(), v2 = !FW_MINI && !Y.winSwHide && !!(Y.win && Y.win.v2 && Y.win.v2()),   // shelf-v1 (jacob 12-07): with the window switch shelved the ⏸ strip is back, no chip
         layered = v2 && Y.win.layered();
-    var hasDesk = !wonly() && !!document.querySelector('.ycd, .ycbar, .ycpill');
+    var hasDesk = !wonly() && !!deskNode();
     if (FW_MINI || !d || !d.club || liveNow(d) || document.hidden || !(document.hasFocus() || layered)) { FW.since = 0; fwDraw(null); fwFeed(null); return; }
     var strip = !v2 && cfg().wait && !S.run && !hasDesk && now >= FW.snooze;
     if (!v2 && !strip) { FW.since = 0; fwDraw(null); return; }
@@ -996,7 +1029,7 @@
     // fm-no-read-v1 (queue D3): with FM closed or at its menu the 👀 read comes back 'not known', so this one asked again every 5 s on top of it (17 a minute for nothing). A fresh 'not known' counts as an answer.
     if ((!fm || now - (fm.at || 0) > 9500) && now - FW.at > 5000 && now - (WT.fmNo || 0) > 9500) {
       FW.at = now;
-      fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.known) { if (!j.at) j.at = Date.now(); FW.fm = j; } }).catch(function () { });
+      readLatest(FW,function (j) { if (j && j.known) { if (!j.at) j.at = Date.now(); FW.fm = j; } });
     }
     var busy = !!S.run || !!(fm && fm.known && fm.processing && now - (fm.at || 0) < 12000);
     var st = fm && fm.known && !fm.processing ? String(fm.state || '') : '', kind = st === 'CanContinue' ? 'go' : FW_ASK.test(st) ? 'ask' : null;
@@ -1114,16 +1147,15 @@
 
   var started = false;
   // FM's own auto-continue timer: it presses continue by itself, which can tangle with a run and skip concerns.
-  var FMT = { at: 0, soft: false, forced: false };
   var FM_TIP = 'FM 자동 진행(타이머)이 켜져 있어요. 야고비 진행과 겹치면 우려 소식을 건너뛸 수 있어서, FM 환경 설정에서 끄는 게 안전해요.';
   function fmTimers(force) {
     if (!force && Date.now() - FMT.at < 30000) return;
     FMT.at = Date.now();
-    fetch('/api/continue/fm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    readLatest(FMT,function (j) {
       if (!j || !j.known) { if (j && !FMT.asked) { FMT.asked = 1; setTimeout(function () { fmTimers(true); }, 1500); } return; }
       var was = FMT.soft || FMT.forced; FMT.soft = !!j.soft; FMT.forced = !!j.forced;
       if ((FMT.soft || FMT.forced) !== was) { try { var bx = document.getElementById('yct'); if (bx) bx._yh = null; } catch (e) { } drawCtl(); }
-    }).catch(function () { });
+    });
   }
   function fmOn() { return FMT.soft || FMT.forced; }
   // A stop card / finished panel belongs to the day it stopped on: once FM has moved on (the manager carried on in
@@ -1138,11 +1170,11 @@
   Y.mods.cont = {
     press: function () { go('press'); }, // ht-go-v1: the 경기 중 재개 button at half-time
     tick: function (d) {
-      S.d = d; css(); fmTimers(false); feedLoad(d);
+      S.d = d; css(); feedLoad(d); fmTimers(false);
       if (!started) { started = true; peek(); settingsHook(); setInterval(function () { try { stale(S.d); } catch (e) { } }, 4000); setInterval(function () { try { watchTick(); } catch (e) { } try { fwTick(); } catch (e) { } try { dockMark(); } catch (e) { } try { lowTick(); } catch (e) { } try { runKeep(); } catch (e) { } }, 1000); }
       stale(d);
       drawCtl();
-      if (!wonly() && !S.run) { desk(null, DK.fin); if (document.querySelector('.ycd, .ycbar, .ycpill')) inboxSync(false); }
+      if (!wonly() && !S.run) { desk(null, DK.fin); if (deskNode()) inboxSync(false); }
     },
     go: go, _state: S, _desk: desk, _P: P, _F: F
   };

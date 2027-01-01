@@ -73,9 +73,9 @@
   }
   // The same rows with the original clock labels, dismissals and the final tick. Made on request, not kept by rows().
   // The chart is asked for its last tick only after a shootout: extra time that was won has a goal after 90 minutes.
-  function timed(d) {
+  function timed(d, skipCharts = false) {
     const by = new Map((Y.mcStore(d).list || []).map(r => [r && r.id, r]));
-    return rows(d).map(x => { const r = x.id && by.get(x.id); return r ? { ...x, timeline: { events: r.ev || [], last: x.shootout ? r.pts?.at(-1)?.t : undefined, extra: !!(r.extraTime || r.aet || +r.duration === 120) } } : x; });
+    return rows(d).map(x => { const r = x.id && by.get(x.id); return r ? { ...x, timeline: { events: r.ev || [], last: !skipCharts && x.shootout ? r.pts?.at(-1)?.t : undefined, extra: !!(r.extraTime || r.aet || +r.duration === 120) } } : x; });
   }
   const league = (d, x) => x.league != null ? x.league : !!d.division && x.comp === d.division;
   const seasons = d => [...new Set(rows(d).map(x => x.season))];

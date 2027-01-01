@@ -153,7 +153,7 @@ namespace SeasonReview
                         }
                         else if (found.TryAdd(id, file)) wanted.Remove(id);
                     }
-                    if (string.Equals(root, custom, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(root, custom, StringComparison.OrdinalIgnoreCase) && !FaceFolderInside(custom, folder.Path))
                         foreach (uint id in wanted.ToArray())
                             if (ImagePath(folder.Path, id.ToString(CultureInfo.InvariantCulture)) is string loose)
                             {
@@ -343,6 +343,26 @@ namespace SeasonReview
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
             }
             return roots;
+        }
+
+        /// <summary>logo-loose-v1 (GitHub #391): the picked logo folder can be a whole 'graphics' folder with a face pack
+        /// in it, where 1234.png is a person. Such folders give no loose club logos, so a face never becomes a crest.</summary>
+        private static bool FaceFolderInside(string picked, string folder)
+        {
+            try
+            {
+                string name = Path.GetFileName(picked.TrimEnd('\\', '/'));
+                bool face = IsFaceName(name) && !IsOtherArtName(name), art = !face && IsOtherArtName(name);
+                string inside = Path.GetRelativePath(picked, folder);
+                if (inside != ".")
+                    foreach (var part in inside.Replace('\\', '/').Split('/'))
+                    {
+                        if (IsOtherArtName(part) && !IsFaceName(part)) { face = false; art = true; }
+                        else if (art ? IsPlainFaceName(part) : IsFaceName(part)) { face = true; art = false; }
+                    }
+                return face;
+            }
+            catch (Exception e) when (e is IOException or ArgumentException) { return false; }
         }
 
         private static bool LooksLikeFaceFolder(string path)

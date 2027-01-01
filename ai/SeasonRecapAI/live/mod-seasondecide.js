@@ -42,7 +42,8 @@
         + '<div><p>' + desc + '</p>' + (count ? '<div class="sd-legend"><i></i>결정 전<i></i>그 뒤에 <span>0점부터 3점까지</span><b>' + (count === ready.length ? '비교한 결정 ' : ready.length + '건 중 ') + count + '건</b></div>' : '') + '</div></div>';
       const body = count ? '<ol class="sd-list">' + ready.slice(0, count).map(entry).join('') + '</ol>' : '';
       const partial = rest.length ? '<h2 class="sd-title">아직 비교하기 어려워요 · ' + rest.length + '건</h2><ul class="sd-short">' + rest.map(unknown).join('') + '</ul>' : '';
-      const empty = !events.length ? '<p class="sd-empty">이 시즌의 기록에서 날짜와 출전 내역을 확인할 수 있는 결정이 없어요.</p>' : '';
+      const empty = !events.length ? '<p class="sd-empty"><b>견줘 볼 결정이 아직 없어요</b>'
+        + (S._rvArchived ? '이 시즌의 기록에서 날짜와 출전 내역을 확인할 수 있는 결정이 없어요.' : '영입이나 전술을 바꾼 날 앞뒤로 리그 경기가 쌓이면 승점을 나란히 보여 드려요.') + '</p>' : '';
       return '<article class="sd-report' + (/^(clean|note|tile|rise)$/.test(look) ? ' sd-light' : '') + '" data-sd-season="' + E(S.season) + '">' + head + body + partial + empty + '</article>';
     }
     function run(v) {
@@ -90,6 +91,7 @@ html[data-theme="light"] #view-review .sd-report,#view-review .sd-report.sd-ligh
 #view-review .sd-report .sd-short li{background:color-mix(in srgb,var(--sd-grey) 8%,transparent);padding:16px 20px;border-radius:12px;font-size:max(15px,.9em)}
 #view-review .sd-report .sd-short :is(time,h2){color:inherit}
 #view-review .sd-report .sd-short h2{margin:2px 0 6px}
+#view-review .sd-report .sd-empty b{display:block;margin-bottom:.4em;font-size:1.6em;color:var(--sd-txt)}
 #view-review .sd-report p.sd-empty{padding:4em 1em;text-align:center;color:var(--sd-sub)}
 @media(max-width:970px){#view-review .sd-report .sd-list>li{grid-template-columns:1fr 1fr;gap:10px 24px}#view-review .sd-list>li>div:last-child{grid-column:1/-1}}
 @media(max-width:640px){#view-review .sd-report .sd-list>li{grid-template-columns:1fr}#view-review .sd-legend{flex-wrap:wrap}}

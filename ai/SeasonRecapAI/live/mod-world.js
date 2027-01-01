@@ -18,7 +18,7 @@
   // career is never saved or shown here.
   let generation=0;
   function leaveScout() {
-    ++generation;
+    ++generation; W.pending=null;
     stopPoll();
     Object.assign(W,{j:null,got:0,getAt:0,plAt:0,plKept:-1,err:0,askAt:0});
   }
@@ -51,14 +51,34 @@
     return s; }
   // bosman-v1: which country each league is in (a man at a club abroad may talk to us months earlier). The listing leads with our own league, which has no country of its own there.
   function lgNat(j) { var o = {}, n = 0; (j.list || []).forEach(function (c) { if (c && c[0] && c[1]) { o[c[0]] = c[1]; n++; } }); return n ? o : undefined; }
+  function finished(j,d) {
+    if(j.state!=='done'||!Array.isArray(j.list))return;
+    const rows=j.list.filter(Array.isArray).map(l=>l.slice(0,7));
+    if(rows[0]&&!rows[0][1])rows[0][1]=Y.leagueNation(d);
+    return rows;
+  }
+  // A full shortlist can stay at the cap for the last several leagues.
+  function keepMap(d,j) {
+    if(Y.isHelper||!finished(j,d)?.length||j.kept&&W.plKept!==j.kept)return;
+    const pending=W.pending;W.pending=null;
+    if(pending&&pending.st===j.started&&pending.key===key(d)&&pending.rows.length===j.kept){
+      save(d,{...j,provisional:true},pending.rows);return;
+    }
+    const data=Y.loadJson(key(d),null);
+    if(!j.kept){if(j.kept===0&&!data?.p?.length)save(d,j,[]);return;}
+    if(!data||data.st!==j.started||data.p?.length!==j.kept)return;
+    Y.saveJson(key(d),{...data,done:1,at:j.at,date:d.gameDate,seen:j.seen,n:j.leagues,list:finished(j,d),provisional:true,ln:lgNat(j)});
+    S.scWorld=null;
+  }
   function save(d, j, players) {
+    if(Y.isHelper)return;
     var list = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000), ak = [], seen = {};
     list.forEach(function (p) { if (p.attrs) Object.keys(p.attrs).forEach(function (k) { if (!seen[k]) { seen[k] = 1; ak.push(k); } }); });
     // sl-all-v1 · stats-probe-v1: r[21] = on one of our 영입 명단, r[22] = visible season numbers in SK order (only when there are any)
     // capa-scout-v1: CA/PA (only sent while 🔍 CA/PA 보기 is on) stay in memory, never in the career store
     var cp = {}; list.forEach(function (p) { if (p && p.id != null && p.ca != null) cp[p.id] = [p.ca, p.pa == null ? null : p.pa]; }); S.capaW = cp;
     var rows = list.map(function (p) { var r = pack(p); r.push(ak.length ? packA(p, ak) : null); var st = p.st ? SK.map(function (k) { return p.st[k] == null ? null : p.st[k]; }) : null; if (p.sl || st) { r.push(p.sl ? 1 : 0); if (st) r.push(st); } if (p.clubPlayed != null || p.leaguePlayed != null) r[23] = p.clubPlayed != null ? p.clubPlayed : p.leaguePlayed; return r; });
-    try { Y.saveJson(key(d), { v: 2, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', ln: lgNat(j), done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
+    try { Y.saveJson(key(d), { v: 2, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', ln: lgNat(j), list: finished(j,d), provisional:j.provisional||undefined, done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }
   function fetchPlayers(d) {
@@ -69,7 +89,10 @@
       W.j=summary; W.plKept=j.kept;
       if (!j.players.length && (Y.scWorldRows(d) || []).length) return;   // a restarted 야고비 has nothing in memory yet: keep the stored list
       var meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null;
-      if (running(j) && meta && meta.kept && meta.st !== j.started) { redraw(false); return; }   // a new walk: the old list stays until it ends
+      if (running(j) && meta && meta.kept && meta.st !== j.started) {
+        W.pending={st:j.started,key:key(d),rows:players.slice(0,1000)};redraw(false);return;
+      }
+      W.pending=null;   // a new walk: the old list stays until it ends
       save(d, j, players);
       redraw(true);
     });
@@ -79,6 +102,7 @@
       if (S.view !== 'scout' || !S.data) return;
       if (full) { Y.renderScout(S.data); return; }
       var m = document.querySelector('.wd-mini'); if (m) { var mt = document.createElement('div'); mt.innerHTML = mini(S.data); if (mt.firstChild) m.replaceWith(mt.firstChild); }
+      mapDraw();
       var el = document.querySelector('.wd-strip'); if (!el) return;
       var t = document.createElement('div'); t.innerHTML = strip(S.data); if (t.firstChild) el.replaceWith(t.firstChild);
     } catch (e) { }
@@ -97,6 +121,7 @@
         if (was && running(was) && j.state === 'done') Y.toast('🌍', '전체 선수를 다 훑었어요', '리그 ' + j.leagues + '개 · ' + j.seen + '명 중 후보 ' + j.kept + '명이 추천에 들어갔어요', 'info');
       } else if (running(j) && j.kept > 0 && j.kept !== W.plKept && Date.now() - W.plAt > 25000) fetchPlayers(d);
       if (!running(j)) stopPoll();
+      if(j.state==='done')keepMap(d,j);
       redraw(false);
     });
   }
@@ -105,7 +130,7 @@
 
   function go(d) {
     if (live(d)) return;
-    W.askAt = Date.now();
+    W.pending=null;W.askAt = Date.now();
     var maxAge = 34;
     request('go=1&scope=' + scope() + '&age=' + maxAge + '&c=' + encodeURIComponent(key(d)), true,function (j) { if (j) W.j = j; redraw(false); startPoll(); });
   }
@@ -186,7 +211,19 @@
   }
   function miniBar(d) { look(d, running(W.j) && !W.poll ? 3000 : 60000); return mini(d); }
 
-  function bar(d) { try { look(d, 5000); return strip(d); } catch (e) { return ''; } }
+  function mapDraw() {
+    if(S.view!=='scout'||S.scTab!=='world'||!S.data||live(S.data))return;
+    const el=document.querySelector('.wm-host');
+    if(el)Y.mods.worldmap?.update(el,S.data,mine(W.j),scope());
+  }
+  function bar(d) {
+    try {
+      look(d,5000);
+      if(live(d))return strip(d);
+      if(!Y.mods.worldmap)Y.loadMod('worldmap',mapDraw);else queueMicrotask(mapDraw);
+      return '<div class="wm-host"></div>'+strip(d);
+    }catch(e){return strip(d);}
+  }
   function look(d, gap) {
       // one look at the DLL when the room opens (at most every 5 s on 전체 선수 훑기, once a minute elsewhere); polling only while a walk runs
       if (Date.now() - W.getAt > gap) { W.getAt = Date.now(); request('',false,function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }

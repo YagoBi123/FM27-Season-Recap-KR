@@ -97,7 +97,7 @@ namespace SeasonReview
         }
 
         internal const string Keys = "0123456789ab";
-        private static string Key(int row) => row < Keys.Length ? Keys.Substring(row, 1) : "-";
+        internal static string Key(int row) => row < Keys.Length ? Keys.Substring(row, 1) : "-";
         private static int PlaceOf(string text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
         private static string Text(double v) => ((int)Math.Round(v)).ToString(CultureInfo.InvariantCulture);
         private static float Smooth(float q) => q * q * (3 - 2 * q);

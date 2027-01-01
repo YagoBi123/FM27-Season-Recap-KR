@@ -298,3 +298,28 @@ body.v6 #main#main :is(.seg, .segs) > button + button { margin-left: 0; }
 body.v6 .hp-ov.hp-ov.hp-ov button:not(.tw-x), body.v6 .yf-ov.yf-ov .yf-it, body.v6 .fbbtn.fb-lift.fb-lift { border-radius: 4px !important; }
 /* sq-light-v1: 밝은 화면의 강조색은 어두워서 늘 어두운 선수단 카드 아래의 출전 시간 막대가 묻혔다 */
 html[data-theme="light"] body.v6.v6club #main#main #view-squad .sqw-t u i { background: color-mix(in srgb, var(--acc) 45%, #fff); }
+
+/* ── scout-ink-v1 (1-1): 새 스카우팅 화면이 민트와 남색을 따로 썼다. 먹빛에서는 테마의 판, 선, 강조색을 그대로 쓴다 (고른 시안 B 전술판도 숯색 + 금색) ── */
+body.v6 #main#main #view-scout .sm { --sm-text: var(--ink); --sm-muted: var(--muted); --sm-line: var(--line); --sm-soft: var(--soft); --sm-bg: var(--panel); --sm-accent: var(--acc); --sm-invert: var(--on-acc); --sm-warn: #ff9c86; }
+html[data-theme="light"] body.v6 #main#main #view-scout .sm { --sm-warn: #a5341c; }
+body.v6 #main#main #view-scout .sm .sm-card { border-radius: 4px; }
+/* one-ground-v2: 몰입감 다섯 판의 남색 바탕 → 숯색, 단추는 네모 (판은 밝은 화면에서도 늘 어둡다) */
+body.v6 :is(.om-panel, .g3-panel, .wm-panel, .imgr-panel, .imlm-panel):not(#uisk) { background: #1c1b19; border-color: #3a3835; border-radius: 4px; }
+body.v6 :is(.om-panel, .g3-panel, .wm-panel, .imgr-panel, .imlm-panel):not(#uisk) :is(button, select):not(.imlm-dot) { border-radius: 4px; }
+body.v6 :is(.om-panel, .g3-panel, .wm-panel, .imgr-panel, .imlm-panel):not(#uisk) :is(button, select):not(.imlm-dot, .om-main, .g3-main, .wm-main, .imgr-main, .imlm-main, [aria-pressed="true"], :disabled) { background: #2a2825 !important; border-color: #57534d !important; }
+body.v6 :is(.g3-side, .wm-ocean):not(#uisk) { background: #141311; border-color: #3a3835; border-radius: 4px; }
+body.v6 .imgr-panel:not(#uisk) canvas { background: #141311; border-radius: 4px; }
+body.v6 .om-panel:not(#uisk) [role="img"] { background: #141311 !important; border-radius: 4px !important; }
+body.v6 .om-panel:not(#uisk) [role="img"] div[style*="#203349"], body.v6 .om-panel:not(#uisk) [role="img"] div[style*="rgb(32, 51, 73)"] { background: #33312d !important; }
+body.v6 .om-panel:not(#uisk) .om-shade { background: #141311cb !important; }
+body.v6 :is(.om-panel, .g3-panel, .wm-panel, .imgr-panel, .imlm-panel):not(#uisk) button:disabled { background: #33312d !important; border-color: #57534d !important; }
+/* one-button-v3: 방에 남아 있던 둥근 단추 */
+body.v6 #main#main#main button:is(#view-scout .sm *, .d8-btn, .d10-btn, .em1-b > *, .sgr-bar > *, .wk-bar > *, .wk-copy, .wk-nav, .wk-sp > *, .wk-note > *, .dbs-suc > *, .ol-scrapb, .ch6-shl > *, .yz-btn, .lgx-sea > *):not(.sm-dot) { border-radius: 4px; }
+/* 신문 날짜 칸: 고른 칸의 승·무·패 글자가 밝은 화면에서 안 보이던 것 */
+html[data-theme="light"] body.v6 #main#main #view-stand button.on > i:is(.rW, .rD, .rL) { color: var(--on-acc) !important; }
+/* 홈 다음 경기 전술판: 짙은 빨강·파랑 칸 위의 RW·CB 글자가 까맣던 것 */
+html:not([data-theme]) body.v6 #main#main #view-now .mx-pc:is(.la, .ld) { color: #fff; }
+/* 밝은 화면 매치센터 비서 말: 시각과 닫기(✕)가 흐리던 것 */
+html[data-theme="light"] body.v6 #main#main #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co > :is(small, .sbh-cox) { color: #55524c !important; }
+/* 신문(늘 흰 종이) 최근 경기의 '무'가 어두운 화면에서 흐리던 것 */
+body.v6 #main#main .jg-daily .ol-iform .rD > b { color: #55524c !important; }

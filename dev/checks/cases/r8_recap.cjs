@@ -149,8 +149,8 @@ if(require.main===module)withCase(live,async({url,context,ctl})=>{
     await p.locator('[data-yb-story]').click();
     await p.locator('.sy-main .sy-card').waitFor();
     const fm=await p.evaluate(async()=>{const {story}=await window.__fm(YG.state.data);return story.cards.map(x=>x.k)});
-    const web='cover place month turn goals sign fans quiz mvp realhist goalart end mine'.split(' ');
-    assert.deepEqual(fm,web.filter(k=>k!=='realhist'&&k!=='goalart'));
+    const web='cover place month turn goals sign fans quiz mvp realhist goalart onematch end mine'.split(' ');
+    assert.deepEqual(fm,web.filter(k=>k!=='realhist'&&k!=='goalart'&&k!=='onematch'));
     const next=p.locator('[data-sy=next]');
     for(const k of web){
       const card=p.locator('.sy-main .sy-'+k);
@@ -165,6 +165,11 @@ if(require.main===module)withCase(live,async({url,context,ctl})=>{
           const box=svg.getBoundingClientRect(), top=svg.previousElementSibling.getBoundingClientRect(), bottom=svg.nextElementSibling.getBoundingClientRect();
           return box.width>0&&box.height>0&&top.bottom<=box.top&&box.bottom<=bottom.top;
         }),'the map must not cover counts or names');
+      }
+      if(k==='onematch'){
+        await capture(p.locator('.sy-main'),'sy-onematch');
+        assert.match(await card.innerText(),/38경기 중 38경기/);
+        assert.equal(await card.locator('.om-bar').count(),0);
       }
       if(k==='mine'){
         assert.equal(await card.locator(':scope > svg').count(),1,'scarf survived FM refresh');
@@ -186,7 +191,7 @@ if(require.main===module)withCase(live,async({url,context,ctl})=>{
       await page('decide');await page('ask');await page('careerrecap');await page('home');
     }
     assert.deepEqual(errors,[]);
-    console.log('OK 38 games | 9 looks | 4 previews | web 13 / FM 11 | 1 phrase | 75 goal paths | 7 answers | scarf | graph 1520x480 | reel start/stop');
+    console.log('OK 38 games | 9 looks | 4 previews | web 14 / FM 11 | 1 phrase | 75 goal paths | 7 answers | scarf | graph 1520x480 | reel start/stop');
   } catch(e){
     console.error('at',await p.evaluate(()=>[YG.state.rvPage,YG.state.rvLook]),errors);throw e;
   } finally {await ctx.close();}

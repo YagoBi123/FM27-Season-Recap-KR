@@ -508,7 +508,7 @@
       const b=document.createElement('button');
       b.type='button';
       place.style.cssText='box-sizing:border-box;width:min(100%,1420px);margin:10px auto 0;padding:0 16px;text-align:right';
-      b.style.cssText='font:700 15px/1.45 "Malgun Gothic",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:8px 16px;cursor:pointer';
+      b.style.cssText='font:700 clamp(15px,.85vw,20px)/1.45 "Malgun Gothic",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:8px 16px;cursor:pointer';
       b.textContent='▶ 시즌 영상 한 편 · 저장';
       b.title='보면서 저장해요. 2D 골이 세 개보다 적으면 순위와 경기 결과를 담아요.';
       b.onclick=()=>open(M,S,film,chartSvg,current);

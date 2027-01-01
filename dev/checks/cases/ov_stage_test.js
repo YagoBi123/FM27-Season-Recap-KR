@@ -1,7 +1,7 @@
 // ov-stage-v1: the stage window (web 정보판 · 비서 · 득점 카드, each in its own spot) — source contracts on both editions.
-// usage: node dev/checks/cases/ov_stage_test.js [repo root]
+// usage: node dev/checks/cases/ov_stage_test.js [repo root | live]
 const fs=require('fs'),path=require('path'),assert=require('assert');
-const root=path.resolve(process.argv[2]||'.');
+const root=require('./r13_case.cjs').paths().root;
 for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const rd=f=>fs.readFileSync(path.join(root,tree,f),'utf8');
   const ov=rd('src/Yagobi/Overlay.cs'), pg=rd('src/Yagobi/Program.cs'), ms=rd('src/Yagobi/MemSaver.cs');

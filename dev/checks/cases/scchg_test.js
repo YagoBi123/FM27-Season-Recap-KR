@@ -1,9 +1,8 @@
 // r12-map: generated scout fixtures, test the actual map and entry points.
 // 🔄 후보 변화 알림 (sc-chg-v1) + ✈️ 임대 영입 (loan-in-v1), jacob 12-12 업그레이드 찾기 ①②. Same fictional fixture as scup_test.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
-const LIVE = process.argv[2], SHOTS = process.argv[3] || '', PORT = +(process.env.PORT || 27351);   // usage: node scchg_test.js <live> [shotdir]
-const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'scchg-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASEF = require('./r12_scout_fixture.cjs').writeScoutFixture(RUN); const BASE = JSON.parse(fs.readFileSync(BASEF, 'utf8'));
+const main = require('./r13_case.cjs');
+const fs=require('node:fs'), path=require('node:path');
+const SHOTS=process.argv[3]||'', BASE=main.scoutData();   // usage: node scchg_test.js [live | repo root] [shotdir]
 const AK = ['Pace', 'Acceleration', 'Stamina', 'WorkRate', 'Finishing', 'Composure', 'OffTheBall', 'Movement', 'FirstTouch', 'Technique', 'Dribbling', 'Heading', 'JumpingReach', 'Strength', 'Anticipation', 'Decisions', 'Passing', 'Vision', 'Teamwork', 'Bravery', 'Balance', 'Agility', 'Concentration', 'Determination', 'Flair', 'LongShots', 'Crossing', 'Marking', 'Tackling', 'Positioning'];
 const AT = b => { const o = {}; AK.forEach((k, j) => { o[k] = Math.max(3, Math.min(20, b + (j % 3) - 1)); }); return o; };
 // our squad: values, minutes, contracts (2028/29 summer window), xG via stats.players
@@ -25,14 +24,11 @@ const SCO = [C(101, 'Pricey Star', 16, { valueMin: '£9M', valueMax: '£12M', wa
   C(111, 'Loan Kid', 15, { age: 20, minutes: 600, apps: 9, starts: 4, valueMin: '£18M', valueMax: '£22M' }), C(112, 'Cheap Kid', 14, { age: 20, minutes: 500, apps: 7, starts: 3, valueMin: '£100K', valueMax: '£200K' }),
   C(113, 'Busy Kid', 15, { age: 21, minutes: 2500, apps: 30, starts: 28, valueMin: '£18M', valueMax: '£22M' })];   // scout-up: one man shaped like Centretest (🧬 ≥65%)
 const MK = Object.assign({}, BASE.market || {}, { transferBudget: '£15M', transferBudgetRaw: 15000000 });
-const CTL = (sco, gd) => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', bump: gd === '2028-08-12' ? 0 : 1, patch: { squad: SQ, scouting: sco, stats: STATS, market: MK, gameDate: gd, season: '2028/29', seasonComplete: false } }));
-CTL(SCO, '2028-08-12');
-const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: BASEF }) });
-  process.on('exit', () => { try { srv.kill(); } catch (e) { } }); process.on('unhandledRejection', e => { console.log('FAIL crash · ' + String(e).slice(0, 300)); process.exit(1); });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(); const errs = [];
+main.run(async ({dir:RUN,port:PORT,browser:b})=>{
+  const CTL = (sco, gd) => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', bump: gd === '2028-08-12' ? 0 : 1, patch: { squad: SQ, scouting: sco, stats: STATS, market: MK, gameDate: gd, season: '2028/29', seasonComplete: false } }));
+  CTL(SCO, '2028-08-12');
+  const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
+  const errs = [];
   const open = async (W,day='2028-08-12') => {
     const pg = await b.newPage({ viewport: { width: W, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 }); pg.on('pageerror', e => errs.push(W + ': ' + String(e)));
     await pg.addInitScript(`localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.uiskin','claude-classic');` + (process.env.THEME ? `localStorage.setItem('yagobi.theme','${process.env.THEME}');` : ''));
@@ -152,5 +148,5 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   if (SHOTS) { await scout(pg, STK, 'loan'); await (await pg.$('#view-scout .sm[data-sm-list=rec]')).screenshot({ path: path.join(SHOTS, 'loan-1600.png') }); }
   ok('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   let f = 0; rows.forEach(r => { if (!r[1]) f++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[2] ? ' · ' + r[2] : '')); });
-  console.log(f ? f + ' FAIL' : 'ALL PASS ' + rows.length); await b.close(); process.exit(f ? 1 : 0);
-})();
+  console.log(f ? f + ' FAIL' : 'ALL PASS ' + rows.length); process.exitCode = f ? 1 : 0;
+},{data:BASE,port:process.env.PORT||0}).catch(main.fail);

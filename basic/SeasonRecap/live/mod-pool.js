@@ -21,9 +21,18 @@
   function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '' && k !== 'ca' && k !== 'pa') o[k] = r[k]; return o; }   // capa-scout-v1: hidden CA/PA never stored
   function addLog(A, d, k, x, text) { A.log.push({ t: d.gameDate, k: k, key: x.key, n: x.name, id: x.raw && x.raw.id != null ? x.raw.id : null, c: x.clubId != null ? x.clubId : null, x: text || '' }); }
 
+  var eyDay = '';
+  function eyes(d) {
+    var o = { due: false, keep: {} }, raw = localStorage.getItem(Y.careerKey(d, 'eyes')); if (!raw) return o;
+    try { JSON.parse(raw).list.forEach(function (q) { if (q.res) return; o.keep[q.me.k] = o.keep[q.ai.k] = 1; if (String(d.gameDate).slice(0, 10) >= q.due) o.due = true; }); } catch (e) { }
+    return o;
+  }
+
   // ── the record: run on every data refresh, cheap when nothing changed ──
   function tick(d) {
     if (!d || !d.gameDate || !d.club) return;
+    var ey = eyes(d);   // 감독의 눈, 비서의 눈: an open pick is compared on its day, after this record is up to date
+    if (ey.due && eyDay !== key(d) + d.gameDate) { eyDay = key(d) + d.gameDate; setTimeout(function () { if (!Y.matchOn()) Y.loadMod('fun4', function () { var m = Y.mods.fun4; if (m && Y.state.data) m.tick(Y.state.data); }); }, 0); }
     var M = Y.scModel(d), now = (M.pool || []).filter(live);
     var sig = d.gameDate + '|' + now.map(function (x) { return x.key + ':' + Object.keys(x.src).sort().join('') + ':' + (x.value || 0) + ':' + (x.club || ''); }).join(',');
     var A = load(d); if (A.sig === sig) return;
@@ -71,7 +80,7 @@
     var ks = Object.keys(A.p);
     if (ks.length > MAXP) {
       var board = ((S.scS || Y.scStore(d)).board) || {};
-      ks.filter(function (k) { return !seen[k] && !board[k]; }).sort(function (a, b) { return String(A.p[a].l).localeCompare(String(A.p[b].l)); }).slice(0, ks.length - MAXP).forEach(function (k) { delete A.p[k]; });
+      ks.filter(function (k) { return !seen[k] && !board[k] && !ey.keep[k]; }).sort(function (a, b) { return String(A.p[a].l).localeCompare(String(A.p[b].l)); }).slice(0, ks.length - MAXP).forEach(function (k) { delete A.p[k]; });
     }
     if (A.log.length > MAXLOG) A.log = A.log.slice(-MAXLOG);
     A.sig = sig;

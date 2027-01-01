@@ -46,14 +46,18 @@
     if (!(amount > 0) || left == null || !Number.isFinite(+left)) return 9;
     return amount <= left * .5 ? 15 : amount <= +left ? 12 : 4;
   }
+  // Our one-year warning uses the end of the current contract.
+  // The separate pre-contract clock below still starts on the opening day.
+  function endsThisYear(d,p) {
+    if (!p?.contract || p.loanedIn) return false;
+    const left = Date.parse(p.contract) - Date.parse(d.gameDate);
+    return left >= 0 && left <= HORIZON * DAY;
+  }
   function score(d, pl, pre, best, slot, reach = Y.scReach(d,pl), budget = pre ? null : transferBudget(d)) {
     const ev = best.ev, tmp = !pl.attrs || !!ev.wb || ev.fit == null;
     const t = ev.wb && ev.pre != null ? ev.pre : ev.total;
     const skill = 40 * clamp((t - 30) / 50, 0, 1);
-    const ends = (slot?.st || []).some(p => {
-      const m = p?.contract && !p.loanedIn ? Y.daysBetween(d.gameDate, p.contract) : null;
-      return m != null && m >= 0 && m <= 365;
-    });
+    const ends = (slot?.st || []).some(p => endsThisYear(d,p));
     const need = (slot?.lv === 'bad' ? 15 : slot?.lv === 'warn' ? 10 : 4) +
       (ends ? 5 : 0) + (best.up >= 5 ? 5 : best.up > 0 ? 3 : 0);
     const come = (!reach || reach.unk ? 11 : [18, 10, 3][reach.lv]) + (pre?.k === 'free' ? 2 : 0);
@@ -102,9 +106,10 @@
     const rows = M.list.map(row).filter(Boolean).sort((a,b) =>
       b.s.v - a.s.v || Number(a.s.tmp) - Number(b.s.tmp) || b.b.ev.total - a.b.ev.total);
     const now = today(d), own = M.mine.map(function (x) {
-      var end = x.raw && !x.raw.loanedIn && x.raw.contract ? Date.parse(String(x.raw.contract).slice(0, 10) + 'T00:00:00Z') : NaN; if (isNaN(end) || end < now) return null;
+      if (!endsThisYear(d,x.raw)) return null;
+      const end = Date.parse(String(x.raw.contract).slice(0,10) + 'T00:00:00Z');
       var p = Y.scPre(d, { raw: { contract: x.raw.contract, club: '-', division: '-' }, age: x.age });   // '-' = any club abroad: the first who may come
-      return p && p.dd <= 183 ? { x: x, dd: p.dd, open: p.open, end: end } : null;
+      return p ? { x, dd: p.dd, open: p.open, end } : null;
     }).filter(Boolean).sort(function (a, b) { return near(a.dd) - near(b.dd) || (b.x.minutes || 0) - (a.x.minutes || 0); });
     // scBest already indexes eligible positions, including the adjacent
     // ones. Reuse the same fit on the tactics board, without scoring again.

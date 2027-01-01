@@ -30,7 +30,7 @@ for(const product of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   if(app.includes('data-labelo')) {
     assert.match(app,/modPiece\('elo','panel'/);
     assert.match(app,/labMemo\?\.key === eloKey/);
-    assert.equal(app.split("api('/api/lab/teams?c=").length,2);
+    assert.equal(app.split("api('/api/lab/teams?c=").length,3);   // rank-line-v1 added the second reader on purpose: the half-time graph, once a match
   }
   const storage = new Map(); let reads=0,writes=0;
   const Y={mods:{},esc:x=>String(x).replaceAll('<','&lt;').replaceAll('>','&gt;'),

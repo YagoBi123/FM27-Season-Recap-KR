@@ -42,7 +42,8 @@
     if (c && c <= end) return p.age < 31 && (p.rating || 0) >= 6.8 ? ['재계약해야 해요', 'g'] : ['계약이 끝나요', 'bad'];
     if (r.moves) return ['또 바뀔까요?', 'bad'];
     if (p.age + 1 >= (r.pos === 'GK' ? 38 : 34)) return [`${p.age + 1}세가 돼요`, 'g'];
-    if (c && c <= next) return ['1년 뒤 계약이 끝나요', 'g'];
+    // Next season can be weeks away. Show the contract month, not an assumed year of time left.
+    if (/^\d{4}-\d\d-\d\d$/.test(c) && c <= next) return [c.slice(0,7).replace('-', '.') + ' 계약 만료', 'g'];
     return [last(p.name) + ' 계속', ''];
   }
   function head(T) {
@@ -62,7 +63,7 @@
     return `<section><h3>${KO[r.pos] || e(r.pos)} 자리를 지나간 ${r.men === 1 ? '한 사람' : cnt(r.men) + ' 사람'}</h3><table class="nsx-t">${rows.slice(0, 8).join('')}</table></section>`;
   }
   function plan(d, T, r, A) {
-    const a = A[T.rows.indexOf(r)], name = KO[r.pos] || r.pos, ends = T.rows.filter((q, i) => q !== r && q.now && /끝나요|재계약/.test(A[i][0]) && !/1년/.test(A[i][0]))[0], slot = SLOT[r.pos] || r.pos;
+    const a = A[T.rows.indexOf(r)], name = KO[r.pos] || r.pos, ends = T.rows.filter((q, i) => q !== r && q.now && /끝나요|재계약/.test(A[i][0]))[0], slot = SLOT[r.pos] || r.pos;
     const t = r.moves ? `${H.jos(name, '은', '는')} 오래 맡길 사람을 찾을 때예요` : a[1] === 'bad' ? `${name} 자리가 비어요` : a[1] === 'g' ? `${name} 다음을 준비할 때예요` : `${H.jos(name, '은', '는')} 걱정하지 않아도 돼요`;
     const why = r.moves ? `${cnt(r.men)} 사람 모두 한 시즌을 넘기지 못했어요.` : r.now ? (a[1] ? `${last(r.now.n)}, ${a[0]}.` : `${H.jos(last(r.now.n), '이', '가')} 계속 맡으면 돼요.`) : '';
     return `<section><h3>그래서 다음 시즌에는</h3><p class="nsx-l">${e(t)}</p><p class="nsx-mu">${e(why)}${ends ? `<br>${e(KO[ends.pos] || ends.pos)}의 ${e(H.jos(last(ends.now.n), '도', '도'))} 계약이 끝나요.` : ''}</p><p class="nsx-go"><button type="button" class="nsx-b nsx-b1" data-nsx11="go:${e(slot)}">${e(name)} 정하러 가기</button></p></section>`;

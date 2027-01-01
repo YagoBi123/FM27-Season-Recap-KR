@@ -355,10 +355,21 @@
   function snap(el) {
     try {
       // a wide card is laid out at 660px for the shot (its two columns stack), then put back in the same task, so nothing flashes
-      var w0 = el.getBoundingClientRect().width, nar = w0 > 720, keep = el.style.width; if (nar) el.style.width = '660px';
+      var w0 = el.getBoundingClientRect().width, nar = w0 > 720 && !el.querySelector('.imlm-panel'), keep = el.style.width; if (nar) el.style.width = '660px';
       var box = el.getBoundingClientRect(), w = Math.ceil(box.width), h = Math.ceil(box.height), c0 = el.cloneNode(true);
       try { inline(el, c0); } finally { if (nar) el.style.width = keep; }
       [].forEach.call(c0.querySelectorAll('.lab-snap, .lc-snap, .lc-pin, .lc-more, .lq-x, select, button.linkbtn, [data-lxpos], [data-lxlr]'), function (x) { if (x.tagName === 'SELECT') { var t = document.createElement('b'); t.textContent = x.options[x.selectedIndex] ? x.options[x.selectedIndex].text : ''; x.replaceWith(t); } else x.remove(); });
+      // A cloned canvas has no pixels. Keep the paths at the exact size used by the dots.
+      var sky = el.querySelector('.imlm-sky canvas'), copy = c0.querySelector('.imlm-sky canvas');
+      if (sky && copy && sky.width && sky.height) {
+        var field = document.createElement('div');
+        field.style.cssText = copy.style.cssText;
+        field.style.background = 'url("' + sky.toDataURL() + '") center / 100% 100% no-repeat';
+        copy.replaceWith(field);
+        c0.querySelectorAll('.imlm-dot img,.imlm-bar').forEach(function (e) { e.remove(); });
+        c0.querySelectorAll('.imlm-dot span').forEach(function (e) { e.hidden = false; e.style.display = 'inline'; });
+        c0.querySelectorAll('.imlm-panel style').forEach(function (e) { e.remove(); });
+      }
       // no photos or crests in a shared image: initials only
       [].forEach.call(c0.querySelectorAll('img'), function (im) { var sp = document.createElement('span'), nm = String(im.getAttribute('alt') || im.closest('[data-pid]') && im.closest('[data-pid]').getAttribute('data-pid') || '').replace(/[^A-Za-z가-힣 ]/g, ''); sp.textContent = nm.split(' ').filter(Boolean).map(function (q) { return q[0]; }).join('').slice(0, 2).toUpperCase(); sp.setAttribute('style', (im.getAttribute('style') || '') + ';display:inline-grid;place-items:center;width:' + (im.offsetWidth || 22) + 'px;height:' + (im.offsetHeight || 22) + 'px;border-radius:50%;background:var(--uin13, #2a3344);color:var(--uin35, #cbd5e1);font:800 9px sans-serif'); im.replaceWith(sp); });
       c0.style.margin = '0'; c0.style.transform = 'none';

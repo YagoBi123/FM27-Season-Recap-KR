@@ -187,7 +187,7 @@
 
     // ═══ 야고비 기본 · every league match in one table, to sort and to filter
     PAGES.now = function (c, D) {
-      const R = D.R, S2 = '#a8a8ad', COL = { W: '#5ad79a', D: '#b5b5bb', L: '#ff7d70' }; if (!R.length || !R[0].o) return wait(D, '첫 경기를 기다리는 중이에요', '경기를 치를 때마다 이 표가 한 줄씩 늘어요.');
+      const R = D.R, S2 = '#a8a8ad', COL = { W: '#5ad79a', D: '#b5b5bb', L: '#ff7d70' }; if (!R.length || !R[0].o) return wait(D, c.us && c.us.played ? '경기별 기록이 아직 없어요' : '첫 경기를 기다리는 중이에요', '경기를 치를 때마다 이 표가 한 줄씩 늘어요.');
       const forms = {}; R.forEach(g => { if (g.form) forms[g.form] = (forms[g.form] || 0) + 1; }); const top6 = c.T.length > 11 ? c.T.slice(0, 6).filter(t => t !== c.us).map(t => t.team) : [], F0 = [['', '전체', () => 1], ['h', '홈', g => g.h], ['a', '원정', g => !g.h], ['w', '이긴 경기', g => g.r === 'W'], ['l', '진 경기', g => g.r === 'L'], ['1', '한 골 차', g => Math.abs(g.gf - g.ga) === 1], ['6', '상위 6팀 상대', g => top6.some(t => same(t, g.o))]].concat(Object.entries(forms).sort((a, b) => b[1] - a[1]).slice(0, 3).map(k => ['f' + k[0], k[0], g => g.form === k[0]])).filter(f => !f[0] || R.some(f[2]));
       const f = F0.find(k => k[0] === (state.dqF || '')) || F0[0], so = String(state.dqS || ''), dn = so[0] === '-', sk = so.replace('-', ''), VAL = { rd: g => g.i, o: g => g.o, res: g => (g.gf - g.ga) * 100 + g.gf, xg: g => g.xg == null ? null : g.xg - g.xa, sh: g => g.sh, po: g => g.po, pos: g => g.pos == null ? null : -g.pos, at: g => g.att || null };
       let L = R.filter(f[2]); const base = L; if (VAL[sk]) L = L.slice().sort((a, b) => { const x = VAL[sk](a), y = VAL[sk](b); if (x == null || y == null) return (x == null) - (y == null); const d = typeof x === 'string' ? x.localeCompare(y, 'ko') : y - x; return dn ? -d : d; });

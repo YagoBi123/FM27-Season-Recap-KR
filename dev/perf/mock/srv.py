@@ -13,8 +13,9 @@ def solid_png(rgb, n=16):   # a plain one-colour crest, /img/club/c-RRGGBB (opp-
     import struct
     raw = b''.join(b'\x00' + bytes(rgb) * n for _ in range(n)); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
     return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
-# Opt-in case runner. Only an ephemeral listener may use its synthetic art.
-CASE = os.environ.get('YAGOBI_CASE_NONCE') if PORT == 0 else None
+# Opt-in case runner. Keep synthetic art private to tests. A fixed port
+# must be requested explicitly by this child's parent, like the nonce.
+CASE = os.environ.get('YAGOBI_CASE_NONCE') if PORT == 0 or os.environ.get('YAGOBI_CASE_PORT') == str(PORT) else None
 IMG = {k: (solid_png((66, 110, 168)) if CASE else open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read()) for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
@@ -180,7 +181,24 @@ class H(http.server.SimpleHTTPRequestHandler):
     def j(self, o): self.raw(json.dumps(o, ensure_ascii=False).encode(), 'application/json')
     def raw(self, b, t):
         self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
-with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H) as server:
+class FixedCase(http.server.ThreadingHTTPServer):
+    # Never share a listener, even where HTTPServer defaults to SO_REUSEADDR.
+    allow_reuse_address = False
+    allow_reuse_port = False
+    def server_bind(self):
+        if os.name == 'nt':
+            import socket
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            super().server_bind()
+        except OSError as exc:
+            import errno
+            if exc.errno == errno.EADDRINUSE or getattr(exc, 'winerror', None) in (10013, 10048):
+                raise SystemExit(98) from None
+            raise
+
+Server = FixedCase if CASE and PORT else http.server.ThreadingHTTPServer
+with Server(('127.0.0.1', PORT), H) as server:
     if CASE:
         import threading
         # If the parent is killed even without a finally block, the pipe closes.

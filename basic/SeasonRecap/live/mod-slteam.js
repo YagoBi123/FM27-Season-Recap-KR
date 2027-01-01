@@ -760,7 +760,7 @@ function teamData(d, ourGames) {
     if (labels[k]) return button(k,labels[k],on,true)+(on?'<div class="slt-body" aria-live="polite">'+out+'</div>':'');
     const map=k==='map';
     return '<div class="slt-tools">'+button(k+'-base',map?'보정 전':'기존 확률표',!on)+button(k,map?'보정 후':'잔여 대진',on)+
-      '</div><div aria-live="polite">'+(on?out:base||lack(map?'지도에 표시할 팀 기록이 적어요.':'순위 확률을 계산할 기록이 적어요.'))+'</div>';
+      '</div><div aria-live="polite">'+(on?out:map&&Y.modPiece?Y.modPiece('leaguemove','panel',[c.data,base]):base||lack(map?'지도에 표시할 팀 기록이 적어요.':'순위 확률을 계산할 기록이 적어요.'))+'</div>';
   }
   function slot(d,k,b,labMap) {
     if (locked(state.data) || !room(k) || d!==state.data) return '';

@@ -1,13 +1,12 @@
 // goal-lost-v1 · dip-hush-v1 · goal-first-v1 · recap-all-v1 · lead-since-v1 · sub-same-v1 (PC 로마전 12-28): our goal comes off the score, they score
 // while that is being settled. Their goal must stand in the chat, the cheers for the cancelled one stop at once, no fan speaks of a goal above its row.
-// usage: node chat_cancel_next_test.js <live dir> <port>
-const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
-const LIVE = process.argv[2], PORT = +process.argv[3], RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'ccn-')), SRV = path.join(__dirname, '../../perf/mock/srv.py'), U = 'http://127.0.0.1:' + PORT, sleep = ms => new Promise(r => setTimeout(r, ms));
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 6, start: 13, date: '2027-10-20' }));
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' }); for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+// usage: node chat_cancel_next_test.js [live | repo root] [port]
+const main = require('./r13_case.cjs');
+const fs = require('node:fs'), path = require('node:path'), sleep = ms => new Promise(r => setTimeout(r, ms));
+main.run(async ({url:U,dir:RUN,browser:b}) => {
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 6, start: 13, date: '2027-10-20' }));
   let all = true, sc = [1, 0]; const ok = (id, c, t) => { if (!c) all = false; console.log((c ? 'ok   ' : 'FAIL ') + id + ' ' + t); };
-  const b = await chromium.launch(), errs = [], ctx = await b.newContext({ viewport: { width: 1600, height: 900 } });
+  const errs = [], ctx = await b.newContext({ viewport: { width: 1600, height: 900 } });
   await ctx.addInitScript(() => { try { for (const [k, v] of [['v6', '1'], ['v6.tour', '1'], ['whatsnew', '9.9.9']]) localStorage.setItem('yagobi.' + k, v); } catch (e) { } });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e)));
   await p.route(/\/api\/live/, async r => { const x = await r.fetch(), t = await x.text(); let j; try { j = JSON.parse(t); } catch (e) { return r.fulfill({ response: x, body: t }); }
@@ -26,5 +25,5 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('D1', u && u.n === 5 && u.t.join() === '24,28,37,40,42', '전반 다시 보기에 다섯 골 모두: ' + JSON.stringify(u));
   const ld = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), S = YG.fcStory, o = [C.snap.us, C.snap.ts, C.snap.min]; C.snap.us = 5; C.snap.ts = 0; C.snap.min = 59; const L = new Set(); for (let i = 0; i < 1500; i++) { const M = S._M(); M.said = {}; const x = S.line('idleW', C, {}, 9, false); if (x) L.add(x); } [C.snap.us, C.snap.ts, C.snap.min] = o; return [...L].filter(x => /째 앞서는|리드 잡은 지|째 웃으면서|앞선 지/.test(x)); });
   ok('D2', ld.every(x => !/42분|17분/.test(x)) && ld.some(x => /24분|35분/.test(x)), '앞선 시간은 첫 골부터: ' + JSON.stringify(ld));
-  ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 2).join(' ')); console.log(all ? 'OK chat-cancel-next' : 'FAIL chat-cancel-next'); await b.close(); srv.kill(); process.exit(all ? 0 : 1);
-})();
+  ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 2).join(' ')); console.log(all ? 'OK chat-cancel-next' : 'FAIL chat-cancel-next'); process.exitCode = all ? 0 : 1;
+}).catch(main.fail);

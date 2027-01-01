@@ -1,10 +1,9 @@
 // r12-map: generated scout fixtures, test the actual map and entry points.
 // sc-capa-v1: scouting score fixes found with a CA/PA answer key (Venezia 12-12): back-line near men, age in 지금, keeper prospects to 26.
 // The score itself never reads CA/PA. Same fictional fixture as cmp_test.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
-const LIVE = process.argv[2], SHOTS = process.argv[3] || '', PORT = +(process.env.PORT || 27356);   // usage: node sccapa_test.js <live> [shotdir]
-const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'sccapa-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
-const BASEF = require('./r12_scout_fixture.cjs').writeScoutFixture(RUN); const BASE = JSON.parse(fs.readFileSync(BASEF, 'utf8'));
+const main = require('./r13_case.cjs');
+const fs=require('node:fs'), path=require('node:path');
+const SHOTS=process.argv[3]||'', BASE=main.scoutData();   // usage: node sccapa_test.js [live | repo root] [shotdir]
 const AK = ['Pace', 'Acceleration', 'Stamina', 'WorkRate', 'Finishing', 'Composure', 'OffTheBall', 'Movement', 'FirstTouch', 'Technique', 'Dribbling', 'Heading', 'JumpingReach', 'Strength', 'Anticipation', 'Decisions', 'Passing', 'Vision', 'Teamwork', 'Bravery', 'Balance', 'Agility', 'Concentration', 'Determination', 'Flair', 'LongShots', 'Crossing', 'Marking', 'Tackling', 'Positioning'];
 const AT = b => { const o = {}; AK.forEach((k, j) => { o[k] = Math.max(3, Math.min(20, b + (j % 3) - 1)); }); return o; };
 // our squad: values, minutes, contracts (2028/29 summer window), xG via stats.players
@@ -39,13 +38,10 @@ SCO.push(C(221, 'Old Nine', 15, { age: 32 }), C(222, 'Prime Nine', 15, { age: 26
 // a 25-year-old keeper (future list used to stop at 24)
 SCO.push(C(231, 'Young Keeper', 13, { pos: 'GK', group: 'GK', age: 25, attrs: GKA }), C(232, 'Older Keeper', 13, { pos: 'GK', group: 'GK', age: 27, attrs: GKA }));
 const MK = Object.assign({}, BASE.market || {}, { transferBudget: '£15M', transferBudgetRaw: 15000000 });
-fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', bump: 0, patch: { squad: SQ, scouting: SCO, stats: STATS, market: MK, gameDate: '2028-08-12', season: '2028/29', seasonComplete: false } }));
-const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
-(async () => {
-  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore', env: Object.assign({}, process.env, { MOCK_LIVE: BASEF }) });
-  process.on('exit', () => { try { srv.kill(); } catch (e) { } });
-  for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(); const errs = []; const pg = await b.newPage({ viewport: { width: 1280, height: 1000 } }); pg.on('pageerror', e => errs.push(String(e)));
+main.run(async ({dir:RUN,port:PORT,browser:b})=>{
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', bump: 0, patch: { squad: SQ, scouting: SCO, stats: STATS, market: MK, gameDate: '2028-08-12', season: '2028/29', seasonComplete: false } }));
+  const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
+  const errs = []; const pg = await b.newPage({ viewport: { width: 1280, height: 1000 } }); pg.on('pageerror', e => errs.push(String(e)));
   await pg.addInitScript(`localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.v6','1');`);
   await pg.goto('http://127.0.0.1:' + PORT + '/');
   for (let i = 0; i < 40; i++) { await sleep(400); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club && (YG.state.data.scouting || []).length > 20)).catch(() => false)) break; }
@@ -74,7 +70,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const msg = await pg.evaluate(() => { const d = YG.state.data; YG.state.scSlot = YG.scSlots(d).filter(x => x.group === 'GK')[0].k; YG.state.scPurpose = 'future'; YG.renderScout(); const e = document.querySelector('#view-scout .sm[data-sm-list=rec]'); return e ? e.textContent : 'NOCARD'; });
   ok('E2 an empty keeper future list says plainly: 26세 이하 골키퍼 후보가 아직 없어요', /26세 이하 골키퍼 후보가 아직 없어요/.test(msg), msg.slice(0, 400));
   ok('F1 no page errors', !errs.length, errs.slice(0, 3).join(' | '));
-  await b.close();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[1] ? '' : ' · ' + r[2])); });
-  console.log(bad ? 'FAILED ' + bad : 'ALL PASS ' + rows.length); process.exit(bad ? 1 : 0);
-})();
+  console.log(bad ? 'FAILED ' + bad : 'ALL PASS ' + rows.length); process.exitCode = bad ? 1 : 0;
+},{data:BASE,port:process.env.PORT||0}).catch(main.fail);

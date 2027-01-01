@@ -145,7 +145,8 @@
       else { const down = c.table.slice(i+1).find(t => t.zone === 'down' && pts(t) != null); if (down) goals.push(b('강등권과 '+(pts(me)-pts(down))+(over?'점 차로 끝':'점 차'),pts(me)-pts(down) <= 6 ? 'red' : 'muted') + note(show(down.pos)+'위 '+down.team+' '+pts(down)+'점')); }
       const from = Math.max(0, Math.min(c.table.length-5, i-2));
       const near = c.table.slice(from, from+5).map(t => tr([rank(t),team(d,t.team,t.logo),show(t.played),show(t.gd),b(show(t.points)),form(t.form)],t.mine?'md-on':'')).join('');
-      const left = num(me.played) != null && c.table.length > 1 ? (c.table.length-1)*2 - me.played : null;
+      // The league can play more than two rounds or split. A team count is not a fixture count.
+      const left = !over && num(d.status?.remaining);
       return el('lghero', el('lgpos', b(show(me.pos)+'위') + note(pts(me)+'점 · '+show(me.played)+'경기'+(left > 0 && left < 60 ? ' · 남은 '+left+'경기' : ''))) + goals.map(g => el('lggoal', g)).join('')) +
         grid(['순','팀','경기','득실','승점','최근 5'],near,'md-standings md-near') +
         '<details class="md-fold md-lgall"><summary>전체 순위표 '+c.table.length+'팀 펼치기</summary>' + grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend + '</details>';
@@ -670,6 +671,25 @@
     if (clear) clear.onclick=()=>commit(true);
   }
 
+  // xi-now-v1: where the eleven of an older match are now. Shown once one of them has left the squad.
+  function elevenNow(d,m) {
+    const men=rows(m.home?m.r.hMen:m.r.aMen).filter(p=>p.name).slice(0,11);
+    if (men.length<11 || m.r[m.home?'home':'away']!==d.club) return '';
+    const same=(p,id,name)=>num(p.id)>0 && num(id)>0 ? +p.id===+id : Y.cleanName(p.name)===Y.cleanName(name||'');
+    const here=p=>rows(d.squad).find(x=>same(p,x.id,x.name));
+    if (men.every(p=>{const x=here(p); return x && !x.loanedOut;})) return '';
+    const gone=window.YG_LG().gnList(d), youth=rows(d.youth?.players).filter(x=>x.onLoan);
+    const list=men.map(p=>{
+      const x=here(p), y=youth.find(q=>same(p,q.id,q.name)), g=gone.find(q=>same(p,q.e.id,q.e.n));
+      const club=y?y.loanClub:g?g.e.now?.c||g.e.to:'';
+      if (y || x?.loanedOut || g?.e.loan) return {p,k:1,t:'임대'+(club?' · '+club:' 중')};
+      if (x) return {p,k:0,t:'우리 팀'};
+      return g ? {p,k:2,t:club||'무소속'} : {p,k:3,t:'기록 없음'};
+    });
+    const n=k=>list.filter(x=>x.k===k).length;
+    const sum=[['떠남',2],['임대',1],['우리 팀',0],['기록 없음',3]].filter(x=>n(x[1])).map(x=>x[0]+' '+n(x[1])).join(' · ');
+    return panel('그날의 선발 11명은 지금',note(sum),list.sort((a,c)=>[2,1,0,3][a.k]-[2,1,0,3][c.k]).map(x=>el('now md-now'+x.k,face(d,x.p)+'<span>'+b(x.p.name)+note(x.t)+'</span>')).join(''),'md-eleven');
+  }
   function analysis(d,list) {
     if (!list.length) return Y.modPiece('empty','page',['analysis',d]);
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
@@ -766,7 +786,7 @@
     const flowrow=body||interval ? el('flowrow',body+interval) : '';
     const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
     const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
-    return el('history',selection+totalStats)+el('sheet',(friendly(m)?'':Y.modPiece('seasontale','line',[d,m.when,m.opp]))+score+pickBox(d,m)+reason.html+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
+    return el('history',selection+totalStats)+el('sheet',(friendly(m)?'':Y.modPiece('seasontale','line',[d,m.when,m.opp]))+score+pickBox(d,m)+reason.html+strip+duo+flowrow+elevenNow(d,m)+'<div class="mvz642" hidden></div>'+context);
   }
 
   // tr-flow-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the season-flow mockup): the season as one story. Every played fixture is a bar, months under them,

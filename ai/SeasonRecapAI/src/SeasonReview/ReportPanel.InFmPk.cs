@@ -45,6 +45,7 @@ namespace SeasonReview {
         private int _pkDiagLogs;
         private LiveMatch.Detail _pkLastDet; private DateTime _pkLastDetAt;   // pk-board-v2: label dump when FM's shootout score is not found (≤3 per match)
         private DateTime _pkFindAt, _pkAskedAt;
+        private string _pkEarlyOf;   // pk-early-v1: one log line a match
         private readonly Queue<(DateTime At, int H, int A, int N, int M, byte[] Home, byte[] Away)> _pkDelay = new();
         private IEnumerator<(string Piece, string Op)> _pkSteps;
         private Action _pkBuildAction;
@@ -236,6 +237,20 @@ namespace SeasonReview {
                 || p.Contains("penalt", StringComparison.OrdinalIgnoreCase) || p.Contains("shoot", StringComparison.OrdinalIgnoreCase)
                 || p.Equals("Pens", StringComparison.OrdinalIgnoreCase) || p.Contains("승부", StringComparison.Ordinal);
             bool marked = PkNumbers(p, out int bh, out int ba) || PkNumbers(m.mscore, out bh, out ba);
+            // pk-early-v1 (FM코리아 햇반맨 01-01 '경기시작할때 정보판이 계속 승부차기로 시작', a league match at 0:0): no shoot-out begins before the
+            // 90th minute. A pair in brackets in FM's score text counts from the 90th minute only (and never when it is the aggregate of a two-legged
+            // tie); FM's own period is not believed while the clock runs between the 1st and the 89th minute (a clock at 0 may be the shoot-out's own).
+            if ((pk || marked) && !m.done && !IsFullTimePeriod(p)) {
+                int minute = FirstMinuteNumber(m.matchClock);
+                bool agg = marked && m.AggHome is int gh && m.AggAway is int ga && (gh == bh && ga == ba || gh == ba && ga == bh);
+                bool noPeriod = pk && minute >= 1 && minute < 90, noPair = marked && (agg || minute >= 0 && minute < 90);
+                if (now != default && (noPeriod || noPair || minute < 90) && _pkEarlyOf != (m.date + m.home + m.away)) {
+                    _pkEarlyOf = m.date + m.home + m.away;
+                    try { Plugin.L.LogInfo($"[pk] early: period='{p}' score='{m.mscore}' {m.hs}-{m.@as} clock='{m.matchClock}' agg={m.AggHome}-{m.AggAway} -> {(noPeriod || noPair ? "not a shoot-out" : "kept")}"); } catch (Exception) { }
+                }
+                if (noPeriod) pk = false;
+                if (noPair) marked = false;
+            }
             if (!pk && !(marked && Whole(m.hs) >= 0 && Whole(m.hs) == Whole(m.@as))
                 && !(now != default && PkUp && (m.done || IsFullTimePeriod(p)))) return false;
             bool track = now != default, live = !m.done && !IsFullTimePeriod(p);

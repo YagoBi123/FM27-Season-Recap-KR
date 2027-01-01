@@ -353,8 +353,13 @@ namespace SeasonReview
         {
             if (_ppBenchSlWrap == null) return;
 
+            int used = 0;
+            for (int i = 0; i < totalMen; i++)
+                if (_ppBuf[i].On > 0 || (i >= 11 && _ppBuf[i].Mt > 0)) used++;
+
             if (viewOurs)
             {
+                // subs-left-v1: what FM says is left, out of that and the ones used (extra time and some cups are not five)
                 int left = det.qsSubs ?? -1, stops = det.qsStops ?? -1;
                 if (left >= 0)
                 {
@@ -363,7 +368,7 @@ namespace SeasonReview
 
                     SetPpText(_ppBenchSubWordLbl, ref _ppBenchSubWordCache, "남은 교체");
                     SetPpText(_ppBenchSubNumLbl, ref _ppBenchSubNumCache, ScoreText(left));
-                    SetPpText(_ppBenchSubMaxLbl, ref _ppBenchSubMaxCache, "/5");
+                    SetPpText(_ppBenchSubMaxLbl, ref _ppBenchSubMaxCache, "/" + ScoreText(left + used));
 
                     var stopDisp = stops >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     if (_ppBenchStopWrap.style.display != stopDisp)
@@ -374,10 +379,6 @@ namespace SeasonReview
                 }
             }
 
-            int used = 0;
-            for (int i = 0; i < totalMen; i++)
-                if (_ppBuf[i].On > 0 || (i >= 11 && _ppBuf[i].Mt > 0)) used++;
-
             if (used > 0)
             {
                 if (_ppBenchSlWrap.style.display != DisplayStyle.Flex)
@@ -385,9 +386,9 @@ namespace SeasonReview
                 if (_ppBenchStopWrap.style.display != DisplayStyle.None)
                     _ppBenchStopWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
-                SetPpText(_ppBenchSubWordLbl, ref _ppBenchSubWordCache, "남은 교체");
-                SetPpText(_ppBenchSubNumLbl, ref _ppBenchSubNumCache, ScoreText(Math.Max(0, 5 - used)));
-                SetPpText(_ppBenchSubMaxLbl, ref _ppBenchSubMaxCache, "/5");
+                SetPpText(_ppBenchSubWordLbl, ref _ppBenchSubWordCache, "교체");
+                SetPpText(_ppBenchSubNumLbl, ref _ppBenchSubNumCache, ScoreText(used));
+                SetPpText(_ppBenchSubMaxLbl, ref _ppBenchSubMaxCache, "명");
             }
             else
             {

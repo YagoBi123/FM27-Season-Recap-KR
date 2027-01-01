@@ -108,6 +108,7 @@
       if (X.leads) leaders(d, m, X, q, us, them);
     }
     if (!ht && !ft && min >= 8 && min < 40 && !q.road && S.on.run && !X.league(d, m)) run(d, m, X, q);
+    if (ht && !q.climb && S.on.climb && X.flow && X.league(d, m)) { q.climb = 1; climb(d, m, X, q); }
     if (ft && !q.race && S.on.race && X.league(d, m)) { q.race = 1; season(d, m, X, q, us, them); }
   }
 
@@ -272,6 +273,24 @@
     dressed(d, X, q, { title: r.title, sub: r.n + '경기까지', rows: r.rows, wait: 90 }, { u: X.crest(d, d.club) }).then(function (b) { show('race', q.id, b, d, m, X, '', talk); });
   }
 
+  // rank-line-v1 (jacob 12-31, card "A + B 둘 다"): the places after our last eight league matches, once at half-time: ours and the clubs right beside us in the table before today's match.
+  function near8(T, F) {
+    var me = T.filter(function (r) { return r.mine; })[0], n = F && F.n; if (!me || !F.all || n < 6 || T.length < 6) return null;
+    var k = Math.min(8, n), a = Math.max(0, Math.min(T.indexOf(me) - 1, T.length - 4)), was = F.all[me.pos][n - k], now = me.pos, all = F.all[me.pos].slice(n - k), rows = T.slice(a, a + 4).map(function (r) { return { a: String(r.pos), team: r.team, logo: r.logo, c: F.all[r.pos].slice(n - k).join(','), on: r.mine ? 1 : 0 }; });
+    if (rows.every(function (r) { return r.c.split(',').every(function (p, i, L) { return p === L[0]; }); })) return null;   // four flat lines tell nothing
+    var top = Math.min.apply(null, all), low = Math.max.apply(null, all);
+    return { n: n, k: k, rows: rows, title: was > now ? k + '라운드 만에 ' + was + '위에서 ' + now + '위로' : was < now ? k + '라운드 사이 ' + was + '위에서 ' + now + '위로 내려왔어요' : top === low ? k + '라운드째 ' + now + '위예요' : '최고 ' + top + '위, 최저 ' + low + '위, 지금 ' + now + '위' };
+  }
+  function climb(d, m, X, q) {
+    var T = (d.table || []).filter(function (r) { return r && r.pos > 0; }).sort(function (a, b) { return a.pos - b.pos; });
+    X.flow(d, T).then(function (F) {
+      var r = near8(T, F), src = {}; if (!r || G !== q) return;
+      r.rows.forEach(function (o, i) { src[o.on ? 'u' : i] = o.on ? X.crest(d, d.club) : X.badge(o.logo, o.team); });
+      var body = { title: r.title, sub: '최근 ' + r.k + '라운드', rows: r.rows.map(function (o) { return { a: o.a, b: cut(X.clean(o.team), /[가-힣]/.test(X.clean(o.team)) ? 9 : 13), c: o.c, on: o.on }; }), wait: 240 };
+      dressed(d, X, q, body, src, 96).then(function (b) { if (G === q) show('climb', q.id, b, d, m, X, ''); });
+    }).catch(function () { });
+  }
+
   // Today's duel: two men when both have figures of this season, else the two clubs of the table.
   function duel(d, m, X, q) {
     var ours = ((q.mine ? m.hMen : m.aMen) || []).filter(Boolean), theirs = ((q.mine ? m.aMen : m.hMen) || []).filter(Boolean);
@@ -308,6 +327,19 @@
   }
   function pics(img) { var o = {}; if (img[0]) o.p = img[0]; if (img[1]) o.o = img[1]; return o; }
 
+  // after-fair-v1: ten minutes before and after a change of ours, judged on the chances of both sides (xG), not on how often we shot.
+  // w = shots before, after · our xG before, after · theirs before, after. Ten minutes prove nothing, so she says what was seen and no more.
+  function afterLine(w) {
+    if (w.length < 6 || w.slice(2, 6).some(function (v) { return v === '' || !isFinite(+v); })) return '';
+    var up = +w[3] - +w[2], hurt = +w[5] - +w[4], T = .12;
+    if (up >= T && hurt < T) return '바꾼 뒤로 우리 기회가 더 좋아졌어요. 조금 더 지켜봐요.';
+    if (up >= T) return '기회는 늘었는데 뒤쪽도 더 열렸어요. 수비 쪽을 같이 봐 주세요.';
+    if (hurt >= T) return '바꾼 뒤로 위험한 기회를 더 내주고 있어요. 한 번 더 손봐도 좋겠어요.';
+    if (hurt <= -T) return up <= -T ? '서로 기회가 줄었어요. 골이 필요하면 앞쪽을 더 살려 봐요.' : '바꾼 뒤로 뒤쪽이 단단해졌어요. 이대로 가도 좋겠어요.';
+    if (up <= -T) return '바꾼 뒤로 우리 기회가 줄었어요. 한 번 더 손봐도 좋겠어요.';
+    return '';
+  }
+
   // ---- FM showed one of its own: the 비서 and the chat go on with its story ----
   function told(kind, w, d, m, X) {
     // three-roles-v1 (jacob 12-26 "겹치는거는 정리하고"): the graphic shows the scene, the 정보판 has the figures, the 비서 says what to do. So nothing here repeats a figure that is on the card,
@@ -322,7 +354,7 @@
     else if (kind === 'more') X.say(b ? a + '에 우리 선수가 더 많아요. 그쪽으로 계속 가면 좋겠어요.' : a + '이 비었어요. 그쪽으로 한 번 보내면 좋겠어요.', m), X.chat([b ? a + '으로 밀어붙여' : a + ' 비었다 ' + a]);
     else if (kind === 'count') X.chat(['뺏고 ' + a + '초 만에 슛 ㄷㄷ', '이게 역습이지']);
     else if (kind === 'turn') X.chat(['상대 전술 바꿨네']);
-    else if (kind === 'after' && a !== '' && b !== '' && a !== b) X.say(+b > +a ? '바꾼 게 효과가 있어요. 이대로 가요.' : '바꾼 뒤에 슈팅이 줄었어요. 한 번 더 손봐도 좋겠어요.', m);
+    else if (kind === 'after') { var after = afterLine(w); if (after) X.say(after, m); }
     else if (LINES[kind]) { var L = LINES[kind](a, b, c); if (L && L.length) X.chat(L); }
   }
   var NAMED = /^(path|dir|ring|over|more|tail|wall|sprint|dribble|open|keeper|chase|one|ghost|hard|score|bat)$/;
@@ -400,5 +432,5 @@
       S.n = j.n || 0; return j;
     });
   }
-  Y.mods.bcast = { tick: tick, _t: { sway: sway, flip: flip, range: range, point: point, inks: inks, race: race, compare: compare, clubs: clubs, josa: josa }, _s: S, _g: function () { return G; } };
+  Y.mods.bcast = { tick: tick, _t: { sway: sway, flip: flip, range: range, point: point, inks: inks, race: race, compare: compare, near8: near8, clubs: clubs, josa: josa }, _s: S, _g: function () { return G; } };
 })();

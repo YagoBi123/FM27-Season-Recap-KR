@@ -1,7 +1,7 @@
 // board-more-v1 + cap-more-v1: the extra web 정보판 cards by match time, and what the web 비서 caption carries.
-// usage: node dev/checks/cases/board_more_test.js [repo root] [--dump file]
+// usage: node dev/checks/cases/board_more_test.js [repo root | live] [--dump file]
 const fs=require('fs'),path=require('path'),assert=require('assert'),vm=require('vm');
-const root=path.resolve(process.argv[2]||'.'), dumpAt=process.argv.indexOf('--dump');
+const root=require('./r13_case.cjs').paths().root, dumpAt=process.argv.indexOf('--dump');
 function cut(src,name){const a=src.indexOf('  function '+name+'(');assert.ok(a>=0,name);let i=src.indexOf('{',a),n=0;for(;i<src.length;i++){if(src[i]==='{')n++;else if(src[i]==='}'&&--n===0)break;}return src.slice(a,i+1);}
 const P=(name,o)=>Object.assign({name,id:String(1000+name.length*7),rating:6.8,cond:80,shots:0,onTarget:0,xg:0,passes:30,passesOk:25,keyPasses:0,tackles:1,interceptions:1,saves:0},o);
 function match(min,o){return Object.assign({date:'2027-04-10',home:'버밍엄',away:'웨스트햄',mineHome:true,hs:1,as:0,min,period:'FirstHalf',hcol:'#1d4ed8',acol:'#7a263a',

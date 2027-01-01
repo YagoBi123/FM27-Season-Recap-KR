@@ -1,8 +1,8 @@
 // goal-foe-v1 (jacob 12-24 22:42 KST): our goals and goals against are picked apart, in the settings page, in the 👁 window and in the coin shop.
-// usage: node dev/checks/cases/goal_foe_test.js [repo root]   SHOT=<folder> also saves pictures
+// usage: node dev/checks/cases/goal_foe_test.js [repo root | live]   SHOT=<folder> also saves pictures
 'use strict';
 const { chromium } = require('playwright'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '../../..')), shot = process.env.SHOT;
+const root = require('./r13_case.cjs').paths().root, shot = process.env.SHOT;
 const eds = ['ai/SeasonRecapAI', 'basic/SeasonRecap'], read = (ed, f) => fs.readFileSync(path.join(root, ed, f), 'utf8');
 for (const f of ['live/mod-goalpick.js', 'live/mod-goalfx.js', 'live/mod-infmset.js', 'live/mod-ovck.js', 'live/mod-shop2.js', 'src/SeasonReview/ReportPanel.InFmGoalFoe.cs', 'src/SeasonReview/ReportPanel.InFmGoalFx.cs', 'src/SeasonReview/BoardArt.Line.cs'])
   assert.equal(read(eds[0], f), read(eds[1], f), f + ' differs between the editions');
