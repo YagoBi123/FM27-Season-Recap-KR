@@ -24,7 +24,7 @@
     function read(S, key, info, w) {
       const me = league(S), st = S.status || {}, T = (S.table || []).filter(t => t && t.pos > 0).sort((a, b) => a.pos - b.pos), us = T.find(t => t.mine || t.team === S.club), sq = (S.squad || []).filter(p => p && p.name);
       const G0 = D ? D.games(S) : [], X = D ? D.read(S, key === 'players' && !w) : {}, F = D ? D.flow(S, us || me, T, X) : null, G = G0.length === me.played ? G0 : [], n = me.played || 0, min = Math.max(3, Math.round(n * .3));
-      const by = k => sq.filter(p => +p[k] > 0).sort((a, b) => b[k] - a[k] || (b.apps || 0) - (a.apps || 0)), rated = by('rating').filter(p => (p.apps || 0) >= min), done = final(S), left = st.remaining > 0 ? st.remaining : 0;
+      const by = k => sq.filter(p => +p[k] > 0).sort((a, b) => b[k] - a[k] || (k === 'rating' && window.YG.byRate ? window.YG.byRate(a, b) : 0) || (b.apps || 0) - (a.apps || 0)), rated = by('rating').filter(p => (p.apps || 0) >= min), done = final(S), left = st.remaining > 0 ? st.remaining : 0;
       const own = (S.chart?.rounds || []).filter(r => r && /^[WDL]$/.test(r.res || '')).sort((a, b) => a.round - b.round);
       const R = G.length ? G.map(g => ({ r: g.r, gd: g.gf - g.ga, d: g.d, o: g.o, gf: g.gf, ga: g.ga, h: g.h })) : own.length === n ? own.map(r => ({ r: r.res })) : [];
       R.forEach((g, i) => { g.i = i; }); const V = F && F.us.length === R.length && F.us.length > 2 && F.us.every(ok) ? F.us : null;

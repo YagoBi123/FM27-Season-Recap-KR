@@ -20772,28 +20772,35 @@
   // recommendations against FM's hidden numbers, for Claude's QA: per tactic spot the starters' CA/PA and the top 5 of each
   // purpose (지금 주전감 · 미래 유망주 · 되팔기용) with CA/PA, fit, age and source. Written to the event log ([capa-qa], once per game
   // day + spot set), never stored, never used by the ranking. YG.capaQa(d) returns the same object.
-  function capaQa(d) {
+  function capaQa(d) { var g = capaQaSteps(d); if (!g) return null; while (g.left.length) g.step(); return g.out; }
+  function capaQaSteps(d) {
     if (!capaMode(d)) return null;
     var slots = scSlots(d), mine = {}, M = scModel(d); M.mine.forEach(function (x) { mine[x.name] = x; });
     var one = function (x, r) { var cp = scCapaOf(x, 1) || [null, null], src = Object.keys(x.src || {}).join('+'); return [x.name, cp[0], cp[1], x.age || null, r && r.ev && r.ev.fit != null ? Math.round(r.ev.fit) : null, r && r.up != null ? r.up : null, src]; };
     var avg = function (L, i) { var v = L.map(function (r) { return r[i]; }).filter(function (n) { return n != null; }); return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; };
     var out = { date: d.gameDate, mode: capaMode(d), spots: [] };
-    slots.forEach(function (s) {
-      var st = s.st.map(function (p) { var x = mine[cleanName(p.name || '')]; return x ? one(x) : [cleanName(p.name || ''), null, null, null, null, null, 'mine']; });
+    return { out: out, left: slots.slice(), step: function () {
+      var s = this.left.shift(), st = s.st.map(function (p) { var x = mine[cleanName(p.name || '')]; return x ? one(x) : [cleanName(p.name || ''), null, null, null, null, null, 'mine']; });
       var bestCa = Math.max.apply(null, st.map(function (r) { return r[1] || 0; }).concat([0])) || null, sp = { k: s.k, st: st, bestCa: bestCa };
       ['now', 'future', 'resale'].forEach(function (pu) {
         var top = scRank(d, s, pu).filter(function (r) { return !scBlocked(r.pl); }).slice(0, 5).map(function (r) { return one(r.pl, r); });
         sp[pu] = { top, ca: avg(top, 1), pa: avg(top, 2), known: top.filter(r => r[1] != null).length, overStarter: bestCa ? top.filter(r => r[1] != null && r[1] > bestCa).length : null };
       });
       out.spots.push(sp);
-    });
-    return out;
+    } };
   }
   function capaQaLog(d) {
     try {
       if (isOverlay || !capaMode(d)) return;
+      var wk = window.YG.mods.world; if (wk && wk.busy && wk.busy()) return;   // capa-step-v1 (PC 01-02: the window stood for 1.5 s again and again during 전체 선수 훑기): once, when the walk has ended
       var sig = d.gameDate + '|' + capaMode(d) + '|' + scSlots(d).map(function (s) { return s.k; }).join(',') + '|' + scModel(d).list.length; if (state.capaQaSig === sig) return; state.capaQaSig = sig;   // the heavy part only once per day + pool
-      var q = capaQa(d); if (!q || !q.spots.length) return;
+      var g = capaQaSteps(d), go = function () { if (state.capaQaSig !== sig || state.data !== d) { if (state.capaQaSig === sig) state.capaQaSig = ''; return; } try { if (g.left.length) { g.step(); setTimeout(go, 60); } else capaQaOut(g.out); } catch (e) { } };
+      if (g) go();   // one spot at a time, so a press in between is answered
+    } catch (e) { }
+  }
+  function capaQaOut(q) {
+    try {
+      if (!q.spots.length) return;
       var L = function (t) { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[capa-qa] ' + t }).catch(function () { }); };
       var f = function (r) { return r[0] + ' ' + (r[1] == null ? '?' : r[1]) + '/' + (r[2] == null ? '?' : r[2]) + (r[3] ? ' ' + r[3] + '세' : '') + (r[4] != null ? ' fit' + r[4] : '') + (r[6] ? ' ' + r[6] : ''); };
       L(q.date + ' mode' + q.mode + ' · ' + q.spots.length + ' spots · now avgCA vs best starter: ' + q.spots.map(function (s) { return s.k + ' ' + (s.now.ca == null ? '?' : s.now.ca) + '/' + (s.bestCa || '?') + ' (' + (s.now.overStarter == null ? '?' : s.now.overStarter) + '↑)'; }).join(' · '));
@@ -32828,6 +32835,7 @@
     return pos.length === 11 && pos.includes('GK') ? shapeOfPos(pos) : null;
   };
   window.YG.collect = collectInfo; window.YG.ftLook = feLook; window.YG.ftRec = mcCardRec; window.YG.prepNext = function () { state.gxView = 'next'; state.gxFor = '*'; navGo('game'); }; window.YG.navGo = navGo; window.YG.ftQuickOn = function () { try { var F = state.ftFast; return !!(F && F.box && ftBoxLive(F.box)) || !!document.querySelector('.matchres .mrcard') || celebrateQueue.some(function (x) { return x && x.custom && x.custom.classList && x.custom.classList.contains('matchres'); }); } catch (e) { return false; } };   /* ft-one-pop-v2 */ // v520menu
+  window.YG.byRate = byRate;   // rate-tie-v1: the recap's own files ask here too
   window.YG.capaQa = function (d) { try { return capaQa(d || state.data); } catch (e) { return null; } };   // capa-qa-v1 (own line: the big export line changes often)
   window.YG.matchVerdict = caBuild;   // office-play-v1: 감독실's page after a match shows the same 비서 평가
   window.YG.ccSync = ccSync; window.YG.ccDraw = ccRender; window.YG.ccAsk = ccAsk;   // look-v1, shot-v1

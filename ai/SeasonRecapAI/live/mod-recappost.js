@@ -41,7 +41,7 @@
   function facts(d) {
     var s = d.status || {}, sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), r = d.records || {};
     var minApps = Math.max(3, Math.round((s.played || 0) * 0.3));
-    var rated = sq.filter(function (p) { return p.rating && (p.apps || 0) >= minApps; }).sort(function (a, b) { return b.rating - a.rating; });
+    var rated = sq.filter(function (p) { return p.rating && (p.apps || 0) >= minApps; }).sort(window.YG.byRate || function (a, b) { return b.rating - a.rating; });
     var by = function (k) { return sq.filter(function (p) { return (p[k] || 0) > 0; }).sort(function (a, b) { return (b[k] || 0) - (a[k] || 0) || (b.rating || 0) - (a.rating || 0); })[0] || null; };
     var mvp = Y.seasonMvpOf ? Y.seasonMvpOf(d, rated[0]) : rated[0] || null, topG = by('goals'), topA = by('assists');
     var young = rated.filter(function (p) { return p.age && p.age <= 21; })[0] || null, iron = by('minutes');

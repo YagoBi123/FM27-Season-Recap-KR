@@ -1396,6 +1396,8 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var ip = prep(S0.ip), oop = prep(S0.oop); if (!ip.length && !oop.length) return null;
     var cnt = {}; ip.forEach(function (x) { if (x.dg) cnt[x.dg] = (cnt[x.dg] || 0) + 1; }); ip.forEach(function (x) { x.one = !!x.k && cnt[x.dg] === 1; });
     var now = dg(nowShape(d)); ip.forEach(function (x) { x.now = !!now && x.one && x.dg === now; });
+    // now-fold-v1 (PC 01-02: FM's tactics screen wrote the shape another way, its list has '4-3-3 DM 넓게'): one row of the same family is the one
+    if (now && !ip.some(function (x) { return x.now; })) { var fam = ip.filter(function (x) { return x.one && formOfStr(x.dg) === formOfStr(now); }); if (fam.length === 1) fam[0].now = true; }
     return { ip: ip, oop: oop, now: ip.filter(function (x) { return x.now; })[0] || null };
   }
   function shapeCmp(F) {

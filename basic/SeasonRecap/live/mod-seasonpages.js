@@ -2176,7 +2176,7 @@
   }
   function daPlayers(S){
     const n=daNum,M=meritCurrent(S),rows=meritSquad(S,M),active=rows.filter(p=>p.apps>0);
-    const sort=k=>active.filter(p=>p[k]!=null).sort((p,q)=>q[k]-p[k]||q.apps-p.apps);
+    const sort=k=>active.filter(p=>p[k]!=null).sort((p,q)=>q[k]-p[k]||(k==='rating'&&window.YG.byRate?window.YG.byRate(p,q):0)||q.apps-p.apps);
     const best=sort('ap').sort((p,q)=>q.ap-p.ap||q.goals-p.goals||q.apps-p.apps),rated=sort('rating'),goals=sort('goals');
     const top=goals.filter(p=>p.goals===goals[0].goals&&p.goals>0);
     const leaders=top.slice(0,2).map(p=>lastName(p.name)).join(' · ');

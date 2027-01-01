@@ -79,7 +79,7 @@
     function open(data, now) {
       if (box) return; S = data; look = now === 'clean' || now === 'graph' || now === 'note' ? now : 'now'; back = document.activeElement;
       L = (S.squad || []).filter(p => p && p.name && p.apps > 0).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)); if (!L.length) return;
-      const A = L.filter(p => p.apps >= 5 && p.rating > 0).sort((a, b) => b.rating - a.rating); i = Math.max(0, L.indexOf(A[0]));
+      const A = L.filter(p => p.apps >= 5 && p.rating > 0).sort((window.YG.byRate || ((a, b) => b.rating - a.rating))); i = Math.max(0, L.indexOf(A[0]));
       if (!document.getElementById('soCss')) { const c = document.createElement('style'); c.id = 'soCss'; c.textContent = CSS; document.head.appendChild(c); }
       box = document.createElement('dialog'); box.setAttribute('aria-label', '선수 한 명 결산');
       box.innerHTML = '<div class="so-w"><div class="so-ph"></div><div class="so-r"><div class="so-t"><button type="button" data-save>이미지로 저장</button><button type="button" data-close>닫기</button></div><div class="so-tx" aria-live="polite"></div></div></div><nav aria-label="선수 고르기"><button type="button" data-so="-1"></button><div class="so-l">' + L.map((p, k) => '<button type="button" data-k="' + k + '" aria-label="' + E(cleanName(p.name)) + '" title="' + E(cleanName(p.name)) + '"><i>' + E((lastName(p.name) || '?').slice(0, 1)) + '</i>' + (img(p) ? '<img src="' + img(p) + '" alt="" loading="lazy" decoding="async">' : '') + '</button>').join('') + '</div><button type="button" data-so="1"></button></nav>';
