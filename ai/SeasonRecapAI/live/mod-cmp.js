@@ -167,7 +167,7 @@
     return (old.pending || []).map(function (k) {
       var rows = candidates(M, H, k);
       return '<div class="card"><h3>이전 비교 목록 · ' + H.esc(rows.length ? rows[0].name : k.replace(/^n/, '')) + '</h3>'
-        + '<p>' + (rows.length ? '비교할 선수를 선택하세요.' : '현재 목록에서 찾지 못했어요.') + '</p>'
+        + '<p>' + (rows.length ? '비교할 선수를 골라요.' : '현재 목록에서 찾지 못했어요.') + '</p>'
         + rows.map(function (p) {
           var label = [p.age ? p.age + '세' : '나이 미상', p.pos || '자리 미상', p.club, p.raw.id != null ? 'ID ' + p.raw.id : 'ID 모름'].filter(Boolean);
           return '<button type="button" class="ghost" data-cmpold="' + H.esc(k) + '" data-cmpid="' + H.esc(p.key) + '"' + (p.raw.id == null ? ' disabled' : '') + '>' + H.esc(label.join(' · ')) + '</button>';
@@ -347,7 +347,7 @@
     var more = info.map(function (o, j) { var p = o.p, r = p.raw || {}, li = [];
       if (p.lg || r.division) li.push('<li>리그: ' + esc(p.lg || r.division) + (p.lvl != null ? ' · 우리 리그 대비 수준 ' + Math.round(p.lvl * 100) + '%' : '') + '</li>');
       if (r.cond != null || r.sharp != null) li.push('<li>컨디션 ' + (r.cond != null ? r.cond + '%' : '–') + ' · 경기 감각 ' + (r.sharp != null ? r.sharp + '%' : '–') + '</li>');
-      if (p.mine && p.months < 0) li.push('<li class="m">계약 끝남 · FM에서 현재 계약을 확인하세요</li>');
+      if (p.mine && p.months < 0) li.push('<li class="m">계약 만료일이 지났어요. FM에서 확인해요.</li>');
       else if (p.mine && p.months != null && p.months <= 12) li.push('<li class="m">계약 ' + p.months + '개월 남음 · 재계약을 챙기세요</li>');
       if (r.morale) { var ml = H.moraleLevel ? H.moraleLevel(r.morale) : null; li.push('<li>사기: ' + esc(ml != null ? ['아주 나쁨', '나쁨', '보통', '좋음', '좋음', '아주 좋음'][ml] : r.morale) + '</li>'); }
       if (o.ev.trend != null && Math.abs(o.ev.trend) >= 0.2) li.push('<li>' + (o.ev.trend > 0 ? '최근 능력치 ▲ 오르는 중' : '최근 능력치 ▼ 내려가는 중') + '</li>');

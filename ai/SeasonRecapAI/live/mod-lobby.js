@@ -223,7 +223,7 @@
       + '<div class="lh-grid">' + hero(d, M, final) + resume(d, M) + yearbook(d, M, final) + competition(d, M) + '</div>'
       + '<details class="lh-guide"><summary><strong>항상 켜 둬야 하나요?</strong> 결산은 나중에도 볼 수 있어요. 경기 중 흐름을 남기려면 시작부터 종료까지 야고비를 켜 두세요.</summary>'
       + '<p>설치 전 시즌은 설정 › 지난 기록에서 불러온 FM 기록만 보여요. 야고비가 모은 경기에도 결과만 남아 있을 수 있어요. 게임을 끈 뒤에는 마지막 저장본을 읽어요.</p></details>'
-      + '<div class="lh-scope">' + (d.trophyTotal != null ? '<b>감독 커리어 전체 트로피 ' + E(d.trophyTotal) + '개</b>   ·   ' : '') + '아래 트로피와 승격은 연감에 수록된 시즌만 합산해요.</div>'
+      + '<div class="lh-scope">' + (d.trophyTotal != null ? '<b>감독 커리어 전체 트로피 ' + E(d.trophyTotal) + '개</b>   ·   ' : '') + '아래 트로피와 승격은 연감에 있는 시즌만 셌어요.</div>'
       + '<div class="lb-nums">' + nums.map(function (x) { return '<div><em>' + E(x[0]) + '</em><b>' + E(x[1]) + '</b></div>'; }).join('') + '</div>'
       + (extra ? '<div class="lb-grid"><div class="lby-main">' + tiles(d, M) + '</div><div class="lby-side">' + extra + '</div></div>' : tiles(d, M)) + '</div>';
   }

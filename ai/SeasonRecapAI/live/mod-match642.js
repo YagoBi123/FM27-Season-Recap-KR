@@ -124,8 +124,8 @@
     const colors = {facup:'red',eflcup:'mint',uel:'blue',ucl:'blue',uecl:'mint'};
     const hero = c => c.me && num(c.me.pos)>0 && num(c.me.points)!=null && !Y.preLeague(d);
     function league(c) {
-      if(Y.preLeague(d))return note('개막 전 · 첫 경기 후 순위표가 열립니다.');
-      if (!c.table.length) return note('첫 경기 후 순위표가 열립니다.');
+      if(Y.preLeague(d))return note('개막 전 · 첫 경기 뒤 순위표가 나와요.');
+      if (!c.table.length) return note('첫 경기 뒤 순위표가 나와요.');
       // md-zone-v1: rank in a zone chip, same colours as the home table (우승 · UCL · UEL · UECL · 승격 · PO · 강등).
       const zl = {champion:'우승',europe:'UCL',europe2:'UEL',europe3:'UECL',up:'승격',playoff:'플레이오프',down:'강등'};
       const rank = t => zl[t.zone] && num(t.pos) > 0 ? '<span class="md-pchip pz-'+t.zone+'">'+(+t.pos)+'</span>' : b(show(t.pos),'muted');
@@ -289,7 +289,7 @@
     }
     const yc = rows(d.stats && d.stats.players).filter(p => p.s && num(p.s.yc)>=4 && p.name).sort((a,c)=>c.s.yc-a.s.yc);
     const alerts=yc.length ? '<details class="md-warn"><summary>경고 4장 이상 · '+yc.length+'명</summary>'+
-      yc.map(p=>pair(b(p.name)+tag(p.s.yc+'장','gold'))).join('')+note('출전 정지 기준은 대회마다 다릅니다.')+'</details>' : '';
+      yc.map(p=>pair(b(p.name)+tag(p.s.yc+'장','gold'))).join('')+note('출전 정지 기준은 대회마다 달라요.')+'</details>' : '';
     return names.length || alerts ? panel('부상·징계 복귀',tag('예상','blue'),names.join('')+alerts) : '';
   }
   function races(d,nx) {

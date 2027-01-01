@@ -27,11 +27,11 @@ const CSS = `
  container-type:inline-size;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 html[data-theme="light"] .ti{--ti-gold:#8a5a00;--ti-goldi:#fff;--ti-blue:#1c5cb8;--ti-red:#a93425;--ti-green:#14653d;--ti-fill:#2f9465}
 :is(.ti,#ti#ti#ti){
-small{font-size:12px!important}
+small{font-size:13px!important}
 :is(h3,h4,p){margin:0}h3{font-size:19px;line-height:1.35}h4{font-size:23px;line-height:1.3}
 .ti-sub{font-size:13px;color:var(--muted)}
 .ti-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:12px}
-.ti-note{font-size:12px;color:var(--muted);margin-top:14px!important;max-width:90ch}.ti-empty{padding:18px 0;color:var(--muted);max-width:60ch}
+.ti-note{font-size:13px;color:var(--muted);margin-top:14px!important;max-width:90ch}.ti-empty{padding:18px 0;color:var(--muted);max-width:60ch}
 .ti-say{border-left:4px solid var(--ti-gold);padding:8px 14px;margin-top:16px!important;font-size:15px;font-weight:650;background:var(--soft)}
 .red{color:var(--ti-red)}.blue{color:var(--ti-blue)}.green{color:var(--ti-green)}.gold{color:var(--ti-gold)}
 .ti-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:16px}.ti-chips>span{margin-left:auto;font-size:13px;color:var(--muted)}
@@ -41,17 +41,18 @@ small{font-size:12px!important}
 .ti-two{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:28px;align-items:start;max-width:1180px}
 .ti-kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--ti-line)}.ti-kv span{color:var(--muted)}.ti-kv b{font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
 .ti-tag{font-size:13px;font-weight:700}
-.ti-3{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:16px;padding:12px 14px;border-radius:8px;background:var(--soft)}.ti-3 b{display:block;font-size:24px;line-height:1.2}.ti-3 small{font-size:12px;color:var(--muted)}
+.ti-3{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:16px;padding:12px 14px;border-radius:8px;background:var(--soft)}.ti-3 b{display:block;font-size:24px;line-height:1.2}.ti-3 small{font-size:13px;color:var(--muted)}
 .ti-slope{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,1fr) minmax(0,1.15fr);gap:0 8px}.ti-slope>small{font-size:13px;color:var(--muted);padding-bottom:4px}.ti-slope>small:last-of-type{text-align:right}
 .ti-slope svg{width:100%;height:100%;display:block;overflow:visible}
 .ti-m{display:flex;align-items:center;gap:9px;width:100%;height:40px;min-height:0;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer;box-shadow:none}
-.ti-m:hover,.ti-m.on{background:var(--soft)}.ti-m i{font-style:normal;font-weight:800;min-width:24px;text-align:right;font-variant-numeric:tabular-nums}.ti-m b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.ti-m:is(.gold,.red) b{font-weight:800}.ti-m small{font-size:12px;color:var(--muted);white-space:nowrap}
+.ti-m:hover,.ti-m.on{background:var(--soft)}.ti-m i{font-style:normal;font-weight:800;min-width:24px;text-align:right;font-variant-numeric:tabular-nums}.ti-m b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.ti-m:is(.gold,.red) b{font-weight:800}.ti-m small{font-size:13px;color:var(--muted);white-space:nowrap}
 .ti-m.gold{color:var(--ti-gold)}.ti-m.red{color:var(--ti-red)}
+.ti-two:has(.ti-50)>aside{position:sticky;top:128px}
 .ti-50{columns:2;column-gap:28px}.ti-50 .ti-m{break-inside:avoid;height:46px;border-bottom:1px solid var(--ti-line);border-radius:0}.ti-50 .ti-m>span{flex:1;min-width:0}.ti-50 .ti-m>span :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.35}.ti-50 .ti-m>em{font-style:normal;text-align:right;font-weight:700;font-size:14px;white-space:nowrap}.ti-50 .ti-m>em small{display:block;font-weight:400}
 .ti-lm{max-width:860px;margin:14px 0 20px}.ti-lm .ti-say{margin:0 0 12px!important}.ti-lr{display:grid;grid-template-columns:minmax(84px,150px) minmax(0,1fr) 78px;gap:12px;align-items:center;min-height:28px}.ti-lr>b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ti-lr>small{color:var(--muted);white-space:nowrap}.ti-lr>div{position:relative;height:28px}.ti-lr i{position:absolute;left:0;top:9px;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 38%,transparent)}.ti-lr i.in{background:var(--ti-fill)}.ti-lr s{position:absolute;top:0;bottom:0;width:1px;background:var(--ti-line)}.ti-lr.hot i{background:var(--ti-gold)}.ti-lr.hot>b{font-weight:800;color:var(--ti-gold)}.ti-lr.ax{min-height:18px}.ti-lr.ax>div{height:18px}.ti-lr.ax>div small{position:absolute;transform:translateX(-50%);color:var(--muted)}
 & details>summary{cursor:pointer;font-weight:700;padding:12px 0}
 .ti-vs{max-width:900px}.ti-score{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center;text-align:center;padding:4px 0 14px}.ti-score b{display:block;font-size:24px;line-height:1.3}.ti-big{font-size:48px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.ti-big em{font-style:normal;font-size:20px;font-weight:700;color:var(--muted);margin:0 10px}
-.ti-r{display:grid;grid-template-columns:1fr minmax(96px,150px) 1fr;gap:16px;align-items:center;padding:10px 0;border-top:1px solid var(--ti-line);font-size:18px;font-variant-numeric:tabular-nums}.ti-r>div:first-child{text-align:right}.ti-r>em{font-style:normal;font-size:13px;color:var(--muted);text-align:center}.ti-r>div{color:var(--muted);font-weight:600;min-width:0}.ti-r small{display:block;font-size:12px;font-weight:400;color:var(--muted)}.ti-r>.w{font-weight:850}.ti-r>.w.a{color:var(--ti-blue)}.ti-r>.w.b{color:var(--ti-red)}
+.ti-r{display:grid;grid-template-columns:1fr minmax(96px,150px) 1fr;gap:16px;align-items:center;padding:10px 0;border-top:1px solid var(--ti-line);font-size:18px;font-variant-numeric:tabular-nums}.ti-r>div:first-child{text-align:right}.ti-r>em{font-style:normal;font-size:13px;color:var(--muted);text-align:center}.ti-r>div{color:var(--muted);font-weight:600;min-width:0}.ti-r small{display:block;font-size:13px;font-weight:400;color:var(--muted)}.ti-r>.w{font-weight:850}.ti-r>.w.a{color:var(--ti-blue)}.ti-r>.w.b{color:var(--ti-red)}
 &.ti-box{margin-top:12px;padding:12px 14px;background:var(--soft);border-radius:3px}&.ti-box .ti-score{padding:0 0 8px}&.ti-box .ti-score b{font-size:18px}&.ti-box .ti-big{font-size:32px}&.ti-box .ti-r{padding:6px 0;font-size:15px}&.ti-box .ti-vs{max-width:none}&.ti-box .ti-say{background:none;padding:2px 12px;margin-top:8px!important;font-size:14px}&.ti-box .ti-chips{margin-bottom:8px}
 .ti-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.ti-now>b{font-size:46px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.ti-now>span{font-size:18px;font-weight:750}.ti-now>div{margin:0 0 0 auto}
 .ti-ch{position:relative;height:320px;margin:26px 0 30px 40px}.ti-ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ti-ch>small{position:absolute;font-size:12px;color:var(--muted);white-space:nowrap}
@@ -125,7 +126,7 @@ function yPick(R) {
 }
 const span = n => Math.max(1, Math.round(n / 365));
 function young(d) {
-  const s = yGet(d), now = day(d.gameDate), M = seen(d), A = young50(d, M), cy = +now.slice(0, 4), t = '유망주 50', sub = '21세 이하 가운데 가장 기대되는 50명을 해마다 12월에 남기고, 몇 년 뒤 다시 열어 봐요';
+  const s = yGet(d), now = day(d.gameDate), M = seen(d), A = young50(d, M), cy = +now.slice(0, 4), t = '유망주 50', sub = '해마다 21세 이하 유망주를 최대 50명까지 뽑아요';
   const pub = [...s.l].filter(L => L.t <= now).sort((a, b) => b.y - a.y), live = A.length >= 5 && !(pub[0] && days(pub[0].t, now) < 60);
   if (!pub.length && A.length < 5) return wrap('young', head(t, sub) + '<p class="ti-empty">아직 본 어린 선수가 모자라요. 전체 선수 훑기를 한 번 하면 지금 순위가 바로 나오고, 12월에 첫 명단이 남아요.</p><button type="button" class="ghost" data-sctab="world">전체 선수 훑기 열기</button>');
   const old = L => days(L.t, now) >= 300, best = pub.find(L => span(days(L.t, now)) === 3 && old(L));
@@ -141,7 +142,7 @@ function young(d) {
   if (aged) {
     const l = [...S].sort((a, b) => a.i - b.i), r = S.filter(x => x.to).sort((a, b) => a.to - b.to).concat(S.filter(x => !x.to)), HH = l.length * 40, yy = i => i * 40 + 20;
     const line = l.map((x, i) => { if (!x.to) return ''; const j = r.indexOf(x), c = x.miss ? 'var(--ti-red)' : x.ours ? 'var(--ti-gold)' : 'var(--muted)', w = x.miss || x.ours || x === man; return `<path d="M0 ${yy(i)}C45 ${yy(i)} 55 ${yy(j)} 100 ${yy(j)}" fill="none" stroke="${c}" stroke-width="${w ? 4 : 2}" opacity="${w ? 1 : .55}" vector-effect="non-scaling-stroke"/>`; }).join('');
-    main = `<div><div class="ti-slope"><small>${cur.y}년 순위</small><small></small><small>같은 50명을 지금 몸값으로 다시 세우면</small><div>${l.map(x => B(x, `<i>${x.i}</i><b>${esc(x.n)}</b>`)).join('')}</div><svg viewBox="0 0 100 ${HH}" preserveAspectRatio="none" style="height:${HH}px" aria-hidden="true">${line}</svg><div>${r.map(x => B(x, `<i>${x.to || ''}</i><b>${esc(x.n)}</b><small class="${cl(x).trim()}">${x.to ? x.miss ? '놓침' : x.ours ? '우리 팀' : '' : '소식 없음'}</small>`)).join('')}</div></div></div>`;
+    main = `<div><div class="ti-slope"><small>${cur.y}년 순위</small><small></small><small>지금 몸값으로 다시 매긴 순위</small><div>${l.map(x => B(x, `<i>${x.i}</i><b>${esc(x.n)}</b>`)).join('')}</div><svg viewBox="0 0 100 ${HH}" preserveAspectRatio="none" style="height:${HH}px" aria-hidden="true">${line}</svg><div>${r.map(x => B(x, `<i>${x.to || ''}</i><b>${esc(x.n)}</b><small class="${cl(x).trim()}">${x.to ? x.miss ? '놓침' : x.ours ? '우리 팀' : '' : '소식 없음'}</small>`)).join('')}</div></div></div>`;
     const n = span(days(cur.t, now)), ms = R.filter(x => x.miss).sort((a, b) => a.to - b.to)[0], us = R.filter(x => x.ours && x.v).sort((a, b) => a.to - b.to)[0];
     say = ms ? `${esc(jo(ms.n, '은', '는'))} 예산 안에 있던 ${ms.i}위였는데 ${n}년 만에 ${ms.to}위가 됐어요.${ms.bd ? ' 그때 내 명단에도 있었어요.' : ''}` : us ? `그해 ${us.i}위 ${esc(jo(us.n, '이', '가'))} 지금 우리 팀에 있어요. 다시 세우면 ${us.to}위예요.` : '';
   } else main = list;
@@ -151,9 +152,9 @@ function young(d) {
     + (aged ? row(cur.y + '년 12월', `${man.i}위, ${$v(man.v0)}`) + hist.map(q => row(q[0] + '년 12월', $v(q[1]))).join('') + row('지금', man.v ? `${man.to}위, ${$v(man.v)}` : '소식 없음', !same ? '' : man.v >= man.v0 ? 'green' : 'red') : row('몸값', $v(man.v0)))
     + row(aged && moved ? '그때 소속' : '소속', esc(man.c || '모름')) + (aged && moved ? row('지금 소속', esc(x.c)) : '') + (x && x.r ? row('이번 시즌 평점', x.r.toFixed(2)) : '')
     + (aged && !man.own0 && cur.b && man.v0 ? row('그때 우리 이적 예산', $v(cur.b)) : '')
-    + (aged ? `<div class="ti-3"><div><b class="gold">${R.filter(r => r.ours).length}명</b><small>우리 팀</small></div><div><b>${R.filter(r => r.v && r.v >= r.v0 * 2).length}명</b><small>몸값 두 배 넘음</small></div><div><b>${R.filter(r => !r.v).length}명</b><small>소식 없음</small></div></div>` : '') + '</aside>';
+    + (aged ? `<div class="ti-3"><div><b class="gold">${R.filter(r => r.ours).length}명</b><small>우리 팀</small></div><div><b>${R.filter(r => r.v && r.v >= r.v0 * 2).length}명</b><small>몸값 두 배 이상</small></div><div><b>${R.filter(r => !r.v).length}명</b><small>소식 없음</small></div></div>` : '') + '</aside>';
   return wrap('young', head(t, sub) + chips + from + `<div class="ti-two">${main}${side}</div>` + (say ? `<p class="ti-say">${say}</p>` : '')
-    + (aged ? `<details${UI.all ? ' open' : ''} data-tiall><summary>${cur.y}년 50명 모두 보기</summary>${list}</details>` : '')
+    + (aged ? `<details${UI.all ? ' open' : ''} data-tiall><summary>${cur.y}년 ${R.length}명 모두 보기</summary>${list}</details>` : '')
     + `<p class="ti-note">${prov ? '아직 발표 전이라 날마다 바뀌어요. 12월에 그날 모습 그대로 남겨요. ' : ''}야고비가 읽은 선수 안에서만 뽑아요. 게임에 보이는 몸값을 가장 크게 보고, 평점과 출전, 나이를 더해요.${aged ? ' 소식 없음은 최근 반년 동안 다시 보지 못한 선수예요.' : ''}</p>`);
 }
 

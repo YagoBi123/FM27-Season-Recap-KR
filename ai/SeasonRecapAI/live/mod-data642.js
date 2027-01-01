@@ -63,7 +63,7 @@
   }
   function seasonNote(d) {
     const title=lastSeason(d);
-    return title?`<div class="d-title" style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px;border-left:3px solid var(--acc);background:var(--soft);margin-bottom:10px"><strong style="font-size:18px;color:var(--ink)">${e(title)}</strong><span>개막 전 · 리그 TOP과 지난 경기 통계는 이전 기록입니다.</span></div>`:'';
+    return title?`<div class="d-title" style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px;border-left:3px solid var(--acc);background:var(--soft);margin-bottom:10px"><strong style="font-size:18px;color:var(--ink)">${e(title)}</strong><span>개막 전이라 리그 TOP과 지난 경기 통계는 이전 기록이에요.</span></div>`:'';
   }
   function previews(d){
     // Use league results only. With no results yet show the confirmed opening dates.
@@ -149,7 +149,7 @@
     const mineRows=categories(d).map(c=>{const i=list(c.rows).findIndex(r=>r.mine);return i<0?null:{t:c.title,r:c.rows[i],rank:i+1};}).filter(Boolean).sort((a,b)=>a.rank-b.rank).slice(0,5);
     const cats=categories(d), lead=cats.find(x=>x.title==='평균 평점')||cats[0], l1=lead&&list(lead.rows)[0];
     const ownTop=cats.length?'':[['득점','goals',v=>v+'골'],['도움','assists',v=>v+'개'],['평점','rating',v=>(+v).toFixed(2)]].map(([t,k,show])=>{const b=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k])[0];return b?`<div class="d-otop"><span>${t}</span>${label(b.name)}<span>${e(show(b[k]))}</span><b>팀 1위</b></div>`:'';}).join('');
-    const lg=panel('리그 TOP 속 우리 선수',label(cats.length?'부문별 리그 순위':'리그 기록 오기 전'),mineRows.length?mineRows.map(x=>`<div class="d-otop"><span>${e(x.t)}</span>${label(x.r.name)}<span>${e(x.r.text??x.r.value)}</span><b class="${x.rank<=3?'d-up':''}">리그 ${x.rank}위</b></div>`).join(''):ownTop||hint(cats.length?'리그 상위권 표에 든 우리 선수가 아직 없어요.':'현재 구단의 리그 기록을 아직 읽지 못했습니다.'),
+    const lg=panel('리그 TOP 속 우리 선수',label(cats.length?'부문별 리그 순위':'리그 기록 오기 전'),mineRows.length?mineRows.map(x=>`<div class="d-otop"><span>${e(x.t)}</span>${label(x.r.name)}<span>${e(x.r.text??x.r.value)}</span><b class="${x.rank<=3?'d-up':''}">리그 ${x.rank}위</b></div>`).join(''):ownTop||hint(cats.length?'리그 상위권 표에 든 우리 선수가 아직 없어요.':'우리 팀 리그 기록을 아직 못 읽었어요.'),
       label(l1?lead.title+' 리그 1위 '+l1.name+' '+(l1.text??l1.value):'')+go('leaders','리그 TOP'),'d-o');
     // sharpness by name (A)
     const sq=list(d.squad).filter(p=>p.name && ok(p.sharp) && +p.sharp>=0 && +p.sharp<=100).sort((a,b)=>+a.sharp-+b.sharp);
@@ -213,7 +213,7 @@
     if(me && !race.includes(me))race[5]=me;
     const values=race.filter(r=>ok(r.points)).map(r=>+r.points), low=Math.min(...values), high=Math.max(...values);
     const form=r=>String(r.form||'').slice(-5).replace(/[^WDL]/g,'').split('').map(x=>`<i class="d-${x}">${({W:'승',D:'무',L:'패'})[x]}</i>`).join('');
-    const league=Y.preLeague(d)?panel('리그 순위',label(d.division||''),hint('개막 전 · 리그 첫 경기 후 순위와 승점 차가 표시됩니다.'),go('predict','시즌 전망'),'race'):panel(up && up.zone==='up'?'승격 경쟁':'리그 순위',label(d.division||''),
+    const league=Y.preLeague(d)?panel('리그 순위',label(d.division||''),hint('리그 첫 경기 뒤 순위와 승점 차가 나와요.'),go('predict','시즌 전망'),'race'):panel(up && up.zone==='up'?'승격 경쟁':'리그 순위',label(d.division||''),
       race.length?table(['순위','구단','경기','득실차','승점 비교','승점','최근 5경기'],race.map(r=>`<tr class="${r.mine?'mine':''}"><td>${e(r.pos)}</td><td>${club(r)}</td><td>${e(r.played)}</td><td>${e(r.gd)}</td><td>${ok(r.points)?bar(r.points-low+1,high-low+1):'—'}</td><td><b>${e(r.points)}</b></td><td>${form(r)}</td></tr>`).join('')):hint('순위표 수집 대기'),
       label(me&&up&&ok(me.points)&&ok(up.points)?up.pos+'위와 승점 차 '+Math.abs(up.points-me.points)+'점':'시즌 순위표')+go('records','팀 지표'),'race');
     const top=totals(d).slice(0,6);
@@ -234,7 +234,7 @@
     const mine3=rows.length?[]:[['득점','goals',v=>v],['도움','assists',v=>v],['평점','rating',v=>(+v).toFixed(2)]].map(([t,k,show])=>{
       const best=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k])[0];
       return best?`<tr data-pid="${e(best.name)}" ${best.id?'data-puid="'+e(best.id)+'"':''}><td>${t}</td><td><button type="button" aria-label="${e(best.name)} 선수 정보">${name(best)}</button></td><td><b>${e(show(best[k]))}</b></td></tr>`:'';}).join('');
-    const leader=panel('리그 TOP',label(c?.title||''),rows.length?table(['순위','선수','구단',e(c.title)],rows.map((r,i)=>`<tr class="${r.mine?'mine':''}"><td>${i+1}</td><td>${name(r)}</td><td>${club(r)}</td><td><b>${e(r.text??r.value)}</b></td></tr>`).join('')):(mine3?table(['부문','우리 팀 1위','기록'],mine3):hint('현재 구단의 리그 순위를 아직 읽지 못했습니다.')),label(!rows.length&&mine3?'리그 기록이 오기 전 · 우리 팀 기록':c?'상위 '+rows.length+'명 중 우리 팀 '+rows.filter(r=>r.mine).length+'명':'구단이 일치하는 자료만 표시')+go('leaders','리그 TOP'),'d-top');
+    const leader=panel('리그 TOP',label(c?.title||''),rows.length?table(['순위','선수','구단',e(c.title)],rows.map((r,i)=>`<tr class="${r.mine?'mine':''}"><td>${i+1}</td><td>${name(r)}</td><td>${club(r)}</td><td><b>${e(r.text??r.value)}</b></td></tr>`).join('')):(mine3?table(['부문','우리 팀 1위','기록'],mine3):hint('우리 팀 리그 순위를 아직 못 읽었어요.')),label(!rows.length&&mine3?'리그 기록이 오기 전 · 우리 팀 기록':c?'상위 '+rows.length+'명 중 우리 팀 '+rows.filter(r=>r.mine).length+'명':'구단이 일치하는 자료만 표시')+go('leaders','리그 TOP'),'d-top');
     return `<div class="d-title"><h2>시즌 분석</h2>${label(d.season||'')}${label(d.division||'')}${go('lab','데이터 랩')}${label(d.gameDate||'')}</div>${diag}<div class="d-grid">${league+goals+recent(d)+leader+previews(d)}</div>`;
   }
   const select=(k,title,opts,v)=>`<select aria-label="${e(title)}" data-dset="${k}">${opts.map(([a,t])=>`<option value="${e(a)}" ${String(a)===String(v)?'selected':''}>${e(t)}</option>`).join('')}</select>`;
@@ -371,7 +371,7 @@
     const step=(n,t,off)=>`<button data-dpage="${n}" ${off?'disabled':''}>${t}</button>`;
     const rank=`<article class="d-panel d-rank">${ctrl}<div class="d-body">
       ${body?`<table aria-label="리그 개인 기록"${vis.length<=4?' class="d-few"':''} style="--n:${vis.length};--fixed:${positions?32:26}em">
-        <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`:hint('조건에 맞는 선수가 없습니다.')}
+        <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`:hint('조건에 맞는 선수가 없어요.')}
       </div><footer>${label((lastSeason(d)?lastSeason(d)+'　·　':'')+c.short+' 기준 순위　·　— 순위 자료 없음')}
       ${pages>1?`<span>${step(page-1,'이전',!page)}　${page+1} / ${pages}　${step(page+1,'다음',page+1>=pages)}</span>`:''}</footer></article>`;
     return leaderStrip(d,boards,q,ci)+'<div class="d-league">'+rank+(pick?leaderDetail(pick,boards,ci):'')+'</div>';

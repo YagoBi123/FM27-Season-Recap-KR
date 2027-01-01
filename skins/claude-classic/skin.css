@@ -25,7 +25,7 @@ body.v6 .view .kpi strong { font-weight: 700; letter-spacing: -.01em; }
 /* 표: 촘촘한 줄 + 옅은 줄무늬 + 작은 회색 머리 줄 + 자리 맞춘 숫자 */
 body.v6 .view :is(table, .ltable) { font-variant-numeric: tabular-nums; }
 /* 작은 표 (시즌 흐름 표 · 확률표 · 열지도 · 능력치 등)는 원래 간격 그대로 */
-body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) th { padding: 5px 8px; font-size: 12px; font-weight: 700; color: var(--faint); background: var(--cl-strip); border-bottom: 1px solid var(--line); }
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) th { padding: 5px 8px; font-size: 13px; font-weight: 700; color: var(--faint); background: var(--cl-strip); border-bottom: 1px solid var(--line); }
 body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) td { padding: 4px 8px; font-size: 13px; }
 body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) > tbody > tr:nth-child(even) { background-color: var(--cl-zebra); }
 html:not(.yg-live) body.v6 .view tbody tr:is(.click, [data-pid]):hover { background-color: var(--cl-hover); }
@@ -83,7 +83,7 @@ body.v6 header.top :is(button, .chip, .pill, #fmState, #date) { border-radius: 2
 body.v6 .view :is(.pill, .chip, .tag) { border-radius: 2px; }
 
 /* 판 제목 옆 설명 글씨는 보통 굵기 · 회색 */
-body.v6 .view .card:not(.paper) > h3 > small { font-size: 12px; }
+body.v6 .view .card:not(.paper) > h3 > small { font-size: 13px; }
 
 /* 1위 값 알약: 파랑 대신 하나뿐인 노란 강조 (색 = 뜻 규칙) */
 body.v6 .view .lp.g { background: var(--acc); color: var(--on-acc, #121212); border-radius: 2px; }
@@ -183,7 +183,7 @@ html[data-theme="light"] #main#main#main > #view-squad > .kpis .kpi :is(span, st
 html:not([data-theme="light"]) #view-now#view-now .ha642 .ha-hero { background: var(--panel); }
 #view-now#view-now .ha642 .ha-hero::before { content: none; }
 #view-now#view-now .ha642 .ha-dd { align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 1.5em 1.7em; background: color-mix(in srgb, var(--club-acc, #8c2234) 58%, #17100f); }
-#view-now#view-now .ha642 .ha-dd .ha-tag { padding: 0; background: none; box-shadow: none; clip-path: none; transform: none; color: #f6e6e2; font-size: .95em; font-weight: 600; font-style: normal; }
+#view-now#view-now .ha642 .ha-dd .ha-tag { padding: 0; background: none; box-shadow: none; clip-path: none; transform: none; color: #f6e6e2; font-size: 13px; font-weight: 600; font-style: normal; }
 #view-now#view-now .ha642 .ha-dd strong { font-weight: 850; text-shadow: none; }
 #view-now#view-now .ha642 .ha-dd :is(p, p b) { color: #fff; }
 #view-now#view-now .ha642 .ha-mid { padding: 1.4em 1.9em 2.9em; }
@@ -334,3 +334,19 @@ html[data-theme="light"] #view-scout :is(.ez-scan, .ez-secondary) button:not(:di
 html[data-theme="light"] #view-scout .ez.ez-scan .sc-fresh { background: var(--soft); border-color: var(--line); }
 html[data-theme="light"] #view-scout .ez.ez-scan .wd-mbtn.ez-primary { background: #855400; border-color: #855400; color: #fff; }
 html[data-theme="light"] #view-scout .ez.ez-scan .wd-mbtn.ez-primary:hover { background: #6d4500; color: #fff; }
+/* 작은 창에서 숫자와 함께 읽는 단위, 명단, 기간. 피치의 배치용 약호, 사진 이니셜과 장식은 제외한다. */
+#main#main .view :is(h3>small,h4>small,td>small,.ha-tag,.ha-dd p,.ha-dd p b,.ha-note,.ha-body>div>span:first-child,.ha-fx u,.ha-fx em,.ha-h2h p,.hat-i span,.hat-i button,.team .tn,.team .mv,.t3-rk,.t3-nm2,.t3-p i,.of-b small,.mt-title small,.mt-day,.rv-wn small,.sqw-c small,.sq-st,.mn-row small,.sgr-bar button,.tl-abs span,.tl-nm u,.tl-nm i,.tm-tag,.dk-tag,.dbs-suc button,.in-row small,.in-bd,.xf-tg,.yu5-trdate,.yu5-stat small,.trl-nw small,.trl-st,.trl-ld,.trn-n small,.trn-rk,.trn-f,.d-name,.d-oxg span,.yk-tag,.opc-s,.opc-i,.opc-th span,.opc-ft span,.sm-no,.sm-who em,.sm-attr-row span,.sm-legend,.sm-grade small,.ns-chip small,.ns-inj,.ns-foot,.sp-grade small,.sp-who small,.sp-between small,.lgx-c small,.lgx-kpi small,.lgx-lab b,.lg-st,.lg-tro small,.ds-row em,.ol-ordb,.ol-dates button,.ykc-k span,.ds-r em){font-size:13px}
+#main #view-squad :is(.sqw-c>em.a,.rt.r7),#main .prt.r7{background:#226943;color:white}
+#main .prt.r6{background:#914815;color:white}
+#main .xf-tg.r{background:#a53d34;color:white}
+#main .rv-bd:not(.big) i{color:var(--ink)}
+#main .lv-st.none{opacity:.85}
+#main :is(.mt-bad,.ns-inj){color:#f59482}
+html[data-theme=light]:not([data-uiink]) #main{--acc:#805000;--da-gold:#805000;--acc-t:#774800;--win:#23633d;--acc-rgb:128,80,0;--bad:#892b20;--ok:#23633d;--warn:#754609;--loss:var(--bad)}
+html[data-theme=light] #main :is(.mt-bad,.ns-inj,.dk-tag.bad){color:#882b21}
+html[data-theme=light] #main :is(.val .good,.lg-st.on,.oW,.dk-tag.good,.do-win){color:#23633d}
+html[data-theme=light] #md-prog .mpk-sh:not(.ok)>u{color:white!important}
+:is(.in-k>span,.yq-nxm>u,.nw-b>i,.cl>span,.sv-kicker,.cb-kicker,.fpt-oc>button){font-size:13px}
+html[data-theme=light] :is(.sv-kicker,.cb-kicker,.yq-nxm>u,.yq-say>b,.odetail>summary,.nw-b>i,.ifs-state>b,#main .dk-tag.warn,#main .dk-hole.warn i,#main .scg-C){color:#774800}
+#main .md-game.md-on{box-shadow:inset 3px 0 var(--acc)}
+html[data-theme=light] #main :is(.mt-day,.rv-vs .rv-bd.big i){color:white}

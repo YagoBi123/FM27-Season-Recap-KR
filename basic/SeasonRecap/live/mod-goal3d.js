@@ -218,8 +218,8 @@
       image=`<img style="width:100%" src="${c.toDataURL()}" alt="입체 골 지도">`;c.width=c.height=0;
     }
     return `<div data-yg-extra="goal3d"><section class="g3-panel" id="${id}"><style>${css}</style>
-      <div class="g3-head"><div><strong class="g3-title">입체 골 지도</strong><div class="g3-note">${z.total}골 중 자리를 아는 ${z.count}골 · 한 칸은 4m예요</div></div>
-      ${draw?'<div><button type="button" data-g3="path" aria-pressed="false">길</button> <button type="button" data-g3="depth" aria-pressed="true">입체</button></div>':''}</div>
+      <div class="g3-head"><div><strong class="g3-title">입체 골 지도</strong><div class="g3-note">${z.total}골 중 슛 위치가 확인된 ${z.count}골 · 한 칸은 4m예요</div></div>
+      ${draw?'<div><button type="button" data-g3="path" aria-pressed="false">골 경로</button> <button type="button" data-g3="depth" aria-pressed="true">입체</button></div>':''}</div>
       <div class="g3-atlas"><div class="g3-field">${image||'<canvas tabindex="0" aria-label="좌우 방향키로 돌리고 위아래로 칸을 골라요"></canvas><button type="button" class="g3-stop" hidden>멈춤</button><div class="g3-note">끌거나 좌우 방향키로 돌려요. 기둥을 누르면 그 칸의 골이 보여요.</div>'}</div>
       <div class="g3-side">${draw?`<select aria-label="골을 넣은 자리">${z.cells.map((c,i)=>`<option value="${i}">${i+1}번 칸 · ${c.goals.length}골</option>`).join('')}</select><div class="g3-info">${info(z.cells[0])}</div>`:`<strong class="g3-gold">가장 많이 넣은 자리</strong><p>${cellName(z.cells[0])}</p><b>${z.cells[0].goals.length}골</b>`}</div></div></section></div>`;
   }
