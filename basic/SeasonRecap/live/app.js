@@ -29062,7 +29062,7 @@
     if (!monthPopOn()) return;
     state.monWait = true;
     // Wait until other popups (match result, card pack, achievements, patch notes, live match) are gone, up to ~10 min.
-    var tries = 0, waitDay = 0;
+    var tries = 0, waitDay = 0, late = 0;
     (function wait() {
       // mon-wait-v1 (PC 12-05 브리스톨: '2월 정리' came up at kickoff over the live screen): a match day waits until our match is
       // over (a match not yet done, or today's fixture not yet in the results), and a live match is waited out with no time cap.
@@ -29074,6 +29074,7 @@
       try { if (!inMatch && (document.body.classList.contains('hts-on') || document.querySelector('.hts2') || matchOnNow() || (lm && !lm.done && /half|extra|penalt|shoot/i.test(String(lm.period || ''))) || (state.ftAt && Date.now() - state.ftAt < 120000))) inMatch = true; } catch (e5) { }
       if (inMatch || (mday && waitDay++ < 1800)) return setTimeout(wait, 2000);
       if (!popDoor() || (busy && tries++ < 300)) return setTimeout(wait, 2000);
+      if (monGamesLate(D) && late++ < 30) return setTimeout(wait, 2000);   // mon-live-v1: a minute at most for FM's own fixture list
       state.monWait = false;
       if (document.querySelector('.mon-ov')) return;
       // mon-late-v1 (블랙번 7/2 first open: '5월 정리' then '6월 정리'): a report whose month is no longer the previous one is skipped
@@ -29556,7 +29557,7 @@
   }
 
   // mon-v2: league points belong to league fixtures only. A cup win still counts in the monthly record.
-  function monV2Hero(s, rank, m) {
+  function monV2Hero(s, rank, m, late) {
     var n = s.rows.length, graph = rank ? monV2Graph(rank, m) : '', place = '';
     var score = function (v, k) { return v ? '<span><b>' + v + '</b>' + k + '</span>' : ''; };
     var summary = (s.league ? '<span>리그 승점 <b' + (s.pts ? ' class="mon-ok"' : '') + '>+' + s.pts + '</b></span>' : '')
@@ -29571,9 +29572,9 @@
     }
     return '<div class="mon-hero' + (rank ? graph ? '' : ' no-plot' : ' solo') + '">'
       + '<svg class="mon-field" viewBox="0 0 470 260" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 9H465V251H5Z M235 9V251 M5 56H76V204H5 M465 56H394V204H465 M5 95H33V165H5 M465 95H437V165H465"/><circle cx="235" cy="130" r="43"/><circle cx="235" cy="130" r="2"/></svg>'
-      + '<div class="mon-total"><strong>공식전 ' + n + '경기</strong>'
+      + '<div class="mon-total"><strong>공식전' + (n || !late ? ' ' + n + '경기' : '') + '</strong>'
       + (n ? '<div class="mon-count">' + score(s.w, '승') + score(s.dr, '무') + score(s.l, '패') + '</div><div class="mon-nums">' + summary + '</div>'
-        : '<p>이번 달 공식 경기 기록이 없어요.</p>') + '</div>' + place + graph + '</div>';
+        : '<p>' + (late ? 'FM에서 경기 목록을 읽는 중이에요. 읽으면 저절로 채워져요.' : '이번 달 공식 경기 기록이 없어요.') + '</p>') + '</div>' + place + graph + '</div>';
   }
 
   // mon-v2: suppress a decline if there is no baseline or the difference rounds to zero.
@@ -29655,6 +29656,11 @@
   }
 
   // mon-v2 (jacob 12-19 'GPT-1 + A 섞기'): all computation is local to opening the monthly report.
+  // mon-live-v1 (PC 01-02: '공식전 0경기' and '이적시장 마감 2.1 예정' still on the screen on 2/3 after a holiday): FM's fixture list can come back
+  // empty on the day the month turns, and the report stayed as it was first drawn. It waits for the list, says so while it is missing,
+  // and draws itself again in place when the day or the month's finished games change.
+  function monGamesLate(d) { return !!(d && d.status && +d.status.played > 0 && !(d.fixtures || []).length); }
+  function monSig(d, m) { return String(d.gameDate || '').slice(0, 10) + '|' + (d.fixtures || []).filter(function (f) { return f && f.d && f.d.slice(0, 7) === m && /^[WDL]$/.test(f.r || ''); }).length; }
   function openMonthPopup(d, m, onClose) {
     if (!d || !m) return;
     var old = document.querySelector('.mon-ov');
@@ -29691,7 +29697,7 @@
       + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2 id="mon-title">' + label + ' 정리</h2><span class="mon-sub" title="' + esc(subtitle) + '">' + esc(subtitle) + '</span>'
       + (v6On() ? '<button type="button" class="ghost mon-sz" data-monbig="1">' + (big ? '보통 크기' : '크게 보기') + '</button>' : '')
       + '<button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
-      + monV2Hero(s, rank, m) + monV2Brief(d, m, M, s, rank)
+      + monV2Hero(s, rank, m, monGamesLate(d)) + monV2Brief(d, m, M, s, rank)
       + '<div class="mon-scroll" tabindex="0" aria-label="월간 보고 상세">' + modPiece('goalbook', 'month', [d, m]) + '<div class="mon-main">' + sections.join('') + '</div>'
       + (yr ? '<div class="mon-yr"><b>유소년 총괄 보고</b><span title="' + esc(yr) + '">' + esc(yr) + '</span><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '') + '</div>'
       + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button>'
@@ -29764,6 +29770,17 @@
     });
     document.addEventListener('keydown', monKey);
     document.body.appendChild(ov);
+    var sig = monSig(d, m), look = setInterval(function () {
+      if (!ov.isConnected) { clearInterval(look); return; }
+      var D = state.data;
+      if (!D || D.club !== d.club || D.career !== d.career || D.season !== d.season || monGamesLate(D) || panel && !panel.hidden || box.contains(document.activeElement) && /^(SELECT|INPUT)$/.test(document.activeElement.tagName) || monSig(D, m) === sig) return;
+      var sc = ov.querySelector('.mon-scroll'), top = sc ? sc.scrollTop : 0, at = box.style.translate, log0 = ov.querySelector('.mon-log'), lo = log0 && log0.open;
+      clearInterval(look); detach(); openMonthPopup(D, m, onClose);
+      var nv = document.querySelector('.mon-ov'); if (!nv) return;
+      if (at) nv.querySelector('.mon-box').style.translate = at;
+      log0 = nv.querySelector('.mon-log'); if (log0 && lo) log0.open = true;
+      sc = nv.querySelector('.mon-scroll'); if (sc) sc.scrollTop = top;
+    }, 3000);
   }
   // trn-easy-v1 (jacob 12-15 03:50 KST "그 시스템도 더 편하게쓸수있게 업글해보고"): one line on 이번 주 · 선수별 · 나이 규칙 that says what
   //   the age rule did and what is left: who has it, who is still waiting (one ⚡ for all of them), that newcomers/birthdays are
