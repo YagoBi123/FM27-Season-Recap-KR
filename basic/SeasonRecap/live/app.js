@@ -11138,7 +11138,7 @@
       loadMod, logoSrc, mcStore, md, moneyRaw, rvMoreTools, monthMvp, num, paperCard, perfAll, pitchHtml, posName, rcEngrave,
       rcFit, rcLoadImages, rcLogo, rcPng, rvGo, rvSnapKey, seasonColumnHtml, seasonGames, seasonMvpOf, seasonPicks,
       seasonSortKey, setMode, sh3, showView, signingReportCard, srKey, state, teamLogo, tfNet, tierInfo, toast,
-      transferNewsHtml, wxIc, xiLayout, ymd, ysMode, ysMvp, rcSlot
+      transferNewsHtml, wxIc, xiLayout, ymd, ysMode, ysMvp, rcSlot, formUse, mcPitchSlots
     }; }, run, failed);
   }
   function seasonView(view, method, d) {

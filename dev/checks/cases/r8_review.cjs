@@ -46,7 +46,7 @@ withCase(live,async({url,context,ctl})=>{
         await p.keyboard.press('Escape');await p.waitForTimeout(240);
       }
       await p.locator('#toReport').click();
-      await p.locator('#view-review [data-look=now]').click();
+      await p.locator('#view-review .rv-looks [data-look=now]').first().click();
       for(const [width,height] of sizes){
         await p.setViewportSize({width,height});
         for(const key of pages){

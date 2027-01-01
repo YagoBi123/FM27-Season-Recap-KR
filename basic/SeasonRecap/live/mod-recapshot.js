@@ -39,7 +39,8 @@
       const H = T.tools(() => { f.again = true; });
       H.state = Object.create(H.state);   // what a page notes for itself stays in the hidden page
       H.load = (name, done, bad) => { f.busy++; script(f, name).then(() => done && done(), () => bad && bad()).finally(() => setTimeout(() => f.busy--, 30)); };
-      if (/^season(wiki|series|night|wave)$/.test(f.look.mod)) await script(f, 'seasonplus');   // these four share one file
+      if (/^season(wiki|series|night|wave|zoom|half|guess)$/.test(f.look.mod)) await script(f, 'seasonplus');   // these share one file
+      if (/^season(half|guess)$/.test(f.look.mod)) await script(f, 'seasonzoom');
       await script(f, f.look.mod); f.kit = f.w.YG.mods[f.look.mod](H);
     }
 
@@ -122,7 +123,7 @@
 
     // ── one chapter, laid out and at rest
     const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
-      '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
+      '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 YgLatin,"Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}body #view-review>.yg-extras{left:0!important}body:not(.da-focus) #view-review>.cr8{box-sizing:border-box!important;left:0!important;width:100%!important;padding-inline:28px!important}';
     function added(key) {
       const list=[];
       if(key==='table')list.push('realhist','recq','onematch');
@@ -136,7 +137,7 @@
       return list;
     }
     async function draw(S, key, title, look, shape) {
-      const extras=window.YG.reviewFinal(S)?added(key):[];
+      const extras=window.YG.reviewFinal(S)&&!look.solo?added(key):[];
       await Promise.all(extras.map(n=>window.YG.mods[n]||new Promise(ok=>window.YG.loadMod(n,ok,ok))));
       if(key==='club' && extras.length && window.YG.mods.fcawards) await window.YG.mods.fcawards.hydrate(S);
       if(key==='players' && window.YG.mods.goalart) {
@@ -154,7 +155,9 @@
         if (top && !f.kit) { const m = v.querySelector('.da-main'); if (m) { m.insertAdjacentHTML('beforebegin', top); if (!both) m.remove(); } }   // the ordinary look keeps its frame around it
         // Some looks keep their detail panels folded. The image still includes the records once.
         for(const [name,body] of panels) if(!v.querySelector('[data-yg-extra="'+name+'"]')) {
-          if(body){const at=v.querySelector('.da-main')||v;at.insertAdjacentHTML('beforeend',body);window.YG.rvDress?.([at.lastElementChild],look.id);}
+          if(body){const at=v.querySelector('.da-main')||v;let box=at.querySelector(':scope>.yg-extras');   // the same box as on the screen, so the look's own colours reach it
+            if(!box){at.insertAdjacentHTML('beforeend','<div class="yg-extras l-'+look.id+'" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;box-sizing:border-box;width:100%;padding:16px '+(at===v?28:0)+'px;text-align:left"></div>');box=at.lastElementChild;}
+            box.insertAdjacentHTML('beforeend',body);window.YG.rvDress?.([box.lastElementChild],look.id);}
         }
         if (deep) deep.run(v, look.id, f.kit, 'shot'); else if (f.kit && (!top || both)) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
         v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
@@ -171,7 +174,9 @@
         if (!f.busy && [...f.d.images].every(i => i.complete)) break;
       }
       sty.textContent = px(f)(rulesOf(f, extra)); await f.d.fonts.ready; await wait(0);
-      const art = f.v.querySelector('nav').nextElementSibling, foot = f.v.querySelector('.sh-foot'), r = art.getBoundingClientRect(); if (r.width < vw - 60) { foot.style.width = r.width + 'px'; foot.style.paddingInline = f.w.getComputedStyle(art).paddingLeft; }
+      const art = f.v.querySelector('nav').nextElementSibling, name = art.querySelector('h1,h2'), up = name ? name.getBoundingClientRect().top : 99;
+      if (up < 16) art.style.setProperty('padding-top', (parseFloat(f.w.getComputedStyle(art).paddingTop) || 0) + 24 - up + 'px', 'important');   // a heading needs air above it, on the screen the tabs give it
+      const foot = f.v.querySelector('.sh-foot'), r = art.getBoundingClientRect(); if (r.width < vw - 60) { foot.style.width = r.width + 'px'; foot.style.paddingInline = f.w.getComputedStyle(art).paddingLeft; }
       return f;
     }
 

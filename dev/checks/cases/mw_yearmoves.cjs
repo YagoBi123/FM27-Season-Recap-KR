@@ -160,7 +160,7 @@ withCase(live,async({url,context,ctl})=>{
         await share.locator('[data-dismiss]').click();
         for(const look of ['note','card','rise','graph','studio','tile','air','clean']){
           await p.locator(v+' [data-yb-look]').click();
-          await p.locator(v+' [data-look='+look+']').click();
+          await p.locator(v+' .rv-looks [data-look='+look+']').first().click();
           await p.locator(v+'[data-rvp=market] .yg-extras.l-'+look+' .mwym').waitFor();
           assert.equal(await panel.locator('.mwym-person').count(),4,look);
           assert(await panel.evaluate(e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth+1),look);

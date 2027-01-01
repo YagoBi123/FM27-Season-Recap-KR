@@ -9,7 +9,7 @@
     loadMod, logoSrc, mcStore, md, moneyRaw, rvMoreTools, monthMvp, num, paperCard, perfAll, pitchHtml, posName, rcEngrave,
     rcFit, rcLoadImages, rcLogo, rcPng, rvGo, rvSnapKey, seasonColumnHtml, seasonGames, seasonMvpOf, seasonPicks,
     seasonSortKey, setMode, sh3, showView, signingReportCard, srKey, state, teamLogo, tfNet, tierInfo, toast,
-    transferNewsHtml, wxIc, xiLayout, ymd, ysMode, ysMvp, rcSlot
+    transferNewsHtml, wxIc, xiLayout, ymd, ysMode, ysMvp, rcSlot, formUse, mcPitchSlots
     , capsuleKept, matchOnNow, modPiece
   } = hooks;
   // ① 우승 순간 (the match each trophy was decided in), ② 시즌 도장 (rare feats), ③ 커리어 신기록 (this season among all my
@@ -179,7 +179,9 @@
   function rvKW(x) { return /\d/.test(String(x[1]).replace(/<[^>]*>/g, '')) ? '' : ' w'; }
   // season-deep-v1: the seven chapters are the same in every look, the eighth is the look's own page (RV_LOOKS deep, mod-seasondeep.js)
   // season-grow-v1 (jacob 12-27 "결산에 넣자는거"): then 선수 성장 in every look, in that look's colours (mod-seasongrow.js)
-  function RV_PAGES(d) { const L=window.YG.reviewChapters(d),k=rvLookRow(); return matchOnNow()?L:L.concat(k.deep?{key:'deep',title:k.deep}:[],{key:'grow',title:k.grow||'선수 성장'},{key:'decide',title:'결정의 전과 후'},{key:'ask',title:'올해의 질문들'}, {key:'careerrecap',title:'커리어 결산'}); }
+  // one-screen looks: the chapters are places on one map (solo = what the bar calls the first screen); a place is not in the bar, but it opens by name and has a saved picture
+  function rvSoloPages(L,own) { return [{key:'home',title:own}].concat(own==='시즌 전체'?[]:{key:'all',title:'시즌 전체'},L.filter(c=>c.key!=='home').map(c=>({...c,place:1}))); }
+  function RV_PAGES(d) { const L=window.YG.reviewChapters(d),k=rvLookRow(),own=matchOnNow()?'':k.solo; return matchOnNow()?L:(own?rvSoloPages(L,own):L).concat(k.deep?{key:'deep',title:k.deep}:[],{key:'grow',title:k.grow||'선수 성장'},{key:'decide',title:'결정의 전과 후'},{key:'ask',title:'올해의 질문들'}, {key:'careerrecap',title:'커리어 결산'}); }
   function bookSelect(d) {
     const seasons = rvSeasons(d);
     const sid = state.rvSeason || 'live';
@@ -229,7 +231,7 @@
       '<button data-yb-notices>'+(state.rvNotices?'안내와 소식 접기':'안내와 소식 펼치기')+'</button>'+
       (cur.kind==='live'&&!state.noClub&&d.status?.played>=5?'<button data-rvpost>커뮤니티 글</button>':''),'더 보기');
     const title=state.daDetail?daLinks[page]:state.rvTimeline?'경기별 타임라인':state.rvCompare?(state.rvCompare==='standings'?'순위 비교':'지난 시즌 대비'):active.title;
-    return '<div class="da-tools"><div class="da-heading"><strong>'+esc(title)+'</strong><b class="da-summary"></b><small>'+esc(S?(done?'시즌 종료':S._rvPending?(S.status?.remaining>0?'잔여 '+S.status.remaining+'경기 · 순위 잠정':S.status?.remaining===0&&S.status?.played>0?'리그 일정 끝 · 시즌 마감 전':'종료 확인 중'):S.gameDate||label):label)+'</small></div><select aria-label="결산 시즌" data-yb-season>'+pick+'</select>'+(S&&done&&!matchOnNow()?'<button type="button" class="da-look da-story" data-yb-story aria-label="스토리로 보기">스토리<span class="da-sx">로 보기</span></button>':'')+solo+(S&&!S._rvArchived&&active.key==='next'&&window.YG.reviewFinal(S)&&!matchOnNow()?'<button type="button" class="da-look" data-ybcred>엔딩 크레딧</button>':'')+looks+tools+extra+'</div>';
+    return '<div class="da-tools"><div class="da-heading"><strong>'+esc(title)+'</strong><b class="da-summary"></b><small>'+esc(S?(done?'시즌 종료':S._rvPending?(S.status?.remaining>0?'잔여 '+S.status.remaining+'경기 · 순위 잠정':S.status?.remaining===0&&S.status?.played>0?'리그 일정 끝 · 시즌 마감 전':'종료 확인 중'):S.gameDate||label):label)+'</small></div><select aria-label="결산 시즌" data-yb-season>'+pick+'</select>'+rvSwitch(S)+(S&&done&&!matchOnNow()?'<button type="button" class="da-look da-story" data-yb-story aria-label="스토리로 보기">스토리<span class="da-sx">로 보기</span></button>':'')+solo+(S&&!S._rvArchived&&active.key==='next'&&window.YG.reviewFinal(S)&&!matchOnNow()?'<button type="button" class="da-look" data-ybcred>엔딩 크레딧</button>':'')+looks+tools+extra+'</div>';
   }
   // rv-looks-v1 (jacob 12-23 "시즌결산도 종류 테마 고를수있게" + "첫 화면에 이미지 나오고 누르면 그걸로"): the recap has its own looks, apart from the
   // app theme. The first visit opens on a picker with one live miniature per look; after that the chosen look opens at once and
@@ -237,29 +239,48 @@
   const RV_BOLD=['recapbold','YgHeavy','700 900'],RV_SHOT='.ss-all{display:none!important}article.ss{padding-top:40px!important}';
   const RV_LOOKS=[
     {id:'now',scene:['home','table','players','market','club','next'],deep:'경기 표',name:'야고비 기본',note:'한 화면에 기록을 촘촘하게 모아 봐요.',shot:'#view-review{padding:22px 24px 0!important;box-sizing:border-box}.da-pair button,.da-pager{display:none!important}.sh-port .dh-k{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px!important}.sh-port .dh-k>div:nth-child(4){border-left:0;padding-left:0}.sh-port .merit-top{flex-wrap:wrap}.sh-port .merit-top>b{width:100%}.sh-port .dh-honours .dh-pod:nth-child(4){display:none}.sh-port .dh-pod b{white-space:normal!important}.sh-port .da-mvp .da-name b{max-width:none!important}.sh-port .da-squad .da-name b{font-size:.88em}'},
-    {id:'clean',scene:['market'],deep:'올해의 골',name:'깔끔 화이트',note:'큰 글자와 넓은 여백으로, 넘겨 보는 발표처럼.',mod:'seasonclean',body:'kn-on',nav:'kn-nav',foot:'kend kn',shot:'.kspec,.kreel nav,.kn [data-yb-share],.kn .klink{display:none!important}.kreel-t{display:grid!important;grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important;overflow:visible!important}.kreel article{width:auto!important;height:auto!important;grid-template-columns:1fr!important;align-content:space-between}.sh-port .dp-facts>*{white-space:normal!important;overflow:visible!important}'},
-    {id:'graph',scene:['table'],deep:'1분씩',name:'데이터 그래픽',note:'차트마다 한 줄 결론. 리그 전체와 견줘 봐요.',mod:'seasongraph',body:'gd-on',nav:'gd-nav',foot:'gd-end',shot:'.gd-all{display:none!important}#view-review{padding-top:26px!important}'},
-    {id:'note',scene:['next'],deep:'포메이션·교체',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end',vh:1010,font:['recappen','SnPen'],shot:'.sn-all{display:none!important}.sn{padding-top:22px!important}.sn .sn-bk{border-radius:10px;padding-top:30px}.sn::before{top:10px!important;border-radius:16px!important}.sn .sn-rm{top:46px!important}'},
-    {id:'tile',scene:['home'],deep:'내 새 기록',name:'큰 숫자 타일',note:'타일 한 칸에 숫자 하나. 멀리서도 읽혀요.',mod:'seasontile',needs:['seasondata','seasonsum'],body:'st-on',nav:'ss-nav ss-tile',foot:'ss-end ss-tile',vh:1000,font:RV_BOLD,shot:RV_SHOT},
-    {id:'card',scene:['market'],grow:'자란 선수',name:'선수 카드',note:'축구 게임처럼 선수와 기록을 카드로 모아요.',mod:'seasoncard',needs:['seasondata','seasonsum'],body:'sc-on',nav:'ss-nav ss-card',foot:'ss-end ss-card',vh:1000,font:RV_BOLD,shot:RV_SHOT},
-    {id:'air',scene:['table'],deep:'바꾼 세 경기',name:'경기 중계',note:'보라와 초록 자막판으로, 축구 중계를 보듯이.',mod:'seasonair',needs:['seasondata','seasonsum'],body:'sa-on',nav:'ss-nav ss-air',foot:'ss-end ss-air',vh:1000,font:RV_BOLD,shot:RV_SHOT},
-    {id:'studio',scene:['next'],deep:'자리마다',name:'스튜디오',note:'시즌 베스트 11이 경기장 위에 서요.',mod:'seasonstudio',needs:['seasondata','seasonsum'],body:'su-on',nav:'ss-nav ss-studio',foot:'ss-end ss-studio',vh:1000,font:RV_BOLD,shot:RV_SHOT},
-    {id:'rise',scene:['home'],name:'선수 성장',note:'누가 얼마나 자랐는지, 장마다 성장을 곁들여요.',mod:'seasonrise',needs:['seasondata','seasonsum','seasongrow'],body:'sr-on',nav:'ss-nav ss-rise',foot:'ss-end ss-rise',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'clean',own:['players'],scene:['market'],deep:'올해의 골',name:'깔끔 화이트',note:'큰 글자와 넓은 여백으로, 넘겨 보는 발표처럼.',mod:'seasonclean',body:'kn-on',nav:'kn-nav',foot:'kend kn',shot:'.kspec,.kreel nav,.kn [data-yb-share],.kn .klink{display:none!important}.kreel-t{display:grid!important;grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important;overflow:visible!important}.kreel article{width:auto!important;height:auto!important;grid-template-columns:1fr!important;align-content:space-between}.sh-port .dp-facts>*{white-space:normal!important;overflow:visible!important}'},
+    {id:'graph',own:['players'],scene:['table'],deep:'1분씩',name:'데이터 그래픽',note:'차트마다 한 줄 결론. 리그 전체와 견줘 봐요.',mod:'seasongraph',body:'gd-on',nav:'gd-nav',foot:'gd-end',shot:'.gd-all{display:none!important}#view-review{padding-top:26px!important}'},
+    {id:'note',own:['players'],scene:['next'],deep:'포메이션·교체',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end',vh:1010,font:['recappen','SnPen'],shot:'.sn-all{display:none!important}.sn{padding-top:22px!important}.sn .sn-bk{border-radius:10px;padding-top:30px}.sn::before{top:10px!important;border-radius:16px!important}.sn .sn-rm{top:46px!important}'},
+    {id:'tile',own:['players'],scene:[],deep:'내 새 기록',name:'큰 숫자 타일',note:'타일 한 칸에 숫자 하나. 멀리서도 읽혀요.',mod:'seasontile',needs:['seasondata','seasonsum'],body:'st-on',nav:'ss-nav ss-tile',foot:'ss-end ss-tile',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'card',own:['players'],scene:['market'],grow:'자란 선수',name:'선수 카드',note:'축구 게임처럼 선수와 기록을 카드로 모아요.',mod:'seasoncard',needs:['seasondata','seasonsum'],body:'sc-on',nav:'ss-nav ss-card',foot:'ss-end ss-card',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'air',own:['players'],scene:['table'],deep:'바꾼 세 경기',name:'경기 중계',note:'보라와 초록 자막판으로, 축구 중계를 보듯이.',mod:'seasonair',needs:['seasondata','seasonsum'],body:'sa-on',nav:'ss-nav ss-air',foot:'ss-end ss-air',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'studio',own:['players'],scene:['next'],deep:'자리마다',name:'스튜디오',note:'시즌 베스트 11이 경기장 위에 서요.',mod:'seasonstudio',needs:['seasondata','seasonsum'],body:'su-on',nav:'ss-nav ss-studio',foot:'ss-end ss-studio',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'rise',own:['players'],scene:[],name:'선수 성장',note:'누가 얼마나 자랐는지, 장마다 성장을 곁들여요.',mod:'seasonrise',needs:['seasondata','seasonsum','seasongrow'],body:'sr-on',nav:'ss-nav ss-rise',foot:'ss-end ss-rise',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     // look-story3-v1 (jacob 01-02 "셋다 더 다듬고 업글시키고"): three looks that tell the season as something people already know how to read. own = the chapter opens on the look's own page, not on the page every look shares
     {id:'wiki',own:['players','honours'],scene:[],deep:'역사와 토론',name:'위키 문서',note:'내 시즌이 위키 문서 한 편이 돼요. 직접 한마디도 적어요.',mod:'seasonwiki',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'wk-on',nav:'ss-nav ss-wiki',foot:'ss-end ss-wiki',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'series',own:['players'],scene:[],deep:'회차 목록',name:'시즌 시리즈',note:'달마다 한 부, 경기마다 한 회. 드라마처럼 골라 봐요.',mod:'seasonseries',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'sv-on',nav:'ss-nav ss-series',foot:'ss-end ss-series',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'night',own:['players'],scene:[],deep:'빛난 밤',name:'유럽의 밤',note:'큰 경기 날 밤처럼, 별빛과 공 안에 시즌을 담아요.',mod:'seasonnight',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'eu-on',nav:'ss-nav ss-night',foot:'ss-end ss-night',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     // jacob 01-02 "파동괜찮아보이는데 한벙 만들어바서보여줘"
-    {id:'wave',own:['players'],scene:[],deep:'골의 파동',name:'빛의 파동',note:'빛이 물결치는 가운데에 시즌이 떠요. 달마다 넣은 골도 빛으로 이어요.',mod:'seasonwave',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'wv-on',nav:'ss-nav ss-wave',foot:'ss-end ss-wave',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
+    {id:'wave',own:['players'],scene:[],deep:'골의 파동',name:'빛의 파동',note:'빛이 물결치는 가운데에 시즌이 떠요. 달마다 넣은 골도 빛으로 이어요.',mod:'seasonwave',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'wv-on',nav:'ss-nav ss-wave',foot:'ss-end ss-wave',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    // season-zoom-v1 (jacob 01-02 "구조부터 모든걸" + "ㅇㅋ ㄱㄱ 우선 만들어바"): three looks with no chapters at all. solo = one screen that fills the window; only the pages every look shares stay beside it
+    {id:'zoom',dot:'#1b4fd8 #ffd23f',solo:'시즌 전체',scene:[],name:'확대해서 들어가기',note:'시즌 전체가 한 장이에요. 누르거나 휠을 굴리면 가까이 들어가요.',mod:'seasonzoom',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'zm-on',nav:'ss-nav ss-zoom',foot:'ss-end ss-zoom',vh:1000,font:RV_BOLD},
+    {id:'half',dot:'#1b6b4a #ffd23f',solo:'해 보기',scene:[],name:'몇 명이면 될까',note:'선수를 누르면 그 선수의 골이 골대에 쌓여요.',mod:'seasonhalf',needs:['seasondata','seasonsum','seasondeep','seasonplus','seasonzoom'],body:'hf-on',nav:'ss-nav ss-half',foot:'ss-end ss-half',vh:1000,font:RV_BOLD},
+    {id:'guess',dot:'#5b2bd9 #ff6a4d',solo:'해 보기',scene:[],name:'먼저 맞혀 보기',note:'시즌이 어땠는지 먼저 맞혀 보고, 진짜 기록과 견줘요.',mod:'seasonguess',needs:['seasondata','seasonsum','seasondeep','seasonplus','seasonzoom'],body:'gs-on',nav:'ss-nav ss-guess',foot:'ss-end ss-guess',vh:1000,font:RV_BOLD}];
+  // look-nine-v1 (jacob 01-02 "9개로 줄이기"): looks that were alike are one look now, and the other ways to draw it are a switch in the bar (rvSwitch).
+  // Every way keeps its own row above, its own file and its own id, so a look chosen before still opens. jacob 06:15 "합치면 너무 아이덴티티가 없어지나?": nothing of a look is blended, it keeps its colours, chapters and name. The first of `of` is the picture in the picker until another is pointed at
+  const RV_GROUPS=[
+    {name:'야고비 기본',note:'한 화면에 촘촘하게 모아 보거나, 큰 글자로 넓게 봐요.',of:['now','clean']},
+    {name:'데이터 그래픽',note:'차트마다 한 줄 결론. 같은 시즌을 빛의 물결로도 봐요.',of:['graph','wave']},
+    {name:'선수 카드',note:'선수와 기록을 카드로 모아요. 얼마나 자랐는지도 봐요.',of:['card','rise']},
+    {name:'경기 중계',note:'축구 중계를 보듯이. 큰 경기 밤과 베스트 11도 있어요.',of:['air','night','studio']},
+    {name:'확대해서 들어가기',note:'시즌 전체가 한 장이에요. 누르거나 휠을 굴려 들어가요.',of:['zoom','tile']},
+    {name:'해 보는 결산',note:'선수를 골라 골을 쌓아 보고, 기록을 먼저 맞혀 봐요.',of:['half','guess']},
+    {name:'감독 수첩',of:['note']},{name:'위키 문서',of:['wiki']},{name:'시즌 시리즈',of:['series']}];
+  const rvGroup=id=>RV_GROUPS.find(g=>g.of.includes(id))||RV_GROUPS[0];
+  function rvSwitch(S){const id=rvLookNow(),L=rvGroup(id).of;rvToneCss();return !S||matchOnNow()||L.length<2?'':'<div class="da-sw" role="group" aria-label="'+rvGroup(id).name+'">'+L.map(x=>'<button type="button" data-look="'+x+'" aria-pressed="'+(x===id)+'">'+rvName(x)+'</button>').join('')+'</div>';}
+  const rvName=id=>RV_LOOKS.find(l=>l.id===id).name;
+  // a look's own ground and accent, so that it is known by its colours before it is read
+  function rvDot(id){const l=RV_LOOKS.find(l=>l.id===id),t=(RV_TONE[l.body]||'#14161b . . . . . #f2c14e').split(' '),c=l.dot?l.dot.split(' '):[t[0],t[6]];return '<i style="background:linear-gradient(135deg,'+c[0]+' 50%,'+c[1]+' 50%)"></i>';}
   const RV_DEEP={id:'deep',mod:'seasondeep',needs:['seasondata','seasonsum']},RV_GROW={id:'grow',mod:'seasongrow',needs:['seasondata','seasonsum']},
     RV_DECIDE={id:'decide',mod:'seasondecide',needs:['seasondata','seasonsum','recq','decide']},
     RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','recq','oneq']},
     RV_CAREER={id:'careerrecap',mod:'careerrecap',needs:['wiki','chron']},
     rvOwn=p=>p==='careerrecap'?RV_CAREER:p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:p==='ask'?RV_ASK:null;
   // award-show-v1: a finished season opens 수상·기록 with the ceremony, the same in every look; the look's own list of awards is its last tab (기록)
-  const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(rvTab('awTab',page));
+  const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!rvLookRow().solo&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(rvTab('awTab',page));
   // season-fun-v1: a finished season opens 선수 기록 with 올해의 팀 and 티어표, and 수상·기록 has 감독 카드 among its tabs (mod-seasonfun.js). '' = not here
-  const RV_FUN={id:'fun',mod:'seasonfun',needs:['seasondata','seasonsum','seasongrow','seasondeep','mgrcard']},rvFnAt=(S,page)=>!S||page!=='players'&&(page!=='honours'||state.awTab!=='mgr')||state.fnBad||matchOnNow()||rvPicking()||!window.YG.reviewFinal(S)?'':page==='players'?'team':'mgr';
+  const RV_FUN={id:'fun',mod:'seasonfun',needs:['seasondata','seasonsum','seasongrow','seasondeep','mgrcard']},rvFnAt=(S,page)=>!S||rvLookRow().solo||page!=='players'&&(page!=='honours'||state.awTab!=='mgr')||state.fnBad||matchOnNow()||rvPicking()||!window.YG.reviewFinal(S)?'':page==='players'?'team':'mgr';
   const rvTab=(k,page)=>state[k]||((rvLookRow().own||[]).includes(page)?'rec':'');
   const rvFnOn=(S,page)=>{const k=rvFnAt(S,page);return k==='mgr'||k==='team'&&rvTab('fnTab',page)!=='rec';};
   const rvLookKits={};let rvLookS;
@@ -275,17 +296,25 @@
     const again=()=>{v.removeAttribute('data-sig');if(state.mode==='report'&&v.isConnected)renderReview(state.data);};   // a read that ends while another room is open is drawn at the next opening
     const own=!rvPicking()&&(show===2?RV_FUN:show?RV_AWARD:rvOwn(page));
     for(const l of own?RV_LOOKS.concat(own):RV_LOOKS){
-      if(!l.mod||l.gone||rvLookKits[l.id]||l!==own&&!rvPicking()&&l.id!==rvLookNow())continue;
+      if(!l.mod||l.gone||rvLookKits[l.id]||l!==own&&(rvPicking()?l.id!=='clean'&&rvGroup(l.id).of[0]!==l.id:l.id!==rvLookNow()))continue;
       const miss=[].concat(l.needs||[],l.mod).find(m=>!window.YG.mods[m]);
       if(miss){
         // a missing or broken file must never leave the recap empty: the picker goes on without that look, the look itself falls back to the ordinary one for this visit
         loadMod(miss,again,()=>{if(l===RV_AWARD){state.awBad=true;}else if(l===RV_FUN){state.fnBad=true;}else if(l===own){state.rvPage='home';toast('📖','화면을 불러오지 못했어요.','야고비를 다시 켠 뒤에 한 번 더 눌러 주세요.');}else if(!rvPicking()||l.id==='clean'){state.rvLook='now';state.rvPick=false;}else l.gone=true;again();});
         return false;
       }
-      rvLookKits[l.id]=window.YG.mods[l.mod](rvKitTools(again));
-      const css=document.createElement('style');css.id='rvLookCss-'+l.id;css.textContent=rvLookKits[l.id].css;document.head.insertBefore(css,l===RV_FUN&&document.querySelector('[id^=rvLookCss-]')||null);   // the shared rules in it must not come after another page's own
+      rvLookKit(l,again,l);
     }
     return true;
+  }
+  function rvLookNeed(l,done){   // one look's files, for its preview
+    if(!l||!l.mod||rvLookKits[l.id])return done();
+    const miss=[].concat(l.needs||[],l.mod).find(m=>!window.YG.mods[m]);if(miss)return loadMod(miss,()=>rvLookNeed(l,done),()=>{});
+    rvLookKit(l,()=>{const v=document.getElementById('view-review');if(state.mode==='report'&&v){v.removeAttribute('data-sig');renderReview(state.data);}});done();
+  }
+  function rvLookKit(l,again,own){
+    rvLookKits[l.id]=window.YG.mods[l.mod](rvKitTools(again));
+    const css=document.createElement('style');css.id='rvLookCss-'+l.id;css.textContent=rvLookKits[l.id].css;document.head.insertBefore(css,own===RV_FUN&&document.querySelector('[id^=rvLookCss-]')||null);   // the shared rules in it must not come after another page's own
   }
   // mvp-clip-v1: the film before the season MVP (mod-mvpclip.js), loaded on the press. A slow disk or a broken file opens the stage at once.
   function rvFilm(S,p,done){
@@ -314,7 +343,7 @@
     return ' data-mga="'+names.join(' ')+'"';
   }
   function rvKitTools(again){
-    const H={esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,fate:seasonFate,pic:rvPic,state,
+    const H={esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,shapeOf:rvShape,formUse,formLabel,posName,placesOf:mcPitchSlots,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,fate:seasonFate,pic:rvPic,state,
     note:(S,p)=>window.YG.xiNoteInfo?.(S,p),homework:S=>seasonHomework(S),marks:S=>seasonMarks(S),months:(S,iso)=>dkMonths(S,iso),load:loadMod,toast,thermo:S=>loadJson(careerKey(S,'thermo'),null)||[],
       redraw:again,goalShare,raced:S=>state.rvPage==='table'&&(state.rvRacedSaid=rvRaced(S)),reading:on=>{state.rvReading=on;if(!on)document.querySelector('.rv-read')?.remove();},askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
     H.career={
@@ -403,7 +432,7 @@
   }
   // season-turn-v1 (jacob 12-28 "여섯 가지 전부"): 시즌을 바꾼 세 경기 beside 순위·대회 and 올해의 한마디 beside 팬·구단·신문 (mod-seasonturn.js), from two buttons above the chapter.
   // 경기 중계 has the three matches as a page of its own. null = no buttons, 'wait' = a file is coming, else { strip, html }: html '' while the chapter itself is on
-  const rvTurnAt=(S,page)=>!!S&&rvLookKits.turn!==0&&rvLookKits.scene!==0&&!matchOnNow()&&!rvPicking()&&!!window.YG.reviewFinal(S)&&(page==='table'?rvLookNow()!=='air'&&(S.fixtures||[]).filter(g=>g&&g.l&&g.r).length>9:page==='club'&&(loadJson(careerKey(S,'fanlines'),{})?.list||[]).some(o=>o&&o.sea===S.season&&o.c===S.club));
+  const rvTurnAt=(S,page)=>!!S&&!rvLookRow().solo&&rvLookKits.turn!==0&&rvLookKits.scene!==0&&!matchOnNow()&&!rvPicking()&&!!window.YG.reviewFinal(S)&&(page==='table'?rvLookNow()!=='air'&&(S.fixtures||[]).filter(g=>g&&g.l&&g.r).length>9:page==='club'&&(loadJson(careerKey(S,'fanlines'),{})?.list||[]).some(o=>o&&o.sea===S.season&&o.c===S.club));
   function rvTurn(v,S,page){
     if(!rvTurnAt(S,page))return null;
     if(!rvSceneMake(v)||!rvSceneKit(v,'turn',['seasondeep','seasonturn'],H=>window.YG.mods.seasonturn(H,rvLookKits.scene)))return rvLookKits.scene===0||rvLookKits.turn===0?null:'wait';
@@ -437,7 +466,7 @@
   }
   // The other looks have no panel of their own here, and the app's text colour is not theirs.
   function rvDress(L,id){
-    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff'],wiki:['#fff','#212529'],series:['#19191f','#fff'],night:['#101c63','#fff'],wave:['#18142f','#fff']}[id]||rvNightDress(L[0]);
+    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff'],wiki:['#fff','#212529'],series:['#19191f','#fff'],night:['#101c63','#fff'],wave:['#18142f','#fff'],zoom:['#1d2026','#fff'],half:['#1d2026','#fff'],guess:['#1d2026','#fff']}[id]||rvNightDress(L[0]);
     if(c)for(const e of L){e.style.cssText+=';background:'+c[0]+';color:'+c[1]+';border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #8a8f9a38;padding:'+(e.querySelector('header')?'16px 10px 6px':'16px 22px')+';';
       e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
   }
@@ -447,7 +476,7 @@
   const RV_TONE={'kn-on':'#fff #f5f5f7 #1d1d1f #626267 #d8d8dd #fff #c03d08 #fff #d9480f #8e8e96 #3f3f46','gd-on':'#150d1f #21142f #fff #b9aecb #4a3a5a #2e1e40 #ff4f64 #150d1f #ff4f64 #c9bfdb #8a76a8',
     'sn-on':'#f6f0dd #fffdf5 #23262b #5c5e58 #ddd5bd #f3e9cf #1d3fae #fff #1d3fae #958d72 #c3262e','st-on':'#f5f5f7 #fff #1d1d1f #66666b #d2d2d7 #f0f0f3 #0066cc #fff #0071e3 #8e8e93 #e0531f',
     'sc-on':'#0c0e10 #15181b #fff #c3c9ce #2c3338 #1f2427 #19f07c #06130c #19f07c #aab3b9 #ff7f86','sa-on':'#37003c #4a1750 #fff #e3c9e7 #7a3a82 #5a1762 #00ff85 #37003c #00ff85 #d9bfdd #ff7fa9',
-    'su-on':'#071326 #0e2142 #fff #b4c6e6 #24406f #16305c #ffd05a #0b1a33 #ffd05a #9dc0ff #ff8b86','wk-on':'#f5f5f5 #fff #212529 #5f666d #ccc #f1f3f5 #0b7a6c #fff #0b7a6c #8b959e #c0392b','sv-on':'#0c0c0f #19191f #fff #b9b9c1 #34343d #2a2a32 #ff4757 #fff #ff4757 #b9b9c1 #6c6c78','wv-on':'#080617 #18142f #fff #c9c3e4 #3b3560 #221c42 #a98cff #140d2c #6fe6ff #9386d8 #ff8dbb','eu-on':'#060b2e #101c63 #fff #b9c8f2 #3a4fa6 #1b2c86 #7fdcff #06103f #7fdcff #8ea2ec #ff9db0',
+    'su-on':'#071326 #0e2142 #fff #b4c6e6 #24406f #16305c #ffd05a #0b1a33 #ffd05a #9dc0ff #ff8b86','wk-on':'#f5f5f5 #fff #212529 #5f666d #ccc #f1f3f5 #0b7a6c #fff #0b7a6c #8b959e #c0392b','sv-on':'#0c0c0f #19191f #fff #b9b9c1 #34343d #2a2a32 #ff4757 #fff #ff4757 #b9b9c1 #6c6c78','wv-on':'#080617 #18142f #fff #c9c3e4 #3b3560 #221c42 #a98cff #140d2c #6fe6ff #9386d8 #ff8dbb','zm-on':'#111317 #1d2026 #fff #c3c8d2 #3a3f4a #2c3039 #ffd23f #1b1500 #ffd23f #aab3c5 #ff8d75','hf-on':'#111317 #1d2026 #fff #c3c8d2 #3a3f4a #2c3039 #ffd23f #1b1500 #ffd23f #aab3c5 #ff8d75','gs-on':'#111317 #1d2026 #fff #c3c8d2 #3a3f4a #2c3039 #ffd23f #1b1500 #ffd23f #aab3c5 #ff8d75','eu-on':'#060b2e #101c63 #fff #b9c8f2 #3a4fa6 #1b2c86 #7fdcff #06103f #7fdcff #8ea2ec #ff9db0',
     'sr-on':'#eef1f6 #fff #14213a #56637b #d3dae5 #e9edf4 #c93510 #fff #14213a #8fa0b8 #f0431f'};
   const RV_TONES=['--bg','--panel','--ink','--muted','--line','--soft','--acc','--on-acc','--sp-gold','--sp-d','--sp-l'],RV_TONEY={'--y-card':1,'--y-ink':2,'--y-sub':3,'--y-ln':4,'--y-tint':5,'--y-link':6};
   function rvToneCss(){
@@ -456,8 +485,9 @@
     s.textContent=Object.entries(RV_TONE).map(([b,t])=>{const c=t.split(' '),v='body.'+b+' #view-review ';
       return v+':is(.sp-book,.yg-extras,.cr8){'+RV_TONES.map((n,i)=>n+':'+c[i]).join(';')+';--rv-band:'+c[6]+';--rv-band-ink:'+c[7]+';--rv-bar:'+c[9]+'}'+
         v+':is(.aq-review,.sd-report){'+Object.entries(RV_TONEY).map(([n,i])=>n+':'+c[i]).join(';')+'}';}).join('')+
+      '#view-review:has(.da-sw) .da-heading{container-type:inline-size}@container(max-width:33em){#view-review .da-heading .da-summary{display:none}}#view-review#view-review .da-tools .da-sw{display:flex;flex:none;gap:2px;padding:2px;border-radius:11px;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 32%,transparent)}#view-review#view-review .da-tools .da-sw button{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 11px;border-radius:9px;font-size:15px;line-height:1.5;font-weight:600;white-space:nowrap}#view-review#view-review .da-tools .da-sw button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}#view-review#view-review .da-tools .da-sw [aria-pressed=true]{font-weight:800;background:color-mix(in srgb,currentColor 17%,transparent)}#view-review#view-review .da-tools .da-sw button:focus-visible{outline:3px solid currentColor;outline-offset:1px}'+
       '.rv-read{position:fixed;left:50%;bottom:22px;z-index:30;transform:translateX(-50%);margin:0;padding:9px 18px;border-radius:99px;background:#16181de6;color:#fff;font-size:15px;font-weight:600;line-height:1.4;pointer-events:none;box-shadow:0 2px 14px #0005;animation:rvRead .25s .7s both}@keyframes rvRead{from{opacity:0}}'+
-      'body.da-open #view-review .cr8{padding-inline:0;background:none}body.gd-on #view-review>.sp-book{width:calc(100% - 100px);margin-inline:auto}';
+      'body.da-open #view-review .cr8{padding-inline:0;background:none}body.da-open:not(.sn-on) #view-review .cr8{width:min(100%,100vw - 56px)}body.da-open.sn-on #view-review .cr8{padding:24px 28px;background:#fdf9ec;border-radius:10px}body.gd-on #view-review>.sp-book{width:calc(100% - 100px);margin-inline:auto}';
     document.head.appendChild(s);
   }
   // The picture and the screen use the same order. Keep the short award line only
@@ -527,7 +557,7 @@
     const o=new IntersectionObserver(L=>L.forEach(x=>{if(x.isIntersecting){o.unobserve(x.target);setTimeout(put,60,x.target);}}),{rootMargin:'250px'});E.forEach(e=>o.observe(e));
   }
   const rvFnCan=(S,page)=>{rvLookS=S;return !!rvLookKits.fun&&rvLookKits.fun.can(S,rvFnAt(S,page));};
-  function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(rvOwn(page))return rvLookKits[page].page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
+  function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(rvOwn(page))return rvLookKits[page].page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,RV_LOOKS.find(l=>l.id===id)?.solo?{}:daPage(S,page,true),w);}
   // First chapter only. Independent of the measured pages, including the notebook's two-page spread.
   // rank-tale-v1 · the standings chapter: the season in a few stops, the rank lines, our scorers. One read of the league for all three.
   // one-rank-line-v1: true where that graph can be drawn, so a look leaves its own out. A saved picture has no moving graph and keeps the look's own.
@@ -590,6 +620,12 @@
     if(window.YG.mods.recq)start();else loadMod('recq',start);
   }
   // The same chapter drawn again (a late read) keeps its place on the screen.
+  // The name of a shape as FM says it (4-3-3), never the count of the drawn lines (4-1-2-3).
+  function rvShape(S,L){
+    const key=Q=>Q.map(s=>s.line+posName(s.pos)+(s.side??'')).sort().join(),k=key(L);let u=null;
+    try{u=formUse(S).find(q=>key(q.slots)===k);}catch(_){}
+    return formLabel(u?u.name:xiLayout(L,s=>s).slice(0,-1).map(r=>r.length).reverse().join('-'),L);
+  }
   function rvLookDraw(v,S,page,bar){
     const at=[rvLookNow(),rvPicking(),state.rvCareer,state.rvSeason,page].join('|'),y=v.rvAt===at&&!v.hidden?scrollY:0;v.rvAt=at;
     rvLookPaint(v,S,page,bar);
@@ -602,11 +638,11 @@
     rvToneCss();
     if(page==='table'&&!window.YG.mods.race&&!state.rvRaceBad&&!matchOnNow()&&!rvPicking()){loadMod('race',()=>{if(state.mode==='report'){v.removeAttribute('data-sig');renderReview(state.data);}},()=>{state.rvRaceBad=true;v.removeAttribute('data-sig');if(state.mode==='report')renderReview(state.data);});v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
     const show=rvAw(S,page)&&!state.awBad;if(!rvLookLoad(v,page,show)||rvFnAt(S,page)&&!rvLookLoad(v,page,2)){v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
-    const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&rvTab('awTab',page)!=='rec',looks=RV_LOOKS.filter(l=>!l.gone),chapters=RV_PAGES(S),i=Math.max(0,chapters.findIndex(p=>p.key===page));
+    const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&rvTab('awTab',page)!=='rec',looks=RV_GROUPS.map(g=>RV_LOOKS.find(l=>l.id===g.of[0])).filter(l=>!l.gone),chapters=RV_PAGES(S).filter(c=>!c.place),i=Math.max(0,chapters.findIndex(p=>p.key===page));
     if(rvPicking()){
       const W=Math.max(1280,innerWidth),H=Math.max(720,innerHeight);
       v.innerHTML='<button type="button" class="rv-exit" data-rvlive="now">‹ 야고비</button><div class="rv-looks"><header><h1>결산을 어떤 모습으로 볼까요?</h1><p>'+esc([S.club,S.season].filter(Boolean).join(' '))+' 시즌이 그대로 담긴 미리보기예요. 누르면 바로 열려요.</p></header><div>'+
-        looks.map(l=>'<button type="button" data-look="'+l.id+'"'+(l.id===rvLookSaved()?' aria-current="true"':'')+' aria-label="'+l.name+' 모양으로 보기"><span class="rv-shot '+l.id+'" aria-hidden="true" inert><span style="width:'+W+'px;height:'+H+'px"></span></span><b>'+l.name+(l.id===rvLookSaved()?'<i>지금 쓰는 모양</i>':'')+'</b><small>'+l.note+'</small><em>'+(l.deep?'이 모양에만 있는 장: '+l.deep:l.grow?'많이 자란 선수를 카드로 크게 보여요':'일곱 장 모두 선수 성장과 함께 봐요')+'</em></button>').join('')+
+        looks.map(l=>{const g=rvGroup(l.id),s=rvLookSaved(),on=g.of.includes(s),to=on?s:l.id;return '<div class="rv-one"><button type="button" data-look="'+to+'"'+(on?' aria-current="true"':'')+' aria-label="'+g.name+' 모양으로 보기"><span class="rv-shot '+l.id+'" aria-hidden="true" inert><span style="width:'+W+'px;height:'+H+'px"></span></span><b>'+g.name+(on?'<i>지금 쓰는 모양</i>':'')+'</b><small>'+(g.note||l.note)+'</small></button>'+(g.of.length>1?'<div>'+g.of.map(x=>'<button type="button" data-look="'+x+'"'+(x===s?' aria-current="true"':'')+'>'+rvDot(x)+rvName(x)+'</button>').join('')+'</div>':'<p>이 모양에만 있는 장: '+l.deep+'</p>')+'</div>';}).join('')+
         '</div><p class="rv-tip">고른 모양은 기억해 둘게요. 결산 위쪽 ‘모양 바꾸기’로 언제든 다시 고를 수 있어요.</p></div>';
       const fit=()=>v.querySelectorAll('.rv-shot').forEach(b=>{b.style.height=b.clientWidth*H/W+'px';b.firstChild.style.transform='scale('+b.clientWidth/W+')';});
       const refit=()=>{if(v.querySelector('.rv-shot'))fit();else window.removeEventListener('resize',refit);};
@@ -619,6 +655,13 @@
         box.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'));reviewImages(box);
         requestAnimationFrame(()=>setTimeout(()=>draw(L),0));};
       requestAnimationFrame(()=>setTimeout(()=>draw(looks),0));
+      // pointing at a name shows that look in the frame; its file is read only then
+      let want=0;const peek=(one,id)=>{const sh=one.querySelector('.rv-shot'),l=RV_LOOKS.find(x=>x.id===id),n=++want;if(sh.dataset.now===id||!sh.dataset.now&&sh.classList.contains(id))return;
+        rvLookNeed(l,()=>{if(n!==want||!one.isConnected)return;let p=[...sh.children].find(e=>e.dataset.id===id);
+          if(!p){if(!sh.firstChild.dataset.id)sh.firstChild.dataset.id=sh.className.replace('rv-shot','').trim();p=document.createElement('span');p.dataset.id=id;p.style.cssText=sh.firstChild.style.cssText;try{p.innerHTML=l.mod?rvLookPage(S,'home',id,W):daPage(S,'home').html;}catch(e){diagNote('look '+id+' '+e);return;}p.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'));sh.appendChild(p);reviewImages(p);}
+          for(const e of sh.children)e.style.display=e===p?'':'none';sh.className='rv-shot '+id;sh.dataset.now=id;});};
+      const at=e=>{const b=e.target.closest?.('.rv-one>div [data-look]');if(b)peek(b.closest('.rv-one'),b.dataset.look);};
+      v.querySelector('.rv-looks').addEventListener('mouseover',at);v.querySelector('.rv-looks').addEventListener('focusin',at);
       return;
     }
     // The ordinary career chapter still has the app's chapter list. Drawing the
@@ -626,6 +669,12 @@
     if(page==='careerrecap'&&look.id==='now'){
       v.innerHTML=bar+rvLookPage(S,page,look.id)+bookFooter(page,S);
       reviewImages(v);return rvLookKits[page].run(v,look.id);
+    }
+    if(look.solo&&!rvOwn(page)){
+      const on=page==='home'||!chapters.some(c=>c.key==='all')?'home':'all';
+      v.innerHTML='<nav class="'+look.nav+'" aria-label="시즌 결산"><div><button type="button" class="x" data-rvlive="now">‹ 야고비</button><strong>시즌 결산</strong></div><div class="ch">'+
+        chapters.map(c=>'<button type="button" data-rvpage="'+c.key+'" class="'+(c.key===on?'on':'')+'"'+(c.key===on?' aria-current="page"':'')+'>'+esc(c.title)+'</button>').join('')+'</div>'+bar+'</nav>'+rvLookPage(S,page,look.id);
+      rvLookKits[look.id].run(v);return;
     }
     const nx=chapters[i+1],pv=chapters[i-1],turn=fn||aw?null:rvTurn(v,S,page),scene=fn||turn?.html?null:rvScene(v,S,page);
     if(scene==='wait'||turn==='wait'){v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
@@ -808,7 +857,7 @@
       own:key=>{const l=rvOwn(key);return l.needs.concat(l.mod).reduce((chain,m)=>chain.then(()=>window.YG.mods[m]||new Promise((ok,no)=>loadMod(m,ok,no))),Promise.resolve())
         .then(()=>window.YG.mods[l.mod](rvKitTools(()=>{})));},
       scene:rvSceneAt,turn:(S,key)=>rvTurnAt(S,key)&&!!(state.turn||{})[key]&&!!rvLookKits.turn&&rvLookKits.turn.can(S,key),open:key=>!!(state.scnOpen||{})[key],
-      page:(S,key,kit,deep)=>{rvLookS=S;state.rvShot=true;try{if(deep)return deep.page(S,rvLookRow().id,{html:''},0,kit);const info=daPage(S,key,!!kit);return kit?kit.page(S,key,info):info.html;}finally{state.rvShot=false;}}});done();};
+      page:(S,key,kit,deep)=>{rvLookS=S;state.rvShot=true;try{if(deep)return deep.page(S,rvLookRow().id,{html:''},0,kit);const info=kit&&rvLookRow().solo?{}:daPage(S,key,!!kit);return kit?kit.page(S,key,info):info.html;}finally{state.rvShot=false;}}});done();};
     if(window.YG.mods.recapshot)make();else loadMod('recapshot',make,failed);
   }
   const rcShotTag=String(Date.now());
@@ -1597,7 +1646,7 @@
       // Identical source and side ordering to the established season pitch, including asymmetrical shapes.
       const rows=xiLayout(bestXi(S),s=>s);
       rows.forEach((line,i)=>units.set(rows.length-i,line.map(({it},col)=>({role:it.pos,col,p:it.best}))));
-      const name=rows.slice(0,-1).map(r=>r.length).reverse().join('-');
+      const name=rvShape(S,bestXi(S));
       title='<strong>'+esc(name)+'</strong><span>결산 선발 기준 · 평점</span>';
       hint='선수를 누르면 카드가 열려요';
     }
@@ -1833,7 +1882,7 @@
         const zones=table.length===size?table.filter(t=>t.pos<=span).sort((a,b)=>a.pos-b.pos).map(t=>'<rect x="0" y="'+(y(t.pos)-step/2).toFixed(1)+'" width="'+W+'" height="'+step.toFixed(1)+'" class="z-'+E(t.zone||'none')+'"/>').join(''):'';
         const pts=R.map((r,i)=>x(i).toFixed(1)+','+y(r.pos).toFixed(1)).join(' ');
         const near=r=>r!==last&&R.length-1-R.indexOf(r)<R.length*.09;   // night-rooms-v1: a peak right before the last round had its label under the last one
-        const mark=(r,c)=>{const i=R.indexOf(r);return '<span class="dh-dot '+c+(near(r)?' near':'')+(r!==last?'':near(hi)||near(lo)||R[i-1].pos<r.pos?' under':' over')+'" style="left:'+(x(i)/10).toFixed(2)+'%;top:'+(y(r.pos)/2).toFixed(2)+'%"><b>'+r.pos+'위</b><small>'+r.round+'R</small></span>';};
+        const mark=(r,c)=>{const i=R.indexOf(r);return '<span class="dh-dot '+c+(near(r)?' near':'')+(r!==last?'':y(r.pos)<50||y(r.pos)<150&&(near(hi)||near(lo)||R[i-1].pos<r.pos)?' under':' over')+'" style="left:'+(x(i)/10).toFixed(2)+'%;top:'+(y(r.pos)/2).toFixed(2)+'%"><b>'+r.pos+'위</b><small>'+r.round+'R</small></span>';};
         const hi=R.find(r=>r.pos===best), lo=R.slice().reverse().find(r=>r.pos===worst);
         return shell((R[0].round>5?R[0].round+'R부터 ':'')+'가장\u00a0높이\u00a0'+em(best+'위')+', 가장\u00a0낮게\u00a0'+em(worst+'위')+', <br>'+(done&&last.round>=(S.chart?.length||0)?'마지막은 ':last.round+'R에는 ')+em(last.pos+'위'),info.summary,
           '<div class="dh-bump"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+zones+'<polyline points="'+pts+'"/></svg>'+(hi!==last?mark(hi,'hi'):'')+(lo!==last&&lo!==hi?mark(lo,'lo'):'')+mark(last,'now')+'<label>'+R[0].round+'R</label><label>'+last.round+'R</label></div>');
@@ -2509,6 +2558,7 @@
     if(!S||state.rvComparedId!==cur.id||state.rvComparedCareer!==state.rvCareer)state.rvCompare='';
     state.rvComparedId=cur.id;state.rvComparedCareer=state.rvCareer;
     if(page==='careerrecap')S=d;
+    if(page==='all'&&(!S||state.rvCompare||state.rvTimeline||!RV_PAGES(S).some(c=>c.key==='all')))page=state.rvPage='home';
     if(rvOwn(page)&&(!S&&page!=='decide'&&page!=='ask'||state.rvCompare||state.daDetail||state.rvTimeline))page=state.rvPage='home';
     var st=(S&&S.status)||{},done=window.YG.reviewFinal(S);
     if(S && S.seasonComplete && !done) S=Object.assign({},S,{seasonComplete:false,_rvPending:true});
@@ -3675,7 +3725,7 @@ html[data-uiskin="claude-white"] #view-review .dh-flow span{color:#48484c}
 }
 @media(max-width:1050px){
  #view-review :is(.da-top,.da-bottom,.da-tables,.da-grid,.da-pgrid){display:flex;flex-direction:column}
- .da-book .da-box{min-height:176px;max-height:420px}
+ .da-book .da-box{min-height:176px;max-height:420px} .da-book .yg-extras .da-box{max-height:none}
  .da-book .da-chart{height:230px}
  .da-kpi>div{padding-inline:7px}
 }

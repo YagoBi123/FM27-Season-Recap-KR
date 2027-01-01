@@ -49,7 +49,7 @@ withCase(live,async env=>{
  const sum=e.fixtures.reduce((n,g)=>n+g.gf,0);e.status.goalsFor=sum;e.table.find(t=>t.mine).gf=sum;
  await p.evaluate(()=>YG.saveJson(YG.careerKey(YG.data(),'matchlog'),[]));env.ctl({mode:'idle',date:e.gameDate,patch:e,bump:w+5});await p.waitForFunction(()=>YG.reviewFinal(YG.data()),null,{timeout:20000});
  for(let i=0;i<7&&await p.locator('body.ov-open,body.pm-open,.sy-sum').count();i++){await p.keyboard.press('Escape');await p.waitForTimeout(240);}
- await p.locator('#toReport').click();await p.locator('#view-review [data-look='+(process.env.YG_LOOK||'now')+']').click();
+ await p.locator('#toReport').click();await p.locator('#view-review .rv-looks [data-look='+(process.env.YG_LOOK||'now')+']').first().click();
  await p.waitForTimeout(300);await p.evaluate(()=>{const b=[...document.querySelectorAll('[data-rv=table],[data-rvpage=table]')];(b.find(x=>x.offsetParent)||b[0]).click();});
  const B=p.locator('[data-yg-extra=bigwin]');await B.waitFor({timeout:20000});await p.waitForTimeout(400);
  const t=clean(await B.innerText()),rest=(sum-13)/36,F=e.fixtures.map(g=>g.gf).sort((a,b)=>a-b);

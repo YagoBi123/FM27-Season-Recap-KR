@@ -53,7 +53,7 @@
   }
 
   const CSS = `
-.race-none{flex:none;margin:8px auto 12px;padding:0 20px;font:600 clamp(14px,.85vw,19px)/1.5 "Malgun Gothic",sans-serif;text-align:center;word-break:keep-all}
+.race-none[hidden]{display:none}.race-none{flex:none;margin:8px auto 12px;padding:0 20px;font:600 clamp(14px,.85vw,19px)/1.5 "Malgun Gothic",sans-serif;text-align:center;word-break:keep-all}
 .rt-slot{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:min(100%,1420px);margin:18px auto 24px;flex:none}
 #yrt{--us:#c98f10;--hot:#ffc94d;--bg:#200f30;display:grid;grid-template-columns:minmax(300px,35%) minmax(0,1fr);background:var(--bg);color:var(--r-ink,#f3f1f6);color-scheme:var(--r-cs,dark);border-radius:10px;overflow:hidden;font:16px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;text-align:left;word-break:keep-all}#yrt *{box-sizing:border-box;min-width:0}
 #yrt .y-say{display:flex;flex-direction:column;padding:26px 24px 22px 28px;min-height:clamp(380px,29vw,540px)}#yrt .y-say em{font-style:normal;font-size:18px;font-weight:750;color:var(--hot)}#yrt .y-say h3{margin:4px 0 10px;padding:0;border:0;background:none;font-size:clamp(28px,2.7vw,46px);line-height:1.2;font-weight:850;letter-spacing:-.02em;color:var(--r-hi,#fff);text-wrap:balance}#yrt .win h3{color:var(--hot)}#yrt .y-say p{margin:0;font-size:17px;color:var(--r-sub,#d9cfe6);text-wrap:pretty}
@@ -163,9 +163,9 @@
       setTimeout(() => { if (!slot.isConnected || !Y.mods.race.fromReview(S).reason || asked.has(id)) return again(); asked.add(id); try { Y.mods.seasondata({ state: Y.state, redraw: again, final: () => false }).read(S, false); } catch (_) { } setTimeout(again, 8000); }, 1200);
     }
     if (m.reason) {   // a note, not a card: the colour is the look's own (its menu), the app's is unreadable on light looks
-      const nav = slot.parentElement?.querySelector(':scope > nav .ch button:not([aria-current])'); slot.className = 'race-none'; slot.textContent = wait ? '리그 전체 기록을 읽고 있어요.' : '순위 변화: ' + m.reason; if (nav) slot.style.color = getComputedStyle(nav).color; return;
+      const nav = slot.parentElement?.querySelector(':scope > nav .ch button:not([aria-current])'); slot.className = 'race-none'; slot.textContent = wait ? '리그 전체 기록을 읽고 있어요.' : '순위 변화: ' + m.reason; if (nav) slot.style.color = getComputedStyle(nav).color; slot.hidden = !wait; return;
     }
-    const K = Y.mods.rankline; K.css(); slot.removeAttribute('style'); slot.className = 'rt-slot'; slot.innerHTML = '<div id="yrt" role="group" aria-label="장면으로 보는 시즌"></div>';
+    const K = Y.mods.rankline; K.css(); slot.hidden = false; slot.removeAttribute('style'); slot.className = 'rt-slot'; slot.innerHTML = '<div id="yrt" role="group" aria-label="장면으로 보는 시즌"></div>';
     // The story opens the chapter; the two to run by hand stand at its end, so the look's own page is not pushed far down.
     const more = document.createElement('section'), foot = slot.parentElement.querySelector(':scope > footer'); more.className = 'rt-slot'; more.setAttribute('aria-label', '순위와 득점 다시 돌려 보기'); if (foot) foot.before(more); else slot.parentElement.append(more);
     more.innerHTML = '<div id="yrl-in" role="group" aria-label="순위 변화 그래프"></div><div id="yrg" role="group" aria-label="우리 팀 득점왕 레이스"></div>';

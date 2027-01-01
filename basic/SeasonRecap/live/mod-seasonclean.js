@@ -139,7 +139,7 @@
       let band = '';
       if (R.length > 2) {
         const i1 = P0.indexOf(hi), i2 = P0.lastIndexOf(lo), marks = [{ i: R.length - 1, t: (done ? '마지막 ' : '지금 ') + last.pos + '위', c: 'now' }];
-        if (i1 !== R.length - 1) marks.push({ i: i1, t: R[i1].round + 'R ' + hi + '위' }); if (i2 !== R.length - 1 && i2 !== i1) marks.push({ i: i2, t: R[i2].round + 'R ' + lo + '위', c: 'lo' });
+        if (hi !== last.pos) marks.push({ i: i1, t: R[i1].round + 'R ' + hi + '위' }); if (lo !== last.pos && i2 !== i1) marks.push({ i: i2, t: R[i2].round + 'R ' + lo + '위', c: 'lo' });
         band = '<div class="kduo"><div>' + big(hi, '위', 'g xl') + '<p>이번 시즌 가장 높이 오른 순위예요. ' + (P0.filter(p => p === hi).length > 1 ? P0.filter(p => p === hi).length + '번의 라운드를 이 자리에서 마쳤어요.' : R[i1].round + '라운드에 올랐어요.') + '</p></div><dl>' + [['최고', hi + '위'], ['최저', lo + '위'], ['평균', N(P0.reduce((a, b) => a + b, 0) / P0.length, '위', 1)], ['6위 안에 있던 라운드', P0.filter(p => p <= 6).length + ' / ' + P0.length]].map(a => '<div><dt>' + a[0] + '</dt><dd>' + a[1] + '</dd></div>').join('') + '</dl></div>' +
 (H.raced && H.raced(S) ? '' : line(P0, v => 10 + (v - hi) / Math.max(1, lo - hi) * 76, { id: 'r', marks, c: 'rank' }) + '<div class="kx"><span>' + R[0].round + 'R</span><span>' + last.round + 'R</span></div>');
       }
@@ -163,7 +163,7 @@
       const att = ap.slice(0, 8).map(x => '<div class="kap"' + person(x.p) + '>' + face(x.p) + '<span>' + nm(x.p) + '</span><i><u style="width:' + x.p.goals / m * 100 + '%"></u><u style="width:' + x.p.assists / m * 100 + '%"></u></i><small>' + x.p.goals + '골 ' + x.p.assists + '도움</small><b>' + x.v + '</b></div>').join('');
       let xi = '', shape = '';
       try {
-        const rows = xiLayout(bestXi(S), s => s); shape = rows.slice(0, -1).map(r => r.length).reverse().join('-');
+        const B = bestXi(S), rows = xiLayout(B, s => s); shape = H.shapeOf(S, B);
         const n = rows.length; if (rows.flat().filter(x => x.it.best).length >= 9) xi = '<div class="kxi">' + rows.map((r, i) => r.map(x => x.it.best ? '<span' + person(x.it.best) + ' style="left:' + x.x + '%;top:' + (9 + i * 80 / Math.max(1, n - 1)) + '%">' + face(x.it.best) + '<b>' + E(lastName(x.it.best.name)) + '</b><small>' + N(+x.it.best.rating, '', 2) + '</small></span>' : '').join('')).join('') + '</div>';
       } catch (_) { }
       drop('공격 포인트', '올해의 선수', '선발 상위'); const sc = sq.filter(p => p.goals > 0), row = (t, p, v) => p ? '<div class="krow"' + person(p) + '>' + face(p) + '<div><b>' + nm(p) + '</b><small>' + t + '</small></div><div class="e"><b>' + v + '</b></div></div>' : '';
@@ -188,7 +188,7 @@
       const bud = rg.length ? rings(rg) + (m.wages ? kv('주급 총액', E(String(m.wages).replace(/\s*p\/w/i, ''))) : '') + (m.wageLeft ? kv('주급 여유', E(m.wageLeft)) : '') + (m.transferBudget ? kv('이적 예산', E(m.transferBudget)) : '') : '';
       if (bud) drop('예산 현황');
       return {
-        head: net && net !== '—' ? '순지출 ' + wrap(net + '.') + '<br>' + (A.length ? A.length + '명의 새 얼굴.' : '지갑은 닫혀 있었다.') : '이적과 재정.', sub: A[0] && A[0].amount ? '가장 큰 영입은 ' + E(cleanName(A[0].player)) + '. ' + E(fee(A[0])) + '에 데려왔어요.' : E(info.summary || ''), link: link('players', '선수 기록 보기'),
+        head: net && net !== '—' ? '순지출 ' + wrap(net + '.') + '<br>' + (A.length ? A.length + '명의 새 얼굴.' : /[1-9]/.test(net) ? '새 얼굴은 없었다.' : '지갑은 닫혀 있었다.') : '이적과 재정.', sub: A[0] && A[0].amount ? '가장 큰 영입은 ' + E(cleanName(A[0].player)) + '. ' + E(fee(A[0])) + '에 데려왔어요.' : E(info.summary || ''), link: link('players', '선수 기록 보기'),
         band, tiles: [tile(7, '들어오고 나간 돈.', '', flow + (from(12, '이적료 비교') || ''), 'nest'), tile(5, '예산 고리', '이번 시즌', bud), from(7, '영입 명세'), from(5, '방출 명세'), from(7, '주급과 평점', '몸값을 한 선수는.'), from(5, '선수별 주급', '', 'wage')]
       };
     }
@@ -574,13 +574,14 @@ body.da-open.kn-on #view-review{display:block!important;padding:0!important;heig
 .rv-looks{max-width:2080px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;margin:auto;padding:clamp(28px,4.6vh,80px) clamp(24px,4vw,72px) 40px;text-align:center;color:#1d1d1f;letter-spacing:-.014em;font-family:YgLatin,"Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
 .rv-looks header h1{font-size:clamp(34px,3.4vw,72px);font-weight:700;letter-spacing:-.05em;line-height:1.15;margin:0;color:#1d1d1f}.rv-looks header p{font-size:clamp(16px,1.15vw,24px);color:#6a6a6f;font-weight:500;margin:10px 0 clamp(24px,3.6vh,52px)}
 .rv-looks>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,2.2vw,48px);align-items:start}
-@media(min-width:1440px){#view-review .rv-looks>div{grid-template-columns:repeat(5,1fr);column-gap:clamp(16px,2vw,40px)}}
+@media(min-width:1440px){#view-review .rv-looks>div{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(24px,3.4vh,52px) clamp(16px,2vw,40px)}.rv-one{width:calc((100% - 4*clamp(16px,2vw,40px))/5 - .5px)}}
+.rv-one>p{font-size:clamp(14px,.92vw,18px);font-weight:600;color:#1d1d1f;margin:9px 0 0}.rv-one>div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:9px}
 #view-review .rv-looks button{all:unset;box-sizing:border-box;cursor:pointer;display:block;text-align:center;border-radius:28px}#view-review .rv-looks button:focus-visible{outline:4px solid #0a84ff;outline-offset:8px}
 .rv-shot{display:block;position:relative;overflow:hidden;border-radius:22px;box-shadow:0 0 0 1px #00000014,0 24px 60px #00000024;background:#fff;transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s;contain:strict;width:100%}
 #view-review .rv-looks button:hover .rv-shot{transform:translateY(-6px) scale(1.012);box-shadow:0 0 0 3px #0a84ff,0 34px 80px #00000033}
 .rv-shot>span{display:flex;flex-direction:column;position:absolute;left:0;top:0;transform-origin:0 0;text-align:left;pointer-events:none;overflow:hidden}
 .rv-shot.now,.rv-shot.now>span{background:var(--da-bg);color:var(--da-text)}.rv-shot.now>span{padding:26px}
-.rv-looks button>b{display:block;font-size:clamp(21px,1.6vw,34px);font-weight:680;letter-spacing:-.04em;margin-top:clamp(16px,2.2vh,30px)}.rv-looks button>b i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:-.01em;color:#0066cc;background:#e8f1fb;border-radius:99px;padding:.35em .85em;margin-left:.7em;vertical-align:middle}.rv-looks button>small{font-size:clamp(15px,1vw,20px);color:#6a6a6f;display:block;margin-top:4px;text-wrap:balance}.rv-looks button>em{font-style:normal;font-size:clamp(14px,.92vw,18px);font-weight:700;color:#1d1d1f;display:block;margin-top:5px}.rv-tip{color:#6a6a6f;font-size:clamp(14px,.85vw,17px);margin:clamp(20px,3.4vh,44px) 0 0}
+.rv-looks button>b{display:block;font-size:clamp(21px,1.6vw,34px);font-weight:680;letter-spacing:-.04em;margin-top:clamp(16px,2.2vh,30px)}.rv-looks button>b i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:-.01em;color:#0066cc;background:#e8f1fb;border-radius:99px;padding:.35em .85em;margin-left:.7em;vertical-align:middle}.rv-looks button>small{font-size:clamp(15px,1vw,20px);color:#6a6a6f;display:block;margin-top:4px;text-wrap:balance}.rv-looks button>em{font-style:normal;font-size:clamp(14px,.92vw,18px);font-weight:700;color:#1d1d1f;display:block;margin-top:5px}#view-review .rv-one>div button{border-radius:99px;display:flex;align-items:center;gap:7px;padding:5px 12px 5px 8px;font-size:clamp(14px,.88vw,17px);font-weight:600;color:#1d1d1f;background:#f0f0f3}.rv-one>div i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px #0000002e}#view-review .rv-one>div button:hover{background:#e2e2e8}#view-review .rv-one>div [aria-current]{background:#1d1d1f;color:#fff}.rv-tip{color:#6a6a6f;font-size:clamp(14px,.85vw,17px);margin:clamp(20px,3.4vh,44px) 0 0}
 /* ── scenes: one thought a screen. Everything moves on transform and opacity only, tied to the scroll by the browser itself */
 .kpin{background:#000;color:#f5f5f7;--sub:#a1a1a6;--ga:color-mix(in oklab,var(--club) 38%,#ff6482);--gb:#ffb340}.kpin>div{display:grid;grid-template-columns:repeat(var(--n),1fr);padding:clamp(50px,5vw,110px) var(--g);text-align:center}
 .kpin .ks b{display:inline-block;font-size:min(7vw,calc(var(--f)*.86vw/var(--n)));font-weight:700;letter-spacing:-.06em;line-height:1;white-space:nowrap}.kpin .ks b small{font-size:.36em;letter-spacing:-.03em;margin-left:.1em}.kpin .ks p{color:var(--sub);font-size:clamp(17px,1.2vw,25px);font-weight:500;margin-top:14px;padding:0 10px}

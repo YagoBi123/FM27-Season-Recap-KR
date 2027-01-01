@@ -60,7 +60,7 @@
   const CSS = `
 body.da-open.sd-any,body.sd-any :is(.ss-nav,.ss-end).ss-now{--y-bg:var(--bg,#111719);--y-ink:var(--ink,#eaf1f2);--y-sub:var(--muted,#abb6bd);--y-card:var(--panel,#1a2325);--y-ln:var(--line,#394346);--y-tint:var(--soft,#253034);--y-ac:var(--acc,#89d5ce);--y-link:var(--ink,#eaf1f2);--y-on:var(--bg,#111719);--y-rad:9px}
 #view-review .sd-report{--sd-bg:var(--y-card,#121a20);--sd-txt:var(--y-ink,#f0f5fa);--sd-sub:var(--y-sub,#b5c1ca);--sd-pt:var(--y-link,#7fe1d0);--sd-rule:var(--y-ln,#394550);--sd-grey:var(--y-sub,#abb3bc);
-  color:var(--sd-txt);background:var(--sd-bg);box-sizing:border-box;max-width:1780px;margin:14px auto 24px;padding:clamp(22px,2.4vw,48px);border-radius:20px;
+  color:var(--sd-txt);background:var(--sd-bg);box-sizing:border-box;width:calc(100% - 48px);max-width:1780px;margin:14px auto 24px;padding:clamp(22px,2.4vw,48px);border-radius:20px;
   font:500 clamp(16px,1.04vw,20px)/1.55 YgLatin,"Pretendard Variable","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
 html[data-theme="light"] #view-review .sd-report,#view-review .sd-report.sd-light{--sd-bg:var(--y-card,#f6f8f9);--sd-txt:var(--y-ink,#152a30);--sd-sub:var(--y-sub,#465e66);--sd-pt:var(--y-link,#006f63);--sd-rule:var(--y-ln,#ccd9de);--sd-grey:var(--y-sub,#57636e)}
 #view-review .sd-report *{box-sizing:border-box;min-width:0}

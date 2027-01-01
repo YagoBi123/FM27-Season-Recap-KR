@@ -29,10 +29,10 @@
     const apart = (L, g) => { const X = L.slice(); for (let n = 0; n < 40; n++) for (let i = 1; i < X.length; i++) { const d = g - X[i] + X[i - 1]; if (d > .05) { X[i - 1] -= d / 2; X[i] += d / 2; } } const lo = Math.max(0, 4 - X[0]), hi = Math.max(0, X[X.length - 1] - 96); return X.map(x => x + lo - hi); };
     // the lines of the eleven get equal air on the screen whatever the shape (three to six lines), then each man his place across from xiLayout
     function eleven(c) {
-      let R = []; try { R = H.xiLayout(H.bestXi(c.S), s => s); } catch (_) { } R = R.slice().reverse();   // our keeper first
+      let R = [], B = []; try { R = H.xiLayout(B = H.bestXi(c.S), s => s); } catch (_) { } R = R.slice().reverse();   // our keeper first
       const men = R.flat().filter(x => x.it.best); if (men.length < 9) return null;
       const star = men.some(x => x.it.best === c.rated[0]) ? c.rated[0] : men.reduce((a, x) => (+x.it.best.rating || 0) > (+a.rating || 0) ? x.it.best : a, men[0].it.best);
-      return { html: stage(R.map(row => Object.assign(row.map(q => { const p = q.it.best; return { x: q.x, deep: q.deep, o: p && { p, n: sn(p), v: N(+p.rating, '', 2), on: p === star, at: who(p) } }; }), { merged: row.merged }))), men: men.map(x => x.it.best), shape: R.slice(1).map(q => q.length).join('-') };
+      return { html: stage(R.map(row => Object.assign(row.map(q => { const p = q.it.best; return { x: q.x, deep: q.deep, o: p && { p, n: sn(p), v: N(+p.rating, '', 2), on: p === star, at: who(p) } }; }), { merged: row.merged }))), men: men.map(x => x.it.best), shape: H.shapeOf(c.S, B) };
     }
     // rows of men from our keeper to the striker, x = 0 (left) to 100: every row as tall as the pitch lets it, the far ones smaller (자리마다 in mod-seasondeep.js stands on it too)
     function stage(R) {
