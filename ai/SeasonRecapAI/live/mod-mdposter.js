@@ -79,14 +79,8 @@
   function xiPanel(d) {   // nothing on the line today → the eleven FM has picked now, by line
     d = Y.xiNow(d); var L = (d.lineup || []).filter(function (p) { return p && p.name; }); if (L.length < 7) return null;
     var hurt = {}; (d.injuries || []).forEach(function (x) { if (x && x.player) hurt[x.player] = 1; }); (d.squad || []).forEach(function (p) { if (p && p.injured) hurt[p.name] = 1; });
-    // md-euro-v1 (jacob '포지션이상하고'): the rows follow the formation's own numbers (4-2-3-1 → 1·4·2·3·1), so a CDM and a CM of a
-    //   double pivot stand in one row. Only when the numbers don't add up to the ten outfield men do FM's line numbers decide.
-    var isGk = function (p) { return /^GK/i.test(p.pos || '') || p.line === 0; }, out = L.filter(function (p) { return !isGk(p); }).sort(function (a, b) { return ((a.line != null ? a.line : 9) - (b.line != null ? b.line : 9)) || ((a.index || 0) - (b.index || 0)); });
-    var fl = String((Y.formLabel ? Y.formLabel(d.formation, d.lineup) : d.formation) || ''), nums = (fl.match(/\d+/g) || []).map(Number), sum = nums.reduce(function (a, b) { return a + b; }, 0);
-    var side = function (p) { var q = String(p.pos || '').toUpperCase(); return /L/.test(q) ? 0 : /R/.test(q) ? 2 : 1; }, rows = [L.filter(isGk)];
-    if (nums.length >= 2 && sum === out.length) { var at = 0; nums.forEach(function (n) { rows.push(out.slice(at, at + n)); at += n; }); }
-    else { var by = {}; out.forEach(function (p) { var k = p.line != null ? p.line : 9; (by[k] = by[k] || []).push(p); }); Object.keys(by).sort(function (a, b) { return a - b; }).forEach(function (k) { rows.push(by[k]); }); }
-    rows = rows.filter(function (r) { return r.length; }).map(function (r) { return r.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return (side(a.p) - side(b.p)) || (a.i - b.i); }).map(function (x) { return x.p; }); });
+    // form-one-v1: the lines and the order in them are those of every other pitch (YG.xiLayout), keeper first
+    var rows = Y.xiLayout(L, function (p) { return p; }).reverse().map(function (r) { return r.map(function (q) { return q.it; }); });
     var sq = function (p) { return (d.squad || []).filter(function (q) { return p.id != null ? q.id === p.id : q.name === p.name; })[0]; };
     var cols = rows.map(function (row) { return '<div>' + row.map(function (p) { var q = sq(p), rt = q && q.apps > 0 && +q.rating > 0 ? num(q.rating, 2) : ''; return '<span' + (hurt[p.name] ? ' class="bad"' : '') + '>' + faceOf(p, 's') + '<b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos || '') + (hurt[p.name] ? ' · 부상' : rt ? ' · ' + rt : '') + '</small></span>'; }).join('') + '</div>'; }).join('');
     var nb = L.filter(function (p) { return hurt[p.name]; }).length;

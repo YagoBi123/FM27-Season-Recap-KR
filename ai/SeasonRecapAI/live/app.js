@@ -909,7 +909,7 @@
       state.gs=state.gslC=null;
       state.vizHt=d.vizHt||null;
     }
-    logoKeep(d); etLive(d); state.data = d; state.version = d.version; state.ovSeen = Date.now();
+    logoKeep(d); etLive(d); xiFix(d); state.data = d; state.version = d.version; state.ovSeen = Date.now();
     // These views can run without a visible strip or a running desktop. GOAL uses
     // gsTrack with its held snapshot in gwConcede. Note and fjwin track before drawing.
     if (!isCK && gameLive(d)) {
@@ -1040,7 +1040,7 @@
       if (!bmPending) bmPending = setTimeout(bigMatchTick, 6000, 0);
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
-      logoKeep(d); etLive(d); state.data = d; state.version = d.version;
+      logoKeep(d); etLive(d); xiFix(d); state.data = d; state.version = d.version;
       // Scout notes and picks belong to the resolved slot. An aliased Save As
       // keeps the view. A separate slot can share the same fan wallet.
       if(prev?.career && d.career && prev.career!==d.career) scLeaveSlot();
@@ -1266,46 +1266,65 @@
     var game = idx.length && idx.every(function (v) { return typeof v === 'number' && v >= -2 && v <= 2; }) && idx.some(function (v) { return v !== 0; });
     return slots.map(function (s, i) { return game ? idx[i] : posSide(s && (s.raw || s.pos)); });
   }
-  // items: anything; slotOf(item) gives {pos, line, index|side}. Returns rows front to back: [{x, deep, it, s}].
+  // ── form-one-v1 (jacob 2027-01-01 "포메이션 시스템을 하나로" · "에펨처럼 포메 기준 같게"): THE standard ──────────────────────────
+  // One place names a shape and one place puts the men on a pitch; every screen asks these two, and src/SeasonReview.Core/Formations.cs
+  // is the same rule for the screens inside FM (dev/checks/form_one.json = the table both are tested with).
+  // Name, as FM writes it: defence first, one number per line FM has (DM, M and AM are lines of their own), a wing-back belongs to the
+  // defence, and wide men of the AM line with no No. 10 between them stand in the front line: 4-2-4, 5-1-2-2, 5-2-3. FM's own exceptions, from
+  // its list of tactics: '4-3-3 DM 넓게' (a holder behind two midfielders, two wingers), '4-4-1-1 2DM' and '3-4-3 DM 넓게' (two holders and two
+  // wide midfielders are one four). One holder + one midfielder read as the pair of a 4-2-3-1.
+  var FM_BAND = { SW: 'D', CB: 'D', LB: 'D', RB: 'D', LWB: 'D', RWB: 'D', CDM: 'DM', CM: 'M', LM: 'MW', RM: 'MW', CAM: 'A', LW: 'AW', RW: 'AW', ST: 'F', CF: 'F' };
+  var FM_SAID = {};   // what FM itself called a set of places today: that wins over the count on every screen
+  function fmCount(slots) {
+    var c = { D: 0, DM: 0, M: 0, MW: 0, A: 0, AW: 0, F: 0 }, n = 0, ok = true;
+    (slots || []).forEach(function (s) {
+      var p = String(posName(s && typeof s === 'object' ? s.pos : s) || '').toUpperCase(), ln = s && typeof s === 'object' ? s.line : null;
+      if (p === 'GK' || (!p && ln === 0)) return;
+      var b = FM_BAND[p] || ['', 'D', 'DM', 'M', 'A', 'F'][ln]; if (!b) { ok = false; return; } c[b]++; n++;
+    });
+    return ok && n === 10 && c.D >= 2 && c.D <= 6 ? c : null;
+  }
+  function fmKey(c) { return [c.D, c.DM, c.M, c.MW, c.A, c.AW, c.F].join(); }
+  function fmShape(slots) {   // '' when the ten are not known
+    var c = fmCount(slots); if (!c) return ''; var said = FM_SAID[fmKey(c)]; if (said) return said;
+    var dm = c.DM, m = c.M + c.MW, a = c.A + c.AW, f = c.F;
+    if (c.DM === 1 && c.M === 1 && !c.MW && a) { dm = 2; m = 0; } else if (c.DM === 2 && !c.M && c.MW === 2 && a) { dm = 0; m = 4; } else if (c.D === 4 && c.DM === 1 && m === 2 && !c.MW && !c.A && a + c.F === 3) { dm = 0; m = 3; }
+    if (!c.A) { f += a; a = 0; }
+    return [c.D, dm, m, a, f].filter(Boolean).join('-');
+  }
+  function fmDigits(name) { var m = /\d(?:\s*-\s*\d){1,4}/.exec(String(name || '')), s = m ? m[0].replace(/\s/g, '') : ''; if (s === '4-1-2-3') s = '4-3-3'; return s && s.split('-').reduce(function (t, x) { return t + +x; }, 0) === 10 ? s : ''; }
+  function fmLearn(name, slots) { var s = fmDigits(name), c = s && fmCount(slots); if (c) FM_SAID[fmKey(c)] = s; return s; }
+  // items: anything; slotOf(item) gives {pos, line, index|side}. Returns rows front to back: [{x, deep, it, s, side}]. The five columns are
+  // FM's: outside men at 10 · 90, a pair at 36 · 64 (29 · 71 round a man in the middle); an empty column stays empty, nobody is spread to fill it.
+  // FM draws a wing-back between the defence and the holders: he shares the holders' row a step behind them ('deep').
   function xiLayout(items, slotOf) {
-    var slots = items.map(slotOf), sides = sidesOf(slots), lines = {};
-    var gameSides = slots.length && slots.every(function (s) { var v = s && (s.side != null ? s.side : s.index); return typeof v === 'number' && v >= -2 && v <= 2; }) && slots.some(function (s) { return (s.side != null ? s.side : s.index) !== 0; });
+    var slots = items.map(slotOf), sides = sidesOf(slots), lines = {}, dir = 0, r;
+    var wb = function (p) { return /^[LR]WB$/.test(posName(p.s && p.s.pos) || ''); };
     items.forEach(function (it, i) { var ln = slotLine(slots[i]); (lines[ln] = lines[ln] || []).push({ it: it, s: slots[i], side: sides[i], order: i }); });
-    var rows = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }).map(function (ln) { var r = lines[ln]; r.line = ln; return r; });
-    // A lone holding player behind a lone central midfielder reads as a double pivot (4-2-3-1), not two thin lines.
-    var mid = /^(CDM|DM|CM)$/;
-    for (var r = 0; r + 1 < rows.length; r++) {
-      var a = rows[r], b = rows[r + 1];
-      var trio = r && rows[r - 1].line === 4 && rows[r - 1].length > 2;   // xi-lines-v1: under three attacking midfielders the two are the '2' of 4-2-3-1, also when FM gave the sides
-      if ((!gameSides || trio) && a.length === 1 && b.length === 1 && b.line !== 0 && mid.test(posName(a[0].s.pos) || '') && mid.test(posName(b[0].s.pos) || '')) {
-        // v5.21: with the game's sides (DMCL + MCR …) each keeps its own side; without them, holder left, partner right.
-        var sa = a[0].side || 0, sb = b[0].side || 0;
-        b[0].deep = !gameSides; if (sa !== sb) { b[0].x = 50 + sb * 14; a[0].x = 50 + sa * 14; if (Math.abs(a[0].x - b[0].x) < 20) { b[0].x = sb < sa ? 38 : 62; a[0].x = sb < sa ? 62 : 38; } } else { b[0].x = 36; a[0].x = 64; }
-        var m = [b[0], a[0]]; m.merged = true; rows.splice(r, 2, m);
+    var rows = Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }).map(function (ln) { var q = lines[ln]; q.line = ln; return q; });
+    rows.forEach(function (row) { row.forEach(function (p) { row.forEach(function (q) { if (p.side < 0 && q.side > 0) dir += p.order > q.order ? 1 : -1; }); }); });
+    // Central men FM gave no side: FM lists a line from right to left, unless this list plainly runs the other way.
+    rows.forEach(function (row) {
+      var g = row.filter(function (p) { return p.side === 0; }), n = g.length; if (n < 2) return;
+      g.sort(function (p, q) { return dir < 0 ? p.order - q.order : q.order - p.order; });
+      g.forEach(function (p, i) { p.side = n === 2 ? (i ? 1 : -1) : n === 3 ? i - 1 : (i - (n - 1) / 2) * .85; });
+    });
+    for (r = 0; r + 1 < rows.length; r++) {
+      var a = rows[r], b = rows[r + 1], hold = b.line === 2 ? b.filter(function (p) { return !wb(p); }) : [];
+      if (a.line === 3 && a.length === 1 && Math.abs(a[0].side) < 2 && hold.length === 1 && rows.some(function (q) { return q.line === 4; })) {
+        var h = hold[0], m = a[0]; if (h.side === m.side) { h.side = -1; m.side = 1; } else { var hl = h.side < m.side; h.side = hl ? -1 : 1; m.side = -h.side; }
+        h.deep = true; b.push(m); b.merged = true; rows.splice(r, 1);
       }
+      if (hold.length && hold.length < b.length) b.forEach(function (p) { if (wb(p)) { p.deep = true; b.merged = true; } });
     }
     rows.forEach(function (row) {
-      if (row.merged) return;
-      row.forEach(function (p) { p.x = 50 + p.side * 19; });
-      // Same side twice (two "CB" with no game side): spread them evenly around that spot, in lineup order.
-      var groups = {};
-      row.forEach(function (p) { (groups[p.x] = groups[p.x] || []).push(p); });
-      Object.keys(groups).forEach(function (k) {
-        var g = groups[k]; if (g.length < 2) return;
-        g.sort(function (p, q) { return p.order - q.order; });
-        g.forEach(function (p, i) { p.x = +k + (i - (g.length - 1) / 2) * 19; });
-      });
+      var mid = row.some(function (p) { return p.side === 0; }), near = !mid ? 14 : row.length > 4 ? 20 : 21;
+      row.forEach(function (p) { var s = Math.abs(p.side); p.x = 50 + (p.side < 0 ? -1 : 1) * (s === 2 ? 40 : s === 1 ? near : s * 20); });
       row.sort(function (p, q) { return p.x - q.x || p.order - q.order; });
       for (var i = 1; i < row.length; i++) if (row[i].x - row[i - 1].x < 17) row[i].x = row[i - 1].x + 17;
       var lo = row[0].x, hi = row[row.length - 1].x;
       if (hi - lo > 82) row.forEach(function (p) { p.x = 9 + (p.x - lo) * 82 / (hi - lo); });
       else if (hi > 91) row.forEach(function (p) { p.x -= hi - 91; });
-      else if (lo < 9) row.forEach(function (p) { p.x += 9 - lo; });
-      // A row that only sits off to one side by accident of spreading (two centre-backs) is re-centred.
-      if (row.every(function (p) { return p.side === row[0].side; }) && row[0].side === 0) {
-        var mean = row.reduce(function (t, p) { return t + p.x; }, 0) / row.length;
-        row.forEach(function (p) { p.x += 50 - mean; });
-      }
     });
     return rows;
   }
@@ -1335,18 +1354,31 @@
   function xiFromFm(d, j) {
     var day = String(d.gameDate || '').slice(0, 10), age = (Date.parse(day) - Date.parse(j && j.at)) / 864e5;
     if (!j || !j.ok || !(age >= 0 && age <= 7) || !Array.isArray(j.men) || j.men.length !== 11) return null;   // a week-old tactic is not "now"
-    var out = null; ['ipPos', 'oopPos'].some(function (k) {
+    var out = null, used = ''; ['ipPos', 'oopPos'].some(function (k) {
       var seen = {}, L = j.men.map(function (m) {
         var p = xiPlace(m && m[k]), nm = m && m.name && cleanName(m.name); if (!p || !nm || seen[p.raw] || seen['n' + nm]) return null; seen[p.raw] = seen['n' + nm] = 1;
         var q = (d.squad || []).filter(function (x) { return x && x.name && cleanName(x.name) === nm; });
         return { name: nm, id: q.length === 1 ? q[0].id : m.id, pos: posName(p.raw), raw: p.raw, line: p.line, index: p.index };
       });
-      if (L.every(Boolean) && L.filter(function (x) { return x.line === 0; }).length === 1) out = L; return !!out;
+      if (L.every(Boolean) && L.filter(function (x) { return x.line === 0; }).length === 1) { out = L; used = k; } return !!out;
     });
     if (!out) return null;
-    var c = [1, 2, 3, 4, 5].map(function (l) { return out.filter(function (x) { return x.line === l; }).length; }).filter(Boolean).join('-');
+    var c = fmLearn(used === 'ipPos' ? j.ip : j.oop, out) || fmShape(out); if (used === 'ipPos') fmLearn(j.oop, j.men.map(function (m) { var p = xiPlace(m && m.oopPos); return p ? p.raw : ''; }));
     out.sort(function (a, b) { return a.line - b.line || a.index - b.index; });
     return { lineup: out, formation: c };
+  }
+  // form-one-v1 (PC 9-13): a match line-up is written down at the places without the ball (Doku ML, a back four), every other screen shows FM's in-possession places.
+  // The same tactic read from FM turns one into the other: only when all eleven places are exactly its places without the ball.
+  function xiInPoss(L, j) {
+    if (!j || !Array.isArray(j.men) || j.men.length !== 11 || !L || L.length !== 11) return L;
+    var by = {}, ok = j.men.every(function (m) { var o = xiPlace(m && m.oopPos), i = xiPlace(m && m.ipPos); if (!o || !i || by[o.raw]) return false; by[o.raw] = i; return true; }), seen = {};
+    var raws = ok && L.map(function (x) { var p = x && xiPlace(x.raw || x.pos), k = p && p.raw; if (k && !by[k] && p.line && /^(D|DM|M|AM|ST)C?$/.test(k)) k = k.replace(/C?$/, { '-1': 'CL', 0: 'C', 1: 'CR' }[x.index] || 'C'); return k && by[k] && !seen[k] ? (seen[k] = 1, by[k]) : null; });
+    return raws && raws.every(Boolean) ? L.map(function (x, i) { var p = raws[i]; return Object.assign({}, x, { pos: posName(p.raw), raw: p.raw, line: p.line, index: p.index }); }).sort(function (a, b) { return a.line - b.line || a.index - b.index; }) : L;
+  }
+  function xiFix(d) {   // once per answer of the plugin, and again when the tactic arrives: every screen reads the one line-up
+    if (!d || !d.lineup || XN.key !== xiKey(d)) return false;
+    var L = xiInPoss(d.lineup, XN.j); if (L === d.lineup || JSON.stringify(L) === JSON.stringify(d.lineup)) return false;
+    d.lineup = L; d.formation = fmShape(L) || d.formation; return true;
   }
   function xiKey(d) { return [d.career, d.club].join('|'); }
   function xiAsk() {
@@ -1356,9 +1388,9 @@
       return fetch('/api/tactics/mine', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!state.data || xiKey(state.data) + '|' + state.data.gameDate !== k || !j || !j.ok || XN.gave && !(Date.parse(j.readAt) > XN.gave)) return;
         var sig = JSON.stringify([j.at, j.men]); if (XN.key === xiKey(state.data) && XN.sig === sig) return;
-        XN.key = xiKey(state.data); XN.sig = sig; XN.j = j; XN.d = null;
+        XN.key = xiKey(state.data); XN.sig = sig; XN.j = j; XN.d = null; var fixed = xiFix(state.data);
         if (isSide) { if (PANES.sidewin) PANES.sidewin.draw(state.data); return; }
-        if ((state.view === 'game' || state.view === 'now') && xiFromFm(state.data, j)) try { $('view-' + state.view)._yagobiHtml = ''; render(false); } catch (e) { }   // same page text: the module draws the pitch, so ask for a fresh page
+        if ((state.view === 'game' || state.view === 'now') && (fixed || xiFromFm(state.data, j))) try { $('view-' + state.view)._yagobiHtml = ''; render(false); } catch (e) { }   // same page text: the module draws the pitch, so ask for a fresh page
       }).catch(function () { });
     };
     try { get(); fetch('/api/tactics/mine', { method: 'POST' }).catch(function () { }); [8000, 40000].forEach(function (ms) { setTimeout(get, ms); }); } catch (e) { }
@@ -1375,30 +1407,10 @@
     }
     XN.d = d; XN.r = r; XN.v = d.version; XN.l = d.lineup; return r;
   }
-  // v5.22 (jacob "포지션나오는건 다 확인해서 고쳐야"): one way to name a shape on every screen. The mod counts FM's lines
-  // (DMC + MC + AML/AMC/AMR + ST = "4-1-1-3-1") when the game gives no name with words; people call that a 4-2-3-1.
-  // So a bare count becomes the name FM players use: holders join the midfield (4-2-3-1, 4-3-3) unless one holder sits
-  // in front of a four or behind a diamond (4-1-4-1, 4-1-2-1-2); wing-backs count in midfield (3-5-2); wingers with no
-  // No. 10 make a front three with the striker (4-3-3). A name with words from the game ("4-2-3-1 DM Wide") stays.
-  function formCommon(slots, keepBack5) {
-    var c = { D: 0, WB: 0, DM: 0, M: 0, AMc: 0, AMw: 0, ST: 0 }, n = 0, cb = 0;
-    (slots || []).forEach(function (s) {
-      if (!s) return; var p = String(posName(s.pos) || '').toUpperCase(), ln = slotLine(s); if (ln === 0 || p === 'GK') return; n++;
-      if (p === 'LWB' || p === 'RWB') c.WB++; else if (ln <= 1) { c.D++; if (p === 'CB' || p === 'SW') cb++; } else if (ln === 2) c.DM++; else if (ln === 3) c.M++; else if (ln === 4) { if (p === 'LW' || p === 'RW') c.AMw++; else c.AMc++; } else c.ST++;
-    });
-    if (n !== 10 || !c.D) return '';
-    if (cb < 3 && c.WB && c.D + c.WB === 4) { c.D = 4; c.WB = 0; }   // form-wb-v1 (PC 12-27: 4-2-3-1 with a wing-back on the left only was named 3-3-3-1): beside two centre-backs a wing-back is one of the back four
-    if (keepBack5 && c.WB === 2 && +keepBack5 === c.D + c.WB) return '';   // form-v6: the game said "5-4-1"/"5-3-2" for a back three + two wing-backs; keep its name (was shown as 3-6-1)
-    var mid = c.WB + c.M, parts = [c.D];
-    if (c.DM === 1 && c.WB === 0 && (mid >= 3 || mid === 2 && c.AMc === 1 && c.AMw === 0)) parts.push(1, mid); else parts.push(c.DM + mid);
-    if (c.AMc === 0 && c.AMw > 0) parts.push(c.AMw + c.ST); else parts.push(c.AMc + c.AMw, c.ST);
-    return parts.filter(function (x) { return x > 0; }).join('-');
-  }
+  // The name on every screen: FM's own words stay ("4-2-3-1 DM 넓게"), FM's '임의' and a bare count become the name fmShape gives the places.
   function formLabel(name, slots) {
-    var nm = String(name || '').trim();
-    if (nm && !/^[\d\s-]+$/.test(nm)) return nm;
-    var c = '', p5 = nm.split('-'); try { c = slots && slots.length >= 10 ? formCommon(slots, p5.length >= 3 && p5.reduce(function (t, x) { return t + (+x || 0); }, 0) === 10 ? p5[0] : '') : ''; } catch (e) { c = ''; }
-    return c || nm;
+    var nm = String(name || '').trim(); if (/\d/.test(nm) && !/^[\d\s-]+$/.test(nm)) return nm;
+    return fmShape(slots) || fmDigits(nm) || (/^(임의|custom)/i.test(nm) ? '' : nm);
   }
   function xiStyle(p) { return ' style="left:' + p.x.toFixed(1) + '%"'; }
   function tidy(d) {
@@ -17106,7 +17118,7 @@
     var inXi = function (p) { return LU[cleanName(p.name)] ? 1 : 0; };
     var rows = DK_POS.filter(function (k) { return need[k] || (by[k] || []).length; }).map(function (k) {
       var list = (by[k] || []).slice().sort(function (a, b) { return inXi(b) - inXi(a) || (b.minutes || 0) - (a.minutes || 0) || (b.card || 0) - (a.card || 0); }), n = need[k] || 1;
-      var row = dkRow(k, n, list.slice(0, n), list.slice(n), injD, { gd: d.gameDate }); row.opt = !need[k]; return row;   // opt: a spot the shape does not use
+      var row = dkRow(k, n, list.slice(0, n), list.slice(n), injD, { gd: d.gameDate }); row.opt = !need[k]; if (list.some(function (p) { return /^[LR]WB$/.test(posName(LU[cleanName(p.name)]) || ''); })) row.wb = k === 'LB' ? 'LWB' : 'RWB'; return row;   // opt: a spot the shape does not use
     });
     var health = rows.length ? Math.round(rows.reduce(function (t, r) { return t + r.score * r.need; }, 0) / rows.reduce(function (t, r) { return t + r.need; }, 0)) : 0;
     return { rows: rows, health: health, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0] };
@@ -22036,7 +22048,7 @@
     function copyReport(m){
       const {date,home,away,hs,as,comp,stage,homeLogo,awayLogo,att,potm,potmRating,scorers}=m;
       return {date,home,away,hs,as,comp,stage,homeLogo,awayLogo,att,potm,potmRating,scorers,
-        mineHome:m.mineHome==null?home===d.club:!!m.mineHome,form:d.formation||undefined,
+        mineHome:m.mineHome==null?home===d.club:!!m.mineHome,form:formNow(d)||undefined,
         hStats:m.hStats||null,aStats:m.aStats||null,hMen:(m.hMen||[]).slice(0,20),aMen:(m.aMen||[]).slice(0,20)};
     }
     try { var lm0 = d.liveMatch?.match; if (lm0 && lm0.live && d.club && lm0.home && lm0.away && lm0.home !== d.club && lm0.away !== d.club && Date.now() - (state.staleAsk || 0) > 30000) { state.staleAsk = Date.now(); api('/api/refresh', { method: 'POST' }).catch(function () { }); } } catch (e) { }
@@ -23795,7 +23807,7 @@
     var r = [0, 0, 0, 0, 0], n = 0, bad = false;
     (men || []).forEach(function (p) { var ps = mcBitPos(p); if (ps === 'GK') return; var k = OPP_ROW[ps]; if (k == null) { bad = true; return; } r[k]++; n++; });
     if (bad || n !== 10 || r[0] < 2 || r[0] > 6) return null;
-    return { s: r.filter(function (v) { return v > 0; }).join('-'), def: r[0], atk: r[3] + r[4] };
+    return { s: fmShape(men.map(mcBitPos)), def: r[0], atk: r[3] + r[4] };
   }
   // live-shape-v1 (night test 12-09 미들즈브러: fan chat 7' '4-2-3-1에서 중앙이 비어 보임' while the match kicked off in a newly loaded 3-4-3):
   //   our shape from the men on the pitch now, named the way FM names tactics (wing-backs count as midfield behind a back three, wide
@@ -23806,18 +23818,7 @@
   // rec-shape-v1 (night test 12-09 미들즈브러: a win in the lab's 3-4-3 counted as '안 써 봄', since a record's form is FM's season-most-used
   //   d.formation): the shape of OUR men, same naming as liveShape; null when unknown.
   //   (c) when the match is today's (live, or the record being written at full time), the positions of FM's own line-up (d.lineup).
-  function shapeOfPos(P) {
-    var c = {}, n = 0, bad = false;
-    P.forEach(function (ps) { if (ps === 'GK') return; if (!ps) { bad = true; return; } c[ps] = (c[ps] || 0) + 1; n++; });
-    if (bad || n !== 10) return null; var g = function (k) { return c[k] || 0; };
-    var cb = g('CB') + g('SW'), wb = g('LWB') + g('RWB'), D = cb + g('LB') + g('RB'), DM = g('CDM'), M = g('CM') + g('LM') + g('RM'), AM = g('CAM'), W = g('LW') + g('RW'), F = g('ST');
-    if (cb >= 3) { M += wb + DM; DM = 0; } else D += wb;   // rec-shape-v3 (PC 12-09 셰필드 HT: 3 CB · 2 WB · 2 DMC read as 3-2-2-3): behind a back three the holders and wing-backs are the midfield line
-    if (!AM) F += W; else AM += W;
-    if (DM === 1 && M === 2 && !g('LM') && !g('RM')) { M += 1; DM = 0; }
-    if (DM === 1 && M === 1 && !g('LM') && !g('RM') && AM) { DM = 2; M = 0; }   // one holder + one CM under three AMs = FM's 4-2-3-1 double pivot
-    if (D < 3 || D > 5) return null;
-    return [D, DM, M, AM, F].filter(function (v) { return v > 0; }).join('-');
-  }
+  function shapeOfPos(P) { return P.every(Boolean) && fmShape(P) || null; }   // form-one-v1
   function menShape(d, m, today) {
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, M0 = ((mh ? m.hMen : m.aMen) || []).filter(Boolean);
     var onP = m.live ? mcOnPitch(M0) : M0.filter(function (p) { return !p.gone && !(p.off != null && !isNaN(p.off)); });   // a record is read, never marked
@@ -27858,7 +27859,7 @@
     try { var LV = m.live ? st.map(function (q) { var c = q, n = 0; while (by[cleanName(c.name)] && n++ < 4) c = by[cleanName(c.name)]; return mcBitSlot(c) || mcBitSlot(q); }) : []; if (LV.length === 11 && LV.every(Boolean) && mcPairsKnown(LV)) useLu = false; } catch (e) { }   // fm-lane-v1: today's own places beat the season line-up
     // shape-rec-v1 (PC 12-22 36bfab88: 신문 옆 칸 said 4-2-3-1, the match was 4-1-2-2-1): a finished record draws and names
     //   the shape its own men played, line by line as the pitch draws it (FM's season formation and today's line-up are only the fallback).
-    var recShape = null; try { if (!m.live) recShape = shapeOfPos(st.map(mcBitPos)) || (function (P) { var c = {}, n = 0; for (var i = 0; i < P.length; i++) { var p = P[i]; if (!p) return null; if (p !== 'GK') { c[p] = (c[p] || 0) + 1; n++; } } if (n !== 10) return null; var g = function (k) { return c[k] || 0; }, L = [g('CB') + g('SW') + g('LB') + g('RB') + g('LWB') + g('RWB'), g('CDM'), g('CM') + g('LM') + g('RM'), g('CAM') + g('LW') + g('RW'), g('ST')]; return L[0] >= 3 && L[0] <= 5 ? L.filter(function (v) { return v > 0; }).join('-') : null; })(st.map(mcBitPos)); } catch (e) { } if (recShape) useLu = false;
+    var recShape = null; try { if (!m.live) recShape = shapeOfPos(st.map(mcBitPos)); } catch (e) { } if (recShape) useLu = false;
     var shapeName = !useLu && tShape ? tShape : recShape || d.formation || '';
     var X = st.map(function (s0, i) {
       var cur = s0, n = 0; while (by[cleanName(cur.name)] && n++ < 4) cur = by[cleanName(cur.name)];
@@ -27875,19 +27876,16 @@
     var fmX = false; try { var LB = useLu ? X.map(function (x) { return { pos: x.pos, side: x.side }; }) : X.map(function (x, i) { return x.fmB; });
       if (LB.every(function (b) { return b && typeof b.side === 'number' && b.side >= -2 && b.side <= 2; }) && LB.some(function (b) { return b.side !== 0; }) && mcPairsKnown(LB)) { fmX = true; X.forEach(function (x, i) { x.fmLane = LB[i].side; }); } } catch (e) { fmX = false; }
     // FM's match positions are the places with the ball (its own card says '포메이션(공 소유 시)'), so the lines drawn are counted and named that way
-    var ipName = ''; if (fmX) { var bn = {}; X.forEach(function (x) { var b = mxBandOf(x); if (b > 0) { b = b === .5 ? 1 : b === 2 ? 3 : b; bn[b] = (bn[b] || 0) + 1; } }); ipName = '공 소유 시 ' + Object.keys(bn).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return bn[k]; }).join('-'); }
+    var ipName = fmX && fmShape(X) ? '공 소유 시 ' + fmShape(X) : '';
     var h = ''; try { h = mxHtml({ fm: X, ys: X, formation: shapeName, games: 1 }, 'fm', true); } catch (e) { h = ''; } if (!h) return '';
     h = h.replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
     var hm = h.match(/class="mx-pitch(?: cmp)?" style="height:(\d+)px"/), H0 = hm ? +hm[1] : 0;
     var fit = deskPitch && window.YG && YG.mods && YG.mods.desk8 && YG.mods.desk8.fitPitch;
-    if (H0 && fit) h = fit(h, hm[0], fmX);
+    if (H0 && fit) h = fit(h, hm[0], true);
     else if (H0) {
-      var cnt = {}, yA = 1e9, yZ = 0; h.replace(/top:(\d+)px/g, function (a, y) { cnt[y] = (cnt[y] || 0) + 1; yA = Math.min(yA, +y); yZ = Math.max(yZ, +y); return a; });
-      h = h.replace(hm[0], 'class="mx-pitch shp-p"').replace(/left:([\d.]+)%;top:(\d+)px/g, function (a, x, y) { var t = yZ > yA ? 18 + (+y - yA) * 72 / (yZ - yA) : 50, L = Math.max(fmX ? 11 : 16, Math.min(fmX ? 89 : 84, +x)); if (cnt[y] >= 4 && !fmX) L = +x <= 16 ? 13 : +x >= 84 ? 87 : +x < 50 ? Math.max(L, 37) : +x > 50 ? Math.min(L, 63) : L; return 'left:' + L + '%;top:' + Math.round(t * 10) / 10 + '%'; });   // fm-top-v1b: front line 18% (under the box), keeper 90%, lines even between; fm-flat-v1: a back four stays one flat line as FM draws it (full-backs no longer stepped up 8%), spread 13 · 37 · 63 · 87 so names don't touch
-      var RG = [], RB = {}; h.replace(/left:([\d.]+)%;top:([\d.]+)%/g, function (a, x, t) { var e = { t: t, x: +x, i: RG.length, nx: null }; RG.push(e); (RB[t] = RB[t] || []).push(e); return a; });
-      Object.keys(RB).forEach(function (t) { var r = RB[t].slice().sort(function (a, b) { return a.x - b.x || a.i - b.i; }), n = r.length, sp = n === 2 ? [35, 65] : n === 3 ? [20, 50, 80] : n === 4 ? [13, 37, 63, 87] : null;
-        if (sp && r.some(function (e, q) { return q && e.x - r[q - 1].x < (fmX ? 17 : 22); })) r.forEach(function (e, q) { e.nx = sp[q]; }); });
-      var RI = 0; h = h.replace(/left:([\d.]+)%;top:([\d.]+)%/g, function (a, x, t) { var e = RG[RI++]; return e && e.nx != null ? 'left:' + e.nx + '%;top:' + t + '%' : a; });
+      // fm-top-v1b: front line 18% (under the box), keeper 90%; across, the men stay where the one layout put them
+      var yA = 1e9, yZ = 0; h.replace(/top:(\d+)px/g, function (a, y) { yA = Math.min(yA, +y); yZ = Math.max(yZ, +y); return a; });
+      h = h.replace(hm[0], 'class="mx-pitch shp-p"').replace(/left:([\d.]+)%;top:(\d+)px/g, function (a, x, y) { return 'left:' + Math.max(11, Math.min(89, +x)) + '%;top:' + Math.round((yZ > yA ? 18 + (+y - yA) * 72 / (yZ - yA) : 50) * 10) / 10 + '%'; });
     }
     X.forEach(function (x) { if (x.on != null) h = h.replace('data-pid="' + esc(x.b.p.name) + '"', 'data-pid="' + esc(x.b.p.name) + '" data-on="' + Math.round(x.on) + '\'"'); });
     if (deskPitch) nSub = L.filter(function (p) { return p.name && mcOnAt(p) > 0; }).length;
@@ -28763,12 +28761,7 @@
   function mcPitch(d, r) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, men = ((mh ? r.hMen : r.aMen) || []).slice(0, 11); if (men.length < 7) return '';
     var S = mcPitchSlots(d, men, r), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; });
-    // The name over the pitch: FM's own (d.formation) when this was the game's line-up man for man; otherwise the lines
-    // as drawn, counted the way FM names a shape (defence first, one number per line: DMC + MC + AML/AMC/AMR = 4-1-1-3-1).
-    var out = rows.filter(function (row) { return !row.every(function (q) { return slotLine(q.s) === 0; }); });
-    var shape = out.slice().reverse().map(function (row) { return row.length; }).join('-');
-    var fm = S.allLu && d.formation && men.length === 11 && /^\s*\d(?:\s*-\s*\d){2,4}/.test(d.formation) && d.formation.match(/^\s*(\d(?:\s*-\s*\d){2,4})/)[1].replace(/\s+/g, '') === shape ? String(d.formation).trim() : '';
-    var label = formLabel(fm || shape, S.slots);
+    var label = formLabel(S.allLu && d.formation, S.slots);
     var maxP = 1; men.forEach(function (p) { if (+p.passes > maxP) maxP = +p.passes; });
     var html = rows.map(function (row) {
       return '<div class="mtc-prow xy' + (row.merged ? ' piv' : '') + '">' + row.map(function (q) {
@@ -28777,7 +28770,7 @@
         return '<div class="mtc-pn' + (q.deep ? ' deep' : '') + '" style="left:' + q.x.toFixed(1) + '%" title="' + esc(p.name) + (ps ? ' (' + esc(fm642(ps)) + ')' : '') + (n ? ' · 패스 ' + ok + '/' + n + (acc != null ? ' (' + acc + '%)' : '') : '') + (p.keyPasses ? ' · 키패스 ' + p.keyPasses : '') + '"><i class="' + (acc == null ? 'na' : acc >= 88 ? 'a' : acc >= 80 ? 'b' : acc >= 72 ? 'c' : 'd') + '" style="width:' + sz + 'px;height:' + sz + 'px">' + (r8 != null ? num(r8, 1) : '–') + '</i><b>' + esc(shortN) + '</b><small>' + (n ? ok + '/' + n : (ps ? esc(fm642(ps)) : '')) + '</small></div>';
       }).join('') + '</div>';
     }).join('');
-    return '<div class="mtc-pitchc"><h4><span>🧩 우리 포메이션 · 패스</span><small title="' + (S.exact ? '이 경기에서 FM이 준 자리 그대로' : fm ? 'FM 전술 화면의 자리' : '선수 포지션으로 놓은 자리') + (label !== shape ? ' · FM 줄마다 센 수 ' + shape : '') + '">' + esc(label) + '</small></h4><div class="mtc-pitch">' + html + '</div>'
+    return '<div class="mtc-pitchc"><h4><span>🧩 우리 포메이션 · 패스</span><small title="' + (S.exact ? '이 경기에서 FM이 준 자리 그대로' : S.allLu ? 'FM 전술 화면의 자리' : '선수 포지션으로 놓은 자리') + '">' + esc(label) + '</small></h4><div class="mtc-pitch">' + html + '</div>'
       + '<p class="mtc-pleg"><span><u class="s"></u><u class="l"></u> 원 크기 = 패스 수</span><span><u class="a"></u>88%+ <u class="b"></u>80%+ <u class="c"></u>72%+ <u class="d"></u>그 아래 = 패스 성공률</span><span>숫자 = FM 평점 · 아래 = 성공/시도</span></p></div>';
   }
   // The recorded matches added up: by competition, then home and away.
@@ -29143,9 +29136,9 @@
     '4-4-2': B4.concat([['RM', 3, 2], ['CM', 3, 1], ['CM', 3, -1], ['LM', 3, -2], ['ST', 5, 1], ['ST', 5, -1]]),
     '4-1-4-1': B4.concat([['CDM', 2, 0], ['RM', 3, 2], ['CM', 3, 1], ['CM', 3, -1], ['LM', 3, -2], ['ST', 5, 0]]),
     '4-3-1-2': B4.concat([['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['CAM', 4, 0], ['ST', 5, 1], ['ST', 5, -1]]),
-    '3-5-2': B3.concat([['RWB', 2, 2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['LWB', 2, -2], ['ST', 5, 1], ['ST', 5, -1]]),
-    '3-4-3': B3.concat([['RWB', 2, 2], ['CM', 3, 1], ['CM', 3, -1], ['LWB', 2, -2], ['RW', 4, 2], ['ST', 5, 0], ['LW', 4, -2]]),
-    '5-3-2': [['RB', 1, 2]].concat(B3, [['LB', 1, -2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['ST', 5, 1], ['ST', 5, -1]])
+    '3-5-2': B3.concat([['RM', 3, 2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['LM', 3, -2], ['ST', 5, 1], ['ST', 5, -1]]),
+    '3-4-3': B3.concat([['RM', 3, 2], ['CM', 3, 1], ['CM', 3, -1], ['LM', 3, -2], ['RW', 4, 2], ['ST', 5, 0], ['LW', 4, -2]]),
+    '5-3-2': [['RWB', 2, 2]].concat(B3, [['LWB', 2, -2], ['CM', 3, 1], ['CM', 3, 0], ['CM', 3, -1], ['ST', 5, 1], ['ST', 5, -1]])
   };
   // v5.21 (jacob): the formations this save really used come first, most-used on top, drawn from the slots FM gave
   // (sides included, so a lopsided shape stays lopsided); the stock shapes follow. 'my:<name>' = one of ours.
@@ -29158,8 +29151,10 @@
       var byDay = {}; try { (mcStore(d).list || []).forEach(r => { if (r && r.date && r.form) byDay[String(r.date).slice(0, 10)] = r.form; }); } catch (e) { }
       games.forEach(g => { var dt = String((g && g.date) || '').slice(0, 10), k = (g && g.form) || byDay[dt]; if (!k) return; n[k] = (n[k] || 0) + 1; if (!at[k] || dt > at[k]) at[k] = dt; });
     } else { n = f.counts || {}; at = f.at || {}; }
-    var out = Object.keys(n).filter(k => slots[k] && slots[k].length === 11).map(k => { return { name: k, n: n[k], at: at[k] || '', slots: slots[k] }; });
-    if (!games && d.formation && d.lineup && d.lineup.length === 11 && !out.some(u => u.name === d.formation)) { var sd = sidesOf(d.lineup); out.push({ name: d.formation, n: 0, at: '', slots: d.lineup.map((s, i) => { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }) }); }
+    var out = [], one = {}; Object.keys(n).filter(k => slots[k] && slots[k].length === 11).sort((a, b) => n[b] - n[a]).forEach(k => {
+      var nm = formLabel(k, slots[k]), u = one[nm]; if (!u) { out.push(one[nm] = { name: nm, n: n[k], at: at[k] || '', slots: slots[k], was: [k] }); return; } u.n += n[k]; u.was.push(k); if ((at[k] || '') > u.at) u.at = at[k];
+    });
+    if (!games && d.formation && d.lineup && d.lineup.length === 11 && !out.some(u => u.name === formNow(d))) { var sd = sidesOf(d.lineup); out.push({ name: formNow(d), n: 0, at: '', slots: d.lineup.map((s, i) => { return { pos: posName(s.pos), line: s.line, side: sd[i] }; }) }); }
     return out.sort((a, b) => b.n - a.n || (b.at > a.at ? 1 : b.at < a.at ? -1 : 0));
   }
   function xiUsed(d) { return formUse(d); }
@@ -29168,7 +29163,7 @@
   function xiForm(d, view) {
     var f = ''; try { f = localStorage.getItem(xiFormKey(view)) || ''; } catch (e) { return ''; }
     if (XI_FORMS[f]) return f;
-    if (f.indexOf('my:') === 0 && d && xiUsed(d).some(u => u.name === f.slice(3))) return f;
+    var mine = f.indexOf('my:') === 0 && d && xiUsed(d).filter(u => u.name === f.slice(3) || u.was && u.was.indexOf(f.slice(3)) >= 0)[0]; if (mine) return 'my:' + mine.name;
     return '';
   }
   function xiFormName(f) { return String(f || '').replace(/^my:/, ''); }
@@ -29288,65 +29283,18 @@
     return pitch + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준' + (B.one ? '' : ' · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선 테두리)' : '두 기준이 <b>같은 11명</b>을 뽑았어요. 평점만 달라요')) + '</p>';
   }
   // ── Monthly report best XI: a formation sheet with real pitch markings, one rating pill and one short key stat.
-  // FM's own tactics grid: a band for each depth (GK, D, WB, DM, M, AM, ST) and five lanes (L, LC, C, RC, R).
-  // Wide positions take the outside lanes; central ones fill LC/C/RC in the game's order (right to left), so a back
-  // three with one wing-back, a 4-2-4 or a diamond all come out the way the tactic is set up.
-  var MX_BAND = { GK: 0, SW: 0.5, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, WB: 2, DM: 3, CDM: 3, CM: 4, LM: 4, RM: 4, LCM: 4, RCM: 4, AM: 5, CAM: 5, LW: 5, RW: 5, LAM: 5, RAM: 5, ST: 6, CF: 6, LS: 6, RS: 6, F9: 6 };
-  var MX_LANE = { L: 10, LC: 30, C: 50, RC: 70, R: 90 };
   var MX_SHORT = [[/찬스 메이킹/, '찬스'], [/크로스 성공/, '크로스'], [/유효 슈팅/, '유효슈팅'], [/공중볼 승/, '공중볼'], [/선방률/, '선방'], [/태클·차단/, '태클·차단']];
-  // v5.21: FM's own line decides the row when the slot has one (wing-backs and holding players share FM's DM line).
-  var MX_LINE_BAND = [0, 1, 3, 4, 5, 6];
-  function mxBandOf(s) { var p = String(posName(s.pos) || '').toUpperCase(), b = MX_BAND[p]; if (p !== 'SW' && typeof s.line === 'number' && s.line >= 0 && s.line <= 5) return MX_LINE_BAND[s.line]; if (b != null) return b; var r = String(s.role || ''); return /GK/.test(r) ? 0 : /CB|FB/.test(r) ? 1 : /WB/.test(r) ? 2 : /DM/.test(r) ? 3 : /AM|^W$/.test(r) ? 5 : /ST/.test(r) ? 6 : 4; }
-  function mxWide(s) { var raw = String(s.raw || s.pos || '').toUpperCase().replace(/\s+/g, ''), p = String(posName(s.pos) || '').toUpperCase(); if (/(CL|LC|CR|RC)$/.test(raw)) return 0; return /^(LB|LWB|LM|LW|LAM|LS)$/.test(p) || /^(D|WB|DM|M|AM)L$/.test(raw) ? -1 : /^(RB|RWB|RM|RW|RAM|RS)$/.test(p) || /^(D|WB|DM|M|AM)R$/.test(raw) ? 1 : 0; }
+  // FM's line of a slot (GK 0, sweeper .5, defence 1, wing-back 2, holder 3, midfield 4, AM 5, striker 6), for the chip and its colour only.
+  function mxBandOf(s) { var p = String(posName(s.pos) || '').toUpperCase(), l = p ? slotLine(s) : ({ GK: 0, CB: 1, FB: 1, WB: 2, DM: 2, AM: 4, W: 4, ST: 5 })[s.role]; if (l == null) l = 3; return /^[LR]?WB$/.test(p) ? 2 : l < 2 ? l : l + 1; }
+  // form-one-v1: the places are xiLayout's, here only turned into heights (no spreading, no lanes of its own).
   function mxPlace(X, cmp, big) {
-    var bands = {};
-    X.forEach((s, i) => { var t = mxBandOf(s); (bands[t] = bands[t] || []).push({ s: s, i: i, w: mxWide(s) }); });
-    var xi6 = cmp && big === 'xi', pair = null;
-    // xi-lines-v1 (jacob 12-26 '겹쳐서 한명사라짐': 4-2-3-1 with a holder and a centre mid): on the best XI a lone holder and a lone centre mid are one
-    // line of two, and with six or more lines the wing-backs stand level with the holders, as on FM's own pitch.
-    if (xi6) {
-      if (bands[3] && bands[4] && bands[3].length === 1 && bands[4].length === 1 && !bands[3][0].w && !bands[4][0].w) { pair = bands[4] = bands[3].concat(bands[4]); delete bands[3]; }
-      if (bands[2] && bands[3] && Object.keys(bands).length > 5 && bands[2].every(c => c.w) && bands[3].every(c => !c.w)) { bands[3] = bands[2].concat(bands[3]); delete bands[2]; }
-    }
-    // fm-lane-v1 (jacob 12-26: Machado, a DMCR, stood on the right wing): when FM gave every man's own lane, the men stand in those five
-    // lanes as on FM's pitch, never spread evenly; wing-backs and holders are one line there.
-    var fmL = X.every(s => typeof s.fmLane === 'number');
-    if (fmL && bands[2] && bands[3]) { bands[3] = bands[2].concat(bands[3]); delete bands[2]; }
-    var tiers = Object.keys(bands).map(Number).sort((a, b) => b - a), nT = tiers.length;
+    var xi6 = cmp && big === 'xi', lane = X.every(s => typeof s.fmLane === 'number');
+    var rows = xiLayout(X.map((s, i) => ({ s, i })), c => ({ pos: c.s.pos, raw: c.s.raw, line: c.s.line, side: lane ? c.s.fmLane : c.s.side != null ? c.s.side : c.s.index })), nT = rows.length;
     var TOP = xi6 ? 50 : cmp ? 46 : 52, GAP = xi6 ? 108 : cmp ? 96 : 106, BOT = xi6 ? 70 : cmp ? 60 : 58, h = Math.max(xi6 ? 470 : cmp ? 360 : 440, TOP + (nT - 1) * GAP + BOT);   // xi-c-v1: compact C plates (face + name + one stat line) need 108 per row
-    // fm-top-v1 (jacob 12-11 4-1-1-3-1 '포메도 이상하게나와'): with 6+ lines the striker sat at ~7% of the pitch, inside the box like a
-    // second keeper; the front line now always starts at least 11% down (the pitch grows instead of the lines squeezing)
+    // fm-top-v1: the front line starts at least 11% down, so the striker is never in the box like a second keeper
     if (nT > 1 && TOP < h * .11) { h = Math.max(h, Math.ceil(((nT - 1) * GAP + BOT) / .89)); TOP = Math.round(h * .11); }
-    var place = [], sd = sidesOf(X), game = X.some(s => s.side != null) && sd.every(v => v >= -2 && v <= 2) && sd.some(v => v !== 0); // {c, x, y}
-    tiers.forEach((t, r) => {
-      var y = nT === 1 ? h / 2 : TOP + r * (h - TOP - BOT) / (nT - 1), row = bands[t];
-      // The game's own lane for each slot (-2 left … 2 right) is the truth when the save has it.
-      var add = (c,x) => place.push({ c, x, y });
-      if (fmL) { var mids = row.some(c => c.s.fmLane === 0), near = !mids ? 14 : row.length > 4 ? 18.5 : 21; row.forEach(c => { var l = c.s.fmLane; add(c, l === 0 ? 50 : 50 + (l < 0 ? -1 : 1) * (Math.abs(l) === 2 ? 40 : near)); }); return; }
-      if (game) { row.forEach(c => add(c, 50 + sd[c.i] * 20)); return; }
-      var lane = ({s}) => { var p = String(s.raw || s.pos || '').toUpperCase(); return /(CL|LC)$/.test(p) ? -1 : /(CR|RC)$/.test(p) ? 1 : 0; };
-      var cen = row.filter(c => !c.w).sort((a,b) => lane(a) - lane(b) || b.i - a.i);
-      var r1 = cen.length === 1 ? String(cen[0].s.raw || '').toUpperCase().replace(/\s+/g, '') : '', lanes = cen.length === 1 ? [/(CL|LC)$/.test(r1) ? 'LC' : /(CR|RC)$/.test(r1) ? 'RC' : 'C'] : cen.length === 2 ? ['LC', 'RC'] : cen.length === 3 ? ['LC', 'C', 'RC'] : null;
-      cen.forEach((c,j) => add(c, lanes ? MX_LANE[lanes[j]] : 18 + j * 64 / Math.max(1, cen.length - 1)));
-      row.filter(c => c.w).forEach(c => add(c, MX_LANE[c.w < 0 ? 'L' : 'R']));
-    });
-    // fm-pivot-v1 (same 4-1-1-3-1): a lone holder (DM) right behind a lone centre mid (CM) both sat dead centre in one column;
-    // FM draws them as a staggered pair, holder left of centre and the higher one right, unless the game's own lanes say otherwise
-    if (!game && !fmL) {
-      var lone = t => {
-        var r = bands[t];
-        return r && r.length === 1 && !r[0].w && place.find(q => q.c === r[0]);
-      };
-      var dm = lone(3), cm = lone(4);
-      if (dm && cm && dm.x === 50 && cm.x === 50) { dm.x = MX_LANE.LC + 4; cm.x = MX_LANE.RC - 4; }
-    }
-    if (pair) { var pq = place.filter(q => pair.indexOf(q.c) >= 0).sort((a, b) => a.x - b.x); pq[0].x = 32; pq[1].x = 68; }
-    // xi-even-v1 (jacob 12-22 PC: 4-2-3-1 back four 10/30/70/90 = two left backs bunched, gap in the middle): on the home XI pitch a
-    // line of 3+ with uneven gaps is spread evenly between its two outer players (order and width kept)
-    if (xi6) { var byY = {}; place.forEach(q => (byY[q.y] = byY[q.y] || []).push(q)); Object.keys(byY).forEach(k => { var r = byY[k]; if (r.length < 3) return; r.sort((p1, p2) => p1.x - p2.x); var gs = r.slice(1).map((q, i) => q.x - r[i].x), mn = Math.min.apply(null, gs), mx = Math.max.apply(null, gs); if (mn > 0 && mx / mn > 1.4) { var x0 = r[0].x, x1 = r[r.length - 1].x; r.forEach((q, i) => { q.x = Math.round((x0 + (x1 - x0) * i / (r.length - 1)) * 10) / 10; }); } }); }
-    // Two players in one lane of one band (rare custom shapes): nudge them apart. v5.21: only a real clash (same or
-    // nearly the same lane); FM's own lanes are 20 apart and stay as FM draws them.
-    place.forEach((a, i) => { place.slice(i + 1).forEach(b => { if (a.y === b.y && Math.abs(a.x - b.x) < 10) { var m = (a.x + b.x) / 2, l = a.x <= b.x ? a : b, r = l === a ? b : a; l.x = Math.max(9, m - 13); r.x = Math.min(91, m + 13); } }); });
+    var place = [], step = nT > 1 ? (h - TOP - BOT) / (nT - 1) : 0;
+    rows.forEach((row, r) => row.forEach(q => { q.it.w = Math.abs(q.side) === 2 ? Math.sign(q.side) : 0; place.push({ c: q.it, x: q.x, y: Math.round(nT === 1 ? h / 2 : TOP + r * step + (row.merged ? (q.deep ? .05 : -.19) * step : 0)) }); }));
     return { place, h, xi6 };
   }
   // xi-ring-v1d (jacob 12-22 KST 시안 B '공 · 축구화 그림'): goal badge = ball + number, assist badge = number + boot
@@ -29363,7 +29311,7 @@
     var xiPosTag = q => { var s = q.c.s, t = mxBandOf(s), w = xgame ? (Math.abs(xsd[q.c.i]) >= 2 ? Math.sign(xsd[q.c.i]) : 0) : q.c.w, L = w < 0;
       return t === 0 ? ['GK', 'lg'] : t === 1 ? [w ? (L ? 'LB' : 'RB') : 'CB', 'ld'] : t === 2 ? [w ? (L ? 'LWB' : 'RWB') : 'WB', 'ld'] : t === 3 ? ['CDM', 'lm'] : t === 4 ? [w ? (L ? 'LM' : 'RM') : 'CM', 'lm'] : t === 5 ? (w ? [L ? 'LW' : 'RW', 'la'] : ['CAM', 'lm']) : ['ST', 'la']; };
     place.forEach(q => {
-        var s = q.c.s, st = ' style="left:' + (cmp ? Math.max(13, Math.min(87, q.x)) : q.x) + '%;top:' + Math.round(q.y) + 'px"', pos = String(posName(s.pos) || '');
+        var s = q.c.s, st = ' style="left:' + (cmp ? Math.max(13, Math.min(87, q.x)) : q.x) + '%;top:' + q.y + 'px"', pos = String(posName(s.pos) || '');
         if (!s.b) { cells.push('<div class="mx-p empty"' + st + '><span class="mx-f"><em>?</em></span><span class="mx-t"><b>빈 자리</b><small><u>' + esc(fm642(pos)) + '</u></small></span></div>'); return; }
         var b = s.b, v = b[key], diff = !inOther[b.k], star = v != null && v === best; if (diff) nDiff++;
         var stats = xiKS(b.p, s.role), ks = cmp ? '' : (stats[0] || ''); MX_SHORT.forEach(m => { ks = ks.replace(m[0], m[1]); });
@@ -32768,6 +32716,7 @@
       return { days: daysBetween(g, w.to), about: !sure, in: n('arrivals'), out: n('departures') }; } catch (e) { return null; } },
     ftPlace: function (d, m, mh, us, ts) { try { return mcLeagueMatch(d, m) ? flPlace(d, m, mh, us, ts) : null; } catch (e) { return null; } }, daysBetween,   // ft-rep-v1 (mod-halftime 경기 끝 리포트)
     xiGive: function (men) { var d = state.data; if (!d || !d.gameDate) return; XN.gave = Date.now(); XN.key = xiKey(d); XN.sig = ''; XN.j = { ok: true, at: String(d.gameDate).slice(0, 10), men: men }; XN.d = null; },   // office-v1: the eleven 감독실 just read on FM's team selection
+    fmShape: fmShape, fmDigits: fmDigits, fmPlaces: function (k) { var d = state.data, j = d && XN.key === xiKey(d) ? XN.j : null, L = j && Array.isArray(j.men) && j.men.length === 11 && j.men.map(function (m) { var p = xiPlace(m && m[k]); return p && { pos: posName(p.raw), raw: p.raw, line: p.line, index: p.index }; }); return L && L.every(Boolean) ? L : null; },   // FM's eleven places, 'ipPos' | 'oopPos'
     shapeName: shapeOfPos,   // shape-one-v1 (PC 12-23 웨스트햄: 4-1-2-2-1 at half-time and in the paper, 4-3-3 in the match centre): one name per shape, FM's way
     liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, restRank, mcStore, mcSeason: mcThisSeason, mcFlow, mcMinute, spoilSc, flPlace, liveProj, mcLeagueMatch, mcConfirmedFT, coachNextGame, mcHalf, mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return !state.pmHeld && pmHome(); }, preLeague, seasonGames, perfAll, state, scModel, scPreDue, scMk, scWorldRows, scWorldMeta, leagueNation, labOn, lfDays, scStore, scTick, scSlots, scRank, scShownOrder, scReach, scReachOn, scPre, scPreNow, scEngland, scWageText, scDream, scReachTag, scTop5, scPerf, scWorldF, scWorldFSet, scAttrT, scEstM, scBlocked, scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName, scBest, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick, needLine, urgList, urgCount, nspSummer, scGradeText, scPosEn, wrWindow: function (d) { return wrWindow(d); }, pendOutSet, leaveSet, unregSet, compSet, regInfo, scFormNeed, scAutoNeed, dkPos, SC_FORM_LIST, scFace, scVerdict, scGrade, scGradeHtml, scGradeVs, SC_STAGES, SC_GKO, windowLive, parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scWageCost: function (w) { return scWageCost(w, moneyRate(state.data)); }, scOpen, tenureOf, tenBadge, moraleLevel, lastName, chronSeasons, chHeadline, albumKey, museumKey, lfSeasonOf, compPic, scEval, scTrait, scTraitsOf, SC_TRAITS, SC_POSN, SC_CONDS, scSub, scMoneyText, scContract, num, scBestRole, scRoleFit, SC_W, SC_ROLES, scSave, scMove, SC_SRC, scSrcOn, scSrcBadges, scTip, scId, scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod, loadDecide, modPiece, vizPlan, diag: modDiag, previewCard, v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   function slp(k,label) {

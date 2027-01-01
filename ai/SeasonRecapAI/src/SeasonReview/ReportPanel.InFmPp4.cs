@@ -542,7 +542,8 @@ namespace SeasonReview
             public bool Rolling;
             public readonly Pp4Tile[] Top = new Pp4Tile[3], Pitch = new Pp4Tile[11], Swaps = new Pp4Tile[2];
             public readonly int[] Order = new int[24], Group = new int[24];
-            public readonly int[] Lane = new int[24], Lanes = new int[6], LaneRow = new int[6];
+            public List<Formations.Row<int>> Seats;   // form-one-v1: rows of the pitch, front line first
+            public int SeatMark;
             public readonly string[] Position = new string[24];
             public int? TagTone;
             public readonly Label[] Bench = new Label[3], BenchSummary = new Label[3];
@@ -3115,68 +3116,40 @@ namespace SeasonReview
         {
             // Spatial order comes from FM's IP slots, never the table's grouping,
             // current sort order, nominal player position or the OOP formation.
-            // form-all-v1: the match mask also says which man of a central pair he is (0x100000 left, 0x200000 right),
-            // so two centre-backs no longer swap places by list order and a lone left holder stands left.
-            static int Side(string p, int mask) => p is "DL" or "WBL" or "ML" or "AML" ? -2 :
-                p is "DR" or "WBR" or "MR" or "AMR" ? 2 : ((mask >> 20) & 3) switch { 1 => -1, 2 => 1, _ => 0 };
-            int total = d.PitchReady ? d.Total : 0;
-            Array.Clear(v.Lanes);
-            Array.Fill(v.Lane, -1);
-            for (int i = 0; i < total; i++)
+            // form-one-v1: rows and columns are those of every other pitch (Formations.Rows); worked out again only when a place changes.
+            int total = d.PitchReady ? d.Total : 0, stamp = total;
+            for (int i = 0; i < total; i++) stamp = HashCode.Combine(stamp, d.PitchSlot[i], d.Players[i].PosMask);
+            if (v.SeatMark != stamp || v.Seats == null)
             {
-                int lane = d.PitchSlot[i] switch
-                {
-                    "GK" => 5, "DL" or "DR" or "DC" or "SW" => 4,
-                    "WBL" or "WBR" or "DM" => 3, "ML" or "MR" or "MC" => 2,
-                    "AML" or "AMR" or "AMC" => 1, "ST" => 0, _ => -1
-                };
-                if (lane < 0) continue;
-                v.Lane[i] = lane;
-                v.Lanes[lane]++;
+                var who = new List<int>();
+                for (int i = 0; i < total; i++) if (!string.IsNullOrEmpty(d.PitchSlot[i])) who.Add(i);
+                v.Seats = Formations.Rows(who, i => Formations.Read(CastMath.PairSide(d.PitchSlot[i], d.Players[i].PosMask)));
+                v.Seats.Reverse();
+                v.SeatMark = stamp;
             }
-            int rows = 0;
-            for (int i = 0; i < v.Lanes.Length; i++)
-                if (v.Lanes[i] > 0) v.LaneRow[i] = rows++;
+            int rows = v.Seats.Count;
             float u = v.Unit;
             int t = 0;
-            for (int i = 0; i < total; i++)
+            for (int line = 0; line < rows; line++)
+            foreach (var seat in v.Seats[line].Men)
             {
-                int lane = v.Lane[i];
-                if (lane < 0) continue;
-                int n = v.Lanes[lane], k = 0, side = Side(d.PitchSlot[i], d.Players[i].PosMask);
-                bool hasLeft = false, hasRight = false;
-                for (int j = 0; j < total; j++)
-                {
-                    if (v.Lane[j] != lane) continue;
-                    int other = Side(d.PitchSlot[j], d.Players[j].PosMask);
-                    hasLeft |= other == -2; hasRight |= other == 2;
-                    if (other < side || (other == side && j < i)) k++;
-                }
-                // Preserve side lanes in asymmetric shapes (e.g. a lone RWB).
-                if (hasLeft || hasRight)
-                {
-                    if (!hasLeft) { ++n; ++k; }
-                    if (!hasRight) ++n;
-                    if (n == 2) { ++n; if (side == 2) ++k; }
-                }
-                else if (n == 1 && side != 0) { n = 2; k = side > 0 ? 1 : 0; }
+                int i = seat.Item, n = v.Seats[line].Men.Count;
                 var tile = v.Pitch[t++];
                 P4Show(tile.Root, true);
-                float inset = n == 2 ? 15 : 1;
-                float width = (100 - 2 * inset) / n;
+                float width = n >= 5 ? 19.6f : n >= 3 ? 23f : 27f, left = (float)Math.Clamp(seat.X - width / 2, 1, 99 - width);
                 bool narrow = n >= 5 || n >= 4 && (v.Width < 337 * u || v.FieldH + P4LegendH * u > Pp4Room() / _mvPp.Pp4Scale - P4Fixed(v));
-                var geometry = (n, k, v.LaneRow[lane], rows, narrow);
+                var geometry = (n, (int)seat.X, line + (seat.Deep ? 100 : v.Seats[line].Merged ? 200 : 0), rows, narrow);
                 if (tile.Geometry != geometry)
                 {
                     tile.Geometry = geometry;
                     tile.Root.style.width = new StyleLength(Length.Percent(width));
-                    tile.Root.style.left = new StyleLength(Length.Percent(inset + width * k));
-                    tile.Root.style.top = (8 + (v.LaneRow[lane] + .5f) * 350 / rows - 26.5f) * u;
+                    tile.Root.style.left = new StyleLength(Length.Percent(left));
+                    tile.Root.style.top = (8 + (line + .5f + (seat.Deep ? .14f : v.Seats[line].Merged ? -.08f : 0f)) * 350 / rows - 26.5f) * u;
                     tile.Rating.style.marginLeft = (narrow ? 2 : 10) * u;
                     tile.Event.style.marginRight = (narrow ? 10 : 14) * u;
                 }
                 var p = _ppBuf[i];
-                BindPp4Tile(tile, p, true, lane == 5);
+                BindPp4Tile(tile, p, true, seat.Spot.Line == 0);
                 bool caution = _ppColCard && p.Yellow;
                 bool goal = _ppColGoal && p.Goals > 0;
                 bool assist = _ppColAst && p.Assists > 0;

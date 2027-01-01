@@ -55,40 +55,20 @@ namespace SeasonReview
         /// <summary>Different formations started with over the matches with a lineup.</summary>
         public int DistinctFormations;
 
-        /// <summary>form-all-v1 (jacob 12-23): the name to SHOW. A bare count of FM's lines ("4-1-1-3-1") becomes the name people use
-        /// (4-2-3-1), by the same rule as the app's formCommon; a name with words from the game stays. Formation itself keeps the raw count.</summary>
+        /// <summary>form-all-v1 (jacob 12-23): the name to SHOW. The name of every screen (form-one-v1, Formations.Name);
+        /// a name with words from the game stays. Formation itself keeps the raw count.</summary>
         public string ShownFormation
         {
             get
             {
                 string name = Formation?.Trim();
                 if (!string.IsNullOrEmpty(name) && name.Any(c => !char.IsDigit(c) && c != '-' && c != ' ')) return Formation;
-                if (Players == null) return Formation;
-                int back = 0, wingBack = 0, holder = 0, middle = 0, behind = 0, wide = 0, front = 0, total = 0;
-                foreach (var p in Players)
-                {
-                    if (p == null || p.Line is null or 0) continue;
-                    total++;
-                    string code = (p.Position ?? "").Replace(" ", "").ToUpperInvariant();
-                    if (code is "WBL" or "WBR" or "LWB" or "RWB") wingBack++;
-                    else if (p.Line == 1) back++;
-                    else if (p.Line == 2) holder++;
-                    else if (p.Line == 3) middle++;
-                    else if (p.Line == 4) { if (code is "AML" or "AMR" or "LW" or "RW") wide++; else behind++; }
-                    else front++;
-                }
-                if (total != 10 || back == 0) return Formation;
-                var told = (name ?? "").Split('-').Select(t => int.TryParse(t, out int n) ? n : 0).ToArray();
-                if (told.Length >= 3 && told.Sum() == 10 && wingBack == 2 && told[0] == back + wingBack) return Formation;
-                int mid = wingBack + middle;
-                var parts = new List<int> { back };
-                if (holder == 1 && wingBack == 0 && (mid >= 3 || mid == 2 && behind == 1 && wide == 0)) { parts.Add(1); parts.Add(mid); }
-                else parts.Add(holder + mid);
-                if (behind == 0 && wide > 0) parts.Add(wide + front);
-                else { parts.Add(behind + wide); parts.Add(front); }
-                return string.Join("-", parts.Where(n => n > 0));
+                return Formations.Name((Players ?? new()).Select(p => p == null ? null : Formations.Read(p.Position, p.Line))) ?? Formations.Digits(name) ?? Formation;
             }
         }
+
+        /// <summary>A man's place for Formations.Rows; his side counts only when match line-ups gave it.</summary>
+        internal Formations.Spot? Seat(LineupPlayer p) => p == null ? null : Formations.Read(p.Position, p.Line, MatchesWithLineup > 0 && p.IndexAcrossPitch is >= -2 and <= 2 ? p.IndexAcrossPitch : null);
 
         // Each row is a line of the formation. 0 is the goalkeeper; higher rows are farther upfield.
         public bool HasCompletePitch => Players?.Count == 11

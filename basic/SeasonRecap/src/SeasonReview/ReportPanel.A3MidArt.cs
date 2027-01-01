@@ -100,21 +100,19 @@ namespace SeasonReview
         {
             var men = Rx.Data.MatchLineup?.Players?.Where(p => p != null && p.Line is >= 0 and <= 6 && A3UsableName(p.Name)).ToArray();
             if (men == null || men.Length is < 7 or > 11) return Array.Empty<BoardArt.MidSpot>();
-            var lines = men.GroupBy(p => p.Line.Value).OrderBy(g => g.Key).ToArray();
+            var lines = Formations.Rows(men, p => Rx.Data.MatchLineup.Seat(p));   // form-one-v1
             var spots = new List<BoardArt.MidSpot>();
-            for (int l = 0; l < lines.Length; l++)
+            for (int l = 0; l < lines.Count; l++)
             {
-                var line = lines[l].OrderBy(p => p.IndexAcrossPitch).ToArray(); int n = line.Length;
-                float y = l == 0 ? .03f : l == lines.Length - 1 ? 1f : lines.Length <= 3 ? .45f : .2f + .46f * (l - 1) / Math.Max(1, lines.Length - 3);
-                for (int i = 0; i < n; i++)
+                var line = lines[l].Men;
+                float y = l == 0 ? .03f : l == lines.Count - 1 ? 1f : lines.Count <= 3 ? .45f : .2f + .46f * (l - 1) / Math.Max(1, lines.Count - 3);
+                for (int i = 0; i < line.Count; i++)
                 {
-                    string code = (line[i].Position ?? "").Trim().ToUpperInvariant();
-                    bool wide = code.Length > 1 && (code[^1] is 'L' or 'R') && !code.EndsWith("CL", StringComparison.Ordinal) && !code.EndsWith("CR", StringComparison.Ordinal);
-                    float x = n switch { 1 => wide ? code[^1] == 'L' ? .14f : .86f : .5f, 2 => wide ? i == 0 ? .14f : .86f : i == 0 ? .34f : .66f, 3 => .14f + .36f * i, 4 => i == 0 ? .13f : i == 3 ? .87f : i == 1 ? .375f : .625f, _ => .08f + .84f * i / (n - 1) };
-                    var man = line[i];
+                    float x = (float)Math.Clamp(line[i].X / 100, .08, .92);
+                    var man = line[i].Item;
                     var p = Rx.Data.Players.FirstOrDefault(q => q != null && (man.PersonId.HasValue && q.PersonId.HasValue ? man.PersonId == q.PersonId : man.Name == q.Name));
                     var (value, tone, dim) = say(p, man);
-                    spots.Add(new BoardArt.MidSpot { Name = MidRecap.ShortName(man.Name), Face = A3MidFace(p), Letter = A3MidMark(p, man.Name), Value = value, X = x, Y = wide && n >= 4 ? y + .03f : y, Tone = tone, Dim = dim });
+                    spots.Add(new BoardArt.MidSpot { Name = MidRecap.ShortName(man.Name), Face = A3MidFace(p), Letter = A3MidMark(p, man.Name), Value = value, X = x, Y = line[i].Deep ? y - .05f : y, Tone = tone, Dim = dim });
                 }
             }
             return spots.ToArray();

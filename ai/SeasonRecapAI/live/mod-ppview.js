@@ -119,9 +119,7 @@ var css4 = `
 
     .pitch {height:366px;position:relative;display:flex;flex-direction:column;justify-content:space-around;padding:8px 3px;background:#142820}
     .p-lines {position:absolute;inset:0}
-    .f-row {position:relative;display:flex;justify-content:space-around}
-    .f-row.pair {padding:0 49px}
-    .f-row.stagger .marker:nth-child(2) {position:relative;top:11px}
+    .f-row {position:relative;min-height:51px}.f-row .marker {position:absolute;transform:translateX(-50%)}
     .marker {flex-direction:column;width:84px;gap:2px;font-weight:700}
     .f-top {position:relative}
     .f-shirt {background:var(--claret);border:2px solid var(--amber);border-radius:50%;height:30px;width:30px;font-size:13px;color:var(--ink)}
@@ -639,28 +637,22 @@ visible(el, on);
     nodes.forEach(function (n, i) { if (root.children[i] !== n) root.insertBefore(n, root.children[i] || null); });
     while (root.children.length > nodes.length) root.lastChild.remove();
   }
-  function shape4(model) {
-    var lines = [[], [], [], [], [], []], unknown = false;
+  function shape4(model) {   // form-one-v1: name and places from the app's one layout
+    var L = [], unknown = false;
     model.list.forEach(function (x) {
       if (x.off || x.p.red) return;
       if (x.g === 4) { unknown = true; return; }
-      var line=x.g===0 ? 0:x.g===1 ? 1:x.g===3 ? 5:/^DM/.test(x.pos) ? 2:/^AM/.test(x.pos) ? 4:3;
-      var pair = Math.floor((+(x.p.x || {}).Position || 0) / 1048576) % 4;
-      x.side = /L$/.test(x.pos) ? -2 : /R$/.test(x.pos) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
-      lines[line].push(x);
+      var pair = Math.floor((+(x.p.x || {}).Position || 0) / 1048576) % 4, pos = /^(LWB|RWB|LB|RB|CB|CDM|CM|LM|RM|CAM|LW|RW|GK|ST|SW)$/.test(x.pos) ? x.pos : Y.posName(x.pos);
+      L.push({ x: x, s: { pos: pos, raw: x.pos, line: x.g === 0 ? 0 : null, side: /L$/.test(x.pos) || /^L/.test(pos) ? -2 : /R$/.test(x.pos) || /^R/.test(pos) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0 } });
     });
-    // wing-row-v1 (jacob 12-16 '양쪽 원래 윙이야'): AML/AMR keep their own band above the central midfield, as FM draws them
-    //   (DM + 2 CM + AML/AMR + ST = 4-1-2-2-1, not 4-1-4-1). A side midfielder (ML/MR) stays in the midfield band.
-    var counts = lines.slice(1).map(function (r) { return r.length; }).filter(Boolean);
-    return { title: unknown || !lines[0].length || !lines[1].length ? '' : Y.formLabel(counts.join('-'), [].concat.apply([], lines.map(function (r, i) { return r.map(function (x) { return { pos: x.pos, line: i }; }); }))),
-      lines: lines.reverse().filter(function (r) { return r.length; }) };
+    var rows = Y.xiLayout(L, function (o) { return o.s; });
+    return { title: unknown || !L.some(function (o) { return o.s.pos === 'GK'; }) ? '' : Y.fmShape(L.map(function (o) { return o.s; })),
+      lines: rows.map(function (r) { var m = r.map(function (q) { q.it.x.at = q.x; q.it.x.deep = q.deep; return q.it.x; }); m.merged = r.merged; return m; }) };
   }
   function pitch4(view, model, shape, cols) {
     var rows = [];
     shape.lines.forEach(function (line) {
-      line.sort(function (a, b) { return a.side - b.side; });
-      // Handle an unusually crowded line without stacking one shirt on another.
-      for (var k = 0; k < line.length; k += 5) rows.push(line.slice(k, k + 5));
+      rows.push(line);
     });
     var pitch = view.q('.pitch');
     visible(pitch, rows.length);
@@ -668,10 +660,7 @@ visible(el, on);
     rows.forEach(function (row, i) {
       var line = pitch.children[i + 1];
       if (!line) { line = part4('f-row', ''); pitch.appendChild(line); }
-      line.classList.toggle('pair', i === 0 && row.length === 2);
-      line.classList.toggle('stagger', row.length === 3 && /^AM/.test(row[0].pos) && row[1].pos === 'CM' && rows.length <= 5);
       line.classList.toggle('dense', row.length > 4);
-      line.style.transform = row.length === 1 && row[0].side ? 'translateX(' + row[0].side * 18 + '%)' : '';   // form-all-v1: a man alone in his line keeps his own side
       place4(line, row.map(function (x) {
         var v = view.pins.get(x.key);
         if (!v) {
@@ -686,6 +675,7 @@ visible(el, on);
         txt(v.children[1], ppLast(x.name)); meter4(v.lastChild, x.cond);
         var hint = [x.name, fmtPos642(x.pos), v.lastChild.getAttribute('aria-label'), '평점 ' + top.lastChild.textContent].concat(marks.map(function (m) { return m[1]; })).join(' · ');
         attr(v, 'title', hint); attr(v, 'aria-label', hint);
+        v.style.left = 'clamp(47px,' + x.at.toFixed(1) + '%,100% - 47px)'; v.style.top = row.merged ? (x.deep ? '9px' : '-5px') : '';
         return v;
       }));
     });

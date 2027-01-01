@@ -290,21 +290,9 @@ namespace SeasonReview
         /// <summary>"4-2-3-1" from the eleven positions; null when they do not make ten men and a goalkeeper.</summary>
         internal static string Formation(IEnumerable<string> positions)
         {
-            int back = 0, holding = 0, middle = 0, behind = 0, front = 0, keeper = 0;
-            foreach (string p in positions)
-            {
-                if (string.IsNullOrEmpty(p)) return null;
-                if (p.StartsWith("GK", StringComparison.Ordinal)) keeper++;
-                else if (p.StartsWith("DM", StringComparison.Ordinal)) holding++;
-                else if (p[0] is 'D' or 'W' || p.StartsWith("SW", StringComparison.Ordinal)) back++;
-                else if (p.StartsWith("AM", StringComparison.Ordinal)) behind++;
-                else if (p[0] == 'M') middle++;
-                else front++;
-            }
-            if (keeper != 1 || back + holding + middle + behind + front != 10) return null;
-            string s = back.ToString();
-            foreach (int n in new[] { holding, middle, behind, front }) if (n > 0) s += "-" + n;
-            return s;
+            var men = new List<Formations.Spot?>(); int keeper = 0;
+            foreach (string p in positions) { var spot = Formations.Read(p); if (spot == null) return null; if (spot.Value.Line == 0) keeper++; men.Add(spot); }
+            return keeper == 1 ? Formations.Name(men) : null;   // form-one-v1: the name of every screen
         }
 
         /// <summary>cast-pair-v1 (jacob 12-29 "중미자리 둘이 바꿔서나온거같은데"): FM's mask also says which man of a central pair he is (0x100000 the left one, 0x200000 the right one).
@@ -312,30 +300,15 @@ namespace SeasonReview
         internal static string PairSide(string position, int mask) =>
             LaneOf(position) != 0 ? position : ((mask >> 20) & 3) switch { 1 => position + "<", 2 => position + ">", _ => position };
 
-        /// <summary>Where each of the eleven stands on the pitch, in metres from our own goal and from our left: the men of one line share its width.
-        /// The middle men stand by the side FM gives them; without one the list tells it, and FM lists a line from right to left.</summary>
+        /// <summary>Where each of the eleven stands on the pitch, in metres from our own goal and from our left: the columns and rows are those of every other pitch (form-one-v1,
+        /// Formations.Rows), here every line keeps its own depth and a wing-back stands between the defence and the holders, as FM draws him.</summary>
         internal static (double Deep, double Side)[] Seats(IReadOnlyList<string> positions)
         {
-            static int Line(string p) => string.IsNullOrEmpty(p) ? 3 : p.StartsWith("GK", StringComparison.Ordinal) ? 0 : p.StartsWith("DM", StringComparison.Ordinal) ? 2
-                : p[0] is 'D' or 'W' || p.StartsWith("SW", StringComparison.Ordinal) ? 1 : p.StartsWith("AM", StringComparison.Ordinal) ? 4 : p[0] == 'M' ? 3 : 5;
-            static int Across(string p) => string.IsNullOrEmpty(p) ? 0 : p[^1] switch { 'L' => -2, 'R' => 2, '<' => -1, '>' => 1, _ => 0 };
             double[] deep = { 6, 24, 38, 50, 65, 82 };
             var seats = new (double, double)[positions.Count];
-            for (int line = 0; line < 6; line++)
-            {
-                var men = new List<int>();
-                for (int i = 0; i < positions.Count; i++) if (Line(positions[i]) == line) men.Add(i);
-                men.Sort((a, b) => { int d = Across(positions[a]) - Across(positions[b]); return d != 0 ? d : b - a; });
-                int left = men.FindAll(i => LaneOf(positions[i]) == -1).Count, right = men.FindAll(i => LaneOf(positions[i]) == 1).Count, mid = men.Count - left - right;
-                for (int n = 0; n < men.Count; n++)
-                {
-                    bool wide = n < left || n >= men.Count - right;
-                    double side = n < left ? 11 + n * 12 : n >= men.Count - right ? Width - 11 - (men.Count - 1 - n) * 12
-                        : mid == 1 ? Width / 2 + Across(positions[men[n]]) * 8.5   // one man beside the middle, as in FM's own picture
-                        : Width / 2 + (n - left - (mid - 1) / 2.0) * Math.Min(17, 36.0 / mid);
-                    seats[men[n]] = (deep[line] + (wide && line is 1 or 3 ? 4 : 0), side);
-                }
-            }
+            foreach (var row in Formations.Rows(positions, p => Formations.Read(p)))
+                foreach (var man in row.Men)
+                    seats[man.Order] = (man.Spot.WingBack ? 33 : deep[man.Spot.Line], Math.Clamp(man.X * Width / 100, 11, Width - 11));
             return seats;
         }
 

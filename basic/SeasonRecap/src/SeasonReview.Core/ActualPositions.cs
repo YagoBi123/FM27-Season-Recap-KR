@@ -59,12 +59,12 @@ namespace SeasonReview
             };
         }
 
-        // shapeOfPos names the formation. The numeric suffix distinguishes different actual slot sets
+        // Formations names it. The numeric suffix distinguishes different actual slot sets
         // with the same familiar name, e.g. two DMs vs two CMs in a 4-2-3-1.
         private static string Formation(Player[] xi)
         {
             if (xi?.Length != 11) return null;
-            int bits = 0, gk = 0, cb = 0, d = 0, wb = 0, dm = 0, m = 0, wm = 0, am = 0, w = 0, f = 0;
+            int bits = 0, gk = 0; var men = new List<Formations.Spot?>();
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (var p in xi)
             {
@@ -72,30 +72,10 @@ namespace SeasonReview
                 var s = Decode(p.Mask);
                 if (s.Pos == null || (bits & s.Bit) != 0) return null; // no inferred side for an ambiguous pair
                 bits |= s.Bit;
-                switch (s.Pos)
-                {
-                    case "GK": gk++; break;
-                    case "CB": case "SW": cb++; break;
-                    case "RB": case "LB": d++; break;
-                    case "RWB": case "LWB": wb++; break;
-                    case "CDM": dm++; break;
-                    case "LM": case "RM": wm++; m++; break;
-                    case "CM": m++; break;
-                    case "CAM": am++; break;
-                    case "LW": case "RW": w++; break;
-                    case "ST": f++; break;
-                }
+                if (s.Pos == "GK") gk++;
+                men.Add(Formations.Read(s.Pos));
             }
-            d += cb;
-            // Two wingers in the midfield line already cover the flanks of a 5-4-1.
-            // Otherwise count wing-backs beside a central three as midfield, e.g. 3-5-2.
-            if (cb >= 3 && !(wb == 2 && wm == 2)) { m += wb + dm; dm = 0; } else d += wb;
-            if (am == 0) f += w; else am += w;
-            if (dm == 1 && m == 2 && wm == 0 && !(am == 1 && w == 0)) { m++; dm = 0; }
-            if (dm == 1 && m == 1 && wm == 0 && am > 0) { dm++; m = 0; }
-            if (gk != 1 || d < 3 || d > 5 || m > 5 || f > 4) return null;
-            var parts = new[] { d, dm, m, am, f }.Where(v => v > 0).ToArray();
-            return parts.Length < 3 ? null : string.Join("-", parts) + "-" + bits.ToString(Inv);
+            return gk == 1 && Formations.Name(men) is { } name && name[0] > '2' ? name + "-" + bits.ToString(Inv) : null;   // form-one-v1
         }
 
         private static bool Date(string day, out DateTime value) =>
@@ -205,7 +185,7 @@ namespace SeasonReview
         {
             if (g == null || g.Form == null || !Date(g.Date, out _) || !Pitch(g.Len, g.Wid) ||
                 string.IsNullOrWhiteSpace(g.Home) || string.IsNullOrWhiteSpace(g.Away) || g.Home == g.Away ||
-                string.IsNullOrWhiteSpace(g.Season) || Formation(g.Players) != g.Form) return false;
+                string.IsNullOrWhiteSpace(g.Season) || g.Form == null || Formation(g.Players) is not { } form || form[(form.LastIndexOf('-') + 1)..] != g.Form[(g.Form.LastIndexOf('-') + 1)..]) return false;   // the places say which one it is, the name of them may have been an older one
             bool complete = false;
             foreach (var phase in Phases)
             {
@@ -238,6 +218,7 @@ namespace SeasonReview
             if (file.Length > 512 * 1024) throw new InvalidDataException();
             return (JsonSerializer.Deserialize<Game[]>(file) ?? Array.Empty<Game>())
                 .Where(g => Valid(g) && (g.Home == club || g.Away == club))
+                .Select(g => g with { Form = Formation(g.Players) })
                 .OrderByDescending(g => g.Date, StringComparer.Ordinal).DistinctBy(g => (g.Date, g.Home, g.Away))
                 .Take(Limit).ToArray();
         }

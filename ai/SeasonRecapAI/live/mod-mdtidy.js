@@ -438,14 +438,14 @@
 #view-game .mdt.mta .mta-rail.us{justify-content:flex-end}
 #view-game .mdt.mta .mta-rail i{display:block;border-radius:5px;background:var(--mta-op)}
 #view-game .mdt.mta .mta-rail.us i{background:var(--mta-us);box-shadow:0 0 9px color-mix(in srgb,var(--mta-us) 55%,transparent)}
-#view-game .mdt.mta .mta-pitch{position:relative;flex:1 1 auto;min-height:230px;border-radius:8px;border:2px solid rgba(255,255,255,.42);overflow:hidden;
+#view-game .mdt.mta .mta-pitch{position:relative;flex:1 1 auto;min-height:290px;border-radius:8px;border:2px solid rgba(255,255,255,.42);overflow:hidden;
   background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.4) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),repeating-linear-gradient(90deg,#1d5b45 0 10%,#1a5340 10% 20%)}
 #view-game .mdt.mta .mta-pitch::before,#view-game .mdt.mta .mta-pitch::after{content:"";position:absolute;top:22%;bottom:22%;width:11%;border:2px solid rgba(255,255,255,.4)}
 #view-game .mdt.mta .mta-pitch::before{left:-2px}#view-game .mdt.mta .mta-pitch::after{right:-2px}
 #view-game .mdt.mta .mta-man{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:1;display:grid;justify-items:center;gap:2px}
 #view-game .mdt.mta .mta-man i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:10px;font-weight:900;line-height:1;letter-spacing:-.02em;font-style:normal;color:#17130a;background:var(--mta-us);border:2px solid #fff}
 #view-game .mdt.mta .mta-man i.absent{color:#fff;background:#972d32;font-size:11px}
-#view-game .mdt.mta .mta-man span{font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.62);padding:1px 6px;border-radius:3px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#view-game .mdt.mta .mta-man span{font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.62);padding:1px 6px;border-radius:3px;white-space:nowrap;max-width:88px;overflow:hidden;text-overflow:ellipsis}
 #view-game .mdt.mta .mta-out{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;font-size:var(--mt-note)}
 #view-game .mdt.mta .mta-out b{background:color-mix(in srgb,currentColor 14%,transparent);padding:2px 8px;border-radius:4px}
 #view-game .mdt.mta .mta-tally{display:flex;align-items:center;gap:6px;margin-bottom:6px}
@@ -880,7 +880,7 @@
       if (absent) missing++;
       const mark = absent ? node('i', 'absent', '결장') : node('i', '', String(p.pos || '').replace(/[^A-Za-z]/g, '').slice(0, 3) || '·');
       const dot = div('mta-man', mark, node('span', '', surname(p.name) + (p.away ? ' (임대)' : '')));
-      dot.style.left = 7 + 86 * at + '%';
+      dot.style.left = 'clamp(46px,' + (7 + 86 * at).toFixed(1) + '%,100% - 46px)';
       dot.style.top = y + '%';
       dot.title = [p.pos, p.name, absent && '부상 결장'].filter(Boolean).join(' ');
       pitch.append(dot);

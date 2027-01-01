@@ -419,10 +419,21 @@ namespace SeasonReview
             if (A3Columns >= 2 && deepest <= 5 && A3PitchLane(lines.Length) >= 92f)
             {
                 // xi-grass-v1: the same pitch as 결산 베스트 11; the pill says the position and the score.
-                var lanes = A3Grass(card, lines.Length, deepest, out float height, out _);
+                var lanes = A3Grass(card, lines.Length, deepest, out float height, out float fieldHeight);
+                static int Middle((MeritSlot slot, int at)[] line, int col)
+                {
+                    var mid = line.Where(t => Formations.Read(t.slot.Role) is not { Wide: true }).Select(t => t.slot.Col).ToList(); int k = mid.IndexOf(col);
+                    return mid.Count == 2 ? k * 2 - 1 : mid.Count == 3 ? k - 1 : 0;
+                }
+                List<Formations.Seat<(MeritSlot slot, int at)>> seats = null;
                 for (int i = 0; i < lines.Length; i++)
                     for (int j = 0; j < lines[i].Length; j++)
                     {
+                        if (j == 0) seats = Formations.Rows(lines[i], t => t.slot.Role is null ? null : Formations.Read(t.slot.Role) is { } s ? s with
+                        {
+                            Line = 3, WingBack = false,   // one line of ours can hold a holder and two midfielders: FM's columns, in one row
+                            Side = s.Wide ? s.Side : Middle(lines[i], t.slot.Col)
+                        } : null)[0].Men;
                         var (slot, at) = lines[i][j];
                         var player = slot.Id == null ? null : review.ById[slot.Id];
                         // On the grass in every look, so the paper looks' dark grade inks are not used here.
@@ -436,7 +447,8 @@ namespace SeasonReview
                             A3PitchLane(lines.Length), review.Slot == at,
                             player == null ? null : clip => A3PlayerFace(clip, player.Source, 48f, name: player.Name));
                         tile.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
-                        A3GrassWide(tile, j, lines[i].Length);
+                        A3GrassPlace(tile, (float)seats[j].X, slot.Role.StartsWith("WB", StringComparison.Ordinal) ||
+                            slot.Role == "DM" && lines[i].Any(t => t.slot.Role == "MC"), j, lines[i].Length, height, fieldHeight);
                         RxAction(tile, () =>
                         {
                             review.Slot = review.Slot == at ? -1 : at;

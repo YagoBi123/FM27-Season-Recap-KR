@@ -124,19 +124,20 @@
   }
 
   function chalkboard(d, t, fm) {
-    function pitch(raw, label) {
-      const shape=String(raw||'').match(/\d(?:\s*-\s*\d){1,5}/)?.[0].replace(/\s/g,'');
+    function pitch(raw, label, men) {
+      const shape=Y.fmDigits(raw)||men&&Y.fmShape(men)||'';
       if (!shape) return '';
       const rows=shape.split('-').map(Number);
       if (rows.some(n=>!n || n>6) || rows.reduce((a,b)=>a+b)!==10) return '';
       let dots='<circle cx="75" cy="117" r="5" fill="#ffe198"/>';
-      rows.forEach((n,i)=>{
+      if (men && Y.fmShape(men)) { const L=Y.xiLayout(men,x=>x).filter(r=>r.line); dots+=L.map((r,i)=>r.map(q=>'<circle cx="'+Math.round(q.x*1.5)+'" cy="'+Math.round(16+i*78/(L.length-1)+(q.deep?6:0))+'" r="5"/>').join('')).join(''); }   // form-one-v1: FM's own places
+      else rows.forEach((n,i)=>{
         const y=Math.round(94-i*78/(rows.length-1));
         for(let k=1;k<=n;k++) dots+='<circle cx="'+Math.round(150*k/(n+1))+'" cy="'+y+'" r="5"/>';
       });
       return '<figure><figcaption>'+label+' · '+shape+'</figcaption><svg aria-hidden="true" viewBox="0 0 150 130" fill="#f5fbff"><rect width="150" height="130" rx="5" fill="#215849"/><g stroke="#ffffff70" fill="none"><path d="M5 5h140v120H5zM5 65h140M45 5v18h60V5M45 125v-18h60v18"/><circle cx="75" cy="65" r="15"/></g>'+dots+'</svg></figure>';
     }
-    const h=(fm && (pitch(fm.ip,'공격 시') + pitch(fm.oop,'수비 시'))) || pitch(window.YG.formNow(d),'우리 팀') || pitch(t?.form,'연구실 계획');
+    const h=(fm && (pitch(fm.ip,'공격 시',Y.fmPlaces('ipPos')) + pitch(fm.oop,'수비 시',Y.fmPlaces('oopPos')))) || pitch(window.YG.formNow(d),'우리 팀') || pitch(t?.form,'연구실 계획');
     return h ? '<div class="tsc-board">'+h+'</div>' : '';
   }
   function html(A, d, s, t) {
@@ -158,7 +159,7 @@
     var big = '';
     if (cur) {
       var bar = function (lab, v, max, why, cls) { return '<div class="tsc-bar"><span>' + lab + ' ' + max + '</span><i><u class="' + (cls || '') + '" style="width:' + Math.round(clamp(v / max, 0.03, 1) * 100) + '%"></u></i><b>' + Math.round(v) + '</b><small>' + why + '</small></div>'; };
-      big = '<div class="tsc-big"><div class="tsc-sc">' + cur.sc + '<small>/100</small></div><div><b class="tsc-nm">' + esc(cur.n) + '</b><p>' + cur.p + '경기 · 경기당 승점 ' + r2(cur.ppg) + ' · ' + (cur.rk ? '내가 쓴 전술 중 <b>' + cur.rk + '위</b>' : '맛보기 (' + MIN + '경기부터 순위)') + (d.formation ? ' · FM 포메이션 ' + esc(d.formation) : '') + '</p></div></div>'
+      big = '<div class="tsc-big"><div class="tsc-sc">' + cur.sc + '<small>/100</small></div><div><b class="tsc-nm">' + esc(cur.n) + '</b><p>' + cur.p + '경기 · 경기당 승점 ' + r2(cur.ppg) + ' · ' + (cur.rk ? '내가 쓴 전술 중 <b>' + cur.rk + '위</b>' : '맛보기 (' + MIN + '경기부터 순위)') + (d.formation ? ' · FM 포메이션 ' + esc(Y.formNow(d)) : '') + '</p></div></div>'
         + bar('결과', cur.res, 45, '경기당 승점 ' + r2(cur.ppg) + ' (2.5 = 만점)')
         + bar('경기 내용', cur.con, 30, (cur.useX ? '경기당 xG 차이 ' : '경기당 득실 ') + sgn(cur.dif))
         + (P ? bar('준비 점검', P.v, 25, (P.vs ? '예상 ' + esc(P.vs.exp) + ' ↔ 실제 ' + esc(P.vs.act) + (P.vs.k === 'ok' ? ' ✓' : P.vs.k === 'near' ? ' ≈' : ' ✗') : '실제 모양 기록 전') + ' · 부딪히는 지침 ' + P.cl.length + ' · 테스트 경향과 다른 줄 ' + P.md.length, P.v < 15 ? 'w' : '')

@@ -99,7 +99,7 @@ namespace SeasonReview.Tests
                 .Select((g, i) => g with { Date = $"2026-09-{i + 1:00}" }).ToArray();
             var recent = Summarize(history);
             Assert.Equal(three.Form, recent.form);
-            Assert.Equal("3-4-3", recent.forms[0].label);
+            Assert.Equal("5-2-3", recent.forms[0].label);   // form-one-v1: FM counts wing-backs with the defence
             Assert.Equal(3, recent.n);
             Assert.Equal(3, recent.forms.Length);
             Assert.Empty(Summarize(history, form: five.Form).rows);

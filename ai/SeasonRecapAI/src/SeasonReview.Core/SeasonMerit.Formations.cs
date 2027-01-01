@@ -180,13 +180,10 @@ namespace SeasonReview
 
         private static string Preferred(SeasonData d)
         {
-            foreach (string text in new[] { d.MatchLineup?.Formation, d.ShapeInPossession?.Shape, d.ShapeOutOfPossession?.Shape })
+            foreach (string text in new[] { d.MatchLineup?.ShownFormation, d.ShapeInPossession?.Shape, d.ShapeOutOfPossession?.Shape })
             {
-                if (string.IsNullOrWhiteSpace(text) || text.Length > 100) continue;
-                string key = Regex.Match(text.Replace(" ", "").Replace('–', '-'), @"(?<![\d-])\d(?:-\d){2,4}(?![\d-])").Value;
-                if (key is "4-1-2-3" or "4-1-2-2-1") key = "4-3-3";
-                if (key == "3-1-4-2") key = "3-5-2";
-                if (key == "4-1-1-3-1") key = "4-2-3-1";   // form-all-v1: one holder + one midfielder is a double pivot
+                string key = text?.Length > 100 ? null : Formations.Digits(text);   // form-one-v1
+                if (key is "5-1-2-2" or "5-2-1-2") key = "3-5-2";   // three centre-backs, two wing-backs and a holder: that system's own places
                 if (Systems.Any(s => s[0] == key)) return key;
             }
             return null;

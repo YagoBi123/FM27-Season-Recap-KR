@@ -27,7 +27,7 @@
   function isOn(d, t) { try { return !!t && Y.loadJson(onKey(d), '') === tacSig(t); } catch (e) { return false; } }
   function fmShape(d) { return shape(d.formation) || ''; }
   // ht-fold-v1 (PC 12-09 셰필드 HT: FM '3-4-2-1' vs lab '3-4-3' = '달라' while FM ran the lab's tactic): FM's names fold to the lab's shapes (mod-tactic formOfStr)
-  function fold(f) { f = shape(f); if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
+  function fold(f) { f = shape(f); if (/^3-4-2-1|^3-4-1-2|^5-2-3|^5-2-2-1/.test(f)) return '3-4-3'; if (f === '3-5-2') return '5-3-2'; if (/^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^5-[12]/.test(f)) return '5-3-2'; return f; }
   // ht-floor-v1 (툴루즈 친선 HT: '압박 기준선 낮춰' while it already stood at 낮은 블록, the lowest): when the lab's tactic is the one in
   // use, a 'lower it' tip checks the lab's own values; a setting already at the bottom is not asked to go lower.
   function tiRow(t, name) {

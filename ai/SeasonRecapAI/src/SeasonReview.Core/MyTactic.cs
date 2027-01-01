@@ -239,6 +239,8 @@ namespace SeasonReview
                     };
                     if (m.name != null || m.ipRole != null || m.ipPos != null) r.men.Add(m);
                 }
+                // form-one-v1: what FM calls these places is their name on every screen
+                Formations.Learn(r.ip, r.men.Select(m => Place(m.ipPos))); Formations.Learn(r.oop, r.men.Select(m => Place(m.oopPos)));
                 var f = new Fam
                 {
                     overall = Pct(t, Te + "OverallEffectiveness"),
@@ -256,6 +258,12 @@ namespace SeasonReview
             catch (Exception e) { r.ok = false; r.why = "error:" + e.GetType().Name; }
             return JsonSerializer.Serialize(r, Options);
         }
+
+        private static string Place(string raw) => int.TryParse(raw, out int mask) && mask > 0 ? (mask & 0x7fff) switch
+        {
+            1 => "GK", 2 => "SW", 4 => "DR", 8 => "DL", 16 => "DC", 32 => "WBR", 64 => "WBL", 128 => "DMC", 256 => "MR", 512 => "ML", 1024 => "MC",
+            2048 => "AMR", 4096 => "AML", 8192 => "AMC", 16384 => "STC", _ => null
+        } : raw;
 
         private static string T(GameRecord r, string path)
         {

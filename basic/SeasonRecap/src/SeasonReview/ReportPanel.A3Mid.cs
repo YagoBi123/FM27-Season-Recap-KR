@@ -298,15 +298,13 @@ namespace SeasonReview
 
         private Color A3MidLevel(int level) => level == 0 ? A3Loss : level == 1 ? A3Gold : A3Win;
 
-        private sealed record A3MidSpot(PlayerSeason Player, string Name, string Note, Color Ring, float X);
+        private sealed record A3MidSpot(PlayerSeason Player, string Name, string Note, Color Ring, float X, bool Deep = false);
 
         // Attack at the top, keeper at the bottom.
         private void A3MidPitch(VisualElement host, string title, string hint, A3MidSpot[][] lines, string foot)
         {
             if (lines.Length < 3) return;
             var card = A3MidCard(host, title, hint);
-            var single = lines;
-            lines = RxPairPivot(lines, s => s.X);
             float row = RxSmall ? 98f : 106f;
             for (int i = 0; i < lines.Length; i++)
             {
@@ -323,19 +321,17 @@ namespace SeasonReview
                 }
                 var men = lines[i].OrderBy(s => s.X).ToArray();
                 var shift = RxSideShift(men.Select(s => s.X).ToArray());
-                bool pivot = lines != single && men.Length == 2 && !single.Any(l => l.Contains(men[0]) && l.Contains(men[1]));
-                bool lopsided = men.Length > 1 && shift.Any(s => s != 0f);
+                bool stagger = men.Any(s => s.Deep); float tight = men.Length < 2 ? 100f : men.Skip(1).Select((s, k) => s.X - men[k].X).Min();
                 for (int m = 0; m < men.Length; m++)
                 {
                     var spot = men[m];
                     var box = RxStack(lane);
                     box.style.alignItems = new StyleEnum<Align>(Align.Center);
                     if (shift[m] != 0f) box.style.left = new StyleLength(Length.Percent(shift[m]));
-                    // the holder of the pair stands half a step deeper, as on FM's tactics screen
-                    if (pivot)
+                    // a wing-back behind the holders, and the holder of a pair, stand half a step deeper, as on FM's tactics screen
+                    if (stagger)
                     {
-                        bool deep = Array.FindIndex(single, l => l.Contains(spot)) > Array.FindIndex(single, l => l.Contains(men[1 - m]));
-                        if (deep) box.style.marginTop = new StyleLength(RxUnit(14f));
+                        if (spot.Deep) box.style.marginTop = new StyleLength(RxUnit(14f));
                         else box.style.marginBottom = new StyleLength(RxUnit(14f));
                     }
                     var ring = new VisualElement();
@@ -357,7 +353,7 @@ namespace SeasonReview
                     var plate = new VisualElement();
                     plate.style.backgroundColor = new StyleColor(new Color(.03f, .06f, .05f, .82f));
                     plate.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    plate.style.maxWidth = new StyleLength(Length.Percent(lopsided ? Math.Min(98f, 18f * men.Length) : 98f));
+                    plate.style.maxWidth = new StyleLength(Length.Percent(Math.Min(98f, tight * .96f * men.Length)));
                     Pad(plate, RxUnit(6f), 0f);
                     Round(plate, RxUnit(4f));
                     box.Add(plate);
@@ -765,7 +761,7 @@ namespace SeasonReview
                 players.TryGetValue(s.Name, out var p);
                 bool rated = p != null && RecapRcx.PlayerPage.Rated(p);
                 var ink = !rated ? DimColor : p.AverageRating >= 7.2 ? A3Gold : p.AverageRating >= 6.8 ? A3Win : p.AverageRating >= 6.6 ? TextColor : A3Loss;
-                return new A3MidSpot(p, s.Name, rated ? A3PlayerRate(p.AverageRating) : s.Rating, ink, s.X);
+                return new A3MidSpot(p, s.Name, rated ? A3PlayerRate(p.AverageRating) : s.Rating, ink, s.X, s.Deep);
             }).ToArray()).Where(l => l.Length > 0).ToArray();
             var mvp = Rx.Players.Mvp;
             var above = mvp == null ? null : lines.SelectMany(l => l).Select(s => s.Player).Where(p => p != null && RecapRcx.PlayerPage.Rated(p) &&
@@ -1110,15 +1106,15 @@ namespace SeasonReview
             var lineup = Rx.Data.MatchLineup?.Players;
             if (squad.Length == 0 || lineup == null) return;
             var men = Rx.Data.Players.Where(p => p != null).ToArray();
-            var lines = lineup.Where(p => p.Line is >= 0 and <= 5).GroupBy(p => p.Line.Value).OrderByDescending(g => g.Key)
-                .Select(g => g.OrderBy(p => p.IndexAcrossPitch).Select((x, i) => (Man: x, At: g.Select(p => p.IndexAcrossPitch).Distinct().Count() == g.Count() ? 50f + x.IndexAcrossPitch * 19f : 100f * (i + .5f) / g.Count())).Select(t =>
+            var lines = Enumerable.Reverse(Formations.Rows(lineup.Where(p => p.Line is >= 0 and <= 5).ToArray(), p => Rx.Data.MatchLineup.Seat(p)))
+                .Select(row => row.Men.Select(t =>
                 {
-                    var x = t.Man;
+                    var x = t.Item;
                     var spot = squad.FirstOrDefault(s => s.Spot == MidRecap.PlaceOfCode(x.Position));
                     var player = men.FirstOrDefault(p => x.PersonId.HasValue && p.PersonId.HasValue ? x.PersonId == p.PersonId : x.Name == p.Name);
                     string note = spot == null ? null : spot.Backup.Length == 0 ? "백업 없음" :
                         "백업 " + (RecapRcx.PlayerPage.Rated(spot.Backup[0]) ? A3PlayerRate(spot.Backup[0].AverageRating) : spot.Backup.Length + "명");
-                    return new A3MidSpot(player, x.Name, note, spot == null ? DimColor : A3MidLevel(spot.Level), t.At);
+                    return new A3MidSpot(player, x.Name, note, spot == null ? DimColor : A3MidLevel(spot.Level), (float)t.X, t.Deep);
                 }).ToArray()).ToArray();
             A3MidPitch(host, "자리별 상태", "가장 많이 쓴 선발", lines, "빨강 보강 먼저  ·  노랑 지켜보기  ·  초록 괜찮음");
         }

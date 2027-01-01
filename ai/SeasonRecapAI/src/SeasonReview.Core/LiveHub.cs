@@ -2108,7 +2108,7 @@ namespace SeasonReview
             {
                 var lineup = d.MatchLineup;
                 if (lineup?.Players == null || lineup.Players.Count != 11) return;
-                snap.formation = lineup.Formation;
+                snap.formation = lineup.ShownFormation;   // form-one-v1: the web gets the one name too
                 snap.lineup = lineup.Players.Where(p => p != null).Select(p => new Slot
                 {
                     name = p.Name, pos = p.Position, id = p.PersonId, line = p.Line ?? -1, index = p.IndexAcrossPitch,

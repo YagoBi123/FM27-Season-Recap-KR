@@ -370,41 +370,10 @@ function isHT(m){
   // (DCL/DCR, AML…), so a back three/five, a double pivot or a diamond sit where FM shows them.
   var LINE_OF = { GK: 0, SW: 0.5, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, DM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5, CF: 5 };
   var DEPTH = { 0: 6, 0.5: 14, 1: 21, 2: 38, 3: 53, 4: 70, 5: 89 };
-  function pSide(raw, pos) {
-    var c = String(raw || '').toUpperCase().replace(/\s+/g, '');
-    if (/^(D|ST|M|AM|DM)(CL|LC)$/.test(c)) return -1;
-    if (/^(D|ST|M|AM|DM)(CR|RC)$/.test(c)) return 1;
-    if (/^(D|WB|DM|M|AM|ST)L$/.test(c)) return -2;
-    if (/^(D|WB|DM|M|AM|ST)R$/.test(c)) return 2;
-    var q = String(pos || ''); return /^L/.test(q) ? -2 : /^R/.test(q) ? 2 : 0;
-  }
-  function pLine(r) {
-    var pos = r.pos, sl = r.p.slot;
-    if (sl && !r.sub && typeof sl.line === 'number' && sl.line >= 0 && sl.line <= 5 && (!pos || pos === sl.pos)) return pos === 'SW' ? 0.5 : sl.line;
-    return LINE_OF[pos] != null ? LINE_OF[pos] : 3;
-  }
+  // form-one-v1: the places come from the one layout (YG.xiLayout), here only laid on its side; a man brought on stands where he plays now.
   function layout(rows) {
-    var lines = {};
-    rows.forEach(function (r, i) { var sl = r.p.slot, raw = sl && !r.sub && (!r.pos || r.pos === sl.pos) ? sl.raw : ''; r.side = pSide(raw, r.pos); r.rawSide = !!raw; r.order = i; var ln = pLine(r); (lines[ln] = lines[ln] || []).push(r); });
-    var keys = Object.keys(lines).map(Number).sort(function (a, b) { return a - b; });
-    keys.forEach(function (ln) { lines[ln].forEach(function (r) { r.x = DEPTH[ln] != null ? DEPTH[ln] : 54; }); });
-    // A lone holding player + a lone central midfielder = a double pivot side by side (4-2-3-1).
-    // v5.21: only when FM gave no slot codes; with them (DMCR + MCL, or a lone DMC behind an MC) each keeps FM's own place.
-    if (lines[2] && lines[3] && lines[2].length === 1 && lines[3].length === 1 && !lines[2][0].rawSide && !lines[3][0].rawSide && Math.abs(lines[2][0].side) < 2 && Math.abs(lines[3][0].side) < 2) {
-      lines[2][0].x = lines[3][0].x = 44; lines[2][0].side = -1; lines[3][0].side = 1; lines[2][0].piv = lines[3][0].piv = 1;
-    }
-    keys.forEach(function (ln) {
-      var row = lines[ln];
-      row.forEach(function (r) { r.y = r.piv ? 50 + r.side * 17 : 50 + r.side * 20; });
-      var g = {}; row.forEach(function (r) { (g[r.y] = g[r.y] || []).push(r); });
-      Object.keys(g).forEach(function (k) { var L = g[k]; if (L.length < 2) return; L.sort(function (p, q) { return p.order - q.order; }); L.forEach(function (r, i) { r.y = +k + (i - (L.length - 1) / 2) * 24; }); });
-      row.sort(function (p, q) { return p.y - q.y || p.order - q.order; });
-      for (var i = 1; i < row.length; i++) if (row[i].y - row[i - 1].y < 19) row[i].y = row[i - 1].y + 19;
-      if (row.length >= 4) { var l4 = Math.min(row[0].y, 12), h4 = Math.max(row[row.length - 1].y, 88); row.forEach(function (r, i) { r.y = l4 + (h4 - l4) * i / (row.length - 1); }); }   // even-row-v1 (12-22): four or five in a line stand at even gaps
-      var lo = row[0].y, hi = row[row.length - 1].y;
-      if (hi - lo > 80) row.forEach(function (r) { r.y = 10 + (r.y - lo) * 80 / (hi - lo); });
-      else if (hi > 90) row.forEach(function (r) { r.y -= hi - 90; });
-      else if (lo < 10) row.forEach(function (r) { r.y += 10 - lo; });
+    Y.xiLayout(rows, function (r) { var sl = r.p.slot, same = sl && !r.sub && (!r.pos || r.pos === sl.pos); return { pos: r.pos, raw: same && sl.raw || r.pos, line: same ? sl.line : null }; }).forEach(function (row) {
+      row.forEach(function (q) { var r = q.it, ln = q.s.line != null ? q.s.line : LINE_OF[r.pos]; r.side = q.side; r.order = q.order; r.y = q.x; r.x = (DEPTH[row.line] != null ? DEPTH[row.line] : 54) + (row.merged ? (q.deep ? -2 : 5) : 0); if (ln === 0) r.x = DEPTH[0]; });
     });
     return rows;
   }
@@ -939,9 +908,7 @@ function isHT(m){
     return men.filter(function (p) { return !(p.off != null && !isNaN(p.off)) && !p.red && p._mtOff !== true && !p.gone; }).slice(0, 11).map(function (p) { var pos = ''; try { pos = Y.mcBitPos(p) || ''; } catch (e) { } return { name: cleanName(p.name), pos: pos }; });
   }
   function shape(on) {
-    var n = [0, 0, 0, 0, 0, 0], known = 0; on.forEach(function (p) { var g = LINE[p.pos]; if (g != null) { n[g]++; known++; } });
-    if (known < 10) return '';
-    return n.slice(1).filter(function (x) { return x > 0; }).join('-');
+    return Y.shapeName(on.map(function (p) { return p.pos; })) || '';   // form-one-v1
   }
   function strikers(on) { return on.filter(function (p) { return p.pos === 'ST'; }).length; }
   function kTick(d, m, ht) {
