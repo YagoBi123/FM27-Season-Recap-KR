@@ -60,6 +60,11 @@ namespace SeasonReview
                 _panel = ReportPanel.Create(_controller);
             }
             _panel?.Tick();
+            if (SeasonHistory.CardWaiting)
+            {
+                try { SeasonHistory.FlushCard(Plugin.ReportFolder(), message => Plugin.L.LogWarning(message)); }
+                catch (Exception e) { Plugin.L.LogWarning("Mid-season card: " + e.Message); }
+            }
         }
     }
 

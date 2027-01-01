@@ -314,5 +314,64 @@ namespace SeasonReview.Tests
             Assert.False(MidRecap.FullRun("League", 4, 3, games, false));
             Assert.True(MidRecap.FullRun("League", 4, 3, games, true));
         }
+
+        [Fact]
+        public void ReportUsesSeparateDenominatorsAndTheSameLeagueLastYear()
+        {
+            var d = new SeasonData { Club = "Us", Season = "2026", Division = "L", LeagueSize = 4 };
+            var table = Table(0, 6, 7, 3, 1);
+            table[1].Record.Played = 5;
+            var clubs = table.Select((r, i) => new LiveHub.LabTeam(r.Team, null, r.IsOurs ? 1 : 0,
+                Enumerable.Range(0, r.Record.Played).Select(k => (20260401 + k, k % 2,
+                    (i == 0) == (k % 2 == 1) ? 2 : 0, 1, -1)).ToArray())).ToArray();
+            var lab = new LiveHub.LabTable("|", new DateTime(2026, 4, 6), "L", "2026", 7, clubs);
+            string stats = System.Text.Json.JsonSerializer.Serialize(new { xg = table.Select((t, i) =>
+                new { team = t.Team, mine = t.IsOurs, xgf = i == 1 ? 9 : 6, xga = i == 1 ? 7 : 6 }) });
+            var rows = MidRecap.Report(d, table, stats, lab);
+            Assert.Equal(7, rows.Length);
+            Assert.Equal(new[] { 1, 1, 1, 2, 1, 1, 4 }, rows.Select(r => r.Place.Rank));
+            Assert.Equal("D", rows.Last().Place.Grade);
+            Assert.Equal(3, MidRecap.Report(d, table, "{}", null).Length);
+            var old = System.Text.Json.JsonSerializer.Deserialize<SeasonSnapshot>(
+                "{\"Season\":\"2025\",\"Division\":\"L\",\"PointsByMatch\":[1,4,4]}");
+            Assert.Null(old.Mid);
+            d.PastSeasons.Add(old);
+            d.PastSeasons.Add(new SeasonSnapshot { Season = "2024", Division = "L", PointsByMatch = new List<int> { 3, 6, 9 } });
+            Assert.Equal(2, MidRecap.AgainstLastSeason(d, 3, 6));
+            d.Division = "New";
+            Assert.Null(MidRecap.Previous(d));
+        }
+
+        [Fact]
+        public void MidCardSurvivesPositionWritesAndTheEndOfSeason()
+        {
+            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mid-" + Guid.NewGuid().ToString("N"));
+            var d = Half(new DateTime(2026, 12, 24), played: 8);
+            d.Career = "test"; d.CareerStart = "2026"; d.Division = "L"; d.LeagueSize = 4;
+            d.Total = new LeagueRecord { Played = 8, Won = 8 };
+            var table = Table(0, 24, 12, 10, 8);
+            foreach (var t in table) t.Record.Played = 8;
+            var card = MidRecap.RecordCard(MidRecap.Report(d, table, null, null), 8, "L");
+            void Warn(string s) => throw new InvalidOperationException(s);
+            try
+            {
+                using (DiskWrites.Forbid("panel"))
+                {
+                    SeasonHistory.RememberCard(d, card);
+                    SeasonHistory.FlushCard(folder, Warn);
+                    Assert.False(System.IO.Directory.Exists(folder));
+                }
+                SeasonHistory.FlushCard(folder, Warn);
+                SeasonHistory.RecordPosition(folder, d.Career, d.CareerStart, d.Club, d.Season, d.Date.Value, 1, Warn);
+                d.SeasonComplete = true;
+                Assert.True(SeasonHistory.SaveSeason(d, folder, Warn));
+                d.Season = "2027/28";
+                SeasonHistory.ReadPastSeasons(d, folder, Warn);
+                var previous = MidRecap.Previous(d);
+                Assert.Equal(1, previous.Mid.Ranks["p"]);
+                Assert.Equal(3d, previous.Mid.Values["p"]);
+            }
+            finally { if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true); }
+        }
     }
 }

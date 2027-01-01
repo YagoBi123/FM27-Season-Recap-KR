@@ -18,6 +18,8 @@ namespace SeasonReview
     internal sealed class PositionLog
     {
         public List<PositionPoint> Points { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public MidRecap.Card Mid { get; set; }
     }
 
     /// <summary>One player's season, kept for the next season's comparison.</summary>
@@ -120,6 +122,8 @@ namespace SeasonReview
         public int Points { get; set; }
         /// <summary>Cumulative league points after each league match.</summary>
         public List<int> PointsByMatch { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public MidRecap.Card Mid { get; set; }
         public int? ManagerScore { get; set; }
         public string ManagerGrade { get; set; }
         public List<string> Titles { get; set; }
@@ -218,7 +222,7 @@ namespace SeasonReview
             var path = FilePath(directory, PositionFolder, career, careerStart, club, season);
             if (path == null) return false;
 
-            var points = ReadPositionFile(path, warn, out var readError);
+            var points = ReadPositionFile(path, warn, out var readError, out var mid);
             if (!MayWriteOver(path, readError, warn)) return false;   // safe-keep-v1: the next reading tries again
             var day = date.Date;
             var existing = points.FirstOrDefault(point => point.Date.Date == day);
@@ -228,24 +232,51 @@ namespace SeasonReview
 
             points = points.OrderBy(point => point.Date).ToList();
             if (points.Count > MaxPositionPoints) points = points.Skip(points.Count - MaxPositionPoints).ToList();
-            return WriteJson(path, new PositionLog { Points = points }, "league position history", warn);
+            return WriteJson(path, new PositionLog { Points = points, Mid = mid }, "league position history", warn);
         }
+
+        // The panel is read-only. Hand off just the small card, never a SeasonData or a UI object.
+        private sealed record PendingCard(string Career, string Start, string Club, string Season, MidRecap.Card Card);
+        private static PendingCard _pendingCard;
+        internal static bool CardWaiting => _pendingCard != null;
+        internal static void RememberCard(SeasonData d, MidRecap.Card card)
+        {
+            if (d.ArchiveMode || d.SeasonComplete || card.Played < MidRecap.MinPlayed || string.IsNullOrWhiteSpace(d.Division) ||
+                string.IsNullOrWhiteSpace(d.Club) || d.Career == null || d.CareerStart == null || d.Season == null) return;
+            _pendingCard = new PendingCard(d.Career, d.CareerStart, d.Club, d.Season, card);
+        }
+
+        internal static void FlushCard(string directory, Action<string> warn)
+        {
+            var job = _pendingCard;
+            if (job == null || DiskWrites.Forbidden) return;
+            _pendingCard = null;
+            var path = FilePath(directory, PositionFolder, job.Career, job.Start, job.Club, job.Season);
+            if (path == null) return;
+            var points = ReadPositionFile(path, warn, out var error, out var old);
+            if (error != null || old?.Played == job.Card.Played && old.Division == job.Card.Division &&
+                old.Ranks?.Count >= job.Card.Ranks.Count) return;
+            WriteJson(path, new PositionLog { Points = points, Mid = job.Card }, "mid-season card", warn);
+        }
+
 
         public static void ReadPositions(SeasonData data, string directory, Action<string> warn)
         {
             var path = FilePath(directory, PositionFolder, data.Career, data.CareerStart, data.Club, data.Season);
             if (path == null) return;
-            data.PositionHistory = ReadPositionFile(path, warn, out _).OrderBy(point => point.Date).ToList();
+            data.PositionHistory = ReadPositionFile(path, warn, out _, out _).OrderBy(point => point.Date).ToList();
         }
 
-        private static List<PositionPoint> ReadPositionFile(string path, Action<string> warn, out Exception readError)
+        private static List<PositionPoint> ReadPositionFile(string path, Action<string> warn, out Exception readError, out MidRecap.Card mid)
         {
+            mid = null;
             readError = null;
             if (!File.Exists(path)) return new List<PositionPoint>();
             try
             {
                 using var stream = File.OpenRead(path);
                 var log = JsonSerializer.Deserialize<PositionLog>(stream);
+                mid = log?.Mid;
                 return (log?.Points ?? new List<PositionPoint>()).Where(point => point != null && point.Position > 0).ToList();
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
@@ -439,6 +470,20 @@ namespace SeasonReview
             // is not taken for done either.
             if (!SaveJournal(data, directory, warn)) return false;
             var snapshot = Snapshot(data);
+            var positions = FilePath(directory, PositionFolder, data.Career, data.CareerStart, data.Club, data.Season);
+            ReadPositionFile(positions, warn, out _, out var mid);
+            if (mid != null && mid.Division == data.Division && mid.Played <= snapshot.Played) snapshot.Mid = mid;
+            if (snapshot.Mid == null && File.Exists(path))
+            {
+                try
+                {
+                    using var previous = File.OpenRead(path);
+                    var saved = JsonSerializer.Deserialize<SeasonSnapshot>(previous)?.Mid;
+                    if (saved?.Division == data.Division && saved?.Played <= snapshot.Played) snapshot.Mid = saved;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException)
+                { warn($"Previous mid-season card could not be read: {e.Message}"); return false; }
+            }
             if (data.ArchiveMode) { snapshot.Badges = null; snapshot.BadgeTiers = null; }
             return WriteJson(path, snapshot, "season summary history", warn);
         }
