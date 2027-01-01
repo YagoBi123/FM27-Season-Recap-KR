@@ -292,7 +292,7 @@ function index(d) {
     + `<p class="ti-note">${md(N[0][0])}을 100으로 두고 한 주에 한 번 남겨요. 두 번 모두 우리 팀에 있던 선수끼리만 비교해서, 사고판 것으로는 오르내리지 않아요. 표시한 일은 같은 주에 있었던 일이고 까닭이라고 단정하지는 않아요. 임대로 온 선수는 빼요.</p>`);
 }
 
-// ═════ 승격의 마지막 한 명 (lastman-v1, jacob 01-01) ═════
+// ═════ 승격의 마지막 한 명 ═════
 // The eleven who played most in a season that ended with a promotion or a title, and the day each of them left. Shown in 승격 멤버 동창회.
 // careerKey 'lastman.<club>' {y:{season:{w:[[name,id,apps]],o:{name:[day,about]},q:{name:day missed},s:said}}} · about 1 = known only to the season.
 const lKey = d => Y.careerKey(d, 'lastman.' + d.club), lSeasons = d => (d.careerSeasons || []).filter(s => s && !s.current && s.season !== d.season && cn(s.club) === cn(d.club) && /승격|우승/.test(s.outcome || ''));
