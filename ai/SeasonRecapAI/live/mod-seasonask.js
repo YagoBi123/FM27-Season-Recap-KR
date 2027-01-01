@@ -123,7 +123,8 @@
       const header = '<div class="aq-heading"><div><b>' + E([S.season, S.club].filter(Boolean).join(' ')) + '</b><h1>올해의 질문들</h1></div>'
         + '<div>' + total('물은 경기', rows.length) + total('답이 나온 경기', done.length) + total('미출전', rows.length - done.length) + '</div></div>';
       const list = (few ? '' : '<h2>기억에 남는 질문 셋</h2>') + '<div class="aq-list">' + cards.map(memory).join('') + '</div>';
-      const content = rows.length ? (first ? told ? season(first, told) : lead(first) : '') + list + ribbon(rows) : '<p class="aq-empty">이 시즌에 답을 남긴 질문이 아직 없어요.</p>';
+      const content = rows.length ? (first ? told ? season(first, told) : lead(first) : '') + list + ribbon(rows) : '<p class="aq-empty"><b>답이 나온 질문이 아직 없어요</b>'
+        + (S._rvArchived ? '이 시즌에는 남은 질문이 없어요.' : '경기 전 홈에 나오는 질문이 경기 뒤 답과 함께 여기에 모여요.') + '</p>';
       return '<article class="aq-review' + (/^(clean|note|tile|rise)$/.test(look) ? ' aq-light' : '') + '">' + header + content + '</article>';
     }
     function run(v, look, kit, mode) {
@@ -207,6 +208,7 @@ html:is([data-theme=light],[data-uiskin=claude-white],[data-uiskin=claude-note])
 #view-review .aq-strip button.aq-dot{cursor:pointer}
 #view-review .aq-strip button.aq-dot:is(:hover,:focus-visible,[aria-pressed=true]){outline:2px solid var(--aq-ink);outline-offset:-1px}
 #view-review .aq-day:not(:empty){margin-top:1.1em;padding-top:1em;border-top:1px solid var(--aq-ln)}
+#view-review .aq-review .aq-empty b{display:block;margin-bottom:.4em;font-size:1.6em;color:var(--aq-ink)}
 #view-review .aq-review .aq-empty{text-align:center;padding:4em 1em}
 @media(max-width:850px){
  #view-review .aq-pair{grid-template-columns:1fr}

@@ -112,9 +112,10 @@
     css();
     const learned = new Map();
     var st = load(d), now = snap(d, M, ctx, st.cur, learned), today = now.dt;
-    var first = '<p class="scg-first">🔄 후보 변화 · ' + Object.keys(now.p).length + '명 기록 중 · 게임 날짜가 바뀌면 비교해요.</p>';
+    var first = !Object.keys(now.p).length ? '' : '<p class="scg-first">🔄 후보 변화 · ' + Object.keys(now.p).length + '명 기록 중 · 게임 날짜가 바뀌면 비교해요.</p>';
     if (!st.cur) {
       st.cur = now; save(d, st);
+      if (!Object.keys(now.p).length) return '';
       return '<span class="scg-first scg-card">지난번 이후 바뀐 후보 없음 · ' + Object.keys(now.p).length + '명 기록 시작</span>';
     }
     // sc-chg-v1b (Fable FIX-2): the base stays up to a week, so a change is seen for some days and '3경기 더' rating moves can show

@@ -425,3 +425,4 @@ html:root body.v6 #view-scout :is(.sm,.scu,.scl-lane,.scg-who,.sc-head) small{fo
 #view-scout .sm .sm-fit [aria-pressed=true]{background:var(--sm-bg);border-color:var(--sm-line);color:var(--sm-accent);font-weight:750}
 #view-scout .sm .sm-ground .sm-person[data-need=trial]{background:color-mix(in srgb,var(--sm-accent) 12%,var(--sm-bg));border-color:var(--sm-accent)}
 #view-scout .sm .sm-ground .sm-person[data-need=trial] small{color:var(--sm-accent)}
+.sm .sm-blank{justify-items:center;text-align:center;word-break:keep-all}.sm .sm-blank>b{font-size:1.25em}.sm .sm-blank>span{max-width:34em;line-height:1.6}

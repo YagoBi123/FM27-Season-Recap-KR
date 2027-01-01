@@ -482,9 +482,11 @@
   const ticks=base?'<span>모름</span><span>꿈</span><span>어려움</span><span>올 만함</span>':
     hi===lo?`<span>${esc(axisX(hi))}</span>`:`<span>${esc(axisX(lo))}</span><span>${esc(axisX(hi))}</span>`;
   const current=dots.some(o=>o.r===c.active);
+  // Nothing has been read from FM yet: there is no condition to clear.
+  const none=!points&&ui.list==='rec'&&!c.model.rows.length;
   return `<section class="sm-map sm-card" data-sm-map-axis="${a.id}">
    <div class="sm-line"><h3>${esc(cap)} <b>${count}명</b></h3>${count>60?pager(true):''}</div>
-   <div class="sm-line sm-axes">${aa.map(x=>e('axis',x.t,x.id,x===a,'aria-pressed="'+(x===a)+'"')).join('')}</div>
+   ${none?'':`<div class="sm-line sm-axes">${aa.map(x=>e('axis',x.t,x.id,x===a,'aria-pressed="'+(x===a)+'"')).join('')}</div>`}
    ${ui.list==='rec'&&c.purpose==='loan'?'<p>23세 이하 · 이번 시즌 덜 뛴 선수를 찾아요.</p>':''}
    ${points?`<div class="sm-chart">
      <div class="sm-scale"><div class="sm-y">${esc(a.y)}</div>
@@ -495,6 +497,7 @@
       <div class="sm-ticks">${ticks}</div>
      </div><div class="sm-x">${esc(a.x)}</div>
     </div>`:
+    none?`<div class="sm-blank"><b>아직 읽은 선수가 없어요</b><span>FM에서 선수 검색이나 스카우트 명단을 열거나, 전체 선수를 한 번 훑으면 추천이 채워져요.</span>${tab('world','전체 선수 훑기')}</div>`:
     `<div class="sm-blank">${c.page.length?'이 축의 두 값이 모두 확인된 후보가 없어요.':c.purpose==='loan'?'임대로 노려볼 23세 이하 후보가 아직 없어요.':c.purpose==='future'&&ui.slot==='GK'?'26세 이하 골키퍼 후보가 아직 없어요.':'이 조건에 맞는 후보가 없어요.'}
     ${e(c.page.length?'axis':'clear',c.page.length?'실력과 올 가능성 보기':'조건 초기화','base')}</div>`}
    ${points?`<div class="sm-tip" aria-live="polite">${current?'<b class="sm-name">'+esc(c.active.pl.name)+'</b> · ':''}숫자는 추천도예요. 점을 누르거나 방향키로 살펴보세요.</div>`:''}
