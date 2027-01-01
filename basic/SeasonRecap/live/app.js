@@ -12200,13 +12200,58 @@
     var floor = Math.max.apply(null, sc.map(function (x) { return x.w; })) / 100 || 1, tot = 0, avg = sc.reduce(function (a, x) { var w = Math.max(x.w, floor); tot += w; return a + x.s * w; }, 0) / tot;
     return avg >= 4.3 ? ['S', '이적시장의 신', '이 단장, 다른 구단이 탐낸다'] : avg >= 3.6 ? ['A', '협상의 달인', '돈을 아주 잘 썼어요'] : avg >= 2.9 ? ['B', '무난한 장사', '큰 실수 없이 알차게'] : avg >= 2.2 ? ['C', '반반 장사', '잘한 거래와 아쉬운 거래가 섞였어요'] : avg >= 1.4 ? ['D', '영수증 확인 필요', '비싸게 사고 싸게 판 거래가 많아요'] : ['F', '이적시장 흑역사', '이사회가 면담을 요청했어요…'];
   }
+  // Keep just the displayed fields. Array order retains the lineup / minutes / card tie-break.
+  function mwRoster(d) {
+    const xi = d.lineup || [], men = [], loans = [];
+    for (const p of d.squad || []) {
+      if (!p?.name || p.loanedOut) continue;
+      const x = xi.find(t => t && (p.id != null && t.id != null ? String(t.id) === String(p.id) : t.name === p.name));
+      men.push({id:p.id, name:p.name, pos:dkKey(p,x?.pos), age:p.age, card:p.card, rating:p.rating,
+        apps:p.apps, wage:p.wage, injured:!!p.injured, order:+!!x, min:+p.minutes||0});
+      if (p.loanedIn) loans.push(p.id ?? p.name);
+    }
+    men.sort((a,b) => b.order-a.order || b.min-a.min || (b.card||0)-(a.card||0));
+    for (const p of men) { delete p.order; delete p.min; }
+    return {day:d.gameDate, men, loans};
+  }
+  function mwRemember(d, list) {
+    const g=d.gameDate;
+    if (!g || !d.club || !d.squad?.length || isHelper || state.offline || d.archive || d._rvArchived || compatHeld()) return;
+    const next=(+g.slice(0,4)+1)+'-01-01';
+    const w=list.find(x=>g<=x.to && g>=addDays(x.from,-14)) ||
+      (g>=addDays(next,-14) && {from:next,id:next.slice(0,4)+'-W'});
+    if (!w) return;
+    const key=careerKey(d,'winsquad'), book=loadJson(key,[]), old=book.find(x=>x.id===w.id && x.club===d.club);
+    if (old && (g>w.from || g<=old.day)) return;
+    const row=mwRoster(d);
+    if (row.men.length) saveJson(key,[{...row,id:w.id,club:d.club},...book.filter(x=>x!==old)].slice(0,6));
+  }
+  function mwClosing(d,w) {
+    if (!d.squad?.length || d.gameDate<=w.to) return;
+    const before=loadJson(careerKey(d,'winsquad'),[]).find(x=>x.id===w.id && x.club===d.club && x.day<=w.to);
+    if (!before) return;
+    const after=mwRoster(d), need={}, depart=[];
+    for (const x of d.lineup||[]) if (x?.pos) {const k=dkPos(x.pos); need[k]=(need[k]||0)+1;}
+    const deals=(d.market?.departures||[]).filter(x=>x.date>=before.day && x.date<=d.gameDate);
+    for (const p of before.men) {
+      const same=q=>p.id!=null && q.id!=null ? String(p.id)===String(q.id) : cleanName(q.player||q.name)===cleanName(p.name);
+      if (after.men.some(same)) continue;
+      const t=deals.find(same);
+      depart.push(t?.loan || d.market?.loanedOut?.includes(p.name) ? '임대 보냄' :
+        t?.loanReturn || before.loans?.includes(p.id??p.name) ? '임대 복귀' :
+        t?.expired || t?.fee==='계약 만료' ? '계약 만료' : t?.free ? '자유 이적' : t ? '이적' : '명단에서 빠짐');
+    }
+    if (after.men.length) return {after,need:Object.values(need).reduce((a,b)=>a+b,0)===11 ? need : dkNeeds(d),depart};
+  }
+
+
   function buildWindowReport(d, w, mem) {
     var deals = dealsIn(d, w);
     var buys = deals.buys.map(function (t) { return judgeBuy(d, t, mem); }), sells = deals.sells.map(function (t) { return judgeSell(d, t, mem); });
     var perf = {}; try { gradeSignings(d).forEach(function (g) { perf[cleanName(g.t.player)] = g.key; }); } catch (e) { }
     buys.forEach(function (b) { b.perf0 = perf[b.name] || 'wait'; });
     var spent = 0, got = 0; deals.buys.forEach(function (t) { if (!t.loan && t.amount > 0) spent += t.amount; }); deals.sells.forEach(function (t) { if (!t.loan && t.amount > 0) got += t.amount; });
-    return { id: w.id, name: w.name, from: w.from, to: w.to, closedAt: d.gameDate, club: d.club, season: d.season, buys: buys, sells: sells, grade: windowGrade(buys, sells), spent: spent, got: got, board: d.board && d.board.transfers || null };
+    return { squad:mwClosing(d,w), id: w.id, name: w.name, from: w.from, to: w.to, closedAt: d.gameDate, club: d.club, season: d.season, buys: buys, sells: sells, grade: windowGrade(buys, sells), spent: spent, got: got, board: d.board && d.board.transfers || null };
   }
   // A report saved before the values were read gets them while this season's deal list still holds the deal.
   function refillWindow(d, r, mem) {
@@ -12229,12 +12274,19 @@
   // On each read: the window that just closed (within 30 days) gets its report once, with a pop-up; later,
   // a signing judged one way at the deadline that turned out the other way gets a notice once.
   function checkWindows(d) {
+    if (isHelper || state.offline || d.archive || d._rvArchived) return;
+    const windows=windowsAround(d);
+    try { mwRemember(d,windows); } catch(e) { modDiag('winsquad',e); }
     var mem = rememberValues(d), all = savedWindows(d), changed = false, g = d.gameDate || '';
-    windowsAround(d).forEach(function (w) {
+    windows.forEach(function (w) {
       if (all[w.id] || g <= w.to) return;
       var days = (Date.parse(g) - Date.parse(w.to)) / 86400000; if (!(days >= 0 && days <= 30)) return;
       var r = buildWindowReport(d, w, mem); if (!r.buys.length && !r.sells.length) return;
       all[w.id] = r; changed = true;
+      if (r.squad) {
+        const held=loadJson(careerKey(d,'winsquad'),[]);
+        for (const x of Object.values(all)) if (x.squad && !held.some(h=>h.id===x.id && h.club===x.club)) delete x.squad;
+      }
       if (popOn('window')) windowPopup(d, r);
     });
     Object.keys(all).forEach(function (id) { if (refillWindow(d, all[id], mem)) changed = true; });

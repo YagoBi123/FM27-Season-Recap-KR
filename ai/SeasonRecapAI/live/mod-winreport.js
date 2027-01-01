@@ -32,7 +32,103 @@ var CSS = '.tw-box.twx{width:min(1180px,100%);padding:0;overflow-x:hidden;word-b
   + '@media(max-width:1060px){.twx .twx-r,.twx .rh{display:none}.twx .twx-w{grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) 84px 104px 68px 92px 118px}.twx.live .twx-w{grid-template-columns:40px minmax(0,1.2fr) minmax(0,1fr) 84px 104px 68px 92px}.twx-h{flex-wrap:wrap}.twx-t{min-width:300px}.twx-k{margin-top:0}.twx-k span:first-child{border:0;padding-left:0}}'
   + '@media(max-width:820px){.twx.nov .twx-w,.twx.nov.live .twx-w{grid-template-columns:40px minmax(0,1fr) auto auto}.twx .twx-w.th,.twx .twx-w .vl{display:none}.twx .twx-w,.twx.live .twx-w{grid-template-columns:40px minmax(0,1fr) auto auto;gap:4px 10px}.twx .twx-w>:first-child{grid-row:1/3}.twx .twx-l{grid-area:2/2}.twx .twx-w>b.r:not(.g){grid-area:1/3}.twx .twx-w>b.g{grid-area:1/4}.twx .twx-e{grid-area:2/3/3/5;justify-self:end}.twx .twx-v{grid-area:3/2/4/5}.twx-o,.twx-o.n2{grid-template-columns:minmax(0,1fr)}}';
 
-function css() { if (document.getElementById('twxCss')) return; var s = document.createElement('style'); s.id = 'twxCss'; s.textContent = CSS; document.head.appendChild(s); }
+
+// One formation, one scoring basis. No squad snapshot means the original ledger alone.
+const mwscCSS = `
+body.v6 .twx-ov.pf-on>.tw-box.twx.pf.pf-fix>.tw-x{margin:9px 10px 0 0}
+.tw-box.twx:has(.mwsc){width:min(1180px,100%)}
+.mwsc{container-type:inline-size;margin:8px 0 14px;padding:15px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.mwsc *{box-sizing:border-box}
+.mwsc .mwsc-h,.mwsc .mwsc-switch{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mwsc .mwsc-h{justify-content:space-between;margin-bottom:10px}
+.mwsc .mwsc-h strong{font-size:19px}
+.mwsc .mwsc-switch button{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 13px;cursor:pointer;font:inherit;font-weight:700}
+.mwsc .mwsc-switch button[aria-pressed=true]{background:#176247;color:#fff;border-color:#176247}
+.mwsc button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mwsc-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.mwsc-pitch{position:relative;display:grid;align-content:space-evenly;gap:6px;padding:14px 10px;min-height:340px;background:repeating-linear-gradient(90deg,#124638 0 10%,#154c3f 10% 20%);border-radius:9px;isolation:isolate;color:white}
+.mwsc-pitch:before,.mwsc-pitch:after{content:"";position:absolute;z-index:-1;inset:9px;border:1px solid #bdf5db66;background:linear-gradient(#bdf5db66,#bdf5db66) center / 100% 1px no-repeat}
+.mwsc-pitch:after{margin:auto;width:24%;height:auto;aspect-ratio:1;border-radius:50%;background:none}
+.mwsc-line{display:flex;gap:6px;justify-content:space-evenly;align-items:center}
+.mwsc-line>div{background:#092821f5;border:1px solid #74a897;border-radius:6px;padding:4px 6px;text-align:center;flex:1;max-width:44%;min-width:0;font-size:13px;line-height:1.35;color:#fff}
+.mwsc-line b{display:block;font-size:14px;color:white}
+.mwsc-line i{display:inline-block;font-style:normal;margin-left:5px;padding:0 5px;border-radius:4px;font-weight:800;background:#a5f0cb;color:#102d24}
+.mwsc-line i.mwsc-urgent{background:#ffbdb4;color:#501708}
+.mwsc-line i.mwsc-watch{background:#ffdf88;color:#392700}
+.mwsc-data{display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center}
+.mwsc-sums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;font-variant-numeric:tabular-nums}
+.mwsc-sums>div{background:var(--soft);padding:8px;border-radius:6px}
+.mwsc-sums b,.mwsc-sums span{display:block}
+.mwsc-sums b{font-size:17px}
+.mwsc small,.mwsc-sums span{font-size:13px;color:var(--ink)}
+.mwsc-diff{display:grid;grid-template-columns:minmax(90px,1fr) minmax(55px,2fr) auto;gap:10px;align-items:center;min-height:27px}
+.mwsc-track{height:5px;border-radius:5px;background:var(--line);position:relative}
+.mwsc-track i{background:#2ab181;position:absolute;height:100%;border-radius:5px}
+.mwsc-track .mwsc-fall{background:#e37367}
+.mwsc-track i:before,.mwsc-track i:after{content:"";position:absolute;top:-3px;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);box-sizing:border-box}
+.mwsc-track i:before{left:-4px;background:var(--panel)}
+.mwsc-track i:after{right:-4px;background:var(--ink)}
+.mwsc-track i.mwsc-fall:before{left:auto;right:-4px}
+.mwsc-track i.mwsc-fall:after{right:auto;left:-4px}
+.mwsc-moves{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.mwsc-moves span{display:block;margin-top:4px}
+.mwsc-key{display:block;margin-top:10px}
+@container(max-width:870px){.mwsc-body{grid-template-columns:1fr}.mwsc-pitch{min-height:320px}}
+@container(max-width:440px){.mwsc-sums{grid-template-columns:1fr 1fr}.mwsc-line{flex-wrap:wrap}.mwsc-line>div{flex-basis:28%;padding:3px}}
+`;
+function mwscData(d,r) {
+  if (!r.squad || r.live || r.club!==d.club || !r.squad.after?.men?.length) return;
+  const before=Y.loadJson(Y.careerKey(d,'winsquad'),[]).find(x=>x.club===r.club && x.id===r.id && x.day<=r.to);
+  if (!before?.men?.length) return;
+  const {after,need,depart}=r.squad;
+  const lines=[['ST'],['LW','CAM','RW'],['CM'],['CDM'],['LB','CB','RB'],['GK']].map(l=>l.filter(k=>need?.[k]>0)).filter(l=>l.length);
+  if (!lines.length || lines.flat().reduce((n,k)=>n+need[k],0)!==11) return;
+  const sides=[before,after].map(side=>lines.flat().map(k=>{
+    const men=side.men.filter(p=>p.pos===k);
+    return {k,st:men.slice(0,need[k]),bk:men.slice(need[k])};
+  }));
+  const first=sides.flat().flatMap(x=>x.st);
+  const mode=!first.length ? 'none' : first.every(p=>p.card>0) ? 'card' :
+    first.every(p=>p.apps>=5 && p.rating>0 && p.rating<=10) ? 'rating' : 'none';
+  const compare=p=>({...p,injured:false,card:mode==='card'?p.card:null,rating:mode==='rating' && p.apps>=5?p.rating:null});
+  if (mode!=='none') for (const row of sides.flat())
+    row.score=Y.dkRow(row.k,need[row.k],row.st.map(compare),row.bk.map(compare),{},{noInj:true}).score;
+  const same=(a,b)=>a.id!=null && b.id!=null?String(a.id)===String(b.id):W.clean(a.name)===W.clean(b.name);
+  const moved=(to,from)=>to.men.filter(p=>!from.men.some(q=>same(p,q)));
+  return {mode,lines,sides,before,after,depart,joined:moved(after,before),left:moved(before,after)};
+}
+function mwscPitch(x,idx) {
+  return x.lines.map(line=>'<div class="mwsc-line">'+line.map(k=>{
+    const row=x.sides[idx].find(p=>p.k===k),score=row.score;
+    const num=score==null?'':'<i data-mw-score="'+score+'" class="'+(score<50?'mwsc-urgent':score<70?'mwsc-watch':'')+'">'+score+'</i>';
+    return '<div data-mw-pos="'+k+'">'+esc(Y.DK_KO[k])+num+'<b>'+(row.st.map(p=>esc(p.name)).join(' · ')||'빈 자리')+'</b></div>';
+  }).join('')+'</div>').join('');
+}
+function mwscHtml(d,r) {
+  const x=mwscData(d,r);
+  if (!x) return '';
+  const {sides,mode,before,after,depart,joined,left}=x;
+  const basis=mode==='card'?'두 시점 모두 선수 카드 숫자로 비교해요.':mode==='rating'?'두 시점 모두 5경기 이상 뛴 선수의 평점으로 비교해요.':'같은 기준으로 매길 수 없어 이름만 보여요.';
+  const group=(label,get)=>'<div><span>'+label+'</span><span>전 '+esc(get(before.men,0))+'</span><b>후 '+esc(get(after.men,1))+'</b></div>';
+  const totals=group('급한 자리',(_,i)=>mode==='none'?'미상':sides[i].filter(y=>y.score<50).length+'곳')+
+    group('선수단',m=>m.length+'명')+group('평균 나이',m=>m.every(p=>p.age>0)?(sum(m,p=>p.age)/m.length).toFixed(1)+'세':'미상')+
+    group('한 주 주급',m=>m.every(p=>p.wage!=null && p.wage>=0)?Y.xb.moneyRaw(d,sum(m,p=>p.wage)):'미상');
+  const diff=sides[0].map(({k,score:a},i)=>({k,a,b:sides[1][i].score})).filter(z=>z.a!==z.b)
+    .sort((u,v)=>Math.abs(v.b-v.a)-Math.abs(u.b-u.a)).map(({k,a,b})=>
+      '<div class="mwsc-diff"><span>'+esc(Y.DK_KO[k])+'</span><div class="mwsc-track"><i class="'+(a>b?'mwsc-fall':'')+'" style="left:'+Math.min(a,b)+'%;width:'+Math.abs(a-b)+'%"></i></div><span>'+a+'점 · <b>'+b+'점</b></span></div>').join('');
+  const list=(label,arr,incoming)=>'<div><strong>'+label+' '+arr.length+'명</strong>'+arr.map((p,i)=>
+    '<span>'+esc(p.name)+' <small>'+esc(incoming?(after.loans.includes(p.id??p.name)?'임대':Y.DK_KO[p.pos]||p.pos):depart[i]||'명단에서 빠짐')+'</small></span>').join('')+'</div>';
+  const title=before.day>r.from ? day(before.day)+' 선수단' : '열리기 전';
+  return '<section class="mwsc" data-mode="'+mode+'"><div class="mwsc-h"><strong>팀이 이렇게 달라졌어요</strong><div class="mwsc-switch">'+
+    [title,'닫힌 뒤'].map((label,i)=>'<button type="button" aria-pressed="'+!!i+'" data-mw-side="'+i+'">'+esc(label)+'</button>').join('')+'</div></div>'+
+    '<div class="mwsc-body"><div class="mwsc-pitch">'+mwscPitch(x,1)+'</div><div class="mwsc-data"><div class="mwsc-sums">'+totals+'</div>'+
+    (diff?'<div><strong>점수가 바뀐 자리</strong> <small>'+esc(title)+' · 닫힌 뒤</small>'+diff+'</div>':'')+
+    '<div class="mwsc-moves">'+list('온 선수',joined,true)+list('떠난 선수',left,false)+'</div></div></div><small class="mwsc-key">'+
+    esc(day(before.day)+' · '+day(after.day))+' 기준이에요. '+basis+(mode==='none'?'':' 부상은 빼고 50점 미만은 급한 자리, 70점 미만은 살펴볼 자리예요.')+'</small></section>';
+}
+
+
+function css() { if (document.getElementById('twxCss')) return; var s = document.createElement('style'); s.id = 'twxCss'; s.textContent = CSS + mwscCSS; document.head.appendChild(s); }
 function day(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? +p[1] + '월 ' + +p[2] + '일' : ''; }
 // Short amount in the shown money: 792억, 42.5 → 43억, 8.7억, 5,000만, £12M.
 function amt(d, v) {
@@ -106,7 +202,7 @@ function html(d, r) {
   var eok = function (v) { return W.rate(d) && v >= 4e9 ? Math.round(v / 1e8) * 1e8 : v; }, net = eok(T.sp) - eok(T.got), tone = g === 'S' || g === 'A' ? 'good' : g === 'D' || g === 'F' ? 'bad' : g === '?' ? 'none' : '';
   return '<button type="button" class="tw-x" aria-label="닫기">✕</button><div class="twx-h"><div class="twx-s ' + tone + '"><small>단장 평가</small><b>' + esc(g) + '</b></div><div class="twx-t"><small>' + esc([r.club, r.name + ' 이적시장', r.live ? '진행 중' : '', r.grade[1]].filter(Boolean).join(' · ')) + '</small><h2>' + esc(T.h) + '</h2><p>' + esc(T.p) + '</p></div>'
     + '<div class="twx-k">' + (P.buys.length ? '<span><small>영입 ' + P.buys.length + '명</small><b>' + (T.sp ? amt(d, T.sp) : '0') + '</b></span>' : '') + (P.sells.length ? '<span><small>방출 ' + P.sells.length + '명</small><b>' + (T.got ? amt(d, T.got) : '0') + '</b></span>' : '') + (net ? '<span><small>이적 수지</small><b class="' + (net > 0 ? 'dn' : 'up') + '">' + (net > 0 ? '−' : '+') + amt(d, net) + '</b></span>' : '') + '</div></div>'
-    + '<div class="twx-b">' + part(true, '영입', T.sp) + part(false, '방출', T.got)
+    + '<div class="twx-b">' + mwscHtml(d,r) + part(true, '영입', T.sp) + part(false, '방출', T.got)
       + (all.some(function (z) { return z.x.mid; }) ? '<p class="twx-q"><u></u>이적료 <i></i>게임이 보여 주는 몸값 범위' + (r.live ? '' : ' · 내 생각을 눌러 두면 한 달 뒤 실제 활약과 맞춰 봐요') + '</p>' : '')
     + Y.modPiece('tide', 'duelBox', [d, r])   // tide-v1
     + (O.length ? '<div class="twx-o' + (O.length < 3 ? ' n2' : '') + '">' + O.join('') + '</div>' : '')
@@ -123,6 +219,14 @@ function open(d, r) {
   var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   ov.onclick = function (e) {
+    const pick=e.target.closest('[data-mw-side]');
+    if (pick) {
+      const x=mwscData(d,r);
+      if (!x) return;
+      ov.querySelector('.mwsc-pitch').innerHTML=mwscPitch(x,+pick.dataset.mwSide);
+      ov.querySelectorAll('[data-mw-side]').forEach(b=>b.setAttribute('aria-pressed',String(pick===b)));
+      return;
+    }
     var b = e.target.closest('.twx-v button');
     if (b) {
       var box = b.parentNode, nm = box.getAttribute('data-n'), all = W.saved(d), rep = all[r.id]; if (!rep) return;

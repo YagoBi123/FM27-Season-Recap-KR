@@ -109,7 +109,7 @@
   // "Old.Book" ends in ".Book" on the same start date. These records have
   // known layouts, so match from the prefix instead of searching the whole key.
   function recordOwner(k,id) {
-    var p = /^yagobi\.(oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4)\./.exec(k);
+    var p = /^yagobi\.(oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4|winsquad)\./.exec(k);
     if (p) return k === p[0]+id;
     p = /^yagobi\.(clubgoal|donmission|fcwords|fcyearlife|goalart)\./.exec(k);
     if (p) return k.startsWith(p[0]+id+'.');
@@ -241,7 +241,7 @@
     var W = {}, keys = Object.keys(items || {}).filter(function (k) {
       if (k === 'yagobi.install7') return false;
       if (!opt.allSaves) {
-        var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
+        var prefix = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg|winsquad)\./.exec(k);
         if (prefix && (!career || k !== prefix[0] + career) || opt.replace && recordOwner(k,career) === false) return false;
       }
       return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0);

@@ -6,7 +6,7 @@
   var ST = Y.store, R = Y.records, IDX = 'yagobi.park.idx';
   var P = { busy: false };
   var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|fcstory\.|fcused\.|fcjoin(?:\.|$)|late7(?:\.|$)|linkseen\.|shopall)/;
-  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'scobs', 'slprof', 'scout', 'slxp', 'desk10', 'slxr', 'slxg', 'xcart', 'xdl', 'pval'];
+  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'scobs', 'slprof', 'scout', 'slxp', 'desk10', 'slxr', 'slxg', 'xcart', 'xdl', 'pval', 'winsquad'];
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function log(t) { try { ST.sjLog('park: ' + t); } catch (e) { } }
@@ -34,7 +34,7 @@
   // the save id only as a whole key part ('.id', '.id|…', '.club.id', '.id#n'), as in mod-backup
   function part(k, id) {
     // Keep the same save boundaries as snapshots, including names with dots.
-    var p = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg|oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4)\./.exec(k);
+    var p = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg|oneq|saga|fanlines|memo|tactic|matches|matchlog|gshot|gpath4|winsquad)\./.exec(k);
     if (p) return k === p[0] + id;
     p = /^yagobi\.(clubgoal|donmission|fcwords|fcyearlife|goalart)\./.exec(k);
     if (p) return k.startsWith(p[0]+id+'.');
@@ -53,7 +53,7 @@
 
   // Old seasons use career + SEP + season.
   var SEP = '\u0002';
-  function seaOf(k) { if (/^yagobi\.(scobs|slxp|slxr|slxg|desk10|slprof|scout)\./.test(k)) return ''; var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
+  function seaOf(k) { if (/^yagobi\.(scobs|slxp|slxr|slxg|desk10|slprof|scout|winsquad)\./.test(k)) return ''; var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
   function oldSeasons(cur, now) {
     if (!cur || !now) return [];
     var by = {};
