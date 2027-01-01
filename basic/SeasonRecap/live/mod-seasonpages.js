@@ -316,7 +316,7 @@
   function rvKitTools(again){
     const H={esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,fate:seasonFate,pic:rvPic,state,
     note:(S,p)=>window.YG.xiNoteInfo?.(S,p),homework:S=>seasonHomework(S),marks:S=>seasonMarks(S),months:(S,iso)=>dkMonths(S,iso),load:loadMod,toast,thermo:S=>loadJson(careerKey(S,'thermo'),null)||[],
-      redraw:again,raced:S=>state.rvPage==='table'&&(state.rvRacedSaid=rvRaced(S)),reading:on=>{state.rvReading=on;if(!on)document.querySelector('.rv-read')?.remove();},askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
+      redraw:again,goalShare,raced:S=>state.rvPage==='table'&&(state.rvRacedSaid=rvRaced(S)),reading:on=>{state.rvReading=on;if(!on)document.querySelector('.rv-read')?.remove();},askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
     H.career={
       seasons:()=>rvSeasons(state.data),
       save:(model,html,css)=>{
@@ -542,7 +542,7 @@
       if(!slot.isConnected||matchOnNow()||state.rvPage!=='table')return;
       try{
         const me={career:state.data.career,club:S.club,season:S.season}, games=S._rvArchived?(perfAll(me)?.games||[]):window.YG.seasonGames(S);
-        M.ranktale.mount(slot,S,{png:rcPng,face:faceHtml,fate:seasonFate(S),done:!!window.YG.reviewFinal(S),games,log:perfAll(me)?.games,
+        M.ranktale.mount(slot,S,{png:rcPng,face:faceHtml,fate:seasonFate(S),done:!!window.YG.reviewFinal(S),games,log:perfAll(me)?.games,tone:(RV_TONE[Object.keys(RV_TONE).find(k=>document.body.classList.contains(k))]||'').split(' '),
           // the league came after the look had drawn its own line: draw the chapter once more without it
           drawn:()=>{if(state.rvRacedSaid===false&&rvRaced(S))setTimeout(()=>{if(slot.isConnected&&state.mode==='report'){v.removeAttribute('data-sig');renderReview(state.data);}});}});
       }catch(e){slot.remove();diagNote('race '+e);bad();}

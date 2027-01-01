@@ -51,7 +51,7 @@
       c.hi = V ? Math.min(...V) : null; c.lo = V ? Math.max(...V) : null; c.hiAt = V ? V.indexOf(c.hi) : 0; c.loAt = V ? V.indexOf(c.lo) : 0; c.when = i => R[i]?.d ? mon(R[i].d) + '월' : i + 1 + '라운드';
       c.vs = gap == null ? '' : gap ? '예상보다 ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상한 순위 그대로'; c.tag = gap == null ? '' : gap ? '예상 ' + pred + '위, ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상 순위 그대로';
       c.fate = H.fate ? H.fate(S) : null; c.trip = !V || c.hi === c.lo ? '' : c.loAt < c.hiAt ? c.lo + '위에서 ' + c.hi + '위까지' : c.hi + '위에서 ' + c.lo + '위까지'; c.road = !V ? '' : done ? '마지막은 ' + me.pos + '위' : '지금은 ' + me.pos + '위';
-      c.goals = by('goals'); c.helps = by('assists'); c.goal = c.goals[0]; c.help = c.helps[0];
+      c.goals = by('goals'); c.helps = by('assists'); c.goal = c.goals[0]; c.share = c.goal && H.goalShare ? Math.round(100 * H.goalShare(S, c.goal)) : 0; c.help = c.helps[0];
       c.goalTie = c.goals.length > 1 && +c.goal.goals === +c.goals[1].goals;
       c.helpTie = c.helps.length > 1 && +c.help.assists === +c.helps[1].assists;
       c.who = nm => nm ? sq.find(p => same(p.name, nm)) : null; c.mvp = c.who(((S.clubAwards || []).find(x => x && x.name === '시즌 MVP') || {}).winner); if (!(c.mvp?.apps > 0)) c.mvp = rated[0]; c.stars = c.mvp && rated.length ? [c.mvp].concat(rated.filter(p => p !== c.mvp)).slice(0, 5) : rated.slice(0, 5);

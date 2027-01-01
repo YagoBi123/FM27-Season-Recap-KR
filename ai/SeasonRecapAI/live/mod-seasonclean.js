@@ -367,7 +367,7 @@
       const mvp = (S.extras?.mvp || []).filter(p => p && p.name && p.share > 0).slice(0, 5), mm = Math.max(1, ...mvp.map(p => p.share)), q = p => sq.find(x => cleanName(x.name) === cleanName(p.name)) || p;
       const Y = S.youth || {}, yp = (Y.players || []).filter(p => p && p.name && p.ovr > 0 && p.prev > 0 && p.ovr > p.prev).sort((a, b) => b.ovr - b.prev - a.ovr + a.prev).slice(0, 4);
       return {
-        say: top && sum ? say([jo(cleanName(top.name), '이', '가') + ' 넣은 골, ' + top.goals + '골.', '팀 골의 <em class="g">' + Math.round(100 * top.goals / sum) + '%</em>였다.', '나머지는 ' + (g.length - 1) + '명이 나눠 넣었다.', um && tm && um / tm >= .08 ? '스물한 살 이하 ' + u21.length + '명이 전체 시간의 <em class="g">' + Math.round(100 * um / tm) + '%</em>를 뛰었다.' : '']) : '',
+        say: top && sum ? say([jo(cleanName(top.name), '이', '가') + ' 넣은 골, ' + top.goals + '골.', '모든 대회 팀 골의 <em class="g">' + Math.round(100 * (H.goalShare ? H.goalShare(S, top) : top.goals / sum)) + '%</em>였다.', '나머지는 ' + (g.length - 1) + '명이 나눠 넣었다.', um && tm && um / tm >= .08 ? '스물한 살 이하 ' + u21.length + '명이 전체 시간의 <em class="g">' + Math.round(100 * um / tm) + '%</em>를 뛰었다.' : '']) : '',
         more: group('모두의 시즌.', [
           tiers ? tile(12, '등급표.', '얼굴을 누르면 근거가 나와요', tiers, 'wide') : '', lines ? tile(12, '자리별 한 줄 평.', '출전 시간으로 가중한 평균 평점', lines, 'wide') : '',
           tile(mvp.length > 1 ? 7 : 12, '숫자로 보는 선수단', '모든 대회', '<div class="k2">' + lead(on.length, '명', '한 번이라도 뛴 선수', '') + lead(g.length, '명', '골 맛을 본 선수', '') + (ys[0] ? lead(ys[0].age, '세', '가장 어린 득점자', nm(ys[0])) + lead(ys[ys.length - 1].age, '세', '가장 나이 많은 득점자', nm(ys[ys.length - 1])) : '') + '</div>'),

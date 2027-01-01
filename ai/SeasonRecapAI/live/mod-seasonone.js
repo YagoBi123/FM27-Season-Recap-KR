@@ -33,7 +33,7 @@
       const share = goals ? p.goals / goals : 0, k = share ? Math.round(1 / share) : 0, cards = [];
       if (prize.length) cards.push(['받은 상 ' + cnt(prize.length) + ' 개', prize.slice(0, 3).map(x => x.name + (x.detail ? ', ' + String(x.detail).split(' · ').pop() : ''))]);
       if (p.keeper && n && p.minutes >= n * 70) cards.push(['골문 앞 기록', ['팀은 리그 ' + n + '경기에서 ' + (st.goalsAgainst || 0) + '골을 내줬어요.', ...(S.records?.cleanSheets > 0 ? ['무실점 경기는 모든 대회에서 ' + S.records.cleanSheets + '번이에요.'] : [])]]);
-      if (p.goals > 1 && k > 1 && k < 11) cards.push(['팀 골의 ' + cnt(k) + ' 골 중 한 골', [goals + '골 가운데 ' + p.goals + '골을 넣었어요.', scorer.note]]);
+      if (p.goals > 1 && k > 1 && k < 11) cards.push(['팀 골의 ' + cnt(k) + ' 골 중 한 골', ['모든 대회 ' + goals + '골 가운데 ' + p.goals + '골을 넣었어요.', scorer.note]]);
       if (p.assists > 1 && helps) cards.push(['만들어 준 골 ' + p.assists + '개', ['팀 도움 ' + helps + '개 가운데 ' + Math.round(100 * p.assists / helps) + '%예요.', helper.note]]);
       if (came) cards.push(['올해 온 선수', [(came.club ? came.club + '에서 ' : '') + (came.loan ? '임대로' : came.fee ? came.fee + '에' : '이적료 없이') + ' 왔어요.']]);
       if (p.minutes > 0 && full) cards.push(['뛴 시간 ' + N(p.minutes) + '분', ['팀에서 ' + rk('minutes') + '번째로 오래 뛰었어요.', ...(p.apps > 4 ? ['한 경기에 평균 ' + Math.round(p.minutes / p.apps) + '분이에요.'] : [])]]);
