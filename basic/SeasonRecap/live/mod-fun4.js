@@ -179,10 +179,11 @@ function eleven(L) {
 }
 function versus(d) {
   const led = Y.mods.ledger, R = led.rows(d, {}), gone = {}; try { H.gnList(d).forEach(x => { gone['out|' + x.k] = x.e.now || {}; }); } catch (e) { }
-  let few = 0;
+  let few = 0, all = null;
+  const was = r => { if (!all) try { all = H.lgAll(d); } catch (e) { all = []; } return all.find(p => r.id != null && p.id != null ? String(p.id) === String(r.id) : cn(p.n) === r.n)?.pos || ''; };   // where he played for us
   const pick = t => R.filter(r => r.t === t && !r.loan).map(r => {
     const g = gone[r.k] || {}, sq = t === 'in' && (d.squad || []).find(p => r.id != null ? String(p.id) === String(r.id) : cn(p.name) === r.n);
-    const p = groupsOf(sq && sq.pos || g.ps || r.pos); const x = { k: r.k, n: r.n, p: p.length ? p : groupsOf(r.pos), r: +r.now?.r || 0, a: r.now?.a || 0 };
+    const p = groupsOf(sq && sq.pos || g.ps || r.us?.pos || r.pos || was(r)); const x = { k: r.k, n: r.n, p: p.length ? p : groupsOf(r.pos), r: +r.now?.r || 0, a: r.now?.a || 0 };
     x.sub = t === 'in' ? x.a + '경기' : (g.c || r.to || '팀 모름') + (g.dv && g.dv !== d.division ? ' · ' + g.dv : '');
     if (!(x.r > 0 && x.a >= MINAPPS && x.p.length)) { few++; return null; } return x;
   }).filter(Boolean);

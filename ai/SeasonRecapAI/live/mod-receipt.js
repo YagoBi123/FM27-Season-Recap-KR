@@ -114,7 +114,7 @@
       '<div style="border-block:2px dashed #908a7b;padding:6px 0">'+row('홈에서 이김',z.home,3)+row('원정에서 이김',z.away,3)+row('비김',z.draw,1)+row('짐',z.loss,0)+
       (z.deduction?line('리그 승점 삭감','−'+z.deduction):'')+'</div><div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0;font-weight:800;font-size:20px">받은 승점<b style="font-size:32px">'+z.points+'점</b></div>'+
       '<svg viewBox="0 0 '+z.results.length*7+' 44" preserveAspectRatio="none" style="display:block;width:100%;height:48px" aria-label="리그 경기 결과">'+barcode+'</svg><div style="text-align:center;font-size:13px;margin-top:10px">왼쪽부터 경기 순서예요. 굵은 줄은 이긴 경기예요.</div></div>'+
-      '<div><strong style="font-size:22px">85분부터 달라진 승점</strong><p style="margin:8px 0 16px">골 시간을 확인할 수 있는 '+z.covered+'경기로 셌어요.</p>'+
+      '<div><strong style="font-size:22px">'+(z.covered?'85분부터 달라진 승점':'이 승점의 뒷이야기')+'</strong>'+(z.covered?'<p style="margin:8px 0 16px">골 시간을 확인할 수 있는 '+z.covered+'경기로 셌어요.</p>':'')+
       (z.covered?line('막판 득점과 실점',z.lateFor+'골 · '+z.lateAgainst+'실점')+line('더 받은 승점',(z.gain?'+':'')+z.gain+'점')+line('놓친 승점',(z.drop?'−':'')+z.drop+'점'):'')+
       (z.expensive?line('가장 비싼 1승',z.expensive)+'<div style="font-size:13px;opacity:.84;margin-top:6px">시즌 말 주급으로 선발 11명의 합계를 비교했어요.</div>':'')+
       line('가장 늦은 결승골',z.decisive)+line('승점을 가장 많이 준 상대',z.best)+line('한 점도 못 받은 상대',z.none)+'</div></div></section>';

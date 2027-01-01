@@ -115,8 +115,10 @@
     for(const [i,l] of (list||[]).entries()){
       if(!l?.[0])continue;
       const c=add(l[1]||(!i?home:'나라 미상'));
-      c.leagues.push(l);if(l[6]===1||l[6]===true)lit.add(c.id);
+      c.leagues.push(l);
     }
+    // gold = every league of the country on the list is done, not just one of them
+    for(const c of countries.values())if(c.leagues.length&&c.leagues.every(l=>l[6]===1||l[6]===true))lit.add(c.id);
     const old=active&&j.started&&meta?.st!==j.started;
     const rows=old?[]:Y.scWorldRows(d)||[];
     for(const r of rows)add(r.nation||'국적 미상').people.push(r);

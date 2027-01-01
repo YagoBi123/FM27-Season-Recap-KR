@@ -473,13 +473,15 @@ namespace SeasonReview
             SeasonPreview.Owner(data.Career, data.Club);   // prv-fm-v1   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {
-                if (who == _lastWho && played < _lastPlayed && (data.Date == null || _gameDate == null || data.Date.Value >= _gameDate.Value))
+                // table-keep-v1 (PC 01-02, while every player was being read: FM named no stage of the league, and for five minutes there was no table and the league record was gone).
+                bool noTable = who == _lastWho && data.Standings.Count == 0 && LastSeasonData is { Standings.Count: > 0 };
+                if (who == _lastWho && (played < _lastPlayed || noTable) && (data.Date == null || _gameDate == null || data.Date.Value >= _gameDate.Value))
                 {
                     // empty-read-v1: right after a load FM can hand out an empty fixture list for a minute or two (7.11.1 on the PC: four in a row, 21:04 to 21:05).
                     // On the same day a season with played matches cannot lose all of them, so that is waited out for longer.
-                    if (++_shortReads <= (played == 0 && data.Date != null && _gameDate != null && data.Date.Value.Date == _gameDate.Value.Date ? 20 : 3))
+                    if (++_shortReads <= ((played == 0 || noTable) && data.Date != null && _gameDate != null && data.Date.Value.Date == _gameDate.Value.Date ? 20 : 3))
                     {
-                        Trace?.Invoke("Yagobi: a read came back with " + played + " matches instead of " + _lastPlayed + "; kept the last one.");
+                        Trace?.Invoke(played < _lastPlayed ? "Yagobi: a read came back with " + played + " matches instead of " + _lastPlayed + "; kept the last one." : "Yagobi: a read came back without the league table; kept the last one.");
                         RequestTableRefresh();   // FM was still turning the page (the season's last match): ask again soon, not at the next long read
                         return;
                     }

@@ -99,7 +99,7 @@
   // slow-v1: how the match runs under those pictures, no picture of its own: not counted with them, and '많이' leaves it alone
   function slowRow(v) { var on = field(v, 'ui.castslow', '') === '1'; return ['o:slow', '잠깐 느리게', '잔디 위에 그림이 뜨면 약 2초만 천천히 보여요', on, 'data-ovsput="ui.castslow" data-v="' + (on ? '&quot;&quot;' : '&quot;1&quot;') + '"', sketch('slow'), '', !C.canFm()]; }
   function film(k) { return k === 'best' || k === 'long' ? sketch(k) : '<canvas data-shot="' + k + '"></canvas>'; }
-  function moment(k) { var w = (get('yagobi.moments') || '').match(new RegExp((k === 'cup' || k === 'mom' || k === 'save' ? k : 'win') + '-([a-z0-9]+)')); return w && k !== 'wall' ? '<canvas data-mo="' + esc(w[1]) + '"></canvas>' : sketch(k); }
+  function moment(k) { if (/^(big|kick|rank)$/.test(k) && get('yagobi.moments')) return '<canvas data-mo="' + k + '"></canvas>'; var w = (get('yagobi.moments') || '').match(new RegExp((k === 'cup' || k === 'mom' || k === 'save' ? k : 'win') + '-([a-z0-9]+)')); return w && k !== 'wall' ? '<canvas data-mo="' + esc(w[1]) + '"></canvas>' : sketch(k); }
   function shot(v, k) { if (k === 'goal') return face(v, 'goal') || sketch(k); var a = C.picOf(v, k); return a ? '<img alt="" src="' + esc(a[0]) + '">' : sketch(k); }
   // what no picture exists of: a few words the thing itself shows
   var SK = { slow: ['느리게', '약 2초 동안'], long: ['GOOOOOAL', '어려운 골이에요'], best: ['오늘 최고 기록', '전 34m'], gshot: ['67′', '골 순간 한 장'], fcball: ['지금이다', '넣어라 제발'], opening: ['26/27', '새 시즌이 시작돼요'], bye: ['고마웠어요', '3시즌, 104경기'], subcard: ['교체 62′', '윤태오 → 이든'], pktrack: ['승부차기 4 : 3', '○ ○ ✕ ○ ○'],

@@ -1089,7 +1089,7 @@
    {id:ui.id,tryShape:ui.tryShape,tryouts:ui.tryouts,immediate:ui.immediate}:null;
   ui=c=null;
  }
- m.scmap={mount,open,leaveScout,fitRows};
+ m.scmap={mount,open,leaveScout,fitRows,shortMoney};
 })(window.YG);
 (function(Y){
  // Only the scouting room uses this board. Trial picks stay in the room's
@@ -1245,7 +1245,7 @@
   function amount(n,pay=false){
    if(!valid(n)||other||(pay&&won&&!rate))return '모름';
    const v=Math.round(pay&&won?n*rate:n);
-   return won?v.toLocaleString('ko-KR')+'원':'£'+v.toLocaleString('en-GB');
+   return Y.mods.scmap.shortMoney((won?'':'£')+v.toLocaleString('en-GB')+(won?'원':''));   // as in the table: 12.3억원, not every digit
   }
   const count=b.picks.size;
   function tile(title,min,max,missing,left,pay=false){
