@@ -81,7 +81,7 @@
     const f = X.f, other = list(c.urgent).filter(s => s !== c.sel)[0];
     const bfit = !f || !f.known ? ['몸값이나 이적 예산을 아직 몰라요', ''] : f.hi <= f.cap ? ['예산 안이에요', 'ok'] : f.lo <= f.cap ? [`위쪽 값이면 ${e(Y.moneyShown(f.hi - f.cap))} 모자라요`, 'bad'] : [`${e(Y.moneyShown(f.lo - f.cap))} 모자라요`, 'bad'];
     const w = me && worry(c, X), g = q => [q.raw.goals ? q.raw.goals + '골' : '', q.raw.assists ? q.raw.assists + '도움' : ''].filter(Boolean).join(' ');
-    return card('buy', X, X.rec === 'buy', chosen, p ? { who: p, sub: [p.age ? p.age + '세' : '', e(p.club || '')].filter(Boolean).join(', '), note: c.rec ? '추천도 ' + c.rec.v + (c.rec.tmp ? ' · 잠정' : '') : '추천도 미확인',
+    return card('buy', X, X.rec === 'buy', chosen, p ? { who: p, sub: [p.age ? p.age + '세' : '', e(p.club || '')].filter(Boolean).join(', '), note: c.rec ? '추천도 ' + c.rec.v + (c.rec.tmp ? ' · 잠정' : '') : '추천도 모름',
       split: [[p.name, buyN, 'cg'], [me && me.name, restMine, 'cn'], [y && y.p.name, left - restMine, 'cy']], rows: [['돈', k.money(p)], ['예산', ...bfit], ['주급', k.wage(c, p) + rank(M, p)], me ? ['밀리는 사람', now > restMine ? `${last(me.name)}, ${now}경기에서 ${restMine}경기로` : `${jos(me.name, '과', '와')} 나눠 뛰어요`, now > restMine ? 'bad' : ''] : ['지금 주전', '정해진 사람이 없어요']] } : { none: '후보 없음', why: '조건에 맞는 후보가 아직 없어요. 추천 후보에서 범위를 넓혀 보세요.' })
     + card('stay', X, X.rec === 'stay', chosen, me ? { who: me, sub: [me.age ? me.age + '세' : '', '지금 주전'].filter(Boolean).join(', '), note: g(me) ? '이번 시즌 ' + g(me) : now ? '이번 시즌 ' + now + '경기' : '',
       split: [[me.name, stayN, 'cg'], [s2 && s2.p.name, stay2, 'cn'], [y && y.p.name, G - stayN - stay2, 'cy']], rows: [['돈', '더 드는 돈 없음', 'ok'], ['예산', !bud ? '그대로 남아요' : other ? `${bud}, ${e(Y.scSlotName(d, other.k))}에 쓸 수 있어요` : `${bud}, 그대로 남아요`, 'ok'], ['계약', until(k, me)], ['걱정', w[0], w[1]]] } : { none: '주전 없음', why: '이 자리에 정해진 주전이 없어요.' })
@@ -152,8 +152,8 @@
     list(d.youth?.players).forEach(p=>add(p,null,true));
     inside.sort((a,b)=>Number(!!a.p.raw.injured)-Number(!!b.p.raw.injured) || Number(b.academy)-Number(a.academy) || b.p.minutes-a.p.minutes);
     const helpers = {
-      money:c.money, wage:(_,p)=>p.wageOdd?'미확인':e(Y.scWageText(p).replace(/\s*p\/w$/i,'')) || '미확인',
-      term:p=>p.months == null?'기간 미확인':p.months>0?p.months+'개월 남음':'계약 만료',
+      money:c.money, wage:(_,p)=>p.wageOdd?'모름':e(Y.scWageText(p).replace(/\s*p\/w$/i,'')) || '모름',
+      term:p=>p.months == null?'기간 모름':p.months>0?p.months+'개월 남음':'계약 만료',
       ranges:(_,p)=>{
         const cap=c.H.scBudget(d), lo=Y.scFree(p)?0:Y.parseMoney(p.raw.valueMin), hi=Y.scFree(p)?0:Y.parseMoney(p.raw.valueMax);
         return {lo, hi, cap, known:lo!=null && hi!=null && cap!=null && hi>=lo};

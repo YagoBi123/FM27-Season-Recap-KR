@@ -19,14 +19,14 @@
  const unit=k=>['g','a','kp','int'].includes(k)?'90분당 '+labels[k]:labels[k];
  const percent=k=>['tkp','aer','svp'].includes(k);
  const fmt=(k,n)=>n==null?'기록 없음':percent(k)?Math.round(n)+'%':Number(n).toFixed(2);
- const pos=k=>Y.DK_KO[k]||k||'자리 미확인';
- const value=t=>!t||/^[-–—]$/.test(t)?'미확인':esc(t);
+ const pos=k=>Y.DK_KO[k]||k||'자리 모름';
+ const value=t=>!t||/^[-–—]$/.test(t)?'모름':esc(t);
  // These are FM display amounts, never raw wages or midpoints. Preserve the
  // written currency; moneyShown always chooses either £ or 원 for the save.
  // Round in hundredths before division so £1345000 shows as £1.35M.
  function shortMoney(text){
   const t=String(text??'').trim(),s=t.replace(/\s+/g,'');
-  if(!s)return '미확인';
+  if(!s)return '모름';
   if(/^\d+$/.test(s))return value(Y.moneyText(c.d,t));
   const won=/[₩원조억만천]/.test(s)&&/^₩?\d[\d,.천백만억조]*원?$/.test(s);
   const m=!won&&s.match(/^([A-Z]{0,3}[$£€¥])(\d+(?:,\d{3})*(?:\.\d+)?|\d+,\d{1,2})(?:[KMB]|bn)?$/i);
@@ -389,7 +389,7 @@
   return `<div class="sm-line" data-fa>${e('group','전체 계약','',!ui.group)}
    ${f.order.map(k=>e('group',esc(f.groups[k][0])+' '+c.model.free.filter(r=>r.pre.k===k).length,k,ui.group===k,'title="'+esc(f.groups[k][1])+'"')).join('')}
    ${e('order','가까운 날짜순','date',ui.order==='date')}</div>
-   <p>${ui.group?esc(f.groups[ui.group][1])+' · ':''}계약 가능일은 추정이에요. 실제 협상과 보상금은 FM에서 확인하세요.</p>`;
+   <p>${ui.group?esc(f.groups[ui.group][1])+' · ':''}계약 가능일은 추정이에요. 실제 협상과 보상금은 FM에서 확인해 주세요.</p>`;
  }
  function manual(){
   const book=c.S,entered=[...c.mine].sort((a,b)=>(book.board[b]?.pr||0)-(book.board[a]?.pr||0));
@@ -461,7 +461,7 @@
    a.metric?fmt(a.xk,n):n===0?'오늘':n+'일';
   const axisY=n=>a.metric?fmt(a.yk,n):n;
   const cap=ui.slot?pos(ui.slot):lists[ui.list],count=c.rows.length;
-  const keys={ok:'올 만함',hard:'어려움',dream:'꿈',unknown:'미확인'};
+  const keys={ok:'올 만함',hard:'어려움',dream:'꿈',unknown:'모름'};
   const kind=o=>o.mine?'own':(!o.r.rch||o.r.rch.unk?'unknown':['ok','hard','dream'][o.r.rch.lv]||'unknown');
   const legend=Object.keys(keys).filter(k=>k==='ok'||k==='hard'||dots.some(o=>kind(o)===k))
    .map(k=>`<span><i data-sm-chance="${k}" aria-hidden="true"></i>${keys[k]}</span>`).join('');
@@ -476,10 +476,10 @@
     a.metric&&stats(p).low?'출전 적음':''].filter(Boolean).join(' · ');
    return `<button type="button" class="sm-dot${me?' sm-own':''}" data-sm-${me?'pick':'dot'}="${esc(k)}" data-sm-chance="${ch}" data-x="${xx}" data-y="${yy}" aria-label="${esc(tip)}" aria-pressed="${k===ui.key}" title="${esc(tip)}" style="left:${100*xx}%;top:${100*yy}%"><span>${me?'◆':o.r.s.v}</span></button>`;
   }).join('');
-  const why=a.metric?'기록 없음':a.cash?'몸값 미확인':base?'실력 미확인':'협상일 미확인';
+  const why=a.metric?'기록 없음':a.cash?'몸값 모름':base?'실력 모름':'협상일 모름';
   const low=a.metric?c.page.filter(r=>!r.pl.mine&&stats(r.pl).low).length:0;
   const notes=[missing.length?why+' '+missing.length+'명':'',low?'출전 적음 '+low+'명':''].filter(Boolean);
-  const ticks=base?'<span>미확인</span><span>꿈</span><span>어려움</span><span>올 만함</span>':
+  const ticks=base?'<span>모름</span><span>꿈</span><span>어려움</span><span>올 만함</span>':
     hi===lo?`<span>${esc(axisX(hi))}</span>`:`<span>${esc(axisX(lo))}</span><span>${esc(axisX(hi))}</span>`;
   const current=dots.some(o=>o.r===c.active);
   return `<section class="sm-map sm-card" data-sm-map-axis="${a.id}">
@@ -498,7 +498,7 @@
     `<div class="sm-blank">${c.page.length?'이 축의 두 값이 모두 확인된 후보가 없어요.':c.purpose==='loan'?'임대로 노려볼 23세 이하 후보가 아직 없어요.':c.purpose==='future'&&ui.slot==='GK'?'26세 이하 골키퍼 후보가 아직 없어요.':'이 조건에 맞는 후보가 없어요.'}
     ${e(c.page.length?'axis':'clear',c.page.length?'실력과 올 가능성 보기':'조건 초기화','base')}</div>`}
    ${points?`<div class="sm-tip" aria-live="polite">${current?'<b class="sm-name">'+esc(c.active.pl.name)+'</b> · ':''}숫자는 추천도예요. 점을 누르거나 방향키로 살펴보세요.</div>`:''}
-   ${notes.length?'<p>'+notes.join(' · ')+(missing.length?' · 아래 표에서 확인하세요.':'')+'</p>':''}
+   ${notes.length?'<p>'+notes.join(' · ')+(missing.length?' · 아래 표에서 확인해 주세요.':'')+'</p>':''}
   </section>`;
  }
  function pager(map=false){
@@ -625,7 +625,7 @@
   const p=r.pl,k=p.key,slot=c.sel||r.slot||c.slots.find(x=>x.k===r.b.slot);
   const own=p.mine,vs=own?null:compareStarter(slot),b=c.S.board[k],f=m.freeag;
   const detail=`<div class="sm-id"><div class="sm-photo" aria-hidden="true">${Y.scFace({...p,clubId:null},'face')}<span>${esc(String(p.name||'?').trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase())}</span></div><div><small>선수 파일 · ${esc(pos(slot?.k||p.pos))}</small>
-   <div class="sm-file-name"><h3>${esc(p.name)}</h3>${ability(r)}</div><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 미확인'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span>${c.scCapa(p)}</div>
+   <div class="sm-file-name"><h3>${esc(p.name)}</h3>${ability(r)}</div><span>${esc([p.age?p.age+'세':'',p.club||(!own&&Y.scFree(p)?'소속 팀 없음':'소속 모름'),p.lg||p.raw.division].filter(Boolean).join(' · '))}</span>${c.scCapa(p)}</div>
    <div class="sm-grade">${own?'':'<small>추천도</small>'}${score(r)}</div></div>`;
   const why=own?'':`<div class="sm-parts">${f.parts.map(([t,n],i)=>`<span>${esc(t)}<b>${r.s.c[i]} <small>/ ${n}</small></b></span>`).join('')}</div>`;
   const note=r.pre?f.when(r,c.model.now):null;
@@ -635,14 +635,14 @@
     ${compareButton(p)}${e('follow',c.follow[k]?'팔로우 해제':'팔로우',k)}
     <button type="button" data-scp="${esc(k)}">보고서·메모</button>${slot&&/^i[1-9]\d*$/.test(k)?`<button type="button" data-yejump="${esc(k)}" data-yeslot="${esc(slot.k)}">깊은 분석</button>`:''}
    </div>`;
-  const reach=r.rch&&!r.rch.unk?r.rch.t:'올 가능성 미확인';
+  const reach=r.rch&&!r.rch.unk?r.rch.t:'올 가능성 모름';
   const flags=p.moved?'다른 팀으로 이적':p.agreed?'이적 합의':p.old?'이전 기록 · '+p.old:Y.scBlocked(p)?'영입 조건 확인':reach;
   const plan=slot?.why?.join(' · '),policy=ageRule(p);
   const known=r.s?.tmp?'공개 능력치가 부족해 잠정 추천도예요. ':'';
   return `<aside class="sm-card sm-file" tabindex="-1" aria-label="선수 파일" data-sm-key="${esc(k)}">
    ${detail}${why}${own?'':`<p class="sm-reason">${esc(reason(p,vs,slot))}</p>
    <details><summary>${esc(known+flags)} · 계산 근거</summary>
-   <p>${esc(plan||'이 자리의 선수 수와 남은 계약을 봤어요.')}</p><p>${esc(r.rch?.tip||'협상 가능성은 FM에서 확인하세요.')}</p>
+   <p>${esc(plan||'이 자리의 선수 수와 남은 계약을 봤어요.')}</p><p>${esc(r.rch?.tip||'협상 가능성은 FM에서 확인해 주세요.')}</p>
    <p>${r.pre?'계약을 기다린다고 보고 주급과 보상금을 봤어요.':'주급과 몸값을 남은 예산에 견줬어요.'} 실제 이적료와 주급은 협상에 따라 달라져요.</p></details>`}
    <div class="sm-money"><span>몸값 <b title="${esc(feeText(p))}">${money(p)}</b></span><span>주급 <b title="${esc(Y.scWageText(p))}">${wage(p)}</b></span><span>계약 만료 <b>${Y.scFree(p)?'해당 없음':value(p.raw.contract?.slice(0,10))}</b></span></div>${term}
    ${policy?`<p data-sm-age>${esc(policy)}은 영입할 수 없어요.</p>`:''}
@@ -762,13 +762,13 @@
    const title=hidden?id:home?esc(p.name):e('pick',esc(p.name),p.key);
    const line=[hidden?'':id,pos(slot?.k||p.groups?.[0]),role].filter(Boolean);
    return `<th scope="col" class="${home?'sm-starter':'sm-candidate'}">${title}<small>${esc(line.join(' · '))}</small>
-    ${mixed?'<small>'+(vs?'주전 · '+(hidden?'이름 가림':esc(vs.name)):'주전 미확인')+'</small>':''}</th>`;
+    ${mixed?'<small>'+(vs?'주전 · '+(hidden?'이름 가림':esc(vs.name)):'주전 모름')+'</small>':''}</th>`;
   }).join('');
   const row=(id,name,write)=>`<tr data-sm-field="${esc(id)}"><th scope="row">${esc(name)}</th>${cols.map(x=>'<td>'+write(x)+'</td>').join('')}</tr>`;
   const summary=row('summary','주전과 비교',x=>{
    if(x.home)return '비교 기준';
-   if(!x.vs)return '주전 미확인';
-   if(!x.parts.length)return '역할 미확인';
+   if(!x.vs)return '주전 모름';
+   if(!x.parts.length)return '역할 모름';
    return ['앞섬','같음','뒤짐','아직 몰라요'].map(t=>{
     const n=x.parts.filter(a=>a.verdict===t).length;
     return n?'<span>'+t+' '+n+'</span>':'';
@@ -1239,17 +1239,17 @@
   // The budget and estimates use FM's displayed money. Wages and
   // remaining payroll both use the same internal weekly units.
   function amount(n,pay=false){
-   if(!valid(n)||other||(pay&&won&&!rate))return '미확인';
+   if(!valid(n)||other||(pay&&won&&!rate))return '모름';
    const v=Math.round(pay&&won?n*rate:n);
    return won?v.toLocaleString('ko-KR')+'원':'£'+v.toLocaleString('en-GB');
   }
   const count=b.picks.size;
   function tile(title,min,max,missing,left,pay=false){
    const a=amount(min,pay),z=amount(max,pay),budget=amount(left,pay);
-   const value=(count&&missing===count)||z==='미확인'?'미확인':a===z?z:a+' ~ '+z;
-   const state=!count?'':budget==='미확인'||z==='미확인'?'비교 전':min>left?'예산 초과':
+   const value=(count&&missing===count)||z==='모름'?'모름':a===z?z:a+' ~ '+z;
+   const state=!count?'':budget==='모름'||z==='모름'?'비교 전':min>left?'예산 초과':
     max>left?'상한 초과':missing||(!pay&&comp)?'확인 필요':'예산 안';
-   return `<div><small>${title}</small><b>${value}</b>${missing?`<small>${missing}명 미확인</small>`:''}
+   return `<div><small>${title}</small><b>${value}</b>${missing?`<small>${missing}명 모름</small>`:''}
     <small>남은 예산 ${budget}</small>${state?`<strong data-over="${state.includes('초과')}">${state}</strong>`:''}</div>`;
   }
   return `<div class="sm-sums" data-sm-totals aria-live="polite">
@@ -1265,7 +1265,7 @@
   const price=r.pre?Y.mods.freeag.when(r,c.model.now).map(esc).join(' · '):c.money(p);
   return `<div class="sm-option">
    <button type="button" data-sm-pick="${esc(p.key)}" aria-pressed="${p.key===c.ui.key}">
-    <span><b>${esc(p.name)}</b><small>${esc(p.pos||'자리 미확인')} · ${price}</small></span>
+    <span><b>${esc(p.name)}</b><small>${esc(p.pos||'자리 모름')} · ${price}</small></span>
     <span><small>추천도</small>${c.score(r)}</span></button>
    ${goal?`<button type="button" ${action} aria-label="${esc(p.name+' · '+pos(goal)+' '+text)}">${text}${b.here?'':`<small>${esc(pos(goal))}</small>`}</button>`:'<small>자리 없음</small>'}</div>`;
  }
