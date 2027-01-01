@@ -107,7 +107,7 @@
     // 자주 바꾸는 것
     lay('look', [card('🖥️ 화면', ['[data-nstheme]', '[data-nszoom]', '[data-nsclub]', '[data-nsart]', '[data-recap-auto]'], 'st-cscr'),
       card('🎨 테마', ['.st-uisk'], 'st-csk'),
-      card('🔊 소리 · 업데이트', ['[data-stsnd3]', '^[data-stsnd="alert"]', '[data-nsauto]', '[data-nshot]', '^[data-nsfont]'])]);
+      card('🔊 소리 · 업데이트', ['[data-stsnd3]', '^[data-stsnd="alert"]', '[data-nsauto]', '[data-nshot]', '[data-nsback]', '^[data-nsfont]'])]);
     var skc = Q('.st-csk'); if (skc) { var kb = document.createElement('button'); kb.type = 'button'; kb.className = 'st-skbtn'; kb.textContent = '크게 미리보기 ▾'; kb.onclick = function () { var on = skc.classList.toggle('st-skbig'); kb.textContent = on ? '크게 미리보기 접기 ▴' : '크게 미리보기 ▾'; }; skc.appendChild(kb); }
     // 경기 중 FM 위: the 야고비 경기 화면 switches and 끊김 줄이기 move to the next room first
     var mv = ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="htpop"]', '[data-nskey="ftpop"]', '[data-nskey="gclip"]', '[data-nskey="space"]', '[data-nskey="gcpass"]', '[data-nskey="gshot"]'].map(row).filter(Boolean), perf = Q('#st-perf');
@@ -127,6 +127,25 @@
       card('🧠 전술 연구실 세부', [flat('#st-tactic')], 'st-ctac'), card('📼 지난 기록 · 세이브', [flat('#st-arch')], 'st-carch')]);
     var ah = Q('.st-carch .arch-help'); if (ah) { var hd = document.createElement('details'); hd.className = 'st-fold st-ahf'; hd.innerHTML = '<summary><span class="st-fi">▸</span><b>이럴 때 써요</b><small>3가지 경우 · 예전 기록 때문에 Y코인이 생기거나 지워지는 일은 없어요</small></summary><div class="st-fbody"></div>'; ah.parentNode.appendChild(hd); hd.lastChild.appendChild(ah); }
     var lf = Q('#st-labf'); if (lf) { lf.open = true; lf.classList.add('st-flat'); var ls = Q('#st-lab .st-sh > small'); if (ls) ls.textContent = '아직 다듬는 중이라 모두 기본 꺼짐 · 켜면 가끔 멈추거나 늦을 수 있어요'; }
+  }
+  // go-back-v1 (jacob 01-01): back to the version used before. Yagobi.exe names it only when its setup program is still on this PC.
+  function backOf() { var a = window.__yagobiAuto, b = autoUpdHost() && a && a.back; return b && b.to ? b : null; }
+  function backRow(opt) {
+    var b = backOf(); if (!b) return '';
+    return opt('↩️ 직전 버전으로 돌아가기', '새 버전에서 문제가 생기면 바로 앞 버전으로 바꿔요', '<div class="st-back" data-nsback="1">' + backBox(0) + '</div>', 'st-wide');
+  }
+  function backBox(on) {
+    var b = backOf(), ro = function (w) { return esc(window.YG && window.YG.ro ? window.YG.ro(w) : w + '(으)로'); }; if (!b) return '';
+    if (!on) return '<div class="seg"><button type="button" data-nsbk="ask">v' + ro(b.to) + ' 돌아가기</button></div>';
+    return '<dl><dt>지금</dt><dd>v' + esc(b.from) + '</dd><dt>돌아갈 버전</dt><dd>v' + esc(b.to) + '</dd><dt>언제 바뀌나요</dt><dd>설치 창이 열리고, FM27이 꺼지면 바로 바뀌어요</dd><dt>내 기록</dt><dd>기록과 Y코인, 카드는 그대로 남아요. 새 버전에서 생긴 기록 일부는 앞 버전이 못 읽을 수 있어요</dd><dt>자동 업데이트</dt><dd>v' + esc(b.from) + '만 건너뛰고, 그다음 새 버전부터 다시 들어와요</dd></dl>'
+      + '<div class="seg"><button type="button" data-nsbk="go" class="on">돌아가기 시작</button><button type="button" data-nsbk="no">그만두기</button></div><p class="st-note" aria-live="polite"></p>';
+  }
+  function backClick(b) {
+    var box = b.closest('[data-nsback]'), k = b.getAttribute('data-nsbk'); if (k !== 'go') { box.innerHTML = backBox(k === 'ask'); var f = box.querySelector(k === 'ask' ? '[data-nsbk="no"]' : '[data-nsbk]'); if (f) f.focus(); return; }
+    var say = function (t, off) { [].forEach.call(box.querySelectorAll('button'), function (x) { x.disabled = off; }); var p = box.querySelector('.st-note'); if (p) p.textContent = t; };
+    var bad = '시작하지 못했어요. 시작 메뉴의 「야고비 설치·관리」 › 설치 기록에서도 돌아갈 수 있어요.', wait = setTimeout(function () { say(bad, false); }, 6000);
+    window.yagobiBack = function (ok) { clearTimeout(wait); say(ok ? '설치 창을 열었어요. 이어서 그 창을 봐 주세요.' : bad, ok); };
+    say('설치 창을 여는 중이에요…', true); hostMessage('back:go');
   }
   function openNotiSettings(goSec, findQ) {
     var old = document.querySelector('.ns-ov'); if (old) { if (old.__svClose) old.__svClose(); else old.remove(); }
@@ -173,7 +192,7 @@
         + opt('🔊 소리', sndLabel(), seg('data-stsnd3', [['on', '복원'], ['off', '🔇 전체 음소거']], sndMode()), 'st-sound')
         + (V6S ? '' : popOpt)
         + (autoUpdHost() ? tog('data-nsauto="1"', autoUpdOn(), '⬆️', '자동 업데이트', hotUpdOn() ? '새 버전을 알아서 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로' : 'FM이 꺼져 있을 때만 새 버전 설치 · 경기 중엔 절대 안 바꿔요 · 잘못되면 예전 버전으로') : '')
-        + (hotUpdHost() ? tog('data-nshot="1"', hotUpdOn(), '⚡', 'FM 켠 채로 바로 적용', 'FM을 안 꺼도 새 버전으로 바뀌어요 · 경기 중엔 끝난 뒤에 · 문제가 생기면 저절로 예전 버전으로 · 끄면 FM 다시 켤 때').replace('<label ', '<label' + (autoUpdOn() ? '' : ' hidden') + ' ') : '') + '</div>'   // hot-v1: only with 자동 업데이트 on
+        + (hotUpdHost() ? tog('data-nshot="1"', hotUpdOn(), '⚡', 'FM 켠 채로 바로 적용', 'FM을 안 꺼도 새 버전으로 바뀌어요 · 경기 중엔 끝난 뒤에 · 문제가 생기면 저절로 예전 버전으로 · 끄면 FM 다시 켤 때').replace('<label ', '<label' + (autoUpdOn() ? '' : ' hidden') + ' ') : '') + backRow(opt) + '</div>'   // hot-v1: only with 자동 업데이트 on
         + fold('', '글꼴 · 색약용 색 · 움직임 줄이기', '가끔 바꾸는 화면 설정', '<div class="st-grid st-g1 st-lookx">' + opt('글꼴', '이 PC에 깔려 있는 글꼴만 고를 수 있어요', '<div class="ns-fonts">' + FONTS.map(function (f) { var ok = !f[2] || fontHas(f[2]); return '<button type="button" data-nsfont="' + f[0] + '" class="' + (fontNow() === f[0] ? 'on' : '') + (ok ? '' : ' na') + '"' + (ok ? '' : ' disabled title="이 PC에 없는 글꼴이에요"') + ' style="font-family:' + (f[2] ? "'" + f[2] + "'," : '') + 'inherit"><b>' + f[1] + '</b><small>' + (ok ? '가나다 Aa 123' : 'PC에 없음') + '</small></button>'; }).join('') + '</div>'
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="글꼴 이름 입력 (예) 나눔고딕" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>'))
       + sec('match', '⚽', '경기 중', '채팅과 FM 안에 표시할 항목',
@@ -564,6 +583,7 @@
         var on = oo.getAttribute('data-ovopt'), ovv = oo.getAttribute('data-v');
         if (ovv !== 'free') { window.YG.ovck.opt(on, ovv); ovOptPaint(ov); return; }
       }
+      var bk = e.target.closest('[data-nsbk]'); if (bk) { backClick(bk); return; }
       if (e.target.closest('[data-streset]')) { if (window.YG.ovck) window.YG.ovck.reset(); else ovResetPlaces(); ovOptPaint(ov); toast('↺', '처음 크기와 자리로 되돌렸어요', '팬 채팅을 오른쪽 아래에 보통 크기로 둬요', false); return; }   // grip-v1
       if (e.target.closest('[data-stmove], [data-ovopt="pl.chat"][data-v="free"]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 팬 채팅을 끌어서 옮기고 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 옮길 수 없어요.', false); return; } close(); toast('✥', '위치 조정 견본을 띄웠어요', 'FM 화면 위 점선 상자를 끌어서 옮기고 완료를 누르세요.', false); return; }
       var tv = e.target.closest('[data-nstacv]');

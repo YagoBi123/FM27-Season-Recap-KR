@@ -65,7 +65,7 @@
       many(Q('#st-'+key),'.st-card').forEach(c=>mark(c,g));
     }
     const sound=Q('.st-sound'), font=Q('[data-nsfont]');
-    card('look','basic','업데이트',[container(Q('[data-nsauto]')),container(Q('[data-nshot]'))]);
+    card('look','basic','업데이트',[container(Q('[data-nsauto]')),container(Q('[data-nshot]')),container(Q('[data-nsback]'))]);
     card('look','noti','소리',[sound,Q('[data-stsnd]')?.closest('details')]);
     const extra=card('look','screen','글꼴과 접근성',[font?.closest('details')]);
     if(font?.closest('details'))font.closest('details').open=true;

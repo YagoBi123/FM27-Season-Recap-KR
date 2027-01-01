@@ -803,7 +803,9 @@ namespace YagobiManager.UI
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
+                var left = State.ModVersion;   // go-back-v1: 야고비's automatic update leaves the version being left alone (the next one comes in)
                 Process.Start(new ProcessStartInfo(entry.SetupCopy, "--install --edition " + Editions.Arg(entry.Edition) + " --action 되돌리기") { UseShellExecute = true });
+                if (left != null && Releases.ParseVersion(entry.Version) < left) AutoUpdate.Skip(left.ToString(3));
                 Close();
             }
             catch (Exception e) { MessageBox.Show(this, e.Message, "야고비"); }

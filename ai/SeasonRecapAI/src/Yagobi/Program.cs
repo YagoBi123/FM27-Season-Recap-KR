@@ -1740,6 +1740,7 @@ namespace Yagobi
                 else if (message == "update:seen") { UpdateSeen(true); }
                 else if (message == "update:install") StartUpdate(false);
                 else if (message == "update:press") PressUpdate();   // upd-press-v1
+                else if (message == "back:go") GoBackNow();   // go-back-v1
                 else if (message == "update:reinstall") StartUpdate(true);
                 else if (message != null && message.StartsWith("opacity:", StringComparison.Ordinal)
                     && int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int percent))
@@ -2526,6 +2527,23 @@ namespace Yagobi
             catch (Exception) { }
         }
 
+        /// <summary>go-back-v1: the page hears whether the older setup program started; that program closes this window itself.</summary>
+        private void GoBackNow()
+        {
+            string to = null;
+            try { if (!_autoBusy && !_updateBusy) to = GoBack.Start(); }
+            catch (Exception e) { YLog.Write("[경고] 직전 버전으로 돌아가기 실패: " + e.Message); }
+            YLog.Write("직전 버전으로 돌아가기: " + (to != null ? "v" + to + " 설치 창을 엶" : "시작 못 함"));
+            if (to != null) { _wantNow = false; _update = null; }
+            try { if (!IsDisposed && _onDashboard) _web.CoreWebView2.ExecuteScriptAsync("if(window.yagobiBack)yagobiBack(" + (to != null ? "true" : "false") + ");"); } catch (Exception) { }
+        }
+
+        private static string BackKeys()
+        {
+            string have, edition; var t = GoBack.Now(out have, out edition);
+            return t == null ? "" : ",back:{to:'" + Js(t.Version) + "',from:'" + Js(have) + "'}";
+        }
+
         private void PushAuto()
         {
             if (!_ready || IsDisposed) return;
@@ -2538,7 +2556,7 @@ namespace Yagobi
                 // one-piece installs never show the 'FM 켠 채로 바로 적용' switch.
                 string hot = HotHere() ? ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") : "";
                 _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={press:1,on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
-                    + hot + ",news:" + news
+                    + hot + BackKeys() + ",news:" + news
                     + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
                 if (r != null) AutoUpdate.MarkShown();
             }

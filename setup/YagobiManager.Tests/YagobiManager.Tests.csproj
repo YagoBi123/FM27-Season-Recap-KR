@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../YagobiManager/Core/*.cs" Link="Core/%(Filename)%(Extension)" />
+    <!-- go-back-v1: what Yagobi.exe itself decides about going back (its folder comes from GoBackTests) -->
+    <Compile Include="../../ai/SeasonRecapAI/src/Yagobi/GoBack.cs;../../ai/SeasonRecapAI/src/Yagobi/AutoUpdate.cs;../../ai/SeasonRecapAI/src/Yagobi/Updater.cs" Link="Yagobi/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

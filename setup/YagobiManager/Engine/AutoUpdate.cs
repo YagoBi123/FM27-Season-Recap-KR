@@ -358,6 +358,18 @@ namespace YagobiManager.Engine
             return list.Length == 0;
         }
 
+        /// <summary>go-back-v1: the person went back from this version. Every Yagobi.exe leaves a version alone after two failures, so it is
+        /// written as such ("skip" is no result anyone shows). Same lines as Yagobi.exe's own GoBack.SkipLines.</summary>
+        internal static void Skip(string version)
+        {
+            try
+            {
+                Directory.CreateDirectory(Folder);
+                File.WriteAllLines(ResultFile, new[] { "result=skip", "from=", "to=" + version, "at=" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), "error=", "log=", "fails=2" }, new UTF8Encoding(false));
+            }
+            catch (Exception) { }
+        }
+
         /// <summary>last.txt, key=value lines, for Yagobi.exe.</summary>
         internal static int Write(string result, string from, string to, string error, string log, int code)
         {
