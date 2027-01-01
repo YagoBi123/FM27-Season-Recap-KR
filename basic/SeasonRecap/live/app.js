@@ -2310,42 +2310,74 @@
     finish();
     function finish() {
     if (!matchOnNow() && s.played >= 3) html += window.YG.mods && window.YG.mods.dash ? modPiece('dash', 'lastYear', [d]) : !(d.seasonLines || []).some(function (x) { return x && x.club === d.club && x.season !== d.season; }) ? '' : '<button type="button" class="ghost sm dy-open" data-dyopen="1" title="작년 같은 경기 수와 승점·득실·순위를 비교해요">📅 작년 이맘때와 비교</button>';
-    var now4 = false; // retired under the width cap
-    if (document.body.classList.contains('now4') !== now4) document.body.classList.toggle('now4', now4);
-    var cups4 = now4 ? safeCard(function () { return cupRunsHtml(d); }) : '';
+    document.body.classList.toggle('now4',false); // retired under the width cap
+    const homeCard=fn=>safeCard(()=>fn(d));
     var prsH = prsHome(d) || (prsSeason(d) && prsDay(d)); try { prsTick(d); prsPop(d); } catch (e) { }   // prs-day-v1: opening day fills the slots that wait for games
-    var standingsToday = ownUp ? '' : prsH ? modPiece('prs', 'card', [d]) : safeCard(function () { return tableCard(d); });
-    html += '<div class="cols now3' + (cups4 ? ' c4' : '') + '"><div class="stack">' + standingsToday + (v6On() ? safeCard(function () { return milestonesCard(d); }) : (safeCard(function () { return modPiece('hubx', 'pred', [d]); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); })) + '</div><div class="now-side">' + (kpRow && !colA && !nxR && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
-      + colA + (motmUp6 && !hero ? monthHtml : '') + (ownUp ? ' ' : safeCard(function () { return nowXiCard(d); }) || (prsH ? modPiece('prs', 'last', [d]) : '') || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : xiEmptyLine(d)) + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + (formR ? '' : formToday) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (prsH ? modPiece('prs', 'depth', [d]) : skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi || v6Side ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
-      + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div>' + (cups4 ? '<div class="stack now-cups">' + cups4 + '</div>' : '') + '</div>'
-      + (cups4 ? '' : safeCard(function () { return v6On() ? compsHomeLine(d) : cupRunsHtml(d); }));
+    var standingsToday = ownUp ? '' : prsH ? modPiece('prs', 'card', [d]) : homeCard(tableCard);
+    html += '<div class="cols now3"><div class="stack">' + standingsToday + (v6On()?'':safeCard(()=>modPiece('hubx','pred',[d])) || (skel0?skelCard('predw','시즌 예측','table','몇 경기 치르면 순위 확률이 나와요'):'')) + homeCard(milestonesCard) + '</div><div class="now-side">' + (kpRow && !colA && !nxR && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
+      + colA + (motmUp6 && !hero ? monthHtml : '') + (ownUp ? ' ' : homeCard(nowXiCard) || (prsH ? modPiece('prs', 'last', [d]) : '') || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : xiEmptyLine(d)) + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + (formR ? '' : formToday) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || /bf-potm/.test(briefHtml || '') ? '' : homeCard(monthCard) || (prsH ? modPiece('prs', 'depth', [d]) : skel0 ? skelCard('motm', '이달의 선수', 'motm') : ''))
+      + homeCard(pressNowCard) + homeCard(totwNowCard) + homeCard(fvNowCard) + homeCard(cardsNowCard)
+      + (moneyChip || moneyKpi || v6Side ? '' : homeCard(moneyCard)) + (/약속/.test(state.bfFull || '') ? '' : homeCard(roomBrief)) + homeCard(notesCard) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + homeCard(insightsCard) + safeCard(function () { return achFeedCard(d, false); })
+      + ((d.cupRuns || []).length ? '' : homeCard(cupsCard)) + '</div></div></div>'
+      + safeCard(()=>v6On()?compsHomeLine(d):cupRunsHtml(d));
     var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
     if (d.club && !state.noClub && !matchOnNow() && potmWorth(d)) { html = modPiece('potm', 'home', [d]) + html; var pmL = modPiece('potm', 'lead', [d]), pmAt = mdayHtml ? html.indexOf(mdayHtml) : -1; html = pmAt >= 0 ? html.slice(0, pmAt + mdayHtml.length) + pmL + html.slice(pmAt + mdayHtml.length) : html + pmL; }
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
     // home-a-v1c (jacob 12-22 KST): 홈에서만 카드 자리를 옮김 — 시즌 흐름 → 다음 5경기 아래, 가판대 → 윗줄 가운데, TOP 3 → 베스트 11 위, 이정표 → 가운데 칸, 감독 노트·이달의 선수 → 순위표 아래
     // home-mid-v1 (jacob 12-22 18:22 KST: 이사회 목표만 순위표 위로, 홈 요새는 가운데 맨 위, 그 밑에 지난 경기 · 시즌 승점 전망)
-    var haCard = function (T, cls, html, after) {
-      var K = state.haCards || (state.haCards = {}), el = T.querySelector(':scope > .' + cls); if (!html) { if (el) el.remove(); return after; }
-      if (!el) { el = K[cls] && K[cls]._h === html ? K[cls] : document.createElement('div'); el.className = 'card ' + cls; K[cls] = el; }
-      if (cls === 'ha-last') el.classList.toggle('one', html.indexOf('hl-sts') < 0 || html.indexOf('hl-ft') < 0);   // same values = the same nodes go back in (no re-parse, the graph is redrawn only when a value changes)
-      paintHtml(el, html);
-      if (after ? after.nextSibling !== el : T.firstChild !== el) T.insertBefore(el, after ? after.nextSibling : T.firstChild);
+    const haCard=(T,cls,html,after)=>{
+      const K=(state.haCards||={}), anchor=after?after.nextSibling:T.firstChild;
+      let el=T.querySelector(':scope > .'+cls);
+      if(!html){ el?.remove(); return after; }
+      if(!el){
+        el=K[cls]?._h===html?K[cls]:document.createElement('div');
+        el.className='card '+cls;
+        K[cls]=el;
+      }
+      // same values = the same nodes go back in (no re-parse, the graph is redrawn only when a value changes)
+      if(cls==='ha-last')el.classList.toggle('one',!html.includes('hl-sts') || !html.includes('hl-ft'));
+      paintHtml(el,html);
+      if(anchor!==el)T.insertBefore(el,anchor);
       return el;
     };
-    var haPlace = function () { try {
-      var haOn = !!v.querySelector(':scope > .ha642'); if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn);
-      if (!haOn || innerWidth < 2060) return;   // home-w-v1: as wide as 1500 was before 홈 got its side margins
-      var vis = function (c) { return !c.hidden && c.style.display !== 'none'; };   // home-lite-v1 (7 QA: 홈 이동 339 ms): offsetHeight 는 누를 때마다 화면 계산을 바로 시켰어요
-      var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); var noMid = !T || !vis(T); if (v.classList.contains('ha-nomid') !== noMid) v.classList.toggle('ha-nomid', noMid); if (!T || !C) return;
-      var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); fx.classList.add('haswx'); }
-      var X = C.querySelector('.nx-card'), t3 = T.querySelector(':scope > .td-top3'); if (X) X.classList.add('ha-xi'); if (X && t3) { t3.classList.add('ha-top3'); X.parentNode.insertBefore(t3, X); }
-      var kc = C.querySelector('.ks-card'); if (ks && kc && vis(kc)) { ks.appendChild(kc); ks.parentNode.classList.remove('noks'); }
-      var L = C.querySelector(':scope > .stack'); var B = C.querySelector(':scope > .now-side > .stack:last-of-type'), fc = C.querySelector('.card.formc'), af = C.querySelector('.card.achfeed'), dy = v.querySelector(':scope > .dy-open, :scope > .dy-row');   // home-fix2 (jacob 12-22 '여기 밑도 고치자')
-      if (fc && vis(fc) && fc.parentNode !== T) T.appendChild(fc); if (dy && B && B !== L && B !== C.querySelector(':scope > .now-side > .stack') && dy.parentNode !== B) B.appendChild(dy);
-      var tg = T.querySelector(':scope > .td-goal'), sd = T.querySelector(':scope > .td-sides');
-      if (tg && L) { var gs = L.querySelector(':scope > .ha-gs'); if (!gs) { gs = document.createElement('div'); gs.className = 'card today slim hasgoal ha-gs'; } if (L.firstChild !== gs) L.insertBefore(gs, L.firstChild); gs.textContent = ''; var rv = tg.querySelector('.tg-riv'); if (rv) rv.remove(); gs.appendChild(tg); var rmH = homeRemain(state.data || {}); if (rmH) gs.insertAdjacentHTML('beforeend', rmH); if (gs.classList.contains('rm') !== !!rmH) gs.classList.toggle('rm', !!rmH); }
-      var a1 = haCard(T, 'ha-last', homeLastGame(d), sd || null); var a2 = haCard(T, 'ha-out', homeOutlook(d), a1); haCard(T, 'ha-phase', homePhase(d), a2);
-      var R = X && X.parentNode !== T ? X.parentNode : T; [].forEach.call(v.querySelectorAll('.card.miles-card'), function (c) { if (vis(c) && c.parentNode !== R) R.appendChild(c); }); if (L) [].forEach.call(C.querySelectorAll('.card.notes, .card.motm'), function (c) { if (vis(c) && c.parentNode !== L) L.appendChild(c); }); if (L && af && vis(af) && af.parentNode !== L) L.appendChild(af);
+    const haPlace=()=>{ try {
+      const q=(p,k)=>p.querySelector(k), haOn=!!q(v,':scope > .ha642');
+      v.classList.toggle('ha-on',haOn);
+      if(!haOn || innerWidth<2060)return;   // home-w-v1: as wide as 1500 was before 홈 got its side margins
+      const vis=c=>c && !c.hidden && c.style.display!=='none';   // home-lite-v1 (7 QA: 홈 이동 339 ms): offsetHeight 는 누를 때마다 화면 계산을 바로 시켰어요
+      const T=q(v,':scope > .card.today'), C=q(v,':scope > .cols.now3');
+      v.classList.toggle('ha-nomid',!vis(T));
+      if(!T || !C)return;
+      const fx=q(v,'.ha-fx .ha-body'), wx=q(T,':scope > .td-wxf');
+      if(fx && wx){ q(fx,'.td-wxf')?.remove(); fx.append(wx); fx.classList.add('haswx'); }
+      const X=q(C,'.nx-card'), t3=q(T,':scope > .td-top3');
+      X?.classList.add('ha-xi');
+      if(X && t3){ t3.classList.add('ha-top3'); X.before(t3); }
+      const ks=q(v,'.ha-ks'), kc=q(C,'.ks-card');
+      if(ks && vis(kc)){ ks.append(kc); ks.parentNode.classList.remove('noks'); }
+      // home-fix2 (jacob 12-22 '여기 밑도 고치자')
+      const L=q(C,':scope > .stack'), B=q(C,':scope > .now-side > .stack:last-of-type'), dy=q(v,':scope > .dy-open, :scope > .dy-row');
+      const move=(box,c)=>{ if(vis(c) && c.parentNode!==box)box.append(c); };
+      move(T,q(C,'.card.formc'));
+      if(dy && B && B!==L && B!==q(C,':scope > .now-side > .stack') && dy.parentNode!==B)B.append(dy);
+      const tg=q(T,':scope > .td-goal');
+      if(tg && L){
+        const gs=q(L,':scope > .ha-gs')||document.createElement('div');
+        if(!gs.parentNode)gs.className='card today slim hasgoal ha-gs';
+        if(L.firstChild!==gs)L.prepend(gs);
+        q(tg,'.tg-riv')?.remove();
+        gs.replaceChildren(tg);
+        const h=homeRemain(state.data||{});
+        if(h)gs.insertAdjacentHTML('beforeend',h);
+        gs.classList.toggle('rm',!!h);
+      }
+      const last=haCard(T,'ha-last',homeLastGame(d),q(T,':scope > .td-sides'));
+      haCard(T,'ha-phase',homePhase(d),haCard(T,'ha-out',homeOutlook(d),last));
+      for(const c of v.querySelectorAll('.card.miles-card'))move(X?.parentNode||T,c);
+      if(L){
+        for(const c of C.querySelectorAll('.card.notes, .card.motm'))move(L,c);
+        move(L,q(C,'.card.achfeed'));
+      }
     } catch (e) { } };
     haPlace(); setTimeout(haPlace, 700);   // home-a-v1b (jacob 12-22 KST: 시즌 흐름을 다음 5경기 밑 빈 곳으로)
     if (otherGames) {
@@ -2881,7 +2913,7 @@
       let odds=null; try { if (usable && !pre) odds=matchOdds(strengths(d)||{map:{}},myTeamName(d),nx.opp,nx.home); } catch (_) {}
       const cmp=(meR && opR?cmpRow('경기당 득점',per(meR,'gf'),per(opR,'gf'))+cmpRow('경기당 실점',per(meR,'ga'),per(opR,'ga'))+
         (wdl(meR) && wdl(opR)?'<div class="rec"><i>'+meR.won+' · '+meR.drawn+' · '+meR.lost+'</i>'+seg(meR)+'<label>승 · 무 · 패</label>'+seg(opR)+'<i>'+opR.won+' · '+opR.drawn+' · '+opR.lost+'</i></div>':''):'')+(odds && valid(odds.xg) && valid(odds.xga)?cmpRow('예상 득점',+odds.xg,+odds.xga,1):'');
-      const facts=usable && !opR && !pre?'<span>상대가 다른 리그라 리그 기록은 없어요</span>':'';
+      const facts=usable && !opR && !pre?'상대 리그 기록이 없어요':'';
       const meets=usable?(nx.meetings||[]).filter(m=>m && m.res).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
       const tally=meets.reduce((t,m)=>{t[m.res==='W'?0:m.res==='D'?1:2]++;return t;},[0,0,0]);
       const h2h=usable?'<div class="ha-h2h"><h5>'+esc(cleanName(nx.opp))+' 맞대결<i>'+(meets.length?tally[0]+'승 '+tally[1]+'무 '+tally[2]+'패':'이번 시즌')+'</i></h5>'+
@@ -2905,27 +2937,35 @@
         (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+'</span></h5>'+(tipA?'<p class="ha-bs'+(tipL?' l2':'')+'" title="'+esc(tipA)+'"><b>비서</b>'+esc(tipA)+'</p>':'')+
         (todos.length?todos.map(r=>'<button type="button" data-bfall="1" class="ha-td '+r.lv+'" title="'+esc(r.t)+'"><i>'+(r.lv==='bad'?'급함':'확인')+'</i><span>'+esc(shortT(r.t))+'</span></button>').join(''):
         tipA?'':end?[['@report','결산','이번 시즌 돌아보기'],['nsp@plan','계획','다음 시즌 선수단 짜기'],['desk@alert','계약','곧 끝나는 계약 확인']].map(r=>'<button type="button" data-nav="'+r[0]+'" class="ha-td"><i>'+r[1]+'</i><span>'+r[2]+'</span></button>').join(''):'<p class="ha-ok">'+(pre?'시즌 준비 · 선수단과 계약을 확인하세요.':'지금 급한 일은 없어요.')+'</p>')+'</section>';
-      const heroA='<article class="ha-hero'+(usable?'':' none')+'"><div class="ha-dd"><span class="ha-tag">'+esc(usable?((pre?(today && nx.league?'개막전 · ':'프리시즌 · '):'')+(nx.comp||(today?'오늘 경기':'다음 경기'))):(d.division||'구단 일정'))+'</span>'+
-        (usable?'<span data-ef-opp></span>':'')+'<strong'+(String(dt).replace(/<[^>]+>/g,'').length>4?' class="lg"':'')+'>'+dt+'</strong><p>'+(usable?(venue?'<b>'+venue.trim()+'</b> · ':'')+esc(dateStr(nx.date)):esc(d.season||''))+'</p>'+
-        (usable && arrival7(d)?'<button type="button" data-npopen="1" style="background:none;color:inherit;font:inherit;font-weight:700;border:1px solid currentColor;border-radius:5px;margin-top:.65em;padding:.3em .65em;cursor:pointer">신문 도착 ›</button>':'')+'</div>'+vs+'<aside class="ha-side">'+h2h+todoA+'</aside>'+line+'</article>';
       // 다음 5경기: 상대 순위 (같은 리그일 때), 상대 세기 점, 앞 경기와의 간격
-      const dayS=day?String(day).slice(0,10):'', fx=games.filter(g=>g.date);
-      const n=table.length;
-      const fxRows=held?'':fx.map((g,i)=>{
-        const r=rowOf(g.opp), lv=r && n>=4?Math.max(1,Math.min(5,5-Math.floor((r.pos-1)/(n/5))+(g.home===false?1:0)-(g.home?0:0))):0;
-        const prev=i?fx[i-1].date:earlier, gapD=prev?daysBetween(String(prev).slice(0,10),String(g.date).slice(0,10)):null;
-        return '<div class="'+(i?'':'on')+'" title="'+esc(cleanName(g.opp)+(r?' · 리그 '+r.pos+'위':'')+(g.comp?' · '+g.comp:''))+'"><span>'+esc(dateStr(g.date))+'</span><i class="ha-ha '+(g.home?'h':g.home===false?'a':'')+'">'+(g.home==null?'–':g.home?'홈':'원정')+'</i>'+
-          '<b>'+teamLogo(d,g.opp,'ha-lg')+'<span>'+esc(cleanName(g.opp))+'</span></b><em>'+esc(r?r.pos+'위':g.league?'':(g.comp||'컵'))+'</em>'+
-          '<span class="ha-dot">'+(lv?[1,2,3,4,5].map(k=>'<i'+(k<=lv?' class="on"':'')+'></i>').join(''):'')+'</span><u>'+(gapD>0?(gapD-1)+'일 쉼':'')+'</u></div>';
+      const dots=(g,r,big=false)=>{
+        const n=table.length;
+        if(!(n>=4 && r?.pos>0 && r.pos<=n))return big?'미확인':'<span></span>';
+        const lv=Math.min(5,5-Math.floor((r.pos-1)*5/n)+(g.home===false));
+        return '<span class="ha-dot" title="5단계 중 '+lv+'단계">'+[1,2,3,4,5].map(k=>'<i'+(k<=lv?' class="on"':'')+
+          (big?' style="background:'+(k<=lv?'#ffd16a':'#ffffff50')+'"':'')+'></i>').join('')+'</span>';
+      };
+      const rest=usable?'<p style="padding-top:.5em;margin-top:.6em;border-top:1px solid #fff5;line-height:1.6">'+
+        (span>0?'직전 경기 뒤 '+(span-1)+'일 쉼<br>':'')+'상대 세기 '+dots(nx,opR,true)+'</p>':'';
+      const heroA='<article class="ha-hero'+(usable?'':' none')+'"><div class="ha-dd"><span class="ha-tag">'+esc(usable?((pre?(today && nx.league?'개막전 · ':'프리시즌 · '):'')+(nx.comp||(today?'오늘 경기':'다음 경기'))):(d.division||'구단 일정'))+'</span>'+
+        (usable?'<span data-ef-opp></span>':'')+'<strong'+(dt.length>4?' class="lg"':'')+'>'+dt+'</strong><p>'+(usable?(venue?'<b>'+venue.trim()+'</b> · ':'')+esc(dateStr(nx.date)):esc(d.season||''))+'</p>'+rest+
+        (usable && arrival7(d)?'<button type="button" data-npopen="1" style="background:none;color:inherit;font:inherit;font-weight:700;border:1px solid currentColor;border-radius:5px;margin-top:.65em;padding:.3em .65em;cursor:pointer">신문 도착 ›</button>':'')+'</div>'+vs+'<aside class="ha-side">'+h2h+todoA+'</aside>'+line+'</article>';
+      const fx=held?[]:games.filter(g=>g.date);
+      const rowHead=(g,r,cls)=>'<div class="'+cls+'" title="'+esc(cleanName(g.opp)+(r?' · 리그 '+r.pos+'위':'')+(g.comp?' · '+g.comp:''))+'"><span>'+esc(dateStr(g.date))+'</span><i class="ha-ha '+(g.home?'h':g.home===false?'a':'')+'">'+(g.home==null?'–':g.home?'홈':'원정')+'</i>'+
+        '<b>'+teamLogo(d,g.opp,'ha-lg')+'<span>'+esc(cleanName(g.opp))+'</span></b>';
+      // The first opponent is already in the hero. Keep that match as the rest-day anchor and in the home/away total.
+      const tail=usable?fx.slice(1):fx;
+      const fxRows=tail.map((g,i)=>{
+        const r=rowOf(g.opp), prev=i?tail[i-1].date:nx?.date||earlier, gap=prev?daysBetween(prev.slice(0,10),g.date.slice(0,10)):null;
+        return rowHead(g,r,'')+'<em>'+esc(r?r.pos+'위':g.league?'':(g.comp||'컵'))+'</em>'+dots(g,r)+'<u>'+(gap>0?(gap-1)+'일 쉼':'')+'</u></div>';
       }).join('');
       // season-over-v1: no next match any more → the last five results take the place of the coming five
-      const lastRows=end && !fxRows?(d.recent||[]).filter(g=>g && g.opp && g.res && !g.friendly).slice(0,5).map(g=>'<div class="'+g.res+'" title="'+esc(cleanName(g.opp)+(g.comp?' · '+g.comp:''))+'"><span>'+esc(dateStr(g.date))+'</span><i class="ha-ha '+(g.home?'h':g.home===false?'a':'')+'">'+(g.home==null?'–':g.home?'홈':'원정')+'</i>'+
-        '<b>'+teamLogo(d,g.opp,'ha-lg')+'<span>'+esc(cleanName(g.opp))+'</span></b><em>'+g.gf+'–'+g.ga+'</em><span class="ha-rs"><i class="b1'+g.res+'" title="'+resKo(g)+'">'+({W:'승',D:'무',L:'패'})[g.res]+'</i></span></div>').join(''):'';
-      const spanF=fx.length>=3 && dayS?daysBetween(dayS,String(fx[2].date).slice(0,10)):null;
+      const lastRows=end && !fxRows?(d.recent||[]).filter(g=>g?.opp && g.res && !g.friendly).slice(0,5).map(g=>rowHead(g,null,g.res)+
+        '<em>'+g.gf+'–'+g.ga+'</em><span class="ha-rs"><i class="b1'+g.res+'" title="'+resKo(g)+'">'+({W:'승',D:'무',L:'패'})[g.res]+'</i></span></div>').join(''):'';
+      const spanF=fx.length>=3 && day?daysBetween(day.slice(0,10),fx[2].date.slice(0,10)):null;
       let oqA='';try{oqA=own?'':oneQ(d);}catch(e){oqA='';}state.oqIn=!!oqA;   // one-q-v1: the question sits right under the next match
-      const fxA='<article class="ha-card ha-fx"><header>'+(lastRows?'<b>마지막 경기들</b><small>최근 순</small>':'<b>다음 '+(fx.length>1?fx.length+'경기':'경기')+'</b><small>상대 순위 · 세기 · 쉬는 날</small>')+'</header><div class="ha-body">'+
-        (fxRows||lastRows||'<p class="ha-ok">'+(end?'정규 시즌이 끝났어요.':held?'일정을 다시 받는 중이에요.':'확정된 일정이 아직 없어요.')+'</p>')+
-        (fxRows?'<p class="ha-note">홈 '+fx.filter(g=>g.home).length+' · 원정 '+fx.filter(g=>g.home===false).length+(spanF!=null && spanF<=10?' · '+(spanF+1)+'일 동안 3경기, 로테이션을 생각해 두세요':'')+'</p>':'')+'</div></article>';
+      const fxA=fxRows||lastRows?'<article class="ha-card ha-fx"><header>'+(lastRows?'<b>마지막 경기들</b><small>최근 순</small>':'<b>'+(usable?'이어서 치를 ':'다음 ')+tail.length+'경기</b><small>상대 순위 · 세기 · 쉬는 날</small>')+'</header><div class="ha-body">'+
+        (fxRows||lastRows)+(fxRows?'<p class="ha-note" style="display:block">'+fx.length+'경기 전체　홈 '+fx.filter(g=>g.home).length+' · 원정 '+fx.filter(g=>g.home===false).length+(spanF!=null && spanF<=10?' · '+(spanF+1)+'일 동안 3경기, 로테이션을 생각해 두세요':'')+'</p>':'')+'</div></article>':'';
       // one strip: each number once
       const cell=(t,v,sub,cls)=>'<div'+(cls?' class="'+cls+'"':'')+'><label>'+t+'</label><p><b>'+v+'</b>'+(sub?'<em>'+sub+'</em>':'')+'</p></div>';
       const ppgA=matches>0 && valid(pts)?(pts/matches).toFixed(2):null, paceA=paceOf(d,pts,matches,left);
@@ -2944,7 +2984,7 @@
         (end?([status.won,status.drawn,status.lost].every(v=>Number.isInteger(+v) && v!=null)?cell('최종 승 · 무 · 패',(+status.won)+' · '+(+status.drawn)+' · '+(+status.lost),'','a'):cell('최종 승점',current?esc(String(pts)):'—','시즌 최종','a')):cell('지금 페이스면',paceA!=null?paceA+'점':'—',matches!=null && left!=null?(matches+left)+'경기를 다 치르면':'','a'))+   /* end-strip-v1: once the season is over the pace cell shows the final record instead of an empty value */
         '<div class="ha-n3">'+(askA||n3A)+'</div>'+
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'시즌 진행')+'</label><p><b>'+(end?'종료':total>0?Math.round(matches/total*100)+'%':'—')+'</b></p></span></div></div>';
-      return (own?'':'<section class="ha-tasks" aria-label="오늘 할 일" hidden></section>')+'<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+oqA+'</div>'+stripA;
+      return (own?'':'<section class="ha-tasks" aria-label="오늘 할 일" hidden></section>')+'<div class="ha-top noks"'+(fxA?'':' style="grid-template-columns:1fr"')+'>'+heroA+'<div class="ha-ks"></div>'+fxA+oqA+'</div>'+stripA;
     })();
     if (haA) return '<section class="h642 ha642"><div class="ha-wrap">'+haA+'</div><div class="b1foot ha-foot"><div>'+set('off','오늘 띠 끄기 ×')+'</div></div></section>';
     return '<section class="h642 off"><div class="b1642"></div><div class="b1foot"><div>'+set('auto','새 홈 화면 켜기')+'</div></div></section>';

@@ -20,7 +20,7 @@ withCase(live,async({context,ctl,url})=>{
   await p.waitForSelector('.ha-hero .ha-vs');await p.waitForSelector('#v6sidec .v6c-rkl',{state:'attached'});
   const a=await p.evaluate(()=>{
    const text=q=>document.querySelector(q)?.textContent.trim();
-   return {nav:text('#v6Next'),head:text('.ha-hero .ha-tm.a'),first:text('.ha-fx .ha-body .on'),task:text('.ha-tasks h4'),
+   return {nav:text('#v6Next'),head:text('.ha-hero .ha-tm.a'),first:text('.ha-dd'),after:text('.ha-fx .ha-body > div:first-child'),list:text('.ha-fx .ha-body'),task:text('.ha-tasks h4'),
     official:YG.data().next[0].opp,bar:text('.ha-fl'),result:text('#v6sidec .v6c-rkl'),
     title:document.querySelector('#v6sidec .v6c-rkc').title,pk:document.querySelector('.v6c-fm i:last-of-type')?.title,
     rec:text('.v6c-fm small'),cash:text('.v6c-bd .v6c-m b')};
@@ -32,7 +32,11 @@ withCase(live,async({context,ctl,url})=>{
    await side.locator('[data-sd="menu"]').click();await side.locator('[data-sd="hand"][data-v="portal"]').click();
   }
   const portal=await side.locator('.sd-n').innerText({timeout:6000});console.log('portal',portal);
-  for(const key of ['nav','head','first'])assert(a[key].includes(friend),key);
+  // The first match now lives in the hero. A friendly must not displace
+  // the official opponent from the first row of the remaining schedule.
+  for(const key of ['nav','head'])assert(a[key].includes(friend),key);
+  assert.match(a.first,/11\.30/);assert.match(a.first,/4일 쉼/);
+  assert(a.after.includes(league));assert(!a.list.includes(friend));
   if(a.task)assert(a.task.includes(friend));
   assert(portal.includes(friend)); assert.equal(a.official,league);
   assert.match(a.bar,/5연승/);assert.match(a.bar,/15점/);
