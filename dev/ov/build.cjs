@@ -104,7 +104,7 @@ function generate(s,mini,ref,debug){
   // v6SideCards writes only the main window's aside.side and its chips (top-menu-v1), absent in both
   // hosts. Leave the callback in place. A changed body needs a new review.
   const cards=F.get('v6SideCards')?.body;
-  if(cards && hash(text(cards))==='57d93bfa21135916') changes.push([cards.start,cards.end,'{}']);
+  if(cards && hash(text(cards))==='2115d7c35200327e') changes.push([cards.start,cards.end,'{}']);
   // The overlay document uses the read-through client only. The small window
   // keeps both: in Yagobi.exe it stands in for the main page (solo-v1).
   if (!mini && F.has('makeRecords') && F.has('recordClient')) {

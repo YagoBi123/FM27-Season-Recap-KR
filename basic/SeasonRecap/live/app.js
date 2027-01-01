@@ -2978,7 +2978,7 @@
       // 다음 5경기: 상대 순위 (같은 리그일 때), 상대 세기 점, 앞 경기와의 간격
       const dots=(g,r,big=false)=>{
         const n=table.length;
-        if(!(n>=4 && r?.pos>0 && r.pos<=n))return big?'미확인':'<span></span>';
+        if(!(n>=4 && r?.pos>0 && r.pos<=n))return big?'아직 없음':'<span></span>';
         const lv=Math.min(5,5-Math.floor((r.pos-1)*5/n)+(g.home===false));
         return '<span class="ha-dot" title="5단계 중 '+lv+'단계">'+[1,2,3,4,5].map(k=>'<i'+(k<=lv?' class="on"':'')+
           (big?' style="background:'+(k<=lv?'#ffd16a':'#ffffff50')+'"':'')+'></i>').join('')+'</span>';
@@ -30671,7 +30671,7 @@
         const over = wageLeftRaw < 0;
         const room = left ? (over ? '초과 ' : '여유 ') + String(left).replace(/^-/, '') : wages;
         const zero = tb != null && left && (raw === 0 || /^[£€$]?\s*0(\s*원)?$/.test(String(tb).trim()));
-        const amount = tb==null ? '미확인' : zero ? '없음 (0)' : tb + (start ? ` (시즌 시작 ${start})` : '');
+        const amount = tb==null ? '아직 없음' : zero ? '없음 (0)' : tb + (start ? ` (시즌 시작 ${start})` : '');
         const title = `이적 예산 ${amount} · 주급 ${wages || '–'}${wageBudget ? ' / ' + wageBudget : ''} · 누르면 이적시장`;
         const label = zero ? '이적 예산 <small>없음</small>' : tb != null ? '이적 예산' : '주급';
         const big = zero ? '주급 ' + room : tb ?? room;
