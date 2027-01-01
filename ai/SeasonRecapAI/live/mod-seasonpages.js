@@ -751,7 +751,7 @@
         b.closest('details').open=false;
         return;
       }
-      if(b.hasAttribute('data-yb-look')){state.rvPick=true;v.removeAttribute('data-sig');renderReview(state.data);window.scrollTo(0,0);return;}
+      if(b.hasAttribute('data-yb-look')){state.daDetail=false;state.rvCompare='';state.rvTimeline=false;state.rvPick=true;v.removeAttribute('data-sig');renderReview(state.data);window.scrollTo(0,0);return;}
       if(b.hasAttribute('data-yb-one'))return openSeasonOne(b);
       if(b.hasAttribute('data-yb-story')){const {S}=bookSelect(state.data);b.disabled=true;return storyOpen(S,()=>{b.disabled=false;});}
       if(b.hasAttribute('data-look'))return rvLookSet(v,b.dataset.look);
@@ -2476,7 +2476,7 @@
     var page=state.rvPage||'home'; if(page==='old')return;
     if(page==='story')page=state.rvPage='club';
     // An answer opens the chapter even before a first look is saved. Keep an explicit look change available.
-    if((page==='careerrecap'||page==='ask'&&!state.rvPick) && !matchOnNow() && rvPicking()){state.rvPick=false;state.rvLook=rvLookSaved()||'now';}
+    if((page==='careerrecap'||page==='ask') && !state.rvPick && !matchOnNow() && rvPicking()){state.rvPick=false;state.rvLook=rvLookSaved()||'now';}
     if(rvOwn(page)&&(matchOnNow()||rvPicking()))page=state.rvPage='home';
     if(page==='deep'&&!rvLookRow().deep)page=state.rvPage='grow';
     // rec-live-v1 (PC tour T21: opening 시즌 결산 during a match gave a blank screen, because nothing was ever drawn while a match is on):
