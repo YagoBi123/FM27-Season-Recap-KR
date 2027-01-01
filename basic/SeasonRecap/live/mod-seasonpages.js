@@ -2166,7 +2166,7 @@
       (rows.length>size?'<b>'+(start+1)+'–'+Math.min(start+size,rows.length)+' / '+rows.length+'명</b>'+move(true)+move(false):rows.length+'명')+'</div>';
   }
   function daRefresh(v){
-    const el=v.querySelector('.da-roster .da-in'),{S}=bookSelect(state.data);
+    const el=v.querySelector('.da-roster .da-in')||v.querySelector('.ss-all .da-squad')?.closest('.da-in'),{S}=bookSelect(state.data);
     if(el&&S){el.innerHTML=daList(S);daSnug(v);}
   }
   function daAction(v,b){
