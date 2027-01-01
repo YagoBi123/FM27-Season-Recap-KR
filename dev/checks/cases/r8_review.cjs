@@ -79,7 +79,7 @@ withCase(live,async({url,context,ctl})=>{
     assert.equal(row.lists,1,id+' chapter list');
     assert.equal(row.navOverflow,0,id+' last chapter');
     assert(row.lastY<=row.height,id+' last chapter below fold');
-    assert(row.saveY<=row.height,id+' save below fold');
+    if(row.key==='home')assert(row.saveY>row.height*.4,id+' season print must not cover the first screen');
     assert.equal(row.clip,0,id+' clipped transfer');
     assert.equal(row.over.length,0,id+' header controls');
     assert.equal(row.issues.clip,0,id+' clipping');

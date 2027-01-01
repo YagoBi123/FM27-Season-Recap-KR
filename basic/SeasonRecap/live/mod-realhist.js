@@ -53,8 +53,8 @@
   function bars(z,story) {
     const top=Math.max(1,z.rows[0].points);
     return z.rows.map(x=>'<div style="display:grid;grid-template-columns:2em minmax(7em,1fr) 5em minmax(30px,1.4fr) 2.4em;gap:6px;align-items:center;border-radius:7px;padding:'+
-      (story?'8px 6px':'6px 9px')+';'+(x.mine?'background:#f7c55b;color:#211c14;font-weight:850;':'')+'"><b>'+x.rank+'</b><span style="overflow-wrap:anywhere">'+E(x.club)+'</span><span>'+E(x.season)+'</span>'+
-      '<i style="display:block;height:9px;border-radius:3px;width:'+Math.max(0,x.points/top*100).toFixed(2)+'%;background:'+(x.mine?'#262322':'#518fde')+'"></i><b style="text-align:right">'+x.points+'</b></div>').join('');
+      (story?'8px 6px':'6px 9px')+';'+(x.mine?'background:var(--rv-band,#f7c55b);color:var(--rv-band-ink,#211c14);font-weight:850;':'')+'"><b>'+x.rank+'</b><span style="overflow-wrap:anywhere">'+E(x.club)+'</span><span>'+E(x.season)+'</span>'+
+      '<i style="display:block;height:9px;border-radius:3px;width:'+Math.max(0,x.points/top*100).toFixed(2)+'%;background:'+(x.mine?'currentColor':'var(--rv-bar,#518fde)')+'"></i><b style="text-align:right">'+x.points+'</b></div>').join('');
   }
   // Below every champion a place says nothing. Say how far the lowest one was.
   const head=(z,short)=>{const low=Math.min(...z.rows.filter(x=>!x.mine).map(x=>x.points)),gap=low-z.points;

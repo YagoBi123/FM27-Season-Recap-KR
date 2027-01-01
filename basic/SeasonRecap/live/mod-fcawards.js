@@ -150,7 +150,7 @@
     }).join('');
   }
   function ribbon(d,count) {
-    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;border-radius:7px;color:#2d1b02;background:linear-gradient(105deg,#f4be53,#ffdc91);font-size:15px;font-weight:800">'+
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;border-radius:7px;color:var(--rv-band-ink,#2d1b02);background:var(--rv-band,linear-gradient(105deg,#f4be53,#ffdc91));font-size:15px;font-weight:800">'+
       '<span>'+esc(d.club)+' 팬방 시상식</span><span style="flex:none">'+esc(count)+'</span></div>';
   }
   function phrase(z) {
