@@ -697,7 +697,7 @@
       if(e.target.closest('[data-da-sort],[data-da-page],[data-da-game]'))daAction(v,e.target.closest('[data-da-sort],[data-da-page],[data-da-game]'));
     });
     v.addEventListener('keydown',e=>{
-      if(e.key==='Escape')v.querySelectorAll('details[open]').forEach(t=>{t.open=false;t.querySelector('summary')?.focus();});
+      if(e.key==='Escape')v.querySelectorAll('.da-tools details[open]').forEach(t=>{t.open=false;t.querySelector('summary')?.focus();});
       const row=e.target.closest('tr[data-pid],tr[data-da-game],tr[data-merit-id]');
       if(row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}
     });
