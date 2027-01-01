@@ -6843,6 +6843,19 @@
       var wb = document.getElementById('winBtns'); if (wb) {
         wb.hidden = false; var w2 = wb.cloneNode(true); w2.removeAttribute('id'); $('overlay').append(w2);   // the waiting page covers the top bar
         [wb, w2].forEach(function (w) { w.addEventListener('click', function (e) { var b = e.target.closest('[data-win]'); if (b) { try { window.chrome.webview.postMessage('win:' + b.getAttribute('data-win')); } catch (er) { } } }); });
+        // win-over-v1 (PC 01-02): the dark sheet behind a popup also lies over the window buttons. A press on the bare sheet at a button's place is
+        //   that button's, and the popup stays open. A popup that itself stands there keeps its own presses.
+        ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function (kind) {
+          window.addEventListener(kind, function (e) {
+            var t = e.target; if (e.button !== 0 || !e.isTrusted || !t || !t.getBoundingClientRect || t === document.documentElement || t === document.body) return;
+            var x = e.clientX, y = e.clientY, inside = function (r) { return r.width > 0 && x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+            if (y > 90 || wb.contains(t)) return;
+            var b = [].filter.call(wb.children, function (q) { return inside(q.getBoundingClientRect()); })[0]; if (!b) return;
+            var r = t.getBoundingClientRect(), sheet = t.tagName === 'DIALOG' ? !inside(r) : r.left <= 0 && r.top <= 0 && r.right >= document.documentElement.clientWidth && r.bottom >= innerHeight - 1 && getComputedStyle(t).position === 'fixed';
+            if (!sheet) return;
+            e.preventDefault(); e.stopImmediatePropagation(); if (kind === 'click') b.click();
+          }, true);
+        });
       }
     }
   } catch (e) { }
