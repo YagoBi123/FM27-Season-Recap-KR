@@ -175,6 +175,7 @@
     run.tale = tale(a, m, S, t); if (!run.tale) { slot.hidden = true; delete run.tale; }
     run.line = K.draw(b, m, S, { save: (box, btn, r) => pic(box, btn, '순위변화', r), alone: () => t.alone('line') });
     if (R) run.goals = scorers(c, R, m, S, t); else c.remove();
+    tool.drawn?.();
     // The page is drawn anew at every turn: nothing may go on for a slot that has left it.
     const gone = new MutationObserver(() => { if (!slot.isConnected) slot._off(); }); slot._off = () => { gone.disconnect(); for (const x in run) run[x].off(); more.remove(); }; if (slot.parentElement) gone.observe(slot.parentElement, { childList: true });
   }
