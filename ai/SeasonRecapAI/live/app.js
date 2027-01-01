@@ -2456,7 +2456,7 @@
   }
   function soonPromises(d) { return (d.promises || []).filter(p => p && p.ongoing && p.daysLeft != null).sort((a,b) => a.daysLeft - b.daysLeft); }
   function whoNames(ic) {   // names out of our own chips (already escaped there)
-    const h = state.bfWho && state.bfWho.all && state.bfWho.all[ic];
+    const h=state.bfWho?.all?.[ic];
     return h ? Array.from(String(h).matchAll(/data-pid="([^"]+)"/g), m => lastName(cleanName(m[1]))) : [];
   }
   function homeTasks(d) {
@@ -2464,43 +2464,58 @@
     const add = (r, now) => {
       const k = r.n && r.reason ? [r.lv, r.go, r.reason.replace(/^FM 선발 · /, '')].join('|') : null;
       if (k && by.has(k)) { by.get(k).men.push(r); return; }
-      const t = {now, lv:r.lv, r, men:k ? [r] : null}; if (k) by.set(k, t);
+      const t={now,lv:r.lv,r,men:k?[r]:null}; if(k)by.set(k,t);
       out.push(t);
     };
     G.now.forEach(r => add(r, true));
     G.pre.filter(r => !(r.ic && G.now.some(n => n.ic === r.ic))).forEach(r => add(r, false));
     return out;
   }
-  function taskTile(d, t) {
-    const r = t.r, list = L => L.slice(0,4).join(' · ') + (L.length > 4 ? ' 외 ' + (L.length-4) + '명' : '');
-    const btn = (attr, txt) => '<button type="button" ' + attr + '>' + txt + '</button>', man = n => btn('data-pid="' + esc(n) + '"', '선수 보기');
-    let h, s = '', b = btn('data-hatask="1"', '자세히 보기');
-    if (t.men) {
-      const why = r.reason.replace(/^(FM 선발|선발 후보|지난 경기 선발|주전) · /, '').replace(/^FM 소식: /, '');
-      if (t.men.length === 1) { h = esc(cleanName(r.pid || r.n)); s = esc(why); if (r.pid) b = man(r.pid); }
-      else { h = esc(why.split(' · ')[0]) + ' ' + t.men.length + '명'; s = list(t.men.map(x => esc(x.n))); b = btn('data-hatask="1"', t.men.length + '명 보기'); }
+  function taskTile(d,{r,men,pair,lv}) {
+    const list=L=>L.slice(0,4).join(' · ')+(L.length>4?' 외 '+(L.length-4)+'명':'');
+    const btn=(attr,txt)=>'<button type="button" data-'+attr+'>'+txt+'</button>';
+    const man=n=>btn('pid="'+esc(n)+'"','선수 보기'), who=(ic,l)=>btn('bfwho="'+ic+'"',l);
+    const alarm=l=>btn('hatask="1"',l), all=l=>btn('bfall="1"',l);
+    let h,s='',b;
+    if (pair) {
+      h='부상 '+pair.length+'명'; s=list(pair.map(p=>esc(p.n)));
+      b=who('🩹','명단 보기')+(pair.length>1?alarm('알림 보기'):man(pair[0].pid));
+    } else if (men) {
+      const why=r.reason.replace(/^(FM 선발|선발 후보|지난 경기 선발|주전) · /,'').replace(/^FM 소식: /,'');
+      if (men.length===1) { h=esc(cleanName(r.pid||r.n)); s=esc(why); if(r.pid)b=man(r.pid); }
+      else { h=esc(why.split(' · ')[0])+' '+men.length+'명'; s=list(men.map(x=>esc(x.n))); b=alarm(men.length+'명 보기'); }
     } else if (r.talk) {
-      const x = r.talk[0];
-      if (r.talk.length === 1) { h = esc(cleanName(x.n)); s = esc(x.t) + (x.s ? ' · <em>' + esc(x.s) + '</em>' : '') + (x.a > 0 ? ' · 동료 ' + x.a + '명이 편들어요' : ''); b = man(x.n); }
-      else { h = '불만 있는 선수 ' + r.talk.length + '명'; s = list(r.talk.map(y => esc(lastName(cleanName(y.n))))); b = btn('data-bfwho="🚪"', '누구인지 보기'); }
-    } else if (r.ic === '🤝') {
-      const P = soonPromises(d), p = P[0];
-      h = p ? (p.target && p.target !== p.title && p.target !== '선수단' ? esc(cleanName(p.target)) + ' ' : '') + esc(p.title || '약속') : esc(r.t);
-      s = p ? (p.daysLeft <= 0 ? '<em>기한이 지났어요</em>' : p.daysLeft + '일 남음') + (p.pct != null ? ' · 지금 ' + Math.round(p.pct) + '%' : '') + (P.length > 1 ? ' · 약속 모두 ' + P.length + '건' : '') : '';
-      b = btn('data-bfall="1"', '약속 보기');
+      const [x]=r.talk;
+      if (r.talk.length===1) { h=esc(cleanName(x.n)); s=esc(x.t)+(x.s?' · <em>'+esc(x.s)+'</em>':'')+(x.a>0?' · 동료 '+x.a+'명이 편들어요':''); b=man(x.n); }
+      else { h='불만 있는 선수 '+r.talk.length+'명'; s=list(r.talk.map(y=>esc(lastName(cleanName(y.n))))); b=who('🚪','누구인지 보기'); }
+    } else if (r.ic==='🤝') {
+      const P=soonPromises(d),p=P[0];
+      h=p?(p.target && p.target!==p.title && p.target!=='선수단'?esc(cleanName(p.target))+' ':'')+esc(p.title||'약속'):esc(r.t);
+      if(p)s=(p.daysLeft<=0?'<em>기한이 지났어요</em>':p.daysLeft+'일 남음')+(p.pct!=null?' · 지금 '+Math.round(p.pct)+'%':'')+(P.length>1?' · 약속 모두 '+P.length+'건':'');
+      b=all('약속 보기');
     } else {
-      const ic = r.who || r.ic, L = whoNames(ic);
-      h = esc(r.t);
-      if (L.length) { s = list(L); b = btn('data-bfwho="' + ic + '"', L.length + '명 보기'); }
-      else if (r.ic === '📨') { s = 'FM 받은 편지함에서 답해요'; b = btn('data-bfall="1"', '내용 보기'); }
+      const ic=r.who||r.ic,L=whoNames(ic);
+      h=esc(r.t);
+      if(L.length){ s=list(L); b=who(ic,L.length+'명 보기'); }
+      else if(ic==='📨'){ s='FM 받은 편지함에서 답해요'; b=all('내용 보기'); }
     }
-    return '<div class="hat-i lv-' + (t.lv === 'bad' ? 'bad' : 'warn') + '"><div><b>' + h + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</div>' + b + '</div>';
+    return '<div class="hat-i lv-'+(lv==='bad'?'bad':'warn')+'"><div><b>'+h+'</b>'+(s?'<span>'+s+'</span>':'')+'</div>'+(b||alarm('자세히 보기'))+'</div>';
   }
-  function tasksHtml(d, T) {
-    if (!T.length) return '';
-    const nx = !d._nxHeld && nextAny(d), first = T.filter(t => t.lv === 'bad').concat(T.filter(t => t.lv !== 'bad')), more = T.length - 3;
-    return '<h4>오늘 할 일 <i>' + T.length + '</i>' + (nx && nx.opp ? '<small>' + esc(cleanName(nx.opp)) + '전' + (nx.date ? ' (' + esc(String(nx.date).slice(5,10).split('-').map(Number).join('.')) + ')' : '') + ' 전까지</small>' : '') +
-      '<span class="hat-n"></span><button type="button" class="hat-all" data-hatask="1">' + (more > 0 ? '나머지 ' + more + '건 · ' : '') + '알림함 ›</button></h4><div class="hat-g n' + Math.min(3, T.length) + '">' + first.slice(0,3).map(t => taskTile(d,t)).join('') + '</div>';
+  function tasksHtml(d,T) {
+    if(!T.length)return '';
+    const nx=!d._nxHeld && nextAny(d), first=T.filter(t=>t.lv==='bad').concat(T.filter(t=>t.lv!=='bad')).slice(0,3), more=T.length-3;
+    // Merge only these tiles. The inbox and the count still cover both alerts.
+    const a=first.find(t=>t.r.ic==='🩹'), b=first.find(t=>t.r.reason?.endsWith(' · 지금 부상')), m=b?.men;
+    if(a && m?.length && state.bfWho?.all?.['🩹'] && m.length===d.injuries?.length &&
+      new Set(m.map(p=>p.pid)).size===m.length && m.every(({pid})=>{
+      const [p,dup]=(d.squad||[]).filter(x=>x.name===pid);
+      return pid && p && !dup && d.injuries.some(i=>i.player===pid && (i.playerId??i.id??p.id)==p.id);
+    })){
+      first[first.indexOf(a)]={...a,pair:m};
+      first.splice(first.indexOf(b),1);
+    }
+    return '<h4>오늘 할 일 <i>'+T.length+'</i>'+(nx?.opp?'<small>'+esc(cleanName(nx.opp))+'전'+(nx.date?' ('+esc(String(nx.date).slice(5,10).split('-').map(Number).join('.'))+')':'')+' 전까지</small>':'')+
+      '<span class="hat-n"></span><button type="button" class="hat-all" data-hatask="1">'+(more>0?'나머지 '+more+'건 · ':'')+'알림함 ›</button></h4><div class="hat-g n'+first.length+'"'+(first.length===1?' style="grid-template-columns:1fr"':'')+'>'+first.map(t=>taskTile(d,t)).join('')+'</div>';
   }
   // The checks can arrive after 홈 is drawn, so the menu's own tick keeps the card and the count the same.
   function tasksSync(d) {
@@ -2508,7 +2523,7 @@
     if (M && M.key.every((x,i) => x === key[i])) { chkFresh(d); return M.out; }   // nothing new since the last tick
     const T = homeTasks(d);
     if (el) { const h = tasksHtml(d, T); if (el._h !== h) { el.innerHTML = h; el._h = h; el.hidden = !h; } }
-    const out = {now:T.filter(t => t.now).length, pre:T.filter(t => !t.now).length, card:!!el && !el.hidden, ics:T.map(t => t.r.ic)};
+    const now=T.filter(t=>t.now).length, out={now,pre:T.length-now,card:!!el&&!el.hidden,ics:T.map(t=>t.r.ic)};
     tasksSync.m = {key, out}; return out;
   }
   // ha-key-v1 (jacob PC 12-23, 레이턴 저장이 옛 홈으로 나옴): the 6.0.42 band's saved '끄기' was read as 'new home off', so a save that once hid the
@@ -19031,8 +19046,8 @@
     if (s.winRun >= 2) bits.push('<b class="up">' + s.winRun + '연승</b> 중');
     else if (s.unbeatenRun >= 3) bits.push('<b class="up">' + s.unbeatenRun + '경기 무패</b>');
     else if (s.form && /LL$/.test(s.form)) bits.push('<b class="dn">' + (s.form.match(/L+$/) || [''])[0].length + '연패</b> 중');
-    var inj = (d.injuries || []).filter(function (i) { return i.player; });
-    var bfWH0 = { '🩹': ['squad', '스쿼드'], '⏱️': ['squad', '스쿼드'], '🔋': ['squad', '스쿼드'], '🪫': ['squad', '스쿼드'], '🚪': ['squad', '라커룸'], '📝': ['desk', '계약'] }, bfAll = {}; state.bfTalk = [];   // who-pop-v1: every man of a 'N명' row (the row itself shows 3–4)
+    const inj=(d.injuries||[]).filter(i=>i.player);
+    const squadTab=['squad','스쿼드'], bfWH0={'🩹':squadTab,'⏱️':squadTab,'🔋':squadTab,'🪫':squadTab,'🚪':['squad','라커룸'],'📝':['desk','계약']}, bfAll={}; state.bfTalk=[];   // who-pop-v1: every man of a 'N명' row (the row itself shows 3–4)
     if (!inj.length) bits.push('부상자 없음');
     // The next match has its own tile above, so the top of the briefing is the player of the month.
     var potmHtml = '';
@@ -19049,27 +19064,17 @@
     if (!split && !potmHtml && bits.length) rows.push(['📋', next ? '다음 경기' : '오늘', bits.join(' <i>·</i> '), 'top']);
     // 2) Injuries: who, how long, and whether a regular is out
     if (inj.length) {
-      var squad = d.squad || [];
-      var list = inj.slice().sort(function (a, b) { return (b.days || 0) - (a.days || 0); }).map(function (i) {
-        var p = squad.filter(function (x) { return x.name === i.player; })[0], key = p && (p.starts >= 5 || p.apps >= 8);
-        var back = i.days != null && i.days > 0 ? '복귀 약 D-' + i.days : i.duration ? esc(i.duration) : '';
-        return '<span class="bf-inj' + (key ? ' key' : '') + '"' + (p ? ' data-pid="' + esc(p.name) + '"' : '') + '>' + faceHtml(p ? p.id : null, i.player, 'face xs') + (key ? '⭐' : '') + esc(i.player) + (i.what ? ' <em>' + esc(i.what) + '</em>' : '') + (back ? ' <em>' + back + '</em>' : '') + '</span>';
+      let keys=0;
+      const list=inj.sort((a,b)=>(b.days||0)-(a.days||0)).map(i=>{
+        const p=d.squad?.find(x=>x.name===i.player), key=p && (p.starts>=5 || p.apps>=8);
+        if(key)keys++;
+        const back=i.days>0?'복귀 약 D-'+i.days:esc(i.duration||'');
+        return '<span class="bf-inj'+(key?' key':'')+'"'+(p?' data-pid="'+esc(p.name)+'"':'')+'>'+faceHtml(p?p.id:null,i.player,'face xs')+(key?'⭐':'')+esc(i.player)+(i.what?' <em>'+esc(i.what)+'</em>':'')+(back?' <em>'+back+'</em>':'')+'</span>';
       });
-      var keys = inj.filter(function (i) { var p = squad.filter(function (x) { return x.name === i.player; })[0]; return p && (p.starts >= 5 || p.apps >= 8); }).length;
-      bfAll['🩹'] = list.join(''); rows.push(['🩹', '부상자 ' + inj.length + '명', list.slice(0, 4).join('') + (list.length > 4 ? '<span class="bf-more">+' + (list.length - 4) + '명</span>' : ''), keys ? 'bad' : '', keys ? '주전 ' + keys + '명 이탈' : '']);
+      bfAll['🩹']=list.join('');
+      rows.push(['🩹','부상자 '+list.length+'명',list.slice(0,4).join('')+(list.length>4?'<span class="bf-more">+'+(list.length-4)+'명</span>':''),keys?'bad':'',keys?'주전 '+keys+'명 이탈':'']);
     }
-    // 3) How busy the next days are
-    if (today && (d.next || []).length) {
-      var in7 = 0, in14 = 0;
-      (d.next || []).forEach(function (g) { var n = daysBetween(today, g.date); if (n != null && n >= 0 && n < 7) in7++; if (n != null && n >= 0 && n < 14) in14++; });
-      var gapDays = next && next.date ? daysBetween(today, next.date) : null;
-      var text = in7 >= 3 ? '<b class="dn">7일 동안 ' + in7 + '경기</b> — 체력 관리와 로테이션을 추천해요'
-        : in14 >= 4 ? '<b class="warn">14일 동안 ' + in14 + '경기</b> — 주전 체력을 미리 챙겨 두세요'
-        : in7 === 2 ? '7일 동안 2경기 — 무난한 일정이에요'
-        : gapDays != null && gapDays >= 7 ? '다음 경기까지 <b>' + gapDays + '일</b> — 훈련·회복하기 좋은 시간이에요'
-        : '14일 동안 ' + in14 + '경기 — 여유 있는 일정이에요';
-      void text;
-    }
+    // The former next-week count here was discarded. The home fixture panel shows the rest days.
     // 4) Promises still running, soonest first
     var prom = (function (list) { var seenP = {}, out = []; list.forEach(function (p) { var k = [p.title, p.text, p.target, p.daysLeft, p.status].join('|'); if (seenP[k]) { seenP[k].same = (seenP[k].same || 1) + 1; return; } var c = {}; for (var kk in p) c[kk] = p[kk]; seenP[k] = c; out.push(c); }); return out; })((d.promises || []).filter(function (p) { return p.ongoing; })).sort(function (a, b) { return (a.daysLeft == null ? 9999 : a.daysLeft) - (b.daysLeft == null ? 9999 : b.daysLeft); });
     if (prom.length) rows.push(['🤝', '약속 ' + prom.reduce(function (t, p) { return t + (p.same || 1); }, 0) + '건', '<div class="bf-proms">' + prom.slice(0, 4).map(function (p) {
