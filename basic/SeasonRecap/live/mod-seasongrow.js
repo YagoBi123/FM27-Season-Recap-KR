@@ -117,7 +117,7 @@
       return head(E(jo(n, '이', '가')) + ' 자란 길', D, view, '선수를 누르면 한 명씩 볼 수 있어요') + note + r(mh, photo(D, q1, one ? W : pw, one ? 460 : mh, look, t), col(mw, box ? box.replace(/--f:\d+/, '--f:' + bh) : '', mb.replace(/--f:\d+/, '--f:' + mnH)), col(rw, T(rw, one ? 460 : mh - 226, cap('오른 능력치', Aq?.ups.length > ups.length ? '모두 ' + Aq.ups.length + '가지' : '') + '<div class="sg-at">' + al + '</div>').replace(/--f:\d+/, '--f:' + (mh - 226)), T(rw, one ? 460 : 210, rk).replace(/--f:\d+/, '--f:210'))) + st;
     }
 
-    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', note: 'ss-sn', tile: 'ss-tile', card: 'ss-card', air: 'ss-air', studio: 'ss-studio', rise: 'ss-rise' }, F = {}; let last = null;
+    const LOOK = { now: 'ss-now', graph: 'ss-gd', clean: 'ss-kn', note: 'ss-sn', tile: 'ss-tile', card: 'ss-card', air: 'ss-air', studio: 'ss-studio', rise: 'ss-rise', wiki: 'ss-wiki', series: 'ss-series', night: 'ss-night' }, F = {}; let last = null;
     function page(S, look, info, w) { F[look] = F[look] || K.frame(window, LOOK[look], { grow: c => { last = c; return draw(c, look); } }); return F[look].page(S, 'grow', { html: '' }, w).replace('ss-g few', 'ss-g'); }
     function run(v, look, shot) {
       F[look].run(v); if (look === 'note' && !window.YG.mods.recappen) H.load('recappen', () => { });   // the handwriting of 감독 수첩
@@ -140,7 +140,8 @@
     + V('ss-sn', '--y-bg:#f6f0dd;--y-card:#fffdf5;--y-ink:#23262b;--y-sub:#5c5e58;--y-ln:#ddd5bd;--y-tint:#e9dfc2;--y-ac:#c3262e;--y-on:#fff;--y-face:#e2d8bb;--y-rad:3px;--g-mid:#1d3fae;--g-low:#a9a287;--g-p1:#dfe6f3;--g-p2:#fffdf5;background:#f6f0dd;border-radius:10px;color-scheme:light')
     + V('ss-tile', '--g-hott:#0064c8;--g-mid:#86868b;--g-low:#c3c3c9;--g-p1:linear-gradient(#2997ff,#0064c8);--g-p2:#000;--g-pt:#fff;--g-pn:#5cb1ff;--g-r:30px')
     + V('ss-card', '--g-mid:#7d8a91;--g-low:#465057') + V('ss-air', '--g-hott:#00ff85;--g-low:#86528d;--g-ln:#6a2f72;--g-p1:linear-gradient(#7b2a86,#5a1762);--g-p2:#c4004f;--g-pn:#fff')
-    + V('ss-studio', '--g-mid:#7d9ad0;--g-low:#3b5a8e;--g-p1:linear-gradient(#2d6cff,#16305c);--g-p2:#0e2142') + V('ss-rise', '--g-hot:#f0431f;--g-hott:#c93510;--g-mid:#8fa0b8;--g-low:#c3ccd9;--g-p1:linear-gradient(#ff7b4d,#e2401a);--g-p2:#a92a0e;--g-pt:#fff;--g-pn:#fff');
+    + V('ss-studio', '--g-mid:#7d9ad0;--g-low:#3b5a8e;--g-p1:linear-gradient(#2d6cff,#16305c);--g-p2:#0e2142') + V('ss-rise', '--g-hot:#f0431f;--g-hott:#c93510;--g-mid:#8fa0b8;--g-low:#c3ccd9;--g-p1:linear-gradient(#ff7b4d,#e2401a);--g-p2:#a92a0e;--g-pt:#fff;--g-pn:#fff')
+    + V('ss-wiki', '--y-card:#fff;--g-hott:#0b6a5e;--g-mid:#7d868e;--g-low:#b9c0c6;--g-p1:#e9ecef;--g-p2:#fff;--g-pn:#0b6a5e') + V('ss-series', '--g-hott:#ff7b86;--g-mid:#85858f;--g-low:#4a4a54;--g-p1:linear-gradient(#4a2430,#26262e);--g-p2:#15151a;--g-pt:#fff;--g-pn:#ff7b86') + V('ss-night', '--y-card:#101c63;--g-mid:#8ea2ec;--g-low:#4a5fc0;--g-p1:linear-gradient(#3f63ee,#1a2f9c);--g-p2:#0c1653;--g-pt:#fff');
   const CSS = VARS + `
 .k-grow:not(.one) :is(.zq-t,.zq-c,.zq-r){flex:var(--f) 1 calc(var(--f)*1px)}.k-grow:not(.one) .zq-t.sg-s{flex:0 0 96px}
 .k-grow .zq-t{background:var(--g-bg);border:0;border-radius:var(--g-r)}.k-grow .sg-n{background:none!important}.k-grow .sg-hh{flex:none;height:60px;display:flex;align-items:center;gap:18px}.k-grow .sg-hh h1{font-size:42px;font-weight:850;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}.k-grow .sg-hh p{flex:1;min-width:0;font-size:18px;font-weight:600;color:var(--y-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-end;padding-bottom:13px}

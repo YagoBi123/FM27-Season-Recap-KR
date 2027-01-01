@@ -244,17 +244,22 @@
     {id:'card',scene:['market'],grow:'자란 선수',name:'선수 카드',note:'축구 게임처럼 선수와 기록을 카드로 모아요.',mod:'seasoncard',needs:['seasondata','seasonsum'],body:'sc-on',nav:'ss-nav ss-card',foot:'ss-end ss-card',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'air',scene:['table'],deep:'바꾼 세 경기',name:'경기 중계',note:'보라와 초록 자막판으로, 축구 중계를 보듯이.',mod:'seasonair',needs:['seasondata','seasonsum'],body:'sa-on',nav:'ss-nav ss-air',foot:'ss-end ss-air',vh:1000,font:RV_BOLD,shot:RV_SHOT},
     {id:'studio',scene:['next'],deep:'자리마다',name:'스튜디오',note:'시즌 베스트 11이 경기장 위에 서요.',mod:'seasonstudio',needs:['seasondata','seasonsum'],body:'su-on',nav:'ss-nav ss-studio',foot:'ss-end ss-studio',vh:1000,font:RV_BOLD,shot:RV_SHOT},
-    {id:'rise',scene:['home'],name:'선수 성장',note:'누가 얼마나 자랐는지, 장마다 성장을 곁들여요.',mod:'seasonrise',needs:['seasondata','seasonsum','seasongrow'],body:'sr-on',nav:'ss-nav ss-rise',foot:'ss-end ss-rise',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
+    {id:'rise',scene:['home'],name:'선수 성장',note:'누가 얼마나 자랐는지, 장마다 성장을 곁들여요.',mod:'seasonrise',needs:['seasondata','seasonsum','seasongrow'],body:'sr-on',nav:'ss-nav ss-rise',foot:'ss-end ss-rise',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    // look-story3-v1 (jacob 01-02 "셋다 더 다듬고 업글시키고"): three looks that tell the season as something people already know how to read. own = the chapter opens on the look's own page, not on the page every look shares
+    {id:'wiki',own:['players','honours'],scene:[],deep:'역사와 토론',name:'위키 문서',note:'내 시즌이 위키 문서 한 편이 돼요. 직접 한마디도 적어요.',mod:'seasonwiki',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'wk-on',nav:'ss-nav ss-wiki',foot:'ss-end ss-wiki',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'series',own:['players'],scene:[],deep:'회차 목록',name:'시즌 시리즈',note:'달마다 한 부, 경기마다 한 회. 드라마처럼 골라 봐요.',mod:'seasonseries',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'sv-on',nav:'ss-nav ss-series',foot:'ss-end ss-series',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'night',own:['players'],scene:[],deep:'빛난 밤',name:'유럽의 밤',note:'큰 경기 날 밤처럼, 별빛과 공 안에 시즌을 담아요.',mod:'seasonnight',needs:['seasondata','seasonsum','seasondeep','seasonplus'],body:'eu-on',nav:'ss-nav ss-night',foot:'ss-end ss-night',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
   const RV_DEEP={id:'deep',mod:'seasondeep',needs:['seasondata','seasonsum']},RV_GROW={id:'grow',mod:'seasongrow',needs:['seasondata','seasonsum']},
     RV_DECIDE={id:'decide',mod:'seasondecide',needs:['seasondata','seasonsum','recq','decide']},
     RV_ASK={id:'ask',mod:'seasonask',needs:['seasondata','seasonsum','recq','oneq']},
     RV_CAREER={id:'careerrecap',mod:'careerrecap',needs:['wiki','chron']},
     rvOwn=p=>p==='careerrecap'?RV_CAREER:p==='deep'?RV_DEEP:p==='grow'?RV_GROW:p==='decide'?RV_DECIDE:p==='ask'?RV_ASK:null;
   // award-show-v1: a finished season opens 수상·기록 with the ceremony, the same in every look; the look's own list of awards is its last tab (기록)
-  const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(state.awTab||'');
+  const RV_AWARD={id:'award',mod:'awards',needs:['seasondata','seasonsum','seasongrow','seasondeep','awardart']},rvAw=(S,page)=>page==='honours'&&!!S&&!matchOnNow()&&!rvPicking()&&!!window.YG.awards&&!!window.YG.reviewFinal(S)&&aoList(S).length>2,rvAwOn=(S,page)=>rvAw(S,page)&&!/^(rec|mgr)$/.test(rvTab('awTab',page));
   // season-fun-v1: a finished season opens 선수 기록 with 올해의 팀 and 티어표, and 수상·기록 has 감독 카드 among its tabs (mod-seasonfun.js). '' = not here
   const RV_FUN={id:'fun',mod:'seasonfun',needs:['seasondata','seasonsum','seasongrow','seasondeep','mgrcard']},rvFnAt=(S,page)=>!S||page!=='players'&&(page!=='honours'||state.awTab!=='mgr')||state.fnBad||matchOnNow()||rvPicking()||!window.YG.reviewFinal(S)?'':page==='players'?'team':'mgr';
-  const rvFnOn=(S,page)=>{const k=rvFnAt(S,page);return k==='mgr'||k==='team'&&state.fnTab!=='rec';};
+  const rvTab=(k,page)=>state[k]||((rvLookRow().own||[]).includes(page)?'rec':'');
+  const rvFnOn=(S,page)=>{const k=rvFnAt(S,page);return k==='mgr'||k==='team'&&rvTab('fnTab',page)!=='rec';};
   const rvLookKits={};let rvLookS;
   function rvLookSaved(){try{return RV_LOOKS.find(l=>l.id===localStorage.getItem('yagobi.rc.look'))?.id||'';}catch(_){return state.rvLook||'now';}}
   function rvLookNow(){return matchOnNow()?'now':state.rvLook||rvLookSaved()||'now';}
@@ -430,7 +435,7 @@
   }
   // The other looks have no panel of their own here, and the app's text colour is not theirs.
   function rvDress(L,id){
-    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff']}[id]||rvNightDress(L[0]);
+    const c={clean:['#fff','#1d1d1f'],note:['#fbf6ea','#2b2620'],tile:['#fff','#1d1d1f'],rise:['#fff','#171a21'],card:['#17191b','#f5f5f7'],air:['#4a1352','#fff'],studio:['#10233f','#fff'],graph:['#221426','#fff'],wiki:['#fff','#212529'],series:['#19191f','#fff'],night:['#101c63','#fff']}[id]||rvNightDress(L[0]);
     if(c)for(const e of L){e.style.cssText+=';background:'+c[0]+';color:'+c[1]+';border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #8a8f9a38;padding:'+(e.querySelector('header')?'16px 10px 6px':'16px 22px')+';';
       e.querySelectorAll('header').forEach(h=>h.style.cssText='padding:0 20px 8px;font-size:15px;color:inherit');}
   }
@@ -440,7 +445,8 @@
   const RV_TONE={'kn-on':'#fff #f5f5f7 #1d1d1f #626267 #d8d8dd #fff #c03d08 #fff #d9480f #8e8e96 #3f3f46','gd-on':'#150d1f #21142f #fff #b9aecb #4a3a5a #2e1e40 #ff4f64 #150d1f #ff4f64 #c9bfdb #8a76a8',
     'sn-on':'#f6f0dd #fffdf5 #23262b #5c5e58 #ddd5bd #f3e9cf #1d3fae #fff #1d3fae #958d72 #c3262e','st-on':'#f5f5f7 #fff #1d1d1f #66666b #d2d2d7 #f0f0f3 #0066cc #fff #0071e3 #8e8e93 #e0531f',
     'sc-on':'#0c0e10 #15181b #fff #c3c9ce #2c3338 #1f2427 #19f07c #06130c #19f07c #aab3b9 #ff7f86','sa-on':'#37003c #4a1750 #fff #e3c9e7 #7a3a82 #5a1762 #00ff85 #37003c #00ff85 #d9bfdd #ff7fa9',
-    'su-on':'#071326 #0e2142 #fff #b4c6e6 #24406f #16305c #ffd05a #0b1a33 #ffd05a #9dc0ff #ff8b86','sr-on':'#eef1f6 #fff #14213a #56637b #d3dae5 #e9edf4 #c93510 #fff #14213a #8fa0b8 #f0431f'};
+    'su-on':'#071326 #0e2142 #fff #b4c6e6 #24406f #16305c #ffd05a #0b1a33 #ffd05a #9dc0ff #ff8b86','wk-on':'#f5f5f5 #fff #212529 #5f666d #ccc #f1f3f5 #0b7a6c #fff #0b7a6c #8b959e #c0392b','sv-on':'#0c0c0f #19191f #fff #b9b9c1 #34343d #2a2a32 #ff4757 #fff #ff4757 #b9b9c1 #6c6c78','eu-on':'#060b2e #101c63 #fff #b9c8f2 #3a4fa6 #1b2c86 #7fdcff #06103f #7fdcff #8ea2ec #ff9db0',
+    'sr-on':'#eef1f6 #fff #14213a #56637b #d3dae5 #e9edf4 #c93510 #fff #14213a #8fa0b8 #f0431f'};
   const RV_TONES=['--bg','--panel','--ink','--muted','--line','--soft','--acc','--on-acc','--sp-gold','--sp-d','--sp-l'],RV_TONEY={'--y-card':1,'--y-ink':2,'--y-sub':3,'--y-ln':4,'--y-tint':5,'--y-link':6};
   function rvToneCss(){
     if(document.getElementById('rvToneCss'))return;
@@ -577,7 +583,7 @@
   function rvLookDraw(v,S,page,bar){
     rvToneCss();
     const show=rvAw(S,page)&&!state.awBad;if(!rvLookLoad(v,page,show)||rvFnAt(S,page)&&!rvLookLoad(v,page,2)){v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
-    const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&state.awTab!=='rec',looks=RV_LOOKS.filter(l=>!l.gone),chapters=RV_PAGES(S),i=Math.max(0,chapters.findIndex(p=>p.key===page));
+    const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&rvTab('awTab',page)!=='rec',looks=RV_LOOKS.filter(l=>!l.gone),chapters=RV_PAGES(S),i=Math.max(0,chapters.findIndex(p=>p.key===page));
     if(rvPicking()){
       const W=Math.max(1280,innerWidth),H=Math.max(720,innerHeight);
       v.innerHTML='<button type="button" class="rv-exit" data-rvlive="now">‹ 야고비</button><div class="rv-looks"><header><h1>결산을 어떤 모습으로 볼까요?</h1><p>'+esc([S.club,S.season].filter(Boolean).join(' '))+' 시즌이 그대로 담긴 미리보기예요. 누르면 바로 열려요.</p></header><div>'+
@@ -613,6 +619,7 @@
     rvRace(v,S,page);
     rvExtras(v,S,page);
     const runs=()=>{rvLookKits[look.id].run(v,[state.rvCareer,state.rvSeason,page].join('|'));rvMoreFill(v);};
+    rvLookKits[look.id]?.bar?.(v,S);
     if(fnCan&&!fn)rvLookKits.fun.back(v);
     if(turn){rvLookKits.turn.run(v,S,page,look.id);if(turn.html){reviewImages(v);return;}}
     if(scene){rvSceneRun(v,S,page,()=>rvLookPage(S,page,look.id),runs);return;}
