@@ -250,6 +250,80 @@ namespace SeasonReview
 
         // ── Where the team stands in the league ────────────────────────────
 
+        internal static bool FullRun(string division, int teams, int played, MatchResult[] left, bool complete)
+        {
+            if (!complete || teams < 2 || left.Length < 1 || played < 1) return false;
+            // The fixture reader counts only fixtures already released. A complete first stage can still
+            // be followed by an unpublished championship / relegation group.
+            string league = (division ?? "").ToLowerInvariant().Replace(" ", "");
+            if (league.Contains("k리그1") || league.Contains("kleague1") || league.Contains("scottishpremiership") ||
+                league.Contains("스코틀랜드프리미어십") || league.Contains("austrianbundesliga") ||
+                league.Contains("스위스슈퍼리그") || league.Contains("swisssuperleague") || league.Contains("superligaen") ||
+                league.Contains("belgianproleague") || league.Contains("그리스슈퍼리그")) return false;
+            return (played + left.Length) % (teams - 1) == 0 &&
+                !left.Any(m => Regex.IsMatch(m.Stage ?? "", "스플릿|파이널 [AB]|상위|하위|split|championship group|relegation group",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        }
+
+        // Zero = open, 1 = win, 2 = draw, 3 = loss. Use the most recent prior meeting.
+        internal static int[] Choices(int preset, MatchResult[] games, MatchResult[] played, int position, int[] ranks)
+        {
+            var picks = new int[games.Length];
+            for (int i = 0; i < games.Length; i++)
+            {
+                if (preset == 0)
+                {
+                    var last = played.LastOrDefault(m => string.Equals(m.Opponent, games[i].Opponent, StringComparison.OrdinalIgnoreCase));
+                    picks[i] = last?.Outcome switch { 'W' => 1, 'D' => 2, 'L' => 3, _ => 0 };
+                }
+                else if (preset == 1 && games[i].Home || preset == 2 && position > 0 && ranks[i] > position) picks[i] = 1;
+            }
+            return picks;
+        }
+
+        internal sealed record Projection(int Points, int Picked, int? Rank, int? Line, int[] Totals);
+
+        internal static Projection Project(int points, int played, int[] picks, int[] ranks,
+            RecapRcx.FlowStanding[] table, bool full, int target)
+        {
+            int picked = 0, earned = 0;
+            int Round(double x) => (int)Math.Round(x, MidpointRounding.AwayFromZero);
+            var locked = new int[table.Length];
+            var gained = new int[table.Length];
+            for (int i = 0; i < picks.Length; i++)
+            {
+                int other = ranks[i] - 1;
+                if (other < 0 || other >= table.Length || table[other].IsOurs) full = false;
+                if (picks[i] == 0) continue;
+                picked++;
+                earned += picks[i] == 1 ? 3 : picks[i] == 2 ? 1 : 0;
+                if (!full) continue;
+                locked[other]++;
+                gained[other] += picks[i] == 3 ? 3 : picks[i] == 2 ? 1 : 0;
+            }
+            int total = points + earned + Round((double)points * (picks.Length - picked) / Math.Max(1, played));
+            var partial = new Projection(total, picked, null, null, Array.Empty<int>());
+            if (!full || played < 1 || table.Count(t => t.IsOurs) != 1 || table.Any(t => t.Record?.Played is not > 0 || !t.Points.HasValue)) return partial;
+            int me = Array.FindIndex(table, t => t.IsOurs);
+            if (table[me].Record.Played != played || table[me].Points != points) return partial;
+            var totals = new int[table.Length];
+            int Difference(int i) => table[i].Record.GoalsFor - table[i].Record.GoalsAgainst;
+            int rank = 1;
+            for (int i = 0; i < table.Length; i++)
+            {
+                if (i == me) { totals[i] = total; continue; }
+                int count = table[i].Record.Played, now = table[i].Points.Value;
+                int open = played + picks.Length - count - locked[i];
+                if (open < 0) return partial;
+                totals[i] = now + gained[i] + Round((double)now * open / count);
+                if (totals[i] > total || totals[i] == total && Difference(i) > Difference(me)) rank++;
+            }
+            int? line = target > 0 && target < totals.Length ?
+                totals.Where((_, i) => i != me).OrderByDescending(p => p).ElementAt(target - 1) : null;
+            return new Projection(total, picked, rank, line, totals);
+        }
+
+
         internal sealed record Boundary(int Rank, string Title, int Gap);
 
         // The Nth *other* club sets the cutoff even when we occupy that place.

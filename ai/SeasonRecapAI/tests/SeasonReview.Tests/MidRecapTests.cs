@@ -281,5 +281,38 @@ namespace SeasonReview.Tests
             t[3].Record.Played++;
             Assert.Null(MidRecap.RoundTable(d, t, 3, lab, 2));
         }
+
+        [Fact]
+        public void PickedResultsReplaceBothClubsRates()
+        {
+            var table = Table(1, 6, 3, 3, 1);
+            table[2].Record.GoalsFor = 2;
+            var result = MidRecap.Project(3, 3, new[] { 1, 3, 0 }, new[] { 1, 3, 4 }, table, true, 2);
+            Assert.Equal(7, result.Points);
+            Assert.Equal(2, result.Picked);
+            Assert.Equal(new[] { 10, 7, 8, 2 }, result.Totals);
+            Assert.Equal(3, result.Rank);
+            Assert.Equal(8, result.Line);
+            var level = MidRecap.Project(3, 3, new[] { 2 }, new[] { 3 }, table, true, 2);
+            Assert.Equal(4, level.Totals[2]);
+            Assert.Equal(3, level.Rank);
+            Assert.Null(MidRecap.Project(3, 3, new[] { 1 }, new[] { 1 }, table, false, 2).Rank);
+            Assert.Null(MidRecap.Project(3, 3, new[] { 1 }, new[] { 0 }, table, true, 2).Rank);
+        }
+
+        [Fact]
+        public void PresetsLeaveUnknownGamesOpenAndSplitsUnranked()
+        {
+            var played = new[] { Game(1, 1, 2, "A"), Game(2, 0, 0, "B") };
+            var games = new[] { Game(5, 0, 0, "A"), Game(6, 0, 0, "B", false), Game(7, 0, 0, "C") };
+            int[] Pick(int preset) => MidRecap.Choices(preset, games, played, 2, new[] { 1, 3, 4 });
+            Assert.Equal(new[] { 3, 2, 0 }, Pick(0));
+            Assert.Equal(new[] { 1, 0, 1 }, Pick(1));
+            Assert.Equal(new[] { 0, 1, 1 }, Pick(2));
+            Assert.Equal(new[] { 0, 0, 0 }, Pick(3));
+            Assert.False(MidRecap.FullRun("K리그 1", 12, 30, games, true));
+            Assert.False(MidRecap.FullRun("League", 4, 3, games, false));
+            Assert.True(MidRecap.FullRun("League", 4, 3, games, true));
+        }
     }
 }
