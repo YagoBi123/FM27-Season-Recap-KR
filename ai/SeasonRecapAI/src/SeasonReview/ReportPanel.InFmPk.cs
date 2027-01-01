@@ -243,7 +243,11 @@ namespace SeasonReview {
             if ((pk || marked) && !m.done && !IsFullTimePeriod(p)) {
                 int minute = FirstMinuteNumber(m.matchClock);
                 bool agg = marked && m.AggHome is int gh && m.AggAway is int ga && (gh == bh && ga == ba || gh == ba && ga == bh);
-                bool noPeriod = pk && minute >= 1 && minute < 90, noPair = marked && (agg || minute >= 0 && minute < 90);
+                // pk-early-v2 (햇반맨 01-02 '모든경기 나옵니다'): while FM's period names a half, the break or extra time the pair in brackets is
+                // something else (it showed from kick-off in every match), and with no period and no clock it is not believed either.
+                bool play = p.Equals("FirstHalf", StringComparison.OrdinalIgnoreCase) || p.Equals("SecondHalf", StringComparison.OrdinalIgnoreCase)
+                    || IsHalfTimePeriod(p) || p.Contains("extra", StringComparison.OrdinalIgnoreCase) || p.Contains("half", StringComparison.OrdinalIgnoreCase);
+                bool noPeriod = pk && minute >= 1 && minute < 90, noPair = marked && (!pk || noPeriod) && (agg || play || minute < 90);
                 if (now != default && (noPeriod || noPair || minute < 90) && _pkEarlyOf != (m.date + m.home + m.away)) {
                     _pkEarlyOf = m.date + m.home + m.away;
                     try { Plugin.L.LogInfo($"[pk] early: period='{p}' score='{m.mscore}' {m.hs}-{m.@as} clock='{m.matchClock}' agg={m.AggHome}-{m.AggAway} -> {(noPeriod || noPair ? "not a shoot-out" : "kept")}"); } catch (Exception) { }
