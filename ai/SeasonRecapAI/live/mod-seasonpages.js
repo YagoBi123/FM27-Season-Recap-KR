@@ -607,8 +607,6 @@
       chapters.map(c=>'<button type="button" data-rvpage="'+c.key+'" class="'+(c.key===page?'on':'')+'"'+(c.key===page?' aria-current="page"':'')+'>'+esc(c.title)+'</button>').join('')+'</div>'+bar+'</nav>'+
       (fnCan&&!fn&&page==='players'?rvLookKits.fun.strip(S,look.id):show&&!aw&&!fn?rvLookKits.award.strip(S,look.id):'')+(turn?turn.strip+turn.html:'')+(turn?.html?'':scene?scene+rvSceneFold(page):rvLookPage(S,page,look.id))+'<footer class="'+(look.foot||'ss-end ss-now')+'">'+(nx?'<p>다음 이야기</p><button type="button" class="n" data-rvpage="'+nx.key+'">'+esc(nx.title)+'.</button>':'<p>여기까지예요</p><button type="button" class="n" data-rvpage="home">처음부터 다시.</button>')+
       '<div>'+(pv?'<button type="button" class="klink" data-rvpage="'+pv.key+'">‹ '+esc(pv.title)+'</button>':'')+'<button type="button" class="klink" '+(page==='table'?'data-yb-time':'data-da-detail')+(rvOwn(page)?' hidden':'')+'>'+daLinks[page]+' ›</button></div></footer>';
-    // Some looks fold the chapter's ordinary records. Keep the dates outside that fold.
-    if(page==='next')v.firstElementChild.insertAdjacentHTML('afterend',rvExpiry(S).bar);
     rvSprint(v,S,page);
     rvSpace(v,S,page);
     rvRace(v,S,page);
@@ -3448,12 +3446,6 @@ body.da-open .content::after{display:none!important}
 #view-review .dh-next .dh-k{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 #view-review .rv-due,#view-review .rv-expiry{display:flex;align-items:center;gap:14px;min-width:0;line-height:1.45}
 #view-review .rv-due{grid-column:1/-1;padding:12px 0;flex-wrap:wrap;font-size:17px}
-#view-review>.rv-due{width:min(1400px,calc(100% - 64px));margin:8px auto 12px;padding:14px 22px;border:1px solid var(--y-ln,#8092aa66);border-radius:10px;color:var(--y-ink,#f5f8ff);background:var(--y-card,#1a283b)}
-#view-review>.rv-due em{font-style:normal;color:var(--y-link,#ffd16f)}
-#view-review .kn-nav+.rv-due{color:#1d1d1f;background:#f5f5f7}
-#view-review .sn-nav+.rv-due{color:#23262d;background:#fdf9ec;margin-bottom:20px}
-#view-review .gd-nav+.rv-due{background:#21172f;border-color:#3b2f4e}
-#view-review :is(.kn-nav,.sn-nav)+.rv-due em{color:#165490}
 #view-review .rv-expiry{flex:1 1 510px}
 #view-review .rv-expiry>div{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));flex:1;gap:12px 0;min-width:0}
 #view-review .rv-expiry:not(.open)>div>span:nth-child(n+5){display:none}
