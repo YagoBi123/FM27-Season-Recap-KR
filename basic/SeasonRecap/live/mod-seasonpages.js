@@ -699,7 +699,12 @@
     v.addEventListener('keydown',e=>{
       if(e.key==='Escape')v.querySelectorAll('.da-tools details[open]').forEach(t=>{t.open=false;t.querySelector('summary')?.focus();});
       const row=e.target.closest('tr[data-pid],tr[data-da-game],tr[data-merit-id]');
-      if(row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}
+      if(row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();return;}
+      if(!e.defaultPrevented&&['Enter',' '].includes(e.key)&&
+          e.target.matches('[tabindex="0"]:is([data-pid],[data-mcsel],[data-da-game]):not(a,button,input,select,textarea)')&&
+          e.target.closest('.ss:is(.ss-wiki,.ss-series,.ss-night,.ss-wave) .ss-g')){
+        e.preventDefault();e.target.click();
+      }
     });
     v.addEventListener('focusout',e=>{
       const menu=e.target.closest('.da-tools details');
