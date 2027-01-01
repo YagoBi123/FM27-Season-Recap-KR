@@ -141,7 +141,7 @@
         const i1 = P0.indexOf(hi), i2 = P0.lastIndexOf(lo), marks = [{ i: R.length - 1, t: (done ? '마지막 ' : '지금 ') + last.pos + '위', c: 'now' }];
         if (i1 !== R.length - 1) marks.push({ i: i1, t: R[i1].round + 'R ' + hi + '위' }); if (i2 !== R.length - 1 && i2 !== i1) marks.push({ i: i2, t: R[i2].round + 'R ' + lo + '위', c: 'lo' });
         band = '<div class="kduo"><div>' + big(hi, '위', 'g xl') + '<p>이번 시즌 가장 높이 오른 순위예요. ' + (P0.filter(p => p === hi).length > 1 ? P0.filter(p => p === hi).length + '번의 라운드를 이 자리에서 마쳤어요.' : R[i1].round + '라운드에 올랐어요.') + '</p></div><dl>' + [['최고', hi + '위'], ['최저', lo + '위'], ['평균', N(P0.reduce((a, b) => a + b, 0) / P0.length, '위', 1)], ['6위 안에 있던 라운드', P0.filter(p => p <= 6).length + ' / ' + P0.length]].map(a => '<div><dt>' + a[0] + '</dt><dd>' + a[1] + '</dd></div>').join('') + '</dl></div>' +
-          line(P0, v => 10 + (v - hi) / Math.max(1, lo - hi) * 76, { id: 'r', marks, c: 'rank' }) + '<div class="kx"><span>' + R[0].round + 'R</span><span>' + last.round + 'R</span></div>';
+(H.raced && H.raced(S) ? '' : line(P0, v => 10 + (v - hi) / Math.max(1, lo - hi) * 76, { id: 'r', marks, c: 'rank' }) + '<div class="kx"><span>' + R[0].round + 'R</span><span>' + last.round + 'R</span></div>');
       }
       const up = T.find(t => t.pos === me.pos - 1), g = up ? up.points - me.points : null;
       const L = T.filter(t => t.pos <= 5);

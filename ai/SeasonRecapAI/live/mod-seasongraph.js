@@ -85,13 +85,25 @@
       const c = S.careerRaw || S.career, k = [c, S.club, S.division, S.season, S.gameDate, sum(S.table || [], t => t.played)].join('|');
       if (lab.k !== k) lab = { k };
       const get = (n, q) => {
-        const m = lab[n] = lab[n] || {}; if (m.v || m.busy || Date.now() < (m.at || 0)) return m.v; m.busy = 1; const mine = lab;
+        const m = lab[n] = lab[n] || {}, got = n === 'teams' && !m.v && window.YG.seasonTeams;
+        if (got && got.key === teamKey(S)) { clearTimeout(m.t); m.v = { teams: got.teams }; H.reading?.(0); if (m.n) setTimeout(redraw); }
+        if (m.v || m.busy || Date.now() < (m.at || 0)) return m.v; m.busy = 1; const mine = lab;
+        // read-again-v1: FM answers {} while its own table is still being read. Ask again a few times, each further apart, then stop.
+        if (m.n == null) { m.n = 0; if (n === 'teams') H.reading?.(1); }
+        const miss = () => {
+          const s = [2, 3, 5, 8, 12, 20, 30][m.n++];
+          if (state.mode !== 'report') { m.at = 0; m.n = null; redraw(); return; }   // left the recap: the next opening asks afresh
+          if (s) m.t = setTimeout(() => { if (mine === lab) { m.at = 0; get(n, q); } }, s * 1000);
+          if (n === 'teams' && m.n > 5) H.reading?.(0);
+        };
         fetch('/api/lab/' + n + '?' + q + 'c=' + encodeURIComponent(c), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(x => {
-          m.busy = 0; m.at = Date.now() + 75000; if (mine !== lab || !x || x.c !== c || x.div !== S.division || x.season !== S.season) return;
-          if (n === 'teams' ? !Array.isArray(x.teams) || x.teams.length < 4 : !x.q || !x.n || !Array.isArray(x.p)) return;
+          m.busy = 0; m.at = Date.now() + 75000; if (mine !== lab || m.v) return; if (!x || x.c !== c || x.div !== S.division || x.season !== S.season) return miss();
+          if (n === 'teams' ? !Array.isArray(x.teams) || x.teams.length < 4 : !x.q || !x.n || !Array.isArray(x.p)) return miss();
+          const own = (S.table || []).find(t => t?.mine || t?.team === S.club), row = n === 'teams' && x.teams.find(t => t?.[2]);
+          if (row && own && Array.isArray(row[3]) && row[3].length < own.played) return miss();   // our last game is not in it yet
           if (n === 'teams' && (!x.date || x.date <= String(S.gameDate || '').slice(0,10)))
             window.YG.seasonTeams = {key:teamKey(S),teams:x.teams};
-          m.v = x; redraw();
+          m.v = x; if (n === 'teams') H.reading?.(0); redraw();
         });
       };
       if (!c) return {};

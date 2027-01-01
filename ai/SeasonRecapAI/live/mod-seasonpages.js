@@ -272,7 +272,7 @@
   }
   const rvLookRow=()=>RV_LOOKS.find(l=>l.id===rvLookNow())||RV_LOOKS[0];
   function rvLookLoad(v,page,show){   // the picker needs every look (and the 깔끔 file for its own dressing), a chosen look only its own file
-    const again=()=>{if(state.mode==='report'&&v.isConnected){v.removeAttribute('data-sig');renderReview(state.data);}};
+    const again=()=>{v.removeAttribute('data-sig');if(state.mode==='report'&&v.isConnected)renderReview(state.data);};   // a read that ends while another room is open is drawn at the next opening
     const own=!rvPicking()&&(show===2?RV_FUN:show?RV_AWARD:rvOwn(page));
     for(const l of own?RV_LOOKS.concat(own):RV_LOOKS){
       if(!l.mod||l.gone||rvLookKits[l.id]||l!==own&&!rvPicking()&&l.id!==rvLookNow())continue;
@@ -316,7 +316,7 @@
   function rvKitTools(again){
     const H={esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,fate:seasonFate,pic:rvPic,state,
     note:(S,p)=>window.YG.xiNoteInfo?.(S,p),homework:S=>seasonHomework(S),marks:S=>seasonMarks(S),months:(S,iso)=>dkMonths(S,iso),load:loadMod,toast,thermo:S=>loadJson(careerKey(S,'thermo'),null)||[],
-      redraw:again,askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
+      redraw:again,raced:S=>state.rvPage==='table'&&rvRaced(S),reading:on=>{state.rvReading=on;if(!on)document.querySelector('.rv-read')?.remove();},askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
     H.career={
       seasons:()=>rvSeasons(state.data),
       save:(model,html,css)=>{
@@ -456,6 +456,7 @@
     s.textContent=Object.entries(RV_TONE).map(([b,t])=>{const c=t.split(' '),v='body.'+b+' #view-review ';
       return v+':is(.sp-book,.yg-extras,.cr8){'+RV_TONES.map((n,i)=>n+':'+c[i]).join(';')+';--rv-band:'+c[6]+';--rv-band-ink:'+c[7]+';--rv-bar:'+c[9]+'}'+
         v+':is(.aq-review,.sd-report){'+Object.entries(RV_TONEY).map(([n,i])=>n+':'+c[i]).join(';')+'}';}).join('')+
+      '.rv-read{position:fixed;left:50%;bottom:22px;z-index:30;transform:translateX(-50%);margin:0;padding:9px 18px;border-radius:99px;background:#16181de6;color:#fff;font-size:15px;font-weight:600;line-height:1.4;pointer-events:none;box-shadow:0 2px 14px #0005;animation:rvRead .25s .7s both}@keyframes rvRead{from{opacity:0}}'+
       'body.da-open #view-review .cr8{padding-inline:0;background:none}body.gd-on #view-review>.sp-book{width:calc(100% - 100px);margin-inline:auto}';
     document.head.appendChild(s);
   }
@@ -529,6 +530,8 @@
   function rvLookPage(S,page,id,w){rvLookS=S;if(page==='deep')return rvLookKits.deep.page(S,id,{html:''},w,rvLookKits[id]);if(rvOwn(page))return rvLookKits[page].page(S,id,{html:''},w);if(!w&&rvFnOn(S,page)&&rvFnCan(S,page))return rvLookKits.fun.page(S,id,{html:''},w,rvFnAt(S,page));if(!w&&rvAwOn(S,page)&&rvLookKits.award)return rvLookKits.award.page(S,id,{html:''},w);return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
   // First chapter only. Independent of the measured pages, including the notebook's two-page spread.
   // rank-tale-v1 · the standings chapter: the season in a few stops, the rank lines, our scorers. One read of the league for all three.
+  // one-rank-line-v1: true where that graph can be drawn, so a look leaves its own out. A saved picture has no moving graph and keeps the look's own.
+  const rvRaced=S=>{const M=window.YG.mods;try{return !state.rvShot&&!state.rvRaceBad&&!matchOnNow()&&!rvPicking()&&!!M.race&&!!M.race.fromReview(S).frames;}catch(_){return false;}};
   function rvRace(v,S,page) {
     if(page!=='table'||state.rvShot||matchOnNow()||!S||!state.data)return;
     const at=v.querySelector(':scope > nav, :scope > .da-tools'), M=window.YG.mods;
@@ -540,9 +543,11 @@
       try{
         const me={career:state.data.career,club:S.club,season:S.season}, games=S._rvArchived?(perfAll(me)?.games||[]):window.YG.seasonGames(S);
         M.ranktale.mount(slot,S,{png:rcPng,face:faceHtml,fate:seasonFate(S),done:!!window.YG.reviewFinal(S),games,log:perfAll(me)?.games});
-      }catch(e){slot.remove();diagNote('race '+e);}
+      }catch(e){slot.remove();diagNote('race '+e);bad();}
     };
-    ['seasondata','race','rankline','ranktale'].reduceRight((go,name)=>()=>M[name]?go():loadMod(name,go),ready)();
+    const bad=()=>{if(state.rvRaceBad)return;state.rvRaceBad=true;if(state.mode==='report'&&state.rvPage==='table'){v.removeAttribute('data-sig');renderReview(state.data);}};
+    if(state.rvRaceBad){slot.remove();return;}
+    ['seasondata','race','rankline','ranktale'].reduceRight((go,name)=>()=>M[name]?go():loadMod(name,go,bad),ready)();
   }
   // The tactics section belongs to the same chapter as the season XI.
   function rvSpace(v,S,page){
@@ -582,9 +587,17 @@
     const start=()=>window.YG.mods.sprint?ready():loadMod('sprint',ready);
     if(window.YG.mods.recq)start();else loadMod('recq',start);
   }
+  // The same chapter drawn again (a late read) keeps its place on the screen.
   function rvLookDraw(v,S,page,bar){
+    const at=[rvLookNow(),rvPicking(),state.rvCareer,state.rvSeason,page].join('|'),y=v.rvAt===at&&!v.hidden?scrollY:0;v.rvAt=at;
+    rvLookPaint(v,S,page,bar);
+    if(y>0&&Math.abs(scrollY-y)>1)window.scrollTo(0,y);
+    if(state.rvReading&&S&&!S._rvArchived&&page==='home'&&!rvPicking()&&!v.querySelector('.rv-read'))v.insertAdjacentHTML('beforeend','<p class="rv-read" role="status">순위 기록을 읽는 중이에요</p>');
+  }
+  function rvLookPaint(v,S,page,bar){
     if(v.rvRefit){window.removeEventListener('resize',v.rvRefit);v.rvRefit=null;}
     rvToneCss();
+    if(page==='table'&&!window.YG.mods.race&&!state.rvRaceBad&&!matchOnNow()&&!rvPicking()){loadMod('race',()=>{if(state.mode==='report'){v.removeAttribute('data-sig');renderReview(state.data);}},()=>{state.rvRaceBad=true;v.removeAttribute('data-sig');if(state.mode==='report')renderReview(state.data);});v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
     const show=rvAw(S,page)&&!state.awBad;if(!rvLookLoad(v,page,show)||rvFnAt(S,page)&&!rvLookLoad(v,page,2)){v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
     const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&rvTab('awTab',page)!=='rec',looks=RV_LOOKS.filter(l=>!l.gone),chapters=RV_PAGES(S),i=Math.max(0,chapters.findIndex(p=>p.key===page));
     if(rvPicking()){
@@ -2496,7 +2509,7 @@
     if(rvOwn(page)&&(!S&&page!=='decide'&&page!=='ask'||state.rvCompare||state.daDetail||state.rvTimeline))page=state.rvPage='home';
     var st=(S&&S.status)||{},done=window.YG.reviewFinal(S);
     if(S && S.seasonComplete && !done) S=Object.assign({},S,{seasonComplete:false,_rvPending:true});
-    var sig = [cur.id, cur.kind, page, S?.division, state.recapDigital ?? d.recapDigital, done, state.rvCompare, state.rvGoal, state.rvTimeline, state.daDetail, rvLookNow(), state.rvPick?1:0, page==='honours'?(state.awTab==='rec'?'r':state.awTab==='mgr'?'m':'a')+(state.awBad?1:0):page==='players'?(state.fnTab==='rec'?'r':'f')+(state.fnBad?1:0):'', page==='deep'?state.dqGame??'':'', (state.turn||{})[page]?1:0, page==='grow'||rvLookNow()==='rise'?[window.YG.capaView?.(),d.capaMode,state.capaAsk]:'', (S?.table||[]).length, (S?.chart?.rounds||[]).length, d.career, d.club, d.season, state.version, d.gameDate, st.played, st.position, document.documentElement.getAttribute('data-theme') || ''].join('|');
+    var sig = [cur.id, cur.kind, page, S?.division, state.recapDigital ?? d.recapDigital, done, state.rvCompare, state.rvGoal, state.rvTimeline, state.daDetail, rvLookNow(), state.rvPick?1:0, page==='honours'?(state.awTab==='rec'?'r':state.awTab==='mgr'?'m':'a')+(state.awBad?1:0):page==='players'?(state.fnTab==='rec'?'r':'f')+(state.fnBad?1:0):'', page==='deep'?state.dqGame??'':'', (state.turn||{})[page]?1:0, page==='grow'||rvLookNow()==='rise'?[window.YG.capaView?.(),d.capaMode,state.capaAsk]:'', (S?.table||[]).length, (S?.chart?.rounds||[]).length, d.career, d.club, d.season, state.version, d.gameDate, st.played, st.position, S?.media||'', document.documentElement.getAttribute('data-theme') || ''].join('|');
     if (v.getAttribute('data-sig') === sig && v.firstChild) return;
     const cover = page === 'home' && !state.rvCompare && !state.daDetail && !state.rvTimeline;
     hooks.recapStage?.(v, false, d);   // rec-gist-v1: no venue dressing during a match either (chapter 1 was wood-and-green while 2–7 were plain)   // rec-hero-v1: with the club stage on top the venue dressing is dropped so all seven chapters share one look

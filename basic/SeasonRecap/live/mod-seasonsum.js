@@ -83,6 +83,8 @@
         return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end >= contractDay : end.slice(0, 4) >= contractDay.slice(0, 4);
       }), yr = [...new Set(con.map(p => p.contract.slice(0, 4)))].sort().slice(0, 5).map(y => ({ y, L: con.filter(p => p.contract.startsWith(y)).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)) }));
       c.next = { go, vs: us && o && o !== us && us.played > 0 && o.played > 0 ? [k('순위', t => t.pos, 0, '위'), k('승점', t => t.points, 1, '점'), k('경기당 득점', t => (t.gf / t.played).toFixed(2), 1, ''), k('경기당 실점', t => (t.ga / t.played).toFixed(2), 0, ''), k('최근 5경기 승점', form, 1, '점')].filter(Boolean) : [], inj: (S.injuries || []).filter(x => x && x.player).map(x => ({ p: c.who(x.player) || { name: x.player }, what: x.what || '부상', say: x.duration || '' })), yr, work: H.homework(S), marks: H.marks(S) };
+      // one-rank-line-v1: where the moving rank graph stands above and below this chapter, the look's own line gives its place to the other cards
+      if (key === 'table' && !w && V && H.raced && H.raced(S)) { c.V = null; c.raced = true; }
       return c;
     }
 
