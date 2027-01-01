@@ -583,6 +583,7 @@
     if(window.YG.mods.recq)start();else loadMod('recq',start);
   }
   function rvLookDraw(v,S,page,bar){
+    if(v.rvRefit){window.removeEventListener('resize',v.rvRefit);v.rvRefit=null;}
     rvToneCss();
     const show=rvAw(S,page)&&!state.awBad;if(!rvLookLoad(v,page,show)||rvFnAt(S,page)&&!rvLookLoad(v,page,2)){v.innerHTML='<p class="rv-wait">결산을 펼치는 중이에요.</p>';return;}
     const look=rvLookRow(),fnCan=!!rvFnAt(S,page)&&rvFnCan(S,page),fn=fnCan&&rvFnOn(S,page),aw=show&&!fn&&rvTab('awTab',page)!=='rec',looks=RV_LOOKS.filter(l=>!l.gone),chapters=RV_PAGES(S),i=Math.max(0,chapters.findIndex(p=>p.key===page));
@@ -593,7 +594,7 @@
         '</div><p class="rv-tip">고른 모양은 기억해 둘게요. 결산 위쪽 ‘모양 바꾸기’로 언제든 다시 고를 수 있어요.</p></div>';
       const fit=()=>v.querySelectorAll('.rv-shot').forEach(b=>{b.style.height=b.clientWidth*H/W+'px';b.firstChild.style.transform='scale('+b.clientWidth/W+')';});
       const refit=()=>{if(v.querySelector('.rv-shot'))fit();else window.removeEventListener('resize',refit);};
-      fit();window.addEventListener('resize',refit);
+      fit();v.rvRefit=refit;window.addEventListener('resize',refit);
       // the frames are on screen first, then one miniature per frame, so no single long step
       // and a frame further down waits until it is nearly in view
       const draw=L=>{const l=L.shift(),box=l&&v.querySelector('.rv-shot.'+l.id+'>span');if(!box)return;
