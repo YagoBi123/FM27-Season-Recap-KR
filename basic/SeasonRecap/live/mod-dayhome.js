@@ -77,31 +77,32 @@
   }
 
   // ── back after two weeks or more ──
+  const upcoming = d => !d._nxHeld && (Y.nextAny ? Y.nextAny(d) : d.next?.[0]);
   function backHtml(d) {
     function names(list, n, name) {
       return list.slice(0,n).map(name).join(', ') + (list.length > n ? ' 외 ' + (list.length - n) + '명' : '');
     }
-    var B = S.back, T = rows(d), me = T.find(r => r.mine), s = d.status || {}, R = (d.recent || []).filter(g => g?.opp && g.gf != null), g = R[0], n = (d.next || [])[0], W = [];
+    var B = S.back, T = rows(d), me = !Y.preLeague?.(d) && T.find(r => r.mine), s = d.status || {}, R = (d.recent || []).filter(g => g?.opp && g.gf != null), g = R[0], n = upcoming(d), W = [];
     if (n && n.opp) {
-      var t = T.find(r => r.team === n.opp), m = (n.meetings || []).filter(function (x) { return x && x.res; }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
+      var t = T.find(r => r.team === n.opp), m = (n.meetings || []).filter(x=>x?.res).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
       W.push(['다음 상대', nm(n.opp) + ha(n) + (day(n.date) ? ', ' + day(n.date) : ''), [t ? t.pos + '위예요.' : '', m ? '지난번엔 ' + m.gf + '-' + m.ga + ro(m.ga) + { W: ' 이겼어요.', D: ' 비겼어요.', L: ' 졌어요.' }[m.res] : ''].filter(Boolean).join(' '), 'game']);
     }
     var I = (d.injuries || []).filter(x => x?.player).sort((a,b) => (b.days || 0) - (a.days || 0));
-    if (I.length) W.push(['부상', names(I, 2, x => last(x.player)), I.slice(0, 2).map(function (x) { return [x.what, x.duration].filter(Boolean).join(' '); }).filter(Boolean).join(', '), 'squad@now']);
+    if (I.length) W.push(['부상', names(I, 2, x => last(x.player)), I.slice(0, 2).map(x=>[x.what,x.duration].filter(Boolean).join(' ')).filter(Boolean).join(', '), 'squad@now']);
     var C = B.cons || []; if (C.length) W.push(['계약', C.length + '명이 곧 끝나요', names(C, 3, last), 'desk@check']);
     if (B.goal && me) W.push(['이사회 목표', B.goal === 1 ? '우승' : B.goal + '위 이내', me.pos <= B.goal ? '지금 ' + me.pos + '위라 지키고 있어요.' : '지금 ' + me.pos + '위라 ' + (me.pos - B.goal) + '계단 더 올라가야 해요.', 'predict']);
     if (!me && !g && !W.length) return '';
     var up = me && T[T.indexOf(me) - 1], dn = me && T[T.indexOf(me) + 1], q = up || dn, gp = q ? Math.abs(q.points - me.points) : 0;
     return '<div class="yd two half"><section class="yd-a"><small>' + B.gap + '일 만이에요. 여기까지 했어요.</small>' + (me ? '<strong>' + me.pos + '위</strong><p>승점 ' + me.points + (s.remaining > 0 ? ', 리그 ' + s.remaining + '경기 남았어요.' : '이에요.') + (q ? ' ' + q.pos + '위와 ' + (gp ? gp + '점 차예요.' : '승점이 같아요.') : '') + '</p>' : '') +
       (g ? '<h4>마지막 경기' + (day(g.date) ? ', ' + day(g.date) : '') + '</h4><div class="yd-g"><b>' + g.gf + '-' + g.ga + '</b><span>' + esc(nm(g.opp) + ha(g) + ' · ' + resKo(g)) + '</span></div>' : '') +
-      (R.length > 1 ? '<table>' + R.slice(1, 4).map(function (x) { return '<tr><td>' + esc(nm(x.opp) + ha(x)) + '</td><td>' + x.gf + '-' + x.ga + '</td><td class="r' + (x.penWin ? 'W' : x.penLoss ? 'L' : x.res || '') + '">' + resKo(x) + '</td></tr>'; }).join('') + '</table>' : '') + '</section>' +
+      (R.length > 1 ? '<table>' + R.slice(1, 4).map(x=>'<tr><td>' + esc(nm(x.opp) + ha(x)) + '</td><td>' + x.gf + '-' + x.ga + '</td><td class="r' + (x.penWin ? 'W' : x.penLoss ? 'L' : x.res || '') + '">' + resKo(x) + '</td></tr>').join('') + '</table>' : '') + '</section>' +
       '<section class="yd-a"><h3>하던 일</h3><div class="yd-w">' + W.map(function (w) { return '<button type="button" data-yd="' + w[3] + '"><i>' + w[0] + '</i><span><b>' + esc(w[1]) + '</b><small>' + esc(w[2]) + '</small></span></button>'; }).join('') + '</div><div class="yd-f"><button type="button" class="primary" data-yd="x">이어서 하기</button><button type="button" class="ghost" data-yd="tale">줄거리로 읽기</button></div></section></div>';
   }
 
   // ── the first day ──
   function zoomable() { return !!window.__yagobiZoom && Y.zoomPick; }
   function firstHtml(d) {
-    var T = rows(d), me = T.find(r => r.mine), n = (d.next || [])[0], q = S.ov, z = zoomable() ? String(Y.zoomPick()) : '', box = [], ex = nm(d.club) + (n && n.opp ? ' · ' + nm(n.opp) + '전' : '');
+    var T = rows(d), me = T.find(r => r.mine), n = upcoming(d), q = S.ov, z = zoomable() ? String(Y.zoomPick()) : '', box = [], ex = nm(d.club) + (n && n.opp ? ' · ' + nm(n.opp) + '전' : '');
     var f = [(d.squad || []).length ? '선수 ' + d.squad.length + '명' : '', me && me.played ? '리그 ' + me.pos + '위' : ''].filter(Boolean).join(', ');
     if (q) box.push('<div><h4>경기 중에 FM 위에 띄울 것</h4>' + [['board', '정보판', '순위, 흐름, 다른 경기장 소식'], ['cap', '비서', '지금 봐야 할 한마디'], ['on', '팬 채팅', '우리 팬들이 떠드는 창']].filter(function (r) { return q.can(r[0]); }).map(function (r) { var on = q.on(r[0]); return '<button type="button" class="yd-s' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-ydo="' + r[0] + '"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span><i></i></button>'; }).join('') + (q.can('board') ? '' : '<small>정보판과 비서는 FM 안 표시를 켠 뒤 설정에서 고를 수 있어요.</small>') + '</div>');
     if (z) box.push('<div><h4>글자 크기</h4>' + [['90', '작게', 14], ['100', '보통', 16], ['115', '크게', 19]].map(function (r) { return '<button type="button" class="yd-o' + (z === r[0] ? ' on' : '') + '" aria-pressed="' + (z === r[0]) + '" data-ydz="' + r[0] + '" style="font-size:' + r[2] + 'px"><b>' + r[1] + '</b> ' + esc(ex) + '</button>'; }).join('') + '</div>');

@@ -35,11 +35,17 @@ main.run(async ({browser:b, dir:RUN, port:PORT}) => {
     }
     return route.fulfill({body:assets.get(file),contentType:file.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});
   }
+  async function closeSnapshot(){
+    // Stop the polling document first. Unrouting a page during a poll can
+    // send an already handled request to the context's loopback guard.
+    await pg.goto('about:blank');
+    await pg.unrouteAll({behavior:'wait'});
+    const ctx=pg.context();
+    await ctx.unrouteAll({behavior:'wait'});
+    await ctx.close();
+  }
   async function snapshot(){
-    if(pg){
-      await pg.unrouteAll({behavior:'wait'});
-      await pg.context().close();
-    }
+    if(pg)await closeSnapshot();
     pg = await b.newPage(); if (process.env.CRDBG) pg.on('console', m => { const t = m.text(); if (/ANN/.test(t)) console.log(t.slice(0, 300)); });
     await pg.route(staticFile,sendStatic);
     // Speed only the browser timers used to poll the mock and announce
@@ -243,7 +249,7 @@ main.run(async ({browser:b, dir:RUN, port:PORT}) => {
   await pg.reload({waitUntil:'domcontentloaded'}); let stale = false; for (let i = 0; i < 120; i++) { await sleep(100); const q = await E(() => { const d = window.YG && YG.state && YG.state.data; return d ? { gd: d.gameDate, st: (d.squad || []).some(p => p.name === 'Stale Man') } : null; }).catch(() => null); if (q && q.st) stale = true; if (q && q.gd === '2026-08-21' && !q.st) break; }
   r = await E(() => ({ gd: YG.state.data.gameDate, st: (YG.state.data.squad || []).some(p => p.name === 'Stale Man') }));
   ok('W', told >= 1 && !stale && !r.st && r.gd === '2026-08-21', "a read filed under another generation is held back until the mod reads again: " + JSON.stringify(r) + ' told ' + told + ' staleShown ' + stale);
-  await pg.unrouteAll({behavior:'wait'});
+  await closeSnapshot();
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
   process.exitCode = rows.every(r => r[1]) ? 0 : 1;

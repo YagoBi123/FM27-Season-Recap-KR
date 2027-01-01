@@ -282,9 +282,16 @@
   const korDay = s => { const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||''); return m ? +m[1]+'년 '+ +m[2]+'월 '+ +m[3]+'일' : '날짜 모름'; };
   function deals(d, H) {
     const {esc}=Y, men=(d.squad||[]).filter(p=>p && p.name && !p.loanedIn), now=Date.parse(d.gameDate);
-    if (!men.some(p=>p.contract)) return '<section class="card"><h3>계약</h3><p class="empty">계약 정보를 아직 읽지 못했어요. FM에서 하루를 넘기면 다시 읽어요.</p></section>';
-    const left=p=>p.contract ? Math.round((Date.parse(p.contract)-now)/86400000) : NaN;
-    const due=men.filter(p=>H.warn[p.name] || left(p)<=365), rest=men.filter(p=>!due.includes(p));
+    if (!men.some(p=>p.contract || H.warn[p.name])) return '<section class="card"><h3>계약</h3><p class="empty">계약 정보를 아직 읽지 못했어요. FM에서 하루를 넘기면 다시 읽어요.</p></section>';
+    // The inbox and overdue deals still need attention, but only the squad KPI's
+    // actual 0..365 day window belongs in the year bar and its wage share.
+    const due=[], year=[], rest=[];
+    for (const p of men) {
+      const end=Date.parse(p.contract), within=H.cls(p.contract,d.gameDate);
+      if (within) year.push(p);
+      else if (isFinite(end) && !(end<now)) rest.push(p);
+      if (within || end<now || H.warn[p.name]) due.push(p);
+    }
     const wage=p=>p.wageShown!==false && +p.wage>0 ? +p.wage : 0, all=men.reduce((n,p)=>n+wage(p),0);
     const share=L=>all && L.every(wage) ? Math.round(100*L.reduce((n,p)=>n+wage(p),0)/all) : null;
     const pool={}, by=(L,key)=>{ const m=new Map(); for (const p of L) { const k=key(p); m.has(k) ? m.get(k).push(p) : m.set(k,[p]); } return m; };
@@ -293,28 +300,30 @@
     const sells={};
     try { for (const x of Y.mods.dbuy?.sellRows(d,true).rows||[]) if (x.lab[0]!=='think') sells[x.p.name]=[x.lab[1],x.sig.map(g=>g[1].split(' · ')[0]).join(' · ')]; } catch(e) {}
     const row=p=>{
-      const w=H.warn[p.name], n=left(p);
+      const w=H.warn[p.name];
       return '<div class="dc-row" data-pid="'+esc(p.name)+'"'+H.pid(p.id)+'><span class="player">'+H.face(p.id,p.name)+'<span><b>'+esc(p.name)+'</b><em>'+esc([H.pos(p.pos||p.bestPos)||'',p.age?p.age+'세':'',p.apps!=null?p.apps+'경기':''].filter(Boolean).join(' · '))+'</em></span></span>'
         +'<span class="dl-pay">'+(wage(p)?esc(p.wageText||Y.money(p.wage,d)).replace(/ ?p\/w$/,'<small>/주</small>'):'')+'</span>'
-        +(!H.live && n>=0 && n<=365 ? Y.modPiece('xai','band',[d,p,pool,'',w]) : '')
+        +(!H.live && H.cls(p.contract,d.gameDate) ? Y.modPiece('xai','band',[d,p,pool,'',w]) : '')
         +'<span class="dl-say">'+(sells[p.name]?'<em class="dl-sell">'+esc(sells[p.name][0])+'</em><small>'+esc(sells[p.name][1])+'</small>':'')+(w?'<em class="dl-w">'+(w.no?'FM: 재계약을 거부했어요':'FM: 계약이 끝나면 떠날 생각이에요')+'</em>':'')+(sells[p.name]?'':Y.modPiece('deep','sig',[d,p,!!w]))+'</span></div>';
     };
-    const list=Array.from(by(due,p=>p.contract||''),([k,L])=>{
-      const n=left(L[0]), s=share(L), over=n<0, tag=!isFinite(n)?'날짜 모름':over?'이미 지났어요':n?'D-'+n:'오늘 끝나요';
-      return '<div class="dl-g '+(n<=183?'soon':'')+'"><b>'+tag+'</b><span>'+korDay(k)+(over?'까지였어요':'까지')+' · '+L.length+'명'+(s!=null?' · 팀 주급의 '+s+'%':'')+'</span></div>'+L.map(row).join('');
+    const groupsByDate=by(due,p=>p.contract||'');
+    const list=Array.from(groupsByDate,([k,L])=>{
+      const diff=Date.parse(k)-now, n=Math.ceil(diff/86400000), s=share(L), over=diff<0;
+      const tag=!isFinite(n)?'날짜 모름':over?'이미 지났어요':n?'D-'+n:'오늘 끝나요';
+      return '<div class="dl-g '+(H.cls(k,d.gameDate)==='exp soon'?'soon':'')+'"><b>'+tag+'</b><span>'+korDay(k)+(over?'까지였어요':'까지')+' · '+L.length+'명'+(s!=null?' · 팀 주급의 '+s+'%':'')+'</span></div>'+L.map(row).join('');
     });
     // the first eight or so stay open, the rest fold: the selling and wage part below stays within reach
     let shown=0, cut=list.length, i=0;
-    for (const L of by(due,p=>p.contract||'').values()) { i++; shown+=L.length; if (shown>=8) { cut=i; break; } }
+    for (const L of groupsByDate.values()) { i++; shown+=L.length; if (shown>=8) { cut=i; break; } }
     const folded=due.length-shown;
     if (folded<4) cut=list.length;
     const groups=list.slice(0,cut).join('')+(cut<list.length?'<details class="dl-m"><summary>나머지 '+folded+'명 보기</summary>'+list.slice(cut).join('')+'</details>':'');
     // none ends within a year: show the men whose deals end first, so the main column is not an empty box
-    const first=due.length?[]:rest.filter(p=>p.contract).sort((a,b)=>a.contract.localeCompare(b.contract) || (b.minutes||0)-(a.minutes||0)).slice(0,10);
+    const first=due.length?[]:rest.slice().sort((a,b)=>a.contract.localeCompare(b.contract) || (b.minutes||0)-(a.minutes||0)).slice(0,10);
     const soon=Array.from(by(first,p=>p.contract),([k,L])=>'<div class="dl-g next"><b>'+korDay(k)+'</b><span>'+L.length+'명</span></div>'+L.map(row).join('')).join('');
-    const years=by(rest.filter(p=>p.contract).sort((a,b)=>a.contract.localeCompare(b.contract)),p=>p.contract.slice(0,4));
+    const years=by(rest.slice().sort((a,b)=>a.contract.localeCompare(b.contract)),p=>p.contract.slice(0,4));
     const sum=(name,L,cls)=>{ const s=share(L), n=Math.round(100*L.length/men.length); return '<div class="dl-y '+cls+'"><b>'+name+'</b><span>'+L.length+'명'+(s!=null?' · 주급 '+s+'%':'')+'</span><i style="--n:'+(s==null?n:s)+'%"></i>'; };
-    const later=(due.length?sum('1년 안',due,'now')+'</div>':'')+Array.from(years,([y,L])=>sum(y+'년',L,'')+'<div class="chips">'+L.map(p=>'<button type="button" class="chip fchip" data-pid="'+esc(p.name)+'" title="'+esc(p.name+' · 계약 '+korDay(p.contract)+'까지')+'">'+H.face(p.id,p.name,'face xs')+esc(H.name(p.name))+(p.age?'<em>'+p.age+'</em>':'')+'</button>').join('')+'</div></div>').join('');
+    const later=(due.length?sum('1년 안',year,'now')+'</div>':'')+Array.from(years,([y,L])=>sum(y+'년',L,'')+'<div class="chips">'+L.map(p=>'<button type="button" class="chip fchip" data-pid="'+esc(p.name)+'" title="'+esc(p.name+' · 계약 '+korDay(p.contract)+'까지')+'">'+H.face(p.id,p.name,'face xs')+esc(H.name(p.name))+(p.age?'<em>'+p.age+'</em>':'')+'</button>').join('')+'</div></div>').join('');
     return '<div class="dl"><section class="card dc-card"><h3>'+(due.length?'지금 정할 계약':'다음에 끝나는 계약')+'<small>'+(due.length?due.length+'명 · 먼저 끝나는 순':'빠른 순')+'</small></h3>'+(groups?'<div class="dl-l">'+groups+'</div>':'<p class="empty">1년 안에 끝나는 계약이 없어요.'+(soon?' 가장 먼저 끝나는 선수부터 보여 드려요.':'')+'</p>'+(soon?'<div class="dl-l">'+soon+'</div>':''))+'</section>'
       +'<div class="dl-r"><section class="card"><h3>언제 몰려 있나<small>'+(all?'막대는 팀 주급에서 차지하는 몫':'막대는 인원 비중')+'</small></h3>'+later+'</section>'+(H.side||'')+'</div></div>';
   }

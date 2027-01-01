@@ -90,15 +90,18 @@ function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)
     var w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, left = m.wageLeftRaw != null ? +m.wageLeftRaw : (wb ? wb - w : null);
     
     var pct = wb ? Math.min(100, Math.round(w / wb * 100)) : null;
-    var sq = (d.squad || []).filter(function (p) { return +p.wage > 0; });
+    const sq = (d.squad||[]).filter(p=>p.wage>0);
     var end = String(d.season || '').match(/\d{4}\/(\d{2,4})/), endY = end ? (end[1].length === 2 ? '20' + end[1] : end[1]) : null;
-    var exp = endY ? sq.filter(function (p) { return String(p.contract || '').slice(0, 4) === endY; }) : [], expW = exp.reduce(function (a, p) { return a + (+p.wage || 0); }, 0);
+    // The wage sum spans the end calendar year, including autumn and winter deals.
+    const exp = endY ? sq.filter(p => !p.loanedIn && String(p.contract||'').slice(0,4)===endY
+      && Date.parse(p.contract)>=Date.parse(d.gameDate)) : [];
+    const expW = exp.reduce((a,p)=>a + +p.wage,0);
     var head = '<div class="yk-h">' + (CF ? '💷 구단 금고 <small>잔고 · 달마다 늘고 준 돈 · 주급 부담 · 영입 장바구니 — FM 재정 숫자로 계산</small>' : '🛒 영입하면 얼마 남나 <small>영입 장바구니 · FM 재정 숫자로 계산</small>') + '<span class="yk-r"><button type="button" class="yk-fold" data-ykfin="1">' + (open ? '접기' : '펼치기') + '</button></span></div>';
-    var facts = [left != null && !(Y.mods && Y.mods.warroom) ? '주급 여유 <b>' + money(left) + '/주</b>' + (pct != null ? ' (예산의 ' + pct + '% 사용)' : '') : '', exp.length ? endY + '년 여름 계약 끝나는 <b>' + exp.length + '명</b>의 주급 <b>' + money(expW) + '/주</b>가 비어요' : '', m.net ? '이번 시즌 이적 수지 <b>' + esc(Y.tfNet ? Y.tfNet(d, m.netRaw).v : m.net) + '</b>' + (m.paid || m.received ? ' (씀 ' + esc(m.paid || '0') + ' · 받음 ' + esc(m.received || '0') + ')' : '') : ''].filter(Boolean);
+    var facts = [left != null && !(Y.mods && Y.mods.warroom) ? '주급 여유 <b>' + money(left) + '/주</b>' + (pct != null ? ' (예산의 ' + pct + '% 사용)' : '') : '', exp.length ? endY + '년 계약 만료 예정 · 주급 확인 <b>' + exp.length + '명</b> 합계 <b>' + money(expW) + '/주</b>' : '', m.net ? '이번 시즌 이적 수지 <b>' + esc(Y.tfNet ? Y.tfNet(d, m.netRaw).v : m.net) + '</b>' + (m.paid || m.received ? ' (씀 ' + esc(m.paid || '0') + ' · 받음 ' + esc(m.received || '0') + ')' : '') : ''].filter(Boolean);
     var line = facts.length ? '<p class="yk-ok" style="margin:0">' + facts.join(' · ') + '</p>' : '';
     if (!open) return '<div class="yk-card" id="yk-fin">' + head + (CF ? '<p class="yk-ok" style="margin:0 0 4px">' + CF.line(d) + '</p>' : '') + line + '</div>';
     var cfh = CF ? CF.html(d) : '';
-    var opts = '<option value="">팔 선수 없음</option>' + sq.slice().sort(function (a, b) { return b.wage - a.wage; }).map(function (p) { return '<option value="' + esc(p.name) + '"' + (FIN.sell === p.name ? ' selected' : '') + '>' + esc(p.name + ' · ' + (p.pos || '') + ' · ' + money(+p.wage) + '/주') + '</option>'; }).join('');
+    var opts = '<option value="">팔 선수 없음</option>' + sq.sort((a,b)=>b.wage-a.wage).map(p=>'<option value="' + esc(p.name) + '"' + (FIN.sell === p.name ? ' selected' : '') + '>' + esc(p.name + ' · ' + (p.pos || '') + ' · ' + money(+p.wage) + '/주') + '</option>').join('');
     var cart = Y.modPiece('xai', 'cart', [d]);
     var calc = '<div class="yk-calc yk-row"><label>직접 입력 · 데려올 선수 주급 ' + (rate() ? '원' : '£') + '<input type="number" min="0" step="' + (rate() ? 1000000 : 500) + '" placeholder="' + (rate() ? '예: 50000000' : '예: 32000') + '" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
       + '<label>같이 팔 선수 <select data-yksell>' + opts + '</select></label><div class="yk-res" id="yk-finres">' + finRes(d) + '</div></div>';
@@ -107,21 +110,26 @@ function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)
   }
   // bo-now-v1: one wage calculator — this card and 이적시장 › 🧩 스쿼드 보강판's 가정 table (Y.mods.kit.fin). Raw game units.
   function finCalc(d, buy, sell) {
-    var m = d.market || {}, w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, sw = 0, by = {};
-    (sell || []).forEach(function (n) { by[n] = 1; }); (d.squad || []).forEach(function (p) { if (by[p.name]) sw += +p.wage || 0; });
-    var after = w + (+buy || 0) - sw; return { wb: wb, now: w, after: after, room0: wb - w, room: wb - after };
+    const m=d.market||{}, now=+m.wagesRaw||0, wb=+m.budgetRaw||0;
+    let sw=0;
+    if (sell?.length) {
+      const names=new Set(sell);
+      for (const p of d.squad||[]) if (names.has(p.name)) sw+=+p.wage||0;
+    }
+    const after=now+(+buy||0)-sw;
+    return {wb,now,after,room0:wb-now,room:wb-after};
   }
   function finRes(d) {
-    var m = d.market || {}, w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, buy = +FIN.buy || 0, rt = rate(); if (rt) buy = buy / rt;   // typed in 원 → the game's base unit
+    let buy=+FIN.buy||0, rt=rate(); if(rt) buy/=rt;   // typed in 원 → the game's base unit
+    const {wb,after,room}=finCalc(d,buy,FIN.sell?[FIN.sell]:[]);
     if (!wb) return '<span class="yk-sub">주급 예산이 읽히면 계산돼요.</span>';
     if (!buy && !FIN.sell) return '<span class="yk-sub">주급을 넣으면 예산 안에 들어오는지 바로 보여줘요.</span>';
-    var R = finCalc(d, buy, FIN.sell ? [FIN.sell] : []), after = R.after, room = R.room;
-    var sp = FIN.sell && (d.squad || []).find(function (p) { return p.name === FIN.sell; }), sw = sp ? +sp.wage || 0 : 0;
+    var sp = FIN.sell && (d.squad || []).find(p=>p.name===FIN.sell), sw=+sp?.wage||0;
     var tag = room < 0 ? '<span class="yk-tag yk-t-r">예산 넘음</span>' : room < wb * 0.03 ? '<span class="yk-tag yk-t-a">빠듯</span>' : '<span class="yk-tag yk-t-g">여유 있음</span>';
     return '영입 뒤 주급 <b>' + money(after) + '</b> / ' + money(wb) + ' · 남는 여유 <b style="color:' + (room < 0 ? 'var(--uic1_15_1, #ff8a8d)' : 'var(--uic5_16_1, #5fd39a)') + '">' + money(room) + '/주</b> ' + tag
       + (sp ? '<div class="yk-sub">' + esc(last(sp.name)) + '를 팔면 ' + money(sw) + '/주가 비고, ' + (GN[posGroup(sp.pos)] || '같은 자리') + ' 선수가 ' + Math.max(0, depth(d, sp) - 1) + '명 남아요.</div>' : '');
   }
-  function depth(d, p) { var g = posGroup(p.pos); return (d.squad || []).filter(function (x) { return posGroup(x.pos) === g; }).length; }
+  function depth(d, p) { const g=posGroup(p.pos); return (d.squad||[]).filter(x=>posGroup(x.pos)===g).length; }
   var finObs = null;
   // xai: insert both cards after the deadline strip, even while its module is loading.
   function marketHead(v) { var b = v.firstElementChild; return b && b.matches('.xd-strip,.xd-wait') ? b.nextElementSibling : b; }

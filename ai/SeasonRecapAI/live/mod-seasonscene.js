@@ -128,8 +128,9 @@
 
       // ═══ 다음 시즌 · the eleven that played most; a man whose contract or loan ends in the summer leaves his place empty
       next(c) {
-        const S = c.S, end = d10(S.gameDate) || c.R[c.R.length - 1]?.d, Y = +String(c.R[c.R.length - 1]?.d || end).slice(0, 4), cut = Y + '-08-15'; if (!Y || c.sq.length < 14) return null;
-        const go = p => p.loanedIn ? 'loan' : p.contract && d10(p.contract) <= cut ? 'end' : '';
+        const S = c.S, end = d10(S.gameDate) || c.R[c.R.length - 1]?.d, Y = +String(c.R[c.R.length - 1]?.d || end).slice(0, 4), cut = Y + (/^\d{4}$/.test(String(S.season||'').trim()) ? '-12-31' : '-08-15'); if (!Y || c.sq.length < 14) return null;
+        // This is a planning cut, not a confirmed kick-off or a confirmed loan return.
+        const until = cut.replace(/-/g,'.'), go = p => p.loanedIn ? 'loan' : Date.parse(d10(p.contract)) <= Date.parse(cut) ? 'end' : '';
         let B = []; try { B = H.bestXi(S) || []; } catch (_) { } if (B.length !== 11) return null;
         // the shape of the season, filled by minutes instead of by rating
         const pool = c.sq.filter(p => p.minutes > 0).sort((a, b) => b.minutes - a.minutes), used = new Set(), XI = B.map(s => ({ ...s, best: null }));
@@ -140,14 +141,15 @@
         let rows; try { rows = H.xiLayout(XI, s => s); } catch (_) { return null; }
         const gone = XI.filter(s => go(s.best)), bench = c.sq.filter(p => !used.has(p) && !go(p) && p.apps > 0).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)), taken = new Set(), get = f => { const p = bench.find(p => !taken.has(p) && f(p)); if (p) taken.add(p); return p; };
         gone.forEach(s => { s.sub = get(p => p.pos === s.pos); }); gone.forEach(s => { if (!s.sub) s.sub = get(p => s.line === 0 ? p.keeper : !p.keeper && p.line > 0 && p.line === s.line); });
-        const n = gone.length, KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한'], old = S._rvArchived;
+        const n = gone.length, KO = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한'];
         const pitch = '<section class="scn-x" style="--r:' + rows.length + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M3 3H97V97H3ZM3 50H97M29 3V17H71V3M29 97V83H71V97"/><ellipse cx="50" cy="50" rx="11" ry="10"/></svg>' + rows.map(r => '<div>' + r.map(q => { const s = q.it, p = s.best, g = go(p); return '<span style="left:' + Math.max(9, Math.min(91, q.x)).toFixed(1) + '%"' + (g ? ' class="out"' : '') + who(p) + '>' + (g ? '<i>빈자리</i><b>' + nm(p) + '</b><small>' + (g === 'loan' ? '임대 끝' : '계약 끝') + '</small>' : face(p) + '<b>' + nm(p) + '</b>') + '</span>'; }).join('') + '</div>').join('') + '</section>';
         const row = s => '<li>' + face(s.best, 'dim') + arrow + (s.sub ? face(s.sub) : '<span class="scn-f no"><i>?</i></span>') + '<span' + (s.sub ? who(s.sub) : '') + '><b>' + (s.sub ? E(sn(s.sub)) : '맡을 선수가 없어요') + '</b><small>' + E([H.posKo(s.pos), s.sub ? sn(s.best) + ' 자리' : sn(s.best) + (go(s.best) === 'loan' ? ', 원래 팀으로 돌아가요' : ', 계약이 끝나요')].filter(x => x && x !== '—').join(', ')) + '</small></span>' + (s.sub && s.sub.rating > 0 && s.best.rating > 0 ? '<strong><small>평점</small>' + rt(s.best.rating) + arrow + rt(s.sub.rating) + '</strong>' : '') + '</li>';
         const fill = n ? box(n > 2 ? 'scn-fl' : '', '빈자리를 지금 있는 선수로 채우면', '', '<ul class="scn-b">' + gone.slice(0, 6).map(row).join('') + '</ul>' + (n > 6 ? '<p class="scn-n">나머지 ' + (n - 6) + '자리는 아래 계약 만료 일정에서 볼 수 있어요.</p>' : '')) : '';
         const men = (t, s, L, e) => L.length ? box('scn-q', t, '', '<b>' + L.length + '명</b><div>' + L.slice(0, 3).map(p => '<span' + who(p) + '>' + face(p) + '<small>' + nm(p) + '</small></span>').join('') + '</div>' + (L.length > 3 ? '<p>그리고 ' + E(L.slice(3, 9).map(sn).join(', ')) + (L.length > 9 ? ' 외 ' + (L.length - 9) + '명' : '') + '</p>' : s ? '<p>' + s + '</p>' : '')) : '';
         const soon = c.sq.filter(p => go(p)).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)), next = c.sq.filter(p => !go(p) && String(p.contract || '').startsWith(Y + 1 + '')).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)), kids = c.sq.filter(p => p.age > 0 && p.age <= 21 && !go(p) && p.minutes >= c.n * 90 * .25).sort((a, b) => b.minutes - a.minutes);
-        const side = fill + '<div class="scn-2">' + men(old ? '그해 여름 떠날 선수' : '올여름 떠날 선수', '계약이나 임대가 끝나요.', soon) + (n > 2 && kids.length ? '' : men('한 해 뒤 계약이 끝나요', (Y + 1) + '년에 끝나요.', next)) + men('21세 이하인데 많이 뛰었어요', '네 경기에 한 경기 넘게 뛰었어요.', kids) + '</div>';
-        return head(n ? (old ? '그때 계약대로면' : '지금 계약대로면') + ' 개막전에 <em>' + KO[n] + ' 자리가 비어요</em>' : '개막전에 <em>열한 명이 그대로</em> 나올 수 있어요', '이번 시즌 가장 많이 뛴 열한 명이에요. ' + (n ? '여름에 계약이나 임대가 끝나는 선수의 자리만 비워 뒀어요.' : soon.length ? '여름에 떠날 수 있는 ' + soon.length + '명은 이 열한 명에 없어요.' : '여름에 계약이나 임대가 끝나는 선수가 없어요.')) + '<div class="scn-w scn-nx">' + pitch + '<div class="scn-l">' + side + '</div></div>';
+        const side = fill + '<div class="scn-2">' + men('계약 만료 · 임대 합류', until + '까지 만료되거나 임대로 온 선수예요.', soon) + (n > 2 && kids.length ? '' : men((Y+1)+'년 계약 만료', '현재 계약 기준이에요.', next)) + men('21세 이하인데 많이 뛰었어요', '네 경기에 한 경기 넘게 뛰었어요.', kids) + '</div>';
+        return head(until + ' 기준 ' + (n ? '<em>' + KO[n] + ' 자리가 비어요</em>' : '<em>열한 명이 그대로</em> 나올 수 있어요'),
+          '이번 시즌 가장 많이 뛴 열한 명이에요. ' + (n ? '이날까지 계약이 끝나거나 임대로 온 선수는 뺐어요.' : soon.length ? '계약 만료 · 임대 합류 ' + soon.length + '명은 이 열한 명에 없어요.' : '이날까지 계약이 끝나는 선수와 임대로 온 선수가 없어요.')) + '<div class="scn-w scn-nx">' + pitch + '<div class="scn-l">' + side + '</div></div>';
       }
     };
 

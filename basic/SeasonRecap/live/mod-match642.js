@@ -145,7 +145,8 @@
       else { const down = c.table.slice(i+1).find(t => t.zone === 'down' && pts(t) != null); if (down) goals.push(b('강등권과 '+(pts(me)-pts(down))+(over?'점 차로 끝':'점 차'),pts(me)-pts(down) <= 6 ? 'red' : 'muted') + note(show(down.pos)+'위 '+down.team+' '+pts(down)+'점')); }
       const from = Math.max(0, Math.min(c.table.length-5, i-2));
       const near = c.table.slice(from, from+5).map(t => tr([rank(t),team(d,t.team,t.logo),show(t.played),show(t.gd),b(show(t.points)),form(t.form)],t.mine?'md-on':'')).join('');
-      const left = num(me.played) != null && c.table.length > 1 ? (c.table.length-1)*2 - me.played : null;
+      // The league can play more than two rounds or split. A team count is not a fixture count.
+      const left = !over && num(d.status?.remaining);
       return el('lghero', el('lgpos', b(show(me.pos)+'위') + note(pts(me)+'점 · '+show(me.played)+'경기'+(left > 0 && left < 60 ? ' · 남은 '+left+'경기' : ''))) + goals.map(g => el('lggoal', g)).join('')) +
         grid(['순','팀','경기','득실','승점','최근 5'],near,'md-standings md-near') +
         '<details class="md-fold md-lgall"><summary>전체 순위표 '+c.table.length+'팀 펼치기</summary>' + grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend + '</details>';

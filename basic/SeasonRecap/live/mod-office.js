@@ -181,7 +181,7 @@
   // 아래 막대: 어디까지 왔는지 + 진행. 스크롤해도 늘 보인다
   function bar(c, end) {
     var j = S.ctl, a = O.nextAction(state(), c.s), can = j && j.caps && j.caps.until && j.caps.until.enabled && (a.k === 'step' || a.k === 'until'), bz = a.k === 'busy', f = c.s.fixtures[0], n = f ? O.daysBetween(c.s.date, f.date) : 0;
-    var h = j && j.run ? '진행 중 ' + j.run.n + ' / ' + j.run.max : c.s.phase === 'match' ? '경기 중' : f ? '다음 경기 ' + O.md(f.date) + ' ' + esc(f.opp) + (f.home ? ' 홈' : ' 원정') + (n ? ' · ' + n + '일 뒤' : ' · 오늘') : '정해진 경기가 없어요';
+    var h = j && j.run ? '진행 중 ' + j.run.n + ' / ' + j.run.max : c.s.phase === 'match' ? '경기 중' : f ? '다음 공식전 ' + O.md(f.date) + ' ' + esc(f.opp) + (f.home ? ' 홈' : ' 원정') + (n ? ' · ' + n + '일 뒤' : ' · 오늘') : '정해진 공식전이 없어요';
     return '<footer class="of-bar card">' + (S.until && can ? untilHtml(c) : '') + '<div class="of-bl"><b>' + h + '</b><span class="of-note" role="status">' + esc(j && j.run ? '언제든 멈출 수 있어요' : a.note) + '</span></div><div class="of-go">' + (end ? B('storyX', '감독실로') : '') + (a.k !== 'manual' && a.k !== 'match' ? B('front', 'FM 열기') : '') + (can && a.k === 'step' ? B('untilOpen', '조건부 진행', S.until ? 'on' : '', ' aria-expanded="' + !!S.until + '"') : '') + (bz ? B('stop', '멈추기') : '') + B('main', end && a.k === 'step' && a.label === '진행' && !j.rolls && !j.auto ? '다음 날로 진행' : a.label, 'pri', bz || a.k === 'wait' ? ' disabled' : '') + '</div></footer>';
   }
   var STOP = [['injury', '부상'], ['target', '관심 선수 변화'], ['scout', '스카우트 완료'], ['offer', '이적 제안']];
@@ -232,7 +232,7 @@
 
   // 경기 준비
   function prepTab(c) {
-    var s = c.s, F = s.fixtures.slice(0, 5); if (!F.length) return card('경기 준비', '<p class="empty">다음 경기 일정이 아직 없어요.</p>'); if (!s.tactic) return card('경기 준비', '<p class="empty">지금 전술의 11자리를 아직 못 읽었어요. FM 전술 화면을 한 번 열어 주세요.</p>');
+    var s = c.s, F = s.fixtures.slice(0, 5); if (!F.length) return card('경기 준비', '<p class="empty">다음 공식전 일정이 아직 없어요.</p>'); if (!s.tactic) return card('경기 준비', '<p class="empty">지금 전술의 11자리를 아직 못 읽었어요. FM 전술 화면을 한 번 열어 주세요.</p>');
     var f = F[S.fx] || F[0], D = O.draftOf(c.db, f.id), C = O.checkLineup(s, c.db, f.id), bad = {}; C.bad.concat(C.ask).forEach(function (x) { bad[x.slot] = x; });
     var used = {}; Object.keys(D).forEach(function (k) { used[D[k].playerId] = k; }); var done = 11 - C.empty.length;
     var lines = s.tactic.slots.map(function (k) {
@@ -311,7 +311,7 @@
   function side(c) {
     var s = c.s, f = s.fixtures[0], end = O.addDays(s.date, 13), wk = s.fixtures.filter(function (x) { return x.date <= end; }), T = c.db.tasks.filter(function (t) { return t.kind === 'scout' && t.state === 'watching' && t.data.until; });
     var L = wk.map(function (x) { var D = Object.keys(O.draftOf(c.db, x.id)).length; return [x.date, esc(x.opp) + (x.home ? ' 홈' : ' 원정'), D ? '계획 ' + D + '자리' : esc(x.comp)]; }).concat(T.map(function (t) { return [t.data.until, esc(t.title), '추적 마감']; })).concat(s.windows.open ? [[s.windows.close, '이적시장 마감', '']] : []).sort(function (a, b) { return a[0].localeCompare(b[0]); }).slice(0, 7);
-    return '<aside class="of-side">' + (f ? '<section class="card of-c of-next"><h3>다음 경기</h3><div>' + (f.logo != null && Y.clubLogo ? '<img src="/img/club/' + encodeURIComponent(f.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<p><b>' + esc(f.opp) + '</b><small>' + O.md(f.date) + ' · ' + (f.home ? '홈' : '원정') + ' · ' + esc(f.comp) + '</small></p><em>' + (function (n) { return n ? n + '일 뒤' : '오늘'; })(O.daysBetween(s.date, f.date)) + '</em></div>' + (S.tab === 'prep' ? '' : B('tab', '경기 준비', '', at('v', 'prep'))) + '</section>' : '') +
+    return '<aside class="of-side">' + (f ? '<section class="card of-c of-next"><h3>다음 공식전</h3><div>' + (f.logo != null && Y.clubLogo ? '<img src="/img/club/' + encodeURIComponent(f.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<p><b>' + esc(f.opp) + '</b><small>' + O.md(f.date) + ' · ' + (f.home ? '홈' : '원정') + ' · ' + esc(f.comp) + '</small></p><em>' + (function (n) { return n ? n + '일 뒤' : '오늘'; })(O.daysBetween(s.date, f.date)) + '</em></div>' + (S.tab === 'prep' ? '' : B('tab', '경기 준비', '', at('v', 'prep'))) + '</section>' : '') +
       fold('week', '앞으로 2주', L.length ? '<table class="of-tb">' + L.map(function (x) { return '<tr><td>' + O.md(x[0]) + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>'; }).join('') + '</table>' : '<p class="empty">정해진 일정이 없어요.</p>', wk.length ? wk.length + '경기' : '') + awards(c) + '</aside>';
   }
 

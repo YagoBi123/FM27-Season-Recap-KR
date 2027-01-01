@@ -90,13 +90,14 @@
  }
  function starterMark(p,pitch=false){
   if(!p)return '';
-  const d=c.d,leaving=c.scLeave(d,p);
+  const d=c.d, loan=p.raw?.loanedIn ?? (c.loanIn??=scLoanIn(d)).has(p.name);
+  const leaving=loan?null:c.scLeave(d,p);
   let label,reason;
   if(leaving){
    const when=leaving.days?'계약 D-'+leaving.days:'계약 만료일';
    label=pitch?'만료':when;
    reason=when+(leaving.no?' · 재계약 거부':'');
-  }else if((c.loanIn??=scLoanIn(d)).has(p.name))label='임대';
+  }else if(loan)label='임대';
   else if((c.newIn??=scNewIn(d)).has(p.name))label='새로 옴';
   else return '';
   return ` <span data-sm-status title="${esc(reason||label)}">${esc(label)}</span>`+

@@ -45,7 +45,7 @@
     const asked = {};
     const need = name => { if (!asked[name] && !H.matchOnNow()) { asked[name] = 1; H.loadMod(name, () => { if (H.state.data) draw(H.state.data); }); } };
 
-    const nextGame = d => (d.next || []).find(g => g?.opp && D10(g.date) >= day(d)) || null;
+    const nextGame = d => !d._nxHeld && Y.nextAny(d);
     const games = d => H.recordMatches(d).filter(m => m && m.date && (!m.club || m.club === d.club) && (!d.clubJoined || D10(m.date) >= D10(d.clubJoined))).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     // Match reports span a career, including the previous club and a replay's later fixtures.
     const homeSide = (d, r) => r.mineHome != null ? r.mineHome : r.home === d.club || same(r.home, d.club);
@@ -167,16 +167,17 @@
       return n === 12 ? ui.chk : ui.chk.slice(0, n || 3);
     }
     function portal(d) {
-      const g = nextGame(d), n = g ? until(d, g.date) : null, all = todo(d, 12), T = all.slice(0, 3), lg = games(d)[0], ago = lg ? until(d, lg.date) : null, s = d.status || {};
+      const g = nextGame(d), n = g ? until(d, g.date) : null, all = todo(d, 12), T = all.slice(0, 3), lg = games(d)[0], ago = lg ? until(d, lg.date) : null;
+      const {pos,pts}=Y.preLeague(d)?{}:Y.leagueLine(d,table(d).find(r=>r.mine));
       let tip = ''; try { const x = H.coachDayTips(d)[0]; if (x) { tip = plain(x.text); if (tip.length > 84 && x.short) tip = plain(x.short); } } catch (e) { }
       return {
         name: '포털', say: E(tip) || (T.length ? '오늘 챙길 일이 ' + all.length + '개 있어요.' : '지금 급한 일은 없어요.'),
         body: (g ? '<div class="sd-n">' + (crest(d, g.opp) || '') + '<div><small>' + (n == null ? '다음 경기' : n ? n + '일 뒤' : '오늘 경기') + '</small><b>' + E(cn(g.opp)) + '</b><span>' + [g.home == null ? '' : g.home ? '홈' : '원정', H.md(D10(g.date)), g.comp].filter(Boolean).map(E).join(' · ') + '</span></div></div>' : '')
           + sec('오늘 할 일', T.length ? T.map(r => '<p class="sd-p"><b class="' + (r.lv === 'bad' ? 'bad' : 'warn') + '">' + (r.lv === 'bad' ? '급함' : '확인') + '</b>' + '<span>' + E(plain(r.t)) + '</span>' + '</p>').join('') : '<p class="sd-p">급한 일이 없어요.</p>', all.length > 3 ? '그 밖에 ' + (all.length - 3) + '개' : '')
           + (lg && ago != null && ago <= 0 && ago >= -7 ? sec('지난 경기', '<div class="sd-g">' + badge(lg.res) + '<span>' + E(cn(lg.opp)) + ' <em>' + lg.gf + '-' + lg.ga + '</em></span><small>' + inDays(ago) + '</small></div>') : '')
-          + (s.position ? sec('우리 순위', '<div class="sd-r"><span>' + E(d.division || '리그') + '</span><b>' + s.position + '위' + (s.points == null ? '' : ' · ' + s.points + '점') + '</b></div>') : ''),
+          + (pos ? sec('우리 순위', '<div class="sd-r"><span>' + E(d.division || '리그') + '</span><b>' + pos + '위' + (pts == null ? '' : ' · ' + pts + '점') + '</b></div>') : ''),
         btns: go('paper', '', '오늘 신문', true) + go('nav', 'now', '홈'),
-        nums: [g ? [cn(g.opp), n == null ? H.md(D10(g.date)) : n ? 'D-' + n : '오늘', 'warn'] : null, ['할 일', all.length + '개', all.some(r => r.lv === 'bad') ? 'bad' : ''], s.position ? ['순위', s.position + '위'] : null], who: ''
+        nums: [g ? [cn(g.opp), n == null ? H.md(D10(g.date)) : n ? 'D-' + n : '오늘', 'warn'] : null, ['할 일', all.length + '개', all.some(r => r.lv === 'bad') ? 'bad' : ''], pos ? ['순위', pos + '위'] : null], who: ''
       };
     }
 
@@ -245,7 +246,7 @@
     function comp(d, name) {
       const T = table(d), i = T.findIndex(r => r.mine), other = name && !same(name, d.division), cup = other ? (d.cupRuns || []).find(c => same(c.name, name)) : null;
       if (cup) { const nx = cup.next?.opp && until(d, cup.next.date) >= 0 ? cup.next : null; return { name: '대회', say: cup.status === 'alive' ? '아직 이 대회에 참가 중이에요.' + (cup.objective ? ' 구단 목표는 ' + E(H.jos(cup.objective, '이에요', '예요')) + '.' : '') : '이 대회는 끝났어요.', body: head('', cup.name, [d.season]) + sec('다음 경기', nx ? row(E(cn(nx.opp)), E(inDays(until(d, nx.date))), '', [nx.home ? '홈' : '원정', nx.stage].filter(Boolean).map(E).join(' · ')) : '') + sec('지난 경기', (cup.games || []).slice(-4).map(g => '<div class="sd-g">' + badge(g.res) + '<span>' + E(cn(g.opp || '')) + ' <em>' + g.gf + '-' + g.ga + '</em></span><small>' + E(g.stage || '') + '</small></div>').join('')), btns: go('nav', 'comps', '대회 기록 보기', true), nums: [nx && nx.opp ? [cn(nx.opp), inDays(until(d, nx.date))] : null], who: cup.name }; }
-      if (i < 0) return { name: '대회', say: '아직 순위가 없어요.', body: head('', name || d.division || '', []), btns: '', nums: [], who: '' };
+      if (i < 0 || Y.preLeague(d)) return { name: '대회', say: '아직 순위가 없어요.', body: head('', name || d.division || '', []), btns: '', nums: [], who: '' };
       let f = null; try { f = (H.getSim(d) || []).filter(x => x.mine)[0]; } catch (e) { }
       const z = f ? Object.keys(f.zones).filter(k => f.zones[k] >= 0.005) : [], me = T[i], near = T.find(r => +r.pos === (+me.pos > 1 ? +me.pos - 1 : 2));
       const pick = [...new Set([0, i - 2, i - 1, i, i + 1, i + 2])].filter(k => k >= 0 && k < T.length).sort((a, b) => a - b);
