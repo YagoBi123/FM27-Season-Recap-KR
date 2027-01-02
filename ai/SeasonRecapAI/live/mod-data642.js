@@ -149,7 +149,7 @@
     const mineRows=categories(d).map(c=>{const i=list(c.rows).findIndex(r=>r.mine);return i<0?null:{t:c.title,r:c.rows[i],rank:i+1};}).filter(Boolean).sort((a,b)=>a.rank-b.rank).slice(0,5);
     const cats=categories(d), lead=cats.find(x=>x.title==='평균 평점')||cats[0], l1=lead&&list(lead.rows)[0];
     const ownTop=cats.length?'':[['득점','goals',v=>v+'골'],['도움','assists',v=>v+'개'],['평점','rating',v=>(+v).toFixed(2)]].map(([t,k,show])=>{const b=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k])[0];return b?`<div class="d-otop"><span>${t}</span>${label(b.name)}<span>${e(show(b[k]))}</span><b>팀 1위</b></div>`:'';}).join('');
-    const lg=panel('리그 TOP 속 우리 선수',label(cats.length?'부문별 리그 순위':'리그 기록 오기 전'),mineRows.length?mineRows.map(x=>`<div class="d-otop"><span>${e(x.t)}</span>${label(x.r.name)}<span>${e(x.r.text??x.r.value)}</span><b class="${x.rank<=3?'d-up':''}">리그 ${x.rank}위</b></div>`).join(''):ownTop||hint(cats.length?'리그 상위권 표에 든 우리 선수가 아직 없어요.':'우리 팀 리그 기록을 아직 못 읽었어요.'),
+    const lg=panel(cats.length?'리그 TOP 속 우리 선수':'우리 팀 1위 선수',label(cats.length?'부문별 리그 순위':'리그 기록 오기 전'),mineRows.length?mineRows.map(x=>`<div class="d-otop"><span>${e(x.t)}</span>${label(x.r.name)}<span>${e(x.r.text??x.r.value)}</span><b class="${x.rank<=3?'d-up':''}">리그 ${x.rank}위</b></div>`).join(''):ownTop||hint(cats.length?'리그 상위권 표에 든 우리 선수가 아직 없어요.':'우리 팀 리그 기록을 아직 못 읽었어요.'),
       label(l1?lead.title+' 리그 1위 '+l1.name+' '+(l1.text??l1.value):'')+go('leaders','리그 TOP'),'d-o');
     // sharpness by name (A)
     const sq=list(d.squad).filter(p=>p.name && ok(p.sharp) && +p.sharp>=0 && +p.sharp<=100).sort((a,b)=>+a.sharp-+b.sharp);

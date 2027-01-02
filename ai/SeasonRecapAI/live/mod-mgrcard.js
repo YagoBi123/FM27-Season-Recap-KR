@@ -165,7 +165,7 @@
     var chip = function (f, lab) { var n = cnt(f); return n || f === 'all' ? '<button type="button" data-sgrf="' + f + '" class="' + (UI.f === f ? 'on' : '') + '">' + lab + '<i>' + n + '</i></button>' : ''; };
     var th = function (key, lab, cls) { return '<th class="' + (cls || '') + (UI.sort === key ? ' on' : '') + '" data-sgrs="' + key + '">' + lab + (UI.sort === key ? (UI.asc ? ' ▲' : ' ▼') : '') + '</th>'; };
     var dt = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})/); return m ? "'" + m[1].slice(2) + '년 ' + (+m[2]) + '월' : ''; };   // Fable r1 #9: '27.07' read like a day
-    var shown = UI.more ? L : L.slice(0, 25), up = all.filter(function (r) { return r.dv > 0; }).length;
+    var shown = UI.more ? L : L.slice(0, 25), up = L.filter(function (r) { return r.dv > 0; }).length;
     // side: the five who grew most, and the average change of each kind (same span as the table)
     var ris = all.filter(function (r) { return r.dv > 0; }).sort(function (a, b) { return b.dv - a.dv; }).slice(0, 5), mx = ris.length ? ris[0].dv : 1;
     var avg = ['sq', 'buy', 'yt', 'loan'].map(function (k) { var g = all.filter(function (r) { return r.kind === k; }); if (!g.length) return ''; var a = g.reduce(function (t, r) { return t + r.dv; }, 0) / g.length; return '<div class="sgr-k"><span>' + KIND[k] + ' ' + g.length + '명</span><b class="' + (a > 0.05 ? 'up' : a < -0.05 ? 'dn' : '') + '">평균 ' + (a > 0 ? '+' : '') + num(a, 1) + '</b></div>'; }).join('');
@@ -174,7 +174,7 @@
       return '<tr' + (r.kind !== 'loan' ? ' data-sgrp="' + esc(r.n) + '"' : '') + '><td class="nm" title="' + esc(r.n) + '">' + esc(r.n) + '</td><td class="r c-age">' + (r.age || '–') + '</td><td><u>' + KIND[r.kind] + '</u></td>'
         + '<td class="r">' + r.c0 + (r.d0 ? '<small>' + dt(r.d0) + '</small>' : '') + '</td><td class="r"><b>' + r.now + '</b></td><td class="r ' + (r.dv > 0 ? 'up' : r.dv < 0 ? 'dn' : '') + '">' + (r.dv > 0 ? '+' : '') + r.dv + '</td><td class="why c-why">' + esc(r.why || '–') + '</td></tr>';
     }).join('');
-    return '<div class="card sgr"><h3>📈 우리 손을 거친 선수 성장표<small>야고비가 처음 본 날 → 지금 · ' + all.length + '명 중 ' + up + '명이 올랐어요</small></h3>'
+    return '<div class="card sgr"><h3>📈 우리 손을 거친 선수 성장표<small>야고비가 처음 본 날 → 지금 · ' + (UI.f === 'all' ? '' : '고른 ') + L.length + '명 중 ' + up + '명이 올랐어요</small></h3>'
       + '<div class="sgr-bar">' + chip('all', '전체') + chip('sq', '1군') + chip('buy', '직접 영입') + chip('yt', '유스 출신') + chip('loan', '임대 보냄') + '<span class="sp"></span>'
       + '<button type="button" data-sgrspan="all" class="' + (UI.span === 'all' ? 'on' : '') + '">재임 전체</button><button type="button" data-sgrspan="sea" class="' + (UI.span === 'sea' ? 'on' : '') + '">이번 시즌</button></div>'
       + '<div class="sgr-two"><div>' + (L.length ? '<div class="tbl-wrap"><table class="sgr-t"><thead><tr>' + th('n', '선수') + th('age', '나이', 'r c-age') + th('kind', '구분') + th('c0', UI.span === 'sea' ? '시즌 처음' : '처음 본 날', 'r') + th('now', '지금', 'r') + th('dv', '변화', 'r') + '<th class="c-why">많이 오른 것</th></tr></thead><tbody>' + body + '</tbody></table></div>'

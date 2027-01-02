@@ -14962,6 +14962,7 @@
         if (best) { sl.c = best; used[best.n] = 1; }
       });
     });
+    xiSideFix(d, slots.filter(function (sl) { return !sl.manual; }), 'c');   // form-one-v1: a pair stands on FM's sides here too; hand-picked spots stay
     var filled = slots.filter(function (sl) { return sl.c; }), cards = filled.map(function (sl) { return sl.c; });
     var ovr = slots.length ? Math.round(slots.reduce(function (t, sl) { return t + (sl.c ? val(sl.c) : 40); }, 0) / slots.length) : 0;
     var cnt = function (fn) { return filled.filter(fn).length; }, atk = slots.filter(function (sl) { return !isKeep(sl) && grpOf(sl) === 'A'; });
@@ -15280,7 +15281,7 @@
     var mx = Math.max(1, Math.max.apply(null, list.map(function (z) { return Math.abs(z.o); }))), top = list[0], low = list[list.length - 1];
     var sg = function (v) { return (v > 0 ? '+' : '') + num(v, 1); };
     return '<div class="lab-xp"><p class="xp-sum"><span class="up">▲ 기대보다 가장 잘하는 팀 <b>' + esc(top.r.team) + '</b> ' + sg(top.o) + '</span><span class="dn">▼ 가장 아쉬운 팀 <b>' + esc(low.r.team) + '</b> ' + sg(low.o) + '</span></p>'
-      + '<div class="xp-row xp-h"><span>팀</span><span>실제</span><span>기대</span><span class="xp-ax"><i>◀ 기대보다 못함</i><i>기대보다 잘함 ▶</i></span><span>차이</span></div>'
+      + '<div class="xp-row xp-h"><span>팀</span><span>실제</span><span>기대</span><span class="xp-ax"><i>◀ 못함</i><i>잘함 ▶</i></span><span>차이</span></div>'
       + list.map(function (z) {
         var w = (Math.abs(z.o) * 50 / mx).toFixed(1), cls = z.o >= 0.5 ? 'up' : z.o <= -0.5 ? 'dn' : 'eq';
         return '<div class="xp-row' + (z.r.mine ? ' mine' : '') + '"><span class="db-t">' + (z.r.logo != null ? clubLogo(z.r.logo) : '<i class="logo"></i>') + '<b>' + esc(z.r.team) + '</b></span><b class="xp-p">' + z.r.points + '</b><span class="xp-x">' + num(z.x, 1) + '</span>'
@@ -15297,7 +15298,7 @@
       const low=Math.min(...a),span=Math.max(.01,Math.max(...a)-low);
       return v=>pad+(v-low)*(100-pad*2)/span;
     };
-    const X=axis(xs,6), Y=axis(ys,8); // fewer conceded = higher up
+    const X=axis(xs,6), Y=axis(ys,14); /* room for our own crest under the corner words */ // fewer conceded = higher up
     return '<div class="lab-map"><i class="mp-v" style="left:'+X(med(xs)).toFixed(1)+'%"></i><i class="mp-h" style="top:'+Y(med(ys)).toFixed(1)+'%"></i><b class="mp-q q1">잘 넣고 잘 막는</b><b class="mp-q q2">막는 건 잘하는</b><b class="mp-q q3">넣는 건 잘하는</b><b class="mp-q q4">고전 중</b>'
      +pts.map(p=>'<span class="mp-p'+(p.r.mine?' mine':'')+'" style="left:'+X(p.x).toFixed(1)+'%;top:'+Y(p.y).toFixed(1)+'%" title="'+esc(p.r.team+' · 경기당 '+num(p.x,2)+'골 · '+num(p.y,2)+'실점')+'">'+(p.r.logo != null?clubLogo(p.r.logo):'<i class="logo"></i>')+(p.r.mine?'<u style="position:absolute;top:100%;left:50%;transform:translateX(-'+X(p.x).toFixed(1)+'%)">'+esc(p.r.team)+'</u>':'')+'</span>').join('')
      +'<em class="mp-ax x">경기당 득점 →</em><em class="mp-ax y">↑ 경기당 실점이 적음</em></div>';
@@ -29255,7 +29256,7 @@
   function xiSideFix(d, out, key) {
     key = key || 'b'; var at = {}, where = L => { try { xiLayout(L || [], x => x).forEach(r => r.forEach(q => { if (q.it && q.it.name) at[cleanName(q.it.name)] = q.x; })); } catch (e) { } };
     where(d.lineup); if (!d.xiSrc) { var nw = xiNow(d); if (nw.xiSrc === 'fm') where(nw.lineup); }
-    var groups = {}, man = s => { var b = s[key]; return at[typeof b.k === 'string' ? b.k : cleanName(b.name || b.n)]; };
+    var groups = {}, man = s => { var b = s[key]; return at[b.k] != null ? at[b.k] : at[cleanName(String(b.name || b.n || ''))]; };
     xiLayout(out, x => x).forEach(r => r.forEach(q => { var s = q.it; if (s[key]) { var g = posName(s.pos) + '|' + s.line; (groups[g] = groups[g] || []).push(s); } }));
     Object.values(groups).forEach(slots => {
       if (slots.length < 2 || !slots.some(s => man(s) != null)) return;

@@ -271,7 +271,7 @@
     h = see(v, k, h);
     var play = k === 'goal' || k === 'scorer' || k === 'cap', ar = C.arranging();
     return '<header><div><h3>' + d[0] + '</h3>' + sw(v, k, on) + '</div><p>' + (locked(k) ? 'FM이 켜져 있어야 바꿀 수 있어요. 지금은 팬 채팅만 돼요.' : d[1]) + '</p></header><div class="ovs-sc">' + h + '</div>' +
-      '<footer>' + (play ? '<button type="button" class="ovs-go" data-ovsplay="1">' + (playing() ? '■ 멈추기' : '▶ 골 넣어 보기') + '</button>' : '') +
+      '<footer>' + (play ? '<button type="button" class="ovs-go" data-ovsplay="1">' + (playing() ? '■ 멈추기' : '▶ 득점 예시 보기') + '</button>' : '') +
       (k === 'recap' || k === 'cast' && no ? '' : '<button type="button" class="ovs-b' + (play ? '' : ' wide') + '" data-ovkar="1" title="바꿀 것을 누르세요. 끌어서 옮기고 모서리로 크기를 바꿔요">' + (ar ? '다 됐어요' : '배치 바꾸기') + '</button>') + '</footer>';
   }
   // see-v1: how much of the piece is seen, right after its size and place

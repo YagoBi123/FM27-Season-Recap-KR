@@ -13,7 +13,7 @@
 
   // ── helpers ──────────────────────────────────────────────
   function key(d) { return Y.careerKey ? Y.careerKey(d, 'pledge') : 'yagobi.pledge.' + (d.career || d.club || ''); }
-  function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.hist = s.hist || []; return s; }
+  function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.hist = s.hist || []; if (s.past && !Array.isArray(s.past)) delete s.past; return s; }   // past = pledges set aside for an older save; test builds of 01-02 wrote a season name there
   function save(d, s) { Y.saveJson(key(d), s); }
   function st(d) { return d.status || {}; }
   // pl-games-v1 (던디 유나이티드 3/12: '리그 29 / 22경기'): a 12-team league is not always 22 games (Scotland plays 33 + 5), so FM's
@@ -26,8 +26,8 @@
     return Math.max(+st(d).played || 0, me && +me.played || 0, n);
   }
   function begun(d, s) {
-    if (!s || !d.season) return false; var z = String(d.season); if (s.past === z) return true;
-    if (played(d) < 1) return false; s.past = z; save(d, s); return true;
+    if (!s || !d.season) return false; var z = String(d.season); if (s.begun === z) return true;
+    if (played(d) < 1) return false; s.begun = z; save(d, s); return true;
   }
   // pl-base-club-v1 (던디 유나이티드 3/12: '지난 시즌 2026/27 · 18위' was 블랙번's): the base is this club's own last season, none at a new club
   function lastLine(d) { var L = (d.seasonLines || []).filter(function (x) { return x && !x.current && x.played && (!x.club || !d.club || x.club === d.club); }); return L[L.length - 1] || null; }

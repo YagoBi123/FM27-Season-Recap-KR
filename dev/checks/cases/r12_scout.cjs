@@ -993,7 +993,7 @@ async function cmpMatrix(p,rows,kind){
   if(mixed)assert(r.vs&&h[1].includes('주전 · '+r.vs),h[1]);
   assert.equal(Number(by.score[j].match(/\d+/)?.[0]),r.value);
   const summary=by.summary[j];
-  if(!r.vs)assert.match(summary,/주전 (?:미확인|모름)/);
+  if(!r.vs)assert.match(summary,/주전 (?:미확인|모름|아직 없음)/);
   else for(const tag of ['앞섬','같음','뒤짐','아직 몰라요']){
    const n=r.attrs.filter(x=>x.verdict===tag).length;
    assert.equal(+(summary.match(new RegExp(tag+'\\s*(\\d+)'))?.[1]||0),n,tag+' '+summary);
