@@ -1,5 +1,5 @@
-지움: plugins\SeasonRecapKR
-지움: plugins\SeasonRecapAI
+지움: plugins\YagobiRecap
+지움: plugins\YagobiRecapAI
 지움: 모드 설정 (기록 파일은 남김)
 남김: BepInEx (다른 모드가 써요: OtherMod)
 지움: 야고비 프로그램 · 바로가기 · 시작 메뉴 · 앱 목록
