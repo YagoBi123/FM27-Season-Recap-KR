@@ -3,13 +3,13 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <DefineConstants>$(DefineConstants);INFM_SCORER2</DefineConstants>
-    <!-- hot-v1: the 야고비 core. The loader (../YagobiLoader, installed as SeasonRecapKR.dll) reads it from
-         plugins/SeasonRecapKR/core/<Version>/YagobiCore.bin, so it can be replaced while FM27 runs. -->
+    <!-- hot-v1: the 야고비 core. The loader (../YagobiLoader, installed as YagobiRecap.dll) reads it from
+         plugins/YagobiRecap/core/<Version>/YagobiCore.bin, so it can be replaced while FM27 runs. -->
     <AssemblyName>YagobiCore</AssemblyName>
-    <Product>SeasonRecapKR</Product>
-    <Company>SeasonRecapKR</Company>
+    <Product>YagobiRecap</Product>
+    <Company>YagobiRecap</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>7.11.3</Version>
+    <Version>7.11.4</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -92,13 +92,13 @@
     </ItemGroup>
   </Target>
 
-  <!-- Installs the core as BepInEx/plugins/SeasonRecapKR/core/<Version>/YagobiCore.bin (+ live/, lang/, version.txt).
+  <!-- Installs the core as BepInEx/plugins/YagobiRecap/core/<Version>/YagobiCore.bin (+ live/, lang/, version.txt).
        Not a .dll on purpose: BepInEx loads every .dll under plugins/. install.ps1 then points core/current.txt (FM27
        off) or core/next.txt (CoreStage, FM27 running) at it. Without CoreStage the screens and the libraries
        beside the loader are written too (the game is off, nothing holds them). -->
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <PropertyGroup>
-      <PluginDir>$(BepInExDir)/plugins/SeasonRecapKR</PluginDir>
+      <PluginDir>$(BepInExDir)/plugins/YagobiRecap</PluginDir>
       <CoreDir>$(PluginDir)/core/$(Version)</CoreDir>
     </PropertyGroup>
     <ItemGroup>

@@ -33,8 +33,8 @@ namespace YagobiManager.Core
         }
         /// <summary>The payload zip / package folder: the recap edition installs from the basic zip.</summary>
         public static string Package(Edition e) { return e == Edition.Ai ? "ai" : "basic"; }
-        public static string PluginFolder(Edition e) { return e == Edition.Ai ? "SeasonRecapAI" : "SeasonRecapKR"; }
-        public static string Config(Edition e) { return e == Edition.Ai ? "fm27.seasonrecap.ko.ai.cfg" : "fm27.seasonrecap.ko.cfg"; }
+        public static string PluginFolder(Edition e) { return e == Edition.Ai ? "YagobiRecapAI" : "YagobiRecap"; }
+        public static string Config(Edition e) { return e == Edition.Ai ? "yagobi.recap.ai.cfg" : "yagobi.recap.cfg"; }
     }
 
     /// <summary>What is on this PC: the game folder, its mod loader, our mod and other mods. Never throws.</summary>
@@ -65,13 +65,59 @@ namespace YagobiManager.Core
         public const string SteamAppId = "4530370";
         public const int MinLoaderBuild = 785;
         public const int ShippedLoaderBuild = 793;
-        public static readonly string[] OurPluginFolders = { "SeasonRecapKR", "SeasonRecapAI" };
+        /// <summary>name-v1: the last two are the names from before. A mod of its own, "MOTTA Season Recap KR", uses plugins\SeasonRecapKR,
+        /// SeasonRecapKR.dll and fm27.seasonrecap.ko.cfg as well: whatever is that mod's is never counted as ours (IsOtherMod).</summary>
+        public static readonly string[] OurPluginFolders = { "YagobiRecap", "YagobiRecapAI", "SeasonRecapKR", "SeasonRecapAI" };
 
-        /// <summary>SeasonRecapKR.dll / SeasonRecapAI.dll and their .off / .bak / .old copies; nothing else.</summary>
+        /// <summary>The other mod's DLL (or its .off copy): it names itself "MOTTA Season Recap …", UTF-8 in its attribute, UTF-16 in its code.</summary>
+        public static bool IsOtherMod(string file)
+        {
+            try
+            {
+                if (Path.GetFileName(file).StartsWith("YagobiRecap", StringComparison.OrdinalIgnoreCase)) return false;
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length > 64 * 1024 * 1024) return false;
+                string text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file));
+                const string name = "MOTTA Season Recap";
+                return text.IndexOf(name, StringComparison.Ordinal) >= 0 || text.IndexOf(string.Join("\0", name.ToCharArray()), StringComparison.Ordinal) >= 0;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>plugins\SeasonRecapKR holds the other mod's DLL, or its updater (which puts it there at FM27's next start) is installed.</summary>
+        public static bool HasOtherMod(string gameDir)
+        {
+            string dll = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapKR", "SeasonRecapKR.dll");
+            return IsOtherMod(dll) || IsOtherMod(dll + ".off") || File.Exists(Path.Combine(gameDir, "BepInEx", "config", "fm27.seasonrecap.updater.cfg"));
+        }
+
+        /// <summary>Our DLL (or a copy of it), by name and by what is in it.</summary>
+        public static bool IsOurModPath(string file) { return IsOurModFile(Path.GetFileName(file)) && !IsOtherMod(file); }
+
+        /// <summary>The mod's settings and record books in BepInEx\config, under both names. With the other mod here, the earlier basic
+        /// names are left alone: by now they may be that mod's.</summary>
+        public static List<string> OurConfigFiles(string gameDir)
+        {
+            var list = new List<string>();
+            try
+            {
+                string dir = Path.Combine(gameDir, "BepInEx", "config");
+                if (!Directory.Exists(dir)) return list;
+                list.AddRange(Directory.GetFiles(dir, "yagobi.recap*"));
+                list.AddRange(Directory.GetFiles(dir, HasOtherMod(gameDir) ? "fm27.seasonrecap.ko.ai*" : "fm27.seasonrecap.ko*"));
+            }
+            catch (Exception) { }
+            return list;
+        }
+
+        /// <summary>문서 folders with the saved season reports; SeasonReviews-KO is shared with the other mod when that is here.</summary>
+        public static string[] ReportFolders(bool other) { return other ? new[] { "YagobiRecap", "YagobiRecap.tmp" } : new[] { "YagobiRecap", "YagobiRecap.tmp", "SeasonReviews-KO" }; }
+
+        /// <summary>YagobiRecap.dll / YagobiRecapAI.dll, the two earlier names, and their .off / .bak / .old copies; nothing else.</summary>
         public static bool IsOurModFile(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
-            foreach (var stem in new[] { "SeasonRecapKR.dll", "SeasonRecapAI.dll" })
+            foreach (var stem in new[] { "YagobiRecap.dll", "YagobiRecapAI.dll", "SeasonRecapKR.dll", "SeasonRecapAI.dll" })
                 if (name.Equals(stem, StringComparison.OrdinalIgnoreCase) || name.StartsWith(stem + ".", StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }
@@ -292,18 +338,31 @@ namespace YagobiManager.Core
             version = null;
             try
             {
-                string ai = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI", "SeasonRecapAI.dll");
-                string basic = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapKR", "SeasonRecapKR.dll");
-                string dll = File.Exists(ai) ? ai : File.Exists(basic) ? basic : null;
+                // name-v1: the new names first, then the ones from before (an install that has not been updated yet)
+                string plugins = Path.Combine(gameDir, "BepInEx", "plugins"), dll = null;
+                foreach (var name in new[] { "YagobiRecapAI", "YagobiRecap", "SeasonRecapAI", "SeasonRecapKR" })
+                {
+                    string f = Path.Combine(plugins, name, name + ".dll");
+                    if (dll == null && File.Exists(f)) dll = f;
+                }
                 if (dll == null) return Edition.None;
+                bool isAi = Path.GetFileName(Path.GetDirectoryName(dll)).EndsWith("AI", StringComparison.OrdinalIgnoreCase);
+                string plugin = Path.GetDirectoryName(dll), kind = Path.Combine(plugin, Editions.OverlayMarker);
+                // issues 366, 370, 380, 396: the other mod's updater has put its DLL over the basic edition. 야고비 counts as installed (with no
+                // readable version, so an update goes in) when something else of it is still here; otherwise that mod is simply somebody else's.
+                if (IsOtherMod(dll))
+                {
+                    if (!Directory.Exists(Path.Combine(plugin, "core")) && !File.Exists(Path.Combine(plugin, Editions.RecapMarker))
+                        && !File.Exists(Path.Combine(LocalAppData, "Programs", "Yagobi", "Yagobi.exe"))) return Edition.None;
+                }
+                else
                 try
                 {
                     string hot = HotCoreVersion(Path.GetDirectoryName(dll));   // hot-v1: the loader's own number is not 야고비's
                     version = Releases.ParseVersion(hot ?? FileVersionInfo.GetVersionInfo(dll).FileVersion);
                 }
                 catch (Exception) { }
-                if (dll == ai) return Edition.Ai;
-                string plugin = Path.GetDirectoryName(basic), kind = Path.Combine(plugin, Editions.OverlayMarker);
+                if (isAi) return Edition.Ai;
                 if (!File.Exists(Path.Combine(plugin, Editions.RecapMarker))) return Edition.Basic;
                 if (!File.Exists(kind)) return Edition.Recap;
                 return File.ReadAllText(kind).Trim().Equals("only", StringComparison.OrdinalIgnoreCase) ? Edition.Overlay : Edition.RecapOverlay;
@@ -324,7 +383,7 @@ namespace YagobiManager.Core
         {
             try
             {
-                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // SeasonRecapAI or SeasonRecapKR
+                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // YagobiRecapAI, YagobiRecap …
                 return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == name;
             }
             catch (Exception) { return false; }
@@ -365,6 +424,7 @@ namespace YagobiManager.Core
                 foreach (var dir in Directory.GetDirectories(plugins))
                 {
                     string name = Path.GetFileName(dir);
+                    if (IsOtherMod(Path.Combine(dir, "SeasonRecapKR.dll"))) { list.Add("MOTTA Season Recap KR"); continue; }
                     if (OurPluginFolders.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
                     if (!Directory.EnumerateFiles(dir, "*.dll", SearchOption.AllDirectories).Any()) continue;
                     if (name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase)) continue;
@@ -530,7 +590,7 @@ namespace YagobiManager.Core
         /// <summary>The live dashboard port the mod uses (BepInEx\config\*.cfg [Live] Port), 27027 by default.</summary>
         public static int LivePort(string gameDir)
         {
-            foreach (var name in new[] { "fm27.seasonrecap.ko.cfg", "fm27.seasonrecap.ko.ai.cfg" })
+            foreach (var name in new[] { "yagobi.recap.cfg", "yagobi.recap.ai.cfg", "fm27.seasonrecap.ko.cfg", "fm27.seasonrecap.ko.ai.cfg" })
             {
                 try
                 {

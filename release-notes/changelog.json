@@ -3,6 +3,21 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "7.11.4",
+   "date": "2027-01-02",
+   "kind": "patch",
+   "title": "MOTTA 시즌 결산과 겹치지 않게 이름을 바꿨어요",
+   "items": [
+    {
+     "type": "better",
+     "icon": "🏷️",
+     "title": "MOTTA 시즌 결산 모드와 같이 쓸 수 있어요",
+     "text": "야고비가 쓰는 폴더와 설정 이름을 Yagobi Recap으로 바꿔 서로 덮어쓰지 않아요. 예전 기록과 설정은 그대로 옮겨지고, 이번 한 번만 FM27을 껐다 켜면 돼요."
+    }
+   ],
+   "intro": "야고비가 쓰는 폴더와 설정 이름을 Yagobi Recap으로 바꿔서 MOTTA 시즌 결산 모드와 서로 덮어쓰지 않아요. 기록과 설정은 그대로 옮겨지고, 이번 한 번만 FM27을 껐다 켜면 돼요."
+  },
+  {
    "v": "7.11.3",
    "date": "2027-01-02",
    "kind": "patch",

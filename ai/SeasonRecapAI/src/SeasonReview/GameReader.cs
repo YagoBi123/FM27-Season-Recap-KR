@@ -19,7 +19,7 @@ namespace SeasonReview
     /// </summary>
     internal sealed class GameReader
     {
-        private const string MainRoot = "Fm27SeasonRecapKRBindings";
+        private const string MainRoot = "YagobiRecapBindings";
         // flags-side-v1: each reader keeps its private nodes under its own root, so a second small reader (the match flags during
         // the full match read) never removes the first one's nodes at its cleanup
         private readonly string PrivateRoot;

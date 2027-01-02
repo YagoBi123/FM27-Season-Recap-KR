@@ -15,8 +15,8 @@ $installBasicNow = [bool] $InstallBasic
 . (Join-Path $basicRoot 'SeasonRecap/install.ps1')
 
 $editions = @(
-    [pscustomobject]@{ Root = $basicRoot; Mod = 'SeasonRecap'; Dll = 'SeasonRecapKR'; Zip = 'FM27_시즌결산_기본판(AI없음)_v{0}.zip' },
-    [pscustomobject]@{ Root = $aiRoot; Mod = 'SeasonRecapAI'; Dll = 'SeasonRecapAI'; Zip = 'FM27_시즌결산_AI판_v{0}.zip' }
+    [pscustomobject]@{ Root = $basicRoot; Mod = 'SeasonRecap'; Dll = 'YagobiRecap'; Zip = 'FM27_시즌결산_기본판(AI없음)_v{0}.zip' },
+    [pscustomobject]@{ Root = $aiRoot; Mod = 'SeasonRecapAI'; Dll = 'YagobiRecapAI'; Zip = 'FM27_시즌결산_AI판_v{0}.zip' }
 )
 
 function Get-Version([string] $Project) {
@@ -119,7 +119,7 @@ try {
         $made += $zip
 
         # Optionally install the fresh build into this PC's game as well.
-        $install = ($edition.Dll -eq 'SeasonRecapAI' -and $installAiNow) -or ($edition.Dll -eq 'SeasonRecapKR' -and $installBasicNow)
+        $install = ($edition.Dll -eq 'YagobiRecapAI' -and $installAiNow) -or ($edition.Dll -eq 'YagobiRecap' -and $installBasicNow)
         if ($install) {
             $target = Join-Path $folder "BepInEx/plugins/$($edition.Dll)"
             [void] [IO.Directory]::CreateDirectory($target)

@@ -42,7 +42,7 @@ function Game-With([string] $name, $winhttp, $version, [string] $core) {
     return $g
 }
 
-foreach ($ed in @(@('ai', 'SeasonRecapAI', 'SeasonRecapAI'), @('basic', 'SeasonRecap', 'SeasonRecapKR'))) {
+foreach ($ed in @(@('ai', 'SeasonRecapAI', 'YagobiRecapAI'), @('basic', 'SeasonRecap', 'YagobiRecap'))) {
     $e = $ed[0]
     . (Join-Path $repo "$e/$($ed[1])/install.ps1")
     $Quiet = $true; $ReplaceLoader = 'yes'      # as the setup program runs it: nothing is asked

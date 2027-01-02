@@ -54,7 +54,7 @@ namespace Yagobi
             try
             {
                 if (info?.GameDir == null || info.Edition == null) return false;
-                string plugin = Path.Combine(info.GameDir, "BepInEx", "plugins", info.Edition == "AI" ? "SeasonRecapAI" : "SeasonRecapKR");
+                string plugin = Path.Combine(info.GameDir, "BepInEx", "plugins", info.Edition == "AI" ? "YagobiRecapAI" : "YagobiRecap");
                 return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !Updater.OnePiece(plugin);
             }
             catch (Exception) { return false; }

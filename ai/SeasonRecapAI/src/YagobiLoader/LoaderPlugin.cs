@@ -7,12 +7,12 @@ using UnityEngine;
 namespace YagobiLoader
 {
     /// <summary>
-    /// hot-v1: the only 야고비 BepInEx plugin (installed as SeasonRecapAI.dll, same id as before so the config file
-    /// and the other plugins' view stay the same). It stays the same for a long time; the 야고비 itself (the core) is
+    /// hot-v1: the only 야고비 BepInEx plugin (installed as YagobiRecapAI.dll; its own id since name-v1, because another
+    /// mod uses the earlier one: install.ps1 Copy-OldRecords). It stays the same for a long time; the 야고비 itself (the core) is
     /// read from core/&lt;version&gt;/YagobiCore.bin and can be replaced while FM27 runs. Installing or changing this
     /// loader is the one time FM27 needs a restart.
     /// </summary>
-    [BepInPlugin("fm27.seasonrecap.ko.ai", "Season Recap KR AI", LoaderVersion)]
+    [BepInPlugin("yagobi.recap.ai", "Yagobi Recap AI", LoaderVersion)]
     public sealed class LoaderPlugin : BasePlugin
     {
         public const string LoaderVersion = "1.0.0";

@@ -199,7 +199,7 @@ AI판은 **기본판 기능 전부**에 더해, 내가 평소 쓰는 AI가 우�
 
 ## 6. 설정 바꾸기
 
-설정 파일: 게임 폴더의 `BepInEx\config\fm27.seasonrecap.ko.ai.cfg` → `[AI]` 부분
+설정 파일: 게임 폴더의 `BepInEx\config\yagobi.recap.ai.cfg` → `[AI]` 부분
 (게임을 한 번 실행해야 파일이 생겨요. 메모장으로 열어서 고치고 저장한 뒤 게임을 다시 켜세요.)
 
 | 항목 | 값 | 설명 |
@@ -226,7 +226,7 @@ AI판은 **기본판 기능 전부**에 더해, 내가 평소 쓰는 AI가 우�
 AI 글은 재미용 **가상의 글**이라 가끔 틀릴 수 있어요. 정확한 기록은 기록 탭을 보세요.
 
 **Q. AI 글을 지우고 기본 글로 돌아가고 싶어요.**
-`문서\Sports Interactive\Football Manager 27\SeasonReviews-KO\careers\(세이브 이름)\ai` 폴더를 지우면 기본 글로 돌아가요.
+`문서\Sports Interactive\Football Manager 27\YagobiRecap\careers\(세이브 이름)\ai` 폴더를 지우면 기본 글로 돌아가요.
 
 **Q. 업데이트하면 AI를 다시 연결해야 하나요?**
 아니요. 새 버전을 설치해도 AI 연결과 설정은 그대로예요.

@@ -13,13 +13,13 @@ namespace SeasonReview
 {
     /// <summary>
     /// hot-v1: the mod's body ("core"). Since 6.0.x it is not a BepInEx plugin of its own: the small loader plugin
-    /// (YagobiLoader, installed as SeasonRecapAI.dll) loads it from bytes and can swap it for a newer one while FM27
+    /// (YagobiLoader, installed as YagobiRecapAI.dll) loads it from bytes and can swap it for a newer one while FM27
     /// runs (see <see cref="YagobiCore"/>). Everything that used BasePlugin's Log / Config gets them from the loader.
     /// </summary>
     public class Plugin
     {
-        public const string Guid = "fm27.seasonrecap.ko.ai";
-        public const string Name = "Season Recap KR AI";
+        public const string Guid = "yagobi.recap.ai";
+        public const string Name = "Yagobi Recap AI";
         /// <summary>From the project's &lt;Version&gt; (generated at build time; never edit by hand).</summary>
         public const string Version = BuildInfo.Version;
 
@@ -91,7 +91,7 @@ namespace SeasonReview
         /// <summary>From the loader: its BepInEx log and config (the same .cfg file as before) and the plugin folder.</summary>
         internal static ManualLogSource Log;
         internal static ConfigFile Config;
-        /// <summary>BepInEx/plugins/SeasonRecapAI: live/, lang/ and StbImageSharp.dll (the core itself is loaded from bytes and has no Location).</summary>
+        /// <summary>BepInEx/plugins/YagobiRecapAI: live/, lang/ and StbImageSharp.dll (the core itself is loaded from bytes and has no Location).</summary>
         internal static string Folder;
         private static EventHandler _themeChanged;
 
@@ -108,7 +108,7 @@ namespace SeasonReview
             Language = Config.Bind("General", "Language", "ko",
                 "Report language: ko (한국어), en (English), or tr (Türkçe).");
             OutputFolder = Config.Bind("General", "OutputFolder", "",
-                "Where reports are saved. Empty = Documents/Sports Interactive/Football Manager 27/SeasonReviews-KO.");
+                "Where reports are saved. Empty = Documents/Sports Interactive/Football Manager 27/YagobiRecap.");
             HotkeyText = Config.Bind("General", "Hotkey", "Ctrl+F11",
                 "Writes a report for the season so far. Use Off to disable the key. Format: [Ctrl+][Shift+][Alt+]<F1-F24, A-Z or 0-9>.");
             ProbeHotkey = Config.Bind("Developer", "ProbeHotkey", false,
@@ -324,12 +324,47 @@ namespace SeasonReview
             _themeChanged = null;
         }
 
+        /// <summary>name-v1: "MOTTA Season Recap KR" is a mod of its own. Since 야고비 has its own folder, id and settings file the two can
+        /// both be on, so its DLL is never named as an old copy of ours.</summary>
+        internal static bool OtherMod(string file)
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if (info.Length > 64 * 1024 * 1024 || Path.GetFileName(file).StartsWith("YagobiRecap", StringComparison.OrdinalIgnoreCase)) return false;
+                string text = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(file));
+                const string name = "MOTTA Season Recap";
+                return text.Contains(name, StringComparison.Ordinal) || text.Contains(string.Join("\0", name.ToCharArray()), StringComparison.Ordinal);
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>name-v1: both mods answer Ctrl+F6 and Ctrl+F11 unless told otherwise. When the other one is on, ours moves once to
+        /// Ctrl+Shift+F6 / Ctrl+Shift+F11; a key the player sets afterwards is kept. Called once, when every plugin has loaded.</summary>
+        internal static void StepAside()
+        {
+            try
+            {
+                if (!BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey("fm27.seasonrecap.ko")) return;
+                string done = Path.Combine(Paths.ConfigPath, Guid + ".keys-moved.txt");
+                if (File.Exists(done)) return;
+                File.WriteAllText(done, "1");
+                foreach (var (key, was, now) in new[] { (PanelHotkeyText, DefaultPanelHotkey, "Ctrl+Shift+F6"), (HotkeyText, "Ctrl+F11", "Ctrl+Shift+F11") })
+                    if (Hotkey.TryParse(key.Value, out var h) && h.ToString() == was)
+                    {
+                        key.Value = now;
+                        L.LogInfo("Another season recap mod is on and uses " + was + " too: ours is " + now + " now.");
+                    }
+            }
+            catch (Exception e) { L.LogWarning("Key check skipped: " + e.Message); }
+        }
+
         /// <summary>Other Season Recap DLLs in the plugins folder (paths relative to it), "" when none.</summary>
         private static string OtherCopies()
         {
             try
             {
-                string own = Path.Combine(Folder ?? "", "SeasonRecapAI.dll");   // hot-v1: the loader
+                string own = Path.Combine(Folder ?? "", "YagobiRecapAI.dll");   // hot-v1: the loader
                 string root = Paths.PluginPath;
                 var found = new List<string>();
                 foreach (string f in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
@@ -338,7 +373,8 @@ namespace SeasonReview
                     string name = Path.GetFileNameWithoutExtension(f);
                     string product = "";
                     try { var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(f); product = (vi.ProductName ?? "") + " " + (vi.FileDescription ?? ""); } catch (Exception) { }
-                    bool ours = name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)
+                    if (OtherMod(f)) continue;   // name-v1
+                    bool ours = name.StartsWith("YagobiRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)
                         || product.IndexOf("Season Recap", StringComparison.OrdinalIgnoreCase) >= 0 || product.IndexOf("SeasonReview", StringComparison.OrdinalIgnoreCase) >= 0;
                     if (ours) found.Add(f.Substring(root.Length).TrimStart('\\', '/'));
                 }
@@ -362,11 +398,15 @@ namespace SeasonReview
             catch (Exception) { return ""; }
         }
 
+        private static string _reports;
         internal static string ReportFolder()
         {
             if (!string.IsNullOrWhiteSpace(OutputFolder.Value)) return OutputFolder.Value.Trim();
             // Under Proton this resolves to C:\users\steamuser\Documents inside the game's prefix.
-            return Path.Combine(DefaultUserDataFolder(), "SeasonReviews-KO");
+            // name-v1: the other mod writes files with the same names into SeasonReviews-KO. install.ps1 copies that folder to YagobiRecap;
+            // while there is no copy (it failed, or the folder came back from a backup) the past reviews are read and written where they are.
+            string own = Path.Combine(DefaultUserDataFolder(), "YagobiRecap"), old = Path.Combine(DefaultUserDataFolder(), "SeasonReviews-KO");
+            return _reports ??= Directory.Exists(own) || !Directory.Exists(old) ? own : old;
         }
 
         internal static ArtworkFolders ArtworkLocations()

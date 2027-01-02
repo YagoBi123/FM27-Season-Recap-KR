@@ -4,7 +4,7 @@
 #   ai.zip     the AI edition folder (ai\), minus the files basic.zip has byte-for-byte (listed in _from-basic.txt)
 #   manifest.txt  version=<AI edition version> basic=<basic edition version>
 #   notes.md   release-notes\v<version>.md when there is one
-# -TestPlugin adds a stand-in plugin (bin\SeasonRecapKR.dll) to the basic edition so a test install needs no game.
+# -TestPlugin adds a stand-in plugin (bin\YagobiRecap.dll) to the basic edition so a test install needs no game.
 param([Parameter(Mandatory)] [string] $AppDir, [switch] $TestPlugin)
 
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ function Pack([string] $Folder, [string] $Zip, [string] $SharedWith = '') {
         $ai = (Split-Path -Leaf $Folder) -eq 'ai'
         $bin = Join-Path $stage ($(if ($ai) { 'SeasonRecapAI/bin' } else { 'SeasonRecap/bin' }))
         [void] [IO.Directory]::CreateDirectory($bin)
-        Set-Content -LiteralPath (Join-Path $bin ($(if ($ai) { 'SeasonRecapAI.dll' } else { 'SeasonRecapKR.dll' }))) -Value 'test stand-in' -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $bin ($(if ($ai) { 'YagobiRecapAI.dll' } else { 'YagobiRecap.dll' }))) -Value 'test stand-in' -Encoding ASCII
         Set-Content -LiteralPath (Join-Path $bin 'StbImageSharp.dll') -Value 'test stand-in' -Encoding ASCII
         if (-not $ai) { foreach ($dll in 'Jint.dll', 'Acornima.dll') { Set-Content -LiteralPath (Join-Path $bin $dll) -Value 'test stand-in' -Encoding ASCII } }
     }

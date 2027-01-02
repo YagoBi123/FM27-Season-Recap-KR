@@ -7,7 +7,7 @@ namespace SeasonReview
 {
     /// <summary>
     /// hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게"): the door the loader uses. The loader (YagobiLoader, installed as
-    /// SeasonRecapAI.dll) is the only BepInEx plugin; it reads this core from bytes into a load context of its own and
+    /// YagobiRecapAI.dll) is the only BepInEx plugin; it reads this core from bytes into a load context of its own and
     /// calls these methods by name (no shared types, so any loader can host any core with the same <see cref="Api"/>).
     /// Swapping a core while FM27 runs = <see cref="SwapBlocker"/> is null → <see cref="Stop"/> on the old one →
     /// <see cref="Start"/> on the new one, all on the game's main thread, never in a match.
