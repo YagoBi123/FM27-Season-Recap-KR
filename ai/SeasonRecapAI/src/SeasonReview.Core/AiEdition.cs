@@ -702,6 +702,17 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
         internal static string Mime(byte[] b) =>
             b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF ? "image/jpeg" : b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G' ? "image/png" : null;
 
+        /// <summary>
+        /// codex-quiet-v1 (seen on the PC 01-02): asked only for an answer, the tool tried to work the Windows desktop by itself. Yagobi wants an answer and
+        /// nothing else, so the parts that act on the PC or on other accounts stay off for our runs. A version that does not know a name passes over it.
+        /// </summary>
+        internal static readonly string Quiet = string.Concat(new[] { "computer_use", "browser_use", "browser_use_external", "browser_use_full_cdp_access", "in_app_browser", "apps", "plugins", "hooks", "multi_agent", "shell_tool" }.Select(f => " -c features." + f + "=false")) + " -c notify=[]";
+
+        private static string CodexHome => Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } h ? h : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+
+        /// <summary>The servers a person added to their own Codex: each is switched off by name for our run alone (their file is only read).</summary>
+        internal static string Servers(string config) => config == null ? "" : string.Concat(System.Text.RegularExpressions.Regex.Matches(config, @"^\s*\[\s*mcp_servers\.([A-Za-z0-9_-]+)\s*\]", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).Distinct().Take(40).Select(n => " -c mcp_servers." + n + ".enabled=false"));
+
         /// <summary>The tool's arguments. A picture lies in the working folder under a name we made, never one from the page.</summary>
         internal static string ToolArgs(string engine, string outFile, string picture) => engine switch
         {
@@ -712,7 +723,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             // wants text back, so every run is read-only and never asks. FM코리아 12-06: a user config with
             // model_reasoning_effort="xhigh" made short pieces time out, so effort is pinned to medium.
             // --image takes a list, so it stands before the other options, never next to the final "-".
-            "codex" => "exec " + (picture != null ? "--image \"" + picture + "\" " : "") + "--skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -c model_reasoning_effort=medium -o \"" + outFile + "\" -",
+            "codex" => "exec " + (picture != null ? "--image \"" + picture + "\" " : "") + "--skip-git-repo-check --ephemeral -c approval_policy=never -c sandbox_mode=read-only -c model_reasoning_effort=medium" + Quiet + " -o \"" + outFile + "\" -",
             "gemini" => "-p \"" + (picture != null ? "Look at the picture @" + picture + " first. " : "") + "Follow the instructions given on standard input and output only the JSON.\"",
             _ => throw new InvalidOperationException("unknown AI tool " + engine),
         };
@@ -728,6 +739,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             {
                 picture = "shot_" + Guid.NewGuid().ToString("N") + (Mime(image) == "image/png" ? ".png" : ".jpg");
                 File.WriteAllBytes(Path.Combine(work, picture), image);
+                if (engine == "codex") prompt += "\n\nAttached pictures, already on this PC: " + string.Join(", ", picture.Split('|').Select(p => Path.Combine(work, p)));   // its image tool wants the whole path, and it has no shell to ask for it
                 if (engine == "claude") prompt = "먼저 Read 도구로 이 폴더의 그림 파일 " + picture + " 을 열어서 봐. 그다음 아래 지시를 따라.\n\n" + prompt;
             }
             try { return RunTool(engine, exe, work, outFile, ToolArgs(engine, outFile, picture), prompt, timeoutSeconds, cancel); }
@@ -751,6 +763,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8,
             };
+            if (engine == "codex") try { string cf = Path.Combine(CodexHome, "config.toml"), off = File.Exists(cf) ? Servers(File.ReadAllText(cf)) : ""; if (off.Length > 0) start.Arguments = args = args.Substring(0, args.LastIndexOf(" -o ", StringComparison.Ordinal)) + off + args.Substring(args.LastIndexOf(" -o ", StringComparison.Ordinal)); } catch (Exception) { }
             string ext = Path.GetExtension(exe).ToLowerInvariant();
             if (ext is ".cmd" or ".bat")
             {

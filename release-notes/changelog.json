@@ -3,6 +3,22 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "7.11.2",
+   "date": "2027-01-02",
+   "kind": "patch",
+   "title": "Codex가 내 PC에서 명령을 실행하지 않게 막았어요",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🔒",
+     "title": "Codex가 내 PC에서 명령을 실행하지 않게 막았어요",
+     "text": "Codex로 글이나 그림을 만들 때 명령 창, 컴퓨터 쓰기, 브라우저, 플러그인을 모두 꺼요. 이제 Codex는 글과 그림만 만들어요.",
+     "only": "ai"
+    }
+   ],
+   "intro": "AI판에서 Codex를 쓸 때 사용자 PC에서 명령을 실행하지 못하게 막은 작은 업데이트예요. 새 기능은 없어요."
+  },
+  {
    "v": "7.11.1",
    "date": "2026-12-31",
    "kind": "patch",
