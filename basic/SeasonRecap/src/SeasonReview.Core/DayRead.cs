@@ -49,6 +49,7 @@ namespace SeasonReview
         {
             internal string FileName { get; init; }
             internal bool Switched { get; init; }
+            internal string Season { get; init; }   // season-turn-v1: the season these totals belong to
         }
 
         private static string _dayFile;
@@ -105,6 +106,7 @@ namespace SeasonReview
                 _published = DateTime.UtcNow;
                 _lastPlayed = p.Played;
                 _seasonByName = p.Totals;
+                _totalsSeason = p.Season ?? _totalsSeason;   // season-turn-v1
                 _version++;
                 _fullVersion++;
                 SetNextMatchDay(p.Next);
@@ -315,7 +317,7 @@ namespace SeasonReview
             DateTime next = d.Upcoming.Select(m => m.Date).Append(d.NextFriendly?.Date)
                 .Where(x => x.HasValue).Select(x => x.Value.Date).DefaultIfEmpty(DateTime.MinValue).Min();
             return new LiveHub.DayPacket(before, root.ToJsonString(Options), date.Date, next, d.Matches.Count, totals,
-                !tableReady || before == null || switched) { FileName = d.Career, Switched = switched };
+                !tableReady || before == null || switched) { FileName = d.Career, Switched = switched, Season = d.Season };
         }
     }
 }

@@ -9,7 +9,7 @@
     <Product>YagobiRecapAI</Product>
     <Company>YagobiRecapAI</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>7.11.4</Version>
+    <Version>7.11.5</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

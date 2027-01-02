@@ -317,6 +317,11 @@
     return cn(s).length<=4 ? cn(s) : '';
   }
   // bar-label-v1 (PC c26: 3rd bar had no name): 왓퍼드 → 왓퍼, Watford → WAT
+  // The season the dashboard data was read in ("2026/27" from 1 July, "2026" from 1 January) against the match day: true when the match is in a later season.
+  function fjOldSeason(season,day) {
+    const y=typeof season==='string' && /^\d{4}/.test(season)?+season.slice(0,4):0;
+    return !!y && !!day && day>=(y+1)+(season.length>4?'-07-01':'-01-01');
+  }
   function fjMatch(d,sh) {
     const raw=d.liveMatch && d.liveMatch.match;
     return raw && cn(raw.home)===cn(sh.home) && cn(raw.away)===cn(sh.away) &&
@@ -1201,6 +1206,8 @@
     const total=was+today, apps=r7Count(p.apps);
     if (!fjCount(total)) return null;
     const m=fjMatch(d,sh);
+    // season-turn-v1: squad totals read in last season must not count on into this one
+    if (fjOldSeason(d.season,fjDay(m.date)||fjDay(String(sh.mid||'').split('|')[0]))) return null;
     if ((typeof m.mineHome==='boolean' && m.mineHome!==(sh.side==='h')) ||
         (cn(d.club) && cn(sh.side==='a'?sh.home:sh.away)===cn(d.club))) return null;
     // Only supplement the frozen envelope from the same released score, team and scorer.
