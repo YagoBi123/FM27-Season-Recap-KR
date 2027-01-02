@@ -547,6 +547,7 @@ namespace SeasonReview
                         if (kept > 0 && _faceKeepLogs < 8) { _faceKeepLogs++; Trace?.Invoke($"[face-keep] read had {faces.Count - kept} faces, kept {kept} from the last read"); }
                         _facesByName = faces;
                         _seasonByName = season;
+                        _totalsSeason = data.Season;
                         _posByName = posMap;
                         NoteNames(posMap.Keys);   // name-full-v2
                     }
@@ -598,12 +599,29 @@ namespace SeasonReview
             return map != null && map.TryGetValue(name.Trim(), out var img) ? img : null;
         }
 
+        /// <summary>season-turn-v1 (FM코리아 01-03: in a new season the goal scene went on counting from last season's total until FM was
+        /// started again): the squad's totals stay from the last read, and when no full read came after the season turned they are last
+        /// season's. The season of that read (its name, "2026/27" or "2026") against the day of the match on now: a match on or after the
+        /// first day of the next season must not take them. Unknown on either side = as before.</summary>
+        internal static bool TotalsFromLastSeason(string season, string matchDay)
+        {
+            return SeasonDataBuilder.SeasonStart(season) is DateTime start &&
+                DateTime.TryParseExact(matchDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && day.Date >= start.AddYears(1);
+        }
+        private static string _totalsSeason;
+        private static int _seasonTurnLogs;
+
         /// <summary>Fable FIX-2: a squad player's season goals / assists as the last full report read them (before this match); null when unknown.</summary>
         public static (int Goals, int Assists)? SeasonByName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;
-            Dictionary<string, (int Goals, int Assists)> map;
-            lock (Gate) map = _seasonByName;
+            Dictionary<string, (int Goals, int Assists)> map; string read;
+            lock (Gate) { map = _seasonByName; read = _totalsSeason; }
+            if (TotalsFromLastSeason(read, LiveMatch.DayNow))
+            {
+                if (_seasonTurnLogs < 3) { _seasonTurnLogs++; try { Trace?.Invoke($"[season-turn] squad totals were read in {read}, the match is on {LiveMatch.DayNow}: no season count"); } catch (Exception) { } }
+                return null;
+            }
             return map != null && map.TryGetValue(name.Trim(), out var v) ? v : null;
         }
 

@@ -367,6 +367,13 @@ assert.match(bare,/class="fje-ring/);
 assert.match(bare,/class="fje-how"[^>]*><span>72′<\/span><small>선제골<\/small>/);
 assert.doesNotMatch(bare,/--pct:|fje-cap|initials|>MB</);
 
+// season-turn-v1: squad totals read in last season never count on into a match of the next one
+{ const turn=fixture([7]); turn.d.season='2026/27'; turn.d.squad[0].goals=23;
+  assert.equal(fj.goalModel(turn.d,turn.sh),null,'2026/27 totals in a match of 2027-09');
+  turn.d.season='2027/28'; assert.equal(fj.goalModel(turn.d,turn.sh).wm,24,'same season counts as before');
+  turn.d.season='2027'; assert.equal(fj.goalModel(turn.d,turn.sh).wm,24,'a calendar-year season holds until 1 January');
+  turn.d.season='2026'; assert.equal(fj.goalModel(turn.d,turn.sh),null,'calendar-year season of the year before');
+  delete turn.d.season; assert.equal(fj.goalModel(turn.d,turn.sh).wm,24,'no season name: as before'); }
 const opponent=fixture([7]);
 opponent.d.liveMatch.match.mineHome=true;
 assert.equal(fj.goalModel(opponent.d,opponent.sh),null);

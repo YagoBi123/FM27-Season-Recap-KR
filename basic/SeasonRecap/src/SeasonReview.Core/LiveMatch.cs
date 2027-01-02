@@ -1349,6 +1349,8 @@ namespace SeasonReview
 
         /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
+        /// <summary>season-turn-v1: the day of the match on now ("yyyy-MM-dd"), null outside a match.</summary>
+        internal static string DayNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.date; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
         // ft-leave-v1 (jacob 12-19 '얘들 늦게 사라짐'): FM's match-screen flags stop when FM leaves the match screen. After full time,
         // flags quiet for 4 s while the live read still runs = FM is on its inbox/news screens, so in-FM controls step aside.
