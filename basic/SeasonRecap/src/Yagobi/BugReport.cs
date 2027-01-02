@@ -211,6 +211,7 @@ namespace Yagobi
                 AddText(zip, Path.Combine(bep, "LogOutput.log"), "BepInEx/LogOutput.log", r);
                 AddText(zip, Path.Combine(bep, "ErrorLog.log"), "BepInEx/ErrorLog.log", r);
                 Newest(zip, bep, "*.trail*.log", 2, "모드기록/", r);
+                Newest(zip, Path.Combine(bep, "config"), "yagobi.recap*.cfg", 2, "설정/", r);
                 Newest(zip, Path.Combine(bep, "config"), "fm27.seasonrecap*.cfg", 2, "설정/", r);
                 try
                 {

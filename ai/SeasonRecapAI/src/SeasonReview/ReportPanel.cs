@@ -26,7 +26,7 @@ namespace SeasonReview
         private bool _closeHot, _lmbWasDown, _closeAsk;
         private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
         private bool _leftWasDown, _rightWasDown, _scrollBroken;
-        private const string OwnName = "SeasonRecapKRPanel";
+        private const string OwnName = "YagobiRecapPanel";
         private const string DefaultThemePanel = "HighlightingLayerSettings";
         private const int FallbackCharsPerLine = 120; // only for the positioned-text fallback
 

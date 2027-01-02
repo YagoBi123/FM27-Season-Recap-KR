@@ -28,7 +28,6 @@ namespace Yagobi
                 case "why:oldoff": WhyFiles("oldoff"); break;
                 case "why:oldon": WhyFiles("oldon"); break;
                 case "why:modon": WhyFiles("modon"); break;
-                case "why:updoff": WhyFiles("updoff"); break;
                 case "why:reinstall": WhyReinstall(); break;
                 case "why:show":
                     try { if (_overlay != null && !_overlay.IsDisposed && _overlay.UserHidden) _overlay.ToggleUserHidden(); } catch (Exception) { }
@@ -68,12 +67,11 @@ namespace Yagobi
         private static string WhyJson(bool hid, bool undo, bool ovr)
         {
             DateTime? start; bool fm = WhyFm(out start);
-            string game = Updater.GameDir(), mod = "nogame", log = "none", upd = ""; var old = new List<string>(); bool loader = false;
+            string game = Updater.GameDir(), mod = "nogame", log = "none"; var old = new List<string>(); bool loader = false;
             if (game != null)
             {
                 string own = WhyOwn(game, false), off = own == null ? WhyOwn(game, true) : null;
                 mod = own != null ? "ok" : off != null ? "off" : "missing";
-                upd = WhyUpd(game, own);
                 foreach (string f in WhyOld(game, own)) old.Add(f.Substring(WhyPlugins(game).Length).TrimStart('\\', '/'));
                 try { string core = Path.Combine(game, "BepInEx", "core"); loader = Directory.Exists(core) && Directory.EnumerateFiles(core, "BepInEx*.dll").Any(); } catch (Exception) { loader = true; }
                 try
@@ -85,7 +83,7 @@ namespace Yagobi
             }
             var b = new StringBuilder("{");
             b.Append("fm:").Append(fm ? "true" : "false").Append(",sec:").Append(start == null ? "-1" : ((long)Math.Max(0, (DateTime.Now - start.Value).TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture))
-             .Append(",mod:'").Append(mod).Append("',upd:'").Append(upd).Append("',loader:").Append(loader ? "true" : "false").Append(",log:'").Append(log)
+             .Append(",mod:'").Append(mod).Append("',loader:").Append(loader ? "true" : "false").Append(",log:'").Append(log)
              .Append("',old:[").Append(string.Join(",", old.Take(4).Concat(old.Count > 4 ? new[] { "외 " + (old.Count - 4) + "개" } : new string[0]).Select(x => "'" + Js(x) + "'"))).Append("],undo:").Append(undo ? "true" : "false")
              .Append(",hid:").Append(hid ? "true" : "false").Append(",ov:").Append(ovr ? "true" : "false").Append(",fs:").Append(FmFullscreenMode().ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('}');
             return b.ToString();
@@ -106,31 +104,12 @@ namespace Yagobi
         /// <summary>Our own plugin file (AI edition first, as everywhere), or its switched-off copy.</summary>
         private static string WhyOwn(string game, bool off)
         {
-            foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR" })
+            foreach (var ed in Updater.ModFolders)
             {
                 string f = Path.Combine(WhyPlugins(game), ed, ed + ".dll") + (off ? ".off" : "");
-                if (File.Exists(f)) return f;
+                if (File.Exists(f) && !Updater.OtherMod(f)) return f;
             }
             return null;
-        }
-
-        private static string WhyUpdCfg(string game) { return Path.Combine(game, "BepInEx", "config", "fm27.seasonrecap.updater.cfg"); }
-        private static readonly System.Text.RegularExpressions.Regex WhyUpdLine = new System.Text.RegularExpressions.Regex(@"^([ \t]*Enabled[ \t]*=[ \t]*)true[ \t]*\r?$", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-        /// <summary>upd-warn-v1 (issues 366, 370, 380, 396): another mod ("MOTTA Season Recap KR", its "Season Recap Updater") puts its own 2.0.0 back into
-        /// plugins\SeasonRecapKR at every start of FM27, over our basic edition. Two signs together, both seen in the reporter's files: the plugin there is
-        /// not our loader, and that updater's setting file says Enabled = true ("on") or was switched off by us ("off": reinstalling is what is left).
-        /// With our loader in place nothing is said: FM27 is only starting, or that setting is a leftover. The AI edition lives in another folder. Only looks.</summary>
-        private static string WhyUpd(string game, string own)
-        {
-            try
-            {
-                if (own == null || own.IndexOf("SeasonRecapAI", StringComparison.OrdinalIgnoreCase) >= 0) return "";
-                string cfg = WhyUpdCfg(game); var fi = new FileInfo(cfg);
-                if (!fi.Exists || fi.Length > 200000 || FileVersionInfo.GetVersionInfo(own).ProductName == "YagobiLoader") return "";
-                return WhyUpdLine.IsMatch(File.ReadAllText(cfg)) ? "on" : File.Exists(cfg + ".yagobi-before") ? "off" : "";
-            }
-            catch (Exception) { return ""; }
         }
 
         /// <summary>Other copies of this mod that are switched on. The same rule as the mod's own check (Plugin.OtherCopies) and install.ps1.</summary>
@@ -142,9 +121,10 @@ namespace Yagobi
                 foreach (string f in Directory.GetFiles(WhyPlugins(game), "*.dll", SearchOption.AllDirectories))
                 {
                     if (!f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || string.Equals(Path.GetFullPath(f), Path.GetFullPath(own), StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Updater.OtherMod(f)) continue;   // name-v1: a mod of its own; both can be on
                     string name = Path.GetFileNameWithoutExtension(f), product = "";
                     try { var vi = FileVersionInfo.GetVersionInfo(f); product = (vi.ProductName ?? "") + " " + (vi.FileDescription ?? ""); } catch (Exception) { }
-                    if (name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)
+                    if (name.StartsWith("YagobiRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)
                         || product.IndexOf("Season Recap", StringComparison.OrdinalIgnoreCase) >= 0 || product.IndexOf("SeasonReview", StringComparison.OrdinalIgnoreCase) >= 0) found.Add(f);
                 }
             }
@@ -171,23 +151,12 @@ namespace Yagobi
                     foreach (var k in _whyOff) if (File.Exists(k.Key) && !File.Exists(k.Value)) { File.Move(k.Key, k.Value); n++; }
                     _whyOff.Clear();
                 }
-                else if (what == "updoff")
-                {
-                    // One word in the other mod's setting file (true -> false), the file as it was is kept beside it. Nothing is deleted or moved.
-                    string cfg = WhyUpdCfg(game), text = File.ReadAllText(cfg), keep = cfg + ".yagobi-before";
-                    if (WhyUpdLine.IsMatch(text))
-                    {
-                        if (!File.Exists(keep)) File.Copy(cfg, keep);
-                        File.WriteAllText(cfg, WhyUpdLine.Replace(text, m => m.Groups[1].Value + "false" + (m.Value.EndsWith("\r") ? "\r" : "")), new UTF8Encoding(false));
-                        n++;
-                    }
-                }
                 else
                 {
                     string off = WhyOwn(game, false) == null ? WhyOwn(game, true) : null;
                     if (off != null) { File.Move(off, off.Substring(0, off.Length - 4)); n++; }
                 }
-                YLog.Write("[이유] " + what + ": 파일 " + n + (what == "updoff" ? "개, 다른 모드의 자동 업데이트 설정을 끔 (원래 파일은 .yagobi-before로 둠)" : "개 이름만 바꿈 (지운 것 없음)"));
+                YLog.Write("[이유] " + what + ": 파일 " + n + "개 이름만 바꿈 (지운 것 없음)");
             }
             catch (Exception e) { error = e is UnauthorizedAccessException ? "denied" : "fail"; YLog.Write("[알림] " + what + " 실패: " + e.Message); }
             WhyRun("if(window.yWhyDone)yWhyDone('" + what + "'," + n + ",'" + error + "');");
@@ -200,7 +169,7 @@ namespace Yagobi
             try
             {
                 string manager = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Yagobi", "Yagobi-Setup.exe"), game = Updater.GameDir(), edition = null;
-                if (game != null) foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR" }) if (edition == null && Directory.Exists(Path.Combine(WhyPlugins(game), ed))) edition = ed == "SeasonRecapAI" ? "ai" : "basic";
+                if (game != null) foreach (var ed in Updater.ModFolders) if (edition == null && Directory.Exists(Path.Combine(WhyPlugins(game), ed))) edition = Updater.IsAi(ed) ? "ai" : "basic";
                 if (File.Exists(manager))
                 {
                     // It asks to close FM27 by itself when FM27 is on.

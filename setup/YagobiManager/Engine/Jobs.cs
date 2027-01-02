@@ -501,11 +501,14 @@ namespace YagobiManager.Engine
             // FM코리아 12-04 ("지웠는데 업데이트 팝업이 계속 떠요"): the mod has to go from every FM27 folder this PC knows
             // (the one picked, the remembered one, Steam's, Game Pass), including old copies under other names in plugins and a
             // pending in-game update, or FM keeps loading it and it keeps offering updates.
+            bool other = false;   // name-v1
             foreach (var dir in GameDirs(gameDir))
             {
+                string bep = Path.Combine(dir, "BepInEx");
+                var ours = Game.OurConfigFiles(dir);
+                if (Game.HasOtherMod(dir)) { other = true; notes.Add("남김: MOTTA Season Recap KR (다른 모드라서 그 모드의 파일과 설정은 그대로 둬요)"); }
                 RemoveMod(dir, notes);
-                string bep = Path.Combine(dir, "BepInEx"), cfgDir = Path.Combine(bep, "config");
-                foreach (var f in Directory.Exists(cfgDir) ? Directory.GetFiles(cfgDir, "fm27.seasonrecap.ko*") : new string[0])
+                foreach (var f in ours)
                 {
                     // the mod's settings (.cfg) always go; its record books (.json: 월간 · 유스 · 폼) stay when records are kept
                     if (keepRecords && f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
@@ -543,7 +546,7 @@ namespace YagobiManager.Engine
             if (!keepRecords)
             {
                 foreach (var root in Game.UserDataFolders())
-                    foreach (var name in new[] { "SeasonReviews-KO", "야고비 백업" })
+                    foreach (var name in Game.ReportFolders(other).Concat(new[] { "야고비 백업" }))
                     {
                         string f = Path.Combine(root, name);
                         if (Directory.Exists(f)) { Shell.TryDeleteFolder(f); notes.Add("지움: " + name); }
@@ -614,14 +617,14 @@ namespace YagobiManager.Engine
         static bool IsLoaderFile(string name)
         {
             const StringComparison ic = StringComparison.OrdinalIgnoreCase;
-            return name.StartsWith("fm27.seasonrecap.ko", ic) || name.Equals("BepInEx.cfg", ic) || name.Equals("yagobi-keep-console.txt", ic)
+            return name.StartsWith("yagobi.recap", ic) || name.StartsWith("fm27.seasonrecap.ko", ic) || name.Equals("BepInEx.cfg", ic) || name.Equals("yagobi-keep-console.txt", ic)
                 || name.EndsWith(".log", ic) && (name.StartsWith("LogOutput", ic) || name.StartsWith("ErrorLog", ic));
         }
 
         static bool IsRecordBook(string file)
         {
             string name = Path.GetFileName(file);
-            return name.StartsWith("fm27.seasonrecap.ko", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+            return (name.StartsWith("yagobi.recap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("fm27.seasonrecap.ko", StringComparison.OrdinalIgnoreCase)) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>keep-others-v1: takes BepInEx's own files and 야고비's out of the BepInEx folder, then the folders left empty.
@@ -711,7 +714,9 @@ namespace YagobiManager.Engine
                         string name = Path.GetFileName(dll);
                         int at = name.IndexOf(".dll", StringComparison.OrdinalIgnoreCase);
                         if (at <= 0 || at + 4 < name.Length && name[at + 4] != '.') continue;   // Mod.dll, Mod.dll.off; not Mod.dllx
-                        if (Game.IsOurModFile(name) || name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase)) continue;
+                        // name-v1: 야고비 has no patcher, so "SeasonRecap…" under patchers is the other mod's updater; its plugin is known by what is in it
+                        if (!sub.StartsWith("patchers", StringComparison.OrdinalIgnoreCase) && !Game.IsOtherMod(dll) &&
+                            (Game.IsOurModFile(name) || name.StartsWith("SeasonRecap", StringComparison.OrdinalIgnoreCase) || name.StartsWith("SeasonReview", StringComparison.OrdinalIgnoreCase))) continue;
                         list.Add(name.Substring(0, at));
                     }
                 }
@@ -780,16 +785,18 @@ namespace YagobiManager.Engine
         internal static List<string> Leftovers(string gameDir, bool keepRecords)
         {
             var left = new List<string>();
+            bool other = false;
             Action<string> file = f => { if (File.Exists(f)) left.Add(f); };
             Action<string> folder = d => { if (Directory.Exists(d)) left.Add(d + "\\"); };
             try
             {
                 foreach (var dir in GameDirs(gameDir))
                 {
-                    string bep = Path.Combine(dir, "BepInEx"), plugins = Path.Combine(bep, "plugins"), cfgDir = Path.Combine(bep, "config");
-                    foreach (var name in Game.OurPluginFolders) folder(Path.Combine(plugins, name));
-                    if (Directory.Exists(plugins)) foreach (var f in Directory.GetFiles(plugins, "*", SearchOption.AllDirectories)) if (Game.IsOurModFile(Path.GetFileName(f))) left.Add(f);
-                    if (Directory.Exists(cfgDir)) foreach (var f in Directory.GetFiles(cfgDir, "fm27.seasonrecap.ko*")) if (!(keepRecords && f.EndsWith(".json", StringComparison.OrdinalIgnoreCase))) left.Add(f);
+                    string bep = Path.Combine(dir, "BepInEx"), plugins = Path.Combine(bep, "plugins");
+                    other |= Game.HasOtherMod(dir);
+                    foreach (var name in Game.OurPluginFolders) if (!OtherModsFolder(Path.Combine(plugins, name))) folder(Path.Combine(plugins, name));
+                    if (Directory.Exists(plugins)) foreach (var f in Directory.GetFiles(plugins, "*", SearchOption.AllDirectories)) if (Game.IsOurModPath(f)) left.Add(f);
+                    foreach (var f in Game.OurConfigFiles(dir)) if (!(keepRecords && f.EndsWith(".json", StringComparison.OrdinalIgnoreCase))) left.Add(f);
                     foreach (var name in new[] { "SeasonRecap-logs", "Yagobi-update", "SeasonReview" }) folder(Path.Combine(bep, name));
                     if (Directory.Exists(Path.Combine(bep, "cache"))) foreach (var f in Directory.GetFiles(Path.Combine(bep, "cache"), "yagobi-*")) left.Add(f);
                 }
@@ -815,7 +822,7 @@ namespace YagobiManager.Engine
                 }
                 folder(Path.Combine(Game.LocalAppData, "SeasonRecapKR"));
                 folder(Path.Combine(Game.LocalAppData, "FM27-SeasonRecap"));
-                if (!keepRecords) foreach (var root in Game.UserDataFolders()) { folder(Path.Combine(root, "SeasonReviews-KO")); folder(Path.Combine(root, "야고비 백업")); }
+                if (!keepRecords) foreach (var root in Game.UserDataFolders()) { foreach (var name in Game.ReportFolders(other)) folder(Path.Combine(root, name)); folder(Path.Combine(root, "야고비 백업")); }
                 string tmp = Path.GetTempPath();
                 foreach (var d in Directory.GetDirectories(tmp, "yagobi-setup-*")) left.Add(d + "\\");
                 foreach (var f in Directory.GetFiles(tmp, "yagobi-*.zip")) left.Add(f);
@@ -861,6 +868,12 @@ namespace YagobiManager.Engine
 
         /// <summary>Our mod files in one FM27 folder: the plugin folders, stray copies of our DLLs anywhere under plugins
         /// (old ZIPs, .off / .bak copies), and the in-game update waiting in BepInEx\Yagobi-update. Other mods are not touched.</summary>
+        static bool OtherModsFolder(string folder)
+        {
+            string dll = Path.Combine(folder, Path.GetFileName(folder) + ".dll");
+            return Game.IsOtherMod(dll) || Game.IsOtherMod(dll + ".off");
+        }
+
         internal static void RemoveMod(string gameDir, List<string> notes)
         {
             string plugins = Path.Combine(gameDir, "BepInEx", "plugins");
@@ -868,6 +881,13 @@ namespace YagobiManager.Engine
             {
                 string folder = Path.Combine(plugins, name);
                 if (!Directory.Exists(folder)) continue;
+                if (OtherModsFolder(folder))
+                {
+                    // only what 야고비 left beside the other mod's DLL
+                    foreach (var d in new[] { "core", File.Exists(Path.Combine(folder, "live", "mod-notes.js")) ? "live" : null }) if (d != null) Shell.TryDeleteFolder(Path.Combine(folder, d));
+                    foreach (var f in new[] { Editions.RecapMarker, Editions.OverlayMarker, "test-build.txt", "Jint.dll", "Acornima.dll" }) Shell.TryDelete(Path.Combine(folder, f));
+                    continue;
+                }
                 Shell.TryDeleteFolder(folder);
                 notes.Add(Directory.Exists(folder) ? "남음: plugins\\" + name + " (FM27을 끈 뒤 다시 지워 주세요)" : "지움: plugins\\" + name);
             }
@@ -876,7 +896,7 @@ namespace YagobiManager.Engine
                 if (Directory.Exists(plugins))
                     foreach (var dll in Directory.GetFiles(plugins, "*", SearchOption.AllDirectories))
                     {
-                        if (!Game.IsOurModFile(Path.GetFileName(dll))) continue;
+                        if (!Game.IsOurModPath(dll)) continue;
                         Shell.TryDelete(dll);
                         string rel = dll.Substring(plugins.Length).TrimStart('\\');
                         notes.Add(File.Exists(dll) ? "남음: plugins\\" + rel + " (FM27을 끈 뒤 다시 지워 주세요)" : "지움: plugins\\" + rel);

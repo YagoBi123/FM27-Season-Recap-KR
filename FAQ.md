@@ -5,7 +5,7 @@
 
 [← 메인 페이지로](README.md)
 
-**🚀 설치 · 업데이트** · [업데이트는 어떻게 해요? 지금 몇 버전이에요?](#update) · [설치가 중간에 멈춰요](#install-stuck) · [설치할 때 「Windows의 PC 보호」 창이 떠요](#smartscreen) · [게임패스(Xbox 앱) FM27에서도 돼요?](#gamepass) · [야고비 프로그램 없이 시즌 결산만 쓸 수 있나요?](#recap-only)
+**🚀 설치 · 업데이트** · [업데이트는 어떻게 해요? 지금 몇 버전이에요?](#update) · [설치가 중간에 멈춰요](#install-stuck) · [설치할 때 「Windows의 PC 보호」 창이 떠요](#smartscreen) · [게임패스(Xbox 앱) FM27에서도 돼요?](#gamepass) · [야고비 프로그램 없이 시즌 결산만 쓸 수 있나요?](#recap-only) · [MOTTA Season Recap KR 모드와 같이 써도 돼요?](#motta)
 
 **🧭 메뉴 · 화면** · [메뉴가 바뀌었어요 · 어디에 뭐가 있어요?](#menu) · [감독실은 뭐예요? 야고비에서 FM을 진행할 수 있어요?](#office) · [FM에 있는 다른 선수들 중에서도 영입 후보를 찾을 수 있어요?](#world) · [소리를 끄고 싶어요](#sound) · [경기 화면 위 채팅 · 패널을 옮기고 싶어요](#move) · [화면을 FM처럼 촘촘하게 볼 수 있어요? (야고비 Lite)](#lite) · [야고비 창이 안 보여요 · 어떻게 켜요?](#where-window) · [명경기를 FM에서 다시 볼 수 있어요?](#replay) · [정보판 · 비서 · 득점 카드가 FM 안에 나와요. 예전처럼 야고비 창으로 볼 수 있어요?](#ov-side) · [야고비를 계속 켜 둬야 해요?](#keep-open) · [신문은 어디서 봐요?](#newspaper) · [FM에서 연 선수가 야고비 위에 나와요 · 끄려면?](#fm-link) · [야고비를 FM 옆에 좁게 띄우려면?](#side-window)
 
@@ -75,6 +75,17 @@
 대시보드 · 경기 중 화면 · 스카우팅 같은 기능은 없어서 저희는 야고비 전부를 더 추천해요. 바꾸고 싶으면 결산 창 ⚙ 설정 › ★ 야고비 전부 켜기를 누르세요. 설치 프로그램이 열리고, 기본판을 설치하면 기록은 그대로 이어져요.
 
 <sub>v7.11.3 기준 · v6.0.4부터</sub>
+
+<a id="motta"></a>
+### MOTTA Season Recap KR 모드와 같이 써도 돼요?
+
+네. v7.11.4부터 야고비가 쓰는 폴더 · 설정 · 결산 파일 이름이 **Yagobi Recap**으로 바뀌어서 서로 덮어쓰지 않아요. 예전 기록과 설정은 업데이트할 때 그대로 옮겨져요.
+
+- **단축키**: 두 모드가 같이 켜져 있으면 야고비 결산 창은 **Ctrl+Shift+F6**, 결산 저장은 **Ctrl+Shift+F11**로 바뀌어요. 직접 바꿔 둔 단축키는 그대로예요.
+- **시즌이 끝날 때**: 결산 창이 둘 다 열릴 수 있어요. 하나만 보려면 둘 중 한 모드의 자동으로 열기를 꺼요. 야고비는 FM27 폴더 `BepInEx\config\yagobi.recap.cfg`(AI판은 `yagobi.recap.ai.cfg`)에서 `AutoOpenPanel = false`로 바꾸면 돼요.
+- **이름이 바뀌는 업데이트 한 번은 FM27을 껐다 켜야 해요.** 그 뒤로는 예전처럼 켠 채로 업데이트돼요.
+
+<sub>v7.11.3 기준 · v7.11.4부터</sub>
 
 ---
 
@@ -373,7 +384,7 @@ Gemini CLI의 구글 로그인 방식은 지금 막혀 있어서 API 키를 추�
 야고비 기록(Y코인 · 카드 · 업적 · 기록실)은 **이 PC의 야고비 저장소**(`%LOCALAPPDATA%\Yagobi`)에 있어요. 업데이트해도, 5.25에서 야고비 6으로 넘어와도 그대로예요.
 
 - **자동 백업**: 세이브마다 새 시즌이 되면 `문서\Sports Interactive\Football Manager 27\야고비 백업`에 한 벌씩 저장돼요.
-- **시즌 결산 파일**: `문서\Sports Interactive\Football Manager 27\SeasonReviews-KO`
+- **시즌 결산 파일**: `문서\Sports Interactive\Football Manager 27\YagobiRecap`
 - **다른 PC로**: ⚙️ 설정 → 도움과 관리 → **💾 기록 백업 · 다른 PC로**에서 파일 하나로 내보내고, 새 PC 야고비에서 그 파일로 되살려요.
 
 FM 세이브 파일 자체는 야고비가 건드리지 않아요.
@@ -389,7 +400,7 @@ ZIP 파일로 직접 설치하면 v5.25.2까지는 Windows 앱 목록에 올라�
 
 1. 야고비를 최신 버전으로 한 번 업데이트하면 목록에 생겨요.
 2. 업데이트 없이 지우려면 야고비 왼쪽 메뉴 맨 아래 **🗑 야고비 삭제**를 쓰세요. ZIP 설치도 지울 수 있어요.
-3. 야고비가 아예 안 켜지면 FM27을 끄고 FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `SeasonRecapAI` 폴더, `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면 Yagobi 아이콘을 지우면 끝이에요. 다른 모드를 안 쓰면 FM27 폴더의 `winhttp.dll`(이름을 바꿨다면 `version.dll`) · `doorstop_config.ini` · `.doorstop_version` 파일과 `BepInEx` · `dotnet` 폴더도 지우세요. 다른 모드를 쓰면 이것들은 남겨 두세요.
+3. 야고비가 아예 안 켜지면 FM27을 끄고 FM27 폴더의 `BepInEx\plugins\YagobiRecap` · `YagobiRecapAI` 폴더, `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면 Yagobi 아이콘을 지우면 끝이에요. 다른 모드를 안 쓰면 FM27 폴더의 `winhttp.dll`(이름을 바꿨다면 `version.dll`) · `doorstop_config.ini` · `.doorstop_version` 파일과 `BepInEx` · `dotnet` 폴더도 지우세요. 다른 모드를 쓰면 이것들은 남겨 두세요.
 
 <sub>v7.11.3 기준 · v5.25.3부터</sub>
 
@@ -464,7 +475,7 @@ FM이 안 켜지거나 튕길 때는 FM 없이 뜨는 야고비 화면의 **🐞
 <a id="skin-font"></a>
 ### 스킨을 쓰면 게임 안 결산 창 한글이 안 보여요
 
-FM27 폴더 `BepInEx\config\fm27.seasonrecap.ko.cfg`(AI판은 `fm27.seasonrecap.ko.ai.cfg`)를 메모장으로 열어 `[Panel]` 아래 `Font = system`으로 바꾸고 FM27을 다시 켜요. 최신 버전은 처음부터 `system`이에요.
+FM27 폴더 `BepInEx\config\yagobi.recap.cfg`(AI판은 `yagobi.recap.ai.cfg`)를 메모장으로 열어 `[Panel]` 아래 `Font = system`으로 바꾸고 FM27을 다시 켜요. 최신 버전은 처음부터 `system`이에요.
 
 <sub>v7.11.3 기준</sub>
 

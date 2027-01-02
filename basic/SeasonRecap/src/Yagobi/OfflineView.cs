@@ -103,7 +103,7 @@ namespace Yagobi
         {
             string game = Updater.GameDir();
             if (game == null) return null;
-            foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR" })
+            foreach (var ed in Updater.ModFolders)
             {
                 string live = Path.Combine(game, "BepInEx", "plugins", ed, "live");
                 if (File.Exists(Path.Combine(live, "app.js")) && File.Exists(Path.Combine(live, "index.html"))) return live;
@@ -176,7 +176,7 @@ namespace Yagobi
             }
             if (path == "/report" && method == "GET")
             {
-                // the season report the mod last saved for this club (SeasonReviews-KO); the live one is made inside FM
+                // the season report the mod last saved for this club (문서 …\YagobiRecap); the live one is made inside FM
                 byte[] html = OfflineReport();
                 if (html != null) OffSend(core, e, 200, "text/html; charset=utf-8", html);
                 else OffSend(core, e, 200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes("<!doctype html><meta charset=utf-8><body style=\"background:#0b1018;color:#cfd6e2;font:15px system-ui;display:grid;place-items:center;height:90vh;margin:0\"><p>저장된 시즌 결산이 아직 없어요. FM을 켜면 지금 시즌 결산이 나와요.</p></body>"));
@@ -197,7 +197,7 @@ namespace Yagobi
         private string _offClub, _offReport;
         private static string OffNorm(string s) { var sb = new StringBuilder(); foreach (char c in s ?? "") if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c)); return sb.ToString(); }
 
-        /// <summary>Newest saved report HTML of the kept career's club under 문서\...\SeasonReviews-KO (a '_view' copy first), or null.</summary>
+        /// <summary>Newest saved report HTML of the kept career's club under 문서\...\YagobiRecap (a '_view' copy first), or null.</summary>
         private byte[] OfflineReport()
         {
             try
@@ -209,7 +209,8 @@ namespace Yagobi
                     if (club == null && _offJson != null) { var m = Regex.Match(Encoding.UTF8.GetString(_offJson, 0, Math.Min(_offJson.Length, 6000)), "\"club\"\\s*:\\s*\"([^\"]{1,80})\""); if (m.Success) club = m.Groups[1].Value; }
                     string want = OffNorm(club);
                     string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                    string root = string.IsNullOrEmpty(docs) ? null : Path.Combine(docs, "Sports Interactive", "Football Manager 27", "SeasonReviews-KO");
+                    string root = string.IsNullOrEmpty(docs) ? null : Path.Combine(docs, "Sports Interactive", "Football Manager 27", "YagobiRecap");
+                    if (root != null && !Directory.Exists(root)) root = Path.Combine(Path.GetDirectoryName(root), "SeasonReviews-KO");   // name-v1: same rule as the mod (Plugin.ReportFolder)
                     if (want.Length > 0 && root != null && Directory.Exists(root))
                     {
                         FileInfo best = null; bool bestView = false;

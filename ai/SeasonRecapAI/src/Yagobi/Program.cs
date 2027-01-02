@@ -2670,7 +2670,7 @@ function yDel(all){document.getElementById('d1').disabled=document.getElementByI
 /*why*/
 if(window.YGWhy)YGWhy.wait(document.getElementById('why'),document.getElementById('wt'),yPost,function(){document.getElementById('rpt').click()});
 document.getElementById('d1').onclick=function(){yDel(false)};document.getElementById('d2').onclick=function(){yDel(true)};
-window.yUninstall=function(r){document.getElementById('dn').innerHTML=r=='ok'?'✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.':'설치·관리 프로그램이 없어요 (zip 설치). FM27 폴더의 <b>BepInEx\\plugins\\SeasonRecapKR</b> · <b>SeasonRecapAI</b> 폴더와 <b>%LOCALAPPDATA%\\Programs\\Yagobi</b> 폴더를 지우면 돼요. 기록까지 지우려면 <b>%LOCALAPPDATA%\\Yagobi</b> · <b>SeasonRecapKR</b>, 문서의 <b>SeasonReviews-KO</b> 폴더도 지우세요.'};
+window.yUninstall=function(r){document.getElementById('dn').innerHTML=r=='ok'?'✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.':'설치·관리 프로그램이 없어요 (zip 설치). FM27 폴더의 <b>BepInEx\\plugins\\YagobiRecap</b> · <b>YagobiRecapAI</b> 폴더와 <b>%LOCALAPPDATA%\\Programs\\Yagobi</b> 폴더를 지우면 돼요. 기록까지 지우려면 <b>%LOCALAPPDATA%\\Yagobi</b> · <b>SeasonRecapKR</b>, 문서의 <b>YagobiRecap</b> 폴더도 지우세요.'};
 </script></html>";
     }
     // v5.19.1: how the FM <-> Yagobi switch went in this run of Yagobi, and which programs took the focus. Read by

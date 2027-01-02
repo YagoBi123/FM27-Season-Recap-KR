@@ -285,6 +285,7 @@ namespace YagobiManager.Tests
             string plugins = Path.Combine(game, "BepInEx", "plugins");
             foreach (var d in new[] { "SeasonRecapKR", "SeasonRecapAI", "UnityExplorer", "EmptyFolder" }) Directory.CreateDirectory(Path.Combine(plugins, d));
             File.WriteAllText(Path.Combine(plugins, "SeasonRecapKR", "SeasonRecapKR.dll"), "x");
+            Directory.CreateDirectory(Path.Combine(plugins, "YagobiRecap")); File.WriteAllText(Path.Combine(plugins, "YagobiRecap", "YagobiRecap.dll"), "x");
             File.WriteAllText(Path.Combine(plugins, "UnityExplorer", "UnityExplorer.BIE.dll"), "x");
             File.WriteAllText(Path.Combine(plugins, "FMRealNames.dll"), "x");
             File.WriteAllText(Path.Combine(plugins, "SeasonReview.dll.off"), "x");
@@ -393,6 +394,9 @@ namespace YagobiManager.Tests
     public class ModFileTests
     {
         [Theory]
+        [InlineData("YagobiRecap.dll", true)]
+        [InlineData("YagobiRecapAI.dll.off", true)]
+        [InlineData("YagobiRecapHelper.dll", false)]
         [InlineData("SeasonRecapAI.dll", true)]
         [InlineData("SeasonRecapKR.dll", true)]
         [InlineData("SeasonRecapKR.dll.off", true)]
@@ -435,8 +439,8 @@ namespace YagobiManager.Tests
         public void MissingCoreFileIgnored() => Assert.Null(Game.HotCoreVersion(Plugin(("current.txt", "6.0.1"))));
 
         [Theory]
-        [InlineData(Edition.Ai, "SeasonRecapAI")]
-        [InlineData(Edition.Basic, "SeasonRecapKR")]
+        [InlineData(Edition.Ai, "YagobiRecapAI")]
+        [InlineData(Edition.Basic, "YagobiRecap")]
         public void InstalledEditionReadsCore(Edition edition, string name)
         {
             string game = Path.Combine(Path.GetTempPath(), "yhg-" + Guid.NewGuid().ToString("N"));
@@ -449,6 +453,67 @@ namespace YagobiManager.Tests
             Assert.Equal("6.0.3", v?.ToString(3));
             Assert.True(Game.HasHotLoader(game, edition));
             Assert.False(Game.HasHotLoader(game, edition == Edition.Ai ? Edition.Basic : Edition.Ai));
+        }
+    }
+
+    // name-v1: 야고비's own names, and "MOTTA Season Recap KR", a mod of its own in the folder 야고비 used before.
+    public class NewNameTests
+    {
+        private readonly string _game = Path.Combine(Path.GetTempPath(), "ynn-" + Guid.NewGuid().ToString("N"));
+        private string Plug(params string[] p) => Path.Combine(new[] { _game, "BepInEx", "plugins" }.Concat(p).ToArray());
+        private string Conf(string n) => Path.Combine(_game, "BepInEx", "config", n);
+        private static void Put(string file, string text) { Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllText(file, text); }
+        private const string Motta = "MZ [MOTTA Season Recap KR 2.0.0]";
+        private static readonly string Wide = "MZ " + string.Join("\0", "MOTTA Season Recap KR".ToCharArray());
+
+        [Theory]
+        [InlineData("SeasonRecapAI", Edition.Ai)]
+        [InlineData("SeasonRecapKR", Edition.Basic)]
+        public void AnInstallFromBeforeIsStillFound(string name, Edition edition)
+        {
+            Put(Plug(name, name + ".dll"), "MZ YagobiLoader"); Put(Plug(name, "core", "current.txt"), "7.11.3");
+            Put(Plug(name, "core", "7.11.3", "YagobiCore.bin"), "x"); Put(Plug(name, "core", "7.11.3", "version.txt"), "7.11.3");
+            Assert.Equal(edition, Game.InstalledEdition(_game, out var v)); Assert.Equal("7.11.3", v?.ToString(3));
+            Assert.False(Game.HasHotLoader(_game, edition));   // FM27 has to close once for the move
+        }
+
+        [Fact]
+        public void TheNewNameWins()
+        {
+            Put(Plug("SeasonRecapAI", "SeasonRecapAI.dll"), "MZ YagobiLoader"); Put(Plug("YagobiRecap", "YagobiRecap.dll"), "MZ");
+            Assert.Equal(Edition.Basic, Game.InstalledEdition(_game, out _));
+            File.Move(Plug("YagobiRecap", "YagobiRecap.dll"), Plug("YagobiRecap", "YagobiRecap.dll.off"));   // gone back to an old version
+            Assert.Equal(Edition.Ai, Game.InstalledEdition(_game, out _));
+        }
+
+        [Fact]
+        public void TheOtherModAloneIsNotOurs()
+        {
+            Put(Plug("SeasonRecapKR", "SeasonRecapKR.dll"), Motta); Put(Plug("SeasonRecapKR", "StbImageSharp.dll"), "x");
+            Assert.Equal(Edition.None, Game.InstalledEdition(_game, out _));
+            Assert.True(Game.HasOtherMod(_game)); Assert.Equal(new[] { "MOTTA Season Recap KR" }, Game.OtherMods(_game));
+            Assert.False(Game.IsOurModPath(Plug("SeasonRecapKR", "SeasonRecapKR.dll")));
+            File.WriteAllText(Plug("SeasonRecapKR", "SeasonRecapKR.dll"), Wide, System.Text.Encoding.Latin1); Assert.True(Game.HasOtherMod(_game));
+        }
+
+        [Fact]
+        public void OverwrittenByTheOtherModStillGetsTheUpdate()
+        {
+            Put(Plug("SeasonRecapKR", "SeasonRecapKR.dll"), Motta); Put(Plug("SeasonRecapKR", "core", "current.txt"), "7.11.1");
+            Assert.Equal(Edition.Basic, Game.InstalledEdition(_game, out var v)); Assert.Null(v);   // no version: never "already the newest"
+            Put(Plug("SeasonRecapKR", Editions.RecapMarker), "x"); Assert.Equal(Edition.Recap, Game.InstalledEdition(_game, out _));
+            Put(Plug("YagobiRecap", "YagobiRecap.dll"), "MZ"); Assert.Equal(Edition.Basic, Game.InstalledEdition(_game, out _));
+        }
+
+        [Fact]
+        public void RemovingTakesOnlyOurSettings()
+        {
+            foreach (var n in new[] { "yagobi.recap.cfg", "yagobi.recap.ai.live-form.json", "fm27.seasonrecap.ko.cfg", "fm27.seasonrecap.ko.ai.cfg", "com.other.cfg" }) Put(Conf(n), "x");
+            string[] Names() => Game.OurConfigFiles(_game).Select(Path.GetFileName).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Assert.Equal(new[] { "fm27.seasonrecap.ko.ai.cfg", "fm27.seasonrecap.ko.cfg", "yagobi.recap.ai.live-form.json", "yagobi.recap.cfg" }, Names());
+            Put(Conf("fm27.seasonrecap.updater.cfg"), "Enabled = true");   // the other mod's updater
+            Assert.Equal(new[] { "fm27.seasonrecap.ko.ai.cfg", "yagobi.recap.ai.live-form.json", "yagobi.recap.cfg" }, Names());
+            Assert.DoesNotContain("SeasonReviews-KO", Game.ReportFolders(true)); Assert.Contains("SeasonReviews-KO", Game.ReportFolders(false));
         }
     }
 }

@@ -446,8 +446,10 @@ namespace SeasonReview
             }
         }
 
+        private bool _aside;
         private void ParseHotkeys()
         {
+            if (!_aside) { _aside = true; Plugin.StepAside(); }   // name-v1
             var text = Plugin.HotkeyText.Value;
             if (text == _parsedFrom) return;
             _parsedFrom = text;
@@ -1282,7 +1284,7 @@ namespace SeasonReview
             catch (Exception) { return false; }
         }
 
-        private readonly GameReader _flagReader = new GameReader("Fm27SeasonRecapKRFlags");
+        private readonly GameReader _flagReader = new GameReader("YagobiRecapFlags");
         private readonly Il2CppSystem.Object _flagOwner = new Il2CppSystem.Object();
         private DateTime _nextSideFlags;
         private int _sideFlagReads;

@@ -467,23 +467,23 @@
 
 이전 기본키인 Ctrl+F7을 사용하던 설치는 새 버전 첫 실행에 Ctrl+F6으로 바뀝니다.
 
-설치 프로그램은 Steam 라이브러리에서 FM27을 찾고, 게임이 모드를 읽는 데 필요한 BepInEx와 빌드 도구를 확인합니다. 필요한 경우에만 공식 사이트에서 받아 검사한 뒤 준비하므로 인터넷 연결이 필요합니다. 이미 준비된 BepInEx를 사용하고, 설치 도구가 만든 .NET SDK는 `%LOCALAPPDATA%\SeasonRecapKR`에서 재사용합니다. 시즌 결산 DLL의 설치 위치는 `BepInEx\plugins\SeasonRecapKR\SeasonRecapKR.dll`입니다. [BepInEx 배포본](https://builds.bepinex.dev/projects/bepinex_be/793) · [.NET 10 다운로드](https://dotnet.microsoft.com/ko-kr/download/dotnet/10.0)
+설치 프로그램은 Steam 라이브러리에서 FM27을 찾고, 게임이 모드를 읽는 데 필요한 BepInEx와 빌드 도구를 확인합니다. 필요한 경우에만 공식 사이트에서 받아 검사한 뒤 준비하므로 인터넷 연결이 필요합니다. 이미 준비된 BepInEx를 사용하고, 설치 도구가 만든 .NET SDK는 `%LOCALAPPDATA%\SeasonRecapKR`에서 재사용합니다. 시즌 결산 DLL의 설치 위치는 `BepInEx\plugins\YagobiRecap\YagobiRecap.dll`입니다. [BepInEx 배포본](https://builds.bepinex.dev/projects/bepinex_be/793) · [.NET 10 다운로드](https://dotnet.microsoft.com/ko-kr/download/dotnet/10.0)
 
-모드를 제거하려면 FM27을 종료한 뒤 게임 폴더 아래의 `BepInEx\plugins\SeasonRecapKR` 폴더만 삭제합니다.
+모드를 제거하려면 FM27을 종료한 뒤 게임 폴더 아래의 `BepInEx\plugins\YagobiRecap` 폴더만 삭제합니다.
 
 ## 스킨에서 확인하는 방법
 
 결산 창은 FM27 위에 별도의 Unity 패널로 표시됩니다. 스킨을 바꾼 뒤 창을 닫았다가 다시 열면 현재 화면에서 테마와 글꼴을 읽습니다. 테마와 글꼴을 가져오는 단계에 실패하면 사용할 수 있는 Unity 기본 설정으로 창을 그립니다. 실제 사용자 스킨에서의 동작은 설치 환경에서 확인해야 합니다.
 
 1. 같은 커리어의 구단 관리 화면에서 기본 스킨과 사용하는 스킨 각각 **Ctrl+F6**을 눌러 표지, 다음 페이지, 한글, 닫기 버튼을 점검합니다.
-2. 단축키가 겹치면 게임을 종료하고 `BepInEx\config\fm27.seasonrecap.ko.cfg`의 `[Panel]` 아래 `PanelHotkey = Ctrl+Shift+F6`처럼 빈 조합으로 바꿉니다.
-3. 창 표시가 실패하면 **Ctrl+F11**로 보고서 저장을 확인합니다. 기본 저장 위치는 `문서\Sports Interactive\Football Manager 27\SeasonReviews-KO`입니다. `BepInEx` 폴더의 `LogOutput.log`에서 `Season Review` 또는 `Panel:`을 검색하면 로드와 창 생성 기록을 볼 수 있습니다.
+2. 단축키가 겹치면 게임을 종료하고 `BepInEx\config\yagobi.recap.cfg`의 `[Panel]` 아래 `PanelHotkey = Ctrl+Shift+F6`처럼 빈 조합으로 바꿉니다.
+3. 창 표시가 실패하면 **Ctrl+F11**로 보고서 저장을 확인합니다. 기본 저장 위치는 `문서\Sports Interactive\Football Manager 27\YagobiRecap`입니다. `BepInEx` 폴더의 `LogOutput.log`에서 `Season Review` 또는 `Panel:`을 검색하면 로드와 창 생성 기록을 볼 수 있습니다.
 
 ## 공식 수상과 세부 시즌 자료
 
 수상 페이지는 게임에서 조회할 수 있는 이번 시즌 수상 내역을 결산을 열 때 읽습니다. 읽을 수 있는 항목은 게임 버전과 세이브에 따라 달라집니다. 추가 자료가 있으면 아래 방법으로 함께 표시할 수 있습니다.
 
-1. ZIP의 `examples/season-details.template.json`을 `season-details.json`으로 이름을 바꿔 보고서 폴더에 복사합니다. 기본 경로는 `문서\Sports Interactive\Football Manager 27\SeasonReviews-KO`입니다. 모드에서 출력 경로를 바꿨다면 그 경로를 사용하세요.
+1. ZIP의 `examples/season-details.template.json`을 `season-details.json`으로 이름을 바꿔 보고서 폴더에 복사합니다. 기본 경로는 `문서\Sports Interactive\Football Manager 27\YagobiRecap`입니다. 모드에서 출력 경로를 바꿨다면 그 경로를 사용하세요.
 2. `Club`과 `Season`을 게임에 표시되는 이름으로 입력합니다. 같은 구단·시즌의 커리어가 여러 개면 `Career`에 세이브 이름을 입력하고, 파일의 배열 안에 커리어별 항목을 추가할 수 있습니다.
 3. `examples/season-details.example.json`의 입력 예를 보고 필요한 기록만 입력합니다. 날짜는 `YYYY-MM-DD`로 입력합니다. 숫자로 입력하는 재정 금액은 파운드 단위이며, 전 시즌 항목명은 현재 화면에 표시되는 이름과 일치해야 합니다. 포메이션의 `Line`은 골키퍼가 0이고, 공격 쪽으로 갈수록 커집니다. 같은 줄에서는 입력 순서가 왼쪽에서 오른쪽 순서입니다.
 4. **Ctrl+F6**로 창을 다시 열면 자료를 다시 읽습니다. **Ctrl+F11**을 눌러 저장본에도 반영할 수 있습니다.
@@ -494,7 +494,7 @@
 
 ## 내 구단 이미지 사용
 
-FM27 사용자 폴더의 `graphics`와 각 스킨의 폴더에서 설치된 트로피·로고 팩을 읽습니다. 팩의 `config.xml`에서 게임 ID에 해당하는 이미지를 찾습니다. 출전 명단과 이적 페이지에서 로컬 얼굴팩의 선수 사진을, 이적 상대 구단에 로고 팩의 엠블럼을 표시합니다. 별도로 저장한 팩은 게임을 닫고 `BepInEx\config\fm27.seasonrecap.ko.cfg`의 `[Artwork]`에서 `TrophyPackFolder` 또는 `LogoPackFolder`에 폴더 경로를 넣으세요.
+FM27 사용자 폴더의 `graphics`와 각 스킨의 폴더에서 설치된 트로피·로고 팩을 읽습니다. 팩의 `config.xml`에서 게임 ID에 해당하는 이미지를 찾습니다. 출전 명단과 이적 페이지에서 로컬 얼굴팩의 선수 사진을, 이적 상대 구단에 로고 팩의 엠블럼을 표시합니다. 별도로 저장한 팩은 게임을 닫고 `BepInEx\config\yagobi.recap.cfg`의 `[Artwork]`에서 `TrophyPackFolder` 또는 `LogoPackFolder`에 폴더 경로를 넣으세요.
 
 트로피 팩 사진을 대회 ID로 찾아 우선 표시합니다. 투명한 트로피는 패널 배경에 바로 배치하고 JPEG는 표시된 사진의 테두리를 부드럽게 처리합니다. 팩에 없는 대회는 대회 종류(챔스·유로파·컨퍼런스·다른 대륙·클럽 월드컵·슈퍼컵·1~3부 리그·나라 컵·리그컵·하부 컵)에 맞는 야고비 자체 트로피 그림을 표시합니다. 대회마다 사진 파일을 직접 등록할 수도 있습니다. 팩 매칭 결과는 `BepInEx\LogOutput.log`에서 `Artwork:`로 검색할 수 있습니다.
 
@@ -510,7 +510,7 @@ FM27 사용자 폴더의 `graphics`와 각 스킨의 폴더에서 설치된 트�
 
 예를 들어 2026/27 시즌은 게임 내 2027년 6월 1일이 기준입니다. 그날 경기가 모두 끝나 있으면 구단 관리 화면에서 최종 결산이 열립니다. 6월 1일에 컵이나 플레이오프가 남아 있으면 마지막 공식 경기가 끝날 때까지 기다립니다. 날짜를 건너뛴 경우에는 게임에서 그 시즌을 계속 읽을 수 있는 첫 관리 화면에서 조건을 다시 확인합니다.
 
-판정은 FM27에서 읽을 수 있는 내 구단의 일정과 시즌을 기준으로 합니다. 아직 편성되지 않은 경기나, 일정을 건너뛰는 중 이미 다음 시즌 데이터로 전환된 경우는 현재 시즌 읽기에서 확인할 수 없습니다. `BepInEx\config\fm27.seasonrecap.ko.cfg`의 `AutoOpenPanel = false`로 바꾸면 자동 저장을 유지하면서 팝업만 끌 수 있습니다. 오류는 `BepInEx\LogOutput.log`에서 `Season Review`를 찾아 확인합니다.
+판정은 FM27에서 읽을 수 있는 내 구단의 일정과 시즌을 기준으로 합니다. 아직 편성되지 않은 경기나, 일정을 건너뛰는 중 이미 다음 시즌 데이터로 전환된 경우는 현재 시즌 읽기에서 확인할 수 없습니다. `BepInEx\config\yagobi.recap.cfg`의 `AutoOpenPanel = false`로 바꾸면 자동 저장을 유지하면서 팝업만 끌 수 있습니다. 오류는 `BepInEx\LogOutput.log`에서 `Season Review`를 찾아 확인합니다.
 
 게임이 날짜나 일정 데이터를 아직 제공하지 않으면 같은 게임 날짜에서도 다시 확인합니다. 6월 1일 전 세이브를 불러와 같은 시즌을 다시 진행하면 결산 창이 다시 열립니다. 이미 보관한 보고서는 한 번만 저장합니다. v0.5.3 이하에서 업데이트한 뒤 6월 1일 세이브를 바로 열면 이전 형식의 표시 기록이 있어도 창이 한 번 열릴 수 있습니다. `BepInEx\LogOutput.log`의 `Season check`, `Season review popup prepared for June 1`, `Season review popup shown`으로 진행 상태를 확인할 수 있습니다.
 
@@ -528,7 +528,7 @@ FM27 사용자 폴더의 `graphics`와 각 스킨의 폴더에서 설치된 트�
 
 게임 데이터를 읽는 작업은 여러 프레임에 나누어 실행합니다. 그래픽 폴더 검색, 이미지 디코딩, HTML·Markdown 저장은 백그라운드에서 처리합니다. 결산 창은 현재 화면에 보이는 이미지를 필요할 때 읽고, Unity 텍스처를 한 프레임에 하나까지 올립니다.
 
-결산 전용 바인딩과 Unity 화면을 사용하고, 게임 데이터는 읽기 전용으로 조회합니다. 키가 겹치면 `BepInEx\config\fm27.seasonrecap.ko.cfg`에서 `[Panel]`의 `PanelHotkey` 또는 `[General]`의 `Hotkey`를 바꾸거나 `Off`로 끌 수 있습니다.
+결산 전용 바인딩과 Unity 화면을 사용하고, 게임 데이터는 읽기 전용으로 조회합니다. 키가 겹치면 `BepInEx\config\yagobi.recap.cfg`에서 `[Panel]`의 `PanelHotkey` 또는 `[General]`의 `Hotkey`를 바꾸거나 `Off`로 끌 수 있습니다.
 
 ## 예시와 출처
 

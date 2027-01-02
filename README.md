@@ -37,7 +37,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 야고비 창에서 **?** 를 누르면 단축키 창이 열려요. 메뉴 키, 어디서나 쓰는 키(Ctrl+Shift+Y · Ctrl+Shift+H), 게임 안 결산 키(Ctrl+F6)를 눌러서 원하는 키로 바꿀 수 있어요.
 
-결산 파일은 `문서\Sports Interactive\Football Manager 27\SeasonReviews-KO`에 저장돼요.
+결산 파일은 `문서\Sports Interactive\Football Manager 27\YagobiRecap`에 저장돼요.
 
 ### 업데이트 · 복구 · 제거
 
@@ -67,14 +67,14 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 1. **야고비 안에서**: 🔧 도구 → **🗑️ 야고비 삭제**, 화면 맨 아래 **🗑️ 야고비 삭제**, 또는 ⚙ 설정 → ℹ️ 정보 · 도구. FM27에 연결되지 않아도 첫 화면(FM27을 기다리고 있어요) 아래 **🗑️ 야고비 삭제**로 지울 수 있어요. 둘 중 하나를 고르면 한 번 더 물어보고, 다 지운 뒤 남은 파일 수를 보여 줘요.
 2. **Windows에서**: 설정 → 앱 → 설치된 앱 → **Yagobi · 야고비 (FM27)** 옆 ⋯ → **제거** (또는 시작 메뉴 **야고비 설치·관리** → **제거**). ZIP으로 설치했어도 v5.25.3부터는 여기에 보여요.
-3. **목록에 없으면** (v5.25.2 이전에 ZIP으로 설치한 경우): FM27을 끄고 FM27 폴더의 `BepInEx\plugins\SeasonRecapKR` · `BepInEx\plugins\SeasonRecapAI` 폴더, `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면의 Yagobi 아이콘을 지우면 끝이에요. 기록까지 지우려면 `%LOCALAPPDATA%\Yagobi` · `%LOCALAPPDATA%\SeasonRecapKR` 폴더, 문서의 `Sports Interactive\Football Manager 27\SeasonReviews-KO` 폴더, FM27 폴더의 `BepInEx\SeasonRecap-logs` 폴더와 `BepInEx\config\fm27.seasonrecap.ko*` 파일도 지우세요. `BepInEx` 폴더 자체는 다른 모드도 쓰니까 지우지 마세요.
+3. **목록에 없으면** (v5.25.2 이전에 ZIP으로 설치한 경우): FM27을 끄고 FM27 폴더의 `BepInEx\plugins\YagobiRecap` · `BepInEx\plugins\YagobiRecapAI` 폴더, `%LOCALAPPDATA%\Programs\Yagobi` 폴더, 바탕화면의 Yagobi 아이콘을 지우면 끝이에요. 기록까지 지우려면 `%LOCALAPPDATA%\Yagobi` · `%LOCALAPPDATA%\SeasonRecapKR` 폴더, 문서의 `Sports Interactive\Football Manager 27\YagobiRecap` 폴더, FM27 폴더의 `BepInEx\SeasonRecap-logs` 폴더와 `BepInEx\config\yagobi.recap*` 파일도 지우세요. `BepInEx` 폴더 자체는 다른 모드도 쓰니까 지우지 마세요.
 
 <details><summary>ZIP으로 직접 설치하기 (고급)</summary>
 
 1. FM27을 끄고, 받은 ZIP을 오른쪽 클릭 → **모두 압축 풀기**
 2. 기본판은 `Install_FM27.cmd`, AI판은 `Install_FM27_AI.cmd` 더블클릭
 3. 처음이라면 게임이 한 번 켜져요. 메인 메뉴가 나오면 FM27만 종료하면 설치 창에서 이어서 진행돼요.
-4. 제거는 FM27을 끄고 게임 폴더의 `BepInEx\plugins\SeasonRecapKR`(AI판은 `SeasonRecapAI`) 폴더를 지우세요. 다른 모드를 안 쓰면 `winhttp.dll`(이름을 바꿨다면 `version.dll`) · `doorstop_config.ini` · `.doorstop_version` 파일과 `BepInEx` · `dotnet` 폴더도 지우면 깨끗해요. 다른 모드를 쓰면 이것들은 남겨 두세요.
+4. 제거는 FM27을 끄고 게임 폴더의 `BepInEx\plugins\YagobiRecap`(AI판은 `YagobiRecapAI`) 폴더를 지우세요. 다른 모드를 안 쓰면 `winhttp.dll`(이름을 바꿨다면 `version.dll`) · `doorstop_config.ini` · `.doorstop_version` 파일과 `BepInEx` · `dotnet` 폴더도 지우면 깨끗해요. 다른 모드를 쓰면 이것들은 남겨 두세요.
 
 </details>
 

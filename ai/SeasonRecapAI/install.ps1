@@ -61,9 +61,131 @@ function New-LiveShortcut {
     $link.Save()
 }
 
+# name-v1 (jacob 01-02 "우리 motta랑 안겹치게 뿌리부터 yagobi recap으로"): another mod, "MOTTA Season Recap KR", uses the folder
+# plugins\SeasonRecapKR, the DLL SeasonRecapKR.dll, the id fm27.seasonrecap.ko and that id's settings file, and its updater puts its
+# own files there at every start of FM27. 야고비 now has names of its own: plugins\YagobiRecap (AI판 YagobiRecapAI) and yagobi.recap.
+# The first install under the new name copies the settings and records (Copy-OldRecords) and then takes the old folder away
+# (Remove-OldInstall). The other mod's files are never touched.
+$ModName = 'YagobiRecapAI'
+$OldModName = 'SeasonRecapAI'
+$CfgStem = 'yagobi.recap.ai'
+$OldCfgStem = 'fm27.seasonrecap.ko.ai'
+
+# $Words inside a DLL, as .NET keeps them: an attribute (UTF-8) or a string in the code (UTF-16).
+function Test-DllText([string] $File, [string[]] $Words) {
+    try {
+        if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $false }
+        if ((New-Object IO.FileInfo $File).Length -gt 64MB) { return $false }
+        $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($File))
+        foreach ($w in $Words) {
+            if ($text.IndexOf($w, [StringComparison]::Ordinal) -ge 0 -or $text.IndexOf(($w.ToCharArray() -join "`0"), [StringComparison]::Ordinal) -ge 0) { return $true }
+        }
+    }
+    catch { }
+    return $false
+}
+function Test-OtherMod([string] $File) { return ((Split-Path -Leaf $File) -notlike 'YagobiRecap*' -and (Test-DllText $File @('MOTTA Season Recap'))) }
+function Test-OurOldDll([string] $File) { return ((Test-DllText $File @('YagobiLoader', 'Yagobi')) -and -not (Test-OtherMod $File)) }
+
+# Where this edition is now: the new folder once its DLL is there, else the folder with the old name.
+function Get-PluginHome([string] $Folder) {
+    $new = Join-Path $Folder "BepInEx/plugins/$ModName"
+    $old = Join-Path $Folder "BepInEx/plugins/$OldModName"
+    if (-not (Test-Path -LiteralPath (Join-Path $new "$ModName.dll") -PathType Leaf) -and (Test-Path -LiteralPath $old -PathType Container)) { return $old }
+    return $new
+}
+
+function Copy-Safe([string] $From, [string] $To) {
+    $half = "$To.tmp"
+    Copy-Item -LiteralPath $From -Destination $half -Force
+    Move-Item -LiteralPath $half -Destination $To -Force
+}
+
+# Settings and record books go over as copies; the old files stay where they are (going back to an older version still finds them,
+# and the .cfg may by now be the other mod's). A file that is already there under the new name stays, except when 야고비 was running
+# under the old name until now (first update, or an older version used in between) and the old file is newer.
+# A failure here stops the install before anything old is taken away.
+function Copy-OldRecords([string] $Folder, [string] $Docs = [Environment]::GetFolderPath('MyDocuments')) {
+    $dll = Join-Path $Folder "BepInEx/plugins/$OldModName/$OldModName.dll"
+    $inUse = (Test-Path -LiteralPath $dll -PathType Leaf) -and -not (Test-OtherMod $dll)
+    $dir = Join-Path $Folder 'BepInEx/config'
+    $n = 0
+    foreach ($file in @(Get-ChildItem -LiteralPath $dir -File -Filter "$OldCfgStem.*" -ErrorAction SilentlyContinue)) {
+        $rest = $file.Name.Substring($OldCfgStem.Length)
+        if (@('.cfg', '.json', '.txt') -notcontains $file.Extension) { continue }
+        if ($OldCfgStem -notlike '*.ai' -and $rest -like '.ai.*') { continue }   # the AI판's
+        $to = Join-Path $dir ($CfgStem + $rest)
+        if ((Test-Path -LiteralPath $to) -and -not ($inUse -and $file.LastWriteTimeUtc -gt (Get-Item -LiteralPath $to).LastWriteTimeUtc)) { continue }
+        Copy-Safe $file.FullName $to
+        $n++
+    }
+    if ($n) { Write-Host "설정과 기록 파일 $($n)개를 새 이름으로 옮겨 적었습니다. (예전 파일도 그대로 둡니다)" }
+
+    # The season reports: the other mod writes reports with the same file names into SeasonReviews-KO. The mod itself keeps reading the old folder until the new one is there.
+    if (-not $Docs) { return }
+    $base = Join-Path $Docs 'Sports Interactive\Football Manager 27'
+    $old = Join-Path $base 'SeasonReviews-KO'
+    $new = Join-Path $base 'YagobiRecap'
+    if (-not (Test-Path -LiteralPath $old -PathType Container)) { return }
+    try {
+        if (-not (Test-Path -LiteralPath $new)) {
+            $half = "$new.tmp"
+            if (Test-Path -LiteralPath $half) { Remove-Item -LiteralPath $half -Recurse -Force }
+            Copy-Item -LiteralPath $old -Destination $half -Recurse -Force
+            Move-Item -LiteralPath $half -Destination $new
+            Write-Host "지난 시즌 결산 파일을 새 폴더로 복사했습니다: $new"
+        }
+        elseif ($inUse) {
+            $root = (Get-Item -LiteralPath $old).FullName.TrimEnd('\', '/')
+            foreach ($file in @(Get-ChildItem -LiteralPath $old -Recurse -File)) {
+                $to = Join-Path $new $file.FullName.Substring($root.Length + 1)
+                if ((Test-Path -LiteralPath $to) -and $file.LastWriteTimeUtc -le (Get-Item -LiteralPath $to).LastWriteTimeUtc) { continue }
+                [void] [IO.Directory]::CreateDirectory((Split-Path -Parent $to))
+                Copy-Safe $file.FullName $to
+            }
+        }
+    }
+    catch { Write-Host ('지난 시즌 결산 파일을 복사하지 못했습니다. 예전 폴더를 계속 씁니다: ' + $_.Exception.Message) -ForegroundColor Yellow }
+}
+
+# After the new folder is complete: this edition's old folder goes. Only when its DLL is surely 야고비's; the other mod's DLL stays
+# (only what 야고비 left beside it goes), and a DLL of unknown origin is left to Disable-OtherCopies (.off, nothing deleted).
+function Remove-OldInstall([string] $Folder) {
+    $old = Join-Path $Folder "BepInEx/plugins/$OldModName"
+    $new = Join-Path $Folder "BepInEx/plugins/$ModName"
+    Remove-Item -LiteralPath (Join-Path $new "$ModName.dll.off") -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path -LiteralPath $old -PathType Container)) { return }
+    # own-live-v1: these two are filled on the PC (the rating formula in the game, moved records)
+    foreach ($name in @('mod-ystatcfg.js', 'mod-unpark.js')) {
+        $from = Join-Path $old "live/$name"; $to = Join-Path $new "live/$name"
+        if (-not (Test-Path -LiteralPath $from) -or (Get-Item -LiteralPath $from).Length -le 3 -or -not (Test-Path -LiteralPath (Join-Path $new 'live'))) { continue }
+        if ((Test-Path -LiteralPath $to) -and (Get-Item -LiteralPath $to).Length -gt 3) { continue }
+        Copy-Item -LiteralPath $from -Destination $to -Force
+    }
+    $dll = Join-Path $old "$OldModName.dll"
+    $off = "$dll.off"
+    if (-not (Test-Path -LiteralPath $dll) -and -not (Test-Path -LiteralPath $off)) { $ours = Test-Path -LiteralPath (Join-Path $old 'core') }
+    else { $ours = -not (Test-OtherMod $dll) -and -not (Test-OtherMod $off) -and ((Test-OurOldDll $dll) -or (Test-OurOldDll $off)) }
+    if ($ours) {
+        # The DLL first and by name: even if a file of the folder is held, two copies never start together.
+        if (Test-Path -LiteralPath $dll) { Move-Item -LiteralPath $dll -Destination $off -Force }
+        Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "예전 이름의 폴더를 정리했습니다: plugins\$OldModName"
+        return
+    }
+    if (-not (Test-OtherMod $dll) -and -not (Test-OtherMod $off)) { return }
+    foreach ($name in @('core', 'recap-only.txt', 'overlays.txt', 'test-build.txt', 'Jint.dll', 'Acornima.dll')) {
+        $path = Join-Path $old $name
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    if (Test-Path -LiteralPath (Join-Path $old 'live/mod-notes.js')) { Remove-Item -LiteralPath (Join-Path $old 'live') -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-OurOldDll $off) { Remove-Item -LiteralPath $off -Force -ErrorAction SilentlyContinue }
+    Write-Host "plugins\$OldModName 폴더는 다른 모드(MOTTA Season Recap KR)의 것이라 그대로 두었습니다."
+}
+
 function Get-LivePort([string] $Folder) {
     # The [Live] Port the mod uses (both editions share the default 27027).
-    foreach ($name in @('fm27.seasonrecap.ko.cfg', 'fm27.seasonrecap.ko.ai.cfg')) {
+    foreach ($name in @('yagobi.recap.cfg', 'yagobi.recap.ai.cfg', 'fm27.seasonrecap.ko.cfg', 'fm27.seasonrecap.ko.ai.cfg')) {
         $cfg = Join-Path $Folder "BepInEx/config/$name"
         if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) { continue }
         $section = ''
@@ -605,16 +727,6 @@ function Get-Sdk([string] $CacheFolder, [string] $WorkFolder, [bool] $Old = $fal
     return (Join-Path $sdkFolder 'dotnet.exe')
 }
 
-# The normal edition and this one must not run together (same hotkeys and panel).
-function Disable-Original([string] $Folder) {
-    $original = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'
-    if (Test-Path -LiteralPath $original) {
-        $off = "$original.off"
-        if (Test-Path -LiteralPath $off) { Remove-Item -LiteralPath $off -Force }
-        Move-Item -LiteralPath $original -Destination $off
-    }
-}
-
 # Removes the AI edition and switches the normal edition back on.
 function Restore-Original([string] $RequestedGame) {
     $steamGame = Find-SteamGame @(Get-SteamRoots)
@@ -623,10 +735,13 @@ function Restore-Original([string] $RequestedGame) {
         Write-Host 'FM27을 종료하면 되돌리기를 시작합니다.'
         Wait-ForGameExit $folder
     }
-    $ai = Join-Path $folder 'BepInEx/plugins/SeasonRecapAI'
-    if (Test-Path -LiteralPath $ai) { Remove-Item -LiteralPath $ai -Recurse -Force }
-    $off = Join-Path $folder 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll.off'
-    if (Test-Path -LiteralPath $off) {
+    foreach ($name in $ModName, $OldModName) {
+        $ai = Join-Path $folder "BepInEx/plugins/$name"
+        if (Test-Path -LiteralPath $ai) { Remove-Item -LiteralPath $ai -Recurse -Force }
+    }
+    $off = Join-Path $folder 'BepInEx/plugins/YagobiRecap/YagobiRecap.dll.off'
+    if (-not (Test-Path -LiteralPath $off)) { $off = Join-Path $folder 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll.off' }   # name-v1: a 일반판 from before the new name
+    if ((Test-Path -LiteralPath $off) -and -not (Test-OtherMod $off)) {
         Move-Item -LiteralPath $off -Destination ($off.Substring(0, $off.Length - 4)) -Force
         Write-Host '일반 시즌 결산으로 되돌렸습니다.' -ForegroundColor Green
     }
@@ -702,12 +817,13 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
 function Disable-OtherCopies([string] $Folder, [string] $Keep) {
     $plugins = Join-Path $Folder 'BepInEx/plugins'
     if (-not (Test-Path -LiteralPath $plugins)) { return }
-    $keepPath = [IO.Path]::GetFullPath((Join-Path $plugins $Keep)).TrimEnd('\') + '\'
+    $keepPath = [IO.Path]::GetFullPath((Join-Path $plugins $Keep)).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     foreach ($dll in (Get-ChildItem -LiteralPath $plugins -Filter '*.dll' -File -Recurse -ErrorAction SilentlyContinue)) {
         if ($dll.FullName.StartsWith($keepPath, [StringComparison]::OrdinalIgnoreCase)) { continue }
         $product = ''
         try { $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll.FullName); $product = "$($vi.ProductName) $($vi.FileDescription)" } catch { }
-        $ours = $dll.BaseName -like 'SeasonRecap*' -or $dll.BaseName -like 'SeasonReview*' -or
+        if (Test-OtherMod $dll.FullName) { continue }   # name-v1: a mod of its own now, with its own names
+        $ours = $dll.BaseName -like 'YagobiRecap*' -or $dll.BaseName -like 'SeasonRecap*' -or $dll.BaseName -like 'SeasonReview*' -or
             $product -like '*Season Recap*' -or $product -like '*SeasonReview*'
         if (-not $ours) { continue }
         $off = $dll.FullName + '.off'
@@ -770,7 +886,7 @@ function Set-QuietConsole([string] $Folder) {
     Write-Host 'BepInEx 검은 로그 창은 꺼 둔 채로 시작해요. (BepInEx\config\BepInEx.cfg 의 [Logging.Console] Enabled 로 바꿀 수 있어요.)'
 }
 
-# hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게"): the plugin SeasonRecapAI.dll is a small loader that stays; the
+# hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게"): the plugin YagobiRecapAI.dll is a small loader that stays; the
 # 야고비 itself is core/<version>/YagobiCore.bin. A normal install points core/current.txt at the new one (FM27 off).
 # -StageCore (FM27 may be running): only the core is built and core/next.txt written last; the loader swaps it in at
 # a quiet moment (never in a match), or at the next FM27 start when 'FM 켠 채로 바로 적용' is off.
@@ -779,14 +895,14 @@ function Get-CoreVersion {
     return ([string] ($p.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)).Trim()
 }
 
-# The FM-켠-채 loader is installed: core/current.txt, and SeasonRecapAI.dll is not a one-piece plugin (product
-# "SeasonRecapAI": an older or prebuilt install copied over an earlier hot install). The loader's product is "YagobiLoader".
+# The FM-켠-채 loader is installed: core/current.txt, and YagobiRecapAI.dll is not a one-piece plugin (product
+# "YagobiRecapAI": an older or prebuilt install copied over an earlier hot install). The loader's product is "YagobiLoader".
 function Test-HotLoader([string] $Folder) {
-    $plugin = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI'
+    $plugin = Join-Path $Folder 'BepInEx/plugins/YagobiRecapAI'
     if (-not (Test-Path -LiteralPath (Join-Path $plugin 'core/current.txt') -PathType Leaf)) { return $false }
-    $dll = Join-Path $plugin 'SeasonRecapAI.dll'
+    $dll = Join-Path $plugin 'YagobiRecapAI.dll'
     if (Test-Path -LiteralPath $dll -PathType Leaf) {
-        try { if ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductName -eq 'SeasonRecapAI') { return $false } } catch { }
+        try { if ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductName -eq 'YagobiRecapAI') { return $false } } catch { }
     }
     return $true
 }
@@ -794,7 +910,7 @@ function Test-HotLoader([string] $Folder) {
 # A one-piece plugin goes in (prebuilt bin\): the core folder of an earlier hot install would only mislead the
 # version readers and the hot path, so it goes.
 function Clear-HotState([string] $Folder) {
-    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core'
+    $core = Join-Path $Folder 'BepInEx/plugins/YagobiRecapAI/core'
     if (Test-Path -LiteralPath $core) { Remove-Item -LiteralPath $core -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
@@ -805,7 +921,7 @@ function Remove-Line([string] $File, [string] $Line) {
 }
 
 function Set-CoreState([string] $Folder, [string] $Version, [bool] $Stage) {
-    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core'
+    $core = Join-Path $Folder 'BepInEx/plugins/YagobiRecapAI/core'
     if (-not (Test-Path -LiteralPath (Join-Path $core "$Version/YagobiCore.bin") -PathType Leaf)) { throw '새 야고비 본체 파일을 찾지 못했습니다.' }
     $utf8 = New-Object Text.UTF8Encoding($false)
     # A fresh build of this version: whatever an earlier build of it did is forgotten.
@@ -843,7 +959,7 @@ function Open-InstallLock([string] $Path, [int] $Seconds = 900) {
 # The install we waited for put in this very version (or, with $Stage, prepared it): nothing is left to do.
 function Test-SameCore([string] $Folder, [string] $Version, [bool] $Stage) {
     if (-not $script:WaitedForInstall -or -not (Test-HotLoader $Folder)) { return $false }
-    $core = Join-Path $Folder 'BepInEx/plugins/SeasonRecapAI/core'
+    $core = Join-Path $Folder 'BepInEx/plugins/YagobiRecapAI/core'
     if (-not (Test-Path -LiteralPath (Join-Path $core "$Version/YagobiCore.bin") -PathType Leaf)) { return $false }
     $next = Join-Path $core 'next.txt'
     if (Test-Path -LiteralPath $next -PathType Leaf) { return ($Stage -and (Get-Content -LiteralPath $next -Raw).Trim() -eq $Version) }
@@ -940,8 +1056,8 @@ function Install-SeasonRecap([string] $RequestedGame) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         Update-OldLoader $folder $work
         $prebuilt = Join-Path $PSScriptRoot 'bin'
-        if (Test-Path -LiteralPath (Join-Path $prebuilt 'SeasonRecapAI.dll') -PathType Leaf) {
-            Install-Prebuilt $folder $work $prebuilt 'SeasonRecapAI'
+        if (Test-Path -LiteralPath (Join-Path $prebuilt 'YagobiRecapAI.dll') -PathType Leaf) {
+            Install-Prebuilt $folder $work $prebuilt 'YagobiRecapAI'
             Clear-HotState $folder
         }
         else {
@@ -970,14 +1086,15 @@ function Install-SeasonRecap([string] $RequestedGame) {
             $hotBuilt = $true
         }
         $plugins = @(
-            'BepInEx/plugins/SeasonRecapAI/SeasonRecapAI.dll',
-            'BepInEx/plugins/SeasonRecapAI/StbImageSharp.dll'
+            'BepInEx/plugins/YagobiRecapAI/YagobiRecapAI.dll',
+            'BepInEx/plugins/YagobiRecapAI/StbImageSharp.dll'
         )
-        if ($hotBuilt) { $plugins += 'BepInEx/plugins/SeasonRecapAI/core/current.txt' }   # hot-v1: the built core is pointed at
+        if ($hotBuilt) { $plugins += 'BepInEx/plugins/YagobiRecapAI/core/current.txt' }   # hot-v1: the built core is pointed at
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
-        Disable-Original $folder
-        Write-Host '일반 시즌 결산(SeasonRecapKR)은 잠시 꺼 두었습니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
-        Disable-OtherCopies $folder 'SeasonRecapAI'
+        Write-Host '일반판이 있으면 잠시 꺼 둡니다. 되돌리려면 원래버전으로_되돌리기.cmd를 실행하세요.'
+        Copy-OldRecords $folder
+        Remove-OldInstall $folder
+        Disable-OtherCopies $folder 'YagobiRecapAI'
         try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
         if (-not $FromSetup) {
