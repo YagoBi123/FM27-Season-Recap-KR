@@ -32,7 +32,7 @@
       '설정 파일의 Engine을 다른 도구(claude ↔ codex)로 바꿔 쓸 수도 있어요.']],
     ['time', '⌛', '시간이 너무 오래 걸려요 · 시간 초과', /time ?out|timed out|시간 초과|시간이 지나/i, [
       'AI 서버가 바쁠 때 생겨요. 잠시 뒤 다시 눌러 보세요.',
-      'BepInEx\\config\\fm27.seasonrecap.ko.ai.cfg 의 TimeoutSeconds를 300 → 600으로 늘려 보세요.']],
+      'BepInEx\\config\\yagobi.recap.ai.cfg 의 TimeoutSeconds를 300 → 600으로 늘려 보세요.']],
     ['local', '🦙', 'Ollama · LM Studio · 직접 입력 주소에 연결이 안 돼요', /refused|localhost|127\.0\.0\.1|11434|1234|연결 실패/i, [
       'Ollama: 프로그램을 켜 두고, 명령 창에서 ollama pull 모델이름 으로 모델을 하나 받아 두세요.',
       'LM Studio: Developer 탭에서 모델을 불러오고 "Start Server"를 눌러 로컬 서버를 켜 두세요.',

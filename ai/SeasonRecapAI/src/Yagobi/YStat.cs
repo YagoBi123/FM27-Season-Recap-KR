@@ -310,7 +310,7 @@ namespace Yagobi
                     string sha = FileSha(Simatch(game)), cur = Kind(sha);
                     Line line = LineOf(sha);
                     if (line == null || Row(line, cur) == null) return;
-                    foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR", "SeasonRecap" })
+                    foreach (var ed in Updater.ModFolders)
                     {
                         string live = Path.Combine(game, "BepInEx", "plugins", ed, "live");
                         var file = new FileInfo(Path.Combine(live, "mod-ystatcfg.js"));
@@ -331,7 +331,7 @@ namespace Yagobi
             var r = state == "stock" ? null : Row(line, state);
             string tab = r != null ? r[2] : line.StockTab;
             string js = "/* 야고비가 쓴 파일: 지금 게임에 들어간 평점 공식 (설정 → 실험 기능 → Yagobi Stat) */\r\nwindow.YG_YSTAT = { preset: '" + tab + "', version: '" + Version + "', at: '" + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "', by: 'yagobi' };\r\n";
-            foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR", "SeasonRecap" })
+            foreach (var ed in Updater.ModFolders)
             {
                 try
                 {

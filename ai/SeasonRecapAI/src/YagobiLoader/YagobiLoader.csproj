@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- hot-v1: the thin, long-lived plugin. Installs as BepInEx/plugins/SeasonRecapAI/SeasonRecapAI.dll; the 야고비
+  <!-- hot-v1: the thin, long-lived plugin. Installs as BepInEx/plugins/YagobiRecapAI/YagobiRecapAI.dll; the 야고비
        itself (SeasonReview.csproj → YagobiCore) goes to core/<version>/YagobiCore.bin. -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <AssemblyName>SeasonRecapAI</AssemblyName>
+    <AssemblyName>YagobiRecapAI</AssemblyName>
     <RootNamespace>YagobiLoader</RootNamespace>
-    <!-- install.ps1 / Yagobi.exe / Yagobi-Setup tell the loader from a one-piece SeasonRecapAI.dll by this name. -->
+    <!-- install.ps1 / Yagobi.exe / Yagobi-Setup tell the loader from a one-piece YagobiRecapAI.dll by this name. -->
     <Product>YagobiLoader</Product>
+    <!-- name-v1: the words an install.ps1 from before the new name looks for, so going back to an old version switches this copy off. -->
+    <AssemblyTitle>Yagobi Season Recap</AssemblyTitle>
     <Version>1.0.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
@@ -40,8 +42,8 @@
   </ItemGroup>
 
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI" />
-    <Message Importance="high" Text="Yagobi loader copied to $(BepInExDir)/plugins/SeasonRecapAI" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/YagobiRecapAI" />
+    <Message Importance="high" Text="Yagobi loader copied to $(BepInExDir)/plugins/YagobiRecapAI" />
   </Target>
 
 </Project>

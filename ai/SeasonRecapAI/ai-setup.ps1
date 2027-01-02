@@ -192,7 +192,9 @@ function Set-ModEngine([string] $Engine) {
         Write-Warn "게임 폴더를 찾지 못해 설정은 건너뜁니다. (Engine = auto 이면 그대로 동작합니다)"
         return
     }
-    $config = Join-Path $folder 'BepInEx\config\fm27.seasonrecap.ko.ai.cfg'
+    $config = Join-Path $folder 'BepInEx\config\yagobi.recap.ai.cfg'
+    $before = Join-Path $folder 'BepInEx\config\fm27.seasonrecap.ko.ai.cfg'   # name-v1: 새 이름으로 바뀌기 전 설정을 이어받음
+    if (-not (Test-Path -LiteralPath $config) -and (Test-Path -LiteralPath $before)) { Copy-Item -LiteralPath $before -Destination $config }
     New-Item -ItemType Directory -Force -Path (Split-Path $config) | Out-Null
     $lines = if (Test-Path -LiteralPath $config) { @(Get-Content -LiteralPath $config -Encoding UTF8) } else { @() }
     $out = New-Object Collections.Generic.List[string]

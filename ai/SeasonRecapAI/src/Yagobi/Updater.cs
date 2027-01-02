@@ -59,18 +59,52 @@ namespace Yagobi
         /// <summary>Which edition is installed in the game folder, and its version ("5.8.10").</summary>
         internal static bool TestBuildDll;
 
+        /// <summary>name-v1: our plugin folders, AI판 first; the last two are the names from before "MOTTA Season Recap KR", a mod of its own,
+        /// turned out to use SeasonRecapKR as well. Same lists in Yagobi-Setup (Game.OurPluginFolders) and install.ps1.</summary>
+        internal static readonly string[] ModFolders = { "YagobiRecapAI", "YagobiRecap", "SeasonRecapAI", "SeasonRecapKR" };
+        internal static bool IsAi(string folder) { return folder != null && folder.TrimEnd('\\', '/').EndsWith("AI", StringComparison.OrdinalIgnoreCase); }
+
+        /// <summary>The folder of the installed mod (plugins\X with X.dll in it, and that X.dll ours), or null.</summary>
+        internal static string ModFolder(string gameDir)
+        {
+            foreach (var name in ModFolders)
+            {
+                string folder = Path.Combine(gameDir, "BepInEx", "plugins", name), dll = Path.Combine(folder, name + ".dll");
+                if (File.Exists(dll) && !OtherMod(dll)) return folder;
+            }
+            return null;
+        }
+
+        private static string _otherKey; private static bool _other;   // one file is ever asked about again and again
+        /// <summary>The other mod's DLL: it names itself "MOTTA Season Recap …" (UTF-8 in its attribute, UTF-16 in its code).</summary>
+        internal static bool OtherMod(string file)
+        {
+            try
+            {
+                if (Path.GetFileName(file).StartsWith("YagobiRecap", StringComparison.OrdinalIgnoreCase)) return false;
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length > 64 * 1024 * 1024) return false;
+                string key = info.FullName + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks;
+                if (key == _otherKey) return _other;
+                string text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file));
+                const string name = "MOTTA Season Recap";
+                _other = text.IndexOf(name, StringComparison.Ordinal) >= 0 || text.IndexOf(string.Join("\0", name.ToCharArray()), StringComparison.Ordinal) >= 0;
+                _otherKey = key;
+                return _other;
+            }
+            catch (Exception) { return false; }
+        }
+
         public static bool Installed(string gameDir, out bool ai, out string version)
         {
             ai = false;
             version = null;
             try
             {
-                string aiDll = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI", "SeasonRecapAI.dll");
-                string basicDll = Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapKR", "SeasonRecapKR.dll");
-                string dll = null;
-                if (File.Exists(aiDll)) { dll = aiDll; ai = true; }
-                else if (File.Exists(basicDll)) dll = basicDll;
-                if (dll == null) return false;
+                string folder = ModFolder(gameDir);
+                if (folder == null) return false;
+                string dll = Path.Combine(folder, Path.GetFileName(folder) + ".dll");
+                ai = IsAi(folder);
                 var marker = new FileInfo(Path.Combine(Path.GetDirectoryName(dll), "test-build.txt")); TestBuildDll = marker.Exists && marker.Length > 0;   // an emptied file counts as removed (remote tools cannot delete)
                 try
                 {
@@ -92,7 +126,7 @@ namespace Yagobi
         {
             try
             {
-                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // SeasonRecapAI or SeasonRecapKR
+                string name = Path.GetFileName(pluginFolder), dll = Path.Combine(pluginFolder, name + ".dll");   // YagobiRecapAI, YagobiRecap …
                 return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == name;
             }
             catch (Exception) { return false; }
