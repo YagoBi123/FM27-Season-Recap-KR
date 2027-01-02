@@ -36,7 +36,9 @@ const one=async([f,v])=>{
   return [...g].map(([e,a])=>{const Q=e.getBoundingClientRect();return{cls:(e.getAttribute('class')||''),w:Math.round(Q.width),h:Math.round(Q.height),top:Math.round(Q.y),a}})},SEL);
  for(const g of r){const by={};g.a.forEach(q=>by[q.k]=q);const horiz=/mta|g61|h3/.test(g.cls)||/mta|g61/.test(g.a[0].c);const iss=[];
   const ax=q=>horiz?q.y:q.x,dep=q=>horiz?q.x:-q.y;
-  for(const q of g.a){if(/L$/.test(q.k)&&ax(q)>=50&&!/^P$/.test(q.k)&&/^(D|WB|DM|M|AM|ST)/.test(q.k))iss.push('SIDE '+q.k+' '+q.x+','+q.y);if(/^(D|WB|DM|M|AM|ST)C?R$/.test(q.k)&&ax(q)<=50)iss.push('SIDE '+q.k+' '+q.x+','+q.y)}
+  // 베스트 11 · 덱은 뽑힌 선수라 풀백이 반대쪽을 맡거나 중앙 미드가 10번 자리에 설 수 있어요: 짝이 서로 바뀐 것만 잘못으로 봐요
+  const chosen=/mx-pitch|dk-pitch/.test(g.cls);
+  for(const q of g.a){if(chosen){const s=/^(D|DM|M|ST)C(L|R)$/.exec(q.k);if(s&&(s[2]==='L'?q.x>50:q.x<50))iss.push('SIDE '+q.k+' '+q.x+','+q.y);continue}if(/L$/.test(q.k)&&ax(q)>=50&&!/^P$/.test(q.k)&&/^(D|WB|DM|M|AM|ST)/.test(q.k))iss.push('SIDE '+q.k+' '+q.x+','+q.y);if(/^(D|WB|DM|M|AM|ST)C?R$/.test(q.k)&&ax(q)<=50)iss.push('SIDE '+q.k+' '+q.x+','+q.y)}
   if(by.GK){const m=Math.min(...g.a.map(dep));if(dep(by.GK)>m+1)iss.push('GK not deepest')}
   for(let i=0;i<g.a.length;i++)for(let j=i+1;j<g.a.length;j++){const a=g.a[i].b,z=g.a[j].b,ix=Math.min(a[2],z[2])-Math.max(a[0],z[0]),iy=Math.min(a[3],z[3])-Math.max(a[1],z[1]);if(ix>1&&iy>1){const s=ix*iy/Math.min((a[2]-a[0])*(a[3]-a[1]),(z[2]-z[0])*(z[3]-z[1]));if(s>.08)iss.push('OVER '+g.a[i].k+'/'+g.a[j].k+' '+Math.round(s*100)+'%')}}
   bad+=iss.length;console.log(f,v,g.cls.slice(0,30)||g.a[0].c,g.w+'x'+g.h,'n'+g.a.length,iss.length?'BAD '+iss.join('; '):'ok',process.env.V?g.a.map(q=>q.k+'@'+q.x+','+q.y).join(' '):'')}

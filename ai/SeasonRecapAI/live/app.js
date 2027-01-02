@@ -14943,6 +14943,7 @@
         if (best) { sl.c = best; used[best.n] = 1; }
       });
     });
+    xiSideFix(d, slots.filter(function (sl) { return !sl.manual; }), 'c');   // form-one-v1: a pair stands on FM's sides here too; hand-picked spots stay
     var filled = slots.filter(function (sl) { return sl.c; }), cards = filled.map(function (sl) { return sl.c; });
     var ovr = slots.length ? Math.round(slots.reduce(function (t, sl) { return t + (sl.c ? val(sl.c) : 40); }, 0) / slots.length) : 0;
     var cnt = function (fn) { return filled.filter(fn).length; }, atk = slots.filter(function (sl) { return !isKeep(sl) && grpOf(sl) === 'A'; });
@@ -29235,7 +29236,7 @@
   function xiSideFix(d, out, key) {
     key = key || 'b'; var at = {}, where = L => { try { xiLayout(L || [], x => x).forEach(r => r.forEach(q => { if (q.it && q.it.name) at[cleanName(q.it.name)] = q.x; })); } catch (e) { } };
     where(d.lineup); if (!d.xiSrc) { var nw = xiNow(d); if (nw.xiSrc === 'fm') where(nw.lineup); }
-    var groups = {}, man = s => { var b = s[key]; return at[typeof b.k === 'string' ? b.k : cleanName(b.name || b.n)]; };
+    var groups = {}, man = s => { var b = s[key]; return at[b.k] != null ? at[b.k] : at[cleanName(String(b.name || b.n || ''))]; };
     xiLayout(out, x => x).forEach(r => r.forEach(q => { var s = q.it; if (s[key]) { var g = posName(s.pos) + '|' + s.line; (groups[g] = groups[g] || []).push(s); } }));
     Object.values(groups).forEach(slots => {
       if (slots.length < 2 || !slots.some(s => man(s) != null)) return;
