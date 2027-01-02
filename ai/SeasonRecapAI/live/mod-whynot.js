@@ -32,6 +32,9 @@
   function pick(f, v) {
     v = v || {}; var pk = String(v.problem || '').split('|')[0], pd = String(v.problem || '').slice(pk.length + 1), old = f.old || [], R = function (k, w, id, t, p, b, s) { return { k: k, w: w, id: id, t: t, p: p, b: b, s: s }; };
     if (!v.srv && !f.fm) return R(0, 1, 'fm', 'FM을 기다리고 있어요', 'FM27을 켜고 커리어를 불러오면 저절로 이어져요.');
+    // upd-warn-v1: another mod's updater writes its own 2.0.0 over the basic edition at every start of FM27 (issues 366, 370, 380, 396)
+    if (!v.srv && f.upd === 'on') return R(1, 0, 'upd', '다른 모드의 자동 업데이트가 야고비를 덮어써요', 'MOTTA Season Recap KR의 자동 업데이트가 FM을 켤 때마다 야고비 자리에 자기 파일을 다시 깔아요. 그래서 다시 설치해도 돌아가요. 이 자동 업데이트만 끄고 지우는 것은 없어요. 두 모드는 같은 자리를 써서 함께 쓸 수 없어요.', ['자동 업데이트 끄기', 'updoff'], 'BepInEx › config › fm27.seasonrecap.updater.cfg 의 Enabled 를 false 로 바꿔요. 원래 파일은 옆에 남겨 둬요.');
+    if (!v.srv && f.upd === 'off') return R(1, 0, 'updoff', '자동 업데이트를 껐어요', '이제 야고비를 다시 설치하면 그대로 남아요. 설치가 끝나면 FM을 켜 주세요.', ['모드 다시 설치', 'reinstall'], '되돌리려면 fm27.seasonrecap.updater.cfg 에서 Enabled 를 true 로 바꾸면 돼요.');
     if ((!v.srv || pk === 'dup') && !old.length && f.undo) return R(1, 1, 'off', '예전 모드를 껐어요', 'FM을 한 번 껐다 켜면 연결돼요. 지운 파일은 없어요.', ['되돌리기', 'oldon']);
     if (pk === 'dup' || (!v.srv && old.length)) return R(1, 0, 'old', '예전 시즌 결산 모드가 먼저 켜져요', '예전 파일이 남아 있어서 새 모드가 시작하지 못했어요. 끄기만 하고 지우지는 않아요. FM을 한 번 껐다 켜면 연결돼요.', old.length ? ['예전 모드 끄기', 'oldoff'] : ['모드 다시 설치', 'reinstall'], old.join(', ') || (pd !== '?' ? pd : ''));
     if (pk === 'oldloader' || pk === 'paths') return R(1, 0, 'bep', '모드를 켜는 BepInEx가 오래됐어요', '이 버전' + (pk === 'oldloader' && pd ? '(' + pd + ')' : '') + '으로는 게임 정보를 읽지 못해요. 다시 설치하면 맞는 버전으로 바꿔 줘요.', ['모드 다시 설치', 'reinstall']);
