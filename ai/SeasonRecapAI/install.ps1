@@ -195,6 +195,30 @@ function Remove-OldInstall([string] $Folder) {
     Write-Host "plugins\$OldModName 폴더는 다른 모드(MOTTA Season Recap KR)의 것이라 그대로 두었습니다."
 }
 
+# motta-lang-v1 (PC 01-02, both mods on): MOTTA Season Recap KR reads language files beside its DLL before its own, so the ones an older
+# 야고비 left in plugins\SeasonRecapKR\lang showed up in its window as raw "{title}". Only files that name 야고비 are ours; they are moved
+# to BepInEx\SeasonRecap-logs\old-lang, never deleted. Nothing happens while 야고비's own DLL is still on there.
+function Move-OldLang([string] $Folder) {
+    $old = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR'
+    $lang = Join-Path $old 'lang'
+    $dll = Join-Path $old 'SeasonRecapKR.dll'
+    if (-not (Test-Path -LiteralPath $lang -PathType Container)) { return }
+    if ((Test-Path -LiteralPath $dll) -and -not (Test-OtherMod $dll)) { return }
+    $n = 0
+    foreach ($file in @(Get-ChildItem -LiteralPath $lang -Filter '*.txt' -File -ErrorAction SilentlyContinue)) {
+        try {
+            if ([IO.File]::ReadAllText($file.FullName) -notmatch 'Yagobi|야고비') { continue }
+            $to = Join-Path $Folder 'BepInEx/SeasonRecap-logs/old-lang'
+            [void] [IO.Directory]::CreateDirectory($to)
+            Move-Item -LiteralPath $file.FullName -Destination (Join-Path $to $file.Name) -Force
+            $n++
+        }
+        catch { Write-Host ('예전 글 파일을 옮기지 못했습니다: ' + $_.Exception.Message) -ForegroundColor Yellow }
+    }
+    if ($n) { Write-Host "예전 야고비 글 파일 $($n)개를 다른 모드의 폴더에서 BepInEx\SeasonRecap-logs\old-lang으로 옮겼습니다." }
+    if (-not @(Get-ChildItem -LiteralPath $lang -Force).Count) { Remove-Item -LiteralPath $lang -Force -ErrorAction SilentlyContinue }
+}
+
 function Get-LivePort([string] $Folder) {
     # The [Live] Port the mod uses (both editions share the default 27027).
     foreach ($name in @('yagobi.recap.cfg', 'yagobi.recap.ai.cfg', 'fm27.seasonrecap.ko.cfg', 'fm27.seasonrecap.ko.ai.cfg')) {
@@ -1107,6 +1131,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
         Copy-OldRecords $folder
         Remove-OldInstall $folder
         Disable-OtherCopies $folder 'YagobiRecapAI'
+        Move-OldLang $folder
         try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
         if (-not $FromSetup) {

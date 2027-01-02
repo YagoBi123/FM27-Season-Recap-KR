@@ -21,7 +21,7 @@ foreach ($e in @(@('basic', 'SeasonRecap', 'SeasonRecapKR', 'YagobiRecap', 'fm27
     function Docs([string] $g, [string] $rel) { Join-Path $g "docs/Sports Interactive/Football Manager 27/$rel" }
     # what an install has done by the time the move starts: the new folder is complete
     function New-In([string] $g) { Txt (Plug $g "$new/$new.dll") $ours; Txt (Plug $g "$new/core/current.txt") '9.9.9'; Txt (Plug $g "$new/live/app.js") 'new' }
-    function Move-It([string] $g) { New-In $g; Copy-OldRecords $g (Join-Path $g 'docs') *> $null; Remove-OldInstall $g *> $null; Disable-OtherCopies $g $new *> $null }
+    function Move-It([string] $g) { New-In $g; Copy-OldRecords $g (Join-Path $g 'docs') *> $null; Remove-OldInstall $g *> $null; Disable-OtherCopies $g $new *> $null; Move-OldLang $g *> $null }
     function Old-In([string] $g, [string] $dll) {
         Txt (Plug $g "$old/$old.dll") $dll; Txt (Plug $g "$old/core/current.txt") '7.11.3'; Txt (Plug $g "$old/StbImageSharp.dll") 'stb'
         Txt (Plug $g "$old/live/mod-notes.js") 'old'; Txt (Plug $g "$old/live/mod-ystatcfg.js") 'window.YG_YSTAT = {};'; Txt (Plug $g "$old/live/mod-unpark.js") ''
@@ -75,11 +75,18 @@ foreach ($e in @(@('basic', 'SeasonRecap', 'SeasonRecapKR', 'YagobiRecap', 'fm27
         Move-It $g
         Check "$tag 6 the other mod stays on, its files as they were" ((Read-Txt (Plug $g 'SeasonRecapKR/SeasonRecapKR.dll')) -eq $m -and (Read-Txt (Plug $g 'SeasonRecapKR/StbImageSharp.dll')) -eq 'stb' -and (Read-Txt (Plug $g 'SeasonRecapKR/lang/ko.txt')) -eq 'theirs' -and (Read-Txt (Conf $g 'fm27.seasonrecap.ko.cfg')) -eq 'theirs now' -and (Read-Txt (Conf $g 'fm27.seasonrecap.updater.cfg')) -eq 'Enabled = true' -and (Test-Path (Join-Path $g 'BepInEx/patchers/SeasonRecap.Updater.dll')))
         if ($tag -eq 'basic') { Check "$tag 6 only what we left beside it is gone" (-not (Test-Path (Plug $g 'SeasonRecapKR/core')) -and -not (Test-Path (Plug $g 'SeasonRecapKR/live')) -and -not (Test-Path (Plug $g 'SeasonRecapKR/SeasonRecapKR.dll.off'))) }
+        # our language files left in its folder (it would read them before its own) are moved away, its own stay
+        Txt (Plug $g 'SeasonRecapKR/lang/en.txt') 'app = Yagobi'; Txt (Plug $g 'SeasonRecapKR/lang/check-ko.txt') 'check.title = 야고비 점검'; Move-It $g
+        Check "$tag 6 our language files moved out of its folder, its own kept" (-not (Test-Path (Plug $g 'SeasonRecapKR/lang/en.txt')) -and -not (Test-Path (Plug $g 'SeasonRecapKR/lang/check-ko.txt')) -and (Read-Txt (Plug $g 'SeasonRecapKR/lang/ko.txt')) -eq 'theirs' -and (Read-Txt (Join-Path $g 'BepInEx/SeasonRecap-logs/old-lang/en.txt')) -eq 'app = Yagobi')
         # its updater writes the folder again at FM's start
         Txt (Plug $g 'SeasonRecapKR/SeasonRecapKR.dll') ($m + '2'); Txt (Conf $g 'fm27.seasonrecap.ko.cfg') 'theirs again'
         $mine = Read-Txt (Conf $g "$nc.cfg"); Move-It $g
         Check "$tag 6 the next update does not take its settings" ((Read-Txt (Conf $g "$nc.cfg")) -eq $mine -and (Read-Txt (Plug $g "$new/$new.dll")) -eq $ours)
     }
+
+    # 11. a switched-off old basic edition: its language files must not wait there for the other mod
+    $g = Join-Path $root "$tag-11"; Txt (Plug $g 'SeasonRecapKR/SeasonRecapKR.dll.off') $ours; Txt (Plug $g 'SeasonRecapKR/lang/ko.txt') '야고비'; Move-It $g
+    Check "$tag 11 old language files gone from the old folder" (-not (Test-Path (Plug $g 'SeasonRecapKR/lang')))
 
     # 10. a full drive: the reports stay where they are (the mod goes on reading them there), settings still move; next time there is room
     $g = Join-Path $root "$tag-10"; Old-In $g $ours; Txt (Conf $g "$oc.youth-book.json.bak") 'spare'
