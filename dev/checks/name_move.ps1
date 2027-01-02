@@ -81,6 +81,17 @@ foreach ($e in @(@('basic', 'SeasonRecap', 'SeasonRecapKR', 'YagobiRecap', 'fm27
         Check "$tag 6 the next update does not take its settings" ((Read-Txt (Conf $g "$nc.cfg")) -eq $mine -and (Read-Txt (Plug $g "$new/$new.dll")) -eq $ours)
     }
 
+    # 10. a full drive: the reports stay where they are (the mod goes on reading them there), settings still move; next time there is room
+    $g = Join-Path $root "$tag-10"; Old-In $g $ours; Txt (Conf $g "$oc.youth-book.json.bak") 'spare'
+    $realFree = ${function:Get-FreeSpace}; Check "$tag 10 free space can be read" ((Get-FreeSpace $root) -gt 0)
+    function Get-FreeSpace([string] $x) { [long] 1MB }
+    Move-It $g
+    Check "$tag 10 full drive: no half copy, old reports as they were" (-not (Test-Path (Docs $g 'YagobiRecap')) -and -not (Test-Path (Docs $g 'YagobiRecap.tmp')) -and (Read-Txt (Docs $g 'SeasonReviews-KO/careers/a_1/Club_2027-28.html')) -eq 'past')
+    Check "$tag 10 full drive: settings moved, a record book's spare copy too" ((Read-Txt (Conf $g "$nc.cfg")) -eq 'old.cfg' -and (Read-Txt (Conf $g "$nc.youth-book.json.bak")) -eq 'spare')
+    Set-Item function:Get-FreeSpace $realFree
+    Move-It $g
+    Check "$tag 10 room again: reports copied by the next install" ((Read-Txt (Docs $g 'YagobiRecap/careers/a_1/Club_2027-28.html')) -eq 'past')
+
     # 7. the other edition is switched off, under the new and the old name
     $g = Join-Path $root "$tag-7"; $o = if ($tag -eq 'ai') { 'YagobiRecap', 'SeasonRecapKR' } else { 'YagobiRecapAI', 'SeasonRecapAI' }
     foreach ($n in $o) { Txt (Plug $g "$n/$n.dll") $ours }; Txt (Conf $g 'fm27.seasonrecap.ko.cfg') 'b'; Txt (Conf $g 'fm27.seasonrecap.ko.ai.cfg') 'a'; Move-It $g

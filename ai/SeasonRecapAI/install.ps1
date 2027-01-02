@@ -101,6 +101,11 @@ function Copy-Safe([string] $From, [string] $To) {
     Move-Item -LiteralPath $half -Destination $To -Force
 }
 
+# Free bytes on the drive of a folder; -1 when Windows cannot say (a network folder).
+function Get-FreeSpace([string] $Folder) {
+    try { return [long] ([IO.DriveInfo]::new([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($Folder)))).AvailableFreeSpace } catch { return [long] -1 }
+}
+
 # Settings and record books go over as copies; the old files stay where they are (going back to an older version still finds them,
 # and the .cfg may by now be the other mod's). A file that is already there under the new name stays, except when 야고비 was running
 # under the old name until now (first update, or an older version used in between) and the old file is newer.
@@ -112,7 +117,7 @@ function Copy-OldRecords([string] $Folder, [string] $Docs = [Environment]::GetFo
     $n = 0
     foreach ($file in @(Get-ChildItem -LiteralPath $dir -File -Filter "$OldCfgStem.*" -ErrorAction SilentlyContinue)) {
         $rest = $file.Name.Substring($OldCfgStem.Length)
-        if (@('.cfg', '.json', '.txt') -notcontains $file.Extension) { continue }
+        if ($file.Name -notmatch '\.(cfg|json|txt)(\.bak)?$') { continue }   # .bak: the spare copy a record book falls back to
         if ($OldCfgStem -notlike '*.ai' -and $rest -like '.ai.*') { continue }   # the AI판's
         $to = Join-Path $dir ($CfgStem + $rest)
         if ((Test-Path -LiteralPath $to) -and -not ($inUse -and $file.LastWriteTimeUtc -gt (Get-Item -LiteralPath $to).LastWriteTimeUtc)) { continue }
@@ -127,10 +132,14 @@ function Copy-OldRecords([string] $Folder, [string] $Docs = [Environment]::GetFo
     $old = Join-Path $base 'SeasonReviews-KO'
     $new = Join-Path $base 'YagobiRecap'
     if (-not (Test-Path -LiteralPath $old -PathType Container)) { return }
+    $half = "$new.tmp"
     try {
         if (-not (Test-Path -LiteralPath $new)) {
-            $half = "$new.tmp"
             if (Test-Path -LiteralPath $half) { Remove-Item -LiteralPath $half -Recurse -Force }
+            # The reports can be hundreds of MB: never fill the drive the install itself needs.
+            $need = [long] (Get-ChildItem -LiteralPath $old -Recurse -File -Force | Measure-Object -Property Length -Sum).Sum
+            $free = Get-FreeSpace $base
+            if ($free -ge 0 -and $free -lt $need + 1GB) { throw "빈 공간이 모자랍니다 (필요 $([Math]::Ceiling(($need + 1GB) / 1MB))MB, 남은 공간 $([Math]::Floor($free / 1MB))MB)" }
             Copy-Item -LiteralPath $old -Destination $half -Recurse -Force
             Move-Item -LiteralPath $half -Destination $new
             Write-Host "지난 시즌 결산 파일을 새 폴더로 복사했습니다: $new"
@@ -145,7 +154,10 @@ function Copy-OldRecords([string] $Folder, [string] $Docs = [Environment]::GetFo
             }
         }
     }
-    catch { Write-Host ('지난 시즌 결산 파일을 복사하지 못했습니다. 예전 폴더를 계속 씁니다: ' + $_.Exception.Message) -ForegroundColor Yellow }
+    catch {
+        Remove-Item -LiteralPath $half -Recurse -Force -ErrorAction SilentlyContinue   # only our own unfinished copy
+        Write-Host ('지난 시즌 결산 파일을 복사하지 못했습니다. 예전 폴더를 계속 씁니다: ' + $_.Exception.Message) -ForegroundColor Yellow
+    }
 }
 
 # After the new folder is complete: this edition's old folder goes. Only when its DLL is surely 야고비's; the other mod's DLL stays
