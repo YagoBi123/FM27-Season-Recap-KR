@@ -86,6 +86,8 @@ namespace SeasonReview.Tests
             Assert.Null(AiEngines.Picture(new string('A', 1500 * 1024)));
             Assert.StartsWith("exec --image \"shot_1.jpg\" --skip-git-repo-check ", AiEngines.ToolArgs("codex", "o.txt", "shot_1.jpg"));
             Assert.StartsWith("exec --skip-git-repo-check ", AiEngines.ToolArgs("codex", "o.txt", null));
+            string a = AiEngines.ToolArgs("codex", "o.txt", null); Assert.Contains("features.computer_use=false", a); Assert.Contains("features.plugins=false", a); Assert.Contains(" -c notify=[] ", a); Assert.Contains("features.shell_tool=false", a); Assert.EndsWith("-o \"o.txt\" -", a);
+            Assert.Equal(" -c mcp_servers.foo.enabled=false -c mcp_servers.a-b.enabled=false", AiEngines.Servers("model=\"x\"\n[mcp_servers.foo]\ncommand=\"x\"\n[mcp_servers.foo.env]\nA=\"1\"\n [mcp_servers.a-b]\n")); Assert.Equal("", AiEngines.Servers(null));
             Assert.Equal("-p --output-format text", AiEngines.ToolArgs("claude", "o.txt", null));
             Assert.Equal("-p --output-format text --allowedTools Read", AiEngines.ToolArgs("claude", "o.txt", "shot_1.jpg"));
             Assert.Contains("@shot_1.jpg", AiEngines.ToolArgs("gemini", "o.txt", "shot_1.jpg"));
