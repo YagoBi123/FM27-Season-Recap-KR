@@ -23,6 +23,10 @@ const read = p => p.evaluate(() => { const b = document.querySelector('.ygw[data
   r = await see(F({}), 'what'); ok(r.id === 'what' && r.go === '오류 신고', 'W7 이유를 모르면 모른다고 하고 오류 신고: ' + r.t);
   r = await see(F({ old: ['SeasonReview.dll'] }), 'old'); ok(r.id === 'old' && r.step === 'kn---' && r.go === '예전 모드 끄기' && !(await w.evaluate(() => __sent.some(m => /why:(oldoff|modon|reinstall)/.test(m)))), 'W8 예전 모드, 누르기 전에는 아무것도 안 바꿔요');
   await w.click('.whn-go'); await sleep(120); r = await read(w); ok(r.id === 'off' && /껐다 켜면/.test(r.p) && r.go === '되돌리기', 'W9 누르면 끄고, 되돌릴 수 있어요: ' + r.t); await w.click('.whn-b button'); await sleep(120); ok((await read(w)).id === 'old', 'W10 되돌리기');
+  // upd-warn-v1: another mod's updater puts its own files over the basic edition at every start of FM27
+  r = await see(F({ upd: 'on', log: 'old' }), 'upd'); ok(r.id === 'upd' && r.step === 'kn---' && r.go === '자동 업데이트 끄기' && !(await w.evaluate(() => __sent.some(m => m === 'why:updoff'))), 'W10b 다른 모드의 자동 업데이트, 누르기 전에는 아무것도 안 바꿔요: ' + r.t);
+  await w.evaluate(() => { __sent.length = 0; }); await w.click('.whn-go'); await sleep(120); ok(await w.evaluate(() => __sent.filter(m => m === 'why:updoff').length === 1), 'W10c 누르면 끄라고 한 번만 보내요');
+  r = await see(F({ upd: 'off' }), 'updoff'); ok(r.id === 'updoff' && r.go === '모드 다시 설치', 'W10d 끈 다음에는 다시 설치: ' + r.t); r = await see(F({ upd: '' }), 'updnone'); ok(r.id === 'what', 'W10e 표시가 없으면 전과 같아요');
   await w.evaluate(() => { window.__f = { fm: false, old: [] }; yWhy(__f); }); ok(!(await read(w)), 'W11 FM을 끄면 원래 기다리는 화면으로');
   await w.setViewportSize({ width: 560, height: 800 }); r = await see(F({ old: ['SeasonReview.dll'] }), 'narrow'); ok(!r.over || console.log(await w.evaluate(() => [...document.querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > innerWidth + 1).map(x => x.tagName + '.' + x.className + x.id).join(' '))), 'W12 좁은 창에서도 넘치지 않아요');
   // 2. the dashboard
