@@ -67,7 +67,7 @@ withCase(process.argv[2],async ({context,url})=>{
   });
   assert.deepEqual(r.shape,['4-4-2','4-2-3-1',null,null]);
   assert.deepEqual(r.tips.slice(0,9),Array(9).fill(null));
-  assert.deepEqual(r.tips[9],{from:'4-4-2',to:'4-2-2-2',atk:2,def:0});
+  assert.deepEqual(r.tips[9],{from:'4-4-2',to:'4-2-4',atk:2,def:0});
   assert.equal(r.tips[10],null);
   assert.equal(r.first,null);
   for(const [ev,ours,club,player] of [[r.theirs,false,'해솔','태양3'],[r.ours,true,'노을빛','태양6']]) {
