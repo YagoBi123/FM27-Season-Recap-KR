@@ -34,7 +34,7 @@ const PLACE = s => ({ pos: H.posName(s.pos), line: s.line, side: typeof s.side =
       let a = 0, b = 0; ev.forEach(e => { e.us ? a++ : b++; e.a = a; e.b = b; });
       const men = ((h ? m.hMen : m.aMen) || []).filter(p => p && p.name), xi = men.filter(p => p.on == null && (+p.rating > 0 || p.off != null)).slice(0, 11), on = men.filter(p => p.on != null);
       const g = { m, S, d: d10(m.date), o: h ? m.away : m.home, h, gf, ga, r: res(gf, ga), comp: m.comp || '', ev, full: a === gf && b === ga && ev.every(e => e.t > 0), men, xi, on, att: +m.att || 0, form: '' };
-      const fn = String(m.form || m.shape || ''); g.shape = shapes(S).find(u => u.name === fn); g.form = (/\d(?:\s*-\s*\d){2,4}/.exec(H.formLabel(fn, g.shape?.slots)) || [''])[0].replace(/\s/g, '');
+      const fn = String(m.form || m.shape || ''); g.shape = shapes(S).find(u => u.name === fn || u.was?.includes(fn)); g.form = (/\d(?:\s*-\s*\d){2,4}/.exec(H.formLabel(fn, g.shape?.slots)) || [''])[0].replace(/\s/g, '');
       g.xg = st(1, 'ExpectedGoals'); g.xa = st(0, 'ExpectedGoals'); g.sh = st(1, 'TotalShots'); g.sa = st(0, 'TotalShots'); g.po = st(1, 'TotalPossession');
       // ahead (1), level (0) or behind (-1) in each of the ninety minutes
       if (g.full) { g.st = Array(90).fill(0); let k = 0; for (let t = 1; t <= 90; t++) { while (k < ev.length && ev[k].t <= t) k++; const e = ev[k - 1]; g.st[t - 1] = e ? Math.sign(e.a - e.b) : 0; } }
