@@ -12,7 +12,7 @@ function part(begin,end) {
   assert(i>=0 && j>i,begin);
   return app.slice(i,j);
 }
-const helpers = [part('var MC_BITS =','var MC_POS_ORDER ='),part('function shapeOfPos(','function menShape('),
+const helpers = ['var posName = p => p;',part('var FM_BAND =','function fmDigits('),part('var MC_BITS =','var MC_POS_ORDER ='),part('function shapeOfPos(','function menShape('),
   part('window.YG.startShape =','window.YG.collect ='),'window.YG.mcBitPos=mcBitPos;'].join('\n');
 const modules = ['recq','decide','posfight','relay','infm'].map(k => {
   const filename = 'mod-'+k+'.js';
