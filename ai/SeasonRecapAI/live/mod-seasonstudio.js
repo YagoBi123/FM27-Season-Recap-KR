@@ -29,10 +29,10 @@
     const apart = (L, g) => { const X = L.slice(); for (let n = 0; n < 40; n++) for (let i = 1; i < X.length; i++) { const d = g - X[i] + X[i - 1]; if (d > .05) { X[i - 1] -= d / 2; X[i] += d / 2; } } const lo = Math.max(0, 4 - X[0]), hi = Math.max(0, X[X.length - 1] - 96); return X.map(x => x + lo - hi); };
     // the lines of the eleven get equal air on the screen whatever the shape (three to six lines), then each man his place across from xiLayout
     function eleven(c) {
-      let R = []; try { R = H.xiLayout(H.bestXi(c.S), s => s); } catch (_) { } R = R.slice().reverse();   // our keeper first
+      let R = [], B = []; try { R = H.xiLayout(B = H.bestXi(c.S), s => s); } catch (_) { } R = R.slice().reverse();   // our keeper first
       const men = R.flat().filter(x => x.it.best); if (men.length < 9) return null;
       const star = men.some(x => x.it.best === c.rated[0]) ? c.rated[0] : men.reduce((a, x) => (+x.it.best.rating || 0) > (+a.rating || 0) ? x.it.best : a, men[0].it.best);
-      return { html: stage(R.map(row => Object.assign(row.map(q => { const p = q.it.best; return { x: q.x, deep: q.deep, o: p && { p, n: sn(p), v: N(+p.rating, '', 2), on: p === star, at: who(p) } }; }), { merged: row.merged }))), men: men.map(x => x.it.best), shape: R.slice(1).map(q => q.length).join('-') };
+      return { html: stage(R.map(row => Object.assign(row.map(q => { const p = q.it.best; return { x: q.x, deep: q.deep, o: p && { p, n: sn(p), v: N(+p.rating, '', 2), on: p === star, at: who(p) } }; }), { merged: row.merged }))), men: men.map(x => x.it.best), shape: H.shapeOf(c.S, B) };
     }
     // rows of men from our keeper to the striker, x = 0 (left) to 100: every row as tall as the pitch lets it, the far ones smaller (자리마다 in mod-seasondeep.js stands on it too)
     function stage(R) {
@@ -60,7 +60,8 @@
         marks(c, X, Y, W, h - (o.big ? 34 : 0)).map((a, i) => '<circle cx="' + f1(a.x) + '" cy="' + f1(a.y) + '" r="' + (o.big ? 9 : 7) + '" fill="' + (i ? '#fff' : GD) + '"/>' + (a.tx == null ? '' : tx(a.tx, a.ty, a.v + '위', z, i ? '#fff' : GD, 'middle', 850))).join('') + (o.big ? foot(c, X, 50).map(a => tx(a[0], h - 8, a[1], 19, SUB, 'middle', 650)).join('') : ''), 'width:100%;height:' + h + 'u'); };
     const months = (M, best, h, z = 18) => { const mx = Math.max(...M.map(m => m.p), 1); return '<div class="zq-ms">' + M.map(m => '<div' + (m === best ? ' class="zq-on"' : '') + '><b style="font-size:' + z + 'u">' + m.p + '</b><i style="height:' + f1(Math.max(4, m.p / mx * h)) + 'u"></i><span>' + m.m + (M.length > 7 && z < 20 ? '' : '월') + '</span></div>').join('') + '</div>'; };
     const rowCup = (n, b, sub, on) => tile(1, 420, 78, '<div class="zq-hd" style="align-items:center;height:100%"><div style="min-width:0"><b style="font-size:25u">' + nm(n, 230, 25) + '</b>' + cap(E(sub), 19) + '</div>' + big(b, 36, 175, on ? 'color:' + GD : '') + '</div>', 'zq-w zq-lo');
-    const comps = c => [rowCup(c.div || '리그', c.pos ? c.pos + '위' : '개막 전', c.n ? c.n + '경기 ' + wdl({ w: c.me.won, d: c.me.drawn, l: c.me.lost }) : c.left ? c.left + '경기 남음' : '', c.done && c.pos === 1)].concat(c.cups.slice(0, 3).map(x => rowCup(x.short, x.won ? '우승' : x.tail || (x.n ? wdl({ w: x.w, l: x.l }) : ''), x.rec, x.won)));
+    const two2 = L => L.length > 4 ? [L.slice(0, Math.ceil(L.length / 2)), L.slice(Math.ceil(L.length / 2))] : [L];
+    const comps = c => [rowCup(c.div || '리그', c.pos ? c.pos + '위' : '개막 전', c.n ? c.n + '경기 ' + wdl({ w: c.me.won, d: c.me.drawn, l: c.me.lost }) : c.left ? c.left + '경기 남음' : '', c.done && c.pos === 1)].concat(c.cups.slice(0, 6).map(x => rowCup(x.short, x.won ? '우승' : x.tail || (x.n ? wdl(x) : ''), x.rec, x.won)));
     // every league match as a column over (won) or under (lost) one line, as tall as its goal difference
     const swing = c => { if (!c.R.length) return ''; const W = 1460, n = Math.max(c.R.length, 8), st = W / n, bw = Math.min(30, st * .72), gd = c.me.gf - c.me.ga, known = c.R.some(g => ok(g.gd)), mx = !known ? 1.7 : Math.max(3, ...c.R.map(g => Math.min(6, Math.abs(g.gd ?? 1)))), y0 = 125, u = 88 / mx, X = i => i * st + st / 2;
       const say = [[c.W, 1], [c.L, 0]].filter(a => a[0]).map(([g, w]) => { const t = g.o + ' ' + g.gf + '-' + g.ga, x = K.cut(X(g.i), em(t) * 10 + 4, W - em(t) * 10 - 4); return tx(x, w ? y0 - Math.min(6, Math.abs(g.gd)) * u - 14 : y0 + Math.min(6, Math.abs(g.gd)) * u + 30, E(t), 19, w ? GR : RD, 'middle', 750); }).join('');
@@ -83,7 +84,7 @@
       },
       table(c) {
         const g = c.next.go;
-        return head(c.n ? '순위와 대회' : '개막 전', c.trip || (c.pred ? '예상 ' + c.pred + '위' : '')) + r(470, c.V ? tile(1000, 944, 420, top2('순위가 움직인 길', c.road) + foots(road(c, 944, 366, { big: 1 })), 'zq-w') : g.length ? bare(1000, 1000, 462, stand('suF1', g.slice(0, 3).map(x => nextOn(c, x)), 1000, 462, 310, 1), 'zq-w') : '', col(468, ...comps(c))) + (c.R.length ? r(330, swing(c)) : r(260, work(c, 1), contracts(c)));
+        return head(c.n ? '순위와 대회' : '개막 전', c.trip || (c.pred ? '예상 ' + c.pred + '위' : '')) + (c.raced ? two2(comps(c)).map(L => r(150, ...L)).join('') : r(470, c.V ? tile(1000, 944, 420, top2('순위가 움직인 길', c.road) + foots(road(c, 944, 366, { big: 1 })), 'zq-w') : g.length ? bare(1000, 1000, 462, stand('suF1', g.slice(0, 3).map(x => nextOn(c, x)), 1000, 462, 310, 1), 'zq-w') : '', col(468, ...comps(c)))) + (c.R.length ? r(330, swing(c)) : r(260, work(c, 1), contracts(c)));
       },
       players(c) {
         const S = c.stars; if (!S.length) return head('선수', '첫 경기를 기다리는 중') + r(1, work(c, 1), contracts(c), hurt(c));

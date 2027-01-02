@@ -92,7 +92,7 @@ namespace SeasonReview {
                 if (sd.LeagueFixturesRemaining > 0) _moSawRemFixtures = true;
                 int sdYm = sdd.Year * 12 + (sdd.Month - 1);
                 if (_moBaseYm != sdYm && sdd.Day <= 10) CaptureMonthBaseline(sd, sdYm);
-                if (_moSawRemFixtures && sd.LeagueFixturesRemaining == 0 && (sd.Total?.Played ?? 0) > 0) {
+                if (_moSawRemFixtures && sd.LeagueFixturesRemaining == 0 && !sd.FixturesUnread && (sd.Total?.Played ?? 0) > 0) {
                     string skey = cKey + "|season|" + (sd.Season ?? sdd.Year.ToString(CultureInfo.InvariantCulture));
                     if (_moShownKeys.Add(skey)) { ShowMonthSnap(BuildSeasonCardSnap(sd, skey)); return; } }
                 if (_moPendingTargetYm > 0 && sdYm > _moPendingTargetYm) {

@@ -756,9 +756,9 @@ namespace SeasonReview
                 // xi-ring-v1: the ring face needs ~120px a row; a short page keeps 100 and a smaller ring
                 float ringRow = Math.Clamp((RxHeight - 130f) / Math.Max(1, pitch.Lines.Count), 100f, 122f), ringBox = ringRow >= 116f ? 64f : 56f;
                 var line = RxLine(field, (_rxGraphics ? ringRow : density) * Math.Max(1f, TextScale));
-                line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
-                var shift = RxSideShift(team.Select(s => s.X).ToArray());   // form-all-v1: FM's own side for a lone or lopsided line
-                float share = shift.Length > 1 && shift.Any(s => s != 0f) ? 18f : Math.Min(24f, 92f / Math.Max(1, team.Length));
+                line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceAround);
+                var shift = RxSideShift(team.Select(s => s.X).ToArray());   // form-one-v1: FM's own column for every man
+                float share = team.Length < 2 ? 24f : Math.Min(24f, team.Skip(1).Select((s, k) => s.X - team[k].X).Min() - .5f);
                 if (!_rxGraphics) line.style.alignItems = new StyleEnum<Align>(Align.Center);
                 if (grow)
                 {
@@ -785,6 +785,7 @@ namespace SeasonReview
                     slot.style.flexBasis = new StyleLength(StyleKeyword.Auto);
                     slot.style.width = new StyleLength(Length.Percent(share));
                     if (shift[j] != 0f) slot.style.left = new StyleLength(Length.Percent(shift[j]));
+                    if (p.Deep) slot.style.top = new StyleLength(RxUnit(10f));
                     slot.style.maxWidth = new StyleLength(RxUnit(_rxGraphics ? 170f : 210f));
                     slot.style.paddingTop = slot.style.paddingBottom = new StyleLength(RxUnit(4f));
                     slot.style.borderTopLeftRadius = slot.style.borderTopRightRadius =

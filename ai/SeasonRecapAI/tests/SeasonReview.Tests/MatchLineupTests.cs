@@ -18,7 +18,7 @@ namespace SeasonReview.Tests
         [InlineData("4-1-4-1", "DL DCL DCR DR DMC ML MCL MCR MR STC", "4-1-4-1")]
         [InlineData("4-1-2-1-2", "DL DCL DCR DR DMC MCL MCR AMC STCL STCR", "4-1-2-1-2")]
         [InlineData("4-4-2", "DL DCL DCR DR ML MCL MCR MR STCL STCR", "4-4-2")]
-        [InlineData("3-2-3-2", "DCL DC DCR WBL WBR MCL MC MCR STCL STCR", "3-5-2")]
+        [InlineData("3-2-3-2", "DCL DC DCR WBL WBR MCL MC MCR STCL STCR", "5-3-2")]   // form-one-v1: as FM names it
         [InlineData("5-3-2", "DCL DC DCR WBL WBR MCL MC MCR STCL STCR", "5-3-2")]
         [InlineData("4-2-3-1 DM Wide", "DL DCL DCR DR DMCL DMCR AML AMC AMR STC", "4-2-3-1 DM Wide")]
         public void Shown_formation_uses_the_common_name(string raw, string codes, string expected)

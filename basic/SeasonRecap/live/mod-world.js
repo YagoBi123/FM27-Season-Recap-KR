@@ -66,19 +66,24 @@
     }
     const data=Y.loadJson(key(d),null);
     if(!j.kept){if(j.kept===0&&!data?.p?.length)save(d,j,[]);return;}
+    if(data&&data.mix){fetchPlayers(d);return;}
     if(!data||data.st!==j.started||data.p?.length!==j.kept)return;
     Y.saveJson(key(d),{...data,done:1,at:j.at,date:d.gameDate,seen:j.seen,n:j.leagues,list:finished(j,d),provisional:true,ln:lgNat(j)});
     S.scWorld=null;
   }
   function save(d, j, players) {
     if(Y.isHelper)return;
-    var list = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000), ak = [], seen = {};
+    // keep-full-v1 (PC 01-02: 1,136명 → 954명): a walk stopped on the way adds to the fuller list from before; only a finished one replaces it
+    var was = j.state === 'done' ? null : Y.loadJson(key(d), null), mix = !!(was && was.v === 2 && was.p && was.p.length && (was.mix || was.st !== (j.started || 0)));
+    var list = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000), ak = mix && was.ak ? was.ak.slice() : [], seen = {};
+    ak.forEach(function (k) { seen[k] = 1; });
     list.forEach(function (p) { if (p.attrs) Object.keys(p.attrs).forEach(function (k) { if (!seen[k]) { seen[k] = 1; ak.push(k); } }); });
     // sl-all-v1 · stats-probe-v1: r[21] = on one of our 영입 명단, r[22] = visible season numbers in SK order (only when there are any)
     // capa-scout-v1: CA/PA (only sent while 🔍 CA/PA 보기 is on) stay in memory, never in the career store
     var cp = {}; list.forEach(function (p) { if (p && p.id != null && p.ca != null) cp[p.id] = [p.ca, p.pa == null ? null : p.pa]; }); S.capaW = cp;
     var rows = list.map(function (p) { var r = pack(p); r.push(ak.length ? packA(p, ak) : null); var st = p.st ? SK.map(function (k) { return p.st[k] == null ? null : p.st[k]; }) : null; if (p.sl || st) { r.push(p.sl ? 1 : 0); if (st) r.push(st); } if (p.clubPlayed != null || p.leaguePlayed != null) r[23] = p.clubPlayed != null ? p.clubPlayed : p.leaguePlayed; return r; });
-    try { Y.saveJson(key(d), { v: 2, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', ln: lgNat(j), list: finished(j,d), provisional:j.provisional||undefined, done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
+    if (mix) { var have = {}; rows.forEach(function (r) { have[r[0] || r[1] + '|' + r[4]] = 1; }); was.p.forEach(function (r) { if (rows.length < 1000 && r && !have[r[0] || r[1] + '|' + r[4]]) { if (r[20] && was.ak && ak.length > was.ak.length) { r = r.slice(); r[20] = r[20].slice(0, was.ak.length) + '_'.repeat(ak.length - was.ak.length) + r[20].slice(was.ak.length); } rows.push(r); } }); }
+    try { Y.saveJson(key(d), { v: 2, mix: mix ? 1 : undefined, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', ln: lgNat(j), list: finished(j,d) || (mix ? was.list : undefined), provisional:j.provisional||undefined, done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }
   function fetchPlayers(d) {

@@ -100,21 +100,19 @@ namespace SeasonReview
         {
             var men = Rx.Data.MatchLineup?.Players?.Where(p => p != null && p.Line is >= 0 and <= 6 && A3UsableName(p.Name)).ToArray();
             if (men == null || men.Length is < 7 or > 11) return Array.Empty<BoardArt.MidSpot>();
-            var lines = men.GroupBy(p => p.Line.Value).OrderBy(g => g.Key).ToArray();
+            var lines = Formations.Rows(men, p => Rx.Data.MatchLineup.Seat(p));   // form-one-v1
             var spots = new List<BoardArt.MidSpot>();
-            for (int l = 0; l < lines.Length; l++)
+            for (int l = 0; l < lines.Count; l++)
             {
-                var line = lines[l].OrderBy(p => p.IndexAcrossPitch).ToArray(); int n = line.Length;
-                float y = l == 0 ? .03f : l == lines.Length - 1 ? 1f : lines.Length <= 3 ? .45f : .2f + .46f * (l - 1) / Math.Max(1, lines.Length - 3);
-                for (int i = 0; i < n; i++)
+                var line = lines[l].Men;
+                float y = l == 0 ? .03f : l == lines.Count - 1 ? 1f : lines.Count <= 3 ? .45f : .2f + .46f * (l - 1) / Math.Max(1, lines.Count - 3);
+                for (int i = 0; i < line.Count; i++)
                 {
-                    string code = (line[i].Position ?? "").Trim().ToUpperInvariant();
-                    bool wide = code.Length > 1 && (code[^1] is 'L' or 'R') && !code.EndsWith("CL", StringComparison.Ordinal) && !code.EndsWith("CR", StringComparison.Ordinal);
-                    float x = n switch { 1 => wide ? code[^1] == 'L' ? .14f : .86f : .5f, 2 => wide ? i == 0 ? .14f : .86f : i == 0 ? .34f : .66f, 3 => .14f + .36f * i, 4 => i == 0 ? .13f : i == 3 ? .87f : i == 1 ? .375f : .625f, _ => .08f + .84f * i / (n - 1) };
-                    var man = line[i];
+                    float x = (float)Math.Clamp(line[i].X / 100, .08, .92);
+                    var man = line[i].Item;
                     var p = Rx.Data.Players.FirstOrDefault(q => q != null && (man.PersonId.HasValue && q.PersonId.HasValue ? man.PersonId == q.PersonId : man.Name == q.Name));
                     var (value, tone, dim) = say(p, man);
-                    spots.Add(new BoardArt.MidSpot { Name = MidRecap.ShortName(man.Name), Face = A3MidFace(p), Letter = A3MidMark(p, man.Name), Value = value, X = x, Y = wide && n >= 4 ? y + .03f : y, Tone = tone, Dim = dim });
+                    spots.Add(new BoardArt.MidSpot { Name = MidRecap.ShortName(man.Name), Face = A3MidFace(p), Letter = A3MidMark(p, man.Name), Value = value, X = x, Y = line[i].Deep ? y - .05f : y, Tone = tone, Dim = dim });
                 }
             }
             return spots.ToArray();
@@ -345,10 +343,11 @@ namespace SeasonReview
             }
             string form = A3Join(A3MidRate(p) is { Length: > 0 } r ? "평점 " + r : null, back).Replace("  ·  ", ", ");
             roads.Add(job.Kind == 0 ? Own(name + " 잡기", form, "이적료 0원", "주급은 재계약에서", 0) : Own(name + " 계속 믿기", form, "이적료 0원", "지금 그대로", 0));
-            // the club's own scouting only: the cheapest, then the youngest of the well-graded
-            var list = job.Spot == null ? new List<MidRecap.Candidate>() : MidRecap.Candidates(d, new[] { job.Spot }, 12).ToList();
+            // the club's own scouting only, at our squad's level: the best graded one we can pay (the cheaper of equals), then the youngest of the well-graded
+            var list = job.Spot == null ? new List<MidRecap.Candidate>() : MidRecap.Candidates(d, new[] { job.Spot }, 12, A3MidPrice, A3MidBudget()).ToList();
             double Price(MidRecap.Candidate c) => A3MidPrice(c.Player.ValueMin ?? c.Player.ValueMax) ?? double.MaxValue;
-            var cheap = list.OrderBy(Price).FirstOrDefault(); if (cheap != null && Price(cheap) == double.MaxValue) cheap = list[0];
+            double have = A3MidBudget() ?? double.MaxValue;
+            var cheap = list.OrderBy(c => Price(c) > have).ThenBy(c => MidRecap.GradeOrder(c.Grade)).ThenBy(Price).FirstOrDefault();
             var young = list.Where(c => c != cheap && c.Player.Age > 0).OrderBy(c => c.Player.Age <= 25 ? 0 : 1).ThenBy(c => MidRecap.GradeOrder(c.Grade)).ThenBy(c => c.Player.Age).FirstOrDefault() ?? list.FirstOrDefault(c => c != cheap);
             foreach (var c in new[] { cheap, young }.Where(c => c != null))
             {
@@ -356,7 +355,7 @@ namespace SeasonReview
                 roads.Add(new BoardArt.MidRoad { Name = q.Name, Letter = A3First(q.Name), Note = A3Join(q.Age > 0 ? q.Age + "세" : null, q.ClubName, side != null ? c.Grade : null).Replace("  ·  ", ", "),
                     Big = A3Range(q.ValueMin, q.ValueMax) ?? "몸값 모름", Side = side ?? (c.Grade != null ? "스카우트 " + c.Grade : c.OnList ? "영입 명단" : ""), Tone = tone });
             }
-            if (roads.Count < 3) roads.Add(new BoardArt.MidRoad { Name = list.Count == 0 ? "새 얼굴 찾기" : "더 찾아보기", Letter = "+", Note = "이 자리 스카우트 보고서가 더 필요해요", Big = "후보 " + list.Count + "명", Side = "스카우트 배정", Tone = 5 });
+            if (roads.Count < 3) roads.Add(new BoardArt.MidRoad { Name = list.Count == 0 ? "새 얼굴 찾기" : "더 찾아보기", Letter = "+", Note = list.Count == 0 ? "우리 팀 수준에 맞는 스카우트 보고서가 더 필요해요" : "이 자리 스카우트 보고서가 더 필요해요", Big = "후보 " + list.Count + "명", Side = "스카우트 배정", Tone = 5 });
             return roads.ToArray();
         }
 
@@ -367,6 +366,10 @@ namespace SeasonReview
             A3MoneyInit();
             return text.Contains(_a3Unit ?? "£") && SeasonDataBuilder.ShownMoney(text) is double n && n >= 0 ? n : null;
         }
+
+        /// <summary>The transfer budget in the money FM shows; null when it is not read.</summary>
+        private double? A3MidBudget() => Rx.Data.Unavailable.Contains("finances") || Rx.Data.TransferBudget is not double budget || budget < 0
+            ? null : budget * A3MoneyRate();
 
         private (string, int) A3MidFits(PlayerSeason p)
         {

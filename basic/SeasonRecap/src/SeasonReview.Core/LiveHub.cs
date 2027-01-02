@@ -348,7 +348,7 @@ namespace SeasonReview
         /// <summary>The dashboard's "refresh now" button.</summary>
         /// <summary>v5.18.5: the league's fixture lists were read: build the table again (not the stats read again).</summary>
         public static void RequestTableRefresh() { _refreshRequested = true; }
-        public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
+        public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; MyTactic.Again(); Touch(); }
 
         /// <summary>
         /// Something happened in the game that the dashboard should show without waiting for the next day:
@@ -2330,12 +2330,12 @@ namespace SeasonReview
             });
             Try(() => BuildTable(d, snap));
             BuildCalendar(d, snap, competitive, true);
-            snap.media = d.MediaPrediction;
+            snap.media = d.MediaPrediction = MediaPlace(d);
             Try(() =>
             {
                 var lineup = d.MatchLineup;
                 if (lineup?.Players == null || lineup.Players.Count != 11) return;
-                snap.formation = lineup.Formation;
+                snap.formation = lineup.ShownFormation;   // form-one-v1: the web gets the one name too
                 snap.lineup = lineup.Players.Where(p => p != null).Select(p => new Slot
                 {
                     name = p.Name, pos = p.Position, id = p.PersonId, line = p.Line ?? -1, index = p.IndexAcrossPitch,
@@ -2852,6 +2852,19 @@ namespace SeasonReview
             return goal;
         }
         private static readonly object GoalGate = new object();
+
+        // the same for the media's place (PC 01-02: '예상 2위' went from the season recap minutes after it was drawn). FM moves it in mid-season.
+        private static (string key, int place) _mediaPlace;
+        internal static int? MediaPlace(SeasonData d)
+        {
+            string key = string.Join("|", d.SaveName ?? d.Career, d.CareerStart, d.Club, d.Season, d.Division);
+            lock (GoalGate)
+            {
+                if (d.MediaPrediction is int place && place > 0) _mediaPlace = (key, place);
+                else if (_mediaPlace.key == key) return _mediaPlace.place;
+            }
+            return d.MediaPrediction;
+        }
 
         private static void BuildCups(SeasonData d, Snap snap, List<MatchResult> competitive, List<Block> blocks)
         {

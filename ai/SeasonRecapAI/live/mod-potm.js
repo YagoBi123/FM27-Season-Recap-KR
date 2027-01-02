@@ -18,7 +18,7 @@ return rules.length ? ' style="' + rules.join(';')+ '"':'';
   var PM_WEIGHT ={g:0.16,a:0.12,cs:0.14,tk:0.012,it:0.014,fan:0.30};
 var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'interceptions',sv:'saves',dr:'dribbles',km: 'km', r: 'rating' };
   var PM_LABEL = { g: '골', a: '도움', kp: '키패스', tk: '태클', it: '가로채기', sv: '선방', dr: '드리블', km: '뛴 거리', r: '평점' };
-  var pmMemo, pmHistory;
+  var pmMemo = new WeakMap(), pmHistory;
   function pmDate(s) { var t = String(s || '').slice(0, 10); return /^\d{4}-\d\d-\d\d$/.test(t) ? t : ''; }
   function pmRaw(k) { try { return Y.records.get(k); } catch (e) { return null; } }
   function pmRound(n, f) { return Math.round(n * f) / f; }
@@ -38,9 +38,12 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
 
   // Refresh the snapshot on any changed report, including replays.
   function pmData(d) {
-    var key = Y.saveKey(d, 'perf'), raw = pmRaw(key), today = pmDate(d.gameDate), C = pmMemo;
-    if (C && C.d === d && C.key === key && C.today === today && C.raw === raw) return C;
-    C = pmMemo = { d: d, key: key, raw: raw, today: today, squad: pmIndex(d.squad), games: {}, calc: {} };
+    var key = Y.saveKey(d, 'perf'), raw = pmRaw(key), today = pmDate(d.gameDate), C = pmMemo.get(d);
+    if (C && C.key === key && C.today === today && C.raw === raw) return C;
+    C = { d, key, raw, today, squad: pmIndex(d.squad), games: {}, calc: {} };
+    // A save change may bypass this view. Never pin the old input here.
+    pmMemo = new WeakMap().set(d, C);
+    if (pmHistory?.key !== key) pmHistory = null;
     pmGroup(C.games, Y.perfAll(d).games, d.season);
     return C;
   }
@@ -49,29 +52,27 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
       var dt = g && pmDate(g.date);
       if (!dt || g.multi || Y.isFriendlyComp(g.comp) || !Array.isArray(g.ps)) return;
       var ym = dt.slice(0, 7), id = dt + '|' + (g.opp || g.id || ''), group = groups[ym] || (groups[ym] = {});
-      if (!group[id]) group[id] = { g: g, dt: dt, season: season };
+      if (!group[id]) group[id] = { g, dt, season };
     });
   }
   function pmPast(C) {
     if (C.past) return;
-    var prefix = C.key.slice(0, C.key.lastIndexOf('|') + 1);
-    if (!pmHistory || pmHistory.key !== C.key) {
-      var past = {};
+    if (pmHistory?.key !== C.key) {
+      const prefix = C.key.slice(0, C.key.lastIndexOf('|') + 1), games = {};
       try {
-        for (var keys = Y.store.sjKeys().concat(Y.records.names()), i = 0; i < keys.length; i++) {
-          var key = keys[i];
-          if (!key || key === C.key || key.indexOf(prefix) !== 0 || key.lastIndexOf('|') !== prefix.length - 1) continue;
-          pmGroup(past, (Y.loadJson(key, {}) || {}).games, key.slice(prefix.length));
+        for (const k of Y.store.sjKeys().concat(Y.records.names())) {
+          if (k && k !== C.key && k.startsWith(prefix) && k.lastIndexOf('|') === prefix.length - 1)
+            pmGroup(games, (Y.loadJson(k, {}) || {}).games, k.slice(prefix.length));
         }
       } catch (e) { /* storage unavailable: use the current season */ }
-      pmHistory = { key: C.key, games: past };
+      pmHistory = { key: C.key, games };
     }
     C.past = pmHistory.games;
   }
   function pmGames(C, ym) {
     if (ym < C.today.slice(0, 7) && !C.games[ym]) pmPast(C);
     var group = C.games[ym] || (C.past && C.past[ym]) || {}, join = pmDate(C.d.clubJoined);
-    return Object.keys(group).map(function (k) { return group[k]; }).filter(function (x) {
+    return Object.values(group).filter(function (x) {
       return x.dt >= join && (!C.today || x.dt <= C.today) && (!x.g.club || x.g.club === C.d.club);
     }).sort(function (a, b) { return a.dt.localeCompare(b.dt); });
   }
@@ -194,10 +195,10 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     }
     if (!C.votes) C.votes = (Y.votesAll(d) || {}).mom || {};
     games.forEach(function (x) { pmCollect(C, x, pool); });
-    var all = Object.keys(pool).map(function (k) {
-      var p = pool[k]; p.r = p.rated ? pmRound(p.rs / p.rated, 100) : 0;
+    var all = Object.values(pool);
+    all.forEach(function (p) {
+      p.r = p.rated ? pmRound(p.rs / p.rated, 100) : 0;
       delete p.rs; delete p.rated;
-      return p;
     });
     var eligible = all.filter(function (p) { return games.length >= 3 && p.c >= 3 && p.m >= 200 && p.r > 0; });
     var high = 0, low = Infinity, best = 0;
@@ -441,7 +442,7 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
   function mvpOf(d, ym) {
     try {
       if (!Y.monthMvp || ym >= day(d).slice(0, 7)) return null;
-      var m = (d.months || []).filter(function (x) { return x && x.month === ym; })[0], p = m && Y.monthMvp(m);
+      var m = (d.months || []).find(x => x && x.month === ym), p = m && Y.monthMvp(m);
       return p && p.rating > 0 ? { n: p.name, id: p.id, r: +p.rating, g: p.goals, a: p.assists, c: p.apps } : null;
     } catch (e) { return null; }
   }

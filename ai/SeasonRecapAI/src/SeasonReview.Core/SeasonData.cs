@@ -227,6 +227,22 @@ namespace SeasonReview
         /// <summary>Country of the league (or of the club), when the game gives it.</summary>
         public string Nation;
         public bool SeasonComplete;
+        /// <summary>fixtures-unread-v1 (PC 01-02: the recap opened right after a load on 27 December said '리그 종료', '0경기 남음' and
+        /// '2위로 끝냈어요' for 15 s with 21 games left): no league game is listed as still to come, but the day and the games played
+        /// show that the season cannot be over. FM has not given its fixtures yet.</summary>
+        public bool FixturesUnread
+        {
+            get
+            {
+                if (LeagueFixturesRemaining > 0 || Date is not DateTime day || SeasonDataBuilder.SeasonStart(Season) is not DateTime start) return false;
+                int played = Math.Max(Total?.Played ?? 0, Matches.Count(m => m != null && m.League && !m.Friendly));
+                int rounds = !LeagueFromFixtures && LeagueSize is int teams && teams > 2 ? teams - 1 : 0;
+                if (played == 0 || rounds > 0 && played >= 2 * rounds) return false;
+                // A league we know is a double round robin. Of any other one, a table in the middle of a round before its eighth month says enough.
+                if (LeagueRules.IsTopFlight(Division) || LeagueRules.IsLowerLeague(Division)) return day < start.AddMonths(rounds > 0 ? 11 : 9);
+                return rounds > 0 && played % rounds != 0 && day < start.AddMonths(8);
+            }
+        }
         public bool ReadyForFinalReview => SeasonComplete && SeasonEnd.HasReachedFinalReviewDate(Season, Date);
         public SeasonDetails Details;
         public ReportArtwork Artwork;
@@ -459,6 +475,7 @@ namespace SeasonReview
                 warn?.Invoke("League: no fixture of '" + data.DivisionRead + "'; using '" + data.Division + "' (round-robin, " + data.Matches.Count(m => m.League) + " played) as the league");
             }
             Section("league", () => BuildLeague(r, data, warn));
+            if (data.FixturesUnread) data.SeasonComplete = false;   // the table says more than the fixtures alone
             bool finalReview = data.ReadyForFinalReview || (preparingFinalReview && data.SeasonComplete &&
                 SeasonEnd.IsReviewPreparationDay(data.Season, data.Date));
             Section("trophies", () => ReadTitles(r, data, finalReview));
@@ -897,7 +914,7 @@ namespace SeasonReview
             data.LongestWinningRun = LongestRun(leagueMatches, m => m.Outcome == 'W');
             data.LongestUnbeatenRun = LongestRun(leagueMatches, m => m.Outcome != 'L');
             data.SeasonComplete = leagueMatches.Count > 0 && data.LeagueFixturesRemaining == 0
-                                  && data.PlayOffFixturesRemaining == 0 && data.CupFixturesRemaining == 0;
+                                  && data.PlayOffFixturesRemaining == 0 && data.CupFixturesRemaining == 0 && !data.FixturesUnread;
 
             // Cups, and the league's play-offs as a line of their own.
             foreach (var group in data.Matches.Where(m => !m.League && !m.Friendly && m.Competition != null)

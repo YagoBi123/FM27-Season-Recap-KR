@@ -153,7 +153,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
   function kpiNet(d, net, ga, hid) {
     var m = d.market || {}, T = H.tfNet || function (d0, r) { return { v: (r < 0 ? '+' : r > 0 ? '−' : '') + M(d0, Math.abs(r)), sub: r < 0 ? '번 돈이 더 많음' : '쓴 돈이 더 많음' }; };
     var se = m.netRaw != null ? T(d, +m.netRaw) : null;
-    var cr = net == null ? {v:'합계 미확인',sub:'환산할 수 없는 금액이 있어요'} : T(d, net);
+    var cr = net == null ? {v:'합계 모름',sub:'환산할 수 없는 금액이 있어요'} : T(d, net);
     if (hid && net != null) cr.sub += ' · 금액 모르는 ' + hid + '건 빼고';
     return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' + (m.seasonAll ? ', 내가 온 뒤' : '') : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se && m.seasonAll && m.seasonAll.netRaw != null ? ' · 시즌 전체 ' + esc(T(d, +m.seasonAll.netRaw).v) : '') + (se ? ' · 커리어 ' + esc(cr.v) + (hid && net != null ? ' (금액 모르는 ' + hid + '건 빼고)' : '') : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
   }

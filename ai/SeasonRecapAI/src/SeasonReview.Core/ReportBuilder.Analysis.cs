@@ -2087,19 +2087,12 @@ namespace SeasonReview
             var pitch = new Pitch { Caption = _s.Format("bestxi.caption", ("min", _s.Count(regular, "appearance"))) };
             // Fable N-1: the caption names the bar, so say which keeper is below it
             if (stand != null) pitch.Caption += " · " + _s.Format("bestxi.keeper", ("name", stand.Name));
-            foreach (var group in slots.GroupBy(s => s.Line).OrderByDescending(g => g.Key))
-            {
-                var ordered = group.ToArray();
-                bool sidesKnown = lineup.MatchesWithLineup > 0 && ordered.Select(s => s.IndexAcrossPitch).Distinct().Count() == ordered.Length;
-                pitch.Lines.Add(ordered.Select((slot, i) =>
-                {
-                    float x = sidesKnown ? 50 + slot.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length;
-                    return chosen.TryGetValue(slot, out var player)
-                        ? new PitchPlayer(player.Name, _s.Decimal(player.AverageRating), x, _d.Artwork?.Face(player.PersonId),
-                            player.SquadNumber is int number ? N(number) : null, player.Goals, player.Assists, slot.Position)
-                        : new PitchPlayer("-", null, x, null);
-                }).ToArray());
-            }
+            // form-one-v1: rows and columns are those of every other pitch
+            foreach (var row in Enumerable.Reverse(Formations.Rows(slots.ToArray(), slot => lineup.Seat(slot))))
+                pitch.Lines.Add(row.Men.Select(man => chosen.TryGetValue(man.Item, out var player)
+                    ? new PitchPlayer(player.Name, _s.Decimal(player.AverageRating), (float)man.X, _d.Artwork?.Face(player.PersonId),
+                        player.SquadNumber is int number ? N(number) : null, player.Goals, player.Assists, man.Item.Position, man.Deep)
+                    : new PitchPlayer("-", null, (float)man.X, null, Deep: man.Deep)).ToArray());
             return pitch;
         }
 

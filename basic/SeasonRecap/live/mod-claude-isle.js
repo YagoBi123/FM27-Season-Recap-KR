@@ -125,10 +125,10 @@
   function xiCard(K) {
     var X = K.xi(); if (!X) return box('ix-xi', '베스트 11', '', '<p class="e">경기를 더 치르면 자리마다 가장 잘한 선수가 서요.</p>', 'data-v6tab="squad@xi"');
     // 줄은 전술 그대로 둬요 (합치면 원톱 뒤에 공격형 미드필더가 숨었어요). 위아래로 붙은 선수가 있는 여섯 줄은 조금 작게 그려요
-    var Z = X.list.map(function (p) { return p.y; }).sort(function (a, b) { return a - b; }).reduce(function (a, y) { var z = a[a.length - 1]; if (z && y - z[z.length - 1] < 4) z.push(y); else a.push([y]); return a; }, []);
+    var Z = X.list.map(function (p) { return p.y; }).sort(function (a, b) { return a - b; }).reduce(function (a, y) { var z = a[a.length - 1]; if (z && y - z[z.length - 1] < 45) z.push(y); else a.push([y]); return a; }, []);
     var xs = function (z) { return X.list.filter(function (p) { return z.indexOf(p.y) >= 0; }).map(function (p) { return p.x; }); }, six = Z.length > 5 && Z.some(function (z, i) { return i && xs(z).some(function (x) { return xs(Z[i - 1]).some(function (y) { return Math.abs(x - y) < 17; }); }); });
-    var at = function (y) { for (var i = 0; i < Z.length; i++) if (Z[i].indexOf(y) >= 0) return 11 + i / Math.max(1, Z.length - 1) * 77; return 50; };
-    return box('ix-xi', '베스트 11', esc(X.form), '<div class="ix-pt' + (six ? ' six' : '') + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1h98v98H1zM1 50h98M30 1v14h40V1M30 99V85h40v14"/></svg>' + X.list.map(function (p) {
+    var lo = Z[0][0], hi = Z[Z.length - 1][Z[Z.length - 1].length - 1], at = function (y) { return 11 + (y - lo) / (hi - lo || 1) * 77; };   // form-one-v1: a wing-back stays the half step behind the holders that FM gives him
+    return box('ix-xi', '베스트 11', esc(X.say || X.form), '<div class="ix-pt' + (six ? ' six' : '') + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1h98v98H1zM1 50h98M30 1v14h40V1M30 99V85h40v14"/></svg>' + X.list.map(function (p) {
       return '<button type="button" style="left:' + p.x.toFixed(1) + '%;top:' + at(p.y).toFixed(1) + '%" ' + (p.attr || 'disabled') + '>' + (p.p ? Y.faceHtml(p.p.id, p.p.name, 'face ix-fs', 'me') : '<i class="face ix-fs"></i>') + '<span>' + (p.p ? esc(K.last(Y.cleanName(p.p.name))) : esc(p.pos)) + (OK(p.r) ? '<u>' + n1(p.r, 1) + '</u>' : '') + '</span></button>';
     }).join('') + '</div>', 'data-v6tab="squad@xi"');
   }

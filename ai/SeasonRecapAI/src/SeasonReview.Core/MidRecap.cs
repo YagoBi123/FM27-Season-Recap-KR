@@ -43,7 +43,7 @@ namespace SeasonReview
         private static bool Within(SeasonData d, int before) =>
             d != null && !d.SeasonComplete && d.Date is DateTime day && Middle(d.Season) is DateTime middle &&
             day.Date >= middle.AddDays(-before) && day.Date <= middle.AddDays(OpenAfter) &&
-            d.Matches.Count(m => m != null && m.League && !m.Friendly && !m.PlayOff) >= MinPlayed;
+            Math.Max(d.Matches.Count(m => m != null && m.League && !m.Friendly && !m.PlayOff), d.FixturesUnread ? d.Total?.Played ?? 0 : 0) >= MinPlayed;
 
         // ── Places on the pitch ────────────────────────────────────────────
 
@@ -324,19 +324,56 @@ namespace SeasonReview
         }
 
 
-        internal sealed record Boundary(int Rank, string Title, int Gap);
+        /// <summary>A line of the table. <paramref name="Team"/> at <paramref name="Place"/> is the club our gap is counted to.</summary>
+        internal sealed record Boundary(int Rank, string Title, int Gap, string Team = null, int Place = 0)
+        {
+            internal string Versus => Team == null ? null : $"{Place}위 {Team}" +
+                (Gap == 0 ? ", 승점 같음" : $"보다 {Math.Abs(Gap)}점 " + (Gap > 0 ? "앞" : "뒤"));
+        }
 
-        // The Nth *other* club sets the cutoff even when we occupy that place.
+        /// <summary>The line the board's own league goal speaks of, as a place; null when its words name none.</summary>
+        internal static int? GoalPlace(string goal, string division, int teams, (int Promotion, int Playoff, int Relegation) bands)
+        {
+            if (string.IsNullOrWhiteSpace(goal) || teams < 2) return null;
+            string g = goal.ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(division)) g = g.Replace(division.Trim().ToLowerInvariant(), " ");   // "챔피언십" is no champion
+            bool Has(params string[] words) => words.Any(g.Contains);
+            int? Last(params string[] zones)
+            {
+                int last = 0;
+                for (int i = 1; i <= teams; i++) if (zones.Contains(LeagueRules.Zone(division, teams, i))) last = i;
+                return last > 0 ? last : null;
+            }
+            int? Band(int n) => n > 0 && n < teams ? n : null;
+            if (Has("강등", "잔류", "relegat", "surviv")) return Band(bands.Relegation - 1);
+            if (Has("컨퍼런스", "conference")) return Last("europe3");
+            if (Has("유로파", "europa")) return Last("europe2");
+            if (Has("챔피언스", "champions league")) return Last("europe");
+            if (Has("유럽", "대륙", "europe", "continental")) return Last("europe", "europe2", "europe3");
+            if (Has("플레이오프", "play-off", "playoff", "play off")) return Band(bands.Playoff);
+            if (Has("우승", "선두", "champion", "title", "win the")) return 1;
+            if (Has("승격", "promot")) return Band(bands.Promotion);
+            if (Has("상위 절반", "top half")) return teams / 2;
+            return null;
+        }
+
+        // The Nth *other* club sets the cutoff even when we occupy that place. The board's goal picks the line; the nearest one otherwise.
         internal static Boundary Nearest(string division, RecapRcx.FlowStanding[] table,
-            (int Promotion, int Playoff, int Relegation) bands)
+            (int Promotion, int Playoff, int Relegation) bands, string goal = null)
         {
             if (table.Length < 2 || table.Any(t => !t.Points.HasValue) || table.Count(t => t.IsOurs) != 1) return null;
             var us = table.First(t => t.IsOurs);
-            var others = table.Where(t => !t.IsOurs).Select(t => t.Points.Value).OrderByDescending(x => x).ToArray();
+            var others = table.Where(t => !t.IsOurs).OrderByDescending(t => t.Points.Value).ToArray();
             var lines = new List<Boundary>();
             void Add(int n, string title)
             {
-                if (n > 0 && n <= others.Length) lines.Add(new Boundary(n, title, us.Points.Value - others[n - 1]));
+                if (n > 0 && n <= others.Length) lines.Add(new Boundary(n, title, us.Points.Value - others[n - 1].Points.Value,
+                    others[n - 1].Team, others[n - 1].Position));
+            }
+            if (GoalPlace(goal, division, table.Length, bands) is int aim)
+            {
+                Add(aim, aim == 1 ? "우승 싸움" : aim == bands.Relegation - 1 ? "잔류 싸움" : aim + "위 싸움");
+                if (lines.Count > 0) return lines[0];
             }
             Add(bands.Promotion, bands.Promotion + "위 싸움");
             Add(bands.Playoff, bands.Playoff + "위 싸움");
@@ -701,9 +738,21 @@ namespace SeasonReview
             return band < 0 ? 99 : band * 3 + (grade.EndsWith("+") ? 0 : grade.EndsWith("-") ? 2 : 1);
         }
 
+        /// <summary>The price under which a man is no help to this squad: a fifth of the middle price of the 16 who play most.
+        /// Null when FM shows too few prices of our own players.</summary>
+        internal static double? PriceFloor(SeasonData d, Func<string, double?> price)
+        {
+            if (d == null || price == null) return null;
+            var own = d.Players.Where(p => Available(p) && p.Minutes > 0).OrderByDescending(p => p.Minutes).Take(16)
+                .Select(p => price(p.ValueMax) ?? price(p.ValueMin)).Where(v => v > 0).Select(v => v.Value).OrderBy(v => v).ToArray();
+            return own.Length >= 6 ? own[own.Length / 2] * .2 : null;
+        }
+
         /// <summary>Players the club's own scouting already has (영입 명단 and the scouting centre) for the places that need one,
-        /// in the order of the scouts' own grade. Never a player from outside those lists, never a hidden value.</summary>
-        internal static Candidate[] Candidates(SeasonData d, IEnumerable<Depth> spots, int each)
+        /// in the order of the scouts' own grade. Never a player from outside those lists, never a hidden value.
+        /// With <paramref name="price"/>, men far under the level of our own squad are left out (PC 01-02: a Derby striker of 54억
+        /// behind Haaland), except a teenager or 20 to 21 year old the scouts grade A; with <paramref name="budget"/>, those we can pay come first.</summary>
+        internal static Candidate[] Candidates(SeasonData d, IEnumerable<Depth> spots, int each, Func<string, double?> price = null, double? budget = null)
         {
             var result = new List<Candidate>();
             if (d == null) return result.ToArray();
@@ -713,11 +762,15 @@ namespace SeasonReview
                     !Ours(d, x.Player.ClubName))
                 .GroupBy(x => x.Player.PersonId?.ToString() ?? x.Player.Name).Select(g => g.OrderByDescending(x => x.List).First()).ToArray();
             var used = new HashSet<PlayerSeason>();
+            double? floor = PriceFloor(d, price);
+            bool Level(PlayerSeason p) => floor is not double least || (price(p.ValueMax) ?? price(p.ValueMin)) is not double worth ||
+                worth >= least || p.Age is > 0 and <= 21 && GradeOrder(Grade(p)) < 6;
+            bool Dear(PlayerSeason p) => price != null && budget is double have && (price(p.ValueMin) ?? price(p.ValueMax)) > have;
             foreach (var spot in spots)
                 foreach (var pick in pool.Where(x => !used.Contains(x.Player) &&
-                        PlacesOf(x.Player.BestPosition, x.Player.Positions, x.Player.Position).Contains(spot.Spot))
+                        PlacesOf(x.Player.BestPosition, x.Player.Positions, x.Player.Position).Contains(spot.Spot) && Level(x.Player))
                     .Select(x => new Candidate(x.Player, spot.Spot, Grade(x.Player), x.List))
-                    .OrderBy(x => GradeOrder(x.Grade)).ThenByDescending(x => x.OnList).ThenBy(x => x.Player.Age > 0 ? x.Player.Age : 99)
+                    .OrderBy(x => Dear(x.Player)).ThenBy(x => GradeOrder(x.Grade)).ThenByDescending(x => x.OnList).ThenBy(x => x.Player.Age > 0 ? x.Player.Age : 99)
                     .ThenBy(x => x.Player.Name, StringComparer.Ordinal).Take(each))
                 {
                     used.Add(pick.Player);

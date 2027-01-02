@@ -173,31 +173,9 @@ namespace SeasonReview
             return slot;
         }
 
-        // form-all-v1 (jacob 12-23 "포메이션은 전수조사해서 다확인해"): FM counts one holder and one midfielder as two lines
-        // (4-1-1-3-1). When they stand on opposite sides they are one pair, so they share a row; two men who really stand
-        // one behind the other (both central) stay on two rows.
-        private static T[][] RxPairPivot<T>(T[][] lines, Func<T, float> x)
-        {
-            for (int i = 1; i + 2 < lines.Length; i++)
-            {
-                if (lines[i].Length != 1 || lines[i + 1].Length != 1) continue;
-                float a = x(lines[i][0]), b = x(lines[i + 1][0]);
-                if ((a - 50f) * (b - 50f) >= 0f) continue;
-                var rows = lines.ToList();
-                rows[i] = new[] { lines[i][0], lines[i + 1][0] }.OrderBy(x).ToArray();
-                rows.RemoveAt(i + 1);
-                return rows.ToArray();
-            }
-            return lines;
-        }
-
-        // The row spreads its men evenly, which is right for a full line. A man alone on one side, or a lopsided line,
-        // moves to the place FM gave him. Returns the shift in percent of the row for each man (left to right).
-        private static float[] RxSideShift(float[] x)
-        {
-            var shift = x.Select((at, i) => at - 100f * (i + .5f) / x.Length).ToArray();
-            return shift.Any(s => Math.Abs(s) > 16f) ? shift : new float[x.Length];
-        }
+        // form-one-v1: the rows and columns come from Formations.Rows (a holder and a midfielder who are one pair already share a row).
+        // The row element spreads its men evenly; this is how far each one moves, in percent of the row, to stand in FM's own column.
+        private static float[] RxSideShift(float[] x) => x.Select((at, i) => at - 100f * (i + .5f) / x.Length).ToArray();
 
         private void RxFixed(VisualElement element, float width)
         {

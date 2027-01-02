@@ -197,7 +197,7 @@ namespace SeasonReview.Tests
         public void The_two_men_of_a_central_pair_stand_on_the_side_FM_gives_them()
         {
             var places = new[] { ("GK", 0x1), ("DR", 0x4), ("DC", 0x200010), ("DC", 0x100010), ("DL", 0x8), ("DM", 0x80), ("MC", 0x200400), ("MC", 0x100400), ("AMR", 0x800), ("AML", 0x1000), ("ST", 0x4000) }.Select(p => CastMath.PairSide(p.Item1, p.Item2)).ToList();
-            Assert.Equal("4-1-2-2-1", CastMath.Formation(places)); var s = CastMath.Seats(places);
+            Assert.Equal("4-3-3", CastMath.Formation(places)); var s = CastMath.Seats(places);
             Assert.True(s[7].Side < 34 && 34 < s[6].Side); Assert.True(s[4].Side < s[3].Side && s[3].Side < 34 && 34 < s[2].Side && s[2].Side < s[1].Side); Assert.Equal(34, s[5].Side); Assert.Equal(34, s[10].Side);
             Assert.Equal("GK", CastMath.PairSide("GK", 0x1)); Assert.Equal("DL", CastMath.PairSide("DL", 0x100008)); Assert.Null(CastMath.PairSide(null, 0x100010)); Assert.Equal(0, CastMath.LaneOf("MC<")); Assert.Equal(0, CastMath.LaneOf("ST>"));
         }
@@ -208,7 +208,7 @@ namespace SeasonReview.Tests
         {
             foreach (var list in new[] { new[] { p + "<", p + ">" }, new[] { p + ">", p + "<" } }) { var s = CastMath.Seats(list); Assert.True(s[Array.IndexOf(list, p + "<")].Side < 34 && 34 < s[Array.IndexOf(list, p + ">")].Side); }
             foreach (var list in new[] { new[] { p, p + "<", p + ">" }, new[] { p + ">", p, p + "<" }, new[] { p + "<", p + ">", p } }) { var s = CastMath.Seats(list); Assert.Equal(34, s[Array.IndexOf(list, p)].Side, 6); Assert.True(s[Array.IndexOf(list, p + "<")].Side < 34 && 34 < s[Array.IndexOf(list, p + ">")].Side); }
-            Assert.Equal(25.5, CastMath.Seats(new[] { p + "<" })[0].Side); Assert.Equal(42.5, CastMath.Seats(new[] { p + ">" })[0].Side); Assert.Equal(34, CastMath.Seats(new[] { p })[0].Side);
+            Assert.Equal(24.48, CastMath.Seats(new[] { p + "<" })[0].Side, 6); Assert.Equal(43.52, CastMath.Seats(new[] { p + ">" })[0].Side, 6); Assert.Equal(34, CastMath.Seats(new[] { p })[0].Side);
             var plain = CastMath.Seats(new[] { p, p }); Assert.True(plain[1].Side < plain[0].Side);
         }
 

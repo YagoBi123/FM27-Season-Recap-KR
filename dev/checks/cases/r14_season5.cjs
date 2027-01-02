@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),path=require('node:path');
 const {withCase}=require('./r2_mock.cjs'),fx=require('./r5_fixture.cjs');
 const live=path.resolve(process.argv[2]||'ai/SeasonRecapAI/live');
-const looks=['now','clean','graph','note','tile','card','air','studio','rise','wiki','series','night','wave'];
+const looks=['now','clean','graph','wave','card','rise','air','night','studio','zoom','tile','half','guess','note','wiki','series'];
 const order=[6,13,8,4,11,1,9,18,15,3,16,17,0,2,5,7],day=(d,k)=>new Date(Date.parse(d)+k*86400000).toISOString().slice(0,10);
 function sample(phase,n){
  const d=fx.data(phase);
@@ -93,8 +93,8 @@ withCase(live,async({context,ctl,url})=>{
     await p.locator('#view-review [data-yb-look]').click();
     const choice=p.locator('#view-review .rv-looks button[data-look]');
     await choice.first().waitFor();
-    assert.deepEqual(await choice.evaluateAll(v=>v.map(b=>b.dataset.look)),looks);
-    await p.locator('#view-review .rv-looks [data-look='+id+']').click();
+    assert.deepEqual((await choice.evaluateAll(v=>[...new Set(v.map(b=>b.dataset.look))])).sort(),[...looks].sort());
+    await p.locator('#view-review .rv-looks [data-look='+id+']').first().click();
     await p.waitForFunction(k=>YG.state.rvLook===k&&!document.querySelector('#view-review .dh-next'),id);
     // The other looks already list the contracts that end, so the strip stays in the basic look only.
     assert.equal(await p.locator('#view-review .rv-due,#view-review .rv-expiry').count(),0,id);

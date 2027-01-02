@@ -35,6 +35,30 @@ namespace SeasonReview.Tests
             Assert.False(MidRecap.Offered(d));
         }
 
+        [Theory]
+        // Birmingham-like: known leagues, table read, no fixtures yet
+        [InlineData("프리미어 리그", "2026/27", 12, 27, 20, 17, true)]
+        [InlineData("프리미어 리그", "2026/27", 12, 28, 20, 19, true)]   // half of the season exactly
+        [InlineData("프리미어 리그", "2026/27", 5, 20, 20, 37, true)]
+        [InlineData("프리미어 리그", "2026/27", 5, 27, 20, 38, false)]   // really over
+        [InlineData("챔피언십", "2026/27", 5, 3, 24, 46, false)]
+        [InlineData("챔피언십", "2026/27", 12, 27, 0, 24, true)]         // the table is not read either
+        [InlineData("챔피언십", "2026/27", 5, 27, 0, 46, false)]
+        [InlineData("Some League", "2026/27", 12, 27, 12, 15, true)]
+        [InlineData("Some League", "2026/27", 12, 27, 12, 11, false)]   // one meeting with every club can be a whole season
+        [InlineData("Some League", "2026/27", 5, 10, 12, 27, false)]
+        [InlineData("Some League", "2026", 11, 30, 14, 27, false)]
+        public void AMissingFixtureListDoesNotEndTheSeason(string division, string season, int month, int day, int teams, int played, bool unread)
+        {
+            int year = season.Length > 4 && month < 7 ? 2027 : 2026;
+            var d = new SeasonData { Season = season, Division = division, Date = new DateTime(year, month, day), Club = "Us", Total = new LeagueRecord { Played = played } };
+            if (teams > 0) d.LeagueSize = teams;
+            Assert.Equal(unread, d.FixturesUnread);
+            if (unread && month == 12) Assert.True(MidRecap.OpensItself(d));
+            d.LeagueFixturesRemaining = 1;
+            Assert.False(d.FixturesUnread);
+        }
+
         [Fact]
         public void TooFewMatchesOrACalendarYearLeagueNeverInventsAWindow()
         {
@@ -258,12 +282,57 @@ namespace SeasonReview.Tests
         {
             var pts = Enumerable.Range(1, 24).Select(i => 70 - 2 * i).ToArray();
             var t = Table(7, pts);
-            Assert.Equal(new MidRecap.Boundary(8, "8위 싸움", 2), MidRecap.Nearest("Championship", t, (2, 8, 22)));
+            Assert.Equal(new MidRecap.Boundary(8, "8위 싸움", 2, "Club8", 9), MidRecap.Nearest("Championship", t, (2, 8, 22)));
             Assert.Equal(-2, MidRecap.Nearest("Championship", Table(8, pts), (2, 8, 22)).Gap);
             Assert.Equal("잔류 싸움", MidRecap.Nearest("Championship", Table(21, pts), (2, 8, 22)).Title);
             Assert.Equal("우승 싸움", MidRecap.Nearest("Premier League", Table(0, pts.Take(20).ToArray()), default).Title);
             Assert.Equal(4, MidRecap.Nearest("Premier League", Table(3, pts.Take(20).ToArray()), default).Rank);
             Assert.Null(MidRecap.Nearest("Unknown", t, default));
+        }
+
+        [Fact]
+        public void TheBoardsGoalPicksTheLineAndTheGapNamesItsClub()
+        {
+            // Man City on the PC, 2026-12-28: second with 32, the board wants the title
+            var t = Table(1, 40, 32, 29, 29, 28, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14);
+            var line = MidRecap.Nearest("프리미어 리그", t, (0, 0, 18), "프리미어 리그 우승에 도전하라");
+            Assert.Equal((1, "우승 싸움", -8, "1위 Club0보다 8점 뒤"), (line.Rank, line.Title, line.Gap, line.Versus));
+            line = MidRecap.Nearest("프리미어 리그", t, (0, 0, 18), "챔피언스 리그 진출권을 획득하라");
+            Assert.Equal((4, 4, "5위 Club4보다 4점 앞"), (line.Rank, line.Gap, line.Versus));
+            Assert.Equal(1, MidRecap.Nearest("프리미어 리그", Table(0, t.Select(x => x.Points.Value).ToArray()), (0, 0, 18), "리그 우승").Rank);
+            Assert.Equal("잔류 싸움", MidRecap.Nearest("프리미어 리그", t, (0, 0, 18), "강등을 피하라").Title);
+            (int, int, int) second = (2, 8, 22);
+            Assert.Equal(8, MidRecap.GoalPlace("플레이오프에 진출하라", "챔피언십", 24, second));
+            Assert.Equal(2, MidRecap.GoalPlace("챔피언십에서 승격하라", "챔피언십", 24, second));
+            Assert.Equal(1, MidRecap.GoalPlace("Win the Championship title", "Championship", 24, second));
+            Assert.Equal(21, MidRecap.GoalPlace("Avoid relegation", "Championship", 24, second));
+            Assert.Null(MidRecap.GoalPlace("중위권 순위를 기록하라", "챔피언십", 24, second));
+            Assert.Null(MidRecap.GoalPlace(null, "챔피언십", 24, second));
+        }
+
+        [Fact]
+        public void CandidatesAreAtTheSquadsLevelAndPayableFirst()
+        {
+            var d = Squad();
+            double? Price(string text) => double.TryParse(text, out double n) ? n : null;
+            foreach (var p in d.Players) { p.Minutes = Math.Max(p.Minutes, 500); p.ValueMin = "40"; p.ValueMax = "60"; }
+            PlayerSeason Man(string name, int age, string worth, string grade) => new()
+            {
+                Name = name, BestPosition = "ST (C)", Age = age, ValueMin = worth, ValueMax = worth,
+                ScoutStars = new Dictionary<string, string> { ["ScoutRecommendationGrade"] = grade }
+            };
+            d.ScoutedList.Add(Man("Small", 26, "5", "A"));
+            d.ScoutedList.Add(Man("Dear", 24, "200", "A+"));
+            d.ScoutedList.Add(Man("Fit", 25, "30", "B"));
+            d.ScoutedList.Add(Man("Talent", 18, "5", "A-"));
+            d.ScoutedList.Add(Man("Kid", 18, "5", "B+"));
+            d.ScoutedList.Add(Man("NoPrice", 25, null, "C"));
+            var spots = MidRecap.Squad(d).Where(s => s.Spot == "ST").ToArray();
+            Assert.Equal(12d, MidRecap.PriceFloor(d, Price));
+            Assert.Equal(new[] { "Talent", "Fit", "NoPrice", "Dear" }, MidRecap.Candidates(d, spots, 9, Price, 100).Select(c => c.Player.Name));
+            Assert.Contains(MidRecap.Candidates(d, spots, 9), c => c.Player.Name == "Small");
+            foreach (var p in d.Players) p.ValueMin = p.ValueMax = null;
+            Assert.Null(MidRecap.PriceFloor(d, Price));
         }
 
         [Fact]

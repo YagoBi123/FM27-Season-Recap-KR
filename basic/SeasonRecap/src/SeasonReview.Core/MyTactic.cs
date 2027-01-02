@@ -139,6 +139,8 @@ namespace SeasonReview
         /// <summary>Called before the read starts: also takes the day, so a read whose date comes back empty (or never calls back) is not repeated every minute.</summary>
         public static void Started(DateTime? gameDate = null) { lock (Gate) { _started = DateTime.UtcNow; if (gameDate != null) _day = gameDate; } _requested = false; }
         public static string Request() { _requested = true; _asked = true; return "{\"ok\":true}"; }
+        /// <summary>tac-follow-v1: 지금 갱신 reads the tactic again too, for a window that has used it.</summary>
+        public static void Again() { if (_asked) _requested = true; }
         /// <summary>pp-form-fb-v1: the in-FM board's 포메이션 tab was looked at: from now on read once per game day (no read now).</summary>
         public static void AskDaily() { _asked = true; }
         /// <summary>The save the dashboard reads now; a different career or club drops the old tactic (and reads again if the window asked before).</summary>
@@ -237,6 +239,8 @@ namespace SeasonReview
                     };
                     if (m.name != null || m.ipRole != null || m.ipPos != null) r.men.Add(m);
                 }
+                // form-one-v1: what FM calls these places is their name on every screen
+                Formations.Learn(r.ip, r.men.Select(m => Place(m.ipPos))); Formations.Learn(r.oop, r.men.Select(m => Place(m.oopPos)));
                 var f = new Fam
                 {
                     overall = Pct(t, Te + "OverallEffectiveness"),
@@ -254,6 +258,12 @@ namespace SeasonReview
             catch (Exception e) { r.ok = false; r.why = "error:" + e.GetType().Name; }
             return JsonSerializer.Serialize(r, Options);
         }
+
+        private static string Place(string raw) => int.TryParse(raw, out int mask) && mask > 0 ? (mask & 0x7fff) switch
+        {
+            1 => "GK", 2 => "SW", 4 => "DR", 8 => "DL", 16 => "DC", 32 => "WBR", 64 => "WBL", 128 => "DMC", 256 => "MR", 512 => "ML", 1024 => "MC",
+            2048 => "AMR", 4096 => "AML", 8192 => "AMC", 16384 => "STC", _ => null
+        } : raw;
 
         private static string T(GameRecord r, string path)
         {

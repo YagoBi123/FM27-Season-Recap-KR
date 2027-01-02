@@ -164,10 +164,10 @@
     const title=club&&list.length?headline(club,list):'감독으로 보낸 '+new Set(list.map(s=>s.s)).size+'시즌';
     return {club:club||'감독 인생 전체',all:!club,title,blocks,result,days,best,run:R.runs(games).u,
       trophies:list.reduce((n,s)=>n+(s.tro||[]).length,0),up:list.filter(s=>!s.cur&&/승격|promoted/i.test(s.outcome)).length,
-      date:n>0?since.split('-').map(Number).join('.')+(start?' 부임':' 커리어 시작')+' · '+n.toLocaleString('ko-KR')+(end===now?'일째':'일 동안'):list[0]?.s||'커리어 결산'};
+      date:n>0?since.split('-').map(Number).join('.')+(start?' 부임':' 커리어 시작')+' · '+n.toLocaleString('ko-KR')+(end===now?'일째':'일 동안'):list[0]?.s?list[0].s+(list[0].s===list.at(-1).s?' 시즌':'부터'):'커리어 결산'};
   }
   const css=`
-.cr8{max-width:1370px;margin:0 auto;background:var(--bg);border-radius:16px;padding:24px 22px;color:var(--ink);font:500 16px/1.5 "Malgun Gothic",sans-serif;overflow-wrap:anywhere;container-type:inline-size}
+.cr8{max-width:1370px;margin:0 auto;background:var(--bg);border-radius:16px;padding:24px 22px;color:var(--ink);font:500 16px/1.5 YgLatin,"Pretendard Variable","Pretendard","Malgun Gothic",sans-serif;overflow-wrap:anywhere;container-type:inline-size}
 .cr8 *{box-sizing:border-box;min-width:0}.cr8 button{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);color:inherit;border-radius:7px;background:var(--soft);padding:8px 13px}
 .cr8 button:hover,.cr8 button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .cr8 .cr-top,.cr8 .cr-nav,.cr8 .cr-lead{display:flex;gap:9px;align-items:center;flex-wrap:wrap}

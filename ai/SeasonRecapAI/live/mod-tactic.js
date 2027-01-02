@@ -16,6 +16,9 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
 
   // ── FM's grid: rows from the goal up, lanes left to right ──
   var ROW_Y ={GK:87,D:72,DM:58,M:45,AM: 29, ST: 11 }, LANE_X = { L: 11, LC: 30, C: 50, RC: 70, R: 89 };
+  // form-one-v1: FM's columns, a pair with nobody between them stands at 36 · 64; a wing-back is a little behind the holders of his row
+  function laneX(p, L) { return p.lane.length === 2 && L && !L.some(function (q) { return q && q.row === p.row && q.lane === 'C'; }) ? p.lane === 'LC' ? 36 : 64 : LANE_X[p.lane]; }
+  function rowY(p, L) { return ROW_Y[p.row] + (p.row === 'DM' && /^[LR]$/.test(p.lane) && L && L.some(function (q) { return q && q.row === 'DM' && !/^[LR]$/.test(q.lane); }) ? 3 : 0); }
   // slot = row_lane; its kind decides the label, the role list and which players are natural there.
   function kindOf(row, lane, form) {
     var wide = lane === 'L' || lane === 'R';
@@ -45,10 +48,10 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   };
   var FMF = {};   // my-tac-v1: a tactic read from FM keeps FM's own spots (DCL · WBR · AMC …) as its slot set, keyed 'N-N-N·FM·ids'
   function slotsOf(form) {
-    return (FMF[form] || FORMS[form] || FORMS['4-2-3-1']).split(' ').map(function (s) {
-      var p = s.split('_'), k = kindOf(p[0], p[1], form), side = p[1].charAt(0) === 'L' ? 'L' : p[1].charAt(0) === 'R' ? 'R' : 'C';
+    return (FMF[form] || FORMS[form] || FORMS['4-2-3-1']).split(' ').map(function (s, i, all) {
+      var p = s.split('_'), L = all.map(function (z) { z = z.split('_'); return { row: z[0], lane: z[1] }; }), at = { row: p[0], lane: p[1] }, k = kindOf(p[0], p[1], form), side = p[1].charAt(0) === 'L' ? 'L' : p[1].charAt(0) === 'R' ? 'R' : 'C';
       var lab = KIND[k][0]; if (k === 'FB' || k === 'WB' || k === 'WM' || k === 'W') lab = side + lab; if (k === 'FB') lab = side + 'B';
-      return { id: s, row: p[0], lane: p[1], k: k, side: side, lab: lab, x: LANE_X[p[1]], y: ROW_Y[p[0]] };
+      return { id: s, row: p[0], lane: p[1], k: k, side: side, lab: lab, x: laneX(at, L), y: rowY(at, L) };
     });
   }
 
@@ -298,8 +301,8 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   function chatFresh(d, m) { var gd = String(d && d.gameDate || '').slice(0, 10), a = m && m.at; if (!a || a === 'old' || !gd) return false; var t = (Date.parse(gd) - Date.parse(a)) / 864e5; return t >= 0 && t <= 7; }
   function formOf(d) { return formOfStr(d.formation); }
   // now-shape-v1 (PC 01-02): d.formation is the shape of the last line-up. What FM has on its tactics screen today comes first when it was read.
-  function nowShape(d) { var j = currentTactic(d); return j && /\d\s*-\s*\d/.test(j.ip || '') ? j.ip : d.formation; }
-  function formOfStr(x) { var m = String(x || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
+  function nowShape(d) { var j = currentTactic(d); return j && /\d\s*-\s*\d/.test(j.ip || '') ? Y.fmDigits(j.ip) || j.ip : Y.formNow(d) || d.formation; }
+  function formOfStr(x) { var m = String(x || '').match(/\d(?:\s*-\s*\d){2,4}/); var f = m ? m[0].replace(/\s/g, '') : ''; if (FORMS[f]) return f; if (f === '4-3-3' || /^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^3-4-2-1|^3-4-1-2|^5-2-3|^5-2-2-1/.test(f)) return '3-4-3'; if (/^5-[12]/.test(f)) return '5-3-2'; return f; }
 
   // ── players: our squad, the scouting pool and the academy, one shape ──
   // fm-names-v1 (jacob 12-06 "인사이드 윙어는 IW"; PC capture idea-6/fm-names): FM27's own short names where we have seen them
@@ -792,8 +795,8 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var M = {};
     slotsOf(t.form).forEach(function (s) { var r = t.roles[s.id]; M[s.id] = { b: [s.x, s.y], i: posFor(s, MOVE_IP[r.ip], s.k === 'GK' ? 0 : ipShift), o: posFor(s, MOVE_OOP[r.oop], s.k === 'GK' ? 0 : oopShift) }; });
     // my-tac-v1: FM's own tactic stands where FM puts each man in and out of possession (its two shapes), the role's movement on top
-    if (t.fmXY) { slotsOf(t.form).forEach(function (s) { var q = t.fmXY[s.id], r = t.roles[s.id]; if (!q) return; var at = function (pp) { return { x: LANE_X[pp.lane], y: ROW_Y[pp.row], k: s.k, lane: pp.lane, side: pp.lane.charAt(0) === 'L' ? 'L' : pp.lane.charAt(0) === 'R' ? 'R' : 'C' }; };
-      if (q.o) M[s.id].o = posFor(at(q.o), null, s.k === 'GK' ? 0 : oopShift); if (q.i) M[s.id].i = posFor(at(q.i), MOVE_IP[r.ip], s.k === 'GK' ? 0 : ipShift); var qb = t.fmBase === 'i' ? q.i || q.o : q.o || q.i; M[s.id].b = qb ? [LANE_X[qb.lane], ROW_Y[qb.row]] : M[s.id].b; }); }
+    if (t.fmXY) { var XYo = Object.keys(t.fmXY).map(function (k) { return t.fmXY[k].o; }), XYi = Object.keys(t.fmXY).map(function (k) { return t.fmXY[k].i; }); slotsOf(t.form).forEach(function (s) { var q = t.fmXY[s.id], r = t.roles[s.id]; if (!q) return; var at = function (pp, L) { return { x: laneX(pp, L), y: rowY(pp, L), k: s.k, lane: pp.lane, side: pp.lane.charAt(0) === 'L' ? 'L' : pp.lane.charAt(0) === 'R' ? 'R' : 'C' }; };
+      if (q.o) M[s.id].o = posFor(at(q.o, XYo), null, s.k === 'GK' ? 0 : oopShift); if (q.i) M[s.id].i = posFor(at(q.i, XYi), MOVE_IP[r.ip], s.k === 'GK' ? 0 : ipShift); var ib = t.fmBase === 'i', qb = ib ? q.i || q.o : q.o || q.i, Lb = ib ? XYi : XYo; M[s.id].b = qb ? [laneX(qb, Lb), rowY(qb, Lb)] : M[s.id].b; }); }
     // tl-twg-v1 (jacob 12-06 "4231 수비때는 양 윙이 하나씩 내려온걸로"): a tracking winger drops to the next line below him, as in FM
     // (4-2-3-1 → 4-4-1-1 beside the DMs; 4-3-3 → 4-1-4-1 beside the CMs), not a fixed distance that left him between lines
     var SL = slotsOf(t.form); SL.forEach(function (s) { var r = t.roles[s.id]; if (s.k !== 'W' || (r.oop !== 'n_twg' && r.oop !== 'n_wg')) return; var below = SL.filter(function (x) { return x.y > s.y && x.k !== 'GK'; }).map(function (x) { return x.y; }).sort(function (a, c) { return a - c; })[0]; if (below == null || below >= 72) return; var ny = below - oopShift; if (r.oop === 'n_wg') ny = Math.min(ny, s.y + 16 - oopShift); M[s.id].o = [M[s.id].o[0], Math.max(M[s.id].o[1], Math.min(90, ny))]; });
@@ -1055,6 +1058,11 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   // 🔁 교체 플랜: when to take who off (age · 체력 · 컨디션 · 스타일), and the best bench man for that slot
   var SUBM = { draw: ['비기고 있을 때', null], lead: ['이기고 있을 때', 0.25], trail: ['지고 있을 때', 0.85] };
   function subFit(pl, s, r, w) { var x = fitSlot(pl, s, r); if (!x || x.off || w == null) return x; var a = x.ip, b = x.oop, f = a != null && b != null ? a * w + b * (1 - w) : a != null ? a : b; return { f: Math.max(0, f - x.pen), ip: a, oop: b, off: x.off, pen: x.pen }; }
+  // form-one-v1 (PC 9-13: Lewis, who was not picked, came off at 'RB'): when FM's tactic was read, the men on the pitch and their places are FM's, not the lab plan's.
+  function subsNow(d, t, E) {
+    var j = FMT.j, T = null; if (currentTactic(d) && j.men && j.men.length === 11 && j.men.every(function (m) { return m && m.name; })) try { T = FMT.tf || (FMT.tf = fmToT(d, j)); } catch (e) { T = null; }
+    return T ? '<p class="tl-foot">FM 전술 화면의 선발 11명 기준이에요.</p>' + subsHtml(T, evaluate(d, T)) : subsHtml(t, E);
+  }
   function subsHtml(t, E) {
     var md = SUBM[S.subm] ? S.subm : 'draw', W = SUBM[md][1];
     var base = md === 'lead' ? { W: 65, WM: 65, ST: 68, AM: 68, FB: 75, WB: 72, CM: 75, DM: 80 } : md === 'trail' ? { DM: 60, CM: 65, FB: 70, WB: 70, W: 65, WM: 65, AM: 65, ST: 70 } : { W: 65, WM: 65, FB: 70, WB: 65, ST: 70, AM: 68, CM: 70, DM: 75 }, bench = E.P.mine.filter(function (pl) { return pl.from === 'sq' && !E.xiUsed[pl.key] && !(pl.raw && pl.raw.injured); }), used = {};
@@ -2286,9 +2294,16 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     return j;
   }
   // GET what the DLL has; POST asks it to read again (it does so between reads, never in a match), then look twice
+  // tac-follow-v1 (PC 01-02: another tactic slot was picked in FM and 내 전술 stayed on the old one): while that page is open it asks again
+  //   about once a minute, and at once when the manager comes back from FM's window. Nothing is asked from any other page or during a match.
+  function fmtFollow() {
+    var d = Y.state.data; if (!d || Y.state.view !== 'tactic' || document.hidden || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live)) return;
+    if (pgGet() === 'mine' || document.querySelector('#view-tactic .tlx-host')) fmtFetch(true);
+  }
+  setInterval(fmtFollow, 30000); window.addEventListener('focus', fmtFollow);
   function fmtFetch(ask) {
     var now = Date.now();
-    if (ask && now - FMT.ask > 120000) { FMT.ask = now; try { fetch('/api/tactics/mine', { method: 'POST' }).then(function (r) { if (!r.ok) fmtFailed(); }, fmtFailed); } catch (e) { fmtFailed(); } [8000, 75000].forEach(function (ms) { setTimeout(function () { fmtFetch(false); }, ms); }); }
+    if (ask && now - FMT.ask > 58000) { FMT.ask = now; try { fetch('/api/tactics/mine', { method: 'POST' }).then(function (r) { if (!r.ok) fmtFailed(); }, fmtFailed); } catch (e) { fmtFailed(); } [8000, 25000].forEach(function (ms) { setTimeout(function () { fmtFetch(false); }, ms); }); }
     var owner = Y.state.data || {}, key = [owner.career, owner.club, owner.gameDate].join('|');
     if (FMT.busy || (FMT.request === key && !ask && now - FMT.at < 5000)) return;
     if (FMT.owner && FMT.owner !== key) { FMT.j = FMT.tf = FMT.tfp = null; FMT.sig = ''; FMT.owner = ''; S.slotView = null; }
@@ -2342,17 +2357,14 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var lane = l === 'L' ? 'L' : l === 'R' ? 'R' : l === 'LC' || l === 'CL' ? 'LC' : l === 'RC' || l === 'CR' ? 'RC' : 'C';
     return { row: row, lane: lane };
   }
-  // the shape FM's spots make, counted line by line from the back (wing-backs count with the midfield line when there is one)
+  // the shape FM's spots make: the one name rule of every screen (form-one-v1)
   function fmShapeOf(ps) {
-    var c = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 }, n = 0;
-    ps.forEach(function (p) { if (!p || p.row === 'GK') return; n++; var r = p.row; if (r === 'DM' && (p.lane === 'L' || p.lane === 'R') && (c.M || ps.some(function (q) { return q && q.row === 'M'; }))) r = 'M'; c[r]++; });
-    var L = ['D', 'DM', 'M', 'AM', 'ST'].filter(function (r) { return c[r]; }).map(function (r) { return c[r]; });
-    while (L.length > 4) L.splice(L.length - 2, 2, L[L.length - 2] + L[L.length - 1]);   // Fable 12-14: '2-1-3-3-1' is hard to read → '2-1-3-4'
-    return n >= 7 && L.length >= 2 ? L.join('-') : '';
+    var L = ps.filter(function (p) { return p && p.row !== 'GK'; }).map(function (p) { var wide = p.lane === 'L' || p.lane === 'R'; return p.row === 'DM' && wide ? 'WB' + p.lane : p.row === 'D' || p.row === 'M' || p.row === 'AM' ? p.row + (wide ? p.lane : 'C') : p.row; });
+    return Y.fmShape(L);
   }
   // FM's shape name, or for a custom one ('임의') the shape its spots make: '임의 · 4-1-4-1 꼴'
   function fmShapeName(nm, men, k) {
-    var x = String(nm || ''); if (/\d-\d/.test(x)) return x;
+    var x = String(nm || ''); if (/\d-\d/.test(x)) return x.replace('4-1-2-3', '4-3-3');   // FM writes its own '4-3-3 DM 넓게' both ways
     var sh = men && men.length >= 8 ? fmShapeOf(men.map(function (m) { return fmPos(m[k]); })) : '';
     return sh ? (x ? x + ' · ' : '') + sh + ' 꼴' : (x || null);
   }
@@ -2374,7 +2386,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       return false;
     });
     if (base) {
-      var bsh = fmShapeOf(fx.map(function (x) { return spot(x.m, base); })), sh = (/\d(?:-\d){1,4}/.exec(String((base === 'i' ? j.ip : j.oop) || '')) || [''])[0] || bsh, fk = (sh || 'FM') + '·FM·' + ids.join(' ');
+      var bsh = fmShapeOf(fx.map(function (x) { return spot(x.m, base); })), sh = Y.fmDigits(base === 'i' ? j.ip : j.oop) || bsh, fk = (sh || 'FM') + '·FM·' + ids.join(' ');
       FMF[fk] = ids.join(' ');
       var t1 = { form: fk, st: 'press', name: j.name || 'FM 전술', roles: {}, pin: {}, fmLab: {}, fmMiss: {}, fmXY: {}, fm: 1, fmBase: base, fmShape: { o: fmShapeName(j.oop, j.men, 'oopPos'), i: fmShapeName(j.ip, j.men, 'ipPos'), b: sh || null }, mind: j.mentality || null, t: 0 }, def1 = styleRoles(fk, 'press');
       fx.forEach(function (x) { var dd = def1[x.id] || {}; t1.roles[x.id] = { ip: x.ip || dd.ip, oop: x.oop || dd.oop }; t1.fmXY[x.id] = { i: fmPos(x.m.ipPos) || fmPos(x.m.oopPos), o: fmPos(x.m.oopPos) || fmPos(x.m.ipPos) }; t1.fmLab[x.id] = [fmRoleTxt(x.m, 'ipRole'), fmRoleTxt(x.m, 'oopRole')]; t1.fmMiss[x.id] = [!x.ip && !!t1.fmLab[x.id][0], !x.oop && !!t1.fmLab[x.id][1]]; if (x.m.name) t1.pin[x.id] = x.m.name; });
@@ -2506,12 +2518,13 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       var svg = '<svg aria-hidden="true" viewBox="0 0 100 60"><g fill="none" stroke="#ffffff66" stroke-width=".7">'
         + '<path d="M1 1H99V59H1ZM50 1V59M1 13H16V47H1M99 13H84V47H99M1 22H7V38H1M99 22H93V38H99"/><circle cx="50" cy="30" r="8"/></g>';
       if (n === 4) return svg + '<path d="M94 1a5 5 0 0 0 5 5" stroke="#fff" fill="none"/></svg>';
+      var PL = men.map(function (m) { return fmPos(n === 2 ? m.oopPos : m.ipPos); });
       var seen = {}, ink = ['#fff','#ffca59','#99ccff','#73f6a8'][n];
       men.forEach(function (m) {
         var p = fmPos(n === 2 ? m.oopPos : m.ipPos);
         if (!p || seen[p.row + p.lane]) return;
         seen[p.row + p.lane] = true;
-        var x = 100 - ROW_Y[p.row], y = Math.round(LANE_X[p.lane] * .6);
+        var x = 100 - rowY(p, PL), y = Math.round(laneX(p, PL) * .6);
         var run = n === 3 && runners.some(function (r) { return r.m === m; });
         svg += '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="' + (n === 3 && !run ? '#ffffff66' : ink) + '"/>';
       });
@@ -2587,8 +2600,10 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       : '<p class="te-empty">' + (o && o.n ? o.n + '경기 · 3경기부터 보여요' : '이 모양으로 뛰면 쌓여요') + '</p>';
     var resCard = '<div class="card tm-res"><h3>이 전술로 뛴 결과<small>이번 시즌</small></h3>' + res + '<button type="button" class="ghost sm" data-tlpg="rec">성적표 ›</button></div>';
     var nx = Array.isArray(d.next) ? d.next[0] : d.next, nxCard = '<div class="card tm-next"><h3>다음 경기' + (nx && nx.date ? '<small>' + esc(String(nx.date).slice(5).replace('-', '.')) + '</small>' : '') + '</h3>' + (nx ? '<p><b>vs ' + esc(nx.opp || nx.opponent || nx.team || '') + '</b>' + (nx.home != null ? ' · ' + (nx.home ? '홈' : '원정') : '') + '</p>' : '<p class="te-empty">다음 경기가 잡히면 나와요.</p>') + '<button type="button" class="ghost sm" data-tlpg="prep">경기 준비 ›</button></div>';
-    var pcap = tf ? '<p class="tl-pcap">위 그림 = ' + (past ? (view + 1) + '번 칸 ' : '') + 'FM 전술 <b>' + esc(j.name || '') + '</b>' + (tf.fmNear ? ' · FM 자리를 다 못 읽어 <b>가장 비슷한 모양(' + esc(formShow(tf.form)) + ')</b>으로 그렸어요' : '') + (Object.keys(tf.fmMiss).some(function (k) { return tf.fmMiss[k][0] || tf.fmMiss[k][1]; }) ? ' · 야고비가 모르는 역할은 FM 이름 그대로, 움직임은 비슷한 역할로 그려요' : '') + ' · 바꿔 보려면 <button type="button" class="te-link" data-tlfmuse="1">이 전술로 바꿔 보기</button> (모양·역할·선수만 옮겨요, 팀 지침은 야고비 기본)</p>'
-      : '<p class="tl-pcap tm-warn">위 그림은 FM 전술이 아니라 <b>야고비 계획 ' + esc(formShow(t.form)) + '</b>이에요 · FM 전술을 읽으면 그걸로 바뀌어요</p>';
+    // form-one-v1 (버밍엄: FM had no keeper and no AM(L), the picture showed two men there): say which places FM leaves empty
+    var open0 = tf ? slotsOf(tf.form).filter(function (s) { return !tf.pin[s.id]; }) : [], openSay = open0.length && open0.length < 8 ? '<p class="tl-pcap tm-warn"><b>' + open0.map(function (s) { return esc(s.lab); }).join(' · ') + '</b> 자리는 FM에서 비어 있어요. 그림에는 야고비가 추천 선수를 넣었어요</p>' : '';
+    var pcap = openSay + (tf ? '<p class="tl-pcap">위 그림 = ' + (past ? (view + 1) + '번 칸 ' : '') + 'FM 전술 <b>' + esc(j.name || '') + '</b>' + (tf.fmNear ? ' · FM 자리를 다 못 읽어 <b>가장 비슷한 모양(' + esc(formShow(tf.form)) + ')</b>으로 그렸어요' : '') + (Object.keys(tf.fmMiss).some(function (k) { return tf.fmMiss[k][0] || tf.fmMiss[k][1]; }) ? ' · 야고비가 모르는 역할은 FM 이름 그대로, 움직임은 비슷한 역할로 그려요' : '') + ' · 바꿔 보려면 <button type="button" class="te-link" data-tlfmuse="1">이 전술로 바꿔 보기</button> (모양·역할·선수만 옮겨요, 팀 지침은 야고비 기본)</p>'
+      : '<p class="tl-pcap tm-warn">위 그림은 FM 전술이 아니라 <b>야고비 계획 ' + esc(formShow(t.form)) + '</b>이에요 · FM 전술을 읽으면 그걸로 바뀌어요</p>');
     S.mineT = tf;
     var match = d.liveMatch && d.liveMatch.match, show = j && !(match && match.live && !match.done);
     return head + '<div class="tl-main tm-main"><div class="tl-left">' + (CF.move ? pitch(tt, Et, tit) : pitch(tt, Et, tit).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + pcap + (show ? fmPhases(j) : '') + '</div><div class="tl-right">' + (show ? fmLoadCard(d, j, false, past) : '') + tiBox + sayBox + famCard
@@ -2665,7 +2680,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
     var pg = pgGet(); if (PG_TABS[pg] && PG_TABS[pg].indexOf(tab) < 0) tab = PG_TABS[pg][0];   // my-tac-v1: each page shows its own tabs
-    try { body = tab === 'type' ? typesHtml(E) : tab === 'book' ? bookHtml(d, s, t) : tab === 'set' ? setHtml(E, t) : tab === 'proof' ? proofHtml(d, s, t, E, C) : tab === 'youth' ? youthHtml(E) : tab === 'roles' ? rolesHtml(E) : tab === 'meta' ? metaHtml(t, E, ti) : tab === 'subs' ? subsHtml(t, E) : rowsTable(E); } catch (e) { Y.diag && Y.diag('tactic.' + tab, e); body = '<p class="empty">이 탭을 그리지 못했어요.</p>'; }
+    try { body = tab === 'type' ? typesHtml(E) : tab === 'book' ? bookHtml(d, s, t) : tab === 'set' ? setHtml(E, t) : tab === 'proof' ? proofHtml(d, s, t, E, C) : tab === 'youth' ? youthHtml(E) : tab === 'roles' ? rolesHtml(E) : tab === 'meta' ? metaHtml(t, E, ti) : tab === 'subs' ? subsNow(d, t, E) : rowsTable(E); } catch (e) { Y.diag && Y.diag('tactic.' + tab, e); body = '<p class="empty">이 탭을 그리지 못했어요.</p>'; }
     var opp = ''; if (CF.opp) { try { opp = oppHtml(d); } catch (e) { opp = ''; } } if (!CF.checks || t.my) chk = '';
     var tabs = TABS.filter(function (x) { return (x[0] !== 'meta' || CF.meta) && (x[0] !== 'youth' || CF.youth) && (x[0] !== 'roles' || CF.roles) && (x[0] !== 'subs' || CF.subs); }); if (PG_TABS[pg]) tabs = tabs.filter(function (x) { return PG_TABS[pg].indexOf(x[0]) >= 0; }); if (!tabs.some(function (x) { return x[0] === tab; })) { tab = 'xi'; body = rowsTable(E); }
     if (CF.move && CF.autoplay && !S.autoDone) { S.autoDone = 1; setTimeout(function () { if (!S.play) play(true); }, 400); }

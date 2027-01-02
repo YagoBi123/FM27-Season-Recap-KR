@@ -1,0 +1,104 @@
+[
+ {
+  "say": "맨시티 9-13 (FM 전술판)",
+  "men": "GK DR DCR DCL WBL DMCR DMCL AMR AMC AML STC",
+  "name": "4-2-3-1",
+  "rows": "STC@50 / AML@10 AMC@50 AMR@90 / WBL@10v DMCL@36 DMCR@64 / DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-2-3-1 DM",
+  "men": "GK DR DCR DCL DL DMCR DMCL AMR AMC AML STC",
+  "name": "4-2-3-1",
+  "rows": "STC@50 / AML@10 AMC@50 AMR@90 / DMCL@36 DMCR@64 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-2-3-1 MC",
+  "men": "GK DR DCR DCL DL MCR MCL AMR AMC AML STC",
+  "name": "4-2-3-1",
+  "rows": "STC@50 / AML@10 AMC@50 AMR@90 / MCL@36 MCR@64 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "한 명만 처진 둘",
+  "men": "GK DR DCR DCL DL DMCL MCR AMR AMC AML STC",
+  "name": "4-2-3-1",
+  "rows": "STC@50 / AML@10 AMC@50 AMR@90 / DMCL@36v MCR@64 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-3-3 DM 넓게",
+  "men": "GK DR DCR DCL DL DMC MCR MCL AMR AML STC",
+  "name": "4-3-3",
+  "rows": "STC@50 / AML@10 AMR@90 / MCL@36 MCR@64 / DMC@50 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-1-4-1 DM",
+  "men": "GK DR DCR DCL DL DMC MR MCR MCL ML STC",
+  "name": "4-1-4-1",
+  "rows": "STC@50 / ML@10 MCL@36 MCR@64 MR@90 / DMC@50 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-4-2",
+  "men": "GK DR DCR DCL DL MR MCR MCL ML STCR STCL",
+  "name": "4-4-2",
+  "rows": "STCL@36 STCR@64 / ML@10 MCL@36 MCR@64 MR@90 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-4-1-1 2DM",
+  "men": "GK DR DCR DCL DL DMCR DMCL MR ML AMC STC",
+  "name": "4-4-1-1",
+  "rows": "STC@50 / AMC@50 / ML@10 MR@90 / DMCL@36 DMCR@64 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-2-4 DM 넓게",
+  "men": "GK DR DCR DCL DL DMCR DMCL AMR AML STCR STCL",
+  "name": "4-2-4",
+  "rows": "STCL@36 STCR@64 / AML@10 AMR@90 / DMCL@36 DMCR@64 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "4-2-2-2 DM 넓게",
+  "men": "GK DR DCR DCL DL DMCR DMCL MR ML STCR STCL",
+  "name": "4-2-2-2",
+  "rows": "STCL@36 STCR@64 / ML@10 MR@90 / DMCL@36 DMCR@64 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "다이아몬드",
+  "men": "GK DR DCR DCL DL DMC MCR MCL AMC STCR STCL",
+  "name": "4-1-2-1-2",
+  "rows": "STCL@36 STCR@64 / AMC@50 / MCL@36 MCR@64 / DMC@50 / DL@10 DCL@36 DCR@64 DR@90 / GK@50"
+ },
+ {
+  "say": "3-4-3 DM 넓게",
+  "men": "GK DCR DC DCL DMCR DMCL MR ML AMR AML STC",
+  "name": "3-4-3",
+  "rows": "STC@50 / AML@10 AMR@90 / ML@10 MR@90 / DMCL@36 DMCR@64 / DCL@29 DC@50 DCR@71 / GK@50"
+ },
+ {
+  "say": "3-5-2 넓은 미드필더",
+  "men": "GK DCR DC DCL MR MCR MC MCL ML STCR STCL",
+  "name": "3-5-2",
+  "rows": "STCL@36 STCR@64 / ML@10 MCL@30 MC@50 MCR@70 MR@90 / DCL@29 DC@50 DCR@71 / GK@50"
+ },
+ {
+  "say": "5-3-2 WB",
+  "men": "GK DCR DC DCL WBR WBL MCR MC MCL STCR STCL",
+  "name": "5-3-2",
+  "rows": "STCL@36 STCR@64 / MCL@29 MC@50 MCR@71 / WBL@10 WBR@90 / DCL@29 DC@50 DCR@71 / GK@50"
+ },
+ {
+  "say": "5-1-2-2 DM WB",
+  "men": "GK DCR DC DCL WBR WBL DMC MCR MCL STCR STCL",
+  "name": "5-1-2-2",
+  "rows": "STCL@36 STCR@64 / MCL@36 MCR@64 / WBL@10v DMC@50 WBR@90v / DCL@29 DC@50 DCR@71 / GK@50"
+ },
+ {
+  "say": "5-2-1-2 DM WB",
+  "men": "GK DCR DC DCL WBR WBL DMCR DMCL AMC STCR STCL",
+  "name": "5-2-1-2",
+  "rows": "STCL@36 STCR@64 / AMC@50 / WBL@10v DMCL@36 DMCR@64 WBR@90v / DCL@29 DC@50 DCR@71 / GK@50"
+ },
+ {
+  "say": "옆 표시 없는 명단",
+  "men": "GK DR DC DC DL DM DM AMR AMC AML ST",
+  "name": "4-2-3-1",
+  "rows": "ST@50 / AML@10 AMC@50 AMR@90 / DM@36 DM@64 / DL@10 DC@36 DC@64 DR@90 / GK@50"
+ }
+]

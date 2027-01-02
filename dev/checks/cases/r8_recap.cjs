@@ -62,7 +62,7 @@ if(require.main===module)withCase(live,async({url,context,ctl})=>{
       await p.keyboard.press('Escape');await p.waitForTimeout(240);
     }
     await p.locator('#toReport').click();
-    await p.locator('#view-review [data-look=now]').click();
+    await p.locator('#view-review .rv-looks [data-look=now]').first().click();
     const V='#view-review', pages='home table players market honours club next deep grow decide ask careerrecap'.split(' ');
     const capture=async(el,file)=>{
       if(process.env.YG_RUN&&process.argv[3]==='shots')await el.screenshot({path:path.join(process.env.YG_RUN,file+'.png')});
@@ -182,7 +182,7 @@ if(require.main===module)withCase(live,async({url,context,ctl})=>{
     const looks=['note','card','rise','graph','studio','tile','air','clean'];
     for(const look of looks){
       await p.locator('[data-yb-look]').click();
-      await p.locator('[data-look='+look+']').click();
+      await p.locator('.rv-looks [data-look='+look+']').first().click();
       const nav=p.locator('#view-review nav .ch [data-rvpage]');
       await nav.first().waitFor();
       const expected=pages.filter(k=>k!=='deep'||!['card','rise'].includes(look));

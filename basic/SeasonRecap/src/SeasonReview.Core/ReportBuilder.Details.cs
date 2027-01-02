@@ -215,15 +215,9 @@ namespace SeasonReview
             else if (lineup.HasCompletePitch)
             {
                 var pitch = new Pitch { Caption = _s.Get("details.pitch") };
-                foreach (var line in players.GroupBy(p => p.Line).OrderByDescending(g => g.Key))
-                {
-                    var ordered = line.ToArray();
-                    bool sidesKnown = lineup.MatchesWithLineup > 0 &&
-                        ordered.Select(p => p.IndexAcrossPitch).Distinct().Count() == ordered.Length;
-                    pitch.Lines.Add(ordered.Select((p, i) => new PitchPlayer(p.Name, LineupRating(p),
-                        sidesKnown ? 50 + p.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length,
-                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0, p.Position)).ToArray());
-                }
+                foreach (var row in Enumerable.Reverse(Formations.Rows(players.ToArray(), p => lineup.Seat(p))))   // form-one-v1
+                    pitch.Lines.Add(row.Men.Select(man => new PitchPlayer(man.Item.Name, LineupRating(man.Item), (float)man.X,
+                        Portrait(man.Item.Name, man.Item.PersonId), ShirtNumber(man.Item.PersonId, man.Item.Name), man.Item.Goals ?? 0, man.Item.Assists ?? 0, man.Item.Position, man.Deep)).ToArray());
                 section.Add(pitch);
             }
             // The substitute column only when the game gave it for someone.

@@ -11,6 +11,7 @@ const F={jacob:mk('4-1-1-3-1',['GK','DL','DCL','DCR','DR','DMCL','MCR','AML','AM
  b532:mk('3-2-3-2',['GK','DCL','DC','DCR','WBL','WBR','MCL','MC','MCR','STCL','STCR']),
  dia:mk('4-1-2-1-2',['GK','DL','DCL','DCR','DR','DMC','MCL','MCR','AMC','STCL','STCR']),
  asym:mk('4-1-2-1-2',['GK','DL','DCL','DCR','DR','DMCL','MCR','MC','AMR','STCL','STCR']),
+  city:mk('3-3-3-1',['GK','DR','DCR','DCL','WBL','DMCR','DMCL','AMR','AMC','AML','STC']),
  ten:mk('4-4-1',['GK','DL','DCL','DCR','DR','ML','MCL','MCR','MR','STC']),
  none:{formation:'',lineup:[]}};
 const views=(process.argv[3]||'game,now,squad,cards,tactic').split(',');

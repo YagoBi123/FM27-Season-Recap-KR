@@ -51,7 +51,7 @@
       c.hi = V ? Math.min(...V) : null; c.lo = V ? Math.max(...V) : null; c.hiAt = V ? V.indexOf(c.hi) : 0; c.loAt = V ? V.indexOf(c.lo) : 0; c.when = i => R[i]?.d ? mon(R[i].d) + '월' : i + 1 + '라운드';
       c.vs = gap == null ? '' : gap ? '예상보다 ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상한 순위 그대로'; c.tag = gap == null ? '' : gap ? '예상 ' + pred + '위, ' + num(Math.abs(gap)) + ' 계단 ' + (gap > 0 ? '위' : '아래') : '예상 순위 그대로';
       c.fate = H.fate ? H.fate(S) : null; c.trip = !V || c.hi === c.lo ? '' : c.loAt < c.hiAt ? c.lo + '위에서 ' + c.hi + '위까지' : c.hi + '위에서 ' + c.lo + '위까지'; c.road = !V ? '' : done ? '마지막은 ' + me.pos + '위' : '지금은 ' + me.pos + '위';
-      c.goals = by('goals'); c.helps = by('assists'); c.goal = c.goals[0]; c.help = c.helps[0];
+      c.goals = by('goals'); c.helps = by('assists'); c.goal = c.goals[0]; c.share = c.goal && H.goalShare ? Math.round(100 * H.goalShare(S, c.goal)) : 0; c.help = c.helps[0];
       c.goalTie = c.goals.length > 1 && +c.goal.goals === +c.goals[1].goals;
       c.helpTie = c.helps.length > 1 && +c.help.assists === +c.helps[1].assists;
       c.who = nm => nm ? sq.find(p => same(p.name, nm)) : null; c.mvp = c.who(((S.clubAwards || []).find(x => x && x.name === '시즌 MVP') || {}).winner); if (!(c.mvp?.apps > 0)) c.mvp = rated[0]; c.stars = c.mvp && rated.length ? [c.mvp].concat(rated.filter(p => p !== c.mvp)).slice(0, 5) : rated.slice(0, 5);
@@ -83,6 +83,8 @@
         return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end >= contractDay : end.slice(0, 4) >= contractDay.slice(0, 4);
       }), yr = [...new Set(con.map(p => p.contract.slice(0, 4)))].sort().slice(0, 5).map(y => ({ y, L: con.filter(p => p.contract.startsWith(y)).sort((a, b) => (b.minutes || 0) - (a.minutes || 0)) }));
       c.next = { go, vs: us && o && o !== us && us.played > 0 && o.played > 0 ? [k('순위', t => t.pos, 0, '위'), k('승점', t => t.points, 1, '점'), k('경기당 득점', t => (t.gf / t.played).toFixed(2), 1, ''), k('경기당 실점', t => (t.ga / t.played).toFixed(2), 0, ''), k('최근 5경기 승점', form, 1, '점')].filter(Boolean) : [], inj: (S.injuries || []).filter(x => x && x.player).map(x => ({ p: c.who(x.player) || { name: x.player }, what: x.what || '부상', say: x.duration || '' })), yr, work: H.homework(S), marks: H.marks(S) };
+      // one-rank-line-v1: where the moving rank graph stands above and below this chapter, the look's own line gives its place to the other cards
+      if (key === 'table' && !w && V && H.raced && H.raced(S)) { c.V = null; c.raced = true; }
       return c;
     }
 
@@ -98,7 +100,9 @@
     const spark = (V, k, a, dot, ring) => { const lo = Math.min(...V), hi = Math.max(...V), P = V.map((v, i) => [10 + i / Math.max(1, V.length - 1) * 280, 10 + (v - lo) / (hi - lo || 1) * 34]); return svg(300, 54, '<path d="' + line(P) + '" fill="none" stroke="' + a + '" stroke-width="4" stroke-linejoin="round"/><circle cx="' + f1(P[k][0]) + '" cy="' + f1(P[k][1]) + '" r="8" fill="' + dot + '" stroke="' + ring + '" stroke-width="3"/>', 'width:100%'); };
     const cup = (z, c, st = '') => '<svg viewBox="0 0 40 40" style="width:' + z + 'u;height:' + z + 'u;' + st + '" aria-hidden="true"><path d="M12 8.2H6c0 6.300 2.600 9.800 8 10.600M28 8.200h6c0 6.300-2.600 9.800-8 10.600" fill="none" stroke="' + c + '" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.500 4h19c.5 9.500-1.800 16.300-7.300 18.600V28h3.300a2 2 0 0 1 2 2v1.200h-15V30a2 2 0 0 1 2-2h3.300v-5.400C12.300 20.300 10 13.500 10.500 4z" fill="' + c + '"/><path d="M20 4h9.500c.5 9.500-1.800 16.300-7.300 18.600V28H20z" fill="#000" fill-opacity=".16"/><rect x="9.500" y="32.200" width="21" height="4" rx="1.200" fill="' + c + '"/></svg>';
     // labels under or over a point of a rank line, kept inside the drawing and apart from one another
-    const marks = (c, X, Y, W, H0) => { const used = [], L = [[c.V.length - 1, c.V[c.V.length - 1]], [c.hiAt, c.hi], [c.loAt, c.lo]].filter((a, i, Z) => Z.findIndex(b => b[0] === a[0]) === i); return L.map((a, i) => { const x = cut(X(a[0]), 30, W - 30), hi = a[1] === c.hi, y0 = Y(a[1]); for (const y of i && hi ? [y0 - 20, y0 + 40] : [y0 + 40, y0 - 20]) if (y > 22 && y < H0 - 4 && !used.some(u => Math.abs(u[0] - x) < 62 && Math.abs(u[1] - y) < 32)) { used.push([x, y]); return { i: a[0], v: a[1], x: X(a[0]), y: y0, tx: x, ty: y }; } return { i: a[0], v: a[1], x: X(a[0]), y: y0 }; }); };
+    // the words on the line of the forecast stand at the end of the chart where our own line is farther away, on its free side
+    const predAt = c => { const V = c.V, n = Math.max(2, Math.round(V.length * .17)), A = V.slice(0, n), B = V.slice(-n), d = Z => Math.min(...Z.map(v => Math.abs(v - c.pred))), l = d(A) > d(B), m = sum(l ? A : B, v => v) / n; return { l, dy: m < c.pred ? 26 : -10 }; };
+    const marks = (c, X, Y, W, H0) => { const used = [], L = [[c.V.length - 1, c.V[c.V.length - 1]], [c.hiAt, c.hi], [c.loAt, c.lo]].filter((a, i, Z) => !i || a[1] !== Z[0][1] && Z.findIndex(b => b[0] === a[0]) === i); return L.map((a, i) => { const x = cut(X(a[0]), 30, W - 30), hi = a[1] === c.hi, y0 = Y(a[1]); for (const y of i && hi ? [y0 - 20, y0 + 40] : [y0 + 40, y0 - 20]) if (y > 22 && y < H0 - 4 && !used.some(u => Math.abs(u[0] - x) < 62 && Math.abs(u[1] - y) < 32)) { used.push([x, y]); return { i: a[0], v: a[1], x: X(a[0]), y: y0, tx: x, ty: y }; } return { i: a[0], v: a[1], x: X(a[0]), y: y0 }; }); };
     // month names (or rounds) along the foot, thinned out where they would touch
     const foot = (c, X, min = 46) => { const L = c.months.length ? c.months.map(m => [(X(m.a) + X(m.z)) / 2, m.m + '월']) : [1, 10, 20, 30, 40].filter(r => r < c.V.length - 3).concat(c.V.length).map(r => [X(r - 1), r + 'R']); let last = -99; return L.filter(a => a[0] - last >= min && (last = a[0], true)); };
 
@@ -149,7 +153,7 @@
       return b < a ? b === 0 ? '강등' : a === 4 ? b === 3 ? '바로 승격은 실패' : '승격 실패' : a === 3 ? '승격 도전 끝' : '유럽 대회 탈락' : b === 4 ? '바로 승격' : b === 3 ? '승격 플레이오프' : b === 2 ? '유럽 대회' : '잔류';
     }
     const game = g => ' data-da-game="' + g.i + '" tabindex="0" role="button"', who = p => p && p.id != null || p?.apps != null ? person(p) : '';
-    return { E, N, ok, sum, cut, num, sn, em, fit, clip, nm, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, foot, tile, r, col, frame, game, who, flip, zones, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName, read };
+    return { E, N, ok, sum, cut, num, sn, em, fit, clip, nm, jo, jong, day, mon, signed, short, wdl, pts, svg, line, soft, tx, face, crest, chips, bar, spark, cup, marks, predAt, foot, tile, r, col, frame, game, who, flip, zones, css: b => CSS.replace(/BODY/g, 'body.da-open.' + b), cleanName, read };
   };
   const CSS = `BODY{background:var(--y-bg)!important;background-image:none!important}
 BODY :is(header.top,#v6rooms,#v6bar,aside.side,.v6bar,#rsubs,#v6news,#v6alerts,#v6how,.foot,.rail,.v6crumb){display:none!important}

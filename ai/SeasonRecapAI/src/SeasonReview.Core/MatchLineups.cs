@@ -213,7 +213,7 @@ namespace SeasonReview
             string numeric = string.Join("-", ordered.Where(p => p.Line > 0).GroupBy(p => p.Line).Select(g => g.Count()));
             string declared = SeasonDataBuilder.Text(fixture.Get(Formation));
             string detected = declared == null ? "" : FormationToken.Match(declared).Value.Replace(" ", "").Replace('–', '-');
-            return new MatchXI(numeric, detected == numeric && declared != null ? declared : numeric, ordered);
+            return new MatchXI(numeric, declared != null && (detected == numeric || Formations.Digits(detected) is { } said && said == Formations.Name(ordered.Select(p => p.Position))) ? declared : numeric, ordered);
         }
 
         private static string Find(GameRecord row, IEnumerable<string> keys) =>

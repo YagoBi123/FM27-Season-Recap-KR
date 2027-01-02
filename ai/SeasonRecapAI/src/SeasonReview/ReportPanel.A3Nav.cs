@@ -358,7 +358,7 @@ namespace SeasonReview
                 for (int i = 0; i < A3Count; ++i)
                 {
                     int page = i;
-                    RxButton(rail, RxNames[i], () => RxOpen(page), page == _rxIndex, icon: A3Icon(page));
+                    RxButton(rail, A3RailName(i), () => RxOpen(page), page == _rxIndex, icon: A3Icon(page));
                 }
                 var nav = RxLine(rail, RxRow, RxGap);
                 if (_rxIndex > 0) RxButton(nav, "이전", () => RxOpen(_rxIndex - 1), false, 1f);

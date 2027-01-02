@@ -62,6 +62,8 @@ namespace SeasonReview
             catch (Exception) { }
         }
 
+        private static readonly DateTime[] PeakAt = new DateTime[Names.Length];
+
         internal static void SetEnabled(bool enabled)
         {
             if (Enabled == enabled) return;
@@ -93,7 +95,7 @@ namespace SeasonReview
             // Each id has one recorder per panel tick. Its build time is a separate value.
             row.Frames++;
             row.Ticks += ticks;
-            if (ticks > row.Peak) row.Peak = ticks;
+            if (ticks > row.Peak) { row.Peak = ticks; if (ticks * 125L > Stopwatch.Frequency) PeakAt[(int)part] = DateTime.Now; }   // over 8 ms: the minute's summary says when
         }
 
         // A current-frame ppRows job runs after TickInFmPp. Charge the same frame
@@ -163,7 +165,9 @@ namespace SeasonReview
                     .Append(row.BuildMs.HasValue ? Number(row.BuildMs.Value) : "null")
                     .Append(",\"heavy\":").Append(slow ? "true" : "false").Append('}');
                 if (row.On) details.Append(" · ").Append(name).Append(' ').Append(us);
-                if (slow) heavy.Append(' ').Append(name).Append(' ').Append(Number(ms)).Append(" ms");
+                if (slow) heavy.Append(' ').Append(name).Append(' ').Append(Number(ms)).Append(" ms")
+                    .Append(PeakAt[i] == default ? "" : " at " + PeakAt[i].ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+                PeakAt[i] = default;
                 row = new Sample { BuildMs = row.BuildMs };
             }
             double avg = total * 1e6 / Stopwatch.Frequency / _frames;

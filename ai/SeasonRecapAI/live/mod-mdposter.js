@@ -48,9 +48,9 @@
   function sh(name, logo, own, big) {
     var nm = String(name || '?').replace(/^(FC|AFC|CF|SC|KKS|FK|SK)\s+/i, '').trim(), ini = /[\uac00-\ud7a3]/.test(nm) ? nm.split(/\s+/)[0].slice(0, 2) : nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase();
     var src = own ? '/img/crest' : logo != null ? '/img/club/' + logo : '';
-    return '<span class="mpk-sh' + (big ? ' big' : '') + '"><u>' + esc(ini) + '</u>' + (src ? '<img src="' + src + '" alt="" onload="this.parentNode.classList.add(\'ok\')" onerror="this.remove()">' : '') + '</span>';
+    return '<span class="mpk-sh' + (big ? ' big' : '') + '"><u>' + esc(ini) + '</u>' + (src ? '<img src="' + src + '" alt="" onload="this.style.visibility=\'\';this.parentNode.classList.add(\'ok\')"' + (own ? ' style="visibility:hidden" onerror="var i=this,n=+i.dataset.n||0;if(n>4)i.remove();else{i.dataset.n=n+1;setTimeout(function(){i.src=\'/img/crest?r=\'+(n+1)},3000)}"' : ' onerror="this.remove()"') + '>' : '') + '</span>';
   }
-  function crestOf(d, r) { return r ? sh(r.team, r.logo, r.mine && d.hasCrest) : ''; }
+  function crestOf(d, r) { return r ? sh(r.team, r.logo, r.mine) : ''; }
   function meets(d, g) {   // every meeting we know: 야고비's own match log (older seasons too) + FM's list for this fixture
     var seen = {}, out = [];
     // meets-fm-v1 (PC 12-23 버밍엄: the sheet said '1승 1무, 지난번 2-2' while 홈 said '1승 0무'; the 2-2 was a play that was never
@@ -79,14 +79,8 @@
   function xiPanel(d) {   // nothing on the line today → the eleven FM has picked now, by line
     d = Y.xiNow(d); var L = (d.lineup || []).filter(function (p) { return p && p.name; }); if (L.length < 7) return null;
     var hurt = {}; (d.injuries || []).forEach(function (x) { if (x && x.player) hurt[x.player] = 1; }); (d.squad || []).forEach(function (p) { if (p && p.injured) hurt[p.name] = 1; });
-    // md-euro-v1 (jacob '포지션이상하고'): the rows follow the formation's own numbers (4-2-3-1 → 1·4·2·3·1), so a CDM and a CM of a
-    //   double pivot stand in one row. Only when the numbers don't add up to the ten outfield men do FM's line numbers decide.
-    var isGk = function (p) { return /^GK/i.test(p.pos || '') || p.line === 0; }, out = L.filter(function (p) { return !isGk(p); }).sort(function (a, b) { return ((a.line != null ? a.line : 9) - (b.line != null ? b.line : 9)) || ((a.index || 0) - (b.index || 0)); });
-    var fl = String((Y.formLabel ? Y.formLabel(d.formation, d.lineup) : d.formation) || ''), nums = (fl.match(/\d+/g) || []).map(Number), sum = nums.reduce(function (a, b) { return a + b; }, 0);
-    var side = function (p) { var q = String(p.pos || '').toUpperCase(); return /L/.test(q) ? 0 : /R/.test(q) ? 2 : 1; }, rows = [L.filter(isGk)];
-    if (nums.length >= 2 && sum === out.length) { var at = 0; nums.forEach(function (n) { rows.push(out.slice(at, at + n)); at += n; }); }
-    else { var by = {}; out.forEach(function (p) { var k = p.line != null ? p.line : 9; (by[k] = by[k] || []).push(p); }); Object.keys(by).sort(function (a, b) { return a - b; }).forEach(function (k) { rows.push(by[k]); }); }
-    rows = rows.filter(function (r) { return r.length; }).map(function (r) { return r.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return (side(a.p) - side(b.p)) || (a.i - b.i); }).map(function (x) { return x.p; }); });
+    // form-one-v1: the lines and the order in them are those of every other pitch (YG.xiLayout), keeper first
+    var rows = Y.xiLayout(L, function (p) { return p; }).reverse().map(function (r) { return r.map(function (q) { return q.it; }); });
     var sq = function (p) { return (d.squad || []).filter(function (q) { return p.id != null ? q.id === p.id : q.name === p.name; })[0]; };
     var cols = rows.map(function (row) { return '<div>' + row.map(function (p) { var q = sq(p), rt = q && q.apps > 0 && +q.rating > 0 ? num(q.rating, 2) : ''; return '<span' + (hurt[p.name] ? ' class="bad"' : '') + '>' + faceOf(p, 's') + '<b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos || '') + (hurt[p.name] ? ' · 부상' : rt ? ' · ' + rt : '') + '</small></span>'; }).join('') + '</div>'; }).join('');
     var nb = L.filter(function (p) { return hurt[p.name]; }).length;
@@ -229,7 +223,7 @@
     try { bm = Y.bigMatchOf ? Y.bigMatchOf(d) : null; } catch (e) { } if (bm && bm.days !== 0) bm = null;
     var runOf = function (f) { var s = String(f || ''), c = s.slice(-1), n = 0; for (var i = s.length - 1; i >= 0 && s[i] === c; i--) n++; return n >= 2 && /[WL]/.test(c) ? n + (c === 'W' ? '연승' : '연패') : ''; };
     var side = function (mine) {
-      var r = mine ? my : op, nm = mine ? (d.club || '우리') : g.opp, f = r ? r.form : mine ? st.form : '', lgo = sh(nm, mine ? null : g.logo, mine && d.hasCrest, 1);
+      var r = mine ? my : op, nm = mine ? (d.club || '우리') : g.opp, f = r ? r.form : mine ? st.form : '', lgo = sh(nm, mine ? null : g.logo, mine, 1);
       return '<div class="mpk-side' + (mine ? '' : ' op') + '"><span class="mpk-crest">' + lgo + '</span><div><h2>' + esc(nm) + '</h2><p>' + (r ? (lg ? '' : '리그 ') + '<b>' + r.pos + '</b>위 · ' + r.points + '점 · ' : '') + ((mine ? H : !H) ? '홈' : '원정') + '</p><div class="mp-f">' + formChips(f) + (runOf(f) ? '<span>' + runOf(f) + '</span>' : '') + '</div></div></div>';
     };
     var cup = lg ? null : cupPanel(d, g), kind = cup && cup.fin ? 'final' : bm ? (bm.kind[1] === '더비 매치' || bm.kind[1] === '라이벌전' ? 'derby' : 'big') : '';

@@ -33,7 +33,7 @@
       'html[data-theme="light"] .ypl-t-old{color:var(--uic2_11_1, #b45309)}html[data-theme="light"] .ypl-t-ct{color:var(--uic2_11_1, #a16207)}html[data-theme="light"] .ypl-t-yng{color:var(--uic5_11_1, #15803d)}html[data-theme="light"] .ypl-t-new{color:var(--uic9_10_2, #1d4ed8)}html[data-theme="light"] .ypl-t-inj,html[data-theme="light"] .ypl-ch.gap{color:var(--uic1_10_2, #b91c1c)}',
       '.ypl-ch i[class^="ypl-t-"],.ypl-key i[class^="ypl-t-"]{color:var(--ink)!important}',
       '.ypl-dp>.dk-tag{min-width:0}.ypl-why{grid-column:2/-1;font-size:12px;color:var(--muted);margin-top:-2px}',
-      '.ypl-ft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));font-size:13px}.ypl-ft b{color:var(--ink)}.ypl-ft button{margin-left:auto}',
+      '.ypl-mo{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.ypl-mo b{width:100%}.ypl-mo em,.ypl-mo i{font-style:normal}.ypl-ft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));font-size:13px}.ypl-ft b{color:var(--ink)}.ypl-ft button{margin-left:auto}',
       '.ypl-key{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 8px}.ypl-key i{font-style:normal;font-weight:800;padding:0 4px;border-radius:4px}',
       '.ypl-old summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--muted);margin-top:10px}',
       // ③ what-if
@@ -87,8 +87,10 @@
       if (!fit.length) chs += gap(r.bk.length ? '뛸 백업 없음' : '백업 구멍');
       if (miss || !fit.length || r.lv === 'bad') holes.push(r.k);
       var wy = r.why.filter(function (w) { return !/백업 없음|^주전 \d+세$/.test(w); }), why = r.lv !== 'good' && wy.length ? '<div class="ypl-why">' + esc(wy.slice(0, 2).join(' · ')) + '</div>' : '';
-      return '<div class="ypl-dp"><em>' + esc(Y.fm642(r.k)) + '<small>' + esc(KO[r.k] || '') + (r.need > 1 ? ' ×' + r.need : '') + '</small></em><div class="ypl-chs">' + chs + '</div><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span>' + why + '</div>';
+      return '<div class="ypl-dp"><em>' + esc(Y.fm642(r.wb || r.k)) + '<small>' + esc(r.wb ? (r.k === 'LB' ? '왼쪽 윙백' : '오른쪽 윙백') : KO[r.k] || '') + (r.need > 1 ? ' ×' + r.need : '') + '</small></em><div class="ypl-chs">' + chs + '</div><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span>' + why + '</div>';
     }).join('');
+    var more = (C.more || []).filter(function (r) { return r.st.length + r.bk.length; });
+    if (more.length) html += '<div class="ypl-mo"><b>지금 모양엔 없는 자리</b>' + more.map(function (r) { return '<span>' + esc(Y.fm642(r.wb || r.k)) + ' <em>' + r.st.concat(r.bk).slice(0, 4).map(function (p) { return '<i title="' + esc(p.name) + '">' + esc(last(p.name)) + '</i>'; }).join(' · ') + '</em></span>'; }).join('') + '</div>';
     var key = '<div class="ypl-key"><span>테두리 진한 칸 = 주전 (출전 시간 순)</span><span>숫자 = 시즌 평점</span><span><i class="ypl-t-inj">부상</i> <i class="ypl-t-ct">계약</i> 6개월 이하 <i class="ypl-t-old">31세+</i> <i class="ypl-t-yng">20세−</i> <i class="ypl-t-new">새 영입</i></span></div>';
     var ft = holes.length ? '<div class="ypl-ft">🔎 <span>보강이 필요한 자리 <b>' + holes.map(k=>esc(Y.fm642(k))).join(' · ') + '</b></span><button type="button" class="ghost sm" data-yplgo="scout">스카우팅에서 찾기 ›</button></div>'
       : '<div class="ypl-ft">✅ <span>모든 자리에 뛸 수 있는 백업이 있어요</span></div>';

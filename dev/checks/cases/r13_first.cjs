@@ -70,7 +70,7 @@ withCase(live,async({context,ctl,url})=>{
  assert.match(fees[2],/자유 이적/);assert.match(fees[3],/임대 영입/);
  assert.match(book,/2억/);
  assert.doesNotMatch(book,/공짜로|쓴 돈 = 번 돈/);
- assert.match(book,/합계 미확인/);
+ assert.match(book,/합계 (?:미확인|모름)/);
  assert(!season.includes('undefined'));assert(season.includes('지난 시즌은 별빛 리그 3위'));
  assert.equal(duplicate,0,'첫 시작 직후 옛 메뉴 안내가 다시 뜸');
  assert.deepEqual(errors,[]);

@@ -345,7 +345,9 @@ namespace SeasonReview
             var lines = pitch.Lines.Where(line => line != null)
                 .Select(line => line.Where(s => s != null && A3UsableName(s.Name)).OrderBy(s => s.X).ToArray())
                 .Where(line => line.Length > 0).Reverse().ToArray();
-            lines = RxPairPivot(lines, s => s.X);   // form-all-v1: 4-1-1-3-1 is five rows, so it gets the pitch, not the plain table
+            // A 4-3-3 has six rows in FM and the pitch lies on its side: a lone striker and the wingers share the last one, the wingers half a step back.
+            if (lines.Length == 6 && lines[5].Length == 1 && lines[4].All(s => Math.Abs(s.X - lines[5][0].X) > 18f))
+                lines = lines.Take(4).Append(lines[4].Select(s => s with { Deep = true }).Concat(lines[5]).OrderBy(s => s.X).ToArray()).ToArray();
             if (lines.Sum(t => t.Length) < 2) return;
             var players = squad.GroupBy(p => p.Name, StringComparer.Ordinal).Where(g => g.Count() == 1)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
@@ -388,10 +390,8 @@ namespace SeasonReview
                     var tile = A3GrassSpot(lanes[i], A3ShortName(spot.Name), Rating(spot) is string score ? score + (tier == 5 ? "★" : "") : null,
                         RxRingInk[tier], RxRingTexture(rv, tier), height, A3PitchLane(lines.Length), p != null && _rcxPlayer == p,
                         clip => A3PlayerFace(clip, p, 48f, spot.Portrait, spot.Number, spot.Name));
-                    // Attacking right, our left is on top: a man alone in his line keeps his own side.
-                    if (lines[i].Length == 1 && Math.Abs(spot.X - 50f) > 1f)
-                        tile.style.top = new StyleLength(RxUnit(Math.Clamp((spot.X - 50f) / 100f * fieldHeight, (height - fieldHeight) / 2f, (fieldHeight - height) / 2f)));
-                    A3GrassWide(tile, j, lines[i].Length);
+                    // Attacking right, our left is on top: every man moves from the even spread to FM's own column (form-one-v1).
+                    A3GrassPlace(tile, spot.X, spot.Deep, j, lines[i].Length, height, fieldHeight);
                     if (p != null) RxAction(tile, () => A3ChooseProfile(p));
                 }
         }
@@ -399,10 +399,13 @@ namespace SeasonReview
         // The width one line of the formation gets on the pitch (the right column of the chapter's 1.45 : 1.1 grid).
         private float A3PitchLane(int lines) => ((RxWidth - RxGap) * 1.1f / 2.55f - 2f * A3Pad) / Math.Max(1, lines);
 
-        // The outer men of a line of four or five stand a little further forward, as they do on a real pitch.
-        private void A3GrassWide(VisualElement tile, int index, int count)
+        // The lane spreads its men evenly; this moves one to FM's own column (X of Formations.Rows), half a step back when he stands behind his row.
+        private void A3GrassPlace(VisualElement tile, float x, bool deep, int index, int count, float height, float fieldHeight)
         {
-            if (count >= 4 && (index == 0 || index == count - 1)) tile.style.left = new StyleLength(RxUnit(10f));
+            float even = (index + 1) * fieldHeight / (count + 1f) + (2f * index + 1f - count) * height / (2f * (count + 1f));
+            float at = Math.Clamp(x / 100f * fieldHeight, height / 2f, fieldHeight - height / 2f);
+            if (Math.Abs(at - even) > 1f) tile.style.top = new StyleLength(RxUnit(at - even));
+            if (deep) tile.style.left = new StyleLength(RxUnit(-12f));
         }
 
         // xi-grass-v1: one pitch lying on its side (we attack to the right), drawn with plain boxes: no texture, no repaint.
