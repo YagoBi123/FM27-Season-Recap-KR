@@ -48,7 +48,7 @@ withCase(live,async({context,ctl,url})=>{
   const two=await inspect(2203,{next:[d.next[0]],nextFriendly:friendly,friendlies:[friendly]});
   assert.equal(two.opp,friendly.opp);assert.equal(two.official,d.next[0].opp);
   assert.match(two.dd,/친선/);assert.match(two.dd,/직전 경기 뒤 4일 쉼/);
-  assert.match(two.dd,/상대 세기 미확인/);assert.equal(two.meter,0);
+  assert.match(two.dd,/상대 세기 아직 없음/);assert.equal(two.meter,0);
   assert.equal(two.rows.length,1);assert(two.rows[0].includes('4일 쉼'));
   assert.match(two.total,/2경기 전체\s+홈 1 · 원정 1/);assert(two.noteVisible);
   for (const w of [1280,2203,2560]){

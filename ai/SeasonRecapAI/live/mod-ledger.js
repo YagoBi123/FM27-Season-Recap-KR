@@ -342,7 +342,7 @@ function css() { if (document.getElementById('lgx-css')) return; var s = documen
       ''
       + '<button type="button" class="linkbtn" style="font-size:14px;white-space:normal;margin-bottom:10px" data-nav="lab@decide">결정의 전과 후 보기 · 장부는 선수 기록을, 결정 화면은 이적 앞뒤 리그 최대 8경기씩 팀 기록을 비교해요.</button>'
       + '<div class="lgx-wrap"><div class="lgx-two"><div class="card lgx-lc"><h3>📒 장부<small>최근 순</small>' + (winList(d, R).length >= 2 ? '<button type="button" class="lgx-shot sm" data-lgxshotall="1" title="이번 시즌 영입을 한 장에">📸 이번 시즌 영입 ' + winList(d, R).length + '명</button>' : '') + '</h3>' + FL + '<div class="lgx-list">' + list(d, R) + '</div></div>'
-      + '<div class="lgx-rc"><div class="card lgx-dt">' + (sel ? (sel.t === 'in' ? detailIn(d, sel, R) : detailOther(d, sel)) : '<p class="empty">왼쪽에서 한 명을 고르면 그때와 지금을 나란히 보여 줘요.</p>') + '</div>' + (stocks(d, R) || stk) + '</div></div></div>'
+      + '<div class="lgx-rc"><div class="card lgx-dt">' + (sel ? (sel.t === 'in' ? detailIn(d, sel, R) : detailOther(d, sel)) : '<p class="empty">' + (R.some(pass) ? '왼쪽에서 한 명을 고르면 그때와 지금을 나란히 보여 줘요.' : '다른 칸을 고르거나 거래가 생기면 그때와 지금을 여기서 나란히 봐요.') + '</p>') + '</div>' + (stocks(d, R) || stk) + '</div></div></div>'
       + '<p class="lgx-note" title="영입 날 스냅숏 (야고비) · 경기 기록 · 영입 성적표 등급 · 📼 FM 과거 기록. 놓친 후보 기록은 FM 영입 명단 · 검색에 남은 선수만 새로 바뀌어요 (팔로우와 같은 방식).">ⓘ 쓰는 데이터: 영입 날 스냅숏 · 경기 기록 · 영입 성적표 등급 · FM 과거 기록 <u>(올려 두면 자세히)</u></p></div>');
   }
   function swap() { var c = document.querySelector('.lgx-page'), d = Y.state && Y.state.data; if (!c || !d) return; var t = document.createElement('div'); t.innerHTML = page(d); c.replaceWith(t.firstChild); }

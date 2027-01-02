@@ -497,7 +497,8 @@
     const values=recent.map(m=>expected?[num(m.us.ExpectedGoals),num(m.them.ExpectedGoals)]:[m.gf,m.ga]);
     const peak=Math.max(.01,...values.flat());
     const column=(v,c)=>el('column',b(show(v,expected?2:null),c)+(v!=null?el('pillar','',' style="height:'+68*v/peak+'%;background:var(--md-'+c+')"'):''));
-    return panel(title,flex(b(expected?'기대 득점':'득점','mint')+b(expected?'허용 xG':'실점','blue')),
+    const key=(t,c)=>'<span><i style="display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--md-'+c+')"></i>'+b(t,c)+'</span>';   // the swatch is the bar's own colour, also where the words turn to ink
+    return panel(title,flex(key(expected?'기대 득점':'득점','mint')+key(expected?'허용 xG':'실점','blue')),
       el('bars',recent.map((m,i)=>el('group',el('columns',column(values[i][0],'mint')+column(values[i][1],'blue'))+
       team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join('')));
   }
